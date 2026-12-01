@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kalshi Capital — the floor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef1f5;--surface:#fff;--surface-2:#f5f7fa;--line:#d9dee7;--line-soft:#e8ecf2;
+  --ink:#0f1b2d;--ink-2:#4a586c;--ink-3:#7b8799;--accent:#257de0;
+  --good:#0aac23;--warn:#e9a20c;--red:#dc3c3d;--black:#1b2230;--good-ink:#006c10;--crit-ink:#b02a2b;--warn-ink:#7a5200;
+  --p1:#7b5cd6;--p2:#0f9fb0;--p3:#e0782b;--p4:#2f8fe6;--p5:#c0392b;--p6:#1f9d55;--p7:#d1447f;--p8:#5b6b80;
+  --display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;--body:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace;
+  --shadow:0 1px 2px rgba(15,27,45,.06),0 8px 24px rgba(15,27,45,.06);
+  --fx-floor-a:#d9dee7;--fx-floor-b:#d0d6e0;--fx-wall:#aab4c4;--fx-wall-2:#93a0b3;--fx-steel:#7f8ca0;--fx-steel-2:#4c586e;--fx-steel-3:#f7f9fc;
+  --fx-belt:#333c4d;--fx-belt-2:#5a667b;--fx-copper:#c67a3c;--fx-screen:#0f1b2d;--fx-shadow:rgba(15,27,45,.2);--fx-good:#3ddc5a;--fx-crit:#ff6b6b;--fx-ink:#2c3a50;--fx-pit:#3a3226;--fx-pit-2:#2a241b;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){color-scheme:dark;
+  --bg:#0c1119;--surface:#171c26;--surface-2:#1d2431;--line:#2c3545;--line-soft:#232b39;--ink:#e9edf4;--ink-2:#aab4c3;--ink-3:#7f8a9b;
+  --good-ink:#5fd873;--crit-ink:#f08a8b;--warn-ink:#fbc94f;--black:#05070b;--shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);
+  --fx-floor-a:#161c27;--fx-floor-b:#1a2130;--fx-wall:#2a3344;--fx-wall-2:#39445a;--fx-steel:#6f7b8f;--fx-steel-2:#414c61;--fx-steel-3:#b4bdcb;
+  --fx-belt:#0b0f16;--fx-belt-2:#2c3545;--fx-copper:#b86f36;--fx-screen:#05080d;--fx-shadow:rgba(0,0,0,.45);--fx-ink:#c7d0de;--fx-pit:#1d1912;--fx-pit-2:#120f0a;}}
+:root[data-theme="dark"]{color-scheme:dark;
+  --bg:#0c1119;--surface:#171c26;--surface-2:#1d2431;--line:#2c3545;--line-soft:#232b39;--ink:#e9edf4;--ink-2:#aab4c3;--ink-3:#7f8a9b;
+  --good-ink:#5fd873;--crit-ink:#f08a8b;--warn-ink:#fbc94f;--black:#05070b;--shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);
+  --fx-floor-a:#161c27;--fx-floor-b:#1a2130;--fx-wall:#2a3344;--fx-wall-2:#39445a;--fx-steel:#6f7b8f;--fx-steel-2:#414c61;--fx-steel-3:#b4bdcb;
+  --fx-belt:#0b0f16;--fx-belt-2:#2c3545;--fx-copper:#b86f36;--fx-screen:#05080d;--fx-shadow:rgba(0,0,0,.45);--fx-ink:#c7d0de;--fx-pit:#1d1912;--fx-pit-2:#120f0a;}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1240px;margin:0 auto;padding:20px 20px 48px;display:flex;flex-direction:column;gap:16px}
+h1,h2,h3{font-family:var(--display);font-weight:700;letter-spacing:.01em;margin:0}
+h1{font-size:40px;line-height:1;text-transform:uppercase}h2{font-size:22px;text-transform:uppercase}h3{font-size:17px}
+.num{font-variant-numeric:tabular-nums}.muted{color:var(--ink-2)}.dim{color:var(--ink-3)}a{color:inherit}button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+.badge{display:inline-block;font:600 11px/1 var(--body);letter-spacing:.06em;text-transform:uppercase;padding:5px 8px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink-2)}
+.badge.paper{border-color:var(--warn);color:var(--warn-ink)}
+.live{display:inline-flex;gap:6px;align-items:center}.dot{width:8px;height:8px;border-radius:50%;background:var(--ink-3)}.dot.ok{background:var(--good)}.dot.stale{background:var(--warn)}.dot.down{background:var(--red)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:var(--shadow)}
+.kpi .l{font-size:12px;color:var(--ink-2);text-transform:uppercase;letter-spacing:.05em}.kpi .v{font:700 26px/1.1 var(--display)}
+.up{color:var(--good-ink)}.dn{color:var(--crit-ink)}
+.halt{background:var(--red);color:#fff;border-radius:10px;padding:10px 14px;font-weight:600}
+nav{display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid var(--line);padding-bottom:8px}
+nav button{border:1px solid transparent;background:none;padding:7px 12px;border-radius:999px;cursor:pointer;font-weight:600;color:var(--ink-2)}
+nav button[aria-selected="true"]{background:var(--ink);color:var(--bg)}
+section[hidden]{display:none}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:var(--shadow)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.pod{border-top:5px solid var(--pc);display:flex;flex-direction:column;gap:8px}
+.pod .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.chip{font:600 11px/1 var(--body);padding:4px 7px;border-radius:999px;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
+.chip.green{background:#0aac2322;color:var(--good-ink)}.chip.amber{background:#e9a20c26;color:var(--warn-ink)}.chip.red{background:#dc3c3d22;color:var(--crit-ink)}.chip.dead{background:var(--black);color:#fff}
+.chip.king{background:#f3c21933;color:var(--warn-ink)}
+.row{display:flex;justify-content:space-between;gap:8px;font-size:13px}.row .k{color:var(--ink-2)}
+.gauge{position:relative;height:12px;border-radius:6px;background:var(--surface-2);border:1px solid var(--line);overflow:hidden}
+.gauge i{position:absolute;top:0;bottom:0;left:0;background:linear-gradient(90deg,var(--warn),var(--red))}
+.gauge b{position:absolute;top:-1px;bottom:-1px;width:1px;background:var(--ink-3)}
+.mandate{font-size:12px;color:var(--ink-2);overflow-wrap:anywhere}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line-soft);white-space:nowrap}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-2);cursor:pointer;user-select:none;position:sticky;top:0;background:var(--surface)}
+th[aria-sort]::after{content:" ▾"}th[aria-sort="ascending"]::after{content:" ▴"}
+td.r,th.r{text-align:right}.tbl{overflow:auto;max-height:70vh}
+.flag{font-size:11px;padding:2px 6px;border-radius:6px;background:var(--surface-2);border:1px solid var(--line);margin-left:4px}
+#fx-wrap{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;overflow:hidden}
+#fx{image-rendering:pixelated;display:block;margin:0 auto;max-width:100%}
+#fx-tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);padding:8px 10px;border-radius:8px;font-size:12px;max-width:280px;z-index:3}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--ink-2);margin-top:10px}.legend span{display:inline-flex;gap:6px;align-items:center}
+.legend canvas{image-rendering:pixelated;width:21px;height:26px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.stone{background:var(--surface-2);border:1px solid var(--line);border-radius:40px 40px 10px 10px;padding:16px 14px 12px;text-align:center}
+.stone h3{font-size:18px}.stone .c{font-size:12px;color:var(--ink-2);margin-top:6px}
+.bars .b{display:grid;grid-template-columns:110px 1fr 70px;gap:8px;align-items:center;font-size:12px;margin:4px 0}
+.bars .t{height:10px;border-radius:5px;background:var(--surface-2);overflow:hidden}.bars .t i{display:block;height:100%;background:var(--accent)}
+.pipe{display:flex;flex-wrap:wrap;gap:8px}.pipe .s{flex:1;min-width:110px;text-align:center;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:10px}
+.pipe .s b{display:block;font:700 26px/1 var(--display)}
+.letter{white-space:pre-wrap;font-size:13px;line-height:1.55;background:var(--surface-2);border-radius:10px;padding:12px;max-height:420px;overflow:auto}
+ul.rules{margin:6px 0 0;padding-left:18px}ul.rules li{margin:4px 0}
+.ev{font-size:12px;display:grid;grid-template-columns:110px 1fr;gap:4px 10px}.ev .t{color:var(--ink-3);font-family:var(--mono)}
+footer{font-size:12px;color:var(--ink-3);text-align:center}
+.spark{width:100%;height:46px;display:block}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><span class="badge paper">Paper money only</span><span class="badge">Kalshi only</span><span class="live" id="live"><span class="dot"></span><span class="dim">loading</span></span></div>
+      <h1 id="title">Kalshi Capital</h1>
+      <div class="muted" style="margin-top:6px;max-width:70ch">A multi-manager fund of Opus 5.5 portfolio managers trading Kalshi with a paper ledger nobody can fake. Code enforces the risk ladder; capital moves every week from losing pods to winning ones.</div>
+    </div>
+    <div style="display:flex;gap:8px"><button class="badge" id="theme" aria-label="Toggle light or dark theme">Theme</button></div>
+  </header>
+  <div id="halt" class="halt" hidden>HALT is set: no new orders fund-wide. The engine still marks and settles.</div>
+  <div class="kpis" id="kpis"></div>
+  <nav role="tablist" aria-label="Views" id="tabs"></nav>
+  <section id="v-floor" role="tabpanel">
+    <div id="fx-wrap"><canvas id="fx" role="img" aria-describedby="fx-alt"></canvas><div id="fx-tip" hidden></div>
+      <p id="fx-alt" class="sr"></p>
+      <div class="legend" id="fx-legend"></div></div>
+    <div class="card" style="margin-top:12px"><h3>Latest on the floor</h3><div class="ev" id="events" style="margin-top:8px"></div></div>
+  </section>
+  <section id="v-pods" role="tabpanel" hidden><div class="grid" id="pods"></div></section>
+  <section id="v-traders" role="tabpanel" hidden><div class="card tbl"><table id="traders"></table></div></section>
+  <section id="v-research" role="tabpanel" hidden>
+    <div class="card"><h3>Pipeline: idea → claimed → gated → seated</h3><div class="pipe" id="pipe" style="margin-top:10px"></div></div>
+    <div class="grid" style="margin-top:12px;grid-template-columns:1fr 1fr"><div class="card"><h3>Research bandit (Thompson sampling, 20% exploration)</h3><div class="bars" id="bandit" style="margin-top:8px"></div></div>
+    <div class="card tbl"><table id="ideas"></table></div></div>
+  </section>
+  <section id="v-kings" role="tabpanel" hidden><div class="grid" id="kings"></div></section>
+  <section id="v-grave" role="tabpanel" hidden><div class="grid" id="grave"></div></section>
+  <section id="v-rules" role="tabpanel" hidden><div class="grid" id="rules"></div></section>
+  <footer id="foot">Paper trading only. Nothing here is investment advice. Ledger: the repository's <code>data</code> branch, written only by the engine.</footer>
+</div>
+<script>
+let D = {"generated":1796166861.614075,"fund":{"name":"Kalshi Capital","aum":1000000.0,"reserve":200000.0,"start":1000000.0,"pnl":0.0,"halt":false,"tick":1,"last_tick":1796166861.614075,"ok":true,"markets":8557,"fast_seconds":120,"born":1796166501.58964,"week":null,"curve":[[1796166501,1000000.0]]},"pods":[{"id":"P1","gen":1,"label":"Tail","pm":"Mara Okonkwo-Lind","mandate":"Favourite-longshot: maker-side NO on overpriced longshots across many unrelated subjects; favourites only where evidence shows positive returns after fees.","status":"active","state":"green","equity":100000.0,"flows":100000.0,"pnl":0.0,"loss":0.0,"room":5000.0,"week_pnl":0.0,"rank":null,"standing":"other","probation_until":null,"bonus":0.0,"bots":0,"events":[],"curve":[[1796166501,100000.0]],"cause":null},{"id":"P2","gen":1,"label":"Maker","pm":"Dev Ranganathan","mandate":"Liquidity provision: post-only quotes on series without maker fees; inventory caps, adverse-selection guards, quote fading on prints.","status":"active","state":"green","equity":100000.0,"flows":100000.0,"pnl":0.0,"loss":0.0,"room":5000.0,"week_pnl":0.0,"rank":null,"standing":"other","probation_until":null,"bonus":0.0,"bots":0,"events":[],"curve":[[1796166501,100000.0]],"cause":null},{"id":"P3","gen":1,"label":"Ranges","pm":"Ilse Varga","mandate":"Crypto and index brackets (KXBTC/KXBTCD/KXETH/KXINX/KXNASDAQ100) against a distribution from public spot plus realized/implied vol; ladder-level sizing.","status":"active","state":"green","equity":100000.0,"flows":100000.0,"pnl":0.0,"loss":0.0,"room":5000.0,"week_pnl":0.0,"rank":null,"standing":"other","probation_until":null,"bonus":0.0,"bots":0,"events":[],"curve":[[1796166501,100000.0]],"cause":null},{"id":"P4","gen":1,"label":"Weather","pm":"Tobias Achterberg","mandate":"City temperature brackets (KXHIGH*) against NWS forecasts; read each market's rulebook (station, day window); settle on Kalshi's result.","status":"active","state":"green","equity":100000.0,"flows":100000.0,"pnl":0.0,"loss":0.0,"room":5000.0,"week_pnl":0.0,"rank":null,"standing":"other","probation_until":null,"bonus":0.0,"bots":0,"events":[],"curve":[[1796166501,100000.0]],"cause":null},{"id":"P5","gen":1,"label":"Macro","pm":"Celeste Navarro","mandate":"Fed, CPI, jobs, gas, data releases: nowcasts and market-implied rates against Kalshi ladders; one subject = one number.","status":"active","state":"green","equity":100000.0,"flows":100000.0,"pnl":0.0,"loss":0.0,"room":5000.0,"week_pnl":0.0,"rank":null,"standing":"other","probation_until":null,"bonus":0.0,"bots":0,"events":[],"curve":[[1796166501,100000.0]],"cause":null},{"id":"P6","gen":1,"label":"Sports structure","pm":"Rafe Doherty","mandate":"Internal coherence only: spread/total/moneyline/props arithmetic, monotone ladders keyed by player; never price-pattern taking.","status":"active","state":"green","equity":100000.0,"flows":100000.0,"pnl":0.0,"loss":0.0,"room":5000.0,"week_pnl":0.0,"rank":null,"standing":"other","probation_until":null,"bonus":0.0,"bots":0,"events":[],"curve":[[1796166501,100000.0]],"cause":null},{"id":"P7","gen":1,"label":"Events","pm":"Noor Haddad","mandate":"Politics, policy, culture: 4 forecaster bots + 2 quant bots on early-lifecycle, high-uncertainty markets; strict forecast hygiene.","status":"active","state":"green","equity":100000.0,"flows":100000.0,"pnl":0.0,"loss":0.0,"room":5000.0,"week_pnl":0.0,"rank":null,"standing":"other","probation_until":null,"bonus":0.0,"bots":0,"events":[],"curve":[[1796166501,100000.0]],"cause":null},{"id":"P8","gen":1,"label":"Structural arb","pm":"Kenji Albrecht","mandate":"Identities: bucket sums and overround, mutually exclusive outcomes, monotone ladders by subject, settlement lag, newly listed markets.","status":"active","state":"green","equity":100000.0,"flows":100000.0,"pnl":0.0,"loss":0.0,"room":5000.0,"week_pnl":0.0,"rank":null,"standing":"other","probation_until":null,"bonus":0.0,"bots":0,"events":[],"curve":[[1796166501,100000.0]],"cause":null}],"bots":[],"research":{"ideas":[{"id":"CRYPTOVOL-001","title":"Bracket = threshold difference \u2014 3-leg lock scan and sibling-anchored maker quotes on thin KXBTC/KXETH brackets","family":"cryptovol","mandate":"P3","status":"open","verdict":"VERIFIED"},{"id":"CRYPTOVOL-002","title":"Settlement-average variance compression in the last 2\u20136 minutes of hourly BTC/ETH ladders (shadow-first)","family":"cryptovol","mandate":"P3","status":"open","verdict":"VERIFIED WITH CORRECTIONS"},{"id":"CRYPTOVOL-003","title":"Stale thin-bracket quotes after a Coinbase spot jump \u2014 taker pickoff, priced off the KXBTCD sibling (shadow-first)","family":"cryptovol","mandate":"P3","status":"open","verdict":"VERIFIED"},{"id":"CRYPTOVOL-004","title":"Index ladders with 30\u201350c spreads (KXINXU/KXNASDAQ100U daily, KXINX/KXNASDAQ100 weekly) \u2014 post-only maker inside the spread; BLOCKED until an index level feed exists","family":"cryptovol","mandate":"P3","status":"open","verdict":"VERIFIED"},{"id":"EVENTS-001","title":"Forecaster beat \u2014 US federal fiscal deadlines (CR length, shutdowns, stopgap timing) via CRS base rates + official calendars","family":"events","mandate":"P7","status":"open","verdict":"VERIFIED"},{"id":"EVENTS-002","title":"Forecaster beat \u2014 year-end culture designations & awards (Word/Person/Game of the Year, Grammys) via designator history + rules-text parsing","family":"events","mandate":"P7","status":"open","verdict":"VERIFIED WITH CORRECTIONS"},{"id":"EVENTS-003","title":"Quant bot \u2014 lifecycle \u00d7 uncertainty gate with crowd-blended ensemble of the 4 P7 forecasters","family":"events","mandate":"P7","status":"open","verdict":"VERIFIED"},{"id":"LONGSHOT-001","title":"Maker-side NO on 3-12c tail buckets of next-day city temperature ladders","family":"longshot","mandate":"P1","status":"open","verdict":"VERIFIED"},{"id":"LONGSHOT-002","title":"Maker-side NO on 4-20c single-name \"mention\" longshots (earnings-call words), exit before the call","family":"longshot","mandate":"P1","status":"open","verdict":"VERIFIED"},{"id":"LONGSHOT-003","title":"Maker-side NO on 4-15c tails of US macro-release ladders (payrolls, CPI, U3, GDP), maker fee included","family":"longshot","mandate":"P1","status":"open","verdict":"VERIFIED"},{"id":"LONGSHOT-004","title":"Favourite leg - maker bids on 75-87c favourites, \u22647 days to settlement, only in categories with a significant FLB slope","family":"longshot","mandate":"P1","status":"open","verdict":"VERIFIED WITH CORRECTIONS"},{"id":"MACRO-001","title":"Fed cross-series identity - KXFED upper-bound ladder vs KXFEDDECISION (and KXFEDCOMBO) for the same meeting","family":"macro","mandate":"P5","status":"open","verdict":"VERIFIED WITH CORRECTIONS"},{"id":"MACRO-002","title":"CPI combo (KXCPICOMBO) maker quotes anchored to the liquid headline and core MoM ladders","family":"macro","mandate":"P5","status":"open","verdict":"VERIFIED WITH CORRECTIONS"},{"id":"MACRO-003","title":"Sell upper-tail CPI/unemployment strikes as maker 2-5 weeks out, gated by a fresh Cleveland Fed nowcast","family":"macro","mandate":"P5","status":"open","verdict":"VERIFIED WITH CORRECTIONS"},{"id":"MACRO-004","title":"Weekly AAA gas ladder (KXAAAGASW) - final-24h trading once the prior day's AAA print leaves one daily change to forecast","family":"macro","mandate":"P5","status":"open","verdict":"VERIFIED WITH CORRECTIONS"},{"id":"MAKER-001","title":"Pre-game two-sided quoting in NBA/NHL/NCAAMB game-winner markets that carry no maker fee","family":"maker","mandate":"P2","status":"open","verdict":"VERIFIED"},{"id":"MAKER-002","title":"Ladder-consistent market making in central buckets of next-day temperature markets (no maker fee)","family":"maker","mandate":"P2","status":"open","verdict":"VERIFIED"},{"id":"MAKER-003","title":"NO-skewed two-sided quoting in single-name earnings-call mention markets, off the book from call day","family":"maker","mandate":"P2","status":"open","verdict":"VERIFIED"},{"id":"NEWLIST-001","title":"Newly listed markets/strikes \u2014 identity checks at listing + post-only quotes inside fixed-width LP spreads at sibling-implied fair","family":"newlist","mandate":"P8","status":"open","verdict":"VERIFIED"},{"id":"SETTLELAG-001","title":"Settlement lag \u2014 trade still-active legs whose outcome is already fixed (sibling determined, ladder implied, or official announcement before close_time)","family":"settlelag","mandate":"P8","status":"open","verdict":"VERIFIED WITH CORRECTIONS"},{"id":"SPORTS-001","title":"Player-prop ladder monotonicity, keyed by player subject (never across players)","family":"sports","mandate":"P6","status":"open","verdict":"VERIFIED"},{"id":"SPORTS-002","title":"Same-game coherence across moneyline, spread ladder and the moneyline pair, keyed by game code","family":"sports","mandate":"P6","status":"open","verdict":"VERIFIED"},{"id":"SPORTS-003","title":"Bounded maker on thin alt-spread and alt-total rungs, with quotes confined to the arithmetic bounds set by liquid neighbours","family":"sports","mandate":"P6","status":"open","verdict":"VERIFIED"},{"id":"STRUCTARB-001","title":"Mutually exclusive bucket sums \u2014 subset NO-basket on overround, exhaustive YES-basket on underround, fee-exact thresholds","family":"structarb","mandate":"P8","status":"open","verdict":"VERIFIED WITH CORRECTIONS"},{"id":"STRUCTARB-002","title":"Monotone ladders and cross-event identities \u2014 \"at least k\", \"above X\", \"before date D\" ladders and ladder-vs-bucket mappings","family":"structarb","mandate":"P8","status":"open","verdict":"VERIFIED"},{"id":"WEATHER-001","title":"In-day running-max floor and late-afternoon cap \u2014 trade KXHIGH brackets the station observations have already decided","family":"weather","mandate":"P4","status":"open","verdict":"VERIFIED WITH CORRECTIONS"},{"id":"WEATHER-002","title":"Window mismatch \u2014 the forecast \"High\" is 7am\u20137pm LST, Kalshi's day is midnight\u2013midnight LST; trade pre-dawn floors on cold-advection days","family":"weather","mandate":"P4","status":"open","verdict":"VERIFIED"},{"id":"WEATHER-003","title":"Station-vs-city forecast gap \u2014 when the CLI-site gridpoint and the city-centre gridpoint disagree by \u2265 2\u00b0F, test which one the ladder follows","family":"weather","mandate":"P4","status":"open","verdict":"VERIFIED"},{"id":"WEATHER-004","title":"NWS grid-update lag \u2014 react within one fast tick to a \u2265 2\u00b0F change in the station gridpoint max, hold to settlement (shadow-first, with a market-\u03c3 calibration gate)","family":"weather","mandate":"P4","status":"open","verdict":"VERIFIED"}],"bandit":{"longshot":{"a":1.0,"b":1.0,"bots":[],"pnl_per_10k":null,"ideas":0},"maker":{"a":1.0,"b":1.0,"bots":[],"pnl_per_10k":null,"ideas":0},"cryptovol":{"a":1.0,"b":1.0,"bots":[],"pnl_per_10k":null,"ideas":0},"weather":{"a":1.0,"b":1.0,"bots":[],"pnl_per_10k":null,"ideas":0},"macro":{"a":1.0,"b":1.0,"bots":[],"pnl_per_10k":null,"ideas":0},"sports":{"a":1.0,"b":1.0,"bots":[],"pnl_per_10k":null,"ideas":0},"events":{"a":1.0,"b":1.0,"bots":[],"pnl_per_10k":null,"ideas":0},"structarb":{"a":1.0,"b":1.0,"bots":[],"pnl_per_10k":null,"ideas":0},"settlelag":{"a":1.0,"b":1.0,"bots":[],"pnl_per_10k":null,"ideas":0},"newlist":{"a":1.0,"b":1.0,"bots":[],"pnl_per_10k":null,"ideas":0}},"pipeline":{"open":29,"claimed":0,"gated":0,"seated":0,"killed":0,"rejected":0}},"kings":{"current":null,"history":[],"traders":[],"hall":[],"templates":[],"letter":null},"graveyard":{"pods":[],"bots":[]},"events":[{"ts":1796166501,"kind":"fund_open","aum":1000000.0,"pods":8,"reserve":200000.0}],"rules":{"ladder":[["Green","below 2.5%","normal limits"],["Amber",">= 2.5%","new orders at half size; PM files a recovery note"],["Red",">= 5%","half the capital back to the reserve; 14-day probation"],["Black",">= 7.5% of HWM capital, or a 2nd Red in 30 days","flattened, bots to the graveyard, PM fired"]],"bot":["-10% from HWM: allocation halved, frozen 24 h, PM decides","-15%: retired by the Referee","idle: no fills in 5 days (forecasters: 6 briefs)","6 consecutive errors: retired","weekly: worst bot per pod (7+ days, 10+ fills, P&L and Sharpe < 0)","forecasters: Brier worse than the market's after 30 resolved"],"sizing":["per market: worst-case loss <= 0.5% of pod capital","per subject: <= min(1.5% x capital, 30% x room to the next line)","fund-wide per subject: <= 3% of AUM","no leverage; maker orders post-only","no averaging down 10c against you without a fresh fair","forecasts expire after 6 h","ops/HALT stops all new orders"],"rewards":["score = return / max(max drawdown, 1%) x min(1, age/21 d)","rank 1 +25%, 2 +15%, 3 +10% (positive week); bottom -25% if negative week and life","pod capital $25,000-$250,000; reserve floor $50,000","King: crown, Hall of Fame, the weekly PM letter, a forkable template, 3x shifts and 6 subagents","paper bonus: 15% of P&L above the pod's high-water mark","death by ranking: bottom 2 weeks running, negative life P&L, 21+ days old"],"graduation":["30 days live, 50+ settled trades, Sharpe >= 1.5, Deflated Sharpe prob >= 95%, max DD <= 5%; forecasters beat the market's Brier","eligible for real money only by the owner's decision, in chat"]}};
+const $ = s => document.querySelector(s);
+const el = (t, c, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; };
+const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const money = (v, d = 0) => v == null ? "—" : (v < 0 ? "−$" : "$") + Math.abs(v).toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: d });
+const sgn = (v, d = 0) => v == null ? "—" : (v > 0 ? "+" : v < 0 ? "−" : "") + "$" + Math.abs(v).toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: d });
+const pct = (v, d = 2) => v == null ? "—" : (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v * 100).toFixed(d) + "%";
+const cls = v => v > 0 ? "up" : v < 0 ? "dn" : "";
+const ago = ts => { if (!ts) return "never"; const s = Math.max(0, Date.now() / 1000 - ts); return s < 90 ? Math.round(s) + " s ago" : s < 5400 ? Math.round(s / 60) + " min ago" : s < 172800 ? Math.round(s / 3600) + " h ago" : Math.round(s / 86400) + " d ago"; };
+const when = ts => ts ? new Date(ts * 1000).toISOString().replace("T", " ").slice(0, 16) + " UTC" : "—";
+const POD_VAR = id => "--" + String(id || "").toLowerCase();
+const S = { view: "floor", sort: { k: "pnl", dir: -1 } };
+const VIEWS = [["floor", "Floor"], ["pods", "Pods"], ["traders", "Traders"], ["research", "Research"], ["kings", "Kings"], ["grave", "Graveyard"], ["rules", "Rules"]];
+
+function spark(pts, base) {
+  const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg"); svg.setAttribute("class", "spark"); svg.setAttribute("viewBox", "0 0 200 46"); svg.setAttribute("preserveAspectRatio", "none");
+  svg.setAttribute("aria-hidden", "true");
+  if (!pts || pts.length < 2) return svg;
+  const ys = pts.map(p => p[1]).concat([base]), lo = Math.min(...ys), hi = Math.max(...ys), span = hi - lo || 1, t0 = pts[0][0], t1 = pts[pts.length - 1][0] || t0 + 1;
+  const X = t => (t - t0) / Math.max(1, t1 - t0) * 200, Y = v => 42 - (v - lo) / span * 38;
+  const bl = document.createElementNS(ns, "line"); bl.setAttribute("x1", 0); bl.setAttribute("x2", 200); bl.setAttribute("y1", Y(base)); bl.setAttribute("y2", Y(base)); bl.setAttribute("stroke", cssVar("--line")); bl.setAttribute("stroke-dasharray", "3 3"); svg.append(bl);
+  const pl = document.createElementNS(ns, "polyline"); pl.setAttribute("points", pts.map(p => X(p[0]).toFixed(1) + "," + Y(p[1]).toFixed(1)).join(" "));
+  pl.setAttribute("fill", "none"); pl.setAttribute("stroke", pts[pts.length - 1][1] >= base ? cssVar("--good") : cssVar("--red")); pl.setAttribute("stroke-width", "2"); pl.setAttribute("vector-effect", "non-scaling-stroke");
+  svg.append(pl); return svg;
+}
+
+function renderTop() {
+  const f = D.fund; document.title = f.name + " — the floor"; $("#title").textContent = f.name;
+  const age = f.last_tick ? Date.now() / 1000 - f.last_tick : 1e9, st = !f.last_tick ? "down" : age > 1200 ? "down" : age > 400 ? "stale" : f.ok ? "ok" : "stale";
+  const lv = $("#live"); lv.textContent = ""; lv.append(el("span", "dot " + st), el("span", "dim", f.last_tick ? `engine tick ${f.tick ?? "—"} · ${ago(f.last_tick)} · ${f.markets ?? 0} markets` : "engine not started"));
+  $("#halt").hidden = !f.halt;
+  const live = D.pods.filter(p => p.status === "active"), bots = D.bots.filter(b => b.status === "active");
+  const k = [["AUM (paper)", money(f.aum)], ["P&L since launch", sgn(f.pnl), cls(f.pnl)], ["Return", pct(f.pnl / f.start)], ["CIO reserve", money(f.reserve)],
+    ["Pods live", live.length + " / " + D.pods.length], ["Trader bots", bots.length], ["Graveyard", D.graveyard.pods.length + " pods · " + D.graveyard.bots.length + " bots"]];
+  const box = $("#kpis"); box.textContent = "";
+  for (const [l, v, c] of k) { const d = el("div", "kpi"); d.append(el("div", "l", l), el("div", "v num " + (c || ""), v)); box.append(d); }
+}
+
+function renderTabs() {
+  const t = $("#tabs"); t.textContent = "";
+  for (const [id, label] of VIEWS) { const b = el("button", null, label); b.setAttribute("role", "tab"); b.setAttribute("aria-selected", S.view === id); b.onclick = () => { location.hash = id; }; t.append(b); }
+  for (const [id] of VIEWS) $("#v-" + id).hidden = S.view !== id;
+}
+
+function lampOf(p) { return p.status !== "active" ? "dead" : p.state === "red" ? "red" : p.state === "amber" ? "amber" : "green"; }
+
+function renderPods() {
+  const g = $("#pods"); g.textContent = "";
+  for (const p of D.pods) {
+    const c = el("article", "card pod"); c.style.setProperty("--pc", cssVar(POD_VAR(p.id)));
+    const hd = el("div", "hd"), h = el("div");
+    h.append(el("h3", null, `${p.id} · ${p.label}` + (p.gen > 1 ? ` (gen ${p.gen})` : "")), el("div", "dim", "PM " + (p.pm || "—")));
+    const chips = el("div"); chips.style.cssText = "display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end";
+    const lamp = lampOf(p); chips.append(el("span", "chip " + lamp, lamp === "red" ? "red · probation" : lamp));
+    if (p.standing === "king") chips.append(el("span", "chip king", "♛ king"));
+    hd.append(h, chips); c.append(hd, el("div", "mandate", p.mandate || ""));
+    if (p.status !== "active") { c.append(el("div", "dn", "Dead: " + (p.cause || ""))); g.append(c); continue; }
+    const rows = [["Capital (equity)", money(p.equity)], ["P&L since inception", sgn(p.pnl), cls(p.pnl)], ["This week", sgn(p.week_pnl), cls(p.week_pnl)],
+      ["Rank", p.rank ? "#" + p.rank : "unranked"], ["Room to next line", money(p.room)], ["Paper bonus (15%)", money(p.bonus)], ["Bots", p.bots + " / 10"]];
+    if (p.probation_until) rows.push(["Probation ends", when(p.probation_until)]);
+    for (const [k, v, cc] of rows) { const r = el("div", "row"); r.append(el("span", "k", k), el("span", "num " + (cc || ""), v)); c.append(r); }
+    const gw = el("div"); gw.append(el("div", "dim", `Drawdown from HWM: ${pct(-(p.loss || 0))} (lines at −2.5 / −5 / −7.5%)`));
+    const gg = el("div", "gauge"); gg.setAttribute("role", "img"); gg.setAttribute("aria-label", `Drawdown ${(100 * (p.loss || 0)).toFixed(2)} percent of 7.5 percent`);
+    const fill = el("i"); fill.style.width = Math.min(100, (p.loss || 0) / 0.075 * 100) + "%"; gg.append(fill);
+    for (const m of [2.5, 5, 7.5]) { const b = el("b"); b.style.left = (m / 7.5 * 100 - 0.5) + "%"; gg.append(b); }
+    gw.append(gg); c.append(gw, spark(p.curve, 100000));
+    g.append(c);
+  }
+}
+
+const COLS = [["id", "Bot"], ["pod", "Pod"], ["name", "Name"], ["species", "Kind"], ["pnl", "P&L", 1], ["pnl_pct", "Return", 1], ["alloc", "Allocation", 1], ["fills", "Fills", 1],
+  ["settled", "Settled", 1], ["edge_fill", "Edge @ fill", 1], ["edge_real", "Realised edge", 1], ["sharpe", "Sharpe", 1], ["maxdd", "Max DD", 1], ["status", "Status"]];
+function renderTraders() {
+  const t = $("#traders"); t.textContent = "";
+  const th = el("thead"), tr = el("tr");
+  for (const [k, l, r] of COLS) { const h = el("th", r ? "r" : null, l); h.tabIndex = 0; if (S.sort.k === k) h.setAttribute("aria-sort", S.sort.dir > 0 ? "ascending" : "descending");
+    const go = () => { S.sort = { k, dir: S.sort.k === k ? -S.sort.dir : -1 }; renderTraders(); }; h.onclick = go; h.onkeydown = e => { if (e.key === "Enter") go(); }; tr.append(h); }
+  th.append(tr); t.append(th);
+  const tb = el("tbody"), k = S.sort.k;
+  const rows = D.bots.slice().sort((a, b) => { const x = a[k], y = b[k]; if (x == null) return 1; if (y == null) return -1; return (x > y ? 1 : x < y ? -1 : 0) * S.sort.dir; });
+  for (const b of rows) {
+    const r = el("tr");
+    const st = b.status !== "active" ? "retired" : [b.rookie && "rookie", b.frozen && "frozen", b.ladder === "halved" && "halved", b.graduated && "graduated"].filter(Boolean).join(" · ") || "active";
+    const vals = [b.id, b.pod, b.name || "", b.species === "forecaster" ? "forecaster" : "quant", sgn(b.pnl, 2), pct(b.pnl_pct), money(b.alloc), b.fills, b.settled,
+      b.edge_fill == null ? "—" : (b.edge_fill * 100).toFixed(1) + "c", b.edge_real == null ? "—" : (b.edge_real * 100).toFixed(1) + "c", b.sharpe ?? "—", pct(-b.maxdd, 1), st];
+    COLS.forEach(([key, , rr], i) => { const d = el("td", (rr ? "r num " : "") + (key === "pnl" || key === "pnl_pct" ? cls(b.pnl) : ""), String(vals[i])); r.append(d); });
+    r.title = (b.notes || []).join(" · ") + (b.last_reject ? "  | last reject: " + b.last_reject : "");
+    tb.append(r);
+  }
+  t.append(tb);
+}
+
+function renderResearch() {
+  const R = D.research, p = $("#pipe"); p.textContent = "";
+  for (const k of ["open", "claimed", "gated", "seated", "killed", "rejected"]) { const s = el("div", "s"); s.append(el("b", "num", R.pipeline[k] || 0), el("span", "dim", k)); p.append(s); }
+  const bd = $("#bandit"); bd.textContent = "";
+  for (const [arm, a] of Object.entries(R.bandit || {})) {
+    const mean = a.a / (a.a + a.b), row = el("div", "b"), t = el("div", "t"), i = el("i"); i.style.width = (mean * 100).toFixed(0) + "%"; t.append(i);
+    row.append(el("span", null, arm), t, el("span", "dim num", (a.bots || []).length + " bots")); bd.append(row);
+  }
+  const tb = $("#ideas"); tb.textContent = "";
+  const h = el("tr"); for (const x of ["Idea", "Pod", "Title", "Status", "Review"]) h.append(el("th", null, x)); const thd = el("thead"); thd.append(h); tb.append(thd);
+  const body = el("tbody");
+  for (const i of R.ideas) { const r = el("tr"); for (const v of [i.id, i.mandate || "", (i.title || "").slice(0, 70), i.status, i.verdict || "pending"]) r.append(el("td", null, v)); body.append(r); }
+  tb.append(body);
+}
+
+function renderKings() {
+  const K = D.kings, g = $("#kings"); g.textContent = "";
+  const c1 = el("div", "card"); c1.append(el("h3", null, "♛ King of the Week"));
+  if (K.current) { const p = D.pods.find(x => x.id === K.current.pod) || {};
+    c1.append(el("div", null, `${K.current.pod} · ${p.label || ""} — PM ${p.pm || ""}`), el("div", "up num", "Week P&L " + sgn(K.current.pnl, 2)), el("div", "dim", "Champion bot: " + (K.current.champion || "—") + " (forkable template)"));
+  } else c1.append(el("div", "dim", "No king yet: the first weekly ranking closes Sunday 23:59 UTC, and the crown needs a positive week."));
+  const c2 = el("div", "card"); c2.append(el("h3", null, "King's Traders"));
+  if ((K.traders || []).length) for (const t of K.traders) c2.append(el("div", "row", `${t.bot} (${t.pod}) · ${sgn(t.pnl, 2)} · ${t.fills} fills`));
+  else c2.append(el("div", "dim", "Top 3 bots with 30+ fills and positive P&L. None yet."));
+  const c3 = el("div", "card"); c3.append(el("h3", null, "Hall of Fame"));
+  if ((K.hall || []).length) for (const h of K.hall.slice().reverse()) c3.append(el("div", "row", `${h.week} · ${h.pod} · ${h.pm} · ${sgn(h.pnl, 2)}`)); else c3.append(el("div", "dim", "Empty."));
+  const c4 = el("div", "card"); c4.style.gridColumn = "1 / -1"; c4.append(el("h3", null, "The King's letter (every PM reads it at clock-in)"));
+  c4.append(el("div", "letter", K.letter ? K.letter.text : "No letter yet."));
+  g.append(c1, c2, c3, c4);
+}
+
+function renderGrave() {
+  const g = $("#grave"); g.textContent = "";
+  const all = D.graveyard.pods.map(p => ({ t: `${p.id} gen ${p.gen} · ${p.label}`, s: `PM ${p.pm} · life P&L ${sgn(p.life_pnl)}`, c: p.cause, d: p.died }))
+    .concat(D.graveyard.bots.map(b => ({ t: `${b.id} · ${b.name || ""}`, s: `${b.pod} · ${b.species || "quant"} · P&L ${sgn(b.pnl, 2)} · ${b.fills} fills`, c: b.cause + (b.detail ? ": " + b.detail : ""), d: b.died })));
+  if (!all.length) { g.append(el("div", "card dim", "The graveyard is empty. Post-mortems land in LESSONS.md within 24 hours of a death.")); return; }
+  for (const x of all) { const s = el("div", "stone"); s.append(el("div", "dim", "R.I.P."), el("h3", null, x.t), el("div", "dim", x.s), el("div", "c", x.c || ""), el("div", "dim", when(x.d))); g.append(s); }
+}
+
+function renderRules() {
+  const g = $("#rules"); g.textContent = "";
+  const card = (title, items) => { const c = el("div", "card"); c.append(el("h3", null, title)); const ul = el("ul", "rules"); for (const i of items) ul.append(el("li", null, i)); c.append(ul); g.append(c); };
+  card("Pod ladder (code, every fast tick)", D.rules.ladder.map(r => `${r[0]} — ${r[1]}: ${r[2]}`));
+  card("Bot ladder and culls", D.rules.bot); card("Pre-trade sizing", D.rules.sizing); card("Ranking, capital and rewards", D.rules.rewards); card("Graduation (the paper bar)", D.rules.graduation);
+}
+
+function renderEvents() {
+  const e = $("#events"); e.textContent = "";
+  const say = x => ({ seat: `${x.bot} seated in ${x.pod} as a Rookie`, bot_retired: `${x.bot} retired (${x.cause})`, bot_halved: `${x.bot} lost 10%: allocation halved, frozen 24 h`,
+    pod_amber: `${x.pod} went AMBER`, pod_red: `${x.pod} went RED: ${money(x.cut)} back to the reserve`, pod_black: `${x.pod} is DEAD: ${x.cause}`, pod_green: `${x.pod} back to green`,
+    hire: `${x.pod} gen ${x.gen}: new PM ${x.pm} hired with ${money(x.capital)}`, capital_move: `${x.pod} capital ${sgn(x.delta)} (weekly allocator)`, king: `${x.pod} crowned King of ${x.week}`,
+    weekly_close: `weekly close ${x.week}`, allocation: `${x.bot} allocation now ${money(x.alloc)}`, capital_back: `${x.bot} returned ${money(x.amount)}`, fund_open: `the fund opened with ${money(x.aum)}`,
+    cio_adjust: `CIO adjusted ${x.pod} by ${sgn(x.delta)}: ${x.reason}`, graduated: `${x.bot} GRADUATED: eligible for real money (owner decides)` }[x.kind] || x.kind);
+  for (const x of (D.events || []).slice(0, 14)) e.append(el("span", "t", when(x.ts).slice(5, 16)), el("span", null, say(x)));
+  if (!(D.events || []).length) e.append(el("span", "t", ""), el("span", "dim", "Nothing yet."));
+}
+
+/* ---------------- the floor: a pixel scene, one hall per pod ---------------- */
+const GLY = { "0":[7,5,5,5,7],"1":[2,6,2,2,7],"2":[7,1,7,4,7],"3":[7,1,7,1,7],"4":[5,5,7,1,1],"5":[7,4,7,1,7],"6":[7,4,7,5,7],"7":[7,1,1,1,1],"8":[7,5,7,5,7],"9":[7,5,7,1,7],
+  A:[7,5,7,5,5],B:[6,5,6,5,6],C:[7,4,4,4,7],D:[6,5,5,5,6],E:[7,4,7,4,7],F:[7,4,7,4,4],G:[7,4,5,5,7],H:[5,5,7,5,5],I:[7,2,2,2,7],J:[1,1,1,5,7],K:[5,5,6,5,5],L:[4,4,4,4,7],M:[5,7,7,5,5],
+  N:[6,5,5,5,5],O:[7,5,5,5,7],P:[7,5,7,4,4],Q:[7,5,5,7,1],R:[6,5,6,5,5],S:[7,4,7,1,7],T:[7,2,2,2,2],U:[5,5,5,5,7],V:[5,5,5,5,2],W:[5,5,7,7,5],X:[5,5,2,5,5],Y:[5,5,2,2,2],Z:[7,1,2,4,7],
+  "+":[0,2,7,2,0],"-":[0,0,7,0,0],".":[0,0,0,0,2],"%":[5,1,2,4,5],":":[0,2,0,2,0],"/":[1,1,2,4,4] };
+const FX = { t: 0, pal: null, lay: null, crates: [], raf: 0, last: 0, hover: null, still: false, c: null, key: "" };
+const hsh = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
+const R = (x, y, w, h, c) => { FX.c.fillStyle = c; FX.c.fillRect(Math.round(x), Math.round(y), w, h); };
+const TW = (s, k) => (k = k || 1, String(s).length * 4 * k - k);
+function T(s, x, y, col, k) { k = k || 1; FX.c.fillStyle = col; x = Math.round(x); y = Math.round(y);
+  for (const ch of String(s).toUpperCase()) { const g = GLY[ch]; if (g) for (let r = 0; r < 5; r++) for (let b = 0; b < 3; b++) if (g[r] & (4 >> b)) FX.c.fillRect(x + b * k, y + r * k, k, k); x += 4 * k; } }
+function fxPal() { const v = cssVar; const P = { fa: v("--fx-floor-a"), fb: v("--fx-floor-b"), wall: v("--fx-wall"), wall2: v("--fx-wall-2"), steel: v("--fx-steel"), steel2: v("--fx-steel-2"), steel3: v("--fx-steel-3"),
+  belt: v("--fx-belt"), belt2: v("--fx-belt-2"), copper: v("--fx-copper"), screen: v("--fx-screen"), shadow: v("--fx-shadow"), hazard: v("--warn"), good: v("--fx-good"), crit: v("--fx-crit"), ink: v("--fx-ink"),
+  pit: v("--fx-pit"), pit2: v("--fx-pit-2"), amber: v("--warn"), red: v("--red"), black: "#111" }; for (let i = 1; i <= 8; i++) P["P" + i] = v("--p" + i); return P; }
+const fxRet = v => { const a = Math.abs(v || 0) * 100, s = v > 0 ? "+" : v < 0 ? "-" : ""; if (a < 0.005) return "0.0%"; return s + (a >= 99.5 ? "99" : a >= 9.95 ? a.toFixed(0) : a >= 0.995 ? a.toFixed(1) : a.toFixed(2).slice(1)) + "%"; };
+function fxMode(b) { if (b.status !== "active") return "dead"; if (b.last_fill && D.fund.last_tick && b.last_fill >= D.fund.last_tick - 600) return "busy"; return (b.npos || b.nrest) ? "hold" : "idle"; }
+function fxLayout() {
+  const cw = Math.max(260, $("#fx-wrap").clientWidth - 32), scale = cw >= 900 ? 3 : 2;
+  const W = Math.floor(cw / scale), side = W < 240 ? 14 : 30, room = W - 2 * side - 8, maxFit = Math.max(3, Math.floor(room / 30)), HQH = 48;
+  const halls = [], actors = []; let y = HQH;
+  for (const p of D.pods) {
+    const seats = D.bots.filter(b => b.pod === p.id && b.status === "active").sort((a, b) => a.id.localeCompare(b.id)).map(b => ({ b }));
+    if (p.status === "active") for (let i = seats.length; i < 6; i++) seats.push({ vac: true });
+    const n = Math.max(1, seats.length), nl = Math.max(1, Math.ceil(n / (2 * maxFit))), per = Math.max(1, Math.ceil(n / (2 * nl)));
+    const cell = Math.max(28, Math.min(40, Math.floor(room / per))), x0 = Math.floor((W - per * cell) / 2);
+    const hall = { p, y, per, cell, x0, x1: x0 + per * cell, lines: [], col: FX.pal[p.id] || FX.pal.steel, dead: p.status !== "active" };
+    let ly = y + 32;
+    for (let L = 0; L < (hall.dead ? 0 : nl); L++) {
+      const line = { by: ly + 37, stamp: 0, emit: (hsh(p.id) + L * 11) % 30 }; hall.lines.push(line);
+      for (let r = 0; r < 2; r++) for (let i = 0; i < per; i++) { const s = seats[L * 2 * per + r * per + i]; if (!s) continue; const cx = x0 + i * cell + Math.floor(cell / 2);
+        Object.assign(s, { mx: cx - 13, my: r ? ly + 66 : ly, hx: cx - 6, hy: r ? ly + 50 : ly + 17, row: r, line, hall, ph: s.b ? hsh(s.b.id) % 96 : 0, mode: s.b ? fxMode(s.b) : "vac" }); actors.push(s); }
+      ly += 88;
+    }
+    hall.h = hall.dead ? 34 : 30 + nl * 88; y += hall.h + 2; halls.push(hall);
+  }
+  const dead = D.graveyard.bots.length, pitH = 34 + Math.ceil(Math.min(dead, 60) / Math.max(1, Math.floor((W - 20) / 18))) * 10;
+  FX.lay = { W, H: y + pitH, scale, side, halls, actors, HQH, pitY: y, pitH };
+  const cv = $("#fx"); cv.width = W; cv.height = y + pitH; cv.style.width = W * scale + "px"; cv.style.height = (y + pitH) * scale + "px"; FX.c = cv.getContext("2d"); FX.crates = []; FX.hover = null;
+}
+function drawBot(x, y, o) {
+  const P = FX.pal, f = o.f || 0;
+  if (o.pose === "dead") { R(x - 1, y + 14, 14, 1, P.shadow); R(x - 1, y + 9, 6, 5, P.steel); R(x, y + 10, 4, 2, P.screen); R(x + 5, y + 10, 8, 4, o.body || P.steel2); return; }
+  const yy = y + (o.pose === "idle" ? (f >> 4) & 1 : 0), blink = (f >> 3) & 1, lamp = o.lamp || P.steel3;
+  R(x + 2, y + 15, 8, 1, P.shadow);
+  if (o.hat) { R(x + 2, yy, 8, 2, P.hazard); R(x + 1, yy + 2, 10, 1, P.hazard); }
+  else if (o.crown) { R(x + 2, yy + 1, 8, 1, "#f3c219"); R(x + 2, yy - 1, 1, 2, "#f3c219"); R(x + 5, yy - 1, 2, 2, "#f3c219"); R(x + 9, yy - 1, 1, 2, "#f3c219"); R(x + 5, yy, 2, 1, P.crit); }
+  else { R(x + 3, yy, 1, 2, P.steel2); R(x + 8, yy, 1, 2, P.steel2); R(x + 3, yy, 1, 1, blink ? lamp : P.steel); R(x + 8, yy, 1, 1, blink ? P.steel : lamp); }
+  if (o.kind === "f") { R(x + 3, yy + 2, 6, 6, P.steel3); R(x + 2, yy + 3, 8, 4, P.steel3); } else R(x + 2, yy + 2, 8, 6, P.steel3);
+  R(x + 3, yy + 7, 6, 1, P.steel); R(x + 3, yy + 4, 6, 2, P.screen);
+  if (o.kind === "f") R(x + 4 + [0, 1, 2, 1][(f >> 2) & 3], yy + 4, 2, 2, "#fff"); else if (f % 44 > 1) { R(x + 4, yy + 4, 1, 2, "#fff"); R(x + 7, yy + 4, 1, 2, "#fff"); }
+  R(x + 5, yy + 8, 2, 1, P.steel2); R(x + 2, yy + 9, 8, 5, o.body); if (o.stripes) for (let i = 0; i < 8; i += 2) R(x + 2 + i, yy + 9, 1, 5, "#1b2230");
+  R(x + 5, yy + 10, 2, 2, o.chest || P.steel3);
+  const a = (f >> 1) & 1;
+  if (o.pose === "type") { R(x + 1, yy + (a ? 8 : 10), 1, 3, P.steel); R(x + 10, yy + (a ? 10 : 8), 1, 3, P.steel); }
+  else if (o.pose === "carry") { R(x + 1, yy + 10, 1, 2, P.steel); R(x + 10, yy + 10, 1, 2, P.steel); R(x + 3, yy + 10, 6, 4, o.crate || P.copper); R(x + 3, yy + 10, 6, 1, "#ffffff66"); }
+  else { R(x + 1, yy + 9, 1, 4, P.steel); R(x + 10, yy + 9, 1, 4, P.steel); }
+  const step = (o.pose === "walk" || o.pose === "carry") ? a : 2; R(x + 3, y + (step === 1 ? 13 : 14), 2, 1, P.steel2); R(x + 7, y + (step === 0 ? 13 : 14), 2, 1, P.steel2);
+}
+function fxStation(s) {
+  const P = FX.pal, x = s.mx, y = s.my, b = s.b, w = 26, f = FX.t + s.ph;
+  if (s.vac) { for (const [dx, dy] of [[0, 0], [w - 3, 0], [0, 15], [w - 3, 15]]) R(x + dx, y + dy, 3, 1, P.steel); R(x, y, 1, 16, P.steel); R(x + w - 1, y, 1, 16, P.steel); T("OPEN", x + 5, y + 6, P.steel); return; }
+  R(x + 1, y + 16, w, 1, P.shadow); R(x, y, w, 16, P.steel); R(x, y, w, 1, P.steel3); R(x, y + 15, w, 1, P.steel2); R(x + 2, y + 2, w - 4, 7, P.screen);
+  const txt = fxRet(b.pnl_pct); T(txt, x + 2 + Math.floor((w - 4 - TW(txt)) / 2), y + 3, txt === "0.0%" ? P.steel3 : b.pnl > 0 ? P.good : P.crit);
+  T(b.id.slice(3), x + 2, y + 10, P.screen);
+  if (s.mode === "busy" && !FX.still) R(x + 16, y + 11 + ((f >> 1) & 1), 3, 1, P.screen);
+  const lamp = b.frozen || b.ladder === "halved" ? ((f >> 2) & 1 ? P.hazard : P.steel2) : s.mode === "busy" ? ((f >> 1) & 1 ? P.good : P.steel3) : b.pnl > 0 ? P.good : b.pnl < 0 ? P.crit : P.steel3;
+  R(x + w - 5, y + 10, 3, 3, lamp);
+}
+function fxRobot(s) {
+  if (s.mode === "vac") return;
+  const P = FX.pal, b = s.b, f = FX.t + s.ph, dir = s.row ? -1 : 1;
+  const o = { body: s.hall.col, kind: b.species === "forecaster" ? "f" : "q", f, chest: b.pnl > 0 ? P.good : b.pnl < 0 ? P.crit : P.steel3, lamp: b.frozen ? P.hazard : "#fff" };
+  let y = s.hy;
+  if (s.mode === "busy") { const k = FX.still ? 53 : f % 96; if (k >= 46 && k < 54) { y += dir * Math.min(4, k - 46); o.pose = "carry"; o.crate = s.hall.col; } else if (k >= 54 && k < 62) { y += dir * Math.max(0, 4 - (k - 54)); o.pose = "walk"; } else o.pose = "type"; }
+  else o.pose = s.mode === "hold" ? "type" : "idle";
+  drawBot(s.hx, y, o);
+}
+function fxHall(h) {
+  const L = FX.lay, P = FX.pal, t = FX.t, p = h.p, y = h.y, big = L.W >= 240, k = big ? 2 : 1;
+  R(0, y, L.W, 14, P.wall); R(0, y + 13, L.W, 1, P.wall2); R(0, y + 12, L.W, 1, P.copper); for (let x = 14; x < L.W; x += 40) R(x, y + 11, 2, 3, P.steel2);
+  const title = (p.id + " " + (p.label || "")).toUpperCase(), tw = TW(title, k) + 8, hx = Math.max(4, h.x0);
+  R(hx, y + 1, tw, 12, h.dead ? P.steel2 : h.col); T(title, hx + 4, y + (big ? 2 : 4), "#fff", k);
+  const lampC = { green: P.good, amber: P.amber, red: P.red, dead: P.black }[lampOf(p)], blink = lampOf(p) !== "green" && !FX.still && (t >> 2) & 1;
+  R(hx + tw + 4, y + 2, 9, 9, P.steel2); R(hx + tw + 5, y + 3, 7, 7, blink ? P.steel : lampC); R(hx + tw + 6, y + 4, 2, 2, "#ffffff88");     // the ladder lamp
+  if (big && !h.dead) { const rt = (p.rank ? "#" + p.rank + " " : "") + (p.pnl >= 0 ? "+" : "-") + Math.min(999999, Math.round(Math.abs(p.pnl || 0))); T(rt, L.W - TW(rt) - 6, y + 5, P.ink);
+    const pm = "PM " + String(p.pm || "").split(" ").pop().toUpperCase(); T(pm, hx + tw + 18, y + 5, P.ink); }
+  if (h.dead) { R(0, y + 14, L.W, 20, P.fb); T("CLOSED: " + String(p.cause || "").slice(0, 40).toUpperCase(), hx, y + 22, P.crit); return; }
+  R(0, y + 14, L.W, 16, P.fb); R(0, y + 29, L.W, 1, P.wall2); for (let x = 0; x < L.W; x += 8) R(x, y + 28, 4, 1, P.hazard);
+  const span = Math.max(8, h.x1 - h.x0 - 12), per = span * 2, pos = FX.still ? span >> 1 : ((t >> 1) + hsh(p.id) % per) % per;
+  drawBot(h.x0 + (pos < span ? pos : per - pos), y + 13, { body: h.col, kind: "q", hat: p.standing !== "king", crown: p.standing === "king", pose: FX.still ? "idle" : "walk", f: t >> 1, chest: "#fff" });
+  const run = D.fund.ok !== false, sw = L.side;
+  for (const ln of h.lines) {
+    const by = ln.by, bx = h.x0 - 2, bw = h.x1 - h.x0 + 4;
+    R(bx, by, bw, 8, P.belt); R(bx, by, bw, 1, P.belt2); R(bx, by + 7, bw, 1, P.belt2);
+    for (let x = h.x0 + (run && !FX.still ? t % 6 : 0); x < h.x1 - 1; x += 6) R(x, by + 3, 2, 2, P.belt2);
+    const ix = bx - sw, px = bx + bw;
+    for (const mx of [ix, px]) { R(mx, by - 9, sw, 26, P.steel2); R(mx, by - 9, sw, 1, P.steel); R(mx + 2, by - 7, sw - 4, 7, P.screen); }
+    R(ix + 3, by + 11, 3, 3, run ? ((t >> 2) & 1 ? P.good : P.steel) : P.crit); R(px + sw - 6, by + 3 + (ln.stamp ? 3 : 0), 4, 5, P.copper);
+    if (sw >= 30) { T(run ? "DATA" : "DOWN", ix + 7, by - 6, run ? P.good : P.crit); T("BOOK", px + 7, by - 6, P.steel3); }
+  }
+}
+function fxHQ() {
+  const L = FX.lay, P = FX.pal, t = FX.still ? 0 : FX.t, f = D.fund;
+  R(0, 0, L.W, 16, P.wall); R(0, 15, L.W, 1, P.wall2);
+  const cx = [L.W / 6, L.W / 2, 5 * L.W / 6].map(Math.round);
+  let x = cx[0] - 20; R(x, 6, 40, 30, P.steel2); R(x, 6, 40, 1, P.steel); R(x + 2, 8, 36, 9, P.screen);
+  const tk = "T" + (f.tick || 0); T(tk, x + 2 + Math.floor((36 - TW(tk)) / 2), 10, P.good);
+  const lit = f.last_tick ? Math.floor(((Date.now() / 1000 - f.last_tick) % (f.fast_seconds || 120)) / (f.fast_seconds || 120) * 10) : 0;
+  for (let i = 0; i < 10; i++) R(x + 17 + i * 2, 22, 1, 8, i <= lit ? P.good : P.steel);
+  const gx = x + 9, gy = 26; R(gx - 4, gy - 4, 8, 8, P.copper); for (const [dx, dy] of ((t >> 2) & 1 ? [[-1, -6], [-1, 4], [-6, -1], [4, -1]] : [[-6, -6], [4, -6], [-6, 4], [4, 4]])) R(gx + dx, gy + dy, 2, 2, P.copper);
+  T("ENGINE", cx[0] - 11, 40, P.ink);
+  x = cx[1] - 26; drawBot(cx[1] - 6, 6, { body: P.steel2, kind: "f", crown: 0, hat: 0, pose: "type", f: t, chest: P.hazard });
+  R(x, 22, 52, 14, P.steel2); R(x, 22, 52, 1, P.steel); R(x + 2, 24, 48, 8, P.screen);
+  const rs = "$" + Math.round((f.reserve || 0) / 1000) + "K"; T(rs, x + 2 + Math.floor((48 - TW(rs)) / 2), 26, P.good); T("CIO RESERVE", cx[1] - 21, 40, P.ink);
+  x = cx[2] - 22; R(x, 20, 44, 16, P.steel2); for (let i = 0; i < 44; i += 4) R(x + i, 20, 2, 2, P.hazard);
+  R(x + 3, 24, 38, 8, P.screen); T(f.halt ? "HALT" : "RISK OK", x + 3 + Math.floor((38 - TW(f.halt ? "HALT" : "RISK OK")) / 2), 26, f.halt ? P.crit : P.good);
+  drawBot(x + 16 + [0, 1, 2, 1][(t >> 4) & 3], 4, { body: "#f4f6f9", stripes: 1, kind: "q", pose: "idle", f: t, chest: P.crit, lamp: P.crit });
+  T("CRO RISK DESK", cx[2] - 25, 40, P.ink);
+}
+function fxPit() {
+  const L = FX.lay, P = FX.pal, y = L.pitY;
+  R(0, y, L.W, L.pitH, P.pit2); R(0, y, L.W, 2, P.wall2); for (let x = 0; x < L.W; x += 8) R(x, y + 2, 4, 1, P.hazard);
+  T("GRAVEYARD PIT  " + D.graveyard.pods.length + " PODS  " + D.graveyard.bots.length + " BOTS", 8, y + 8, P.steel3);
+  const per = Math.max(1, Math.floor((L.W - 20) / 18));
+  D.graveyard.bots.slice(0, 60).forEach((g, i) => { const px = 10 + (i % per) * 18, py = y + 18 + Math.floor(i / per) * 10;
+    drawBot(px, py - 6, { pose: "dead", body: FX.pal[g.pod] || P.steel2 }); });
+}
+function fxDraw() {
+  const L = FX.lay, P = FX.pal; if (!L || !FX.c) return;
+  R(0, 0, L.W, L.H, P.fa); for (let y = 0; y < L.pitY; y += 8) for (let x = ((y >> 3) & 1) * 8; x < L.W; x += 16) R(x, y, 8, 8, P.fb);
+  fxHQ(); for (const h of L.halls) fxHall(h);
+  for (const cr of FX.crates) { const y = cr.line.by + 1; R(cr.x, y, 5, 5, cr.own ? cr.hall.col : P.steel3); if (cr.own) R(cr.x + 2, y + 1, 1, 2, "#fff"); }
+  for (const s of L.actors) if (!s.row) fxStation(s);
+  for (const s of L.actors) fxRobot(s);
+  for (const s of L.actors) if (s.row) fxStation(s);
+  fxPit();
+  const s = FX.hover; if (s) { const x = s.mx - 2, y = Math.min(s.my, s.hy) - 2, w = 30, h = 37; R(x, y, w, 1, P.ink); R(x, y + h - 1, w, 1, P.ink); R(x, y, 1, h, P.ink); R(x + w - 1, y, 1, h, P.ink); }
+}
+function fxStep() {
+  const L = FX.lay; if (!L) return;
+  for (const s of L.actors) if (s.mode === "busy" && (FX.t + s.ph) % 96 === 53) FX.crates.push({ x: s.hx + 3, line: s.line, hall: s.hall, own: 1 });
+  for (const h of L.halls) for (const ln of h.lines) { if (D.fund.ok !== false && (FX.t + ln.emit) % 30 === 0) FX.crates.push({ x: h.x0 - 2, line: ln, hall: h, own: 0 }); if (ln.stamp) ln.stamp--; }
+  for (const cr of FX.crates) cr.x += 1;
+  FX.crates = FX.crates.filter(cr => { if (cr.x >= cr.hall.x1 - 3) { cr.line.stamp = 4; return false; } return true; });
+}
+function fxFrame(ts) { FX.raf = requestAnimationFrame(fxFrame); if (!D || S.view !== "floor" || document.hidden || ts - FX.last < 83) return; FX.last = ts; FX.t++; fxStep(); fxDraw(); }
+function fxIcon(o) { const cv = el("canvas"); cv.width = 14; cv.height = 17; cv.setAttribute("aria-hidden", "true"); const keep = FX.c; FX.c = cv.getContext("2d"); drawBot(1, 1, Object.assign({ body: FX.pal.steel2, kind: "q", pose: "idle", f: 8 }, o)); FX.c = keep; return cv; }
+function fxLegend() {
+  const lg = $("#fx-legend"); lg.textContent = "";
+  const key = (o, text) => { const sp = el("span"); sp.append(fxIcon(o), document.createTextNode(text)); lg.append(sp); };
+  key({ crown: 1, body: FX.pal.P3, chest: "#fff" }, "crown: the King of the Week's PM"); key({ hat: 1, body: FX.pal.P1, chest: "#fff" }, "hard hat: a pod's PM");
+  key({ pose: "carry", crate: FX.pal.P2 }, "carrying: filled an order in the last 10 min"); key({ pose: "type" }, "typing: holding positions"); key({ kind: "f" }, "round head: Opus forecaster");
+  key({ pose: "dead", body: FX.pal.P5 }, "in the pit: retired by code");
+  const sp = el("span", null, "Hall lamp = the pod's ladder state: green · amber · red (probation) · black (dead)"); lg.append(sp);
+}
+function fxAlt() {
+  const live = D.pods.filter(p => p.status === "active");
+  $("#fx-alt").textContent = "Animated fund floor. " + live.map(p => `${p.id} ${p.label}: ladder ${lampOf(p)}, ${p.bots} bots, P&L ${sgn(p.pnl)}${p.standing === "king" ? ", King of the Week" : ""}.`).join(" ") +
+    ` Graveyard: ${D.graveyard.pods.length} pods and ${D.graveyard.bots.length} bots. The Pods and Traders tabs list the same information as text.`;
+}
+function fxPick(ev) { const L = FX.lay; if (!L) return null; const r = $("#fx").getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * L.W, y = (ev.clientY - r.top) / r.height * L.H;
+  for (const s of L.actors) if (s.b && x >= s.mx - 1 && x <= s.mx + 27 && y >= Math.min(s.my, s.hy) - 1 && y <= Math.min(s.my, s.hy) + 34) return s; return null; }
+function fxTip(s, ev) { const tip = $("#fx-tip"); if (!s) { tip.hidden = true; return; } const b = s.b; tip.textContent = "";
+  tip.append(el("b", null, `${b.id} · ${b.name || ""}`), el("div", null, `${b.species} · P&L ${sgn(b.pnl, 2)} (${pct(b.pnl_pct)}) · ${b.fills} fills`), el("div", null, (b.notes || [])[0] || (b.npos ? b.npos + " open positions" : "waiting for an edge")));
+  tip.hidden = false; const r = $("#fx-wrap").getBoundingClientRect(); tip.style.left = Math.max(6, Math.min(r.width - 290, ev.clientX - r.left + 14)) + "px"; tip.style.top = Math.max(6, ev.clientY - r.top - 70) + "px"; }
+function renderFloor(force) {
+  const wrap = $("#fx-wrap"); if (!D || !wrap.clientWidth) return;
+  const key = wrap.clientWidth + ":" + D.generated + ":" + cssVar("--bg"); FX.still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (force || key !== FX.key) { FX.key = key; FX.pal = fxPal(); fxLayout(); fxLegend(); fxAlt(); }
+  fxDraw(); if (!FX.still && !FX.raf) FX.raf = requestAnimationFrame(fxFrame);
+}
+
+function renderAll() { renderTop(); renderTabs(); renderPods(); renderTraders(); renderResearch(); renderKings(); renderGrave(); renderRules(); renderEvents(); renderFloor(true);
+  $("#foot").textContent = `Paper trading only. Nothing here is investment advice. Generated ${when(D.generated)} from the engine's ledger (the data branch, written only by GitHub Actions).`; }
+function route() { const h = location.hash.slice(1); S.view = VIEWS.some(v => v[0] === h) ? h : "floor"; renderTabs(); if (S.view === "floor") renderFloor(); }
+async function refresh() { if (!/^https?:/.test(location.protocol)) return; try { const r = await fetch("data.json?t=" + Date.now(), { cache: "no-store" }); if (r.ok) { D = await r.json(); renderAll(); } } catch (e) { /* snapshot stays */ } }
+window.addEventListener("hashchange", route);
+window.addEventListener("resize", () => renderFloor());
+$("#theme").onclick = () => { const cur = document.documentElement.getAttribute("data-theme"); const dark = cur ? cur === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  document.documentElement.setAttribute("data-theme", dark ? "light" : "dark"); renderAll(); };
+$("#fx").addEventListener("mousemove", ev => { const s = fxPick(ev); if (s !== FX.hover) { FX.hover = s; fxDraw(); } fxTip(s, ev); });
+$("#fx").addEventListener("mouseleave", () => { FX.hover = null; fxTip(null); fxDraw(); });
+if (D) { renderAll(); route(); }
+refresh(); setInterval(refresh, 120000);
+</script>
+</body>
+</html>
