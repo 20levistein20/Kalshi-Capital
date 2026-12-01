@@ -1,0 +1,49 @@
+#!/usr/bin/env python3
+"""Clock-in briefing for any role: fund, pod ladder state, bots, recent events, the King's letter and
+the newest LESSONS lines. Run after `bash scripts/sync_data.sh`.
+
+  python3 scripts/status.py [--pod P3] [--lessons 25]
+"""
+import argparse
+import json
+import time
+
+from _common import DATA, ROOT, rj
+
+ap = argparse.ArgumentParser()
+ap.add_argument("--pod", default=None)
+ap.add_argument("--lessons", type=int, default=25)
+a = ap.parse_args()
+now = time.time()
+h = rj(DATA / "health.json", {}) or {}
+st = rj(DATA / "fund" / "state.json", {}) or {}
+site = rj(DATA / "site" / "data.json", {}) or {}
+k = rj(DATA / "fund" / "kings.json", {}) or {}
+print(f"== Kalshi Capital  {time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime(now))}")
+if h:
+    print(f"engine: tick {h.get('tick')} {(now - h['ts']) / 60:.0f} min ago, ok={h.get('ok')}, {h.get('markets')} markets, "
+          f"AUM ${h.get('aum', 0):,.0f}, reserve ${h.get('reserve', 0):,.0f}, HALT={h.get('halt')}")
+else:
+    print("engine: no ledger synced (run bash scripts/sync_data.sh)")
+cur = (k.get("current") or {})
+print(f"King of the Week: {cur.get('pod') or 'none yet'}  | ranking: {[r[0] for r in k.get('ranking') or []]}")
+for p in site.get("pods", []):
+    if a.pod and p["id"] != a.pod:
+        continue
+    print(f"-- {p['id']} {p['label']} gen{p['gen']} PM {p['pm']}: {p['status']}/{p['state']} equity ${p['equity']:,.0f} "
+          f"life {p['pnl'] if p['pnl'] is None else round(p['pnl'], 2)} week {p['week_pnl']} loss {p['loss']} room {p['room']} rank {p['rank']} "
+          f"standing {p['standing']} bonus {p['bonus']}")
+    for e in p.get("events", [])[-4:]:
+        print(f"     event {time.strftime('%m-%d %H:%M', time.gmtime(e['ts']))} {e['kind']}: {e['detail']}")
+    if a.pod:
+        for b in site.get("bots", []):
+            if b["pod"] == p["id"] and b["status"] == "active":
+                flags = [x for x in ("rookie", "frozen", "graduated") if b.get(x)] + (["HALVED: PM must decide keep/retire"] if b.get("ladder") == "halved" else [])
+                print(f"     {b['id']} {b['name']!s:28} pnl {b['pnl']:+.2f} ({b['pnl_pct'] * 100:+.2f}%) alloc {b['alloc']:.0f} fills {b['fills']} "
+                      f"settled {b['settled']} edge@fill {b['edge_fill']} real {b['edge_real']} sharpe {b['sharpe']} {' '.join(flags)}"
+                      + (f" | last reject: {b['last_reject']}" if b.get("last_reject") else "") + (f" | errs {b['errs']}" if b.get("errs") else ""))
+letter = sorted((ROOT / "research" / "letters").glob("*.md"))[-1:] if (ROOT / "research" / "letters").exists() else []
+if letter:
+    print(f"\n== PM letter ({letter[0].stem}) ==\n" + letter[0].read_text()[:2500])
+les = (ROOT / "LESSONS.md").read_text().splitlines()
+print(f"\n== newest LESSONS.md lines ==\n" + "\n".join(les[-a.lessons:]))

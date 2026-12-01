@@ -1,0 +1,45 @@
+# The engine. Public repo => unlimited Actions minutes. One job ticks every 120 s for ~27 minutes and
+# then starts its successor itself (GitHub's cron once skipped five ticks in a row). The schedule
+# below is only a watchdog that restarts the chain if it breaks. No secrets; it can place no orders:
+# it reads Kalshi's public market data and writes the paper ledger to the `data` branch.
+name: loop
+on:
+  schedule:
+    - cron: "3,18,33,48 * * * *"
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths: ["ops/run-now"]
+concurrency:
+  group: kalshi-capital-engine
+  cancel-in-progress: false
+permissions:
+  contents: write
+  actions: write
+jobs:
+  loop:
+    if: github.repository_visibility == 'public'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check out the data branch (the ledger)
+        run: |
+          if git ls-remote --exit-code --heads origin data >/dev/null 2>&1; then
+            git fetch --quiet --depth 1 origin data
+            git worktree add --quiet -B data data FETCH_HEAD
+          else
+            git worktree add --quiet --orphan -b data data
+          fi
+      - name: Tick every two minutes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/loop.py --data data
+      - name: Hand over to the next run
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run loop.yml --ref main || true

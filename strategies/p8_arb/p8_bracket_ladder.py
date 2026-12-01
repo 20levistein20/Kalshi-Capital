@@ -1,0 +1,175 @@
+"""P8 Structural arb: bracket event vs threshold event on the same number (Research Bazaar STRUCTARB-002,
+cross-event ladder-vs-bucket mapping).
+
+Kalshi often lists one number twice: a bracket event ('between a and b') and a threshold event
+('above x') that settle on the same index at the same instant (crypto hourlies and dailies, index
+dailies; the engine's subject key U:<und>@<close> already joins them). The mapping
+    P(a <= X <= b) = P(X > a') - P(X > b')      with a' ~ a and b' ~ b (strike fields, never tickers)
+gives two three-leg locks:
+  L1  YES bracket + YES above(b') + NO above(a')   pays >= 1;  cost ask_B + ask_U2 + 1 - bid_U1
+  L2  NO bracket  + NO above(b')  + YES above(a')  pays >= 2;  cost 2 - bid_B - bid_U2 + ask_U1
+Few participants watch both events, and the bracket books are the thin ones (fixed-width providers),
+so the bracket drifts away from the threshold difference. Taker only, all three legs in one tick at
+displayed size, only when the set clears fees by min_net. Strike ends that differ by at most match_tol
+(a cent on an index) are treated as the same point: the engine's exact worst case still counts that
+sliver, so sizing stays inside the gate. Fair for each leg is the identity-consistent price (the gap
+split evenly). Holds to settlement inside max_days; a set the gate trimmed is evened out next tick.
+"""
+import bisect
+import math
+
+from engine.sdk import Strategy
+
+
+def horizon_ok(m, now, days):
+    t = m.get("exp") or m.get("close")
+    return t is not None and t > now and t - now <= days * 86400.0
+
+
+def near(a, b, tol):
+    return abs(a - b) <= tol + 1e-9 * max(1.0, abs(a))
+
+
+class BracketLadder(Strategy):
+    NAME = "Bracket vs threshold lock"
+    POD = "P8"
+    CADENCE = "fast"
+    THESIS = ("The same index is listed as a bracket event and a threshold event, and almost nobody quotes them "
+              "together: thin bracket books from fixed-width providers drift away from the difference of two liquid "
+              "threshold strikes. When bracket + above(b) - above(a) is mispriced by more than three taker fees we "
+              "buy the three-leg set that pays a fixed amount in every outcome. The other side is the stale bracket "
+              "quote or the taker who moved one event and not the other. Wrong if after 21 days fewer than 5 sets "
+              "clear 1c net at displayed size, or after 30 executed sets realised net per set is below +0.5c, or a "
+              "set settles below its locked payout (mapping or strike error: hard stop).")
+    PARAMS = {
+        "series": ["KXBTC", "KXETH", "KXSOL", "KXXRP", "KXDOGE", "KXINX", "KXNASDAQ100"],
+        "max_days": 14,
+        "match_tol": 0.011,
+        "min_net": 0.01,
+        "min_px": 0.03,
+        "max_px": 0.97,
+        "take_frac": 0.5,
+        "max_qty": 250,
+        "risk_frac": 0.5,
+        "max_cash_frac": 0.2,
+        "max_sets_per_tick": 3,
+    }
+
+    # EVOLVE-BLOCK-START
+    def on_tick(self, ctx):
+        p = self.p
+        sets = ctx.memory.setdefault("sets", {})
+        self.even_out(ctx, sets)
+        if ctx.limits.blocked:
+            return
+        pre = tuple(p.series)
+        subj = {}
+        for m in ctx.markets:
+            if not (m.series or "").startswith(pre) or m.status not in (None, "active"):
+                continue
+            if not horizon_ok(m, ctx.now, p.max_days):
+                continue
+            s = m.strike or {}
+            if s.get("type") == "between" and s.get("floor") is not None and s.get("cap") is not None:
+                subj.setdefault(ctx.subject(m), ([], []))[0].append(m)
+            elif s.get("type") in ("greater", "greater_or_equal") and s.get("floor") is not None:
+                subj.setdefault(ctx.subject(m), ([], []))[1].append(m)
+        found = []
+        for key in sorted(subj):
+            brackets, ups = subj[key]
+            if not brackets or not ups:
+                continue
+            ups = sorted(ups, key=lambda u: (u.strike["floor"], u.id))
+            floors = [u.strike["floor"] for u in ups]
+            for b in sorted(brackets, key=lambda x: x.id):
+                if not any(v is not None and p.min_px <= v <= p.max_px for v in (b.yb, b.ya)):
+                    continue
+                u1 = self.match(ups, floors, b.strike["floor"], b)
+                u2 = self.match(ups, floors, b.strike["cap"], b)
+                if u1 is None or u2 is None or u1.id == u2.id:
+                    continue
+                c = self.locks(b, u1, u2)
+                if c is not None:
+                    found.append(c)
+        found.sort(key=lambda c: (-c[0], c[1][0][0].id))
+        owner = {t: k for k in sets for t in k.split("|")}
+        used, n = set(), 0
+        for gross, legs, kind in found:
+            if n >= p.max_sets_per_tick:
+                break
+            key = "|".join(sorted(m.token(s) for m, s, _, _, _ in legs))
+            ids = {m.id for m, *_ in legs}
+            if ids & used or any(owner.get(m.token(s), key) != key for m, s, _, _, _ in legs):
+                continue
+            q = self.size(ctx, legs)
+            if q < 1:
+                continue
+            net = gross - sum(ctx.fee(m.id, px, q) for m, s, px, sz, f in legs) / q
+            if net < p.min_net:
+                continue
+            for m, s, px, sz, f in legs:
+                ctx.buy(m.token(s), q, f, limit=px, tag=kind)
+            sets[key] = max(m.close or 0 for m, *_ in legs)
+            used |= ids
+            n += 1
+            ctx.log(f"{kind} {legs[0][0].id[2:40]} x{q} net {net * 100:.1f}c/set")
+
+    def match(self, ups, floors, x, b):
+        """Threshold market in another event whose floor is within match_tol of x (floors sorted)."""
+        tol = self.p.match_tol + 1e-9 * max(1.0, abs(x))
+        best = None
+        for i in range(bisect.bisect_left(floors, x - tol), bisect.bisect_right(floors, x + tol)):
+            u, f = ups[i], floors[i]
+            if u.event != b.event and near(f, x, self.p.match_tol):
+                if best is None or abs(f - x) < abs(best.strike["floor"] - x):
+                    best = u
+        return best
+
+    def locks(self, b, u1, u2):
+        p = self.p
+        out = []
+        if b.ya is not None and u2.ya is not None and u1.yb is not None:
+            cost = b.ya + u2.ya + (1.0 - u1.yb)
+            g = 1.0 - cost
+            out.append((g, [(b, "Y", b.ya, b.yas, b.ya + g / 3.0), (u2, "Y", u2.ya, u2.yas, u2.ya + g / 3.0),
+                            (u1, "N", round(1.0 - u1.yb, 4), u1.ybs, u1.yb - g / 3.0)], "lock-yes-bracket"))
+        if b.yb is not None and u2.yb is not None and u1.ya is not None:
+            g = b.yb + u2.yb - u1.ya
+            out.append((g, [(b, "N", round(1.0 - b.yb, 4), b.ybs, b.yb - g / 3.0),
+                            (u2, "N", round(1.0 - u2.yb, 4), u2.ybs, u2.yb - g / 3.0),
+                            (u1, "Y", u1.ya, u1.yas, u1.ya + g / 3.0)], "lock-no-bracket"))
+        out = [o for o in out if o[0] > p.min_net and all(p.min_px <= px <= p.max_px and sz and sz > 0
+                                                            for _, _, px, sz, _ in o[1])]
+        if not out:
+            return None
+        g, legs, kind = max(out, key=lambda o: o[0])
+        return g, [(m, s, px, sz, min(0.999, max(0.001, f))) for m, s, px, sz, f in legs], kind
+
+    def size(self, ctx, legs):
+        p = self.p
+        lim = ctx.limits
+        held = ctx.positions
+        q, costs = p.max_qty, []
+        for m, s, px, sz, f in legs:
+            c = ctx.cost_per(m.id, px)
+            used = sum(pp.q * pp.avg for t, pp in held.items() if t[:-2] == m.id)
+            q = min(q, math.floor(p.take_frac * sz), math.floor((p.risk_frac * (lim.market_loss or 0.0) - used) / max(c, 1e-6)))
+            costs.append(c)
+        q = min(q, math.floor(p.risk_frac * (lim.subject_loss or 0.0) / max(sum(costs), 1e-6)),
+                math.floor(p.max_cash_frac * max(0.0, ctx.cash) / max(sum(costs), 1e-6)))
+        return int(max(0, q))
+
+    def even_out(self, ctx, sets):
+        for key in sorted(sets):
+            toks = key.split("|")
+            qs = [ctx.pos(t) for t in toks]
+            if all(q <= 0 for q in qs):
+                if ctx.now > sets[key] or ctx.get(toks[0]) is None:
+                    del sets[key]
+                continue
+            lo = min(qs)
+            for t, q in zip(toks, qs):
+                m = ctx.get(t)
+                if q - lo >= 1 and m is not None and m.status in (None, "active") and m.bid(t[-1]):
+                    ctx.sell(t, math.floor(q - lo), tag="even out set")
+    # EVOLVE-BLOCK-END

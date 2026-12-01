@@ -1,0 +1,23 @@
+# CI: tests (including tests/test_locked_risk values), strict validation, and the protected-path guard.
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request: {}
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 50
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pytest
+      - name: Protected paths (data/ is engine-only; engine/fund edits flagged unless by Engineering)
+        run: python3 scripts/ci_guard.py --range "${{ github.event.before }}..${{ github.sha }}"
+      - run: python3 -m pytest -q tests
+      - run: python3 scripts/validate.py --strict

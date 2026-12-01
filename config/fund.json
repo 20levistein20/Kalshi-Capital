@@ -1,0 +1,301 @@
+{
+  "_doc": "Engine parameters that are NOT locked risk values (those live in fund/risk.py). Head of Engineering may tune these with tests; every change is a commit with a reason.",
+  "fund_name": "Kalshi Capital",
+  "tick": {
+    "slow_minutes": 30,
+    "fast_seconds": 120,
+    "history_ticks": 48,
+    "snapshot_retention_days": 7,
+    "strategy_cpu_s": 2.0,
+    "max_orders_per_tick": 25
+  },
+  "execution": {
+    "fill_fraction": 0.5,
+    "maker_print_fraction": 0.5,
+    "max_resting_orders": 30,
+    "max_order_ttl_ticks": 96,
+    "max_watch_per_bot": 20,
+    "max_positions": 60
+  },
+  "fees": {
+    "_asof": "2026-07-07",
+    "_source": "Kalshi fee schedule, last updated and effective 7 July 2026 (re-verified at build 2026-12-01). Per-series fee_type and fee_multiplier from GET /series.",
+    "kalshi": {
+      "taker": 0.07,
+      "maker": 0.0175
+    },
+    "maker_series": [
+      "KXCPI",
+      "KXCPIYOY",
+      "KXFED",
+      "KXFEDDECISION",
+      "KXGDP",
+      "KXPAYROLLS",
+      "KXU3",
+      "KXAAAGASM",
+      "KXNFLGAME",
+      "KXMLBGAME",
+      "KXNCAAFGAME",
+      "KXWNBAGAME",
+      "KXINXY",
+      "KXNASDAQ100Y",
+      "KXNBAGAME",
+      "KXNHLGAME"
+    ],
+    "_maker_doc": "Maker fees apply if GET /series fee_type mentions maker OR the series is listed here (fee schedule effective 2026-07-07, per P1/P2 and P5/P6 research). KXNBAGAME/KXNHLGAME are disputed (absent from the July PDF list, present in a third-party survey): charged conservatively until GET /series shows otherwise. Paper results must be a floor."
+  },
+  "universe": {
+    "base": "https://api.elections.kalshi.com/trade-api/v2",
+    "base_alt": "https://external-api.kalshi.com/trade-api/v2",
+    "rate_per_s": 8,
+    "full_scan_every_s": 900,
+    "discovery_every_s": 86400,
+    "windows_h": [
+      [
+        0,
+        6
+      ],
+      [
+        6,
+        24
+      ],
+      [
+        24,
+        72
+      ],
+      [
+        72,
+        240
+      ]
+    ],
+    "window_max_pages": 12,
+    "max_markets": 900,
+    "min_vol24": 25,
+    "max_spread": 0.25,
+    "depth_max_per_tick": 220,
+    "trades_max_pages": 12,
+    "far_days": 400,
+    "discovery_max_pages": 80,
+    "discovery_min_vol24": 150,
+    "discovery_keep": 400,
+    "series_by_pod": {
+      "P1": [
+        "KXFED",
+        "KXCPI",
+        "KXHIGHNY",
+        "KXBTCD",
+        "KXINXU",
+        "KXNBAGAME",
+        "KXNFLGAME"
+      ],
+      "P2": [
+        "KXBTCD",
+        "KXETHD",
+        "KXINXU",
+        "KXNASDAQ100U",
+        "KXFED",
+        "KXCPI"
+      ],
+      "P3": [
+        "KXBTC",
+        "KXBTCD",
+        "KXETH",
+        "KXETHD",
+        "KXINX",
+        "KXINXU",
+        "KXNASDAQ100",
+        "KXNASDAQ100U"
+      ],
+      "P4": [
+        "KXHIGHNY",
+        "KXHIGHCHI",
+        "KXHIGHMIA",
+        "KXHIGHAUS",
+        "KXHIGHDEN",
+        "KXHIGHLAX",
+        "KXHIGHPHIL"
+      ],
+      "P5": [
+        "KXFED",
+        "KXFEDDECISION",
+        "KXFEDCOMBO",
+        "KXCPI",
+        "KXCPICORE",
+        "KXCPIYOY",
+        "KXCPICOREYOY",
+        "KXCPICOMBO",
+        "KXPAYROLLS",
+        "KXU3",
+        "KXJOBREVISIONS",
+        "KXGDP",
+        "KXAAAGASW",
+        "KXAAAGASM"
+      ],
+      "P6": [
+        "KXNBAGAME",
+        "KXNBASPREAD",
+        "KXNBATOTAL",
+        "KXNBAPTS",
+        "KXNFLGAME",
+        "KXNFLSPREAD",
+        "KXNFLTOTAL",
+        "KXNCAAFGAME",
+        "KXNHLGAME"
+      ],
+      "P7": [],
+      "P8": []
+    },
+    "pod_priority": [
+      "P3",
+      "P4",
+      "P5",
+      "P6",
+      "P2",
+      "P1",
+      "P8",
+      "P7"
+    ],
+    "series_prefixes_by_pod": {
+      "P1": [
+        "KXEARNINGSMENTION"
+      ],
+      "P2": [
+        "KXEARNINGSMENTION"
+      ]
+    },
+    "max_prefix_series": 40
+  },
+  "ext": {
+    "_doc": "Keyless external feeds, fetched on slow ticks and exposed to strategies as ctx.ext[name]. Every entry must be listed in DATA_SOURCES.md with its terms, and probed from Actions first.",
+    "feeds": {
+      "coinbase_btc": {
+        "url": "https://api.exchange.coinbase.com/products/BTC-USD/ticker",
+        "every_s": 120
+      },
+      "coinbase_eth": {
+        "url": "https://api.exchange.coinbase.com/products/ETH-USD/ticker",
+        "every_s": 120
+      },
+      "deribit_dvol_btc": {
+        "url": "https://www.deribit.com/api/v2/public/get_index_price?index_name=btcdvol_usdc",
+        "every_s": 600
+      },
+      "deribit_dvol_eth": {
+        "url": "https://www.deribit.com/api/v2/public/get_index_price?index_name=ethdvol_usdc",
+        "every_s": 600
+      },
+      "nws_nyc": {
+        "points": [
+          40.7789,
+          -73.9692
+        ],
+        "kind": "forecastHourly",
+        "every_s": 1800
+      },
+      "nws_chi": {
+        "points": [
+          41.7868,
+          -87.7522
+        ],
+        "kind": "forecastHourly",
+        "every_s": 1800
+      },
+      "nws_mia": {
+        "points": [
+          25.7906,
+          -80.3164
+        ],
+        "kind": "forecastHourly",
+        "every_s": 1800
+      },
+      "nws_aus": {
+        "points": [
+          30.1945,
+          -97.6699
+        ],
+        "kind": "forecastHourly",
+        "every_s": 1800
+      },
+      "nws_den": {
+        "points": [
+          39.8466,
+          -104.6562
+        ],
+        "kind": "forecastHourly",
+        "every_s": 1800
+      },
+      "nws_lax": {
+        "points": [
+          33.9382,
+          -118.3866
+        ],
+        "kind": "forecastHourly",
+        "every_s": 1800
+      },
+      "nws_phl": {
+        "points": [
+          39.8733,
+          -75.2268
+        ],
+        "kind": "forecastHourly",
+        "every_s": 1800
+      },
+      "obs_nyc": {
+        "url": "https://api.weather.gov/stations/KNYC/observations?limit=36",
+        "every_s": 900
+      },
+      "obs_chi": {
+        "url": "https://api.weather.gov/stations/KMDW/observations?limit=36",
+        "every_s": 900
+      },
+      "obs_mia": {
+        "url": "https://api.weather.gov/stations/KMIA/observations?limit=36",
+        "every_s": 900
+      },
+      "obs_aus": {
+        "url": "https://api.weather.gov/stations/KAUS/observations?limit=36",
+        "every_s": 900
+      },
+      "obs_den": {
+        "url": "https://api.weather.gov/stations/KDEN/observations?limit=36",
+        "every_s": 900
+      },
+      "obs_lax": {
+        "url": "https://api.weather.gov/stations/KLAX/observations?limit=36",
+        "every_s": 900
+      },
+      "obs_phl": {
+        "url": "https://api.weather.gov/stations/KPHL/observations?limit=36",
+        "every_s": 900
+      }
+    },
+    "max_bytes": 60000,
+    "_stations": "NWS feeds resolve via /points at the settlement station of each KXHIGH city (NYC Central Park, Chicago Midway, Miami Intl, Austin Bergstrom, Denver Intl, LAX, Philadelphia Intl); P4 research verifies each against Kalshi's rulebook.",
+    "_obs_doc": "obs_<city>: last ~36 station observations (NWS, open data) at the CLI settlement station; properties.temperature.value is in degC. Kalshi KXHIGH now settles per each market's rules (The Weather Company first, NWS CLI second, per the Nov 2026 CFTC filing): the engine settles on Kalshi's result regardless."
+  },
+  "scoring": {
+    "bar_hours": 24,
+    "min_bars_sharpe": 5,
+    "prov_bar_hours": 4,
+    "min_bars_prov": 12,
+    "annualization_days": 365
+  },
+  "loop": {
+    "run_minutes": 27,
+    "push_every_s": 300,
+    "site_every_s": 300,
+    "pages_every_s": 600,
+    "equity_every_s": 600
+  },
+  "recorder": {
+    "max_markets": 150,
+    "levels": 5,
+    "compact_weekly": true
+  },
+  "admission": {
+    "smoke_ticks": 160,
+    "max_ms_per_tick": 400,
+    "max_file_lines": 500,
+    "similarity_reject": 0.9
+  }
+}

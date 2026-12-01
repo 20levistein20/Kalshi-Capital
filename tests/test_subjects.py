@@ -1,0 +1,49 @@
+from fund.subjects import subject_key, worst_loss
+
+from kc_helpers import mkt
+
+
+def test_props_event_has_a_ladder_per_player():
+    ev = "KXNBAPTS-26DEC01TORHOU"
+    a = mkt(ev + "-HOUKDURANT7-25", event=ev)
+    b = mkt(ev + "-HOUKDURANT7-30", event=ev)
+    c = mkt(ev + "-TORSBARNES4-25", event=ev)
+    assert subject_key(a) == subject_key(b) != subject_key(c)
+
+
+def test_game_lines_share_the_game_subject():
+    s = {subject_key(mkt("KXNBASPREAD-26DEC01TORHOU-TOR2", event="KXNBASPREAD-26DEC01TORHOU")),
+         subject_key(mkt("KXNBATOTAL-26DEC01TORHOU-239", event="KXNBATOTAL-26DEC01TORHOU")),
+         subject_key(mkt("KXNBAGAME-26DEC01TORHOU-TOR", event="KXNBAGAME-26DEC01TORHOU"))}
+    assert s == {"G:26DEC01TORHOU"}
+
+
+def test_crypto_brackets_and_thresholds_at_one_instant_are_one_number():
+    a = mkt("KXBTCD-26DEC0217-T95000", und="BTC", strike={"type": "greater", "floor": 95000, "cap": None})
+    b = mkt("KXBTC-26DEC0217-B95250", und="BTC", strike={"type": "between", "floor": 95000, "cap": 95499.99})
+    assert subject_key(a) == subject_key(b)
+
+
+def _strike(t, typ, lo=None, hi=None):
+    return mkt(t, event="KXHIGHNY-26DEC02", strike={"type": typ, "floor": lo, "cap": hi})
+
+
+def test_worst_loss_hedged_ladder_counts_true_risk():
+    above40 = _strike("KXHIGHNY-26DEC02-T40", "greater", 40)
+    above45 = _strike("KXHIGHNY-26DEC02-T45", "greater", 45)
+    # long YES >40 and NO >45: if 40 < x <= 45 both pay; worst is x <= 40 (NO pays) or x > 45 (YES pays)
+    legs = [(above40, "Y", 10, 6.0), (above45, "N", 10, 7.0)]
+    assert abs(worst_loss(legs) - 3.0) < 1e-9          # cost 13, always at least 10 back
+    assert worst_loss([(above40, "Y", 10, 6.0)]) == 6.0
+
+
+def test_worst_loss_mutually_exclusive_buckets():
+    legs = [(mkt(f"KXAWARD-26DEC31-{x}", event="KXAWARD-26DEC31", mx=1), "Y", 10, 3.0) for x in ("A", "B", "C")]
+    assert abs(worst_loss(legs) - 9.0) < 1e-9          # if none wins: lose all 9
+    no_legs = [(mkt(f"KXAWARD-26DEC31-{x}", event="KXAWARD-26DEC31", mx=1), "N", 10, 7.0) for x in ("A", "B", "C")]
+    assert abs(worst_loss(no_legs) - 1.0) < 1e-9       # at most one loses: 21 cost, >= 20 back
+
+
+def test_worst_loss_yes_and_no_same_market_is_hedged():
+    m = mkt("KXSIM-26DEC05-X")
+    assert abs(worst_loss([(m, "Y", 10, 4.0), (m, "N", 10, 5.5)]) + 0.5) < 1e-9

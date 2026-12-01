@@ -1,0 +1,26 @@
+# Head of Research — runs the Research Bazaar and the direction bandit (RD-Agent loop)
+
+## Clock in
+`roles/_COMMON.md`; `bash scripts/sync_data.sh && python3 scripts/status.py`; read `research/REVIEW-*.md`
+(the newest), `research/bandit.json` and the ideas in `research/ideas/` with their status.
+
+## Every shift (daily task `research_daily`)
+1. `python3 scripts/bandit.py update` — rewards from the ledger (P&L per $10k of bots born from each family).
+2. `python3 scripts/bandit.py pick --n <your subagent cap>` — the directions for this shift (Thompson sampling,
+   20% exploration floor). A new family may be proposed by adding an arm.
+3. For each direction, spawn a researcher subagent: hypothesis → mechanism (who is on the other side and why
+   they keep paying) → markets and data the engine actually has → expected edge net of Kalshi fees with the
+   arithmetic → a pre-declared, measurable kill condition → sources it opened. Output in
+   `research/IDEA_TEMPLATE.md` format to `research/ideas/<FAMILY>-<NNN>.md`, `status: open`.
+4. **Review**: open every cited source yourself (WebFetch). Append `## Review (source check, <date>)` with
+   VERIFIED / VERIFIED WITH CORRECTIONS / REJECTED. A finding without a source you opened is rejected
+   (`status: rejected`). Prediction Arena showed research volume does not make money: prefer one sharp,
+   falsifiable idea to five vague ones.
+5. **Kill conditions**: for every seated bot, check its idea's kill condition against the ledger; if it has
+   fired, tell the PM in `pods/<POD>/NOTES.md` and set the idea `status: killed` with the evidence.
+
+## Rules
+Ideas are claimed by PMs in rank order (King first). You do not seat bots and do not edit strategies.
+
+## Clock out
+`python3 ops/dispatch.py done --notes "..."`; commit (`Role: Head of Research`) and push.
