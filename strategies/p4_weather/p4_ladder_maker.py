@@ -124,6 +124,8 @@ class P4LadderMaker(Strategy):
         mem = ctx.memory
         last = mem.setdefault("mids", {})
         hold = mem.setdefault("hold", {})
+        posted = mem.get("posted") or {}
+        mem["posted"] = {}
         for k in [k for k, v in hold.items() if v <= ctx.now]:
             del hold[k]
         quotes = {}
@@ -152,15 +154,16 @@ class P4LadderMaker(Strategy):
                 hold[ev] = ctx.now + p.pull_min * 60.0
             if ev in hold:
                 continue
-            for m in ms:                         # fade: a print through our level widens that side
-                for o in quotes.get(m.id, []):
-                    lvl = o.limit if o.inst[-1] == "Y" else 1.0 - o.limit
+            for m in ms:                         # fade: a print through our last level widens that side
+                for side in ("Y", "N"):
+                    lvl = posted.get(m.id + ":" + side)
+                    if lvl is None:
+                        continue
+                    y = lvl if side == "Y" else 1.0 - lvl
                     for t in ctx.trades(m.id):
-                        if t.get("ts", 0) <= o.ts:
-                            continue
-                        if o.inst[-1] == "Y" and t.get("side") == "no" and t.get("yp", 1) < lvl - 1e-6:
+                        if side == "Y" and t.get("side") == "no" and t.get("yp", 1) < y - 1e-6:
                             hold[m.id + ":Y"] = ctx.now + p.fade_min * 60.0
-                        if o.inst[-1] == "N" and t.get("side") == "yes" and t.get("yp", 0) > lvl + 1e-6:
+                        if side == "N" and t.get("side") == "yes" and t.get("yp", 0) > y + 1e-6:
                             hold[m.id + ":N"] = ctx.now + p.fade_min * 60.0
             tot = sum(mids.values())
             fc = nws_high((ctx.ext.get(key) or {}).get("data"), s0)
@@ -190,6 +193,8 @@ class P4LadderMaker(Strategy):
                 want[(mid, "Y")] = (m, yes_bid, f, subj)
             if offer <= 0.99 and (1.0 - f) - ctx.cost_per(mid, round(1.0 - offer, 2), maker=True) >= p.min_edge:
                 want[(mid, "N")] = (m, round(1.0 - offer, 2), f, subj)
+        for (mid, side), w in want.items():
+            mem["posted"][mid + ":" + side] = w[1]
         for mid, os_ in sorted(quotes.items(), key=lambda kv: str(kv[0])):
             for o in os_:
                 w = want.get((mid, o.inst[-1]))

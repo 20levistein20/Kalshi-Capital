@@ -26,9 +26,13 @@ def test_forecast_expires_after_6_hours_and_buys_once_per_forecast():
     t.on_tick(c2)
     assert c2.orders == []                                         # once per forecast
     a["pos"][m["id"] + ":Y"] = {"q": 10, "avg": 0.31}
-    c3 = _ctx(a, [m], NOW + 6 * 3600 + 1, fc)                      # clamped to asof + 6 h
+    c3 = _ctx(a, [m], NOW + 6 * 3600 + 1, fc)                      # clamped to asof + 6 h: hold, never add
     t.on_tick(c3)
-    assert c3.orders and c3.orders[0]["side"] == "sell" and c3.orders[0]["tag"] == "forecast expired"
+    assert c3.orders == []
+    fresh = {"asof": NOW + 7 * 3600, "forecasts": [{"id": m["id"], "p": 0.20, "conf": 0.9}]}
+    c4 = _ctx(a, [m], NOW + 7 * 3600 + 60, fresh)                  # a fresh forecast with no edge exits
+    t.on_tick(c4)
+    assert c4.orders and c4.orders[0]["side"] == "sell" and c4.orders[0]["tag"] == "edge gone"
 
 
 def test_forecaster_skips_near_resolution_and_consensus():

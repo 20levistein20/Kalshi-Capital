@@ -73,3 +73,10 @@ def test_black_queues_hire_and_postmortem_until_hired():
 
 def test_missed_bells_are_detected():
     assert len(dispatch.missed_bells([], NOW)) >= 60
+
+
+def test_stale_forecasts_trigger_a_refresh_ritual_before_regular_shifts():
+    items = _plan(stale_forecasts={"P2": 4})
+    kinds = [(i["kind"], i["pod"]) for i in items]
+    assert ("forecasts", "P2") in kinds
+    assert kinds.index(("forecasts", "P2")) < min(k for k, (kind, _) in enumerate(kinds) if kind == "shift")

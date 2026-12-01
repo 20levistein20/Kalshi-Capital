@@ -47,7 +47,7 @@ class MxOverroundMaker(Strategy):
         "ttl": 3,
         "big_print": 100,
         "jump": 0.05,
-        "pause_ticks": 15,
+        "pause_s": 1800,
     }
 
     # EVOLVE-BLOCK-START
@@ -57,7 +57,7 @@ class MxOverroundMaker(Strategy):
         pause = mem.setdefault("pause", {})
         last = mem.setdefault("mid", {})
         for ev in sorted(pause):
-            if pause[ev] <= ctx.tick:
+            if pause[ev] <= ctx.now:
                 del pause[ev]
         events = self.events(ctx)
         resting = {}
@@ -83,7 +83,7 @@ class MxOverroundMaker(Strategy):
             if self.adverse(ctx, legs, last):
                 for o in resting.get(ev, []):
                     ctx.cancel(o.id)
-                pause[ev] = ctx.tick + p.pause_ticks
+                pause[ev] = ctx.now + p.pause_s
                 ctx.log(f"pause {ev[2:40]}: big YES print or mid jump")
                 continue
             self.quote(ctx, legs, tot, resting.get(ev, []))

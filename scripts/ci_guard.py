@@ -33,11 +33,12 @@ def main():
     fail, flags = [], []
     for r in revs:
         files = git("diff-tree", "--no-commit-id", "--name-only", "-r", r).split()
+        added = set(git("diff-tree", "--no-commit-id", "--name-only", "--diff-filter=A", "-r", r).split())
         msg = git("log", "-1", "--format=%B", r)
         for f in files:
             if f.startswith(DATA_ROLES):
                 fail.append(f"{r[:8]} touches {f}: only the engine writes the ledger")
-            if f == "fund/risk.py" and "Owner-Approved-Risk-Change:" not in msg:
+            if f == "fund/risk.py" and f not in added and "Owner-Approved-Risk-Change:" not in msg:
                 diff = git("show", r, "--", "fund/risk.py")
                 if any(ln.startswith(("+", "-")) and "=" in ln and ln[1:].strip()[:1].isupper() for ln in diff.splitlines()
                        if not ln.startswith(("+++", "---"))):

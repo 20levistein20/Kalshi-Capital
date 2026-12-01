@@ -6,7 +6,9 @@ writes forecasts/<BOT>.json:
                                      "expires": unix_s, "why": "...", "src": ["url", ...]}]}
 This fixed engine is the only part that trades, identically for every forecaster, so the scoreboard
 compares forecasting skill and nothing else. Forecast hygiene (lessons KA-014, TimeSeek):
-  * every forecast expires 6 h after `asof` at the latest; expired views are closed, not held;
+  * every forecast expires 6 h after `asof` at the latest: an expired view stops buying and is HELD (early
+    exits lost money in Prediction Arena); a fresh forecast is needed to buy again, and exits come only from a
+    fresh forecast that no longer sees an edge, or that flips;
   * it buys toward the target ONCE per forecast (a fresh `asof` is needed to buy again);
   * it never adds into an adverse move (the engine also blocks averaging down 10c without a refresh);
   * it skips near-resolution and strong-consensus markets, where LLM forecasters are weakest;
@@ -61,8 +63,7 @@ class ForecastTrader(Strategy):
                 continue
             it = live.get(mid)
             if it is None:
-                ctx.sell(tok, pos.q, tag="forecast expired")
-                continue
+                continue                                   # expired: hold, never add (no fresh view, no action)
             ps = it["p"] if side == "Y" else 1.0 - it["p"]
             bid = m.bid(side)
             if ps - bid < self.p.exit_edge:
@@ -73,7 +74,8 @@ class ForecastTrader(Strategy):
             if done.get(mid) == asof:
                 continue
             m = ctx.get(mid)
-            if m is None or m.close is None or (m.close - ctx.now) / 3600.0 < self.p.min_hours_left:
+            end = (m.exp or m.close) if m is not None else None   # when the outcome is known (awards close much later)
+            if m is None or end is None or (end - ctx.now) / 3600.0 < self.p.min_hours_left:
                 continue
             mid_px = m.mid
             if mid_px is None or mid_px < self.p.consensus_band or mid_px > 1 - self.p.consensus_band:

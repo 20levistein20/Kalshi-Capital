@@ -99,6 +99,7 @@ class SiblingBracketMaker(Strategy):
         cap_m = p.mkt_frac * float(lim.market_loss or 0.0)
         cap_s = p.subj_frac * float(lim.subject_loss or 0.0)
         em, es = exposure(ctx)
+        bad = {ps.subj for ps in ctx.positions.values() if ps.mk is not None and ps.mk <= ps.avg - 0.0999}
         groups = self.collect(ctx)
         last_old = ctx.memory.get("last") or {}
         cool = {k: v for k, v in (ctx.memory.get("cool") or {}).items() if v > ctx.now}
@@ -134,9 +135,10 @@ class SiblingBracketMaker(Strategy):
                             (pr.get("side") == "yes" and pr["yp"] >= ms + p.fade_move):
                         cool[bid] = ctx.now + p.cool_s      # someone traded far through our fair
                 watch.append(bid)
-                if not blocked and self.lock(ctx, b, L, H, ms, cap_m, em):
+                stop = blocked or ctx.subject(b) in bad          # never add into an adverse move
+                if not stop and self.lock(ctx, b, L, H, ms, cap_m, em):
                     continue
-                self.quote(ctx, b, ms, blocked or bid in cool, cap_m, cap_s, em, es)
+                self.quote(ctx, b, ms, stop or bid in cool, cap_m, cap_s, em, es)
         ctx.memory["last"] = last_new
         ctx.memory["cool"] = cool
         if watch:
@@ -147,26 +149,29 @@ class SiblingBracketMaker(Strategy):
         p = self.p
         bset, tset = set(p.bracket_series), set(p.threshold_series)
         lo_t, hi_t = ctx.now + 60.0 * p.min_minutes, ctx.now + 3600.0 * p.max_hours
+        spots = {u: spot_of(ctx, u, p.spot_max_age) for u in FEEDS}
         ths, brs = {}, {}
         for m in ctx.markets:
-            s = m.series
+            s = m.get("series")
             if s not in bset and s not in tset:
                 continue
-            st, c = m.strike, m.close
-            if not st or not m.und or c is None or not (lo_t <= c <= hi_t):
+            st, c = m.get("strike"), m.get("close")
+            if not st or not m.get("und") or c is None or not (lo_t <= c <= hi_t):
                 continue
             typ, fl, cp = st.get("type"), st.get("floor"), st.get("cap")
-            key = (m.und, c)
+            key = (m.get("und"), c)
             if s in tset and typ in ("greater", "greater_or_equal") and fl is not None:
-                ths.setdefault(key, []).append((float(fl), m.id, m))
+                ths.setdefault(key, []).append((float(fl), m.get("id"), m))
             elif s in bset and typ == "between" and fl is not None and cp is not None:
-                brs.setdefault(key, []).append(m)
+                sp = spots.get(m.get("und"))
+                if sp is None or abs((fl + cp) / 2.0 - sp) <= (p.near_widths + 1) * (cp - fl):
+                    brs.setdefault(key, []).append(m)
         out = {}
         for key, bl in brs.items():
             lad = ths.get(key)
             if lad:
                 lad.sort(key=lambda r: (r[0], r[1]))
-                out[key] = (lad, sorted(bl, key=lambda m: m.id))
+                out[key] = (lad, sorted(bl, key=lambda m: m.get("id")))
         return out
 
     @staticmethod

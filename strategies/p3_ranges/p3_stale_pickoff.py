@@ -188,17 +188,17 @@ class StaleBracketPickoff(Strategy):
         lo_t, hi_t = ctx.now + 60.0 * p.min_minutes, ctx.now + 3600.0 * p.max_hours
         ths, brs = {}, {}
         for m in ctx.markets:
-            s = m.series
+            s = m.get("series")
             if s not in bset and s not in tset:
                 continue
-            st, c = m.strike, m.close
-            if not st or not m.und or c is None or not (lo_t <= c <= hi_t):
+            st, c = m.get("strike"), m.get("close")
+            if not st or not m.get("und") or c is None or not (lo_t <= c <= hi_t):
                 continue
             typ, fl, cp = st.get("type"), st.get("floor"), st.get("cap")
             if s in tset and typ in ("greater", "greater_or_equal") and fl is not None:
-                ths.setdefault((m.und, c), []).append((float(fl), m.id, m))
+                ths.setdefault((m.get("und"), c), []).append((float(fl), m.get("id"), m))
             elif s in bset and typ == "between" and fl is not None and cp is not None:
-                brs.setdefault((m.und, c), []).append(m)
+                brs.setdefault((m.get("und"), c), []).append(m)
         for lad in ths.values():
             lad.sort(key=lambda r: (r[0], r[1]))
         return ths, brs

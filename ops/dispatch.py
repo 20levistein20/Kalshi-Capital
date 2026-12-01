@@ -85,7 +85,7 @@ def _done_since(sessions, kind, since, pod=None):
                for s in sessions)
 
 
-def plan(now, *, state, health, events, sessions, kings, registry, ideas_open=0, requests=0, rework=None):
+def plan(now, *, state, health, events, sessions, kings, registry, ideas_open=0, requests=0, rework=None, stale_forecasts=None):
     """Ordered list of items [{id, kind, role, pod, prio, why, subagents}]. Pure function."""
     items = []
     pods = (state or {}).get("pods", {})
@@ -130,6 +130,10 @@ def plan(now, *, state, health, events, sessions, kings, registry, ideas_open=0,
     for pid in sorted(live):
         if now >= monday + 3600 and not _done_since(sessions, "evolve", monday, pid) and (kings or {}).get("ranking"):
             add("evolve", "PM", 1, f"weekly evolution in {pid}: mutate the best bot (one change inside its EVOLVE-BLOCK)", pid, _utc(monday).strftime("%G-W%V"))
+    for pid, n in sorted((stale_forecasts or {}).items()):        # forecasts expire after 6 h: refresh at 5 h
+        if pid in live and n:
+            add("forecasts", "PM", 1, f"{n} forecaster bot(s) in {pid} have no live forecast: refresh them (roles/FORECASTER.md)",
+                pid, _utc(now).strftime("%Y%m%d%H"))
     retired = [e for e in events or [] if e.get("kind") == "bot_retired" and now - e["ts"] < 7 * 86400]
     last_pm = _last(sessions, lambda s: s.get("kind") == "postmortem" and s.get("pod") is None)
     pend = [e for e in retired if last_pm is None or e["ts"] > last_pm]
@@ -193,7 +197,16 @@ def _context():
         g = rj(p, {}) or {}
         if g.get("verdict") == "REWORK" and now - g.get("checked", 0) < 86400 and g.get("pod"):
             rework[g["pod"]] = rework.get(g["pod"], 0) + 1
-    return {"state": rj(data / "fund" / "state.json"), "health": rj(data / "health.json"), "events": events[-3000:],
+    stale = {}
+    for b in (rj(ROOT / "fund" / "roster.json", {}) or {}).get("bots", []):
+        if b.get("species") == "forecaster" and not b.get("retired"):
+            a = rj(data / "accounts" / f"{b['id']}.json")
+            if a is not None and a.get("status", "active") != "active":
+                continue
+            fc = rj(ROOT / "forecasts" / f"{b['id']}.json", {}) or {}
+            if now - float(fc.get("asof") or 0) > 5 * 3600:
+                stale[b["pod"]] = stale.get(b["pod"], 0) + 1
+    return {"stale_forecasts": stale, "state": rj(data / "fund" / "state.json"), "health": rj(data / "health.json"), "events": events[-3000:],
             "kings": rj(data / "fund" / "kings.json"), "registry": rj(ROOT / "fund" / "pods.json"),
             "ideas_open": ideas, "requests": reqs, "rework": rework}
 

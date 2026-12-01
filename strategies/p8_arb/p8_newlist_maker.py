@@ -64,7 +64,7 @@ class NewListMaker(Strategy):
         "fade": 0.03,
         "big_print": 60,
         "jump": 0.05,
-        "pause_ticks": 15,
+        "pause_s": 1800,
     }
 
     # EVOLVE-BLOCK-START
@@ -74,7 +74,7 @@ class NewListMaker(Strategy):
         pause = mem.setdefault("pause", {})
         last_fair = mem.setdefault("fair", {})
         for mid in sorted(pause):
-            if pause[mid] <= ctx.tick:
+            if pause[mid] <= ctx.now:
                 del pause[mid]
         targets = self.targets(ctx)
         resting = {}
@@ -96,7 +96,7 @@ class NewListMaker(Strategy):
                 continue
             if self.adverse(ctx, m, fair, prev):
                 ctx.cancel_all(mid)
-                pause[mid] = ctx.tick + p.pause_ticks
+                pause[mid] = ctx.now + p.pause_s
                 ctx.log(f"pause {mid[2:40]}: adverse print or fair jump")
                 continue
             self.quote(ctx, m, fair, resting.get(mid, []))

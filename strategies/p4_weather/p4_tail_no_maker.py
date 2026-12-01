@@ -145,6 +145,7 @@ class P4TailNoMaker(Strategy):
     def on_tick(self, ctx):
         p = self.p
         cool = ctx.memory.setdefault("cool", {})
+        posted = ctx.memory.get("posted") or {}
         for k in [k for k, v in cool.items() if v <= ctx.now]:
             del cool[k]
         mine = {}
@@ -162,12 +163,11 @@ class P4TailNoMaker(Strategy):
             s0 = obs_day_start(ms[0].close, off)
             if s0 is None or ctx.now >= s0 - p.pull_h * 3600.0:
                 continue
-            for m in ms:                       # fade: a YES print through our NO bid = informed sweep
-                for o in mine.get(m.id, []):
-                    lvl = 1.0 - o.limit
-                    if any(t.get("side") == "yes" and t.get("yp", 0) > lvl + 1e-6 and t.get("ts", 0) > o.ts
-                           for t in ctx.trades(m.id)):
-                        cool[ev] = ctx.now + p.fade_min * 60.0
+            for m in ms:                       # fade: a YES print through our last NO bid = informed sweep
+                lvl = posted.get(m.id)
+                if lvl is not None and any(t.get("side") == "yes" and t.get("yp", 0) > 1.0 - lvl + 1e-6
+                                           for t in ctx.trades(m.id)):
+                    cool[ev] = ctx.now + p.fade_min * 60.0
             if ev in cool:
                 continue
             fc = fc_max((ctx.ext.get(key) or {}).get("data"), s0)
@@ -177,6 +177,7 @@ class P4TailNoMaker(Strategy):
                 qf = self.quote_for(ctx, m, fc)
                 if qf is not None:
                     want[m.id] = (m, qf[0], qf[1])
+        ctx.memory["posted"] = {mid: w[1] for mid, w in want.items()}
         # cancel what we no longer want at that price
         for mid, os_ in sorted(mine.items(), key=lambda kv: str(kv[0])):
             for o in os_:

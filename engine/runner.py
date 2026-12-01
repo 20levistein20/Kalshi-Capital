@@ -185,6 +185,9 @@ def run_tick(root, data, now=None, snapshot=None, http=None, build_site=True, re
             held |= {split_token(t)[0] for t in a["pos"]}
             resting |= {split_token(o["inst"])[0] for o in a["orders"]}
             watch |= set(a.get("watch") or [])
+            if a.get("species") == "forecaster":              # the markets a forecaster wrote about are fetched too
+                fc0 = st.forecast(a["bot"]) or {}
+                watch |= {it.get("id") for it in (fc0.get("forecasts") or [])[:20] if isinstance(it.get("id"), str)}
         snapshot = live_snapshot(cfg, now, st.data, carry, held, watch, resting, is_slow, http or http_json)
     snap = snapshot
     snap["ts"] = now

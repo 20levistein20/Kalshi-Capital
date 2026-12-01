@@ -182,32 +182,37 @@ class LadderFavouriteMaker(Strategy):
         sset = set(p.series)
         lo_t, hi_t = ctx.now + p.min_hours * 3600.0, ctx.now + p.max_days * 86400.0
         out = []
+        types = ("greater", "greater_or_equal", "less", "less_or_equal")
         for m in ctx.markets:
-            if m.series not in sset or m.close is None or not (lo_t <= m.close <= hi_t) or m.id in done:
+            g = m.get
+            if g("series") not in sset:
                 continue
-            st = m.strike or {}
-            if st.get("type") not in ("greater", "greater_or_equal", "less", "less_or_equal"):
+            yb, ya, close = g("yb"), g("ya"), g("close")
+            if yb is None or ya is None or close is None or ya - yb > p.max_spread + 1e-9:
                 continue
-            if m.yb is None or m.ya is None or m.ya - m.yb > p.max_spread + 1e-9:
+            # the favourite side's bid: YES bid, or NO bid = 1 - YES ask
+            if p.lo <= yb <= p.hi:
+                side, bid, ask = "Y", yb, ya
+            elif p.lo <= 1.0 - ya <= p.hi:
+                side, bid, ask = "N", round(1.0 - ya, 6), round(1.0 - yb, 6)
+            else:
                 continue
-            slope = (p.slope or {}).get(m.cat or "", p.slope_default)
-            for side in ("Y", "N"):
-                tok = m.token(side)
-                if tok in resting or ctx.pos(m.token("N" if side == "Y" else "Y")) > 0:
-                    continue
-                bid, ask = m.bid(side), m.ask(side)
-                if bid is None or ask is None or not (p.lo <= bid <= p.hi) or bid >= ask - 1e-9:
-                    continue
-                ms = (bid + ask) / 2.0
-                fair_s = min(0.99, ms + slope * (ms - 0.5))
-                model_s = self.model_side(ctx, m, side, models)
-                if model_s is not None and model_s < bid + p.veto_margin:
-                    continue
-                edge = fair_s - ctx.cost_per(m.id, bid, maker=True)
-                if edge < p.min_edge:
-                    continue
-                fair_yes = fair_s if side == "Y" else 1.0 - fair_s
-                out.append((-edge, m.id, m, side, bid, fair_yes, ms))
+            if not (lo_t <= close <= hi_t) or g("id") in done or (g("strike") or {}).get("type") not in types:
+                continue
+            tok = m.token(side)
+            if tok in resting or ctx.pos(m.token("N" if side == "Y" else "Y")) > 0 or bid >= ask - 1e-9:
+                continue
+            slope = (p.slope or {}).get(g("cat") or "", p.slope_default)
+            ms = (bid + ask) / 2.0
+            fair_s = min(0.99, ms + slope * (ms - 0.5))
+            model_s = self.model_side(ctx, m, side, models)
+            if model_s is not None and model_s < bid + p.veto_margin:
+                continue
+            edge = fair_s - ctx.cost_per(g("id"), bid, maker=True)
+            if edge < p.min_edge:
+                continue
+            fair_yes = fair_s if side == "Y" else 1.0 - fair_s
+            out.append((-edge, g("id"), m, side, bid, fair_yes, ms))
         out.sort(key=lambda r: (r[0], r[1], r[3]))
         return [(-r[0],) + r[1:] for r in out]
     # EVOLVE-BLOCK-END

@@ -90,14 +90,16 @@ class ThresholdMonotoneArb(Strategy):
         t_min = ctx.now + 60.0 * p.min_minutes
         out = {}
         for m in ctx.markets:
-            if m.series not in sset or m.close is None or m.close < t_min:
+            if m.get("series") not in sset or m.get("close") is None or m.get("close") < t_min:
                 continue
-            st = m.strike or {}
+            st = m.get("strike") or {}
             typ = st.get("type")
+            und = m.get("und")
+            subj = "U:%s@%d" % (und, int(m.get("close"))) if und else None     # what subject_key gives a strike
             if typ in ABOVE and st.get("floor") is not None:
-                out.setdefault((ctx.subject(m), "A"), []).append((float(st["floor"]), m.id, m))
+                out.setdefault((subj or ctx.subject(m), "A"), []).append((float(st["floor"]), m.get("id"), m))
             elif typ in BELOW and st.get("cap") is not None:
-                out.setdefault((ctx.subject(m), "B"), []).append((-float(st["cap"]), m.id, m))
+                out.setdefault((subj or ctx.subject(m), "B"), []).append((-float(st["cap"]), m.get("id"), m))
         for rows in out.values():
             rows.sort(key=lambda r: (r[0], r[1]))
         return out
@@ -110,15 +112,15 @@ class ThresholdMonotoneArb(Strategy):
             kj, _, mj = rows[j]
             while i < j and rows[i][0] < kj - 1e-9:      # strikes strictly looser than j become eligible
                 mi = rows[i][2]
-                if mi.ya is not None and p.px_lo <= mi.ya <= p.px_hi and (mi.yas or 0.0) >= 2:
-                    if cheapest is None or mi.ya < cheapest.ya:
+                if mi.get("ya") is not None and p.px_lo <= mi.get("ya") <= p.px_hi and (mi.get("yas") or 0.0) >= 2:
+                    if cheapest is None or mi.get("ya") < cheapest.ya:
                         cheapest = mi
                 i += 1
-            if cheapest is None or mj.yb is None or mj.na is None or not (p.px_lo <= mj.na <= p.px_hi):
+            if cheapest is None or mj.get("yb") is None or mj.get("na") is None or not (p.px_lo <= mj.get("na") <= p.px_hi):
                 continue
-            if (mj.nas or 0.0) < 2:
+            if (mj.get("nas") or 0.0) < 2:
                 continue
-            gross = mj.yb - cheapest.ya
+            gross = mj.get("yb") - cheapest.ya
             if gross > 0 and (best is None or gross > best[0]):
                 best = (gross, cheapest, mj)
         return best
