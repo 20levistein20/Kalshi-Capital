@@ -417,7 +417,7 @@ def fetch_trades(cfg, min_ts, http=http_json, tickers=None):
     targets = [None] if not tickers else list(tickers)
     for t in targets:
         cursor = ""
-        for _ in range(u.get("trades_max_pages", 12)):
+        for _ in range(u.get("trades_pages_per_market", 3) if tickers else u.get("trades_max_pages", 12)):
             q = {"limit": 1000, "min_ts": int(min_ts)}
             if t:
                 q["ticker"] = t

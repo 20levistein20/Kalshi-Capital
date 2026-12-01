@@ -47,3 +47,12 @@ def test_worst_loss_mutually_exclusive_buckets():
 def test_worst_loss_yes_and_no_same_market_is_hedged():
     m = mkt("KXSIM-26DEC05-X")
     assert abs(worst_loss([(m, "Y", 10, 4.0), (m, "N", 10, 5.5)]) + 0.5) < 1e-9
+
+
+def test_different_stats_of_one_player_are_not_one_number_line():
+    ev = "KXNBAPTS-26DEC01TORHOU"
+    pts = mkt(ev + "-HOUKDURANT7-20", event=ev, series="KXNBAPTS", strike={"type": "greater", "floor": 19.5, "cap": None})
+    reb = mkt("KXNBAREB-26DEC01TORHOU-HOUKDURANT7-25", event="KXNBAREB-26DEC01TORHOU", series="KXNBAREB",
+              strike={"type": "greater", "floor": 24.5, "cap": None})
+    assert subject_key(pts) == subject_key(reb)              # still one player for the caps
+    assert abs(worst_loss([(pts, "Y", 10, 5.0), (reb, "N", 10, 9.0)]) - 14.0) < 1e-9   # both can lose

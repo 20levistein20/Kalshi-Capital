@@ -107,7 +107,7 @@ def build_view(snap, settled):
 
 def _compact(snap):
     keep = ("id", "title", "event", "series", "cat", "close", "open", "yb", "ya", "ybs", "yas", "nb", "na", "last",
-            "vol", "vol24", "oi", "strike", "und", "mx", "fee", "tick", "status")
+            "vol", "vol24", "oi", "strike", "und", "mx", "fee", "tick", "status", "exp", "new", "cce")
     return {"ts": snap["ts"], "ok": snap.get("ok"),
             "markets": [{k: m[k] for k in keep if m.get(k) is not None} for m in snap.get("markets") or [] if not m.get("stale")]}
 
@@ -464,8 +464,12 @@ def run_tick(root, data, now=None, snapshot=None, http=None, build_site=True, re
     st.save_graveyard(grave)
     write_json(st.data / "meta" / "settled.json", settled)
     if record and is_slow:
-        sp = st.write_snapshot(_compact(snap))
-        _FRAME_CACHE[str(sp)] = (now, {m["id"]: m for m in _compact(snap)["markets"]})
+        keep_ids = {split_token(t)[0] for a in accounts.values() for t in list(a["pos"]) + [o["inst"] for o in a["orders"]]}
+        keep_ids |= {w for a in accounts.values() for w in (a.get("watch") or [])}
+        comp = _compact(snap)
+        comp["markets"] = [m for m in comp["markets"] if (m.get("vol24") or 0) > 0 or m["id"] in keep_ids]   # history: traded or ours
+        sp = st.write_snapshot(comp)
+        _FRAME_CACHE[str(sp)] = (now, {m["id"]: m for m in comp["markets"]})
         st.prune_snapshots(now, cfg["tick"]["snapshot_retention_days"])
         rules = read_json(st.data / "meta" / "rules.json", {}) or {}
         new = dict(rules)

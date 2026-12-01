@@ -72,7 +72,7 @@ class BracketTailMaker(Strategy):
         "m": 0.25,                       # planning overpricing of taker-bought tails
         "min_hours": 4, "max_days": 7,
         "tail_mass": 0.20,
-        "min_sd": 1.0, "vol_floor": 0.2, "spot_max_age": 900, "n_spot": 96,
+        "min_sd": 1.0, "vol_floor": 0.2, "spot_max_age": 900, "n_spot": 48,
         "join_max_size": 300,
         "min_edge": 0.004,
         "fade_up": 0.03,
@@ -130,7 +130,7 @@ class BracketTailMaker(Strategy):
             dvol = ext_num(ctx, FEEDS[und][1], ("result", "index_price"), 4 * p.spot_max_age)
             s = hist.setdefault(und, [])
             if not s or ctx.now - s[-1][0] >= 110:
-                s.append([ctx.now, spot])
+                s.append([ctx.now, round(spot, 2)])
                 del s[: -p.n_spot]
             rv = realized_vol([tuple(x) for x in s]) if len(s) >= 8 else None
             out[und] = (spot, max(p.vol_floor, (dvol or 0.0) / 100.0, rv or 0.0))

@@ -32,7 +32,7 @@ def episode_snapshots(path, every=1):
                  "ya": round(1 - nb, 6) if nb else None, "yas": no[0][1] if no else 0.0,
                  "na": round(1 - yb, 6) if yb else None, "nas": yes[0][1] if yes else 0.0,
                  "fee": info.get("fee") or ["k", 1.0, 0], "tick": 0.01, "lv": {"yes": yes, "no": no}}
-            for k in ("strike", "und", "mx"):
+            for k in ("strike", "und", "mx", "exp", "cat"):
                 if info.get(k) is not None:
                     m[k] = info[k]
             if m["close"] and m["close"] <= ts:

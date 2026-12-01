@@ -48,7 +48,7 @@ def record_step(st, cfg, snap, accounts, carry, now, is_slow):
         m = by_id[mid]
         t = mid[2:]
         if t not in meta["markets"]:
-            meta["markets"][t] = {k: m.get(k) for k in ("title", "event", "series", "close", "strike", "fee", "und", "mx")}
+            meta["markets"][t] = {k: m.get(k) for k in ("title", "event", "series", "close", "exp", "strike", "fee", "und", "mx", "cat")}
     meta["end_ts"] = now
     step = {"ts": now, "books": {mid[2:]: _book(by_id[mid], rc.get("levels", 5)) for mid in chosen},
             "trades": [{"t": mid[2:], "ts": p["ts"], "yp": p["yp"], "n": p["n"], "side": p["side"]}

@@ -63,18 +63,39 @@ def live_snapshot(cfg, now, data, carry, held=(), watch=(), resting=(), is_slow=
     for mid, lv in books.items():
         if mid in by_id:
             by_id[mid]["lv"] = lv
-    # ---- the tape since the last tick
-    since = carry.get("tape_ts") or (now - 2 * cfg["tick"]["fast_seconds"])
-    tape, tstats = kalshi.fetch_trades(cfg, since, http) if k.get("ok") else ([], {"skipped": 1})
+    # ---- trade prints, per market: every market a bot holds, rests in or watches (maker fills must never
+    #      miss a print), plus the most traded markets on slow ticks for the recorder. A global tape
+    #      truncates: Kalshi prints well over 10,000 trades in a few minutes.
+    tape_ts = carry.setdefault("tape_ts", {})
+    targets = [mid for mid in order if mid in by_id][: u.get("trades_max_markets", 150)]
+    if is_slow:
+        rec = [m["id"] for m in sorted(by_id.values(), key=lambda m: -(m.get("vol24") or 0)) if not m.get("stale")]
+        targets += [mid for mid in rec[: cfg.get("recorder", {}).get("max_markets", 150)] if mid not in set(targets)]
+    fresh, tstats = [], {"markets": 0, "pages": 0, "errors": 0}
     seen = carry.setdefault("seen_ids", [])
     seen_set = set(seen)
-    fresh = [p for p in tape if not (p.get("id") and p["id"] in seen_set)]
-    seen.extend(p["id"] for p in fresh if p.get("id"))
-    del seen[:-20000]
-    if tape:
-        carry["tape_ts"] = max(p["ts"] for p in tape) - 1.0    # 1 s overlap, deduped by trade id
-    elif k.get("ok"):
-        carry["tape_ts"] = max(since, now - 600)
+    if k.get("ok"):
+        for mid in targets:
+            since = tape_ts.get(mid) or (now - 2 * cfg["tick"]["fast_seconds"])
+            prints, st_ = kalshi.fetch_trades(cfg, since, http, tickers=[mid[2:]])
+            tstats["markets"] += 1
+            tstats["pages"] += st_.get("pages", 0)
+            tstats["errors"] += 1 if st_.get("err") else 0
+            for p in prints:
+                if p.get("id") and p["id"] in seen_set:
+                    continue
+                fresh.append(p)
+                if p.get("id"):
+                    seen.append(p["id"])
+                    seen_set.add(p["id"])
+            if prints:
+                tape_ts[mid] = max(p["ts"] for p in prints) - 1.0     # 1 s overlap, deduped by trade id
+            elif not st_.get("err"):
+                tape_ts[mid] = max(since, now - 600)
+        del seen[:-50000]
+        if len(tape_ts) > 3000:
+            for key in sorted(tape_ts, key=tape_ts.get)[:1000]:
+                tape_ts.pop(key, None)
     trades = {}
     for p in fresh:
         trades.setdefault(p["t"], []).append({"ts": p["ts"], "yp": p["yp"], "n": p["n"], "side": p["side"]})

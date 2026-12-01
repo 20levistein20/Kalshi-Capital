@@ -72,7 +72,7 @@ class LadderFavouriteMaker(Strategy):
         "slope": {"crypto": 0.058, "finance": 0.032}, "slope_default": 0.03,
         "min_hours": 3, "max_days": 7,
         "max_spread": 0.06,
-        "veto_margin": 0.0, "vol_floor": 0.2, "spot_max_age": 900, "n_spot": 96,
+        "veto_margin": 0.0, "vol_floor": 0.2, "spot_max_age": 900, "n_spot": 48,
         "cancel_move": 0.04, "repeg": 0.02,
         "min_edge": 0.008,
         "qty": 30, "mkt_frac": 0.3, "subj_frac": 0.2,
@@ -127,7 +127,7 @@ class LadderFavouriteMaker(Strategy):
                 continue
             s = hist.setdefault(und, [])
             if not s or ctx.now - s[-1][0] >= 110:
-                s.append([ctx.now, spot])
+                s.append([ctx.now, round(spot, 2)])
                 del s[: -p.n_spot]
             rv = realized_vol([tuple(x) for x in s]) if len(s) >= 8 else None
             sig = max(p.vol_floor, (dvol or 0.0) / 100.0, rv or 0.0)
