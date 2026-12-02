@@ -1,23 +1,25 @@
-"""P3 Ranges - CRYPTOVOL-002: settlement-average variance compression in the last 2-6 minutes of
-hourly BTC/ETH threshold ladders. Shadow first, then trade only the measured sign.
+"""P3 Ranges - CRYPTOVOL-002, reworked as a small maker probe: settlement-average variance compression
+in the last 2-6 minutes of hourly BTC/ETH threshold ladders, quoted post-only at the averaging-adjusted
+fair, so the bot measures while it trades instead of shadowing for weeks.
 
-Hourly KXBTCD/KXETHD settle on the simple average of the 60 one-second BRTI prints before the hour,
-not on the last print. With tau seconds to close the settlement value has Var = sigma^2 (tau - 40 s),
-not sigma^2 tau, so a ladder priced with point-in-time variance sits too close to 50c in exactly the
-window a 2-minute clock reaches (tau = 120-360 s). Market makers facing pickoff risk may instead
-widen, which pushes the other way. So the bot MEASURES before it trades:
-
-  shadow   at the first tick with tau in [120, 360] s of each hourly event it records, for the 2-3
-           strikes nearest 50c, z = Phi^-1(ladder mid), and watches them until Kalshi settles them.
-           Outcomes accumulate in z-bins (small, JSON). The calibration P(YES) = Phi(c z) is fitted by
-           maximum likelihood; c = 1/sqrt(R), the idea's R statistic in per-strike form (it needs only
-           Kalshi's own results, not the BRTI value). Naive pricing predicts c = sqrt(tau/(tau-40)) =
-           1.12-1.29.
-  live     only after >= 300 resolved hourly events (BTC and ETH counted separately) AND the 95%
-           interval of c excludes 1 (cluster-inflated Fisher SE; deterministic, no bootstrap). Then in
-           the same window it buys, as taker, the side where Phi(c z_mid) beats the ask net of the fee,
-           |z| <= 1.5 only, held to settlement minutes later.
-Idea: research/ideas/CRYPTOVOL-002.md.
+Hourly KXBTCD/KXETHD settle on the simple average of the 60 one-second BRTI prints before the hour, not
+on the last print. With tau seconds to close the settlement value has Var = sigma^2 (tau - 40 s), not
+sigma^2 tau. If a strike's mid is read as a point-in-time probability, z = Phi^-1(mid), the averaging-
+adjusted probability is Phi(k z) with k = sqrt(tau / (tau - 40)) (1.07-1.22 for tau = 120-360 s): the
+ladder should be sharper than it is. The adjusted fair is never a model of spot: it re-scales Kalshi's
+own ladder by a contract term (lesson: no fighting the ladder with an outside model).
+  quote    for each hourly event in the window, on the 1-2 strikes (mid 7-93c, spread <= 3c) with the
+           largest adjusted edge, one post-only bid on the side the adjustment favours: join the touch,
+           or improve by one tick when the spread allows and the edge survives. Maker fee 0 on these
+           series, 10 contracts, worst case far inside the sizing caps. Unchanged quotes are kept (queue
+           priority); every quote is withdrawn below tau = 120 s. Held to settlement minutes later.
+  measure  at the first window tick of each event it also records z for the strikes nearest 50c and
+           fits P(YES) = Phi(c z) on Kalshi's own results (cluster-inflated SE). c is a diagnostic: it
+           cannot tell averaging from favourite-longshot compression (both give c > 1), so the kill rule
+           rests on the probe's own fills, which arrive inside days, not on c alone.
+Idle rule: nothing is open between windows, so the probe must fill at least once in 5 days; with about
+48 hourly events a day it quotes about 96 strike-windows a day at the touch.
+Idea: research/ideas/CRYPTOVOL-002.md (committee rework: maker probe instead of a 300-event shadow).
 """
 import math
 
@@ -55,31 +57,28 @@ def fit_scale(bins, w, lo=0.3, hi=3.0, iters=48):
     return c, nll_terms(c, bins, w)[1]
 
 
-class AverageWindow(Strategy):
-    NAME = "Settlement-average window"
+class AverageWindowProbe(Strategy):
+    NAME = "Settlement-average maker probe"
     POD = "P3"
     CADENCE = "fast"
-    THESIS = ("CRYPTOVOL-002. Hourly KXBTCD/KXETHD settle on the 60-second BRTI average, so with tau seconds left the "
-              "settlement variance is sigma^2(tau-40), not sigma^2 tau; retail and slow bots that read 'BTC at 6pm' as one "
-              "print leave near-the-money strikes too close to 50c in the last 2-6 minutes, while pickoff-wary makers may "
-              "widen the other way. Takers on the mis-scaled side are our counterparty. The bot shadows 300 hourly events, "
-              "fits P(YES)=Phi(c z_mid) on Kalshi's own results and trades only if c's 95% interval excludes 1. Wrong if "
-              "that interval contains 1 after 300 events (kill), or live after 150 settled trades realised edge versus "
-              "outcome is below +0.8c per contract, or net P&L is below zero after 21 days.")
+    THESIS = ("CRYPTOVOL-002 as a maker probe. Hourly KXBTCD/KXETHD settle on the 60-second BRTI average, so with tau "
+              "seconds left the settlement variance is sigma^2(tau-40), not sigma^2 tau; traders and slow bots that read "
+              "'BTC at 6pm' as one print leave near-the-money strikes too close to 50c in the last 2-6 minutes. We rest "
+              "small post-only bids (maker fee 0) at the touch on the side Phi(k z_mid), k = sqrt(tau/(tau-40)), favours; "
+              "the other side is the taker who sells the sharpened side at the point-in-time price. Wrong if, after 150 "
+              "settled maker fills over 60+ hourly events, mean edge at fill versus outcome is below zero (z < 0), or net "
+              "P&L is below zero after 21 days, or Kalshi's own results fit c with a 95% interval wholly below 1.")
 
     # EVOLVE-BLOCK-START
     PARAMS = {
         "series": ["KXBTCD", "KXETHD"],
-        "tau_lo": 120, "tau_hi": 360,      # seconds to close
-        "rec_per_event": 3,                # strikes recorded per hourly event (nearest 50c)
-        "p_lo": 0.05, "p_hi": 0.95, "max_spread": 0.04,
-        "bin_w": 0.1,
-        "min_events": 300, "z_crit": 1.96,
-        "z_max": 1.5,
-        "min_edge": 0.01,                  # per contract after the taker fee
-        "qty": 40, "mkt_frac": 0.3, "subj_frac": 0.2,
-        "max_pending": 60,
-        "forget_s": 259200,                # drop a pending strike with no result after 3 days
+        "tau_lo": 120, "tau_hi": 360,      # seconds to close; quotes are withdrawn below tau_lo
+        "avg_s": 40,                       # 60-second average: Var = sigma^2 (tau - 40)
+        "p_lo": 0.07, "p_hi": 0.93, "max_spread": 0.03,
+        "per_event": 2, "min_edge": 0.01,
+        "qty": 10, "mkt_frac": 0.2, "subj_frac": 0.15, "ttl": 2,
+        "rec_per_event": 3, "bin_w": 0.1, "max_pending": 60,
+        "forget_s": 259200,                # drop a recorded strike with no result after 3 days
     }
 
     def on_tick(self, ctx):
@@ -88,8 +87,7 @@ class AverageWindow(Strategy):
         bins = mem.setdefault("bins", {})
         pend = mem.setdefault("pend", {})
         pev = mem.setdefault("pev", {})
-        changed = self.resolve(ctx, bins, pend, pev)
-        if changed or "c" not in mem:
+        if self.resolve(ctx, bins, pend, pev) or "c" not in mem:
             n_obs = sum(v[0] for v in bins.values())
             if n_obs >= 20:
                 c, info = fit_scale(bins, p.bin_w)
@@ -97,43 +95,101 @@ class AverageWindow(Strategy):
                 mem["c"] = [round(c, 4), round(math.sqrt(k / info), 4) if info > 0 else 9.0]
             else:
                 mem["c"] = [1.0, 9.0]
-        c, se = mem["c"]
-        live = mem.get("n_ev", 0) >= p.min_events and abs(c - 1.0) >= p.z_crit * se
-        groups = {}
+        groups = self.window(ctx)
+        seen = mem.setdefault("seen", {})
+        watch = list(pend)
+        for key in sorted(groups):
+            if key in pev or key in seen or len(pend) >= p.max_pending:
+                continue
+            rows = sorted(groups[key], key=lambda r: (abs(r[3] - 0.5), r[1]))
+            seen[key] = rows[0][2].close
+            pev[key] = 1
+            for _, mid_id, m, mid, _tau in rows[: p.rec_per_event]:
+                pend[mid_id] = [round(norm_ppf(mid), 3), m.close, key]
+                watch.append(mid_id)
+        mem["seen"] = {k: v for k, v in seen.items() if v > ctx.now - 86400}
+        want = {} if ctx.limits.blocked else self.quotes(ctx, groups)
+        self.reconcile(ctx, want)
+        if watch:
+            ctx.watch(*watch[-20:])
+        if ctx.tick % 12 == 0:
+            c, se = mem["c"]
+            ctx.log(f"probe c={c:.3f} se={se:.3f} events={mem.get('n_ev', 0)} quotes={len(want)}")
+
+    def window(self, ctx):
+        """{und@close: [(|mid-0.5|, id, m, mid, tau)]} for threshold strikes inside the quoting window."""
+        p = self.p
         sset = set(p.series)
+        groups = {}
         for m in ctx.markets:
             if m.series not in sset or not m.und or m.close is None:
                 continue
             tau = m.close - ctx.now
-            if not (p.tau_lo <= tau <= p.tau_hi):
-                continue
             st = m.strike or {}
-            if st.get("type") not in ("greater", "greater_or_equal") or st.get("floor") is None:
+            if not (p.tau_lo <= tau <= p.tau_hi) or st.get("type") not in ("greater", "greater_or_equal"):
                 continue
-            if m.yb is None or m.ya is None or m.ya - m.yb > p.max_spread + 1e-9:
+            if st.get("floor") is None or m.yb is None or m.ya is None or m.ya - m.yb > p.max_spread + 1e-9:
                 continue
             mid = (m.yb + m.ya) / 2.0
             if p.p_lo <= mid <= p.p_hi:
-                groups.setdefault(f"{m.und}@{int(m.close)}", []).append((abs(mid - 0.5), m.id, m, mid))
-        watch = list(pend)
+                groups.setdefault(f"{m.und}@{int(m.close)}", []).append((abs(mid - 0.5), m.id, m, mid, tau))
+        return groups
+
+    def quotes(self, ctx, groups):
+        """{(token, price): (qty, fair P(YES))} - at most per_event bids per hourly event."""
+        p = self.p
+        cap_m = p.mkt_frac * float(ctx.limits.market_loss or 0.0)
+        cap_s = p.subj_frac * float(ctx.limits.subject_loss or 0.0)
+        held_s, bad = {}, set()
+        for tok, ps in ctx.positions.items():
+            held_s[ps.subj] = held_s.get(ps.subj, 0.0) + float(ps.q or 0.0) * float(ps.avg or 0.0)
+            if ps.mk is not None and ps.mk <= ps.avg - 0.0999:
+                bad.add(ps.subj)                               # never add into an adverse move
+        want = {}
         for key in sorted(groups):
-            rows = sorted(groups[key], key=lambda r: (r[0], r[1]))
-            if key not in pev and key not in mem.setdefault("seen", {}) and len(pend) < p.max_pending:
-                mem["seen"][key] = rows[0][2].close
-                pev[key] = 1
-                for _, mid_id, m, mid in rows[: p.rec_per_event]:
-                    pend[mid_id] = [round(norm_ppf(mid), 3), m.close, key]
-                    watch.append(mid_id)
-            if live and not ctx.limits.blocked:
-                self.trade(ctx, rows, c)
-        mem["seen"] = {k: v for k, v in mem.get("seen", {}).items() if v > ctx.now - 86400}
-        if watch:
-            ctx.watch(*watch[-20:])
-        if ctx.tick % 12 == 0:
-            ctx.log(f"shadow c={c:.3f} se={se:.3f} events={mem.get('n_ev', 0)} live={live}")
+            cands = []
+            for _, mid_id, m, mid, tau in groups[key]:
+                k = math.sqrt(tau / max(tau - p.avg_s, 1.0))
+                fair = norm_cdf(k * norm_ppf(mid))
+                side = "Y" if fair > mid else "N"
+                fs = fair if side == "Y" else 1.0 - fair
+                bid, ask, t = m.bid(side), m.ask(side), m.tick or 0.01
+                if bid is None or ask is None or ctx.pos(m.token("N" if side == "Y" else "Y")) > 0:
+                    continue
+                px = round(max(bid, min(bid + t, ask - t, math.floor((fs - p.min_edge) / t + 1e-9) * t)), 4)
+                if px >= ask - 1e-9 or fs - ctx.cost_per(mid_id, px, maker=True) < p.min_edge:
+                    continue
+                cands.append((-(fs - px), mid_id, m, side, px, fair))
+            cands.sort(key=lambda r: (r[0], r[1]))
+            for _, mid_id, m, side, px, fair in cands[: p.per_event]:
+                subj = ctx.subject(m)
+                if subj in bad:
+                    continue
+                room = min(cap_m - ctx.pos(m.token(side)) * px, cap_s - held_s.get(subj, 0.0))
+                q = int(min(p.qty, math.floor(max(0.0, room) / px)))
+                if q < 1:
+                    continue
+                want[(m.token(side), px)] = (q, round(fair, 4))
+                held_s[subj] = held_s.get(subj, 0.0) + q * px
+        return want
+
+    def reconcile(self, ctx, want):
+        """Keep a resting bid that matches a wanted quote (same token and price, size not larger); cancel the
+        rest (including everything once tau < tau_lo); post only what is new."""
+        kept = set()
+        for o in ctx.resting:
+            k = (o.inst, round(float(o.limit), 4))
+            if o.side == "buy" and k in want and k not in kept and float(o.qty) <= want[k][0]:
+                kept.add(k)
+            else:
+                ctx.cancel(o.id)
+        for k in sorted(want):
+            if k not in kept:
+                q, fair = want[k]
+                ctx.buy(k[0], q, fair=fair, limit=k[1], post_only=True, ttl=self.p.ttl, tag="avg-probe")
 
     def resolve(self, ctx, bins, pend, pev):
-        """Move settled pending strikes into the z-bins. Returns True if anything changed."""
+        """Move settled recorded strikes into the z-bins. Returns True if anything changed."""
         changed = False
         mem = ctx.memory
         for mid_id in sorted(pend):
@@ -152,33 +208,4 @@ class AverageWindow(Strategy):
             del pend[mid_id]
             changed = True
         return changed
-
-    def trade(self, ctx, rows, c):
-        p = self.p
-        done = ctx.memory.setdefault("done", {})
-        for k in [k for k, v in done.items() if v < ctx.now]:
-            del done[k]
-        cap_m = p.mkt_frac * float(ctx.limits.market_loss or 0.0)
-        cap_s = p.subj_frac * float(ctx.limits.subject_loss or 0.0)
-        used = sum(ps.q * ps.avg for ps in ctx.positions.values() if ps.subj == ctx.subject(rows[0][2]))
-        for _, mid_id, m, mid in rows:
-            if mid_id in done:
-                continue
-            z = norm_ppf(mid)
-            if abs(z) > p.z_max:
-                continue
-            fair = norm_cdf(c * z)
-            for side, fs in (("Y", fair), ("N", 1.0 - fair)):
-                ask = m.ask(side)
-                if ask is None or not (0.03 <= ask <= 0.97):
-                    continue
-                if fs - ctx.cost_per(mid_id, ask) < p.min_edge:
-                    continue
-                q = int(min(p.qty, max(0.0, cap_m) / ask, max(0.0, cap_s - used) / ask))
-                if q < 1:
-                    continue
-                ctx.buy(m.token(side), q, fair=round(fair, 4), limit=ask, tag="avg-window")
-                used += q * ask
-                done[mid_id] = m.close
-                break
     # EVOLVE-BLOCK-END

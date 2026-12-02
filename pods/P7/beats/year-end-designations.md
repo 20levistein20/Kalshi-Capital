@@ -10,7 +10,8 @@ Picks made by a single designator's editors or jury:
 - The Game Awards Game of the Year (and other TGA categories, which are juried with a fan-vote component).
 
 These resolve on one published decision whose timing the designator sets. The beat ends when the
-season's picks are announced, mostly in December. Do not forecast a TIME leg whose value hinges on an
+season's picks are announced, mostly in December. After the Game Awards (Dec 10) and Word of the Year
+(about Dec 15), fold whatever is left into the awards-season beat rather than idling. Do not forecast a TIME leg whose value hinges on an
 election or another political horse race. Forecast the designator's habits, not candidates' popularity.
 
 ## Method
@@ -45,16 +46,21 @@ election or another political horse race. Forecast the designator's habits, not 
    - Correct for yes-lean: would you give the same number to the NO phrasing?
 
 ## Market selection filter
-- **Progress:** at most 0.25 of the market's life to `exp` (or `close`).
+- **Progress:** at most 0.25 of the market's life to min(`close`, `exp`), the same outcome time the P7
+  quant bots use.
 - **Mid:** between 0.20 and 0.80. Legs under 10c are NOT this beat's job: TimeSeek's easy tier was
   negative for every model.
-- **Time to announcement:** at least 72 h to the announcement, which is usually `exp`.
+- **Time to announcement:** at least 72 h to the announcement. The announcement is **not** `exp` here:
+  KXWORDOFTHEYEAR-26DEC has close and exp 2026-12-31, but M-W announced on Dec 9, 2024 and Dec 15, 2025.
+  The engine's own near-resolution check is 24 h to `exp` (it uses `exp` first and `close` only when
+  `exp` is missing), so it will happily buy inside the announcement week: this 72 h rule is yours.
   - The 2025 Word of the Year went to AP as an exclusive ahead of the public announcement, so leaks
     move first.
   - If the announcement date is not known, assume the designator's usual week and stay 72 h clear of it.
-- **Engine frame:** the leg must be in the engine frame (`bash scripts/sync_data.sh`). P7 series are not
-  in `universe.series_by_pod`, so only legs with 24 h volume >= 25 (near-dated) or in the daily top-400
-  far-dated discovery list appear. Long-dated legs may be absent.
+- **Engine frame:** the leg must be in the engine frame (`bash scripts/sync_data.sh`). KXWORDOFTHEYEAR,
+  KXGAMEAWARDS and KXTIME are in P7's `universe.series_by_pod` (config/fund.json), so their legs are
+  scanned; series outside that list (KXFT, KXTIMECEO, KXTIMESATHLETE, KXGOOGLESEARCH) appear only with
+  24 h volume >= 25 (near-dated) or in the daily far-dated discovery list.
 - **Subjects:** one event is one subject. Make at most 3 legs per event per shift. In MECNET events,
   never push the sum of your published p above 1 across legs.
 
@@ -75,8 +81,10 @@ election or another political horse race. Forecast the designator's habits, not 
 ]}
 ```
 - The numbers are illustrative.
-- The engine stamps `asof`, and each forecast expires 6 h later. Refresh every shift; an expired forecast
-  is sold at the bid.
+- The engine stamps `asof`, and each forecast expires 6 h later. Refresh every shift. An expired forecast
+  is **held**, not sold: the ForecastTrader stops buying and keeps the position (engine/forecast_trader.py).
+  It sells only on a fresh forecast whose side probability is more than 1c below the bid (`edge gone`)
+  or that flips side. To exit before the announcement, publish a fresh forecast at or beyond the bid.
 - `why` must be 20-400 characters, and each forecast needs at least one http `src`.
 
 ## Sources (URLs opened for this brief)

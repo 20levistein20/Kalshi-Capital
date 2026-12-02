@@ -13,7 +13,10 @@ stale quote, are the other side. The edge exists only while the ordering is viol
 exact taker fees (ceil to the cent at the actual size), so this bot is measurement most days and must
 not force trades. Each subject is scanned in O(n) with a running best ask, both legs are sized to the
 thinner displayed touch and to the risk limits, and only prices in [2c, 98c] are used (no phantom
-sub-2c levels). Held to settlement (the set is riskless; nothing to manage).
+sub-2c levels). Held to settlement. If the risk gate trimmed one leg, the next tick evens the set out
+by selling the excess of the larger leg at the bid (never by adding risk). A leg already held is never
+taken again: the paper broker does not deplete displayed size, so re-taking the same cross every tick
+would book liquidity that is not there.
 Idea: research/ideas/STRUCTARB-002.md (mandated to P8; applied here to P3's threshold ladders).
 """
 import math
@@ -48,6 +51,8 @@ class ThresholdMonotoneArb(Strategy):
 
     def on_tick(self, ctx):
         p = self.p
+        pairs = ctx.memory.setdefault("pairs", {})
+        self.even_out(ctx, pairs)
         if ctx.limits.blocked:
             return
         groups = self.ladders(ctx)
@@ -66,6 +71,9 @@ class ThresholdMonotoneArb(Strategy):
             if sets >= p.max_sets:
                 break
             a, nb = loose.ya, strict.na
+            if ctx.pos(loose.token("Y")) > 0 or ctx.pos(strict.token("N")) > 0 or ctx.pos(loose.token("N")) > 0 \
+                    or ctx.pos(strict.token("Y")) > 0:
+                continue                                    # still held: the same cross is not new liquidity
             q = min(p.qty, math.floor(0.5 * (loose.yas or 0.0)), math.floor(0.5 * (strict.nas or 0.0)),
                     math.floor(max(0.0, cap_m - used.get(loose.id, 0.0)) / a),
                     math.floor(max(0.0, cap_m - used.get(strict.id, 0.0)) / nb))
@@ -80,6 +88,7 @@ class ThresholdMonotoneArb(Strategy):
             for _, m, side, px in thin_first:
                 ctx.buy(m.token(side), q, fair=p_star, limit=px, tag="monotone")
                 used[m.id] = used.get(m.id, 0.0) + q * px
+            pairs[loose.token("Y") + "|" + strict.token("N")] = max(loose.close or 0, strict.close or 0)
             ctx.log(f"set {loose.id} Y / {strict.id} N x{q} net {net / q:.3f}")
             sets += 1
 
@@ -124,4 +133,20 @@ class ThresholdMonotoneArb(Strategy):
             if gross > 0 and (best is None or gross > best[0]):
                 best = (gross, cheapest, mj)
         return best
+
+    def even_out(self, ctx, pairs):
+        """A set the gate trimmed holds unequal legs: sell the excess of the larger leg at the bid."""
+        for key in sorted(pairs):
+            toks = key.split("|")
+            qs = [ctx.pos(t) for t in toks]
+            if all(q <= 0 for q in qs):
+                if ctx.now > pairs[key] or ctx.get(toks[0]) is None:
+                    del pairs[key]
+                continue
+            lo = min(qs)
+            for t, q in zip(toks, qs):
+                m = ctx.get(t)
+                if q - lo >= 1 and m is not None and m.status in (None, "active") and m.bid(t[-1]):
+                    ctx.sell(t, math.floor(q - lo), tag="even out set")
+                    ctx.log(f"even out {t[2:40]} -{math.floor(q - lo)}")
     # EVOLVE-BLOCK-END

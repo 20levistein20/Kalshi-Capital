@@ -11,6 +11,9 @@ bracket's fair is read off Kalshi's own liquid sibling, with no external model:
 (b) Maker (the main leg): post-only YES and NO bids around the sibling mid, only at or inside the
     bracket's own touch, re-anchored every tick; held inventory is offered back at mid + edge instead
     of building YES+NO boxes. Quotes fade for a cool-off after a sibling jump or a print against us.
+    A resting quote whose price and side are unchanged (and size not larger) is kept, not cancelled and
+    re-posted, so it keeps its place in the queue; it is re-posted only when it would lapse before the
+    next slow tick.
 All strikes of one underlying-close are one subject; the sizer counts them together.
 Idea: research/ideas/CRYPTOVOL-001.md.
 """
@@ -43,18 +46,38 @@ def spot_of(ctx, und, max_age):
 
 
 def exposure(ctx):
-    """Dollars at cost per market and per subject (positions plus resting buys), conservative."""
+    """Dollars at cost per market and per subject from positions. Every resting quote is re-decided this
+    tick (kept or replaced by reconcile), so the quotes this tick wants are added as they are chosen."""
     em, es = {}, {}
     for tok, ps in ctx.positions.items():
         c = float(ps.q or 0.0) * float(ps.avg or 0.0)
         em[tok[:-2]] = em.get(tok[:-2], 0.0) + c
         es[ps.subj] = es.get(ps.subj, 0.0) + c
-    for o in ctx.resting:
-        if o.side == "buy":
-            c = float(o.qty) * float(o.limit)
-            em[o.inst[:-2]] = em.get(o.inst[:-2], 0.0) + c
-            es[o.subj] = es.get(o.subj, 0.0) + c
     return em, es
+
+
+def reconcile(ctx, want):
+    """want: {(token, side, price): (qty, fair, ttl, tag)}. Keep a resting order that matches a wanted quote
+    (same token, side and price, size not larger) and will not lapse before the next slow tick; cancel
+    every other resting order; post only the quotes not already resting. Returns the number kept."""
+    kept = set()
+    for o in ctx.resting:
+        k = (o.inst, o.side, round(float(o.limit), 4))
+        w = want.get(k)
+        if w is not None and k not in kept and float(o.qty) <= w[0] and (o.exp or 0) - ctx.tick >= 2:
+            kept.add(k)
+        else:
+            ctx.cancel(o.id)
+    for k in sorted(want):
+        if k in kept:
+            continue
+        tok, side, px = k
+        q, fair, ttl, tag = want[k]
+        if side == "buy":
+            ctx.buy(tok, q, fair=fair, limit=px, post_only=True, ttl=ttl, tag=tag)
+        else:
+            ctx.sell(tok, q, limit=px, post_only=True, ttl=ttl, tag=tag)
+    return len(kept)
 
 
 class SiblingBracketMaker(Strategy):
@@ -93,7 +116,7 @@ class SiblingBracketMaker(Strategy):
 
     def on_tick(self, ctx):
         p = self.p
-        ctx.cancel_all()                          # every quote is re-anchored to this tick's sibling
+        want = {}                                 # every quote is re-anchored to this tick's sibling
         lim = ctx.limits
         blocked = bool(lim.blocked)
         cap_m = p.mkt_frac * float(lim.market_loss or 0.0)
@@ -138,7 +161,8 @@ class SiblingBracketMaker(Strategy):
                 stop = blocked or ctx.subject(b) in bad          # never add into an adverse move
                 if not stop and self.lock(ctx, b, L, H, ms, cap_m, em):
                     continue
-                self.quote(ctx, b, ms, stop or bid in cool, cap_m, cap_s, em, es)
+                self.quote(ctx, b, ms, stop or bid in cool, cap_m, cap_s, em, es, want)
+        reconcile(ctx, want)
         ctx.memory["last"] = last_new
         ctx.memory["cool"] = cool
         if watch:
@@ -215,7 +239,7 @@ class SiblingBracketMaker(Strategy):
             return True
         return False
 
-    def quote(self, ctx, b, ms, no_new, cap_m, cap_s, em, es):
+    def quote(self, ctx, b, ms, no_new, cap_m, cap_s, em, es, want):
         p = self.p
         t = b.tick or 0.01
         subj = ctx.subject(b)
@@ -226,7 +250,7 @@ class SiblingBracketMaker(Strategy):
             if held >= 1:                                       # offer inventory back at fair + edge
                 px = ceil_tick(fair_s + p.edge, t)
                 if px < 0.99 and (bid_s is None or px > bid_s + 1e-9):
-                    ctx.sell(tok, int(held), limit=px, post_only=True, ttl=p.ttl, tag="offer")
+                    want[(tok, "sell", round(px, 4))] = (int(held), None, p.ttl, "offer")
             if no_new or held_o >= 1 or held >= p.max_pos:
                 continue
             px = floor_tick(fair_s - p.edge, t)
@@ -238,7 +262,7 @@ class SiblingBracketMaker(Strategy):
             q = int(min(p.qty, p.max_pos - held, math.floor(max(0.0, room) / px)))
             if q < 1:
                 continue
-            ctx.buy(tok, q, fair=round(ms, 4), limit=px, post_only=True, ttl=p.ttl, tag="quote")
+            want[(tok, "buy", round(px, 4))] = (q, round(ms, 4), p.ttl, "quote")
             em[b.id] = em.get(b.id, 0.0) + q * px
             es[subj] = es.get(subj, 0.0) + q * px
     # EVOLVE-BLOCK-END

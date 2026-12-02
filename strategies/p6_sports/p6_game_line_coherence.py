@@ -91,6 +91,7 @@ class GameLineCoherence(Strategy):
         "max_days": 14,
         "retry_s": 900,
         "max_baskets_per_tick": 6,
+        "max_positions": 60,       # the broker's per-bot position cap: a basket must fit whole before its first leg
     }
 
     def games(self, ctx):
@@ -171,6 +172,7 @@ class GameLineCoherence(Strategy):
             h[0] += pos.q * pos.avg
             h[1] = h[1] or (pos.mk is not None and pos.mk <= pos.avg - 0.10)
         n = 0
+        npos = len(ctx.positions)
         for (sport, code), rungs in sorted(self.games(ctx).items()):
             if n >= p.max_baskets_per_tick or sport + code in seen:
                 continue
@@ -187,6 +189,16 @@ class GameLineCoherence(Strategy):
                     math.floor(ctx.cash * 0.25 / (l1[2] + l2[2])))
             if q < 1:
                 continue
+            # re-check the lock at the FINAL size: taker fees round up per order, so a 1c basket that clears
+            # at the displayed size can be worth nothing at q = 1-3
+            net = 1.0 - sum(leg[2] + ctx.fee(leg[0].id, leg[2], q) / q for leg in (l1, l2))
+            if net < p.min_net:
+                continue
+            # the broker rejects a NEW token once 60 positions are held: check before the first leg
+            new_toks = sum(1 for m, side, _, _ in (l1, l2) if ctx.pos(m.token(side)) <= 0)
+            if npos + new_toks > p.max_positions:
+                continue
+            npos += new_toks
             for (m, side, px, _), fair in ((l2, f2), (l1, f1)):
                 ctx.buy(m.token(side), q, round(fair, 4), limit=px, tag="game coherence")
             seen[sport + code] = ctx.now

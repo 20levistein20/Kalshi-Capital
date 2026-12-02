@@ -360,11 +360,12 @@ def run_tick(root, data, now=None, snapshot=None, http=None, build_site=True, re
             broker.cancel_buys(a)
     # ---- maker fills, then strategies ----------------------------------------------------------
     errors = []
-    for bid, a in list(accounts.items()):
-        b = bots[bid]
-        if view["ok"]:
+    if view["ok"]:                                       # maker fills first, oldest resting order first, fund-wide
+        for a in sorted(accounts.values(), key=lambda x: min([o["ts"] for o in x["orders"]] or [now])):
             broker.process_resting(a)
             a["_eq"] = broker.equity(a)
+    for bid, a in list(accounts.items()):
+        b = bots[bid]
         if not view["ok"] or not (is_slow or cadence_of(b) == "fast"):
             continue
         try:

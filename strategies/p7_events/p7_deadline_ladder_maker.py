@@ -13,7 +13,10 @@ Hygiene: quotes only markets early in life (progress <= max_progress of open -> 
 outcome time is Kalshi's expected_expiration when present), with mid in [mid_lo, mid_hi] and >= min_hours
 left; inventory capped per market and per subject (all strikes of a ladder are one subject); quotes are
 pulled and the market cooled off after a sweep print or a mid jump (adverse selection); inventory is
-worked out with post-only sells at fair + exit_edge, held to settlement only when it lands inside ~14 d.
+worked out with post-only sells at fair + exit_edge; whatever is not worked out is held to settlement.
+Nothing whose outcome time is more than 31 days away is quoted; series are matched exactly (no prefix
+catches such as the per-film KXRT<FILM> or per-artist KXGRAMMYCOUNT<ARTIST> series); resting buys are
+cancelled as soon as either side of the book disappears; the dollar budget is per bot, not per market.
 The 4 P7 forecasters' files are NOT readable by strategies, so this bot needs no other bot's forecast.
 """
 import math
@@ -68,6 +71,7 @@ class DeadlineLadderMaker(Strategy):
         "mid_hi": 0.88,
         "max_progress": 0.5,
         "min_hours": 24,
+        "max_days": 31,            # never quote a market whose outcome is more than 31 days away
         "max_markets": 8,
         "qty": 60,
         "min_qty": 5,
@@ -137,7 +141,8 @@ class DeadlineLadderMaker(Strategy):
         subj_cap = float(lim.subject_loss or 0.0) * p.subj_share
         budget = max(0.0, ctx.equity) * p.bot_frac
 
-        mine = sorted(ctx.series(*tuple(p.series)), key=lambda m: m.id)
+        wanted_series = set(p.series)          # EXACT match: ctx.series() is a prefix match (KXRT<FILM>...)
+        mine = sorted((m for m in ctx.series(*tuple(p.series)) if m.series in wanted_series), key=lambda m: m.id)
         events = {}
         for m in mine:
             if not m.mx:
@@ -147,18 +152,20 @@ class DeadlineLadderMaker(Strategy):
             fairs.update(self.ladder_fairs(events[ev]))
 
         # exposure by market and by subject (positions + resting buys), in dollars at risk
-        exp_m, exp_s = {}, {}
+        exp_m, exp_s, exp_bot = {}, {}, 0.0
         for tok, pos in sorted(ctx.positions.items()):
             mid_id = tok[:-2]
             mk = ctx.get(mid_id)
             sj = ctx.subject(mk) if mk is not None else pos.subj
             exp_m[mid_id] = exp_m.get(mid_id, 0.0) + pos.q * pos.avg
             exp_s[sj] = exp_s.get(sj, 0.0) + pos.q * pos.avg
+            exp_bot += pos.q * pos.avg
         for o in ctx.resting:
             if o.side == "buy":
                 mid_id = o.inst[:-2]
                 exp_m[mid_id] = exp_m.get(mid_id, 0.0) + o.qty * o.limit
                 exp_s[o.subj] = exp_s.get(o.subj, 0.0) + o.qty * o.limit
+                exp_bot += o.qty * o.limit
 
         # candidates: early life, uncertain, wide fixed-width spread, not cooling off
         cands = []
@@ -170,6 +177,8 @@ class DeadlineLadderMaker(Strategy):
             prog = (now - m.open) / (hz - m.open)
             if prog > p.max_progress or (hz - now) / 3600.0 < p.min_hours:
                 continue
+            if hz - now > p.max_days * 86400.0:
+                continue                           # horizon cap: nothing that resolves beyond 31 days
             if m.spread < p.min_spread - 1e-9 or not (p.mid_lo <= m.mid <= p.mid_hi):
                 continue
             cands.append((round(prog, 3), round(abs(m.mid - 0.5), 3), m.id))
@@ -200,6 +209,10 @@ class DeadlineLadderMaker(Strategy):
             m = ctx.get(mid_id)
             mine_orders = [o for o in resting if o.inst[:-2] == mid_id]
             if m is None or m.mid is None or m.yb is None or m.ya is None:
+                # a side of the book disappeared (a quoter pulling on news): never leave our bids behind
+                for o in mine_orders:
+                    if o.side == "buy":
+                        ctx.cancel(o.id)
                 continue
             tick = m.tick or 0.01
             f = fairs.get(mid_id, m.mid)
@@ -219,7 +232,7 @@ class DeadlineLadderMaker(Strategy):
                 if mid_id in quote_ids and not blocked:
                     sj = ctx.subject(m)
                     room = min(mkt_cap, budget) - exp_m.get(mid_id, 0.0)
-                    room = min(room, subj_cap - exp_s.get(sj, 0.0))
+                    room = min(room, subj_cap - exp_s.get(sj, 0.0), budget - exp_bot)   # budget is per bot
                     for side, fs, bid, ask, other in (("Y", f, m.yb, m.ya, qn), ("N", 1.0 - f, m.nb, m.na, qy)):
                         if other >= 1 or bid is None or ask is None:
                             continue
@@ -235,6 +248,7 @@ class DeadlineLadderMaker(Strategy):
                         if q >= p.min_qty:
                             want.append((m.token(side), "buy", px, q))
                             room -= q * px
+                            exp_bot += q * px - sum(o.qty * o.limit for o in old)
             # reconcile: keep identical resting orders, cancel the rest, post what is missing
             keep = set()
             for tok, side, px, q in want:

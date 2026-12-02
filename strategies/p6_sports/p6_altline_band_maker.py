@@ -11,6 +11,10 @@ only from printed trades. Inventory is capped per rung; a filled side is not re-
 other side fills (we post a sell of the held token instead). Quotes for a game are pulled when any
 rung's mid moves >= 3c between ticks, when a print trades through our level, and 15 minutes before
 the estimated start. No view of our own: every price comes from same-game arithmetic.
+
+Only maker-free series are quoted (m.fee[2] == 0 checked per market): a 1c edge cannot pay a maker fee,
+and Kalshi charges one on the full-game NBA/NFL/NCAA spread and total series. Resting buys count toward
+the per-game budget ($120 of held plus resting buys).
 """
 import math
 import re
@@ -66,13 +70,17 @@ class AltLineBandMaker(Strategy):
 
     # EVOLVE-BLOCK-START
     PARAMS = {
-        "ladders": [["KXNBASPREAD", "spread"], ["KXNBATOTAL", "total"], ["KXNFLSPREAD", "spread"],
-                    ["KXNFLTOTAL", "total"], ["KXNHLSPREAD", "spread"], ["KXNHLTOTAL", "total"],
-                    ["KXNCAAFSPREAD", "spread"], ["KXNCAAFTOTAL", "total"], ["KXNCAAMBSPREAD", "spread"],
-                    ["KXNCAAMBTOTAL", "total"]],
-        "anchors": [["KXNBAGAME", "ml"], ["KXNFLGAME", "ml"], ["KXNHLGAME", "ml"], ["KXNCAAFGAME", "ml"],
-                    ["KXNCAAMBGAME", "ml"]],
-        "exp_after_start_h": {"KXNBA": 3.0, "KXNFL": 4.0, "KXNHL": 3.0, "KXMLB": 4.0, "KXNCAAF": 4.5, "KXNCAAMB": 3.0, "KXWNBA": 3.0},
+        # maker-free ladders only (series fee_type "quadratic", no maker fee). KXNBASPREAD/KXNBATOTAL/KXNFL*/
+        # KXNCAAF*/KXNCAAMB* full-game spreads and totals are "quadratic_with_maker_fees" and are NOT quoted;
+        # every market is also checked at runtime (m.fee[2] == 0). Half-game ladders have no moneyline anchor
+        # (their sport key, e.g. KXNBA1H, differs from the KXNBAGAME anchor's), so only their own rungs band them.
+        "ladders": [["KXNHLSPREAD", "spread"], ["KXNHLTOTAL", "total"], ["KXNBA1HSPREAD", "spread"],
+                    ["KXNBA1HTOTAL", "total"], ["KXNCAAWBSPREAD", "spread"], ["KXNCAAWBTOTAL", "total"],
+                    ["KXNFL1HSPREAD", "spread"], ["KXNFL1HTOTAL", "total"], ["KXNCAAMB1HSPREAD", "spread"],
+                    ["KXNCAAMB1HTOTAL", "total"]],
+        "anchors": [["KXNHLGAME", "ml"], ["KXNCAAWBGAME", "ml"]],
+        "exp_after_start_h": {"KXNBA": 3.0, "KXNFL": 4.0, "KXNHL": 3.0, "KXMLB": 4.0, "KXNCAAF": 4.5, "KXNCAAMB": 3.0, "KXWNBA": 3.0,
+                              "KXNCAAWB": 3.0, "KXNBA1H": 1.5, "KXNFL1H": 2.0, "KXNCAAMB1H": 1.5},
         "pregame_buffer_min": 15,
         "max_days_ahead": 3,       # only quote games starting within 3 days (settles well inside 14 days)
         "min_spread": 0.03,        # only thin rungs: displayed spread of at least 3c
@@ -125,6 +133,8 @@ class AltLineBandMaker(Strategy):
         for i, (line, m) in enumerate(rungs):
             if line == 0.0 or m.yb is None or m.ya is None or m.ya - m.yb < p.min_spread - 1e-9:
                 continue
+            if len(m.fee or []) < 3 or m.fee[2] != 0:
+                continue                    # quote only where Kalshi charges no maker fee
             looser = [r for r in rungs[:i] if r[0] < line]
             stricter = [r for r in rungs[i + 1:] if r[0] > line]
             if not looser or not stricter:
@@ -178,11 +188,15 @@ class AltLineBandMaker(Strategy):
                     plans.append((-(q[0].ya - q[0].yb), q[0].id, gid, q))
         mem["mids"] = mids_now
         plans.sort()
-        spent, sore = {}, set()
+        spent, sore, rest = {}, set(), {}
         for pos in ctx.positions.values():
             spent[pos.subj] = spent.get(pos.subj, 0.0) + pos.q * pos.avg
             if pos.mk is not None and pos.mk <= pos.avg - 0.10:
                 sore.add(pos.subj)          # 10c+ against us: no new buys on that game (no averaging down)
+        for o in ctx.resting:               # resting buys are part of the game budget too
+            if o.side == "buy":
+                spent[o.subj] = spent.get(o.subj, 0.0) + o.qty * o.limit
+                rest[o.inst] = rest.get(o.inst, 0.0) + o.qty * o.limit
         for _, _, gid, (m, bid, ask, fair, lo, hi) in plans[: p.max_rungs]:
             # adverse prints: anything trading through our resting level pulls this rung for a slow tick
             mine = [o for o in ctx.resting if o.inst in (m.token("Y"), m.token("N"))]
@@ -199,7 +213,9 @@ class AltLineBandMaker(Strategy):
             ctx.watch(m.id)
             yq, nq = ctx.pos(m.token("Y")), ctx.pos(m.token("N"))
             subj = ctx.subject(m)
-            room = -1.0 if subj in sore else p.game_usd - spent.get(subj, 0.0)
+            # this rung's own resting buys are re-decided below, so they do not count against it
+            own = rest.get(m.token("Y"), 0.0) + rest.get(m.token("N"), 0.0)
+            room = -1.0 if subj in sore else p.game_usd - spent.get(subj, 0.0) + own
             size = int(min(p.qty, p.inv_cap))
             want = {}
             # a side that filled is not re-posted until the other side fills: we offer the held token instead
@@ -208,6 +224,7 @@ class AltLineBandMaker(Strategy):
                     want[(m.token("N"), "sell")] = (round(1 - bid, 4), int(nq))
                 elif yq < 1 and room > bid * size:
                     want[(m.token("Y"), "buy")] = (bid, size)
+                    room -= bid * size
             if ask is not None:
                 if yq >= 1:
                     want[(m.token("Y"), "sell")] = (ask, int(yq))
@@ -215,6 +232,9 @@ class AltLineBandMaker(Strategy):
                     want[(m.token("N"), "buy")] = (round(1 - ask, 4), size)
             for key, (px, qty) in want.items():
                 wanted[(key[0], key[1], px)] = (m, fair, qty)
+                if key[1] == "buy":         # later rungs of the same game see this rung's buys in the budget
+                    spent[subj] = spent.get(subj, 0.0) + px * qty - rest.get(key[0], 0.0)
+                    rest[key[0]] = 0.0
         # cancel what we no longer want (moved price, pulled game, gone market), then post what is missing
         have = set()
         for o in ctx.resting:

@@ -13,7 +13,8 @@ Scope choices inside the idea (committee rework, 2026-12-01): categories economi
 well: weather ladders (left to the single calibrated KXHIGH bot), anything on a crypto/index underlying,
 futures-driven daily finance series (KXWTI, KXGOLD, KXUSD, KXEUR, KXTNOTE: a resting bid there is picked
 off when the future moves), and every release traded by LONGSHOT-003's macro tail bot (KXFED, KXCPI*,
-KXPAYROLLS, KXU3, KXGDP, KXJOBREVISIONS, KXADP), so the two never hold the same release. Politics,
+KXPAYROLLS, KXU3, KXGDP, KXJOBREVISIONS, KXADP), so the two never hold the same release, and P5's
+gas and PCE releases (every KXAAAGAS* and KXPCE* series). Politics,
 entertainment, mentions and sports are excluded (no significant slope or not in BDW's sample).
 
 The fair comes from the BID we buy at (BDW's +1.9% is a maker return measured from the maker's price),
@@ -28,7 +29,7 @@ import math
 
 from engine.sdk import Strategy, kelly_binary
 
-_CAT_BY_PREFIX = (("KXPCE", "economics"), ("KXAAAGAS", "economics"), ("KXRECESS", "economics"))
+_CAT_BY_PREFIX = (("KXRECESS", "economics"),)
 
 
 class FavouriteMaker(Strategy):
@@ -44,7 +45,8 @@ class FavouriteMaker(Strategy):
     PARAMS = {
         "cats": ["economics", "finance"],
         "skip_prefixes": ["KXHIGH", "KXLOW", "KXWTI", "KXGOLD", "KXUSD", "KXEUR", "KXTNOTE",
-                          "KXFED", "KXCPI", "KXPAYROLLS", "KXU3", "KXGDP", "KXJOBREVISIONS", "KXADP"],
+                          "KXFED", "KXCPI", "KXPAYROLLS", "KXU3", "KXGDP", "KXJOBREVISIONS", "KXADP",
+                          "KXAAAGAS", "KXPCE"],    # P5's gas and PCE releases (prefix: every KXAAAGAS*/KXPCE*)
         "lo": 0.75, "hi": 0.87,
         "ret": 0.019,                       # BDW maker return at >=50c, incl. commission, on the price paid
         "haircut": 0.004, "min_edge": 0.003,

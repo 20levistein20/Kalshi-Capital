@@ -67,7 +67,7 @@ class P4BucketBasket(Strategy):
               "realised basket P&L net of fees is <= 0.")
     # EVOLVE-BLOCK-START
     PARAMS = {
-        "prefixes": ["KXHIGH", "KXSIMAWARD"],   # live KXHIGH*; KXSIMAWARD is the sim's exclusive-bucket stand-in
+        "prefixes": ["KXHIGH"],   # live KXHIGH* city-day ladders only (P4's mandate)
         "min_profit": 0.005,      # per basket unit, after exact fees
         "min_px": 0.02,           # never use a leg priced under 2c
         "mkt_frac": 0.005,

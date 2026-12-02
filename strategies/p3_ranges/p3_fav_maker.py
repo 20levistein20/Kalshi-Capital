@@ -6,8 +6,9 @@ Mechanism: Burgi-Deng-Whelan find small positive post-fee returns above 70c and 
 at >= 50c; the price-slope (favourite-longshot) coefficient is largest in Crypto (0.058***) and
 significant in Financials (0.032***). Capital lock-up and time preference keep traders out of
 favourites, so the favourite side is slightly cheap; slightly over-optimistic takers buy the 13-25c
-underdog from our resting favourite bid. Our P(YES) is the FLB-calibrated mid:
-    fair_side = mid_side + slope_cat x (mid_side - 0.5)        (~ +1.5-2c at 80c in crypto)
+underdog from our resting favourite bid. The logged fair is the idea's own planning net, applied to the
+price we pay (a regression slope is not a probability shift, so no slope is added to the mid):
+    fair_side = bid x 1.019 - 0.004        (~ +1.1c at an 80c bid; the edge the ledger must confirm)
 The mandate's distribution (Coinbase spot, sigma = max(Deribit DVOL, our realized vol), lognormal) is
 used only as a VETO (lesson: nowcasts veto, they do not fight the ladder): no bid where the model's
 favourite probability is below our bid. No index level feed exists, so index strikes carry no veto.
@@ -69,7 +70,7 @@ class LadderFavouriteMaker(Strategy):
     PARAMS = {
         "series": ["KXBTCD", "KXETHD", "KXINXU", "KXNASDAQ100U"],
         "lo": 0.75, "hi": 0.87,
-        "slope": {"crypto": 0.058, "finance": 0.032}, "slope_default": 0.03,
+        "fair_mult": 1.019, "fair_off": 0.004,     # honest fair: the idea's planning net on our bid
         "min_hours": 3, "max_days": 7,
         "max_spread": 0.06,
         "veto_margin": 0.0, "vol_floor": 0.2, "spot_max_age": 900, "n_spot": 48,
@@ -202,9 +203,8 @@ class LadderFavouriteMaker(Strategy):
             tok = m.token(side)
             if tok in resting or ctx.pos(m.token("N" if side == "Y" else "Y")) > 0 or bid >= ask - 1e-9:
                 continue
-            slope = (p.slope or {}).get(g("cat") or "", p.slope_default)
             ms = (bid + ask) / 2.0
-            fair_s = min(0.99, ms + slope * (ms - 0.5))
+            fair_s = min(0.99, bid * p.fair_mult - p.fair_off)
             model_s = self.model_side(ctx, m, side, models)
             if model_s is not None and model_s < bid + p.veto_margin:
                 continue

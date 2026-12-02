@@ -15,6 +15,8 @@ single-leg maker bids and never force a basket. Weather ladders (the calibrated 
 crypto and index range brackets (any market with an underlying, categories crypto/finance, KXBTC/KXETH/
 KXINX/KXNASDAQ prefixes): many of those events are mutually exclusive, but they are spot-driven, belong to
 P3's mandate and sit on the U:<coin>@<close> subject; a slow NO quote there is filled when spot moves in.
+Every "weather" category market (not only KXHIGH/KXLOW: P4's mandate) and every KXAAAGAS* gas bucket
+(P5's mandate) is out too.
 """
 import math
 
@@ -33,8 +35,9 @@ class BucketTailNo(Strategy):
     # EVOLVE-BLOCK-START
     PARAMS = {
         "skip_prefixes": ["KXHIGH", "KXLOW", "KXFED", "KXCPI", "KXPAYROLLS", "KXU3", "KXGDP", "KXJOBREVISIONS",
-                          "KXADP", "KXMVE", "KXBTC", "KXETH", "KXSOL", "KXXRP", "KXDOGE", "KXINX", "KXNASDAQ"],
-        "skip_cats": ["sports", "politics", "mentions", "crypto", "finance"],
+                          "KXADP", "KXMVE", "KXBTC", "KXETH", "KXSOL", "KXXRP", "KXDOGE", "KXINX", "KXNASDAQ",
+                          "KXAAAGAS"],             # every KXAAAGAS* gas series is P5's
+        "skip_cats": ["sports", "politics", "mentions", "crypto", "finance", "weather"],
         "lo": 0.03, "hi": 0.15,
         "flb_m": 0.20, "haircut": 0.005, "min_edge": 0.003,
         "min_legs": 3, "s_max": 1.30,

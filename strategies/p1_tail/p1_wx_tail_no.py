@@ -31,6 +31,25 @@ def _event_day(m):
         return None
 
 
+def _temp_f(pr):
+    """NWS period temperature in F: a plain number (unit in temperatureUnit) or a QuantitativeValue
+    dict {"value": x, "unitCode": "wmoUnit:degC" | "wmoUnit:degF"}. None if missing or unparseable."""
+    if not isinstance(pr, dict):
+        return None
+    raw, unit = pr.get("temperature"), str(pr.get("temperatureUnit") or "F")
+    if isinstance(raw, dict):
+        raw, unit = raw.get("value"), ("C" if "degC" in str(raw.get("unitCode") or "") else "F")
+    if isinstance(raw, bool) or raw is None:
+        return None
+    try:
+        v = float(raw)
+    except (TypeError, ValueError):
+        return None
+    if v != v or abs(v) > 200.0:                  # NaN or garbage
+        return None
+    return v * 9.0 / 5.0 + 32.0 if unit.upper().startswith("C") else v
+
+
 class WeatherTailNo(Strategy):
     NAME = "Weather tail NO, NWS-calibrated"
     POD = "P1"
@@ -90,11 +109,11 @@ class WeatherTailNo(Strategy):
         for pr in periods or []:
             try:
                 t = datetime.fromisoformat(str(pr["startTime"]).replace("Z", "+00:00")).timestamp()
-                v = float(pr["temperature"])
-            except (KeyError, TypeError, ValueError):
+            except (KeyError, TypeError, ValueError, AttributeError):
                 continue
-            if (pr.get("temperatureUnit") or "F") == "C":
-                v = v * 9.0 / 5.0 + 32.0
+            v = _temp_f(pr)
+            if v is None:
+                continue
             if a <= t < a + 86400.0:
                 temps.append(v)
         if len(temps) < self.p.min_hours:

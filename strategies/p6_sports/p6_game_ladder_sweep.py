@@ -88,6 +88,7 @@ class GameLadderSweep(Strategy):
         "retry_s": 900,
         "near_miss": 0.01,         # watch rungs within 1c of a violation to get depth next tick
         "max_pairs_per_tick": 6,
+        "max_positions": 60,       # the broker's per-bot position cap: a pair must fit whole before its first leg
     }
 
     def sport(self, series):
@@ -170,6 +171,7 @@ class GameLadderSweep(Strategy):
             e[1] = e[1] or (pos.mk is not None and pos.mk <= pos.avg - 0.10)
         near = []
         pairs = 0
+        npos = len(ctx.positions)
         for key, rungs in sorted(self.collect(ctx).items()):
             tag = key[0] + "/" + key[1]
             best_loose = None                      # cheapest YES ask among looser rungs so far
@@ -196,6 +198,11 @@ class GameLadderSweep(Strategy):
             if got is None:
                 continue
             q, lim_y, lim_n, net = got
+            # the broker rejects a NEW token once 60 positions are held: check before the first (NO) leg
+            new_toks = sum(1 for tok in (strict.token("N"), loose.token("Y")) if ctx.pos(tok) <= 0)
+            if npos + new_toks > p.max_positions:
+                continue
+            npos += new_toks
             fair = round((loose.ya + strict.yb) / 2.0, 4)
             ctx.buy(strict.token("N"), q, fair, limit=lim_n, tag="ladder sweep NO")
             ctx.buy(loose.token("Y"), q, fair, limit=lim_y, tag="ladder sweep YES")

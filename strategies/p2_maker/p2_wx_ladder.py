@@ -1,9 +1,15 @@
-"""P2 Maker / MAKER-002: ladder-consistent market making in the central buckets of next-day KXHIGH* ladders.
+"""P2 Maker / MAKER-002: ladder-consistent market making in the central buckets of next-day KXHIGH city ladders.
 
 Idea: research/ideas/MAKER-002.md. The buckets of one city-day ladder are mutually exclusive and exhaustive,
 so the ladder's own prices pin a fair: f_k = mid_k / sum(mids), with mids from the microprice (levels under 5
 contracts ignored). We quote post-only around f_k on buckets priced 20-70c with a 2c+ book spread, before the
-observation day starts (local 06:00), on series that charge no maker fee.
+observation day starts (local midnight: the CLI day's running maximum is observed from then on), on series
+that charge no maker fee (m.fee[2] == 0 checked every tick).
+
+Scope (committee rework): only the exact city series in PARAMS["series"] with m.cat == "weather" (a bare
+"KXHIGH" prefix also caught KXHIGHINFLATION, KXHIGHMOVDJT and partial KXHIGHT* ladders), and only full
+ladders (>= 6 buckets). Far tails usually show no YES bid (or no YES ask): such a bucket keeps the ladder and
+enters the normalisation with a one-sided mid ((bid or 0) + (ask or 1)) / 2, but is never quoted itself.
 
 NWS (ctx.ext nws_<city>) is a sanity bound only: a bucket whose ladder fair is more than 25pp from a simple
 Normal(forecast max, 3F) bucket probability is skipped (stale book or data error). A missing feed skips the
@@ -21,8 +27,8 @@ from engine.sdk import Strategy, norm_cdf, worst_loss
 MONTHS = {"JAN": "01", "FEB": "02", "MAR": "03", "APR": "04", "MAY": "05", "JUN": "06", "JUL": "07",
           "AUG": "08", "SEP": "09", "OCT": "10", "NOV": "11", "DEC": "12"}
 OBS_DAY = re.compile(r"-(\d{2})([A-Z]{3})(\d{2})")
-NWS_KEY = {"NY": "nws_nyc", "CHI": "nws_chi", "MIA": "nws_mia", "AUS": "nws_aus", "DEN": "nws_den",
-           "LAX": "nws_lax", "PHIL": "nws_phl", "PHL": "nws_phl"}
+NWS_KEY = {"KXHIGHNY": "nws_nyc", "KXHIGHCHI": "nws_chi", "KXHIGHMIA": "nws_mia", "KXHIGHAUS": "nws_aus",
+           "KXHIGHDEN": "nws_den", "KXHIGHLAX": "nws_lax", "KXHIGHPHIL": "nws_phl"}
 
 
 def obs_date(event):
@@ -72,7 +78,8 @@ class WeatherLadderMaker(Strategy):
 
     # EVOLVE-BLOCK-START
     PARAMS = {
-        "prefix": "KXHIGH",
+        "series": ["KXHIGHAUS", "KXHIGHCHI", "KXHIGHDEN", "KXHIGHLAX", "KXHIGHMIA", "KXHIGHNY", "KXHIGHPHIL"],
+        "min_legs": 6,
         "size": 20,
         "offset": 0.01,
         "min_net": 0.004,
@@ -82,7 +89,7 @@ class WeatherLadderMaker(Strategy):
         "sum_ok": [0.85, 1.25],
         "nws_sd": 3.0,
         "nws_gap": 0.25,
-        "obs_start_local_h": 6,
+        "obs_start_local_h": 0,
         "max_buckets": 8,
         "subj_frac": 0.015,
         "mkt_frac": 0.005,
@@ -96,7 +103,7 @@ class WeatherLadderMaker(Strategy):
     }
 
     def nws_max(self, ctx, series, date):
-        feed = (ctx.ext.get(NWS_KEY.get(series[len(self.p.prefix):], "")) or {}).get("data") or {}
+        feed = (ctx.ext.get(NWS_KEY.get(series, "")) or {}).get("data") or {}
         periods = (feed.get("properties") or {}).get("periods") or []
         temps = []
         for it in periods:
@@ -112,8 +119,8 @@ class WeatherLadderMaker(Strategy):
             a = side_px(m.ya, m.yas or 0.0, None, self.p.min_level)
             if b is not None and a is not None and (m.ybs or 0) + (m.yas or 0) > 0:
                 mids.append((b * m.yas + a * m.ybs) / (m.ybs + m.yas))
-            else:
-                mids.append((m.yb + m.ya) / 2.0)
+            else:                                   # one-sided tail: no bid counts as 0, no ask as 1
+                mids.append(((m.yb or 0.0) + (m.ya if m.ya is not None else 1.0)) / 2.0)
         s = sum(mids)
         if not (self.p.sum_ok[0] <= s <= self.p.sum_ok[1]):
             return None, mids
@@ -134,15 +141,16 @@ class WeatherLadderMaker(Strategy):
                 elif pr.get("side") == "yes" and a is not None and pr["yp"] >= a - 1e-9:
                     fade[mid + "|a"] = tick + p.fade_ticks
 
-        ladders = {}
-        for m in ctx.series(p.prefix):
-            if m.event:
+        ladders, scope = {}, set(p.series)
+        for m in ctx.markets:
+            if m.event and m.cat == "weather" and m.series in scope:
                 ladders.setdefault(m.event, []).append(m)
 
         mids_now, picks = {}, []
         for ev in sorted(ladders):
             ms = ladders[ev]
-            if len(ms) < 3 or any(m.yb is None or m.ya is None or not m.strike or (m.fee or [0, 0, 0])[2] for m in ms):
+            if len(ms) < p.min_legs or any((m.yb is None and m.ya is None) or not m.strike or (m.fee or [0, 0, 0])[2]
+                                           for m in ms):
                 continue
             rng = [bucket_range(m.strike) for m in ms]
             if any(r is None for r in rng):
@@ -169,6 +177,8 @@ class WeatherLadderMaker(Strategy):
             tmax = self.nws_max(ctx, ms[0].series or "", date)
             for i, m in enumerate(ms):
                 f = fair[i]
+                if m.yb is None or m.ya is None:     # a one-sided bucket informs the fair but is never quoted
+                    continue
                 if not (p.band[0] <= f <= p.band[1]) or m.ya - m.yb < p.min_spread - 1e-9:
                     continue
                 if tmax is not None:

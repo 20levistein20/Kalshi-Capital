@@ -14,6 +14,11 @@ displayed size, only when the set clears fees by min_net. Strike ends that diffe
 (a cent on an index) are treated as the same point: the engine's exact worst case still counts that
 sliver, so sizing stays inside the gate. Fair for each leg is the identity-consistent price (the gap
 split evenly). Holds to settlement inside max_days; a set the gate trimmed is evened out next tick.
+Series are matched exactly, in fixed pairs (KXBTC brackets with KXBTCD thresholds, KXETH/KXETHD,
+KXINX/KXINXU, KXNASDAQ100/KXNASDAQ100U): a prefix would also catch path-dependent or other-horizon
+series (KXBTCMAXY, KXBTC15M, KXINXY...) that are not the same terminal number. A set with a leg still
+held is never taken again: the paper broker does not deplete displayed size, so re-taking one stale
+cross every tick books liquidity that is not there.
 """
 import bisect
 import math
@@ -42,7 +47,7 @@ class BracketLadder(Strategy):
               "clear 1c net at displayed size, or after 30 executed sets realised net per set is below +0.5c, or a "
               "set settles below its locked payout (mapping or strike error: hard stop).")
     PARAMS = {
-        "series": ["KXBTC", "KXETH", "KXSOL", "KXXRP", "KXDOGE", "KXINX", "KXNASDAQ100"],
+        "pairs": {"KXBTC": "KXBTCD", "KXETH": "KXETHD", "KXINX": "KXINXU", "KXNASDAQ100": "KXNASDAQ100U"},
         "max_days": 14,
         "match_tol": 0.011,
         "min_net": 0.01,
@@ -62,17 +67,19 @@ class BracketLadder(Strategy):
         self.even_out(ctx, sets)
         if ctx.limits.blocked:
             return
-        pre = tuple(p.series)
+        pairs = dict(p.pairs or {})
+        thresholds = set(pairs.values())
         subj = {}
         for m in ctx.markets:
-            if not (m.series or "").startswith(pre) or m.status not in (None, "active"):
+            ser = m.series or ""
+            if (ser not in pairs and ser not in thresholds) or m.status not in (None, "active"):
                 continue
             if not horizon_ok(m, ctx.now, p.max_days):
                 continue
             s = m.strike or {}
-            if s.get("type") == "between" and s.get("floor") is not None and s.get("cap") is not None:
+            if ser in pairs and s.get("type") == "between" and s.get("floor") is not None and s.get("cap") is not None:
                 subj.setdefault(ctx.subject(m), ([], []))[0].append(m)
-            elif s.get("type") in ("greater", "greater_or_equal") and s.get("floor") is not None:
+            elif ser in thresholds and s.get("type") in ("greater", "greater_or_equal") and s.get("floor") is not None:
                 subj.setdefault(ctx.subject(m), ([], []))[1].append(m)
         found = []
         for key in sorted(subj):
@@ -84,8 +91,8 @@ class BracketLadder(Strategy):
             for b in sorted(brackets, key=lambda x: x.id):
                 if not any(v is not None and p.min_px <= v <= p.max_px for v in (b.yb, b.ya)):
                     continue
-                u1 = self.match(ups, floors, b.strike["floor"], b)
-                u2 = self.match(ups, floors, b.strike["cap"], b)
+                u1 = self.match(ups, floors, b.strike["floor"], b, pairs[b.series])
+                u2 = self.match(ups, floors, b.strike["cap"], b, pairs[b.series])
                 if u1 is None or u2 is None or u1.id == u2.id:
                     continue
                 c = self.locks(b, u1, u2)
@@ -101,6 +108,8 @@ class BracketLadder(Strategy):
             ids = {m.id for m, *_ in legs}
             if ids & used or any(owner.get(m.token(s), key) != key for m, s, _, _, _ in legs):
                 continue
+            if any(ctx.pos(m.token(side)) > 0 for m, *_ in legs for side in ("Y", "N")):
+                continue                                   # still held: the same cross is not new liquidity
             q = self.size(ctx, legs)
             if q < 1:
                 continue
@@ -114,13 +123,13 @@ class BracketLadder(Strategy):
             n += 1
             ctx.log(f"{kind} {legs[0][0].id[2:40]} x{q} net {net * 100:.1f}c/set")
 
-    def match(self, ups, floors, x, b):
-        """Threshold market in another event whose floor is within match_tol of x (floors sorted)."""
+    def match(self, ups, floors, x, b, series):
+        """Threshold market of the paired series, in another event, whose floor is within match_tol of x."""
         tol = self.p.match_tol + 1e-9 * max(1.0, abs(x))
         best = None
         for i in range(bisect.bisect_left(floors, x - tol), bisect.bisect_right(floors, x + tol)):
             u, f = ups[i], floors[i]
-            if u.event != b.event and near(f, x, self.p.match_tol):
+            if u.series == series and u.event != b.event and near(f, x, self.p.match_tol):
                 if best is None or abs(f - x) < abs(best.strike["floor"] - x):
                     best = u
         return best

@@ -50,7 +50,7 @@ class MentionNoSkewMaker(Strategy):
         "series": ["KXEARNINGSMENTION", "KXSIMTECH", "KXSIMCULT", "KXSIMPOL"],
         "lead_days": 6,
         "cutoff_utc_h": 4,
-        "max_settle_days": 21,
+        "max_settle_days": 14,
         "mid_band": [0.15, 0.85],
         "min_spread": 0.03,
         "lean": 0.01,

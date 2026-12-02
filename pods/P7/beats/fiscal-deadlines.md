@@ -36,16 +36,21 @@ fight, or any leg whose only driver is a political personality.
 
 ## Market selection filter (all must hold at `asof`, checked against the engine frame)
 - **Early in its life:** `progress = (now - open) / (outcome_time - open) <= 0.25`, where outcome_time
-  is `exp` (expected_expiration_time) when present, else `close`. Up to 0.50 is allowed only for a
-  toss-up with a sourced base rate.
+  is **min(close, exp)** (exp = expected_expiration_time), as both P7 quant bots use. On these ladders
+  `exp` is the settlement-paperwork date (KXSTOPGAPLEN-27JAN01: exp 2027-04-01) while the information
+  arrives at `close` or earlier (the Dec 11 CR deadline), so progress measured to `exp` looks "early"
+  when the market is already late. Up to 0.50 is allowed only for a toss-up with a sourced base rate.
 - **Uncertain:** mid between 0.20 and 0.80.
 - **Not near resolution:** at least 72 h to both `close` and `exp`. The engine's ForecastTrader checks
-  only `close`, at 24 h, so this check is the forecaster's job.
+  `exp` first and falls back to `close` only when `exp` is missing (`end = m.exp or m.close`,
+  engine/forecast_trader.py), at 24 h. On these ladders `close` comes before `exp`, so the engine does
+  not see the real deadline: the 72 h check against `close` is the forecaster's job.
 - **No news already priced in:** skip a market whose mid moved more than 15c toward an extreme in 24 h
   on more than 5x its average volume.
 - **The market is in the engine universe.** The id must appear in the latest synced frame
-  (`bash scripts/sync_data.sh`). P7 series are not in `universe.series_by_pod`, so a zero-volume strike
-  may be missing. The ForecastTrader silently skips any id it cannot see.
+  (`bash scripts/sync_data.sh`). KXSTOPGAPLEN and KXNUMSHUTDOWNS are in P7's `universe.series_by_pod`
+  (config/fund.json); KXGOVTSHUTDOWN and KXGOVTSHUTLENGTH are not, so their zero-volume strikes may be
+  missing. The ForecastTrader silently skips any id it cannot see.
 - **Correlation.** All strikes of one CR, and all shutdown legs, are one subject. Forecast at most
   3 legs per subject per shift, and report the number of independent subjects next to the forecast
   count.
@@ -54,11 +59,15 @@ fight, or any leg whose only driver is a political personality.
 
 | Event | Quotes | Notes |
 |---|---|---|
-| KXSTOPGAPLEN-27JAN01 | AL7 0.79/0.89, AL14 0.78/0.88, AL30 0.77/0.87, AL50 0.75/0.85, AL80 0.69/0.79, AL110 0.43/0.53, AL140 0.05/0.14, AL293 0.01/0.07 | Not mutually exclusive (DIRECNET). Close 2027-01-01 13:59Z. Expected expiration 2027-04-01. Settlement source: the CRS status table. Mostly 200-lot DLP quotes. AL110 is the only toss-up. |
-| KXNUMSHUTDOWNS-27DEC31 | AL1 0.76/0.85, AL2 0.49/0.59, AL3 0.22/0.32, AL4 0.05/0.15 | Close 2028-01-01. Expected expiration 2028-03-31. AL2 and AL3 are in band. Long-dated, so a forecast must survive many refreshes. |
+| KXSTOPGAPLEN-27JAN01 | AL7 0.79/0.89, AL14 0.78/0.88, AL30 0.77/0.87, AL50 0.75/0.85, AL80 0.69/0.79, AL110 0.43/0.53, AL140 0.05/0.14, AL293 0.01/0.07 | Not mutually exclusive (DIRECNET). Close 2027-01-01 13:59Z. Expected expiration 2027-04-01. Settlement source: the CRS status table. Mostly 200-lot DLP quotes. AL110 is the only toss-up. Settlement can wait for `exp` (Apr 1): plan the exit (a fresh forecast at the bid once the Dec 11 deadline has resolved the ladder) rather than relying on settlement. |
 | KXNUMSHUTDOWNS-27JAN01 | T2-T5 | Seen in search (period "in 2026"). Read the rules first, because the T-ladder may mean "exactly", not "at least". |
-| KXGOVTSHUTDOWN-26DEC12 | 0.22/0.23 | Rules: partial shutdown at 10:00 AM ET on Dec 12, 2026. **Currently excluded:** metadata dates to 2026-09-22, so progress is about 0.86 and it closes in under 14 days. |
+| KXGOVTSHUTDOWN-26DEC12 | 0.22/0.23 | Rules: partial shutdown at 10:00 AM ET on Dec 12, 2026. **Currently excluded:** metadata dates to 2026-09-22, so progress to min(close, exp) is about 0.86 and it closes in under 14 days. |
 | KXGOVTSHUTLENGTH-27JAN01 | not quoted here | Seen in search ("Government shutdown next year?"). Read it with `get_event_odds` before forecasting. |
+
+**Excluded: KXNUMSHUTDOWNS-27DEC31** (close 2028-01-01, expected expiration 2028-03-31). The engine holds
+an expired forecast's position (see below), so any fill there would sit for about 16 months, far outside
+the 21-day evaluation window. Do not forecast it. Apply the same test to every new event: skip anything
+whose min(close, exp) is more than about 30 days away.
 
 ## Forecast JSON (written every shift, through `python3 scripts/submit_forecast.py <BOT> <file>`)
 
@@ -72,15 +81,20 @@ one http source. p is clamped to [0.03, 0.97].
 ]}
 ```
 The numbers are illustrative, not a forecast. The engine stamps `asof` and sets `expires` to at most
-asof + 6 h. **Refresh every shift.** An expired forecast makes the ForecastTrader sell the position at
-the bid (`forecast expired`).
+asof + 6 h. **Refresh every shift.** An expired forecast does **not** sell anything: the ForecastTrader
+HOLDS the position and stops buying (engine/forecast_trader.py, "expired: hold, never add"). The only
+exits are a fresh forecast whose side probability is more than 1c below the bid (`edge gone`, sold at
+the bid) or a fresh forecast that flips side (`view flipped`). To leave a position, publish a fresh
+forecast at or beyond the bid; to keep it, refresh the forecast. Anything you stop covering is held to
+settlement.
 
 ## Sources (URLs opened for this brief)
 - CRS RL32614, Duration of Continuing Resolutions in Recent Years:
   https://www.everycrsreport.com/files/20120119_RL32614_2e3067abf543ee18a682f1ce4cf8119408f75758.html
 - CRS RS20348, Federal Funding Gaps: A Brief Overview (2025-12-18):
   https://www.everycrsreport.com/files/2025-12-18_RS20348_5a6d658a2c85f7cce62d05d4655dc13bf3c5031f.html
-- Kalshi public reads: KXSTOPGAPLEN-27JAN01 and KXNUMSHUTDOWNS-27DEC31 (`get_event_odds`),
+- Kalshi public reads: KXSTOPGAPLEN-27JAN01 and KXNUMSHUTDOWNS-27DEC31 (`get_event_odds`; the latter is
+  now excluded, see above),
   KXGOVTSHUTDOWN-26DEC12 (`get_market`), and a "government shutdown" search.
 - **Not opened (blocked by the fetch permission prompt):** https://www.congress.gov/crs-appropriations-status-table/2027,
   which is the KXSTOPGAPLEN settlement source. Open it on the first shift.

@@ -31,7 +31,15 @@ These are designator-history questions with a fixed number of slots, not politic
      produce **two winners**.
    - Grammys: 8 nominees in Album, Record and Song of the Year and Best New Artist.
 
-   Check the sum of your published p across an event against K before submitting.
+   **Count slots, not legs.** A co-directing (or co-writing) team shares ONE nomination slot, but Kalshi
+   may list its members as separate legs: on KXOSCARNOMDIR-27, Phil Lord (-PHI) and Christopher Miller
+   (-CHR) are two legs for one slot, and if the team is nominated both legs resolve YES. So:
+   - give both members of a team the same p (they are nominated together or not at all);
+   - when checking the slot count, count the team once: sum over slots = sum of p over legs, minus
+     p of every extra member of a team;
+   - a team listed as ONE leg (KXGGNOM-DIR26-JAMB, "Javier Ambrossi and Javier Calvo") is already one slot.
+
+   Check the slot-counted sum of your published p across an event against K before submitting.
 2. **Precursor reference class.**
    - For a nomination leg, find the historical hit rate of candidates with the same precursor profile:
      Globe nomination to Oscar nomination, guild nominations, festival prizes.
@@ -49,29 +57,37 @@ These are designator-history questions with a fixed number of slots, not politic
 
 ## Market selection filter
 - **Early in its life.**
-  - Progress must be at most 0.25, measured to `exp`.
+  - Progress must be at most 0.25, measured to min(`close`, `exp`), which here is `exp`.
   - These markets have far `close` dates (2027-12-31) but near `exp` dates, for example 2027-01-21 for
-    Oscar nominations and 2026-12-09 for Globe nominations. **Always use `exp`.**
-  - The engine's ForecastTrader looks only at `close`, so it will not protect you here.
+    Oscar nominations and 2026-12-09 for Globe nominations.
+  - The engine's ForecastTrader uses `exp` first and falls back to `close` only when `exp` is missing
+    (`end = m.exp or m.close`), but its own cut-off is only 24 h before `exp`: the 72 h rule below is
+    yours.
 - **Mid between 0.20 and 0.80.** The 1-10c tail is excluded. It is P1's and the P7 de-vig bot's
   territory, and TimeSeek's easy tier is negative.
 - **At least 72 h before the announcement or ceremony.** Nomination lists leak through trades in the
   final hours.
-- **The leg must appear in the engine frame.** Far-dated legs enter only through daily discovery (24 h
-  volume >= 150, top 400).
-- **Overlap with the quant bot.** The P7 quant bot `p7_slot_devig` buys NO on these same events when
-  their YES mids sum above K. The pod-level subject cap is shared, and one event is one subject. Keep to
-  at most 3 legs per event per shift, and coordinate with the PM if both are active on one event.
+- **The leg must appear in the engine frame.** KXOSCAR* series are scanned through P7's
+  `series_prefixes_by_pod` ("KXOSCAR", "KXGOLDENGLOBE", "KXGRAMMY"). **KXGGNOM, KXGGWINNER and KXGRAMAOTY
+  match none of those prefixes**, so their legs enter only through daily discovery (24 h volume >= 150,
+  top 400); check the frame before forecasting them. Engineering has been asked to add "KXGG" and
+  "KXGRAMAOTY".
+- **Overlap with the quant bot.** `p7_slot_devig` has been withdrawn (its overround was bid-ask width).
+  Its replacement, `p7_nom_win_coherence`, trades locked YES-nominee + NO-winner pairs on these same
+  events only when a winner leg is bid above its nominee leg's ask. The pod-level subject cap is shared,
+  and one event is one subject. Keep to at most 3 legs per event per shift.
 
 ## Live series and tickers (verified 2026-12-01 ~22:53-22:55Z)
 - **KXOSCARNOMDIR-27.** Not mutually exclusive, 27 legs, expected expiration 2027-01-21.
-  - YES mids summed to about **5.43 for 5 slots**.
+  - YES mids summed to about 5.43 for 5 slots, but that "overround" is bid-ask width on illiquid
+    longshots: re-read 2026-12-02 03:37Z, the YES **bids** summed to 5.00, and 4.93 once the Lord/Miller
+    team is counted as one slot. Do not treat the field as overpriced.
   - In-band legs: Fielder 0.63/0.64, Villeneuve 0.59/0.65, Wilde 0.49/0.51, McDonagh 0.49/0.50,
     Hamaguchi 0.34/0.35.
 - **Sibling series seen:** KXOSCARNOMPIC (10 slots), KXOSCARNOMACTR, KXOSCARNOMSUPACTO,
   KXOSCARNOMSBANIMATEDF, KXOSCARNOMDOCU, KXOSCARNOMINTERFILM, KXOSCARNOMCIN.
 - **KXGGNOM-SACTO26.** 11 legs, expected expiration 2026-12-09, nominations expected Dec 7.
-  - YES mids sum to about 4.78 for 6 slots.
+  - YES mids sum to about 4.78 for 6 slots (the listed field is not exhaustive).
   - Only Domingo 0.24/0.26 is in band.
   - **Inside 72 h from Dec 4 onward: excluded then.**
   - Other events seen: KXGGNOM-COM26; KXGGWINNER-DACTR27, -DACTO27, -ANI27 and -SACTO27 (winners,
@@ -85,11 +101,15 @@ These are designator-history questions with a fixed number of slots, not politic
 ```json
 {"forecasts": [
  {"id": "K:KXOSCARNOMDIR-27-RYU", "p": 0.30, "conf": 0.45,
-  "why": "RULES: 5 Director slots (Academy); field sum 5.43>5. RC: directors of Cannes-competition winners nominated, n=<n>, rate <r>; base 0.28; +0.1 logit: <fact>; mkt mid 0.345; progress <p> to exp Jan 21; sum of my p in event <= 5",
+  "why": "RULES: 5 Director slots (Academy), Lord/Miller = 1 slot; bid sum 4.93. RC: directors of Cannes-competition winners nominated, n=<n>, rate <r>; base 0.28; +0.1 logit: <fact>; mkt mid 0.345; progress <p> to exp Jan 21; sum of my p in event <= 5",
   "src": ["https://press.oscars.org/news/98th-oscarsr-nominations-announced"]}
 ]}
 ```
-The numbers are illustrative. The 6 h expiry applies: refresh every shift.
+The numbers are illustrative. The 6 h expiry applies: refresh every shift. An expired forecast is
+**held**, not sold (engine/forecast_trader.py): the ForecastTrader stops buying and keeps the position;
+it sells only on a fresh forecast whose side probability is more than 1c below the bid (`edge gone`) or
+that flips. These positions settle 51-68 days out (Globe nominations Dec 9 aside), beyond the 21-day
+maturity window, so plan exits with fresh forecasts rather than leaving positions to expire.
 
 ## Sources (URLs opened for this brief)
 - Academy press release for the 98th Oscars nominations (5 nominees per category, 10 for Best Picture;
@@ -108,5 +128,5 @@ The numbers are illustrative. The 6 h expiry applies: refresh every shift.
 - **(a)** Retire the bot if, after 30 resolved forecasts, its Brier score is no better than the market's.
 - **(b)** Retire it if, by 2027-03-31 or after 30 fills, net P&L is below 0 or the edge at fill is below
   +1c per contract.
-- **(c)** Pause it if the sum of its published p across one event ever exceeds the slot count K. That is
-  a hygiene breach; fix it and restart the sample.
+- **(c)** Pause it if the slot-counted sum of its published p across one event (a co-directing team
+  counted once) ever exceeds the slot count K. That is a hygiene breach; fix it and restart the sample.

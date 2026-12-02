@@ -12,7 +12,10 @@ wide (min_spread) and the neighbours are consistent (monotone, at most max_gap a
 cliff). Inventory is capped per market; quotes are cancelled and the market paused after a large
 print through our fair or a jump in the neighbour-implied fair (first takers in a new market may hold
 news). Strike types are read from strike_type/floor/cap, never from tickers. Positions settle inside
-max_days.
+max_days. Scope is the template-quoted ladders the mechanism is about: an exact list of non-sports
+ladders without an underlying (shutdown counts and lengths, gas, Fed, CPI, payrolls, unemployment).
+Crypto and index ladders (an underlying: HFT-quoted, P3's book) and sports lines (both teams' spread
+strikes share one game subject, so interpolation could cross teams) are never quoted.
 """
 import math
 
@@ -46,10 +49,9 @@ class NewListMaker(Strategy):
               "spread. Wrong if after 30 days or 60 maker fills the mean markout (mid at fill+24h, or settlement if "
               "sooner) is below +1c per contract net of fees, or there are fewer than 20 maker fills in 30 days.")
     PARAMS = {
-        "series": ["KXNUMSHUTDOWNS", "KXSTOPGAPLEN", "KXFED", "KXCPI", "KXCPICORE", "KXPAYROLLS", "KXU3",
-                   "KXAAAGASW", "KXAAAGASM", "KXNBAPTS", "KXNFLRECYDS", "KXBTCD", "KXETHD", "KXINXU",
-                   "KXNASDAQ100U"],
-        "any_series": True,
+        "series": ["KXNUMSHUTDOWNS", "KXSTOPGAPLEN", "KXAAAGASW", "KXAAAGASM", "KXFED", "KXCPI", "KXPAYROLLS",
+                   "KXU3"],
+        "any_series": False,
         "max_days": 14,
         "min_spread": 0.03,
         "min_edge": 0.015,
@@ -105,13 +107,15 @@ class NewListMaker(Strategy):
     def targets(self, ctx):
         """{market id: (market, fair)} for new or untraded one-sided strikes with consistent neighbours."""
         p = self.p
-        pre = tuple(p.series)
+        sset = set(p.series)
         ladders = {}
         for m in ctx.markets:
             if m.status not in (None, "active") or not horizon_ok(m, ctx.now, p.max_days):
                 continue
-            if not p.any_series and not (m.series or "").startswith(pre):
-                continue
+            if not p.any_series and m.series not in sset:
+                continue                                   # exact series: KXFED is not KXFEDDECISION
+            if m.und or str(ctx.subject(m)).startswith("G:"):
+                continue                                   # no underlying ladders, no sports lines
             pt = up_point(m)
             if pt is None:
                 continue

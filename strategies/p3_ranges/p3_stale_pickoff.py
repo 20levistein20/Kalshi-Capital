@@ -8,9 +8,11 @@ on the side we would take (price AND size) is identical to the previous frame. F
 thresholds of the same instant, fair = mid(T_lo) - mid(T_hi), only when both sibling spreads are <= 2c
 (otherwise the sibling may be the stale one). Qualifying event: fair - ask - taker fee >= 3c (YES), or
 the mirror for NO.
-Shadow gate (the idea's pre-declared test, measured in ctx.memory): after 7 days, live only if the last
-7 days held >= 10 qualifying events AND in >= 50% of them the stale quote was still displayed at the next
-fast tick (i.e. we could really have filled). Otherwise it keeps measuring and never trades.
+Shadow gate (the idea's pre-declared test, measured in ctx.memory): after 4 days (inside the locked
+5-day idle rule), live only if the last 7 days held >= 10 qualifying events AND in >= 50% of them a stale
+quote was still displayed at the next fast tick (i.e. we could really have filled). An event is one
+underlying on one tick, however many brackets went stale after that jump; persistence is counted the
+same way. Otherwise it keeps measuring and never trades.
 Bolt-on to CRYPTOVOL-001: capacity is the stale size; several brackets lifted after one jump are one
 bet on spot, sized as one subject.
 Idea: research/ideas/CRYPTOVOL-003.md.
@@ -54,7 +56,7 @@ class StaleBracketPickoff(Strategy):
               "reprices but some resting orders on thin KXBTC/KXETH brackets do not. Our counterparty is the set-and-forget "
               "bracket order (manual traders, static ladders) that no fast maker defends; we lift it only when its quote is "
               "unchanged frame to frame and the sibling-implied fair clears the taker fee plus 3c. The bot shadows first and "
-              "trades only if its own 7-day count finds such quotes and they persist to the next tick. Wrong if the shadow "
+              "trades only if its own count (4-day shadow) finds such jumps and they persist to the next tick. Wrong if the shadow "
               "finds fewer than 10 events a week or most vanish within one tick (shelve), or live after 50 fills the mean "
               "edge versus the later sibling mid is below +1c per contract, or net P&L is below zero after 21 days.")
 
@@ -74,7 +76,7 @@ class StaleBracketPickoff(Strategy):
         "need_same_size": True,
         "min_minutes": 6, "max_hours": 30,
         "qty": 20, "mkt_frac": 0.3, "subj_frac": 0.2,
-        "shadow_days": 7, "min_events_wk": 10, "min_persist": 0.5,
+        "shadow_days": 4, "min_events_wk": 10, "min_persist": 0.5,
         "events_per_und": 2,           # nearest closes only (hourly events: the next one or two)
         "per_event": 8,                # brackets nearest spot tracked per event
     }
@@ -95,6 +97,7 @@ class StaleBracketPickoff(Strategy):
         cap_m = p.mkt_frac * float(ctx.limits.market_loss or 0.0)
         cap_s = p.subj_frac * float(ctx.limits.subject_loss or 0.0)
         used = {}
+        counted = set()                                             # one event per underlying per tick
         keys, per_und = [], {}
         for key in sorted(brackets, key=lambda k: (k[1], k[0])):
             if per_und.get(key[0], 0) < p.events_per_und:
@@ -132,8 +135,10 @@ class StaleBracketPickoff(Strategy):
                         continue                                    # quote moved: not stale
                     if fs - ctx.cost_per(bid, ask) < p.net_min:
                         continue
-                    evs.append(ctx.now)
-                    chk[bid] = [i, ask, size]
+                    if key[0] not in counted:
+                        evs.append(ctx.now)
+                        counted.add(key[0])
+                    chk.setdefault(key[0], []).append([bid, i, ask, size])
                     ctx.log(f"stale {bid} {side} ask {ask} fair {fs:.3f}{' LIVE' if live else ' shadow'}")
                     if live and not ctx.limits.blocked:
                         subj = ctx.subject(b)
@@ -172,15 +177,23 @@ class StaleBracketPickoff(Strategy):
         return out
 
     def persistence(self, ctx, mem):
-        """Was last tick's stale quote still displayed now? (the shadow's 'could we have filled')."""
+        """Was a stale quote from last tick's jump still displayed now? (the shadow's 'could we have
+        filled'). One count per underlying-jump, not per bracket, so one jump cannot dominate the ratio."""
         pers = mem.setdefault("pers", [0, 0])
-        for bid, (i, ask, size) in sorted((mem.get("chk") or {}).items()):
-            m = ctx.get(bid)
+        chk = mem.get("chk") or {}
+        for und in sorted(chk):
+            rows = chk[und] if isinstance(chk[und], list) else []
             pers[0] += 1
-            if m is not None and m.close and m.close > ctx.now:
-                cur = [m.ya, m.yas, m.na, m.nas]
-                if cur[i] == ask and (not self.p.need_same_size or cur[i + 1] == size):
-                    pers[1] += 1
+            for row in rows:
+                if not isinstance(row, list) or len(row) != 4:
+                    continue
+                bid, i, ask, size = row
+                m = ctx.get(bid)
+                if m is not None and m.close and m.close > ctx.now:
+                    cur = [m.ya, m.yas, m.na, m.nas]
+                    if cur[i] == ask and (not self.p.need_same_size or cur[i + 1] == size):
+                        pers[1] += 1
+                        break
 
     def collect(self, ctx):
         p = self.p

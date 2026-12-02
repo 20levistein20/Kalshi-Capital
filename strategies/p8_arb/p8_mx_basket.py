@@ -7,14 +7,17 @@ Two identities, both taker, both only when the full basket clears fees at displa
     every leg.
   * YES-basket. Only where at least one market MUST resolve YES, proven from the strikes (the
     intervals cover the whole outcome line; integer-settled series such as daily highs are checked
-    on the integers) or from a pre-registered rule (PARAMS exhaustive_counts, e.g. the Fed decision
-    buckets: a cancelled meeting resolves 'maintains'). Locked profit = 1 - sum(yes ask) - fees.
+    on the integers) or from a pre-registered rule (PARAMS exhaustive_legs: the exact leg suffixes of
+    the event, e.g. the Fed decision buckets H0, H25, H26, C25, C26, where a cancelled meeting resolves
+    'maintains'; a count alone could pass with a sixth leg hidden). Locked profit = 1 - sum(yes ask) - fees.
     Events without a catch-all leg (Word of the Year) are never YES-basketed: the gap is the price
     of 'an unlisted outcome wins'.
 Fair for every leg is the overround-stripped price mid_i / sum(mid). Legs priced in the sub-3c /
 supra-97c tail are left out (penny levels do not persist). Holds to settlement, so only events whose
 outcome is known within max_days (m.exp when Kalshi publishes it, else close). A basket the risk gate
-trimmed is repaired next tick by selling the excess legs, never by adding directional risk.
+trimmed is repaired next tick by selling the excess legs, never by adding directional risk. An event
+whose recorded basket is still held is skipped: the paper broker does not deplete displayed size, so
+re-taking one stale cross every tick books liquidity that is not there.
 """
 import math
 
@@ -98,7 +101,7 @@ class MxBucketBasket(Strategy):
     PARAMS = {
         "focus_series": ["KXFEDDECISION", "KXHIGH", "KXLOW", "KXNBAGAME", "KXNHLGAME", "KXNCAAFGAME", "KXCPICOMBO",
                          "KXGAMEAWARDS", "KXGRAMAOTY", "CONTROLH", "KXPRESNOMD", "KXSIMAWARD"],
-        "exhaustive_counts": {"KXFEDDECISION": 5},
+        "exhaustive_legs": {"KXFEDDECISION": ["H0", "H25", "H26", "C25", "C26"]},
         "integer_series": ["KXHIGH", "KXLOW"],
         "max_days": 14,
         "min_net": 0.01,
@@ -135,6 +138,8 @@ class MxBucketBasket(Strategy):
             ivs = [interval(m) for m in legs]
             numeric = all(v is not None for v in ivs)
             fixed = book.get(ev)
+            if fixed and any(ctx.pos(t) > 0 for t in fixed["t"]):
+                continue                                   # still held: the same cross is not new liquidity
             plan = None
             if (fixed is None or fixed["s"] == "N") and (all(m.mx for m in legs) or (numeric and pairwise_disjoint(ivs))):
                 plan = self.no_basket(ctx, legs, held, fixed)
@@ -153,8 +158,10 @@ class MxBucketBasket(Strategy):
         ser = legs[0].series or ""
         if numeric and covers_line(ivs, ser.startswith(tuple(self.p.integer_series))):
             return True
-        need = (self.p.exhaustive_counts or {}).get(ser)
-        return bool(need) and len(legs) == need and all(m.mx for m in legs)
+        need = (self.p.exhaustive_legs or {}).get(ser)
+        if not need or len(legs) != len(need) or not all(m.mx and m.series == ser for m in legs):
+            return False
+        return sorted(str(m.id).rsplit("-", 1)[-1] for m in legs) == sorted(need)
 
     def fairs(self, legs):
         mids = {}

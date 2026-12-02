@@ -34,6 +34,8 @@ class Broker:
         self.gate = gate
         self.fills = []
         self.ex = cfg["execution"]
+        self.taken = {}                 # (market, token side, 'ask'|'bid', px) -> contracts taken this tick, fund-wide
+        self.print_left = {}            # (market, print index) -> contracts of that print still unallocated, fund-wide
 
     # ------------------------------------------------------------------ quotes
     def inst_of(self, tok):
@@ -203,7 +205,8 @@ class Broker:
             for px, sz in self.levels(m, bside, "ask"):
                 if limit is not None and px > limit + EPS:
                     break
-                want = math.floor(min(rem, ff * sz) + 1e-9)
+                key = (m["id"], bside, "ask", round(px, 6))
+                want = math.floor(min(rem, ff * sz - self.taken.get(key, 0.0)) + 1e-9)   # displayed size is shared by every bot
                 if want < 1:
                     break
                 if self.gate is not None:
@@ -221,6 +224,7 @@ class Broker:
                     break
                 fee = calc_fee(self.cfg, m, px, want)
                 fills.append(self._apply(acct, tok, m, want, px, fee, False, tag, fair))
+                self.taken[key] = self.taken.get(key, 0.0) + want
                 rem -= want
                 if rem < 1:
                     break
@@ -232,11 +236,13 @@ class Broker:
         for px, sz in self.levels(m, bside, "bid"):
             if limit is not None and px < limit - EPS:
                 break
-            take = math.floor(min(rem, ff * sz) + 1e-9)
+            key = (m["id"], bside, "bid", round(px, 6))
+            take = math.floor(min(rem, ff * sz - self.taken.get(key, 0.0)) + 1e-9)
             if take < 1:
                 break
             fee = calc_fee(self.cfg, m, px, take)
             fills.append(self._apply(acct, tok, m, -take, px, fee, False, tag))
+            self.taken[key] = self.taken.get(key, 0.0) + take
             rem -= take
             if rem < 1:
                 break
@@ -255,11 +261,11 @@ class Broker:
             lv = [[b, s]] if b else []
         best = lv[0][0] if lv else None
         for p, s in lv:
-            if abs(p - px) < 1e-6:
+            if p is not None and abs(p - px) < 1e-6:
                 return float(s or 0.0)
         if best is not None and px > best + 1e-9:
             return 0.0                 # improving the best bid: first in line
-        return float(lv[-1][1]) if lv else 0.0     # deeper than we can see: assume a full level ahead
+        return float(lv[-1][1] or 0.0) if lv else 0.0     # deeper than we can see: assume a full level ahead
 
     def _rest(self, acct, tok, m, bside, side, qty, limit, order):
         if len(acct["orders"]) >= self.ex["max_resting_orders"]:
@@ -332,8 +338,9 @@ class Broker:
             if m is None or not prints:
                 keep.append(o)
                 continue
-            got = 0.0
-            for pr in sorted(prints, key=lambda p: p["ts"]):
+            got, used = 0.0, []
+            all_prints = self.trades.get(mid, [])
+            for idx, pr in sorted(((i, p) for i, p in enumerate(all_prints) if p["ts"] > o["ts"]), key=lambda x: x[1]["ts"]):
                 hit, at = self._hits(o, bside, pr)
                 if not hit:
                     continue
@@ -345,8 +352,18 @@ class Broker:
                         continue
                     avail -= q
                     o["q_ahead"] = 0.0
-                got += avail
+                key = (mid, idx)
+                left = self.print_left.get(key, avail)      # a print fills the fund's orders once, in time priority
+                share = min(left, max(0.0, o["qty"] - got))
+                if share > 0:
+                    got += share
+                    used.append((key, left, share))
             take = math.floor(min(o["qty"], got) + 1e-9)
+            spent = float(take)
+            for key, left, share in used:                    # book only what was actually taken
+                x = min(share, spent)
+                self.print_left[key] = left - x
+                spent -= x
             if take >= 1:
                 L = o["limit"]
                 if o["side"] == "buy":

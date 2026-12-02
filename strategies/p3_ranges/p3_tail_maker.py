@@ -9,7 +9,9 @@ trade only against the population that loses most, and we earn the spread instea
 This is not a forecast; the mandate's distribution is a 'do not quote' filter, as NWS is in the
 weather original:
   * the bucket must be a TAIL of Kalshi's own ladder: the YES-mid mass from the bucket outward is at
-    most 20% of the ladder (works for index ladders, which have no level feed);
+    most 20% of the ladder (works for index ladders, which have no level feed). Every bucket with a
+    quote counts in that mass: a one-sided bucket counts ya/2 (ask only) or yb (bid only), so a
+    central bucket of a partly quoted ladder is never mistaken for a tail;
   * for BTC/ETH, a Coinbase spot + lognormal with sigma = max(Deribit DVOL, our realized vol, 20%)
     must put the bucket at least 1 sd away and must not price it above our bias-adjusted fair.
 Fair P(YES) = max(y (1 - m), model), y = YES ask, m = 0.25 (the idea's planning overpricing).
@@ -171,13 +173,13 @@ class BracketTailMaker(Strategy):
             if m.get("series") not in sset or m.get("close") is None or not (lo_t <= m.get("close") <= hi_t):
                 continue
             c = centre(m)
-            if c is None or m.get("yb") is None or m.get("ya") is None:
+            if c is None or (m.get("yb") is None and m.get("ya") is None):
                 continue
             groups.setdefault(ctx.subject(m), []).append((c, m.get("id"), m))
         out = []
         for key in sorted(groups):
             rows = sorted(groups[key], key=lambda r: (r[0], r[1]))
-            mids = [(r[2].yb + r[2].ya) / 2.0 for r in rows]
+            mids = [self.mass(r[2]) for r in rows]
             total = sum(mids)
             if total <= 0 or len(rows) < 4:
                 continue
@@ -188,6 +190,8 @@ class BracketTailMaker(Strategy):
                 if min(below, above) > p.tail_mass * total:
                     continue                                   # not a tail of Kalshi's own ladder
                 y = m.get("ya")
+                if y is None or m.get("yb") is None:
+                    continue                                   # trade only two-sided buckets
                 if mid_id in done or m.token("N") in live or ctx.pos(m.token("Y")) > 0 or not (p.y_lo <= y <= p.y_hi):
                     continue
                 fair = y * (1.0 - p.m)
@@ -213,4 +217,12 @@ class BracketTailMaker(Strategy):
                     out.append((-edge, mid_id, m, px, fair, y))
         out.sort(key=lambda r: (r[0], r[1]))
         return [(-r[0],) + r[1:] for r in out]
+
+    @staticmethod
+    def mass(m):
+        """YES-probability mass a bucket adds to the ladder: the mid, or ya/2 with only an ask, yb with only a bid."""
+        yb, ya = m.get("yb"), m.get("ya")
+        if yb is not None and ya is not None:
+            return (yb + ya) / 2.0
+        return ya / 2.0 if ya is not None else yb
     # EVOLVE-BLOCK-END

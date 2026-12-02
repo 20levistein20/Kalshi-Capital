@@ -1,21 +1,31 @@
-# Committee memo: p1_wx_tail_no (LONGSHOT-001, "Weather tail NO, NWS-calibrated")
+Previous view: SEAT — fix the hourly-max bias (+1F highs, −1F lows) at the first evolution, judge on fill count by day 7.
 
-Gate: SHIP, hash 541fb783c15d64dd (matches the file), clock fast (churn test cleared). Smoke: 7-11 maker fills per world, +$16 to +$25, no rejects. Replay: 0 fills in all four episodes, including KXHIGHNY-26JAN20, because replay has no NWS feed. All the evidence is synthetic.
+# Committee memo (re-review): p1_wx_tail_no (LONGSHOT-001, "Weather tail NO, NWS-calibrated")
+
+Gate: SHIP, hash 78ab91a1e91b640f (matches), clock fast (churn cleared). Smoke: 7-11 maker fills per world, +$16.01 to +$24.70, all synthetic. Replay: 0 fills.
+
+The fix is in: `bias_f` = 1.0 (:52-55) is applied as +1F for highs and −1F for lows (:158). TTL is now 24 slow ticks (:59), so a resting bid no longer drops to the back of the queue every 2 h.
 
 ## Bull
+- **Mandate fit.** Maker NO on 3-12c city-temperature tails. No maker fee on KXHIGH, and settlement the next day.
+- **Counterparty.** Takers at 10c or less, the group BDW find losing most (Climate & Weather slope 0.031***).
+- **Flow exists.** Live D-1: NY T48 at 2/3c (24h volume 1,055), B52.5 at 4/5c (1,593); CHI T53 at 7/8c (852).
+- **Model as veto only.** The forecast is unbiased now (:158) and still only vetoes (:160). It fails closed without a feed (:156-157).
+- **Withdraws before observations.** All quotes come down ~12 min before LST midnight (:126-128, :143).
+- **Cluster cap.** Regions get 2× the subject cap (:198, :206), as LONGSHOT-001 asks.
+- **Correct fair.** The fair is P(YES) (:162).
+- **Small losses.** $25 per market and $75 per city-day as a Rookie.
 
-This is the cleanest fit to the mandate in the pod. It rests post-only NO bids on 3-12c city-temperature tails. Those series charge no maker fee (fee schedule effective 7 Jul 2026, verified in the review). The bot settles the next morning, far inside the 14-day horizon. Its counterparty is the population BDW measure losing most: takers at ≤10c, with a significant Climate & Weather slope of 0.031***. The idea's review verified every source. The fair is P(YES) and is the right side (p1_wx_tail_no.py:157). It fails closed: no NWS feed means no quote (:151-153). It withdraws before local midnight LST, so it never quotes into intraday observations (:139). It took the WEATHER-004 warning on board (ladder σ ≈ 1.1-1.5F against MOS RMSE ≈ 3.3F). The model is used only as a veto and is never a reason to trade (:155). Sizing sits far inside the gate: $25 per market and $75 per city-day at Rookie equity, so the pod gate will not reject it.
+One correction to the previous memo: the veto sells the tail that NWS makes *less* likely. If the market is right, we hold an FLB-only position, not an adverse one. The cost of the veto is frequency, not selection.
 
-For this to work, three things must hold. Overpricing m among our fills is ≥ 0.16. Fills are not mostly through-prints. The veto still leaves 1-3 fills a day.
+What must be true: m ≥ ~0.16 among our fills.
 
-How fast the ledger shows it: by day 7 we see whether it trades at all and whether settled YES frequency runs below fill price. The pre-declared z-test needs ≥400 fills over 60 city-days, so 21 days will show only gross failure, not the edge.
+How fast the ledger shows it: fill count by day 7. The z-test needs ~400 fills over 60 city-days, so 21 days shows only gross failure.
 
 ## Bear
+- **Sparse.** CHI Dec-2 T53 (bid 7c) needs Φ((52.5−μ)/3) ≤ 5c, i.e. μ ≥ 57.4F and fc ≥ 56.4F, while the ladder centre is ≈55 (B55.5 at 61/63). It quotes only when NWS and the market disagree by ~1.5F or more, and only 7 of 18 cities have feeds (:65-69).
+- **Duplicate in P4.** P4's p4_tail_no_maker is the same idea on the same tails, same side, same queue. If both are seated, the paper broker fills both on the same prints (engine/broker.py:322-367), so the fund doubles a correlated tail bet and counts the capacity twice.
+- **Temperature-format brittleness.** `float(pr["temperature"])` (:93) raises on NWS QuantitativeValue dicts, and the bot then goes silent. It fails closed, but silently. The P4 bots handle the dict (p4_night_floor.py:238-240).
+- **Queue position.** Improving one tick (:150-151) puts us first in line, so fills include through-prints.
 
-- **The veto selects the most uncertain days.** At σ = 3F the model's tails are 2-3× fatter than the ladder's. A 5c tail passes `py ≤ yb − 2c` (:155) only when the NWS centre sits about 3-4F away from the market's centre. The bot therefore trades only on days when the market and NWS disagree. Those are frontal or uncertain days, when realised tail frequency is highest. It also trades on the side the market leans toward, and LESSONS says the market is usually the one that is right.
-- **A biased input drives that selection.** `forecast_extreme` takes the maximum of the hourly grid temperatures (:77-98). That reads low against the CLI daily maximum, and the minimum reads high against the daily low. So the gate passes hot KXHIGH tails and cold KXLOW tails more often than it should.
-- **Only 7 of the 18 cities have feeds** (:61-65), so volume is thin. The 400-fill kill test cannot finish inside the 21-day maturity window.
-- **Queue and fill mechanics.** Deep 96-99c NO queues mean fills come mostly from prints through our price, which is adverse selection. TTL=4 slow ticks (:55) puts the order back at the end of the queue every 2 h.
-- **The smoke P&L is an artefact.** The synthetic NWS feed is the truth +6F (engine/sim.py:291 vs :174), and the world has a planted FLB (:250).
-
-Committee view: SEAT — mechanism, fees, horizon and fail-closed design are right and losses are capped at $75 per city-day; fix the hourly-max bias (add a +1F shift for highs and −1F for lows, or use the gridpoint maxTemperature layer) at the first evolution, and judge it on fill count by day 7.
+Committee view: SEAT — the must-fix is in, the mechanism, fees, horizon and fail-closed design hold, and losses are capped; the fund should run this one KXHIGH tail-NO book, so coordinate with P4 (p4_tail_no_maker) to avoid holding the same tails twice.

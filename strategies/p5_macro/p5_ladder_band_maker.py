@@ -9,7 +9,9 @@ space (exact for a normal number), stand aside unless it lies inside the rung's 
 no-arbitrage band from every sibling: its YES must lie between the best bid of any stricter rung and
 the best ask of any looser rung. We rest a bid at fair - 1.5c and an ask at fair + 1.5c, only where
 each improves the rung's own quote and stays inside the band; held inventory is offered back with
-post-only sells rather than new buys.
+post-only sells rather than new buys. A rung whose quote has filled is re-planned on the next tick
+(re-quoted, and its inventory offered back at fair +/- 1.5c even where that does not improve the rung).
+Resting buys count toward the per-market and per-subject caps.
 
 Quotes are cancelled when the sibling-implied fair moves 2c, after any print that trades through our
 level (the rung is then left for an hour), and 6 hours before close. Tails (fair below 10c or above
@@ -75,15 +77,21 @@ class LadderBandMaker(Strategy):
         orders = {}
         for o in ctx.resting:
             orders.setdefault(o.inst[:-2], []).append(o)
-        # pull quotes that are stale, swept, or no longer planned
+        # pull quotes that are stale, swept, filled, or no longer planned
         for mid in sorted(set(quotes) | set(orders)):
             q, plan = quotes.get(mid), plans.get(mid)
             swept = q is not None and self.swept(ctx, mid, q)
             if swept:
                 cool[mid] = ctx.now + self.p.cool_s
             moved = q is not None and plan is not None and abs(plan[0] - q["f"]) >= self.p.anchor_move
-            expiring = any((o.exp or 0) - ctx.tick <= 1 for o in orders.get(mid, []))
-            if plan is None or swept or moved or expiring or mid in cool:
+            mine = orders.get(mid, [])
+            # a quote whose orders have all filled (or lapsed) must be re-planned, else the rung goes dark
+            expiring = (q is not None and not mine) or any((o.exp or 0) - ctx.tick <= 1 for o in mine)
+            # inventory that is not on offer: re-plan so the unwind sell is actually posted
+            unoffered = plan is not None and any(
+                px is not None and ctx.pos(mid + ":" + sd) >= 1 and not any(o.side == "sell" and o.inst == mid + ":" + sd for o in mine)
+                for sd, px in (("Y", plan[4]), ("N", plan[3])))
+            if plan is None or swept or moved or expiring or unoffered or mid in cool:
                 ctx.cancel_all(mid)
                 quotes.pop(mid, None)
                 orders.pop(mid, None)
@@ -105,28 +113,30 @@ class LadderBandMaker(Strategy):
             if mid in quotes:
                 watch.append(mid)
                 continue
-            fair, bid, ask = plans[mid]
+            fair, bid, ask, ubid, uask = plans[mid]
             m = ctx.get(mid)
             subj = ctx.subject(m)
             yq, nq = ctx.pos(m.token("Y")), ctx.pos(m.token("N"))
             placed = False
-            if bid is not None:
-                if nq >= 1:
-                    ctx.sell(m.token("N"), nq, limit=round(1.0 - bid, 2), post_only=True, ttl=self.p.ttl, tag="band unwind")
-                    placed = True
-                elif not ctx.limits.blocked:
+            # unwind first: held inventory is always offered back at fair +/- edge (post-only, inside the
+            # spread when possible), whether or not the entry quote on that side would improve the rung
+            if nq >= 1 and ubid is not None:
+                ctx.sell(m.token("N"), nq, limit=round(1.0 - ubid, 2), post_only=True, ttl=self.p.ttl, tag="band unwind")
+                placed = True
+            if yq >= 1 and uask is not None:
+                ctx.sell(m.token("Y"), yq, limit=uask, post_only=True, ttl=self.p.ttl, tag="band unwind")
+                placed = True
+            if bid is not None and nq < 1:
+                if not ctx.limits.blocked:
                     qty = int(min(self.p.qty, (cap_m - spent_m.get(mid, 0.0)) / bid, (cap_s - spent_s.get(subj, 0.0)) / bid))
                     if qty >= 1:
                         ctx.buy(m.token("Y"), qty, fair, limit=bid, post_only=True, ttl=self.p.ttl, tag="band bid")
                         spent_m[mid] = spent_m.get(mid, 0.0) + qty * bid
                         spent_s[subj] = spent_s.get(subj, 0.0) + qty * bid
                         placed = True
-            if ask is not None:
+            if ask is not None and yq < 1:
                 no_px = round(1.0 - ask, 2)
-                if yq >= 1:
-                    ctx.sell(m.token("Y"), yq, limit=ask, post_only=True, ttl=self.p.ttl, tag="band unwind")
-                    placed = True
-                elif not ctx.limits.blocked:
+                if not ctx.limits.blocked:
                     qty = int(min(self.p.qty, (cap_m - spent_m.get(mid, 0.0)) / no_px, (cap_s - spent_s.get(subj, 0.0)) / no_px))
                     if qty >= 1:
                         ctx.buy(m.token("N"), qty, fair, limit=no_px, post_only=True, ttl=self.p.ttl, tag="band ask")
@@ -134,7 +144,8 @@ class LadderBandMaker(Strategy):
                         spent_s[subj] = spent_s.get(subj, 0.0) + qty * no_px
                         placed = True
             if placed:
-                quotes[mid] = {"f": round(fair, 4), "b": bid, "a": ask}
+                quotes[mid] = {"f": round(fair, 4), "b": bid if bid is not None else (ubid if nq >= 1 else None),
+                               "a": ask if ask is not None else (uask if yq >= 1 else None)}
                 watch.append(mid)
                 n += 1
         if watch:
@@ -150,7 +161,9 @@ class LadderBandMaker(Strategy):
         return None
 
     def plan_event(self, ctx, ms):
-        """{market id: (fair, bid or None, ask or None)} for the thin rungs of one ladder."""
+        """{market id: (fair, bid, ask, unwind bid, unwind ask)} for the thin rungs of one ladder. bid/ask are
+        entry quotes (None unless they improve the rung inside the band); the unwind prices (fair -/+ edge,
+        never crossing the book) are used only to offer back inventory already held."""
         kinds = {(m.strike or {}).get("type") in DOWN for m in ms}
         if len(kinds) != 1 or len(ms) < 3:
             return {}
@@ -191,8 +204,11 @@ class LadderBandMaker(Strategy):
             if not (ask < ya - 1e-9 and ask <= hi and ask <= 0.98
                     and (1.0 - fair) - ctx.cost_per(m.id, round(1.0 - ask, 2), maker=True) >= self.p.min_edge):
                 ask = None
-            if bid is not None or ask is not None:
-                out[m.id] = (fair, bid, ask)
+            ubid = math.floor((fair - self.p.edge) * 100 + 1e-9) / 100.0
+            ubid = ubid if (0.01 <= ubid < ya - 1e-9) else None
+            uask = math.ceil((fair + self.p.edge) * 100 - 1e-9) / 100.0
+            uask = uask if (yb + 1e-9 < uask <= 0.99) else None
+            out[m.id] = (fair, bid, ask, ubid, uask)
         return out
 
     def swept(self, ctx, mid, q):

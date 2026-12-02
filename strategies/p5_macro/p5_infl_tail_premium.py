@@ -3,18 +3,18 @@
 Upper-tail strikes of the CPI ladders (headline and core MoM, headline and core YoY; YES at 3-15c)
 carry a premium: hedgers of "inflation surprises up" and longshot buyers lift them, and Diercks/Katz/
 Wright (FEDS 2026-010) report borderline evidence that Kalshi risk premia overstate the odds of higher
-inflation. We rest a post-only NO bid that sells YES 1c above mid. The gate is a veto only, never a
-reason to fight the ladder: the strike's unrounded YES threshold (K + half a strike step) must sit at
-least G above the centre (0.15pp MoM, 0.20pp YoY). The idea's centre is the Cleveland Fed nowcast;
-ctx.ext carries no nowcast feed today, so the centre is the ladder's own implied median (the quantity
-the nowcast would be checked against). That keeps the bot out of months where the distribution is wide
-and a "cheap" strike is still live.
+inflation. We rest a post-only NO bid at the touch (1 - YES ask), never behind it. The gate is a veto
+only, never a reason to fight the ladder: the strike's unrounded YES threshold (K + half a strike step)
+must sit at least G above the centre (0.15pp MoM, 0.20pp YoY). The idea's centre is the Cleveland Fed
+nowcast; ctx.ext carries no nowcast feed today, so the centre is the ladder's own implied median (the
+quantity the nowcast would be checked against). That keeps the bot out of months where the distribution
+is wide and a "cheap" strike is still live.
 
 KA-014 guards: a subject freezes (cancel, hold, never add) if any held NO drops 3c below its cost or a
 held strike fails the gate; a NO bid is never raised above the average already paid (we never sell YES
-cheaper than before); per-market and per-subject caps are fractions of equity. Hold to settlement, so
-only ladders closing within 14 days (and more than 12 h away) are quoted; the idea's 14-35-day window is
-cut to the fund's 14-day hold rule.
+cheaper than before); per-market and per-subject caps are fractions of equity and count resting buys
+as well as positions. Hold to settlement, so only ladders closing within 14 days (and more than 12 h
+away) are quoted; the idea's 14-35-day window is cut to the fund's 14-day hold rule.
 """
 import math
 
@@ -27,7 +27,7 @@ class InflTailPremium(Strategy):
     CADENCE = "slow"
     THESIS = ("MACRO-003. Buyers of upside-inflation tails (hedgers paying for insurance, longshot buyers) "
               "overpay for 3-15c YES on KXCPI, KXCPICORE and the YoY ladders; we are the passive seller via "
-              "post-only NO bids 1c above mid, only on strikes at least 0.15pp (MoM) / 0.20pp (YoY) above the "
+              "post-only NO bids at the touch, only on strikes at least 0.15pp (MoM) / 0.20pp (YoY) above the "
               "centre, frozen on any adverse move. The takers lifting those tails are on the other side. Wrong "
               "if, after 120 filled contracts across 4 or more release subjects (or by 2027-03-31), the realised "
               "edge at fill versus outcome is below +1c per contract, or fewer than 3 subjects pass the gate by "
@@ -75,6 +75,10 @@ class InflTailPremium(Strategy):
         for tok, pos in ctx.positions.items():
             cost_m[tok[:-2]] = cost_m.get(tok[:-2], 0.0) + pos.q * pos.avg
             cost_s[pos.subj] = cost_s.get(pos.subj, 0.0) + pos.q * pos.avg
+        for o in ctx.resting:                  # resting buys are exposure too: count them in the caps
+            if o.side == "buy":
+                cost_m[o.inst[:-2]] = cost_m.get(o.inst[:-2], 0.0) + o.qty * o.limit
+                cost_s[o.subj] = cost_s.get(o.subj, 0.0) + o.qty * o.limit
         eq = max(0.0, ctx.equity or 0.0)
         cap_m = min(ctx.limits.market_loss or 0.0, self.p.mkt_frac * eq)
         cap_s = min(ctx.limits.subject_loss or 0.0, self.p.subj_frac * eq)
@@ -102,7 +106,7 @@ class InflTailPremium(Strategy):
                 if m.strike["floor"] + half - centre < gate:
                     continue
                 tok = m.token("N")
-                px = math.floor((1.0 - ymid - 0.01) * 100 + 1e-9) / 100.0
+                px = round(1.0 - m.ya, 2)              # join the touch: the best NO bid is 1 - YES ask
                 px = min(px, round(m.na - 0.01, 2))
                 held = ctx.pos(tok)
                 if held > 0:
@@ -114,13 +118,16 @@ class InflTailPremium(Strategy):
                 if any(abs(o.limit - px) < 1e-9 and (o.exp or 0) - ctx.tick > 1 for o in cur):
                     wanted.add(tok)
                     continue
-                room_m = cap_m - cost_m.get(m.id, 0.0)
-                room_s = cap_s - cost_s.get(subj, 0.0)
+                freed = sum(o.qty * o.limit for o in cur)      # replaced below, so not double-counted
+                room_m = cap_m - cost_m.get(m.id, 0.0) + freed
+                room_s = cap_s - cost_s.get(subj, 0.0) + freed
                 qty = int(min(self.p.qty, room_m / px, room_s / px))
                 if qty < self.p.min_qty:
                     continue
                 for o in cur:
                     ctx.cancel(o.id)
+                cost_m[m.id] = cost_m.get(m.id, 0.0) - freed
+                cost_s[subj] = cost_s.get(subj, 0.0) - freed
                 ctx.buy(tok, qty, fair, limit=px, post_only=True, ttl=self.p.ttl, tag="infl tail")
                 cost_m[m.id] = cost_m.get(m.id, 0.0) + qty * px
                 cost_s[subj] = cost_s.get(subj, 0.0) + qty * px

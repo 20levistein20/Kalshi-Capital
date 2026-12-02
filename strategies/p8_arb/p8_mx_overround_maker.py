@@ -10,7 +10,9 @@ below 1 - fair_i, inside the displayed spread. A YES taker who lifts a leg fills
 event hedge each other (at most one can win), and the whole event's worst case is capped with the
 engine's own worst_loss. Quotes are cancelled, and the event paused, after a large YES print on any leg
 or a jump in any leg's mid (news: the case where the taker knows more than the identity). Holds to
-settlement inside max_days.
+settlement inside max_days. No leg is quoted within 30 h of its expected expiration (exp, else close):
+that keeps the quotes out of live games and temperature observation days, where YES takers are
+informed and the overround is information, not margin.
 """
 import math
 
@@ -37,6 +39,7 @@ class MxOverroundMaker(Strategy):
                    "KXGRAMAOTY", "KXWORDOFTHEYEAR", "CONTROLH", "KXPRESNOMD", "KXSIMAWARD"],
         "any_series": True,
         "max_days": 14,
+        "min_hours_left": 30,      # no quotes within 30 h of exp (or close): live games, observation days
         "min_over": 0.02,
         "min_edge": 0.015,
         "px_band": [0.05, 0.95],
@@ -98,6 +101,8 @@ class MxOverroundMaker(Strategy):
         groups = {}
         for m in ctx.markets:
             if m.status not in (None, "active") or not m.mx or not horizon_ok(m, ctx.now, p.max_days):
+                continue
+            if (m.exp or m.close) - ctx.now < p.min_hours_left * 3600.0:
                 continue
             if not p.any_series and not (m.series or "").startswith(pre):
                 continue

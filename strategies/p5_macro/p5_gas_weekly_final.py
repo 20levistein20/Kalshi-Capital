@@ -9,7 +9,8 @@ anchor here is the ladder's own consensus level, the 50% crossing of the tight t
 stale strike far from the centre does not move it, and a ladder with more than one crossing is skipped).
 
 The band is the idea's conservative bound: max(3c, 1.5 x the largest day-to-day change of that level
-over the last 14 recorded days), 6c until three days are recorded. Only strikes outside the band are
+over the last 14 recorded days), 6c until three days are recorded. The level history is kept per event
+(per weekly ladder), so day-to-day changes never span a weekly rollover between two target dates. Only strikes outside the band are
 traded: buy YES below it or NO above it when fair (1 - 1c) beats the ask plus the taker fee by 2c.
 Each strike is taken at most once per event, at the displayed ask and half its size, inside the caps;
 positions are held to settlement (Monday).
@@ -65,13 +66,20 @@ class GasWeeklyFinal(Strategy):
         if not events:
             return
         order = sorted(events, key=lambda e: (min(m.close for m in events[e]), e))
-        level = self.level(sorted(events[order[0]], key=lambda x: x.strike["floor"]))
-        if level is not None:
-            day = datetime.fromtimestamp(ctx.now, timezone.utc).strftime("%Y-%m-%d")
-            hist[day] = round(level, 4)
-            for k in sorted(hist)[:-int(self.p.hist_days)]:
-                del hist[k]
-        band = self.band(hist)
+        # the level history is kept PER EVENT: each weekly ladder has its own target date, so splicing the
+        # next-closing ladder's level across a weekly rollover would record a week's drift as a daily move
+        for ev in sorted(hist):
+            if ev not in events:
+                del hist[ev]
+        day = datetime.fromtimestamp(ctx.now, timezone.utc).strftime("%Y-%m-%d")
+        for ev in order:
+            level = self.level(sorted(events[ev], key=lambda x: x.strike["floor"]))
+            if level is None:
+                continue
+            h = hist.setdefault(ev, {})
+            h[day] = round(level, 4)
+            for k in sorted(h)[:-int(self.p.hist_days)]:
+                del h[k]
         if ctx.limits.blocked:
             return
         eq = max(0.0, ctx.equity or 0.0)
@@ -89,6 +97,7 @@ class GasWeeklyFinal(Strategy):
             c = self.level(ladder)
             if c is None:
                 continue
+            band = self.band(hist.get(ev) or {})
             ctx.log(f"{ev}: level {c:.3f} band {band:.3f}")
             for m in ladder:
                 if m.id in done:
@@ -130,6 +139,7 @@ class GasWeeklyFinal(Strategy):
         return k0 + (p0 - 0.5) / (p0 - p1) * (k1 - k0)
 
     def band(self, hist):
+        """Band from ONE event's daily levels: day-to-day changes are taken only within that ladder."""
         vals = [hist[k] for k in sorted(hist)]
         if len(vals) < 3:
             return max(self.p.min_band, self.p.cold_band)

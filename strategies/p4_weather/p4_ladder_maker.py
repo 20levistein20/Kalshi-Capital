@@ -14,6 +14,8 @@ Defences against the informed (model-run and NWS-update traders):
   >= pull_move between ticks (a forecast update) pulls the whole ladder for pull_min.
 * NWS sanity bound: no quote on a bucket whose ladder fair is > sanity_pp away from a
   normal(station hourly-forecast max, 3F) bucket probability (stale book or data error).
+* Bidless tails (a 1c ask, no bid) keep the ladder alive: a missing YES bid counts as 0 in the
+  microprice; only legs with a two-sided book in the 20-70c band are ever quoted.
 * Inventory: the city-day is one subject, capped at subj_frac of equity (resting bids count); the
   side that adds to a held market is skewed 1c wider.
 """
@@ -71,7 +73,9 @@ def degrees(m):
 
 
 def micro(m):
-    b, a, bs, as_ = m.yb, m.ya, m.ybs or 0.0, m.yas or 0.0
+    b, a, bs, as_ = m.yb or 0.0, m.ya, m.ybs or 0.0, m.yas or 0.0   # a bidless tail counts as a 0 bid
+    if m.yb is None:
+        return a / 2.0
     if bs >= 5 and as_ >= 5:
         return (b * as_ + a * bs) / (bs + as_)
     return (b + a) / 2.0
@@ -144,7 +148,7 @@ class P4LadderMaker(Strategy):
             key, off = LADDERS[ms[0].series]
             s0 = first_hour(ms[0].close, off)
             spans = [degrees(m) for m in ms]
-            if s0 is None or ctx.now >= s0 or any(r is None for r in spans) or any(m.yb is None or m.ya is None for m in ms):
+            if s0 is None or ctx.now >= s0 or any(r is None for r in spans) or any(m.ya is None for m in ms):
                 last.pop(ev, None)
                 continue
             mids = {m.id: micro(m) for m in ms}
@@ -172,7 +176,7 @@ class P4LadderMaker(Strategy):
             subj = ctx.subject(ms[0])
             for m, (lo, hi) in zip(ms, spans):
                 f = mids[m.id] / tot
-                if not (p.band_lo <= f <= p.band_hi) or m.ya - m.yb < p.min_spread - 1e-9:
+                if m.yb is None or not (p.band_lo <= f <= p.band_hi) or m.ya - m.yb < p.min_spread - 1e-9:
                     continue
                 a = 0.0 if lo is None else norm_cdf((lo - 0.5 - fc) / p.sigma_f)
                 b = 1.0 if hi is None else norm_cdf((hi + 0.5 - fc) / p.sigma_f)

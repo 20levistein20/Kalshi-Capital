@@ -47,7 +47,7 @@ class MoneylineBasket(Strategy):
     PARAMS = {
         "series": ["KXNBAGAME", "KXNFLGAME", "KXNHLGAME", "KXMLBGAME", "KXNCAAFGAME", "KXNCAAMBGAME",
                    "KXWNBAGAME", "KXEPLGAME", "KXUCLGAME", "KXLALIGAGAME", "KXSERIEAGAME", "KXBUNDESLIGAGAME",
-                   "KXMLSGAME", "KXSIMAWARD"],
+                   "KXMLSGAME"],
         "no_tie_series": ["KXNBAGAME", "KXNHLGAME", "KXMLBGAME", "KXNCAAMBGAME", "KXWNBAGAME"],
         "draw_legs": ["TIE", "DRAW"],
         "exp_after_start_h": {"KXNBA": 3.0, "KXNFL": 4.0, "KXNHL": 3.0, "KXMLB": 4.0, "KXNCAAF": 4.5, "KXNCAAMB": 3.0, "KXWNBA": 3.0, "KXEPL": 2.5, "KXUCL": 2.5,
@@ -63,6 +63,7 @@ class MoneylineBasket(Strategy):
         "min_minutes_left": 30,
         "retry_s": 900,
         "max_sets_per_tick": 4,
+        "max_positions": 60,       # the broker's per-bot position cap: a set must fit whole before its first leg
     }
 
     def is_game(self, m):
@@ -149,6 +150,7 @@ class MoneylineBasket(Strategy):
             b[0] += pos.q * pos.avg
             b[1] = b[1] or (pos.mk is not None and pos.mk <= pos.avg - 0.10)
         sets = 0
+        npos = len(ctx.positions)
         for event, legs in sorted(self.events(ctx).items()):
             if sets >= p.max_sets_per_tick or event in recent or len(legs) < 2:
                 continue
@@ -166,6 +168,20 @@ class MoneylineBasket(Strategy):
                     math.floor(cap_mkt / max(px for _, _, px, _ in basket)), math.floor(ctx.cash * 0.25 / unit))
             if q < 1:
                 continue
+            # re-check the lock at the FINAL size: fees round up per order, so a set that clears at the
+            # displayed size can be worthless at a few contracts
+            fees = sum(ctx.fee(m.id, px, q) for m, _, px, _ in basket) / q
+            if basket[0][1] == "N":            # NO-basket pays at least n - 1
+                net = (len(basket) - 1.0) - sum(px for _, _, px, _ in basket) - fees
+            else:                              # YES-basket on an exhaustive event pays exactly 1
+                net = 1.0 - sum(px for _, _, px, _ in basket) - fees
+            if net < p.min_net:
+                continue
+            # the broker rejects a NEW token once 60 positions are held: check before the first leg
+            new_toks = sum(1 for m, side, _, _ in basket if ctx.pos(m.token(side)) <= 0)
+            if npos + new_toks > p.max_positions:
+                continue
+            npos += new_toks
             for m, side, px, fair in basket:
                 ctx.buy(m.token(side), q, round(fair, 4), limit=px, tag="ml basket " + side)
             recent[event] = ctx.now

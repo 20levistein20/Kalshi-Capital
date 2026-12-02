@@ -35,6 +35,7 @@ def main():
     ap.add_argument("--forecaster", action="store_true")
     ap.add_argument("--beat", default=None)
     ap.add_argument("--method", default=None)
+    ap.add_argument("--params", default=None, help="JSON object of PARAMS overrides kept in the roster (the file's hash is unchanged)")
     ap.add_argument("--data", default=str(DATA))
     a = ap.parse_args()
     reg = registry()["pods"]
@@ -75,6 +76,12 @@ def main():
         entry.update({"species": "quant", "module": gate["module"], "hash": h, "cadence": gate.get("clock", "slow")})
     if a.parent:
         entry["parent"] = a.parent
+    if a.params:
+        try:
+            entry["params"] = json.loads(a.params)
+            assert isinstance(entry["params"], dict)
+        except (ValueError, AssertionError):
+            sys.exit("--params must be a JSON object")
     # ---- write everything, then validate; restore on failure
     paths = {"roster": ROOT / "fund" / "roster.json", "card": ROOT / "pods" / a.pod / "bots" / f"{bid}.md",
              "alloc": ROOT / "pods" / a.pod / "allocations.json", "dec": ROOT / "pods" / a.pod / "decisions.jsonl",

@@ -13,7 +13,8 @@ Rules
 * NWS veto: no quote on a bucket within veto_f degF of the station's hourly-forecast window max, nor
   where a normal(forecast, sigma_f) prices the bucket within nws_margin of its YES ask (WEATHER-004's
   calibration warning: ladders imply sigma ~1.1-1.5F vs a ~3F MOS error, so some tails are cheap).
-  No forecast -> no quotes.
+  The forecast is the max of the hourly values plus bias_f (+1F): an hourly max reads ~1F under the
+  CLI daily max. No forecast -> no quotes.
 * Fade: a print that lifts YES THROUGH our level pulls the whole ladder for fade_min minutes.
 * Inventory: the city-day ladder is one subject; resting bids count as filled against the cap.
 """
@@ -89,6 +90,7 @@ class P4TailNoMaker(Strategy):
         "min_edge": 0.004,
         "deep_queue": 300,        # improve one tick only behind a queue this deep
         "veto_f": 2.0,
+        "bias_f": 1.0,            # hourly-forecast max -> CLI daily max (as p1_wx_tail_no)
         "sigma_f": 3.0,
         "nws_margin": 0.01,       # NWS normal must price the bucket this far BELOW its YES ask
         "pull_h": 0.0,            # hours before the LST day starts when every quote is withdrawn
@@ -173,6 +175,7 @@ class P4TailNoMaker(Strategy):
             fc = fc_max((ctx.ext.get(key) or {}).get("data"), s0)
             if fc is None:
                 continue
+            fc = fc + p.bias_f                 # the max of hourly values reads ~1F under the CLI max
             for m in ms:
                 qf = self.quote_for(ctx, m, fc)
                 if qf is not None:

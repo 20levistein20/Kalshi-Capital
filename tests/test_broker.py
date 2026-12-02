@@ -71,3 +71,36 @@ def test_marks_at_bid_and_settles_on_result():
     b.settle(a, {m["id"]: 1.0})
     assert not a["pos"] and abs(a["cash"] - (10000 - 4.2 - 0.18 + 10)) < 1e-6
     assert a["brier"] and a["edge_n"] == 10
+
+
+def test_displayed_size_is_shared_by_every_bot_in_a_tick():
+    m = mkt("KXSIM-26DEC09-A", ya=0.42, yas=100)
+    a, b = new_account("P1-01", "P1", 10000, NOW), new_account("P2-01", "P2", 10000, NOW)
+    br = Broker(cfg(), NOW, 1, book(m))
+    br.execute(a, {"inst": m["id"] + ":Y", "side": "buy", "qty": 500, "fair": 0.6})
+    br.execute(b, {"inst": m["id"] + ":Y", "side": "buy", "qty": 500, "fair": 0.6})
+    assert a["pos"][m["id"] + ":Y"]["q"] == 50 and m["id"] + ":Y" not in b["pos"]
+
+
+def test_a_print_fills_the_funds_resting_orders_once_in_time_priority():
+    m = mkt("KXSIM-26DEC09-A", yb=0.40, ya=0.42, ybs=0)
+    a, b = new_account("P1-01", "P1", 10000, NOW), new_account("P2-01", "P2", 10000, NOW)
+    br0 = Broker(cfg(), NOW, 1, book(m))
+    br0.execute(a, {"inst": m["id"] + ":Y", "side": "buy", "qty": 30, "limit": 0.40, "post_only": True, "fair": 0.5})
+    br1 = Broker(cfg(), NOW + 10, 1, book(m))
+    br1.execute(b, {"inst": m["id"] + ":Y", "side": "buy", "qty": 30, "limit": 0.40, "post_only": True, "fair": 0.5})
+    prints = {m["id"]: [{"ts": NOW + 60, "yp": 0.40, "n": 80, "side": "no"}]}     # 40 counted
+    br = Broker(cfg(), NOW + 120, 2, book(m), prints)
+    br.process_resting(a)
+    br.process_resting(b)
+    qa = a["pos"][m["id"] + ":Y"]["q"]
+    qb = (b["pos"].get(m["id"] + ":Y") or {}).get("q", 0)
+    assert qa == 30 and qb == 10
+
+
+def test_queue_ahead_tolerates_missing_sizes():
+    m = mkt("KXSIM-26DEC09-A", yb=0.40, ya=0.42)
+    m["ybs"] = None
+    a = new_account("P1-01", "P1", 10000, NOW)
+    Broker(cfg(), NOW, 1, book(m)).execute(a, {"inst": m["id"] + ":Y", "side": "buy", "qty": 5, "limit": 0.38, "post_only": True, "fair": 0.5})
+    assert a["orders"] and a["orders"][0]["q_ahead"] == 0.0

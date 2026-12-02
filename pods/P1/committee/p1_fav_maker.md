@@ -1,29 +1,36 @@
-# Committee memo: p1_fav_maker (LONGSHOT-004, "Short-dated favourite maker")
+Previous view: DO NOT SEAT — rework (fair from the bid; drop "other" and futures series; fast-tick cancel; stay off LONGSHOT-003's series), then reconsider at $5,000.
 
-Gate: SHIP, hash fd9ed0ed20141531 (matches), clock slow. Smoke: 1-2 maker fills per world, +$0 to +$1.77, none settled. Replay: 0 fills.
+# Committee memo (re-review): p1_fav_maker (LONGSHOT-004, "Short-dated favourite maker")
+
+Gate: SHIP, hash 0da46caf7a595ebb (matches), clock fast. **0 fills in every smoke and replay world.** The docstring predicts this (:24-25), and the gate warns "never traded".
+
+All four must-fixes are done:
+- Fair now comes from the bid (:108).
+- "other" is dropped (:45).
+- Futures series are skipped (:46). Live KXSILVERH, KXGOLDH and KXWTIH are category "Commodities", which the adapter maps to "other", so they are excluded as well.
+- The bot runs on the fast clock, so the 4c cancel (:85) is checked every 2 minutes (:37).
+- LONGSHOT-003's releases are skipped (:46-47).
 
 ## Bull
+This is the mandate's favourite clause, done as a maker:
+- **Evidence.** BDW find small positive post-fee returns above 70c.
+- **Bid-based fair.** fair = bid × 1.019 (:108), so the spread is no longer counted twice. Picks are now ranked by price level, not by book width.
+- **One shot per market.** One entry per market, never averages down, and a 4c adverse move cancels the bid for good (:85-87).
+- **Short horizon.** Settlement within 7 days using `m.exp` (:98-99), which keeps the capital lock-up cost low for us.
+- **Scope.** Economics and finance only, with no `und` (:94-96), off P1's macro bot.
+- **Correct fair.** The fair is P(YES) on both sides (:147).
 
-This bot is the mandate's favourite clause made concrete:
-- **Evidence:** BDW find small positive post-fee returns above 70c, and makers at ≥50c earn +1.9% including commission (UCD version; the GWU version reports 2.6% after commission, per the review). Page & Clemen explain why the edge persists: capital lock-up deters favourite buyers, and a ≤7-day horizon (p1_fav_maker.py:43, :91) keeps that cost low for us.
-- **Execution:** post-only, so the bot pays no taker fee and no spread. It takes one entry per market and never averages down. A 4c move against a resting bid cancels it for good (:76-80). There are no stops on filled favourites, as LESSONS advises.
-- **Scope:** weather, crypto and index underlyings are excluded so it does not stack on the other bots (:86).
-- **Fair value:** stated as P(YES) correctly for both sides (:139).
-- **Capacity:** many markets are eligible daily, so it should reach the 20 fills needed to rank quickly.
+Sizing at a 0.80 bid: Kelly 0.25 gives ~118 contracts, and cap_m trims that to ~31 ($25), inside the gate.
 
-What has to be true: the 75-87c side earns at least ~1c over the bid at fill, net of adverse selection, in 2026 markets with maker fees.
+What must be true: 75-87c favourites earn at least ~1.1c over the bid after a 0.4c haircut. At 0.80: 1.52c − 0.4c = 1.12c.
 
-How fast the ledger shows it: fills accumulate quickly (tens per week). But SD is 35.7c per contract at 85c, so confirming +1.6c needs about 1,950 fills. Within 21 days only a clear failure is visible.
+How fast the ledger shows it: a fill count within days. But the SD is ~40c per contract, so proving +1.1c at 2 SE takes ~5,000 fills. Inside 21 days only gross failure is visible.
 
 ## Bear
+- **No evidence of any kind.** Zero fills in smoke and replay. The review corrected the source: the GWU version does not contain the 1.9% figure. BDW's sample predates maker fees, and the 2025 slope weakened to 0.021*.
+- **Scope creeps into P5.** `_CAT_BY_PREFIX` explicitly adds KXAAAGAS, KXPCE and KXRECESS (:31). Gas and data releases are P5's named mandate, and P5 has p5_gas_weekly_final. The skip list is a denylist, so any new economics or companies series is in by default.
+- **Fills arrive on adverse moves.** Resting orders fill (engine/runner.py:366) before the 4c check runs, and `max_spread` 6c (:54) admits books where the informed are the sellers.
+- **Loss asymmetry.** One loss at 80c erases four wins.
+- **Idle rule.** If the narrowed universe is thin, the 5-day idle rule applies.
 
-- **The edge is double-counted, and the ranking rewards bad markets.** `fair_s = mid × 1.019` (:100), yet BDW's 1.9% is a maker's return measured from the price makers buy at, the bid. The spread is counted twice. Picks are then sorted by this edge (:105), so the widest, least liquid books (up to the 6c `max_spread`) are posted first: those carry the most adverse selection.
-- **The cancel is too slow.** The idea specifies a 2-minute cancel-on-move, but the bot is slow-cadence, so a resting bid sits unchecked for up to 30 minutes while fills are processed every fast tick.
-- **Stale quotes on underlying-driven markets.** The `m.und` exclusion misses KXWTI, KXGOLD, KXUSD, KXEUR and KXTNOTE (no underlying is set in engine/adapters/kalshi.py:19). Those are daily markets driven by futures prices, where a slow bid is picked off.
-- **"other" is the adapter's catch-all,** not BDW's "Other" category (adapter `_cat` returns "other" for any category it does not recognise).
-- **No cluster cap.** One macro day moves many "different" finance subjects together.
-- **Overlap.** It overlaps macro_tail_no on economics releases, and bucket_tail_no on 13-15c legs.
-- **Weak evidence by the idea's own account.** Not consistently significant, 2025 weakening, and the review issued corrections.
-- **Loss asymmetry:** one loss at 80c wipes out about four wins.
-
-Committee view: DO NOT SEAT — rework, then re-gate: price fair from the bid, not the mid; drop "other" and the underlying-driven finance series; cancel on the fast tick; and keep it off LONGSHOT-003's series, then reconsider at $5,000.
+Committee view: SEAT AT REDUCED ALLOCATION ($5,000) — every must-fix is in the code and the mechanism is honest; add "KXAAAGAS", "KXPCE" to skip_prefixes (:46-47) so it stays off P5's releases, and judge it on fill count by day 7.

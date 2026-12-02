@@ -6,7 +6,9 @@ YES ask by more than both legs' taker fees (plus a margin), buy YES on the loose
 stricter one: the pair pays at least $1 in every outcome ($2 if k1 <= X < k2). Pure arithmetic, no
 handicapping. A ladder is (series, game code, player): never across players (the 4.3% lesson) and
 never across stat series (points and rebounds of the same player are different numbers, even though
-fund/subjects.py gives them the same subject key).
+fund/subjects.py gives them the same subject key). Pre-game only: nothing is traded within 15 minutes of
+the estimated start (min(exp - typical game length, close - 48 h)), because in-game quotes move faster
+than a 2-minute clock and that is where phantom violations live.
 """
 import math
 import re
@@ -29,6 +31,19 @@ def rung_line(m):
     if _LAST_NUM.match(last):
         return float(last), "ticker"
     return None, None
+
+
+def start_of(m, hours):
+    """Estimated scheduled start. Live sports markets close 48 h after the scheduled start (the
+    postponement window) and expire (`exp`) when the outcome is known, so take the earlier of
+    close - 48 h and exp - typical length; without `exp` (replays) fall back to close - length."""
+    t = m.exp or m.close
+    if t is None:
+        return None
+    est = t - hours * 3600.0
+    if m.exp and m.close and m.close - m.exp >= 86400.0:
+        est = min(est, m.close - 48 * 3600.0)
+    return est
 
 
 def per_contract_cost(ctx, mid, px, q):
@@ -58,6 +73,9 @@ class PropLadderPair(Strategy):
         "fill_frac": 0.5,          # the broker fills at most half of a displayed level
         "max_days": 14,            # hold-to-settlement only when the outcome is known within 14 days
         "min_minutes_left": 20,    # leave the last minutes before the expected expiration alone
+        "exp_after_start_h": {"KXNBA": 3.0, "KXNFL": 4.0, "KXNHL": 3.0, "KXWNBA": 3.0},
+        "pregame_buffer_min": 15,  # pre-game only: in-game books move faster than our clock (phantom violations)
+        "max_positions": 60,       # the broker's per-bot position cap: a pair must fit whole before its first leg
         "max_pairs_per_tick": 6,
         "retry_s": 900,            # one attempt per ladder per 15 min (no hammering a rejected or moved ladder)
     }
@@ -75,6 +93,10 @@ class PropLadderPair(Strategy):
             left = t_out - ctx.now
             if left > p.max_days * 86400.0 or left < p.min_minutes_left * 60.0:
                 continue
+            sport = next((k for k in sorted(p.exp_after_start_h, key=len, reverse=True) if m.series.startswith(k)), None)
+            start = start_of(m, float(p.exp_after_start_h.get(sport, 3.0)))
+            if start is None or ctx.now > start - p.pregame_buffer_min * 60.0:
+                continue                # pre-game cutoff: never trade a ladder in play
             line, src = rung_line(m)
             if line is None:
                 continue
@@ -139,6 +161,7 @@ class PropLadderPair(Strategy):
         cap_mkt = (lim.market_loss or 0.0) * p.limit_frac
         cap_subj = (lim.subject_loss or 0.0) * p.limit_frac
         done = 0
+        npos = len(ctx.positions)
         cool = ctx.memory.setdefault("cool", {})
         for k in [k for k, ts in cool.items() if ctx.now - ts > p.retry_s]:
             del cool[k]
@@ -161,6 +184,14 @@ class PropLadderPair(Strategy):
             q = min(q, math.floor(cap_mkt / max(ask_lo, no_px, 0.01)))
             if q < 1:
                 continue
+            net = 1.0 - per_contract_cost(ctx, lo.id, ask_lo, q) - per_contract_cost(ctx, hi.id, no_px, q)
+            if net < p.min_net:
+                continue                # the lock must hold at the FINAL size (fees round up per order)
+            # the broker rejects a NEW token once 60 positions are held: check before the first (NO) leg
+            new_toks = sum(1 for tok in (hi.token("N"), lo.token("Y")) if ctx.pos(tok) <= 0)
+            if npos + new_toks > p.max_positions:
+                continue
+            npos += new_toks
             fair = round((ask_lo + hi.yb) / 2.0, 4)    # isotonic projection of the two quotes: one P for both
             ctx.buy(hi.token("N"), q, fair, limit=no_px, tag="ladder NO strict")
             ctx.buy(lo.token("Y"), q, fair, limit=ask_lo, tag="ladder YES loose")

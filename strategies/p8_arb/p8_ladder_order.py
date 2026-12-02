@@ -13,6 +13,11 @@ the pair clears fees by min_net per contract at the size actually taken; legs in
 tail are ignored. Fair for each leg is the nearest price that satisfies the identity (the violation is
 split evenly). Holds to settlement inside max_days. A pair the risk gate trimmed is evened out the next
 tick by selling the excess leg.
+Never across teams: a game line whose subject is the bare game (G:<game>, no '|<entity>') holds both
+teams' spread strikes, and 'HOU by over 1.5' and 'TOR by over 1.5' read as the same interval though
+they are different numbers, so such ladders are skipped (per-player props, G:<game>|<player>, stay).
+Never the same cross twice: a pair with a leg still held is skipped, because the paper broker does not
+deplete displayed size and re-taking one stale cross every tick books liquidity that is not there.
 """
 import math
 
@@ -105,7 +110,10 @@ class LadderOrder(Strategy):
             iv = yes_set(m)
             if iv is None or not (self.ok_px(m.ya) or self.ok_px(m.yb)):
                 continue
-            ladders.setdefault((m.event or m.id, ctx.subject(m)), []).append((m, iv))
+            subj = ctx.subject(m)
+            if subj.startswith("G:") and "|" not in subj:
+                continue                                   # both teams' lines share G:<game>: never one ladder
+            ladders.setdefault((m.event or m.id, subj), []).append((m, iv))
         found = []
         for key in sorted(ladders):
             legs = sorted(ladders[key], key=lambda r: r[0].id)[: p.max_legs_per_ladder]
@@ -124,6 +132,8 @@ class LadderOrder(Strategy):
             key = "|".join(sorted(m.token(side) for m, side, _, _, _ in legs))
             if ids & used or any(owner.get(m.token(side), key) != key for m, side, _, _, _ in legs):
                 continue
+            if any(ctx.pos(m.token(s)) > 0 for m, _, _, _, _ in legs for s in ("Y", "N")):
+                continue                                   # still held: the same cross is not new liquidity
             q = self.size(ctx, legs)
             if q < 1:
                 continue

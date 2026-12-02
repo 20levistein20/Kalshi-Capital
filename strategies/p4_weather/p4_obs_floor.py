@@ -12,6 +12,11 @@ ask (taker, KXHIGH has no maker fee but the stale level is an ask) and hold to K
 * M = the k-th highest whole-degree reading in the window (k = confirm, so one bad sensor reading
   cannot kill a bracket); QC-failed readings are dropped; readings after ctx.now are never used.
 * The idea's YES-on-running-max leg needs a 30-city-day archive per city and stays off here.
+* Station check: when Kalshi's rules text is known it must name the CLI report our obs feed reads
+  (e.g. CLIMDW for Chicago); otherwise the whole ladder is skipped (a different station is a
+  different maximum).
+* Size: at most half the displayed NO-ask size (the paper broker's fill share); no displayed size,
+  no order.
 * A dead bracket the market still prices at a YES bid above max_yes_bid is a data/station conflict,
   not an edge: skipped and logged.
 """
@@ -23,6 +28,9 @@ from engine.sdk import Strategy, worst_loss
 # series -> (ext feed suffix, UTC offset of local STANDARD time in hours)
 CITIES = {"KXHIGHNY": ("nyc", -5), "KXHIGHCHI": ("chi", -6), "KXHIGHMIA": ("mia", -5), "KXHIGHAUS": ("aus", -6),
           "KXHIGHDEN": ("den", -7), "KXHIGHLAX": ("lax", -8), "KXHIGHPHIL": ("phl", -5)}
+# series -> the NWS CLI report Kalshi's rules name; the obs_<city> feed is that report's station
+CLI = {"KXHIGHNY": "CLINYC", "KXHIGHCHI": "CLIMDW", "KXHIGHMIA": "CLIMIA", "KXHIGHAUS": "CLIAUS",
+       "KXHIGHDEN": "CLIDEN", "KXHIGHLAX": "CLILAX", "KXHIGHPHIL": "CLIPHL"}
 BAD_QC = ("X", "Q", "B")
 
 
@@ -157,6 +165,10 @@ class P4ObsFloor(Strategy):
         for ev in sorted(ladders):
             ms = sorted(ladders[ev], key=lambda x: x.id)
             city, off = CITIES[ms[0].series]
+            text = ctx.rules(ms[0].id) or ""
+            if text and CLI[ms[0].series] not in text.upper():
+                ctx.log(f"station mismatch {ev}: rules do not name {CLI[ms[0].series]}; skipped")
+                continue
             w = lst_window(ms[0].close, off)
             if w is None or ctx.now < w[0] or ctx.now >= w[1] + 3 * 3600:
                 continue
@@ -180,7 +192,7 @@ class P4ObsFloor(Strategy):
                 if (1.0 - fair) - cost < p.min_edge:
                     continue
                 room = self.budget(ctx, m, used)
-                qty = min(int(room / cost), int(p.max_qty), int(0.5 * (m.nas or 0.0)) or int(p.max_qty))
+                qty = min(int(room / cost), int(p.max_qty), int(0.5 * (m.nas or 0.0)))   # displayed depth only
                 if qty < 1:
                     continue
                 ctx.buy(m.token("N"), qty, fair, limit=na, tag=f"dead<= {dead_at}F (obs {top}F)")
