@@ -181,6 +181,27 @@ def fetch_event_flags(cfg, series_list, http=http_json, max_pages=3):
     return out
 
 
+def fetch_all_event_flags(cfg, http=http_json, max_pages=80):
+    """{event ticker: 1/0 mutually exclusive} for every open event (paged, 200 per page; hourly)."""
+    u = cfg["universe"]
+    out, cursor = {}, ""
+    for _ in range(max_pages):
+        q = {"status": "open", "limit": 200}
+        if cursor:
+            q["cursor"] = cursor
+        try:
+            j = _get(u, "/events", q, http)
+        except HttpError:
+            break
+        for e in j.get("events") or []:
+            if e.get("event_ticker"):
+                out[e["event_ticker"]] = 1 if e.get("mutually_exclusive") else 0
+        cursor = j.get("cursor") or ""
+        if not cursor:
+            break
+    return out
+
+
 def discover_far(cfg, now, http=http_json):
     """Tickers of the most traded markets closing beyond the scan windows (daily)."""
     u = cfg["universe"]

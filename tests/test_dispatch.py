@@ -4,7 +4,7 @@ from kc_helpers import NOW
 
 
 def _state(**states):
-    return {"pods": {pid: {"status": "active", "state": s, "born": NOW - 86400} for pid, s in states.items()}}
+    return {"born": NOW - 5 * 86400, "pods": {pid: {"status": "active", "state": s, "born": NOW - 86400} for pid, s in states.items()}}
 
 
 def _plan(now=NOW, **kw):
@@ -71,8 +71,15 @@ def test_black_queues_hire_and_postmortem_until_hired():
     assert not any(i["kind"] == "hire" for i in items)
 
 
-def test_missed_bells_are_detected():
-    assert len(dispatch.missed_bells([], NOW)) >= 60
+def test_missed_bells_are_detected_only_after_the_first_bell():
+    assert dispatch.missed_bells([], NOW) == []
+    first = [{"ts": NOW - 23 * 3600, "status": "claimed", "bell": "A", "id": "x"}]
+    assert len(dispatch.missed_bells(first, NOW)) >= 60
+
+
+def test_no_cio_review_before_a_weekly_close():
+    assert not any(i["kind"] == "cio_weekly" for i in _plan(kings={}))
+    assert any(i["kind"] == "cio_weekly" for i in _plan(kings={"ranking": [["P1", {}]]}))
 
 
 def test_stale_forecasts_trigger_a_refresh_ritual_before_regular_shifts():

@@ -3,7 +3,8 @@
 The only P1 bot on KXHIGH*/KXLOW* tails (lead's instruction, 2026-12-01). New evidence says the NYC ladder
 implies sigma ~1.1F against a day-1 MOS RMSE of ~3.3F, so the tails may be cheap rather than rich. This bot
 therefore sells a tail only when the NWS hourly forecast for the settlement station (ctx.ext nws_<city>)
-with sigma >= 2.5F still puts P(YES) at least 2c BELOW the YES bid. With no feed for a city, it quotes
+with sigma >= 2.5F still puts P(YES) at least 2c BELOW the YES bid. The forecast high is the max of the hourly
+values plus a documented +1F bias term (lows: min minus 1F), because hourly samples miss the true extreme. With no feed for a city, it quotes
 nothing (fails closed). Quotes rest as post-only NO bids from the day before; all are withdrawn before
 local midnight (LST) of the observation day, because intraday flow is informed. Hold to settlement
 (next day). A city-day ladder is one subject; cities in one region share 2x the subject cap.
@@ -49,10 +50,13 @@ class WeatherTailNo(Strategy):
         "min_edge": 0.002,
         "cal_gap": 0.02,                   # model P(YES) must sit this far under the YES bid (lead's gate)
         "sigma_f": 3.0, "sigma_min": 2.5,  # forecast-max error, F
+        "bias_f": 1.0,                     # the max (min) of hourly NWS values reads ~1F under (over) the CLI
+                                           # daily high (low), which is sampled between the hours: highs +1F,
+                                           # lows -1F so the model centre is unbiased (committee rework)
         "min_hours": 18,                   # forecast hours needed inside the observation day
         "join_max_queue": 300,             # join the NO-bid queue up to this size, else improve one tick
         "mkt_frac": 0.005, "subj_frac": 0.015, "region_mult": 2.0,
-        "kelly": 0.25, "min_qty": 5, "ttl": 4, "max_quotes": 16,
+        "kelly": 0.25, "min_qty": 5, "ttl": 24, "max_quotes": 16,   # long TTL: cancels are explicit
         "max_lead_h": 30.0,                # quote only from this long before the observation day starts
         "min_lead_s": 600,                 # withdraw this long before local midnight (plus one tick gap)
         "fade_move": 0.03, "fade_n": 800, "freeze_h": 3.0,
@@ -151,7 +155,8 @@ class WeatherTailNo(Strategy):
             ext = self.forecast_extreme(ctx, key, day0, off, pre == "KXHIGH")
             if ext is None:
                 continue                                          # no calibration, no quote
-            py = self.model_yes(m.strike, ext, max(p.sigma_min, p.sigma_f))
+            mu = ext + p.bias_f if pre == "KXHIGH" else ext - p.bias_f
+            py = self.model_yes(m.strike, mu, max(p.sigma_min, p.sigma_f))
             if py is None or py > m.yb - p.cal_gap:
                 continue
             fair = min(0.99, max(py, y * (1.0 - p.flb_m)))

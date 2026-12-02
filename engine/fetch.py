@@ -40,7 +40,7 @@ def live_snapshot(cfg, now, data, carry, held=(), watch=(), resting=(), is_slow=
     for pres in (u.get("series_prefixes_by_pod") or {}).values():          # prefix-expanded series get event flags too
         all_series |= {s for s in series_meta or {} if s.startswith(tuple(pres))}
     all_series = sorted(all_series)[: 200]
-    mx = _cached(cache / "event_flags.json", now, 3600, lambda: kalshi.fetch_event_flags(cfg, all_series, http), {})
+    mx = _cached(cache / "event_flags.json", now, 3600, lambda: kalshi.fetch_all_event_flags(cfg, http) or kalshi.fetch_event_flags(cfg, all_series, http), {})
     far = _cached(cache / "kalshi_far.json", now, u.get("discovery_every_s", 86400),
                   lambda: kalshi.discover_far(cfg, now, http), {}).get("tickers", [])
     must = set(held) | set(resting) | set(watch)

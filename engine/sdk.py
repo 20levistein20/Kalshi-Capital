@@ -125,6 +125,10 @@ class Context:
         no = [[m.nb, m.nbs]] if m.nb else []
         return {"yes": yes, "no": no}
 
+    def rules(self, mid):
+        """Kalshi's rules text for a market (rules_primary, first 500 chars) when the engine has it, else ''."""
+        return (self._view.get("rules") or {}).get(split_token(mid)[0], "")
+
     def trades(self, mid):
         """Prints in this market since the previous tick: [{'ts','yp','n','side'}], when fetched."""
         return list(self._view.get("trades", {}).get(split_token(mid)[0], []))

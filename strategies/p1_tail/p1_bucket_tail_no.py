@@ -11,7 +11,10 @@ all lose (fund.subjects.worst_loss through the SDK). Hold to settlement inside 1
 
 Overlap: STRUCTARB-001 (P8) takes whole NO baskets as a taker when the overround clears fees; we only rest
 single-leg maker bids and never force a basket. Weather ladders (the calibrated KXHIGH bot), macro series
-(LONGSHOT-003), sports (no BDW evidence) and politics (BDW slope not significant) are excluded.
+(LONGSHOT-003), sports (no BDW evidence) and politics (BDW slope not significant) are excluded. So are
+crypto and index range brackets (any market with an underlying, categories crypto/finance, KXBTC/KXETH/
+KXINX/KXNASDAQ prefixes): many of those events are mutually exclusive, but they are spot-driven, belong to
+P3's mandate and sit on the U:<coin>@<close> subject; a slow NO quote there is filled when spot moves in.
 """
 import math
 
@@ -30,8 +33,8 @@ class BucketTailNo(Strategy):
     # EVOLVE-BLOCK-START
     PARAMS = {
         "skip_prefixes": ["KXHIGH", "KXLOW", "KXFED", "KXCPI", "KXPAYROLLS", "KXU3", "KXGDP", "KXJOBREVISIONS",
-                          "KXADP", "KXMVE"],
-        "skip_cats": ["sports", "politics", "mentions"],
+                          "KXADP", "KXMVE", "KXBTC", "KXETH", "KXSOL", "KXXRP", "KXDOGE", "KXINX", "KXNASDAQ"],
+        "skip_cats": ["sports", "politics", "mentions", "crypto", "finance"],
         "lo": 0.03, "hi": 0.15,
         "flb_m": 0.20, "haircut": 0.005, "min_edge": 0.003,
         "min_legs": 3, "s_max": 1.30,
@@ -44,7 +47,9 @@ class BucketTailNo(Strategy):
 
     def eligible(self, m):
         s = m.series or ""
-        return m.mx == 1 and not s.startswith(tuple(self.p.skip_prefixes)) and m.cat not in self.p.skip_cats
+        if m.und or m.cat in self.p.skip_cats:
+            return False                         # spot-driven brackets are P3's, not ours
+        return m.mx == 1 and not s.startswith(tuple(self.p.skip_prefixes))
 
     def on_tick(self, ctx):
         p, now, mem = self.p, ctx.now, ctx.memory

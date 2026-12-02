@@ -8,37 +8,45 @@ takers, leaving the favourite cheap. We join the best bid on the favourite side 
 75-87c), once per market, and hold to settlement inside 7 days (short horizons keep the capital-lockup
 cost that deters favourite buyers low for us).
 
-Scope choices inside the idea: categories economics / finance / other (BDW Table 8 significant). Weather
-ladders are left to the single calibrated KXHIGH bot (lead's instruction), and markets on a crypto/index
-underlying are left to the separate model-gated crypto favourite bot, so the two favourite legs do not
-stack on one subject. Politics, entertainment, mentions and sports are excluded (no significant slope or
-not in BDW's sample). Never averages down: a 4c move against a resting bid cancels it and closes the
-market to this bot.
+Scope choices inside the idea (committee rework, 2026-12-01): categories economics and finance only
+(BDW Table 8 significant). The adapter's "other" is a catch-all, not BDW's Other, so it is out. Out as
+well: weather ladders (left to the single calibrated KXHIGH bot), anything on a crypto/index underlying,
+futures-driven daily finance series (KXWTI, KXGOLD, KXUSD, KXEUR, KXTNOTE: a resting bid there is picked
+off when the future moves), and every release traded by LONGSHOT-003's macro tail bot (KXFED, KXCPI*,
+KXPAYROLLS, KXU3, KXGDP, KXJOBREVISIONS, KXADP), so the two never hold the same release. Politics,
+entertainment, mentions and sports are excluded (no significant slope or not in BDW's sample).
+
+The fair comes from the BID we buy at (BDW's +1.9% is a maker return measured from the maker's price),
+so the spread is not counted twice and wide books are not ranked first. Runs on the fast clock so the
+cancel-on-move check (4c against a resting bid) runs every 2 minutes, as the idea specifies; a cancelled
+market is closed to this bot. Never averages down.
+
+Synthetic smoke: after these exclusions no synthetic series is in scope (its only economics series is
+KXCPI, now LONGSHOT-003's), so the bot is expected not to trade in the three smoke worlds.
 """
 import math
 
 from engine.sdk import Strategy, kelly_binary
 
-_CAT_BY_PREFIX = (("KXFED", "economics"), ("KXCPI", "economics"), ("KXGDP", "economics"), ("KXPAYROLL", "economics"),
-                  ("KXU3", "economics"), ("KXPCE", "economics"), ("KXAAAGAS", "economics"), ("KXWTI", "finance"),
-                  ("KXGOLD", "finance"), ("KXUSD", "finance"), ("KXEUR", "finance"), ("KXTNOTE", "finance"))
+_CAT_BY_PREFIX = (("KXPCE", "economics"), ("KXAAAGAS", "economics"), ("KXRECESS", "economics"))
 
 
 class FavouriteMaker(Strategy):
     NAME = "Short-dated favourite maker"
     POD = "P1"
-    CADENCE = "slow"
+    CADENCE = "fast"
     THESIS = ("Favourite-longshot mirror: optimistic takers overpay the 13-25c underdog side, so the 75-87c favourite "
               "earns small positive returns after fees (BDW: >70c positive, makers >=50c +1.9% incl. commission) in "
-              "economics/finance/other markets. We join the favourite's best bid as maker, once per market, "
+              "economics/finance markets. We join the favourite's best bid as maker, once per market, "
               "settling within 7 days. Wrong if, after >=300 settled fills across >=50 subjects, realised win rate "
               "is below mean fill price (z<0), or cumulative net P&L < -3% of capital, or on day 21 P&L<=0 and z<1.")
     # EVOLVE-BLOCK-START
     PARAMS = {
-        "cats": ["economics", "finance", "other"],
-        "skip_prefixes": ["KXHIGH", "KXLOW"],
+        "cats": ["economics", "finance"],
+        "skip_prefixes": ["KXHIGH", "KXLOW", "KXWTI", "KXGOLD", "KXUSD", "KXEUR", "KXTNOTE",
+                          "KXFED", "KXCPI", "KXPAYROLLS", "KXU3", "KXGDP", "KXJOBREVISIONS", "KXADP"],
         "lo": 0.75, "hi": 0.87,
-        "ret": 0.019,                       # BDW maker return at >=50c, incl. commission
+        "ret": 0.019,                       # BDW maker return at >=50c, incl. commission, on the price paid
         "haircut": 0.004, "min_edge": 0.003,
         "max_days": 7.0, "min_hours": 2.0,
         "cancel_move": 0.04,
@@ -97,7 +105,7 @@ class FavouriteMaker(Strategy):
                 if b is None or a is None or not (p.lo <= b <= p.hi) or a - b > p.max_spread or a <= b:
                     continue
                 mid_s = (a + b) / 2.0
-                fair_s = min(0.99, mid_s * (1.0 + p.ret))
+                fair_s = min(0.99, b * (1.0 + p.ret))           # from the bid we pay, not the mid
                 cost = ctx.cost_per(m.id, b, maker=True)
                 edge = fair_s - cost - p.haircut
                 if edge >= p.min_edge:

@@ -194,6 +194,15 @@ def run_tick(root, data, now=None, snapshot=None, http=None, build_site=True, re
     for mid, pay in (snap.get("resolved") or {}).items():
         settled.setdefault(mid, [pay, now])
     view = build_view(snap, {k: v[0] for k, v in settled.items()})
+    rp = st.data / "meta" / "rules.json"                  # rules text for ctx.rules(), cached by mtime
+    try:
+        mt = rp.stat().st_mtime
+    except OSError:
+        mt = None
+    if _FRAME_CACHE.get("_rules_mt") != mt:
+        _FRAME_CACHE["_rules"] = read_json(rp, {}) or {}
+        _FRAME_CACHE["_rules_mt"] = mt
+    view["rules"] = dict(_FRAME_CACHE.get("_rules") or {}, **(snap.get("rules") or {}))
     frames = []
     for p in st.snapshot_paths()[-cfg["tick"]["history_ticks"]:]:
         fr = _FRAME_CACHE.get(str(p))
@@ -203,8 +212,9 @@ def run_tick(root, data, now=None, snapshot=None, http=None, build_site=True, re
                 continue
             fr = (s.get("ts", 0), {m["id"]: m for m in s.get("markets") or []})
             _FRAME_CACHE[str(p)] = fr
-            while len(_FRAME_CACHE) > 96:
-                _FRAME_CACHE.pop(next(iter(_FRAME_CACHE)))
+            while len(_FRAME_CACHE) > 98:
+                k0 = next(k for k in _FRAME_CACHE if not k.startswith("_rules"))
+                _FRAME_CACHE.pop(k0)
         if fr[0] < now:
             frames.append(fr)
     frames.append((now, {m["id"]: m for m in view["markets"]}))

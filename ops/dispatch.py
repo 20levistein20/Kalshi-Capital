@@ -120,10 +120,11 @@ def plan(now, *, state, health, events, sessions, kings, registry, ideas_open=0,
             add("rework", "PM", 0, f"{n} strategy file(s) failed admission in {pid}: fix or drop", pid, _utc(now).strftime("%Y%m%d"))
     # ---- 1 rituals
     d0 = datetime(_utc(now).year, _utc(now).month, _utc(now).day, tzinfo=timezone.utc).timestamp()
-    if now >= d0 + 14 * 3600 and not _done_since(sessions, "cro_daily", d0):
+    born = (state or {}).get("born") or now
+    if now >= d0 + 14 * 3600 and born < d0 + 13 * 3600 and not _done_since(sessions, "cro_daily", d0):
         add("cro_daily", "CRO", 1, "the daily risk report task did not run today: write it (no owner notification from a bell)", None, _utc(now).strftime("%Y%m%d"))
     monday = d0 - _utc(now).weekday() * 86400
-    if now >= monday + 1800 and not _done_since(sessions, "cio_weekly", monday):
+    if now >= monday + 1800 and (kings or {}).get("ranking") and not _done_since(sessions, "cio_weekly", monday):
         add("cio_weekly", "CIO", 1, "weekly allocation review: ±10% adjustments with reasons, mandate drift, hires", None, _utc(monday).strftime("%G-W%V"))
     if not _done_since(sessions, "research_daily", d0):
         add("research_daily", "RESEARCH", 1, "bandit update, Bazaar review, new directions", None, _utc(now).strftime("%Y%m%d"))
@@ -165,11 +166,14 @@ def missed_bells(sessions, now, bells=("A", "B", "C")):
     """Scheduled bell slots in the last 24 h with no claim from that bell near the slot."""
     out = []
     claims = [s for s in sessions if s.get("status") == "claimed"]
+    if not claims:
+        return out                                    # no bell has ever run: nothing was missed yet
+    first = min(c["ts"] for c in claims)
     for h in range(24):
         base = int(now // 3600) * 3600 - h * 3600
         for b in bells:
             slot = base + BELL_MINUTES[b] * 60
-            if slot > now - 600 or slot < now - 86400:
+            if slot > now - 600 or slot < now - 86400 or slot < first:
                 continue
             if not any(c.get("bell") == b and abs(c["ts"] - slot) < 1800 for c in claims):
                 out.append(slot)
