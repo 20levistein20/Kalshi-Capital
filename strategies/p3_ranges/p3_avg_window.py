@@ -72,7 +72,7 @@ class AverageWindowProbe(Strategy):
     # EVOLVE-BLOCK-START
     PARAMS = {
         "series": ["KXBTCD", "KXETHD"],
-        "tau_lo": 120, "tau_hi": 360,      # seconds to close; quotes are withdrawn below tau_lo
+        "tau_lo": 240, "tau_hi": 360,      # seconds to close; >= 2 ticks so no bid can rest into the averaging minute
         "avg_s": 40,                       # 60-second average: Var = sigma^2 (tau - 40)
         "p_lo": 0.07, "p_hi": 0.93, "max_spread": 0.03,
         "per_event": 2, "min_edge": 0.01,

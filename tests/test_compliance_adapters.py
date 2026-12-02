@@ -75,3 +75,26 @@ def test_replay_never_reveals_settlement_before_close():
             assert closes.get(mid) is not None and closes[mid] <= s["ts"]
     last = snaps[-1]
     assert not any(m["id"] in last["resolved"] for m in last["markets"])
+
+
+def test_prefix_series_is_fair_and_prefers_open_series():
+    from engine.adapters.kalshi import prefix_series
+    meta = {f"KXEARNINGSMENTION{i:03d}": {} for i in range(300)}
+    meta.update({f"KXOSCAR{c}": {} for c in "ABCDEFGHIJ"})
+    meta.update({"KXHIGHINFLATION": {}, "KXGGNOM": {}, "KXGGDEAD": {}})
+    u = {"pod_priority": ["P1", "P2", "P7"], "series_by_pod": {"P7": ["KXOSCARA"]}, "max_prefix_series": 20,
+         "events_sweep_max_pages": 80,
+         "series_prefixes_by_pod": {"P1": ["KXEARNINGSMENTION"], "P2": ["KXEARNINGSMENTION"], "P7": ["KXOSCAR", "KXGG"]}}
+    mx = {f"KXEARNINGSMENTION{i:03d}-26DEC": 0 for i in range(0, 300, 2)}
+    mx.update({f"KXOSCAR{c}-27": 1 for c in "ABCDE"}, **{"KXGGNOM-27": 0})
+    out = prefix_series(u, meta, mx, taken={"KXOSCARA"})
+    assert len(out) == 20 and len(set(out)) == 20
+    assert "KXOSCARA" not in out and "KXGGDEAD" not in out             # taken / no open event (sweep complete)
+    assert {"KXOSCARB", "KXOSCARC", "KXOSCARD", "KXOSCARE", "KXGGNOM"} <= set(out)   # small prefixes not starved
+    assert all(s in {e.split("-")[0] for e in mx} for s in out)
+    # a truncated sweep lets unseen series fill the spare budget
+    big = {f"X{i}-1": 0 for i in range(16000)}
+    big.update(mx)
+    u["max_prefix_series"] = 400
+    out2 = prefix_series(u, meta, big)
+    assert "KXGGDEAD" in out2 and "KXEARNINGSMENTION001" in out2

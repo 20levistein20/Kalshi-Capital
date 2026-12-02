@@ -67,6 +67,7 @@ class MonotoneSweepMaker(Strategy):
         "min_net": 0.01, "min_px": 0.03, "max_px": 0.97,
         "quote_qty": 20, "take_frac": 0.5, "risk_frac": 0.3,
         "max_quotes": 12, "per_event": 2, "max_legs": 40, "ttl": 4,
+        "skip_prefixes": ["KXRT"],
     }
 
     def on_tick(self, ctx):
@@ -131,6 +132,8 @@ class MonotoneSweepMaker(Strategy):
         for m in ctx.markets:
             end = m.exp or m.close
             if m.status not in (None, "active") or m.und or end is None or m.close is None:
+                continue
+            if any(m.id.startswith(x) for x in p.skip_prefixes):    # KXRT: two settlement groups in one event
                 continue
             if end - ctx.now > p.max_days * 86400.0 or m.close - ctx.now < p.min_hours * 3600.0:
                 continue

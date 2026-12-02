@@ -1,25 +1,25 @@
-# Committee memo: p3_avg_window (CRYPTOVOL-002, Settlement-average window)
+Previous view: DO NOT SEAT — as a 300-event shadow, the 5-day idle rule would retire it before its live phase; the committee asked for a rework into a small post-only maker probe at the averaging-adjusted fair.
 
-Gate: SHIP, hash 845edd27dd7fed92 (matches), clock fast. Warning: never traded in the three synthetic worlds. Replay and churn: 0 fills.
+# Committee memo: p3_avg_window (CRYPTOVOL-002, "Settlement-average maker probe"), reworked
+
+Gate: SHIP, hash e882a5c159905b0b (matches), clock fast. Smoke, replay and churn: 0 fills; warning "never traded". A harness on the 23:08Z book, with the clock set to τ = 300/200/130 s before the 00:00Z close, posts 4 bids (e.g. KXBTCD-26DEC0119-T59399.99 YES 10 @ 0.83, fair 0.852). At τ = 100 s it posts none.
 
 ## Bull
-The mechanism is contract mechanics. Hourly KXBTCD/KXETHD settle on the 60-second BRTI average, so with τ seconds left Var = σ²(τ−40). The reviewer re-derived the ratios.
+- **The rework follows the last memo.** It is a maker probe that measures while it trades, keeps resting quotes, and survives the idle rule.
+- **Contract arithmetic, not a forecast.** The 60-second average gives Var = σ²(τ − 40), re-derived in the CRYPTOVOL-002 review. The fair rescales Kalshi's own mid, Φ(k·z_mid) (:152-153), so the lesson about fighting the ladder does not apply.
+- **Cheap.**
+  - Maker fee 0 on KXBTCD/KXETHD.
+  - 10 lots, capped at 0.2 × the pod's market limit (:141), so about $9 per quote whatever the allocation.
+  - `fair` is P(YES) (:172).
+  - The diagnostic fit of c on Kalshi results (:29-57, :191-210) is a free by-product.
 
-The bot measures before it trades:
-- At the first tick with τ in [120, 360] s, it records the strikes nearest 50c (:121-126).
-- It resolves them on Kalshi's own results (:141-152).
-- It fits P(YES) = Φ(c·z_mid) by maximum likelihood with a cluster-inflated SE (:95-97).
-- It goes live only if the 95% interval excludes 1 (:101).
-
-Live trading is narrow: |z| ≤ 1.5 only (:168), and edge must clear the taker fee plus 1c (:175). Holds last minutes. `fair` is P(YES) on both sides (:180). There is no spot model, so it is not KA-008, and TimeSeek's warning about near-resolution forecasting does not apply.
-
-What would have to be true: Kalshi's last-minutes ladder is priced with point-in-time variance (c ≈ 1.07-1.13 at τ = 3-5 min), and the fit can see it. Then about +1.6c per contract on 1-2 trades per event, and 150 settled trades would take about a week.
+What would have to be true: in the last 2-6 minutes the hourly ladder sits closer to 50c than Φ(kz), so fills earn 1-4c. How fast: about 96 event-windows a day across BTC and ETH, so 150 fills in 1-3 weeks if it fills at all.
 
 ## Bear
-1. **The locked idle rule kills it in shadow.** No order is placed until `live` (:101, :127). After 5 days with no fill and nothing open, the Referee retires it (fund/referee.py:47). The gate needs 300 events (:77), and there are at most 48 BTC+ETH hourly events a day, so the earliest go-live is about day 6.3.
-2. **Underpowered even with time.** At τ ≈ 4 min the strikes nearest 50c have |z| ≤ about 1.4. I simulated 450-900 recorded strikes over 300 events with the bot's cluster factor: SE(c) ≈ 0.11, so the interval excludes 1 only if |c−1| ≥ 0.22. Naive pricing predicts c = sqrt(τ/(τ−40)) = 1.13 / 1.10 / 1.07 at τ = 180 / 240 / 300 s. The bot would therefore kill itself under its own THESIS rule even if the effect is fully there. Reaching significance needs roughly 1,500+ events, about a month.
-3. The docstring says BTC and ETH are "counted separately" (:16), but the code keeps one combined n_ev (:151). The cluster factor (:96) treats BTC and ETH events as independent, yet they move together.
-4. A confound: generic favourite-longshot compression also produces c > 1. A positive fit would not prove the averaging mechanism, so the THESIS misattributes.
-5. Live it is a taker at ~50c: fee 1.75c per contract (ceil(0.07·40·0.25) = $0.70 on 40 lots), plus half the spread.
+1. **Must-fix: quotes rest through the averaging minute.** The fast tick is 120 s and tau_lo is 120 (:75), but a quote is cancelled only at the next tick (:111-112, :184-185). A bid posted at τ in [120, 240) stays live until τ in [0, 120), right through the 60-second averaging window. By then most of the settlement value is fixed, and anyone watching BRTI knows the answer. The docstring's "withdrawn below τ = 120 s" is not what happens. Fix: tau_lo 240 at :75, which leaves one posting tick per event, live from τ 360 down to 120.
+2. **Queue.** Touch sizes at near-money strikes are 444-4,713 contracts (snapshot), and a print counts 50%. A join fills only after about 1-9k contracts print at that price in two minutes, which means a sweep through our level. Spreads are 1c, so the improve-by-one branch rarely fires.
+3. **No spot guard.** Unlike p2_crypto_tail_no it never reads coinbase_btc, so a move between the fetch and a print goes unseen.
+4. **c cannot separate the two effects.** A c above 1 fits both averaging and the favourite-longshot bias (:17-19). If market makers already price the average, this is a buy-the-favourite-at-the-touch bot.
+5. **Shared queue.** When the favoured side is 75-87c it bids the same tokens as P3's p3_fav_maker.
 
-Committee view: DO NOT SEAT — as built it can never reach its live phase: the locked 5-day idle rule retires it in shadow, and its 300-event test is underpowered for the c ≈ 1.1 it predicts; rework it into a small post-only maker probe at the averaging-adjusted fair inside the window (maker fee 0), which measures while it trades and stays alive.
+Committee view: SEAT AT REDUCED ALLOCATION ($2,500) — after the :75 fix (tau_lo 240) and a fresh gate run; small, fast and self-measuring, and the allocation does not change its size.

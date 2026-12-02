@@ -185,11 +185,11 @@ def fetch_event_flags(cfg, series_list, http=http_json, max_pages=3):
     return out
 
 
-def fetch_all_event_flags(cfg, http=http_json, max_pages=80):
+def fetch_all_event_flags(cfg, http=http_json, max_pages=None):
     """{event ticker: 1/0 mutually exclusive} for every open event (paged, 200 per page; hourly)."""
     u = cfg["universe"]
     out, cursor = {}, ""
-    for _ in range(max_pages):
+    for _ in range(max_pages or int(u.get("events_sweep_max_pages", 80))):
         q = {"status": "open", "limit": 200}
         if cursor:
             q["cursor"] = cursor
@@ -295,6 +295,38 @@ def _finish(raw, need, priority, series_meta, now, u, stats, mx, t0, rules_out=T
             "ms": int((time.time() - t0) * 1000)}
 
 
+def prefix_series(u, series_meta, mx=None, taken=()):
+    """Series expanded from series_prefixes_by_pod (e.g. every KXEARNINGSMENTION* series), fairly.
+
+    Only series with an open event in the hourly all-events sweep (mx) are taken, unless the sweep looks
+    truncated or is missing, when unseen series fill whatever budget is left. Prefixes share the
+    max_prefix_series budget round-robin in pod priority, so one broad prefix cannot starve the rest."""
+    cap = int(u.get("max_prefix_series", 40))
+    names = sorted(series_meta or {})
+    open_series = {e.split("-")[0] for e in (mx or {})}
+    sweep_cap = int(u.get("events_sweep_max_pages", 80)) * 200
+    complete = bool(open_series) and len(mx or {}) < 0.99 * sweep_cap
+    seen, groups, spare = set(taken), [], []
+    for pod in u.get("pod_priority") or sorted(u.get("series_by_pod", {})):
+        for pre in (u.get("series_prefixes_by_pod") or {}).get(pod, []):
+            cands = [s for s in names if s.startswith(pre)]
+            groups.append([s for s in cands if s in open_series])
+            if not complete:
+                spare.append([s for s in cands if s not in open_series])
+    out = []
+    for queue in (groups, spare):
+        queue = [list(g) for g in queue]
+        while len(out) < cap and any(queue):
+            for g in queue:
+                while g and g[0] in seen:
+                    g.pop(0)
+                if g and len(out) < cap:
+                    s = g.pop(0)
+                    seen.add(s)
+                    out.append(s)
+    return out
+
+
 def fetch(cfg, now, must=(), series_meta=None, http=http_json, far=(), mx=None):
     """Full scan (tier 3): series in pod-mandate priority, then close-time windows, then far-dated
     tickers from discovery, then any held market not found. Returns {'ok','markets','resolved',...}."""
@@ -303,16 +335,11 @@ def fetch(cfg, now, must=(), series_meta=None, http=http_json, far=(), mx=None):
     stats = {"pages": 0, "truncated": []}
     raw, priority = {}, set()
     order = []
-    pref_n = 0
     for pod in u.get("pod_priority") or sorted(u.get("series_by_pod", {})):
         for s in u.get("series_by_pod", {}).get(pod, []):
             if s not in order:
                 order.append(s)
-        for pre in (u.get("series_prefixes_by_pod") or {}).get(pod, []):     # e.g. every KXEARNINGSMENTION* series
-            for s in sorted(series_meta or {}):
-                if s.startswith(pre) and s not in order and pref_n < u.get("max_prefix_series", 40):
-                    order.append(s)
-                    pref_n += 1
+    order += prefix_series(u, series_meta, mx, taken=set(order))
     for s in order:
         cursor = ""
         for _ in range(4):

@@ -115,7 +115,11 @@ class NomWinCoherence(Strategy):
                 del book[win_id]
                 continue
             if nom_id in ctx.settled or ctx.get(nom_id) is None:
-                if q_no >= 1 and wm is not None and wm.nb is not None:
+                res = ctx.settled.get(nom_id)
+                # Nominee YES: the NO-winner leg is a free option, sell it at the bid. Nominee NO (or result
+                # not yet known): the winner must settle NO and the leg pays $1, so hold it to settlement
+                # rather than sell under the pair's cost (committee must-fix 2026-12-02).
+                if q_no >= 1 and wm is not None and wm.nb is not None and res is not None and res[0] >= 0.5:
                     ctx.sell(win_id + ":N", int(q_no), limit=wm.nb, tag="nomwin exit")
                 continue
             if abs(q_no - q_yes) >= 1:                          # a rejected leg left the pair one-sided
