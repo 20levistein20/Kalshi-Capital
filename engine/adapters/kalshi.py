@@ -28,11 +28,15 @@ CAT_PREFIX = [
 RESOLVED_STATUS = {"determined", "finalized", "settled", "amended"}
 
 
+TERMINAL = {"KXBTC": "BTC", "KXBTCD": "BTC", "KXETH": "ETH", "KXETHD": "ETH", "KXSOL": "SOL", "KXSOLD": "SOL",
+            "KXXRP": "XRP", "KXXRPD": "XRP", "KXDOGE": "DOGE", "KXDOGED": "DOGE", "KXINX": "SPX", "KXINXU": "SPX",
+            "KXNASDAQ100": "NDX", "KXNASDAQ100U": "NDX"}
+
+
 def _und(series):
-    for pre, u in CRYPTO.items():
-        if series.startswith(pre):
-            return u
-    return None
+    """Underlying of a TERMINAL-price ladder only (exact series). Path-dependent series (KXBTCMAXMON, KXINXMAXY,
+    15-minute up/down...) are a different quantity and get no underlying."""
+    return TERMINAL.get(series or "")
 
 
 def _cat(series, meta):

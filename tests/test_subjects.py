@@ -56,3 +56,18 @@ def test_different_stats_of_one_player_are_not_one_number_line():
               strike={"type": "greater", "floor": 24.5, "cap": None})
     assert subject_key(pts) == subject_key(reb)              # still one player for the caps
     assert abs(worst_loss([(pts, "Y", 10, 5.0), (reb, "N", 10, 9.0)]) - 14.0) < 1e-9   # both can lose
+
+
+def test_both_teams_spreads_are_not_one_number_line():
+    ev = "KXNBASPREAD-26DEC01TORHOU"
+    tor = mkt(ev + "-TOR3", event=ev, series="KXNBASPREAD", strike={"type": "greater", "floor": 3, "cap": None})
+    hou = mkt(ev + "-HOU3", event=ev, series="KXNBASPREAD", strike={"type": "greater", "floor": 3, "cap": None})
+    assert subject_key(tor) == subject_key(hou)
+    # YES TOR by 3+ and NO HOU by 3+ can BOTH lose (HOU wins by 4): full cost at risk
+    assert abs(worst_loss([(tor, "Y", 10, 4.0), (hou, "N", 10, 7.0)]) - 11.0) < 1e-9
+
+
+def test_path_dependent_series_have_no_underlying():
+    from engine.adapters.kalshi import _und
+    assert _und("KXBTCD") == "BTC" and _und("KXBTC") == "BTC" and _und("KXINXU") == "SPX"
+    assert _und("KXBTCMAXMON") is None and _und("KXINXMAXY") is None

@@ -126,6 +126,8 @@ def min_payout(legs):
         return 0.0
     ms = [l[0] for l in legs]
     same_quantity = len({m.get("series") for m in ms}) == 1 or (len({m.get("und") for m in ms}) == 1 and ms[0].get("und"))
+    if same_quantity and game_code(ms[0].get("event")):     # sports: one team's line / one player's stat only
+        same_quantity = len({(m.get("series"), entity(m)) for m in ms}) == 1
     if same_quantity and all(_numeric(m) for m in ms):      # one number line only if every leg measures the same thing
         pts = set()
         for m in ms:
