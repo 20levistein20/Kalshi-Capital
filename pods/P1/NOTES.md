@@ -69,3 +69,14 @@
 - NEXT SHIFT: after 15:00 UTC check P1-06 quoted any Dec 10 tail (if still 0 after the Dec 10 AND Dec 11 windows,
   print model P(YES) vs YES bid per leg: the 2c cal_gap may make it structurally idle -> idle death ~Dec 14);
   check P1-02 posted Dec 10 NBA dogs after 22:00 UTC; P1-07 fill count and the IU Indy settlement.
+- 2026-12-09 15:30 UTC (PM, bell B, shift:P1:2026120915): ladder green, rank 1, life -$1.45. P1-07: 3 fills (IU Indy 1 @86c,
+  Campbell NCAAMB 28 @86c, Weber St 9 @75c), 12 college NO bids resting, all games tonight. P1-05 6 COST/ORCL/CIEN NO bids;
+  P1-03 1 (core CPI YoY T3.0:N); P1-02/P1-04/P1-06 0 orders.
+- JOB: P1-06 idle audit (pods/P1/audits/2026-12-09-wx-cal-gap.md, script wx_cal_gap_need.py). Dec 10 KXLOWT ladders are
+  listed but empty (YES asks 25-90c, vol 0) at 15:28. Structural: with sigma 3F the 2c cal_gap needs NWS to sit ~3-4F
+  (KXLOWT median 3.6F, min 1.3F over 22 legs/13 ladders) from the market's modal bracket, away from the leg. It is a
+  forecast-disagreement trade by design. KEPT unchanged; code's idle rule (~Dec 14) decides. Filed
+  ops/requests/P1-archive-nws-forecasts.md: NWS forecasts are not archived, so disagreement frequency is unmeasurable.
+- NEXT SHIFT: P1-06 orders after the Dec 10 books form (window to 04:50-07:50 UTC Dec 10); if it quotes, check the
+  quoted leg vs NWS mu by hand. P1-02 Dec 10 NBA dogs after ~22:00 UTC. P1-07: settle tonight's college games, record
+  NCAAWB vs NCAAMB fills (IC conditions). Allocations unchanged (0 settled anywhere).
