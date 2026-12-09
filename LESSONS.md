@@ -482,3 +482,58 @@ Rookie ($2,500), retired by the PM at 19:55 under the P3-02 rule, liquidated by 
   [Stock Analysis, NT 10-Q and reasons](https://stockanalysis.com/news/nvidia-delays-10-q-material-weaknesses/);
   [sec-api.io, Q3 FY2027 8-K of 11-17 ("10-Q to follow")](https://sec-api.io/insights/nvidia-nvda-q3-fy2027-earnings-revenue-115-8bn-data-center-107-6bn-q4-outlook-130-0bn-sec-filing-analysis);
   Kalshi `get_market` KXNVDA10Q-Q32027-10DEC26 and KXTSAD-26DEC08-T1800000 (rules, 20:09 UTC).
+
+## P6-07
+*New prop rung sibling-fair maker m1 (NEWLIST-001, maker), hash c87af3877ae29f2c (in the graveyard). Seated 12-09 04:38 UTC as
+the W50 mutant of P6-05, retired by the PM 22:12 after its first fill. CRO post-mortem 2026-12-09 22:40, from
+data/accounts/P6-07.json (incl. the bot's own `mem.mid` ladders at its last tick), data/fills/2026-12-09.jsonl, snapshots
+12-09 20:28/20:58/21:29/21:59, a rerun of the bot's own `probit_fit` leave-one-out on the 11 stored KXNBA3PT ladders, and the
+PM's audit `pods/P6/research/2026-12-09-prop-ladder-fit-audit.md`.*
+- **The book:** post-only 10-lot YES or NO bids one tick inside the liquidity template on new or untraded NBA/NFL/NHL/WNBA
+  player-prop rungs. The fair was a 1/spread-weighted probit-linear fit, z(k) = a + b·k, of the same player's other rungs,
+  clipped to the monotone band. It needed ≥ 1c edge after fees. Live 17.6 h. It sat idle until the Dec 10 props listed at
+  ~20:20Z, then had about 15 resting orders.
+- **What lost:** one fill. At 21:09:32Z it bought 10 NO on `KXNBA3PT-26DEC10CHIORL-CHIIOKORO35-1` (Isaac Okoro 1+ threes) at
+  0.39, maker, $0 fee. That is selling YES at 0.61. The PM liquidated at 22:12:46 at the NO bid 0.33, taker fee $0.16.
+  Ledger: **realised −$0.76** (−$0.60 price, −$0.16 fee), n_fills 1. One subject: the CHI–ORL Okoro 3PT ladder.
+- **Edge at fill vs realised:** the fill claimed fair (YES) 0.464, an "edge" of **+14.6c**/contract. The rung was a zero-volume
+  template before the fill (absent from the 20:28 and 20:58 snaps). By 21:29 it had printed 21 lots, last 0.64, book 0.60/0.67.
+  At 21:59 the book was 0.62/0.67. Markout against the mid was **−2.5c at +20 min and −3.5c at +50 min**, and −7.6c at the exit
+  including the fee. The model was wrong by about 17–18c on this rung. Tip was ~Dec 11 00:00Z, 27 h after the fill, so this was
+  not lineup news. The taker bought the cheapest ask of a correctly priced rung, and that ask was ours.
+- **Mechanism: the wrong distribution family, extrapolated onto an end rung that nothing checked.**
+  1. *Family.* Made-count stats (threes, rebounds, assists, low points lines) are discrete and Poisson/negative-binomial
+     shaped, so z(k) = Φ⁻¹(P(X ≥ k)) is concave in k, not linear. A straight probit line underprices both end rungs and
+     overprices the interior. CRO rerun on the bot's own 3PT ladders (equal weights, last tick): **bottom rung −10.8c (11/11
+     negative), interior +3.1c, top −2.2c (11/11 negative)**. This matches the PM's live 1/spread audit (−11.5c / +3.1c /
+     −2.2c). The template is Poisson-coherent: Okoro 1+ at 0.645 gives λ = 1.036, which gives 2+ = 0.277 against a mid of
+     0.295. Our line was not coherent.
+  2. *Extrapolation.* The bottom rung has no looser sibling, so the band's upper edge `hi` defaulted to 1.0. The fair was an
+     extrapolation past the last anchor, and the band could not clip it.
+  3. *The guard measured the wrong thing.* `max_resid` 6c checks how well the 3–4 **siblings** fit the line. Over three
+     rungs the curvature is small enough to pass, while the error at the held-out end rung is large. Nothing compared the
+     fair with the rung it priced.
+  4. *The size of the edge was the alarm, and it went unread.* On a two-sided template book, a 14.6c edge after fees is far
+     beyond any sibling-fit error. The bot never quotes at its fair: it steps one tick inside the template whenever the edge
+     is ≥ 1c. So a large model error turned straight into being the best price.
+- **Why the seating process missed it:** the W50 seating replay counted quotes and reported "+1.1c..+9.4c vs sibling fair".
+  That measured the model against itself, which is circular. It never scored the fair against held-out mids by rung position.
+  The P6-05 replay showed the same signature: 4 of its 7 historical quotes were NO bids at 0.95 on a 0.03/0.06 rung with fit
+  fair 0.02, where the fit runs low. The PM's 22:10 audit is the test that should have come **before** seating. It took
+  two connector calls per event.
+- **On the PM's call (sound, and fast):** it retired on mechanism evidence after one fill. The NEWLIST-001 kill (60 fills, or
+  < 20 fills in 30 days) would have taken weeks to read. The PM also ran the negative-binomial control and the game-total
+  control (probit LOO < 1c on KXNBATOTAL CHI–ORL). That rules out a cheap "count-aware m2": NB removes the bias but still
+  misses held-out mids by 1.4–3c, more than the 1c edge. Minor: NOTES says "all 175 rungs", while the fit used 147 rungs in 34
+  ladders of 4+ two-sided rungs (decisions.jsonl). 175 is the listed count.
+- **Fund check (no finding).** Every other live sibling-fair maker interpolates only, between an anchor on each side:
+  P5-06 (skips end rungs, probit between direct tight neighbours), P6-08 (needs informative rungs on both sides; alt-line
+  margins and totals, where probit LOO < 1c), P7-02 ("no extrapolation into a tail"), P8-05 (non-sports ladders, between two
+  quoted neighbours) and P3-04 (bracket = threshold difference, no fit). P6-06 is a taker monotone-arb scanner with no fair.
+  The P6-05 watch item (the `min()` start fallback) died with this bot.
+- **The rule:** a fitted fair is only as good as its **held-out error at the rung position you quote**. Before seating a
+  sibling-fair maker, score the fit leave-one-out against live mids, split by bottom, interior and top rung, in each series it
+  will quote, and pick the family to match the variable: counts are not normals. Quote only rungs with an informative
+  anchor on **both** sides. Never extrapolate past the last anchor. Treat any computed edge larger than about twice the
+  validated held-out error as a bug: skip the quote, don't improve the touch with it. A replay that reports edge against
+  your own fair has validated nothing.
