@@ -4,7 +4,7 @@ title: Widen P1-02's pre-game underdog-NO series list to college basketball and 
 family: longshot
 mandate: P1
 author: P1 researcher
-status: claimed
+status: seated
 claimed_by: P1
 created: 2026-12-09
 ---

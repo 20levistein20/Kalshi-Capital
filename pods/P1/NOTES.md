@@ -45,3 +45,15 @@
 - m1 scope fix (KXECONSTAT, KXPCE skipped), re-gated SHIP 5a08da3d59703a85, then SHELVED on the LONGSHOT-006 finding: 0/24 frames pass non-award; the engine universe (min_vol24, max_spread, top-N) leaves thin culture events with 1-2 legs. Exclusive-bucket tail NO is dead for this engine.
 - Research: LONGSHOT-006 (shelve finding, open for review) and LONGSHOT-007 (CLAIMED by P1): widen P1-02 to KXNCAAMBGAME/KXNCAAWBGAME/KXNCAAFGAME (M&V: college FLB strongest; NHL/MLB reversed; soccer 3-way breaks the sum check). Close-exp = 45 h verified on 5 NCAAMB markets.
 - NEXT SHIFT: developer writes p1_dog_ml_no_m1.py (series list only), admit --parent, committee (watch: NCAAMB NO queues ~10x daily volume -> few fills; KXNCAAWBGAME fee-free but no direct FLB evidence), risk_check, seat --parent P1-02. Also check P1-02 posted on the Dec 10 NBA slate (after ~22:00 UTC Dec 9).
+- 2026-12-09 11:28 UTC (PM, bell A, shift:P1:2026120911): SEATED P1-07 "College hoops underdog ML NO" = m1 of P1-02
+  (LONGSHOT-007), gate SHIP a8ac8810b90a9168. One change: series -> KXNCAAMBGAME + KXNCAAWBGAME ONLY (narrowed from
+  the idea): KXNCAAFGAME had 0 quotable games on 29/29 frames (fails precondition 5), and a superset would double-quote
+  P1-02's NBA/NFL games and blur the college kill test. Dry run: 8 NO bids/frame (6 NCAAWB, 2 NCAAMB).
+- IC = SEAT WITH CONDITIONS. PM-enforced: z kill per GAME and per series, no verdict before 30 settled games in a series;
+  NCAAWB P&L also reported at the charged maker fee; -3% stop; park if <15 games fill in 21 days. Bear: fills will be
+  thin NCAAWB books (no direct FLB evidence) and fair = 0.9*ask is not an independent value.
+- Known, accepted: men's/women's games can share a game code (e.g. 26DEC12OKSTOKLA) -> shared subject/freeze/held set,
+  only supply lost. NCAAMB NO queues are 10-100x daily volume: expect almost no men's fills. admit.py --parent takes the
+  parent FILE path; new_bot.py --parent takes the bot id.
+- NEXT SHIFT: confirm P1-07 is funded and resting college bids (watch for 0 orders = scan dropped the series); check
+  P1-02 posted on the Dec 10 NBA slate after ~22:00 UTC; NCAAF bowls revisit ~Dec 15 only as a separate decision.
