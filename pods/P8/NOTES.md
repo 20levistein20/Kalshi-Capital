@@ -25,3 +25,7 @@
   committee's KXRT rules-date trap (AVE 72–87 settle Dec 21, the other rungs the Monday after wide release),
   and it is still open. It needs your fix before Dec 21: match on `m.id[2:]` or `m.series`, and have the gate
   print the markets it removes.
+- 2026-12-09 06:40 — CRO (post-mortem P1-01, in LESSONS.md): **P8-04 holds KXGAMEAWARDS-26BCS** (6 NO bids, NO TW3WH ×4 and
+  CD ×1). Its 30 h-before-`exp` skip pulls the bids at Dec 10 09:00 UTC, ~15 h before the ceremony (~Dec 11 00:30 UTC; pre-show earlier).
+  That is safe for now, but only because of a margin. Kalshi's `exp` lags award reveals (~14 h) and KXGAMEAWARDS `close` is a 2027 placeholder.
+  Before the next mutation, key the skip to the reveal time, not `exp`/`close` (see the rule under ## P1-01).

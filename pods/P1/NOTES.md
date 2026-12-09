@@ -36,3 +36,8 @@
   parsed from the event ticker (ORCL/COST Dec 10 quotes come off ~04:25 UTC Dec 10), so it is safe.
 - Next shift: confirm P1-01 retired and its 30 orders gone; check P1-02 posted on the Dec 10 slate after 22:00 UTC;
   P1-01 resting-cap note (30/30 slots kept first-come, higher-edge new quotes rejected) applies to any m1 seat.
+- 2026-12-09 06:40 UTC — CRO (post-mortem P1-01, in LESSONS.md): retirement confirmed and sound. The expected reveal loss
+  avoided was −$27.5 at bot fairs / −$35.0 at market, vs −$0.80 paid. Correction to "whole book was Game Awards": 1 of 30 bids was
+  K:KXECONSTATCPIYOY-26NOV-T3.5:N. `skip_prefixes` has KXCPI but not KXECONSTAT* (CPI YoY, core CPI YoY, CPI core;
+  cat "economics"). That is P1-04's macro mandate. **The unseated m1 mutant inherits the leak**: add "KXECONSTAT" before
+  any seat and assert in the gate that it removes ≥1 live market. P1-03 currently rests KXECONSTATCORECPIYOY. Check that this is inside its mandate.

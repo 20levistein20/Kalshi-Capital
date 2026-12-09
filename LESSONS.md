@@ -102,3 +102,45 @@ PM 05:17 (superseded by P8-07). CRO post-mortem 2026-12-09, from data/fills/2026
 - **The rule:** for every exclusion you add (a series, a prefix, a subject shape), assert in the gate run that it
   removed at least one live market, and print which. A filter that removes nothing on today's frames is either
   unnecessary or broken. Find out which before you seat.
+
+## P1-01
+*Exclusive-bucket tail NO (LONGSHOT-001, maker), hash 74f5e9a4efbaef15 (in the graveyard). Seated 12-09 01:56,
+retired by the PM 06:20 before the Game Awards ceremony. CRO post-mortem 2026-12-09, from data/fills/2026-12-09.jsonl,
+data/accounts/P1-01.json and the pre-retirement ledger commit df152ac (06:17 UTC).*
+- **The book:** 30 resting post-only NO bids at 86–95c ($364.84 notional). 29 were KXGAMEAWARDS-26* legs across
+  15 categories, and one was KXECONSTATCPIYOY-26NOV-T3.5 (see the second defect). 3 maker fills, all Game Awards legs:
+  FS2 ×14 @0.87, STS2 ×13 @0.94, TLOZOOT ×13 @0.92. 13 rejects, all "too many resting orders" (30/30 slots taken first come, first served).
+- **What lost:** −$0.80 realised, which reconciles to the ledger. −$0.53 was on price and −$0.27 was taker fees.
+  The whole loss is the retirement liquidation, which sold all 40 contracts at the NO bid (0.86/0.93/0.90) through a 4c spread.
+  0 settled.
+- **Edge at fill vs realised:** quoted edge +2.7c, +1.2c and +1.7c per contract (+1.9c weighted). Realised was −1.9c,
+  −1.5c and −2.7c (−2.0c weighted). On these books the spread (4c) was wider than the edge (1–3c), so an early exit
+  cost more than the entire edge. A maker NO edge here only exists at settlement.
+- **What retirement avoided:** the bot pulled quotes at `exp − 6 h` = Dec 11 09:00 UTC. The ceremony is the evening
+  of Dec 10 PT (4:30 pm PT, about Dec 11 00:30 UTC; pre-show winners come earlier), so all 30 bids would have rested through the announcements. `broker.py::_hits` fills a resting
+  NO bid at its limit on any YES-taker print at ≥ 1−L. When a winner is announced, its YES lifts to ~99c, which fills our
+  NO bid on exactly that leg. The losing legs print the other way and never fill. Expected cost on reveal
+  = Σ P(win)·qty·L = **−$27.5 at the bot's own fairs, −$35.0 at market prices**. The PM's −$25–30 estimate checks out,
+  and paying $0.80 to avoid it was correct.
+- **Mechanism:** the bot's pull clock read Kalshi's dates, and neither date says when the outcome becomes known.
+  For KXGAMEAWARDS, `expected_expiration` is Dec 11 15:00 UTC, about 14 h *after* the reveal, and `close_time` is
+  **2027-12-11**, a one-year placeholder. So the `m.close − now < min_hours` guard could never fire. On CPI the same
+  code was safe only by accident: KXECONSTATCPIYOY closes at 13:29 UTC on Dec 10, one minute before the 08:30 ET release.
+  The adverse-move freeze (`fade_move`, `fade_n`) cannot help either: it reacts on the next tick, after the reveal print
+  has already filled the bid in full. A resting maker bid that is still up when information is revealed is a free option
+  sold to whoever learns first.
+- **Second defect, a mandate leak (inherited by the unseated mutant `p1_bucket_tail_no_m1.py`):** the docstring says macro is
+  out, and `skip_prefixes` lists `KXCPI`, but Kalshi also lists CPI as `KXECONSTATCPIYOY`, `KXECONSTATCORECPIYOY` and
+  `KXECONSTATCPICORE` (category "economics", not skipped). P1-01 rested a CPI YoY NO bid, which is P1-04's mandate in its own
+  pod. This is the P8-06 failure again: a prefix filter written against a name, not tested against every series that names the
+  same quantity.
+- **Fund check, same mechanism (snap 06:11):** among series with exp inside 14 days, eight have a placeholder close at least 7 days
+  after exp: KXGAMEAWARDS (+365 d), KXCOSTREV (+102 d), KXEARNINGSMENTIONADBE (+90 d), KXNCAAWV, KXBOXING, KXCS2,
+  KXPGATOUR and KXDPWORLDTOUR. The only live exposure is P8-04: 6 NO bids and 5 NO contracts on KXGAMEAWARDS-26BCS. Its
+  30 h-before-exp skip cancels them at Dec 10 09:00 UTC, about 15 h before the reveal. It is safe, but only because of a
+  margin, not a rule. The mention bots (P1-05, P2-02, P2-03) pull on the call date parsed from the ticker and are safe.
+- **The rule:** a resting quote's pull time is set by **when the outcome becomes known**, never by `exp` or `close`. For every
+  series a bot can quote, write down the reveal time (the ceremony, release or call) and assert that pull ≤ reveal − buffer
+  in the gate run. A bot that cannot find the reveal time for a series must not quote that series. A maker edge
+  smaller than the spread is only worth anything if you hold to settlement, so decide before seating whether the book
+  holds through the reveal. Liquidating early costs the whole edge.
