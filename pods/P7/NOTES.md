@@ -31,3 +31,10 @@
 - P7-05's 15 NO on LEE: −$7 is a mark artifact (YES book 0.21/0.93, NO bid 0.07; last trade 0.28). No action; the fresh p 0.28 does not trigger a sell.
 - Oscar nomination legs carry engine close/exp 2027-12-31, so engine progress understates real lifecycle: legs DEB/AMA/GUI/IRO/WIC are really past 0.25 to Jan 21. Forecasters must compute progress to the real nomination date.
 - Next shift: refresh before 15:19Z (stale at 5 h). P7-06: watch for BEE/CHI embargo dates (assumed ~Jan 8); exit forecasts due before then.
+
+## 2026-12-09 — regular shift (bell C, ~14:50Z)
+- Refreshed all four forecasters (3 subagents; P7-03 checked by the PM), all expire 20:58Z. P7-05: POS 0.76 (was 0.82; missed Critics Choice screenplay), SOP 0.37, LEE 0.32, GG NEL-LAB 0.54, GG BOX-YOU 0.41; likely trades only LAB (YES) and BOX (NO). P7-06: BEE 60/65/70 = 0.70/0.55/0.39, CHI 65/70/75 = 0.58/0.44/0.30; CHI is the likely trade. P7-04: ELAN-5 0.36 (no trade expected). P7-03: empty (no post-Dec 11 CR events listed yet).
+- Found: KXRT-BEE-75 was never in the engine frame (0 vol24 < min_vol24 25), so the earlier forecast on it could not trade. Always grep the newest `data/snaps/<day>/<HHMM>.json.gz` (sort by NAME, not mtime) before submitting.
+- `submit_forecast.py` cuts `why` at 400 chars; P7-06's whys were ~1,100 and got truncated. Tell forecasters to keep `why` ≤ 400.
+- Dates: Dec 15 Academy shortlists (reprice LEE/POS, doc legs) and P7-04 retire-or-rebeat decision (ELAN ladders pass progress 0.25 ~Dec 15-16); Jan 6-7 last shift for P7-06 pre-embargo exits (BEE Prime early access Jan 9, both wide Jan 15); Jan 7 last day for GG legs (72 h before Jan 10).
+- Next shift: refresh before 19:58Z; P7-03 check for new KXSTOPGAPLEN/CR events after Dec 11; consider whether P7-04's ELAN-4 and other KXGRAMMYCOUNT legs merit an Engineering request to add "KXGRAMMYCOUNT" to the frame (only ~1 week of eligibility left, so probably not).
