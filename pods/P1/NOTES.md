@@ -20,3 +20,19 @@
   P4 = KXHIGH). P4-tail_no_maker and P2's wx_shoulder_no work the same 7 KXHIGH cities. W51 mutant = drop KXHIGH.
 - Next shift: check P1-02/P1-04 have quoted by day 2 (idle rule: 5 days, no fills and nothing open = retired);
   if P1-04 still has 0 orders, read its release-window logic against the next KXCPI/KXPAYROLLS listing.
+- 2026-12-09 06:20 UTC (PM, bell A, shift:P1:2026120906): RETIRED P1-01 (Exclusive-bucket tail NO). Its entire
+  book was KXGAMEAWARDS-26* legs (exp 12-11 15:00 UTC); 6 h pull = Dec 11 09:00, but The Game Awards is Dec 10
+  evening PT (~01:00 UTC Dec 11). broker.py fills a resting NO bid on any YES print >= 1-L, so announced winners
+  fill exactly our losers (~-$25-30 EV, no offsetting fills); liquidation now ~-$1. Mutant
+  p1_bucket_tail_no_m1.py (min_hours 30, SHIP 9c19cf39569a68c9, gate needs --parent <file path>) is committed
+  but NOT seated: only Game Awards legs pass its filters now; it would idle-die ~Dec 15.
+- Silent bots checked against snap 05:40, both by design: P1-02 (dog ML) - no NBA/NFL games Dec 9; the Dec 10
+  slate enters its 26 h window ~22:00 UTC tonight (CHI 25c, LAC 17c, SAC 20c, UTA 20c in band). P1-04 (macro) -
+  FOMC Dec 9 and CPI Dec 10 ladders have no 4-15c legs; U3/GDP tails are beyond max_res_days 14.
+- Skip-prefix audit (LESSONS rule): P1-01/P1-03 match on m.series (no "K:" prefix), proven live (KXHIGH 123,
+  KXCPI 82 ...); KXPCE/KXADP/KXTNOTE/KXMVE/KXJOBREVISIONS hit 0 only because those series are not listed today.
+- LESSON for the pod: Kalshi exp sits AFTER the real event for award/announcement series. Any tail-NO bot that
+  pulls on "hours before exp" must be checked against the event time. P1-05 (mention NO) checked: it pulls at 00:00 ET on the call date
+  parsed from the event ticker (ORCL/COST Dec 10 quotes come off ~04:25 UTC Dec 10), so it is safe.
+- Next shift: confirm P1-01 retired and its 30 orders gone; check P1-02 posted on the Dec 10 slate after 22:00 UTC;
+  P1-01 resting-cap note (30/30 slots kept first-come, higher-edge new quotes rejected) applies to any m1 seat.
