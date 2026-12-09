@@ -228,3 +228,50 @@ and a replay of the bot's own `build`/`quotes_for` on the 14 ledger snapshots ta
   value and to the last trade. If the quotes sit 10c+ from value, the bot is not making a market. It is waiting for a
   mistake, and the gate cannot tell you how often one comes. Never rank or size by displayed spread. The widest books on
   Kalshi are liquidity templates with no information and no takers.
+
+## P2-02
+*Mention LP-inside maker (NEWLIST-001 + MAKER-003, maker), hash ecefe8af6d45b532 (in the graveyard). Seated 12-09 01:56,
+retired by the PM 11:36. CRO post-mortem 2026-12-09, from data/accounts/P2-02.json at each of its 109 data-branch commits
+(01:56–11:42), the 20 engine snaps of 12-09, and a rerun of the PM's `pods/P2/research/replay_p202_p203.py` (30 snaps).*
+- **The book:** post-only quotes 1–2c inside the liquidity provider's band on KXEARNINGSMENTION strikes (maker-fee-free),
+  leaning short YES (fair = mid − 1c, mid − 2c on "N+ times" strikes). A strike was eligible only if vol24 < 4, spread ≥ 5c,
+  one side ≥ 50 lots, mid in 10–90c, and the call was 0–6 days away. In 9.7 hours it posted **18 orders on 5 strikes. It got
+  0 fills, $0 P&L, $0 fees.** Every live order was a YES offer (a NO bid). A YES bid needs `yb + tick ≤ mid − 3c`, so a spread
+  of 8c or more, and no live book met that. The book was mostly one order: a 7-lot NO bid at 0.84–0.85 on COST "GOYT" (YES offer
+  0.15–0.16). It rested from about 02:07 to 11:36 on a strike whose lifetime volume was 5.72 contracts and did not change once in 20 snaps.
+- **What lost:** nothing on the ledger. It cost a seat, $1,250 of allocation and 9.7 hours of the pod's sample. The thesis is that
+  YES-optimistic takers lift a paid LP's quote on strikes nobody watches. It was never tested.
+- **Edge at fill vs realised:** none (no fills). The quoted edge was +1–3c against its own fair. That fair is the touch's mid less
+  a constant (replay: fair − mid = −1.0c on 35/35 quotes), so the edge was circular and measured nothing.
+- **Mechanism: the universe was defined by the absence of takers, so a taker's arrival removed the strike.** Three rules
+  in the code each fire on flow and switch the bot off:
+  1. *vol24 < 4 (line 84).* A strike leaves the universe after its first 4 contracts of the day. It stays out for 24 h.
+     Replay: 26 of 7,402 two-sided mention book-observations (0.35%) were eligible. The first gate that failed was vol24 on
+     5,059 (68%). There were at most 2 eligible strikes at any tick.
+  2. *Big-print pull (lines 115–116).* A print of 50+ lots on a quoted strike pulls it for 30 ticks.
+  3. *Mid-move pull (lines 124–126).* A 3c move in the LP's mid pulls the whole call.
+  The day's one taker event in its universe shows how these rules combine. COST "AUTO" traded about 104 contracts between the 03:08 and
+  03:38 snaps (lifetime vol 601.9 → 706.3, last 0.22 → 0.25). Before the print the book was 0.18/0.22 with 6 × 1 lots, which fails
+  the 50-lot test, so the bot was not quoting. After the print the LP refilled 100 lots and the strike became eligible
+  (vol24 still read 2.0 at 03:38). The bot posted 2 orders (oids 7–8), and the next tick pulled AUTO to tick 46. The pull key is the
+  market id, and with no fills only the big-print rule writes that key. By 04:09 vol24 read 106.4, so the strike was out for the day.
+  So the bot could only fill on a strike's first taker of the day. It had to be quoting already when that taker arrived. It
+  saw one such taker in 9.7 hours and was not quoting it. Its kill line needs 20 fills in 30 days. Its own universe could not
+  produce that.
+  Compare P2-03 on the same mention books, ranked by vol24: 514 replay quotes on 37 markets, 62/480 next-snap windows printed,
+  19 live fills. P2-02 got 0/32 windows.
+- **Corrections to the PM's retire note** (the retirement itself is sound):
+  - (a) "Eligibility IS the template test" is wrong. Under the P6-01 definition (spread ≥ 15c, e.g. 0.55/0.99) these books were not templates. They were
+    4–9c wide (replay p50 9c), and the PM's own script classes all 35 quotes as `dead` (vol24 < 4), not `template`. The defect
+    is no flow, not uninformative prices. A 6c book with a 100-lot LP can be a fair price that nobody trades.
+  - (b) "Ranked by widest spread (line 128)" did not matter. The sort is by call date, then spread. With `max_strikes` 12 and at
+    most 2 eligible strikes, the ranking never dropped a strike.
+- **Fund check (12-09 11:50):** three live makers also select on the absence of flow, and none has posted an order since
+  seating (`oid` 0 in data/accounts): P6-05 and P6-07 (`p6_newrung_prop_maker[_m1]`: lifetime vol < 250 or listed in the last
+  24 h; P6-07 also keys candidates on −(ya − yb), lines 165/167, which is P6-01's part 2), and P8-05 (`p8_newlist_maker`: new or
+  vol == 0). Their code paths differ, and 0 orders can have other causes. Their PMs should run the count below before W51.
+- **The rule:** a maker's eligibility filter must not be a filter on the absence of takers. Before seating, use snapshots to count
+  (i) the prints that happened on a market *while it was in the bot's universe* and (ii) how many of those reached the bot's
+  quote price. Divide by the window and compare with the thesis's fill floor. If a cap on vol24 or lifetime volume, an "untraded" flag or a
+  print-triggered pull ejects a market on its first trade, the fill rate is bounded by first-trades-per-day. Compute
+  that bound. If it is below the kill line's floor, the bot cannot pass its own test, and no amount of waiting will change that.

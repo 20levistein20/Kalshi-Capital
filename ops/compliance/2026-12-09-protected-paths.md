@@ -30,3 +30,10 @@ produced by new_bot.py, so that real protected-path edits stand out.
 | 19d2f78 | fund/roster.json | PM P6 seats P6-08 (P6-01 m1) and files the P6-01 retire request. The diff appends one P6 entry, parent `P6-01` declared, and changes nothing else. Roster hash 6486c6120fdb1092 = sha256(strategies/p6_sports/p6_altline_band_maker_m1.py)[:16] on main. Cleared, no violation. |
 
 The other three flags (c918e8a, a6ee25d, 38e29bb) were cleared above.
+
+## Addendum: CRO, bell C, 11:50 UTC
+`ci_guard --since "24 hours ago"` shows one new flag since 09:10:
+
+| Commit | Path | Finding |
+|---|---|---|
+| ebc2a36 | fund/roster.json | PM P1 seats P1-07 (m1 of P1-02, LONGSHOT-007). The diff appends one P1 entry (0 removed lines), parent `P1-02` declared, and changes nothing else. Roster hash a8ac8810b90a9168 = sha256(strategies/p1_tail/p1_dog_ml_no_m1.py)[:16] on main. Cleared, no violation. |
