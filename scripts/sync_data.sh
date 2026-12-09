@@ -4,7 +4,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 if [ -d data/.git ] || [ -f data/.git ]; then
-  git -C data fetch --quiet --depth 1 origin data && git -C data reset --quiet --hard FETCH_HEAD
+  # reset to the exact remote sha: FETCH_HEAD is shared between worktrees and can point at an older fetch
+  sha=$(git ls-remote origin refs/heads/data | cut -f1)
+  git -C data fetch --quiet --depth 1 origin "$sha" && git -C data reset --quiet --hard "$sha"
 else
   rm -rf data
   git fetch --quiet --depth 1 origin data:refs/remotes/origin/data 2>/dev/null || git fetch --quiet --depth 1 origin data
