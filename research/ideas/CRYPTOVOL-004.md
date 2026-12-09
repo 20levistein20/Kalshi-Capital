@@ -83,3 +83,9 @@ Capacity: tiny. 24h volume 0–1,547 contracts per strike (the 1,547 was on one 
 - https://fsc.stevens.edu/event-contract-mispricing-via-options-implied-probabilities/ — opened; 2022 strong, 2023 mixed, 2024 weak; no net-of-fee figures. Minor nuance: 2024 weakness attributed to poor liquidity AND missing late-year data.
 - https://kalshi.com/docs/kalshi-fee-schedule.pdf — opened; effective 2026-07-07; taker round-up(M·0.07·C·P·(1−P)), maker round-up(M·0.0175·…) with M defaulting to 0 unless the series is in the Non-Standard Fees table; rounding is to the centicent; no settlement fee; cancels free. KXINX/KXINXU/KXNASDAQ100/KXNASDAQ100U not listed; KXINXY listed; KXNASDAQ100Y listed (multiplier printed ambiguously). Claim found.
 - fee arithmetic: none beyond maker = 0; correct.
+
+## RTH check (P3, 2026-12-09)
+Live in the first 15 min of cash hours the threshold rungs were 1–2c (S&P near money) to 5c (NDX, and S&P beyond
+±60 pt) wide at up to 100k lots: the "30–50c spreads" premise holds only off-hours. The reverse identity (rung =
+Σ brackets above) gave a 20–31c band, tighter than the rung book 0/63 times. Still BLOCKED on an external feed, and
+the RTH edge case is now much thinner. See research/notes/index-rth-anchor.md.

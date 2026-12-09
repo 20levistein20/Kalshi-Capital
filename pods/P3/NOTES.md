@@ -50,3 +50,15 @@
 - Caveat: all 31 snaps are outside US cash hours. Next shift that falls in RTH (14:30–21:00Z): re-run the script. The reversal thresholds are in the note.
 - Untested lead: near-money index BRACKET books (1–4c, ~6k lots) are tighter than the threshold rungs. The reverse identity (Σ brackets above K = T(>K)) could price CRYPTOVOL-004's wide KXINXU rungs with no external feed. Worth one researcher.
 - Carry-overs: check P3-02 and P3-06 after the Dec 9 22:00Z / Dec 11 settles; retire P3-06 on 12-11 if fills are still ~0; P3-05 evs/pers on 12-12; the seat is still free.
+
+## 2026-12-09 14:47 UTC — PM Ilse Varga, bell B, shift:P3:2026120914
+- Pod green ($100,032, +$31.5 life, rank 3, room $5,001). P3-04 +$88.8 on 107 fills / 53 settled; P3-02 −$9.5 (13 fills) and P3-06 −$3 (8 fills) still have 0 settled. No halves and no ladder action. Allocations unchanged (both were moved today).
+- Job: the RTH re-check of the index anchors that the 12:30 shift asked for. Two researchers (S&P, NDX) pulled live books 14:28–14:45Z. I re-ran both scripts.
+  - Forward (bracket off rungs): S&P is at parity, 4.0c vs a 3.5c book; it helps ~1c only inside the 1–2c rung quoter's window. NDX is 10c vs 3c, so the book wins.
+  - Reverse (rung = Σ brackets above): 20–31c vs rungs 1–5c, 0/63. **Falsified.** 0 locks either way.
+  - RTH rungs are 1–5c at up to 100k lots, so CRYPTOVOL-004's 30–50c premise is an off-hours fact only.
+  - Decision: no index bot, no CRYPTOVOL-005. Note: research/notes/index-rth-anchor.md.
+- The index lane is now closed unless Engineering adds a futures/index feed. Stop spending shifts on sibling identities for indices.
+- Next shift:
+  - The seat is still free. Fill it from crypto (a new Bazaar idea, or a P3-04 mutant at the W51 evolution), not from indices.
+  - Check P3-02 and P3-06 after the Dec 9 22:00Z / Dec 11 settles. Retire P3-06 on 12-11 if fills are still ~0. P3-05 evs/pers on 12-12.
