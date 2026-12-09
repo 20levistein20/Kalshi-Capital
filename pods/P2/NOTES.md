@@ -110,3 +110,19 @@
 - Next shift: 21:00Z index tail results -> rerun replay; MTN/COST/CIEN settlements -> P2-03 per-call markout (ORCL now settles ~Dec 15);
   WCBB MAKER-005 markout vs last snap <= 1 h pre-tip once tonight's games are in snaps; KXHIGH Dec 9 NWS-vs-settle after Dec 10 20:00Z;
   re-run the call calendar for Dec 21+ events before they enter the 6-day window.
+
+## 2026-12-09 23:10 UTC — PM, bell A, regular shift
+- Ladder green (equity $99,980, room $4,980, rank 2); no halved bots; P2-03 still the whole loss (-$18.03, 4 settled); no allocation moves.
+- Newest LESSON (fitted fair: score held-out error by rung, never extrapolate) checked on our book: no live P2 bot fits a sibling curve. P2-05 is
+  mid/sum normalisation (empty buckets skip the ladder, one-sided buckets inform but are never quoted), P2-06 = max(bid-implied, NWS), P2-04 = own mid.
+  No defect.
+- Index tails: +10 finalized results via get_market (index_tail_results.json). Replay now 21/21 settled quoted tails, cheap side never in the money.
+  BUT S&P H1600 (4pm end-of-day) was still unfinalized at 23:10Z, and the last trades say the close rallied through our 15:28ET NO-bid tails
+  (T7209 last 0.98, T7229 0.96; next-snap markouts on the 14:57ET YES tails were -25..-54c). If H1600 finalizes YES there, the replay has its first
+  losers, all in the last 35 min. The 4pm contract settles on the close, so a rework must skip it (or stop quoting before 15:00ET).
+- P2-03: MTN call done (CONV YES 0.92, our 2 NO lose ~$1.3 when it settles; close_time says 2027-03-23, so expect a late settle). COST book before the
+  Dec 10 22:00Z call: 9 NO strikes (HOT 33, EXPN 34, REV 23, VALU 11, GLP1 9, AUTO 5, BUYB 4, UBER 2) + 6 CHUR YES. Worst case about $61 (1.2% of
+  the bot), sized inside the subject cap. This is the second big single-call NO book after CHWY. Its settlement is the test for the per-event NO cap.
+- Next shift: finalize S&P H1600 results (T7109-T7379) -> rerun the replay; COST settles after Dec 10 22:00Z -> P2-03 per-call markout (if COST goes
+  against the NO book the way CHWY did, write the per-event NO-cap mutant); WCBB MAKER-005 needs 5 game days of 12:00 ET->tip snaps (day 1 = today);
+  KXHIGH Dec 9 NWS-vs-settle after Dec 10 20:00Z.
