@@ -485,7 +485,7 @@ Rookie ($2,500), retired by the PM at 19:55 under the P3-02 rule, liquidated by 
 
 ## P6-07
 *New prop rung sibling-fair maker m1 (NEWLIST-001, maker), hash c87af3877ae29f2c (in the graveyard). Seated 12-09 04:38 UTC as
-the W50 mutant of P6-05, retired by the PM 22:12 after its first fill. CRO post-mortem 2026-12-09 22:40, from
+the W50 mutant of P6-05, retired by the PM 22:12 after its first fill. CRO post-mortem 2026-12-09 22:30 UTC, from
 data/accounts/P6-07.json (incl. the bot's own `mem.mid` ladders at its last tick), data/fills/2026-12-09.jsonl, snapshots
 12-09 20:28/20:58/21:29/21:59, a rerun of the bot's own `probit_fit` leave-one-out on the 11 stored KXNBA3PT ladders, and the
 PM's audit `pods/P6/research/2026-12-09-prop-ladder-fit-audit.md`.*
