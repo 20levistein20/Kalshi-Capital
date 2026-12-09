@@ -71,3 +71,12 @@
   - Re-run the study (`--hist` path in the note) once the Dec 9 22:00Z and Dec 11 daily ladders settle. The 6–30 h tau bucket is empty and is the one that matters for daily ladders.
   - If the book still wins at long tau, the "spot+vol model" lane is closed too, and the free seat should go to a P3-04 mutant at W51.
   - Carry-overs: P3-02 and P3-06 after the 22:00Z / Dec 11 settles; retire P3-06 on 12-11 if fills are still ~0; P3-05 evs/pers on 12-12.
+
+## 2026-12-09 19:12 UTC — PM Ilse Varga, bell A, shift:P3:2026120919
+- Pod green ($99,959, −$41.2 life, rank 3, room $4,927). P3-04 +$93.6 on 186 fills / 83 settled (real +0.026/contract). P3-02 −$75.9 (−3.04%, 3 settled, 1 win). P3-06 −$14, 0 settled. No halves, no ladder action.
+- **Found: allocations.json is inert for rookies.** The engine skips the file while `rookie_until` is set (P3: until 12-16 01:56Z). There are 0 allocation events fund-wide, and 48 bots have file ≠ applied. My P3-04 raise to 7500 and my P3-02 "cut" did nothing; P3-04 is still at 2500. Note: research/notes/rookie-allocations-inert.md. Until 12-16, retire and seat are the only levers.
+- **RETIRED P3-02.** Re-ran replay_p302.py (patched for fair-less settlement rows). 15 entries; local-value markout at +60m is −2.5c mean and median, 11/15 negative. All 4 entries since 09:52 are adverse, which is out-of-sample confirmation. Its fair is the price, so expectancy is a +0.3c half-spread minus ~2.5c adverse selection. The 30-settled rule was underpowered (SE ~6.5c at 85c fills), so I overrode it and logged why in decisions.jsonl. Liquidation is at the bid, which is already the mark.
+- Next shift:
+  - Two seats are free and there is no open crypto idea. Write one, or wait for the W51 P3-04 mutant. P3-04's 7500 lands only after 12-16 (alloc_req 5000 first, then the file one slow tick later).
+  - Re-run dvol_width_study.py after the 22:00Z and Dec 11 settles (6–30 h tau).
+  - P3-06: count settled after Dec 11. Its 30-settled rule has the same power problem, so pair it with a markout check. P3-05 evs/pers on 12-12.

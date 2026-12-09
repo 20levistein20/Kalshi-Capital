@@ -283,7 +283,8 @@ def main():
         v60, m60 = val_at(near(r["ts"] + 3600))
         st = sett.get(mid_id)
         res = None if st is None else (st if side == "Y" else 1 - st)
-        fair_side = r["fair"] if side == "Y" else 1 - r["fair"]
+        fr = r.get("fair")  # exit/sell fills carry no fair
+        fair_side = float("nan") if fr is None else (fr if side == "Y" else 1 - fr)
         out.append((r, v0, v30, v60, m0, m60))
         two = lambda v: f"{g(v['global'])}/{g(v['local'])}"
         print(f"{time.strftime('%m-%d %H:%M', time.gmtime(r['ts'])):11} {mid_id[2:]:38} {side} {r['px']:.2f} {fair_side:.3f} "
