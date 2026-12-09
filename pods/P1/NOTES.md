@@ -104,3 +104,14 @@
 - NEXT SHIFT: confirm P1-03 flattened and 0 orders; hand-check P1-06's AUS B33.5 leg vs the NWS Austin low for Dec 10 (ext.json);
   re-run `python3 pods/P1/audits/markout.py` after tonight's college settlements; P1-02 Dec 10 NBA slate after ~22:00 UTC;
   consider an ops/request for a sportsbook moneyline feed (independent mark for P1-02/P1-07). Allocations unchanged (P1-03 freed 2.5k).
+- 2026-12-09 23:05 UTC (PM, bell C, shift:P1:2026120922): ladder green, rank 1, life -$13.84 (P1-07 first loss: Weber St dog
+  won, -$6.78; IU Indy won +$0.14). P1-03 confirmed retired and flat (pos 0, orders 0).
+- P1-02 0 orders is correct: Dec 10 7pm-ET NBA dogs are all above hi=25c (CHI 26c); the 10pm-ET games (UTA 24c, SAC 20c) enter
+  the 26 h window at 01:00 UTC Dec 10. Logged.
+- JOB: hand-checked P1-06's first position (pods/P1/audits/2026-12-09-aus-low-check.md): KXLOWTAUS-26DEC10-B33.5 NO 28@89c.
+  NWS grid min 42F (mu 41F) vs Kalshi ladder median ~36-37F: ~5F disagreement, largest seen. Suspect grid-cell vs CLIAUS
+  (Bergstrom cold site) bias, unverifiable here (WebFetch to api.weather.gov needs approval). KEPT; watch rule logged.
+- Markout re-run: NCAAMB settle -75c (Weber St, 1), NCAAWB settle +14c (IU Indy, 1); 30m/2h still ~-1c (n=3-4). Too few to judge.
+- NEXT SHIFT: Dec 10 AUS low settlement (Dec 11 ~14:00 UTC CLI) vs the watch rule; P1-02 orders after 01:00 UTC on UTA/SAC;
+  P1-07 tonight's 5 open college games settle (CAMP, UMKC, SEMO, USU, EIU); re-run markout.py. Allocations unchanged
+  (2 settled fund-wide in P1 - nothing to move capital on).
