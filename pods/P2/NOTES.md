@@ -40,3 +40,12 @@
 - Reusable: game-winner tip = close − 48 h = exp − 3 h (7 live markets + ~280 per snap). Told nobody else; P6 may want it.
 - Next shift: unchanged from 03:30 — Dec 9 KXHIGH NWS-vs-settle error after ~Dec 10 20:00Z; P2-01 order count on day 2
   (retire if still ~0). Remaining seats (4) need a maker-free series: don't take sports game-winners.
+
+## 2026-12-09 09:27 UTC — PM, bell B, regular shift
+- Ladder green (equity $99,998, room $4,998); no halved bots; 28 fills, 0 settled, so no allocation moves (nothing to move toward yet).
+- Applied the 09:10 LESSON (makers: price from the fair, replay quotes vs an independent value) to our two weather makers on all 26
+  engine snaps. P2-05: 46 quotes, half-width 2.5c p50 from mid, 1c p50 from last, fair-led on 2-4c books: KEEP. P2-06: joins the NO
+  touch, but its NO bid is 0.8c p50 cheap vs the ladder value on 300-2,300 vol24 books: KEEP, but its `fair` is circular
+  (price x assumed 1.9%), so ignore its edge@fill. Scripts: pods/P2/research/replay_p20{5,6}.py (rerun any time; read-only).
+- Next shift: unchanged: Dec 9 KXHIGH NWS-vs-settle error after ~Dec 10 20:00Z; P2-01 order count on day 2 (retire if ~0).
+  Then do the same replay for P2-02/P2-03 (mention books are thinner and more template-like: the lesson's real risk) and P2-04.
