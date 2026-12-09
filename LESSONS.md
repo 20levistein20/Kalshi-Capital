@@ -56,3 +56,49 @@ Entries are mechanisms, not stories. Newest at the bottom.
   arb bots start as measurement and must not force trades.
 
 - 2026-12-09 — One event is not one quantity. KXRAIN-<date> lists a market per city with the same strike; a ladder built by event pairs Austin with West Palm Beach. A ladder needs distinct strikes on one measured thing. (Risk code fixed; strategies that group by event must check it themselves.)
+
+## P8-02
+*Monotone ladder ordering (STRUCTARB-002, taker), hash 2abff41b36935924. Seated 12-09 01:56, retired by the
+PM 05:17 (superseded by P8-07). CRO post-mortem 2026-12-09, from data/fills/2026-12-09.jsonl and data/accounts.*
+- **The book:** 7 two-leg "locks", all inside KXRAIN-26DEC08/09, all pairing one city's YES with another
+  city's NO: WPB/AUS, CMH/NOLA, IND/CLL, LEX/AUS, WPB/ATL, HOU/MIN, TPA/SATX. 14 taker buys, $219.47 cost.
+  Not one leg was in another series, so none of the trades was the bot's real thesis.
+- **What lost:** −$11.50 realised (reconciles to the ledger), of which $8.22 was fees: −$3.28 on price and −$8.22
+  on the cost of entering and liquidating at retirement. One pair, HOU YES 0.04 + MIN NO 0.79 ×250, was 95% of
+  the capital and −$9.78 of the loss. 0 settled, 0 wins.
+- **Edge at fill vs realised:** the log claimed a locked gross of +16c to +59c per pair (fair 0.13–0.50, edge
+  +8c to +29.5c per leg). Realised was −4c to −12c per contract-pair. The claimed edge was never there: the payout floor
+  was 0, not 1. The Dec 8 pair shows it. West Palm Beach closed dry (last 1c) and Austin's YES bid was 99c at
+  05:49 UTC, so the "≥$1 lock" was heading for $0. Liquidating it at retirement cost 10c instead of the full 84c.
+- **Mechanism:** the bot grouped ladders by `(event, subject)`. `subject_key` falls back to `E:<event>`, so every
+  city in KXRAIN-<date> shares one subject, and every market has the same YES set `(0, ∞)`. Identical sets pass
+  `inside()` in both directions, so "WPB ask < AUS bid" read as a violated ordering. These are two independent
+  rain bets: at today's books HOU/MIN pays about 0.82 in expectation against 0.83 + fees. Because the same
+  identity ran in `fund/subjects.py::min_payout`, the risk gate scored the worst case as about $0, sized it to
+  250 lots, and saw no risk. The engine fixed that in b4c5f1e. The strategy itself never could have.
+- **The rule:** before you call two legs a lock, prove they are the same measured quantity: distinct strikes,
+  one settlement source, one rules date. Identical strikes under one event are a red flag, not an arbitrage.
+  Any "arb" with a 16c+ gross on a liquid book is a bug until you have opened both rules texts.
+
+## P8-06
+*Monotone sweep maker (STRUCTARB-002, maker), hash 7282ff3707cb9b74. Seated 12-09 01:56, retired by the PM 05:17
+(superseded by P8-08). CRO post-mortem 2026-12-09.*
+- **The book:** placed 164 post-only boundary bids (with requotes) across 14 subjects (KXAAAGASW, KXTSAW, KXCPI, KXRT-AVE/ZER/DUNE,
+  Suez/Bab-el-Mandeb/Hormuz weekly, KXNCAAWB/MB totals, KXBRENTD, jobless claims). 0 fills, $0 P&L, $0 fees.
+- **What lost:** nothing on the ledger. It was retired for a latent fake lock. `G:` was its only sports guard,
+  and `_GAME` returns no game code for 9+-character team codes (UTRGVTXST, 100TFAL). For those games the subject
+  falls back to `E:<event>`. Once that happens, `within()` would pair YES UTRGV −8 with NO TXST −9 as a lock that
+  pays $0 if TXST wins by 9+.
+- **Edge at fill vs realised:** none (no fills). In 3.4 hours of quoting none of its bids was swept.
+  That counts toward its own kill test (fewer than 5 sets filled in 30 days).
+- **Second latent defect, still live in P8-08:** the committee asked for a KXRT rules-date guard (KXRT-AVE
+  72/77/82/87 settle on Dec 21, the other rungs the Monday after wide release). It was implemented as
+  `skip_prefixes: ["KXRT"]` tested with `m.id.startswith(x)`. Market ids are `K:KXRT-…`, so the guard never
+  matches. P8-06 held KXRT-AVE, ZER and DUNE quotes in memory at death. P8-08 (same block) still holds
+  K:KXRT-AVE-45:Y, K:KXRT-ZER-80:N and K:KXRT-ZER-30:Y as of 05:40 UTC.
+- **Mechanism:** a guard that is written down but never fires. Both defects are filters with no test against a
+  real market record: the sports guard tested one subject-key shape, and the KXRT guard tested a string the
+  engine never produces.
+- **The rule:** for every exclusion you add (a series, a prefix, a subject shape), assert in the gate run that it
+  removed at least one live market, and print which. A filter that removes nothing on today's frames is either
+  unnecessary or broken. Find out which before you seat.

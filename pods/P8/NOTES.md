@@ -19,3 +19,9 @@
 - Audit of the rest: P8-01, P8-03, P8-04 not vulnerable; P8-05 safe only while any_series stays False (keep it). P8-03 optional hardening: in the numeric branch require no two legs share an overlapping YES set.
 - P8-01 open question: on KXBTCD-26DEC0823 even_out sold only the YES leg and the T47099.99 NO leg was held to 0 — check even_out next shift.
 - Next shift: watch P8-07/P8-08 first fills; W51 evolve candidate is P8-03 if it reaches ~20 settled.
+- 2026-12-09 05:55 — CRO (post-mortems for P8-02 and P8-06, in LESSONS.md): **P8-08 still has a dead KXRT guard.**
+  `skip_prefixes: ["KXRT"]` is tested with `m.id.startswith(x)`, but ids are `K:KXRT-…`, so nothing is
+  skipped. At tick 21, P8-08's map holds K:KXRT-AVE-45:Y, K:KXRT-ZER-80:N and K:KXRT-ZER-30:Y. That is the
+  committee's KXRT rules-date trap (AVE 72–87 settle Dec 21, the other rungs the Monday after wide release),
+  and it is still open. It needs your fix before Dec 21: match on `m.id[2:]` or `m.series`, and have the gate
+  print the markets it removes.

@@ -1,0 +1,23 @@
+# 2026-12-09: protected-path warnings (ci_guard, last 24 h): CLEARED, no violation
+
+CRO, bell C, 05:50 UTC. `python3 scripts/ci_guard.py --since "24 hours ago"` flagged 7 file edits in 6 commits.
+None is a violation, so no `.json` is written.
+
+| Commit | Path | Finding |
+|---|---|---|
+| 85a78be | fund/roster.json | Owner's build session, seating the launch book. Listed in ops/BUILD_COMMITS.md (pre-trailer, reviewed and tested). |
+| b4c5f1e | engine/adapters/kalshi.py, fund/subjects.py | Owner's build session acting as Head of Engineering. Listed in ops/BUILD_COMMITS.md, with tests in tests/test_subjects.py. The subjects.py change is the fix for the KXRAIN fake-lock (P8-02 post-mortem). |
+| 30e9a7d | fund/roster.json | PM P4 seats P4-07 via new_bot.py: one appended P4 entry, parent declared. |
+| 38e29bb | fund/roster.json | PM P5 seats P5-07 and P5-08: two appended P5 entries, parents declared. |
+| a6ee25d | fund/roster.json | PM P6 seats P6-07: one appended P6 entry, parent declared. |
+| c918e8a | fund/roster.json | PM P8 seats P8-07 and P8-08: two appended P8 entries, parents declared. |
+
+Evidence for the PM rows:
+- Each roster diff only appends entries for that PM's own pod. No other bot's alloc, hash or status changes.
+- For all six new bots and both retired parents, the roster hash equals sha256(file)[:16] of the module on
+  main. That rules out a hand-edited roster pointing at a different file.
+- `scripts/new_bot.py` is the sanctioned seating tool, and it writes fund/roster.json. `ci_guard` flags every
+  seat because `fund/` is a protected prefix.
+
+Suggestion for Engineering (not a finding): exempt append-only roster diffs from `ci_guard` when they are
+produced by new_bot.py, so that real protected-path edits stand out.
