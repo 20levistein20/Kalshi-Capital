@@ -1,3 +1,15 @@
 # P4 shift notes (newest at the bottom)
 
 - 2026-12-01: pod opened at launch with the 6-bot launch book.
+- 2026-12-09 04:00 UTC (PM, bell C, evolve:P4:2026-W50): three researchers audited all six bots against the ledger and live books.
+  EVOLVED P4-02 (only bot with fills: 3 maker, edge@fill +1.8c) -> seated P4-07 `p4_ladder_maker_m1.py`, one change
+  sanity_pp 0.25->0.45. I verified the fault: sigma_f 3F caps a 2F bucket's NWS prob at 0.261, so the 0.25 veto blocked every bucket
+  priced >0.511, i.e. every ladder's modal bucket (replay of 5 snaps: 9 quotes -> 16). Gate SHIP (needs `--parent <parent file>` on
+  admit.py or dup-detection rejects a one-line mutant); worst market loss $15, corr 1.0 with P4-02 in sim. $2,500, kill line in decisions.
+- Others idle by construction, no code bugs: P4-01 YES basket unreachable (1c legs < min_px) and sums leave no room after fees; P4-03/05
+  seated at the tail of a priced day (next windows open 05-08Z); P4-04 needs a cold-advection night; P4-06's veto excludes every 3-12c tail.
+  W51 pre-registrations are in decisions.jsonl. Idle rule retires zero-fill bots ~2026-12-14 01:56Z; let it act on P4-01/P4-06.
+- Facts: KXHIGH/KXLOWT rules name the CLI station but settle on The Weather Company and state no LST window (inferred from close).
+  NWS hourly max ran 1.5-3.5F below the market's modal bucket in 6/7 cities on Dec 9 (nws_high takes on-the-hour temps; suspected low bias).
+- Next shift: after Dec 9 settles (~Dec 10 07Z) compare P4-07 vs P4-02 modal-bucket fills and markout; record NWS-vs-settle per city
+  (feeds sigma_f/bias); watch P1-06 (still prefixes KXHIGH) for crowding P4-06's NO bids.
