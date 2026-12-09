@@ -28,3 +28,11 @@
   (pods/P4/research/2026-12-09-maker-width.md). New W51 candidate: P4-07 mutant with half 0.02 only.
 - Next shift: after ~Dec 10 07Z, get settled P&L and markout-to-settle for P4-02/P4-07 and NWS-vs-settle per city. If P4-07 is
   not clearly positive, the Monday evolve seats the half-0.02 mutant (`--parent P4-07`); if it is, move capital P4-02 -> P4-07 instead.
+- 2026-12-09 15:47 UTC (PM, bell C, regular shift): green, equity $99,989, room $4,986; no halved bots. Allocations unchanged (nothing settled).
+  Dec 10 ladders are listed and P4-07 is quoting again (2 fills: MIA B85.5 N3@0.65, B87.5 Y7@0.53, edge@fill +2.8c); the -$8.41 is open
+  Dec 9 inventory marked intraday, not realised. Researcher settlement-basis audit (pods/P4/research/2026-12-09-settlement-basis.md):
+  all 7 series settle on The Weather Company (weather.com/kalshi), not NWS CLI; no LST window stated; markets close 01:00 LST.
+  Dec 8 winners in settle_ledger.json (I re-checked AUS T56 = yes). CLI values NOT obtained: this sandbox blocks weather.gov/IEM.
+- Next shift: Dec 9 settles ~Dec 10 07Z; run the P4-07 vs P4-02 settled comparison planned above. Settled winners must be found by
+  probing tickers with get_market (search/event_odds drop settled events; bracket parity varies by city/day). The NWS-vs-settle
+  bias can only be measured forward from ctx.ext nws_<city> (no archive reachable), so record nws_high at D-1 per city each shift.
