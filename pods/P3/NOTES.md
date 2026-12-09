@@ -17,3 +17,4 @@
   - Re-check P3-05 `evs`/`pers` on 12-12. It must fill by day 5.
   - Count P3-06 fills. If it still has 0 by 12-11, consider retiring it rather than waiting.
   - Track P3-01's fills toward 40.
+- Ops: `dispatch done` without `--id` closed P4's claim by mistake, writing a duplicate record with P3's notes. Re-closed P3 with `--id`. Flagged in research/notes/dispatch-done-id.md. From now on, always pass `--id`.
