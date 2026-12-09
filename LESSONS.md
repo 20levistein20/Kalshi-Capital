@@ -54,3 +54,5 @@ Entries are mechanisms, not stories. Newest at the bottom.
 - Sports markets close ~48 h after the game; `exp` (expected expiration) is when the outcome is known.
 - No live structural arbs were seen at seed time (KXFEDDECISION, awards buckets, shutdown ladders):
   arb bots start as measurement and must not force trades.
+
+- 2026-12-09 — One event is not one quantity. KXRAIN-<date> lists a market per city with the same strike; a ladder built by event pairs Austin with West Palm Beach. A ladder needs distinct strikes on one measured thing. (Risk code fixed; strategies that group by event must check it themselves.)

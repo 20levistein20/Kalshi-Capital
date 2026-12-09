@@ -7,3 +7,7 @@
 - **The cause:** these are two different cities, not one ladder. `fund/subjects.py::subject_key` falls back to `E:<event>`, so every city in a KXRAIN-<date> event shares one subject and one strike (>0).
 - **The risk:** both legs lose if West Palm Beach stays dry and Austin rains. The same collision likely applies to KXRAINWKND, KXRAINCHRISTMAS, KXSNOWCHRISTMAS, KXSNOWNYE, KXPRECIP* and KXSNOWDAYS.
 - **Ask:** the PM decides on the strategy side. This is flagged for the Head of Engineering, since subjects.py is engine/risk code. It is not a kill: no idea kill condition has fired.
+
+## 2026-12-09 — Head of Engineering: multi-city collision fixed in the risk code
+- `fund/subjects.py::min_payout` now refuses to treat two different markets with the identical strike as one number line (KXRAIN-<date>-WPB vs -AUS). Before the fix the WPB YES + AUS NO pair scored a guaranteed $1 payout, so the sizing gate saw no risk; it now sizes it as two independent legs (test: tests/test_subjects.py).
+- The strategy side is still P8's: `p8_ladder_order` groups these markets as a ladder and will keep finding a fake "monotone" edge there. Fix it in this week's evolve (skip any ladder in which two markets share one strike) and re-gate; the same check belongs in any bot that builds ladders by event.

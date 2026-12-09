@@ -128,6 +128,16 @@ def min_payout(legs):
     same_quantity = len({m.get("series") for m in ms}) == 1 or (len({m.get("und") for m in ms}) == 1 and ms[0].get("und"))
     if same_quantity and game_code(ms[0].get("event")):     # sports: one team's line / one player's stat only
         same_quantity = len({(m.get("series"), entity(m)) for m in ms}) == 1
+    if same_quantity and all(_numeric(m) for m in ms):
+        # two different markets with the identical strike measure different things (KXRAIN-<date>-WPB vs -AUS:
+        # one event, one series, a city per market), so they are not points on one number line
+        sig = {}
+        for m in ms:
+            st = m["strike"]
+            k = (st.get("type"), st.get("floor"), st.get("cap"))
+            if sig.setdefault(k, m["id"]) != m["id"]:
+                same_quantity = False
+                break
     if same_quantity and all(_numeric(m) for m in ms):      # one number line only if every leg measures the same thing
         pts = set()
         for m in ms:

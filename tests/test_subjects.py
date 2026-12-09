@@ -71,3 +71,13 @@ def test_path_dependent_series_have_no_underlying():
     from engine.adapters.kalshi import _und
     assert _und("KXBTCD") == "BTC" and _und("KXBTC") == "BTC" and _und("KXINXU") == "SPX"
     assert _und("KXBTCMAXMON") is None and _und("KXINXMAXY") is None
+
+
+def test_same_strike_different_markets_are_not_one_line():
+    """KXRAIN-<date> lists one market per city with the same strike (>0): YES WPB + NO AUS is not a hedge."""
+    from fund.subjects import min_payout
+    st = {"type": "greater", "floor": 0.0, "cap": None}
+    wpb = {"id": "K:KXRAIN-26DEC08-WPB", "event": "K:KXRAIN-26DEC08", "series": "KXRAIN", "strike": dict(st), "mx": 0}
+    aus = {"id": "K:KXRAIN-26DEC08-AUS", "event": "K:KXRAIN-26DEC08", "series": "KXRAIN", "strike": dict(st), "mx": 0}
+    legs = [(wpb, "Y", 1.0, 0.05), (aus, "N", 1.0, 0.79)]
+    assert min_payout(legs) == 0.0           # both can lose: WPB dry and Austin wet

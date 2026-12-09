@@ -234,17 +234,35 @@ def discover_far(cfg, now, http=http_json):
     return {"tickers": [t for _, t in best[: u["discovery_keep"]]], "pages": pages, "seen": seen, "truncated": bool(cursor)}
 
 
+def _pmap(u, fn, items):
+    """fn over items on a small thread pool, results in order. The process-wide token bucket in
+    engine/http.py still caps the request rate; the pool only hides round-trip latency."""
+    items = list(items)
+    workers = max(1, int(u.get("http_workers", 6)))
+    if workers == 1 or len(items) < 2:
+        return [fn(x) for x in items]
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=min(workers, len(items))) as ex:
+        return list(ex.map(fn, items))
+
+
 def _by_tickers(u, tickers, http, stats, key):
     raw = {}
-    for i in range(0, len(tickers), 100):
+
+    def one(i):
         try:
-            j = _get(u, "/markets", {"tickers": ",".join(tickers[i:i + 100]), "limit": 1000}, http)
-            stats["requests"] = stats.get("requests", 0) + 1
-            for m in j.get("markets") or []:
-                if m.get("ticker"):
-                    raw[m["ticker"]] = m
+            return _get(u, "/markets", {"tickers": ",".join(tickers[i:i + 100]), "limit": 1000}, http)
         except HttpError:
+            return None
+
+    for j in _pmap(u, one, range(0, len(tickers), 100)):
+        if j is None:
             stats[key] = stats.get(key, 0) + 1
+            continue
+        stats["requests"] = stats.get("requests", 0) + 1
+        for m in j.get("markets") or []:
+            if m.get("ticker"):
+                raw[m["ticker"]] = m
     return raw
 
 
@@ -437,12 +455,19 @@ def parse_orderbook(j, levels=5):
 def fetch_orderbooks(cfg, tickers, http=http_json, levels=5):
     u = cfg["universe"]
     out, errs = {}, 0
-    for t in tickers:
+    tickers = list(tickers)
+
+    def one(t):
         try:
-            j = _get(u, f"/markets/{t}/orderbook", {"depth": levels}, http)
-            out["K:" + t] = parse_orderbook(j, levels)
+            return parse_orderbook(_get(u, f"/markets/{t}/orderbook", {"depth": levels}, http), levels)
         except HttpError:
+            return None
+
+    for t, ob in zip(tickers, _pmap(u, one, tickers)):
+        if ob is None:
             errs += 1
+        else:
+            out["K:" + t] = ob
     return out, errs
 
 
@@ -465,29 +490,39 @@ def parse_trade(tr):
 def fetch_trades(cfg, min_ts, http=http_json, tickers=None):
     """Prints since min_ts: the global tape (paged), or per ticker when given. Returns (prints, stats)."""
     u = cfg["universe"]
-    prints, stats = [], {"pages": 0, "truncated": False}
     targets = [None] if not tickers else list(tickers)
-    for t in targets:
-        cursor = ""
-        for _ in range(u.get("trades_pages_per_market", 3) if tickers else u.get("trades_max_pages", 12)):
-            q = {"limit": 1000, "min_ts": int(min_ts)}
-            if t:
-                q["ticker"] = t
-            if cursor:
-                q["cursor"] = cursor
-            try:
-                j = _get(u, "/markets/trades", q, http)
-            except HttpError as e:
-                stats["err"] = str(e)[:120]
-                break
-            stats["pages"] += 1
-            for tr in j.get("trades") or []:
-                p = parse_trade(tr)
-                if p and p["ts"] > min_ts:
-                    prints.append(p)
-            cursor = j.get("cursor") or ""
-            if not cursor:
-                break
-        else:
-            stats["truncated"] = True
+    prints, stats = [], {"pages": 0, "truncated": False}
+    for got, st in _pmap(u, lambda t: _trades_one(u, t, min_ts, http, bool(tickers)), targets):
+        prints.extend(got)
+        stats["pages"] += st["pages"]
+        stats["truncated"] = stats["truncated"] or st["truncated"]
+        if st.get("err"):
+            stats["err"] = st["err"]
+    return prints, stats
+
+
+def _trades_one(u, t, min_ts, http, per_market):
+    prints, stats = [], {"pages": 0, "truncated": False}
+    cursor = ""
+    for _ in range(u.get("trades_pages_per_market", 3) if per_market else u.get("trades_max_pages", 12)):
+        q = {"limit": 1000, "min_ts": int(min_ts)}
+        if t:
+            q["ticker"] = t
+        if cursor:
+            q["cursor"] = cursor
+        try:
+            j = _get(u, "/markets/trades", q, http)
+        except HttpError as e:
+            stats["err"] = str(e)[:120]
+            break
+        stats["pages"] += 1
+        for tr in j.get("trades") or []:
+            p = parse_trade(tr)
+            if p and p["ts"] > min_ts:
+                prints.append(p)
+        cursor = j.get("cursor") or ""
+        if not cursor:
+            break
+    else:
+        stats["truncated"] = True
     return prints, stats
