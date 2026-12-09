@@ -36,3 +36,11 @@
 - Next shift: Dec 9 settles ~Dec 10 07Z; run the P4-07 vs P4-02 settled comparison planned above. Settled winners must be found by
   probing tickers with get_market (search/event_odds drop settled events; bracket parity varies by city/day). The NWS-vs-settle
   bias can only be measured forward from ctx.ext nws_<city> (no archive reachable), so record nws_high at D-1 per city each shift.
+- 2026-12-09 21:00 UTC (PM, bell C, regular shift): green, equity $99,986, room $4,983; no halved bots; allocations unchanged, no retirements.
+  Dec 9 inventory at the 20:28Z mid (eastern ladders decided): P4-07 -$6.88, P4-02 -$3.42, almost all from one Miami bucket each
+  (P4-07 sold MIA B85.5 YES at ~0.62 vs fair 0.59 and it won). This is noise on 7 city-days. Judge the makers on markout and calibration over Dec 9-14.
+  Found: the market's lead bucket sits 1-2F above the hourly METAR max in 4/7 cities (MIA obs 84, priced 85-86 at 0.99) and 0-2.5F
+  above D-1 nws_high in 7/7. The CLI max catches peaks between hourly reports. P4-05's floor stays conservative; P4-06's bias_f +1 may be too small.
+  P4-05: 0/67 Dec 9 dead-bracket observations had a YES bid >= 2c, so there was no opportunity (not a fault). Forward ledger started: pods/P4/research/nws_obs_forward.json.
+- Next shift: after Kalshi settles Dec 9 (~Dec 10), fill settled_bucket in nws_obs_forward.json (get_market on the leads above),
+  compute gap = settle - nws_high and settle - obs max, add a D-1 nws_high row for Dec 11. If the mean gap is >= 1.5F over >= 10 city-days, W51 P4-06 mutant bias_f 1.5.
