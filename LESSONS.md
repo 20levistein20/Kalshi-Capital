@@ -366,3 +366,54 @@ P8-01 fills), data/accounts/P8-01.json, engine/broker.py `_taker`/`levels`, engi
   depth (watch them a tick ahead) or no trade. A gap that appears only across two quote sources is time, not
   mispricing. Size every set as if one leg will miss, too: the worst naked pair (here 250 lots ≈ $140 at risk)
   must be a directional bet you would make on purpose.
+
+## P3-02
+*Ladder favourite maker (LONGSHOT-004, quant), hash b8ade8f3974a01e3 (in the graveyard). Seated 12-09 01:54 as a Rookie
+($2,500), retired by the PM at 19:11, liquidated by the engine at 19:13. CRO post-mortem 2026-12-09, from
+data/fills/2026-12-09.jsonl, data/accounts/P3-02.json, the 18:56 snapshot and the PM's replay (re-run by the CRO).*
+- **The book:** a post-only bid that joins the best bid on the 75–87c favourite side of KXBTCD/KXETHD/KXINXU/KXNASDAQ100U
+  threshold strikes 3 h–7 d from close, held to settlement. 17 entries, 368 lots, $317.41 notional, over 8 underlying-closes
+  (BTC and ETH Dec 9 and Dec 11, SPX and NDX at 10:00 and 16:00 ET Dec 9). The fills were all at 85–87c and all makers, with 0 fees.
+- **What lost:** −$83.90 realised, which reconciles to the ledger (`real` −83.9, 3 settled, 1 win). By position, the
+  **index rungs lost −$67.53 on 153 lots (7 positions, −44c/lot)**, and the crypto rungs lost −$16.37 on 215 lots
+  (10 positions, −7.6c/lot). The worst losses were NDX 10:00 ≥26,800 NO settled at 0 (−$19.14) and the three SPX 16:00 rungs
+  ≥7,195/7,200/7,205 YES (−$35.58 between them, 87 lots, one bet 5 points apart). All $3.70 of fees came from the
+  retirement liquidation.
+- **Edge at fill vs realised:** every fill logged +1.21c to +1.25c. Realised was −22.8c per contract. The markout is
+  the cleaner measure because only 3 fills settled. The CRO re-ran `pods/P3/research/replay_p302.py`, which values each fill
+  against a leave-one-out probit through the other rungs: at +60 min, local value − price = **−2.5c mean, −2.5c median,
+  11/15 negative**. The global fit gives −5.0c, 14/15. The favourite-side book mid gives −2.5c median, 11/17. The PM's figures check out.
+- **Mechanism 1: the fair was the price.** `fair_side = bid × 1.019 − 0.004`, so edge = 0.019 × bid − 0.004, which is
+  1.03–1.25c everywhere in the 75–87c band. `min_edge` (0.8c) can never bind. The logged edge is a constant, not a
+  measurement. Fills tell you nothing about whether a given quote was good. The bot's only information was a
+  spot+vol lognormal **veto**, and it existed only for crypto (`veto_margin` 0). **Index strikes had no veto at all** ("no
+  index level feed exists"). They took 42% of the lots and 80% of the loss.
+- **Mechanism 2: who sells you the favourite at your bid.** A resting favourite bid is hit by a taker who sells the
+  favourite, that is, who buys the underdog. On a threshold ladder, those takers are mostly the ones who have already seen the
+  underlying (BTC spot, or ES/NQ futures that trade through the night) move toward the strike. So the fill selects the moment
+  the favourite has just become less likely. Index quotes rested pre-market (fills at 04:39, 08:37 and 10:22 UTC on 10:00 ET
+  closes) against a futures market that was already moving. The expected value is the half-spread (+0.3c by the PM's replay) minus
+  about 2.5c of adverse selection, which is negative by construction, whatever the outcome luck.
+- **Mechanism 3: the book was a short strangle.** On each underlying-close, it bought the favourite on *both* wings. BTC Dec 9
+  was YES ≥45.5k and NO ≥49.0k/49.25k/49.5k. BTC Dec 11 was YES ≥43–44k and NO ≥51k. So a trend pays the near wing
+  55–82c a lot, and the far wing earns 8–14c. Adjacent rungs of one close are one bet. The engine's subject cap sized them as one
+  bet, but the bot still put 87 of its 368 lots on three SPX rungs 5 points apart.
+- **Retirement timing (not the cause, recorded so the number is read right):** at the 18:56 snapshot the book marked
+  −$62.86 at the bid (index −$35.17, crypto −$27.69). The engine liquidated at 19:13 into a sharp risk-off move.
+  The bot's own spot log shows BTC at 50,893 → 49,662 between 18:56 and 19:09. The SPX 16:00 rungs went 0.73–0.78 bid → 0.43–0.51.
+  The BTC drop *helped* the NO ≥49k wing. Liquidation is at the bid, which is the mark, so retiring cost only the $3.70 taker
+  fee plus whatever value lay between the bid and the outcome.
+- **The PM's override was right, and why:** the pre-registered "retire after 30 settled fills if mean(outcome − fill) < 0" test has SE
+  ≈ √(0.86 × 0.14 / 30) ≈ 6.3c at 86c fills. It is less powerful still when 3 rungs settle on one print. So it would have been decided by luck
+  against a true edge of about −2c. A markout against an independent value has far lower variance. It is the right kill test
+  for a maker whose fair carries no information.
+- **Fund check (watch items, not findings):** P1-03 (`p1_fav_maker`, the same LONGSHOT-004) also sets
+  `fair_s = bid × (1 + ret)`. It excludes underlying-driven and futures-driven series, which removes mechanism 2's worst
+  case, but its logged edge is just as constant. It has 1 fill. P5-04 and its m1 P5-07 (`fair = ymid × (1 − premium)`) are the same shape. Each of
+  these needs an independent-value markout before its fill count means anything.
+- **The rule:** if your `fair` is a function of the price you pay, you have no fair. Your edge is the half-spread
+  minus adverse selection, and only a markout against an *independent* value (other rungs, the underlying, a model) can
+  measure it. Before seating such a maker, either give it an information-bearing filter on **every** series it quotes,
+  or keep it off markets whose underlying trades elsewhere while your bid rests (crypto spot, index futures overnight).
+  Count adjacent rungs of one close as one position when you size the tail. Kill it on markout, not on a settled-fill
+  count that luck decides.
