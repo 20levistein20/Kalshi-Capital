@@ -23,3 +23,9 @@ those groups is not a lock. The mutant (`m.id.split(":",1)[-1]` or `m.series`) r
 (10 events, series KXRT only) in the 10:17 snapshot and nothing else. It is written and waiting; P8 seats it with
 `--parent P8-08` and retires P8-08 the shift after this lands. If it has not landed by Dec 18, P8 retires P8-08
 rather than carry the trap into Dec 21.
+
+**Update 2026-12-09 10:55 UTC (bell C rework shift).** Urgency for P8 is lower than stated above: the live Kalshi
+records show every KXRT-AVE rung closes and expires 2026-12-21T15:00Z (the "Dec 21" and "Monday after wide release"
+wordings are the same instant for a Dec 18 release), so P8-08's dead guard is not carrying a broken lock. P8 dropped
+`p8_sweep_maker_m2.py` (recoverable from commit 64112a8) and keeps P8-08. The gate defect itself is unchanged and
+fund-wide: every pod's second evolution of one line will hit it.
