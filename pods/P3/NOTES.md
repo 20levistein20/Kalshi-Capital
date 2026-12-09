@@ -43,3 +43,10 @@
   - The seat is still free. CRYPTOVOL-004 is still blocked: no index feed in config/fund.json ext. Raise it with Engineering via the Bazaar.
   - Check P3-02 and P3-06 after the Dec 9 22:00Z / Dec 11 settles.
   - P3-05 evs/pers on 12-12.
+
+## 2026-12-09 12:30 UTC — PM Ilse Varga, bell A, shift:P3:2026120912
+- Pod green ($100,017, +$16.6 life, rank 3, room $4,987). P3-04 +$62.6 on 83 fills / 40 settled; P3-02 and P3-06 have nothing settled yet. No halves, no ladder action. Allocations were changed today, so I left them alone.
+- Job: tested whether index brackets can be priced off the same-close KXINXU/KXNASDAQ100U ladder, the way P3-04 prices crypto, which would unblock CRYPTOVOL-004 without a feed. The identity is exact in the live rules, but the anchor is too loose: the threshold rungs at a bracket's edges give a 17c (S&P) to 39c (NDX) fair band, against bracket books 1–7c wide. 0 snapshot prints passed P3-04's filter. **Did not open CRYPTOVOL-005.** Write-up: research/notes/index-sibling-identity.md; script: pods/P3/research/index_sibling_study.py (re-ran it myself).
+- Caveat: all 31 snaps are outside US cash hours. Next shift that falls in RTH (14:30–21:00Z): re-run the script. The reversal thresholds are in the note.
+- Untested lead: near-money index BRACKET books (1–4c, ~6k lots) are tighter than the threshold rungs. The reverse identity (Σ brackets above K = T(>K)) could price CRYPTOVOL-004's wide KXINXU rungs with no external feed. Worth one researcher.
+- Carry-overs: check P3-02 and P3-06 after the Dec 9 22:00Z / Dec 11 settles; retire P3-06 on 12-11 if fills are still ~0; P3-05 evs/pers on 12-12; the seat is still free.
