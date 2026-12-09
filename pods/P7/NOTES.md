@@ -38,3 +38,13 @@
 - `submit_forecast.py` cuts `why` at 400 chars; P7-06's whys were ~1,100 and got truncated. Tell forecasters to keep `why` ≤ 400.
 - Dates: Dec 15 Academy shortlists (reprice LEE/POS, doc legs) and P7-04 retire-or-rebeat decision (ELAN ladders pass progress 0.25 ~Dec 15-16); Jan 6-7 last shift for P7-06 pre-embargo exits (BEE Prime early access Jan 9, both wide Jan 15); Jan 7 last day for GG legs (72 h before Jan 10).
 - Next shift: refresh before 19:58Z; P7-03 check for new KXSTOPGAPLEN/CR events after Dec 11; consider whether P7-04's ELAN-4 and other KXGRAMMYCOUNT legs merit an Engineering request to add "KXGRAMMYCOUNT" to the frame (only ~1 week of eligibility left, so probably not).
+
+## 2026-12-09 — regular shift (bell A, ~18:10Z)
+- Refreshed all four forecasters (3 subagents; P7-03 checked by the PM), all expire 00:19Z. P7-05: POS 0.75, SOP 0.37, LEE 0.32 (conf 0.25), NEL-LAB 0.57 (conf 0.35), BOX-YOU 0.42 (conf 0.25). P7-06: BEE 60/65/70 = 0.66/0.52/0.37, CHI 65/70/75 = 0.51/0.42/0.30. P7-04: ELAN-5 0.35. P7-03: empty. Expect no trades from any of them: every leg sits within ~0.10 of its book.
+- Mechanics worth knowing (engine/forecast_trader.py): conf < 0.3 is dropped; a trade needs edge after fees >= 0.05/conf (0.17 at conf 0.3, 0.14 at 0.35). At the honest conf our forecasters give, trades only happen on big mispricings, which is the intended hygiene. Do not inflate conf.
+- New supply screened: KXGGCOUNT-10JAN27 (Globe win-count ladders, listed ~Dec 8, in frame via the KXGG prefix). The ladders are consistent with their own KXGGWINNER legs; no forecast. Possible future edge: WHN-1 (0.82/0.91) vs ~0.93 implied by Malkovich's actor leg (0.83/0.84) — outside the 0.20–0.80 band, so not a forecaster trade.
+- Correlation: La Bola Negra = The Black Ball. Its Drama/Non-English/Director/Screenplay/Song/Supporting legs, LBN-2/3/4 and the Oscar BLA/JAV legs are one subject.
+- P7-04: ELAN-5 leaves eligibility ~Dec 13 (not Dec 15–16). Decision logged: retire at the first shift on/after Dec 13 unless a rebeat with real supply is found. Other Grammy count ladders exist but are below vol24 25 (not in frame).
+- P7-06: CHI world-premiered in Lagos Dec 8; reactions may leak before the Jan 12 LA premiere. RT has two Beekeeper pages (/m/the_beekeeper_2 and /m/the_beekeeper_2_2027): confirm which settles. BEE-60 vol24 is exactly 25 (may drop out of the frame).
+- Unverified, for whoever covers KXWORDOFTHEYEAR (not P7's trade): a Smithsonian article lists M-W's 2026 word as "doomscrolling" (not a listed leg); M-W's own page still showed 2025 at 01:28Z.
+- Next shift: refresh before 23:19Z; P7-03 watch for post-Dec 11 CR events; on/after Dec 13 retire P7-04 (`scripts/retire.py`) or rebeat it.
