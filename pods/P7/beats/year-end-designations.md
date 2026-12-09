@@ -104,3 +104,10 @@ election or another political horse race. Forecast the designator's habits, not 
   until the checklist is fixed.
 - The sample is tiny: each event is one outcome. Report the independent events count beside every
   Brier figure.
+
+## 2026-12-09 — early fold into the Grammys (PM decision, decisions.jsonl)
+This beat had zero eligible legs on Dec 9, so P7-04 now also forecasts **Grammy legs only** (KXGRAMMY*,
+KXGRAMMYCOUNT*, KXGRAMAOTY, KXGRAMBNA) under `beats/awards-season.md` (slots and rules, precursor class, clamp,
+conf). Oscars and Golden Globes stay with P7-05. Grammy legs settle Feb 7-8, 2027: outside the 21-day window,
+so exits are by fresh forecast at the bid, not by settlement. Same-artist legs (e.g. Ella Langley's SOTY and
+her win-count ladder) are one subject and must stay coherent.
