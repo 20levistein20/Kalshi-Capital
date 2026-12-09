@@ -11,3 +11,19 @@
   around TSA's morning publication. Live 04:47Z reads: KXTSAW-26DEC06-A2.35 0.47/0.49 vol24 588;
   KXTSAD-26DEC01-T2200000 0.48/0.55 vol24 1,113. Gate SHIP (fast), 0 synthetic fills (no TSA series in the
   sim). Needs Engineering to add KXTSAD and KXTSAW to universe.series_by_pod P2 before seating. Not seated.
+
+## 2026-12-09 03:30 UTC — PM, bell A, evolve:P2:2026-W50
+- DEFERRED the weekly evolution: bots are ~1.5 h old, 7 fills, 0 settled, ranking a 0.0 tie. A mutant now only
+  adds a DSR trial. Instead three researchers audited all six bots against the live book; W51 mutants and their
+  seating rules are pre-registered in decisions.jsonl (P2-01 jump_frac 0.5->2.0 first, then P2-03 ask_off 0.01->0.02).
+- Verified: `ctx.tick` only advances on slow ticks (runner.py ~130; ticks.jsonl n=15 all through 03:0xZ), so
+  every `*_ticks` hold is 15x longer than it reads. P2-01 has 0 resting orders: its jump guard ($50 BTC / $2.50
+  ETH per 2 min, inside 1-sigma noise) pulled both coins to tick 24-25 (~5 h). Flagged in research/notes/tick-unit-P2-audit.md.
+- Researcher findings, not yet checked by me: P2-03's NO quote sits at mid (lean cancels ask_off), its flow guard
+  needs 14+ one-way prints to fire; P2-02 has ~1 eligible strike per tick (exp = call + ~14.6 d, so
+  max_settle_days 20 binds 5.4 d out); NWS highs ran 1.5-3.5F below the market's modal bucket in 6/7 KXHIGH
+  cities on Dec 9 and P2-05's nws_gap blocks the most liquid DEN/LAX buckets; P2-04's KXTSAD leg only quotes
+  same-day while the count is being made (fill 21:54 ET, intended).
+- Next shift: after Dec 9 KXHIGH settles (~Dec 10 20:00Z) record NWS-vs-settle error per city (drives P2-05/06
+  rules); by 12-16 count P2-01 filled contracts; if P2-01 is still at ~0 orders on day 2, consider retiring it
+  rather than waiting a week, since the code cannot quote.
