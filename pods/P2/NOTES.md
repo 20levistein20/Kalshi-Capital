@@ -87,3 +87,15 @@
   S&P tails had 6-21 contracts ahead. A rework = S&P-led, guard in realised sigma, holds in wall-clock seconds, skip if queue > N x 24h prints.
 - Next shift: add 17:00Z/21:00Z results to index_tail_results.json and rerun (settled-tail count); Dec 9 KXHIGH NWS-vs-settle after
   ~Dec 10 20:00Z; CHWY/COST settlements -> P2-03 markout; WCBB MAKER-005 markout vs last snap <= 1 h pre-tip once tonight's snaps exist.
+
+## 2026-12-09 17:49 UTC — PM, bell C, regular shift
+- Ladder green (equity $99,986, room $4,986, rank 2); no halved bots; P2-03 has the pod's whole loss: CHWY call settled 4/4 YES vs its NO book (-$13.04).
+- Researcher built pods/P2/research/mention_calib.py (+ mention_results.json, mention_calib.md; I reran it and spot-checked CBRL-HEAD/DOCU-IRIS results
+  via get_market). 6 settled calls, 20 band strikes: gap mid − YES rate −5.1c ± 9.3c clustered (−0.7c ex-CHWY). CHWY 4/4 had p=0.14 at its own mids. KEEP P2-03.
+- DEFECT to scope: P2-03's call_day is the ticker date; CBRL-26DEC08 actually closed Dec 2 18:52Z (call 6 days early). In such a series the bot quotes
+  into the live call. Also: replays of P2-03 must use fund/roster.json params (max_settle_days 20, not the file's 14).
+- Index tails: added 17:00Z results (6, all fetched); replay now 10/10 settled quoted tails, cheap side never in the money.
+- Ticker date vs actual close, 6 settled events (mention_results.json close_time): 5 match (close on the date or ~00:40Z next day for
+  after-close calls), CBRL is the 1 mismatch. Next shift: extend that check as calls settle and, if mismatches recur, write a mutant
+  that also skips events whose any strike has closed/finalized or whose vol spikes (live-call proxy); 21:00Z index results; COST/ORCL/CIEN calls
+  Dec 10 -> P2-03 per-call settlement markout; WCBB MAKER-005 markout tonight; KXHIGH Dec 9 NWS-vs-settle after Dec 10 20:00Z.
