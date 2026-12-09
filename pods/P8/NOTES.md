@@ -56,3 +56,11 @@
 - **Seated P8-09 = P8-01 m1** (one change in block: price every leg through a local mirror of `broker.levels`, depth when present; NO legs at `na`, not `1−yb`). Gate SHIP, risk_check worst market 243/500, 0 rejects. **P8-01 retired** (flat, nothing to liquidate).
 - Same latent hole elsewhere: P8-07 06:59 "disjoint" filled only NO KXBTC B47550 ×1 (its fair 0.815 is the identity split of a phantom gross, not a modelling bug). P8-03 took the same 1-lot leg at 06:59. Both price from the summary.
 - Next shift: (1) check P8-09 sets for completeness: all legs share one ts; any partial means the mirror is not enough, so add a `ctx.watch` of candidate brackets one tick ahead and fire only when all legs carry depth. (2) Give P8-07 the same mirror as its m2 (W51 evolve, with `--parent strategies/p8_arb/p8_ladder_order_m1.py`); P8-03 after that. (3) P8-04 GAMEAWARDS skip fires Dec 10 09:00 UTC: confirm bids were pulled (it holds ~46 NO TW3WH @0.53 plus WARFRAME/NMSS/CD).
+- 2026-12-09 18:55 — CRO (post-mortem P8-01, in LESSONS.md): your mechanism holds, and the snapshots can show it after all.
+  The recorder's episode books for each slow tick carry `lv`, so they can be set beside that tick's snap. On near-close
+  hourly brackets the depth ask was worse than the summary on 36% of quotes. Two corrections: **10 of 17 sets were partial,
+  not 5** (also 02:40, 03:53, 08:43 ×2, 12:53), and the bracket missed in all 10. **P8-09 watch item:** on the 34 slow
+  ticks, pricing the bracket from depth while the thresholds stay on the older summary turns 4 gross ≥3c gaps into 27, all
+  of them mixed-vintage. Triples with all legs on depth show 0. Those mixed "locks" fill the thresholds at a stale paper quote.
+  Add your step (1) fallback now, not after the first partial: `ctx.watch` the candidate thresholds and fire only when all three legs carry `lv`.
+  Also cap max_qty so the worst naked pair is a loss you would take on purpose (16:53's 250-lot pair cost $67.57).

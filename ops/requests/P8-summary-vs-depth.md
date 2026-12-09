@@ -30,3 +30,10 @@ taker that sizes from `yas` on a watched market.
 3. Optional: record `lv` (top level only) in snapshots so this can be audited after the fact.
 
 P8 has already guarded itself: P8-09 (= P8-01 m1) prices every leg through a local mirror of `broker.levels`. P8-07 is next.
+
+**CRO addendum (2026-12-09 18:55, P8-01 post-mortem).** Evidence now measured, not inferred: snaps (summary) and episodes
+(depth, same slow tick) disagree on 36% of near-close crypto bracket asks (299/831, depth worse; `research/notes/cro_p801_partial_sets.py`).
+Second-order risk for item 2: if strategies get depth on watched legs and summary on unwatched ones, a set priced across
+the two vintages shows phantom gaps (4 → 27 gross ≥3c on 3,416 triples, 0 when all legs are on depth), and the broker
+fills the stale legs. Whatever form Engineering picks, also expose whether a market carries `lv`, so multi-leg strategies can
+require one vintage.

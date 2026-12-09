@@ -320,3 +320,49 @@ data/fund/graveyard.json, a rerun of both bots' real `start_of`/`ladders`/`on_ti
   until the replay quotes. Before seating anything with a time window, use snapshots to print (i) which branch bound, per series,
   and (ii) in-window markets by hours-to-event. A replay that "produces some quotes" can be a lucky subsample, and it does not
   validate the window.
+
+## P8-01
+*Bracket vs threshold lock (STRUCTARB-002, quant taker), hash 0f04fa6690c82941 (in the graveyard). Seated 12-09 01:56 as a
+rookie ($1,250), retired by the PM 18:32 as superseded by its m1 P8-09. CRO post-mortem 2026-12-09, from data/fills (all 67
+P8-01 fills), data/accounts/P8-01.json, engine/broker.py `_taker`/`levels`, engine/fetch.py, and a same-tick comparison of the
+34 slow-tick summaries (data/snaps) with the depth books the recorder kept for those ticks (data/episodes). Script:
+`research/notes/cro_p801_partial_sets.py`.*
+- **The book:** three-leg taker locks on one number listed twice: a KXBTC/KXETH hourly bracket against two KXBTCD/KXETHD
+  thresholds at its floor and cap (`bracket + above(cap) − above(floor)`). All three orders in one tick at limit = the summary
+  quote, size `min(max_qty 250, ½ × summary size of every leg)`; a set left uneven is evened out at the bid next tick.
+  Live 16.6 h: 17 sets, 67 fills, **realised −$40.34 after $32.60 fees**.
+- **What lost:** **10 of 17 sets were partial, not 5.** The PM's count starts at 14:44; partials also hit at 02:40, 03:53,
+  08:43 (two) and 12:53. In 10/10 the missing leg is the bracket; in the 7 full sets the bracket filled every time. The
+  ledger splits cleanly: 7 full sets **+$23.73** (each paid its locked amount); 10 partial sets **−$64.07**. Nine of the
+  partials were small (4–93 lots) and netted +$3.50 after even-out. One did all the damage: **16:53 KXETHD-26DEC0912,
+  250 lots** (max_qty), T1509.99 YES @0.44 + T1504.99 NO @0.11, bracket B1507 missing, sold 2 min later at 0.30 / 0.02,
+  **−$67.57**.
+- **Edge at fill vs realised:** the bot booked +2.5c/contract of edge at fill (`edge_sum` 40.07 over 1,573). It realised
+  −2.6c/contract. Full sets did exactly what the identity promised. The whole gap is the partials.
+- **Mechanism (verified, not only inferred):** a fast tick re-quotes the whole universe first (`fetch_light`). Only then
+  does it fetch top-5 depth `lv` for markets any bot holds, rests in or watches (P3's bracket makers watch the crypto
+  brackets). The broker fills from `lv` when it exists. The strategy priced from the summary. When the depth ask is above the
+  summary ask, `_taker` hits `px > limit` and `break`s: no fill, no reject, and the strategy never knows. The same-tick
+  check shows how often the two sources disagree: on 461 hourly-bracket observations within 1 h of close, **the depth
+  ask was worse than the summary ask on 36% of quotes** (299/831; 1c on 141, 2c on 63, ≥3c on 95). Every one of those
+  is a silent miss for a leg priced 1–6c inside its own fair. The reverse shows in the fills: at 12:42 the B49250 YES leg
+  walked four depth levels, 0.12→0.15, *under* a summary limit of 0.15.
+- **Why the missing leg is the expensive one:** without the bracket, the two threshold legs are a short (or long) of
+  exactly that bracket. The bracket leg's ask rose between the two fetches because the underlying moved against that pair: into the bracket
+  for a YES-bracket set, out of it for a NO-bracket set. So the leg misses precisely when the remaining pair is losing. That is adverse selection built into the plumbing. The 16:53 set
+  shows it: ETH moved into 1505–1510, and both threshold legs fell together.
+- **The m1 (P8-09) fixes the miss but opens a worse hole (watch item).** Pricing the bracket from depth while the
+  thresholds stay on the older summary means one set is priced from two vintages. On the 34 slow ticks (3,416
+  bracket/threshold triples): **summary-only shows 4 gross gaps ≥3c; the broker view (depth where attached) shows 27, all 27
+  mixed-vintage** (bracket on depth, thresholds on summary); the 105 triples with all three legs on depth show **0**.
+  The new "locks" are the clock: a fresh bracket against threshold quotes tens of seconds old, which the paper broker then
+  fills at the stale summary. That P&L would not exist live. Treat any P8-09 profit from a set whose legs were not all on
+  depth as unproven. The fix is the PM's own fallback: `ctx.watch` the candidate thresholds a tick ahead, and trade a set only when
+  every leg carries `lv` from the same fetch.
+- **Caveats:** the snaps and episodes are slow ticks only, so the 16:53 tick itself cannot be replayed. The nearest steps
+  show B1507 summary-only at 16:24 and on depth at 16:55. 02:40's B47250 shows no depth on either neighbouring step, so its
+  miss is unexplained. `rej` is 2 (the last an averaging-down block; neither can be placed on a set), so at most 2 of the 10 misses were gate rejects.
+- **The rule:** price every leg of a multi-leg set from **one book vintage, the one the broker fills from**: all legs on
+  depth (watch them a tick ahead) or no trade. A gap that appears only across two quote sources is time, not
+  mispricing. Size every set as if one leg will miss, too: the worst naked pair (here 250 lots ≈ $140 at risk)
+  must be a directional bet you would make on purpose.

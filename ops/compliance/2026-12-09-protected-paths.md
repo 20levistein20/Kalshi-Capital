@@ -37,3 +37,10 @@ The other three flags (c918e8a, a6ee25d, 38e29bb) were cleared above.
 | Commit | Path | Finding |
 |---|---|---|
 | ebc2a36 | fund/roster.json | PM P1 seats P1-07 (m1 of P1-02, LONGSHOT-007). The diff appends one P1 entry (0 removed lines), parent `P1-02` declared, and changes nothing else. Roster hash a8ac8810b90a9168 = sha256(strategies/p1_tail/p1_dog_ml_no_m1.py)[:16] on main. Cleared, no violation. |
+
+## Addendum: CRO, bell C, 18:55 UTC
+`ci_guard --since "24 hours ago"` shows one new flag since 11:50:
+
+| Commit | Path | Finding |
+|---|---|---|
+| f713e79 | fund/roster.json | PM P8 seats P8-09 (m1 of P8-01, STRUCTARB-002) and files the P8-01 retire request. The diff appends one P8 entry (14 added, 0 removed lines), parent `P8-01` declared, and changes nothing else. Roster hash e94ce3988538beaa = sha256(strategies/p8_arb/p8_bracket_ladder_m1.py)[:16] on main. Cleared, no violation. |
