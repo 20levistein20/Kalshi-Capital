@@ -275,3 +275,48 @@ retired by the PM 11:36. CRO post-mortem 2026-12-09, from data/accounts/P2-02.js
   quote price. Divide by the window and compare with the thesis's fill floor. If a cap on vol24 or lifetime volume, an "untraded" flag or a
   print-triggered pull ejects a market on its first trade, the fill rate is bounded by first-trades-per-day. Compute
   that bound. If it is below the kill line's floor, the bot cannot pass its own test, and no amount of waiting will change that.
+
+## P6-05
+*New prop rung sibling-fair maker (NEWLIST-001, maker), hash 6a0dfdd18f084e3f (in the graveyard). Seated 12-09 01:56,
+retired by the PM 13:11 as redundant with its m1 P6-07. CRO post-mortem 2026-12-09, from data/accounts/P6-05.json,
+data/fund/graveyard.json, a rerun of both bots' real `start_of`/`ladders`/`on_tick` (default params, as on the roster) on all
+34 ledger snapshots (12-02 00:09–04:45, 12-09 01:36–13:21), and the rules of KXNBAPTS-26DEC08SASMEM-SASVWEMBANYAMA1-25
+(Kalshi public `get_market`). Replay: `research/notes/cro_p605_window_replay.py`.*
+- **The book:** post-only 10-lot YES or NO bids, one tick inside the liquidity template, on player-prop rungs (NBA PTS/REB/AST/3PT,
+  NFL yards, NHL points, WNBA) that were listed in the last 24 h or have lifetime volume < 250. The price is a leave-one-out probit
+  fit of the same player's sibling rungs, clipped to the monotone band, with ≥ 1c edge after fees. Quoting stops 30 min before
+  an *estimated* tip. Live 11.2 h: **0 orders (`oid` 0), 0 fills, $0 P&L, $0 fees.**
+- **What lost:** nothing on the ledger. It cost a seat, a $2,500 rookie allocation and 11.2 hours.
+- **Edge at fill vs realised:** none (no fills). In replay, all 7 of its quotes in the fund's history were on one game (Dec 1
+  MIN–POR, 3 distinct rungs), with 1.8–3.1c of edge against its own sibling fair. Four of the seven were NO bids at 0.95 on a
+  0.03/0.06 longshot (fair 0.02).
+- **Why 0 live orders: timing, the same for P6-07.** From 02:07 to 13:21 every snapshot held 0 in-window rungs for *both* bots.
+  The Dec 8 slate had tipped, and the Dec 10 props were not listed yet. The only rungs were 1–2 KC–CIN NFL rungs, more than 3
+  days out and below `min_rungs` 4. So the live record says nothing about the thesis. The defect below is why the bot was
+  the wrong one to keep.
+- **Mechanism: a fallback estimate silently overrode the primary one.** `start_of` (lines 81–90) returns
+  `min(exp − 7 h, close − 48 h)`. The PARAMS comment says the exp branch is "used only when close − 48 h is unknown", but `min()`
+  makes it bind whenever `exp − tip < 7 h`. Kalshi's rule gives the primary exactly: "If the game is postponed but begins within
+  48 hours of its originally scheduled start time, the market will remain open". So `close − 48 h` *is* the scheduled tip. In
+  the snapshots `exp − tip` was 3 h on every Dec 8 event, and 3 h or 6 h on Dec 1 events (two expected-expiration values inside
+  one event). The exp branch bound on **7,309 of 7,309 rung-observations (100%)**. The bot stopped at tip − 4.5 h on 3 h-lag
+  rungs and at tip − 1.5 h on 6 h-lag rungs. Replay totals vs P6-07: in-window rung-observations 302 vs 1,105, ladders 39 vs
+  152, orders 7 vs 24. At the 12-09 01:36 snap P6-07 had 35 ladders and 11 quotes on SAS–MEM (tip 02:30). P6-05 had 0, because
+  its SAS–MEM stop had been 22:00 the evening before. The hours it gave away are the ones that trade: the Wembanyama 25+ rung
+  did 58,816 of its 59,734 lifetime contracts in its final 24 h. The snapshots cannot split that into pre-tip and in-game volume.
+- **Why the gate and committee missed it:** the bot quoted *something*. All 7 historical quotes came from MIN–POR's 6 h-lag
+  rungs, where `exp − 7 h` lands 1 h before tip. That lucky sample produced orders, and nobody asked which branch of the
+  estimator produced them. Nobody printed in-window markets by hours-to-tip.
+- **On the PM's retire note** (sound): "strict subset at identical prices" holds in the data. In all 34 snaps, P6-05's in-window
+  set ⊆ P6-07's, and 7/7 of its orders appear unchanged in P6-07's order set. In theory there are two exceptions: P6-05 admits
+  a rung up to 4 h earlier at the 3-day horizon, and P6-07's larger pool can push a P6-05 rung out of the `max_rungs` 8 cut.
+  Neither occurred (`too_far` 33 vs 33). The "1 print window, 0 reached" figures are the PM's and were not re-checked here.
+- **Watch item for P6-07:** the m1 fixed a parameter (7.0 → 3.0), not the logic. On Dec 8 events `exp − 3 h` = `close − 48 h`
+  exactly, so the bind is a tie. `min()` still caps the stop at the true tip whenever `close − exp ≥ 1 d`, which held on 100%
+  of rungs in sample. If a series ever lists props without the 48 h window, the exp branch alone governs. Then a 6 h-lag rung
+  would quote 3 h *into the game*. The PM should make the condition explicit (primary when present; skip the rung otherwise).
+- **The rule:** when code combines a primary estimate with a fallback, write `primary if known else fallback`. Never take a min
+  or max of the two. A time window must come from the contract's rules (here, the 48 h postponement clause), not from a lag tuned
+  until the replay quotes. Before seating anything with a time window, use snapshots to print (i) which branch bound, per series,
+  and (ii) in-window markets by hours-to-event. A replay that "produces some quotes" can be a lucky subsample, and it does not
+  validate the window.
