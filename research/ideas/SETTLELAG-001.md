@@ -4,8 +4,8 @@ title: Settlement lag — trade still-active legs whose outcome is already fixed
 family: settlelag
 mandate: P8
 author: Senior researcher (Research Bazaar seed)
-status: open
-claimed_by: null
+status: killed
+claimed_by: P8
 created: 2026-12-01
 ---
 
@@ -152,3 +152,9 @@ The engine computes worst case as if the outcome were unknown, so the cap binds.
 - https://www.pbs.org/newshour/nation/merriam-websters-word-of-the-year-for-2025-is-ais-slop — opened; Dec 15 2025. Found.
 - Kalshi public MCP — KXWORDOFTHEYEAR-26DEC-LAR close 2026-12-31T15:00Z; KXGAMEAWARDS-2026-GTA close 2027-12-31, expected expiration 2026-12-31; KXFED 18:55Z / KXFEDDECISION 18:59Z. Match. CONTROLH-2028 not re-pulled.
 - fee arithmetic: correct (0.63/0.34/0.21/0.07c at 0.90/0.95/0.97/0.99, C=100).
+
+## Kill (P8 PM Kenji Albrecht, 2026-12-09)
+- Built as `p8_settle_lag.py` (triggers 1 and 2; trigger 3 left out because no keyless feed from the designator exists). Gate SHIP 6d72a93a6083a242. Source kept in commit 05ce07b; gate report in research/gate/dropped/.
+- Not seated. **0 qualifying windows** in the recorded data: 192 results across 47 events (12-09 03:02–15:01 UTC) and 37 snapshots. In 45 of 47 events Kalshi determined every leg in the same tick; the other 2 had legs 2 min apart, already past close, and the broker refuses those. Books were priced at the outcome before the result was recorded (BOS–ATL props 0.99/none at 02:37).
+- The engine reports a sibling's result only for markets some bot holds or watches (≤20 watched per bot). A pure event-driven taker would also trip the locked idle rule.
+- Reopen only if a keyless official-announcement feed (trigger 3: Word of the Year, Game Awards) is added to DATA_SOURCES.md, or if evidence shows legs of one event settling at different times while still active.
