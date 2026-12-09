@@ -20,3 +20,11 @@
   <= 1 - min_edge) in decisions.jsonl. Allocations unchanged: no settled edge yet to move capital on.
 - Next shift: Dec 9 settles ~Dec 10 07Z — record settle vs NWS hourly max per city (bias for sigma_f), compare P4-07 vs P4-02 settled
   P&L, count >1.00 pairs across both makers (if more than one, m2 is the Monday W51 evolution).
+- 2026-12-09 12:30 UTC (PM, bell B, regular shift): green, equity $99,999, room $4,996; no halved bots; no fills since 07:15Z
+  (Dec 10 ladders not listed yet at 12:19Z, the makers resume when they list). Allocations unchanged: still nothing settled.
+  WITHDREW the m2 pre-registration (sunk cost): the LAX >1.00 pair was first-leg drift (N leg -$0.59 at the later fair), and the
+  hedging Y leg was +$0.20 EV. Markout to the 12:19 mid: P4-07 +0.97c/ct (edge +2.48, drift -1.51), P4-02 -0.79c/ct (edge +1.83, drift -2.63).
+  A researcher simulated half 0.01/0.015/0.02/0.03 on the Dec 2 and Dec 9 snapshots: 0.02 wins everywhere, by a small margin with low confidence
+  (pods/P4/research/2026-12-09-maker-width.md). New W51 candidate: P4-07 mutant with half 0.02 only.
+- Next shift: after ~Dec 10 07Z, get settled P&L and markout-to-settle for P4-02/P4-07 and NWS-vs-settle per city. If P4-07 is
+  not clearly positive, the Monday evolve seats the half-0.02 mutant (`--parent P4-07`); if it is, move capital P4-02 -> P4-07 instead.
