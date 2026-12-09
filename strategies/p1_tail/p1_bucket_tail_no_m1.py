@@ -20,7 +20,8 @@ Every "weather" category market (not only KXHIGH/KXLOW: P4's mandate) and every 
 
 Mutant m1 of P1-01 (parent strategies/p1_tail/p1_bucket_tail_no.py, hash 74f5e9a4efbaef15). One change
 inside the EVOLVE-BLOCK: PARAMS min_hours 6.0 -> 30.0, so quotes are pulled (and no new ones posted) 30 h
-before the market's expected expiration instead of 6 h. Why: for non-sports events Kalshi sets the expected
+before the market's expected expiration instead of 6 h. Scope fix (not a strategy change, CRO post-mortem
+2026-12-09): KXECONSTAT and KXPCE added to skip_prefixes so the mutant cannot inherit the parent's macro leak. Why: for non-sports events Kalshi sets the expected
 expiration several hours to a day AFTER the real-world event, so 6 h before it is not "before the event".
 P1-01's whole live book sits on Game Awards category legs (KXGAMEAWARDS series) whose expected expiration is
 2026-12-11 15:00 UTC; at 6 h the bot pulls at 09:00 UTC on Dec 11, but winners are announced live on the
@@ -51,7 +52,8 @@ class BucketTailNo(Strategy):
     PARAMS = {
         "skip_prefixes": ["KXHIGH", "KXLOW", "KXFED", "KXCPI", "KXPAYROLLS", "KXU3", "KXGDP", "KXJOBREVISIONS",
                           "KXADP", "KXMVE", "KXBTC", "KXETH", "KXSOL", "KXXRP", "KXDOGE", "KXINX", "KXNASDAQ",
-                          "KXAAAGAS"],             # every KXAAAGAS* gas series is P5's
+                          "KXAAAGAS", "KXPCE", "KXECONSTAT"],  # KXAAAGAS*/KXPCE*: P5's; KXECONSTAT* = CPI/core-CPI YoY
+                                                 # releases (P1-04/P5 macro), the leak the CRO found in P1-01's book
         "skip_cats": ["sports", "politics", "mentions", "crypto", "finance", "weather"],
         "lo": 0.03, "hi": 0.15,
         "flb_m": 0.20, "haircut": 0.005, "min_edge": 0.003,

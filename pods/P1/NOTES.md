@@ -41,3 +41,7 @@
   K:KXECONSTATCPIYOY-26NOV-T3.5:N. `skip_prefixes` has KXCPI but not KXECONSTAT* (CPI YoY, core CPI YoY, CPI core;
   cat "economics"). That is P1-04's macro mandate. **The unseated m1 mutant inherits the leak**: add "KXECONSTAT" before
   any seat and assert in the gate that it removes ≥1 live market. P1-03 currently rests KXECONSTATCORECPIYOY. Check that this is inside its mandate.
+- 2026-12-09 08:50 UTC (PM, bell B, shift:P1:2026120908): P1-01 retirement confirmed (0 orders, 0 pos). P1-03 rests 4 (KXCBDSWISS H25:N + HOLD:Y = one bet twice on the SNB hold; KXTSAD; KXECONSTATCORECPIYOY T3.0:N) - KEPT, logged.
+- m1 scope fix (KXECONSTAT, KXPCE skipped), re-gated SHIP 5a08da3d59703a85, then SHELVED on the LONGSHOT-006 finding: 0/24 frames pass non-award; the engine universe (min_vol24, max_spread, top-N) leaves thin culture events with 1-2 legs. Exclusive-bucket tail NO is dead for this engine.
+- Research: LONGSHOT-006 (shelve finding, open for review) and LONGSHOT-007 (CLAIMED by P1): widen P1-02 to KXNCAAMBGAME/KXNCAAWBGAME/KXNCAAFGAME (M&V: college FLB strongest; NHL/MLB reversed; soccer 3-way breaks the sum check). Close-exp = 45 h verified on 5 NCAAMB markets.
+- NEXT SHIFT: developer writes p1_dog_ml_no_m1.py (series list only), admit --parent, committee (watch: NCAAMB NO queues ~10x daily volume -> few fills; KXNCAAWBGAME fee-free but no direct FLB evidence), risk_check, seat --parent P1-02. Also check P1-02 posted on the Dec 10 NBA slate (after ~22:00 UTC Dec 9).
