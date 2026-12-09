@@ -29,3 +29,10 @@
   CD ×1). Its 30 h-before-`exp` skip pulls the bids at Dec 10 09:00 UTC, ~15 h before the ceremony (~Dec 11 00:30 UTC; pre-show earlier).
   That is safe for now, but only because of a margin. Kalshi's `exp` lags award reveals (~14 h) and KXGAMEAWARDS `close` is a 2027 placeholder.
   Before the next mutation, key the skip to the reveal time, not `exp`/`close` (see the rule under ## P1-01).
+
+## 2026-12-09 ~10:30 — PM shift (bell B, Kenji Albrecht)
+- Green, rank 8, life −$2.35. Only P8-03 has a settled sample (11, realised +1.6c); allocations unchanged — nothing earns a move yet.
+- CRO KXRT finding confirmed live: P8-08 rests `K:KXRT-AVE-45:Y` @0.91 (ids are `K:<ticker>`, the m1 guard skips nothing). Wrote `p8_sweep_maker_m2.py` (one change in block: match `m.id.split(":",1)[-1]` or `m.series`); frame check on the 10:17 snapshot removes exactly 88 KXRT markets (10 events), nothing else.
+- Gate REWORK: 0.987 near-duplicate of the retired grandparent `p8_sweep_maker.py`; `--parent` exempts one path only (and wants a path, not a bot id). Filed `ops/requests/P8-admit-parent-lineage.md`. Did not edit P8-08 in place (roster hash) or delete the grandparent file.
+- P8-01 even_out question closed: on KXBTCD-26DEC0823 the bracket leg never filled, so the set was two legs; even_out sold the 31 YES T47199.99 at 0.98 (+$10.2) and the NO T47099.99 had no bid (BTC above 47100), so it rode to 0 (−$2.2). Behaviour is correct; the real issue is partial-set fills — watch how often the bracket leg misses.
+- Next shift: if the lineage fix landed, re-run `admit.py strategies/p8_arb/p8_sweep_maker_m2.py --parent strategies/p8_arb/p8_sweep_maker_m1.py`, seat with `--parent P8-08`, retire P8-08. Hard deadline: retire P8-08 by Dec 18 if m2 cannot be seated. P8-04 GAMEAWARDS skip fires Dec 10 09:00 UTC — confirm bids pulled.
