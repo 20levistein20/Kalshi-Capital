@@ -1,0 +1,331 @@
+---
+id: MACRO-007
+title: Same-number duplicates - KXECONSTAT "exact value" buckets quoted against the liquid threshold ladder of the same release (maker only; taker arbs do not clear fees)
+family: macro
+mandate: P5
+author: P5 researcher (Opus)
+status: open
+claimed_by: null
+created: 2026-12-09
+---
+
+## Hypothesis
+Kalshi lists the same published macro number under several series. For one BLS release, the
+liquid "above x" ladder (KXCPI, KXCPICORE, KXCPIYOY, KXCPICOREYOY, KXU3) and the thin
+mutually exclusive "exact value" series (KXECONSTATCPI, KXECONSTATCPICORE, KXECONSTATCPIYOY,
+KXECONSTATCORECPIYOY, KXECONSTATU3) settle on the identical single-decimal value. So
+P(exactly k) = P(> k-0.1) - P(> k) must hold.
+
+**Finding.** No live inconsistency cleared taker fees in any pair (survey 2026-12-09
+08:10-08:19Z). This is a negative result for taker arbitrage. A 3-leg cross costs about 3.5-4.5c
+in taker fees for a mid-priced bucket. Inside that band, the thin exact buckets drift several cents
+from the ladder-implied value and nobody arbitrages them.
+
+Two examples:
+- Core CPI MoM "exactly 0.2%" was 44/45. The ladder implied 38/40 (mid 39), so the bucket was
+  5.5c rich at mid.
+- CPI YoY "exactly 3.6%" was 27/28 against a ladder-implied 23/25, so 3.5c rich.
+
+The core CPI gap was unchanged 7.7 minutes later. A post-only maker can rest quotes on the exact
+bucket at least 3c away from the ladder fair and hold to settlement. That earns the gap that takers
+in the thin series pay, at the maker fee or zero, with no forecast of the release.
+
+## Mechanism (why the edge exists and who is on the other side)
+- **Segmented liquidity.** On 2026-12-09:
+  - KXCPICORE-26NOV-T0.2 had OI 83,190 and lifetime volume 131,448.
+  - KXECONSTATCPICORE-26NOV-T0.2 had OI 2,542 and volume 7,559.
+  - Exact-value buyers ("will core be exactly 0.2?") trade the bucket series, which few makers
+    quote and which nobody quotes against the ladder.
+- **The no-arbitrage band is the fee band.** Locking a mispriced bucket needs 3 taker legs: the
+  bucket plus two ladder rungs. At 0.43/0.83/0.57 that is 4.43c of fees at C=100. Any bucket within
+  about 4c of the ladder-implied value is therefore safe from takers. The observed gaps (2-3c at
+  the real touch, 3.5-5.5c at mid) sit exactly inside this band.
+- **Counterparty.** The retail taker who lifts the exact bucket's ask (or hits its bid) at a price
+  the ladder says is wrong. Example: exact 0.2 had 24h volume 1,737 and last trade 0.45, against a
+  ladder value of 39.
+- **Our fair comes from a book 30-40x deeper on the same number.** "Our model is smarter" is not
+  claimed. The claim is that the deep book is right and the shallow book is noisy.
+
+## Markets and data
+**Survey (search_markets, then get_event_odds, get_market and get_market_orderbook; all
+2026-12-09).** Rules were read for each pair. Verdicts:
+
+| Number (release) | Listings | Same value? | Live check (UTC) | Inconsistency beyond spread+fees? |
+|---|---|---|---|---|
+| CPI MoM Nov (Dec 10, 13:30Z) | KXCPI-26NOV ladder; KXECONSTATCPI-26NOV exact | Yes. Both are the BLS single-decimal value. The ladder adds a shutdown-delay clause; the exact series' Nov rules text is one line | 08:10:32 | None. Gaps 0c (see below) |
+| Core CPI MoM Nov | KXCPICORE-26NOV; KXECONSTATCPICORE-26NOV | Yes. Note: the ladder closes 13:25Z, the exact series 13:29Z | 08:10:51, re-check 08:18:33 | None for takers (-1.43c). Mid gap +5.5c on 0.2 and -2.5c on 0.3 |
+| CPI YoY Nov | KXCPIYOY-26NOV; KXECONSTATCPIYOY-26NOV | Yes | 08:11:29 (+ books) | None for takers (-1.52c). Mid gap +3.5c on 3.6 |
+| Core CPI YoY Nov | KXCPICOREYOY-26NOV; KXECONSTATCORECPIYOY-26NOV | Yes. The ladder closes 13:25Z | 08:11:48 / 08:11:51 | None (largest gap 0c on 2.8) |
+| Core CPI MoM Dec (Jan 13) | KXCPICORE-26DEC; KXECONSTATCPICORE-27JAN13 | Yes. The new exact rules say "first reported ... rounded to one decimal place; revisions do not affect settlement" | 08:19:23 | None. The ladder is 20/59 on T0.2, too wide to anchor anything |
+| U-3 Dec (Jan 8, 2027) | KXU3-26DEC; KXU3EOY-27JAN08; KXECONSTATU3-27JAN08; KXEMPLOYMENTCOMBO-26DEC | Yes (see notes 1-2) | 08:12:01 | None among the three U3 series (books 6-9c wide, one MM). Combo vs ladder: see below |
+| Payrolls Dec (Jan 8) | KXPAYROLLS-26DEC; KXEMPLOYMENTCOMBO-26DEC columns | Nearly. Boundary mismatch at exactly 25k and 100k (note 3) | 08:12:37 | +1.14c net on 5 contracts only |
+| AAA gas, low since issuance vs December low | KXAAAGASMIN-26DEC31 (window Mar 23-Dec 31) vs KXAAAGASMINM-26DEC31 (Dec 1-31) | Conditionally the same for K <= 3.40 (note 4) | 08:12:14 | None. Closest is MIN-3.20 bid 14 vs MINM-3.20 ask 15 |
+| AAA gas, weekly vs month-end | KXAAAGASW (Mondays, e.g. 26DEC14) vs KXAAAGASM-26DEC31 ("on Dec 31") | **No.** Different dates, so this is not a duplicate | 08:12:30 | n/a |
+| Claims, GDP Q4, PCE, retail sales, 30y mortgage | Only one US series each in my searches: KXJOBLESSCLAIMS, KXGDP-27JAN28, KXPCECORE/KXPCEHEAD, KXUSRETAIL, KX30YMORTW | No duplicate found. KXGDPYEAR (annual) and KXMORTGAGERATE (yearly max) are different numbers | 08:10-08:12 | n/a. Searches were first pages of 10 only, so I may have missed listings |
+
+Notes to the survey table:
+1. KXU3EOY says "compared as published without rounding". BLS publishes one decimal, so this is
+   the same as KXU3's "one decimal place, first official release".
+2. KXU3EOY-T4.0 and KXU3-26DEC-T4.0 are literally the same contract.
+3. In KXEMPLOYMENTCOMBO, "Below 25k" vs "25-99k" and "100k or above" do not match KXPAYROLLS'
+   "above 25,000" and "above 100,000" exactly at 25,000 and 100,000. KXPAYROLLS-26DEC's
+   settlement-source URL points to the PPI news release (ppi.nr0.htm), while its rules text says the
+   Employment Situation report. That is a metadata error to watch.
+4. MIN-3.40 still trades 89/90, so the window low has not yet been below $3.40. Given that, "below
+   K at any time" over Mar 23-Dec 31 is the same event as over Dec 1-31 for K <= 3.40. Both
+   windows include Dec 31. Closes differ: 06:25Z vs 04:59Z on Dec 31.
+
+**Arithmetic for each CPI pair.** Synthetic bucket: bid = bid(T_{k-0.1}) - ask(T_k) and
+ask = ask(T_{k-0.1}) - bid(T_k). Quotes are in cents.
+
+**Headline MoM** (08:10:32Z)
+- Ladder: T-0.3 92/94, T-0.2 69/71, T-0.1 23/24, T0.0 2/3, T0.1 1/2.
+- Synthetic vs exact:
+
+  | Bucket | Synthetic | Exact |
+  |---|---|---|
+  | -0.2 | 21/25 | 25/28 |
+  | -0.1 | 45/48 | 45/47 |
+  | 0.0 | 20/22 | 20/21 |
+  | 0.1 | 0/2 | 2/3 |
+
+- Largest cross: 0c (exact -0.2 bid 25 = synthetic ask 25).
+- The exact event lists no "-0.3 or below" bucket (9 open outcomes). The ladder prices that tail
+  at 6-8%, so the exact series is not exhaustive.
+
+**Core MoM** (08:10:51Z; books about 08:11Z; unchanged at 08:18:33Z)
+- Ladder: T0.0 96/97, T0.1 82/83 (YES ask 0.83 x1,740), T0.2 43/44 (YES bid 0.43 x4,218), T0.3 4/5.
+- Synthetic vs exact:
+
+  | Bucket | Synthetic | Exact |
+  |---|---|---|
+  | 0.1 | 13/15 | 13/15 |
+  | 0.2 | 38/40 | 44 (0.01 contracts) / 45 x250; real bid 43 x416 |
+  | 0.3 | 38/40 | 36 x560 / 37 x1,000 |
+  | 0.4 | 3/5 | 1/3 |
+
+- Locking the 0.2 gap: sell exact 0.2 at 0.43, buy YES T0.1 at 0.83, buy NO T0.2 at 0.57.
+  - The basket costs 1.97 and pays 2 in every outcome, so it is 3c gross.
+  - Taker fees at C=100 are 1.72 + 0.99 + 1.72 = 4.43c, so the net is **-1.43c**.
+- The 0.3 cross is 1c gross with 3.68c of fees, so **-2.68c**.
+- The exact event has no "0.6 or above" bucket.
+
+**YoY** (08:11:29Z; books about 08:11:35-08:12Z)
+- Ladder: T3.4 98/99, T3.5 90/91 (NO bid 0.09 x5,810), T3.6 66/67 (YES bid 0.66 x4,517),
+  T3.7 19/21, T3.8 1/3.
+- Synthetic vs exact:
+
+  | Bucket | Synthetic | Exact |
+  |---|---|---|
+  | 3.5 | 7/9 | 7/8 |
+  | 3.6 | 23/25 | 27 x309 / 28 |
+  | 3.7 | 45/48 | 45/46 |
+  | 3.8 | 16/20 | 15/16 |
+
+- Locking 3.6: sell exact at 0.27, buy YES T3.5 at 0.91, buy NO T3.6 at 0.34. That costs 1.98, so
+  it is 2c gross. Fees are 3.52c, so **-1.52c**.
+
+**Core YoY** (08:11:48Z)
+- Ladder: T2.7 93/94, T2.8 63/64, T2.9 14/21, T3.0 1/2.
+- Synthetic vs exact:
+
+  | Bucket | Synthetic | Exact |
+  |---|---|---|
+  | 2.8 | 29/31 | 31/32 |
+  | 2.9 | 42/50 | 40/46 |
+  | 3.0 | 12/20 | 17/21 |
+
+- No cross.
+
+**Jobs combo vs ladders** (08:12:01-08:12:37Z). Two real crosses exist, but only on dust-sized
+touches.
+
+1. Combo "U3 >= 4.2%" row vs KXU3-26DEC-T4.1.
+   - The row's three cells are bid 6/9/7, with 6.9k-10.5k behind each. Selling them means buying
+     NO at 0.94/0.91/0.93.
+   - KXU3-26DEC-T4.1 YES asks: 0.18 x0.38, 0.19 x124, 0.20 x239.
+   - The set pays 3 in every outcome.
+   - At 0.18: cost 2.96, fees 2.48c, net +1.52c. Only 0.38 contracts are available.
+   - At 0.19: net +0.48c on 62 fillable contracts, about $0.30 in total.
+2. Combo "NFP >= 100k" column vs KXPAYROLLS-26DEC-T100000.
+   - The column's four cells ask 8/7/8/11, so 0.34 in total.
+   - Sell T100000 at the 0.39 bid (x10), i.e. buy NO at 0.61.
+   - The set pays at least 1, and 2 if payrolls are exactly 100,000.
+   - Gross 5c, fees 3.86c, net **+1.14c on 5 fillable contracts**. The next level (0.38 x10) nets
+     +0.16c.
+3. The 12 combo cells all sit at 5-11c, which looks like a near-uniform placeholder from one MM.
+   Mispricing the combo against the ladders' marginals belongs to MACRO-002's combo-maker
+   approach and is passed to that owner, not traded here.
+
+**Within-ladder monotonicity.** All checked ladders were monotone at the touch, with no
+violations. Checked: KXCPI-26NOV, KXCPICORE-26NOV, KXCPICORE-26DEC, KXCPIYOY-26NOV (T3.4-T5.0),
+KXCPICOREYOY-26NOV, KXU3-26DEC, KXU3EOY-27JAN08, KXPAYROLLS-26DEC (T-100k..T200k),
+KXAAAGASMIN-26DEC31 and KXAAAGASMINM-26DEC31.
+
+**Data the bot needs.** All of it comes from Kalshi; there is no external feed:
+- top of book on both ladder rungs adjacent to each bucket;
+- the exact bucket's book and prints (`ctx.watch`) for the queue fill model;
+- the `fee` field per series;
+- `ctx.rules` to assert "single-decimal, first release" on both series.
+
+**Clock.** Fast (2 min). A quote must be cancelled when its anchor moves.
+
+## Expected edge net of fees and spread, and capacity
+**Trading rule (P5 "exact-bucket anchor maker").**
+
+1. **Pairing.** Pair each KXECONSTAT{CPI,CPICORE,CPIYOY,CORECPIYOY,U3} bucket k with the same
+   reference month's ladder. The mapping is pre-registered per series. The ticker periods differ:
+   KXECONSTATCPICORE-27JAN13 is the Dec 2026 release, while KXCPICORE-26DEC is the same month.
+2. **Fair value.** fair_k = mid(T_{k-0.1}) - mid(T_k).
+   - Use it only if both rungs are two-sided with a spread of 2c or less. This rules out every
+     pair one month out, such as Dec core T0.2 at 20/59, and U3/payrolls today.
+   - Also define the ladder band: syn_bid = bid(T_{k-0.1}) - ask(T_k) and
+     syn_ask = ask(T_{k-0.1}) - bid(T_k).
+3. **Quotes** (post-only, on the exact bucket only, held to settlement):
+   - Sell YES (rest a NO bid) at the lowest non-crossing price that is at least
+     max(fair + 3c, syn_ask + 1c).
+   - Buy YES at the highest non-crossing price that is at most min(fair - 3c, syn_bid - 1c).
+   - Only fair between 0.10 and 0.90. Tails are left to MACRO-003 and LONGSHOT-003.
+4. **No taker legs and no ladder hedge.**
+   - A taker hedge costs about 2.7c on the two ladder legs. That is half the edge.
+   - The risk engine would not net the hedge anyway: `fund/subjects.py` `min_payout` only builds
+     a number line within one series.
+   - The single-leg taker exception applies only when
+     exact_bid - syn_ask >= taker_fee + 2c. It never fired in the survey: 43 - 40 = 3c against
+     1.72 + 2 = 3.72c.
+5. **Cancel and pull rules.**
+   - Cancel on any fast tick where fair moves 2c or more from the posting fair.
+   - Cancel after a print through our level.
+   - Pull everything 60 min before the earlier close. For CPI the ladders close 13:25Z, so pull at
+     12:25Z on release day.
+
+**Worked example (snapshot).** Core exact 0.2, fair 39, syn_ask 40.
+- The rule rests a NO bid at 0.55 (YES 0.45), joining 256 contracts. Improving to 0.44 would cross
+  the 0.01-contract YES bid at 0.44.
+- Edge at fill against fair: 45 - 39 = **+6.0c gross**.
+- Maker fee, if KXECONSTATCPICORE charges one, at C=50: ceil(0.0175 x 50 x 0.45 x 0.55) =
+  ceil(0.2166) = $0.22, or 0.44c/contract. Net **+5.56c**, or +6.0c if there is no maker fee.
+- On the other side, exact 0.3 at fair 39 / syn_bid 38: a buy at 36 or lower joins the 0.36 bid
+  (x560). Edge +3.0c gross, about +2.6c net.
+- I could not open the fee schedule PDF in this session (fetch blocked), so I do not know whether
+  KXECONSTAT* charges maker fees. The engine's `fee` field decides at runtime. Kill if the maker
+  multiplier is above 1.
+
+**Adverse selection haircut.** The anchor is the deeper book, but part of a gap can be the thin
+book being right first. I plan on half the gap: **+2.5 to +3c per filled contract**.
+
+**Exposure-window lesson (LESSONS P3-01).** A resting quote is exposed for about 210 s.
+- At the touch, the core ladder rungs did not move at all between 08:10:51Z and 08:18:33Z. Fair
+  over 210 s on a quiet pre-release day is plausibly well under 1c, against a 3c minimum edge.
+- The danger windows are scheduled data that re-price CPI expectations (other BLS releases, the
+  daily Cleveland nowcast update around 10:00 ET) and the last hour before close. The 2c anchor
+  cancel cannot beat a jump inside one exposure.
+- Hence the 3c floor, the 60-minute pull, and a pre-seating requirement: measure the 210 s change
+  of fair_k from the shadow log and require its 95th percentile to be below the quoted edge.
+
+**Capacity.**
+- Worst case per contract is the price paid (0.55 for the NO), so the 0.5%-of-$10k market cap
+  allows about 90 contracts per bucket.
+- Fills: exact 0.2's 24h volume was 1,737 with 256 queued ahead at 0.45. Under the engine's
+  50%-of-print rule, I expect tens to low hundreds of contracts per release on a mispriced bucket.
+- The CPI release gives 4 pairs a month. One or two buckets were 3.5c or more off at mid in this
+  snapshot, out of about 25 quoted buckets.
+- Estimate: **$3-$10 per CPI release, so roughly $5-$15 a month per $10k bot**, if the gap
+  pattern repeats.
+- Recurrence: about 1 release-window a month, active in the last 1-5 days when the ladders
+  tighten. That is **about 0.5 tradeable bucket-episodes a week**, from one snapshot. It must be
+  measured before seating.
+
+## Kill condition (pre-declared)
+1. **Gate before seating (shadow log, no orders).** Over the Dec 10 2026, Jan 13 2027 and Feb 2027
+   CPI releases, log every fast tick's (exact mid - fair_k) and the 210 s change in fair_k for
+   every bucket with a tight anchor.
+   - Do not build the bot if fewer than 6 bucket-episodes show |gap| >= 3c for 2 or more
+     consecutive slow ticks.
+   - Do not build it if the 95th percentile of the 210 s fair move is 2c or more.
+2. **After seating.** Kill if, after 40 maker fills or 3 releases (whichever comes first, by
+   2027-04-15 at the latest), either of these is below its floor:
+   - the realised markout to settlement is below +1c/contract;
+   - the markout against fair_k 60 minutes before close is below +1.5c/contract.
+3. **Hard kills.**
+   - Kill at once if an exact bucket and its ladder rungs settle inconsistently, for example
+     exact 0.2 YES while T0.1 YES and T0.2 YES. That means the pair is not one number.
+   - Kill at once if the fee field shows a maker multiplier above 1 on KXECONSTAT*.
+
+## Risks and failure modes
+- **Not a lock.** Held exact-bucket positions are directional on the print. Each contract carries
+  up to its price at risk, so variance is high. The edge is only relative to the ladder.
+- **Rule drift between series.** Do not assume a pair still holds; check `ctx.rules` every tick.
+  - The Nov exact series has a one-line rule with no shutdown clause.
+  - The Dec exact series spells out "first reported, rounded to one decimal".
+  - The ladders have a shutdown-delay extension.
+  - In a shutdown the two series could settle at different times or differently.
+- **Close mismatch.** CPICORE and CPICOREYOY close at 13:25Z while their exact twins close at
+  13:29Z. For 4 minutes the anchor is gone. The 60-minute pull covers this.
+- **Exhaustiveness.** KXECONSTATCPI-26NOV has no "-0.3 or below" bucket, and KXECONSTATCPICORE-26NOV
+  has no "0.6 or above". Never sum the exact buckets to 1 or use a YES-basket on them
+  (STRUCTARB-001 trap).
+- **Subject and mandate leak (LESSONS: P1-01 and P8-06).**
+  - `fund/subjects.py` RELEASES has no KXECONSTAT*, KXU3EOY or KXEMPLOYMENTCOMBO. Those markets
+    fall into separate `E:<event>` subjects, so caps are not shared with the ladder bots (MACRO-002,
+    MACRO-003, p5_ladder_band_maker).
+  - Even if added, the period token differs: KXECONSTATU3-27JAN08 and KXU3-26DEC are the same
+    month.
+  - These are engineering items for the Head of Engineering. The researcher only flags them.
+  - Until they are fixed, the bot must self-cap per release across both series.
+- **Reveal risk.** The CPI print is at 13:30Z, after both closes, so there is no in-market reveal.
+  Other macro data in the final days can jump the anchor, which is why the 3c floor and the cancel
+  exist. Payrolls and U-3: KXPAYROLLS' settlement-source URL is wrong (PPI page). Do not quote jobs
+  pairs until it is corrected, and the anchors are too wide today anyway.
+- **Gas pair.** MIN and MINM are the same number only while the window low stays at or above K.
+  That premise is read from the market itself and is not verified against AAA history: the AAA site
+  has unknown terms and may not be a bot source. Excluded from the bot.
+- **Overlap.**
+  - MACRO-002 (CPI combo maker anchored to the ladders) uses the same anchor on a different
+    target series.
+  - STRUCTARB-002 (P8) covers generic ladder-vs-bucket mappings with taker trades, and this survey
+    shows those do not clear fees here.
+  - p5_ladder_band_maker covers thin rungs within one ladder.
+
+## Sources (each opened by the author; the reviewer opens them again)
+- **Kalshi public MCP `search_markets`, 2026-12-09 08:10:01-08:12:31Z.** Queries: gas prices
+  AAA; nonfarm payrolls; unemployment rate; US gas price year-end; GDP growth Q4; initial jobless
+  claims; CPI inflation November 2026; economic stat CPI YoY; PCE inflation; exact value
+  unemployment payrolls GDP; retail sales; mortgage rates 30-year; core PCE exact value. These
+  found the series listed in the survey table.
+- **Kalshi public MCP `get_event_odds`, 2026-12-09.**
+  - KXCPI-26NOV and KXECONSTATCPI-26NOV (08:10:32Z).
+  - KXCPICORE-26NOV and KXECONSTATCPICORE-26NOV (08:10:51Z).
+  - KXCPIYOY-26NOV and KXECONSTATCPIYOY-26NOV (08:11:29Z).
+  - KXCPICOREYOY-26NOV (08:11:48Z) and KXECONSTATCORECPIYOY-26NOV (08:11:51Z).
+  - KXU3-26DEC, KXECONSTATU3-27JAN08 and KXU3EOY-27JAN08 (08:12:01Z).
+  - KXAAAGASMIN-26DEC31 and KXAAAGASMINM-26DEC31 (08:12:14Z).
+  - KXPAYROLLS-26DEC and KXEMPLOYMENTCOMBO-26DEC (08:12:37Z).
+  - KXECONSTATCPICORE-27JAN13 and KXCPICORE-26DEC (08:19:23Z).
+  - All quotes, sizes, OI, volumes, closes and rules text above come from these calls.
+- **Kalshi public MCP `get_market`.** KXAAAGASM-26DEC31-3.30 (08:12:30Z): "strictly greater than
+  $3.30 on Dec 31, 2026 according to AAA", 74/76. Re-checks at 08:18:33Z:
+  - KXECONSTATCPICORE-26NOV-T0.2 44 (0.01) / 45 x256;
+  - KXCPICORE-26NOV-T0.2 43/44;
+  - KXCPICORE-26NOV-T0.1 82/83;
+  - KXECONSTATCPICORE-26NOV-T0.3 36/37.
+- **Kalshi public MCP `get_market_orderbook`, about 08:11-08:14Z.** The tool returns no
+  timestamp; these calls fall between the event calls above. Books read:
+  - KXECONSTATCPICORE-26NOV-T0.2 and -T0.3;
+  - KXCPICORE-26NOV-T0.1 and -T0.2;
+  - KXCPIYOY-26NOV-T3.4 to T3.8;
+  - KXU3-26DEC-T4.1;
+  - KXPAYROLLS-26DEC-T100000.
+- [Kalshi Help - Fees](https://help.kalshi.com/en/articles/13823805-fees.md) (stored copy dated
+  2026-10-20). Maker fees apply to resting orders that were not immediately matched, are "only
+  charged when a trade is ultimately executed", and apply only on some markets. It gives no formula
+  and no list; it points to the fee-schedule PDF.
+- **Not opened: [Kalshi fee schedule PDF](https://kalshi.com/docs/kalshi-fee-schedule.pdf?).** The
+  fetch was blocked in this session. The taker formula ceil(0.07CP(1-P)) and maker formula
+  ceil(0.0175CP(1-P)) used above come from the task brief. Whether KXECONSTAT*, KXU3EOY and
+  KXEMPLOYMENTCOMBO charge maker fees is **unverified**.
+- **Internal references (repo, not external sources).**
+  - LESSONS.md P3-01: the roughly 210 s exposure window.
+  - LESSONS.md P1-01: the KXECONSTAT mandate leak.
+  - `fund/subjects.py`: RELEASES map and `min_payout` same-series netting.
+  - `research/ideas/MACRO-002.md` and `STRUCTARB-002.md`: overlap.
