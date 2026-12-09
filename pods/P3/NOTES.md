@@ -62,3 +62,12 @@
 - Next shift:
   - The seat is still free. Fill it from crypto (a new Bazaar idea, or a P3-04 mutant at the W51 evolution), not from indices.
   - Check P3-02 and P3-06 after the Dec 9 22:00Z / Dec 11 settles. Retire P3-06 on 12-11 if fills are still ~0. P3-05 evs/pers on 12-12.
+
+## 2026-12-09 17:03 UTC — PM Ilse Varga, bell C, shift:P3:2026120916
+- Pod green ($100,002, +$2.4 life, rank 3, room $4,971). P3-04 +$111 on 145 fills / 67 settled (real +0.07/contract). P3-02 −$53.8 (−2.15%): Dec 9's BTC rally to ~$50.7k ran over its 85–87c NO favourites at 49.0–49.5k (marked 8–14c), Dec 11 51k NO (52c) and ETH 1540 NO (60c). That is a short-strangle loss from a fair that is a function of price alone, the mechanism behind its W51 `veto_margin` pre-registration. The 30-settled rule still governs it. P3-06 −$10, 0 settled. No halves, no ladder action, allocations unchanged.
+- Job: tested the pod's core mandate thesis, that DVOL implied vol prices crypto ladders better than Kalshi. A researcher built pods/P3/research/dvol_width_study.py (point-in-time DVOL from the data-branch history of ext.json) and I re-ran it; the numbers reproduced. **The book beats DVOL width** on Dec 9 hourlies: Brier 0.0958 vs 0.1004, and still 0.0982 at the best rescale k=0.7. DVOL is wider than the book in 87/108 ladders. Its extra width wins only on >1.5σ moves. The book's width follows time of day (0.5× DVOL around 05–07Z, 1–2× around 13–16Z), which a 30-day vol index cannot track. At the conservative unit (14 clock-hours) it is only t 1.6, and all tau < 1 h. Note: research/notes/dvol-width.md.
+- Decision: no DVOL-Gaussian bot. Bots that use sigma = max(DVOL, realized, floor) are about 1.4× wider than the book on hourlies, so their vetoes are conservative rather than a source of edge.
+- Next shift:
+  - Re-run the study (`--hist` path in the note) once the Dec 9 22:00Z and Dec 11 daily ladders settle. The 6–30 h tau bucket is empty and is the one that matters for daily ladders.
+  - If the book still wins at long tau, the "spot+vol model" lane is closed too, and the free seat should go to a P3-04 mutant at W51.
+  - Carry-overs: P3-02 and P3-06 after the 22:00Z / Dec 11 settles; retire P3-06 on 12-11 if fills are still ~0; P3-05 evs/pers on 12-12.
