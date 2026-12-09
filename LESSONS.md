@@ -186,3 +186,45 @@ data/fills/2026-12-09.jsonl, data/accounts/P3-01.json (fair_ts per subject) and 
   answer is "the edge is 2c and the fair moves 20c", the book is an option sold to the takers, and no sample size
   will make it profitable. Measure contract-term effects such as averaging from snapshots, not with fills that are
   selected on the outcome.
+
+## P6-01
+*Alt-line band maker (SPORTS-003, maker), hash 153e768ae8919162 (in the graveyard). Seated 12-09 01:56, retired by the
+PM 09:00 and replaced by its m1 (P6-08). CRO post-mortem 2026-12-09, from data/accounts/P6-01.json, data/fund/graveyard.json
+and a replay of the bot's own `build`/`quotes_for` on the 14 ledger snapshots taken while it was seated (data/snaps/2026-12-09, 02:07–08:45).*
+- **The book:** post-only YES bids and NO bids (= YES offers) on maker-fee-free alt-spread and alt-total rungs: NCAA women's
+  spreads and totals, NCAA men's 1H totals, NHL, NFL/NBA 1H. 10 lots per quote, at most 8 rungs per tick. In 7.1 hours
+  (209 ticks) it posted 431 orders. **0 fills, $0 P&L, $0 fees.** The retire note says "0 fills in 8 days". That is wrong:
+  the bot was live for 7.1 hours. The 8 days probably count from the 12-02 gate SHIP, and no live quote existed then.
+- **What lost:** nothing on the ledger. It cost a seat and a day of the pod's sample. The thesis (alt-line takers pay the
+  spread to a maker inside the no-arbitrage band) was never tested, because no taker could reach the quotes.
+- **Edge at fill vs realised:** none (no fills). The replay shows where the quotes sat. Of 112 rung-quotes the bot would have
+  picked (top 8 per snapshot), 64% were on rungs with a 30c+ spread. Their median quote was **0.54 bid / 0.98 ask around a
+  median fair of 0.74**, so each side sat about 20c from its own fair. Example: MICHRUTG 1H totals, 08:14 and 08:45. Every rung
+  showed the same 0.54–0.56 / 0.99 liquidity template. The bot bid 0.56/0.57 and offered 0.98 on Over 67.5/69.5 (its fair
+  0.775/0.768). The full-game total was 162 at 0.53/0.54. A rough 1H ≈ 0.47 × full game, σ ≈ 9.5 pts (my estimate, not a market
+  price) puts those rungs near 0.76–0.82. That is 20–25c above the bid. Nobody sells there.
+- **Mechanism, three parts that compound:**
+  1. *The price was set by the touch, not by the fair.* `bid = min(yb + tick, fair − edge)` and `ask = max(ya − tick,
+     fair + edge)`. The fair could only make a quote *less* aggressive. It could never move it more than one tick inside the
+     displayed book. Join+1 is a fine rule on an informative 3–6c book. On a 0.55/0.99 template it copies the template.
+     90% of candidate bids (205/227) and 91% of asks (170/187) were exactly one tick inside the touch.
+  2. *Ranking by widest spread selected the templates.* `plans.sort()` on −(ya − yb) with `max_rungs: 8` sent the budget
+     to the widest books first. Those are the rungs with no information and no flow. On informative rungs (spread ≤ 15c)
+     the same rule left quotes a median 3.8c from a probit value (1/spread-weighted, other informative rungs of the same ladder). Those quotes were tradable, and
+     they were the ones ranked out.
+  3. *The fair came from the templates too.* Fair = linear interpolation of the neighbouring rungs' mids. 123 of 263
+     candidate quotes (47%) sat on ladders with no rung tighter than 15c, so the "fair" was the template mid (~0.77)
+     whatever the game. Where an informative fit existed, fair and value agreed (mean |gap| 2.6c), so the interpolation
+     was not the main bug. The inputs were.
+  In the 30 min after a selected quote, its market printed in only 2 of 112 cases. Both prints were strictly between
+  our bid and ask, so someone else was quoting inside us. None printed at or through our level.
+- **Fund check, same pattern (12-09 09:10):** P2-05 (`p2_wx_ladder`) also prices `min(yb + imp, fair − offset)`. It quotes
+  weather ladders, which are informative, and it has 5 fills, so it is not starved today. It would starve the same way on a
+  template book. P4-07 deliberately quotes at the touch or worse and has 10 fills. P6-08 (the m1) prices from `fair ± edge`
+  with no touch cap, and fits only informative rungs. That removes all three parts above. Its risk is now the fair's
+  error, which the PM sized the edge for (leave-one-out 2.4c, >4c in 15% of cases).
+- **The rule:** a maker's price comes from its fair, and the touch is only a bound (never cross it, never post-only into it).
+  Before seating a maker, replay its quote function on real snapshots. For each quote, print the distance to an independent
+  value and to the last trade. If the quotes sit 10c+ from value, the bot is not making a market. It is waiting for a
+  mistake, and the gate cannot tell you how often one comes. Never rank or size by displayed spread. The widest books on
+  Kalshi are liquidity templates with no information and no takers.

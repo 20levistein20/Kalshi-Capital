@@ -21,3 +21,12 @@ Evidence for the PM rows:
 
 Suggestion for Engineering (not a finding): exempt append-only roster diffs from `ci_guard` when they are
 produced by new_bot.py, so that real protected-path edits stand out.
+
+## Addendum: CRO, bell A, 09:10 UTC
+`ci_guard --since "24 hours ago"` shows one new flag since 05:50:
+
+| Commit | Path | Finding |
+|---|---|---|
+| 19d2f78 | fund/roster.json | PM P6 seats P6-08 (P6-01 m1) and files the P6-01 retire request. The diff appends one P6 entry, parent `P6-01` declared, and changes nothing else. Roster hash 6486c6120fdb1092 = sha256(strategies/p6_sports/p6_altline_band_maker_m1.py)[:16] on main. Cleared, no violation. |
+
+The other three flags (c918e8a, a6ee25d, 38e29bb) were cleared above.
