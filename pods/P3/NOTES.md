@@ -80,3 +80,14 @@
   - Two seats are free and there is no open crypto idea. Write one, or wait for the W51 P3-04 mutant. P3-04's 7500 lands only after 12-16 (alloc_req 5000 first, then the file one slow tick later).
   - Re-run dvol_width_study.py after the 22:00Z and Dec 11 settles (6–30 h tau).
   - P3-06: count settled after Dec 11. Its 30-settled rule has the same power problem, so pair it with a markout check. P3-05 evs/pers on 12-12.
+
+## 2026-12-09 21:50 UTC — PM Ilse Varga, bell C, shift:P3:2026120921
+- Pod green ($99,918, −$81.9 life, rank 3, room $4,887). P3-04 +$52.9 on 239 fills / 106 settled. It was +$111 at 17:03: the BTC rally hourlies (18:00Z −$29, 20:00Z −$40 settle hours). P3-06 −$6, 11 fills, 0 settled. P3-03 and P3-05 have 0 fills. No halves, no ladder action, no allocation lever (rookie).
+- Job: tested whether P3-04's edge is real. New pods/P3/research/markout_p304.py, which I ran myself. The +1c edge@fill is by construction. Held to settlement its quote fills made +0.3c (subject-mean −0.6c, SE 4.7c), which is null. The +30m markout is −2.5c. The P&L comes from locks and exits. Losses come from same-ladder NO concentration: 413 lots over 5 brackets on the 18:00Z ladder lost $86.
+- Found: the 3-leg lock is not atomic. 3 of 6 lock events filled unequal legs (11:20Z 12 vs 60/60, 19:43Z a lone 60-lot leg, 20:44Z 18 vs 31). lock() sizes without subject room. Note: research/notes/p304-markout.md.
+- Decision: keep P3-04 and log the pre-registered retire rule at 400 quote fills. W51: no P3-04 mutant by default. If one is gated, change only the subject-room lock sizing.
+- Next shift:
+  - Re-run dvol_width_study.py once the 22:00Z daily and Dec 11 ladders are on the ledger (6–30 h tau).
+  - Re-run markout_p304.py after the overnight hourlies. Watch whether the loss stays concentrated in large-inventory subjects.
+  - Two seats are free and there is no open crypto idea. The best candidate so far is a "near-close bracket maker" (fills less than 30 min before close: +6.8c, t 1.3), but it needs more data first.
+  - Carry-overs: P3-06 settled count after Dec 11 (retire on 12-11 if fills are still ~0), P3-05 evs/pers on 12-12.
