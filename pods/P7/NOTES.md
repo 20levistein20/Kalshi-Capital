@@ -23,3 +23,11 @@
 - P7-04: folded early into the Grammys (its own beat had zero eligible legs: TIME/WOTY late or out of band, Game Awards inside 72 h). One subagent screened 7 in-band Grammy legs, forecast 2 (BDER69-MEL p0.45 vs mid 0.515; ELAN-5 p0.41 vs 0.32/0.41, likely no trade), skipped 5 with no citable reference class. Both conf 0.3; 2 independent subjects. Expire ~11:35Z. Note added to the beat file; decision logged.
 - P7-03: zero eligible fiscal legs again (STOPGAPLEN 0.52, NUMSHUTDOWNS 0.93, GOVTFULLFUND 72 h). Wrote an empty forecast file as the honest result. Watch for the post-Dec 11 CR events: they will be early-life and are this bot's real supply.
 - Next shift: refresh P7-05/06 (expire 11:00Z) and P7-04 (11:35Z); re-check SOTY69-CHO (skipped for no RC) only with a sourced precursor class; P7-03 waits for new KXSTOPGAPLEN events after Dec 11.
+
+## 2026-12-09 — forecasts shift (bell A, ~10:10Z)
+- Refreshed all four forecasters (3 subagents), all expire 16:19Z. P7-05: 5 legs/5 subjects (POS 0.82, SOP 0.30, LEE 0.28, GG NEL-LAB 0.52, GG BOX-YOU 0.38; conf 0.25–0.40; older class years partly from memory, flagged in `why`). P7-06: BEE 65/70/75 (0.59/0.44/0.29) and CHI 65/70/75 (0.58/0.45/0.32), conf 0.3, 2 films; PEN skipped (first-time director, no class). P7-04: ELAN-5 0.33 (Big-Four-nominee class n=10, base ~0.15, +1 logit); likely no trade.
+- Grammy winner legs crossed progress 0.25 today (0.26–0.27): P7-04's only eligible supply is now ELAN-5. Its beat is nearly empty until new events appear; consider retiring it or moving it to a beat that has supply after the Dec 15 WOTY pick.
+- P7-03: empty file again (STOPGAPLEN progress 0.49–0.53 to close, NUMSHUTDOWNS-27JAN01 0.93, GOVTFULLFUND 0.70 and <72 h). Real supply = CR events created after the Dec 11 deadline.
+- P7-05's 15 NO on LEE: −$7 is a mark artifact (YES book 0.21/0.93, NO bid 0.07; last trade 0.28). No action; the fresh p 0.28 does not trigger a sell.
+- Oscar nomination legs carry engine close/exp 2027-12-31, so engine progress understates real lifecycle: legs DEB/AMA/GUI/IRO/WIC are really past 0.25 to Jan 21. Forecasters must compute progress to the real nomination date.
+- Next shift: refresh before 15:19Z (stale at 5 h). P7-06: watch for BEE/CHI embargo dates (assumed ~Jan 8); exit forecasts due before then.
