@@ -99,3 +99,14 @@
   after-close calls), CBRL is the 1 mismatch. Next shift: extend that check as calls settle and, if mismatches recur, write a mutant
   that also skips events whose any strike has closed/finalized or whose vol spikes (live-call proxy); 21:00Z index results; COST/ORCL/CIEN calls
   Dec 10 -> P2-03 per-call settlement markout; WCBB MAKER-005 markout tonight; KXHIGH Dec 9 NWS-vs-settle after Dec 10 20:00Z.
+
+## 2026-12-09 20:27 UTC — PM, bell B, regular shift
+- Ladder green (equity $99,984, room $4,984, rank 2); no halved bots; P2-03 still the whole loss (-$18.33, 4 settled); no allocation moves.
+- Applied the newest LESSON (know when the answer is knowable) to P2-03's only clock, the ticker date. Researcher + my cross-checks:
+  announced call dates for all 12 mention events through Dec 18 (pods/P2/research/call_calendar.md, sources listed). No call precedes its
+  ticker date; ORCL is Dec 14 (ticker Dec 10) and GIS Dec 17 (ticker Dec 16), both late = safe. COST call Dec 10 22:00Z, CIEN 13:30Z,
+  bot off at 04:00Z. KEEP P2-03. Tally: 18 events, 1 early (CBRL), 2 late. Mutant live-call guard pre-registered if a 2nd early case shows.
+- ADBE/AVGO/MTN calls tonight 22:00Z (P2-03 holds 2 MTN-CONV NO).
+- Next shift: 21:00Z index tail results -> rerun replay; MTN/COST/CIEN settlements -> P2-03 per-call markout (ORCL now settles ~Dec 15);
+  WCBB MAKER-005 markout vs last snap <= 1 h pre-tip once tonight's games are in snaps; KXHIGH Dec 9 NWS-vs-settle after Dec 10 20:00Z;
+  re-run the call calendar for Dec 21+ events before they enter the 6-day window.
