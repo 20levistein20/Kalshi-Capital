@@ -80,3 +80,14 @@
 - NEXT SHIFT: P1-06 orders after the Dec 10 books form (window to 04:50-07:50 UTC Dec 10); if it quotes, check the
   quoted leg vs NWS mu by hand. P1-02 Dec 10 NBA dogs after ~22:00 UTC. P1-07: settle tonight's college games, record
   NCAAWB vs NCAAMB fills (IC conditions). Allocations unchanged (0 settled anywhere).
+- 2026-12-09 17:30 UTC (PM, bell B, shift:P1:2026120917): ladder green, rank 1, life -$2.41 (marks only, 0 settled).
+  P1-04 posted its FIRST order (KXCPIYOY-26NOV-T3.8:N @96c x26, fair 0.032). P1-07 5 fills / 9 bids, P1-05 6, P1-03 4+1 pos.
+- JOB: release-timing audit of every resting P1 order (pods/P1/audits/2026-12-09-release-timing.md). CPI, core-CPI,
+  jobless-claims ladders close 13:29 vs 13:30 print, SNB 08:29 vs 08:30; P1-04 cancels at close-12h, P1-03 at close-2h:
+  no P1 bid can be filled by a release. P1-04's quote passes min_edge by 0.02c (EV ~$0.08): correct, trivial. KEPT, logged.
+- P1-07 IC record: men's fills are not rare (NCAAMB 2 fills/37 lots vs NCAAWB 3/34). Logged; verdict rules unchanged.
+- WATCH: P1-03 holds 15 x KXNVDA10Q-Q32027-10DEC26 YES @82c (mark 79c). It is an EDGAR lookup market, not an FLB market
+  (Q3 FY27 ended Oct 25, 40-day deadline ~Dec 4; 10-Q filing not verified). If it settles NO, next P1-03 mutant skips
+  corporate filing-deadline series (KX*10Q/10K). Allocations unchanged (0 settled).
+- NEXT SHIFT: NVDA 10-Q settlement (Dec 10); P1-07 settle tonight's games (IU Indy mark 98c); P1-02 Dec 10 NBA dogs
+  after ~22:00 UTC; P1-06 orders in the Dec 10 window (04:50-07:50 UTC); P1-04 T3.8 quote gone by 01:29 UTC Dec 10.
