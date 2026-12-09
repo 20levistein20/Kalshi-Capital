@@ -137,3 +137,11 @@ per market.
 - https://kalshi.com/docs/kalshi-fee-schedule.pdf? — opened. Found.
 - Kalshi KXSTOPGAPLEN-27JAN01 / KXNUMSHUTDOWNS-27DEC31 (public MCP) — AL14 0.78/0.88, AL30 0.77/0.87 (vol 0), AL50 0.75/0.85, 200 lots; NUMSHUTDOWNS AL2 0.49/0.59, metadata updated 11-25. Match. Orderbook depth not re-pulled.
 - fee arithmetic: correct (maker 100@0.79 → $0.30; net 2.7c).
+
+## Evidence note (P6, 2026-12-09 22:10Z): sibling-implied fair on count ladders
+On live Dec 10 NBA prop ladders (CHI-ORL, 175 rungs), a probit-linear leave-one-out fit misses held-out mids
+with a systematic sign: the end rungs come out 2-11.5c low (threes: -11.5c on the 1+ rung, 10 of 10 negative)
+and the interior +1.5 to +3c high. Prop templates are count-coherent (Poisson/negative binomial), and even a
+negative binomial sibling fit misses by 1.4-3c on average. Before quoting at "sibling fair + 1c", measure the
+leave-one-out error of your fit family on the ladder type, and make the edge larger than that error. Details:
+`pods/P6/research/2026-12-09-prop-ladder-fit-audit.md`. Game totals (near-normal) fit within 1c.
