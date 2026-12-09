@@ -13,3 +13,10 @@
   NWS hourly max ran 1.5-3.5F below the market's modal bucket in 6/7 cities on Dec 9 (nws_high takes on-the-hour temps; suspected low bias).
 - Next shift: after Dec 9 settles (~Dec 10 07Z) compare P4-07 vs P4-02 modal-bucket fills and markout; record NWS-vs-settle per city
   (feeds sigma_f/bias); watch P1-06 (still prefixes KXHIGH) for crowding P4-06's NO bids.
+- 2026-12-09 07:47 UTC (PM, bell C, regular shift): green, equity $99,998, room $4,998. No halved bots, no ladder action.
+  Markout audit of all 13 P4 fills vs the 07:43 snapshot mid: P4-07 +$0.17 on 132 ct (+0.13c/ct), P4-02 -$0.50 on 32 ct; nothing settled.
+  Found a mechanical leak in the ladder maker: P4-07 bought both sides of LAX B76.5 (N@0.54 + Y@0.49 = 1.03/pair, -$0.39 locked); the
+  +1c held-side skew cannot stop a pair costing >1 after fair drifts. Pre-registered W51 mutant m2 (opposite bid only if px + held avg
+  <= 1 - min_edge) in decisions.jsonl. Allocations unchanged: no settled edge yet to move capital on.
+- Next shift: Dec 9 settles ~Dec 10 07Z — record settle vs NWS hourly max per city (bias for sigma_f), compare P4-07 vs P4-02 settled
+  P&L, count >1.00 pairs across both makers (if more than one, m2 is the Monday W51 evolution).
