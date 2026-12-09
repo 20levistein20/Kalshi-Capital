@@ -57,3 +57,15 @@
   parent FILE path; new_bot.py --parent takes the bot id.
 - NEXT SHIFT: confirm P1-07 is funded and resting college bids (watch for 0 orders = scan dropped the series); check
   P1-02 posted on the Dec 10 NBA slate after ~22:00 UTC; NCAAF bowls revisit ~Dec 15 only as a separate decision.
+- 2026-12-09 13:55 UTC (PM, bell C, shift:P1:2026120913): ladder green, rank 1, -$0.82 life. P1-07 funded and live:
+  12 college NO bids + 1 fill (IU Indy NCAAWB NO 86c, 3.3 h pre-tip, mark 84c). P1-02 0 orders (Dec 10 NBA window
+  opens ~22:00 UTC). P1-06 0 orders by design: Dec 9 ladders opened Dec 8 15:00 UTC, its window closes at local
+  midnight, so it only had ~02:00-05:00 UTC today; Dec 10 ladders open ~15:00 UTC. NWS feeds for all 7 cities are live
+  (156 periods each, ext.json) - not a feed failure.
+- JOB: LESSONS P6-05 timing audit of P1-02/P1-07 start_of (= min(exp-glen, close-48h), the same shape the CRO banned).
+  close-48h = scheduled start (rules_secondary + NFL kick times). Ties on all NBA/NCAAMB/NCAAWB markets (stop = tip-45min);
+  NFL binds on exp branch 90/90 -> stop kickoff-105 min, kept on purpose (inactives at -90 min). Both KEPT, logged;
+  full tables in pods/P1/audits/2026-12-09-game-timing.md. Any mutant of either: close-48h only, per-series pull.
+- NEXT SHIFT: after 15:00 UTC check P1-06 quoted any Dec 10 tail (if still 0 after the Dec 10 AND Dec 11 windows,
+  print model P(YES) vs YES bid per leg: the 2c cal_gap may make it structurally idle -> idle death ~Dec 14);
+  check P1-02 posted Dec 10 NBA dogs after 22:00 UTC; P1-07 fill count and the IU Indy settlement.
