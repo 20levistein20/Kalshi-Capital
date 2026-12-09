@@ -11,3 +11,11 @@
 ## 2026-12-09 — Head of Engineering: multi-city collision fixed in the risk code
 - `fund/subjects.py::min_payout` now refuses to treat two different markets with the identical strike as one number line (KXRAIN-<date>-WPB vs -AUS). Before the fix the WPB YES + AUS NO pair scored a guaranteed $1 payout, so the sizing gate saw no risk; it now sizes it as two independent legs (test: tests/test_subjects.py).
 - The strategy side is still P8's: `p8_ladder_order` groups these markets as a ladder and will keep finding a fake "monotone" edge there. Fix it in this week's evolve (skip any ladder in which two markets share one strike) and re-gate; the same check belongs in any bot that builds ladders by event.
+
+## 2026-12-09 — W50 evolve shift (bell A, PM Kenji Albrecht)
+- No selection signal yet (best realised edge: P8-03 +1.4c over 8 settled), so the evolution went to the two bots with known structural holes instead of a parameter tweak on noise.
+- P8-07 = P8-02 m1: one change in block, drop any ladder where two markets share an identical YES interval (one market per city under one event). Gate SHIP 9844d6571adb359d (needs `--parent <file>`, else near-duplicate REWORK). Frame check: drops only KXRAIN (and KXBTCPRICE multi-date) ladders, 1 of 181 today. P8-02 retired: it bought KXRAIN WPB/AUS-style fake pairs on 12-08 AND 12-09 (fills ts 1796789007, 1796791480); retirement liquidates its book at the bid.
+- P8-08 = P8-06 m1: one change in block, also skip sports markets whose subject fell back to E:<event>. Audit found `_GAME` misses 9+-letter/digit team codes (UTRGVTXST, 100TFAL), so within() would pair YES UTRGV8 + NO TXST9 as a lock and min_payout says 1.0. Latent, 0 fills; skips 3 ladders today. P8-06 retired (no positions). Engine fix filed: ops/requests/P8-game-code-fallback.md.
+- Audit of the rest: P8-01, P8-03, P8-04 not vulnerable; P8-05 safe only while any_series stays False (keep it). P8-03 optional hardening: in the numeric branch require no two legs share an overlapping YES set.
+- P8-01 open question: on KXBTCD-26DEC0823 even_out sold only the YES leg and the T47099.99 NO leg was held to 0 — check even_out next shift.
+- Next shift: watch P8-07/P8-08 first fills; W51 evolve candidate is P8-03 if it reaches ~20 settled.
