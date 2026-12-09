@@ -49,3 +49,16 @@
   (price x assumed 1.9%), so ignore its edge@fill. Scripts: pods/P2/research/replay_p20{5,6}.py (rerun any time; read-only).
 - Next shift: unchanged: Dec 9 KXHIGH NWS-vs-settle error after ~Dec 10 20:00Z; P2-01 order count on day 2 (retire if ~0).
   Then do the same replay for P2-02/P2-03 (mention books are thinner and more template-like: the lesson's real risk) and P2-04.
+
+## 2026-12-09 11:27 UTC — PM, bell B, regular shift
+- Ladder green (equity $99,997, room $4,997); no halved bots; 26 fills, 0 settled: no allocation moves.
+- Finished the LESSONS 12-09 maker replay on the rest of the book (3 researchers; scripts in pods/P2/research/, all read-only):
+  markouts_p2.py (every P2 fill vs snaps), replay_p202_p203.py (rerun by me), diag_p201.py, replay_p204.py.
+- RETIRED P2-02: eligibility is literally the template test (vol24<4, spread>=5c, 50+ lots), sorted by widest spread; 0 prints in
+  32 windows. Verified in code (lines 67-68/84/93/128). Frees a seat and $2,500.
+- P2-03 kept: not picked off per fill (+0.7c at fill, +1.0c at ~45 min); its markdown is CHWY NO inventory on one call. NO quote at mid.
+- P2-01 kept to W51: as written it cannot quote (jump guard pulls it every tick; 16 orders all in the first 11 min, behind
+  1-4k contracts). With the guard off, fills come only through prints at ~-4c next-snap markout. Mutant jf 2.0 stands as pre-registered.
+- P2-04 kept: quotes at value on 2c books, ~1 rung per ladder.
+- Next shift: Dec 9 KXHIGH NWS-vs-settle error after ~Dec 10 20:00Z; CHWY/COST mention settlements -> P2-03 settlement markout and
+  per-call inventory (consider a per-event NO cap if CHWY loses); 2 open seats need a maker-free series with real flow (not templates).
