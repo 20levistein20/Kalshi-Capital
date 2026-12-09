@@ -144,3 +144,45 @@ data/accounts/P1-01.json and the pre-retirement ledger commit df152ac (06:17 UTC
   in the gate run. A bot that cannot find the reveal time for a series must not quote that series. A maker edge
   smaller than the spread is only worth anything if you hold to settlement, so decide before seating whether the book
   holds through the reveal. Liquidating early costs the whole edge.
+
+## P3-01
+*Settlement-average maker probe (CRYPTOVOL-002, maker), hash d5666f94ff2ca1a0 (in the graveyard). Seated 12-09 01:56,
+retired by the PM 07:11 after 8 settled fills, before its own 40-fill check. CRO post-mortem 2026-12-09, from
+data/fills/2026-12-09.jsonl, data/accounts/P3-01.json (fair_ts per subject) and the data-branch commits 9d7cb05..8907071.*
+- **The book:** one post-only bid of 10 contracts on 1–2 near-the-money strikes for each hourly KXBTCD/KXETHD event,
+  posted when tau ∈ [240, 360] s. The fair was Kalshi's own mid sharpened by k = √(τ/(τ−40)) for the 60-second BRTI
+  average. 8 maker fills across 5 hourly closes (22:00, 23:00, 00:00, 01:00 and 02:00 ET), $64.80 notional. 7 of the 8
+  bought the favourite at 64–92c, and the eighth was ETH ≥1420 YES at 50c. Every fill was the full 10 lots, so the
+  whole quote was taken each time. 0 fees: these series charge no maker fee.
+- **What lost:** −$44.80 realised, which reconciles to the ledger (`real` −44.8, `n_wins` 2/8). By event:
+  −8.80, −9.10, −5.50, −8.30, −13.10, so all 5 events lost. Corrections to the PM's write-up
+  (`research/notes/averaging-window-pickoff.md`): the loss is −$44.80, not −$42.61. The pull was at τ < 240 s
+  (`tau_lo`, the ":75 fix"), not at τ < 120 s; the docstring is stale.
+- **Edge at fill vs realised:** quoted edge +1.5c to +2.6c (+1.96c per contract, `edge_sum` 1.57 over 80). Realised was −56c
+  per contract. At its own fairs the bot expected 6.64 wins and got 2 (Poisson-binomial P(≤2) ≈ 0.0001 if the fills were
+  independent; they cluster in 5 events, so the honest statement is 5/5 events lost).
+- **Mechanism, timed from the ledger:** in every case the fill was booked exactly 120 s after the tick that posted the
+  quote (fair_ts → fill ts: τ 325→205, 272→152, 319→199, 247→127, 300→180). The τ values 127–205 s are when the
+  next tick *booked* the fill, not when the hitting print happened. The engine stamps an order with the tick's start
+  time (`now`, before the snapshot fetch, `runner.py` `snap["ts"] = now`). It fills that order at the next tick from
+  every print with ts > o.ts, and that tape is fetched *after* the next tick's `now`. It also runs `process_resting`
+  before the strategy gets its chance to cancel. So a quote is exposed from the posting tick's start until the next
+  tick's tape fetch: about 120 s plus up to ~90 s of fetch time, roughly **210 s, not the 120 s the code assumed**. The
+  `tau_lo` comment ("≥ 2 ticks so no bid can rest into the averaging minute") was therefore false by design. The 01:00
+  bid (posted at τ 247) was exposed to about τ 37, which is inside the averaging minute. The other four stopped
+  between τ ≈ 60 and 115. Even those were hopeless. With τ ≈ 300 s left, the standard deviation of a strike's fair
+  value over a 210 s exposure is **17–39c** (computed for each of the 8 fills from z, τ and the 60 s average). The edge
+  was 2c. A static bid at the touch is hit when spot (BRTI, public, moving first) carries the strike away from the
+  bid's side. Almost every taker who sells the favourite at the bid has already seen that move. The averaging
+  edge is real but second-order. It is about 10–20× smaller than the move of the fair value during one exposure.
+- **Fund check (all maker buy fills on hourly crypto ladders, 12-09):** no other bot filled within 10 min of a
+  close. The nearest is P3-04, one fill at τ 893 s. The exposure-window error (tick start → next tape fetch) applies to every
+  maker in the fund. It only matters where the fair value can move by more than the edge in about 3.5 min: hourly crypto/index
+  ladders near the close, sports in-play, and any reveal (see P1-01).
+- **The rule:** a resting quote is exposed from its tick's start to the *next tick's tape fetch*: about tick gap + 90 s,
+  and longer when ticks stretch. It is not exposed only until your next cancel. Before seating a maker, compute the
+  standard deviation of your own fair value over that window, at the worst τ you quote, and require edge > that
+  standard deviation (or a fair that re-quotes faster than the underlying moves, which this engine cannot do). If the
+  answer is "the edge is 2c and the fair moves 20c", the book is an option sold to the takers, and no sample size
+  will make it profitable. Measure contract-term effects such as averaging from snapshots, not with fills that are
+  selected on the outcome.
