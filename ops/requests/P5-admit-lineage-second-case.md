@@ -12,3 +12,9 @@ REWORK ... near-duplicate of strategies/p5_macro/p5_infl_tail_premium.py (simila
 
 **Ask (unchanged from P8's):** let `--parent` take a bot id or file and exempt that bot's own-pod ancestry along the
 roster `parent` chain, with a test. P5 seats m2 at the first evolution after it lands and retires P5-07.
+
+**Update 2026-12-09 21:35Z (bell B rework shift, Celeste Navarro).** The gate REWORK kept the dispatcher re-queuing
+P5 rework, so `p5_infl_tail_premium_m2.py` is **dropped** (P8's precedent): file removed, source recoverable with
+`git show 7447cf4:strategies/p5_macro/p5_infl_tail_premium_m2.py`, gate report moved to `research/gate/dropped/`.
+No padding past the duplicate check (that would be gaming compliance). The ask is unchanged: once `--parent` walks
+the own-pod roster chain, P5 restores m2 byte-identical, re-gates it with `--parent P5-07`, and seats it.
