@@ -4,7 +4,7 @@ title: Window mismatch — the forecast "High" is 7am–7pm LST, Kalshi's day is
 family: weather
 mandate: P4
 author: senior researcher (P4 seeding)
-status: open
+status: seated
 claimed_by: null
 created: 2026-12-01
 ---

@@ -4,7 +4,7 @@ title: Maker-side NO on 4-15c tails of US macro-release ladders (payrolls, CPI, 
 family: longshot
 mandate: P1
 author: Senior researcher (Research Bazaar seed)
-status: open
+status: seated
 claimed_by: null
 created: 2026-12-01
 ---

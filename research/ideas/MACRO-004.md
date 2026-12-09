@@ -4,7 +4,7 @@ title: Weekly AAA gas ladder (KXAAAGASW) - final-24h trading once the prior day'
 family: macro
 mandate: P5
 author: senior researcher (P5/P6 seeding)
-status: open
+status: seated
 claimed_by: null
 created: 2026-12-01
 ---

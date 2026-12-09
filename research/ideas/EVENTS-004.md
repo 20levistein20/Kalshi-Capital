@@ -4,7 +4,7 @@ title: Forecaster beat — film reception (Rotten Tomatoes Tomatometer ladders, 
 family: events
 mandate: P7
 author: P7 developer (committee rework round)
-status: open
+status: seated
 claimed_by: null
 created: 2026-12-02
 ---

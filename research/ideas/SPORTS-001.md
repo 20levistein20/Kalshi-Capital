@@ -4,7 +4,7 @@ title: Player-prop ladder monotonicity, keyed by player subject (never across pl
 family: sports
 mandate: P6
 author: senior researcher (P5/P6 seeding)
-status: open
+status: seated
 claimed_by: null
 created: 2026-12-01
 ---

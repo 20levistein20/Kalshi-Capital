@@ -4,7 +4,7 @@ title: Newly listed markets/strikes — identity checks at listing + post-only q
 family: newlist
 mandate: P8
 author: Senior researcher (Research Bazaar seed)
-status: open
+status: seated
 claimed_by: null
 created: 2026-12-01
 ---

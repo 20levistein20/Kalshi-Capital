@@ -4,7 +4,7 @@ title: NO-skewed two-sided quoting in single-name earnings-call mention markets,
 family: maker
 mandate: P2
 author: Senior researcher (Research Bazaar seed)
-status: open
+status: seated
 claimed_by: null
 created: 2026-12-01
 ---

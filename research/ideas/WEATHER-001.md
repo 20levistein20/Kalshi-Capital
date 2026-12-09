@@ -4,7 +4,7 @@ title: In-day running-max floor and late-afternoon cap — trade KXHIGH brackets
 family: weather
 mandate: P4
 author: senior researcher (P4 seeding)
-status: open
+status: seated
 claimed_by: null
 created: 2026-12-01
 ---

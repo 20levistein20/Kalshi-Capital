@@ -4,7 +4,7 @@ title: Fed cross-series identity - KXFED upper-bound ladder vs KXFEDDECISION (an
 family: macro
 mandate: P5
 author: senior researcher (P5/P6 seeding)
-status: open
+status: seated
 claimed_by: null
 created: 2026-12-01
 ---

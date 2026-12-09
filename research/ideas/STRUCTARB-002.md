@@ -4,7 +4,7 @@ title: Monotone ladders and cross-event identities — "at least k", "above X", 
 family: structarb
 mandate: P8
 author: Senior researcher (Research Bazaar seed)
-status: open
+status: seated
 claimed_by: null
 created: 2026-12-01
 ---

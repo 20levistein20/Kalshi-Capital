@@ -4,7 +4,7 @@ title: Favourite leg - maker bids on 75-87c favourites, ≤7 days to settlement,
 family: longshot
 mandate: P1
 author: Senior researcher (Research Bazaar seed)
-status: open
+status: seated
 claimed_by: null
 created: 2026-12-01
 ---

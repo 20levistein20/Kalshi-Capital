@@ -110,11 +110,15 @@ class TsaLadderMaker(Strategy):
             rows = sorted(ladders[ev], key=lambda m: (strike_k(m), m.id))
             two = [m for m in rows if m.yb is not None and m.ya is not None]
             if two:
-                means_now[ev] = round(sum((m.yb + m.ya) / 2.0 for m in two) / len(two), 4)
+                # largest single-rung mid move, not the ladder average (a 30c move in one rung must trip it)
+                now_mids = {m.id: round((m.yb + m.ya) / 2.0, 4) for m in two}
+                means_now[ev] = now_mids
                 prev = means_then.get(ev)
-                if prev is not None and abs(means_now[ev] - prev) >= p.jump - 1e-9:
-                    hold["E|" + ev] = tick + p.pull_ticks
-                    ctx.log(f"{ev} ladder moved {means_now[ev] - prev:+.3f}: pulled")
+                if isinstance(prev, dict):
+                    moves = [abs(v - prev[k]) for k, v in now_mids.items() if k in prev]
+                    if moves and max(moves) >= p.jump - 1e-9:
+                        hold["E|" + ev] = tick + p.pull_ticks
+                        ctx.log(f"{ev} rung moved {max(moves):.3f}: pulled")
             if in_release or ("E|" + ev) in hold or not self.live(ctx, rows[0]):
                 continue
             for i, m in enumerate(rows):

@@ -4,7 +4,7 @@ title: Two-sided quotes on the central rungs of the maker-free TSA checkpoint la
 family: maker
 mandate: P2
 author: P2 strategy developer
-status: claimed
+status: seated
 claimed_by: P2 (strategies/p2_maker/p2_tsa_ladder.py)
 created: 2026-12-02
 ---

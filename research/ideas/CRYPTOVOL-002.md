@@ -4,7 +4,7 @@ title: Settlement-average variance compression in the last 2–6 minutes of hour
 family: cryptovol
 mandate: P3
 author: senior researcher (P3/P4 seeding)
-status: open
+status: seated
 claimed_by: null
 created: 2026-12-01
 ---

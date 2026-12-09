@@ -56,6 +56,7 @@ class RtWingMaker(Strategy):
 
     # EVOLVE-BLOCK-START
     PARAMS = {
+        "max_anchor_gap": 10.0,
         "series": ["KXRT"],
         "max_days": 7,
         "min_progress": 0.5,
@@ -140,6 +141,8 @@ class RtWingMaker(Strategy):
             if not lo or not hi:
                 continue                      # interpolate only, never extrapolate into a tail
             (k1, v1), (k2, v2) = lo[-1], hi[0]
+            if k2 - k1 > p.max_anchor_gap + 1e-9:
+                continue                      # anchors too far apart for a straight log-odds line
             w = (k - k1) / (k2 - k1)
             f = expit((1.0 - w) * logit(v1) + w * logit(v2))
             f = min(v1, max(v2, f))           # monotone bound from the two anchors
@@ -222,6 +225,8 @@ class RtWingMaker(Strategy):
             live = hz is not None and hz - now >= p.min_hours * 3600.0
             f = fairs[mid_id][0] if mid_id in fairs else None
             plan = []
+            if f is not None and not (m.yb is not None and m.ya is not None and m.yb < f < m.ya):
+                f = None                      # fair outside the wing's own spread: the book disagrees, no quote
             if live and f is not None and mid_id not in cool:
                 qy, qn = ctx.pos(m.token("Y")), ctx.pos(m.token("N"))
                 for side, held, fs, bid in (("Y", qy, f, m.yb), ("N", qn, 1.0 - f, m.nb)):

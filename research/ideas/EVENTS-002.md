@@ -4,7 +4,7 @@ title: Forecaster beat — year-end culture designations & awards (Word/Person/G
 family: events
 mandate: P7
 author: Senior researcher (Research Bazaar seed)
-status: open
+status: seated
 claimed_by: null
 created: 2026-12-01
 ---

@@ -4,7 +4,7 @@ title: Pre-game maker NO on the 6-25c underdog leg of NBA/NFL moneylines, pulled
 family: longshot
 mandate: P1
 author: P1 strategy developer
-status: gated
+status: seated
 claimed_by: P1
 created: 2026-12-02
 ---

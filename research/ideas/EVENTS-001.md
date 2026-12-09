@@ -4,7 +4,7 @@ title: Forecaster beat — US federal fiscal deadlines (CR length, shutdowns, st
 family: events
 mandate: P7
 author: Senior researcher (Research Bazaar seed)
-status: open
+status: seated
 claimed_by: null
 created: 2026-12-01
 ---

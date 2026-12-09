@@ -4,7 +4,7 @@ title: Stale thin-bracket quotes after a Coinbase spot jump — taker pickoff, p
 family: cryptovol
 mandate: P3
 author: senior researcher (P3/P4 seeding)
-status: open
+status: seated
 claimed_by: null
 created: 2026-12-01
 ---

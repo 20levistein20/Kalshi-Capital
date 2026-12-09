@@ -4,7 +4,7 @@ title: Bracket = threshold difference — 3-leg lock scan and sibling-anchored m
 family: cryptovol
 mandate: P3
 author: senior researcher (P3/P4 seeding)
-status: open
+status: seated
 claimed_by: null
 created: 2026-12-01
 ---

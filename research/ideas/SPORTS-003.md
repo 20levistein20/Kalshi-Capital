@@ -4,7 +4,7 @@ title: Bounded maker on thin alt-spread and alt-total rungs, with quotes confine
 family: sports
 mandate: P6
 author: senior researcher (P5/P6 seeding)
-status: open
+status: seated
 claimed_by: null
 created: 2026-12-01
 ---
