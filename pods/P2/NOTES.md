@@ -76,3 +76,14 @@
 - Next shift: Dec 9 KXHIGH NWS-vs-settle error after ~Dec 10 20:00Z; CHWY/COST settlements -> P2-03 markout; once snaps cover a WCBB game day
   12:00 ET -> tip (after today's 14:00Z), rerun pods/P2/research/wcbb_book.py with a markout vs the last snap ≤ 1 h pre-tip; pull results via
   get_market for the MAKER-005 seat test. Also weigh moving the noon-ET stop to tip − 60 min only.
+
+## 2026-12-09 16:08 UTC — PM, bell A, regular shift
+- Ladder green (equity $99,987, room $4,987, rank 2); no halved bots; 35 fills, 1 settled (P2-04 +$0.74): no allocation moves.
+- Ran the 12-02 pre-registered read for the benched p2_index_tail_no (S&P/Nasdaq hourly tails) on today's first cash-hours snaps
+  (researcher script replay_p2_index_tail.py, rerun by me: 17 quotes, 0 prints at/through, Nasdaq queue p50 40k). The rule passes, the bot
+  still fails: it joins the LP's 40k-100k Nasdaq walls, and its jump guard (line 168, spacings not vol) + slow-tick holds (~5 h) keep it off
+  the book 86-98% of a Nasdaq session. KEPT BENCHED (decisions.jsonl). Writeup: pods/P2/research/index_tail_replay.md.
+- Signal worth a new idea: quoted Nasdaq tails sat ~10c rich vs realised vol (n<=5, weak) and 4/4 settled 11:00 tails expired worthless.
+  S&P tails had 6-21 contracts ahead. A rework = S&P-led, guard in realised sigma, holds in wall-clock seconds, skip if queue > N x 24h prints.
+- Next shift: add 17:00Z/21:00Z results to index_tail_results.json and rerun (settled-tail count); Dec 9 KXHIGH NWS-vs-settle after
+  ~Dec 10 20:00Z; CHWY/COST settlements -> P2-03 markout; WCBB MAKER-005 markout vs last snap <= 1 h pre-tip once tonight's snaps exist.
