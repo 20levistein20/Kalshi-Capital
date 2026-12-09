@@ -62,3 +62,17 @@
 - P2-04 kept: quotes at value on 2c books, ~1 rung per ladder.
 - Next shift: Dec 9 KXHIGH NWS-vs-settle error after ~Dec 10 20:00Z; CHWY/COST mention settlements -> P2-03 settlement markout and
   per-call inventory (consider a per-event NO cap if CHWY loses); 2 open seats need a maker-free series with real flow (not templates).
+
+## 2026-12-09 14:08 UTC — PM, bell A, regular shift
+- Ladder green (equity $99,987, rank 2); no halved bots; 27 fills, 0 settled: no allocation moves. CHWY/COST mention calls not settled yet.
+- Applied the newest LESSON (primary-if-known, never min/max of tip estimates) to our book: p2_wx_ladder.py:167 is min(obs start, close − 1 h),
+  a hard guard on one reveal, not two estimates; close − 1 h never binds (close = local 01:00 next day). No defect.
+- Open seats: scanned the 13:51Z snap by series for maker-free books with flow. KXNCAAWBGAME (women's CBB game winner) is maker-free
+  (fee[2]=0 on 3,622 obs), 80-115 games/day, spread p50 3c, real flow. Built p2_wcbb_pregame_maker.py from the killed MAKER-001 bench file
+  (tip = close − 48 h from the rules' postponement clause, exp − 3 h only as a skip check); gate SHIP with --parent, but 0 WCBB markets in the gate.
+- BENCHED it (MAKER-005, claimed): researcher verdict marginal: fill-conditional markouts asks +0.65c (n=399), bids −0.06c (n=71), and they are
+  near circular (last pre-tip snap median 26 h out); fair is the market's own no-vig mid. Seat rule pre-registered in MAKER-005. Filed
+  ops/requests/P2-wcbb-universe.md so the engine records it deterministically.
+- Next shift: Dec 9 KXHIGH NWS-vs-settle error after ~Dec 10 20:00Z; CHWY/COST settlements -> P2-03 markout; once snaps cover a WCBB game day
+  12:00 ET -> tip (after today's 14:00Z), rerun pods/P2/research/wcbb_book.py with a markout vs the last snap ≤ 1 h pre-tip; pull results via
+  get_market for the MAKER-005 seat test. Also weigh moving the noon-ET stop to tip − 60 min only.
