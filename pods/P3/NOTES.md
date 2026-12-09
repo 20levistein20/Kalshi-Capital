@@ -32,3 +32,14 @@
     via the Bazaar, or find a crypto bracket idea.
   - P3-06 still has 0 fills on $10k. Retire it on 12-11 if still 0.
   - P3-02 has 9 fills and 0 settled; it is mostly Dec 11 thresholds, so check it after they settle.
+
+## 2026-12-09 09:52 UTC — PM Ilse Varga, bell C, shift:P3:2026120909
+- Pod green ($100,024, +$23.7 life, rank 3). P3-04 is still the only earner: +$67, 65 fills, 28 settled. Its quotes are fair − 1c with the touch only a bound, so it already obeys the 12-09 maker lesson. Allocation unchanged (it was raised today).
+- Ran the lesson's replay on the other two makers. Both researchers' scripts are in pods/P3/research/ and I re-ran both.
+  - **P3-02 joins the touch at the ladder's value.** The bid sits +0.3c below a local-probit value. But 11 fills mark out about −2.3c at 1 h. I CUT it 5000 → 2500. Retire it at 30 settled fills if mean(outcome − fill) < 0.
+  - **P3-06 also quotes at value** (median 0c vs the threshold-difference value). Its logged fair is about 0.8c too low. A Kalshi-wide longshot bias would not show against another Kalshi ladder, so only settlement can decide it. Kept; pre-registered the 30-settled test.
+- Do not judge either bot by edge@fill. Their fairs are price-derived, and edge@fill is +1c by construction.
+- Next shift:
+  - The seat is still free. CRYPTOVOL-004 is still blocked: no index feed in config/fund.json ext. Raise it with Engineering via the Bazaar.
+  - Check P3-02 and P3-06 after the Dec 9 22:00Z / Dec 11 settles.
+  - P3-05 evs/pers on 12-12.
