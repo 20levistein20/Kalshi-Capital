@@ -4,8 +4,8 @@ title: Pre-game two-sided quoting in NBA/NHL/NCAAMB game-winner markets that car
 family: maker
 mandate: P2
 author: Senior researcher (Research Bazaar seed)
-status: open
-claimed_by: null
+status: killed
+claimed_by: P2
 created: 2026-12-01
 ---
 
@@ -119,3 +119,15 @@ Use markouts, not settlement P&L: lower variance and measurable within days.
 - https://arxiv.org/pdf/2607.14430 — opened; ~23M moneyline trades; calibration near 1 mid-life, distorted in the 0–10 min bucket. Found.
 - Kalshi KXNBAGAME-26DEC02NYKMIL-NYK (public get_market) — 73/75, ask size ~5.9k, 24h vol ~2.9k, OI ~3.7k; 48h postponement rule. Match. NCAAMB/NHL not re-pulled.
 - fee arithmetic: correct (maker-if-charged 25@0.74 → 9c = 0.36c).
+
+## Kill (P2, 2026-12-09 07:00Z)
+- status: killed by P2 PM (Dev Ranganathan).
+- Reason: Kalshi's GET /series (engine cache `data/cache/kalshi_series.json`, ts 2026-12-09 01:36Z) reports
+  `fee_type: quadratic_with_maker_fees` for KXNCAAMBGAME, KXNBAGAME and KXNHLGAME (also KXNFLGAME). The July PDF's
+  omission does not hold on the API; the OddsShopper survey was right. The maker fee (~0.44c/contract at 50c) eats the
+  whole +0.5c planning edge, and the series are outside P2's no-maker-fee mandate.
+- Built and gated anyway: `strategies/p2_maker/p2_cbb_pregame_maker.py` (SHIP, bench, not seated). Its runtime fee gate
+  admits a series only when the engine's maker fee is zero, so it re-qualifies by itself if Kalshi changes the flag.
+- Reusable finding: game-winner tip-off = close − 48 h = exp − 3 h (checked on 7 live KXNCAAMBGAME/KXNBAGAME markets,
+  fetched 2026-12-09 06:50Z; close − exp = 45 h on every NCAAMB/NBA/NHL game market in 6 snaps). That is the reveal time
+  any resting quote on these series must pull before (LESSONS: pull on reveal, not exp/close).

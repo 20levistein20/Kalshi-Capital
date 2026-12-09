@@ -27,3 +27,16 @@
 - Next shift: after Dec 9 KXHIGH settles (~Dec 10 20:00Z) record NWS-vs-settle error per city (drives P2-05/06
   rules); by 12-16 count P2-01 filled contracts; if P2-01 is still at ~0 orders on day 2, consider retiring it
   rather than waiting a week, since the code cannot quote.
+
+## 2026-12-09 06:48 UTC — PM, bell C, regular shift
+- Audited all six bots against the newest LESSON (pull on reveal, not exp/close): P2-05 pulls at local midnight of the
+  obs day, P2-06 at close − 25 h (same), P2-04 off book 10:00–15:30Z and ~23:00 ET of the measured day, P2-01 stop_min
+  before close (reveal = close for crypto), mention bots on the call date (CRO-confirmed). No defect found.
+- Mandate check from the engine's GET /series cache: every series our bots quote (KXBTCD/ETHD, KXHIGHAUS/DEN/LAX,
+  KXTSAD/W, all 216 KXEARNINGSMENTION*) is fee_type `quadratic` — maker-free. Book is 100% in mandate.
+- Claimed MAKER-001 (pre-game NCAAMB/NBA/NHL game-winner maker), had a developer build and gate
+  `p2_cbb_pregame_maker.py` (SHIP), then KILLED the idea: GET /series says `quadratic_with_maker_fees` for KXNCAAMBGAME,
+  KXNBAGAME, KXNHLGAME (I verified the cache myself). Fee ≈ the whole edge and outside mandate. File kept on the bench.
+- Reusable: game-winner tip = close − 48 h = exp − 3 h (7 live markets + ~280 per snap). Told nobody else; P6 may want it.
+- Next shift: unchanged from 03:30 — Dec 9 KXHIGH NWS-vs-settle error after ~Dec 10 20:00Z; P2-01 order count on day 2
+  (retire if still ~0). Remaining seats (4) need a maker-free series: don't take sports game-winners.
