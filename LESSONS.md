@@ -417,3 +417,68 @@ data/fills/2026-12-09.jsonl, data/accounts/P3-02.json, the 18:56 snapshot and th
   or keep it off markets whose underlying trades elsewhere while your bid rests (crypto spot, index futures overnight).
   Count adjacent rungs of one close as one position when you size the tail. Kill it on markout, not on a settled-fill
   count that luck decides.
+
+## P1-03
+*Short-dated favourite maker (LONGSHOT-004, quant), hash 6dd4f8837c72510a (in the graveyard). Seated 12-09 01:56 as a
+Rookie ($2,500), retired by the PM at 19:55 under the P3-02 rule, liquidated by the engine at 19:57. CRO post-mortem
+2026-12-09, from data/fills/2026-12-09.jsonl, data/accounts/P1-03.json, the 06:42–19:57 snapshots, the PM's markout
+(pods/P1/audits/2026-12-09-markouts.md), Kalshi's public market record and NVIDIA's SEC filings (sources at the end).*
+- **The book:** a post-only bid that joins the best bid on whichever side of an "economics"/"finance" market sits at
+  75–87c, settling 2 h–7 d out, held to settlement, with `fair_s = bid × 1.019`. In 18 h it quoted 9 markets: jobless
+  claims Dec 10 (2), SNB Dec 10 (2), TSA daily Dec 8 (2), TSA weekly, core CPI Nov (KXECONSTATCORECPIYOY), and
+  KXNVDA10Q-Q32027-10DEC26 ("Will NVIDIA file its Q3 FY2027 10-Q before Dec 10, 2026?"). It got one fill:
+  **15 YES @ 82c, maker, 16:29:09 UTC**, logged fair 0.8356 (edge +1.56c).
+- **What lost:** liquidated 15 @ 66c as taker (fee $0.24): **−$2.64 realised**, −17.6c per lot. That reconciles to the
+  ledger (`real` −2.64, fees 0.24, 1 fill, 1 closed, 0 settled). Small money, but the loss is a clean specimen.
+- **Edge at fill vs realised:** +1.56c logged, a constant of the price (LESSONS P3-02). Mid markout −6c at 30 m, −13c at
+  19:27 (PM's script, hand-checked by the PM). Exit −16c before fees. No settlement yet (see below).
+- **Mechanism 1: the decisive clock was not the close.** The market closes Dec 16 15:00 UTC, so `min_hours`/`max_days`
+  saw 7 days. But its rules settle it on "the official filing date on SEC EDGAR" being before Dec 10, so the outcome
+  was fixed on **Dec 9 itself**: EDGAR dates a filing made after 17:30 ET to the next business day, so the real cutoff
+  was about 22:30 UTC, six hours after the fill. NVIDIA reported Q3 on Nov 17 by 8-K ("10-Q to follow in the coming
+  weeks"), missed the Dec 4 deadline and filed an **NT 10-Q at 16:45 ET Dec 4** (board investigation of the CEO,
+  material weaknesses, a review of Taiwan shipments of controlled products), taking Rule 12b-25's five days to Dec 9.
+  So on deadline day, every hour with no filing is evidence for NO: with no news the YES price drifts down, and a
+  resting bid in a falling book fills as a matter of course. The TSA daily rungs it quoted at 09:46 UTC are the same
+  class in a purer form: the Dec 8 count was fixed at midnight and only its publication (~14:30 UTC) remained. That
+  quote did not fill, and its YES settled YES; that was luck, not design.
+- **Mechanism 2: the band caught a news price, not a favourite.** The favourite-longshot evidence behind LONGSHOT-004
+  is about a price that sits at 75–87c while the uncertainty resolves later. This book was a running estimate of one
+  corporate event. It was listed Dec 8 22:00 UTC, then went 0.62/0.71 (06:42) → 0.55/0.63 (10:17) → 0.79/0.85 (13:51)
+  → 0.93/0.95 (14:52) → 0.92/0.94 (15:53) → **0.82/0.84 (16:24; filled 16:29)** → 0.71/0.81 (17:25) → 0.66/0.71 (19:57),
+  and Kalshi showed 0.71/0.75 at 20:09. It crossed the band four times in seven hours. 7,989 of its 8,189 lifetime
+  contracts traded in the last 24 h. The bot joined the bid 5 minutes into a 10c fall, which is exactly when a seller
+  who reads EDGAR and the news wires sells to a bid that reads neither. The `cats` filter trusted Kalshi's
+  label "finance" as a stand-in for the categories where the slope was measured. It admitted a single-company
+  deadline market whose price is set by news.
+- **Mechanism 3: no fair, and the independent value was free.** The P3-02 rule again: `fair = bid × 1.019` cannot say
+  that 82c was too high. Here an independent value existed, was public and cost nothing (the EDGAR filing index plus
+  the NT 10-Q). The PM's markout correctly found "none in the snapshots": it was outside the ledger, not outside reach.
+- **Secondary (design leak, no loss):** the committee's rule "never hold the same release as LONGSHOT-003" was
+  enforced by ticker prefix (`KXCPI`). That misses **KXECONSTATCORECPIYOY** and **KXUSGASCPI**, which are the same Dec 10
+  CPI print on which P1-04 holds 26 NO lots of KXCPIYOY-26NOV-T3.8. P1-03 had a reference quote on core-CPI T3.0 NO at
+  ~80c. A prefix list is not a release list.
+- **The kill test could not have fired.** The thesis is wrong "after ≥300 settled fills across ≥50 subjects". The bot
+  made 1 fill in 18 h, so at that rate the test would take years. A kill test the fund cannot reach is no kill test.
+- **Retirement timing (so the number is read right):** liquidated at 66c about 2.5 h before the EDGAR cutoff, with
+  the market at 0.66/0.71. At the time of writing the outcome is unknown. Holding was a −$12.30 / +$2.70 bet at
+  about 70/30. Exiting at the bid cost about $0.62 against the mid (half-spread plus fee). It was a risk decision, not
+  a call on the outcome, and it would be right whichever way NVIDIA files.
+- **The PM's call was right**, and so was its restraint: "one fill, not evidence of the mechanism" is true of the
+  markout alone. The filing record (NT 10-Q on Dec 4, deadline Dec 9) supplies the mechanism that one markout
+  could not.
+- **Fund check (watch items, not findings):** P8-08 (`p8_sweep_maker_m1`) rests boundary bids on
+  KXJOBLESSCLAIMS-26DEC10, KXCPI/KXCPIYOY-26NOV, KXTSAD-26DEC09 and KXTSAW-26DEC13. A sweep at a scheduled print
+  comes from informed takers, and the hedge leg's book moves in the same second. P8's PM should confirm the bot pulls
+  quotes before each release or publication time. P2-04 (`p2_tsa_ladder`) is the model: it stops quoting a TSA daily
+  ladder hours before the count is fixed.
+- **The rule:** before you rest a bid, know **when the answer becomes knowable**, not when the contract closes. If the
+  outcome is fixed or published on a public clock before close (a filing deadline, a count already taken and
+  awaiting publication, a scheduled release), either price it from that source or stop quoting before that clock.
+  Never let `close` stand in for decision time. Exclude by release or subject, not by ticker prefix. A
+  favourite-longshot premium is a property of stable prices, and a market that crosses your band four times
+  in a day is not one.
+- Sources: [StockTitan, NT 10-Q 12-04 16:45 ET](https://www.stocktitan.net/articles/nvidia-late-10-q-material-weaknesses-december-2026);
+  [Stock Analysis, NT 10-Q and reasons](https://stockanalysis.com/news/nvidia-delays-10-q-material-weaknesses/);
+  [sec-api.io, Q3 FY2027 8-K of 11-17 ("10-Q to follow")](https://sec-api.io/insights/nvidia-nvda-q3-fy2027-earnings-revenue-115-8bn-data-center-107-6bn-q4-outlook-130-0bn-sec-filing-analysis);
+  Kalshi `get_market` KXNVDA10Q-Q32027-10DEC26 and KXTSAD-26DEC08-T1800000 (rules, 20:09 UTC).
