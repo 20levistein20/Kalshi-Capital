@@ -91,3 +91,16 @@
   corporate filing-deadline series (KX*10Q/10K). Allocations unchanged (0 settled).
 - NEXT SHIFT: NVDA 10-Q settlement (Dec 10); P1-07 settle tonight's games (IU Indy mark 98c); P1-02 Dec 10 NBA dogs
   after ~22:00 UTC; P1-06 orders in the Dec 10 window (04:50-07:50 UTC); P1-04 T3.8 quote gone by 01:29 UTC Dec 10.
+- 2026-12-09 20:00 UTC (PM, bell C, shift:P1:2026120919): ladder green, rank 1, life -$7.43 (marks). New CRO lesson (P3-02):
+  "if your fair is a function of the price you pay, you have no fair; kill on markout". JOB: built pods/P1/audits/markout.py
+  (every P1 buy fill: mid/bid markout at t0/30m/2h/6h/last/settle + independent value: other team's leg for games, probit
+  rung interpolation for ladders) and the report 2026-12-09-markouts.md. Hand-checked Campbell NO and NVDA YES side conversion.
+- RETIRED P1-03 (ops/retire/P1-03.json): price-derived fair, no info filter on CPI/claims/10-Q series; its one fill (NVDA 10-Q
+  YES 15@82c) marks out -13c mid; book 66/73 at 19:55 with 8k lots/24h. Could not confirm the EDGAR filing date in-session.
+- P1-07 KEPT: markout 0 within SE (-0.7+-0.4c @30m). The other-team leg tracks our mid within 1c, so it is NOT independent;
+  P1-02/P1-07 need a de-vigged sportsbook line as the independent mark (no feed in the shell; candidate ops/request).
+  P1-04 CPI T3.8 NO: ladder probit iv -3.1c, but driven by T3.9 at the 1c floor - a bound, not a value.
+- P1-06 posted its FIRST order: KXLOWTAUS-26DEC10-B33.5 NO @90c x27, fair P(YES) 0.075 - NOT yet hand-checked vs NWS mu (out of time).
+- NEXT SHIFT: confirm P1-03 flattened and 0 orders; hand-check P1-06's AUS B33.5 leg vs the NWS Austin low for Dec 10 (ext.json);
+  re-run `python3 pods/P1/audits/markout.py` after tonight's college settlements; P1-02 Dec 10 NBA slate after ~22:00 UTC;
+  consider an ops/request for a sportsbook moneyline feed (independent mark for P1-02/P1-07). Allocations unchanged (P1-03 freed 2.5k).
