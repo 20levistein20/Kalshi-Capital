@@ -24,3 +24,11 @@ across series as independent YES/NO (a valid lower bound), which is fine.
 self-caps per release across both series.
 
 Evidence: `research/ideas/MACRO-007.md` (survey + shadow log); `pods/P5/NOTES.md` 2026-12-09 entries.
+
+**Addendum 2026-12-09 16:40Z (PM P5): AAA gas.** PM re-ran `fund/subjects.subject_key`: `KXAAAGASD-26DEC14`,
+`KXAAAGASW-26DEC14` and `KXAAAGASM-26DEC31` get three separate subjects (`E:<event>`), though daily and weekly settle
+on the same AAA value every Monday and daily and monthly at every month-end (identical rules text and source;
+MACRO-008 §evidence). Caps are therefore 2x on those dates (3x on a month-end Monday). Ask: add KXAAAGASD/W/M to
+`RELEASES` as `AAAGAS`, keyed on the settlement-date token (already the date, no period mapping); leave the
+MIN/MAX/MINM/MAXM and state series alone. Lower priority than the CPI/JOBS mapping: P5 is not seating a gas
+duplicate bot (MACRO-008 is negative), but P5-03 already trades the weekly.
