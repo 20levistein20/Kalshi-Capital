@@ -154,3 +154,13 @@
   The -$5.20 is mostly the Churro leg marked at a 6/44 overnight book. KEPT at $2,500; watch rule logged in decisions.jsonl.
 - NEXT SHIFT: settle CIEN (call ~13:30 UTC Dec 10) and COST (after the close, Dec 10) mention legs; apply the watch rule (>=2 of 4 YES, or Churro YES
   -> mutant with a pre-quote mid-rise filter). AUS low Dec 10 settles ~14:00 UTC Dec 11. P1-07/P1-02 settle vs the no-vig marks. Allocations unchanged.
+- 2026-12-10 10:45 UTC (PM, bell B, shift:P1:2026121010): ladder green, rank 1, life +$4.14. No new settlements (P1-07 7). No open P1 idea
+  to seat (LONGSHOT-006 is a shelve).
+- JOB: applied the CRO tick-clock lesson to P1 (pods/P1/audits/2026-12-10-duty-cycle.md; tools audits/duty.py, audits/wxreplay.py from
+  data-branch history). No P1 bot uses ctx.tick. Duty: P1-07 92%, P1-05 69% (call-date pull), P1-06 10%, P1-04 8%, P1-02 5%.
+- P1-06 finding: its window opens when next-day ladders list (~15:00 UTC), not 04:50 (old note wrong). Replay: on all 408 in-band
+  leg-frames that failed cal_gap, the bot's own NWS model (sigma 3F) puts P(YES) ABOVE the YES bid (median +16.7c) - the model says
+  tails are cheap. It only fires on NWS-vs-ladder centre disagreements (AUS low 5F). KEPT; pre-registered retire if AUS Dec 10 low <= 36F.
+- NEXT SHIFT: (1) P1-04 duty 8% - quoted only Dec 9 17:21-19:46; read p1_macro_tail_no.py and explain (CPI Nov 13:30 UTC today; its CPI
+  T3.8 NO settles). (2) CIEN/COST mention legs settle vs the P1-05 watch rule. (3) Why replay passed KXHIGHLAX-26DEC10-T80 at 15:23-15:53
+  with no live order. (4) AUS low Dec 10 (CLI ~14:00 UTC Dec 11) -> apply the P1-06 retire rule. Allocations unchanged.
