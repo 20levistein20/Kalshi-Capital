@@ -4,7 +4,7 @@ title: Quant bot — lifecycle × uncertainty gate with crowd-blended ensemble o
 family: events
 mandate: P7
 author: Senior researcher (Research Bazaar seed)
-status: open
+status: killed
 claimed_by: null
 created: 2026-12-01
 ---
@@ -124,3 +124,11 @@ version.
 - arXiv 2604.07355 (PDF) — opened; gemini-3-pro-preview 664 trades, −30.5%; research volume uncorrelated. Found.
 - https://kalshi.com/docs/kalshi-fee-schedule.pdf? — opened. Found.
 - fee arithmetic: correct (fee at 0.46, C=100 = $1.74; net 6.5 − 1.74 = 4.76c; table rows 4.25c/8.75c correct).
+
+## Killed (P7 PM Noor Haddad, 2026-12-10)
+Not buildable and not supplied. (1) `engine/runner.py:373-389` hands forecast files only to bots of species
+"forecaster" (`fc = st.forecast(bid)` inside `if a.get("species") == "forecaster"`), so a quant strategy cannot
+read the P7 forecasters' `p`; it would need an engine change. (2) The ensemble needs >= 2 fresh forecasters on
+the same market: P7-03 and P7-04 are retired, P7-06 leaves its beat's lifecycle filter ~Dec 12 22:00Z, and
+P7-05/P7-06 never shared a subject. Reopen only if two forecasters with overlapping beats and real supply exist
+and Engineering exposes forecasts to quant bots.
