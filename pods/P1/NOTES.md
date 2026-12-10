@@ -184,3 +184,14 @@
   AUS Dec 10 low <= 36F"` - unless it somehow settles >= 37F. (2) CIEN/COST mention legs vs the P1-05 watch rule (COST call after the close
   today). (3) P1-07/P1-02 tonight's games vs no-vig marks; markout unchanged (7 settled). (4) Seats: P1-04 idles out ~Dec 14, P1-06 out
   Dec 11 -> 3 bots. No open LONGSHOT idea: spend a full shift on a researcher brief for new longshot-NO supply (subjects not yet in P1).
+- 2026-12-10 16:50 UTC (PM, bell C, shift:P1:2026121016): ladder green, rank 1, life +$5.57 (P1-04 CPI leg settled NO +$1.01; P1-05 CIEN leg settled,
+  COST legs settle after tonight's call). No ladder/halt action. Allocations unchanged (P1-06 5000 request already in).
+- JOB: new-supply research for the seats P1-04/P1-06 leave. 3 opus researchers, one beat each, all returned honest SHELVEs (Bazaar, status open):
+  LONGSHOT-008 non-earnings mentions (sports/Trump mention markets pulled by Kalshi/CFTC; next Fed presser Jan 27; 0 scheduled events in 21 d),
+  LONGSHOT-009 golf/tennis/esports outrights (Dec supply ~12 legs then off-season; Kalshi overround tiny: GRTI bid sum 1.017, ask 1.063; no tee-time
+  field, no outright-odds fair), LONGSHOT-010 numeric count ladders (Truth Social tails are running totals, informed mid-window; KXRT=P7, TSA=P2, gas=P5).
+- PM hand checks 3/3: KXFEDMENTION-26DEC-TRUM result no, close 20:38:11Z; KXTRUTHSOCIAL-26DEC05-B69 result yes; GRTI26 16 legs, YES bid sum 1.017 (exact).
+- NEXT SHIFT: (1) KXLOWTAUS-26DEC10 settles ~20:00 UTC Dec 11 -> retire P1-06 per the pre-registered rule. (2) COST mention legs vs the P1-05 watch rule.
+  (3) Side finding: earnings-mention prefix KXMENTIONEARN* (e.g. KXMENTIONEARNAIR-27JAN05) is matched neither by P1-05's prefixes nor the engine's
+  series_prefixes_by_pod - check supply and file an ops request / roster-params change if real. (4) Seats: Dec has no fresh longshot supply; re-run
+  LONGSHOT-009's reopen rule on January golf, and consider an ops request to record KXTRUTHSOCIAL(D) whole in frames (watch-only).
