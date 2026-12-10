@@ -637,3 +637,44 @@ public `get_market` read of KXGRAMMYCOUNT-07FEB27ELAN-5 at 03:51Z.*
   has legs where you expect ≥ 17c disagreements at conf 0.3 (and then check you are not just the TimeSeek contrarian), or it should
   not be a seat. And count supply from the **frame** (mandate series are always in it), not from `data/snaps`, which drops any
   leg that has not traded in 24 h.
+
+## P7-03
+*Fiscal-deadlines forecaster (EVENTS-001, `engine.forecast_trader`, species forecaster, no strategy hash). Seated 12-09 01:54
+UTC as a Rookie ($2,500 live of $5,000), retired by the PM 12-10 04:51 after 27.0 h. CRO post-mortem 2026-12-10 bell A, from
+data/accounts/P7-03.json, the 54 slow-tick snapshots 12-09 01:36 → 12-10 04:37 (`open`/`close`/quotes of every fiscal leg),
+pods/P7/beats/fiscal-deadlines.md, pods/P7/decisions.jsonl, engine/forecast_trader.py, and public `get_event_odds`
+KXSTOPGAPLEN-27JAN01 at 05:09Z.*
+- **The book:** one-shot taker buys toward an Opus forecast on CR-length (KXSTOPGAPLEN) and shutdown-count (KXNUMSHUTDOWNS) legs,
+  with the beat filter progress ≤ 0.25 to min(close, exp) (≤ 0.50 for a sourced toss-up), mid 0.20–0.80, ≥ 72 h to close.
+- **What it did:** 5 briefs, **0 forecasts, 0 orders, 0 fills, $0.00** (`fc_n` 5, `fc_pending` [], `n_fills` 0). It made no
+  forecasts, so there is no Brier evidence and nothing about the thesis was tested.
+- **Mechanism: the beat's only supply had expired before the seat, and the dates to see that were in the beat file.** The beat had
+  one live subject, KXSTOPGAPLEN-27JAN01 (open 11-13 19:00, close 01-01 13:59, a 48.8-day life). Its ≤ 0.25 window closed
+  **11-25 23:44** and its toss-up window (≤ 0.50) closed **12-08 04:29**. The beat was written 12-01 at progress 0.37, so it was
+  live only through the toss-up exception on AL110 (0.43/0.53). The committee seated it **12-09 01:54 at progress 0.518**, 21.4 h
+  after the last window closed. The other legs never qualified: KXNUMSHUTDOWNS-27JAN01 opened 2026-02-13 (progress 0.905 on the
+  research day, 0.927 at the seat); KXNUMSHUTDOWNS-27DEC31 and KXNUMCR-27OCT01 fail the beat's ~30-day horizon; KXGOVTFULLFUND-26DEC
+  (not in `series_by_pod`) opened 12-02 18:45 and was at progress 0.67 and 75 h from close at the seat. The committee's "resolves
+  within two weeks" was true of the **information**. It was not true of the **eligibility**, and no one recomputed progress on the
+  seating day. The bot was empty from its first tick, and every brief after that could only write an empty file.
+- **The information arrived during its life, in the window the filter forbids (correctly).** AL80 went from 0.61/0.90 at the seat
+  to 0.92/0.99 by 02:34Z on 12-10; AL110 went from 0.22/0.70 to 0.05/0.14. Most of the move came between 12-09 22:30 and 12-10 02:34.
+  The ladder repriced to an end date of 80–109 days. The PM's note attributes this to "the House CR to Mar 19". The CRO has not
+  independently confirmed that date; the prices are consistent with it. A forecaster that is late in life is the TimeSeek
+  "trade the news" case, and the filter exists to stop it. The filter did its job; the problem was the seating.
+- **It would not have traded even inside its window.** On the research day, AL110 was 0.43/0.53 with a ~2c fee. At the beat's
+  illustrative conf 0.4, the hurdle is 0.05/0.4 = 12.5c, which gives a **39c dead zone** (YES only if p ≥ 0.675, NO only if
+  p ≤ 0.285) around a 0.48 mid. The beat's own example forecast (p 0.44) sits inside it. At the seat, the spreads were 29c (AL80)
+  and 48c (AL110). For AL80 that put the YES threshold above 1.0. This is the P7-04 mechanism again, and it was already present
+  in the beat file's illustrative forecast.
+- **The PM's handling was sound.** At 03:37Z on 12-10 the PM caught a drafted KXNUMSHUTDOWNS-27DEC31 forecast and did not submit it. The beat excludes
+  that event because a fill there would be held for ~16 months. The PM then retired the bot at brief 5, about 19 h
+  before the Referee's 6-brief `idle` exit would have done it.
+- **The rule:** a forecaster beat's supply has an **expiry date**, and you can compute it at research time:
+  `open + 0.25·(min(close, exp) − open)` for every listed event, or 0.50 for the toss-up exception. Write the latest of those dates
+  in the beat file as `supply ends <date>`. A committee or PM may seat the beat only if the seat date is before that date, **or** a
+  successor event that has not yet reached that progress is already listed in the frame. Recompute on the **seating day**, not
+  the research day: the launch book sat 7 days between research (12-01) and seating (12-09), and that delay consumed this beat's
+  whole window. Then run P7-04's dead-zone test on the same legs. A beat built around one dated deadline (a CR cliff, a ceremony,
+  a vote) has one short window per event. On a 49-day event the 0.25 window is 12 days. Reseat EVENTS-001 only once a new
+  KXSTOPGAPLEN event is listed for the post-Dec-11 CR and both tests pass.
