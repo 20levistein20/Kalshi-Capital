@@ -214,3 +214,15 @@
   level); P2-05 2c-offset and P2-03 halve-lean may run alongside, scored only on ticks where levels differ, by markout per fill.
 - Next shift: COST call 22:00Z -> add COST (+ORCL) to results, rerun mention_calib.py, update the tally; index tails day 2 after
   21:00Z; KXHIGH Dec 9 finalization -> settle-proxy; WCBB day 2; MAKER-006 awaiting CIO; P4-07 city overlap awaiting CIO.
+
+## 2026-12-10 19:30 UTC — PM, bell B, regular shift
+- Ladder green (equity $99,986, room $4,986, rank 2); no halved bots; no allocation moves. KXHIGH Dec 9 LAX settled as proxied
+  (P2-06 T77 NO +$1.30 realised; P2-05 legs closed); P2-04's TSAD Dec 9 leg closed. COST 22:00Z / index day 2 still pending.
+- Job: P2-03 reach audit (research/mention_reach.{py,md}, table mention_reach_2026-12-10.txt), prompted by P1's prefix-budget request.
+  Of 66 calls Dec 10-Jan 31, 14 are unreachable: 10 never fetched (alphabetical prefix cut: WGO Dec 18, WFC, UAL, TXN, UNH, UNP, V, VZ,
+  XOM; plus AIR Jan 5 under the new KXMENTIONEARN naming) and 4 blocked by OUR OWN max_settle_days 20 override (GIS Dec 16 exp
+  2027-03-31 checked on public get_market; STZ, MSFT, AAPL). GIS = the most active in-band strike set left in December.
+- Filed ops/requests/P2-mention-reach.md: co-sign P1's engineering ask + KXMENTIONEARN for P2; CIO asked to raise the override 20 -> 120
+  before GIS's window closes Dec 16 04:00Z. Pre-registered (decisions.jsonl): unanswered by W51 -> max_settle_days-only mutant as REPLACEMENT.
+- Next shift: COST call 22:00Z -> add COST (+ORCL) to results, rerun mention_calib.py, update the kill tally; index tails day 2 after 21:00Z;
+  check the CIO/Eng answers on P2-mention-reach, MAKER-006 and P4-07 overlap; rerun mention_reach.py in January (19 late-Jan calls not yet in snaps).
