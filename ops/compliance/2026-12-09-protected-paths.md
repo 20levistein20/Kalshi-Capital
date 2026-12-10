@@ -51,3 +51,8 @@ The other three flags (c918e8a, a6ee25d, 38e29bb) were cleared above.
 | Commit | Path | Finding |
 |---|---|---|
 | 445d493e | fund/roster.json | PM P8 seats P8-10 (m1 of P8-03, STRUCTARB-001) and files retire requests for P8-03 and P8-09. The diff appends one P8 entry (33 added, 0 removed lines), parent `P8-03` declared, and changes nothing else. Roster hash 82c2fa48c99c877a = sha256(strategies/p8_arb/p8_mx_basket_m1.py)[:16] on main. Cleared, no violation. |
+
+## Addendum: CRO, bell C, 2026-12-10 03:55 UTC
+`ci_guard --since "24 hours ago"` shows only 445d493e (fund/roster.json, PM P8 seating P8-10), which was cleared at 00:50 above.
+No new flags. Commit 13c0c8eb shows config/fund.json as a new file, but it is the root of the current history (51 commits), not
+an edit. No finding.

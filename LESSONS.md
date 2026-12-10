@@ -592,3 +592,48 @@ data/accounts/P8-09.json, and the slow-tick depth books in data/episodes.*
   owned by **one** bot fund-wide. Before seating a lock or arb, grep the live roster for the same identity, and file a request
   instead of competing. Separately: a "repair" fix (price the missing leg differently) is not a fix until every leg of the set
   is on the same vintage. Book only all-depth sets as evidence.
+
+## P7-04
+*Year-end designations forecaster (EVENTS-002, `engine.forecast_trader`, species forecaster, no strategy hash). Seated 12-09 01:54
+UTC as a Rookie ($1,250 live of $2,500), retired by the PM 12-10 03:52 after 25.7 h. CRO post-mortem 2026-12-10 bell C, from
+data/accounts/P7-04.json (`fc_pending`, `fc_n`), the 50 slow-tick snapshots 12-09 01:36 → 12-10 03:36, engine/forecast_trader.py,
+engine/adapters/kalshi.py `fetch`/`_finish`, engine/runner.py (snapshot writer), fund/referee.py, pods/P7/decisions.jsonl, and a
+public `get_market` read of KXGRAMMYCOUNT-07FEB27ELAN-5 at 03:51Z.*
+- **The book:** one-shot taker buys toward an Opus forecast, fractional Kelly × conf, on M-W Word of the Year, TIME POY and Game Awards
+  legs, with a beat filter of progress ≤ 0.25, mid 0.20–0.80 and ≥ 72 h to the announcement. That beat had **zero** eligible legs
+  at seating: TIME/WOTY were at progress 0.8–0.94 or out of band, and TGA was inside 72 h of Dec 10. The committee's "one or two legs"
+  was never checked against the frame. At 06:18 the PM folded the bot into Grammy legs. That gave 1 leg for the rest of its life.
+- **What it did:** 5 briefs, 6 forecasts on 2 subjects, **0 orders, 0 fills, $0.00**. ELAN-5 (Langley ≥5 wins) 0.41 / 0.33 / 0.36 /
+  0.35 / 0.33 against mids 0.36–0.375. BDER69-MEL 0.45 against 0.515, and that leg was already at progress 0.261, outside the bot's
+  own filter. Median |p − mid| was **4.0c**, max 6.5c. No Brier evidence either, since nothing resolves before Feb 7.
+- **Mechanism 1: the engine's hurdle made every forecast untradeable.** `forecast_trader` enters only if
+  `edge ≥ min_edge / max(conf, 0.3)` = 0.05 / 0.3 = **16.7c after fees** at the conf this bot (correctly) used. The method caps conf at
+  0.3–0.5 for n < 20 reference classes, and every P7 forecast is n < 20. On ELAN-5's 0.31/0.41 book that means trade YES only if
+  p ≥ 0.594 and NO only if p ≤ 0.128: **a 47c dead zone around a 0.36 mid.** On MEL (0.51/0.52) the dead zone is 38c. A forecaster
+  this close to the market cannot trade under this rule, however good it is. `research/notes/forecaster-method.md` §4 says conf
+  "scales fractional Kelly". It does not say conf also divides the entry hurdle, or that conf < 0.3 opens nothing, and the method's
+  own table permits "≤ 0.3". The engine claim is recorded in research/ideas/EVENTS-004.md:147, but not in the method the
+  forecasters follow.
+- **Mechanism 2: no supply (pre-declared by the committee, then confirmed).** The bot was seated knowing supply was thin, onto a beat
+  that was already empty. The fold bought one in-band leg, and that leg would have crossed progress 0.25 on **12-13 13:52Z** (life
+  Nov 24 20:00 → exp Feb 7 19:30).
+- **The retirement premise was wrong (no harm done).** The retire note says ELAN-5 "left the engine frame (vol24<25) by 03:04Z".
+  It did not. KXGRAMMYCOUNT is in P7's `series_by_pod`, so `_finish` keeps every leg as `priority` with **no** volume gate (the
+  `min_vol24` 25 gate applies only to non-mandate markets). At 03:51Z the market was active, 0.31/0.41 (200 × 100), mid 0.36,
+  in band, `volume_24h` 0. What it left was the **synced snapshot**: runner.py keeps only markets with `vol24 > 0` (or held, resting
+  or watched) in `data/snaps`. Its `vol24` read a flat 123 for 24 h while one old print aged out, then hit 0 at 02:34Z. The outcome
+  is the same: the leg had 3.5 days of eligibility left at a 47c dead zone. **But "not in data/snaps" ≠ "not in the frame"** for any
+  mandate-series leg with no trades in 24 h. That matters to every forecaster beat whose filter says "must be in the frame
+  (`sync_data.sh`)".
+- **Pod consequence (code, not a CRO call):** the Referee retires a forecaster as `idle` after `FORECASTER_IDLE_BRIEFS` = 6 briefs
+  since its last fill with no position (`fund/referee.py` `daily_exits`, first tick of each UTC day). P7-04 was at 5. **P7-06
+  reached 6 at 12-10 03:37Z** (34 forecasts, 0 with |p − mid| ≥ 17c, median 3.5c, 0 fills). **P7-03 is at 5** with zero forecasts.
+  P7-05 traded only on its 3 largest disagreements in 29 forecasts (fills at edge 0.17–0.22). Two of its four live forecasts are at
+  conf 0.25, below `min_conf`, so they can never trade. Across P7 that is 69 forecasts, 3 tradeable. The hurdle selects exactly the
+  "big contrarian disagreement" trades the method's own TimeSeek row warns against.
+- **The rule:** before seating or briefing a forecaster, compute its **dead zone**: `ask + fee + 0.05/conf` for YES and
+  `bid − fee − 0.05/conf` for NO, at the conf the method will actually let you write. If your honest forecasts sit inside it, the bot
+  will place no orders and will die idle after 6 briefs, so every brief is research with no trade and no evidence. Either the beat
+  has legs where you expect ≥ 17c disagreements at conf 0.3 (and then check you are not just the TimeSeek contrarian), or it should
+  not be a seat. And count supply from the **frame** (mandate series are always in it), not from `data/snaps`, which drops any
+  leg that has not traded in 24 h.
