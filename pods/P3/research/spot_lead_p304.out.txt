@@ -1,0 +1,25 @@
+BTC: 387 spot obs 12-01 23:14..12-10 06:06, median gap 360s; 197 DVOL obs
+ETH: 387 spot obs 12-01 23:14..12-10 06:06, median gap 360s; 197 DVOL obs
+quote buy fills scored: 216 (4272 contracts); skipped {'outcome': 11}
+
+Settlement markout y = token outcome - fill px, by spot move (token-value terms):
+  all                                fills  216 lots   4272  y qty-wtd  +0.01c  subj-mean  -1.24c (se 3.84, t -0.32, 49 subj)  $    +0.64
+ dv_fill:
+  dv_fill <= -0.02 (spot went against) fills   64 lots   1232  y qty-wtd  +8.87c  subj-mean  +3.00c (se 4.85, t +0.62, 31 subj)  $  +109.25
+  |dv_fill| < 0.02                   fills  124 lots   2431  y qty-wtd  -4.73c  subj-mean  -5.17c (se 4.87, t -1.06, 38 subj)  $  -114.87
+  dv_fill >= +0.02 (spot went for)   fills   28 lots    609  y qty-wtd  +1.03c  subj-mean +10.53c (se 5.30, t +1.99, 19 subj)  $    +6.26
+ dv_pre:
+  dv_pre <= -0.02 (spot went against) fills   65 lots   1242  y qty-wtd  -4.28c  subj-mean  -1.95c (se 5.99, t -0.33, 34 subj)  $   -53.18
+  |dv_pre| < 0.02                    fills  109 lots   2233  y qty-wtd  +0.74c  subj-mean  +1.59c (se 4.89, t +0.32, 38 subj)  $   +16.54
+  dv_pre >= +0.02 (spot went for)    fills   42 lots    797  y qty-wtd  +4.68c  subj-mean  +2.26c (se 3.68, t +0.61, 26 subj)  $   +37.28
+ slope y ~ dv_fill: -0.94 (1.0 = spot value move passes through one-for-one), mean dv_fill -1.41c
+ slope y ~ dv_pre: +0.23 (1.0 = spot value move passes through one-for-one), mean dv_pre -0.96c
+
+Veto counterfactual on dv_pre (known at quote time): drop fills with dv_pre <= -cut
+  cut 0.01: keep 125 fills $+38.59 (subj-mean +1.21c se 3.44); dropped 91 fills $-37.95
+  cut 0.02: keep 151 fills $+53.82 (subj-mean +0.96c se 3.34); dropped 65 fills $-53.18
+  cut 0.03: keep 167 fills $+64.83 (subj-mean -0.28c se 3.72); dropped 49 fills $-64.19
+  cut 0.05: keep 184 fills $+35.25 (subj-mean -0.90c se 3.71); dropped 32 fills $-34.61
+
+fill ts - spot fetch ts: median 120s, p90 242s
+veto 0.02 dropped $-53.18 over 34 subjects; worst three [('BTC 26DEC0913', -63.53), ('BTC 26DEC0906', -28.91), ('BTC 26DEC1001', -12.75)]; without the worst one $+10.35; subjects where the dropped fills lost: 9/34

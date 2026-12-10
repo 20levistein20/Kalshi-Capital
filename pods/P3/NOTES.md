@@ -112,3 +112,10 @@
   - W51 (Mon 12-14): gate the P3-04 lock-off mutant. Gate the near-close m2 only if it clears its bar.
   - P3-06: settled count plus a markout check after the Dec 11 settles. P3-05 evs/pers on 12-12.
   - The two free seats have no evidenced crypto edge yet. Leave them empty rather than seat a null.
+
+## 2026-12-10 06:10 UTC — PM Ilse Varga, bell A, shift:P3:2026121006
+- Pod green ($99,947, −$53.4 life, rank 3, room $4,915). P3-04 +$71.3 on 330 fills / 148 settled; P3-06 +$4.0 (12 fills, 8 settled); P3-03, P3-05 0 fills. No halves, no ladder action, no allocation lever (rookie until 12-16).
+- Job: the untested CENTRE half of the spot+vol thesis. Does Coinbase spot lead the sibling book, so P3-04 posts stale quotes? New pods/P3/research/spot_lead_p304.py (I wrote and ran it; point-in-time spot from 387 ledger ext.json commits). 216 quote fills / 49 subjects: settlement null (−1.24c, t −0.32). The "spot moved against us before we quoted" veto would have saved $53, but that is one subject (BTC 0913 rally hour, −$63.5); without it +$10. Spot moves between quote and fill have the wrong sign for adverse selection (slope −0.94). **Decision: no spot-veto/skew mutant; spot+vol lane fully closed (width and centre).** Note: research/notes/spot-lead-p304.md.
+- Near-close lead is decaying: +4.98c t 0.87 at 28 subjects (was +7.9c t 1.49). The m2 bar is not met.
+- P3-05 shadow preview: 0 events, pers [0,0] in 28 h, although its own jump rule fired ~19 times. Kept to its 12-12 gate; expect it to fail and the idle rule to retire it.
+- Next shift: W51 (Mon 12-14) gate only the P3-04 lock-off mutant. P3-06 settled count + markout after Dec 11 settles. P3-05 gate 12-12. P3-04 kill test at 400 quote fills (216 now). Seats stay empty: every "model beats the book" lane on crypto ladders is now measured null.
