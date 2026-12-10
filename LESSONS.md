@@ -678,3 +678,51 @@ KXSTOPGAPLEN-27JAN01 at 05:09Z.*
   whole window. Then run P7-04's dead-zone test on the same legs. A beat built around one dated deadline (a CR cliff, a ceremony,
   a vote) has one short window per event. On a 49-day event the 0.25 window is 12 days. Reseat EVENTS-001 only once a new
   KXSTOPGAPLEN event is listed for the post-Dec-11 CR and both tests pass.
+
+## P8-04
+*ME overround NO maker (STRUCTARB-001, quant maker), hash b09b5a358a63f030 (in the graveyard). Seated 12-09 01:56 UTC as a Rookie
+($2,500), retired by the PM 12-10 05:42 after 27.8 h, liquidated by the engine the same minute. CRO post-mortem 2026-12-10 bell C,
+from data/fills (all 44 P8-04 rows), data/accounts/P8-04.json, the 56 slow-tick snapshots 12-09 01:36 → 12-10 05:38, the strategy
+file, the seat memo `pods/P8/committee/p8_mx_overround_maker.md` and the m1 memo `p8_mx_overround_maker_m1.md`.*
+- **The book:** in mutually exclusive events whose YES **mids** sum to ≥ 1.02, strip the "overround" proportionally
+  (`fair_i = mid_i / Σ mid`) and rest post-only NO bids ≥ 1.5c under `1 − fair_i`, top 4 events by overround, any series.
+  35 maker fills, 456 NO contracts in 4 events: KXGAMEAWARDS-26BCS 181 (TW3WH 80, CD 45, NMSS 44, WARFRAME 12),
+  KXWTESTMATCH-26DEC090300INDRSA 214 (RSA 80, IND 54, TIE 80), KXLOWTNYC-26DEC10-T40 42, KXNCAAMBGAME-26DEC12KUCONN-KU 19. 0 settled.
+- **What lost:** realised **−$20.41**, which reconciles to the ledger. Against the 05:38 mid it splits into price drift **−$1.00**,
+  exit half-spread **−$12.64** and fees **−$6.77** ($6.68 of them the taker fees on the liquidation). **95% of the loss is the
+  cost of leaving.** By event: BCS −$11.42 (drift −2.99, spread −5.77, fees −2.66); Test −$5.19 (drift +0.04, spread −2.27,
+  fees −2.96); LOWT −$3.56 (drift +1.57, but sold into a 0.40/0.63 observation-day book: −$4.41, 10.5c a contract); KUCONN −$0.24.
+- **Edge at fill vs realised:** quoted +$9.17 (+2.0c/contract, 1.6–4.3c per fill). Realised −4.5c/contract. The live-match fills
+  the PM retired it for were **not** where it lost: the 214 Test contracts had a 1 h markout of **+$1.51** and drift +$0.04. The
+  eve-of-observation LOWT fills were adverse (1 h markout −$2.32). The Test book was only partly a set: 54 complete NO triples at
+  1.969 (pays 2, lock +3.1c/set) plus 26 RSA:N + TIE:N, which is a naked long-IND position.
+- **Mechanism 1: the "overround" was the spread.** KXGAMEAWARDS-26BCS, its #1 event in almost every snap, had YES mids summing to
+  1.07–1.145 but YES **bids** summing to **0.93–0.98 in all 56 snaps**. There was no price at which anyone was paying the overround.
+  Across the bot's whole candidate frame (mx events passing its own filters, mid-sum ≥ 1.02): 772 event-snaps, median mid overround
+  3.5c against a median sum of half-spreads of 6.5c. The overround was smaller than the half-spreads in **80%**, and YES bids
+  summed to ≥ 1 in only 22%, almost all two-leg games at exactly 1.00–1.01. Dividing by a spread-inflated sum then gives the most
+  cents to the **favourites**: at 16:55, TW3WH 3.8c, CD 2.5c, the longshots 0.2–0.3c. 125 of the 181 BCS contracts were TW3WH and
+  CD. Bürgi et al. (Outside evidence) find no significant bias in entertainment and small positive returns above 70c, so
+  this is the leg where the evidence says there is least to strip. The fair is a function of the quoted prices: the P3-02 rule.
+- **Mechanism 2: one constant offset from `exp` is not a clock.** The seat memo knew `exp` was "game end, or the morning after for
+  weather". It still fixed a single `exp − 30 h` and wrote that this "keeps it out of live games and observation days". That holds only
+  for families where `exp − (first information) ≤ 30 h`. Measured: NBA/NCAA ≈ 3 h (safe); KXLOWT 39 h (exp 20:00 UTC the day
+  after, so it could quote until 14:00 UTC, nine hours into the observation day); Test cricket 120 h (it quoted 90 h of a live
+  five-day match; the first fill came 15 h after the 08:00 start); KXGAMEAWARDS exp 14 h *after* the reveal (safe by a 15 h margin,
+  P1-01). `any_series: True` let in families that nobody had measured. The seed line "`exp` is when the outcome is known" is
+  true for when information *ends*, and the guard needs when it *starts*.
+- **Process:** the P1-01 post-mortem (12-09 06:40) named this bot and this clock: "safe, but only because of a margin, not a rule".
+  The CRO fund check behind it looked only at placeholder-`close` families, and the PM queued the fix for "the next mutation". The
+  Test match started 80 minutes later. At retirement, the PM priced the exit at "~$7–11 of quoted edge forgone". The bill was
+  $19.32 in half-spread and taker fees, about twice that, because crossing the spread costs money even when the edge is zero. The
+  retirement was still defensible (no params override could stop the live quoting), but it was priced wrong.
+- **Fund check (live resting makers whose code I read):** P6-08 pulls on a per-sport `exp_after_start_h` table, and P2-05/P1-06
+  compute the observation-day start: both are the right shape. P8-08 skips games and sports events. P8-07 is a taker. None of them
+  rests quotes on a constant `exp` offset over an open universe. **The unseated m1 `p8_mx_overround_maker_m1.py` keeps mechanism 1
+  as it is** (:130 `tot = sum(m.mid …)`, :204 `fair = m.mid / tot`), so its kill test, a markout against `fair`, measures nothing.
+- **The rule:** an overround exists only **at the touch**, when the YES bids of a mutually exclusive set sum to ≥ 1 plus fees. If the
+  mids sum above 1 and the bids do not, you are stripping the spread. That fair is price-derived, so the edge it books is a
+  bookkeeping entry that can only be cashed at settlement, and an early exit costs spread plus fee on every contract. Before you seat
+  any identity maker, print from snapshots each event's Σ YES bid next to its Σ mid, and quote only the events where the bids clear.
+  Its pull clock must be a per-family table of **first-information** times (start, observation-day start, reveal), measured from
+  snapshots, and a family not in the table is not quoted.
