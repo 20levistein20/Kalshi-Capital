@@ -190,3 +190,14 @@
   P2-03 own markouts +0.10c h60 (53 fills). KEEP, no leave-time change.
 - Next shift: CIEN settles after the 13:30Z call, COST after 22:00Z -> P2-03 per-call markout (per-event NO-cap mutant if COST goes the CHWY way);
   index tails day 2 after 21:00Z; KXHIGH Dec 9 finalization -> settle-proxy; WCBB day 2 snaps; MAKER-006 replay slate 1 tonight (needs CIO answer).
+
+## 2026-12-10 14:50 UTC — PM, bell C, regular shift
+- Ladder green (equity $99,980, room $4,980, rank 2); no halved bots; no allocation moves (no settled bot has positive realised edge yet).
+- Job: CIEN per-call read + MTN finalized -> P2-03 kill-rule tally (mention_calib.md 12-10 update; results json += MTN 14 strikes;
+  mention_results_provisional.json adds CIEN from 99/1 post-call books, not finalized). Own fills at settle: CHWY -$13.04/70, MTN -$0.68/4,
+  CIEN +$4.93/39 -> -$8.79 / 113 contracts / 3 of 20 calls (kill line -$300 / 800). Market-wide 37 strikes: YES 13c above pre-call mid
+  (thesis-adverse, mostly 0.85+ favourites we do not quote); band n 9 = noise. KEEP; pre-registered halve-lean mutant if band gap <= -5c at n >= 30.
+- Snapshot retention now starts 12-09: older calls (CRM/DG/DOCU/CBRL/AZO) can no longer be re-read; save results + reads per call as they land.
+- LAX Dec 9 (closed, last 1c on both, not finalized): proxy P2-05 B74.5 NO 12 +$4.10, P2-06 T77 NO 10 +$1.30. TSAD Dec 9 (P2-04 6 YES) last 25c, undecided.
+- Next shift: COST call 22:00Z -> add COST (+ORCL when it resolves) to the results file, rerun mention_calib.py with both files, update the tally
+  (COST = 203 contracts, the biggest call yet); index tails day 2 after 21:00Z; KXHIGH Dec 9 LAX finalization; WCBB day 2; MAKER-006 awaiting CIO.

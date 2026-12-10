@@ -37,3 +37,37 @@ band sample leans slightly *against* the thesis: -5.1c ± 9.3c (t = -0.55). With
 -0.7c. Both are noise. Twenty strikes in six clusters cannot resolve a few-cent edge. The
 pre-registered kill rule decides, not this read: after 20 calls and 800 filled contracts, mean signed
 settlement markout < +0.25c, or net P&L < -$300.
+
+## Update 2026-12-10 14:51 UTC (PM, bell C): MTN finalized, CIEN post-call, per-call kill-rule tally
+
+**Inputs.** `mention_results.json` += MTN-26DEC09 (14 strikes, `get_market` status finalized, 14:50Z; 11 YES / 3 NO).
+`mention_results_provisional.json` = that + CIEN-26DEC10 from post-call public books (`get_event_odds` 14:49Z: 99c/1c,
+status active, result empty, so NOT finalized; 9 YES / 3 NO; PLUG "3+ times" excluded at 0.90/0.94).
+Snapshot retention now starts 2026-12-09, so CRM/DG/DOCU/CBRL/AZO are outside the window and the 12-09 table above
+cannot be rerun; these numbers cover CHWY, MTN, CIEN only (G = 3 clusters, so the clustered SE is not trustworthy).
+
+| set (provisional file) | n | ev | mean mid | YES rate | gap mid-YES | SE iid / binom-null |
+|---|---|---|---|---|---|---|
+| all strikes | 37 | 3 | .677 | .811 | **-13.4c** | 5.0 / 6.7 |
+| band (= full eligible) | 9 | 3 | .463 | .556 | -9.3c | 14.4 / 15.3 |
+| band ex-CHWY | 6 | 2 | .347 | .333 | +1.3c | 20.3 / 19.1 |
+
+Band would-be NO-quote settlement markout: -8.9c (n 9, per strike CHWY -26/-18/-46, CIEN BLUE +45 HEAD -71 SUBS -52,
+MTN +36/+23/+29). Finalized-only file (CHWY+MTN): all -15.7c (n 25), band -0.8c (n 6).
+
+**P2-03's own fills, at settlement (fills x result; CIEN at the post-call book):**
+
+| call | contracts | P&L | c/contract |
+|---|---|---|---|
+| CHWY 12-09 | 70 | -$13.04 | -18.6 |
+| MTN 12-09 | 4 | -$0.68 | -17.0 |
+| CIEN 12-10 (provisional) | 39 | +$4.93 | +12.6 (BLUE 24 NO +$10.08, INVE 15 NO -$5.16) |
+| **resolved total** | **113** | **-$8.79** | **-7.8** |
+| COST 12-10 (call 22:00Z), ORCL | 203 + 20 | open | |
+
+**Read.** Kill-rule progress: 3 of 20 calls, 113 of 800 contracts, net -$8.79 against the -$300 line. The rule decides,
+not this read, and nothing here triggers it. The one signal with any weight points against the thesis outside the
+band: across all 37 strikes, mentions resolved YES 13c more often than their pre-call mid (about 2 binomial SEs). Most
+of that comes from 0.85+ favourites printing YES, and the bot does not quote those. Inside the band the read is noise
+(9 strikes). **Watch item:** if the band gap stays at or below -5c once n reaches 30 band strikes (about 7 more calls),
+pre-register a mutant that halves `lean` (one EVOLVE-BLOCK change). Do not seat it before then.
