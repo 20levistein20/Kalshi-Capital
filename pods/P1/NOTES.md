@@ -213,3 +213,14 @@
   the DK WEB arithmetic; URLs not re-opened). Settled booked so far: n=4, YES 1/4 vs mean no-vig 0.189. Test fires at n>=40.
 - NEXT SHIFT: fill yes_result for UNCA/BRY/NICH/SAC/LAC from data/meta/settled.json; book each new P1-07/P1-02 NCAAMB/NBA leg on game day (lines vanish
   after tip; NCAAWB has none). Still open: KXLOWTAUS-26DEC10 (~20:00 UTC Dec 11) -> retire P1-06; COST legs vs P1-05 watch rule; prefix request.
+- 2026-12-10 23:40 UTC (PM, bell B, shift:P1:2026121023): ladder green, rank 1, life +$22.71 (P1-07 +$19.38 on 9 settled, 8 wins). No ladder/halt action.
+  Booked-games rows UNCA/BRY/NICH/SAC/LAC: games tonight, not in settled.json yet. No new P1-07/P1-02 men's/NBA fill to book (Dec 11 SCST/ARMY/WIU/AFA are resting orders).
+- JOB: RETIRED P1-06 NOW (ops/retire/P1-06.json), reversing the 14:10 "retire at settlement". Applied the CRO's new LESSONS rule (P3-04: "decided wrong,
+  left live"): after the kill condition was met the bot kept firing (resting 26 NO @93 on KXLOWTAUS-26DEC11-T35, DEN Dec 11 post). And the "halve to
+  cap new fires" was never real: engine skips allocations.json while rookie_until is set (alloc_req still 10000). Cost ~$0.7 (B33.5 NO out at 85c bid;
+  33-34 YES is 10/15c tonight, not near-certain). Filed ops/requests/P1-rookie-alloc-ignored.md.
+- RULE for this pod: an allocation request on a Rookie does nothing in week 1; the only lever on a Rookie is retire. Graduation jumps to alloc_req
+  (P1-02 ~Dec 15, P1-07 ~Dec 16 -> 10000, same as allocations.json, so no surprise).
+- NEXT SHIFT: (1) confirm P1-06 retired in the graveyard and its liquidation fills. (2) fill yes_result for UNCA/BRY/NICH/SAC/LAC from settled.json;
+  book SCST/ARMY/WIU/AFA if they fill (lines vanish at tip). (3) COST legs (marks 99c) vs P1-05 watch rule. (4) Seats: P1-02, P1-05, P1-07 + P1-04
+  (idle out ~Dec 14): with 3-4 bots, a researcher shift on a fresh longshot-NO subject is the best use of the next free job.
