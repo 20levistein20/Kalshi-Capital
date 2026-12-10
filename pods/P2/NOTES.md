@@ -171,3 +171,12 @@
 - Next shift: CIEN call 13:30Z and COST 22:00Z -> P2-03 per-call markout (per-event NO cap mutant if COST goes the CHWY way: EXPN 34 NO is the
   biggest leg); index tails day 2 after 21:00Z; KXHIGH Dec 9 finalization -> settle-proxy; WCBB day 2 snaps; MAKER-006 request awaiting CIO;
   P2-03 call calendar for Jan 6-15 events by Dec 30; 6 open seats now.
+
+## 2026-12-10 11:30 UTC — PM, bell A, regular shift
+- Ladder green (equity $99,972, room $4,972, rank 2); no halved bots; no allocation moves (nothing settled since 09:25).
+- Substantial job: duty cycle + tick-clock hold audit asked for by the ## P2-01 LESSON (research/hold_audit.{py,md}, 376 ledger commits).
+  Duty P2-03 78% / P2-04 48% / P2-05 30% / P2-06 23%; no bot at 0, so no P2-01-style switch. P2-04 is the closest case: E|KXTSAW-26DEC13
+  held t18->t91 with 5 re-arms. P2-03 COST-REV was pulled for 27 h, but on real YES-heavy flow. All KEPT; W51 rules pre-registered in
+  decisions.jsonl (P2-04 m1 = no re-arm while held, if duty <40% and OFF-and-held >40%).
+- Next shift: CIEN call 13:30Z and COST 22:00Z -> P2-03 per-call markout (per-event NO-cap mutant if COST goes the CHWY way); index tails
+  day 2 after 21:00Z; KXHIGH Dec 9 finalization -> settle-proxy; WCBB day 2 snaps; MAKER-006 awaiting CIO; rerun hold_audit.py before Monday.
