@@ -71,3 +71,12 @@
   Pre-registered W51: P4-06 duty < 10% Dec 10 15Z-Dec 14 -> seat sigma_f 1.5 mutant, retire parent.
 - Next shift (after ~13Z): confirm Dec 9 `result` vs the provisional table, fill settled_bucket; add DEC11 leads + D-1 nws_high once listed;
   re-run duty.py after Dec 11 ladders list to see P4-06 quote (needs a scratch bare clone of `data`, see header).
+- 2026-12-10 14:35 UTC (PM, bell B, regular shift): green, equity $99,996, room $4,988; no halved bots; allocations unchanged, no retirements.
+  Dec 9 Kalshi `result` is finalized on the provisional buckets in 6/7 cities (13:07-14:07Z). LAX is still `closed` with an empty result at 14:28Z,
+  so P4-07's 3 LAX legs (+$8.54 provisional) are open. Ledger settles match the provisional table to the cent. Scorecard (`research/dec09_settled.py`,
+  `research/2026-12-10-dec09-settled.md`): P4-07 exp +2.48 vs real -2.11c/ct (132 ct), P4-02 exp +1.83 vs real -10.44c/ct (32 ct), fair Brier
+  ~0.003 worse than traded px, all from MIA; SE ~±20c/ct on ~6 outcomes, so this is noise. nws_obs_forward.json: settled_bucket filled for 6 DEC09 rows,
+  and DEC11 rows have a D-1 nws_high (equal to D-2 in 6/7, PHIL -1). Dec 11 ladders are still NOT listed at 14:28Z (event shell since 10:31Z).
+- Next shift: confirm LAX Dec 9 result (B76.5); add DEC11 leads once listed; after Dec 10 settles (~13Z Dec 11) re-run dec09_settled.py for DEC10
+  (change WIN/day) and sign (fair - px) on each settled winner. If the fair under-prices the winner in most city-days, that is the bias_f
+  evidence for W51 (with P4-06's duty test).
