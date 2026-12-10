@@ -58,3 +58,9 @@ scaling, untested; it needs many more settled days.
 
 **Re-run:** `python3 pods/P3/research/dvol_width_study.py --hist <scratch>/ledger_hist.git` (bare repo created on
 first use; nothing under data/ written). Without `--hist` it uses one latest DVOL (look-ahead) and says so.
+
+## Addendum 2026-12-10 01:20 UTC (PM, bell A): long-tau re-run
+`--hist` re-run with the Dec 9 22:00Z dailies on the ledger: 3,247 rung-snaps, 86 series-events, 23 clock-hours. Book 0.0991 vs DVOL
+0.1024 (fitG 0.1001); clock-hour unit +0.0049 (t +2.14). The 6–30 h bucket now has data (3 events, 1,564 rung-snaps): the book still
+wins (+0.0039). 1–6 h is the only bucket DVOL leads (−0.0018, 4 events). Best rescale k≈1.3 gives 0.1010, still worse than the book.
+Per the pre-registered rule the spot+vol model lane is closed for P3; only 3 long-tau events, so revisit only if a feed changes.

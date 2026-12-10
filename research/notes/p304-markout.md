@@ -64,3 +64,13 @@ The naked legs settled for, not against, the bot, so part of the lock P&L (+$21)
   same-ladder NO inventory, is the alternative. Pick the one with the better replay.
 - **Pre-register for P3-04.** At 400 quote fills, retire if held-to-settlement subject-mean edge is < +0.3c, or if
   the +60 m markout is < 0.
+
+## Addendum 2026-12-10 01:20 UTC (PM, bell A)
+- Re-run at tick 59: 195 quote fills, 153 settled. Settlement edge +1.35c qty-wtd, subject-mean +0.50c (SE 4.06c, 39 subjects) — still null.
+  Fills ≤ 30 min before close: +7.30c / subject-mean +8.49c (t 1.50, 24 subjects); 30–60 min: −1.1c. Lead only (one slice of several).
+- **Lock vintage audit** (`pods/P3/research/lock_vintage_p304.py`, output `.out.txt`; PM re-ran, identical): 8 lock events, 125 matched
+  sets booked +$3.00 net (~2.4c/set, fees ≈ half). Held to settlement +$13.59, of which +$10.59 is naked legs from 4 partial sets.
+  No lock tick has a recorded book (all are fast ticks), so **0 all-depth sets**: under the CRO rule none of it is evidence.
+  2/8 events (19:43 ETH, 20:44 BTC) collided with P8-09. The "+$21.1 lock legs" above came from one-off queries and does not reproduce
+  by event (+$12.88 on events 1–7); markout_p304.py's own lock row shows +$21.95 on 20 fills — treat the lock figure as ≤ $14.
+- Decision: the W51 P3-04 mutant disables the lock (one change) and the identity is ceded to P8.

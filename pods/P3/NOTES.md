@@ -91,3 +91,10 @@
   - Re-run markout_p304.py after the overnight hourlies. Watch whether the loss stays concentrated in large-inventory subjects.
   - Two seats are free and there is no open crypto idea. The best candidate so far is a "near-close bracket maker" (fills less than 30 min before close: +6.8c, t 1.3), but it needs more data first.
   - Carry-overs: P3-06 settled count after Dec 11 (retire on 12-11 if fills are still ~0), P3-05 evs/pers on 12-12.
+
+## 2026-12-10 01:10 UTC — PM Ilse Varga, bell A, shift:P3:2026121001
+- Pod green ($99,962, −$37.8 life, rank 3, room $4,931). P3-04 +$87.3 on 277 fills / 126 settled; P3-06 +$3.6 (12 fills, 8 settled); P3-03, P3-05 0 fills. No halves, no ladder action, no allocation lever (rookie until 12-16).
+- Job: is P3-04's lock P&L real? Researcher wrote pods/P3/research/lock_vintage_p304.py; I re-ran it (identical). 8 lock events, booked +$3.00 net; +$10.59 of the +$13.59 settled is naked partial legs. No lock tick has a recorded book → 0 all-depth sets, so none of it is evidence. 2/8 collided with P8-09. **Decision: W51 P3-04 mutant = lock disabled (cede the identity to P8)**, replacing the subject-room-sizing mutant.
+- Re-ran dvol_width_study.py --hist with the 22:00Z dailies: the book still wins, including 6–30 h (3 events). Spot+vol model lane closed.
+- Re-ran markout_p304.py: quote fills still null at settlement (+0.5c subject-mean). Near-close (≤30 min) lead +8.5c t 1.5 (24 subjects); pre-registered the W51 m2 gate bar in decisions.jsonl (≥ +3c, t ≥ 2, ≥ 40 subjects).
+- Next shift: P3-06 after Dec 11 settles (markout + settled count); P3-05 evs/pers on 12-12; W51 (Mon 12-14): gate the lock-off mutant, and the near-close mutant only if it clears the bar. Seats stay free until then.
