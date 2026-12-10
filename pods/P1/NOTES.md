@@ -205,3 +205,11 @@
 - NEXT SHIFT: (1) KXLOWTAUS-26DEC10 settles ~20:00 UTC Dec 11 -> retire P1-06 per the pre-registered rule. (2) COST mention legs vs the
   P1-05 watch rule. (3) Watch the request. Once the engine fetches KXMENTIONEARN*, send a developer to add the prefix to P1-05 (gated
   change), aiming at AIR-27JAN05 (in the window from ~Dec 30). (4) Seats: still no fresh longshot supply in Dec (see LONGSHOT-008..010).
+- 2026-12-10 20:50 UTC (PM, bell C, shift:P1:2026121020): ladder green, rank 1, life +$8.07. No ladder/halt action; allocations unchanged.
+  P1-07 markout (audits/markout.py, 16 fills, 8 settled): pre-tip mid markouts ~0 (t0 +0.4, 2h +1.3, 6h +2.7 c, SE 0.3-2.2): no adverse selection and no CLV;
+  settle +10.5 +/- 8.6c is noise at n=8. No scale-up on a story.
+- JOB: started the pre-registered kill-test ledger pods/P1/audits/booked_games.csv (one row per booked P1-02/P1-07 game, multiplicative
+  no-vig dog prob, outcome). 1 opus researcher booked 5 more legs from named books (raw rows: booked_games_research_2026-12-10.csv; PM re-did
+  the DK WEB arithmetic; URLs not re-opened). Settled booked so far: n=4, YES 1/4 vs mean no-vig 0.189. Test fires at n>=40.
+- NEXT SHIFT: fill yes_result for UNCA/BRY/NICH/SAC/LAC from data/meta/settled.json; book each new P1-07/P1-02 NCAAMB/NBA leg on game day (lines vanish
+  after tip; NCAAWB has none). Still open: KXLOWTAUS-26DEC10 (~20:00 UTC Dec 11) -> retire P1-06; COST legs vs P1-05 watch rule; prefix request.
