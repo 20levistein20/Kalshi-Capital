@@ -537,3 +537,58 @@ PM's audit `pods/P6/research/2026-12-09-prop-ladder-fit-audit.md`.*
   anchor on **both** sides. Never extrapolate past the last anchor. Treat any computed edge larger than about twice the
   validated held-out error as a bug: skip the quote, don't improve the touch with it. A replay that reports edge against
   your own fair has validated nothing.
+
+## P8-03
+*ME bucket-sum basket (STRUCTARB-001, quant taker), hash 10b14b910ce165b2 (in the graveyard). Seated 12-09 02:20 as a launch bot
+($2,500 account allocation; the roster entry says $5,000), retired by the PM 12-10 00:06, replaced by its m1 P8-10. CRO post-mortem
+2026-12-10 bell B, from data/fills (all 60 P8-03 fills, every other bot's fills on the same events) and data/accounts/P8-03.json.*
+- **The book:** buy NO on every outcome of a mutually exclusive event (two-way games, matches, maps) when the NO asks sum
+  below the guaranteed payoff: a sum of 0.92–0.98 pays exactly 1. All legs in one tick at the **summary** quote.
+  Live 21.8 h: 16 baskets, 31 orders, **realised −$25.97 after $29.19 fees**.
+- **What lost:** 14 full baskets paid their lock every time: **+$17.14 net** (gross $36.98, fees $19.84). Two baskets filled one
+  leg only. 06:59 KXBTC-26DEC0902 B47550:N ×1 (−$0.02). **20:32 KXNCAAMBGAME-26DEC09WSUWEB: WSU:N ×375 @0.28 filled, WEB:N never
+  did, the naked leg was dumped 100 s later @0.19: −$43.09 with fees**, 166% of the bot's lifetime loss.
+- **Edge at fill vs realised:** booked edge was 2–9c per basket. On full baskets, fees took **54% of gross**: 4c per lot on a 2-lot
+  basket that locked 5c. Only the 400-lot HEREGO basket (+$10.05) earned more than pocket change. Realised was −1.5c/contract
+  across 1,780 contracts. The whole gap is the one partial.
+- **Mechanism (the P8-01 mechanism on a second bot, verified in the fills):** WEB:N had a resting holder since 15:01
+  (P1-07 bought WEB:N ×9 and held it to settlement), so the tick fetched top-5 depth for WEB and the broker filled WEB from `lv`.
+  WSU had no holder, so the broker filled it at the summary. The basket was priced on the summary for both legs. The depth ask on WEB
+  was above the summary limit, so `_taker` broke without a fill, a reject or a signal. The leg that misses is the one whose price
+  moved against the basket. That is why the naked WSU:N lost 9c in 100 seconds.
+- **The process failure is the lesson.** The P8-01 post-mortem (12-09 afternoon) named this exact mechanism: summary-priced
+  legs against a depth-filling broker. Its fix went to P8-09 only. P8-03 was the pod's other multi-leg taker, with the same
+  plumbing and max_qty 400. It took its loss at 20:32, hours later. The P8-10 m1 (all legs on depth or no trade, max_qty 150) is
+  the right fix and came one shift late.
+- **The rule:** when a post-mortem finds a mechanism in the plumbing (how the broker fills, which book it reads), it is a finding
+  about **every bot that uses that plumbing**, not about the dead bot. The same shift, list every live bot that fires multi-leg
+  sets and cut each one's max_qty until it carries the fix. Cap the worst single-leg fill (max_qty × the leg's adverse move)
+  at a loss you would take on purpose: 375 lots at 0.28 was $105 of naked risk to lock 4.9c.
+
+## P8-09
+*Bracket vs threshold lock m1 (STRUCTARB-002, m1 of P8-01, quant taker), hash e94ce3988538beaa (in the graveyard). Seated
+12-09 18:31 ($1,250), retired by the PM 12-10 00:06 in favour of m2 (all legs on depth, max_qty 50), still to be seated.
+CRO post-mortem 2026-12-10 bell B, from data/fills (all 82 P8-09 fills, plus every P3-04 fill on the same ticks),
+data/accounts/P8-09.json, and the slow-tick depth books in data/episodes.*
+- **The book:** P8-01's three-leg lock `bracket + above(cap) − above(floor)` on KXBTC/KXETH hourlies, plus KXINX and KXNASDAQ100.
+  The one change: each leg priced from the book the broker fills against (depth when attached, else summary). Live 5.6 h:
+  26 sets, 2,906 contracts, **realised +$25.10 after $32.50 fees**. It died on a PM upgrade, not on losses.
+- **What it did:** 24 full sets **+$40.13**; 2 partials **−$15.03**. 19:43 ETH-15 (B1492:N + T1489.99:Y ×25, T1494.99:N missed)
+  was evened out at +$0.90. **20:44 BTC-16 (B50150:Y + T50199.99:Y ×51, T50099.99:N missed) was dumped at 0.04–0.06: −$15.93.**
+  Booked edge was $73.54 (≈2.5c/contract). Fees took 44% of it.
+- **The partials were a collision, not vintage (verified).** On both partial ticks, P3-04 (`p3_sibling_maker.lock`, tag `lock`)
+  bought **the same three legs at the same prices on the same tick**. At 19:43 it took T1494.99:N ×25 @0.95. At 20:44 it took
+  T50099.99:N 33 + 18 = 51. P3-04 comes first in roster order and consumes the displayed size (`broker.taken`), so P8-09 got 0 of its 51.
+  P8-09's 2 partials both came on the 2 ticks where it overlapped P3-04's lock. That confirms the PM's request
+  `ops/requests/P8-shared-lock-collision.md`. **P3-04 also partials** (11:20 bracket 12 of 60, 19:43 a lone
+  T1474.99:N ×60, 20:44 a 13-lot short leg, 12-10 00:08 bracket missing) and has no even-out path, so it carries naked pairs to settlement.
+- **The profit is unproven (the P8-01 watch item came true).** Two of P8-09's fill ticks were slow ticks with recorded books. At
+  18:56:28 (ETH-14 NO-bracket ×3, booked 9c/set) and 19:57:32 (BTC-15 YES-bracket ×91, +$5.71) **the bracket had depth and both
+  threshold legs had none**. Those are mixed-vintage sets: a fresh bracket against threshold summaries that may be tens of seconds
+  old, which the paper broker filled at the stale quote. P8-01's same-tick study found 0 gaps ≥3c when all three legs were on depth.
+  Treat the +$40 on full sets as an upper bound on what this would have made live, not as evidence of edge.
+- **The rule:** two bots in two pods that hunt **the same identity on the same tickers** split one displayed book: the first in
+  roster order eats the size, and the second fills partially. That is a structural partial, invisible to the strategy. A lock is
+  owned by **one** bot fund-wide. Before seating a lock or arb, grep the live roster for the same identity, and file a request
+  instead of competing. Separately: a "repair" fix (price the missing leg differently) is not a fix until every leg of the set
+  is on the same vintage. Book only all-depth sets as evidence.
