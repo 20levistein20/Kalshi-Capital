@@ -201,3 +201,16 @@
 - LAX Dec 9 (closed, last 1c on both, not finalized): proxy P2-05 B74.5 NO 12 +$4.10, P2-06 T77 NO 10 +$1.30. TSAD Dec 9 (P2-04 6 YES) last 25c, undecided.
 - Next shift: COST call 22:00Z -> add COST (+ORCL when it resolves) to the results file, rerun mention_calib.py with both files, update the tally
   (COST = 203 contracts, the biggest call yet); index tails day 2 after 21:00Z; KXHIGH Dec 9 LAX finalization; WCBB day 2; MAKER-006 awaiting CIO.
+
+## 2026-12-10 17:09 UTC — PM, bell A, regular shift
+- Ladder green (equity $99,977, room $4,977, rank 2); no halved bots; no allocation moves (nothing settled since 14:50; COST 22:00Z,
+  index day 2 after 21:00Z and KXHIGH Dec 9 finalization ~20:00Z all still pending).
+- Job: applied the two newest LESSONS to the whole book (2 researchers; I reran both scripts, numbers reproduce).
+  ## P6-08 (competitor_audit.{py,md}): only P2-05 is eligibility-limited (median episode 8 min; 25/52 ended by a 1c book inside
+  its quote) but the flow it misses is toxic: 1,087 counterfactual contracts +2.50c vs fair, -3.81c 30-min markout. KEEP min_spread.
+  P2-03/04/06 not template makers. ## P5-01 (overlap_audit.{py,md}): P2-05 shares its exact level with P4-07 on 37% of
+  order-commits in P2's assigned cities and lost two prints to the account-ts key -> ops/requests/P2-p4-07-city-overlap.md.
+- Pre-registered mutant seating (decisions.jsonl): P2-04 m1 and any P2-03 ask_off mutant = replacement or replay only (92%/99% same
+  level); P2-05 2c-offset and P2-03 halve-lean may run alongside, scored only on ticks where levels differ, by markout per fill.
+- Next shift: COST call 22:00Z -> add COST (+ORCL) to results, rerun mention_calib.py, update the tally; index tails day 2 after
+  21:00Z; KXHIGH Dec 9 finalization -> settle-proxy; WCBB day 2; MAKER-006 awaiting CIO; P4-07 city overlap awaiting CIO.
