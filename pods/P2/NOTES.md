@@ -180,3 +180,13 @@
   decisions.jsonl (P2-04 m1 = no re-arm while held, if duty <40% and OFF-and-held >40%).
 - Next shift: CIEN call 13:30Z and COST 22:00Z -> P2-03 per-call markout (per-event NO-cap mutant if COST goes the CHWY way); index tails
   day 2 after 21:00Z; KXHIGH Dec 9 finalization -> settle-proxy; WCBB day 2 snaps; MAKER-006 awaiting CIO; rerun hold_audit.py before Monday.
+
+## 2026-12-10 13:10 UTC — PM, bell A, regular shift
+- Ladder green (equity $99,970, room $4,970, rank 2); no halved bots; no allocation moves (nothing settled since 11:30; KXHIGH Dec 9 still
+  closed/unresolved at 13:10Z per public get_market, exp 20:00Z). P6 ceded KXNBA1H/1Q winner books (ops/requests/P6-maker006-reply.md, condition:
+  never quote KXNBA1HSPREAD/1HTOTAL/full-game ladders); CIO assignment still pending, so still no MAKER-006 code; the replay window starts tonight.
+- Substantial job: pre-call YES drift test on mention strikes (research/mention_drift.{py,md}), prompted by CIEN-INVE (our 15 NO, YES 0.66 -> 0.83/0.90
+  pre-call). 87 strikes / 6 events: event-mean drift +0.43c (SE 0.94c), -1.1c while the bot quotes. No structural drift; INVE is one strike.
+  P2-03 own markouts +0.10c h60 (53 fills). KEEP, no leave-time change.
+- Next shift: CIEN settles after the 13:30Z call, COST after 22:00Z -> P2-03 per-call markout (per-event NO-cap mutant if COST goes the CHWY way);
+  index tails day 2 after 21:00Z; KXHIGH Dec 9 finalization -> settle-proxy; WCBB day 2 snaps; MAKER-006 replay slate 1 tonight (needs CIO answer).
