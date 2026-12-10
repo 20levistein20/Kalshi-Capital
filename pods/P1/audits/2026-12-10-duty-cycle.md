@@ -34,3 +34,23 @@ P1-06 KEPT (code has not ruled; 0 settled). Pre-registered: if KXLOWTAUS-26DEC10
 centre, i.e. the grid was the error), retire P1-06 — its only fires are model-error fires and the mandate premise
 (tails rich) is contradicted by its own model on 100% of in-band legs. The station-vs-grid question belongs to
 P4 (WEATHER-003), not to a P1 longshot bot.
+
+## Addendum 2026-12-10 14:15 UTC (PM, shift:P1:2026121014) - the LAX T80 "pass" explained; funnel corrected
+- **Cause: the v1 replay built the bot with the class PARAMS; the engine builds it with `cls(roster params)`**
+  (`engine/runner.py` `load_strategy`). `fund/roster.json` seats P1-06 with `params: {"prefixes": ["KXLOW"]}` - lows only,
+  the committee's split with P4's KXHIGH tail book. KXHIGHLAX was never in its universe. Proof: a full `on_tick` replay
+  (real `engine.sdk.Context`, class PARAMS) on the 15:23 and 15:53 frames posts T80 NO 28@89 / 27@90, while the live
+  account's `watch` stays `[]` through Dec 9 14:42-19:04 (`watch` is written from the ranked candidates every tick, so the
+  live bot never had a candidate). Nothing else differs: same hash 5417208f919210e1, same ext vintage (nws_lax fetched at
+  the 15:23:29 slow tick), errs 0, rej 0.
+- **Corrected funnel** (`audits/wxreplay2.py`, roster params, ext = first data commit after each frame; output
+  `wxreplay2.out.txt`): 46 frames Dec 9 14:52 -> Dec 10 13:47. In-window lows leg-frames 1,057; out of band 603; one-sided 246;
+  in band, gate fails 202; **PASS 6, all KXLOWTAUS-26DEC10-B33.5 (19:27-21:59 frames) - replay and live now agree 100%**.
+  On the 202 in-band fails the model sits above the YES bid on 99% (median +11.7c, v1 said +16.7c with highs mixed in).
+  The conclusion stands on the lows-only universe: the NWS model calls lows tails cheap; the bot fires only on
+  grid-vs-ladder centre disagreements. The v1 counts above (2,182 / 408 / 10, "KXHIGHLAX T80 x4") are superseded.
+- **Rule for every replay in this pod:** instantiate the bot as the engine does, `Cls(roster_entry["params"])`. P1-05 also
+  carries a roster override (`max_res_days` 20 vs class 14); no P1-05 replay exists yet.
+- AUS low Dec 10 (14:14 UTC): 35-36F bucket YES 92/99, every other bucket at 1c. The observed minimum can only fall, so the
+  pre-registered condition (settles <= 36F) is in substance met; our 33-34 NO still wins (mark 92). Settlement is The
+  Weather Company's figure for CLIAUS, expected 20:00 UTC Dec 11 (not the NWS CLI at 14:00).

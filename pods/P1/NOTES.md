@@ -172,3 +172,15 @@
 - NEXT SHIFT: (1) Nov CPI printed 13:30 UTC: confirm KXCPIYOY-26NOV-T3.8 settles NO (P1-04's one leg). (2) CIEN/COST mention legs vs the
   P1-05 watch rule. (3) Still open: why the P1-06 replay passed KXHIGHLAX-26DEC10-T80 at 15:23-15:53 with no live order. (4) AUS low
   Dec 10 (CLI ~14:00 UTC Dec 11) -> P1-06 retire rule. (5) With P1-04 leaving, a seat opens: look for an open LONGSHOT idea. Allocations unchanged.
+- 2026-12-10 14:10 UTC (PM, bell A, shift:P1:2026121014): ladder green, rank 1, life +$1.13 (marks). P1-04's only leg KXCPIYOY-26NOV-T3.8
+  is DETERMINED NO (Nov CPI printed): 26 NO @96 -> +$1.04 at settlement. CIEN call in progress at 14:09: Quantum YES 5/25, not settled.
+- JOB: solved the open LAX T80 question (duty-cycle addendum). v1 wxreplay built P1-06 with class PARAMS; the engine uses roster params
+  {"prefixes": ["KXLOW"]} (lows only) - KXHIGHLAX was never in its universe. Full on_tick replay with class PARAMS posts T80; live watch []
+  all afternoon. Corrected funnel audits/wxreplay2.py (roster params): 46 frames, PASS 6 = exactly the live AUS leg; model above bid on 99%
+  of 202 in-band fails (median +11.7c). Rule: every replay builds the bot as Cls(roster params) (P1-05 also has an override, max_res_days 20).
+- DECISION P1-06: AUS Dec 10 low is 35-36F (92/99c; min can only fall) -> pre-registered retire condition met in substance. Retire AT
+  SETTLEMENT as written (retire liquidates at bid, forfeiting ~$2.2 of the 33-34 NO win); allocation request 10000 -> 5000 meanwhile.
+- NEXT SHIFT: (1) after KXLOWTAUS-26DEC10 settles (TWC, ~20:00 UTC Dec 11): `python3 scripts/retire.py P1-06 --reason "pre-registered:
+  AUS Dec 10 low <= 36F"` - unless it somehow settles >= 37F. (2) CIEN/COST mention legs vs the P1-05 watch rule (COST call after the close
+  today). (3) P1-07/P1-02 tonight's games vs no-vig marks; markout unchanged (7 settled). (4) Seats: P1-04 idles out ~Dec 14, P1-06 out
+  Dec 11 -> 3 bots. No open LONGSHOT idea: spend a full shift on a researcher brief for new longshot-NO supply (subjects not yet in P1).
