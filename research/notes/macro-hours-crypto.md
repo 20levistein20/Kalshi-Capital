@@ -29,3 +29,11 @@ fills: P3-04 settle P&L per macro close vs per other close (Welch, closes as the
 other mean by > 2 SE, a one-change mutant (no new quotes from 30 min before to 60 min after a release, calendar from
 the public BLS/Fed schedules, never from outcomes) goes to the next evolution gate. Otherwise drop it. First
 out-of-sample data: CPI closes 26DEC1009 (P3-04: 6 quote buys / 129 lots and 3 exits from 13:14 to 13:39Z, 5 of the 9 fills inside 13:29-13:39Z; held into settlement NO B48550 40, NO B48450 7, NO B48150 41, ETH NO B1467 1) and 26DEC1010. Moot if P3-04 is retired by its 400-quote-fill test.
+
+## Addendum 2026-12-10 16:15Z (PM P3) — scoring corrected; first OOS release (CPI)
+- The test is now scored on P3-04's **realised ledger cash flows per close** (`pods/P3/research/macro_release_score.py`):
+  buys, offer sells and settlement rows net of fees, only for closes whose contracts are all closed. The earlier
+  "buys held to settlement × settled.json" view mis-scored round trips and dropped markets absent from settled.json.
+- Corrected baseline: FOMC block 26DEC0913–0915 **−$64.53** (not −$144.79); 28 other final closes +$87.54 (mean +3.13, sd 15.57).
+- CPI 12-10 (first out-of-sample release): 26DEC1009 −$31.19, 26DEC1010 +$26.61 → window −$4.58. One release of the
+  four the test needs. Nothing to act on.

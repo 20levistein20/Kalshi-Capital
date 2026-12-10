@@ -9,7 +9,13 @@ For every P3-04 maker BUY fill (tag "quote"; locks and offers reported separatel
 Markout = value - fill price, per contract, in the bought token's terms. Positive = the fill was good.
 Inference is clustered by SUBJECT (underlying x close): fills inside one ladder share one outcome.
 
-Usage: python3 pods/P3/research/markout_p304.py [--since HH:MM] (UTC, Dec 9 fills only after that time)
+--complete (added 2026-12-10 16:1xZ, PM): also take outcomes from data/meta/settled.json and from
+pods/P3/research/p304_exit_outcomes.csv (connector get_market, finalized results). Without it, a market that
+P3-04 fully exited through an offer before settlement has no own settlement row and drops out of the
+settlement and late-markout legs; offers fill when the price has moved our way, so the default read is
+biased against the bot (LESSONS 12-10: fetch outcomes for every closed market in the sample).
+
+Usage: python3 pods/P3/research/markout_p304.py [--since HH:MM] [--complete]
 """
 import collections
 import datetime as dt
@@ -76,6 +82,15 @@ def main():
         if r.get("tag") == "settlement":
             mid, side = r["inst"][:-2], r["inst"][-1]
             outcome[mid] = r["px"] if side == "Y" else 1.0 - r["px"]
+    if "--complete" in sys.argv:
+        import csv
+        n0 = len(outcome)
+        for mid, v in json.load(open(f"{ROOT}/data/meta/settled.json")).items():
+            outcome.setdefault(mid, float(v[0]))
+        for row in csv.DictReader(open(f"{ROOT}/pods/P3/research/p304_exit_outcomes.csv")):
+            if row["result"] in ("yes", "no"):
+                outcome.setdefault("K:" + row["market"], 1.0 if row["result"] == "yes" else 0.0)
+        print(f"--complete: outcomes {n0} own-settlement + {len(outcome) - n0} from settled.json/connector CSV")
     snaps = load_snaps()
     buys = [r for r in rows if r.get("side") == "buy" and r.get("tag") in ("quote", "lock")]
     if SINCE:
