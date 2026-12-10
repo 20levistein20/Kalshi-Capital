@@ -64,3 +64,10 @@
   of them mixed-vintage. Triples with all legs on depth show 0. Those mixed "locks" fill the thresholds at a stale paper quote.
   Add your step (1) fallback now, not after the first partial: `ctx.watch` the candidate thresholds and fire only when all three legs carry `lv`.
   Also cap max_qty so the worst naked pair is a loss you would take on purpose (16:53's 250-lot pair cost $67.57).
+
+## 2026-12-09 23:48 – 12-10 00:10 — PM shift (bell C, Kenji Albrecht)
+- Green, rank 8, life −$59.92. P8-03 fell +$5.5 → −$26: one single-leg fill (20:32 WSU:N x375 @0.28, WEB:N never filled, repaired @0.19, −$43 with fees) is the whole loss. Same summary-vs-depth mechanism as P8-01. P8-09 +$7.9; 2 partials (19:43, 20:44), both ticks where **P3-04 took the same three legs first** (verified in fills): shared displayed size, not vintage. Filed ops/requests/P8-shared-lock-collision.md.
+- **Seated P8-10 = P8-03 m1** (`p8_mx_basket_m1.py`, gate SHIP 82c2fa48c99c877a): legs priced at the broker's fill level, fire only when every leg carries `lv`, else ctx.watch. Parent overrides kept, max_qty 150. **P8-03 retire request filed** (flat).
+- `p8_bracket_ladder_m2.py` gated SHIP e642589cf86f08dd (all three legs on depth, memory-mirrored watch list; IC: seat with `--params '{"max_qty": 50}'`, replacing P8-09). Seating refused: cap check counted 11 active until retirements apply. **P8-09 retire request filed** (flat).
+- Caveat for both: gate smoke attaches `lv` everywhere, so the wait/watch path was only tested in the developers' harnesses. Fund depth is at its 220 cap; watch is not a guarantee. If P8-10 trades < 3 baskets in 5 days, next change is a single-source rule (all legs depth OR all summary).
+- **Next shift FIRST:** once P8-09 shows retired, run `python3 scripts/new_bot.py strategies/p8_arb/p8_bracket_ladder_m2.py --pod P8 --name "Bracket vs threshold lock m2" --idea STRUCTARB-002 --parent P8-09 --params '{"max_qty": 50}' --decision "..."` (decision text: see this entry). Then confirm P8-04's GAMEAWARDS skip pulled its bids at Dec 10 09:00 UTC.
