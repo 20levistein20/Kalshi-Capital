@@ -135,3 +135,14 @@
   pods/P1/audits/taker_flb_missing.txt (mostly NCAAMB/NBA/NHL games, NBA spreads/totals) into pods/P1/audits/taker_flb_outcomes.csv
   (ticker,yes|no; PM re-fetches 2), then re-run. Decision rule: sports games pooled, taker paid 6-25c, >=30 events - if
   won-paid >= 0 (t > -1) the P1-02/P1-07 FLB premise is unsupported on Kalshi prints; note tau uses close (games close ~days after tip).
+- 2026-12-10 06:40 UTC (PM, bell B, shift:P1:2026121006): ladder green, rank 1, life -$0.03 (marks; P1-07 7 settled, +$11.06).
+  P1-06 0 orders mid-window at the 06:21 tick (1 pos, AUS low). P1-02 2 pos, 0 resting. P1-07 5 resting college NO bids.
+- JOB: filled pods/P1/audits/taker_flb_outcomes.csv (125/125 finalized via 4 opus researchers on public get_market; pairs
+  complementary, gas ladder monotone, PM re-fetched 3/3). Found and fixed a confound in taker_flb.py: game `close` is the 48 h
+  postponement close, so "tau >= 1h" was 99.7% LIVE in-game prints. Split at tip (exp - 3 h). Report 2026-12-10-taker-flb.md.
+- RESULT: sports 6-25c in-game +7.9c (t 0.7, 18 ev) is irrelevant to our pre-game quotes; pre-game 3 events, 0 in the 1-26 h window.
+  The kill rule cannot fire on snapshot prints (median first captured print 0.86 h before tip). P1-02/P1-07 KEPT on their own
+  settled-vs-no-vig rule. No subject band in P1 has |t| >= 2. Allocations unchanged.
+- NEXT SHIFT: AUS low Dec 10 settles (CLI ~14:00 UTC Dec 11) vs the watch rule; settle P1-07's open college legs and record vs no-vig
+  marks (book-marks table); re-run markout.py. Consider ops/request: engine captures pre-game trades on game series (tip-26h..tip)
+  so the mandate test can run on prints. 3 Dec 9 weather tickers still lack outcomes (fetch with --missing once settled).

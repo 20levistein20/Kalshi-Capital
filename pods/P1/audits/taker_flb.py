@@ -36,6 +36,8 @@ def group_of(ser):
 
 def load(extra):
     outcome, close, prints = {}, {}, {}
+    global EXP
+    EXP = {}
     if os.path.exists("data/meta/settled.json"):
         for k, v in json.load(open("data/meta/settled.json")).items():
             if v and v[0] in (0.0, 1.0):
@@ -54,6 +56,8 @@ def load(extra):
             for k, v in json.load(open(d + "metadata.json")).get("markets", {}).items():
                 if v.get("close"):
                     close[k] = v["close"]
+                if v.get("exp"):
+                    EXP[k] = v["exp"]
         if os.path.exists(d + "steps.jsonl.gz"):
             with gzip.open(d + "steps.jsonl.gz", "rt") as f:
                 for line in f:
@@ -92,7 +96,11 @@ def main():
         paid, win = (t["yp"], o) if t["side"] == "yes" else (1 - t["yp"], 1 - o)
         ev = t["t"].rsplit("-", 1)[0]
         tau = (close[t["t"]] - t["ts"]) / 3600 if t["t"] in close else None
-        rows.append(dict(ev=ev, g=group_of(ser), side=t["side"], paid=paid, win=win, n=t["n"], tau=tau))
+        # hours before the TIP for games: exp = tip + 3 h for NBA/NCAA (pods/P1/audits/2026-12-09-game-timing.md);
+        # close on game series is the 48 h postponement close, so tau-to-close mixes live in-game prints in.
+        pre = (EXP[t["t"]] - 3 * 3600 - t["ts"]) / 3600 if t["t"] in EXP else None
+        rows.append(dict(ev=ev, g=group_of(ser), side=t["side"], paid=paid, win=win, n=t["n"], tau=tau, pre=pre,
+                         ym=t["yp"] if t["side"] == "yes" else None))
     print(f"prints with outcome {len(rows)} of {len(prints)}; closed cheap-side tickers w/o outcome (fetch with get_market, --missing): {len(miss)} tickers")
     if a.missing:
         for k, n in miss.most_common():
@@ -125,7 +133,18 @@ def main():
     print("\n[sports games pooled, paid 6-25c = P1-02/P1-07 band]")
     sp = [r for r in rows if r["g"].endswith("game")]
     rep("6-25c all tau", [r for r in sp if .06 <= r["paid"] <= .25])
-    rep("6-25c tau >= 1h (pre-game)", [r for r in sp if .06 <= r["paid"] <= .25 and r["tau"] and r["tau"] >= 1])
+    rep("6-25c tau >= 1h (to close)", [r for r in sp if .06 <= r["paid"] <= .25 and r["tau"] and r["tau"] >= 1])
+    print("  -- split at tip (tip = exp - 3 h; NBA/NCAA verified, NHL/NFL approximate) --")
+    rep("6-25c PRE-GAME (ts < tip)", [r for r in sp if .06 <= r["paid"] <= .25 and r["pre"] is not None and r["pre"] > 0])
+    rep("6-25c pre-game, 1-26 h out", [r for r in sp if .06 <= r["paid"] <= .25 and r["pre"] is not None and 1 <= r["pre"] <= 26])
+    rep("6-25c IN-GAME (ts >= tip)", [r for r in sp if .06 <= r["paid"] <= .25 and r["pre"] is not None and r["pre"] <= 0])
+    rep("6-25c no exp known", [r for r in sp if .06 <= r["paid"] <= .25 and r["pre"] is None])
+    print("  -- pre-game by league --")
+    for g in sorted({r["g"] for r in sp}):
+        rep(f"pre {g}", [r for r in sp if r["g"] == g and .06 <= r["paid"] <= .25 and r["pre"] is not None and r["pre"] > 0])
+    print("  -- whole-price-range pre-game calibration (sports games; paid by taker) --")
+    for lo, hi in [(0, .06), (.06, .25), (.25, .50), (.50, .75), (.75, .94), (.94, 1)]:
+        rep(f"pre paid {lo:.2f}-{hi:.2f}", [r for r in sp if lo < r["paid"] <= hi and r["pre"] is not None and r["pre"] > 0])
 
 
 if __name__ == "__main__":
