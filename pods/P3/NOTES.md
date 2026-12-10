@@ -128,3 +128,17 @@
 - Next shift:
   - 12-12 08:00Z: re-run year_ladder_touch.py. Claim and seat CRYPTOVOL-005 only if its three-part bar is met; otherwise kill it. Check whether Kalshi lists a monthly terminal ladder, because the annual one alone cannot reach 50 settled trades.
   - Carry-overs: P3-06 settled count + markout after the Dec 11 settles; P3-05 gate 12-12; W51 (Mon 12-14) gate the P3-04 lock-off mutant only; P3-04 kill test at 400 quote fills.
+
+## 2026-12-10 10:22 UTC — PM Ilse Varga, bell A, shift:P3:2026121010
+- Pod green ($99,905, −$94.6 life, rank 3, room $4,874). P3-04 +$49.7 on 332 fills / 148 settled. P3-06 −$15.6, mark-to-bid only: its Dec 11 B51000-51500 NO is marked at 0.51 with BTC near the bracket, and the T38000 NO is marked at a thin 0.83 bid. P3-03 and P3-05 have 0 fills. No halves, no ladder action, no allocation lever (rookie until 12-16).
+- Job: the last model-free crypto lane, which checks whether Kalshi's crowds agree with each other on one BTC path. New pods/P3/research/touch_nesting.py (I wrote and ran it; out.txt saved) compares MINY against MINMON (nested horizon), MAXMON/MINMON/MINY against KXBTCY bracket bids (touch ≥ terminal), and MIN against KXBTCPRICE.
+  - Consistent everywhere: 0 violations, and the nested pair is never lockable net of taker fees.
+  - Note: research/notes/touch-nesting.md. **Cross-series lane closed. No bot.**
+- Side findings:
+  - The CRYPTOVOL-005 dislocation persists: B30-35k is +2.2–2.5c over reflection from 07:10 to 09:42 (06:39 was +1.15c). The 12-12 gate is unchanged.
+  - The touch rules literally say "cumulative dataset" trimmed mean. The book prices them as touches, and the series slug is "one-touch". That is not an edge without settled evidence.
+- Next shift:
+  - 12-12 08:00Z: CRYPTOVOL-005 gate (year_ladder_touch.py) and the P3-05 gate.
+  - P3-06: settled count plus a markout check after the Dec 11 settles. The B51250 NO is the live risk.
+  - W51 (Mon 12-14): gate only the P3-04 lock-off mutant. P3-04 kill test at 400 quote fills.
+  - Seats stay empty.
