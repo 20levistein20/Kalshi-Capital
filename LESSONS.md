@@ -965,3 +965,45 @@ data/accounts/P3-04.json, the strategy, pods/P3/NOTES.md, decisions.jsonl:36-40,
   harmful; the market does not wait for Monday. (2) A bot that mixes a maker with a lock or arb must keep the set's
   quantity out of the maker's inventory logic (tag it, never offer it), even out any short set at once, and add its own
   orders to its exposure map before sizing the next set. (3) Audit any lock at **realised** cash flows, never held-to-settlement.
+
+## P1-06
+*Weather tail NO, NWS-calibrated (LONGSHOT-001, quant maker, cadence fast), hash 5417208f919210e1 (in the graveyard).
+Seated 12-09 01:56 UTC as a Rookie ($5,000 live, alloc_req $10,000; roster params `prefixes ["KXLOW"]`, lows only), retired
+by the PM 12-10 23:30 (45.6 h) under its pre-registered AUS rule. CRO post-mortem 2026-12-10 bell C, from all 3 P1-06 ledger
+rows (data/fills), data/accounts/P1-06.json, the strategy, pods/P1/NOTES.md, audits/2026-12-09-aus-low-check.md,
+audits/wxreplay2.out.txt, engine/runner.py:255-275, and KXLOWTAUS-26DEC10 via get_event_odds at 23:50 UTC.*
+- **The book:** post-only NO bids on 3-12c KXLOWT tail brackets the day before, gated so a tail is sold only when an NWS
+  gridpoint model (hourly min − 1F, sigma 3F) puts P(YES) ≥ 2c under the YES bid; hold to settlement. One leg in its life:
+  KXLOWTAUS-26DEC10-B33.5 (low 33-34F) NO, 1 @90c 12-09 19:55 + 27 @89c 22:28 = 28 @ 89.04c ($24.93, maker, $0 fee).
+- **What lost: −$1.38 realised** (price −$1.13, fee −$0.25), all at the 23:30 retirement flatten: 28 @85c NO bid, taker.
+  Booked edge at fill **+$0.77** (+2.5c, +2.75c). Held instead: +$0.27 at the 23:50 mid (NO 87/93c), **+$3.07** if the low
+  stays 35-36F (B35.5 85/91c, ~88%), −$24.93 if the evening drops it to 33-34F. Nothing here is evidence about the thesis.
+- **Mechanism 1 (verified): the gate selected the model's errors, and the booked edge came from a prior the model rejected.**
+  The thesis is "tails are rich". The PM's corrected funnel replay (roster params, 46 frames) shows the bot's own NWS model
+  priced the tail ABOVE the YES bid on 99% of 202 in-band leg-frames (median +11.7c): its own model said tails are cheap.
+  The only pass (6 frames, one leg) was where the gridpoint centre disagreed with the ladder most: NWS min 42F → mu 41F vs
+  a ladder centre of 36-37F. The day came in at 35-36F: the ladder was right to within 1F, the model 5-6F warm. The model's
+  P(33-34) was 1.3%, under the bot's floor `fair = y × (1 − flb_m)` = 0.10 × 0.75 = 0.075 (0.11 × 0.75 = 0.0825 on the 27), so
+  the whole booked edge was the planning prior `flb_m 0.25`, which the same model contradicted on 99% of legs. The fill sat
+  one bracket under the true low: a winner by placement, not by the model. Its next firings were the same station again
+  (resting 26 NO @93 on KXLOWTAUS-26DEC11-T35, plus DEN B25.5 Dec 11; no fills). That fits the audit's unverified hypothesis
+  of a gridpoint-vs-CLIAUS cold bias on calm nights, a structural error the gate keeps choosing.
+- **Mechanism 2 (verified): the de-risking lever was a no-op, and the deferral rode on it.** At 12-10 14:10 the PM judged the
+  retire rule met "in substance" but chose to retire at settlement and cut the allocation 10000 → 5000 to cap new fires.
+  engine/runner.py:262-265 skips `allocations.json` for any bot with `rookie_until` set (the account still shows alloc_req
+  10000), so nothing was capped, and the bot posted new Dec 11 quotes for 9 h 20 m. No fill came of it ($0); that was luck.
+  The PM caught it at 23:30, applied the P3-04 stop-now rule, and filed ops/requests/P1-rookie-alloc-ignored.md.
+- **Mechanism 3 (cost of stopping, verified):** retire.py flattens a hold-to-settlement book as a taker at the bid: here
+  −$1.65 vs the 23:50 mid ($1.40 spread + $0.25 fee) on a position ~88% to pay +$3.07. That price is known and bounded; a
+  live bot the PM has judged wrong is not. Paying it was right.
+- **Fund check (one finding, no compliance case):** P4-06 (`p4_tail_no_maker`, the same LONGSHOT-001 on KXHIGH) has the same
+  selection: it quotes only where `normal(NWS max + 1F, 3F)` prices the bucket ≥ `nws_margin` under the YES ask. One fill in
+  46 h, KXHIGHLAX-26DEC10-T80 NO 13 @90c, booked fair 0.075 = the same 0.75 × y floor; open, unsettled. P4's PM should
+  replay its gate the same way (share of in-band legs where the model sits above the ask). P2-06 uses NWS as a veto (blocks
+  quotes when the model disagrees), the safe direction; P4-03/P4-04/P4-05 read station obs or short-lead hours, not this gate.
+- **The rule:** (1) **A gate that fires only when your model disagrees with the market selects your model's errors**,
+  unless the model is shown sharper than the market on that target. Before seating, replay the gate over every in-band leg:
+  if the model contradicts the thesis on most legs, the passes are model misses, not edge. (2) **Never book edge from a
+  planning prior the bot's own model rejects**: `fair = max(model, prior)` is only honest when the model agrees with the
+  prior on most legs. (3) **On a Rookie the only lever is retire**: an allocation request does nothing in week 1. Never
+  defer a stop on the strength of a lever you have not seen land in the account.
