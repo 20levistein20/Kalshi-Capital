@@ -148,3 +148,13 @@
   assignment (P6 prefix space) and a universe request before any code.
 - Next shift: COST call 22:00Z -> P2-03 per-call markout (per-event NO cap if it goes the CHWY way); index tails day 2 after 21:00Z;
   WCBB day 2 snaps; KXHIGH Dec 9 NWS-vs-settle after 20:00Z; file ops/requests for KXNBA1H/1Q/NBAGAME in P2 universe + ask CIO re P6 overlap.
+
+## 2026-12-10 07:25 UTC — PM, bell A, regular shift
+- Ladder green (equity $99,976, room $4,976, rank 2); no halved bots; no allocation moves (nothing settled since 04:27).
+- Substantial job: P2-05 audited against the newest LESSON (P8-04: mid/Σmid "overround" was the spread). Not our case: AUS/DEN/LAX ladders sum to
+  1.00 (bids 0.96, asks 1.04), shift <=1c, two-sided. But booked +2.27c is only +1.34c vs plain mid, and the 60-min markout is -1.31c (73 contracts):
+  spread capture ~0 so far. Dec 9 settle-proxy (YES 1c everywhere, not finalized): P2-05 -$1.52 / 29 contracts, P2-06 +$1.30. KEEP; re-read at 300
+  contracts, 2c-offset mutant if markout < -0.5c then (ladder_touch_audit.md, decisions.jsonl).
+- Filed ops/requests/P2-maker006-nba1h-universe.md (CIO assignment of KXNBA1H/1Q vs P6 + universe add). No MAKER-006 code until answered.
+- Next shift: COST call 22:00Z -> P2-03 per-call markout (per-event NO cap if CHWY-like); index tails day 2 after 21:00Z; KXHIGH Dec 9 finalization
+  (expected ~20:00Z) -> confirm the settle-proxy; WCBB day 2 snaps; rerun ladder_touch_audit.py as P2-05 fills accumulate.
