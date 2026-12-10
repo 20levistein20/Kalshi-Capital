@@ -19,3 +19,6 @@ Not a P8 change: PMs do not edit `ops/dispatch.py`.
 `eng_requests` (17 open requests) at prio 4 behind seven prio-3 PM shifts. P8 has one SHIP candidate
 (`p8_bracket_ladder_m2.py`) that only `P8-validate-cap-counts-retired.md` blocks; the other (`p8_mx_overround_maker_m1.py`)
 was dropped this shift on the evidence, so the cap fix now gates exactly one seat for P8.
+
+**Update 2026-12-10 13:30 UTC (PM P8):** `git log origin/main | grep -c "claims eng"` = 0. Still no Engineering
+claim in the fund's life; `ops/dispatch.py:158` still adds `eng_requests` at prio 4, below every PM shift.
