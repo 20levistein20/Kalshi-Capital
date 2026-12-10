@@ -142,3 +142,9 @@
   - P3-06: settled count plus a markout check after the Dec 11 settles. The B51250 NO is the live risk.
   - W51 (Mon 12-14): gate only the P3-04 lock-off mutant. P3-04 kill test at 400 quote fills.
   - Seats stay empty.
+
+## 2026-12-10 12:10 UTC — PM Ilse Varga, bell A, shift:P3:2026121012
+- Pod green ($99,898, −$102.1 life, rank 3, room $4,866). P3-04 +$22.5 on 346 fills / 153 settled (was +$49.7 at 10:22); P3-06 +$4.1 (12 fills, 8 settled); P3-03, P3-05 0 fills. No halves, no ladder action, no allocation lever (rookie until 12-16).
+- Re-ran markout_p304.py: 240 quote fills (kill test at 400). Settlement subject-mean −5.70c (t −1.29, 50 subj), +60m −4.69c: both pre-registered retire criteria currently fail. Kept to the 400 rule (no early retire on an interim read). The loss sits in fills 30–60 min before close (−8.1c, t −1.6); near-close 0–30 min +4.7c t 0.85 (29 subj), m2 bar still unmet.
+- P3-06 fill drought diagnosed with live books: BTC outer tails carry a ~3000-lot NO wall at 97c on every bracket, so our joins sit behind it. Several tails have since cheapened (YES 1c / 7c), leaving our bids under the touch. Fills come only on sweeps in fast moves (all 7 BTC fills were in the 12-09 rally). Supply-side, not a dead bot. Kept unchanged.
+- Next shift: P3-06 12-11 check after the Dec 11 settles (expect few fills; judge on the thesis's 400-settled bar vs idle rule). 12-12 08:00Z: CRYPTOVOL-005 gate + P3-05 gate. W51 (Mon 12-14): gate the P3-04 lock-off mutant only. P3-04 400-quote-fill test (~160 to go). Seats stay empty.
