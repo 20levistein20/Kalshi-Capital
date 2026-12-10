@@ -87,3 +87,15 @@
   P2 filed ops/requests/P2-p4-07-city-overlap.md: P4-02 and P4-07 both quote all 7 cities since seating (LADDERS in code); no P4 file records a CIO split. Awaiting the CIO, no code change.
 - Next shift: watch P4-04 on CHI Dec 13 (pre-dawn); after Dec 10 settles (~13Z Dec 11) re-run dec09_settled.py for DEC10; add DEC11 leads; re-check tailno_replay.py
   with nbs/nas restored (the researcher found snapshots drop NO-side sizes, which may undercount P4-06's PASS frames) before the W51 sigma_f decision.
+- 2026-12-10 23:20 UTC (PM, bell A, regular shift): green, equity $99,966, room $4,957; no halved bots; allocations unchanged, no retirements.
+  OUTAGE: Kalshi moved the Dec 11 KXHIGH/KXLOWT closes from ~01:00 LST next day to 23:59 LST on the day. All 5 day-window helpers
+  (first_hour, obs_day_start, climate_day, day_bounds, lst_window) reject close - day_end > 12 h, so every P4 bot is dark from Dec 11
+  (makers: 0 orders, mids empty since 15:19Z). Developer wrote m2 (day from ticker YYMONDD; close as 20-36 h check): 0/504 mismatches on
+  Dec 9-10, 12 Dec 11 quotes on the 22:55Z frame. Gate REWORK only on lineage (0.963 vs grandparent p4_ladder_maker.py; P8/P5 defect).
+  Dropped per precedent; filed ops/requests/P4-close-convention-lineage.md (also: engine/sim.py names weather events by close UTC date).
+  Dec 10 provisional (`research/2026-12-10-dec10-provisional.md`): P4-07 -$23.92 on 630 ct (-3.8c/ct vs +2.36 exp; Brier fair 0.166 > px 0.162),
+  P4-02 +$7.94 on 128 ct, P4-06 -$11.70 (LAX T80 NO). P4-06 duty test and P4-04 CHI Dec 13 test are VOID while dark.
+- Next shift: if Engineering has landed lineage, restore m2 byte-identical, gate --parent strategies/p4_weather/p4_ladder_maker_m1.py,
+  seat --parent P4-07, retire P4-07 + P4-02 the same shift (one maker, ends the P2 overlap complaint). Then write the same ticker-date fix
+  for P4-06 (obs_day_start). Confirm Dec 10 `result` (~13Z Dec 11) vs the provisional table. If lineage has not landed by the Monday W51
+  slot, ask the CIO/Engineering again; do not pad past the duplicate check.
