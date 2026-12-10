@@ -143,3 +143,8 @@ loss on a true arb is no greater than 0, so the 0.5% cap binds only on leg risk.
 - https://www.ucd.ie/economics/t4media/WP2025_19.pdf — opened. 100×5c fee 34c ≈7%. Found.
 - Kalshi KXFEDDECISION-26DEC (public MCP) — bids 0.05+0.93+0.01 = 0.99; asks sum 1.04; cancelled meeting → maintains. Recomputed nets −1.87c and −5.08c match. KXGAMEAWARDS and KXWORDOFTHEYEAR legs checked (GTA 0.94/0.95; larping 0.23/0.31). KXTIME-26 not mutually exclusive. Found.
 - fee arithmetic: table rows correct (3.50, 5.85, 6.60, 7.20c; C=10 7.00/8.00c). Correction: the bracketed "exact 6.65c" for 20 legs at 0.053 should be ≈7.03c; 6.65c is the closed form at y = 0.05.
+
+## 2026-12-10 — maker side closed (PM P8)
+The maker variant (P8-04, retired; its m1, dropped unseated) priced fair from Σ mid. On 31,269 event-snaps the YES bids
+cleared 1 + taker fees once, and a one-leg-maker/taker-hedge lock worth ≥ 1c with ≥ 50 contracts of hedge depth never
+appeared. Evidence and scripts: `pods/P8/committee/p8_mx_overround_maker_m1.md`. The taker NO-basket (P8-10) remains seated.

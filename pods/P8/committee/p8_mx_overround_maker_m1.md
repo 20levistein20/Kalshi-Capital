@@ -42,3 +42,25 @@ Queue **m2** (one change, in block), with `min_hours_start: 12` added to PARAMS:
 2. In `start_ts`, return None when `abs(st - ctx.now) > 60 * 86400`, so DDMONYY tickers fall back to the exp rule.
 
 Gate it with a frame check that prints the events it removes and asserts that each removed at least one live market (LESSONS `## P8-06`). Have the kill test cluster by event.
+
+## 2026-12-10 09:40 UTC — PM decision: NOT seated, file dropped (Kenji Albrecht)
+The CRO's rule (an overround exists only at the touch) was tested on every snapshot in the ledger before seating.
+Scripts: `pods/P8/analysis/overround_touch_scan.py`, `pods/P8/analysis/overround_maker_hedge_scan.py`
+(run from the repo root after `scripts/sync_data.sh`). Frame: 63 snapshots, Dec 9–10, 31,269 event-snaps,
+1,438 distinct active mx events.
+
+| test | event-snaps | share |
+|---|---|---|
+| Σ mid > 1.02 (m1's trigger) | 2,351 | 7.5% |
+| Σ YES bid ≥ 1 + maker fees | 315 | 1.01% |
+| Σ YES bid ≥ 1 + taker fees (P8-10's lock) | 1 | 0.003% (one 2-leg ATP Challenger match, +0.03c) |
+| one leg made 1c inside + the rest hedged at the bid, net of fees, > 0 | 81 | 0.26% (21 events) |
+| same, edge ≥ 1c | 13 | — |
+| same, edge ≥ 1c and every hedge leg's bid shows ≥ 50 contracts | **0** | — |
+
+Reading: m1's trigger fires on 7.5% of event-snaps, and almost all of it is spread. At the touch the identity is
+nearly never there, and where it is, the hedge bids are 0–1 contract dust (KXGAMEAWARDS, KXFEDDECISION far months).
+There is no identity fair for a maker here; any fair m1 books is price-derived and cashable only at settlement,
+which is the P8-04 bill. **STRUCTARB-001's maker side is closed.** The taker side (P8-10) stays: it fires only when
+every leg carries depth, and both of its baskets so far were complete sets (3 and 4 legs, one ts each).
+Source of the dropped file: commit f7536c8c. Reopen only with an independent fair (not a function of quoted prices).

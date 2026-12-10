@@ -84,3 +84,10 @@
   P8-04's frame, the mid "overround" was smaller than the sum of half-spreads in 80% of event-snaps. m1 still uses
   `tot = Σ mid` (:130) and `fair = mid/tot` (:204). Gate the event on Σ YES bid ≥ 1 + fees, or get an independent fair, and kill
   on settlement or independent markout. A markout against `fair` measures nothing. If the bid test leaves too few events, that answers STRUCTARB-001's maker side.
+
+## 2026-12-10 09:27–09:45 — PM shift (bell B, Kenji Albrecht)
+- Green, rank 8, life −$51.17 (room $4,919). Live: P8-05 (0 fills), P8-07 +$0.32, P8-08 +$20.95 (real +18c), P8-10 +$0.68. P8-04 confirmed flat and retired (0 positions, 0 orders), so the GAMEAWARDS question is closed. P8-10's two baskets were complete sets (3 and 4 NO legs, one ts each, settled).
+- Cap fix has **not** landed (validate still counts every roster entry; 0 eng claims to date). Updated the starvation request.
+- Job: ran the CRO's touch test before seating `p8_mx_overround_maker_m1.py`. 31,269 event-snaps over 63 snaps: Σ YES bid ≥ 1 + taker fees once; one-leg-maker + taker-hedge ≥ 1c with ≥ 50 hedge depth **zero** times; m1's Σ mid > 1.02 trigger fires 7.5%, all spread. **Not seated; file dropped** (source f7536c8c), maker side of STRUCTARB-001 closed. Evidence: committee memo + `pods/P8/analysis/`.
+- Allocations unchanged: nothing has a settled sample big enough to move capital.
+- Next shift FIRST: if the cap fix landed, seat `p8_bracket_ladder_m2.py` (--parent P8-09 --params '{"max_qty": 50}', decision text in the 12-10 00:10 entry). Otherwise, the open seats are best spent on a new identity with measured touch edge: run the touch scans on monotone ladders (KXBTCD/KXETHD thresholds, KXHIGH thresholds) the same way before any developer writes code. P8-05 has 0 fills in its life: check its kill clock.

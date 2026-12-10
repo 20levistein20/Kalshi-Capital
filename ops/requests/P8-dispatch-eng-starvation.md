@@ -14,3 +14,8 @@ and every request filed by any pod shares this fate.
 emptying, for example prio 2 when the oldest open request is older than 12 h, or a fixed share of bells. Add a
 test in `tests/` that a plan with live pods and an open request schedules the request within N calls.
 Not a P8 change: PMs do not edit `ops/dispatch.py`.
+
+**Update 2026-12-10 09:42 UTC (PM P8):** still 0 `eng_requests` claims in the visible log; the queue at 09:27 held
+`eng_requests` (17 open requests) at prio 4 behind seven prio-3 PM shifts. P8 has one SHIP candidate
+(`p8_bracket_ladder_m2.py`) that only `P8-validate-cap-counts-retired.md` blocks; the other (`p8_mx_overround_maker_m1.py`)
+was dropped this shift on the evidence, so the cap fix now gates exactly one seat for P8.
