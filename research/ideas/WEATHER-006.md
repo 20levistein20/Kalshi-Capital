@@ -201,3 +201,13 @@ YES) ≈ P(gap ≥ 1) = 0.51. With H at a bracket bottom (n = 60): P(crossing) =
   - (1) wethr.net says Kalshi settles on the CLI. The live rules name The Weather Company. The author flagged this, and it is unresolved.
   - (2) The author's own statistics (n = 117, and the 51% next-bracket-up rate at n = 57) come from the predictionmarketspicks CSV/API pages, read through a WebFetch summarizer. The reviewer did not re-open those data pages this shift. Treat the n = 57 figure as **unconfirmed** until the shadow log reproduces it.
 - The author's own evidence (the ladder centres on the CLI; Phoenix gap brackets at 0.99 before close) argues against an edge. The reviewer agrees.
+
+## Forward evidence, Dec 9 (PM P4, 2026-12-10; not a reviewer pass)
+- Decided Dec 9 bucket vs the station's highest hourly METAR: +1..2°F in AUS, CHI, LAX and MIA; 0..1 in PHL; -1..0 in NY and DEN.
+  The settled value was above every hourly report in 4/7 cities.
+- The window was not always closed. With the hourly max at the top integer of its bracket, the next-up bracket (the eventual
+  winner) traded at AUS B65.5 0.18/0.26 (19:27Z), LAX B76.5 0.20/0.22 (21:59Z) and CHI B47.5 0.50/0.56 (20:58Z) before going to
+  0.99. MIA was already 0.89+ by 16:24Z. In NY and DEN the next-up bracket led at 0.56-0.75 around 17:55Z and then died.
+- **Caveat:** the hourly max used is the end-of-day value. The obs feed is not archived per snapshot, so these prints may
+  precede the trigger, which would be look-ahead. Pre-registered test and kill rule: `pods/P4/research/2026-12-10-dec09-close.md` §4.
+  Status left `open`, unclaimed until the obs archive exists.

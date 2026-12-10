@@ -52,3 +52,14 @@
   nws_obs_forward.json: DEC10 rows now carry nws_high_late/lead_late; DEC11 rows hold the D-2 nws_high (ladders not listed yet).
 - Next shift (after ~07Z): fill settled_bucket for every DEC09 (and later DEC10) row by probing leads with get_market; run the P4-07 vs P4-02 settled
   comparison; add DEC11 leads once the ladders list (~10Z). If the settled makers diverge, move capital toward the winner (once a day per bot).
+- 2026-12-10 06:55 UTC (PM, bell C, regular shift): green, equity $100,001, room $4,995; no halved bots; allocations unchanged, no retirements.
+  CORRECTION: Dec 9 does not settle ~07Z. 06-09Z is the close (01:00 LST); Kalshi's `result` lands ~13Z on D+1 (Dec 8 finalized 13:07Z Dec 9).
+  Every Dec 9 lead is at 0.99 with no ask, so I booked a provisional P&L at the decided buckets (`research/dec09_provisional.py`):
+  P4-07 -$2.79 on 132 ct (MIA N46 -$17.34, ex-MIA +$14.55), P4-02 -$3.34 on 32 ct (MIA Y20 -$7.60). The same Miami day hit both, so no capital move.
+  nws_obs_forward.json DEC09 rows now carry decided_bucket + gap_vs_obs_max (above the hourly max in 4/7).
+  Found: late-day reversals on Dec 9 (`research/2026-12-10-dec09-close.md` §4). The winner traded at 0.18-0.56 late in 5/7 cities, and in AUS/LAX/CHI
+  it was the bracket just above the hourly max (WEATHER-006's trade). Timing it is look-ahead until obs is archived per fetch: `obs_*?limit=36`
+  covers only ~9-10 h (5-min reports). I added this to ops/requests/P4-nws-archive-updatetime.md and logged the evidence on WEATHER-006 (left open).
+  Checked P4-05's to_f on whole-°C 5-min reports: the error is ≤ 0.9°F, inside buffer_f 1 plus confirm 2, so no false-dead risk.
+- Next shift (after ~13Z): confirm Dec 9 `result` on the decided buckets (P&L should match the provisional table) and fill settled_bucket;
+  add DEC11 leads + D-1 nws_high once the ladders list; keep the Dec 9-14 markout/calibration file for the Monday W51 maker decision.
