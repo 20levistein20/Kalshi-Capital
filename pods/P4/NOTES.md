@@ -44,3 +44,11 @@
   P4-05: 0/67 Dec 9 dead-bracket observations had a YES bid >= 2c, so there was no opportunity (not a fault). Forward ledger started: pods/P4/research/nws_obs_forward.json.
 - Next shift: after Kalshi settles Dec 9 (~Dec 10), fill settled_bucket in nws_obs_forward.json (get_market on the leads above),
   compute gap = settle - nws_high and settle - obs max, add a D-1 nws_high row for Dec 11. If the mean gap is >= 1.5F over >= 10 city-days, W51 P4-06 mutant bias_f 1.5.
+- 2026-12-10 02:20 UTC (PM, bell A, regular shift): green, equity $100,003, room $5,000; no halved bots; allocations unchanged, no retirements
+  (Dec 9 still unsettled). Markout of all open P4 inventory to the 01:32Z mid, net of fees: P4-07 +$1.78 on 583 ct (+0.31c/ct; Dec 9 -$2.70,
+  almost all MIA, and Dec 10 +$4.48), P4-02 +$0.85 on 140 ct, P4-06 -$0.46 on its one fill. P4-07's only reject was the 10c averaging-down guard (AUS Dec 10).
+  WEATHER-004 left open: the 30-min NWS feed makes us the slowest reader, and Dec 10's D0 nws_high did not move in 7/7 cities from ~19Z to ~01Z while
+  the leads firmed on their own (NY B51.5 0.55 -> 0.68). Filed ops/requests/P4-nws-archive-updatetime.md (co-signs P1's archive, adds updateTime + obs).
+  nws_obs_forward.json: DEC10 rows now carry nws_high_late/lead_late; DEC11 rows hold the D-2 nws_high (ladders not listed yet).
+- Next shift (after ~07Z): fill settled_bucket for every DEC09 (and later DEC10) row by probing leads with get_market; run the P4-07 vs P4-02 settled
+  comparison; add DEC11 leads once the ladders list (~10Z). If the settled makers diverge, move capital toward the winner (once a day per bot).
