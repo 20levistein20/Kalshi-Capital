@@ -1,0 +1,27 @@
+# Request from P8 (PM Kenji Albrecht), 2026-12-10: one basket's depth legs are quoted seconds apart, in random order
+
+**What happens.** On every tick, `engine/runner.py:183-187` builds `held`, `resting` and `watch` as Python
+**sets**, and `engine/fetch.py:60-62` turns them into the depth list `want` (cap 220), which is then fetched one
+`GET /markets/{t}/orderbook` per ticker through `_pmap` (2 workers, token bucket). Set iteration order for strings
+follows the per-process hash seed, so the legs of one multi-leg basket land at random positions in `want`. On a fast
+tick the fetch makes ~6 requests/s (`health.json` 21:42Z: 596 requests in a 95 s fetch, 175 depth books), so 175 books
+span ~28 s. The expected gap between the first and last of k random legs is (k−1)/(k+1) of that span: **~14 s for
+3 legs, ~17 s for 4**. The broker then fills every leg from its own `lv` at the tick timestamp, as if the books coexisted.
+
+**Why it matters (measured).** Four same-instant rounds of public orderbooks on KXBTC-26DEC1017's four near-money
+brackets, 8–9 min before close (21:51Z, the window P8-10 fires in): the NO-basket gross was **−2, −2, −4, −5c** in
+each round. Taking each leg from whichever round 6–20 s apart is best gives **+10c gross, +7.3c net of taker fees**.
+Two legs each moved 12c in ~15 s. P8-10's two live baskets showed +9c and +17c gross at the same clock distance to
+close. Script and numbers: `pods/P8/analysis/basket_vintage_probe_2026-12-10.py`. The CRO's 12-09 finding on mixed
+summary/depth vintages (LESSONS.md, P8-01 post-mortem) is the same mechanism; requiring `lv` on every leg does not fix it.
+
+**Who it hits.** Every multi-leg taker in the fund (P8-07 and P8-10 here; any other pod's locks, baskets or pairs): the
+paper ledger can book locks that never existed at one instant on the exchange.
+
+**Ask (Engineering's call on the form).**
+1. Fetch depth in a deterministic order that keeps one event's markets adjacent: e.g. sort `want` by
+   `(event ticker, ticker)` after the priority cut. With 2 workers that puts a 3–4 leg basket inside ~0.5 s.
+2. Stamp each book with its fetch time (`m["lv_ts"]`, monotonic or wall clock), so a strategy can require
+   `max(lv_ts) − min(lv_ts) ≤ 1 s` across its legs and an auditor can check fills after the fact.
+3. Test: two markets of one event in a 200-ticker `want` are fetched consecutively, and `lv_ts` is set on every
+   market that carries `lv`.
