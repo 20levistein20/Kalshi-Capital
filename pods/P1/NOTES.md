@@ -115,3 +115,12 @@
 - NEXT SHIFT: Dec 10 AUS low settlement (Dec 11 ~14:00 UTC CLI) vs the watch rule; P1-02 orders after 01:00 UTC on UTA/SAC;
   P1-07 tonight's 5 open college games settle (CAMP, UMKC, SEMO, USU, EIU); re-run markout.py. Allocations unchanged
   (2 settled fund-wide in P1 - nothing to move capital on).
+- 2026-12-10 01:45 UTC (PM, bell B, shift:P1:2026121001): ladder green, rank 1, life -$12.0 (marks; P1-07 2 settled). P1-02 posted
+  its FIRST order (SAC NO @77 x32, fair .207). P1-07 8 fills, 6 open college NO positions, 8 bids. No new settlements; markout unchanged.
+- JOB: independent mark for P1-02/P1-07 (pods/P1/audits/2026-12-10-book-marks.md; 3 researchers, PM re-fetched 2 pages + arithmetic).
+  6/6 men's/NBA games: Kalshi dog ask 1.2-2.1c BELOW multiplicative no-vig book prob -> our 0.9 x ask fair is 3-4c under it. Edge
+  exists only if the book's dog price itself carries the FLB (0.774 x implied gives +0.3..+3.6c). Not a kill, not evidence. NCAAWB:
+  no book lines posted anywhere. Both KEPT; new kill rule logged (>=40 settled booked games). Filed ops/requests/P1-sportsbook-moneyline-feed.md.
+- NEXT SHIFT: settle CAMP/SEMO/EIU/UMKC/USU + LMU@NEV; record each settled booked leg vs its no-vig mark (table in the audit);
+  LMU@GONZ WBB (Dec 11 02:00 UTC) NO@78 vs preview model ~coin flip - check outcome; AUS low Dec 10 settles ~14:00 UTC Dec 11.
+  10-11c legs (LMU, LBSU, BRY) have ~0 edge on every model: candidate mutant lo=0.12 if settlements stay flat.
