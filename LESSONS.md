@@ -726,3 +726,55 @@ file, the seat memo `pods/P8/committee/p8_mx_overround_maker.md` and the m1 memo
   any identity maker, print from snapshots each event's Σ YES bid next to its Σ mid, and quote only the events where the bids clear.
   Its pull clock must be a per-family table of **first-information** times (start, observation-day start, reveal), measured from
   snapshots, and a family not in the table is not quoted.
+
+## P2-01
+*Crypto threshold tail maker (LONGSHOT-001, quant maker, cadence fast), hash 797ed83fda20451a (in the graveyard). Seated
+12-09 01:53 UTC as a Rookie ($2,500), retired by the PM 12-10 09:22 after 31.5 h. CRO post-mortem 2026-12-10 bell C, from
+data/accounts/P2-01.json, the P2-01 account and `cache/ext.json` in all 361 ledger commits of its life (slow ticks 13–76),
+`health.json` per commit, the 64 snapshots of 12-09/12-10, the strategy file, `engine/runner.py`, `scripts/admit.py`,
+pods/P2/decisions.jsonl:1/7/13/22 and the m1 memo `pods/P2/committee/rejected/p2_crypto_tail_no_m1.md`.*
+- **The book:** post-only bids on the favourite side (88–97c) of KXBTCD/KXETHD threshold strikes ≥ 2 spacings and ≥ 1.25σ
+  from Coinbase spot, i.e. selling the 3–12c tail to whoever lifts it, behind a spot-jump guard. **0 fills, 0 positions,
+  P&L $0.00.** It posted 16 orders between 01:56 and 02:07Z on 12-09 and never another (`oid` 16 at death).
+- **What lost:** no money. It spent 31.5 h of a $2,500 seat, and the fund's only crypto test of LONGSHOT-001 died untested.
+  Edge at fill vs realised: none to compare. The only evidence is a guard-off replay (m1 memo): 13 replay fills, all through
+  prints, next-snapshot markout −3.96c (PM) / −5.69c (committee rerun); at settlement 12/13 won, +1.62c/contract, but 12 of the
+  13 are one BTC close.
+- **Mechanism 1: the pull clock and the trigger clock were different clocks, so the guard was an absorbing state.**
+  - The trigger (:159–164) is `|Δspot| ≥ jump_frac × sp_min × √(Δt/120 s)`, with `sp_min` the narrowest strike spacing among up
+    to 3 live closes: an hourly ladder whenever one is live (BTC $100 in 35 of 64 snaps, ETH **$5** on a $1,440 coin in 33).
+    It is checked on **every fast tick** (observed every ~6 min: spot-memory Δt p50 360 s). At 0.5 the BTC bar is $50 per
+    2-min-equivalent, hit on **35.8%** of 355 fast-tick steps; ETH $2.50, hit on 17.7% (at daily spacing: 7.0% and 0%).
+  - The pull (:163) is `tick + pull_ticks`, and `ctx.tick` is the **slow-tick** counter (runner.py:130 adds 1 only on slow
+    ticks). So `pull_ticks: 10` is 5 h, not the ~1 h the parameter reads as.
+  - The check runs **while the pull is live** (:159–164 come before the `if und in pulled: continue` at :165), and each hit
+    resets the expiry to tick + 10. To quote again needs ≈50 consecutive fast ticks with no hit, against a 36% per-step rate
+    on hourly hours. Ledger: after the first pull at slow tick 13 the BTC pull was re-armed on **52 of 62** slow ticks (longest
+    gap 6, never the 10 needed), ETH on 38 (longest gap 5 until its last hit at tick 67). The pull never lapsed once in 355
+    commits. ETH's would have lapsed at tick 77, one tick after the retirement.
+- **Mechanism 2: the gate cannot see mechanism 1.** `admit.py` (:125, :153), `risk_check.py:69` and `simulate.py:48` call
+  `run_tick` without `fast=`, which makes **every call a slow tick** (runner.py:117–118). In the gate a 10-tick pull is 10
+  decision steps and can re-arm at most once per step. Live it is ~50 steps, each a chance to re-arm. The gate smoke showed
+  16/11/10 maker fills. Live it posted for 11 minutes.
+- **Mechanism 3 (why the line ended instead of being fixed): the price never needed the guard.** With the guard off, 309 of
+  316 replay quotes join the touch behind p50 1,605 contracts with p50 0 at-level volume in 30 min (m1 memo, diag C/D). It can
+  only fill through a sweeping print, which is the adverse fill (the P3-02 rule). A wider `jump_frac` (the m1) moves the guard,
+  not the queue.
+- **Process:** the PM found the clock on 12-09 at 03:30 (decisions.jsonl:7: "pull_ticks 10 = 5 h because ctx.tick counts slow
+  ticks") and then pre-registered a mutant of the **threshold**, not the clock. At 2.0 that guard is near-off (BTC 2.98σ per
+  2 min) but still re-arms inside its own pull. Credit where due: the retire-the-line rule was written before any fill and
+  applied as written, without seating a 59th Deflated-Sharpe trial. STRATEGY_GUIDE §2 calls `ctx.now`/`ctx.tick` "the only
+  clock" and never says that `ctx.tick` counts 30-minute ticks (only `ttl` is documented that way). Filed
+  `ops/requests/CRO-tick-clock.md`.
+- **Fund check:** no live quant bot outside P2 counts a duration in `ctx.tick`. **All four live P2 makers do**, all fast cadence:
+  P2-03 `flow_pull_ticks` 30 (15 h), P2-04 `pull_ticks` 15 (7.5 h), P2-05 `pull_ticks` 15, P2-06 `hold_ticks` 15, plus 5-tick
+  fades (2.5 h). At tick 76 **all four have 0 resting orders** and live holds: P2-03 7 strikes to tick 91; P2-04 2 events to
+  88; P2-05 KXHIGHLAX-26DEC10 to 81; P2-06 4 markets to 85. P2-03's flow guard (`flow_guard`, called at :108 on every eligible strike, before the pulled skip at :119)
+  and P2-05's ladder-move pull (:173–174, before the `ev in pull` skip at :175) are also evaluated while held, so they can re-arm the way P2-01's
+  did. Not every 0-resting tick is a hold (weather windows, mention calendars). The P2 PM should print each bot's quoting duty
+  cycle (share of fast ticks with ≥ 1 resting order) from ledger history.
+- **The rule:** a duration is **seconds**, `until = ctx.now + s`, never `ctx.tick + n`. `ctx.tick` counts 30-minute slow ticks,
+  a fast bot decides every few minutes, and the gate runs every step as a slow tick, so a tick-counted pull is 5–15× longer
+  live than in the gate. A guard must not re-arm on the noise it waits out: before seating, print the trigger's hit rate per
+  **fast** step from ledger spot history; above ~5% it is a switch, not a guard. After 24 h live, print the duty cycle. If it
+  is 0, the bot is not running its test, and that is a finding, not a quiet day.
