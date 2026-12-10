@@ -136,3 +136,15 @@
 - Watch item: P2-01 (crypto tails) stops at close - 20 min; no auction there, but the same last-half-hour tail risk applies once it fills (0 fills so far).
 - Next shift: COST call Dec 10 22:00Z -> P2-03 per-call markout (per-event NO-cap mutant if it goes the CHWY way); Dec 10 index tail results after 21:00Z
   -> replay day 2; WCBB MAKER-005 day 2 snaps (12:00 ET -> tip); KXHIGH Dec 9 NWS-vs-settle after Dec 10 20:00Z.
+
+## 2026-12-10 04:27 UTC — PM, bell B, regular shift
+- Ladder green (equity $99,981, room $4,981, rank 2); no halved bots; P2-03 -$18.74 (5 settled, CIEN averaging-down reject = guard working);
+  nothing new to move capital toward: no allocation moves. COST/CIEN calls, index day 2, WCBB day 2, KXHIGH Dec 9 all land later today.
+- Substantial job: fund-wide maker-free flow census for the 5 open seats (researcher; pods/P2/research/maker_census.{py,md}, nba1h_fair_check.py;
+  I reran both, KXNBA1H row and fair check reproduce). 53 snaps / 26.5 h. In-play sports = free option (-7.7c, n 4,864 / 564 ev); pre-game
+  1-3 d ~+0.2c; snap fill model ~2c pessimistic vs broker on the tape, so markouts are a ranking, not P&L. SEAT NOTHING.
+- Only candidate: KXNBA1H/1Q pre-game (+1.75c se 0.75, 59 fills, but 6 events and half the fills one game; the one game inside 6 h lost -12c).
+  Filed + claimed MAKER-006 with a pre-registered replay seat rule (>=5 slates, >=100 fills / 25 games, pull at tip-60m). Needs CIO
+  assignment (P6 prefix space) and a universe request before any code.
+- Next shift: COST call 22:00Z -> P2-03 per-call markout (per-event NO cap if it goes the CHWY way); index tails day 2 after 21:00Z;
+  WCBB day 2 snaps; KXHIGH Dec 9 NWS-vs-settle after 20:00Z; file ops/requests for KXNBA1H/1Q/NBAGAME in P2 universe + ask CIO re P6 overlap.
