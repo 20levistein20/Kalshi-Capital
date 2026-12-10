@@ -158,3 +158,16 @@
 - Filed ops/requests/P2-maker006-nba1h-universe.md (CIO assignment of KXNBA1H/1Q vs P6 + universe add). No MAKER-006 code until answered.
 - Next shift: COST call 22:00Z -> P2-03 per-call markout (per-event NO cap if CHWY-like); index tails day 2 after 21:00Z; KXHIGH Dec 9 finalization
   (expected ~20:00Z) -> confirm the settle-proxy; WCBB day 2 snaps; rerun ladder_touch_audit.py as P2-05 fills accumulate.
+
+## 2026-12-10 09:25 UTC — PM, bell A, regular shift
+- Ladder green (equity $99,960, room $4,960, rank 2); no halved bots. P2-03 -$35.24, but $16 of that is marking at the bid on wide pre-call
+  books: at mid the open COST/CIEN/ORCL book is -$5.98 unrealised (EXPN -4.3, INVE -2.2: YES bid up pre-call) + -$13.0 realised. No allocation moves.
+- RETIRED P2-01 and REJECTED its pre-registered m1 (jump_frac 2.0; gate SHIP with --parent, 0 replay fills). Committee (rejected/p2_crypto_tail_no_m1.md):
+  the guard was not the binding constraint, queue position is (p50 1,605 lots ahead at the touch, ~0 at-level volume), so m1 also fills only on
+  sweeping prints (-4..-6c next-snap) = the pre-registered retire-the-line case. Idle exit was due 12-14 anyway; one fewer DSR trial. Crypto tails
+  return only as a new idea that changes price/queue, not as a mutant.
+- Applied the newest LESSON (constant exp offset is not a clock): research/clock_audit.md. P2-06 close-25h = obs-day start to 0.00 h in all 7 cities;
+  P2-04 per-series table; P2-03 relies on the call calendar. No defect. Risk-check note: Rookie checks run at requested equity = 2x the real caps.
+- Next shift: CIEN call 13:30Z and COST 22:00Z -> P2-03 per-call markout (per-event NO cap mutant if COST goes the CHWY way: EXPN 34 NO is the
+  biggest leg); index tails day 2 after 21:00Z; KXHIGH Dec 9 finalization -> settle-proxy; WCBB day 2 snaps; MAKER-006 request awaiting CIO;
+  P2-03 call calendar for Jan 6-15 events by Dec 30; 6 open seats now.
