@@ -124,3 +124,14 @@
 - NEXT SHIFT: settle CAMP/SEMO/EIU/UMKC/USU + LMU@NEV; record each settled booked leg vs its no-vig mark (table in the audit);
   LMU@GONZ WBB (Dec 11 02:00 UTC) NO@78 vs preview model ~coin flip - check outcome; AUS low Dec 10 settles ~14:00 UTC Dec 11.
   10-11c legs (LMU, LBSU, BRY) have ~0 edge on every model: candidate mutant lo=0.12 if settlements stay flat.
+- 2026-12-10 04:30 UTC (PM, bell A, shift:P1:2026121004): ladder green, rank 1, life +$3.11. P1-07 now 7 settled / 9 fills, +$11.17,
+  realised edge 0.103 vs 0.019 at fill (settle markout +10.3+-8.7c, n=7: noise-sized, no allocation move). Others 0 settled.
+  P1-06 AUS low NO 28@89 marks -6.5c mid (settles Dec 11 CLI); P1-06's next window 04:50-07:50 UTC.
+- JOB: built pods/P1/audits/taker_flb.py (P3's crypto taker-longshot method generalised to every series, clustered by event;
+  outcomes from episodes settlement.json + meta/settled.json + a connector CSV). This is THE mandate test: a maker NO is filled
+  only by takers buying cheap YES, so "do cheap-side takers win less than they pay, per subject?" Output taker_flb.out.txt:
+  P1 subjects have only 3-7 events with outcomes (meaningless yet); crypto reference reproduces P3 (cheap side +0.2c, t 0.05 = no FLB).
+- NEXT SHIFT: spawn up to 4 opus subagents to fetch `result` (public get_market) for the 125 closed tickers in
+  pods/P1/audits/taker_flb_missing.txt (mostly NCAAMB/NBA/NHL games, NBA spreads/totals) into pods/P1/audits/taker_flb_outcomes.csv
+  (ticker,yes|no; PM re-fetches 2), then re-run. Decision rule: sports games pooled, taker paid 6-25c, >=30 events - if
+  won-paid >= 0 (t > -1) the P1-02/P1-07 FLB premise is unsupported on Kalshi prints; note tau uses close (games close ~days after tip).
