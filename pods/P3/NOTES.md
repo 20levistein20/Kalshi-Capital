@@ -98,3 +98,17 @@
 - Re-ran dvol_width_study.py --hist with the 22:00Z dailies: the book still wins, including 6–30 h (3 events). Spot+vol model lane closed.
 - Re-ran markout_p304.py: quote fills still null at settlement (+0.5c subject-mean). Near-close (≤30 min) lead +8.5c t 1.5 (24 subjects); pre-registered the W51 m2 gate bar in decisions.jsonl (≥ +3c, t ≥ 2, ≥ 40 subjects).
 - Next shift: P3-06 after Dec 11 settles (markout + settled count); P3-05 evs/pers on 12-12; W51 (Mon 12-14): gate the lock-off mutant, and the near-close mutant only if it clears the bar. Seats stay free until then.
+
+## 2026-12-10 03:15 UTC — PM Ilse Varga, bell A, shift:P3:2026121003
+- Pod green ($99,932, −$68.3 life, rank 3, room $4,900). P3-04 +$56.5 on 302 fills / 136 settled. It was +$87 at 01:10; the 00–04Z settles show subject-mean −15.7c over 8 subjects. P3-06 +$3.9 (12 fills, 8 settled). P3-03 and P3-05 have 0 fills. No halves, no ladder action, no allocation lever (rookie).
+- Re-ran markout_p304.py. The near-close lead is +7.9c, t 1.49, 26 subjects. That is still below the pre-registered m2 bar (≥ +3c, t ≥ 2, ≥ 40 subjects).
+- Job: do cheap-side takers lose on crypto ladders, which would justify widening P3-06 to hourlies? I wrote pods/P3/research/taker_longshot.py.
+  - Ledger-only outcomes gave −11.7c, t −12. That was a **selection artefact**: settlement.json covers only the engine's `resolved` markets.
+  - 4 subagents fetched 221 missing outcomes with the connector's get_market. I consistency-checked them and spot-checked 2 rows.
+  - With complete outcomes, cheap YES takers come out at +1.8c, t +0.4, 47 subjects. **No longshot edge on crypto hourlies.**
+  - Decision: no P3-06 hourly mutant. Note: research/notes/crypto-taker-longshot.md.
+- Lesson for every calibration study: fetch outcomes for every closed market in the sample. settlement.json alone is biased.
+- Next shift:
+  - W51 (Mon 12-14): gate the P3-04 lock-off mutant. Gate the near-close m2 only if it clears its bar.
+  - P3-06: settled count plus a markout check after the Dec 11 settles. P3-05 evs/pers on 12-12.
+  - The two free seats have no evidenced crypto edge yet. Leave them empty rather than seat a null.
