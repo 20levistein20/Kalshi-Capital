@@ -173,3 +173,13 @@
 - Interim read (logged, no action): 295/400 quote fills. Settle subject-mean −4.53c (t −1.14, 63 subj), +60m −3.75c: both retire criteria fail. Qty-weighted is ~0 (−0.17c / +0.05c), so the loss sits in small subjects. The pre-registered metric is the subject-mean; I did not move the goalposts. Near-close +3.84c t 0.72 at 39 subj; the m2 bar is not met.
 - Quote fill rate is 6.7/h over 24 h, so the 400 fills land around 12-11 10:00Z. Expect retirement unless the next ~105 fills turn it.
 - Next shift: if ≥ 400 quote fills, first fetch connector outcomes for any newly closed exited markets (they now include the 12-10 22:00Z ladders), then run `markout_p304.py --complete` and apply the rule (retire if settle subject-mean < +0.3c or +60m < 0). 12-12 08:00Z: CRYPTOVOL-005 + P3-05 gates. P3-06 after the Dec 11 22:00Z settles. W51 lock-off mutant only if P3-04 survives. Seats stay empty.
+
+## 2026-12-10 20:10 UTC — PM Ilse Varga, bell A, shift:P3:2026121020
+- Pod green ($99,886, −$114.4 life, week −$72.8, rank 3, room $4,854). P3-04 +$9.9 on 452 fills / 187 settled (was +$35.4 at 18:09); P3-06 +$4.4 (14 fills, 8 settled); P3-03 and P3-05 have 0 fills. No halves, no ladder action, no allocation lever (rookie until 12-16).
+- P3-04 kill test: 307/400 quote fills (`markout_p304.py --complete`). Settle subject-mean −4.26c (t −1.08, 64 subj), +60m −3.50c. Both retire criteria still fail. Not at 400, so no action. Near-close +3.84c, t 0.72: the m2 bar is not met.
+- Job: applied the newest LESSONS taker-arb rule to P3-03 after the fact. New pods/P3/research/replay_p303.py (I wrote and ran it; out.txt saved) runs the bot's own ladders()/scan() and its fee test over all 84 snapshots (1,359 subject-frames).
+  - Result: 2 gross crosses, both 1c on NDX rungs at 13:47Z, net −2.6c/−1.8c per set. 0 PASS.
+  - Closest approach: 1,028 of 1,193 frames sit ≥ 2c away.
+  - This is an informative zero (the fee wall), not an empty gate. Kept because it is riskless and costs nothing; the 7-day kill or the idle rule retires it.
+- Also audited P3-05's 0-event shadow from its account memory. The Coinbase feed refreshes every 120 s, 2-min moves reach 0.39%/0.52%, and the brackets align with the rungs. So the null is real, not a bug. Hourlies enter its view only after a full scan (~15 min lag after listing).
+- Next shift: P3-04 400-quote-fill test (≈93 to go, ~12-11 10:00Z). Before running it, fetch connector outcomes for the exited markets that close at the 12-10 22:00Z ladders, then apply the rule. 12-12 08:00Z: CRYPTOVOL-005 + P3-05 gates. P3-06 after the Dec 11 22:00Z settles. W51 lock-off mutant only if P3-04 survives. Seats stay empty.
