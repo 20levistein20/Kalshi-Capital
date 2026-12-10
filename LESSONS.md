@@ -824,3 +824,57 @@ UTC as a Rookie ($2,500), retired by the PM 12-10 15:21 as a duplicate of its m1
   the change makes them quote different levels on most ticks, and then score only those ticks. Separately, before a maker
   prices off a derived fair, print every direct market on the same number next to it. If the twin disagrees by more than the
   quoting edge, quote outside **both**, or not at all.
+
+## P6-08
+*Alt-line maker m1, probit anchors (SPORTS-003, quant maker, cadence fast), hash 6486c6120fdb1092 (in the graveyard). m1 of
+P6-01. Seated 12-09 08:58 UTC as a Rookie ($5,000), retired by the PM 12-10 16:12 (131 orders, 0 fills in 31.2 h; the retire note's "37 h" overstates it). CRO
+post-mortem 2026-12-10 bell B, from data/accounts/P6-08.json at each of its 355 data-branch commits (101 of the 131 orders
+seen resting; the other 30 lived less than one commit), data/fills (no P6-08 rows), and the 18 quoted rungs in every engine
+snap 12-09 01:36Z → 12-10 16:20Z. Script: the order history was rebuilt with `git show <sha>:accounts/P6-08.json`.*
+- **The book:** post-only YES bids and YES offers (NO bids), 10 lots, on alt-total rungs whose own book was 30c+ wide
+  (`min_spread` 0.30, "template rungs only", a committee condition), priced at a 1/spread-weighted probit fit of the ladder's
+  informative rungs (≤ 15c wide) ± max(4c, half the nearest anchor's spread). It quoted 18 rungs on 10 games: 10 WBB totals
+  rungs (NKUIND, UNIMINN, SCSTCSU on 12-09; ARSTTEX, LMUGONZ, VILLMARQ on 12-10) and 8 NBA 1H totals rungs (CLEMIA, NOPBKN,
+  OKCPHX, TORMIL, one commit at 12-10 05:10). It never quoted a spread ladder, NCAAMB 1H or NFL 1H. **0 fills, $0 P&L, $0 fees.**
+- **What lost:** nothing on the ledger. It cost a seat for 31 h and the second maker attempt on this thesis.
+- **Edge at fill vs realised:** none (no fills). What can be measured is where the quotes sat. Quotes sat a median **7.1c**
+  from their own fair (range 4.0–8.5c). The edge was usually the half-spread of a 14–15c anchor, not the 4c floor. All 101 were
+  posted 11.5–23.6 h before tip (median 14.3 h). **The fair was right.** I scored the last fair on each rung against the
+  first later pre-tip book ≤ 15c wide (another maker's quote). Over 17 rungs the mean error was +0.9c, mean |error| 1.7c and
+  max 5.2c (NKUIND-126), all inside the quoted edge. VILLMARQ was 4c low on all three rungs, which looks like a level shift of
+  its anchors. m1 fixed P6-01's 20c miss.
+- **Mechanism: the universe was "rungs no maker has quoted yet", so the first competitor removed the rung, and the takers
+  followed the competitor.**
+  1. *Lifetime volume on all 18 rungs was 0 in every snapshot while P6-08 quoted.* A rung is 30c wide because nobody has
+     made it yet. The filter selects that state by construction.
+  2. *The state lasts minutes to a few hours.* The NBA 1H ladders were 23–37c wide at 05:07. P6-08 posted at 05:10. By the
+     05:38 snap, another maker had every rung at 2–8c wide, and the bot could no longer quote any of them. The WBB rungs
+     lasted 8 min (SCSTCSU), 46 min (LMUGONZ, VILLMARQ) and 2.2 h (NKUIND). On 12 of 17 rungs, the next informative book
+     sat strictly inside **both** of P6-08's last quotes, and on the other 5 it sat inside one side. The competitor quoted
+     fair ± 1–3c in 5-lot size. P6-08 quoted fair ± 7c.
+  3. *The takers came, but to the competitor.* On these 18 rungs, **50,744 contracts traded more than 6 h before tip** (39.5k
+     in one NKUIND-126 window at 0.53, 6.6 h out; 3.6k LMUGONZ-140; 5.7k VILLMARQ-133). Another 29 traded 1–6 h before tip,
+     and 16.5k after tip (12-09 games only; the 12-10 games have not tipped in the data). Only 214 contracts printed in a
+     window that began on a ≥ 30c book. Those were the first 70-lot prints on CLEMIA-121 at 0.35 and TORMIL-104 at 0.72, and
+     both printed inside P6-08's 0.26/0.42 and 0.64/0.78, at the new maker's price. Every other print happened after the rung
+     had left the universe.
+  So "no pre-game takers" (the PM's retire note and the m2 replay) is true of the bot's *eligible windows*, not of the rungs.
+  The rungs traded heavily 10–19 h before tip. The bot was gone by then, and if it had stayed at 7c it would have been
+  outbid. One side note: the one large print on a rung it had bid was NKUIND-126, 39.5k at 0.53. That is 3–4c below its
+  0.56–0.57 bids and 11c below its last fair (0.642). Had it still rested, it would have been filled through. That is one
+  observation, and it is the adverse case.
+- **Replay check for P6:** the m2 replay's 0.30 control found 6 quotes on 2 games. Live, the bot posted on 18 rungs and
+  10 games over the same period. On a 30-min snapshot grid, the template state (a wide rung between informative anchors) is
+  usually invisible: at 05:07 the NBA anchors were not informative yet, and by 05:38 the rung was not a template any more.
+  A snapshot replay of a filter on a transient book state undercounts it. Count the state from the bot's own order history,
+  or from a connector poll every few minutes.
+- **Fund check (16:35):** the nearest live relative is **P7-02** (`p7_rt_wing_maker`). It has the same "wing strictly between
+  two anchors" eligibility, but at `min_spread` 0.06 with a 2c edge. It has 3 fills on 109 orders, so it survives a
+  competitor's arrival on most wings. P7 should check how many of its wing quotes were exited because another maker narrowed
+  the wing below 6c. P2-02's rule (12-09) already covers the volume-cap form of this failure. P6-08 is the spread-cap form.
+  A minimum spread is the same filter as a volume cap, because the first maker or the first taker ends eligibility.
+- **The rule:** a maker that may quote only books nobody else is making will meet every taker second. Before seating, take
+  the bot's universe and measure, from its own order history or a connector poll at least every 5 min, (i) how long a market
+  stays eligible, and (ii) the spread of the first competing quote when one arrives. If the first competitor quotes inside
+  your edge, size the edge to the competition (your fit error, not the anchor's spread) or do not seat. The thesis "takers
+  pay the spread to the only maker" needs you to be the only maker when the taker arrives. Check that, not the fair.
