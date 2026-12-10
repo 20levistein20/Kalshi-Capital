@@ -134,3 +134,45 @@ all four. Each would have lost 90–96c a contract. They are one outcome, not fo
 3. seat test on ≥ 5 cash-hours days of snapshots (one day = 10 correlated events): settlement markout > +2c/contract **per event**
    (event-clustered), with ≥ 1 print at or through our price per day on the quoted strikes. Dec 9 counts as day 1: it would pass rule 1–2
    (+7.75c, 0 losers), but its fill evidence is 0 prints on the tape at our price.
+
+## 2026-12-10 21:30Z — day 2 (Dec 10) settled: the pre-registered seat test FAILS on day 2 (PM, bell B)
+Results: 52 Dec 10 hourly/NDX-4pm markets added to `index_tail_results.json` (status finalized; 13 bracket strikes fetched by public
+`get_market` 21:28–21:29Z, the rest by monotonicity inside each fetched yes/no bracket). The S&P 4pm (H1600) event was *closed, not
+finalized* (exp 00:00Z), so its 27 quoted strikes sit in **`index_tail_results_provisional.json`**: last trades T7029.9999 0.98,
+T7084.9999 0.01, T7104.9999 0.01 put the close in [7030, 7085); no quoted strike lies inside that gap, so the assignment is exact if
+the close stands. Replace with finalized results next shift. Coverage improved: **12 cash-hours snapshots on Dec 10** (3 on Dec 9).
+Rerun: `replay_p2_index_tail.py --quiet --results <main + provisional merged> > out.txt; python3 pods/P2/research/index_tail_day2.py out.txt`.
+
+| filter (fresh run, settled) | day | quotes | events | losers | mean c/ct | event-mean c (min..max) | events > 0 |
+|---|---|---|---|---|---|---|---|
+| all | 12-09 | 66 | 10 | 4 | +1.58 | +6.59 (−5.5..+10.5) | 9/10 |
+| all | 12-10 | 88 | 11 | 5 | +1.16 | +4.39 (−6.7..+10.0) | 9/11 |
+| **R1** (no H1600 after 15:00 ET, no τ < 1 h) | 12-09 | 42 | 5 | 0 | +8.33 | +9.72 | 5/5 |
+| **R1** | **12-10** | 55 | 8 | **5** | **−2.27** | **−7.65 (−96..+10)** | 6/8 |
+| R1 + R2 (max(gauss, nbr) ≤ y) | 12-10 | 51 | 8 | 5 | −3.22 | −8.01 | 6/8 |
+
+**Day 2 fails rule 3** (event-clustered settlement markout > +2c). Every loser is from ONE snapshot, 09:48 ET, 18 min after the open:
+S&P 4pm YES bids at 0.91–0.93 on T7129–T7144 (τ 6.2 h, 20–23 spacings below a 7244 level) and an S&P 11am YES bid at 0.96 on T7149 (τ 1.2 h).
+The index then fell ~1% in the next 31 min (level 7244 → 7173 at 10:19 ET; NDX 26940 → 26570) and closed in [7030, 7085), ~2.3% off the
+09:48 level. R1 does not touch these: they are early, not late. The market's 7–9c on those tails was about right (gauss 5–8%, nbr 6–8%);
+R2 does not remove them either — **the tails were not mispriced, the day was a tail day**. One event cluster (the selloff), five quotes.
+
+**Adverse selection is the mechanism, and it is the maker's problem, not the fair's.** Split by whether the next snapshot's last print
+was at/through our price (the only fill proxy we have; 0 of these markets are on the episode tape):
+
+| R1 quotes | printed at/through | n | losers | mean settle markout |
+|---|---|---|---|---|
+| 12-09 | yes | 16 | 0 | +7.31c |
+| 12-09 | no | 26 | 0 | +8.96c |
+| 12-10 | **yes** | 16 | **5** | **−23.44c** |
+| 12-10 | no | 39 | 0 | +6.41c |
+
+On day 2, all five losers are among the 16 quotes that traded through; the 39 that did not print were all winners. On day 1, printed
+quotes earned *less* than unprinted ones. A tail seller gets filled on exactly the days the tail is moving, so the unconditional
+"+7–9c if filled" overstates what we would bank. That is the same fact as the 12-09 4pm losers (3 of 4 sat behind 100k lots and got lifted).
+
+**Post hoc, not a test:** R1 + "no quote before 10:30 ET" gives 0 losers on both days (+7.68c, +6.80c). It is fitted to these two
+days' losers, so it can count only from day 3 onward (pre-registered in decisions.jsonl as R3, with the printed-only markout as the score).
+
+**Decision: stays BENCHED; the clock restarts.** Days 1–2 give 1 pass, 1 fail under the pre-registered rules. A seat now needs ≥ 5
+*further* cash-hours days under R1+R3 with event-clustered markout > +2c **on printed quotes only** (≥ 1 print at our price per day).

@@ -226,3 +226,14 @@
   before GIS's window closes Dec 16 04:00Z. Pre-registered (decisions.jsonl): unanswered by W51 -> max_settle_days-only mutant as REPLACEMENT.
 - Next shift: COST call 22:00Z -> add COST (+ORCL) to results, rerun mention_calib.py, update the kill tally; index tails day 2 after 21:00Z;
   check the CIO/Eng answers on P2-mention-reach, MAKER-006 and P4-07 overlap; rerun mention_reach.py in January (19 late-Jan calls not yet in snaps).
+
+## 2026-12-10 21:30 UTC — PM, bell B, regular shift
+- Ladder green (equity $99,971, room $4,971, rank 2); no halved bots; no allocation moves (nothing new settled for our bots). No CIO/Eng
+  answers yet on P2-mention-reach, MAKER-006 or the P4-07 overlap. COST call is 22:00Z, after this shift.
+- Job: index tails day 2 (Dec 10). 52 results finalized via public get_market + 27 S&P 4pm provisional (closed at 21:28Z, close in
+  [7030,7085) from last trades; file index_tail_results_provisional.json). New script index_tail_day2.py scores the pre-registered test.
+  Day 2 FAILS: R1 event-mean -7.65c, 5 losers, all from the 09:48 ET snap before a ~2.3% S&P selloff; R2 removes none (tails were fairly
+  priced). Adverse selection measured: day-2 quotes that printed through us -23.4c (all 5 losers) vs unprinted +6.4c.
+- Decision: stays BENCHED, clock restarts; pre-registered R3 (no quote before 10:30 ET) + score on printed quotes only, >= 5 further days.
+- Next shift: finalize S&P 4pm Dec 10 (move provisional -> main, rerun both scripts); COST (22:00Z) -> results + mention_calib.py + kill
+  tally; index day 3 after 21:00Z Dec 11 (first day that counts under R3); check CIO/Eng answers (mention-reach before GIS Dec 16 04:00Z).
