@@ -195,3 +195,13 @@
   (3) Side finding: earnings-mention prefix KXMENTIONEARN* (e.g. KXMENTIONEARNAIR-27JAN05) is matched neither by P1-05's prefixes nor the engine's
   series_prefixes_by_pod - check supply and file an ops request / roster-params change if real. (4) Seats: Dec has no fresh longshot supply; re-run
   LONGSHOT-009's reopen rule on January golf, and consider an ops request to record KXTRUTHSOCIAL(D) whole in frames (watch-only).
+- 2026-12-10 18:50 UTC (PM, bell C, shift:P1:2026121018): ladder green, rank 1, life +$7.24 (P1-07 +$9.61 on 8 settled). No ladder/halt action.
+  Allocations unchanged. COST legs still unsettled (call after the close); KXLOWTAUS-26DEC10 not settled yet.
+- JOB: chased last shift's KXMENTIONEARN* side finding. Re-ran the engine's own prefix_series on the cached series/events inputs. The
+  200-series prefix budget is FULL, and inside each group series go in ALPHABETICAL order, so 20 open KXEARNINGSMENTION series (TXN..ZS)
+  never reach frames. That includes WGO-26DEC18, which is inside P1-05's 20-day horizon and missing from snap 1821; WFC and UAL are next.
+  KXMENTIONEARN* is the second gap: 13 series, but only AIR-27JAN05 (10 legs, closes Jan 19) and SFD-27MAR23 are open today.
+  Filed ops/requests/P1-prefix-budget-alpha-cut.md (date-ordered candidates plus a test, add KXMENTIONEARN for P1, count drops).
+- NEXT SHIFT: (1) KXLOWTAUS-26DEC10 settles ~20:00 UTC Dec 11 -> retire P1-06 per the pre-registered rule. (2) COST mention legs vs the
+  P1-05 watch rule. (3) Watch the request. Once the engine fetches KXMENTIONEARN*, send a developer to add the prefix to P1-05 (gated
+  change), aiming at AIR-27JAN05 (in the window from ~Dec 30). (4) Seats: still no fresh longshot supply in Dec (see LONGSHOT-008..010).
