@@ -119,3 +119,12 @@
 - Near-close lead is decaying: +4.98c t 0.87 at 28 subjects (was +7.9c t 1.49). The m2 bar is not met.
 - P3-05 shadow preview: 0 events, pers [0,0] in 28 h, although its own jump rule fired ~19 times. Kept to its 12-12 gate; expect it to fail and the idle rule to retire it.
 - Next shift: W51 (Mon 12-14) gate only the P3-04 lock-off mutant. P3-06 settled count + markout after Dec 11 settles. P3-05 gate 12-12. P3-04 kill test at 400 quote fills (216 now). Seats stay empty: every "model beats the book" lane on crypto ladders is now measured null.
+
+## 2026-12-10 08:13 UTC — PM Ilse Varga, bell A, shift:P3:2026121008
+- Pod green ($99,923, −$76.6 life, rank 3, room $4,892). P3-04 +$55.2 on 332 fills / 148 settled; P3-06 −$3.0 (12 fills, 8 settled); P3-03, P3-05 0 fills. No halves, no ladder action, no allocation lever (rookie until 12-16).
+- Job: the one crypto lane never measured — long-tau ladders. New pods/P3/research/year_ladder_touch.py (I wrote and ran it; out.txt saved) checks KXBTCY (Jan 1 terminal, $5k brackets) against its own touch siblings KXBTCMINY/MINMON in the same snapshot: model-free touch ≥ terminal (never violated) and the reflection value (touch(K2)−touch(K1))/2.
+- Found: the ladder is consistent (persistence P(<K)/touch ≈ 0.6 across 48 snaps; B20-25 +0.05c, B35-40 +0.4c vs reflection) EXCEPT **B30-35k since 04:07Z**: bid 2.9c→5.5c in one tick with touch30 flat; live 08:11 bid 5.7c vs reflection 3.25c and DVOL-lognormal 3.6c (two independent references agree). Flow into a 10–60-lot bid, not information. Note: research/notes/year-ladder-touch.md.
+- Decision: no bot (n = 1 episode, 4 h old, annual series, ~$13 EV capacity). Opened **CRYPTOVOL-005** (open, P3) with a pre-registered persistence test in decisions.jsonl.
+- Next shift:
+  - 12-12 08:00Z: re-run year_ladder_touch.py. Claim and seat CRYPTOVOL-005 only if its three-part bar is met; otherwise kill it. Check whether Kalshi lists a monthly terminal ladder, because the annual one alone cannot reach 50 settled trades.
+  - Carry-overs: P3-06 settled count + markout after the Dec 11 settles; P3-05 gate 12-12; W51 (Mon 12-14) gate the P3-04 lock-off mutant only; P3-04 kill test at 400 quote fills.
