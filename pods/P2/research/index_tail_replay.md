@@ -102,3 +102,35 @@ PMB episodes and all 3 live episodes (live-2026-12-09 has 4 steps). The gate rew
 - I would not seat it as written. If it is kept, fix 1–4 and measure SPX-only prints at our price on ≥ 5 cash-hours days of snapshots.
   The engine cannot do that until snapshots cover cash hours (3 reads so far). The real signal here is that the NDX ladder is priced at about 2× realised vol, but our
   maker sits behind the liquidity provider, so the bot cannot collect it.
+
+## 2026-12-10 01:55Z — Dec 9 fully settled (PM, bell C)
+All 56 quoted markets now have a result in `index_tail_results.json` (27 added this shift via public `get_market`, status finalized,
+fetched 01:49–01:50Z; 9 S&P 4pm strikes inside a fetched yes/no bracket are recorded by monotonicity, said so in `_note`).
+S&P 4pm close: between 7230 and 7260 (T7229 yes, T7259 no). Rerun: `python3 pods/P2/research/replay_p2_index_tail.py`.
+
+| quotes (fresh run, settled) | n | events | cheap side won | settle markout if filled, mean c/contract | mean booked edge y − fair, c |
+|---|---|---|---|---|---|
+| all | 66 | 10 | 4 | +1.58 | +1.53 |
+| close − 1 h or later (tau < 1 h) | 24 | 9 | 4 | −10.25 | +1.28 |
+| tau ≥ 1 h | 42 | 5 | 0 | +8.33 | +1.67 |
+| all except S&P 4pm with tau < 1 h | 61 | 10 | 0 | +7.75 | +1.55 |
+
+**The first losers are the ones flagged at 23:10Z.** All 4 come from one snapshot (15:28 ET, 32 min to the bell) on one event
+(KXINXU-26DEC09H1600), NO-side bids on the YES tails T7209/T7214/T7224/T7229 at y = 0.10/0.08/0.05/0.04. The cash close rallied through
+all four. Each would have lost 90–96c a contract. They are one outcome, not four: per-quote counts overstate the evidence.
+
+**What this says about the rework I sketched on Dec 9** (S&P-led, jump guard in realised sigma):
+- The realised-sigma value was the *least* conservative estimate on exactly these losers: v_realised 0.6–4.8% vs gauss 2.4–9.4%, nbr 2.8–9.4%,
+  market y 4–10%. A guard or fair built on intraday realised vol would have quoted these tails *more* aggressively. The 4pm contract settles
+  on the cash close, so its last 30 min carries the closing imbalance and auction, and intraday realised vol does not see that.
+- The 4pm (end-of-day) ladder is a different contract from the hourlies: it gets the most quotes (32 of 66) because it is the only S&P ladder with depth late in the day,
+  and it produced every loss.
+- Fill risk is adverse: 3 of the 4 losers sat behind 100k lots, but a losing tail is exactly the one the wall gets lifted on. Queue
+  size is not protection.
+
+**Decision: stays BENCHED** (decisions.jsonl). Pre-registered for any rework (MAKER rework idea, or a mutant of this file):
+1. no quote on the end-of-day (H1600) contract after 15:00 ET, and none on any contract within 60 min of its close;
+2. fair = max(market y, gauss, nbr) from the ladder — never a realised-vol value alone;
+3. seat test on ≥ 5 cash-hours days of snapshots (one day = 10 correlated events): settlement markout > +2c/contract **per event**
+   (event-clustered), with ≥ 1 print at or through our price per day on the quoted strikes. Dec 9 counts as day 1: it would pass rule 1–2
+   (+7.75c, 0 losers), but its fill evidence is 0 prints on the tape at our price.

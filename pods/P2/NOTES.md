@@ -126,3 +126,13 @@
 - Next shift: finalize S&P H1600 results (T7109-T7379) -> rerun the replay; COST settles after Dec 10 22:00Z -> P2-03 per-call markout (if COST goes
   against the NO book the way CHWY did, write the per-event NO-cap mutant); WCBB MAKER-005 needs 5 game days of 12:00 ET->tip snaps (day 1 = today);
   KXHIGH Dec 9 NWS-vs-settle after Dec 10 20:00Z.
+
+## 2026-12-10 01:52 UTC — PM, bell C, regular shift
+- Ladder green (equity $99,980, room $4,980, rank 2); no halved bots; P2-03 still the whole loss (-$18.37); no allocation moves (nothing new settled).
+- Finished the Dec 9 index-tail replay: 27 results added via public get_market (9 S&P 4pm strikes by monotonicity inside fetched brackets), all 56 quoted
+  markets settled. 66 quotes, 10 events, +1.58c/contract; ALL 4 losers = one event, S&P 4pm NO tails at 15:28 ET (32 min to the bell, close rallied 7230-7260).
+  Ex S&P-4pm-inside-1h: 61 quotes, 0 losers, +7.75c. Realised-vol fair was the least conservative value on the losers, so my Dec 9 rework sketch is refuted.
+- p2_index_tail_no KEPT BENCHED; rework rules + 5-day seat test pre-registered (index_tail_replay.md, decisions.jsonl). Dec 9 = day 1 (0 tape prints at our price).
+- Watch item: P2-01 (crypto tails) stops at close - 20 min; no auction there, but the same last-half-hour tail risk applies once it fills (0 fills so far).
+- Next shift: COST call Dec 10 22:00Z -> P2-03 per-call markout (per-event NO-cap mutant if it goes the CHWY way); Dec 10 index tail results after 21:00Z
+  -> replay day 2; WCBB MAKER-005 day 2 snaps (12:00 ET -> tip); KXHIGH Dec 9 NWS-vs-settle after Dec 10 20:00Z.
