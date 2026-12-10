@@ -923,3 +923,45 @@ script below), the strategy, `engine/fees.py`, pods/P4/committee/p4_bucket_baske
   repeats that replay at a finer clock, and costs a Deflated-Sharpe trial. A gate "Replay: 0 fills" is not that test: say in the
   memo whether any episode contains the bot's markets. If the edge can only live in sub-snapshot windows, seat it only with a
   same-fetch check on every leg, and say so in the THESIS.
+
+## P3-04
+*Bracket sibling maker (CRYPTOVOL-001, quant maker + 3-leg lock, cadence fast), hash 3d38cf81fde7fa98 (in the graveyard).
+Seated 12-09 01:56 UTC as a Rookie ($2,500), retired by the PM 12-10 22:15 (44.3 h) for a code defect, its 400-quote-fill
+test closed incomplete at 314/400. CRO post-mortem 2026-12-10 bell B, from all 687 P3-04 ledger rows (data/fills),
+data/accounts/P3-04.json, the strategy, pods/P3/NOTES.md, decisions.jsonl:36-40, research/notes/p304-lock-unwind.md and
+`pods/P3/research/lock_realised_p304.py` (its two largest rows re-derived by hand from the fills, below).*
+- **The book:** two engines in one bot on KXBTC/KXETH hourly and daily brackets. (a) Maker: post-only YES/NO bids at the
+  sibling fair `mid(T_lo) − mid(T_hi)` ∓ 1c, and every held token offered back at fair + 1c. (b) Lock: taker-buy bracket +
+  two threshold rungs (pays exactly 1 or 2) when the summary asks clear three taker fees. 479 fills: 6,220 contracts of quote
+  buys, 1,689 offer sells, 1,276 lock contracts in 14 sets on 11 ticks; 182 contracts flattened at retirement ($1.83 fees).
+- **What lost (ledger cash, net of $15.81 fees): −$46.85 life.** Lock path, realised: **−$50.01**. Everything else (maker
+  quotes, offers, the flatten): **+$3.16** on 6,220 quote contracts whose booked edge at fill was **+$64.89 (+1.04c)**. The
+  engine's counters agree: edge at fill +$65.32 on 6,105 contracts vs realised −$33.66. So the maker earned ~0, not +1c
+  (its own markout: settle subject-mean −5.26c, t −1.39; qty-weighted ≈ 0), and the lock lost the money.
+- **Mechanism 1 (verified in code): the maker offered the lock's own legs.** `quote()` offers `ctx.pos(tok)`, the whole
+  position, at fair + 1c (`p3_sibling_maker.py` "offer inventory back"); `lock()` buys into the same tokens and keeps no tag
+  on the quantity. Once a set completes, the next ticks sell its bracket leg as maker inventory. The offer is lifted when the
+  bracket is gaining, which is the state in which the leftover threshold pair loses. 12-10 19:29:49 (checked by hand):
+  B47450:Y ×60 @0.22 + T47499.99:Y ×60 @0.34 + T47399.99:N ×60 @0.38, $2.67 fees, a set that held to settlement nets
+  **+$0.93**. The bot sold the bracket at 19:39–19:45 (36 @0.21, 8 @0.25, 16 @0.32 = $14.68); it settled YES and both
+  rungs settled 0: **−$44.39**. Over all 14 sets the self-unwind cost **−$40.34** (held −$9.67 vs realised −$50.01).
+- **Mechanism 2 (verified): half the "locks" were legged, and the thin leg is the one that misses.** 7 of 14 sets filled
+  short; in 6 of the 7 the short leg was the **bracket**, the thin, stale book the whole thesis rests on. The quote that
+  makes a set look lockable is the stale one, so it is exactly the leg the broker will not fill (P8-01's silent depth miss).
+  The bot has no even-out path, so every short set rides to settlement as a directional threshold spread bought at taker
+  prices. Held to settlement, the 7 full sets made **+$9.57**; the 7 legged ones **−$19.24**. Worst: 12-10 21:36:48, two
+  sets on BTC-17 filled **no bracket leg at all**: T47499.99:Y ×91 @0.43 (31 + 60, because `lock()` never adds its own
+  orders to `em`, two sets stacked one rung past `lock_qty` 60 in one tick), T47249.99:N ×31, T47749.99:N ×60: **−$39.66**.
+- **Mechanism 3 (the process failure, verified): the defect was known and left live for 21 h.** The P8-01 rule (one book
+  vintage per set, size as if a leg will miss; LESSONS 12-09) and the P8-09 post-mortem ("P3-04 ... has no even-out path, so
+  it carries naked pairs to settlement") were both on file. At 12-10 01:10Z the PM ruled the lock P&L "none of it is evidence"
+  and decided to cede the identity to P8 (NOTES) — but scheduled the lock-off as the **W51 mutant (Mon 12-14)** and left the
+  live bot firing it. Lock ticks before that decision: **+$17.19**. After it: **−$67.20** (04:37 +3.31, 17:43 +2.85, 18:46
+  +10.69, 19:29 −44.39, 21:36 −39.66), more than the bot's whole life loss. Retiring early was in the PM's power all along.
+- **Fund check (no finding):** every live bot that fires multi-leg taker sets (P3-03, P5-02, P8-07, P8-10) has an even-out
+  path; none also runs a maker that offers its whole position. No other live bot carries this defect.
+- **The rule:** (1) **When you decide a component of a live bot is wrong, stop it now**: retire the bot (or seat the fix)
+  in that shift. A weekly mutation slot is for experiments, never for switching off a path you have already judged
+  harmful; the market does not wait for Monday. (2) A bot that mixes a maker with a lock or arb must keep the set's
+  quantity out of the maker's inventory logic (tag it, never offer it), even out any short set at once, and add its own
+  orders to its exposure map before sizing the next set. (3) Audit any lock at **realised** cash flows, never held-to-settlement.
