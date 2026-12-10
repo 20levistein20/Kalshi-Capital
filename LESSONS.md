@@ -878,3 +878,48 @@ snap 12-09 01:36Z → 12-10 16:20Z. Script: the order history was rebuilt with `
   stays eligible, and (ii) the spread of the first competing quote when one arrives. If the first competitor quotes inside
   your edge, size the edge to the competition (your fit error, not the anchor's spread) or do not seat. The thesis "takers
   pay the spread to the only maker" needs you to be the only maker when the taker arrives. Check that, not the fair.
+
+## P4-01
+*KXHIGH ladder bucket-sum basket (STRUCTARB-001, quant taker, cadence fast), hash c1bdb0fba3e5481a (in the graveyard).
+Seated 12-09 01:56 UTC as a Rookie ($1,250), retired by the PM 12-10 18:48 (40.9 h). CRO post-mortem 2026-12-10 bell A, from
+data/accounts/P4-01.json, data/fills, data/ticks.jsonl, all 82 slow-tick snapshots 12-09 → 12-10 18:21Z (re-run independently,
+script below), the strategy, `engine/fees.py`, pods/P4/committee/p4_bucket_basket.md, decisions.jsonl:1/9/25 and
+`pods/P4/research/2026-12-10-zero-fill-funnels.md`.*
+- **The book:** none. Taker baskets on KXHIGH* city-day ladders: NO on the richest k legs when Σ YES-bid − 1 beat the exact
+  taker fees by ≥ 0.5c/unit, or YES on every leg of a ladder whose strikes provably tile the line when 1 − Σ YES-ask did.
+  Legs under 2c and legs showing < 2 contracts were never used.
+- **What lost:** nothing in dollars. **0 orders, 0 fills, 0 rejects, 0 errors in 1,124 fast ticks + 80 slow ticks**; lifetime
+  P&L $0.00, fees $0.00. No edge at fill exists. What the seat did cost: one more trial in the Deflated Sharpe N (`fund/perf.py:45`,
+  every bot ever seated, so every future graduate's bar rose a little), a roster slot for 41 h, a committee + CIO review, a
+  researcher's funnel replay and this post-mortem.
+- **Mechanism (verified): the taker fee wall is wider than any dislocation the ladder ever shows.** Taker fee per basket unit is
+  Σ ceil(7c·p_i(1−p_i)) — symmetric in YES/NO, so ≈ **7c × (1 − Σp_i²)** on a full ladder, plus up to 1c per leg ÷ q from the
+  cent ceilings. My own re-run over the 82 snapshots: 929 full KXHIGH ladder-frames; median Σ YES-bid **0.96** (the makers'
+  spread keeps the ladder 4c *under* 1); Σ bid exceeded 1 in 53 frames, by 1c ×26, 2c ×18, 3c ×7, 4c ×2; the wall at those
+  same frames was 1.23–4.90c (median 3.56c). **0 frames net-positive at any subset or size**; the best was KXHIGHDEN-26DEC09
+  0.91/0.09/0.01 at 1c gross vs 1.23c wall (−0.23c). The researcher's funnel (1,424 ladder-frames incl. subsets and YES-baskets,
+  on_tick-matched 9/9 runs) agrees: 0 PASS live, 0 PASS at min_px 0.01; best nets −0.66c (NO, KXHIGHAUS 09:46Z, checked by hand:
+  NO legs 0.52/0.65/0.85/0.95/0.99 cost 3.96 for 4.00, fees at q=100 1.75+1.60+0.90+0.34+0.07 = 4.66) and −1.24c (YES). The
+  dislocations are small because KXHIGH ladders reprice slowly (forecast updates, not ticks) and the few makers re-tile them
+  within the spread; when one leg *is* swept the sum moves 1–4c, never the 4–5c a mid-ladder basket needs.
+- **Mechanism 2 (the process failure, verified): the seat was a replay that had already returned.** The committee memo records
+  "Smoke: −$16 in every world", "Replay: 0 fills", "Live frequency ≈ 0" and "STRUCTARB-001's own snapshot found no event
+  clearing fees", and seated it "as measurement". Two hours later the PM wrote (decisions.jsonl:9) that live sums "leave no
+  room after ~4-5c basket fees". A taker on displayed books is fully determined by the book: the paper broker fills it from what
+  the snapshot shows, so a live seat measures nothing a replay on the fund's own ticks cannot. And the gate's "Replay: 0 fills"
+  carries no information: **33 of the fund's 51 committee memos (`pods/*/committee/`) contain "Replay: 0 fills"**, mostly because no gate episode is in
+  the bot's market. The committee could not tell P4-01's informative zero (the fee wall) from the gate's empty one.
+- **Fund check (snapshots, one caveat):** the same NO-basket scan over **38,629 non-weather mx=1 ladder-frames** finds Σ bid > 1
+  in 411 and net-positive after fees in **1** (KXATPCHALLENGERMATCH 0.84/0.18, +0.01c on 0.15 contracts). KXLOW: 966 frames,
+  0. So the live basket takers that *have* filled — **P8-10** (KXBTC hourly ranges: 3 legs 0.39/0.61/0.91 at 00:56Z and 4 legs
+  0.46/0.57/0.89/0.91 at 05:54Z, 9c and 17c gross, each 6–8 min before close, +$0.68 net) and **P6-04** (LAL/UTA 0.70+0.24,
+  6c gross vs 2.75c wall, open) — earn only in windows shorter than a 30-min snapshot, where this check is blind. That is also
+  where the P3-03 committee's bear point 4 bites: `fetch_light` quotes 100 tickers per call, so legs can come from calls seconds
+  apart and the paper broker fills both at once. **P8 should confirm, from the tick that filled them, that P8-10's legs came
+  from one fetch** before reading +$0.68 as edge. Unverified here; not a compliance matter.
+- **The rule:** before seating any **taker** arb, compute its fee wall (7c × Σp(1−p) per unit, plus 1c per leg ÷ q) and run its
+  own `on_tick` over the fund's `data/snaps` for its series (`pods/P4/research/zerofill_replay.py` is the template; it needs the
+  `nbs`/`nas` restore it documents). If no frame clears the wall at any parameter, do not seat it — a live seat of a taker only
+  repeats that replay at a finer clock, and costs a Deflated-Sharpe trial. A gate "Replay: 0 fills" is not that test: say in the
+  memo whether any episode contains the bot's markets. If the edge can only live in sub-snapshot windows, seat it only with a
+  same-fetch check on every leg, and say so in the THESIS.
