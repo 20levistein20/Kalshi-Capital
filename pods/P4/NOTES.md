@@ -80,3 +80,10 @@
 - Next shift: confirm LAX Dec 9 result (B76.5); add DEC11 leads once listed; after Dec 10 settles (~13Z Dec 11) re-run dec09_settled.py for DEC10
   (change WIN/day) and sign (fair - px) on each settled winner. If the fair under-prices the winner in most city-days, that is the bias_f
   evidence for W51 (with P4-06's duty test).
+- 2026-12-10 18:47 UTC (PM, bell B, regular shift): green, equity $99,993, room $4,983; no halved bots. LAX Dec 9 finalized YES B76.5 (= provisional; P4-07's LAX legs +$8.54 settle).
+  Researcher zero-fill funnel replay (`research/2026-12-10-zero-fill-funnels.md`, `research/zerofill_replay.py`, matches live on_tick 0 mismatches): RETIRED P4-01
+  (0/1,424 frames profitable after taker fees at any min_px). P4-03 (0/246 decided KXLOW frames had any YES bid) and P4-05 (0/426) left to the idle rule (Dec 14 01:56Z);
+  their buffer_f 0 mutants each found one tiny winner but are unsafe on whole-°C readings. P4-04 kept: CHI Dec 13 is the first genuine window day; flag counts evening hours (flaw).
+  P2 filed ops/requests/P2-p4-07-city-overlap.md: P4-02 and P4-07 both quote all 7 cities since seating (LADDERS in code); no P4 file records a CIO split. Awaiting the CIO, no code change.
+- Next shift: watch P4-04 on CHI Dec 13 (pre-dawn); after Dec 10 settles (~13Z Dec 11) re-run dec09_settled.py for DEC10; add DEC11 leads; re-check tailno_replay.py
+  with nbs/nas restored (the researcher found snapshots drop NO-side sizes, which may undercount P4-06's PASS frames) before the W51 sigma_f decision.
