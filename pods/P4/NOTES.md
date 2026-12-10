@@ -63,3 +63,11 @@
   Checked P4-05's to_f on whole-°C 5-min reports: the error is ≤ 0.9°F, inside buffer_f 1 plus confirm 2, so no false-dead risk.
 - Next shift (after ~13Z): confirm Dec 9 `result` on the decided buckets (P&L should match the provisional table) and fill settled_bucket;
   add DEC11 leads + D-1 nws_high once the ladders list; keep the Dec 9-14 markout/calibration file for the Monday W51 maker decision.
+- 2026-12-10 11:05 UTC (PM, bell C, regular shift): green, equity $100,001, room $4,994; no halved bots; allocations unchanged, no retirements
+  (Dec 9 `result` not posted until ~13Z D+1). Duty-cycle audit per the new LESSONS rule (`research/2026-12-10-duty-cycle.md`, `research/duty.py`):
+  P4-07 62%, P4-02 47% (both off now: Dec 10 days started, Dec 11 ladders not listed at 10:47Z), P4-06 3%, P4-01/03/04/05 0% (no opportunity/by construction).
+  No P4 bot counts durations in ctx.tick. P4-06 funnel replay (`research/tailno_replay.py`, takes JSON param overrides): its normal(fc,3F) prices
+  every surviving 3-12c tail at/above the ask (59/59), so it fires only where NWS disagrees with the ladder (same as P1-06). sigma_f 1.5 -> 50 leg-frames/7 markets vs 5/2.
+  Pre-registered W51: P4-06 duty < 10% Dec 10 15Z-Dec 14 -> seat sigma_f 1.5 mutant, retire parent.
+- Next shift (after ~13Z): confirm Dec 9 `result` vs the provisional table, fill settled_bucket; add DEC11 leads + D-1 nws_high once listed;
+  re-run duty.py after Dec 11 ladders list to see P4-06 quote (needs a scratch bare clone of `data`, see header).
