@@ -299,3 +299,172 @@ Applies only if a PM ever seats the monitoring variant below.
 - Not opened (blocked): the current `https://www.bls.gov/news.release/cpi.nr0.htm` (permission timed out) and the
   2026 seasonal factor workbook. Calculations: local Python on the numbers above (probit fits on mids; one-sided
   1c-ask strikes set to 0.5c mid and excluded from fits).
+
+## Pre-registered g estimate for Nov 2026 (written 2026-12-10T07:55Z, before the 13:30Z print)
+
+> **Pre-registration (do not edit after 13:30Z).**
+> - Headline g(Nov 2026) = **0.311 pp, 1-sigma 0.020**. This is conditional on the headline NSA MoM coming in near
+>   -0.43%, the market's centre. Gasoline enters g through the SA-vs-NSA weights, so the full form is
+>   g_H = 0.3235 + 0.030 x (headline NSA MoM in pp).
+> - Core g(Nov 2026) = **0.192 pp, 1-sigma 0.020**.
+> - Market-implied g at 07:48Z: headline **0.321** (per strike 0.314-0.340), core **0.210** (per strike 0.194-0.218).
+> - So I am about 0.5 sigma below the market on headline and about 0.9 sigma below on core.
+
+### Data sources opened
+Every FRED page came back as a WebFetch "stored copy". Retrieval stamps are 2026-11-10 to 2026-12-10 00:13Z, all
+before the print, and none contains a Nov 2026 value. The numbers I used were cross-checked against the BLS
+figures quoted above (Nov 2023 307.051; Oct/Nov 2024 315.664/315.493; Oct 2026 337.511/339.921): all match.
+- https://fred.stlouisfed.org/data/CPIAUCSL and /data/CPIAUCNS: all-items SA and NSA, 2021-09 to 2026-10.
+  Oct 2025 is "." (missing); SA Oct 2026 = 337.476.
+- https://fred.stlouisfed.org/data/CPILFESL and /data/CPILFENS: core SA and NSA. Core SA Oct 2026 = 339.900.
+- https://fred.stlouisfed.org/data/CUSR0000SETB01 and /data/CUUR0000SETB01: gasoline SA and NSA. Oct 2025 is
+  present for gasoline (277.021 NSA, 276.991 SA).
+- https://fred.stlouisfed.org/data/CPIENGSL, /data/CPIENGNS, /data/CPIUFDSL, /data/CPIUFDNS: energy and food.
+- https://fred.stlouisfed.org/data/CUSR0000SAH21 and /data/CUUR0000SAH21: household energy (energy services plus
+  fuel oil).
+- https://fred.stlouisfed.org/data/CUSR0000SETG01 (2024-09 onward) and /data/CUUR0000SETG01: airline fares.
+- https://www.bls.gov/cpi/tables/relative-importance/2025.htm: December 2025 CPI-U relative importance.
+  - Food 13.698, energy 6.383, motor fuel 2.981, gasoline 2.895, energy services 3.262, fuel oil and other fuels
+    0.140, core 79.919, airline fares 0.881.
+- https://www.bls.gov/cpi/seasonal-adjustment/intervention-analysis-seasonal-adjustment-2026.htm
+  - BLS "could not publish October 2025 indexes most CPI series" and used "atypical methods ... including a seasonal
+    factor for October 2025".
+  - It lists 57 IASA series, including gasoline, airline fares, used cars, electricity and utility gas.
+- https://www.bls.gov/cpi/notices/2026/seasonal-adjustment.htm: Jan 2021-Dec 2025 recalculated factors released
+  2026-02-13. It says nothing about how 2026 factors were projected.
+- https://www.bls.gov/cpi/tables/seasonal-adjustment: lists the 2026 factor and aggregation workbooks.
+- Kalshi get_event_odds: KXCPI-26NOV, KXCPIYOY-26NOV (page 1: 3.9-5.0), KXCPICORE-26NOV, KXCPICOREYOY-26NOV, all at
+  2026-12-10T07:48:33Z. get_market: KXCPIYOY-26NOV-T3.4 to T3.8, at 07:48:38Z.
+- **Blocked (not used):**
+  - `seasonal-factors-2026.xlsx` (WebFetch permission timed out, twice).
+  - https://www.bls.gov/news.release/archives/cpi_11102026.htm (permission timed out).
+  - FRED fredgraph.csv (permission timed out).
+  - Every bls.gov and fred host from the shell (proxy 403).
+  - I did not open ALFRED vintages.
+
+### Method and the key finding
+1. **2026 projected component factors equal the 2025 factors from the Feb 2026 run.**
+   - Gasoline SF (= NSA/SA) for Jan-Oct 2026 equals Jan-Oct 2025 to 5 decimals. Example: Oct 1.00011 in both years.
+     The 2025 factors differ from 2024's, so this is not a stable-filter artefact.
+   - Airline fares: the same, identical Jan-Sep (for example Sep 0.96623 in both years; Sep 2024 was 0.96423).
+   - I could not open the release wording ("for 2026, the 2025 seasonal factors are applied", see Risks above).
+     These two components behave exactly as that wording says.
+   - Consequence: each component's Oct→Nov 2026 factor ratio is already known. It is SF_i(Oct 2026), which is
+     published, over SF_i(Nov 2025), which is published. The aggregate g moves only through weights.
+   - The Oct 2025 aggregate factor is missing, which is why the "last year's g" shortcut is unavailable.
+2. **Core (method M0).** SF_core(Nov 2026) ≈ SF_core(Nov 2025).
+   - SF_core(Nov 2025) = 330.425/331.043 = 0.99813, and SF_core(Oct 2026) = 339.921/339.900 = 1.00006.
+   - So g_C = 0.193. The variant that rescales by the Sep 2026/Sep 2025 SF ratio (M1) gives 0.195.
+   - The M0 error is exactly the weight-drift ratio SF_2026(m)/SF_2025(m) - 1. For Jan-Sep 2026 that ratio was
+     -0.008, -0.016, -0.007, +0.006, +0.028, +0.028, +0.011, 0.000 and -0.002 pp: mean +0.004, sd 0.015, recent
+     months about 0.
+   - Point estimate 0.192. I widened the sigma to 0.020 because the errors are autocorrelated (only about 3
+     independent observations).
+3. **Headline (component method).** BLS aggregates indirectly, so a direct use of the all-items SF fails: it gives
+   0.301, with a backtest RMS of 0.05, because the gasoline weight grew about 40%.
+   - Instead I rebuilt all-items from core, food, motor fuel (proxied by gasoline) and household energy. The weights
+     are the Dec 2025 relative importances, and the SA aggregate is Σ q_i·SA_i with q_i = RI_i/NSA_i(Dec 2025).
+     This form reproduces the 2026 published SA all-items MoM with RMS 0.008 pp. Two other forms do worse: NSA
+     weights times SA changes (0.016) and SA weights (0.025).
+   - Factors used:
+     - gasoline: SF(Nov 2025) = 0.97045, so the gasoline g is 3.056%;
+     - core, food and household energy: M0/M1 (food g 0.259/0.230, household energy g 0.287/0.313).
+   - g depends a little on the realised gasoline move: about +0.00125 pp of g per +1% of gasoline NSA. Core and
+     food moves have a negligible effect (< 0.001).
+   - At the market-consistent gasoline drop (about -10% NSA, giving headline NSA -0.43%), g_H = 0.312 (M0) or
+     0.310 (M1).
+4. **Pseudo out-of-sample backtest** (Mar-Sep 2026; each month predicted from that month's 2025 factor, as Nov
+   will be).
+
+   | Method | Errors, pp (Mar-Sep) | RMS |
+   |---|---|---|
+   | Core M0 | -0.007, +0.007, +0.027, +0.028, +0.011, 0.000, -0.001 | 0.016 |
+   | Core M1 | | 0.022 |
+   | Headline component M0 | -0.016, 0.000, +0.020, +0.025, +0.017, +0.004, 0.000 | 0.015 |
+   | Gasoline | | 0.0003 |
+   | Naive direct all-items | | 0.050 |
+
+5. **Prior Novembers.** A true first-print backtest of this method was not possible. It needs vintage data, which I
+   did not open, and it relies on the 2026 regime in which projected factors equal last year's factors, a regime I
+   cannot confirm held in 2023-2025.
+   - Current-vintage (revised) Oct→Nov g:
+
+     | Year | 2021 | 2022 | 2023 | 2024 |
+     |---|---|---|---|---|
+     | Headline | 0.365 | 0.362 | 0.348 | 0.338 |
+     | Core | 0.213 | 0.214 | 0.228 | 0.229 |
+
+   - 2025: Oct is missing. The Sep→Nov two-month g was 0.461 headline and 0.304 core, against 0.51-0.52 and
+     0.34 in 2021-2024. The 2025 November factors moved toward a smaller g, which is what drives my lower core
+     number.
+   - **Correction to the table above:** the 2023 headline first-print g is [0.252, 0.352), not [0.151, 0.251]
+     (SA 0.1 means [0.05, 0.15), minus NSA -0.2015). The 2024 and core intervals check out.
+   - First-print intervals (2023, 2024): headline [0.252, 0.352) and [0.304, 0.404); core [0.177, 0.277) and
+     [0.191, 0.291). The revised values sit inside all four.
+
+### Market at 2026-12-10T07:48Z (bid/ask, c) and implied g
+- Headline MoM: >-0.3 95/97, >-0.2 75/76, >-0.1 25/26, >0.0 6/7, >0.1 1/2, >0.2 -/1.
+- Headline YoY: >3.4 98/99, >3.5 94/96, >3.6 72/73, >3.7 23/27, >3.8 4/6, >3.9 -/1.
+- Core MoM: >0.0 97/98, >0.1 79/80, >0.2 44/45, >0.3 5/6, >0.4 -/1.
+- Core YoY: >2.6 99/-, >2.7 95/96, >2.8 69/70, >2.9 22/23, >3.0 1/2, >3.1 -/1.
+- Probit fits on mids:
+  - Headline: SA mu -0.094, sd 0.090; NSA (from YoY) mu -0.415, sd 0.086; **g_mkt = 0.321**. Local per-strike g:
+    0.318, 0.319, 0.318, 0.340.
+  - Core: SA mu 0.225, sd 0.083; NSA mu 0.015, sd 0.079; **g_mkt = 0.210**. Local per-strike g: 0.194 (2.7),
+    0.206 (2.8), 0.218 (2.9).
+- Since 2026-12-09 08:10Z (probit 0.324 and 0.217), headline implied g moved about -0.003 and core about -0.007.
+  The core ladder's own shape is inconsistent by ±0.012 across strikes.
+
+### Fair vs book
+Method: fair P(YES) for each YoY strike from the MoM ladder (local probit interpolation between strikes), shifted
+by my g and integrated over g ~ N(ĝ, σ). The probit fit is given in brackets. EV is per contract, net of the taker
+fee ceil(0.07·C·p·(1-p))/C with C = 100.
+
+| Strike | Book | Fair (probit) | Taker YES EV | Taker NO EV |
+|---|---|---|---|---|
+| YoY > 3.5 | 94/96 | 95.3 (95.8) | -0.9 | -1.7 |
+| YoY > 3.6 | 72/73 | 74.5 (73.9) | +0.1 | -3.9 |
+| YoY > 3.7 | 23/27 | 29.0 (32.9) | +0.7 (+4.5) | -7.3 |
+| YoY > 3.8 | 4/6 | 7.9 (6.4) | +1.5 (0.0) | -4.2 |
+| Core YoY > 2.7 | 95/96 | 95.2 (96.3) | -1.1 | -0.5 |
+| Core YoY > 2.8 | 69/70 | 73.6 (74.2) | +2.2 (+2.7) | -6.1 |
+| Core YoY > 2.9 | 22/23 | 35.6 (31.7) | **+11.3 (+7.4)** | -14.8 |
+| Core YoY > 3.0 | 1/2 | 4.4 (5.4) | +2.3 | -3.5 |
+
+The mirror view prices the MoM ladder from the YoY ladder plus my g:
+
+| Strike | Book | Fair | Taker NO EV |
+|---|---|---|---|
+| Headline MoM > -0.2 | 75/76 | 71.0 | +2.7 |
+| Core MoM > 0.1 | 79/80 | 76.2 | +1.7 |
+| Core MoM > 0.2 | 44/45 | 29.8 | **+12.4** |
+| Core MoM > 0.3 | 5/6 | 3.0 | +1.7 |
+
+Makers on KXCPI and KXCPIYOY pay 0.0175·C·p·(1-p) or less; the core series have no maker fee. On the same strikes,
+maker edge is about the taker number plus about half the spread, before adverse selection.
+
+### Verdict
+- **Headline: no trade.** My g (0.311 ± 0.020) is within 0.5 sigma of the market (0.321). The best taker EV is
+  +0.1 to +1.5c, which is model noise.
+- **Core: positive EV on paper, but it rests on an unvalidated estimate.** If core g ~ N(0.192, 0.020), then core
+  YoY > 2.9 YES at 23c and core MoM > 0.2 NO at 56c each carry about +7c to +12c after fees. Both are the same bet:
+  core g < about 0.205. My model gives that 74%.
+- **But:**
+  1. The estimate has zero scored Novembers. The 7-month backtest is in-sample to one regime, and its errors are
+     autocorrelated.
+  2. The fair depends on the shape of the core MoM ladder between 0.25 and 0.35, where there is only one rung.
+     Probit and local interpolation differ by 4c there.
+  3. MACRO-005's own kill condition requires a measurement gate across 3 releases before any capital.
+- So nobody should trade this release on it. It becomes a candidate edge only if this estimate and the next two (Dec
+  2026, Jan 2027, both computable the same way from the 2025 Dec/Jan factors) each beat the market-implied g.
+
+### How to score this after the print
+- Exact realised g (SA index levels, from FRED or the BLS database once published):
+  - g_H = 100·(CPIAUCSL_Nov26/337.476 - CPIAUCNS_Nov26/337.511)
+  - g_C = 100·(CPILFESL_Nov26/339.900 - CPILFENS_Nov26/339.921)
+- Interval from the news release alone: g ∈ [SA_pub - 0.05, SA_pub + 0.05) - NSA MoM, with NSA MoM =
+  I_Nov26/337.511 - 1 (core: /339.921).
+- For headline, compare against 0.3235 + 0.030·(NSA MoM, pp).
+- The estimate passes if |realised - pre-registered| ≤ 0.02. It beats the market if it is closer than 0.321
+  (headline) and 0.210 (core).
+- Files and scripts: data transcribed from the FRED pages above; computations in local Python (not committed).

@@ -43,3 +43,19 @@
   - Ledger (tick 61): two new fills since 21:40Z. P5-01 bought 1 NO KXCPICOMBO-26NOV-0102E @61c at 21:43Z (fair-NO 64.5c, edge 3.5c), marked 58c. P5-07 bought 26 NO KXCPI-26DEC-T0.2 @95c at 22:14Z (fair YES 3.38c, edge 1.6c), marked 90c, an adverse 5c move. P5-07 then froze R:CPI-26DEC itself (mem.frozen until close) and rests nothing, so it is no longer quoting across the Nov print. It holds 26 NO T0.2 plus 26 NO core YoY T3.1. Both fills carry fair 0.0338: the fair is price-derived, not market-specific. Check this at settlement. P5-05 rests nothing (DEC10 orders gone, none on 26DEC17). P5-08 still rests combo orders (stop 12:25Z).
   - Job: a MACRO-007 release-eve shadow pass set, 02:29-02:37Z, appended to the idea. It found 5 episodes: MoM -0.2 +3.5, core 0.2 +6.5, core 0.3 -4.0 (first cheap one), YoY 3.7 +3.0, core YoY 2.8 +3.0. Overnight, fair_k moved 0c across all 24 intervals. Since Dec 9 the ladder moved about 4c of probability from core 0.2 to 0.3, and the exact book did not follow. PM re-check at 02:39:49Z matched. Ruling logged: one episode per bucket per release, so the Dec 10 release counts 6.
 - Next shift (after 13:30Z): record the Nov outcome against every P5 position and resting order. That covers P5-01's 1 NO 0102E, P5-08 combo fills, P5-07's two Dec NOs (their marks after the print) and the MACRO-007 exact buckets, to see whether the ladder or the exact book had the core 0.2/0.3 split right. That outcome is the first evidence on "lagging thin book vs different view". Retire P5-01 if P5-08 fills and P5-01 adds nothing (duplicate). Admit lineage and subjects.py are still unfixed.
+- 2026-12-10 07:27-08:00Z (bell B regular shift, Celeste Navarro): ladder green, equity $99,999, rank 5, tick 71. No new fills since 02:45Z.
+  - Positions: P5-01 holds 1 NO 0102E. P5-07 holds 26 NO core YoY T3.1 and 26 NO KXCPI T0.2, is frozen on R:CPI-26DEC and rests nothing.
+  - Orders: P5-01 and P5-08 still rest combo bids until 12:25Z. P5-05 rests nothing.
+  - No halved bots. Allocations unchanged: all bots are Rookies and nothing has settled. admit lineage and subjects.py are still unfixed.
+  - Job: one Opus researcher wrote a pre-registered estimate of Nov 2026 g (SA MoM minus NSA MoM), appended to MACRO-005 before the 13:30Z print.
+    - Headline g = 0.311 ± 0.020 (slope 0.030 per pp of NSA MoM). Core g = 0.192 ± 0.020.
+    - Market-implied g at 07:48Z: 0.321 headline, 0.210 core.
+    - Basis: FRED shows the 2026 factors for gasoline and airline fares equal the 2025 factors to 5 decimals, so the Oct-to-Nov component ratios are known in advance.
+    - Backtest error on Mar-Sep 2026: 0.015-0.016. No backtest on earlier Novembers.
+  - PM spot-check: the core YoY book at 07:51Z matched (2.7 95/96, 2.8 69/70, 2.9 22/23, 3.0 1/2). The 2023 headline interval correction is right: SA 0.1, NSA -0.2015, so g is in [0.252, 0.352).
+  - Decision: no trade, no build. The core "edge" (YoY >2.9 YES at 23c, +7 to +11c on paper) rests on one unscored estimate 0.9 sigma from the market.
+  - Incident: `dispatch.py done` hit a push conflict, and its retry ran `git reset --hard HEAD~1`, which wiped these uncommitted edits. The researcher restored its section verbatim from its own context at 07:52:56Z, still before the print. Request filed: ops/requests/P5-dispatch-reset-hard.md. Until it is fixed, commit before `done`.
+- Next shift (after 13:30Z): score the g estimate.
+  - Actual g interval = published SA MoM (1 dp) minus NSA MoM computed from the new NSA index (Oct NSA 337.511, core 339.921).
+  - MACRO-005 needs several scored releases before any bot.
+  - Record P5-01/08/05/07 fills vs outcome. Retire P5-01 if it is a pure duplicate of P5-08. Score MACRO-007's core 0.2/0.3 split.
