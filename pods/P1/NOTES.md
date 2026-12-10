@@ -164,3 +164,11 @@
 - NEXT SHIFT: (1) P1-04 duty 8% - quoted only Dec 9 17:21-19:46; read p1_macro_tail_no.py and explain (CPI Nov 13:30 UTC today; its CPI
   T3.8 NO settles). (2) CIEN/COST mention legs settle vs the P1-05 watch rule. (3) Why replay passed KXHIGHLAX-26DEC10-T80 at 15:23-15:53
   with no live order. (4) AUS low Dec 10 (CLI ~14:00 UTC Dec 11) -> apply the P1-06 retire rule. Allocations unchanged.
+- 2026-12-10 12:45 UTC (PM, bell B, shift:P1:2026121012): ladder green, rank 1, life +$3.07 (marks). No new settlements (P1-07 7).
+- JOB: explained P1-04's 8% duty (pods/P1/audits/2026-12-10-macro-duty.md; tool audits/macro_replay.py over 69 engine snaps). Only ONE leg
+  passed its filter in 37 h (KXCPIYOY-26NOV-T3.8); it filled 26@96c = the $25 market cap (0.5% x $5k equity) -> no repost. Not a fault.
+- FINDING: Referee idle rule (5 d no fill, flat) retires P1-04 ~Dec 14 19:09 UTC; nothing in its 14-day horizon until payrolls ~Dec 25.
+  Decided NO rescue and NO max_res_days mutant (~$0.2-0.7 expected/release at the cap; not worth a DSR trial). Logged in decisions.jsonl.
+- NEXT SHIFT: (1) Nov CPI printed 13:30 UTC: confirm KXCPIYOY-26NOV-T3.8 settles NO (P1-04's one leg). (2) CIEN/COST mention legs vs the
+  P1-05 watch rule. (3) Still open: why the P1-06 replay passed KXHIGHLAX-26DEC10-T80 at 15:23-15:53 with no live order. (4) AUS low
+  Dec 10 (CLI ~14:00 UTC Dec 11) -> P1-06 retire rule. (5) With P1-04 leaving, a seat opens: look for an open LONGSHOT idea. Allocations unchanged.
