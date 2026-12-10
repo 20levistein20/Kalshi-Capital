@@ -692,3 +692,225 @@ T0.2 45/46, T0.3 5/6, so fair_0.2 = 35 and fair_0.3 = 40. Exact 0.2 is 41/42 (th
 is 35/37, so the gap is -4.0. Both match pass 3. Ruling for the kill and seat gate: **a bucket counts at most once per release**, whatever the
 number of pass sets. The Dec 10 release therefore counts **6 distinct bucket-episodes** (headline MoM -0.2, core 0.2, core 0.3, YoY 3.6,
 YoY 3.7, core YoY 2.8), not 8. The gate still needs three releases, and the status stays open.
+
+## Shadow log - Dec 10 release, pass set 2026-12-10 release-morning (P5 researcher, live)
+
+**Method.** Same as the two sets above: Kalshi public MCP `get_event_odds` on the same 8 events, three passes
+(pass 1 11:28:55.77-11:28:55.84Z, pass 2 11:32:57.71-11:32:57.74Z, pass 3 11:36:55.18-11:36:55.26Z, i.e.
+06:29-06:37 ET, about 2 h before the 13:30Z print and before the 12:25Z pull). Every event's consecutive calls are
+237.4-242.0 s apart (pass 1 to 2 about 241.9-242.0 s, pass 2 to 3 about 237.4-237.5 s). All 8 events were called
+with `limit=30`, and each returned every open outcome on one page (KXCPIYOY 21 rungs, KXECONSTATCPIYOY 26 buckets);
+no HTTP 429. Timestamps are the tool's `fetched_at`. fair_k rule, syn band, gap, quote rule (S / B, Y / N), the
+two-sided-and-2c anchor test and the fair < 10 / > 90 exclusion are exactly as in the 2026-12-09 set; S rounds up
+and B rounds down to whole cents, which is what the earlier tables imply (e.g. eve YoY 3.7, fair 38.5 gives S42).
+One column is added at the right: the exact bucket's lifetime volume / 24h volume / OI from the same call.
+Excluded in all three passes: MoM 0.1 (fair 5), core MoM 0.4 (T0.4 is -/1), YoY 3.5 (fair 3), YoY 3.9 (T3.9 is
+-/1), core YoY 2.7 (T2.6 is 99/-). **New exclusion in passes 2-3:** KXCPI-26NOV-T-0.2 widened from 76/77 to 74/77
+(3c), so headline MoM -0.2 and -0.1 have no admissible anchor in passes 2 and 3 (see the note under pass 3).
+
+**Pass 1**
+
+Headline MoM (KXCPI-26NOV / KXECONSTATCPI-26NOV), ladder 11:28:55.84Z, exact 11:28:55.80Z
+
+| k | T(k-0.1) | T(k) | fair_k | syn band | exact | gap | quote (sell / buy) | exact vol / 24h / OI |
+|---|---|---|---|---|---|---|---|---|
+| -0.2 | 95/97 | 76/77 | 19.5 | 18/21 | 21/24 | +3 | S23 Y / B16 N | 7,005.49 / 960.99 / 3,104.56 |
+| -0.1 | 76/77 | 25/26 | 51 | 50/52 | 47/49 | -3 | S54 N / B48 Y | 6,459.95 / 19.99 / 3,689.82 |
+| 0.0 | 25/26 | 6/7 | 19 | 18/20 | 20/21 | +1.5 | S22 N / B16 N | 6,205.00 / 735.10 / 2,145.97 |
+
+Core MoM (KXCPICORE-26NOV / KXECONSTATCPICORE-26NOV), ladder 11:28:55.82Z, exact 11:28:55.77Z
+
+| k | T(k-0.1) | T(k) | fair_k | syn band | exact | gap | quote (sell / buy) | exact vol / 24h / OI |
+|---|---|---|---|---|---|---|---|---|
+| 0.1 | 97/98 | 81/82 | 16 | 15/17 | 15/20 | +1.5 | S19 Y / B13 N | 7,853.66 / 17.00 / 626.40 |
+| 0.2 | 81/82 | 42/43 | 39 | 38/40 | 39/43 | +2 | S42 Y / B36 N | 8,863.94 / 1,305.41 / 3,473.30 |
+| 0.3 | 42/43 | 7/8 | 35 | 34/36 | 32/37 | -0.5 | S38 N / B32 Y | 8,373.03 / 1,347.31 / 3,511.47 |
+
+CPI YoY (KXCPIYOY-26NOV / KXECONSTATCPIYOY-26NOV), ladder 11:28:55.80Z, exact 11:28:55.81Z
+
+| k | T(k-0.1) | T(k) | fair_k | syn band | exact | gap | quote (sell / buy) | exact vol / 24h / OI |
+|---|---|---|---|---|---|---|---|---|
+| 3.6 | 95/96 | 70/71 | 25 | 24/26 | 24/25 | -0.5 | S28 N / B22 N | 20,584.07 / 2,784.02 / 9,054.58 |
+| 3.7 | 70/71 | 24/25 | 46 | 45/47 | 43/47 | -1 | S49 N / B43 Y | 8,793.01 / 486.42 / 4,941.77 |
+| 3.8 | 24/25 | 4/6 | 19.5 | 18/21 | 20/22 | +1.5 | S23 N / B16 N | 23,411.92 / 2,618.72 / 6,264.76 |
+
+Core YoY (KXCPICOREYOY-26NOV / KXECONSTATCORECPIYOY-26NOV), ladder 11:28:55.79Z, exact 11:28:55.78Z
+
+| k | T(k-0.1) | T(k) | fair_k | syn band | exact | gap | quote (sell / buy) | exact vol / 24h / OI |
+|---|---|---|---|---|---|---|---|---|
+| 2.8 | 95/96 | 68/70 | 26.5 | 25/28 | 25/26 | -1 | S30 N / B23 N | 6,769.09 / 14.00 / 2,531.92 |
+| 2.9 | 68/70 | 23/24 | 45.5 | 44/47 | 47/50 | +3 | S49 Y / B42 N | 6,183.27 / 29.99 / 2,792.67 |
+| 3.0 | 23/24 | 1/2 | 22 | 21/23 | 18/19 | -3.5 | S25 N / B18 Y | 5,576.01 / 8.00 / 1,208.93 |
+
+**Pass 2**
+
+Headline MoM (KXCPI-26NOV / KXECONSTATCPI-26NOV), ladder 11:32:57.73Z, exact 11:32:57.73Z
+
+| k | T(k-0.1) | T(k) | fair_k | syn band | exact | gap | quote (sell / buy) | exact vol / 24h / OI |
+|---|---|---|---|---|---|---|---|---|
+| -0.2 | 95/97 | **74/77** | excluded (3c rung) | - | 21/25 | - | - | 7,005.49 / 960.99 / 3,104.56 |
+| -0.1 | **74/77** | 25/26 | excluded (3c rung) | - | 47/49 | - | - | 6,459.95 / 19.99 / 3,689.82 |
+| 0.0 | 25/26 | 6/7 | 19 | 18/20 | 20/21 | +1.5 | S22 N / B16 N | 6,205.00 / 735.10 / 2,145.97 |
+
+Core MoM (KXCPICORE-26NOV / KXECONSTATCPICORE-26NOV), ladder 11:32:57.71Z, exact 11:32:57.74Z
+
+| k | T(k-0.1) | T(k) | fair_k | syn band | exact | gap | quote (sell / buy) | exact vol / 24h / OI |
+|---|---|---|---|---|---|---|---|---|
+| 0.1 | 97/98 | 81/82 | 16 | 15/17 | 15/20 | +1.5 | S19 Y / B13 N | 7,853.66 / 17.00 / 626.40 |
+| 0.2 | 81/82 | 42/43 | 39 | 38/40 | 39/45 | +3 | S42 Y / B36 N | 8,963.94 / 1,305.41 / 3,573.30 |
+| 0.3 | 42/43 | 7/8 | 35 | 34/36 | 32/37 | -0.5 | S38 N / B32 Y | 8,373.03 / 1,347.31 / 3,511.47 |
+
+CPI YoY (KXCPIYOY-26NOV / KXECONSTATCPIYOY-26NOV), ladder 11:32:57.74Z, exact 11:32:57.72Z
+
+| k | T(k-0.1) | T(k) | fair_k | syn band | exact | gap | quote (sell / buy) | exact vol / 24h / OI |
+|---|---|---|---|---|---|---|---|---|
+| 3.6 | 95/96 | 70/71 | 25 | 24/26 | 24/25 | -0.5 | S28 N / B22 N | 20,584.07 / 2,784.02 / 9,054.58 |
+| 3.7 | 70/71 | 24/25 | 46 | 45/47 | 43/47 | -1 | S49 N / B43 Y | 8,793.01 / 486.42 / 4,941.77 |
+| 3.8 | 24/25 | 4/6 | 19.5 | 18/21 | 20/22 | +1.5 | S23 N / B16 N | 23,411.92 / 2,618.72 / 6,264.76 |
+
+Core YoY (KXCPICOREYOY-26NOV / KXECONSTATCORECPIYOY-26NOV), ladder 11:32:57.74Z, exact 11:32:57.74Z
+
+| k | T(k-0.1) | T(k) | fair_k | syn band | exact | gap | quote (sell / buy) | exact vol / 24h / OI |
+|---|---|---|---|---|---|---|---|---|
+| 2.8 | 95/96 | 68/70 | 26.5 | 25/28 | 25/26 | -1 | S30 N / B23 N | 6,769.09 / 14.00 / 2,531.92 |
+| 2.9 | 68/70 | 23/24 | 45.5 | 44/47 | 47/50 | +3 | S49 Y / B42 N | 6,183.27 / 29.99 / 2,792.67 |
+| 3.0 | 23/24 | 1/2 | 22 | 21/23 | 18/19 | -3.5 | S25 N / B18 Y | 5,576.01 / 8.00 / 1,208.93 |
+
+**Pass 3**
+
+Headline MoM (KXCPI-26NOV / KXECONSTATCPI-26NOV), ladder 11:36:55.24Z, exact 11:36:55.25Z
+
+| k | T(k-0.1) | T(k) | fair_k | syn band | exact | gap | quote (sell / buy) | exact vol / 24h / OI |
+|---|---|---|---|---|---|---|---|---|
+| -0.2 | 95/97 | **74/77** | excluded (3c rung) | - | 24/26 | - | - | 7,499.49 / 960.99 / 3,598.56 |
+| -0.1 | **74/77** | 25/26 | excluded (3c rung) | - | 47/49 | - | - | 6,459.95 / 19.99 / 3,689.82 |
+| 0.0 | 25/26 | 6/7 | 19 | 18/20 | 20/21 | +1.5 | S22 N / B16 N | 6,205.00 / 735.10 / 2,145.97 |
+
+Core MoM (KXCPICORE-26NOV / KXECONSTATCPICORE-26NOV), ladder 11:36:55.20Z, exact 11:36:55.22Z
+
+| k | T(k-0.1) | T(k) | fair_k | syn band | exact | gap | quote (sell / buy) | exact vol / 24h / OI |
+|---|---|---|---|---|---|---|---|---|
+| 0.1 | 97/98 | 81/82 | 16 | 15/17 | 15/24 | +3.5 | S19 Y / B13 N | 7,853.66 / 17.00 / 626.40 |
+| 0.2 | 81/82 | 42/43 | 39 | 38/40 | 39/45 | +3 | S42 Y / B36 N | 8,963.94 / 1,305.41 / 3,573.30 |
+| 0.3 | 42/43 | 7/8 | 35 | 34/36 | 32/37 | -0.5 | S38 N / B32 Y | 8,373.03 / 1,347.31 / 3,511.47 |
+
+CPI YoY (KXCPIYOY-26NOV / KXECONSTATCPIYOY-26NOV), ladder 11:36:55.25Z, exact 11:36:55.23Z
+
+| k | T(k-0.1) | T(k) | fair_k | syn band | exact | gap | quote (sell / buy) | exact vol / 24h / OI |
+|---|---|---|---|---|---|---|---|---|
+| 3.6 | 95/96 | 70/71 | 25 | 24/26 | 24/25 | -0.5 | S28 N / B22 N | 20,584.07 / 2,784.02 / 9,054.58 |
+| 3.7 | 70/71 | 24/25 | 46 | 45/47 | 43/47 | -1 | S49 N / B43 Y | 8,793.01 / 486.42 / 4,941.77 |
+| 3.8 | 24/25 | 4/6 | 19.5 | 18/21 | 20/25 | +3 | S23 Y / B16 N | 23,411.92 / 2,618.72 / 6,264.76 |
+
+Core YoY (KXCPICOREYOY-26NOV / KXECONSTATCORECPIYOY-26NOV), ladder 11:36:55.25Z, exact 11:36:55.18Z
+
+| k | T(k-0.1) | T(k) | fair_k | syn band | exact | gap | quote (sell / buy) | exact vol / 24h / OI |
+|---|---|---|---|---|---|---|---|---|
+| 2.8 | 95/96 | 68/70 | 26.5 | 25/28 | 23/26 | -2 | S30 N / B23 Y | 6,769.09 / 14.00 / 2,531.92 |
+| 2.9 | 68/70 | 23/24 | 45.5 | 44/47 | 47/50 | +3 | S49 Y / B42 N | 6,183.27 / 29.99 / 2,792.67 |
+| 3.0 | 23/24 | 1/2 | 22 | 21/23 | 18/19 | -3.5 | S25 N / B18 Y | 5,576.01 / 8.00 / 1,208.93 |
+
+**Headline anchor note (not counted).** The rule says a 3c rung is not an anchor, so headline -0.2 and -0.1 have no
+fair in passes 2-3 and are not scored. For information only, using the 3c rung's mid anyway: fair_-0.2 = 96 - 75.5 =
+20.5, giving gaps +2.5 (pass 2, exact 21/25) and +4.5 (pass 3, exact 24/26); fair_-0.1 = 75.5 - 25.5 = 50, giving
+-2 in both passes. These do not enter the episode count. The method does not say whether a bot should keep a
+last-good fair through a temporary 3c spread; I applied the stated rule (no anchor, no quote).
+
+**210 s+ fair move (pass 1 to 2, pass 2 to 3).** Every ladder touch used for an admissible bucket was identical in
+all three passes (core T0.0-T0.3, YoY T3.5-T3.8, core YoY T2.7-T3.0, headline T-0.1/T0.0). Over n = 20 intervals
+of 237.4-242.0 s with a defined fair at both ends (10 buckets x 2 intervals), max |change in fair_k| = 0c, median
+0c. The only anchor change in the window was KXCPI-26NOV-T-0.2's bid stepping 76 to 74 between pass 1 and 2 (mid
+-1c; the relaxed fair_-0.2 / fair_-0.1 moved +1 / -1). Under the rule this is an anchor loss, i.e. a cancel, not a
+measured fair move. The ladders did trade without moving the touch: KXCPI-26NOV-T-0.3 lifetime volume
+118,443.81 / 118,528.06 / 118,904.26 across the passes; KXCPICORE-26NOV-T0.3 96,362.92 to 96,862.92 between pass 1
+and 2; KXCPIYOY-26NOV-T3.7 301,914.55 / 301,952.55 / 301,955.66.
+
+**Episode count (this set).** Three bucket-episodes had |gap| >= 3c in 2 or more consecutive passes:
+- Core MoM 0.2: +2 / +3 / +3, rich (passes 2-3), exactly on the threshold. Repeat of the Dec 9 and eve episodes.
+- Core YoY 2.9: +3 / +3 / +3, rich, exactly on the threshold. **New bucket** (it was -2.5 / -2 / -2.5 at eve).
+- Core YoY 3.0: -3.5 / -3.5 / -3.5, **cheap**. **New bucket** (it was -0.5 at eve).
+
+Not episodes: headline MoM -0.2 (+3 in pass 1 only, then no anchor) and -0.1 (-3 in pass 1 only, then no anchor);
+core MoM 0.1 (+1.5 / +1.5 / +3.5, a one-pass jump caused by its ask widening 20 to 24); YoY 3.8 (+1.5 / +1.5 / +3,
+one pass, ask widened 22 to 25). Every other bucket was within 2c in every pass.
+
+**Real-size depth check (`get_market_orderbook`, called together with `get_market` calls whose fetched_at is
+11:37:57.71-11:37:57.78Z; the orderbook tool gives no timestamp).**
+- Core 0.2 exact: YES bids 39 x129, 38 x10, 37 x39.57, 36 x447; YES asks (from NO bids) 45 x40, 46 x100, 51 x48,
+  52 x25. The touch 39/45 is real size; mid 42, gap +3.0.
+- Core YoY 2.9 exact: YES bids 47 x137, 43 x39, 42 x80; YES asks 50 x47, 51 x290, 52 x180. Gap +3.0 at a 47-lot
+  ask; +3.5 measured to the 290-lot 51.
+- Core YoY 3.0 exact: YES bids 18 x650, 16 x20, 15 x60, 14 x538; YES asks **19 x10.10**, 21 x56.82, 22 x18, 23
+  x330. The -3.5 gap rests on a 10-lot ask; measured to the 21 ask (57 lots) the mid is 19.5 and the gap -2.5, to
+  the 330-lot 23 it is -1.5. So the cheap episode is thin: a buyer at the touch gets about 10 contracts at 19
+  against fair 22. The rule's B18 joins the 650-lot bid and would be behind it.
+
+**Comparison with the release-eve set (02:29-02:37Z) -> this set (11:28-11:36Z), about 9 h.**
+
+| Bucket | Eve fair | Morning fair | Fair move | Eve exact | Morning exact (p1 / p3) | Eve gap | Morning gap (p1/p2/p3) | Outcome |
+|---|---|---|---|---|---|---|---|---|
+| MoM -0.2 | 21 | 19.5 (p1) | -1.5 | 24/25 | 21/24 / 24/26 | +3.5 | +3 / - / - | Persisted in p1, then unscorable (anchor 3c) |
+| MoM -0.1 | 48 | 51 (p1) | +3 | 47/51 | 47/49 / 47/49 | +1 | -3 / - / - | Flipped in p1 (fair moved), then unscorable |
+| MoM 0.0 | 20 | 19 | -1 | 19/20 | 20/21 / 20/21 | -0.5 | +1.5 x3 | Small flip, inside band |
+| Core 0.1 | 17 | 16 | -1 | 14/15 | 15/20 / 15/24 | -2.5 | +1.5 / +1.5 / +3.5 | Flipped; exact book widened |
+| Core 0.2 | 35 | 39 | +4 | 41/42 | 39/43 / 39/45 | +6.5 | +2 / +3 / +3 | **Persisted, narrowed**: ladder moved 4c toward the exact book; exact mid 41.5 to 41-42 |
+| Core 0.3 | 40 | 35 | -5 | 35/37 | 32/37 / 32/37 | -4 | -0.5 x3 | **Closed**: ladder moved 5c toward the exact book (exact mid 36 to 34.5) |
+| YoY 3.6 | 23 | 25 | +2 | 25/26 | 24/25 / 24/25 | +2.5 | -0.5 x3 | Closed (both moved) |
+| YoY 3.7 | 38.5 | 46 | +7.5 | 41/42 | 43/47 / 43/47 | +3 | -1 x3 | **Closed**: ladder moved 7.5c, past the exact book (exact mid +3.5) |
+| YoY 3.8 | 25.5 | 19.5 | -6 | 24/25 | 20/22 / 20/25 | -1 | +1.5 / +1.5 / +3 | Flipped; exact followed most of the move |
+| Core YoY 2.8 | 27 | 26.5 | -0.5 | 29/31 | 25/26 / 23/26 | +3 | -1 / -1 / -2 | **Closed by the exact book** (mid 30 to 25.5 / 24.5) with fair unchanged |
+| Core YoY 2.9 | 47 | 45.5 | -1.5 | 43/46 | 47/50 / 47/50 | -2.5 | +3 x3 | **Flipped to a rich episode**: exact mid +4 against fair -1.5 |
+| Core YoY 3.0 | 19 | 22 | +3 | 18/19 | 18/19 / 18/19 | -0.5 | -3.5 x3 | **New cheap episode**: fair +3, exact book did not move |
+
+Ladder touches behind the fair moves (eve pass 3 -> morning pass 3): KXCPICORE T0.1 80/81 -> 81/82, T0.2 45/46 ->
+42/43, T0.3 5/6 -> 7/8; KXCPIYOY T3.6 69/70 -> 70/71, T3.7 30/32 -> 24/25, T3.8 5/6 -> 4/6; KXCPICOREYOY T2.7 94/95
+-> 95/96, T2.8 67/68 -> 68/70, T2.9 20/21 -> 23/24; KXCPI T-0.3 92/93 -> 95/97, T-0.2 71/72 -> 74/77, T-0.1
+23/24 -> 25/26. (MACRO-005's 07:48Z record shows core T0.2 still at 44/45 then, so most of the core move came after
+07:48Z.)
+
+**Hypothetical markout of the eve quotes to this morning's fair (no fills are known; this only asks whether the
+eve-side quote would now be on the right side of the anchor).** Eve pass-3 rule quotes on the five eve episodes
+(all were Y, at or inside the exact touch): MoM -0.2 S25 (morning fair 19.5: +5.5), core 0.2 S42 (fair 39: +3), core 0.3 B36 (fair 35: -1), YoY 3.7 S42 (fair 46:
+**-4**), core YoY 2.8 S30 (fair 26.5: +3.5). Mean +1.4c per bucket, range -4 to +5.5. Two of the five eve episodes
+(core 0.3, YoY 3.7) closed because the anchor moved toward or through the thin book, i.e. the thin book was "right
+first" there. That is the adverse-selection case the idea's half-gap haircut is meant to cover, and it happened in
+2 of 5 cases overnight.
+
+**Fill evidence this morning (lifetime volume and OI from the same calls).**
+- MoM -0.2 exact: 6,185.50 at eve -> 7,005.49 (pass 1, +819.99) -> 7,499.49 (pass 3). Between pass 2 and 3 the 25 x494
+  ask disappeared, volume and OI both rose exactly 494.00, and last price went 0.21 -> 0.25: about 494 contracts
+  printed at 25, against a relaxed ladder fair of 20.5 (strict rule: no anchor). A rich-side taker did show up.
+- Core 0.2 exact: 8,591.93 at eve -> 8,863.94 (pass 1) -> 8,963.94 (pass 2). Between pass 1 and 2 the 43 x100 ask
+  disappeared, volume and OI rose 100.00 and last went 0.42 -> 0.43: about 100 contracts lifted at 43 against fair
+  39 (+4c).
+- No change across the three passes or since eve: core 0.3 (8,373.03), core YoY 2.8 (6,769.09). YoY 3.7 rose
+  8,782.32 -> 8,793.01 since eve and not during the set.
+- These two lifts are the first direct evidence in this log of the "retail taker pays the rich exact ask"
+  counterparty; both were on rich sell-side buckets, both 4-4.5c over the ladder mid-fair.
+
+**Findings.**
+1. The 210 s fair statistic is again 0c (n = 20), now in the release-morning window, but the morning sample has a
+   failure mode the night sets did not: the headline anchor rung widened to 3c, which under the rule removes the
+   anchor rather than moving it. The kill gate measures fair moves only; it should also report the share of ticks on
+   which an anchor is lost (here 2 of 12 bucket-anchors in passes 2-3).
+2. Persistence vs eve: 1 of 5 eve episodes persisted as an episode (core 0.2, narrowed +6.5 to +3); MoM -0.2 was still
+   +3 in pass 1 before its anchor went; core 0.3, YoY 3.7 and core YoY 2.8 closed; two new episodes appeared (core
+   YoY 2.9 rich, core YoY 3.0 cheap).
+3. How the gaps closed matters for the hypothesis. Core 0.3 and YoY 3.7 closed because the deep ladder moved toward
+   the thin book, core 0.2 narrowed the same way, and only core YoY 2.8 closed because the thin book moved. The
+   "deep book is right, thin book lags" premise held in 1 of 4 overnight closes. One release is too small to conclude,
+   but the post-print markout (Kill 2) is now the decisive test, and it can be scored today from the pass-3 quotes.
+4. Fill evidence improved: two rich asks were lifted this morning (about 494 lots at 25 on MoM -0.2 and 100 at 43 on
+   core 0.2), both 4-4.5c above the ladder mid-fair.
+5. Structure: no crossed or locked books inside a pair; exact-series rules still one line with empty
+   rules_secondary; closes unchanged (KXCPICORE, KXCPICOREYOY 13:25Z; KXCPI, KXCPIYOY and all four exact series
+   13:29Z). Tail oddities, outside the fair band: KXCPI-26NOV-T0.5 is 1/2 while T0.2-T0.4 are -/1, and
+   KXCPICOREYOY-26NOV-T3.2 is 1/2 while T3.1 is -/1 (bid of the higher strike equals the ask of the lower; not a
+   cross).
+6. Toward Kill 1, counted per the PM ruling (a bucket counts at most once per release): this set adds 2 new distinct
+   buckets (core YoY 2.9, core YoY 3.0); core 0.2 was already counted. The Dec 10 release now has **8 distinct
+   bucket-episodes** (headline MoM -0.2, core 0.2, core 0.3, YoY 3.6, YoY 3.7, core YoY 2.8, core YoY 2.9, core YoY
+   3.0). Two of the three morning episodes sit exactly on the 3c threshold and the third (core YoY 3.0) is a 10-lot
+   touch. The gate still spans three releases; status stays open.
+7. The frozen pre-print ladders, bucket probabilities and combo books for scoring after 13:30Z are in
+   `pods/P5/research/2026-12-10-nov-cpi-preprint.md` (pass-3 data, 11:36:55Z).
