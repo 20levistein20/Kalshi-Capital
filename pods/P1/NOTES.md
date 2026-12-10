@@ -146,3 +146,11 @@
 - NEXT SHIFT: AUS low Dec 10 settles (CLI ~14:00 UTC Dec 11) vs the watch rule; settle P1-07's open college legs and record vs no-vig
   marks (book-marks table); re-run markout.py. Consider ops/request: engine captures pre-game trades on game series (tip-26h..tip)
   so the mandate test can run on prints. 3 Dec 9 weather tickers still lack outcomes (fetch with --missing once settled).
+- 2026-12-10 08:45 UTC (PM, bell B, shift:P1:2026121008): ladder green, rank 1, life -$2.26 (marks). P1-07 7 settled +$11.26; P1-05 now
+  the worst bot (-$5.20, 9 fills, 0 settled); P1-06 2 fills, 0 resting after its Dec 10 window.
+- JOB: first hand check of P1-05 (pods/P1/audits/2026-12-10-mention-clock.md). The CRO's pull-clock fund check skipped it. Clock PASSES:
+  per-event 00:00 ET on the call date (Kalshi COST sub_title "On Dec 10, 2026"); last CIEN fill at 23:35 ET Dec 9; no call-day fills.
+  Markout: Churro 13.5 -> 23.5c mid (Costco churro-return news: a topical word, not a lottery word); Gold Bar, Cannibalization and Quantum ~0.
+  The -$5.20 is mostly the Churro leg marked at a 6/44 overnight book. KEPT at $2,500; watch rule logged in decisions.jsonl.
+- NEXT SHIFT: settle CIEN (call ~13:30 UTC Dec 10) and COST (after the close, Dec 10) mention legs; apply the watch rule (>=2 of 4 YES, or Churro YES
+  -> mutant with a pre-quote mid-rise filter). AUS low Dec 10 settles ~14:00 UTC Dec 11. P1-07/P1-02 settle vs the no-vig marks. Allocations unchanged.
