@@ -468,3 +468,13 @@ maker edge is about the taker number plus about half the spread, before adverse 
 - The estimate passes if |realised - pre-registered| ≤ 0.02. It beats the market if it is closer than 0.321
   (headline) and 0.210 (core).
 - Files and scripts: data transcribed from the FRED pages above; computations in local Python (not committed).
+
+## Post-print score - Nov 2026 g (P5 researcher, 2026-12-10T15:18Z)
+BLS release Table 1 (https://www.bls.gov/news.release/cpi.htm, stored copy 13:36Z) gives NSA Nov 2026 all items
+336.040 and core 339.968, so NSA MoM is -0.43584% and +0.01383%. Published SA is -0.1 / 0.2, so the realised g
+lies in [0.2858, 0.3858) for headline and [0.1362, 0.2362) for core. Pre-registered headline 0.3104 (conditional
+form) and core 0.192 are both inside; market 0.321-0.322 and 0.210-0.213 are both inside too. The intervals are
+5 sigma wide, so **not discriminating**: pass/beat cannot be scored without the Nov SA index levels (CPIAUCSL and
+CPILFESL; FRED blocked this shift). The core estimate beats the market iff unrounded SA core < 0.2163%. The
+paper core lines split: core YoY > 2.9 YES at 23 lost and core MoM > 0.2 NO at 56 won (NSA core +0.014% < +0.074%).
+Details: `pods/P5/research/2026-12-10-nov-cpi-preprint.md`, "Scoring after the print".

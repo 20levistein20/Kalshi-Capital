@@ -231,3 +231,163 @@ KXECONSTATCPIYOY; the **core 12-month % change** settles KXCPICOREYOY and KXECON
    NSA MoM = I_Nov26 / 337.511 - 1 (core / 339.921), or exactly from SA and NSA index levels once published; compare
    with 0.311 / 0.192 (pre-registered) and 0.322 / 0.213 (market, this record).
 4. Combos: settle each row from the two 1-month changes; compare with the section-3 Frechet bounds.
+
+## Scoring after the print (written 2026-12-10T15:18Z)
+
+By the P5 researcher. Nothing above this heading was changed. Prices in cents; "hit" = the bucket settled YES.
+
+### A. Official outcome
+
+Kalshi `get_market`, every market `status: finalized`, fetched 2026-12-10T15:10:09-15:10:30Z.
+
+| Series | Value | Markets relied on (`result`) |
+|---|---|---|
+| Headline MoM (1 dp) | **-0.1** | KXCPI-26NOV-T-0.3 yes, T-0.2 yes, T-0.1 no, T0.0 no; KXECONSTATCPI-26NOV-T-0.1 yes, T-0.2 no, T0.0 no |
+| Core MoM (SA, 1 dp) | **0.2** | KXCPICORE-26NOV-T0.1 yes, T0.2 no; KXECONSTATCPICORE-26NOV-T0.2 yes, T0.1 no, T0.3 no |
+| Headline YoY | **3.7** | KXCPIYOY-26NOV-T3.5 yes, T3.6 yes, T3.7 no; KXECONSTATCPIYOY-26NOV-T3.7 yes, T3.6 no, T3.8 no |
+| Core YoY | **2.9** | KXCPICOREYOY-26NOV-T2.8 yes, T2.9 no; KXECONSTATCORECPIYOY-26NOV-T2.9 yes, T2.8 no, T3.0 no |
+| Combos | 0102E yes | KXCPICOMBO-26NOV-0102E yes; 0101B, 0103E, 0104A no |
+
+The PM's earlier reads (KXCPI T0.1/T0.2 no, KXCPICOREYOY T2.7 yes) were not re-fetched by me; they agree with the
+above.
+
+**BLS cross-check.** https://www.bls.gov/news.release/cpi.htm (WebFetch stored copy, retrieved 13:36Z, read
+through the fetch tool's summariser in two calls that agreed): release of Thursday December 10, 2026 for November
+2026. All items SA 1-month -0.1 (Aug-Sep 0.6, Sep-Oct 0.4); core SA +0.2 (0.3, 0.3); 12-month 3.7 and 2.9. Table 1
+unadjusted indexes Nov 2025 / Oct 2026 / Nov 2026: all items 324.122 / 337.511 / **336.040** (NSA 1-month -0.4);
+core 330.425 / 339.921 / **339.968** (NSA 1-month 0.0). The Nov 2025 and Oct 2026 levels match MACRO-005's
+independently sourced values exactly, and the recomputed 12-month changes (3.677, 2.888) round to the settled 3.7
+and 2.9. The release text gives no SA index levels.
+
+**MACRO-007 hard kill (exact bucket vs ladder consistency): not triggered.** Each YES exact bucket sits between a
+YES rung below and a NO rung above, and all 8 neighbouring exact buckets checked settled NO. The combos settle
+consistently with both legs (headline -0.1 is "0.1 or below"; core 0.2).
+
+**Combos vs the section-3 Frechet bounds.** 0102E (hit): book mid 37, bounds 37.5-39, so the ladder was closer.
+0103E (no): book 35.5 vs 33.5-35, ladder closer. 0101B (no): book 14.5 vs 17-18.5, book closer. 0104A (no): book 5 vs
+6-7.5, book closer.
+
+### B. Section 2 table scored (11:36:55Z, the 17 rows with a two-sided exact bucket)
+
+| Series | Realised | Ladder-implied | Exact mid | Closer on the hit bucket |
+|---|---|---|---|---|
+| Headline MoM | -0.1 | 50 | 48 | ladder |
+| Core MoM | 0.2 | 39 | 42 | exact |
+| Headline YoY | 3.7 | 46 | 45 | ladder |
+| Core YoY | 2.9 | 45.5 | 48.5 | exact |
+
+Summed per-bucket Brier and log loss (lower is better), each row scored as a binary on its own bucket:
+
+| Rows | Brier ladder | Brier exact | Log ladder | Log exact |
+|---|---|---|---|---|
+| Headline MoM -0.2, -0.1, 0.0, 0.1 | 0.3306 | 0.3765 | 1.1846 | 1.2919 |
+| Core MoM 0.1-0.4 | 0.5251 | 0.4965 | 1.6193 | 1.5641 |
+| Headline YoY 3.5-3.9 | 0.3951 | 0.4160 | 1.3576 | 1.4109 |
+| Core YoY 2.7-3.0 | 0.4172 | 0.3625 | 1.3846 | 1.2658 |
+| **All 17** | **1.6680** | **1.6515** | **5.5461** | **5.5327** |
+
+A near tie: the ladder scores better on both headline series, the exact book on both core series. The headline
+-0.2/-0.1 ladder rows use the 3c 74/77 rung (no MACRO-007 fair).
+
+### C. MACRO-007 per-episode scoring (every episode in the three shadow-log pass sets)
+
+Fair, exact book and quotes are from MACRO-007's last pass in each set (all passes in a set were identical except
+where noted there). "Touch" = a one-lot resting at the exact ask on a rich bucket (sell YES) or at the exact bid on
+a cheap one (buy YES), filled, held to settlement, before fees. "Rule" = the logged S/B level, same convention.
+Sell P&L = price - 100 x hit; buy P&L = 100 x hit - price.
+
+| Set | Bucket | Fair | Exact (mid) | Gap, side | Hit | Brier L / E | Log L / E | Closer | Touch P&L | Rule P&L |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Dec 9 12:58Z | MoM -0.2 | 23.5 | 26/28 (27) | +3.5 rich | 0 | 0.0552 / 0.0729 | 0.268 / 0.315 | ladder | S28 +28 | S27 +27 |
+| Dec 9 12:58Z | Core MoM 0.2 | 39 | 42/44 (43) | +4 rich | 1 | 0.3721 / 0.3249 | 0.942 / 0.844 | exact | S44 -56 | S43 -57 |
+| Dec 9 12:58Z | YoY 3.6 | 23.5 | 26/27 (26.5) | +3 rich | 0 | 0.0552 / 0.0702 | 0.268 / 0.308 | ladder | S27 +27 | S27 +27 |
+| Eve 02:37Z | MoM -0.2 | 21 | 24/25 (24.5) | +3.5 rich | 0 | 0.0441 / 0.0600 | 0.236 / 0.281 | ladder | S25 +25 | S25 +25 |
+| Eve 02:37Z | Core MoM 0.2 | 35 | 41/42 (41.5) | +6.5 rich | 1 | 0.4225 / 0.3422 | 1.050 / 0.879 | exact | S42 -58 | S42 -58 |
+| Eve 02:37Z | Core MoM 0.3 | 40 | 35/37 (36) | -4 cheap | 0 | 0.1600 / 0.1296 | 0.511 / 0.446 | exact | B35 -35 | B36 -36 |
+| Eve 02:37Z | YoY 3.7 | 38.5 | 41/42 (41.5) | +3 rich | 1 | 0.3782 / 0.3422 | 0.955 / 0.879 | exact | S42 -58 | S42 -58 |
+| Eve 02:37Z | Core YoY 2.8 | 27 | 29/31 (30) | +3 rich | 0 | 0.0729 / 0.0900 | 0.315 / 0.357 | ladder | S31 +31 | S30 +30 |
+| Morning 11:37Z | Core MoM 0.2 | 39 | 39/45 (42) | +3 rich | 1 | 0.3721 / 0.3364 | 0.942 / 0.868 | exact | S45 -55 | S42 -58 |
+| Morning 11:37Z | Core YoY 2.9 | 45.5 | 47/50 (48.5) | +3 rich | 1 | 0.2970 / 0.2652 | 0.787 / 0.724 | exact | S50 -50 | S49 -51 |
+| Morning 11:37Z | Core YoY 3.0 | 22 | 18/19 (18.5) | -3.5 cheap | 0 | 0.0484 / 0.0342 | 0.248 / 0.205 | exact | B18 -18 | B18 -18 |
+| Morning p1 11:29Z (not an episode) | MoM -0.2 | 19.5 | 21/24 (22.5) | +3 rich | 0 | 0.0380 / 0.0506 | 0.217 / 0.255 | ladder | S24 +24 | S23 +23 |
+| Morning p1 11:29Z (not an episode) | MoM -0.1 | 51 | 47/49 (48) | -3 cheap | 1 | 0.2401 / 0.2704 | 0.673 / 0.734 | ladder | B47 +53 | B48 +52 |
+
+Totals over the 11 logged episodes:
+
+| Set | Brier ladder / exact | Log ladder / exact | Touch P&L | Rule P&L |
+|---|---|---|---|---|
+| Dec 9 (3) | 0.4825 / 0.4680 | 1.477 / 1.467 | -1 | -3 |
+| Eve (5) | 1.0777 / 0.9641 | 3.066 / 2.843 | -95 | -97 |
+| Morning (3) | 0.7175 / 0.6359 | 1.978 / 1.796 | -123 | -127 |
+| **All 11** | **2.2777 / 2.0680** | **6.520 / 6.105** | **-219** | **-227** |
+
+Counted once per bucket (PM ruling; first logged episode of each of the 8 distinct buckets): the ladder was closer
+on 3 (MoM -0.2, YoY 3.6, core YoY 2.8), the exact book on 5 (core 0.2, core 0.3, YoY 3.7, core YoY 2.9, core YoY
+3.0). Touch P&L +28 -56 +27 -35 -58 +31 -50 -18 = **-131c on 8 one-lot positions** (3 wins, 5 losses).
+
+**The two observed rich-side lifts this morning**, scored: about 494 contracts printed at 25 on MoM -0.2 exact
+(settled NO, a seller at 25 made +25 each) and about 100 at 43 on core 0.2 exact (settled YES, a seller at 43 lost
+57 each).
+
+**Key questions.**
+- Core MoM 0.2 vs 0.3: the **exact book** was right. It held more on 0.2 (mid 41.5-43 vs ladder 35-39) and less
+  on 0.3 at eve (36 vs 40); 0.2 printed.
+- Core YoY 2.9 vs 3.0: the **exact book** was right. It held 48.5 on 2.9 vs ladder 45.5, and 18.5 on 3.0 vs 22;
+  2.9 printed.
+- Headline MoM: the **ladder** was right. It had less on -0.2 (19.5-23.5 vs 22.5-27) and more on -0.1 (51 vs 48 in
+  morning pass 1); -0.1 printed. Every MoM -0.2 sell would have won.
+- Headline YoY 3.7: exact closer at eve (41.5 vs 38.5, the -58 loss above); by the morning the ladder had moved to
+  46 and was marginally closer (46 vs 45).
+
+**Verdict (MACRO-007).** This release **contradicts** "deep ladder right, thin exact book lags" more than it
+supports it. The thin book was closer on 5 of 8 distinct buckets and on 7 of 11 logged episodes. Summed Brier was
+2.068 exact vs 2.278 ladder, log 6.105 vs 6.520. The rich-side maker would have lost money at settlement in all
+three sets, -219c over 11 one-lots, before fees. Its wins were all on headline MoM -0.2, YoY 3.6 and core YoY 2.8.
+**This is one release and one data point.** The 8 buckets are not 8 independent outcomes: core 0.2/0.3 is one fact
+and core YoY 2.9/3.0 is another, and both come from the same core NSA print. Effectively about four outcomes
+(headline MoM, core MoM, headline YoY, core YoY) decide everything, so the split is 2 for the ladder (headline MoM,
+late headline YoY) against 2 for the exact book (core MoM, core YoY). Settlement P&L on single binaries is
+dominated by outcome variance: a 40c bucket has a per-contract SD near 49c. So -131c on 8 one-lots is about 1 sigma
+below the +3c/contract the idea expects, even assuming independence. Not decisive alone, but the first post-print
+evidence is negative, concentrated in the core series. Kill 1's episode count (8 distinct) is unchanged by
+settlement. Kill 2 does not apply (no bot is seated). The hard kill was not triggered.
+
+### D. MACRO-005 g scoring
+
+NSA MoM, from the BLS Table 1 indexes above: headline 336.040 / 337.511 - 1 = **-0.43584%**; core
+339.968 / 339.921 - 1 = **+0.01383%**. Published SA 1-month: -0.1 and 0.2, so the true SA change lies in
+[-0.15, -0.05) and [0.15, 0.25).
+
+| | Realised g interval | Estimate | Inside? | Interval in sigma (sigma = 0.020) around the estimate |
+|---|---|---|---|---|
+| Headline, pre-registered (conditional: 0.3235 + 0.030 x (-0.43584)) | [0.2858, 0.3858) | 0.3104 | yes | [-1.23, +3.77) |
+| Headline, market 07:48Z / 11:37Z | same | 0.321 / 0.322 | yes | [-1.76, +3.24) / [-1.81, +3.19) |
+| Core, pre-registered | [0.1362, 0.2362) | 0.192 | yes | [-2.79, +2.21) |
+| Core, market 07:48Z / 11:37Z | same | 0.210 / 0.213 | yes | [-3.69, +1.31) / [-3.84, +1.16) |
+
+**Verdict: not discriminating this shift.** All four estimates lie inside intervals that are 0.10 pp (5 sigma)
+wide. The pass test (|realised - pre-registered| <= 0.02) and the beat-the-market test cannot be decided from a
+1-dp release. The core estimate beats the market iff the unrounded SA core change is below 0.2163% (g < 0.2025).
+The headline estimate beats it iff the unrounded SA headline change is below about -0.120% (g < 0.316). For
+illustration only, P(published SA bucket | realised NSA, g ~ N(estimate, 0.020)): headline 0.890 pre-registered vs
+0.964 market; core 0.984 pre-registered vs 0.877 market. Likelihood ratios are 0.92 and 1.12, split and
+uninformative (and the market's sigma is assumed, not measured).
+
+**Missing for an exact score:** the Nov 2026 SA index levels (FRED CPIAUCSL and CPILFESL, or BLS CUSR0000SA0 and
+CUSR0000SA0L1E). FRED /data/CPIAUCSL and /data/CPILFESL were tried this shift and blocked (WebFetch permission
+timeout). Then g_H = 100 x (CPIAUCSL_Nov26 / 337.476 - 336.040 / 337.511) and g_C = 100 x (CPILFESL_Nov26 / 339.900
+- 339.968 / 339.921).
+
+**Side notes.** The market's NSA centres from section 4 were close: headline -0.416 (sd 0.085) vs realised -0.436
+(z = -0.23); core +0.016 (sd 0.080) vs +0.014 (z = -0.03). MACRO-005's paper "core" lines, which were not traded:
+core YoY > 2.9 YES at 23 settled NO (-23c); core MoM > 0.2 NO at 56 settled NO (+44c). The two legs MACRO-005
+called "the same bet" split, because core YoY > 2.9 needed NSA above +0.074% and NSA came in at +0.014% whatever g
+was.
+
+**Sources.** Kalshi `get_market` (finalized `result`), 15:10:09-15:10:30Z: KXCPI-26NOV-T-0.3, T-0.2, T-0.1, T0.0;
+KXCPICORE-26NOV-T0.1, T0.2; KXCPIYOY-26NOV-T3.5, T3.6, T3.7; KXCPICOREYOY-26NOV-T2.8, T2.9;
+KXECONSTATCPI-26NOV-T-0.2, T-0.1, T0.0; KXECONSTATCPICORE-26NOV-T0.1, T0.2, T0.3; KXECONSTATCPIYOY-26NOV-T3.6, T3.7,
+T3.8; KXECONSTATCORECPIYOY-26NOV-T2.8, T2.9, T3.0; KXCPICOMBO-26NOV-0101B, 0102E, 0103E, 0104A. `get_event_odds`
+on KXCPI-26NOV and KXECONSTATCPI-26NOV returned no open outcomes (15:10:05Z). BLS:
+https://www.bls.gov/news.release/cpi.htm (stored copy retrieved 13:36Z). Pre-print books: sections 1-3 above and the
+MACRO-007 shadow log. Calculations in local Python (not committed).

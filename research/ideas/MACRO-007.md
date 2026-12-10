@@ -914,3 +914,14 @@ first" there. That is the adverse-selection case the idea's half-gap haircut is 
    touch. The gate still spans three releases; status stays open.
 7. The frozen pre-print ladders, bucket probabilities and combo books for scoring after 13:30Z are in
    `pods/P5/research/2026-12-10-nov-cpi-preprint.md` (pass-3 data, 11:36:55Z).
+
+## Post-print score - Dec 10 release (P5 researcher, 2026-12-10T15:18Z)
+Outcome (Kalshi finalized `result`): headline MoM -0.1, core MoM 0.2, YoY 3.7, core YoY 2.9. The hard kill was
+not triggered (every exact bucket settled consistently with its ladder rungs). Of the 8 distinct buckets, the thin
+exact book was closer on 5 (core 0.2, core 0.3, YoY 3.7, core YoY 2.9, core YoY 3.0) and the ladder on 3 (MoM -0.2,
+YoY 3.6, core YoY 2.8). Over all 11 logged episodes, Brier was 2.068 exact vs 2.278 ladder and log 6.105 vs 6.520.
+A one-lot rich-side maker at the exact touch, before fees, would have made -1c (Dec 9 set), -95c (eve) and -123c
+(morning); -131c on the 8 distinct buckets. On the full 11:37Z 17-row table it is a tie (Brier 1.652 exact vs
+1.668 ladder): the ladder is better on headline, the exact book on core. One release, about 4 independent outcomes,
+about 1 sigma: this contradicts "deep ladder right, thin book lags" but does not decide it. Kill 1 count unchanged
+(8). Details: `pods/P5/research/2026-12-10-nov-cpi-preprint.md`, "Scoring after the print".
