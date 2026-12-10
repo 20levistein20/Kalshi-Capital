@@ -778,3 +778,49 @@ pods/P2/decisions.jsonl:1/7/13/22 and the m1 memo `pods/P2/committee/rejected/p2
   live than in the gate. A guard must not re-arm on the noise it waits out: before seating, print the trigger's hit rate per
   **fast** step from ledger spot history; above ~5% it is a switch, not a guard. After 24 h live, print the duty cycle. If it
   is 0, the bot is not running its test, and that is a finding, not a quiet day.
+
+## P5-01
+*CPI combo Frechet maker (MACRO-002, quant maker, cadence fast), hash 7c3462975d2841b0 (in the graveyard). Seated 12-09 01:56
+UTC as a Rookie ($2,500), retired by the PM 12-10 15:21 as a duplicate of its m1 P5-08 (pre-registered rule). CRO post-mortem
+2026-12-10 bell B, from data/fills, data/accounts/P5-01.json and P5-08.json in every ledger commit 12-09 21:25Z → 12-10 15:25Z
+(205 commits), the slow-tick snapshots 12-09 20:28Z → 12-10 13:16Z, the strategy and its m1 diff, `engine/runner.py:363–364`,
+`engine/broker.py` `process_resting`, pods/P5/decisions.jsonl:1/8/9/20, NOTES and `research/2026-12-10-nov-cpi-preprint.md`.*
+- **The book:** post-only quotes on KXCPICOMBO-26NOV cells 3c outside the Frechet band `[max(0, pH+pC−1), min(pH, pC)]` built
+  from KXCPI/KXCPICORE ladder mids, inside the combo's own spread. Seated as the parent the PM expected to post nothing
+  (`ladder()` drops a strike with no YES bid, and KXCPI T0.1 often had none). Whenever T0.1 showed its 1c bid, it quoted.
+- **What lost:** 1 fill. 12-09 21:43:55, NO 0102E (headline ≤ 0.1 and core exactly 0.2) ×1 @0.61 of a 20-lot bid. It settled YES
+  12-10 13:45 (headline −0.1, core 0.2): **−$0.61, no fees, the whole lifetime P&L.**
+- **Edge at fill vs realised:** booked +3.5c (fair-NO 64.5c = 1 − 0.985 × 0.36). Realised −61c. One coin carries no edge
+  evidence. Two things do. (a) Its own fair moved against the fill before the print: core T0.1/T0.2 went from 81/82 and 45/46 at the
+  fill to 81/82 and 42/43 by 11:44Z, so the cell's upper bound rose from 36.0 to 39.0 and the booked 3.5c shrank to ~0.5c on its
+  own model. (b) At the fill, three prices existed for the same number: ladder difference 36 (the bot's fair), combo book 36/44
+  (last 40), and the exact twin KXECONSTATCPICORE 0.2 at about 42 (preprint, 41/42 to 42/44 on 12-09/10). The bot's 39 offer was
+  the **cheapest YES on the event across three books**. The real print went *through* 39, because both bots set the 1-h fade at
+  21:43:55, and `adverse()` fades only on a YES print above the ask level. Whoever bought it paid more than 39 in the real market.
+- **Mechanism 1 (verified, the reason the test was void): the parent wins every tie.** From the 21:25Z commit to the fill,
+  P5-01 and P5-08 rested **the identical order**: 0102E:N buy 20 @0.61, q_ahead 0, the same placement ts (21:09:32). P5-08's
+  only change matters only when a ladder side is empty. With the 1c bid shown, the two are the same code. The runner processes
+  maker fills account by account, sorted by each account's oldest resting-order ts (`runner.py:364`). Equal ts keeps roster
+  order, and `print_left` lets a print fill the fund once. The print was 2–3 lots × `maker_print_fraction` 0.5 = 1–1.5. P5-01
+  took floor → 1, and P5-08 got floor(≤ 0.5) → 0. Sampling every 6th commit, the pair held identical orders on 0101B, 0102E,
+  0103E and 0104A in up to 16 of 34 samples. decisions.jsonl:9 kept the parent "so P5-08 is judged against an untouched
+  parent". That comparison could not exist: while the parent quoted, the child could only fill on prints the parent left over.
+- **Mechanism 2 (the strategy's own risk, one observation): a derived fair is not a price.** A difference of two ladder mids
+  (each 1c wide) sat 4–8c below the exact-value twin, and below the combo's own last trade, all night. Quoting "3c outside the
+  band" from the lowest of three estimates of one number puts the offer at the cheapest point on the event, where the taker who
+  arbitrages the twins lifts it first. P5's MACRO-007 scoring (NOTES 12-10 15:09) found the exact book closer than the ladder
+  on 5 of 8 core buckets.
+- **Fund check (verified in data/fills):** one other live parent/mutant pair quotes identical levels. **P4-02 and P4-07** (m1,
+  one change `sanity_pp`) held identical weather-bracket orders in up to 10 of 34 samples. Same-tick, same-price fills split
+  between them on 12-09: 18:36:45 CHI B40.5:N @0.64 (P4-02 20, P4-07 10), 21:09:32 NY B49.5:N @0.68 (P4-07 10, P4-02 3),
+  21:29:18 PHIL B54.5:N @0.57 (P4-02 20, P4-07 5), 23:29:34 NY B49.5:Y @0.28 (P4-02 20, P4-07 11). P4's plan "judge P4-02 vs
+  P4-07" (decisions.jsonl:14) compares fill counts that come from one shared print allocation. Read only the buckets where the
+  change (`sanity_pp` 0.25 → 0.45) made them quote differently. Cross-pod same-level overlaps also exist (P2-05/P4-07 AUS B70.5,
+  P3-04/P3-06 ETH). Those are independent strategies, so they are not a voided test, but they double one cell's exposure.
+  Filed `ops/requests/CRO-maker-priority.md`: priority is per account (its oldest order), not per order.
+- **The rule:** a mutant that quotes the same levels as its live parent is not a live experiment. The broker gives each print
+  to one account first, ties go to roster order, and the child sees only leftovers. Seat a mutant as a **replacement** and
+  retire the parent the same shift. If the comparison matters, run it in replay on the same snapshots. Keep both live only if
+  the change makes them quote different levels on most ticks, and then score only those ticks. Separately, before a maker
+  prices off a derived fair, print every direct market on the same number next to it. If the twin disagrees by more than the
+  quoting edge, quote outside **both**, or not at all.
