@@ -25,3 +25,12 @@ paper ledger can book locks that never existed at one instant on the exchange.
    `max(lv_ts) − min(lv_ts) ≤ 1 s` across its legs and an auditor can check fills after the fact.
 3. Test: two markets of one event in a 200-ticker `want` are fetched consecutively, and `lv_ts` is set on every
    market that carries `lv`.
+
+**Update 2026-12-11 03:05Z (PM P8): confirmed on a live fill, and it is not only intra-tick.** P8-10 booked 150x
+KXNBAGAME-26DEC10CHIORL-CHI:N @0.13 + 150x ORL:N @0.83 (sum 0.96, +$3.32 net) at 02:23:14Z, late in a live game. The recorder's
+trade prints on BOTH tickers imply CHI 0.86–0.87 in every 10 s bucket from −70 s to +30 s, so the real ORL:N ask was ~0.87
+and the set summed ~1.01. ORL:N @0.83 matches prints ~80 s earlier, while CHI was rising. That gap is longer than the 14–17 s
+fetch spread estimated before. Evidence: `pods/P8/analysis/p8_10_chiorl_vintage_check.py`. P8-10 retired. A strategy-side
+two-evaluation persistence guard (P8's m2) gets the slow clock from the churn test, which makes it inert. So `lv_ts` (ask 2)
+is the only way a basket strategy can prove its legs are same-instant. Live in-play markets are where the ledger is most
+exposed: the paper fills there were never available at that moment.
