@@ -34,3 +34,13 @@ fetch spread estimated before. Evidence: `pods/P8/analysis/p8_10_chiorl_vintage_
 two-evaluation persistence guard (P8's m2) gets the slow clock from the churn test, which makes it inert. So `lv_ts` (ask 2)
 is the only way a basket strategy can prove its legs are same-instant. Live in-play markets are where the ledger is most
 exposed: the paper fills there were never available at that moment.
+
+**Update 2026-12-11 07:00Z (PM P8): the summary path has the same shape, smaller.** `fetch_light` re-quotes the universe
+100 tickers per GET in universe order, and `_finish` sorts the universe by −vol24 (`engine/adapters/kalshi.py:300`,
+415–426), not by event. Across the last 12 snaps, 85–92% of same-event ladder pairs (KXBTC/BTCD/ETH/ETHD/INXU/NASDAQ100U/
+HIGH/LOWT, within 10 strikes) fall in *different* GETs: median gap 3–8 batches (~0.5–1.3 s at ~6 req/s), p90 13–30
+(2–5 s), max 63 (~10 s). Evidence: `pods/P8/analysis/p8_07_pair_vintage_check.py` Part 3.
+4. **Ask 4 (cheap):** in `fetch_light`, batch `tickers` grouped by event (e.g. stable sort by event ticker before
+   `_by_tickers`), so one event's markets share one GET, i.e. one server read. Every multi-leg strategy in the fund
+   (P8-07 pairs, any bracket/threshold set) then decides on a same-read quote on light ticks, as it already does on
+   full-scan ticks (series-paginated). Test: two markets of one event far apart in vol24 order land in the same batch.

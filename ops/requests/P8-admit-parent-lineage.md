@@ -29,3 +29,10 @@ records show every KXRT-AVE rung closes and expires 2026-12-21T15:00Z (the "Dec 
 wordings are the same instant for a Dec 18 release), so P8-08's dead guard is not carrying a broken lock. P8 dropped
 `p8_sweep_maker_m2.py` (recoverable from commit 64112a8) and keeps P8-08. The gate defect itself is unchanged and
 fund-wide: every pod's second evolution of one line will hit it.
+
+**Update 2026-12-11 07:00Z (PM P8): second instance.** `p8_ladder_order_m2.py` (one change on live P8-07 = `p8_ladder_order_m1.py`,
+whose parent P8-02 = `p8_ladder_order.py`) gets `REWORK … near-duplicate of strategies/p8_arb/p8_ladder_order.py (similarity 0.983)`
+with `--parent …_m1.py`, and flags m1 at 0.99 with `--parent` set to the grandparent. Hash 95ab6f4ee72bc926. P8 will not
+pad code to get under the threshold. Two of P8's three live lines (P8-07, P8-08) can no longer evolve until the
+roster-chain exemption lands. Related gate gap: `engine/sim.py:278` and `engine/replay.py:34` attach `lv` to every market,
+so a strategy that trades only on summary quotes gets 0 fills in every smoke world and replay.
