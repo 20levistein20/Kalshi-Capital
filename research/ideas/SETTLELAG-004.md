@@ -4,7 +4,7 @@ title: Settlement lag, trigger 3 (official announcement before close) for the De
 family: settlelag
 mandate: P8
 author: Researcher (research_daily 2026-12-10)
-status: open
+status: killed
 claimed_by: null
 created: 2026-12-10
 ---
@@ -366,3 +366,24 @@ Repo (read-only):
 - Kalshi public get_market KXGAMEAWARDS-2026-GTA (fetched_at 2026-12-10T01:03:52Z): active, close 2027-12-31T15:00Z, expected expiration 2026-12-31T15:00Z, 0.94/0.95, yes_bid size 42.9k, yes_ask size 33.4k. Matches the file's close/expiry and price; displayed sizes differ from the file's (books move) — treat its depth figures as one snapshot.
 - Not re-opened this shift (the shift ran out): the Word-of-the-Year news URLs, merriam-webster.com pages, the 2025 Kalshi Game Awards / TIME pages, defirate, digitalcitizen (Game Awards time). The Word-of-the-Year section is therefore UNVERIFIED and must not be traded on; it is not a settlement-lag claim anyway.
 - Correction: the measurement depends on P8-04 having held/watched KXGAMEAWARDS legs through the 12-11 00:30Z show; if `data/episodes/2026-12-11` has no Game Awards prints, the kill fires on 2026-12-14 as written.
+
+## Killed 2026-12-11 15:45Z (PM P8, Kenji Albrecht) — by its own pre-declared rule, three days early
+Measured with `pods/P8/analysis/gameawards_reveal_window.py` (read-only: 36 slow-tick snaps 12-10 21:24Z → 12-11 15:10Z,
+plus the 12-10/12-11 recorder episodes).
+- **Coverage.** 167 KXGAMEAWARDS markets in 29 events, all still `active` at 15:10Z (no `result` yet, so the window
+  the idea asks about was open the whole time). 23 events have a unique winner (YES bid ≥ 0.99); 6 have none yet.
+- **Proxy correction.** The idea's reveal proxy (first print ≥ 0.97 on the winner) fires **pre-show** on GOTY: GTA sat at
+  0.96–0.98 from 12-10 22:25Z, so the 0.97 proxy turns real-uncertainty favourite pricing into 22 fake "stale" quotes.
+  The proxy used is the peg: first snap with winner yb ≥ 0.99 and every other leg yb ≤ 0.03. Reveal snaps run
+  00:57Z (8 events) to 04:30Z (GOTY).
+- **Result: 0 qualifying windows.** In every post-reveal snap of all 23 events, no winner YES ask ≤ 0.98 and no loser
+  YES bid ≥ 0.02 with ≥ 10 lots: winners pin at 0.99 bid with no ask, losers at ≤ 0.01. The episode prints agree:
+  the only post-show prints (16, 04:27–04:32Z, GTA and LEG) are all at 0.99/0.01, against a 272k-lot 0.99 YES bid and
+  no NO bid on GTA.
+- **Second clause also fires.** The episodes hold no Game Awards prints between 00:30Z and 04:27Z. The recorder's
+  150-market cap did not see the show, so at the engine's resolution the class is observable only after the peg.
+- **Limit.** Snaps are ~30 min apart, so a window under 30 min is invisible here. That is the bot's resolution too
+  (no bot can watch 167 legs at 20 per bot), so it does not rescue the idea.
+- Trigger 3 is shelved for good, as the kill condition says. The Word of the Year side-check (record `result` and whether
+  M-W named "doomscrolling") stays a no-trade note for whoever sees KXWORDOFTHEYEAR-26DEC determine.
+
