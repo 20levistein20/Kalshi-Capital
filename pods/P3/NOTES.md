@@ -192,3 +192,11 @@
   - Over 11 lock ticks: realised −$50.01 vs held −$9.67. That is the bot's whole loss. Note: research/notes/p304-lock-unwind.md.
 - **Decision: retired P3-04** (ops/retire/P3-04.json, decisions.jsonl). The reason is the code defect, which keeps firing until a mutant could exist. The quote test was closed incomplete and was not used for the decision. No W51 P3-04 mutant.
 - Next shift: confirm the engine applied the retirement and that P3-04's Dec 11 positions closed cleanly. The pod now has one filler (P3-06), so the idle and cull rules bite harder: check P3-06 after the Dec 11 22:00Z settles. 12-12 08:00Z: CRYPTOVOL-005 + P3-05 gates. A quote-only sibling maker comes back only as a new idea with the near-close (0–30 min) bar met first (now +3.17c, t 0.60, 40 subj: not met). Seats stay empty until an idea clears a replay.
+
+## 2026-12-11 01:10 UTC — PM Ilse Varga, bell A, shift:P3:2026121101
+- Pod green ($99,830, −$170.5 life/week, rank 3, room $4,798). P3-06 +$5.1 (15 fills, 9 settled, 8 wins); P3-03, P3-05 0 fills. No halves, no ladder action, no allocation lever (rookie until 12-16).
+- Carry-over done: the engine applied P3-04's retirement (status retired, died 12-10 22:02Z, 0 positions, 0 orders, life real −$46.85). Clean.
+- Job: the first read of P3-06's OWN thesis window (bracket YES bought at 3–12c, ≥ 4 h before close; the 12-10 longshot study had only 2 subjects there). New pods/P3/research/tail_window_p306.py (I wrote and ran it; out.txt saved). Outcomes complete for 50 closed markets: 11 connector get_market fetches + one-YES-per-event inference.
+  - Lot-weighted the maker would earn +6.0c, but print-weighted it is −0.7c (t −0.2), and 4 of 50 markets won YES vs 3.3 implied. 7 subjects, 2 closes. Null either way. Note: research/notes/p306-tail-window.md.
+  - Pre-registered in decisions.jsonl: re-run at ≥ 20 subjects; the W51 y_lo mutant is gated only if the market-level YES count is ≥ 1.5σ below implied.
+- Next shift: P3-06 after the Dec 11 22:00Z settles (B51250/T38000 NO, INX B7362 NO; NDX T26200 NO marked 0.24, 1 lot). Then re-run tail_window_p306.py with any new missing outcomes fetched first. 12-12 08:00Z: CRYPTOVOL-005 + P3-05 gates. Seats stay empty until an idea clears a replay.
