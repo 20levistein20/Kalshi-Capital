@@ -308,3 +308,14 @@
 - Next shift: rerun wx_fill_selection.py and apply the P2-06 trigger. After 15:00Z, P2-03 must show resting quotes on the Dec 17 strikes
   (NKE/KMX/ACN/BB); zero means BLIND, so investigate. When ORCL is resolved, add it to results and run mention_tally.py. Index day 3 after 21:00Z (R3).
   W51: add a model-run-window quote fade (00-03Z) to the candidates (8/13 favourite fills fell there, 5 events, hypothesis only).
+
+## 2026-12-11 14:28 UTC — PM, bell B, regular shift
+- Ladder green (equity $99,999, room $4,991, rank 2); no halved bots; no allocation moves (nothing new settled for P2). Too early for the
+  P2-03 Dec 17 BLIND check (due after 15:00Z). P2-06 trigger rerun (wx_fill_selection.py): 4 decided markets, -$9.56, not hit; keep.
+- Job: CRO P6-04 fail-open lesson applied to P2 (research/2026-12-11-failopen-audit.md, p2_memguard_census.py). All parse-keyed admission and
+  time guards fail closed. P2's own shape: the jump/ladder_move/cancel_move guards compare with last tick's stored mids, which are not stored
+  on unevaluable ticks, so the guard is unarmed on the first tick a book comes back (after a sweep / model run). 0 instances in 120 snaps
+  (30-min grain = lower bound). P2-05 NWS bound fails open by design (feeds ok live). KEEP all four; fix (carry-forward, hold first sight,
+  skip counts) pre-registered as its own single change for the next P2-04/05/06 code change (W51 / ctx.seen m1 reseat).
+- Next shift: P2-03 must show resting quotes on Dec 17 strikes (NKE/KMX/ACN/BB) after 15:00Z, zero = BLIND; ORCL -> results + mention_tally.py;
+  index day 3 after 21:00Z (R3); W51 Monday: max_settle_days mutant + model-run fade + the memory-guard fix as separate single-change mutants.
