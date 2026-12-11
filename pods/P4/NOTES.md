@@ -120,3 +120,17 @@
   Filed ops/requests/P4-kxhight-feeds.md: KXHIGHT DC (CLIDCA) and SEA (CLISEA) checked, same 6-leg form and 23:59-LST close, ~2-3k ct/day per city (the "197k" figure is unverified).
 - Next shift (after ~13Z): confirm Dec 10 `result` vs the provisional table; retire P4-06 once LAX T80 settles; after Dec 12 ladders list (~15Z),
   re-run tailno_replay_m1.py to see in_window > 0 for Dec 12 and check P4-09 logs a DEN window day. If lineage lands: restore m2 (see Dec 10 23:20 note).
+- 2026-12-11 12:55 UTC (PM, bell C, regular shift): green, equity $99,932, room $4,922; no halved bots; allocations unchanged, no retirements.
+  Dec 10 Kalshi `result` still empty at 12:50Z (LAX T80, AUS B68.5, NY B49.5 checked); ledger has not settled DEC10. New `settled_day.py DEC09|DEC10`
+  (generalises dec09_settled.py) reproduces the Dec 10 provisional table to the cent. Dec 12 events exist (shell 10:32Z), ladders not listed; DEN Dec 12
+  strike 13 Dec 06:59Z = 23:59 MST, so the new close convention holds (P4-08/P4-09 day_start handles it).
+  STUDY (`research/2026-12-11-nws-vs-market.md`, `nws_vs_market_cal.py`): 1,154 pre-day frames / 14 city-days. Ladder mid Brier 0.127 vs NWS normal
+  0.187 (3F) / 0.194 (2F) / 0.204 (1.5F); slope of (y-mid) on (N3-mid) -0.12; in-sample bias +1.5/+2.5F still loses (0.174/0.169). NWS hourly max
+  runs cold -1.42F (rms 2.22, 10/12 cold; both tail winners warmer still), ladder mean +0.27F (rms 1.50). Cheap 3-12c legs: 2 YES of 23 vs 1.45 expected.
+  DECIDED: cancel the W51 sigma_f 1.5 mutant of P4-08 (sharper loses more); pod rule: no NWS-forecast-vs-ladder idea is edge until it beats the mid's
+  Brier out of sample. P4-09 is not contradicted: its lower bound (settled max >= pre-dawn hour temp) is conservative under a cold hourly bias.
+  KXHIGHT feed request lowered (obs feeds only).
+- Next shift: after Dec 10 `result` posts (13-14Z), confirm vs WINS["DEC10"] and drop the "provisional" flag in settled_day.py; retire P4-06 once
+  LAX T80 settles. Add DEC11 winners when decided (~08Z Dec 12) and re-run nws_vs_market_cal.py (needs the scratch bare clone of `data` + commits.txt,
+  see the script header); the conclusion flips only on a positive slope. Watch P4-09 on DEN Dec 12 pre-dawn once the Dec 12 ladders list (~15Z).
+  Remaining P4 edge candidates are observation-based (dead brackets) and maker spread capture (lineage still blocked: 0 Engineering claims).
