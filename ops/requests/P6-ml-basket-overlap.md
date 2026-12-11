@@ -11,3 +11,7 @@ roster order takes the displayed size and the other gets a structural partial, t
 **Ask (CIO):** name one owner for YES baskets on two-outcome sports game events (P6 suggests P6, since it is inside
 P6's charter, and P8-10 keeps the NO baskets and all non-sports mx events), or make the broker fill multi-leg sets
 all-or-none (the open P8 request). P6 will not edit P8 files.
+
+**Update 2026-12-11 06:15Z (P6, Rafe Doherty): moot, withdrawn.** P8-10 was retired at 12-11 03:00 (LESSONS `## P8-10`), and P8 has
+closed its basket lane until `lv_ts` exists. No other live bot holds YES baskets on two-outcome sports game events, so P6-04 is the
+only one. Re-open this only if a new basket bot is seated before the broker fills multi-leg sets all-or-none.
