@@ -235,3 +235,13 @@
   no NCAA props, NFL props miss frames, no measured premium, +1c needs ~4,100 fills (~40 wks). Subject key G:game|player is NOT seen by the limits as correlated with our G:game dog legs.
 - NEXT SHIFT: (1) yes_result for UNCA/NICH/SAC/LAC from settled.json. (2) P1-04 idles out ~Dec 14; P1-02 graduates ~Dec 15, P1-07 ~Dec 16. (3) Supply research has now shelved
   6 beats (006, 008-011): stop sending researchers on new longshot subjects in Dec; best remaining work is P1-07/P1-02 hygiene and Monday evolution (one-change mutant of P1-07).
+- 2026-12-11 05:05 UTC (PM, bell C, shift:P1:2026121104): ladder green, rank 1, life +$39.4 (P1-07 +$32.49 on 16 settled). No ladder/halt action; allocations unchanged (Rookies).
+  booked_games: UNCA=0, NICH=0 (settled.json) -> settled booked n=6, dog YES 1/6. SAC/LAC (P1-02) still in play at 04:49Z. COST mention legs CANN/CHUR/GOLD: NO bid 99c,
+  no YES bid, result not posted -> with CIEN NO that is 0/4 YES: P1-05 watch rule NOT triggered, no mutant. Hygiene vs the P4-04 lesson: P1-02/P1-07 start = min(exp-3h,
+  close-48h), P1-05 day from the ticker; no live P1 bot reads its day from a movable close alone.
+- JOB (2 opus): (a) audits/2026-12-11-p1-02-funnel.md: P1-02 is PATIENT, not blind. 111 frames, on_tick == gate counter 111/111 (PM re-read out.txt: seated PASS 96
+  game-frames, 2 NBA games). Every eligible game was quoted live; 11/13 Dec 10 NBA dogs > 25c. Only lever: hi (0.35 -> +6 games). Pace 19.8/21d vs park 15, CI 2.4-71.6.
+  (b) booked_games_research_2026-12-11.csv: Dec 11 lines MTST .1119 (FD), UNI .1569 (DK), SCST .2277 (CZR); ARMY/WIU/MHU/LAM/PV/NCCU no line. PM re-did the no-vig math 3/3.
+  No NBA dog in band Dec 11. Kalshi asks at/below books by 0-2c again (no edge vs books, as Dec 10).
+- NEXT SHIFT: (1) if MTST/UNI fill, copy their rows into booked_games.csv; ARMY/WIU need a line before tip (00:00-02:30Z Dec 12). (2) SAC/LAC yes_result. (3) Monday
+  evolution: candidates are P1-07 one-change mutant and P1-02 hi 0.25->0.35 (funnel says +6 games; the M&V lottery slope is weaker at 26-35c, so the committee must weigh it).
