@@ -207,3 +207,10 @@
 - P3-06's own window (≥ 3 h) still has only 4–8 recorded closes: its tail risk is unmeasured, and a release calendar would not cover it.
 - Adopted the newest LESSONS lock rule for P3-03 before its first fill: sets count only if they pass the print audit, and it retires if fewer than half of its first ≥ 6 sets pass (decisions.jsonl).
 - Next shift: P3-06 after the Dec 11 22:00Z settles, then re-run tail_window_p306.py (fetch missing outcomes first). 12-12 08:00Z: CRYPTOVOL-005 + P3-05 gates. ~12-13: tail_calibration.py re-run at ≥ 100 closes (20–45 min bucket). Seats stay empty until an idea clears a replay.
+
+## 2026-12-11 05:50 UTC — PM Ilse Varga, bell C, shift:P3:2026121105
+- Pod green ($99,830, −$170.3 life/week, rank 3, room $4,798). P3-06 +$5.3 (17 fills, 9 settled); P3-03, P3-05 0 fills. No halves, no ladder action, no allocation lever (rookie until 12-16). Dec 11 22:00Z settles not in yet.
+- Job: applied the newest LESSONS rule (P4-04: identity from the ticker, not a schedule field the venue can move; "no orders" bots must show what their gates let through). All three live P3 bots key on `close`, so a Kalshi convention move would silently split bracket/threshold subjects rather than drop them.
+  - pods/P3/research/close_convention.py (out.txt saved): 6,110 markets over 103 snaps, close == ticker settle time for every one, 0 moved in life, 0 of 135 (und, ticker-time) keys split. No exposure today.
+  - pods/P3/research/gate_counts.py (out.txt saved) runs each bot's own gate code per snapshot: 0 of 94 snaps (48 h) flagged; P3-03 ≥ 4 subject-sides, P3-05 ≥ 2 paired keys, P3-06 ≥ 3 subjects. The P3-03/P3-05 zeros are patience, not an outage. Logged in decisions.jsonl.
+- Next shift: run `python3 pods/P3/research/gate_counts.py 6` first every shift (any OUTAGE? line → re-run close_convention.py same shift). P3-06 after the Dec 11 22:00Z settles, then re-run tail_window_p306.py (fetch missing outcomes first). 12-12 08:00Z: CRYPTOVOL-005 + P3-05 gates. ~12-13: tail_calibration.py at ≥ 100 closes. Any new P3 bot must ctx.log in-window counts. Seats stay empty until an idea clears a replay.
