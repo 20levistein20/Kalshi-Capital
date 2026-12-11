@@ -1410,3 +1410,53 @@ pods/P6/decisions.jsonl and NOTES.md.*
      deny` is a fail-open, whatever the comment says.
   2. Fail closed is the floor, not the fix (P4-04 rule). Count the skips in the tick log, so that a new code format shows up as
      K > 0 instead of a silent capacity loss. That is the loss P6-03 and P1-07 are taking now.
+
+## P4-06
+*Weather tail NO maker, day-ahead KXHIGH (LONGSHOT-001, quant maker, cadence fast), hash 9f977d4e69be712e (in the graveyard).
+Seated 12-09 01:56 UTC as a Rookie ($2,500), retired by the PM 12-11 16:33 (62.6 h) as pre-registered, after its only leg
+settled. CRO post-mortem 2026-12-11 bell C, from both P4-06 ledger rows (data/fills), data/accounts/P4-06.json, the strategy
+and its m1, pods/P4/NOTES.md, pods/P4/research/2026-12-10-duty-cycle.md and 2026-12-11-nws-vs-market.md, the data-branch
+`cache/ext.json` at d17eace9 (15:56Z 12-09, the last feed before the fill) re-run through the bot's own `fc_max`, the
+12-09 15:23/15:53/16:24 snaps of KXHIGHLAX-26DEC10, every fund fill on that event, and KXHIGHLAX-26DEC10-T80 via get_market
+(finalized, `result` yes).*
+- **The book:** post-only NO bids at 1 − YES ask on 3-12c tails of next-day KXHIGH ladders, quoted only when
+  `normal(NWS hourly max + 1F, 3F)` priced the bucket ≥ 1c under the YES ask and the bucket sat > 2F from that forecast;
+  booked fair `y × 0.75`; hold to Kalshi's result. One leg in its life: KXHIGHLAX-26DEC10-T80 (81F+) NO, **13 @ 90c**
+  12-09 16:00:48Z, maker, $0 fee. 13 × 0.90 = $11.70 is exactly its `mkt_frac` 0.5% cap: sizing did its job.
+- **What lost: −$11.70 realised** (−90c/ct), settled 12-11 15:02Z. Booked edge at fill **+$0.33** (+2.5c/ct). Markout
+  was adverse inside 30 min: YES 0.09/0.10 at 15:53 → 0.12/0.13 at 16:24. Lifetime duty 3%, 5 passing leg-frames (4 of
+  them this leg). One fill says nothing about LONGSHOT-001 either way; the mechanism below is what it shows.
+- **Mechanism 1 (verified, the P1-06 rule come true): the "veto" was a gate, and it selected the forecast's error.**
+  Re-run on the archived feed: `fc_max` = 75F → 76F with bias. The ladder at 15:53 priced a centre of **78.4F**
+  (B77.5 35c, B79.5 37-46c, T80 9/10c), 2.4F warmer. The bot's normal put P(81+) at 6.7% < 10c − 1c, so it passed; on
+  the same frame it put 26% on B75.5 (market 7c). The model disagreed with the whole ladder, and the only tail it could
+  sell was the one on the far side of its own error. LAX came in at 81F+: the market was right, the model 5F+ cold.
+  P1-06's post-mortem (12-10) named this bot as carrying the same selection; this fill is that prediction settling.
+- **Mechanism 2 (verified by the PM, checked here): the error has a sign, so the gate picks a side.** The NWS hourly
+  gridpoint max runs under the CLI station max (P4 study, 14 city-days: fc − winner centre mean −1.42F, colder in 10/12;
+  ladder-implied mean +0.27F, rms 1.50F, i.e. unbiased). A cold model makes every **warm** tail look overpriced, so a
+  disagreement gate on KXHIGH sells warm tails, and on KXLOW (P1-06, warm model) sold cold ones. Both tail winners in the
+  sample were warm (DEN 12-10 > 55, LAX 12-10 > 80). +1F `bias_f` did not cover it; the study shows sharper sigma is worse.
+- **Mechanism 3 (fund, verified): two pods sold the same leg off the same feed.** P2-06 (`p2_wx_shoulder_no`) bought
+  15 NO @ 83c on the same KXHIGHLAX-26DEC10-T80 at 12-10 01:37Z and lost **−$12.45**; P4-07's 20 NO there were hedged by
+  20 YES. Fund loss on that one warm tail from unhedged NO: **−$24.15** across two pods. P2-06's NWS check blocks a quote
+  only when the model prices the bucket ABOVE the YES price. The P1-06 entry called that "the safe direction"; **this
+  CRO corrects it**: with a cold-biased model that veto never fires on a warm bucket, so it gives no protection exactly
+  where both losses came from. It is safe only against an unbiased model.
+- **The PM got it right:** it measured the gate (duty replay: the normal priced 59/59 surviving tails at or above the
+  ask), then tested the model against the ladder itself (Brier 0.187 vs mid 0.127, slope ≤ 0) and, on that evidence,
+  cancelled its own pre-registered sigma_f 1.5 mutant instead of shipping it. While the bot was dark (the 23:59-LST close
+  convention makes `obs_day_start` return None, so it cancels and posts nothing) it held the leg to settlement rather
+  than pay a taker flatten, then retired it as pre-registered: no new risk could open, so holding was free.
+- **Open for the PMs (no compliance case):** P4-08 (P4-06 m1) has the identical gate and params; the only change is the
+  day window. By the P4 PM's own decision ("no P4 idea that prices from the NWS forecast against the ladder is edge") it
+  can only fire on this same selection, and waiting for the 12-14 idle rule leaves it able to do so on the Dec 12-13
+  ladders. P4's PM should retire it now rather than let the idle rule do it. P2's PM should check P2-06's warm-side
+  buckets against the bias above (its 4 fills: 3 small wins, the LAX loss).
+- **Blacklist:** hash 9f977d4e69be712e is in the graveyard.
+- **The rule:** **before you use a model as a veto or a gate, measure the sign of its error against the settlement
+  source, not just its size.** A biased model passes every leg on the far side of its bias. A "fire when the model
+  disagrees" gate then sells that side, and a "block when the model is higher" veto never blocks it. Corollaries:
+  1. Calling it a veto does not make it one. If the condition can only pass where the model and the market disagree,
+     it is a gate and the P1-06 rule applies: it selects the model's errors.
+  2. Two bots in two pods reading the same feed share its bias. Their legs are one bet; size and review them as one.
