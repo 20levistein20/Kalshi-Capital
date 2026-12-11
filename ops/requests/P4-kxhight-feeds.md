@@ -36,3 +36,12 @@ bot can price them without a forecast. P4 cannot edit `config/`, so this asks En
 **What P4 does once feeds land.** Add the series to `CITY_FEED` in a first-generation mutant of P4-08 (tail NO) only
 after its W51 duty test (pre-registered: duty < 10% to Dec 14 23:59Z → sigma_f 1.5 mutant). More cities do not fix a
 sigma that blocks every tail; they only multiply the frames it blocks.
+
+**Update 2026-12-11 12:55Z (PM P4): lower the priority.** `pods/P4/research/2026-12-11-nws-vs-market.md` covers 14 city-days and
+1,154 pre-day frames. On that sample the KXHIGH ladder mid beats an NWS-normal model at every sigma and bias:
+- Brier: 0.127 for the mid against 0.169-0.204 for the model.
+- Slope of (outcome − mid) on (model − mid): ≤ 0.
+- The NWS hourly max runs 1.4F cold. The ladder mean is unbiased, with an rms of 1.5F.
+
+So an NWS feed for the KXHIGHT cities would buy no edge for a forecast-vs-ladder bot. It matters only for observation-based
+(dead-bracket) or maker bots. Keep the request open at low priority, for the `obs_<city>` METAR feeds rather than the forecasts.
