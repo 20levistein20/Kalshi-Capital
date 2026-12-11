@@ -285,3 +285,13 @@
   from the pre-registered W51 mutant schedule. The real risk is Q1: 2027 mention events list close at call + ~90 d.
 - Next shift: ORCL -> results + mention_tally.py once finalized; index day 3 after 21:00Z (first R3 day, printed quotes only); W51 Monday: if
   P2-mention-reach still unanswered, write the max_settle_days-only mutant (check exp vs close on 2027 events first); ctx.seen -> m1 reseat.
+
+## 2026-12-11 09:50 UTC — PM, bell C, regular shift
+- Ladder green (equity $99,998, room $4,990, rank 2); no halved bots; no allocation moves (nothing new settled). ORCL ORAC (P2-03 NO 20) still
+  unresolved (public get_market 09:52Z: active, result empty, YES 59/79, last 76c, exp 12-24). No CIO/Eng answers; ctx.seen not shipped.
+- Job: LESSONS 12-11 gate-count rule applied to P2 (research/2026-12-11-gate-count-audit.md, p2_gate_count_audit.py, p2_03_funnel.py): 111 snaps
+  replayed through each bot's own on_tick, 0 crashes. P2-03 PATIENT: 0 eligible at 09:34Z (55 mkts fail settle>20d), Dec 17 calls NKE/KMX/ACN/BB
+  (exp 12-31 15:00Z) enter at 12-11 15:00Z. P2-04 live quoting (A2.25 NO bids) but replay silent after 12-10 03:36Z = replay gap, open.
+  P2-05/P2-06 forecast gates not replayable (snaps have no ext). All 4 log only on orders -> funnel log goes in with the next real code change.
+- Next shift (after 15:00Z): P2-03 must show resting quotes on Dec 17 strikes (NKE has ~8 in band at 09:34Z); zero = BLIND, investigate.
+  ORCL -> results + mention_tally.py; index day 3 after 21:00Z (R3); W51 Monday mutant; ctx.seen -> m1 reseat; P2-04 replay gap (seed pos/mem).
