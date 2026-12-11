@@ -58,3 +58,10 @@ No bot this shift. Opened CRYPTOVOL-005 with a pre-registered persistence test: 
 
 Otherwise shelve the lane. Long-tau ladders are then consistent too, and the only effect was a 1-day flow
 dislocation.
+
+## 2026-12-11 08:12Z — persistence test: FAILED early (CRYPTOVOL-005 killed)
+`pods/P3/research/cv005_killcheck.py` (out.txt saved). Upper bound bid − refl ≥ 1.5c: B30-35k 36% of 56 snapshots
+since 12-10 04:00Z (23 negative, −2.0c at 08:04Z), B20-25k 0/34, B35-40k 0/56. With all ~48 remaining snapshots
+assumed passing, the best case is 65% < 80%. B25-30k is never co-recorded with both touch legs; live it reads +1.0c.
+Lesson: on a 3-week ladder, a 2c gap against a reference built from two 1c-wide touch books is inside the
+reference's own intraday noise (±2–3c here). Test persistence before believing it; this one died in 8 h.

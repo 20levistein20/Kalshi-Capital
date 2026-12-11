@@ -4,7 +4,7 @@ title: Year-end BTC ladder vs its touch siblings — sell KXBTCY brackets whose 
 family: cryptovol
 mandate: P3
 author: PM P3 (Ilse Varga), 2026-12-10
-status: open
+status: killed
 claimed_by: null
 created: 2026-12-10
 ---
@@ -54,3 +54,17 @@ Otherwise set `status: killed`: "long-tau ladders consistent; one flow dislocati
 - KXBTCMINY event and rules (BRTI touch at any time before Jan 1 12:00am ET; early resolution on a cross), read the same way: https://kalshi.com/markets/kxbtcminy/how-low-will-bitcoin-fall-this-year/kxbtcminy-27jan01
 - Settlement index named in both rules: https://www.cfbenchmarks.com/data/indices/BRTI
 - Study: research/notes/year-ladder-touch.md, pods/P3/research/year_ladder_touch.py (+ .out.txt)
+
+## Killed 2026-12-11 08:12Z (PM P3, Ilse Varga) — by its own pre-declared rule, a day early
+"Long-tau ladders consistent; one flow dislocation." The 12-12 08:00Z test needs one bracket with
+bid − max(reflection, DVOL-lognormal) >= +1.5c in >= 80% of snapshots after 12-10 04:00Z. bid − reflection alone
+is an upper bound on that, and even if every one of the ~48 snapshots left before the deadline passed, no bracket
+can reach 80% (pods/P3/research/cv005_killcheck.py, out.txt saved):
+- B30-35k: 20 of 56 snapshots pass (36%); 23 are negative; last pass 12-11 05:00Z, now −2.0c; best case 65%.
+- B20-25k: 0 of 34 (best case 59%). B35-40k: 0 of 56, 51 negative (best case 46%).
+- B25-30k: its touch25/touch30 legs never co-occur in the 108 engine snapshots, so a bot could not see its
+  reference. Live connector read 08:11Z: bid 2.0c vs reflection 1.0c = +1.0c, below the bar.
+The 12-10 "+2.1 to +2.5c" sat inside the reference's own swing: reflection moved 3.25c → 6.0c and bid − refl went
+from −1.9c to +3.4c and back within 6 h on 12-11, with no news. KXBTCMINY's rules_secondary also describes a
+20%-trimmed-mean resolution value next to the touch language, so reflection carries a rules risk as well.
+Not re-opened unless a monthly terminal ladder is listed (the annual series cannot give 50 trades anyway).
