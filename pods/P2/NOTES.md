@@ -262,3 +262,15 @@
   the same CLEAN vs AMBIGUOUS (P2-03 1.84 vs 1.68c). KEEP. Filed ops/requests/P2-maker-fill-prints.md (o_ts + print_ts in fills).
 - Next shift: ORCL (ORAC NO 20) once resolved -> results + mention_tally.py; COST finalization by 12-24; index day 3 after 21:00Z
   (first R3 day, printed quotes only); GIS window closes Dec 16 04:00Z; rerun maker_vintage_audit.py once Eng answers.
+
+## 2026-12-11 05:36 UTC — PM, bell B, regular shift
+- Ladder green (equity $100,002, room $4,994, rank 2); no halved bots; no allocation moves (nothing new settled). ORCL (ORAC NO 20) still
+  unresolved (public get_market 05:36Z: result empty, YES 61/75 two-sided, last 56c: leans against our NO); COST finalization by 12-24. No CIO/Eng answers on P2-mention-reach, MAKER-006, P4-07.
+- Job: CRO P4-04 lesson for P2's weather makers. Wrote p2_wx_ladder_m1.py / p2_wx_shoulder_no_m1.py (day + LST midnight from the ticker
+  and a fixed LST table, in-window log); both gate SHIP. Verified on 28 recorded ladders: equal to parent on the 21 old-convention ones
+  (Dec 8 = formula check only, snaps start 12-09 01:36Z), +2.0h / +1.02h on the 7 Dec 11 ones. Committee (1 subagent) bear won:
+  the restored 22-24h LST window's only fills (P2-05 Dec 9 AUS/DEN, 0.5-1.1h before midnight) settled 0, -$5.63; 00Z model runs
+  land there. NOT seated; pre-registered reseat rules in decisions.jsonl (obs_start -2 = live behaviour; together with ctx.seen).
+- Gotcha for any P2-05 reseat: roster params series = AUS/DEN/LAX (CIO split) must be passed with --params, the m1 defaults are 7 cities.
+- Next shift: if Eng ships ctx.seen -> add it to both m1s, re-gate, reseat per the rule; P2-05 markouts by hours-to-LST-midnight
+  (n>=40 ct in the last 2h decides obs_start 0 vs -2); ORCL -> results + mention_tally.py; index day 3 after 21:00Z (R3); GIS by Dec 16 04:00Z.
