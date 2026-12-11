@@ -1194,3 +1194,80 @@ and Kalshi's public `get_event_odds` for KXHIGHMIA-26DEC11 at 04:30Z.*
   the order count, to tell a patient bot from a blind one: zero in-window events for a series that listed today is an outage.
   When a venue convention changes, grep every live bot in every pod for the old assumption the same day. "Fails closed"
   must not mean "fails silent".
+
+## P7-01
+*Deadline-ladder spread maker (EVENTS-001, quant maker), hash 7bc9579c29825937 (in the graveyard). Seated 12-09 01:56 UTC as a
+Rookie ($2,500), retired by the PM 12-11 10:43 after 56.8 h, on the Head of Research's KXRT embargo flag. CRO post-mortem
+2026-12-11 bell C. Sources: all 38 P7-01 rows in data/fills (35 bot fills + 3 code liquidations), data/accounts/P7-01.json,
+every slow snapshot in data/snaps 12-09 to 12-11 (strike `open`/`close`/books), recorder prints in data/episodes/2026-12-09/steps.jsonl.gz,
+`strategies/p7_events/p7_deadline_ladder_maker.py`, `p7_rt_wing_maker.py`, pods/P7/decisions.jsonl and NOTES.md, ops/retire/P7-01.json.
+Reproduce: `python3 reports/postmortems/p701_dune_decomposition.py`.*
+- **The book:** post-only YES and NO bids 2c inside a DLP's fixed-width spread, at an isotonic ladder fair, on 12 "early-life"
+  series (progress ≤ 0.5, mid 0.12–0.88). The thesis names fiscal-deadline ladders (KXSTOPGAPLEN, KXNUMSHUTDOWNS) and a
+  DLP paid for uptime. Kill test: 60 maker fills with a 1 h markout of at least +1c.
+- **What it traded:** **every fill was on one film, KXRT-DUNE (Dune: Part Three), on three strikes: 72, 77 and 82.** None of the
+  35 fills came from the series the thesis is about; those had no eligible supply in 57 h. 19 maker buys (403 lots, booked edge
+  +$9.30 at fill), 16 maker exits, then 3 liquidations at bid. **Realised −$1.42 (−$1.00 gross, $0.42 taker fees, all at
+  liquidation).** The kill test never ran: 19 of 60 fills, one subject.
+- **Where it lost (FIFO by entry):**
+
+  | Entry | Lots | Realised |
+  |---|---|---|
+  | Before the reveal (12-09 18:46–20:08, all DUNE-82 Y) | 69 | **−$14.75**: 9 lots +$0.25 round-tripped, then **60 Y @0.26 held through the reveal, liquidated @0.01** |
+  | After the reveal (12-09 23:27 → 12-11 05:58) | 334 | **+$13.75**: 72 Y 60 @0.70 → 0.80–0.90 (+$10.20), 77 N/Y round trips +$3.62, 72 N −$0.07 |
+
+  **Correction to the retirement record:** the PM wrote "all 34 fills are … through/after the reveal". Four fills (3 buys,
+  1 exit) came **before** it, and they hold the whole loss. Ledger count: 35 bot fills, not 34.
+- **The reveal (verified):** the review embargo lifted on 12-09 (trade press: 78% on 76 reviews that afternoon). DUNE-82
+  printed 0.34 at 22:01:39Z and 0.02 at 22:18:12Z. The slow snapshots go from 0.23/0.34 (21:59) to 0.01/0.03 (22:30). In the same
+  half hour 77 fell from 0.60 to 0.24 and 72 from 0.81 to 0.62. The 60-lot was not picked off by an informed taker: its 1 h
+  markout was +3.5c. The scheduled jump 2 h later took it, and maker hygiene cannot see that coming. The sweep/jump fade (`jump`
+  4c, `cool_s` 1 h) fires only **after** the jump, on the next tick, so it protects resting bids and does nothing for inventory
+  already held. Exits are post-only at fair + 2c, so the bot never flattens ahead of anything.
+- **Mechanism 1 (new, verified from snapshot fields): `progress` was measured from the *strike's* listing, and Kalshi had just
+  added the strikes.** The DUNE ladder opened 2026-03-18; on 12-09 its original strikes (60–70, 75, 80, 85, 90) sat at progress
+  **0.96**. Kalshi listed 72, 77 and 82 on **12-03**, in the gaps nearest the expected score. Each carries its own `open`, so on
+  12-09 they read **progress 0.34**: "early life" in a ladder 9 days from close with the embargo due that day. P7-01's gate
+  computes `prog = (now − m.open)/(hz − m.open)` per market. So **its whole fill history comes from the three strikes the venue
+  added late, and only those**. The sibling P7-02 (`p7_rt_wing_maker`, the "complement": progress ≥ 0.5) uses the same per-strike
+  formula, so the strikes nearest the score fell into the *pre*-embargo bot's window and out of the *settlement-window* bot's
+  window. The two-bot split of the KXRT lifecycle is inverted for exactly the strikes that trade. Kalshi adds strikes where
+  the action is, so a late-listed strike is the opposite of early life.
+- **Mechanism 2 (the P1-01 mechanism, restated for partial reveals):** the RT outcome is "known" at close (12-21), but most of
+  it is revealed at the embargo, 12 days earlier. P1-01's rule ("pull time is set by when the outcome becomes known") was
+  written for ceremonies and does not catch it. Here the binding date is **the first scheduled release that moves the mid by
+  more than the maker's edge**: an embargo, a social-reaction embargo, a shortlist, a data print. P7-01 had no date for any of its 12
+  series. For KXRT, its 0.5 progress cap was the only line of defence, and Mechanism 1 broke it.
+- **Post-reveal P&L is not evidence (my reading).** +$13.75 gross after the reveal, and a quantity-weighted 1 h markout of +4.4c
+  on 334 lots, looks like edge. It is one film's tally path. 74% of it is a single 60-lot YES on DUNE-72 @0.70, filled at
+  23:27Z, about when the 1 h cool-off from the jump would have lapsed, while the mid had over-reacted from 0.83 to 0.62–0.70. The recovery to 0.83–0.90 was
+  a directional win on the tally. It was not spread capture, and it was one draw. It could just as well have been the 82 Y loss
+  repeated. The HoR call stands: after an embargo the ladder is a running-tally game, and this bot's fair is a mid fit with no
+  tally in it.
+- **The PM's handling:** the flag came from Research (12-11 morning) and was confirmed in the ledger the same shift. The swap
+  plan (m2 minus KXRT) was right. The PM also correctly refused to seat an m2 with no measurable supply, and retired the parent
+  3.8 days before the next KXRT reveal (the AVE reaction embargo). Owed: P7 never wrote a reveal date per series before seating. The P1-01 rule existed from
+  12-10, but the DUNE loss came before it, on 12-09.
+- **Fund exposure (checked this shift):**
+  - **KXRT-AVE (Avengers: Doomsday, wide release Dec 18).** Reported dates: the social-reaction embargo lifts **Dec 15 06:00Z**
+    (Dec 14 10 pm PT), and the review embargo lifts **Dec 15 23:00Z** (3 pm PT). These are trade-press reports, not studio
+    confirmation. Its late-listed strikes 72/77/82/87 (opened 11-24) read progress 0.56 on 12-09. They are past P7-01's cap, but
+    the same blind spot applies to any per-strike gate.
+  - **P8-08** (`p8_sweep_maker_m1`) **rests KXRT-AVE-50 Y @0.89 ×20 and N @0.03 ×20, and KXRT-ZER-25 Y @0.94 ×20** (account at
+    tick 125). Its `skip_prefixes: ["KXRT"]` still tests `m.id.startswith` and so never matches (the P8-06 post-mortem). The PM kept it
+    on purpose because the rules-date trap proved unreal (P8 NOTES 12-09). That decision did not consider the reveal. A 50-wing
+    bid at 0.89 is a 20-lot, about $18, bet that the score stays above 50 through Dec 15 23:00Z. It is small, but it is the
+    same mechanism. Noted in pods/P8/NOTES.md for the PM; no code action from the CRO.
+  - **P7-02** holds KXRT-ZER-35 Y ×65 and ZER-40 N ×26, post-embargo by design, settling 12-14. That is its thesis, not this
+    defect. Its `min_progress` gate does exclude late-listed strikes near the score. That cuts supply, not risk.
+  - No other live bot has a KXRT fill (all 41 KXRT fills in the ledger are P7-01's or P7-02's). `p7_deadline_ladder_maker_m1`
+    (KXGGCOUNT, unseated) inherits the per-strike progress gate. Check GGCOUNT strike `open` dates before it is seated.
+- **Blacklist:** hash 7bc9579c29825937 is in the graveyard. EVENTS-001 is **untested**, not falsified: no fill ever came from its
+  named counterparty.
+- **The rule:** **measure a contract's life by its *event*, not by its strike: progress = (now − earliest `open` in the
+  event)/(outcome − that open), and treat a strike listed late in a ladder's life as a sign the action is there, not a new
+  market.** A maker's pull time is the first *scheduled information release* that can move the mid by more than its edge
+  (embargo, reaction embargo, shortlist, data print). The outcome date is the wrong anchor. Before seating, write that date for
+  every series in `PARAMS.series`, and assert in the gate run that no inventory is held across it. A bot that cannot name the
+  date for a series must not quote it. Corollary: a fade that fires on a jump protects only resting orders. Inventory held into
+  a scheduled jump has to be flattened before it, or sized as the directional bet it is.
