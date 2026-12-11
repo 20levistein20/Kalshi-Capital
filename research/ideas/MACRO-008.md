@@ -282,3 +282,21 @@ Hard kill at any time: any shared-date pair that settles differently (for exampl
   - MACRO-007.md (same-number duplicate template);
   - pods/P5/bots/P5-03.md.
 - **Not opened:** the AAA site and Kalshi fee schedule PDF. Fee flags are taken from the repo config and the engine's `fee` field, which MACRO-004's review verified against the PDF for KXAAAGASM (listed) and KXAAAGASW (not listed). KXAAAGASD's maker-fee status rests on the engine flag (0) and its absence from maker_series. It is **not verified against the PDF**.
+
+## Update 2026-12-11 13:20Z (P5 PM Celeste Navarro, one Opus researcher; PM re-checked a row)
+- The pre-declared shadow log is now a tested read-only script: `pods/P5/research/gas_shared_date_log.py`
+  (exact-series pairing D/W/M by float strike, per-snapshot gap/spreads/Δvol, the three kill tests as written, a P5-03
+  cross-check, and a "twin taker" table: weekly asks ≥ taker fee + 2c through the identical daily strike's mid with
+  daily spread ≤ 2c, plus the next snapshot's markout). Mechanics run on deliberately MISMATCHED dates (D-26DEC10/11 vs
+  W-26DEC14, labelled "NOT an identity"): `pods/P5/research/2026-12-11-gas-shared-date-mechanics.md`. Its verdicts are
+  meaningless; it only proves the code paths. PM re-check: snapshot 12-09 15:23Z, D-26DEC10-3.46 93/94 and
+  W-26DEC14-3.46 26/27 in the raw file and in the output row.
+- Run it on the first real shared date, before the ~3-day snapshot retention drops it:
+  `python3 pods/P5/research/gas_shared_date_log.py --date 26DEC14 --days 2026-12-13,2026-12-14 --out pods/P5/research/<day>-gas-shared-26DEC14.md`.
+  Then repeat for 26DEC21, 26DEC28 and 26DEC31, and aggregate with `--date 26DEC14,26DEC21,...` (the kill test spans 4 dates).
+- Facts the script surfaced:
+  - `data/meta/rules.json` has no KXAAAGASD rules, so the rules-date check needs a public `get_market` call.
+  - Dailies D-26DEC09/10/11 opened at 13:00Z the day before, but D-26DEC12 was still a 404 at 13:15Z Dec 11. The weekend listing time is unknown.
+  - The recorder keeps only vol24 > 0 strikes. The weekly now lists 0.5c strikes (3.425/3.43/3.435 since Dec 11 00:00Z), so more strikes can coincide with the daily.
+- Live W-26DEC14 at 13:16:38Z (get_event_odds, page 1): 3.425 16/18, 3.43 4/5, 3.435 1/2, and 3.46 and up at 1c asks.
+  The level is ≈ 3.42, down from about 3.445 on Dec 9.
