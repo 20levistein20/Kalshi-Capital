@@ -1,0 +1,24 @@
+
+=== P3-06 model sign audit: DVOL proxy now BTC 0.72 ETH 0.78 (sigma floor 0.20)
+first-candidate rows 113 (markets), outcome known 76, closes 4
+
+-- groups (YES won > model sum P => model THIN on these tails => its veto cannot fire there)
+  all ladder-tail cands      n  76 closes  4 | YES won  3 | model sum P  2.68 | market sum mid  2.84 | won - model +0.32 (close-clustered se 0.80) | median |d| 1.38 sd
+  admitted by model          n  49 closes  4 | YES won  2 | model sum P  1.19 | market sum mid  1.47 | won - model +0.81 (close-clustered se 0.83) | median |d| 1.57 sd
+  blocked: gate <1sd         n  14 closes  2 | YES won  0 | model sum P  0.66 | market sum mid  0.62 | won - model -0.66 (close-clustered se 0.44) | median |d| 0.59 sd
+  blocked: veto P>=y         n  13 closes  4 | YES won  1 | model sum P  0.82 | market sum mid  0.74 | won - model +0.18 (close-clustered se 0.87) | median |d| 1.24 sd
+  upper tail (c > spot)      n  38 closes  4 | YES won  2 | model sum P  1.23 | market sum mid  1.39 | won - model +0.77 (close-clustered se 1.16) | median |d| 1.50 sd
+  lower tail (c < spot)      n  38 closes  4 | YES won  1 | model sum P  1.45 | market sum mid  1.46 | won - model -0.45 (close-clustered se 0.70) | median |d| 1.34 sd
+  admitted, upper            n  31 closes  4 | YES won  1 | model sum P  0.76 | market sum mid  0.93 | won - model +0.24 (close-clustered se 0.80) | median |d| 1.57 sd
+  admitted, lower            n  18 closes  4 | YES won  1 | model sum P  0.43 | market sum mid  0.55 | won - model +0.57 (close-clustered se 1.04) | median |d| 1.55 sd
+  tau >= 4h (bot window)     n  76 closes  4 | YES won  3 | model sum P  2.68 | market sum mid  2.84 | won - model +0.32 (close-clustered se 0.80) | median |d| 1.38 sd
+
+-- per close: realised z at the first in-window snapshot, z = ln(S/spot) / (sigma sqrt(tau))
+  BTC 26DEC0917  tau  20.4 h  spot~47,425  S in [49,750, 50,000]  z +1.44
+  BTC 26DEC1017  tau  24.5 h  spot~50,091  S in [47,250, 47,500]  z -1.46
+  closes 2: mean z -0.01  rms z 1.45 (1.00 = calibrated; > 1 = model thin; < 1 = model fat)
+
+-- every YES winner among candidates (the tails that paid)
+  KXETH-26DEC0917-B1500  veto P>=y  up   ya 0.12 model 0.118 d +1.35sd tau 20.4h
+  KXBTC-26DEC0917-B49875  admitted   up   ya 0.03 model 0.024 d +1.35sd tau 19.9h
+  KXBTC-26DEC1017-B47375  admitted   down ya 0.03 model 0.024 d -1.34sd tau 21.0h
