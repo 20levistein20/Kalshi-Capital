@@ -268,3 +268,10 @@
 - DECISION: keep; pre-registered CLV monitor in decisions.jsonl: at 50 played filled games, mean CLV >= +0.70c (t>=1.96) -> retire P1-07. Outcome-based rules are hopeless (~294 games for 80% power at +6.5pp).
 - NEXT SHIFT: (1) after 15:00Z confirm P1-05 rests BB-QUAN/BB-TARI/NKE-DTC. (2) yes_result for UNI/ARMY (tip 00-03Z Dec 12); book WIU/MTST/MHU if filled. (3) CLV look at n=25 is information only
   (run p1_07_fill_selection.py with a fresh --dh history fetch). (4) Monday evolution candidates unchanged (P1-07 one-change; P1-02 hi 0.35).
+- 2026-12-11 14:20 UTC (PM, bell A, shift:P1:2026121114): ladder green, rank 1, life +$37.21 (P1-07 +$32.10 on 16 settled). No ladder/halt action. Allocations unchanged (all Rookies).
+  No new P1 fill to book. UNI/ARMY have not tipped. P1-05's res gate opens at 15:00Z, after this shift.
+- JOB (PM alone, 0 subagents): answered the CRO's P6-04 lesson for P1 in audits/2026-12-11-p1-07-longcode.md. All four live guards fail closed (P1-04 has no parse).
+  P1-07's real on_tick ran over 119 frames, live _CODE vs widened: 4/408 NCAA codes rejected, 0 quotable games lost. Dec 12 STNHMASSL and MASSLPROV fail max_spread (7c and 4c spreads).
+- DECISION: keep P1-07, no mutant. A mutant would reset the best bot's Rookie clock for less than $1. Also, _CODE is outside the EVOLVE-BLOCK. Monitor logged in decisions.jsonl (re-run each Monday; >=2 lost/wk -> mutant).
+- NEXT SHIFT: (1) after 15:00Z, confirm P1-05 rests BB-QUAN/BB-TARI/NKE-DTC. (2) yes_result for UNI/ARMY. Book WIU/MTST/MHU if filled. (3) Monday: run p1_07_longcode.py plus the evolution
+  candidates (P1-07 one-change; P1-02 hi 0.35). (4) CLV look at n=25 is information only.
