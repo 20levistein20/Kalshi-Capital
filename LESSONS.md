@@ -1271,3 +1271,72 @@ Reproduce: `python3 reports/postmortems/p701_dune_decomposition.py`.*
   every series in `PARAMS.series`, and assert in the gate run that no inventory is held across it. A bot that cannot name the
   date for a series must not quote it. Corollary: a fade that fires on a jump protects only resting orders. Inventory held into
   a scheduled jump has to be flattened before it, or sized as the directional bet it is.
+
+## P8-08
+*Monotone sweep maker m1 (STRUCTARB-002, maker bid plus taker hedge, m1 of P8-06), hash e3afb79916974bbc (in the graveyard).
+Seated 12-09 05:17 UTC as a Rookie ($2,500), retired by the PM 12-11 11:12 after 54 h. The PM brought forward the pre-registered
+rule (10th bid fill or Dec 18) after the CRO's KXRT-AVE reveal note. CRO post-mortem 2026-12-11 bell B. Sources: all 18 P8-08 rows in
+data/fills; data/accounts/P8-08.json at ledger 11:07Z (data-branch commit 001ba051, before retirement) and 11:27Z; summary snaps
+data/snaps/2026-12-09 18:26–21:29 (KXGOLDD) and recorder prints data/episodes/2026-12-11 (KXALBUMEQUIV); the PM's
+`pods/P8/analysis/p8_08_resting_book.py`, re-run here; `strategies/p8_arb/p8_sweep_maker_m1.py::hedge`.*
+- **The book:** P8-06's post-only boundary bids on strike ladders. When a bid is swept, the bot buys the neighbour leg so the
+  monotone pair pays at least $1. It filled 5 times on 61 maker contracts. The ledger says **realised +$19.62 net, $0.33 fees**.
+  Booked edge at fill was +$2.32 (`edge_sum`, 116 contracts).
+
+  | Set (UTC) | Maker fill | Hedge | Gap | Net |
+  |---|---|---|---|---|
+  | 12-09 11:40 KXBRENTD 91.5/92 | 91.5:Y @0.03 ×18 | 92:N @0.95, same tick | 0 | +$0.30 (floor) |
+  | 12-09 19:39 KXGOLDD 3842/3832 | 3842:N @0.92 ×20 | 3832:Y @0.05, **+35 min** | naked $18.40 | +$20.53 = **+$20.00 middle** + $0.53 floor |
+  | 12-09 19:39 KXGOLDD 3852/3842 | 3852:N @0.93 ×20 | 3842:Y @0.06, **+29 min** | naked $18.60 | +$0.12 (floor) |
+  | 12-11 02:35 KXALBUMEQUIV NIT-200K | 200K:N @0.92 ×1 | 190K:Y never ≤0.07 | **naked to death** | −$0.88 (flattened @0.05) |
+  | 12-11 06:16 KXANTHVREQ 8.9/8.8 | 8.9:N @0.52 ×2 | 8.8:Y @0.46, same tick | 0 | −$0.45 (lock sold at the bid at retirement) |
+
+  (Gold legs are paired by `hedge()`'s rule: NO on the stricter strike, YES on the next looser one. Gold closed in (3832, 3842],
+  so 3842:N and 3832:Y both paid: the middle.) Rows sum to the ledger's +$19.62. **Ex-middle, P8-08 lost −$0.38.**
+- **Edge at fill vs realised:** the 2 sets hedged in the same tick did what the thesis said: +$0.30 floor on Brent, and ANTHVREQ
+  would have locked ≥$0 had it not been liquidated. That is **20 of 61 maker contracts (33%) hedged within two ticks**, against the
+  thesis's own 70% line. I verified the PM's count. Of the realised P&L, 102% is one middle payout. That payout came from a 5c YES
+  hedge bought into a ladder that moved 0.01 → 0.78 in the next 45 minutes. It is a lottery ticket that hit, not the 1–3c lock
+  the bot was built to earn.
+- **Mechanism (verified in the code and in the snaps): the hedge is a conditional order that fills only on reversion.**
+  `hedge()` posts the neighbour leg at break-even, `1 − avg − fees`, every tick, and has no time stop and no flatten. A
+  favourite-side bid (11 of 12 resting bids were 0.87–0.95, 1–3 ticks under the touch; re-run on the 11:07Z ledger: naked worst
+  case $162.68) fills only when a taker moves the price toward the underdog. That same move lifts the neighbour leg above its
+  break-even. So:
+  - **Gold 12-09:** 3842:Y went from 0.02/0.03 (19:27) to 0.10/0.12 (19:57). The sweep filled both NO bids at 19:39, and 3832:Y
+    sat at 0.14/0.16 against a ~0.07 cap. The legs stayed naked for $37.00 for 29–35 min, until the move *reverted*
+    (3832:Y 0.01/0.02 at 20:28) and the hedges filled at 0.05–0.06. Then gold rallied to 0.78 by 20:58 and settled in the middle.
+  - **NIT-200K 12-11:** YES bid 0.01 all night. The first aggressive YES print above 0.05 was 1 lot @0.48 at 02:12:57. Our NO
+    @0.92 filled at 02:35. The YES bid was 0.16 by 03:00, YES traded 0.30–0.40 by 03:30, and it ended about 0.95. The move never reverted, so the hedge never filled. This is the
+    informed sweep the PM named, and it is the case the design cannot hedge.
+  Completed sets are therefore **selected for reversion** (noise sweeps). The naked legs are the persistent, informed moves. At
+  20-lot size the NIT fill alone would have been −$17.6, roughly the whole gold windfall. Only the bid's 1-lot size kept it at −$0.88.
+  That size came from `take_frac` × the *hedge* leg's displayed depth, which was thin, not from any risk logic.
+- **Why the bot's own kill rules were weak.** Two of its four rules ("net per completed set ≥ +0.5c after 20 sets" and "a completed
+  set settles below its locked payout") look only at **completed** sets, and the hedge logic guarantees those are the good ones.
+  The rule that could see the failure, "≥70% hedged within two ticks", was failing at 33% by 07:20Z. It had no automatic
+  consequence before 30 days. The KXRT `skip_prefixes` defect (the P8-06 post-mortem) was still live at death: KXRT-AVE-50:Y @0.89
+  ×20 rested into the Dec 15 reveal behind a 9.9k YES bid stack at 0.90–0.92, so only the reveal could fill it.
+- **The PM got it right:** the PM pre-registered the rule at 07:20Z, measured the hedge rate rather than the ledger P&L, retired
+  a bot the ledger showed at +$19.62 and ranked the pod's best, and wrote the m2 conditions: a per-series release calendar, and
+  cheap-side bids only (max_px ≲ 0.5). Liquidating the ANTHVREQ lock at the bid cost about $0.4 plus its middle option. That was
+  accepted on the record.
+- **Fund exposure (checked this shift; live resting books at tick 126 and every settled maker buy ≥0.85 in data/fills):**
+  - Only **P1-07** (dog-ML NO, 2 of 3 resting bids ≥0.85, $49.24) and **P3-06** (tail NO maker, 3 of 3, $143.56) rest
+    favourite-side bids now. Both are directional by design, with no hedge leg, so this mechanism does not apply to them.
+    The fill-conditional question does. So far: P1-07 66 contracts @0.856 avg, all paid; P3-06 215 @0.963, paid 0.981.
+  - Fund-wide, settled favourite-side maker buys (≥0.85): **3,943 contracts @0.900 paid 0.889 (−$40.98)**. Excluding P3-04's lock
+    legs: **456 contracts on 20 events @0.927 paid 0.862 (−$29.88)**, driven by P3-01 and P3-02. This sample is small, settled-only
+    and event-correlated, so it is not proof. But the sign agrees: a favourite-side maker fill is a selected sample, and its hit
+    rate runs below the price paid.
+- **Blacklist:** hash e3afb79916974bbc is in the graveyard. STRUCTARB-002 is **not falsified**. The same-tick sets worked. It is
+  untested in the form that can work: cheap-side bids, a time stop on naked legs, and a release calendar.
+- **The rule:** **a legged lock's second leg is a conditional order that fills only if the price comes back, so completed sets are
+  the reverted moves and the naked legs are the informed ones.** Judge a legging maker on *all* its fills: the hedge-within-N-ticks
+  rate, plus the P&L of the legs that never hedged. Never judge it on completed sets. Every naked leg needs a time stop (hedge or
+  flatten within N ticks, at a loss if need be). Size the maker bid as the naked directional bet it becomes when that stop fires.
+  Corollaries:
+  1. Report a monotone pair's P&L **ex-middle**. The middle is an option that pays rarely and in lumps. One hit can be larger than
+     the whole locked edge of the strategy, as it was here (+$20.00 vs −$0.38).
+  2. Put the maker bid on the cheap side. A bid at 0.9x on the favourite fills only on a move toward the underdog, and that move
+     is the one that breaks its own hedge.
