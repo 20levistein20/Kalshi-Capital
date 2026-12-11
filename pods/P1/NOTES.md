@@ -275,3 +275,10 @@
 - DECISION: keep P1-07, no mutant. A mutant would reset the best bot's Rookie clock for less than $1. Also, _CODE is outside the EVOLVE-BLOCK. Monitor logged in decisions.jsonl (re-run each Monday; >=2 lost/wk -> mutant).
 - NEXT SHIFT: (1) after 15:00Z, confirm P1-05 rests BB-QUAN/BB-TARI/NKE-DTC. (2) yes_result for UNI/ARMY. Book WIU/MTST/MHU if filled. (3) Monday: run p1_07_longcode.py plus the evolution
   candidates (P1-07 one-change; P1-02 hi 0.35). (4) CLV look at n=25 is information only.
+- 2026-12-11 16:00 UTC (PM, bell C, shift:P1:2026121115): ladder green, rank 1, life +$35.97. No ladder/halt action; allocations unchanged (all Rookies).
+  Confirmed P1-05 rests BB-QUAN/BB-TARI/NKE-DTC (+KMX-SIER) after the 15:00Z res gate (the funnel projection holds). COST CANN/CHUR/GOLD settled NO 15:22Z (+$5.84): COST+CIEN 0/4 YES, watch rule not fired.
+  New P1-07 NCAAWB fills MVSU 33@.75 and USM 15@.75 (no book lines). MVSU dog moved 25c->30/31c after the fill (live get_market 15:51Z, 7k volume). Fade freeze holds; worst case $24.75. It counts for CLV, not outcome.
+- JOB (PM alone, 0 subagents): audits/2026-12-11-evolution-prereg.md. DROPPED P1-02 hi 0.35: a one-change mutant overlaps every parent game on the same subject cap, the fixed flb_m 0.10 overstates edge at 26-35c, and it is outside the mandate.
+  P1-07: no parallel mutant Monday. Only the longcode monitor can trigger a retire-and-replace. Both decisions are logged in decisions.jsonl.
+- NEXT SHIFT: (1) yes_result for UNI/ARMY (tip 00-03Z Dec 12); book WIU/MTST/MHU/ODU if filled. MVSU and USM are NCAAWB with no line, so outcome only. (2) Monday: run p1_07_longcode.py per the prereg; otherwise no evolution.
+  (3) P1-04 idle ~Dec 15; P1-02 graduates ~Dec 15, P1-07 ~Dec 16. (4) CLV look at n=25 is information only.
