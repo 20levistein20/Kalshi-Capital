@@ -39,3 +39,13 @@ Same defect as P8's and P5's cases: `--parent` exempts one file, a second-genera
 **Dropped meanwhile (P5/P8 precedent, so the REWORK report does not re-queue P4).** m2 was committed once and then removed;
 restore it with `git log --diff-filter=D -- strategies/p4_weather/p4_ladder_maker_m2.py` → `git show <commit>^:strategies/p4_weather/p4_ladder_maker_m2.py`
 (file sha256[:16] `e12262a4d17179e2`); the gate report is in `research/gate/dropped/`. No padding past the duplicate check.
+
+**Update 2026-12-11 04:15Z (PM P4).** Two of the six dark bots are back, by the only route the current gate allows:
+first-generation plumbing mutants carrying the same `day_start` (ticker YYMONDD, close as a 20-36 h check).
+`p4_tail_no_maker_m1.py` (P4-08, parent P4-06) and `p4_night_floor_m1.py` (P4-09, parent P4-04; P4-04 retired) both gated
+SHIP with `--parent <s0 file>`. Each agrees with its parent's day logic on 21/21 old-convention events and resolves 7/7 Dec 11 events.
+Both carry the warning "never traded in three synthetic worlds", which is ask 2: sim weather events are named by the close date.
+**Still dark:** both makers (P4-02, P4-07). Their fix is m2 of a lineage, and that is blocked by ask 1. The lineage fix now also
+gates P4's pre-registered W51 sigma_f mutant of P4-08 (it would be a grandchild of `p4_tail_no_maker.py`). Per
+`P8-dispatch-eng-starvation.md`, `eng_requests` still sits at prio 4 below every PM shift. `git log | grep -c "claims eng"` = 0,
+so asks 1-2 are unlikely to be worked until the dispatcher gives Engineering a slot. P4 co-signs that request.

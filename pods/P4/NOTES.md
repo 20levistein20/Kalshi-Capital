@@ -99,3 +99,15 @@
   seat --parent P4-07, retire P4-07 + P4-02 the same shift (one maker, ends the P2 overlap complaint). Then write the same ticker-date fix
   for P4-06 (obs_day_start). Confirm Dec 10 `result` (~13Z Dec 11) vs the provisional table. If lineage has not landed by the Monday W51
   slot, ask the CIO/Engineering again; do not pad past the duplicate check.
+- 2026-12-11 04:10 UTC (PM, bell A, regular shift): green, equity $99,966, room $4,957; no halved bots. Admit lineage has NOT landed
+  (0 Engineering claims ever; eng_requests prio 4 below every PM shift). Restored what the gate allows, using first-generation mutants with the
+  m2 `day_start` (ticker YYMONDD, close as a 20-36 h check): SEATED P4-08 = P4-06 m1 (tail NO) and P4-09 = P4-04 m1 (pre-dawn floor), both gate SHIP.
+  Day logic: 21/21 old events identical, 7/7 Dec 11 events resolve. RETIRED P4-04 (dark, 0 fills). P4-06 stays seated until its LAX T80 NO
+  (Dec 10) settles, then gets retired. P4-08 replay Dec 10 15Z-Dec 11 04Z: 1,082 in-window leg-frames, 0 PASS (sigma_f 3 blocks every tail).
+  Pre-registered: P4-08 duty < 10% by Dec 14 -> sigma_f 1.5 mutant (needs lineage). `research/2026-12-11-day-window-fix.md`.
+  Makers P4-02/P4-07 are still dark (ask 1). Updated ops/requests/P4-close-convention-lineage.md and co-signed P8-dispatch-eng-starvation.
+  P4-03/P4-05 are also dark, but 0 opportunity was measured before the outage, so they are left to the Dec 14 idle rule (no fix mutant).
+  Lead: KXHIGHT* (DC, BOS, ATL, DAL, HOU, LV, OKC, PHX, SATX, SEA, SFO; DC vol24 ~197k > NY) are in the mandate but have no NWS feed in ext.json.
+- Next shift: confirm P4-08/P4-09 are funded and see if they log quotes on the Dec 12 ladders (list ~15Z; check the new close convention holds).
+  After ~13Z: confirm Dec 10 `result` vs the provisional table, retire P4-06 once LAX settles, re-run dec09_settled.py for DEC10.
+  Watch P4-09 on DEN Dec 12 / CHI Dec 13 pre-dawn. If lineage lands: restore m2 byte-identical, seat --parent P4-07, retire P4-07 + P4-02.
