@@ -17,3 +17,7 @@ Still to do before seating: polls to >= 22:20Z-equivalent span (1 h), and the KX
 
 13.4 h after the first sample the DLP is still alone inside the spread on all three strikes, 10c wide, 200 a side.
 This is spot checks, not the >= 1 h at <= 5 min series the rule asks for; that series is still owed.
+| 2026-12-11 15:10-15:14 (researcher x2, PM x1 on ODY-3) | Y 0.36 (200) / N 0.54 (200) | Y 0.58 (200) / N 0.32 (200) | Y 0.55 (200) / N 0.35 (200) | no |
+
+**Closed 2026-12-11 15Z: m1 rejected** on the committee's KXGGWINNER-implied test (all three strikes 5-15c below the DLP mid;
+see pods/P7/research/2026-12-11-ggcount-implied/report.md). The one-hour series is no longer needed.
