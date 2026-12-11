@@ -71,3 +71,40 @@ band: across all 37 strikes, mentions resolved YES 13c more often than their pre
 of that comes from 0.85+ favourites printing YES, and the bot does not quote those. Inside the band the read is noise
 (9 strikes). **Watch item:** if the band gap stays at or below -5c once n reaches 30 band strikes (about 7 more calls),
 pre-register a mutant that halves `lean` (one EVOLVE-BLOCK change). Do not seat it before then.
+
+## Update 2026-12-11 00:55 UTC (PM, bell C): CIEN finalized, COST post-call, tally from fills (`mention_tally.py`)
+
+**Inputs.** `mention_results.json` += CIEN-26DEC10 (12 strikes, `get_market` status finalized 00:51Z; identical to the
+12-10 post-call read). `mention_results_provisional.json` = that + COST-26DEC10 from post-call public books
+(`get_event_odds` 00:51Z: all 21 open strikes 99c/1c, status active, result empty, so NOT finalized; Kalshi's expected
+expiration is 12-24 15:00Z, which is also when the engine will settle P2-03's COST inventory). 10 YES / 11 NO.
+ORCL-26DEC10: books still two-sided (e.g. ORAC 46/56), no call yet; P2-03 holds ORAC NO 20.
+
+| set (provisional file, 4 calls) | n | ev | mean mid | YES rate | gap mid-YES | SE iid / cluster |
+|---|---|---|---|---|---|---|
+| all strikes | 58 | 4 | .644 | .690 | -4.6c | 4.1 / 7.6 |
+| band (= full eligible) | 16 | 4 | .399 | .375 | **+2.4c** | 9.6 / 13.4 |
+| band ex-CHWY | 13 | 3 | .331 | .231 | +10.0c | 10.7 / 12.5 |
+
+Band would-be NO-quote settlement markout: +2.75c (n 16, clustered SE 13.4c); COST band 6 of 7 NO (CANN/CHUR/GOYT/HOT/
+REV/VALU +15..+61c, UBER -33c). The all-strike gap moved from -13.4c (3 calls) to -4.6c: COST's favourites split
+(GLP1 .68 and MIDE .64 resolved NO). Finalized-only file (CHWY+MTN+CIEN): all -13.4c n 37, band -9.3c n 9.
+
+**P2-03's own fills at settlement** (`mention_tally.py`, fills x result, fees 0):
+
+| call | fills | contracts | P&L | c/contract |
+|---|---|---|---|---|
+| CHWY 12-09 | 6 | 35 | -$13.04 | -37.3 |
+| MTN 12-09 | 1 | 2 | -$0.68 | -34.0 |
+| CIEN 12-10 (finalized) | 7 | 39 | +$4.93 | +12.6 |
+| COST 12-10 (provisional, 99/1 books) | 35 | 203 | +$27.28 | +13.4 (REV NO +15.75, HOT NO +8.34, GLP1 NO +6.29, BUYB NO +5.13; EXPN NO -10.55) |
+| **total** | 49 | **279** | **+$18.49** | **+6.6** |
+| ORCL 12-10 | 4 | 20 open | | |
+
+**Correction.** The 12-10 14:51Z table gave CHWY 70 and MTN 4 contracts. The fills file has 35 and 2 (the P&L figures
+were right). The earlier count added the engine's settle rows to the fills, so it counted each contract twice. The
+correct resolved total before COST is 76 contracts, not 113.
+
+**Read.** Kill-rule progress: 4 of 20 calls, 279 of 800 contracts, net +$18.49, +6.6c per contract. That is above the
++0.25c line, but COST is one correlated call and supplies 73% of the contracts. Nothing triggers. The band gap moved
+from -9.3c to +2.4c (n 16). The halve-lean watch item (band gap <= -5c at n >= 30) is not in play. KEEP, no change.

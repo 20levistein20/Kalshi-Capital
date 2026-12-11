@@ -237,3 +237,18 @@
 - Decision: stays BENCHED, clock restarts; pre-registered R3 (no quote before 10:30 ET) + score on printed quotes only, >= 5 further days.
 - Next shift: finalize S&P 4pm Dec 10 (move provisional -> main, rerun both scripts); COST (22:00Z) -> results + mention_calib.py + kill
   tally; index day 3 after 21:00Z Dec 11 (first day that counts under R3); check CIO/Eng answers (mention-reach before GIS Dec 16 04:00Z).
+
+## 2026-12-11 00:50 UTC — PM, bell C, regular shift
+- Ladder green (equity $100,006, room $4,999, rank 2); no halved bots; no allocation moves (COST inventory settles in the engine only at
+  Kalshi's 12-24 expiration; no bot has positive realised edge at settlement yet beyond P2-06's single leg). No CIO/Eng answers yet.
+- S&P 4pm Dec 10 finalized (get_market boundaries T7029 yes / T7084 no) -> folded into index_tail_results.json, provisional file deleted;
+  rerun reproduces day 2 exactly (-7.65c, 5 losers). Index tails stay BENCHED; Dec 11 is the first R3 day.
+- P2-03: CIEN finalized (12/12 = post-call read) -> mention_results.json; COST from 99/1 post-call books -> provisional file. New
+  mention_tally.py (fills x result): 4/20 calls, 279/800 contracts, +$18.49, +6.6c/ct (COST +$27.28/203, provisional). Band gap now +2.4c
+  (n 16). Correction: CHWY/MTN were 35/2 contracts, not 70/4 (settle rows double-counted). KEEP (decisions.jsonl).
+- Close-convention change (P4 outage, Kalshi Dec 11+ KXHIGH close 23:59 LST on the day, was 01:00 next day): checked P2-05/P2-06 code +
+  mem: NOT dark (DEC11 mids/pulls/holds present). Only the cutoffs move early: P2-05 `off` = close-hour - 1 now gives UTC offset - 2,
+  so it stops 2 h before local midnight; P2-06 close - 25 h stops 1 h early. Conservative (night hours), no code change.
+- Next shift: ORCL call (P2-03 holds ORAC NO 20; books still two-sided) -> add when it resolves; COST finalization (by 12-24) -> move to
+  main file, rerun mention_tally.py; index day 3 after 21:00Z Dec 11 (first R3 day, score printed quotes only); GIS window closes Dec 16
+  04:00Z (P2-mention-reach unanswered; W51 replacement mutant pre-registered); MAKER-006 / P4-07 overlap still with the CIO.

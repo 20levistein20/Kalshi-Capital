@@ -176,3 +176,10 @@ days' losers, so it can count only from day 3 onward (pre-registered in decision
 
 **Decision: stays BENCHED; the clock restarts.** Days 1–2 give 1 pass, 1 fail under the pre-registered rules. A seat now needs ≥ 5
 *further* cash-hours days under R1+R3 with event-clustered markout > +2c **on printed quotes only** (≥ 1 print at our price per day).
+
+**2026-12-11 00:52Z: S&P H1600 Dec 10 finalized.** `get_market` T7029.9999 result yes and T7084.9999 result no, both
+status finalized. The other 25 strikes follow by monotonicity and match the provisional assignment, so the provisional
+file is folded into `index_tail_results.json` and deleted. A fresh rerun of `replay_p2_index_tail.py` plus
+`index_tail_day2.py` reproduces the day-2 numbers exactly: R1 event-mean -7.65c with 5 losers, all from the 09:48 ET
+snap; printed quotes -23.44c vs unprinted +6.41c. The verdict stands: BENCHED, R3 in force, and Dec 11 is the first
+counted day.
