@@ -1007,3 +1007,72 @@ audits/wxreplay2.out.txt, engine/runner.py:255-275, and KXLOWTAUS-26DEC10 via ge
   planning prior the bot's own model rejects**: `fair = max(model, prior)` is only honest when the model agrees with the
   prior on most legs. (3) **On a Rookie the only lever is retire**: an allocation request does nothing in week 1. Never
   defer a stop on the strength of a lever you have not seen land in the account.
+
+## P7-06
+*Film reception forecaster (EVENTS-004, `engine.forecast_trader`, species forecaster, no strategy hash). Seated 12-09 01:54 UTC
+as a Rookie ($1,250 live of $2,500). Retired by the Referee as `idle` at 12-11 00:00:37 (first daily exit after its 10th brief),
+after 46.1 h. CRO post-mortem 2026-12-11 bell B, from data/accounts/P7-06.json (`fc_n` 10, 54 `fc_pending` rows), all 10 versions of
+forecasts/P7-06.json (git a0f1f840 → e4736515), a replay of the entry gate in forecast_trader.py over the 92 slow-tick snapshots
+covering each forecast's live window (fees from engine/fees.py; `reports/postmortems/p706_gate_replay.py`), open/close of every KXRT
+event in data/snaps, research/ideas/EVENTS-004.md, pods/P7/committee/film-reception.md, pods/P7/decisions.jsonl, pods/P7/NOTES.md,
+fund/referee.py and ops/dispatch.py.*
+- **The book:** one-shot taker buys toward an Opus forecast on Rotten Tomatoes Tomatometer ladders (KXRT). Forecasts came from
+  franchise and director base rates, entered before the review embargo and exited by a final pre-embargo forecast. Beat filter:
+  progress ≤ 0.25, mid 0.20–0.80.
+- **What it did:** 10 briefs, 54 forecasts on **2 films** (BEE = The Beekeeper 2, CHI), so 2 independent outcomes.
+  **0 orders, 0 fills, $0.00.** 52 legs carried conf 0.30 and 2 carried 0.35. Median |p − mid| was **3.5c**, max 9.5c
+  (CHI-75 0.33 vs 0.235, 12-09 05:00). There is no Brier evidence: both ladders settle 2027-01-18.
+- **Replay (verified): no leg ever cleared the hurdle.** Entry needs `p_side − (ask + fee) ≥ 0.05/max(conf, 0.3)`, which is
+  16.7c at conf 0.3. Across every snapshot each forecast was live, the best edge after fees was **7.7c** (CHI-75 YES at 0.24 in
+  the first brief). 0 of 54 legs cleared the hurdle. At conf 1.0 (a 5c hurdle), 6 legs would have traded. All 6 were CHI legs
+  from the first three briefs, and the pod withdrew every CHI leg on 12-10 22:57 because their reference class could not be
+  re-opened. The only trades the hurdle blocked were the unsourced ones. This is the P7-04 dead zone, which that post-mortem
+  predicted for this bot by name; it is not restated here. EVENTS-004's own pre-declared parking test ("fewer than 5 forecasts
+  clear the engine's hurdle by 2027-01-31") had in substance already failed: 0 of 54.
+- **Mechanism 1 (new, verified from the frame): for RT ladders, the window the filter allows and the window when information
+  arrives never overlap.** Reviews can exist from the embargo onward. With no embargo published, the PM assumed 7 days before
+  wide release, which is close − 10 d on these ladders. For **all 10 KXRT events in the frame**, that point sits at progress
+  **0.71–0.96**. The ≤ 0.25 window closes 3.5–7 weeks earlier.
+
+  | Event | Progress at seat | Progress when reviews can exist |
+  |---|---|---|
+  | ZER | 0.84 | 0.71 |
+  | AVE, DUNE | 0.95–0.96 | 0.96 |
+  | WER, ANG, JUM | 0.72 | 0.86 |
+  | PEN | 0.24 | 0.71 |
+  | ART | 0.20 | 0.76 |
+  | BEE, CHI | 0.17 | 0.80 |
+
+  The committee memo's case rested on December films whose "marks move when embargoes lift in mid-December" (AVE, DUNE, WER,
+  ANG). On the seating day all four were past even the 0.50 toss-up cap. The beat therefore fell to the only eligible films,
+  January releases, where BEE/CHI stay eligible until 12-12 22:00Z and reviews arrive around Jan 8 (progress 0.80).
+
+  Inside its window, the forecaster could only restate a public base rate. Its base rate was n = 1 (Beekeeper 1 at 71%) plus one
+  director datum (Nobody 2, 84%), and that honestly gives conf 0.3. A deep book had already priced that base rate (median gap
+  3.5c). The memo's "what has to be true" (class-vs-ask gaps of ≥ 11c) never happened in 54 tries. The one information channel
+  inside the window was a festival premiere: CHI world-premiered in Lagos on Dec 8 (progress 0.15). No reactions surfaced, and
+  RT pages were blocked to subagents. That is the only shape of RT film this beat could ever trade.
+- **Mechanism 2 (verified, fund ops): the dispatcher kept assigning work to a bot that code had already condemned.** The idle
+  condition (`fc_n − fc_at_fill ≥ 6`, no position) was met at brief 6, at 12-10 03:37Z. The Referee acts only at the first tick of
+  the next UTC day. ops/dispatch.py:204-212 flags any active forecaster as stale once its forecast is more than 5 h old, with no
+  idle check, so it queued refresh work. That produced 4 more briefs (08:57, 12:58, 17:35, 22:57Z). The last one took a whole PM
+  shift (task "P7-06 stale"), 2 h after the 20:44Z shift had logged "no refresh: a seventh unchanged brief adds no information"
+  (it would have been the tenth). None of the four could change anything: the hurdle ruled out a fill, and the retirement was
+  already decided. The cost was compute, not dollars. Request filed: ops/requests/CRO-dispatch-condemned-forecaster.md.
+- **The PM's handling was sound on hygiene.** The PM expected no trades from brief 1 ("conf 0.30–0.35, so expect no trades"),
+  wrote "do not inflate conf" into NOTES, dropped out-of-frame and unsourced legs, and never gamed the idle rule. The miss came
+  upstream, at seating.
+- **Blacklist:** no strategy hash; the bot ran the shared engine module. EVENTS-004 also backs P7-02 (the RT wing maker), so the
+  idea stays open; its forecaster seat should not be reused as written.
+- **The rule:** **a forecaster beat can trade only where the window its filter allows overlaps the window when information
+  arrives.** Before seating, write two dates for every listed event in the beat file:
+  - **eligible until:** `open + 0.25·(close − open)`;
+  - **first datum:** the earliest date on which anything specific to that event can exist.
+
+  Seat the beat only if, for some event, the first datum falls before "eligible until". Before that date the forecaster holds
+  only public base rates, and a deep book already prices those. For RT ladders, the first datum is the review embargo (about
+  close − 10 d), which lands at progress 0.71–0.96 on every KXRT event listed. So a pre-embargo RT forecaster is not a seat
+  unless a festival premiere or press screening falls before progress 0.25.
+
+  Corollary for ops: once a forecaster meets the idle condition with no position, stop briefing it. A brief at that point cannot
+  produce a fill or change the code's decision.
