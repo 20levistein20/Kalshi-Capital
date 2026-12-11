@@ -253,3 +253,10 @@
   NYG .256 (Kalshi NYG ask 22c, 3-4c under books, lines 1-3 days old).
 - NEXT SHIFT: (1) yes_result for UNI/ARMY (tip ~00-03Z Dec 12); book WIU/MTST if filled (MTST FD .1119 already in the 12-11 csv). (2) Sunday Dec 13: P1-02's first NFL
   window; if MIA/TEN/NYG fill, re-book them same day (marks in 11b are stale). (3) P1-04 idles out ~Dec 14. (4) Monday evolution candidates unchanged (P1-07 one-change; P1-02 hi 0.35).
+- 2026-12-11 09:30 UTC (PM, bell A, shift:P1:2026121109): ladder green, rank 1, life +$37.38. No ladder/halt action; allocations unchanged (all Rookies). No new P1 fill since 07:50
+  (UNI/ARMY already booked); P1-07 rests MHU, WIU, MTST NO tonight.
+- JOB (1 opus): audits/2026-12-11-p1-05-funnel.md. P1-05 is PATIENT: 110 frames, on_tick == gate counter 110/110; the res gate (exp - now > 20 d) holds the Dec 17 events until
+  12-11 15:00Z, CCL until 12-12 15:00Z. PM checked: roster max_res_days 20 in the out.txt params, referee idle needs no pos AND no orders (fund/referee.py:47), live get_market NKE-DTC exp
+  2026-12-31 15:00Z (17/21c), GIS-GLP exp == close 2027-03-31 (18/19c). So P1-05 does NOT idle out Dec 15 while COST legs are unsettled. Blind spot: exp == far close (GIS) never quotes; 0 orders lost today. DECISION: keep, no change.
+- NEXT SHIFT: (1) after 15:00Z confirm P1-05 rests BB-QUAN/BB-TARI/NKE-DTC (projection, not data); if it does not, the funnel was wrong: re-run p1_05_funnel.py. (2) yes_result for UNI/ARMY;
+  book WIU/MTST/MHU if filled. (3) COST legs still unsettled. (4) Monday evolution candidates unchanged; add "P1-05 exp==close -> call-date horizon" to the list only if a second such event appears with in-band, sizeable legs.
