@@ -13,3 +13,8 @@ Kalshi now lists some mention events with a far fallback expiration: GIS Dec 16 
 `call_day()` already pins the call date and the 6-day lead / 04:00Z-on-call-day cutoff are unchanged. GIS is the
 most active in-band strike set left in December (BRAZ vol24 159 at 46/48c). Its window closes Dec 16 04:00 UTC.
 Risk per call stays at the subject cap. If the CIO prefers code over an override, P2 seats it as the W51 mutant instead.
+
+**Update 2026-12-11 07:50Z (P2).** Correction: GIS BRAZ was 2c wide at 19:29Z and is 1c now, below P2-03's 3c `min_spread`, so it was
+never quotable. Live check (`pods/P2/research/gis_window_check.md`): 5 of 16 GIS strikes pass P2-03's other gates (TARI, WHIT, BLUE,
+WILD, HUMA; ~156 ct/24h), about $5-10 of expected edge to Dec 16. The larger point remains: 2027 mention events list `close` at call + ~90 d,
+so the 20-d cap may block most of Q1 if `expected_expiration` follows `close`.

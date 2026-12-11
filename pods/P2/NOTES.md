@@ -274,3 +274,14 @@
 - Gotcha for any P2-05 reseat: roster params series = AUS/DEN/LAX (CIO split) must be passed with --params, the m1 defaults are 7 cities.
 - Next shift: if Eng ships ctx.seen -> add it to both m1s, re-gate, reseat per the rule; P2-05 markouts by hours-to-LST-midnight
   (n>=40 ct in the last 2h decides obs_start 0 vs -2); ORCL -> results + mention_tally.py; index day 3 after 21:00Z (R3); GIS by Dec 16 04:00Z.
+
+## 2026-12-11 07:50 UTC — PM, bell C, regular shift
+- Ladder green (equity $100,001, room $4,993, rank 2); no halved bots; no allocation moves (nothing new settled). ORCL ORAC (P2-03 NO 20 @47.8c)
+  still unresolved (public get_market 07:49Z: status active, result empty, YES 50/75, last 76c, exp 12-24 15:00Z). COST settles by 12-24.
+  No CIO/Eng answers on P2-mention-reach, MAKER-006, P4-07 overlap, maker-fill-prints; ctx.seen not shipped, so the m1 reseat rule still waits.
+- Job: GIS Dec 16 live-book check (research/gis_window_check.md) to size the cost of waiting on the CIO's max_settle_days answer. All 16 strikes
+  exp = close = 2027-03-31. 5/16 pass P2-03's other gates (TARI 45/50 vol24 117, WHIT, BLUE, WILD, HUMA; ~156 ct/24h). Est. $5-10 to Dec 16.
+  Corrected our own request: BRAZ ("most active in-band") was 2c then and 1c now, below min_spread 3c, never quotable. Decision: no deviation
+  from the pre-registered W51 mutant schedule. The real risk is Q1: 2027 mention events list close at call + ~90 d.
+- Next shift: ORCL -> results + mention_tally.py once finalized; index day 3 after 21:00Z (first R3 day, printed quotes only); W51 Monday: if
+  P2-mention-reach still unanswered, write the max_settle_days-only mutant (check exp vs close on 2027 events first); ctx.seen -> m1 reseat.
