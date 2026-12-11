@@ -224,3 +224,14 @@
 - NEXT SHIFT: (1) confirm P1-06 retired in the graveyard and its liquidation fills. (2) fill yes_result for UNCA/BRY/NICH/SAC/LAC from settled.json;
   book SCST/ARMY/WIU/AFA if they fill (lines vanish at tip). (3) COST legs (marks 99c) vs P1-05 watch rule. (4) Seats: P1-02, P1-05, P1-07 + P1-04
   (idle out ~Dec 14): with 3-4 bots, a researcher shift on a fresh longshot-NO subject is the best use of the next free job.
+- 2026-12-11 02:10 UTC (PM, bell A, shift:P1:2026121102): ladder green, rank 1, life +$28.47 (P1-07 +$26.18 on 12 settled). No ladder/halt action; allocations unchanged
+  (all four bots are Rookies: the only lever is retire). P1-06 liquidation confirmed (28 B33.5 NO sold 85c, 12-10 23:30Z). booked_games: BRY yes_result=0 (settled.json);
+  UNCA/NICH/SAC/LAC in play at 02:10Z (UNCA 17c, NICH 1c, SAC 19c, LAC 21c), not settled. No new men's/NBA P1-07/P1-02 fill to book (only MICHMD, NCAAWB, no lines).
+- JOB: 2 opus researchers. (a) audits/2026-12-11-dog-band-calib.md: whole-market calibration of the 6-25c dog leg (not just our fills), 108 frames incl. Dec 1-2
+  recovered read-only from data-branch history, 65 outcomes from public get_market (dog_band_outcomes.csv; PM re-counted 10 yes/55 no). Quotable-by-bot-rules vs ask:
+  pooled 50 games, excess -3.8c (t -0.83, CI -12.6..+5.1c); NCAAMB +0.1c (28 g), NCAAWB -8.1c (21 g, not robust: vs mid -1.4c). DECISION: evidence neither supports nor
+  contradicts the dog-NO thesis; ~2,100 games to confirm the assumed -1.5c. No scale-up on P1-07 at graduation beyond the existing 10000 request; z-test on own fills stays the judge.
+  Only real finding: the ledger weakly rules out dogs UNDERpriced by >5c. (b) LONGSHOT-011 SHELVE (player-prop tail NO): NBA legs plentiful, fee-free, engine sees them, but 1c LP books,
+  no NCAA props, NFL props miss frames, no measured premium, +1c needs ~4,100 fills (~40 wks). Subject key G:game|player is NOT seen by the limits as correlated with our G:game dog legs.
+- NEXT SHIFT: (1) yes_result for UNCA/NICH/SAC/LAC from settled.json. (2) P1-04 idles out ~Dec 14; P1-02 graduates ~Dec 15, P1-07 ~Dec 16. (3) Supply research has now shelved
+  6 beats (006, 008-011): stop sending researchers on new longshot subjects in Dec; best remaining work is P1-07/P1-02 hygiene and Monday evolution (one-change mutant of P1-07).
