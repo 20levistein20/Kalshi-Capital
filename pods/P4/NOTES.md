@@ -111,3 +111,12 @@
 - Next shift: confirm P4-08/P4-09 are funded and see if they log quotes on the Dec 12 ladders (list ~15Z; check the new close convention holds).
   After ~13Z: confirm Dec 10 `result` vs the provisional table, retire P4-06 once LAX settles, re-run dec09_settled.py for DEC10.
   Watch P4-09 on DEN Dec 12 / CHI Dec 13 pre-dawn. If lineage lands: restore m2 byte-identical, seat --parent P4-07, retire P4-07 + P4-02.
+- 2026-12-11 08:45 UTC (PM, bell B, regular shift): green, equity $99,939, room $4,930; no halved bots; no retirements (Dec 10 `result` not before ~13Z).
+  Heartbeat replay of P4-08 (`tailno_replay_m1.py`, Dec 10 15Z-Dec 11 08:04Z): 1,922 in-window leg-frames, 42/frame until the Dec 11 days began
+  at 05Z, 0 PASS since seating (2 PASS, LAX T80 Dec 10, before it). Patient, not blind. 0 in-window at 08:04Z only because Dec 12 ladders are not listed.
+  P4-09 notes empty: no window day flagged on Dec 11 (expected; DEN Dec 12 / CHI Dec 13 are its days).
+  ALLOCATIONS (CRO 04:32Z process note accepted): P4-09 10000 -> 2500 and P4-08 10000 -> 5000, the parents' committee sizes; plumbing mutants measured nothing new.
+  Lineage still not landed (0 Engineering claims), so makers P4-02/P4-07 stay dark; their realised edge was negative both days, so dark costs little.
+  Filed ops/requests/P4-kxhight-feeds.md: KXHIGHT DC (CLIDCA) and SEA (CLISEA) checked, same 6-leg form and 23:59-LST close, ~2-3k ct/day per city (the "197k" figure is unverified).
+- Next shift (after ~13Z): confirm Dec 10 `result` vs the provisional table; retire P4-06 once LAX T80 settles; after Dec 12 ladders list (~15Z),
+  re-run tailno_replay_m1.py to see in_window > 0 for Dec 12 and check P4-09 logs a DEN window day. If lineage lands: restore m2 (see Dec 10 23:20 note).
