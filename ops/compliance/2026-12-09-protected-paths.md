@@ -56,3 +56,11 @@ The other three flags (c918e8a, a6ee25d, 38e29bb) were cleared above.
 `ci_guard --since "24 hours ago"` shows only 445d493e (fund/roster.json, PM P8 seating P8-10), which was cleared at 00:50 above.
 No new flags. Commit 13c0c8eb shows config/fund.json as a new file, but it is the root of the current history (51 commits), not
 an edit. No finding.
+
+## Addendum: CRO, bell B, 2026-12-11 04:35 UTC
+`ci_guard --since "24 hours ago"` shows two flags:
+
+| Commit | Path | Finding |
+|---|---|---|
+| e82f4e48 | fund/roster.json | PM P4 seats P4-08 (m1 of P4-06, day-window fix). The diff appends one P4 entry (14 added, 0 removed lines) with parent `P4-06` declared, and changes nothing else. Roster hash e94a0733773e85cf = sha256(strategies/p4_weather/p4_tail_no_maker_m1.py)[:16] on main. Cleared, no violation. |
+| ebc0d4e6 | fund/roster.json | PM P4 seats P4-09 (m1 of P4-04, day-window fix) and files the P4-04 retire request. The diff appends one P4 entry (14 added, 0 removed lines) with parent `P4-04` declared, and changes nothing else. Roster hash 761ae81d57f8195f = sha256(strategies/p4_weather/p4_night_floor_m1.py)[:16] on main. Cleared, no violation. |

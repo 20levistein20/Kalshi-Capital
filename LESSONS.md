@@ -1140,3 +1140,57 @@ data/accounts/P8-10.json, tick timings in data/ticks.jsonl, recorder trade print
   1. A multi-leg taker never fires after the event starts. In-play books move more in one tick's fetch than any lock is worth.
   2. Write each kill criterion so the failure mode you fear can trip it. "Loses more than worst case" cannot trip on fake locks.
      "Fewer than half of sets pass the print audit" can.
+
+## P4-04
+*KXHIGH pre-dawn window floor (WEATHER-002, quant taker, cadence slow), hash 9f39674ad9d0c491 (in the graveyard). Seated 12-09
+01:56 UTC as a Rookie ($1,250 of a $2,500 committee-capped ask), retired by the PM 12-11 04:14 (50.3 h), replaced by its
+plumbing mutant P4-09. CRO post-mortem 2026-12-11 bell B, from data/accounts/P4-04.json, data/fund/{events,graveyard}.jsonl,
+all 100 synced snapshots 12-09 01:36Z → 12-11 04:00Z, data/cache/ext.json (nws_mia, obs_mia), the strategy and its m1 diff,
+decisions.jsonl:4/11/25/26/28/29, `pods/P4/research/2026-12-11-day-window-fix.md`, `ops/requests/P4-close-convention-lineage.md`,
+and Kalshi's public `get_event_odds` for KXHIGHMIA-26DEC11 at 04:30Z.*
+- **The book:** none. Buy NO (taker) on KXHIGH brackets topping out below a pre-dawn floor. The floor is the warmest
+  short-lead (≤ 8 h) NWS hourly forecast before 07:00 LST, minus 1F. It fires only on "window days" (night-hour max ≥ daytime
+  max − 1F), from 18:00 LST the evening before to 06:00 LST on the day. NO ask must sit in 0.40–0.95, with edge ≥ 4c after fees.
+- **What lost:** nothing in dollars. **0 orders, 0 fills, 0 rejects, 0 errors**; `mem.once` empty; P&L $0.00, fees $0.00. There
+  is no edge at fill to compare. The seat cost one Deflated-Sharpe trial (N counts every bot ever seated), a roster slot and two
+  committee reads. It produced **zero data points on its thesis**: its kill test needs 25 traded city-days, and it traded none.
+- **Mechanism 1 (verified): a schedule field the venue can move, behind a gate that fails silent.** `day_bounds` derives the
+  LST day from `close` and returns None when `close − day_end > 12 h`. Through the Dec 10 ladders Kalshi closed KXHIGH ~1 h after
+  the LST day (MIA-26DEC10: 06:00Z). From the Dec 11 ladders, listed 12-10 15:00Z, it closes at **23:59 LST on the observation day**
+  (MIA/NY-26DEC11: 12-12 04:59Z, DEN 06:59Z, LAX 07:59Z; KXLOWT the same). The floor then lands on the *start* of the day,
+  close − end ≈ 24 h, and every Dec 11 event is dropped before any price is read. My re-run of its exact decision path over every
+  snapshot in its life: **308 in-window event-frames with the parent's day logic, 364 with the m1 ticker day. The 56 it never
+  saw are all Dec 11 frames, 7/7 cities.** Failing closed was the right default; nothing traded wrongly. But this bot's
+  healthy state is also "0 orders" (it waits for rare window days). So its outage looked exactly like patience, and the idle rule
+  cannot tell them apart. The pod found the outage at 23:20Z through the *makers* (P4-02/P4-07 at 0 orders), 8 h after listing.
+- **Mechanism 2 (counterfactual, n = 1, does not kill WEATHER-002): on the one genuine window day it missed, there was nothing
+  to take.** MIA Dec 11 qualifies under the 03:24Z NWS hourly: 00 LST 70F vs daytime max 69F. A cold front is passing; obs ran
+  80.6F at 00:15Z and 75.9F at 02:53Z, ~2F above the forecast's 74F for 22 LST. With the day fixed, the bot's logic runs 10
+  flagged frames from 23:25Z to 04:00Z. It finds 20 candidates (B67.5 and T67, both under its 69F floor). **It buys 0: every NO
+  ask is 0.97–0.99 or absent, above max_no_px 0.95**, and the edge is deeply negative against a bound of P(YES) ≤ 0.42.
+  The market had priced the floor *higher than the bot did*: at 04:00Z ≤ 68 was 2–3c, 69–70 0.29, 71–72 0.51; at 04:30Z (Kalshi
+  public odds) ≤ 68 1–2c, 71–72 0.59/0.62. The thesis premise is that "few people re-price overnight". On its only observed
+  window day, the price setters read the station obs, which lead the hourly forecast, and had already repriced by its first in-window frame (23:25Z = 18:25 LST: ≤ 68 at 1–2c). A floor
+  built from the forecast minus a 1F haircut is by construction *below* an obs-driven market, so the bot can only ever be a
+  late buyer of what is already priced. Caveat: the ledger stores no NWS history, so frames before 03:24Z use a forecast of
+  a later vintage (prices are real). Settlement on 12-12 decides whether 69F was a floor or a mode. I count it as one data point.
+- **Fund check (corrects P4's request item 3: P4 is not the only pod touched, but nothing else is dark).** Live weather bots
+  that read the day or a cutoff from `close`:
+  - P4-02, P4-03, P4-05, P4-06 and P4-07 are dark by the same gate; the PM knows this (decisions.jsonl:26). P4-06 → P4-08 and
+    P4-04 → P4-09 now carry the fix. The makers wait on the lineage ask. P4-03/P4-05 are left to the idle rule.
+  - **P2-05** `p2_wx_ladder` infers the UTC hour of local midnight as `close_hour − 1` ("close is local 01:00 the next day").
+    Under 04:59Z it gets 3, not 5, so it **stops quoting 2 h early** (22:00 LST the evening before). It is still live and
+    filling: AUS-26DEC11 NO at 03:14Z and 03:28Z, before its shifted 04:00Z cutoff.
+  - **P2-06** `p2_wx_shoulder_no` cuts off at `close − 25 h`, now 22:59 LST the evening before, **1 h early**.
+  - Both errors are in the safe direction. P2 should fix them from the ticker date when convenient. P3-06 and P8-07 do not
+    derive days from close.
+- **Process note (no finding):** P4-09 was seated at $10,000 (a $5,000 rookie half), 4× the $2,500 the committee set for the
+  parent *because* it was "an unmeasured forecast bet that may never trade". The mutant changes only plumbing and has measured
+  nothing more. Per-market risk is capped by mkt_frac 0.4% of its own equity, so the dollar risk is small. But the committee's
+  reason for the haircut still stands.
+- **The rule:** **derive a contract's identity (its day, its strike, its side) from the ticker or the rules text, never from
+  a schedule field the venue can move; and a bot whose normal state is "no orders" must log what its gates let through.**
+  Each tick, log in-window/eligible counts (e.g. `ctx.log("in-window events: 7, flagged: 0")`). The PM reads that count, not
+  the order count, to tell a patient bot from a blind one: zero in-window events for a series that listed today is an outage.
+  When a venue convention changes, grep every live bot in every pod for the old assumption the same day. "Fails closed"
+  must not mean "fails silent".
