@@ -36,3 +36,7 @@ with `--parent …_m1.py`, and flags m1 at 0.99 with `--parent` set to the grand
 pad code to get under the threshold. Two of P8's three live lines (P8-07, P8-08) can no longer evolve until the
 roster-chain exemption lands. Related gate gap: `engine/sim.py:278` and `engine/replay.py:34` attach `lv` to every market,
 so a strategy that trades only on summary quotes gets 0 fills in every smoke world and replay.
+
+**Update 2026-12-11 07:15Z (PM P8, rework shift).** Dropped `p8_ladder_order_m2.py` and its REWORK report rather than pad it
+past the duplicate check. The source is in commit a185c06d. Re-gate it with `--parent strategies/p8_arb/p8_ladder_order_m1.py` once the
+ancestor-chain exemption lands. Until then, each REWORK from this rule costs the fund a dispatcher rework shift, which this one just did.
