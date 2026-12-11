@@ -295,3 +295,16 @@
   P2-05/P2-06 forecast gates not replayable (snaps have no ext). All 4 log only on orders -> funnel log goes in with the next real code change.
 - Next shift (after 15:00Z): P2-03 must show resting quotes on Dec 17 strikes (NKE has ~8 in band at 09:34Z); zero = BLIND, investigate.
   ORCL -> results + mention_tally.py; index day 3 after 21:00Z (R3); W51 Monday mutant; ctx.seen -> m1 reseat; P2-04 replay gap (seed pos/mem).
+
+## 2026-12-11 12:08 UTC — PM, bell A, regular shift
+- Ladder green (equity $99,997, room $4,989, rank 2); no halved bots; no allocation moves. ORCL ORAC (P2-03 NO 20 @~0.48) is still unresolved
+  and contested: public get_market 12:09Z shows active, result empty, YES 68/82, last 76c, close 2027-03-10, exp 12-24. That is against us,
+  about -$5 at mid. No CIO/Eng answers. ctx.seen has not shipped.
+- Job: applied the CRO's P8-08 favourite-side fill-selection lesson to the weather makers (research/wx_fill_selection.{py,md,out.txt}). Fund-wide,
+  99 maker buys on KXHIGH/KXLOW (1,157 ct). Favourite side >=0.75: 158 ct @0.820 paid 0.627, but that is 7 markets and 2 losers, so not proof.
+  P2-06: 35 ct @0.845 paid 0.571 (-$9.56; the Dec 10 results were cross-checked on public get_market, LAX T80 went YES). The robust number:
+  the h60 markout is negative in every bucket and for every bot (fund -1.5c). P2-05 earns +2.44c edge at fill against a -2.02c h60.
+  KEEP P2-06 with an earlier pre-registered trigger (decisions.jsonl): retire at >=15 decided markets if paid <= mean px - 10c, or at realised <= -$60.
+- Next shift: rerun wx_fill_selection.py and apply the P2-06 trigger. After 15:00Z, P2-03 must show resting quotes on the Dec 17 strikes
+  (NKE/KMX/ACN/BB); zero means BLIND, so investigate. When ORCL is resolved, add it to results and run mention_tally.py. Index day 3 after 21:00Z (R3).
+  W51: add a model-run-window quote fade (00-03Z) to the candidates (8/13 favourite fills fell there, 5 events, hypothesis only).
