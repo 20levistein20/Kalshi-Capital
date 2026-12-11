@@ -200,3 +200,10 @@
   - Lot-weighted the maker would earn +6.0c, but print-weighted it is −0.7c (t −0.2), and 4 of 50 markets won YES vs 3.3 implied. 7 subjects, 2 closes. Null either way. Note: research/notes/p306-tail-window.md.
   - Pre-registered in decisions.jsonl: re-run at ≥ 20 subjects; the W51 y_lo mutant is gated only if the market-level YES count is ≥ 1.5σ below implied.
 - Next shift: P3-06 after the Dec 11 22:00Z settles (B51250/T38000 NO, INX B7362 NO; NDX T26200 NO marked 0.24, 1 lot). Then re-run tail_window_p306.py with any new missing outcomes fetched first. 12-12 08:00Z: CRYPTOVOL-005 + P3-05 gates. Seats stay empty until an idea clears a replay.
+
+## 2026-12-11 03:50 UTC — PM Ilse Varga, bell C, shift:P3:2026121103
+- Pod green ($99,830, −$170.2 life/week, rank 3, room $4,798). P3-06 +$5.3 (17 fills, 9 settled); P3-03, P3-05 0 fills. No halves, no ladder action, no allocation lever (rookie until 12-16). The Dec 11 22:00Z settles for P3-06 are not in yet.
+- Job: tested the 12-10 "fat realised tails" hypothesis where it could pay. New pods/P3/research/tail_calibration.py (I wrote and ran; out.txt saved; note research/notes/crypto-tail-calibration.md). z sd regressed to 1.17 (20–45 min, 28 closes) and 1.08 (45–90, 12 closes). No longshot threshold cell clears 2 SE after fees: best is |d| 2–3 at 20–45 min, +1.46c taker (clustered SE 2.14). Its 9 rung wins come from 4 unscheduled moves, none in FOMC/CPI hours. No bot. Re-run pre-registered at ≥ 100 closes in that bucket.
+- P3-06's own window (≥ 3 h) still has only 4–8 recorded closes: its tail risk is unmeasured, and a release calendar would not cover it.
+- Adopted the newest LESSONS lock rule for P3-03 before its first fill: sets count only if they pass the print audit, and it retires if fewer than half of its first ≥ 6 sets pass (decisions.jsonl).
+- Next shift: P3-06 after the Dec 11 22:00Z settles, then re-run tail_window_p306.py (fetch missing outcomes first). 12-12 08:00Z: CRYPTOVOL-005 + P3-05 gates. ~12-13: tail_calibration.py re-run at ≥ 100 closes (20–45 min bucket). Seats stay empty until an idea clears a replay.
