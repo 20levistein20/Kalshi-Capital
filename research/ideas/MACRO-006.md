@@ -262,3 +262,25 @@ held to settlement. That cuts the realisable edge roughly in half.
 - Kalshi public API (MCP get_market_orderbook), about 08:17 UTC: KXFED-27MAR-T4.50, KXFED-27MAR-T4.25, KXFED-27JAN-T4.25, KXFED-27APR-T4.50. The depth figures above come from these calls.
 - Kalshi public API (MCP search_markets), 08:09:56 UTC and 08:16:31 UTC - series that exist now: KXFED, KXFEDDECISION, KXFEDFUNDSYEAR (2027 year-end only), KXFEDCHGCOUNT, KXRATECUTCOUNT, KXRATECUT, KXRATEHIKE, KXFEDHIKE, KXEMERCUTS, KXFEDDISSENTYEAR.
 - **Could not verify this session:** the Kalshi fee schedule PDF (kalshi.com/docs/kalshi-fee-schedule.pdf) and the FOMC press releases of Oct 28 and Sep 16, 2026 were all blocked (permission not granted in time). The maker-fee status of KXFED/KXFEDDECISION is taken from MACRO-001's reviewed source check and research/notes/data-sources-P5-P6.md, not re-opened. The bot must read `m.fee` at runtime. The current range (3.75-4.00% before today) is inferred from the KXFED-26DEC ladder and MACRO-001's review, not from a statement I opened.
+
+## Replay 2026-12-11
+P5 researcher (Opus). Write-up: `pods/P5/research/2026-12-11-fed-chain-replay.md`. Reproduce from the repo root with
+`python3 pods/P5/research/fed_chain_replay.py`. The data are 102 snapshots, 12-09 01:36Z to 12-11 05:00Z. The engine
+universe filter (vol24 >= 25, spread <= 25c) hides most far strikes (MAR-T4.00 and MAR-T4.75 are never listed).
+- **Sleeve A: 0 qualifying hard violations in 877 fully displayed baskets.** Both windows were empty (statement
+  12-09 18:30-22:00Z, CPI 12-10 13:00-16:30Z). Best net inside the windows: -15.9c. Best net anywhere: -2.5c (DEC to
+  JAN U2 x=4.50, 05:10Z). The first-moment basket could never be priced. The 30-min snapshots cannot see a stale
+  quote that lasts minutes.
+- **Sleeve B, rule as written: 5 fills, 22 lots, mean edge at fill +13.6c, mean 30-min markout +10.4c, P&L at the bid
+  +$1.58, 0 fills within 15 min before a reveal.** Fills use lifetime-volume deltas at 50% (engine/broker.py).
+  - 4 of the 5 fills rest on a proxied central neighbour. Without them: 1 fill, 10 lots, +10.2c, +7.1c.
+  - With the ~5x tape haircut: 2 fills, 3 lots, about 10 lots/week (within the 5-30 premise).
+  - Projected over 21 days: about 49 fills (optimistic), 20 (central) or 10 (clean fair).
+- After 19:00Z the MAR-T4.50 mid minus chain fair averaged +3.1c (range -11.7c to +10.2c). The far ladders are no
+  longer rich against the chain, so any edge is spread capture.
+- The rule as written (min(fair-6c, yb+1c) / max(fair+6c, ya-1c)) is not the 08:15Z worked example. The example
+  variant made +7.0c edge, +3.9c markout and +$0.13.
+- **Verdict:**
+  - Sleeve A: on course for its "no capacity" kill.
+  - Sleeve B: no kill triggered on this sample, but the central estimate falls short of the 30-fill bar.
+  - Status unchanged pending the Jan 9 and Jan 27 windows.
