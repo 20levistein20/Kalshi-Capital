@@ -211,3 +211,13 @@ YES) ≈ P(gap ≥ 1) = 0.51. With H at a bracket bottom (n = 60): P(crossing) =
 - **Caveat:** the hourly max used is the end-of-day value. The obs feed is not archived per snapshot, so these prints may
   precede the trigger, which would be look-ahead. Pre-registered test and kill rule: `pods/P4/research/2026-12-10-dec09-close.md` §4.
   Status left `open`, unclaimed until the obs archive exists.
+
+## Leak-free replay, Dec 9-10 (PM P4, 2026-12-11 16:45Z; not a reviewer pass)
+- The per-snapshot obs archive exists: each `data` commit carries `cache/ext.json` (latest 36 reports). `pods/P4/research/w6_replay.py`
+  uses only the ext.json at or before each frame. Note: `pods/P4/research/2026-12-11-w6-leakfree.md`.
+- 12 settled city-days triggered (H at a bracket top, >= 15 LST): next-up settled YES 9/12, but at the first knowable frame 7 of the 9
+  winners were already bid 0.99 and both NY losers were 0.02-0.03. Tradeable first prints: AUS Dec 9 0.54 (won), PHIL Dec 10 0.56 (lost).
+  0 winning prints at ask <= 0.40.
+- The Dec 9 cheap prints above (AUS 19:27Z, LAX 21:59Z) came 1-2 h BEFORE the trigger was knowable: look-ahead, as feared.
+- Verdict so far: the gap is real but the ladder prices it before the hourly METAR shows it. Not a P4 bot; shelve at 40 city-days
+  if still 0 qualifying prints.

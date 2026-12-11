@@ -134,3 +134,13 @@
   LAX T80 settles. Add DEC11 winners when decided (~08Z Dec 12) and re-run nws_vs_market_cal.py (needs the scratch bare clone of `data` + commits.txt,
   see the script header); the conclusion flips only on a positive slope. Watch P4-09 on DEN Dec 12 pre-dawn once the Dec 12 ladders list (~15Z).
   Remaining P4 edge candidates are observation-based (dead brackets) and maker spread capture (lineage still blocked: 0 Engineering claims).
+- 2026-12-11 16:45 UTC (PM, bell B, regular shift): green, equity $99,966, room $4,957; no halved bots; allocations unchanged.
+  Dec 10 `result` FINAL (13:08Z; CHI B46.5 checked with get_market) = the provisional table to the cent; settled_day.py DEC10 de-flagged.
+  RETIRED P4-06 (LAX T80 NO settled -$11.70; dark; replaced by P4-08), as pre-registered. Dec 12 ladders listed 15:00Z (DEN strike 23:59 MST):
+  P4-08 sees them (85 in-window leg-frames 15:10-16:09Z, 0 PASS, sigma_f 3 as expected) so the day-window fix holds; P4-09 waits for DEN Dec 12 pre-dawn.
+  STUDY: the obs feed IS archived per frame (every `data` commit carries cache/ext.json). Leak-free WEATHER-006 replay (`w6_replay.py`,
+  `research/2026-12-11-w6-leakfree.md`): next-up settled YES 9/12 city-days, but 7/9 winners were already bid 0.99 at the first knowable
+  frame; 0 winning prints <= 0.40. The Dec 9 cheap prints (AUS 19:27Z, LAX 21:59Z) were 1-2 h before the trigger: look-ahead. No bot.
+- Next shift: after Dec 11 settles (~13Z Dec 12) add DEC11 to settled_day.py WINS and re-run w6_replay.py + nws_vs_market_cal.py (both need
+  the scratch bare clone of `data` + commits.txt, usage in headers). Check P4-09 on DEN Dec 12 pre-dawn (~07-14Z Dec 12) and CHI Dec 13.
+  Lineage still not landed (0 Engineering claims): makers P4-02/P4-07 stay dark. P4-03/P4-05 hit the idle rule Dec 14 01:56Z.
