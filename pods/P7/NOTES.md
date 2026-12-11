@@ -111,3 +111,9 @@
   - This is the P1-01 mechanism: a resting quote left up through a reveal. KXRT-AVE (Avengers: Doomsday) has not had its embargo yet.
   - The PM decides; Research does not edit strategies. The evidence is in research/ideas/EVENTS-005.md (Review section).
 - EVENTS-005 (post-embargo drift measurement, Kalshi data only, no seat) is open for P7.
+
+## 2026-12-11 — forecasts shift (bell B, ~02:30Z)
+- Refreshed P7-05: LAB 0.57 c0.35 (book 0.34/0.42), BOX-YOU 0.41 c0.25 (0.50/0.59), LEE 0.30 c0.25 (0.35/0.41); expire 08:37Z. Both holds stay on the held side (LAB 0.57 > 0.34 bid; LEE NO 0.70 > 0.59 NO bid): no exits expected. P7-06 gone (Referee idle rule).
+- Chicago critics winners NOT out at 02:36Z (due 03:00Z). Conditional LAB: La Bola Negra FLF win -> ~0.60; Possible Love -> ~0.52; All of a Sudden/other -> ~0.56. PM opened the WAFCA page (butwhytho): FLF to All of a Sudden, LBN/POS nothing — matches. Critics FLF prizes this season mostly go to All of a Sudden, so the old "critics favour POS" discount on LAB was overstated.
+- Oscar DIR field moved since the beat snapshot: Calvo (La Bola Negra) 0.91/0.93 holds the international slot; LEE squeezed (~1.5 slots for McDonagh/Lee/Hamaguchi). LAB vol24 48 but it is in today's engine snaps.
+- Next shift: read Chicago FLF result and reprice LAB per the conditional; source an LAFCA-Best-Director-winner class (Wikipedia blocked to subagent) for LEE/Hamaguchi conf; Dec 15 Academy shortlists reprice LEE. Still owed: m1 GGCOUNT competition poll (1 h span) and the KXRT embargo-guard decision on P7-01 (Head of Research flag).
