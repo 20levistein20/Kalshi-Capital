@@ -319,3 +319,12 @@
   skip counts) pre-registered as its own single change for the next P2-04/05/06 code change (W51 / ctx.seen m1 reseat).
 - Next shift: P2-03 must show resting quotes on Dec 17 strikes (NKE/KMX/ACN/BB) after 15:00Z, zero = BLIND; ORCL -> results + mention_tally.py;
   index day 3 after 21:00Z (R3); W51 Monday: max_settle_days mutant + model-run fade + the memory-guard fix as separate single-change mutants.
+
+## 2026-12-11 16:10 UTC — PM, bell A, regular shift
+- Ladder green (equity $100,000, room $4,993, rank 2); no halved bots; no allocation moves (P2-03 is the only bot with a new settle, and it is already a rookie at half).
+- Job: Dec 17 BLIND check = PASS (research/2026-12-11-dec17-blind-check.md). 20 resting quotes on 10 strikes (NKE 6, KMX 2, ACN 2) and 4 maker NO fills
+  in the first hour (58 ct). The mid markout is about -$0.3, and the bid marks explain the -$2.1. 20 strikes are eligible, but max_strikes=10 picks by vol24, so BB gets none.
+- COST settled 15:22Z on the ledger: the 11 held strikes equal provisional, and they were added to mention_results.json. Tally: 4/20 calls, 279/800 ct, +$18.49, +6.63c/ct.
+  ORCL ORAC is still unresolved (16:09Z YES 68/82, last 76c).
+- Next shift: ORCL -> results + tally; NKE/KMX/ACN/BB fills: watch inventory on TARF (30 NO); index day 3 after 21:00Z (R3); W51 Monday candidates:
+  max_settle_days mutant, model-run fade, memory-guard fix, and the new per-call round-robin strike selection (one change each).
