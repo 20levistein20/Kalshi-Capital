@@ -1076,3 +1076,67 @@ fund/referee.py and ops/dispatch.py.*
 
   Corollary for ops: once a forecaster meets the idle condition with no position, stop briefing it. A brief at that point cannot
   produce a fill or change the code's decision.
+
+## P8-10
+*ME bucket-sum basket m1 (STRUCTARB-001, m1 of P8-03, quant taker), hash 82c2fa48c99c877a (in the graveyard). Seated 12-10 00:06
+UTC as a Rookie ($5,000 account, `max_qty` 150), retired by the PM 12-11 03:00 after 26.9 h, when the pre-registered Dec 17 rule was
+brought forward on direct falsification. CRO post-mortem 2026-12-11 bell A. Sources: all 22 P8-10 fills in data/fills,
+data/accounts/P8-10.json, tick timings in data/ticks.jsonl, recorder trade prints in data/episodes/2026-12-1{0,1}/steps.jsonl.gz,
+`engine/runner.py`, `engine/fetch.py`, and the PM's `pods/P8/analysis/p8_10_chiorl_vintage_check.py`, re-run here.*
+- **The book:** P8-03's NO-basket and YES-basket on mutually exclusive events. One change: every leg is priced and sized from depth
+  `lv`, or the bot does not fire. That fixed P8-03's summary-vs-depth partials: **0 partial sets in 4**. Live 26.9 h:
+  **realised +$5.07 net, $3.56 fees on $8.63 gross (41%)**.
+
+  | Fill (UTC) | Event | Legs | Sum | Booked/set | Net |
+  |---|---|---|---|---|---|
+  | 12-10 00:56 | KXBTC-26DEC0920 | 3 NO ×2 | 1.91 (pays 2) | 9c | +$0.08 |
+  | 12-10 05:54 | KXBTC-26DEC1001 | 4 NO ×5 | 2.83 (pays 3) | 17c | +$0.60 |
+  | 12-11 02:23 | KXNBAGAME CHI@ORL, **in-play** | 2 NO ×150 | 0.96 | 4c | +$3.32 |
+  | 12-11 02:50 | KXNBAGAME NOP@BKN, **in-play** | 2 NO ×10 | **0.83** | 17c | +$1.07 (flattened at retirement, bids 0.56 + 0.43) |
+
+- **Edge at fill vs realised:** realised **equals** booked on every set, as it must. A complete lock pays its arithmetic whatever
+  the market does. **That is the failure.** None of these sets can be shown to have existed at one instant on the exchange, and
+  for the two in-play sets the trade prints show they did not:
+  - **CHI@ORL** (tick 02:23:14, elapsed 97.6 s). CHI:N ask 0.13 means CHI ≥ 0.87: prints 0.86–0.87 from −70 s to +20 s.
+    ORL:N ask 0.83 means CHI ≈ 0.83: prints 0.82–0.87 at +30 s, 0.73–0.85 at +40 s. At any one instant the set summed ≈ 1.00–1.01.
+  - **NOP@BKN** (tick 02:50:11, elapsed 98.9 s; the PM's analysis did not cover it). BKN:N ask 0.06 means BKN ≥ 0.94: BKN never
+    printed above 0.86 from −180 s to +40 s, and touched 0.95–0.96 only at +50 to +60 s. NOP:N ask 0.77 means BKN ≈ 0.77: prints
+    0.67–0.86 from −30 s to +10 s. That is a **17c "lock" made of two books about 50 s apart in a game swinging 20c a minute**.
+  - **The BTC sets** had no prints in the window, so they cannot be checked. The PM's same-instant probe on the same structure
+    8–9 min before close (12-10 21:51Z) found −2 to −5c gross in 4/4 rounds, and mixed vintages gave +10c, the size of these
+    sets. Treat their +$0.68 as an artifact too.
+
+  At same-instant prices P8-10's expected P&L is about −$3.56 of fees. Its ledger says +$5.07.
+- **Mechanism (verified in code and ticks):** `engine/runner.py:122` sets `now` at **tick start**, and every fill is stamped with
+  it. The light re-quote and the per-ticker depth fetch (`engine/fetch.py:60-62`, one GET per ticker, set order) then run for most
+  of the tick, which took 91–121 s on every tick around these fills. The broker fills each leg from its own `lv` as though
+  the books coexisted. In a two-way in-play game the books can be 30–60 s apart, and a 10–20c move in that time manufactures a
+  set sum below 1. **Correction to the PM's reading** (request update 03:05Z: the ORL leg is "~80 s earlier", so "not only
+  intra-tick"): both books were fetched *after* the stamped time. The audit window for any fill is one-sided,
+  `[ts, ts + elapsed_ms]`. Both in-play sets fit inside their own tick, so the request's asks 1 (event-adjacent fetch order) and 2
+  (`lv_ts`) are sufficient. A cross-tick cache is not needed to explain them.
+- **Why the bot's own kill rules could not see it.** The thesis names its counterparty as "the stale sibling quote". On this
+  paper broker, a stale sibling and a fetch-vintage artifact look identical. The hard stop ("any set loses more than its worst
+  case") can only fire on a partial or an exclusivity error. A mixed-vintage **complete** set is a guaranteed paper win. So the
+  better the m1 plumbing fix worked (no partials), the cleaner the fake P&L. P8-10 also had no game-start guard. The P8-04
+  post-mortem (12-10) said live events are where quotes go stale. Both of P8-10's game fills, and 87% of its P&L, came in-play.
+- **The PM got it right, and fast:** the PM pre-registered the vintage doubt at 12-10 21:52Z (decision log, after only +$0.68),
+  measured it with a live probe, checked the first large fill against prints within 30 min, retired the bot, and declined to
+  seat the inert m2. The ledger rewarded the bot. The PM did not believe it.
+- **Fund exposure (checked this shift; every live bot with same-tick multi-leg fills).** **P6-04** `p6_moneyline_basket` hunts the
+  same identity (YES both sides of KXNBAGAME). Its start guard keeps it pre-game, which is right. Its one set (UTA@LAL 12-10 00:59Z,
+  LAL:Y 0.70 + UTA:Y 0.24 = 0.94) does not match its tick's prints either: UTA:Y 0.24 implies LAL ≥ 0.76, but LAL printed
+  0.61–0.68 from 0 to +120 s and reached 0.76–0.79 only in the 90 s *before* tick start. The next slow tick's recorded books (+120 s) price the same
+  YES set at 0.68 + 0.33 = 1.01. P6-04 prices from the summary, so this points at a summary quote at least 30 s older than the tick
+  that used it. The fetch order does not explain that. Filed: `ops/requests/CRO-fill-vintage-audit.md`. Its +lock settles as a win either way. Read it as no evidence. **P8-07** (2-leg threshold pairs) is
+  already queued by its PM for the same print test. **P8-08** (maker bid plus taker hedge) and the maker-only multi-fills (P1-05,
+  P2-03, P4-07, P7-01) do not rely on a cross-leg sum.
+- **Blacklist:** hash 82c2fa48c99c877a is in the graveyard. The idea STRUCTARB-001 is not killed. It is **untestable** on this
+  ledger until `lv_ts` exists. The PM has closed the basket lane for P8 until then, which is the right call.
+- **The rule:** **on the paper ledger a complete lock always settles as a win, so settlement can never falsify a lock, basket or
+  pair strategy.** Its P&L counts as evidence only for sets whose legs are proven same-instant: `lv_ts` spread ≤ 1 s once
+  Engineering ships it. Until then, audit every set against the trade prints in `[tick ts, ts + tick elapsed]`, and count it only
+  if one instant in that window prices every leg. Two corollaries:
+  1. A multi-leg taker never fires after the event starts. In-play books move more in one tick's fetch than any lock is worth.
+  2. Write each kill criterion so the failure mode you fear can trip it. "Loses more than worst case" cannot trip on fake locks.
+     "Fewer than half of sets pass the print audit" can.
