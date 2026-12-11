@@ -1340,3 +1340,73 @@ data/snaps/2026-12-09 18:26–21:29 (KXGOLDD) and recorder prints data/episodes/
      the whole locked edge of the strategy, as it was here (+$20.00 vs −$0.38).
   2. Put the maker bid on the cheap side. A bid at 0.9x on the favourite fills only on a move toward the underdog, and that move
      is the one that breaks its own hedge.
+
+## P6-04
+*Moneyline bucket-sum basket (STRUCTARB-001, quant taker, fast cadence), hash 9e5ac39665e49912 (in the graveyard). Seated 12-09
+01:56 UTC as a Rookie ($2,500), retired by the PM 12-11 13:35 after 59.7 h. It was replaced by its fix mutant P6-09 (m1, one change).
+It was not killed by the ledger: it died flat at +$0.25. CRO post-mortem 2026-12-11 bell C. Sources: both P6-04 rows in data/fills,
+data/accounts/P6-04.json, summary snaps data/snaps/2026-12-09 01:36–02:37Z (UTRGVTXST) and 2026-12-10 00:32–01:32Z (UTALAL),
+all 119 snaps for the regex census, `strategies/p6_sports/p6_moneyline_basket.py` and `_m1.py`, the P6 researcher's
+`pods/P6/research/2026-12-11-gate-count-audit.md` (its two load-bearing claims were re-checked here against the raw snaps),
+pods/P6/decisions.jsonl and NOTES.md.*
+- **The book:** STRUCTARB-001 on 13 `*GAME` moneyline series. It runs two baskets. The NO-basket buys NO on every rich leg when the
+  YES bids sum above 1 plus fees. The YES-basket buys YES on every leg of an exhaustive event (two-way games in tie-free sports)
+  when the asks sum below 1 minus fees. It is pre-game only: `tradeable` cuts off 15 min before an estimated start, `min(exp −
+  game length, close − 48 h)`. The kill rules were STRUCTARB-001's three, plus two the PM added 12-11 06:09Z after the P8-10
+  post-mortem: retire if fewer than half its sets pass the print audit, and retire on any in-play set.
+- **What it did:** in 59.7 h it made **one set**. At 12-10 01:00:14Z, on KXNBAGAME-26DEC10UTALAL (about 26 h before tip), it bought
+  LAL:Y 8 @0.70 and UTA:Y 8 @0.24 as a taker. The sum was 0.94, fees were $0.23 (48% of the $0.48 gross), and the booked edge was
+  3c/contract (`edge_sum` 0.48 over 16 contracts). Realised equals booked, as for every complete lock: UTA won, the legs settled
+  −$5.72 and +$5.97, net **+$0.25**.
+  - **Edge at fill vs realised is the wrong test here** (rule P8-10). The snaps were re-checked here. The YES asks summed **1.03 at
+    00:32Z** (LAL .78, UTA .25) and **1.00 at 01:02Z** (LAL .66, UTA .34). LAL fell 12c and UTA rose 9c between those snaps. The
+    0.94 pairs a mid-move LAL ask with a pre-move UTA ask. No snapshot holds that pair, and the trade prints in the tick window
+    do not either (P8-10 audit). It is booked as **no evidence**, as the PM booked it.
+  - **Gate counts, from its own code over 110 snaps** (researcher's replay; the harness fires on a planted 6c gap). P6-04 had about
+    184 in-window events per snap and 118 gross-positive candidate-snaps (+1 to +3c). **Every one of them was net-negative after
+    taker fees**, and the median per-snap best was −1.3c. The bot was patient, not blind. On Kalshi sports moneylines the coherent
+    slack is under the fee, and the only "lock" it ever took was a vintage artifact.
+- **Mechanism of death (verified in code and snaps): a safety guard keyed on a parse, behind an admission path that does not need
+  the parse.**
+  - Admission is `events()` (:94). A market enters if `m.mx` is set or it parses as a game.
+  - The pre-game guard sits in `tradeable()` (:81–85). It runs only `if self.is_game(m)`, and `is_game` needs `_GAME`, which allows
+    4–8 team letters (:18). Every other market falls through to `return True`.
+  - So a game whose code is 9+ characters (UTRGV+TXST, STNH+MASSL) is admitted by the exchange's `mx` flag, fails the parse,
+    skips the start check, and is tradeable in play.
+  - Verified in the snaps: KXNCAAMBGAME-26DEC08UTRGVTXST had `mx`=1, the regex fails, and the estimated start was 12-09 01:00Z.
+    At 02:07Z and 02:37Z, while P6-04 was live, TXST was trading .87 and .83 (it was .58 at 01:36Z). That was evaluated in play,
+    and no basket cleared the fee, so no order. In-play two-way books are exactly where P8-10's 4–17c phantom locks were made.
+    **So the only reason this bot never booked a fake in-play lock is that the one in-play game it saw never showed a net-positive
+    mixed-vintage sum.**
+  - The PM pre-registered "retire on any in-play set". That rule could have tripped only *after* the defect had already traded.
+- **Correction to this desk's own record.** The P8-10 post-mortem (12-11 bell A) said of P6-04: "Its start guard keeps it
+  pre-game, which is right." That was true only for codes the regex parses. The CRO read the guard's presence, not its coverage.
+  The P6 researcher found the hole with a gate-count replay. Reading the code did not find it.
+- **Fund exposure (checked this shift, every live bot and `fund/`).**
+  - Census over all 119 snaps: **18 of 896 `*GAME` events fail `[A-Z]{4,8}`**. Of these, 4 are NCAA basketball: NCAAMB UTRGVTXST
+    and STNHMASSL, and NCAAWB DARTMASSL and MASSLPROV. The rest are esports, NBL and AFC CL. The widening both P6 and P8 asked for,
+    `[A-Z0-9]{4,12}` after the optional 4-digit time, parses **all 18** (tested here).
+  - **P6-09** (the m1) fails closed and logs the skip count.
+  - **P6-03** fails closed, silently.
+  - **P1-02 and P1-07** use the same `_CODE` but fail closed (`game_code` → None → skipped). P1-07 trades NCAAWB, so it silently
+    drops the two MASSL women's games. That costs capacity, not risk.
+  - **P6-02 and P6-06** apply their start guard to every market, not behind a parse. They are clean.
+  - No other live multi-leg taker trades sports (P3-03 is crypto and index, P8-07 is macro).
+  - **`fund/subjects.py:33` still has the regex.** For these 18 events a game's moneyline and spread become separate subjects, so the
+    per-subject cap counts double. It is open with Engineering (`ops/requests/P8-game-code-fallback.md`,
+    `P6-game-code-impact.md`).
+- **The PM got it right:** the PM commissioned a gate-count audit of four zero-order bots instead of waiting for idle retirement.
+  When it found a fail-open path, the PM fixed it as a single-change mutant. The planted UTALAL control was kept firing, the
+  replay diff was exactly the 3 in-play frames, and P6-09 was seated before the next long-code game (STNHMASSL, 12-12 19Z).
+  The PM also refused to book the +$0.25 as evidence. STRUCTARB-001 is not falsified by this death, and it is not supported by it
+  either. It stays untestable on this ledger until `lv_ts` ships (`ops/requests/CRO-fill-vintage-audit.md`, still open).
+- **Blacklist:** hash 9e5ac39665e49912 is in the graveyard.
+- **The rule:** **a safety guard must deny when it cannot evaluate. It must never be skipped because a parse failed.** If a market
+  can reach the order path by any route (an exchange flag, a series list, a fallback), then the pre-game, window or exposure guard
+  must run on that same route. A parse failure inside the guard must return "untradeable", never fall through to `return True`.
+  Test it the way P6 found it: take a market your parser rejects but your admission accepts, and assert it cannot trade.
+  Corollaries:
+  1. Admission and guard must be the same predicate, or the guard must be the stricter one. An `if parsed: check` with no `else:
+     deny` is a fail-open, whatever the comment says.
+  2. Fail closed is the floor, not the fix (P4-04 rule). Count the skips in the tick log, so that a new code format shows up as
+     K > 0 instead of a silent capacity loss. That is the loss P6-03 and P1-07 are taking now.

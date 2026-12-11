@@ -64,3 +64,10 @@ an edit. No finding.
 |---|---|---|
 | e82f4e48 | fund/roster.json | PM P4 seats P4-08 (m1 of P4-06, day-window fix). The diff appends one P4 entry (14 added, 0 removed lines) with parent `P4-06` declared, and changes nothing else. Roster hash e94a0733773e85cf = sha256(strategies/p4_weather/p4_tail_no_maker_m1.py)[:16] on main. Cleared, no violation. |
 | ebc0d4e6 | fund/roster.json | PM P4 seats P4-09 (m1 of P4-04, day-window fix) and files the P4-04 retire request. The diff appends one P4 entry (14 added, 0 removed lines) with parent `P4-04` declared, and changes nothing else. Roster hash 761ae81d57f8195f = sha256(strategies/p4_weather/p4_night_floor_m1.py)[:16] on main. Cleared, no violation. |
+
+## Addendum: CRO, bell C, 2026-12-11 13:55 UTC
+`ci_guard --since "24 hours ago"` shows one new flag:
+
+| Commit | Path | Finding |
+|---|---|---|
+| 5ffe1686 | fund/roster.json | PM P6 seats P6-09 (m1 of P6-04, fail-closed game codes) and files the P6-04 retire request (`ops/retire/P6-04.json`). The diff appends one P6 entry (14 added, 0 removed lines) with parent `P6-04` declared, and changes nothing else. Roster hash 8392336f63d2d511 = sha256(strategies/p6_sports/p6_moneyline_basket_m1.py)[:16] on main. Cleared, no violation. |
