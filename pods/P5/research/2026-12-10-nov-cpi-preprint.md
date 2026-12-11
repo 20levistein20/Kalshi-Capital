@@ -391,3 +391,68 @@ T3.8; KXECONSTATCORECPIYOY-26NOV-T2.8, T2.9, T3.0; KXCPICOMBO-26NOV-0101B, 0102E
 on KXCPI-26NOV and KXECONSTATCPI-26NOV returned no open outcomes (15:10:05Z). BLS:
 https://www.bls.gov/news.release/cpi.htm (stored copy retrieved 13:36Z). Pre-print books: sections 1-3 above and the
 MACRO-007 shadow log. Calculations in local Python (not committed).
+
+### E. MACRO-005 g scoring, exact (written 2026-12-11T01:45Z, P5 researcher, shift:P5:2026121101)
+
+Section D was "not discriminating" because the Nov SA index levels were missing. They are now in hand. Nothing above this
+heading was changed.
+
+**Sources (WebFetch on 2026-12-11, before 01:41Z; values as returned by the fetch tool's reader, quoted verbatim):**
+- **Headline SA.** https://fred.stlouisfed.org/data/CPIAUCSL is a live copy. It was read twice and both reads agree; the second read may be the tool's 15-minute cache. It
+  shows "Series ID | CPIAUCSL", "Seasonal Adjustment | Seasonally Adjusted", "Date Range | 1947-01-01 to 2026-11-01",
+  "Last Updated | 2026-12-10 8:03 AM CST", "2026-10-01 | 337.476" and "2026-11-01 | 337.196".
+- **Core SA.** https://fred.stlouisfed.org/series/cpilfesl is a live copy, read once. It shows "Latest observation: Nov 2026:
+  340.732", "Last updated: Dec 10, 2026 8:04 AM CST", "Oct 2026: 339.900" and "Series: CPILFESL, Index 1982-1984=100,
+  Seasonally Adjusted, Monthly". Oct is unrevised and equals the 339.900 used in the pre-registration.
+- **NSA, confirmed again.**
+  - https://www.bls.gov/news.release/pdf/cpi.pdf (stored copy, retrieved 2026-12-10 15:31Z), release of Thursday December
+    10, 2026, Table 1: All items 324.122 / 337.511 / **336.040**; core 330.425 / 339.921 / **339.968**; SA Oct-Nov -0.1 and
+    0.2.
+  - https://www.bls.gov/news.release/CPI.htm (stored copy, 2026-12-10 22:14Z) gives the same six indexes and the same SA
+    changes.
+  - Both pages say Table 1 has no SA index levels.
+- **Stale or blocked; not used for Nov values.**
+  - Stored copies made before the 12-10 FRED update (latest observation Oct 2026): /data/CPIAUCSL.txt, /data/CPILFESL.txt,
+    /data/CPILFESL, /series/CPIAUCSL, /series/cpiaucsl, /series/CPILFESL and alfred.stlouisfed.org/series?seid=CPILFESL.
+  - Blocked (permission timed out): https://www.bls.gov/news.release/cpi.t01.htm and https://www.bls.gov/news.release/cpi.htm.
+- **Consistency.** Both SA changes round to the published values (-0.1, 0.2). Core SA is 0.0052 pp from the 0.25 rounding
+  edge. Core rests on one fetch.
+
+**Realised (computed in local Python from the levels above):**
+
+| | SA MoM | NSA MoM | **Realised g = SA - NSA** |
+|---|---|---|---|
+| Headline | 337.196 / 337.476 - 1 = **-0.08297%** | 336.040 / 337.511 - 1 = -0.43584% | **0.35287 pp** |
+| Core | 340.732 / 339.900 - 1 = **+0.24478%** | 339.968 / 339.921 - 1 = +0.01383% | **0.23095 pp** |
+
+**Score (sigma = 0.020, the pre-registered 1-sigma):**
+
+| | Estimate | Error (realised - est.) | In sigma |
+|---|---|---|---|
+| Headline, pre-registered 0.311 | 0.311 | +0.0419 | +2.09 |
+| Headline, pre-registered conditional 0.3235 + 0.030 x (-0.43584) | 0.3104 | +0.0424 | +2.12 |
+| Headline, market 07:48Z / 11:37Z | 0.321 / 0.322 | +0.0319 / +0.0309 | +1.59 / +1.54 |
+| Core, pre-registered | 0.192 | +0.0390 | +1.95 |
+| Core, market 07:48Z / 11:37Z | 0.210 / 0.213 | +0.0210 / +0.0180 | +1.05 / +0.90 |
+
+**Verdict.**
+- **The market was closer on both.**
+  - Headline: by 0.010-0.011 pp (about 0.5 sigma).
+  - Core: by 0.018-0.021 pp (about 1 sigma).
+- The pre-registered estimate **fails** its own pass test (|error| ≤ 0.02) on both: it is 2.1 sigma and 1.95 sigma low.
+- Both the estimate and the market were low. The realised g is above both on both series.
+- **The 0.2163% claim checks out against the 11:37Z market.**
+  - The pre-reg wins iff g < (0.192 + 0.213)/2 = 0.2025, i.e. SA core < 0.2025 + 0.01383 = 0.2163%.
+  - Against the 07:48Z market 0.210 the cut is 0.2148%.
+  - Realised SA core is 0.2448%, so the pre-reg loses either way.
+- The headline cut (g < 0.3165, i.e. SA < -0.119%) also fails: realised SA is -0.083%.
+
+**Reading.** The "2026 factors equal 2025 factors" method (M0) under-predicted November g by about 0.04 pp on both series.
+The realised values are close to the current-vintage Novembers in MACRO-005's table:
+- headline 0.353 against 0.338-0.365 (2021-2024);
+- core 0.231 against 0.228-0.229 (2023-2024).
+
+So the 2025 November factor, which drove the lower estimate, did not carry over as assumed.
+- MACRO-005 measurement gate, release 1 of 3: the realised g was outside ±0.01 of the market's g on both series, so the
+  market misjudged g. The pre-registered estimate did not beat the market.
+- No capital is implied. The gate needs 3 releases.

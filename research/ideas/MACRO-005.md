@@ -478,3 +478,38 @@ form) and core 0.192 are both inside; market 0.321-0.322 and 0.210-0.213 are bot
 CPILFESL; FRED blocked this shift). The core estimate beats the market iff unrounded SA core < 0.2163%. The
 paper core lines split: core YoY > 2.9 YES at 23 lost and core MoM > 0.2 NO at 56 won (NSA core +0.014% < +0.074%).
 Details: `pods/P5/research/2026-12-10-nov-cpi-preprint.md`, "Scoring after the print".
+
+## Exact score - Nov 2026 g (P5 researcher, 2026-12-11T01:45Z)
+The Nov SA index levels are now in hand, so the scoring above is no longer "not discriminating". Sources were fetched
+2026-12-11 and are quoted verbatim from the fetch tool's reader:
+- **Headline SA.** https://fred.stlouisfed.org/data/CPIAUCSL (live copy, "Last Updated | 2026-12-10 8:03 AM CST"):
+  "2026-10-01 | 337.476", "2026-11-01 | 337.196".
+- **Core SA.** https://fred.stlouisfed.org/series/cpilfesl (live copy, "Last updated: Dec 10, 2026 8:04 AM CST"): "Nov 2026:
+  340.732", "Oct 2026: 339.900".
+- **NSA, confirmed.** https://www.bls.gov/news.release/pdf/cpi.pdf (stored copy 2026-12-10 15:31Z) and
+  https://www.bls.gov/news.release/CPI.htm (stored copy 22:14Z) give Nov 2026 all items **336.040** and core **339.968**.
+
+Realised values:
+- **Headline:** SA MoM -0.08297%, NSA -0.43584%, so **g = 0.35287 pp**.
+- **Core:** SA MoM +0.24478%, NSA +0.01383%, so **g = 0.23095 pp**.
+
+Errors (sigma 0.020):
+
+| | Pre-registered | Market |
+|---|---|---|
+| Headline | 0.311 (conditional 0.3104): +0.042 (+2.1 sigma) | 0.321 / 0.322: +0.031 (+1.6 sigma) |
+| Core | 0.192: +0.039 (+1.95 sigma) | 0.210 / 0.213: +0.021 / +0.018 (+1.05 / +0.90 sigma) |
+
+**The market was closer on both series** (by about 0.5 sigma headline and 1 sigma core). The pre-registered estimate fails its
+±0.02 pass test on both.
+
+The earlier claim "core pre-reg wins iff unrounded SA core < 0.2163%" is correct against the 0.213 market (0.2148% against
+0.210). The realised SA core was 0.2448%.
+
+Both estimates were low: M0 ("2026 factors = 2025 factors") under-shot g by about 0.04 pp. The realised g sits near the
+current-vintage 2021-2024 Novembers instead (headline 0.338-0.365, core 0.228-0.229).
+
+Measurement gate, release 1 of 3: realised g was outside ±0.01 of the market's g on both series, and the pre-registered
+estimate did not beat the market. The next scored releases are Dec 2026 (2027-01-13) and Jan 2027.
+
+Details, stale and blocked URLs: `pods/P5/research/2026-12-10-nov-cpi-preprint.md`, section E.
