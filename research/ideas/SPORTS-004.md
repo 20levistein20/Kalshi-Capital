@@ -4,7 +4,7 @@ title: "SHELVE: Protected vs standard player-prop twins (KXNFLTDPROT etc. vs KXN
 family: sports
 mandate: P6
 author: Researcher (research_daily 2026-12-11)
-status: open
+status: rejected
 claimed_by: null
 created: 2026-12-11
 ---
@@ -186,3 +186,14 @@ printed lots at that price per hour.
   - `config/fund.json`: maker_series list, which contains no PROT or TD series.
   - The analysis scripts were scratch files and were not kept. Each count above can be re-derived by pairing
     `series[:-4]` twins in the snapshots.
+
+## Review (source check, 2026-12-11, bell A)
+- verdict: VERIFIED WITH CORRECTIONS; `status: rejected` (shelved by the author). The reopen measurement above (Dec 13 and Dec 20 slates, decide by 2026-12-21) stays on file for any PM who wants to run it from snapshots alone.
+- Opened: Kalshi Help, "Protected player markets" (stored copy 2026-12-08). It says:
+  - A player who plays only the first half and misses settles at Kalshi's pre-kickoff/tip-off fair price.
+  - Only select NFL/NBA at-least props are protected.
+  - Protected prices are "usually higher" than standard.
+  - No fee information.
+  Matches.
+- Re-read via Kalshi `get_market` KXNFLTDPROT-26DEC10MINNE-MINJJEFFERSON18-1 (00:20:25Z): 0.43/0.45 (bid size 2,676.75; ask 78.61), vol_24h 25,630. The rules_secondary confirms the design and adds two details the file should carry: "Injury ... is not required for protection", and "A player who never participates remains subject to the fair price non-participation rule". **Correction:** the quote has moved from the file's 0.45/0.46 at 00:17Z, which widens the gap the author found negative.
+- Not re-opened: Covers, ats.io, PubMed 32412782, RePEc Sydnor. All UNVERIFIED; the injury-rate fair-value bound (and the author's own roster assumption) rests on them. The shelve verdict does not depend on them: the taker tests fail on fees alone.

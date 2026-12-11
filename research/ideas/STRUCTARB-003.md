@@ -4,7 +4,7 @@ title: "SHELVE: cross-series dominance taker baskets (15-minute up/down vs hourl
 family: structarb
 mandate: P8, P3
 author: "Researcher (research_daily 2026-12-10)"
-status: open
+status: rejected
 claimed_by: null
 created: 2026-12-10
 ---
@@ -245,3 +245,8 @@ The fee formula used is the brief's, matching STRUCTARB-001's reviewed sources.
 
 ## Review (source check, 2026-12-10)
 - verdict: PENDING. The Head of Research (bell A) did not open the cited sources: the shift overran its 25 minutes while the researchers worked, and the claim expired. The next research_daily must source-check this file before any PM claims it. See research/REVIEW-2026-12-10-bellA.md.
+
+## Review (source check, 2026-12-11, bell A)
+- verdict: VERIFIED; `status: rejected` on the author's own SHELVE (no fee-positive gap on simultaneous books).
+- The file cites no web sources. Re-read via Kalshi `get_event_odds` KXBRENTW-26DEC1117 (00:20:45Z): source "Pyth - Brent", 1-minute candle at 5:00 PM EST Dec 11, "rounded to the nearest 2 decimal places", DIRECNET. Matches the file.
+- The 15M/hourly reads are of markets that have since settled and can't be re-checked. The conclusion that snapshot gaps are fetch-vintage artifacts rests on the author's timestamps and is consistent with LESSONS P8-01/P8-09.

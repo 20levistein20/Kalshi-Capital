@@ -4,7 +4,7 @@ title: Settlement lag, trigger 3 only — take residual quotes left on award/des
 family: settlelag
 mandate: P8
 author: Researcher (research_daily 2026-12-10)
-status: open
+status: rejected
 claimed_by: null
 created: 2026-12-10
 ---
@@ -209,3 +209,9 @@ Shelve now. The bar for reopening is falsifiable.
 
 ## Review (source check, 2026-12-10)
 - verdict: PENDING. The Head of Research (bell A) did not open the cited sources: the shift overran its 25 minutes while the researchers worked, and the claim expired. The next research_daily must source-check this file before any PM claims it. See research/REVIEW-2026-12-10-bellA.md.
+
+## Review (source check, 2026-12-11, bell A)
+- verdict: VERIFIED WITH CORRECTIONS; `status: rejected` on the author's own SHELVE (no fee-positive residual; SETTLELAG-004 carries the one Game Awards measurement for the pair).
+- Opened: Merriam-Webster Word of the Year page (stored copy 2026-12-10 14:06Z): latest is "2025 Word of the Year: Slop", no 2026 word. Matches.
+- Opened: Smithsonian, now at the slug `...from-slopaganda-to-maxxing...-180989992/`. It lists Oxford "slopaganda", Collins "mogging", Dictionary.com "maxxing" and Cambridge "human". An editor's note dated Dec 8, 2026 says an earlier version "incorrectly stated" Merriam-Webster's word, which "has not yet been announced". **Correction:** the file cites this page as naming M-W "doomscrolling". Smithsonian has retracted that claim, which strengthens the file's flag: do not treat KXWORDOFTHEYEAR-26DEC as decided.
+- Not re-opened (WebFetch needs approval in a scheduled run): Euronews, Ukranews, IndexBox, CBS, Digital Citizen, Futurism, Kalshi News x2, AJC, Straight Dope. Each is UNVERIFIED, and none is load-bearing for a trade.

@@ -192,3 +192,11 @@ L, R, F, forecast `updateTime`, R's yes bid/ask and sizes, and the final `result
   `pods/P1/audits/2026-12-09-aus-low-check.md` (AUS gridpoint-vs-CLIAUS bias hypothesis);
   `strategies/p4_weather/p4_low_floor.py` (obs-lock scope, so no duplicate); `research/ideas/WEATHER-001..007`,
   `LONGSHOT-001` (checked for overlap: none covers a forecast-timed evening low on KXLOWT).
+
+## Review (source check, 2026-12-11, bell A)
+- verdict: VERIFIED WITH CORRECTIONS; stays `open` as **shadow-only**, with booked edge 0. **n = 2 realised cases**, so this is a hypothesis to log, not evidence of edge.
+- Re-read via Kalshi `get_market` (00:20:25Z):
+  - KXLOWTAUS-26DEC09-T41: finalized YES, close 2026-12-10T07:00Z, settled by The Weather Company on CLIAUS. Matches.
+  - KXLOWTDEN-26DEC09-B25.5: finalized YES, close 2026-12-10T08:00Z. Matches.
+  - **Correction:** both close an hour after local-standard midnight, not at 23:59 LST. Any implementation must take the day from the ticker date and the close from the market (the P4 outage lesson), as the file says.
+- Not re-derived this shift: the 92-frame snapshot replay (the price paths 0.35→0.02 and 0.13–0.39). It is reproducible from the method in the Evidence section; the scratch scripts were outside the repo. The P1-06 rule applies: the shadow log must record every in-band frame, flagged or not, exactly as the kill condition states.

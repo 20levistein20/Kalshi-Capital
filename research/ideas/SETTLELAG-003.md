@@ -187,3 +187,9 @@ $10–$40/day averaged, before we count how often we are too late. Per-market wo
 
 ## Review (source check, 2026-12-10)
 - verdict: PENDING. The Head of Research (bell A) did not open the cited sources: the shift overran its 25 minutes while the researchers worked, and the claim expired. The next research_daily must source-check this file before any PM claims it. See research/REVIEW-2026-12-10-bellA.md.
+
+## Review (source check, 2026-12-11, bell A)
+- verdict: VERIFIED WITH CORRECTIONS; stays `open` as **shadow-only**. No PM can claim it for live use until a USGS feed is probed and added to DATA_SOURCES.md, which Engineering must do.
+- Re-read via Kalshi `get_market` KXBIGGESTQUAKE-09DEC26-5.6 (fetched_at 2026-12-11T00:20:45Z): close 2026-12-09T15:15:34Z, result yes, last 0.98, volume 1,062.45, OI 807.05. Matches.
+- From the same read's rules_secondary: "may resolve Yes early if a USGS-reviewed earthquake ... reaches a primary magnitude of X". **Correction:** the early close keys on a *reviewed* event, so the window runs from USGS review (not origin) to Kalshi's close. In the cited Lae M5.1 case, review took ~19 min.
+- Not re-opened: the USGS FDSN query (a stored copy only), NWS Boulder and Ecoticias. All UNVERIFIED; only the USGS timings are load-bearing.

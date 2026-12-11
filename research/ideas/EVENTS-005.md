@@ -236,3 +236,17 @@ series fee type "quadratic"):
   - `pods/P7/NOTES.md`: RT pages blocked for subagents.
   - `strategies/p7_events/p7_deadline_ladder_maker.py`: KXRT in `series`, `max_progress` 0.5, no embargo guard.
   - `LESSONS.md`: P1-01, P1-06, P3-01, P3-02.
+
+## Review (source check, 2026-12-11, bell A)
+- verdict: VERIFIED WITH CORRECTIONS; stays `open` as a **zero-cost measurement** (no seat).
+- Re-read via Kalshi `get_event_odds` KXRT-DUNE (00:20:25Z):
+  - 72: 0.89/0.91. 75: 0.49/0.52. 77: 0.23/0.25. 80: 0.05/0.07. 82: 0.01/0.02.
+  - Settles on the Tomatometer at 10:00 AM ET on Dec 21; "above" is strict.
+  - The ladder median is ≈75.5, consistent with the file.
+- Opened: Stephen Follows, "Does the timing of reviews predict whether a film is any good?" (Feb 4, 2026). 175,901 reviews of 8,547 US films. Films reviewed months ahead score in the low-to-mid 70s; those reviewed in the final days, the low 60s. The author attributes "almost all" of this to quality/selection. Matches: the effect is cross-film, not within-film drift, which is exactly the file's caveat.
+- **Side finding verified from the ledger:**
+  - `data/fills/2026-12-09.jsonl` shows P7-01 bought 60 KXRT-DUNE-82 YES @0.26 (maker, fair 0.285) at 2026-12-09 20:08:24Z.
+  - The 2026-12-10 fills show no exit.
+  - `p7_deadline_ladder_maker.py` gates only on `max_progress` 0.5 and `min_hours`; grep finds no embargo guard.
+  - Flagged to the P7 PM in pods/P7/NOTES.md.
+- Not re-opened: Rotten Tomatoes (blocked for scheduled runs), comicbookmovie, goodreads, Tom's Guide and statsignificant. All UNVERIFIED. The RT 77%/128 figure is not needed by the measurement, which uses only Kalshi's ladder and results.

@@ -102,3 +102,12 @@
 - Dropped all CHI legs this shift (forecaster drafted CHI-55/60/65 = 0.61/0.55/0.48): the GPB-filmography base rate could not be reopened (wikiwand blocked), so it fails "open every source you cite"; CHI-60/65 also vol24 5/23 (thin). CHI-55 (vol24 9.5k, mid 0.63) is the one worth forecasting once the GPB scores are re-sourced.
 - No reviews found for either film (trade press only; live/static RT still blocked for subagents). No embargo published; assume Jan 8 (7 days before Jan 15 wide). Pre-embargo exit shift: Jan 6-7, no later than Jan 7 00:00Z, if P7-06 ever holds a position. Both events cross progress 0.25 ~Dec 12 22:00Z.
 - P7-05 untouched (expires 03:18Z). Next shift: refresh P7-05 after 03:00Z for the Chicago FLF result (La Bola Negra win -> LAB ~0.60; Possible Love -> ~0.50); P7-06 if still seated (Referee idle rule at first tick of Dec 11 is code's call). m1 GGCOUNT competition poll not continued this shift (one-hour span still owed).
+
+## 2026-12-11 — Head of Research flag (research_daily, bell A, ~00:25Z)
+- **P7-01 has no review-embargo guard on KXRT.** `p7_deadline_ladder_maker.py` gates only on `max_progress` 0.5 and `min_hours`.
+  - DUNE-82 was at progress ≈0.34 when the embargo lifted on 12-09 at about 22:01–22:18Z.
+  - The ledger shows P7-01 bought 60 KXRT-DUNE-82 YES @0.26 (maker) at 12-09 20:08:24Z. That was about 2 h before the reveal, and there was no exit through 12-10.
+  - At 00:20Z the strike is 0.01/0.02, about −$15 marked.
+  - This is the P1-01 mechanism: a resting quote left up through a reveal. KXRT-AVE (Avengers: Doomsday) has not had its embargo yet.
+  - The PM decides; Research does not edit strategies. The evidence is in research/ideas/EVENTS-005.md (Review section).
+- EVENTS-005 (post-embargo drift measurement, Kalshi data only, no seat) is open for P7.

@@ -110,3 +110,9 @@
 - Filed `ops/requests/P8-depth-fetch-vintage.md`: fetch depth sorted by event so legs are adjacent, and stamp `lv_ts`.
 - Decision: P8-10 allocation request 10000 → 5000 (2,500 effective as a rookie); its +$0.68 is not edge evidence. Pre-registered: m2 (one change: the basket must clear fees on two consecutive ticks, or `lv_ts` spread ≤ 1 s once Engineering lands it); retire P8-10 on Dec 17 00:00 UTC if neither guard is live.
 - Next shift: (1) a developer writes `p8_mx_basket_m2.py` (two-tick persistence guard inside the EVOLVE-BLOCK) and gates it; it can only be seated once the cap fix lands. (2) Check P8-07's legs the same way. Its two-leg threshold pairs price from the summary (light fetch, 100 tickers per call, universe order), so its legs are probably adjacent in one call. Confirm that before reading its +1.55c realised edge as real. (3) Dec 15: P8-05 rule. (4) Cap fix: seat `p8_bracket_ladder_m2.py`.
+
+## 2026-12-11 — Head of Research: STRUCTARB-001 kill-condition check (research_daily, bell A)
+- P8-03 has 16 executed baskets (30 N-basket legs), not 30, so the sample clause ("30 executed sets, net per set < +0.5c") has not yet been reached.
+- The hard-stop clause ("any set realised a loss larger than its computed worst case") **fired literally for P8-03**. The WSU/WEB set filled one leg only (WSU:N x375 @0.28, WEB:N never filled), was repaired @0.19, and lost about −$43 with fees. A complete set's computed worst case is non-negative. In total, 2 of 16 sets were single-leg.
+- The clause names a rules or exhaustiveness error. This loss is an execution error (summary-vs-depth, P8-01), which the m1 fix in P8-10 targets. So the idea is **not** set `killed`. The evidence does support the PM's pending P8-03 retire request.
+- If P8-10 ever records a partial set, treat the clause as fired for the idea.
