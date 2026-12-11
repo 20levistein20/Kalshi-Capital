@@ -245,3 +245,11 @@
   No NBA dog in band Dec 11. Kalshi asks at/below books by 0-2c again (no edge vs books, as Dec 10).
 - NEXT SHIFT: (1) if MTST/UNI fill, copy their rows into booked_games.csv; ARMY/WIU need a line before tip (00:00-02:30Z Dec 12). (2) SAC/LAC yes_result. (3) Monday
   evolution: candidates are P1-07 one-change mutant and P1-02 hi 0.25->0.35 (funnel says +6 games; the M&V lottery slope is weaker at 26-35c, so the committee must weigh it).
+- 2026-12-11 07:50 UTC (PM, bell B, shift:P1:2026121107): ladder green, rank 1, life +$37.5. No ladder/halt action; allocations unchanged (all Rookies). booked_games: SAC=1 (P1-02 lost $3.87),
+  LAC=0; added UNI (DK .1569) and ARMY (bet365 .1704 via an undated page, flagged LOW-CONFIDENCE). Settled booked n=8, dog YES 2/8 vs mean no-vig ~0.19.
+- JOB: audits/2026-12-11-p1-07-series-record.md. Committee conditions 1-2 reported per GAME: NCAAWB 9/9 NO wins vs 7.15 expected (z +1.53, +$27.10, +$26.69 at charged fee),
+  NCAAMB 6/7 vs 5.92 (z +0.08, +$5.41). Both far below the 30-game floor: no action. DECISION: no bowl-season NCAAF dog-NO seat (9 games in band through Jan 2, never reaches
+  a verdict). 1 opus researcher booked lines (booked_games_research_2026-12-11b.csv); PM re-did the ARMY/MIA no-vig math 2/2. NFL Dec 13 reference marks: MIA .075, TEN .201,
+  NYG .256 (Kalshi NYG ask 22c, 3-4c under books, lines 1-3 days old).
+- NEXT SHIFT: (1) yes_result for UNI/ARMY (tip ~00-03Z Dec 12); book WIU/MTST if filled (MTST FD .1119 already in the 12-11 csv). (2) Sunday Dec 13: P1-02's first NFL
+  window; if MIA/TEN/NYG fill, re-book them same day (marks in 11b are stale). (3) P1-04 idles out ~Dec 14. (4) Monday evolution candidates unchanged (P1-07 one-change; P1-02 hi 0.35).
