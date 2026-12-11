@@ -260,3 +260,11 @@
   2026-12-31 15:00Z (17/21c), GIS-GLP exp == close 2027-03-31 (18/19c). So P1-05 does NOT idle out Dec 15 while COST legs are unsettled. Blind spot: exp == far close (GIS) never quotes; 0 orders lost today. DECISION: keep, no change.
 - NEXT SHIFT: (1) after 15:00Z confirm P1-05 rests BB-QUAN/BB-TARI/NKE-DTC (projection, not data); if it does not, the funnel was wrong: re-run p1_05_funnel.py. (2) yes_result for UNI/ARMY;
   book WIU/MTST/MHU if filled. (3) COST legs still unsettled. (4) Monday evolution candidates unchanged; add "P1-05 exp==close -> call-date horizon" to the list only if a second such event appears with in-band, sizeable legs.
+- 2026-12-11 12:05 UTC (PM, bell C, shift:P1:2026121111): ladder green, rank 1, life +$37.37. No ladder/halt action; allocations unchanged (all Rookies). No new P1 fill since 07:50
+  (UNI/ARMY/MD open; P1-07 rests MHU, WIU, MTST and now SCSTMVSU, USMFRES NCAAWB). Nothing to book: UNI/ARMY unplayed, NCAAWB has no lines.
+- JOB (1 opus): audits/2026-12-11-p1-07-fill-selection.md, answering the CRO's P8-08 "fill-conditional" lesson for P1-07. Quote universe rebuilt from 651+ data-branch commits
+  (read-only scratch fetch). Settled: filled 16 games, dog YES 1 (exp 2.93 at fill px), unfilled 15, dog YES 2 (Fisher p .60). Selection exists AT the fill (10/19 next frame dog ask
+  above our level vs 6% baseline, partly mechanical under the paper fill model) but not at tip: CLV -0.16c +/- 0.63 (95% ~ -1.4..+1.1c). PM re-ran the script (P1-07 section identical) and recounted the CSV.
+- DECISION: keep; pre-registered CLV monitor in decisions.jsonl: at 50 played filled games, mean CLV >= +0.70c (t>=1.96) -> retire P1-07. Outcome-based rules are hopeless (~294 games for 80% power at +6.5pp).
+- NEXT SHIFT: (1) after 15:00Z confirm P1-05 rests BB-QUAN/BB-TARI/NKE-DTC. (2) yes_result for UNI/ARMY (tip 00-03Z Dec 12); book WIU/MTST/MHU if filled. (3) CLV look at n=25 is information only
+  (run p1_07_fill_selection.py with a fresh --dh history fetch). (4) Monday evolution candidates unchanged (P1-07 one-change; P1-02 hi 0.35).
