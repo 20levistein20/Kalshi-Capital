@@ -252,3 +252,13 @@
 - Next shift: ORCL call (P2-03 holds ORAC NO 20; books still two-sided) -> add when it resolves; COST finalization (by 12-24) -> move to
   main file, rerun mention_tally.py; index day 3 after 21:00Z Dec 11 (first R3 day, score printed quotes only); GIS window closes Dec 16
   04:00Z (P2-mention-reach unanswered; W51 replacement mutant pre-registered); MAKER-006 / P4-07 overlap still with the CIO.
+
+## 2026-12-11 03:28 UTC — PM, bell B, regular shift
+- Ladder green (equity $100,006, room $4,998, rank 2); no halved bots; no allocation moves (nothing new settled; COST
+  settles 12-24; ORCL not yet resolved). No CIO/Eng answers on P2-mention-reach, MAKER-006 or the P4-07 overlap.
+- Job: applied the CRO's P8-10 fill-vintage lesson to the maker book (research/maker_vintage_audit.{py,md}). The maker version:
+  `_rest` stamps o.ts = tick now, before the fetch, so prints inside the previous fetch window can fill a back-dated quote.
+  75 fills: CLEAN 17/114 ct, AMBIGUOUS 16/94 ct, UNAUDITABLE 42/265 ct (the tape has no filling print). Edge at fill is
+  the same CLEAN vs AMBIGUOUS (P2-03 1.84 vs 1.68c). KEEP. Filed ops/requests/P2-maker-fill-prints.md (o_ts + print_ts in fills).
+- Next shift: ORCL (ORAC NO 20) once resolved -> results + mention_tally.py; COST finalization by 12-24; index day 3 after 21:00Z
+  (first R3 day, printed quotes only); GIS window closes Dec 16 04:00Z; rerun maker_vintage_audit.py once Eng answers.
