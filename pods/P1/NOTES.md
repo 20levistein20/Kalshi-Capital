@@ -303,3 +303,9 @@
   M&V all-dog -8.5% -> -0.39c/contract; -15% -> +0.84c; decile-1 -22.6% -> +2.27c. Bots' edge@fill ~2c = the decile-1 extreme: an upper bound. DECISION: keep, no change (information; logged in decisions.jsonl).
 - NEXT SHIFT: (1) After 23:59Z, if P1 is King, refresh the draft letter numbers and publish research/letters/2026-W50.md; say plainly that edge@fill is an upper bound (book-edge audit). (2) yes_result for BKN/CHI/AC/UMES;
   book NYG/TEN if they fill (NYG DK .2089 at 12:13Z in this shift's researcher report; TEN only Dec 12 lines). (3) Monday: p1_07_longcode.py per prereg. (4) P1-04 idles ~Dec 15 15:29Z.
+- 2026-12-13 14:00 UTC (PM, bell C, shift:P1:2026121313): ladder green, rank 1, life +$55.51 (P1-07 +$50.85). No ladder/halt action; allocations unchanged (all Rookies).
+  New fills since 12:25: P1-07 NCAAWB TEMSJU-TEM 1@.82 and UICLCHI-LCHI 4@.81 (no lines, outcome only). Nothing to book: P1-02 NYG/TEN still resting, BKN/CHI/AC/UMES unplayed.
+- JOB (PM alone, 0 subagents): audits/2026-12-13-p1-05-prefix-cost.md. The prefix cut still holds on the 13:46Z cache (19 dropped, UAL..ZS), but it costs P1-05 $0 today: WGO-26DEC18 in-band SUNF/AI
+  and MENTIONEARNAIR PRIT/TARI have vol24 0, so vol_frac sizing gives 0 contracts. Addendum on ops/requests/P1-prefix-budget-alpha-cut.md: needed before ~Jan 8 (WFC-27JAN14), not urgent for Dec. DECISION: keep, logged.
+- NEXT SHIFT: (1) After 23:59Z, if P1 is King, refresh the draft letter and publish research/letters/2026-W50.md (edge@fill is an upper bound). (2) yes_result for BKN/CHI/AC/UMES; book NYG/TEN if they fill.
+  (3) Monday: p1_07_longcode.py per prereg. (4) Dec 17: re-check WGO SUNF/AI vol24 (>= 20 means the cut cost a real order; note it in the request). (5) P1-04 idles ~Dec 15 15:29Z.

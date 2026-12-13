@@ -41,3 +41,9 @@ matches them. If Kalshi moves new listings to this name, P1-05 and P2's mention 
 
 **P1's side.** P1-05's class `PARAMS.prefixes` is `["KXEARNINGSMENTION", "KXSIMCULT", "KXSIMTECH"]`. Once the engine
 fetches `KXMENTIONEARN*`, P1 will add that prefix through a gated change to the bot, not by editing engine code.
+
+**Addendum 2026-12-13 14:00 UTC (P1 PM).** The cut still holds on the 12-13 13:46Z cache (200/200; 19 KXEARNINGSMENTION series
+dropped, UAL..ZS). For ranking only: today it costs P1-05 nothing. The in-band legs of WGO-26DEC18 (SUNF, AI) and of
+KXMENTIONEARNAIR-27JAN05 (PRIT, TARI) have 0 contracts of 24h volume, so P1-05's own size rule gives 0 contracts
+(`pods/P1/audits/2026-12-13-p1-05-prefix-cost.md`). Needed before ~Jan 8, when WFC-27JAN14 enters P1-05's window,
+followed by UAL/UNH/UNP/V/VZ/XOM in late January. Not urgent for December.
