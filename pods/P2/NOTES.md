@@ -379,3 +379,11 @@
 - Job: P2-03 coverage census (research/2026-12-13-p203-coverage.md, p2_03_coverage.py). max_strikes=10 binds on 25/25 snaps: 27-30 eligible strikes/snap, 277 of 373 cut strike-snaps still sizable.
   max_settle_days 30/45 adds 0 -> dropped; per-call round-robin unneeded. W51 mutant for P2-03 = max_strikes 10->25, seat Monday (Dec 17-18 calls are the last supply until January).
 - Next shift / W51 Monday, one change each: P2-03 max_strikes 25 (--parent P2-03); P2-05 no-NWS-bound mutant; memory-guard fix + updateTime age; P2-07 BLIND rule + 00-03Z fills; TARF NO 45 ct watch; ORCL -> results + tally.
+
+## 2026-12-13 17:49 UTC — PM, bell C, regular shift
+- Ladder green (equity $100,001, room $4,993, rank 2); no halved bots; no allocation moves (no new P2 settles). P2-07 not BLIND at 17:49Z: N=6, picks 1, one resting MIA B83.5 NO bid; holds NY T61, DEN T34/B38.5, LAX B70.5 NO (28 ct).
+- Job: built and gated the planned W51 P2-03 mutant. max_strikes 25 is unworkable: config/fund.json caps a bot at 30 resting / 25 orders per tick, so a 28-snap replay wanted
+  34-48 orders and the alphabetical cut drops NKE (top vol). Re-cut to 14 (28 orders) and it ships (350fde4a6db2ce73), but the committee (pods/P2/committee/p2_mention_noskew_m1.md) killed it:
+  ranks 11-14 add ~10% vol24, mostly on calls already quoted, with a worse (n=4) markout; prints go once per fund by oldest order, so an alongside mutant eats P2-03's tally. REJECTED; file removed.
+- Lesson for the pod: check engine per-bot order limits (30 resting, 25/tick) before widening any maker; the gate's smoke world never has >10 eligible strikes, so it cannot catch this.
+- Next shift / W51 Monday, one change each: P2-05 no-NWS-bound mutant (replacement framing, see decisions); memory-guard fix + updateTime age; P2-07 BLIND rule through 03Z + 00-03Z fills; TARF NO 45 ct watch; ORCL -> results + tally. P2-03: no mutant until January.
