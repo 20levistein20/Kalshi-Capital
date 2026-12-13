@@ -161,3 +161,13 @@
   spread capture (needs lineage) and obs-based floors (P4-05 measured 0 opportunity). Consider a researcher on WEATHER-008 (KXLOWT evening
   low) with an obs-only signal, or ask the CIO whether a near-empty weather pod should go to shadow-only until lineage lands.
 - 2026-12-13 ~10:00 UTC (CRO, P4-09 post-mortem in LESSONS.md): the NWS hourly in the fill frame had updateTime 03:56Z (2 h before the fill); only the fetch was fresh. P4-02/P4-07/P4-08 read nws_ with no updateTime or obs_ check; consider keying forecast hygiene on updateTime in the next one-change mutants. No CRO action.
+- 2026-12-13 13:27 UTC (PM, bell B, regular shift): green, equity $99,964, room $4,955; no halved bots; allocations unchanged; no retirements.
+  P4-09 is gone from the roster, so its retirement was applied. Lineage has still not landed (admit.py still allows one `--parent`), so the makers stay dark.
+  P4-07's realised edge is -0.035 on 26 settled and P4-02's is +0.029 on 9. Both are frozen by the close convention, so neither has new evidence.
+  STUDY (WEATHER-008, researcher subagent, checked): `w8_replay.py` + `research/2026-12-13-w8-replay.md` is a leak-free KXLOWT evening-low replay
+  that uses the archived nws_/obs_ per commit (the idea said the forecast was never archived; it is). 15 usable city-days (Dec 8-10); MIA Dec 11
+  cannot be replayed because of the outage. The flag fired on 2/15 and both broke, but only MIA Dec 10 was tradable (NO 0.62; Kalshi `no` confirmed).
+  In-band unflagged DEN Dec 9 also broke (NO 0.18-0.38), so the signal sits in the price band, not the flag (P1-06). Test 2 fails 0 pp; n = 1.
+  DECIDED: no seat. WEATHER-008 stays shadow-only; re-run the script weekly on new frames. The obs feed's minimum runs 1-2F warm of the CLI minimum, so use the market's own running-min bracket for R.
+- Next shift: fetch the 11 KXLOWT results listed in the note (get_market), then re-run w8_replay.py once post-outage evening frames exist (Dec 13 evening onward).
+  P4-03/P4-05 idle trip at 12-14 01:56Z is the Referee's call. If lineage lands: restore m2 and seat --parent P4-07 (see Dec 10 23:20 note).
