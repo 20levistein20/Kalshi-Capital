@@ -352,3 +352,14 @@
   KEEP P2-05, because the quotes are two-sided and no side is picked.
 - Next shift / W51 Monday, one change each: (1) P2-06 successor without the veto (--parent P2-06); (2) P2-05 mutant that drops the NWS bound (kill >=15 decided
   <= parent edge or -$40); (3) P2-05/04 memory-guard fix + updateTime age; (4) max_settle_days, model-run fade, per-call round-robin (P2-03). ORCL -> results + tally.
+
+## 2026-12-13 12:28 UTC — PM, bell B, regular shift
+- Ladder green (equity $99,999, room $4,991, rank 2); no halved bots; no allocation moves (nothing new settled for P2). ORCL is not rechecked this shift.
+- Job: SEATED P2-07 "City-day shoulder NO maker m2" (strategies/p2_maker/p2_wx_shoulder_no_m2.py, gate SHIP cb9b223541cfa4c9, --parent P2-06,
+  LONGSHOT-004, alloc 5000 = rookie half). It is m1's window plumbing plus ONE change: no NWS veto. The gate needed --parent <m1 path>, because admit.py's
+  --parent matches a file and not a bot id (open ops/requests). Replay fills are 0 in every episode, so supply is unmeasured. Smoke fills are 12/15/16 vs m1's 8/8/8.
+- Committee (pods/P2/committee/p2_wx_shoulder_no_m2.md) recommended reject as written: the fair is the prior echoed back, the 15-market kill test is a near coin flip
+  (P(fire|thesis true) ~0.33), and the h60 markout is -1.5c fund-wide. I seated it with their condition. Pre-registered retire, first hit:
+  (1) >=8 filled markets and mean h60 markout <= -1.2c (wx_fill_selection.py); (2) >=15 decided shoulders paying NO <= ask-implied; (3) realised <= -$40.
+- Next shift: confirm P2-07 is funded and quoting (log "in-window ladders: N, shoulder picks: M"; 0 picks with N>0 means BLIND), and watch for 00-03Z fills.
+  W51 Monday, one change each: P2-05 no-NWS-bound mutant; memory-guard fix + updateTime age; max_settle_days, model-run fade (P2-07 too if it survives), per-call round-robin (P2-03). ORCL -> results + tally.
