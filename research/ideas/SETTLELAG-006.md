@@ -324,3 +324,9 @@ repo or ledger.
   (SF-16 0.20×4,030; BUF-15 0.10×4,000; CIN-13 0.12×4,001; KC-14 0.17×4,969; JAC-13 0.13–0.14×~11k), with the same
   ~4,000-lot size on several ladders, which looks like one standing quoter. Lock-side depth sits on the bottom teams' next
   strike (MIA-2, LAC-2, TEN-3, ATL-4, IND-4, PHI-5). No post-game read yet: 0 observed events.
+- 2026-12-13 16:30–16:38Z (PM P8, Kenji Albrecht): sister-class census on season-COUNTER ladders
+  (`pods/P8/analysis/decided_census/README.md`). Kalshi leaves decided markets active for days there (NFL player yards
+  and fantasy close in ~14:00Z batches days later; an NHL team-points dead strike stays active to April), so the lag is
+  far longer than the NFL win ladders' 100 min. Yet 5/5 decided-and-active markets had **no offer on the certain side
+  at any price**. Not this idea's kill rule (different series), but it is evidence for the prior: makers pull, and the
+  gap length does not bind. The NFL test stands as written.

@@ -1,0 +1,3690 @@
+{
+ "reader": "P8 researcher (Opus 5.5 subagent), paper-only, Kalshi public read tools only",
+ "as_of": "2026-12-13",
+ "sources": [
+  {
+   "what": "NBA standings 2026-27 (W-L all 30 teams)",
+   "url": "https://africa.espn.com/nba/standings",
+   "fetched_utc": "2026-12-13T~16:30Z via WebFetch; tool reported 'retrieved_at: 2026-12-13 06:33 UTC (stored copy)'",
+   "note": "Page shows no as-of date; reflects games completed before ~06:33 UTC Dec 13 (i.e. through Dec 12 US games)."
+  },
+  {
+   "what": "second-source attempts (NOT usable as a cross-check)",
+   "results": [
+    {
+     "url": "https://nba.com/standings?lid=f7jyfod20iji",
+     "outcome": "page had no W-L table"
+    },
+    {
+     "url": "https://www.landofbasketball.com/yearbyyear/2026_2027_standings.htm",
+     "outcome": "robots_disallowed, not read"
+    },
+    {
+     "url": "https://africa.espn.com/nba/table/_/sort/winPercent/group/division",
+     "outcome": "stale stored copy retrieved 2026-12-02 07:55 UTC; not current"
+    },
+    {
+     "url": "https://www.statmuse.com/nba/ask/rockets-standings",
+     "outcome": "stale stored copy retrieved 2026-11-09; not current"
+    },
+    {
+     "url": "https://www.espn.com.au/nba/table/_/sort/wins/view/nba-cup/expanded",
+     "outcome": "NBA Cup group table, not season standings"
+    }
+   ]
+  },
+  {
+   "what": "Kalshi markets",
+   "tools": "mcp__Kalshi__get_event_odds (open outcomes only), get_market, get_market_orderbook",
+   "fetched_utc": "2026-12-13T16:30:40Z .. 16:37:51Z"
+  }
+ ],
+ "rules_quote": {
+  "rules_primary_example": "If the Milwaukee Pro Basketball team wins at least 15 games in the 2026-27 regular season, then the market resolves to Yes.",
+  "rules_primary_ticker": "KXNBAWINS-27MIL-15",
+  "rules_secondary": "Kalshi is not affiliated, associated, authorized, endorsed by, or in any way officially connected with the Governing League. All trademarks, logos, and brand names are the property of their respective owners.",
+  "settlement_sources": [
+   "ESPN https://www.espn.com",
+   "the Governing League https://www.nba.com"
+  ],
+  "close_time_all_markets_read": "2027-05-08T14:00:00Z",
+  "observations": [
+   "rules_primary says only 'regular season'; it does not mention the NBA Cup (in-season tournament) knockout/final games, forfeits, ties, suspended or cancelled games, or early close on mathematical determination.",
+   "No language seen about closing a strike early once decided; every read market has close_time = expected_expiration_time = 2027-05-08T14:00:00Z.",
+   "Full contract terms / rulebook PDF not read (get_market_links not called)."
+  ]
+ },
+ "method_notes": [
+  "Per-strike fetched_at = the get_event_odds/get_market response fetched_at for that call (per-market fetched_at values differ by microseconds).",
+  "get_event_odds returns only OPEN outcomes; closed/settled strikes would not appear there. Absent strikes were probed with get_market; HTTP 404 = market does not exist (control: KXNBAWINS-27MIL-15 returned 200).",
+  "Full ladders read for SAC, MIL, LAC, PHI, SAS, MIN, HOU, LAL, MEM, POR, MIA, BOS, NYK, GSW. For the other 16 teams only the top strike (and for UTA top two) plus specific low strikes were read; their middle strikes are NOT READ.",
+  "Low-end coverage for partially read teams: every multiple-of-5 strike k <= W (and k = W+1 where a multiple of 5) was probed; all 404 except IND-10 and WAS-10 (near). Non-multiple-of-5 strikes were not probed (NYK has a 68 strike, so off-grid strikes exist).",
+  "High-end: top strike read for all 30 events; no event's top strike exceeds 82-L. CHA-65 and OKC-70 become decided_no on the next loss.",
+  "class: decided_yes (W>=k), decided_no (82-L<k), near_yes_next_win (W+1>=k), near_no_next_loss (82-L-1<k), else open. margin = W-k / k-(82-L) for decided; wins or losses still needed for near.",
+  "Orderbooks were taken for the 7 near strikes as a pre-decision baseline (no decided strikes exist). Ladders are bids only; YES ask = 1 - best NO bid; NO ask = 1 - best YES bid."
+ ],
+ "summary": {
+  "decided_strikes": [],
+  "decided_and_active": [],
+  "near_strikes": [
+   "KXNBAWINS-27IND-10",
+   "KXNBAWINS-27WAS-10",
+   "KXNBAWINS-27CHA-65",
+   "KXNBAWINS-27HOU-20",
+   "KXNBAWINS-27MIN-20",
+   "KXNBAWINS-27GSW-15",
+   "KXNBAWINS-27OKC-70"
+  ],
+  "near_strike_certain_side_offers_at_snapshot": "none: for the 5 near-YES strikes the NO bid side is empty (no YES ask); for the 2 near-NO strikes (CHA-65, OKC-70) the YES bid side is empty (no NO ask)"
+ },
+ "teams": [
+  {
+   "team": "PHI",
+   "espn_abbr": "PHI",
+   "W": 18,
+   "L": 8,
+   "max_possible_wins": 74,
+   "standings_status": "single_source (ESPN only; no current second source could be read)",
+   "ladder_read_complete": true,
+   "strikes": [
+    {
+     "ticker": "KXNBAWINS-27PHI-20",
+     "k": 20,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.99,
+     "yes_bid_size": 50.0,
+     "yes_ask": null,
+     "yes_ask_size": 0.0,
+     "last_price": 0.98,
+     "fetched_at": "2026-12-13T16:31:40.117110529Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 2,
+     "losses_to_lock_no": 55
+    },
+    {
+     "ticker": "KXNBAWINS-27PHI-25",
+     "k": 25,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.98,
+     "yes_bid_size": 60.0,
+     "yes_ask": null,
+     "yes_ask_size": 0.0,
+     "last_price": 0.97,
+     "fetched_at": "2026-12-13T16:31:40.117110529Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 7,
+     "losses_to_lock_no": 50
+    },
+    {
+     "ticker": "KXNBAWINS-27PHI-30",
+     "k": 30,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.99,
+     "yes_bid_size": 793.63,
+     "yes_ask": null,
+     "yes_ask_size": 0.0,
+     "last_price": 0.99,
+     "fetched_at": "2026-12-13T16:31:40.117110529Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 12,
+     "losses_to_lock_no": 45
+    },
+    {
+     "ticker": "KXNBAWINS-27PHI-35",
+     "k": 35,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.97,
+     "yes_bid_size": 14.0,
+     "yes_ask": null,
+     "yes_ask_size": 0.0,
+     "last_price": 0.99,
+     "fetched_at": "2026-12-13T16:31:40.117110529Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 17,
+     "losses_to_lock_no": 40
+    },
+    {
+     "ticker": "KXNBAWINS-27PHI-40",
+     "k": 40,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.94,
+     "yes_bid_size": 1030.0,
+     "yes_ask": 0.98,
+     "yes_ask_size": 3.35,
+     "last_price": 0.95,
+     "fetched_at": "2026-12-13T16:31:40.117110529Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 22,
+     "losses_to_lock_no": 35
+    },
+    {
+     "ticker": "KXNBAWINS-27PHI-45",
+     "k": 45,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.81,
+     "yes_bid_size": 340.25,
+     "yes_ask": 0.86,
+     "yes_ask_size": 39.07,
+     "last_price": 0.81,
+     "fetched_at": "2026-12-13T16:31:40.117110529Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 27,
+     "losses_to_lock_no": 30
+    },
+    {
+     "ticker": "KXNBAWINS-27PHI-50",
+     "k": 50,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.54,
+     "yes_bid_size": 1.0,
+     "yes_ask": 0.57,
+     "yes_ask_size": 3.0,
+     "last_price": 0.55,
+     "fetched_at": "2026-12-13T16:31:40.117110529Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 32,
+     "losses_to_lock_no": 25
+    },
+    {
+     "ticker": "KXNBAWINS-27PHI-55",
+     "k": 55,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.27,
+     "yes_bid_size": 956.68,
+     "yes_ask": 0.28,
+     "yes_ask_size": 12.72,
+     "last_price": 0.27,
+     "fetched_at": "2026-12-13T16:31:40.117110529Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 37,
+     "losses_to_lock_no": 20
+    },
+    {
+     "ticker": "KXNBAWINS-27PHI-60",
+     "k": 60,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.08,
+     "yes_bid_size": 1000.0,
+     "yes_ask": 0.09,
+     "yes_ask_size": 4.73,
+     "last_price": 0.09,
+     "fetched_at": "2026-12-13T16:31:40.117110529Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 42,
+     "losses_to_lock_no": 15
+    },
+    {
+     "ticker": "KXNBAWINS-27PHI-65",
+     "k": 65,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.01,
+     "yes_bid_size": 19.65,
+     "yes_ask": 0.04,
+     "yes_ask_size": 5.0,
+     "last_price": 0.05,
+     "fetched_at": "2026-12-13T16:31:40.117110529Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 47,
+     "losses_to_lock_no": 10
+    }
+   ],
+   "nonexistent_strikes_probed_404": [],
+   "books": {}
+  },
+  {
+   "team": "MIA",
+   "espn_abbr": "MIA",
+   "W": 16,
+   "L": 8,
+   "max_possible_wins": 74,
+   "standings_status": "single_source (ESPN only; no current second source could be read)",
+   "ladder_read_complete": true,
+   "strikes": [
+    {
+     "ticker": "KXNBAWINS-27MIA-20",
+     "k": 20,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.97,
+     "yes_bid_size": 10.0,
+     "yes_ask": null,
+     "yes_ask_size": 0.0,
+     "last_price": 0.99,
+     "fetched_at": "2026-12-13T16:34:45.036937602Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 4,
+     "losses_to_lock_no": 55
+    },
+    {
+     "ticker": "KXNBAWINS-27MIA-25",
+     "k": 25,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.97,
+     "yes_bid_size": 5.0,
+     "yes_ask": null,
+     "yes_ask_size": 0.0,
+     "last_price": 0.98,
+     "fetched_at": "2026-12-13T16:34:45.036937602Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 9,
+     "losses_to_lock_no": 50
+    },
+    {
+     "ticker": "KXNBAWINS-27MIA-30",
+     "k": 30,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.97,
+     "yes_bid_size": 4.2,
+     "yes_ask": null,
+     "yes_ask_size": 0.0,
+     "last_price": 0.88,
+     "fetched_at": "2026-12-13T16:34:45.036937602Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 14,
+     "losses_to_lock_no": 45
+    },
+    {
+     "ticker": "KXNBAWINS-27MIA-35",
+     "k": 35,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.96,
+     "yes_bid_size": 13.0,
+     "yes_ask": null,
+     "yes_ask_size": 0.0,
+     "last_price": 0.96,
+     "fetched_at": "2026-12-13T16:34:45.036937602Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 19,
+     "losses_to_lock_no": 40
+    },
+    {
+     "ticker": "KXNBAWINS-27MIA-40",
+     "k": 40,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.93,
+     "yes_bid_size": 1.0,
+     "yes_ask": 0.97,
+     "yes_ask_size": 19.86,
+     "last_price": 0.92,
+     "fetched_at": "2026-12-13T16:34:45.036937602Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 24,
+     "losses_to_lock_no": 35
+    },
+    {
+     "ticker": "KXNBAWINS-27MIA-45",
+     "k": 45,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.8,
+     "yes_bid_size": 2.95,
+     "yes_ask": 0.84,
+     "yes_ask_size": 1.0,
+     "last_price": 0.87,
+     "fetched_at": "2026-12-13T16:34:45.036937602Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 29,
+     "losses_to_lock_no": 30
+    },
+    {
+     "ticker": "KXNBAWINS-27MIA-50",
+     "k": 50,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.55,
+     "yes_bid_size": 2.81,
+     "yes_ask": 0.57,
+     "yes_ask_size": 48.58,
+     "last_price": 0.57,
+     "fetched_at": "2026-12-13T16:34:45.036937602Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 34,
+     "losses_to_lock_no": 25
+    },
+    {
+     "ticker": "KXNBAWINS-27MIA-55",
+     "k": 55,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.23,
+     "yes_bid_size": 1.0,
+     "yes_ask": 0.28,
+     "yes_ask_size": 1377.0,
+     "last_price": 0.28,
+     "fetched_at": "2026-12-13T16:34:45.036937602Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 39,
+     "losses_to_lock_no": 20
+    },
+    {
+     "ticker": "KXNBAWINS-27MIA-60",
+     "k": 60,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.03,
+     "yes_bid_size": 50.0,
+     "yes_ask": 0.07,
+     "yes_ask_size": 5.0,
+     "last_price": 0.1,
+     "fetched_at": "2026-12-13T16:34:45.036937602Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 44,
+     "losses_to_lock_no": 15
+    },
+    {
+     "ticker": "KXNBAWINS-27MIA-65",
+     "k": 65,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": null,
+     "yes_bid_size": 0.0,
+     "yes_ask": 0.05,
+     "yes_ask_size": 1000.0,
+     "last_price": 0.12,
+     "fetched_at": "2026-12-13T16:34:45.036937602Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 49,
+     "losses_to_lock_no": 10
+    }
+   ],
+   "nonexistent_strikes_probed_404": [],
+   "books": {}
+  },
+  {
+   "team": "BOS",
+   "espn_abbr": "BOS",
+   "W": 16,
+   "L": 8,
+   "max_possible_wins": 74,
+   "standings_status": "single_source (ESPN only; no current second source could be read)",
+   "ladder_read_complete": true,
+   "strikes": [
+    {
+     "ticker": "KXNBAWINS-27BOS-20",
+     "k": 20,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.97,
+     "yes_bid_size": 5877.33,
+     "yes_ask": 0.99,
+     "yes_ask_size": 40.0,
+     "last_price": 0.97,
+     "fetched_at": "2026-12-13T16:34:54.546943727Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 4,
+     "losses_to_lock_no": 55
+    },
+    {
+     "ticker": "KXNBAWINS-27BOS-25",
+     "k": 25,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.97,
+     "yes_bid_size": 5.0,
+     "yes_ask": null,
+     "yes_ask_size": 0.0,
+     "last_price": 0.94,
+     "fetched_at": "2026-12-13T16:34:54.546943727Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 9,
+     "losses_to_lock_no": 50
+    },
+    {
+     "ticker": "KXNBAWINS-27BOS-30",
+     "k": 30,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.96,
+     "yes_bid_size": 1000.0,
+     "yes_ask": null,
+     "yes_ask_size": 0.0,
+     "last_price": 0.94,
+     "fetched_at": "2026-12-13T16:34:54.546943727Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 14,
+     "losses_to_lock_no": 45
+    },
+    {
+     "ticker": "KXNBAWINS-27BOS-35",
+     "k": 35,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.97,
+     "yes_bid_size": 5.0,
+     "yes_ask": null,
+     "yes_ask_size": 0.0,
+     "last_price": 0.98,
+     "fetched_at": "2026-12-13T16:34:54.546943727Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 19,
+     "losses_to_lock_no": 40
+    },
+    {
+     "ticker": "KXNBAWINS-27BOS-40",
+     "k": 40,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.95,
+     "yes_bid_size": 1000.0,
+     "yes_ask": 0.99,
+     "yes_ask_size": 139.58,
+     "last_price": 0.95,
+     "fetched_at": "2026-12-13T16:34:54.546943727Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 24,
+     "losses_to_lock_no": 35
+    },
+    {
+     "ticker": "KXNBAWINS-27BOS-45",
+     "k": 45,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.93,
+     "yes_bid_size": 5.45,
+     "yes_ask": 0.95,
+     "yes_ask_size": 1000.0,
+     "last_price": 0.92,
+     "fetched_at": "2026-12-13T16:34:54.546943727Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 29,
+     "losses_to_lock_no": 30
+    },
+    {
+     "ticker": "KXNBAWINS-27BOS-50",
+     "k": 50,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.81,
+     "yes_bid_size": 30.17,
+     "yes_ask": 0.83,
+     "yes_ask_size": 1000.0,
+     "last_price": 0.84,
+     "fetched_at": "2026-12-13T16:34:54.546943727Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 34,
+     "losses_to_lock_no": 25
+    },
+    {
+     "ticker": "KXNBAWINS-27BOS-55",
+     "k": 55,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.53,
+     "yes_bid_size": 36.0,
+     "yes_ask": 0.55,
+     "yes_ask_size": 11.36,
+     "last_price": 0.55,
+     "fetched_at": "2026-12-13T16:34:54.546943727Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 39,
+     "losses_to_lock_no": 20
+    },
+    {
+     "ticker": "KXNBAWINS-27BOS-60",
+     "k": 60,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.17,
+     "yes_bid_size": 2.2,
+     "yes_ask": 0.18,
+     "yes_ask_size": 1000.0,
+     "last_price": 0.18,
+     "fetched_at": "2026-12-13T16:34:54.546943727Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 44,
+     "losses_to_lock_no": 15
+    },
+    {
+     "ticker": "KXNBAWINS-27BOS-65",
+     "k": 65,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.02,
+     "yes_bid_size": 49.98,
+     "yes_ask": 0.06,
+     "yes_ask_size": 1000.0,
+     "last_price": 0.02,
+     "fetched_at": "2026-12-13T16:34:54.546943727Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 49,
+     "losses_to_lock_no": 10
+    }
+   ],
+   "nonexistent_strikes_probed_404": [],
+   "books": {}
+  },
+  {
+   "team": "DET",
+   "espn_abbr": "DET",
+   "W": 15,
+   "L": 8,
+   "max_possible_wins": 74,
+   "standings_status": "single_source (ESPN only; no current second source could be read)",
+   "ladder_read_complete": false,
+   "strikes": [
+    {
+     "ticker": "KXNBAWINS-27DET-20",
+     "k": 20,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.97,
+     "yes_bid_size": 20.0,
+     "yes_ask": null,
+     "yes_ask_size": 0.0,
+     "last_price": 0.98,
+     "fetched_at": "2026-12-13T16:36:37.854149345Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 5,
+     "losses_to_lock_no": 55
+    }
+   ],
+   "nonexistent_strikes_probed_404": [
+    "KXNBAWINS-27DET-15",
+    "KXNBAWINS-27DET-10"
+   ],
+   "books": {}
+  },
+  {
+   "team": "ATL",
+   "espn_abbr": "ATL",
+   "W": 15,
+   "L": 9,
+   "max_possible_wins": 73,
+   "standings_status": "single_source (ESPN only; no current second source could be read)",
+   "ladder_read_complete": false,
+   "strikes": [
+    {
+     "ticker": "KXNBAWINS-27ATL-20",
+     "k": 20,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.97,
+     "yes_bid_size": 10.0,
+     "yes_ask": null,
+     "yes_ask_size": 0.0,
+     "last_price": 0.98,
+     "fetched_at": "2026-12-13T16:35:39.008083727Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 5,
+     "losses_to_lock_no": 54
+    }
+   ],
+   "nonexistent_strikes_probed_404": [
+    "KXNBAWINS-27ATL-15",
+    "KXNBAWINS-27ATL-10"
+   ],
+   "books": {}
+  },
+  {
+   "team": "ORL",
+   "espn_abbr": "ORL",
+   "W": 12,
+   "L": 11,
+   "max_possible_wins": 71,
+   "standings_status": "single_source (ESPN only; no current second source could be read)",
+   "ladder_read_complete": false,
+   "strikes": [
+    {
+     "ticker": "KXNBAWINS-27ORL-65",
+     "k": 65,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": null,
+     "yes_bid_size": 0.0,
+     "yes_ask": 0.04,
+     "yes_ask_size": 1000.0,
+     "last_price": 0.0,
+     "fetched_at": "2026-12-13T16:34:20.316550937Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 53,
+     "losses_to_lock_no": 7
+    }
+   ],
+   "nonexistent_strikes_probed_404": [
+    "KXNBAWINS-27ORL-10",
+    "KXNBAWINS-27ORL-5"
+   ],
+   "books": {}
+  },
+  {
+   "team": "NYK",
+   "espn_abbr": "NY",
+   "W": 13,
+   "L": 12,
+   "max_possible_wins": 70,
+   "standings_status": "single_source (ESPN only; no current second source could be read)",
+   "ladder_read_complete": true,
+   "strikes": [
+    {
+     "ticker": "KXNBAWINS-27NYK-25",
+     "k": 25,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.97,
+     "yes_bid_size": 20.0,
+     "yes_ask": null,
+     "yes_ask_size": 0.0,
+     "last_price": 0.98,
+     "fetched_at": "2026-12-13T16:35:10.708260394Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 12,
+     "losses_to_lock_no": 46
+    },
+    {
+     "ticker": "KXNBAWINS-27NYK-30",
+     "k": 30,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.96,
+     "yes_bid_size": 1000.0,
+     "yes_ask": null,
+     "yes_ask_size": 0.0,
+     "last_price": 0.93,
+     "fetched_at": "2026-12-13T16:35:10.708260394Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 17,
+     "losses_to_lock_no": 41
+    },
+    {
+     "ticker": "KXNBAWINS-27NYK-35",
+     "k": 35,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.94,
+     "yes_bid_size": 1000.0,
+     "yes_ask": null,
+     "yes_ask_size": 0.0,
+     "last_price": 0.0,
+     "fetched_at": "2026-12-13T16:35:10.708260394Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 22,
+     "losses_to_lock_no": 36
+    },
+    {
+     "ticker": "KXNBAWINS-27NYK-40",
+     "k": 40,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.9,
+     "yes_bid_size": 0.7,
+     "yes_ask": 0.94,
+     "yes_ask_size": 1.0,
+     "last_price": 0.97,
+     "fetched_at": "2026-12-13T16:35:10.708260394Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 27,
+     "losses_to_lock_no": 31
+    },
+    {
+     "ticker": "KXNBAWINS-27NYK-45",
+     "k": 45,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.72,
+     "yes_bid_size": 14.0,
+     "yes_ask": 0.76,
+     "yes_ask_size": 1000.0,
+     "last_price": 0.72,
+     "fetched_at": "2026-12-13T16:35:10.708260394Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 32,
+     "losses_to_lock_no": 26
+    },
+    {
+     "ticker": "KXNBAWINS-27NYK-50",
+     "k": 50,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.39,
+     "yes_bid_size": 992.4,
+     "yes_ask": 0.44,
+     "yes_ask_size": 14.0,
+     "last_price": 0.39,
+     "fetched_at": "2026-12-13T16:35:10.708260394Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 37,
+     "losses_to_lock_no": 21
+    },
+    {
+     "ticker": "KXNBAWINS-27NYK-55",
+     "k": 55,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.14,
+     "yes_bid_size": 1502.0,
+     "yes_ask": 0.16,
+     "yes_ask_size": 6.0,
+     "last_price": 0.09,
+     "fetched_at": "2026-12-13T16:35:10.708260394Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 42,
+     "losses_to_lock_no": 16
+    },
+    {
+     "ticker": "KXNBAWINS-27NYK-60",
+     "k": 60,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.02,
+     "yes_bid_size": 1.13,
+     "yes_ask": 0.05,
+     "yes_ask_size": 150.0,
+     "last_price": 0.02,
+     "fetched_at": "2026-12-13T16:35:10.708260394Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 47,
+     "losses_to_lock_no": 11
+    },
+    {
+     "ticker": "KXNBAWINS-27NYK-65",
+     "k": 65,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": null,
+     "yes_bid_size": 0.0,
+     "yes_ask": 0.04,
+     "yes_ask_size": 1000.0,
+     "last_price": 0.04,
+     "fetched_at": "2026-12-13T16:35:10.708260394Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 52,
+     "losses_to_lock_no": 6
+    },
+    {
+     "ticker": "KXNBAWINS-27NYK-68",
+     "k": 68,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": null,
+     "yes_bid_size": 0.0,
+     "yes_ask": 0.04,
+     "yes_ask_size": 1000.0,
+     "last_price": 0.06,
+     "fetched_at": "2026-12-13T16:35:10.708260394Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 55,
+     "losses_to_lock_no": 3
+    }
+   ],
+   "nonexistent_strikes_probed_404": [],
+   "books": {}
+  },
+  {
+   "team": "TOR",
+   "espn_abbr": "TOR",
+   "W": 10,
+   "L": 13,
+   "max_possible_wins": 69,
+   "standings_status": "single_source (ESPN only; no current second source could be read)",
+   "ladder_read_complete": false,
+   "strikes": [
+    {
+     "ticker": "KXNBAWINS-27TOR-65",
+     "k": 65,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": null,
+     "yes_bid_size": 0.0,
+     "yes_ask": 0.04,
+     "yes_ask_size": 1000.0,
+     "last_price": 0.06,
+     "fetched_at": "2026-12-13T16:34:05.949623787Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 55,
+     "losses_to_lock_no": 5
+    }
+   ],
+   "nonexistent_strikes_probed_404": [
+    "KXNBAWINS-27TOR-10",
+    "KXNBAWINS-27TOR-5"
+   ],
+   "books": {}
+  },
+  {
+   "team": "CLE",
+   "espn_abbr": "CLE",
+   "W": 10,
+   "L": 15,
+   "max_possible_wins": 67,
+   "standings_status": "single_source (ESPN only; no current second source could be read)",
+   "ladder_read_complete": false,
+   "strikes": [
+    {
+     "ticker": "KXNBAWINS-27CLE-65",
+     "k": 65,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": null,
+     "yes_bid_size": 0.0,
+     "yes_ask": 0.04,
+     "yes_ask_size": 1000.0,
+     "last_price": 0.0,
+     "fetched_at": "2026-12-13T16:33:58.875610786Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 55,
+     "losses_to_lock_no": 3
+    }
+   ],
+   "nonexistent_strikes_probed_404": [
+    "KXNBAWINS-27CLE-10",
+    "KXNBAWINS-27CLE-5"
+   ],
+   "books": {}
+  },
+  {
+   "team": "CHI",
+   "espn_abbr": "CHI",
+   "W": 9,
+   "L": 14,
+   "max_possible_wins": 68,
+   "standings_status": "single_source (ESPN only; no current second source could be read)",
+   "ladder_read_complete": false,
+   "strikes": [
+    {
+     "ticker": "KXNBAWINS-27CHI-65",
+     "k": 65,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": null,
+     "yes_bid_size": 0.0,
+     "yes_ask": 0.04,
+     "yes_ask_size": 1000.0,
+     "last_price": 0.0,
+     "fetched_at": "2026-12-13T16:33:51.851003917Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 56,
+     "losses_to_lock_no": 4
+    }
+   ],
+   "nonexistent_strikes_probed_404": [
+    "KXNBAWINS-27CHI-10",
+    "KXNBAWINS-27CHI-5"
+   ],
+   "books": {}
+  },
+  {
+   "team": "IND",
+   "espn_abbr": "IND",
+   "W": 9,
+   "L": 15,
+   "max_possible_wins": 67,
+   "standings_status": "single_source (ESPN only; no current second source could be read)",
+   "ladder_read_complete": false,
+   "strikes": [
+    {
+     "ticker": "KXNBAWINS-27IND-10",
+     "k": 10,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.98,
+     "yes_bid_size": 3520.0,
+     "yes_ask": null,
+     "yes_ask_size": 0.0,
+     "last_price": 0.98,
+     "fetched_at": "2026-12-13T16:36:07.158013393Z",
+     "class": "near_yes_next_win",
+     "margin": 1,
+     "wins_to_lock_yes": 1,
+     "losses_to_lock_no": 58
+    },
+    {
+     "ticker": "KXNBAWINS-27IND-65",
+     "k": 65,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": null,
+     "yes_bid_size": 0.0,
+     "yes_ask": 0.04,
+     "yes_ask_size": 1000.0,
+     "last_price": 0.06,
+     "fetched_at": "2026-12-13T16:33:44.290345427Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 56,
+     "losses_to_lock_no": 3
+    }
+   ],
+   "nonexistent_strikes_probed_404": [
+    "KXNBAWINS-27IND-5"
+   ],
+   "books": {
+    "KXNBAWINS-27IND-10": {
+     "fetched_after_utc": "2026-12-13T16:37:04Z",
+     "no_bids": [],
+     "yes_bids": [
+      [
+       "0.1200",
+       "500.00"
+      ],
+      [
+       "0.2000",
+       "2716.00"
+      ],
+      [
+       "0.3500",
+       "1552.00"
+      ],
+      [
+       "0.4900",
+       "1108.00"
+      ],
+      [
+       "0.5000",
+       "47.00"
+      ],
+      [
+       "0.8000",
+       "200.00"
+      ],
+      [
+       "0.8400",
+       "50.00"
+      ],
+      [
+       "0.8800",
+       "25.00"
+      ],
+      [
+       "0.9700",
+       "1000.00"
+      ],
+      [
+       "0.9800",
+       "3520.00"
+      ]
+     ],
+     "truncated_more_levels_available": true,
+     "ladder_order": "ascending price; best bid is last element; [price_dollars, contracts]"
+    }
+   }
+  },
+  {
+   "team": "WAS",
+   "espn_abbr": "WSH",
+   "W": 9,
+   "L": 16,
+   "max_possible_wins": 66,
+   "standings_status": "single_source (ESPN only; no current second source could be read)",
+   "ladder_read_complete": false,
+   "strikes": [
+    {
+     "ticker": "KXNBAWINS-27WAS-10",
+     "k": 10,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.99,
+     "yes_bid_size": 22.98,
+     "yes_ask": null,
+     "yes_ask_size": 0.0,
+     "last_price": 0.99,
+     "fetched_at": "2026-12-13T16:36:07.160014125Z",
+     "class": "near_yes_next_win",
+     "margin": 1,
+     "wins_to_lock_yes": 1,
+     "losses_to_lock_no": 57
+    },
+    {
+     "ticker": "KXNBAWINS-27WAS-65",
+     "k": 65,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": null,
+     "yes_bid_size": 0.0,
+     "yes_ask": 0.04,
+     "yes_ask_size": 1000.0,
+     "last_price": 0.0,
+     "fetched_at": "2026-12-13T16:33:29.214468916Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 56,
+     "losses_to_lock_no": 2
+    }
+   ],
+   "nonexistent_strikes_probed_404": [
+    "KXNBAWINS-27WAS-5"
+   ],
+   "books": {
+    "KXNBAWINS-27WAS-10": {
+     "fetched_after_utc": "2026-12-13T16:37:04Z",
+     "no_bids": [],
+     "yes_bids": [
+      [
+       "0.2000",
+       "2716.00"
+      ],
+      [
+       "0.3500",
+       "1552.00"
+      ],
+      [
+       "0.4900",
+       "1108.00"
+      ],
+      [
+       "0.5600",
+       "55.00"
+      ],
+      [
+       "0.8000",
+       "200.00"
+      ],
+      [
+       "0.8400",
+       "50.00"
+      ],
+      [
+       "0.8800",
+       "25.00"
+      ],
+      [
+       "0.9600",
+       "1000.00"
+      ],
+      [
+       "0.9800",
+       "20.00"
+      ],
+      [
+       "0.9900",
+       "22.98"
+      ]
+     ],
+     "truncated_more_levels_available": true,
+     "ladder_order": "ascending price; best bid is last element; [price_dollars, contracts]"
+    }
+   }
+  },
+  {
+   "team": "BKN",
+   "espn_abbr": "BKN",
+   "W": 8,
+   "L": 15,
+   "max_possible_wins": 67,
+   "standings_status": "single_source (ESPN only; no current second source could be read)",
+   "ladder_read_complete": false,
+   "strikes": [
+    {
+     "ticker": "KXNBAWINS-27BKN-60",
+     "k": 60,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": null,
+     "yes_bid_size": 0.0,
+     "yes_ask": 0.02,
+     "yes_ask_size": 300.0,
+     "last_price": 0.02,
+     "fetched_at": "2026-12-13T16:33:37.315191829Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 52,
+     "losses_to_lock_no": 8
+    }
+   ],
+   "nonexistent_strikes_probed_404": [
+    "KXNBAWINS-27BKN-5"
+   ],
+   "books": {}
+  },
+  {
+   "team": "CHA",
+   "espn_abbr": "CHA",
+   "W": 6,
+   "L": 17,
+   "max_possible_wins": 65,
+   "standings_status": "single_source (ESPN only; no current second source could be read)",
+   "ladder_read_complete": false,
+   "strikes": [
+    {
+     "ticker": "KXNBAWINS-27CHA-65",
+     "k": 65,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": null,
+     "yes_bid_size": 0.0,
+     "yes_ask": 0.04,
+     "yes_ask_size": 1000.0,
+     "last_price": 0.06,
+     "fetched_at": "2026-12-13T16:33:12.587322287Z",
+     "class": "near_no_next_loss",
+     "margin": 1,
+     "wins_to_lock_yes": 59,
+     "losses_to_lock_no": 1
+    }
+   ],
+   "nonexistent_strikes_probed_404": [
+    "KXNBAWINS-27CHA-5"
+   ],
+   "books": {
+    "KXNBAWINS-27CHA-65": {
+     "fetched_after_utc": "2026-12-13T16:36:59Z",
+     "no_bids": [
+      [
+       "0.1200",
+       "500.00"
+      ],
+      [
+       "0.2000",
+       "2716.00"
+      ],
+      [
+       "0.3500",
+       "1552.00"
+      ],
+      [
+       "0.4900",
+       "1108.00"
+      ],
+      [
+       "0.5000",
+       "55.00"
+      ],
+      [
+       "0.7600",
+       "200.00"
+      ],
+      [
+       "0.8000",
+       "50.00"
+      ],
+      [
+       "0.8400",
+       "25.00"
+      ],
+      [
+       "0.9500",
+       "400.00"
+      ],
+      [
+       "0.9600",
+       "1000.00"
+      ]
+     ],
+     "yes_bids": [],
+     "truncated_more_levels_available": true,
+     "ladder_order": "ascending price; best bid is last element; [price_dollars, contracts]"
+    }
+   }
+  },
+  {
+   "team": "MIL",
+   "espn_abbr": "MIL",
+   "W": 5,
+   "L": 21,
+   "max_possible_wins": 61,
+   "standings_status": "single_source (ESPN only; no current second source could be read)",
+   "ladder_read_complete": true,
+   "strikes": [
+    {
+     "ticker": "KXNBAWINS-27MIL-15",
+     "k": 15,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.88,
+     "yes_bid_size": 1.77,
+     "yes_ask": 0.92,
+     "yes_ask_size": 15.0,
+     "last_price": 0.89,
+     "fetched_at": "2026-12-13T16:31:26.106098604Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 10,
+     "losses_to_lock_no": 47
+    },
+    {
+     "ticker": "KXNBAWINS-27MIL-20",
+     "k": 20,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.6,
+     "yes_bid_size": 6.29,
+     "yes_ask": 0.62,
+     "yes_ask_size": 8.54,
+     "last_price": 0.59,
+     "fetched_at": "2026-12-13T16:31:26.106098604Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 15,
+     "losses_to_lock_no": 42
+    },
+    {
+     "ticker": "KXNBAWINS-27MIL-25",
+     "k": 25,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.26,
+     "yes_bid_size": 8.8,
+     "yes_ask": 0.28,
+     "yes_ask_size": 4.6,
+     "last_price": 0.29,
+     "fetched_at": "2026-12-13T16:31:26.106098604Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 20,
+     "losses_to_lock_no": 37
+    },
+    {
+     "ticker": "KXNBAWINS-27MIL-30",
+     "k": 30,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.07,
+     "yes_bid_size": 31.4,
+     "yes_ask": 0.09,
+     "yes_ask_size": 3.0,
+     "last_price": 0.09,
+     "fetched_at": "2026-12-13T16:31:26.106098604Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 25,
+     "losses_to_lock_no": 32
+    },
+    {
+     "ticker": "KXNBAWINS-27MIL-35",
+     "k": 35,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.01,
+     "yes_bid_size": 15.22,
+     "yes_ask": 0.05,
+     "yes_ask_size": 1000.0,
+     "last_price": 0.07,
+     "fetched_at": "2026-12-13T16:31:26.106098604Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 30,
+     "losses_to_lock_no": 27
+    },
+    {
+     "ticker": "KXNBAWINS-27MIL-40",
+     "k": 40,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": null,
+     "yes_bid_size": 0.0,
+     "yes_ask": 0.04,
+     "yes_ask_size": 1000.0,
+     "last_price": 0.06,
+     "fetched_at": "2026-12-13T16:31:26.106098604Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 35,
+     "losses_to_lock_no": 22
+    },
+    {
+     "ticker": "KXNBAWINS-27MIL-45",
+     "k": 45,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": null,
+     "yes_bid_size": 0.0,
+     "yes_ask": 0.04,
+     "yes_ask_size": 1000.0,
+     "last_price": 0.02,
+     "fetched_at": "2026-12-13T16:31:26.106098604Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 40,
+     "losses_to_lock_no": 17
+    },
+    {
+     "ticker": "KXNBAWINS-27MIL-50",
+     "k": 50,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": null,
+     "yes_bid_size": 0.0,
+     "yes_ask": 0.04,
+     "yes_ask_size": 1000.0,
+     "last_price": 0.05,
+     "fetched_at": "2026-12-13T16:31:26.106098604Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 45,
+     "losses_to_lock_no": 12
+    },
+    {
+     "ticker": "KXNBAWINS-27MIL-55",
+     "k": 55,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": null,
+     "yes_bid_size": 0.0,
+     "yes_ask": 0.04,
+     "yes_ask_size": 1000.0,
+     "last_price": 0.0,
+     "fetched_at": "2026-12-13T16:31:26.106098604Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 50,
+     "losses_to_lock_no": 7
+    },
+    {
+     "ticker": "KXNBAWINS-27MIL-60",
+     "k": 60,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": null,
+     "yes_bid_size": 0.0,
+     "yes_ask": 0.02,
+     "yes_ask_size": 1000.0,
+     "last_price": 0.0,
+     "fetched_at": "2026-12-13T16:31:26.106098604Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 55,
+     "losses_to_lock_no": 2
+    }
+   ],
+   "nonexistent_strikes_probed_404": [
+    "KXNBAWINS-27MIL-5"
+   ],
+   "books": {}
+  },
+  {
+   "team": "SAS",
+   "espn_abbr": "SA",
+   "W": 20,
+   "L": 5,
+   "max_possible_wins": 77,
+   "standings_status": "single_source (ESPN only; no current second source could be read)",
+   "ladder_read_complete": true,
+   "strikes": [
+    {
+     "ticker": "KXNBAWINS-27SAS-25",
+     "k": 25,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.99,
+     "yes_bid_size": 40.0,
+     "yes_ask": null,
+     "yes_ask_size": 0.0,
+     "last_price": 0.98,
+     "fetched_at": "2026-12-13T16:31:49.299725951Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 5,
+     "losses_to_lock_no": 53
+    },
+    {
+     "ticker": "KXNBAWINS-27SAS-30",
+     "k": 30,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.98,
+     "yes_bid_size": 3.23,
+     "yes_ask": 0.99,
+     "yes_ask_size": 0.09,
+     "last_price": 0.99,
+     "fetched_at": "2026-12-13T16:31:49.299725951Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 10,
+     "losses_to_lock_no": 48
+    },
+    {
+     "ticker": "KXNBAWINS-27SAS-35",
+     "k": 35,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.97,
+     "yes_bid_size": 10.0,
+     "yes_ask": null,
+     "yes_ask_size": 0.0,
+     "last_price": 0.98,
+     "fetched_at": "2026-12-13T16:31:49.299725951Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 15,
+     "losses_to_lock_no": 43
+    },
+    {
+     "ticker": "KXNBAWINS-27SAS-40",
+     "k": 40,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.96,
+     "yes_bid_size": 1000.0,
+     "yes_ask": 0.99,
+     "yes_ask_size": 25.87,
+     "last_price": 0.99,
+     "fetched_at": "2026-12-13T16:31:49.299725951Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 20,
+     "losses_to_lock_no": 38
+    },
+    {
+     "ticker": "KXNBAWINS-27SAS-45",
+     "k": 45,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.97,
+     "yes_bid_size": 17.01,
+     "yes_ask": null,
+     "yes_ask_size": 0.0,
+     "last_price": 0.98,
+     "fetched_at": "2026-12-13T16:31:49.299725951Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 25,
+     "losses_to_lock_no": 33
+    },
+    {
+     "ticker": "KXNBAWINS-27SAS-50",
+     "k": 50,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.94,
+     "yes_bid_size": 1499.55,
+     "yes_ask": 0.95,
+     "yes_ask_size": 0.05,
+     "last_price": 0.95,
+     "fetched_at": "2026-12-13T16:31:49.299725951Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 30,
+     "losses_to_lock_no": 28
+    },
+    {
+     "ticker": "KXNBAWINS-27SAS-55",
+     "k": 55,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.87,
+     "yes_bid_size": 3.0,
+     "yes_ask": 0.9,
+     "yes_ask_size": 1058.0,
+     "last_price": 0.85,
+     "fetched_at": "2026-12-13T16:31:49.299725951Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 35,
+     "losses_to_lock_no": 23
+    },
+    {
+     "ticker": "KXNBAWINS-27SAS-60",
+     "k": 60,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.64,
+     "yes_bid_size": 78.12,
+     "yes_ask": 0.65,
+     "yes_ask_size": 980.0,
+     "last_price": 0.65,
+     "fetched_at": "2026-12-13T16:31:49.299725951Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 40,
+     "losses_to_lock_no": 18
+    },
+    {
+     "ticker": "KXNBAWINS-27SAS-65",
+     "k": 65,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.27,
+     "yes_bid_size": 328.36,
+     "yes_ask": 0.29,
+     "yes_ask_size": 1005.0,
+     "last_price": 0.27,
+     "fetched_at": "2026-12-13T16:31:49.299725951Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 45,
+     "losses_to_lock_no": 13
+    },
+    {
+     "ticker": "KXNBAWINS-27SAS-70",
+     "k": 70,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.06,
+     "yes_bid_size": 10.0,
+     "yes_ask": 0.08,
+     "yes_ask_size": 1000.0,
+     "last_price": 0.08,
+     "fetched_at": "2026-12-13T16:31:49.299725951Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 50,
+     "losses_to_lock_no": 8
+    }
+   ],
+   "nonexistent_strikes_probed_404": [
+    "KXNBAWINS-27SAS-20"
+   ],
+   "books": {}
+  },
+  {
+   "team": "HOU",
+   "espn_abbr": "HOU",
+   "W": 19,
+   "L": 5,
+   "max_possible_wins": 77,
+   "standings_status": "single_source (ESPN only; no current second source could be read)",
+   "ladder_read_complete": true,
+   "strikes": [
+    {
+     "ticker": "KXNBAWINS-27HOU-20",
+     "k": 20,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.99,
+     "yes_bid_size": 75.0,
+     "yes_ask": null,
+     "yes_ask_size": 0.0,
+     "last_price": 0.98,
+     "fetched_at": "2026-12-13T16:32:11.943592937Z",
+     "class": "near_yes_next_win",
+     "margin": 1,
+     "wins_to_lock_yes": 1,
+     "losses_to_lock_no": 58
+    },
+    {
+     "ticker": "KXNBAWINS-27HOU-25",
+     "k": 25,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.97,
+     "yes_bid_size": 5.0,
+     "yes_ask": null,
+     "yes_ask_size": 0.0,
+     "last_price": 0.96,
+     "fetched_at": "2026-12-13T16:32:11.943592937Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 6,
+     "losses_to_lock_no": 53
+    },
+    {
+     "ticker": "KXNBAWINS-27HOU-30",
+     "k": 30,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.97,
+     "yes_bid_size": 5.0,
+     "yes_ask": null,
+     "yes_ask_size": 0.0,
+     "last_price": 0.93,
+     "fetched_at": "2026-12-13T16:32:11.943592937Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 11,
+     "losses_to_lock_no": 48
+    },
+    {
+     "ticker": "KXNBAWINS-27HOU-35",
+     "k": 35,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.98,
+     "yes_bid_size": 98.08,
+     "yes_ask": null,
+     "yes_ask_size": 0.0,
+     "last_price": 0.96,
+     "fetched_at": "2026-12-13T16:32:11.943592937Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 16,
+     "losses_to_lock_no": 43
+    },
+    {
+     "ticker": "KXNBAWINS-27HOU-40",
+     "k": 40,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.96,
+     "yes_bid_size": 1009.17,
+     "yes_ask": null,
+     "yes_ask_size": 0.0,
+     "last_price": 0.96,
+     "fetched_at": "2026-12-13T16:32:11.943592937Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 21,
+     "losses_to_lock_no": 38
+    },
+    {
+     "ticker": "KXNBAWINS-27HOU-45",
+     "k": 45,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.99,
+     "yes_bid_size": 784.48,
+     "yes_ask": null,
+     "yes_ask_size": 0.0,
+     "last_price": 0.99,
+     "fetched_at": "2026-12-13T16:32:11.943592937Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 26,
+     "losses_to_lock_no": 33
+    },
+    {
+     "ticker": "KXNBAWINS-27HOU-50",
+     "k": 50,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.9,
+     "yes_bid_size": 6.02,
+     "yes_ask": 0.91,
+     "yes_ask_size": 2.88,
+     "last_price": 0.91,
+     "fetched_at": "2026-12-13T16:32:11.943592937Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 31,
+     "losses_to_lock_no": 28
+    },
+    {
+     "ticker": "KXNBAWINS-27HOU-55",
+     "k": 55,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.71,
+     "yes_bid_size": 48.0,
+     "yes_ask": 0.76,
+     "yes_ask_size": 14.47,
+     "last_price": 0.71,
+     "fetched_at": "2026-12-13T16:32:11.943592937Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 36,
+     "losses_to_lock_no": 23
+    },
+    {
+     "ticker": "KXNBAWINS-27HOU-60",
+     "k": 60,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.46,
+     "yes_bid_size": 7.01,
+     "yes_ask": 0.48,
+     "yes_ask_size": 14.0,
+     "last_price": 0.5,
+     "fetched_at": "2026-12-13T16:32:11.943592937Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 41,
+     "losses_to_lock_no": 18
+    },
+    {
+     "ticker": "KXNBAWINS-27HOU-65",
+     "k": 65,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.17,
+     "yes_bid_size": 20.0,
+     "yes_ask": 0.19,
+     "yes_ask_size": 69.0,
+     "last_price": 0.17,
+     "fetched_at": "2026-12-13T16:32:11.943592937Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 46,
+     "losses_to_lock_no": 13
+    }
+   ],
+   "nonexistent_strikes_probed_404": [],
+   "books": {
+    "KXNBAWINS-27HOU-20": {
+     "fetched_after_utc": "2026-12-13T16:36:37Z",
+     "no_bids": [],
+     "yes_bids": [
+      [
+       "0.2000",
+       "2716.00"
+      ],
+      [
+       "0.3500",
+       "1552.00"
+      ],
+      [
+       "0.4900",
+       "1108.00"
+      ],
+      [
+       "0.5000",
+       "50.00"
+      ],
+      [
+       "0.8000",
+       "200.00"
+      ],
+      [
+       "0.8400",
+       "50.00"
+      ],
+      [
+       "0.8800",
+       "25.00"
+      ],
+      [
+       "0.9700",
+       "1000.00"
+      ],
+      [
+       "0.9800",
+       "2520.00"
+      ],
+      [
+       "0.9900",
+       "75.00"
+      ]
+     ],
+     "truncated_more_levels_available": true,
+     "ladder_order": "ascending price; best bid is last element; [price_dollars, contracts]"
+    }
+   }
+  },
+  {
+   "team": "LAL",
+   "espn_abbr": "LAL",
+   "W": 18,
+   "L": 6,
+   "max_possible_wins": 76,
+   "standings_status": "single_source (ESPN only; no current second source could be read)",
+   "ladder_read_complete": true,
+   "strikes": [
+    {
+     "ticker": "KXNBAWINS-27LAL-20",
+     "k": 20,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.98,
+     "yes_bid_size": 200.0,
+     "yes_ask": null,
+     "yes_ask_size": 0.0,
+     "last_price": 0.98,
+     "fetched_at": "2026-12-13T16:32:22.03546609Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 2,
+     "losses_to_lock_no": 57
+    },
+    {
+     "ticker": "KXNBAWINS-27LAL-25",
+     "k": 25,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.97,
+     "yes_bid_size": 5.0,
+     "yes_ask": null,
+     "yes_ask_size": 0.0,
+     "last_price": 0.96,
+     "fetched_at": "2026-12-13T16:32:22.03546609Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 7,
+     "losses_to_lock_no": 52
+    },
+    {
+     "ticker": "KXNBAWINS-27LAL-30",
+     "k": 30,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.96,
+     "yes_bid_size": 1000.0,
+     "yes_ask": null,
+     "yes_ask_size": 0.0,
+     "last_price": 0.87,
+     "fetched_at": "2026-12-13T16:32:22.03546609Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 12,
+     "losses_to_lock_no": 47
+    },
+    {
+     "ticker": "KXNBAWINS-27LAL-35",
+     "k": 35,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.96,
+     "yes_bid_size": 1000.8,
+     "yes_ask": null,
+     "yes_ask_size": 0.0,
+     "last_price": 0.96,
+     "fetched_at": "2026-12-13T16:32:22.03546609Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 17,
+     "losses_to_lock_no": 42
+    },
+    {
+     "ticker": "KXNBAWINS-27LAL-40",
+     "k": 40,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.95,
+     "yes_bid_size": 1000.0,
+     "yes_ask": 0.99,
+     "yes_ask_size": 2002.0,
+     "last_price": 0.99,
+     "fetched_at": "2026-12-13T16:32:22.03546609Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 22,
+     "losses_to_lock_no": 37
+    },
+    {
+     "ticker": "KXNBAWINS-27LAL-45",
+     "k": 45,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.88,
+     "yes_bid_size": 2.2,
+     "yes_ask": 0.89,
+     "yes_ask_size": 43.71,
+     "last_price": 0.89,
+     "fetched_at": "2026-12-13T16:32:22.03546609Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 27,
+     "losses_to_lock_no": 32
+    },
+    {
+     "ticker": "KXNBAWINS-27LAL-50",
+     "k": 50,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.67,
+     "yes_bid_size": 216.83,
+     "yes_ask": 0.68,
+     "yes_ask_size": 97.44,
+     "last_price": 0.68,
+     "fetched_at": "2026-12-13T16:32:22.03546609Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 32,
+     "losses_to_lock_no": 27
+    },
+    {
+     "ticker": "KXNBAWINS-27LAL-55",
+     "k": 55,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.35,
+     "yes_bid_size": 99.37,
+     "yes_ask": 0.38,
+     "yes_ask_size": 2.0,
+     "last_price": 0.41,
+     "fetched_at": "2026-12-13T16:32:22.03546609Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 37,
+     "losses_to_lock_no": 22
+    },
+    {
+     "ticker": "KXNBAWINS-27LAL-60",
+     "k": 60,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.15,
+     "yes_bid_size": 20.64,
+     "yes_ask": 0.16,
+     "yes_ask_size": 1000.0,
+     "last_price": 0.17,
+     "fetched_at": "2026-12-13T16:32:22.03546609Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 42,
+     "losses_to_lock_no": 17
+    },
+    {
+     "ticker": "KXNBAWINS-27LAL-65",
+     "k": 65,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.01,
+     "yes_bid_size": 20.0,
+     "yes_ask": 0.05,
+     "yes_ask_size": 100.0,
+     "last_price": 0.05,
+     "fetched_at": "2026-12-13T16:32:22.03546609Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 47,
+     "losses_to_lock_no": 12
+    }
+   ],
+   "nonexistent_strikes_probed_404": [],
+   "books": {}
+  },
+  {
+   "team": "MIN",
+   "espn_abbr": "MIN",
+   "W": 19,
+   "L": 7,
+   "max_possible_wins": 75,
+   "standings_status": "single_source (ESPN only; no current second source could be read)",
+   "ladder_read_complete": true,
+   "strikes": [
+    {
+     "ticker": "KXNBAWINS-27MIN-20",
+     "k": 20,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.98,
+     "yes_bid_size": 44.0,
+     "yes_ask": null,
+     "yes_ask_size": 0.0,
+     "last_price": 0.99,
+     "fetched_at": "2026-12-13T16:32:00.76058915Z",
+     "class": "near_yes_next_win",
+     "margin": 1,
+     "wins_to_lock_yes": 1,
+     "losses_to_lock_no": 56
+    },
+    {
+     "ticker": "KXNBAWINS-27MIN-25",
+     "k": 25,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.97,
+     "yes_bid_size": 5.0,
+     "yes_ask": null,
+     "yes_ask_size": 0.0,
+     "last_price": 0.99,
+     "fetched_at": "2026-12-13T16:32:00.76058915Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 6,
+     "losses_to_lock_no": 51
+    },
+    {
+     "ticker": "KXNBAWINS-27MIN-30",
+     "k": 30,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.96,
+     "yes_bid_size": 1000.0,
+     "yes_ask": null,
+     "yes_ask_size": 0.0,
+     "last_price": 0.88,
+     "fetched_at": "2026-12-13T16:32:00.76058915Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 11,
+     "losses_to_lock_no": 46
+    },
+    {
+     "ticker": "KXNBAWINS-27MIN-35",
+     "k": 35,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.97,
+     "yes_bid_size": 6.81,
+     "yes_ask": null,
+     "yes_ask_size": 0.0,
+     "last_price": 0.95,
+     "fetched_at": "2026-12-13T16:32:00.76058915Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 16,
+     "losses_to_lock_no": 41
+    },
+    {
+     "ticker": "KXNBAWINS-27MIN-40",
+     "k": 40,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.98,
+     "yes_bid_size": 5.0,
+     "yes_ask": 0.99,
+     "yes_ask_size": 69.63,
+     "last_price": 0.99,
+     "fetched_at": "2026-12-13T16:32:00.76058915Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 21,
+     "losses_to_lock_no": 36
+    },
+    {
+     "ticker": "KXNBAWINS-27MIN-45",
+     "k": 45,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.92,
+     "yes_bid_size": 1000.0,
+     "yes_ask": 0.93,
+     "yes_ask_size": 117.98,
+     "last_price": 0.93,
+     "fetched_at": "2026-12-13T16:32:00.76058915Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 26,
+     "losses_to_lock_no": 31
+    },
+    {
+     "ticker": "KXNBAWINS-27MIN-50",
+     "k": 50,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.77,
+     "yes_bid_size": 12.47,
+     "yes_ask": 0.79,
+     "yes_ask_size": 2000.0,
+     "last_price": 0.8,
+     "fetched_at": "2026-12-13T16:32:00.76058915Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 31,
+     "losses_to_lock_no": 26
+    },
+    {
+     "ticker": "KXNBAWINS-27MIN-55",
+     "k": 55,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.5,
+     "yes_bid_size": 4.17,
+     "yes_ask": 0.51,
+     "yes_ask_size": 1001.59,
+     "last_price": 0.52,
+     "fetched_at": "2026-12-13T16:32:00.76058915Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 36,
+     "losses_to_lock_no": 21
+    },
+    {
+     "ticker": "KXNBAWINS-27MIN-60",
+     "k": 60,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.16,
+     "yes_bid_size": 85.69,
+     "yes_ask": 0.17,
+     "yes_ask_size": 128.36,
+     "last_price": 0.16,
+     "fetched_at": "2026-12-13T16:32:00.76058915Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 41,
+     "losses_to_lock_no": 16
+    },
+    {
+     "ticker": "KXNBAWINS-27MIN-65",
+     "k": 65,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.02,
+     "yes_bid_size": 2.0,
+     "yes_ask": 0.07,
+     "yes_ask_size": 1000.0,
+     "last_price": 0.07,
+     "fetched_at": "2026-12-13T16:32:00.76058915Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 46,
+     "losses_to_lock_no": 11
+    }
+   ],
+   "nonexistent_strikes_probed_404": [],
+   "books": {
+    "KXNBAWINS-27MIN-20": {
+     "fetched_after_utc": "2026-12-13T16:36:37Z",
+     "no_bids": [],
+     "yes_bids": [
+      [
+       "0.3500",
+       "1552.00"
+      ],
+      [
+       "0.4900",
+       "1108.00"
+      ],
+      [
+       "0.5300",
+       "56.00"
+      ],
+      [
+       "0.6000",
+       "25.00"
+      ],
+      [
+       "0.8000",
+       "200.00"
+      ],
+      [
+       "0.8400",
+       "50.00"
+      ],
+      [
+       "0.8800",
+       "25.00"
+      ],
+      [
+       "0.9600",
+       "1000.00"
+      ],
+      [
+       "0.9700",
+       "26.00"
+      ],
+      [
+       "0.9800",
+       "44.00"
+      ]
+     ],
+     "truncated_more_levels_available": true,
+     "ladder_order": "ascending price; best bid is last element; [price_dollars, contracts]"
+    }
+   }
+  },
+  {
+   "team": "MEM",
+   "espn_abbr": "MEM",
+   "W": 17,
+   "L": 9,
+   "max_possible_wins": 73,
+   "standings_status": "single_source (ESPN only; no current second source could be read)",
+   "ladder_read_complete": true,
+   "strikes": [
+    {
+     "ticker": "KXNBAWINS-27MEM-20",
+     "k": 20,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.98,
+     "yes_bid_size": 5.0,
+     "yes_ask": null,
+     "yes_ask_size": 0.0,
+     "last_price": 0.95,
+     "fetched_at": "2026-12-13T16:32:30.243433033Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 3,
+     "losses_to_lock_no": 54
+    },
+    {
+     "ticker": "KXNBAWINS-27MEM-25",
+     "k": 25,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.97,
+     "yes_bid_size": 1000.0,
+     "yes_ask": null,
+     "yes_ask_size": 0.0,
+     "last_price": 0.99,
+     "fetched_at": "2026-12-13T16:32:30.243433033Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 8,
+     "losses_to_lock_no": 49
+    },
+    {
+     "ticker": "KXNBAWINS-27MEM-30",
+     "k": 30,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.95,
+     "yes_bid_size": 1000.0,
+     "yes_ask": 0.99,
+     "yes_ask_size": 289.35,
+     "last_price": 0.94,
+     "fetched_at": "2026-12-13T16:32:30.243433033Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 13,
+     "losses_to_lock_no": 44
+    },
+    {
+     "ticker": "KXNBAWINS-27MEM-35",
+     "k": 35,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.88,
+     "yes_bid_size": 14.44,
+     "yes_ask": 0.89,
+     "yes_ask_size": 157.08,
+     "last_price": 0.9,
+     "fetched_at": "2026-12-13T16:32:30.243433033Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 18,
+     "losses_to_lock_no": 39
+    },
+    {
+     "ticker": "KXNBAWINS-27MEM-40",
+     "k": 40,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.65,
+     "yes_bid_size": 1602.7,
+     "yes_ask": 0.69,
+     "yes_ask_size": 267.43,
+     "last_price": 0.69,
+     "fetched_at": "2026-12-13T16:32:30.243433033Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 23,
+     "losses_to_lock_no": 34
+    },
+    {
+     "ticker": "KXNBAWINS-27MEM-45",
+     "k": 45,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.4,
+     "yes_bid_size": 0.75,
+     "yes_ask": 0.41,
+     "yes_ask_size": 1000.0,
+     "last_price": 0.42,
+     "fetched_at": "2026-12-13T16:32:30.243433033Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 28,
+     "losses_to_lock_no": 29
+    },
+    {
+     "ticker": "KXNBAWINS-27MEM-50",
+     "k": 50,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.13,
+     "yes_bid_size": 18.0,
+     "yes_ask": 0.17,
+     "yes_ask_size": 1028.01,
+     "last_price": 0.16,
+     "fetched_at": "2026-12-13T16:32:30.243433033Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 33,
+     "losses_to_lock_no": 24
+    },
+    {
+     "ticker": "KXNBAWINS-27MEM-55",
+     "k": 55,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.06,
+     "yes_bid_size": 5.0,
+     "yes_ask": 0.07,
+     "yes_ask_size": 1600.0,
+     "last_price": 0.08,
+     "fetched_at": "2026-12-13T16:32:30.243433033Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 38,
+     "losses_to_lock_no": 19
+    },
+    {
+     "ticker": "KXNBAWINS-27MEM-60",
+     "k": 60,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": null,
+     "yes_bid_size": 0.0,
+     "yes_ask": 0.04,
+     "yes_ask_size": 1000.0,
+     "last_price": 0.06,
+     "fetched_at": "2026-12-13T16:32:30.243433033Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 43,
+     "losses_to_lock_no": 14
+    }
+   ],
+   "nonexistent_strikes_probed_404": [],
+   "books": {}
+  },
+  {
+   "team": "POR",
+   "espn_abbr": "POR",
+   "W": 15,
+   "L": 10,
+   "max_possible_wins": 72,
+   "standings_status": "single_source (ESPN only; no current second source could be read)",
+   "ladder_read_complete": true,
+   "strikes": [
+    {
+     "ticker": "KXNBAWINS-27POR-20",
+     "k": 20,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.97,
+     "yes_bid_size": 20.0,
+     "yes_ask": null,
+     "yes_ask_size": 0.0,
+     "last_price": 0.98,
+     "fetched_at": "2026-12-13T16:32:39.394040875Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 5,
+     "losses_to_lock_no": 53
+    },
+    {
+     "ticker": "KXNBAWINS-27POR-25",
+     "k": 25,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.96,
+     "yes_bid_size": 1000.0,
+     "yes_ask": null,
+     "yes_ask_size": 0.0,
+     "last_price": 0.93,
+     "fetched_at": "2026-12-13T16:32:39.394040875Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 10,
+     "losses_to_lock_no": 48
+    },
+    {
+     "ticker": "KXNBAWINS-27POR-30",
+     "k": 30,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.97,
+     "yes_bid_size": 2.25,
+     "yes_ask": null,
+     "yes_ask_size": 0.0,
+     "last_price": 0.97,
+     "fetched_at": "2026-12-13T16:32:39.394040875Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 15,
+     "losses_to_lock_no": 43
+    },
+    {
+     "ticker": "KXNBAWINS-27POR-35",
+     "k": 35,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.94,
+     "yes_bid_size": 1019.0,
+     "yes_ask": 0.98,
+     "yes_ask_size": 8.36,
+     "last_price": 0.98,
+     "fetched_at": "2026-12-13T16:32:39.394040875Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 20,
+     "losses_to_lock_no": 38
+    },
+    {
+     "ticker": "KXNBAWINS-27POR-40",
+     "k": 40,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.93,
+     "yes_bid_size": 57.88,
+     "yes_ask": 0.95,
+     "yes_ask_size": 1008.93,
+     "last_price": 0.96,
+     "fetched_at": "2026-12-13T16:32:39.394040875Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 25,
+     "losses_to_lock_no": 33
+    },
+    {
+     "ticker": "KXNBAWINS-27POR-45",
+     "k": 45,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.75,
+     "yes_bid_size": 14.0,
+     "yes_ask": 0.76,
+     "yes_ask_size": 1000.0,
+     "last_price": 0.86,
+     "fetched_at": "2026-12-13T16:32:39.394040875Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 30,
+     "losses_to_lock_no": 28
+    },
+    {
+     "ticker": "KXNBAWINS-27POR-50",
+     "k": 50,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.42,
+     "yes_bid_size": 27.28,
+     "yes_ask": 0.43,
+     "yes_ask_size": 47.0,
+     "last_price": 0.45,
+     "fetched_at": "2026-12-13T16:32:39.394040875Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 35,
+     "losses_to_lock_no": 23
+    },
+    {
+     "ticker": "KXNBAWINS-27POR-55",
+     "k": 55,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.15,
+     "yes_bid_size": 22.09,
+     "yes_ask": 0.19,
+     "yes_ask_size": 14.0,
+     "last_price": 0.16,
+     "fetched_at": "2026-12-13T16:32:39.394040875Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 40,
+     "losses_to_lock_no": 18
+    },
+    {
+     "ticker": "KXNBAWINS-27POR-60",
+     "k": 60,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.02,
+     "yes_bid_size": 97.18,
+     "yes_ask": 0.06,
+     "yes_ask_size": 14.0,
+     "last_price": 0.03,
+     "fetched_at": "2026-12-13T16:32:39.394040875Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 45,
+     "losses_to_lock_no": 13
+    },
+    {
+     "ticker": "KXNBAWINS-27POR-65",
+     "k": 65,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.01,
+     "yes_bid_size": 10.0,
+     "yes_ask": 0.04,
+     "yes_ask_size": 1000.0,
+     "last_price": 0.12,
+     "fetched_at": "2026-12-13T16:32:39.394040875Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 50,
+     "losses_to_lock_no": 8
+    }
+   ],
+   "nonexistent_strikes_probed_404": [],
+   "books": {}
+  },
+  {
+   "team": "GSW",
+   "espn_abbr": "GS",
+   "W": 14,
+   "L": 10,
+   "max_possible_wins": 72,
+   "standings_status": "single_source (ESPN only; no current second source could be read)",
+   "ladder_read_complete": true,
+   "strikes": [
+    {
+     "ticker": "KXNBAWINS-27GSW-15",
+     "k": 15,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.97,
+     "yes_bid_size": 5.0,
+     "yes_ask": null,
+     "yes_ask_size": 0.0,
+     "last_price": 0.94,
+     "fetched_at": "2026-12-13T16:35:47.854495417Z",
+     "class": "near_yes_next_win",
+     "margin": 1,
+     "wins_to_lock_yes": 1,
+     "losses_to_lock_no": 58
+    },
+    {
+     "ticker": "KXNBAWINS-27GSW-20",
+     "k": 20,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.97,
+     "yes_bid_size": 2.05,
+     "yes_ask": null,
+     "yes_ask_size": 0.0,
+     "last_price": 0.97,
+     "fetched_at": "2026-12-13T16:35:47.854495417Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 6,
+     "losses_to_lock_no": 53
+    },
+    {
+     "ticker": "KXNBAWINS-27GSW-25",
+     "k": 25,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.98,
+     "yes_bid_size": 5.0,
+     "yes_ask": 0.99,
+     "yes_ask_size": 20.0,
+     "last_price": 0.99,
+     "fetched_at": "2026-12-13T16:35:47.854495417Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 11,
+     "losses_to_lock_no": 48
+    },
+    {
+     "ticker": "KXNBAWINS-27GSW-30",
+     "k": 30,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.96,
+     "yes_bid_size": 17.0,
+     "yes_ask": 0.97,
+     "yes_ask_size": 250.6,
+     "last_price": 0.97,
+     "fetched_at": "2026-12-13T16:35:47.854495417Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 16,
+     "losses_to_lock_no": 43
+    },
+    {
+     "ticker": "KXNBAWINS-27GSW-35",
+     "k": 35,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.9,
+     "yes_bid_size": 1000.0,
+     "yes_ask": 0.92,
+     "yes_ask_size": 8.44,
+     "last_price": 0.92,
+     "fetched_at": "2026-12-13T16:35:47.854495417Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 21,
+     "losses_to_lock_no": 38
+    },
+    {
+     "ticker": "KXNBAWINS-27GSW-40",
+     "k": 40,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.76,
+     "yes_bid_size": 25.45,
+     "yes_ask": 0.79,
+     "yes_ask_size": 50.0,
+     "last_price": 0.8,
+     "fetched_at": "2026-12-13T16:35:47.854495417Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 26,
+     "losses_to_lock_no": 33
+    },
+    {
+     "ticker": "KXNBAWINS-27GSW-45",
+     "k": 45,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.47,
+     "yes_bid_size": 11.11,
+     "yes_ask": 0.48,
+     "yes_ask_size": 999.89,
+     "last_price": 0.48,
+     "fetched_at": "2026-12-13T16:35:47.854495417Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 31,
+     "losses_to_lock_no": 28
+    },
+    {
+     "ticker": "KXNBAWINS-27GSW-50",
+     "k": 50,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.23,
+     "yes_bid_size": 20.0,
+     "yes_ask": 0.25,
+     "yes_ask_size": 68.0,
+     "last_price": 0.25,
+     "fetched_at": "2026-12-13T16:35:47.854495417Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 36,
+     "losses_to_lock_no": 23
+    },
+    {
+     "ticker": "KXNBAWINS-27GSW-55",
+     "k": 55,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.03,
+     "yes_bid_size": 14.0,
+     "yes_ask": 0.1,
+     "yes_ask_size": 1039.48,
+     "last_price": 0.08,
+     "fetched_at": "2026-12-13T16:35:47.854495417Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 41,
+     "losses_to_lock_no": 18
+    },
+    {
+     "ticker": "KXNBAWINS-27GSW-60",
+     "k": 60,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.01,
+     "yes_bid_size": 864.1,
+     "yes_ask": 0.05,
+     "yes_ask_size": 1100.0,
+     "last_price": 0.01,
+     "fetched_at": "2026-12-13T16:35:47.854495417Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 46,
+     "losses_to_lock_no": 13
+    },
+    {
+     "ticker": "KXNBAWINS-27GSW-65",
+     "k": 65,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": null,
+     "yes_bid_size": 0.0,
+     "yes_ask": 0.04,
+     "yes_ask_size": 1000.0,
+     "last_price": 0.04,
+     "fetched_at": "2026-12-13T16:35:47.854495417Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 51,
+     "losses_to_lock_no": 8
+    }
+   ],
+   "nonexistent_strikes_probed_404": [
+    "KXNBAWINS-27GSW-10"
+   ],
+   "books": {
+    "KXNBAWINS-27GSW-15": {
+     "fetched_after_utc": "2026-12-13T16:36:59Z",
+     "no_bids": [],
+     "yes_bids": [
+      [
+       "0.6500",
+       "1.00"
+      ],
+      [
+       "0.7000",
+       "1.00"
+      ],
+      [
+       "0.7500",
+       "1.00"
+      ],
+      [
+       "0.8000",
+       "200.00"
+      ],
+      [
+       "0.8400",
+       "50.00"
+      ],
+      [
+       "0.8800",
+       "25.00"
+      ],
+      [
+       "0.9000",
+       "50.00"
+      ],
+      [
+       "0.9200",
+       "50.00"
+      ],
+      [
+       "0.9600",
+       "1000.00"
+      ],
+      [
+       "0.9700",
+       "5.00"
+      ]
+     ],
+     "truncated_more_levels_available": true,
+     "ladder_order": "ascending price; best bid is last element; [price_dollars, contracts]"
+    }
+   }
+  },
+  {
+   "team": "DAL",
+   "espn_abbr": "DAL",
+   "W": 13,
+   "L": 10,
+   "max_possible_wins": 72,
+   "standings_status": "single_source (ESPN only; no current second source could be read)",
+   "ladder_read_complete": false,
+   "strikes": [
+    {
+     "ticker": "KXNBAWINS-27DAL-20",
+     "k": 20,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.97,
+     "yes_bid_size": 5.0,
+     "yes_ask": null,
+     "yes_ask_size": 0.0,
+     "last_price": 0.98,
+     "fetched_at": "2026-12-13T16:36:25.726209382Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 7,
+     "losses_to_lock_no": 53
+    }
+   ],
+   "nonexistent_strikes_probed_404": [
+    "KXNBAWINS-27DAL-10",
+    "KXNBAWINS-27DAL-5"
+   ],
+   "books": {}
+  },
+  {
+   "team": "DEN",
+   "espn_abbr": "DEN",
+   "W": 13,
+   "L": 10,
+   "max_possible_wins": 72,
+   "standings_status": "single_source (ESPN only; no current second source could be read)",
+   "ladder_read_complete": false,
+   "strikes": [
+    {
+     "ticker": "KXNBAWINS-27DEN-65",
+     "k": 65,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": null,
+     "yes_bid_size": 0.0,
+     "yes_ask": 0.04,
+     "yes_ask_size": 1000.0,
+     "last_price": 0.06,
+     "fetched_at": "2026-12-13T16:37:51.078959671Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 52,
+     "losses_to_lock_no": 8
+    }
+   ],
+   "nonexistent_strikes_probed_404": [
+    "KXNBAWINS-27DEN-10",
+    "KXNBAWINS-27DEN-5"
+   ],
+   "books": {}
+  },
+  {
+   "team": "OKC",
+   "espn_abbr": "OKC",
+   "W": 12,
+   "L": 12,
+   "max_possible_wins": 70,
+   "standings_status": "single_source (ESPN only; no current second source could be read)",
+   "ladder_read_complete": false,
+   "strikes": [
+    {
+     "ticker": "KXNBAWINS-27OKC-70",
+     "k": 70,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": null,
+     "yes_bid_size": 0.0,
+     "yes_ask": 0.01,
+     "yes_ask_size": 999.0,
+     "last_price": 0.01,
+     "fetched_at": "2026-12-13T16:37:51.077019477Z",
+     "class": "near_no_next_loss",
+     "margin": 1,
+     "wins_to_lock_yes": 58,
+     "losses_to_lock_no": 1
+    }
+   ],
+   "nonexistent_strikes_probed_404": [
+    "KXNBAWINS-27OKC-10",
+    "KXNBAWINS-27OKC-5"
+   ],
+   "books": {
+    "KXNBAWINS-27OKC-70": {
+     "fetched_after_utc": "2026-12-13T16:37:51Z",
+     "no_bids": [
+      [
+       "0.7300",
+       "15.00"
+      ],
+      [
+       "0.7600",
+       "200.00"
+      ],
+      [
+       "0.8000",
+       "50.00"
+      ],
+      [
+       "0.8100",
+       "150.00"
+      ],
+      [
+       "0.8200",
+       "112.00"
+      ],
+      [
+       "0.8400",
+       "62.00"
+      ],
+      [
+       "0.9600",
+       "650.00"
+      ],
+      [
+       "0.9700",
+       "1558.58"
+      ],
+      [
+       "0.9800",
+       "5.77"
+      ],
+      [
+       "0.9900",
+       "999.00"
+      ]
+     ],
+     "yes_bids": [],
+     "truncated_more_levels_available": true,
+     "ladder_order": "ascending price; best bid is last element; [price_dollars, contracts]"
+    }
+   }
+  },
+  {
+   "team": "PHX",
+   "espn_abbr": "PHX",
+   "W": 10,
+   "L": 14,
+   "max_possible_wins": 68,
+   "standings_status": "single_source (ESPN only; no current second source could be read)",
+   "ladder_read_complete": false,
+   "strikes": [
+    {
+     "ticker": "KXNBAWINS-27PHX-65",
+     "k": 65,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": null,
+     "yes_bid_size": 0.0,
+     "yes_ask": 0.04,
+     "yes_ask_size": 1000.0,
+     "last_price": 0.0,
+     "fetched_at": "2026-12-13T16:34:13.163957529Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 55,
+     "losses_to_lock_no": 4
+    }
+   ],
+   "nonexistent_strikes_probed_404": [
+    "KXNBAWINS-27PHX-10",
+    "KXNBAWINS-27PHX-5"
+   ],
+   "books": {}
+  },
+  {
+   "team": "NOP",
+   "espn_abbr": "NO",
+   "W": 7,
+   "L": 18,
+   "max_possible_wins": 64,
+   "standings_status": "single_source (ESPN only; no current second source could be read)",
+   "ladder_read_complete": false,
+   "strikes": [
+    {
+     "ticker": "KXNBAWINS-27NOP-60",
+     "k": 60,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": null,
+     "yes_bid_size": 0.0,
+     "yes_ask": 0.03,
+     "yes_ask_size": 49.99,
+     "last_price": 0.03,
+     "fetched_at": "2026-12-13T16:33:21.968333472Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 53,
+     "losses_to_lock_no": 5
+    }
+   ],
+   "nonexistent_strikes_probed_404": [
+    "KXNBAWINS-27NOP-5"
+   ],
+   "books": {}
+  },
+  {
+   "team": "UTA",
+   "espn_abbr": "UTAH",
+   "W": 7,
+   "L": 19,
+   "max_possible_wins": 63,
+   "standings_status": "single_source (ESPN only; no current second source could be read)",
+   "ladder_read_complete": false,
+   "strikes": [
+    {
+     "ticker": "KXNBAWINS-27UTA-55",
+     "k": 55,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": null,
+     "yes_bid_size": 0.0,
+     "yes_ask": 0.02,
+     "yes_ask_size": 100.0,
+     "last_price": 0.02,
+     "fetched_at": "2026-12-13T16:33:01.104290948Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 48,
+     "losses_to_lock_no": 9
+    },
+    {
+     "ticker": "KXNBAWINS-27UTA-60",
+     "k": 60,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": null,
+     "yes_bid_size": 0.0,
+     "yes_ask": 0.01,
+     "yes_ask_size": 500.0,
+     "last_price": 0.02,
+     "fetched_at": "2026-12-13T16:33:01.104290948Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 53,
+     "losses_to_lock_no": 4
+    }
+   ],
+   "nonexistent_strikes_probed_404": [
+    "KXNBAWINS-27UTA-5"
+   ],
+   "books": {}
+  },
+  {
+   "team": "LAC",
+   "espn_abbr": "LAC",
+   "W": 5,
+   "L": 18,
+   "max_possible_wins": 64,
+   "standings_status": "single_source (ESPN only; no current second source could be read)",
+   "ladder_read_complete": true,
+   "strikes": [
+    {
+     "ticker": "KXNBAWINS-27LAC-20",
+     "k": 20,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.87,
+     "yes_bid_size": 1000.0,
+     "yes_ask": 0.88,
+     "yes_ask_size": 25.45,
+     "last_price": 0.86,
+     "fetched_at": "2026-12-13T16:31:26.118879427Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 15,
+     "losses_to_lock_no": 45
+    },
+    {
+     "ticker": "KXNBAWINS-27LAC-25",
+     "k": 25,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.49,
+     "yes_bid_size": 33.0,
+     "yes_ask": 0.51,
+     "yes_ask_size": 6.92,
+     "last_price": 0.51,
+     "fetched_at": "2026-12-13T16:31:26.118879427Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 20,
+     "losses_to_lock_no": 40
+    },
+    {
+     "ticker": "KXNBAWINS-27LAC-30",
+     "k": 30,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.21,
+     "yes_bid_size": 199.84,
+     "yes_ask": 0.26,
+     "yes_ask_size": 396.78,
+     "last_price": 0.21,
+     "fetched_at": "2026-12-13T16:31:26.118879427Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 25,
+     "losses_to_lock_no": 35
+    },
+    {
+     "ticker": "KXNBAWINS-27LAC-35",
+     "k": 35,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.06,
+     "yes_bid_size": 79.44,
+     "yes_ask": 0.1,
+     "yes_ask_size": 101.0,
+     "last_price": 0.08,
+     "fetched_at": "2026-12-13T16:31:26.118879427Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 30,
+     "losses_to_lock_no": 30
+    },
+    {
+     "ticker": "KXNBAWINS-27LAC-40",
+     "k": 40,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.01,
+     "yes_bid_size": 18.0,
+     "yes_ask": 0.05,
+     "yes_ask_size": 2.0,
+     "last_price": 0.05,
+     "fetched_at": "2026-12-13T16:31:26.118879427Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 35,
+     "losses_to_lock_no": 25
+    },
+    {
+     "ticker": "KXNBAWINS-27LAC-45",
+     "k": 45,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": null,
+     "yes_bid_size": 0.0,
+     "yes_ask": 0.05,
+     "yes_ask_size": 1050.0,
+     "last_price": 0.02,
+     "fetched_at": "2026-12-13T16:31:26.118879427Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 40,
+     "losses_to_lock_no": 20
+    },
+    {
+     "ticker": "KXNBAWINS-27LAC-50",
+     "k": 50,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": null,
+     "yes_bid_size": 0.0,
+     "yes_ask": 0.04,
+     "yes_ask_size": 1000.0,
+     "last_price": 0.05,
+     "fetched_at": "2026-12-13T16:31:26.118879427Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 45,
+     "losses_to_lock_no": 15
+    },
+    {
+     "ticker": "KXNBAWINS-27LAC-55",
+     "k": 55,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": null,
+     "yes_bid_size": 0.0,
+     "yes_ask": 0.03,
+     "yes_ask_size": 15.0,
+     "last_price": 0.06,
+     "fetched_at": "2026-12-13T16:31:26.118879427Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 50,
+     "losses_to_lock_no": 10
+    },
+    {
+     "ticker": "KXNBAWINS-27LAC-60",
+     "k": 60,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": null,
+     "yes_bid_size": 0.0,
+     "yes_ask": 0.02,
+     "yes_ask_size": 1.0,
+     "last_price": 0.01,
+     "fetched_at": "2026-12-13T16:31:26.118879427Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 55,
+     "losses_to_lock_no": 5
+    }
+   ],
+   "nonexistent_strikes_probed_404": [
+    "KXNBAWINS-27LAC-5"
+   ],
+   "books": {}
+  },
+  {
+   "team": "SAC",
+   "espn_abbr": "SAC",
+   "W": 3,
+   "L": 20,
+   "max_possible_wins": 62,
+   "standings_status": "single_source (ESPN only; no current second source could be read)",
+   "ladder_read_complete": true,
+   "strikes": [
+    {
+     "ticker": "KXNBAWINS-27SAC-10",
+     "k": 10,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.91,
+     "yes_bid_size": 0.96,
+     "yes_ask": 0.96,
+     "yes_ask_size": 136.01,
+     "last_price": 0.91,
+     "fetched_at": "2026-12-13T16:30:40.595999195Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 7,
+     "losses_to_lock_no": 53
+    },
+    {
+     "ticker": "KXNBAWINS-27SAC-15",
+     "k": 15,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.53,
+     "yes_bid_size": 101.54,
+     "yes_ask": 0.54,
+     "yes_ask_size": 11.0,
+     "last_price": 0.53,
+     "fetched_at": "2026-12-13T16:30:40.595999195Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 12,
+     "losses_to_lock_no": 48
+    },
+    {
+     "ticker": "KXNBAWINS-27SAC-20",
+     "k": 20,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.23,
+     "yes_bid_size": 14.0,
+     "yes_ask": 0.26,
+     "yes_ask_size": 38.98,
+     "last_price": 0.2,
+     "fetched_at": "2026-12-13T16:30:40.595999195Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 17,
+     "losses_to_lock_no": 43
+    },
+    {
+     "ticker": "KXNBAWINS-27SAC-25",
+     "k": 25,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.07,
+     "yes_bid_size": 6.68,
+     "yes_ask": 0.08,
+     "yes_ask_size": 1000.0,
+     "last_price": 0.07,
+     "fetched_at": "2026-12-13T16:30:40.595999195Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 22,
+     "losses_to_lock_no": 38
+    },
+    {
+     "ticker": "KXNBAWINS-27SAC-30",
+     "k": 30,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.02,
+     "yes_bid_size": 151.99,
+     "yes_ask": 0.05,
+     "yes_ask_size": 1027.19,
+     "last_price": 0.02,
+     "fetched_at": "2026-12-13T16:30:40.595999195Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 27,
+     "losses_to_lock_no": 33
+    },
+    {
+     "ticker": "KXNBAWINS-27SAC-35",
+     "k": 35,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": 0.01,
+     "yes_bid_size": 2374.98,
+     "yes_ask": 0.04,
+     "yes_ask_size": 20.93,
+     "last_price": 0.01,
+     "fetched_at": "2026-12-13T16:30:40.595999195Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 32,
+     "losses_to_lock_no": 28
+    },
+    {
+     "ticker": "KXNBAWINS-27SAC-40",
+     "k": 40,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": null,
+     "yes_bid_size": 0.0,
+     "yes_ask": 0.04,
+     "yes_ask_size": 1000.0,
+     "last_price": 0.08,
+     "fetched_at": "2026-12-13T16:30:40.595999195Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 37,
+     "losses_to_lock_no": 23
+    },
+    {
+     "ticker": "KXNBAWINS-27SAC-45",
+     "k": 45,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": null,
+     "yes_bid_size": 0.0,
+     "yes_ask": 0.04,
+     "yes_ask_size": 1000.0,
+     "last_price": 0.06,
+     "fetched_at": "2026-12-13T16:30:40.595999195Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 42,
+     "losses_to_lock_no": 18
+    },
+    {
+     "ticker": "KXNBAWINS-27SAC-50",
+     "k": 50,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": null,
+     "yes_bid_size": 0.0,
+     "yes_ask": 0.03,
+     "yes_ask_size": 139.98,
+     "last_price": 0.03,
+     "fetched_at": "2026-12-13T16:30:40.595999195Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 47,
+     "losses_to_lock_no": 13
+    },
+    {
+     "ticker": "KXNBAWINS-27SAC-55",
+     "k": 55,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": null,
+     "yes_bid_size": 0.0,
+     "yes_ask": 0.02,
+     "yes_ask_size": 100.0,
+     "last_price": 0.0,
+     "fetched_at": "2026-12-13T16:30:40.595999195Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 52,
+     "losses_to_lock_no": 8
+    },
+    {
+     "ticker": "KXNBAWINS-27SAC-60",
+     "k": 60,
+     "status": "active",
+     "result": "",
+     "close_time": "2027-05-08T14:00:00Z",
+     "yes_bid": null,
+     "yes_bid_size": 0.0,
+     "yes_ask": 0.01,
+     "yes_ask_size": 249.99,
+     "last_price": 0.01,
+     "fetched_at": "2026-12-13T16:30:40.595999195Z",
+     "class": "open",
+     "margin": null,
+     "wins_to_lock_yes": 57,
+     "losses_to_lock_no": 3
+    }
+   ],
+   "nonexistent_strikes_probed_404": [],
+   "books": {}
+  }
+ ],
+ "probes": [
+  {
+   "ticker": "KXNBAWINS-27SAS-20",
+   "http": 404
+  },
+  {
+   "ticker": "KXNBAWINS-27DET-15",
+   "http": 404
+  },
+  {
+   "ticker": "KXNBAWINS-27ATL-15",
+   "http": 404
+  },
+  {
+   "ticker": "KXNBAWINS-27GSW-10",
+   "http": 404
+  },
+  {
+   "ticker": "KXNBAWINS-27DAL-10",
+   "http": 404
+  },
+  {
+   "ticker": "KXNBAWINS-27DEN-10",
+   "http": 404
+  },
+  {
+   "ticker": "KXNBAWINS-27OKC-10",
+   "http": 404
+  },
+  {
+   "ticker": "KXNBAWINS-27ORL-10",
+   "http": 404
+  },
+  {
+   "ticker": "KXNBAWINS-27TOR-10",
+   "http": 404
+  },
+  {
+   "ticker": "KXNBAWINS-27CLE-10",
+   "http": 404
+  },
+  {
+   "ticker": "KXNBAWINS-27PHX-10",
+   "http": 404
+  },
+  {
+   "ticker": "KXNBAWINS-27CHI-10",
+   "http": 404
+  },
+  {
+   "ticker": "KXNBAWINS-27IND-5",
+   "http": 404
+  },
+  {
+   "ticker": "KXNBAWINS-27WAS-5",
+   "http": 404
+  },
+  {
+   "ticker": "KXNBAWINS-27BKN-5",
+   "http": 404
+  },
+  {
+   "ticker": "KXNBAWINS-27UTA-5",
+   "http": 404
+  },
+  {
+   "ticker": "KXNBAWINS-27NOP-5",
+   "http": 404
+  },
+  {
+   "ticker": "KXNBAWINS-27CHA-5",
+   "http": 404
+  },
+  {
+   "ticker": "KXNBAWINS-27MIL-5",
+   "http": 404
+  },
+  {
+   "ticker": "KXNBAWINS-27LAC-5",
+   "http": 404
+  },
+  {
+   "ticker": "KXNBAWINS-27CHI-5",
+   "http": 404
+  },
+  {
+   "ticker": "KXNBAWINS-27DAL-5",
+   "http": 404
+  },
+  {
+   "ticker": "KXNBAWINS-27DEN-5",
+   "http": 404
+  },
+  {
+   "ticker": "KXNBAWINS-27OKC-5",
+   "http": 404
+  },
+  {
+   "ticker": "KXNBAWINS-27ORL-5",
+   "http": 404
+  },
+  {
+   "ticker": "KXNBAWINS-27TOR-5",
+   "http": 404
+  },
+  {
+   "ticker": "KXNBAWINS-27CLE-5",
+   "http": 404
+  },
+  {
+   "ticker": "KXNBAWINS-27PHX-5",
+   "http": 404
+  },
+  {
+   "ticker": "KXNBAWINS-27DET-10",
+   "http": 404
+  },
+  {
+   "ticker": "KXNBAWINS-27ATL-10",
+   "http": 404
+  }
+ ]
+}
