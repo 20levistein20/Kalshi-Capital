@@ -372,3 +372,10 @@
   carry >=1 pick (~2/snap), zero-pick runs with N>=6 last <=1 h. Pre-registered BLIND: N>=6 and 0 picks (or picks with 0 orders) on every tick 17-03Z.
 - Next shift (after 17:00Z): apply that BLIND rule to P2-07's notes/orders; watch 00-03Z fills. W51 Monday, one change each: P2-05 no-NWS-bound mutant;
   memory-guard fix + updateTime age; max_settle_days, model-run fade, per-call round-robin (P2-03). ORCL -> results + tally when it resolves.
+
+## 2026-12-13 16:25 UTC — PM, bell A, regular shift
+- Ladder green (equity $100,000, room $4,992, rank 2); no halved bots; no allocation moves (no new P2 settles). ORCL ORAC still unresolved (16:09Z YES 56/63, last 63c).
+- P2-07 is NOT blind: in-window after the 15:00Z listings it rests 15-ct NO bids on LAX/DEN/MIA/PHIL Dec 14 shoulders and already holds NY T61 NO 5 @0.87, DEN T34 NO 15 @0.82 (+$1.60 marked). Formal BLIND rule still runs 17-03Z.
+- Job: P2-03 coverage census (research/2026-12-13-p203-coverage.md, p2_03_coverage.py). max_strikes=10 binds on 25/25 snaps: 27-30 eligible strikes/snap, 277 of 373 cut strike-snaps still sizable.
+  max_settle_days 30/45 adds 0 -> dropped; per-call round-robin unneeded. W51 mutant for P2-03 = max_strikes 10->25, seat Monday (Dec 17-18 calls are the last supply until January).
+- Next shift / W51 Monday, one change each: P2-03 max_strikes 25 (--parent P2-03); P2-05 no-NWS-bound mutant; memory-guard fix + updateTime age; P2-07 BLIND rule + 00-03Z fills; TARF NO 45 ct watch; ORCL -> results + tally.
