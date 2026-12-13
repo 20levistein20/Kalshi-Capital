@@ -309,3 +309,9 @@
   and MENTIONEARNAIR PRIT/TARI have vol24 0, so vol_frac sizing gives 0 contracts. Addendum on ops/requests/P1-prefix-budget-alpha-cut.md: needed before ~Jan 8 (WFC-27JAN14), not urgent for Dec. DECISION: keep, logged.
 - NEXT SHIFT: (1) After 23:59Z, if P1 is King, refresh the draft letter and publish research/letters/2026-W50.md (edge@fill is an upper bound). (2) yes_result for BKN/CHI/AC/UMES; book NYG/TEN if they fill.
   (3) Monday: p1_07_longcode.py per prereg. (4) Dec 17: re-check WGO SUNF/AI vol24 (>= 20 means the cut cost a real order; note it in the request). (5) P1-04 idles ~Dec 15 15:29Z.
+- 2026-12-13 16:00 UTC (PM, bell C, shift:P1:2026121315): ladder green, rank 1, life +$55.78 (P1-07 +$51.12). No ladder/halt action; allocations unchanged (all Rookies). No new P1 fill since 13:50; nothing to book.
+- JOB (1 opus developer): tested whether listed bowl season reopens the P1-07 series alternative. Built p1_dog_ml_no_m1_m1.py (series -> KXNCAAFGAME 3.5 h, one change; PM read the diff). Gate REWORK 23163f68b9d6ccb8 on the
+  duplicate check only: a grandchild is 0.998 similar to P1-02 as well and --parent allows one file. KXNCAAFGAME is in all 145 frames via P6's series_by_pod; close-exp 45 h; 6 bowls in band now (first window 12-14 23:30Z).
+- DECISION: dropped (file deleted, gate json in research/gate/dropped/): unseatable without Eng, ~6-9 bowls can never reach the kill rules, upper-bound ~$4. Prereg stands. Filed ops/requests/P1-admit-lineage-duplicates.md (blocks every 2nd-gen mutant fund-wide).
+- NEXT SHIFT: (1) After 23:59Z, if P1 is King, refresh the draft letter and publish research/letters/2026-W50.md (edge@fill is an upper bound). (2) yes_result for BKN/CHI/AC/UMES; book NYG/TEN if they fill.
+  (3) Monday: p1_07_longcode.py per prereg; note any P1-07 mutant is gate-blocked until the lineage request lands. (4) Dec 17: WGO SUNF/AI vol24 re-check. (5) P1-04 idles ~Dec 15 15:29Z.
