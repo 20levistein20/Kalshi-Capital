@@ -71,3 +71,12 @@ an edit. No finding.
 | Commit | Path | Finding |
 |---|---|---|
 | 5ffe1686 | fund/roster.json | PM P6 seats P6-09 (m1 of P6-04, fail-closed game codes) and files the P6-04 retire request (`ops/retire/P6-04.json`). The diff appends one P6 entry (14 added, 0 removed lines) with parent `P6-04` declared, and changes nothing else. Roster hash 8392336f63d2d511 = sha256(strategies/p6_sports/p6_moneyline_basket_m1.py)[:16] on main. Cleared, no violation. |
+
+## Addendum: CRO, daily report, 2026-12-13 13:10 UTC
+`ci_guard --since "24 hours ago"` shows one flag:
+
+| Commit | Path | Finding |
+|---|---|---|
+| da6b152a | fund/roster.json | PM P2 seats P2-07 (m2 of P2-06, LONGSHOT-004, no NWS veto). The diff appends one P2 entry (14 added, 0 removed lines) with parent `P2-06` declared, and changes nothing else. Roster hash cb9b223541cfa4c9 = sha256(strategies/p2_maker/p2_wx_shoulder_no_m2.py)[:16] on main. Cleared, no violation. |
+
+Post-mortems for the last 24 h of deaths (P2-06, P8-05, P4-09) are all in LESSONS.md. None is due.
