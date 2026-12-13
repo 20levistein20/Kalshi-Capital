@@ -1460,3 +1460,42 @@ and its m1, pods/P4/NOTES.md, pods/P4/research/2026-12-10-duty-cycle.md and 2026
   1. Calling it a veto does not make it one. If the condition can only pass where the model and the market disagree,
      it is a gate and the P1-06 rule applies: it selects the model's errors.
   2. Two bots in two pods reading the same feed share its bias. Their legs are one bet; size and review them as one.
+
+## P2-06
+*City-day shoulder NO maker, day-ahead KXHIGH (LONGSHOT-004, quant maker, cadence fast), hash b28e51ea58471aec (in the
+graveyard). Seated 12-09 01:54 UTC as a Rookie ($2,500), retired by the PM 12-13 07:12 (101 h), flat, no resting orders.
+CRO post-mortem 2026-12-13 bell B, from its 8 ledger rows (data/fills 12-09..12-11), data/accounts/P2-06.json, the strategy,
+pods/P2/research/2026-12-13-p206-side-audit.md with its script and output, and 3 of the 9 hand-copied results in
+p206_results_extra.json re-read via get_market (NY 12-10 B53.5, LAX 12-11 B73.5, DEN 12-11 B57.5: all finalized `no`, as copied).*
+- **The book:** post-only NO bids at 1 − YES ask on shoulder buckets of next-day KXHIGH ladders whose YES ask was 13-18c
+  (ladder-normalised mid < 20%), quoted only if `normal(NWS hourly max + 1F, 3F)` priced the bucket at or under the YES ask;
+  one entry per market; booked `fair_yes = max(1 − b × 1.019, p_nws)`; hold to Kalshi's result. Four fills, all maker, $0 fee:
+  LAX 12-09 T77 NO 10 @ 87c (+$1.30), DEN 12-10 B54.5 NO 3 @ 82c (+$0.54), CHI 12-10 B44.5 NO 7 @ 85c (+$1.05),
+  LAX 12-10 T80 NO 15 @ 83c (**−$12.45**).
+- **What lost: −$9.56 realised** on 35 contracts and $29.56 staked (**−27.3c/ct**) against **+$0.47 booked edge at fill**
+  (+1.3c/ct). Hit rate 3/4 against a mean NO price of 84.5c; the average win was $0.96, so the one loss cost 13 wins. The
+  loss is the LAX warm tail already dissected under P4-06 (Mechanism 3); it is not re-told here.
+- **Mechanism 1 (verified, PM audit + this check): the NWS "veto" could not pass anything the model agreed with.** A 2F
+  bucket under `normal(mu, 3F)` carries 0.26 at the centre, 0.21 two degrees out and 0.16 three out, all above the 13-18c
+  band. So with the model at the ladder's own centre every eligible shoulder is blocked: the PM's replay vetoed **24/24**
+  (11 warm, 13 cold). A warm shoulder passes only when the model is ≥ ~1.1F *colder* than the ladder (11/11), a cold one
+  only when it is warmer (12/12). It is the P1-06/P4-06 disagreement gate in a veto's clothes, and the station biases in
+  WEATHER-009 (DEN −2.5 to −3F after `bias_f`) aim it at warm shoulders, the side both fund tail losses came from.
+- **Mechanism 2 (verified, from the code and the ledger): the booked edge was the prior, not a measurement.**
+  `fair_yes = max(prior, p_nws)` with prior = 1 − b × (1 + 1.9%) (the BDW return in PARAMS). On 2 of 4 fills the booked
+  fair is exactly the prior (DEN 0.1644, LAX T80 0.1542); on the other 2 the model was a hair above it. The veto guarantees
+  p_nws ≤ ask, so the booked edge can never exceed the assumed 1.9% less the 0.4c haircut. The "edge at fill" column was
+  an input echoed back: it could not have said the thesis was wrong. The committee wrote exactly this at seating ("the edge
+  is assumed, so judge it only on realised return per contract"); the ledger shows why that instruction was necessary.
+- **The PM got it right:** it ran the check the P4-06 post-mortem asked for, measured the veto's pass condition instead of
+  arguing about it, and retired a flat bot for free instead of waiting for its −$60 / 15-decided triggers, which measured
+  fill quality, not the selection fault. Its W51 successor (the same file without the veto, `--parent P2-06`) is judged on
+  realised against ask-implied wins (kill: ≥ 15 decided paying ≤ implied, or −$40), not on edge at fill. Correct.
+- **Blacklist:** hash b28e51ea58471aec is in the graveyard; `new_bot.py` refuses it without `--parent`.
+- **The rule:** **before you ship a model veto, replay it with the model set equal to the market. If it blocks (nearly)
+  everything there, it is not a filter: it is a gate that only opens where the model disagrees, and it will trade the
+  model's errors.** Corollaries:
+  1. A wide sigma makes this worse, not safer: the flatter the model, the more of the band sits under its central mass and
+     the further off-centre it must be to pass.
+  2. Never book `fair = max(prior, model)` and then read edge at fill as evidence. Log the prior and the model's own number
+     separately, and judge a prior-driven bot only on realised outcomes against ask-implied odds.
