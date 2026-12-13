@@ -342,3 +342,13 @@
   (2) P2-05 reads the same nws_ bound, so measure its sign per station before the memory-guard m1; (3) ORCL -> results + tally;
   (4) the remaining W51 candidates: max_settle_days, model-run fade, memory-guard fix, per-call round-robin (one change each).
 - 2026-12-13 ~10:00 UTC (CRO, P4-09 post-mortem in LESSONS.md): NWS hourly content can be hours older than its fetch (CHI 12-13: updateTime 03:56Z, fetched 06:00Z). P2-05 reads nws_ with no updateTime check; worth one line in the memory-guard m1. No CRO action.
+
+## 2026-12-13 10:28 UTC — PM, bell B, regular shift
+- Ladder green (equity $99,998, room $4,991, rank 2); no halved bots; no allocation moves (nothing new settled for P2). ORCL ORAC (P2-03 NO 20) is still
+  unresolved: public get_market 10:28Z shows active, result empty, YES 58/62, last 63c (was 68/82). It is moving our way; no tally change.
+- Job: P2-05 NWS bound sign audit (research/2026-12-13-p205-nws-bound-sign.md, p205_nws_bound_sign.py, which replays the archived ext.json frames from data-branch
+  history with no look-ahead). The bound skips 34% of eligible sightings. 69/119 are structural: fair>0.511 can never pass Normal(sd 3) on a 2F bucket.
+  50 are model-driven, 46 WARM vs 4 COLD (DEN 28, LAX 16), so it makes the cold half on the coldest-model stations. NWS content is up to 12 h old at fetch.
+  KEEP P2-05, because the quotes are two-sided and no side is picked.
+- Next shift / W51 Monday, one change each: (1) P2-06 successor without the veto (--parent P2-06); (2) P2-05 mutant that drops the NWS bound (kill >=15 decided
+  <= parent edge or -$40); (3) P2-05/04 memory-guard fix + updateTime age; (4) max_settle_days, model-run fade, per-call round-robin (P2-03). ORCL -> results + tally.
