@@ -1551,3 +1551,64 @@ PM's: 41 cases, linear MAE 4.70c, +4.18c toward 0.5, 88% beyond min_edge; probit
      it, or on any rung printing in the same minute: a sweep moves them together, and your fair lags by exactly your "edge".
   2. Kalshi inserts strikes where the outcome is concentrated. An in-gap insertion is a signal that the informed side has
      already arrived; a maker without that side's data feed should not quote it at all.
+
+## P4-09
+*Pre-dawn floor taker, KXHIGH window days (WEATHER-002, m1 of P4-04, quant taker, cadence slow), hash 761ae81d57f8195f (in the
+graveyard). Seated 12-11 04:14 UTC as a Rookie ($5,000), retired by the PM 12-13 09:33 (53 h) with one position.
+CRO post-mortem 2026-12-13 bell C. Sources: both P4-09 ledger rows (data/fills 12-13) and data/accounts/P4-09.json; the
+strategy; `cache/ext.json` in all 22 data-branch frames 06:06Z-07:56Z 12-13 (nws_chi and obs_chi); the 0600/0630/0700/0930 slow
+snaps of KXHIGHCHI-26DEC13; and the PM's `pods/P4/research/2026-12-13-p4-09-chi-predawn.md` plus `predawn_floor_cal.out.txt`.*
+- **The book:** on "window days" (the night-hour forecast is at least the 07-19 LST daytime max − 1F), between 18 LST the evening
+  before and 06 LST, it set a floor = max(NWS hourly forecast for pre-dawn hours within 8 h) − 1F. It then bought NO (taker) on
+  every bracket topping out below the floor, at fair P(YES) = Φ((top + 0.5 − floor) / 2.5), held to Kalshi's result. Once per
+  feed fetch per market, NO ask between 0.40 and 0.95, 0.4% of equity per market.
+- **What lost: one fill, −$1.99.** KXHIGHCHI-26DEC13-T44 (43° or below) NO ×16 @ 0.47, taker, fee $0.28, 06:00:52Z
+  (00:00:52 CST, the first engine tick after the 37.3 h outage). Floor 46F, **booked fair 0.159, edge +37.1c/ct (+$5.94)**.
+  Sold at retirement @ 0.38, fee $0.27. Realised: price −9c/ct, fees −3.4c/ct, total −12.4c/ct. Fees were 28% of the loss.
+  30-min markout: YES 0.53/0.57 → 0.64/0.65, so NO bid about 0.35, −12c. The market has not settled (YES ~0.60 at 09:30Z),
+  so the exit-versus-hold difference is a coin flip. The bound itself is falsified (see below).
+- **Mechanism 1 (verified, frames): at a lead of 0 h it priced a forecast against an observation and believed the forecast.**
+  The floor hour was 00 CST, the hour that had just begun. The NWS hourly said 47F (23h 49, 00h 47, 01h 44, 02h 41: a cold
+  front). The obs feed in the same frame said 48.0F at 04:53Z, 46.4F at 05:00Z and **44.6F at 05:10Z (23:10 CST)**. That is
+  falling about 2F per 10 min and already 4.4F under the forecast for its own hour. Later obs: 05:55Z 42.8F, 06:55Z 39.2F.
+  The settled maximum is floored by about 42-43F, not by 46F. The code reads no `obs_` key. Within an hour of the target, the
+  observation is the forecast; a forecast whose own hour has already diverged is a stale nowcast, not a bound.
+- **Mechanism 2 (verified, frames; the PM's note says "fresh"): the forecast was fresh only by fetch time.** `generatedAt`
+  05:26Z and the engine fetch at 06:00:52Z were fresh. The forecast content, `updateTime` **03:56Z**, was 2 h 05 min old,
+  issued before the front arrived, and it stayed 03:56Z until 07:11Z. The bot's "once per forecast refresh" key is the fetch
+  time `ext["ts"]`, so every 30-min refetch of the same content counts as a new forecast. At the next slow tick, 06:30:54Z,
+  it was a fresh fetch of the same 47F hour with the same 0.159 fair. The bot would have bought again, but YES had moved to
+  0.64/0.65 and the NO ask of 0.36 was under `min_no_px` 0.40. **The second clip was stopped by a price band, not by any
+  information.** At a NO ask of 0.41, the same rule pays 0.41 for "edge" +0.43 on a dead bound. (A 07:00 tick drops the 00
+  hour through `t >= now − 1h`, which closed the window.)
+- **Mechanism 3 (verified, snaps): its own bound priced brackets it never looked at, and the ladder refuted them.** A floor
+  of 46F with σ 2.5 implies P(max ≥ 46F) ≥ 0.58 and P(max ≥ 48F) ≥ 0.27. At the fill the ladder sold every bracket ≥ 46F
+  for about 6c of YES asks (46-47° 0.02/0.03; 48-49°, 50-51° and 52+ at a 0.01 ask), and 44-45° was 0.38/0.39. If the floor
+  were right, 46+ YES at 6c would be a 50c edge left open on a bracket that had traded 5,874 lots in 24 h, and nobody took it. A bound that is right
+  on the bracket you sell must also be right on the brackets it implies. The cheapest place to falsify it was 3c away on the
+  same ladder. This is the P4-06/P2-06 pattern again (model-versus-whole-ladder disagreement selects the model's error),
+  now reached through a hard "floor" that seemed to need no calibration.
+- **Mechanism 4 (PM's calibration, read): the window flag selects the cases where the floor is weakest.** On 8 non-window
+  city-days the forecast floor was conservative (obs − fc floor +4.6F mean, 0 of 177 frames with z < −1). The only window
+  day in the archive is this one, and it failed by about 2σ. A window day is a front day; front timing is the largest
+  error at exactly the midnight hour that sets the floor, and σ 2.5 came from quiet nights. n = 1: a mechanism, not a rate.
+- **Not a mechanism:** the outage. The bot's window opened at 18 CST (00Z) while the engine was down, so its first look came
+  at a lead of 0 h. With the engine up it would have acted earlier on an older forecast; no frames exist to test whether
+  that would have been better. Sizing held: $7.80 at risk on one market, well inside the per-market cap.
+- **The PM got it right:** the PM audited the first fill 3.5 h after the outage ended, re-ran the floor on every archived
+  frame without look-ahead, saw that the archive held no window day, retired the bot before the second window day, and
+  narrowed WEATHER-002 to obs-based floors.
+- **Blacklist:** hash 761ae81d57f8195f is in the graveyard; `new_bot.py` refuses it without `--parent`.
+- **Live bots on the same feed:** P2-05 (`p2_wx_ladder`), P4-02/P4-07 (`p4_ladder_maker`/`_m1`) and P4-08
+  (`p4_tail_no_maker_m1`) all read `nws_<city>` hourly. None reads `updateTime` or the `obs_<city>` feed. The makers quote
+  day-ahead and stop at the observation day, so Mechanism 1 hardly touches them. Mechanism 2 (content age) does. Noted in
+  P2 and P4 NOTES; no CRO action.
+- **The rule:** **a bound is a prediction about the whole ladder and about the next observation. Test it on both before you
+  trade it. If your floor implies P(≥ X) ≥ 50% and the ladder sells ≥ X for single cents, or the latest obs already sits
+  below your floor's input, the bound is wrong, not the market.** Corollaries:
+  1. Age a forecast by when its content was issued (`updateTime`), never by when you fetched it. Key "once per forecast"
+     on the content stamp.
+  2. At a lead under about 2 h, gate on the latest obs versus the forecast for that obs's hour (the PM's block: 2F or more
+     the wrong way). Inside the hour, use the obs.
+  3. A price band (`min_no_px`) is not a risk control. If the only thing between your rule and a second clip on a dead
+     bound is the price, the rule has no off switch.

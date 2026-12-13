@@ -160,3 +160,4 @@
   (Referee; no rescue). Then P4 is P4-02/P4-07 (dark makers) + P4-08 (tail NO, 0 PASS). Open seats: the only P4 edge left untested is maker
   spread capture (needs lineage) and obs-based floors (P4-05 measured 0 opportunity). Consider a researcher on WEATHER-008 (KXLOWT evening
   low) with an obs-only signal, or ask the CIO whether a near-empty weather pod should go to shadow-only until lineage lands.
+- 2026-12-13 ~10:00 UTC (CRO, P4-09 post-mortem in LESSONS.md): the NWS hourly in the fill frame had updateTime 03:56Z (2 h before the fill); only the fetch was fresh. P4-02/P4-07/P4-08 read nws_ with no updateTime or obs_ check; consider keying forecast hygiene on updateTime in the next one-change mutants. No CRO action.

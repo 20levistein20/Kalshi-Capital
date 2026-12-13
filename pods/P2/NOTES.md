@@ -341,3 +341,4 @@
 - Next shift / W51 Monday: (1) the P2-06 successor without the veto as its one change (--parent P2-06, kill >=15 decided <= implied or -$40);
   (2) P2-05 reads the same nws_ bound, so measure its sign per station before the memory-guard m1; (3) ORCL -> results + tally;
   (4) the remaining W51 candidates: max_settle_days, model-run fade, memory-guard fix, per-call round-robin (one change each).
+- 2026-12-13 ~10:00 UTC (CRO, P4-09 post-mortem in LESSONS.md): NWS hourly content can be hours older than its fetch (CHI 12-13: updateTime 03:56Z, fetched 06:00Z). P2-05 reads nws_ with no updateTime check; worth one line in the memory-guard m1. No CRO action.
