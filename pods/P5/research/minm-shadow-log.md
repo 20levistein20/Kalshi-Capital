@@ -9,6 +9,7 @@ engine snapshots only show it occasionally. Until it is added, the PM records a 
 |---|---|---|---|---|---|---|
 | 2026-12-13T08:15:41Z (census) | 76/83 (102/45) | 34/37 (2038/3085) | 0.795 | 0.645 | +15.0c | (first row) |
 | 2026-12-13T11:37:33Z (PM) | 78/82 (117/5) | 29/32 (2037/2625) | 0.800 | 0.695 | +10.5c | M -5.0c (toward MINM), MINM +0.5c (away from the fair) |
+| 2026-12-13T15:17:42Z (PM) | 78/81 (137.77/27) | 32/35 (2031/2000) | 0.795 | 0.665 | +13.0c | M +3.0c (away from MINM), MINM -0.5c (toward the fair) |
 
-Running tally for kill test 3: 1 of 1 closing intervals closed through M. This is one 3-hour interval and only an
-observation; the verdict is at Dec 31.
+Running tally for kill test 3: 1 of 1 closing intervals closed through M (the 11:37-15:17Z interval widened the gap, also through M,
+so it is not a closing interval). Observations only; the verdict is at Dec 31.
