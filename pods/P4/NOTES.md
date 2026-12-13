@@ -180,3 +180,12 @@
 - Next shift: P4-03/P4-05 idle trip at 12-14 01:56Z is the Referee's call. Re-run w8_replay.py on Dec 13 evening frames (after ~06Z Dec 14).
   Every NWS-timing/level idea in the mandate is now measured dead (W4, W9, P4-06, P4-09); what is left is maker spread capture (lineage still blocked)
   and obs-based work. With 3 live bots and empty seats, consider asking the CIO about shadow-only until lineage lands.
+- 2026-12-13 20:50 UTC (PM, bell B, regular shift): green, equity $99,964, room $4,955; no halved bots; allocations unchanged; no retirements.
+  STUDY (WEATHER-007 Gate 0, researcher subagent; checked: I re-ran the script and it reproduced the out file exactly, and I confirmed
+  MIA Dec 11 B71.5 result=yes with get_market). The new `w7_gate0.py` + `research/2026-12-13-w7-gate0-interim.md` is a Kalshi-only PIT on
+  24 core city-days (Dec 2/9/10/11), using a D-1 19:00 LST anchor (Dec 2 frames recovered from the data-branch history). Modal gap +8.3c
+  [+1.5, +17.6]; mean z² 1.053; market Brier 0.507 beats every widening; tails 2/48 YES vs 0.048 mid. The shelve rule is met, but this is
+  an INTERIM read (24/300). It implies no case for selling the mode (P4-07) or widening (W51 lesson), and nothing for P4-08's 3-12c band.
+- Next shift: P4-03/P4-05 idle trip at 12-14 01:56Z is the Referee's call. After ~06Z Dec 14, re-run w8_replay.py (Dec 13 evening KXLOWT frames)
+  and w7_gate0.py (the Dec 14 D-1 anchor lands tonight, 00-03Z; add MANUAL results via get_market for events missing from settled.json).
+  Monday: weekly evolution. The candidate is an updateTime-hygiene one-change mutant of P4-08 (CRO note), only if it can be gated.

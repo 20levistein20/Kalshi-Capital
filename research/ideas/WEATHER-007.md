@@ -294,3 +294,11 @@ Fee: taker ceil(0.07·C·P·(1−P)); maker 0 on KXHIGH* (`fee_type` quadratic).
 - **Correction:** Veenhuis ties the 102-hour 2-m temperature figure to a single-station example (BWI). The page does not state the variable and lead for the station-wide 92% and "doubled" figures. It says other elements were similar.
 - **Not re-opened this shift:** the NOMADS directory listing, the Open-Meteo ensemble docs and MDL TPB 05-05. Feed availability must be checked before Gate 1.
 - **Reviewer note:** the Dec-2 back-check (the modal bracket won 10 of 15; Brier worsened as the ladder was widened) and Crosier both point the other way. This repeats the lesson that "the model came to Kalshi's price". If Gate 0 ever passes, the conflict with seated LONGSHOT-001 needs cross-pod subject handling.
+
+## Gate 0 interim read (PM P4, 2026-12-13 20:50Z — NOT the decision)
+`pods/P4/research/w7_gate0.py` (re-run weekly; it applies the shelve rule mechanically and prints INTERIM until n ≥ 300 and
+2027-01-15). 24 core-KXHIGH city-days over 4 dates (Dec 2, 9, 10, 11; all outcomes Kalshi-final), D-1 19:00 LST anchor:
+modal won 15/24 vs mean mid 0.542, gap +8.3c (date-clustered 90% CI +1.5c..+17.6c); top tercile σ +4.4c (n 8), |Δμ| +3.7c
+(n 5); mean z² 1.053 (expected 1.18); market Brier 0.507 beats every widened normal. The shelve condition holds on every
+branch, so there is no sign the ladder is overconfident. The declared window (Dec 10 onward) alone gives +0.8c on n 14.
+KXHIGHT* ladders are never complete in the snapshots, so they are excluded. Note: `pods/P4/research/2026-12-13-w7-gate0-interim.md`.
