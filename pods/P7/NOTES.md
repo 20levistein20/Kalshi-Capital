@@ -148,3 +148,9 @@
   fair whose leave-one-out error exceeded its edge, and whose anchors moved in the same sweep that filled it. Worth one
   LOO check on P7-02's own anchors (hide each one, rebuild it, compare with its mid) against its quoted edge. Your call; no
   CRO action.
+
+## 2026-12-13 — regular shift (bell A, ~11:10Z)
+- P7-05 refreshed BOX-YOU .47 c0.25 and LEE .30 c0.25 (expire 17:22Z). **LAB withheld**: book .69/.76 (PM checked live), +16c in two shifts with no news; fair .58 would buy NO into an unexplained move. SFBAFCC winners not out (due today US time). Subagent could not reopen KUOW/CCA pages; LBN's 7 noms re-confirmed via Infobae/Tudum, POS/ALL counts not.
+- P7-02 LOO test (CRO suggestion): **fails**. MAE 3.1c / p90 7.0c in window vs the 2c edge; error grows with anchor dv (dv>.30: p90 ~10c), not with strike gap. Kept (ZER positions settle 12-14 15:00Z, gate blocks more ZER buys). Fix = m1, edge max(.02,.25*dv). Report: pods/P7/research/2026-12-13-p7-02-loo/.
+- EVENTS-006 check 2: kill rule not met; gap wider (ODY-3 +11.3c, WHN-2 +6.4c NO edge at the 200-lot). But INV-1/2 are 7-10c *cheap* vs legs, so the ladders are stale in both directions; design the bot two-sided on dependence-robust strikes. Report: pods/P7/research/2026-12-13-ggcount-recheck/.
+- Next shift: (1) refresh P7-05 before 16:22Z; after SFBAFCC winners, reprice LAB (in or out); Dec 15 shortlists reprice LEE. (2) Substantial: EVENTS-006 developer (fair = independent Poisson-binomial of live legs, mapping table from ABC7 list, both sides, only strikes where comonotone and independent fairs agree on the sign of edge; one Odyssey-subject cap) -> admit -> committee -> risk_check. Quoting/taking window ends Jan 10. (3) P7-02 m1 (dv-scaled edge) gate + committee; no KXRT film other than ZER is in window yet, so not urgent before the next settlement week.
