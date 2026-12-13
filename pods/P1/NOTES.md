@@ -282,3 +282,12 @@
   P1-07: no parallel mutant Monday. Only the longcode monitor can trigger a retire-and-replace. Both decisions are logged in decisions.jsonl.
 - NEXT SHIFT: (1) yes_result for UNI/ARMY (tip 00-03Z Dec 12); book WIU/MTST/MHU/ODU if filled. MVSU and USM are NCAAWB with no line, so outcome only. (2) Monday: run p1_07_longcode.py per the prereg; otherwise no evolution.
   (3) P1-04 idle ~Dec 15; P1-02 graduates ~Dec 15, P1-07 ~Dec 16. (4) CLV look at n=25 is information only.
+- 2026-12-13 07:10 UTC (PM, bell C, shift:P1:2026121306): ladder green, rank 1, life +$56.59 (P1-07 +$51.87, 22/22 settled, 21 NO wins). Engine was DOWN 12-11 17:07Z -> 12-13 06:00Z (36.9 h, no frames, no 12-12 trading).
+  At restart P1-07 settled MD/UNI/ARMY/MVSU/USM/TXAM all NO (+$19.36). booked_games: UNI=0, ARMY=0 -> settled booked n=11, dog YES 2/11 vs no-vig sum 1.99. P1-02 filled BKN 33 NO @.75 06:23Z (first Sunday fill).
+- JOB (2 opus): (a) booked_games_research_2026-12-13.csv: BKN no-vig .259 DK (FD .263; Covers .266-.274): we SOLD the dog 0.9-2.4c BELOW every book (PM re-did the DK math). NYG .209, TEN .180, CHI .215 (Kalshi asks -0.5..+1c vs books);
+  NCAA men's WASH/AC/NDSU/UMES Kalshi asks ~1c UNDER books. Same pattern as Dec 10-11: no edge vs books at our levels; the thesis rests on books being overpriced too (M&V), not on Kalshi vs books.
+  (b) audits/2026-12-13-p1-07-cap.md: rej=86 "too many resting orders" is NOT lost capacity: 0 of 74 games lost to the 30-order cap over 107 frames (max 25 candidates). The 6 stale pre-outage orders (finalized
+  markets, cannot fill; PM checked WIU/MOSU finalized via get_market) hold slots until ticks 140/141; only AMERUMES shut out (<= $0.14). Side findings: max_spread float artefact (0.14-0.11 > 0.03 is True, PM verified)
+  drops exact-3c-spread games (MIALOU); mem.at is pruned to markets in view, not candidates. DECISION: keep, no change (both are information, no edge lost; float fix is a Monday note only).
+- NEXT SHIFT: (1) Week closes 23:59Z tonight; if P1 is crowned, write research/letters/<week>.md (King duty). (2) yes_result BKN (tip ~20:00Z); book NYG/TEN/CHI if they fill (marks in the 12-13 csv). (3) Monday: run p1_07_longcode.py per prereg;
+  also note the max_spread float artefact in the evolution log (it is inside the EVOLVE-BLOCK only as a param; the comparison is code). (4) P1-04 idles ~Dec 15 15:29Z (outage ate its window); P1-02/04/05 rookie ends Dec 16 01:56Z, P1-07 Dec 16 11:24Z.
