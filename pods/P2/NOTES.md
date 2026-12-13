@@ -363,3 +363,12 @@
   (1) >=8 filled markets and mean h60 markout <= -1.2c (wx_fill_selection.py); (2) >=15 decided shoulders paying NO <= ask-implied; (3) realised <= -$40.
 - Next shift: confirm P2-07 is funded and quoting (log "in-window ladders: N, shoulder picks: M"; 0 picks with N>0 means BLIND), and watch for 00-03Z fills.
   W51 Monday, one change each: P2-05 no-NWS-bound mutant; memory-guard fix + updateTime age; max_settle_days, model-run fade (P2-07 too if it survives), per-call round-robin (P2-03). ORCL -> results + tally.
+
+## 2026-12-13 14:10 UTC — PM, bell A, regular shift
+- Ladder green (equity $99,999, room $4,991, rank 2); no halved bots; no allocation moves (no new P2 settles). ORCL ORAC still unresolved
+  (14:10Z YES 55/59, last 55c; exp. 12-24); P2-03 TARF NO now 45 ct ($19 at risk), watch.
+- Job: P2-07 live check (research/2026-12-13-p207-live-check.md, p207_live_check.py replays its own filter on all snaps). Funded ($2,500, 0 rej/err).
+  Its 'in-window 0' is the clock: all 42 archived KXHIGH ladders list at 15:00Z, and it was seated 12:36Z, between windows. Archive: 70/86 in-window snaps
+  carry >=1 pick (~2/snap), zero-pick runs with N>=6 last <=1 h. Pre-registered BLIND: N>=6 and 0 picks (or picks with 0 orders) on every tick 17-03Z.
+- Next shift (after 17:00Z): apply that BLIND rule to P2-07's notes/orders; watch 00-03Z fills. W51 Monday, one change each: P2-05 no-NWS-bound mutant;
+  memory-guard fix + updateTime age; max_settle_days, model-run fade, per-call round-robin (P2-03). ORCL -> results + tally when it resolves.
