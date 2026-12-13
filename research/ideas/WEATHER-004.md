@@ -4,7 +4,7 @@ title: NWS grid-update lag — react within one fast tick to a ≥ 2°F change i
 family: weather
 mandate: P4
 author: senior researcher (P4 seeding)
-status: open
+status: killed
 claimed_by: null
 created: 2026-12-01
 ---
@@ -93,3 +93,11 @@ Capacity: touch sizes on centre brackets were tens of contracts (NY Dec-2: 1.26 
 - https://www.weather.gov/media/wrn/calendar/NBMUserWebinar4-15-26.pdf — opened; v5.0 on 21 Apr 2026; deterministic from distribution; PROB MAX TEMP. Found.
 - https://kalshi.com/docs/kalshi-fee-schedule.pdf — opened. Found.
 - fee arithmetic: correct (0.10, C=100 → $0.63). Normal-shift probabilities (0.408 → 0.479; 0.087 → 0.303) re-derived correctly.
+
+## Killed by the P4 PM (2026-12-13 17:20Z): archive test, pre-declared β kill fires
+- `pods/P4/research/w4_lag_replay.py`, `2026-12-13-w4-lag.md` (output in `w4_lag_replay.out.txt`), leak-free on the archived nws_/snaps.
+- 9 updates with |Δ station-day max| ≥ 2°F (6 city-days, Dec 9-11). The ladder centre moved +0.01°F at the first visible frame and +0.07°F at +60 min (no-update noise p90 0.28°F).
+  β (F_prev → +60 min) = +0.015, 90% cluster bootstrap [−0.001, +0.035]: includes 0, so the kill condition fires. Every window's upper end ≤ 0.083 vs the 0.7 the trade needs. |Δ| ≥ 1°F: β −0.001.
+- The ladder did not lead NWS either (+0.05°F in the hour before). NWS updates moved toward the ladder about as often as away.
+- Engine facts: nws_ is fetched on the slow tick only (median 30.6 min); updateTime → content held by the engine median 35 min. Snap frames are 30 min apart, so a 10-30 min lag cannot be timed; but there is no move to time.
+- "Tradable" stale asks at β 0.7 (+0.07/ct on 21 settled) are an NWS-level bet, which the pod rule says is not edge; they fade to +0.008 on |Δ| ≥ 1°F. Reopen only if a ≥ 2°F update is followed within 60 min by a ladder move > 0.28°F (script re-runs on new frames).

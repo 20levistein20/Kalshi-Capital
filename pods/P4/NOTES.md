@@ -171,3 +171,12 @@
   DECIDED: no seat. WEATHER-008 stays shadow-only; re-run the script weekly on new frames. The obs feed's minimum runs 1-2F warm of the CLI minimum, so use the market's own running-min bracket for R.
 - Next shift: fetch the 11 KXLOWT results listed in the note (get_market), then re-run w8_replay.py once post-outage evening frames exist (Dec 13 evening onward).
   P4-03/P4-05 idle trip at 12-14 01:56Z is the Referee's call. If lineage lands: restore m2 and seat --parent P4-07 (see Dec 10 23:20 note).
+- 2026-12-13 17:25 UTC (PM, bell A, regular shift): green, equity $99,964, room $4,955; no halved bots; allocations unchanged; no retirements.
+  STUDY (WEATHER-004, researcher subagent, checked against `w4_lag_replay.out.txt` and the no-look-ahead code): `w4_lag_replay.py` +
+  `research/2026-12-13-w4-lag.md`. 9 NWS updates with |Δ day max| ≥ 2°F (6 city-days): ladder centre +0.01°F at the first visible frame, +0.07°F at
+  +60 min (noise p90 0.28). β = +0.015 [−0.001, +0.035]: the pre-declared kill fires. The ladder neither follows nor leads NWS updates; NWS moves toward
+  the ladder as often as away. Engine: nws_ is fetched on the slow tick only (30 min), content lands ~35 min after updateTime. DECIDED: WEATHER-004 killed.
+  Fetched the 11 remaining KXLOWT `result`s for the W8 replay: Kalshi agrees with the market-decided outcome on all 15 city-days (note appended).
+- Next shift: P4-03/P4-05 idle trip at 12-14 01:56Z is the Referee's call. Re-run w8_replay.py on Dec 13 evening frames (after ~06Z Dec 14).
+  Every NWS-timing/level idea in the mandate is now measured dead (W4, W9, P4-06, P4-09); what is left is maker spread capture (lineage still blocked)
+  and obs-based work. With 3 live bots and empty seats, consider asking the CIO about shadow-only until lineage lands.

@@ -1,0 +1,95 @@
+RESOLUTION
+ data commits 915 (12-01T23:14Z .. 12-13T17:08Z); gap median 6.0 min, p10 2.0, p90 6.5; gaps > 2 h: 2
+ nws_ fresh fetches per city 159; fetch gap (excl. outages) median 30.6 min, p10 30.1, p90 31.6
+ distinct updateTime per city {'nws_aus': 114, 'nws_chi': 35, 'nws_den': 14, 'nws_lax': 21, 'nws_mia': 31, 'nws_nyc': 16, 'nws_phl': 13}; updateTime regressions (older content served again) {'nws_aus': 6, 'nws_chi': 0, 'nws_den': 0, 'nws_lax': 0, 'nws_mia': 2, 'nws_nyc': 0, 'nws_phl': 0}
+ new updateTime -> first engine fetch carrying it (min): n 238, median 37, p10 16, p90 69 (includes versions first seen after an outage)
+ fetch ts -> first data commit carrying it (min): median 3.4, max 6.8
+ snap frames 148 (12-09T01:36Z .. 12-13T17:02Z); gap median 30.5 min, p90 30.9, gaps > 2 h 1; no other per-commit ladder quotes exist in `data`
+ frames whose tick also fetched nws_ (|fetch ts - frame ts| <= 60 s): 101 of 148
+ recorded KXHIGH prints reach back a median 0.45 of each step (p10 0.13, p90 0.84; n 136): a capped rolling sample, not a full tape -> not used for timing
+
+PAIRS (consecutive versions, no gap, before 12 LST of the settlement day, 12-17 LST in both, ladder framed): 162; |d| >= 1: 23; |d| >= 2: 9
+ d distribution [(-2.0, 3), (-1.0, 4), (0.0, 139), (1.0, 10), (2.0, 3), (3.0, 2), (4.0, 1)]
+ t_v - updateTime on these pairs (min): median 35 p10 10 p90 57 | updateTime before the previous (old-content) fetch on 98 of 162
+
+EVENTS |d| >= 1 F (centre = YES-mid mean, degF; moves relative to F_prev; * = |d| >= 2)
+ event               old>new d   updateTime  t_prev  t_v(LST h) | pre60u    Fp  | Fv   +30   +60   +90  +120  +180  close | share1 | fit mu/sig/rms | tradable (beta 0.7): side px x size fair -> win
+ KXHIGHAUS-26DEC09    64> 68  +4* 09T05:48Z 05:40Z 06:11Z( +0.2) | -0.04  67.3 | -0.01 +0.00 +0.01 -0.07 +0.07 +0.18 -1.80 | -0.75 | 67.8/2.10/0.007 | B63.5 N 0.95x249 f0.998 -> True; T68 Y 0.37x26 f0.838 -> False; B65.5 N 0.8x1 f0.976 -> False; B67.5 N 0.68x18 f0.864 -> True
+ KXHIGHLAX-26DEC09    73> 74  +1  09T06:26Z 06:42Z 07:13Z( -0.8) |    -   75.6 | -0.01 -0.12 -0.21 -0.06 +0.08 +0.20 +0.76 | +0.07 | 75.8/1.40/0.010 | T77 Y 0.1x41 f0.248 -> False; B72.5 N 0.93x44 f0.985 -> True; B74.5 N 0.69x14 f0.788 -> True
+ KXHIGHNY-26DEC09     49> 50  +1  09T06:39Z 06:42Z 07:13Z( +2.2) | +0.09  51.1 | -0.05 -0.02 -0.03 -0.03 +0.01 +0.01 -0.55 | +1.47 | 51.1/0.90/0.010 | B48.5 N 0.95x112 f0.994 -> True; B50.5 N 0.37x2 f0.626 -> False; B52.5 Y 0.29x23 f0.593 -> False
+ KXHIGHDEN-26DEC09    44> 45  +1  09T08:16Z 08:14Z 08:45Z( +1.8) | +0.13  46.8 | -0.05 -0.01 -0.00 +0.00 +0.01 +0.28 +0.67 | +12.43 | 46.9/1.25/0.010 | B47.5 Y 0.49x4 f0.575 -> True; B49.5 Y 0.08x122 f0.226 -> False; B45.5 N 0.66x8 f0.817 -> True
+ KXHIGHAUS-26DEC09    68> 66  -2* 09T09:48Z 09:46Z 10:17Z( +4.3) | -0.15  67.5 | -0.01 -0.02 -0.08 -0.23 -0.10 +0.19 -2.08 | +0.13 | 68.2/2.25/0.009 | B63.5 Y 0.06x199 f0.122 -> False; T68 N 0.55x2 f0.769 -> True; B65.5 Y 0.17x32 f0.29 -> True
+ KXHIGHAUS-26DEC10    69> 67  -2* 09T18:24Z 18:26Z 18:56Z(-11.1) | +0.06  68.9 | +0.01 +0.06 +0.13 +0.07 +0.09 +0.10 -0.41 | +0.06 | 68.9/0.90/0.012 | B68.5 N 0.33x13 f0.499 -> False; B66.5 Y 0.05x21 f0.473 -> False
+ KXHIGHCHI-26DEC10    42> 40  -2* 09T18:21Z 18:26Z 18:56Z(-11.1) | +0.19  42.2 | -0.16 -0.17 -0.17 -0.13 -0.10 -0.14 +4.23 | +0.93 | 42.1/1.35/0.008 | B40.5 Y 0.39x19 f0.537 -> False; T40 Y 0.02x130 f0.19 -> False
+ KXHIGHDEN-26DEC09    45> 46  +1  09T18:45Z 18:26Z 18:56Z(+11.9) | +0.62  48.1 | -0.32 -0.41 -0.48 -0.56 -0.60 -0.62 -0.62 | +0.66 | 48.1/0.70/0.018 | B47.5 N 0.18x20 f0.659 -> False; B49.5 Y 0.14x44 f0.652 -> False
+ KXHIGHDEN-26DEC10    50> 53  +3* 09T18:45Z 18:26Z 18:56Z(-12.1) | +0.02  55.2 | +0.01 +0.11 -0.02 +0.01 +0.01 -0.19 +0.71 | -0.35 | 57.6/3.30/0.015 | T55 Y 0.76x2 f0.899 -> True; B50.5 N 0.96x9 f0.995 -> True; B54.5 N 0.89x11 f0.929 -> True
+ KXHIGHMIA-26DEC10    86> 87  +1  09T18:21Z 18:26Z 18:56Z(-10.1) | -0.00  86.9 | +0.01 +0.03 +0.06 +0.07 +0.05 +0.04 +0.60 | +0.12 | 86.9/0.80/0.010 | B87.5 Y 0.66x44 f0.787 -> True; B89.5 Y 0.03x1 f0.121 -> False; B85.5 N 0.71x10 f0.909 -> True
+ KXHIGHNY-26DEC10     50> 51  +1  09T18:20Z 18:26Z 18:56Z(-10.1) | +0.01  51.1 | +0.00 +0.02 +0.02 +0.04 +0.00 -0.05 -1.48 | +0.21 | 51.1/1.25/0.012 | B53.5 Y 0.11x169 f0.265 -> False; B49.5 N 0.7x5 f0.85 -> False
+ KXHIGHPHIL-26DEC10   53> 54  +1  09T18:30Z 18:56Z 19:27Z( -9.5) | +0.05  53.6 | -0.07 -0.06 +0.15 +0.06 +0.14 -0.01 -1.08 | -0.46 | 53.6/1.60/0.007 | B56.5 Y 0.14x11 f0.206 -> False; B54.5 Y 0.4x11 f0.465 -> False; B52.5 N 0.62x6 f0.734 -> False
+ KXHIGHCHI-26DEC10    40> 42  +2* 10T02:16Z 02:03Z 02:34Z( -3.4) |    -   42.4 | +0.04 +0.07 +0.07 +0.19 +0.21 +0.36 +4.03 | +0.54 | 42.4/1.25/0.011 | B42.5 N 0.41x12 f0.622 -> True; B46.5 Y 0.02x213 f0.083 -> True; B40.5 N 0.79x10 f0.966 -> True
+ KXHIGHAUS-26DEC10    67> 69  +2* 10T06:42Z 06:39Z 07:10Z( +1.2) | -0.08  68.9 | +0.01 +0.08 +0.03 -0.01 -0.01 -0.02 -0.41 | +0.28 | 68.9/0.85/0.011 | B70.5 Y 0.26x14 f0.752 -> False; B72.5 Y 0.02x410 f0.085 -> False; B66.5 N 0.95x81 f1.0 -> True
+ KXHIGHCHI-26DEC10    42> 43  +1  10T06:21Z 06:39Z 07:10Z( +1.2) |    -   43.0 | +0.10 +0.32 +0.23 +0.23 +0.23 +0.50 +3.40 | +0.46 | 42.8/1.45/0.023 | B44.5 Y 0.27x5 f0.417 -> False
+ KXHIGHDEN-26DEC10    53> 54  +1  10T06:45Z 06:39Z 07:10Z( +0.2) | -0.03  55.1 | -0.02 -0.10 -0.15 -0.14 -0.14 -0.10 +0.80 | +0.12 | 55.8/1.70/0.004 | T55 Y 0.56x127 f0.724 -> True; B54.5 N 0.65x1 f0.763 -> True
+ KXHIGHNY-26DEC10     51> 52  +1  10T06:22Z 06:39Z 07:10Z( +2.2) |    -   51.3 | +0.01 -0.01 -0.07 -0.06 -0.01 -0.19 -1.75 | -0.13 | 51.3/1.05/0.008 | B49.5 N 0.82x58 f0.929 -> False; B51.5 N 0.31x9 f0.402 -> True; B53.5 Y 0.12x102 f0.321 -> False
+ KXHIGHPHIL-26DEC10   54> 53  -1  10T09:07Z 09:12Z 09:42Z( +4.7) | -0.02  53.6 | +0.00 -0.04 -0.04 +0.00 +0.03 -0.04 -1.04 | -0.00 | 53.6/1.00/0.007 | B50.5 Y 0.04x123 f0.086 -> False; B54.5 N 0.58x3 f0.741 -> True; B52.5 Y 0.5x1 f0.651 -> True
+ KXHIGHAUS-26DEC11    69> 68  -1  10T16:32Z 16:20Z 16:50Z(-13.2) |    -   68.4 | +0.04 +0.11 +0.25 +0.25 +0.30 +0.35 +1.40 | +0.16 | 68.4/1.35/0.011 | B69.5 N 0.6x16 f0.744 -> True; T67 Y 0.09x12 f0.189 -> False; B67.5 Y 0.46x49 f0.537 -> False
+ KXHIGHAUS-26DEC11    68> 67  -1  10T18:46Z 18:21Z 18:52Z(-11.1) | -0.00  68.6 | +0.05 -0.08 +0.10 +0.14 +0.18 +0.41 +1.15 | +0.53 | 68.7/1.35/0.022 | B67.5 Y 0.35x7 f0.506 -> False
+ KXHIGHCHI-26DEC11    43> 42  -1  10T18:21Z 18:21Z 18:52Z(-11.1) | -0.13  42.7 | +0.06 +0.11 +0.10 +0.16 +0.18 +0.23 +0.22 | +0.62 | 42.6/1.10/0.008 | B41.5 Y 0.37x10 f0.6 -> None; T41 Y 0.03x117 f0.096 -> False
+ KXHIGHNY-26DEC11     48> 50  +2* 10T18:20Z 18:21Z 18:52Z(-10.1) | +0.04  49.6 | +0.05 +0.07 +0.12 +0.16 +0.18 +0.18 +0.22 | +0.42 | 49.6/1.10/0.011 | B49.5 N 0.36x32 f0.685 -> None; B47.5 N 0.87x37 f0.988 -> True; B51.5 Y 0.2x1 f0.588 -> None; B53.5 Y 0.02x489 f0.085 -> None
+ KXHIGHCHI-26DEC11    42> 45  +3* 10T19:16Z 19:23Z 19:53Z(-10.1) | -0.11  42.8 | -0.00 +0.06 +0.07 +0.09 +0.13 +0.33 +0.11 | -0.04 | 42.8/1.00/0.007 | B45.5 Y 0.04x7 f0.611 -> None; B43.5 N 0.43x28 f0.678 -> None; B47.5 Y 0.01x484 f0.059 -> None; B41.5 N 0.64x10 f0.993 -> None
+
+PRIMARY |d| >= 2 F: n 9 on 6 city-days
+  mean-centre   median signed move (in the direction of d, F) vs F_prev: Fv +0.01 (n9, 6 with d) | +30 +0.07 (n9, 8 with d) | +60 +0.07 (n9, 7 with d) | +90 +0.09 (n9, 6 with d) | +120 +0.10 (n9, 7 with d) | +180 +0.14 (n9, 5 with d) | close +0.22 (n9, 6 with d)
+  mean-centre   pre-move (updateTime-60 min -> F_prev, signed): median +0.05, n 8, with d 5, against 3, zero 0
+  median-centre median signed move (in the direction of d, F) vs F_prev: Fv +0.01 (n9, 6 with d) | +30 +0.05 (n9, 7 with d) | +60 +0.05 (n9, 7 with d) | +90 +0.08 (n9, 6 with d) | +120 +0.10 (n9, 7 with d) | +180 +0.12 (n9, 7 with d) | close +0.13 (n9, 6 with d)
+  median-centre pre-move (updateTime-60 min -> F_prev, signed): median +0.06, n 8, with d 5, against 3, zero 0
+  share1 = move(F_v)/move(F_v+60): all n 9 median 0.13; where the 60-min move is in d's direction n 7 median 0.28, >= 0.70: 1
+  NWS max minus the F_prev ladder centre (F): before the update median -1.59, after -0.38; the update moved NWS TOWARD the ladder on 5, away on 4, equal 0 (the hourly max reads ~1.4 F under the CLI max per 2026-12-11-nws-vs-market.md, so raw gaps lean negative)
+  60-min move larger than the control p90 (0.28 F): 0 of 9
+  beta post (F_prev -> F_v+60): +0.015 (n 9, 6 city-days); 90% cluster-bootstrap [-0.001, +0.035]; event-bootstrap [-0.000, +0.034]
+  beta total (updateTime-60 -> F_v+60): +0.027 (n 8, 6 city-days); 90% cluster-bootstrap [+0.005, +0.066]; event-bootstrap [+0.002, +0.059]
+  beta post, F_prev -> F_v+30: +0.020 (n 9, 6 city-days); 90% cluster-bootstrap [+0.009, +0.039]; event-bootstrap [+0.008, +0.037]
+  beta post, F_prev -> F_v+180: +0.033 (n 9, 6 city-days); 90% cluster-bootstrap [-0.009, +0.083]; event-bootstrap [-0.012, +0.074]
+  beta to the last frame of the LST day (outcome-laden: obs arrive): -0.010 (n 9, 6 city-days); 90% cluster-bootstrap [-0.092, +0.113]; event-bootstrap [-0.406, +0.473]
+  tradable at F_v, beta 0.7: 28 bracket-sides on 9 events; median touch size 20; settled 21, won 12; mean px 0.490, mean fair 0.661, 1-lot P&L net of fee +0.071/contract | best-edge leg per event: 9, settled 7, won 3, mean px 0.346, P&L +0.070/contract, by city-day [2, 2, 2, 1, 1, 1]
+  tradable at F_v, beta 1.0: 29 bracket-sides on 9 events; median touch size 21; settled 22, won 12; mean px 0.469, mean fair 0.697, 1-lot P&L net of fee +0.067/contract | best-edge leg per event: 9, settled 7, won 3, mean px 0.346, P&L +0.070/contract, by city-day [2, 2, 2, 1, 1, 1]
+  tradable at F_v, beta 0.0: 1 bracket-sides on 1 events; median touch size 1; settled 1, won 1; mean px 0.630, mean fair 0.695, 1-lot P&L net of fee +0.350/contract | best-edge leg per event: 1, settled 1, won 1, mean px 0.630, P&L +0.350/contract, by city-day [1]
+  tradable at beta 0.7 but NOT at beta 0 (update-driven): 28; settled 21, won 12
+
+SECONDARY |d| >= 1 F: n 23 on 13 city-days
+  mean-centre   median signed move (in the direction of d, F) vs F_prev: Fv -0.00 (n23, 10 with d) | +30 +0.02 (n23, 13 with d) | +60 +0.01 (n23, 12 with d) | +90 -0.00 (n23, 11 with d) | +120 +0.01 (n23, 13 with d) | +180 -0.01 (n23, 11 with d) | close +0.11 (n23, 12 with d)
+  mean-centre   pre-move (updateTime-60 min -> F_prev, signed): median -0.01, n 18, with d 7, against 11, zero 0
+  median-centre median signed move (in the direction of d, F) vs F_prev: Fv -0.00 (n23, 11 with d) | +30 +0.01 (n23, 12 with d) | +60 +0.01 (n23, 12 with d) | +90 -0.02 (n23, 10 with d) | +120 +0.02 (n23, 13 with d) | +180 +0.01 (n23, 12 with d) | close +0.12 (n23, 12 with d)
+  median-centre pre-move (updateTime-60 min -> F_prev, signed): median -0.01, n 18, with d 7, against 11, zero 0
+  share1 = move(F_v)/move(F_v+60): all n 23 median 0.16; where the 60-min move is in d's direction n 12 median 0.17, >= 0.70: 1
+  NWS max minus the F_prev ladder centre (F): before the update median -1.01, after -0.57; the update moved NWS TOWARD the ladder on 15, away on 8, equal 0 (the hourly max reads ~1.4 F under the CLI max per 2026-12-11-nws-vs-market.md, so raw gaps lean negative)
+  60-min move larger than the control p90 (0.28 F): 1 of 23, of which in d's direction 0
+  beta post (F_prev -> F_v+60): -0.001 (n 23, 13 city-days); 90% cluster-bootstrap [-0.030, +0.024]; event-bootstrap [-0.026, +0.019]
+  beta total (updateTime-60 -> F_v+60): -0.003 (n 18, 12 city-days); 90% cluster-bootstrap [-0.055, +0.036]; event-bootstrap [-0.056, +0.032]
+  beta post, F_prev -> F_v+30: +0.010 (n 23, 13 city-days); 90% cluster-bootstrap [-0.012, +0.032]; event-bootstrap [-0.010, +0.028]
+  beta post, F_prev -> F_v+180: +0.014 (n 23, 13 city-days); 90% cluster-bootstrap [-0.038, +0.062]; event-bootstrap [-0.038, +0.054]
+  beta to the last frame of the LST day (outcome-laden: obs arrive): -0.021 (n 23, 13 city-days); 90% cluster-bootstrap [-0.191, +0.138]; event-bootstrap [-0.362, +0.372]
+  tradable at F_v, beta 0.7: 62 bracket-sides on 23 events; median touch size 17; settled 54, won 25; mean px 0.443, mean fair 0.602, 1-lot P&L net of fee +0.008/contract | best-edge leg per event: 23, settled 20, won 8, mean px 0.377, P&L +0.010/contract, by city-day [3, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1]
+  tradable at F_v, beta 1.0: 69 bracket-sides on 23 events; median touch size 20; settled 61, won 30; mean px 0.448, mean fair 0.646, 1-lot P&L net of fee +0.032/contract | best-edge leg per event: 23, settled 20, won 7, mean px 0.347, P&L -0.010/contract, by city-day [3, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1]
+  tradable at F_v, beta 0.0: 6 bracket-sides on 4 events; median touch size 15; settled 5, won 1; mean px 0.400, mean fair 0.480, 1-lot P&L net of fee -0.210/contract | best-edge leg per event: 4, settled 3, won 1, mean px 0.297, P&L +0.024/contract, by city-day [2, 1, 1]
+  tradable at beta 0.7 but NOT at beta 0 (update-driven): 59; settled 52, won 25
+
+ALL PAIRS (incl. d = 0; power check for beta): n 162 on 24 city-days
+  mean-centre   median signed move (in the direction of d, F) vs F_prev: Fv -0.01 (n162, 68 with d) | +30 -0.00 (n157, 75 with d) | +60 -0.00 (n157, 78 with d) | +90 -0.02 (n157, 71 with d) | +120 -0.01 (n157, 72 with d) | +180 -0.05 (n157, 67 with d) | close -0.04 (n162, 81 with d)
+  mean-centre   pre-move (updateTime-60 min -> F_prev, signed): median -0.01, n 124, with d 55, against 68, zero 1
+  median-centre median signed move (in the direction of d, F) vs F_prev: Fv -0.01 (n162, 70 with d) | +30 -0.00 (n157, 76 with d) | +60 +0.00 (n157, 79 with d) | +90 -0.02 (n157, 70 with d) | +120 -0.01 (n157, 75 with d) | +180 -0.02 (n157, 75 with d) | close -0.04 (n162, 80 with d)
+  median-centre pre-move (updateTime-60 min -> F_prev, signed): median -0.01, n 124, with d 53, against 70, zero 1
+  share1 = move(F_v)/move(F_v+60): all n 155 median 0.30; where the 60-min move is in d's direction n 12 median 0.17, >= 0.70: 1
+  NWS max minus the F_prev ladder centre (F): before the update median -1.35, after -1.26; the update moved NWS TOWARD the ladder on 15, away on 8, equal 139 (the hourly max reads ~1.4 F under the CLI max per 2026-12-11-nws-vs-market.md, so raw gaps lean negative)
+  60-min move larger than the control p90 (0.28 F): 16 of 162, of which in d's direction 0
+  beta post (F_prev -> F_v+60): -0.001 (n 157, 22 city-days); 90% cluster-bootstrap [-0.032, +0.023]; event-bootstrap [-0.026, +0.019]
+  beta total (updateTime-60 -> F_v+60): -0.003 (n 121, 21 city-days); 90% cluster-bootstrap [-0.056, +0.036]; event-bootstrap [-0.057, +0.034]
+  beta post, F_prev -> F_v+30: +0.010 (n 157, 22 city-days); 90% cluster-bootstrap [-0.013, +0.031]; event-bootstrap [-0.011, +0.028]
+  beta post, F_prev -> F_v+180: +0.014 (n 157, 22 city-days); 90% cluster-bootstrap [-0.040, +0.061]; event-bootstrap [-0.039, +0.055]
+  beta to the last frame of the LST day (outcome-laden: obs arrive): -0.021 (n 162, 24 city-days); 90% cluster-bootstrap [-0.201, +0.142]; event-bootstrap [-0.364, +0.379]
+  tradable at F_v, beta 0.7: 105 bracket-sides on 52 events; median touch size 17; settled 95, won 40; mean px 0.427, mean fair 0.551, 1-lot P&L net of fee -0.018/contract | best-edge leg per event: 52, settled 47, won 19, mean px 0.399, P&L -0.008/contract, by city-day [9, 6, 6, 5, 3, 3, 3, 3, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1]
+  tradable at F_v, beta 1.0: 112 bracket-sides on 52 events; median touch size 18; settled 102, won 45; mean px 0.431, mean fair 0.581, 1-lot P&L net of fee -0.002/contract | best-edge leg per event: 52, settled 47, won 18, mean px 0.386, P&L -0.017/contract, by city-day [9, 6, 6, 5, 3, 3, 3, 3, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1]
+  tradable at F_v, beta 0.0: 49 bracket-sides on 33 events; median touch size 17; settled 46, won 16; mean px 0.405, mean fair 0.484, 1-lot P&L net of fee -0.070/contract | best-edge leg per event: 33, settled 30, won 12, mean px 0.403, P&L -0.017/contract, by city-day [8, 4, 4, 3, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1]
+  tradable at beta 0.7 but NOT at beta 0 (update-driven): 59; settled 52, won 25
+
+NOISE: |centre move| F_prev -> F_v+60: |d| >= 1 median 0.08 (n 23); d = 0 median 0.08 (n 134); control 80-100 min frame pairs with no |d| >= 1 version inside: median 0.08, p90 0.28 (n 956)
