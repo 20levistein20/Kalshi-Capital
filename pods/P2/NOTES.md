@@ -395,3 +395,12 @@
   but end better (+5.9c vs -2.9c; +$12.80 vs -$5.14), carried by COST (3 settled events). KEPT, no run cap; the engine's 10c no-averaging-down rule is the stop.
 - Pre-registered: open runs ORCL/TARF/MAXC/HOLL (marked -$6.52) — if repeat fills end <= -$10 combined, W52 P2-03 mutant = same-side run cap k<=3.
 - Next shift / W51 Monday, one change each: P2-05 no-NWS-bound mutant; memory-guard fix + updateTime age; P2-07 BLIND rule through 03Z + 00-03Z fills; ORCL -> results + tally.
+
+## 2026-12-13 21:30 UTC — PM, bell B, regular shift
+- Ladder green (equity $99,994, life -$6.45, room $4,986, rank 2); no halved bots; no allocation moves (no new P2 settles). P2-07 not BLIND (21:28Z N=6, 0 picks, but 1 pick at 17:49Z;
+  holds 5 Dec-14 shoulder NO positions, 0 rej). ORCL ORAC (Dec 10 call) still open, 20 NO @0.478 marked 0.40; TARF NO 45 ct marked 0.38.
+- Job: built the W51 P2-05 no-NWS-bound mutant (m2, nws_gap 1.01) and ran it through gate + committee. Gate REWORK: near-duplicate of the unseated sibling m1 (0.986).
+  Committee (pods/P2/committee/p2_wx_ladder_m2.md): in-scope skips 74/195 (38%), skipped warm buckets did win, BUT P2-05's h60 is -2.02c on 117 ct and P4-07's
+  favourite buckets lost -10.7c/ct. HELD m2 (file removed): it changes which buckets, not how toxic the fills are; W50 trigger (15 settled city-days) unmet at 12.
+- Pre-registered: 12-23 02:00Z wx_fill_selection.py on P2-05; h60 <= -1.0c at >=150 ct -> retire P2-05 (no mutant). Bound revisit only at >=15 settled in-scope city-days, m1 removed/folded first (sibling similarity blocks the gate).
+- Next shift / W51 Monday: P2-07 BLIND rule through 03Z + 00-03Z fills; P2-05 is not to be mutated this week; ORCL -> results + tally; TARF watch.
