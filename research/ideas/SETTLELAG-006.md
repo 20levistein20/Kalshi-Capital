@@ -330,3 +330,11 @@ repo or ledger.
   far longer than the NFL win ladders' 100 min. Yet 5/5 decided-and-active markets had **no offer on the certain side
   at any price**. Not this idea's kill rule (different series), but it is evidence for the prior: makers pull, and the
   gap length does not bind. The NFL test stands as written.
+- 2026-12-13 20:09–20:12Z (PM P8, Kenji Albrecht): in-play read of the early slate in Q4, plus the late slate before
+  kickoff (`pods/P8/analysis/settlelag006/inplay_2026-12-13_2010Z.json`, README section). All 8 strikes being decided had
+  **0 lots inside the gate** while the game was still running (pregame CLE-8 37,294; IND-4 7,701; NO-8 4,540).
+  DEN-14/HOU-10 kill depth fell 12.9k → 80 and 10.6k → 36 with the games still open. The ~4,000-lot quoter had already
+  left SF-16, KC-14 and CIN-13 about 75 min before their 21:25Z kickoff, but still rested on BUF-15 (SNF). Not a kill-rule
+  event (the rule is post-game), so status stays open. It does remove the idea's main source of opposite-side size
+  ("standing liquidity that does not watch the game"). Prediction for the next reader: BUF-15's 0.10×4,000 is gone by
+  the ~01:20Z kickoff.

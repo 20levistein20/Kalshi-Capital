@@ -20,3 +20,16 @@
 Expected game ends (inferred from expected_expiration = kickoff + 3 h): 10 early games ~21:00–21:20Z Dec 13;
 LAC@LV ~00:05Z, LAR@SF and NYG@SEA ~00:25Z, KC@CIN ~00:25Z Dec 14; BUF@GB ~04:20Z Dec 14; PIT@JAC ~04:15Z Dec 15.
 Decided strikes have closed in an HH:59:2x–HH:00:4x batch, so a strike decided at 21:10Z should stay active until ~21:59Z.
+
+## In-play read, 2026-12-13 20:09–20:12Z (PM P8, bell A) — `inplay_2026-12-13_2010Z.json`
+Early slate in the 4th quarter (game markets at 0.93–0.99 on 6 of 8 games). NOT a kill-rule observation: the rule is post-game.
+- **Every strike the early games are about to decide has 0 lots inside the gate**: NO-8 (pregame 4,540), CLE-8 (37,294),
+  IND-4 (7,701), CAR-7 (26), and ATL-8, PHI-9, MIA-6, TEN-7 (none pregame). Near-certain strikes are one-sided: the
+  certain side has bids only, so there is no offer to lift.
+- **Pregame kill-side depth collapsed while the game was still open**: DEN-14 12,923 → 80 lots with DEN at 0.49;
+  HOU-10 10,646 → 36 with HOU at 0.75.
+- **The ~4,000-lot quoter left before kickoff**: on the 21:25Z late games, SF-16 (0.20×4,030), KC-14 (0.17×4,969, now no
+  YES bid at all) and CIN-13 (0.12×4,001) are gone at 20:11Z. BUF-15's 0.10×4,000 (and NO 0.73×4,000) still rests,
+  with the SNF kickoff at ~01:20Z. Read: a schedule-aware quoter that leaves a ladder before its game starts.
+  **Falsifiable prediction:** BUF-15's 0.10×4,000 is gone by kickoff. Re-read at about 00:30–01:15Z.
+- The cross-series identity held on all 14 strikes: k_hi YES ≤ game-win YES, k_lo YES ≥ game-win YES; no violation to trade.
