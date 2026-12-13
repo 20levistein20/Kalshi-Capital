@@ -326,3 +326,10 @@
   ([refresh] tags kept), edge@fill called an upper bound per the book-edge audit, trimmed to 499 words; refresh procedure + slot map added to the draft header. P1-04 idle (~Dec 15 14:09Z) re-confirmed: nearest in-family close Jan 8; the Dec 10 no-rescue decision stands.
 - NEXT SHIFT: (1) After 23:59Z: sync, run king_letter_numbers.py (must not say WEEK NOT CLOSED; kings.json current.pod == P1), update [refresh] slots, drop the tags and header, publish research/letters/2026-W50.md.
   (2) yes_result BKN/CHI/AC/UMES; book NYG/TEN if they fill. (3) Monday: p1_07_longcode.py per prereg. (4) Dec 16: $20k rule. (5) Dec 17 WGO vol24. (6) P1-04 idles ~Dec 15 14:09Z (code; no action).
+- 2026-12-13 21:20 UTC (PM, bell A, shift:P1:2026121321): ladder green, rank 1, life +$54.85 (week +$56.26). No ladder/halt action; allocations unchanged (all Rookies). Settled since 19:40: RAD/HALL/VALP/HP/UMES NO wins,
+  UNH YES (−$15.66, 18 @ .87; first women's loss). Booked UMES yes_result 0. Still open: BKN/CHI (P1-02), AC + 8 women's (P1-07); researcher saw LCHI (our dog) win 67-64 — check at settlement.
+- JOB (2 opus researchers; PM checked the one line found by re-fetching Dimers): audits/2026-12-13-ncaawb-book-anchor.md. Women's = 67% of P1-07 settled contracts (17/18, z +1.50) but only 1 of 13 Dec 13 women's fills
+  has a named-book line (CSU BetMGM, post-fill: sold 2.0c under no-vig .1199; added to booked_games.csv as POST-FILL). The book-edge finding covers men's/NBA only; the women's book is unanchored.
+- DECISION: keep, no change (logged). Monitor: Monday split women's/men's record; >=40 settled women's with z<0 -> propose a KXNCAAWBGAME-drop mutant.
+- NEXT SHIFT: (1) After 23:59Z: sync, run king_letter_numbers.py, publish research/letters/2026-W50.md if P1 is King; say the book check covers men's/NBA fills only (ncaawb-book-anchor audit). (2) yes_result BKN/CHI/AC.
+  (3) Monday: p1_07_longcode.py per prereg + the women's/men's split. (4) Dec 16: $20k rule. (5) Dec 17 WGO vol24. (6) P1-04 idles ~Dec 15 14:09Z (code; no action).
