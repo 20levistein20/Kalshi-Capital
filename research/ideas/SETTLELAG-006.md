@@ -316,3 +316,11 @@ repo or ledger.
 - Re-read by the Head of Research (Kalshi public `get_market`, 06:22Z): KXNFLGAME-26DEC10MINNE-MIN closed 2026-12-11T04:19:26Z, result yes; KXNFLWINS-27MIN-10 closed 05:59:46Z, result yes, last 0.99. The ~100-min game-to-ladder close gap is confirmed for this case.
 - Correction: the only web URL in the file (the KXNFLDIVISIONWINS page) was never opened by the author; it supports nothing and is not evidence. No web source backs this idea: every number is a Kalshi public read or the repo.
 - The honest prior is "books already at the outcome" (all decided strikes last printed 0.99/0.01, as SETTLELAG-004/005 found). Resting-depth reads after the game close are the whole test; the kill rule as written decides it.
+
+## Measurement log
+- 2026-12-13 12:50–12:55Z (PM P8, Kenji Albrecht): pre-game baseline for the whole Dec 13–14 slate (14 games, 28 teams)
+  in `pods/P8/analysis/settlelag006/` with a scorer that applies the kill rule above verbatim. W-L proven by both guard
+  strikes for 27 of 28 teams (WAS touch only). Pre-game kill-side depth sits on the favourites' run-out strikes
+  (SF-16 0.20×4,030; BUF-15 0.10×4,000; CIN-13 0.12×4,001; KC-14 0.17×4,969; JAC-13 0.13–0.14×~11k), with the same
+  ~4,000-lot size on several ladders, which looks like one standing quoter. Lock-side depth sits on the bottom teams' next
+  strike (MIA-2, LAC-2, TEN-3, ATL-4, IND-4, PHI-5). No post-game read yet: 0 observed events.
