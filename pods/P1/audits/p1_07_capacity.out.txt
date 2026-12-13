@@ -1,0 +1,201 @@
+P1-07 capacity replay (real engine.replay.episode_snapshots -> engine.runner.run_tick -> Broker/Gate)
+bot seated 12-09 11:23; params = PARAMS defaults (roster params None); pull 45 min before start
+segment A: 2026-12-01 (2 steps 12-01 23:08..12-01 23:38), 2026-12-02 (10 steps 12-02 00:09..12-02 04:45)
+segment B: 2026-12-09 (44 steps 12-09 01:36..12-09 23:31), 2026-12-10 (48 steps 12-10 00:01..12-10 23:56), 2026-12-11 (33 steps 12-11 00:26..12-11 16:41), 2026-12-13 (23 steps 12-13 06:00..12-13 17:02)
+gaps > 1 h between recorded steps: [('12-02 04:45', '12-09 01:36'), ('12-11 16:41', '12-13 06:00')]
+run eq=  5000 FAST segs=A+B start=segment start: ticks 2372, alloc/flows/cash after top-up [(5000.0, 5000.0, 5000.0), (5000.0, 5000.0, 5000.0)], engine errors 0, rejects {}, bot status at end ['active', 'active'], late prints put back (all markets) 20722897 contracts
+run eq= 10000 FAST segs=A+B start=segment start: ticks 2372, alloc/flows/cash after top-up [(10000.0, 10000.0, 10000.0), (10000.0, 10000.0, 10000.0)], engine errors 0, rejects {}, bot status at end ['active', 'active'], late prints put back (all markets) 20722897 contracts
+run eq= 20000 FAST segs=A+B start=segment start: ticks 2372, alloc/flows/cash after top-up [(20000.0, 20000.0, 20000.0), (20000.0, 20000.0, 20000.0)], engine errors 0, rejects {}, bot status at end ['active', 'active'], late prints put back (all markets) 20722897 contracts
+run eq= 30000 FAST segs=A+B start=segment start: ticks 2372, alloc/flows/cash after top-up [(30000.0, 30000.0, 30000.0), (30000.0, 30000.0, 30000.0)], engine errors 0, rejects {}, bot status at end ['active', 'active'], late prints put back (all markets) 20722897 contracts
+run eq=  5000 SLOW segs=A+B start=segment start: ticks 160, alloc/flows/cash after top-up [(5000.0, 5000.0, 5000.0), (5000.0, 5000.0, 5000.0)], engine errors 0, rejects {}, bot status at end ['active', 'active'], late prints put back (all markets) 0 contracts
+run eq= 10000 SLOW segs=A+B start=segment start: ticks 160, alloc/flows/cash after top-up [(10000.0, 10000.0, 10000.0), (10000.0, 10000.0, 10000.0)], engine errors 0, rejects {}, bot status at end ['active', 'active'], late prints put back (all markets) 0 contracts
+run eq= 20000 SLOW segs=A+B start=segment start: ticks 160, alloc/flows/cash after top-up [(20000.0, 20000.0, 20000.0), (20000.0, 20000.0, 20000.0)], engine errors 0, rejects {}, bot status at end ['active', 'active'], late prints put back (all markets) 0 contracts
+run eq= 30000 SLOW segs=A+B start=segment start: ticks 160, alloc/flows/cash after top-up [(30000.0, 30000.0, 30000.0), (30000.0, 30000.0, 30000.0)], engine errors 0, rejects {}, bot status at end ['active', 'active'], late prints put back (all markets) 0 contracts
+run eq=  5000 FAST segs=B start=12-09 11:23: ticks 1906, alloc/flows/cash after top-up [(5000.0, 5000.0, 5000.0)], engine errors 0, rejects {}, bot status at end active, late prints put back (all markets) 11505080 contracts
+
+== Recording coverage (prints exist only for markets the recorder chose at that step)
+  2026-12-01: NCAA markets in metadata   6; NCAA books per step min/median/max 5/6/6; NCAA prints 96
+  2026-12-02: NCAA markets in metadata  24; NCAA books per step min/median/max 0/3/22; NCAA prints 10928
+  2026-12-09: NCAA markets in metadata  45; NCAA books per step min/median/max 0/0/26; NCAA prints 4496
+  2026-12-10: NCAA markets in metadata  18; NCAA books per step min/median/max 0/0/12; NCAA prints 279
+  2026-12-11: NCAA markets in metadata  33; NCAA books per step min/median/max 9/10/17; NCAA prints 16444
+  2026-12-13: NCAA markets in metadata  42; NCAA books per step min/median/max 25/31/35; NCAA prints 2542
+
+== Tape sampling: NCAA print volume by (print ts - its step ts); episode_snapshots drops prints stamped after the step
+  2026-12-01: {'0-4 min before': 0.702, 'after step (dropped)': 0.298} of 8077 contracts
+  2026-12-02: {'0-4 min before': 0.846, 'after step (dropped)': 0.154} of 1688961 contracts
+  2026-12-09: {'0-4 min before': 0.59, '>4 min before': 0.0, 'after step (dropped)': 0.41} of 349075 contracts
+  2026-12-10: {'0-4 min before': 0.144, '>4 min before': 0.799, 'after step (dropped)': 0.057} of 26305 contracts
+  2026-12-11: {'0-4 min before': 0.289, '>4 min before': 0.631, 'after step (dropped)': 0.08} of 1158509 contracts
+  2026-12-13: {'0-4 min before': 0.677, '>4 min before': 0.019, 'after step (dropped)': 0.304} of 445028 contracts
+
+== Baseline validation: $5,000 FAST replay of segment B from the seat time vs live data/fills
+  live: 35 games filled, 597 contracts (12-09 12:44 .. 12-13 16:56)
+  replay: 59 games quoted, 15 filled, 310 contracts; in-sample P&L $14.69
+  filled in both: 14 games (live 272 contracts, replay 300); live only: 21 games (325 contracts); replay only: 1 games (10)
+  game               live t liveq     L |  rep q posted qahead      cov why (live-only)
+  26DEC09IUINBALL    09 12:44     1  0.86 |      -      -      -      0/0 market never recorded in any episode
+  26DEC09CAMPDAV     09 14:24    28  0.86 |      -      -      -      0/0 market never recorded in any episode
+  26DEC09WSUWEB      09 15:01     9  0.75 |      -      -      -      0/0 market never recorded in any episode
+  26DEC10BRYBC       09 15:34     1  0.77 |      -      -      -      0/0 market never recorded in any episode
+  26DEC09UMKCAFA     09 16:45    32  0.77 |      -      -      -      0/0 market never recorded in any episode
+  26DEC09SEMOSIU     09 18:14     4  0.85 |      -      -      -      0/0 market never recorded in any episode
+  26DEC09USUUVU      09 20:52    17  0.82 |      -      -      -      0/0 market never recorded in any episode
+  26DEC09EIUUMKC     09 22:18    19  0.84 |      -      -      -      0/0 market never recorded in any episode
+  26DEC10LMUGONZ     10 02:52     3  0.78 |      -      -      -     8/50 recorded 8/50 window steps; replay never quoted it
+  26DEC10UNCAUST     10 04:25    29  0.85 |      0     30  21973      5/5 quoted (2 orders), recorded prints did not reach it
+  26DEC10BRYFOR      10 04:37     1  0.90 |      0     28  43284      2/2 quoted (1 orders), recorded prints did not reach it
+  26DEC10BUTDEP      10 05:01     2  0.75 |      0     32   1653      2/2 quoted (1 orders), recorded prints did not reach it
+  26DEC10NICHRICE    10 13:02     3  0.87 |      0     28  50551      4/4 quoted (2 orders), recorded prints did not reach it
+  26DEC10GTWNSJU     10 13:16    10  0.82 |     18     30      4      2/2 
+  26DEC10NDSUKU      10 14:54    30  0.83 |      0     31    683      3/3 quoted (2 orders), recorded prints did not reach it
+  26DEC10BUFFDET     10 18:17    33  0.75 |      -      -      -     0/49 not recorded in the quote window (49 steps)
+  26DEC11MICHMD      10 23:11     1  0.81 |      2     31     60    33/33 
+  26DEC11UNIUCI      11 05:04    15  0.86 |      3     29   1304    30/30 
+  26DEC11ARMYCLMB    11 05:48    16  0.83 |      0     30   1783    33/34 quoted (12 orders), recorded prints did not reach it
+  26DEC11SCSTMVSU    11 12:03    33  0.75 |      0     33     11    10/10 quoted (1 orders), recorded prints did not reach it
+  26DEC11USMFRES     11 14:50    15  0.75 |     32     32    164    10/10 
+  26DEC12TXAMNEB     11 16:37    27  0.91 |      0     27    252      1/1 quoted (1 orders), recorded prints did not reach it
+  26DEC13ELONNORF    13 06:51    30  0.82 |     30     30    176    23/23 
+  26DEC13VALPEMU     13 06:51    30  0.84 |     29     29    105    22/22 
+  26DEC13RADDAV      13 06:51    30  0.84 |     29     29    531    22/22 
+  26DEC13HPJMU       13 06:52    30  0.84 |     29     29     15    22/22 
+  26DEC13UNOWFLA     13 07:43    30  0.82 |     30     30      2    22/22 
+  26DEC13ACUTAH      13 08:06    28  0.87 |     28     28    276    22/22 
+  26DEC13AMERUMES    13 08:48    28  0.90 |     27     27   7323    21/21 
+  26DEC13LIBRICH     13 12:08    32  0.78 |      0     32     74    23/23 quoted (4 orders), recorded prints did not reach it
+  26DEC13TEMSJU      13 12:56     1  0.82 |      1     30     59    23/23 
+  26DEC13UICLCHI     13 13:36     4  0.81 |      0     31    435    12/12 quoted (4 orders), recorded prints did not reach it
+  26DEC13HALLCLMB    13 16:52     1  0.75 |      0     33     22      4/4 quoted (2 orders), recorded prints did not reach it
+  26DEC13UNHVCU      13 16:54    18  0.87 |     28     28    154    18/18 
+  26DEC13SLUMIZZ     13 16:56     6  0.86 |     14     29     62    22/22 
+  replay-only fills: [('26DEC11SCSTNKU', 10, '12-11 16:41')]
+  live fills stamped inside the outage window (12-11 17:07Z..12-13 06:00Z): 0
+  tape completeness check: live maker fills with a recorded print at/through L in the 130 s before the fill: 8 of 35
+
+== Live-ledger bound (posted re-computed with the bot formula at equity $5,000; full = filled >= posted - 1)
+  live games: 15 full (450 contracts), 20 partial (147 contracts). Partial fills were burst-limited: the bot cancels the
+  rest after any fill, so a bigger order fills the same. Upper bound at k x size = partial + k x full:
+  {'2x': '1047 contracts = 1.75x', '4x': '1947 contracts = 3.26x', '6x': '2847 contracts = 4.77x'}
+
+== Per equity level, FAST clock (main), all segments (posted = median contracts per quoted game)
+  equity  posted  quoted  filled contracts meanfrac $ at risk flow-lim  x base   P&L(IS) open pos
+     5000     30      59      15       310     0.71    259.20        6    1.00     14.69       10
+    10000     60      59      15       536     0.60    448.33        8    1.73     23.63       10
+    20000    120      59      15       775     0.43    644.44       13    2.50     39.33       10
+    30000    180      59      15       818     0.30    678.08       15    2.64     47.01       10
+
+== Same, only games whose $5,000 quote window was fully recorded (44 games)
+  equity  posted  quoted  filled contracts meanfrac $ at risk flow-lim  x base   P&L(IS) open pos
+     5000     30      44      15       310     0.71    259.20        6    1.00     14.69       10
+    10000     60      44      15       536     0.60    448.33        8    1.73     23.63       10
+    20000    121      44      15       775     0.43    644.44       13    2.50     39.33       10
+    30000    182      44      15       818     0.30    678.08       15    2.64     47.01       10
+
+== Sensitivity: SLOW clock (30-min ticks only), all segments
+  equity  posted  quoted  filled contracts meanfrac $ at risk flow-lim  x base   P&L(IS) open pos
+     5000     30      59      13       273     0.72    227.72        5    1.00     14.31        8
+    10000     60      59      13       467     0.61    389.64        8    1.71     22.97        8
+    20000    120      59      13       736     0.47    610.62       10    2.70     41.55        8
+    30000    180      59      13       838     0.36    693.82       12    3.07     52.18        8
+
+== Per game, FAST clock: filled contracts at each level (posted in brackets), games filled at any level
+  game                   L  qahead    cov    5000    10000    20000    30000
+  26DEC10GTWNSJU      0.81       4    2/2   18( 30)   18( 61)   18(123)   18(185)
+  26DEC11MICHMD       0.80      60  33/33    2( 31)    2( 62)    2(125)    2(187)
+  26DEC11UNIUCI       0.85    1304  30/30    3( 29)    3( 58)    3(116)    3(173)
+  26DEC11SCSTNKU      0.77     681  28/28   10( 31)   10( 63)   10(127)   10(191)
+  26DEC11USMFRES      0.78     164  10/10   32( 32)   65( 65)  131(131)  162(197)
+  26DEC13TEMSJU       0.80      59  23/23    1( 30)    1( 60)    1(121)    1(182)
+  26DEC13ELONNORF     0.82     176  23/23   30( 30)   41( 60)   41(121)   41(182)
+  26DEC13RADDAV       0.83     531  22/22   29( 29)   59( 59)   60(119)   60(178)
+  26DEC13UNOWFLA      0.82       2  22/22   30( 30)   60( 60)  119(121)  119(182)
+  26DEC13HPJMU        0.84      15  22/22   29( 29)   59( 59)  119(119)  131(178)
+  26DEC13VALPEMU      0.84     105  22/22   29( 29)   59( 59)   77(119)   77(178)
+  26DEC13SLUMIZZ      0.85      62  22/22   14( 29)   14( 58)   14(116)   14(174)
+  26DEC13ACUTAH       0.87     276  22/22   28( 28)   33( 57)   33(114)   33(172)
+  26DEC13AMERUMES     0.89    7323  21/21   27( 27)   55( 55)   79(110)   79(166)
+  26DEC13UNHVCU       0.88     154  18/18   28( 28)   57( 57)   68(114)   68(172)
+  games filled at every level: 15; contracts on them: {5000: 310, 10000: 536, 20000: 775, 30000: 818}
+  eq 10000 vs 5000: games filled only at 10000: []; filled at 5000 but not at 10000: []
+  eq 20000 vs 5000: games filled only at 20000: []; filled at 5000 but not at 20000: []
+  eq 30000 vs 5000: games filled only at 30000: []; filled at 5000 but not at 30000: []
+
+== Locked limits (per tick, from the sandbox pod: capital $100k, Green)
+  eq   5000: max worst-case loss on one game (position + resting) $25.01 (26DEC11TNSTWIU); market limit min $500.00; subject limit min $1499.12; hit: no; gate sizing rejects: 0
+  eq  10000: max worst-case loss on one game (position + resting) $50.01 (26DEC11TNSTWIU); market limit min $499.99; subject limit min $1498.33; hit: no; gate sizing rejects: 0
+  eq  20000: max worst-case loss on one game (position + resting) $100.05 (26DEC13DRKEUND); market limit min $499.97; subject limit min $1497.15; hit: no; gate sizing rejects: 0
+  eq  30000: max worst-case loss on one game (position + resting) $150.00 (26DEC11UNIUCI); market limit min $499.96; subject limit min $1496.95; hit: no; gate sizing rejects: 0
+  strategy cap per game = min(market limit, subject limit, 0.005 x equity): ${5000: 25.0, 10000: 50.0, 20000: 100.0, 30000: 150.0}
+  equity at which 0.005 x equity reaches the $500 market limit: $100000 (above the $30000 allocation cap)
+
+== Flow ceiling from recorded prints, games P1-07 filled live (NO bid at the live fill price L)
+  t0 = validation replay first post on the token (else first recorded window step); end = pull (start - 45 min)
+  at = contracts printed AT L, thru = printed through L (NO price < L); engine max for one never-cancelled order
+  = 0.5 x thru + max(0, 0.5 x at - q_ahead)
+  at_r / thru_r = the same prints, only while the $5,000 validation replay had an order resting at L
+  game                   L liveq          t0        pull    cov  qahead      at    thru   eng.max   at_r thru_r      src
+  26DEC09IUINBALL     0.86     1  no recorded book in the quote window -> no ceiling
+  26DEC09CAMPDAV      0.86    28  no recorded book in the quote window -> no ceiling
+  26DEC09WSUWEB       0.75     9  no recorded book in the quote window -> no ceiling
+  26DEC10BRYBC        0.77     1  no recorded book in the quote window -> no ceiling
+  26DEC09UMKCAFA      0.77    32  no recorded book in the quote window -> no ceiling
+  26DEC09SEMOSIU      0.85     4  no recorded book in the quote window -> no ceiling
+  26DEC09USUUVU       0.82    17  no recorded book in the quote window -> no ceiling
+  26DEC09EIUUMKC      0.84    19  no recorded book in the quote window -> no ceiling
+  26DEC10LMUGONZ      0.78     3 12-10 21:24 12-11 01:15    8/8       0       0     797     398.7      0      0     book
+  26DEC10UNCAUST      0.85    29 12-10 21:54 12-11 00:15    5/5   21973       0    1044     522.0      0      0   replay
+  26DEC10BRYFOR       0.90     1 12-10 22:25 12-10 23:15    2/2   43284       0     381     190.7      0      0   replay
+  26DEC10BUTDEP       0.75     2 12-10 22:25 12-10 23:15    2/2    1653       0       0       0.0      0      0   replay
+  26DEC10NICHRICE     0.87     3 12-10 22:25 12-11 00:15    4/4   50551     218      48      24.2     33      0   replay
+  26DEC10GTWNSJU      0.82    10 12-10 22:25 12-10 23:15    2/2       4       0      45      23.0      0      0   replay
+  26DEC10NDSUKU       0.83    30 12-10 22:25 12-10 23:45    3/3     683    1285       0       0.0      0      0   replay
+  26DEC10BUFFDET      0.75    33  no recorded book in the quote window -> no ceiling
+  26DEC11MICHMD       0.81     1 12-11 00:26 12-11 23:15  33/33      60       0     789     394.9      0      0   replay
+  26DEC11UNIUCI       0.86    15 12-11 01:58 12-12 02:15  30/30    1304      27     258     129.1      0      6   replay
+  26DEC11ARMYCLMB     0.83    16 12-10 23:56 12-11 23:15  33/34    1783     548       0       0.0    548      0   replay
+  26DEC11SCSTMVSU     0.75    33 12-11 12:05 12-11 17:15  10/10      11      82    1949    1005.0      0      0   replay
+  26DEC11USMFRES      0.75    15 12-11 12:05 12-12 01:45  10/10     164      25       0       0.0      0      0   replay
+  26DEC12TXAMNEB      0.91    27 12-11 16:41 12-12 16:15    1/1     252       0       0       0.0      0      0   replay
+  26DEC13ELONNORF     0.82    30 12-13 06:00 12-13 18:15  23/23     176     176     413     206.6    176     82   replay
+  26DEC13VALPEMU      0.84    30 12-13 06:04 12-13 17:15  22/22     105     120     155      78.0    120    155   replay
+  26DEC13RADDAV       0.84    30 12-13 06:02 12-13 17:15  22/22     531     159     629     314.7    159    121   replay
+  26DEC13HPJMU        0.84    30 12-13 06:02 12-13 18:15  22/22      15      26     290     145.3     15    263   replay
+  26DEC13UNOWFLA      0.82    30 12-13 06:02 12-13 19:45  22/22       2       2     243     121.5      2    238   replay
+  26DEC13ACUTAH       0.87    28 12-13 06:30 12-13 19:15  22/22     276      72    1535     767.9     72     67   replay
+  26DEC13AMERUMES     0.90    28 12-13 07:00 12-13 18:15  21/21    7323      12     487     243.7      0    158   replay
+  26DEC13LIBRICH      0.78    32 12-13 06:00 12-13 18:15  23/23      74       0      36      18.3      0      0   replay
+  26DEC13TEMSJU       0.82     1 12-13 06:00 12-13 18:15  23/23      59     289      98     135.3      1      3   replay
+  26DEC13UICLCHI      0.81     4 12-13 11:30 12-13 18:15  12/12     435      49       0       0.0     49      0   replay
+  26DEC13HALLCLMB     0.75     1 12-13 15:31 12-13 17:15    4/4      22      38       0       0.0     38      0   replay
+  26DEC13UNHVCU       0.87    18 12-13 08:30 12-13 18:15  18/18     154      33     137      68.8     33    137   replay
+  26DEC13SLUMIZZ      0.86     6 12-13 06:04 12-13 18:15  22/22      62     168       0      22.5    134      0   replay
+  games with a ceiling: 26 (fully recorded window: 25)
+  all: engine max per game median 121.5, min 0.0, max 1005.0; games with engine max >= 30 / 60 / 120 / 180: 15 / 15 / 13 / 9 of 26; at-price prints > q_ahead in 3; through-prints > 0 in 19
+  fully recorded: engine max per game median 121.5, min 0.0, max 1005.0; games with engine max >= 30 / 60 / 120 / 180: 15 / 15 / 13 / 9 of 25; at-price prints > q_ahead in 3; through-prints > 0 in 19
+  totals: live filled 453; raw window at 3335 / thru 9344; while replay resting at 1383 / thru 1236; q_ahead median 176
+
+== Live resting orders now (data/accounts/P1-07.json; ts there = last print consumed, not the post time)
+  KXNCAAWBGAME-26DEC13CSUASU-CSU       qty 28 L 0.89 q_ahead     626.0
+  KXNCAAWBGAME-26DEC13TTUMSST-TTU      qty 31 L 0.80 q_ahead     980.5
+  KXNCAAWBGAME-26DEC13OREORST-ORST     qty 31 L 0.81 q_ahead     105.2
+  KXNCAAMBGAME-26DEC13UCLAWASH-WASH    qty 31 L 0.80 q_ahead   64744.0
+  KXNCAAWBGAME-26DEC13TNSTTNTC-TNST    qty 30 L 0.84 q_ahead     815.2
+  KXNCAAWBGAME-26DEC13UNCWQUC-QUC      qty 29 L 0.85 q_ahead    1110.2
+  KXNCAAWBGAME-26DEC13PEAYMURR-PEAY    qty 29 L 0.87 q_ahead     474.6
+  KXNCAAWBGAME-26DEC13MIALOU-MIA       qty 28 L 0.90 q_ahead    1972.6
+  KXNCAAWBGAME-26DEC13STANCAL-STAN     qty 28 L 0.90 q_ahead    1273.3
+  KXNCAAMBGAME-26DEC13NDSUILST-NDSU    qty 28 L 0.89 q_ahead   36986.8
+  KXNCAAWBGAME-26DEC13MOHWKU-WKU       qty 30 L 0.83 q_ahead     104.0
+  KXNCAAWBGAME-26DEC13WMUDUQ-WMU       qty 29 L 0.85 q_ahead     316.5
+  KXNCAAWBGAME-26DEC13SCUBSU-BSU       qty 31 L 0.80 q_ahead     453.0
+  KXNCAAWBGAME-26DEC13BCQUIN-QUIN      qty 28 L 0.88 q_ahead     982.8
+  KXNCAAWBGAME-26DEC13DRKEUND-UND      qty 29 L 0.87 q_ahead     266.4
+  KXNCAAWBGAME-26DEC13NWKU-NW          qty 30 L 0.83 q_ahead    1837.9
+  KXNCAAWBGAME-26DEC13TARLTXSO-TXSO    qty 30 L 0.84 q_ahead     180.9
+  KXNCAAWBGAME-26DEC13ILSTIND-ILST     qty 29 L 0.87 q_ahead    1347.0
+  KXNCAAWBGAME-26DEC13CLEMWAKE-WAKE    qty 30 L 0.82 q_ahead    1427.5
+  live q_ahead: n 19, median 981, min 104, max 64744; at/below 2 x qty: 0
+  replay ($5,000 FAST, all segments) q_ahead at first post: n 59, median 247
+
+wall time 61 s
