@@ -166,6 +166,8 @@ class GGCountCoherence(Strategy):
         "fair_move": 0.02,         # ...unless the conservative fair moved this much since the last entry
         "near_miss": 0.02,         # watch strikes within 2c of passing (depth from the next tick)
         "max_entries_per_tick": 4,
+        "min_qty": 10,             # skip an entry whose final quantity is below this (a 2-lot is noise)
+        "min_usd": 5.0,            # ...or whose cost including fee is below this
     }
 
     def films(self, ctx):
@@ -351,8 +353,8 @@ class GGCountCoherence(Strategy):
                         if worst_loss(film_legs + [leg]) <= cap_subj and worst_loss(mkt_legs + [leg]) <= cap_mkt:
                             break
                         q = q // 2
-                    if q < 1:
-                        continue
+                    if q < 1 or q < p.min_qty or q * limit + ctx.fee(m.id, limit, q) < p.min_usd:
+                        continue                             # below the minimum entry size: noise
                     n_pass += 1
                     ctx.buy(tok, q, round(fair_cons, 4), limit=limit, tag=f"ggcount {side} n{n}")
                     film_legs.append((meta(m), side, q, q * limit + ctx.fee(m.id, limit, q)))
