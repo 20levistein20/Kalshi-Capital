@@ -404,3 +404,14 @@
   favourite buckets lost -10.7c/ct. HELD m2 (file removed): it changes which buckets, not how toxic the fills are; W50 trigger (15 settled city-days) unmet at 12.
 - Pre-registered: 12-23 02:00Z wx_fill_selection.py on P2-05; h60 <= -1.0c at >=150 ct -> retire P2-05 (no mutant). Bound revisit only at >=15 settled in-scope city-days, m1 removed/folded first (sibling similarity blocks the gate).
 - Next shift / W51 Monday: P2-07 BLIND rule through 03Z + 00-03Z fills; P2-05 is not to be mutated this week; ORCL -> results + tally; TARF watch.
+
+## 2026-12-13 23:30 UTC — PM, bell B, regular shift
+- Ladder green (equity $99,992, life -$8.22, week -$9.32, room $4,984, rank 2); no halved bots; no allocation moves (no new P2 settles).
+  P2-03 marks slid: HOLL NO 20 @0.432 now NO bid 0.26 (Kalshi 23:29Z YES 71/74), MAXC -$2.70, TARF -$2.15, ORCL still unresolved (YES 55/59, exp 12-24).
+  Open-run marks ORCL/TARF/MAXC/HOLL ~ -$9.65 combined: the W52 run-cap trigger (<= -$10 at END) is close; judge at settlement, not on marks.
+- P2-07 BLIND check: live note 'in-window 6, picks 0' vs archive replay 4 picks at 23:06Z. Reconciled (scratch script): all 4 are held NO (LAX B70.5, MIA B83.5,
+  PHIL B62.5) or on the print/move hold (CHI T37), DEN event on fill-pull hold. Working as designed, not BLIND. 6 Dec-14 NO positions, 0 rej.
+- Job: MAKER-006 replay readiness (pods/P2/research/maker006_supply.py/.out.txt). Usable slates 2/5 (outage ate Dec 11/12); 2.6% of 1H volume prints before
+  tip-60m; 1c-inside room fell 49% -> 17%. Pre-registered supply kill in the idea. No code; replay earliest 12-17 after the Dec 16 slate.
+- Next shift: P2-07 Dec 14 shoulders settle (first realised edge, watch 00-03Z fills on Dec 15 ladders); W51 Monday: no P2-05/P2-03 mutants (see decisions);
+  ORCL -> results + tally; HOLL/MAXC run watch for the W52 cap rule; MAKER-006 supply rerun after the Dec 14-16 slates.

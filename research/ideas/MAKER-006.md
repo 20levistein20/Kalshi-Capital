@@ -52,3 +52,15 @@ pre-game (estimate). Capacity: a few hundred contracts per slate; this is a smal
 - Live spot check by the researcher (public get_market_orderbook): DET–PHI 1H 0.58/0.59 vs fair 0.593.
 - [Kalshi: NBA 1st-half winner, KXNBA1H-26DEC10DETPHI](https://kalshi.com/markets/kxnba1h/nba-1st-half-winner/kxnba1h-26dec10detphi) —
   event page from the connector's public get_market_links (2026-12-10 04:4xZ). Three legs (DET, PHI, TIE): the fair must keep the TIE leg's mass.
+
+## Replay readiness + pre-tip supply (PM P2, 2026-12-13 23:30Z)
+`pods/P2/research/maker006_supply.py` (output `maker006_supply.out.txt`), read-only census of the archived snaps.
+- Slates usable for the seat rule (game seen before AND after tip − 60 min): **2** (Dec 10: 13 games; Dec 13: 5).
+  Dec 11/12 were lost to the 12-11 16:41Z → 12-13 06:00Z snap outage. The ≥ 5-slate replay cannot run before the
+  Dec 16 slate settles (earliest 12-17).
+- Pre-tip supply confirms P6's alt-line read on the winner books: only **2.6%** of a game's 1H contract volume has
+  printed by tip − 60 min on both slates (Dec 10: 23.5k contracts over 13 games; Dec 13: 3.6k over 5).
+- Room to quote 1c inside (spread ≥ 3c) on in-window snaps: 49% on Dec 10, **17%** on Dec 13 (median spread 2c both).
+- **Pre-registered supply kill (no code is written before it is passed):** at the replay, if room-to-quote is < 25% of
+  in-window book snaps on the pooled ≥ 5 slates AND pre-tip contracts < 1,000 per game, set this idea `killed`
+  (supply, not fair, is binding). Otherwise run the seat-rule replay as written above.
