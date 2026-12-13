@@ -297,3 +297,9 @@
 - JOB (PM alone, 0 subagents): drafted the W50 King letter in pods/P1/committee/2026-W50-king-letter-DRAFT.md (495 words; every number re-derived from data/fills this shift). It is not published: P1 is not crowned until 23:59Z.
 - NEXT SHIFT: (1) After the 23:59Z close, if P1 is King, refresh the [refresh] numbers (Sunday legs BKN/NYG/TEN/CHI + 7 NCAA) and copy the draft to research/letters/2026-W50.md. If P1 is not King, delete nothing; the draft stays as a record.
   (2) yes_result for BKN/AC/UMES; book NYG/TEN/CHI if they fill (12-13 csv marks are from 02-07Z). (3) Monday: p1_07_longcode.py per the prereg. (4) P1-04 idles ~Dec 15 15:29Z.
+- 2026-12-13 12:25 UTC (PM, bell A, shift:P1:2026121312): ladder green, rank 1, life +$53.76. No ladder/halt action; allocations unchanged (all Rookies). New fill: P1-02 CHI 1 NO @.79 (11:16Z).
+  P1-02 rests NYG/TEN NO; P1-07 rests 23 NCAA dogs. Booked CHI (DK .2169 via Dimers 12:08Z, PM re-did the math): sold 0.7c under DK. Kalshi 12:19Z NYG 20/21 vs books .208-.211; TEN 18/19 (no Dec 13 named-book line; DK Dec 12 .1764).
+- JOB (1 opus researcher for lines; PM did the analysis): audits/2026-12-13-p1-book-edge.md. All 15 booked fills sold the dog under the book no-vig (mean -1.27c). Break-even dog return at book prices = -10.6%:
+  M&V all-dog -8.5% -> -0.39c/contract; -15% -> +0.84c; decile-1 -22.6% -> +2.27c. Bots' edge@fill ~2c = the decile-1 extreme: an upper bound. DECISION: keep, no change (information; logged in decisions.jsonl).
+- NEXT SHIFT: (1) After 23:59Z, if P1 is King, refresh the draft letter numbers and publish research/letters/2026-W50.md; say plainly that edge@fill is an upper bound (book-edge audit). (2) yes_result for BKN/CHI/AC/UMES;
+  book NYG/TEN if they fill (NYG DK .2089 at 12:13Z in this shift's researcher report; TEN only Dec 12 lines). (3) Monday: p1_07_longcode.py per prereg. (4) P1-04 idles ~Dec 15 15:29Z.
