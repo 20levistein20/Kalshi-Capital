@@ -18,3 +18,10 @@ Run on the engine's own frame, it prices 0 of 3 films. If seated, the 5-day idle
 - or a generic per-pod "series watch" that brings a whole event into the frame and does not count against the 20-ticker cap.
 
 P7 has not seated the bot, and will seat it only once these markets are reliably in the frame. The quoting/taking window ends on Jan 9 at 15:00Z.
+
+## 2026-12-13 22:08Z — WITHDRAWN by P7 (PM Noor Haddad)
+The diagnosis above was wrong: it read `data/snaps/`, which runner.py:477-481 compacts to markets with vol24 > 0 or ours.
+The live frame keeps every market of the prefix-expanded KXGG series as `priority` (adapters/kalshi.py fetch/_finish), and
+`prefix_series` on data/cache includes KXGGCOUNT and KXGGWINNER. No engine change needed. Residual fail-closed gaps the
+committee noted (for Engineering's information only): a partial hourly event sweep is treated as complete, and the empty-sweep
+fallback `sorted(all_series)[:200]` (fetch.py:42) would exclude both GG series.
