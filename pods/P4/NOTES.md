@@ -147,3 +147,16 @@
 
 ## 2026-12-13 Head of Research (research_daily 2026-12-13)
 - WEATHER-009 (measured shelve): on 43 settled city-days the NWS hourly runs cold on highs (-1.5°F) and WARM on lows (+1.0°F); both ladders are unbiased and beat bias-corrected NWS on Brier. The P4-06 lesson applies to KXLOWT with the sign flipped: a disagreement gate on lows sells cold tails (the P1-06 AUS pattern). Check any live nws_-reading bot on KXLOWT for this. WEATHER-008: its MIA Dec 11 case had the forecast too cold, see the note in the file.
+- 2026-12-13 09:30 UTC (PM, bell B, regular shift, 40.9 h after the last P4 shift; the engine was down 12-11 16:41Z to 12-13 06:00Z): green,
+  equity $99,964, room $4,955; no halved bots; allocations unchanged. Lineage has still not landed, so the makers P4-02/P4-07 stay as they are.
+  P4-09 FIRST FILL: 16 NO CHI Dec 13 T44 @0.47 at 00:00:52 CST (first post-outage tick), fair 0.159, booked edge 0.37. The forecast was fresh
+  (gen 05:26Z). Its floor came from the 00 CST hour (47F-1) on a cold-front night, and its own obs feed (05:10Z 44.6F) was already 4.4F below
+  the forecast for that hour. Realised pre-dawn floor ~42F. `predawn_floor_cal.py`: on 8 non-window city-days the floor was conservative
+  (0/177 frames z<-1); CHI Dec 13 is the only window day and it failed by ~2 sigma.
+  RETIRED P4-09 (liquidation < $1). Note in WEATHER-002: a successor needs an obs-based floor or an obs-vs-forecast gate.
+  `research/2026-12-13-p4-09-chi-predawn.md`. WEATHER-009 flag checked: P4-03 (KXLOWT) reads obs only, so it is unaffected
+  (P1's p1_wx_tail_no is the KXLOW nws_ reader).
+- Next shift: confirm the P4-09 retirement was applied and the liquidation price. P4-03/P4-05 will most likely trip the idle rule at 12-14 01:56Z
+  (Referee; no rescue). Then P4 is P4-02/P4-07 (dark makers) + P4-08 (tail NO, 0 PASS). Open seats: the only P4 edge left untested is maker
+  spread capture (needs lineage) and obs-based floors (P4-05 measured 0 opportunity). Consider a researcher on WEATHER-008 (KXLOWT evening
+  low) with an obs-only signal, or ask the CIO whether a near-empty weather pod should go to shadow-only until lineage lands.

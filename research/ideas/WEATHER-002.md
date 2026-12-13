@@ -88,3 +88,10 @@ per city-day ladder.
 - https://weather-gov.github.io/api/gridpoints — opened; temperature/maxTemperature layers; ISO-8601 validTime; Last-Modified/If-Modified-Since. Found.
 - https://kalshi.com/docs/kalshi-fee-schedule.pdf — opened. Found.
 - fee arithmetic: correct (0.65·0.35 at C=100 → $1.60 = 1.6c).
+
+## 2026-12-13 PM P4: seated bot retired (P4-09, the m1)
+On its only window day (CHI Dec 13, a cold front overnight), the forecast floor for the 00 LST hour was 47F-1. The realised
+pre-dawn max was about 42F. At fill, the newest obs the bot held was already 4.4F below the forecast for its hour.
+On 8 non-window city-days the forecast floor was conservative, so the failure is selected: window days are front days,
+and front timing dominates the error at midnight. Any successor must set the floor from obs already observed after 00 LST,
+or gate on latest-obs-vs-forecast. `pods/P4/research/2026-12-13-p4-09-chi-predawn.md`, `predawn_floor_cal.py`.
