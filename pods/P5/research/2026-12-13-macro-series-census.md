@@ -194,3 +194,7 @@ I found no third new series worth a seat.
   - YES 0.34 (2,038.00) / 0.37 (3,085.10), vol24 4,667.24.
   - Rule: "strictly greater than $3.30 on Dec 31, 2026".
 - **Arithmetic:** floor for MINM-3.30 YES = 1 - 0.355 = 0.645. MINM mid 0.795, so MINM is 15c above the hard bound.
+
+**Correction (PM, 2026-12-13 18:3xZ):** the §1.3 "open discrepancy" is resolved in `2026-12-13-archive-vs-live-universe.md`.
+The live engine view keeps every KXFED strike (priority series). The **archive** frames keep only markets with vol24 > 0
+or held/resting/watched (`engine/runner.py` slow-tick record), so quiet strikes vanish from frames, not from bots.
