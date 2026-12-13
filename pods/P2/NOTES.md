@@ -387,3 +387,11 @@
   ranks 11-14 add ~10% vol24, mostly on calls already quoted, with a worse (n=4) markout; prints go once per fund by oldest order, so an alongside mutant eats P2-03's tally. REJECTED; file removed.
 - Lesson for the pod: check engine per-bot order limits (30 resting, 25/tick) before widening any maker; the gate's smoke world never has >10 eligible strikes, so it cannot catch this.
 - Next shift / W51 Monday, one change each: P2-05 no-NWS-bound mutant (replacement framing, see decisions); memory-guard fix + updateTime age; P2-07 BLIND rule through 03Z + 00-03Z fills; TARF NO 45 ct watch; ORCL -> results + tally. P2-03: no mutant until January.
+
+## 2026-12-13 19:50 UTC — PM, bell C, regular shift
+- Ladder green (equity $99,996, life -$4.36, room $4,988, rank 2); no halved bots; no allocation moves (no new P2 settles). Life dropped ~$5 since 17:49Z:
+  P2-03 CCL HOLL NO run (20 ct @0.432; Kalshi 19:50Z YES 71/74 last 70) and KMX MAXC NO (33 ct @0.657, NO bid 0.57). P2-07 marks up (+$2.68), 5 positions, 0 rej.
+- Job: P2-03 inventory-run audit (pods/P2/research/2026-12-13-p203-inventory-runs.md, p203_inventory_runs.py). Repeat same-side fills look toxic at h60 (-1.6c vs -0.4c)
+  but end better (+5.9c vs -2.9c; +$12.80 vs -$5.14), carried by COST (3 settled events). KEPT, no run cap; the engine's 10c no-averaging-down rule is the stop.
+- Pre-registered: open runs ORCL/TARF/MAXC/HOLL (marked -$6.52) — if repeat fills end <= -$10 combined, W52 P2-03 mutant = same-side run cap k<=3.
+- Next shift / W51 Monday, one change each: P2-05 no-NWS-bound mutant; memory-guard fix + updateTime age; P2-07 BLIND rule through 03Z + 00-03Z fills; ORCL -> results + tally.
