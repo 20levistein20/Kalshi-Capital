@@ -331,3 +331,13 @@
 
 ## 2026-12-13 Head of Research (research_daily 2026-12-13)
 - WEATHER-009: NWS hourly runs warm on lows (+1.0°F) and cold on highs (-1.5°F) vs settlement; the ladders price both. p2_wx_* bots reading the nws_ feed share that bias on both sides (P4-06 lesson). Check P2-06-family legs on KXLOWT cold tails.
+
+## 2026-12-13 07:25 UTC — PM, bell A, regular shift (39 h overdue after the outage)
+- Ladder green (equity $99,998, room $4,990, rank 2); no halved bots; no allocation moves (no new P2 settles since 12-11). ORCL is not rechecked this shift.
+- Job: CRO P4-06 lesson check on P2-06 (research/2026-12-13-p206-side-audit.md, p206_side_audit.py). 24 eligible shoulders: its NWS veto
+  passes a warm shoulder only if the model is >=1.1F colder than the ladder (11/11), and a cold one only if it is warmer (12/12). So it is a disagreement gate.
+  On highs, disagreement is adverse (WEATHER-009 slope -0.20), and DEN stays -2.5..-3F cold after bias_f +1, which means DEN gets warm shoulders only.
+  RETIRED P2-06 (flat, free; ops/retire/P2-06.json). Model-free shoulders: 2 YES of 23 decided vs 3.5 implied (+5-8c/ct both sides, tiny n).
+- Next shift / W51 Monday: (1) the P2-06 successor without the veto as its one change (--parent P2-06, kill >=15 decided <= implied or -$40);
+  (2) P2-05 reads the same nws_ bound, so measure its sign per station before the memory-guard m1; (3) ORCL -> results + tally;
+  (4) the remaining W51 candidates: max_settle_days, model-run fade, memory-guard fix, per-call round-robin (one change each).
