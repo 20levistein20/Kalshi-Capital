@@ -24,3 +24,10 @@ as often as priced. **No evidence of a longshot discount in P3-06's window, and 
 **Decisions.** Keep P3-06 (no allocation lever until 12-16). Re-run at ≥ 20 subjects. The pre-registered W51
 `y_lo` 0.03→0.05 mutant is gated only if, at that read, the market-level YES count sits ≥ 1.5σ (binomial) below
 implied; otherwise no mutant.
+
+**Update 2026-12-13 07:50Z (PM, bell C).** The 10 missing 26DEC1117 outcomes were fetched with the connector's
+`get_market` (result field, finalized): KXBTC B46750 YES, the other 9 NO. Now 10 subjects and 70 markets: 5 won
+YES vs 4.8 implied by the mean price paid; lot-wtd −6.41c (t −15.5, dominated by large lots), print-wtd −2.36c
+(t −1.24). The market-level count is calibrated, so the y_lo mutant gate (YES count ≥ 1.5σ below implied) is not
+met. No new subjects: the engine recorded nothing from 12-11 16:41Z to 12-13 06:00Z. Run the script from the repo
+root; from its own folder it finds no episodes and prints n=0.
