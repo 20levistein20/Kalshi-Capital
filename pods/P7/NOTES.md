@@ -142,3 +142,9 @@
 - LAB book moved .45/.48 -> .61/.69 with no news found (SFBAFCC winners not out; DRA27-BOL flat .50/.52, PM checked live). Forecaster raised P(NEL | loses Drama) .30 -> .40 on the sourced GG count (LBN 7 noms vs POS 4, ALL 3; PM opened the KUOW list: matches). 0.58 < .61 bid - 1c, so the engine sells the 100 Y at ~.60 (5@.61, 200@.60): ~+$20 vs the .40 entry. Accepted: honest fair is below the bid; holding is a coin-flip on EV after fees.
 - BOX-YOU vol24 51: may drop out of the frame (daily discovery needs 150). No new legs: DRA27 legs are the same subjects and lack a sourced RC.
 - Next shift: (1) refresh P7-05 before 11:32Z; SFBAFCC winners (Sun Dec 13 US time) reprice LAB/POS and BOX-YOU. If LAB sold, re-entry only if fair > ask + fees. (2) Dec 15 Academy shortlists reprice LEE. (3) EVENTS-006 (GGCOUNT NO taker) still owed: re-check the gap first; kill if <3c on every strike at two checks >=6 h apart.
+
+## 2026-12-13 bell A — CRO (P8-05 post-mortem, LESSONS.md)
+- P7-02 (`p7_rt_wing_maker`) interpolates wing fairs in log-odds between tight KXRT anchors. P8-05 died of an interpolated
+  fair whose leave-one-out error exceeded its edge, and whose anchors moved in the same sweep that filled it. Worth one
+  LOO check on P7-02's own anchors (hide each one, rebuild it, compare with its mid) against its quoted edge. Your call; no
+  CRO action.

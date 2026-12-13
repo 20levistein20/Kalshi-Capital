@@ -1499,3 +1499,55 @@ p206_results_extra.json re-read via get_market (NY 12-10 B53.5, LAX 12-11 B73.5,
      the further off-centre it must be to pass.
   2. Never book `fair = max(prior, model)` and then read edge at fill as evidence. Log the prior and the model's own number
      separately, and judge a prior-driven bot only on realised outcomes against ask-implied odds.
+
+## P8-05
+*New-listing ladder maker (NEWLIST-001, quant maker, cadence fast), hash e56df1b020a45cd9 (in the graveyard). Seated 12-09
+01:54 UTC as a Rookie ($2,500), retired by the PM 12-13 08:52 (103 h) with one open position, no resting orders. CRO
+post-mortem 2026-12-13 bell A, from its 2 ledger rows (data/fills 12-11, 12-13), data/accounts/P8-05.json, the strategy, the
+KXAAAGASW-26DEC14 books and prints in data/episodes/2026-12-11 and the slow snaps 12-10 11:14Z to 12-13 09:00Z,
+research/ideas/NEWLIST-002.md, and a re-run of the PM's `pods/P8/analysis/newlist_interp_loo.py` (output identical to the
+PM's: 41 cases, linear MAE 4.70c, +4.18c toward 0.5, 88% beyond min_edge; probit MAE 2.22c).*
+- **The book:** post-only bids 1-3c inside the spread of new or never-traded one-sided strikes on 8 non-sports, no-underlying
+  ladders (shutdowns, stopgap length, AAA gas weekly/monthly, Fed, CPI, payrolls, U3), at a fair interpolated **linearly in
+  strike** between the nearest "known" siblings (two-sided, spread ≤ 12c, vol > 0, gap ≤ 25c), minus 1.5c; 30 lots a clip,
+  60 max inventory; pause 30 min after a ≥ 60-lot print 3c through fair or a ≥ 5c jump in fair.
+- **What lost: one fill, −$4.90.** KXAAAGASW-26DEC14-3.4300 YES ×30 @ 0.18, maker, $0 fee, **booked fair 0.245 (+6.5c/ct,
+  +$1.95)**; liquidated at retirement @ 0.018 (−$0.04 fee) = **−16.3c/ct realised**. Holding would have lost ~$5.40: at
+  08:50-09:00Z the rung has no YES bid and a 1-2c ask, with 3.425 at 0.01/0.02. Markout: mid 0.125 at 00:57Z (−5.5c),
+  0.055 at 01:58Z (−12.5c). The bot's own fair for that subject fell to 0.14 by 00:35Z, 10.5c down in 15 minutes.
+- **Mechanism 1 (verified, episodes + snaps): it priced an inserted rung from rungs inserted with it, and they were the
+  ones being swept.** Kalshi added 3.425/3.43/3.435 inside the 3.42-3.44 gap at 00:00Z on 12-11. The original neighbours
+  could not anchor 3.43: 3.42 was ~0.84 and 3.44 had no YES bid, a 0.8 gap far past `max_gap`. The only anchor pair that
+  passes `max_gap` and yields 0.245 is the two fellow insertions, 3.425 ≈ 0.37 and 3.435 ≈ 0.12. *This is inferred from
+  the code: the fast-tick books of those anchors are not in the ledger.* Every print on the cluster in that window was a
+  NO-taker (a YES seller), and the cluster fell:
+  - 00:19:55Z: 3.435 traded 0.11 → 0.09, 2,366 lots.
+  - 00:21Z: 3.43 was swept 0.18 → 0.14 (≈ 500 lots, one timestamp), filling our 0.18 bid.
+  - Through 00:28Z: further NO-taker prints at 0.22/0.19 on 3.43 and down to 0.04 on 3.435.
+
+  The "fair" was the mid of quotes being repriced in the same sweep, one tick stale. So the +6.5c "edge at fill" measured
+  that lag, not value. NEWLIST-002 explains who the taker was: in-gap insertions sit where the AAA print will land, and the
+  people trading them read AAA daily data that the engine does not have.
+- **Mechanism 2 (verified, PM script re-run): even with honest anchors, a linear chord on a survival tail is biased toward
+  0.5, so it bids the longshot.** 39 of 41 leave-one-out cases have P < 0.5. There the chord sits above a convex tail:
+  **+4.17c toward 0.5**, with |err| > 1.5c in 87% of them. Probit is not a fix:
+  - Its MAE is 2.22c, still above min_edge.
+  - Its bias changes sign by series: −2.16c on KXAAAGASW, +1.46c on KXCPI.
+
+  The PM's conclusion is correct: a one-change probit m1 would trade its own model noise.
+- **Guards did not bind, by construction.** The broker fills resting orders on this tick's prints *before* the strategy
+  acts, so the adverse-print pause can never protect the clip that the sweep fills. It worked only after the fill (the fair
+  jump paused the second clip).
+- **The PM got it right:** a Head of Research flag turned into a direct LOO test of the fair model across all 8 series that
+  same morning. The retirement cost ≈ $0.5 of settlement value, and the PM left the seat empty instead of filling it.
+- **Blacklist:** hash e56df1b020a45cd9 is in the graveyard; `new_bot.py` refuses it without `--parent`.
+- **Live bots with the same fair family:** P5-06 (`p5_ladder_band_maker`, probit between ≤ 2c anchors on KXFED/KXAAAGASM/KXCPI,
+  quoting fair ± 1.5c, 0 fills) and P7-02 (`p7_rt_wing_maker`, log-odds between tight KXRT anchors, 3 fills). Their anchors
+  are tighter than P8-05's, so the 2.2c probit number does not transfer to them. The test does transfer. Noted in both pods'
+  NOTES; no CRO action.
+- **The rule:** **an interpolated fair is a model. Measure its out-of-sample error before it trades: hide each anchor, rebuild
+  it from its neighbours, and compare. If the error is not well under your quoted edge, you have no fair.** Corollaries:
+  1. Anchors must be older than, and independent of, the rung they price. Never anchor a new strike on strikes listed with
+     it, or on any rung printing in the same minute: a sweep moves them together, and your fair lags by exactly your "edge".
+  2. Kalshi inserts strikes where the outcome is concentrated. An in-gap insertion is a signal that the informed side has
+     already arrived; a maker without that side's data feed should not quote it at all.
