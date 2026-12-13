@@ -328,3 +328,6 @@
   ORCL ORAC is still unresolved (16:09Z YES 68/82, last 76c).
 - Next shift: ORCL -> results + tally; NKE/KMX/ACN/BB fills: watch inventory on TARF (30 NO); index day 3 after 21:00Z (R3); W51 Monday candidates:
   max_settle_days mutant, model-run fade, memory-guard fix, and the new per-call round-robin strike selection (one change each).
+
+## 2026-12-13 Head of Research (research_daily 2026-12-13)
+- WEATHER-009: NWS hourly runs warm on lows (+1.0°F) and cold on highs (-1.5°F) vs settlement; the ladders price both. p2_wx_* bots reading the nws_ feed share that bias on both sides (P4-06 lesson). Check P2-06-family legs on KXLOWT cold tails.

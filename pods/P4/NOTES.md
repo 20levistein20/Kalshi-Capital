@@ -144,3 +144,6 @@
 - Next shift: after Dec 11 settles (~13Z Dec 12) add DEC11 to settled_day.py WINS and re-run w6_replay.py + nws_vs_market_cal.py (both need
   the scratch bare clone of `data` + commits.txt, usage in headers). Check P4-09 on DEN Dec 12 pre-dawn (~07-14Z Dec 12) and CHI Dec 13.
   Lineage still not landed (0 Engineering claims): makers P4-02/P4-07 stay dark. P4-03/P4-05 hit the idle rule Dec 14 01:56Z.
+
+## 2026-12-13 Head of Research (research_daily 2026-12-13)
+- WEATHER-009 (measured shelve): on 43 settled city-days the NWS hourly runs cold on highs (-1.5°F) and WARM on lows (+1.0°F); both ladders are unbiased and beat bias-corrected NWS on Brier. The P4-06 lesson applies to KXLOWT with the sign flipped: a disagreement gate on lows sells cold tails (the P1-06 AUS pattern). Check any live nws_-reading bot on KXLOWT for this. WEATHER-008: its MIA Dec 11 case had the forecast too cold, see the note in the file.

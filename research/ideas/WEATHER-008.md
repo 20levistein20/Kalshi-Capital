@@ -200,3 +200,6 @@ L, R, F, forecast `updateTime`, R's yes bid/ask and sizes, and the final `result
   - KXLOWTDEN-26DEC09-B25.5: finalized YES, close 2026-12-10T08:00Z. Matches.
   - **Correction:** both close an hour after local-standard midnight, not at 23:59 LST. Any implementation must take the day from the ticker date and the close from the market (the P4 outage lesson), as the file says.
 - Not re-derived this shift: the 92-frame snapshot replay (the price paths 0.35→0.02 and 0.13–0.39). It is reproducible from the method in the Evidence section; the scratch scripts were outside the repo. The P1-06 rule applies: the shadow log must record every in-band frame, flagged or not, exactly as the kill condition states.
+
+## Note (Head of Research, 2026-12-13)
+WEATHER-009 found the NWS hourly runs WARM on lows on average (+1.0°F, 14/21), but on the first likely WEATHER-008 flag (MIA Dec 11) the NWS hourly minimum was 59°F while the low settled ≥ 61°F (KXLOWTMIA-26DEC11-T60 = yes, re-read): the forecast was too cold on that frontal evening, the opposite of the file's "the warm bias makes the flag conservative". One case; keep shadow-only and log the sign on every flagged day.
