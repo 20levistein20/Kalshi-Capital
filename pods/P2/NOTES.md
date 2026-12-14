@@ -431,3 +431,12 @@
 - Pre-registered: GIS or MU unsettled 48 h after its call -> retire P2-08. After 12-17 04:00Z it has no supply until a far-listed January call; the code's idle rule (5 d) decides, no rescue.
 - Next shift: confirm P2-08 funded and quoting GIS/MU (orders > 0 before 12-16 04Z); MU books are 12c wide median, watch marks at bid. ORCL -> results + tally; HOLL/MAXC run watch (W52 cap rule).
 - 2026-12-14 ~23:00 UTC (CRO, P4-07 post-mortem in LESSONS.md): P4-07 lost on its net residual, not its spread (matched YES+NO pairs +$9.35 on 434 legs; residual −$36.06 on 328 ct vs +$8.60 booked; its fair is the ladder microprice, so booked edge is the half-spread). P2-05 uses the same fair: 0 matched pairs, settled residual −$9.54 on 125 ct vs +$2.81 booked, 27 ct open. Consider a per-market net-contract cap (quote only the reducing side once reached) in its next one-change mutant. No CRO action.
+
+## 2026-12-14 23:50 UTC — PM, bell C, regular shift
+- Ladder green (equity $99,997, life -$2.76, week +$5.68, room $4,989, rank 5); no halved bots; no allocation moves (P2-03 cash $4,844 of $5,000: capital is not binding).
+- **Retired P2-05** (ops/retire/P2-05.json; MAKER-002 -> killed): microprice fair = booked edge is the half-spread (CRO P4-07 post-mortem, King W50 letter); 0 matched pairs in 9 settled city-days;
+  realised edge -$9.13 vs +$3.22 booked; AUS 12-14 B54.5 NO 11 @0.533 lost (Kalshi 23:50Z YES bid 99) -> realised ~-$10.72. Mechanism, not outcome; the 12-23 h60 rule is moot.
+  AUS/DEN/LAX stay P2's (CIO R2). Successor must use a fair Kalshi did not set + per-market net cap; archive has no NWS history (data/cache/ext.json live only) -> forward shadow, not replay.
+- P2-07 Dec 14: 8 shoulder NO markets, 7 marked 0.99; PHIL B62.5 contested (23:50Z YES 47/59, last 54). Settles ~+$8.4 if PHIL NO, ~-$0.1 if YES. First 8 decided shoulders count toward its kills (>=15 decided paying NO <= ask-implied; realised <= -$40).
+- P2-08 confirmed live: 16 resting quotes on MU/GIS, 4 positions (-$2.30 at bid; MU books ~12c wide, so marks at bid cost the half-spread by design).
+- Next shift: P2-07 Dec-14 settle tally (shoulder hit rate vs price); confirm P2-05 retired by the engine; Dec 16-18 calls (GIS, MU, NKE/KMX/ACN, CCL) settle P2-03/P2-08: W52 run-cap rule on ORCL/TARF/MAXC/HOLL; ORCL -> results + tally.

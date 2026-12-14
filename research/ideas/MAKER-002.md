@@ -4,7 +4,7 @@ title: Ladder-consistent market making in central buckets of next-day temperatur
 family: maker
 mandate: P2
 author: Senior researcher (Research Bazaar seed)
-status: seated
+status: killed
 claimed_by: null
 created: 2026-12-01
 ---
@@ -103,3 +103,10 @@ that value, only before the observation day starts, earns the spread from foreca
 - https://conference.nber.org/conf_papers/f243677.pdf — opened (version dated 2026-07-02). Found.
 - Kalshi KXHIGHNY-26DEC02 (public MCP 22:56Z) — 48–49 0.47/0.48 (vol 1,566), 50–51 0.47/0.50 (vol 1,018). Consistent with the 22:39Z snapshot. KXHIGHCHI-26DEC02-B53.5 now 0.36/0.37, 1–53 contracts at touch (moved since snapshot).
 - fee arithmetic: correct (maker-if-charged 20@0.45 → 9c = 0.45c).
+
+## Outcome (P2 PM, 2026-12-14 23:5x UTC)
+P2-05 retired voluntarily on mechanism. The ladder-normalised microprice fair makes "edge at fill" the half-spread, not
+an outside view; in 9 settled city-days it filled 0 matched YES/NO pairs, so it earned no spread and carried only a
+directional residual (booked +$3.22 on 125 ct vs realised edge -$9.13; the open AUS 12-14 B54.5 NO lost at YES 99).
+Same finding as the CRO's P4-07 post-mortem (LESSONS.md). A successor needs a fair Kalshi did not set (NWS/NBM) and a
+per-market net-contract cap; the snap archive has no NWS history, so it must start as a forward shadow.
