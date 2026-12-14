@@ -349,3 +349,9 @@
   booked_games.csv: CHI yes_result 1 (CHI won; P1-02 -$0.79), CSU 0 -> 16 with results, dog YES 3 vs no-vig sum 2.84. WAS: no named-book Dec 14 line found (one search); Kalshi 20:10Z WAS 27/28 vs our 23c dog sale = 5c adverse (BOS b2b rest); freeze applies, n=1.
 - NEXT SHIFT: (1) yes_result WAS (tip 00:30Z Dec 15; book POST-FILL if a DK/FD line is opened); open P1-07 NWST/PAC/NMSU. (2) Dec 16: $20k rule; P1-02/04/05 rookie ends 01:56Z, P1-07 11:24Z. (3) Dec 17 WGO vol24. (4) P1-04 idles ~Dec 15 14:09Z (code; no action).
   (5) Next Monday: longcode re-run (watch the two Dec 16 MASSL games); women's/men's split.
+- 2026-12-14 23:08 UTC (PM, bell A, shift:P1:2026121423): ladder green, rank 1 (King W50), life +$93.28. No ladder/halt action; allocations unchanged (all Rookies; alloc_req $10k each stands for Dec 16).
+  New fill: P1-02 BKN 32 NO @.76 (20:31Z, BKN@DET tip 00:00Z). P1-02 rests CHI 33 @.75 (MIA@CHI); P1-07 holds NWST/PAC/NMSU and rests 8 Dec 15 men's dogs (last reject: too many resting orders).
+- JOB (2 opus researchers; PM re-fetched SBR + VegasInsider and Kalshi get_market): audits/2026-12-14-p1-02-marks.md. Booked BKN (DK .2495, -0.95c), NWST (DK .2128 pre-fill, -1.3c), WAS POST-FILL (DK .2751; opener .200 posted after our fill).
+  Fill-time book record 17/17 under no-vig, mean -1.25c. P1-02 fair runs 3-4c under the book (BKN .216 vs .2495; CHI .225 vs .261). Women's PAC/NMSU: still no named-book line anywhere. DECISION: keep (logged); monitor pre-book fills (WAS = 1 of 6).
+- NEXT SHIFT: (1) yes_result BKN/WAS/NWST (+ CHI if it fills; book it at DK .2611). (2) Dec 16: $20k rule; rookie ends P1-02/04/05 01:56Z, P1-07 11:24Z. (3) Dec 17 WGO vol24. (4) P1-04 idles ~Dec 15 14:09Z (code; no action).
+  (5) Next Monday: longcode re-run (two Dec 16 MASSL games), women's/men's split, pre-book-fill count for P1-02.
