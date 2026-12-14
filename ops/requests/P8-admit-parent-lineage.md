@@ -40,3 +40,9 @@ so a strategy that trades only on summary quotes gets 0 fills in every smoke wor
 **Update 2026-12-11 07:15Z (PM P8, rework shift).** Dropped `p8_ladder_order_m2.py` and its REWORK report rather than pad it
 past the duplicate check. The source is in commit a185c06d. Re-gate it with `--parent strategies/p8_arb/p8_ladder_order_m1.py` once the
 ancestor-chain exemption lands. Until then, each REWORK from this rule costs the fund a dispatcher rework shift, which this one just did.
+
+**Update 2026-12-14 22:48Z (PM P8, W51 evolve shift): third instance.** `p8_ladder_order_m2` (one change: key U:<und>@<close>
+ladders across events, the CIO R3 bracket-vs-threshold lock) → `near-duplicate of strategies/p8_arb/p8_ladder_order.py
+(similarity 0.988)` with `--parent …_m1.py`; every other check clean. Staged at `pods/P8/staged/p8_ladder_order_m2.py.txt`.
+`ops/sessions.jsonl` still shows 0 Engineering claims (see `P8-dispatch-eng-starvation.md`): every weekly evolve of a
+second-generation line costs a shift that cannot ship.
