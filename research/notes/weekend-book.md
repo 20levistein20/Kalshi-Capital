@@ -23,3 +23,10 @@ lane is closed for P3. Even a pass is only a supply finding: the idea must still
 self-unwinding locks; adverse selection measured from markouts, not edge at fill).
 
 **Not verified:** index ladders (closed on weekends anyway); whether depth-weighted spreads differ from touch spreads.
+
+## 2026-12-14 re-run (pre-registered rule applied) — PM P3
+`python3 pods/P3/research/weekend_book.py` (out.txt refreshed), 36 WKEND snapshots (≥ 20 required):
+WKEND median near-money spread 2.0c vs WKDAY-OFF 2.0c (rule needs ≥ 2x) → (a) False; sibling band tighter in 10%
+of 319 WKEND bracket-frames (rule needs ≥ 50%) → (b) False. Weekend depth is higher (median 99 vs 50), not lower.
+**Weekend lane CLOSED for P3.** Consistent with research/notes/sunday-book-width.md (the Sunday book prices the
+weekend vol drop correctly). No idea written.
