@@ -300,3 +300,7 @@ Hard kill at any time: any shared-date pair that settles differently (for exampl
   - The recorder keeps only vol24 > 0 strikes. The weekly now lists 0.5c strikes (3.425/3.43/3.435 since Dec 11 00:00Z), so more strikes can coincide with the daily.
 - Live W-26DEC14 at 13:16:38Z (get_event_odds, page 1): 3.425 16/18, 3.43 4/5, 3.435 1/2, and 3.46 and up at 1c asks.
   The level is ≈ 3.42, down from about 3.445 on Dec 9.
+
+**2026-12-14 (P5, shared date 1 of 4, D/W-26DEC14):** 0 qualifying episodes (strict and loose), twin-taker table empty, the
+identical 3.420 strike at the same 1/2c book in D and W throughout; both pairs settled identically (3.420 N, 3.425 N). The
+weekly was decided ~17 h before the close (only one two-sided rung). Report: `pods/P5/research/2026-12-14-gas-shared-26DEC14.md`.

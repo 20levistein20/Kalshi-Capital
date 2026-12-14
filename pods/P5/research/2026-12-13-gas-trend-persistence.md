@@ -287,3 +287,15 @@ daily changes Dec 7->14 (c): -2.00 +0.50 +0.00 -1.00 -2.00 -1.00 -0.50
    last 4 wk rate -1.402c/d x phi 1.00: mean 3.1792
 ```
 Note on §7: the "realised" Dec 14 value is the live, unsettled D bracket. Re-score after Dec 14 15:00Z.
+
+### R1 — Mon Dec 14 (PM, public get_market / get_event_odds, fetched 2026-12-14T21:29Z)
+- X0 = 3.4175: KXAAAGASD-26DEC14 3.4100 Y, 3.4150 Y, 3.4200 N, 3.4250 N (all `finalized`), so (3.415, 3.420]. Weekly W-26DEC14
+  settled 3.4200 N / 3.4250 N (3.4000 sat at 99c bid at the close). r = (3.4175 − 3.51)/14 = −0.661c/day (same as R0: the
+  Dec 14 anchor R0 used was the live D bracket, which is where it settled).
+- **M-26DEC31** (h = 17, fair B N(3.3195, 9.77c)): 3.20 78/79 (1927.52/4217), mid 0.785, fair B 0.889 · **3.30 26/27
+  (2038/2000), mid 0.265, fair B 0.579** · 3.400 6/7 (1540/4747), mid 0.065, fair B 0.205. Ladder 50% level (linear) 3.255.
+  M-3.30 fell 4.5c since R0 (0.310 → 0.265): the market moved away from fair B.
+- **W-26DEC21** (h = 7, fair B N(3.3772, 6.27c)): 3.3600 15/16 (2000/1029), mid 0.155, fair B 0.608 · 3.3800 9/10, mid 0.095,
+  fair B 0.482 · 3.4000 6/7, mid 0.065, fair B 0.358. Strikes ≥ 3.42 at 1/2c. The 50% level is below 3.36 (page 1 of the
+  event ends at 3.36; lower strikes not read this shift), so the W ladder and fair B already disagree by > 2 sd on the
+  Dec 21 number: the market prices a faster fall than −0.66c/day. Dec 21 settles it.

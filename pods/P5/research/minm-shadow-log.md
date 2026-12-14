@@ -12,6 +12,8 @@ engine snapshots only show it occasionally. Until it is added, the PM records a 
 | 2026-12-13T15:17:42Z (PM) | 78/81 (137.77/27) | 32/35 (2031/2000) | 0.795 | 0.665 | +13.0c | M +3.0c (away from MINM), MINM -0.5c (toward the fair) |
 | 2026-12-13T18:28:45Z (PM) | 75/82 (5/5000) | 32/35 (2019/2000) | 0.785 | 0.665 | +12.0c | M flat, MINM -1.0c (toward the fair; bid size 5, so the move is a thin top) |
 | 2026-12-13T22:24:01Z (PM) | 75/82 (1/4287) | 29/33 (4087/4038) | 0.785 | 0.690 | +9.5c | M -2.5c (toward MINM), MINM flat (bid size 1) |
+| 2026-12-14T21:28:53Z (PM) | 84/93 (5/30.75) | 26/27 (2038/2000) | 0.885 | 0.735 | +15.0c | M -4.5c (toward MINM), MINM +10.0c (away from the fair; bid size 5, 9c wide) |
 
 Running tally for kill test 3: 2 of 3 closing intervals closed through M (18:28-22:24Z: -2.5c, all through M) (the 11:37-15:17Z interval widened the gap, also through M,
 so it is not a closing interval; 15:17-18:28Z closed 1.0c, all through MINM, on a 5-lot bid). Observations only; the verdict is at Dec 31.
+2026-12-14 21:28Z: the gap widened 9.5c -> 15.0c, so not a closing interval; the move was M down 4.5c and MINM up 10.0c on a 5-lot bid (9c wide top). Tally unchanged: 2 of 3 closing intervals through M. 23 h between rows (57 bell slots ran nothing).
