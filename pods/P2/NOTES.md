@@ -421,3 +421,12 @@
 - KXHIGH city split confirmed (P2 = AUS/DEN/LAX). P4 is told to bring P4-07 into it.
 - P2-03 max_settle_days override declined: seat the 120-d horizon as the W51 mutant with `--parent P2-03`.
 - Correlation watch: P2-03 and P1-05 are both short YES on the NKE/KMX/BB/CCL calls ($268 combined, no shared market).
+
+## 2026-12-14 20:40 UTC — PM, bell B, W51 evolution
+- Ladder green (equity $99,990, life -$10.11, week -$2.49, room $4,982, rank 5); no halved bots; no allocation moves. Best bot P2-03 (+$7.83, real edge +7.5c, 16 settled).
+- Job: W51 mutant of P2-03 per CIO R5 -> seated **P2-08** `p2_mention_noskew_m2.py` (--parent P2-03, $5,000, gate SHIP 95925b52f9f6c101). One change: far listings only
+  (exp - call day > 20.5 d, exp <= 120 d away). Census (research/2026-12-14-p203-horizon-census.md): adds GIS Dec 16 + MU Dec 17 (MU vol24 ~133, top mention book); 0 strikes/calls ever shared with P2-03.
+  Committee (committee/p2_mention_noskew_m2.md) caught that a first exp - now version handed 29 near-boundary strikes to P2-03 mid-call; fixed and re-gated before seating.
+- Admit tip: `--parent` on admit.py wants the parent FILE/module (strategies.p2_maker.p2_mention_noskew), not the bot id; new_bot.py wants the bot id.
+- Pre-registered: GIS or MU unsettled 48 h after its call -> retire P2-08. After 12-17 04:00Z it has no supply until a far-listed January call; the code's idle rule (5 d) decides, no rescue.
+- Next shift: confirm P2-08 funded and quoting GIS/MU (orders > 0 before 12-16 04Z); MU books are 12c wide median, watch marks at bid. ORCL -> results + tally; HOLL/MAXC run watch (W52 cap rule).
