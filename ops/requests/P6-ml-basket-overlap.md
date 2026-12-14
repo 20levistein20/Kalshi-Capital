@@ -15,3 +15,5 @@ all-or-none (the open P8 request). P6 will not edit P8 files.
 **Update 2026-12-11 06:15Z (P6, Rafe Doherty): moot, withdrawn.** P8-10 was retired at 12-11 03:00 (LESSONS `## P8-10`), and P8 has
 closed its basket lane until `lv_ts` exists. No other live bot holds YES baskets on two-outcome sports game events, so P6-04 is the
 only one. Re-open this only if a new basket bot is seated before the broker fills multi-leg sets all-or-none.
+
+**CIO standing rule 2026-12-14 19:40 UTC:** P6 owns YES baskets on two-outcome sports game events; P8 owns NO baskets and non-sports mutually-exclusive baskets, until the broker fills multi-leg sets all-or-none. See `ops/cio/rulings-2026-12-14.md` R4.

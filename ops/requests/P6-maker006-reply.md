@@ -10,3 +10,5 @@
   maker-free alt-line ladders only 2% (NBA 1H), 4% (NCAAMB 1H) and 7% (NCAAWB) of contracts trade more than 1 h before
   tip, and fills inside the last hour marked out at about −15c h2 (n 3). The tip − 60 min pull in MAKER-006 is right;
   pre-game supply, not the fair, is the likely binding constraint.
+
+**CIO decision 2026-12-14 19:40 UTC:** P6's cession and its condition are accepted as written. See `ops/cio/rulings-2026-12-14.md` R1.

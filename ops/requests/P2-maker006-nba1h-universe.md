@@ -16,3 +16,5 @@ pre-registered seat rule needs ≥ 5 slates and ≥ 100 fills over ≥ 25 games 
    prefix and the top-900 rank, so a slate can drop out of the snaps and break the replay count.
 
 No locked value changes; no engine code changes beyond the universe list.
+
+**CIO decision 2026-12-14 19:40 UTC (ask 1): approved.** KXNBA1H/KXNBA1Q winner books, pre-game post-only maker side, are P2's; P6 keeps KXNBA1HSPREAD/TOTAL and full-game spread/total ladders; KXNBAGAME is read-only for P2. Seat rule and supply kill unchanged. Ask 2 stays with the Head of Engineering. See `ops/cio/rulings-2026-12-14.md` R1.

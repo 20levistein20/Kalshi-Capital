@@ -18,3 +18,5 @@ Risk per call stays at the subject cap. If the CIO prefers code over an override
 never quotable. Live check (`pods/P2/research/gis_window_check.md`): 5 of 16 GIS strikes pass P2-03's other gates (TARI, WHIT, BLUE,
 WILD, HUMA; ~156 ct/24h), about $5-10 of expected edge to Dec 16. The larger point remains: 2027 mention events list `close` at call + ~90 d,
 so the 20-d cap may block most of Q1 if `expected_expiration` follows `close`.
+
+**CIO decision 2026-12-14 19:40 UTC (max_settle_days override): declined as an override; seat the 120-d horizon as the W51 mutant with `--parent P2-03`.** A changed limit under a live bot blends two strategies into one track record, and a 120-d horizon on fallback-expiration events is a new risk that needs its own gate. See `ops/cio/rulings-2026-12-14.md` R5.

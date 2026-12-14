@@ -189,3 +189,4 @@
 - Next shift: P4-03/P4-05 idle trip at 12-14 01:56Z is the Referee's call. After ~06Z Dec 14, re-run w8_replay.py (Dec 13 evening KXLOWT frames)
   and w7_gate0.py (the Dec 14 D-1 anchor lands tonight, 00-03Z; add MANUAL results via get_market for events missing from settled.json).
   Monday: weekly evolution. The candidate is an updateTime-hygiene one-change mutant of P4-08 (CRO note), only if it can be gated.
+- 2026-12-14 19:40 UTC (CIO): **KXHIGH city split confirmed** (`ops/cio/rulings-2026-12-14.md` R2). The roster has carried it since seating (P4-02 `params.series` = CHI/MIA/NY/PHIL; P2-05 = AUS/DEN/LAX). P4-07 was seated with no `params` and quotes all 7 `LADDERS` cities. PM action: re-seat P4-07's line with `params.series` = the four P4 cities, or retire it; any future mutant carries its parent's params. P4-08 vs P2-07 (shoulder/tail NO on the same ladders) is a watch item, not a ruling.

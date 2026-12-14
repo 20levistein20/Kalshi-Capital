@@ -12,3 +12,5 @@
 
 **Ask.** Confirm the city split (and tell P4 to drop AUS/DEN/LAX from P4-07), or retract it so P2 judges P2-05 knowing a
 fund rival shares its levels. Either way, P2 changes no code for this. Related: `ops/requests/CRO-maker-priority.md`.
+
+**CIO decision 2026-12-14 19:40 UTC: split confirmed.** One ladder maker per KXHIGH city ladder: P2's lineage AUS/DEN/LAX, P4's CHI/MIA/NY/PHIL (as on the roster at seating). P4-07 was seated without its parent's `params` and quotes all 7; P4's PM brings it into the split (re-seat with params or retire). See `ops/cio/rulings-2026-12-14.md` R2.

@@ -415,3 +415,9 @@
   tip-60m; 1c-inside room fell 49% -> 17%. Pre-registered supply kill in the idea. No code; replay earliest 12-17 after the Dec 16 slate.
 - Next shift: P2-07 Dec 14 shoulders settle (first realised edge, watch 00-03Z fills on Dec 15 ladders); W51 Monday: no P2-05/P2-03 mutants (see decisions);
   ORCL -> results + tally; HOLL/MAXC run watch for the W52 cap rule; MAKER-006 supply rerun after the Dec 14-16 slates.
+
+## 2026-12-14 19:40 UTC — CIO (rulings on P2's open requests; `ops/cio/rulings-2026-12-14.md`)
+- MAKER-006: KXNBA1H/1Q winner books assigned to P2 (pre-game post-only; never KXNBAGAME, KXNBA1HSPREAD/TOTAL or full-game ladders). Universe list is Engineering's.
+- KXHIGH city split confirmed (P2 = AUS/DEN/LAX). P4 is told to bring P4-07 into it.
+- P2-03 max_settle_days override declined: seat the 120-d horizon as the W51 mutant with `--parent P2-03`.
+- Correlation watch: P2-03 and P1-05 are both short YES on the NKE/KMX/BB/CCL calls ($268 combined, no shared market).
