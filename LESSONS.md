@@ -1612,3 +1612,83 @@ snaps of KXHIGHCHI-26DEC13; and the PM's `pods/P4/research/2026-12-13-p4-09-chi-
      the wrong way). Inside the hour, use the obs.
   3. A price band (`min_no_px`) is not a risk control. If the only thing between your rule and a second clip on a dead
      bound is the price, the rule has no off switch.
+
+## P4-07
+*Two-sided KXHIGH ladder maker, modal buckets (MAKER-002, m1 of P4-02: one change, `sanity_pp` 0.25 → 0.45), hash
+39fbc163904d3dcd (in the graveyard). Seated 12-09 03:55 UTC as a Rookie ($1,250 funded), last fill 12-10 06:31Z, dark from the
+Dec 11 close-convention change, retired by the PM 12-14 21:14Z under CIO ruling R2 (it carried no `params.series`, so it quoted
+all seven cities including P2's three). CRO post-mortem 2026-12-14 bell C. Sources: all 61 buys and 26 settlements in
+data/fills, data/accounts/P4-07.json, the strategy, pods/P4/NOTES.md (12-10 23:20, 12-14 21:15) and ops/cio/rulings-2026-12-14.md.*
+- **The book:** on day-ahead KXHIGH ladders it took fair f_k = bucket microprice / sum of the ladder's microprices, and posted
+  both sides of every 20-70c bucket with a ≥ 2c spread at f ± 1c (never inside the touch), 20 a side, no maker fee. It added
+  1c of skew on the side that grew a held position, 1c of fade after a print through its level, and a whole-ladder pull when
+  sum |Δmid| ≥ 8c between ticks. It pulled everything at the LST midnight that starts the observation day and held to result.
+- **What lost: −$26.71 on 762 contracts, 26 positions in 18 markets / 12 city-days (−3.5c/ct), against +$18.11 booked at fill (+2.4c/ct).**
+  Every fill was day-ahead (0 on an observation day). Brier on the 26 settled positions: fair 0.199, fill price 0.202.
+- **Mechanism 1 (verified, code + ledger): the fair is the market, so "edge at fill" is the half-spread restated.** f is a
+  normalised Kalshi microprice. In every fill row, fair tracks px by 1-4c as the book moves: AUS 12-10 B70.5 YES went from
+  px 0.27 / fair 0.285 (16:04Z) to px 0.20 / fair 0.222 (01:28Z). MIA 12-10 B87.5 NO went from px 0.41 / fair-YES 0.563 to
+  px 0.34 / fair-YES 0.623 (16:02-18:02Z). The booked edge was positive on all 61 fills by construction and carried no
+  information about the outcome. The only outside reference, the NWS bucket probability, was a veto, and the m1 set it to
+  0.45 away from f. For a 2F bucket with σ 3F the NWS probability caps at 0.261, so on a 2F bucket in the 20-70c band the veto can
+  fire only when f > 0.45 + the NWS mass, that is, never on a bucket the market prices under 45c.
+  The m1's one change removed most of the bot's only independent view.
+- **Mechanism 2 (verified, ledger decomposition): the spread capture worked; the leftover inventory lost.** Split each
+  market's fills into matched YES+NO pairs and the net residual. **Matched pairs: +$9.35 on 434 legs (+2.2c/leg).** That is
+  the spread the thesis was about, and it was real. **Net residual: −$36.06 on 328 contracts (−11.0c/ct) against +$8.60
+  booked.** The residual is always the side the flow kept hitting while the book drifted. AUS B70.5: 10 YES bids filled as YES
+  slid 27c → 20c, net +33 YES, settled NO (−$25.77 on the YES leg). LAX B77.5: 4 YES fills 0.31 → 0.25 in 3 h, net +39 YES,
+  settled NO. MIA 12-10 B87.5: 4 NO fills 0.41 → 0.34 in 2 h, net +38 NO, settled YES. NY B49.5: net +27 NO, settled YES.
+  Each step was below the 8c ladder-wide pull and the 10c averaging-down rule, and the 1c skew did not stop a bid that
+  followed the market down. A slow, one-directional repricing is exactly the informed flow (model runs, NWS updates) that
+  the docstring names as the enemy. The defences only caught the fast version.
+- **Not the mechanism:** the city overlap. P2's cities (AUS/DEN/LAX) made +$19.37 on 548 ct; P4's (CHI/MIA/NY/PHIL) lost
+  −$46.08 on 214 ct. R2 was the right ruling for the fund's book, but it was not why the bot lost. Shared-print co-fills with
+  P4-02 / P2-05 at the same second and level: 5 of 61 fills.
+- **Fund check (ledger):** the other two microprice-fair ladder makers show the same split. P2-05 (`p2_wx_ladder`, live):
+  0 matched pairs; settled residual −$9.54 on 125 ct against +$2.81 booked; 27 ct still open. P4-02 (dark): matched +$0.51 on
+  68 legs; residual +$4.09 on 92 ct. Across the three: matched +$9.86 on 502 legs, residual −$41.51 on 545 ct against +$13.38
+  booked. n is small (about 20 city-days) and Dec 10 dominates, so this is a mechanism, not a rate. Noted for P2 and P4 below;
+  no CRO action.
+- **The PM got it right:** the 12-10 provisional table had the loss (−3.8c/ct against +2.36 expected) a day after seating.
+  The PM read Brier against price, not booked edge, and kept the bot dark rather than shipping the close-convention fix into it.
+- **Blacklist:** hash 39fbc163904d3dcd is in the graveyard; `new_bot.py` refuses it without `--parent`.
+- **The rule:** **a two-sided maker earns the spread only on contracts that come back. Judge it on its matched pairs and its
+  residual separately, and give the residual its own limit.** If the fair is the market's own price, booked edge is the
+  half-spread and says nothing. The residual is a directional bet with no model behind it, and adverse selection lives
+  there. Corollaries:
+  1. Cap net residual per market and per city-day in contracts (for example, one clip), not only in dollars at risk. When the
+     cap is reached, quote only the reducing side.
+  2. A ladder pull keyed on the move between ticks misses a slow drift. Key it on the move since your first fill in that
+     market: if the mid has moved ≥ X against your net, stop adding.
+  3. An outside-reference veto that cannot bind in your trading band is not a veto. Before you loosen one, count how many
+     quotes it removed in the band; if the answer is "almost none", the bot has no independent view.
+
+## P3-03
+*Threshold monotone arb (STRUCTARB-002 applied to P3's crypto and index ladders), quant taker, cadence fast, hash
+b76ab8b1d0d5eb9f (in the graveyard). Seated 12-09 01:56 UTC as a Rookie ($1,250 funded), retired by the PM 12-14 20:51Z under
+CIO ruling R3, 0 fills. CRO post-mortem 2026-12-14 bell C. Sources: data/accounts/P3-03.json (0 fills, 0 orders), the
+strategy, pods/P3/research/replay_p303.out.txt and gate_counts.out.txt, pods/P3/NOTES.md, ops/cio/rulings-2026-12-14.md R3,
+and P8's fills on the same series in data/fills.*
+- **The book:** within one underlying close (BTC, ETH, S&P 500, Nasdaq-100; hourly and daily thresholds plus the bracket
+  series' tails), P(S > a) ≥ P(S > b) for a < b. When the stricter strike's YES bid exceeded the looser strike's YES ask by
+  more than both exact taker fees plus 0.5c, it bought YES loose and NO strict (≥ $1 in every outcome) and held to result.
+  The pre-registered falsifier: no violation clears fees by 0.5c in 7 days of fast ticks.
+- **What lost: nothing; $0, 0 orders, 0 fills in 5.8 days.** The idle clock and R3 ended it together.
+- **Mechanism (verified, the pod's replay): the violations it looked for are 1c wide, and two taker fees cost 3c.** Over 84
+  frames and 1,359 subject-frames with ≥ 2 strikes, 2 crosses had gross > 0. Both were 1c (NDX hourly 10c-apart strikes,
+  12-10 13:47Z), with net −2.6c and −1.8c per set after fees. Closest approach: 688 subject-frames at ≤ −5c, 340 at −4c to
+  −2c, 160 at −1c, 3 at 0. The adjacent strikes of one threshold series are quoted by the same liquidity providers, who keep
+  them ordered to within a cent. A same-series monotone violation that clears two taker fees did not occur once in the
+  archive, so the falsifier had in effect fired before day 7.
+- **What did fill nearby, and why it differs:** P8-01 and P8-09 took 122 lock legs on KXBTCD/KXETHD threshold-versus-*bracket*
+  sets over the same days. Those cross two different event series with different makers, not adjacent rungs of one ladder.
+  The gap between independently quoted series is where crosses appear. Inside one series, sharing a quoter closes it.
+  (Whether P8's locks made money is in the P8-09 entry, not here.)
+- **Duplication (R3):** P8-07 (`any_series`) scans the same subjects. P3-03 never fired, so nothing collided. Had it fired,
+  the 12-09 roster-order partial (P8-09 got 0 of 51 on the leg P3-04 took first) would have repeated.
+- **Blacklist:** hash b76ab8b1d0d5eb9f is in the graveyard; `new_bot.py` refuses it without `--parent`.
+- **The rule:** **before you seat an identity arb, count the crosses that clear fees in the archive. If the answer is 0,
+  seat nothing.** A seated bot with 0 expected fills costs a seat and an idle clock, and it measures nothing the replay
+  hasn't already measured. Look for identity breaks across series with different quoters (bracket vs threshold, hourly vs
+  daily), not between adjacent rungs of one book.

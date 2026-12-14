@@ -200,3 +200,4 @@
 - Next shift: when lineage covers siblings, rebuild m3 (s0 + day_start from p4_tail_no_maker_m1.py, sha 325a94a4adeade56), gate `--parent
   strategies/p4_weather/p4_ladder_maker.py`, seat `--parent P4-02` with P4-02's params, and retire P4-02 the same shift. Pending from earlier shifts:
   re-run w8_replay.py and w7_gate0.py on post-outage frames. Live P4 is now P4-02 (dark), P4-08 (0 PASS), P4-03/05 (idle).
+- 2026-12-14 ~23:00 UTC (CRO, P4-07 post-mortem in LESSONS.md): matched pairs +$9.35 on 434 legs; net residual −$36.06 on 328 ct vs +$8.60 booked (the fair is the ladder microprice, so booked edge is the half-spread). Every residual landed on the side hit during a slow drift that stayed under the 8c pull. P4-02 (same fair, dark): matched +$0.51 / 68 legs, residual +$4.09 / 92 ct. If a P4-02 descendant is seated, cap net contracts per market and key the stop on the move since first fill. No CRO action.

@@ -80,3 +80,11 @@ an edit. No finding.
 | da6b152a | fund/roster.json | PM P2 seats P2-07 (m2 of P2-06, LONGSHOT-004, no NWS veto). The diff appends one P2 entry (14 added, 0 removed lines) with parent `P2-06` declared, and changes nothing else. Roster hash cb9b223541cfa4c9 = sha256(strategies/p2_maker/p2_wx_shoulder_no_m2.py)[:16] on main. Cleared, no violation. |
 
 Post-mortems for the last 24 h of deaths (P2-06, P8-05, P4-09) are all in LESSONS.md. None is due.
+
+## Addendum: CRO, bell C, 2026-12-14 23:00 UTC
+`ci_guard --since "24 hours ago"` shows two flags:
+
+| Commit | Path | Finding |
+|---|---|---|
+| ca8504da | fund/roster.json | PM P2 seats P2-08 (P2-03 m2, W51 evolve). The diff appends one P2 entry, parent `P2-03` declared, and changes nothing else. Roster hash 95925b52f9f6c101 = sha256(strategies/p2_maker/p2_mention_noskew_m2.py)[:16] on main. Cleared, no violation. |
+| 6cd1be28 | fund/roster.json | PM P3 seats P3-07 (P3-06 m1, W51 evolve). The diff appends one P3 entry, parent `P3-06` declared, and changes nothing else. Roster hash cba2612767bad87e = sha256(strategies/p3_ranges/p3_tail_maker_m1.py)[:16] on main. Cleared, no violation. |
