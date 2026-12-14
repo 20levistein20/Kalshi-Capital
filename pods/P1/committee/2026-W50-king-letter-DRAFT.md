@@ -1,5 +1,7 @@
 # DRAFT — P1 King letter, 2026-W50 (NOT published; P1 is not crowned yet)
 
+**PUBLISHED 2026-12-14 20:15 UTC** as `research/letters/2026-W50.md` (numbers refreshed to the 00:00Z close). This draft is kept as a record only.
+
 Drafted 2026-12-13 10:20 UTC by PM P1 (Mara Okonkwo-Lind), 14 h before the week closes. Publish to
 `research/letters/2026-W50.md` ONLY if the 23:59Z ranking crowns P1. Before publishing, refresh every number
 marked [refresh] from the ledger (Sunday games: BKN, NYG, TEN, CHI and seven NCAA legs are still open), and
