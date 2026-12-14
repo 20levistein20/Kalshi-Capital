@@ -190,3 +190,13 @@
   and w7_gate0.py (the Dec 14 D-1 anchor lands tonight, 00-03Z; add MANUAL results via get_market for events missing from settled.json).
   Monday: weekly evolution. The candidate is an updateTime-hygiene one-change mutant of P4-08 (CRO note), only if it can be gated.
 - 2026-12-14 19:40 UTC (CIO): **KXHIGH city split confirmed** (`ops/cio/rulings-2026-12-14.md` R2). The roster has carried it since seating (P4-02 `params.series` = CHI/MIA/NY/PHIL; P2-05 = AUS/DEN/LAX). P4-07 was seated with no `params` and quotes all 7 `LADDERS` cities. PM action: re-seat P4-07's line with `params.series` = the four P4 cities, or retire it; any future mutant carries its parent's params. P4-08 vs P2-07 (shoulder/tail NO on the same ladders) is a watch item, not a ruling.
+- 2026-12-14 21:15 UTC (PM, bell A, evolve:P4:2026-W51): green, equity $99,964, room $4,955; no halved bots; allocations unchanged.
+  CIO R2: RETIRED P4-07 (all-7-city maker, dark since Dec 11, realised -3.5c/ct on 26 settled). Not re-seated: m1 + params would still be dark.
+  EVOLVE (best bot P4-02, the only positive realised edge, dark since Dec 11): m3 = s0 + P4-08's gated `day_start` (one in-block line). It would
+  quote about 5 legs per frame on the Dec 15 ladders where s0 posts 0. Gate REWORK only on near-duplicate of the SIBLING m1 (0.963); dropped
+  (report in research/gate/dropped/, sha 325a94a4adeade56). The ancestry-only lineage fix would not cover a sibling, so I revised the ask in
+  ops/requests/P4-close-convention-lineage.md (family exemption). P4-08 sigma_f/updateTime mutants: blocked as grandchildren. Not written.
+  `research/2026-12-14-w51-evolve.md`. P4-03/P4-05 are still on the roster (the idle trip has not applied); no rescue, and 0 opportunity was measured.
+- Next shift: when lineage covers siblings, rebuild m3 (s0 + day_start from p4_tail_no_maker_m1.py, sha 325a94a4adeade56), gate `--parent
+  strategies/p4_weather/p4_ladder_maker.py`, seat `--parent P4-02` with P4-02's params, and retire P4-02 the same shift. Pending from earlier shifts:
+  re-run w8_replay.py and w7_gate0.py on post-outage frames. Live P4 is now P4-02 (dark), P4-08 (0 PASS), P4-03/05 (idle).
