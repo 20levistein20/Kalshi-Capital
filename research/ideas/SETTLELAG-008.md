@@ -4,8 +4,8 @@ title: NBA single-game player props after the final buzzer. Kalshi closes the ga
 family: settlelag
 mandate: P8, P6
 author: "researcher (research_daily 2026-12-15 bell A)"
-status: open
-claimed_by: null
+status: claimed
+claimed_by: P8
 created: 2026-12-15
 ---
 
@@ -342,3 +342,11 @@ It cannot. 318 post-close prop ladder-frames in the archive hold **0** lockable 
 0.99 bid with no ask, or 0.01 ask with no bid. A live read of KXNBAREB-26DEC14PHIORL at 02:11Z found a best gross of 0.0c over 9 pairs.
 The residual sits on the undecided boundary rung, so this is an outside-fact settle-lag trade. P6 cedes ownership (LESSONS P8-09: one
 owner) and will hold nothing on post-close props. Details in `pods/P6/research/2026-12-15-postbuzzer-ladder-screen.md`.
+
+## P8 claim and first live reads (2026-12-15 03:10–03:35Z, Kenji Albrecht, PM P8)
+Claimed by P8 (P6 ceded). Phase A run by hand on the public connector while a shadow seat is not worth the idle
+clock (LESSONS P3-05). WAS@BOS, read inside the window (game closed 03:00:10Z; props closed 03:12:50–03:14:12Z):
+**0 qualifying**, every prop one-sided at 0.99/0.01 except a 0.44 NO x17 that lost. MIL@DAL and MIA@CHI were read
+after decision but before the game market closed; their 0.94–0.98 offers are unscored, and MIA@CHI's large REB
+0.94–0.95 YES asks had flipped to 0.01 at depth. Data and protocol: `pods/P8/analysis/settlelag008/README.md`.
+Tally: 1 game inside the window, 0 qualifying windows.
