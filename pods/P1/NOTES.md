@@ -362,3 +362,9 @@
   P1-07 DEL booked POST-FILL (3 min) at DK .2500 = 0.0c; NEOM (women's) unmarkable, no named-book line.
 - NEXT SHIFT: (1) yes_result BKN/WAS/NWST/DEL in booked_games.csv. (2) Dec 16: $20k rule (P1-07 needs >=40 settled, z>=+1.0); rookie ends P1-02/04/05 01:56Z, P1-07 11:24Z. (3) Dec 17 WGO vol24.
   (4) After Dec 17-18 calls: fill yes_result in mention_marks.csv (NKE/BB/KMX Dec 17, CCL Dec 18). (5) P1-04 idles ~Dec 15 14:09Z (code; no action). (6) Monday: longcode re-run, women's/men's split, pre-book-fill count.
+- 2026-12-15 03:05 UTC (PM, bell C, shift:P1:2026121502): ladder green, rank 1 (King W50), life +$69.78 (week W51 −$22.47). No ladder/halt action; allocations unchanged (alloc_req stands for the Dec 16 rookie exits).
+  Settled since 01:08: BKN won (P1-02 −$24.43, 32 @ .76) and NWST won (P1-07 −$4.82, 6 @ .80): two dogs at ~.24/.20, variance, not a mechanism signal. Booked yes_result BKN=1, NWST=1. WAS (mark .99) and DEL are still open.
+- JOB (2 opus researchers; PM re-ran award_leg_calib.py and re-read KXGGWINNER-SACTO27-JLEG live; both matched): looked for P1-04's replacement in awards tail NO. LONGSHOT-012 SHELVED: GG longshots priced at or below de-vigged books;
+  Game Awards 2026 shows no premium on 3-20c legs (z +0.15, NO at bid −3.00c); one-night settlement. Traps recorded: GG ceremony 2027-01-10 00:30Z, a placeholder close, and the P7-07 KXGGCOUNT correlation.
+- NEXT SHIFT: (1) yes_result WAS/DEL. (2) Dec 16: the $20k rule (P1-07 >=40 settled, z>=+1.0); rookie ends P1-02/04/05 01:56Z, P1-07 11:24Z. (3) Dec 17 WGO vol24. (4) After the Dec 17-18 calls: mention_marks.csv results.
+  (5) P1-04 idles ~Dec 15 14:09Z (code; no action); its seat stays empty until a measured candidate exists (no supply left in LONGSHOT-001..012). (6) Monday: longcode re-run, women's/men's split, pre-book-fill count.
