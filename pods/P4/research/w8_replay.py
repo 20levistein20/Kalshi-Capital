@@ -31,6 +31,15 @@
 #        --L=rt (default, the brief): L = routine-METAR minimum.  --L=a2 (the WEATHER-008 file / p4_low_floor): L = the
 #        2nd-lowest QC-passed report of any minute. R, flag and flagF follow the chosen L; both Ls are logged.
 #        <SP>/dh = blob-less bare clone of the data branch; slim per-commit extracts are cached in <SP>/w8ext/.
+#        --results=<json> (added 2026-12-15): {ticker: 'yes'|'no'} read by hand from Kalshi's public get_market (status
+#        finalized only). Outcome only, never fed to a frame; it ranks after settled.json and before market-decided/obs.
+#
+# 2026-12-15 changes (outcome/summary only; flags, thresholds and the no-look-ahead rule untouched):
+#   * --results file (above). From Dec 11 KXLOWT closes at 23:59 LST, so no snap frame exists after the LST day ends
+#     and the market-decided winner is always None for post-outage days; Kalshi's result has to come from outside.
+#   * Incomplete city-days: a day whose LST window has not ended by the last snap frame read (e.g. Dec 14 when the run
+#     is made at 02Z Dec 15) can still flag later and has no result. It was counted as a covered city-day; it is now
+#     listed separately and left out of every summary rate.
 import bisect, collections, csv, datetime, glob, gzip, json, math, os, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, '.')
@@ -41,6 +50,8 @@ from strategies.p4_weather.p4_tail_no_maker_m1 import P4TailNoMaker
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
 LV = next((a[4:] for a in sys.argv[1:] if a.startswith('--L=')), 'rt')   # rt | a2
 SP = ARGS[0]; OUT_CSV = ARGS[1] if len(ARGS) > 1 else None
+RES_PATH = next((a[10:] for a in sys.argv[1:] if a.startswith('--results=')), None)
+KRES = {k: v for k, v in json.load(open(RES_PATH)).items() if not k.startswith('_')} if RES_PATH else {}
 DH = SP + '/dh'; CACHE = SP + '/w8ext'; os.makedirs(CACHE, exist_ok=True)
 S = P4TailNoMaker.__new__(P4TailNoMaker)
 CITIES = sorted({v[0] for v in LOWS.values()})
@@ -158,10 +169,19 @@ def fee(p):
 
 settled = {k[2:]: v[0] for k, v in json.load(open('data/meta/settled.json')).items()}
 
+
+def result_of(t):
+    """1.0 / 0.0 from data/meta/settled.json, else from the --results file (Kalshi get_market, finalized); else None."""
+    if t in settled:
+        return settled[t]
+    return {'yes': 1.0, 'no': 0.0}.get(KRES.get(t))
+
+
 # ---- frame loop ----
 rows_out = []; ladders = collections.defaultdict(dict)   # event -> {frame ts: {ticker: market}}
+LAST = 0.0                                               # latest snap frame read (outcome bookkeeping only)
 for path in sorted(glob.glob('data/snaps/2026-12-*/*.json.gz')):
-    d = json.load(gzip.open(path)); now = float(d['ts'])
+    d = json.load(gzip.open(path)); now = float(d['ts']); LAST = max(LAST, now)
     i = bisect.bisect_right(cts, now) - 1
     if i < 0:
         continue
@@ -258,19 +278,21 @@ for ev in sorted(by_day):
     rl, tmin = realised(c, s0); md = market_decided(ev, s0)
     fl = [r for r in ev_rows if r['flag']]; flF = [r for r in ev_rows if r['flagF']]
     ref = fl[0] if fl else ev_rows[0]
-    lo = ref['R_lo']; res = settled.get(ref['R']) if ref['R'] else None
+    lo = ref['R_lo']; res = result_of(ref['R']) if ref['R'] else None
     b_set = (res == 0.0) if res is not None else None   # R holds L >= final min, so R = NO means a break below R's floor
     b_obs = (rl[1] < lo) if rl is not None and lo is not None else None
     b_md = None
     if md is not None and lo is not None:
         w = yes_degrees(md[3]); b_md = w[1] is not None and w[1] < lo
     for r in ev_rows:
-        if r['R'] and settled.get(r['R']) is None:
+        if r['R'] and result_of(r['R']) is None:
             need.add(r['R'])
     rem = [v for rt, v in RT[c] if ts(ref['frame']) <= rt < s0 + 86400] if rl is not None else []
     rem_all = [math.floor(v + 0.5) for rt, (v, qc) in ALL[c].items()
                if ts(ref['frame']) < rt < s0 + 86400 and qc not in QC_BAD] if rl is not None else []
     summary.append(dict(ev=ev, city=c, n_ev=len(ev_rows), cov=all(r['cov'] for r in ev_rows), n_flag=len(fl),
+                        done=LAST >= s0 + 86400, src='result' if b_set is not None else 'market' if b_md is not None else
+                        'obs' if b_obs is not None else None,
                         n_flagF=len(flF), ref=ref, realised=rl, t_min=lst(tmin, off) if tmin else None,
                         rem_min=min(rem) if rem else None,
                         new_low=(min(rem_all) < min(ref['L'], ref['L_all'])) if rem_all and ref['L'] is not None else None, b_set=b_set, b_obs=b_obs, b_md=b_md, md=md,
@@ -303,9 +325,10 @@ def group(lab, ss):
           f"{sum(s['brk'] for s in xs)}; NO ask at ref available {len(na)}, mean {sum(na) / len(na) if na else float('nan'):.3f}")
 
 
-ok = [s for s in summary if s['cov']]
-print('\nSUMMARY over city-days whose obs cover 00:00 LST -> each evening frame (break: settled.json, else market-decided, '
-      'else obs)')
+ok = [s for s in summary if s['cov'] and s['done']]
+print('\nSUMMARY over COMPLETE city-days whose obs cover 00:00 LST -> each evening frame (break: settled.json, else '
+      '--results (Kalshi), else market-decided, else obs)')
+print('break source over these city-days:', dict(collections.Counter(s['src'] for s in ok)))
 group('flagged (brief: >=12 LST, F_rem <= L-2)', [s for s in ok if s['n_flag']])
 group('flagged (full WEATHER-008: also F_rem <= floor(R)-1, upd age <= 6 h)', [s for s in ok if s['n_flagF']])
 group('unflagged', [s for s in ok if not s['n_flag']])
@@ -313,6 +336,9 @@ group('unflagged with R in band (YES mid 0.50-0.95 at some evening frame)', [s f
 group('flagged, R live at first flag (R has a YES bid, so NO is buyable)', [s for s in ok if s['n_flag'] and s['ref']['no_ask'] is not None])
 group('unflagged, R live at first evening frame', [s for s in ok if not s['n_flag'] and s['ref']['no_ask'] is not None])
 print('excluded (obs do not cover the morning):', [s['ev'] for s in summary if not s['cov']])
+print('excluded (LST day not over at the last snap frame ' + iso(LAST) + '):', [s['ev'] for s in summary if s['cov'] and not s['done']])
+print('  of which flagged (brief / full):', [(s['ev'][6:], s['n_flag'], s['n_flagF'], s['ref']['lst'], s['ref']['no_ask'], s['ref']['no_ask_sz'])
+                                         for s in summary if s['cov'] and not s['done'] and s['n_flag']])
 dis = [s['ev'] for s in summary if s['b_obs'] is not None and s['b_md'] is not None and s['b_obs'] != s['b_md']]
 print('obs-derived break disagrees with market-decided:', dis)
 print('\nNWS on these days (ref frame): F_rem - realised routine-METAR min over the remaining hours; + = forecast warm')
@@ -339,10 +365,25 @@ if mid:
     pnl = [(1.0 if s['brk'] else 0.0) - s['ref']['no_ask'] - fee(s['ref']['no_ask']) for s in mid if s['brk'] is not None]
     print(f"  n {len(mid)}, breaks {sum(bool(s['brk']) for s in mid)}, mean NO ask {sum(s['ref']['no_ask'] for s in mid) / len(mid):.3f}, "
           f"1-lot NO at ref net of taker fee: mean {sum(pnl) / len(pnl):+.3f}/contract (hindsight, outcome mostly market-decided)")
+print('\nKILL TESTS (complete covered city-days; break = R at the ref frame settles below its floor):')
+for lab, key in (('brief flag', 'n_flag'), ('full flag', 'n_flagF')):
+    fs = [s for s in ok if s[key]]; kn = [s for s in fs if s['brk'] is not None]
+    na = [s['ref']['no_ask'] for s in fs if s['ref']['no_ask'] is not None]
+    sz = sorted((s['ref']['no_ask_sz'] or 0) if s['ref']['no_ask'] is not None else 0 for s in fs)
+    br = sum(bool(s['brk']) for s in kn) / len(kn) if kn else float('nan'); mna = sum(na) / len(na) if na else float('nan')
+    print(f"  {lab}: city-days {len(fs)}, outcome known {len(kn)}, broke {sum(bool(s['brk']) for s in kn)} ({br:.3f}); "
+          f"NO ask at first flag on {len(na)}, mean {mna:.3f} -> test 1 (break share >= mean NO ask + 0.15): "
+          f"{'n/a' if not na or not kn else 'PASS' if br >= mna + 0.15 else 'FAIL'}; size at first flag {sz}, "
+          f"median {sz[len(sz) // 2] if len(sz) % 2 else (sz[len(sz) // 2 - 1] + sz[len(sz) // 2]) / 2 if sz else float('nan')}")
+ib = [s for s in ok if not s['n_flag'] and s['inband'] and s['brk'] is not None]
+print(f"  in-band unflagged comparator: {len(ib)} with outcome, broke {sum(bool(s['brk']) for s in ib)} "
+      f"({sum(bool(s['brk']) for s in ib) / len(ib) if ib else float('nan'):.3f}): "
+      + ', '.join(f"{s['ev'][6:]} {s['ref']['R'].rsplit('-', 1)[1]} NOask@ref {s['ref']['no_ask']} brk={s['brk']}" for s in ib))
 print('\nESSENTIAL RESULTS for the PM (R at the ref frame of each covered city-day; R = no means it broke):')
-for s in ok:
-    print(f"  {s['ref']['R']:26s} market-decided leader {s['md'][0] if s['md'] else None}")
-print('\nNEEDS_RESULT (R tickers seen at >= 12 LST frames, no data/meta/settled.json row):')
+for s in [s for s in summary if s['cov']]:
+    print(f"  {s['ref']['R']:26s} result {KRES.get(s['ref']['R'], settled.get(s['ref']['R']))} "
+          f"market-decided leader {s['md'][0] if s['md'] else None}{'' if s['done'] else '  (day not over)'}")
+print('\nNEEDS_RESULT (R tickers seen at >= 12 LST frames, no data/meta/settled.json row and not in --results):')
 for t in sorted(need):
     print(' ', t)
 if OUT_CSV:

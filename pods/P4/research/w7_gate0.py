@@ -77,8 +77,19 @@ MANUAL = {
     "KXHIGHMIA-26DEC11": ("B71.5", "Kalshi get_market result=yes"),
     "KXHIGHNY-26DEC11": ("B49.5", "Kalshi get_market result=yes"),
     "KXHIGHPHIL-26DEC11": ("B49.5", "Kalshi get_market result=yes"),
+    # Added 2026-12-15: get_market(<event>-<winner>) returned status "finalized", result "yes"; fetched 2026-12-15
+    # 01:51:45Z. (get_event_odds on these events returned no open outcomes, i.e. all closed.)
+    "KXHIGHAUS-26DEC13": ("B62.5", "Kalshi get_market result=yes"),
+    "KXHIGHCHI-26DEC13": ("T44", "Kalshi get_market result=yes"),
+    "KXHIGHDEN-26DEC13": ("B36.5", "Kalshi get_market result=yes"),
+    "KXHIGHLAX-26DEC13": ("B68.5", "Kalshi get_market result=yes"),
+    "KXHIGHMIA-26DEC13": ("B81.5", "Kalshi get_market result=yes"),
+    "KXHIGHNY-26DEC13": ("B55.5", "Kalshi get_market result=yes"),
+    "KXHIGHPHIL-26DEC13": ("B54.5", "Kalshi get_market result=yes"),
 }
 # Checked and NOT settled at 20:33Z Dec 13: KXHIGHNY-26DEC13 (status active, result empty) -> Dec 13 rows stay pending.
+# Checked and NOT settled at 01:51Z Dec 15 (status active, result empty): KXHIGHAUS-26DEC14-B54.5, KXHIGHNY-26DEC14-B65.5,
+# every market of KXHIGHTMIN-26DEC14 and of KXHIGHCHI-26DEC15 -> Dec 14 and Dec 15 rows stay pending.
 
 WINS = {}
 for line in open('pods/P4/research/settled_day.py'):                 # reuse WINS without running that script

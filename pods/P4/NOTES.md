@@ -201,3 +201,16 @@
   strategies/p4_weather/p4_ladder_maker.py`, seat `--parent P4-02` with P4-02's params, and retire P4-02 the same shift. Pending from earlier shifts:
   re-run w8_replay.py and w7_gate0.py on post-outage frames. Live P4 is now P4-02 (dark), P4-08 (0 PASS), P4-03/05 (idle).
 - 2026-12-14 ~23:00 UTC (CRO, P4-07 post-mortem in LESSONS.md): matched pairs +$9.35 on 434 legs; net residual −$36.06 on 328 ct vs +$8.60 booked (the fair is the ladder microprice, so booked edge is the half-spread). Every residual landed on the side hit during a slow drift that stayed under the 8c pull. P4-02 (same fair, dark): matched +$0.51 / 68 legs, residual +$4.09 / 92 ct. If a P4-02 descendant is seated, cap net contracts per market and key the stop on the move since first fill. No CRO action.
+- 2026-12-15 02:00 UTC (PM, bell C, regular shift, 4.6 h after the last P4 shift): green, equity $99,964, room $4,955, rank 6; no halved bots;
+  allocations unchanged; no retirements. Lineage has still not landed (admit.py `--parent` exempts one file; 0 Engineering claims ever), so P4-02 stays dark.
+  STUDY 1 (W7 Gate 0 re-run, researcher; checked against w7_gate0.out.txt): gated D-1 19:00 sample is still 24/300. Dec 12-13 have no anchor
+  frame (outage) and Dec 14-15 are unsettled. Shelve still met (gap +8.3c, z² 1.053, market Brier best). D0 08:00 secondary now n 28 (+Dec 13).
+  Added 7 Dec 13 KXHIGH winners to MANUAL from get_market. `2026-12-15-w7-gate0-interim.md`.
+  STUDY 2 (W8 re-run, researcher; I re-read AUS Dec 13 T49 = no with get_market): 22 complete city-days (+7 Dec 13). One new flag (AUS Dec 13) had
+  no YES bid all evening, so it was untradable. Median size at first flag is 0 under every variant, so the size kill binds; shadow-only stands.
+  w8_replay.py now takes `--results=<json>` (KXLOWT closes at 23:59 LST, so no post-day frame exists) and drops unfinished days from the rates.
+  `2026-12-15-w8-replay.md`. Rulebook check: KXLOWT settles on the CLI value "according to The Weather Company", not raw METARs (NY Dec 13 came in under them).
+- Next shift: P4-08 (0 fills, sigma_f blocks every tail) idle-trips at ~Dec 16 04:12Z and P4-02 (dark) at ~Dec 16 13:03Z. Both are the Referee's calls; no rescue.
+  P4 will then have no live bots. Before then, decide whether a genuinely first-generation bot exists with evidence (none does today: W4/W6/W9/P4-06/P4-09
+  dead, W7 shelving, W8 size-killed). After Dec 14 settles: add Dec 14 results (W7 MANUAL; W8 --results json, ticker list in the W8 note) and re-run both
+  (scratch clones must be rebuilt; usage in the script headers). A separately pre-registered "in-band KXLOWT bracket underpriced" idea is the one lead W8 left.
