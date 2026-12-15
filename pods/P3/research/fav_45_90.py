@@ -64,8 +64,11 @@ def main():
     iv, _ = settlement_intervals(settled, strikes)
     # Out-of-sample: Sunday 12-13 closes 07Z-20Z, outcomes fetched with the connector (sunday_outcomes.csv).
     # These hours were never in tail_calibration's sample (settled.json stops before them).
+    # 2026-12-15: plus fav_oos_outcomes.csv (closes after the 12-13 23Z pre-registration; fav_oos_list.py lists them).
     oos = set()
-    for r in csv.DictReader(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "sunday_outcomes.csv"))):
+    here = os.path.dirname(os.path.abspath(__file__))
+    for r in (r for fn in ("sunday_outcomes.csv", "fav_oos_outcomes.csv")
+              for r in csv.DictReader(open(os.path.join(here, fn)))):
         k = (r["und"], r["event"])
         if k not in iv:
             iv[k] = [float(r["k_yes"]), float(r["k_no"]), 1, True]
@@ -108,6 +111,10 @@ def main():
 
     c45, m45 = cell("45-90")
     c20, m20 = cell("20-45")
+    # 2026-12-15: settled.json is being written again, so a post-registration close can arrive through it too.
+    # Every close after the pre-registration (REG_TS) is out of sample, whatever the outcome source.
+    REG_TS = 1797202327
+    oos |= {k for k, v in m45.items() if v[1] + v[0] > REG_TS}
     o45 = {k: v for k, v in c45.items() if k in oos}
     c45 = {k: v for k, v in c45.items() if k not in oos}
     c20 = {k: v for k, v in c20.items() if k not in oos}
@@ -175,7 +182,7 @@ def main():
                 for k, v in c20.items() if any(r["fav"] is not None for r in v)}
     summ(allfav20, "all closes, 20-45 min |d| 0.5-1.0 favourite taker")
 
-    print("\n== OUT OF SAMPLE: Sunday 12-13 closes (sunday_outcomes.csv), tau 45-90, |d| 0.5-1.0")
+    print("\n== OUT OF SAMPLE: Sunday 12-13 + post-registration closes (sunday/fav_oos_outcomes.csv), tau 45-90, |d| 0.5-1.0")
     pc = {}
     for k in sorted(o45, key=lambda k: (k[1], k[0])):
         rows = o45[k]
