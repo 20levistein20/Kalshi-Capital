@@ -1692,3 +1692,362 @@ and P8's fills on the same series in data/fills.*
   seat nothing.** A seated bot with 0 expected fills costs a seat and an idle clock, and it measures nothing the replay
   hasn't already measured. Look for identity breaks across series with different quoters (bracket vs threshold, hourly vs
   daily), not between adjacent rungs of one book.
+
+## P2-05
+*City-day KXHIGH ladder maker (MAKER-002, `strategies.p2_maker.p2_wx_ladder`, quant maker), hash 682f9a68a5b4d458 (in the
+graveyard). Seated 12-09 01:54 UTC as a Rookie ($2,500 funded of $5,000), last fill 12-14 15:12Z, retired by the PM 12-14 23:53Z
+(ops/retire/P2-05.json), with its two open NO positions sold at the touch. CRO post-mortem 2026-12-15 bell B. Sources: all 30
+P2-05 rows in data/fills (17 buys, 2 inventory sells, 9 settlements, 2 retirement sells), data/accounts/P2-05.json,
+pods/P2/NOTES.md (12-14 entries), and the ## P4-07 entry above.*
+- **The book:** the same design as P4-07, restricted to P2's three cities (AUS/DEN/LAX). Fair = bucket microprice / the sum of
+  the ladder's microprices; it posted both sides of 20-70c buckets one cent off the fair, post-only, with skew, fade and a
+  ladder-wide pull, and held to result.
+- **What lost: −$12.97 realised (fees $0.19) on 152 contracts bought in 11 markets / 9 settled city-days (−8.5c/ct), against
+  +$5.69 booked at fill (+3.7c/ct).** The settled positions went 4 wins and 5 losses (−$4.94 net). The two positions sold at
+  retirement cost −$7.84: AUS 12-14 B54.5 NO (15 bought at 0.53-0.54, 4 sold back at 0.56, 11 dumped at 0.009 once the YES bid
+  was 99) and AUS 12-15 B58.5 NO (12 at 0.47, sold at 0.29).
+- **Mechanism 1 (verified, ledger): the two-sided maker never made a pair.** In each of the 11 markets every buy was on ONE side
+  (YES-only or NO-only). The only sells were 2 inventory trims (+$0.2 and +$0.08). So 0 contracts of spread capture: the entire
+  book was the P4-07 "residual", a directional position the flow handed it, and P4-07's split (matched pairs +2.2c/leg,
+  residual −11.0c/ct) predicts exactly this result. On three thin cities the other side of a bucket rarely trades within the
+  life of a day-ahead ladder, so a "two-sided" quote is in practice a one-sided resting bid that fills when the market leaves it.
+- **Mechanism 2 (verified, ledger; cause of the size unverified): the largest booked edge was the fastest to be wrong.** The last
+  fill, 12 AUS 12-15 B58.5 NO at 0.47, booked **+21.6c/ct** (fair-YES 0.314), about 10 times any other fill (the other 16 booked
+  1.3-3.2c). Eight and a half hours later the NO bid was 0.29. A maker whose fair is the market's own normalised microprice
+  cannot honestly find 21c; the gap means the ladder's other buckets had not caught up with a repricing of this one (a stale
+  normaliser), and the fill came from the flow that had. I did not replay the ladder to prove which bucket lagged.
+- **Not the mechanism:** the fee ($0.19 on 19 fills) and the city split (CIO R2); P2-05 always quoted only P2's cities.
+- **The PM got it right:** retired on the mechanism, not the P&L (NOTES 12-14: "Mechanism, not outcome; the 12-23 h60 rule is
+  moot"), within 2 h of the P4-07 post-mortem.
+- **Blacklist:** hash 682f9a68a5b4d458 is in the graveyard; `new_bot.py` refuses it without `--parent`.
+- **The rule:** this repeats **P4-07** (judge a two-sided maker on matched pairs and residual separately; a fair that is the
+  market's price books the half-spread). New: **if a maker's booked edge on one fill is several times its usual edge, treat the
+  fill as adverse selection, not opportunity.** When the fair is derived from the market, a large edge only means one input
+  is stale. Cap the booked edge you will act on (e.g. 3× the median) and, above it, pull the quote instead of resting it.
+
+## P4-03
+*Station running-min, KXLOWT (WEATHER-001 mirrored to the low), `strategies.p4_weather.p4_low_floor`, quant taker, cadence fast,
+hash 4461cbe4359f27c2 (in the graveyard). Seated 12-09 01:54 UTC as a Rookie ($5,000 of $10,000), retired by the Referee as `idle`
+2026-12-15 00:01 UTC (142 h). CRO post-mortem 2026-12-15 bell B. Sources: data/accounts/P4-03.json, data/fund/{events.jsonl,graveyard.json},
+the strategy, pods/P4/committee/p4_low_floor.md, pods/P4/NOTES.md, decisions.jsonl:3/12/25/26, `pods/P4/research/2026-12-10-zero-fill-funnels.md`,
+all 209 snaps 12-09 01:36Z → 12-15 00:21Z, run through the pod's `zerofill_replay.py` (bot's real on_tick, 0 mismatches) with `cache/ext.json`
+from all 1,212 data-branch commits. The counterfactual replay is `reports/postmortems/p4_0305_tickerday_replay.py`. Kalshi `get_market` for 2 markets.*
+- **The book:** none. Once the CLI station's 2nd-lowest QC-passed reading L (whole °F) was in the LST day, buy the stale side as a taker:
+  NO on brackets whose every YES degree is > L+1, YES on a "below X" tail with X−1 ≥ L+1. Ask 0.50–0.97, ≥ 1c edge after fee, opposite bid ≤ 0.25.
+- **What lost: nothing; $0, 0 orders, 0 fills, 0 rejects, 0 errors in 5.9 days.**
+- **Mechanism 1 (verified, replay of its life): every dead bracket had no YES bid, so there was no NO ask to take.** The bot saw 756 in-day
+  ladder-frames and found 343 decided market-frames (12 markets, 8 city-days, all dead→NO; the YES-tail branch never fired). **343/343
+  showed no YES bid at all.** The kill is `px is None` at `p4_low_floor.py:196`, before any price, fee or size gate. The decided calls were
+  right in 8/8 that have settled. "Few" was **zero by construction**, and the committee had seen it: its own bear point 1 found KXLOWTCHI
+  dead brackets with no YES bid at the pre-seat book. The funnel replay found it again on 12-10 (0/246).
+- **Mechanism 2 (verified): blind from the Dec 11 ladders on, and the blindness cost nothing.** `climate_day` (`:61`) drops any close more
+  than 12 h past the LST day end. From the 26DEC11 events on, KXLOWT closes at 23:59 LST (12-12 04:59Z…07:59Z), so 0 of the
+  Dec 11–15 events got a day. The last in-day frame was 12-11 08:34Z, so the bot was blind for 87 of its 142 h (37 h of those were the engine
+  outage). The ledger shows it: at death `mem.low` was `{}` while the Dec 14/15 ladders were listed. With the day taken from the ticker, the
+  same replay gives 1,505 in-day frames and 768 decided market-frames (31 markets, 22 city-days), and **0/768 had a YES bid**. Not a
+  code defect that blocked a trade: the market never offered one. P4-04's post-mortem covers the outage.
+- **Obs feed (verified, 1,212 commits):** `obs_<city>` was present in every commit for 7/7 cities. Each fetch held 36 readings with 0 QC-failed.
+  The span was ~8–9 h at the 5-min stations (min 3.3 h) and ~41 h at KNYC (hourly). The newest reading was a median 41–45 min old at fetch
+  (KNYC 79 min). 79–83% of readings are whole °C (KNYC 19%). The bot's cross-tick memory makes the short span cost only coverage.
+  Data was not the constraint: only 35 of 756 in-day ladder-frames lacked 2 readings.
+- **Closest approach (verified): the only bids on "nearly dead" brackets came from people who knew better.** At buffer_f 0 (with the ticker
+  day), 58 decided frames showed a YES bid. KXLOWTMIA-26DEC13-B74.5 had a running low of 73F (23.0 °C = 73.4F) while the market bid YES
+  0.35–0.88. It **settled YES** (get_market): the low was 74–75. The whole-°C reading was the error, and the bid was information.
+  The conflict guard and the 0.50 floor blocked it. CHI Dec 9 B31.5 (bid 0.26, settled NO) was 1.06 contracts deep. The sole pass,
+  LAX Dec 14 B49.5 NO 0.94, was ×1 and is unsettled.
+- **Process note:** NOTES expected the idle trip at 12-14 01:56Z. `daily_exits` runs on the first tick of each UTC day (`engine/runner.py:431`),
+  so it fired at 12-15 00:01 (5.92 d). That cost nothing: the bot was blind.
+- **Blacklist:** hash 4461cbe4359f27c2 is in the graveyard; `new_bot.py` refuses it without `--parent`.
+- **The rule:** this repeats **P3-03** (count in the archive the frames that clear every gate; if 0, seat nothing) and **P4-04** (derive the
+  day from the ticker; log in-window counts). New here: **on an observation-decided ladder, the stale side was already gone in the first
+  30-min frame in which our feed decided the bracket (0/1,138 decided market-frames across both bots' lives, 343 + 795). A YES bid that survives on a bracket your reading
+  calls dead is evidence against your reading, not a stale order.** Across P4-03/P4-05, both "dead" brackets bid ≥ 0.45 settled YES.
+
+## P4-05
+*Station floor, KXHIGH dead brackets (WEATHER-001), `strategies.p4_weather.p4_obs_floor`, quant taker, cadence fast, hash
+1a26a093e9e610a9 (in the graveyard; the committee memo reviewed the pre-fix 018d88fc635355f9). Seated 12-09 01:54 UTC as a Rookie ($5,000
+of $10,000), retired by the Referee as `idle` 2026-12-15 00:01 UTC (142 h). CRO post-mortem 2026-12-15 bell B. Sources: as P4-03, with
+data/accounts/P4-05.json, pods/P4/committee/p4_obs_floor.md, decisions.jsonl:5/8/20/25, data/meta/settled.json and obs_phl from the
+data-branch commits.*
+- **The book:** none. Take M = the 2nd-highest QC-passed station reading in the LST day (whole °F), and buy NO (taker) on every bracket
+  topping out ≤ M−2. NO ask 0.50–0.97, ≥ 1c edge after fee, YES bid ≤ 0.25, at most half the displayed size. Hold to Kalshi's result.
+- **What lost: nothing; $0, 0 orders, 0 fills, 0 rejects, 0 errors in 5.9 days.**
+- **Mechanism 1 (verified, replay of its life): no dead bracket ever carried a YES bid.** Over 756 in-window ladder-frames there were 795 dead
+  market-frames (42 markets, 19 city-days, Dec 8–10). **795/795 had no YES bid**, so `na is None` at `p4_obs_floor.py:185`. Dead calls
+  settled right in 20/20. WEATHER-001's counterparty, "resting orders placed off the morning forecast and never cancelled", did not appear once.
+  The committee's own pre-seat look (KXHIGHCHI-26DEC01, every decided bracket at a 1c ask with no YES bid) and the PM's 12-09 count (0/67)
+  showed the same thing. "Judge it on fill count by day 7" was a fill count of zero, known before seating.
+- **Mechanism 2 (verified): blind from the Dec 11 ladders on, same gate as P4-04.** `lst_window` (`:50`) returns None for the 23:59-LST closes.
+  The last in-window frame was 12-11 08:34Z; after it came 87 h blind, 37 h of them the engine outage. With the ticker day: 1,505 in-window
+  frames and 1,066 dead market-frames (57 markets, 30 city-days), **0/1,066 with a YES bid**. The outage hid nothing.
+- **Obs feed (verified):** same feed as P4-03, complete in every commit. This bot carries **no memory**, so M is the max of the last 36 readings
+  only (~8–9 h at 5-min stations). Late in the day the true max can scroll out. That costs coverage, never safety, and was not binding: the
+  YES-bid gate removed everything first. Its effect was not measured.
+- **Closest approach (verified): the buffer is load-bearing, and the bids it would have taken were split.** At buffer_f 0 (ticker day) 22 dead
+  frames show a YES bid. PHIL Dec 9 B50.5 and LAX Dec 10 B77.5 each showed NO 0.97 and settled NO (+2.7c/ct, $0.88 in all).
+  **KXHIGHPHIL-26DEC10-B52.5 was called dead on M = 54F, but the PHL readings were 12.0 °C = 53.6F → 54, and it settled YES** (ledger:
+  max 52–53). The market bid YES 0.45 then 0.99. The conflict guard and the 0.50 floor blocked it. One whole-°C reading flips the call, and the
+  1F buffer exists for exactly that.
+- **Process note:** the Referee timing is as in P4-03 (first-tick-of-day pass, 5.92 d).
+- **Blacklist:** hash 1a26a093e9e610a9 is in the graveyard; `new_bot.py` refuses it without `--parent`.
+- **The rule:** this repeats **P3-03** and **P4-01** (replay on the fund's snaps before seating a taker; 0 passing frames means do not seat),
+  and **P4-04** for the blindness. Specific to WEATHER-001: **a physical identity is public to everyone who reads the station, and the
+  market prices it faster than a 15-min feed with a 40-min lag. Before seating an "identity" taker, count the decided frames that show
+  a stale-side quote. If it is 0, the edge is the latency race, and this fund's feed loses it.** Run the same count on WEATHER-001's unseated leg
+  (YES on the running-max bracket) before anyone seats it.
+
+## P5-02
+*Fed ladder-decision identity (MACRO-001, quant taker, cadence fast), `strategies.p5_macro.p5_fed_identity`, hash
+8f05f13f285da999 (in the graveyard). Seated 12-09 01:54 UTC as a Rookie ($2,500 of $5,000). Retired by the Referee as `idle`
+2026-12-15 00:01 UTC. CRO post-mortem 2026-12-15 bell B. Sources: data/accounts/P5-02.json (oid 0), data/fund/events.jsonl,
+graveyard.json, the strategy, fund/roster.json, pods/P5/committee/p5_fed_identity.md, pods/P5/research/2026-12-11-duty-cycle.md,
+and `reports/postmortems/p5_idle_gate_replay.py`. The replay calls the bot's own `parse_buckets`/`infer_upper`/`mapped`/
+`best_basket` on all 210 data/snaps frames (12-09 01:36Z → 12-15 00:21Z).*
+- **The book:** a taker. It bought a constant-payout basket (KXFED strike + KXFEDDECISION buckets for one meeting) whenever
+  the basket cost less than its payout net of both taker fees by ≥ 1c. All legs had to be 2-98c, and it traded only meetings
+  closing within 14 days.
+- **What lost: nothing; $0, 0 orders, 0 fills in 5.9 days.**
+- **Mechanism (verified, replay):** the two books agreed, and the bot's window closed on day one.
+  - The Dec meeting (close 12-09 18:55Z) was the only meeting it could trade, from seating to 18:40Z (16.7 h, 34 frames).
+    U = 4.00 was inferred in 33 frames, and 86 strike-frames mapped cleanly.
+  - **0 strike-frames had every leg at 2-98c.** The meeting was decided: T4.00 and H25 sat at 98/99 and every other bucket at
+    1-2c, so `min_px`/`max_px` (:45-46, :232) removed every basket.
+  - With the price bounds lifted (n = 66), the best basket was **net −2.33c** (12-09 16:24Z: T4.00 YES 99c + H0/C25/C26 YES
+    1c each), with a median of −3.42c. The books held the identity to the cent, and no frame came close to clearing fees.
+  - The next meeting, KXFED-27JAN, enters the 14-day window on 2027-01-13 18:55Z. For the remaining 5.2 days nothing was
+    eligible. The 37.3 h engine outage (12-11 17:07Z → 12-13 06:00Z) fell inside that dead time, so it changed nothing.
+- **The committee predicted it:** it seated the bot as "a measurement sleeve … likely to retire idle". The idle clock then
+  measured what one archive pass would have shown.
+- **Blacklist:** hash 8f05f13f285da999 is in the graveyard; `new_bot.py` refuses it without `--parent`.
+- **The rule:** the arb half repeats **P3-03** (count the crosses that clear fees in the archive; if 0, seat nothing) and
+  **P4-01** (run a taker's own `on_tick` over data/snaps before seating). New, and shared by P5-04, P5-06 and P5-08:
+  **before seating, write the bot's eligibility calendar for its first 5 days.** For each listed event, eligibility runs
+  from `close − max_days` to `close − stop`. A taker or maker on a monthly or per-meeting release that holds to settlement
+  inside 14 days is eligible only in the last ~2 weeks before each release. If none of its events is eligible after day 5,
+  the Referee's idle rule sets its death date at seating, whatever its edge. Run that bot as a shadow replay, not a seat.
+
+## P5-03
+*AAA gas weekly final-hours (MACRO-004, quant taker, cadence fast), `strategies.p5_macro.p5_gas_weekly_final`, hash
+5ead57dbd78bc664 (in the graveyard). Seated 12-09 01:54 UTC as a Rookie ($2,500 of $5,000). Retired by the Referee as `idle`
+2026-12-15 00:01 UTC. CRO post-mortem 2026-12-15 bell B. Sources: data/accounts/P5-03.json (oid 0; `mem.lvl` holds only
+W-26DEC21), the strategy, pods/P5/committee/p5_gas_weekly_final.md, NOTES 12-11 → 12-14, pods/P5/research/
+2026-12-14-gas-shared-26DEC14.md (the PM's reading), and `p5_idle_gate_replay.py`, which mirrors on_tick with the bot's own
+`level`/`band` and level history carried across frames, plus a raw ask count on KXAAAGASW-26DEC14.*
+- **The book:** in the final 18 h before a KXAAAGASW weekly close, it took strikes outside `level ± band`. The level was the
+  ladder's own 50% crossing; the band was ≥ 3c. Fair was 99c (or 1c). It bought at the displayed ask when fair beat ask + fee
+  by 2c with the ask at 3-97c, and held to Monday.
+- **What lost: nothing; $0, 0 orders, 0 fills in 5.9 days.** Exactly one window fell inside its life: W-26DEC14,
+  12-13 10:59Z → 12-14 04:49Z (17.8 h, 36 frames). The next window opens 12-20 10:59Z.
+- **Mechanism (verified, replay and raw count): the side it buys was never offered.**
+  - `level()` returned None in 34 of 36 window frames, because only 1-2 strikes were two-sided within 6c (it needs 3).
+  - In the other 2 frames (11:00/11:30Z: level 3.411, band 3.0c), all 5 outside-band strikes had **no ask on the bot's side**.
+  - Independent of the bot's gates: across the window, 147 strike-frames at K ≤ 3.39 never showed a YES ask, and 168 at
+    K ≥ 3.45 never showed a YES bid (that is, no NO ask). The certain side carried 98-99c bids and nobody sold it. The
+    leftover orders were 1c asks on the losing side.
+  - The thesis's counterparty, "weekday resting quotes not re-quoted" that a taker can lift, did not exist. Closest
+    approach: no candidate had a price at all.
+  - This refines the PM's 12-14 reading ("1c/99c, outside min_px/max_px"): those were the other side. The level was decided
+    ~17 h out (PM: settled in (3.415, 3.420] by public `get_market`; not re-checked here).
+- **Blacklist:** hash 5ead57dbd78bc664 is in the graveyard; `new_bot.py` refuses it without `--parent`.
+- **The rule:** **a "stale quote" thesis must name the side that is stale, and check that side has size.** On a decided
+  Kalshi ladder the stale orders are bids for the certain outcome and 1c offers of the impossible one. Nobody sells a
+  certainty, so a taker of near-certainties has nothing to lift. Count asks on the side you buy in the final window before
+  seating. The fee-wall replay is **P4-01**'s rule. Here no window frame existed in the archive at seating (engine gap
+  12-02 → 12-09), so the first live window was the test, and the bot died 19 h after it closed.
+
+## P5-04
+*Inflation upper-tail premium (MACRO-003, quant maker, cadence slow), `strategies.p5_macro.p5_infl_tail_premium`, hash
+2a476e0dd73df9b4 (in the graveyard). Seated 12-09 01:54 UTC as a Rookie ($5,000 of $10,000). Retired by the Referee as `idle`
+2026-12-15 00:01 UTC. CRO post-mortem 2026-12-15 bell B. Sources: data/accounts/P5-04.json (oid 0), the strategy,
+pods/P5/committee/p5_infl_tail_premium.md, the 12-11 duty-cycle note, P5-07's fills in the NOTES, and `p5_idle_gate_replay.py`
+(the bot's own `centre()` and gate on every frame; frames are slow ticks, the bot's own clock).*
+- **The book:** post-only NO bids at the touch on KXCPI/KXCPICORE/YoY strikes with a YES mid of 3-15c, only where
+  `threshold − centre` ≥ 0.15 pp (MoM) or 0.20 pp (YoY), on ladders closing in 0.5-14 days.
+- **What lost: nothing; $0, 0 orders, 0 fills in 5.9 days.**
+- **Mechanism (verified, replay): the gate never opened on the only ladders inside its window.**
+  - The Nov ladders were eligible from seating to 12-10 01:29Z (23.5 h, 47 frames).
+  - Strike-frames at 3-15c: core MoM 47, headline YoY 16, core YoY 4, headline MoM 0.
+  - Closest approach: core MoM T0.3 (4/5c) at **0.117 pp vs 0.15** (12-09 01:36Z, centre 0.233); headline YoY T3.8 (2/4c)
+    at 0.163 vs 0.20; core YoY T2.9 (13/16c) at 0.072 vs 0.20. One day before the print the ladders were too tight for a
+    3-15c strike to sit that far above the centre.
+  - The next eligible ladders (Dec CPI) enter on 12-30 13:25Z.
+  - Its m1, P5-07 (`max_days` 36), did pass the gate on the Dec ladders ~5 weeks out and filled 2 × 26 NO @0.95. So the gate
+    opens where the distribution is wide, and `max_days` 14 cut the bot off from exactly that horizon. The committee's bear
+    case said so ("cutting the window to 14 days removes the horizon the evidence is about").
+- **Not a mechanism:** sizing. At $5,000, `int(25/px)` ≥ 25 = `min_qty` for every px ≤ 1.00, so the committee's `min_qty`
+  block would have bound only at $2,500. Unexercised either way.
+- **Blacklist:** hash 2a476e0dd73df9b4 is in the graveyard; `new_bot.py` refuses it without `--parent`.
+- **The rule:** this repeats **P5-02**'s eligibility-calendar rule. The specific form here: **if the gate opens only at a
+  horizon the hold rule forbids, the bot has no live window.** Check that the gate passes on frames inside `max_days`
+  before seating. A pass on wider, earlier ladders does not count.
+
+## P5-06
+*Macro ladder band maker (NEWLIST-001 on P5 ladders, quant maker, cadence fast), `strategies.p5_macro.p5_ladder_band_maker`,
+hash 9d24142d82239244 (in the graveyard). Seated 12-09 01:54 UTC as a Rookie ($2,500 of $5,000). Retired by the Referee as
+`idle` 2026-12-15 00:01 UTC. CRO post-mortem 2026-12-15 bell B. Sources: data/accounts/P5-06.json (oid 0), the strategy,
+pods/P5/committee/p5_ladder_band_maker.md, the 12-11 duty-cycle note, and `p5_idle_gate_replay.py` (the bot's own
+`plan_event` on every frame, plus a thin-rung census).*
+- **The book:** post-only quotes at the probit-interpolated fair ± 1.5c on a thin rung (≥ 3c wide) whose two neighbours were
+  tight (≤ 2c). Fair had to be 10-90c and inside the rung's own quotes. It covered KXFED, KXAAAGASM/MAXM/MINM and KXCPI
+  ladders closing in 14 days, and stopped 6 h before close.
+- **What lost: nothing; $0, 0 orders, 0 fills in 5.9 days.**
+- **Mechanism (verified, replay): the rung it quotes did not exist inside its window.**
+  - In-window frames were KXCPI-26NOV (59 frames, to 12-10 07:29Z) and KXFED-26DEC (23 frames, to 12-09 12:55Z): 504
+    rung-frames, 311 tight, **2 thin**.
+  - One thin rung had two tight neighbours: KXCPI-26NOV-T-0.2 at 71/74 (12-09 20:58Z) between 92/93 and 22/23. Its probit
+    fair, 0.634, sat 7.6c under the rung's own bid, so it stood aside (:190). **0 rungs planned in 82 ladder-frames.**
+  - The next eligible ladders, KXAAAGASM/MINM-26DEC31, enter on 12-17 04:59Z. The committee's only live example
+    (AAAGASM-26DEC31-3.50 at 48/52) was outside `max_days` at seating. The PM was offered that choice and kept 14.
+- **Blacklist:** hash 9d24142d82239244 is in the graveyard; `new_bot.py` refuses it without `--parent`.
+- **The rule:** this repeats **P5-02**'s eligibility-calendar rule, and **P6-08**'s "a minimum spread is the same filter as a
+  volume cap": on 1c release ladders, a ≥ 3c rung with tight neighbours appeared in 1 of 504 rung-frames. Count the
+  eligible rungs in the archive inside the window before seating, not on a live example outside it. Any reuse of the
+  neighbour-probit fair also owes **P8-05**'s leave-one-out test.
+
+## P5-08
+*CPI combo Frechet maker m1 (MACRO-002, W50 child of P5-01, quant maker, cadence fast),
+`strategies.p5_macro.p5_cpi_combo_maker_m1`, hash 54a22ff18c5d764a (in the graveyard). Seated 12-09 04:16 UTC as a Rookie
+($2,500 of $5,000). Retired by the Referee as `idle` 2026-12-15 00:01 UTC. CRO post-mortem 2026-12-15 bell B. Sources:
+data/accounts/P5-08.json (`orders` 0 at death but **oid 137**: it sent 137 orders), data/fills (the only KXCPICOMBO fill
+in the fund is P5-01's), LESSONS ## P5-01, the 12-11 duty-cycle note, and `p5_idle_gate_replay.py` (the m1's own
+`parse`/`ladder`/`band` and quote levels on each frame, with cell volume changes between frames).*
+- **The book:** P5-01's post-only combo quotes, 3c outside the Frechet band, with one change: an empty ladder side counts
+  as 0/1.
+- **What lost: nothing; $0, 0 fills in 5.8 days.** It was not a zero-order bot: it quoted KXCPICOMBO-26NOV from 12-09
+  04:19Z to 12-10 12:25Z. Its own pull then left it with nothing resting, which made it idle-eligible.
+- **Mechanism (verified, replay; the fill split was verified in ## P5-01 and not re-run, because the local data branch is
+  shallow): one print through its level in 32 h, and the parent took it.**
+  - Over 69 quotable frames (148 cell-frames with a quote), combo volume rose in only 2 cell-intervals:
+    - 0104A, +4 lots at 0.01. The bot had no quote on that cell.
+    - 0102E, +3.7 lots between the 21:29Z and 21:59Z frames, last 0.44, through the 39c YES-ask level both bots rested.
+  - That print gave P5-01 1 lot and P5-08 0 (roster-order tie, `print_left`).
+  - The duty print had already shown 750 of 773 resting order-ticks sitting above the real best bid, a quote nobody hit.
+  - The next combo, KXCPICOMBO-26DEC, enters `max_days` on 12-30.
+- **Blacklist:** hash 54a22ff18c5d764a is in the graveyard; `new_bot.py` refuses it without `--parent`.
+- **The rule:** this repeats **P5-01** (a mutant quoting its parent's levels sees only leftovers) and **P2-02** (count the
+  prints that reach your quote price before seating; here there was 1 in 32 h, on a book that lists monthly). It also
+  repeats **P5-02**'s calendar rule. Nothing new.
+
+## P6-02
+*Game ladder monotone sweep (STRUCTARB-002 on one game's totals ladder or one team's spread ladder, quant taker, cadence fast),
+`strategies/p6_sports/p6_game_ladder_sweep.py`, hash c2ac3dc2a2bf3349 (in the graveyard). Seated 12-09 01:54 UTC as a Rookie ($2,500
+funded of the committee's $5,000), retired by the Referee as `idle` 2026-12-15 00:01 UTC. CRO post-mortem 2026-12-15 bell B. Sources:
+data/accounts/P6-02.json, data/fund/events.jsonl and graveyard.json, data/ticks.jsonl, the strategy, fund/roster.json,
+pods/P6/committee/p6_game_ladder_sweep.md, pods/P6/research/2026-12-11-gate-count-audit.md and its script re-run here over all 210
+snaps (12-09 01:36Z → 12-15 00:21Z), engine/adapters/kalshi.py, config/fund.json, and `reports/postmortems/p6p3_idle_replay.py` (new).*
+- **The book:** inside one game's KX*TOTAL ladder or one team's KX*SPREAD ladder (7 leagues), buy YES on the looser rung and NO on
+  the stricter one when the stricter rung's YES bid tops the looser rung's YES ask by both taker fees + 1c, walking displayed depth.
+  Pre-game only, ≤ $150 per game. Committee: "violations may be rare"; its bear: the maker quotes the ladder "as one smooth curve".
+- **What lost: nothing; $0, 0 orders, 0 fills in 5.9 days** (3,131 engine ticks, 2,923 fast). The idle clock is wall time, and
+  36.9 h of the 5.9 days were the 12-11 17:07Z → 12-13 06:00Z engine outage (ticks.jsonl), so the bot had 4.4 engine-up days.
+- **Mechanism (verified, its own `collect` replayed over 210 snaps): markets present, condition never met. This is P3-03's
+  mechanism on sports ladders, not a new one.** In-window events were never 0 (min 36, median 81 per snap). Every line came from
+  `strike`, so no ladder was dropped for mixed sources. Over 17,591 ladder-frames on 413 ladders, the best gross (stricter bid −
+  looser ask) was +3c ×1, 0c ×13, −1c ×335, −2c ×1,852, and ≤ −3c on all the others.
+  - The one cross was KXNCAAMBSPREAD-26DEC10BLUEVMI VMI2 ask 0.35 vs VMI7 bid 0.38 (12-10 02:34Z). It showed < 2 lots, so net was
+    −1.0c at q = 1.
+  - All 13 0c frames were rungs tied at a 0.03–0.07 floor (NFL SFLAC LAC6/7, NCAAMB NDSUILST NDSU7/12, NBA MILDAL DAL32/34), best net
+    −0.7c. 300 of the 335 −1c frames had a leg ≤ 0.10 or ≥ 0.90.
+  - Net > 0: 0. The audit harness plants a 6c violation and the bot's own `on_tick` orders both legs, so the zero is not wiring.
+    The live bot, at about 15× the snapshot cadence, also never ordered.
+  - One game's alt rungs are one maker's curve and stay ordered to the cent. Two taker fees (about 3.5c mid-ladder) are never covered.
+- **Not the cause (code read):** non-priority series (NCAAMB/NHL/MLB/NCAAF/WNBA spreads and totals) lose rungs with vol24 < 25 or
+  spread > 25c at fetch (engine/adapters/kalshi.py:293-297). Those are the "lifetime volume 0-300" rungs the THESIS names. NBA and NFL
+  are priority (`series_by_pod.P6`), are fetched whole, and show the same zero.
+- **Blacklist:** hash c2ac3dc2a2bf3349 is in the graveyard; `new_bot.py` refuses it without `--parent`.
+- **The rule:** **repeats P3-03 (count the crosses that clear fees in the archive before seating; if 0, seat nothing) and P4-01
+  (run the taker's own `on_tick` over `data/snaps` first).** The sports-specific addition: same-event alt-total and alt-spread
+  ladders are closed to a taker monotone arb on Kalshi. 17,591 ladder-frames gave one sub-2-lot cross.
+
+## P6-03
+*Same-game ML vs spread coherence (SPORTS-002, quant taker, cadence fast), `strategies/p6_sports/p6_game_line_coherence.py`, hash
+bcc556b2ca0b26c2 (in the graveyard). Seated 12-09 01:54 UTC as a Rookie ($2,500 funded of $5,000), retired by the Referee as `idle`
+2026-12-15 00:01 UTC. CRO post-mortem 2026-12-15 bell B. Sources: data/accounts/P6-03.json, events.jsonl, graveyard.json, the
+strategy, fund/roster.json, pods/P6/committee/p6_game_line_coherence.md, the P6 gate-count audit re-run over 210 snaps,
+`reports/postmortems/p6p3_idle_replay.py`, pods/P6/research/2026-12-10-ingame-coherence/README.md.*
+- **The book:** cross-event identities in one game. (1) Buy YES on ML A and NO on spread A_k when the spread's YES bid tops the
+  ML's YES ask. (2) Buy NO + NO on disjoint outcomes when the two YES bids sum above 1. Each must clear both fees + 1c at final size.
+  Pre-game only, ≤ $150 per game. Committee: "expect few or no trades"; its bear: identity 1 has a built-in gap of P(A wins by less
+  than k), about 3c at the first NBA rung, so it needs a ~7c dislocation on the deepest book in the game.
+- **What lost: nothing; $0, 0 orders, 0 fills in 5.9 days** (4.4 engine-up days).
+- **Mechanism (verified, its own `games` replayed over 210 snaps): markets present, both inequalities held every time.** In-window
+  games never fell to 0 (min 146, median 213; median 44 had both ML and spread).
+  - Over 8,919 game-frames on 195 games, the best gross was 0c ×3 and −1c ×98, never > 0, for either identity.
+  - The three 0c frames were ties, not crosses: TORMIL, MIL ML ask = MIL2 bid 0.27 (12-10 23:56Z, 12-11 00:26Z); CHIBUF, BUF ML
+    ask = BUF2 bid 0.54 (12-14 03:10Z).
+  - The best net was −2.0c (NFL CHIMIA, 12-13 08:30Z). Net > 0: 0.
+  - The slack is the probability of the margins between the lines, and the spread maker prices off the deep ML. So the
+    inequality stays at least a tick inside the bound, and two fees sit on top of that.
+- **Code defect, not the cause (verified):** `_GAME` (p6_game_line_coherence.py:19, :30) silently drops 9+-letter game codes: 192
+  market-frames from UTRGVTXST, STNHMASSL and FISHMASSL. Re-run with `[A-Z0-9]{4,12}`, these give 0 evaluable identities in window.
+  UTRGVTXST was in play by the first snap, and the MASSL games listed ML only. It fails closed and silent (see P6-04).
+- **In play would not have helped:** P6's two-read connector check found 0 of 1,188 in-game identity checks gross > 0 (P6 research
+  12-10). I read that result and did not re-run it.
+- **Blacklist:** hash bcc556b2ca0b26c2 is in the graveyard; `new_bot.py` refuses it without `--parent`.
+- **The rule:** **repeats P3-03 and P4-01.** One addition: an inequality arb (P(cover) ≤ P(win), a bid sum ≤ 1) carries structural
+  slack. It fires only when a dislocation beats that slack plus two fees. Measure the slack's distribution in the archive before
+  seating. Here its maximum over 8,919 game-frames was 0c, against a wall of about 3-4c.
+
+## P6-06
+*Prop ladder monotone pair (SPORTS-001, quant taker, cadence fast), `strategies/p6_sports/p6_prop_ladder_pair.py`, hash
+fb20041d4df2461a (in the graveyard). Seated 12-09 01:54 UTC as a Rookie ($2,500 funded of $5,000), retired by the Referee as `idle`
+2026-12-15 00:01 UTC. CRO post-mortem 2026-12-15 bell B. Sources: data/accounts/P6-06.json, events.jsonl, graveyard.json, the
+strategy, fund/roster.json, pods/P6/committee/p6_prop_ladder_pair.md, the P6 gate-count audit re-run over 210 snaps,
+`reports/postmortems/p6p3_idle_replay.py`, config/fund.json, engine/adapters/kalshi.py.*
+- **The book:** within one player's ladder in one stat series, keyed (series, `G:<game>|<player>`): KXNBAPTS/REB/AST/3PT, four NFL
+  yardage and reception series, KXNHLPTS/SOG and KXWNBAPTS. Buy YES on the looser rung and NO on the stricter one when the stricter
+  rung's YES bid tops the looser rung's ask by both fees + 1c. Pre-game only, ≤ $150 per ladder. The committee called it "a near-free
+  option on rare prop-ladder breaks". Its bear: rungs sit 15-30c apart, so a break needs a ~30c dislocation of one rung.
+- **What lost: nothing; $0, 0 orders, 0 fills in 5.9 days** (4.4 engine-up days).
+- **Mechanism (verified, its own `ladders` replayed over 210 snaps): markets present, condition never close.** Ladders with ≥ 2 rungs
+  were in window on 154 of 210 snaps. The audit traces the empty snaps to listing gaps: no pre-game slate yet, or the slate in play.
+  - Over 32,225 ladder-frames on 1,577 player ladders, the best gross was −1c ×11, then −3c ×13 and −4c ×110. It was never ≥ 0.
+  - All 11 −1c frames were penny rungs outside the bot's 3c-97c band: Sabonis 3PT 3+/4+ at 0.02/0.01, and Gafford 3+/4+ at
+    0.03/0.02. Inside the band, the best was −3c (2 frames) and the median per-snap best net was −9.0c. Net > 0: 0.
+  - The slack of this identity is P(k1 ≤ X < k2), the probability mass between adjacent rungs, and on prop ladders that mass is
+    large. One template maker quotes the whole ladder as a coherent curve (the P6-07 entry found it Poisson-coherent). So this is
+    P3-03's mechanism with a much wider gap.
+- **Not the cause (code read):** the NFL, NHL and WNBA prop series are not P6 priority, so only rungs with vol24 ≥ 25 and spread ≤ 25c
+  are fetched (kalshi.py:293-297). NBA props are priority and fetched whole, and they show the same zero. P6-04's audit lists this
+  bot's start guard as clean (applied to every market).
+- **Blacklist:** hash fb20041d4df2461a is in the graveyard; `new_bot.py` refuses it without `--parent`.
+- **The rule:** **repeats P3-03: count the fee-clearing crosses in the archive before seating, and if the count is 0, seat nothing.**
+  For player props the archive's answer was not even close: −3c at best in band, over 32,225 ladder-frames. The committee's bear had
+  the live evidence on seating day (13 TOR@HOU ladders, gaps of −27c).
+
+## P3-05
+*Stale bracket pickoff (CRYPTOVOL-003, quant taker, shadow-first, cadence fast), `strategies/p3_ranges/p3_stale_pickoff.py`, hash
+0f1fcca51cb80a74 (in the graveyard). Seated 12-09 01:54 UTC as a Rookie ($1,250 funded of $2,500), retired by the Referee as `idle`
+2026-12-15 00:01 UTC. CRO post-mortem 2026-12-15 bell B. Sources: data/accounts/P3-05.json (`mem` at death), events.jsonl,
+graveyard.json, data/ticks.jsonl, the strategy, research/ideas/CRYPTOVOL-003.md, pods/P3/committee/p3_stale_pickoff.md,
+pods/P3/decisions.jsonl:5/13/29/39/51, pods/P3/NOTES.md, research/notes/p3-failopen-audit.md, engine/fetch.py,
+engine/adapters/kalshi.py, `reports/postmortems/p6p3_idle_replay.py`.*
+- **The book:** after a Coinbase spot jump between two fast ticks (≥ max(0.16%, 2.5σ)), lift a KXBTC/KXETH bracket quote whose price
+  AND size are unchanged from the last tick, when the sibling KXBTCD/KXETHD fair (both siblings ≤ 2c wide) beats ask + fee by ≥ 3c.
+  The bot shadows first. It goes live only after day 4, with ≥ 10 qualifying events in 7 days and ≥ 50% of them persisting to the
+  next tick (:93-94). Committee bears: it is sparse, and the 5-day idle rule leaves almost no live time.
+- **What lost: nothing; $0, 0 orders, 0 fills in 5.9 days** (4.4 engine-up days).
+- **Mechanism (verified from its memory): no order was possible, because its own shadow counted 0 qualifying events.** At death,
+  `mem.evs` = [] and `pers` = [0, 0]. `t0` equals `born`, so memory was never reset. `live` was therefore never true. CRYPTOVOL-003's
+  own shelve test (< 10 events a week) fired. The trigger did fire:
+  - The P3 PM counted 9 BTC and 10 ETH jumps in the first 28 h (decisions.jsonl:29; not re-run here).
+  - My count over its last 61 spot samples (12-14 21:55Z → 15 00:01Z) is about 3 BTC and 2 ETH jumps under its rule, including
+    −0.9% BTC and −1.4% ETH in one 2-minute step at 22:32Z. `evs` stayed 0.
+  - Feed and engine were fresh. Sample gaps were 115–235 s, and `fetch_light` re-quotes the whole carried universe every fast tick
+    (kalshi.py:415-427). It is not an engine constraint and not a code defect: the live gate fails closed (P3 fail-open audit).
+- **Which link broke: unverified.** The bot stored only the final count, not its funnel, so the record cannot separate "quote moved"
+  (:134) from "sibling > 2c" (:127) from "edge < 3c" (:136). The 30-min snaps bound only the price leg: its own `collect`, `sibling`
+  and `tight` on 210 snaps, with spot proxied by the threshold ladder's 0.50 crossing.
+  - Of 5,761 near-spot bracket-frames, 1,184 had a sibling wider than 2c, 281 had no sibling within tolerance, and 4,294 were priced.
+  - Brackets sat at sibling fair: the best-side edge rounded to 0c in 1,425 frames and to −1c in 1,666.
+  - **Edge ≥ 3c held in 20 bracket-frames, in 13 of 210 snaps.** In the crash-evening snaps (12-14 22:19–23:51Z) the best edge was
+    +2.3c.
+  - So a static ≥ 3c gap was rare (0.5%), and the live count says it never coincided with a jump and an unchanged quote.
+- **Blacklist:** hash 0f1fcca51cb80a74 is in the graveyard; `new_bot.py` refuses it without `--parent`.
+- **The rule:** **a shadow-first bot must count every link of its funnel each tick (trigger fired, candidates in reach, fair usable,
+  quote unchanged, edge cleared), not only the final event, so that a null names the link that broke.** This extends the P4-04 rule
+  ("log what the gates let through") to shadows. P3-05's 5.9-day shadow returned one bit, and the fund still cannot say whether
+  set-and-forget bracket orders are absent or are present but never 3c off a tight sibling. Two corollaries:
+  1. A live gate that opens on day 4 of a 5-day idle clock makes the seat a measurement. The memo should say so and size it as one.
+  2. The fund records no frames faster than 30 min, so a thesis about 2-minute staleness can be tested only live. Log it that way
+     from tick 1.
