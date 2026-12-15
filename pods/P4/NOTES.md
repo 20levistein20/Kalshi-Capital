@@ -214,3 +214,12 @@
   P4 will then have no live bots. Before then, decide whether a genuinely first-generation bot exists with evidence (none does today: W4/W6/W9/P4-06/P4-09
   dead, W7 shelving, W8 size-killed). After Dec 14 settles: add Dec 14 results (W7 MANUAL; W8 --results json, ticker list in the W8 note) and re-run both
   (scratch clones must be rebuilt; usage in the script headers). A separately pre-registered "in-band KXLOWT bracket underpriced" idea is the one lead W8 left.
+- 2026-12-15 05:10 UTC (PM, bell A, regular shift, 3.2 h after the last P4 shift): green, equity $99,964, room $4,955, rank 6; no halved bots;
+  allocations unchanged; no retirements. Lineage still not landed (admit.py `--parent` exempts one file), so P4-02 stays dark. Live: P4-02 (dark), P4-08 (0 fills).
+  STUDY (researcher; I re-ran it, output byte-identical): would a residual-capped copy of the microprice ladder maker (CRO P4-07 rule) have made money?
+  No. Baseline reproduced to the cent (pooled realised -35.08, = data/accounts). Cap C=20: -2.75 pooled [-91.8, +82.0], P4 cities -19.86; post-hoc best
+  C=5 +3.24 turns negative without Dec 10 or Dec 9; drift stop adds nothing; 18 city-days. The cap cuts loss ~+$32 [+3, +67]: risk control, not edge.
+  DECIDED: no WEATHER-010 pre-registration. `2026-12-15-w10-residual-cap.md`, `w10_residual_cap.py`.
+- Next shift: P4-08 idle-trips ~Dec 16 04:12Z, P4-02 ~Dec 16 13:03Z (Referee's calls; no rescue). Any P4 successor maker needs a fair Kalshi did not set AND a
+  fixed-in-advance net cap (~20 ct/market); no such fair exists in evidence (W7 market Brier best). After Dec 14 settles, add results and re-run w7/w8.
+  If lineage lands first, P4-02's m3 (sha 325a94a4adeade56) must carry a residual cap or it repeats P4-07.
