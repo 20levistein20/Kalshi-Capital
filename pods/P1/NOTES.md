@@ -355,3 +355,10 @@
   Fill-time book record 17/17 under no-vig, mean -1.25c. P1-02 fair runs 3-4c under the book (BKN .216 vs .2495; CHI .225 vs .261). Women's PAC/NMSU: still no named-book line anywhere. DECISION: keep (logged); monitor pre-book fills (WAS = 1 of 6).
 - NEXT SHIFT: (1) yes_result BKN/WAS/NWST (+ CHI if it fills; book it at DK .2611). (2) Dec 16: $20k rule; rookie ends P1-02/04/05 01:56Z, P1-07 11:24Z. (3) Dec 17 WGO vol24. (4) P1-04 idles ~Dec 15 14:09Z (code; no action).
   (5) Next Monday: longcode re-run (two Dec 16 MASSL games), women's/men's split, pre-book-fill count for P1-02.
+- 2026-12-15 01:08 UTC (PM, bell A, shift:P1:2026121501): ladder green, rank 1 (King W50), life +$100.53 (week W51 +$5.74). No ladder/halt action; allocations unchanged (alloc_req $10k/$10k/$5k/$10k stands for the Dec 16 rookie exits).
+  Since 23:08: no P1 settlements. New fills P1-07 DEL 19 NO @.75, NEOM 1 @.81; P1-05 BB TARI 3 NO @.86. Open: P1-02 WAS (mark .91) / BKN (.79) in play; P1-07 NWST/PAC/NMSU/DEL/NEOM + 9 Dec 15 resting dogs.
+- JOB (4 opus researchers; PM re-fetched BB Q2 FY27 + CCL Q3 2026 transcripts, both matched): audits/2026-12-15-p1-05-transcript-marks.md + new audits/mention_marks.csv. First outside reference for P1-05: mgmt base rate (last 6 calls)
+  at or below the Kalshi YES price on all 6 live legs (NKE DTC 1/6, CCL Oil 0/6, BB Tariff 2/6 [0/4 recent, marginal], BB Amazon 1/6, BB Hailo 0/6, KMX Sierra 0/6). Risk common to all: analyst says the word, mgmt echoes. DECISION: keep (logged).
+  P1-07 DEL booked POST-FILL (3 min) at DK .2500 = 0.0c; NEOM (women's) unmarkable, no named-book line.
+- NEXT SHIFT: (1) yes_result BKN/WAS/NWST/DEL in booked_games.csv. (2) Dec 16: $20k rule (P1-07 needs >=40 settled, z>=+1.0); rookie ends P1-02/04/05 01:56Z, P1-07 11:24Z. (3) Dec 17 WGO vol24.
+  (4) After Dec 17-18 calls: fill yes_result in mention_marks.csv (NKE/BB/KMX Dec 17, CCL Dec 18). (5) P1-04 idles ~Dec 15 14:09Z (code; no action). (6) Monday: longcode re-run, women's/men's split, pre-book-fill count.
