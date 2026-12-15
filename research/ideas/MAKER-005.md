@@ -55,6 +55,16 @@ Once seated: kill if after 300 filled contracts the 30-min markout is below 0, o
   file, similarity 0.91; see ops/requests/P8-admit-parent-lineage.md).
 - Long team codes may fall back to an `E:` subject (ops/requests/P8-game-code-fallback.md).
 
+## Replay readiness (2026-12-15, pods/P2/research/2026-12-15-maker005-readiness.md)
+- 4 of the 5 required game days are covered 12:00 ET -> tip (12-09, 12-10, 12-13, 12-14); 12-11/12-12 lost to the
+  snap outage. 105 games usable (covered, both legs at the markout reference, result known); 58 have official
+  results in data/meta/settled.json, the rest a price proxy that matched official on 35/35 legs.
+- Coverage now arrives via the scans (95–213 WCBB markets per snap), so the universe request is no longer binding.
+- New pre-seat item: P1-07 already makes dog-NO in these books (~67% of its contracts). The replay must count
+  fills on P1-07's side/price; a CIO split ruling is needed before any seat.
+- Seat-test replay pre-registered for no earlier than 12-16 08:00Z on 12-09/10/13/14/15 (or the next covered
+  slate); never run on 4 days.
+
 ## Sources (each opened by the author; the reviewer opens them again)
 - [Kalshi: UConn vs Notre Dame, KXNCAAWBGAME-26DEC09CONNND](https://kalshi.com/markets/kxncaawbgame/womens-college-basketball-game/kxncaawbgame-26dec09connnd) — event page from the connector's search_markets (12-09 14:18Z); both legs close 2026-12-12T00:00Z, i.e. tip 12-10 00:00Z = close − 48 h.
 - Kalshi market rules, live `get_market` on the KXNCAAWBGAME games CONNND (leg CONN), ISUIOWA (IOWA), AMERUVA (UVA)

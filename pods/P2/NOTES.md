@@ -440,3 +440,12 @@
 - P2-07 Dec 14: 8 shoulder NO markets, 7 marked 0.99; PHIL B62.5 contested (23:50Z YES 47/59, last 54). Settles ~+$8.4 if PHIL NO, ~-$0.1 if YES. First 8 decided shoulders count toward its kills (>=15 decided paying NO <= ask-implied; realised <= -$40).
 - P2-08 confirmed live: 16 resting quotes on MU/GIS, 4 positions (-$2.30 at bid; MU books ~12c wide, so marks at bid cost the half-spread by design).
 - Next shift: P2-07 Dec-14 settle tally (shoulder hit rate vs price); confirm P2-05 retired by the engine; Dec 16-18 calls (GIS, MU, NKE/KMX/ACN, CCL) settle P2-03/P2-08: W52 run-cap rule on ORCL/TARF/MAXC/HOLL; ORCL -> results + tally.
+
+## 2026-12-15 03:50 UTC — PM, bell C, regular shift
+- Ladder green (equity $100,004, life +$4.30, week +$11.92, room $4,997, rank 5); no halved bots; no allocation moves (no new P2 settles; P2-03 cash not binding).
+  P2-05 confirmed retired (gone from status). P2-07 +$9.77 marked, Dec-14 shoulders not yet settled (0 settled at 03:49Z): tally next shift. P2-08 -$1.13 on 8 fills (MU/GIS, marks at bid).
+- Job: MAKER-005 (WCBB pre-tip maker) replay readiness (research/2026-12-15-maker005-readiness.md, maker005_readiness.py). 4 of 5 game days covered; 105 usable games;
+  settled.json has 58 official, price proxy agrees 35/35. Coverage now via scans, so the universe request is moot. New blocker before any seat: P1-07 already makes dog-NO in these books.
+- Pre-registered: seat-test replay >= 12-16 08:00Z on 12-09/10/13/14/15 (never 4 days), with P1-07 overlap count; pass -> file CIO split request, then IC + risk_check.
+- Next shift: P2-07 Dec-14 settle tally (shoulder hit rate vs price, PHIL B62.5); after 12-16 08Z MAKER-005 replay (subagent: developer, reuse wcbb_window_check.py schedule());
+  Dec 16-18 calls (GIS, MU, NKE/KMX/ACN, CCL) for P2-03/P2-08 + W52 run-cap rule; ORCL -> results + tally; MAKER-006 replay after the Dec 16 slate.
