@@ -4,8 +4,8 @@ title: "Post-embargo Tomatometer drift on KXRT ladders: does the ladder's median
 family: events
 mandate: P7
 author: Researcher (research_daily 2026-12-11)
-status: open
-claimed_by: null
+status: claimed
+claimed_by: P7
 created: 2026-12-11
 ---
 

@@ -186,3 +186,9 @@
 - **P7-07 first ticks fine**: 5 NO fills (ODY-3 100@.40, ODY-2 102@~.20, WHN-2 102@~.50), films priced 8/17, -$23.90 = fees + bid marks. PM re-pulled 03:47Z: DLP ladders unchanged (ODY-3 .60 YES bid, WHN-2 .51, ODY-2 .81); no kill condition met.
 - **Process lesson: commit and push BEFORE `ops/dispatch.py done`.** Its push retry runs `git reset --hard HEAD~1`, which wiped this shift's uncommitted NOTES/decisions/forecasts once (re-applied; P8 hit the same at 03:08Z).
 - Next shift: (1) refresh P7-05 before ~08:50Z; Academy shortlists (Dec 15 US time): POS off the International list -> LEE to ~.10-.15; if on, no change. (2) Watch P7-07 kill 2. (3) 12-19/20: seat P7-02 m1 + retire P7-02. (4) Seats free: EVENTS-005 (post-embargo KXRT shadow log) could start with the AVE pre-embargo ladder before Dec 18.
+
+## 2026-12-15 — regular shift (bell B, ~05:30Z)
+- P7-05 refreshed (expire 11:36Z): LAB .65, BOX-YOU .51, LEE .29, all c0.25 exit-only. New: SEFCA (Dec 14) gave La Bola Negra Foreign Film over POS (LBN's 2nd critics Intl win), Nolan Director, YCSE Doc but Odyssey #1 overall (PM opened FanBolt: matches). Shortlists not out at ~05:35Z. LEE: no trades since 03:29Z; .46x1751 bid intact; still unexplained. Hold 15 NO.
+- P7-07: no new fills; films priced 8/17, orders 0. ODY DLP unchanged at 05:36Z (PM pulled). No kill condition.
+- **Claimed EVENTS-005** (zero-cost KXRT drift shadow log): `pods/P7/research/rt-drift-log.md` + `rt-drift/ladder_median.py`. DUNE film #1 m=76.14 at t0 (12-10 22:25Z), written before the 12-09/10 snaps age out. AVE not lifted yet (m ~79.2, 10 in-band strikes); ZER unloggable.
+- Next shift: (1) refresh P7-05 before ~10:36Z; Academy shortlists (Dec 15 US time): POS off International -> LEE to ~.10-.15 (our 15 NO profits). (2) Run ladder_median.py AVE on the newest snaps: log the lift snap, then m at lift+24 h. (3) Watch P7-07 kills. (4) 12-19/20: seat P7-02 m1 + retire P7-02. DUNE settles 12-21 15Z: fill F.
