@@ -158,8 +158,8 @@ class GGCountCoherence(Strategy):
         "entry_stop_h": 24.0,      # no entries within this many hours of the ladder's expected expiration
         "fill_frac": 0.5,          # the broker fills at most half of a displayed level
         "clip_usd": 60.0,          # cost of one entry
-        "strike_usd": 150.0,       # total cost per strike
-        "film_usd": 300.0,         # worst-case loss per film ladder (one subject)
+        "strike_usd": 60.0,        # total cost per strike (= one clip: no re-lift; committee 12-13)
+        "film_usd": 120.0,         # worst-case loss per film ladder (one subject; committee 12-13)
         "limit_frac": 0.9,         # stay inside the broker's per-market and per-subject limits
         "cash_frac": 0.25,
         "reentry_h": 12.0,         # one entry per strike per re-centre: no re-entry within this window...

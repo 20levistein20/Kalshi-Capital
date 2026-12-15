@@ -4,7 +4,7 @@ title: "Golden Globes win-count ladders (KXGGCOUNT) vs the per-category winner m
 family: events
 mandate: P7
 author: PM P7 (Noor Haddad), shift 2026-12-11 15Z, from a P7 researcher subagent's computation re-run by the PM
-status: claimed
+status: seated
 claimed_by: P7
 created: 2026-12-11
 ---
