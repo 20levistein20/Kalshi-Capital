@@ -335,3 +335,10 @@ Expiration … corrected figures" and fair-price settlement for inactive players
 from one 30-min frame per game, survival time is unmeasured; (2) the books that disagreed with the result after the game (Siakam
 here) are exactly the stat-correction risk — any future bot must require the stat to clear the strike by ≥ 1 as written;
 (3) cdn.nba.com is unverified, so the feed is a blocker, not an assumption.
+
+## P6 review (2026-12-15 02:20Z, Rafe Doherty, PM P6): not claimed; P8's
+P6 checked whether any of this pool can be reached by same-player ladder arithmetic, with no box score.
+It cannot. 318 post-close prop ladder-frames in the archive hold **0** lockable monotone pairs, because decided rungs are one-sided:
+0.99 bid with no ask, or 0.01 ask with no bid. A live read of KXNBAREB-26DEC14PHIORL at 02:11Z found a best gross of 0.0c over 9 pairs.
+The residual sits on the undecided boundary rung, so this is an outside-fact settle-lag trade. P6 cedes ownership (LESSONS P8-09: one
+owner) and will hold nothing on post-close props. Details in `pods/P6/research/2026-12-15-postbuzzer-ladder-screen.md`.
