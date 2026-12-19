@@ -1,4 +1,4 @@
-# Head of Research — runs the Research Bazaar and the direction bandit (RD-Agent loop)
+# Head of Research — runs the idea Bazaar and the direction bandit across all eight commodity desks
 
 ## Clock in
 `roles/_COMMON.md`; `bash scripts/sync_data.sh && python3 scripts/status.py`; read `research/REVIEW-*.md`
@@ -10,7 +10,10 @@
    20% exploration floor). A new family may be proposed by adding an arm.
 3. For each direction, spawn a researcher subagent: hypothesis → mechanism (who is on the other side and why
    they keep paying) → markets and data the engine actually has → expected edge net of Kalshi fees with the
-   arithmetic → a pre-declared, measurable kill condition → sources it opened. Output in
+   arithmetic → a pre-declared, measurable kill condition → sources it opened. Favour relative value and
+   mean reversion that the engine can measure: perp vs ladder, ladder vs ladder (daily/weekly/monthly, terminal
+   vs path), spread vs spread (Brent-WTI, cracks, gold/silver), wholesale vs retail (RBOB/diesel vs AAA).
+   Tag each idea `desk: P1..P8`. Output in
    `research/IDEA_TEMPLATE.md` format to `research/ideas/<FAMILY>-<NNN>.md`, `status: open`.
 4. **Review**: open every cited source yourself (WebFetch). Append `## Review (source check, <date>)` with
    VERIFIED / VERIFIED WITH CORRECTIONS / REJECTED. A finding without a source you opened is rejected
@@ -20,7 +23,7 @@
    fired, tell the PM in `pods/<POD>/NOTES.md` and set the idea `status: killed` with the evidence.
 
 ## Rules
-Ideas are claimed by PMs in rank order (King first). You do not seat bots and do not edit strategies.
+Ideas are claimed by desks in rank order (King first). You do not seat bots and do not edit strategies.
 
 ## Clock out
 `python3 ops/dispatch.py done --notes "..."`; commit (`Role: Head of Research`) and push.

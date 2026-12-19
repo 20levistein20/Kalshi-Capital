@@ -25,8 +25,8 @@ FORBIDDEN_NAMES = {"open", "exec", "eval", "compile", "__import__", "globals", "
                    "__builtins__", "type"}
 CLOCK_ATTRS = {"now", "utcnow", "today"}
 DATED_TICKER = re.compile(r"KX[A-Z0-9]+-\d{2}[A-Z]{3}\d{2}")
-POD_DIRS = {"P1": "p1_tail", "P2": "p2_maker", "P3": "p3_ranges", "P4": "p4_weather", "P5": "p5_macro",
-            "P6": "p6_sports", "P7": "p7_events", "P8": "p8_arb"}
+POD_DIRS = {"P1": "p1_crude", "P2": "p2_spreads", "P3": "p3_natgas", "P4": "p4_fuel", "P5": "p5_path",
+            "P6": "p6_metals", "P7": "p7_industrial", "P8": "p8_flow"}
 PROTECTED = ("engine/", "fund/", "scripts/admit.py", "scripts/validate.py", "ops/dispatch.py", ".github/")
 
 
@@ -89,8 +89,8 @@ def phantom_scan(src):
     uses_title_numbers = bool(re.search(r"\.title\b", src)) and bool(re.search(r"re\.(findall|search|match)\(", src))
     if uses_title_numbers and "strike" not in src:
         probs.append("phantom-edge: parses numbers from titles without reading m.strike (strike_type must be read, not inferred)")
-    if not re.search(r"(ctx\.fee|cost_per|fee\()", src):
-        warns.append("phantom-edge: edge is never computed net of fees (use ctx.cost_per / ctx.fee)")
+    if not re.search(r"(ctx\.fee|cost_per|fee\(|perp_fee|perp_cost_bps)", src):
+        warns.append("phantom-edge: edge is never computed net of fees (use ctx.cost_per / ctx.fee / ctx.perp_cost_bps)")
     if re.search(r"settled", src) and re.search(r"ctx\.settled\[[^\]]*\]\s*(==|!=)", src):
         warns.append("ctx.settled holds only markets that have already settled; never use it to pick open trades")
     return probs, warns

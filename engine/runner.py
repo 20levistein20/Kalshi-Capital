@@ -27,9 +27,11 @@ from fund import risk as R
 from fund.perf import deflated, lifetime, pnl_series
 from fund.sizing import Gate
 
+from . import perps as PERP
+from . import perptape
 from .broker import Broker
 from .forecast_trader import ForecastTrader
-from .model import Market, split_token
+from .model import Market, Obj, split_token
 from .sdk import Context, History, Strategy
 from .store import Store, append_lines, read_json, write_json
 from .util import day, iso
@@ -60,7 +62,23 @@ def call_with_timeout(fn, seconds):
     return fn()
 
 
-def load_strategy(bot):
+def apply_overrides(cls, params, ov):
+    """Roster params + the desk trader's overrides, each override clamped to the strategy's BANDS.
+    Keys a strategy does not declare in BANDS cannot be changed by a trader."""
+    out = dict(params or {})
+    bands = getattr(cls, "BANDS", None) or {}
+    for k, v in ((ov or {}).get("params") or {}).items():
+        if k not in bands:
+            continue
+        lo, hi = bands[k][0], bands[k][1]
+        try:
+            out[k] = min(hi, max(lo, type(lo)(v))) if isinstance(lo, (int, float)) and not isinstance(lo, bool) else v
+        except (TypeError, ValueError):
+            continue
+    return out
+
+
+def load_strategy(bot, ov=None):
     if bot.get("species") == "forecaster":
         return ForecastTrader(bot.get("params"))
     key = (bot["module"], bot.get("cls"))
@@ -75,7 +93,7 @@ def load_strategy(bot):
             raise ImportError(f"{bot['module']} must define exactly one Strategy subclass (found {len(found)})")
         cls = found[0]
         _CLS_CACHE[key] = cls
-    return cls(bot.get("params"))
+    return cls(apply_overrides(cls, bot.get("params"), ov) if ov else bot.get("params"))
 
 
 def cadence_of(bot):
@@ -108,8 +126,13 @@ def build_view(snap, settled):
 def _compact(snap):
     keep = ("id", "title", "event", "series", "cat", "close", "open", "yb", "ya", "ybs", "yas", "nb", "na", "last",
             "vol", "vol24", "oi", "strike", "und", "mx", "fee", "tick", "status", "exp", "new", "cce")
-    return {"ts": snap["ts"], "ok": snap.get("ok"),
-            "markets": [{k: m[k] for k in keep if m.get(k) is not None} for m in snap.get("markets") or [] if not m.get("stale")]}
+    pkeep = ("id", "ticker", "kind", "title", "cls", "bid", "ask", "bs", "as", "last", "ref", "mark", "cs", "tick",
+             "minq", "open", "oi", "vol24n", "fr", "und", "grp")
+    out = {"ts": snap["ts"], "ok": snap.get("ok"),
+           "markets": [{k: m[k] for k in keep if m.get(k) is not None} for m in snap.get("markets") or [] if not m.get("stale")]}
+    if snap.get("perps"):
+        out["perps"] = {pid: {k: q[k] for k in pkeep if q.get(k) is not None} for pid, q in snap["perps"].items()}
+    return out
 
 
 def run_tick(root, data, now=None, snapshot=None, http=None, build_site=True, record=True, fast=None, carry=None,
@@ -118,6 +141,11 @@ def run_tick(root, data, now=None, snapshot=None, http=None, build_site=True, re
     fast ticks between slow ones; fast=None makes every call a slow tick (replays, sims, tests)."""
     t_start = time.time()
     st = Store(root, data)
+    relaunched = st.relaunch()            # owner-requested relaunch: archive the old ledger once, start fresh
+    if relaunched:
+        _FRAME_CACHE.clear()
+        if carry is not None:
+            carry.clear()
     cfg = st.config()
     now = float(now if now is not None else time.time())
     carry = carry if carry is not None else {}
@@ -138,7 +166,8 @@ def run_tick(root, data, now=None, snapshot=None, http=None, build_site=True, re
     fs = st.state()
     if fs is None:
         fs = PODS.init_state(registry, now)
-        ev("fund_open", aum=R.FUND_AUM, pods=len(fs["pods"]), reserve=fs["reserve"])
+        ev("fund_open", aum=R.FUND_AUM, pods=len(fs["pods"]), reserve=fs["reserve"],
+           relaunch=(read_json(st.data / "meta" / "relaunch.json", {}) or {}).get("id"))
     grave = st.graveyard()
     for pid, reg in sorted((registry.get("pods") or {}).items()):         # CIO hires for dead pods
         cur = fs["pods"].get(pid)
@@ -183,6 +212,7 @@ def run_tick(root, data, now=None, snapshot=None, http=None, build_site=True, re
         held, resting, watch = set(), set(), set()
         for a in accounts.values():
             held |= {split_token(t)[0] for t in a["pos"]}
+            held |= {"P:" + t for t in (a.get("perp") or {})}
             resting |= {split_token(o["inst"])[0] for o in a["orders"]}
             watch |= set(a.get("watch") or [])
             if a.get("species") == "forecaster":              # the markets a forecaster wrote about are fetched too
@@ -194,6 +224,20 @@ def run_tick(root, data, now=None, snapshot=None, http=None, build_site=True, re
     for mid, pay in (snap.get("resolved") or {}).items():
         settled.setdefault(mid, [pay, now])
     view = build_view(snap, {k: v[0] for k, v in settled.items()})
+    # ---- perps: quotes, the engine's own history, daily candle backfill --------------------------
+    view["perps"] = {pid: Obj(q) for pid, q in (snap.get("perps") or {}).items()}
+    if live_data or snap.get("perps"):
+        p_tape, p_bars = perptape.update(st.data, view["perps"], now, cfg)
+    else:
+        p_tape, p_bars = read_json(st.data / "meta" / "perp_tape.json", {}) or {}, read_json(st.data / "meta" / "perp_bars.json", {}) or {}
+    p_candles = read_json(st.data / "cache" / "perp_candles.json", {}) or {}
+    if live_data and (cfg.get("perps") or {}).get("tickers") and is_slow:
+        try:
+            from .http import http_json as _hj
+            p_candles = perptape.backfill(st.data, cfg, now, http or _hj)
+        except Exception:
+            pass
+    view["perp_hist"] = perptape.PerpHistory(p_tape, p_bars, p_candles)
     rp = st.data / "meta" / "rules.json"                  # rules text for ctx.rules(), cached by mtime
     try:
         mt = rp.stat().st_mtime
@@ -220,11 +264,16 @@ def run_tick(root, data, now=None, snapshot=None, http=None, build_site=True, re
     frames.append((now, {m["id"]: m for m in view["markets"]}))
     history = History(frames)
     halt = st.halt()
-    broker = Broker(cfg, now, tick_no, view["by_id"], view["trades"], None)
+    broker = Broker(cfg, now, tick_no, view["by_id"], view["trades"], None, perps=view["perps"])
     resolved = {k: v[0] for k, v in settled.items()}
     for a in accounts.values():
         broker.settle(a, resolved)
+        if a.get("perp") and view["perps"]:
+            for t, amt in PERP.apply_funding(a, view["perps"], cfg, ts.get("fund_ts"), now):
+                ev("funding", bot=a["bot"], pod=a["pod"], perp=t, paid=round(amt, 4)) if abs(amt) >= 1.0 else None
         a["_eq"] = broker.equity(a)
+    if view["perps"]:
+        ts["fund_ts"] = now
 
     def graveyard_bot(a, cause, detail):
         b = bots.get(a["bot"], {})
@@ -364,12 +413,23 @@ def run_tick(root, data, now=None, snapshot=None, http=None, build_site=True, re
         for a in sorted(accounts.values(), key=lambda x: min([o["ts"] for o in x["orders"]] or [now])):
             broker.process_resting(a)
             a["_eq"] = broker.equity(a)
+    desk_ov = {pid: st.overrides(pid) for pid in live}
     for bid, a in list(accounts.items()):
         b = bots[bid]
+        ov = (desk_ov.get(a["pod"]) or {}).get(bid) or {}
+        if ov.get("flatten") and ov.get("flatten") != a.get("flat_done"):       # trader's kill switch, once per stamp
+            broker.liquidate(a, tag="flattened by desk trader")
+            a["flat_done"] = ov.get("flatten")
+            a["_eq"] = broker.equity(a)
+            ev("trader_flatten", bot=bid, pod=a["pod"], stamp=str(ov.get("flatten"))[:40])
+        a["paused"] = bool(ov.get("pause"))
+        if a["paused"]:
+            broker.cancel_buys(a)
+            continue
         if not view["ok"] or not (is_slow or cadence_of(b) == "fast"):
             continue
         try:
-            strat = load_strategy(b)
+            strat = load_strategy(b, ov)
             fc = None
             if a.get("species") == "forecaster":
                 fc = st.forecast(bid)

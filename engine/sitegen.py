@@ -21,6 +21,12 @@ from .util import day
 TEMPLATE = Path(__file__).resolve().parent.parent / "site" / "template.html"
 
 
+
+def _acct_eq(a):
+    """Bot equity as the engine marks it: cash + event contracts at their marks + perps' unrealised P&L."""
+    eq = a["cash"] + sum(x["q"] * x.get("mk", x["avg"]) for x in a["pos"].values())
+    return eq + sum(x["q"] * ((x.get("mk") or x["avg"]) - x["avg"]) for x in (a.get("perp") or {}).values())
+
 def _front(path):
     try:
         txt = path.read_text(encoding="utf-8")
@@ -83,7 +89,7 @@ def collect(st, cfg, now):
     pods = []
     for pid, p in sorted(fs.get("pods", {}).items()):
         live_b = [a for a in accts.values() if a.get("pod") == pid and a.get("status", "active") == "active" and a.get("gen", 1) == p.get("gen", 1)]
-        eq = p["cash"] + sum(a["cash"] + sum(x["q"] * x.get("mk", x["avg"]) for x in a["pos"].values()) for a in live_b) if p.get("status") == "active" else 0.0
+        eq = p["cash"] + sum(_acct_eq(a) for a in live_b) if p.get("status") == "active" else 0.0
         st_name = "probation" if p.get("state") == "red" else ("king" if pid == cur else ("top3" if rank.get(pid, 99) <= 3 else "other"))
         standing[pid] = st_name
         r = rows.get("POD:" + pid, [])
@@ -100,14 +106,16 @@ def collect(st, cfg, now):
     bots = []
     for bid, a in sorted(accts.items()):
         b = roster.get(bid, {})
-        eq = a["cash"] + sum(x["q"] * x.get("mk", x["avg"]) for x in a["pos"].values())
+        eq = _acct_eq(a)
         s = lifetime(rows.get(bid, []), a["start"], cfg) if rows.get(bid) else {}
         n = a.get("edge_n", 0)
         bots.append({"id": bid, "pod": a.get("pod"), "name": a.get("name") or b.get("name"), "species": a.get("species", "quant"),
                      "status": a.get("status", "active"), "equity": round(eq, 2), "alloc": round(a.get("alloc", 0.0), 2),
                      "pnl": round(eq - a.get("flows", a["start"]), 2) if a.get("status", "active") == "active" else None,
                      "pnl_pct": round((eq - a.get("flows", a["start"])) / max(1.0, a.get("alloc") or a["start"]), 5),
-                     "fills": a.get("n_fills", 0), "settled": a.get("n_settled", 0), "npos": len(a.get("pos", {})),
+                     "fills": a.get("n_fills", 0), "settled": a.get("n_settled", 0), "npos": len(a.get("pos", {})) + len(a.get("perp") or {}),
+                     "perps": {t: [round(x["q"], 2), round(x["avg"], 5), round(x.get("mk") or x["avg"], 5)] for t, x in (a.get("perp") or {}).items()},
+                     "funding": round(a.get("funding", 0.0), 2), "paused": bool(a.get("paused")),
                      "nrest": len(a.get("orders", [])), "fees": round(a.get("fees", 0.0), 2),
                      "edge_fill": round(a.get("edge_sum", 0.0) / n, 4) if n else None,
                      "edge_real": round(a.get("real_edge_sum", 0.0) / n, 4) if n else None,

@@ -1,9 +1,19 @@
-# P8 Structural arb — charter (gen 1)
+# P8 Flow and market making — desk charter (gen 1, opened 2026-12-19)
 
-- **PM**: Kenji Albrecht (persona: `roles/pm/P8.md`)
-- **Mandate**: Identities: bucket sums and overround, mutually exclusive outcomes, monotone ladders by subject, settlement lag, newly listed markets.
-- **Capital**: $100,000 at launch; 6 launch bots at $10,000 (Rookies at half for 7 days); up to 10 bots.
-- **Code**: `strategies/p8_arb/` · **Seed ideas**: STRUCTARB-*, SETTLELAG-001, NEWLIST-001 in `research/ideas/`
-- **Files**: `allocations.json` (the PM's allocations, applied by code), `decisions.jsonl` (every committee
-  decision), `bots/<ID>.md` (worker cards), `NOTES.md` (shift notes), `recovery/` (ladder recovery notes).
-- **Stays inside the mandate**: the CIO flags more than half the pod's risk outside it.
+**PM:** Dmitri Kowalczyk-Ade. **Strategies:** `strategies/p8_flow/`. **Files:** `pods/P8/`.
+
+## Mandate
+Algorithmic liquidity provision and short-horizon mean reversion on the liquid commodity ladders (AAA gas and diesel daily/weekly, KXGOLDD, KXWTI, KXBRENTD, KXNATGASD, KXSILVERD): post-only quotes around a perp-anchored fair, inventory skew, fading overreactions in ladder mids, hedging ladder delta in the perps.
+
+## How this desk makes money
+Quant researchers build models and trader bots for this mandate and prove them through the gate
+(`scripts/admit.py`) and the backtester (`scripts/backtest.py`). The desk trader runs the seated bots every
+shift: regime, parameters inside their declared bands, kill switches. The PM decides what is seated and how
+capital is split. Everything is scored on the ledger, net of fees, against every other desk.
+
+## Edges to test first
+See `research/ideas/` for this desk's open ideas and `research/notes/commodity-universe-2026-12-19.md` for
+the instruments, settlement sources and relative-value links.
+
+## Kill rules
+Every bot carries a pre-declared "Wrong if ..." condition in its THESIS. When it fires, the bot is retired.

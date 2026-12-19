@@ -1,7 +1,11 @@
-# Strategy guide (SDK, fair, subjects, EVOLVE-BLOCKs, the gate)
+# Strategy guide (SDK, perps, fair, subjects, EVOLVE-BLOCKs, the gate, the backtester)
 
-Kalshi Capital trades **only Kalshi** and **only paper money**. A strategy is a Python class the engine
-runs on a clock; it never touches the network, files or the ledger. Read `LESSONS.md` first.
+Kalshi Capital trades **only Kalshi commodities** (oil, products, gas, retail fuel, metals) with **only paper
+money**, on two instrument types: **event contracts** (YES/NO ladders such as KXWTI, KXAAAGASW, KXGOLDD) and
+**perps** (linear perpetual futures such as KXWTIFUTURE, KXBRENTFUTURE, KXHHGASFUTURE, KXRBOBFUTURE,
+KXDIESELFUTURE, KXGOLDPERP, KXSILVERPERP, KXCOPPERPERP). A strategy is a Python class the engine runs on a
+clock; it never touches the network, files or the ledger. Read `LESSONS.md` and
+`research/notes/commodity-universe-2026-12-19.md` first.
 
 ## 1. The shape of a bot
 
@@ -10,14 +14,15 @@ runs on a clock; it never touches the network, files or the ledger. Read `LESSON
 from engine.sdk import Strategy, strike_prob, prob_above, kelly_binary  # only engine.sdk + stdlib maths
 
 
-class LongshotNo(Strategy):
-    NAME = "Longshot NO harvester"          # 1-40 chars, shown on the tracker
-    POD = "P1"                              # the mandate it serves; file lives in strategies/p1_tail/
+class BrentWtiSpread(Strategy):
+    NAME = "Brent-WTI spread reversion"     # 1-40 chars, shown on the tracker
+    POD = "P2"                              # the mandate it serves; file lives in strategies/p2_spreads/
     CADENCE = "slow"                        # 'slow' = every 30 min; 'fast' = every 2 min (churn-tested)
-    THESIS = ("Takers overpay for longshots (Burgi/Deng/Whelan 2025): YES at 3-10c wins far less often "
-              "than its price. We sit on the other side as makers. Wrong if, after 60 settled trades, "
-              "realised NO win rate is below the price-implied rate net of fees.")
-    PARAMS = {"lo": 0.03, "hi": 0.10, "qty": 50}
+    THESIS = ("Brent-WTI dislocates on flows and rolls and reverts within days; the other side is "
+              "outright directional flow that does not care about the spread. Wrong if, after 40 round "
+              "trips, the spread trades are net negative after fees and funding.")
+    PARAMS = {"n": 96, "z_in": 2.0, "z_out": 0.3, "notional": 2000.0}
+    BANDS = {"z_in": [1.2, 3.5], "notional": [0.0, 4000.0]}   # what a desk trader may tune (optional)
 
     # EVOLVE-BLOCK-START
     def on_tick(self, ctx):
@@ -43,7 +48,11 @@ Weekly evolution changes exactly one thing inside the block (`--parent` records 
 | `ctx.hist(id, field, n)` | your recorded past frames (slow ticks) |
 | `ctx.rules(id)` | Kalshi's rules text (first 500 chars) when known: station, window, source |
 | `ctx.settled` | `{id: yes_payout}` for markets that have **already** settled |
-| `ctx.ext[name]["data"]` | keyless external feeds (see `DATA_SOURCES.md`): `coinbase_btc`, `coinbase_eth`, `deribit_dvol_btc/eth`, `nws_<city>` hourly forecast periods. May be missing: handle it |
+| `ctx.ext[name]["data"]` | keyless external feeds (see `DATA_SOURCES.md` and `config/fund.json` ext.feeds): `nws_nyc`, `nws_chi` hourly forecast periods (heating degree days), plus whatever Engineering adds. May be missing: handle it |
+| `ctx.perps` / `ctx.perp(ticker)` | perp quotes: `bid, ask, bs, as, last, ref` (the underlying index), `mark`, `cs` (contract size), `open` (1 while trading), `lv{'bids','asks'}` (top 5), `grp`, `und`, `fr` (funding rate when published). **Dollars per contract**: underlying = price / cs (WTI 0.8116 / 0.01 = $81.16/bbl; gold 3.6596 / 0.001 = $3,659.6/oz; HH gas 0.3247 / 0.1 = $3.247/MMBtu; RBOB and diesel cs 1 = $/gal) |
+| `ctx.perp_mid(t, und=False)` | mid per contract (or in underlying units) |
+| `ctx.perp_hist(t, field, res, n, und)` | `res='tape'` every 2-min tick for 24 h (`mid, bid, ask, last, ref, basis`); `'bars'` 30-min bars for 30 days (`mid, ref, basis, spread`); `'hourly'` Kalshi hourly candles (30 days) stitched to the bars. The whole history the engine has seen: nothing after now |
+| `ctx.perp_positions`, `ctx.perp_pos(t)`, `ctx.free_cash` | your perp book (signed contracts) and cash free for new risk |
 | `ctx.positions`, `ctx.pos(tok)`, `ctx.resting`, `ctx.cash`, `ctx.equity` | your book |
 | `ctx.limits` | `market_loss`, `subject_loss`, `fund_subject_loss`, `room`, `size_mult`, `state`, `blocked` |
 | `ctx.memory` | a small JSON dict persisted for you between ticks |
@@ -75,6 +84,28 @@ ctx.close(tok); ctx.cancel(order_id); ctx.cancel_all(id)
   must keep a resting quote or earn a fill inside 5 days.
 * Docstrings are scanned too: never write a dated ticker anywhere in a strategy file.
 
+### Perps
+
+```python
+ctx.perp_order("KXBRENTFUTURE", -qty, fair=fair_px, limit=None, tag="short rich")  # qty<0 sells, >0 buys
+ctx.perp_target("KXWTIFUTURE", target_q, fair=fair_px)    # trade to a signed target position
+ctx.perp_close("KXWTIFUTURE")                              # flatten one perp (reduce-only)
+```
+
+* **Taker only** for now (maker perps: ops/requests/ENG-perp-maker.md): fills against displayed levels, at
+  most 50% of each, shared fund-wide; `limit` caps your buy price / floors your sell price.
+* **Fee** 12 bps of notional per fill (conservative paper schedule; `config perps.fees`); `ctx.perp_fee(t, px, qty)` and
+  `ctx.perp_cost_bps(t)` (round trip: 2 fees + the spread) are the honest hurdle. A round trip costs
+  ~24 bps + the spread: a mean-reversion signal must expect more than that.
+* **No leverage**: opening or growing a position locks |q| × price of your free cash; closing is always
+  allowed. **Funding** is charged at 12 AM, 8 AM and 4 PM US Eastern on open positions (longs pay when the perp trades rich to
+  its index).
+* **Closed markets**: energy and most metal perps close at weekends (Fri ~22:00 to Sun 23:00 UTC) and for a
+  daily break. `q.open == 0` → orders are rejected; positions are marked at the exchange mark less half the
+  last open spread. Do not build a model that needs to trade on Saturday.
+* **Every perp order carries `fair`** (your fair price per contract); edge at fill = sign × (fair − px).
+* Perps and event contracts can hedge each other: a ladder book's delta can be offset in the perp.
+
 ## 4. Subjects and the risk gate (locked, `fund/risk.py`)
 
 A **subject** is one player, one city-day, one number, one game (`fund/subjects.py`). All strikes of
@@ -92,19 +123,42 @@ ladder only counts what it can really lose.
 
 The broker trims your order to what fits; check `ctx.limits` and size inside it to avoid rejects.
 
-## 5. What works and what does not (from LESSONS.md and outside evidence)
+**Perps are sized by stress** (`engine/perps.py`, RISK.md): each perp has a group (CRUDE = WTI, Brent, RBOB,
+diesel; NATGAS; PRECIOUS = gold, silver, platinum, palladium; INDMET = copper, aluminium) with a group shock
+(crude 12%, gas 25%, precious 7%, industrial 9%) and its own idiosyncratic shock (2-10%). The pod's worst
+loss over ±group / ±idio combinations must fit the subject limit; the pod's net position in one perp × its
+idio shock must fit the market limit. So an outright $10k WTI long uses most of a $100k desk's subject room,
+while a Brent-WTI spread of $15k per leg fits: **relative value is what the risk system rewards.**
 
-* **No price-pattern taking** (trend, momentum, breakout, drift, reversal): full fee + spread, no
-  structural reason to win. The gate will not ship it for a reason it cannot state.
-* **Structural edges**: favourite–longshot bias (takers buying longshots lose most; makers earn
-  more), identities across a subject's strikes, mutually exclusive buckets, settlement lag.
-* **Your model usually moves to Kalshi's price**, not the other way round. Trade the gap only with a
-  mechanism for why Kalshi is wrong now (stale quote after a spot jump, settlement mechanics).
-* **Forecasts expire** (6 h), are capped per subject and are never added into adverse moves.
-* **Hold-to-settlement books must settle inside the evaluation window** (weekly ranking, 21-day maturity).
-* **Stops on one market's NO bid** fire on book gaps, not news; do not use tight stops on favourites.
-* **LLM forecasters** are competitive early in a market's life and on contested markets; weak near
-  resolution and on strong-consensus markets (TimeSeek).
+## 5. The commodity cookbook (what to build; every item still has to be proven)
+
+* **Ladder vs perp (ladderfair).** A terminal ladder (KXWTI daily, KXWTIW, KXBRENTD, KXGOLDD, KXNATGASD...)
+  is a distribution; the perp gives the underlying's level (`perp_mid(t, und=True)`) and its realised vol
+  (`realized_vol(ctx.perp_hist(t, res='bars', und=True))`). `strike_prob(m, lambda K: prob_above(S, K, T, vol))`
+  prices every rung. Check the settlement source in `ctx.rules(id)` (ICE front-month settle for KXWTI;
+  Pyth 1-minute closes for Brent, gold, gas; AAA for retail) and the perp's index (front-month) before
+  trusting the level: basis between them is a risk, not an edge. Hedge the ladder's delta in the perp.
+* **Cross-tenor (crosstenor).** Daily, weekly and monthly ladders on the same source and close time are one
+  number: identities across them are arbitrage; across close times they are a term structure of vol.
+* **Spread mean reversion (spreadmr, crack, ratiomr).** Brent − WTI ($/bbl), RBOB × 42 − WTI and diesel × 42 −
+  WTI (cracks, $/bbl), gold / silver (ratio). Estimate the mean and half-life on 30-min bars (OU: regress
+  Δs on s), enter at |z| > 2, exit near 0, stop at |z| > 4 or after 3 half-lives; size legs by dollar
+  notional (or beta); never hold a leg alone through a weekend close.
+* **Pass-through (passthrough).** AAA national regular follows RBOB with a lag (days to weeks; faster up than
+  down). KXAAAGASD/W/M are the fund's most liquid books: a lagged-RBOB model of tomorrow's AAA print, with the
+  measured lag and asymmetry, is a direct fair for every rung. Same for diesel (KXDIESELD/W/MON vs the diesel perp).
+* **Barrier and path (barrier).** Max/min/touch markets from the reflection principle:
+  P(max_T > B) ≈ 2 × P(S_T > B) for a driftless walk; compare with the terminal ladder on the same
+  underlying (a running max market can never be cheaper than the terminal market at the same strike).
+* **Basis and funding (basismr).** Perp mid vs its reference index (`field='basis'`): a premium that funding
+  will pay down; trade it only if the premium exceeds fees + expected funding drift.
+* **Fundamentals (storage, inventory).** EIA crude inventories (KXEIACRUDEW), gas storage, HDDs from
+  `nws_nyc`/`nws_chi`: a model of the print against the ladder, traded before the release only.
+* **Flow (maker, overreact).** Post-only quotes on liquid ladders around a perp-anchored fair, skewed by
+  inventory; fade ladder-mid jumps that the perp did not make.
+* **What does not work** (v1 lessons, archive/v1/LESSONS.md): price-pattern taking without a mechanism; edge
+  that exists only in 1-2c levels; quoting into a print you cannot see; models whose "fair" is the Kalshi mid
+  restated. A fair must come from something Kalshi's ladder did not set (the perp, AAA, EIA, the weather).
 
 ## 6. The gate (`python3 scripts/admit.py <file>`; exit 0 = SHIP)
 
@@ -114,14 +168,22 @@ the fund's recorded episodes and the 4 PredictionMarketBench episodes, the fast-
 and the Phantom-Edge checks. Use `--quick` while developing; seating needs a full run, which writes
 `research/gate/<stem>.json` with your file's hash. Any edit after SHIP needs a new run.
 
-## 7. Seating (PM only)
+## 7. The backtester (quant researchers)
+
+`python3 scripts/backtest.py <file>` runs your bot through the real engine on (a) the synthetic world
+(plumbing only), (b) the ledger's own 30-min snapshots with results revealed only after settlement, and
+(c) 30 days of Kalshi hourly perp candles (perps strategies). It prints P&L, return, max drawdown,
+Sharpe, fills, fees, edge at fill and the out-of-sample half (`--split 0.5`), and writes
+`research/backtests/<stem>.json`. `--params '{...}'` tests a variant: record every variant you tried.
+
+## 8. Seating (PM, or a quant when the desk has empty seats)
 
 After SHIP, the PM runs the investment committee (one subagent: strongest bull and bear case, ≤300
 words each), then `python3 scripts/risk_check.py <file>`, decides, and seats atomically:
 
 ```
-python3 scripts/new_bot.py strategies/p3_ranges/x.py --pod P3 --name "..." --alloc 10000 \
-    --idea CRYPTOVOL-002 --decision "seat: ..." [--parent P3-04]
+python3 scripts/new_bot.py strategies/p3_natgas/x.py --pod P3 --name "..." --alloc 10000 \
+    --idea STORAGE-002 --decision "seat: ..." [--parent P3-04]
 ```
 
 It writes the roster entry, the worker card (`pods/P3/bots/<ID>.md`), the allocation and the decision

@@ -18,6 +18,7 @@ import math
 from fund.sizing import market_meta
 from fund.subjects import subject_key
 
+from . import perps as PERP
 from .fees import fee as calc_fee
 from .model import split_token
 
@@ -25,8 +26,9 @@ EPS = 1e-9
 
 
 class Broker:
-    def __init__(self, cfg, now, tick_no, book, trades=None, gate=None):
+    def __init__(self, cfg, now, tick_no, book, trades=None, gate=None, perps=None):
         self.cfg = cfg
+        self.perps = perps or {}        # perp id 'P:<ticker>' -> normalised perp quote (engine/adapters/perps.py)
         self.now = now
         self.tick_no = tick_no
         self.book = book                # market id -> Market
@@ -77,6 +79,8 @@ class Broker:
         for tok, p in acct["pos"].items():
             p["mk"] = self.mark(tok, p)
             eq += p["q"] * p["mk"]
+        if acct.get("perp"):
+            eq += PERP.unrealised(acct, self.perps)
         return eq
 
     @staticmethod
@@ -84,7 +88,10 @@ class Broker:
         return sum(o["qty"] * o["limit"] + o.get("fee_est", 0.0) for o in acct["orders"] if o["side"] == "buy")
 
     def free_cash(self, acct):
-        return acct["cash"] - self.reserved_cash(acct)
+        free = acct["cash"] - self.reserved_cash(acct)
+        if acct.get("perp"):
+            free -= PERP.locked(acct, self.perps)
+        return free
 
     @staticmethod
     def resting_sell_qty(acct, tok):
@@ -163,6 +170,8 @@ class Broker:
         tok, side = order.get("inst"), order.get("side")
         if not isinstance(tok, str) or side not in ("buy", "sell"):
             return self._reject(acct, "malformed order")
+        if PERP.is_perp(tok):
+            return self.execute_perp(acct, order)
         try:
             qty = float(order.get("qty"))
             limit = None if order.get("limit") is None else float(order["limit"])
@@ -194,6 +203,86 @@ class Broker:
             return self._rest(acct, tok, m, bside, side, qty, limit, order)
         fills = []
         self._taker(acct, tok, m, bside, side, qty, limit, order.get("tag"), fair, fills)
+        return fills
+
+    # --------------------------------------------------------------- perps (engine/perps.py)
+    def execute_perp(self, acct, order):
+        """Taker order in a perp: side buy (go/get longer) or sell (go/get shorter), qty contracts."""
+        tok = order["inst"]
+        t = PERP.ticker_of(tok)
+        qt = self.perps.get(tok)
+        if qt is None:
+            return self._reject(acct, f"unknown perp {tok} (configured perps only: ctx.perps)")
+        if not qt.get("open"):
+            return self._reject(acct, f"{t} is closed (perps trade only while the exchange schedule is open)")
+        if order.get("post_only"):
+            return self._reject(acct, "perps are taker-only in the paper broker (maker needs the perp tape)")
+        if self.gate is not None and self.gate.halt:
+            return self._reject(acct, "HALT: fund-wide stop on new orders")
+        try:
+            qty = float(order.get("qty"))
+            limit = None if order.get("limit") is None else float(order["limit"])
+            fair = float(order.get("fair"))
+        except (TypeError, ValueError):
+            return self._reject(acct, "perp orders need numeric qty and fair (your fair price per contract)")
+        minq = qt.get("minq") or 0.01
+        qty = math.floor(qty / minq + 1e-9) * minq
+        if not (qty >= minq) or math.isinf(qty) or not (fair > 0):
+            return self._reject(acct, "bad perp qty/fair")
+        sgn = 1.0 if order["side"] == "buy" else -1.0
+        p = PERP.book_of(acct).get(t) or {}
+        q0 = p.get("q", 0.0)
+        reduce_q = min(qty, abs(q0)) if q0 and (q0 > 0) != (sgn > 0) else 0.0
+        inc_q = 0.0 if order.get("reduce_only") else qty - reduce_q
+        grp = PERP.stress_params(self.cfg, t)[0]
+        want_side = "ask" if sgn > 0 else "bid"
+        ff = self.ex["fill_fraction"]
+        fills = []
+        for px, sz in PERP.levels(qt, want_side):
+            if limit is not None and ((sgn > 0 and px > limit + EPS) or (sgn < 0 and px < limit - EPS)):
+                break
+            key = (tok, want_side, round(px, 6))
+            avail = ff * sz - self.taken.get(key, 0.0)
+            take_r = min(reduce_q, avail)
+            take_r = math.floor(take_r / minq + 1e-9) * minq
+            avail -= take_r
+            take_i = 0.0
+            if inc_q >= minq and avail >= minq:
+                take_i = math.floor(min(inc_q, avail) / minq + 1e-9) * minq
+                if self.gate is not None and take_i >= minq:
+                    take_i, why = self.gate.max_perp(acct, t, sgn * take_i, px, minq)
+                    if take_i < minq and not fills and take_r < minq:
+                        self._reject(acct, why or "perp sizing")
+                cash = self.free_cash(acct) - PERP.fee(self.cfg, take_r * px)
+                per = px + PERP.fee(self.cfg, px)                   # 1x collateral plus fee per contract
+                take_i = min(take_i, math.floor(max(0.0, cash) / per / minq + 1e-9) * minq)
+                if take_i < minq:
+                    take_i = 0.0
+                    if not fills and take_r < minq:
+                        self._reject(acct, "insufficient free cash for 1x perp collateral")
+            take = take_r + take_i
+            if take < minq:
+                break
+            f = PERP.fee(self.cfg, take * px)
+            PERP.apply_fill(acct, t, sgn * take, px, f, grp, self.now)
+            acct["n_fills"] += 1
+            acct["last_fill"] = self.now
+            rec = {"ts": self.now, "bot": acct["bot"], "pod": acct.get("pod"), "inst": tok,
+                   "side": order["side"], "qty": round(take, 6), "px": round(px, 6), "fee": round(f, 4),
+                   "maker": False, "tag": (order.get("tag") or "")[:40], "title": (qt.get("title") or t)[:90],
+                   "perp": 1, "fair": round(fair, 6), "edge": round(sgn * (fair - px), 6),
+                   "und_px": round(px / (qt.get("cs") or 1.0), 4)}
+            self.fills.append(rec)
+            fills.append(rec)
+            self.taken[key] = self.taken.get(key, 0.0) + take
+            reduce_q -= take_r
+            inc_q -= take_i
+            if reduce_q < minq and inc_q < minq:
+                break
+            if take_i < minq and take_r < minq:
+                break
+        s = acct.setdefault("perp_fair", {})
+        s[t] = [round(fair, 6), self.now]
         return fills
 
     def _taker(self, acct, tok, m, bside, side, qty, limit, tag, fair, fills):
@@ -444,14 +533,18 @@ class Broker:
         del acct["pos"][tok]
 
     def liquidate(self, acct, tag="liquidation"):
-        """Close everything at liquidation marks (bid), taker fees charged."""
+        """Close everything at liquidation marks (bid; perps at their conservative mark), taker fees charged."""
         acct["orders"] = []
         for tok, p in list(acct["pos"].items()):
             self._liquidate_one(acct, tok, p, tag)
+        if acct.get("perp"):
+            PERP.liquidate(acct, self.perps, self.cfg, self.now, tag, self.fills)
 
     def close_worst_first(self, acct, need_cash, tag="red: excess closed"):
         """Close positions, worst (lowest mark / cost) first, until free cash covers need_cash."""
         self.cancel_buys(acct)
+        if acct.get("perp") and self.free_cash(acct) < need_cash - 1e-6:
+            PERP.liquidate(acct, self.perps, self.cfg, self.now, tag, self.fills)   # perps lock the most cash
         order = sorted(acct["pos"].items(), key=lambda kv: (self.mark(kv[0], kv[1]) / kv[1]["avg"]) if kv[1]["avg"] > 0 else 0.0)
         for tok, p in order:
             if self.free_cash(acct) >= need_cash - 1e-6:

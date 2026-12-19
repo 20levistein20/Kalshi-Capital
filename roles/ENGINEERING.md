@@ -19,7 +19,10 @@ health, strategy errors); `python3 -m pytest -q tests`.
   then delete the request file and reply in that pod's NOTES.md.
 
 ## One substantial job
-Improve the measurement of edge: the gate's replay set (the recorder writes `data/episodes/<day>/`; compact
+Perps first: the paper perps desk (`engine/perps.py`, `engine/adapters/perps.py`, `engine/perptape.py`,
+`docs/PERPS_SPEC.md`) — verify the live fields, funding and fees against Kalshi's docs, add maker quoting on
+perps from the public perp trade tape (ops/requests/ENG-perp-maker.md), keep `scripts/backtest.py` honest.
+Then improve the measurement of edge: the gate's replay set (the recorder writes `data/episodes/<day>/`; compact
 weekly), the maker queue's realism, tracker clarity (screenshot-check light and dark before publishing),
 dispatcher fairness. Keep `python3 -m pytest -q tests` and `python3 scripts/validate.py --strict` green.
 

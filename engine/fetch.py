@@ -12,6 +12,7 @@ import time
 
 from .adapters import ext as ext_mod
 from .adapters import kalshi
+from .adapters import perps as perps_mod
 from .http import BUCKET, http_json
 from .store import read_json, write_json
 
@@ -40,9 +41,13 @@ def live_snapshot(cfg, now, data, carry, held=(), watch=(), resting=(), is_slow=
     for pres in (u.get("series_prefixes_by_pod") or {}).values():          # prefix-expanded series get event flags too
         all_series |= {s for s in series_meta or {} if s.startswith(tuple(pres))}
     all_series = sorted(all_series)[: 200]
-    mx = _cached(cache / "event_flags.json", now, 3600, lambda: kalshi.fetch_all_event_flags(cfg, http) or kalshi.fetch_event_flags(cfg, all_series, http), {})
-    far = _cached(cache / "kalshi_far.json", now, u.get("discovery_every_s", 86400),
-                  lambda: kalshi.discover_far(cfg, now, http), {}).get("tickers", [])
+    if u.get("series_only"):          # a focused universe: flags for our series only, no far-dated discovery
+        mx = _cached(cache / "event_flags.json", now, 3600, lambda: kalshi.fetch_event_flags(cfg, all_series, http), {})
+        far = []
+    else:
+        mx = _cached(cache / "event_flags.json", now, 3600, lambda: kalshi.fetch_all_event_flags(cfg, http) or kalshi.fetch_event_flags(cfg, all_series, http), {})
+        far = _cached(cache / "kalshi_far.json", now, u.get("discovery_every_s", 86400),
+                      lambda: kalshi.discover_far(cfg, now, http), {}).get("tickers", [])
     must = set(held) | set(resting) | set(watch)
     uni = carry.get("universe")
     if is_slow or uni is None or now - carry.get("full_ts", 0) >= u.get("full_scan_every_s", 900):
@@ -103,10 +108,26 @@ def live_snapshot(cfg, now, data, carry, held=(), watch=(), resting=(), is_slow=
     ext_cache = read_json(cache / "ext.json", {}) or {}
     ext_health = ext_mod.fetch(cfg, now, ext_cache, http)     # each feed refreshes on its own every_s
     write_json(cache / "ext.json", ext_cache)
+    # ---- perps: every configured perp each tick (one paged GET), books for all of them (a handful)
+    perps, pstats = {}, {}
+    pc = cfg.get("perps") or {}
+    if pc.get("tickers"):
+        try:
+            perps, pstats = perps_mod.fetch_markets(cfg, http)
+        except Exception as e:          # perps must never cost the event-contract tick
+            pstats = {"err": f"{type(e).__name__}: {e}"[:160]}
+        want_b = list(perps) if pc.get("books_always", True) else [p for p in order if p in perps]
+        try:
+            pbooks, perr = perps_mod.fetch_books(cfg, want_b, http, int(pc.get("book_levels", 5)))
+        except Exception:
+            pbooks, perr = {}, len(want_b)
+        for pid, lv in pbooks.items():
+            perps[pid]["lv"] = lv
+        pstats["books"], pstats["book_err"] = len(pbooks), perr
     stats = dict(k.get("stats") or {})
     stats.update({"depth": len(books), "depth_err": berr, "tape": len(fresh), "tape_stats": tstats,
-                  "requests": BUCKET.n - n0})
+                  "perps": pstats, "requests": BUCKET.n - n0})
     return {"ts": now, "ok": bool(k.get("ok")), "err": k.get("err"), "markets": k.get("markets", []),
             "resolved": k.get("resolved", {}), "rules": k.get("rules", {}), "trades": trades,
-            "ext": ext_mod.view(ext_cache), "ext_health": ext_health, "stats": stats,
+            "ext": ext_mod.view(ext_cache), "ext_health": ext_health, "stats": stats, "perps": perps,
             "ms": int((time.time() - t0) * 1000)}

@@ -2,12 +2,12 @@
 
 | Source | Endpoint(s) | Used for | Terms |
 |---|---|---|---|
-| Kalshi public REST | `api.elections.kalshi.com/trade-api/v2` (fallback `external-api.kalshi.com`): `/series`, `/events`, `/markets`, `/markets/{t}/orderbook`, `/markets/trades` | every market, depth, the trade tape (maker fills), results | Kalshi public market data; no account; paced ≤ 8 req/s with backoff and Retry-After |
-| Coinbase Exchange | `api.exchange.coinbase.com/products/{BTC,ETH}-USD/ticker` | P3 spot | public market data, 10 req/s per IP |
-| Deribit | `www.deribit.com/api/v2/public/get_index_price?index_name={btc,eth}dvol_usdc` | P3 implied vol (DVOL) | public API; unauthenticated limits per IP |
-| NWS api.weather.gov | `/points/{lat},{lon}` → `forecastHourly`; `/stations/{ICAO}/observations` (KNYC, KMDW, KMIA, KAUS, KDEN, KLAX, KPHL) | P4 forecasts and running maxima | US government open data; descriptive User-Agent required |
+| Kalshi public REST (event contracts) | `api.elections.kalshi.com/trade-api/v2` (fallback `external-api.kalshi.com`): `/series`, `/events`, `/markets`, `/markets/{t}/orderbook`, `/markets/trades` | every commodity ladder in `config universe.series_by_pod`, depth, the trade tape (maker fills), results | Kalshi public market data; no account; paced ≤ 12 req/s with backoff and Retry-After |
+| Kalshi public REST (perps, "margin") | `external-api.kalshi.com/trade-api/v2/margin/markets`, `/margin/markets/{t}/orderbook`, `/margin/markets/{t}/candlesticks` | quotes, reference index, mark, books and hourly history of the commodity perps in `config perps.tickers` | Kalshi public market data; unauthenticated GETs only (docs/PERPS_SPEC.md) |
+| NWS api.weather.gov | `/points/{lat},{lon}` → `forecastHourly` (New York, Chicago) | P3 heating degree days | US government open data; descriptive User-Agent required |
 
-Not used: FRED (terms forbid scraping/AI use), CME FedWatch (paid), AAA gas page (no API, terms unknown),
-weather.com/kalshi (blocked). Details and verification: `research/notes/data-sources-*.md`.
-KXHIGH settlement follows each market's rules (The Weather Company first, NWS CLI second per Kalshi's
-Nov 2026 filing); the engine always settles on Kalshi's own `result`.
+Candidates under review (research/notes/energy-data-sources-2026-12-19.md): EIA open data files, CFTC COT,
+Baker Hughes, NOAA CPC. A source goes into `config ext.feeds` only after its terms are checked and it is probed
+from Actions. Not used: FRED (terms forbid scraping/AI use), CME (paid), AAA's page (no API, terms unknown:
+P4 infers the published AAA level from settled Kalshi results instead).
+The engine settles every event contract on Kalshi's own `result`; perps never settle (marks and funding only).

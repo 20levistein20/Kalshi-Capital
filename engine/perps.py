@@ -1,0 +1,282 @@
+"""Paper perps desk: linear long/short positions in Kalshi perpetual futures, conservative on purpose.
+
+Positions live in acct["perp"] = {ticker: {q (signed contracts), avg, real, fee, fund, open, grp}}.
+
+  * Cash-collateralised, NO LEVERAGE (FUND.md §5): opening or growing a position locks |q| x entry price
+    of the bot's free cash. Cash moves only by realised P&L, fees and funding; equity adds unrealised P&L.
+  * Taker fills only, against quotes displayed this tick, at most execution.fill_fraction of each
+    displayed level, shared fund-wide (two bots cannot both take the same displayed size).
+    Maker quoting on perps needs the perp trade tape: ops/requests/ENG-perp-maker.md.
+  * Marks: a long at the bid, a short at the ask while the market is open; while it is closed
+    (weekends, daily halt) at the exchange's settlement mark less half the last open spread. No quote at
+    all: last price moved 1% against the holder.
+  * Fees: perps.fees.taker_bps of notional on every fill (docs/PERPS_SPEC.md; conservative default).
+  * Funding at 12 AM, 8 AM and 4 PM US Eastern (perps.funding_hours_et): position x mark x rate; longs pay
+    a positive rate (help.kalshi.com). Rate = the API's funding rate when published, else the premium of mid over the
+    reference index clamped to the cap, and never in the holder's favour when estimated.
+  * Every order carries `fair`, the bot's fair price per contract, for edge-at-fill logging.
+
+Risk (fund/sizing.Gate.max_perp) is stress based: each perp belongs to a group (CRUDE, NATGAS, GOLD,
+INDMET, ...) with a group shock and an idiosyncratic shock in config perps; the worst case of a book of
+perps is the largest loss over every combination of +-group shock and +-idio shock (see RISK.md).
+"""
+from __future__ import annotations
+
+import math
+
+EPS = 1e-9
+DAY = 86400.0
+
+
+def is_perp(inst):
+    return isinstance(inst, str) and inst.startswith("P:")
+
+
+def ticker_of(inst):
+    return inst[2:] if is_perp(inst) else inst
+
+
+def book_of(acct):
+    return acct.setdefault("perp", {})
+
+
+# ------------------------------------------------------------------------------- marks
+def mark(q, quote, p=None):
+    """Conservative mark price per contract for a signed position q."""
+    if quote is None:
+        base = (p or {}).get("mk") or (p or {}).get("avg")
+        return base
+    bid, ask = quote.get("bid"), quote.get("ask")
+    if quote.get("open"):
+        if q > 0 and bid:
+            return bid
+        if q < 0 and ask:
+            return ask
+    m = quote.get("mark") or quote.get("ref") or quote.get("last")
+    if m:
+        half = 0.0
+        sp = quote.get("open_spread")
+        if sp:
+            half = 0.5 * sp
+        return m - half if q > 0 else m + half
+    last = quote.get("last")
+    if last:
+        return last * (0.99 if q > 0 else 1.01)
+    return (p or {}).get("mk") or (p or {}).get("avg")
+
+
+def unrealised(acct, quotes):
+    tot = 0.0
+    for t, p in book_of(acct).items():
+        mk = mark(p["q"], quotes.get("P:" + t), p)
+        if mk is None:
+            continue
+        p["mk"] = mk
+        tot += p["q"] * (mk - p["avg"])
+    return tot
+
+
+def locked(acct, quotes=None):
+    """Collateral locked by open perp positions (1x entry notional) plus unrealised losses."""
+    lock = 0.0
+    for t, p in book_of(acct).items():
+        lock += abs(p["q"]) * p["avg"]
+        mk = p.get("mk")
+        if quotes is not None:
+            mk = mark(p["q"], quotes.get("P:" + t), p)
+        if mk is not None:
+            lock += max(0.0, -p["q"] * (mk - p["avg"]))
+    return lock
+
+
+def gross_notional(acct):
+    return sum(abs(p["q"]) * (p.get("mk") or p["avg"]) for p in book_of(acct).values())
+
+
+def fee(cfg, notional, maker=False):
+    f = ((cfg.get("perps") or {}).get("fees") or {})
+    bps = f.get("maker_bps", 2.0) if maker else f.get("taker_bps", 12.0)
+    return abs(notional) * bps / 1e4
+
+
+# ------------------------------------------------------------------------------- stress risk
+def stress_params(cfg, ticker):
+    pc = cfg.get("perps") or {}
+    spec = (pc.get("tickers") or {}).get(ticker) or {}
+    grp = spec.get("grp", "OTHER")
+    g = float((pc.get("group_shock") or {}).get(grp, 0.15))
+    i = float(spec.get("idio", pc.get("default_idio", 0.05)))
+    return grp, g, i
+
+
+def worst_loss(legs, cfg):
+    """legs: [(ticker, signed qty, price per contract)] -> worst stress loss in dollars (>= 0).
+    Each group moves by -G, 0 or +G; each instrument adds -I or +I on top; groups are independent,
+    so the worst case is the sum over groups of each group's worst combination."""
+    by_grp = {}
+    for t, q, px in legs:
+        if abs(q) < EPS or not px:
+            continue
+        grp, g, i = stress_params(cfg, t)
+        d = by_grp.setdefault(grp, {"g": g, "legs": {}})
+        x = d["legs"].setdefault(t, [0.0, px, i])
+        x[0] += q
+    total = 0.0
+    for d in by_grp.values():
+        legs_ = [(q * px, i) for q, px, i in d["legs"].values() if abs(q) > EPS]
+        if not legs_:
+            continue
+        worst = 0.0
+        for gs in (-d["g"], 0.0, d["g"]):
+            # for a fixed group move the idio shocks are independent: each leg takes its own worst sign
+            loss = sum(-n * gs + abs(n) * i for n, i in legs_)
+            worst = max(worst, loss)
+        total += worst
+    return max(0.0, total)
+
+
+def idio_loss(q, px, cfg, ticker):
+    _grp, _g, i = stress_params(cfg, ticker)
+    return abs(q * px) * i
+
+
+# ------------------------------------------------------------------------------- fills
+def levels(quote, want):
+    """Takeable levels best first: want='ask' to buy, 'bid' to sell -> [(px, size)]."""
+    lv = quote.get("lv") or {}
+    if want == "ask":
+        raw = lv.get("asks") or ([[quote["ask"], quote.get("as") or 0.0]] if quote.get("ask") else [])
+    else:
+        raw = lv.get("bids") or ([[quote["bid"], quote.get("bs") or 0.0]] if quote.get("bid") else [])
+    return [(float(p), float(s)) for p, s in raw if p and s and s > 0]
+
+
+def apply_fill(acct, ticker, dq, px, fee_, grp, now):
+    """Book a signed fill of dq contracts at px. Returns realised P&L of the closed part (before fee)."""
+    bk = book_of(acct)
+    p = bk.get(ticker)
+    if p is None:
+        p = {"q": 0.0, "avg": px, "real": 0.0, "fee": 0.0, "fund": 0.0, "open": now, "grp": grp, "mk": px,
+             "fsum": 0.0, "fq": 0.0}
+        bk[ticker] = p
+    realised = 0.0
+    q0 = p["q"]
+    if q0 == 0 or (q0 > 0) == (dq > 0):                      # open or add
+        p["avg"] = (abs(q0) * p["avg"] + abs(dq) * px) / (abs(q0) + abs(dq))
+        p["q"] = q0 + dq
+    else:                                                    # reduce, close or flip
+        close = min(abs(dq), abs(q0))
+        realised = close * (px - p["avg"]) * (1.0 if q0 > 0 else -1.0)
+        p["q"] = q0 + dq
+        if abs(p["q"]) < EPS:
+            p["q"] = 0.0
+        elif (p["q"] > 0) != (q0 > 0):                       # flipped: the remainder opens at px
+            p["avg"] = px
+            p["open"] = now
+    p["real"] += realised - fee_
+    p["fee"] += fee_
+    acct["cash"] += realised - fee_
+    acct["real"] = acct.get("real", 0.0) + realised - fee_
+    acct["fees"] = acct.get("fees", 0.0) + fee_
+    if abs(p["q"]) < EPS:
+        acct["n_closed"] = acct.get("n_closed", 0) + 1
+        if p["real"] > 0:
+            acct["n_wins"] = acct.get("n_wins", 0) + 1
+        hist = acct.setdefault("perp_closed", [])
+        hist.append([round(now), ticker, round(p["real"], 2), round(p.get("fund", 0.0), 2)])
+        del hist[:-200]
+        del bk[ticker]
+    return realised
+
+
+def apply_funding(acct, quotes, cfg, prev_ts, now):
+    """Charge funding for every funding instant in (prev_ts, now]. Returns [(ticker, dollars paid)]."""
+    pc = cfg.get("perps") or {}
+    if prev_ts is None or now <= prev_ts:
+        return []
+    instants = funding_instants(prev_ts, now, pc)
+    if not instants:
+        return []
+    paid = []
+    for t, p in list(book_of(acct).items()):
+        qt = quotes.get("P:" + t)
+        if qt is None:
+            continue
+        rate = funding_rate(qt, pc)
+        px = qt.get("mark") or qt.get("ref") or qt.get("last") or p["avg"]
+        amt = 0.0
+        for _ in instants:
+            amt += p["q"] * px * rate                            # > 0: the position pays
+        if abs(amt) > 0:
+            acct["cash"] -= amt
+            acct["real"] = acct.get("real", 0.0) - amt
+            p["fund"] = p.get("fund", 0.0) + amt
+            p["real"] -= amt
+            acct["funding"] = acct.get("funding", 0.0) + amt
+            paid.append((t, amt))
+    return paid
+
+
+def _et_offset_h(ts):
+    """US Eastern offset from UTC in hours at ts (zoneinfo when available, else the DST rule)."""
+    try:
+        from datetime import datetime, timezone
+        from zoneinfo import ZoneInfo
+        d = datetime.fromtimestamp(ts, timezone.utc).astimezone(ZoneInfo("America/New_York"))
+        return d.utcoffset().total_seconds() / 3600.0
+    except Exception:                       # second Sunday of March to first Sunday of November
+        from datetime import datetime, timezone
+        d = datetime.fromtimestamp(ts, timezone.utc)
+        y = d.year
+
+        def nth_sunday(month, n):
+            first = datetime(y, month, 1, tzinfo=timezone.utc)
+            return first.replace(day=1 + (6 - first.weekday()) % 7 + 7 * (n - 1))
+        start = nth_sunday(3, 2).replace(hour=7)
+        end = nth_sunday(11, 1).replace(hour=6)
+        return -4.0 if start <= d < end else -5.0
+
+
+def funding_instants(t0, t1, pc):
+    """Funding times in (t0, t1]: perps.funding_hours_et local US Eastern hours (default 0, 8, 16)."""
+    hours = pc.get("funding_hours_et") or [0, 8, 16]
+    out = []
+    d = math.floor(t0 / DAY) * DAY - DAY
+    while d <= t1 + DAY:
+        for h in hours:
+            t = d + h * 3600.0 - _et_offset_h(d + 12 * 3600.0) * 3600.0
+            if t0 < t <= t1:
+                out.append(t)
+        d += DAY
+    return sorted(set(out))
+
+
+def funding_rate(qt, pc):
+    """Per-interval funding rate as a fraction of price (positive: longs pay shorts). The API's published
+    rate when the quote carries one; else an estimate: the premium of mid over the reference index, zero
+    inside the deadband (0.01%), clamped to the cap (2% per interval)."""
+    if qt.get("fr") is not None:
+        return float(qt["fr"])
+    bid, ask, ref = qt.get("bid"), qt.get("ask"), qt.get("ref")
+    if not (bid and ask and ref):
+        return 0.0
+    prem = ((bid + ask) / 2.0 - ref) / ref
+    dead = float(qt.get("fdead") or pc.get("funding_deadband", 0.0001))
+    if abs(prem) <= dead:
+        return 0.0
+    cap = float(pc.get("funding_cap_frac", 0.0075))
+    return max(-cap, min(cap, prem))
+
+
+def liquidate(acct, quotes, cfg, now, tag, fills):
+    """Close every perp position at its conservative mark, taker fee charged."""
+    for t, p in list(book_of(acct).items()):
+        qt = quotes.get("P:" + t)
+        mk = mark(p["q"], qt, p) or p["avg"]
+        q = p["q"]
+        f = fee(cfg, abs(q) * mk)
+        grp = p.get("grp")
+        apply_fill(acct, t, -q, mk, f, grp, now)
+        fills.append({"ts": now, "bot": acct["bot"], "pod": acct.get("pod"), "inst": "P:" + t,
+                      "side": "sell" if q > 0 else "buy", "qty": round(abs(q), 6), "px": round(mk, 6),
+                      "fee": round(f, 4), "maker": False, "tag": tag, "title": (qt or {}).get("title") or t, "perp": 1})

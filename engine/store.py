@@ -85,13 +85,51 @@ class Store:
         return read_json(self.root / "config" / "fund.json")
 
     def roster(self):
-        return read_json(self.root / "fund" / "roster.json", {"bots": []})
+        """Live roster. Entries marked "v1" belong to the archived first fund and are never loaded by this engine."""
+        r = read_json(self.root / "fund" / "roster.json", {"bots": []}) or {"bots": []}
+        return dict(r, bots=[b for b in r.get("bots", []) if not b.get("v1")])
+
+    def relaunch(self):
+        """Owner-requested fund relaunch (ops/RELAUNCH.json). Returns the archive id if the ledger was just
+        archived and reset, else None. The engine is the only writer of data/, so the engine does the move:
+        the previous ledger's books (fund state, accounts, equity, fills, ticks, health, site) go to
+        data/archive/<previous id>/; regenerable bulk (snapshots, episodes, caches, meta) is dropped."""
+        import shutil
+        req = read_json(self.root / "ops" / "RELAUNCH.json")
+        if not req or not req.get("id"):
+            return None
+        cur = read_json(self.data / "meta" / "relaunch.json", {}) or {}
+        if cur.get("id") == req["id"]:
+            return None
+        prev = cur.get("id") or req.get("archive_as") or "v1"
+        dest = self.data / "archive" / prev
+        if any((self.data / n).exists() for n in ("fund", "accounts", "equity", "fills")):
+            dest.mkdir(parents=True, exist_ok=True)
+            for n in ("fund", "accounts", "equity", "fills", "ticks.jsonl", "health.json", "site"):
+                src = self.data / n
+                if src.exists():
+                    shutil.move(str(src), str(dest / n))
+            for n in ("snaps", "episodes", "cache", "meta", "tick_state.json"):
+                src = self.data / n
+                if src.is_dir():
+                    shutil.rmtree(src, ignore_errors=True)
+                elif src.exists():
+                    src.unlink()
+        (self.data / "meta").mkdir(parents=True, exist_ok=True)
+        import time as _t
+        write_json(self.data / "meta" / "relaunch.json", {"id": req["id"], "ts": _t.time(), "archived": prev,
+                                                          "note": str(req.get("note", ""))[:300]})
+        return prev
 
     def registry(self):
         return read_json(self.root / "fund" / "pods.json", {"pods": {}})
 
     def allocations(self, pod):
         return read_json(self.root / "pods" / pod / "allocations.json", {})
+
+    def overrides(self, pod):
+        """Desk trader's live controls: {bot id: {"params": {...}, "pause": bool, "flatten": "<stamp>"}}."""
+        return read_json(self.root / "pods" / pod / "overrides.json", {}) or {}
 
     def forecast(self, bot_id):
         return read_json(self.root / "forecasts" / f"{bot_id}.json")

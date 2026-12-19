@@ -37,11 +37,11 @@ def test_claims_expire_after_40_minutes():
 def test_king_gets_more_shifts_and_probation_fewer():
     kings = {"current": {"pod": "P1"}, "ranking": [["P1", {}], ["P2", {}], ["P3", {}]]}
     st = _state(P1="green", P2="green", P3="red")
-    # all last worked 3 h ago: King's weight 3 beats ranks 2-3 (2) beats probation (0.5)
+    # all last worked 3 h ago: King's weight 4 beats ranks 2-3 (2) beats probation (0.5)
     sessions = [{"ts": NOW - 3 * 3600, "status": "done", "role": "PM", "pod": p, "kind": "shift", "id": p} for p in ("P1", "P2", "P3")]
     shifts = [i for i in _plan(state=st, kings=kings, sessions=sessions) if i["kind"] == "shift"]
     assert [i["pod"] for i in shifts] == ["P1", "P2", "P3"]
-    assert shifts[0]["subagents"] == 6 and shifts[-1]["subagents"] == 1
+    assert shifts[0]["subagents"] == 8 and shifts[-1]["subagents"] == 1
 
 
 def test_every_pm_at_least_every_8_hours():

@@ -41,9 +41,21 @@ for p in site.get("pods", []):
                 flags = [x for x in ("rookie", "frozen", "graduated") if b.get(x)] + (["HALVED: PM must decide keep/retire"] if b.get("ladder") == "halved" else [])
                 print(f"     {b['id']} {b['name']!s:28} pnl {b['pnl']:+.2f} ({b['pnl_pct'] * 100:+.2f}%) alloc {b['alloc']:.0f} fills {b['fills']} "
                       f"settled {b['settled']} edge@fill {b['edge_fill']} real {b['edge_real']} sharpe {b['sharpe']} {' '.join(flags)}"
-                      + (f" | last reject: {b['last_reject']}" if b.get("last_reject") else "") + (f" | errs {b['errs']}" if b.get("errs") else ""))
+                      + (f" | last reject: {b['last_reject']}" if b.get("last_reject") else "") + (f" | errs {b['errs']}" if b.get("errs") else "")
+                      + (" | PAUSED by trader" if b.get("paused") else ""))
+                if b.get("perps"):
+                    print("        perps: " + ", ".join(f"{t} q={v[0]} avg={v[1]} mark={v[2]}" for t, v in b["perps"].items())
+                          + f" | funding paid ${b.get('funding', 0):.2f}")
 letter = sorted((ROOT / "research" / "letters").glob("*.md"))[-1:] if (ROOT / "research" / "letters").exists() else []
 if letter:
     print(f"\n== PM letter ({letter[0].stem}) ==\n" + letter[0].read_text()[:2500])
+hp = (h.get("stats") or {}).get("perps") or {}
+if hp:
+    print(f"\nperps feed: {hp.get('n', 0)} perps, {hp.get('books', 0)} books" + (f", ERROR {hp['err']}" if hp.get("err") else ""))
+bars = rj(DATA / "meta" / "perp_bars.json", {}) or {}
+for t, rows in sorted(bars.items()):
+    if rows:
+        last = rows[-1]
+        print(f"   {t:16} mid {last[1]} ref {last[2]} spread {last[3]} {'open' if (len(last) > 4 and last[4]) else 'closed'}")
 les = (ROOT / "LESSONS.md").read_text().splitlines()
 print(f"\n== newest LESSONS.md lines ==\n" + "\n".join(les[-a.lessons:]))

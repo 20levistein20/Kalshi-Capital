@@ -8,6 +8,13 @@ It produces every market shape the pods trade, with live-format tickers so subje
 Each step: top-3 depth per side, and trade prints (taker side, price, count), some through the book.
 Planted, mild inefficiencies: favourite-longshot bias, quote noise, bucket overround.
 External feeds mimic the live shapes: coinbase_* tickers, deribit_dvol_*, NWS hourly forecast periods.
+
+Commodities (the fund's mandate since 2026-12-19): correlated underlyings (WTI, Brent = WTI + an
+Ornstein-Uhlenbeck spread, RBOB and diesel = crude + OU cracks, Henry Hub gas, gold, silver = gold / an OU
+ratio, copper), Kalshi-style perps on each (snapshot["perps"], dollars per contract, a small OU basis to the
+index, closed at weekends), daily/weekly threshold ladders on each (KXWTI, KXWTIW, KXBRENTD, KXNATGASD,
+KXGOLDD, KXSILVERD, KXCOPPERD...) and AAA retail gasoline that follows RBOB with a lag (KXAAAGASD/W).
+The planted mean reversion is real in this world and nowhere else: sim P&L means nothing.
 """
 from __future__ import annotations
 
@@ -25,6 +32,17 @@ TEAMS = [("CAR", "TB"), ("KC", "BUF"), ("DAL", "PHI"), ("LAL", "BOS"), ("NYK", "
 PLAYERS = ["JALLEN17", "PMAHOMES15", "SBARKLEY26", "LJAMES23", "JTATUM0"]
 
 
+# perp ticker -> (underlying, contract size)
+PERPS = {"KXWTIFUTURE": ("WTI", 0.01), "KXBRENTFUTURE": ("BRENT", 0.01), "KXRBOBFUTURE": ("RBOB", 1.0),
+         "KXDIESELFUTURE": ("DIESEL", 1.0), "KXHHGASFUTURE": ("NG", 0.1), "KXGOLDPERP": ("GOLD", 0.001),
+         "KXSILVERPERP": ("SILVER", 0.01), "KXCOPPERPERP": ("COPPER", 1.0)}
+# commodity ladder series -> (underlying, strike step, hour UTC of the close, weekly?)
+CMD_LADDERS = {"KXWTI": ("WTI", 0.5, 19.5, False), "KXWTIW": ("WTI", 1.0, 19.5, True), "KXBRENTD": ("BRENT", 0.5, 22.0, False),
+               "KXNATGASD": ("NG", 0.05, 22.0, False), "KXGOLDD": ("GOLD", 10.0, 22.0, False),
+               "KXSILVERD": ("SILVER", 0.25, 22.0, False), "KXCOPPERD": ("COPPER", 0.05, 22.0, False),
+               "KXAAAGASD": ("AAAGAS", 0.005, 4.98, False), "KXAAAGASW": ("AAAGAS", 0.01, 4.98, True)}
+
+
 def _code(ts, hour=False):
     d = datetime.fromtimestamp(ts, timezone.utc)
     s = f"{d.year % 100:02d}{MON[d.month - 1]}{d.day:02d}"
@@ -39,6 +57,12 @@ class SimWorld:
         self.spot = {"BTC": 95000.0, "ETH": 3400.0, "SPX": 6800.0}
         self.vol = {"BTC": 0.55, "ETH": 0.7, "SPX": 0.16}
         self.temp = {"NY": 41.0}
+        self.cmd = {"WTI": 81.0, "BRENT": 89.0, "RBOB": 2.35, "DIESEL": 2.75, "NG": 3.25, "GOLD": 3650.0,
+                    "SILVER": 44.0, "COPPER": 5.45, "AAAGAS": 3.35}
+        self.cmd_vol = {"WTI": 0.32, "NG": 0.65, "GOLD": 0.15, "COPPER": 0.22}
+        self.ou = {"brent_wti": 8.0, "rbob_crack": 0.42, "diesel_crack": 0.82, "gsr": 83.0}
+        self.basis = {t: 0.0 for t in PERPS}
+        self.rbob_lag = [2.35] * 24
         self.mk = {}
         self.seq = 0
         self.resolved = {}
@@ -145,8 +169,37 @@ class SimWorld:
                       series="KXNFLRECYDS", close=close, strike={"type": "greater", "floor": k - 0.5, "cap": None},
                       title=f"{pl} {k}+ receiving yards?", cat="sports")
 
+    def _cmd_ladder(self, series, close):
+        und, step, _h, _w = CMD_LADDERS[series]
+        ev = f"{series}-{_code(close, hour=True)}"
+        if f"K:{ev}" in {m.get("event") for m in self.mk.values()}:
+            return
+        base = round(self.cmd[und] / step) * step
+        for i in range(-6, 7):
+            k = round(base + i * step, 4)
+            self._add(f"K:{ev}-T{k:g}", kind="cmd", und=und, event="K:" + ev, series=series, close=close,
+                      strike={"type": "greater", "floor": k, "cap": None}, title=f"{und} above {k:g}?",
+                      cat="commodities", v24=self.r.uniform(200, 20000))
+
     def _daily_lists(self):
         day0 = math.floor(self.now / 86400) * 86400
+        for d in (0, 1, 2):
+            for ser, (_u, _st, hr, weekly) in CMD_LADDERS.items():
+                c = day0 + d * 86400 + hr * 3600
+                if c <= self.now + 1800:
+                    continue
+                wd = datetime.fromtimestamp(c, timezone.utc).weekday()
+                if weekly and wd != 3:
+                    continue
+                if not weekly and wd >= 5:
+                    continue
+                self._cmd_ladder(ser, c)
+        for d in range(3, 8):                          # next Thursday's weekly ladders
+            c0 = day0 + d * 86400
+            if datetime.fromtimestamp(c0, timezone.utc).weekday() == 3:
+                for ser, (_u, _st, hr, weekly) in CMD_LADDERS.items():
+                    if weekly:
+                        self._cmd_ladder(ser, c0 + hr * 3600)
         for d in (1, 2):
             c = day0 + d * 86400 + 22 * 3600
             self._ladder("BTC", c, "KXBTCD", "greater")
@@ -181,6 +234,10 @@ class SimWorld:
             return cdf(s["cap"] + 0.5) - cdf(s["floor"] - 0.5)
         if k == "macro":
             return 1 - norm_cdf((m["strike"]["floor"] + 0.05 - m["mu"]) / max(0.02, 0.08 * min(1.0, tl / (9 * 86400))))
+        if k == "cmd":
+            u = m["und"]
+            vol = self._cvol(u)
+            return prob_above(self.cmd[u], m["strike"]["floor"], tl / YEAR, vol)
         if k == "bucket":
             frac = min(1.0, max(0.0, (self.now - m["t0"]) / max(m["life"], 1))) ** 3
             return m["p"] * (1 - frac) + m["win"] * frac
@@ -212,6 +269,8 @@ class SimWorld:
             return 1.0 if m["print"] > m["strike"]["floor"] else 0.0
         if k == "bucket":
             return m["win"]
+        if k == "cmd":
+            return 1.0 if self.cmd[m["und"]] > m["strike"]["floor"] else 0.0
         if k == "game":
             if "margin" not in m["g"]:
                 m["g"]["margin"] = round(self.r.gauss(m["g"]["strength"], 13.0))
@@ -232,6 +291,7 @@ class SimWorld:
         for u in self.spot:
             self.spot[u] *= math.exp(-0.5 * self.vol[u] ** 2 * dty + self.vol[u] * math.sqrt(dty) * (0.6 * z + 0.8 * r.gauss(0, 1)))
         self.temp["NY"] += r.gauss(0, 0.6 * math.sqrt(self.dt / 3600.0) / 3.0)
+        self._cmd_step(dty)
         for mid, m in list(self.mk.items()):
             if m["kind"] == "generic":
                 m["x"] += m["sig"] * math.sqrt(dty) * r.gauss(0, 1)
@@ -283,6 +343,68 @@ class SimWorld:
             out["new"] = 1
         return out, prints
 
+    # ------------------------------------------------------------------ commodities
+    def _cvol(self, u):
+        return {"WTI": 0.32, "BRENT": 0.30, "RBOB": 0.36, "DIESEL": 0.34, "NG": 0.65, "GOLD": 0.15,
+                "SILVER": 0.28, "COPPER": 0.22, "AAAGAS": 0.06}[u]
+
+    def _cmd_step(self, dty):
+        r = self.r
+        if self.perps_open(self.now):
+            zc = r.gauss(0, 1)
+            sq = math.sqrt(dty)
+            c = self.cmd
+            c["WTI"] *= math.exp(-0.5 * 0.32 ** 2 * dty + 0.32 * sq * zc)
+            ou = self.ou
+            k = 1.0 - math.exp(-dty * 52.0)              # spreads revert with a ~1-week half-life
+            ou["brent_wti"] += k * (8.0 - ou["brent_wti"]) + 2.2 * sq * r.gauss(0, 1)
+            ou["rbob_crack"] += k * (0.42 - ou["rbob_crack"]) + 0.25 * sq * r.gauss(0, 1)
+            ou["diesel_crack"] += k * (0.82 - ou["diesel_crack"]) + 0.3 * sq * r.gauss(0, 1)
+            ou["gsr"] += k * (83.0 - ou["gsr"]) + 9.0 * sq * r.gauss(0, 1)
+            c["BRENT"] = c["WTI"] + ou["brent_wti"]
+            c["RBOB"] = c["WTI"] / 42.0 + ou["rbob_crack"]
+            c["DIESEL"] = c["WTI"] / 42.0 + ou["diesel_crack"]
+            c["NG"] *= math.exp(-0.5 * 0.65 ** 2 * dty + 0.65 * sq * r.gauss(0, 1))
+            c["GOLD"] *= math.exp(-0.5 * 0.15 ** 2 * dty + 0.15 * sq * (0.2 * zc + 0.98 * r.gauss(0, 1)))
+            c["SILVER"] = c["GOLD"] / max(40.0, ou["gsr"])
+            c["COPPER"] *= math.exp(-0.5 * 0.22 ** 2 * dty + 0.22 * sq * (0.4 * zc + 0.92 * r.gauss(0, 1)))
+            for t in self.basis:
+                self.basis[t] += (1.0 - math.exp(-dty * 365.0)) * (0.0 - self.basis[t]) + 0.0015 * r.gauss(0, 1)
+        # retail gasoline follows RBOB with a lag of about 10 days (rockets and feathers)
+        self.rbob_lag.append(self.cmd["RBOB"])
+        lag_n = max(1, int(10 * 86400 / self.dt))
+        del self.rbob_lag[:-lag_n]
+        target = self.rbob_lag[0] + 1.0
+        self.cmd["AAAGAS"] += (1.0 - math.exp(-self.dt / (4 * 86400))) * (target - self.cmd["AAAGAS"]) + 0.002 * r.gauss(0, 1)
+
+    @staticmethod
+    def perps_open(ts):
+        d = datetime.fromtimestamp(ts, timezone.utc)
+        wd, h = d.weekday(), d.hour + d.minute / 60.0
+        if wd == 5 or (wd == 4 and h >= 22.0) or (wd == 6 and h < 23.0):
+            return False
+        return not (21.0 <= h < 22.0)                  # the daily one-hour break
+
+    def _perps(self):
+        r = self.r
+        out = {}
+        is_open = self.perps_open(self.now)
+        for t, (u, cs) in PERPS.items():
+            ref = self.cmd[u] * cs
+            mid = ref * (1.0 + self.basis[t])
+            half = ref * (0.0002 if u in ("GOLD", "SILVER") else 0.0006) * (1.0 if is_open else 8.0)
+            bid, ask = round(mid - half, 4), round(mid + half, 4)
+            szs = [round(r.uniform(20, 3000), 2) for _ in range(6)]
+            lv = {"bids": [[round(bid - i * 2 * half, 4), szs[i]] for i in range(3)],
+                  "asks": [[round(ask + i * 2 * half, 4), szs[3 + i]] for i in range(3)]}
+            grp = {"WTI": "CRUDE", "BRENT": "CRUDE", "RBOB": "CRUDE", "DIESEL": "CRUDE", "NG": "NATGAS",
+                   "GOLD": "PRECIOUS", "SILVER": "PRECIOUS", "COPPER": "INDMET"}[u]
+            out["P:" + t] = {"id": "P:" + t, "ticker": t, "kind": "perp", "title": t, "cls": "Energy", "status": "active",
+                             "bid": bid, "ask": ask, "bs": szs[0], "as": szs[3], "last": round(mid, 4),
+                             "ref": round(ref, 6), "mark": round(ref, 6), "cs": cs, "tick": 0.0001, "minq": 0.01,
+                             "open": 1 if is_open else 0, "oi": 1e5, "vol24n": 1e6, "und": u, "grp": grp, "lv": lv}
+        return out
+
     def _ext(self):
         hours = []
         for h in range(48):
@@ -312,7 +434,7 @@ class SimWorld:
                 trades[mid] = prints
         self.resolved = {k: v for k, v in self.resolved.items() if self.now - v[1] < 2 * 86400}
         return {"ts": self.now, "ok": True, "markets": markets, "trades": trades, "ext": self._ext(),
-                "resolved": {k: v[0] for k, v in self.resolved.items()}, "rules": {}}
+                "resolved": {k: v[0] for k, v in self.resolved.items()}, "rules": {}, "perps": self._perps()}
 
 
 def _ppf(p):

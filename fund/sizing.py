@@ -10,11 +10,19 @@ Red or on probation), so sizes shrink automatically near a line. Resting buy ord
 Amber pods trade at half size. A frozen bot (bot ladder -10%) or a bot that still owes capital back
 opens nothing. HALT stops every new order. No averaging down: a bot may not add to a subject that has
 moved 10c or more against it unless its fair for that subject was refreshed after the move.
+
+Perps (max_perp): the same three limits, with worst-case loss measured by stress (engine/perps.py):
+  per market   the pod's net position in that perp x its idiosyncratic shock  <= 0.5% x pod capital
+  per subject  the pod's perps in one group (CRUDE, NATGAS, ...) under the worst +-group/+-idio
+               combination                                                   <= min(1.5% x capital, 0.30 x room)
+  fund-wide    every pod's perps in that group, same stress                  <= 3% x fund AUM
+A trade that lowers the stress loss is always allowed (hedges and closes are never blocked by size).
 """
 from __future__ import annotations
 
 import math
 
+from engine import perps as PERP
 from engine.fees import fee as calc_fee
 from engine.model import split_token
 
@@ -129,6 +137,67 @@ class Gate:
             return 0, (f"sizing: market {w_m:.0f}/{lim_mkt:.0f}, subject {w_s:.0f}/{lim_subj:.0f} "
                        f"(room {room:.0f}), fund subject cap {lim_fund:.0f}")
         return lo, None
+
+    # ---------------------------------------------------------------- perps
+    def _perp_legs(self, grp, pod=None, ticker=None):
+        legs = []
+        for a in self.accounts.values():
+            if pod is not None and a.get("pod") != pod:
+                continue
+            for t, p in (a.get("perp") or {}).items():
+                if ticker is not None and t != ticker:
+                    continue
+                if grp is not None and PERP.stress_params(self.cfg, t)[0] != grp:
+                    continue
+                legs.append((t, p["q"], p.get("mk") or p["avg"]))
+        return legs
+
+    def max_perp(self, acct, ticker, dq, px, minq=0.01):
+        """(allowed |qty| of the signed increase dq at price px, reason)."""
+        why = self.blocked(acct)
+        if why:
+            return 0.0, why
+        pod_id = acct.get("pod")
+        pod = self.pods.get(pod_id) or {}
+        cap = float(pod.get("capital") or 0.0)
+        room = float(pod.get("room") or 0.0)
+        sgn = 1.0 if dq > 0 else -1.0
+        qty = math.floor(abs(dq) * float(pod.get("size_mult", 1.0)) / minq + 1e-9) * minq
+        if qty < minq:
+            return 0.0, "size below the minimum after the Amber half-size rule"
+        grp = PERP.stress_params(self.cfg, ticker)[0]
+        lim_mkt = R.MAX_MARKET_LOSS_FRAC * cap
+        lim_subj = min(R.MAX_SUBJECT_LOSS_FRAC * cap, R.SUBJECT_ROOM_FRAC * max(0.0, room))
+        lim_fund = R.FUND_SUBJECT_LOSS_FRAC * self.aum
+        base_subj = self._perp_legs(grp, pod=pod_id)
+        base_fund = self._perp_legs(grp)
+        net_mkt = sum(q for _t, q, _p in self._perp_legs(grp, pod=pod_id, ticker=ticker))
+        w_subj0 = PERP.worst_loss(base_subj, self.cfg)
+        w_fund0 = PERP.worst_loss(base_fund, self.cfg)
+        w_mkt0 = PERP.idio_loss(net_mkt, px, self.cfg, ticker)
+
+        def ok(q):
+            leg = (ticker, sgn * q, px)
+            ws = PERP.worst_loss(base_subj + [leg], self.cfg)
+            wf = PERP.worst_loss(base_fund + [leg], self.cfg)
+            wm = PERP.idio_loss(net_mkt + sgn * q, px, self.cfg, ticker)
+            return ((ws <= lim_subj + 1e-9 or ws <= w_subj0 + 1e-9)
+                    and (wf <= lim_fund + 1e-9 or wf <= w_fund0 + 1e-9)
+                    and (wm <= lim_mkt + 1e-9 or wm <= w_mkt0 + 1e-9))
+
+        if ok(qty):
+            return qty, None
+        lo, hi = 0, int(round(qty / minq))
+        while hi - lo > 1:
+            mid = (lo + hi) // 2
+            if ok(mid * minq):
+                lo = mid
+            else:
+                hi = mid
+        if lo < 1:
+            return 0.0, (f"perp sizing ({grp}): pod stress {w_subj0:.0f}/{lim_subj:.0f}, market idio {w_mkt0:.0f}/"
+                         f"{lim_mkt:.0f}, fund {w_fund0:.0f}/{lim_fund:.0f}")
+        return lo * minq, None
 
     def limits_for(self, acct):
         pod = self.pods.get(acct.get("pod")) or {}

@@ -1,9 +1,19 @@
-# P5 Macro — charter (gen 1)
+# P5 Path and barrier — desk charter (gen 1, opened 2026-12-19)
 
-- **PM**: Celeste Navarro (persona: `roles/pm/P5.md`)
-- **Mandate**: Fed, CPI, jobs, gas, data releases: nowcasts and market-implied rates against Kalshi ladders; one subject = one number.
-- **Capital**: $100,000 at launch; 6 launch bots at $10,000 (Rookies at half for 7 days); up to 10 bots.
-- **Code**: `strategies/p5_macro/` · **Seed ideas**: MACRO-* in `research/ideas/`
-- **Files**: `allocations.json` (the PM's allocations, applied by code), `decisions.jsonl` (every committee
-  decision), `bots/<ID>.md` (worker cards), `NOTES.md` (shift notes), `recovery/` (ladder recovery notes).
-- **Stays inside the mandate**: the CIO flags more than half the pod's risk outside it.
+**PM:** Ingrid Castellanos-Weir. **Strategies:** `strategies/p5_path/`. **Files:** `pods/P5/`.
+
+## Mandate
+Path-dependent commodity markets: running max/min (KXWTIMAX/MIN, HIGHM/LOWM for WTI, Brent, gas, gold, silver, copper, AAA MAXM/MINM), touch and first-passage (KXWHENWTIHIT, KXWTIHIT, gold and silver HIT) priced by reflection/first-passage formulas from the perps' price and vol, and arbitrage between path markets and the terminal ladders on the same underlying.
+
+## How this desk makes money
+Quant researchers build models and trader bots for this mandate and prove them through the gate
+(`scripts/admit.py`) and the backtester (`scripts/backtest.py`). The desk trader runs the seated bots every
+shift: regime, parameters inside their declared bands, kill switches. The PM decides what is seated and how
+capital is split. Everything is scored on the ledger, net of fees, against every other desk.
+
+## Edges to test first
+See `research/ideas/` for this desk's open ideas and `research/notes/commodity-universe-2026-12-19.md` for
+the instruments, settlement sources and relative-value links.
+
+## Kill rules
+Every bot carries a pre-declared "Wrong if ..." condition in its THESIS. When it fires, the bot is retired.

@@ -1,5 +1,9 @@
 """LOCKED RISK NUMBERS. Only the owner may change these values.
 
+v2 (2026-12-19, owner in chat): commodities relaunch. The loss ladder and sizing limits are unchanged; the
+competition knobs (capital to the winner, death by ranking, comp, compute) were made harsher at the owner's
+request ("the best survive and the best get all the rewards").
+
 tests/test_locked_risk.py asserts every value below, so CI fails if any is changed. Agents (including
 the Head of Engineering) must never edit this file's values; code elsewhere imports them from here.
 See FUND.md §5 and RISK.md.
@@ -16,7 +20,7 @@ SECOND_RED_WINDOW_DAYS = 30
 
 # ---- death by ranking ----------------------------------------------------------------------------
 BOTTOM_WEEKS_TO_DIE = 2
-MIN_AGE_DAYS_TO_DIE = 21
+MIN_AGE_DAYS_TO_DIE = 14         # owner 2026-12-19: faster selection (was 21)
 
 # ---- bot ladder ------------------------------------------------------------------------------------
 BOT_HALVE = 0.10           # allocation halved, no new entries for 24 h, PM decides keep/retire
@@ -55,14 +59,14 @@ ROOKIE_ALLOC_MULT = 0.5
 NEW_PM_MAX_CAPITAL = 100_000.0
 
 # ---- weekly allocator (rank -> change of pod capital) ----------------------------------------------
-RANK_CHANGES = {1: 0.25, 2: 0.15, 3: 0.10}
-BOTTOM_CHANGE = -0.25
+RANK_CHANGES = {1: 0.40, 2: 0.15}   # owner 2026-12-19: winner takes most (was 25/15/10)
+BOTTOM_CHANGE = -0.35       # owner 2026-12-19 (was -0.25)
 CIO_ADJUST_MAX = 0.10
 MATURITY_DAYS = 21          # score shrink: min(1, age_days / 21)
 MIN_DD_FLOOR = 0.01         # score denominator floor
 BOT_MIN_FILLS_TO_RANK = 20
 KINGS_TRADERS_MIN_FILLS = 30
-PAPER_BONUS_RATE = 0.15
+PAPER_BONUS_RATE = 0.20      # owner 2026-12-19 (was 0.15)
 
 # ---- graduation (the paper bar) ----------------------------------------------------------------
 GRAD_MIN_DAYS = 30
@@ -72,7 +76,7 @@ GRAD_MIN_DSR = 0.95
 GRAD_MAX_DD = 0.05
 
 # ---- dispatcher compute rewards (shift weight, max subagents per shift) ---------------------------
-SHIFT_WEIGHTS = {"king": (3.0, 6), "top3": (2.0, 4), "other": (1.0, 3), "probation": (0.5, 1)}
+SHIFT_WEIGHTS = {"king": (4.0, 8), "top3": (2.0, 4), "other": (1.0, 2), "probation": (0.5, 1)}   # owner 2026-12-19 (was 3/6, 2/4, 1/3, .5/1)
 PM_MIN_SHIFT_EVERY_HOURS = 8
 
 LOCKED = {k: v for k, v in dict(globals()).items() if k.isupper()}

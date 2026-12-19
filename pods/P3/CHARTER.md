@@ -1,9 +1,19 @@
-# P3 Ranges — charter (gen 1)
+# P3 Natural gas — desk charter (gen 1, opened 2026-12-19)
 
-- **PM**: Ilse Varga (persona: `roles/pm/P3.md`)
-- **Mandate**: Crypto and index brackets (KXBTC/KXBTCD/KXETH/KXINX/KXNASDAQ100) against a distribution from public spot plus realized/implied vol; ladder-level sizing.
-- **Capital**: $100,000 at launch; 6 launch bots at $10,000 (Rookies at half for 7 days); up to 10 bots.
-- **Code**: `strategies/p3_ranges/` · **Seed ideas**: CRYPTOVOL-* in `research/ideas/`
-- **Files**: `allocations.json` (the PM's allocations, applied by code), `decisions.jsonl` (every committee
-  decision), `bots/<ID>.md` (worker cards), `NOTES.md` (shift notes), `recovery/` (ladder recovery notes).
-- **Stays inside the mandate**: the CIO flags more than half the pod's risk outside it.
+**PM:** Teodor Halvorsen. **Strategies:** `strategies/p3_natgas/`. **Files:** `pods/P3/`.
+
+## Mandate
+Henry Hub natural gas ladders (KXNATGASD/W/MON, HIGHM/LOWM, KXNGASMAX/MIN spot-path) and Dutch TTF (KXTTFD/W/MON) against the KXHHGASFUTURE perp, NWS heating-degree-day forecasts for New York and Chicago, and the Thursday EIA storage release; mean reversion of the perp's basis to its index.
+
+## How this desk makes money
+Quant researchers build models and trader bots for this mandate and prove them through the gate
+(`scripts/admit.py`) and the backtester (`scripts/backtest.py`). The desk trader runs the seated bots every
+shift: regime, parameters inside their declared bands, kill switches. The PM decides what is seated and how
+capital is split. Everything is scored on the ledger, net of fees, against every other desk.
+
+## Edges to test first
+See `research/ideas/` for this desk's open ideas and `research/notes/commodity-universe-2026-12-19.md` for
+the instruments, settlement sources and relative-value links.
+
+## Kill rules
+Every bot carries a pre-declared "Wrong if ..." condition in its THESIS. When it fires, the bot is retired.

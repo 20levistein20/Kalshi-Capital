@@ -23,7 +23,8 @@ def wj(p, obj):
 
 
 def roster():
-    return rj(ROOT / "fund" / "roster.json", {"bots": []})
+    r = rj(ROOT / "fund" / "roster.json", {"bots": []}) or {"bots": []}
+    return dict(r, bots=[b for b in r.get("bots", []) if not b.get("v1")])
 
 
 def registry():

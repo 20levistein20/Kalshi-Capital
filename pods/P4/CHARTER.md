@@ -1,9 +1,19 @@
-# P4 Weather — charter (gen 1)
+# P4 Retail fuel — desk charter (gen 1, opened 2026-12-19)
 
-- **PM**: Tobias Achterberg (persona: `roles/pm/P4.md`)
-- **Mandate**: City temperature brackets (KXHIGH*) against NWS forecasts; read each market's rulebook (station, day window); settle on Kalshi's result.
-- **Capital**: $100,000 at launch; 6 launch bots at $10,000 (Rookies at half for 7 days); up to 10 bots.
-- **Code**: `strategies/p4_weather/` · **Seed ideas**: WEATHER-* in `research/ideas/`
-- **Files**: `allocations.json` (the PM's allocations, applied by code), `decisions.jsonl` (every committee
-  decision), `bots/<ID>.md` (worker cards), `NOTES.md` (shift notes), `recovery/` (ladder recovery notes).
-- **Stays inside the mandate**: the CIO flags more than half the pod's risk outside it.
+**PM:** Marisol Vance-Iheanacho. **Strategies:** `strategies/p4_fuel/`. **Files:** `pods/P4/`.
+
+## Mandate
+AAA retail gasoline and diesel markets (KXAAAGASD/W/M, MAXM/MINM, yearly MAX/MIN, state series, KXDIESELD/W/MON) — the fund's most liquid books — priced from the wholesale RBOB and diesel perps with the measured pass-through lag; settlement on AAA's published national averages.
+
+## How this desk makes money
+Quant researchers build models and trader bots for this mandate and prove them through the gate
+(`scripts/admit.py`) and the backtester (`scripts/backtest.py`). The desk trader runs the seated bots every
+shift: regime, parameters inside their declared bands, kill switches. The PM decides what is seated and how
+capital is split. Everything is scored on the ledger, net of fees, against every other desk.
+
+## Edges to test first
+See `research/ideas/` for this desk's open ideas and `research/notes/commodity-universe-2026-12-19.md` for
+the instruments, settlement sources and relative-value links.
+
+## Kill rules
+Every bot carries a pre-declared "Wrong if ..." condition in its THESIS. When it fires, the bot is retired.

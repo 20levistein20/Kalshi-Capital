@@ -78,6 +78,14 @@ def shape(path, found, src):
             json.dumps(c.PARAMS)
         except (TypeError, ValueError):
             errs.append("PARAMS must be JSON-serialisable")
+    bands = getattr(c, "BANDS", None)
+    if bands is not None:
+        if not isinstance(bands, dict) or any(k not in (c.PARAMS or {}) for k in bands):
+            errs.append("BANDS must be a dict whose keys are PARAMS keys")
+        else:
+            for k, v in bands.items():
+                if not (isinstance(v, (list, tuple)) and len(v) == 2 and v[0] <= c.PARAMS[k] <= v[1]):
+                    errs.append(f"BANDS[{k!r}] must be [lo, hi] containing the default {c.PARAMS[k]!r}")
     errs += C.evolve_blocks(src)
     return errs
 
@@ -99,10 +107,11 @@ def _result(tmp):
     fills = [f for p in sorted((tmp / "data" / "fills").glob("*.jsonl")) for f in read_lines(p)] if (tmp / "data" / "fills").exists() else []
     fills = [f for f in fills if f.get("bot") == "TEST-1"]
     trades = [f for f in fills if f["side"] in ("buy", "sell")]
-    sub2 = sum(1 for f in trades if f["px"] < 0.02 or f["px"] > 0.98)
+    sub2 = sum(1 for f in trades if not f.get("perp") and (f["px"] < 0.02 or f["px"] > 0.98))
     eq = None
     if acct:
         eq = acct.get("cash", 0.0) + sum(p["q"] * p.get("mk", p["avg"]) for p in acct.get("pos", {}).values())
+        eq += sum(p["q"] * ((p.get("mk") or p["avg"]) - p["avg"]) for p in (acct.get("perp") or {}).values())
     return {"fills": len(trades), "maker_fills": sum(1 for f in trades if f.get("maker")), "settles": sum(1 for f in fills if f["side"] == "settle"),
             "fees": round(sum(f.get("fee", 0.0) for f in trades), 2), "final_equity": None if eq is None else round(eq, 2),
             "pnl": None if eq is None else round(eq - acct.get("flows", acct.get("start", 0.0)), 2),

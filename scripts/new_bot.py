@@ -50,7 +50,7 @@ def main():
     live = [b for b in ros["bots"] if b["pod"] == a.pod and b["id"] in set(active_ids(a.data))]
     if len(live) >= R.MAX_BOTS_PER_POD:
         sys.exit(f"{a.pod} already has {len(live)} bots (cap {R.MAX_BOTS_PER_POD}); retire one first")
-    n = max([int(b["id"].split("-")[1]) for b in ros["bots"] if b["pod"] == a.pod] + [0]) + 1
+    n = max([int(b["id"].split("-")[1]) for b in ros["bots"] if b["pod"] == a.pod and not b.get("v1")] + [0]) + 1
     bid = f"{a.pod}-{n:02d}"
     entry = {"id": bid, "pod": a.pod, "name": a.name[:40], "alloc": a.alloc, "seated": int(time.time()),
              "idea": a.idea, "decision": a.decision[:300]}

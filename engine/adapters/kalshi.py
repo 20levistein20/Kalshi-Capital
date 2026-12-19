@@ -22,7 +22,10 @@ CAT_PREFIX = [
     (("KXHIGH", "KXLOW", "KXRAIN", "KXSNOW", "KXTEMP", "KXHURR", "KXWEATHER"), "weather"),
     (("KXFED", "KXCPI", "KXGDP", "KXPAYROLL", "KXJOBS", "KXU3", "KXPCE", "KXRATE", "KXRECESS", "KXECON"), "economics"),
     (("KXNFL", "KXNBA", "KXMLB", "KXNHL", "KXNCAA", "KXUFC", "KXEPL", "KXATP", "KXWTA", "KXPGA", "KXMLS", "KXF1", "KXWNBA", "KXSOCCER", "KXTENNIS", "KXGOLF", "KXBOX"), "sports"),
-    (("KXINX", "KXNASDAQ", "KXSP", "KXWTI", "KXGOLD", "KXTSLA", "KXNVDA", "KXUSD", "KXEUR", "KXTNOTE"), "finance"),
+    (("KXWTI", "KXWHENWTI", "KXBRENT", "KXNATGAS", "KXNGAS", "KXTTF", "KXAAAGAS", "KXDIESEL", "KXGOLD", "KXWHENGOLD",
+      "KXSILVER", "KXWHENSILVER", "KXCOPPER", "KXPLATINUM", "KXPALLADIUM", "KXEIA", "KXSPR", "KXOILRIGS", "KXHORMUZ"),
+     "commodities"),
+    (("KXINX", "KXNASDAQ", "KXSP", "KXTSLA", "KXNVDA", "KXUSD", "KXEUR", "KXTNOTE"), "finance"),
     (("KXPRES", "KXSENATE", "KXHOUSE", "KXGOV", "KXELECT", "KXTRUMP", "KXCONGRESS", "KXSCOTUS", "KXMAYOR", "KXAPPROVE"), "politics"),
 ]
 RESOLVED_STATUS = {"determined", "finalized", "settled", "amended"}
@@ -30,7 +33,16 @@ RESOLVED_STATUS = {"determined", "finalized", "settled", "amended"}
 
 TERMINAL = {"KXBTC": "BTC", "KXBTCD": "BTC", "KXETH": "ETH", "KXETHD": "ETH", "KXSOL": "SOL", "KXSOLD": "SOL",
             "KXXRP": "XRP", "KXXRPD": "XRP", "KXDOGE": "DOGE", "KXDOGED": "DOGE", "KXINX": "SPX", "KXINXU": "SPX",
-            "KXNASDAQ100": "NDX", "KXNASDAQ100U": "NDX"}
+            "KXNASDAQ100": "NDX", "KXNASDAQ100U": "NDX",
+            # commodities: terminal-price ladders only (one number at one instant). Path series (MAX/MIN/HIGHM/
+            # LOWM/HIT) measure a different quantity and get no underlying, so they are separate subjects.
+            "KXWTI": "WTI", "KXWTIW": "WTI", "KXWTIDIRY": "WTI", "KXBRENTD": "BRENT", "KXBRENTW": "BRENT",
+            "KXBRENTMON": "BRENT", "KXNATGASD": "NG", "KXNATGASW": "NG", "KXNATGASMON": "NG", "KXTTFD": "TTF",
+            "KXTTFW": "TTF", "KXTTFMON": "TTF", "KXGOLDD": "GOLD", "KXGOLDW": "GOLD", "KXGOLDMON": "GOLD",
+            "KXGOLDDIRY": "GOLD", "KXSILVERD": "SILVER", "KXSILVERW": "SILVER", "KXSILVERMON": "SILVER",
+            "KXCOPPERD": "COPPER", "KXCOPPERW": "COPPER", "KXCOPPERMON": "COPPER", "KXAAAGASD": "AAAGAS",
+            "KXAAAGASW": "AAAGAS", "KXAAAGASM": "AAAGAS", "KXDIESELD": "AAADSL", "KXDIESELW": "AAADSL",
+            "KXDIESELMON": "AAADSL"}
 
 
 def _und(series):
@@ -40,6 +52,9 @@ def _und(series):
 
 
 def _cat(series, meta):
+    for prefixes, name in CAT_PREFIX:
+        if name == "commodities" and series.startswith(prefixes):
+            return name
     c = (meta or {}).get("c")
     if c:
         c = c.lower()
@@ -378,7 +393,10 @@ def fetch(cfg, now, must=(), series_meta=None, http=http_json, far=(), mx=None):
             if not cursor:
                 break
     ok_windows = 0
-    for lo, hi in u["windows_h"]:
+    windows = [] if u.get("series_only") else u["windows_h"]     # series_only: the mandate series and nothing else
+    if u.get("series_only") and raw:
+        ok_windows = 1
+    for lo, hi in windows:
         cursor, pages = "", 0
         q0 = {"limit": 1000, "mve_filter": "exclude", "status": "open",
               "min_close_ts": int(now + lo * 3600), "max_close_ts": int(now + hi * 3600)}

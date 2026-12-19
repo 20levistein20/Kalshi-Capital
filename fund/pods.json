@@ -1,13 +1,53 @@
 {
-  "_doc": "Pod registry (main branch). The CIO edits it to hire a new PM for a dead pod: bump gen, set pm/persona/mandate/capital (<= $100,000 from the reserve). The engine applies it on the next tick. Never edit a live pod's capital here: capital moves only by code.",
-  "pods": {
-    "P1": {"gen": 1, "label": "Tail", "pm": "Mara Okonkwo-Lind", "mandate": "Favourite-longshot: maker-side NO on overpriced longshots across many unrelated subjects; favourites only where evidence shows positive returns after fees."},
-    "P2": {"gen": 1, "label": "Maker", "pm": "Dev Ranganathan", "mandate": "Liquidity provision: post-only quotes on series without maker fees; inventory caps, adverse-selection guards, quote fading on prints."},
-    "P3": {"gen": 1, "label": "Ranges", "pm": "Ilse Varga", "mandate": "Crypto and index brackets (KXBTC/KXBTCD/KXETH/KXINX/KXNASDAQ100) against a distribution from public spot plus realized/implied vol; ladder-level sizing."},
-    "P4": {"gen": 1, "label": "Weather", "pm": "Tobias Achterberg", "mandate": "City temperature brackets (KXHIGH*) against NWS forecasts; read each market's rulebook (station, day window); settle on Kalshi's result."},
-    "P5": {"gen": 1, "label": "Macro", "pm": "Celeste Navarro", "mandate": "Fed, CPI, jobs, gas, data releases: nowcasts and market-implied rates against Kalshi ladders; one subject = one number."},
-    "P6": {"gen": 1, "label": "Sports structure", "pm": "Rafe Doherty", "mandate": "Internal coherence only: spread/total/moneyline/props arithmetic, monotone ladders keyed by player; never price-pattern taking."},
-    "P7": {"gen": 1, "label": "Events", "pm": "Noor Haddad", "mandate": "Politics, policy, culture: 4 forecaster bots + 2 quant bots on early-lifecycle, high-uncertainty markets; strict forecast hygiene."},
-    "P8": {"gen": 1, "label": "Structural arb", "pm": "Kenji Albrecht", "mandate": "Identities: bucket sums and overround, mutually exclusive outcomes, monotone ladders by subject, settlement lag, newly listed markets."}
+ "_doc": "Desk registry (main branch). The CIO edits it to hire a new PM for a dead desk: bump gen, set pm/persona/mandate/capital (<= $100,000 from the reserve). The engine applies it on the next tick. Never edit a live desk's capital here: capital moves only by code. v2 (2026-12-19): commodities-only fund.",
+ "pods": {
+  "P1": {
+   "gen": 1,
+   "label": "Crude",
+   "pm": "Wendell Achebe-Ross",
+   "mandate": "WTI and Brent price ladders (KXWTI daily, KXWTIW weekly, KXBRENTD/W/MON, KXWTIDIRY) priced against the distribution implied by the WTI and Brent perps (KXWTIFUTURE, KXBRENTFUTURE) and their realised vol; cross-tenor coherence between daily, weekly and monthly ladders on the same settlement; perps may hedge the ladder book's delta."
+  },
+  "P2": {
+   "gen": 1,
+   "label": "Energy spreads",
+   "pm": "Sabine Okafor-Lindqvist",
+   "mandate": "Relative value and mean reversion on the energy perps: Brent-WTI spread, RBOB and diesel cracks against crude (x42 per barrel), the 3-2-1 crack, natural gas against crude on energy-equivalent ratio; cointegration, OU half-lives, z-score entry/exit with stops; KXWTIVSBRENT priced off the spread."
+  },
+  "P3": {
+   "gen": 1,
+   "label": "Natural gas",
+   "pm": "Teodor Halvorsen",
+   "mandate": "Henry Hub natural gas ladders (KXNATGASD/W/MON, HIGHM/LOWM, KXNGASMAX/MIN spot-path) and Dutch TTF (KXTTFD/W/MON) against the KXHHGASFUTURE perp, NWS heating-degree-day forecasts for New York and Chicago, and the Thursday EIA storage release; mean reversion of the perp's basis to its index."
+  },
+  "P4": {
+   "gen": 1,
+   "label": "Retail fuel",
+   "pm": "Marisol Vance-Iheanacho",
+   "mandate": "AAA retail gasoline and diesel markets (KXAAAGASD/W/M, MAXM/MINM, yearly MAX/MIN, state series, KXDIESELD/W/MON) \u2014 the fund's most liquid books \u2014 priced from the wholesale RBOB and diesel perps with the measured pass-through lag; settlement on AAA's published national averages."
+  },
+  "P5": {
+   "gen": 1,
+   "label": "Path and barrier",
+   "pm": "Ingrid Castellanos-Weir",
+   "mandate": "Path-dependent commodity markets: running max/min (KXWTIMAX/MIN, HIGHM/LOWM for WTI, Brent, gas, gold, silver, copper, AAA MAXM/MINM), touch and first-passage (KXWHENWTIHIT, KXWTIHIT, gold and silver HIT) priced by reflection/first-passage formulas from the perps' price and vol, and arbitrage between path markets and the terminal ladders on the same underlying."
+  },
+  "P6": {
+   "gen": 1,
+   "label": "Precious metals",
+   "pm": "Aurelio Matsumoto-Grant",
+   "mandate": "Gold, silver, platinum and palladium: KXGOLDD/W/MON, KXSILVERD/W/MON and event ladders against the KXGOLDPERP/KXSILVERPERP distributions; gold/silver ratio mean reversion on the perps; KXGOLDVSSILVER priced off the ratio."
+  },
+  "P7": {
+   "gen": 1,
+   "label": "Industrials and fundamentals",
+   "pm": "Priya Ramanathan-Cole",
+   "mandate": "Copper and aluminium (KXCOPPERD/W/MON, KXCOPPERPERP, KXALUMINUMPERP), and the fundamental energy markets: EIA weekly crude inventories (KXEIACRUDEW), SPR level, rig counts, US production, Hormuz traffic, power prices; models from public data releases and their consensus."
+  },
+  "P8": {
+   "gen": 1,
+   "label": "Flow and market making",
+   "pm": "Dmitri Kowalczyk-Ade",
+   "mandate": "Algorithmic liquidity provision and short-horizon mean reversion on the liquid commodity ladders (AAA gas and diesel daily/weekly, KXGOLDD, KXWTI, KXBRENTD, KXNATGASD, KXSILVERD): post-only quotes around a perp-anchored fair, inventory skew, fading overreactions in ladder mids, hedging ladder delta in the perps."
   }
+ }
 }

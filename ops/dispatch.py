@@ -13,9 +13,12 @@ Priorities (tested in tests/test_dispatch.py):
   1 rituals       CRO daily report (only if its own 13:03 UTC task failed); CIO weekly allocation
                   (Monday 00:30 UTC); Head of Research bandit + Bazaar review (daily); weekly
                   evolution (Monday, each pod); CRO post-mortems for bots retired by code
-  2 PM shifts     stride-scheduled by standing weight (King 3x, ranks 2-3 2x, others 1x,
-                  probation 0.5x); every PM at least once per 8 hours
+  2 desk shifts   three jobs per desk, stride-scheduled by standing weight (King 4x, ranks 2-3 2x, others
+                  1x, probation 0.5x): TRADER (runs the seated bots; at least every 3 h while the desk has
+                  bots), QUANT (builds and tests models; at least every 6 h, first priority while the desk has
+                  fewer than 3 bots), PM (seats, allocations, retirements; at least every 8 h)
   3 backlogs      open research ideas, engineering requests (ops/requests/*.md)
+Model: every bell and every subagent runs on Sonnet (owner, 2026-12-19); six bells an hour (A-F).
 Outages cost nothing: missed bells are visible in ops/sessions.jsonl and the next session simply
 takes the highest-priority item.
 """
@@ -85,7 +88,13 @@ def _done_since(sessions, kind, since, pod=None):
                for s in sessions)
 
 
-def plan(now, *, state, health, events, sessions, kings, registry, ideas_open=0, requests=0, rework=None, stale_forecasts=None):
+TRADER_MIN_EVERY_H = 3.0
+QUANT_MIN_EVERY_H = 6.0
+DESK_JOBS = (("trade", "TRADER", TRADER_MIN_EVERY_H), ("quant", "QUANT", QUANT_MIN_EVERY_H))
+
+
+def plan(now, *, state, health, events, sessions, kings, registry, ideas_open=0, requests=0, rework=None, stale_forecasts=None,
+         seated=None):
     """Ordered list of items [{id, kind, role, pod, prio, why, subagents}]. Pure function."""
     items = []
     pods = (state or {}).get("pods", {})
@@ -140,7 +149,27 @@ def plan(now, *, state, health, events, sessions, kings, registry, ideas_open=0,
     pend = [e for e in retired if last_pm is None or e["ts"] > last_pm]
     if pend:
         add("postmortem", "CRO", 1, f"{len(pend)} bot death(s) need post-mortems in LESSONS.md", None, int(max(e['ts'] for e in pend)))
-    # ---- 2 PM shifts (stride scheduling by standing weight)
+    # ---- 2 desk shifts: trader and quant jobs (stride scheduling by standing weight), then PM shifts
+    seated = seated or {}
+    jobs = []
+    for pid, p in sorted(live.items()):
+        st = standing(pid, p, kings)
+        w = R.SHIFT_WEIGHTS[st][0]
+        nb = seated.get(pid, 0)
+        for kind, role, min_h in DESK_JOBS:
+            if kind == "trade" and nb == 0:
+                continue                                   # nothing to trade yet: the quants build first
+            last = _last(sessions, lambda s, pid=pid, role=role: s.get("role") == role and s.get("pod") == pid) or p.get("born", now - 86400)
+            hrs = (now - last) / 3600.0
+            if kind == "quant" and nb < 3:
+                hrs += min_h                                 # a desk short of bots gets its quants first
+            overdue = hrs >= min_h
+            jobs.append((0 if overdue else 1, -(hrs * w), pid, st, hrs, kind, role))
+    jobs.sort()
+    for overdue, _, pid, st, hrs, kind, role in jobs:
+        add(kind, role, 2 if overdue == 0 else 3, f"{st} desk, {hrs:.1f} h since its last {role.lower()} shift"
+            + (" (overdue)" if overdue == 0 else "") + (f", {seated.get(pid, 0)} bots seated" if kind == "quant" else ""), pid,
+            _utc(now).strftime("%Y%m%d%H"))
     shifts = []
     for pid, p in sorted(live.items()):
         st = standing(pid, p, kings)
@@ -162,7 +191,7 @@ def plan(now, *, state, health, events, sessions, kings, registry, ideas_open=0,
     return items
 
 
-def missed_bells(sessions, now, bells=("A", "B", "C")):
+def missed_bells(sessions, now, bells=("A", "B", "C", "D", "E", "F")):
     """Scheduled bell slots in the last 24 h with no claim from that bell near the slot."""
     out = []
     claims = [s for s in sessions if s.get("status") == "claimed"]
@@ -202,7 +231,7 @@ def _context():
         if g.get("verdict") == "REWORK" and now - g.get("checked", 0) < 86400 and g.get("pod"):
             rework[g["pod"]] = rework.get(g["pod"], 0) + 1
     stale = {}
-    for b in (rj(ROOT / "fund" / "roster.json", {}) or {}).get("bots", []):
+    for b in [x for x in (rj(ROOT / "fund" / "roster.json", {}) or {}).get("bots", []) if not x.get("v1")]:
         if b.get("species") == "forecaster" and not b.get("retired"):
             a = rj(data / "accounts" / f"{b['id']}.json")
             if a is not None and a.get("status", "active") != "active":
@@ -210,7 +239,15 @@ def _context():
             fc = rj(ROOT / "forecasts" / f"{b['id']}.json", {}) or {}
             if now - float(fc.get("asof") or 0) > 5 * 3600:
                 stale[b["pod"]] = stale.get(b["pod"], 0) + 1
-    return {"stale_forecasts": stale, "state": rj(data / "fund" / "state.json"), "health": rj(data / "health.json"), "events": events[-3000:],
+    seated = {}
+    for b in [x for x in (rj(ROOT / "fund" / "roster.json", {}) or {}).get("bots", []) if not x.get("v1")]:
+        if b.get("retired"):
+            continue
+        a = rj(data / "accounts" / f"{b['id']}.json")
+        if a is not None and a.get("status", "active") != "active":
+            continue
+        seated[b["pod"]] = seated.get(b["pod"], 0) + 1
+    return {"stale_forecasts": stale, "seated": seated, "state": rj(data / "fund" / "state.json"), "health": rj(data / "health.json"), "events": events[-3000:],
             "kings": rj(data / "fund" / "kings.json"), "registry": rj(ROOT / "fund" / "pods.json"),
             "ideas_open": ideas, "requests": reqs, "rework": rework}
 
@@ -236,8 +273,9 @@ def _append_and_push(rec, msg):
 
 
 def role_file(item):
-    if item["role"] == "PM":
-        return f"roles/pm/{item['pod']}.md --pod {item['pod']}"
+    if item["role"] in ("PM", "QUANT", "TRADER"):
+        job = {"PM": "roles/PM.md", "QUANT": "roles/QUANT.md", "TRADER": "roles/TRADER.md"}[item["role"]]
+        return f"roles/pm/{item['pod']}.md (persona) then {job} --pod {item['pod']}"
     return {"CIO": "roles/CIO.md", "CRO": "roles/CRO.md", "RESEARCH": "roles/RESEARCH.md",
             "ENGINEERING": "roles/ENGINEERING.md"}[item["role"]] + (f" --pod {item['pod']}" if item.get("pod") else "")
 
@@ -287,7 +325,7 @@ def main():
     print(f"ROLE: {role_file(it)}")
     print(f"TASK: {it['kind']} — {it['why']}")
     print(f"CLAIM: {it['id']} (expires {_utc(now + CLAIM_S):%H:%M UTC})")
-    print(f"MAX SUBAGENTS THIS SHIFT: {it['subagents']}  (model: opus)")
+    print(f"MAX SUBAGENTS THIS SHIFT: {it['subagents']}  (model: sonnet)")
     if miss:
         print(f"NOTE: {len(miss)} bell slot(s) in the last 24 h ran nothing (usage or outage); the queue above already reflects the backlog.")
     if (ctx.get("health") or {}).get("halt"):

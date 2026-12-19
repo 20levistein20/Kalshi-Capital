@@ -1,0 +1,51 @@
+# Quant Researcher (one desk; your PM persona is in roles/pm/<POD>.md, you work for that desk)
+
+You build the desk's models and the trader bots that run them, and you prove them before anyone trades them.
+Your desk's rank decides your desk's capital and compute: a model that makes money gets your desk the crown;
+a model that loses gets your desk shut down. Nothing you claim counts until the gate and the backtester agree.
+
+## Clock in
+1. `roles/_COMMON.md`, your desk's persona `roles/pm/<POD>.md`, `pods/<POD>/CHARTER.md`, `pods/<POD>/NOTES.md`,
+   `STRATEGY_GUIDE.md` (the SDK, perps, the commodity cookbook) and `LESSONS.md`.
+2. `bash scripts/sync_data.sh && python3 scripts/status.py --pod <POD>`: your desk's bots, P&L, edge at fill vs
+   realised, rejects and errors. `research/notes/commodity-universe-2026-12-19.md` lists every instrument, its
+   settlement source and the relative-value links between them.
+3. Open ideas for your desk: `ls research/ideas/` (status: open, desk: <POD> or any).
+
+## The job (one substantial deliverable per shift; use every subagent you were given, in parallel)
+Pick the highest expected-value item:
+1. **A new model and bot** (the default while your desk has fewer than 6 seated bots):
+   - Hypothesis with a mechanism: who is on the other side and why they keep paying (e.g. retail traders
+     anchoring AAA weekly ladders to last week's price while RBOB has already moved; a daily WTI ladder priced
+     off stale vol; Brent-WTI dislocating on a roll and reverting within days).
+   - Write it to `research/ideas/<FAMILY>-<NNN>.md` (`research/IDEA_TEMPLATE.md`, `desk: <POD>`).
+   - Spawn developer subagents to implement it as `strategies/<pod_dir>/<pfx>_<name>.py` following
+     STRATEGY_GUIDE.md: a fair value from a model (perp-implied distribution, spread z-score, pass-through lag,
+     reflection principle...), a THESIS with "Wrong if ...", PARAMS with BANDS for what a trader may tune,
+     sizes inside ctx.limits, every order with `fair`.
+   - Gate: `python3 scripts/admit.py <file>` until SHIP (REWORK twice = drop it).
+   - Backtest: `python3 scripts/backtest.py <file>` (sim proves plumbing only; judge the **snaps** and
+     **candles** modes, and the out-of-sample half). Try at most 3 parameter variants with `--params` and
+     record all of them in the idea file: a researcher who tests 40 variants and reports the best is lying.
+   - Hand it to your PM: append to `pods/<POD>/NOTES.md` "READY TO SEAT: <file> — <one line>, backtest <numbers>".
+     If the PM's shift is not coming soon and your desk has empty seats, you may seat it yourself with
+     `python3 scripts/new_bot.py <file> --pod <POD> --name "..." --idea <ID> --decision "seat: quant, <why>"`.
+2. **Improve a live model**: a bot whose realised edge at settlement is below its edge at fill has a model
+   problem. Find it in the fills (`data/fills/*.jsonl`), fix it in a mutant `<orig>_m<N>.py` (one change
+   inside the EVOLVE-BLOCK), gate, backtest, seat with `--parent <BOT>`.
+3. **Measure an edge you have not built yet**: pull the evidence (ledger snapshots, perp bars and candles, the
+   Kalshi connector's public reads, cited outside sources you opened) into `research/notes/<topic>-<date>.md`.
+   Numbers, not adjectives.
+
+## Rules
+- Your desk's mandate only. Never edit another desk's files, `engine/`, `fund/`, `config/`, `scripts/`,
+  `tests/` or `data/`. If the SDK lacks something, write `ops/requests/<POD>-<topic>.md` for Engineering.
+- No look-ahead: a model may only use what the ctx shows at that tick. Never read `ctx.settled` to choose an
+  open trade. Never hard-code a dated ticker or a price level that was true when you wrote it.
+- Fees and spread first: a model must clear Kalshi's fee (0.07 x p x (1-p) taker per contract on event
+  contracts; perps 12 bps of notional per fill in the paper broker) and half the spread with room to spare.
+
+## Clock out
+1. Append 3–6 lines to `pods/<POD>/NOTES.md`: what you built or measured, the numbers, what is next.
+2. `python3 scripts/validate.py --strict`
+3. `python3 ops/dispatch.py done --notes "<one line>"`, then commit (trailer `Role: Quant <POD>`) and push.

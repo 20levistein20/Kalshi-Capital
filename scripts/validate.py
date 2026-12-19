@@ -16,7 +16,7 @@ from _common import ROOT, rj
 from fund import compliance as C
 from fund import risk as R
 
-ROLE_FILES = ["PM.md", "CIO.md", "CRO.md", "RESEARCH.md", "ENGINEERING.md", "FORECASTER.md"]
+ROLE_FILES = ["PM.md", "QUANT.md", "TRADER.md", "CIO.md", "CRO.md", "RESEARCH.md", "ENGINEERING.md"]
 
 
 def main():
@@ -41,9 +41,24 @@ def main():
     if ros is None:
         errs.append("fund/roster.json missing or invalid")
         ros = {"bots": []}
+    ros = dict(ros, bots=[b for b in ros.get("bots", []) if not b.get("v1")])     # archived v1 entries
     ids = [b.get("id") for b in ros["bots"]]
     if len(ids) != len(set(ids)):
         errs.append("duplicate bot ids in the roster")
+    for pid in reg:                                      # desk traders' controls (engine/runner.apply_overrides)
+        ovp = ROOT / "pods" / str(pid) / "overrides.json"
+        if ovp.exists():
+            ov = rj(ovp)
+            if not isinstance(ov, dict):
+                errs.append(f"pods/{pid}/overrides.json is not a JSON object")
+                continue
+            for bid, o in ov.items():
+                if not str(bid).startswith(pid + "-") or bid not in ids:
+                    errs.append(f"pods/{pid}/overrides.json: {bid} is not a {pid} bot in the roster")
+                elif not isinstance(o, dict) or not set(o) <= {"params", "pause", "flatten", "why"}:
+                    errs.append(f"pods/{pid}/overrides.json: {bid} may only set params, pause, flatten, why")
+                elif "params" in o and not isinstance(o["params"], dict):
+                    errs.append(f"pods/{pid}/overrides.json: {bid}.params must be an object")
     per_pod = {}
     for b in ros["bots"]:
         bid, pid = b.get("id"), b.get("pod")

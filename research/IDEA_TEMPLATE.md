@@ -1,8 +1,9 @@
 ---
-id: <FAMILY>-<NNN>            # e.g. LONGSHOT-001; family = one of the bandit arms in research/bandit.json
+id: <FAMILY>-<NNN>            # e.g. SPREADMR-001; family = one of the bandit arms in research/bandit.json
 title: <one line>
-family: <longshot|maker|cryptovol|weather|macro|sports|events|structarb|settlelag|newlist|NEW:...>
-mandate: <P1..P8, comma-separated if several>
+family: <ladderfair|crosstenor|spreadmr|crack|passthrough|barrier|ratiomr|basismr|storage|inventory|maker|overreact|NEW:...>
+desk: <P1..P8, comma-separated if several>
+mandate: <same as desk>
 author: <name or role>
 status: open                   # open -> claimed -> gated -> seated | killed
 claimed_by: null
@@ -23,7 +24,7 @@ information, structural constraint). "The model is smarter than the market" is n
 
 ## Expected edge net of fees and spread, and capacity
 Show the arithmetic with Kalshi's fee formula (taker `ceil(0.07*C*P*(1-P))`, maker `ceil(0.0175*C*P*(1-P))`
-only on series that charge it). Capacity in contracts/day or $ at risk.
+only on series that charge it; perps: 12 bps of notional per fill in the paper broker, plus funding). Capacity in contracts/day or $ at risk.
 
 ## Kill condition (pre-declared)
 Concrete, measurable, with a date or sample size. E.g. "kill if after 60 settled trades the

@@ -1,9 +1,19 @@
-# P1 Tail — charter (gen 1)
+# P1 Crude — desk charter (gen 1, opened 2026-12-19)
 
-- **PM**: Mara Okonkwo-Lind (persona: `roles/pm/P1.md`)
-- **Mandate**: Favourite-longshot: maker-side NO on overpriced longshots across many unrelated subjects; favourites only where evidence shows positive returns after fees.
-- **Capital**: $100,000 at launch; 6 launch bots at $10,000 (Rookies at half for 7 days); up to 10 bots.
-- **Code**: `strategies/p1_tail/` · **Seed ideas**: LONGSHOT-* in `research/ideas/`
-- **Files**: `allocations.json` (the PM's allocations, applied by code), `decisions.jsonl` (every committee
-  decision), `bots/<ID>.md` (worker cards), `NOTES.md` (shift notes), `recovery/` (ladder recovery notes).
-- **Stays inside the mandate**: the CIO flags more than half the pod's risk outside it.
+**PM:** Wendell Achebe-Ross. **Strategies:** `strategies/p1_crude/`. **Files:** `pods/P1/`.
+
+## Mandate
+WTI and Brent price ladders (KXWTI daily, KXWTIW weekly, KXBRENTD/W/MON, KXWTIDIRY) priced against the distribution implied by the WTI and Brent perps (KXWTIFUTURE, KXBRENTFUTURE) and their realised vol; cross-tenor coherence between daily, weekly and monthly ladders on the same settlement; perps may hedge the ladder book's delta.
+
+## How this desk makes money
+Quant researchers build models and trader bots for this mandate and prove them through the gate
+(`scripts/admit.py`) and the backtester (`scripts/backtest.py`). The desk trader runs the seated bots every
+shift: regime, parameters inside their declared bands, kill switches. The PM decides what is seated and how
+capital is split. Everything is scored on the ledger, net of fees, against every other desk.
+
+## Edges to test first
+See `research/ideas/` for this desk's open ideas and `research/notes/commodity-universe-2026-12-19.md` for
+the instruments, settlement sources and relative-value links.
+
+## Kill rules
+Every bot carries a pre-declared "Wrong if ..." condition in its THESIS. When it fires, the bot is retired.

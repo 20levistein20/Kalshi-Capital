@@ -2,8 +2,9 @@
 
 A strategy is a class with on_tick(ctx). It keeps state only in ctx.memory (a small JSON dict the
 engine persists). It sees only ctx: the current snapshot, its own past frames, series metadata,
-keyless external feeds and results of markets that have ALREADY settled. It trades only Kalshi
-binary tokens ('K:<ticker>:Y' / ':N'), cash-funded, through the paper broker.
+keyless external feeds and results of markets that have ALREADY settled. It trades Kalshi binary
+tokens ('K:<ticker>:Y' / ':N') and Kalshi perps (ctx.perp_order, 1x cash collateral, no leverage),
+through the paper broker.
 
 Every buy carries `fair`, the strategy's P(YES) for that market. The engine logs edge at fill
 against the outcome, and uses it for the no-averaging-down rule.
@@ -100,6 +101,7 @@ class Context:
         self.markets = view["markets"]
         self.ext = view.get("ext") or {}
         self.settled = view.get("settled") or {}
+        self.perps = {pid[2:]: q for pid, q in (view.get("perps") or {}).items()}   # ticker -> perp quote
 
     # ---- lookups
     def get(self, mid):
@@ -193,6 +195,94 @@ class Context:
         else:
             m = split_token(mid)[0]
             self._acct["orders"] = [o for o in self._acct["orders"] if split_token(o["inst"])[0] != m]
+
+    # ---- perps (linear long/short perpetual futures; engine/perps.py) ------------------------------
+    def perp(self, ticker):
+        """Perp quote by ticker (e.g. 'KXWTIFUTURE') or None. Fields: bid, ask, bs, as, last, ref (the
+        underlying index), mark, cs (contract size), open (1 while trading), lv {'bids','asks'}, grp, und.
+        Prices are dollars PER CONTRACT; the underlying price is price / cs (WTI 0.8116 / 0.01 = $81.16)."""
+        return self.perps.get(ticker)
+
+    def perp_mid(self, ticker, und=False):
+        q = self.perps.get(ticker)
+        if not q:
+            return None
+        b, a = q.get("bid"), q.get("ask")
+        m = (b + a) / 2.0 if (b and a) else (q.get("mark") or q.get("last"))
+        if m is None:
+            return None
+        return m / (q.get("cs") or 1.0) if und else m
+
+    def perp_hist(self, ticker, field="mid", res="tape", n=None, und=False):
+        """[(ts, value)] oldest first. res='tape' every 2-min tick for 24 h; 'bars' 30-min bars for 30 days;
+        'hourly' Kalshi hourly candles (30 days) stitched to the engine's bars. Fields (tape): mid, bid, ask,
+        last, ref, basis ((mid - ref) / ref); (bars): mid, ref, basis, spread. und=True divides by contract size."""
+        h = self._view.get("perp_hist")
+        if h is None:
+            return []
+        out = h.series(ticker, field, res, n)
+        if und and field not in ("basis",):
+            cs = (self.perps.get(ticker) or {}).get("cs") or 1.0
+            out = [(t, v / cs) for t, v in out]
+        return out
+
+    @property
+    def perp_positions(self):
+        """{ticker: Obj(q signed contracts, avg, mk, real, fee, fund, open, grp)}"""
+        return {t: Obj(p) for t, p in (self._acct.get("perp") or {}).items()}
+
+    def perp_pos(self, ticker):
+        return ((self._acct.get("perp") or {}).get(ticker) or {}).get("q", 0.0)
+
+    def perp_order(self, ticker, qty, fair, limit=None, tag="", reduce_only=False):
+        """Trade a perp at the displayed book (taker). qty > 0 buys (longer), qty < 0 sells (shorter).
+        fair = your fair price PER CONTRACT (required: edge at fill is logged against it). limit caps the
+        price you pay (buy) or floors the price you get (sell). Risk is sized by the stress gate."""
+        self.orders.append({"inst": "P:" + ticker, "side": "buy" if qty > 0 else "sell", "qty": abs(qty),
+                            "limit": limit, "fair": fair, "tag": tag, "reduce_only": bool(reduce_only)})
+
+    def perp_target(self, ticker, target_q, fair, limit=None, tag="", band=0.0):
+        """Move the position to target_q contracts (signed). Does nothing inside +-band of the target."""
+        d = target_q - self.perp_pos(ticker)
+        q = self.perps.get(ticker) or {}
+        if abs(d) < max(band, q.get("minq") or 0.01):
+            return
+        self.perp_order(ticker, d, fair, limit, tag, reduce_only=abs(target_q) < abs(self.perp_pos(ticker)) and target_q * self.perp_pos(ticker) >= 0)
+
+    def perp_close(self, ticker, tag="close"):
+        q = self.perp_pos(ticker)
+        if q:
+            m = self.perp_mid(ticker) or 1.0
+            self.perp_order(ticker, -q, m, tag=tag, reduce_only=True)
+
+    def perp_room(self, ticker, side=1):
+        """Contracts this bot could still add on `side` (+1 long / -1 short) by cash alone (the stress gate
+        may trim further). A quick sizing hint, not a promise."""
+        q = self.perps.get(ticker) or {}
+        px = (q.get("ask") if side > 0 else q.get("bid")) or q.get("last")
+        if not px:
+            return 0.0
+        return max(0.0, self.free_cash) / (px * 1.002)
+
+    def perp_fee(self, ticker, px, qty, maker=False):
+        """Paper-broker fee in dollars for qty contracts of a perp at px (bps of notional, config perps.fees)."""
+        from . import perps as _P
+        return _P.fee(self.cfg, abs(qty) * px, maker)
+
+    def perp_cost_bps(self, ticker):
+        """Round-trip cost in bps of notional at the current book: 2 x fee + the full spread."""
+        q = self.perps.get(ticker) or {}
+        b, a = q.get("bid"), q.get("ask")
+        f = ((self.cfg.get("perps") or {}).get("fees") or {}).get("taker_bps", 10.0)
+        if not (b and a):
+            return None
+        return 2.0 * f + (a - b) / ((a + b) / 2.0) * 1e4
+
+    @property
+    def free_cash(self):
+        """Cash free for new risk: cash less resting buys, perp collateral (1x) and unrealised perp losses."""
+        from . import perps as _P
+        return self.cash - _P.locked(self._acct, self._view.get("perps") or {})
 
     # ---- utilities
     def fee(self, mid, px, qty, maker=False):

@@ -61,9 +61,9 @@ def test_capital_moves_by_rank_with_clamps():
     rk = _rank([("P1", 3, 5000, 5000, 100000), ("P2", 2, 3000, 3000, 100000), ("P3", 1, 100, 100, 240000),
                 ("P4", -1, -2000, -4000, 100000)])
     mv = A.plan_moves(st, rk)
-    assert mv["P1"] == 25000 and mv["P2"] == 15000
-    assert mv["P3"] == 10000                       # clamped at $250k
-    assert mv["P4"] == -25000
+    assert mv["P1"] == 40000 and mv["P2"] == 15000   # winner takes most (owner, 2026-12-19)
+    assert mv.get("P3", 0) == 0                      # third place gets nothing now
+    assert mv["P4"] == -35000
 
 
 def test_bottom_cut_only_if_negative_week_and_life_and_probation_gets_nothing():
@@ -78,7 +78,7 @@ def test_reserve_floor_and_king_shortfall_from_bottom():
     st["reserve"] = 60000.0                         # only $10k above the floor
     rk = _rank([("P1", 3, 5000, 5000, 100000), ("P2", 1, 1, 1, 100000), ("P3", -1, -10, -10, 100000)])
     mv = A.plan_moves(st, rk)
-    assert mv["P1"] == 25000 and mv["P3"] < -25000 + 1e-6 and sum(v for v in mv.values()) <= 10000 + 1e-6
+    assert mv["P1"] == 40000 and mv["P3"] < -35000 + 1e-6 and sum(v for v in mv.values()) <= 10000 + 1e-6
 
 
 def test_cio_adjust_clamped_to_10_percent():
