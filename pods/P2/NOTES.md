@@ -1,3 +1,7 @@
 # P2 Energy spreads — running notes (newest at the bottom)
 
 - 2026-12-19 launch: desk opened in the commodities relaunch. First job: seat 2-4 bots that pass the gate and the backtest.
+- 2026-12-20 quant (bell C): measured the spreads on 30 days of hourly candles (research/notes/p2-spread-replay-2026-12-20.md). Brent-WTI: one bad Brent print on 11-24 22:00Z (-10.8%) blinds the 7-day OU fit for about 9 days (hl 1.5 h raw vs 13.8 h ex-spike, t -3.45, mean 7.75, sd 0.58). Weekly mean drifts 7.3 to 8.4, so a 7-day fit anchors on a moving mean.
+- Offline walk-forward replay at 5-60 bps spread per leg: Brent-WTI raw 2 trades, robust 4 trades, all net negative (cost 58-168 bps vs gross -44 to +47); diesel-RBOB 1 trade, +17 bps only at 5 bps spread; cracks 0 trades (RBOB/diesel candles start 12-10). Sample is about 3 independent episodes: no edge proven either way.
+- Built SPREADMR-203 / p2_brent_wti_ou_m1.py (spike-robust fit, gated SHIP, NOT seated; no real-data P&L). Treat it as a measurement fix, not alpha. Candles-mode 0 fills is a backtester artefact (idle rule + no pre-seeded bars), see ops/requests/P2-candle-backtest-seeding.md.
+- Next: re-run the replay with real open-book spreads once Sunday 23:00Z snapshots exist; no crack conclusion before about 30 days of product candles (about 2027-01-09). PM: do not seat the m1 until P2-01 has live fills to compare; it must replace P2-01, not run beside it.
