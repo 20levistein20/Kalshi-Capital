@@ -35,3 +35,6 @@ Same as PASSTHROUGH-401; plus the "RDIESEL" index contract is unverified (ULSD-t
 
 ## Sources
 - research/notes/commodity-universe-2026-12-19.md: KXDIESELD/W/MON, AAA settlement, diesel retail about 5.0-5.1 vs perp 3.35.
+
+## Mutant m1 (2026-12-20, Quant P4)
+The parent bot never called ctx.watch, so ctx.settled (filled only for held, resting or watched markets) stayed empty and the model could not warm up. m1 watches the bracketing rungs of the nearest D/W events until they settle. One change; gate SHIP (--parent). Backtests are identical to the parent in all modes (snaps 0 fills: no AAA results in the ledger). Seated as a replacement (P4-03 gas, P4-04 diesel). Variants tried: none.
