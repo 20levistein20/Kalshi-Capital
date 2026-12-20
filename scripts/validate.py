@@ -118,8 +118,9 @@ def main():
         for k in ("id:", "family:", "mandate:", "status:"):
             if k not in fm:
                 warns.append(f"{p.name}: front matter lacks {k[:-1]}")
-        if "http" not in p.read_text(encoding="utf-8"):
-            warns.append(f"{p.name}: no source URL")
+        txt = p.read_text(encoding="utf-8")
+        if "http" not in txt and not any(k in txt for k in ("research/notes/", "research/backtests/", "data/")):
+            warns.append(f"{p.name}: no source (a URL, or the repo evidence it rests on: research/notes/, research/backtests/, data/)")
     for p in sorted((ROOT / "forecasts").glob("*.json")):
         fc = rj(p)
         if fc is None or not isinstance(fc.get("forecasts", []), list):

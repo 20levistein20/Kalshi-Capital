@@ -1,0 +1,42 @@
+---
+id: PASSTHROUGH-401
+title: AAA regular gasoline daily/weekly ladders from lagged RBOB plus measured retail margin
+family: passthrough
+desk: P4
+mandate: P4
+author: "quant P4 (launch)"
+status: seated
+claimed_by: null
+created: 2026-12-19
+---
+
+## Hypothesis
+AAA national regular follows wholesale RBOB with a lag of days, faster up than down. The KXAAAGASD/W ladders are priced by participants watching the posted pump price, so the part of the move that wholesale has already made but the pump has not is not in the rungs.
+
+## Mechanism (why the edge exists and who is on the other side)
+Counterparty: retail traders anchored on the headline AAA number, who price tomorrow or next week as roughly today. Pump pricing is a partial adjustment toward lagged wholesale plus a distribution margin (rockets and feathers), so after a large RBOB move the expected next prints are predictable. Honest limit: the market sees the live AAA number and we only see the last settled print (inferred), so the edge is on the lag/drift component and mostly at the weekly horizon, not on the daily level.
+
+## Markets and data
+- KXAAAGASD and KXAAAGASW rungs (exact series match); KXRBOBFUTURE perp bars (30-min, $/gal).
+- AAA level inferred from ctx.settled: highest settled rung that paid 1 and lowest that paid 0 on the latest settled date bracket the print; level, bracket width and margin observation stored in ctx.memory (up to 45 dates).
+- Clock: slow. Settlement offset learned from open markets' close vs the date in the ticker.
+
+## Model
+Retail margin = median of (inferred AAA - RBOB lag_days earlier) over the last 20 prints, shrunk to a 0.95 prior. Walk AAA day by day from the last print to the market's close toward (RBOB at t - lag_days) + margin with k_up 0.10 / k_down 0.05 per day. Spread: bracket width, margin error, per-day model error scaled by sqrt(days) from one-step hindcasts of the same model on past prints, RBOB-uncertainty over the unknown window. Hindcast rmse > kill_rmse (0.04) or fewer than min_err hindcasts = do nothing. The ladder's own mids are used only as a sanity anchor: trade only if the model centre sits between min_shift (0.02) and max_gap (0.04) from the ladder's half-way strike, in the trade's direction.
+
+## Expected edge net of fees and spread, and capacity
+Taker fee ceil(0.07*C*P*(1-P)): ~1.75c at 50c, so edge_min 0.08 over price+fee. Rungs restricted to ask in [0.20, 0.80]. Notional $400/trade, 15% book cap, max 2 rungs per event. Capacity: the most liquid books (vol24 ~130-170k contracts) so size is limited by the risk gate, not liquidity.
+
+## Kill condition (pre-declared)
+Kill if after 40 settled trades realised edge at fill vs outcome is below +1c/contract, or net P&L < 0 after 21 days; also if one-step hindcast rmse stays above 0.04 $/gal (the bot switches itself off).
+
+## Backtests and variants (all recorded)
+- Gate: SHIP (full run, research/gate/p4_aaa_gas_passthrough.json). Sim backtests are plumbing only (the sim's ladder market knows the true AAA).
+- Development history in the sim (14 days, seed 31, fills / pnl on a $5000 rookie account): early version without calibration or the shift filter lost the whole account (model sd wider than the sim's market, buying tails). Variants of the final model: V0 default (min_shift 0.02, max_gap 0.04, edge_min 0.08): +5552 (51 fills); V1 edge_min 0.12, max_gap 0.012 (pre-shift version): -5000 (74 fills); V2 edge_min 0.06, max_gap 0.03, lag_days 8 (pre-shift version): -5000 (99 fills). With 3 seeds, defaults: +5552 / 0 fills (idle retire, -5000) / -1964: the sim is not evidence.
+- snaps mode: 318 steps, 0 fills (the ledger holds no AAA history long enough to warm the model). candles mode: skipped (no cached perp candles).
+
+## Risks and failure modes
+Stale anchor (market sees today's AAA, we see the last settled print); lag/speed parameters are priors, only the margin and error scale are estimated; a regime change in margins (taxes, seasonal blend switch) breaks the margin median; perp closed at weekends means RBOB is stale but the lagged part of the target is already known.
+
+## Sources
+- research/notes/commodity-universe-2026-12-19.md: AAA ladders, strike spacing $0.005 daily and $0.02 weekly, settlement source AAA national average, retail about RBOB plus 0.9.

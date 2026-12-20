@@ -35,7 +35,7 @@ PLAYERS = ["JALLEN17", "PMAHOMES15", "SBARKLEY26", "LJAMES23", "JTATUM0"]
 # perp ticker -> (underlying, contract size)
 PERPS = {"KXWTIFUTURE": ("WTI", 0.01), "KXBRENTFUTURE": ("BRENT", 0.01), "KXRBOBFUTURE": ("RBOB", 1.0),
          "KXDIESELFUTURE": ("DIESEL", 1.0), "KXHHGASFUTURE": ("NG", 0.1), "KXGOLDPERP": ("GOLD", 0.001),
-         "KXSILVERPERP": ("SILVER", 0.01), "KXCOPPERPERP": ("COPPER", 1.0)}
+         "KXSILVERPERP": ("SILVER", 0.1), "KXCOPPERPERP": ("COPPER", 1.0)}
 # commodity ladder series -> (underlying, strike step, hour UTC of the close, weekly?)
 CMD_LADDERS = {"KXWTI": ("WTI", 0.5, 19.5, False), "KXWTIW": ("WTI", 1.0, 19.5, True), "KXBRENTD": ("BRENT", 0.5, 22.0, False),
                "KXNATGASD": ("NG", 0.05, 22.0, False), "KXGOLDD": ("GOLD", 10.0, 22.0, False),

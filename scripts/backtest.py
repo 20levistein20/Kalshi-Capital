@@ -60,7 +60,7 @@ def _summary(tmp, curve, t_split=None):
     fills = [f for p in sorted((tmp / "data" / "fills").glob("*.jsonl")) for f in read_lines(p)] if (tmp / "data" / "fills").exists() else []
     fills = [f for f in fills if f.get("bot") == "BT-1"]
     trades = [f for f in fills if f["side"] in ("buy", "sell")]
-    start = acct.get("flows", acct.get("start", 10000.0)) or 10000.0
+    start = 10000.0                                  # the curve is P&L net of flows on a $10,000 base
     out = {}
     for name, rows in (("all", curve), ("in", [r for r in curve if t_split and r[0] < t_split]),
                        ("out", [r for r in curve if t_split and r[0] >= t_split])):
@@ -106,7 +106,8 @@ def _run(modname, pod, snaps, params, split):
             if a is not None:
                 eq = a["cash"] + sum(p["q"] * p.get("mk", p["avg"]) for p in a.get("pos", {}).values())
                 eq += sum(p["q"] * ((p.get("mk") or p["avg"]) - p["avg"]) for p in (a.get("perp") or {}).values())
-                curve.append((snap["ts"], eq))
+                # net of capital flows (rookie top-up, capital pulled back, retirement): a constant $10,000 base
+                curve.append((snap["ts"], 10000.0 + eq - a.get("flows", a.get("start", 0.0))))
         t_split = None
         if split and snaps:
             t_split = snaps[0]["ts"] + split * (snaps[-1]["ts"] - snaps[0]["ts"])
@@ -171,9 +172,24 @@ def candle_snaps(data, days, cfg):
     return [{"ts": ts, "ok": True, "markets": [], "trades": {}, "ext": {}, "resolved": {}, "perps": by_ts[ts]} for ts in stamps]
 
 
+_CS = {}
+
+
 def _cs(t):
-    return {"KXWTIFUTURE": 0.01, "KXBRENTFUTURE": 0.01, "KXHHGASFUTURE": 0.1, "KXGOLDPERP": 0.001,
-            "KXSILVERPERP": 0.01, "KXPLATINUMPERP": 0.001, "KXPALLADIUMPERP": 0.001}.get(t, 1.0)
+    """Contract size as the live engine last saw it (newest ledger snapshot), else the 2026-12 values."""
+    if not _CS:
+        try:
+            p = sorted((ROOT / "data" / "snaps").glob("*/*.json.gz"))[-1]
+            for pid, q in (json.load(gzip.open(p, "rt")).get("perps") or {}).items():
+                if q.get("cs"):
+                    _CS[pid[2:]] = float(q["cs"])
+        except (IndexError, OSError, ValueError):
+            pass
+        for k, v in {"KXWTIFUTURE": 0.01, "KXBRENTFUTURE": 0.01, "KXHHGASFUTURE": 0.1, "KXGOLDPERP": 0.001,
+                     "KXSILVERPERP": 0.1, "KXPLATINUMPERP": 0.001, "KXPALLADIUMPERP": 0.001, "KXALUMINUMPERP": 0.001,
+                     "KXCOPPERPERP": 1.0, "KXRBOBFUTURE": 1.0, "KXDIESELFUTURE": 1.0}.items():
+            _CS.setdefault(k, v)
+    return _CS.get(t, 1.0)
 
 
 def main():

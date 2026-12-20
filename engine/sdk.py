@@ -123,8 +123,8 @@ class Context:
             return {"yes": [], "no": []}
         if m.get("lv"):
             return m["lv"]
-        yes = [[m.yb, m.ybs]] if m.yb else []
-        no = [[m.nb, m.nbs]] if m.nb else []
+        yes = [[m.yb, m.ybs or 0.0]] if m.yb else []
+        no = [[m.nb, m.nbs or 0.0]] if m.nb else []
         return {"yes": yes, "no": no}
 
     def rules(self, mid):
