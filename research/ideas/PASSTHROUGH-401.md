@@ -43,3 +43,18 @@ Stale anchor (market sees today's AAA, we see the last settled print); lag/speed
 
 ## Mutant m1 (2026-12-20, Quant P4)
 The parent bot never called ctx.watch, so ctx.settled (filled only for held, resting or watched markets) stayed empty and the model could not warm up. m1 watches the bracketing rungs of the nearest D/W events until they settle. One change; gate SHIP (--parent). Backtests are identical to the parent in all modes (snaps 0 fills: no AAA results in the ledger). Seated as a replacement (P4-03 gas, P4-04 diesel). Variants tried: none.
+
+## Mutant m2 (2026-12-21, PM P4, weekly evolve W52)
+One change in the EVOLVE-BLOCK of P4-03 (m1): the walk starts from the level the nearest-closing open KXAAAGASD ladder
+prices (its own 0.5 crossing; `ladder_anchor`), width one daily strike step (0.005), instead of the last settled print,
+which is a day or more stale while the daily ladder tracks the live AAA page to ~0.5c (CROSSTENOR-403). The anchor event
+itself then shows zero shift and is never traded; only pass-through drift to a later settlement is. Settled prints still
+supply the margin and the hindcast gate (min_err 2), so m2 cannot trade before ~3 prints exist, like m1.
+- Gate: REWORK only on lineage similarity to the grandparent (0.912 vs p4_aaa_gas_passthrough.py; 0.969 vs m1); no
+  other problem. Not seated; Engineering request ops/requests/P4-gate-mutant-lineage.md. No cosmetic edits to dodge it.
+- Backtest snaps: 52 steps, 0 fills (no settled history). Variants tried: none.
+- Eligibility, ignoring the hindcast gate (research/notes/p4-ladder-anchor-eligibility-2026-12-21.md, 52 frames
+  12-19 23:36Z to 12-21 01:50Z): 0 event pairs with 2c <= |shift| <= 4c. Only D-20, D-21, W-21 and M-31 were listed;
+  W-21 closes with D-21, so nothing weekly lies beyond the anchor yet. Observed margin (anchor - RBOB 5 d earlier)
+  ~1.00 vs the 0.95 prior: drift is margin-dominated (5-day drift -1.8c / +2.9c / +7.0c at margin 0.80 / 0.95 / 1.05),
+  so the learned margin from settled prints, not the prior, must decide any trade.

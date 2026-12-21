@@ -38,3 +38,12 @@ Same as PASSTHROUGH-401; plus the "RDIESEL" index contract is unverified (ULSD-t
 
 ## Mutant m1 (2026-12-20, Quant P4)
 The parent bot never called ctx.watch, so ctx.settled (filled only for held, resting or watched markets) stayed empty and the model could not warm up. m1 watches the bracketing rungs of the nearest D/W events until they settle. One change; gate SHIP (--parent). Backtests are identical to the parent in all modes (snaps 0 fills: no AAA results in the ledger). Seated as a replacement (P4-03 gas, P4-04 diesel). Variants tried: none.
+
+## Mutant m2 (2026-12-21, PM P4, weekly evolve W52) - SEATED as P4-05, replaces P4-04
+Same one change as the gas m2 (PASSTHROUGH-401): the walk in `centre()` starts from the nearest-closing open KXDIESELD
+ladder's 0.5 crossing (`ladder_anchor`, via `ladder_centre`), width 0.005, instead of the stale last settled print.
+Gate SHIP with --parent the m1 file (similarity 0.967 to m1, 0.889 to the original); warning "never traded in three
+synthetic worlds". risk_check: 0 rejects. Backtests: snaps 52 steps 0 fills; sim 2x480 steps 0 fills. No edge claimed.
+IC: seat, as a replacement for P4-04 (two bots on one diesel book split it; m1's stale anchor is the worse one).
+Pre-declared: idle-retire if 0 fills by day 5; before trusting it, check the margin learned from the first diesel prints
+against the 1.70 prior. Variants tried: none.
