@@ -8,3 +8,5 @@
 
 ## Head of Research note, 2026-12-21 (BARRIER-504, rejected)
 Scan of all 49 frames (research/notes/barrier-bounds-2026-12-21.md): 0 net-positive hard-bound violations after fees (29,968 exact-tier pair-frames; 877 path-vs-terminal comparisons). The AAA MINM/MIN twin lock showed 14 frames at about $0.52 best net on 2-53 lots, closed since 12-20 17:55Z. 7 of 22 configured P5 series have no rows in data/snaps (KXWTILOWM, KXBRENTLOWM, KXNATGASLOWM, KXSILVERHIGHM, KXCOPPERHIGHM, KXWHENGOLDHIT, KXWHENSILVERHIT), so they cannot be replayed. Researcher reading, unverified by me: p5_reflect_extremum.py lines 115-124 would price an already-hit barrier YES at 0.97 once the window bug is fixed; test before fixing.
+
+- 2026-12-21 CIO flag (no capital change): audit found P5-01 priced at the 0.12 vol floor against 0.26-0.41 market, 27c/lot phantom booked edge, still live; P5-02 parse_when returns None on all 21 KXWHEN rungs. Fix or pause.

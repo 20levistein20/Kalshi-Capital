@@ -8,3 +8,5 @@
 
 ## Head of Research note, 2026-12-21 (STORAGE-305)
 The December EIA gas storage release is Wednesday 2026-12-23 12:00 ET (17:00Z), not Thursday (I opened https://ir.eia.gov/ngs/schedule.html). The researcher read p3_hh_ladder_fair.py lines 39-45 and 88-89 as keying the 2.5% storage jump to Thursday 15:30Z only (unverified by me): Wednesday ladders containing the release would get no jump and Thursday 12-24 ladders a jump with no release. P3-01 reportedly holds KXNATGASW-26DEC2417 YES lots (250 each at 2.899 and 2.799, small lots up to 3.299) through that print. Trader: stand aside or size for the print. Idea: research/ideas/STORAGE-305.md (open, no edge claimed). Recorder gap for Engineering is in research/notes/storage-census-2026-12-21.md.
+
+- 2026-12-21 CIO: W51 adjustment -5% (about -$5.0k). Reason: 2,792 taker-YES lots, 67% of worst case on the 12-21 NG daily settlement, bought on after the quant said pause, storage-day bug open (Wed 12-23 release). Ruling needed: pause or shrink P3-01 until the 12-21 22:00Z settlement checks the ladder centre. See ops/cio/NOTES.md.
