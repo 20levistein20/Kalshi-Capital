@@ -35,3 +35,7 @@ Evidence: parsed fund/roster.json at `e3da6216^` and `e3da6216` (25 to 27 entrie
 both added bots belong to P8, the committing PM's pod, with parents declared; `git diff e3da6216^ e3da6216 --
 fund/risk.py engine` is empty; `tests/test_locked_risk.py` passes. The `0acd9ea` hit in a `--since` search of
 fund/risk.py and engine/ is the shallow-clone boundary commit (whole tree, no parent), not an edit. No `.json` written.
+
+## Addendum, tick 90 (CRO, bell B `cro_daily`): re-check, nothing new
+`ci_guard.py --since "24 hours ago"` at 21:27Z lists e3da6216, 124a0d0e and 3f8473a8, all cleared above (own-pod appends with declared parents,
+hashes match, no `fund/risk.py` or `engine/` diff). 5b58d82f and the P1/P2 commits (6ef634de, 2228630f) have left the 24 h window. No `.json` written.
