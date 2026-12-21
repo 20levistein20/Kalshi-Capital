@@ -39,3 +39,7 @@ fund/risk.py and engine/ is the shallow-clone boundary commit (whole tree, no pa
 ## Addendum, tick 90 (CRO, bell B `cro_daily`): re-check, nothing new
 `ci_guard.py --since "24 hours ago"` at 21:27Z lists e3da6216, 124a0d0e and 3f8473a8, all cleared above (own-pod appends with declared parents,
 hashes match, no `fund/risk.py` or `engine/` diff). 5b58d82f and the P1/P2 commits (6ef634de, 2228630f) have left the 24 h window. No `.json` written.
+
+## Addendum, tick 91 (CRO, bell D `cro_daily`, 22:20Z)
+- `ci_guard.py --since "24 hours ago"` flags only e3da6216 (PM P8: P8-03 and P8-04 appended to fund/roster.json, hashes 27a7c86a719b775d and cfe4f7edc4b1221a checked above in the tick-89 table). Cleared, no `.json`.
+- `124a0d0` (the oldest commit, PM P6's evolve) is the **root of the grafted history**, so `git show --stat` lists the whole engine, `fund/` and `tests/` tree (62 files) as added by it. A root commit has no parent to diff: this is how the relaunch repo was seeded, not an edit of protected paths by a PM. `git log` shows no later commit touching `fund/risk.py` or `engine/` in the 24 h window.
