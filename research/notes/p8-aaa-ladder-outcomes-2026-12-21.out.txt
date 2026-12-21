@@ -1,0 +1,409 @@
+==============================================================================================================
+0. INVENTORY AND FIXTURE CHECKS
+==============================================================================================================
+snap frames: 89 from 12-19 23:36Z to 12-21 20:44Z (30-min grid). repo data tick: see data/health.json
+settled.json holds 3 outcomes; the fixture holds 68 (6 ladders).
+  ledger vs fixture KXDIESELD-26DEC21-T5.025: ledger 0 fixture 0 OK
+  ledger vs fixture KXDIESELD-26DEC21-T5.020: ledger 1 fixture 1 OK
+  ledger vs fixture KXDIESELW-26DEC21-T5.02: ledger 1 fixture 1 OK
+  episode settlement.json vs fixture KXDIESELD-26DEC21-T5.025: 0 vs 0 OK
+  episode settlement.json vs fixture KXDIESELD-26DEC21-T5.020: 1 vs 1 OK
+  episode settlement.json vs fixture KXDIESELW-26DEC21-T5.02: 1 vs 1 OK
+mismatches: 0
+series fee records (data/cache/kalshi_series.json): {'KXAAAGASD': {'c': 'Economics', 'f': 'quadratic', 'm': 1.0}, 'KXAAAGASW': {'c': 'Economics', 'f': 'quadratic', 'm': 1.0}, 'KXDIESELD': {'c': 'Economics', 'f': 'quadratic', 'm': 1.0}, 'KXDIESELW': {'c': 'Economics', 'f': 'quadratic', 'm': 1.0}, 'KXAAAGASM': {'c': 'Economics', 'f': 'quadratic_with_maker_fees', 'm': 1.0}}
+market fee flag seen in snaps (all rung-frames): {('k', 1.0, 0): 1760}
+maker print fraction used: 0.5; fill replay order size: 100 lots per side per 30-min window
+not scored (their markets had not closed when the fixture was pulled): {'KXAAAGASD-26DEC22': 195, 'KXDIESELD-26DEC22': 171, 'KXDIESELW-26DEC28': 251, 'KXAAAGASW-26DEC28': 153} rung-frames
+KXAAAGASD-26DEC20: settled bracket value in (3.340, 3.345]  rungs 14 (yes 7 / no 7)  monotone: True
+KXAAAGASD-26DEC21: settled bracket value in (3.340, 3.345]  rungs 12 (yes 9 / no 3)  monotone: True
+KXAAAGASW-26DEC21: settled bracket value in (3.340, 3.350]  rungs 15 (yes 5 / no 10)  monotone: True
+KXDIESELD-26DEC20: settled bracket value in (5.055, 5.060]  rungs 10 (yes 6 / no 4)  monotone: True
+KXDIESELD-26DEC21: settled bracket value in (5.020, 5.025]  rungs 8 (yes 4 / no 4)  monotone: True
+KXDIESELW-26DEC21: settled bracket value in (5.020, 5.040]  rungs 9 (yes 2 / no 7)  monotone: True
+
+subject-days (one underlying number at one date):
+  diesel:26DEC20: ladders ['KXDIESELD-26DEC20']
+  diesel:26DEC21: ladders ['KXDIESELD-26DEC21', 'KXDIESELW-26DEC21']
+  gas:26DEC20: ladders ['KXAAAGASD-26DEC20']
+  gas:26DEC21: ladders ['KXAAAGASD-26DEC21', 'KXAAAGASW-26DEC21']
+=> 4 independent subject-days on 6 ladders (and the two fuels share the same weekday, so even 4 is generous).
+
+per-ladder coverage in the ledger:
+ladder                  first frame   last frame frames rungs rung-frames two-sided in-band hrs to close first
+KXAAAGASD-26DEC20      12-19 23:36Z 12-20 04:40Z     11    14         144         5       0                5.4
+KXAAAGASD-26DEC21      12-20 13:19Z 12-21 04:54Z     31    12         335        51      26               15.7
+KXAAAGASW-26DEC21      12-19 23:36Z 12-21 04:54Z     58    15         619        87      44               29.4
+KXDIESELD-26DEC20      12-19 23:36Z 12-20 04:40Z     11    10         101        20       7                5.4
+KXDIESELD-26DEC21      12-20 13:19Z 12-21 04:54Z     31     8         215        73      31               15.7
+KXDIESELW-26DEC21      12-19 23:36Z 12-21 04:54Z     58     9         346        85      47               29.4
+total rung-frames 1760; two-sided 321; in-band (two-sided, mid 0.05-0.95) 155
+quote types: {'ask': 794, 'two': 321, 'bid': 645}
+
+==============================================================================================================
+1. LADDER MID vs SETTLEMENT OUTCOME
+==============================================================================================================
+p = (bid+ask)/2 when two-sided; bid-only rungs use the bid, ask-only rungs the ask (a bound, not a mid).
+Rung-frames are 30 minutes apart on the same rung, so n counts frames and is NOT independent; 'rungs' and 'subj' give the clusters.
+
+1a. All quoted rung-frames, by price bucket:
+      bucket  n_frm rungs ladders subj  mean p YES rate rung-level YES  Wilson95 (rung)   Brier  one-sided
+ 0.00-0.02     601    36       6    4   0.011     3.0%     2/36        0.02-0.18       0.0292   86.7%
+ 0.02-0.05     314    18       6    4   0.021     3.2%     2/18        0.03-0.33       0.0309   86.6%
+ 0.05-0.15      19     4       3    2   0.078    78.9%     2/4         0.15-0.85       0.6615    0.0%
+ 0.15-0.35      40     4       3    2   0.226    90.0%     2/4         0.15-0.85       0.5491    2.5%
+ 0.35-0.65      13     3       3    2   0.437    84.6%     2/3         0.21-0.94       0.3276    0.0%
+ 0.65-0.85      29     3       3    2   0.746    86.2%     2/3         0.21-0.94       0.1137    0.0%
+ 0.85-0.95      54     4       4    3   0.919   100.0%     4/4         0.51-1.00       0.0070    7.4%
+ 0.95-0.98      28     5       5    4   0.963   100.0%     5/5         0.57-1.00       0.0015    3.6%
+ 0.98-1.00     662    30       6    4   0.986   100.0%    30/30        0.89-1.00       0.0002   96.7%
+
+overall Brier 0.0397 on 1760 rung-frames; always-0.5 baseline 0.2500; base rate YES  48.8%
+without the gas 12-21 3.340 rung (both ladders; 89 rung-frames): Brier 0.0030; in-band two-sided Brier 0.0492 on 94 frames
+1a-ex. Same table without that rung:
+      bucket  n_frm rungs ladders subj  mean p YES rate rung-level YES  Wilson95 (rung)   Brier  one-sided
+ 0.00-0.02     583    34       6    4   0.011     0.0%     0/34        0.00-0.10       0.0001   88.7%
+ 0.02-0.05     304    16       6    4   0.021     0.0%     0/16        0.00-0.19       0.0005   86.8%
+ 0.05-0.15       4     2       2    2   0.051     0.0%     0/2         0.00-0.66       0.0026    0.0%
+ 0.15-0.35       4     2       1    1   0.237     0.0%     0/2         0.00-0.66       0.0582   25.0%
+ 0.35-0.65       3     2       2    1   0.522    33.3%     1/2         0.09-0.91       0.2563    0.0%
+ 0.65-0.85      29     3       3    2   0.746    86.2%     2/3         0.21-0.94       0.1137    0.0%
+ 0.85-0.95      54     4       4    3   0.919   100.0%     4/4         0.51-1.00       0.0070    7.4%
+ 0.95-0.98      28     5       5    4   0.963   100.0%     5/5         0.57-1.00       0.0015    3.6%
+ 0.98-1.00     662    30       6    4   0.986   100.0%    30/30        0.89-1.00       0.0002   96.7%
+
+in-band two-sided only: n=155 Brier 0.2736 (always-0.5: 0.2500; always-base-rate: 0.0768) mean(o-p) +34.59c
+
+1b. By hours to close (all quoted rung-frames | in-band two-sided):
+     hrs |     n   Brier ex-3.340  mean(o-p) |  n_in rungs   Brier  mean p    YES  mean(o-p) mean spread
+  0-2    |   253  0.0302   0.0005     +3.26c |     4     4  0.4420   0.466 100.0%    +53.38c      +3.75c
+  2-6    |   467  0.0335   0.0003     +3.54c |    13     3  0.0041   0.937 100.0%     +6.35c      +2.38c
+  6-12   |   374  0.0508   0.0007     +5.59c |    37     5  0.3548   0.524  94.6%    +42.23c      +2.35c
+ 12-24   |   493  0.0419   0.0079     +4.58c |    79     7  0.2595   0.559  86.1%    +30.19c      +4.05c
+ 24-99   |   173  0.0404   0.0056     +6.04c |    22     2  0.3161   0.492 100.0%    +50.82c      +2.36c
+
+1c. By ladder (all quoted | in-band two-sided):
+ladder                     n   Brier |  n_in   Brier  mean(o-p)
+KXAAAGASD-26DEC20        144  0.0001 |     0     nan        n/a
+KXAAAGASD-26DEC21        335  0.0784 |    26  0.4882    +58.17c
+KXAAAGASW-26DEC21        619  0.0627 |    44  0.5724    +74.82c
+KXDIESELD-26DEC20        101  0.0007 |     7  0.0044     +6.50c
+KXDIESELD-26DEC21        215  0.0130 |    31  0.0859     -9.34c
+KXDIESELW-26DEC21        346  0.0057 |    47  0.0391    +17.04c
+
+1d. Favourite / longshot check (rung-level clusters; frames in brackets):
+  p >= 0.90: frames 735 (YES rate 100.0%), rungs 31, rungs on the expected side 31/31 (Wilson95 0.89-1.00), rungs that went the other way: 0
+  p >= 0.95: frames 690 (YES rate 100.0%), rungs 31, rungs on the expected side 31/31 (Wilson95 0.89-1.00), rungs that went the other way: 0
+  p >= 0.98: frames 662 (YES rate 100.0%), rungs 30, rungs on the expected side 30/30 (Wilson95 0.89-1.00), rungs that went the other way: 0
+  p <= 0.10: frames 929 (YES rate   4.1%), rungs 37, rungs on the expected side 35/37 (Wilson95 0.82-0.99), rungs that went the other way: 2
+  p <= 0.05: frames 918 (YES rate   3.1%), rungs 37, rungs on the expected side 35/37 (Wilson95 0.82-0.99), rungs that went the other way: 2
+  p <= 0.02: frames 886 (YES rate   3.0%), rungs 37, rungs on the expected side 35/37 (Wilson95 0.82-0.99), rungs that went the other way: 2
+
+   every rung that went against its own price at some point (frame prices <=0.10 or >=0.90, outcome the other way):
+   KXAAAGASD-26DEC21-3.3400       outcome YES  wrong-side frames  19/ 31  price range in those frames 0.01-0.08  first 12-20 13:19Z p=0.22  last frame p=0.08 (two)  vol 101271
+   KXAAAGASW-26DEC21-3.3400       outcome YES  wrong-side frames  19/ 58  price range in those frames 0.01-0.08  first 12-19 23:36Z p=0.32  last frame p=0.07 (two)  vol 277879
+
+1d2. Decisive rungs: every rung that was priced inside 0.05-0.95 (two-sided) in at least one frame, with its whole price path:
+rung                           ladder frames in-band  first p  min p  max p  last p outcome
+KXAAAGASD-26DEC21-3.3350        gas-D     31       6    0.935  0.825  0.990   0.990 YES
+KXAAAGASD-26DEC21-3.3400        gas-D     31      17    0.215  0.010  0.215   0.075 YES
+KXAAAGASD-26DEC21-3.3450        gas-D     31       3    0.055  0.010  0.055   0.020 NO
+KXAAAGASW-26DEC21-3.3400        gas-W     58      44    0.315  0.010  0.520   0.065 YES
+KXDIESELD-26DEC20-T5.055     diesel-D     11       7    0.945  0.910  0.980   0.980 YES
+KXDIESELD-26DEC21-T5.020     diesel-D     31      21    0.900  0.875  0.980   0.875 YES
+KXDIESELD-26DEC21-T5.025     diesel-D     31      10    0.670  0.015  0.670   0.025 NO
+KXDIESELW-26DEC21-T5.02      diesel-W     58      47    0.735  0.525  0.975   0.850 YES
+
+1e. Ladder-implied median (linear 0.5 crossing, prices as above) vs the settled bracket:
+ladder                  first frame   median |   last frame   median | settled value in      | last-frame error vs bracket mid (c)
+KXAAAGASD-26DEC20      12-19 23:36Z   3.3425 | 12-20 04:40Z   3.3425 | (3.340,3.345] | +0.00
+KXAAAGASD-26DEC21      12-20 13:19Z   3.3380 | 12-21 04:54Z   3.3377 | (3.340,3.345] | -0.48
+KXAAAGASW-26DEC21      12-19 23:36Z   3.3372 | 12-21 04:54Z   3.3353 | (3.340,3.350] | -0.97
+KXDIESELD-26DEC20      12-19 23:36Z   5.0574 | 12-20 04:40Z   5.0575 | (5.055,5.060] | -0.00
+KXDIESELD-26DEC21      12-20 13:19Z   5.0268 | 12-21 04:54Z   5.0222 | (5.020,5.025] | -0.03
+KXDIESELW-26DEC21      12-19 23:36Z   5.0265 | 12-21 04:54Z   5.0284 | (5.020,5.040] | -0.16
+
+==============================================================================================================
+2. NAIVE PERSISTENCE MODEL (no model of wholesale, no look-ahead)
+==============================================================================================================
+Fair for 'AAA on day d > K' = P(U + e > K), U uniform on the latest KNOWN level bracket, e ~ N(0, s^2), clipped to [0.01, 0.99].
+Latest known level (variant A) = the previous ladder's decided rungs at ITS last frame before close (rungs priced >=0.95 are above the value,
+<=0.05 below), which is public in the ledger from that frame on. Variant B uses the settled outcomes of the previous ladder (known from its
+expiry, 15:00Z); the script prints whether A and B agree. Previous ladder for D(d) is D(d-1); for the weekly it is the day before the Monday
+settle (D 12-20). First-day ladders have no previous ladder in the ledger and are NOT scored here (frames before the level is known are dropped).
+  anchor for KXAAAGASD-26DEC21: from KXAAAGASD-26DEC20 last frames 12-20 04:40Z: decided bracket (3.34, 3.345)   settled bracket of KXAAAGASD-26DEC20: (3.34, 3.345)   A==B: True
+  anchor for KXAAAGASW-26DEC21: from KXAAAGASD-26DEC20 last frames 12-20 04:40Z: decided bracket (3.34, 3.345)   settled bracket of KXAAAGASD-26DEC20: (3.34, 3.345)   A==B: True
+  anchor for KXDIESELD-26DEC21: from KXDIESELD-26DEC20 last frames 12-20 04:40Z: decided bracket (5.055, 5.06)   settled bracket of KXDIESELD-26DEC20: (5.055, 5.06)   A==B: True
+  anchor for KXDIESELW-26DEC21: from KXDIESELD-26DEC20 last frames 12-20 04:40Z: decided bracket (5.055, 5.06)   settled bracket of KXDIESELD-26DEC20: (5.055, 5.06)   A==B: True
+
+Measured one-day steps (bracket to bracket, from settled outcomes only; the ledger has ONE adjacent day pair per fuel):
+  gas: value(d0) in (3.340,3.345], value(d1) in (3.340,3.345] => step in (-0.5c, +0.5c), mid +0.00c
+  diesel: value(d0) in (5.055,5.060], value(d1) in (5.020,5.025] => step in (-4.0c, -3.0c), mid -3.50c
+  ex-ante ladder-median step (gas): 20 30-min changes before 12-20 04:40Z, s.d. 0.020c per frame -> 0.14c per day if frames were independent
+  ex-ante ladder-median step (diesel): 20 30-min changes before 12-20 04:40Z, s.d. 0.194c per frame -> 1.34c per day if frames were independent
+  step s.d. used as 'measured' (IN-SAMPLE: it is the very day pair that is scored, so it is not a clean forecast input): gas 0.5c (the upper bound of |step|, one observation), diesel 3.5c (mid of the one observed move). Both come from ONE day pair per fuel; the sensitivity grid below does not rely on them.
+
+2a. Brier on identical rung-frames (ladder mid vs persistence), step s.d. as measured per fuel:
+all quoted rung-frames             n=1357 ladder 0.0468 | pp 0.0888
+in-band two-sided                  n= 128 ladder 0.2815 | pp 0.1044
+   KXAAAGASD-26DEC21      all n= 335 ladder 0.0784 persist 0.0195 | in-band n= 26 ladder 0.4882 persist 0.0779
+   KXAAAGASW-26DEC21      all n= 509 ladder 0.0654 persist 0.0100 | in-band n= 34 ladder 0.5777 persist 0.0996
+   KXDIESELD-26DEC21      all n= 215 ladder 0.0130 persist 0.3303 | in-band n= 31 ladder 0.0859 persist 0.2323
+   KXDIESELW-26DEC21      all n= 298 ladder 0.0039 persist 0.1271 | in-band n= 37 ladder 0.0279 persist 0.0202
+
+2b. Sensitivity of the persistence Brier to the step s.d. (same scored rows; in-band two-sided / all quoted):
+ s.d. (c) | in-band: ladder  persist     diff | all: ladder  persist     diff   by fuel in-band: gas persist / diesel persist (ladder)
+     0.10 |          0.2815   0.0793  -0.2022 |      0.0468   0.1222  +0.0754   0.0057 (0.5389) / 0.1442 (0.0544)  n_gas 60 n_diesel 68
+     0.25 |          0.2815   0.0927  -0.1888 |      0.0468   0.1259  +0.0791   0.0343 (0.5389) / 0.1442 (0.0544)  n_gas 60 n_diesel 68
+     0.50 |          0.2815   0.1189  -0.1626 |      0.0468   0.1335  +0.0867   0.0902 (0.5389) / 0.1442 (0.0544)  n_gas 60 n_diesel 68
+     1.00 |          0.2815   0.1473  -0.1342 |      0.0468   0.1417  +0.0949   0.1509 (0.5389) / 0.1442 (0.0544)  n_gas 60 n_diesel 68
+     2.00 |          0.2815   0.1620  -0.1195 |      0.0468   0.1347  +0.0879   0.1951 (0.5389) / 0.1328 (0.0544)  n_gas 60 n_diesel 68
+     3.50 |          0.2815   0.1640  -0.1175 |      0.0468   0.1332  +0.0864   0.2174 (0.5389) / 0.1169 (0.0544)  n_gas 60 n_diesel 68
+     5.00 |          0.2815   0.1726  -0.1089 |      0.0468   0.1410  +0.0942   0.2268 (0.5389) / 0.1248 (0.0544)  n_gas 60 n_diesel 68
+  ex-ante s.d. (gas 0.14c, diesel 1.34c) | in-band: ladder 0.2815 persist 0.0816 diff -0.1999 | all: ladder 0.0468 persist 0.1175 | gas 0.0107 (0.5389) diesel 0.1442 (0.0544)
+
+2c. Paired difference (persistence - ladder) in squared error, in-band two-sided, measured s.d., cluster bootstrap by subject-day and by ladder:
+   clusters=subj  G=2: mean diff -0.1771 (SE 0.1812, 95% -0.4487..+0.0626); persistence better in  75.5% of resamples
+   clusters=ev    G=4: mean diff -0.1771 (SE 0.1326, 95% -0.4487..+0.0626); persistence better in  92.3% of resamples
+   all quoted rows, subject-day clusters G=2: mean diff +0.04204 (SE 0.09360)
+   per subject-day (in-band, measured s.d.):
+     diesel:26DEC21 n= 68 ladder 0.0544 persistence 0.1169
+     gas:26DEC21    n= 60 ladder 0.5389 persistence 0.0902
+
+2d. What persistence said about the rungs the ladder got wrong (outcome vs ladder p vs persistence pp, measured s.d.), first and last scored frame:
+   KXAAAGASD-26DEC21-3.3400     12-20 13:19Z hrs  15.7 ladder p 0.215 (two) persistence 0.684 outcome 1
+   KXAAAGASD-26DEC21-3.3400     12-20 20:57Z hrs   8.0 ladder p 0.060 (two) persistence 0.684 outcome 1
+   KXAAAGASD-26DEC21-3.3400     12-21 04:54Z hrs   0.1 ladder p 0.075 (two) persistence 0.684 outcome 1
+   KXAAAGASW-26DEC21-3.3400     12-20 04:40Z hrs  24.3 ladder p 0.265 (two) persistence 0.684 outcome 1
+   KXAAAGASW-26DEC21-3.3400     12-20 16:53Z hrs  12.1 ladder p 0.195 (two) persistence 0.684 outcome 1
+   KXAAAGASW-26DEC21-3.3400     12-21 04:54Z hrs   0.1 ladder p 0.065 (two) persistence 0.684 outcome 1
+   KXAAAGASD-26DEC21-3.3350     12-20 13:19Z hrs  15.7 ladder p 0.935 (two) persistence 0.925 outcome 1
+   KXAAAGASD-26DEC21-3.3350     12-20 20:57Z hrs   8.0 ladder p 0.985 (two) persistence 0.925 outcome 1
+   KXAAAGASD-26DEC21-3.3350     12-21 04:54Z hrs   0.1 ladder p 0.990 (bid) persistence 0.925 outcome 1
+   KXAAAGASD-26DEC21-3.3450     12-20 13:19Z hrs  15.7 ladder p 0.055 (two) persistence 0.316 outcome 0
+   KXAAAGASD-26DEC21-3.3450     12-20 20:57Z hrs   8.0 ladder p 0.020 (ask) persistence 0.316 outcome 0
+   KXAAAGASD-26DEC21-3.3450     12-21 04:54Z hrs   0.1 ladder p 0.020 (ask) persistence 0.316 outcome 0
+   KXDIESELD-26DEC21-T5.020     12-20 13:19Z hrs  15.7 ladder p 0.900 (two) persistence 0.858 outcome 1
+   KXDIESELD-26DEC21-T5.020     12-20 20:57Z hrs   8.0 ladder p 0.950 (two) persistence 0.858 outcome 1
+   KXDIESELD-26DEC21-T5.020     12-21 04:54Z hrs   0.1 ladder p 0.875 (two) persistence 0.858 outcome 1
+   KXDIESELD-26DEC21-T5.025     12-20 13:19Z hrs  15.7 ladder p 0.670 (two) persistence 0.823 outcome 0
+   KXDIESELD-26DEC21-T5.025     12-20 20:57Z hrs   8.0 ladder p 0.035 (two) persistence 0.823 outcome 0
+   KXDIESELD-26DEC21-T5.025     12-21 04:54Z hrs   0.1 ladder p 0.025 (two) persistence 0.823 outcome 0
+   KXDIESELW-26DEC21-T5.02      12-20 04:40Z hrs  24.3 ladder p 0.740 (two) persistence 0.858 outcome 1
+   KXDIESELW-26DEC21-T5.02      12-20 16:53Z hrs  12.1 ladder p 0.925 (two) persistence 0.858 outcome 1
+   KXDIESELW-26DEC21-T5.02      12-21 04:54Z hrs   0.1 ladder p 0.850 (two) persistence 0.858 outcome 1
+==============================================================================================================
+3. MAKER ECONOMICS ON JOINED BIDS (rungs two-sided with mid 0.05-0.95), AGAINST OUTCOMES
+==============================================================================================================
+A maker joins the best YES bid (price yb) and the best NO bid (price nb = 1 - ya) on each in-band rung each 30-min frame and holds any fill
+to settlement. Edge per contract: YES bid = outcome - yb; NO bid = (1 - outcome) - nb. Fees: the maker fee is 0 on all four series (fee type
+'quadratic'; maker fees only on '*_with_maker_fees', e.g. KXAAAGASM); a taker exit would pay ceil(0.07 C p (1-p)). Two views:
+  (i)  QUOTE-LEVEL: every in-band rung-frame, one side at a time, no fill model (the outcome minus the quote);
+  (ii) FILL-SUPPORTED: only contracts that the recorded prints support under engine/broker.py rules (taker on the other side, print at or
+       through the limit, 50% of the print, queue ahead = displayed size at the bid for at-level prints, window = this frame to the next,
+       a fresh quote each frame so the queue restarts, order size 100 lots per side).
+Note the identity: the YES-bid edge is (half-spread + outcome - mid) and the NO-bid edge is (half-spread - (outcome - mid)); the two sides
+average to exactly the half-spread, so 'both sides filling equally' is a spread cap, not a measured edge. All outcome content is in which side fills.
+
+3a. In-band rung-frames: 155 on 8 rungs, 5 ladders, 3 subject-days (of 4; the other has none)
+   spread (c): mean 3.26, p10 1.0, median 2.0, p90 6.0; share at 1c  29.7%, >=3c  45.8%
+      gas-D     n= 26 spread mean 1.81c median 2.0c
+      gas-W     n= 44 spread mean 2.55c median 2.0c
+      diesel-D  n= 38 spread mean 4.79c median 2.0c
+      diesel-W  n= 47 spread mean 3.49c median 3.0c
+   displayed size at the touch (contracts): YES bid median 93 (p10 2, p90 1122); YES ask median 1000 (p10 2, p90 2002)
+   volume traded on the rung in the 30 minutes after an in-band frame (change in cumulative vol; n=151 windows): median 218, p25 46, p75 1476, p90 3293, sum 159498; windows with no volume: 14
+   in-band windows carry  23.5% of the 677652 contracts traded in all scored 30-min windows of these six ladders (the rest trades on decided rungs, at 1-2c from 0 or 1)
+   per subject-day:  {'diesel:26DEC20': (7, 9004), 'diesel:26DEC21': (78, 57835), 'gas:26DEC20': (0, 0), 'gas:26DEC21': (70, 92658)} (in-band frames, contracts traded in their windows)
+
+3b. Print coverage on the windows I can score: tape 20985 contracts vs change in cumulative vol 159498 =  13.2%
+      diesel-D  tape     8699 vol     47850 coverage  18.2%  windows 37
+      diesel-W  tape     3312 vol     18989 coverage  17.4%  windows 46
+      gas-D     tape     6500 vol     39466 coverage  16.5%  windows 25
+      gas-W     tape     2473 vol     53192 coverage   4.6%  windows 43
+      in-band windows scored 155; windows with zero recorded prints: 88 ( 56.8%). Every fill count below is a FLOOR (as in MAKER-804).
+
+3c. QUOTE-LEVEL gross edge per contract, joined bid held to settlement, ALL in-band rung-frames (no fill model):
+   n=155  YES-bid +36.22c  NO-bid -32.96c  mean half-spread +1.63c  mean (outcome - mid) +34.59c
+   by subject-day:
+      diesel:26DEC20 n=  7 ( 4.5% of frames)  YES-bid +7.71c  NO-bid -5.29c  half-spread +1.21c  (o - mid) +6.50c
+      diesel:26DEC21 n= 78 (50.3% of frames)  YES-bid +8.67c  NO-bid -4.45c  half-spread +2.11c  (o - mid) +6.56c
+      gas:26DEC21    n= 70 (45.2% of frames)  YES-bid +69.77c  NO-bid -67.50c  half-spread +1.14c  (o - mid) +68.64c
+   by rung (the whole in-band sample is these rungs):
+      rung                           n out mean mid  mean yb   YES-bid    NO-bid  spread
+      KXAAAGASD-26DEC21-3.3350       6   Y    0.888    0.878   +12.17c   -10.33c  +1.83c
+      KXAAAGASD-26DEC21-3.3400      17   Y    0.141    0.132   +86.82c   -85.00c  +1.82c
+      KXAAAGASD-26DEC21-3.3450       3   N    0.052    0.043    -4.33c    +6.00c  +1.67c
+      KXAAAGASW-26DEC21-3.3400      44   Y    0.252    0.239   +76.09c   -73.55c  +2.55c
+      KXDIESELD-26DEC20-T5.055       7   Y    0.935    0.923    +7.71c    -5.29c  +2.43c
+      KXDIESELD-26DEC21-T5.020      21   Y    0.923    0.914    +8.62c    -6.81c  +1.81c
+      KXDIESELD-26DEC21-T5.025      10   N    0.451    0.388   -38.80c   +51.50c +12.70c
+      KXDIESELW-26DEC21-T5.02       47   Y    0.830    0.812   +18.79c   -15.30c  +3.49c
+   YES-bid by subject-day clusters G=3: +36.22c  bootstrap SE 21.38c  95% [+7.71c, +69.77c]  (SE with G<=5 is a floor, not a standard error)
+   NO-bid by subject-day clusters G=3: -32.96c  bootstrap SE 21.98c  95% [-67.50c, -4.45c]  (SE with G<=5 is a floor, not a standard error)
+   YES-bid by ladder      clusters G=5: +36.22c  bootstrap SE 15.96c  95% [+4.69c, +66.82c]  (SE with G<=5 is a floor, not a standard error)
+   NO-bid by ladder      clusters G=5: -32.96c  bootstrap SE 16.44c  95% [-64.54c, -0.40c]  (SE with G<=5 is a floor, not a standard error)
+   WITHOUT the gas 12-21 3.340 rung: n=94 YES-bid +8.40c NO-bid -4.55c half-spread +1.93c
+
+3d. FILL-SUPPORTED (prints in the window, broker rules, floor of contracts):
+   in-band windows scored 155; fills 32 (YES-bid 15, NO-bid 17); contracts 1430; rung-windows with fills on both sides 1; subject-days with any fill 2
+   gross +64.48$ on 1430 contracts = +4.51c/contract; maker fees 0.00$; net +4.51c/contract; half-spread of those windows +2.03c
+      YES bid :  15 fills   769 contracts, mean limit 0.289, edge +45.09c
+      NO bid  :  17 fills   661 contracts, mean limit 0.427, edge -42.71c
+      diesel:26DEC21:  10 fills   510 contracts edge -13.64c  gross -69.55$
+      gas:26DEC21   :  22 fills   920 contracts edge +14.57c  gross +134.03$
+   by rung and side:
+      KXAAAGASD-26DEC21-3.3400     YES-bid outcome YES fills   5 contracts   335 ( 23.4%) mean limit 0.134 edge +86.58c
+      KXAAAGASW-26DEC21-3.3400     NO-bid  outcome YES fills   6 contracts   277 ( 19.4%) mean limit 0.814 edge -81.39c
+      KXDIESELD-26DEC21-T5.025     YES-bid outcome NO  fills   2 contracts   200 ( 14.0%) mean limit 0.275 edge -27.50c
+      KXAAAGASD-26DEC21-3.3350     NO-bid  outcome YES fills   2 contracts   162 ( 11.3%) mean limit 0.141 edge -14.09c
+      KXAAAGASW-26DEC21-3.3400     YES-bid outcome YES fills   5 contracts   128 (  9.0%) mean limit 0.179 edge +82.13c
+      KXDIESELD-26DEC21-T5.020     NO-bid  outcome YES fills   3 contracts   123 (  8.6%) mean limit 0.079 edge -7.88c
+      KXDIESELW-26DEC21-T5.02      YES-bid outcome YES fills   1 contracts   100 (  7.0%) mean limit 0.940 edge +6.00c
+      KXDIESELW-26DEC21-T5.02      NO-bid  outcome YES fills   3 contracts    83 (  5.8%) mean limit 0.134 edge -13.37c
+      KXAAAGASD-26DEC21-3.3400     NO-bid  outcome YES fills   3 contracts    16 (  1.1%) mean limit 0.826 edge -82.62c
+      KXDIESELD-26DEC21-T5.020     YES-bid outcome YES fills   1 contracts     4 (  0.3%) mean limit 0.940 edge +6.00c
+      KXAAAGASD-26DEC21-3.3350     YES-bid outcome YES fills   1 contracts     2 (  0.1%) mean limit 0.820 edge +18.00c
+   the gas 12-21 3.340 rung on both ladders: bought 463 contracts of YES on YES-bids (+395.17$) and sold 293 on NO-bids (-238.68$): net +156.49$ on 756 contracts = +20.70c; driven by the 170-contract imbalance of which side was hit
+   contract-weighted edge by subject-day G=2: +4.51c SE 10.15c 95% [-13.64c, +14.57c]
+   contract-weighted edge by ladder      G=4: +4.51c SE 19.14c 95% [-26.19c, +37.32c]
+   robustness, quote live only 150 s after the tick start: 24 fills, 989 contracts ( 69.2% of the base case), edge +8.71c
+   sensitivity ONLY (not the schedule): had these series charged the KXAAAGASM-style maker fee, it would be 3.27$ = +0.23c/contract
+   a taker exit instead of holding to settlement would cost 12.74$ = +0.89c/contract in fees plus the spread
+   unfilled windows and unrecorded prints are unmeasured, not zero (coverage in 3b).
+
+3e. WHO PAYS: every recorded print on these six ladders, scored against the outcome (taker edge = what the taker earned; the maker's gross is its negative):
+   taker fee shown unrounded as 0.07 p (1-p) per contract; prints are a floor sample of volume (coverage 3b).
+   prints 851, contracts 139882
+   print yes-price prints contracts rungs subj taker gross taker fee taker net maker gross  SE(subj)
+    0.00-0.05         405     80005    18    4      +0.30c    +0.12c    +0.18c      -0.30c     0.99c
+    0.05-0.15         120     28581     3    2     +17.61c    +0.45c   +17.16c     -17.61c     3.88c
+    0.15-0.35          57      2422     3    2      +8.33c    +1.26c    +7.07c      -8.33c    12.96c
+    0.35-0.65          10       241     3    2     +10.07c    +1.67c    +8.40c     -10.07c    36.97c
+    0.65-0.85          20       593     3    2     -10.07c    +1.15c   -11.22c     +10.07c    11.76c
+    0.85-0.95         115      8359     4    3      -0.67c    +0.56c    -1.23c      +0.67c     3.52c
+    0.95-1.00         124     19679    11    4      -1.11c    +0.16c    -1.27c      +1.11c     0.38c
+   prints priced 0.05-0.95: 334 prints 40527 contracts; taker gross +12.68c; by subject-day:
+      diesel:26DEC20   10 prints    1408 contracts taker gross +8.29c  (taker buys YES:  96.7% of contracts)
+      diesel:26DEC21  135 prints    9833 contracts taker gross +2.16c  (taker buys YES:  10.2% of contracts)
+      gas:26DEC21     189 prints   29286 contracts taker gross +16.42c  (taker buys YES:  59.0% of contracts)
+   by taker side, prints priced 0.05-0.95:
+      taker buys YES:  196 prints   19659 contracts mean yes-price 0.224 taker gross +77.57c
+      taker buys NO :  138 prints   20868 contracts mean yes-price 0.320 taker gross -48.45c
+
+3f. OUTSIDE THE REQUESTED BAND: the tails (P4's re-open condition: do rungs quoted at a 2c ask settle YES clearly below 1%?)
+   rung-frames with YES ask 0.02 and no bid above 1c: 352 frames on 19 rungs; YES rate   6.2% of frames; 2/19 rungs settled YES (Wilson95 0.029-0.314); subject-days with such a rung: 4; subject-days where one settled YES: 1
+   same, only the last 6 hours: 121 frames on 16 rungs; YES rate  14.9%; rungs YES 2
+   low YES-bid: eligible frames 373 on 19 rungs, 4 subject-days; quote-level edge +5.14c (SE 8.07c); supported fills 7 = 500 contracts, fill-weighted edge +36.80c
+   high NO-bid: eligible frames 273 on 19 rungs, 4 subject-days; quote-level edge -1.02c (SE 0.02c); supported fills 3 = 125 contracts, fill-weighted edge -1.00c
+
+==============================================================================================================
+4. RUNG CLASSES: IS ANY OUTCOME-BASED EDGE >= 2 x ITS STANDARD ERROR? (cluster bootstrap, B=20000, seed 20261221)
+==============================================================================================================
+Test statistic per class, one side at a time (the average of the two sides is the half-spread by identity and is not a test):
+  quote-level edge of a joined YES bid and of a joined NO bid, and the fill-supported contract-weighted edge. The bootstrap resamples WHOLE
+  subject-days (G <= 3 here: only 3 of the 4 subject-days have an in-band rung) and, separately, whole ladders (G <= 5, but a D and a W
+  ladder of one subject-day are the same number, so ladder clusters overstate independence). A t is printed only when G >= 3 and is
+  still a floor (a 3-cluster bootstrap cannot see variation that no cluster shows); a class in one subject-day has no SE at all.
+
+4a. QUOTE-LEVEL, one side at a time (z_bin: calibration z of outcome vs mid, one outcome per subject-day x strike, K = number of such outcomes):
+class                                             n rungs  Gs  Gl |  YES-bid SE(subj)     t  SE(lad)     t |   NO-bid SE(subj)     t  SE(lad)     t | half-spr |  K  z_bin
+all in-band                                     155     8   3   5 |  +36.22c   21.38c +1.69   15.96c +2.27 |  -32.96c   21.98c -1.50   16.44c -2.00 |   +1.63c |  6  +0.69
+position: end rungs (2 lowest/highest listed)    51     3   2   3 |  +15.94c    8.93c   n/a   19.22c +0.83 |  -12.24c    8.03c   n/a   22.16c -0.55 |   +1.85c |  3  -0.86
+position: interior                              104     6   3   4 |  +46.16c   27.19c +1.70   20.79c +2.22 |  -43.13c   27.92c -1.54   21.37c -2.02 |   +1.52c |  5  +0.75
+moneyness: ATM mid 0.25-0.75                     43     3   2   3 |  +34.05c   21.71c   n/a   24.69c +1.38 |  -28.79c   22.77c   n/a   27.02c -1.07 |   +2.63c |  3  +0.44
+moneyness: wing                                 112     8   3   5 |  +37.05c   20.91c +1.77   14.87c +2.49 |  -34.56c   21.37c -1.62   15.19c -2.27 |   +1.25c |  6  +1.19
+hours to close: >12h                            101     7   2   4 |  +36.52c   18.90c   n/a   16.50c +2.21 |  -32.84c   19.69c   n/a   17.23c -1.91 |   +1.84c |  5  +0.51
+hours to close: 6-12h                            37     5   2   4 |  +43.41c   29.57c   n/a   21.02c +2.06 |  -41.05c   30.26c   n/a   21.49c -1.91 |   +1.18c |  3  +1.62
+hours to close: 2-6h                             13     3   2   3 |   +7.54c    0.13c   n/a    0.41c +18.45 |   -5.15c    0.10c   n/a    0.09c -55.71 |   +1.19c |  2    n/a
+hours to close: <2h                               4     4   2   4 |  +55.25c   27.42c   n/a   19.35c +2.86 |  -51.50c   28.66c   n/a   20.22c -2.55 |   +1.88c |  2    n/a
+fuel: gas                                        70     4   1   2 |  +69.77c      n/a   n/a    6.10c   n/a |  -67.50c      n/a   n/a    5.84c   n/a |   +1.14c |  3  +1.48
+fuel: diesel                                     85     4   2   3 |   +8.59c    0.39c   n/a    8.04c +1.07 |   -4.52c    0.34c   n/a    8.60c -0.53 |   +2.04c |  3  -0.37
+tenor: daily                                     64     6   3   3 |  +21.61c   20.25c +1.07   20.25c +1.07 |  -18.03c   21.29c -0.85   21.29c -0.85 |   +1.79c |  6  +0.76
+tenor: weekly                                    91     2   2   2 |  +46.49c   20.29c   n/a   20.29c   n/a |  -43.46c   20.62c   n/a   20.62c   n/a |   +1.52c |  2    n/a
+spread >= 3c                                     71     7   3   5 |  +26.62c   23.34c +1.14   17.81c +1.49 |  -21.23c   24.11c -0.88   18.74c -1.13 |   +2.70c |  5  +0.69
+spread <= 2c                                     84     8   3   5 |  +44.33c   20.52c +2.16   15.05c +2.95 |  -42.88c   20.54c -2.09   15.05c -2.85 |   +0.73c |  6  +1.39
+
+   classes with |t| >= 2 on the cluster bootstrap (G>=3) -- and whether the binomial calibration z (K>=3 outcomes) agrees:
+      all in-band                                    YES-bid by ladder edge +36.22c t +2.27 | z_bin (signed for this side) +0.69 (K=6) -> bootstrap only
+      all in-band                                    NO-bid  by ladder edge -32.96c t -2.00 | z_bin (signed for this side) -0.69 (K=6) -> bootstrap only
+      position: interior                             YES-bid by ladder edge +46.16c t +2.22 | z_bin (signed for this side) +0.75 (K=5) -> bootstrap only
+      position: interior                             NO-bid  by ladder edge -43.12c t -2.02 | z_bin (signed for this side) -0.75 (K=5) -> bootstrap only
+      moneyness: wing                                YES-bid by ladder edge +37.05c t +2.49 | z_bin (signed for this side) +1.19 (K=6) -> bootstrap only
+      moneyness: wing                                NO-bid  by ladder edge -34.56c t -2.27 | z_bin (signed for this side) -1.19 (K=6) -> bootstrap only
+      hours to close: >12h                           YES-bid by ladder edge +36.52c t +2.21 | z_bin (signed for this side) +0.51 (K=5) -> bootstrap only
+      hours to close: 6-12h                          YES-bid by ladder edge +43.41c t +2.06 | z_bin (signed for this side) +1.62 (K=3) -> bootstrap only
+      hours to close: 2-6h                           YES-bid by ladder edge +7.54c t +18.45 | z_bin (signed for this side) n/a (K=2) -> bootstrap only
+      hours to close: 2-6h                           NO-bid  by ladder edge -5.15c t -55.71 | z_bin (signed for this side) n/a (K=2) -> bootstrap only
+      hours to close: <2h                            YES-bid by ladder edge +55.25c t +2.86 | z_bin (signed for this side) n/a (K=2) -> bootstrap only
+      hours to close: <2h                            NO-bid  by ladder edge -51.50c t -2.55 | z_bin (signed for this side) n/a (K=2) -> bootstrap only
+      spread <= 2c                                   YES-bid by subj   edge +44.33c t +2.16 | z_bin (signed for this side) +1.39 (K=6) -> bootstrap only
+      spread <= 2c                                   YES-bid by ladder edge +44.33c t +2.95 | z_bin (signed for this side) +1.39 (K=6) -> bootstrap only
+      spread <= 2c                                   NO-bid  by subj   edge -42.88c t -2.09 | z_bin (signed for this side) -1.39 (K=6) -> bootstrap only
+      spread <= 2c                                   NO-bid  by ladder edge -42.88c t -2.85 | z_bin (signed for this side) -1.39 (K=6) -> bootstrap only
+   flags passing BOTH the bootstrap and the binomial z: 0 of 16
+   The bootstrap flags are all the same fact: two ladders (D and W) of one subject-day carry a 3.340 rung that traded at 1-40c and settled YES; the 2-6h and <2h
+   classes hold 2-3 rungs whose outcomes happen to agree, so their bootstrap SE collapses to ~0 (all-YES resamples) while z_bin is undefined (K<3).
+
+4b. FILL-SUPPORTED, contract-weighted (classes with fills only):
+class                                          fills contracts     edge  Gs SE(subj)     t | YES-bid fills     edge | NO-bid fills     edge
+all in-band                                       32      1430   +4.51c   2   10.15c   n/a |            15  +45.09c |           17  -42.71c
+position: end rungs (2 lowest/highest listed)      4       183   -2.79c   1      n/a   n/a |             1   +6.00c |            3  -13.37c
+position: interior                                28      1247   +5.58c   2   12.74c   n/a |            14  +50.94c |           14  -46.92c
+moneyness: ATM mid 0.25-0.75                       2       147  -50.23c   2   11.72c   n/a |             1  -40.00c |            1  -72.00c
+moneyness: wing                                   30      1283  +10.78c   2    9.62c   n/a |            14  +57.81c |           16  -40.46c
+hours to close: >12h                              16       765   -7.11c   2    8.60c   n/a |             5  +40.00c |           11  -38.01c
+hours to close: 6-12h                             11       446  +39.57c   2   31.55c   n/a |             8  +43.51c |            3  -24.12c
+hours to close: 2-6h                               1         5   -5.00c   1      n/a   n/a |             0      n/a |            1   -5.00c
+hours to close: <2h                                4       214  -26.79c   2    7.89c   n/a |             2  +93.13c |            2  -59.62c
+fuel: gas                                         22       920  +14.57c   1      n/a   n/a |            11  +85.06c |           11  -57.47c
+fuel: diesel                                      10       510  -13.64c   1      n/a   n/a |             4  -16.04c |            6  -10.09c
+tenor: daily                                      17       842  +22.55c   2   24.70c   n/a |             9  +43.56c |            8  -15.19c
+tenor: weekly                                     15       588  -21.33c   2    9.82c   n/a |             6  +48.74c |            9  -65.71c
+spread >= 3c                                      14       724  -19.60c   2    1.73c   n/a |             4   +9.19c |           10  -40.33c
+spread <= 2c                                      18       706  +29.24c   2   15.74c   n/a |            11  +68.44c |            7  -46.88c
+
+   15 classes x 2 sides x 2 cluster schemes of quote-level tests plus 15 fill-level tests: at 2 SE about 1 in 20 would pass by chance.
+
+4a-ex. The same one-side tests WITHOUT the gas 12-21 3.340 rung (both ladders), ladder clusters (G in brackets), calibration z beside:
+class                                             n rungs |  YES-bid      SE   G     t |   NO-bid     t |  K  z_bin
+all in-band                                      94     6 |   +8.40c   7.10c   4 +1.18 |   -4.55c -0.60 |  5  -0.24
+position: end rungs (2 lowest/highest listed)    51     3 |  +15.94c  19.22c   3 +0.83 |  -12.24c -0.55 |  3  -0.86
+position: interior                               43     4 |   -0.53c   5.50c   3 -0.10 |   +4.56c +0.70 |  4  -0.25
+moneyness: ATM mid 0.25-0.75                     23     2 |   +5.57c  29.06c   2   n/a |   +1.09c   n/a |  2    n/a
+moneyness: wing                                  71     6 |   +9.32c   2.03c   4 +4.60 |   -6.38c -4.06 |  5  +0.09
+hours to close: >12h                             58     5 |   +8.66c  12.10c   3 +0.72 |   -4.29c -0.32 |  4  -0.39
+hours to close: 6-12h                            21     3 |   +7.48c   1.16c   2   n/a |   -4.29c   n/a |  2    n/a
+hours to close: 2-6h                             13     3 |   +7.54c   0.41c   3 +18.45 |   -5.15c -55.71 |  2    n/a
+hours to close: <2h                               2     2 |  +16.50c   1.06c   2   n/a |  -11.00c   n/a |  1    n/a
+fuel: gas                                         9     2 |   +6.67c     n/a   1   n/a |   -4.89c   n/a |  2    n/a
+fuel: diesel                                     85     4 |   +8.59c   8.04c   3 +1.07 |   -4.52c -0.53 |  3  -0.37
+tenor: daily                                     47     5 |   -1.98c   4.95c   3 -0.40 |   +6.19c +1.01 |  5  -0.34
+tenor: weekly                                    47     1 |  +18.79c     n/a   1   n/a |  -15.30c   n/a |  1    n/a
+spread >= 3c                                     50     5 |   +6.44c  13.53c   4 +0.48 |   -0.50c -0.03 |  4  -0.16
+spread <= 2c                                     44     6 |  +10.64c   3.59c   4 +2.97 |   -9.16c -2.62 |  5  +0.31
+
+4c. Leave-one-subject-day-out, pooled in-band quote-level edges:
+   without diesel:26DEC20 n=148 YES-bid +37.57c  NO-bid -34.27c  half-spread +1.65c
+   without diesel:26DEC21 n= 77 YES-bid +64.13c  NO-bid -61.84c  half-spread +1.14c
+   without gas:26DEC21    n= 85 YES-bid +8.59c  NO-bid -4.52c  half-spread +2.04c
+
+==============================================================================================================
+5. WHAT A SEAT WOULD NEED
+==============================================================================================================
+one contract held to settlement: s.d. of the result across in-band rung-frames: YES bid 38.4c, NO bid 40.2c; across supported fills (contract-weighted) 62.4c
+s.d. of the rung-level mean YES-bid edge across the 8 in-band rungs: 41.4c  (the unit that is nearly independent is the rung-day, not the frame or the contract)
+independent units needed to resolve a TRUE edge e at 2 SE from outcomes alone: n = (2 s / e)^2 with s the s.d. of one unit's result:
+   e = 0.5c, per contract, s.d. 39c      : n = 24,668
+   e = 0.5c, per rung-day, s.d. 41c      : n = 27,424
+   e = 1.0c, per contract, s.d. 39c      : n = 6,167
+   e = 1.0c, per rung-day, s.d. 41c      : n = 6,856
+   e = 2.0c, per contract, s.d. 39c      : n = 1,542
+   e = 2.0c, per rung-day, s.d. 41c      : n = 1,714
+   Subject-days arrive at 2 per calendar day at most (gas, diesel; the D and W ladder of one date are one number) and the fuels are correlated through
+   wholesale, so resolving +1.0c from outcomes alone needs at least 6,856 / 2 = 3,428 calendar days = 9.4 years of ladders at about one live rung per subject-day.
+   The ledger today: 4 subject-days, 8 in-band rungs, 32 supported fills / 1430 contracts on 2 subject-days, print coverage  13.2%.
+   Outcome-based proof of a cents-sized maker edge is therefore out of reach for this desk; the proof has to be a markout against an independent value on
+   live fills (P4's re-open: >= 200 fills on live ctx.trades; MAKER-804's: bid-marked +1-step markout >= +0.5c on >= 1,500 contracts), PLUS settled outcomes
+   that do not contradict it. Cited, not computed here: P4 measured an in-band print markout s.d. of 2.42c on 76 prints (CI -0.45..+0.62c).
+   fund bar (FUND.md section 6, paper): 30 days live, 50+ settled trades, Sharpe >= 1.5, DSR >= 0.95, max drawdown <= 5%.
+done.

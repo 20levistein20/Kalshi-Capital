@@ -1,0 +1,127 @@
+
+S1  a refused 'reverted' exit is re-issued next tick (HALT refuses every order at the first exit tick)
+  PASS  m3: entry through the strategy filled 250 YES lots (got 250.0)
+   m3  t2 halt: orders=[('sell', 'R:Y', 250, 0.47, 'post', 'exit reverted (maker)')] rej=1 (HALT: fund-wide stop on new orders)
+   m3  t3 free: orders=[('sell', 'R:Y', 250, 0.47, 'post', 'exit reverted (maker)')] resting=[('sell', 'R:Y', 250.0, 0.47)]
+   m3  t4     : orders=[('sell', 'R:Y', 250, None, 'taker', 'exit reverted')] resting=[] fills=[('sell', 250, 0.46)]
+   m3  t5     : orders=[] pos={}
+  PASS  m3: the exit at t2 was refused (HALT), position still 250 afterwards
+  PASS  m3: a sell is re-issued at t3, the tick after the refusal
+  PASS  m3: never sold more than held (violations: [])
+  PASS  m3: t3 re-issue is a passive sell of the full 250 at 0.47 (bid 0.46 + one tick, legal)
+  PASS  m3: passive exit did not fill, so at t4 (2 ticks after the trigger) it falls to a taker close
+  PASS  m3: flat after the taker fallback and the trade state is dropped only then
+  PASS  m1: entry through the strategy filled 250 YES lots (got 250.0)
+   m1  t2 halt: orders=[('sell', 'R:Y', 250.0, 0.47, 'post', 'exit reverted (maker)')] rej=1 (HALT: fund-wide stop on new orders)
+   m1  t3 free: orders=[('sell', 'R:Y', 250.0, 0.47, 'post', 'exit reverted (maker)')] resting=[('sell', 'R:Y', 250.0, 0.47)]
+   m1  t4     : orders=[('sell', 'R:Y', 250.0, 0.47, 'post', 'exit reverted (maker)')] resting=[('sell', 'R:Y', 250.0, 0.47)] fills=[]
+   m1  t5     : orders=[('sell', 'R:Y', 250.0, 0.47, 'post', 'exit reverted (maker)')] pos={'R:Y': 250.0}
+  PASS  m1: the exit at t2 was refused (HALT), position still 250 afterwards
+  PASS  m1: a sell is re-issued at t3, the tick after the refusal
+  PASS  m1: never sold more than held (violations: [])
+
+S2a a horizon exit into a thin bid sells 100 lots a tick (50% of 200 shown): m1 drops its state, m3 keeps selling
+   m3  entry lots 250.0; per tick (tick, order, fills, position):
+         (2, None, [], {'R:Y': 250.0})
+         (3, None, [], {'R:Y': 250.0})
+         (4, None, [], {'R:Y': 250.0})
+         (5, None, [], {'R:Y': 250.0})
+         (6, None, [], {'R:Y': 250.0})
+         (7, ('taker', 'exit horizon'), [('sell', 100, 0.39)], {'R:Y': 150.0})
+         (8, ('taker', 'exit horizon'), [('sell', 100, 0.39)], {'R:Y': 50.0})
+         (9, ('taker', 'exit horizon'), [('sell', 50, 0.39)], {})
+         (10, None, [], {})
+         (11, None, [], {})
+         (12, None, [], {})
+         (13, None, [], {})
+   m1  entry lots 250.0; per tick (tick, order, fills, position):
+         (2, None, [], {'R:Y': 250.0})
+         (3, None, [], {'R:Y': 250.0})
+         (4, None, [], {'R:Y': 250.0})
+         (5, None, [], {'R:Y': 250.0})
+         (6, None, [], {'R:Y': 250.0})
+         (7, ('taker', 'exit horizon'), [('sell', 100, 0.39)], {'R:Y': 150.0})
+         (8, None, [], {'R:Y': 150.0})
+         (9, None, [], {'R:Y': 150.0})
+         (10, None, [], {'R:Y': 150.0})
+         (11, None, [], {'R:Y': 150.0})
+         (12, None, [], {'R:Y': 150.0})
+         (13, None, [], {'R:Y': 150.0})
+  PASS  m3: position flat after the horizon exit worked through the thin bid (0.0 lots left)
+  PASS  m1: position still held (150.0 lots) with NO trade state and no resting exit: the orphan
+  PASS  m3: sold exactly what it held (250 of 250.0), never more
+  PASS  m3: over-sell invariant held on every tick (violations: [])
+  PASS  m3: counted re-issues in memory (xstat {'taker': 1, 'reissue': 2})
+
+S2b the horizon taker sell is refused (HALT at the horizon tick, lifted next tick): m1 orphans 250 lots, m3 re-issues
+   m3  per tick (tick, order, rejects, fills, position):
+         (6, None, 0, [], {'R:Y': 250.0})
+         (7, ('taker', 'exit horizon'), 1, [], {'R:Y': 250.0})
+         (8, ('taker', 'exit horizon'), 0, [('sell', 250, 0.39)], {})
+         (9, None, 0, [], {})
+         (10, None, 0, [], {})
+  PASS  m3: tick 8 (the tick after the refusal) re-issues the horizon sell and the position goes flat
+   m1  per tick (tick, order, rejects, fills, position):
+         (6, None, 0, [], {'R:Y': 250.0})
+         (7, ('taker', 'exit horizon'), 1, [], {'R:Y': 250.0})
+         (8, None, 0, [], {'R:Y': 250.0})
+         (9, None, 0, [], {'R:Y': 250.0})
+         (10, None, 0, [], {'R:Y': 250.0})
+  PASS  m1: refused once at the horizon, state dropped, 250 lots sit with no exit forever
+
+S3  the live reject: a post-only sell priced off the summary bid crosses a better depth bid
+   m1  orders=[('sell', 'R:Y', 250.0, 0.47, 'post', 'exit reverted (maker)')] rej=1 (post_only sell would cross the bid) resting=[]
+  PASS  m1: reproduces the desk's reject text ('post_only sell would cross the bid')
+   m3  orders=[('sell', 'R:Y', 250, 0.48, 'post', 'exit reverted (maker)')] rej=0 (None) resting=[('sell', 'R:Y', 250.0, 0.48)]
+  PASS  m3: prices off the better of summary and depth bid (0.47 + tick = 0.48), legal, rests
+
+S4  calendar gate: entries blocked after a series close and after a perp reopen; held positions still managed
+    (a rung P is held with its horizon exit due on every tick; rung A has a -0.10 unexplained jump at the decision tick;
+     m1 sells P once into its thin bid and drops the state, so its 'exit sell' column is False after the first tick: that is the orphan defect)
+   control: no close, perp open       m1: entry=True  exit sell=False | m3: entry=True  exit sell=True 
+  PASS  m3 entry at 'control: no close, perp open' is allowed
+  PASS  m3 still issues the exit sell for the held rung at 'control: no close, perp open' (the gate never blocks exits)
+  PASS  m1 (no gate) emits the entry at 'control: no close, perp open'
+   series closed 10.7 min ago         m1: entry=True  exit sell=False | m3: entry=False exit sell=True 
+  PASS  m3 entry at 'series closed 10.7 min ago' is blocked
+  PASS  m3 still issues the exit sell for the held rung at 'series closed 10.7 min ago' (the gate never blocks exits)
+  PASS  m1 (no gate) emits the entry at 'series closed 10.7 min ago'
+   series closed 41 min ago           m1: entry=True  exit sell=False | m3: entry=False exit sell=True 
+  PASS  m3 entry at 'series closed 41 min ago' is blocked
+  PASS  m3 still issues the exit sell for the held rung at 'series closed 41 min ago' (the gate never blocks exits)
+  PASS  m1 (no gate) emits the entry at 'series closed 41 min ago'
+   series closed 72 min ago           m1: entry=True  exit sell=False | m3: entry=True  exit sell=True 
+  PASS  m3 entry at 'series closed 72 min ago' is allowed
+  PASS  m3 still issues the exit sell for the held rung at 'series closed 72 min ago' (the gate never blocks exits)
+  PASS  m1 (no gate) emits the entry at 'series closed 72 min ago'
+   control: perp open throughout      m1: entry=True  exit sell=False | m3: entry=True  exit sell=True 
+  PASS  m3 entry at 'control: perp open throughout' is allowed
+  PASS  m3 still issues the exit sell for the held rung at 'control: perp open throughout' (the gate never blocks exits)
+  PASS  m1 (no gate) emits the entry at 'control: perp open throughout'
+   perp reopened this tick            m1: entry=True  exit sell=False | m3: entry=False exit sell=True 
+  PASS  m3 entry at 'perp reopened this tick' is blocked
+  PASS  m3 still issues the exit sell for the held rung at 'perp reopened this tick' (the gate never blocks exits)
+  PASS  m1 (no gate) emits the entry at 'perp reopened this tick'
+   perp reopened 1 tick ago           m1: entry=True  exit sell=False | m3: entry=False exit sell=True 
+  PASS  m3 entry at 'perp reopened 1 tick ago' is blocked
+  PASS  m3 still issues the exit sell for the held rung at 'perp reopened 1 tick ago' (the gate never blocks exits)
+  PASS  m1 (no gate) emits the entry at 'perp reopened 1 tick ago'
+   perp reopened 2 ticks ago          m1: entry=True  exit sell=False | m3: entry=True  exit sell=True 
+  PASS  m3 entry at 'perp reopened 2 ticks ago' is allowed
+  PASS  m3 still issues the exit sell for the held rung at 'perp reopened 2 ticks ago' (the gate never blocks exits)
+  PASS  m1 (no gate) emits the entry at 'perp reopened 2 ticks ago'
+
+S5  resting entry orders are pulled while a perp is closed or about to close; exits are not
+   learned close times of day (s): [77400.0]
+  PASS  perp open, learned close 2.5 h away: resting buy kept (ids [901, 902])
+  PASS  perp open, learned close 30 min away: resting buy pulled, resting sell kept (ids [902])
+  PASS  perp closed: resting buy pulled, resting sell kept (ids [902])
+   xstat: {'gate_ticks': 1, 'adopted': 1, 'pulled': 2}
+
+S6  trade state survives a closed market and an orphaned position; it ends only when the position is flat
+  PASS  closed market, 250 lots held: trade state kept (m1 would drop it)
+  PASS  position gone (settled): trade state dropped
+  PASS  a held position with no state is adopted on the first tick (xstat {'adopted': 1})
+  PASS  adopted position exits at its restarted horizon (6 ticks later; sold at tick 6, flat=True)
+
+ALL PASS: 0 failed assert(s)

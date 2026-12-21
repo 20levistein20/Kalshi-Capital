@@ -1,0 +1,185 @@
+frames 91: 12-19 23:36 .. 12-21 21:47  prints overlay: ts <= step (lower bound, the replay rule)
+
+===== p8_perp_ladder_maker_m3 params={} on all 91 recorded frames =====
+ticks 91  errors 0  first 12-19 23:36  last 12-21 21:47
+excl lines: [('excl KXBRENTD:10', 8), ('excl KXBRENTD:11', 28), ('excl KXBRENTD:12', 11)]
+
+-- B. funnel (sums over ticks; 'ticks' = tick-series rows) by series and UTC day
+series/day       ticks  win>0  fit   Σwin   Σanc   Σint  Σyng  Σgap  Σpass  pass>0  Σrank  Σblk  Σkept  Σpost
+KXGOLDD 12-19        1      0    0      0      0      0     0     0      0       0      0     0      0      0
+KXGOLDD 12-20       47     15   15    190    190    160     0     0     35      15     28     1      2      2
+KXGOLDD 12-21       43     43   33    338    309    243     1     0     17      14      7     5      0      5
+KXGOLDD ALL         91     58   48    528    499    403     1     0     52      29     35     6      2      7
+KXWTI 12-19          1      0    0      0      0      0     0     0      0       0      0     0      0      0
+KXWTI 12-20         47     12   12     77     77     53     0     0     40      12      4     0      0      0
+KXWTI 12-21         43     39   28    207    170    114     0     0     29      18      1     8      2     18
+KXWTI ALL           91     51   40    284    247    167     0     0     69      30      5     8      2     18
+funnel identity on un-pulled ticks (pass = rank + blk + kept + post): 72 of 72 ticks hold
+tick-series by pull/skip reason: [(('KXGOLDD', '-'), 45), (('KXGOLDD', 'nofit'), 10), (('KXGOLDD', 'nothr'), 33), (('KXGOLDD', 'reopen'), 3), (('KXWTI', '-'), 27), (('KXWTI', 'closesoon'), 2), (('KXWTI', 'nofit'), 15), (('KXWTI', 'perpclosed'), 46), (('KXWTI', 'reopen'), 1)]
+edge-test passes that the pull/skip reason suppressed (would-be passes): [(('KXGOLDD', 'nofit'), 0), (('KXGOLDD', 'nothr'), 0), (('KXGOLDD', 'reopen'), 6), (('KXWTI', 'closesoon'), 4), (('KXWTI', 'nofit'), 0), (('KXWTI', 'perpclosed'), 35), (('KXWTI', 'reopen'), 1)]
+fitted centre vs perp level, bp: KXGOLDD n=48 median|bp|=3 max|bp|=7
+fitted centre vs perp level, bp: KXWTI n=40 median|bp|=7 max|bp|=32
+running interior LOO MAE (c) at fit ticks: KXGOLDD n=48 mean=1.12 min=0.67 max=1.63
+running interior LOO MAE (c) at fit ticks: KXWTI n=40 mean=1.06 min=0.24 max=1.47
+threshold (c) at fit ticks: KXGOLDD min=2.0 median=2.1 max=3.3
+threshold (c) at fit ticks: KXWTI min=2.0 median=2.3 max=2.9
+
+-- C. new orders: 25 (25 buys, 0 sells)
+orders by UTC day and series: [(('12-20', 'KXGOLDD'), 2), (('12-21', 'KXGOLDD'), 5), (('12-21', 'KXWTI'), 18)]
+distinct tokens quoted: 9; orders per token: [5, 4, 4, 3, 3, 2, 2, 1, 1]
+edge at post (fair side - price, LOO), mean +3.03c  min +2.04c  max +5.17c
+mid now - price (half-spread plus), mean +0.70c; fair side - mid, mean +2.33c
+markout if filled at the quote, +1 frame: mid +1.04c  bid +0.40c  (n=25 orders)
+markout if filled at the quote, +2 frame: mid -1.40c  bid -2.08c  (n=25 orders)
+   KXGOLDD: n=7 edge +2.60c  +1 mid +2.14c bid +1.57c  +2 mid +2.86c
+   KXWTI: n=18 edge +3.20c  +1 mid +0.61c bid -0.06c  +2 mid -3.06c
+
+-- D. fills from the broker: 1 rows, 5 contracts, fees $0.00, maker 1
+   12-21 11:32 KXWTI-26DEC2118-T79.99:N buy 5 @ 0.17 fair 0.7947 edge 0.0353  next mid-px -2.50c bid-px -3.00c
+account at end: rej 0 last_reject None last_error None status active
+
+-- 12-21 only: 43 frames, edge-test passes (rung-sides, summed over ticks) 46, new orders 23 (23 buys, 0 sells), distinct tokens 9, min edge at post +2.04c
+   KXGOLDD on 12-21: new orders 5, distinct tokens 3, ticks with an order 5 of 43 frames
+   KXWTI on 12-21: new orders 18, distinct tokens 6, ticks with an order 15 of 43 frames
+
+-- schedule: per-tick state of each series around the reopen (12-20 21:00 .. 12-21 01:30 UTC) and in the last frames
+   12-20 21:28  KXGOLDD pass1 rank1 blk0 kept0 post0 ok | KXWTI pass2 rank0 blk0 kept0 post0 perpclosed
+   12-20 21:58  KXGOLDD pass3 rank2 blk1 kept0 post0 ok | KXWTI pass1 rank0 blk0 kept0 post0 perpclosed
+   12-20 22:29  KXGOLDD pass1 rank1 blk0 kept0 post0 reopen | KXWTI pass2 rank0 blk0 kept0 post0 perpclosed
+   12-20 22:59  KXGOLDD pass2 rank2 blk0 kept0 post0 reopen | KXWTI pass4 rank0 blk0 kept0 post0 closesoon
+   12-20 23:30  KXGOLDD pass3 rank1 blk0 kept0 post0 reopen | KXWTI pass1 rank0 blk0 kept0 post0 reopen
+   12-21 00:01  KXGOLDD pass0 rank0 blk0 kept0 post0 ok | KXWTI pass2 rank1 blk0 kept0 post1 ok
+   12-21 00:32  KXGOLDD pass1 rank1 blk0 kept0 post0 ok | KXWTI pass2 rank0 blk0 kept0 post2 ok
+   12-21 01:03  KXGOLDD pass0 rank0 blk0 kept0 post0 ok | KXWTI pass0 rank0 blk0 kept0 post0 ok
+   12-21 20:14  KXGOLDD pass0 rank0 blk0 kept0 post0 nofit | KXWTI pass0 rank0 blk0 kept0 post0 nofit
+   12-21 20:44  KXGOLDD pass0 rank0 blk0 kept0 post0 nofit | KXWTI pass0 rank0 blk0 kept0 post0 nofit
+   12-21 21:16  KXGOLDD pass0 rank0 blk0 kept0 post0 nofit | KXWTI pass0 rank0 blk0 kept0 post0 nofit
+   12-21 21:47  KXGOLDD pass0 rank0 blk0 kept0 post0 nofit | KXWTI pass0 rank0 blk0 kept0 post0 closesoon
+
+-- F. does the LOO fair lead the next frame's mid? (all interior rungs of the nearest event, not only posts)
+ KXGOLDD: re-derived interior LOO rungs 403 over 48 frames; the bot's logged Σint (fit ticks only, before its perp/basis/pull skips) 403
+   pairs 403 over 48 ticks; mean |x| 1.04c; slope of next-frame mid change on (fair - mid): +0.209  95% tick-bootstrap [+0.083, +0.393]
+   |x| >= 2c: 47 rung-ticks, mean move of the mid toward the fair -0.17c (mean |x| 3.14c)
+ KXWTI: re-derived interior LOO rungs 167 over 40 frames; the bot's logged Σint (fit ticks only, before its perp/basis/pull skips) 167
+   pairs 163 over 39 ticks; mean |x| 1.26c; slope of next-frame mid change on (fair - mid): +0.391  95% tick-bootstrap [+0.102, +0.709]
+   |x| >= 2c: 32 rung-ticks, mean move of the mid toward the fair +0.66c (mean |x| 3.12c)
+
+-- H. outcomes: 11 settled markets in data/meta/settled.json
+ KXGOLDD: settled rungs 0
+ KXWTI: settled rungs 0
+
+-- E. eligibility calendar, next five weekdays, from the strategy's schedule methods
+(slow ticks every 1840 s from 00:00Z; eligible = perp not closed/closing/reopening, nearest close 45 min..30 h away; fit and edge not modelled here)
+ KXGOLDD
+   Tue 12-22: ticks 47, in the 30 h window 47, pulled by close/break 0, pulled by reopen 0, schedule-eligible 47
+   Wed 12-23: ticks 47, in the 30 h window 47, pulled by close/break 0, pulled by reopen 0, schedule-eligible 47
+   Thu 12-24: ticks 47, in the 30 h window 47, pulled by close/break 0, pulled by reopen 0, schedule-eligible 47
+   Fri 12-25: ticks 47, in the 30 h window 42, pulled by close/break 0, pulled by reopen 0, schedule-eligible 42
+   Mon 12-28: ticks 47, in the 30 h window 47, pulled by close/break 0, pulled by reopen 0, schedule-eligible 47
+ KXWTI
+   Tue 12-22: ticks 47, in the 30 h window 47, pulled by close/break 3, pulled by reopen 0, schedule-eligible 44
+   Wed 12-23: ticks 47, in the 30 h window 47, pulled by close/break 3, pulled by reopen 0, schedule-eligible 44
+   Thu 12-24: ticks 47, in the 30 h window 47, pulled by close/break 3, pulled by reopen 0, schedule-eligible 44
+   Fri 12-25: ticks 47, in the 30 h window 45, pulled by close/break 3, pulled by reopen 0, schedule-eligible 42
+   Mon 12-28: ticks 47, in the 30 h window 47, pulled by close/break 3, pulled by reopen 0, schedule-eligible 44
+
+===== G. desk test: the SECOND event's ladder (close 12-22) priced in every 12-21 frame =====
+KXGOLDD: frames 43  with a fit 0  Σwin 35  Σanc 0  Σint 0  Σyng 0  Σgap 0  edge-test passes 0  frames with a pass 0  new orders 0  reasons {'nothr': 21, 'nofit': 22}
+KXWTI: frames 43  with a fit 39  Σwin 285  Σanc 271  Σint 193  Σyng 24  Σgap 0  edge-test passes 116  frames with a pass 33  new orders 94  reasons {'-': 38, 'nofit': 4, 'closesoon': 1}
+   running interior LOO MAE (c): mean 0.90 min 0.55 max 1.35
+orders on 12-21: 94, distinct tokens 15; edge at post mean +2.82c; +1 frame mid +2.07c bid +0.26c; +2 mid +2.51c bid +0.78c
+   12-21 00:01 KXWTI-26DEC2118-T80.49:N px 0.30 fair(YES) 0.662 edge +3.77c +1 mid -2.50c bid -3.00c
+   12-21 00:32 KXWTI-26DEC2218-T81.49:Y px 0.41 fair(YES) 0.436 edge +2.56c +1 mid -7.00c bid -9.00c
+   12-21 00:32 KXWTI-26DEC2218-T80.49:N px 0.32 fair(YES) 0.655 edge +2.50c +1 mid +11.00c bid +9.00c
+   12-21 00:32 KXWTI-26DEC2218-T81.99:Y px 0.30 fair(YES) 0.329 edge +2.89c +1 mid n/a bid n/a
+   12-21 00:32 KXWTI-26DEC2218-T79.99:N px 0.22 fair(YES) 0.751 edge +2.88c +1 mid +10.00c bid +8.00c
+   12-21 01:03 KXWTI-26DEC2218-T81.49:Y px 0.32 fair(YES) 0.353 edge +3.29c +1 mid +12.50c bid +11.00c
+   12-21 01:03 KXWTI-26DEC2218-T79.49:N px 0.20 fair(YES) 0.772 edge +2.79c +1 mid -5.00c bid -7.00c
+   12-21 01:50 KXWTI-26DEC2218-T79.99:N px 0.21 fair(YES) 0.766 edge +2.39c +1 mid +0.00c bid -2.00c
+   12-21 01:50 KXWTI-26DEC2218-T79.49:N px 0.13 fair(YES) 0.844 edge +2.64c +1 mid +1.00c bid -1.00c
+   12-21 02:20 KXWTI-26DEC2218-T81.49:Y px 0.45 fair(YES) 0.473 edge +2.31c +1 mid -1.00c bid -3.00c
+   12-21 02:20 KXWTI-26DEC2218-T80.99:Y px 0.56 fair(YES) 0.587 edge +2.74c +1 mid n/a bid n/a
+   12-21 02:20 KXWTI-26DEC2218-T80.49:N px 0.28 fair(YES) 0.691 edge +2.87c +1 mid n/a bid n/a
+   12-21 02:20 KXWTI-26DEC2218-T79.99:N px 0.19 fair(YES) 0.785 edge +2.49c +1 mid +4.00c bid +2.00c
+   12-21 03:22 KXWTI-26DEC2218-T81.49:Y px 0.36 fair(YES) 0.386 edge +2.57c +1 mid +4.00c bid +2.00c
+   12-21 03:22 KXWTI-26DEC2218-T79.99:N px 0.26 fair(YES) 0.716 edge +2.43c +1 mid +0.00c bid -2.00c
+   12-21 03:22 KXWTI-26DEC2218-T79.49:N px 0.17 fair(YES) 0.804 edge +2.55c +1 mid +1.00c bid -1.00c
+   12-21 03:53 KXWTI-26DEC2218-T81.49:N px 0.58 fair(YES) 0.399 edge +2.05c +1 mid -0.50c bid -2.00c
+   12-21 03:53 KXWTI-26DEC2218-T79.99:N px 0.24 fair(YES) 0.730 edge +2.97c +1 mid +0.00c bid -2.00c
+   12-21 03:53 KXWTI-26DEC2218-T79.49:Y px 0.80 fair(YES) 0.821 edge +2.06c +1 mid +4.00c bid +2.00c
+   12-21 04:24 KXWTI-26DEC2218-T81.49:Y px 0.41 fair(YES) 0.431 edge +2.08c +1 mid +3.00c bid +1.00c
+   12-21 04:24 KXWTI-26DEC2218-T79.99:N px 0.22 fair(YES) 0.757 edge +2.29c +1 mid +0.50c bid -1.00c
+   12-21 04:24 KXWTI-26DEC2218-T79.49:N px 0.14 fair(YES) 0.840 edge +2.01c +1 mid +1.00c bid -1.00c
+   12-21 04:54 KXWTI-26DEC2218-T81.49:Y px 0.42 fair(YES) 0.453 edge +3.26c +1 mid -1.00c bid -2.00c
+   12-21 04:54 KXWTI-26DEC2218-T79.99:N px 0.21 fair(YES) 0.765 edge +2.48c +1 mid n/a bid n/a
+   12-21 05:24 KXWTI-26DEC2218-T81.49:Y px 0.40 fair(YES) 0.432 edge +3.20c +1 mid -0.50c bid -1.00c
+   12-21 05:24 KXWTI-26DEC2218-T79.49:N px 0.15 fair(YES) 0.822 edge +2.75c +1 mid +5.00c bid +4.00c
+   12-21 07:26 KXWTI-26DEC2218-T81.49:N px 0.62 fair(YES) 0.321 edge +5.91c +1 mid +11.00c bid +9.00c
+   12-21 07:26 KXWTI-26DEC2218-T81.99:Y px 0.17 fair(YES) 0.278 edge +10.80c +1 mid +1.00c bid -1.00c
+   12-21 07:57 KXWTI-26DEC2218-T81.49:Y px 0.25 fair(YES) 0.310 edge +6.03c +1 mid +1.00c bid -1.00c
+   12-21 07:57 KXWTI-26DEC2218-T81.99:Y px 0.16 fair(YES) 0.217 edge +5.70c +1 mid +2.00c bid +0.00c
+   12-21 07:57 KXWTI-26DEC2218-T78.99:N px 0.15 fair(YES) 0.821 edge +2.90c +1 mid +4.00c bid +2.00c
+   12-21 08:28 KXWTI-26DEC2218-T81.49:Y px 0.24 fair(YES) 0.287 edge +4.67c +1 mid +1.00c bid -1.00c
+   12-21 08:28 KXWTI-26DEC2218-T78.99:N px 0.17 fair(YES) 0.794 edge +3.58c +1 mid +1.50c bid +0.00c
+   12-21 09:30 KXWTI-26DEC2218-T81.49:Y px 0.27 fair(YES) 0.295 edge +2.46c +1 mid -2.00c bid -4.00c
+   12-21 09:30 KXWTI-26DEC2218-T79.49:N px 0.22 fair(YES) 0.755 edge +2.52c +1 mid +4.00c bid +2.00c
+   12-21 09:30 KXWTI-26DEC2218-T81.99:N px 0.78 fair(YES) 0.193 edge +2.67c +1 mid +5.50c bid +4.00c
+   12-21 10:00 KXWTI-26DEC2218-T79.99:Y px 0.59 fair(YES) 0.618 edge +2.75c +1 mid +6.00c bid +4.00c
+   12-21 10:00 KXWTI-26DEC2218-T80.99:Y px 0.34 fair(YES) 0.364 edge +2.43c +1 mid +6.00c bid +4.00c
+   12-21 10:00 KXWTI-26DEC2218-T79.49:N px 0.24 fair(YES) 0.728 edge +3.15c +1 mid +0.00c bid -2.00c
+   12-21 10:31 KXWTI-26DEC2218-T80.99:Y px 0.38 fair(YES) 0.403 edge +2.28c +1 mid +8.00c bid +6.00c
+   12-21 10:31 KXWTI-26DEC2218-T79.99:Y px 0.63 fair(YES) 0.652 edge +2.21c +1 mid +7.00c bid +5.00c
+   12-21 11:02 KXWTI-26DEC2218-T80.99:N px 0.52 fair(YES) 0.444 edge +3.58c +1 mid -1.00c bid -3.00c
+   12-21 11:02 KXWTI-26DEC2218-T80.49:N px 0.40 fair(YES) 0.575 edge +2.55c +1 mid -2.00c bid -4.00c
+   12-21 11:02 KXWTI-26DEC2218-T81.49:Y px 0.29 fair(YES) 0.335 edge +4.46c +1 mid +7.00c bid +5.00c
+   12-21 11:02 KXWTI-26DEC2218-T79.99:N px 0.28 fair(YES) 0.695 edge +2.50c +1 mid -2.00c bid -4.00c
+   12-21 11:32 KXWTI-26DEC2218-T80.99:Y px 0.47 fair(YES) 0.497 edge +2.74c +1 mid +2.00c bid +0.00c
+   12-21 11:32 KXWTI-26DEC2218-T80.49:Y px 0.60 fair(YES) 0.622 edge +2.21c +1 mid +2.00c bid +0.00c
+   12-21 11:32 KXWTI-26DEC2218-T81.49:Y px 0.34 fair(YES) 0.374 edge +3.36c +1 mid +2.00c bid +0.00c
+   12-21 11:32 KXWTI-26DEC2218-T79.99:N px 0.24 fair(YES) 0.734 edge +2.59c +1 mid n/a bid n/a
+   12-21 12:03 KXWTI-26DEC2218-T80.49:N px 0.36 fair(YES) 0.618 edge +2.22c +1 mid -2.00c bid -4.00c
+   12-21 12:03 KXWTI-26DEC2218-T81.99:Y px 0.23 fair(YES) 0.251 edge +2.13c +1 mid +5.00c bid +3.00c
+   12-21 12:34 KXWTI-26DEC2218-T80.99:N px 0.45 fair(YES) 0.529 edge +2.08c +1 mid -3.00c bid -5.00c
+   12-21 12:34 KXWTI-26DEC2218-T81.49:N px 0.58 fair(YES) 0.399 edge +2.07c +1 mid -2.00c bid -4.00c
+   12-21 12:34 KXWTI-26DEC2218-T80.49:N px 0.32 fair(YES) 0.654 edge +2.58c +1 mid n/a bid n/a
+   12-21 12:34 KXWTI-26DEC2218-T81.99:N px 0.70 fair(YES) 0.280 edge +2.02c +1 mid -2.00c bid -4.00c
+   12-21 13:05 KXWTI-26DEC2218-T81.49:Y px 0.42 fair(YES) 0.446 edge +2.61c +1 mid +4.00c bid +2.00c
+   12-21 13:05 KXWTI-26DEC2218-T80.99:N px 0.40 fair(YES) 0.567 edge +3.31c +1 mid +0.00c bid -2.00c
+   12-21 13:05 KXWTI-26DEC2218-T81.99:Y px 0.30 fair(YES) 0.324 edge +2.37c +1 mid +3.00c bid +1.00c
+   12-21 13:35 KXWTI-26DEC2218-T81.49:Y px 0.44 fair(YES) 0.463 edge +2.30c +1 mid +13.00c bid +11.00c
+   12-21 13:35 KXWTI-26DEC2218-T80.99:N px 0.38 fair(YES) 0.593 edge +2.65c +1 mid -8.00c bid -10.00c
+   12-21 13:35 KXWTI-26DEC2218-T81.99:Y px 0.31 fair(YES) 0.335 edge +2.49c +1 mid +12.00c bid +10.00c
+   12-21 13:35 KXWTI-26DEC2218-T82.49:Y px 0.20 fair(YES) 0.223 edge +2.29c +1 mid +10.00c bid +8.00c
+   12-21 14:05 KXWTI-26DEC2218-T81.99:Y px 0.41 fair(YES) 0.434 edge +2.39c +1 mid -3.00c bid -5.00c
+   12-21 14:05 KXWTI-26DEC2218-T81.49:Y px 0.55 fair(YES) 0.572 edge +2.16c +1 mid -4.00c bid -6.00c
+   12-21 14:05 KXWTI-26DEC2218-T82.49:Y px 0.28 fair(YES) 0.304 edge +2.37c +1 mid -3.00c bid -5.00c
+   12-21 14:05 KXWTI-26DEC2218-T80.99:Y px 0.68 fair(YES) 0.702 edge +2.18c +1 mid -3.00c bid -5.00c
+   12-21 14:36 KXWTI-26DEC2218-T81.49:Y px 0.49 fair(YES) 0.518 edge +2.76c +1 mid +10.00c bid +8.00c
+   12-21 14:36 KXWTI-26DEC2218-T81.99:N px 0.60 fair(YES) 0.377 edge +2.31c +1 mid -4.00c bid -6.00c
+   12-21 14:36 KXWTI-26DEC2218-T80.99:Y px 0.63 fair(YES) 0.653 edge +2.32c +1 mid +9.00c bid +7.00c
+   12-21 14:36 KXWTI-26DEC2218-T82.49:Y px 0.23 fair(YES) 0.255 edge +2.54c +1 mid +3.50c bid +3.00c
+   12-21 15:07 KXWTI-26DEC2218-T81.99:N px 0.54 fair(YES) 0.431 edge +2.93c +1 mid +6.00c bid +4.00c
+   12-21 15:07 KXWTI-26DEC2218-T81.49:N px 0.39 fair(YES) 0.576 edge +3.44c +1 mid +7.00c bid +5.00c
+   12-21 15:07 KXWTI-26DEC2218-T82.49:Y px 0.26 fair(YES) 0.312 edge +5.19c +1 mid +1.00c bid -1.00c
+   12-21 15:07 KXWTI-26DEC2218-T80.99:N px 0.26 fair(YES) 0.712 edge +2.76c +1 mid +6.00c bid +4.00c
+   12-21 15:37 KXWTI-26DEC2218-T81.49:Y px 0.52 fair(YES) 0.546 edge +2.56c +1 mid -3.00c bid -5.00c
+   12-21 15:37 KXWTI-26DEC2218-T81.99:Y px 0.38 fair(YES) 0.401 edge +2.14c +1 mid -4.00c bid -6.00c
+   12-21 15:37 KXWTI-26DEC2218-T80.99:Y px 0.66 fair(YES) 0.683 edge +2.28c +1 mid -3.00c bid -5.00c
+   12-21 15:37 KXWTI-26DEC2218-T82.49:Y px 0.25 fair(YES) 0.270 edge +2.00c +1 mid -2.50c bid -4.00c
+   12-21 16:08 KXWTI-26DEC2218-T81.49:N px 0.49 fair(YES) 0.489 edge +2.12c +1 mid +9.00c bid +7.00c
+   12-21 16:08 KXWTI-26DEC2218-T80.99:Y px 0.61 fair(YES) 0.632 edge +2.25c +1 mid -4.00c bid -6.00c
+   12-21 16:08 KXWTI-26DEC2218-T81.99:Y px 0.32 fair(YES) 0.351 edge +3.05c +1 mid -4.00c bid -6.00c
+   12-21 16:08 KXWTI-26DEC2218-T80.49:N px 0.22 fair(YES) 0.757 edge +2.25c +1 mid +8.00c bid +6.00c
+   12-21 16:39 KXWTI-26DEC2218-T80.99:N px 0.41 fair(YES) 0.566 edge +2.41c +1 mid +1.00c bid -1.00c
+   12-21 16:39 KXWTI-26DEC2218-T81.49:Y px 0.40 fair(YES) 0.424 edge +2.36c +1 mid +2.00c bid +0.00c
+   12-21 16:39 KXWTI-26DEC2218-T80.49:Y px 0.68 fair(YES) 0.703 edge +2.34c +1 mid +4.00c bid +2.00c
+   12-21 16:39 KXWTI-26DEC2218-T81.99:Y px 0.26 fair(YES) 0.292 edge +3.17c +1 mid +3.00c bid +1.00c
+   12-21 17:10 KXWTI-26DEC2218-T80.99:N px 0.40 fair(YES) 0.574 edge +2.56c +1 mid +2.00c bid +1.00c
+   12-21 17:10 KXWTI-26DEC2218-T80.49:N px 0.26 fair(YES) 0.710 edge +3.04c +1 mid +2.00c bid +1.00c
+   12-21 17:10 KXWTI-26DEC2218-T81.99:Y px 0.27 fair(YES) 0.290 edge +2.01c +1 mid +1.50c bid +0.00c
+   12-21 18:11 KXWTI-26DEC2218-T80.49:N px 0.28 fair(YES) 0.699 edge +2.10c +1 mid -6.50c bid -8.00c
+   12-21 18:11 KXWTI-26DEC2218-T81.99:Y px 0.24 fair(YES) 0.260 edge +2.04c +1 mid +10.00c bid +9.00c
+   12-21 18:42 KXWTI-26DEC2218-T81.99:Y px 0.33 fair(YES) 0.354 edge +2.38c +1 mid +2.00c bid +1.00c
+   12-21 19:43 KXWTI-26DEC2218-T81.99:Y px 0.33 fair(YES) 0.358 edge +2.76c +1 mid +3.50c bid +2.00c
+   12-21 20:44 KXWTI-26DEC2218-T82.49:Y px 0.25 fair(YES) 0.270 edge +2.01c +1 mid +2.50c bid +2.00c
+fills: 1 rows, 9 contracts
