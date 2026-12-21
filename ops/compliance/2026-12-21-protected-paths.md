@@ -24,3 +24,14 @@ Evidence (parsed `fund/roster.json` at `<commit>^` and `<commit>`; module file r
 Not a gap in this review: the guard cannot tell new_bot.py seating from a hand edit, so these warnings recur at
 every evolve. Teaching it to accept a roster diff that only appends the committing PM's own pod would be a Head
 of Engineering change (with tests); not something a bell does.
+
+## Addendum, tick 89 (CRO, bell C `cro_daily`): e3da6216 CLEARED
+
+| Commit | Role trailer | Added to fund/roster.json | Module hash check |
+|---|---|---|---|
+| e3da6216 | PM P8 | P8-03 (parent P8-02), P8-04 (parent P8-01) | 27a7c86a719b775d, cfe4f7edc4b1221a = sha256(module)[:16] at that commit |
+
+Evidence: parsed fund/roster.json at `e3da6216^` and `e3da6216` (25 to 27 entries; 0 existing changed, 0 removed);
+both added bots belong to P8, the committing PM's pod, with parents declared; `git diff e3da6216^ e3da6216 --
+fund/risk.py engine` is empty; `tests/test_locked_risk.py` passes. The `0acd9ea` hit in a `--since` search of
+fund/risk.py and engine/ is the shallow-clone boundary commit (whole tree, no parent), not an edit. No `.json` written.
