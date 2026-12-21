@@ -9,3 +9,5 @@ Ask: in `ops/dispatch.py next`, run `git fetch origin main` first and read `sess
 (`git show origin/main:ops/sessions.jsonl`); refuse to claim ("STALE CHECKOUT: git pull --rebase origin main") when the
 local copy differs from it, then push the claim with `git pull --rebase origin main && git push origin HEAD:main`.
 A regression test in `tests/test_dispatch.py` can feed `plan()` the stale and the fresh session list. Role: CIO.
+
+**Update, third occurrence (bell D, 2026-12-21 03:17 UTC):** same cause. The scheduled-bell checkout is a detached HEAD whose local `main` has diverged from origin/main (50 vs 50 commits), the prompt's `git pull` fails, and `next` claimed `cio_weekly:-:2026-W52` for the third time although three `done` records exist upstream. `plan()` is correct (`_done_since(sessions, "cio_weekly", monday)`); only the input is stale. Interim bell workaround: `git fetch origin && git checkout -B main origin/main` before `dispatch next`. The fix proposed above still applies.
