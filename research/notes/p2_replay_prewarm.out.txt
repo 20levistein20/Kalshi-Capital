@@ -1,0 +1,325 @@
+candle cache built Mon 12-21 00:01Z; labels per ticker: {'BRENT': 449, 'WTI': 451, 'DIESEL': 149, 'RBOB': 149}
+first labels: {'BRENT': 'Mon 11-23 00:00Z', 'WTI': 'Mon 11-23 00:00Z', 'DIESEL': 'Thu 12-10 16:00Z', 'RBOB': 'Thu 12-10 16:00Z'}  last: Mon 12-21 00:00Z
+engine open-book bar spread bps (median, p90, n): {'BRENT': (5.6, 6.8, 46), 'WTI': (2.5, 3.7, 46), 'DIESEL': (9.1, 17.6, 48), 'RBOB': (6.3, 9.7, 48)}
+assumed per-leg spread bps  median: {'KXBRENTFUTURE': 5.6, 'KXWTIFUTURE': 2.5, 'KXDIESELFUTURE': 9.1, 'KXRBOBFUTURE': 6.3}
+                              p90: {'KXBRENTFUTURE': 6.8, 'KXWTIFUTURE': 3.7, 'KXDIESELFUTURE': 17.6, 'KXRBOBFUTURE': 9.7}
+
+====================================================================================================
+A. CURRENT z, LEVELS AND COST GATE (bot's fit_, min_bars 48 hourly points = the 96-bar / 2-day equivalent)
+====================================================================================================
+live tick used (last tape row with all four books inside the filter): Mon 12-21 21:58:00Z  [tape stamp = round(tick start); quote fetched up to ~100 s later]
+  live underlying mids: {'BRENT': 89.33, 'WTI': 81.59, 'DIESEL': 3.376, 'RBOB': 2.4827}  spreads bps: {'BRENT': 6.7, 'WTI': 2.5, 'DIESEL': 4.1, 'RBOB': 4.4}
+
+Brent-WTI (P2-03): window = last 168 hourly joint points (Thu 12-10 13:00Z .. Mon 12-21 21:00Z) + live; now 7.740 $/bbl
+   cost gate: margin 1.1 x (round trip leg A 30.7 + leg B 26.5 bps = 57.2) = 62.9 bps of notional = $0.537/bbl on leg size $85.5/bbl
+   fit: mu 7.457  sd 0.370  half-life 14.9 h (30 bars)  t -1.92  hl window ok True
+   z now +0.76
+   |z|>=2.0 levels: <= 6.717  or  >= 8.198   (distance from now: -1.023 / +0.458 $/bbl)
+   |z|>=2.3 levels: <= 6.606  or  >= 8.309
+   cost gate needs |z| >= z_out + gate/sd = 1.75; effective entry |z| = max(z_in 2.0, 1.75) = 2.00 -> levels <= 6.717 or >= 8.198; binding gate: z_in
+
+Brent-WTI (P2-03): window = last 336 hourly joint points (Tue 12-01 02:00Z .. Mon 12-21 21:00Z) + live; now 7.740 $/bbl
+   cost gate: margin 1.1 x (round trip leg A 30.7 + leg B 26.5 bps = 57.2) = 62.9 bps of notional = $0.537/bbl on leg size $85.5/bbl
+   fit: mu 7.831  sd 0.564  half-life 16.8 h (34 bars)  t -2.69  hl window ok True
+   z now -0.16
+   |z|>=2.0 levels: <= 6.703  or  >= 8.958   (distance from now: -1.037 / +1.218 $/bbl)
+   |z|>=2.3 levels: <= 6.534  or  >= 9.128
+   cost gate needs |z| >= z_out + gate/sd = 1.25; effective entry |z| = max(z_in 2.0, 1.25) = 2.00 -> levels <= 6.703 or >= 8.958; binding gate: z_in
+
+Diesel crack (P2-04): window = last 165 hourly joint points (Thu 12-10 16:00Z .. Mon 12-21 21:00Z) + live; now 60.202 $/bbl
+   cost gate: margin 1.1 x (round trip leg A 28.1 + leg B 26.5 bps = 54.6) = 60.1 bps of notional = $0.671/bbl on leg size $111.7/bbl
+   fit: mu 58.016  sd 1.961  half-life 20.5 h (41 bars)  t -1.65  hl window ok True
+   z now +1.11
+   |z|>=2.0 levels: <= 54.093  or  >= 61.939   (distance from now: -6.109 / +1.737 $/bbl)
+   |z|>=2.3 levels: <= 53.505  or  >= 62.527
+   cost gate needs |z| >= z_out + gate/sd = 0.64; effective entry |z| = max(z_in 2.0, 0.64) = 2.00 -> levels <= 54.093 or >= 61.939; binding gate: z_in
+   same levels as the product price at WTI 81.59: eff. low 3.2306 / high 3.4174 $/gal (now 3.3760)
+
+Diesel crack (P2-04): window = last 165 hourly joint points (Thu 12-10 16:00Z .. Mon 12-21 21:00Z) + live; now 60.202 $/bbl
+   cost gate: margin 1.1 x (round trip leg A 28.1 + leg B 26.5 bps = 54.6) = 60.1 bps of notional = $0.671/bbl on leg size $111.7/bbl
+   fit: mu 58.016  sd 1.961  half-life 20.5 h (41 bars)  t -1.65  hl window ok True
+   z now +1.11
+   |z|>=2.0 levels: <= 54.093  or  >= 61.939   (distance from now: -6.109 / +1.737 $/bbl)
+   |z|>=2.3 levels: <= 53.505  or  >= 62.527
+   cost gate needs |z| >= z_out + gate/sd = 0.64; effective entry |z| = max(z_in 2.0, 0.64) = 2.00 -> levels <= 54.093 or >= 61.939; binding gate: z_in
+   same levels as the product price at WTI 81.59: eff. low 3.2306 / high 3.4174 $/gal (now 3.3760)
+
+RBOB crack (P2-04): window = last 165 hourly joint points (Thu 12-10 16:00Z .. Mon 12-21 21:00Z) + live; now 22.681 $/bbl
+   cost gate: margin 1.1 x (round trip leg A 28.4 + leg B 26.5 bps = 54.9) = 60.4 bps of notional = $0.561/bbl on leg size $92.9/bbl
+   fit: mu 22.292  sd 0.628  half-life 7.3 h (15 bars)  t -2.79  hl window ok True
+   z now +0.62
+   |z|>=2.0 levels: <= 21.036  or  >= 23.548   (distance from now: -1.646 / +0.867 $/bbl)
+   |z|>=2.3 levels: <= 20.847  or  >= 23.737
+   cost gate needs |z| >= z_out + gate/sd = 1.19; effective entry |z| = max(z_in 2.0, 1.19) = 2.00 -> levels <= 21.036 or >= 23.548; binding gate: z_in
+   same levels as the product price at WTI 81.59: eff. low 2.4435 / high 2.5033 $/gal (now 2.4827)
+
+RBOB crack (P2-04): window = last 165 hourly joint points (Thu 12-10 16:00Z .. Mon 12-21 21:00Z) + live; now 22.681 $/bbl
+   cost gate: margin 1.1 x (round trip leg A 28.4 + leg B 26.5 bps = 54.9) = 60.4 bps of notional = $0.561/bbl on leg size $92.9/bbl
+   fit: mu 22.292  sd 0.628  half-life 7.3 h (15 bars)  t -2.79  hl window ok True
+   z now +0.62
+   |z|>=2.0 levels: <= 21.036  or  >= 23.548   (distance from now: -1.646 / +0.867 $/bbl)
+   |z|>=2.3 levels: <= 20.847  or  >= 23.737
+   cost gate needs |z| >= z_out + gate/sd = 1.19; effective entry |z| = max(z_in 2.0, 1.19) = 2.00 -> levels <= 21.036 or >= 23.548; binding gate: z_in
+   same levels as the product price at WTI 81.59: eff. low 2.4435 / high 2.5033 $/gal (now 2.4827)
+
+====================================================================================================
+B. FUNNEL V1 time-equivalent (n 168, min_bars 48, hl 2..120 h, hold_hl 6), spread = median open-bar spread
+====================================================================================================
+  [V1-med] Brent-WTI (P2-03): joint points 470 (Mon 11-23 00:00Z .. Mon 12-21 21:00Z); evaluable hours 423
+     fit valid 367 | hl window 244 | +|z|<z_stop(4) 244
+     z_in 2.0: |z|>=z_in 17 -> cost gate 17 -> not Friday-late 17 (= ALL gates 17 hours)
+     z_in 2.3: |z|>=z_in 9 -> cost gate 9 -> not Friday-late 9 (= ALL gates 9 hours)
+     among fit-valid, hl-ok hours (244): fit sd median 0.421 (min 0.274, max 0.600); cost gate needs |z| >= z_out + gate/sd: median 1.52; cost gate needs more than z_in (17 h) ; cost gate needs >= z_stop so NO entry is possible (0 h)
+     fit refused because: {'phi outside (0,1)': 56}
+     |z| over valid hours: max 3.15, share >=1.5 16.9%, share >=2.0 5.2%
+       z_in 2.0 pass: Wed 12-09 18:00Z z=-2.96 sd=0.274 hl=2.1 t=-4.99 gain=85.2bps vs gate=61.7bps
+       z_in 2.0 pass: Wed 12-09 19:00Z z=-3.14 sd=0.277 hl=2.2 t=-4.96 gain=91.9bps vs gate=61.7bps
+       z_in 2.0 pass: Wed 12-09 20:00Z z=-3.15 sd=0.287 hl=2.4 t=-4.66 gain=95.9bps vs gate=61.7bps
+       z_in 2.0 pass: Wed 12-09 21:00Z z=-3.13 sd=0.297 hl=2.6 t=-4.45 gain=98.3bps vs gate=61.7bps
+       z_in 2.0 pass: Wed 12-09 22:00Z z=-2.58 sd=0.289 hl=2.4 t=-4.77 gain=76.9bps vs gate=61.7bps
+       z_in 2.0 pass: Thu 12-10 00:00Z z=-2.37 sd=0.286 hl=2.4 t=-4.86 gain=69.1bps vs gate=61.7bps
+       z_in 2.0 pass: Thu 12-10 01:00Z z=-2.37 sd=0.298 hl=2.7 t=-4.46 gain=72.1bps vs gate=61.7bps
+       z_in 2.0 pass: Thu 12-10 02:00Z z=-2.16 sd=0.301 hl=2.7 t=-4.40 gain=65.9bps vs gate=61.7bps
+       z_in 2.0 pass: Thu 12-10 03:00Z z=-2.27 sd=0.309 hl=2.9 t=-4.24 gain=71.5bps vs gate=61.7bps
+       z_in 2.0 pass: Thu 12-10 04:00Z z=-2.04 sd=0.309 hl=3.0 t=-4.27 gain=63.1bps vs gate=61.7bps
+       z_in 2.0 pass: Thu 12-10 05:00Z z=-2.19 sd=0.318 hl=3.2 t=-4.06 gain=70.6bps vs gate=61.7bps
+       z_in 2.0 pass: Thu 12-10 06:00Z z=-2.48 sd=0.330 hl=3.5 t=-3.85 gain=84.3bps vs gate=61.7bps
+       z_in 2.0 pass: Thu 12-10 07:00Z z=-2.20 sd=0.332 hl=3.5 t=-3.84 gain=73.8bps vs gate=61.7bps
+       z_in 2.0 pass: Thu 12-10 08:00Z z=-2.38 sd=0.343 hl=3.8 t=-3.68 gain=83.4bps vs gate=61.7bps
+       z_in 2.0 pass: Thu 12-10 11:00Z z=-2.04 sd=0.341 hl=3.7 t=-3.75 gain=69.4bps vs gate=61.7bps
+       z_in 2.0 pass: Thu 12-10 12:00Z z=-2.04 sd=0.347 hl=3.9 t=-3.68 gain=70.5bps vs gate=61.7bps
+       z_in 2.0 pass: Thu 12-10 13:00Z z=-2.18 sd=0.357 hl=4.1 t=-3.52 gain=78.5bps vs gate=61.7bps
+       z_in 2.3 pass: Wed 12-09 18:00Z z=-2.96 sd=0.274 hl=2.1 t=-4.99 gain=85.2bps vs gate=61.7bps
+       z_in 2.3 pass: Wed 12-09 19:00Z z=-3.14 sd=0.277 hl=2.2 t=-4.96 gain=91.9bps vs gate=61.7bps
+       z_in 2.3 pass: Wed 12-09 20:00Z z=-3.15 sd=0.287 hl=2.4 t=-4.66 gain=95.9bps vs gate=61.7bps
+       z_in 2.3 pass: Wed 12-09 21:00Z z=-3.13 sd=0.297 hl=2.6 t=-4.45 gain=98.3bps vs gate=61.7bps
+       z_in 2.3 pass: Wed 12-09 22:00Z z=-2.58 sd=0.289 hl=2.4 t=-4.77 gain=76.9bps vs gate=61.7bps
+       z_in 2.3 pass: Thu 12-10 00:00Z z=-2.37 sd=0.286 hl=2.4 t=-4.86 gain=69.1bps vs gate=61.7bps
+       z_in 2.3 pass: Thu 12-10 01:00Z z=-2.37 sd=0.298 hl=2.7 t=-4.46 gain=72.1bps vs gate=61.7bps
+       z_in 2.3 pass: Thu 12-10 06:00Z z=-2.48 sd=0.330 hl=3.5 t=-3.85 gain=84.3bps vs gate=61.7bps
+       z_in 2.3 pass: Thu 12-10 08:00Z z=-2.38 sd=0.343 hl=3.8 t=-3.68 gain=83.4bps vs gate=61.7bps
+  [V1-med] Diesel crack (P2-04): joint points 165 (Thu 12-10 16:00Z .. Mon 12-21 21:00Z); evaluable hours 118
+     fit valid 75 | hl window 75 | +|z|<z_stop(4) 75
+     z_in 2.0: |z|>=z_in 0 -> cost gate 0 -> not Friday-late 0 (= ALL gates 0 hours)
+     z_in 2.3: |z|>=z_in 0 -> cost gate 0 -> not Friday-late 0 (= ALL gates 0 hours)
+     among fit-valid, hl-ok hours (75): fit sd median 1.861 (min 1.626, max 1.986); cost gate needs |z| >= z_out + gate/sd: median 0.69; cost gate needs more than z_in (0 h) ; cost gate needs >= z_stop so NO entry is possible (0 h)
+     fit refused because: {'t > t_max (-1.5)': 43}
+     |z| over valid hours: max 1.52, share >=1.5 1.3%, share >=2.0 0.0%
+  [V1-med] RBOB crack (P2-04): joint points 165 (Thu 12-10 16:00Z .. Mon 12-21 21:00Z); evaluable hours 118
+     fit valid 96 | hl window 96 | +|z|<z_stop(4) 96
+     z_in 2.0: |z|>=z_in 0 -> cost gate 0 -> not Friday-late 0 (= ALL gates 0 hours)
+     z_in 2.3: |z|>=z_in 0 -> cost gate 0 -> not Friday-late 0 (= ALL gates 0 hours)
+     among fit-valid, hl-ok hours (96): fit sd median 0.701 (min 0.626, max 0.826); cost gate needs |z| >= z_out + gate/sd: median 1.10; cost gate needs more than z_in (0 h) ; cost gate needs >= z_stop so NO entry is possible (0 h)
+     fit refused because: {'t > t_max (-1.5)': 21, 'b>=0 (not mean reverting)': 1}
+     |z| over valid hours: max 1.47, share >=1.5 0.0%, share >=2.0 0.0%
+
+====================================================================================================
+B. FUNNEL V1 with the p90 open-bar spread per leg
+====================================================================================================
+  [V1-p90] Brent-WTI (P2-03): joint points 470 (Mon 11-23 00:00Z .. Mon 12-21 21:00Z); evaluable hours 423
+     fit valid 367 | hl window 244 | +|z|<z_stop(4) 244
+     z_in 2.0: |z|>=z_in 17 -> cost gate 16 -> not Friday-late 16 (= ALL gates 16 hours)
+     z_in 2.3: |z|>=z_in 9 -> cost gate 9 -> not Friday-late 9 (= ALL gates 9 hours)
+     among fit-valid, hl-ok hours (244): fit sd median 0.421 (min 0.274, max 0.600); cost gate needs |z| >= z_out + gate/sd: median 1.57; cost gate needs more than z_in (21 h) ; cost gate needs >= z_stop so NO entry is possible (0 h)
+     fit refused because: {'phi outside (0,1)': 56}
+     |z| over valid hours: max 3.15, share >=1.5 16.9%, share >=2.0 5.2%
+  [V1-p90] Diesel crack (P2-04): joint points 165 (Thu 12-10 16:00Z .. Mon 12-21 21:00Z); evaluable hours 118
+     fit valid 75 | hl window 75 | +|z|<z_stop(4) 75
+     z_in 2.0: |z|>=z_in 0 -> cost gate 0 -> not Friday-late 0 (= ALL gates 0 hours)
+     z_in 2.3: |z|>=z_in 0 -> cost gate 0 -> not Friday-late 0 (= ALL gates 0 hours)
+     among fit-valid, hl-ok hours (75): fit sd median 1.861 (min 1.626, max 1.986); cost gate needs |z| >= z_out + gate/sd: median 0.75; cost gate needs more than z_in (0 h) ; cost gate needs >= z_stop so NO entry is possible (0 h)
+     fit refused because: {'t > t_max (-1.5)': 43}
+     |z| over valid hours: max 1.52, share >=1.5 1.3%, share >=2.0 0.0%
+  [V1-p90] RBOB crack (P2-04): joint points 165 (Thu 12-10 16:00Z .. Mon 12-21 21:00Z); evaluable hours 118
+     fit valid 96 | hl window 96 | +|z|<z_stop(4) 96
+     z_in 2.0: |z|>=z_in 0 -> cost gate 0 -> not Friday-late 0 (= ALL gates 0 hours)
+     z_in 2.3: |z|>=z_in 0 -> cost gate 0 -> not Friday-late 0 (= ALL gates 0 hours)
+     among fit-valid, hl-ok hours (96): fit sd median 0.701 (min 0.626, max 0.826); cost gate needs |z| >= z_out + gate/sd: median 1.17; cost gate needs more than z_in (0 h) ; cost gate needs >= z_stop so NO entry is possible (0 h)
+     fit refused because: {'t > t_max (-1.5)': 21, 'b>=0 (not mean reverting)': 1}
+     |z| over valid hours: max 1.47, share >=1.5 0.0%, share >=2.0 0.0%
+
+====================================================================================================
+B. FUNNEL V1 with a 48-point window (2 d: the window the bot has at its FIRST fit; min_bars 48)
+====================================================================================================
+  [V1-w48] Brent-WTI (P2-03): joint points 470 (Mon 11-23 00:00Z .. Mon 12-21 21:00Z); evaluable hours 423
+     fit valid 300 | hl window 161 | +|z|<z_stop(4) 161
+     z_in 2.0: |z|>=z_in 2 -> cost gate 0 -> not Friday-late 0 (= ALL gates 0 hours)
+     z_in 2.3: |z|>=z_in 0 -> cost gate 0 -> not Friday-late 0 (= ALL gates 0 hours)
+     among fit-valid, hl-ok hours (161): fit sd median 0.251 (min 0.122, max 0.501); cost gate needs |z| >= z_out + gate/sd: median 2.30; cost gate needs more than z_in (115 h) ; cost gate needs >= z_stop so NO entry is possible (1 h)
+     fit refused because: {'t > t_max (-1.5)': 78, 'phi outside (0,1)': 45}
+     |z| over valid hours: max 2.36, share >=1.5 10.7%, share >=2.0 2.3%
+  [V1-w48] Diesel crack (P2-04): joint points 165 (Thu 12-10 16:00Z .. Mon 12-21 21:00Z); evaluable hours 118
+     fit valid 57 | hl window 36 | +|z|<z_stop(4) 36
+     z_in 2.0: |z|>=z_in 3 -> cost gate 3 -> not Friday-late 3 (= ALL gates 3 hours)
+     z_in 2.3: |z|>=z_in 0 -> cost gate 0 -> not Friday-late 0 (= ALL gates 0 hours)
+     among fit-valid, hl-ok hours (36): fit sd median 0.816 (min 0.605, max 1.426); cost gate needs |z| >= z_out + gate/sd: median 1.15; cost gate needs more than z_in (0 h) ; cost gate needs >= z_stop so NO entry is possible (0 h)
+     fit refused because: {'t > t_max (-1.5)': 61}
+     |z| over valid hours: max 2.13, share >=1.5 14.0%, share >=2.0 7.0%
+       z_in 2.0 pass: Wed 12-16 16:00Z z=+2.13 sd=0.806 hl=2.7 t=-2.14 gain=139.1bps vs gate=65.5bps
+       z_in 2.0 pass: Wed 12-16 17:00Z z=+2.07 sd=0.905 hl=3.5 t=-1.80 gain=150.7bps vs gate=65.5bps
+       z_in 2.0 pass: Mon 12-21 18:00Z z=-2.07 sd=0.608 hl=2.1 t=-2.44 gain=97.8bps vs gate=65.5bps
+  [V1-w48] RBOB crack (P2-04): joint points 165 (Thu 12-10 16:00Z .. Mon 12-21 21:00Z); evaluable hours 118
+     fit valid 79 | hl window 66 | +|z|<z_stop(4) 66
+     z_in 2.0: |z|>=z_in 0 -> cost gate 0 -> not Friday-late 0 (= ALL gates 0 hours)
+     z_in 2.3: |z|>=z_in 0 -> cost gate 0 -> not Friday-late 0 (= ALL gates 0 hours)
+     among fit-valid, hl-ok hours (66): fit sd median 0.494 (min 0.265, max 0.600); cost gate needs |z| >= z_out + gate/sd: median 1.45; cost gate needs more than z_in (3 h) ; cost gate needs >= z_stop so NO entry is possible (0 h)
+     fit refused because: {'t > t_max (-1.5)': 39}
+     |z| over valid hours: max 2.30, share >=1.5 7.6%, share >=2.0 1.3%
+
+====================================================================================================
+B. FUNNEL V1 with a 96-point window (4 d: roughly what it has by the idle date; min_bars 48)
+====================================================================================================
+  [V1-w96] Brent-WTI (P2-03): joint points 470 (Mon 11-23 00:00Z .. Mon 12-21 21:00Z); evaluable hours 423
+     fit valid 315 | hl window 200 | +|z|<z_stop(4) 200
+     z_in 2.0: |z|>=z_in 5 -> cost gate 5 -> not Friday-late 5 (= ALL gates 5 hours)
+     z_in 2.3: |z|>=z_in 5 -> cost gate 5 -> not Friday-late 5 (= ALL gates 5 hours)
+     among fit-valid, hl-ok hours (200): fit sd median 0.347 (min 0.237, max 0.614); cost gate needs |z| >= z_out + gate/sd: median 1.79; cost gate needs more than z_in (47 h) ; cost gate needs >= z_stop so NO entry is possible (0 h)
+     fit refused because: {'phi outside (0,1)': 56, 't > t_max (-1.5)': 52}
+     |z| over valid hours: max 2.91, share >=1.5 11.7%, share >=2.0 3.2%
+       z_in 2.0 pass: Wed 12-09 17:00Z z=-2.53 sd=0.259 hl=2.1 t=-3.66 gain=67.7bps vs gate=61.7bps
+       z_in 2.0 pass: Wed 12-09 18:00Z z=-2.63 sd=0.279 hl=2.4 t=-3.28 gain=76.4bps vs gate=61.7bps
+       z_in 2.0 pass: Wed 12-09 19:00Z z=-2.71 sd=0.294 hl=2.9 t=-3.02 gain=82.9bps vs gate=61.7bps
+       z_in 2.0 pass: Wed 12-09 20:00Z z=-2.50 sd=0.319 hl=3.7 t=-2.59 gain=82.6bps vs gate=61.7bps
+       z_in 2.0 pass: Wed 12-09 21:00Z z=-2.40 sd=0.331 hl=4.1 t=-2.49 gain=81.6bps vs gate=61.7bps
+       z_in 2.3 pass: Wed 12-09 17:00Z z=-2.53 sd=0.259 hl=2.1 t=-3.66 gain=67.7bps vs gate=61.7bps
+       z_in 2.3 pass: Wed 12-09 18:00Z z=-2.63 sd=0.279 hl=2.4 t=-3.28 gain=76.4bps vs gate=61.7bps
+       z_in 2.3 pass: Wed 12-09 19:00Z z=-2.71 sd=0.294 hl=2.9 t=-3.02 gain=82.9bps vs gate=61.7bps
+       z_in 2.3 pass: Wed 12-09 20:00Z z=-2.50 sd=0.319 hl=3.7 t=-2.59 gain=82.6bps vs gate=61.7bps
+       z_in 2.3 pass: Wed 12-09 21:00Z z=-2.40 sd=0.331 hl=4.1 t=-2.49 gain=81.6bps vs gate=61.7bps
+  [V1-w96] Diesel crack (P2-04): joint points 165 (Thu 12-10 16:00Z .. Mon 12-21 21:00Z); evaluable hours 118
+     fit valid 35 | hl window 35 | +|z|<z_stop(4) 35
+     z_in 2.0: |z|>=z_in 0 -> cost gate 0 -> not Friday-late 0 (= ALL gates 0 hours)
+     z_in 2.3: |z|>=z_in 0 -> cost gate 0 -> not Friday-late 0 (= ALL gates 0 hours)
+     among fit-valid, hl-ok hours (35): fit sd median 1.656 (min 1.419, max 1.830); cost gate needs |z| >= z_out + gate/sd: median 0.71; cost gate needs more than z_in (0 h) ; cost gate needs >= z_stop so NO entry is possible (0 h)
+     fit refused because: {'t > t_max (-1.5)': 83}
+     |z| over valid hours: max 1.91, share >=1.5 8.6%, share >=2.0 0.0%
+  [V1-w96] RBOB crack (P2-04): joint points 165 (Thu 12-10 16:00Z .. Mon 12-21 21:00Z); evaluable hours 118
+     fit valid 95 | hl window 95 | +|z|<z_stop(4) 95
+     z_in 2.0: |z|>=z_in 0 -> cost gate 0 -> not Friday-late 0 (= ALL gates 0 hours)
+     z_in 2.3: |z|>=z_in 0 -> cost gate 0 -> not Friday-late 0 (= ALL gates 0 hours)
+     among fit-valid, hl-ok hours (95): fit sd median 0.700 (min 0.445, max 0.818); cost gate needs |z| >= z_out + gate/sd: median 1.11; cost gate needs more than z_in (0 h) ; cost gate needs >= z_stop so NO entry is possible (0 h)
+     fit refused because: {'t > t_max (-1.5)': 22, 'b>=0 (not mean reverting)': 1}
+     |z| over valid hours: max 1.47, share >=1.5 0.0%, share >=2.0 0.0%
+
+====================================================================================================
+B. FUNNEL V2 literal bot numbers on hourly points (n 336, min_bars 96, hl 4..240 h)
+====================================================================================================
+  [V2-med] Brent-WTI (P2-03): joint points 470 (Mon 11-23 00:00Z .. Mon 12-21 21:00Z); evaluable hours 375
+     fit valid 367 | hl window 89 | +|z|<z_stop(4) 89
+     z_in 2.0: |z|>=z_in 0 -> cost gate 0 -> not Friday-late 0 (= ALL gates 0 hours)
+     z_in 2.3: |z|>=z_in 0 -> cost gate 0 -> not Friday-late 0 (= ALL gates 0 hours)
+     among fit-valid, hl-ok hours (89): fit sd median 0.585 (min 0.559, max 0.618); cost gate needs |z| >= z_out + gate/sd: median 1.19; cost gate needs more than z_in (0 h) ; cost gate needs >= z_stop so NO entry is possible (0 h)
+     fit refused because: {'phi outside (0,1)': 8}
+     |z| over valid hours: max 2.40, share >=1.5 4.9%, share >=2.0 0.3%
+  [V2-med] Diesel crack (P2-04): joint points 165 (Thu 12-10 16:00Z .. Mon 12-21 21:00Z); evaluable hours 70
+     fit valid 58 | hl window 58 | +|z|<z_stop(4) 58
+     z_in 2.0: |z|>=z_in 0 -> cost gate 0 -> not Friday-late 0 (= ALL gates 0 hours)
+     z_in 2.3: |z|>=z_in 0 -> cost gate 0 -> not Friday-late 0 (= ALL gates 0 hours)
+     among fit-valid, hl-ok hours (58): fit sd median 1.881 (min 1.626, max 1.986); cost gate needs |z| >= z_out + gate/sd: median 0.69; cost gate needs more than z_in (0 h) ; cost gate needs >= z_stop so NO entry is possible (0 h)
+     fit refused because: {'t > t_max (-1.5)': 12}
+     |z| over valid hours: max 1.52, share >=1.5 1.7%, share >=2.0 0.0%
+  [V2-med] RBOB crack (P2-04): joint points 165 (Thu 12-10 16:00Z .. Mon 12-21 21:00Z); evaluable hours 70
+     fit valid 70 | hl window 70 | +|z|<z_stop(4) 70
+     z_in 2.0: |z|>=z_in 0 -> cost gate 0 -> not Friday-late 0 (= ALL gates 0 hours)
+     z_in 2.3: |z|>=z_in 0 -> cost gate 0 -> not Friday-late 0 (= ALL gates 0 hours)
+     among fit-valid, hl-ok hours (70): fit sd median 0.695 (min 0.626, max 0.826); cost gate needs |z| >= z_out + gate/sd: median 1.12; cost gate needs more than z_in (0 h) ; cost gate needs >= z_stop so NO entry is possible (0 h)
+     |z| over valid hours: max 1.47, share >=1.5 0.0%, share >=2.0 0.0%
+
+====================================================================================================
+B2. P2-04 union over diesel and RBOB (hours when at least one product passes), V1-med
+====================================================================================================
+  z_in 2.0: diesel 0 h, RBOB 0 h, union 0 h []
+  z_in 2.3: diesel 0 h, RBOB 0 h, union 0 h []
+
+B3. cross-check: real on_tick entry hours (flat, fresh memory) vs union of my per-product funnels, V1 windows 168/48/96:
+  n=168: on_tick entry hours 0 == funnel union 0  OK
+  n=48: on_tick entry hours 3 == funnel union 3  OK
+  n=96: on_tick entry hours 0 == funnel union 0  OK
+
+====================================================================================================
+C. STATE MACHINE: real on_tick, persistent memory, V1 units, median spread
+====================================================================================================
+  [SM V1] state machine (real on_tick, persistent state) Brent-WTI (P2-03): entries 2; orders 8
+        Wed 12-09 18:00Z BRENT +2522.42 spread +1 z=-2.96
+        Wed 12-09 18:00Z WTI -2757.01 spread leg z=-2.96
+        Thu 12-10 01:00Z BRENT -2522.42 time stop
+        Thu 12-10 01:00Z WTI +2757.01 time stop
+        Thu 12-10 11:00Z BRENT +2521.85 spread +1 z=-2.04
+        Thu 12-10 11:00Z WTI -2757.69 spread leg z=-2.04
+        Fri 12-11 00:00Z BRENT -2521.85 take profit
+        Fri 12-11 00:00Z WTI +2757.69 take profit
+  [SM V1] state machine (real on_tick, persistent state) Diesel crack (P2-04): entries 0; orders 0
+-- window n=48 (min_bars 48) --
+  [SM V1 n=48] state machine (real on_tick, persistent state) Brent-WTI (P2-03): entries 0; orders 0
+  [SM V1 n=48] state machine (real on_tick, persistent state) Diesel crack (P2-04): entries 2; orders 8
+        Wed 12-16 16:00Z DIESEL -890.82 crack -1 z=2.13
+        Wed 12-16 16:00Z WTI +2121.00 crack leg z=2.13
+        Wed 12-16 18:00Z DIESEL +890.82 fit lost
+        Wed 12-16 18:00Z WTI -2121.00 fit lost
+        Mon 12-21 18:00Z DIESEL +855.95 crack +1 z=-2.07
+        Mon 12-21 18:00Z WTI -2037.99 crack leg z=-2.07
+        Mon 12-21 21:00Z DIESEL -855.95 take profit
+        Mon 12-21 21:00Z WTI +2037.99 take profit
+-- window n=96 (min_bars 48) --
+  [SM V1 n=96] state machine (real on_tick, persistent state) Brent-WTI (P2-03): entries 1; orders 4
+        Wed 12-09 17:00Z BRENT +2521.57 spread +1 z=-2.53
+        Wed 12-09 17:00Z WTI -2759.38 spread leg z=-2.53
+        Thu 12-10 00:00Z BRENT -2521.57 time stop
+        Thu 12-10 00:00Z WTI +2759.38 time stop
+  [SM V1 n=96] state machine (real on_tick, persistent state) Diesel crack (P2-04): entries 0; orders 0
+-- z_in 2.3 --
+  [SM V1 z_in 2.3] state machine (real on_tick, persistent state) Brent-WTI (P2-03): entries 1; orders 4
+        Wed 12-09 18:00Z BRENT +2522.42 spread +1 z=-2.96
+        Wed 12-09 18:00Z WTI -2757.01 spread leg z=-2.96
+        Thu 12-10 01:00Z BRENT -2522.42 time stop
+        Thu 12-10 01:00Z WTI +2757.01 time stop
+  [SM V1 z_in 2.3] state machine (real on_tick, persistent state) Diesel crack (P2-04): entries 0; orders 0
+
+====================================================================================================
+D. FIT VALIDITY BY WINDOW LENGTH (fraction of hours where the bot's fit_ is not None; hourly points)
+====================================================================================================
+  Brent-WTI (P2-03)        48h: 300/422 = 71% | 72h: 305/398 = 77% | 96h: 315/374 = 84% | 168h: 302/302 = 100%
+  Diesel crack (P2-04)     48h: 57/117 = 49% | 72h: 30/93 = 32% | 96h: 17/69 = 25% | 168h: 0/0 = 0%
+  RBOB crack (P2-04)       48h: 79/117 = 68% | 72h: 82/93 = 88% | 96h: 68/69 = 99% | 168h: 0/0 = 0%
+
+====================================================================================================
+E. ENGINE'S OWN 30-MIN BARS, native units, min_bars lowered to 24 (n 336, hl 4..240 bars as seated) -- state at the last bar
+====================================================================================================
+  Brent-WTI (P2-03): 46 joint open bars; fit attempted at 23 bars, valid at 16; last bar Mon 12-21 21:00Z: mu 7.629 sd 0.128 hl 4.2 bars t -2.04 z +0.82
+      range of the 46 bars 7.305..7.885; cost gate (median spreads) $0.527/bbl -> needs |z| >= 4.42 (IMPOSSIBLE, >= z_stop 4); |z|=2 levels 7.374 / 7.885
+      cost-gate feasibility floor: fit sd must be >= gate/(z_stop - z_out) = 0.142 $/bbl, else no |z| < 4 can pay the gate
+      fit sd by bar (valid fits only): [('11:30', 0.088), ('13:00', 0.086), ('14:30', 0.094), ('19:00', 0.131), ('20:30', 0.126)]
+      max |z| over valid bars 1.30
+  Diesel crack (P2-04): 46 joint open bars; fit attempted at 23 bars, valid at 15; last bar Mon 12-21 21:00Z: mu 59.591 sd 0.647 hl 4.7 bars t -1.81 z +0.92
+      range of the 46 bars 58.248..60.458; cost gate (median spreads) $0.732/bbl -> needs |z| >= 1.43 (possible); |z|=2 levels 58.298 / 60.884
+      cost-gate feasibility floor: fit sd must be >= gate/(z_stop - z_out) = 0.198 $/bbl, else no |z| < 4 can pay the gate
+      fit sd by bar (valid fits only): [('10:00', 0.251), ('11:30', 0.292), ('13:00', 0.262), ('14:30', 0.375), ('20:30', 0.636)]
+      max |z| over valid bars 2.13
+  RBOB crack (P2-04): 46 joint open bars; fit attempted at 23 bars, valid at 21; last bar Mon 12-21 21:00Z: mu 22.264 sd 0.270 hl 2.5 bars t -2.44 z +1.39
+      range of the 46 bars 21.614..22.638; cost gate (median spreads) $0.580/bbl -> needs |z| >= 2.45 (possible); |z|=2 levels 21.724 / 22.803
+      cost-gate feasibility floor: fit sd must be >= gate/(z_stop - z_out) = 0.157 $/bbl, else no |z| < 4 can pay the gate
+      fit sd by bar (valid fits only): [('10:00', 0.115), ('11:30', 0.103), ('13:00', 0.12), ('14:30', 0.189), ('16:00', 0.275), ('17:30', 0.25), ('19:00', 0.244), ('20:30', 0.263)]
+      max |z| over valid bars 1.90
+
+====================================================================================================
+F. ROUGH EXPECTED ENTRIES in the window the bots can actually trade (naive Poisson on the 29-day (crude) / 11-day (products) hourly proxy)
+====================================================================================================
+Entry window: first fit tick about Wed 12-23 01:30Z (gate-count script) to the bots' Friday no-entry line (Fri 12-25 16:00Z).
+Referee: idle check runs on the first tick of each UTC day with age>=5d: born 12-21 01:24Z -> first possible retire tick Sun 12-27 00:0xZ
+(fund/referee.py:47, engine/runner.py:491-509), so the last entry day is Sat 12-26 in principle, but the weekend closure (Fri 22:00Z - Sun 23:00Z) and the Friday no-entry line cap it at Fri 16:00Z.
+eligible hourly decision points: normal Thu/Fri 59 (without the unverified Thu 09-10Z gap 61); both books shut from Thu 12-24 20:00Z (early close, no Friday) 40
+
+variant (window)               z_in       eval hrs pass hrs  episodes | expected entries before Fri 16:00Z (normal / closed Thu 20Z)  ; P(>=1) naive
+P2-03 Brent-WTI 7d window      z_in 2.0        423       17         1 | 0.14 / 0.09 ; P(>=1) 13% / 9%
+P2-03 Brent-WTI 7d window      z_in 2.3        423        9         1 | 0.14 / 0.09 ; P(>=1) 13% / 9%
+P2-04 cracks (either product) 7d window z_in 2.0        118        0         0 | 0.00 / 0.00 ; P(>=1) 0% / 0%
+P2-04 cracks (either product) 7d window z_in 2.3        118        0         0 | 0.00 / 0.00 ; P(>=1) 0% / 0%
+P2-03 Brent-WTI 4d window      z_in 2.0        423        5         1 | 0.14 / 0.09 ; P(>=1) 13% / 9%
+P2-03 Brent-WTI 4d window      z_in 2.3        423        5         1 | 0.14 / 0.09 ; P(>=1) 13% / 9%
+P2-04 cracks (either product) 4d window z_in 2.0        118        0         0 | 0.00 / 0.00 ; P(>=1) 0% / 0%
+P2-04 cracks (either product) 4d window z_in 2.3        118        0         0 | 0.00 / 0.00 ; P(>=1) 0% / 0%
+P2-03 Brent-WTI 2d window      z_in 2.0        423        0         0 | 0.00 / 0.00 ; P(>=1) 0% / 0%
+P2-03 Brent-WTI 2d window      z_in 2.3        423        0         0 | 0.00 / 0.00 ; P(>=1) 0% / 0%
+P2-04 cracks (either product) 2d window z_in 2.0        118        3         2 | 1.00 / 0.68 ; P(>=1) 63% / 49%
+P2-04 cracks (either product) 2d window z_in 2.3        118        0         0 | 0.00 / 0.00 ; P(>=1) 0% / 0%
+episodes = passing hours grouped with gaps < 12 h (one cluster = one trade at most). The rate is episodes per evaluable hour of the proxy; the proxy has 1 independent Brent-WTI cluster in 29 days and 0-2 crack clusters in 5 days, so these are order-of-magnitude figures, not estimates with error bars.

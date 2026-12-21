@@ -1,0 +1,141 @@
+MODE = expanding
+=== DATA ===
+Brent candles 449, WTI candles 451, joint 449, first 11-23 00:00, last 12-21 00:00
+steps 448, median ds 0.000, MAD 0.100, 6*MAD 0.600, max|ds| 9.34
+steps with |ds-med| > 6 MAD: 4  (0.9% of steps)
+spike bars (a flagged step followed by a flagged step of opposite sign): ['11-24 22:00']
+   11-24 22:00: spread before 7.82, at -1.52, after 7.13; steps -9.34 then 8.65
+flagged steps NOT part of a spike pair (legit big moves, kept): [('12-01 09:00', -0.77), ('12-08 09:00', -0.6)]
+joint bars after dropping spike bars: 448; weekly-gap steps (>=24h): 4
+spread level: min 6.70 max 9.10 mean 7.77; leg mid price mean 85.4 $/bbl (min 78.8 max 91.7)
+round trip cost: fee 12 bps/fill, spread 5 bps => per leg 29, two legs 58 bps of notional
+   in $/bbl of spread at leg price 85: 0.493 ; at the sample mean leg price 85.4: 0.496
+   parent gate needs gain >= 1.10 x 58 = 63.8 bps = 0.542 $/bbl at 85
+
+=== FIT AVAILABILITY ===
+bars with >=168 prior bars: 280 (first 12-02 14:00); usable 7d fit: 280; bars with >=336 prior bars: 112; usable 14d fit (expanding): 280
+COMMON SET (both fits usable, hl_ok for both): 280 bars, 12-02 14:00 to 12-21 00:00
+hl ok (2..120 h) on common set: 7d 268, 14d 280, both 268
+median 7d: mu 8.07 sd 0.466 hl 9.0 h | median 14d: mu 7.96 sd 0.595 hl 11.2 h | median |mu7-mu14| 0.282, max 0.570
+median (mu7-mu14)/sd7: 0.22 ; share of bars with |mu7-mu14| > 1 sd7: 26.4% ; > 2 sd7: 0.0%
+calendar span of the 168-bar window: median 9.6 days (min 9.4, max 11.7); of the 336-bar window: median 21.0 days (min 18.8, max 21.1)
+max |z| on the common set: z7 3.26, z14 1.98, blend 2.53 ; hours with |z7-z14| > 1: 57 of 280 ; hours with opposite signs and both |z|>=1: 0 ; both >=1.5 and opposite: 0
+z7 on its own over all 280 bars with >=168 prior bars (12-02 14:00 to 12-21 00:00): hours |z7|>=2: 18, max |z7| 3.26
+
+=== spread weekly mean (ISO week of bar end), spike bar excluded ===
+W48 n 108 mean 7.28 sd 0.28
+W49 n 113 mean 8.43 sd 0.30
+W50 n 113 mean 8.06 sd 0.36
+W51 n 113 mean 7.28 sd 0.32
+W52 n   1 mean 7.87 sd 0.00
+
+=== (a) AGREEMENT OF z7 AND z14 AT |z|>=2 (common set, 280 bars) ===
+hours with |z7|>=2 or |z14|>=2: 18
+   both>=2 same sign          0
+   both>=2 OPPOSITE sign      0
+   only z7>=2                18
+   only z14>=2                0
+   of 'only z7>=2' hours, z14 has the OPPOSITE sign (|z14|<2): 0 ; of 'only z14>=2', z7 opposite sign (|z7|<2): 0
+hours |z7|>=2: 18 ; |z14|>=2: 0 ; |zblend|>=2: 4
+excess |z|-2 when |z7|>=2:  n=18 mean 0.52 median 0.41 p90 1.14 max 1.26
+excess |z|-2 when |z14|>=2: n=0
+excess |z|-2 when |zb|>=2:  n=4 mean 0.43 median 0.47 p90 0.53 max 0.53
+
+list of every common-set hour with |z7|>=2 or |z14|>=2 or |zb|>=2:
+  time(end)    s     mu7   sd7   mu14  sd14  mub   z7     z14    zb    hl7  hl14
+  12-09 17:00  7.69  8.41  0.26  8.00  0.59  8.21  -2.78  -0.53  -2.00   1.8  10.3
+  12-09 18:00  7.59  8.40  0.27  8.00  0.59  8.20  -2.99  -0.69  -2.25   2.0  10.4
+  12-09 19:00  7.53  8.40  0.28  7.99  0.59  8.20  -3.14  -0.79  -2.41   2.2  10.4
+  12-09 20:00  7.49  8.40  0.28  7.99  0.59  8.19  -3.26  -0.85  -2.53   2.2  10.5
+  12-09 21:00  7.46  8.39  0.29  7.99  0.59  8.19  -3.23  -0.89  -2.53   2.4  10.5
+  12-09 22:00  7.65  8.39  0.29  7.99  0.58  8.19  -2.58  -0.59  -1.88   2.4  10.4
+  12-10 00:00  7.72  8.40  0.29  8.00  0.58  8.20  -2.37  -0.47  -1.67   2.4  10.4
+  12-10 01:00  7.68  8.40  0.29  7.99  0.58  8.19  -2.49  -0.54  -1.79   2.4  10.4
+  12-10 02:00  7.73  8.39  0.30  7.99  0.58  8.19  -2.22  -0.46  -1.56   2.6  10.4
+  12-10 03:00  7.67  8.38  0.30  7.99  0.58  8.18  -2.34  -0.55  -1.70   2.8  10.4
+  12-10 04:00  7.73  8.37  0.31  7.99  0.58  8.18  -2.09  -0.45  -1.48   2.9  10.4
+  12-10 05:00  7.66  8.36  0.31  7.99  0.58  8.17  -2.24  -0.57  -1.65   3.0  10.4
+  12-10 06:00  7.52  8.35  0.32  7.98  0.58  8.17  -2.56  -0.79  -1.99   3.3  10.5
+  12-10 07:00  7.61  8.34  0.33  7.98  0.58  8.16  -2.25  -0.64  -1.70   3.4  10.5
+  12-10 08:00  7.51  8.34  0.34  7.98  0.58  8.16  -2.45  -0.80  -1.92   3.6  10.5
+  12-10 11:00  7.63  8.33  0.34  7.98  0.58  8.16  -2.08  -0.61  -1.56   3.6  10.5
+  12-10 12:00  7.61  8.32  0.34  7.98  0.58  8.15  -2.09  -0.64  -1.58   3.8  10.5
+  12-10 13:00  7.53  8.31  0.35  7.97  0.58  8.14  -2.24  -0.77  -1.75   4.0  10.6
+
+=== (b) ENTRIES (state machine, |z| in [2,4), fit valid, hl in [2,120] h, no entry Fri>=16Z, cool 8 h) ===
+signal hours (|z| in [2,4) and hl ok, regardless of position): z7 17, z14 0, blend 4
+z7     entries 2 (unfinished at data end: 0); passing parent cost gate: 2
+z14    entries 0 (unfinished at data end: 0); passing parent cost gate: 0
+blend  entries 1 (unfinished at data end: 0); passing parent cost gate: 0
+
+forward spread change, signed in the reversion direction, per entry (cost = 58 bps of notional = $/bbl at the leg price)
+
+-- z7 : 2 entries --
+  entry(end)   side  z     s     mu_anchor sd    px    cost$/bbl  fwd1   fwd6   fwd24  | gross bps 1/6/24 | net bps 1/6/24 | gate
+  12-09 18:00 +1  -2.99  7.59  8.40     0.27  85.4   0.50     -0.06   0.13   0.21 |     -7     15     25 |    -65    -43    -33 | PASS
+  12-10 11:00 +1  -2.08  7.63  8.33     0.34  85.4   0.50     -0.02   0.14  -0.07 |     -2     16     -8 |    -60    -42    -66 | PASS
+  per-horizon summary over the entries that have the horizon (mean gross bps, mean net bps, #net>0):
+   h= 1 n=2  mean fwd -0.040 $/bbl  gross -4.7 bps  net -62.7 bps  net>0: 0  cost 0.495 $/bbl (mean px)
+   h= 6 n=2  mean fwd +0.135 $/bbl  gross +15.8 bps  net -42.2 bps  net>0: 0  cost 0.495 $/bbl (mean px)
+   h=24 n=2  mean fwd +0.070 $/bbl  gross +8.2 bps  net -49.8 bps  net>0: 0  cost 0.495 $/bbl (mean px)
+  simulated round trips with the parent's exits (exit at the close of the exit bar; gross = signed spread move / leg px):
+   12-09 18:00 -> 12-10 01:00 time stop      held   7.0 h  gross  +10.5 bps  net  -47.5 bps
+   12-10 11:00 -> 12-10 22:00 time stop      held  11.0 h  gross  +41.0 bps  net  -17.0 bps
+   sim totals: n 2, mean net -32.2 bps, winners (net>0) 0, take-profit exits 0
+
+-- z14 : 0 entries --
+  entry(end)   side  z     s     mu_anchor sd    px    cost$/bbl  fwd1   fwd6   fwd24  | gross bps 1/6/24 | net bps 1/6/24 | gate
+  per-horizon summary over the entries that have the horizon (mean gross bps, mean net bps, #net>0):
+  simulated round trips with the parent's exits (exit at the close of the exit bar; gross = signed spread move / leg px):
+
+-- blend : 1 entries --
+  entry(end)   side  z     s     mu_anchor sd    px    cost$/bbl  fwd1   fwd6   fwd24  | gross bps 1/6/24 | net bps 1/6/24 | gate
+  12-09 18:00 +1  -2.25  7.59  8.20     0.27  85.4   0.50     -0.06   0.13   0.21 |     -7     15     25 |    -65    -43    -33 | fail (gain 62 bps < 64)
+  per-horizon summary over the entries that have the horizon (mean gross bps, mean net bps, #net>0):
+   h= 1 n=1  mean fwd -0.060 $/bbl  gross -7.0 bps  net -65.0 bps  net>0: 0  cost 0.495 $/bbl (mean px)
+   h= 6 n=1  mean fwd +0.130 $/bbl  gross +15.2 bps  net -42.8 bps  net>0: 0  cost 0.495 $/bbl (mean px)
+   h=24 n=1  mean fwd +0.210 $/bbl  gross +24.6 bps  net -33.4 bps  net>0: 0  cost 0.495 $/bbl (mean px)
+  simulated round trips with the parent's exits (exit at the close of the exit bar; gross = signed spread move / leg px):
+   12-09 18:00 -> 12-10 01:00 time stop      held   7.0 h  gross  +10.5 bps  net  -47.5 bps
+   sim totals: n 1, mean net -47.5 bps, winners (net>0) 0, take-profit exits 0
+
+=== (c) COST GATE vs z_in ===
+gate: (1 - 0.3/|z|) * |s-mu| >= 1.1 x 58 bps of notional => |z| >= 0.3 + 63.8 bps * px / sd ; z_in = 2.0
+
+-- z7 --
+   hours |z|>=2: 18 ; in [2,4): 18 ; and hl ok: 17 ; of these pass the cost gate: 17 (18 of the 18 |z|>=2 hours before hl/z_stop filters)
+   required |z| to pass the gate (all 280 common hours): median 1.44, p10 1.22, p90 2.07, min 1.15, max 2.46; hours where required |z| > 2.0 (gate stricter than z_in): 11.1%; > 4 (never fillable): 0.0%
+   fitted sd over common hours: median 0.466, p10 0.305, p90 0.596; sd needed for the gate to pass at |z|=2: 0.319 $/bbl at px 85 (0.321 at the sample mean px)
+   z_in-qualifying hours that FAIL the gate: 0 of 17
+
+-- z14 --
+   hours |z|>=2: 0 ; in [2,4): 0 ; and hl ok: 0 ; of these pass the cost gate: 0 (0 of the 0 |z|>=2 hours before hl/z_stop filters)
+   required |z| to pass the gate (all 280 common hours): median 1.21, p10 1.17, p90 1.25, min 1.13, max 1.27; hours where required |z| > 2.0 (gate stricter than z_in): 0.0%; > 4 (never fillable): 0.0%
+   fitted sd over common hours: median 0.595, p10 0.555, p90 0.635; sd needed for the gate to pass at |z|=2: 0.319 $/bbl at px 85 (0.321 at the sample mean px)
+   z_in-qualifying hours that FAIL the gate: 0 of 0
+
+-- blend --
+   hours |z|>=2: 4 ; in [2,4): 4 ; and hl ok: 4 ; of these pass the cost gate: 3 (3 of the 4 |z|>=2 hours before hl/z_stop filters)
+   required |z| to pass the gate (all 280 common hours): median 1.44, p10 1.22, p90 2.07, min 1.15, max 2.46; hours where required |z| > 2.0 (gate stricter than z_in): 11.1%; > 4 (never fillable): 0.0%
+   fitted sd over common hours: median 0.466, p10 0.305, p90 0.596; sd needed for the gate to pass at |z|=2: 0.319 $/bbl at px 85 (0.321 at the sample mean px)
+   z_in-qualifying hours that FAIL the gate: 1 of 4
+
+=== EPISODES (signal hours in [2,4) with hl ok; distinct episodes separated by >= 24 h) ===
+z7     signal hours 17 -> episodes 1: ['12-09 18:00..12-10 13:00(17h)'] | gate-passing hours 17 -> episodes 1: ['12-09 18:00..12-10 13:00']
+       entries 2 fall in 1 distinct episodes
+z14    signal hours 0 -> episodes 0: [] | gate-passing hours 0 -> episodes 0: []
+       entries 0 fall in 0 distinct episodes
+blend  signal hours 4 -> episodes 1: ['12-09 18:00..12-09 21:00(4h)'] | gate-passing hours 3 -> episodes 1: ['12-09 19:00..12-09 21:00']
+       entries 1 fall in 1 distinct episodes
+
+=== FALSE ENTRIES (same definition for all variants): entry whose net-of-cost forward change is <= 0 ===
+z7     entries 2 | h1: 2/2 net<=0, 2/2 gross<=0 | h6: 2/2 net<=0, 0/2 gross<=0 | h24: 2/2 net<=0, 1/2 gross<=0
+z14    entries 0 | h1: 0/0 net<=0, 0/0 gross<=0 | h6: 0/0 net<=0, 0/0 gross<=0 | h24: 0/0 net<=0, 0/0 gross<=0
+blend  entries 1 | h1: 1/1 net<=0, 1/1 gross<=0 | h6: 1/1 net<=0, 0/1 gross<=0 | h24: 1/1 net<=0, 0/1 gross<=0
+
+=== OVERLAP of entry timestamps across variants ===
+z7 & z14: 0 common entry times (of 2 and 0)
+z7 & blend: 1 common entry times (of 2 and 1)
+z14 & blend: 0 common entry times (of 0 and 1)
+
+TOTAL LOOKS: 3 anchors (z7 baseline, z14, blend) x entries/forward at 3 horizons x gate; 2 non-baseline anchors; 2 windowing modes (strict, expanding); 1 hl-bound choice fixed ex ante; no parameter sweeps.
