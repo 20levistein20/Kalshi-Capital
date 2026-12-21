@@ -1,0 +1,64 @@
+# Maker replay with the post-reopen frames — 2026-12-21 (research, read-only)
+
+Author: researcher (head of research bandit pick, arm maker, desk P8). Supports `research/ideas/MAKER-804.md` (rejected).
+Everything below is computed by `research/notes/maker_replay_2026_12_21.py` from the ledger in `data/` (no network, no connector call, nothing in `data/` edited). Full printed output: `research/notes/maker-replay-2026-12-21.out.txt` (section letters below refer to it). Run: `python3 research/notes/maker_replay_2026_12_21.py` from the repo root (about 15 s).
+
+## 1. What was run
+- **Sample.** 49 recorder steps, 2026-12-19 23:36:20Z to 2026-12-21 00:01:10Z (`data/snaps` and `data/episodes`, step ts identical), 1,757 unique prints (`steps[].trades`, de-duplicated on ticker/ts/price/size/side), 758 engine ticks (`data/ticks.jsonl`). The reopen is between steps 46 (22:59:37Z) and 47 (23:30:25Z); **only two windows follow it**: 22:59:37-23:30:25 and 23:30:25-00:01:10. A +2-step markout exists only for quotes posted at 22:59:37.
+- **Underlying.** Gold ref (perp ref / cs): 3656.9 (22:59:37) -> 3667.3 (23:30:25) -> 3672.2 (00:01:10); 2-minute tape: 3656.9 at 22:59:37, 3663.2 at 23:01:34 (+6.3 in 117 s). Weekend 30-minute gold ref change: sd $0.94, max $5.0 (45 windows). Silver ref 42.895 all weekend (stale), 42.942 -> 43.267 -> 43.263 after. WTI 81.11 (Friday) -> 81.03 -> 81.09 -> 81.11; Brent 89.19 -> 88.93 -> 89.01 -> 89.06: **energy did not move after its reopen; gold and silver did.**
+- **Regime label.** A window k -> k+1 is *moving* if the perp ref change implies at least 2c on the ATM rung (0.3989 x |ln(S1/S0)| / (sigma_ladder x sqrt(T)) >= 0.02) and the perp is open at both ends; else *flat*; ladders with no perp (AAA, diesel) are *noperp*. Gold: 45 flat windows, 3 moving (k = 6, a weekend blip with no fills; 46 and 47). Silver's "moving" at window 45 is the stale ref updating at 22:59:37 and WTI/Brent "moving" at window 46 is under 0.1% of price; read those as noise.
+- **Broker rules** (`engine/broker.py`): post-only; taker side must match; print at or through the limit (a print through fills at our limit); a print at our price first eats the queue ahead; each print counts 50% (`maker_print_fraction`); partial fills are floored per engine tick; queue ahead from the depth book of the step when it has one, else the summary book (`_queue_ahead`); an improving quote has 0 ahead. A quote rests from its step to the next step (prints with ts > step ts, seen by the tick whose fetch window `ts .. ts + ms` includes them).
+- **Fidelity check (section B).** P8-01 ledger fills on KXGOLDD-26DEC2117-T3648 YES at 0.59: 5, 7, 5, 57, 45, 10, 2, 13, 51, 5, 3, 24 = 227. Replay with queue 0.91 and the 20:57:01 quote: 5, 7, 5, 57, 45, 10, 2, 15, 49, 5, 3, 24 = 227 (10 of 12 ticks identical, two off by 2 contracts at a print boundary). The T3678 NO fill of 15 at 23:59:10 reproduces exactly.
+- **Fair without a hand-set vol (section D).** For each step and event with at least 6 two-sided rungs (spread <= 5c, mid 3-97c): least squares on P(S>K) = N((ln(c/K) - sigma^2 t/2)/(sigma sqrt t)) for (c, sigma); leave-one-out refit for every rung; `F_loo` = fair from the refit; `F_perp` = same sigma, centre = perp ref + basis, basis = median of (ladder centre - perp ref) over the **four older steps** (needs >= 2), only while the perp is open. Quote only if |F - mid| > half-spread + fee (fee 0, see below).
+- **Variants.** `naive_join` (bid at the best bid, both tokens), `naive_inside` (best bid + 1c where the spread >= 2c; MAKER-803's rule), `fair_join` and `fair_improve` (only the side the fair says is cheap by more than half-spread). Markout = next-step (and two-step) mid, and best-bid, of the token minus our limit, contract-weighted. Series: KXGOLDD, KXGOLDW, KXWTI, KXBRENTD, KXSILVERD; comparison KXAAAGASD/W, KXDIESELD/W (no perp, no fair).
+- **Fee.** `data/cache/kalshi_series.json` (ts 2026-12-20T23:36:25Z): all of the above series are `quadratic`, multiplier 1.0: **maker fee 0** (only KXAAAGASM is `quadratic_with_maker_fees`). `engine/fees.py`: maker ceil(0.0175 x C x P x (1-P)) where charged; taker ceil(0.07 x C x P x (1-P)): $1.75 per 100 at 0.50, $1.70 at 0.59. The 12 P8-01 fills carry `fee 0.0`.
+
+## 2. P8-01 (MAKER-801): is the booked edge real? (section C)
+| item | value |
+|---|---|
+| order posted | slow tick 43, 2026-12-20 20:57:01Z; fills 21:13:01-21:58:41Z (12 fills, 227 contracts @ 0.59, fee 0, `fair` 0.6861, `edge` +0.0961 on all 12) |
+| inputs at tick 43 | S = 3656.8 (perp ref/cs), 25.0 h to the 22:00Z close, vol_prior 0.16, realised vol from the 96 weekend 30-minute ref bars **2.49%**, blend 0.5 x 0.16 + 0.5 x 0.0249 = **9.24%** (inside the clamp 0.08-0.32, so not the floor itself; the prior is the cause) |
+| recomputed fair | `engine.sdk.prob_above(3656.8, 3648, T, 0.0924)` = **0.6862** (ledger 0.6861) |
+| the market's view | ladder sigma fitted on 20 rungs: **23.8%**; LOO ladder fair for K3648: **0.576**; rung mid 0.595, bid 0.59 |
+| edge against the self-consistent fair | 0.576 - 0.59 = **-1.4c**, not +9.6c |
+| artefact is ladder-wide | bot fair minus mid, weekend steps 30-45: ITM > $30 **+11.7c** (n 90, 99% above 5c), ITM 10-30 **+16.4c**, OTM 10-30 **-16.5c**, OTM > $30 **-12.9c**; ATM +1.4c. The self-consistent fair: +1.5, -3.0, +1.0, +0.6, -1.5c (MAE 1.2-3.0c). The bot's `max_gap` guard 0.12 sits just above the +11.7c artefact |
+| bot vol after the reopen | 11.4% (realised 6.9% on two post-reopen bars) vs ladder sigma 25.8% / 23.8% |
+| earned so far, 12 fills | next recorded step: mid **+0.29c**, bid **-0.42c** per contract; two steps: +0.21c / -0.58c. At 22:59:37 (last pre-reopen step) the bid was 0.58: -1c |
+| mark-to-bid now | bid 0.71 at 00:01:10Z: **+$27.24** on 227. Ladder model: step-42 fit 0.579; centre held, time decay only 0.584; step-48 centre with the step-42 sigma 0.726; actual mid 0.715. The gain is gold +$15.3 acting on a long-delta rung |
+| the other fill | T3678 NO 15 @ 0.58, booked YES fair 0.3012 (bot vol 11.4% vs 25.8%): bid now 0.52, **-$0.90**; replay reproduces it exactly |
+| resting at 00:01Z | WTI T81.99 NO 400 @ 0.75 (booked YES fair 0.127): recomputed bot YES fair 0.130, LOO ladder YES fair 0.261, so NO fair 0.739 = **-1.1c** at the limit |
+| equity | account file: cash 4,857.37 + marks = 5,026.34 vs 5,000 start (+$26.34 = 27.24 - 0.90) |
+
+Reading: the booked edge is an input artefact (a weekend-flat realised vol blended 50/50 into a 16% prior, against a ladder that prices 24%). The positive mark is a delta gain from the reopen jump on a book that is long ITM YES and long OTM NO; it would have been the same size, opposite sign, had gold fallen. No kill condition has fired but the 150-fill kill count is measuring the weekend.
+
+## 3. Quote replay results (sections F, H, I, J; contracts are replay fills, a floor on true flow)
+Gold daily + weekly, +1 step mid / bid, contract-weighted:
+| rule | flat | moving |
+|---|---|---|
+| join best bid | 1,907 contracts, 101 fill events: **+0.63c** (CI +0.43..+0.86) / **-0.37c** (-0.62..-0.15); +2 steps +0.62c / -0.25c | **110 contracts, 6 fills: -4.98c / -5.51c**; +2 steps -12.71c on 29 |
+| inside +1c, spread >= 2c | 1,782: +0.13c (-0.03..+0.30) / -1.01c | 88 (5 fills): -3.99c / -4.61c |
+| join + LOO fair filter | 1,065 (47): +0.69c / -0.28c | 95 (5): -5.06c / -5.59c |
+| join + perp fair filter | 765 (40): +0.53c / -0.35c | 95 (5): -5.06c / -5.59c |
+CIs are cluster bootstraps over (step, rung), 2,000 draws, seed 1; 43 clusters for the join rule. The six moving fills are all NO bids hit as gold rose: 23 on T3648 at 0.41 (23:01:33), 6 on T3658 (23:30:25), 66 on T3668, 15 on T3678; markouts -8.5, -9.0, -3.5 (x3), -4.5c. $: flat join +$12.09 at mid / -$7.12 at bid over 23.4 h; moving join -$5.48 / -$6.06 over 1 h.
+
+Other series (inside rule, +1 step mid): KXWTI flat -0.29c on 83 contracts, KXBRENTD flat +1.17c on 142 (bid -1.61c), KXSILVERD flat +0.04c on 56; too few fills (2-6) to read; AAA/diesel (no perp, no fair, 0-1 anchor rungs per event at 00:01Z): KXAAAGASD -2.68c (684 contracts), KXAAAGASW -3.23c (590), KXDIESELD -9.75c (453), KXDIESELW -0.48c (287), all worse at +2 steps, consistent with MAKER-803.
+
+Tests of the sub-ideas: (a) markout versus the signed perp move since the post: +0.48c + 18.1c per 1% (join: 107 fill events, 2,017 contracts, corr 0.68), +0.14c + 22.9c per 1% (inside: 133 events, 1,870 contracts, corr 0.73). Dropping fills when the perp has moved 0.03% / 0.05% / 0.10% against the bid one tick earlier removes 323 / 95 / 87 contracts (markout -0.88 / -3.75 / -4.05c) and leaves 1,694 / 1,922 / 1,930 at +0.56 / +0.53 / +0.52c mid, -0.41 / -0.47 / -0.48c bid; the 23 contracts hit at 23:01:33 stay (-8.5c). (b) wings (mid 2-10c / 90-98c) joined: 12 fills on 1,500 quote-sides, none on gold, WTI, Brent or silver; queue ahead median: gold daily 15 lots (41% of quote-sides >= 100), gold weekly 251, WTI 50, Brent 20; inside +1c: 2 gold fills, 8 contracts. (c) reopen only: the loss is concentrated there. (d) cancel before print: the reopen prints on K3648 are at 23:00:01-23:00:09 (47.8 contracts of YES buys at 0.59-0.61); the first perp-tape row showing the move is 23:01:34.
+
+Does the self-consistent fair carry information? Held-out error by position (section D): gold daily bottom 2.61c / interior 1.77c / top 1.52c; gold weekly 1.36 / 0.69 / 2.10; silver 2.15 / 1.36 / 3.94; WTI 0.68 / 0.73 / 1.35; Brent 1.22 / 1.21 / 1.99. Median gold half-spread is 1.0c (mean spread 2.3c; 32% of rung-steps 1c wide). 566 of 2,066 gold quote-sides (27%) pass the half-spread test. Gold flat join fills split by what the fair said about the token bought: cheap > 1c +0.74c (959 contracts), within 1c +0.68c (348), rich < -1c +0.36c (531). The ladder centre tracked the perp: centre minus ref = +0.4 / +0.6 / +2.2 dollars at 22:59:37 / 23:30:25 / 00:01:10.
+
+Taker pool (section I, taker mid-markout, rung mid 5-95c): gold daily flat -1.65c (5,297 contracts, 689 prints), moving +0.32c (491 contracts, 71 prints); gold weekly flat -1.10c (888); AAA gas daily -0.78c, diesel daily +1.72c (+3.80c at 2 steps), as in MAKER-803 the AAA/diesel taker is not the payer.
+
+## 4. Weekday expectation (section K, `data/cache/perp_candles.json`, hourly candles, ts labels the hour end)
+Gold: weekday hourly mean |return| 0.261% (472 bars), weekend 0.059% (238), ratio 4.4; weekday annualised vol 34.6% against ladder sigma 17.7-25.8% over this sample. A resting quote on an ATM rung with 18 h left at sigma 0.20 moves 11.5c per hour on a weekday bar on average; 87% of weekday hourly bars move it at least 2c. First hour after the Sunday 23:00Z reopen (candle labelled Monday 00:00): +0.95%, +1.03%, +0.35%, +0.24%, +0.51% (Nov 23, Nov 30, Dec 7, Dec 14, Dec 21). Silver weekday hourly vol 65.7%, WTI 43.0%, Brent 63.9% (no weekend bars for energy). These are hourly bars, not ladder frames; 30-minute weekday behaviour is not measured.
+
+## 5. Volume and coverage (section J)
+Tape coverage (prints / change in cumulative `vol`, markets seen in both ends): KXGOLDD 21%, KXGOLDW 25%, KXWTI 4%, KXBRENTD 6%, KXSILVERD 3%, KXAAAGASD 11%, KXAAAGASW 8%, KXDIESELD 15%, KXDIESELW 12%. Gold daily volume per 30-minute window: median 456 in flat windows (k <= 45), 1,043 and 1,205 in the two post-reopen windows: flow arrives with the move. Depth books: of 18-21 two-sided gold daily rungs, 11 (step 42), 5 (46), 6 (47), 7 (48) have a depth book.
+
+## 6. Caveats and what was not measured
+- Moving sample: 2 windows, 6 fills, 110 contracts, one underlying; the weekday numbers are hourly candles. This is enough to see the sign and scale of the loss, not to estimate its mean; the idea's re-open test is written for that.
+- No settlement is available for the gold event (`data/meta/settled.json` is `{}`), so markouts are against later mids. Mid markouts flatter a bid fill by about half the spread; the bid mark is what the engine books.
+- Quotes placed at a step see prints stamped after the step start, as the live broker does; this favours fills by up to the 91-121 s fetch window.
+- Summary and depth books disagree at the reopen step (K3648 at 22:59:37: summary 0.58/0.59 with 6 lots at the bid; depth bid 0.59 x 40, 0.58 x 6, no-bids 0.38 x 109.54 i.e. ask 0.62), so queue estimates in that frame are low-confidence.
+- Not run: any perp-side maker (the paper broker rejects post-only perp orders, per MAKER-803; I did not open `ops/requests/ENG-perp-maker.md`); KXNATGASD (0 prints in the late frames); copper; any external web source (none cited).
+- `engine/replay.py` drops prints stamped after their own step (263 of 1,646 on the 2026-12-20 episode: recorded 1,646, replayed 1,383, section M); whether that is the intended look-ahead guard or an undercount is for Engineering, but `scripts/backtest.py` maker fills are a floor by that much on top of tape coverage.
