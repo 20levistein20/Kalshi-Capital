@@ -1,0 +1,294 @@
+P8 / OVERREACT-806 TRIGGER CENSUS  (read-only, stdlib, deterministic)
+====================================================================================================
+frames: 113  first 12-19 23:36Z  last 12-22 09:02Z  (UTC)
+frame gaps (min -> count): [(30, 34), (31, 75), (32, 2), (47, 1)] ; gaps > 2700 s: [('12-21 01:03Z', '12-21 01:50Z', 46.6)]
+earlier-note cutoff frame data/snaps/2026-12-21/2350.json.gz ts 12-21 23:50Z = frame index 94; frames after it: 18
+ladders seen: 13  {'KXBRENTD': ['KXBRENTD-26DEC2117', 'KXBRENTD-26DEC2217'], 'KXCOPPERD': ['KXCOPPERD-26DEC2117', 'KXCOPPERD-26DEC2217'], 'KXGOLDD': ['KXGOLDD-26DEC2117', 'KXGOLDD-26DEC2217'], 'KXNATGASD': ['KXNATGASD-26DEC2117', 'KXNATGASD-26DEC2217'], 'KXSILVERD': ['KXSILVERD-26DEC2117', 'KXSILVERD-26DEC2217'], 'KXWTI': ['KXWTI-26DEC2118', 'KXWTI-26DEC2218', 'KXWTI-26DEC2318']}
+integrity: snapshot perp ref == tape ref at same ts: 282 equal, 0 differ, 396 frames outside the 24 h tape; snapshot open flag vs 30-min bar flag: 676 agree, 2 disagree, 0 no bar
+rung-frames with an exact 3c spread that the earlier float test `ya-yb <= 0.03` rejects: 1166 of 9866 two-sided series rows
+
+====================================================================================================
+(1) FIT OUTCOMES AND FUNNEL
+====================================================================================================
+
+  variant ref (S = perp ref/cs) -- fit outcomes per ladder-frame (series x status)
+  count                              KXGOLDD   KXSILVERD       KXWTI    KXBRENTD   KXCOPPERD   KXNATGASD       TOTAL
+  ladder-frames                          135         133         220         136         126         126         876
+  status noanch                           12          11          47          10          35          13         128
+  status noS                               0           0           0           0           0           0           0
+  status nofit                             0           0           0           0           0           0           0
+  status ok                              123         122         173         126          91         113         748
+  converged at a box bound                 0           0           0           0           0           0           0
+  fit rms > 4c (earlier script drops)           0           0           0           0           0           1           1
+  ok but perp closed                       0           0          73          48          29          46         196
+  fit rms (cents) over converged fits: n=748  median 0.97  p90 1.90  max 62.00
+  fit failure = status nofit (no convergence): 0; no fit attempted: 128 (<5 anchors) + 0 (no S)
+
+  PRIMARY reading, S = ref -- cumulative ladder-FRAMES surviving each gate (ladders = distinct events with >= 1 surviving frame)
+  gate                                                       KXGOLDD     KXSILVERD         KXWTI      KXBRENTD     KXCOPPERD     KXNATGASD         TOTAL
+  G0 ladder-frame (>=1 two-sided greater rung)               135 (2)       133 (2)       220 (3)       136 (2)       126 (2)       126 (2)      876 (13)
+  G1 >= 5 anchors (mid 3-97c, spread <= 5c)                  123 (2)       122 (2)       173 (2)       126 (2)        91 (2)       113 (2)      748 (12)
+  G2 perp S available and fit converged                      123 (2)       122 (2)       173 (2)       126 (2)        91 (2)       113 (2)      748 (12)
+  G3 prev recorded frame, gap <= 2700 s, also fitted -> d defined       120 (2)       118 (2)       166 (2)       121 (2)        85 (2)       109 (2)      719 (12)
+  G4 >= 2.0 h to close                                       120 (2)       118 (2)       166 (2)       121 (2)        85 (2)       105 (2)      715 (12)
+  G5 perp open at k-1 and k                                  120 (2)       118 (2)        95 (2)        73 (2)        58 (2)        60 (2)      524 (12)
+  G6 ATM rung (mid 30-70c, spread <= 3c, bid size >= 25)       102 (2)       109 (2)        50 (2)        42 (2)        34 (2)        25 (2)      362 (12)
+  G7 overshoot >= 4.0c                                         3 (2)        11 (2)         9 (2)         4 (2)         2 (2)         2 (1)       31 (11)
+  G8 perp share < 0.5 (unconfirmed) -> SIGNAL                  1 (1)         3 (2)         4 (2)         1 (1)         0 (0)         0 (0)         9 (6)
+  G9 no open position on the ladder -> ENTRY                   1 (1)         3 (2)         3 (2)         1 (1)         0 (0)         0 (0)         8 (6)
+  (cell = ladder-frames (ladders); G8 row = unconfirmed under the reading in use.) Skipped perp-confirmed signals (passed G7, classed confirmed under the reading in use): 22 frames, 10 ladders. dc==0: 0
+  fit rms at frames k and k-1 over all 31 frames that passed G7 (signals + skipped): max 3.10c ; frames with rms > 4c at k or k-1: 0 (an rms <= 4c cap would remove none of them)
+
+====================================================================================================
+(2) TRIGGERS (ENTRIES) AND THE NEXT-FRAME OUTCOME  -- primary reading, S = ref, 25 lots, taker both ways
+====================================================================================================
+  frame ts     event                side strike  ask   askSz ovrsht     share      d%  ttc_h | next-frame exit                    bid mid2mid  net/ct
+  12-20 22:59Z KXSILVERD-26DEC2117  YES   42.75  55c   40.00  4.53c   -0.7156  -0.263   23.0 | marked                             71c  +18.5c +12.76c
+  12-21 01:03Z KXSILVERD-26DEC2117  YES    43.5  49c 1025.00  5.47c   -6.9466  -0.310   20.9 | marked                             42c   -6.0c -10.48c
+  12-21 07:26Z KXWTI-26DEC2118      YES   80.49  52c  518.00  6.38c    0.2820  -0.253   16.1 | marked                             48c   -1.0c  -7.52c
+  12-21 15:07Z KXBRENTD-26DEC2117   NO       89  63c  523.01  4.23c    0.4781  +0.110    6.9 | marked                             72c  +11.0c  +5.92c
+  12-21 16:39Z KXWTI-26DEC2118      YES   81.49  36c  500.00  7.23c    0.4995  -0.160    6.8 | marked                             34c   +0.0c  -5.24c
+  12-21 18:11Z KXWTI-26DEC2218      YES   80.99  57c    4.00  4.24c   -0.5645  -0.171   29.3 | marked                             64c   +9.5c  +3.64c  [ask size < 25]
+  12-22 07:30Z KXSILVERD-26DEC2217  YES    41.5  47c   40.00  6.49c   -3.5146  -0.292   14.5 | marked                             33c  -12.0c -17.32c
+  12-22 09:02Z KXGOLDD-26DEC2217    NO     3600  44c  524.00  5.48c    0.4058  +0.130   13.0 | pending                              -       -       -
+
+  ALL triggers                       triggers   8 | marked   7 unmarked  0 pending 1 | ladders  6 | mid-to-mid (n=7) +2.86c | net/ct (n=7) -2.61c | win 3/7
+      ladder-clustered bootstrap 90% (seed 20261222, B=10000) of net/ct: [-8.07c, +2.54c] over 5 clusters  ** NOT TESTABLE: 5 ladder clusters < 12 **
+  unmarked triggers (no bid etc.): 0 []
+  triggers whose displayed ask size < 25 lots (entry would be a partial fill; census assumes the full 25 fill at the ask): 1 of 8
+  triggers with next-frame gap > 2700 s (held longer than one slow tick): 1
+  signals blocked by the one-open-position lockout: 1 of 9 unconfirmed signals
+  mean fees per contract (entry + exit, 25-lot ceil): 3.32c
+  mean entry spread 2.12c; mean overshoot 5.51c; overshoot > 12c (input-error flag in the idea file): 0
+  by side: {'NO': 2, 'YES': 6} ; by series: {'KXBRENTD': 1, 'KXGOLDD': 1, 'KXSILVERD': 3, 'KXWTI': 3}
+  (also logged: unconfirmed SIGNALS before the lockout = 9, i.e. consecutive-frame repeats on one ladder are dropped)
+
+====================================================================================================
+(3) SKIPPED PERP-CONFIRMED TRIGGERS (passed every gate incl. overshoot >= 4c, but perp share >= 0.5) -- kill condition 2 counterfactual
+====================================================================================================
+  frame ts     event                side strike  ask   askSz ovrsht     share      d%  ttc_h | next-frame exit                    bid mid2mid  net/ct
+  12-20 23:30Z KXSILVERD-26DEC2117  NO    43.25  48c   40.01  5.81c    0.6936  +0.333   22.5 | marked                             48c   +1.5c  -3.52c
+  12-21 07:57Z KXSILVERD-26DEC2117  NO    42.75  47c  500.00  4.35c 2159.3583  +0.191   14.0 | marked                             62c  +17.0c +11.56c
+  12-21 08:28Z KXSILVERD-26DEC2117  YES   42.75  38c  500.00  5.96c    0.5886  -0.267   13.5 | marked                             43c   +6.0c  +1.60c
+  12-21 09:30Z KXWTI-26DEC2118      YES   80.49  55c    7.01  7.41c    2.4175  -0.262   14.0 | marked                             49c   -4.5c  -9.52c  [ask size < 25]
+  12-21 14:05Z KXNATGASD-26DEC2117  NO    3.125  52c  506.01  7.44c    0.6647  +0.504    7.9 | marked                             51c   +1.0c  -4.52c
+  12-21 14:05Z KXWTI-26DEC2118      NO    81.99  62c  194.47  7.32c    0.5875  +0.215    9.4 | marked                             70c   +9.5c  +4.84c
+  12-21 14:36Z KXCOPPERD-26DEC2117  NO     5.48  48c  501.00  5.77c    1.9975  +0.114    7.4 | marked                             58c  +13.0c  +6.52c
+  12-21 14:36Z KXSILVERD-26DEC2117  NO    42.25  48c  500.00  4.41c    1.6272  +0.156    7.4 | marked                             64c  +17.0c +12.60c
+  12-21 16:08Z KXSILVERD-26DEC2117  YES   42.25  38c 1031.02  4.27c    1.6955  -0.116    5.9 | marked                             39c   +4.0c  -2.36c
+  12-21 16:39Z KXBRENTD-26DEC2117   YES      88  48c    0.01  8.64c    0.6569  -0.171    5.3 | marked                             50c   +5.0c  -1.52c  [ask size < 25]
+  12-21 17:10Z KXNATGASD-26DEC2117  NO     3.16  57c  500.00  5.15c    0.5989  +0.208    4.8 | marked                             53c   -2.0c  -7.48c
+  12-21 17:40Z KXWTI-26DEC2118      YES   81.49  36c 1004.00  4.50c    4.2885  -0.085    5.8 | marked                             26c   -8.5c -13.00c
+  12-21 18:42Z KXGOLDD-26DEC2117    YES    3618  65c  535.00  4.56c    1.2669  -0.043    3.3 | marked                             64c   +0.5c  -4.24c
+  12-21 18:42Z KXSILVERD-26DEC2117  YES      42  64c  525.01  7.82c    2.1316  -0.140    3.3 | marked                             72c  +10.5c  +4.92c
+  12-21 19:12Z KXGOLDD-26DEC2117    NO     3618  36c  238.00  6.52c    6.7667  +0.052    2.8 | marked                             48c  +13.0c  +8.60c
+  12-22 03:56Z KXSILVERD-26DEC2217  YES   41.75  50c    0.01  4.35c    0.7513  -0.213   18.1 | marked                             44c   -3.5c  -9.52c  [ask size < 25]
+  12-22 06:29Z KXSILVERD-26DEC2217  NO     41.5  40c  525.00  6.26c    2.4165  +0.292   15.5 | marked                             51c  +12.5c  +7.56c
+  12-22 08:32Z KXBRENTD-26DEC2217   YES      89  57c   22.01  8.37c    1.4770  -0.332   13.5 | marked                             51c   -2.5c  -9.48c  [ask size < 25]
+  12-22 08:32Z KXCOPPERD-26DEC2217  NO     5.42  35c  500.01  4.50c    2.3747  +0.122   13.5 | marked                             17c  -14.5c -20.60c
+  12-22 08:32Z KXWTI-26DEC2218      YES   82.49  46c   33.01  8.24c    1.4017  -0.321   15.0 | marked                             39c   -6.0c -10.44c
+  12-22 09:02Z KXBRENTD-26DEC2217   NO     89.5  66c  523.00  4.23c    5.7469  +0.175   13.0 | pending                              -       -       -
+  12-22 09:02Z KXWTI-26DEC2218      NO    81.99  45c  548.00  5.64c    2.5888  +0.209   14.5 | pending                              -       -       -
+
+  ALL skipped frames (every logged one) triggers  22 | marked  20 unmarked  0 pending 2 | ladders 10 | mid-to-mid (n=20) +3.45c | net/ct (n=20) -1.90c | win 8/20
+      ladder-clustered bootstrap 90% (seed 20261222, B=10000) of net/ct: [-6.55c, +1.22c] over 10 clusters  ** NOT TESTABLE: 10 ladder clusters < 12 **
+  skipped, one per ladder (own lockout) triggers  18 | marked  18 unmarked  0 pending 0 | ladders 10 | mid-to-mid (n=18) +2.78c | net/ct (n=18) -2.68c | win 6/18
+      ladder-clustered bootstrap 90% (seed 20261222, B=10000) of net/ct: [-7.40c, +0.82c] over 10 clusters  ** NOT TESTABLE: 10 ladder clusters < 12 **
+  mean MID reversion of every skipped frame: +3.45c (n=20, ladders 10); bootstrap 90% [-1.08c, +6.56c] ; kill-2 threshold is >= +1.00c
+  mean MID reversion, one per ladder: +2.78c (n=18)
+  skipped frames that sit inside a real position's lockout window (would not even be logged by a bot with that position open): 1
+
+  perp-share bins over ALL 31 frames that passed G7 (overlapping frames, no lockout, 25 lots, next-frame outcome; descriptive, bins chosen BEFORE looking):
+    share < 0 (perp moved against the ladder)                  n= 5 ladders= 4  mid-to-mid +1.60c (n=5)  net/ct -3.69c (n=5)
+    0 <= share < 0.5                                           n= 4 ladders= 3  mid-to-mid +3.33c (n=3)  net/ct -2.28c (n=3)
+    0.5 <= share < 1 (perp explains half to all)               n= 7 ladders= 5  mid-to-mid +2.50c (n=7)  net/ct -2.87c (n=7)
+    share >= 1 (perp moved MORE than the ladder, same way)     n=15 ladders= 8  mid-to-mid +3.96c (n=13)  net/ct -1.38c (n=13)
+
+====================================================================================================
+(4) CLUSTERS AND LADDER-CLUSTERED BOOTSTRAP
+====================================================================================================
+  triggers by ladder:
+    KXBRENTD-26DEC2117       1
+    KXGOLDD-26DEC2217        1
+    KXSILVERD-26DEC2117      2
+    KXSILVERD-26DEC2217      1
+    KXWTI-26DEC2118          2
+    KXWTI-26DEC2218          1
+  triggers by UTC date:
+    2026-12-20 1
+    2026-12-21 5
+    2026-12-22 2
+  triggers by series:
+    KXBRENTD   1
+    KXGOLDD    1
+    KXSILVERD  3
+    KXWTI      3
+  triggers by (UTC date, underlying): [(('2026-12-20', 'SILVER'), 1), (('2026-12-21', 'BRENT'), 1), (('2026-12-21', 'SILVER'), 1), (('2026-12-21', 'WTI'), 3), (('2026-12-22', 'GOLD'), 1), (('2026-12-22', 'SILVER'), 1)]
+  distinct ladders: 6   distinct UTC dates: 3   distinct underlyings: 4
+  net per contract       mean -2.606c  n=7  90% cluster bootstrap (seed 20261222, B=10000, resample ladders) [-8.07c, +2.54c] over 5 ladder clusters   ** NOT TESTABLE: n clusters < 12 **
+  mid-to-mid reversion   mean +2.857c  n=7  90% cluster bootstrap (seed 20261222, B=10000, resample ladders) [-2.36c, +7.86c] over 5 ladder clusters   ** NOT TESTABLE: n clusters < 12 **
+  leave-one-ladder-out mean net/ct:
+    drop KXBRENTD-26DEC2117     -> -4.03c (n=6)
+    drop KXSILVERD-26DEC2117    -> -4.10c (n=5)
+    drop KXSILVERD-26DEC2217    -> -0.15c (n=6)
+    drop KXWTI-26DEC2118        -> -1.10c (n=5)
+    drop KXWTI-26DEC2218        -> -3.65c (n=6)
+  kill-1 progress: entries needed 40 over >= 5 UTC days and >= 12 ladders; here 7 marked/8 entries, 3 UTC dates, 6 ladders
+
+====================================================================================================
+(5) OUT-OF-SAMPLE SPLIT at the earlier note's last frame (12-21 23:50Z)
+====================================================================================================
+  triggers on frames <= cutoff       triggers   6 | marked   6 unmarked  0 pending 0 | ladders  4 | mid-to-mid (n=6) +5.33c | net/ct (n=6) -0.15c | win 3/6
+      ladder-clustered bootstrap 90% (seed 20261222, B=10000) of net/ct: [-4.50c, +4.21c] over 4 clusters  ** NOT TESTABLE: 4 ladder clusters < 12 **
+  triggers on frames > cutoff (12-22) triggers   2 | marked   1 unmarked  0 pending 1 | ladders  2 | mid-to-mid (n=1) -12.00c | net/ct (n=1) -17.32c | win 0/1
+      ladder-clustered bootstrap 90% (seed 20261222, B=10000) of net/ct: n/a over 1 clusters  ** NOT TESTABLE: 1 ladder clusters < 12 **
+  skipped confirmed <= cutoff        triggers  15 | marked  15 unmarked  0 pending 0 | ladders  6 | mid-to-mid (n=15) +5.53c | net/ct (n=15) +0.30c | win 7/15
+  skipped confirmed > cutoff         triggers   7 | marked   5 unmarked  0 pending 2 | ladders  4 | mid-to-mid (n=5) -2.80c | net/ct (n=5) -8.50c | win 1/5
+  frames after cutoff: 18; ladder-frames after cutoff reaching G5 (d defined, >= 2 h, perp open): 107
+  perp-open frames after cutoff per underlying: {'GOLD': 18, 'SILVER': 18, 'WTI': 18, 'BRENT': 18, 'COPPER': 18, 'NG': 18}
+
+====================================================================================================
+(6) SECOND INPUT (LESSONS rule 1): perp MID/cs instead of perp REF/cs as S -- whole pipeline repeated (refit, b, d, share, overshoot)
+====================================================================================================
+
+  variant mid (S = (bid+ask)/2/cs) -- fit outcomes per ladder-frame (series x status)
+  count                              KXGOLDD   KXSILVERD       KXWTI    KXBRENTD   KXCOPPERD   KXNATGASD       TOTAL
+  ladder-frames                          135         133         220         136         126         126         876
+  status noanch                           12          11          47          10          35          13         128
+  status noS                               0           0           0           0           0           0           0
+  status nofit                             0           0           0           0           0           0           0
+  status ok                              123         122         173         126          91         113         748
+  converged at a box bound                 0           0           0           0           0           0           0
+  fit rms > 4c (earlier script drops)           0           0           0           0           0           1           1
+  ok but perp closed                       0           0          73          48          29          46         196
+  fit rms (cents) over converged fits: n=748  median 0.97  p90 1.90  max 62.00
+  fit failure = status nofit (no convergence): 0; no fit attempted: 128 (<5 anchors) + 0 (no S)
+
+  PRIMARY reading, S = perp MID -- cumulative ladder-FRAMES surviving each gate (ladders = distinct events with >= 1 surviving frame)
+  gate                                                       KXGOLDD     KXSILVERD         KXWTI      KXBRENTD     KXCOPPERD     KXNATGASD         TOTAL
+  G0 ladder-frame (>=1 two-sided greater rung)               135 (2)       133 (2)       220 (3)       136 (2)       126 (2)       126 (2)      876 (13)
+  G1 >= 5 anchors (mid 3-97c, spread <= 5c)                  123 (2)       122 (2)       173 (2)       126 (2)        91 (2)       113 (2)      748 (12)
+  G2 perp S available and fit converged                      123 (2)       122 (2)       173 (2)       126 (2)        91 (2)       113 (2)      748 (12)
+  G3 prev recorded frame, gap <= 2700 s, also fitted -> d defined       120 (2)       118 (2)       166 (2)       121 (2)        85 (2)       109 (2)      719 (12)
+  G4 >= 2.0 h to close                                       120 (2)       118 (2)       166 (2)       121 (2)        85 (2)       105 (2)      715 (12)
+  G5 perp open at k-1 and k                                  120 (2)       118 (2)        95 (2)        73 (2)        58 (2)        60 (2)      524 (12)
+  G6 ATM rung (mid 30-70c, spread <= 3c, bid size >= 25)       102 (2)       109 (2)        50 (2)        42 (2)        34 (2)        25 (2)      362 (12)
+  G7 overshoot >= 4.0c                                         4 (2)         9 (2)         8 (2)         3 (2)         2 (2)         4 (1)       30 (11)
+  G8 perp share < 0.5 (unconfirmed) -> SIGNAL                  1 (1)         3 (2)         3 (2)         1 (1)         0 (0)         1 (1)         9 (7)
+  G9 no open position on the ladder -> ENTRY                   1 (1)         3 (2)         3 (2)         1 (1)         0 (0)         1 (1)         9 (7)
+  (cell = ladder-frames (ladders); G8 row = unconfirmed under the reading in use.) Skipped perp-confirmed signals (passed G7, classed confirmed under the reading in use): 21 frames, 11 ladders. dc==0: 0
+
+  frame ts     event                side strike  ask   askSz ovrsht     share      d%  ttc_h | next-frame exit                    bid mid2mid  net/ct
+  12-20 22:59Z KXSILVERD-26DEC2117  YES   42.75  55c   40.00  5.48c   -1.0822  -0.319   23.0 | marked                             71c  +18.5c +12.76c
+  12-21 01:03Z KXSILVERD-26DEC2117  YES    43.5  49c 1025.00  5.23c   -6.5945  -0.296   20.9 | marked                             42c   -6.0c -10.48c
+  12-21 07:26Z KXWTI-26DEC2118      YES   80.49  52c  518.00  6.38c    0.2820  -0.253   16.1 | marked                             48c   -1.0c  -7.52c
+  12-21 14:36Z KXBRENTD-26DEC2117   YES    88.5  53c    0.01  4.57c   -0.0488  -0.121    7.4 | marked                             62c  +11.0c  +5.56c  [ask size < 25]
+  12-21 17:10Z KXNATGASD-26DEC2117  NO     3.16  57c  500.00  6.65c    0.4794  +0.269    4.8 | marked                             53c   -2.0c  -7.48c
+  12-21 17:10Z KXWTI-26DEC2118      NO    80.99  33c 1000.00 10.25c   -8.4061  +0.207    6.3 | marked                             29c   -2.0c  -7.04c
+  12-21 18:11Z KXWTI-26DEC2218      YES   80.99  57c    4.00  4.84c   -0.7900  -0.195   29.3 | marked                             64c   +9.5c  +3.64c  [ask size < 25]
+  12-22 07:30Z KXSILVERD-26DEC2217  YES    41.5  47c   40.00  6.62c   -3.6064  -0.298   14.5 | marked                             33c  -12.0c -17.32c
+  12-22 09:02Z KXGOLDD-26DEC2217    NO     3600  44c  524.00  5.19c    0.4373  +0.123   13.0 | pending                              -       -       -
+
+  S = ref (primary)                  triggers   8 | marked   7 unmarked  0 pending 1 | ladders  6 | mid-to-mid (n=7) +2.86c | net/ct (n=7) -2.61c | win 3/7
+      ladder-clustered bootstrap 90% (seed 20261222, B=10000) of net/ct: [-8.07c, +2.54c] over 5 clusters  ** NOT TESTABLE: 5 ladder clusters < 12 **
+  S = mid (second input)             triggers   9 | marked   8 unmarked  0 pending 1 | ladders  7 | mid-to-mid (n=8) +2.00c | net/ct (n=8) -3.48c | win 3/8
+      ladder-clustered bootstrap 90% (seed 20261222, B=10000) of net/ct: [-8.37c, +1.07c] over 6 clusters  ** NOT TESTABLE: 6 ladder clusters < 12 **
+  trigger set: ref-only 2, mid-only 3, both 6
+    ref-only 12-21 15:07Z KXBRENTD-26DEC2117   NO   over 4.23c share 0.478 net +5.92c
+    ref-only 12-21 16:39Z KXWTI-26DEC2118      YES  over 7.23c share 0.500 net -5.24c
+    mid-only 12-21 14:36Z KXBRENTD-26DEC2117   YES  over 4.57c share -0.049 net +5.56c
+    mid-only 12-21 17:10Z KXNATGASD-26DEC2117  NO   over 6.65c share 0.479 net -7.48c
+    mid-only 12-21 17:10Z KXWTI-26DEC2118      NO   over 10.25c share -8.406 net -7.04c
+  net/ct on the common set: ref-run -3.784c (n=5)
+  SIGN: ref mean net -2.606c ; mid mean net -3.485c -> same sign
+  ref/mid - 1, all ladder-frames: n=876 median -0.01224% min -1.3846% max +1.3904% (mean |.| 0.2964%)
+  ref/mid - 1, perp OPEN ladder-frames: n=641 median -0.01239% min -0.0807% max +0.7226% (mean |.| 0.0727%)
+  primary triggers within 0.05 of the 0.5 share threshold (fragile to the choice of S): 2 [('12-21 15:07Z', 'KXBRENTD-26DEC2117', 0.4781), ('12-21 16:39Z', 'KXWTI-26DEC2118', 0.4995)]
+
+====================================================================================================
+(7) FIRST POSSIBLE ENTRY AFTER A SEAT, GIVEN THE HISTORY THE ENGINE HOLDS
+====================================================================================================
+  config/fund.json tick.history_ticks = 48, slow_minutes = 30 (engine/runner.py: last 48 recorded snapshots with ts < now, plus the live frame appended)
+  => ctx.hist holds up to 48 prior recorded frames + the live frame = 49 frames (~24.0 h); the rule needs 2 frames (k-1, k).
+  => no warm-up: frame k-1 is the previous slow-tick snapshot, recorded whether or not the bot existed. engine/runner.py seats a bot BEFORE the strategy loop of the same tick,
+     so the first slow tick that includes the bot in roster can already fire on its first on_tick (needs only the perp open at k-1 and k, S at k-1 from ctx.perp_hist (24 h tape) or from the fit).
+  => earliest entry = the seat tick itself if that tick is a slow tick (fills stamped at tick start, ask read ~96 s later); otherwise the next slow tick, i.e. <= 30 min after seating.
+  caveats: (a) hist frames k-1 are the RECORDED (compacted) frames -- engine drops markets with vol24 == 0 -- while the live frame k is unfiltered; the census uses recorded frames for both.
+           (b) hist frames carry markets only; S at k-1 and the perp open flag at k-1 must come from ctx.perp_hist (tape rows have no open flag; the 30-min bars do).
+  empirical rate in this archive (primary reading): 8 entries over 113 slow frames = 0.071 per slow tick; per UTC date: [('2026-12-20', 1), ('2026-12-21', 5), ('2026-12-22', 2)]
+  distinct frames with >= 1 entry: 8 of 113 (7.1%)
+
+====================================================================================================
+(8) THE ONE ALTERNATIVE READING: the earlier script's perp classification (confirmed only if dS*d > 0 and |dS| >= 0.5|dc|, i.e. share in [0.5, 1)); everything else identical
+====================================================================================================
+
+  ALTERNATIVE reading (earlier-script perp classification), S = ref -- cumulative ladder-FRAMES surviving each gate (ladders = distinct events with >= 1 surviving frame)
+  gate                                                       KXGOLDD     KXSILVERD         KXWTI      KXBRENTD     KXCOPPERD     KXNATGASD         TOTAL
+  G0 ladder-frame (>=1 two-sided greater rung)               135 (2)       133 (2)       220 (3)       136 (2)       126 (2)       126 (2)      876 (13)
+  G1 >= 5 anchors (mid 3-97c, spread <= 5c)                  123 (2)       122 (2)       173 (2)       126 (2)        91 (2)       113 (2)      748 (12)
+  G2 perp S available and fit converged                      123 (2)       122 (2)       173 (2)       126 (2)        91 (2)       113 (2)      748 (12)
+  G3 prev recorded frame, gap <= 2700 s, also fitted -> d defined       120 (2)       118 (2)       166 (2)       121 (2)        85 (2)       109 (2)      719 (12)
+  G4 >= 2.0 h to close                                       120 (2)       118 (2)       166 (2)       121 (2)        85 (2)       105 (2)      715 (12)
+  G5 perp open at k-1 and k                                  120 (2)       118 (2)        95 (2)        73 (2)        58 (2)        60 (2)      524 (12)
+  G6 ATM rung (mid 30-70c, spread <= 3c, bid size >= 25)       102 (2)       109 (2)        50 (2)        42 (2)        34 (2)        25 (2)      362 (12)
+  G7 overshoot >= 4.0c                                         3 (2)        11 (2)         9 (2)         4 (2)         2 (2)         2 (1)       31 (11)
+  G8 perp share < 0.5 (unconfirmed) -> SIGNAL                  3 (2)         8 (2)         8 (2)         3 (2)         2 (2)         0 (0)       24 (10)
+  G9 no open position on the ladder -> ENTRY                   2 (2)         8 (2)         6 (2)         2 (2)         2 (2)         0 (0)       20 (10)
+  (cell = ladder-frames (ladders); G8 row = unconfirmed under the reading in use.) Skipped perp-confirmed signals (passed G7, classed confirmed under the reading in use): 7 frames, 5 ladders. dc==0: 0
+
+  frame ts     event                side strike  ask   askSz ovrsht     share      d%  ttc_h | next-frame exit                    bid mid2mid  net/ct
+  12-20 22:59Z KXSILVERD-26DEC2117  YES   42.75  55c   40.00  4.53c   -0.7156  -0.263   23.0 | marked                             71c  +18.5c +12.76c
+  12-21 01:03Z KXSILVERD-26DEC2117  YES    43.5  49c 1025.00  5.47c   -6.9466  -0.310   20.9 | marked                             42c   -6.0c -10.48c
+  12-21 07:26Z KXWTI-26DEC2118      YES   80.49  52c  518.00  6.38c    0.2820  -0.253   16.1 | marked                             48c   -1.0c  -7.52c
+  12-21 07:57Z KXSILVERD-26DEC2117  NO    42.75  47c  500.00  4.35c 2159.3583  +0.191   14.0 | marked                             62c  +17.0c +11.56c
+  12-21 09:30Z KXWTI-26DEC2118      YES   80.49  55c    7.01  7.41c    2.4175  -0.262   14.0 | marked                             49c   -4.5c  -9.52c  [ask size < 25]
+  12-21 14:36Z KXCOPPERD-26DEC2117  NO     5.48  48c  501.00  5.77c    1.9975  +0.114    7.4 | marked                             58c  +13.0c  +6.52c
+  12-21 14:36Z KXSILVERD-26DEC2117  NO    42.25  48c  500.00  4.41c    1.6272  +0.156    7.4 | marked                             64c  +17.0c +12.60c
+  12-21 15:07Z KXBRENTD-26DEC2117   NO       89  63c  523.01  4.23c    0.4781  +0.110    6.9 | marked                             72c  +11.0c  +5.92c
+  12-21 16:08Z KXSILVERD-26DEC2117  YES   42.25  38c 1031.02  4.27c    1.6955  -0.116    5.9 | marked                             39c   +4.0c  -2.36c
+  12-21 16:39Z KXWTI-26DEC2118      YES   81.49  36c  500.00  7.23c    0.4995  -0.160    6.8 | marked                             34c   +0.0c  -5.24c
+  12-21 17:40Z KXWTI-26DEC2118      YES   81.49  36c 1004.00  4.50c    4.2885  -0.085    5.8 | marked                             26c   -8.5c -13.00c
+  12-21 18:11Z KXWTI-26DEC2218      YES   80.99  57c    4.00  4.24c   -0.5645  -0.171   29.3 | marked                             64c   +9.5c  +3.64c  [ask size < 25]
+  12-21 18:42Z KXGOLDD-26DEC2117    YES    3618  65c  535.00  4.56c    1.2669  -0.043    3.3 | marked                             64c   +0.5c  -4.24c
+  12-21 18:42Z KXSILVERD-26DEC2117  YES      42  64c  525.01  7.82c    2.1316  -0.140    3.3 | marked                             72c  +10.5c  +4.92c
+  12-22 06:29Z KXSILVERD-26DEC2217  NO     41.5  40c  525.00  6.26c    2.4165  +0.292   15.5 | marked                             51c  +12.5c  +7.56c
+  12-22 07:30Z KXSILVERD-26DEC2217  YES    41.5  47c   40.00  6.49c   -3.5146  -0.292   14.5 | marked                             33c  -12.0c -17.32c
+  12-22 08:32Z KXBRENTD-26DEC2217   YES      89  57c   22.01  8.37c    1.4770  -0.332   13.5 | marked                             51c   -2.5c  -9.48c  [ask size < 25]
+  12-22 08:32Z KXCOPPERD-26DEC2217  NO     5.42  35c  500.01  4.50c    2.3747  +0.122   13.5 | marked                             17c  -14.5c -20.60c
+  12-22 08:32Z KXWTI-26DEC2218      YES   82.49  46c   33.01  8.24c    1.4017  -0.321   15.0 | marked                             39c   -6.0c -10.44c
+  12-22 09:02Z KXGOLDD-26DEC2217    NO     3600  44c  524.00  5.48c    0.4058  +0.130   13.0 | pending                              -       -       -
+
+  alt: triggers                      triggers  20 | marked  19 unmarked  0 pending 1 | ladders 10 | mid-to-mid (n=19) +3.08c | net/ct (n=19) -2.35c | win 8/19
+      ladder-clustered bootstrap 90% (seed 20261222, B=10000) of net/ct: [-7.60c, +1.90c] over 9 clusters  ** NOT TESTABLE: 9 ladder clusters < 12 **
+  alt: skipped confirmed             triggers   7 | marked   7 unmarked  0 pending 0 | ladders  5 | mid-to-mid (n=7) +2.50c | net/ct (n=7) -2.87c | win 2/7
+  alt: triggers on frames <= cutoff  triggers  14 | marked  14 unmarked  0 pending 0 | ladders  6 | mid-to-mid (n=14) +5.79c | net/ct (n=14) +0.40c | win 7/14
+      ladder-clustered bootstrap 90% (seed 20261222, B=10000) of net/ct: [-5.50c, +4.97c] over 6 clusters  ** NOT TESTABLE: 6 ladder clusters < 12 **
+  alt: triggers on frames > cutoff   triggers   6 | marked   5 unmarked  0 pending 1 | ladders  5 | mid-to-mid (n=5) -4.50c | net/ct (n=5) -10.06c | win 1/5
+  triggers by ladder:
+    KXBRENTD-26DEC2117       1
+    KXBRENTD-26DEC2217       1
+    KXCOPPERD-26DEC2117      1
+    KXCOPPERD-26DEC2217      1
+    KXGOLDD-26DEC2117        1
+    KXGOLDD-26DEC2217        1
+    KXSILVERD-26DEC2117      6
+    KXSILVERD-26DEC2217      2
+    KXWTI-26DEC2118          4
+    KXWTI-26DEC2218          2
+  triggers by UTC date:
+    2026-12-20 1
+    2026-12-21 13
+    2026-12-22 6
+  triggers by series:
+    KXBRENTD   2
+    KXCOPPERD  2
+    KXGOLDD    2
+    KXSILVERD  8
+    KXWTI      6
+  triggers by (UTC date, underlying): [(('2026-12-20', 'SILVER'), 1), (('2026-12-21', 'BRENT'), 1), (('2026-12-21', 'COPPER'), 1), (('2026-12-21', 'GOLD'), 1), (('2026-12-21', 'SILVER'), 5), (('2026-12-21', 'WTI'), 5), (('2026-12-22', 'BRENT'), 1), (('2026-12-22', 'COPPER'), 1), (('2026-12-22', 'GOLD'), 1), (('2026-12-22', 'SILVER'), 2), (('2026-12-22', 'WTI'), 1)]
+  distinct ladders: 10   distinct UTC dates: 3   distinct underlyings: 5
+  alt: mean MID reversion of the skipped (confirmed) frames: +2.50c (n=7)
+  alt-only signals are those with share >= 1 (perp moved MORE than the ladder, same direction; the ladder lagged the perp): 15 of 24 alt signals
+  trigger set vs primary: primary-only 0, alt-only 12, both 8
+
+END
