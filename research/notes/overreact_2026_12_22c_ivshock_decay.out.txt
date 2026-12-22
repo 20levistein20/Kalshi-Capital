@@ -1,0 +1,43 @@
+frame pairs 491 over 6 series; days ['12-20', '12-21', '12-22']
+(0) unconditional realised/implied frame variance mean z^2 = 0.616  (series: gold 0.53, silver 0.64, wti 0.64, brent 0.73, copper 0.79, natgas 0.43)
+(1) corr(dlnIV, |z|) = +0.045; slope +0.0038 per implied-sd of shock; n=491
+    |z| in [0,1): n=405 mean dlnIV -0.16%  (sd 4.55%)
+    |z| in [1,2): n= 76 mean dlnIV +0.03%  (sd 5.08%)
+    |z| in [2,99): n= 10 mean dlnIV +1.78%  (sd 3.89%)
+    shocks >=2 implied sd: 10 series-frames in 8 distinct frames; their dlnIV mean +1.78%
+(2) E[z^2_(t+k)] by lag k after a frame with |z_t|>=1 vs after |z_t|<1 (same series, consecutive frames only)
+    k=1: after shock n= 83 mean  0.93 | after calm n=388 mean  0.57 | excess +0.36
+    k=2: after shock n= 81 mean  0.97 | after calm n=370 mean  0.57 | excess +0.40
+    k=3: after shock n= 79 mean  0.95 | after calm n=352 mean  0.58 | excess +0.37
+    k=4: after shock n= 71 mean  0.78 | after calm n=344 mean  0.63 | excess +0.14
+    k=5: after shock n= 67 mean  0.87 | after calm n=333 mean  0.62 | excess +0.25
+    k=6: after shock n= 64 mean  0.81 | after calm n=322 mean  0.62 | excess +0.18
+    k=7: after shock n= 61 mean  0.67 | after calm n=311 mean  0.65 | excess +0.02
+    k=8: after shock n= 60 mean  0.99 | after calm n=298 mean  0.58 | excess +0.41
+    k=1 excess +0.36; (series,day)-block bootstrap 90% CI [+0.05, +0.67] over 15 blocks
+(3) calm baseline variance ratio b = 0.60; measured excess by lag (floored at 0): 0.36, 0.40, 0.37, 0.14, 0.25, 0.18
+    horizon-weighted ratio R(T) = b + sum_k excess_k / (2T)   (30-min frames, N = 2T frames)   and the long-vol wide-bracket gross per contract
+    T= 1 h: R=0.98  long wide bracket (+/-1 implied sd) gross  -0.4c per contract; wall 2.6c (spread 1.2 + fees 1.3, from LADDERFAIR-108) -> net  -3.0c
+    T= 2 h: R=0.92  long wide bracket (+/-1 implied sd) gross  -2.0c per contract; wall 2.6c (spread 1.2 + fees 1.3, from LADDERFAIR-108) -> net  -4.6c
+    T= 3 h: R=0.89  long wide bracket (+/-1 implied sd) gross  -2.9c per contract; wall 2.6c (spread 1.2 + fees 1.3, from LADDERFAIR-108) -> net  -5.5c
+    T= 4 h: R=0.87  long wide bracket (+/-1 implied sd) gross  -3.3c per contract; wall 2.6c (spread 1.2 + fees 1.3, from LADDERFAIR-108) -> net  -5.9c
+    T= 6 h: R=0.78  long wide bracket (+/-1 implied sd) gross  -5.9c per contract; wall 2.6c (spread 1.2 + fees 1.3, from LADDERFAIR-108) -> net  -8.5c
+    T= 8 h: R=0.74  long wide bracket (+/-1 implied sd) gross  -7.3c per contract; wall 2.6c (spread 1.2 + fees 1.3, from LADDERFAIR-108) -> net  -9.9c
+    T=12 h: R=0.69  long wide bracket (+/-1 implied sd) gross  -8.8c per contract; wall 2.6c (spread 1.2 + fees 1.3, from LADDERFAIR-108) -> net -11.4c
+    break-even ratio R* for a long wide bracket (gross = 2.6c): 1.114
+
+(4) robustness: post-shock mean z^2 over the next 1..4 frames (R_post4) and calm baseline, by variant
+    all                            after shock n= 71 R_post4 0.96 | calm n=344 0.59 | corr(dlnIV,|z|) +0.045
+    ex silver                      after shock n= 53 R_post4 0.82 | calm n=260 0.61 | corr(dlnIV,|z|) +0.070
+    ex metals (energy only)        after shock n= 25 R_post4 0.77 | calm n=130 0.66 | corr(dlnIV,|z|) +0.114
+    ex 22-24Z/00-01Z reopen zone   after shock n= 70 R_post4 0.96 | calm n=294 0.56 | corr(dlnIV,|z|) +0.059
+    T>=3h only                     after shock n= 70 R_post4 0.96 | calm n=329 0.59 | corr(dlnIV,|z|) +0.056
+(5) block bootstrap over (series, day) blocks, 4000 draws, R_post4 after |z|>=1 and the calm-vs-shock gap
+    R_post4 point 0.96; 90% CI [0.72, 1.20]; share of draws >= break-even 1.114: 0.145
+    gap (shock - calm) point +0.37; 90% CI [+0.12, +0.63]; share of draws <= 0: 0.001
+    SE of the gap with 15 series-day blocks ~ 0.15; MDE (alpha .05 two-sided, power .8) = 0.43; blocks needed for MDE 0.30: 32
+    shock series-frames 86; distinct (day, UTC hour) cells containing one: 29; days 3; series 6
+(6) sold wide bracket (+/-1 implied sd), gross = P_imp(out) - P_real(out), wall 2.6c:
+    calm baseline    R=0.59 gross +12.5c net  +9.9c
+    after >=1 shock  R=0.96 gross  +1.0c net  -1.6c
+    unconditional    R=0.62 gross +11.5c net  +8.9c

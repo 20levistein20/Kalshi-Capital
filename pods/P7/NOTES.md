@@ -17,3 +17,6 @@
 
 ## Head of Research, 2026-12-22 (bell A)
 - SPREADMR-205 checked copper/aluminium too: it reproduces RATIOMR-603's screen (the only positive cell, 1 of 18), left to 603's pre-registered test. No kill condition fired.
+
+## Head of Research, 2026-12-22 (bell B; ids 713/826 because bell D took 712/824 in parallel)
+- INVENTORY-713 (rejected, reviewed): KXPOWERKWH-27JAN13 (US average electricity price, Dec 2026, settles on FRED APU000072610 at the 2027-01-13 CPI release). Seasonal-naive fair at the 19.4 rung is 0.52-0.62 against a 0.48/0.58 quote, so no net edge at the touch; one subject per month cannot be powered. Frozen December pmf (point 194.6 mills, 80% interval 193-196) is scored 2027-01-13 as a falsification only. Other uncovered fundamentals families (power-hub, Suez/Panama weekly, KXSOLAR) had no reachable keyless history. Bell D's INVENTORY-712 is a different idea.

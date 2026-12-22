@@ -1,0 +1,105 @@
+series rows: 576  first (1979, 1)  last non-missing (2026, 11) = 194
+cross-check Oct/Nov/Dec 2005-2026 vs second fetch: mismatches = 0
+
+== 1. December minus November, mills (tenths of a cent), every year 1979-2025
+distribution of Dec-Nov (n=47): {-2: 1, -1: 5, 0: 28, 1: 10, 2: 3}
+  1979-2025 n=47 mean +0.19 sd 0.79  P(>=+1)=0.28 P(>=+2)=0.06 P(<=-1)=0.13 P(<=-2)=0.02
+  1996-2025 n=30 mean +0.17 sd 0.78  P(>=+1)=0.23 P(>=+2)=0.07 P(<=-1)=0.10 P(<=-2)=0.03
+  2006-2025 n=20 mean +0.35 sd 0.79  P(>=+1)=0.35 P(>=+2)=0.10 P(<=-1)=0.10 P(<=-2)=0.00
+  2016-2025 n=10 mean +0.60 sd 0.80  P(>=+1)=0.40 P(>=+2)=0.20 P(<=-1)=0.00 P(<=-2)=0.00
+last ten: [(2016, 2), (2017, 0), (2018, 1), (2019, 0), (2020, 0), (2021, 0), (2022, 2), (2023, 1), (2024, 0), (2025, 0)]
+
+== 2. walk-forward December forecasts, 2005-2025 (21 Decembers = 21 independent releases)
+year  nov  actual | persist seas10 yoy yoy3 mr | mr_beta
+2005  102  102 |    102  101.7  102.0  100.1  100.5 | -0.55
+2006  110  110 |    110  109.8  110.0  111.8  109.8 | -0.2
+2007  115  115 |    115  114.8  115.0  114.2  114.8 | -0.2
+2008  123  124 |    123    123  123.0  123.5  123.2 | -0.2
+2009  124  124 |    124  124.1  125.0  124.3  124.1 | -0.26
+2010  125  125 |    125  125.1  125.0  125.3  125.1 | -0.26
+2011  128  127 |    128  128.1  128.0  127.9  128.1 | -0.26
+2012  127  127 |    127    127  126.0  125.4  126.7 | -0.28
+2013  130  131 |    130    130  130.0  130.6  130.0 | -0.25
+2014  134  135 |    134  134.1  135.0  134.9  134.2 | -0.26
+2015  134  133 |    134  134.2  135.0  135.0  134.3 | -0.27
+2016  131  133 |    131  131.1  130.0  130.7  131.4 | -0.26
+2017  136  136 |    136  136.3  138.1  136.6  135.9 | -0.32
+2018  134  135 |    134  134.3  134.0  133.7  134.3 | -0.31
+2019  133  133 |    133  133.3  134.0  135.0  133.7 | -0.32
+2020  136  136 |    136  136.3  136.0  133.0  135.5 | -0.28
+2021  142  142 |    142  142.3  142.0  142.7  141.9 | -0.24
+2022  163  165 |    163  163.4  163.0  164.6  163.8 | -0.27
+2023  168  169 |    168  168.6  170.1  169.0  168.4 | -0.27
+2024  176  176 |    176  176.6  177.0  176.7  176.4 | -0.27
+2025  189  189 |    189  189.5  189.0  187.4   None | -0.28
+
+model      n   mean_err   sd_err   MAE    RMSE   P(|e|<=1)  P(e>=+1) P(e<=-1)
+persist    21    +0.33     0.78   0.52   0.85    0.90     0.33    0.10
+seas10     21    +0.16     0.78   0.62   0.80    0.81     0.19    0.10
+yoy        21    -0.01     1.20   0.87   1.20    0.67     0.24    0.29
+yoy3       21    +0.21     1.35   1.10   1.36    0.57     0.29    0.14
+mr         20    +0.30     0.76   0.66   0.82    0.75     0.15    0.10
+
+last five Decembers (2021-2025) abs error, mills:
+  persist  [0, 2, 1, 0, 0]
+  seas10   [-0.3, 1.6, 0.4, -0.6, -0.5]
+  yoy      [0.0, 2.0, -1.1, -1.0, 0.0]
+  yoy3     [-0.7, 0.4, 0.0, -0.7, 1.6]
+  mr       [0.1, 1.2, 0.6, -0.4, None]
+
+== 3. same one-step-ahead models for EVERY calendar month 2006-2026 (independent monthly releases)
+persist  n=249 mean +0.37 sd 2.42 MAE 1.63  P(|e|<=1)=0.62  P(|e|>=3)=0.225
+seas10   n=249 mean +0.10 sd 1.41 MAE 1.00  P(|e|<=1)=0.62  P(|e|>=3)=0.048
+yoy3     n=249 mean -0.10 sd 2.15 MAE 1.62  P(|e|<=1)=0.44  P(|e|>=3)=0.157
+seas10 by month: sd of one-step error (mills): {1: 1.96, 2: 0.89, 3: 1.32, 4: 1.55, 5: 1.29, 6: 1.8, 7: 1.48, 8: 0.98, 9: 0.9, 10: 1.56, 11: 1.53, 12: 0.8}
+seas10 December-target errors in the pooled set (n=20): sd 0.80, other-month sd 1.45
+
+== 4. December 2026 forecast, given Nov 2026 = 194, Oct 2026 = 190 (mills)
+seasonal-delta Dec-Nov used (trailing 10y mean): +0.60; fitted mean-reversion slope on last month's surprise: -0.28
+Nov-Oct 2026 = +4 vs seasonal Nov-Oct -1.50 -> surprise +5.50
+  persist  point 194.0 mills
+  seas10   point 194.6 mills
+  yoy      point 194.0 mills
+  yoy3     point 195.5 mills
+  mr       point 193.0 mills
+
+ladder mids and the model pmfs.  P(YES) = P(published value > strike).
+strike  bid/ask   mid  | seas10/Dec-only err (n | seas10/all-month err | yoy3/Dec-only err | yoy3/all-month err | persist/Dec-only err | mr/Dec-only err
+ 18.8  0.90/0.99  0.945 |                  1.000 |                  1.000 |                  1.000 |                  0.996 |                  1.000 |                  1.000  | normals 1.000 1.000
+ 19.0  0.89/0.99  0.940 |                  1.000 |                  0.996 |                  1.000 |                  0.972 |                  1.000 |                  1.000  | normals 1.000 1.000
+ 19.2  0.82/0.92  0.870 |                  1.000 |                  0.956 |                  1.000 |                  0.912 |                  1.000 |                  0.850  | normals 0.990 0.985
+ 19.4  0.48/0.58  0.530 |                  0.619 |                  0.586 |                  0.857 |                  0.731 |                  0.333 |                  0.100  | normals 0.544 0.767
+ 19.6  0.11/0.21  0.160 |                  0.048 |                  0.088 |                  0.286 |                  0.289 |                  0.000 |                  0.000  | normals 0.017 0.242
+ 19.8  0.01/0.11  0.060 |                  0.000 |                  0.024 |                  0.000 |                  0.072 |                  0.000 |                  0.000  | normals 0.000 0.017
+ 20.0  0.01/0.10  0.055 |                  0.000 |                  0.004 |                  0.000 |                  0.012 |                  0.000 |                  0.000  | normals 0.000 0.000
+
+market mid P(value > K):  {18.8: 0.945, 19.0: 0.94, 19.2: 0.87, 19.4: 0.53, 19.6: 0.16, 19.8: 0.06, 20.0: 0.055}
+market-implied bin masses from mids (cent bins): <=19.0: 0.06  19.1-19.2: 0.07  19.3-19.4: 0.34  19.5-19.6: 0.37  19.7-19.8: 0.10  >=19.9: 0.06
+market-implied mean of the published value (bin-midpoint approx): 19.46 cents; median sits between 19.4 and 19.6
+
+== 5. taker edge at the touch, net of the fee, 100 contracts (fee = ceil-to-cent of 0.07*C*P*(1-P), $)
+model fairs below are P(YES); BUY YES at ask needs fair-ask-fee/C>0; BUY NO at 1-bid needs (1-fair)-(1-bid)-fee/C>0
+strike | side  px   fee/ct | seas10/Dec-only  | seas10/all-month | yoy3/all-month e | mr/Dec-only err | persist/Dec-only
+ 18.8  | YES 0.99  0.001 |           +0.009 |           +0.009 |           +0.005 |           +0.009 |           +0.009
+ 18.8  | NO 0.10  0.006 |           -0.106 |           -0.106 |           -0.102 |           -0.106 |           -0.106
+ 19.0  | YES 0.99  0.001 |           +0.009 |           +0.005 |           -0.019 |           +0.009 |           +0.009
+ 19.0  | NO 0.11  0.007 |           -0.117 |           -0.113 |           -0.089 |           -0.117 |           -0.117
+ 19.2  | YES 0.92  0.005 |           +0.075 |           +0.031 |           -0.014 |           -0.075 |           +0.075
+ 19.2  | NO 0.18  0.010 |           -0.190 |           -0.146 |           -0.102 |           -0.040 |           -0.190
+ 19.4  | YES 0.58  0.017 |           +0.022 |           -0.011 |           +0.134 |           -0.497 |           -0.264
+ 19.4  | NO 0.52  0.018 |           -0.157 |           -0.124 |           -0.268 |           +0.362 |           +0.129
+ 19.6  | YES 0.21  0.012 |           -0.174 |           -0.133 |           +0.067 |           -0.222 |           -0.222
+ 19.6  | NO 0.89  0.007 |           +0.055 |           +0.015 |           -0.186 |           +0.103 |           +0.103
+ 19.8  | YES 0.11  0.007 |           -0.117 |           -0.093 |           -0.045 |           -0.117 |           -0.117
+ 19.8  | NO 0.99  0.001 |           +0.009 |           -0.015 |           -0.063 |           +0.009 |           +0.009
+ 20.0  | YES 0.10  0.006 |           -0.106 |           -0.102 |           -0.094 |           -0.106 |           -0.106
+ 20.0  | NO 0.99  0.001 |           +0.009 |           +0.005 |           -0.003 |           +0.009 |           +0.009
+
+== 6. power: how many dated releases can this ever be judged on?
+  true edge 0.05/contract, sd per binary settlement ~0.5, one-sided 5%, 80% power: n = 784 independent releases
+  true edge 0.10/contract, sd per binary settlement ~0.5, one-sided 5%, 80% power: n = 196 independent releases
+  true edge 0.15/contract, sd per binary settlement ~0.5, one-sided 5%, 80% power: n = 87 independent releases
+  true edge 0.20/contract, sd per binary settlement ~0.5, one-sided 5%, 80% power: n = 49 independent releases
+  The ladder is ONE subject per month (all strikes of one release), so the count of independent releases is the number of monthly
+  CPI average-price releases traded: at most 12 per year, and a month's ladder only counts once.
+  P(model beats market on a single release by luck) is computed in the idea file from the pmfs above.

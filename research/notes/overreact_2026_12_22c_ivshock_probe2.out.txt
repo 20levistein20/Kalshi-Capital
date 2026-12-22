@@ -1,0 +1,62 @@
+pairs 491  all: mean z^2 0.62  mean |z| 0.55  (correct IV: 1.00 / 0.80)
+  gold    n=114 mean z^2  0.53  mean|z| 0.50
+  silver  n=114 mean z^2  0.64  mean|z| 0.49
+  wti     n= 65 mean z^2  0.64  mean|z| 0.59
+  brent   n= 64 mean z^2  0.73  mean|z| 0.62
+  copper  n= 67 mean z^2  0.79  mean|z| 0.70
+  natgas  n= 67 mean z^2  0.43  mean|z| 0.47
+-- next-frame realised/implied conditional on this frame |z_t| (same series)
+|z_t| in [0,1): n_t=405  next-frame n=388  mean z^2_(t+1)  0.57  mean|z|_(t+1) 0.52  sign(z_t)*z_(t+1) mean  0.02
+|z_t| in [1,2): n_t= 76  next-frame n= 73  mean z^2_(t+1)  0.87  mean|z|_(t+1) 0.72  sign(z_t)*z_(t+1) mean  0.02
+|z_t| in [2,3): n_t=  8  next-frame n=  8  mean z^2_(t+1)  1.56  mean|z|_(t+1) 1.03  sign(z_t)*z_(t+1) mean -1.03
+|z_t| in [3,99): n_t=  2  next-frame n=  2  mean z^2_(t+1)  0.78  mean|z|_(t+1) 0.87  sign(z_t)*z_(t+1) mean -0.87
+-- forward 4-frame realised var / implied var (sum z^2 over t+1..t+4 / 4), by |z_t|
+|z_t| in [0,1): n=344 mean fwd z^2  0.59 median  0.36
+|z_t| in [1,2): n= 62 mean fwd z^2  0.91 median  0.75
+|z_t| in [2,99): n=  9 mean fwd z^2  1.30 median  1.02
+-- shocks |z_t|>=2 by series: n, next-frame mean z^2
+  gold    n=  1 mean z^2  3.41
+  silver  n=  5 mean z^2  1.74
+  wti     n=  1 mean z^2  1.06
+  brent   n=  1 mean z^2  0.50
+  copper  n=  2 mean z^2  0.20
+distinct 30-min frames containing a shock >=2 implied-sd in any series: 8 ; distinct hours 7
+
+-- realised/implied frame variance (mean z^2) by UTC hour of the frame END, pooled (excl. frames within 90 min of 22:00-23:00Z break)
+  00Z n= 28 mean z^2  0.38 median  0.06
+  01Z n= 22 mean z^2  1.45 median  0.67
+  02Z n= 28 mean z^2  0.72 median  0.22
+  03Z n= 28 mean z^2  0.88 median  0.35
+  04Z n= 28 mean z^2  0.68 median  0.12
+  05Z n= 28 mean z^2  0.62 median  0.18
+  06Z n= 28 mean z^2  1.21 median  0.48
+  07Z n= 22 mean z^2  0.33 median  0.10
+  08Z n= 28 mean z^2  1.33 median  0.25
+  09Z n= 22 mean z^2  0.81 median  0.36
+  10Z n= 28 mean z^2  0.29 median  0.10
+  11Z n= 22 mean z^2  0.27 median  0.06
+  12Z n= 16 mean z^2  0.30 median  0.09
+  13Z n= 16 mean z^2  0.32 median  0.22
+  14Z n= 16 mean z^2  0.71 median  0.17
+  15Z n= 16 mean z^2  0.44 median  0.10
+  16Z n= 16 mean z^2  0.45 median  0.18
+  17Z n= 16 mean z^2  0.29 median  0.22
+  18Z n= 16 mean z^2  0.65 median  0.29
+  19Z n= 15 mean z^2  0.22 median  0.07
+  20Z n= 13 mean z^2  0.16 median  0.04
+  21Z n= 14 mean z^2  0.13 median  0.05
+  22Z n= 12 mean z^2  0.07 median  0.06
+  23Z n= 13 mean z^2  0.73 median  0.22
+-- by session blocks, by series group
+  Asia 00-07Z    all n=190  0.83 | metals n=109  1.03 | energy n= 81  0.55
+  EU 07-12Z      all n=122  0.63 | metals n= 71  0.40 | energy n= 51  0.94
+  US 12-17Z      all n= 80  0.45 | metals n= 50  0.42 | energy n= 30  0.50
+  late 17-22Z    all n= 74  0.30 | metals n= 47  0.30 | energy n= 27  0.31
+  reopen 22-24Z  all n= 25  0.41 | metals n= 18  0.51 | energy n=  7  0.16
+
+-- REMAINING-HORIZON test: standardised move to the settle, (ln P_settle - ln P_t)/(w_t/c_t), conditional on a shock in the last 2 frames
+   P_settle = perp ref at the last open frame within 35 min before the settle clock of the same event (perp proxy, NOT the ladder settle price)
+observations 126 clusters (series-events with a final frame) 6
+calm  max|z|<1       n=  87 clusters= 6  mean z^2 (realised/implied var to settle)  0.37  median  0.16
+mid   1<=max|z|<2    n=  39 clusters= 6  mean z^2 (realised/implied var to settle)  0.36  median  0.29
+shock max|z|>=1      n=  39 clusters= 6  mean z^2 (realised/implied var to settle)  0.36  median  0.29
