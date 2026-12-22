@@ -1,0 +1,66 @@
+fee self-check vs engine/fees.py mismatches: 0
+frames in ledger: 105  usable (ok): 105  first 2026-12-19/2336  last 2026-12-22/0457
+strike-type inventory (type, has_floor, has_cap): n series, n market-frames
+   ('between', True, True) series 1 market-frames 328
+   ('greater', True, False) series 49 market-frames 37066
+   ('greater_or_equal', True, False) series 1 market-frames 499
+   ('less', False, True) series 15 market-frames 2678
+   (None, False, False) series 56 market-frames 19084
+series with bucket strikes (floor AND cap set): ['KXWTIW']
+events mixing bucket (between) with threshold (greater/greater_or_equal/less) strikes: 0
+events containing bucket strikes: ['K:KXWTIW-26DEC2414']
+   roster of K:KXWTIW-26DEC2414 ['B76.50', 'B79.50', 'B80.50', 'B81.50', 'B82.50'] frames seen 105
+WTI-underlying events and close times (frames seen):
+   ('KXWTI', 'K:KXWTI-26DEC2118', '2026-12-21 23:30Z') 94
+   ('KXWTI', 'K:KXWTI-26DEC2218', '2026-12-22 23:30Z') 105
+   ('KXWTI', 'K:KXWTI-26DEC2318', '2026-12-23 23:30Z') 8
+   ('KXWTIW', 'K:KXWTIW-26DEC2414', '2026-12-24 19:30Z') 105
+   ('KXWTIDIRY', 'K:KXWTIDIRY-26DEC31H1430', '2026-12-31 19:30Z') 105
+
+H1 bucket-vs-threshold: (bucket, T_a, T_b) triples found in any frame: within event 0  within (und, close) 0  bucket-market-frame checks 656
+H1 gross-positive bundle observations: 0  passing hits: 0
+
+H2 exclusive (mx==1) events seen live: 141  event-frames: 4405
+   by family (series prefix): events live | events whose observed roster == declared size | event-frames live | COMPLETE event-frames | events with >=1 complete frame | min sum(ask) | max sum(bid) over complete frames
+     KXAAAGASCD*        declared 5    events 135 | full roster 131 | event-frames 3891 | complete  963 | events w/ complete  79 | min sum(ask) 0.970 | max sum(bid) 1.040
+     KXGOLDVSSILVER     declared 2    events   1 | full roster   1 | event-frames   62 | complete   62 | events w/ complete   1 | min sum(ask) 1.020 | max sum(bid) 1.000
+     KXHORMUZGASCOMBO   declared None events   1 | full roster   0 | event-frames   46 | complete    0 | events w/ complete   0 | min sum(ask) n/a | max sum(bid) n/a
+     KXHORMUZMAX        declared 7    events   2 | full roster   1 | event-frames  196 | complete  105 | events w/ complete   1 | min sum(ask) 1.060 | max sum(bid) 1.040
+     KXWTIVSBRENT       declared 2    events   1 | full roster   1 | event-frames  105 | complete  105 | events w/ complete   1 | min sum(ask) 1.000 | max sum(bid) 1.000
+     KXWTIW             declared None events   1 | full roster   0 | event-frames  105 | complete    0 | events w/ complete   0 | min sum(ask) n/a | max sum(bid) n/a
+   COMPLETE (event, frame) sets total: 1235  distinct events with >=1 complete frame: 82
+   KXWTIW frames by number of bucket markets present (roster 5; true ladder is wider and has tails, none in ledger): {2: 4, 3: 84, 4: 17}  adjacent bucket pairs 223 contiguous 126
+   H2 gross-positive complete-set observations: BUY(sum ask<1) 3  SELL(sum bid>1) 64
+
+=== RESULTS ===
+H1 bucket-vs-threshold: gross-positive 0 | executable (N>=1) 0 | net>0 after fees 0 | net>0 with N>=10: 0
+   distinct (event, frame) clusters among N>=10 net>0: 0 ; distinct events: 0
+   largest single-frame net $ among executable hits (all negative): n/a (no executable gross-positive hit)
+H2 complete exclusive sets: gross-positive 67 | executable (N>=1) 56 | net>0 after fees 0 | net>0 with N>=10: 0
+   distinct (event, frame) clusters among N>=10 net>0: 0 ; distinct events: 0
+   largest single-frame net $ among executable hits (all negative): -0.06
+   largest single-frame GROSS $ before fees: 4.0000
+   H2 hit tuple = (frame, event, side, N lots, gross per lot, net $ after fees (None if N=0), gross $ before fees)
+   h2 BUY hit ('2026-12-20/2229', 'K:KXAAAGASCDNV-26DEC21', 'BUY', 0, 0.03, None, 0.0)
+   h2 BUY hit ('2026-12-20/2330', 'K:KXAAAGASCDID-26DEC21', 'BUY', 0, 0.01, None, 0.0)
+   h2 BUY hit ('2026-12-21/2350', 'K:KXAAAGASCDMO-26DEC22', 'BUY', 5, 0.01, -0.21, 0.05)
+   H2 SELL hits executable: 55  by event: {'K:KXHORMUZMAX-26DEC20': 53, 'K:KXAAAGASCDCO-26DEC22': 1, 'K:KXAAAGASCDIA-26DEC22': 1}
+   H2 SELL best gross $ (before fees): 4.0000 ; best net $: -0.0600 ; hit at max N: ('2026-12-21/1102', 'K:KXHORMUZMAX-26DEC20', 'SELL', 100, 0.04, -0.64, 4.0)
+
+SUPPLEMENTARY (not in the pass bar): SELL on all two-sided markets of an exclusive event (no completeness needed)
+   event-frames with >=2 two-sided exclusive markets: 3890  sum(bid)>1 gross-positive: 64
+SUPP sell-subset: gross-positive 64 | executable (N>=1) 55 | net>0 after fees 0 | net>0 with N>=10: 0
+   distinct (event, frame) clusters among N>=10 net>0: 0 ; distinct events: 0
+   largest single-frame net $ among executable hits (all negative): -0.06
+   largest single-frame GROSS $ before fees: 4.0000
+   K:KXAAAGASCDAZ-26DEC21       gross-pos frames 1, executable 0, best net n/a, max N 0, n distinct (set size) [5]
+   K:KXAAAGASCDCO-26DEC22       gross-pos frames 1, executable 1, best net -0.0800, max N 2, n distinct (set size) [5]
+   K:KXAAAGASCDGA-26DEC20       gross-pos frames 1, executable 0, best net n/a, max N 0, n distinct (set size) [5]
+   K:KXAAAGASCDIA-26DEC22       gross-pos frames 1, executable 1, best net -0.1400, max N 3, n distinct (set size) [5]
+   K:KXAAAGASCDKY-26DEC22       gross-pos frames 2, executable 0, best net n/a, max N 0, n distinct (set size) [5]
+   K:KXAAAGASCDOK-26DEC21       gross-pos frames 4, executable 0, best net n/a, max N 0, n distinct (set size) [5]
+   K:KXAAAGASCDSD-26DEC22       gross-pos frames 1, executable 0, best net n/a, max N 0, n distinct (set size) [5]
+   K:KXHORMUZMAX-26DEC20        gross-pos frames 53, executable 53, best net -0.0600, max N 100, n distinct (set size) [7]
+
+PASS BAR (H1+H2): clusters 0 (need >=3), events 0 (need >=2)
+VERDICT: NULL (pass bar not met)
