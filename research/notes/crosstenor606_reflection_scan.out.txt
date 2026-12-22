@@ -1,0 +1,52 @@
+frames read: 111 | (frame, path-market) rows with a ladder fit: 375 | exact-strike package rows: 194
+
+== 1. touch mid vs reflection fair from the same-frame terminal ladder (dev = mid - fair, cents)
+market                                n     mid    fair dev_med dev_p10 dev_p90    spr    vol
+KXBRENTHIGHM-31DEC26-T90             84   0.663   0.731    -7.3    -9.6    -2.7  0.090  0.060
+KXBRENTHIGHM-31DEC26-T92             47   0.488   0.489     0.2    -2.9     1.9  0.080  0.064
+KXBRENTHIGHM-31DEC26-T94              7   0.259   0.322    -6.3    -6.9    -5.9  0.100  0.067
+KXBRENTLOWM-31DEC26-T80               5   0.160   0.082     7.7     6.7     8.7  0.090  0.073
+KXCOPPERLOWM-31DEC26-T5              13   0.090   0.089     0.1     0.1     0.1  0.100  0.080
+KXCOPPERLOWM-31DEC26-T5P2            19   0.330   0.252    10.6     1.2    10.9  0.100  0.072
+KXGOLDHIGHM-31DEC26-T3850            57   0.243   0.209     3.7     0.8     6.7  0.100  0.072
+KXGOLDHIGHM-31DEC26-T3900            37   0.202   0.170     2.9     1.6     5.8  0.100  0.058
+KXGOLDLOWM-31DEC26-T3600             80   0.790   0.737     6.7     3.5     8.4  0.100  0.039
+KXNATGASLOWM-31DEC26-T2P8            26   0.197   0.324   -12.5   -16.6    -6.2  0.100  0.103
+
+== 2. executable edge of crossing the touch book (one side, model-free fair from ladder), per contract, 10 lots, taker fee
+buy YES at ask   n=375  mean -0.062  best +0.110  frames>0: 88  >=1c: 77  >=3c: 36
+buy NO at na     n=375  mean -0.063  best +0.081  frames>0: 87  >=1c: 47  >=3c: 18
+best 8 (frame ts, id, bid/ask, fair, ey, en):
+  1797885894 KXNATGASLOWM-31DEC26-T2P8          0.140/0.240 fair 0.363 ey +0.110 en -0.232
+  1797882206 KXNATGASLOWM-31DEC26-T2P8          0.140/0.240 fair 0.358 ey +0.105 en -0.227
+  1797893359 KXNATGASLOWM-31DEC26-T2P8          0.140/0.240 fair 0.356 ey +0.103 en -0.225
+  1797889632 KXNATGASLOWM-31DEC26-T2P8          0.140/0.240 fair 0.354 ey +0.101 en -0.223
+  1797884047 KXNATGASLOWM-31DEC26-T2P8          0.140/0.240 fair 0.353 ey +0.100 en -0.222
+  1797887766 KXNATGASLOWM-31DEC26-T2P8          0.140/0.240 fair 0.353 ey +0.100 en -0.222
+  1797891480 KXNATGASLOWM-31DEC26-T2P8          0.140/0.240 fair 0.345 ey +0.092 en -0.214
+  1797880367 KXNATGASLOWM-31DEC26-T2P8          0.140/0.240 fair 0.344 ey +0.091 en -0.213
+distinct (market) with any frame net>0: ['K:KXBRENTHIGHM-31DEC26-T90', 'K:KXBRENTHIGHM-31DEC26-T94', 'K:KXBRENTLOWM-31DEC26-T80', 'K:KXCOPPERLOWM-31DEC26-T5P2', 'K:KXGOLDHIGHM-31DEC26-T3850', 'K:KXGOLDHIGHM-31DEC26-T3900', 'K:KXGOLDLOWM-31DEC26-T3600', 'K:KXNATGASLOWM-31DEC26-T2P8']
+
+== 3. same-strike two-leg package, model-free in vol and spot (A: NO touch + 2 same-side terminal, fair cost 1; B: YES touch + 2 opposite terminal, fair 2)
+A gross  n=194 mean -0.105 median -0.110 best +0.030 >0 in 6 frames
+A net    n=194 mean -0.145 median -0.160 best +0.015 >0 in 3 frames
+B gross  n=194 mean -0.044 median -0.040 best +0.080 >0 in 47 frames
+B net    n=194 mean -0.083 median -0.086 best +0.048 >0 in 18 frames
+  ('KXBRENTHIGHM-31DEC26-T90', 'KXBRENTMON-26DEC3117-T89.99')            n= 83  A net mean -0.178 best -0.077 | B net mean -0.064 best +0.002 | touch mid 0.663 term mid 0.359
+  ('KXBRENTHIGHM-31DEC26-T92', 'KXBRENTMON-26DEC3117-T91.99')            n= 47  A net mean -0.103 best -0.074 | B net mean -0.120 best -0.094 | touch mid 0.488 term mid 0.239
+  ('KXBRENTHIGHM-31DEC26-T94', 'KXBRENTMON-26DEC3117-T93.99')            n=  7  A net mean -0.163 best -0.153 | B net mean -0.058 best -0.043 | touch mid 0.259 term mid 0.156
+  ('KXBRENTLOWM-31DEC26-T80', 'KXBRENTMON-26DEC3117-T79.99')             n=  5  A net mean -0.007 best +0.015 | B net mean -0.164 best -0.157 | touch mid 0.160 term mid 0.959
+  ('KXGOLDHIGHM-31DEC26-T3850', 'KXGOLDMON-26DEC3117-T3846.99')          n= 26  A net mean -0.059 best -0.015 | B net mean -0.159 best -0.121 | touch mid 0.204 term mid 0.077
+  ('KXNATGASLOWM-31DEC26-T2P8', 'KXNATGASMON-26DEC3117-T2.799')          n= 26  A net mean -0.225 best -0.135 | B net mean +0.009 best +0.048 | touch mid 0.197 term mid 0.843
+
+== 4. does the deviation mean-revert? next frame 25-40 min later: regress d(touch mid) on (fair - mid)
+pairs 350  beta (d mid per unit of (fair-mid)) +0.031  corr +0.107  mean |fair-mid| 0.057  mean |d mid| 0.006
+pairs with |fair-mid| >= 5c: 192, of which next-frame mid moved toward the fair: 32 (17%); mean move toward fair +0.001
+
+== 5. ratio fair_touch / fair_terminal (reflection says about 2 far from the money, falling toward 1 as S -> K); market ratio = touch mid / ladder-interpolated P
+BRENT HIGH   n=138  market ratio median 1.87 p25 1.82 p75 2.01
+BRENT LOW    n=  5  market ratio median 3.82 p25 3.80 p75 3.82
+COPPER LOW   n= 32  market ratio median 2.07 p25 2.00 p75 2.89
+GOLD HIGH    n= 94  market ratio median 2.38 p25 2.28 p75 2.52
+GOLD LOW     n= 80  market ratio median 2.17 p25 2.10 p75 2.19
+NATGAS LOW   n= 26  market ratio median 1.20 p25 1.07 p75 1.25

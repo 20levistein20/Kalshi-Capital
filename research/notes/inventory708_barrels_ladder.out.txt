@@ -1,0 +1,114 @@
+==============================================================================
+1. LEDGER: data/snaps frames of KXBARRELS-26 (engine recorder, read only)
+frames in data/snaps: 111  (2026-12-19/2336.json.gz .. 2026-12-22/0802.json.gz)
+  K:KXBARRELS-26-14.00     frames  78 of 111  first 12-19 23:36Z bid/ask 0.83/0.86  last 12-21 15:07Z bid/ask 0.85/0.89 vol24 32.5  fee flag ['k', 1.0, 0]
+  K:KXBARRELS-26-14.10     frames 103 of 111  first 12-19 23:36Z bid/ask 0.37/0.41  last 12-22 08:02Z bid/ask 0.41/0.45 vol24 249.0  fee flag ['k', 1.0, 0]
+  K:KXBARRELS-26-14.25     frames  46 of 111  first 12-20 11:18Z bid/ask 0.06/0.09  last 12-21 10:31Z bid/ask 0.07/0.09 vol24 10.4  fee flag ['k', 1.0, 0]
+  K:KXBARRELS-26-14.40     frames  31 of 111  first 12-21 16:39Z bid/ask 0.02/0.04  last 12-22 08:02Z bid/ask 0.02/0.04 vol24 128.6  fee flag ['k', 1.0, 0]
+  maker fee flag (3rd element of fee) is 0 on every KXBARRELS row -> a post-only order pays no fee
+  quoted spread over all recorded rows: median 0.040 max 0.060
+==============================================================================
+2. LIVE QUOTES, connector get_market / get_market_orderbook, 2026-12-22T08:10-08:2xZ
+  >= 14.00  YES bid 0.86 / ask 0.88  mid 0.870  (NO ask = 1 - YES bid = 0.14)
+  >= 14.10  YES bid 0.41 / ask 0.45  mid 0.430  (NO ask = 1 - YES bid = 0.59)
+  >= 14.25  YES bid 0.07 / ask 0.08  mid 0.075  (NO ask = 1 - YES bid = 0.93)
+  >= 14.40  YES bid 0.02 / ask 0.04  mid 0.030  (NO ask = 1 - YES bid = 0.98)
+
+  ladder-implied normal from the 14.00 and 14.10 mids: centre 14.0865 sd 0.0768 M bpd
+  that normal gives P(>= 14.25) = 0.0166; the book mid is 0.075 -> wing priced 4.5x the body's own normal
+  that normal gives P(>= 14.40) = 0.0000; the book mid is 0.030 -> wing priced 1359.3x the body's own normal
+==============================================================================
+3. EVIDENCE ON THE SETTLING NUMBER (EIA PSM, series MCRFPUS2, October 2026 first print)
+  PSM first prints (M bpd): Jun-26 13.840, Jul-26 13.950, Aug-26 13.965, Sep-26 13.991
+  first print minus the prior month AS SHOWN IN THAT RELEASE (kb/d): Jul +110, Aug +19, Sep +20
+  next-release revision of a first print (kb/d): Jul -4, Aug +6  (n = 2; Oct-25: first print 13.87 on 2025-12-31, shown as 13.995 in the 2026-11-30 story)
+  mean step 50 kb/d, if Oct = Sep + mean step: 14.041
+  ... needed for >= 14.00: +9 kb/d over Sep as printed; for >= 14.10: +109; for >= 14.25: +259
+  record month ever printed/revised: 13.995 (Oct-25, boereport 2026-11-30): 14.00 would be a new all-time monthly high
+
+  EIA weekly domestic production estimates I opened (M bpd): 2026-08-28 13.860, 2026-09-04 13.950, 2026-10-23 13.990, 2026-10-30 14.000, 2026-11-13 14.032, 2026-11-20 14.065, 2026-12-04 14.215, 2026-12-11 14.202
+  weekly series is NOT the settlement series (Kalshi settlement source = EIA monthly MCRFPUS2).
+  newsquawk's 'prev 14,088' for the Dec-11 week conflicts with the WPSR table's 14,215: not used.
+  weekly-minus-PSM gaps I can form (pre-re-benchmark weekly vs the PSM first print of that month, kb/d):
+    Aug-26: weekly 13.86 (w/e Aug 28) vs PSM 13.965 -> PSM above weekly by +105 (the Sep-10 STEO then raised the weekly by 85)
+    Oct-25: a 2025-10-29 boereport headline says weekly 'record 13.6'; only the search-result title was seen, the page
+            was NOT opened, so it is not used (it would suggest PSM first print 13.87 above weekly by ~270).
+    n = 1 usable gap: sign says the weekly under-read once; size and persistence unknown.
+  STEO Dec-2026 (eia.gov dec26.pdf Table 4a): 3Q26 13.97, 4Q26 14.05, 2026 13.87.
+  oilpriceapi.com (third-party, not EIA) lists STEO monthly history Sep 13.99, Oct 13.83, Nov 14.11;
+  implied Dec = 3*14.05 - 13.83 - 14.11 = 14.21 -> consistent with the weekly 14.2 level in Dec: internal check passes
+==============================================================================
+4. SCENARIO FAIRS for P(Oct-26 first print >= K).  Centres are NOT estimated weights: each is one
+   public indicator; sd is a grid because the series of comparable gaps has n <= 3.
+   centre                                           sd   P>=14.00  P>=14.10  P>=14.25  P>=14.40
+   A  STEO Dec Oct estimate (13.83)               0.06   0.002   0.000   0.000   0.000
+   A  STEO Dec Oct estimate (13.83)               0.10   0.045   0.003   0.000   0.000
+   A  STEO Dec Oct estimate (13.83)               0.15   0.129   0.036   0.003   0.000
+   B  Sep persistence + mean step (13.991+0.050)  0.06   0.751   0.161   0.000   0.000
+   B  Sep persistence + mean step (13.991+0.050)  0.10   0.658   0.276   0.018   0.000
+   B  Sep persistence + mean step (13.991+0.050)  0.15   0.607   0.346   0.081   0.008
+   C  weekly w/e Oct 30 (14.00), no gap           0.06   0.500   0.048   0.000   0.000
+   C  weekly w/e Oct 30 (14.00), no gap           0.10   0.500   0.159   0.006   0.000
+   C  weekly w/e Oct 30 (14.00), no gap           0.15   0.500   0.252   0.048   0.004
+   D  weekly 14.00 + Aug-26 gap +105 (ladder-like) 0.06   0.960   0.533   0.008   0.000
+   D  weekly 14.00 + Aug-26 gap +105 (ladder-like) 0.10   0.853   0.520   0.074   0.002
+   D  weekly 14.00 + Aug-26 gap +105 (ladder-like) 0.15   0.758   0.513   0.167   0.025
+   book mid                                               0.870   0.430   0.075   0.030
+==============================================================================
+5. EDGE OF THE SHORT-YES SIDE (buy NO) AT THE ACTUAL BOOK, taker, series fee quadratic m=1.0
+
+  NO on >= 14.10, 100 lots: avg price 0.5999, fee 0.0170/lot (sum of per-level ceil), all-in 0.6169 -> breakeven P(YES) = 0.3831
+     fills: 15@0.59, 71@0.60, 14@0.61
+     scenario              sd    P(YES)   EV/lot (NO)
+     A  STEO Dec Oct estimate (13.83)             0.10  0.003   +0.380
+     B  Sep persistence + mean step (13.991+0.050 0.10  0.276   +0.107
+     C  weekly w/e Oct 30 (14.00), no gap         0.10  0.159   +0.224
+     D  weekly 14.00 + Aug-26 gap +105 (ladder-li 0.10  0.520   -0.137
+     equal weight of A-D at sd 0.10: P(YES) 0.240 -> EV +0.143/lot (weights are NOT measured)
+     over all 12 centre x sd cells: EV range -0.150 .. +0.383; cells with EV < 0: 3 of 12
+
+  NO on >= 14.00, 100 lots: avg price 0.1698, fee 0.0102/lot (sum of per-level ceil), all-in 0.1800 -> breakeven P(YES) = 0.8200
+     fills: 5@0.14, 8@0.15, 10@0.16, 38@0.17, 39@0.18
+     scenario              sd    P(YES)   EV/lot (NO)
+     A  STEO Dec Oct estimate (13.83)             0.10  0.045   +0.775
+     B  Sep persistence + mean step (13.991+0.050 0.10  0.658   +0.162
+     C  weekly w/e Oct 30 (14.00), no gap         0.10  0.500   +0.320
+     D  weekly 14.00 + Aug-26 gap +105 (ladder-li 0.10  0.853   -0.033
+     equal weight of A-D at sd 0.10: P(YES) 0.514 -> EV +0.306/lot (weights are NOT measured)
+     over all 12 centre x sd cells: EV range -0.140 .. +0.818; cells with EV < 0: 2 of 12
+
+  NO on >= 14.25, 100 lots: avg price 0.9400, fee 0.0040/lot (sum of per-level ceil), all-in 0.9440 -> breakeven P(YES) = 0.0560
+     fills: 100@0.94
+     scenario              sd    P(YES)   EV/lot (NO)
+     A  STEO Dec Oct estimate (13.83)             0.10  0.000   +0.056
+     B  Sep persistence + mean step (13.991+0.050 0.10  0.018   +0.038
+     C  weekly w/e Oct 30 (14.00), no gap         0.10  0.006   +0.050
+     D  weekly 14.00 + Aug-26 gap +105 (ladder-li 0.10  0.074   -0.018
+     equal weight of A-D at sd 0.10: P(YES) 0.024 -> EV +0.032/lot (weights are NOT measured)
+     over all 12 centre x sd cells: EV range -0.111 .. +0.056; cells with EV < 0: 3 of 12
+
+  Rule-reading risk (contract PDF kalshi-public-docs .../contract_terms/BARRELS.pdf was blocked):
+   if the weekly estimate counted, 14.00 and 14.10 would already have resolved YES (weekly 14.202-14.215)
+   and a NO there loses everything.  Haircut shown for the 14.10 NO at several rule-risk levels h:
+   rule risk 0.00: P(YES) 0.240 -> EV +0.143/lot
+   rule risk 0.05: P(YES) 0.278 -> EV +0.105/lot
+   rule risk 0.10: P(YES) 0.316 -> EV +0.067/lot
+   rule risk 0.20: P(YES) 0.392 -> EV -0.009/lot
+   breakeven P(YES) at the touch: 0.383.  Rule risk alone that kills the equal-weight edge: h* = 0.189
+
+  Post-only NO bid at 0.57 (YES offer at 0.43, inside the 0.41/0.45 spread): fee 0 (maker flag 0).
+   breakeven P(YES) 0.430; a fill needs a taker to lift 0.43 YES, i.e. the same weekly-headline buyer.
+==============================================================================
+6. MARK-TO-BID RISK (LESSONS P8-03: the bot ladder runs on bid marks, not on settlement)
+  NO bid now = 1 - YES ask 0.45 = 0.55 (cost basis ~0.60): mark at once -5c/lot (spread)
+  YES bid 0.41 (unchanged): NO mark 0.55, vs cost 0.60 = -8% of cost
+  YES bid 0.55 (after a weekly print of ~14.25 (YES mid to .55)): NO mark 0.41, vs cost 0.60 = -32% of cost
+  YES bid 0.70 (YES to .70): NO mark 0.26, vs cost 0.60 = -57% of cost
+  A -15% bot ladder trips if the NO mark falls to 0.51 (cost 0.60): that is YES ask 0.49 / bid ~0.45.
+  So a 100-lot position is $60 at risk and could be code-retired by one weekly headline on 12-23 or 12-30.
+==============================================================================
+7. PRE-REGISTERED, written 2026-12-22 before the 2026-12-31 PSM (Oct-26 first print)
+   point forecast 13.957 M bpd (mean of centres A, B, C); 80% interval 13.83 .. 14.10 (by construction, A to just under D)
+   mixture of A,B,C at sd 0.10: P(>=14.00) 0.40, P(>=14.10) 0.15, P(>=14.25) 0.008 (D, the ladder's centre, is left out on purpose)
+   comparators scored on the same print: A 13.83, B 14.041, C 14.00, ladder median 14.086 (normal centre), Sep persistence 13.991
+   scoring: absolute error of each; one observation, n_eff = 1: no verdict on the mechanism.

@@ -1,0 +1,237 @@
+
+==============================================================================================================
+0. INVENTORY AND CHECKS
+==============================================================================================================
+frames 111 (12-19 23:36:20Z .. 12-22 08:02:01Z); steps 111; distinct prints 8685; tape series 11; candle series 11
+events (12-21 daily, close 22:00Z): KXBRENTD-26DEC2117, KXCOPPERD-26DEC2117, KXGOLDD-26DEC2117, KXNATGASD-26DEC2117, KXSILVERD-26DEC2117
+series fee type (kalshi_series.json): KXGOLDD=quadratic x1.0, KXSILVERD=quadratic x1.0, KXBRENTD=quadratic x1.0, KXCOPPERD=quadratic x1.0, KXNATGASD=quadratic x1.0  -> engine/fees.py charges a maker only for maker-fee series: maker fee 0 here
+prints funnel: {'prints in window': 1104}
+rows with tape + vol + hour ratios: 1104
+causal basis offset b_hat = median(ladder centre - perp ref) over the event fits 1.5-8 h before close (n fits): KXBRENTD -0.5804 (10), KXCOPPERD -0.0043 (12), KXGOLDD +0.5715 (12), KXNATGASD -0.0849 (13), KXSILVERD +0.0104 (12)
+hour-of-day vol ratio rho_h (RMS return of the hour / RMS of all traded hours; candles before 12-21 00:00Z only; n days in brackets):
+  KXGOLDD    19Z:0.65(29) 20Z:0.61(29) 21Z:1.18(29)
+  KXSILVERD  19Z:0.76(29) 20Z:0.47(29) 21Z:0.93(29)
+  KXBRENTD   19Z:0.45(20) 20Z:0.57(20) 21Z:0.29(18)
+  KXCOPPERD  19Z:0.39(20) 20Z:0.42(20) 21Z:0.60(18)
+  KXNATGASD  19Z:1.25(20) 20Z:0.92(20) 21Z:0.51(18)
+window prints / contracts by series: KXBRENTD 228 / 4626, KXCOPPERD 73 / 2496, KXGOLDD 692 / 18444, KXNATGASD 46 / 5699, KXSILVERD 65 / 3109
+hourly vol (7d, traded hours) at 21:00Z 12-21: KXGOLDD=0.00220 (n 163), KXSILVERD=0.00384 (n 163), KXBRENTD=0.00327 (n 105), KXCOPPERD=0.00317 (n 113), KXNATGASD=0.00639 (n 113)
+ladder fits (4+ two-sided rungs, spread <= 5c, mid 3-97c): 296 event-frames; within 90 min of the close: 3 (too few to correct each print, hence the causal offset b_hat)
+  KXBRENTD-26DEC2117     fits in last 3 h (frame, anchors, centre, width): []
+  KXCOPPERD-26DEC2117    fits in last 3 h (frame, anchors, centre, width): [('19:12', 4, 5.4873, 0.0173), ('19:43', 4, 5.484, 0.0164)]
+  KXGOLDD-26DEC2117      fits in last 3 h (frame, anchors, centre, width): [('19:12', 5, 3621.7206, 11.1095), ('19:43', 4, 3618.6047, 10.0367)]
+  KXNATGASD-26DEC2117    fits in last 3 h (frame, anchors, centre, width): [('19:12', 25, 3.1445, 0.0274), ('19:43', 16, 3.131, 0.0197), ('20:14', 13, 3.1261, 0.0165), ('20:44', 11, 3.1343, 0.0138), ('21:16', 6, 3.1337, 0.0085), ('21:47', 5, 3.1346, 0.0055)]
+  KXSILVERD-26DEC2117    fits in last 3 h (frame, anchors, centre, width): [('19:12', 4, 42.1427, 0.2429), ('19:43', 4, 42.0837, 0.2022)]
+
+==============================================================================================================
+1. WHY A PERP-ONLY FAIR CANNOT BE USED INSIDE THE LAST HOUR: delta of the ATM digital against the settlement-basis uncertainty
+==============================================================================================================
+sd = sigma_hour*S*sqrt(tau), sigma = 7-day traded-hour RMS at 21:00Z 12-21. ATM digital delta = phi(0)/sd per unit of underlying.
+series             S  tau        sd delta c/unit  1c of price =   settle-ref bracket 12-21  swing across bracket, c
+KXGOLDD    3617.9000   60    7.9771         5.00        0.19996                (-0.8, 9.2)                     50.0
+KXGOLDD    3617.9000   30    5.6406         7.07        0.14139                (-0.8, 9.2)                     70.7
+KXGOLDD    3617.9000   15    3.9885        10.00        0.09998                (-0.8, 9.2)                    100.0
+KXGOLDD    3617.9000    5    2.3028        17.32        0.05772                (-0.8, 9.2)                    173.2
+KXSILVERD    42.0210   60    0.1612       247.48        0.00404               (-0.1, 0.15)                     61.9
+KXSILVERD    42.0210   30    0.1140       349.98        0.00286               (-0.1, 0.15)                     87.5
+KXSILVERD    42.0210   15    0.0806       494.95        0.00202               (-0.1, 0.15)                    123.7
+KXSILVERD    42.0210    5    0.0465       857.28        0.00117               (-0.1, 0.15)                    214.3
+KXBRENTD     89.2300   60    0.2917       136.77        0.00731             (-0.82, -0.32)                     68.4
+KXBRENTD     89.2300   30    0.2063       193.42        0.00517             (-0.82, -0.32)                     96.7
+KXBRENTD     89.2300   15    0.1458       273.54        0.00366             (-0.82, -0.32)                    136.8
+KXBRENTD     89.2300    5    0.0842       473.78        0.00211             (-0.82, -0.32)                    236.9
+KXCOPPERD     5.4920   60    0.0174      2288.81        0.00044          (-0.0186, 0.0014)                     45.8
+KXCOPPERD     5.4920   30    0.0123      3236.87        0.00031          (-0.0186, 0.0014)                     64.7
+KXCOPPERD     5.4920   15    0.0087      4577.62        0.00022          (-0.0186, 0.0014)                     91.6
+KXCOPPERD     5.4920    5    0.0050      7928.68        0.00013          (-0.0186, 0.0014)                    158.6
+KXNATGASD     3.2180   60    0.0206      1940.16        0.00052           (-0.087, -0.082)                      9.7
+KXNATGASD     3.2180   30    0.0145      2743.79        0.00036           (-0.087, -0.082)                     13.7
+KXNATGASD     3.2180   15    0.0103      3880.31        0.00026           (-0.087, -0.082)                     19.4
+KXNATGASD     3.2180    5    0.0059      6720.89        0.00015           (-0.087, -0.082)                     33.6
+(brackets: settle minus perp ref/cs implied by the settled bracket on 12-21, one day; the gold and silver ones are wide because the bracket is wide, not because the basis is.)
+
+==============================================================================================================
+2. Q1 PIN GEOMETRY: beta by minutes-to-close bucket
+==============================================================================================================
+variant A: price = Phi(alpha_event + beta*z_ref), z_ref = (S-K)/(flat 7d sigma*S*sqrt(tau))      (what the P8 bots assume; event intercepts absorb the basis)
+variant B: price = Phi(alpha_event + beta*z_seas), z_seas = (S-K)/(hour-adjusted sd)             (event intercepts absorb the basis)
+variant C: price = Phi(beta*z_B), z_B = (S+b_hat-K)/(hour-adjusted sd), NO free intercept        (the pre-registered pin test: causal basis, causal seasonality)
+
+variant A flat sigma
+    bucket  prints events  contracts    beta leave-one-event-out (min..max)  mean |z|
+  (60, 90)     271      3       6470   1.399             1.373 .. 1.414      0.90
+  (30, 60)     423      5      10427   1.799             1.687 .. 2.109      1.05
+  (15, 30)     236      4       5093   1.913             1.834 .. 1.925      0.55
+   (0, 15)      94      4       4560   1.086             0.845 .. 1.234      1.97
+
+variant B hour-adjusted sigma
+    bucket  prints events  contracts    beta leave-one-event-out (min..max)  mean |z|
+  (60, 90)     271      3       6470   1.333             0.594 .. 1.490      1.82
+  (30, 60)     423      5      10427   1.549             0.913 .. 3.166      2.72
+  (15, 30)     236      4       5093   2.251             0.538 .. 2.265      1.13
+   (0, 15)      94      4       4560   0.910             0.633 .. 0.910      4.00
+
+variant C hour-adjusted + causal basis, no intercept
+    bucket  prints events  contracts    beta leave-one-event-out (min..max)  mean |z|
+  (60, 90)     271      3       6470   1.295             0.589 .. 1.470      0.98   mean(price - Phi(beta z)) -2.09c
+  (30, 60)     423      5      10427   1.494             0.611 .. 1.653      1.20   mean(price - Phi(beta z)) +0.28c
+  (15, 30)     236      4       5093   2.690             1.079 .. 3.053      0.64   mean(price - Phi(beta z)) -4.51c
+   (0, 15)      94      4       4560   0.961             0.690 .. 1.204      0.85   mean(price - Phi(beta z)) +5.20c
+Reading: beta < 1 = ladder flatter than the model (a pin / floor); beta > 1 = steeper. Beta also absorbs any error in sigma; it cannot separate the two.
+
+ladder fitted width / flat perp-vol sd, and / hour-adjusted sd, at each recorded frame within 3 h of the close:
+  KXBRENTD-26DEC2117     (no fit)
+  KXCOPPERD-26DEC2117    167min:0.60/1.22 137min:0.63/1.23
+  KXGOLDD-26DEC2117      167min:0.83/0.96 137min:0.83/0.92
+  KXNATGASD-26DEC2117    167min:0.80/0.87 137min:0.64/0.78 106min:0.60/0.84 75min:0.60/0.98 44min:0.48/0.94 13min:0.58/1.14
+  KXSILVERD-26DEC2117    167min:0.90/1.21 137min:0.83/1.12
+
+==============================================================================================================
+3. Q2 MAKER: the other side of every window print (maker fee 0). m = +1 if the taker sold YES (side no), -1 if the taker bought YES. Markouts in cents per contract to the maker.
+==============================================================================================================
+bucket (60, 90) min to close: window prints at 3-97c 280
+  all rungs            mk5_model   prints  280 contracts     7509 events 5  contract-weighted   -2.06c  event-mean   -1.70c  [event range -4.8 .. +0.9]
+  all rungs            mk10_model  prints  280 contracts     7509 events 5  contract-weighted   -1.06c  event-mean   -1.30c  [event range -4.8 .. +1.5]
+  all rungs            mk5_print   prints  175 contracts     3525 events 4  contract-weighted   -1.81c  event-mean   -2.00c  [event range -5.9 .. +2.0]
+  all rungs            mk10_print  prints   60 contracts      722 events 3  contract-weighted   +2.51c  event-mean   +0.73c  [event range -5.0 .. +8.6]
+  ATM |z_L|<0.5        mk5_model   prints  122 contracts     3728 events 3  contract-weighted   -2.90c  event-mean   -3.27c  [event range -4.8 .. -1.8]
+  ATM |z_L|<0.5        mk10_model  prints  122 contracts     3728 events 3  contract-weighted   -1.55c  event-mean   -1.50c  [event range -4.8 .. +1.3]
+  ATM |z_L|<0.5        mk5_print   prints   55 contracts     1295 events 1  contract-weighted   -3.21c  event-mean   -3.21c  [event range -3.2 .. -3.2]
+  ATM |z_L|<0.5        mk10_print  prints   25 contracts      357 events 1  contract-weighted   -0.95c  event-mean   -0.95c  [event range -0.9 .. -0.9]
+  far |z_L|>=1.5       mk5_model   prints   85 contracts     1356 events 4  contract-weighted   -1.17c  event-mean   -0.87c  [event range -1.8 .. -0.3]
+  far |z_L|>=1.5       mk10_model  prints   85 contracts     1356 events 4  contract-weighted   -0.65c  event-mean   -1.39c  [event range -2.6 .. -0.1]
+  far |z_L|>=1.5       mk5_print   prints   65 contracts      497 events 1  contract-weighted   -3.89c  event-mean   -3.89c  [event range -3.9 .. -3.9]
+  far |z_L|>=1.5       mk10_print  prints   17 contracts      119 events 1  contract-weighted   -1.25c  event-mean   -1.25c  [event range -1.3 .. -1.3]
+bucket (30, 60) min to close: window prints at 3-97c 406
+  all rungs            mk5_model   prints  406 contracts    10218 events 5  contract-weighted   +0.56c  event-mean   +1.10c  [event range -1.6 .. +5.2]
+  all rungs            mk10_model  prints  406 contracts    10218 events 5  contract-weighted   +0.05c  event-mean   +0.46c  [event range -2.6 .. +3.9]
+  all rungs            mk5_print   prints  246 contracts     6905 events 4  contract-weighted   -1.56c  event-mean   -0.76c  [event range -4.1 .. +4.4]
+  all rungs            mk10_print  prints  266 contracts     6283 events 3  contract-weighted   -0.61c  event-mean   -1.82c  [event range -4.1 .. -0.4]
+  ATM |z_L|<0.5        mk5_model   prints  245 contracts     5542 events 3  contract-weighted   +1.05c  event-mean   +2.21c  [event range -0.4 .. +7.2]
+  ATM |z_L|<0.5        mk10_model  prints  245 contracts     5542 events 3  contract-weighted   +0.27c  event-mean   +0.98c  [event range -0.2 .. +2.5]
+  ATM |z_L|<0.5        mk5_print   prints  154 contracts     4476 events 2  contract-weighted   -2.22c  event-mean   +0.17c  [event range -4.2 .. +4.5]
+  ATM |z_L|<0.5        mk10_print  prints  208 contracts     4156 events 1  contract-weighted   -0.45c  event-mean   -0.45c  [event range -0.5 .. -0.5]
+  far |z_L|>=1.5       mk5_model   prints  107 contracts     3059 events 3  contract-weighted   -0.44c  event-mean   -0.10c  [event range -0.5 .. +0.3]
+  far |z_L|>=1.5       mk10_model  prints  107 contracts     3059 events 3  contract-weighted   -0.56c  event-mean   -0.57c  [event range -1.0 .. -0.2]
+  far |z_L|>=1.5       mk5_print   prints   75 contracts     2180 events 2  contract-weighted   -0.06c  event-mean   -0.51c  [event range -1.0 .. -0.0]
+  far |z_L|>=1.5       mk10_print  prints   48 contracts     2018 events 1  contract-weighted   -0.93c  event-mean   -0.93c  [event range -0.9 .. -0.9]
+bucket (15, 30) min to close: window prints at 3-97c 233
+  all rungs            mk5_model   prints  233 contracts     4898 events 5  contract-weighted   +0.77c  event-mean   +3.44c  [event range +0.0 .. +9.4]
+  all rungs            mk10_model  prints  233 contracts     4898 events 5  contract-weighted   +2.20c  event-mean   +7.95c  [event range -0.0 .. +19.7]
+  all rungs            mk5_print   prints  223 contracts     4749 events 5  contract-weighted   -1.50c  event-mean   +1.94c  [event range -2.2 .. +5.9]
+  all rungs            mk10_print  prints  148 contracts     2707 events 2  contract-weighted   -7.78c  event-mean   -4.41c  [event range -8.5 .. -0.3]
+  ATM |z_L|<0.5        mk5_model   prints  190 contracts     4070 events 2  contract-weighted   +0.27c  event-mean   +5.07c  [event range +0.3 .. +9.9]
+  ATM |z_L|<0.5        mk10_model  prints  190 contracts     4070 events 2  contract-weighted   +1.28c  event-mean  +13.02c  [event range +1.2 .. +24.8]
+  ATM |z_L|<0.5        mk5_print   prints  190 contracts     4070 events 2  contract-weighted   -2.21c  event-mean   -0.11c  [event range -2.2 .. +2.0]
+  ATM |z_L|<0.5        mk10_print  prints  138 contracts     2463 events 1  contract-weighted   -8.52c  event-mean   -8.52c  [event range -8.5 .. -8.5]
+  far |z_L|>=1.5       mk5_model   prints   21 contracts      474 events 2  contract-weighted   -0.02c  event-mean   -0.96c  [event range -1.9 .. +0.0]
+  far |z_L|>=1.5       mk10_model  prints   21 contracts      474 events 2  contract-weighted   -0.03c  event-mean   -1.21c  [event range -2.4 .. -0.0]
+  far |z_L|>=1.5       mk5_print   prints   11 contracts      325 events 1  contract-weighted   -0.27c  event-mean   -0.27c  [event range -0.3 .. -0.3]
+  far |z_L|>=1.5       mk10_print  prints   10 contracts      244 events 1  contract-weighted   -0.31c  event-mean   -0.31c  [event range -0.3 .. -0.3]
+bucket (0, 15) min to close: window prints at 3-97c 92
+  all rungs            mk5_model   prints   92 contracts     4101 events 5  contract-weighted   +2.32c  event-mean   -0.02c  [event range -6.2 .. +7.0]
+  all rungs            mk10_model  prints   92 contracts     4101 events 5  contract-weighted   +7.16c  event-mean   +2.08c  [event range -4.4 .. +14.7]
+  all rungs            mk5_print   n 0
+  all rungs            mk10_print  n 0
+  ATM |z_L|<0.5        mk5_model   prints   57 contracts     2571 events 2  contract-weighted   +6.21c  event-mean   +4.23c  [event range -0.9 .. +9.4]
+  ATM |z_L|<0.5        mk10_model  prints   57 contracts     2571 events 2  contract-weighted  +13.85c  event-mean  +10.04c  [event range +0.1 .. +20.0]
+  ATM |z_L|<0.5        mk5_print   n 0
+  ATM |z_L|<0.5        mk10_print  n 0
+  far |z_L|>=1.5       mk5_model   prints   12 contracts      625 events 3  contract-weighted   -1.29c  event-mean   -0.57c  [event range -1.7 .. +0.0]
+  far |z_L|>=1.5       mk10_model  prints   12 contracts      625 events 3  contract-weighted   -3.50c  event-mean   -1.54c  [event range -4.6 .. +0.0]
+  far |z_L|>=1.5       mk5_print   n 0
+  far |z_L|>=1.5       mk10_print  n 0
+
+settlement-hold P&L of the maker (resolved rungs only, fee 0, cents per contract) = m*(outcome - price). Clusters are the events.
+  bucket  (60, 90) all                prints  280 contracts     7509 events 5  contract-weighted  -10.88c  event-mean  -11.12c  [-23.8 .. -2.1]
+  bucket  (60, 90) ATM |z_L|<0.5      prints  122 contracts     3728 events 3  contract-weighted  -20.44c  event-mean  -22.33c  [-37.9 .. -10.0]
+  bucket  (60, 90) far |z_L|>=1.5     prints   85 contracts     1356 events 4  contract-weighted   -7.39c  event-mean   -5.79c  [-9.2 .. -4.0]
+  bucket  (30, 60) all                prints  406 contracts    10218 events 5  contract-weighted   -6.62c  event-mean   -8.19c  [-30.2 .. +3.8]
+  bucket  (30, 60) ATM |z_L|<0.5      prints  245 contracts     5542 events 3  contract-weighted   -8.67c  event-mean  -12.72c  [-38.2 .. +1.9]
+  bucket  (30, 60) far |z_L|>=1.5     prints  107 contracts     3059 events 3  contract-weighted   -3.72c  event-mean   -4.91c  [-8.0 .. -3.0]
+  bucket  (15, 30) all                prints  233 contracts     4898 events 5  contract-weighted   +4.01c  event-mean  +11.17c  [-0.2 .. +28.6]
+  bucket  (15, 30) ATM |z_L|<0.5      prints  190 contracts     4070 events 2  contract-weighted   +3.50c  event-mean  +26.20c  [+3.4 .. +49.0]
+  bucket  (15, 30) far |z_L|>=1.5     prints   21 contracts      474 events 2  contract-weighted   -0.26c  event-mean   -4.09c  [-8.0 .. -0.2]
+  bucket   (0, 15) all                prints   92 contracts     4101 events 5  contract-weighted  +13.92c  event-mean   +5.94c  [-1.9 .. +26.4]
+  bucket   (0, 15) ATM |z_L|<0.5      prints   57 contracts     2571 events 2  contract-weighted  +23.98c  event-mean  +16.82c  [-1.9 .. +35.5]
+  bucket   (0, 15) far |z_L|>=1.5     prints   12 contracts      625 events 3  contract-weighted   -4.44c  event-mean   -0.01c  [-7.0 .. +3.9]
+  bucket   (0, 90) all                prints 1011 contracts    26727 events 5  contract-weighted   -2.72c  event-mean   -4.22c  [-10.5 .. +3.0]
+  bucket   (0, 90) ATM |z_L|<0.5      prints  614 contracts    15911 events 4  contract-weighted   -3.04c  event-mean  -10.46c  [-37.4 .. +8.5]
+  bucket   (0, 90) far |z_L|>=1.5     prints  225 contracts     5513 events 4  contract-weighted   -4.41c  event-mean   -4.06c  [-7.0 .. -0.1]
+
+==============================================================================================================
+4. WHAT THE MAKER CAN CAPTURE: recorded spread (YES bid/ask from the 30-min books at the newest step before the print)
+==============================================================================================================
+  ATM |z_L|<0.5      prints  599 spread c: median 2.0 p25 2.0 p75 2.0; share at 1c 0.16; book age median 24 min
+  far |z_L|>=1.5     prints  221 spread c: median 2.0 p25 2.0 p75 2.0; share at 1c 0.09; book age median 24 min
+  all                prints  987 spread c: median 2.0 p25 1.0 p75 2.0; share at 1c 0.25; book age median 25 min
+taker fee per contract (c, 100-lot): 0.03:0.21, 0.05:0.34, 0.10:0.63, 0.20:1.12, 0.30:1.47, 0.50:1.75
+
+==============================================================================================================
+5. Q3 INVENTORY RULE: quote only rungs with |z_L| >= 1.5 (strike distance from the basis-corrected perp over sigma*sqrt(tau) at the print time)
+==============================================================================================================
+far prints in the window: 248; contracts 6364; events 5; rungs 14
+  (60, 90): prints 86, contracts 1385, price range 0.04..0.98, events 4
+  (30, 60): prints 119, contracts 3241, price range 0.02..0.98, events 3
+  (15, 30): prints 24, contracts 583, price range 0.03..0.98, events 4
+  (0, 15): prints 19, contracts 1155, price range 0.02..0.98, events 4
+upper bound on the gross spread a maker would earn if it filled EVERY far print at half the recorded spread (capped 1c): $55.21 on the 5 ladders in one day
+window contracts printed by |z_L| bucket: {'<1.5': 3303, '<2.5': 4103, '<1': 2771, '<0.5': 15911, '>=2.5': 8285}
+
+==============================================================================================================
+6. Q4 OUTCOME CALIBRATION ON 12-21 AND THE POWER OF ANY OUTCOME TEST
+==============================================================================================================
+window prints on resolved rungs (3-97c): 1011 prints, 26727 contracts, 5 events (clusters)
+  (60, 90): prints  280  Brier(print price) 0.1349   Brier(model Phi(z_L)) 0.1322 vs price on the same rows 0.1349 (n 280)
+  (30, 60): prints  406  Brier(print price) 0.0831   Brier(model Phi(z_L)) 0.0931 vs price on the same rows 0.0831 (n 406)
+  (15, 30): prints  233  Brier(print price) 0.4173   Brier(model Phi(z_L)) 0.2654 vs price on the same rows 0.4173 (n 233)
+  (0, 15): prints   92  Brier(print price) 0.1717   Brier(model Phi(z_L)) 0.1156 vs price on the same rows 0.1717 (n 92)
+
+MDE of an outcome test of "the ATM rung is mis-priced by d cents" (one-sided 5%, 80% power: 2.49 se). Binary outcome sd = 0.50 at the ATM rung; ONE independent outcome per event.
+ d (c)   clusters (raw outcome)   days at 5 events/day    clusters if outcome net of a perfect model, sd 0.30
+   1.0                    15500                   3100                                                   5580
+   2.0                     3875                    775                                                   1395
+   3.0                     1722                    344                                                    620
+   5.0                      620                    124                                                    223
+Sign test the fund CAN run: k same-sign clusters of k reaches one-sided p < 0.05 only at k >= 5 (5 of 5: p = 0.031); it detects direction, not size.
+ATM 5-min model markout per print: n 614, mean -0.55c, sd 8.0c. 80%-power MDE = 2.49*sd/sqrt(k) with k INDEPENDENT event-buckets: k=10 -> 6.3c, k=100 -> 2.0c, k=1000 -> 0.6c
+
+==============================================================================================================
+7. THE TAKER SIDE OF THE FAR RUNGS (|z_B| >= 1.5): who paid whom, to settlement. Token bought = the side the taker took; price paid = the print price of that token; fee = taker fee on a 100-lot
+==============================================================================================================
+bucket (60, 90) min:
+  taker bought the perp-favoured token         prints   69 contracts    1208 events 4  mean price 0.896 win rate 1.000  gross +10.43c fee 0.62c NET  +9.81c  event-mean NET  +7.01c [+3.7 .. +15.2]
+  taker bought the perp-unfavoured token (longshot) prints   17 contracts     177 events 1  mean price 0.143 win rate 0.000  gross -14.27c fee 0.86c NET -15.13c  event-mean NET -15.13c [-15.1 .. -15.1]
+bucket (30, 60) min:
+  taker bought the perp-favoured token         prints   59 contracts    2364 events 3  mean price 0.922 win rate 1.000  gross  +7.78c fee 0.48c NET  +7.30c  event-mean NET  +5.84c [+2.4 .. +7.6]
+  taker bought the perp-unfavoured token (longshot) prints   60 contracts     878 events 1  mean price 0.076 win rate 0.000  gross  -7.59c fee 0.48c NET  -8.07c  event-mean NET  -8.07c [-8.1 .. -8.1]
+bucket (15, 30) min:
+  taker bought the perp-favoured token         prints   13 contracts     258 events 3  mean price 0.958 win rate 1.000  gross  +4.23c fee 0.29c NET  +3.95c  event-mean NET  +4.41c [+1.9 .. +7.5]
+  taker bought the perp-unfavoured token (longshot) prints   11 contracts     325 events 2  mean price 0.034 win rate 0.000  gross  -3.45c fee 0.24c NET  -3.68c  event-mean NET  -3.22c [-4.3 .. -2.1]
+bucket (0, 15) min:
+  taker bought the perp-favoured token         prints    5 contracts     751 events 1  mean price 0.949 win rate 1.000  gross  +5.13c fee 0.34c NET  +4.79c  event-mean NET  +4.79c [+4.8 .. +4.8]
+  taker bought the perp-unfavoured token (longshot) prints   14 contracts     404 events 3  mean price 0.025 win rate 0.000  gross  -2.54c fee 0.18c NET  -2.72c  event-mean NET  -3.12c [-4.2 .. -2.1]
+bucket (0, 90) min:
+  taker bought the perp-favoured token         prints  146 contracts    4580 events 4  mean price 0.922 win rate 1.000  gross  +7.84c fee 0.49c NET  +7.36c  event-mean NET  +5.14c [+2.4 .. +8.8]
+  taker bought the perp-unfavoured token (longshot) prints  102 contracts    1784 events 3  mean price 0.064 win rate 0.000  gross  -6.35c fee 0.41c NET  -6.76c  event-mean NET  -4.78c [-8.0 .. -2.1]
+
+favoured-token buys, 0-90 min, by price paid:
+  price paid in [0.00, 0.50)                   n 0
+  price paid in [0.50, 0.90)                   prints   55 contracts    1325 events 1  mean price 0.836 win rate 1.000  gross +16.38c fee 0.95c NET +15.43c  event-mean NET +15.43c [+15.4 .. +15.4]
+  price paid in [0.90, 0.97)                   prints   61 contracts    1838 events 4  mean price 0.943 win rate 1.000  gross  +5.70c fee 0.38c NET  +5.32c  event-mean NET  +4.99c [+3.7 .. +6.5]
+  price paid in [0.97, 1.01)                   prints   30 contracts    1417 events 4  mean price 0.974 win rate 1.000  gross  +2.64c fee 0.19c NET  +2.46c  event-mean NET  +2.20c [+1.9 .. +2.7]
+
+losers among favoured-token buys (0-90 min): 
+
+longshot-token buys that won (0-90 min): 
+
+model check on the favoured-token buys (0-90 min): contract-weighted mean price paid 0.922; the hour-adjusted, basis-corrected Gaussian says P(favourite loses) = 2.37% (break-even loss rate = 1 - price - fee = 7.36%)
+  model P(favourite loses), contract-weighted, flat 7d sigma, no hour ratio, no basis pad: 16.98%
+  model P(favourite loses), contract-weighted, hour-adjusted sigma: 2.37%
+  model P(favourite loses), contract-weighted, hour-adjusted sigma + basis-offset sd (sd of the fit offsets 1.5-8 h out) added in quadrature: 3.88%
+  basis-offset sd used (price units): KXBRENTD 0.0672, KXCOPPERD 0.0021, KXGOLDD 0.7902, KXNATGASD 0.0030, KXSILVERD 0.0318
+clusters (event, rung) on the favoured side: 10; expected number of losing clusters under the model if each is judged at its mean z: 0.28; observed 0. Zero losses in k independent clusters bounds the loss rate only to 1 - 0.05^(1/k): k=4 events -> 52.7%
+
+MDE for a forward test of 'buy the perp-favoured far token at the print price': one cluster per event; outcome sd about sqrt(q(1-q)) with q ~ 0.95 = 0.22; 80%-power MDE = 2.49*0.22/sqrt(k): k=5 -> 24.5c, k=25 -> 11.0c, k=85 (about 17 trading days x 5 events) -> 5.9c, k=250 -> 3.5c
+
+END
