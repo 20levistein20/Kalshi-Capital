@@ -1,0 +1,155 @@
+snapshots 123 (12-19 23:36Z .. 12-22 14:11Z)
+
+A. input vol on the 77 snapshots where the copper perp is open (history truncated to the tick)
+   tick           m1 raw   m1@.18   m1@.22       m2 m1rows
+   12-20 22:59Z    0.163    0.180    0.220    0.303     47
+   12-21 02:20Z    0.173    0.180    0.220    0.303     54
+   12-21 05:24Z    0.183    0.183    0.220    0.300     60
+   12-21 08:28Z    0.181    0.181    0.220    0.300     66
+   12-21 11:32Z    0.183    0.183    0.220    0.300     73
+   12-21 14:36Z    0.178    0.180    0.220    0.298     79
+   12-21 17:40Z    0.180    0.180    0.220    0.290     85
+   12-21 20:44Z    0.176    0.180    0.220    0.291     91
+   12-21 23:50Z    0.173    0.180    0.220    0.291     97
+   12-22 02:55Z    0.179    0.180    0.220    0.294    103
+   12-22 05:58Z    0.184    0.184    0.220    0.294    109
+   12-22 09:02Z    0.195    0.195    0.220    0.294    116
+   12-22 12:07Z    0.196    0.196    0.220    0.295    122
+   12-22 14:11Z    0.199    0.199    0.220    0.256    126
+   m2 vol over open ticks: n 77, min 0.256, median 0.295, max 0.305; floor (0.22) binds on 0 of 77; m2 None (stand aside) on 0
+   m1 vol: floor 0.18 binds on 39 of 77 open ticks; m1 raw bar vol min 0.159 median 0.180 max 0.200
+
+B. gate funnel on the newest snapshots (fresh book; rungs -> in horizon -> base fair in [6%,94%] -> both sides quoted -> taker/maker/none)
+  tick 12-22 12:38Z perp ref 5.4360
+    m1_18  vol 0.197  rungs 22 horizon 22 p-band 12 quoted 12 | taker 0 maker 1 none 11 | orders: 1 (0 taker, 1 maker)
+    m1_22  vol 0.220  rungs 22 horizon 22 p-band 13 quoted 13 | taker 0 maker 0 none 13 | orders: 0 (0 taker, 0 maker)
+    m2     vol 0.295  rungs 22 horizon 22 p-band 14 quoted 14 | taker 0 maker 0 none 14 | orders: 0 (0 taker, 0 maker)
+  tick 12-22 13:08Z perp ref 5.4210
+    m1_18  vol 0.200  rungs 22 horizon 22 p-band 12 quoted 12 | taker 3 maker 2 none 7 | orders: 5 (3 taker, 2 maker)
+    m1_22  vol 0.220  rungs 22 horizon 22 p-band 13 quoted 13 | taker 1 maker 2 none 10 | orders: 3 (1 taker, 2 maker)
+    m2     vol 0.294  rungs 22 horizon 22 p-band 14 quoted 14 | taker 1 maker 1 none 12 | orders: 2 (1 taker, 1 maker)
+       m2 order: ('KXCOPPERD-26DEC2217-T5.42:Y', 'buy', 146, 0.41, 0.506, 'maker')
+       m2 order: ('KXCOPPERD-26DEC2217-T5.44:Y', 'buy', 400, 0.26, 0.3524, 'taker')
+  tick 12-22 13:40Z perp ref 5.4310
+    m1_18  vol 0.199  rungs 22 horizon 22 p-band 13 quoted 13 | taker 0 maker 1 none 12 | orders: 1 (0 taker, 1 maker)
+    m1_22  vol 0.220  rungs 22 horizon 22 p-band 13 quoted 13 | taker 0 maker 0 none 13 | orders: 0 (0 taker, 0 maker)
+    m2     vol 0.292  rungs 22 horizon 22 p-band 14 quoted 14 | taker 0 maker 1 none 13 | orders: 1 (0 taker, 1 maker)
+       m2 order: ('KXCOPPERD-26DEC2217-T5.44:Y', 'buy', 171, 0.35, 0.4252, 'maker')
+  tick 12-22 14:11Z perp ref 5.4350
+    m1_18  vol 0.199  rungs 22 horizon 22 p-band 12 quoted 12 | taker 0 maker 3 none 9 | orders: 3 (0 taker, 3 maker)
+    m1_22  vol 0.220  rungs 22 horizon 22 p-band 13 quoted 13 | taker 0 maker 2 none 11 | orders: 2 (0 taker, 2 maker)
+    m2     vol 0.256  rungs 22 horizon 22 p-band 13 quoted 13 | taker 0 maker 1 none 12 | orders: 1 (0 taker, 1 maker)
+       m2 order: ('KXCOPPERD-26DEC2217-T5.44:Y', 'buy', 157, 0.38, 0.4505, 'maker')
+
+C. every open-market snapshot, fresh book (no risk caps, no queue): ticks where the bot would send an order
+   m1_18  open ticks  77 | ticks with a taker order  41 (66 orders, events ['KXCOPPERD-26DEC2117', 'KXCOPPERD-26DEC2217', 'KXCOPPERW-26DEC2413']) | ticks with a maker bid  77 (348 orders)
+   m1_22  open ticks  77 | ticks with a taker order   8 (9 orders, events ['KXCOPPERD-26DEC2117', 'KXCOPPERD-26DEC2217']) | ticks with a maker bid  43 (97 orders)
+   m2     open ticks  77 | ticks with a taker order  15 (18 orders, events ['KXCOPPERD-26DEC2117', 'KXCOPPERD-26DEC2217']) | ticks with a maker bid  40 (76 orders)
+   m2 by day (tick, takers, makers): {'12-20': [('12-20 22:59Z', 0, 15), ('12-20 23:30Z', 0, 1)], '12-21': [('12-21 00:01Z', 0, 1), ('12-21 01:03Z', 0, 1), ('12-21 01:50Z', 0, 2), ('12-21 02:20Z', 0, 2), ('12-21 02:51Z', 0, 1), ('12-21 03:22Z', 0, 2), ('12-21 03:53Z', 0, 1), ('12-21 04:24Z', 0, 3), ('12-21 04:54Z', 0, 3), ('12-21 05:55Z', 0, 2), ('12-21 06:25Z', 1, 1), ('12-21 06:57Z', 1, 1), ('12-21 08:28Z', 0, 2), ('12-21 08:59Z', 0, 1), ('12-21 09:30Z', 0, 1), ('12-21 10:00Z', 1, 1), ('12-21 10:31Z', 1, 0), ('12-21 11:02Z', 2, 0), ('12-21 11:32Z', 0, 1), ('12-21 12:03Z', 0, 1), ('12-21 12:34Z', 0, 3), ('12-21 13:05Z', 0, 3), ('12-21 13:35Z', 0, 2), ('12-21 14:05Z', 1, 2), ('12-21 15:07Z', 0, 1), ('12-21 15:37Z', 0, 2), ('12-21 16:08Z', 0, 3), ('12-21 16:39Z', 0, 2), ('12-21 17:10Z', 0, 2), ('12-21 17:40Z', 1, 1), ('12-21 18:11Z', 1, 1), ('12-21 18:42Z', 1, 1), ('12-21 19:12Z', 2, 0), ('12-21 19:43Z', 1, 0), ('12-21 20:14Z', 2, 0), ('12-21 20:44Z', 1, 0), ('12-21 21:16Z', 1, 1)], '12-22': [('12-22 08:02Z', 0, 2), ('12-22 10:04Z', 0, 2), ('12-22 10:35Z', 0, 1), ('12-22 11:36Z', 0, 1), ('12-22 13:08Z', 1, 1), ('12-22 13:40Z', 0, 1), ('12-22 14:11Z', 0, 1)]}
+
+D. P7-01 buy fills (11): back-solved vol of the logged fair, m1/m2 input vol at that tick, ladder-implied vol, edge at each
+   edge = P(YES) at the vol - (fill px + fee/qty); the fill took the ask, so this is the cost the bot paid
+   rung                         qty    px   fair   spot | vol:   bot    m2   fit   med | edge c at: bot  m2   fit  med | m2 taker gate (>=5c on its worst case)
+   KXCOPPERD-26DEC2117-T5.46    188  0.62 0.7048 5.4871 | vol: 0.180 0.303 0.280 0.290 | edge c:    6.8   -1.3   -0.3   -0.8 | -3.0c no
+   KXCOPPERD-26DEC2117-T5.44    163  0.72 0.8265 5.4871 | vol: 0.180 0.303 0.280 0.290 | edge c:    9.2   -2.4   -0.8   -1.6 | -5.0c no
+   KXCOPPERD-26DEC2117-T5.42    146  0.81 0.9106 5.4871 | vol: 0.180 0.303 0.280 0.290 | edge c:    9.0   -3.5   -1.6   -2.4 | -6.7c no
+   KXCOPPERW-26DEC2413-T5.44    185  0.63 0.6773 5.4871 | vol: 0.180 0.303 0.240 0.246 | edge c:    3.1   -4.3   -1.3   -1.7 | -5.8c no
+   KXCOPPERW-26DEC2413-T5.41    163  0.72 0.7767 5.4871 | vol: 0.180 0.303 0.240 0.246 | edge c:    4.3   -6.4   -2.0   -2.5 | -8.6c no
+   KXCOPPERW-26DEC2413-T5.38    147  0.80 0.8563 5.4871 | vol: 0.180 0.303 0.240 0.246 | edge c:    4.5   -7.8   -2.5   -3.1 | -10.7c no
+   KXCOPPERW-26DEC2413-T5.35    138  0.86 0.9144 5.4871 | vol: 0.180 0.303 0.240 0.246 | edge c:    4.6   -8.0   -2.2   -2.8 | -11.3c no
+   KXCOPPERD-26DEC2117-T5.48     85  0.54 0.6110 5.4940 | vol: 0.180 0.305 0.270 0.284 | edge c:    5.4    0.7    1.6    1.2 | -0.2c no
+   KXCOPPERD-26DEC2217-T5.46    197  0.59 0.6373 5.4805 | vol: 0.180 0.291 0.280 0.283 | edge c:    3.0   -2.3   -1.9   -2.1 | -3.5c no
+   KXCOPPERD-26DEC2217-T5.44    170  0.69 0.7582 5.4805 | vol: 0.180 0.291 0.280 0.283 | edge c:    5.3   -3.9   -3.3   -3.5 | -6.1c no
+   KXCOPPERD-26DEC2217-T5.42    151  0.78 0.8334 5.4750 | vol: 0.181 0.290 0.250 0.258 | edge c:    4.1   -6.7   -3.5   -4.2 | -9.5c no
+   lot-weighted edge at bot vol (floor)            +5.33c/lot over 1733 lots (11 rungs)
+   lot-weighted edge at m2 vol                     -4.22c/lot over 1733 lots (11 rungs)
+   lot-weighted edge at ladder fit vol             -1.73c/lot over 1733 lots (11 rungs)
+   lot-weighted edge at ladder median implied vol  -2.23c/lot over 1733 lots (11 rungs)
+
+E. unmodified m1 (floor 0.18 as P7-01 ran, and floor 0.22 as P7-03 was to be seated) and m2 on the fill-tick snapshots
+   12-20 23:30Z [fresh book] (P7-01 logged 7 fills): m1@.18 vol 0.180 rungs 19/hor 19/band 16/quoted 16 -> 2 taker 5 maker | m1@.22 vol 0.220 rungs 19/hor 19/band 17/quoted 17 -> 0 taker 0 maker | m2 vol 0.303 rungs 19/hor 19/band 17/quoted 17 -> 0 taker 1 maker
+        m2: ('KXCOPPERW-26DEC2413-T5.56:Y', 'buy', 200, 0.26, 0.3294, 'maker')
+   12-20 23:30Z [with P7-01 prior positions] (P7-01 logged 7 fills): m1@.18 vol 0.180 rungs 19/hor 19/band 16/quoted 16 -> 2 taker 5 maker | m1@.22 vol 0.220 rungs 19/hor 19/band 17/quoted 17 -> 0 taker 0 maker | m2 vol 0.303 rungs 19/hor 19/band 17/quoted 17 -> 0 taker 1 maker
+        m2: ('KXCOPPERW-26DEC2413-T5.56:Y', 'buy', 200, 0.26, 0.3294, 'maker')
+   12-21 00:32Z [fresh book] (P7-01 logged 1 fills): m1@.18 vol 0.180 rungs 17/hor 17/band 13/quoted 13 -> 3 taker 4 maker | m1@.22 vol 0.220 rungs 17/hor 17/band 13/quoted 13 -> 0 taker 0 maker | m2 vol 0.305 rungs 17/hor 17/band 14/quoted 14 -> 0 taker 0 maker
+   12-21 00:32Z [with P7-01 prior positions] (P7-01 logged 1 fills): m1@.18 vol 0.180 rungs 17/hor 17/band 13/quoted 13 -> 0 taker 0 maker | m1@.22 vol 0.220 rungs 17/hor 17/band 13/quoted 13 -> 0 taker 0 maker | m2 vol 0.305 rungs 17/hor 17/band 14/quoted 14 -> 4 taker 0 maker
+        m2: ('KXCOPPERD-26DEC2117-T5.42:Y', 'sell', 146.0, 0.82, 0, 'taker')
+        m2: ('KXCOPPERW-26DEC2413-T5.41:Y', 'sell', 163.0, 0.7, 0, 'taker')
+        m2: ('KXCOPPERW-26DEC2413-T5.38:Y', 'sell', 147.0, 0.77, 0, 'taker')
+        m2: ('KXCOPPERW-26DEC2413-T5.35:Y', 'sell', 138.0, 0.83, 0, 'taker')
+   12-21 16:08Z [fresh book] (P7-01 logged 2 fills): m1@.18 vol 0.180 rungs 21/hor 21/band 12/quoted 12 -> 1 taker 8 maker | m1@.22 vol 0.220 rungs 21/hor 21/band 14/quoted 14 -> 0 taker 2 maker | m2 vol 0.291 rungs 21/hor 21/band 16/quoted 16 -> 0 taker 3 maker
+        m2: ('KXCOPPERD-26DEC2117-T5.52:Y', 'buy', 200, 0.09, 0.169, 'maker')
+        m2: ('KXCOPPERD-26DEC2117-T5.48:Y', 'buy', 146, 0.41, 0.5033, 'maker')
+        m2: ('KXCOPPERD-26DEC2117-T5.50:Y', 'buy', 200, 0.2, 0.3171, 'maker')
+   12-21 16:08Z [with P7-01 prior positions] (P7-01 logged 2 fills): m1@.18 vol 0.180 rungs 21/hor 21/band 12/quoted 12 -> 0 taker 3 maker | m1@.22 vol 0.220 rungs 21/hor 21/band 14/quoted 14 -> 0 taker 0 maker | m2 vol 0.291 rungs 21/hor 21/band 16/quoted 16 -> 2 taker 0 maker
+        m2: ('KXCOPPERW-26DEC2413-T5.38:Y', 'sell', 147.0, 0.76, 0, 'taker')
+        m2: ('KXCOPPERW-26DEC2413-T5.35:Y', 'sell', 138.0, 0.82, 0, 'taker')
+   12-21 17:10Z [fresh book] (P7-01 logged 1 fills): m1@.18 vol 0.181 rungs 22/hor 22/band 13/quoted 13 -> 0 taker 6 maker | m1@.22 vol 0.220 rungs 22/hor 22/band 14/quoted 14 -> 0 taker 1 maker | m2 vol 0.290 rungs 22/hor 22/band 16/quoted 16 -> 0 taker 2 maker
+        m2: ('KXCOPPERD-26DEC2117-T5.50:Y', 'buy', 200, 0.14, 0.2508, 'maker')
+        m2: ('KXCOPPERD-26DEC2117-T5.48:Y', 'buy', 171, 0.35, 0.4454, 'maker')
+   12-21 17:10Z [with P7-01 prior positions] (P7-01 logged 1 fills): m1@.18 vol 0.181 rungs 22/hor 22/band 13/quoted 13 -> 0 taker 1 maker | m1@.22 vol 0.220 rungs 22/hor 22/band 14/quoted 14 -> 0 taker 0 maker | m2 vol 0.290 rungs 22/hor 22/band 16/quoted 16 -> 6 taker 0 maker
+        m2: ('KXCOPPERD-26DEC2117-T5.46:Y', 'sell', 188.0, 0.67, 0, 'taker')
+        m2: ('KXCOPPERD-26DEC2117-T5.44:Y', 'sell', 163.0, 0.87, 0, 'taker')
+        m2: ('KXCOPPERD-26DEC2117-T5.42:Y', 'sell', 146.0, 0.95, 0, 'taker')
+        m2: ('KXCOPPERW-26DEC2413-T5.41:Y', 'sell', 163.0, 0.68, 0, 'taker')
+        m2: ('KXCOPPERW-26DEC2413-T5.38:Y', 'sell', 147.0, 0.76, 0, 'taker')
+        m2: ('KXCOPPERW-26DEC2413-T5.35:Y', 'sell', 138.0, 0.83, 0, 'taker')
+
+F. newest snapshot 12-22 14:11Z: per rung, best-side edge (c, after fee, at the ask) at m2's vol vs the event's ladder-fit vol
+   perp ref 5.4350, m2 vol 0.256
+   KXCOPPERD-26DEC2217 ladder fit vol 0.250 (7 rungs, median implied 0.243)
+   KXCOPPERD-26DEC2217-T5.30  yes 0.97/0.99 | m2 vol: best Y  +0.9c | fit vol: best Y  +0.9c
+   KXCOPPERD-26DEC2217-T5.32  yes 0.96/0.99 | m2 vol: best Y  +0.7c | fit vol: best Y  +0.7c
+   KXCOPPERD-26DEC2217-T5.34  yes 0.96/0.98 | m2 vol: best Y  +0.8c | fit vol: best Y  +0.9c
+   KXCOPPERD-26DEC2217-T5.38  yes 0.88/0.90 | m2 vol: best Y  +0.2c | fit vol: best Y  +0.7c
+   KXCOPPERD-26DEC2217-T5.40  yes 0.76/0.80 | m2 vol: best Y  -1.1c | fit vol: best Y  -0.6c
+   KXCOPPERD-26DEC2217-T5.42  yes 0.59/0.62 | m2 vol: best Y  +0.3c | fit vol: best Y  +0.7c
+   KXCOPPERD-26DEC2217-T5.44  yes 0.37/0.41 | m2 vol: best Y  +2.4c | fit vol: best Y  +2.3c
+   KXCOPPERD-26DEC2217-T5.46  yes 0.20/0.23 | m2 vol: best Y  +3.0c | fit vol: best Y  +2.6c
+   KXCOPPERD-26DEC2217-T5.48  yes 0.10/0.12 | m2 vol: best Y  +1.2c | fit vol: best Y  +0.6c
+   KXCOPPERD-26DEC2217-T5.50  yes 0.04/0.06 | m2 vol: best Y  -0.5c | fit vol: best Y  -0.9c
+   KXCOPPERD-26DEC2217-T5.52  yes 0.02/0.04 | m2 vol: best N  -0.2c | fit vol: best N  -0.0c
+   KXCOPPERD-26DEC2217-T5.54  yes 0.01/0.03 | m2 vol: best N  +0.3c | fit vol: best N  +0.4c
+   KXCOPPERD-26DEC2217-T5.58  yes 0.01/0.03 | m2 vol: best N  +0.9c | fit vol: best N  +0.9c
+   KXCOPPERD-26DEC2317 ladder fit vol   n/a (0 rungs, median implied   n/a)
+   KXCOPPERD-26DEC2317-T5.26  yes 0.94/0.97 | m2 vol: best Y  +1.1c | fit vol: best - n/a
+   KXCOPPERW-26DEC2413 ladder fit vol 0.260 (7 rungs, median implied 0.263)
+   KXCOPPERW-26DEC2413-T5.35  yes 0.75/0.77 | m2 vol: best Y  +0.2c | fit vol: best Y  -0.2c
+   KXCOPPERW-26DEC2413-T5.38  yes 0.67/0.69 | m2 vol: best Y  -1.2c | fit vol: best Y  -1.5c
+   KXCOPPERW-26DEC2413-T5.41  yes 0.56/0.59 | m2 vol: best Y  -1.9c | fit vol: best Y  -2.0c
+   KXCOPPERW-26DEC2413-T5.44  yes 0.45/0.48 | m2 vol: best Y  -2.0c | fit vol: best Y  -2.0c
+   KXCOPPERW-26DEC2413-T5.47  yes 0.34/0.37 | m2 vol: best Y  -1.7c | fit vol: best Y  -1.5c
+   KXCOPPERW-26DEC2413-T5.50  yes 0.25/0.28 | m2 vol: best Y  -2.3c | fit vol: best Y  -2.0c
+   KXCOPPERW-26DEC2413-T5.53  yes 0.17/0.20 | m2 vol: best Y  -2.3c | fit vol: best Y  -1.9c
+   rungs where the sign of the best-side edge agrees between m2's vol and the ladder-fit vol: 19 of 21
+
+G. m2's own taker orders over all open ticks (fresh book): rung, strike vs spot, ask-implied vol, m2 vol, ladder-fit vol, edge c (after fee) at each
+   12-21 06:25Z KXCOPPERD-26DEC2117-T5.54  OTM ask 0.24 (implied vol 0.176) | m2 vol 0.299 fit 0.280 | edge c: m2  +8.5  fit  +7.4  | joint fit: offset -1.0c vol 0.26 edge  +0.6
+   12-21 06:57Z KXCOPPERD-26DEC2117-T5.54  OTM ask 0.24 (implied vol 0.145) | m2 vol 0.299 fit 0.280 | edge c: m2 +11.2  fit +10.3  | joint fit: offset -0.9c vol 0.25 edge  +3.2
+   12-21 10:00Z KXCOPPERD-26DEC2117-T5.54  OTM ask 0.13 (implied vol 0.161) | m2 vol 0.300 fit 0.260 | edge c: m2 +13.3  fit +10.4  | joint fit: offset -0.8c vol 0.25 edge  +5.0
+   12-21 10:31Z KXCOPPERD-26DEC2117-T5.54  OTM ask 0.13 (implied vol 0.181) | m2 vol 0.300 fit 0.250 | edge c: m2 +11.0  fit  +6.9  | joint fit: offset -0.5c vol 0.24 edge  +3.2
+   12-21 11:02Z KXCOPPERD-26DEC2117-T5.54  OTM ask 0.21 (implied vol 0.188) | m2 vol 0.300 fit 0.270 | edge c: m2  +8.4  fit  +6.5  | joint fit: offset -0.9c vol 0.26 edge  +0.1
+   12-21 11:02Z KXCOPPERD-26DEC2117-T5.52  OTM ask 0.34 (implied vol 0.119) | m2 vol 0.300 fit 0.270 | edge c: m2  +7.8  fit  +7.1  | joint fit: offset -0.9c vol 0.26 edge  +0.0
+   12-21 14:05Z KXCOPPERD-26DEC2117-T5.52  OTM ask 0.24 (implied vol 0.185) | m2 vol 0.298 fit 0.270 | edge c: m2  +7.7  fit  +6.1  | joint fit: offset -0.9c vol 0.26 edge  -1.5
+   12-21 17:40Z KXCOPPERD-26DEC2117-T5.50  OTM ask 0.17 (implied vol 0.181) | m2 vol 0.290 fit 0.210 | edge c: m2  +9.6  fit  +2.6  | joint fit: offset -0.4c vol 0.20 edge  -2.8
+   12-21 18:11Z KXCOPPERD-26DEC2117-T5.50  OTM ask 0.21 (implied vol 0.136) | m2 vol 0.291 fit 0.210 | edge c: m2 +13.1  fit  +7.9  | joint fit: offset -0.6c vol 0.20 edge  -1.3
+   12-21 18:42Z KXCOPPERD-26DEC2117-T5.50  OTM ask 0.20 (implied vol 0.112) | m2 vol 0.291 fit 0.210 | edge c: m2 +16.1  fit +11.6  | joint fit: offset -0.7c vol 0.20 edge  +0.1
+   12-21 19:12Z KXCOPPERD-26DEC2117-T5.52  OTM ask 0.06 (implied vol 0.180) | m2 vol 0.291 fit 0.190 | edge c: m2 +10.4  fit  +0.6  | joint fit: offset -0.5c vol 0.18 edge  -3.1
+   12-21 19:12Z KXCOPPERD-26DEC2117-T5.50  OTM ask 0.23 (implied vol 0.104) | m2 vol 0.291 fit 0.190 | edge c: m2 +15.3  fit +10.1  | joint fit: offset -0.5c vol 0.18 edge  -0.4
+   12-21 19:43Z KXCOPPERD-26DEC2117-T5.50  OTM ask 0.17 (implied vol 0.136) | m2 vol 0.291 fit 0.190 | edge c: m2 +14.7  fit  +6.7  | joint fit: offset -0.4c vol 0.18 edge  -1.5
+   12-21 20:14Z KXCOPPERD-26DEC2117-T5.50  OTM ask 0.09 (implied vol 0.163) | m2 vol 0.291 fit 0.200 | edge c: m2 +13.1  fit  +4.2  | joint fit: offset -0.5c vol 0.18 edge  -3.8
+   12-21 20:14Z KXCOPPERD-26DEC2117-T5.48  ITM ask 0.44 (implied vol   n/a) | m2 vol 0.291 fit 0.200 | edge c: m2  +9.5  fit +11.9  | joint fit: offset -0.5c vol 0.18 edge  -1.5
+   12-21 20:44Z KXCOPPERD-26DEC2117-T5.50  OTM ask 0.09 (implied vol 0.131) | m2 vol 0.291 fit 0.200 | edge c: m2 +17.7  fit  +9.5  | joint fit: offset -0.5c vol 0.18 edge  -1.5
+   12-21 21:16Z KXCOPPERD-26DEC2117-T5.50  OTM ask 0.10 (implied vol 0.085) | m2 vol 0.291 fit   n/a | edge c: m2 +24.7  fit n/a
+   12-22 13:08Z KXCOPPERD-26DEC2217-T5.44  OTM ask 0.26 (implied vol 0.172) | m2 vol 0.294 fit 0.270 | edge c: m2  +7.9  fit  +6.7  | joint fit: offset -1.0c vol 0.27 edge  -0.8
+   18 taker orders, 17 on OTM rungs, 2 distinct events; mean edge at m2 vol +12.21c, at ladder-fit vol +7.43c; edge at fit vol > 0 on 17 of 17
+   edge at the joint (offset, vol) fit: mean -0.35c over 17 orders, > 0 on 7; median offset -0.60c
+
+I. joint (offset, vol) fit per event over every open tick (offset = ladder centre minus perp ref, cents; negative = ladder centred below the perp)
+   KXCOPPERD: 86 fits, median offset -0.50c (83 negative, 2 positive), median vol 0.260
+   KXCOPPERW: 76 fits, median offset -0.55c (71 negative, 2 positive), median vol 0.250
+
+H. outlier sensitivity of the 7-day RMS (steps the strategy keeps, newest ticks)
+   12-22 13:08Z: 114 steps, vol 0.294; without the largest hour 0.259, without the two largest 0.244; top-3 hours (end, ret%, share of variance): [('12-15 15:00Z', 1.6, 0.229), ('12-17 02:00Z', 1.03, 0.093), ('12-16 03:00Z', 0.84, 0.063)]
+   12-22 13:40Z: 114 steps, vol 0.292; without the largest hour 0.257, without the two largest 0.241; top-3 hours (end, ret%, share of variance): [('12-15 15:00Z', 1.6, 0.232), ('12-17 02:00Z', 1.03, 0.095), ('12-16 03:00Z', 0.84, 0.064)]
+   12-22 14:11Z: 114 steps, vol 0.256; without the largest hour 0.240, without the two largest 0.230; top-3 hours (end, ret%, share of variance): [('12-17 02:00Z', 1.03, 0.124), ('12-16 03:00Z', 0.84, 0.083), ('12-15 16:00Z', -0.8, 0.075)]

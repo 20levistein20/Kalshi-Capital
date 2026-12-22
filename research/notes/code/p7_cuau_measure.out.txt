@@ -1,0 +1,173 @@
+====================================================================================================
+0. DATA
+30-min engine bars: 126 (12-19 23:30 to 12-22 14:00 UTC); closed (either open flag 0): 46; open both: 80
+  closed block: 12-19 23:30 to 12-20 22:00, copper only (gold flag is 1 all weekend and its mid moves); copper mid frozen at 5.54325 then 5.5196
+  copper open-bar spread bps: median 2.92 mean 3.09 max 8.0 | closed-bar spread: min 325 median 412
+  gold   open-bar spread bps: median 0.83 mean 0.85 max 2.2 | closed-bar spread: none
+COST (both legs, round trip) = 4 fills x 12 bps fee + median open spreads 2.92 + 0.83 = 51.75 bps of ONE leg's notional
+  engine/perps.py: fee = taker_bps x notional at EVERY fill; engine/broker.py fills at the displayed touch (ask to buy, bid to sell), so a
+  round trip pays 2 x 12 bps + one full spread per leg: exactly ctx.perp_cost_bps. Not charged here: depth beyond the touch (copper touch
+  was $250 in one read, fill_fraction 0.5 of each level), funding (3 instants a day, premium deadband), an orphan leg. COST is a floor.
+  trader's 49.9 bps = the same formula at the book of that tick (25 + 25 bps per leg with a ~1 bp spread each).
+hourly candles (cache fetched 12-22 00:21): copper 488, gold 715, aligned 488; copper-only 0, gold-only 227; all stamps on the hour: True
+  gaps in the aligned candle grid (start, hours): [('11-26 08:00', 3.0), ('11-26 20:00', 4.0), ('11-27 20:00', 52.0), ('12-03 08:00', 3.0), ('12-04 22:00', 50.0), ('12-10 08:00', 3.0), ('12-11 22:00', 50.0), ('12-17 08:00', 3.0), ('12-18 22:00', 50.0)]
+  => copper candles exist in trading hours only (no weekend or halted candles), gold has extra off-hours candles that drop out
+     of the inner join; no copper candle is flat (o=h=l=c) and none has zero volume: the hourly candles are trading-hour only.
+CANDLE <-> BAR TIMING: candle close stamped T vs the engine bar mid, bps (open bars): 
+  copper bar slot = T-1800 s: n=25 mean +1.2 sd 3.3
+  copper bar slot = T   +0 s: n=25 mean +7.3 sd 12.7
+  gold   bar slot = T-1800 s: n=49 mean -0.4 sd 2.3
+  gold   bar slot = T   +0 s: n=49 mean +2.3 sd 12.5
+  => candle T equals the bar with slot T-1800 (the last tick before T). The engine's own 'hourly' stitch appends bars at slot%%3600==0, whose
+     value is the last tick of [slot, slot+30min), so those stitched points sit ~28 min later than their label: a 1.5 h step labelled 1 h at the
+     candle/bar seam (first stitched point after the last candle). This script re-labels bars as T = slot + 1800 when it extends the candles.
+hourly series used below: 502 rows, 11-23 00:00 to 12-22 14:00 (candles to 12-22 00:00, engine bars re-labelled after)
+  hourly step sd of ln(Cu/Au): 35.6 bps (n=492 consecutive steps)
+  mean candle-hours per UTC date in the sample: 22.8 => 20 trading days = 440 open hours
+
+====================================================================================================
+1. REPRODUCING THE TRADER'S NUMBERS (bot's own fit, line for line, on 30-min engine bars)
+window: bars with slot <= 12-22 00:00 (the first 98 bars of the engine's store, what the bot held at ledger tick 96, 12-22 00:00-00:21Z)
+  all 98 bars (what P7-02 fits)     : hl 3.599 h  sd 36.19 bps  z +0.948   [trader: 3.60 h / 36.2 bps / z +0.94]
+  open bars only (52 of 98)         : hl 3.534 h  sd 40.63 bps  z +0.392   [trader: 3.53 h / 40.6 bps]
+  NOTE the warm-up: the bot returns None below 60 rows; the open-bar count was 52 < 60 at that tick, so an open-only fit with the same
+       warm-up would have been silent until the 60th open bar (slot 12-22 04:00).
+  today, all 126 bars               : hl 4.453 h  sd 39.77 bps  z +0.531
+  today, open bars only (80)        : hl 3.792 h  sd 39.82 bps  z +0.036
+  numpy fit (lib) on the same open bars, steps assumed consecutive: hl 3.792 sd 39.82 (must equal the line above)
+trader's 30-day hourly numbers: bot's fit on EXPANDING windows of the 488 hourly candles (min 60 rows, step 1.0 h, steps taken as consecutive):
+  429 fits: median hl 21.6 h, median sd 165 bps   [trader: ~21.6 h / ~165 bps]  -> REPRODUCED exactly with this definition
+  (the SAME bot fit with the bot's own '* 0.5' on hl, if it were pointed at res='hourly': median hl 10.8 h, i.e. half: unit bug (c))
+  but the single 30-day fit (what an hourly bot with n=720 would use today): hl 43.1 h, sd 208 bps, z +0.57
+  gap-aware (only exact 1 h steps; 9 gaps dropped): hl 51.3 h, sd 219 bps, DF-t -1.94 (5% critical for n~490 is -2.87)
+  => the 21.6 h is the median over fits that start with 60 rows (biased fast, see section 2); the full-sample estimate is 43-51 h and the
+     unit root is NOT rejected (t -2.0 to -2.3). This agrees with RATIOMR-603's copper/gold line (t -1.94, hl 51.3 h).
+
+====================================================================================================
+2. RECONCILING THE TWO REGIMES (same instants, same x = ln(Cu/Au))
+matching window = the open 30-min bars: 12-20 22:30 to 12-22 14:00 (80 bars, 39.5 h)
+fit                                                  result | bias-corrected hl
+30-min open bars (this is the open-only fit)         n= 79 hl   3.79 h  sd   39.8 bps  b -0.0873  DF-t -2.24  | 8.5 h
+same bars, hourly sub-sample (T = slot+1800)         n= 39 hl   3.37 h  sd   41.6 bps  b -0.1857  DF-t -2.28  | 6.8 h
+hourly candles (+ re-labelled bars) same span        n= 38 hl   2.30 h  sd   34.6 bps  b -0.2597  DF-t -3.15  | 3.6 h
+hourly, trailing 48 rows                             n= 46 hl   6.81 h  sd   56.5 bps  b -0.0968  DF-t -1.68  | 42.5 h
+hourly, all 502 rows (~23 trading days)              n=492 hl  51.29 h  sd  217.1 bps  b -0.0134  DF-t -1.97  | 128.6 h
+30-min ALL 126 bars (what P7-02 fits today)          n=125 hl   4.45 h  sd   39.8 bps  b -0.0749  DF-t -2.18  | 7.6 h
+Kendall/Hurwicz: for an AR(1) fitted with an intercept on n points, E[rho_hat] is about rho - (1+3 rho)/n, so with n = 50-80 a RANDOM WALK is
+estimated at rho ~ 0.93-0.95 (hl 4-7 h at 30 min). The 30-min open fit's rho is 0.913.
+30-min open bars: step sd 16.8 bps, lag-1 autocorrelation of steps +0.142 (se ~0.11), VR(2) 1.14 VR(4) 1.11 VR(8) 0.55
+hourly 30-day: step sd 35.6 bps, lag-1 autocorr -0.138 (se ~0.05); variance ratios (mean over 8 consecutive-hour blocks; the same estimator on
+  random-sign (RW) versions of the same steps in brackets, 200 paths, because blocks of ~100 rows bias VR downward): VR(2) 0.87 [RW 0.99, 5-95%: 0.89-1.09]  VR(4) 0.68 [RW 0.93, 5-95%: 0.75-1.10]  VR(8) 0.59 [RW 0.83, 5-95%: 0.62-1.08]  VR(24) 0.46 [RW 0.67, 5-95%: 0.37-1.08]
+
+WINDOW LENGTH ARTEFACT: hl and sd of the bot's OU fit on rolling hourly windows of the 30-day data, against a pure RANDOM WALK
+(gaussian steps, hourly step sd 35.6 bps, 400 paths of 500 rows). A fit that only reads 'fast and tight' because the window is short must
+show the same numbers on the random walk.
+window rows  | data: median hl h (10-90%)  median sd bps | random walk: median hl h (10-90%)  median sd bps  share hl<=hl_data
+40           |     4.4 (  1.9-  20.2)        66        |     5.9 (  2.3-  21.9)        74        0.36
+48           |     5.1 (  1.8-  26.4)        70        |     7.1 (  2.7-  26.5)        81        0.34
+96           |    14.1 (  2.8-  72.4)        98        |    14.6 (  5.8-  52.2)       116        0.48
+168          |    31.7 (  6.3- 113.4)       152        |    25.3 (  9.9-  89.3)       153        0.61
+336          |    93.2 ( 47.4- 226.1)       260        |    51.4 ( 20.2- 164.3)       216        0.76
+480          |    61.6 ( 52.4-  63.4)       235        |    68.7 ( 28.9- 233.8)       253        0.44
+30-min RW, 80 bars, step sd 16.8 bps: median hl 6.0 h (10-90%: 2.4-23.2), median sd 49 bps (10-90%: 32-96); P(hl <= observed 3.79 h) = 0.28
+  => a 40-hour window of a random walk already gives a half-life of a few hours and an 'equilibrium' sd of tens of bps. The two regimes are one
+     process read through different window lengths, not two regimes; sd_eq grows with the window as sqrt(window) for a random walk.
+
+HURDLE implied by each fit (cost 51.7 bps, hurdle = 1.5 x cost = 77.6 bps; entry needs (|z|-0.4) x sd >= hurdle):
+  30-min open bars (this is the open-only fit)         sd   39.8 bps -> |z| >= 2.35  = a stretch of 94 bps from mu
+  same bars, hourly sub-sample (T = slot+1800)         sd   41.6 bps -> |z| >= 2.26  = a stretch of 94 bps from mu
+  hourly candles (+ re-labelled bars) same span        sd   34.6 bps -> |z| >= 2.64  = a stretch of 91 bps from mu
+  hourly, trailing 48 rows                             sd   56.5 bps -> |z| >= 1.77  = a stretch of 100 bps from mu
+  hourly, all 502 rows (~23 trading days)              sd  217.1 bps -> |z| >= 0.76  = a stretch of 164 bps from mu
+  30-min ALL 126 bars (what P7-02 fits today)          sd   39.8 bps -> |z| >= 2.35  = a stretch of 94 bps from mu
+
+====================================================================================================
+3. WALK-FORWARD (fit on rows <= t, trade the bot's own rules, net of cost 51.75 bps; hourly series 502 rows)
+
+REGIME S: 48-row window (time-matched to the ~40-48 h of open 30-min bars)  first fit 11-24 16:00, 462 test rows (21.0 trading days); fits ok in 458; |z| >= 1.5 in 55 rows, >= 2.0 in 14, >= 2.5 in 6 (before gates)
+   fit stats over the test rows: median hl 4.9 h, median sd 70 bps, share with hl in [3,168]: 0.76, hurdle-implied |z| median 1.51
+   hurdle   lag  z_in  | n   n_ep gross    net      t      net/episode t_ep   | wins             | open  entries/20td
+   on       0    1.5   | 11  5       +19.2    -32.5  -1.22      -22.2  -0.62 | 5/11 wins       0     10.5   <- PRIMARY
+   on       0    2.0   | 4   3        +8.8    -43.0  -0.88      -28.2  -0.44 | 1/4 wins       0     3.8   <- PRIMARY
+   on       0    2.5   | 2   2       +68.8    +17.1  +0.20      +17.1  +0.20 | 1/2 wins       0     1.9   <- PRIMARY
+   on       1    1.5   | 11  5       +20.7    -31.1  -1.33      -23.0  -0.79 | 4/11 wins       0     10.5
+   on       1    2.0   | 4   3       +24.1    -27.6  -0.64      -15.9  -0.27 | 1/4 wins       0     3.8
+   on       1    2.5   | 2   2       +63.9    +12.2  +0.14      +12.2  +0.14 | 1/2 wins       0     1.9
+   off      0    1.5   | 12  6       +22.2    -29.6  -1.10      -15.0  -0.40 | 5/12 wins       0     11.4
+   off      0    2.0   | 4   3        +8.8    -43.0  -0.88      -28.2  -0.44 | 1/4 wins       0     3.8
+   off      0    2.5   | 2   2       +68.8    +17.1  +0.20      +17.1  +0.20 | 1/2 wins       0     1.9
+   off      1    1.5   | 12  6       +30.7    -21.1  -1.01       -8.8  -0.39 | 5/12 wins       0     11.4
+   off      1    2.0   | 4   3       +24.1    -27.6  -0.64      -15.9  -0.27 | 1/4 wins       0     3.8
+   off      1    2.5   | 2   2       +63.9    +12.2  +0.14      +12.2  +0.14 | 1/2 wins       0     1.9
+
+REGIME L: expanding window to 720 rows, >=95 steps (the 30-day hourly fit)  first fit 11-27 06:00, 405 test rows (18.4 trading days); fits ok in 405; |z| >= 1.5 in 92 rows, >= 2.0 in 35, >= 2.5 in 17 (before gates)
+   fit stats over the test rows: median hl 26.8 h, median sd 174 bps, share with hl in [3,168]: 1.00, hurdle-implied |z| median 0.85
+   hurdle   lag  z_in  | n   n_ep gross    net      t      net/episode t_ep   | wins             | open  entries/20td
+   on       0    1.5   | 6   4       +15.3    -36.5  -0.82       -9.8  -0.20 | 3/6 wins       0     6.5   <- PRIMARY
+   on       0    2.0   | 3   2        -8.8    -60.6  -1.30      -69.2  -2.68 | 1/3 wins       0     3.3   <- PRIMARY
+   on       0    2.5   | 2   2       +20.2    -31.5  -0.50      -31.5  -0.50 | 1/2 wins       0     2.2   <- PRIMARY
+   on       1    1.5   | 6   4        +7.9    -43.8  -0.94      -31.2  -0.63 | 4/6 wins       0     6.5
+   on       1    2.0   | 3   2       -47.0    -98.7  -1.49     -111.7  -2.88 | 1/3 wins       0     3.3
+   on       1    2.5   | 2   2        -6.9    -58.6  -0.64      -58.6  -0.64 | 1/2 wins       0     2.2
+   off      0    1.5   | 6   4       +15.3    -36.5  -0.82       -9.8  -0.20 | 3/6 wins       0     6.5
+   off      0    2.0   | 3   2        -8.8    -60.6  -1.30      -69.2  -2.68 | 1/3 wins       0     3.3
+   off      0    2.5   | 2   2       +20.2    -31.5  -0.50      -31.5  -0.50 | 1/2 wins       0     2.2
+   off      1    1.5   | 6   4        +7.9    -43.8  -0.94      -31.2  -0.63 | 4/6 wins       0     6.5
+   off      1    2.0   | 3   2       -47.0    -98.7  -1.49     -111.7  -2.88 | 1/3 wins       0     3.3
+   off      1    2.5   | 2   2        -6.9    -58.6  -0.64      -58.6  -0.64 | 1/2 wins       0     2.2
+
+3b. THE TRADER'S HOURLY REPLAY (L regime) and what the gap handling does to it. NAIVE = every consecutive ROW is one step (the bot's own fit,
+    which is what an hourly bot would do: the 50 h weekend holes and 3 h Thursday holes become ordinary steps); GAP-AWARE = only exact 1 h steps.
+   naive     z_in 1.5: 8 trades (5 episodes), mean net +12.4 bps, t +0.41, wins 5   [trader: z 1.5 8 trades +12.4 t 0.41; z 2.0 3 trades -58.1, 0 wins]
+   naive     z_in 1.8: 4 trades (2 episodes), mean net -42.2 bps, t -0.98, wins 1   
+   naive     z_in 2.0: 3 trades (2 episodes), mean net -58.1 bps, t -1.85, wins 0   [trader: z 1.5 8 trades +12.4 t 0.41; z 2.0 3 trades -58.1, 0 wins]
+   gap-aware z_in 1.5: 6 trades (4 episodes), mean net -36.5 bps, t -0.82, wins 3   
+   gap-aware z_in 1.8: 4 trades (2 episodes), mean net -71.1 bps, t -1.70, wins 1   
+   gap-aware z_in 2.0: 3 trades (2 episodes), mean net -60.6 bps, t -1.30, wins 1   
+   => the trader's two replay lines are reproduced exactly by the naive fit. Treating the weekend jumps as OU steps moves the z 1.5 cell from
+      +12.4 (n 8) to -36.5 (n 6); both are inside one standard error (about 40 bps) of zero and of each other. n < 10 either way.
+
+RANDOM-WALK NULL (wild bootstrap: the real hourly steps with independent random signs, gaps kept; 300 paths; the same fit + machine; hurdle on, lag 0)
+regime z_in  | observed: n  total net  mean net | null: mean n  P(n>=1)  mean net/trade (median)  mean total | p(total >= obs)  p(mean >= obs | n>=1)
+S      1.5   | 11     -357.8     -32.5 |   12.2   1.00      -52.8 (  -53.8)     -642.3 |  0.21   0.24
+S      2.0   |  4     -171.8     -43.0 |    7.2   1.00      -52.7 (  -50.2)     -370.1 |  0.21   0.40
+S      2.5   |  2      +34.1     +17.1 |    3.8   0.97      -55.3 (  -56.2)     -194.8 |  0.10   0.09
+L      1.5   |  6     -218.8     -36.5 |    2.6   0.86      -67.3 (  -43.0)     -105.6 |  0.65   0.49
+L      2.0   |  3     -181.7     -60.6 |    1.1   0.60      -44.2 (  -25.4)      -21.2 |  0.81   0.61
+L      2.5   |  2      -63.1     -31.5 |    0.4   0.29      -56.8 (  -30.9)      -13.7 |  0.86   0.50
+  null mean GROSS per trade (bps): S z1.5 null -1.1 obs +19.2; S z2.0 null -0.9 obs +8.8; S z2.5 null -3.5 obs +68.8; L z1.5 null -15.5 obs +15.3; L z2.0 null +7.6 obs -8.8; L z2.5 null -5.0 obs +20.2
+  null entries per 20 trading days (all entries, incl. open): S z1.5 11.7; S z2.0 6.9; S z2.5 3.7; L z1.5 3.0; L z2.0 1.2; L z2.5 0.4
+
+POWER: sd of the per-trade net P&L in the primary cells and the number of independent episodes needed to see a true +30 bps net at t = 2:
+   S z_in 1.5: n 11, sd of net per trade 88 bps -> episodes needed ~ 35 (have 5)
+   S z_in 2.0: n 4, sd of net per trade 97 bps -> episodes needed ~ 42 (have 3)
+   S z_in 2.5: n 2, sd of net per trade 118 bps -> episodes needed ~ 62 (have 2)
+   L z_in 1.5: n 6, sd of net per trade 109 bps -> episodes needed ~ 53 (have 4)
+   L z_in 2.0: n 3, sd of net per trade 81 bps -> episodes needed ~ 29 (have 2)
+   L z_in 2.5: n 2, sd of net per trade 90 bps -> episodes needed ~ 36 (have 2)
+   episodes per 20 trading days (hurdle on, lag 0): S z1.5 4.8; S z2.0 2.9; S z2.5 1.9; L z1.5 4.3; L z2.0 2.2; L z2.5 2.2
+
+(i) 30-MIN OPEN BARS WALK-FORWARD: the engine holds 80 open bars (39.5 h). Fit window needs 60 rows, so only 20 test rows exist.
+   z_in 1.5: trades 0 (open 0); test rows 21, max |z| 0.81, rows with |z| >= 2.24 (the hurdle's own |z|): 0
+   z_in 2.0: trades 0 (open 0); test rows 21, max |z| 0.81, rows with |z| >= 2.24 (the hurdle's own |z|): 0
+   z_in 2.5: trades 0 (open 0); test rows 21, max |z| 0.81, rows with |z| >= 2.24 (the hurdle's own |z|): 0
+   => n_episodes = 0 for every threshold: the open-only 30-min fit cannot be evaluated walk-forward on 40 hours of data. Nothing to report but 0.
+
+VERDICT BY THE PRE-REGISTERED RULE (n_episodes >= 10 AND mean net > 0 AND t >= 1.65 at lag 0 AND mean net > 0 at lag 1; hurdle on):
+   S z_in 1.5: n_ep 5, net lag0 -32.5 (t -1.22), net lag1 -31.1 (n 11) -> no edge shown
+   S z_in 2.0: n_ep 3, net lag0 -43.0 (t -0.88), net lag1 -27.6 (n 4) -> no edge shown
+   S z_in 2.5: n_ep 2, net lag0 +17.1 (t +0.20), net lag1 +12.2 (n 2) -> no edge shown
+   L z_in 1.5: n_ep 4, net lag0 -36.5 (t -0.82), net lag1 -43.8 (n 6) -> no edge shown
+   L z_in 2.0: n_ep 2, net lag0 -60.6 (t -1.30), net lag1 -98.7 (n 3) -> no edge shown
+   L z_in 2.5: n_ep 2, net lag0 -31.5 (t -0.50), net lag1 -58.6 (n 2) -> no edge shown
+
+TRADE LIST, regime L, z_in 2.0 and 1.5, hurdle on, lag 0 (entry/exit UTC, side +1 = long Cu short Au, hold h, gross, net bps):
+   z_in 1.5  11-30 15:00 -> 12-01 00:00  side +1  z_entry -1.70  hl_in 3.7  sd_in 82  hold 9 h  exit z  gross +130.6  net +78.8
+   z_in 1.5  12-02 04:00 -> 12-02 17:00  side -1  z_entry +1.75  hl_in 3.9  sd_in 79  hold 13 h  time stop  gross +57.3  net +5.6
+   z_in 1.5  12-03 11:00 -> 12-04 04:00  side +1  z_entry -2.00  hl_in 4.2  sd_in 77  hold 17 h  time stop  gross -16.7  net -68.5
+   z_in 1.5  12-04 06:00 -> 12-04 20:00  side +1  z_entry -1.53  hl_in 5.6  sd_in 86  hold 14 h  weekend flat  gross -155.0  net -206.7
+   z_in 1.5  12-07 00:00 -> 12-10 11:00  side +1  z_entry -2.57  hl_in 8.0  sd_in 103  hold 83 h  time stop  gross -43.2  net -95.0
+   z_in 1.5  12-14 00:00 -> 12-17 15:00  side +1  z_entry -1.51  hl_in 33.0  sd_in 190  hold 87 h  exit z  gross +118.7  net +67.0
+   z_in 2.0  12-03 12:00 -> 12-04 05:00  side +1  z_entry -2.57  hl_in 4.5  sd_in 80  hold 17 h  time stop  gross +83.6  net +31.9
+   z_in 2.0  12-04 15:00 -> 12-04 20:00  side +1  z_entry -2.33  hl_in 6.1  sd_in 91  hold 5 h  weekend flat  gross -66.9  net -118.7
+   z_in 2.0  12-07 00:00 -> 12-10 11:00  side +1  z_entry -2.57  hl_in 8.0  sd_in 103  hold 83 h  time stop  gross -43.2  net -95.0
