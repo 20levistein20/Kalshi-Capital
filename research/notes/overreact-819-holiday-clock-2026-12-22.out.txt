@@ -1,0 +1,155 @@
+================================================================================================================
+0. DATA AUDIT
+frames used 110 (12-19 23:36Z to 12-22 07:30Z); candles end per series: gold 12-22 00:00Z, silver 12-22 00:00Z, copper 12-22 00:00Z, brent 12-22 00:00Z, wti 12-22 00:00Z, natgas 12-22 00:00Z
+profile observations per series (weekday bins x weekend bins): gold 450/215, silver 450/215, copper 441/0, brent 408/0, wti 411/0, natgas 441/0
+closure ratio (weekend hourly r^2 / weekday hourly r^2; 0 = the perp has no weekend candles): gold 0.133, silver 0.132, copper 0.000, brent 0.000, wti 0.000, natgas 0.000
+================================================================================================================
+1. THE ONE HOLIDAY ANALOGUE IN THE CANDLES: Thu 2026-11-26 (US Thanksgiving; the candles hold 17-22 hourly returns that day) and Fri 2026-11-27 (the day after; its exchange hours were not opened by the author)
+-- window: all day (ratio = holiday-day sum r^2 / mean of the normal Mon-Thu days; rank = position of the holiday among N = normal days + 1, 1 = lowest)
+   gold    Thu 11-26 ratio 0.48 (rank  5 of 17)   Fri 11-27 ratio 1.02 (rank 12 of 17)   normal days 16, cv of a normal day 0.66
+   silver  Thu 11-26 ratio 0.63 (rank  6 of 17)   Fri 11-27 ratio 1.48 (rank 14 of 17)   normal days 16, cv of a normal day 0.66
+   copper  Thu 11-26 ratio 0.65 (rank 10 of 17)   Fri 11-27 ratio 2.32 (rank 15 of 17)   normal days 16, cv of a normal day 0.86
+   brent   Thu 11-26 ratio 0.55 (rank  2 of 17)   Fri 11-27 ratio 0.71 (rank  7 of 17)   normal days 16, cv of a normal day 0.46
+   wti     Thu 11-26 ratio 0.36 (rank  1 of 17)   Fri 11-27 ratio 0.71 (rank  7 of 17)   normal days 16, cv of a normal day 0.60
+   natgas  Thu 11-26 ratio 0.47 (rank  2 of 17)   Fri 11-27 ratio 0.38 (rank  2 of 17)   normal days 16, cv of a normal day 0.80
+   POOLED geometric mean of the six ratios: Thu 11-26 0.515 (placebo rank 3 of 17 common normal days + 1; placebo 10th / median / 90th pct 0.51 / 0.68 / 1.74), Fri 11-27 0.937 (rank 11)
+   placebo sd of ln(pooled ratio) over normal days = 0.51; holidays needed to detect a true pooled ratio of 0.5 (one-sided 5%, 80% power) = 3.3
+-- window: US session 14-22Z (ratio = holiday-day sum r^2 / mean of the normal Mon-Thu days; rank = position of the holiday among N = normal days + 1, 1 = lowest)
+   gold    Thu 11-26 ratio 0.11 (rank  2 of 17)   Fri 11-27 ratio 0.35 (rank  4 of 17)   normal days 16, cv of a normal day 0.87
+   silver  Thu 11-26 ratio 0.24 (rank  1 of 17)   Fri 11-27 ratio 0.20 (rank  1 of 17)   normal days 16, cv of a normal day 0.80
+   copper  Thu 11-26 ratio 0.08 (rank  3 of 17)   Fri 11-27 ratio 0.56 (rank 11 of 17)   normal days 16, cv of a normal day 1.47
+   brent   Thu 11-26 ratio 0.43 (rank  4 of 17)   Fri 11-27 ratio 0.59 (rank  7 of 17)   normal days 16, cv of a normal day 0.85
+   wti     Thu 11-26 ratio 0.40 (rank  5 of 17)   Fri 11-27 ratio 0.64 (rank  8 of 17)   normal days 16, cv of a normal day 0.94
+   natgas  Thu 11-26 ratio 0.16 (rank  2 of 17)   Fri 11-27 ratio 0.27 (rank  2 of 17)   normal days 16, cv of a normal day 0.58
+   POOLED geometric mean of the six ratios: Thu 11-26 0.199 (placebo rank 2 of 17 common normal days + 1; placebo 10th / median / 90th pct 0.30 / 0.69 / 1.62), Fri 11-27 0.397 (rank 5)
+   placebo sd of ln(pooled ratio) over normal days = 0.75; holidays needed to detect a true pooled ratio of 0.5 (one-sided 5%, 80% power) = 7.3
+   => ONE holiday: the six series share it, so the pooled ratio is one observation, and its smallest possible rank-p is 1/(N+1).  Thu 11-26 US-session variance 0.20 x normal;
+      Fri 11-27 (all day) 0.94 x normal is the scenario multiplier S2 uses for Dec 24 hours before the early close.
+================================================================================================================
+2. LADDER IMPLIED VARIANCE PER NORMAL-CLOCK HOUR (frames: all with a >= 5-anchor lognormal fit; fits with rms > 4c dropped)
+fits kept (frames): brent D 108, brent M 110, brent W 98, copper D 84, copper W 56, gold D 110, gold M 85, gold W 109, gold Y 92, natgas D 108, natgas M 69, natgas W 63, silver D 105, silver M 101, wti D 109, wti Y 32
+rho = implied variance / normal-clock variance (S0 = ordinary weekday clock).  median [p10, p90] over frames; sd-equivalent = sqrt(rho)
+under   ten     n | rho S0 @V30                rho S0 @V7                 | rho S1 @V30                | impl s (sd of ln S) med | rms med
+brent   D     108 | 0.69 [0.61, 0.80]          1.25 [1.05, 1.43]          | 0.69 [0.61, 0.80]          | 0.0166 | 1.09c
+brent   M     110 | 0.90 [0.86, 0.96]          1.62 [1.47, 1.75]          | 1.02 [0.97, 1.11]          | 0.0575 | 1.36c
+brent   W      98 | 0.85 [0.75, 0.96]          1.53 [1.33, 1.66]          | 0.87 [0.77, 0.98]          | 0.0368 | 1.09c
+copper  D      84 | 0.44 [0.40, 0.55]          0.74 [0.69, 0.97]          | 0.44 [0.40, 0.55]          | 0.0121 | 0.89c
+copper  W      56 | 0.36 [0.31, 0.44]          0.62 [0.54, 0.80]          | 0.36 [0.32, 0.44]          | 0.0225 | 0.36c
+gold    D     110 | 0.51 [0.47, 0.57]          0.96 [0.88, 1.07]          | 0.51 [0.47, 0.57]          | 0.0122 | 1.24c
+gold    M      85 | 0.63 [0.57, 0.71]          1.18 [1.06, 1.40]          | 0.71 [0.64, 0.80]          | 0.0414 | 1.92c
+gold    W     109 | 0.44 [0.42, 0.49]          0.81 [0.78, 0.99]          | 0.44 [0.42, 0.50]          | 0.0226 | 0.92c
+gold    Y      92 | 0.60 [0.53, 0.73]          1.15 [1.01, 1.36]          | 0.68 [0.60, 0.82]          | 0.0404 | 2.84c
+natgas  D     108 | 0.97 [0.77, 1.33]          1.19 [0.91, 1.62]          | 0.97 [0.77, 1.33]          | 0.0325 | 0.50c
+natgas  M      69 | 1.26 [1.12, 1.39]          1.58 [1.32, 1.76]          | 1.45 [1.27, 1.59]          | 0.1149 | 1.80c
+natgas  W      63 | 1.41 [1.32, 1.48]          1.74 [1.62, 1.86]          | 1.44 [1.35, 1.51]          | 0.0741 | 1.11c
+silver  D     105 | 0.47 [0.39, 0.56]          1.00 [0.79, 1.28]          | 0.47 [0.39, 0.56]          | 0.0213 | 1.21c
+silver  M     101 | 0.57 [0.51, 0.76]          1.16 [1.04, 1.76]          | 0.63 [0.57, 0.86]          | 0.0754 | 1.47c
+wti     D     109 | 0.56 [0.49, 0.67]          1.15 [0.99, 1.31]          | 0.56 [0.49, 0.67]          | 0.0157 | 0.90c
+wti     Y      32 | 1.18 [1.01, 1.27]          2.40 [1.97, 2.56]          | 1.34 [1.15, 1.46]          | 0.0689 | 2.48c
+
+vol-free ratio: monthly (or year-end) rho over WEEKLY rho from the SAME frame (the vol level cancels; the weekly window holds only Dec 24 as a holiday hour set).
+A holiday-aware monthly sits BELOW 1 by the share of its extra window that is closed; 1 or above = no discount visible.  median [p10, p90], n frames, then by UTC date
+  brent   M/W S0: n  98  median 1.06 [0.93, 1.19]   by date: 12-19 1.07 (1), 12-20 0.97 (36), 12-21 1.07 (46), 12-22 1.17 (15)
+  brent   M/W S1: n  98  median 1.19 [1.05, 1.35]   by date: 12-19 1.19 (1), 12-20 1.09 (36), 12-21 1.20 (46), 12-22 1.33 (15)
+  brent   M/W: a monthly priced closure-aware with a FLAT term structure would read about S0/S1 = 0.89 at S0 (measured S0 1.06)
+  natgas  M/W S0: n  50  median 0.93 [0.83, 1.02]   by date: 12-20 0.86 (1), 12-21 0.93 (35), 12-22 0.94 (14)
+  natgas  M/W S1: n  50  median 1.06 [0.93, 1.15]   by date: 12-20 0.97 (1), 12-21 1.06 (35), 12-22 1.06 (14)
+  natgas  M/W: a monthly priced closure-aware with a FLAT term structure would read about S0/S1 = 0.88 at S0 (measured S0 0.93)
+  gold    M/W S0: n  85  median 1.40 [1.28, 1.65]   by date: 12-19 1.38 (1), 12-20 1.38 (23), 12-21 1.48 (46), 12-22 1.29 (15)
+  gold    M/W S1: n  85  median 1.56 [1.43, 1.86]   by date: 12-19 1.54 (1), 12-20 1.54 (23), 12-21 1.66 (46), 12-22 1.46 (15)
+  gold    M/W: a monthly priced closure-aware with a FLAT term structure would read about S0/S1 = 0.89 at S0 (measured S0 1.40)
+  gold    Y/W S0: n  92  median 1.33 [1.12, 1.70]   by date: 12-19 1.28 (1), 12-20 1.68 (29), 12-21 1.35 (47), 12-22 1.20 (15)
+  gold    Y/W S1: n  92  median 1.49 [1.25, 1.90]   by date: 12-19 1.43 (1), 12-20 1.87 (29), 12-21 1.51 (47), 12-22 1.36 (15)
+  gold    Y/W: a monthly priced closure-aware with a FLAT term structure would read about S0/S1 = 0.89 at S0 (measured S0 1.33)
+  (the weekly ladders of silver, WTI and copper-month-end have no usable pair in the recorded frames; copper W has no monthly fit, silver no weekly fit)
+----------------------------------------------------------------------------------------------------------------
+2b. WEEKEND ANALOGUE (the closure the Dec 25 clock turns on): the six daily ladders that closed Mon 2026-12-21, frames from Sat 12-19 23:36Z, rho on the TRADING clock (weekend bins of the
+    profile: 0 for the exchange-based perps, the measured weekend variance for gold/silver) vs rho on a CALENDAR clock (every hour counted as an average weekday hour); median by block
+under   | Sat-Sun pre-reopen (closed)        | Sun 23Z-Mon 07Z (Asia)             | Mon 07Z-13Z (Europe)               | Mon 13Z-close (US)                
+gold    | rho_trade 0.51  rho_cal 0.39  n=47 | rho_trade 0.53  rho_cal 0.55  n=15 | rho_trade 0.49  rho_cal 0.61  n=11 | rho_trade 0.50  rho_cal 0.42  n=13
+silver  | rho_trade 0.41  rho_cal 0.32  n=42 | rho_trade 0.52  rho_cal 0.51  n=15 | rho_trade 0.44  rho_cal 0.49  n=11 | rho_trade 0.57  rho_cal 0.43  n=12
+brent   | rho_trade 0.74  rho_cal 0.46  n=46 | rho_trade 0.77  rho_cal 0.82  n=15 | rho_trade 0.68  rho_cal 0.80  n=11 | rho_trade 0.72  rho_cal 0.64  n=11
+natgas  | rho_trade 1.14  rho_cal 0.78  n=46 | rho_trade 0.80  rho_cal 0.96  n=15 | rho_trade 0.74  rho_cal 1.06  n=11 | rho_trade 1.28  rho_cal 1.02  n=16
+copper  | rho_trade 0.42  rho_cal 0.30  n=29 | rho_trade 0.44  rho_cal 0.42  n=15 | rho_trade 0.43  rho_cal 0.43  n=11 | rho_trade 0.86  rho_cal 0.39  n=12
+wti     | rho_trade 0.56  rho_cal 0.34  n=46 | rho_trade 0.61  rho_cal 0.59  n=15 | rho_trade 0.58  rho_cal 0.65  n=11 | rho_trade 0.63  rho_cal 0.53  n=10
+    reading: if the ladder prices closed hours as variance, rho_trade falls from the pre-reopen block to the Monday blocks while rho_cal stays flat; if it prices a trading clock, rho_trade is flat and rho_cal is not.
+    gold    Monday-Europe / pre-reopen:  rho_trade 0.96   rho_cal 1.56
+    silver  Monday-Europe / pre-reopen:  rho_trade 1.07   rho_cal 1.52
+    brent   Monday-Europe / pre-reopen:  rho_trade 0.91   rho_cal 1.72
+    natgas  Monday-Europe / pre-reopen:  rho_trade 0.65   rho_cal 1.36
+    copper  Monday-Europe / pre-reopen:  rho_trade 1.03   rho_cal 1.42
+    wti     Monday-Europe / pre-reopen:  rho_trade 1.04   rho_cal 1.94
+================================================================================================================
+3. WIDE BODY BRACKET ON THE DEC-31 LADDERS (LADDERFAIR-108 rule: K1 = highest anchor rung <= c - w, K2 = lowest anchor rung >= c + w, w = c*s): economics on the recorded quotes
+   bracket = buy YES(K1) at the ask + buy NO(K2) at 1 - yes_bid(K2); pays 1 + [K1 < S <= K2]; net per contract = [inside] - (ya1 - yb2) - fees.  Edge(g) = P_in(s*(1-g)) - (ya1 - yb2) - fees
+   g = how much the ladder sd exceeds the sd the clock supports.  Latest frame with a fit per ladder; sizes are the recorded top-of-book contracts (only rungs with vol24 > 0 are recorded)
+  brent   M KXBRENTMON-26DEC3117  12-22 07:30Z  c 88.44  s 0.0533  K1 81.99 (ask 0.93, spread 1c, ask size 500.0)  K2 93.99 (YES bid 0.14, spread 2c, bid size 200.0)  premium 79.0c  fees 1.31c  P_in(fit) 0.795
+           fee flag in the frame (kind, multiplier, maker-charged): [('k', 1.0, 0)]
+           edge by g:  g= 0%  -0.8c  g= 3%  +0.6c  g= 6%  +1.9c  g=10%  +3.7c  g=15%  +6.0c  g=20%  +8.2c   | break-even g* = 1.8%
+  gold    M KXGOLDMON-26DEC3117  12-22 07:30Z  c 3607  s 0.0404  K1 3446.99 (ask 0.88, spread 5c, ask size 200.0)  K2 3766.99 (YES bid 0.11, spread 3c, bid size 201.0)  premium 77.0c  fees 1.43c  P_in(fit) 0.728
+           fee flag in the frame (kind, multiplier, maker-charged): [('k', 1.0, 0)]
+           edge by g:  g= 0%  -5.6c  g= 3%  -4.1c  g= 6%  -2.7c  g=10%  -0.6c  g=15%  +2.0c  g=20%  +4.6c   | break-even g* = 11.2%
+  gold    Y KXGOLDDIRY-26DEC31H1700  12-22 07:30Z  c 3624  s 0.0402  K1 3400 (ask 0.95, spread 1c, ask size 1510.0)  K2 3800 (YES bid 0.09, spread 4c, bid size 123.47)  premium 86.0c  fees 0.92c  P_in(fit) 0.825
+           fee flag in the frame (kind, multiplier, maker-charged): [('k', 1.0, 0)]
+           edge by g:  g= 0%  -4.4c  g= 3%  -3.1c  g= 6%  -1.9c  g=10%  -0.3c  g=15%  +1.8c  g=20%  +3.8c   | break-even g* = 10.6%
+  silver  M  12-22 07:30Z : no anchor pair outside +-1 sd (anchors 8)
+  natgas  M KXNATGASMON-26DEC3117  12-22 07:30Z  c 3.189  s 0.1181  K1 2.799 (ask 0.89, spread 2c, ask size 6.0)  K2 4.599 (YES bid 0.01, spread 4c, bid size 500.0)  premium 88.0c  fees 0.76c  P_in(fit) 0.864
+           fee flag in the frame (kind, multiplier, maker-charged): [('k', 1.0, 0)]
+           edge by g:  g= 0%  -2.3c  g= 3%  -1.6c  g= 6%  -0.8c  g=10%  +0.2c  g=15%  +1.5c  g=20%  +2.9c   | break-even g* = 9.1%
+  wti     Y KXWTIDIRY-26DEC31H1430  12-22 04:26Z  c 82.26  s 0.0627  K1 75 (ask 0.95, spread 3c, ask size 48.16)  K2 90 (YES bid 0.08, spread 1c, bid size 40.0)  premium 87.0c  fees 0.86c  P_in(fit) 0.854
+           fee flag in the frame (kind, multiplier, maker-charged): [('k', 1.0, 0)]
+           edge by g:  g= 0%  -2.5c  g= 3%  -1.3c  g= 6%  -0.1c  g=10%  +1.5c  g=15%  +3.4c  g=20%  +5.2c   | break-even g* = 6.2%
+----------------------------------------------------------------------------------------------------------------
+3b. LIVE BOOKS (connector get_market_orderbook, about 08:46Z 12-22; research/notes/overreact-819-live-2026-12-22.json): the same two-leg bracket at the live touch
+  brent   M  K1 81.99 YES ask 0.96 x 506.2 | K2 93.99 YES bid 0.17 x 200.0 (NO ask 0.83) | premium 79.0c  fees 1.26c  contracts both legs fill: 200.0  max cash at risk $160.52 | break-even g* 1.7% (frame fit c, s of 12-22 07:30Z)
+  natgas  M  K1 2.799 YES ask 0.90 x 6.0 | K2 4.599 YES bid 0.01 x 500.0 (NO ask 0.99) | premium 89.0c  fees 0.70c  contracts both legs fill: 6.0  max cash at risk $5.38 | break-even g* 12.7% (frame fit c, s of 12-22 07:30Z)
+================================================================================================================
+4. g = 1 - sqrt(F / s^2): by how much the ladder sd exceeds the clock-supported sd, at TWO vols (V30 = 30-day shape and level; V7 = same shape, 7-day level) and scenarios S0-S2
+   (LESSONS Batch 1 rule 1: the edge must clear the break-even g* at BOTH vols.  median over the last 12 frames with a fit; s from the fit, F from section 0 clock)
+  brent   M  break-even g* 1.8% | S0@V30 g  -8.0%   S0@V7 g +20.1%   S1@V30 g  -0.3%   S1@V7 g +25.8%   S2@V30 g  +0.1%   S2@V7 g +26.1%
+  gold    M  break-even g* 11.2% | S0@V30 g -22.8%   S0@V7 g +13.7%   S1@V30 g -15.0%   S1@V7 g +19.2%   S2@V30 g -14.5%   S2@V7 g +19.5%
+  gold    Y  break-even g* 10.6% | S0@V30 g -29.6%   S0@V7 g  +8.9%   S1@V30 g -21.4%   S1@V7 g +14.7%   S2@V30 g -21.0%   S2@V7 g +15.0%
+  natgas  M  break-even g* 9.1% | S0@V30 g +11.5%   S0@V7 g +22.9%   S1@V30 g +17.7%   S1@V7 g +28.2%   S2@V30 g +18.0%   S2@V7 g +28.5%
+  wti     Y  break-even g* 6.2% | S0@V30 g +10.4%   S0@V7 g +36.9%   S1@V30 g +16.3%   S1@V7 g +41.1%   S2@V30 g +16.6%   S2@V7 g +41.4%
+  edge in cents at the median g (negative g -> the ladder is CHEAP to the clock; the short-body bracket then loses):
+  brent   M  S0@V30  -4.3c   S0@V7  +8.2c   S1@V30  -0.9c   S1@V7 +10.7c   S2@V30  -0.7c   S2@V7 +10.8c
+  gold    M  S0@V30 -15.5c   S0@V7  +1.3c   S1@V30 -12.3c   S1@V7  +4.2c   S2@V30 -12.1c   S2@V7  +4.4c
+  gold    Y  S0@V30 -16.0c   S0@V7  -0.7c   S1@V30 -13.0c   S1@V7  +1.7c   S2@V30 -12.8c   S2@V7  +1.8c
+  natgas  M  S0@V30  +0.6c   S0@V7  +3.6c   S1@V30  +2.2c   S1@V7  +5.0c   S2@V30  +2.3c   S2@V7  +5.1c
+  wti     Y  S0@V30  +1.6c   S0@V7 +10.0c   S1@V30  +3.9c   S1@V7 +10.8c   S2@V30  +4.0c   S2@V7 +10.8c
+
+   multiplier m* that Dec 28-31 weekday hours would need (all other hours as S1) for the clock to equal the ladder, by vol (1 = ordinary days; < 0 = impossible):
+  brent   M  V30 m* = 1.00   V7 m* = 2.40
+  gold    M  V30 m* = 0.57   V7 m* = 1.93
+  gold    Y  V30 m* = 0.56   V7 m* = 1.90
+  natgas  M  V30 m* = 2.10   V7 m* = 2.98
+  wti     Y  V30 m* = 1.42   V7 m* = 3.73
+----------------------------------------------------------------------------------------------------------------
+4b. THIN-WEEK BREAK-EVEN: mwk = multiplier on the weekday hours of Dec 28-31 (S1 for everything else).  m_BE = the mwk at which the short-body bracket just pays its cost at the latest frame
+    (the ladder sd is then s*(1-g*)); edge = Edge(g(mwk)) in cents at the frame quotes of section 3.  The one holiday measured (Thanksgiving, section 1) read 0.52 all-day / 0.20 US session for ONE day.
+  brent   M  g* 1.8%
+      V30: m_BE 0.94; share of window variance in Dec 28-31 0.59; edge(c) at mwk 1.00:-0.8 0.80:+2.0 0.60:+5.0 0.52:+6.2 0.40:+8.1 0.20:+11.4
+      V7: m_BE 2.29; share of window variance in Dec 28-31 0.59; edge(c) at mwk 1.00:+10.8 0.80:+12.6 0.60:+14.4 0.52:+15.1 0.40:+16.1 0.20:+17.6
+  gold    M  g* 11.2%
+      V30: m_BE 0.29; share of window variance in Dec 28-31 0.57; edge(c) at mwk 1.00:-12.4 0.80:-9.4 0.60:-6.1 0.52:-4.6 0.40:-2.2 0.20:+2.1
+      V7: m_BE 1.36; share of window variance in Dec 28-31 0.57; edge(c) at mwk 1.00:+4.2 0.80:+6.7 0.60:+9.4 0.52:+10.5 0.40:+12.2 0.20:+15.1
+  gold    Y  g* 10.6%
+      V30: m_BE 0.30; share of window variance in Dec 28-31 0.57; edge(c) at mwk 1.00:-10.7 0.80:-8.0 0.60:-5.0 0.52:-3.7 0.40:-1.8 0.20:+1.7
+      V7: m_BE 1.37; share of window variance in Dec 28-31 0.57; edge(c) at mwk 1.00:+3.3 0.80:+5.1 0.60:+6.9 0.52:+7.6 0.40:+8.7 0.20:+10.3
+  natgas  M  g* 9.1%
+      V30: m_BE 1.61; share of window variance in Dec 28-31 0.59; edge(c) at mwk 1.00:+3.4 0.80:+4.7 0.60:+6.0 0.52:+6.6 0.40:+7.4 0.20:+8.7
+      V7: m_BE 2.34; share of window variance in Dec 28-31 0.59; edge(c) at mwk 1.00:+6.1 0.80:+7.1 0.60:+8.1 0.52:+8.5 0.40:+9.1 0.20:+10.0
+  wti     Y  g* 6.2%
+      V30: m_BE 1.16; share of window variance in Dec 28-31 0.58; edge(c) at mwk 1.00:+1.6 0.80:+3.7 0.60:+5.7 0.52:+6.5 0.40:+7.7 0.20:+9.5
+      V7: m_BE 3.19; share of window variance in Dec 28-31 0.58; edge(c) at mwk 1.00:+10.2 0.80:+10.8 0.60:+11.4 0.52:+11.6 0.40:+11.8 0.20:+12.0
+================================================================================================================
+5. HEADLINES
+  monthly/weekly rho ratio at S0: brent M 1.06, gold M 1.40, gold Y 1.33, natgas M 0.93
+  Thanksgiving pooled: Thu all-day 0.52, Thu US session 0.20, Fri all-day 0.94
+  ladders whose short-body bracket nets > 0 at BOTH vols under S1 and S2: [('natgas', 'M'), ('wti', 'Y')]
+  clock-hours to the Dec-31 close at the latest frame, S0 / S1 (in units of normal weekday-hours of the 30-day profile; 1 normal weekday = about 24 x mean prof): 
+    brent   M  S0 171.1 h   S1 147.3 h   (S1/S0 = 0.861; sd effect of S1 vs S0 = -7.2%)
+    gold    M  S0 190.2 h   S1 166.6 h   (S1/S0 = 0.876; sd effect of S1 vs S0 = -6.4%)
+    gold    Y  S0 190.2 h   S1 166.6 h   (S1/S0 = 0.876; sd effect of S1 vs S0 = -6.4%)
+    natgas  M  S0 187.7 h   S1 162.3 h   (S1/S0 = 0.864; sd effect of S1 vs S0 = -7.0%)
+    wti     Y  S0 172.7 h   S1 149.6 h   (S1/S0 = 0.866; sd effect of S1 vs S0 = -6.9%)

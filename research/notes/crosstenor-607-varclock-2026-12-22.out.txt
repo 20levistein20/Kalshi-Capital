@@ -1,0 +1,157 @@
+================================================================================================================
+0. DATA
+frames used 111 (12-19 23:36Z to 12-22 08:02Z), ignored after ASOF 0; spacing min 29.7 median 30.6 max 46.6 minutes
+  gold    perp KXGOLDPERP     hourly candles 715 (11-22 01:00Z to 12-22 00:00Z)
+  silver  perp KXSILVERPERP   hourly candles 716 (11-22 01:00Z to 12-22 00:00Z)
+  copper  perp KXCOPPERPERP   hourly candles 488 (11-23 00:00Z to 12-22 00:00Z)
+  brent   perp KXBRENTFUTURE  hourly candles 472 (11-23 00:00Z to 12-22 00:00Z)
+  natgas  perp KXHHGASFUTURE  hourly candles 488 (11-23 00:00Z to 12-22 00:00Z)
+
+1. THE CLOCK (30 days of hourly candles; consecutive candles only; |r| > 8% dropped: bad prints)
+  gold    open hours 475, v/hr 1.376e-05 (ann 34.7%); block weights 23-07Z 1.03 07-13Z 0.55 13-17Z 1.89 17-22Z 0.73; closed hr = 0.0478 open-hr-equivalents (weekend of 49 h = 2.34); weekend hours 218 (v/hr 6.58e-07), break hours 17 (v/hr 6.75e-07)
+  silver  open hours 476, v/hr 4.957e-05 (ann 65.9%); block weights 23-07Z 1.25 07-13Z 0.52 13-17Z 1.72 17-22Z 0.56; closed hr = 0.0421 open-hr-equivalents (weekend of 49 h = 2.06); weekend hours 218 (v/hr 2.08e-06), break hours 17 (v/hr 1.15e-06)
+  copper  open hours 462, v/hr 1.995e-05 (ann 41.8%); block weights 23-07Z 1.34 07-13Z 0.58 13-17Z 1.78 17-22Z 0.27; closed hr = 0.0029 open-hr-equivalents (weekend of 49 h = 0.14); weekend gap returns n=4: +0.47 +0.42 +0.04 +0.36 %; mean-square 1.32e-05 (de-meaned 2.80e-06) = 0.66 / 0.14 open-hour equivalents; 0 returns dropped
+  brent   open hours 445, v/hr 1.874e-05 (ann 40.5%); block weights 23-07Z 0.66 07-13Z 1.00 13-17Z 2.15 17-22Z 0.53; closed hr = 0.0133 open-hr-equivalents (weekend of 49 h = 0.65); weekend gap returns n=4: -0.57 -0.10 +0.42 -0.07 %; mean-square 1.29e-05 (de-meaned 1.23e-05) = 0.69 / 0.65 open-hour equivalents; 2 returns dropped
+  natgas  open hours 462, v/hr 5.285e-05 (ann 68.0%); block weights 23-07Z 0.50 07-13Z 1.25 13-17Z 1.93 17-22Z 0.75; closed hr = 0.0032 open-hr-equivalents (weekend of 49 h = 0.16); weekend gap returns n=4: -2.58 -1.84 -2.45 -2.12 %; mean-square 5.12e-04 (de-meaned 8.33e-06) = 9.69 / 0.16 open-hour equivalents; 0 returns dropped
+
+3. FITS PER FRAME (frames with ts >= 12-21 00:00Z): number of frames with a fit per tenor
+  gold    frames 63: D 58, M:KXGOLDDIRY 63, M:KXGOLDMON 63, W 63
+  silver  frames 63: D 57, M:KXSILVERMON 62, W 3
+  copper  frames 63: D 54, M:KXCOPPERMON 1, W 63
+  brent   frames 63: D 55, M:KXBRENTMON 63, W 62
+  natgas  frames 63: D 63, M:KXNATGASMON 63, W 63
+
+================================================================================================================
+4. FORWARD VARIANCE PER CLOCK UNIT, weekday frames 12-21 00:00Z -> last frame, medians over frames (frames overlap; they are NOT independent)
+   V = (w/c)^2 of each ladder.  rho_A = V_W / N(t, T_W]  (the weekly window),  rho_B = (V_M - V_W) / N(T_W, T_M]  (the holiday week).  ratio = rho_B / rho_A.
+   G_WM = sd_M(market) / sd_M(weekly extrapolated at the weekly's own rate per clock unit) = sqrt( V_M / (V_W (1 + N_B / N_A)) );  G = 1 means one clock fits both ladders.
+   G_DW (control, no holiday in the window) = sqrt( V_W / (V_D (1 + N_DW / N_D)) ) from the same frame's next daily D.
+   N in clock units: trading = open-hour equivalents (S0 = holiday closure from 12-24 18:45Z, S1 = from 12-25 00:00Z); calendar = plain hours.
+
+  --- clock = trading (holiday schedule S0) ---
+  und     M ladder      n | rho_A     rho_B     | ratio  | G_WM med     [p10,p90]    | ctl n / G_DW med [p10,p90]
+  gold    GOLDDIRY     63 | 6.035e-06 1.189e-05 |   1.91 | 1.237       [1.101,1.299] |  58  0.949 [0.882,1.033]
+  gold    GOLDMON      63 | 6.035e-06 1.356e-05 |   2.22 | 1.304       [1.209,1.419] |  58  0.949 [0.882,1.033]
+  silver  SILVERMON     3 | 2.667e-05 4.426e-05 |   1.63 | 1.182       [1.152,1.236] |   3  0.992 [0.970,1.021]
+  copper  COPPERMON     1 | 8.105e-06 1.215e-05 |   1.50 | 1.139       [1.139,1.139] |   1  0.989 [0.989,0.989]
+  brent   BRENTMON     62 | 1.610e-05 2.224e-05 |   1.41 | 1.110       [1.064,1.171] |  55  1.070 [1.022,1.166]
+  natgas  NATGASMON    63 | 8.003e-05 7.609e-05 |   0.97 | 0.992       [0.928,1.051] |  63  1.335 [1.112,1.448]
+
+  --- clock = calendar (plain hours) ---
+  und     M ladder      n | rho_A     rho_B     | ratio  | G_WM med     [p10,p90]    | ctl n / G_DW med [p10,p90]
+  gold    GOLDDIRY     63 | 5.845e-06 6.608e-06 |   1.09 | 1.031       [0.921,1.099] |  58  0.950 [0.839,1.046]
+  gold    GOLDMON      63 | 5.845e-06 7.536e-06 |   1.27 | 1.093       [1.003,1.195] |  58  0.950 [0.839,1.046]
+  silver  SILVERMON     3 | 2.549e-05 2.447e-05 |   0.95 | 0.981       [0.955,1.027] |   3  1.045 [1.014,1.072]
+  copper  COPPERMON     1 | 7.841e-06 6.464e-06 |   0.82 | 0.934       [0.934,0.934] |   1  1.024 [1.024,1.024]
+  brent   BRENTMON     62 | 1.477e-05 1.207e-05 |   0.82 | 0.935       [0.899,0.986] |  55  1.010 [0.964,1.118]
+  natgas  NATGASMON    63 | 7.701e-05 4.174e-05 |   0.55 | 0.826       [0.784,0.890] |  63  1.234 [1.120,1.419]
+
+  --- clock = trading (holiday schedule S1) ---
+  und     M ladder      n | rho_A     rho_B     | ratio  | G_WM med     [p10,p90]    | ctl n / G_DW med [p10,p90]
+  gold    GOLDDIRY     63 | 6.035e-06 1.152e-05 |   1.85 | 1.225       [1.091,1.288] |  58  0.949 [0.882,1.033]
+  gold    GOLDMON      63 | 6.035e-06 1.314e-05 |   2.16 | 1.292       [1.197,1.407] |  58  0.949 [0.882,1.033]
+  silver  SILVERMON     3 | 2.667e-05 4.300e-05 |   1.59 | 1.172       [1.142,1.225] |   3  0.992 [0.970,1.021]
+  copper  COPPERMON     1 | 8.105e-06 1.187e-05 |   1.46 | 1.131       [1.131,1.131] |   1  0.989 [0.989,0.989]
+  brent   BRENTMON     62 | 1.577e-05 2.208e-05 |   1.43 | 1.114       [1.068,1.177] |  55  1.058 [1.010,1.155]
+  natgas  NATGASMON    63 | 7.744e-05 7.568e-05 |   0.99 | 0.998       [0.933,1.060] |  63  1.315 [1.095,1.426]
+
+4b. TENOR PROFILE (trading clock, S0): implied variance per open-hour-equivalent of each window, as a multiple of the trailing 7-day and 30-day realised variance per open hour
+    window D = (t, daily close], W = (t, 12-24 weekly close], B = the forward window (12-24 close, 12-31 close] = (V_M - V_W) / N_B.  Medians over weekday frames; candles <= frame only.
+  und     M ladder      n | v7/hr      v30/hr     |    D/v7    W/v7    B/v7 |   D/v30   W/v30   B/v30
+  gold    GOLDDIRY     63 |  7.023e-06  1.396e-05 |    0.95    0.81    1.63 |    0.51    0.43    0.85
+  gold    GOLDMON      63 |  7.023e-06  1.396e-05 |    0.95    0.81    1.90 |    0.51    0.43    0.97
+  silver  SILVERMON     3 |  2.106e-05  4.957e-05 |    1.22    1.27    2.10 |    0.52    0.54    0.89
+  copper  COPPERMON     1 |  1.039e-05  1.995e-05 |    0.80    0.78    1.17 |    0.42    0.41    0.61
+  brent   BRENTMON     62 |  1.060e-05  1.892e-05 |    1.27    1.51    2.11 |    0.73    0.85    1.17
+  natgas  NATGASMON    63 |  4.455e-05  5.317e-05 |    1.03    1.83    1.77 |    0.84    1.51    1.44
+    (a ratio of 1.00 = the ladder prices that window at exactly the trailing realised variance; sd ratio = sqrt)
+
+4c. ROBUST WIDTH: same G_WM with w = (K at P=0.25 minus K at P=0.75)/1.349 (linear interpolation of the mids, needs rungs on both sides of both quartiles) instead of the normal fit
+    S0 trading clock and calendar clock.  Frames where both W and M have an inter-quartile width.
+  gold    GOLDMON     frames  22: G_WM(IQR) trading 1.259 [1.119,1.340]   calendar 1.045 [0.926,1.124]
+  gold    GOLDDIRY    frames  48: G_WM(IQR) trading 1.231 [1.066,1.304]   calendar 1.030 [0.885,1.088]
+  silver  SILVERMON   frames   3: G_WM(IQR) trading 0.930 [0.915,0.957]   calendar 0.772 [0.758,0.795]
+  copper  COPPERMON   frames   0: G_WM(IQR) trading n/a   calendar n/a
+  brent   BRENTMON    frames  62: G_WM(IQR) trading 1.091 [1.045,1.183]   calendar 0.922 [0.885,0.991]
+  natgas  NATGASMON   frames  46: G_WM(IQR) trading 1.069 [0.995,1.116]   calendar 0.903 [0.830,0.948]
+
+4d. G_WM (normal fit, trading clock S0) by UTC day of the frame - is the cross-tenor slope stable or closing?
+  gold    GOLDDIRY    12-21: 1.256 (n 47)  12-22: 1.187 (n 16)
+  gold    GOLDMON     12-21: 1.331 (n 47)  12-22: 1.232 (n 16)
+  silver  SILVERMON   12-22: 1.182 (n 3)
+  copper  COPPERMON   12-22: 1.139 (n 1)
+  brent   BRENTMON    12-21: 1.091 (n 46)  12-22: 1.139 (n 16)
+  natgas  NATGASMON   12-21: 0.985 (n 47)  12-22: 0.995 (n 16)
+
+================================================================================================================
+5. WEEKEND TEST.  Frames 12-19 23:36Z -> 12-20 22:29Z are all inside the closed weekend (Fri 22:00Z -> Sun 23:00Z).  For each ladder with a fit at both ends:
+   w_end / w_start observed, against the calendar-clock prediction sqrt(T_end/T_start) and the trading-clock prediction sqrt(N_end/N_start) (closed hours at the measured closed-hour weight).
+   start frame 12-19 23:36Z, end frame 12-20 22:29Z
+  und     ladder       |  w_start    w_end     obs |     cal trading
+  gold    KXGOLDW-26DEC2413 |   0.0226   0.0225   0.997 |   0.895   0.994   (T 12-24 18:45Z)
+  gold    KXGOLDMON-26DEC311 |   0.0408   0.0438   1.076 |   0.959   0.997   (T 12-31 22:00Z)
+  gold    KXGOLDDIRY-26DEC31 |   0.0395   0.0444   1.124 |   0.959   0.997   (T 12-31 22:00Z)
+  gold    KXGOLDD-26DEC2117 |   0.0129   0.0126   0.979 |   0.712   0.977   (T 12-21 22:00Z)
+  silver  KXSILVERMON-26DEC3 |   0.0758   0.0834   1.099 |   0.959   0.997   (T 12-31 22:00Z)
+  silver  KXSILVERD-26DEC211 |   0.0232   0.0199   0.861 |   0.712   0.980   (T 12-21 22:00Z)
+  copper  KXCOPPERD-26DEC211 |   0.0133   0.0131   0.990 |   0.712   0.999   (T 12-21 22:00Z)
+  brent   KXBRENTW-26DEC2417 |   0.0372   0.0408   1.097 |   0.898   0.998   (T 12-24 22:00Z)
+  brent   KXBRENTMON-26DEC31 |   0.0574   0.0619   1.078 |   0.959   0.999   (T 12-31 22:00Z)
+  brent   KXBRENTD-26DEC2117 |   0.0185   0.0164   0.889 |   0.712   0.993   (T 12-21 22:00Z)
+  natgas  KXNATGASD-26DEC211 |   0.0411   0.0338   0.824 |   0.712   0.998   (T 12-21 22:00Z)
+   split: ladders > 80 h out (the 6 W/M ladders): mean ln(obs/calendar) +0.139, ln(obs/trading) +0.078, trading-clock range +0.003 to +0.120;  daily ladders 46 h out (5): ln(obs/calendar) +0.241, ln(obs/trading) -0.088, range -0.192 to +0.002
+   ladders more than 30 h from settle at the start (W and M and the 12-21 dailies): n=11; mean ln(obs/calendar) +0.185, mean ln(obs/trading) +0.002 (0 = that clock fits).  The weekend is only 22 h of 49 closed hours.
+
+6. THANKSGIVING ANALOGUE (n = 1 holiday): realised variance per OPEN hour by UTC day from the candles, as a multiple of the median of the other weekdays 11-23 -> 12-21
+   (Thu 11-26 US Thanksgiving; Fri 11-27 early close - the perp candles stop at 20:00Z; trading-hour counts printed).
+  gold    median other weekday v/hr 1.158e-05 (n days 19) | 11-23 23h x1.02 | 11-24 23h x1.77 | 11-25 23h x3.28 | 11-26 20h x0.61 | 11-27 22h x1.17
+  silver  median other weekday v/hr 3.095e-05 (n days 19) | 11-23 23h x1.88 | 11-24 23h x2.79 | 11-25 23h x3.73 | 11-26 21h x0.99 | 11-27 22h x2.25
+  copper  median other weekday v/hr 1.186e-05 (n days 19) | 11-23 23h x5.63 | 11-24 23h x3.69 | 11-25 23h x2.25 | 11-26 17h x1.40 | 11-27 20h x4.21
+  brent   median other weekday v/hr 1.571e-05 (n days 19) | 11-23 22h x1.86 | 11-24 21h x2.75 | 11-25 22h x1.48 | 11-26 17h x0.83 | 11-27 20h x0.91
+  natgas  median other weekday v/hr 4.575e-05 (n days 19) | 11-23 23h x1.09 | 11-24 23h x0.93 | 11-25 23h x4.83 | 11-26 17h x0.80 | 11-27 20h x0.55
+
+================================================================================================================
+7. THE PRICE OF THE HYPOTHESIS: short-vol bracket on the month-end ladder body at the last frame (12-22 08:02Z).  WIDE rule of LADDERFAIR-108: K1 = highest rung <= c - w, K2 = lowest rung >= c + w,
+   c, w from the fit with BOTH leg rungs removed.  Buy YES(K1) at the ask and NO(K2) at 1 - yes_bid; pays 1 if K1 < S <= K2.  Taker fee on a 100-lot per leg (engine/fees.py rounding).
+   g* = the factor by which the TRUE sd must be smaller than the ladder's fitted w for the bracket to break even (inside probability under N(c, (w/g)^2) = cost + fees).
+  gold    GOLDMON     c 3607.2 w 156.3 (LOO, n 8) | K1 3446.99 ask 0.87 (size 200)  K2 3766.99 yes-bid 0.10 (size 201) | cost 0.770 fees 0.0143 | model-at-w inside 0.694 | g* 1.209 | edge at g=1.10/1.20/1.30: -0.044 -0.004 +0.032
+          at the measured G_WM = 1.304 (section 4 median): edge +0.034 per contract, size at the touch 200 -> $6.75 ; ladder right (g = 1): -0.090
+  gold    GOLDDIRY    c 3623.5 w 145.1 (LOO, n 4) | K1 3400 ask 0.95 (size 1510)  K2 3800 yes-bid 0.09 (size 111) | cost 0.860 fees 0.0092 | model-at-w inside 0.826 | g* 1.114 | edge at g=1.10/1.20/1.30: -0.005 +0.026 +0.051
+          at the measured G_WM = 1.237 (section 4 median): edge +0.036 per contract, size at the touch 111 -> $4.03 ; ladder right (g = 1): -0.043
+  silver  SILVERMON   c 41.481 w 2.89 (LOO, n 9) | K1 37.99 ask 0.85 (size 44)  K2 44.99 yes-bid 0.12 (size 200) | cost 0.730 fees 0.0164 | model-at-w inside 0.774 | g* 0.943 | edge at g=1.10/1.20/1.30: +0.071 +0.108 +0.138
+          at the measured G_WM = 1.182 (section 4 median): edge +0.101 per contract, size at the touch 44 -> $4.47 ; ladder right (g = 1): +0.028
+  copper  COPPERMON   no fit
+  brent   BRENTMON    c 88.419 w 4.567 (LOO, n 6) | K1 81.99 ask 0.94 (size 500)  K2 93.99 yes-bid 0.14 (size 200) | cost 0.800 fees 0.0125 | model-at-w inside 0.809 | g* 1.008 | edge at g=1.10/1.20/1.30: +0.037 +0.070 +0.097
+          at the measured G_WM = 1.110 (section 4 median): edge +0.041 per contract, size at the touch 200 -> $8.11 ; ladder right (g = 1): -0.003
+  natgas  NATGASMON   c 3.1978 w 0.3615 (LOO, n 5) | K1 2.799 ask 0.90 (size 6)  K2 4.599 yes-bid 0.01 (size 500) | cost 0.890 fees 0.0070 | model-at-w inside 0.865 | g* 1.146 | edge at g=1.10/1.20/1.30: -0.009 +0.010 +0.027
+          at the measured G_WM = 0.992 (section 4 median): edge -0.034 per contract, size at the touch 6 -> $-0.20 ; ladder right (g = 1): -0.032
+   The sd ratio needed (g*) is the whole hypothesis: g* above is what the ladder would have to be over-wide by, in sd, before a taker keeps a cent.
+
+================================================================================================================
+8. THE HOLIDAY CLOSURE ALONE.  Window sizes at the last frame (12-22 08:02Z) in open-hour equivalents, for a clock that knows the closure (S0, S1) and one that does not (NONE: Thu 12-24 pm and Fri 12-25 counted as ordinary open hours).
+   sd inflation of a clock-blind maker = sqrt((N_W + N_B[NONE]) / (N_W + N_B[S0])); gain of a short-vol WIDE bracket per unit of ln-sd mispricing = 2*phi(1) = 0.484 (the bracket at +-1 sd), so edge ~ 0.484 * ln(inflation).
+  und     |      N_W |   N_B S0   N_B S1 N_B NONE |  infl S0   edge c
+  gold    |     57.3 |     95.2     98.2    118.9 |    1.075     3.50
+  silver  |     56.1 |     94.7     97.5    118.1 |    1.075     3.49
+  copper  |     55.9 |     91.1     93.3    114.6 |    1.077     3.58
+  brent   |     59.8 |     91.2     91.9    113.5 |    1.071     3.33
+  natgas  |     61.4 |     92.1     92.6    115.0 |    1.072     3.36
+   (closure-only edge in cents per bracket, before the 1.4-2.6c of spread and fees of section 7)
+
+================================================================================================================
+9. DOLLARS AND POWER
+   live legs (connector get_market, fetched 12-22 08:44:45-46Z gold, 08:49:47Z Brent): DIRY T3400 0.94/0.95 sizes 1407.11/1760.00; DIRY T3800 0.09/0.11 sizes 1.32/27.00; MON T3446.99 0.82/0.88 sizes 6.00/201.00; MON T3766.99 0.11/0.14 sizes 201.00/1.00; BRENT T81.99 0.93/0.96 sizes 200.00/506.20; BRENT T93.99 0.15/0.18 sizes 200.00/1000.00
+   DIRY  bracket 3400-3800 live: cost 0.860 fees/ct 0.0092, inside-prob at sd = w/1.000 -> 0.826, edge -0.043 per contract; size at the touch 1.32 contracts -> $-0.06
+   DIRY  bracket 3400-3800 live: cost 0.860 fees/ct 0.0092, inside-prob at sd = w/1.100 -> 0.864, edge -0.005 per contract; size at the touch 1.32 contracts -> $-0.01
+   DIRY  bracket 3400-3800 live: cost 0.860 fees/ct 0.0092, inside-prob at sd = w/1.237 -> 0.905, edge +0.036 per contract; size at the touch 1.32 contracts -> $0.05
+   MON   bracket 3446.99-3766.99 live: cost 0.770 fees/ct 0.0143, inside-prob at sd = w/1.000 -> 0.694, edge -0.090 per contract; size at the touch 201.00 contracts -> $-18.15
+   MON   bracket 3446.99-3766.99 live: cost 0.770 fees/ct 0.0143, inside-prob at sd = w/1.100 -> 0.740, edge -0.044 per contract; size at the touch 201.00 contracts -> $-8.93
+   MON   bracket 3446.99-3766.99 live: cost 0.770 fees/ct 0.0143, inside-prob at sd = w/1.304 -> 0.818, edge +0.034 per contract; size at the touch 201.00 contracts -> $6.79
+   BRENT bracket 81.99-93.99 live: cost 0.810 fees/ct 0.0117, inside-prob at sd = w/1.000 -> 0.809, edge -0.013 per contract; size at the touch 200.00 contracts -> $-2.51
+   BRENT bracket 81.99-93.99 live: cost 0.810 fees/ct 0.0117, inside-prob at sd = w/1.100 -> 0.849, edge +0.028 per contract; size at the touch 200.00 contracts -> $5.54
+   BRENT bracket 81.99-93.99 live: cost 0.810 fees/ct 0.0117, inside-prob at sd = w/1.110 -> 0.853, edge +0.031 per contract; size at the touch 200.00 contracts -> $6.27
+   (g = 1.237 / 1.304 / 1.110 are the measured G_WM medians of section 4 for gold DIRY / gold MON / Brent MON, i.e. the case where the weekly's trading-clock rate is the truth.)
+   OUTCOME POWER for a short-vol bracket (one-sided 5%, 80% power, binomial sd sqrt(p(1-p)), one independent outcome per month-end):
+     inside-prob 0.69 (sd 0.462): N for +1c 13231, +3c 1471, +5c 530 month-ends
+     inside-prob 0.81 (sd 0.392): N for +1c 9519, +3c 1058, +5c 381 month-ends
+     inside-prob 0.83 (sd 0.376): N for +1c 8728, +3c 970, +5c 350 month-ends
