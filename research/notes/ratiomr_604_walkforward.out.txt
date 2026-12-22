@@ -1,0 +1,44 @@
+gold/silver hourly candles: 715 rows, 11-22 01:00 -> 12-22 00:00; closed-book hours 218; ratio now 85.72; 1-h step sd 40.6 bps (open steps)
+z computed on 378 open hours; |z|>=1.5 on 115 hours (30.4%), |z|>=2 on 43 hours; max |z| 2.73
+mean trailing-window sd of the log ratio: 198.8 bps (OU stationary sd in P6-02 funnel: 154 bps)
+
+=== A. signed reversion of the log ratio (bps, + = moved back toward the trailing mean) after |z| >= thr; ALL qualifying hours (overlapping) and day-cluster mean
+thr   h     hours   days |   mean bps    median    frac>0 |   day-mean | circular-shift p (mean >= observed)
+1.5   6       102      9 |        5.5      16.7      0.59 |       10.3 | p 0.41 (null mean -1.1, n shifts 28)
+1.5   12       95      9 |       29.2      53.3      0.57 |       40.6 | p 0.24 (null mean -4.9, n shifts 28)
+1.5   18       83      9 |       49.4      61.5      0.64 |       36.5 | p 0.24 (null mean -4.0, n shifts 28)
+2.0   6        35      5 |       17.7      21.0      0.60 |       18.7 | p 0.41 (null mean 8.5, n shifts 28)
+2.0   12       31      5 |       25.4      69.1      0.65 |       59.3 | p 0.48 (null mean 6.5, n shifts 28)
+2.0   18       27      5 |       44.3      59.6      0.70 |       79.8 | p 0.48 (null mean 13.6, n shifts 28)
+
+=== B. what the in-sample OU said it should have been (b = -0.0145 per hour from the P6-02 funnel; shade = x_dev * (1 - exp(b*h)))
+thr 1.5 h  6: mean stretch 352 bps -> OU predicts 29.4 bps reversion; walk-forward realised 5.5 bps (ratio 0.19)
+thr 1.5 h 12: mean stretch 353 bps -> OU predicts 56.3 bps reversion; walk-forward realised 29.2 bps (ratio 0.52)
+thr 1.5 h 18: mean stretch 360 bps -> OU predicts 82.7 bps reversion; walk-forward realised 49.4 bps (ratio 0.60)
+thr 2.0 h  6: mean stretch 388 bps -> OU predicts 32.3 bps reversion; walk-forward realised 17.7 bps (ratio 0.55)
+thr 2.0 h 12: mean stretch 385 bps -> OU predicts 61.5 bps reversion; walk-forward realised 25.4 bps (ratio 0.41)
+thr 2.0 h 18: mean stretch 399 bps -> OU predicts 91.7 bps reversion; walk-forward realised 44.3 bps (ratio 0.48)
+
+=== C. day-cluster bootstrap CI of the mean reversion (2,000 resamples of days)
+thr 1.5 h  6: mean 5.5 bps, 95% CI [-29.2, 42.5], independent days 9
+thr 1.5 h 12: mean 29.2 bps, 95% CI [-51.3, 122.7], independent days 9
+thr 1.5 h 18: mean 49.4 bps, 95% CI [-31.4, 152.7], independent days 9
+thr 2.0 h  6: mean 17.7 bps, 95% CI [-29.8, 67.9], independent days 5
+thr 2.0 h 12: mean 25.4 bps, 95% CI [-9.6, 105.7], independent days 5
+thr 2.0 h 18: mean 44.3 bps, 95% CI [8.9, 126.0], independent days 5
+
+=== D. episodes (consecutive qualifying hours merged, first hour of each) at |z| >= 2.0, and the 12 h outcome
+  Thu 12-03 02:00  z -2.37  ratio 80.72  fwd6  -58.3  fwd12    n/a  fwd18    n/a (bps, + = reverted)
+  Thu 12-10 22:00  z +2.11  ratio 85.32  fwd6  -23.2  fwd12  +69.4  fwd18  -90.9 (bps, + = reverted)
+  Mon 12-14 08:00  z +2.13  ratio 85.98  fwd6  +20.3  fwd12 -156.1  fwd18 -182.4 (bps, + = reverted)
+episodes: 3
+the latest open hour: Tue 12-22 00:00 z +0.44 ratio 85.72
+
+=== E. SAME TABLE WITH A ONE-HOUR FILL LAG (the conservative number; this is the one a bot can get). Columns as in A.
+thr   h     hours   days |   mean bps    median    frac>0 |   day-mean | circular-shift p (null mean)
+1.5   6       100      9 |        5.6      18.8      0.59 |       12.5 | p 0.41 (null mean -1.0); day-cluster 95% CI [-35.9, 46.9]
+1.5   12       93      9 |       30.9      47.1      0.58 |       42.8 | p 0.24 (null mean -4.5); day-cluster 95% CI [-46.8, 122.1]
+1.5   18       80      9 |       48.2      57.6      0.65 |       32.8 | p 0.21 (null mean -3.8); day-cluster 95% CI [-18.2, 148.1]
+2.0   6        33      5 |       14.0      21.0      0.55 |       14.6 | p 0.48 (null mean 7.6); day-cluster 95% CI [-30.5, 61.3]
+2.0   12       31      5 |       24.8      59.0      0.65 |       56.3 | p 0.48 (null mean 7.1); day-cluster 95% CI [-7.4, 107.5]
+2.0   18       26      5 |       54.3      60.6      0.73 |      102.6 | p 0.45 (null mean 17.6); day-cluster 95% CI [29.9, 139.3]

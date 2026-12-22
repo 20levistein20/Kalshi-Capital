@@ -1,0 +1,53 @@
+WTI candle labels by hour-of-day: label 23 count 0, label 22 count 19, label 0 count 22 -> the label is the period END (break 22-23Z = missing label 23)
+ATM rung cost per contract (half-spread + rounded taker fee, median over frames 3-24 h to close): KXGOLDD 0.023 (n=62), KXSILVERD 0.027 (n=59), KXCOPPERD 0.032 (n=55)
+
+sd per hour (bps, open non-flat candles): KXGOLDD 30.8, KXSILVERD 58.5, KXCOPPERD 44.0 | perp spreads (bps): KXGOLDPERP 0.82, KXSILVERPERP 2.10, KXCOPPERPERP 2.93
+
+--- PRIMARY gold/silver  THR 1.5: 7 entry-days (one per day, first qualifying hour 04-16Z, lag 1 h, hold to the 22:00Z close)
+signal candle         z    h |   markout | ladderwall  perpwall | net(ladder) net(perp,*)
+Mon 11-30 04:00   -1.67   17 |    +177.2 |      23.7      50.9 |     +153.5     +126.3
+Tue 12-01 09:00   -1.52   12 |     +76.6 |      19.9      50.9 |      +56.7      +25.7
+Wed 12-02 14:00   -1.61    7 |     +39.0 |      15.2      50.9 |      +23.7      -12.0
+Thu 12-03 11:00   -2.22   10 |     +22.3 |      18.2      50.9 |       +4.1      -28.7
+Mon 12-14 04:00   +1.82   17 |    -204.3 |      23.7      50.9 |     -228.0     -255.2
+Tue 12-15 04:00   +2.17   17 |     +55.2 |      23.7      50.9 |      +31.4       +4.2
+Wed 12-16 06:00   +1.64   15 |     +63.5 |      22.3      50.9 |      +41.2      +12.6
+mean markout +32.8 bps | mean ladder wall 21.0 | mean net(ladder) +11.8 bps, bootstrap-over-days 95% CI [-77.2, 81.2], wins 6/7 | mean net(perp, hold to the same time, one fee in and out) -18.1
+
+--- PRIMARY gold/silver  THR 2.0: 3 entry-days (one per day, first qualifying hour 04-16Z, lag 1 h, hold to the 22:00Z close)
+signal candle         z    h |   markout | ladderwall  perpwall | net(ladder) net(perp,*)
+Thu 12-03 11:00   -2.22   10 |     +22.3 |      18.2      50.9 |       +4.1      -28.7
+Mon 12-14 08:00   +2.13   13 |    -119.7 |      20.7      50.9 |     -140.5     -170.7
+Tue 12-15 04:00   +2.17   17 |     +55.2 |      23.7      50.9 |      +31.4       +4.2
+mean markout -14.1 bps | mean ladder wall 20.9 | mean net(ladder) -35.0 bps, bootstrap-over-days 95% CI [-140.5, 31.4], wins 2/3 | mean net(perp, hold to the same time, one fee in and out) -65.0
+
+=== POWER: how many entry-days would a bot need to tell a true net edge from zero? (sigma = sd of the per-entry markout above; one-sided 5%% test, 80%% power)
+sigma of the per-entry markout at THR 1.5: 116 bps (n=7 entries); entry-days per weekday 0.36 -> 7.6 per 21-weekday month
+  true net edge  10 bps/entry: n =   831 entries = 108.8 months of weekdays; at n = 20 the 95% lower bound of the mean is above 0 only if the observed net mean exceeds 43 bps
+  true net edge  25 bps/entry: n =   133 entries =  17.4 months of weekdays; at n = 20 the 95% lower bound of the mean is above 0 only if the observed net mean exceeds 43 bps
+  true net edge  46 bps/entry: n =    39 entries =   5.1 months of weekdays; at n = 20 the 95% lower bound of the mean is above 0 only if the observed net mean exceeds 43 bps
+  true net edge  60 bps/entry: n =    23 entries =   3.0 months of weekdays; at n = 20 the 95% lower bound of the mean is above 0 only if the observed net mean exceeds 43 bps
+kill at n = 8 (about 1.0 months): with no edge the mean net is >0 half the time (coin flip); with a true +25 bps net it is >0 with prob 0.73
+
+######## exploratory, not used for status (Bonferroni x2 on the primary if used) ########
+
+--- exploratory copper/gold  THR 1.5: 9 entry-days (one per day, first qualifying hour 04-16Z, lag 1 h, hold to the 22:00Z close)
+signal candle         z    h |   markout | ladderwall  perpwall | net(ladder) net(perp,*)
+Mon 11-30 15:00   -1.75    6 |     +42.2 |      12.9      51.7 |      +29.2       -9.6
+Wed 12-02 04:00   +1.64   17 |     +88.5 |      21.8      51.7 |      +66.7      +36.7
+Thu 12-03 11:00   -1.88   10 |    +102.0 |      16.7      51.7 |      +85.3      +50.3
+Mon 12-07 04:00   -3.15   17 |     -81.3 |      21.8      51.7 |     -103.1     -133.0
+Tue 12-08 04:00   -1.91   17 |     -35.7 |      21.8      51.7 |      -57.5      -87.5
+Wed 12-09 04:00   -1.60   17 |      +9.4 |      21.8      51.7 |      -12.4      -42.3
+Mon 12-14 06:00   -1.73   15 |     -70.2 |      20.5      51.7 |      -90.7     -122.0
+Tue 12-15 04:00   -2.24   17 |      +4.4 |      21.8      51.7 |      -17.4      -47.4
+Mon 12-21 04:00   +1.60   17 |     -70.6 |      21.8      51.7 |      -92.4     -122.3
+mean markout -1.3 bps | mean ladder wall 20.1 | mean net(ladder) -21.4 bps, bootstrap-over-days 95% CI [-62.7, 22.1], wins 3/9 | mean net(perp, hold to the same time, one fee in and out) -53.0
+
+--- exploratory copper/gold  THR 2.0: 4 entry-days (one per day, first qualifying hour 04-16Z, lag 1 h, hold to the 22:00Z close)
+signal candle         z    h |   markout | ladderwall  perpwall | net(ladder) net(perp,*)
+Thu 12-03 12:00   -2.49    9 |    +132.2 |      15.9      51.7 |     +116.3      +80.4
+Mon 12-07 04:00   -3.15   17 |     -81.3 |      21.8      51.7 |     -103.1     -133.0
+Tue 12-08 12:00   -2.03    9 |     +49.2 |      15.9      51.7 |      +33.4       -2.5
+Tue 12-15 04:00   -2.24   17 |      +4.4 |      21.8      51.7 |      -17.4      -47.4
+mean markout +26.1 bps | mean ladder wall 18.8 | mean net(ladder) +7.3 bps, bootstrap-over-days 95% CI [-69.0, 82.9], wins 2/4 | mean net(perp, hold to the same time, one fee in and out) -25.6
