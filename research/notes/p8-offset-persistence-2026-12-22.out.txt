@@ -1,0 +1,486 @@
+
+==============================================================================================================
+0. DATA INVENTORY, SESSIONS AND THE FIT FUNNEL
+==============================================================================================================
+repo root: /home/claude/kalshi-capital
+snapshot frames: 99  first 12-19 23:36:20Z  last 12-22 01:54:13Z  ok=True in 99
+frame spacing minutes: min 29.7 median 30.6 max 46.6; spacings > 40 min: [46.6]
+perp_tape last row 12-22 02:04:50Z; settled.json ids: 17; earlier audit's last frame (hard-coded from its note): 12-22 00:21:14Z; frames after it: 3
+snapshot perp ref vs tape col 4 at the same second (six perps, all frames): 282/282 equal
+
+perp open/closed per frame and sessions (session = run of open frames; a reopen starts a new session and resets Version-A windows):
+  KXBRENTD   KXBRENTFUTURE  closed frames  48; session 0: 12-20 22:59Z..12-21 21:47Z (45 frames); session 1: 12-21 23:20Z..12-22 01:54Z (6 frames)
+  KXWTI      KXWTIFUTURE    closed frames  48; session 0: 12-20 22:59Z..12-21 21:47Z (45 frames); session 1: 12-21 23:20Z..12-22 01:54Z (6 frames)
+  KXGOLDD    KXGOLDPERP     closed frames   0; session 0: 12-19 23:36Z..12-22 01:54Z (99 frames)
+  KXSILVERD  KXSILVERPERP   closed frames   0; session 0: 12-19 23:36Z..12-22 01:54Z (99 frames)
+  KXCOPPERD  KXCOPPERPERP   closed frames  46; session 0: 12-20 22:59Z..12-22 01:54Z (53 frames)
+  KXNATGASD  KXHHGASFUTURE  closed frames  46; session 0: 12-20 22:59Z..12-22 01:54Z (53 frames)
+
+funnel per (series, event close): event-frames seen / < 5 rungs / fit failed / kept closed-perp / kept open-ok / kept open-failing
+  KXBRENTD   12-21  seen  91 | <5 rungs   8 | failed 0 | closed  46 | open-ok  37 | open-failing 0
+  KXBRENTD   12-22  seen  31 | <5 rungs   2 | failed 0 | closed   2 | open-ok  27 | open-failing 0
+  KXWTI      12-21  seen  94 | <5 rungs  12 | failed 0 | closed  46 | open-ok  36 | open-failing 0
+  KXWTI      12-22  seen  99 | <5 rungs  22 | failed 0 | closed  27 | open-ok  50 | open-failing 0
+  KXWTI      12-23  seen   2 | <5 rungs   2 | failed 0 | closed   0 | open-ok   0 | open-failing 0
+  KXGOLDD    12-21  seen  91 | <5 rungs   5 | failed 0 | closed   0 | open-ok  86 | open-failing 0
+  KXGOLDD    12-22  seen  30 | <5 rungs   7 | failed 0 | closed   0 | open-ok  23 | open-failing 0
+  KXSILVERD  12-21  seen  91 | <5 rungs  11 | failed 0 | closed   0 | open-ok  80 | open-failing 0
+  KXSILVERD  12-22  seen  28 | <5 rungs   0 | failed 0 | closed   0 | open-ok  28 | open-failing 0
+  KXCOPPERD  12-21  seen  91 | <5 rungs  24 | failed 0 | closed  29 | open-ok  38 | open-failing 0
+  KXCOPPERD  12-22  seen  21 | <5 rungs  11 | failed 0 | closed   0 | open-ok  10 | open-failing 0
+  KXNATGASD  12-21  seen  91 | <5 rungs   1 | failed 0 | closed  46 | open-ok  44 | open-failing 0
+  KXNATGASD  12-22  seen  21 | <5 rungs  12 | failed 0 | closed   0 | open-ok   9 | open-failing 0
+open-failing fits (perp open but spread >= 60 bps or |mid-ref|/ref >= 1%): 0 (excluded from every table below); closed-perp fits excluded too
+fit rms (cents), all kept fits: median 0.98 p90 1.89; centres outside the rung strike range: 5 of 664
+  events with open-ok fits, KXBRENTD: 12-21 (close 12-21 22:00Z), 12-22 (close 12-22 22:00Z)
+  events with open-ok fits, KXWTI: 12-21 (close 12-21 23:30Z), 12-22 (close 12-22 23:30Z)
+  events with open-ok fits, KXGOLDD: 12-21 (close 12-21 22:00Z), 12-22 (close 12-22 22:00Z)
+  events with open-ok fits, KXSILVERD: 12-21 (close 12-21 22:00Z), 12-22 (close 12-22 22:00Z)
+  events with open-ok fits, KXCOPPERD: 12-21 (close 12-21 22:00Z), 12-22 (close 12-22 22:00Z)
+  events with open-ok fits, KXNATGASD: 12-21 (close 12-21 22:00Z), 12-22 (close 12-22 22:00Z)
+
+==============================================================================================================
+1. PERSISTENCE TEST: offset b = c - ref/cs, 12-21-close event vs 12-22-close event (open-ok perp frames only)
+==============================================================================================================
+b in dollars of underlying (bps of ref in brackets).  IQR = p25..p75 of b within the event.  'agree' = |median(E2) - median(E1)| <= mean of the two within-event IQR widths.
+E1 = 12-21-close event, all its open-ok fits (it is the front event from the weekend; Brent/WTI/natgas/copper perps reopened 12-20 22:59Z).
+E2-all = 12-22-close event, every open-ok fit (listed as a BACK event during 12-21, front event after 12-21 close).
+E2-own = E2 fits at/after E1's close (E2's own trading day).  E2-post = E2 fits strictly after the earlier audit's last frame (the only fully fresh frames).
+diff cents = (median E2 - median E1) / median w(E2) * 0.4 * 100 = the P(YES) shift at the money implied by the difference.
+
+series     | sample    | n fits | frames | median b $ (bps) | IQR p25..p75 $ | IQR width | min..max $ | median w $ | lag-1 acf of b | n_eff | IQR excludes 0?
+KXBRENTD   | E1        |   37 |   37 |  -0.7135 ( -80.4) |  -0.7479..-0.6531  |  0.0948 |  -0.8800..-0.4705  |  1.2604 |  0.61 | 9 | yes
+KXBRENTD   | E2-all    |   27 |   27 |  -0.6106 ( -68.6) |  -0.6458..-0.5617  |  0.0842 |  -0.7297..-0.5076  |  1.5140 |  0.30 | 15 | yes
+KXBRENTD   | E2-own    |    5 |    5 |  -0.5741 ( -64.3) |  -0.5897..-0.5608  |  0.0289 |  -0.5914..-0.5125  |  1.4495 | -0.31 | 5 | yes
+KXBRENTD   | E2-post   |    3 |    3 |  -0.5741 ( -64.3) |  -0.5827..-0.5433  |  0.0394 |  -0.5914..-0.5125  |  1.4515 |   n/a | 3 | yes
+KXWTI      | E1        |   36 |   36 |  -0.0295 (  -3.6) |  -0.0482..0.0332   |  0.0814 |  -0.1254..0.1831   |  1.1731 |  0.30 | 19 | NO
+KXWTI      | E2-all    |   50 |   50 |  -0.0103 (  -1.3) |  -0.0545..0.0535   |  0.1079 |  -0.1377..0.3034   |  1.5687 |  0.46 | 18 | NO
+KXWTI      | E2-own    |    5 |    5 |   0.0266 (   3.3) |  -0.0077..0.0331   |  0.0408 |  -0.0148..0.0838   |  1.2838 | -0.49 | 5 | NO
+KXWTI      | E2-post   |    3 |    3 |   0.0331 (   4.1) |   0.0092..0.0585   |  0.0493 |  -0.0148..0.0838   |  1.2838 |   n/a | 3 | yes
+KXGOLDD    | E1        |   86 |   86 |   0.5235 (   1.4) |   0.1588..0.8556   |  0.6968 |  -2.5201..2.3789   | 46.5316 |  0.12 | 67 | yes
+KXGOLDD    | E2-all    |   23 |   23 |   0.2983 (   0.8) |  -0.5102..1.1401   |  1.6503 |  -2.9689..2.4269   | 45.5480 |  0.00 | 23 | NO
+KXGOLDD    | E2-own    |    8 |    8 |   0.5965 (   1.6) |  -0.5462..1.0865   |  1.6327 |  -1.0081..2.1134   | 43.2205 |  0.27 | 5 | NO
+KXGOLDD    | E2-post   |    3 |    3 |   1.2474 (   3.5) |   0.9252..1.6804   |  0.7551 |   0.6031..2.1134   | 43.3118 |   n/a | 3 | yes
+KXSILVERD  | E1        |   80 |   80 |  -0.0068 (  -1.6) |  -0.0316..0.0106   |  0.0422 |  -0.1301..0.0756   |  0.9175 |  0.23 | 50 | NO
+KXSILVERD  | E2-all    |   28 |   28 |   0.0098 (   2.3) |  -0.0049..0.0305   |  0.0354 |  -0.0428..0.0626   |  1.0467 |  0.24 | 17 | NO
+KXSILVERD  | E2-own    |    8 |    8 |   0.0015 (   0.3) |  -0.0153..0.0251   |  0.0404 |  -0.0363..0.0626   |  0.9462 |  0.22 | 5 | NO
+KXSILVERD  | E2-post   |    3 |    3 |  -0.0152 (  -3.6) |  -0.0154..0.0068   |  0.0222 |  -0.0156..0.0288   |  0.9391 |   n/a | 3 | NO
+KXCOPPERD  | E1        |   38 |   38 |  -0.0068 ( -12.5) |  -0.0084..-0.0050  |  0.0034 |  -0.0098..-0.0020  |  0.0537 |  0.22 | 24 | yes
+KXCOPPERD  | E2-all    |   10 |   10 |  -0.0059 ( -10.8) |  -0.0067..-0.0036  |  0.0031 |  -0.0077..-0.0012  |  0.0768 | -0.18 | 10 | yes
+KXCOPPERD  | E2-own    |    5 |    5 |  -0.0060 ( -11.0) |  -0.0064..-0.0058  |  0.0006 |  -0.0074..-0.0012  |  0.0746 | -0.41 | 5 | yes
+KXCOPPERD  | E2-post   |    3 |    3 |  -0.0058 ( -10.6) |  -0.0066..-0.0035  |  0.0031 |  -0.0074..-0.0012  |  0.0738 |   n/a | 3 | yes
+KXNATGASD  | E1        |   44 |   44 |  -0.1109 (-347.2) |  -0.1162..-0.0853  |  0.0309 |  -0.1271..-0.0785  |  0.0785 |  0.92 | 2 | yes
+KXNATGASD  | E2-all    |    9 |    9 |  -0.0940 (-291.3) |  -0.0957..-0.0929  |  0.0028 |  -0.0968..-0.0884  |  0.0984 |  0.08 | 8 | yes
+KXNATGASD  | E2-own    |    8 |    8 |  -0.0936 (-290.5) |  -0.0956..-0.0924  |  0.0032 |  -0.0958..-0.0884  |  0.0979 | -0.08 | 8 | yes
+KXNATGASD  | E2-post   |    3 |    3 |  -0.0909 (-282.2) |  -0.0924..-0.0896  |  0.0028 |  -0.0940..-0.0884  |  0.0975 |   n/a | 3 | yes
+
+the test: difference of medians (E2 - E1), its 90% block-bootstrap interval (block 4, seeded, E1 and E2 resampled independently), and the verdict 'agree'
+series     | E2 sample | med E1 $ | med E2 $ | diff $ | diff bps | 90% CI of diff $ | mean IQR width $ | |diff|/IQR | agree | diff in cents at the money | paired same-frame median(b2-b1) $ [n frames] IQR
+KXBRENTD   | E2-all    | -0.7135 | -0.6106 | +0.1029 |   +11.5 | [0.0342, 0.1447] | 0.0895 |  1.15 | NO  |  +2.71c | 0.0005 [15] -0.0128..0.0076
+KXBRENTD   | E2-own    | -0.7135 | -0.5741 | +0.1394 |   +15.6 | [n/a, n/a] | 0.0618 |  2.25 | NO  |  +3.84c | n/a [0] ..
+KXBRENTD   | E2-post   | -0.7135 | -0.5741 | +0.1394 |   +15.6 | [n/a, n/a] | 0.0671 |  2.08 | NO  |  +3.83c | n/a [0] ..
+KXWTI      | E2-all    | -0.0295 | -0.0103 | +0.0192 |    +2.4 | [-0.0131, 0.0602] | 0.0947 |  0.20 | YES |  +0.49c | -0.0115 [36] -0.0299..0.0237
+KXWTI      | E2-own    | -0.0295 | +0.0266 | +0.0561 |    +6.9 | [n/a, n/a] | 0.0611 |  0.92 | YES |  +1.74c | n/a [0] ..
+KXWTI      | E2-post   | -0.0295 | +0.0331 | +0.0627 |    +7.7 | [n/a, n/a] | 0.0654 |  0.96 | YES |  +1.95c | n/a [0] ..
+KXGOLDD    | E2-all    | +0.5235 | +0.2983 | -0.2252 |    -0.6 | [-0.9913, 0.1335] | 1.1736 |  0.19 | YES |  -0.20c | -0.8169 [10] -1.0582..-0.0441
+KXGOLDD    | E2-own    | +0.5235 | +0.5965 | +0.0730 |    +0.2 | [-1.1929, 0.6023] | 1.1647 |  0.06 | YES |  +0.07c | n/a [0] ..
+KXGOLDD    | E2-post   | +0.5235 | +1.2474 | +0.7239 |    +2.0 | [n/a, n/a] | 0.7260 |  1.00 | YES |  +0.67c | n/a [0] ..
+KXSILVERD  | E2-all    | -0.0068 | +0.0098 | +0.0166 |    +3.9 | [0.0046, 0.0401] | 0.0388 |  0.43 | YES |  +0.63c | 0.0122 [14] 0.0051..0.0184
+KXSILVERD  | E2-own    | -0.0068 | +0.0015 | +0.0083 |    +2.0 | [-0.0124, 0.0237] | 0.0413 |  0.20 | YES |  +0.35c | n/a [0] ..
+KXSILVERD  | E2-post   | -0.0068 | -0.0152 | -0.0084 |    -2.0 | [n/a, n/a] | 0.0322 |  0.26 | YES |  -0.36c | n/a [0] ..
+KXCOPPERD  | E2-all    | -0.0068 | -0.0059 | +0.0009 |    +1.7 | [-0.0007, 0.0023] | 0.0032 |  0.29 | YES |  +0.49c | -0.0001 [4] -0.0007..0.0008
+KXCOPPERD  | E2-own    | -0.0068 | -0.0060 | +0.0008 |    +1.5 | [n/a, n/a] | 0.0020 |  0.42 | YES |  +0.45c | n/a [0] ..
+KXCOPPERD  | E2-post   | -0.0068 | -0.0058 | +0.0010 |    +1.9 | [n/a, n/a] | 0.0032 |  0.32 | YES |  +0.56c | n/a [0] ..
+KXNATGASD  | E2-all    | -0.1109 | -0.0940 | +0.0169 |   +52.6 | [-0.0077, 0.0215] | 0.0168 |  1.01 | NO  |  +6.87c | -0.0135 [1] -0.0135..-0.0135
+KXNATGASD  | E2-own    | -0.1109 | -0.0936 | +0.0173 |   +53.8 | [-0.0066, 0.0220] | 0.0170 |  1.02 | NO  |  +7.06c | n/a [0] ..
+KXNATGASD  | E2-post   | -0.1109 | -0.0909 | +0.0200 |   +62.0 | [n/a, n/a] | 0.0168 |  1.19 | NO  |  +8.18c | n/a [0] ..
+
+the offset drifts within E1 (see section 3), so also compare E2's own-day offsets with E1's LATE offsets (the last 8 and 4 open-ok E1 fits, which are the freshest information a trader holds when E1 closes):
+series     | E1 last-8 median $ [ages h of oldest..newest before E1 close] | E1 last-4 median $ | E2-own median $ [n] | E2-own - E1last8 $ | in cents at the money (median w of E2-own) | E2-own IQR width $ | |diff|/E2-own IQR
+KXBRENTD   | -0.5702 [7.4..3.8] | -0.5948 | -0.5741 [5] | -0.0040 | -0.11c | 0.0289 | 0.14
+KXWTI      | +0.0934 [9.4..5.8] | +0.0934 | +0.0266 [5] | -0.0668 | -2.07c | 0.0408 | 1.63
+KXGOLDD    | +0.4008 [6.4..2.8] | +0.2176 | +0.5965 [8] | +0.1956 | +0.18c | 1.6327 | 0.12
+KXSILVERD  | +0.0042 [6.9..3.3] | -0.0046 | +0.0015 [8] | -0.0028 | -0.12c | 0.0404 | 0.07
+KXCOPPERD  | -0.0039 [6.9..3.3] | -0.0052 | -0.0060 [5] | -0.0021 | -1.12c | 0.0006 | 3.78
+KXNATGASD  | -0.0835 [3.8..0.2] | -0.0838 | -0.0936 [8] | -0.0101 | -4.12c | 0.0032 | 3.14
+
+==============================================================================================================
+2. STRICTLY CAUSAL PREDICTION OF THE OFFSET FROM PAST OFFSETS
+==============================================================================================================
+Target = every open-ok fit (series s, event e, frame t).  Predictor of b_t uses fits from frames with index STRICTLY < t only.
+  zero-offset  : c_hat = S_t                         -> error |b_t|
+  corrected    : c_hat = S_t + median(history)       -> error |b_t - median(history)|,    S_t = perp ref/cs of frame t
+History versions (windows of K = 4, 8, 12 fits, each window full, newest frame <= 50 min before t, oldest <= 8 h before t, open-ok perp frames only):
+  A  same event, same perp session  (window RESETS on a perp reopen; other events' fits never enter)
+  B  series front-event offsets (the earliest-close event with an open-ok fit in each frame), across events AND across reopens (reaches into the previous event day)
+  C  frozen prior-event median: for event e with previous event e' of the same series, targets are e's fits at/after e' close; predictor = median of e''s last K open-ok fits (nothing newer is used; the age limits do not apply, the median age is printed)
+MAE in $ (and bps of ref), and as the implied error of P(YES) at the money in cents: mean over targets of |offset error|/w_t * 0.4 * 100 (w_t = that frame's fitted width).
+Ratio = MAE corrected / MAE zero on the SAME targets; reduction = 1 - ratio.  CI = 90% moving-block bootstrap (block 4, 3000 draws, seeded, blocks never cross events).
+n_eff = n (1-rho)/(1+rho) with rho the lag-1 autocorrelation of d_t = |b_t| - |b_t - median| pooled within events (no reduction if rho <= 0).  d_t > 0 means the correction helped.
+Groups: E1 targets (12-21 close), E2-all (12-22 close, every open-ok frame), E2-own (E2 frames after E1's close), E2-post (E2 frames after 12-22 00:21Z).
+
+
+--- VERSION A: same event, same perp session (window resets on reopen); K = 4 ---
+gate counts: KXBRENTD: targets considered 64, targets kept 52, window not full / too old / newest frame > 50 min back 12 | KXWTI: targets considered 86, targets kept 74, window not full / too old / newest frame > 50 min back 12 | KXGOLDD: targets considered 109, targets kept 101, window not full / too old / newest frame > 50 min back 8 | KXSILVERD: targets considered 108, targets kept 100, window not full / too old / newest frame > 50 min back 8 | KXCOPPERD: targets considered 48, targets kept 39, window not full / too old / newest frame > 50 min back 9 | KXNATGASD: targets considered 53, targets kept 45, window not full / too old / newest frame > 50 min back 8
+series     | group   | n tgt | MAE zero $ | MAE corr $ | ratio [90% CI] | reduction | wins | MAE zero bps | MAE corr bps | ATM P(YES) err zero c | corr c | lag1 rho | n_eff | mean(zero-corr) $ [90% CI]
+KXBRENTD   | E1      |   33 | 0.6758 | 0.0643 | 0.10 [0.07, 0.12] |   +90% | 33/33 | 76.2 | 7.3 | 24.76 | 2.50 | 0.45 | 12 | +0.6115 [0.5631, 0.6535]
+KXBRENTD   | E2-all  |   19 | 0.5978 | 0.0524 | 0.09 [0.07, 0.10] |   +91% | 19/19 | 67.1 | 5.9 | 15.55 | 1.35 | -0.24 | 19 | +0.5454 [0.5212, 0.5658]
+KXBRENTD   | E2-own  |    1 | 0.5125 | 0.0694 | 0.14 [n/a, n/a] |   +86% | 1/1 | 57.7 | 7.8 | 14.09 | 1.91 | n/a | 1 | +0.4430 [n/a, n/a]
+KXBRENTD   | E2-post |    1 | 0.5125 | 0.0694 | 0.14 [n/a, n/a] |   +86% | 1/1 | 57.7 | 7.8 | 14.09 | 1.91 | n/a | 1 | +0.4430 [n/a, n/a]
+KXWTI      | E1      |   32 | 0.0651 | 0.0580 | 0.89 [0.78, 1.12] |   +11% | 21/32 | 8.0 | 7.2 | 2.70 | 2.34 | -0.13 | 32 | +0.0071 [-0.0074, 0.0129]
+KXWTI      | E2-all  |   42 | 0.0686 | 0.0658 | 0.96 [0.81, 1.16] |    +4% | 22/42 | 8.5 | 8.1 | 1.74 | 1.69 | 0.08 | 36 | +0.0028 [-0.0095, 0.0142]
+KXWTI      | E2-own  |    2 | 0.0493 | 0.0592 | 1.20 [n/a, n/a] |   -20% | 1/2 | 6.1 | 7.3 | 1.54 | 1.83 | n/a | 2 | -0.0099 [n/a, n/a]
+KXWTI      | E2-post |    2 | 0.0493 | 0.0592 | 1.20 [n/a, n/a] |   -20% | 1/2 | 6.1 | 7.3 | 1.54 | 1.83 | n/a | 2 | -0.0099 [n/a, n/a]
+KXGOLDD    | E1      |   82 | 0.7950 | 0.7150 | 0.90 [0.75, 1.05] |   +10% | 48/82 | 2.2 | 2.0 | 0.88 | 0.84 | 0.37 | 37 | +0.0800 [-0.0403, 0.1968]
+KXGOLDD    | E2-all  |   19 | 1.0789 | 1.2135 | 1.12 [1.03, 1.36] |   -12% | 8/19 | 3.0 | 3.4 | 0.96 | 1.08 | -0.19 | 19 | -0.1346 [-0.3340, -0.0386]
+KXGOLDD    | E2-own  |    8 | 0.9853 | 0.9305 | 0.94 [0.92, 1.07] |    +6% | 4/8 | 2.7 | 2.6 | 0.91 | 0.86 | -0.24 | 8 | +0.0548 [-0.0643, 0.0674]
+KXGOLDD    | E2-post |    3 | 1.3213 | 1.1297 | 0.85 [n/a, n/a] |   +15% | 1/3 | 3.7 | 3.1 | 1.22 | 1.04 | n/a | 3 | +0.1916 [n/a, n/a]
+KXSILVERD  | E1      |   76 | 0.0273 | 0.0236 | 0.86 [0.68, 1.05] |   +14% | 46/76 | 6.4 | 5.5 | 1.40 | 1.30 | 0.48 | 27 | +0.0037 [-0.0012, 0.0092]
+KXSILVERD  | E2-all  |   24 | 0.0256 | 0.0276 | 1.08 [0.94, 1.25] |    -8% | 13/24 | 6.1 | 6.5 | 0.99 | 1.08 | -0.10 | 24 | -0.0020 [-0.0056, 0.0016]
+KXSILVERD  | E2-own  |    8 | 0.0237 | 0.0260 | 1.10 [1.08, 1.51] |   -10% | 3/8 | 5.6 | 6.2 | 1.01 | 1.12 | 0.21 | 5 | -0.0023 [-0.0079, -0.0022]
+KXSILVERD  | E2-post |    3 | 0.0199 | 0.0226 | 1.14 [n/a, n/a] |   -14% | 1/3 | 4.7 | 5.4 | 0.85 | 0.99 | n/a | 3 | -0.0027 [n/a, n/a]
+KXCOPPERD  | E1      |   34 | 0.0066 | 0.0019 | 0.29 [0.20, 0.40] |   +71% | 31/34 | 12.0 | 3.5 | 5.56 | 1.73 | 0.27 | 19 | +0.0047 [0.0035, 0.0058]
+KXCOPPERD  | E2-all  |    5 | 0.0048 | 0.0017 | 0.35 [n/a, n/a] |   +65% | 4/5 | 8.8 | 3.1 | 2.57 | 0.91 | -0.48 | 5 | +0.0031 [n/a, n/a]
+KXCOPPERD  | E2-own  |    4 | 0.0051 | 0.0018 | 0.35 [n/a, n/a] |   +65% | 3/4 | 9.3 | 3.2 | 2.75 | 0.96 | -0.45 | 4 | +0.0033 [n/a, n/a]
+KXCOPPERD  | E2-post |    3 | 0.0048 | 0.0022 | 0.45 [n/a, n/a] |   +55% | 2/3 | 8.8 | 4.0 | 2.61 | 1.18 | n/a | 3 | +0.0026 [n/a, n/a]
+KXNATGASD  | E1      |   40 | 0.1022 | 0.0041 | 0.04 [0.03, 0.06] |   +96% | 40/40 | 319.3 | 12.7 | 92.01 | 2.66 | 0.87 | 3 | +0.0981 [0.0901, 0.1054]
+KXNATGASD  | E2-all  |    5 | 0.0923 | 0.0031 | 0.03 [n/a, n/a] |   +97% | 5/5 | 286.4 | 9.6 | 37.66 | 1.25 | -0.29 | 5 | +0.0893 [n/a, n/a]
+KXNATGASD  | E2-own  |    5 | 0.0923 | 0.0031 | 0.03 [n/a, n/a] |   +97% | 5/5 | 286.4 | 9.6 | 37.66 | 1.25 | -0.29 | 5 | +0.0893 [n/a, n/a]
+KXNATGASD  | E2-post |    3 | 0.0911 | 0.0038 | 0.04 [n/a, n/a] |   +96% | 3/3 | 282.4 | 11.8 | 37.11 | 1.54 | n/a | 3 | +0.0873 [n/a, n/a]
+
+--- VERSION A: same event, same perp session (window resets on reopen); K = 8 ---
+gate counts: KXBRENTD: targets considered 64, targets kept 43, window not full / too old / newest frame > 50 min back 21 | KXWTI: targets considered 86, targets kept 64, window not full / too old / newest frame > 50 min back 22 | KXGOLDD: targets considered 109, targets kept 93, window not full / too old / newest frame > 50 min back 16 | KXSILVERD: targets considered 108, targets kept 92, window not full / too old / newest frame > 50 min back 16 | KXCOPPERD: targets considered 48, targets kept 30, window not full / too old / newest frame > 50 min back 18 | KXNATGASD: targets considered 53, targets kept 37, window not full / too old / newest frame > 50 min back 16
+series     | group   | n tgt | MAE zero $ | MAE corr $ | ratio [90% CI] | reduction | wins | MAE zero bps | MAE corr bps | ATM P(YES) err zero c | corr c | lag1 rho | n_eff | mean(zero-corr) $ [90% CI]
+KXBRENTD   | E1      |   29 | 0.6599 | 0.0626 | 0.09 [0.06, 0.13] |   +91% | 29/29 | 74.4 | 7.1 | 25.33 | 2.61 | 0.34 | 14 | +0.5973 [0.5441, 0.6541]
+KXBRENTD   | E2-all  |   14 | 0.5920 | 0.0637 | 0.11 [0.08, 0.13] |   +89% | 14/14 | 66.5 | 7.2 | 15.84 | 1.66 | -0.04 | 14 | +0.5284 [0.4981, 0.5572]
+KXBRENTD   | E2-own  | 0
+KXBRENTD   | E2-post | 0
+KXWTI      | E1      |   28 | 0.0648 | 0.0656 | 1.01 [0.91, 1.16] |    -1% | 11/28 | 8.0 | 8.1 | 2.80 | 2.78 | -0.07 | 28 | -0.0009 [-0.0112, 0.0047]
+KXWTI      | E2-all  |   36 | 0.0694 | 0.0861 | 1.24 [1.06, 1.52] |   -24% | 12/36 | 8.6 | 10.6 | 1.76 | 2.21 | 0.12 | 28 | -0.0167 [-0.0344, -0.0044]
+KXWTI      | E2-own  | 0
+KXWTI      | E2-post | 0
+KXGOLDD    | E1      |   78 | 0.7982 | 0.7091 | 0.89 [0.73, 1.01] |   +11% | 51/78 | 2.2 | 1.9 | 0.90 | 0.82 | 0.19 | 53 | +0.0891 [-0.0063, 0.2104]
+KXGOLDD    | E2-all  |   15 | 1.1386 | 1.3164 | 1.16 [1.12, 1.31] |   -16% | 2/15 | 3.1 | 3.6 | 1.02 | 1.18 | -0.16 | 15 | -0.1777 [-0.2433, -0.1484]
+KXGOLDD    | E2-own  |    8 | 0.9853 | 1.1776 | 1.20 [1.20, 1.26] |   -20% | 2/8 | 2.7 | 3.3 | 0.91 | 1.09 | -0.22 | 8 | -0.1923 [-0.2447, -0.1656]
+KXGOLDD    | E2-post |    3 | 1.3213 | 1.4920 | 1.13 [n/a, n/a] |   -13% | 1/3 | 3.7 | 4.1 | 1.22 | 1.37 | n/a | 3 | -0.1708 [n/a, n/a]
+KXSILVERD  | E1      |   72 | 0.0270 | 0.0256 | 0.95 [0.78, 1.15] |    +5% | 39/72 | 6.3 | 6.0 | 1.40 | 1.38 | 0.47 | 26 | +0.0014 [-0.0037, 0.0061]
+KXSILVERD  | E2-all  |   20 | 0.0227 | 0.0265 | 1.17 [0.91, 1.52] |   -17% | 9/20 | 5.4 | 6.3 | 0.91 | 1.06 | 0.38 | 9 | -0.0038 [-0.0109, 0.0022]
+KXSILVERD  | E2-own  |    8 | 0.0237 | 0.0277 | 1.17 [1.14, 1.74] |   -17% | 2/8 | 5.6 | 6.6 | 1.01 | 1.19 | 0.47 | 3 | -0.0040 [-0.0118, -0.0040]
+KXSILVERD  | E2-post |    3 | 0.0199 | 0.0246 | 1.24 [n/a, n/a] |   -24% | 0/3 | 4.7 | 5.9 | 0.85 | 1.06 | n/a | 3 | -0.0047 [n/a, n/a]
+KXCOPPERD  | E1      |   30 | 0.0064 | 0.0020 | 0.31 [0.24, 0.42] |   +69% | 27/30 | 11.6 | 3.6 | 5.62 | 1.88 | 0.13 | 23 | +0.0044 [0.0032, 0.0054]
+KXCOPPERD  | E2-all  | 0
+KXCOPPERD  | E2-own  | 0
+KXCOPPERD  | E2-post | 0
+KXNATGASD  | E1      |   36 | 0.1001 | 0.0062 | 0.06 [0.03, 0.10] |   +94% | 36/36 | 312.7 | 19.4 | 96.61 | 4.08 | 0.89 | 2 | +0.0939 [0.0845, 0.1023]
+KXNATGASD  | E2-all  |    1 | 0.0940 | 0.0004 | 0.00 [n/a, n/a] |  +100% | 1/1 | 291.3 | 1.3 | 38.67 | 0.17 | n/a | 1 | +0.0935 [n/a, n/a]
+KXNATGASD  | E2-own  |    1 | 0.0940 | 0.0004 | 0.00 [n/a, n/a] |  +100% | 1/1 | 291.3 | 1.3 | 38.67 | 0.17 | n/a | 1 | +0.0935 [n/a, n/a]
+KXNATGASD  | E2-post |    1 | 0.0940 | 0.0004 | 0.00 [n/a, n/a] |  +100% | 1/1 | 291.3 | 1.3 | 38.67 | 0.17 | n/a | 1 | +0.0935 [n/a, n/a]
+
+--- VERSION A: same event, same perp session (window resets on reopen); K = 12 ---
+gate counts: KXBRENTD: targets considered 64, targets kept 35, window not full / too old / newest frame > 50 min back 29 | KXWTI: targets considered 86, targets kept 56, window not full / too old / newest frame > 50 min back 30 | KXGOLDD: targets considered 109, targets kept 85, window not full / too old / newest frame > 50 min back 24 | KXSILVERD: targets considered 108, targets kept 84, window not full / too old / newest frame > 50 min back 24 | KXCOPPERD: targets considered 48, targets kept 26, window not full / too old / newest frame > 50 min back 22 | KXNATGASD: targets considered 53, targets kept 32, window not full / too old / newest frame > 50 min back 21
+series     | group   | n tgt | MAE zero $ | MAE corr $ | ratio [90% CI] | reduction | wins | MAE zero bps | MAE corr bps | ATM P(YES) err zero c | corr c | lag1 rho | n_eff | mean(zero-corr) $ [90% CI]
+KXBRENTD   | E1      |   25 | 0.6517 | 0.0697 | 0.11 [0.07, 0.15] |   +89% | 25/25 | 73.5 | 7.9 | 26.31 | 3.08 | 0.30 | 13 | +0.5820 [0.5176, 0.6421]
+KXBRENTD   | E2-all  |   10 | 0.6006 | 0.0540 | 0.09 [0.05, 0.10] |   +91% | 10/10 | 67.5 | 6.1 | 16.55 | 1.47 | 0.28 | 6 | +0.5466 [0.5300, 0.5824]
+KXBRENTD   | E2-own  | 0
+KXBRENTD   | E2-post | 0
+KXWTI      | E1      |   24 | 0.0689 | 0.0732 | 1.06 [0.87, 1.19] |    -6% | 12/24 | 8.5 | 9.0 | 3.05 | 3.27 | -0.09 | 24 | -0.0042 [-0.0147, 0.0074]
+KXWTI      | E2-all  |   32 | 0.0713 | 0.1009 | 1.42 [1.28, 1.64] |   -42% | 7/32 | 8.8 | 12.5 | 1.83 | 2.59 | 0.26 | 19 | -0.0296 [-0.0418, -0.0195]
+KXWTI      | E2-own  | 0
+KXWTI      | E2-post | 0
+KXGOLDD    | E1      |   74 | 0.8224 | 0.7277 | 0.88 [0.75, 0.99] |   +12% | 46/74 | 2.3 | 2.0 | 0.93 | 0.85 | 0.19 | 50 | +0.0947 [0.0052, 0.2086]
+KXGOLDD    | E2-all  |   11 | 0.8829 | 0.9188 | 1.04 [0.99, 1.17] |    -4% | 4/11 | 2.4 | 2.5 | 0.81 | 0.84 | 0.13 | 8 | -0.0359 [-0.1236, 0.0109]
+KXGOLDD    | E2-own  |    8 | 0.9853 | 0.9465 | 0.96 [0.94, 1.10] |    +4% | 4/8 | 2.7 | 2.6 | 0.91 | 0.87 | 0.16 | 6 | +0.0388 [-0.0880, 0.0697]
+KXGOLDD    | E2-post |    3 | 1.3213 | 1.1454 | 0.87 [n/a, n/a] |   +13% | 2/3 | 3.7 | 3.2 | 1.22 | 1.05 | n/a | 3 | +0.1759 [n/a, n/a]
+KXSILVERD  | E1      |   68 | 0.0267 | 0.0256 | 0.96 [0.81, 1.17] |    +4% | 33/68 | 6.2 | 6.0 | 1.40 | 1.39 | 0.52 | 21 | +0.0011 [-0.0040, 0.0052]
+KXSILVERD  | E2-all  |   16 | 0.0215 | 0.0240 | 1.11 [0.82, 1.32] |   -11% | 6/16 | 5.1 | 5.7 | 0.87 | 0.97 | 0.28 | 9 | -0.0025 [-0.0060, 0.0045]
+KXSILVERD  | E2-own  |    8 | 0.0237 | 0.0249 | 1.05 [1.01, 1.66] |    -5% | 3/8 | 5.6 | 5.9 | 1.01 | 1.06 | 0.36 | 4 | -0.0012 [-0.0105, -0.0004]
+KXSILVERD  | E2-post |    3 | 0.0199 | 0.0232 | 1.17 [n/a, n/a] |   -17% | 1/3 | 4.7 | 5.5 | 0.85 | 0.98 | n/a | 3 | -0.0034 [n/a, n/a]
+KXCOPPERD  | E1      |   26 | 0.0061 | 0.0020 | 0.33 [0.27, 0.46] |   +67% | 23/26 | 11.1 | 3.7 | 5.69 | 1.93 | 0.04 | 24 | +0.0041 [0.0028, 0.0049]
+KXCOPPERD  | E2-all  | 0
+KXCOPPERD  | E2-own  | 0
+KXCOPPERD  | E2-post | 0
+KXNATGASD  | E1      |   32 | 0.0982 | 0.0081 | 0.08 [0.04, 0.14] |   +92% | 32/32 | 306.6 | 25.3 | 102.29 | 5.55 | 0.89 | 2 | +0.0900 [0.0790, 0.1010]
+KXNATGASD  | E2-all  | 0
+KXNATGASD  | E2-own  | 0
+KXNATGASD  | E2-post | 0
+
+--- VERSION B: series front-event offsets across events and reopens (reaches into the previous event day); K = 4 ---
+gate counts: KXBRENTD: targets considered 64, targets kept 58, window not full / too old / newest frame > 50 min back 6 | KXWTI: targets considered 86, targets kept 77, window not full / too old / newest frame > 50 min back 9 | KXGOLDD: targets considered 109, targets kept 105, window not full / too old / newest frame > 50 min back 4 | KXSILVERD: targets considered 108, targets kept 104, window not full / too old / newest frame > 50 min back 4 | KXCOPPERD: targets considered 48, targets kept 43, window not full / too old / newest frame > 50 min back 5 | KXNATGASD: targets considered 53, targets kept 49, window not full / too old / newest frame > 50 min back 4
+series     | group   | n tgt | MAE zero $ | MAE corr $ | ratio [90% CI] | reduction | wins | MAE zero bps | MAE corr bps | ATM P(YES) err zero c | corr c | lag1 rho | n_eff | mean(zero-corr) $ [90% CI]
+KXBRENTD   | E1      |   33 | 0.6758 | 0.0643 | 0.10 [0.07, 0.12] |   +90% | 33/33 | 76.2 | 7.3 | 24.76 | 2.50 | 0.45 | 12 | +0.6115 [0.5616, 0.6550]
+KXBRENTD   | E2-all  |   25 | 0.6124 | 0.0481 | 0.08 [0.07, 0.10] |   +92% | 25/25 | 68.8 | 5.4 | 15.59 | 1.23 | 0.17 | 18 | +0.5643 [0.5312, 0.5905]
+KXBRENTD   | E2-own  |    3 | 0.5593 | 0.0386 | 0.07 [n/a, n/a] |   +93% | 3/3 | 62.7 | 4.3 | 15.27 | 1.05 | n/a | 3 | +0.5208 [n/a, n/a]
+KXBRENTD   | E2-post |    3 | 0.5593 | 0.0386 | 0.07 [n/a, n/a] |   +93% | 3/3 | 62.7 | 4.3 | 15.27 | 1.05 | n/a | 3 | +0.5208 [n/a, n/a]
+KXWTI      | E1      |   32 | 0.0651 | 0.0580 | 0.89 [0.79, 1.12] |   +11% | 21/32 | 8.0 | 7.2 | 2.70 | 2.34 | -0.13 | 32 | +0.0071 [-0.0071, 0.0131]
+KXWTI      | E2-all  |   45 | 0.0655 | 0.0687 | 1.05 [0.93, 1.21] |    -5% | 23/45 | 8.1 | 8.5 | 1.67 | 1.77 | -0.06 | 45 | -0.0032 [-0.0140, 0.0042]
+KXWTI      | E2-own  |    5 | 0.0332 | 0.0349 | 1.05 [n/a, n/a] |    -5% | 3/5 | 4.1 | 4.3 | 1.04 | 1.08 | -0.62 | 5 | -0.0017 [n/a, n/a]
+KXWTI      | E2-post |    3 | 0.0439 | 0.0474 | 1.08 [n/a, n/a] |    -8% | 2/3 | 5.4 | 5.8 | 1.37 | 1.47 | n/a | 3 | -0.0034 [n/a, n/a]
+KXGOLDD    | E1      |   82 | 0.7950 | 0.7150 | 0.90 [0.76, 1.06] |   +10% | 48/82 | 2.2 | 2.0 | 0.88 | 0.84 | 0.37 | 37 | +0.0800 [-0.0454, 0.1907]
+KXGOLDD    | E2-all  |   23 | 1.0323 | 1.1623 | 1.13 [1.02, 1.41] |   -13% | 10/23 | 2.9 | 3.2 | 0.90 | 1.02 | -0.11 | 23 | -0.1301 [-0.3415, -0.0214]
+KXGOLDD    | E2-own  |    8 | 0.9853 | 0.9305 | 0.94 [0.92, 1.07] |    +6% | 4/8 | 2.7 | 2.6 | 0.91 | 0.86 | -0.24 | 8 | +0.0548 [-0.0643, 0.0674]
+KXGOLDD    | E2-post |    3 | 1.3213 | 1.1297 | 0.85 [n/a, n/a] |   +15% | 1/3 | 3.7 | 3.1 | 1.22 | 1.04 | n/a | 3 | +0.1916 [n/a, n/a]
+KXSILVERD  | E1      |   76 | 0.0273 | 0.0236 | 0.86 [0.68, 1.05] |   +14% | 46/76 | 6.4 | 5.5 | 1.40 | 1.30 | 0.48 | 27 | +0.0037 [-0.0012, 0.0095]
+KXSILVERD  | E2-all  |   28 | 0.0242 | 0.0250 | 1.04 [0.90, 1.16] |    -4% | 13/28 | 5.7 | 5.9 | 0.93 | 0.97 | -0.23 | 28 | -0.0009 [-0.0033, 0.0026]
+KXSILVERD  | E2-own  |    8 | 0.0237 | 0.0260 | 1.10 [1.08, 1.51] |   -10% | 3/8 | 5.6 | 6.2 | 1.01 | 1.12 | 0.21 | 5 | -0.0023 [-0.0079, -0.0022]
+KXSILVERD  | E2-post |    3 | 0.0199 | 0.0226 | 1.14 [n/a, n/a] |   -14% | 1/3 | 4.7 | 5.4 | 0.85 | 0.99 | n/a | 3 | -0.0027 [n/a, n/a]
+KXCOPPERD  | E1      |   34 | 0.0066 | 0.0019 | 0.29 [0.21, 0.39] |   +71% | 31/34 | 12.0 | 3.5 | 5.56 | 1.73 | 0.27 | 19 | +0.0047 [0.0035, 0.0058]
+KXCOPPERD  | E2-all  |    9 | 0.0049 | 0.0018 | 0.37 [0.28, 0.41] |   +63% | 8/9 | 9.0 | 3.3 | 2.56 | 0.95 | -0.41 | 9 | +0.0031 [0.0027, 0.0042]
+KXCOPPERD  | E2-own  |    4 | 0.0051 | 0.0017 | 0.33 [n/a, n/a] |   +67% | 3/4 | 9.3 | 3.1 | 2.75 | 0.92 | -0.42 | 4 | +0.0034 [n/a, n/a]
+KXCOPPERD  | E2-post |    3 | 0.0048 | 0.0022 | 0.45 [n/a, n/a] |   +55% | 2/3 | 8.8 | 4.0 | 2.61 | 1.18 | n/a | 3 | +0.0026 [n/a, n/a]
+KXNATGASD  | E1      |   40 | 0.1022 | 0.0041 | 0.04 [0.03, 0.06] |   +96% | 40/40 | 319.3 | 12.7 | 92.01 | 2.66 | 0.87 | 3 | +0.0981 [0.0898, 0.1052]
+KXNATGASD  | E2-all  |    9 | 0.0937 | 0.0062 | 0.07 [0.04, 0.09] |   +93% | 9/9 | 290.7 | 19.1 | 37.81 | 2.46 | 0.12 | 7 | +0.0875 [0.0863, 0.0897]
+KXNATGASD  | E2-own  |    8 | 0.0933 | 0.0053 | 0.06 [0.03, 0.06] |   +94% | 8/8 | 289.5 | 16.4 | 37.75 | 2.12 | 0.02 | 8 | +0.0880 [0.0879, 0.0894]
+KXNATGASD  | E2-post |    3 | 0.0911 | 0.0038 | 0.04 [n/a, n/a] |   +96% | 3/3 | 282.4 | 11.8 | 37.11 | 1.54 | n/a | 3 | +0.0873 [n/a, n/a]
+
+--- VERSION B: series front-event offsets across events and reopens (reaches into the previous event day); K = 8 ---
+gate counts: KXBRENTD: targets considered 64, targets kept 54, window not full / too old / newest frame > 50 min back 10 | KXWTI: targets considered 86, targets kept 69, window not full / too old / newest frame > 50 min back 17 | KXGOLDD: targets considered 109, targets kept 101, window not full / too old / newest frame > 50 min back 8 | KXSILVERD: targets considered 108, targets kept 100, window not full / too old / newest frame > 50 min back 8 | KXCOPPERD: targets considered 48, targets kept 35, window not full / too old / newest frame > 50 min back 13 | KXNATGASD: targets considered 53, targets kept 45, window not full / too old / newest frame > 50 min back 8
+series     | group   | n tgt | MAE zero $ | MAE corr $ | ratio [90% CI] | reduction | wins | MAE zero bps | MAE corr bps | ATM P(YES) err zero c | corr c | lag1 rho | n_eff | mean(zero-corr) $ [90% CI]
+KXBRENTD   | E1      |   29 | 0.6599 | 0.0626 | 0.09 [0.06, 0.13] |   +91% | 29/29 | 74.4 | 7.1 | 25.33 | 2.61 | 0.34 | 14 | +0.5973 [0.5432, 0.6549]
+KXBRENTD   | E2-all  |   25 | 0.6124 | 0.0549 | 0.09 [0.07, 0.12] |   +91% | 25/25 | 68.8 | 6.2 | 15.59 | 1.39 | 0.12 | 20 | +0.5575 [0.5210, 0.5868]
+KXBRENTD   | E2-own  |    3 | 0.5593 | 0.0378 | 0.07 [n/a, n/a] |   +93% | 3/3 | 62.7 | 4.3 | 15.27 | 1.03 | n/a | 3 | +0.5215 [n/a, n/a]
+KXBRENTD   | E2-post |    3 | 0.5593 | 0.0378 | 0.07 [n/a, n/a] |   +93% | 3/3 | 62.7 | 4.3 | 15.27 | 1.03 | n/a | 3 | +0.5215 [n/a, n/a]
+KXWTI      | E1      |   28 | 0.0648 | 0.0656 | 1.01 [0.91, 1.15] |    -1% | 11/28 | 8.0 | 8.1 | 2.80 | 2.78 | -0.07 | 28 | -0.0009 [-0.0111, 0.0049]
+KXWTI      | E2-all  |   41 | 0.0650 | 0.0775 | 1.19 [1.08, 1.40] |   -19% | 13/41 | 8.0 | 9.6 | 1.67 | 2.02 | 0.19 | 28 | -0.0126 [-0.0250, -0.0054]
+KXWTI      | E2-own  |    5 | 0.0332 | 0.0340 | 1.02 [n/a, n/a] |    -2% | 3/5 | 4.1 | 4.2 | 1.04 | 1.06 | -0.52 | 5 | -0.0008 [n/a, n/a]
+KXWTI      | E2-post |    3 | 0.0439 | 0.0428 | 0.98 [n/a, n/a] |    +2% | 2/3 | 5.4 | 5.3 | 1.37 | 1.33 | n/a | 3 | +0.0011 [n/a, n/a]
+KXGOLDD    | E1      |   78 | 0.7982 | 0.7091 | 0.89 [0.73, 1.00] |   +11% | 51/78 | 2.2 | 1.9 | 0.90 | 0.82 | 0.19 | 53 | +0.0891 [-0.0030, 0.2094]
+KXGOLDD    | E2-all  |   23 | 1.0323 | 1.1482 | 1.11 [1.00, 1.31] |   -11% | 9/23 | 2.9 | 3.2 | 0.90 | 1.01 | -0.13 | 23 | -0.1159 [-0.2522, -0.0019]
+KXGOLDD    | E2-own  |    8 | 0.9853 | 1.1939 | 1.21 [1.20, 1.28] |   -21% | 2/8 | 2.7 | 3.3 | 0.91 | 1.10 | -0.29 | 8 | -0.2086 [-0.2527, -0.1899]
+KXGOLDD    | E2-post |    3 | 1.3213 | 1.4920 | 1.13 [n/a, n/a] |   -13% | 1/3 | 3.7 | 4.1 | 1.22 | 1.37 | n/a | 3 | -0.1708 [n/a, n/a]
+KXSILVERD  | E1      |   72 | 0.0270 | 0.0256 | 0.95 [0.78, 1.15] |    +5% | 39/72 | 6.3 | 6.0 | 1.40 | 1.38 | 0.47 | 26 | +0.0014 [-0.0037, 0.0064]
+KXSILVERD  | E2-all  |   28 | 0.0242 | 0.0258 | 1.07 [0.95, 1.20] |    -7% | 13/28 | 5.7 | 6.1 | 0.93 | 1.00 | 0.17 | 20 | -0.0017 [-0.0043, 0.0012]
+KXSILVERD  | E2-own  |    8 | 0.0237 | 0.0277 | 1.17 [1.14, 1.74] |   -17% | 2/8 | 5.6 | 6.6 | 1.01 | 1.19 | 0.47 | 3 | -0.0040 [-0.0118, -0.0040]
+KXSILVERD  | E2-post |    3 | 0.0199 | 0.0246 | 1.24 [n/a, n/a] |   -24% | 0/3 | 4.7 | 5.9 | 0.85 | 1.06 | n/a | 3 | -0.0047 [n/a, n/a]
+KXCOPPERD  | E1      |   30 | 0.0064 | 0.0020 | 0.31 [0.24, 0.42] |   +69% | 27/30 | 11.6 | 3.6 | 5.62 | 1.88 | 0.13 | 23 | +0.0044 [0.0031, 0.0054]
+KXCOPPERD  | E2-all  |    5 | 0.0048 | 0.0020 | 0.43 [n/a, n/a] |   +57% | 4/5 | 8.7 | 3.7 | 2.40 | 1.04 | -0.05 | 5 | +0.0027 [n/a, n/a]
+KXCOPPERD  | E2-own  | 0
+KXCOPPERD  | E2-post | 0
+KXNATGASD  | E1      |   36 | 0.1001 | 0.0062 | 0.06 [0.03, 0.11] |   +94% | 36/36 | 312.7 | 19.4 | 96.61 | 4.08 | 0.89 | 2 | +0.0939 [0.0844, 0.1027]
+KXNATGASD  | E2-all  |    9 | 0.0937 | 0.0074 | 0.08 [0.05, 0.11] |   +92% | 9/9 | 290.7 | 22.9 | 37.81 | 2.96 | 0.21 | 6 | +0.0863 [0.0840, 0.0878]
+KXNATGASD  | E2-own  |    8 | 0.0933 | 0.0067 | 0.07 [0.04, 0.10] |   +93% | 8/8 | 289.5 | 20.7 | 37.75 | 2.69 | 0.15 | 6 | +0.0866 [0.0851, 0.0881]
+KXNATGASD  | E2-post |    3 | 0.0911 | 0.0026 | 0.03 [n/a, n/a] |   +97% | 3/3 | 282.4 | 8.0 | 37.11 | 1.04 | n/a | 3 | +0.0885 [n/a, n/a]
+
+--- VERSION B: series front-event offsets across events and reopens (reaches into the previous event day); K = 12 ---
+gate counts: KXBRENTD: targets considered 64, targets kept 50, window not full / too old / newest frame > 50 min back 14 | KXWTI: targets considered 86, targets kept 61, window not full / too old / newest frame > 50 min back 25 | KXGOLDD: targets considered 109, targets kept 97, window not full / too old / newest frame > 50 min back 12 | KXSILVERD: targets considered 108, targets kept 96, window not full / too old / newest frame > 50 min back 12 | KXCOPPERD: targets considered 48, targets kept 31, window not full / too old / newest frame > 50 min back 17 | KXNATGASD: targets considered 53, targets kept 41, window not full / too old / newest frame > 50 min back 12
+series     | group   | n tgt | MAE zero $ | MAE corr $ | ratio [90% CI] | reduction | wins | MAE zero bps | MAE corr bps | ATM P(YES) err zero c | corr c | lag1 rho | n_eff | mean(zero-corr) $ [90% CI]
+KXBRENTD   | E1      |   25 | 0.6517 | 0.0697 | 0.11 [0.07, 0.15] |   +89% | 25/25 | 73.5 | 7.9 | 26.31 | 3.08 | 0.30 | 13 | +0.5820 [0.5150, 0.6385]
+KXBRENTD   | E2-all  |   25 | 0.6124 | 0.0584 | 0.10 [0.07, 0.14] |   +90% | 25/25 | 68.8 | 6.6 | 15.59 | 1.48 | 0.17 | 18 | +0.5540 [0.5098, 0.5856]
+KXBRENTD   | E2-own  |    3 | 0.5593 | 0.0411 | 0.07 [n/a, n/a] |   +93% | 3/3 | 62.7 | 4.6 | 15.27 | 1.12 | n/a | 3 | +0.5182 [n/a, n/a]
+KXBRENTD   | E2-post |    3 | 0.5593 | 0.0411 | 0.07 [n/a, n/a] |   +93% | 3/3 | 62.7 | 4.6 | 15.27 | 1.12 | n/a | 3 | +0.5182 [n/a, n/a]
+KXWTI      | E1      |   24 | 0.0689 | 0.0732 | 1.06 [0.87, 1.18] |    -6% | 12/24 | 8.5 | 9.0 | 3.05 | 3.27 | -0.09 | 24 | -0.0042 [-0.0142, 0.0074]
+KXWTI      | E2-all  |   37 | 0.0661 | 0.0790 | 1.19 [1.04, 1.30] |   -19% | 11/37 | 8.2 | 9.7 | 1.72 | 2.05 | 0.32 | 19 | -0.0128 [-0.0211, -0.0026]
+KXWTI      | E2-own  |    5 | 0.0332 | 0.0369 | 1.11 [n/a, n/a] |   -11% | 1/5 | 4.1 | 4.5 | 1.04 | 1.15 | 0.08 | 4 | -0.0037 [n/a, n/a]
+KXWTI      | E2-post |    3 | 0.0439 | 0.0453 | 1.03 [n/a, n/a] |    -3% | 1/3 | 5.4 | 5.6 | 1.37 | 1.41 | n/a | 3 | -0.0014 [n/a, n/a]
+KXGOLDD    | E1      |   74 | 0.8224 | 0.7277 | 0.88 [0.74, 0.99] |   +12% | 46/74 | 2.3 | 2.0 | 0.93 | 0.85 | 0.19 | 50 | +0.0947 [0.0066, 0.2111]
+KXGOLDD    | E2-all  |   23 | 1.0323 | 1.0772 | 1.04 [0.96, 1.22] |    -4% | 11/23 | 2.9 | 3.0 | 0.90 | 0.94 | -0.16 | 23 | -0.0449 [-0.1783, 0.0528]
+KXGOLDD    | E2-own  |    8 | 0.9853 | 0.9795 | 0.99 [0.94, 1.16] |    +1% | 4/8 | 2.7 | 2.7 | 0.91 | 0.90 | -0.23 | 8 | +0.0058 [-0.1287, 0.0703]
+KXGOLDD    | E2-post |    3 | 1.3213 | 1.1242 | 0.85 [n/a, n/a] |   +15% | 2/3 | 3.7 | 3.1 | 1.22 | 1.03 | n/a | 3 | +0.1971 [n/a, n/a]
+KXSILVERD  | E1      |   68 | 0.0267 | 0.0256 | 0.96 [0.81, 1.16] |    +4% | 33/68 | 6.2 | 6.0 | 1.40 | 1.39 | 0.52 | 21 | +0.0011 [-0.0038, 0.0051]
+KXSILVERD  | E2-all  |   28 | 0.0242 | 0.0248 | 1.03 [0.93, 1.14] |    -3% | 15/28 | 5.7 | 5.9 | 0.93 | 0.95 | 0.21 | 18 | -0.0006 [-0.0032, 0.0017]
+KXSILVERD  | E2-own  |    8 | 0.0237 | 0.0255 | 1.08 [1.03, 1.57] |    -8% | 3/8 | 5.6 | 6.1 | 1.01 | 1.08 | 0.35 | 4 | -0.0018 [-0.0091, -0.0008]
+KXSILVERD  | E2-post |    3 | 0.0199 | 0.0232 | 1.17 [n/a, n/a] |   -17% | 1/3 | 4.7 | 5.5 | 0.85 | 0.98 | n/a | 3 | -0.0034 [n/a, n/a]
+KXCOPPERD  | E1      |   26 | 0.0061 | 0.0020 | 0.33 [0.27, 0.47] |   +67% | 23/26 | 11.1 | 3.7 | 5.69 | 1.93 | 0.04 | 24 | +0.0041 [0.0028, 0.0048]
+KXCOPPERD  | E2-all  |    5 | 0.0048 | 0.0023 | 0.48 [n/a, n/a] |   +52% | 4/5 | 8.7 | 4.2 | 2.40 | 1.17 | 0.25 | 3 | +0.0025 [n/a, n/a]
+KXCOPPERD  | E2-own  | 0
+KXCOPPERD  | E2-post | 0
+KXNATGASD  | E1      |   32 | 0.0982 | 0.0081 | 0.08 [0.04, 0.14] |   +92% | 32/32 | 306.6 | 25.3 | 102.29 | 5.55 | 0.89 | 2 | +0.0900 [0.0789, 0.1007]
+KXNATGASD  | E2-all  |    9 | 0.0937 | 0.0084 | 0.09 [0.06, 0.12] |   +91% | 9/9 | 290.7 | 25.9 | 37.81 | 3.36 | 0.60 | 2 | +0.0853 [0.0839, 0.0862]
+KXNATGASD  | E2-own  |    8 | 0.0933 | 0.0077 | 0.08 [0.06, 0.11] |   +92% | 8/8 | 289.5 | 24.0 | 37.75 | 3.12 | 0.57 | 2 | +0.0856 [0.0841, 0.0865]
+KXNATGASD  | E2-post |    3 | 0.0911 | 0.0031 | 0.03 [n/a, n/a] |   +97% | 3/3 | 282.4 | 9.7 | 37.11 | 1.27 | n/a | 3 | +0.0880 [n/a, n/a]
+
+--- VERSION C: frozen median of the previous event's last K offsets, applied to the next event's own-day frames; K = 4 ---
+gate counts: KXBRENTD: targets considered 5, targets kept 5 | KXWTI: targets considered 5, targets kept 5 | KXGOLDD: targets considered 8, targets kept 8 | KXSILVERD: targets considered 8, targets kept 8 | KXCOPPERD: targets considered 5, targets kept 5 | KXNATGASD: targets considered 8, targets kept 8
+series     | group   | n tgt | MAE zero $ | MAE corr $ | ratio [90% CI] | reduction | wins | MAE zero bps | MAE corr bps | ATM P(YES) err zero c | corr c | lag1 rho | n_eff | mean(zero-corr) $ [90% CI]
+KXBRENTD   | E2-all  |    5 | 0.5657 | 0.0291 | 0.05 [n/a, n/a] |   +95% | 5/5 | 63.4 | 3.3 | 15.56 | 0.80 | -0.31 | 5 | +0.5366 [n/a, n/a] | median age of oldest hist 8.2 h
+KXBRENTD   | E2-own  |    5 | 0.5657 | 0.0291 | 0.05 [n/a, n/a] |   +95% | 5/5 | 63.4 | 3.3 | 15.56 | 0.80 | -0.31 | 5 | +0.5366 [n/a, n/a] | median age of oldest hist 8.2 h
+KXBRENTD   | E2-post |    3 | 0.5593 | 0.0355 | 0.06 [n/a, n/a] |   +94% | 3/3 | 62.7 | 4.0 | 15.27 | 0.97 | n/a | 3 | +0.5238 [n/a, n/a] | median age of oldest hist 8.7 h
+KXWTI      | E2-all  |    5 | 0.0332 | 0.0692 | 2.08 [n/a, n/a] |  -108% | 1/5 | 4.1 | 8.5 | 1.04 | 2.14 | -0.38 | 5 | -0.0360 [n/a, n/a] | median age of oldest hist 8.7 h
+KXWTI      | E2-own  |    5 | 0.0332 | 0.0692 | 2.08 [n/a, n/a] |  -108% | 1/5 | 4.1 | 8.5 | 1.04 | 2.14 | -0.38 | 5 | -0.0360 [n/a, n/a] | median age of oldest hist 8.7 h
+KXWTI      | E2-post |    3 | 0.0439 | 0.0594 | 1.35 [n/a, n/a] |   -35% | 1/3 | 5.4 | 7.3 | 1.37 | 1.83 | n/a | 3 | -0.0154 [n/a, n/a] | median age of oldest hist 9.2 h
+KXGOLDD    | E2-all  |    8 | 0.9853 | 0.9309 | 0.94 [0.85, 1.07] |    +6% | 5/8 | 2.7 | 2.6 | 0.91 | 0.86 | 0.06 | 7 | +0.0544 [-0.0544, 0.1632] | median age of oldest hist 6.4 h
+KXGOLDD    | E2-own  |    8 | 0.9853 | 0.9309 | 0.94 [0.85, 1.07] |    +6% | 5/8 | 2.7 | 2.6 | 0.91 | 0.86 | 0.06 | 7 | +0.0544 [-0.0544, 0.1632] | median age of oldest hist 6.4 h
+KXGOLDD    | E2-post |    3 | 1.3213 | 1.1036 | 0.84 [n/a, n/a] |   +16% | 3/3 | 3.7 | 3.1 | 1.22 | 1.02 | n/a | 3 | +0.2176 [n/a, n/a] | median age of oldest hist 7.7 h
+KXSILVERD  | E2-all  |    8 | 0.0237 | 0.0243 | 1.03 [0.86, 1.06] |    -3% | 3/8 | 5.6 | 5.8 | 1.01 | 1.03 | 0.13 | 6 | -0.0006 [-0.0018, 0.0022] | median age of oldest hist 6.9 h
+KXSILVERD  | E2-own  |    8 | 0.0237 | 0.0243 | 1.03 [0.86, 1.06] |    -3% | 3/8 | 5.6 | 5.8 | 1.01 | 1.03 | 0.13 | 6 | -0.0006 [-0.0018, 0.0022] | median age of oldest hist 6.9 h
+KXSILVERD  | E2-post |    3 | 0.0199 | 0.0183 | 0.92 [n/a, n/a] |    +8% | 2/3 | 4.7 | 4.4 | 0.85 | 0.79 | n/a | 3 | +0.0015 [n/a, n/a] | median age of oldest hist 8.2 h
+KXCOPPERD  | E2-all  |    5 | 0.0054 | 0.0018 | 0.33 [n/a, n/a] |   +67% | 4/5 | 9.8 | 3.2 | 2.88 | 0.96 | -0.30 | 5 | +0.0036 [n/a, n/a] | median age of oldest hist 7.7 h
+KXCOPPERD  | E2-own  |    5 | 0.0054 | 0.0018 | 0.33 [n/a, n/a] |   +67% | 4/5 | 9.8 | 3.2 | 2.88 | 0.96 | -0.30 | 5 | +0.0036 [n/a, n/a] | median age of oldest hist 7.7 h
+KXCOPPERD  | E2-post |    3 | 0.0048 | 0.0023 | 0.47 [n/a, n/a] |   +53% | 2/3 | 8.8 | 4.1 | 2.61 | 1.24 | n/a | 3 | +0.0025 [n/a, n/a] | median age of oldest hist 8.2 h
+KXNATGASD  | E2-all  |    8 | 0.0933 | 0.0095 | 0.10 [0.09, 0.11] |   +90% | 8/8 | 289.5 | 29.3 | 37.75 | 3.83 | n/a | 8 | +0.0838 [0.0838, 0.0838] | median age of oldest hist 3.9 h
+KXNATGASD  | E2-own  |    8 | 0.0933 | 0.0095 | 0.10 [0.09, 0.11] |   +90% | 8/8 | 289.5 | 29.3 | 37.75 | 3.83 | n/a | 8 | +0.0838 [0.0838, 0.0838] | median age of oldest hist 3.9 h
+KXNATGASD  | E2-post |    3 | 0.0911 | 0.0072 | 0.08 [n/a, n/a] |   +92% | 3/3 | 282.4 | 22.4 | 37.11 | 2.96 | n/a | 3 | +0.0838 [n/a, n/a] | median age of oldest hist 5.2 h
+
+--- VERSION C: frozen median of the previous event's last K offsets, applied to the next event's own-day frames; K = 8 ---
+gate counts: KXBRENTD: targets considered 5, targets kept 5 | KXWTI: targets considered 5, targets kept 5 | KXGOLDD: targets considered 8, targets kept 8 | KXSILVERD: targets considered 8, targets kept 8 | KXCOPPERD: targets considered 5, targets kept 5 | KXNATGASD: targets considered 8, targets kept 8
+series     | group   | n tgt | MAE zero $ | MAE corr $ | ratio [90% CI] | reduction | wins | MAE zero bps | MAE corr bps | ATM P(YES) err zero c | corr c | lag1 rho | n_eff | mean(zero-corr) $ [90% CI]
+KXBRENTD   | E2-all  |    5 | 0.5657 | 0.0223 | 0.04 [n/a, n/a] |   +96% | 5/5 | 63.4 | 2.5 | 15.56 | 0.62 | -0.12 | 5 | +0.5434 [n/a, n/a] | median age of oldest hist 10.3 h
+KXBRENTD   | E2-own  |    5 | 0.5657 | 0.0223 | 0.04 [n/a, n/a] |   +96% | 5/5 | 63.4 | 2.5 | 15.56 | 0.62 | -0.12 | 5 | +0.5434 [n/a, n/a] | median age of oldest hist 10.3 h
+KXBRENTD   | E2-post |    3 | 0.5593 | 0.0276 | 0.05 [n/a, n/a] |   +95% | 3/3 | 62.7 | 3.1 | 15.27 | 0.76 | n/a | 3 | +0.5317 [n/a, n/a] | median age of oldest hist 10.8 h
+KXWTI      | E2-all  |    5 | 0.0332 | 0.0692 | 2.08 [n/a, n/a] |  -108% | 1/5 | 4.1 | 8.5 | 1.04 | 2.14 | -0.38 | 5 | -0.0360 [n/a, n/a] | median age of oldest hist 10.8 h
+KXWTI      | E2-own  |    5 | 0.0332 | 0.0692 | 2.08 [n/a, n/a] |  -108% | 1/5 | 4.1 | 8.5 | 1.04 | 2.14 | -0.38 | 5 | -0.0360 [n/a, n/a] | median age of oldest hist 10.8 h
+KXWTI      | E2-post |    3 | 0.0439 | 0.0594 | 1.35 [n/a, n/a] |   -35% | 1/3 | 5.4 | 7.3 | 1.37 | 1.83 | n/a | 3 | -0.0154 [n/a, n/a] | median age of oldest hist 11.3 h
+KXGOLDD    | E2-all  |    8 | 0.9853 | 0.8851 | 0.90 [0.73, 1.13] |   +10% | 5/8 | 2.7 | 2.4 | 0.91 | 0.82 | 0.06 | 7 | +0.1002 [-0.1002, 0.3006] | median age of oldest hist 8.5 h
+KXGOLDD    | E2-own  |    8 | 0.9853 | 0.8851 | 0.90 [0.73, 1.13] |   +10% | 5/8 | 2.7 | 2.4 | 0.91 | 0.82 | 0.06 | 7 | +0.1002 [-0.1002, 0.3006] | median age of oldest hist 8.5 h
+KXGOLDD    | E2-post |    3 | 1.3213 | 0.9205 | 0.70 [n/a, n/a] |   +30% | 3/3 | 3.7 | 2.5 | 1.22 | 0.85 | n/a | 3 | +0.4008 [n/a, n/a] | median age of oldest hist 9.8 h
+KXSILVERD  | E2-all  |    8 | 0.0237 | 0.0237 | 1.00 [0.96, 1.20] |    +0% | 4/8 | 5.6 | 5.6 | 1.01 | 1.01 | 0.38 | 4 | +0.0000 [-0.0032, 0.0011] | median age of oldest hist 9.0 h
+KXSILVERD  | E2-own  |    8 | 0.0237 | 0.0237 | 1.00 [0.96, 1.20] |    +0% | 4/8 | 5.6 | 5.6 | 1.01 | 1.01 | 0.38 | 4 | +0.0000 [-0.0032, 0.0011] | median age of oldest hist 9.0 h
+KXSILVERD  | E2-post |    3 | 0.0199 | 0.0213 | 1.07 [n/a, n/a] |    -7% | 1/3 | 4.7 | 5.1 | 0.85 | 0.91 | n/a | 3 | -0.0014 [n/a, n/a] | median age of oldest hist 10.3 h
+KXCOPPERD  | E2-all  |    5 | 0.0054 | 0.0025 | 0.47 [n/a, n/a] |   +53% | 4/5 | 9.8 | 4.6 | 2.88 | 1.36 | -0.30 | 5 | +0.0028 [n/a, n/a] | median age of oldest hist 9.8 h
+KXCOPPERD  | E2-own  |    5 | 0.0054 | 0.0025 | 0.47 [n/a, n/a] |   +53% | 4/5 | 9.8 | 4.6 | 2.88 | 1.36 | -0.30 | 5 | +0.0028 [n/a, n/a] | median age of oldest hist 9.8 h
+KXCOPPERD  | E2-post |    3 | 0.0048 | 0.0027 | 0.56 [n/a, n/a] |   +44% | 2/3 | 8.8 | 4.9 | 2.61 | 1.46 | n/a | 3 | +0.0021 [n/a, n/a] | median age of oldest hist 10.3 h
+KXNATGASD  | E2-all  |    8 | 0.0933 | 0.0098 | 0.11 [0.09, 0.12] |   +89% | 8/8 | 289.5 | 30.5 | 37.75 | 3.98 | n/a | 8 | +0.0835 [0.0835, 0.0835] | median age of oldest hist 5.9 h
+KXNATGASD  | E2-own  |    8 | 0.0933 | 0.0098 | 0.11 [0.09, 0.12] |   +89% | 8/8 | 289.5 | 30.5 | 37.75 | 3.98 | n/a | 8 | +0.0835 [0.0835, 0.0835] | median age of oldest hist 5.9 h
+KXNATGASD  | E2-post |    3 | 0.0911 | 0.0076 | 0.08 [n/a, n/a] |   +92% | 3/3 | 282.4 | 23.6 | 37.11 | 3.11 | n/a | 3 | +0.0835 [n/a, n/a] | median age of oldest hist 7.2 h
+
+--- VERSION C: frozen median of the previous event's last K offsets, applied to the next event's own-day frames; K = 12 ---
+gate counts: KXBRENTD: targets considered 5, targets kept 5 | KXWTI: targets considered 5, targets kept 5 | KXGOLDD: targets considered 8, targets kept 8 | KXSILVERD: targets considered 8, targets kept 8 | KXCOPPERD: targets considered 5, targets kept 5 | KXNATGASD: targets considered 8, targets kept 8
+series     | group   | n tgt | MAE zero $ | MAE corr $ | ratio [90% CI] | reduction | wins | MAE zero bps | MAE corr bps | ATM P(YES) err zero c | corr c | lag1 rho | n_eff | mean(zero-corr) $ [90% CI]
+KXBRENTD   | E2-all  |    5 | 0.5657 | 0.0486 | 0.09 [n/a, n/a] |   +91% | 5/5 | 63.4 | 5.5 | 15.56 | 1.33 | -0.31 | 5 | +0.5171 [n/a, n/a] | median age of oldest hist 12.3 h
+KXBRENTD   | E2-own  |    5 | 0.5657 | 0.0486 | 0.09 [n/a, n/a] |   +91% | 5/5 | 63.4 | 5.5 | 15.56 | 1.33 | -0.31 | 5 | +0.5171 [n/a, n/a] | median age of oldest hist 12.3 h
+KXBRENTD   | E2-post |    3 | 0.5593 | 0.0550 | 0.10 [n/a, n/a] |   +90% | 3/3 | 62.7 | 6.2 | 15.27 | 1.50 | n/a | 3 | +0.5044 [n/a, n/a] | median age of oldest hist 12.8 h
+KXWTI      | E2-all  |    5 | 0.0332 | 0.0283 | 0.85 [n/a, n/a] |   +15% | 3/5 | 4.1 | 3.5 | 1.04 | 0.88 | -0.80 | 5 | +0.0049 [n/a, n/a] | median age of oldest hist 12.8 h
+KXWTI      | E2-own  |    5 | 0.0332 | 0.0283 | 0.85 [n/a, n/a] |   +15% | 3/5 | 4.1 | 3.5 | 1.04 | 0.88 | -0.80 | 5 | +0.0049 [n/a, n/a] | median age of oldest hist 12.8 h
+KXWTI      | E2-post |    3 | 0.0439 | 0.0358 | 0.82 [n/a, n/a] |   +18% | 2/3 | 5.4 | 4.4 | 1.37 | 1.11 | n/a | 3 | +0.0081 [n/a, n/a] | median age of oldest hist 13.3 h
+KXGOLDD    | E2-all  |    8 | 0.9853 | 0.8512 | 0.86 [0.64, 1.17] |   +14% | 5/8 | 2.7 | 2.4 | 0.91 | 0.79 | 0.06 | 7 | +0.1341 [-0.1341, 0.4023] | median age of oldest hist 10.5 h
+KXGOLDD    | E2-own  |    8 | 0.9853 | 0.8512 | 0.86 [0.64, 1.17] |   +14% | 5/8 | 2.7 | 2.4 | 0.91 | 0.79 | 0.06 | 7 | +0.1341 [-0.1341, 0.4023] | median age of oldest hist 10.5 h
+KXGOLDD    | E2-post |    3 | 1.3213 | 0.7848 | 0.59 [n/a, n/a] |   +41% | 3/3 | 3.7 | 2.2 | 1.22 | 0.72 | n/a | 3 | +0.5364 [n/a, n/a] | median age of oldest hist 11.8 h
+KXSILVERD  | E2-all  |    8 | 0.0237 | 0.0237 | 1.00 [0.99, 1.03] |    +0% | 4/8 | 5.6 | 5.6 | 1.01 | 1.01 | 0.38 | 4 | +0.0000 [-0.0005, 0.0002] | median age of oldest hist 11.0 h
+KXSILVERD  | E2-own  |    8 | 0.0237 | 0.0237 | 1.00 [0.99, 1.03] |    +0% | 4/8 | 5.6 | 5.6 | 1.01 | 1.01 | 0.38 | 4 | +0.0000 [-0.0005, 0.0002] | median age of oldest hist 11.0 h
+KXSILVERD  | E2-post |    3 | 0.0199 | 0.0201 | 1.01 [n/a, n/a] |    -1% | 1/3 | 4.7 | 4.8 | 0.85 | 0.86 | n/a | 3 | -0.0002 [n/a, n/a] | median age of oldest hist 12.3 h
+KXCOPPERD  | E2-all  |    5 | 0.0054 | 0.0019 | 0.36 [n/a, n/a] |   +64% | 4/5 | 9.8 | 3.5 | 2.88 | 1.05 | -0.30 | 5 | +0.0034 [n/a, n/a] | median age of oldest hist 11.8 h
+KXCOPPERD  | E2-own  |    5 | 0.0054 | 0.0019 | 0.36 [n/a, n/a] |   +64% | 4/5 | 9.8 | 3.5 | 2.88 | 1.05 | -0.30 | 5 | +0.0034 [n/a, n/a] | median age of oldest hist 11.8 h
+KXCOPPERD  | E2-post |    3 | 0.0048 | 0.0024 | 0.49 [n/a, n/a] |   +51% | 2/3 | 8.8 | 4.3 | 2.61 | 1.29 | n/a | 3 | +0.0024 [n/a, n/a] | median age of oldest hist 12.3 h
+KXNATGASD  | E2-all  |    8 | 0.0933 | 0.0098 | 0.11 [0.09, 0.12] |   +89% | 8/8 | 289.5 | 30.5 | 37.75 | 3.97 | n/a | 8 | +0.0835 [0.0835, 0.0835] | median age of oldest hist 8.0 h
+KXNATGASD  | E2-own  |    8 | 0.0933 | 0.0098 | 0.11 [0.09, 0.12] |   +89% | 8/8 | 289.5 | 30.5 | 37.75 | 3.97 | n/a | 8 | +0.0835 [0.0835, 0.0835] | median age of oldest hist 8.0 h
+KXNATGASD  | E2-post |    3 | 0.0911 | 0.0076 | 0.08 [n/a, n/a] |   +92% | 3/3 | 282.4 | 23.6 | 37.11 | 3.11 | n/a | 3 | +0.0835 [n/a, n/a] | median age of oldest hist 9.2 h
+
+==============================================================================================================
+3. STABILITY WITHIN THE DAY: UTC hour buckets, drift, and hours to close (open-ok fits, per event)
+==============================================================================================================
+3a. median offset $ by 4-hour UTC bucket of the frame time [n fits], per event; 'range of bucket medians' / IQR(event) measures how far the buckets move relative to the event's own spread.
+series     | event | 00-04Z | 04-08Z | 08-12Z | 12-16Z | 16-20Z | 20-24Z | max-min of bucket medians (buckets n>=3) | event IQR | ratio
+KXBRENTD   | 12-21 | -0.7694 [ 8] | -0.7376 [ 8] | -0.7138 [ 7] | -0.6558 [ 8] | -0.5444 [ 5] | -0.7558 [ 1] | 0.2250 | 0.0948 | 2.37
+KXBRENTD   | 12-22 | -0.5675 [ 4] |       -       | -0.7089 [ 2] | -0.6446 [ 8] | -0.5853 [ 8] | -0.6321 [ 5] | 0.0771 | 0.0842 | 0.92
+KXWTI      | 12-21 | -0.0483 [ 8] | -0.0127 [ 8] | -0.0275 [ 7] | -0.0178 [ 8] | +0.0934 [ 4] | -0.0277 [ 1] | 0.1417 | 0.0814 | 1.74
+KXWTI      | 12-22 | -0.0340 [12] | +0.0708 [ 8] | -0.0516 [ 7] | -0.0079 [ 8] | +0.0068 [ 8] | -0.0075 [ 7] | 0.1224 | 0.1079 | 1.13
+KXGOLDD    | 12-21 | +0.6640 [16] | +0.2168 [16] | +0.3076 [15] | +0.7301 [16] | +0.5969 [15] | +0.4711 [ 8] | 0.5133 | 0.6968 | 0.74
+KXGOLDD    | 12-22 | +1.1401 [ 4] |       -       |       -       | +1.0144 [ 3] | -0.0721 [ 8] | -0.4270 [ 8] | 1.5671 | 1.6503 | 0.95
+KXSILVERD  | 12-21 | -0.0027 [12] | -0.0261 [16] | -0.0328 [15] | -0.0027 [16] | +0.0085 [14] | +0.0355 [ 7] | 0.0683 | 0.0422 | 1.62
+KXSILVERD  | 12-22 | -0.0087 [ 4] |       -       |       -       | +0.0165 [ 8] | +0.0136 [ 8] | +0.0139 [ 8] | 0.0251 | 0.0354 | 0.71
+KXCOPPERD  | 12-21 | -0.0079 [ 8] | -0.0082 [ 8] | -0.0054 [ 7] | -0.0057 [ 8] | -0.0052 [ 6] | -0.0052 [ 1] | 0.0031 | 0.0034 | 0.90
+KXCOPPERD  | 12-22 | -0.0059 [ 4] |       -       |       -       |       -       | -0.0038 [ 5] | -0.0064 [ 1] | 0.0021 | 0.0031 | 0.70
+KXNATGASD  | 12-21 | -0.1207 [ 8] | -0.1126 [ 8] | -0.1155 [ 7] | -0.0982 [ 8] | -0.0835 [ 8] | -0.0843 [ 5] | 0.0372 | 0.0309 | 1.21
+KXNATGASD  | 12-22 | -0.0924 [ 4] |       -       |       -       |       -       |       -       | -0.0957 [ 5] | 0.0032 | 0.0028 | 1.16
+
+3b. drift: Theil-Sen slope of b on time within (event, perp session), and first-half vs second-half medians (time-ordered halves). 'drift/day in IQRs' = slope*24 / IQR(event).
+series     | event | session | n | first-half median | second-half median | Theil-Sen slope $/h | slope*24/IQR
+KXBRENTD   | 12-21 | 0 |  37 | -0.7505 | -0.6585 | +0.01133 | 2.87
+KXBRENTD   | 12-22 | 0 |  22 | -0.6487 | -0.6235 | +0.00819 | 2.34
+KXBRENTD   | 12-22 | 1 | 5 | too few
+KXWTI      | 12-21 | 0 |  36 | -0.0414 | -0.0258 | +0.00513 | 1.51
+KXWTI      | 12-22 | 0 |  44 | -0.0265 | -0.0128 | +0.00208 | 0.46
+KXWTI      | 12-22 | 1 |   6 | +0.0266 | +0.0331 | +0.00084 | 0.19   (n < 12 or span < 6 h: unreliable)
+KXGOLDD    | 12-21 | 0 |  86 | +0.5719 | +0.3938 | -0.00160 | -0.05
+KXGOLDD    | 12-22 | 0 |  23 | +0.2983 | +0.3630 | +0.03616 | 0.53
+KXSILVERD  | 12-21 | 0 |  80 | -0.0214 | -0.0031 | +0.00063 | 0.36
+KXSILVERD  | 12-22 | 0 |  28 | +0.0123 | +0.0098 | -0.00152 | -1.03
+KXCOPPERD  | 12-21 | 0 |  38 | -0.0077 | -0.0056 | +0.00014 | 0.97
+KXCOPPERD  | 12-22 | 0 |  10 | -0.0038 | -0.0060 | -0.00031 | -2.40   (n < 12 or span < 6 h: unreliable)
+KXNATGASD  | 12-21 | 0 |  44 | -0.1158 | -0.0852 | +0.00202 | 1.57
+KXNATGASD  | 12-22 | 0 |   9 | -0.0957 | -0.0929 | +0.00097 | 8.38   (n < 12 or span < 6 h: unreliable)
+
+3c. offset vs hours to close (event close - frame stamp): Spearman rho per event; n_eff from the lag-1 autocorrelation of b; approx 90% null band = +-1.645/sqrt(n_eff) (rough: ignores that rank-rho on trending series is anti-conservative).
+series     | event | n | hrs range | Spearman rho(b, hrs-to-close) | n_eff | null band | outside band | medians by hrs bucket: >24h | 12-24h | 6-12h | 2-6h | <2h
+KXBRENTD   | 12-21 |  37 | 3.8..22.5 | -0.79 | 9 | 0.55 | YES | - | -0.7472 [20] | -0.6689 [12] | -0.5444 [5] | -
+KXBRENTD   | 12-22 |  27 | 20.1..35.0 | -0.52 | 15 | 0.43 | YES | -0.6354 [22] | -0.5741 [5] | - | - | -
+KXWTI      | 12-21 |  36 | 5.8..24.0 | -0.42 | 19 | 0.38 | YES | - | -0.0398 [23] | -0.0164 [12] | +0.0880 [1] | -
+KXWTI      | 12-22 |  50 | 21.6..48.0 | -0.25 | 18 | 0.38 | no  | -0.0148 [45] | +0.0266 [5] | - | - | -
+KXGOLDD    | 12-21 |  86 | 2.8..46.4 | +0.05 | 67 | 0.20 | no  | +0.5719 [45] | +0.3652 [22] | +0.5235 [12] | +0.5460 [7] | -
+KXGOLDD    | 12-22 |  23 | 20.1..31.4 | -0.10 | 23 | 0.34 | no  | +0.1361 [15] | +0.5965 [8] | - | - | -
+KXSILVERD  | 12-21 |  80 | 3.3..44.4 | -0.23 | 50 | 0.23 | no  | -0.0214 [40] | -0.0082 [22] | +0.0015 [12] | -0.0046 [6] | -
+KXSILVERD  | 12-22 |  28 | 20.1..33.9 | +0.14 | 17 | 0.40 | no  | +0.0139 [20] | +0.0015 [8] | - | - | -
+KXCOPPERD  | 12-21 |  38 | 3.3..22.5 | -0.36 | 24 | 0.33 | YES | - | -0.0077 [20] | -0.0057 [12] | -0.0052 [6] | -
+KXCOPPERD  | 12-22 |  10 | 20.1..28.8 | +0.15 | 10 | 0.52 | no  | -0.0038 [5] | -0.0060 [5] | - | - | -
+KXNATGASD  | 12-21 |  44 | 0.2..22.5 | -0.90 | 2 | 0.95 | no  | - | -0.1164 [20] | -0.1097 [12] | -0.0835 [8] | -0.0838 [4]
+KXNATGASD  | 12-22 |   9 | 20.1..24.2 | -0.65 | 8 | 0.60 | YES | -0.0968 [1] | -0.0936 [8] | - | - | -
+
+==============================================================================================================
+4. HINDSIGHT CROSS-CHECK against the ledger's settled rungs (settled.json; outcomes are information from AFTER the frames)
+==============================================================================================================
+settled.json ids: 17; settled (series, event) groups: KXBRENTD 12-21, KXCOPPERD 12-21, KXDIESELD K:KXDIESELD-26DEC21, KXDIESELW K:KXDIESELW-26DEC21, KXGOLDD 12-21, KXWTI 12-21
+12-22-close events with a settled rung in the ledger: 0  (the 12-22 event closes 12-22 22:00Z, after the data end, so section 4 can only look at 12-21)
+For each settled 12-21 event: predicted centre = ref(tape row at/before source time)/cs + median of the last 12 open-ok E1 offsets from frames at or before the source time (no later data); compare with the settled bracket.
+Source time = close field (22:00Z) except WTI = ASSUMED 19:30Z (as in the earlier audit; the rules text only says 'daily settlement price').
+series     | settled bracket | tape ref/cs at source time | zero-offset centre in bracket? | median offset used (n) | corrected centre | in bracket? | distance to bracket zero-offset $ / corrected $
+KXBRENTD   | (88.0, 89.0]     | 89.3200 | NO  | -0.6143 (12) | 88.7057 | yes | 0.3200 / 0.0000   (hist frames 12-21 12:34Z..12-21 18:11Z)
+KXWTI      | (81.49, 81.99]   | 81.6800 | yes | +0.0243 (12) | 81.7043 | yes | 0.0000 / 0.0000   (hist frames 12-21 12:03Z..12-21 17:40Z)
+KXGOLDD    | (3618.0, inf]    | 3618.8000 | yes | +0.5364 (12) | 3619.3364 | yes | 0.0000 / 0.0000   (hist frames 12-21 13:35Z..12-21 19:12Z)
+KXSILVERD  | no settled rung in the ledger for the 12-21 event
+KXCOPPERD  | (5.48, inf]      | 5.4986 | yes | -0.0049 (12) | 5.4937 | yes | 0.0000 / 0.0000   (hist frames 12-21 13:05Z..12-21 18:42Z)
+KXNATGASD  | no settled rung in the ledger for the 12-21 event
+(one settlement day per series; gold and copper brackets are one-sided; silver and natgas have no settled rung)
+
+==============================================================================================================
+5. THE BAR: median-over-K MAE reduction >= 40% AND effective n >= 10, on the 12-22 event
+==============================================================================================================
+Reading of the bar (stated in the script before results were looked at): reduction_K = 1 - MAE_corrected/MAE_zero on the same targets for K = 4, 8, 12 (dollar MAE);
+  'median reduction' = median of the three; n_eff (lag-1 corrected, section 2) must be >= 10 at EVERY K; a K with no targets counts as n_eff 0.
+  Version A (same event, same session, window resets on reopen) is the strictest predictor and was named primary; B (front-event offsets, may reach into the previous event day) is shown beside it.
+  'reduction only' = the median-reduction test ignoring n_eff.  'all K' = every one of the three reductions >= 40%.  Groups: E2-all (every open-ok 12-22 fit) and E2-own (12-22 fits after E1 closed).
+series     | version | group  | reductions K=4/8/12 | median | n at K=4/8/12 | n_eff at K=4/8/12 | reduction only | all K | BAR (median>=40% & n_eff>=10 at every K) | K=8 ratio 90% CI | ATM P(YES) err cents zero -> corrected (K=8)
+KXBRENTD   | A       | E2-all | +91%/+89%/+91% | 91% | 19/14/10 | 19/14/6 | yes | yes | FAIL | [0.08, 0.13] | 15.84 -> 1.66
+KXWTI      | A       | E2-all | +4%/-24%/-42% | -24% | 42/36/32 | 36/28/19 | no | no | FAIL | [1.06, 1.52] | 1.76 -> 2.21
+KXGOLDD    | A       | E2-all | -12%/-16%/-4% | -12% | 19/15/11 | 19/15/8 | no | no | FAIL | [1.12, 1.31] | 1.02 -> 1.18
+KXSILVERD  | A       | E2-all | -8%/-17%/-11% | -11% | 24/20/16 | 24/9/9 | no | no | FAIL | [0.91, 1.52] | 0.91 -> 1.06
+KXCOPPERD  | A       | E2-all | +65%/n/a/n/a | n/a% | 5/0/0 | 5/0/0 | no | no | FAIL | n/a | n/a
+KXNATGASD  | A       | E2-all | +97%/+100%/n/a | n/a% | 5/1/0 | 5/1/0 | no | no | FAIL | [n/a, n/a] | 38.67 -> 0.17
+KXBRENTD   | A       | E2-own | +86%/n/a/n/a | n/a% | 1/0/0 | 1/0/0 | no | no | FAIL | n/a | n/a
+KXWTI      | A       | E2-own | -20%/n/a/n/a | n/a% | 2/0/0 | 2/0/0 | no | no | FAIL | n/a | n/a
+KXGOLDD    | A       | E2-own | +6%/-20%/+4% | 4% | 8/8/8 | 8/8/6 | no | no | FAIL | [1.20, 1.26] | 0.91 -> 1.09
+KXSILVERD  | A       | E2-own | -10%/-17%/-5% | -10% | 8/8/8 | 5/3/4 | no | no | FAIL | [1.14, 1.74] | 1.01 -> 1.19
+KXCOPPERD  | A       | E2-own | +65%/n/a/n/a | n/a% | 4/0/0 | 4/0/0 | no | no | FAIL | n/a | n/a
+KXNATGASD  | A       | E2-own | +97%/+100%/n/a | n/a% | 5/1/0 | 5/1/0 | no | no | FAIL | [n/a, n/a] | 38.67 -> 0.17
+KXBRENTD   | B       | E2-all | +92%/+91%/+90% | 91% | 25/25/25 | 18/20/18 | yes | yes | PASS | [0.07, 0.12] | 15.59 -> 1.39
+KXWTI      | B       | E2-all | -5%/-19%/-19% | -19% | 45/41/37 | 45/28/19 | no | no | FAIL | [1.08, 1.40] | 1.67 -> 2.02
+KXGOLDD    | B       | E2-all | -13%/-11%/-4% | -11% | 23/23/23 | 23/23/23 | no | no | FAIL | [1.00, 1.31] | 0.90 -> 1.01
+KXSILVERD  | B       | E2-all | -4%/-7%/-3% | -4% | 28/28/28 | 28/20/18 | no | no | FAIL | [0.95, 1.20] | 0.93 -> 1.00
+KXCOPPERD  | B       | E2-all | +63%/+57%/+52% | 57% | 9/5/5 | 9/5/3 | yes | yes | FAIL | [n/a, n/a] | 2.40 -> 1.04
+KXNATGASD  | B       | E2-all | +93%/+92%/+91% | 92% | 9/9/9 | 7/6/2 | yes | yes | FAIL | [0.05, 0.11] | 37.81 -> 2.96
+KXBRENTD   | B       | E2-own | +93%/+93%/+93% | 93% | 3/3/3 | 3/3/3 | yes | yes | FAIL | [n/a, n/a] | 15.27 -> 1.03
+KXWTI      | B       | E2-own | -5%/-2%/-11% | -5% | 5/5/5 | 5/5/4 | no | no | FAIL | [n/a, n/a] | 1.04 -> 1.06
+KXGOLDD    | B       | E2-own | +6%/-21%/+1% | 1% | 8/8/8 | 8/8/8 | no | no | FAIL | [1.20, 1.28] | 0.91 -> 1.10
+KXSILVERD  | B       | E2-own | -10%/-17%/-8% | -10% | 8/8/8 | 5/3/4 | no | no | FAIL | [1.14, 1.74] | 1.01 -> 1.19
+KXCOPPERD  | B       | E2-own | +67%/n/a/n/a | n/a% | 4/0/0 | 4/0/0 | no | no | FAIL | n/a | n/a
+KXNATGASD  | B       | E2-own | +94%/+93%/+92% | 93% | 8/8/8 | 8/6/2 | yes | yes | FAIL | [0.04, 0.10] | 37.75 -> 2.69
+KXBRENTD   | C       | E2-all | +95%/+96%/+91% | 95% | 5/5/5 | 5/5/5 | yes | yes | FAIL | [n/a, n/a] | 15.56 -> 0.62
+KXWTI      | C       | E2-all | -108%/-108%/+15% | -108% | 5/5/5 | 5/5/5 | no | no | FAIL | [n/a, n/a] | 1.04 -> 2.14
+KXGOLDD    | C       | E2-all | +6%/+10%/+14% | 10% | 8/8/8 | 7/7/7 | no | no | FAIL | [0.73, 1.13] | 0.91 -> 0.82
+KXSILVERD  | C       | E2-all | -3%/+0%/+0% | 0% | 8/8/8 | 6/4/4 | no | no | FAIL | [0.96, 1.20] | 1.01 -> 1.01
+KXCOPPERD  | C       | E2-all | +67%/+53%/+64% | 64% | 5/5/5 | 5/5/5 | yes | yes | FAIL | [n/a, n/a] | 2.88 -> 1.36
+KXNATGASD  | C       | E2-all | +90%/+89%/+89% | 89% | 8/8/8 | 8/8/8 | yes | yes | FAIL | [0.09, 0.12] | 37.75 -> 3.98
+KXBRENTD   | C       | E2-own | +95%/+96%/+91% | 95% | 5/5/5 | 5/5/5 | yes | yes | FAIL | [n/a, n/a] | 15.56 -> 0.62
+KXWTI      | C       | E2-own | -108%/-108%/+15% | -108% | 5/5/5 | 5/5/5 | no | no | FAIL | [n/a, n/a] | 1.04 -> 2.14
+KXGOLDD    | C       | E2-own | +6%/+10%/+14% | 10% | 8/8/8 | 7/7/7 | no | no | FAIL | [0.73, 1.13] | 0.91 -> 0.82
+KXSILVERD  | C       | E2-own | -3%/+0%/+0% | 0% | 8/8/8 | 6/4/4 | no | no | FAIL | [0.96, 1.20] | 1.01 -> 1.01
+KXCOPPERD  | C       | E2-own | +67%/+53%/+64% | 64% | 5/5/5 | 5/5/5 | yes | yes | FAIL | [n/a, n/a] | 2.88 -> 1.36
+KXNATGASD  | C       | E2-own | +90%/+89%/+89% | 89% | 8/8/8 | 8/8/8 | yes | yes | FAIL | [0.09, 0.12] | 37.75 -> 3.98
+
+BAR RESULT (version A, E2-all): KXBRENTD FAIL; KXWTI FAIL; KXGOLDD FAIL; KXSILVERD FAIL; KXCOPPERD FAIL; KXNATGASD FAIL
+   reduction-only (ignoring n_eff)   : KXBRENTD yes; KXWTI no; KXGOLDD no; KXSILVERD no; KXCOPPERD no; KXNATGASD no
+
+BAR RESULT (version B, E2-all): KXBRENTD PASS; KXWTI FAIL; KXGOLDD FAIL; KXSILVERD FAIL; KXCOPPERD FAIL; KXNATGASD FAIL
+   reduction-only (ignoring n_eff)   : KXBRENTD yes; KXWTI no; KXGOLDD no; KXSILVERD no; KXCOPPERD yes; KXNATGASD yes
+
+BAR RESULT (version C, E2-all): KXBRENTD FAIL; KXWTI FAIL; KXGOLDD FAIL; KXSILVERD FAIL; KXCOPPERD FAIL; KXNATGASD FAIL
+   reduction-only (ignoring n_eff)   : KXBRENTD yes; KXWTI no; KXGOLDD no; KXSILVERD no; KXCOPPERD yes; KXNATGASD yes
+
+BAR RESULT (version A, E2-own): KXBRENTD FAIL; KXWTI FAIL; KXGOLDD FAIL; KXSILVERD FAIL; KXCOPPERD FAIL; KXNATGASD FAIL
+   reduction-only (ignoring n_eff)   : KXBRENTD no; KXWTI no; KXGOLDD no; KXSILVERD no; KXCOPPERD no; KXNATGASD no
+
+BAR RESULT (version B, E2-own): KXBRENTD FAIL; KXWTI FAIL; KXGOLDD FAIL; KXSILVERD FAIL; KXCOPPERD FAIL; KXNATGASD FAIL
+   reduction-only (ignoring n_eff)   : KXBRENTD yes; KXWTI no; KXGOLDD no; KXSILVERD no; KXCOPPERD no; KXNATGASD yes
+
+BAR RESULT (version C, E2-own): KXBRENTD FAIL; KXWTI FAIL; KXGOLDD FAIL; KXSILVERD FAIL; KXCOPPERD FAIL; KXNATGASD FAIL
+   reduction-only (ignoring n_eff)   : KXBRENTD yes; KXWTI no; KXGOLDD no; KXSILVERD no; KXCOPPERD yes; KXNATGASD yes
+
+[end of output]

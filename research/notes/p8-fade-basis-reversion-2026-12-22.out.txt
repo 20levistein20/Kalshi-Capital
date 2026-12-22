@@ -1,0 +1,627 @@
+
+==============================================================================================================
+0. INPUTS, CONSTANTS, CHECKS
+==============================================================================================================
+frames 99 (12-19 23:36Z .. 12-22 01:54Z), ok=True in 99; spacing min 29.7 / median 30.6 / max 46.6 min
+perp tape coverage 12-21 02:06Z .. 12-22 02:04Z; episode steps 99; settled ids 17
+candle timestamp check (hourly candle close vs tape last-trade within the tape window): 64 candles; close equals the tape last at the row at/before ts: 30; at/before ts+3600: 3  (so the candle ts is the period END; candles with ts <= now are causal)
+m3 PARAMS parsed from the file by ast (not imported):
+  series = {'KXGOLDD': 'KXGOLDPERP', 'KXWTI': 'KXWTIFUTURE', 'KXBRENTD': 'KXBRENTFUTURE'}
+  vol_prior = {'KXGOLDD': 0.16, 'KXWTI': 0.34, 'KXBRENTD': 0.32}
+  jump_min = 0.04
+  margin = 0.03
+  max_spread = 0.06
+  p_lo = 0.1
+  p_hi = 0.9
+  max_gap = 0.2
+  stop_min = 40.0
+  vol_hn = 170
+  vol_w = 0.5
+  vol_floor = 0.75
+  cal_after_min = 60.0
+  cal_reopen_min = 35.0
+  notional = 300.0
+taker fee rate 0.07 (read from config/fund.json); usual-edge reference for the flag section = the bot's entry margin 3.0c (3x = 9.0c); offset window 4..12 earlier open frames, max age 8 h
+  KXGOLDD: 2 events in the snapshots: KXGOLDD-26DEC2117, KXGOLDD-26DEC2217
+  KXWTI: 3 events in the snapshots: KXWTI-26DEC2118, KXWTI-26DEC2218, KXWTI-26DEC2318
+  KXBRENTD: 2 events in the snapshots: KXBRENTD-26DEC2117, KXBRENTD-26DEC2217
+
+ladder-fit offsets (front event, open-ok perp frames): KXGOLDD: 99 fits; KXWTI: 50 fits; KXBRENTD: 49 fits
+  KXGOLDD: front-event fit kept=99; offset c-ref/cs median +0.5269, min -2.5201, max +2.4269
+  KXWTI: front-event fit kept=50, no event with >= 5 rungs=1, perp closed (no fit used)=48; offset c-ref/cs median -0.0202, min -0.1254, max +0.1831
+  KXBRENTD: front-event fit kept=49, no event with >= 5 rungs=2, perp closed (no fit used)=48; offset c-ref/cs median -0.6629, min -0.8800, max -0.4705
+
+==============================================================================================================
+1. FUNNEL (rung-frames; one rung in one frame; adjacent rungs are NOT independent)
+==============================================================================================================
+  KXGOLDD: rung-frames in time window: 1172; + spread <= max_spread: 1171; + has prev frame within 5400 s: 1154; + |jump| >= jump_min   [jump-rungs]: 227
+  KXWTI: rung-frames in time window: 586; + spread <= max_spread: 584; + has prev frame within 5400 s: 575; + |jump| >= jump_min   [jump-rungs]: 113
+  KXBRENTD: rung-frames in time window: 686; + spread <= max_spread: 670; + has prev frame within 5400 s: 663; + |jump| >= jump_min   [jump-rungs]: 133
+  S_prev source over jump-rungs: {'snapshot': 90, 'tape': 383}; tape-based S_prev minus the previous frame's own snapshot ref/cs: n 383, median +0.0000, max |diff| 5.1000
+  tape-based S_prev vs snapshot ref of the previous frame: exactly equal in 0.48 of 383; when different, the tape row is the 2-min-earlier row (round(ts) > t_prev), median |diff| 0.1300, p90 1.6000
+  KXGOLDD: vol used at jump-rungs: median 0.187 (prior 0.16), min 0.182, max 0.189
+  KXWTI: vol used at jump-rungs: median 0.361 (prior 0.34), min 0.356, max 0.365
+  KXBRENTD: vol used at jump-rungs: median 0.348 (prior 0.32), min 0.346, max 0.350
+  calendar-gate emulation, ticks gated: KXGOLDD {'series close': 2}; KXWTI {'perp reopen': 3, 'series close': 2}; KXBRENTD {'perp reopen': 4, 'series close': 2}
+  stage reached by the 473 jump-rungs under (a) raw ref rule:
+    KXGOLDD  excess_fail=215, p_range_fail=4, margin_fail=5, PASS=3
+    KXWTI    excess_fail=90, p_range_fail=1, gap_fail=1, margin_fail=13, PASS=8
+    KXBRENTD excess_fail=100, p_range_fail=14, gap_fail=12, margin_fail=1, PASS=6
+  stage reached by the 473 jump-rungs under (b) offset rule:
+    KXGOLDD  excess_fail=214, p_range_fail=5, gap_fail=1, margin_fail=5, PASS=2
+    KXWTI    NO_OFFSET=12, excess_fail=80, p_range_fail=1, gap_fail=1, margin_fail=11, PASS=8
+    KXBRENTD NO_OFFSET=11, excess_fail=103, p_range_fail=1, gap_fail=1, margin_fail=10, PASS=7
+
+==============================================================================================================
+2. HEADLINE COUNTS
+==============================================================================================================
+  (a) raw rule: all takes                                    candidates  17 | event-frame clusters  11 | ladder-events  4 | KXGOLDD 3, KXWTI 8, KXBRENTD 6
+  (b) offset rule: all takes                                 candidates  17 | event-frame clusters  13 | ladder-events  3 | KXGOLDD 2, KXWTI 8, KXBRENTD 7
+  (a) and (b) both take (same rung, frame, side)             candidates  10 | event-frame clusters   7 | ladder-events  2 | KXGOLDD 2, KXWTI 8, KXBRENTD 0
+  (a) takes, (b) rejects [offset available]                  candidates   4 | event-frame clusters   3 | ladder-events  3 | KXGOLDD 1, KXWTI 0, KXBRENTD 3
+  (b) takes, (a) rejects                                     candidates   7 | event-frame clusters   6 | ladder-events  1 | KXGOLDD 0, KXWTI 0, KXBRENTD 7
+  (a) takes, (b) not evaluable (no offset yet)               candidates   3 | event-frame clusters   1 | ladder-events  1 | KXGOLDD 0, KXWTI 0, KXBRENTD 3
+     of (a) takes: Brent only                                candidates   6 | event-frame clusters   3 | ladder-events  2 | KXGOLDD 0, KXWTI 0, KXBRENTD 6
+     of (b) takes: Brent only                                candidates   7 | event-frame clusters   6 | ladder-events  1 | KXGOLDD 0, KXWTI 0, KXBRENTD 7
+  signal-level (before margin test), raw                     candidates  36 | event-frame clusters  17 | ladder-events  4 | KXGOLDD 8, KXWTI 21, KXBRENTD 7
+  signal-level (before margin test), offset                  candidates  43 | event-frame clusters  25 | ladder-events  4 | KXGOLDD 7, KXWTI 19, KXBRENTD 17
+  control: every one-tick jump >= jump_min faded             candidates 473 | event-frame clusters 111 | ladder-events  6 | KXGOLDD 227, KXWTI 113, KXBRENTD 133
+  rung-frames that pass under both rules but on opposite sides: 0
+  (a) takes with a series-close / perp-reopen calendar gate active at that tick (m3 would have blocked these): 0 of 17  {}
+  (a) WTI takes at/after the ASSUMED 19:30Z print on their event day: 2
+  (a) takes with the offset unavailable (4+ earlier open frames needed): 3
+
+==============================================================================================================
+3. WHY (b) REJECTS AN (a) TAKE, AND WHY (a) REJECTS A (b) TAKE (stage reached under the other rule)
+==============================================================================================================
+  (a) takes that (b) does not take, by (b) stage: {'NO_OFFSET': 3, 'excess_fail': 2, 'gap_fail': 1, 'margin_fail': 1}
+  (b) takes that (a) does not take, by (a) stage: {'gap_fail': 3, 'p_range_fail': 4}
+  over the 450 jump-rungs where both rules computed a fair: offset-rule minus raw-rule f_now: median -0.19c, p10 -20.79c, p90 +0.59c; excess: median +0.006c, p10 -0.747c, p90 +0.961c (a constant shift of S and S_prev changes the level of fair, hardly the jump decomposition)
+    KXGOLDD: offset median +0.4002 (n 227 jump-rungs); f_now shift median +0.34c
+    KXWTI: offset median -0.0291 (n 101 jump-rungs); f_now shift median -0.86c
+    KXBRENTD: offset median -0.6896 (n 122 jump-rungs); f_now shift median -18.20c
+
+==============================================================================================================
+4. OUTCOME TABLES (all series). Price metrics in cents per contract; fractions are shares of the excess/jump
+==============================================================================================================
+  Every markout uses the rung's own later quotes (YES mid, held-side bid) or the settled payout, never the bot's fair. 'perp-differenced' removes the model-implied
+  move from the perp ref between the two frames (the model is used only as a difference, same vol); it is the weakest of the three reversion measures.
+  For the control rows the excess is replaced by the whole jump, so 'excess reverted' equals 'share of the whole jump retraced'.
+
+--- (a) raw rule: all takes
+    candidates (rung x frame x side) 17; independent units: ladder-event x frame clusters 11, distinct frames 11, distinct ladder-events (subjects) 4; by series {'KXBRENTD': 6, 'KXGOLDD': 3, 'KXWTI': 8}
+    metric                                        n    mean  median  share>0 clusters clu-mean  90% boot CI of clu-mean
+    booked edge, fair - ask - fee (c)            17  13.65  10.29     1.00       11  11.71
+    held-side mid chg +1f (c)                    17   6.47   5.00     0.71       11   6.34  [+0.43, +13.21]
+    held-side mid chg +2f (c)                    15   4.87   5.50     0.60       10   1.46  [-3.13, +6.34]
+    bid-marked, gross of fees +1f (c)            17   4.71   2.00     0.71       11   4.62  [-1.50, +11.73]
+    bid-marked, gross of fees +2f (c)            15   3.00   4.00     0.60       10  -0.38  [-4.85, +4.32]
+    bid-marked less entry fee +1f (c)            17   3.49   1.10     0.65       11   3.39  [-2.55, +10.54]
+    bid-marked less entry fee +2f (c)            15   1.74   3.54     0.53       10  -1.60  [-6.17, +3.03]
+    taker round trip, both fees +1f (c)          17   2.28   0.11     0.53       11   2.18  [-3.91, +9.29]
+    taker round trip, both fees +2f (c)          15   0.54   2.85     0.53       10  -2.71  [-7.12, +1.90]
+    excess reverted, raw mid +1f (frac)          17   0.58   0.69     0.71       11   0.41  [-0.22, +1.00]
+    excess reverted, raw mid +2f (frac)          15   0.57   1.01     0.60       10   0.07  [-0.64, +0.78]
+    excess reverted, perp-differenced +1f        17   0.45   0.33     0.71       11   0.51  [+0.18, +0.88]
+    excess reverted, perp-differenced +2f        15   0.26   0.42     0.60       10   0.23  [-0.24, +0.70]
+    share of the whole jump retraced +1f         17   0.51   0.37     0.71       11   0.44  [-0.07, +0.94]
+    share of the whole jump retraced +2f         15   0.43   0.50     0.60       10   0.11  [-0.37, +0.61]
+    held to settlement, less entry fee (c)       11   3.27  -7.46     0.27        8   4.51  [-13.67, +23.88]   [5 distinct rungs on 3 settled events]
+
+--- (b) offset rule: all takes
+    candidates (rung x frame x side) 17; independent units: ladder-event x frame clusters 13, distinct frames 11, distinct ladder-events (subjects) 3; by series {'KXGOLDD': 2, 'KXWTI': 8, 'KXBRENTD': 7}
+    metric                                        n    mean  median  share>0 clusters clu-mean  90% boot CI of clu-mean
+    booked edge, fair - ask - fee (c)            17   9.43   6.86     1.00       13   8.29
+    held-side mid chg +1f (c)                    17   0.59  -1.50     0.47       13  -0.37  [-4.31, +3.83]
+    held-side mid chg +2f (c)                    15  -1.57  -4.00     0.33       12  -3.85  [-9.92, +2.65]
+    bid-marked, gross of fees +1f (c)            17  -1.47  -4.00     0.41       13  -2.42  [-6.73, +1.81]
+    bid-marked, gross of fees +2f (c)            15  -3.33  -6.00     0.33       12  -5.58  [-11.54, +0.96]
+    bid-marked less entry fee +1f (c)            17  -2.63  -4.34     0.41       13  -3.63  [-7.78, +0.57]
+    bid-marked less entry fee +2f (c)            15  -4.59  -6.72     0.33       12  -6.85  [-13.06, -0.42]
+    taker round trip, both fees +1f (c)          17  -3.67  -4.45     0.41       13  -4.69  [-8.77, -0.65]
+    taker round trip, both fees +2f (c)          15  -5.62  -8.47     0.33       12  -7.82  [-14.07, -1.29]
+    excess reverted, raw mid +1f (frac)          17   0.03  -0.04     0.47       13  -0.10  [-0.68, +0.48]
+    excess reverted, raw mid +2f (frac)          15  -0.40  -0.67     0.33       12  -0.73  [-1.72, +0.24]
+    excess reverted, perp-differenced +1f        17   0.39   0.23     0.71       13   0.43  [+0.12, +0.76]
+    excess reverted, perp-differenced +2f        15   0.27   0.26     0.53       12   0.24  [-0.21, +0.68]
+    share of the whole jump retraced +1f         17   0.17  -0.05     0.47       13   0.10  [-0.36, +0.59]
+    share of the whole jump retraced +2f         15  -0.15  -0.52     0.33       12  -0.38  [-1.07, +0.31]
+    held to settlement, less entry fee (c)       11 -13.97 -15.90     0.09        8 -19.20  [-32.58, -4.33]   [4 distinct rungs on 2 settled events]
+
+--- (a) and (b) both take (same rung, frame, side)
+    candidates (rung x frame x side) 10; independent units: ladder-event x frame clusters 7, distinct frames 7, distinct ladder-events (subjects) 2; by series {'KXGOLDD': 2, 'KXWTI': 8}
+    metric                                        n    mean  median  share>0 clusters clu-mean  90% boot CI of clu-mean
+    booked edge, fair - ask - fee (c)            10  10.44   6.62     1.00        7   8.81
+    held-side mid chg +1f (c)                    10   3.70   4.75     0.60        7   2.36  [-2.86, +7.71]
+    held-side mid chg +2f (c)                     9   3.11  -2.50     0.44        7  -0.07  [-5.64, +6.14]
+    bid-marked, gross of fees +1f (c)            10   2.00   3.00     0.60        7   0.71  [-4.71, +6.21]
+    bid-marked, gross of fees +2f (c)             9   1.33  -5.00     0.44        7  -1.86  [-7.57, +4.43]
+    bid-marked less entry fee +1f (c)            10   0.95   2.01     0.60        7  -0.42  [-5.76, +5.09]
+    bid-marked less entry fee +2f (c)             9   0.21  -6.08     0.44        7  -3.00  [-8.74, +3.18]
+    taker round trip, both fees +1f (c)          10  -0.10   0.90     0.60        7  -1.53  [-6.94, +3.97]
+    taker round trip, both fees +2f (c)           9  -0.90  -6.53     0.44        7  -4.03  [-9.61, +1.84]
+    excess reverted, raw mid +1f (frac)          10   0.32   0.66     0.60        7   0.11  [-0.78, +0.91]
+    excess reverted, raw mid +2f (frac)           9   0.22  -0.05     0.44        7  -0.22  [-1.10, +0.67]
+    excess reverted, perp-differenced +1f        10   0.36   0.28     0.70        7   0.40  [-0.01, +0.81]
+    excess reverted, perp-differenced +2f         9   0.24   0.26     0.56        7   0.27  [-0.38, +0.93]
+    share of the whole jump retraced +1f         10   0.53   0.35     0.60        7   0.39  [-0.35, +1.12]
+    share of the whole jump retraced +2f          9   0.37  -0.06     0.44        7   0.03  [-0.60, +0.73]
+    held to settlement, less entry fee (c)        8  -4.51 -11.68     0.12        5  -7.21  [-20.38, +10.08]   [3 distinct rungs on 1 settled events]
+
+--- (a) takes, (b) rejects [offset available]
+    candidates (rung x frame x side) 4; independent units: ladder-event x frame clusters 3, distinct frames 3, distinct ladder-events (subjects) 3; by series {'KXBRENTD': 3, 'KXGOLDD': 1}
+    metric                                        n    mean  median  share>0 clusters clu-mean  90% boot CI of clu-mean
+    booked edge, fair - ask - fee (c)             4  20.44  19.66     1.00        3  17.29
+    held-side mid chg +1f (c)                     4  12.25   3.75     0.75        3  15.08  n/a (<5 clusters)
+    held-side mid chg +2f (c)                     3   3.67   3.00     0.67        2   1.88  n/a (<5 clusters)
+    bid-marked, gross of fees +1f (c)             4  10.25   1.50     0.75        3  13.17  n/a (<5 clusters)
+    bid-marked, gross of fees +2f (c)             3   1.33   1.00     0.67        2  -0.25  n/a (<5 clusters)
+    bid-marked less entry fee +1f (c)             4   8.87   0.04     0.50        3  11.82  n/a (<5 clusters)
+    bid-marked less entry fee +2f (c)             3  -0.03  -0.17     0.33        2  -1.56  n/a (<5 clusters)
+    taker round trip, both fees +1f (c)           4   7.48  -1.44     0.25        3  10.45  n/a (<5 clusters)
+    taker round trip, both fees +2f (c)           3  -1.33  -1.38     0.33        2  -2.77  n/a (<5 clusters)
+    excess reverted, raw mid +1f (frac)           4   0.78   0.52     0.75        3   0.87  n/a (<5 clusters)
+    excess reverted, raw mid +2f (frac)           3   0.45   0.71     0.67        2   0.24  n/a (<5 clusters)
+    excess reverted, perp-differenced +1f         4   0.97   1.11     0.75        3   0.92  n/a (<5 clusters)
+    excess reverted, perp-differenced +2f         3   0.00  -0.19     0.33        2  -0.04  n/a (<5 clusters)
+    share of the whole jump retraced +1f          4   0.40   0.16     0.75        3   0.47  n/a (<5 clusters)
+    share of the whole jump retraced +2f          3   0.08   0.13     0.67        2  -0.04  n/a (<5 clusters)
+    held to settlement, less entry fee (c)        2  10.42  10.42     0.50        2  10.42  n/a (<5 clusters)   [2 distinct rungs on 2 settled events]
+
+--- (b) takes, (a) rejects
+    candidates (rung x frame x side) 7; independent units: ladder-event x frame clusters 6, distinct frames 6, distinct ladder-events (subjects) 1; by series {'KXBRENTD': 7}
+    metric                                        n    mean  median  share>0 clusters clu-mean  90% boot CI of clu-mean
+    booked edge, fair - ask - fee (c)             7   7.73   7.00     1.00        6   7.55
+    held-side mid chg +1f (c)                     7  -3.86  -5.00     0.29        6  -3.54  [-9.21, +2.25]
+    held-side mid chg +2f (c)                     6  -8.58  -9.75     0.17        5  -9.15  [-19.75, +2.90]
+    bid-marked, gross of fees +1f (c)             7  -6.43  -7.00     0.14        6  -6.08  [-11.50, -0.33]
+    bid-marked, gross of fees +2f (c)             6 -10.33 -11.50     0.17        5 -10.80  [-21.60, +1.20]
+    bid-marked less entry fee +1f (c)             7  -7.75  -8.12     0.14        6  -7.39  [-12.73, -1.80]
+    bid-marked less entry fee +2f (c)             6 -11.77 -12.60     0.17        5 -12.24  [-23.11, -0.25]
+    taker round trip, both fees +1f (c)           7  -8.78  -8.92     0.14        6  -8.38  [-13.47, -3.28]
+    taker round trip, both fees +2f (c)           6 -12.71 -13.12     0.17        5 -13.12  [-23.79, -0.54]
+    excess reverted, raw mid +1f (frac)           7  -0.39  -0.73     0.29        6  -0.33  [-1.01, +0.40]
+    excess reverted, raw mid +2f (frac)           6  -1.33  -1.49     0.17        5  -1.45  [-3.30, +0.40]
+    excess reverted, perp-differenced +1f         7   0.45   0.23     0.71        6   0.48  [-0.05, +1.01]
+    excess reverted, perp-differenced +2f         6   0.32   0.34     0.50        5   0.18  [-0.34, +0.78]
+    share of the whole jump retraced +1f          7  -0.34  -0.39     0.29        6  -0.23  [-0.68, +0.27]
+    share of the whole jump retraced +2f          6  -0.94  -0.93     0.17        5  -0.95  [-2.13, +0.31]
+    held to settlement, less entry fee (c)        3 -39.19 -45.73     0.00        3 -39.19  n/a (<5 clusters)   [1 distinct rungs on 1 settled events]
+
+--- (a) takes, (b) not evaluable (no offset yet)
+    candidates (rung x frame x side) 3; independent units: ladder-event x frame clusters 1, distinct frames 1, distinct ladder-events (subjects) 1; by series {'KXBRENTD': 3}
+    metric                                        n    mean  median  share>0 clusters clu-mean  90% boot CI of clu-mean
+    booked edge, fair - ask - fee (c)             3  15.31  15.72     1.00        1  15.31
+    held-side mid chg +1f (c)                     3   8.00   8.50     1.00        1   8.00  n/a (<5 clusters)
+    held-side mid chg +2f (c)                     3  11.33  11.50     1.00        1  11.33  n/a (<5 clusters)
+    bid-marked, gross of fees +1f (c)             3   6.33   7.00     1.00        1   6.33  n/a (<5 clusters)
+    bid-marked, gross of fees +2f (c)             3   9.67  10.00     1.00        1   9.67  n/a (<5 clusters)
+    bid-marked less entry fee +1f (c)             3   4.77   5.35     1.00        1   4.77  n/a (<5 clusters)
+    bid-marked less entry fee +2f (c)             3   8.11   8.35     1.00        1   8.11  n/a (<5 clusters)
+    taker round trip, both fees +1f (c)           3   3.30   3.85     0.67        1   3.30  n/a (<5 clusters)
+    taker round trip, both fees +2f (c)           3   6.73   6.93     1.00        1   6.73  n/a (<5 clusters)
+    excess reverted, raw mid +1f (frac)           3   1.19   1.24     1.00        1   1.19  n/a (<5 clusters)
+    excess reverted, raw mid +2f (frac)           3   1.75   1.67     1.00        1   1.75  n/a (<5 clusters)
+    excess reverted, perp-differenced +1f         3   0.04   0.16     0.67        1   0.04  n/a (<5 clusters)
+    excess reverted, perp-differenced +2f         3   0.56   0.55     1.00        1   0.56  n/a (<5 clusters)
+    share of the whole jump retraced +1f          3   0.63   0.68     1.00        1   0.63  n/a (<5 clusters)
+    share of the whole jump retraced +2f          3   0.93   0.92     1.00        1   0.93  n/a (<5 clusters)
+    held to settlement, less entry fee (c)        1  51.25  51.25     1.00        1  51.25  n/a (<5 clusters)   [1 distinct rungs on 1 settled events]
+
+--- control: fade EVERY one-tick jump >= jump_min (no fair, no excess test, same spread/time gates)
+    candidates (rung x frame x side) 473; independent units: ladder-event x frame clusters 111, distinct frames 47, distinct ladder-events (subjects) 6; by series {'KXGOLDD': 227, 'KXWTI': 113, 'KXBRENTD': 133}
+    metric                                        n    mean  median  share>0 clusters clu-mean  90% boot CI of clu-mean
+    held-side mid chg +1f (c)                   449  -0.35  -0.50     0.39      108  -0.34  [-1.55, +0.95]
+    held-side mid chg +2f (c)                   436  -1.11  -1.00     0.42      104  -1.85  [-3.39, -0.35]
+    bid-marked, gross of fees +1f (c)           449  -1.89  -2.00     0.29      108  -1.99  [-3.22, -0.70]
+    bid-marked, gross of fees +2f (c)           436  -2.66  -3.00     0.33      104  -3.50  [-5.06, -1.96]
+    bid-marked less entry fee +1f (c)           449  -3.18  -3.45     0.26      108  -3.28  [-4.51, -2.00]
+    bid-marked less entry fee +2f (c)           436  -3.96  -3.72     0.30      104  -4.81  [-6.30, -3.27]
+    taker round trip, both fees +1f (c)         449  -4.42  -4.41     0.21      108  -4.48  [-5.71, -3.23]
+    taker round trip, both fees +2f (c)         436  -5.16  -4.64     0.27      104  -5.97  [-7.52, -4.41]
+    excess reverted, raw mid +1f (frac)         449  -0.09  -0.07     0.39      108  -0.08  [-0.25, +0.11]
+    excess reverted, raw mid +2f (frac)         436  -0.21  -0.12     0.42      104  -0.28  [-0.52, -0.02]
+    excess reverted, perp-differenced +1f         0    n/a    n/a      nan        0    n/a  n/a (<5 clusters)
+    excess reverted, perp-differenced +2f         0    n/a    n/a      nan        0    n/a  n/a (<5 clusters)
+    share of the whole jump retraced +1f        449  -0.09  -0.07     0.39      108  -0.08  [-0.25, +0.10]
+    share of the whole jump retraced +2f        436  -0.21  -0.12     0.42      104  -0.28  [-0.53, -0.03]
+    held to settlement, less entry fee (c)      157  -2.26  -7.46     0.43       76  -4.90  [-10.69, +0.78]   [10 distinct rungs on 3 settled events]
+
+--- signal-level (a): passes jump, excess, range, gap, ask tests, before the margin test
+    candidates (rung x frame x side) 36; independent units: ladder-event x frame clusters 17, distinct frames 17, distinct ladder-events (subjects) 4; by series {'KXWTI': 21, 'KXBRENTD': 7, 'KXGOLDD': 8}
+    metric                                        n    mean  median  share>0 clusters clu-mean  90% boot CI of clu-mean
+    booked edge, fair - ask - fee (c)            36   5.40   1.90     0.61       17   5.61
+    held-side mid chg +1f (c)                    36   5.56   4.25     0.67       17   6.91  [+2.34, +11.92]
+    held-side mid chg +2f (c)                    34   3.71   1.25     0.50       16   2.59  [-0.95, +6.09]
+    bid-marked, gross of fees +1f (c)            36   3.94   2.00     0.58       17   5.26  [+0.75, +10.38]
+    bid-marked, gross of fees +2f (c)            34   2.03  -0.00     0.50       16   0.85  [-2.60, +4.42]
+    bid-marked less entry fee +1f (c)            36   2.61   0.91     0.56       17   3.92  [-0.66, +8.98]
+    bid-marked less entry fee +2f (c)            34   0.66  -1.24     0.41       16  -0.49  [-3.99, +2.97]
+    taker round trip, both fees +1f (c)          36   1.30  -0.49     0.47       17   2.61  [-1.70, +7.59]
+    taker round trip, both fees +2f (c)          34  -0.62  -2.52     0.41       16  -1.72  [-5.16, +1.78]
+    excess reverted, raw mid +1f (frac)          36   0.66   0.66     0.67       17   0.78  [+0.22, +1.38]
+    excess reverted, raw mid +2f (frac)          34   0.45   0.13     0.50       16   0.31  [-0.25, +0.86]
+    excess reverted, perp-differenced +1f        36   0.38   0.27     0.75       17   0.36  [+0.12, +0.59]
+    excess reverted, perp-differenced +2f        34   0.30   0.31     0.62       16   0.21  [-0.09, +0.49]
+    share of the whole jump retraced +1f         36   0.68   0.35     0.67       17   0.81  [+0.32, +1.32]
+    share of the whole jump retraced +2f         34   0.57   0.06     0.50       16   0.49  [-0.02, +1.07]
+    held to settlement, less entry fee (c)       22  10.02  -6.40     0.45       12   8.57  [-8.26, +25.69]   [6 distinct rungs on 3 settled events]
+
+--- signal-level (b): same, offset rule
+    candidates (rung x frame x side) 43; independent units: ladder-event x frame clusters 25, distinct frames 19, distinct ladder-events (subjects) 4; by series {'KXBRENTD': 17, 'KXWTI': 19, 'KXGOLDD': 7}
+    metric                                        n    mean  median  share>0 clusters clu-mean  90% boot CI of clu-mean
+    booked edge, fair - ask - fee (c)            43   3.45   2.50     0.67       25   3.60
+    held-side mid chg +1f (c)                    43   2.69   1.50     0.56       25   1.68  [-1.26, +4.56]
+    held-side mid chg +2f (c)                    41   0.67  -2.50     0.37       24  -1.53  [-5.82, +2.76]
+    bid-marked, gross of fees +1f (c)            43   0.91   0.00     0.47       25  -0.13  [-3.09, +2.81]
+    bid-marked, gross of fees +2f (c)            41  -1.05  -5.00     0.37       24  -3.25  [-7.15, +0.90]
+    bid-marked less entry fee +1f (c)            43  -0.47  -1.75     0.47       25  -1.51  [-4.54, +1.42]
+    bid-marked less entry fee +2f (c)            41  -2.46  -6.45     0.32       24  -4.66  [-8.73, -0.62]
+    taker round trip, both fees +1f (c)          43  -1.76  -3.20     0.42       25  -2.78  [-5.53, +0.15]
+    taker round trip, both fees +2f (c)          41  -3.71  -7.12     0.32       24  -5.84  [-9.81, -1.73]
+    excess reverted, raw mid +1f (frac)          43   0.40   0.31     0.56       25   0.30  [-0.16, +0.78]
+    excess reverted, raw mid +2f (frac)          41   0.02  -0.41     0.37       24  -0.29  [-0.96, +0.39]
+    excess reverted, perp-differenced +1f        43   0.38   0.35     0.79       25   0.35  [+0.17, +0.54]
+    excess reverted, perp-differenced +2f        41   0.25   0.27     0.59       24   0.18  [-0.08, +0.42]
+    share of the whole jump retraced +1f         43   0.51   0.20     0.56       25   0.46  [+0.05, +0.90]
+    share of the whole jump retraced +2f         41   0.34  -0.19     0.37       24   0.17  [-0.47, +0.87]
+    held to settlement, less entry fee (c)       27   4.65  -7.46     0.44       17   0.48  [-13.43, +14.32]   [7 distinct rungs on 3 settled events]
+
+==============================================================================================================
+5. BRENT ONLY (KXBRENTD)
+==============================================================================================================
+
+--- (a) raw rule: all takes [BRENT ONLY]
+    candidates (rung x frame x side) 6; independent units: ladder-event x frame clusters 3, distinct frames 3, distinct ladder-events (subjects) 2; by series {'KXBRENTD': 6}
+    metric                                        n    mean  median  share>0 clusters clu-mean  90% boot CI of clu-mean
+    booked edge, fair - ask - fee (c)             6  19.38  17.82     1.00        3  18.59
+    held-side mid chg +1f (c)                     6   5.08   4.25     0.83        3   3.58  n/a (<5 clusters)
+    held-side mid chg +2f (c)                     6   7.50   9.50     0.83        3   5.03  n/a (<5 clusters)
+    bid-marked, gross of fees +1f (c)             6   3.33   2.00     0.83        3   1.94  n/a (<5 clusters)
+    bid-marked, gross of fees +2f (c)             6   5.50   7.00     0.83        3   3.06  n/a (<5 clusters)
+    bid-marked less entry fee +1f (c)             6   1.87   0.49     0.67        3   0.55  n/a (<5 clusters)
+    bid-marked less entry fee +2f (c)             6   4.04   5.49     0.67        3   1.66  n/a (<5 clusters)
+    taker round trip, both fees +1f (c)           6   0.46  -0.93     0.33        3  -0.80  n/a (<5 clusters)
+    taker round trip, both fees +2f (c)           6   2.70   4.10     0.67        3   0.39  n/a (<5 clusters)
+    excess reverted, raw mid +1f (frac)           6   0.75   0.67     0.83        3   0.53  n/a (<5 clusters)
+    excess reverted, raw mid +2f (frac)           6   1.10   1.32     0.83        3   0.74  n/a (<5 clusters)
+    excess reverted, perp-differenced +1f         6   0.38   0.24     0.67        3   0.35  n/a (<5 clusters)
+    excess reverted, perp-differenced +2f         6   0.28   0.50     0.67        3   0.16  n/a (<5 clusters)
+    share of the whole jump retraced +1f          6   0.35   0.31     0.83        3   0.23  n/a (<5 clusters)
+    share of the whole jump retraced +2f          6   0.51   0.69     0.83        3   0.29  n/a (<5 clusters)
+    held to settlement, less entry fee (c)        2  50.75  50.75     1.00        2  50.75  n/a (<5 clusters)   [1 distinct rungs on 1 settled events]
+
+--- (b) offset rule: all takes [BRENT ONLY]
+    candidates (rung x frame x side) 7; independent units: ladder-event x frame clusters 6, distinct frames 6, distinct ladder-events (subjects) 1; by series {'KXBRENTD': 7}
+    metric                                        n    mean  median  share>0 clusters clu-mean  90% boot CI of clu-mean
+    booked edge, fair - ask - fee (c)             7   7.73   7.00     1.00        6   7.55
+    held-side mid chg +1f (c)                     7  -3.86  -5.00     0.29        6  -3.54  [-9.21, +2.25]
+    held-side mid chg +2f (c)                     6  -8.58  -9.75     0.17        5  -9.15  [-19.75, +2.90]
+    bid-marked, gross of fees +1f (c)             7  -6.43  -7.00     0.14        6  -6.08  [-11.50, -0.33]
+    bid-marked, gross of fees +2f (c)             6 -10.33 -11.50     0.17        5 -10.80  [-21.60, +1.20]
+    bid-marked less entry fee +1f (c)             7  -7.75  -8.12     0.14        6  -7.39  [-12.73, -1.80]
+    bid-marked less entry fee +2f (c)             6 -11.77 -12.60     0.17        5 -12.24  [-23.11, -0.25]
+    taker round trip, both fees +1f (c)           7  -8.78  -8.92     0.14        6  -8.38  [-13.47, -3.28]
+    taker round trip, both fees +2f (c)           6 -12.71 -13.12     0.17        5 -13.12  [-23.79, -0.54]
+    excess reverted, raw mid +1f (frac)           7  -0.39  -0.73     0.29        6  -0.33  [-1.01, +0.40]
+    excess reverted, raw mid +2f (frac)           6  -1.33  -1.49     0.17        5  -1.45  [-3.30, +0.40]
+    excess reverted, perp-differenced +1f         7   0.45   0.23     0.71        6   0.48  [-0.05, +1.01]
+    excess reverted, perp-differenced +2f         6   0.32   0.34     0.50        5   0.18  [-0.34, +0.78]
+    share of the whole jump retraced +1f          7  -0.34  -0.39     0.29        6  -0.23  [-0.68, +0.27]
+    share of the whole jump retraced +2f          6  -0.94  -0.93     0.17        5  -0.95  [-2.13, +0.31]
+    held to settlement, less entry fee (c)        3 -39.19 -45.73     0.00        3 -39.19  n/a (<5 clusters)   [1 distinct rungs on 1 settled events]
+
+--- (a) and (b) both take (same rung, frame, side) [BRENT ONLY]
+    candidates (rung x frame x side) 0; independent units: ladder-event x frame clusters 0, distinct frames 0, distinct ladder-events (subjects) 0; by series {}
+
+--- (a) takes, (b) rejects [offset available] [BRENT ONLY]
+    candidates (rung x frame x side) 3; independent units: ladder-event x frame clusters 2, distinct frames 2, distinct ladder-events (subjects) 2; by series {'KXBRENTD': 3}
+    metric                                        n    mean  median  share>0 clusters clu-mean  90% boot CI of clu-mean
+    booked edge, fair - ask - fee (c)             3  23.45  27.91     1.00        2  20.23
+    held-side mid chg +1f (c)                     3   2.17   2.50     0.67        2   1.38  n/a (<5 clusters)
+    held-side mid chg +2f (c)                     3   3.67   3.00     0.67        2   1.88  n/a (<5 clusters)
+    bid-marked, gross of fees +1f (c)             3   0.33   1.00     0.67        2  -0.25  n/a (<5 clusters)
+    bid-marked, gross of fees +2f (c)             3   1.33   1.00     0.67        2  -0.25  n/a (<5 clusters)
+    bid-marked less entry fee +1f (c)             3  -1.03  -0.17     0.33        2  -1.56  n/a (<5 clusters)
+    bid-marked less entry fee +2f (c)             3  -0.03  -0.17     0.33        2  -1.56  n/a (<5 clusters)
+    taker round trip, both fees +1f (c)           3  -2.38  -1.50     0.00        2  -2.84  n/a (<5 clusters)
+    taker round trip, both fees +2f (c)           3  -1.33  -1.38     0.33        2  -2.77  n/a (<5 clusters)
+    excess reverted, raw mid +1f (frac)           3   0.31   0.45     0.67        2   0.20  n/a (<5 clusters)
+    excess reverted, raw mid +2f (frac)           3   0.45   0.71     0.67        2   0.24  n/a (<5 clusters)
+    excess reverted, perp-differenced +1f         3   0.71   0.64     0.67        2   0.51  n/a (<5 clusters)
+    excess reverted, perp-differenced +2f         3   0.00  -0.19     0.33        2  -0.04  n/a (<5 clusters)
+    share of the whole jump retraced +1f          3   0.07   0.11     0.67        2   0.03  n/a (<5 clusters)
+    share of the whole jump retraced +2f          3   0.08   0.13     0.67        2  -0.04  n/a (<5 clusters)
+    held to settlement, less entry fee (c)        1  50.25  50.25     1.00        1  50.25  n/a (<5 clusters)   [1 distinct rungs on 1 settled events]
+
+--- (b) takes, (a) rejects [BRENT ONLY]
+    candidates (rung x frame x side) 7; independent units: ladder-event x frame clusters 6, distinct frames 6, distinct ladder-events (subjects) 1; by series {'KXBRENTD': 7}
+    metric                                        n    mean  median  share>0 clusters clu-mean  90% boot CI of clu-mean
+    booked edge, fair - ask - fee (c)             7   7.73   7.00     1.00        6   7.55
+    held-side mid chg +1f (c)                     7  -3.86  -5.00     0.29        6  -3.54  [-9.21, +2.25]
+    held-side mid chg +2f (c)                     6  -8.58  -9.75     0.17        5  -9.15  [-19.75, +2.90]
+    bid-marked, gross of fees +1f (c)             7  -6.43  -7.00     0.14        6  -6.08  [-11.50, -0.33]
+    bid-marked, gross of fees +2f (c)             6 -10.33 -11.50     0.17        5 -10.80  [-21.60, +1.20]
+    bid-marked less entry fee +1f (c)             7  -7.75  -8.12     0.14        6  -7.39  [-12.73, -1.80]
+    bid-marked less entry fee +2f (c)             6 -11.77 -12.60     0.17        5 -12.24  [-23.11, -0.25]
+    taker round trip, both fees +1f (c)           7  -8.78  -8.92     0.14        6  -8.38  [-13.47, -3.28]
+    taker round trip, both fees +2f (c)           6 -12.71 -13.12     0.17        5 -13.12  [-23.79, -0.54]
+    excess reverted, raw mid +1f (frac)           7  -0.39  -0.73     0.29        6  -0.33  [-1.01, +0.40]
+    excess reverted, raw mid +2f (frac)           6  -1.33  -1.49     0.17        5  -1.45  [-3.30, +0.40]
+    excess reverted, perp-differenced +1f         7   0.45   0.23     0.71        6   0.48  [-0.05, +1.01]
+    excess reverted, perp-differenced +2f         6   0.32   0.34     0.50        5   0.18  [-0.34, +0.78]
+    share of the whole jump retraced +1f          7  -0.34  -0.39     0.29        6  -0.23  [-0.68, +0.27]
+    share of the whole jump retraced +2f          6  -0.94  -0.93     0.17        5  -0.95  [-2.13, +0.31]
+    held to settlement, less entry fee (c)        3 -39.19 -45.73     0.00        3 -39.19  n/a (<5 clusters)   [1 distinct rungs on 1 settled events]
+
+--- (a) takes, (b) not evaluable (no offset yet) [BRENT ONLY]
+    candidates (rung x frame x side) 3; independent units: ladder-event x frame clusters 1, distinct frames 1, distinct ladder-events (subjects) 1; by series {'KXBRENTD': 3}
+    metric                                        n    mean  median  share>0 clusters clu-mean  90% boot CI of clu-mean
+    booked edge, fair - ask - fee (c)             3  15.31  15.72     1.00        1  15.31
+    held-side mid chg +1f (c)                     3   8.00   8.50     1.00        1   8.00  n/a (<5 clusters)
+    held-side mid chg +2f (c)                     3  11.33  11.50     1.00        1  11.33  n/a (<5 clusters)
+    bid-marked, gross of fees +1f (c)             3   6.33   7.00     1.00        1   6.33  n/a (<5 clusters)
+    bid-marked, gross of fees +2f (c)             3   9.67  10.00     1.00        1   9.67  n/a (<5 clusters)
+    bid-marked less entry fee +1f (c)             3   4.77   5.35     1.00        1   4.77  n/a (<5 clusters)
+    bid-marked less entry fee +2f (c)             3   8.11   8.35     1.00        1   8.11  n/a (<5 clusters)
+    taker round trip, both fees +1f (c)           3   3.30   3.85     0.67        1   3.30  n/a (<5 clusters)
+    taker round trip, both fees +2f (c)           3   6.73   6.93     1.00        1   6.73  n/a (<5 clusters)
+    excess reverted, raw mid +1f (frac)           3   1.19   1.24     1.00        1   1.19  n/a (<5 clusters)
+    excess reverted, raw mid +2f (frac)           3   1.75   1.67     1.00        1   1.75  n/a (<5 clusters)
+    excess reverted, perp-differenced +1f         3   0.04   0.16     0.67        1   0.04  n/a (<5 clusters)
+    excess reverted, perp-differenced +2f         3   0.56   0.55     1.00        1   0.56  n/a (<5 clusters)
+    share of the whole jump retraced +1f          3   0.63   0.68     1.00        1   0.63  n/a (<5 clusters)
+    share of the whole jump retraced +2f          3   0.93   0.92     1.00        1   0.93  n/a (<5 clusters)
+    held to settlement, less entry fee (c)        1  51.25  51.25     1.00        1  51.25  n/a (<5 clusters)   [1 distinct rungs on 1 settled events]
+
+--- signal-level (a), Brent [BRENT ONLY]
+    candidates (rung x frame x side) 7; independent units: ladder-event x frame clusters 3, distinct frames 3, distinct ladder-events (subjects) 2; by series {'KXBRENTD': 7}
+    metric                                        n    mean  median  share>0 clusters clu-mean  90% boot CI of clu-mean
+    booked edge, fair - ask - fee (c)             7  15.59  15.72     0.86        3  15.64
+    held-side mid chg +1f (c)                     7   4.57   3.50     0.86        3   4.00  n/a (<5 clusters)
+    held-side mid chg +2f (c)                     7   6.79   7.50     0.86        3   6.03  n/a (<5 clusters)
+    bid-marked, gross of fees +1f (c)             7   2.86   2.00     0.71        3   2.28  n/a (<5 clusters)
+    bid-marked, gross of fees +2f (c)             7   4.86   6.00     0.86        3   4.06  n/a (<5 clusters)
+    bid-marked less entry fee +1f (c)             7   1.46   0.25     0.57        3   0.90  n/a (<5 clusters)
+    bid-marked less entry fee +2f (c)             7   3.46   4.72     0.57        3   2.68  n/a (<5 clusters)
+    taker round trip, both fees +1f (c)           7   0.10  -1.38     0.29        3  -0.44  n/a (<5 clusters)
+    taker round trip, both fees +2f (c)           7   2.15   3.68     0.57        3   1.39  n/a (<5 clusters)
+    excess reverted, raw mid +1f (frac)           7   0.66   0.59     0.86        3   0.58  n/a (<5 clusters)
+    excess reverted, raw mid +2f (frac)           7   0.98   1.03     0.86        3   0.85  n/a (<5 clusters)
+    excess reverted, perp-differenced +1f         7   0.35   0.18     0.71        3   0.40  n/a (<5 clusters)
+    excess reverted, perp-differenced +2f         7   0.28   0.44     0.71        3   0.23  n/a (<5 clusters)
+    share of the whole jump retraced +1f          7   0.32   0.22     0.86        3   0.27  n/a (<5 clusters)
+    share of the whole jump retraced +2f          7   0.47   0.50     0.86        3   0.39  n/a (<5 clusters)
+    held to settlement, less entry fee (c)        2  50.75  50.75     1.00        2  50.75  n/a (<5 clusters)   [1 distinct rungs on 1 settled events]
+
+--- signal-level (b), Brent [BRENT ONLY]
+    candidates (rung x frame x side) 17; independent units: ladder-event x frame clusters 13, distinct frames 13, distinct ladder-events (subjects) 2; by series {'KXBRENTD': 17}
+    metric                                        n    mean  median  share>0 clusters clu-mean  90% boot CI of clu-mean
+    booked edge, fair - ask - fee (c)            17   3.91   2.73     0.82       13   3.95
+    held-side mid chg +1f (c)                    17  -0.59  -1.00     0.41       13  -1.62  [-4.87, +1.54]
+    held-side mid chg +2f (c)                    16  -3.19  -5.00     0.25       12  -5.00  [-11.50, +1.69]
+    bid-marked, gross of fees +1f (c)            17  -2.65  -2.00     0.29       13  -3.62  [-6.81, -0.58]
+    bid-marked, gross of fees +2f (c)            16  -5.00  -6.00     0.25       12  -6.71  [-13.21, -0.04]
+    bid-marked less entry fee +1f (c)            17  -4.05  -3.53     0.29       13  -5.00  [-8.13, -1.92]
+    bid-marked less entry fee +2f (c)            16  -6.45  -7.19     0.19       12  -8.16  [-14.50, -1.41]
+    taker round trip, both fees +1f (c)          17  -5.31  -5.11     0.24       13  -6.22  [-9.22, -3.40]
+    taker round trip, both fees +2f (c)          16  -7.62  -8.40     0.19       12  -9.28  [-15.72, -2.98]
+    excess reverted, raw mid +1f (frac)          17   0.02  -0.23     0.41       13  -0.14  [-0.58, +0.34]
+    excess reverted, raw mid +2f (frac)          16  -0.48  -0.72     0.25       12  -0.78  [-1.88, +0.40]
+    excess reverted, perp-differenced +1f        17   0.42   0.35     0.82       13   0.44  [+0.19, +0.70]
+    excess reverted, perp-differenced +2f        16   0.14   0.15     0.56       12   0.13  [-0.19, +0.43]
+    share of the whole jump retraced +1f         17   0.04  -0.18     0.41       13  -0.00  [-0.37, +0.41]
+    share of the whole jump retraced +2f         16  -0.13  -0.47     0.25       12  -0.22  [-1.18, +0.85]
+    held to settlement, less entry fee (c)        8  -2.84  -0.13     0.50        8  -2.84  [-22.82, +17.12]   [2 distinct rungs on 1 settled events]
+
+--- control: fade every one-tick jump, Brent [BRENT ONLY]
+    candidates (rung x frame x side) 133; independent units: ladder-event x frame clusters 37, distinct frames 33, distinct ladder-events (subjects) 2; by series {'KXBRENTD': 133}
+    metric                                        n    mean  median  share>0 clusters clu-mean  90% boot CI of clu-mean
+    held-side mid chg +1f (c)                   125  -1.37  -1.00     0.32       36  -2.54  [-4.40, -0.72]
+    held-side mid chg +2f (c)                   122  -2.41  -2.25     0.33       34  -4.35  [-7.35, -1.57]
+    bid-marked, gross of fees +1f (c)           125  -3.30  -3.00     0.19       36  -4.51  [-6.35, -2.69]
+    bid-marked, gross of fees +2f (c)           122  -4.28  -4.00     0.25       34  -6.23  [-9.20, -3.36]
+    bid-marked less entry fee +1f (c)           125  -4.58  -3.75     0.15       36  -5.79  [-7.67, -3.98]
+    bid-marked less entry fee +2f (c)           122  -5.58  -4.97     0.20       34  -7.55  [-10.60, -4.61]
+    taker round trip, both fees +1f (c)         125  -5.78  -4.54     0.11       36  -6.94  [-8.75, -5.16]
+    taker round trip, both fees +2f (c)         122  -6.74  -6.05     0.19       34  -8.66  [-11.59, -5.75]
+    excess reverted, raw mid +1f (frac)         125  -0.22  -0.11     0.32       36  -0.36  [-0.64, -0.07]
+    excess reverted, raw mid +2f (frac)         122  -0.36  -0.33     0.33       34  -0.58  [-1.09, -0.06]
+    excess reverted, perp-differenced +1f         0    n/a    n/a      nan        0    n/a  n/a (<5 clusters)
+    excess reverted, perp-differenced +2f         0    n/a    n/a      nan        0    n/a  n/a (<5 clusters)
+    share of the whole jump retraced +1f        125  -0.22  -0.11     0.32       36  -0.36  [-0.63, -0.07]
+    share of the whole jump retraced +2f        122  -0.36  -0.33     0.33       34  -0.58  [-1.08, -0.08]
+    held to settlement, less entry fee (c)       43  -4.61 -11.69     0.40       24  -8.79  [-17.80, +0.19]   [4 distinct rungs on 1 settled events]
+
+  KXGOLDD: (a) takes 3, (b) takes 2
+
+  KXWTI: (a) takes 8, (b) takes 8
+
+==============================================================================================================
+6. BY LADDER-EVENT (the subject): candidates and mean outcomes, rule (a) and rule (b)
+==============================================================================================================
+  event                       a n a clu  b n b clu  (a) edge c (a) bid+1f net (a) bid+2f net  (a) rt+1f  settle c
+  KXBRENTD-26DEC2117            5     2    7     6       21.14           2.88           6.08       1.40     50.75
+  KXBRENTD-26DEC2217            1     1    0     0       10.59          -3.17          -6.17      -4.25       n/a
+  KXGOLDD-26DEC2117             3     3    2     2        6.41           9.74          -8.68       8.10    -29.42
+  KXWTI-26DEC2118               8     5    8     5       12.08           2.36           2.75       1.47     -4.51
+
+==============================================================================================================
+7. EVERY (a) TAKE AND EVERY (b) TAKE (rung level; time UTC; c = cents per contract)
+==============================================================================================================
+ (a) raw-rule takes:
+  12-21 01:03 BRENT     T87 Y jump -8.5 exc  -4.7 ask0.76 fair0.876 edge+10.3 dmid1  +3.5 bid1net  +0.7 bid2net  +4.7 rev1+0.75 settle   n/a tl 20.9h cal=- off=n/a  [(b) REJECTS: NO_OFFSET]
+  12-21 01:03 BRENT     T88 Y jump-15.0 exc  -7.6 ask0.47 fair0.687 edge+19.9 dmid1 +12.0 bid1net  +8.2 bid2net +11.2 rev1+1.57 settle  +51.3 tl 20.9h cal=- off=n/a  [(b) REJECTS: NO_OFFSET]
+  12-21 01:03 BRENT  T87.50 Y jump-12.5 exc  -6.9 ask0.62 fair0.794 edge+15.7 dmid1  +8.5 bid1net  +5.3 bid2net  +8.3 rev1+1.24 settle   n/a tl 20.9h cal=- off=n/a  [(b) REJECTS: NO_OFFSET]
+  12-21 11:02 GOLDD   T3638 Y jump -4.0 exc  -5.8 ask0.57 fair0.624 edge +3.7 dmid1  +7.0 bid1net  +4.3 bid2net  -6.7 rev1+1.20 settle   n/a tl 11.0h cal=- off=+0.406  [(b) also takes]
+  12-21 13:35 GOLDD   T3628 Y jump -7.0 exc  -4.4 ask0.62 fair0.678 edge +4.2 dmid1 -11.0 bid1net -13.7 bid2net -10.6 rev1-2.50 settle   n/a tl  8.4h cal=- off=-0.451  [(b) also takes]
+  12-21 14:05 WTI    T80.99 N jump+18.5 exc  +8.7 ask0.19 fair0.236 edge +3.5 dmid1  +6.0 bid1net  +2.9 bid2net  -6.1 rev1+0.69 settle  -20.1 tl  9.4h cal=- off=-0.031  [(b) also takes]
+  12-21 15:07 WTI    T80.99 N jump +9.5 exc  +5.5 ask0.15 fair0.216 edge +5.7 dmid1  +3.5 bid1net  +1.1 bid2net  +7.1 rev1+0.64 settle  -15.9 tl  8.4h cal=- off=-0.036  [(b) also takes]
+  12-21 15:07 WTI    T81.49 N jump+13.5 exc  +9.0 ask0.34 fair0.407 edge +5.1 dmid1  +8.0 bid1net  +4.4 bid2net +13.4 rev1+0.88 settle  -35.6 tl  8.4h cal=- off=-0.036  [(b) also takes]
+  12-21 16:39 BRENT     T88 Y jump-23.0 exc -11.2 ask0.48 fair0.777 edge+27.9 dmid1  +5.0 bid1net  +0.3 bid2net  +6.3 rev1+0.45 settle  +50.3 tl  5.3h cal=- off=-0.661  [(b) REJECTS: excess_fail]
+  12-21 16:39 BRENT  T88.50 Y jump-23.5 exc  -4.2 ask0.21 fair0.540 edge+31.8 dmid1  +2.5 bid1net  -0.2 bid2net  -0.2 rev1+0.59 settle   n/a tl  5.3h cal=- off=-0.661  [(b) REJECTS: excess_fail]
+  12-21 18:11 WTI    T81.49 Y jump -8.5 exc -10.4 ask0.27 fair0.363 edge +8.0 dmid1 +26.0 bid1net +23.6 bid2net +21.6 rev1+2.50 settle  +71.6 tl  5.3h cal=- off=+0.024  [(b) also takes]
+  12-21 18:11 WTI    T81.99 Y jump -5.0 exc  -5.5 ask0.07 fair0.150 edge +7.6 dmid1  +7.0 bid1net  +5.5 bid2net  +3.5 rev1+1.28 settle   -7.5 tl  5.3h cal=- off=+0.024  [(b) also takes]
+  12-21 18:42 WTI    T80.99 N jump+20.0 exc  +5.3 ask0.15 fair0.235 edge +7.6 dmid1  -6.0 bid1net  -8.9 bid2net -13.9 rev1-1.13 settle  -15.9 tl  4.8h cal=- off=+0.024  [(b) also takes]
+  12-21 19:43 WTI    T81.49 N jump+43.0 exc +45.5 ask0.07 fair0.508 edge+43.3 dmid1  -2.0 bid1net  -5.5 bid2net  -6.5 rev1-0.04 settle   -7.5 tl  3.8h cal=- off=+0.025  [(b) also takes]
+  12-21 19:43 WTI    T80.99 N jump +5.0 exc  +5.3 ask0.05 fair0.212 edge+15.9 dmid1  -1.5 bid1net  -4.3 bid2net   n/a rev1-0.28 settle   -5.3 tl  3.8h cal=- off=+0.025  [(b) also takes]
+  12-21 21:16 GOLDD   T3618 N jump+31.0 exc +19.2 ask0.28 fair0.408 edge+11.4 dmid1 +42.5 bid1net +38.6 bid2net   n/a rev1+2.21 settle  -29.4 tl  0.7h cal=- off=+0.571  [(b) REJECTS: gap_fail]
+  12-22 00:21 BRENT     T90 Y jump -9.0 exc  -8.8 ask0.21 fair0.328 edge+10.6 dmid1  -1.0 bid1net  -3.2 bid2net  -6.2 rev1-0.11 settle   n/a tl 21.6h cal=- off=-0.617  [(b) REJECTS: margin_fail]
+ (b) offset-rule takes that (a) does not take:
+  12-21 15:07 BRENT  T88.50 N jump+11.0 exc  +6.8 ask0.38 fair0.446 edge +5.0 dmid1 +11.0 bid1net  +6.4 bid2net +16.4 rev1+1.62 settle   n/a tl  6.9h cal=- off=-0.690  [(a) stage: gap_fail]
+  12-21 17:10 BRENT     T88 N jump +5.0 exc  +7.5 ask0.50 fair0.588 edge +7.0 dmid1  -6.5 bid1net -11.7 bid2net  -8.8 rev1-0.87 settle  -51.7 tl  4.8h cal=- off=-0.656  [(a) stage: gap_fail]
+  12-21 17:10 BRENT  T87.50 N jump +7.5 exc  +8.5 ask0.20 fair0.317 edge+10.5 dmid1  -5.0 bid1net  -8.1 bid2net -10.1 rev1-0.59 settle   n/a tl  4.8h cal=- off=-0.656  [(a) stage: p_range_fail]
+  12-21 17:40 BRENT     T88 N jump +6.5 exc  +4.8 ask0.44 fair0.501 edge +4.4 dmid1  +1.5 bid1net  -2.7 bid2net -27.7 rev1+0.31 settle  -45.7 tl  4.3h cal=- off=-0.649  [(a) stage: gap_fail]
+  12-21 18:42 BRENT     T88 N jump+25.0 exc  +5.6 ask0.19 fair0.254 edge +5.3 dmid1  -5.0 bid1net  -8.1 bid2net -15.1 rev1-0.89 settle  -20.1 tl  3.3h cal=- off=-0.614  [(a) stage: p_range_fail]
+  12-21 20:44 BRENT  T88.50 N jump+16.0 exc +10.4 ask0.25 fair0.367 edge+10.4 dmid1 -16.5 bid1net -20.3 bid2net -25.3 rev1-1.59 settle   n/a tl  1.3h cal=- off=-0.594  [(a) stage: p_range_fail]
+  12-21 21:16 BRENT  T88.50 N jump+16.5 exc  +8.9 ask0.10 fair0.221 edge+11.4 dmid1  -6.5 bid1net  -9.6 bid2net   n/a rev1-0.73 settle   n/a tl  0.7h cal=- off=-0.573  [(a) stage: p_range_fail]
+
+==============================================================================================================
+8. BASIS / STALE-INPUT FLAG: booked edge above 3x the usual edge (usual = bot's own entry margin 3c -> 9c; sensitivity below)
+==============================================================================================================
+  threshold 9.0c (3 x margin): (a) 9 of 17, by series {'KXBRENTD': 6, 'KXWTI': 2, 'KXGOLDD': 1}; (b) 6 of 17, by series {'KXBRENTD': 3, 'KXWTI': 3}
+  threshold 4.8c (3 x 1.6c (top of the ledger's held-out ladder-fit error 0.9-1.6c, read from the basis audit)): (a) 14 of 17, by series {'KXBRENTD': 6, 'KXWTI': 7, 'KXGOLDD': 1}; (b) 13 of 17, by series {'KXWTI': 7, 'KXBRENTD': 6}
+  data-derived usual edge: median booked edge over the (a) takes 10.3c (circular; shown only as context), 3x = 30.9c: (a) 2, (b) 1
+
+  flagged under (a) (9), with the (b) verdict and the markouts:
+  12-21 01:03 BRENT     T87 Y jump -8.5 exc  -4.7 ask0.76 fair0.876 edge+10.3 dmid1  +3.5 bid1net  +0.7 bid2net  +4.7 rev1+0.75 settle   n/a tl 20.9h cal=- off=n/a  [(b): NO_OFFSET]
+  12-21 01:03 BRENT     T88 Y jump-15.0 exc  -7.6 ask0.47 fair0.687 edge+19.9 dmid1 +12.0 bid1net  +8.2 bid2net +11.2 rev1+1.57 settle  +51.3 tl 20.9h cal=- off=n/a  [(b): NO_OFFSET]
+  12-21 01:03 BRENT  T87.50 Y jump-12.5 exc  -6.9 ask0.62 fair0.794 edge+15.7 dmid1  +8.5 bid1net  +5.3 bid2net  +8.3 rev1+1.24 settle   n/a tl 20.9h cal=- off=n/a  [(b): NO_OFFSET]
+  12-21 16:39 BRENT     T88 Y jump-23.0 exc -11.2 ask0.48 fair0.777 edge+27.9 dmid1  +5.0 bid1net  +0.3 bid2net  +6.3 rev1+0.45 settle  +50.3 tl  5.3h cal=- off=-0.661  [(b): excess_fail]
+  12-21 16:39 BRENT  T88.50 Y jump-23.5 exc  -4.2 ask0.21 fair0.540 edge+31.8 dmid1  +2.5 bid1net  -0.2 bid2net  -0.2 rev1+0.59 settle   n/a tl  5.3h cal=- off=-0.661  [(b): excess_fail]
+  12-21 19:43 WTI    T81.49 N jump+43.0 exc +45.5 ask0.07 fair0.508 edge+43.3 dmid1  -2.0 bid1net  -5.5 bid2net  -6.5 rev1-0.04 settle   -7.5 tl  3.8h cal=- off=+0.025  [(b): PASS, edge +41.7c]
+  12-21 19:43 WTI    T80.99 N jump +5.0 exc  +5.3 ask0.05 fair0.212 edge+15.9 dmid1  -1.5 bid1net  -4.3 bid2net   n/a rev1-0.28 settle   -5.3 tl  3.8h cal=- off=+0.025  [(b): PASS, edge +14.7c]
+  12-21 21:16 GOLDD   T3618 N jump+31.0 exc +19.2 ask0.28 fair0.408 edge+11.4 dmid1 +42.5 bid1net +38.6 bid2net   n/a rev1+2.21 settle  -29.4 tl  0.7h cal=- off=+0.571  [(b): gap_fail]
+  12-22 00:21 BRENT     T90 Y jump -9.0 exc  -8.8 ask0.21 fair0.328 edge+10.6 dmid1  -1.0 bid1net  -3.2 bid2net  -6.2 rev1-0.11 settle   n/a tl 21.6h cal=- off=-0.617  [(b): margin_fail, fair_b-side 0.199]
+
+  flagged under (b) (6):
+  12-21 17:10 BRENT  T87.50 N jump +7.5 exc  +8.5 ask0.20 fair0.317 edge+10.5 dmid1  -5.0 bid1net  -8.1 bid2net -10.1 rev1-0.59 settle   n/a tl  4.8h cal=- off=-0.656  [(a): p_range_fail]
+  12-21 18:11 WTI    T81.49 Y jump -8.5 exc -10.5 ask0.27 fair0.376 edge +9.2 dmid1 +26.0 bid1net +23.6 bid2net +21.6 rev1+2.48 settle  +71.6 tl  5.3h cal=- off=+0.024  [(a): PASS]
+  12-21 19:43 WTI    T81.49 N jump+43.0 exc +45.4 ask0.07 fair0.492 edge+41.7 dmid1  -2.0 bid1net  -5.5 bid2net  -6.5 rev1-0.04 settle   -7.5 tl  3.8h cal=- off=+0.025  [(a): PASS]
+  12-21 19:43 WTI    T80.99 N jump +5.0 exc  +5.3 ask0.05 fair0.201 edge+14.7 dmid1  -1.5 bid1net  -4.3 bid2net   n/a rev1-0.29 settle   -5.3 tl  3.8h cal=- off=+0.025  [(a): PASS]
+  12-21 20:44 BRENT  T88.50 N jump+16.0 exc +10.4 ask0.25 fair0.367 edge+10.4 dmid1 -16.5 bid1net -20.3 bid2net -25.3 rev1-1.59 settle   n/a tl  1.3h cal=- off=-0.594  [(a): p_range_fail]
+  12-21 21:16 BRENT  T88.50 N jump+16.5 exc  +8.9 ask0.10 fair0.221 edge+11.4 dmid1  -6.5 bid1net  -9.6 bid2net   n/a rev1-0.73 settle   n/a tl  0.7h cal=- off=-0.573  [(a): p_range_fail]
+
+--- FLAGGED (a) takes (edge > 3x usual)
+    candidates (rung x frame x side) 9; independent units: ladder-event x frame clusters 5, distinct frames 5, distinct ladder-events (subjects) 4; by series {'KXBRENTD': 6, 'KXWTI': 2, 'KXGOLDD': 1}
+    metric                                        n    mean  median  share>0 clusters clu-mean  90% boot CI of clu-mean
+    booked edge, fair - ask - fee (c)             9  20.77  15.88     1.00        5  19.36
+    held-side mid chg +1f (c)                     9   7.72   3.50     0.67        5  10.30  [+0.35, +25.10]
+    held-side mid chg +2f (c)                     7   6.07   7.50     0.71        4   3.15  n/a (<5 clusters)
+    bid-marked, gross of fees +1f (c)             9   5.67   2.00     0.67        5   8.27  [-1.60, +23.20]
+    bid-marked, gross of fees +2f (c)             7   3.86   6.00     0.71        4   0.79  n/a (<5 clusters)
+    bid-marked less entry fee +1f (c)             9   4.45   0.25     0.56        5   7.06  [-2.62, +21.53]
+    bid-marked less entry fee +2f (c)             7   2.54   4.72     0.57        4  -0.37  n/a (<5 clusters)
+    taker round trip, both fees +1f (c)           9   3.31  -1.38     0.33        5   5.93  [-3.28, +20.94]
+    taker round trip, both fees +2f (c)           7   1.38   3.68     0.57        4  -1.34  n/a (<5 clusters)
+    excess reverted, raw mid +1f (frac)           9   0.71   0.59     0.67        5   0.73  [+0.12, +1.41]
+    excess reverted, raw mid +2f (frac)           7   0.93   1.03     0.71        4   0.54  n/a (<5 clusters)
+    excess reverted, perp-differenced +1f         9   0.54   0.33     0.78        5   0.65  [+0.18, +1.15]
+    excess reverted, perp-differenced +2f         7   0.28   0.44     0.71        4   0.18  n/a (<5 clusters)
+    share of the whole jump retraced +1f          9   0.35   0.22     0.67        5   0.38  [-0.01, +0.83]
+    share of the whole jump retraced +2f          7   0.43   0.50     0.71        4   0.20  n/a (<5 clusters)
+    held to settlement, less entry fee (c)        5  11.86  -5.34     0.40        4  16.42  n/a (<5 clusters)   [4 distinct rungs on 3 settled events]
+
+--- UNFLAGGED (a) takes
+    candidates (rung x frame x side) 8; independent units: ladder-event x frame clusters 6, distinct frames 6, distinct ladder-events (subjects) 2; by series {'KXGOLDD': 2, 'KXWTI': 6}
+    metric                                        n    mean  median  share>0 clusters clu-mean  90% boot CI of clu-mean
+    booked edge, fair - ask - fee (c)             8   5.65   5.40     1.00        6   5.34
+    held-side mid chg +1f (c)                     8   5.06   6.50     0.75        6   3.04  [-3.10, +9.38]
+    held-side mid chg +2f (c)                     8   3.81   1.00     0.50        6   0.33  [-6.42, +7.42]
+    bid-marked, gross of fees +1f (c)             8   3.63   5.00     0.75        6   1.58  [-4.67, +8.08]
+    bid-marked, gross of fees +2f (c)             8   2.25  -0.50     0.50        6  -1.17  [-7.67, +6.00]
+    bid-marked less entry fee +1f (c)             8   2.42   3.60     0.75        6   0.33  [-6.09, +6.95]
+    bid-marked less entry fee +2f (c)             8   1.04  -1.27     0.50        6  -2.42  [-9.12, +4.72]
+    taker round trip, both fees +1f (c)           8   1.13   2.16     0.75        6  -0.95  [-7.53, +5.51]
+    taker round trip, both fees +2f (c)           8  -0.20  -2.04     0.50        6  -3.62  [-10.20, +3.49]
+    excess reverted, raw mid +1f (frac)           8   0.45   0.79     0.75        6   0.15  [-0.88, +1.10]
+    excess reverted, raw mid +2f (frac)           8   0.25   0.30     0.50        6  -0.25  [-1.24, +0.78]
+    excess reverted, perp-differenced +1f         8   0.34   0.27     0.62        6   0.39  [-0.09, +0.87]
+    excess reverted, perp-differenced +2f         8   0.24   0.12     0.50        6   0.27  [-0.50, +1.05]
+    share of the whole jump retraced +1f          8   0.70   0.48     0.75        6   0.49  [-0.38, +1.35]
+    share of the whole jump retraced +2f          8   0.43   0.38     0.50        6   0.04  [-0.70, +0.83]
+    held to settlement, less entry fee (c)        6  -3.88 -15.90     0.17        4  -7.41  n/a (<5 clusters)   [3 distinct rungs on 1 settled events]
+  fair of the (a) side, raw minus offset-anchored, all (a) takes: n 14 (offset available), median +0.9c, mean +5.6c  (= the part of the booked edge that is the ref-vs-ladder offset)
+  fair of the (a) side, raw minus offset-anchored, flagged (a) takes: n 6 (offset available), median +8.3c, mean +13.9c  (= the part of the booked edge that is the ref-vs-ladder offset)
+  fair of the (a) side, raw minus offset-anchored, (a) Brent takes: n 3 (offset available), median +32.0c, mean +25.7c  (= the part of the booked edge that is the ref-vs-ladder offset)
+  fair of the (a) side, raw minus offset-anchored, flagged (a) Brent takes: n 3 (offset available), median +32.0c, mean +25.7c  (= the part of the booked edge that is the ref-vs-ladder offset)
+  fair of the (a) side, raw minus offset-anchored, (a) WTI takes: n 8 (offset available), median -0.9c, mean -0.2c  (= the part of the booked edge that is the ref-vs-ladder offset)
+  realised vs booked for the flagged / unflagged (a) takes is in the two tables above (booked edge row vs the round-trip rows).
+
+==============================================================================================================
+9. DEPTH AND PRINTS FOR THE (a) AND (b) TAKES (episode books and trade prints; the episodes cover 160 markets per step)
+==============================================================================================================
+  (a): 17 takes; order size at notional 300 (size_mult 1, ASSUMED): median 1111 contracts; size shown at the ask (snapshot): median 32; share of the order fillable at the ask level: mean 0.16, median 0.03, fully fillable 0.00; episode book present for 17/17 (within +1c of ask: mean fillable share 0.23); episode best ask equals snapshot ask in 9/17
+  (b): 17 takes; order size at notional 300 (size_mult 1, ASSUMED): median 1500 contracts; size shown at the ask (snapshot): median 28; share of the order fillable at the ask level: mean 0.17, median 0.01, fully fillable 0.00; episode book present for 17/17 (within +1c of ask: mean fillable share 0.14); episode best ask equals snapshot ask in 7/17
+  per take: snapshot ask / size at the ask vs the episode book best ask / size (a mismatch means the two recorders saw different quotes):
+    (a)      12-21 01:03 BRENT     T87 Y ask 0.76 size    23.0 | episode best ask 0.75 size    23.0 | order 394 ct, fillable at ask 0.06
+    (a)      12-21 01:03 BRENT     T88 Y ask 0.47 size   500.0 | episode best ask 0.47 size   500.0 | order 638 ct, fillable at ask 0.78
+    (a)      12-21 01:03 BRENT  T87.50 Y ask 0.62 size    15.0 | episode best ask 0.62 size    15.0 | order 483 ct, fillable at ask 0.03
+    (a)      12-21 11:02 GOLDD   T3638 Y ask 0.57 size     2.0 | episode best ask 0.57 size     2.0 | order 526 ct, fillable at ask 0.00
+    (a)      12-21 13:35 GOLDD   T3628 Y ask 0.62 size    51.0 | episode best ask 0.62 size    51.0 | order 483 ct, fillable at ask 0.11
+    (a)      12-21 14:05 WTI    T80.99 N ask 0.19 size    75.0 | episode best ask 0.22 size   500.0 | order 1578 ct, fillable at ask 0.05
+    (a)      12-21 15:07 WTI    T80.99 N ask 0.15 size    20.0 | episode best ask 0.16 size   215.5 | order 2000 ct, fillable at ask 0.01
+    (a)      12-21 15:07 WTI    T81.49 N ask 0.34 size     6.0 | episode best ask 0.34 size     6.0 | order 882 ct, fillable at ask 0.01
+    (a)      12-21 16:39 BRENT     T88 Y ask 0.48 size     0.0 | episode best ask 0.54 size   500.0 | order 625 ct, fillable at ask 0.00
+    (a)      12-21 16:39 BRENT  T88.50 Y ask 0.21 size     0.0 | episode best ask 0.26 size     0.0 | order 1428 ct, fillable at ask 0.00
+    (a)      12-21 18:11 WTI    T81.49 Y ask 0.27 size  1037.0 | episode best ask 0.28 size     3.0 | order 1111 ct, fillable at ask 0.93
+    (a)      12-21 18:11 WTI    T81.99 Y ask 0.07 size    32.0 | episode best ask 0.07 size    32.0 | order 4285 ct, fillable at ask 0.01
+    (a)      12-21 18:42 WTI    T80.99 N ask 0.15 size   542.0 | episode best ask 0.15 size   542.0 | order 2000 ct, fillable at ask 0.27
+    (a)      12-21 19:43 WTI    T81.49 N ask 0.07 size    28.2 | episode best ask 0.07 size    28.2 | order 4285 ct, fillable at ask 0.01
+    (a)      12-21 19:43 WTI    T80.99 N ask 0.05 size   112.8 | episode best ask 0.04 size     0.0 | order 6000 ct, fillable at ask 0.02
+    (a)      12-21 21:16 GOLDD   T3618 N ask 0.28 size    32.0 | episode best ask 0.25 size  1118.0 | order 1071 ct, fillable at ask 0.03
+    (a)      12-22 00:21 BRENT     T90 Y ask 0.21 size   515.0 | episode best ask 0.21 size   515.0 | order 1428 ct, fillable at ask 0.36
+    (b) only 12-21 15:07 BRENT  T88.50 N ask 0.38 size   500.0 | episode best ask 0.40 size     0.0 | order 789 ct, fillable at ask 0.63
+    (b) only 12-21 17:10 BRENT     T88 N ask 0.50 size    15.0 | episode best ask 0.49 size     0.0 | order 600 ct, fillable at ask 0.03
+    (b) only 12-21 17:10 BRENT  T87.50 N ask 0.20 size     0.0 | episode best ask 0.20 size     0.0 | order 1500 ct, fillable at ask 0.00
+    (b) only 12-21 17:40 BRENT     T88 N ask 0.44 size   500.0 | episode best ask 0.48 size   515.0 | order 681 ct, fillable at ask 0.73
+    (b) only 12-21 18:42 BRENT     T88 N ask 0.19 size     0.0 | episode best ask 0.20 size   500.0 | order 1578 ct, fillable at ask 0.00
+    (b) only 12-21 20:44 BRENT  T88.50 N ask 0.25 size     6.0 | episode best ask 0.30 size     0.0 | order 1200 ct, fillable at ask 0.01
+    (b) only 12-21 21:16 BRENT  T88.50 N ask 0.10 size     1.0 | episode best ask 0.09 size     1.2 | order 3000 ct, fillable at ask 0.00
+  broker-style fill of each take against the episode depth book (limit = snapshot ask; fills only at depth asks <= limit; order size as above):
+      (a) 12-21 01:03 BRENT     T87 Y: order 394 ct, depth-book fill 394 ct @ 0.759 (snapshot ask 0.76); bid at +1f 0.78
+      (a) 12-21 01:03 BRENT     T88 Y: order 638 ct, depth-book fill 500 ct @ 0.470 (snapshot ask 0.47); bid at +1f 0.57
+      (a) 12-21 01:03 BRENT  T87.50 Y: order 483 ct, depth-book fill 15 ct @ 0.620 (snapshot ask 0.62); bid at +1f 0.69
+      (a) 12-21 11:02 GOLDD   T3638 Y: order 526 ct, depth-book fill 2 ct @ 0.570 (snapshot ask 0.57); bid at +1f 0.63
+      (a) 12-21 13:35 GOLDD   T3628 Y: order 483 ct, depth-book fill 51 ct @ 0.620 (snapshot ask 0.62); bid at +1f 0.50
+      (a) 12-21 14:05 WTI    T80.99 N: order 1578 ct, depth-book fill 0 ct @ n/a (snapshot ask 0.19); bid at +1f 0.23
+      (a) 12-21 15:07 WTI    T80.99 N: order 2000 ct, depth-book fill 0 ct @ n/a (snapshot ask 0.15); bid at +1f 0.17
+      (a) 12-21 15:07 WTI    T81.49 N: order 882 ct, depth-book fill 6 ct @ 0.340 (snapshot ask 0.34); bid at +1f 0.40
+      (a) 12-21 16:39 BRENT     T88 Y: order 625 ct, depth-book fill 0 ct @ n/a (snapshot ask 0.48); bid at +1f 0.50
+      (a) 12-21 16:39 BRENT  T88.50 Y: order 1428 ct, depth-book fill 0 ct @ n/a (snapshot ask 0.21); bid at +1f 0.22
+      (a) 12-21 18:11 WTI    T81.49 Y: order 1111 ct, depth-book fill 0 ct @ n/a (snapshot ask 0.27); bid at +1f 0.52
+      (a) 12-21 18:11 WTI    T81.99 Y: order 4285 ct, depth-book fill 32 ct @ 0.070 (snapshot ask 0.07); bid at +1f 0.13
+      (a) 12-21 18:42 WTI    T80.99 N: order 2000 ct, depth-book fill 542 ct @ 0.150 (snapshot ask 0.15); bid at +1f 0.07
+      (a) 12-21 19:43 WTI    T81.49 N: order 4285 ct, depth-book fill 28 ct @ 0.070 (snapshot ask 0.07); bid at +1f 0.02
+      (a) 12-21 19:43 WTI    T80.99 N: order 6000 ct, depth-book fill 115 ct @ 0.050 (snapshot ask 0.05); bid at +1f 0.01
+      (a) 12-21 21:16 GOLDD   T3618 N: order 1071 ct, depth-book fill 1071 ct @ 0.250 (snapshot ask 0.28); bid at +1f 0.68
+      (a) 12-22 00:21 BRENT     T90 Y: order 1428 ct, depth-book fill 515 ct @ 0.210 (snapshot ask 0.21); bid at +1f 0.19
+  (a): 17 takes with an episode book; any fill 12; contracts filled 3272 of 29217 ordered (0.112); fill vwap minus snapshot ask when filled: median -0.0c; bid-marked less entry fee at the depth fill price: +1f mean +2.90c median +2.53c (n 12), +2f mean -0.26c median -1.31c (n 10); contract-weighted +1f P&L on the filled lots $+415.56 (indicative; one rung-frame can be several rungs of one ladder)
+      (b) 12-21 11:02 GOLDD   T3638 Y: order 526 ct, depth-book fill 2 ct @ 0.570 (snapshot ask 0.57); bid at +1f 0.63
+      (b) 12-21 13:35 GOLDD   T3628 Y: order 483 ct, depth-book fill 51 ct @ 0.620 (snapshot ask 0.62); bid at +1f 0.50
+      (b) 12-21 14:05 WTI    T80.99 N: order 1578 ct, depth-book fill 0 ct @ n/a (snapshot ask 0.19); bid at +1f 0.23
+      (b) 12-21 15:07 WTI    T80.99 N: order 2000 ct, depth-book fill 0 ct @ n/a (snapshot ask 0.15); bid at +1f 0.17
+      (b) 12-21 15:07 WTI    T81.49 N: order 882 ct, depth-book fill 6 ct @ 0.340 (snapshot ask 0.34); bid at +1f 0.40
+      (b) 12-21 15:07 BRENT  T88.50 N: order 789 ct, depth-book fill 0 ct @ n/a (snapshot ask 0.38); bid at +1f 0.46
+      (b) 12-21 17:10 BRENT     T88 N: order 600 ct, depth-book fill 0 ct @ 0.490 (snapshot ask 0.50); bid at +1f 0.40
+      (b) 12-21 17:10 BRENT  T87.50 N: order 1500 ct, depth-book fill 0 ct @ 0.200 (snapshot ask 0.20); bid at +1f 0.13
+      (b) 12-21 17:40 BRENT     T88 N: order 681 ct, depth-book fill 0 ct @ n/a (snapshot ask 0.44); bid at +1f 0.43
+      (b) 12-21 18:11 WTI    T81.49 Y: order 1111 ct, depth-book fill 0 ct @ n/a (snapshot ask 0.27); bid at +1f 0.52
+      (b) 12-21 18:11 WTI    T81.99 Y: order 4285 ct, depth-book fill 32 ct @ 0.070 (snapshot ask 0.07); bid at +1f 0.13
+      (b) 12-21 18:42 WTI    T80.99 N: order 2000 ct, depth-book fill 542 ct @ 0.150 (snapshot ask 0.15); bid at +1f 0.07
+      (b) 12-21 18:42 BRENT     T88 N: order 1578 ct, depth-book fill 0 ct @ n/a (snapshot ask 0.19); bid at +1f 0.12
+      (b) 12-21 19:43 WTI    T81.49 N: order 4285 ct, depth-book fill 28 ct @ 0.070 (snapshot ask 0.07); bid at +1f 0.02
+      (b) 12-21 19:43 WTI    T80.99 N: order 6000 ct, depth-book fill 115 ct @ 0.050 (snapshot ask 0.05); bid at +1f 0.01
+      (b) 12-21 20:44 BRENT  T88.50 N: order 1200 ct, depth-book fill 0 ct @ n/a (snapshot ask 0.25); bid at +1f 0.06
+      (b) 12-21 21:16 BRENT  T88.50 N: order 3000 ct, depth-book fill 41 ct @ 0.100 (snapshot ask 0.10); bid at +1f 0.01
+  (b): 17 takes with an episode book; any fill 10; contracts filled 818 of 32498 ordered (0.025); fill vwap minus snapshot ask when filled: median -0.0c; bid-marked less entry fee at the depth fill price: +1f mean -4.66c median -6.79c (n 10), +2f mean -4.83c median -7.24c (n 8); contract-weighted +1f P&L on the filled lots $-63.58 (indicative; one rung-frame can be several rungs of one ladder)
+  prints (episode trades, deduplicated; yp = YES price): for each take, prints on the rung in [t, t+10 min] and [t, t_next_frame]; held-side print price vs the ask
+  (a): takes with >= 1 print in the first 10 min 7/17 (first print, held-side price minus ask: median +0.0c, mean -1.3c); with >= 1 print before the next frame 11/17 (last print minus ask: median -0.0c, mean +2.5c)
+  (b): takes with >= 1 print in the first 10 min 8/17 (first print, held-side price minus ask: median +0.0c, mean -0.4c); with >= 1 print before the next frame 17/17 (last print minus ask: median -3.0c, mean -1.5c)
+
+==============================================================================================================
+10. WHAT THIS SAMPLE CANNOT SAY
+==============================================================================================================
+  frames 99; open-perp frames per series: KXGOLDD 99, KXWTI 50, KXBRENTD 49; ladder-events with any (a) take 4, with any (b) take 3; settled rungs among (a) takes 11
+  markouts at +1/+2 frames are 30-46 min and 60-90 min apart (frame spacing); +2f overlaps the next candidate's +1f when the same event jumps in consecutive frames.
+  snapshot quotes are fetched 85-160 s after the frame stamp while S is at the stamp (LESSONS, P8-02 audit); entry at the displayed ask is a paper assumption.

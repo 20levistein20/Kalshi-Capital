@@ -1,0 +1,878 @@
+
+===== p8_ladder_overreaction_fade_m4 params={} alloc=10000 record=True prints=lb (ts<=step) =====
+frames 99: 12-19 23:36 .. 12-22 01:54 UTC; gap min/median/max 29.7/30.6/46.6 min; gaps > 45 min: [('12-21 01:03', 47)]
+episode overlay: 99 of 99 frames matched an episode step (depth + prints); prints overlaid 6912, dropped as stamped after their step 932
+strategy errors 0 []; probe errors 0 []
+BROKER RULES USED (engine/broker.py `_taker`, config/fund.json execution): a taker buy walks the market's displayed asks in the frame, best price first, over every level priced at or inside the order's limit (the bots set limit = the frame's summary ask, so a deeper level that is cheaper than the summary ask also fills, and nothing dearer does); it takes at most 50% of each level's displayed size (floor, shared with no other bot here, as live shares it); depth is the recorder's `lv` (top 5) when the market is in the episode step, else the frame's top-of-book size; fills are stamped at the frame ts and priced at the displayed ask: no latency (live fetches quotes 91-121 s after the stamp), no slippage, no queue for takers. Post-only orders rest and fill only on prints at or through the limit, after the queue ahead, each print counted at 50%; a limit that would cross is rejected. Marks are the held token's bid. Fees from config (taker fee schedule; maker fees only where the series charges them).
+
+===== B. per-frame funnel (shadow chain, harness copy of the m1/m3 entry logic) and the bot's own counters =====
+cols per series: code | perp open | calendar gate | vol used (source, hourly returns k) | listed win win_ok spr_ok prev_ok jump | excess/band/margin fails | cand
+codes: n none listed  p perp closed  g calendar gate  o ladder-offset gate (m4)  b blocked  w none in 40min-30h window  s all in-window spreads wide  f no previous frame/held  h held  E eligible, no jump  J jump seen, none passes  C candidate (a buy)
+  0 12-19 23:36 | KXGOLDD o p1 g[off:n] v0.185(hour,k168) L17 w0 s0 pv0 j0 x0/0/0 c0 | KXWTI p p0 g[-] v- L15 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD p p0 g[-] v- L9 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+1 off_missing+1] Σ[off_fit=1 off_missing=1] open 0 | notes ['m4 offsets: usable 0 missing 1 (cap 0 iqr 0)']
+  1 12-20 00:06 | KXGOLDD o p1 g[off:n] v0.185(hour,k168) L17 w0 s0 pv0 j0 x0/0/0 c0 | KXWTI p p0 g[-] v- L15 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD p p0 g[-] v- L10 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+1 off_missing+1] Σ[off_fit=2 off_missing=2] open 0 | notes ['m4 offsets: usable 0 missing 1 (cap 0 iqr 0)']
+  2 12-20 00:37 | KXGOLDD o p1 g[off:n] v0.185(hour,k168) L17 w0 s0 pv0 j0 x0/0/0 c0 | KXWTI p p0 g[-] v- L15 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD p p0 g[-] v- L10 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+1 off_missing+1] Σ[off_fit=3 off_missing=3] open 0 | notes ['m4 offsets: usable 0 missing 1 (cap 0 iqr 0)']
+  3 12-20 01:07 | KXGOLDD o p1 g[off:n] v0.185(hour,k168) L17 w0 s0 pv0 j0 x0/0/0 c0 | KXWTI p p0 g[-] v- L15 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD p p0 g[-] v- L10 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+1 off_missing+1] Σ[off_fit=4 off_missing=4] open 0 | notes ['m4 offsets: usable 0 missing 1 (cap 0 iqr 0)']
+  4 12-20 01:38 | KXGOLDD w p1 g[-] v0.185(hour,k168) L17 w0 s0 pv0 j0 x0/0/0 c0 | KXWTI p p0 g[-] v- L15 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD p p0 g[-] v- L10 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+1 off_ok+1] Σ[off_fit=5 off_missing=4 off_ok=1] open 0 | notes ['m4 offsets: usable 1 missing 0 (cap 0 iqr 0)']
+  5 12-20 02:08 | KXGOLDD w p1 g[-] v0.185(hour,k168) L19 w0 s0 pv0 j0 x0/0/0 c0 | KXWTI p p0 g[-] v- L15 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD p p0 g[-] v- L10 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+1 off_ok+1] Σ[off_fit=6 off_missing=4 off_ok=2] open 0 | notes ['m4 offsets: usable 1 missing 0 (cap 0 iqr 0)']
+  6 12-20 02:39 | KXGOLDD w p1 g[-] v0.185(hour,k168) L19 w0 s0 pv0 j0 x0/0/0 c0 | KXWTI p p0 g[-] v- L15 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD p p0 g[-] v- L10 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+1 off_ok+1] Σ[off_fit=7 off_missing=4 off_ok=3] open 0 | notes ['m4 offsets: usable 1 missing 0 (cap 0 iqr 0)']
+  7 12-20 03:09 | KXGOLDD w p1 g[-] v0.185(hour,k168) L18 w0 s0 pv0 j0 x0/0/0 c0 | KXWTI p p0 g[-] v- L15 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD p p0 g[-] v- L10 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+1 off_ok+1] Σ[off_fit=8 off_missing=4 off_ok=4] open 0 | notes ['m4 offsets: usable 1 missing 0 (cap 0 iqr 0)']
+  8 12-20 03:39 | KXGOLDD w p1 g[-] v0.185(hour,k168) L18 w0 s0 pv0 j0 x0/0/0 c0 | KXWTI p p0 g[-] v- L15 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD p p0 g[-] v- L10 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+1 off_ok+1] Σ[off_fit=9 off_missing=4 off_ok=5] open 0 | notes ['m4 offsets: usable 1 missing 0 (cap 0 iqr 0)']
+  9 12-20 04:09 | KXGOLDD w p1 g[-] v0.185(hour,k168) L17 w0 s0 pv0 j0 x0/0/0 c0 | KXWTI p p0 g[-] v- L13 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD p p0 g[-] v- L10 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+1 off_ok+1] Σ[off_fit=10 off_missing=4 off_ok=6] open 0 | notes ['m4 offsets: usable 1 missing 0 (cap 0 iqr 0)']
+ 10 12-20 04:40 | KXGOLDD w p1 g[-] v0.185(hour,k168) L17 w0 s0 pv0 j0 x0/0/0 c0 | KXWTI p p0 g[-] v- L13 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD p p0 g[-] v- L10 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+1 off_ok+1] Σ[off_fit=11 off_missing=4 off_ok=7] open 0 | notes ['m4 offsets: usable 1 missing 0 (cap 0 iqr 0)']
+ 11 12-20 05:10 | KXGOLDD w p1 g[-] v0.185(hour,k168) L18 w0 s0 pv0 j0 x0/0/0 c0 | KXWTI p p0 g[-] v- L13 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD p p0 g[-] v- L11 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+1 off_ok+1] Σ[off_fit=12 off_missing=4 off_ok=8] open 0 | notes ['m4 offsets: usable 1 missing 0 (cap 0 iqr 0)']
+ 12 12-20 05:41 | KXGOLDD w p1 g[-] v0.185(hour,k168) L18 w0 s0 pv0 j0 x0/0/0 c0 | KXWTI p p0 g[-] v- L14 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD p p0 g[-] v- L11 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+1 off_ok+1] Σ[off_fit=13 off_missing=4 off_ok=9] open 0 | notes ['m4 offsets: usable 1 missing 0 (cap 0 iqr 0)']
+ 13 12-20 06:11 | KXGOLDD w p1 g[-] v0.185(hour,k168) L18 w0 s0 pv0 j0 x0/0/0 c0 | KXWTI p p0 g[-] v- L14 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD p p0 g[-] v- L11 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+1 off_ok+1] Σ[off_fit=14 off_missing=4 off_ok=10] open 0 | notes ['m4 offsets: usable 1 missing 0 (cap 0 iqr 0)']
+ 14 12-20 06:43 | KXGOLDD w p1 g[-] v0.185(hour,k168) L18 w0 s0 pv0 j0 x0/0/0 c0 | KXWTI p p0 g[-] v- L15 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD p p0 g[-] v- L11 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+1 off_ok+1] Σ[off_fit=15 off_missing=4 off_ok=11] open 0 | notes ['m4 offsets: usable 1 missing 0 (cap 0 iqr 0)']
+ 15 12-20 07:13 | KXGOLDD w p1 g[-] v0.185(hour,k168) L18 w0 s0 pv0 j0 x0/0/0 c0 | KXWTI p p0 g[-] v- L15 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD p p0 g[-] v- L11 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+1 off_ok+1] Σ[off_fit=16 off_missing=4 off_ok=12] open 0 | notes ['m4 offsets: usable 1 missing 0 (cap 0 iqr 0)']
+ 16 12-20 07:45 | KXGOLDD w p1 g[-] v0.185(hour,k168) L18 w0 s0 pv0 j0 x0/0/0 c0 | KXWTI p p0 g[-] v- L14 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD p p0 g[-] v- L11 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+1 off_ok+1] Σ[off_fit=17 off_missing=4 off_ok=13] open 0 | notes ['m4 offsets: usable 1 missing 0 (cap 0 iqr 0)']
+ 17 12-20 08:15 | KXGOLDD w p1 g[-] v0.185(hour,k168) L18 w0 s0 pv0 j0 x0/0/0 c0 | KXWTI p p0 g[-] v- L14 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD p p0 g[-] v- L11 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+1 off_ok+1] Σ[off_fit=18 off_missing=4 off_ok=14] open 0 | notes ['m4 offsets: usable 1 missing 0 (cap 0 iqr 0)']
+ 18 12-20 08:46 | KXGOLDD w p1 g[-] v0.185(hour,k168) L18 w0 s0 pv0 j0 x0/0/0 c0 | KXWTI p p0 g[-] v- L14 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD p p0 g[-] v- L11 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+1 off_ok+1] Σ[off_fit=19 off_missing=4 off_ok=15] open 0 | notes ['m4 offsets: usable 1 missing 0 (cap 0 iqr 0)']
+ 19 12-20 09:16 | KXGOLDD w p1 g[-] v0.185(hour,k168) L18 w0 s0 pv0 j0 x0/0/0 c0 | KXWTI p p0 g[-] v- L14 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD p p0 g[-] v- L11 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+1 off_ok+1] Σ[off_fit=20 off_missing=4 off_ok=16] open 0 | notes ['m4 offsets: usable 1 missing 0 (cap 0 iqr 0)']
+ 20 12-20 09:47 | KXGOLDD w p1 g[-] v0.185(hour,k168) L18 w0 s0 pv0 j0 x0/0/0 c0 | KXWTI p p0 g[-] v- L14 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD p p0 g[-] v- L11 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+1 off_ok+1] Σ[off_fit=21 off_missing=4 off_ok=17] open 0 | notes ['m4 offsets: usable 1 missing 0 (cap 0 iqr 0)']
+ 21 12-20 10:17 | KXGOLDD w p1 g[-] v0.185(hour,k168) L18 w0 s0 pv0 j0 x0/0/0 c0 | KXWTI p p0 g[-] v- L14 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD p p0 g[-] v- L10 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+1 off_ok+1] Σ[off_fit=22 off_missing=4 off_ok=18] open 0 | notes ['m4 offsets: usable 1 missing 0 (cap 0 iqr 0)']
+ 22 12-20 10:48 | KXGOLDD w p1 g[-] v0.185(hour,k168) L18 w0 s0 pv0 j0 x0/0/0 c0 | KXWTI p p0 g[-] v- L14 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD p p0 g[-] v- L10 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+1 off_ok+1] Σ[off_fit=23 off_missing=4 off_ok=19] open 0 | notes ['m4 offsets: usable 1 missing 0 (cap 0 iqr 0)']
+ 23 12-20 11:18 | KXGOLDD w p1 g[-] v0.185(hour,k168) L18 w0 s0 pv0 j0 x0/0/0 c0 | KXWTI p p0 g[-] v- L14 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD p p0 g[-] v- L10 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+1 off_ok+1] Σ[off_fit=24 off_missing=4 off_ok=20] open 0 | notes ['m4 offsets: usable 1 missing 0 (cap 0 iqr 0)']
+ 24 12-20 11:48 | KXGOLDD w p1 g[-] v0.185(hour,k168) L18 w0 s0 pv0 j0 x0/0/0 c0 | KXWTI p p0 g[-] v- L13 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD p p0 g[-] v- L10 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+1 off_ok+1] Σ[off_fit=25 off_missing=4 off_ok=21] open 0 | notes ['m4 offsets: usable 1 missing 0 (cap 0 iqr 0)']
+ 25 12-20 12:19 | KXGOLDD w p1 g[-] v0.185(hour,k168) L18 w0 s0 pv0 j0 x0/0/0 c0 | KXWTI p p0 g[-] v- L13 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD p p0 g[-] v- L9 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+1 off_ok+1] Σ[off_fit=26 off_missing=4 off_ok=22] open 0 | notes ['m4 offsets: usable 1 missing 0 (cap 0 iqr 0)']
+ 26 12-20 12:49 | KXGOLDD w p1 g[-] v0.185(hour,k168) L19 w0 s0 pv0 j0 x0/0/0 c0 | KXWTI p p0 g[-] v- L13 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD p p0 g[-] v- L9 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+1 off_ok+1] Σ[off_fit=27 off_missing=4 off_ok=23] open 0 | notes ['m4 offsets: usable 1 missing 0 (cap 0 iqr 0)']
+ 27 12-20 13:19 | KXGOLDD w p1 g[-] v0.185(hour,k168) L19 w0 s0 pv0 j0 x0/0/0 c0 | KXWTI p p0 g[-] v- L14 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD p p0 g[-] v- L9 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+1 off_ok+1] Σ[off_fit=28 off_missing=4 off_ok=24] open 0 | notes ['m4 offsets: usable 1 missing 0 (cap 0 iqr 0)']
+ 28 12-20 13:49 | KXGOLDD w p1 g[-] v0.185(hour,k168) L19 w0 s0 pv0 j0 x0/0/0 c0 | KXWTI p p0 g[-] v- L14 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD p p0 g[-] v- L9 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+1 off_ok+1] Σ[off_fit=29 off_missing=4 off_ok=25] open 0 | notes ['m4 offsets: usable 1 missing 0 (cap 0 iqr 0)']
+ 29 12-20 14:20 | KXGOLDD w p1 g[-] v0.185(hour,k168) L19 w0 s0 pv0 j0 x0/0/0 c0 | KXWTI p p0 g[-] v- L15 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD p p0 g[-] v- L9 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+1 off_ok+1] Σ[off_fit=30 off_missing=4 off_ok=26] open 0 | notes ['m4 offsets: usable 1 missing 0 (cap 0 iqr 0)']
+ 30 12-20 14:50 | KXGOLDD w p1 g[-] v0.185(hour,k168) L19 w0 s0 pv0 j0 x0/0/0 c0 | KXWTI p p0 g[-] v- L15 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD p p0 g[-] v- L9 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+1 off_ok+1] Σ[off_fit=31 off_missing=4 off_ok=27] open 0 | notes ['m4 offsets: usable 1 missing 0 (cap 0 iqr 0)']
+ 31 12-20 15:21 | KXGOLDD w p1 g[-] v0.185(hour,k168) L20 w0 s0 pv0 j0 x0/0/0 c0 | KXWTI p p0 g[-] v- L15 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD p p0 g[-] v- L9 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+1 off_ok+1] Σ[off_fit=32 off_missing=4 off_ok=28] open 0 | notes ['m4 offsets: usable 1 missing 0 (cap 0 iqr 0)']
+ 32 12-20 15:52 | KXGOLDD w p1 g[-] v0.185(hour,k168) L20 w0 s0 pv0 j0 x0/0/0 c0 | KXWTI p p0 g[-] v- L15 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD p p0 g[-] v- L8 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+1 off_ok+1] Σ[off_fit=33 off_missing=4 off_ok=29] open 0 | notes ['m4 offsets: usable 1 missing 0 (cap 0 iqr 0)']
+ 33 12-20 16:23 | KXGOLDD E p1 g[-] v0.185(hour,k168) L20 w20 s20 pv20 j0 x0/0/0 c0 | KXWTI p p0 g[-] v- L16 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD p p0 g[-] v- L8 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+1 off_ok+1] Σ[off_fit=34 off_missing=4 off_ok=30] open 0 | notes ['m4 offsets: usable 1 missing 0 (cap 0 iqr 0)']
+ 34 12-20 16:53 | KXGOLDD E p1 g[-] v0.185(hour,k168) L20 w20 s20 pv20 j0 x0/0/0 c0 | KXWTI p p0 g[-] v- L16 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD p p0 g[-] v- L8 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+1 off_ok+1] Σ[off_fit=35 off_missing=4 off_ok=31] open 0 | notes ['m4 offsets: usable 1 missing 0 (cap 0 iqr 0)']
+ 35 12-20 17:23 | KXGOLDD E p1 g[-] v0.185(hour,k168) L20 w20 s20 pv20 j0 x0/0/0 c0 | KXWTI p p0 g[-] v- L16 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD p p0 g[-] v- L8 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+1 off_ok+1] Σ[off_fit=36 off_missing=4 off_ok=32] open 0 | notes ['m4 offsets: usable 1 missing 0 (cap 0 iqr 0)']
+ 36 12-20 17:55 | KXGOLDD E p1 g[-] v0.185(hour,k168) L20 w20 s20 pv20 j0 x0/0/0 c0 | KXWTI p p0 g[-] v- L16 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD p p0 g[-] v- L8 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+1 off_ok+1] Σ[off_fit=37 off_missing=4 off_ok=33] open 0 | notes ['m4 offsets: usable 1 missing 0 (cap 0 iqr 0)']
+ 37 12-20 18:25 | KXGOLDD E p1 g[-] v0.185(hour,k168) L20 w20 s20 pv20 j0 x0/0/0 c0 | KXWTI p p0 g[-] v- L16 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD p p0 g[-] v- L9 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+1 off_ok+1] Σ[off_fit=38 off_missing=4 off_ok=34] open 0 | notes ['m4 offsets: usable 1 missing 0 (cap 0 iqr 0)']
+ 38 12-20 18:56 | KXGOLDD E p1 g[-] v0.185(hour,k168) L20 w20 s20 pv20 j0 x0/0/0 c0 | KXWTI p p0 g[-] v- L16 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD p p0 g[-] v- L10 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+1 off_ok+1] Σ[off_fit=39 off_missing=4 off_ok=35] open 0 | notes ['m4 offsets: usable 1 missing 0 (cap 0 iqr 0)']
+ 39 12-20 19:26 | KXGOLDD E p1 g[-] v0.185(hour,k168) L20 w20 s20 pv20 j0 x0/0/0 c0 | KXWTI p p0 g[-] v- L16 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD p p0 g[-] v- L9 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+1 off_ok+1] Σ[off_fit=40 off_missing=4 off_ok=36] open 0 | notes ['m4 offsets: usable 1 missing 0 (cap 0 iqr 0)']
+ 40 12-20 19:56 | KXGOLDD E p1 g[-] v0.185(hour,k168) L20 w20 s20 pv20 j0 x0/0/0 c0 | KXWTI p p0 g[-] v- L15 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD p p0 g[-] v- L9 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+1 off_ok+1] Σ[off_fit=41 off_missing=4 off_ok=37] open 0 | notes ['m4 offsets: usable 1 missing 0 (cap 0 iqr 0)']
+ 41 12-20 20:26 | KXGOLDD E p1 g[-] v0.185(hour,k168) L20 w20 s20 pv20 j0 x0/0/0 c0 | KXWTI p p0 g[-] v- L15 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD p p0 g[-] v- L9 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+1 off_ok+1] Σ[off_fit=42 off_missing=4 off_ok=38] open 0 | notes ['m4 offsets: usable 1 missing 0 (cap 0 iqr 0)']
+ 42 12-20 20:57 | KXGOLDD E p1 g[-] v0.185(hour,k168) L21 w21 s21 pv20 j0 x0/0/0 c0 | KXWTI p p0 g[-] v- L14 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD p p0 g[-] v- L9 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+1 off_ok+1] Σ[off_fit=43 off_missing=4 off_ok=39] open 0 | notes ['m4 offsets: usable 1 missing 0 (cap 0 iqr 0)']
+ 43 12-20 21:28 | KXGOLDD E p1 g[-] v0.185(hour,k168) L21 w21 s21 pv21 j0 x0/0/0 c0 | KXWTI p p0 g[-] v- L14 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD p p0 g[-] v- L9 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+1 off_ok+1] Σ[off_fit=44 off_missing=4 off_ok=40] open 0 | notes ['m4 offsets: usable 1 missing 0 (cap 0 iqr 0)']
+ 44 12-20 21:58 | KXGOLDD E p1 g[-] v0.185(hour,k168) L21 w21 s21 pv21 j0 x0/0/0 c0 | KXWTI p p0 g[-] v- L14 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD p p0 g[-] v- L9 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+1 off_ok+1] Σ[off_fit=45 off_missing=4 off_ok=41] open 0 | notes ['m4 offsets: usable 1 missing 0 (cap 0 iqr 0)']
+ 45 12-20 22:29 | KXGOLDD E p1 g[-] v0.185(hour,k168) L20 w20 s20 pv20 j0 x0/0/0 c0 | KXWTI p p0 g[-] v- L14 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD p p0 g[-] v- L9 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+1 off_ok+1] Σ[off_fit=46 off_missing=4 off_ok=42] open 0 | notes ['m4 offsets: usable 1 missing 0 (cap 0 iqr 0)']
+ 46 12-20 22:59 | KXGOLDD E p1 g[-] v0.185(hour,k168) L21 w21 s21 pv21 j0 x0/0/0 c0 | KXWTI g p1 g[perp r] v0.354(hour,k161) L14 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD g p1 g[perp r] v0.340(hour,k161) L8 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[gate_ticks+2 off_fit+1 off_missing+2 off_ok+1 off_reopen+2] Σ[gate_ticks=2 off_fit=47 off_missing=6 off_ok=43 off_reopen=2] open 0 | notes ['m4 offsets: usable 1 missing 2 (cap 0 iqr 0)']
+ 47 12-20 23:30 | KXGOLDD J p1 g[-] v0.185(hour,k168) L19 w19 s19 pv19 j9 x9/0/0 c0 | KXWTI g p1 g[perp r] v0.354(hour,k161) L19 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD g p1 g[perp r] v0.340(hour,k161) L10 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[gate_ticks+2 off_fit+1 off_missing+2 off_ok+1 off_reopen+2] Σ[gate_ticks=4 off_fit=48 off_missing=8 off_ok=44 off_reopen=4] open 0 | notes ['m4 offsets: usable 1 missing 2 (cap 0 iqr 0)']
+ 48 12-21 00:01 | KXGOLDD J p1 g[-] v0.186(hour,k168) L18 w18 s18 pv18 j11 x10/1/0 c0 | KXWTI o p1 g[off:n] v0.355(hour,k160) L30 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD o p1 g[off:n] v0.341(hour,k160) L11 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+3 off_missing+2 off_ok+1] Σ[gate_ticks=4 off_fit=51 off_missing=10 off_ok=45 off_reopen=4] open 0 | notes ['m4 offsets: usable 1 missing 2 (cap 0 iqr 0)']
+ 49 12-21 00:32 | KXGOLDD J p1 g[-] v0.186(hour,k168) L18 w18 s18 pv17 j11 x11/0/0 c0 | KXWTI o p1 g[off:n] v0.355(hour,k160) L29 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD o p1 g[off:n] v0.341(hour,k160) L11 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+3 off_missing+2 off_ok+1] Σ[gate_ticks=4 off_fit=54 off_missing=12 off_ok=46 off_reopen=4] open 0 | notes ['m4 offsets: usable 1 missing 2 (cap 0 iqr 0)']
+ 50 12-21 01:03 | KXGOLDD J p1 g[-] v0.186(hour,k168) L19 w19 s19 pv19 j8 x8/0/0 c0 | KXWTI o p1 g[off:n] v0.365(hour,k159) L29 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD o p1 g[off:n] v0.350(hour,k159) L14 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+3 off_missing+2 off_ok+1] Σ[gate_ticks=4 off_fit=57 off_missing=14 off_ok=47 off_reopen=4] open 0 | notes ['m4 offsets: usable 1 missing 2 (cap 0 iqr 0)']
+ 51 12-21 01:50 | KXGOLDD J p1 g[-] v0.186(hour,k168) L20 w20 s20 pv18 j5 x5/0/0 c0 | KXWTI o p1 g[off:n] v0.365(hour,k159) L22 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD o p1 g[off:n] v0.350(hour,k159) L13 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+3 off_missing+2 off_ok+1] Σ[gate_ticks=4 off_fit=60 off_missing=16 off_ok=48 off_reopen=4] open 0 | notes ['m4 offsets: usable 1 missing 2 (cap 0 iqr 0)']
+ 52 12-21 02:20 | KXGOLDD J p1 g[-] v0.190(hour,k168) L19 w19 s19 pv19 j12 x12/0/0 c0 | KXWTI E p1 g[-] v0.365(hour,k159) L22 w12 s12 pv12 j0 x0/0/0 c0 | KXBRENTD E p1 g[-] v0.350(hour,k159) L13 w13 s13 pv11 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+3 off_ok+3] Σ[gate_ticks=4 off_fit=63 off_missing=16 off_ok=51 off_reopen=4] open 0 | notes ['m4 offsets: usable 3 missing 0 (cap 0 iqr 0)']
+ 53 12-21 02:51 | KXGOLDD J p1 g[-] v0.190(hour,k168) L20 w20 s20 pv20 j13 x13/0/0 c0 | KXWTI E p1 g[-] v0.365(hour,k159) L20 w13 s13 pv12 j0 x0/0/0 c0 | KXBRENTD E p1 g[-] v0.350(hour,k159) L14 w14 s14 pv13 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+3 off_ok+3] Σ[gate_ticks=4 off_fit=66 off_missing=16 off_ok=54 off_reopen=4] open 0 | notes ['m4 offsets: usable 3 missing 0 (cap 0 iqr 0)']
+ 54 12-21 03:22 | KXGOLDD E p1 g[-] v0.190(hour,k168) L19 w19 s19 pv19 j0 x0/0/0 c0 | KXWTI J p1 g[-] v0.360(hour,k159) L18 w12 s12 pv12 j6 x6/0/0 c0 | KXBRENTD J p1 g[-] v0.349(hour,k159) L13 w13 s13 pv13 j5 x5/0/0 c0 | buys 0 | xstat Δ[off_fit+3 off_ok+3] Σ[gate_ticks=4 off_fit=69 off_missing=16 off_ok=57 off_reopen=4] open 0 | notes ['m4 offsets: usable 3 missing 0 (cap 0 iqr 0)']
+ 55 12-21 03:53 | KXGOLDD J p1 g[-] v0.190(hour,k168) L18 w18 s18 pv18 j8 x8/0/0 c0 | KXWTI J p1 g[-] v0.360(hour,k159) L20 w12 s12 pv12 j1 x1/0/0 c0 | KXBRENTD J p1 g[-] v0.349(hour,k159) L14 w14 s14 pv14 j4 x4/0/0 c0 | buys 0 | xstat Δ[off_fit+3 off_ok+3] Σ[gate_ticks=4 off_fit=72 off_missing=16 off_ok=60 off_reopen=4] open 0 | notes ['m4 offsets: usable 3 missing 0 (cap 0 iqr 0)']
+ 56 12-21 04:24 | KXGOLDD E p1 g[-] v0.188(hour,k168) L19 w19 s19 pv19 j0 x0/0/0 c0 | KXWTI J p1 g[-] v0.360(hour,k159) L20 w13 s13 pv13 j2 x2/0/0 c0 | KXBRENTD J p1 g[-] v0.349(hour,k159) L14 w14 s14 pv14 j2 x1/0/1 c0 | buys 0 | xstat Δ[off_fit+3 off_ok+3] Σ[gate_ticks=4 off_fit=75 off_missing=16 off_ok=63 off_reopen=4] open 0 | notes ['m4 offsets: usable 3 missing 0 (cap 0 iqr 0)']
+ 57 12-21 04:54 | KXGOLDD J p1 g[-] v0.188(hour,k168) L21 w21 s21 pv21 j12 x12/0/0 c0 | KXWTI E p1 g[-] v0.360(hour,k159) L30 w13 s13 pv13 j0 x0/0/0 c0 | KXBRENTD E p1 g[-] v0.349(hour,k159) L14 w14 s14 pv14 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+3 off_ok+3] Σ[gate_ticks=4 off_fit=78 off_missing=16 off_ok=66 off_reopen=4] open 0 | notes ['m4 offsets: usable 3 missing 0 (cap 0 iqr 0)']
+ 58 12-21 05:24 | KXGOLDD J p1 g[-] v0.188(hour,k168) L20 w20 s20 pv20 j8 x8/0/0 c0 | KXWTI E p1 g[-] v0.360(hour,k159) L29 w13 s13 pv13 j0 x0/0/0 c0 | KXBRENTD E p1 g[-] v0.346(hour,k159) L14 w14 s14 pv14 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+3 off_ok+3] Σ[gate_ticks=4 off_fit=81 off_missing=16 off_ok=69 off_reopen=4] open 0 | notes ['m4 offsets: usable 3 missing 0 (cap 0 iqr 0)']
+ 59 12-21 05:55 | KXGOLDD E p1 g[-] v0.188(hour,k168) L18 w18 s18 pv18 j0 x0/0/0 c0 | KXWTI J p1 g[-] v0.360(hour,k159) L22 w13 s13 pv12 j6 x6/0/0 c0 | KXBRENTD J p1 g[-] v0.346(hour,k159) L16 w16 s16 pv16 j7 x6/0/1 c0 | buys 0 | xstat Δ[off_fit+3 off_ok+3] Σ[gate_ticks=4 off_fit=84 off_missing=16 off_ok=72 off_reopen=4] open 0 | notes ['m4 offsets: usable 3 missing 0 (cap 0 iqr 0)']
+ 60 12-21 06:25 | KXGOLDD E p1 g[-] v0.188(hour,k168) L19 w19 s19 pv19 j0 x0/0/0 c0 | KXWTI J p1 g[-] v0.361(hour,k159) L23 w14 s14 pv14 j2 x2/0/0 c0 | KXBRENTD J p1 g[-] v0.347(hour,k159) L16 w16 s16 pv16 j2 x2/0/0 c0 | buys 0 | xstat Δ[off_fit+3 off_ok+3] Σ[gate_ticks=4 off_fit=87 off_missing=16 off_ok=75 off_reopen=4] open 0 | notes ['m4 offsets: usable 3 missing 0 (cap 0 iqr 0)']
+ 61 12-21 06:57 | KXGOLDD J p1 g[-] v0.188(hour,k168) L19 w19 s19 pv19 j2 x2/0/0 c0 | KXWTI E p1 g[-] v0.361(hour,k159) L26 w13 s13 pv13 j0 x0/0/0 c0 | KXBRENTD E p1 g[-] v0.347(hour,k159) L15 w15 s15 pv15 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+3 off_ok+3] Σ[gate_ticks=4 off_fit=90 off_missing=16 off_ok=78 off_reopen=4] open 0 | notes ['m4 offsets: usable 3 missing 0 (cap 0 iqr 0)']
+ 62 12-21 07:26 | KXGOLDD E p1 g[-] v0.188(hour,k168) L19 w19 s19 pv19 j0 x0/0/0 c0 | KXWTI J p1 g[-] v0.361(hour,k159) L26 w12 s12 pv12 j4 x1/0/3 c0 | KXBRENTD J p1 g[-] v0.347(hour,k159) L14 w14 s14 pv14 j5 x4/1/0 c0 | buys 0 | xstat Δ[off_fit+3 off_ok+3] Σ[gate_ticks=4 off_fit=93 off_missing=16 off_ok=81 off_reopen=4] open 0 | notes ['m4 offsets: usable 3 missing 0 (cap 0 iqr 0)']
+ 63 12-21 07:57 | KXGOLDD E p1 g[-] v0.188(hour,k168) L19 w19 s19 pv19 j0 x0/0/0 c0 | KXWTI E p1 g[-] v0.361(hour,k159) L30 w14 s14 pv13 j0 x0/0/0 c0 | KXBRENTD E p1 g[-] v0.347(hour,k159) L15 w15 s15 pv15 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+3 off_ok+3] Σ[gate_ticks=4 off_fit=96 off_missing=16 off_ok=84 off_reopen=4] open 0 | notes ['m4 offsets: usable 3 missing 0 (cap 0 iqr 0)']
+ 64 12-21 08:28 | KXGOLDD J p1 g[-] v0.188(hour,k168) L18 w18 s18 pv18 j9 x9/0/0 c0 | KXWTI J p1 g[-] v0.361(hour,k159) L27 w13 s13 pv13 j1 x1/0/0 c0 | KXBRENTD E p1 g[-] v0.347(hour,k159) L14 w14 s14 pv14 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+3 off_ok+3] Σ[gate_ticks=4 off_fit=99 off_missing=16 off_ok=87 off_reopen=4] open 0 | notes ['m4 offsets: usable 3 missing 0 (cap 0 iqr 0)']
+ 65 12-21 08:59 | KXGOLDD J p1 g[-] v0.188(hour,k168) L19 w19 s19 pv19 j2 x2/0/0 c0 | KXWTI E p1 g[-] v0.361(hour,k159) L25 w11 s11 pv11 j0 x0/0/0 c0 | KXBRENTD E p1 g[-] v0.347(hour,k159) L13 w13 s13 pv13 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+3 off_ok+3] Σ[gate_ticks=4 off_fit=102 off_missing=16 off_ok=90 off_reopen=4] open 0 | notes ['m4 offsets: usable 3 missing 0 (cap 0 iqr 0)']
+ 66 12-21 09:30 | KXGOLDD E p1 g[-] v0.188(hour,k168) L19 w19 s19 pv19 j0 x0/0/0 c0 | KXWTI J p1 g[-] v0.361(hour,k159) L25 w11 s11 pv11 j3 x3/0/0 c0 | KXBRENTD E p1 g[-] v0.347(hour,k159) L13 w13 s13 pv13 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+3 off_ok+3] Σ[gate_ticks=4 off_fit=105 off_missing=16 off_ok=93 off_reopen=4] open 0 | notes ['m4 offsets: usable 3 missing 0 (cap 0 iqr 0)']
+ 67 12-21 10:00 | KXGOLDD J p1 g[-] v0.188(hour,k168) L19 w19 s19 pv19 j6 x6/0/0 c0 | KXWTI J p1 g[-] v0.360(hour,k160) L24 w11 s11 pv11 j1 x0/0/1 c0 | KXBRENTD J p1 g[-] v0.346(hour,k159) L12 w12 s12 pv12 j1 x0/0/1 c0 | buys 0 | xstat Δ[off_fit+3 off_ok+3] Σ[gate_ticks=4 off_fit=108 off_missing=16 off_ok=96 off_reopen=4] open 0 | notes ['m4 offsets: usable 3 missing 0 (cap 0 iqr 0)']
+ 68 12-21 10:31 | KXGOLDD J p1 g[-] v0.188(hour,k168) L18 w18 s18 pv18 j4 x4/0/0 c0 | KXWTI J p1 g[-] v0.360(hour,k160) L24 w11 s11 pv11 j3 x3/0/0 c0 | KXBRENTD J p1 g[-] v0.346(hour,k159) L15 w12 s12 pv12 j4 x4/0/0 c0 | buys 0 | xstat Δ[off_fit+3 off_ok+3] Σ[gate_ticks=4 off_fit=111 off_missing=16 off_ok=99 off_reopen=4] open 0 | notes ['m4 offsets: usable 3 missing 0 (cap 0 iqr 0)']
+ 69 12-21 11:02 | KXGOLDD C p1 g[-] v0.187(hour,k168) L19 w18 s18 pv18 j1 x0/0/0 c1 | KXWTI J p1 g[-] v0.361(hour,k160) L24 w10 s10 pv10 j4 x4/0/0 c0 | KXBRENTD J p1 g[-] v0.347(hour,k159) L16 w11 s11 pv11 j7 x7/0/0 c0 | buys 1 | xstat Δ[off_fit+3 off_ok+3] Σ[gate_ticks=4 off_fit=114 off_missing=16 off_ok=102 off_reopen=4] open 1 | notes ['m4 offsets: usable 3 missing 0 (cap 0 iqr 0)']
+ 70 12-21 11:32 | KXGOLDD J p1 g[-] v0.187(hour,k168) L18 w17 s17 pv16 j2 x2/0/0 c0 | KXWTI J p1 g[-] v0.361(hour,k160) L24 w10 s10 pv10 j3 x1/0/2 c0 | KXBRENTD E p1 g[-] v0.347(hour,k159) L16 w11 s11 pv11 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+3 off_ok+3 taker+1] Σ[gate_ticks=4 off_fit=117 off_missing=16 off_ok=105 off_reopen=4 taker=1] open 1 | notes ['m4 offsets: usable 3 missing 0 (cap 0 iqr 0)']
+ 71 12-21 12:03 | KXGOLDD J p1 g[-] v0.188(hour,k168) L21 w18 s18 pv18 j8 x8/0/0 c0 | KXWTI E p1 g[-] v0.360(hour,k160) L23 w10 s10 pv10 j0 x0/0/0 c0 | KXBRENTD E p1 g[-] v0.347(hour,k160) L17 w11 s11 pv11 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+3 off_ok+3] Σ[gate_ticks=4 off_fit=120 off_missing=16 off_ok=108 off_reopen=4 taker=1] open 0 | notes ['m4 offsets: usable 3 missing 0 (cap 0 iqr 0)']
+ 72 12-21 12:34 | KXGOLDD E p1 g[-] v0.188(hour,k168) L21 w18 s18 pv18 j0 x0/0/0 c0 | KXWTI J p1 g[-] v0.360(hour,k160) L23 w10 s10 pv10 j3 x3/0/0 c0 | KXBRENTD J p1 g[-] v0.347(hour,k160) L17 w11 s11 pv11 j3 x2/0/1 c0 | buys 0 | xstat Δ[off_fit+3 off_ok+3] Σ[gate_ticks=4 off_fit=123 off_missing=16 off_ok=111 off_reopen=4 taker=1] open 0 | notes ['m4 offsets: usable 3 missing 0 (cap 0 iqr 0)']
+ 73 12-21 13:05 | KXGOLDD J p1 g[-] v0.187(hour,k168) L21 w18 s18 pv18 j5 x5/0/0 c0 | KXWTI J p1 g[-] v0.360(hour,k160) L21 w10 s10 pv10 j3 x3/0/0 c0 | KXBRENTD J p1 g[-] v0.348(hour,k160) L18 w11 s11 pv11 j7 x7/0/0 c0 | buys 0 | xstat Δ[off_fit+3 off_ok+3] Σ[gate_ticks=4 off_fit=126 off_missing=16 off_ok=114 off_reopen=4 taker=1] open 0 | notes ['m4 offsets: usable 3 missing 0 (cap 0 iqr 0)']
+ 74 12-21 13:35 | KXGOLDD C p1 g[-] v0.187(hour,k168) L20 w17 s17 pv17 j6 x2/1/2 c1 | KXWTI E p1 g[-] v0.360(hour,k160) L22 w9 s9 pv9 j0 x0/0/0 c0 | KXBRENTD J p1 g[-] v0.348(hour,k160) L22 w11 s11 pv11 j1 x1/0/0 c0 | buys 1 | xstat Δ[off_fit+3 off_ok+3] Σ[gate_ticks=4 off_fit=129 off_missing=16 off_ok=117 off_reopen=4 taker=1] open 1 | notes ['m4 offsets: usable 3 missing 0 (cap 0 iqr 0)']
+ 75 12-21 14:05 | KXGOLDD J p1 g[-] v0.187(hour,k168) L19 w16 s16 pv15 j8 x8/0/0 c0 | KXWTI C p1 g[-] v0.361(hour,k160) L24 w10 s10 pv10 j5 x2/0/2 c1 | KXBRENTD J p1 g[-] v0.347(hour,k160) L24 w11 s11 pv11 j4 x2/0/2 c0 | buys 1 | xstat Δ[off_fit+3 off_ok+3] Σ[gate_ticks=4 off_fit=132 off_missing=16 off_ok=120 off_reopen=4 taker=1] open 2 | notes ['m4 offsets: usable 3 missing 0 (cap 0 iqr 0)']
+ 76 12-21 14:36 | KXGOLDD E p1 g[-] v0.187(hour,k168) L20 w15 s15 pv14 j0 x0/0/0 c0 | KXWTI J p1 g[-] v0.361(hour,k160) L23 w9 s9 pv9 j4 x4/0/0 c0 | KXBRENTD J p1 g[-] v0.347(hour,k160) L23 w10 s10 pv10 j2 x2/0/0 c0 | buys 0 | xstat Δ[off_fit+3 off_ok+3] Σ[gate_ticks=4 off_fit=135 off_missing=16 off_ok=123 off_reopen=4 taker=1] open 1 | notes ['m4 offsets: usable 3 missing 0 (cap 0 iqr 0)']
+ 77 12-21 15:07 | KXGOLDD J p1 g[-] v0.186(hour,k168) L20 w15 s15 pv14 j6 x6/0/0 c0 | KXWTI C p1 g[-] v0.361(hour,k160) L20 w9 s9 pv9 j4 x0/0/2 c2 | KXBRENTD C p1 g[-] v0.348(hour,k160) L21 w8 s8 pv8 j3 x1/0/0 c2 | buys 3 | xstat Δ[off_fit+3 off_ok+3 taker+1] Σ[gate_ticks=4 off_fit=138 off_missing=16 off_ok=126 off_reopen=4 taker=2] open 4 | notes ['m4 offsets: usable 3 missing 0 (cap 0 iqr 0)']
+ 78 12-21 15:37 | KXGOLDD J p1 g[-] v0.186(hour,k168) L19 w14 s14 pv14 j2 x0/0/2 c0 | KXWTI J p1 g[-] v0.361(hour,k160) L20 w8 s8 pv7 j2 x2/0/0 c0 | KXBRENTD J p1 g[-] v0.348(hour,k160) L21 w8 s8 pv7 j2 x2/0/0 c0 | buys 0 | xstat Δ[off_fit+3 off_ok+3 passive+1] Σ[gate_ticks=4 off_fit=141 off_missing=16 off_ok=129 off_reopen=4 passive=1 taker=2] open 2 | notes ['m4 offsets: usable 3 missing 0 (cap 0 iqr 0)']
+ 79 12-21 16:08 | KXGOLDD J p1 g[-] v0.185(hour,k168) L19 w19 s19 pv19 j8 x8/0/0 c0 | KXWTI J p1 g[-] v0.362(hour,k160) L21 w7 s7 pv6 j3 x3/0/0 c0 | KXBRENTD J p1 g[-] v0.348(hour,k160) L21 w21 s21 pv20 j5 x5/0/0 c0 | buys 0 | xstat Δ[off_fit+3 off_ok+3 reissue+1 taker+1] Σ[gate_ticks=4 off_fit=144 off_missing=16 off_ok=132 off_reopen=4 passive=1 reissue=1 taker=3] open 2 | notes ['re-issue exit EC2117-T89:N x1 (try 2, reverted)', 'm4 offsets: usable 3 missing 0 (cap 0 iqr 0)']
+ 80 12-21 16:39 | KXGOLDD J p1 g[-] v0.185(hour,k168) L19 w19 s19 pv18 j2 x2/0/0 c0 | KXWTI J p1 g[-] v0.362(hour,k160) L19 w6 s6 pv6 j5 x5/0/0 c0 | KXBRENTD J p1 g[-] v0.348(hour,k160) L20 w20 s20 pv20 j16 x16/0/0 c0 | buys 0 | xstat Δ[off_fit+3 off_ok+3] Σ[gate_ticks=4 off_fit=147 off_missing=16 off_ok=135 off_reopen=4 passive=1 reissue=1 taker=3] open 0 | notes ['m4 offsets: usable 3 missing 0 (cap 0 iqr 0)']
+ 81 12-21 17:10 | KXGOLDD J p1 g[-] v0.183(hour,k168) L17 w17 s17 pv17 j6 x5/1/0 c0 | KXWTI E p1 g[-] v0.362(hour,k160) L16 w6 s6 pv6 j0 x0/0/0 c0 | KXBRENTD C p1 g[-] v0.348(hour,k160) L20 w20 s20 pv20 j2 x0/0/0 c2 | buys 2 | xstat Δ[off_fit+3 off_ok+3] Σ[gate_ticks=4 off_fit=150 off_missing=16 off_ok=138 off_reopen=4 passive=1 reissue=1 taker=3] open 2 | notes ['m4 offsets: usable 3 missing 0 (cap 0 iqr 0)']
+ 82 12-21 17:40 | KXGOLDD J p1 g[-] v0.183(hour,k168) L15 w15 s15 pv15 j2 x1/0/1 c0 | KXWTI o p1 g[off:iq] v0.362(hour,k160) L16 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD C p1 g[-] v0.348(hour,k160) L19 w19 s19 pv19 j2 x1/0/0 c1 | buys 1 | xstat Δ[off_fit+3 off_iqr+1 off_missing+1 off_ok+2] Σ[gate_ticks=4 off_fit=153 off_iqr=1 off_missing=17 off_ok=140 off_reopen=4 passive=1 reissue=1 taker=3] open 1 | notes ['m4 offsets: usable 2 missing 1 (cap 0 iqr 1)']
+ 83 12-21 18:11 | KXGOLDD J p1 g[-] v0.183(hour,k168) L16 w16 s16 pv15 j7 x7/0/0 c0 | KXWTI o p1 g[off:iq] v0.362(hour,k160) L16 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD E p1 g[-] v0.348(hour,k160) L18 w18 s18 pv18 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+2 off_iqr+1 off_missing+1 off_nofit+1 off_ok+2] Σ[gate_ticks=4 off_fit=155 off_iqr=2 off_missing=18 off_nofit=1 off_ok=142 off_reopen=4 passive=1 reissue=1 taker=3] open 0 | notes ['m4 offsets: usable 2 missing 1 (cap 0 iqr 1)']
+ 84 12-21 18:42 | KXGOLDD J p1 g[-] v0.183(hour,k168) L16 w16 s15 pv14 j4 x4/0/0 c0 | KXWTI o p1 g[off:iq] v0.362(hour,k160) L15 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD C p1 g[-] v0.348(hour,k160) L18 w18 s18 pv18 j11 x9/1/0 c1 | buys 1 | xstat Δ[off_fit+1 off_iqr+1 off_missing+1 off_nofit+2 off_ok+2] Σ[gate_ticks=4 off_fit=156 off_iqr=3 off_missing=19 off_nofit=3 off_ok=144 off_reopen=4 passive=1 reissue=1 taker=3] open 1 | notes ['m4 offsets: usable 2 missing 1 (cap 0 iqr 1)']
+ 85 12-21 19:12 | KXGOLDD J p1 g[-] v0.182(hour,k168) L15 w15 s15 pv15 j1 x0/1/0 c0 | KXWTI o p1 g[off:iq] v0.362(hour,k160) L15 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD J p1 g[-] v0.348(hour,k160) L17 w17 s17 pv17 j1 x1/0/0 c0 | buys 0 | xstat Δ[off_fit+1 off_iqr+1 off_missing+1 off_nofit+2 off_ok+2] Σ[gate_ticks=4 off_fit=157 off_iqr=4 off_missing=20 off_nofit=5 off_ok=146 off_reopen=4 passive=1 reissue=1 taker=3] open 0 | notes ['m4 offsets: usable 2 missing 1 (cap 0 iqr 1)']
+ 86 12-21 19:43 | KXGOLDD J p1 g[-] v0.182(hour,k168) L15 w15 s15 pv15 j2 x2/0/0 c0 | KXWTI C p1 g[-] v0.362(hour,k160) L15 w15 s15 pv15 j4 x1/1/0 c2 | KXBRENTD J p1 g[-] v0.348(hour,k160) L17 w17 s17 pv17 j2 x1/0/1 c0 | buys 2 | xstat Δ[off_nofit+3 off_ok+3] Σ[gate_ticks=4 off_fit=157 off_iqr=4 off_missing=20 off_nofit=8 off_ok=149 off_reopen=4 passive=1 reissue=1 taker=3] open 2 | notes ['m4 offsets: usable 3 missing 0 (cap 0 iqr 0)']
+ 87 12-21 20:14 | KXGOLDD J p1 g[-] v0.182(hour,k168) L13 w13 s13 pv13 j3 x3/0/0 c0 | KXWTI E p1 g[-] v0.361(hour,k161) L15 w15 s15 pv13 j0 x0/0/0 c0 | KXBRENTD J p1 g[-] v0.349(hour,k160) L15 w15 s15 pv15 j1 x1/0/0 c0 | buys 0 | xstat Δ[off_nofit+3 off_ok+3] Σ[gate_ticks=4 off_fit=157 off_iqr=4 off_missing=20 off_nofit=11 off_ok=152 off_reopen=4 passive=1 reissue=1 taker=3] open 1 | notes ['m4 offsets: usable 3 missing 0 (cap 0 iqr 0)']
+ 88 12-21 20:44 | KXGOLDD J p1 g[-] v0.182(hour,k168) L13 w13 s13 pv13 j2 x2/0/0 c0 | KXWTI J p1 g[-] v0.361(hour,k161) L14 w14 s14 pv12 j3 x3/0/0 c0 | KXBRENTD C p1 g[-] v0.349(hour,k160) L15 w15 s15 pv15 j2 x1/0/0 c1 | buys 1 | xstat Δ[off_nofit+3 off_ok+3] Σ[gate_ticks=4 off_fit=157 off_iqr=4 off_missing=20 off_nofit=14 off_ok=155 off_reopen=4 passive=1 reissue=1 taker=3] open 2 | notes ['m4 offsets: usable 3 missing 0 (cap 0 iqr 0)']
+ 89 12-21 21:16 | KXGOLDD J p1 g[-] v0.182(hour,k168) L12 w12 s12 pv11 j2 x1/1/0 c0 | KXWTI E p1 g[-] v0.361(hour,k161) L13 w13 s13 pv11 j0 x0/0/0 c0 | KXBRENTD C p1 g[-] v0.348(hour,k161) L14 w14 s14 pv14 j1 x0/0/0 c1 | buys 1 | xstat Δ[off_nofit+3 off_ok+3] Σ[gate_ticks=4 off_fit=157 off_iqr=4 off_missing=20 off_nofit=17 off_ok=158 off_reopen=4 passive=1 reissue=1 taker=3] open 2 | notes ['m4 offsets: usable 3 missing 0 (cap 0 iqr 0)']
+ 90 12-21 21:47 | KXGOLDD E p1 g[-] v0.182(hour,k168) L10 w9 s9 pv9 j0 x0/0/0 c0 | KXWTI E p1 g[-] v0.361(hour,k161) L11 w11 s11 pv10 j0 x0/0/0 c0 | KXBRENTD E p1 g[-] v0.348(hour,k161) L14 w12 s12 pv12 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_nofit+3 off_ok+3] Σ[gate_ticks=4 off_fit=157 off_iqr=4 off_missing=20 off_nofit=20 off_ok=161 off_reopen=4 passive=1 reissue=1 taker=3] open 1 | notes ['m4 offsets: usable 3 missing 0 (cap 0 iqr 0)']
+ 91 12-21 22:17 | KXGOLDD g p1 g[series] v0.182(hour,k168) L11 w0 s0 pv0 j0 x0/0/0 c0 | KXWTI p p0 g[-] v- L11 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD p p0 g[-] v- L12 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[gate_ticks+1 off_fit+1 off_ok+1] Σ[gate_ticks=5 off_fit=158 off_iqr=4 off_missing=20 off_nofit=20 off_ok=162 off_reopen=4 passive=1 reissue=1 taker=3] open 1 | notes ['m4 offsets: usable 1 missing 0 (cap 0 iqr 0)']
+ 92 12-21 22:49 | KXGOLDD g p1 g[series] v0.182(hour,k168) L14 w0 s0 pv0 j0 x0/0/0 c0 | KXWTI p p0 g[-] v- L10 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD p p0 g[-] v- L12 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[gate_ticks+1 off_fit+1 off_ok+1 taker+1] Σ[gate_ticks=6 off_fit=159 off_iqr=4 off_missing=20 off_nofit=20 off_ok=163 off_reopen=4 passive=1 reissue=1 taker=4] open 1 | notes ['m4 offsets: usable 1 missing 0 (cap 0 iqr 0)']
+ 93 12-21 23:20 | KXGOLDD J p1 g[-] v0.182(hour,k168) L15 w15 s15 pv14 j4 x4/0/0 c0 | KXWTI g p1 g[perp r] v0.361(hour,k161) L11 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD g p1 g[perp r] v0.348(hour,k161) L12 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[gate_ticks+2 off_fit+1 off_missing+2 off_ok+1 off_reopen+2 reissue+1] Σ[gate_ticks=8 off_fit=160 off_iqr=4 off_missing=22 off_nofit=20 off_ok=164 off_reopen=6 passive=1 reissue=2 taker=4] open 1 | notes ['re-issue exit 118-T81.49:N x14 (try 2, horizon)', 'm4 offsets: usable 1 missing 2 (cap 0 iqr 0)']
+ 94 12-21 23:50 | KXGOLDD E p1 g[-] v0.182(hour,k168) L17 w17 s17 pv15 j0 x0/0/0 c0 | KXWTI g p1 g[series] v0.361(hour,k161) L10 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD g p1 g[perp r] v0.348(hour,k161) L12 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[gate_ticks+2 off_fit+2 off_missing+2 off_ok+1 off_reopen+1] Σ[gate_ticks=10 off_fit=162 off_iqr=4 off_missing=24 off_nofit=20 off_ok=165 off_reopen=7 passive=1 reissue=2 taker=4] open 0 | notes ['m4 offsets: usable 1 missing 2 (cap 0 iqr 0)']
+ 95 12-22 00:21 | KXGOLDD J p1 g[-] v0.182(hour,k168) L17 w17 s17 pv17 j1 x1/0/0 c0 | KXWTI g p1 g[series] v0.361(hour,k161) L11 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD o p1 g[off:n] v0.348(hour,k161) L12 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[gate_ticks+1 off_fit+3 off_missing+2 off_ok+1] Σ[gate_ticks=11 off_fit=165 off_iqr=4 off_missing=26 off_nofit=20 off_ok=166 off_reopen=7 passive=1 reissue=2 taker=4] open 0 | notes ['m4 offsets: usable 1 missing 2 (cap 0 iqr 0)']
+ 96 12-22 00:52 | KXGOLDD J p1 g[-] v0.182(hour,k168) L17 w17 s17 pv17 j8 x8/0/0 c0 | KXWTI o p1 g[off:n] v0.361(hour,k161) L11 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD o p1 g[off:n] v0.348(hour,k161) L12 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+3 off_missing+2 off_ok+1] Σ[gate_ticks=11 off_fit=168 off_iqr=4 off_missing=28 off_nofit=20 off_ok=167 off_reopen=7 passive=1 reissue=2 taker=4] open 0 | notes ['m4 offsets: usable 1 missing 2 (cap 0 iqr 0)']
+ 97 12-22 01:23 | KXGOLDD J p1 g[-] v0.183(hour,k168) L17 w17 s17 pv17 j6 x6/0/0 c0 | KXWTI o p1 g[off:n] v0.361(hour,k160) L11 w0 s0 pv0 j0 x0/0/0 c0 | KXBRENTD o p1 g[off:n] v0.348(hour,k160) L13 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+3 off_missing+2 off_ok+1] Σ[gate_ticks=11 off_fit=171 off_iqr=4 off_missing=30 off_nofit=20 off_ok=168 off_reopen=7 passive=1 reissue=2 taker=4] open 0 | notes ['m4 offsets: usable 1 missing 2 (cap 0 iqr 0)']
+ 98 12-22 01:54 | KXGOLDD J p1 g[-] v0.183(hour,k168) L18 w18 s18 pv17 j8 x8/0/0 c0 | KXWTI J p1 g[-] v0.361(hour,k160) L14 w12 s12 pv12 j7 x7/0/0 c0 | KXBRENTD o p1 g[off:n] v0.348(hour,k160) L13 w0 s0 pv0 j0 x0/0/0 c0 | buys 0 | xstat Δ[off_fit+3 off_missing+1 off_ok+2] Σ[gate_ticks=11 off_fit=174 off_iqr=4 off_missing=31 off_nofit=20 off_ok=170 off_reopen=7 passive=1 reissue=2 taker=4] open 0 | notes ['m4 offsets: usable 2 missing 1 (cap 0 iqr 0)']
+
+-- B2. funnel sums by series and UTC day (rung-frames: one count per listed rung per frame; links in the bot's order; 'jump' = |jump| >= jump_min events that reached that link; *_fail = jump events that died at that link; fair_pass_ignoring_gates = jump events whose fair tests pass even if a calendar/window/spread/held gate had barred them)
+series day           frames       listed       win_ok       spr_ok      prev_ok         jump     exc_fail    band_fail  margin_fail     ask_fail    tape_fail         cand fair_pass_ig   buys
+KXBRENTD 12-19            1            9            0            0            0            0            0            0            0            0            0            0            0      0
+KXBRENTD 12-20           47          453            0            0            0            0            0            0            0            0            0            0            0      0
+KXBRENTD 12-21           47          739          545          545          540          102           85            2            7            0            0            8            8      7
+KXBRENTD 12-22            4           50            0            0            0            0            0            0            0            0            0            0            0      0
+KXBRENTD ALL             99         1251          545          545          540          102           85            2            7            0            0            8            8      7
+KXGOLDD 12-19             1           17            0            0            0            0            0            0            0            0            0            0            0      0
+KXGOLDD 12-20            47          884          303          303          302            9            9            0            0            0            0            0            0      0
+KXGOLDD 12-21            47          833          775          774          760          192          180            5            5            0            0            2            3      2
+KXGOLDD 12-22             4           69           69           69           68           23           23            0            0            0            0            0            0      0
+KXGOLDD ALL              99         1803         1147         1146         1130          224          212            5            5            0            0            2            3      2
+KXWTI 12-19               1           15            0            0            0            0            0            0            0            0            0            0            0      0
+KXWTI 12-20              47          687            0            0            0            0            0            0            0            0            0            0            0      0
+KXWTI 12-21              47          973          393          393          381           72           56            1           10            0            0            5            6      5
+KXWTI 12-22               4           47           12           12           12            7            7            0            0            0            0            0            0      0
+KXWTI ALL                99         1722          405          405          393           79           63            1           10            0            0            5            6      5
+RECONCILIATION shadow candidates 15 vs buy orders the bot placed 14; frames where they differ: 1 [('12-21 15:07', 4, 3, 'explained: max_open reached')] (candidates > buys is expected when max_open stops the bot's loop early; anything marked UNEXPLAINED means the shadow chain no longer mirrors the strategy)
+vol source at perp-open frames: [(('KXBRENTD', 'hourly'), 51), (('KXGOLDD', 'hourly'), 99), (('KXWTI', 'hourly'), 51)]
+
+===== B3. every jump event (|one-frame mid move| >= jump_min with a previous frame within 90 min), what killed it =====
+581 events; by series and killer: [(('KXBRENTD', 'PASS'), 8), (('KXBRENTD', 'band'), 2), (('KXBRENTD', 'calendar: perp reopen'), 12), (('KXBRENTD', 'excess below jump_min / wrong sign'), 85), (('KXBRENTD', 'held'), 2), (('KXBRENTD', 'margin'), 7), (('KXBRENTD', 'offset gate'), 25), (('KXBRENTD', 'window'), 22), (('KXGOLDD', 'PASS'), 2), (('KXGOLDD', 'band'), 5), (('KXGOLDD', 'excess below jump_min / wrong sign'), 212), (('KXGOLDD', 'held'), 3), (('KXGOLDD', 'margin'), 5), (('KXGOLDD', 'window'), 7), (('KXWTI', 'PASS'), 5), (('KXWTI', 'band'), 1), (('KXWTI', 'calendar: perp reopen'), 14), (('KXWTI', 'excess below jump_min / wrong sign'), 63), (('KXWTI', 'held'), 2), (('KXWTI', 'margin'), 10), (('KXWTI', 'offset gate'), 38), (('KXWTI', 'perp closed'), 1), (('KXWTI', 'window'), 50)]
+   12-20 03:09 KXGOLDD-26DEC2117-T3658 jump -4.0c (mid 0.525->0.485, 30 min, 42.8 h to close, spread 3c) excess +0.2c explained -4.2c f_now 0.466 -> window
+   12-20 03:09 KXGOLDD-26DEC2117-T3648 jump -4.0c (mid 0.605->0.565, 30 min, 42.8 h to close, spread 3c) excess +0.1c explained -4.1c f_now 0.550 -> window
+   12-20 03:09 KXGOLDD-26DEC2117-T3668 jump -4.5c (mid 0.435->0.390, 30 min, 42.8 h to close, spread 4c) excess -0.4c explained -4.1c f_now 0.383 -> window
+   12-20 03:09 KXGOLDD-26DEC2117-T3628 jump -5.5c (mid 0.775->0.720, 30 min, 42.8 h to close, spread 2c) excess -2.1c explained -3.4c f_now 0.709 -> window
+   12-20 03:09 KXGOLDD-26DEC2117-T3678 jump -4.0c (mid 0.335->0.295, 30 min, 42.8 h to close, spread 1c) excess -0.1c explained -3.9c f_now 0.306 -> window
+   12-20 03:09 KXGOLDD-26DEC2117-T3638 jump -5.0c (mid 0.690->0.640, 30 min, 42.8 h to close, spread 4c) excess -1.2c explained -3.8c f_now 0.632 -> window
+   12-20 21:58 KXWTI-26DEC2118-T80.49 jump -6.5c (mid 0.685->0.620, 30 min, 25.5 h to close, spread 2c) -> perp closed
+   12-20 22:59 KXWTI-26DEC2118-T81.49 jump +9.0c (mid 0.285->0.375, 30 min, 24.5 h to close, spread 11c) -> calendar: perp reopen
+   12-20 22:59 KXWTI-26DEC2218-T81.49 jump +5.0c (mid 0.360->0.410, 30 min, 48.5 h to close, spread 52c) -> calendar: perp reopen
+   12-20 22:59 KXWTI-26DEC2218-T79.99 jump -7.5c (mid 0.670->0.595, 30 min, 48.5 h to close, spread 61c) -> calendar: perp reopen
+   12-20 22:59 KXWTI-26DEC2218-T79.49 jump -12.5c (mid 0.760->0.635, 30 min, 48.5 h to close, spread 63c) -> calendar: perp reopen
+   12-20 22:59 KXBRENTD-26DEC2117-T89 jump +10.0c (mid 0.185->0.285, 30 min, 23.0 h to close, spread 9c) -> calendar: perp reopen
+   12-20 22:59 KXBRENTD-26DEC2117-T88.50 jump +8.0c (mid 0.305->0.385, 30 min, 23.0 h to close, spread 13c) -> calendar: perp reopen
+   12-20 22:59 KXBRENTD-26DEC2117-T86.50 jump -5.5c (mid 0.840->0.785, 30 min, 23.0 h to close, spread 15c) -> calendar: perp reopen
+   12-20 23:30 KXGOLDD-26DEC2117-T3648 jump +9.0c (mid 0.585->0.675, 31 min, 22.5 h to close, spread 1c) excess -2.1c explained +11.1c f_now 0.717 -> excess below jump_min / wrong sign
+   12-20 23:30 KXGOLDD-26DEC2117-T3658 jump +9.5c (mid 0.515->0.610, 31 min, 22.5 h to close, spread 2c) excess -2.4c explained +11.9c f_now 0.611 -> excess below jump_min / wrong sign
+   12-20 23:30 KXGOLDD-26DEC2117-T3668 jump +11.5c (mid 0.405->0.520, 31 min, 22.5 h to close, spread 2c) excess -0.3c explained +11.8c f_now 0.496 -> excess below jump_min / wrong sign
+   12-20 23:30 KXGOLDD-26DEC2117-T3678 jump +10.5c (mid 0.315->0.420, 31 min, 22.5 h to close, spread 2c) excess -0.2c explained +10.7c f_now 0.382 -> excess below jump_min / wrong sign
+   12-20 23:30 KXGOLDD-26DEC2117-T3688 jump +11.0c (mid 0.215->0.325, 31 min, 22.5 h to close, spread 1c) excess +2.1c explained +8.9c f_now 0.278 -> excess below jump_min / wrong sign
+   12-20 23:30 KXGOLDD-26DEC2117-T3628 jump +4.0c (mid 0.755->0.795, 31 min, 22.5 h to close, spread 3c) excess -3.5c explained +7.5c f_now 0.877 -> excess below jump_min / wrong sign
+   12-20 23:30 KXGOLDD-26DEC2117-T3638 jump +8.0c (mid 0.665->0.745, 31 min, 22.5 h to close, spread 1c) excess -1.6c explained +9.6c f_now 0.807 -> excess below jump_min / wrong sign
+   12-20 23:30 KXGOLDD-26DEC2117-T3618 jump +4.5c (mid 0.790->0.835, 31 min, 22.5 h to close, spread 5c) excess -0.9c explained +5.4c f_now 0.927 -> excess below jump_min / wrong sign
+   12-20 23:30 KXGOLDD-26DEC2117-T3698 jump +5.5c (mid 0.190->0.245, 31 min, 22.5 h to close, spread 1c) excess -1.4c explained +6.9c f_now 0.190 -> excess below jump_min / wrong sign
+   12-20 23:30 KXWTI-26DEC2118-T80.99 jump +4.5c (mid 0.480->0.525, 31 min, 24.0 h to close, spread 1c) -> calendar: perp reopen
+   12-20 23:30 KXWTI-26DEC2118-T80.49 jump +5.0c (mid 0.635->0.685, 31 min, 24.0 h to close, spread 1c) -> calendar: perp reopen
+   12-20 23:30 KXWTI-26DEC2118-T81.99 jump +4.5c (mid 0.200->0.245, 31 min, 24.0 h to close, spread 1c) -> calendar: perp reopen
+   12-20 23:30 KXWTI-26DEC2118-T79.49 jump -6.5c (mid 0.910->0.845, 31 min, 24.0 h to close, spread 1c) -> calendar: perp reopen
+   12-20 23:30 KXWTI-26DEC2118-T82.49 jump +5.5c (mid 0.100->0.155, 31 min, 24.0 h to close, spread 1c) -> calendar: perp reopen
+   12-20 23:30 KXWTI-26DEC2218-T79.99 jump +14.5c (mid 0.595->0.740, 31 min, 48.0 h to close, spread 4c) -> calendar: perp reopen
+   12-20 23:30 KXWTI-26DEC2218-T79.49 jump +18.5c (mid 0.635->0.820, 31 min, 48.0 h to close, spread 4c) -> calendar: perp reopen
+   12-20 23:30 KXWTI-26DEC2218-T82.49 jump -16.5c (mid 0.375->0.210, 31 min, 48.0 h to close, spread 4c) -> calendar: perp reopen
+   12-20 23:30 KXWTI-26DEC2218-T80.99 jump +5.0c (mid 0.470->0.520, 61 min, 48.0 h to close, spread 4c) -> calendar: perp reopen
+   12-20 23:30 KXWTI-26DEC2218-T80.49 jump +11.5c (mid 0.515->0.630, 31 min, 48.0 h to close, spread 4c) -> calendar: perp reopen
+   12-20 23:30 KXBRENTD-26DEC2117-T87 jump +8.5c (mid 0.720->0.805, 31 min, 22.5 h to close, spread 1c) -> calendar: perp reopen
+   12-20 23:30 KXBRENTD-26DEC2117-T88 jump +9.0c (mid 0.480->0.570, 31 min, 22.5 h to close, spread 2c) -> calendar: perp reopen
+   12-20 23:30 KXBRENTD-26DEC2117-T87.50 jump +10.0c (mid 0.605->0.705, 31 min, 22.5 h to close, spread 1c) -> calendar: perp reopen
+   12-20 23:30 KXBRENTD-26DEC2117-T86.50 jump +10.0c (mid 0.785->0.885, 31 min, 22.5 h to close, spread 1c) -> calendar: perp reopen
+   12-21 00:01 KXGOLDD-26DEC2117-T3658 jump +4.5c (mid 0.610->0.655, 31 min, 22.0 h to close, spread 1c) excess -1.0c explained +5.5c f_now 0.664 -> excess below jump_min / wrong sign
+   12-21 00:01 KXGOLDD-26DEC2117-T3668 jump +4.5c (mid 0.520->0.565, 31 min, 22.0 h to close, spread 1c) excess -1.2c explained +5.7c f_now 0.551 -> excess below jump_min / wrong sign
+   12-21 00:01 KXGOLDD-26DEC2117-T3678 jump +5.5c (mid 0.420->0.475, 31 min, 22.0 h to close, spread 1c) excess +0.1c explained +5.4c f_now 0.435 -> excess below jump_min / wrong sign
+   12-21 00:01 KXGOLDD-26DEC2117-T3688 jump +5.0c (mid 0.325->0.375, 31 min, 22.0 h to close, spread 1c) excess +0.3c explained +4.7c f_now 0.325 -> excess below jump_min / wrong sign
+   12-21 00:01 KXGOLDD-26DEC2117-T3608 jump +6.5c (mid 0.865->0.930, 31 min, 22.0 h to close, spread 2c) excess +5.2c explained +1.3c f_now 0.971 -> band (p_lo/p_hi or max_gap)
+   12-21 00:01 KXGOLDD-26DEC2117-T3628 jump +6.5c (mid 0.795->0.860, 31 min, 22.0 h to close, spread 2c) excess +3.6c explained +2.9c f_now 0.904 -> excess below jump_min / wrong sign
+   12-21 00:01 KXGOLDD-26DEC2117-T3598 jump +4.5c (mid 0.905->0.950, 31 min, 22.0 h to close, spread 2c) excess +3.8c explained +0.7c f_now 0.986 -> excess below jump_min / wrong sign
+   12-21 00:01 KXGOLDD-26DEC2117-T3708 jump +4.0c (mid 0.185->0.225, 31 min, 22.0 h to close, spread 1c) excess +1.2c explained +2.8c f_now 0.151 -> excess below jump_min / wrong sign
+   12-21 00:01 KXGOLDD-26DEC2117-T3638 jump +6.0c (mid 0.745->0.805, 31 min, 22.0 h to close, spread 1c) excess +2.0c explained +4.0c f_now 0.844 -> excess below jump_min / wrong sign
+   12-21 00:01 KXGOLDD-26DEC2117-T3618 jump +6.0c (mid 0.835->0.895, 31 min, 22.0 h to close, spread 1c) excess +4.0c explained +2.0c f_now 0.945 -> excess below jump_min / wrong sign
+   12-21 00:01 KXGOLDD-26DEC2117-T3698 jump +4.0c (mid 0.245->0.285, 31 min, 22.0 h to close, spread 1c) excess +0.2c explained +3.8c f_now 0.228 -> excess below jump_min / wrong sign
+   12-21 00:32 KXGOLDD-26DEC2117-T3648 jump +7.0c (mid 0.715->0.785, 31 min, 21.5 h to close, spread 1c) excess -3.1c explained +10.1c f_now 0.864 -> excess below jump_min / wrong sign
+   12-21 00:32 KXGOLDD-26DEC2117-T3658 jump +8.0c (mid 0.655->0.735, 31 min, 21.5 h to close, spread 1c) excess -4.5c explained +12.5c f_now 0.789 -> excess below jump_min / wrong sign
+   12-21 00:32 KXGOLDD-26DEC2117-T3668 jump +10.5c (mid 0.565->0.670, 31 min, 21.5 h to close, spread 2c) excess -3.7c explained +14.2c f_now 0.693 -> excess below jump_min / wrong sign
+   12-21 00:32 KXGOLDD-26DEC2117-T3678 jump +11.0c (mid 0.475->0.585, 31 min, 21.5 h to close, spread 1c) excess -3.8c explained +14.8c f_now 0.583 -> excess below jump_min / wrong sign
+   12-21 00:32 KXGOLDD-26DEC2117-T3688 jump +10.0c (mid 0.375->0.475, 31 min, 21.5 h to close, spread 1c) excess -4.1c explained +14.1c f_now 0.466 -> excess below jump_min / wrong sign
+   12-21 00:32 KXGOLDD-26DEC2117-T3628 jump +4.5c (mid 0.860->0.905, 31 min, 21.5 h to close, spread 1c) excess -0.6c explained +5.1c f_now 0.955 -> excess below jump_min / wrong sign
+   12-21 00:32 KXGOLDD-26DEC2117-T3708 jump +8.0c (mid 0.225->0.305, 31 min, 21.5 h to close, spread 1c) excess -2.0c explained +10.0c f_now 0.251 -> excess below jump_min / wrong sign
+   12-21 00:32 KXGOLDD-26DEC2117-T3638 jump +6.0c (mid 0.805->0.865, 31 min, 21.5 h to close, spread 1c) excess -1.5c explained +7.5c f_now 0.919 -> excess below jump_min / wrong sign
+   12-21 00:32 KXGOLDD-26DEC2117-T3618 jump +4.0c (mid 0.895->0.935, 31 min, 21.5 h to close, spread 1c) excess +0.8c explained +3.2c f_now 0.977 -> excess below jump_min / wrong sign
+   12-21 00:32 KXGOLDD-26DEC2117-T3698 jump +10.0c (mid 0.285->0.385, 31 min, 21.5 h to close, spread 1c) excess -2.4c explained +12.4c f_now 0.353 -> excess below jump_min / wrong sign
+   12-21 00:32 KXGOLDD-26DEC2117-T3718 jump +8.0c (mid 0.145->0.225, 31 min, 21.5 h to close, spread 1c) excess +0.5c explained +7.5c f_now 0.168 -> excess below jump_min / wrong sign
+   12-21 00:32 KXWTI-26DEC2118-T80.99 jump +4.0c (mid 0.530->0.570, 31 min, 23.0 h to close, spread 2c) -> offset gate (n)
+   12-21 01:03 KXGOLDD-26DEC2117-T3658 jump -4.0c (mid 0.735->0.695, 31 min, 20.9 h to close, spread 1c) excess +1.7c explained -5.7c f_now 0.731 -> excess below jump_min / wrong sign
+   12-21 01:03 KXGOLDD-26DEC2117-T3668 jump -6.0c (mid 0.670->0.610, 31 min, 20.9 h to close, spread 2c) excess +0.9c explained -6.9c f_now 0.625 -> excess below jump_min / wrong sign
+   12-21 01:03 KXGOLDD-26DEC2117-T3688 jump -6.0c (mid 0.475->0.415, 31 min, 20.9 h to close, spread 1c) excess +1.6c explained -7.6c f_now 0.390 -> excess below jump_min / wrong sign
+   12-21 01:03 KXGOLDD-26DEC2117-T3678 jump -7.0c (mid 0.585->0.515, 31 min, 20.9 h to close, spread 1c) excess +0.6c explained -7.6c f_now 0.508 -> excess below jump_min / wrong sign
+   12-21 01:03 KXGOLDD-26DEC2117-T3708 jump -7.0c (mid 0.305->0.235, 31 min, 20.9 h to close, spread 1c) excess -1.0c explained -6.0c f_now 0.192 -> excess below jump_min / wrong sign
+   12-21 01:03 KXGOLDD-26DEC2117-T3638 jump -4.0c (mid 0.865->0.825, 31 min, 20.9 h to close, spread 1c) excess -1.0c explained -3.0c f_now 0.888 -> excess below jump_min / wrong sign
+   12-21 01:03 KXGOLDD-26DEC2117-T3698 jump -5.0c (mid 0.385->0.335, 31 min, 20.9 h to close, spread 1c) excess +2.0c explained -7.0c f_now 0.282 -> excess below jump_min / wrong sign
+   12-21 01:03 KXGOLDD-26DEC2117-T3718 jump -5.0c (mid 0.225->0.175, 31 min, 20.9 h to close, spread 1c) excess -0.3c explained -4.7c f_now 0.121 -> excess below jump_min / wrong sign
+   12-21 01:03 KXWTI-26DEC2118-T80.49 jump -10.0c (mid 0.725->0.625, 31 min, 22.4 h to close, spread 1c) -> offset gate (n)
+   12-21 01:03 KXWTI-26DEC2118-T80.99 jump -10.5c (mid 0.570->0.465, 31 min, 22.4 h to close, spread 1c) -> offset gate (n)
+   12-21 01:03 KXWTI-26DEC2118-T79.99 jump -5.0c (mid 0.805->0.755, 31 min, 22.4 h to close, spread 1c) -> offset gate (n)
+   12-21 01:03 KXWTI-26DEC2118-T81.49 jump -8.0c (mid 0.395->0.315, 31 min, 22.4 h to close, spread 1c) -> offset gate (n)
+   12-21 01:03 KXWTI-26DEC2118-T81.99 jump -6.0c (mid 0.265->0.205, 31 min, 22.4 h to close, spread 1c) -> offset gate (n)
+   12-21 01:03 KXWTI-26DEC2118-T82.49 jump -4.0c (mid 0.155->0.115, 31 min, 22.4 h to close, spread 1c) -> offset gate (n)
+   12-21 01:03 KXWTI-26DEC2218-T81.49 jump -9.0c (mid 0.430->0.340, 31 min, 46.4 h to close, spread 4c) -> offset gate (n)
+   12-21 01:03 KXWTI-26DEC2218-T79.99 jump -8.0c (mid 0.760->0.680, 31 min, 46.4 h to close, spread 4c) -> offset gate (n)
+   12-21 01:03 KXWTI-26DEC2218-T78.99 jump -4.5c (mid 0.895->0.850, 31 min, 46.4 h to close, spread 4c) -> offset gate (n)
+   12-21 01:03 KXWTI-26DEC2218-T79.49 jump -5.0c (mid 0.830->0.780, 31 min, 46.4 h to close, spread 4c) -> offset gate (n)
+   12-21 01:03 KXWTI-26DEC2218-T82.99 jump -4.0c (mid 0.155->0.115, 31 min, 46.4 h to close, spread 3c) -> offset gate (n)
+   12-21 01:03 KXWTI-26DEC2218-T80.49 jump -9.0c (mid 0.660->0.570, 31 min, 46.4 h to close, spread 4c) -> offset gate (n)
+   12-21 01:03 KXBRENTD-26DEC2117-T89 jump -11.5c (mid 0.325->0.210, 31 min, 20.9 h to close, spread 2c) -> offset gate (n)
+   12-21 01:03 KXBRENTD-26DEC2117-T87 jump -8.5c (mid 0.835->0.750, 31 min, 20.9 h to close, spread 2c) -> offset gate (n)
+   12-21 01:03 KXBRENTD-26DEC2117-T88 jump -15.0c (mid 0.610->0.460, 31 min, 20.9 h to close, spread 2c) -> offset gate (n)
+   12-21 01:03 KXBRENTD-26DEC2117-T88.50 jump -12.5c (mid 0.450->0.325, 31 min, 20.9 h to close, spread 1c) -> offset gate (n)
+   12-21 01:03 KXBRENTD-26DEC2117-T87.50 jump -12.5c (mid 0.735->0.610, 31 min, 20.9 h to close, spread 2c) -> offset gate (n)
+   12-21 01:03 KXBRENTD-26DEC2117-T86 jump -5.0c (mid 0.945->0.895, 31 min, 20.9 h to close, spread 1c) -> offset gate (n)
+   12-21 01:03 KXBRENTD-26DEC2117-T86.50 jump -4.5c (mid 0.885->0.840, 31 min, 20.9 h to close, spread 2c) -> offset gate (n)
+   12-21 01:50 KXGOLDD-26DEC2117-T3648 jump -4.0c (mid 0.755->0.715, 47 min, 20.2 h to close, spread 1c) excess +1.8c explained -5.8c f_now 0.763 -> excess below jump_min / wrong sign
+   12-21 01:50 KXGOLDD-26DEC2117-T3668 jump -5.5c (mid 0.610->0.555, 47 min, 20.2 h to close, spread 1c) excess +2.8c explained -8.3c f_now 0.542 -> excess below jump_min / wrong sign
+   12-21 01:50 KXGOLDD-26DEC2117-T3678 jump -5.5c (mid 0.515->0.460, 47 min, 20.2 h to close, spread 2c) excess +3.2c explained -8.7c f_now 0.421 -> excess below jump_min / wrong sign
+   12-21 01:50 KXGOLDD-26DEC2117-T3688 jump -5.0c (mid 0.415->0.365, 47 min, 20.2 h to close, spread 1c) excess +3.3c explained -8.3c f_now 0.307 -> excess below jump_min / wrong sign
+   12-21 01:50 KXGOLDD-26DEC2117-T3698 jump -6.0c (mid 0.335->0.275, 47 min, 20.2 h to close, spread 1c) excess +1.2c explained -7.2c f_now 0.210 -> excess below jump_min / wrong sign
+   12-21 01:50 KXWTI-26DEC2118-T80.49 jump +11.5c (mid 0.625->0.740, 47 min, 21.7 h to close, spread 2c) -> offset gate (n)
+   12-21 01:50 KXWTI-26DEC2118-T80.99 jump +13.5c (mid 0.465->0.600, 47 min, 21.7 h to close, spread 2c) -> offset gate (n)
+   12-21 01:50 KXWTI-26DEC2118-T79.99 jump +9.0c (mid 0.755->0.845, 47 min, 21.7 h to close, spread 1c) -> offset gate (n)
+   12-21 01:50 KXWTI-26DEC2118-T81.49 jump +12.0c (mid 0.315->0.435, 47 min, 21.7 h to close, spread 1c) -> offset gate (n)
+   12-21 01:50 KXWTI-26DEC2118-T81.99 jump +10.0c (mid 0.205->0.305, 47 min, 21.7 h to close, spread 1c) -> offset gate (n)
+   12-21 01:50 KXWTI-26DEC2118-T82.49 jump +7.0c (mid 0.115->0.185, 47 min, 21.7 h to close, spread 1c) -> offset gate (n)
+   12-21 01:50 KXWTI-26DEC2218-T81.49 jump +10.5c (mid 0.340->0.445, 47 min, 45.7 h to close, spread 3c) -> offset gate (n)
+   12-21 01:50 KXWTI-26DEC2218-T79.99 jump +9.0c (mid 0.680->0.770, 47 min, 45.7 h to close, spread 4c) -> offset gate (n)
+   12-21 01:50 KXWTI-26DEC2218-T78.99 jump +5.0c (mid 0.850->0.900, 47 min, 45.7 h to close, spread 4c) -> offset gate (n)
+   12-21 01:50 KXWTI-26DEC2218-T79.49 jump +7.0c (mid 0.780->0.850, 47 min, 45.7 h to close, spread 4c) -> offset gate (n)
+   12-21 01:50 KXWTI-26DEC2218-T80.49 jump +10.0c (mid 0.570->0.670, 47 min, 45.7 h to close, spread 4c) -> offset gate (n)
+   12-21 01:50 KXBRENTD-26DEC2117-T89 jump +11.0c (mid 0.210->0.320, 47 min, 20.2 h to close, spread 2c) -> offset gate (n)
+   12-21 01:50 KXBRENTD-26DEC2117-T88 jump +12.0c (mid 0.460->0.580, 47 min, 20.2 h to close, spread 2c) -> offset gate (n)
+   12-21 01:50 KXBRENTD-26DEC2117-T88.50 jump +12.5c (mid 0.325->0.450, 47 min, 20.2 h to close, spread 2c) -> offset gate (n)
+   12-21 01:50 KXBRENTD-26DEC2117-T87.50 jump +8.5c (mid 0.610->0.695, 47 min, 20.2 h to close, spread 1c) -> offset gate (n)
+   12-21 01:50 KXBRENTD-26DEC2117-T86 jump +4.5c (mid 0.895->0.940, 47 min, 20.2 h to close, spread 2c) -> offset gate (n)
+   12-21 02:20 KXGOLDD-26DEC2117-T3648 jump -9.0c (mid 0.715->0.625, 31 min, 19.7 h to close, spread 1c) excess +2.4c explained -11.4c f_now 0.646 -> excess below jump_min / wrong sign
+   12-21 02:20 KXGOLDD-26DEC2117-T3658 jump -12.0c (mid 0.655->0.535, 31 min, 19.7 h to close, spread 1c) excess +0.9c explained -12.9c f_now 0.528 -> excess below jump_min / wrong sign
+   12-21 02:20 KXGOLDD-26DEC2117-T3668 jump -11.5c (mid 0.555->0.440, 31 min, 19.7 h to close, spread 2c) excess +1.9c explained -13.4c f_now 0.407 -> excess below jump_min / wrong sign
+   12-21 02:20 KXGOLDD-26DEC2117-T3628 jump -8.0c (mid 0.855->0.775, 31 min, 19.7 h to close, spread 1c) excess -1.3c explained -6.7c f_now 0.838 -> excess below jump_min / wrong sign
+   12-21 02:20 KXGOLDD-26DEC2117-T3678 jump -11.5c (mid 0.460->0.345, 31 min, 19.7 h to close, spread 1c) excess +1.2c explained -12.7c f_now 0.295 -> excess below jump_min / wrong sign
+   12-21 02:20 KXGOLDD-26DEC2117-T3688 jump -10.0c (mid 0.365->0.265, 31 min, 19.7 h to close, spread 1c) excess +1.0c explained -11.0c f_now 0.200 -> excess below jump_min / wrong sign
+   12-21 02:20 KXGOLDD-26DEC2117-T3708 jump -7.5c (mid 0.205->0.130, 31 min, 19.7 h to close, spread 2c) excess -1.1c explained -6.4c f_now 0.075 -> excess below jump_min / wrong sign
+   12-21 02:20 KXGOLDD-26DEC2117-T3608 jump -4.0c (mid 0.925->0.885, 31 min, 19.7 h to close, spread 3c) excess -1.3c explained -2.7c f_now 0.945 -> excess below jump_min / wrong sign
+   12-21 02:20 KXGOLDD-26DEC2117-T3718 jump -4.0c (mid 0.140->0.100, 31 min, 19.7 h to close, spread 2c) excess +0.2c explained -4.2c f_now 0.041 -> excess below jump_min / wrong sign
+   12-21 02:20 KXGOLDD-26DEC2117-T3698 jump -9.5c (mid 0.275->0.180, 31 min, 19.7 h to close, spread 2c) excess -0.7c explained -8.8c f_now 0.127 -> excess below jump_min / wrong sign
+   12-21 02:20 KXGOLDD-26DEC2117-T3618 jump -5.0c (mid 0.895->0.845, 31 min, 19.7 h to close, spread 1c) excess -0.5c explained -4.5c f_now 0.902 -> excess below jump_min / wrong sign
+   12-21 02:20 KXGOLDD-26DEC2117-T3638 jump -9.0c (mid 0.795->0.705, 31 min, 19.7 h to close, spread 1c) excess +0.1c explained -9.1c f_now 0.752 -> excess below jump_min / wrong sign
+   12-21 02:51 KXGOLDD-26DEC2117-T3648 jump -12.0c (mid 0.625->0.505, 31 min, 19.1 h to close, spread 1c) excess +2.0c explained -14.0c f_now 0.506 -> excess below jump_min / wrong sign
+   12-21 02:51 KXGOLDD-26DEC2117-T3658 jump -12.0c (mid 0.535->0.415, 31 min, 19.1 h to close, spread 1c) excess +2.3c explained -14.3c f_now 0.384 -> excess below jump_min / wrong sign
+   12-21 02:51 KXGOLDD-26DEC2117-T3668 jump -11.5c (mid 0.440->0.325, 31 min, 19.1 h to close, spread 1c) excess +1.9c explained -13.4c f_now 0.274 -> excess below jump_min / wrong sign
+   12-21 02:51 KXGOLDD-26DEC2117-T3678 jump -10.5c (mid 0.345->0.240, 31 min, 19.1 h to close, spread 2c) excess +0.9c explained -11.4c f_now 0.182 -> excess below jump_min / wrong sign
+   12-21 02:51 KXGOLDD-26DEC2117-T3628 jump -9.0c (mid 0.775->0.685, 31 min, 19.1 h to close, spread 1c) excess +1.1c explained -10.1c f_now 0.737 -> excess below jump_min / wrong sign
+   12-21 02:51 KXGOLDD-26DEC2117-T3688 jump -8.5c (mid 0.265->0.180, 31 min, 19.1 h to close, spread 2c) excess +0.3c explained -8.8c f_now 0.112 -> excess below jump_min / wrong sign
+   12-21 02:51 KXGOLDD-26DEC2117-T3608 jump -4.0c (mid 0.885->0.845, 31 min, 19.1 h to close, spread 1c) excess +0.9c explained -4.9c f_now 0.896 -> excess below jump_min / wrong sign
+   12-21 02:51 KXGOLDD-26DEC2117-T3598 jump -4.0c (mid 0.915->0.875, 31 min, 19.1 h to close, spread 3c) excess -1.0c explained -3.0c f_now 0.942 -> excess below jump_min / wrong sign
+   12-21 02:51 KXGOLDD-26DEC2117-T3708 jump -4.5c (mid 0.130->0.085, 31 min, 19.1 h to close, spread 3c) excess -0.4c explained -4.1c f_now 0.034 -> excess below jump_min / wrong sign
+   12-21 02:51 KXGOLDD-26DEC2117-T3718 jump -4.0c (mid 0.100->0.060, 31 min, 19.1 h to close, spread 2c) excess -1.6c explained -2.4c f_now 0.017 -> excess below jump_min / wrong sign
+   12-21 02:51 KXGOLDD-26DEC2117-T3698 jump -5.5c (mid 0.180->0.125, 31 min, 19.1 h to close, spread 3c) excess +0.8c explained -6.3c f_now 0.064 -> excess below jump_min / wrong sign
+   12-21 02:51 KXGOLDD-26DEC2117-T3618 jump -7.0c (mid 0.845->0.775, 31 min, 19.1 h to close, spread 1c) excess +0.4c explained -7.4c f_now 0.828 -> excess below jump_min / wrong sign
+   12-21 02:51 KXGOLDD-26DEC2117-T3638 jump -10.0c (mid 0.705->0.605, 31 min, 19.1 h to close, spread 1c) excess +2.4c explained -12.4c f_now 0.627 -> excess below jump_min / wrong sign
+   12-21 03:22 KXWTI-26DEC2118-T80.49 jump -8.0c (mid 0.730->0.650, 31 min, 20.1 h to close, spread 2c) excess -0.9c explained -7.1c f_now 0.626 -> excess below jump_min / wrong sign
+   12-21 03:22 KXWTI-26DEC2118-T80.99 jump -10.0c (mid 0.575->0.475, 31 min, 20.1 h to close, spread 3c) excess -2.1c explained -7.9c f_now 0.485 -> excess below jump_min / wrong sign
+   12-21 03:22 KXWTI-26DEC2118-T79.99 jump -4.5c (mid 0.835->0.790, 31 min, 20.1 h to close, spread 2c) excess +1.1c explained -5.6c f_now 0.753 -> excess below jump_min / wrong sign
+   12-21 03:22 KXWTI-26DEC2118-T81.49 jump -9.5c (mid 0.425->0.330, 31 min, 20.1 h to close, spread 2c) excess -1.8c explained -7.7c f_now 0.347 -> excess below jump_min / wrong sign
+   12-21 03:22 KXWTI-26DEC2118-T81.99 jump -7.5c (mid 0.280->0.205, 31 min, 20.1 h to close, spread 1c) excess -0.8c explained -6.7c f_now 0.227 -> excess below jump_min / wrong sign
+   12-21 03:22 KXWTI-26DEC2118-T82.49 jump -5.0c (mid 0.175->0.125, 31 min, 20.1 h to close, spread 1c) excess +0.1c explained -5.1c f_now 0.136 -> excess below jump_min / wrong sign
+   12-21 03:22 KXWTI-26DEC2218-T81.49 jump -6.0c (mid 0.440->0.380, 31 min, 44.1 h to close, spread 4c) excess -0.7c explained -5.3c f_now 0.393 -> window
+   12-21 03:22 KXWTI-26DEC2218-T79.99 jump -5.0c (mid 0.770->0.720, 31 min, 44.1 h to close, spread 4c) excess -0.4c explained -4.6c f_now 0.675 -> window
+   12-21 03:22 KXBRENTD-26DEC2117-T89 jump -7.5c (mid 0.300->0.225, 31 min, 18.6 h to close, spread 1c) excess -0.6c explained -6.9c f_now 0.234 -> excess below jump_min / wrong sign
+   12-21 03:22 KXBRENTD-26DEC2117-T87 jump -6.0c (mid 0.825->0.765, 31 min, 18.6 h to close, spread 3c) excess -0.4c explained -5.6c f_now 0.753 -> excess below jump_min / wrong sign
+   12-21 03:22 KXBRENTD-26DEC2117-T88 jump -9.5c (mid 0.580->0.485, 31 min, 18.6 h to close, spread 3c) excess -1.5c explained -8.0c f_now 0.490 -> excess below jump_min / wrong sign
+   12-21 03:22 KXBRENTD-26DEC2117-T88.50 jump -8.5c (mid 0.435->0.350, 31 min, 18.6 h to close, spread 2c) excess -0.6c explained -7.9c f_now 0.353 -> excess below jump_min / wrong sign
+   12-21 03:22 KXBRENTD-26DEC2117-T87.50 jump -7.5c (mid 0.710->0.635, 31 min, 18.6 h to close, spread 3c) excess -0.3c explained -7.2c f_now 0.629 -> excess below jump_min / wrong sign
+   12-21 03:53 KXGOLDD-26DEC2117-T3648 jump +9.0c (mid 0.485->0.575, 31 min, 18.1 h to close, spread 1c) excess -2.9c explained +11.9c f_now 0.583 -> excess below jump_min / wrong sign
+   12-21 03:53 KXGOLDD-26DEC2117-T3658 jump +9.0c (mid 0.385->0.475, 31 min, 18.1 h to close, spread 1c) excess -2.4c explained +11.4c f_now 0.457 -> excess below jump_min / wrong sign
+   12-21 03:53 KXGOLDD-26DEC2117-T3668 jump +8.0c (mid 0.295->0.375, 31 min, 18.1 h to close, spread 1c) excess -1.9c explained +9.9c f_now 0.336 -> excess below jump_min / wrong sign
+   12-21 03:53 KXGOLDD-26DEC2117-T3678 jump +6.0c (mid 0.220->0.280, 31 min, 18.1 h to close, spread 2c) excess -1.7c explained +7.7c f_now 0.230 -> excess below jump_min / wrong sign
+   12-21 03:53 KXGOLDD-26DEC2117-T3628 jump +8.0c (mid 0.665->0.745, 31 min, 18.1 h to close, spread 1c) excess -1.7c explained +9.7c f_now 0.801 -> excess below jump_min / wrong sign
+   12-21 03:53 KXGOLDD-26DEC2117-T3598 jump +4.0c (mid 0.860->0.900, 31 min, 18.1 h to close, spread 2c) excess +0.7c explained +3.3c f_now 0.965 -> excess below jump_min / wrong sign
+   12-21 03:53 KXGOLDD-26DEC2117-T3638 jump +8.0c (mid 0.585->0.665, 31 min, 18.1 h to close, spread 1c) excess -3.3c explained +11.3c f_now 0.701 -> excess below jump_min / wrong sign
+   12-21 03:53 KXGOLDD-26DEC2117-T3618 jump +6.5c (mid 0.750->0.815, 31 min, 18.1 h to close, spread 1c) excess -1.0c explained +7.5c f_now 0.878 -> excess below jump_min / wrong sign
+   12-21 03:53 KXWTI-26DEC2118-T80.99 jump +5.0c (mid 0.475->0.525, 31 min, 19.6 h to close, spread 1c) excess +1.5c explained +3.5c f_now 0.520 -> excess below jump_min / wrong sign
+   12-21 03:53 KXBRENTD-26DEC2117-T89 jump +4.5c (mid 0.225->0.270, 31 min, 18.1 h to close, spread 2c) excess +1.4c explained +3.1c f_now 0.262 -> excess below jump_min / wrong sign
+   12-21 03:53 KXBRENTD-26DEC2117-T88 jump +4.5c (mid 0.485->0.530, 31 min, 18.1 h to close, spread 2c) excess +0.2c explained +4.3c f_now 0.530 -> excess below jump_min / wrong sign
+   12-21 03:53 KXBRENTD-26DEC2117-T88.50 jump +5.5c (mid 0.350->0.405, 31 min, 18.1 h to close, spread 1c) excess +1.6c explained +3.9c f_now 0.389 -> excess below jump_min / wrong sign
+   12-21 03:53 KXBRENTD-26DEC2117-T87.50 jump +4.5c (mid 0.635->0.680, 31 min, 18.1 h to close, spread 4c) excess +0.3c explained +4.2c f_now 0.668 -> excess below jump_min / wrong sign
+   12-21 04:24 KXWTI-26DEC2118-T80.99 jump +4.5c (mid 0.525->0.570, 31 min, 19.1 h to close, spread 2c) excess +1.8c explained +2.7c f_now 0.547 -> excess below jump_min / wrong sign
+   12-21 04:24 KXWTI-26DEC2118-T81.49 jump +6.0c (mid 0.365->0.425, 31 min, 19.1 h to close, spread 3c) excess +3.6c explained +2.4c f_now 0.402 -> excess below jump_min / wrong sign
+   12-21 04:24 KXBRENTD-26DEC2117-T89 jump +5.5c (mid 0.270->0.325, 31 min, 17.6 h to close, spread 1c) excess +4.3c explained +1.2c f_now 0.280 side N ask 0.68 fs 0.720 cost 0.695 -> margin (fair - ask - fee +2.5c < 3.0c)
+   12-21 04:24 KXBRENTD-26DEC2117-T88 jump +4.0c (mid 0.530->0.570, 31 min, 17.6 h to close, spread 2c) excess +2.2c explained +1.8c f_now 0.555 -> excess below jump_min / wrong sign
+   12-21 04:54 KXGOLDD-26DEC2117-T3648 jump +15.0c (mid 0.565->0.715, 31 min, 17.1 h to close, spread 1c) excess +1.6c explained +13.4c f_now 0.749 -> excess below jump_min / wrong sign
+   12-21 04:54 KXGOLDD-26DEC2117-T3658 jump +15.0c (mid 0.465->0.615, 31 min, 17.1 h to close, spread 1c) excess +0.3c explained +14.7c f_now 0.634 -> excess below jump_min / wrong sign
+   12-21 04:54 KXGOLDD-26DEC2117-T3668 jump +15.0c (mid 0.365->0.515, 31 min, 17.1 h to close, spread 1c) excess +0.5c explained +14.5c f_now 0.505 -> excess below jump_min / wrong sign
+   12-21 04:54 KXGOLDD-26DEC2117-T3678 jump +13.0c (mid 0.275->0.405, 31 min, 17.1 h to close, spread 1c) excess +0.2c explained +12.8c f_now 0.376 -> excess below jump_min / wrong sign
+   12-21 04:54 KXGOLDD-26DEC2117-T3628 jump +11.0c (mid 0.745->0.855, 31 min, 17.1 h to close, spread 1c) excess +2.9c explained +8.1c f_now 0.909 -> excess below jump_min / wrong sign
+   12-21 04:54 KXGOLDD-26DEC2117-T3688 jump +10.0c (mid 0.195->0.295, 31 min, 17.1 h to close, spread 1c) excess -0.2c explained +10.2c f_now 0.260 -> excess below jump_min / wrong sign
+   12-21 04:54 KXGOLDD-26DEC2117-T3608 jump +6.0c (mid 0.870->0.930, 31 min, 17.1 h to close, spread 2c) excess +2.8c explained +3.2c f_now 0.977 -> excess below jump_min / wrong sign
+   12-21 04:54 KXGOLDD-26DEC2117-T3708 jump +7.0c (mid 0.090->0.160, 31 min, 17.1 h to close, spread 2c) excess +2.2c explained +4.8c f_now 0.097 -> excess below jump_min / wrong sign
+   12-21 04:54 KXGOLDD-26DEC2117-T3638 jump +12.0c (mid 0.665->0.785, 31 min, 17.1 h to close, spread 1c) excess +1.0c explained +11.0c f_now 0.842 -> excess below jump_min / wrong sign
+   12-21 04:54 KXGOLDD-26DEC2117-T3718 jump +4.0c (mid 0.060->0.100, 31 min, 17.1 h to close, spread 2c) excess +1.2c explained +2.8c f_now 0.052 -> excess below jump_min / wrong sign
+   12-21 04:54 KXGOLDD-26DEC2117-T3698 jump +7.5c (mid 0.140->0.215, 31 min, 17.1 h to close, spread 1c) excess +0.1c explained +7.4c f_now 0.166 -> excess below jump_min / wrong sign
+   12-21 04:54 KXGOLDD-26DEC2117-T3618 jump +8.0c (mid 0.815->0.895, 31 min, 17.1 h to close, spread 1c) excess +2.6c explained +5.4c f_now 0.952 -> excess below jump_min / wrong sign
+   12-21 05:24 KXGOLDD-26DEC2117-T3648 jump -8.0c (mid 0.715->0.635, 30 min, 16.6 h to close, spread 1c) excess -1.0c explained -7.0c f_now 0.679 -> excess below jump_min / wrong sign
+   12-21 05:24 KXGOLDD-26DEC2117-T3658 jump -7.0c (mid 0.615->0.545, 30 min, 16.6 h to close, spread 1c) excess +1.2c explained -8.2c f_now 0.552 -> excess below jump_min / wrong sign
+   12-21 05:24 KXGOLDD-26DEC2117-T3668 jump -7.0c (mid 0.515->0.445, 30 min, 16.6 h to close, spread 1c) excess +1.6c explained -8.6c f_now 0.419 -> excess below jump_min / wrong sign
+   12-21 05:24 KXGOLDD-26DEC2117-T3678 jump -6.5c (mid 0.405->0.340, 30 min, 16.6 h to close, spread 2c) excess +1.6c explained -8.1c f_now 0.295 -> excess below jump_min / wrong sign
+   12-21 05:24 KXGOLDD-26DEC2117-T3628 jump -4.0c (mid 0.855->0.815, 30 min, 16.6 h to close, spread 1c) excess -0.3c explained -3.7c f_now 0.873 -> excess below jump_min / wrong sign
+   12-21 05:24 KXGOLDD-26DEC2117-T3688 jump -5.0c (mid 0.295->0.245, 30 min, 16.6 h to close, spread 1c) excess +1.8c explained -6.8c f_now 0.192 -> excess below jump_min / wrong sign
+   12-21 05:24 KXGOLDD-26DEC2117-T3708 jump -4.5c (mid 0.160->0.115, 30 min, 16.6 h to close, spread 3c) excess -1.0c explained -3.5c f_now 0.063 -> excess below jump_min / wrong sign
+   12-21 05:24 KXGOLDD-26DEC2117-T3638 jump -5.0c (mid 0.785->0.735, 30 min, 16.6 h to close, spread 1c) excess +0.4c explained -5.4c f_now 0.789 -> excess below jump_min / wrong sign
+   12-21 05:55 KXWTI-26DEC2118-T80.99 jump -9.5c (mid 0.580->0.485, 31 min, 17.6 h to close, spread 1c) excess -0.2c explained -9.3c f_now 0.479 -> excess below jump_min / wrong sign
+   12-21 05:55 KXWTI-26DEC2118-T80.49 jump -9.5c (mid 0.730->0.635, 31 min, 17.6 h to close, spread 1c) excess -1.2c explained -8.3c f_now 0.630 -> excess below jump_min / wrong sign
+   12-21 05:55 KXWTI-26DEC2118-T79.99 jump -5.5c (mid 0.840->0.785, 31 min, 17.6 h to close, spread 1c) excess +0.8c explained -6.3c f_now 0.764 -> excess below jump_min / wrong sign
+   12-21 05:55 KXWTI-26DEC2118-T82.49 jump -4.0c (mid 0.155->0.115, 31 min, 17.6 h to close, spread 1c) excess +1.7c explained -5.7c f_now 0.117 -> excess below jump_min / wrong sign
+   12-21 05:55 KXWTI-26DEC2118-T81.99 jump -6.0c (mid 0.255->0.195, 31 min, 17.6 h to close, spread 1c) excess +1.7c explained -7.7c f_now 0.208 -> excess below jump_min / wrong sign
+   12-21 05:55 KXWTI-26DEC2118-T81.49 jump -7.5c (mid 0.390->0.315, 31 min, 17.6 h to close, spread 1c) excess +1.6c explained -9.1c f_now 0.332 -> excess below jump_min / wrong sign
+   12-21 05:55 KXBRENTD-26DEC2117-T89 jump -12.0c (mid 0.335->0.215, 31 min, 16.1 h to close, spread 1c) excess -4.1c explained -7.9c f_now 0.218 side Y ask 0.22 fs 0.218 cost 0.232 -> margin (fair - ask - fee -1.4c < 3.0c)
+   12-21 05:55 KXBRENTD-26DEC2117-T87 jump -7.0c (mid 0.825->0.755, 31 min, 16.1 h to close, spread 3c) excess -0.9c explained -6.1c f_now 0.774 -> excess below jump_min / wrong sign
+   12-21 05:55 KXBRENTD-26DEC2117-T88.50 jump -8.0c (mid 0.425->0.345, 31 min, 16.1 h to close, spread 1c) excess +1.2c explained -9.2c f_now 0.345 -> excess below jump_min / wrong sign
+   12-21 05:55 KXBRENTD-26DEC2117-T88 jump -10.0c (mid 0.575->0.475, 31 min, 16.1 h to close, spread 3c) excess -0.7c explained -9.3c f_now 0.493 -> excess below jump_min / wrong sign
+   12-21 05:55 KXBRENTD-26DEC2117-T87.50 jump -8.5c (mid 0.710->0.625, 31 min, 16.1 h to close, spread 3c) excess -0.4c explained -8.1c f_now 0.643 -> excess below jump_min / wrong sign
+   12-21 05:55 KXBRENTD-26DEC2117-T89.50 jump -6.0c (mid 0.195->0.135, 31 min, 16.1 h to close, spread 1c) excess -0.1c explained -5.9c f_now 0.123 -> excess below jump_min / wrong sign
+   12-21 05:55 KXBRENTD-26DEC2117-T86.50 jump -4.0c (mid 0.890->0.850, 31 min, 16.1 h to close, spread 2c) excess -0.1c explained -3.9c f_now 0.873 -> excess below jump_min / wrong sign
+   12-21 06:25 KXWTI-26DEC2118-T80.49 jump -5.0c (mid 0.635->0.585, 31 min, 17.1 h to close, spread 1c) excess -0.1c explained -4.9c f_now 0.581 -> excess below jump_min / wrong sign
+   12-21 06:25 KXWTI-26DEC2118-T79.99 jump -5.0c (mid 0.785->0.735, 31 min, 17.1 h to close, spread 3c) excess -1.1c explained -3.9c f_now 0.724 -> excess below jump_min / wrong sign
+   12-21 06:25 KXBRENTD-26DEC2117-T88 jump -6.0c (mid 0.475->0.415, 31 min, 15.6 h to close, spread 1c) excess +0.5c explained -6.5c f_now 0.428 -> excess below jump_min / wrong sign
+   12-21 06:25 KXBRENTD-26DEC2117-T87.50 jump -6.0c (mid 0.625->0.565, 31 min, 15.6 h to close, spread 3c) excess +0.0c explained -6.0c f_now 0.583 -> excess below jump_min / wrong sign
+   12-21 06:57 KXGOLDD-26DEC2117-T3648 jump -4.0c (mid 0.605->0.565, 31 min, 15.0 h to close, spread 1c) excess -1.0c explained -3.0c f_now 0.596 -> excess below jump_min / wrong sign
+   12-21 06:57 KXGOLDD-26DEC2117-T3668 jump -4.0c (mid 0.385->0.345, 31 min, 15.0 h to close, spread 1c) excess -0.7c explained -3.3c f_now 0.323 -> excess below jump_min / wrong sign
+   12-21 07:26 KXWTI-26DEC2118-T80.99 jump -14.0c (mid 0.475->0.335, 30 min, 16.1 h to close, spread 1c) excess -9.6c explained -4.4c f_now 0.358 side Y ask 0.34 fs 0.358 cost 0.356 -> margin (fair - ask - fee +0.3c < 3.0c)
+   12-21 07:26 KXWTI-26DEC2118-T80.49 jump -8.5c (mid 0.590->0.505, 30 min, 16.1 h to close, spread 3c) excess -4.1c explained -4.4c f_now 0.515 side Y ask 0.52 fs 0.515 cost 0.537 -> margin (fair - ask - fee -2.2c < 3.0c)
+   12-21 07:26 KXWTI-26DEC2118-T79.99 jump -7.0c (mid 0.745->0.675, 30 min, 16.1 h to close, spread 1c) excess -3.3c explained -3.7c f_now 0.671 -> excess below jump_min / wrong sign
+   12-21 07:26 KXWTI-26DEC2118-T81.49 jump -9.0c (mid 0.285->0.195, 30 min, 16.1 h to close, spread 1c) excess -5.2c explained -3.8c f_now 0.223 side Y ask 0.2 fs 0.223 cost 0.211 -> margin (fair - ask - fee +1.2c < 3.0c)
+   12-21 07:26 KXWTI-26DEC2218-T79.49 jump -5.5c (mid 0.810->0.755, 30 min, 40.1 h to close, spread 3c) excess -3.2c explained -2.3c f_now 0.702 -> window
+   12-21 07:26 KXWTI-26DEC2218-T81.99 jump -9.0c (mid 0.275->0.185, 30 min, 40.1 h to close, spread 3c) excess -6.7c explained -2.3c f_now 0.230 side Y ask 0.2 fs 0.230 cost 0.211 -> window
+   12-21 07:26 KXBRENTD-26DEC2117-T87 jump -5.0c (mid 0.715->0.665, 30 min, 14.6 h to close, spread 3c) excess -0.8c explained -4.2c f_now 0.676 -> excess below jump_min / wrong sign
+   12-21 07:26 KXBRENTD-26DEC2117-T88.50 jump -6.0c (mid 0.285->0.225, 30 min, 14.6 h to close, spread 1c) excess -1.6c explained -4.4c f_now 0.226 -> excess below jump_min / wrong sign
+   12-21 07:26 KXBRENTD-26DEC2117-T88 jump -5.0c (mid 0.395->0.345, 30 min, 14.6 h to close, spread 1c) excess +0.1c explained -5.1c f_now 0.362 -> excess below jump_min / wrong sign
+   12-21 07:26 KXBRENTD-26DEC2117-T87.50 jump -5.5c (mid 0.560->0.505, 30 min, 14.6 h to close, spread 3c) excess -0.5c explained -5.0c f_now 0.520 -> excess below jump_min / wrong sign
+   12-21 07:26 KXBRENTD-26DEC2117-T90 jump -7.0c (mid 0.125->0.055, 30 min, 14.6 h to close, spread 1c) excess -5.9c explained -1.1c f_now 0.026 -> band (p_lo/p_hi or max_gap)
+   12-21 07:57 KXWTI-26DEC2218-T81.49 jump -10.5c (mid 0.375->0.270, 31 min, 39.5 h to close, spread 4c) excess -8.6c explained -1.9c f_now 0.293 side Y ask 0.29 fs 0.293 cost 0.304 -> window
+   12-21 08:28 KXGOLDD-26DEC2117-T3648 jump -10.0c (mid 0.555->0.455, 31 min, 13.5 h to close, spread 1c) excess -1.5c explained -8.5c f_now 0.450 -> excess below jump_min / wrong sign
+   12-21 08:28 KXGOLDD-26DEC2117-T3658 jump -10.0c (mid 0.445->0.345, 31 min, 13.5 h to close, spread 1c) excess -1.9c explained -8.1c f_now 0.310 -> excess below jump_min / wrong sign
+   12-21 08:28 KXGOLDD-26DEC2117-T3668 jump -8.0c (mid 0.335->0.255, 31 min, 13.5 h to close, spread 1c) excess -1.2c explained -6.8c f_now 0.193 -> excess below jump_min / wrong sign
+   12-21 08:28 KXGOLDD-26DEC2117-T3678 jump -7.0c (mid 0.245->0.175, 31 min, 13.5 h to close, spread 1c) excess -2.0c explained -5.0c f_now 0.109 -> excess below jump_min / wrong sign
+   12-21 08:28 KXGOLDD-26DEC2117-T3628 jump -9.0c (mid 0.745->0.655, 31 min, 13.5 h to close, spread 1c) excess -2.8c explained -6.2c f_now 0.731 -> excess below jump_min / wrong sign
+   12-21 08:28 KXGOLDD-26DEC2117-T3688 jump -7.0c (mid 0.185->0.115, 31 min, 13.5 h to close, spread 1c) excess -3.8c explained -3.2c f_now 0.055 -> excess below jump_min / wrong sign
+   12-21 08:28 KXGOLDD-26DEC2117-T3608 jump -5.0c (mid 0.875->0.825, 31 min, 13.5 h to close, spread 1c) excess -2.4c explained -2.6c f_now 0.914 -> excess below jump_min / wrong sign
+   12-21 08:28 KXGOLDD-26DEC2117-T3638 jump -9.0c (mid 0.645->0.555, 31 min, 13.5 h to close, spread 1c) excess -1.3c explained -7.7c f_now 0.597 -> excess below jump_min / wrong sign
+   12-21 08:28 KXGOLDD-26DEC2117-T3618 jump -7.0c (mid 0.815->0.745, 31 min, 13.5 h to close, spread 1c) excess -2.7c explained -4.3c f_now 0.839 -> excess below jump_min / wrong sign
+   12-21 08:28 KXWTI-26DEC2118-T81.99 jump -5.0c (mid 0.155->0.105, 31 min, 15.0 h to close, spread 1c) excess -3.0c explained -2.0c f_now 0.084 -> excess below jump_min / wrong sign
+   12-21 08:28 KXWTI-26DEC2218-T80.49 jump -4.5c (mid 0.515->0.470, 31 min, 39.0 h to close, spread 4c) excess -2.0c explained -2.5c f_now 0.462 -> window
+   12-21 08:59 KXGOLDD-26DEC2117-T3628 jump +5.0c (mid 0.655->0.705, 31 min, 13.0 h to close, spread 1c) excess -0.6c explained +5.6c f_now 0.782 -> excess below jump_min / wrong sign
+   12-21 08:59 KXGOLDD-26DEC2117-T3618 jump +4.0c (mid 0.745->0.785, 31 min, 13.0 h to close, spread 1c) excess -0.2c explained +4.2c f_now 0.877 -> excess below jump_min / wrong sign
+   12-21 08:59 KXWTI-26DEC2218-T82.49 jump -5.5c (mid 0.175->0.120, 31 min, 38.5 h to close, spread 4c) excess -2.3c explained -3.2c f_now 0.120 -> window
+   12-21 09:30 KXWTI-26DEC2118-T80.99 jump +5.5c (mid 0.305->0.360, 31 min, 14.0 h to close, spread 2c) excess +1.0c explained +4.5c f_now 0.369 -> excess below jump_min / wrong sign
+   12-21 09:30 KXWTI-26DEC2118-T80.49 jump +7.5c (mid 0.470->0.545, 31 min, 14.0 h to close, spread 1c) excess +2.4c explained +5.1c f_now 0.538 -> excess below jump_min / wrong sign
+   12-21 09:30 KXWTI-26DEC2218-T79.49 jump +5.0c (mid 0.710->0.760, 31 min, 38.0 h to close, spread 4c) excess +2.2c explained +2.8c f_now 0.718 -> window
+   12-21 09:30 KXWTI-26DEC2118-T79.49 jump +5.0c (mid 0.795->0.845, 31 min, 14.0 h to close, spread 1c) excess +1.1c explained +3.9c f_now 0.832 -> excess below jump_min / wrong sign
+   12-21 09:30 KXWTI-26DEC2218-T80.99 jump +5.0c (mid 0.350->0.400, 31 min, 38.0 h to close, spread 4c) excess +2.0c explained +3.0c f_now 0.417 -> window
+   12-21 10:00 KXGOLDD-26DEC2117-T3648 jump +6.0c (mid 0.475->0.535, 31 min, 12.0 h to close, spread 1c) excess -1.9c explained +7.9c f_now 0.514 -> excess below jump_min / wrong sign
+   12-21 10:00 KXGOLDD-26DEC2117-T3658 jump +7.0c (mid 0.345->0.415, 31 min, 12.0 h to close, spread 1c) excess +0.2c explained +6.8c f_now 0.360 -> excess below jump_min / wrong sign
+   12-21 10:00 KXGOLDD-26DEC2117-T3668 jump +5.0c (mid 0.245->0.295, 31 min, 12.0 h to close, spread 1c) excess -0.1c explained +5.1c f_now 0.226 -> excess below jump_min / wrong sign
+   12-21 10:00 KXGOLDD-26DEC2117-T3628 jump +5.0c (mid 0.705->0.755, 31 min, 12.0 h to close, spread 1c) excess -1.6c explained +6.6c f_now 0.796 -> excess below jump_min / wrong sign
+   12-21 10:00 KXGOLDD-26DEC2117-T3638 jump +6.0c (mid 0.595->0.655, 31 min, 12.0 h to close, spread 1c) excess -1.8c explained +7.8c f_now 0.666 -> excess below jump_min / wrong sign
+   12-21 10:00 KXGOLDD-26DEC2117-T3618 jump +5.0c (mid 0.785->0.835, 31 min, 12.0 h to close, spread 1c) excess +0.2c explained +4.8c f_now 0.890 -> excess below jump_min / wrong sign
+   12-21 10:00 KXWTI-26DEC2118-T80.49 jump -4.5c (mid 0.545->0.500, 31 min, 13.5 h to close, spread 2c) excess -6.6c explained +2.1c f_now 0.528 side Y ask 0.51 fs 0.528 cost 0.527 -> margin (fair - ask - fee +0.1c < 3.0c)
+   12-21 10:00 KXWTI-26DEC2218-T80.99 jump -4.0c (mid 0.400->0.360, 31 min, 37.5 h to close, spread 4c) excess -5.2c explained +1.2c f_now 0.410 side Y ask 0.38 fs 0.410 cost 0.397 -> window
+   12-21 10:00 KXBRENTD-26DEC2117-T87.50 jump -4.0c (mid 0.500->0.460, 31 min, 12.0 h to close, spread 4c) excess -5.7c explained +1.7c f_now 0.485 side Y ask 0.48 fs 0.485 cost 0.497 -> margin (fair - ask - fee -1.2c < 3.0c)
+   12-21 10:31 KXGOLDD-26DEC2117-T3648 jump -5.0c (mid 0.535->0.485, 31 min, 11.5 h to close, spread 1c) excess +5.3c explained -10.3c f_now 0.452 -> excess below jump_min / wrong sign
+   12-21 10:31 KXGOLDD-26DEC2117-T3658 jump -5.0c (mid 0.415->0.365, 31 min, 11.5 h to close, spread 1c) excess +4.9c explained -9.9c f_now 0.300 -> excess below jump_min / wrong sign
+   12-21 10:31 KXGOLDD-26DEC2117-T3638 jump -5.0c (mid 0.655->0.605, 31 min, 11.5 h to close, spread 1c) excess +4.2c explained -9.2c f_now 0.612 -> excess below jump_min / wrong sign
+   12-21 10:31 KXGOLDD-26DEC2117-T3628 jump -5.0c (mid 0.755->0.705, 31 min, 11.5 h to close, spread 1c) excess +1.9c explained -6.9c f_now 0.755 -> excess below jump_min / wrong sign
+   12-21 10:31 KXWTI-26DEC2118-T80.49 jump +5.5c (mid 0.500->0.555, 31 min, 13.0 h to close, spread 3c) excess -1.3c explained +6.8c f_now 0.546 -> excess below jump_min / wrong sign
+   12-21 10:31 KXWTI-26DEC2118-T79.99 jump +5.0c (mid 0.705->0.755, 31 min, 13.0 h to close, spread 1c) excess -1.3c explained +6.3c f_now 0.714 -> excess below jump_min / wrong sign
+   12-21 10:31 KXWTI-26DEC2118-T79.49 jump +4.5c (mid 0.815->0.860, 31 min, 13.0 h to close, spread 2c) excess -0.4c explained +4.9c f_now 0.846 -> excess below jump_min / wrong sign
+   12-21 10:31 KXWTI-26DEC2218-T80.99 jump +4.0c (mid 0.360->0.400, 31 min, 37.0 h to close, spread 4c) excess +0.2c explained +3.8c f_now 0.419 -> window
+   12-21 10:31 KXWTI-26DEC2218-T80.49 jump +5.0c (mid 0.480->0.530, 31 min, 37.0 h to close, spread 4c) excess +1.0c explained +4.0c f_now 0.524 -> window
+   12-21 10:31 KXBRENTD-26DEC2117-T87 jump +7.5c (mid 0.655->0.730, 31 min, 11.5 h to close, spread 2c) excess -2.3c explained +9.8c f_now 0.716 -> excess below jump_min / wrong sign
+   12-21 10:31 KXBRENTD-26DEC2117-T88 jump +7.0c (mid 0.295->0.365, 31 min, 11.5 h to close, spread 1c) excess -2.0c explained +9.0c f_now 0.367 -> excess below jump_min / wrong sign
+   12-21 10:31 KXBRENTD-26DEC2117-T87.50 jump +9.0c (mid 0.460->0.550, 31 min, 11.5 h to close, spread 2c) excess -1.4c explained +10.4c f_now 0.546 -> excess below jump_min / wrong sign
+   12-21 10:31 KXBRENTD-26DEC2117-T86.50 jump +6.0c (mid 0.790->0.850, 31 min, 11.5 h to close, spread 2c) excess -1.5c explained +7.5c f_now 0.849 -> excess below jump_min / wrong sign
+   12-21 11:02 KXGOLDD-26DEC2117-T3638 jump -4.0c (mid 0.605->0.565, 31 min, 11.0 h to close, spread 1c) excess -5.8c explained +1.8c f_now 0.630 side Y ask 0.57 fs 0.630 cost 0.587 -> PASS
+   12-21 11:02 KXWTI-26DEC2118-T80.99 jump +8.0c (mid 0.350->0.430, 31 min, 12.5 h to close, spread 2c) excess +0.1c explained +7.9c f_now 0.449 -> excess below jump_min / wrong sign
+   12-21 11:02 KXWTI-26DEC2118-T80.49 jump +8.5c (mid 0.555->0.640, 31 min, 12.5 h to close, spread 2c) excess +0.3c explained +8.2c f_now 0.628 -> excess below jump_min / wrong sign
+   12-21 11:02 KXWTI-26DEC2118-T79.99 jump +7.0c (mid 0.755->0.825, 31 min, 12.5 h to close, spread 1c) excess -0.0c explained +7.0c f_now 0.784 -> excess below jump_min / wrong sign
+   12-21 11:02 KXWTI-26DEC2118-T81.49 jump +5.0c (mid 0.195->0.245, 31 min, 12.5 h to close, spread 1c) excess -1.1c explained +6.1c f_now 0.281 -> excess below jump_min / wrong sign
+   12-21 11:02 KXWTI-26DEC2218-T79.49 jump +4.0c (mid 0.760->0.800, 31 min, 36.5 h to close, spread 4c) excess -0.1c explained +4.1c f_now 0.764 -> window
+   12-21 11:02 KXWTI-26DEC2218-T80.99 jump +6.0c (mid 0.400->0.460, 31 min, 36.5 h to close, spread 4c) excess +1.2c explained +4.8c f_now 0.467 -> window
+   12-21 11:02 KXWTI-26DEC2218-T80.49 jump +5.0c (mid 0.530->0.580, 31 min, 36.5 h to close, spread 4c) excess +0.1c explained +4.9c f_now 0.573 -> window
+   12-21 11:02 KXBRENTD-26DEC2117-T87 jump +9.5c (mid 0.730->0.825, 31 min, 11.0 h to close, spread 3c) excess -0.7c explained +10.2c f_now 0.818 -> excess below jump_min / wrong sign
+   12-21 11:02 KXBRENTD-26DEC2117-T86.50 jump +6.0c (mid 0.850->0.910, 31 min, 11.0 h to close, spread 2c) excess -0.8c explained +6.8c f_now 0.916 -> excess below jump_min / wrong sign
+   12-21 11:02 KXBRENTD-26DEC2117-T88.50 jump +11.0c (mid 0.215->0.325, 31 min, 11.0 h to close, spread 3c) excess +1.0c explained +10.0c f_now 0.314 -> excess below jump_min / wrong sign
+   12-21 11:02 KXBRENTD-26DEC2117-T88 jump +14.0c (mid 0.365->0.505, 31 min, 11.0 h to close, spread 3c) excess +1.6c explained +12.4c f_now 0.491 -> excess below jump_min / wrong sign
+   12-21 11:02 KXBRENTD-26DEC2117-T87.50 jump +13.5c (mid 0.550->0.685, 31 min, 11.0 h to close, spread 3c) excess +1.0c explained +12.5c f_now 0.671 -> excess below jump_min / wrong sign
+   12-21 11:02 KXBRENTD-26DEC2117-T89.50 jump +5.0c (mid 0.055->0.105, 31 min, 11.0 h to close, spread 1c) excess +1.5c explained +3.5c f_now 0.081 -> excess below jump_min / wrong sign
+   12-21 11:02 KXBRENTD-26DEC2117-T86 jump +4.5c (mid 0.910->0.955, 31 min, 11.0 h to close, spread 1c) excess +0.9c explained +3.6c f_now 0.968 -> excess below jump_min / wrong sign
+   12-21 11:02 KXBRENTD-26DEC2217-T88.50 jump +8.5c (mid 0.305->0.390, 31 min, 35.0 h to close, spread 2c) excess +1.8c explained +6.7c f_now 0.390 -> window
+   12-21 11:02 KXBRENTD-26DEC2217-T85.50 jump +4.0c (mid 0.875->0.915, 31 min, 35.0 h to close, spread 1c) excess +0.3c explained +3.7c f_now 0.902 -> window
+   12-21 11:32 KXGOLDD-26DEC2117-T3648 jump +4.0c (mid 0.465->0.505, 31 min, 10.5 h to close, spread 1c) excess -3.7c explained +7.7c f_now 0.491 -> excess below jump_min / wrong sign
+   12-21 11:32 KXGOLDD-26DEC2117-T3638 jump +7.0c (mid 0.565->0.635, 31 min, 10.5 h to close, spread 1c) excess -0.8c explained +7.8c f_now 0.656 -> held
+   12-21 11:32 KXGOLDD-26DEC2117-T3628 jump +4.5c (mid 0.695->0.740, 31 min, 10.5 h to close, spread 2c) excess -2.1c explained +6.6c f_now 0.796 -> excess below jump_min / wrong sign
+   12-21 11:32 KXWTI-26DEC2118-T80.99 jump +7.5c (mid 0.430->0.505, 31 min, 12.0 h to close, spread 1c) excess +4.6c explained +2.9c f_now 0.507 side N ask 0.5 fs 0.493 cost 0.517 -> margin (fair - ask - fee -2.4c < 3.0c)
+   12-21 11:32 KXWTI-26DEC2118-T80.49 jump +7.5c (mid 0.640->0.715, 31 min, 12.0 h to close, spread 1c) excess +4.5c explained +3.0c f_now 0.685 side N ask 0.29 fs 0.315 cost 0.304 -> margin (fair - ask - fee +1.0c < 3.0c)
+   12-21 11:32 KXWTI-26DEC2118-T81.49 jump +6.0c (mid 0.245->0.305, 31 min, 12.0 h to close, spread 1c) excess +3.7c explained +2.3c f_now 0.328 -> excess below jump_min / wrong sign
+   12-21 11:32 KXWTI-26DEC2218-T81.49 jump +6.5c (mid 0.295->0.360, 31 min, 36.0 h to close, spread 4c) excess +4.9c explained +1.6c f_now 0.396 side N ask 0.66 fs 0.604 cost 0.676 -> window
+   12-21 11:32 KXWTI-26DEC2218-T81.99 jump +4.0c (mid 0.220->0.260, 31 min, 36.0 h to close, spread 4c) excess +2.7c explained +1.3c f_now 0.299 -> window
+   12-21 12:03 KXGOLDD-26DEC2117-T3648 jump -11.0c (mid 0.505->0.395, 31 min, 9.9 h to close, spread 1c) excess +3.3c explained -14.3c f_now 0.341 -> excess below jump_min / wrong sign
+   12-21 12:03 KXGOLDD-26DEC2117-T3658 jump -9.0c (mid 0.375->0.285, 31 min, 9.9 h to close, spread 1c) excess +3.2c explained -12.2c f_now 0.200 -> excess below jump_min / wrong sign
+   12-21 12:03 KXGOLDD-26DEC2117-T3668 jump -7.0c (mid 0.255->0.185, 31 min, 9.9 h to close, spread 1c) excess +1.7c explained -8.7c f_now 0.101 -> excess below jump_min / wrong sign
+   12-21 12:03 KXGOLDD-26DEC2117-T3678 jump -4.5c (mid 0.175->0.130, 31 min, 9.9 h to close, spread 2c) excess +0.7c explained -5.2c f_now 0.044 -> excess below jump_min / wrong sign
+   12-21 12:03 KXGOLDD-26DEC2117-T3638 jump -11.0c (mid 0.635->0.525, 31 min, 9.9 h to close, spread 1c) excess +3.0c explained -14.0c f_now 0.510 -> excess below jump_min / wrong sign
+   12-21 12:03 KXGOLDD-26DEC2117-T3628 jump -9.5c (mid 0.740->0.645, 31 min, 9.9 h to close, spread 1c) excess +1.8c explained -11.3c f_now 0.678 -> excess below jump_min / wrong sign
+   12-21 12:03 KXGOLDD-26DEC2117-T3608 jump -5.0c (mid 0.880->0.830, 31 min, 9.9 h to close, spread 2c) excess -0.7c explained -4.3c f_now 0.909 -> excess below jump_min / wrong sign
+   12-21 12:03 KXGOLDD-26DEC2117-T3618 jump -6.0c (mid 0.815->0.755, 31 min, 9.9 h to close, spread 1c) excess +1.6c explained -7.6c f_now 0.816 -> excess below jump_min / wrong sign
+   12-21 12:34 KXWTI-26DEC2118-T80.99 jump +6.0c (mid 0.490->0.550, 31 min, 10.9 h to close, spread 2c) excess +2.9c explained +3.1c f_now 0.529 -> excess below jump_min / wrong sign
+   12-21 12:34 KXWTI-26DEC2118-T80.49 jump +4.0c (mid 0.710->0.750, 31 min, 10.9 h to close, spread 2c) excess +0.9c explained +3.1c f_now 0.713 -> excess below jump_min / wrong sign
+   12-21 12:34 KXWTI-26DEC2118-T81.49 jump +4.5c (mid 0.290->0.335, 31 min, 10.9 h to close, spread 1c) excess +2.1c explained +2.4c f_now 0.341 -> excess below jump_min / wrong sign
+   12-21 12:34 KXWTI-26DEC2218-T81.49 jump +4.0c (mid 0.360->0.400, 31 min, 34.9 h to close, spread 4c) excess +2.4c explained +1.6c f_now 0.406 -> window
+   12-21 12:34 KXWTI-26DEC2218-T80.99 jump +4.0c (mid 0.490->0.530, 31 min, 34.9 h to close, spread 4c) excess +2.3c explained +1.7c f_now 0.513 -> window
+   12-21 12:34 KXWTI-26DEC2218-T80.49 jump +4.0c (mid 0.620->0.660, 31 min, 34.9 h to close, spread 4c) excess +2.3c explained +1.7c f_now 0.620 -> window
+   12-21 12:34 KXBRENTD-26DEC2117-T89 jump +8.0c (mid 0.135->0.215, 31 min, 9.4 h to close, spread 1c) excess +5.9c explained +2.1c f_now 0.178 side N ask 0.79 fs 0.822 cost 0.802 -> margin (fair - ask - fee +2.0c < 3.0c)
+   12-21 12:34 KXBRENTD-26DEC2117-T88.50 jump +5.5c (mid 0.310->0.365, 31 min, 9.4 h to close, spread 1c) excess +2.1c explained +3.4c f_now 0.335 -> excess below jump_min / wrong sign
+   12-21 12:34 KXBRENTD-26DEC2117-T88 jump +7.5c (mid 0.490->0.565, 31 min, 9.4 h to close, spread 3c) excess +3.2c explained +4.3c f_now 0.528 -> excess below jump_min / wrong sign
+   12-21 12:34 KXBRENTD-26DEC2217-T88.50 jump +4.0c (mid 0.375->0.415, 31 min, 33.4 h to close, spread 3c) excess +1.8c explained +2.2c f_now 0.407 -> window
+   12-21 12:34 KXBRENTD-26DEC2217-T87.50 jump +4.5c (mid 0.610->0.655, 31 min, 33.4 h to close, spread 3c) excess +2.2c explained +2.3c f_now 0.616 -> window
+   12-21 13:05 KXGOLDD-26DEC2117-T3648 jump +7.0c (mid 0.365->0.435, 31 min, 8.9 h to close, spread 1c) excess -5.5c explained +12.5c f_now 0.435 -> excess below jump_min / wrong sign
+   12-21 13:05 KXGOLDD-26DEC2117-T3658 jump +5.0c (mid 0.265->0.315, 31 min, 8.9 h to close, spread 1c) excess -4.4c explained +9.4c f_now 0.267 -> excess below jump_min / wrong sign
+   12-21 13:05 KXGOLDD-26DEC2117-T3638 jump +7.5c (mid 0.500->0.575, 31 min, 8.9 h to close, spread 1c) excess -6.1c explained +13.6c f_now 0.617 -> excess below jump_min / wrong sign
+   12-21 13:05 KXGOLDD-26DEC2117-T3628 jump +6.0c (mid 0.625->0.685, 31 min, 8.9 h to close, spread 1c) excess -6.0c explained +12.0c f_now 0.776 -> excess below jump_min / wrong sign
+   12-21 13:05 KXGOLDD-26DEC2117-T3618 jump +4.0c (mid 0.735->0.775, 31 min, 8.9 h to close, spread 1c) excess -4.6c explained +8.6c f_now 0.889 -> excess below jump_min / wrong sign
+   12-21 13:05 KXWTI-26DEC2118-T80.99 jump +7.0c (mid 0.550->0.620, 31 min, 10.4 h to close, spread 2c) excess -0.5c explained +7.5c f_now 0.600 -> excess below jump_min / wrong sign
+   12-21 13:05 KXWTI-26DEC2118-T81.49 jump +6.0c (mid 0.335->0.395, 31 min, 10.4 h to close, spread 1c) excess -0.7c explained +6.7c f_now 0.405 -> excess below jump_min / wrong sign
+   12-21 13:05 KXWTI-26DEC2118-T81.99 jump +4.5c (mid 0.170->0.215, 31 min, 10.4 h to close, spread 1c) excess -0.3c explained +4.8c f_now 0.232 -> excess below jump_min / wrong sign
+   12-21 13:05 KXWTI-26DEC2218-T80.99 jump +5.0c (mid 0.530->0.580, 31 min, 34.4 h to close, spread 4c) excess +0.9c explained +4.1c f_now 0.552 -> window
+   12-21 13:05 KXBRENTD-26DEC2117-T89 jump +5.5c (mid 0.215->0.270, 31 min, 8.9 h to close, spread 2c) excess -0.3c explained +5.8c f_now 0.245 -> excess below jump_min / wrong sign
+   12-21 13:05 KXBRENTD-26DEC2117-T87 jump +6.0c (mid 0.835->0.895, 31 min, 8.9 h to close, spread 1c) excess +1.2c explained +4.8c f_now 0.912 -> excess below jump_min / wrong sign
+   12-21 13:05 KXBRENTD-26DEC2117-T86.50 jump +4.5c (mid 0.905->0.950, 31 min, 8.9 h to close, spread 2c) excess +2.1c explained +2.4c f_now 0.970 -> excess below jump_min / wrong sign
+   12-21 13:05 KXBRENTD-26DEC2117-T88.50 jump +10.0c (mid 0.365->0.465, 31 min, 8.9 h to close, spread 3c) excess +1.8c explained +8.2c f_now 0.428 -> excess below jump_min / wrong sign
+   12-21 13:05 KXBRENTD-26DEC2117-T87.50 jump +7.0c (mid 0.715->0.785, 31 min, 8.9 h to close, spread 1c) excess -0.4c explained +7.4c f_now 0.800 -> excess below jump_min / wrong sign
+   12-21 13:05 KXBRENTD-26DEC2117-T88 jump +9.0c (mid 0.565->0.655, 31 min, 8.9 h to close, spread 1c) excess +0.1c explained +8.9c f_now 0.628 -> excess below jump_min / wrong sign
+   12-21 13:05 KXBRENTD-26DEC2217-T89 jump +5.5c (mid 0.310->0.365, 31 min, 32.9 h to close, spread 3c) excess +1.4c explained +4.1c f_now 0.357 -> window
+   12-21 13:05 KXBRENTD-26DEC2117-T89.50 jump +4.0c (mid 0.115->0.155, 31 min, 8.9 h to close, spread 3c) excess +0.8c explained +3.2c f_now 0.116 -> excess below jump_min / wrong sign
+   12-21 13:05 KXBRENTD-26DEC2217-T88.50 jump +6.0c (mid 0.415->0.475, 31 min, 32.9 h to close, spread 3c) excess +1.5c explained +4.5c f_now 0.459 -> window
+   12-21 13:05 KXBRENTD-26DEC2217-T87.50 jump +4.5c (mid 0.655->0.700, 31 min, 32.9 h to close, spread 2c) excess +0.1c explained +4.4c f_now 0.666 -> window
+   12-21 13:35 KXGOLDD-26DEC2117-T3648 jump -8.0c (mid 0.435->0.355, 31 min, 8.4 h to close, spread 1c) excess -4.3c explained -3.7c f_now 0.309 side Y ask 0.36 fs 0.309 cost 0.376 -> margin (fair - ask - fee -6.7c < 3.0c)
+   12-21 13:35 KXGOLDD-26DEC2117-T3658 jump -7.0c (mid 0.315->0.245, 31 min, 8.4 h to close, spread 1c) excess -4.0c explained -3.0c f_now 0.166 -> excess below jump_min / wrong sign
+   12-21 13:35 KXGOLDD-26DEC2117-T3668 jump -6.0c (mid 0.215->0.155, 31 min, 8.4 h to close, spread 1c) excess -4.0c explained -2.0c f_now 0.075 -> band (p_lo/p_hi or max_gap)
+   12-21 13:35 KXGOLDD-26DEC2117-T3638 jump -9.0c (mid 0.575->0.485, 31 min, 8.4 h to close, spread 1c) excess -5.5c explained -3.5c f_now 0.490 side Y ask 0.49 fs 0.490 cost 0.507 -> margin (fair - ask - fee -1.8c < 3.0c)
+   12-21 13:35 KXGOLDD-26DEC2117-T3628 jump -7.0c (mid 0.685->0.615, 31 min, 8.4 h to close, spread 1c) excess -4.4c explained -2.6c f_now 0.674 side Y ask 0.62 fs 0.674 cost 0.636 -> PASS
+   12-21 13:35 KXGOLDD-26DEC2117-T3618 jump -4.0c (mid 0.775->0.735, 31 min, 8.4 h to close, spread 1c) excess -2.5c explained -1.5c f_now 0.823 -> excess below jump_min / wrong sign
+   12-21 13:35 KXBRENTD-26DEC2117-T87.50 jump +4.5c (mid 0.785->0.830, 31 min, 8.4 h to close, spread 2c) excess +1.5c explained +3.0c f_now 0.818 -> excess below jump_min / wrong sign
+   12-21 14:05 KXGOLDD-26DEC2117-T3648 jump -11.0c (mid 0.355->0.245, 30 min, 7.9 h to close, spread 1c) excess -1.3c explained -9.7c f_now 0.149 -> excess below jump_min / wrong sign
+   12-21 14:05 KXGOLDD-26DEC2117-T3658 jump -8.0c (mid 0.245->0.165, 30 min, 7.9 h to close, spread 1c) excess -2.0c explained -6.0c f_now 0.064 -> excess below jump_min / wrong sign
+   12-21 14:05 KXGOLDD-26DEC2117-T3668 jump -6.0c (mid 0.155->0.095, 30 min, 7.9 h to close, spread 1c) excess -3.0c explained -3.0c f_now 0.022 -> excess below jump_min / wrong sign
+   12-21 14:05 KXGOLDD-26DEC2117-T3638 jump -13.0c (mid 0.485->0.355, 30 min, 7.9 h to close, spread 1c) excess -0.5c explained -12.5c f_now 0.291 -> excess below jump_min / wrong sign
+   12-21 14:05 KXGOLDD-26DEC2117-T3628 jump -11.0c (mid 0.615->0.505, 30 min, 7.9 h to close, spread 1c) excess +1.8c explained -12.8c f_now 0.476 -> held
+   12-21 14:05 KXGOLDD-26DEC2117-T3678 jump -4.0c (mid 0.100->0.060, 30 min, 7.9 h to close, spread 2c) excess -2.8c explained -1.2c f_now 0.006 -> excess below jump_min / wrong sign
+   12-21 14:05 KXGOLDD-26DEC2117-T3598 jump -4.0c (mid 0.885->0.845, 30 min, 7.9 h to close, spread 1c) excess -0.6c explained -3.4c f_now 0.921 -> excess below jump_min / wrong sign
+   12-21 14:05 KXGOLDD-26DEC2117-T3608 jump -6.0c (mid 0.825->0.765, 30 min, 7.9 h to close, spread 1c) excess +0.7c explained -6.7c f_now 0.822 -> excess below jump_min / wrong sign
+   12-21 14:05 KXGOLDD-26DEC2117-T3618 jump -9.0c (mid 0.735->0.645, 30 min, 7.9 h to close, spread 1c) excess +1.4c explained -10.4c f_now 0.666 -> excess below jump_min / wrong sign
+   12-21 14:05 KXWTI-26DEC2118-T80.99 jump +18.5c (mid 0.635->0.820, 30 min, 9.4 h to close, spread 2c) excess +8.5c explained +10.0c f_now 0.754 side N ask 0.19 fs 0.246 cost 0.201 -> PASS
+   12-21 14:05 KXWTI-26DEC2118-T80.49 jump +10.0c (mid 0.805->0.905, 30 min, 9.4 h to close, spread 1c) excess +3.1c explained +6.9c f_now 0.887 -> excess below jump_min / wrong sign
+   12-21 14:05 KXWTI-26DEC2118-T82.49 jump +8.5c (mid 0.110->0.195, 30 min, 9.4 h to close, spread 1c) excess +2.4c explained +6.1c f_now 0.194 -> excess below jump_min / wrong sign
+   12-21 14:05 KXWTI-26DEC2118-T81.49 jump +19.0c (mid 0.425->0.615, 30 min, 9.4 h to close, spread 1c) excess +8.0c explained +11.0c f_now 0.566 side N ask 0.39 fs 0.434 cost 0.407 -> margin (fair - ask - fee +2.7c < 3.0c)
+   12-21 14:05 KXWTI-26DEC2118-T81.99 jump +15.0c (mid 0.235->0.385, 30 min, 9.4 h to close, spread 1c) excess +5.6c explained +9.4c f_now 0.363 side N ask 0.62 fs 0.637 cost 0.636 -> margin (fair - ask - fee +0.1c < 3.0c)
+   12-21 14:05 KXWTI-26DEC2218-T81.49 jump +11.0c (mid 0.460->0.570, 30 min, 33.4 h to close, spread 4c) excess +5.1c explained +5.9c f_now 0.532 side N ask 0.45 fs 0.468 cost 0.467 -> window
+   12-21 14:05 KXWTI-26DEC2218-T81.99 jump +10.0c (mid 0.330->0.430, 30 min, 33.4 h to close, spread 4c) excess +4.4c explained +5.6c f_now 0.423 side N ask 0.59 fs 0.577 cost 0.607 -> window
+   12-21 14:05 KXWTI-26DEC2218-T82.49 jump +8.0c (mid 0.220->0.300, 30 min, 33.4 h to close, spread 4c) excess +3.0c explained +5.0c f_now 0.320 -> window
+   12-21 14:05 KXWTI-26DEC2218-T82.99 jump +6.0c (mid 0.140->0.200, 30 min, 33.4 h to close, spread 4c) excess +1.9c explained +4.1c f_now 0.230 -> window
+   12-21 14:05 KXWTI-26DEC2218-T80.99 jump +10.0c (mid 0.600->0.700, 30 min, 33.4 h to close, spread 4c) excess +4.2c explained +5.8c f_now 0.639 side N ask 0.32 fs 0.361 cost 0.335 -> window
+   12-21 14:05 KXWTI-26DEC2218-T80.49 jump +9.0c (mid 0.720->0.810, 30 min, 33.4 h to close, spread 4c) excess +3.8c explained +5.2c f_now 0.737 -> window
+   12-21 14:05 KXBRENTD-26DEC2117-T89 jump +9.0c (mid 0.265->0.355, 30 min, 7.9 h to close, spread 3c) excess +5.2c explained +3.8c f_now 0.302 side N ask 0.66 fs 0.698 cost 0.676 -> margin (fair - ask - fee +2.2c < 3.0c)
+   12-21 14:05 KXBRENTD-26DEC2117-T88 jump +7.5c (mid 0.670->0.745, 30 min, 7.9 h to close, spread 1c) excess +2.4c explained +5.1c f_now 0.714 -> excess below jump_min / wrong sign
+   12-21 14:05 KXBRENTD-26DEC2117-T87.50 jump +6.5c (mid 0.830->0.895, 30 min, 7.9 h to close, spread 1c) excess +2.8c explained +3.7c f_now 0.867 -> excess below jump_min / wrong sign
+   12-21 14:05 KXBRENTD-26DEC2117-T88.50 jump +10.5c (mid 0.465->0.570, 30 min, 7.9 h to close, spread 4c) excess +5.4c explained +5.1c f_now 0.509 side N ask 0.45 fs 0.491 cost 0.467 -> margin (fair - ask - fee +2.4c < 3.0c)
+   12-21 14:05 KXBRENTD-26DEC2217-T89.50 jump +4.5c (mid 0.255->0.300, 30 min, 31.9 h to close, spread 2c) excess +2.4c explained +2.1c f_now 0.297 -> window
+   12-21 14:05 KXBRENTD-26DEC2217-T89 jump +6.0c (mid 0.355->0.415, 30 min, 31.9 h to close, spread 3c) excess +3.6c explained +2.4c f_now 0.395 -> window
+   12-21 14:05 KXBRENTD-26DEC2217-T88.50 jump +5.5c (mid 0.475->0.530, 30 min, 31.9 h to close, spread 4c) excess +2.9c explained +2.6c f_now 0.501 -> window
+   12-21 14:05 KXBRENTD-26DEC2217-T87.50 jump +4.5c (mid 0.715->0.760, 30 min, 31.9 h to close, spread 2c) excess +2.1c explained +2.4c f_now 0.707 -> window
+   12-21 14:36 KXWTI-26DEC2118-T80.99 jump -6.0c (mid 0.820->0.760, 31 min, 8.9 h to close, spread 2c) excess -1.7c explained -4.3c f_now 0.733 -> excess below jump_min / wrong sign
+   12-21 14:36 KXWTI-26DEC2118-T82.49 jump -6.5c (mid 0.195->0.130, 31 min, 8.9 h to close, spread 2c) excess -1.6c explained -4.9c f_now 0.165 -> excess below jump_min / wrong sign
+   12-21 14:36 KXWTI-26DEC2118-T81.49 jump -8.0c (mid 0.615->0.535, 31 min, 8.9 h to close, spread 3c) excess -2.0c explained -6.0c f_now 0.534 -> excess below jump_min / wrong sign
+   12-21 14:36 KXWTI-26DEC2118-T81.99 jump -9.5c (mid 0.385->0.290, 31 min, 8.9 h to close, spread 2c) excess -3.3c explained -6.2c f_now 0.328 -> excess below jump_min / wrong sign
+   12-21 14:36 KXWTI-26DEC2218-T81.49 jump -6.0c (mid 0.570->0.510, 31 min, 32.9 h to close, spread 4c) excess -2.7c explained -3.3c f_now 0.515 -> window
+   12-21 14:36 KXWTI-26DEC2218-T81.99 jump -5.0c (mid 0.430->0.380, 31 min, 32.9 h to close, spread 4c) excess -1.7c explained -3.3c f_now 0.405 -> window
+   12-21 14:36 KXWTI-26DEC2218-T82.49 jump -5.0c (mid 0.300->0.250, 31 min, 32.9 h to close, spread 4c) excess -1.9c explained -3.1c f_now 0.303 -> window
+   12-21 14:36 KXWTI-26DEC2218-T82.99 jump -4.0c (mid 0.200->0.160, 31 min, 32.9 h to close, spread 4c) excess -1.3c explained -2.7c f_now 0.215 -> window
+   12-21 14:36 KXWTI-26DEC2218-T80.99 jump -5.0c (mid 0.700->0.650, 31 min, 32.9 h to close, spread 4c) excess -2.0c explained -3.0c f_now 0.624 -> window
+   12-21 14:36 KXBRENTD-26DEC2117-T89 jump -6.0c (mid 0.355->0.295, 31 min, 7.4 h to close, spread 1c) excess -1.9c explained -4.1c f_now 0.293 -> excess below jump_min / wrong sign
+   12-21 14:36 KXBRENTD-26DEC2117-T88.50 jump -5.0c (mid 0.570->0.520, 31 min, 7.4 h to close, spread 2c) excess -1.2c explained -3.8c f_now 0.505 -> excess below jump_min / wrong sign
+   12-21 15:07 KXGOLDD-26DEC2117-T3648 jump -11.0c (mid 0.255->0.145, 31 min, 6.9 h to close, spread 1c) excess -1.5c explained -9.5c f_now 0.070 -> excess below jump_min / wrong sign
+   12-21 15:07 KXGOLDD-26DEC2117-T3658 jump -8.5c (mid 0.165->0.080, 31 min, 6.9 h to close, spread 2c) excess -3.8c explained -4.7c f_now 0.023 -> excess below jump_min / wrong sign
+   12-21 15:07 KXGOLDD-26DEC2117-T3638 jump -14.0c (mid 0.385->0.245, 31 min, 6.9 h to close, spread 1c) excess +0.9c explained -14.9c f_now 0.171 -> excess below jump_min / wrong sign
+   12-21 15:07 KXGOLDD-26DEC2117-T3628 jump -15.0c (mid 0.535->0.385, 31 min, 6.9 h to close, spread 1c) excess +3.1c explained -18.1c f_now 0.337 -> held
+   12-21 15:07 KXGOLDD-26DEC2117-T3598 jump -4.0c (mid 0.865->0.825, 31 min, 6.9 h to close, spread 1c) excess +2.3c explained -6.3c f_now 0.880 -> excess below jump_min / wrong sign
+   12-21 15:07 KXGOLDD-26DEC2117-T3608 jump -8.0c (mid 0.785->0.705, 31 min, 6.9 h to close, spread 1c) excess +3.8c explained -11.8c f_now 0.740 -> excess below jump_min / wrong sign
+   12-21 15:07 KXGOLDD-26DEC2117-T3618 jump -12.0c (mid 0.675->0.555, 31 min, 6.9 h to close, spread 1c) excess +4.7c explained -16.7c f_now 0.544 -> excess below jump_min / wrong sign
+   12-21 15:07 KXWTI-26DEC2118-T80.99 jump +9.5c (mid 0.760->0.855, 31 min, 8.4 h to close, spread 1c) excess +5.4c explained +4.1c f_now 0.772 side N ask 0.15 fs 0.228 cost 0.159 -> PASS
+   12-21 15:07 KXWTI-26DEC2118-T81.49 jump +13.5c (mid 0.535->0.670, 31 min, 8.4 h to close, spread 2c) excess +9.1c explained +4.4c f_now 0.577 side N ask 0.34 fs 0.423 cost 0.356 -> PASS
+   12-21 15:07 KXWTI-26DEC2118-T82.49 jump +7.0c (mid 0.130->0.200, 31 min, 8.4 h to close, spread 2c) excess +4.9c explained +2.1c f_now 0.185 side N ask 0.81 fs 0.815 cost 0.821 -> margin (fair - ask - fee -0.6c < 3.0c)
+   12-21 15:07 KXWTI-26DEC2118-T81.99 jump +12.0c (mid 0.290->0.410, 31 min, 8.4 h to close, spread 4c) excess +8.5c explained +3.5c f_now 0.362 side N ask 0.61 fs 0.638 cost 0.627 -> margin (fair - ask - fee +1.1c < 3.0c)
+   12-21 15:07 KXWTI-26DEC2218-T81.49 jump +8.0c (mid 0.510->0.590, 31 min, 32.4 h to close, spread 4c) excess +5.8c explained +2.2c f_now 0.536 side N ask 0.43 fs 0.464 cost 0.447 -> window
+   12-21 15:07 KXWTI-26DEC2218-T81.99 jump +6.0c (mid 0.380->0.440, 31 min, 32.4 h to close, spread 4c) excess +3.9c explained +2.1c f_now 0.425 -> window
+   12-21 15:07 KXWTI-26DEC2218-T82.99 jump +4.0c (mid 0.160->0.200, 31 min, 32.4 h to close, spread 4c) excess +2.5c explained +1.5c f_now 0.230 -> window
+   12-21 15:07 KXWTI-26DEC2218-T80.99 jump +7.0c (mid 0.650->0.720, 31 min, 32.4 h to close, spread 4c) excess +4.8c explained +2.2c f_now 0.645 side N ask 0.3 fs 0.355 cost 0.315 -> window
+   12-21 15:07 KXBRENTD-26DEC2117-T89 jump +8.5c (mid 0.295->0.380, 31 min, 6.9 h to close, spread 2c) excess +5.5c explained +3.0c f_now 0.322 side N ask 0.63 fs 0.678 cost 0.646 -> PASS
+   12-21 15:07 KXBRENTD-26DEC2117-T88 jump +5.5c (mid 0.740->0.795, 31 min, 6.9 h to close, spread 1c) excess +1.4c explained +4.1c f_now 0.758 -> excess below jump_min / wrong sign
+   12-21 15:07 KXBRENTD-26DEC2117-T88.50 jump +11.0c (mid 0.520->0.630, 31 min, 6.9 h to close, spread 2c) excess +6.8c explained +4.2c f_now 0.547 side N ask 0.38 fs 0.453 cost 0.397 -> PASS
+   12-21 15:07 KXBRENTD-26DEC2217-T90 jump +4.5c (mid 0.180->0.225, 31 min, 30.9 h to close, spread 1c) excess +3.3c explained +1.2c f_now 0.221 -> window
+   12-21 15:07 KXBRENTD-26DEC2217-T89.50 jump +5.0c (mid 0.270->0.320, 31 min, 30.9 h to close, spread 2c) excess +3.4c explained +1.6c f_now 0.310 -> window
+   12-21 15:07 KXBRENTD-26DEC2217-T88.50 jump +5.0c (mid 0.515->0.565, 31 min, 30.9 h to close, spread 3c) excess +3.0c explained +2.0c f_now 0.519 -> window
+   12-21 15:07 KXBRENTD-26DEC2217-T88 jump +5.0c (mid 0.635->0.685, 31 min, 30.9 h to close, spread 1c) excess +3.0c explained +2.0c f_now 0.626 -> window
+   12-21 15:07 KXBRENTD-26DEC2217-T87.50 jump +4.0c (mid 0.745->0.785, 31 min, 30.9 h to close, spread 1c) excess +2.2c explained +1.8c f_now 0.725 -> window
+   12-21 15:37 KXGOLDD-26DEC2117-T3638 jump -5.0c (mid 0.245->0.195, 31 min, 6.4 h to close, spread 1c) excess -5.0c explained -0.0c f_now 0.154 side Y ask 0.2 fs 0.154 cost 0.211 -> margin (fair - ask - fee -5.7c < 3.0c)
+   12-21 15:37 KXGOLDD-26DEC2117-T3628 jump -5.0c (mid 0.385->0.335, 31 min, 6.4 h to close, spread 1c) excess -5.7c explained +0.7c f_now 0.319 side Y ask 0.34 fs 0.319 cost 0.356 -> margin (fair - ask - fee -3.6c < 3.0c)
+   12-21 15:37 KXWTI-26DEC2118-T81.49 jump -8.0c (mid 0.670->0.590, 31 min, 7.9 h to close, spread 2c) excess +3.6c explained -11.6c f_now 0.503 -> held
+   12-21 15:37 KXWTI-26DEC2118-T82.49 jump -6.5c (mid 0.200->0.135, 31 min, 7.9 h to close, spread 1c) excess +1.9c explained -8.4c f_now 0.132 -> excess below jump_min / wrong sign
+   12-21 15:37 KXWTI-26DEC2118-T81.99 jump -10.0c (mid 0.410->0.310, 31 min, 7.9 h to close, spread 2c) excess +1.5c explained -11.5c f_now 0.289 -> excess below jump_min / wrong sign
+   12-21 15:37 KXWTI-26DEC2218-T77.99 jump +5.5c (mid 0.920->0.975, 31 min, 31.9 h to close, spread 3c) excess +6.1c explained -0.6c f_now 0.978 -> window
+   12-21 15:37 KXWTI-26DEC2218-T81.49 jump -5.0c (mid 0.590->0.540, 31 min, 31.9 h to close, spread 4c) excess +1.0c explained -6.0c f_now 0.498 -> window
+   12-21 15:37 KXWTI-26DEC2218-T80.99 jump -4.0c (mid 0.720->0.680, 31 min, 31.9 h to close, spread 4c) excess +1.6c explained -5.6c f_now 0.610 -> window
+   12-21 15:37 KXBRENTD-26DEC2117-T89 jump -11.0c (mid 0.380->0.270, 31 min, 6.4 h to close, spread 2c) excess +2.9c explained -13.9c f_now 0.243 -> held
+   12-21 15:37 KXBRENTD-26DEC2117-T88.50 jump -11.0c (mid 0.630->0.520, 31 min, 6.4 h to close, spread 4c) excess +3.8c explained -14.8c f_now 0.462 -> excess below jump_min / wrong sign
+   12-21 15:37 KXBRENTD-26DEC2117-T89.50 jump -7.0c (mid 0.175->0.105, 31 min, 6.4 h to close, spread 1c) excess +2.3c explained -9.3c f_now 0.098 -> excess below jump_min / wrong sign
+   12-21 15:37 KXBRENTD-26DEC2217-T90 jump -4.0c (mid 0.225->0.185, 31 min, 30.4 h to close, spread 1c) excess +1.4c explained -5.4c f_now 0.191 -> window
+   12-21 15:37 KXBRENTD-26DEC2217-T89.50 jump -5.5c (mid 0.320->0.265, 31 min, 30.4 h to close, spread 1c) excess +0.8c explained -6.3c f_now 0.274 -> window
+   12-21 15:37 KXBRENTD-26DEC2217-T89 jump -5.0c (mid 0.430->0.380, 31 min, 30.4 h to close, spread 2c) excess +1.9c explained -6.9c f_now 0.372 -> window
+   12-21 15:37 KXBRENTD-26DEC2217-T88.50 jump -6.5c (mid 0.565->0.500, 31 min, 30.4 h to close, spread 4c) excess +0.5c explained -7.0c f_now 0.479 -> window
+   12-21 15:37 KXBRENTD-26DEC2217-T88 jump -5.0c (mid 0.685->0.635, 31 min, 30.4 h to close, spread 3c) excess +1.6c explained -6.6c f_now 0.589 -> window
+   12-21 16:08 KXGOLDD-26DEC2117-T3648 jump +6.0c (mid 0.115->0.175, 31 min, 5.9 h to close, spread 1c) excess -1.7c explained +7.7c f_now 0.143 -> excess below jump_min / wrong sign
+   12-21 16:08 KXGOLDD-26DEC2117-T3628 jump +19.0c (mid 0.335->0.525, 31 min, 5.9 h to close, spread 1c) excess -0.1c explained +19.1c f_now 0.532 -> excess below jump_min / wrong sign
+   12-21 16:08 KXGOLDD-26DEC2117-T3638 jump +13.0c (mid 0.195->0.325, 31 min, 5.9 h to close, spread 1c) excess -1.2c explained +14.2c f_now 0.310 -> excess below jump_min / wrong sign
+   12-21 16:08 KXGOLDD-26DEC2117-T3598 jump +9.0c (mid 0.835->0.925, 31 min, 5.9 h to close, spread 1c) excess +2.0c explained +7.0c f_now 0.965 -> excess below jump_min / wrong sign
+   12-21 16:08 KXGOLDD-26DEC2117-T3618 jump +19.0c (mid 0.525->0.715, 31 min, 5.9 h to close, spread 1c) excess +0.3c explained +18.7c f_now 0.744 -> excess below jump_min / wrong sign
+   12-21 16:08 KXGOLDD-26DEC2117-T3608 jump +16.0c (mid 0.695->0.855, 31 min, 5.9 h to close, spread 1c) excess +2.6c explained +13.4c f_now 0.891 -> excess below jump_min / wrong sign
+   12-21 16:08 KXGOLDD-26DEC2117-T3588 jump +5.5c (mid 0.910->0.965, 31 min, 5.9 h to close, spread 1c) excess +2.8c explained +2.7c f_now 0.992 -> excess below jump_min / wrong sign
+   12-21 16:08 KXGOLDD-26DEC2217-T3570 jump +5.0c (mid 0.840->0.890, 31 min, 29.9 h to close, spread 2c) excess +1.5c explained +3.5c f_now 0.936 -> excess below jump_min / wrong sign
+   12-21 16:08 KXWTI-26DEC2118-T80.99 jump -5.5c (mid 0.820->0.765, 31 min, 7.4 h to close, spread 1c) excess +4.6c explained -10.1c f_now 0.669 -> excess below jump_min / wrong sign
+   12-21 16:08 KXWTI-26DEC2118-T81.49 jump -9.5c (mid 0.590->0.495, 31 min, 7.4 h to close, spread 3c) excess +3.3c explained -12.8c f_now 0.440 -> held
+   12-21 16:08 KXWTI-26DEC2118-T82.49 jump -4.0c (mid 0.135->0.095, 31 min, 7.4 h to close, spread 1c) excess +3.6c explained -7.6c f_now 0.094 -> excess below jump_min / wrong sign
+   12-21 16:08 KXWTI-26DEC2118-T81.99 jump -6.5c (mid 0.310->0.245, 31 min, 7.4 h to close, spread 1c) excess +5.1c explained -11.6c f_now 0.231 -> excess below jump_min / wrong sign
+   12-21 16:08 KXWTI-26DEC2218-T81.49 jump -5.0c (mid 0.540->0.490, 31 min, 31.4 h to close, spread 4c) excess +1.3c explained -6.3c f_now 0.468 -> window
+   12-21 16:08 KXWTI-26DEC2218-T81.99 jump -6.0c (mid 0.400->0.340, 31 min, 31.4 h to close, spread 4c) excess +0.1c explained -6.1c f_now 0.358 -> window
+   12-21 16:08 KXWTI-26DEC2218-T82.49 jump -4.5c (mid 0.270->0.225, 31 min, 31.4 h to close, spread 3c) excess +1.0c explained -5.5c f_now 0.260 -> window
+   12-21 16:08 KXWTI-26DEC2218-T80.99 jump -5.0c (mid 0.680->0.630, 31 min, 31.4 h to close, spread 4c) excess +1.0c explained -6.0c f_now 0.581 -> window
+   12-21 16:08 KXWTI-26DEC2218-T80.49 jump -4.0c (mid 0.800->0.760, 31 min, 31.4 h to close, spread 4c) excess +1.2c explained -5.2c f_now 0.688 -> window
+   12-21 16:08 KXBRENTD-26DEC2117-T89 jump -8.5c (mid 0.270->0.185, 31 min, 5.9 h to close, spread 3c) excess +3.2c explained -11.7c f_now 0.159 -> held
+   12-21 16:08 KXBRENTD-26DEC2117-T88 jump -7.0c (mid 0.765->0.695, 31 min, 5.9 h to close, spread 1c) excess +5.7c explained -12.7c f_now 0.601 -> excess below jump_min / wrong sign
+   12-21 16:08 KXBRENTD-26DEC2117-T88.50 jump -8.5c (mid 0.520->0.435, 31 min, 5.9 h to close, spread 1c) excess +6.2c explained -14.7c f_now 0.354 -> excess below jump_min / wrong sign
+   12-21 16:08 KXBRENTD-26DEC2217-T89 jump -5.5c (mid 0.380->0.325, 31 min, 29.9 h to close, spread 1c) excess +0.8c explained -6.3c f_now 0.326 -> excess below jump_min / wrong sign
+   12-21 16:08 KXBRENTD-26DEC2217-T88.50 jump -5.5c (mid 0.500->0.445, 31 min, 29.9 h to close, spread 3c) excess +1.1c explained -6.6c f_now 0.431 -> excess below jump_min / wrong sign
+   12-21 16:08 KXBRENTD-26DEC2217-T88 jump -5.0c (mid 0.635->0.585, 31 min, 29.9 h to close, spread 3c) excess +1.5c explained -6.5c f_now 0.542 -> excess below jump_min / wrong sign
+   12-21 16:39 KXGOLDD-26DEC2117-T3628 jump -4.5c (mid 0.525->0.480, 31 min, 5.3 h to close, spread 2c) excess -0.9c explained -3.6c f_now 0.472 -> excess below jump_min / wrong sign
+   12-21 16:39 KXGOLDD-26DEC2117-T3638 jump -6.0c (mid 0.325->0.265, 31 min, 5.3 h to close, spread 1c) excess -2.2c explained -3.8c f_now 0.251 -> excess below jump_min / wrong sign
+   12-21 16:39 KXWTI-26DEC2118-T80.99 jump -12.5c (mid 0.765->0.640, 31 min, 6.8 h to close, spread 2c) excess -1.5c explained -11.0c f_now 0.616 -> excess below jump_min / wrong sign
+   12-21 16:39 KXWTI-26DEC2118-T80.49 jump -5.5c (mid 0.925->0.870, 31 min, 6.8 h to close, spread 2c) excess +1.0c explained -6.5c f_now 0.818 -> excess below jump_min / wrong sign
+   12-21 16:39 KXWTI-26DEC2118-T81.49 jump -14.5c (mid 0.495->0.350, 31 min, 6.8 h to close, spread 2c) excess -1.6c explained -12.9c f_now 0.377 -> excess below jump_min / wrong sign
+   12-21 16:39 KXWTI-26DEC2118-T82.49 jump -4.5c (mid 0.095->0.050, 31 min, 6.8 h to close, spread 2c) excess +1.6c explained -6.1c f_now 0.064 -> excess below jump_min / wrong sign
+   12-21 16:39 KXWTI-26DEC2118-T81.99 jump -10.5c (mid 0.245->0.140, 31 min, 6.8 h to close, spread 2c) excess +0.0c explained -10.5c f_now 0.179 -> excess below jump_min / wrong sign
+   12-21 16:39 KXWTI-26DEC2218-T81.49 jump -7.0c (mid 0.490->0.420, 31 min, 30.8 h to close, spread 4c) excess -0.9c explained -6.1c f_now 0.438 -> window
+   12-21 16:39 KXWTI-26DEC2218-T81.99 jump -6.0c (mid 0.340->0.280, 31 min, 30.8 h to close, spread 4c) excess -0.1c explained -5.9c f_now 0.330 -> window
+   12-21 16:39 KXWTI-26DEC2218-T82.49 jump -4.5c (mid 0.225->0.180, 31 min, 30.8 h to close, spread 4c) excess +0.7c explained -5.2c f_now 0.234 -> window
+   12-21 16:39 KXWTI-26DEC2218-T80.49 jump -6.0c (mid 0.760->0.700, 31 min, 30.8 h to close, spread 4c) excess -0.7c explained -5.3c f_now 0.662 -> window
+   12-21 16:39 KXWTI-26DEC2218-T80.99 jump -6.0c (mid 0.630->0.570, 31 min, 30.8 h to close, spread 4c) excess -0.1c explained -5.9c f_now 0.552 -> window
+   12-21 16:39 KXBRENTD-26DEC2117-T89 jump -12.0c (mid 0.185->0.065, 31 min, 5.3 h to close, spread 1c) excess +0.6c explained -12.6c f_now 0.077 -> excess below jump_min / wrong sign
+   12-21 16:39 KXBRENTD-26DEC2117-T88 jump -23.0c (mid 0.695->0.465, 31 min, 5.3 h to close, spread 3c) excess -2.2c explained -20.8c f_now 0.457 -> excess below jump_min / wrong sign
+   12-21 16:39 KXBRENTD-26DEC2117-T87 jump -5.0c (mid 0.960->0.910, 31 min, 5.3 h to close, spread 4c) excess +1.6c explained -6.6c f_now 0.889 -> excess below jump_min / wrong sign
+   12-21 16:39 KXBRENTD-26DEC2117-T88.50 jump -23.5c (mid 0.435->0.200, 31 min, 5.3 h to close, spread 2c) excess -3.7c explained -19.8c f_now 0.221 -> excess below jump_min / wrong sign
+   12-21 16:39 KXBRENTD-26DEC2117-T87.50 jump -14.0c (mid 0.880->0.740, 31 min, 5.3 h to close, spread 2c) excess +0.5c explained -14.5c f_now 0.711 -> excess below jump_min / wrong sign
+   12-21 16:39 KXBRENTD-26DEC2117-T89.50 jump -5.5c (mid 0.080->0.025, 31 min, 5.3 h to close, spread 1c) excess -0.1c explained -5.4c f_now 0.019 -> excess below jump_min / wrong sign
+   12-21 16:39 KXBRENTD-26DEC2217-T86.50 jump -7.0c (mid 0.885->0.815, 31 min, 29.3 h to close, spread 1c) excess -1.0c explained -6.0c f_now 0.788 -> excess below jump_min / wrong sign
+   12-21 16:39 KXBRENTD-26DEC2217-T87 jump -8.0c (mid 0.815->0.735, 31 min, 29.3 h to close, spread 1c) excess -0.5c explained -7.5c f_now 0.696 -> excess below jump_min / wrong sign
+   12-21 16:39 KXBRENTD-26DEC2217-T90 jump -5.0c (mid 0.155->0.105, 31 min, 29.3 h to close, spread 1c) excess +0.6c explained -5.6c f_now 0.121 -> excess below jump_min / wrong sign
+   12-21 16:39 KXBRENTD-26DEC2217-T90.50 jump -4.0c (mid 0.105->0.065, 31 min, 29.3 h to close, spread 1c) excess +0.1c explained -4.1c f_now 0.074 -> excess below jump_min / wrong sign
+   12-21 16:39 KXBRENTD-26DEC2217-T89.50 jump -7.0c (mid 0.235->0.165, 31 min, 29.3 h to close, spread 1c) excess +0.2c explained -7.2c f_now 0.185 -> excess below jump_min / wrong sign
+   12-21 16:39 KXBRENTD-26DEC2217-T89 jump -8.0c (mid 0.325->0.245, 31 min, 29.3 h to close, spread 1c) excess +0.5c explained -8.5c f_now 0.269 -> excess below jump_min / wrong sign
+   12-21 16:39 KXBRENTD-26DEC2217-T86 jump -4.0c (mid 0.925->0.885, 31 min, 29.3 h to close, spread 1c) excess +0.4c explained -4.4c f_now 0.862 -> excess below jump_min / wrong sign
+   12-21 16:39 KXBRENTD-26DEC2217-T87.50 jump -10.5c (mid 0.720->0.615, 31 min, 29.3 h to close, spread 3c) excess -1.8c explained -8.7c f_now 0.591 -> excess below jump_min / wrong sign
+   12-21 16:39 KXBRENTD-26DEC2217-T88.50 jump -9.5c (mid 0.445->0.350, 31 min, 29.3 h to close, spread 2c) excess -0.3c explained -9.2c f_now 0.368 -> excess below jump_min / wrong sign
+   12-21 16:39 KXBRENTD-26DEC2217-T88 jump -10.5c (mid 0.585->0.480, 31 min, 29.3 h to close, spread 4c) excess -1.2c explained -9.3c f_now 0.478 -> excess below jump_min / wrong sign
+   12-21 17:10 KXGOLDD-26DEC2117-T3648 jump -4.5c (mid 0.135->0.090, 31 min, 4.8 h to close, spread 2c) excess +1.3c explained -5.8c f_now 0.044 -> excess below jump_min / wrong sign
+   12-21 17:10 KXGOLDD-26DEC2117-T3628 jump -12.5c (mid 0.480->0.355, 31 min, 4.8 h to close, spread 1c) excess +1.7c explained -14.2c f_now 0.336 -> excess below jump_min / wrong sign
+   12-21 17:10 KXGOLDD-26DEC2117-T3638 jump -10.5c (mid 0.265->0.160, 31 min, 4.8 h to close, spread 2c) excess +0.5c explained -11.0c f_now 0.143 -> excess below jump_min / wrong sign
+   12-21 17:10 KXGOLDD-26DEC2117-T3618 jump -10.0c (mid 0.695->0.595, 31 min, 4.8 h to close, spread 1c) excess +2.4c explained -12.4c f_now 0.586 -> excess below jump_min / wrong sign
+   12-21 17:10 KXGOLDD-26DEC2117-T3608 jump -5.0c (mid 0.855->0.805, 31 min, 4.8 h to close, spread 1c) excess +2.3c explained -7.3c f_now 0.806 -> excess below jump_min / wrong sign
+   12-21 17:10 KXGOLDD-26DEC2217-T3680 jump -6.5c (mid 0.160->0.095, 31 min, 28.8 h to close, spread 1c) excess -4.2c explained -2.3c f_now 0.063 -> band (p_lo/p_hi or max_gap)
+   12-21 17:10 KXBRENTD-26DEC2117-T88 jump +5.0c (mid 0.465->0.515, 31 min, 4.8 h to close, spread 3c) excess +7.5c explained -2.5c f_now 0.414 side N ask 0.5 fs 0.586 cost 0.517 -> PASS
+   12-21 17:10 KXBRENTD-26DEC2117-T87.50 jump +7.5c (mid 0.740->0.815, 31 min, 4.8 h to close, spread 3c) excess +8.5c explained -1.0c f_now 0.685 side N ask 0.2 fs 0.315 cost 0.211 -> PASS
+   12-21 17:40 KXGOLDD-26DEC2117-T3618 jump +7.0c (mid 0.595->0.665, 30 min, 4.3 h to close, spread 1c) excess +5.7c explained +1.3c f_now 0.675 side N ask 0.34 fs 0.325 cost 0.356 -> margin (fair - ask - fee -3.1c < 3.0c)
+   12-21 17:40 KXGOLDD-26DEC2117-T3608 jump +5.0c (mid 0.805->0.855, 30 min, 4.3 h to close, spread 1c) excess +3.4c explained +1.6c f_now 0.872 -> excess below jump_min / wrong sign
+   12-21 17:40 KXBRENTD-26DEC2117-T88 jump +6.5c (mid 0.515->0.580, 30 min, 4.3 h to close, spread 4c) excess +4.8c explained +1.7c f_now 0.501 side N ask 0.44 fs 0.499 cost 0.457 -> PASS
+   12-21 17:40 KXBRENTD-26DEC2117-T87.50 jump +5.0c (mid 0.815->0.865, 30 min, 4.3 h to close, spread 1c) excess +2.5c explained +2.5c f_now 0.770 -> excess below jump_min / wrong sign
+   12-21 18:11 KXGOLDD-26DEC2117-T3648 jump -4.0c (mid 0.075->0.035, 31 min, 3.8 h to close, spread 1c) excess +0.7c explained -4.7c f_now 0.011 -> excess below jump_min / wrong sign
+   12-21 18:11 KXGOLDD-26DEC2117-T3628 jump -18.5c (mid 0.385->0.200, 31 min, 3.8 h to close, spread 2c) excess +3.2c explained -21.7c f_now 0.194 -> excess below jump_min / wrong sign
+   12-21 18:11 KXGOLDD-26DEC2117-T3638 jump -9.0c (mid 0.175->0.085, 31 min, 3.8 h to close, spread 1c) excess +3.7c explained -12.7c f_now 0.057 -> excess below jump_min / wrong sign
+   12-21 18:11 KXGOLDD-26DEC2117-T3618 jump -21.0c (mid 0.665->0.455, 31 min, 3.8 h to close, spread 1c) excess +2.0c explained -23.0c f_now 0.445 -> excess below jump_min / wrong sign
+   12-21 18:11 KXGOLDD-26DEC2117-T3598 jump -6.0c (mid 0.945->0.885, 31 min, 3.8 h to close, spread 1c) excess -0.0c explained -6.0c f_now 0.906 -> excess below jump_min / wrong sign
+   12-21 18:11 KXGOLDD-26DEC2117-T3608 jump -14.0c (mid 0.855->0.715, 31 min, 3.8 h to close, spread 1c) excess +1.0c explained -15.0c f_now 0.722 -> excess below jump_min / wrong sign
+   12-21 18:11 KXGOLDD-26DEC2217-T3570 jump -4.0c (mid 0.880->0.840, 31 min, 27.8 h to close, spread 2c) excess -0.5c explained -3.5c f_now 0.893 -> excess below jump_min / wrong sign
+   12-21 18:11 KXWTI-26DEC2118-T80.99 jump -4.0c (mid 0.695->0.655, 31 min, 5.3 h to close, spread 1c) -> offset gate (iqr)
+   12-21 18:11 KXWTI-26DEC2118-T81.49 jump -8.5c (mid 0.350->0.265, 31 min, 5.3 h to close, spread 1c) -> offset gate (iqr)
+   12-21 18:11 KXWTI-26DEC2118-T81.99 jump -5.0c (mid 0.115->0.065, 31 min, 5.3 h to close, spread 1c) -> offset gate (iqr)
+   12-21 18:42 KXGOLDD-26DEC2117-T3628 jump +9.5c (mid 0.200->0.295, 31 min, 3.3 h to close, spread 1c) excess -5.5c explained +15.0c f_now 0.363 -> excess below jump_min / wrong sign
+   12-21 18:42 KXGOLDD-26DEC2117-T3618 jump +18.5c (mid 0.455->0.640, 31 min, 3.3 h to close, spread 2c) excess -1.0c explained +19.5c f_now 0.666 -> excess below jump_min / wrong sign
+   12-21 18:42 KXGOLDD-26DEC2117-T3608 jump +15.5c (mid 0.715->0.870, 31 min, 3.3 h to close, spread 2c) excess +1.2c explained +14.3c f_now 0.887 -> excess below jump_min / wrong sign
+   12-21 18:42 KXGOLDD-26DEC2117-T3598 jump +7.0c (mid 0.885->0.955, 31 min, 3.3 h to close, spread 1c) excess +1.0c explained +6.0c f_now 0.977 -> excess below jump_min / wrong sign
+   12-21 18:42 KXWTI-26DEC2118-T80.99 jump +20.0c (mid 0.655->0.855, 31 min, 4.8 h to close, spread 1c) -> offset gate (iqr)
+   12-21 18:42 KXWTI-26DEC2118-T80.49 jump +7.5c (mid 0.905->0.980, 31 min, 4.8 h to close, spread 2c) -> offset gate (iqr)
+   12-21 18:42 KXWTI-26DEC2118-T81.49 jump +26.0c (mid 0.265->0.525, 31 min, 4.8 h to close, spread 1c) -> offset gate (iqr)
+   12-21 18:42 KXWTI-26DEC2118-T81.99 jump +7.0c (mid 0.065->0.135, 31 min, 4.8 h to close, spread 1c) -> offset gate (iqr)
+   12-21 18:42 KXWTI-26DEC2218-T81.49 jump +10.0c (mid 0.400->0.500, 31 min, 28.8 h to close, spread 2c) -> offset gate (iqr)
+   12-21 18:42 KXWTI-26DEC2218-T81.99 jump +9.0c (mid 0.250->0.340, 31 min, 28.8 h to close, spread 2c) -> offset gate (iqr)
+   12-21 18:42 KXWTI-26DEC2218-T82.49 jump +7.0c (mid 0.150->0.220, 31 min, 28.8 h to close, spread 2c) -> offset gate (iqr)
+   12-21 18:42 KXWTI-26DEC2218-T80.49 jump +7.5c (mid 0.710->0.785, 31 min, 28.8 h to close, spread 3c) -> offset gate (iqr)
+   12-21 18:42 KXWTI-26DEC2218-T82.99 jump +5.0c (mid 0.085->0.135, 31 min, 28.8 h to close, spread 3c) -> offset gate (iqr)
+   12-21 18:42 KXWTI-26DEC2218-T80.99 jump +9.5c (mid 0.555->0.650, 31 min, 28.8 h to close, spread 2c) -> offset gate (iqr)
+   12-21 18:42 KXBRENTD-26DEC2117-T89 jump +5.5c (mid 0.045->0.100, 31 min, 3.3 h to close, spread 2c) excess -2.9c explained +8.4c f_now 0.168 -> excess below jump_min / wrong sign
+   12-21 18:42 KXBRENTD-26DEC2117-T88 jump +25.0c (mid 0.565->0.815, 31 min, 3.3 h to close, spread 1c) excess +5.9c explained +19.1c f_now 0.762 side N ask 0.19 fs 0.238 cost 0.201 -> PASS
+   12-21 18:42 KXBRENTD-26DEC2117-T88.50 jump +22.5c (mid 0.195->0.420, 31 min, 3.3 h to close, spread 2c) excess +4.9c explained +17.6c f_now 0.450 -> band (p_lo/p_hi or max_gap)
+   12-21 18:42 KXBRENTD-26DEC2117-T87.50 jump +8.0c (mid 0.880->0.960, 31 min, 3.3 h to close, spread 2c) excess -2.8c explained +10.8c f_now 0.940 -> excess below jump_min / wrong sign
+   12-21 18:42 KXBRENTD-26DEC2217-T87 jump +5.0c (mid 0.775->0.825, 31 min, 27.3 h to close, spread 1c) excess -0.7c explained +5.7c f_now 0.796 -> excess below jump_min / wrong sign
+   12-21 18:42 KXBRENTD-26DEC2217-T90 jump +4.0c (mid 0.105->0.145, 31 min, 27.3 h to close, spread 1c) excess -0.1c explained +4.1c f_now 0.179 -> excess below jump_min / wrong sign
+   12-21 18:42 KXBRENTD-26DEC2217-T89.50 jump +6.0c (mid 0.165->0.225, 31 min, 27.3 h to close, spread 1c) excess +0.7c explained +5.3c f_now 0.264 -> excess below jump_min / wrong sign
+   12-21 18:42 KXBRENTD-26DEC2217-T89 jump +8.0c (mid 0.255->0.335, 31 min, 27.3 h to close, spread 1c) excess +1.6c explained +6.4c f_now 0.366 -> excess below jump_min / wrong sign
+   12-21 18:42 KXBRENTD-26DEC2217-T87.50 jump +7.5c (mid 0.655->0.730, 31 min, 27.3 h to close, spread 2c) excess +0.8c explained +6.7c f_now 0.703 -> excess below jump_min / wrong sign
+   12-21 18:42 KXBRENTD-26DEC2217-T88.50 jump +9.0c (mid 0.375->0.465, 31 min, 27.3 h to close, spread 3c) excess +1.9c explained +7.1c f_now 0.479 -> excess below jump_min / wrong sign
+   12-21 18:42 KXBRENTD-26DEC2217-T88 jump +8.5c (mid 0.520->0.605, 31 min, 27.3 h to close, spread 3c) excess +1.3c explained +7.2c f_now 0.595 -> excess below jump_min / wrong sign
+   12-21 19:12 KXGOLDD-26DEC2217-T3570 jump +5.0c (mid 0.830->0.880, 31 min, 26.8 h to close, spread 2c) excess +5.7c explained -0.7c f_now 0.921 -> band (p_lo/p_hi or max_gap)
+   12-21 19:12 KXWTI-26DEC2118-T80.99 jump +6.0c (mid 0.855->0.915, 31 min, 4.3 h to close, spread 3c) -> offset gate (iqr)
+   12-21 19:12 KXBRENTD-26DEC2117-T88 jump +5.0c (mid 0.815->0.865, 31 min, 2.8 h to close, spread 3c) excess +1.5c explained +3.5c f_now 0.798 -> excess below jump_min / wrong sign
+   12-21 19:43 KXGOLDD-26DEC2117-T3628 jump -10.0c (mid 0.275->0.175, 31 min, 2.3 h to close, spread 1c) excess +2.5c explained -12.5c f_now 0.160 -> excess below jump_min / wrong sign
+   12-21 19:43 KXGOLDD-26DEC2117-T3618 jump -13.0c (mid 0.645->0.515, 31 min, 2.3 h to close, spread 1c) excess +0.3c explained -13.3c f_now 0.479 -> excess below jump_min / wrong sign
+   12-21 19:43 KXWTI-26DEC2118-T81.49 jump +43.0c (mid 0.515->0.945, 31 min, 3.8 h to close, spread 3c) excess +45.1c explained -2.1c f_now 0.553 side N ask 0.07 fs 0.447 cost 0.075 -> PASS
+   12-21 19:43 KXWTI-26DEC2118-T80.99 jump +5.0c (mid 0.915->0.965, 31 min, 3.8 h to close, spread 3c) excess +5.1c explained -0.1c f_now 0.829 side N ask 0.05 fs 0.171 cost 0.053 -> PASS
+   12-21 19:43 KXWTI-26DEC2118-T81.99 jump -6.0c (mid 0.120->0.060, 31 min, 3.8 h to close, spread 2c) excess -2.6c explained -3.4c f_now 0.248 -> excess below jump_min / wrong sign
+   12-21 19:43 KXWTI-26DEC2218-T77.99 jump +5.0c (mid 0.920->0.970, 31 min, 27.8 h to close, spread 4c) excess +5.0c explained -0.0c f_now 0.986 -> band (p_lo/p_hi or max_gap)
+   12-21 19:43 KXBRENTD-26DEC2117-T88 jump +8.0c (mid 0.865->0.945, 31 min, 2.3 h to close, spread 1c) excess +3.1c explained +4.9c f_now 0.849 -> excess below jump_min / wrong sign
+   12-21 19:43 KXBRENTD-26DEC2117-T88.50 jump +10.0c (mid 0.445->0.545, 31 min, 2.3 h to close, spread 1c) excess +6.3c explained +3.7c f_now 0.509 side N ask 0.46 fs 0.491 cost 0.477 -> margin (fair - ask - fee +1.4c < 3.0c)
+   12-21 20:14 KXGOLDD-26DEC2117-T3628 jump -12.0c (mid 0.175->0.055, 31 min, 1.8 h to close, spread 1c) excess +1.2c explained -13.2c f_now 0.071 -> excess below jump_min / wrong sign
+   12-21 20:14 KXGOLDD-26DEC2117-T3618 jump -19.0c (mid 0.515->0.325, 31 min, 1.8 h to close, spread 1c) excess +0.9c explained -19.9c f_now 0.344 -> excess below jump_min / wrong sign
+   12-21 20:14 KXGOLDD-26DEC2117-T3608 jump -5.0c (mid 0.865->0.815, 31 min, 1.8 h to close, spread 1c) excess +5.5c explained -10.5c f_now 0.749 -> excess below jump_min / wrong sign
+   12-21 20:14 KXBRENTD-26DEC2117-T88.50 jump +5.0c (mid 0.545->0.595, 31 min, 1.8 h to close, spread 1c) excess -0.9c explained +5.9c f_now 0.598 -> excess below jump_min / wrong sign
+   12-21 20:44 KXGOLDD-26DEC2117-T3618 jump +9.0c (mid 0.325->0.415, 31 min, 1.3 h to close, spread 3c) excess -8.4c explained +17.4c f_now 0.517 -> excess below jump_min / wrong sign
+   12-21 20:44 KXGOLDD-26DEC2117-T3608 jump +13.0c (mid 0.815->0.945, 31 min, 1.3 h to close, spread 1c) excess -2.8c explained +15.8c f_now 0.906 -> excess below jump_min / wrong sign
+   12-21 20:44 KXWTI-26DEC2218-T81.99 jump +5.0c (mid 0.365->0.415, 31 min, 26.8 h to close, spread 1c) excess +2.7c explained +2.3c f_now 0.443 -> excess below jump_min / wrong sign
+   12-21 20:44 KXWTI-26DEC2218-T81.49 jump +5.0c (mid 0.520->0.570, 31 min, 26.8 h to close, spread 2c) excess +2.5c explained +2.5c f_now 0.565 -> excess below jump_min / wrong sign
+   12-21 20:44 KXWTI-26DEC2218-T80.99 jump +4.5c (mid 0.670->0.715, 31 min, 26.8 h to close, spread 3c) excess +2.1c explained +2.4c f_now 0.681 -> excess below jump_min / wrong sign
+   12-21 20:44 KXBRENTD-26DEC2117-T88.50 jump +16.0c (mid 0.595->0.755, 31 min, 1.3 h to close, spread 1c) excess +10.0c explained +6.0c f_now 0.664 side N ask 0.25 fs 0.336 cost 0.263 -> PASS
+   12-21 20:44 KXBRENTD-26DEC2217-T89 jump +4.0c (mid 0.360->0.400, 31 min, 25.3 h to close, spread 2c) excess +3.1c explained +0.9c f_now 0.415 -> excess below jump_min / wrong sign
+   12-21 21:16 KXGOLDD-26DEC2117-T3618 jump +31.0c (mid 0.415->0.725, 31 min, 0.7 h to close, spread 1c) excess +18.7c explained +12.3c f_now 0.617 -> band (p_lo/p_hi or max_gap)
+   12-21 21:16 KXGOLDD-26DEC2117-T3608 jump +4.0c (mid 0.945->0.985, 31 min, 0.7 h to close, spread 1c) excess -3.9c explained +7.9c f_now 0.975 -> excess below jump_min / wrong sign
+   12-21 21:16 KXBRENTD-26DEC2117-T88.50 jump +16.5c (mid 0.755->0.920, 31 min, 0.7 h to close, spread 4c) excess +8.7c explained +7.8c f_now 0.799 side N ask 0.1 fs 0.201 cost 0.106 -> PASS
+   12-21 21:47 KXGOLDD-26DEC2117-T3618 jump -42.5c (mid 0.725->0.300, 31 min, 0.2 h to close, spread 4c) excess -36.5c explained -6.0c f_now 0.567 side Y ask 0.32 fs 0.567 cost 0.335 -> window
+   12-21 21:47 KXBRENTD-26DEC2117-T88.50 jump +6.5c (mid 0.920->0.985, 31 min, 0.2 h to close, spread 1c) excess -11.7c explained +18.2c f_now 0.990 -> window
+   12-21 23:20 KXGOLDD-26DEC2217-T3620 jump +5.0c (mid 0.535->0.585, 31 min, 22.7 h to close, spread 1c) excess -0.8c explained +5.8c f_now 0.591 -> excess below jump_min / wrong sign
+   12-21 23:20 KXGOLDD-26DEC2217-T3630 jump +5.5c (mid 0.430->0.485, 31 min, 22.7 h to close, spread 1c) excess -0.2c explained +5.7c f_now 0.473 -> excess below jump_min / wrong sign
+   12-21 23:20 KXGOLDD-26DEC2217-T3650 jump +4.0c (mid 0.245->0.285, 31 min, 22.7 h to close, spread 1c) excess -0.2c explained +4.2c f_now 0.255 -> excess below jump_min / wrong sign
+   12-21 23:20 KXGOLDD-26DEC2217-T3640 jump +4.0c (mid 0.345->0.385, 31 min, 22.7 h to close, spread 1c) excess -1.1c explained +5.1c f_now 0.358 -> excess below jump_min / wrong sign
+   12-21 23:50 KXBRENTD-26DEC2217-T89.50 jump +4.5c (mid 0.280->0.325, 31 min, 22.2 h to close, spread 9c) -> calendar: perp reopen
+   12-21 23:50 KXBRENTD-26DEC2217-T87 jump -7.0c (mid 0.895->0.825, 31 min, 22.2 h to close, spread 15c) -> calendar: perp reopen
+   12-21 23:50 KXBRENTD-26DEC2217-T90 jump +11.0c (mid 0.185->0.295, 31 min, 22.2 h to close, spread 17c) -> calendar: perp reopen
+   12-21 23:50 KXBRENTD-26DEC2217-T90.50 jump +9.5c (mid 0.110->0.205, 31 min, 22.2 h to close, spread 19c) -> calendar: perp reopen
+   12-21 23:50 KXBRENTD-26DEC2217-T87.50 jump -9.0c (mid 0.820->0.730, 31 min, 22.2 h to close, spread 18c) -> calendar: perp reopen
+   12-22 00:21 KXGOLDD-26DEC2217-T3650 jump -4.0c (mid 0.285->0.245, 31 min, 21.6 h to close, spread 1c) excess +0.8c explained -4.8c f_now 0.192 -> excess below jump_min / wrong sign
+   12-22 00:21 KXBRENTD-26DEC2217-T87 jump +4.0c (mid 0.825->0.865, 31 min, 21.6 h to close, spread 5c) -> offset gate (n)
+   12-22 00:21 KXBRENTD-26DEC2217-T90 jump -9.0c (mid 0.295->0.205, 31 min, 21.6 h to close, spread 1c) -> offset gate (n)
+   12-22 00:21 KXBRENTD-26DEC2217-T87.50 jump +10.0c (mid 0.730->0.830, 31 min, 21.6 h to close, spread 2c) -> offset gate (n)
+   12-22 00:52 KXGOLDD-26DEC2217-T3620 jump -7.5c (mid 0.535->0.460, 31 min, 21.1 h to close, spread 2c) excess +1.5c explained -9.0c f_now 0.436 -> excess below jump_min / wrong sign
+   12-22 00:52 KXGOLDD-26DEC2217-T3610 jump -8.0c (mid 0.635->0.555, 31 min, 21.1 h to close, spread 1c) excess +0.5c explained -8.5c f_now 0.560 -> excess below jump_min / wrong sign
+   12-22 00:52 KXGOLDD-26DEC2217-T3630 jump -8.0c (mid 0.435->0.355, 31 min, 21.1 h to close, spread 1c) excess +0.6c explained -8.6c f_now 0.319 -> excess below jump_min / wrong sign
+   12-22 00:52 KXGOLDD-26DEC2217-T3580 jump -5.0c (mid 0.845->0.795, 31 min, 21.1 h to close, spread 1c) excess -0.9c explained -4.1c f_now 0.861 -> excess below jump_min / wrong sign
+   12-22 00:52 KXGOLDD-26DEC2217-T3600 jump -7.5c (mid 0.725->0.650, 31 min, 21.1 h to close, spread 2c) excess -0.1c explained -7.4c f_now 0.677 -> excess below jump_min / wrong sign
+   12-22 00:52 KXGOLDD-26DEC2217-T3640 jump -6.0c (mid 0.335->0.275, 31 min, 21.1 h to close, spread 1c) excess +1.5c explained -7.5c f_now 0.218 -> excess below jump_min / wrong sign
+   12-22 00:52 KXGOLDD-26DEC2217-T3590 jump -6.0c (mid 0.785->0.725, 31 min, 21.1 h to close, spread 1c) excess -0.2c explained -5.8c f_now 0.780 -> excess below jump_min / wrong sign
+   12-22 00:52 KXGOLDD-26DEC2217-T3570 jump -4.5c (mid 0.890->0.845, 31 min, 21.1 h to close, spread 1c) excess -1.8c explained -2.7c f_now 0.919 -> excess below jump_min / wrong sign
+   12-22 00:52 KXBRENTD-26DEC2217-T86.50 jump +4.0c (mid 0.895->0.935, 31 min, 21.1 h to close, spread 1c) -> offset gate (n)
+   12-22 01:23 KXGOLDD-26DEC2217-T3620 jump -5.5c (mid 0.460->0.405, 31 min, 20.6 h to close, spread 1c) excess +2.5c explained -8.0c f_now 0.357 -> excess below jump_min / wrong sign
+   12-22 01:23 KXGOLDD-26DEC2217-T3610 jump -6.0c (mid 0.555->0.495, 31 min, 20.6 h to close, spread 1c) excess +2.1c explained -8.1c f_now 0.478 -> excess below jump_min / wrong sign
+   12-22 01:23 KXGOLDD-26DEC2217-T3630 jump -5.0c (mid 0.355->0.305, 31 min, 20.6 h to close, spread 1c) excess +2.2c explained -7.2c f_now 0.249 -> excess below jump_min / wrong sign
+   12-22 01:23 KXGOLDD-26DEC2217-T3600 jump -4.5c (mid 0.650->0.605, 31 min, 20.6 h to close, spread 1c) excess +3.0c explained -7.5c f_now 0.601 -> excess below jump_min / wrong sign
+   12-22 01:23 KXGOLDD-26DEC2217-T3640 jump -5.0c (mid 0.275->0.225, 31 min, 20.6 h to close, spread 1c) excess +0.8c explained -5.8c f_now 0.162 -> excess below jump_min / wrong sign
+   12-22 01:23 KXGOLDD-26DEC2217-T3660 jump -6.0c (mid 0.175->0.115, 31 min, 20.6 h to close, spread 1c) excess -3.1c explained -2.9c f_now 0.054 -> excess below jump_min / wrong sign
+   12-22 01:23 KXBRENTD-26DEC2217-T90.50 jump -4.0c (mid 0.140->0.100, 31 min, 20.6 h to close, spread 2c) -> offset gate (n)
+   12-22 01:54 KXGOLDD-26DEC2217-T3610 jump +7.0c (mid 0.495->0.565, 31 min, 20.1 h to close, spread 1c) excess -0.4c explained +7.4c f_now 0.558 -> excess below jump_min / wrong sign
+   12-22 01:54 KXGOLDD-26DEC2217-T3620 jump +7.0c (mid 0.405->0.475, 31 min, 20.1 h to close, spread 1c) excess -0.0c explained +7.0c f_now 0.433 -> excess below jump_min / wrong sign
+   12-22 01:54 KXGOLDD-26DEC2217-T3630 jump +7.0c (mid 0.305->0.375, 31 min, 20.1 h to close, spread 1c) excess +1.0c explained +6.0c f_now 0.314 -> excess below jump_min / wrong sign
+   12-22 01:54 KXGOLDD-26DEC2217-T3600 jump +5.0c (mid 0.605->0.655, 31 min, 20.1 h to close, spread 1c) excess -2.1c explained +7.1c f_now 0.678 -> excess below jump_min / wrong sign
+   12-22 01:54 KXGOLDD-26DEC2217-T3570 jump +4.0c (mid 0.815->0.855, 31 min, 20.1 h to close, spread 1c) excess +0.6c explained +3.4c f_now 0.922 -> excess below jump_min / wrong sign
+   12-22 01:54 KXGOLDD-26DEC2217-T3580 jump +4.0c (mid 0.765->0.805, 31 min, 20.1 h to close, spread 1c) excess -0.8c explained +4.8c f_now 0.864 -> excess below jump_min / wrong sign
+   12-22 01:54 KXGOLDD-26DEC2217-T3640 jump +6.0c (mid 0.225->0.285, 31 min, 20.1 h to close, spread 1c) excess +1.3c explained +4.7c f_now 0.213 -> excess below jump_min / wrong sign
+   12-22 01:54 KXGOLDD-26DEC2217-T3590 jump +5.0c (mid 0.685->0.735, 31 min, 20.1 h to close, spread 1c) excess -1.1c explained +6.1c f_now 0.782 -> excess below jump_min / wrong sign
+   12-22 01:54 KXWTI-26DEC2218-T81.99 jump -9.0c (mid 0.405->0.315, 31 min, 21.6 h to close, spread 1c) excess +1.6c explained -10.6c f_now 0.315 -> excess below jump_min / wrong sign
+   12-22 01:54 KXWTI-26DEC2218-T81.49 jump -9.0c (mid 0.555->0.465, 31 min, 21.6 h to close, spread 1c) excess +2.1c explained -11.1c f_now 0.445 -> excess below jump_min / wrong sign
+   12-22 01:54 KXWTI-26DEC2218-T82.49 jump -9.0c (mid 0.265->0.175, 31 min, 21.6 h to close, spread 1c) excess +0.1c explained -9.1c f_now 0.206 -> excess below jump_min / wrong sign
+   12-22 01:54 KXWTI-26DEC2218-T82.99 jump -5.0c (mid 0.155->0.105, 31 min, 21.6 h to close, spread 1c) excess +2.0c explained -7.0c f_now 0.124 -> excess below jump_min / wrong sign
+   12-22 01:54 KXWTI-26DEC2218-T80.49 jump -6.0c (mid 0.825->0.765, 31 min, 21.6 h to close, spread 1c) excess +2.5c explained -8.5c f_now 0.708 -> excess below jump_min / wrong sign
+   12-22 01:54 KXWTI-26DEC2218-T80.99 jump -9.0c (mid 0.715->0.625, 31 min, 21.6 h to close, spread 1c) excess +1.3c explained -10.3c f_now 0.581 -> excess below jump_min / wrong sign
+   12-22 01:54 KXWTI-26DEC2218-T79.99 jump -4.0c (mid 0.895->0.855, 31 min, 21.6 h to close, spread 1c) excess +2.3c explained -6.3c f_now 0.815 -> excess below jump_min / wrong sign
+   12-22 01:54 KXWTI-26DEC2318-T83.49 jump -4.0c (mid 0.150->0.110, 31 min, 45.6 h to close, spread 4c) excess +1.1c explained -5.1c f_now 0.151 -> window
+   12-22 01:54 KXBRENTD-26DEC2217-T87.50 jump -9.0c (mid 0.805->0.715, 31 min, 20.1 h to close, spread 1c) -> offset gate (n)
+   12-22 01:54 KXBRENTD-26DEC2217-T90 jump -5.5c (mid 0.170->0.115, 31 min, 20.1 h to close, spread 3c) -> offset gate (n)
+   12-22 01:54 KXBRENTD-26DEC2217-T89 jump -9.5c (mid 0.405->0.310, 31 min, 20.1 h to close, spread 2c) -> offset gate (n)
+   12-22 01:54 KXBRENTD-26DEC2217-T89.50 jump -8.0c (mid 0.275->0.195, 31 min, 20.1 h to close, spread 1c) -> offset gate (n)
+   12-22 01:54 KXBRENTD-26DEC2217-T86.50 jump -4.5c (mid 0.930->0.885, 31 min, 20.1 h to close, spread 1c) -> offset gate (n)
+   12-22 01:54 KXBRENTD-26DEC2217-T87 jump -5.0c (mid 0.865->0.815, 31 min, 20.1 h to close, spread 1c) -> offset gate (n)
+   12-22 01:54 KXBRENTD-26DEC2217-T88.50 jump -10.0c (mid 0.555->0.455, 31 min, 20.1 h to close, spread 3c) -> offset gate (n)
+   12-22 01:54 KXBRENTD-26DEC2217-T88 jump -9.0c (mid 0.685->0.595, 31 min, 20.1 h to close, spread 1c) -> offset gate (n)
+
+===== D. orders placed, per frame (tag, fair, limit) and what the broker did =====
+14 buy orders, 7 sell orders
+   12-21 11:02 buy  KXGOLDD-26DEC2117-T3638:Y qty 526 limit 0.57 taker fair 0.63 tag 'fade -0.058 excess' -> filled 1@0.57
+   12-21 11:32 sell KXGOLDD-26DEC2117-T3638:Y qty 1 limit None taker fair None tag 'exit reverted' -> filled 1@0.63
+   12-21 13:35 buy  KXGOLDD-26DEC2117-T3628:Y qty 483 limit 0.62 taker fair 0.6736 tag 'fade -0.044 excess' -> filled 25@0.62
+   12-21 14:05 buy  KXWTI-26DEC2118-T80.99:N qty 1578 limit 0.19 taker fair 0.7537 tag 'fade +0.085 excess' -> NOT FILLED, not rejected (no displayed size at or inside the limit after the 50% rule)
+   12-21 15:07 sell KXGOLDD-26DEC2117-T3628:Y qty 25 limit None taker fair None tag 'exit stop' -> filled 25@0.38
+   12-21 15:07 buy  KXWTI-26DEC2118-T80.99:N qty 2000 limit 0.15 taker fair 0.7717 tag 'fade +0.054 excess' -> NOT FILLED, not rejected (no displayed size at or inside the limit after the 50% rule)
+   12-21 15:07 buy  KXWTI-26DEC2118-T81.49:N qty 882 limit 0.34 taker fair 0.5768 tag 'fade +0.091 excess' -> filled 3@0.34
+   12-21 15:07 buy  KXBRENTD-26DEC2117-T89:N qty 476 limit 0.63 taker fair 0.3224 tag 'fade +0.055 excess' -> filled 1@0.63
+   12-21 15:37 sell KXBRENTD-26DEC2117-T89:N qty 1 limit 0.73 post-only ttl 2 fair None tag 'exit reverted (maker)' -> rests (post-only)
+   12-21 16:08 sell KXWTI-26DEC2118-T81.49:N qty 3 limit None taker fair None tag 'exit reverted' -> filled 3@0.54
+   12-21 16:08 sell KXBRENTD-26DEC2117-T89:N qty 1 limit None taker fair None tag 'exit reverted' -> filled 1@0.82
+   12-21 17:10 buy  KXBRENTD-26DEC2117-T88:N qty 600 limit 0.5 taker fair 0.414 tag 'fade +0.075 excess' -> NOT FILLED, not rejected (no displayed size at or inside the limit after the 50% rule)
+   12-21 17:10 buy  KXBRENTD-26DEC2117-T87.50:N qty 1500 limit 0.2 taker fair 0.6845 tag 'fade +0.085 excess' -> NOT FILLED, not rejected (no displayed size at or inside the limit after the 50% rule)
+   12-21 17:40 buy  KXBRENTD-26DEC2117-T88:N qty 681 limit 0.44 taker fair 0.5012 tag 'fade +0.048 excess' -> NOT FILLED, not rejected (no displayed size at or inside the limit after the 50% rule)
+   12-21 18:42 buy  KXBRENTD-26DEC2117-T88:N qty 1578 limit 0.19 taker fair 0.7621 tag 'fade +0.059 excess' -> NOT FILLED, not rejected (no displayed size at or inside the limit after the 50% rule)
+   12-21 19:43 buy  KXWTI-26DEC2118-T81.49:N qty 4285 limit 0.07 taker fair 0.5526 tag 'fade +0.451 excess' -> filled 14@0.07
+   12-21 19:43 buy  KXWTI-26DEC2118-T80.99:N qty 6000 limit 0.05 taker fair 0.8292 tag 'fade +0.051 excess' -> NOT FILLED, not rejected (no displayed size at or inside the limit after the 50% rule)
+   12-21 20:44 buy  KXBRENTD-26DEC2117-T88.50:N qty 1200 limit 0.25 taker fair 0.664 tag 'fade +0.100 excess' -> NOT FILLED, not rejected (no displayed size at or inside the limit after the 50% rule)
+   12-21 21:16 buy  KXBRENTD-26DEC2117-T88.50:N qty 3000 limit 0.1 taker fair 0.7987 tag 'fade +0.087 excess' -> NOT FILLED, not rejected (no displayed size at or inside the limit after the 50% rule)
+   12-21 22:49 sell KXWTI-26DEC2118-T81.49:N qty 14 limit None taker fair None tag 'exit horizon' -> NOT FILLED, not rejected (no displayed size at or inside the limit after the 50% rule)
+   12-21 23:20 sell KXWTI-26DEC2118-T81.49:N qty 14 limit None taker fair None tag 'exit horizon' -> NOT FILLED, not rejected (no displayed size at or inside the limit after the 50% rule)
+
+===== E. fills the broker gave (all rows incl. exits and settlements) =====
+9 rows, 74 contracts, fees $1.10, maker rows 0
+   12-21 11:02 buy    KXGOLDD-26DEC2117-T3638:Y 1 @ 0.570 fee 0.02 taker tag 'fade -0.058 excess' fair 0.63 edge 0.06
+   12-21 11:32 sell   KXGOLDD-26DEC2117-T3638:Y 1 @ 0.630 fee 0.02 taker tag 'exit reverted' fair None edge None
+   12-21 13:35 buy    KXGOLDD-26DEC2117-T3628:Y 25 @ 0.620 fee 0.42 taker tag 'fade -0.044 excess' fair 0.6736 edge 0.0536
+   12-21 15:07 sell   KXGOLDD-26DEC2117-T3628:Y 25 @ 0.380 fee 0.42 taker tag 'exit stop' fair None edge None
+   12-21 15:07 buy    KXWTI-26DEC2118-T81.49:N 3 @ 0.340 fee 0.05 taker tag 'fade +0.091 excess' fair 0.5768 edge 0.0832
+   12-21 15:07 buy    KXBRENTD-26DEC2117-T89:N 1 @ 0.630 fee 0.02 taker tag 'fade +0.055 excess' fair 0.3224 edge 0.0476
+   12-21 16:08 sell   KXWTI-26DEC2118-T81.49:N 3 @ 0.540 fee 0.06 taker tag 'exit reverted' fair None edge None
+   12-21 16:08 sell   KXBRENTD-26DEC2117-T89:N 1 @ 0.820 fee 0.02 taker tag 'exit reverted' fair None edge None
+   12-21 19:43 buy    KXWTI-26DEC2118-T81.49:N 14 @ 0.070 fee 0.07 taker tag 'fade +0.451 excess' fair 0.5526 edge 0.3774
+   12-21 23:50 settle KXWTI-26DEC2118-T81.49:N 14 @ 0.000 fee 0.00 taker tag 'settlement' fair None edge None
+
+===== E2. entries (14 buy orders): requested vs filled, markouts at +1/+2/+3 frames (bid-marked, held token; S = settlement value), held-side mid change toward the pre-jump level =====
+ 12-21 11:02 KXGOLDD-26DEC2117-T3638:Y requested 526 filled 1 @ 0.570 (limit 0.57, depth 1 lv) fee $0.02 fair 0.63
+      pre-jump 0.605 jumped 0.565 (bot state, |jump| +4.00c)   +1f(0.5h): bid +6.00c toward +7.00c (+175% of jump)  +2f(1.0h): bid -5.00c toward -4.00c (-100% of jump)  +3f(1.5h): bid -8.00c toward -6.50c (-162% of jump)
+ 12-21 13:35 KXGOLDD-26DEC2117-T3628:Y requested 483 filled 25 @ 0.620 (limit 0.62, depth 1 lv) fee $0.42 fair 0.674
+      pre-jump 0.685 jumped 0.615 (bot state, |jump| +7.00c)   +1f(0.5h): bid -12.00c toward -11.00c (-157% of jump)  +2f(1.0h): bid -9.00c toward -8.00c (-114% of jump)  +3f(1.5h): bid -24.00c toward -23.00c (-329% of jump)
+ 12-21 14:05 KXWTI-26DEC2118-T80.99:N requested 1578 filled 0 @ n/a (limit 0.19, depth 5 lv) fee $0.00 fair 0.754  UNFILLED (markout from the limit)
+      pre-jump 0.635 jumped 0.82 (bot state, |jump| +18.50c)   +1f(0.5h): bid +4.00c toward +6.00c (+32% of jump)  +2f(1.0h): bid -5.00c toward -3.50c (-19% of jump)  +3f(1.5h): bid -2.00c toward +0.00c (+0% of jump)
+ 12-21 15:07 KXWTI-26DEC2118-T80.99:N requested 2000 filled 0 @ n/a (limit 0.15, depth 5 lv) fee $0.00 fair 0.772  UNFILLED (markout from the limit)
+      pre-jump 0.76 jumped 0.855 (bot state, |jump| +9.50c)   +1f(0.5h): bid +2.00c toward +3.50c (+37% of jump)  +2f(1.0h): bid +8.00c toward +9.00c (+95% of jump)  +3f(1.5h): bid +20.00c toward +21.50c (+226% of jump)
+ 12-21 15:07 KXWTI-26DEC2118-T81.49:N requested 882 filled 3 @ 0.340 (limit 0.34, depth 1 lv) fee $0.05 fair 0.577
+      pre-jump 0.535 jumped 0.67 (bot state, |jump| +13.50c)   +1f(0.5h): bid +6.00c toward +8.00c (+59% of jump)  +2f(1.0h): bid +15.00c toward +17.50c (+130% of jump)  +3f(1.5h): bid +30.00c toward +32.00c (+237% of jump)
+ 12-21 15:07 KXBRENTD-26DEC2117-T89:N requested 476 filled 1 @ 0.630 (limit 0.63, depth 5 lv) fee $0.02 fair 0.322
+      pre-jump 0.295 jumped 0.38 (bot state, |jump| +8.50c)   +1f(0.5h): bid +9.00c toward +11.00c (+129% of jump)  +2f(1.0h): bid +17.00c toward +19.50c (+229% of jump)  +3f(1.5h): bid +30.00c toward +31.50c (+371% of jump)
+ 12-21 17:10 KXBRENTD-26DEC2117-T88:N requested 600 filled 0 @ n/a (limit 0.5, depth 5 lv) fee $0.00 fair 0.414  UNFILLED (markout from the limit)
+      pre-jump 0.465 jumped 0.515 (bot state, |jump| +5.00c)   +1f(0.5h): bid -10.00c toward -6.50c (-130% of jump)  +2f(1.0h): bid -7.00c toward -5.00c (-100% of jump)  +3f(1.5h): bid -32.00c toward -30.00c (-600% of jump)
+ 12-21 17:10 KXBRENTD-26DEC2117-T87.50:N requested 1500 filled 0 @ n/a (limit 0.2, depth 5 lv) fee $0.00 fair 0.685  UNFILLED (markout from the limit)
+      pre-jump 0.74 jumped 0.815 (bot state, |jump| +7.50c)   +1f(0.5h): bid -7.00c toward -5.00c (-67% of jump)  +2f(1.0h): bid -9.00c toward -6.50c (-87% of jump)  +3f(1.5h): bid -17.00c toward -14.50c (-193% of jump)
+ 12-21 17:40 KXBRENTD-26DEC2117-T88:N requested 681 filled 0 @ n/a (limit 0.44, depth 5 lv) fee $0.00 fair 0.501  UNFILLED (markout from the limit)
+      pre-jump 0.515 jumped 0.58 (frames, |jump| +6.50c)   +1f(0.5h): bid -1.00c toward +1.50c (+23% of jump)  +2f(1.0h): bid -26.00c toward -23.50c (-362% of jump)  +3f(1.5h): bid -32.00c toward -28.50c (-438% of jump)
+ 12-21 18:42 KXBRENTD-26DEC2117-T88:N requested 1578 filled 0 @ n/a (limit 0.19, depth 5 lv) fee $0.00 fair 0.762  UNFILLED (markout from the limit)
+      pre-jump 0.565 jumped 0.815 (bot state, |jump| +25.00c)   +1f(0.5h): bid -7.00c toward -5.00c (-20% of jump)  +2f(1.0h): bid -14.00c toward -13.00c (-52% of jump)  +3f(1.5h): bid -17.00c toward -15.50c (-62% of jump)
+ 12-21 19:43 KXWTI-26DEC2118-T81.49:N requested 4285 filled 14 @ 0.070 (limit 0.07, depth 1 lv) fee $0.07 fair 0.553
+      pre-jump 0.515 jumped 0.945 (bot state, |jump| +43.00c)   +1f(0.5h): bid -5.00c toward -2.00c (-5% of jump)  +2f(1.0h): bid -6.00c toward -2.50c (-6% of jump)  +3f(1.5h): bid -4.00c toward -1.00c (-2% of jump)
+ 12-21 19:43 KXWTI-26DEC2118-T80.99:N requested 6000 filled 0 @ n/a (limit 0.05, depth 5 lv) fee $0.00 fair 0.829  UNFILLED (markout from the limit)
+      pre-jump 0.915 jumped 0.965 (bot state, |jump| +5.00c)   +1f(0.5h): bid -4.00c toward -1.50c (-30% of jump)  +2f(1.0h): bid n/a [nobid] toward n/a (n/a of jump)  +3f(1.5h): bid n/a [nobid] toward n/a (n/a of jump)
+ 12-21 20:44 KXBRENTD-26DEC2117-T88.50:N requested 1200 filled 0 @ n/a (limit 0.25, depth 5 lv) fee $0.00 fair 0.664  UNFILLED (markout from the limit)
+      pre-jump 0.595 jumped 0.755 (bot state, |jump| +16.00c)   +1f(0.5h): bid -19.00c toward -16.50c (-103% of jump)  +2f(1.0h): bid -24.00c toward -23.00c (-144% of jump)  +3f(1.6h): bid n/a toward n/a (n/a of jump)
+ 12-21 21:16 KXBRENTD-26DEC2117-T88.50:N requested 3000 filled 0 @ n/a (limit 0.1, depth 5 lv) fee $0.00 fair 0.799  UNFILLED (markout from the limit)
+      pre-jump 0.755 jumped 0.92 (frames, |jump| +16.50c)   +1f(0.5h): bid -9.00c toward -6.50c (-39% of jump)  +2f(1.0h): bid n/a toward n/a (n/a of jump)  +3f(1.6h): bid n/a toward n/a (n/a of jump)
+
+===== E3. entry markout summary =====
+ filled entries: n=5
+   +1 frame: bid markout mean +0.80c median +6.00c qty-weighted -7.66c positive 3/5; mid toward pre-jump mean +2.60c median +7.00c; share of the jump retraced mean +40% (n=5)
+   +2 frame: bid markout mean +2.40c median -5.00c qty-weighted -5.73c positive 2/5; mid toward pre-jump mean +4.50c median -2.50c; share of the jump retraced mean +28% (n=5)
+   +3 frame: bid markout mean +4.80c median -4.00c qty-weighted -12.36c positive 2/5; mid toward pre-jump mean +6.60c median -1.00c; share of the jump retraced mean +23% (n=5)
+ all entry orders (unfilled from the limit): n=14
+   +1 frame: bid markout mean -3.36c median -4.50c qty-weighted -7.32c positive 5/14; mid toward pre-jump mean -1.21c median -1.75c; share of the jump retraced mean -7% (n=14)
+   +2 frame: bid markout mean -5.42c median -6.50c qty-weighted -6.45c positive 3/12; mid toward pre-jump mean -3.58c median -4.50c; share of the jump retraced mean -44% (n=12)
+   +3 frame: bid markout mean -5.09c median -8.00c qty-weighted -12.48c positive 3/11; mid toward pre-jump mean -3.09c median -6.50c; share of the jump retraced mean -87% (n=11)
+ entry fees: $0.58 on 44 contracts = 1.32c/contract; booked edge at fill mean +12.44c
+ held to settlement (settled.json): 3 entries, mean -1.33c/contract before fees, wins 1  (one subject-day; not a sample)
+
+===== E4. counts by series and by ladder event (buy orders placed / filled entries / contracts / exits issued) =====
+   event   KXBRENTD-26DEC2117           buy orders   7 filled   1 contracts      1 exit orders   0
+   event   KXGOLDD-26DEC2117            buy orders   2 filled   2 contracts     26 exit orders   0
+   event   KXWTI-26DEC2118              buy orders   5 filled   2 contracts     17 exit orders   0
+   series  KXBRENTD                     buy orders   7 filled   1 contracts      1 exit orders   2
+   series  KXGOLDD                      buy orders   2 filled   2 contracts     26 exit orders   2
+   series  KXWTI                        buy orders   5 filled   2 contracts     17 exit orders   3
+   exit orders by tag: [('exit horizon', 2), ('exit reverted', 3), ('exit reverted (maker)', 1), ('exit stop', 1)]
+   exit fills by tag: [('exit reverted', 3), ('exit stop', 1)] | settlements: 1
+   account at end: positions [] resting [] rej 0 last_reject None last_error None
+
+===== F. eligibility calendar per series (one code per recorded frame; why the bot could or could not trade) =====
+legend: n none listed | p perp closed | g calendar gate | o ladder-offset gate (m4) | b blocked | w nothing in the 40 min..30 h window | s in-window spreads all wide | f/h no previous frame or held | E eligible, no jump | J jump seen, failed a test | C candidate (bot buys)
+ KXGOLDD
+   12-19 from 23:36Z, 1 frames: o
+        counts {'o': 1} gate reasons {'offset:n': 1}
+   12-20 from 00:06Z, 47 frames: ooowwwwwwwwwwwwwwwwwwwwwwwwwwwwwEEEEEEEEEEEEEEJ
+        counts {'E': 14, 'J': 1, 'o': 3, 'w': 29} gate reasons {'offset:n': 3}
+   12-21 from 00:01Z, 47 frames: JJJJJJEJEJJEEJEEJJEJJCJJEJCJEJJJJJJJJJJJJJEggJE
+        counts {'C': 2, 'E': 11, 'J': 32, 'g': 2} gate reasons {'series close': 2}
+   12-22 from 00:21Z, 4 frames: JJJJ
+        counts {'J': 4}
+   tradable-in-principle frames (E/J/C) 64 of 99; first 12-20 16:23; first candidate (a buy under the bot's own tests) 12-21 11:02
+ KXWTI
+   12-19 from 23:36Z, 1 frames: p
+        counts {'p': 1}
+   12-20 from 00:06Z, 47 frames: pppppppppppppppppppppppppppppppppppppppppppppgg
+        counts {'g': 2, 'p': 45} gate reasons {'perp reopen': 2}
+   12-21 from 00:01Z, 47 frames: ooooEEJJJEEJJEJEJEJJJJJEJJECJCJJJEooooCEJEEppgg
+        counts {'C': 3, 'E': 13, 'J': 19, 'g': 2, 'o': 8, 'p': 2} gate reasons {'offset:n': 4, 'offset:iqr': 4, 'perp reopen': 1, 'series close': 1}
+   12-22 from 00:21Z, 4 frames: gooJ
+        counts {'J': 1, 'g': 1, 'o': 2} gate reasons {'series close': 1, 'offset:n': 2}
+   tradable-in-principle frames (E/J/C) 36 of 99; first 12-21 02:20; first candidate (a buy under the bot's own tests) 12-21 14:05
+ KXBRENTD
+   12-19 from 23:36Z, 1 frames: p
+        counts {'p': 1}
+   12-20 from 00:06Z, 47 frames: pppppppppppppppppppppppppppppppppppppppppppppgg
+        counts {'g': 2, 'p': 45} gate reasons {'perp reopen': 2}
+   12-21 from 00:01Z, 47 frames: ooooEEJJJEEJJEJEEEEJJJEEJJJJJCJJJCCECJJJCCEppgg
+        counts {'C': 6, 'E': 13, 'J': 20, 'g': 2, 'o': 4, 'p': 2} gate reasons {'offset:n': 4, 'perp reopen': 2}
+   12-22 from 00:21Z, 4 frames: oooo
+        counts {'o': 4} gate reasons {'offset:n': 4}
+   tradable-in-principle frames (E/J/C) 39 of 99; first 12-21 02:20; first candidate (a buy under the bot's own tests) 12-21 15:07
+ FIRST POSSIBLE FILL in the recorded frames: 12-21 11:02 KXGOLDD-26DEC2117-T3638:Y; first candidate frame over all series: 12-21 11:02
+ Patient or blind: a series is 'patient' when it spends its frames at E/J (eligible, no setup) and 'blind' when it is p/g/w/s/f most of the time; the per-day counts above are that split.
+
+===== G. self-check against the recorded live entries and exits of P8-02, P8-03 (data/fills, tag 'fade' / 'exit') =====
+method: a fresh sandbox account per run; frames before the bot's live birth are run (history, perp tape, vol) but the bot is not called, so it enters the first live frame with no inventory, like the live account; roster allocation; entry match = same token within 2 s of the live tick.
+
+ P8-02 'Ladder overreaction fade': module strategies.p8_flow.p8_ladder_overreaction_fade, hash when seated 87a3892e92dac642, hash of the file now 87a3892e92dac642 -> same code; born 12-20 20:49Z, roster alloc 10000, window end = the 20:10Z pause (pods/P8/NOTES.md)
+
+ -- P8-02 vs replay of p8_ladder_overreaction_fade_m4 [strategy under test]: bot window 12-20 20:49..12-21 20:10Z; live entries 3 groups (3 fill rows), live exits 1
+   LIVE 12-21 01:03Z KXBRENTD-26DEC2117-T88:Y 250 (250@0.47) fair 0.7956 'fade -0.061 excess'
+      REPLAY MISMATCH: no entry on that token at any frame
+   LIVE 12-21 11:02Z KXGOLDD-26DEC2117-T3638:Y 1 (1@0.57) fair 0.6523 'fade -0.062 excess'
+      REPLAY MATCH (same frame, same token): requested 526 filled 1 (1@0.57) fair 0.63 'fade -0.058 excess'; fair diff -2.23c, avg px diff +0.00c
+   LIVE 12-21 19:43Z KXWTI-26DEC2118-T81.49:N 14 (14@0.07) fair 0.4903 'fade +0.462 excess'
+      REPLAY MATCH (same frame, same token): requested 4285 filled 14 (14@0.07) fair 0.5526 'fade +0.451 excess'; fair diff +6.23c, avg px diff +0.00c
+   LIVE EXIT 12-21 11:32Z KXGOLDD-26DEC2117-T3638:Y 1@0.63 'exit reverted' -> replay same frame: 1@0.63 'exit reverted'
+   RESULT P8-02/p8_ladder_overreaction_fade_m4 [strategy under test]: entries reproduced 2 of 3; exits reproduced 1 of 1; replay entries inside the bot's live window that the ledger lacks: 10 [('12-21 13:35', 'KXGOLDD-26DEC2117-T3628:Y'), ('12-21 14:05', 'KXWTI-26DEC2118-T80.99:N'), ('12-21 15:07', 'KXWTI-26DEC2118-T80.99:N'), ('12-21 15:07', 'KXWTI-26DEC2118-T81.49:N'), ('12-21 15:07', 'KXBRENTD-26DEC2117-T89:N'), ('12-21 17:10', 'KXBRENTD-26DEC2117-T88:N'), ('12-21 17:10', 'KXBRENTD-26DEC2117-T87.50:N'), ('12-21 17:40', 'KXBRENTD-26DEC2117-T88:N')]
+
+ -- P8-02 vs replay of p8_ladder_overreaction_fade [the bot's own recorded module]: bot window 12-20 20:49..12-21 20:10Z; live entries 3 groups (3 fill rows), live exits 1
+   LIVE 12-21 01:03Z KXBRENTD-26DEC2117-T88:Y 250 (250@0.47) fair 0.7956 'fade -0.061 excess'
+      REPLAY MATCH (same frame, same token): requested 638 filled 250 (250@0.47) fair 0.7981 'fade -0.061 excess'; fair diff +0.25c, avg px diff +0.00c
+   LIVE 12-21 11:02Z KXGOLDD-26DEC2117-T3638:Y 1 (1@0.57) fair 0.6523 'fade -0.062 excess'
+      REPLAY MATCH (same frame, same token): requested 526 filled 1 (1@0.57) fair 0.6552 'fade -0.062 excess'; fair diff +0.29c, avg px diff +0.00c
+   LIVE 12-21 19:43Z KXWTI-26DEC2118-T81.49:N 14 (14@0.07) fair 0.4903 'fade +0.462 excess'
+      REPLAY MATCH (same frame, same token): requested 4285 filled 14 (14@0.07) fair 0.49 'fade +0.464 excess'; fair diff -0.03c, avg px diff +0.00c
+   LIVE EXIT 12-21 11:32Z KXGOLDD-26DEC2117-T3638:Y 1@0.63 'exit reverted' -> replay same frame: 1@0.63 'exit reverted'
+   RESULT P8-02/p8_ladder_overreaction_fade [the bot's own recorded module]: entries reproduced 3 of 3; exits reproduced 1 of 1; replay entries inside the bot's live window that the ledger lacks: 5 [('12-21 13:35', 'KXGOLDD-26DEC2117-T3628:Y'), ('12-21 15:07', 'KXWTI-26DEC2118-T82.49:N'), ('12-21 15:07', 'KXWTI-26DEC2118-T81.99:N'), ('12-21 18:11', 'KXWTI-26DEC2118-T81.49:Y'), ('12-21 19:43', 'KXWTI-26DEC2118-T80.99:N')]
+
+ P8-03 'Ladder overreaction fade m1': module strategies.p8_flow.p8_ladder_overreaction_fade_m1, hash when seated 27a7c86a719b775d, hash of the file now 27a7c86a719b775d -> same code; born 12-21 20:07Z, roster alloc 2500
+
+ -- P8-03 vs replay of p8_ladder_overreaction_fade_m4 [strategy under test]: bot window 12-21 20:07..12-21 21:49Z; live entries 1 groups (4 fill rows), live exits 0
+   LIVE 12-21 21:16Z KXGOLDD-26DEC2117-T3618:N 1071 (559@0.25+339@0.26+94@0.27+79@0.28) fair 0.5925 'fade +0.192 excess'
+      REPLAY MISMATCH: no entry on that token at any frame
+   RESULT P8-03/p8_ladder_overreaction_fade_m4 [strategy under test]: entries reproduced 0 of 1; exits reproduced 0 of 0; replay entries inside the bot's live window that the ledger lacks: 0 []
+
+ -- P8-03 vs replay of p8_ladder_overreaction_fade_m1 [the bot's own recorded module]: bot window 12-21 20:07..12-21 21:49Z; live entries 1 groups (4 fill rows), live exits 0
+   LIVE 12-21 21:16Z KXGOLDD-26DEC2117-T3618:N 1071 (559@0.25+339@0.26+94@0.27+79@0.28) fair 0.5925 'fade +0.192 excess'
+      REPLAY MATCH (same frame, same token): requested 1071 filled 1071 (559@0.25+339@0.26+94@0.27+79@0.28) fair 0.5917 'fade +0.192 excess'; fair diff -0.08c, avg px diff +0.00c
+   RESULT P8-03/p8_ladder_overreaction_fade_m1 [the bot's own recorded module]: entries reproduced 1 of 1; exits reproduced 0 of 0; replay entries inside the bot's live window that the ledger lacks: 0 []
+
+ SELF-CHECK SUMMARY (entries reproduced / live entries): P8-02 strategy under test: 2/3; P8-02 the bot's own recorded module: 3/3; P8-03 strategy under test: 0/1; P8-03 the bot's own recorded module: 1/1
+ Differences to expect even where tokens and ticks match: quantity (the live gate sized to live cash; other bots ate the same displayed size), the live quote being fetched 91-121 s after the stamp, and the live tape/candles being a few minutes fresher than the replay's.
