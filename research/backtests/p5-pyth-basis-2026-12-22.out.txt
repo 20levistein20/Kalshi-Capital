@@ -1,0 +1,274 @@
+# P5 Pyth-vs-perp basis: 98 frames (12-19 23:36Z .. 12-22 01:23Z)
+
+## A. Which instant does a perp hourly candle label belong to?
+
+Test 1: close(candle ts) minus the 30-min bar `ref` at ts+off, per offset; the offset with the smallest sd is the instant the close belongs to. `perp_bars` rows are labelled by bar start (value is the bar's end).
+
+| perp | sd bps @ bar ts-3600 | ts-1800 | ts+0 | ts+1800 | ts+3600 |
+|---|---|---|---|---|---|
+| gold | 10.7 (n=48) | 3.0 (n=49) | 12.2 (n=49) | 16.0 (n=50) | 22.9 (n=50) |
+| brent | 23.7 (n=24) | 7.2 (n=24) | 14.7 (n=24) | 30.4 (n=24) | 35.0 (n=24) |
+| silver | 22.5 (n=48) | 6.8 (n=49) | 21.9 (n=49) | 30.8 (n=50) | 44.8 (n=50) |
+| copper | 11.8 (n=25) | 4.1 (n=25) | 14.0 (n=25) | 21.2 (n=25) | 23.9 (n=25) |
+| natgas | 55.3 (n=25) | 26.5 (n=25) | 44.9 (n=25) | 58.6 (n=25) | 57.2 (n=25) |
+| wti | 23.8 (n=24) | 9.5 (n=24) | 17.6 (n=24) | 31.5 (n=24) | 35.8 (n=24) |
+
+Test 2 (real timestamps): frames within 10 min after a full hour h: sd of (frame ref - close of candle ts=h) vs (frame ref - close of candle ts=h-3600), in bps of price.
+
+| perp | n (ts=h) | sd bps vs candle ts=h | n (ts=h-3600) | sd bps vs candle ts=h-3600 |
+|---|---|---|---|---|
+| gold | 14 | 8.5 | 14 | 17.5 |
+| brent | 9 | 8.5 | 8 | 38.3 |
+| silver | 14 | 13.1 | 14 | 45.0 |
+| copper | 9 | 17.3 | 8 | 25.5 |
+| natgas | 9 | 32.9 | 8 | 62.5 |
+| wti | 9 | 10.5 | 8 | 31.9 |
+
+Reading: smallest sd at bar offset -1800 and at ts=h means **the candle labelled h closes at instant h** (end-labelled); the candle labelled 22:00Z is the hour 21:00-22:00Z and its close is the perp at the 22:00Z settle instant. Test 3: what price series is the candle? mean (candle close - bar ref) and (candle close - bar mid), as % of price, at bar ts-1800.
+
+| perp | n | mean(close-ref) | sd | mean(close-mid) | sd |
+|---|---|---|---|---|---|
+| gold | 49 | +0.034% | 0.030% | -0.004% | 0.023% |
+| brent | 24 | -0.022% | 0.072% | -0.024% | 0.115% |
+| silver | 49 | -0.052% | 0.068% | -0.006% | 0.034% |
+| copper | 25 | +0.017% | 0.041% | +0.012% | 0.033% |
+| natgas | 25 | -0.373% | 0.265% | -0.019% | 0.074% |
+| wti | 24 | +0.011% | 0.095% | -0.022% | 0.184% |
+
+## B. 12-21 22:00Z (5:00 PM EST) daily ladders: Pyth bracket vs the perp at the settle instant
+
+| underlying | series | highest YES strike | lowest NO strike | bracket width | width % of level | results used | rungs listed in last pre-close frame |
+|---|---|---|---|---|---|---|---|
+| gold | KXGOLDD | 3618 yes (2 strikes) | 3628 no (1 strikes) | 10 | +0.28% | 2 ledger + 1 connector | 28 |
+| brent | KXBRENTD | 88.5 yes (2 strikes) | 89 no (3 strikes) | 0.5 | +0.56% | 4 ledger + 1 connector | 19 |
+| silver | KXSILVERD | 42 yes (1 strikes) | 42.25 no (1 strikes) | 0.25 | +0.59% | 0 ledger + 2 connector | 27 |
+| copper | KXCOPPERD | 5.48 yes (4 strikes) | 5.5 no (1 strikes) | 0.02 | +0.36% | 4 ledger + 1 connector | 13 |
+| natgas | KXNATGASD | 3.13 yes (2 strikes) | 3.135 no (1 strikes) | 0.005 | +0.16% | 0 ledger + 3 connector | 58 |
+
+Pyth 1-min close at 22:00Z lies in (YES strike, NO strike] (settlement rounded to 2 dp; 3 dp for gas). Basis = Pyth minus perp, in underlying units and as a fraction of the perp level.
+
+| underlying | perp measure at 22:00Z | perp level | basis interval (Pyth - perp) | as fraction | bracket-midpoint basis |
+|---|---|---|---|---|---|
+| gold | candle close ts=22:00 (primary) | 3619.6 | (-1.6, 8.4] | (-0.04%, +0.23%] | +0.09% |
+| gold | 30-min bar ref (bar ts 21:30) | 3618.8 | (-0.8, 9.2] | (-0.02%, +0.25%] | +0.12% |
+| gold | 30-min bar mid (bar ts 21:30) | 3620.6 | (-2.6, 7.4] | (-0.07%, +0.20%] | +0.06% |
+| gold | frame ref interpolated 21:47->22:17 | 3619.4 | (-1.4, 8.6] | (-0.04%, +0.24%] | +0.10% |
+| gold | alt: candle ts=21:00 close (if labels were open-times) | 3619.1 | (-1.1, 8.9] | (-0.03%, +0.25%] | +0.11% |
+| brent | candle close ts=22:00 (primary) | 89.3500 | (-0.8500, -0.3500] | (-0.95%, -0.39%] | -0.67% |
+| brent | 30-min bar ref (bar ts 21:30) | 89.3200 | (-0.8200, -0.3200] | (-0.92%, -0.36%] | -0.64% |
+| brent | 30-min bar mid (bar ts 21:30) | 89.7750 | (-1.2750, -0.7750] | (-1.42%, -0.86%] | -1.14% |
+| brent | frame ref interpolated 21:47->22:17 | 89.3626 | (-0.8626, -0.3626] | (-0.97%, -0.41%] | -0.69% |
+| brent | alt: candle ts=21:00 close (if labels were open-times) | 89.2700 | (-0.7700, -0.2700] | (-0.86%, -0.30%] | -0.58% |
+| silver | candle close ts=22:00 (primary) | 42.0880 | (-0.0880, 0.1620] | (-0.21%, +0.38%] | +0.09% |
+| silver | 30-min bar ref (bar ts 21:30) | 42.1000 | (-0.1000, 0.1500] | (-0.24%, +0.36%] | +0.06% |
+| silver | 30-min bar mid (bar ts 21:30) | 42.0955 | (-0.0955, 0.1545] | (-0.23%, +0.37%] | +0.07% |
+| silver | frame ref interpolated 21:47->22:17 | 42.0755 | (-0.0755, 0.1745] | (-0.18%, +0.41%] | +0.12% |
+| silver | alt: candle ts=21:00 close (if labels were open-times) | 42.0050 | (-0.0050, 0.2450] | (-0.01%, +0.58%] | +0.29% |
+| copper | candle close ts=22:00 (primary) | 5.5002 | (-0.0202, -0.0002] | (-0.37%, -0.00%] | -0.19% |
+| copper | 30-min bar ref (bar ts 21:30) | 5.4986 | (-0.0186, 0.0014] | (-0.34%, +0.03%] | -0.16% |
+| copper | 30-min bar mid (bar ts 21:30) | 5.4993 | (-0.0193, 0.0007] | (-0.35%, +0.01%] | -0.17% |
+| copper | frame ref interpolated 21:47->22:17 | 5.4968 | (-0.0168, 0.0032] | (-0.31%, +0.06%] | -0.12% |
+| copper | alt: candle ts=21:00 close (if labels were open-times) | 5.4934 | (-0.0134, 0.0066] | (-0.24%, +0.12%] | -0.06% |
+| natgas | candle close ts=22:00 (primary) | 3.2070 | (-0.0770, -0.0720] | (-2.40%, -2.25%] | -2.32% |
+| natgas | 30-min bar ref (bar ts 21:30) | 3.2170 | (-0.0870, -0.0820] | (-2.70%, -2.55%] | -2.63% |
+| natgas | 30-min bar mid (bar ts 21:30) | 3.2080 | (-0.0780, -0.0730] | (-2.43%, -2.28%] | -2.35% |
+| natgas | frame ref interpolated 21:47->22:17 | 3.2176 | (-0.0876, -0.0826] | (-2.72%, -2.57%] | -2.64% |
+| natgas | alt: candle ts=21:00 close (if labels were open-times) | 3.2130 | (-0.0830, -0.0780] | (-2.58%, -2.43%] | -2.51% |
+
+## C. Daily-ladder implied median (market's Pyth level) minus perp ref, frames with the perp open
+
+| underlying | time to close | n frames | median gap | mean gap | sd | min | max | two-sided rungs used |
+|---|---|---|---|---|---|---|---|---|
+| gold | <=26 h | 56 | +0.02% | +0.02% | 0.04% | -0.07% | +0.10% | 3..21 |
+| gold | <=4 h | 7 | +0.02% | +0.01% | 0.03% | -0.04% | +0.05% | 3..9 |
+| brent | <=26 h | 52 | -0.73% | -0.75% | 0.12% | -1.00% | -0.54% | 2..16 |
+| brent | <=4 h | 7 | -0.66% | -0.65% | 0.05% | -0.73% | -0.60% | 2..5 |
+| silver | <=26 h | 60 | +0.00% | -0.00% | 0.09% | -0.26% | +0.15% | 2..19 |
+| silver | <=4 h | 7 | +0.03% | +0.00% | 0.07% | -0.15% | +0.08% | 2..8 |
+| copper | <=26 h | 47 | -0.11% | -0.11% | 0.04% | -0.20% | +0.00% | 5..11 |
+| copper | <=4 h | 7 | -0.09% | -0.09% | 0.02% | -0.12% | -0.07% | 5..7 |
+| natgas | <=26 h | 48 | -3.44% | -3.24% | 0.48% | -4.03% | -2.44% | 8..41 |
+| natgas | <=4 h | 7 | -2.61% | -2.62% | 0.05% | -2.74% | -2.58% | 11..29 |
+
+Per event (close time), same frames:
+
+| underlying | event close | n frames | median gap | min | max | first frame | last frame |
+|---|---|---|---|---|---|---|---|
+| gold | 12-21 22:00Z | 49 | +0.02% | -0.07% | +0.10% | 12-20 20:26Z | 12-21 21:16Z |
+| gold | 12-22 22:00Z | 7 | +0.02% | -0.01% | +0.04% | 12-21 22:17Z | 12-22 01:23Z |
+| brent | 12-21 22:00Z | 43 | -0.79% | -1.00% | -0.54% | 12-20 23:30Z | 12-21 21:16Z |
+| brent | 12-22 22:00Z | 9 | -0.65% | -0.73% | -0.62% | 12-21 20:14Z | 12-22 01:23Z |
+| silver | 12-21 22:00Z | 49 | -0.00% | -0.26% | +0.15% | 12-20 20:26Z | 12-21 21:16Z |
+| silver | 12-22 22:00Z | 11 | +0.01% | -0.02% | +0.14% | 12-21 20:14Z | 12-22 01:23Z |
+| copper | 12-21 22:00Z | 43 | -0.11% | -0.20% | -0.01% | 12-20 23:30Z | 12-21 21:16Z |
+| copper | 12-22 22:00Z | 4 | -0.08% | -0.09% | +0.00% | 12-21 23:50Z | 12-22 01:23Z |
+| natgas | 12-21 22:00Z | 43 | -3.46% | -4.03% | -2.44% | 12-20 23:30Z | 12-21 21:16Z |
+| natgas | 12-22 22:00Z | 5 | -2.79% | -3.00% | -2.74% | 12-21 23:20Z | 12-22 01:23Z |
+
+Frames of the 12-21 event within 2 h of its close (the market's own read of Pyth at the settle):
+
+| underlying | frame | h to close | rungs | ladder median | perp ref | gap |
+|---|---|---|---|---|---|---|
+| gold | 12-21 20:14Z | 1.76 | 5 | 3614.4 | 3613.7 | +0.02% |
+| gold | 12-21 20:44Z | 1.25 | 5 | 3616.4 | 3617.8 | -0.04% |
+| gold | 12-21 21:16Z | 0.73 | 3 | 3621.2 | 3619.4 | +0.05% |
+| brent | 12-21 20:14Z | 1.76 | 3 | 88.5950 | 89.1800 | -0.66% |
+| brent | 12-21 20:44Z | 1.25 | 3 | 88.6848 | 89.2200 | -0.60% |
+| brent | 12-21 21:16Z | 0.73 | 2 | 88.7386 | 89.2900 | -0.62% |
+| silver | 12-21 20:14Z | 1.76 | 4 | 42.0110 | 41.9870 | +0.06% |
+| silver | 12-21 20:44Z | 1.25 | 3 | 41.9823 | 41.9980 | -0.04% |
+| silver | 12-21 21:16Z | 0.73 | 2 | 42.0905 | 42.0580 | +0.08% |
+| copper | 12-21 20:14Z | 1.76 | 6 | 5.4768 | 5.4830 | -0.11% |
+| copper | 12-21 20:44Z | 1.25 | 6 | 5.4846 | 5.4885 | -0.07% |
+| copper | 12-21 21:16Z | 0.73 | 5 | 5.4902 | 5.4945 | -0.08% |
+| natgas | 12-21 20:14Z | 1.76 | 20 | 3.1258 | 3.2140 | -2.74% |
+| natgas | 12-21 20:44Z | 1.25 | 17 | 3.1341 | 3.2170 | -2.58% |
+| natgas | 12-21 21:16Z | 0.73 | 11 | 3.1339 | 3.2180 | -2.61% |
+
+## D. Monthly Pyth high/low rungs in the latest frame (12-22 01:23Z)
+
+| underlying | perp ref now | realised vol (last 336 hourly closes) | hourly candles in window | max hourly HIGH | max hourly CLOSE | min hourly LOW | min hourly CLOSE |
+|---|---|---|---|---|---|---|---|
+| gold | 3608.3 | 0.249 | 287 | 3844 @ 12-10 00:00Z | 3825 | 3605 @ 12-16 23:00Z | 3619 |
+| brent | 89.26 | 0.308 | 181 | 90.3 @ 12-22 00:00Z | 90.01 | 81.98 @ 12-15 17:00Z | 82.24 |
+| silver | 41.842 | 0.457 | 287 | 47.1 @ 12-10 00:00Z | 46.8 | 40.87 @ 12-15 06:00Z | 41.51 |
+| copper | 5.4816 | 0.281 | 187 | 5.693 @ 12-10 00:00Z | 5.679 | 5.25 @ 12-15 15:00Z | 5.264 |
+| natgas | 3.221 | 0.537 | 187 | 4 @ 12-14 00:00Z | 3.798 | 3.131 @ 12-21 07:00Z | 3.131 |
+| wti | 81.7 | 0.313 | 183 | 82.74 @ 12-22 00:00Z | 82.23 | 75.16 @ 12-15 17:00Z | 75.39 |
+
+| rung | kind | barrier | perp ref | excess: wick extreme | excess: hourly-close extreme | YES bid | YES ask | last | bid/ask size | vol/vol24 | reflect price @ basis 0 | reflect @ vol x0.8..x1.2 | model @ ladder-median basis (C, <=4h) | model @ 12-21 settle bracket ends (B) | basis d0 where wick extreme just touches | d0 using closes | implied basis from bid | from mid | from ask |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXBRENTHIGHM-T90 | hi | 90 | 89.26 | +0.33% | +0.01% | 0.66 | 0.75 | 0.70 | 2/203 | 1621/1 | 0.86 | 0.83..0.89 | 0.76 | 0.72..0.81 | -0.33% | -0.01% | -1.35% | -1.04% | -0.74% |
+| KXBRENTLOWM-T80 | lo | 80 | 89.26 | -2.47% | -2.80% | 0.09 | 0.18 | 0.18 | 2/106 | 469/7 | 0.03 | 0.01..0.08 | 0.05 | 0.05..0.04 | -2.42% | -2.72% | -2.13% | n/a | n/a |
+| KXCOPPERLOWM-T5 | lo | 5 | 5.482 | -5.00% | -5.29% | 0.02 | 0.12 | 0.11 | 200/200 | 251/15 | 0.05 | 0.01..0.11 | 0.05 | 0.06..0.05 | -4.76% | -5.02% | +1.81% | -0.63% | -1.82% |
+| KXGOLDHIGHM-T3850 | hi | 3850 | 3608 | -0.17% | -0.66% | 0.16 | 0.26 | 0.21 | 200/100 | 548/81 | 0.11 | 0.05..0.18 | 0.11 | 0.11..0.13 | +0.17% | +0.66% | n/a | n/a | n/a |
+| KXGOLDLOWM-T3600 | lo | 3600 | 3608 | -0.14% | -0.23% | 0.87 | 0.97 | 0.87 | 200/100 | 209/7 | 0.95 | 0.94..0.96 | 0.95 | 0.96..0.91 | -0.14% | -0.23% | +0.44% | +0.18% | -0.09% |
+| KXGOLDLOWM-T3750 | lo | 3750 | 3608 | +3.86% | +3.78% | 0.95 | n/a | 0.99 | 200/0 | 216/200 | 1.00 | 1.00..1.00 | 1.00 | 1.00..1.00 | +4.02% | +3.93% | +4.18% | n/a | n/a |
+| KXNATGASLOWM-T2P8 | lo | 2.8 | 3.221 | -11.82% | -11.82% | 0.15 | 0.25 | 0.20 | 100/200 | 90/90 | 0.12 | 0.05..0.20 | 0.21 | 0.22..0.20 | -10.57% | -10.57% | -0.85% | -2.26% | -3.41% |
+| KXWTIHIGHM-T84 | hi | 84 | 81.7 | -1.50% | -2.11% | 0.04 | 0.45 | 0.47 | 257.41/5 | 3040/9 | 0.58 | 0.50..0.65 | n/a | n/a | +1.52% | +2.15% | -7.51% | -3.13% | -1.06% |
+| KXWTIHIGHM-T86 | hi | 86 | 81.7 | -3.79% | -4.38% | 0.02 | 0.37 | 0.02 | 492.68/37.85 | 859/8 | 0.32 | 0.21..0.40 | n/a | n/a | +3.94% | +4.58% | -6.65% | -1.50% | +0.56% |
+| KXWTIHIGHM-T88 | hi | 88 | 81.7 | -5.98% | -6.56% | 0.02 | 0.16 | 0.09 | 100/111 | 260/2 | 0.15 | 0.07..0.23 | n/a | n/a | +6.36% | +7.02% | -4.48% | -1.29% | +0.22% |
+| KXWTIHIGHM-T98 | hi | 98 | 81.7 | -15.57% | -16.09% | n/a | 0.05 | 0.01 | 0/3 | 160/3 | 0.00 | 0.00..0.00 | n/a | n/a | +18.44% | +19.18% | n/a | n/a | +8.43% |
+| KXWTIHIGHM-T102 | hi | 102 | 81.7 | -18.88% | -19.38% | n/a | 0.03 | 0.01 | 0/3 | 1862/3 | 0.00 | 0.00..0.00 | n/a | n/a | +23.28% | +24.04% | n/a | n/a | +11.62% |
+| KXWTILOWM-T72 | lo | 72 | 81.7 | -4.39% | -4.71% | n/a | 0.07 | 0.02 | 0/100 | 1126/30 | 0.02 | 0.00..0.05 | n/a | n/a | -4.20% | -4.50% | n/a | n/a | -3.04% |
+| KXWTILOWM-T74 | lo | 74 | 81.7 | -1.57% | -1.88% | n/a | 0.10 | 0.04 | 0/200 | 2382/30 | 0.06 | 0.02..0.12 | n/a | n/a | -1.54% | -1.84% | n/a | n/a | -1.21% |
+
+excess = (extreme - barrier)/barrier for a high rung, (barrier - extreme)/barrier for a low rung; positive = the perp has already crossed. 'implied basis' = the Pyth/perp-1 for which the not-yet-touched reflection price equals the quote computed with the hourly-close extreme (Pyth settles on closes; wicks are not closes) and the branch where the Pyth extreme has not reached the barrier (n/a: the quote is above anything that branch can quote, i.e. consistent with already touched); constant basis assumed, vol as stated.
+
+### D4. Rungs quoted earlier but gone from the latest frame (last frame each was listed)
+
+Frame 12-21 02:51Z (rungs no longer listed in the latest frame; extremes as of that frame):
+
+| rung | kind | barrier | perp ref | excess: wick extreme | excess: hourly-close extreme | YES bid | YES ask | last | bid/ask size | vol/vol24 | reflect price @ basis 0 | reflect @ vol x0.8..x1.2 | model @ ladder-median basis (C, <=4h) | model @ 12-21 settle bracket ends (B) | basis d0 where wick extreme just touches | d0 using closes | implied basis from bid | from mid | from ask |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXBRENTHIGHM-T94 | hi | 94 | 89.05 | -4.07% | -4.24% | 0.21 | 0.31 | 0.98 | 200/100 | 1/0 | 0.30 | 0.20..0.39 | 0.25 | 0.23..0.27 | +4.25% | +4.43% | -1.19% | -0.52% | +0.07% |
+| KXGOLDLOWM-T3500 | lo | 3500 | 3648 | -3.00% | -3.41% | 0.32 | 0.42 | n/a | 200/100 | 0/0 | 0.34 | 0.23..0.43 | 0.34 | 0.35..0.31 | -2.92% | -3.30% | +0.20% | -0.22% | -0.62% |
+| KXSILVERLOWM-T41 | lo | 41 | 42.93 | +0.32% | -1.24% | 0.53 | 0.63 | 0.49 | 200/100 | 8/0 | 0.57 | 0.48..0.64 | 0.57 | 0.59..0.54 | +0.32% | -1.23% | +0.53% | -0.08% | -0.66% |
+
+Frame 12-21 03:22Z (rungs no longer listed in the latest frame; extremes as of that frame):
+
+| rung | kind | barrier | perp ref | excess: wick extreme | excess: hourly-close extreme | YES bid | YES ask | last | bid/ask size | vol/vol24 | reflect price @ basis 0 | reflect @ vol x0.8..x1.2 | model @ ladder-median basis (C, <=4h) | model @ 12-21 settle bracket ends (B) | basis d0 where wick extreme just touches | d0 using closes | implied basis from bid | from mid | from ask |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXCOPPERLOWM-T5P2 | lo | 5.2 | 5.512 | -0.96% | -1.24% | 0.02 | 0.93 | 0.29 | 10/3 | 1/1 | 0.24 | 0.14..0.33 | 0.25 | 0.27..0.23 | -0.95% | -1.22% | +5.81% | n/a | n/a |
+
+Frame 12-21 03:53Z (rungs no longer listed in the latest frame; extremes as of that frame):
+
+| rung | kind | barrier | perp ref | excess: wick extreme | excess: hourly-close extreme | YES bid | YES ask | last | bid/ask size | vol/vol24 | reflect price @ basis 0 | reflect @ vol x0.8..x1.2 | model @ ladder-median basis (C, <=4h) | model @ 12-21 settle bracket ends (B) | basis d0 where wick extreme just touches | d0 using closes | implied basis from bid | from mid | from ask |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXNATGASHIGHM-T3P7 | hi | 3.7 | 3.192 | +8.11% | +2.65% | 0.03 | 0.13 | 0.13 | 100/200 | 158/102 | 0.10 | 0.04..0.17 | 0.06 | 0.05..1.00 | -7.50% | -2.58% | -4.95% | n/a | n/a |
+| KXNATGASHIGHM-T3P8 | hi | 3.8 | 3.192 | +5.26% | -0.05% | n/a | 0.08 | 0.02 | 0/100 | 112/52 | 0.06 | 0.02..0.11 | 0.03 | 0.03..0.03 | -5.00% | +0.05% | n/a | n/a | n/a |
+
+Frame 12-21 05:24Z (rungs no longer listed in the latest frame; extremes as of that frame):
+
+| rung | kind | barrier | perp ref | excess: wick extreme | excess: hourly-close extreme | YES bid | YES ask | last | bid/ask size | vol/vol24 | reflect price @ basis 0 | reflect @ vol x0.8..x1.2 | model @ ladder-median basis (C, <=4h) | model @ 12-21 settle bracket ends (B) | basis d0 where wick extreme just touches | d0 using closes | implied basis from bid | from mid | from ask |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXBRENTHIGHM-T92 | hi | 92 | 89.05 | -1.99% | -2.16% | 0.45 | 0.53 | 0.52 | 4/14 | 904/4 | 0.53 | 0.44..0.60 | 0.45 | 0.42..0.49 | +2.03% | +2.21% | -0.67% | -0.33% | -0.00% |
+
+Frame 12-22 00:21Z (rungs no longer listed in the latest frame; extremes as of that frame):
+
+| rung | kind | barrier | perp ref | excess: wick extreme | excess: hourly-close extreme | YES bid | YES ask | last | bid/ask size | vol/vol24 | reflect price @ basis 0 | reflect @ vol x0.8..x1.2 | model @ ladder-median basis (C, <=4h) | model @ 12-21 settle bracket ends (B) | basis d0 where wick extreme just touches | d0 using closes | implied basis from bid | from mid | from ask |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXGOLDHIGHM-T3900 | hi | 3900 | 3622 | -1.45% | -1.93% | 0.07 | 0.17 | 0.19 | 200/100 | 8/2 | 0.07 | 0.02..0.13 | 0.07 | 0.07..0.08 | +1.47% | +1.97% | -0.05% | +1.02% | +1.79% |
+
+## E. Buffer the evidence supports (hit_buf is a fraction of the barrier; current value 0.004)
+
+Basis d = Pyth/perp - 1. Union of the bracket over the perp measures candle close, bar ref, interpolated frame ref (B). High rung: perp extreme must exceed the barrier by at least -d to guarantee the Pyth close did; low rung: by at least +d. 'at least' = the adverse basis that the 12-21 bracket proves was present; 'enough on that day' = the worst the bracket allows. One settle per underlying: this is a range for that instant, not a distribution.
+
+| underlying | basis interval (union) | HIGH-rung buffer: at least .. enough | LOW-rung buffer: at least .. enough | ladder-implied gap (<=4 h, median) | does hit_buf 0.4% cover it? |
+|---|---|---|---|---|---|
+| gold | (-0.04%, +0.25%] | 0.00% .. 0.04% | 0.00% .. 0.25% | +0.02% | covered on that day |
+| brent | (-0.97%, -0.36%] | 0.36% .. 0.97% | 0.00% .. 0.00% | -0.66% | 0.4% lies inside [at least, enough]: sufficiency not shown (bracket 0.61% wide) |
+| silver | (-0.24%, +0.41%] | 0.00% .. 0.24% | 0.00% .. 0.41% | +0.03% | 0.4% lies inside [at least, enough]: sufficiency not shown (bracket 0.65% wide) |
+| copper | (-0.37%, +0.06%] | 0.00% .. 0.37% | 0.00% .. 0.06% | -0.09% | covered on that day |
+| natgas | (-2.72%, -2.25%] | 2.25% .. 2.72% | 0.00% .. 0.00% | -2.61% | NOT covered (needs >= 2.25%) |
+| wti | no Pyth daily ladder | n/a | n/a | n/a | n/a |
+
+### D2. Quote history of the three rungs the desk trader cited (every 8th frame, 4 h; bid/ask of YES)
+
+| rung | frames present | YES bid range | frames with no YES ask | YES ask range |
+|---|---|---|---|---|
+| gold LOWM T3750 | 19 | 0.79..0.95 | 19 | none |
+| gold LOWM T3600 | 71 | 0.68..0.89 | 0 | 0.78..0.97 |
+| brent HIGHM T90 | 74 | 0.59..0.67 | 0 | 0.68..0.76 |
+
+| gold LOWM T3750 frame | yb | ya | last |
+|---|---|---|---|
+| 12-21 16:08Z | 0.95 | n/a | 0.99 |
+| 12-21 20:14Z | 0.95 | n/a | 0.99 |
+| 12-22 00:21Z | 0.95 | n/a | 0.99 |
+| 12-22 01:23Z | 0.95 | n/a | 0.99 |
+
+| gold LOWM T3600 frame | yb | ya | last |
+|---|---|---|---|
+| 12-19 23:36Z | 0.68 | 0.78 | 0.77 |
+| 12-20 03:39Z | 0.69 | 0.79 | 0.77 |
+| 12-20 07:45Z | 0.69 | 0.79 | 0.77 |
+| 12-20 11:48Z | 0.69 | 0.79 | 0.77 |
+| 12-20 15:52Z | 0.69 | 0.79 | 0.77 |
+| 12-20 19:56Z | 0.69 | 0.79 | 0.77 |
+| 12-21 14:05Z | 0.81 | 0.87 | 0.73 |
+| 12-21 18:11Z | 0.88 | 0.93 | 0.87 |
+| 12-21 22:17Z | 0.81 | 0.91 | 0.87 |
+| 12-22 01:23Z | 0.87 | 0.97 | 0.87 |
+
+| brent HIGHM T90 frame | yb | ya | last |
+|---|---|---|---|
+| 12-19 23:36Z | 0.61 | 0.71 | 0.70 |
+| 12-20 03:39Z | 0.61 | 0.70 | 0.70 |
+| 12-20 07:45Z | 0.60 | 0.69 | 0.70 |
+| 12-20 11:48Z | 0.60 | 0.69 | 0.70 |
+| 12-20 15:52Z | 0.60 | 0.70 | 0.70 |
+| 12-21 08:28Z | 0.59 | 0.69 | 0.70 |
+| 12-21 12:34Z | 0.62 | 0.71 | 0.70 |
+| 12-21 16:39Z | 0.61 | 0.70 | 0.70 |
+| 12-21 20:44Z | 0.65 | 0.75 | 0.70 |
+| 12-22 00:52Z | 0.65 | 0.75 | 0.70 |
+| 12-22 01:23Z | 0.66 | 0.75 | 0.70 |
+
+### D3. Reproducing the desk's claim and the Brent wick
+
+gold perp: 264 of the last 264 hourly closes are below 3750 (desk: 248 of 264); min hourly low in the window 3605.1; max hourly high 3843.5.
+
+| Brent perp candle label (end of hour) | open | high | low | close | volume |
+|---|---|---|---|---|---|
+| 12-22 00:00Z | 88.98 | 90.30 | 88.97 | 89.34 | 106217 |
+| 12-10 15:00Z | 89.68 | 90.17 | 89.68 | 90.01 | 29636 |
+| 12-10 14:00Z | 89.64 | 90.08 | 89.50 | 89.66 | 75228 |
+| 12-10 18:00Z | 89.20 | 89.75 | 89.20 | 89.21 | 27448 |
+| 12-10 11:00Z | 89.56 | 89.74 | 89.22 | 89.22 | 29870 |
+| 12-10 16:00Z | 89.65 | 89.71 | 88.76 | 88.76 | 223097 |
+
+Perp quotes in the frames after the 22:00Z halt (Brent): bid/ask are far apart while ref is stationary:
+
+| frame | open | perp bid | perp ask | ref | last |
+|---|---|---|---|---|---|
+| 12-21 21:16Z | 1 | 89.25 | 89.29 | 89.29 | 89.29 |
+| 12-21 21:47Z | 1 | 89.36 | 89.41 | 89.40 | 89.36 |
+| 12-21 22:17Z | 0 | 85.91 | 90.30 | 89.31 | 89.35 |
+| 12-21 22:49Z | 0 | 85.91 | 90.30 | 89.33 | 89.35 |
+| 12-21 23:20Z | 1 | 89.28 | 89.34 | 89.32 | 89.37 |
+| 12-21 23:50Z | 1 | 89.33 | 89.37 | 89.32 | 89.33 |
+| 12-22 00:21Z | 1 | 89.33 | 89.37 | 89.32 | 89.29 |
+| 12-22 00:52Z | 1 | 89.28 | 89.32 | 89.32 | 89.32 |
+| 12-22 01:23Z | 1 | 89.24 | 89.29 | 89.26 | 89.28 |
+
