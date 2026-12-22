@@ -1,0 +1,309 @@
+====================================================================================================
+P3 m2 SEAT REPLAY  (run 2026-12-22 01:38 UTC)
+m2 file sha256 6af4843d4658e4b2...  gate hash 6af4843d4658e4b2  -> MATCH
+frames: 97 snapshots data/snaps, 12-19 23:36Z .. 12-22 00:52Z (49.3 h); episodes: 97 recorder steps (same ticks, subset of markets, plus prints); data/archive holds only v1 (pre-relaunch) accounts/fills, no market frames
+perp store today: 100 bars (12-19 23:30Z .. 12-22 01:00Z), tape 731 rows (12-21 01:50Z .. 12-22 01:17Z), hourly candles 488 (11-23 00:00Z .. 12-22 00:00Z)
+frames with the HH perp open: 51 of 97 (first open frame 12-20 22:59Z)
+m2 never calls ctx.watch / ctx.book / ctx.trades / ctx.settled / ctx.hist: the engine's watch filter cannot remove an input it reads
+(grep count of 'watch(' in m2: 0). It reads ctx.markets (full series scan), ctx.perp, ctx.perp_hist(res='bars'), ctx.positions, ctx.limits, ctx.cash.
+FIDELITY CAVEAT: live ctx.markets holds EVERY listed rung of KXNATGASD/W (series are mandate 'priority': kept whatever vol24 or spread);
+data/snaps drops vol24=0 markets, so replayed ladders have fewer rungs than live. Section 6 re-runs the gates on a full live ladder from the public connector if present.
+
+====================================================================================================
+0. REPLAYS THROUGH THE REAL ENGINE (run_tick, broker, risk gate; Rookie $2,500 stake of a $5,000 slot; pod P3 limits)
+  A pristine m2, as-of real bars     orders emitted  42 (taker  5, maker 37) | fills  5 (taker 5, maker 0) lots 509 | errors 0 | net P&L vs stake +76.14 | rejects 0
+      cost at risk of the filled buys (sum qty x px) $403.49 = 16% of the $2,500 Rookie stake; worst case if every filled rung lost: -$409.07
+  A' instrumented m2 (same input)    orders emitted  42 (taker  5, maker 37) | fills  5 (taker 5, maker 0) lots 509 | errors 0 | net P&L vs stake +76.14 | rejects 0
+      cost at risk of the filled buys (sum qty x px) $403.49 = 16% of the $2,500 Rookie stake; worst case if every filled rung lost: -$409.07
+  order streams pristine vs instrumented identical (ts, token, side, qty, limit, post_only): True
+  B pristine, today's whole store    orders emitted  42 (taker  5, maker 37) | fills  5 (taker 5, maker 0) lots 509 | errors 0 | net P&L vs stake +76.14 | rejects 0
+      cost at risk of the filled buys (sum qty x px) $403.49 = 16% of the $2,500 Rookie stake; worst case if every filled rung lost: -$409.07
+  B == A order streams: True
+  C pristine, perp level x1.05 (returns unchanged) orders emitted  42 (taker  5, maker 37) | fills  5 (taker 5, maker 0) lots 509 | errors 0 | net P&L vs stake +76.14 | rejects 0
+      cost at risk of the filled buys (sum qty x px) $403.49 = 16% of the $2,500 Rookie stake; worst case if every filled rung lost: -$409.07
+  C == A order streams (the perp LEVEL is unused by m2; S cancels because shrink=1.0): True
+  D scripts/backtest._run (replay-built bars), 97 steps: fills 5, pnl 76.14, fees 5.58, edge@fill 0.09863
+    stored research/backtests/p3_hh_ladder_fair_m2.json (snaps mode): steps 51, fills 0 -> that run saw only the first 51 frames
+  E pristine, recorded prints + settlement orders emitted  42 (taker  4, maker 38) | fills  6 (taker 4, maker 2) lots 515 | errors 0 | net P&L vs stake +88.44 | rejects 0
+      cost at risk of the filled buys (sum qty x px) $406.01 = 16% of the $2,500 Rookie stake; worst case if every filled rung lost: -$411.56
+    prints attached to 96 of 97 frames (tape keys: recorder top-150 markets by vol24 only)
+      FILL 12-21 10:31Z KXNATGASD-26DEC2117-T3:Y           buy qty   250 px 0.79 fee 2.91 fair(YES) 0.891 taker
+      FILL 12-21 10:31Z KXNATGASD-26DEC2117-T2.990:Y       buy qty   250 px 0.82 fee 2.59 fair(YES) 0.916 taker
+      FILL 12-21 19:43Z KXNATGASD-26DEC2117-T3.155:Y       buy qty     3 px 0.12 fee 0.03 fair(YES) 0.213 taker
+      FILL 12-21 20:14Z KXNATGASD-26DEC2117-T3.145:Y       buy qty     2 px 0.23 fee 0.00 fair(YES) 0.317 MAKER
+      FILL 12-21 20:14Z KXNATGASD-26DEC2117-T3.150:Y       buy qty     3 px 0.08 fee 0.02 fair(YES) 0.192 taker
+      FILL 12-21 20:44Z KXNATGASD-26DEC2117-T3.120:N       buy qty     7 px 0.35 fee 0.00 fair(YES) 0.585 MAKER
+      SETTLE 12-21 22:17Z KXNATGASD-26DEC2117-T3:Y           qty   250 payout 1 pnl +49.59
+      SETTLE 12-21 22:17Z KXNATGASD-26DEC2117-T2.990:Y       qty   250 payout 1 pnl +42.41
+      SETTLE 12-21 22:17Z KXNATGASD-26DEC2117-T3.155:Y       qty     3 payout 0 pnl -0.39
+      SETTLE 12-21 22:17Z KXNATGASD-26DEC2117-T3.145:Y       qty     2 payout 0 pnl -0.46
+      SETTLE 12-21 22:17Z KXNATGASD-26DEC2117-T3.150:Y       qty     3 payout 0 pnl -0.26
+      SETTLE 12-21 22:17Z KXNATGASD-26DEC2117-T3.120:N       qty     7 payout 0 pnl -2.45
+  F as E with roster params {"notional": 100.0, "event_budget": 150.0, "total_budget": 400.0} orders emitted  18 (taker  2, maker 16) | fills  2 (taker 2, maker 0) lots 184 | errors 0 | net P&L vs stake +34.77 | rejects 0
+      cost at risk of the filled buys (sum qty x px) $147.16 = 6% of the $2,500 Rookie stake; worst case if every filled rung lost: -$149.23
+
+    maker-order tape coverage (prints exist in data/episodes only for the recorder's top-150-by-vol24 markets):
+      26 of 37 maker orders sit in a market the recorder tracked; so maker fills in run E are a LOWER bound on live fills
+      resting notional posted over the replay: $12671 across 37 orders; the replayed bot never held more than the Rookie cash of $2,500
+
+====================================================================================================
+1. FUNNEL: counts at every gate, summed over frames. 'live' = frames where the HH perp is open (m2 runs);
+   'closed' = frames where m2 returns at the perp gate; its funnel is evaluated in SHADOW (no orders) for reading only.
+   frames: 97 total, 51 live (perp open), 46 closed
+
+  KXNATGASD (daily ladder)
+    gate                                                         live   closed
+    events_seen                                                    64       46
+    events_tight_pts>=4                                            55       46
+    events_median_ok                                               48       46
+    events_median_FAIL_few                                          9        0
+    events_median_FAIL_nocross                                      7        0
+    rungs_seen                                                   1678      540
+    rungs_two_sided                                              1337      540
+    rungs_tight_<=4c(width filter)                               1254      360
+    fair_none_T_lt_half_min_hours                                  54        0
+    fair_none_loo_few                                              51        0
+    fair_none_loo_nocross                                          23       10
+    rungs_with_fair(LOO median ok)                               1550      530
+    rungs_dropped_<1h_to_close                                     54        0
+    rungs_time_ok                                                1496      530
+    rungs_not_two_sided                                           254        0
+    sides_considered                                             2484     1060
+    sides_outside_px_band_[0.06,0.94]                             411      180
+    sides_in_px_band                                             2073      880
+    sides_fair-ask-fee>0 (beats fee+half-spread)                  572        1
+    sides_edge>=1c (1c to spare)                                  405        0
+    sides_edge>=4c                                                 95        0
+    sides_edge>=min_edge_8c                                        22        0
+    loop_break_caps                                                 3        0
+    loop_skip_already_held                                         15        0
+    loop_break_budget_lt_$5(limits/cash)                            6        0
+    taker_blocked_depth(50% of displayed size <1)                  15        0
+    ORDERS_taker                                                    5        0
+    maker_branch_spread>=4c                                       176      480
+    maker_branch_edge<4c                                          149      480
+    ORDERS_maker                                                   27        0
+    below_min_edge_and_spread<4c(no action)                      1533      400
+
+  KXNATGASW (weekly ladder)
+    gate                                                         live   closed
+    events_seen                                                    51       41
+    events_tight_pts>=4                                            50        0
+    events_median_ok                                               50        0
+    events_median_FAIL_few                                          1       41
+    rungs_seen                                                    337       43
+    rungs_two_sided                                               323       43
+    rungs_tight_<=4c(width filter)                                318       43
+    fair_none_loo_few                                               5       43
+    fair_none_loo_nocross                                          19        0
+    rungs_with_fair(LOO median ok)                                313        0
+    rungs_time_ok                                                 313        0
+    rungs_not_two_sided                                            14        0
+    sides_considered                                              598        0
+    sides_outside_px_band_[0.06,0.94]                              35        0
+    sides_in_px_band                                              563        0
+    sides_fair-ask-fee>0 (beats fee+half-spread)                  209        0
+    sides_edge>=1c (1c to spare)                                  194        0
+    sides_edge>=4c                                                 72        0
+    maker_branch_spread>=4c                                        20        0
+    maker_branch_edge<4c                                           10        0
+    ORDERS_maker                                                   10        0
+    below_min_edge_and_spread<4c(no action)                       543        0
+
+  frame-level gate counters:
+    frames                                                         97
+    markets_in_frame                                            54570
+    perp_closed(m2 returns here)                                   46
+    perp_open                                                      51
+
+  Per live frame (D | W): rungs seen/tight/median ok(events)/fair ok/edge>=1c sides/edge>=8c sides/taker+maker orders
+  frame             S   vol   est | D                          | W                          | orders(pristine)
+  12-20 22:59Z  3.219  0.60  0.34 |  12/  0/0/  0/  0/0/0T+0M  |   5/  0/0/  0/  0/0/0T+0M  | 0
+  12-20 23:30Z  3.206  0.60  0.34 |  19/ 15/1/ 19/  6/2/0T+0M  |   7/  7/1/  7/  5/0/0T+0M  | 0
+  12-21 00:01Z  3.194  0.60  0.34 |  18/ 17/1/ 18/  3/0/0T+0M  |   8/  8/1/  8/  6/0/0T+1M  | 1
+  12-21 00:32Z  3.206  0.60  0.34 |  22/ 21/1/ 22/  6/0/0T+0M  |   8/  8/1/  8/  6/0/0T+0M  | 0
+  12-21 01:03Z  3.200  0.60  0.33 |  22/ 21/1/ 22/  2/0/0T+0M  |   8/  8/1/  8/  6/0/0T+0M  | 0
+  12-21 01:50Z  3.190  0.60  0.34 |  19/ 18/1/ 19/  8/0/0T+0M  |   5/  5/1/  4/  4/0/0T+0M  | 0
+  12-21 02:20Z  3.195  0.60  0.34 |  19/ 18/1/ 19/  1/0/0T+1M  |   5/  5/1/  4/  3/0/0T+0M  | 1
+  12-21 02:51Z  3.196  0.60  0.33 |  20/ 19/1/ 20/  2/0/0T+0M  |   5/  5/1/  4/  3/0/0T+0M  | 0
+  12-21 03:22Z  3.197  0.60  0.33 |  20/ 19/1/ 20/  3/0/0T+0M  |   5/  5/1/  4/  4/0/0T+0M  | 0
+  12-21 03:53Z  3.192  0.60  0.33 |  20/ 19/1/ 20/  3/0/0T+0M  |   5/  5/1/  4/  4/0/0T+0M  | 0
+  12-21 04:24Z  3.195  0.60  0.33 |  23/ 21/1/ 23/  9/0/0T+0M  |   5/  5/1/  4/  3/0/0T+0M  | 0
+  12-21 04:54Z  3.197  0.60  0.32 |  23/ 21/1/ 23/  6/0/0T+0M  |   5/  5/1/  4/  3/0/0T+0M  | 0
+  12-21 05:24Z  3.198  0.60  0.32 |  24/ 22/1/ 24/  2/0/0T+0M  |   5/  5/1/  4/  3/0/0T+0M  | 0
+  12-21 05:55Z  3.194  0.60  0.32 |  26/ 23/1/ 26/ 13/0/0T+0M  |   5/  5/1/  4/  3/0/0T+0M  | 0
+  12-21 06:25Z  3.176  0.60  0.33 |  27/ 24/1/ 27/ 10/0/0T+1M  |   5/  5/1/  4/  3/0/0T+0M  | 1
+  12-21 06:57Z  3.149  0.60  0.36 |  28/ 26/1/ 28/ 12/0/0T+0M  |   5/  5/1/  4/  2/0/0T+0M  | 0
+  12-21 07:26Z  3.181  0.60  0.39 |  28/ 26/1/ 28/  8/0/0T+1M  |   5/  5/1/  4/  2/0/0T+0M  | 1
+  12-21 07:57Z  3.180  0.60  0.38 |  28/ 26/1/ 28/ 10/0/0T+0M  |   5/  5/1/  4/  2/0/0T+0M  | 0
+  12-21 08:28Z  3.193  0.60  0.39 |  28/ 26/1/ 28/ 14/0/0T+1M  |   5/  5/1/  4/  3/0/0T+0M  | 1
+  12-21 08:59Z  3.188  0.60  0.38 |  30/ 28/1/ 30/ 12/0/0T+0M  |   6/  6/1/  5/  4/0/0T+0M  | 0
+  12-21 09:30Z  3.193  0.60  0.38 |  33/ 31/1/ 33/ 15/0/0T+1M  |   6/  6/1/  5/  3/0/0T+0M  | 1
+  12-21 10:00Z  3.198  0.60  0.38 |  33/ 31/1/ 33/ 13/0/0T+0M  |   6/  6/1/  5/  4/0/0T+0M  | 0
+  12-21 10:31Z  3.193  0.60  0.38 |  35/ 33/1/ 35/ 28/2/2T+1M  |   6/  6/1/  5/  4/0/0T+0M  | 3
+  12-21 11:02Z  3.203  0.60  0.38 |  38/ 36/1/ 38/ 20/0/0T+2M  |   6/  6/1/  5/  4/0/0T+0M  | 2
+  12-21 11:32Z  3.203  0.60  0.38 |  38/ 36/1/ 38/ 21/0/0T+0M  |   7/  7/1/  7/  6/0/0T+1M  | 1
+  12-21 12:03Z  3.192  0.60  0.38 |  39/ 38/1/ 39/ 17/0/0T+0M  |   7/  7/1/  7/  6/0/0T+1M  | 1
+  12-21 12:34Z  3.172  0.60  0.39 |  39/ 37/1/ 39/ 25/0/0T+0M  |   7/  7/1/  7/  5/0/0T+0M  | 0
+  12-21 13:05Z  3.173  0.60  0.39 |  39/ 37/1/ 39/ 20/0/0T+1M  |   7/  7/1/  7/  5/0/0T+0M  | 1
+  12-21 13:35Z  3.187  0.60  0.39 |  40/ 38/1/ 40/ 14/1/0T+0M  |   7/  7/1/  7/  5/0/0T+1M  | 1
+  12-21 14:05Z  3.219  0.60  0.44 |  43/ 41/1/ 43/ 21/2/0T+2M  |   7/  7/1/  7/  5/0/0T+0M  | 2
+  12-21 14:36Z  3.212  0.60  0.44 |  44/ 17/1/ 43/  3/0/0T+2M  |   7/  7/1/  7/  4/0/0T+0M  | 2
+  12-21 15:07Z  3.217  0.60  0.44 |  44/ 37/1/ 44/ 12/0/0T+2M  |   7/  7/1/  7/  4/0/0T+0M  | 2
+  12-21 15:37Z  3.209  0.60  0.44 |  46/ 40/1/ 44/ 11/0/0T+2M  |   8/  7/1/  8/  4/0/0T+0M  | 2
+  12-21 16:08Z  3.211  0.60  0.43 |  47/ 38/1/ 44/  9/0/0T+1M  |   8/  7/1/  8/  4/0/0T+1M  | 2
+  12-21 16:39Z  3.222  0.60  0.44 |  47/ 37/1/ 44/  2/0/0T+2M  |   8/  7/1/  8/  4/0/0T+0M  | 2
+  12-21 17:10Z  3.232  0.60  0.44 |  50/ 33/1/ 47/  0/0/0T+1M  |   8/  8/1/  8/  4/0/0T+0M  | 1
+  12-21 17:40Z  3.240  0.60  0.44 |  52/ 31/1/ 49/  0/0/0T+0M  |   8/  8/1/  8/  4/0/0T+1M  | 1
+  12-21 18:11Z  3.244  0.60  0.44 |  53/ 29/1/ 50/  0/0/0T+0M  |   8/  8/1/  8/  4/0/0T+0M  | 0
+  12-21 18:42Z  3.235  0.60  0.44 |  56/ 32/1/ 53/  0/0/0T+0M  |   8/  8/1/  8/  4/0/0T+1M  | 1
+  12-21 19:12Z  3.228  0.60  0.44 |  57/ 31/1/ 54/ 12/0/0T+1M  |   8/  7/1/  8/  4/0/0T+1M  | 2
+  12-21 19:43Z  3.214  0.60  0.44 |  58/ 29/1/ 54/ 13/5/1T+2M  |   8/  7/1/  8/  4/0/0T+0M  | 3
+  12-21 20:14Z  3.214  0.60  0.44 |  58/ 24/1/ 54/  9/5/2T+1M  |   8/  7/1/  8/  5/0/0T+0M  | 3
+  12-21 20:44Z  3.217  0.60  0.44 |  58/ 21/1/ 54/  8/5/0T+1M  |   8/  7/1/  8/  4/0/0T+0M  | 1
+  12-21 21:16Z  3.218  0.60  0.44 |  58/ 15/1/ 54/  0/0/0T+0M  |   8/  7/1/  8/  4/0/0T+0M  | 0
+  12-21 21:47Z  3.218  0.60  0.43 |  60/ 15/1/  0/  0/0/0T+0M  |   7/  6/1/  7/  4/0/0T+0M  | 0
+  12-21 22:17Z  3.217  0.60  0.43 |   6/  6/0/  0/  0/0/0T+0M  |   7/  6/1/  7/  3/0/0T+0M  | 0
+  12-21 22:49Z  3.217  0.60  0.43 |   7/  7/0/  0/  0/0/0T+0M  |   7/  6/1/  7/  3/0/0T+0M  | 0
+  12-21 23:20Z  3.230  0.60  0.43 |   8/  8/1/  7/  0/0/0T+0M  |   7/  6/1/  7/  3/0/0T+1M  | 1
+  12-21 23:50Z  3.223  0.60  0.43 |  12/ 12/1/ 11/  1/0/0T+1M  |   7/  6/1/  7/  3/0/0T+0M  | 1
+  12-22 00:21Z  3.223  0.60  0.43 |  12/ 12/1/ 12/  0/0/0T+0M  |   7/  6/1/  7/  3/0/0T+0M  | 0
+  12-22 00:52Z  3.229  0.60  0.43 |  12/ 12/1/ 11/  1/0/0T+0M  |   7/  7/1/  7/  2/0/0T+1M  | 1
+
+====================================================================================================
+VOL INPUT: does m2's 0.60 floor bind?  (vol = max(0.60, mean(realised(96 bars), realised(480 bars))) on the engine's REAL stored bars)
+  live frames 51: raw bar estimate available on 51 (min 0.319, median 0.389, max 0.444); vol used = floor 0.60 on 51 of 51
+  bars visible to m2 on live frames: first live frame [47, 47], last [96, 99] (store today: 100 bars)
+  realised, consecutive hourly candles, last  2 d: annualised 0.559 from 24 trading-hour returns (excludes flat/gap hours)
+  realised, consecutive hourly candles, last  7 d: annualised 0.591 from 116 trading-hour returns (excludes flat/gap hours)
+  realised, consecutive hourly candles, last 14 d: annualised 0.634 from 230 trading-hour returns (excludes flat/gap hours)
+  realised, consecutive hourly candles, last 28 d: annualised 0.671 from 453 trading-hour returns (excludes flat/gap hours)
+  realised, 21:00Z-candle-close daily close-to-close, 14 returns: annualised 0.675 (x sqrt 365)
+
+====================================================================================================
+2. FAIR vs BOOK on the D and W ladders (m2 fair = ladder LOO-median centre, vol floor 0.60, fat-tail mixture, storage jump)
+   signal = 'buy the cheap side': net edge E = fair_side - ask - fee/ct >= 1c, i.e. fair beats the mid by fee + half-spread + 1c.
+   m2 live gates applied (perp open, >=1h to close, two-sided, ask in [0.06,0.94], fair needs the LOO median).
+   E >= 0.00:  781 (frame,rung,side) signals over 50 frames;  74 distinct rung-sides; 572 D / 209 W; events ['KXNATGASD-26DEC2117', 'KXNATGASD-26DEC2217', 'KXNATGASW-26DEC2417']
+   E >= 0.01:  599 (frame,rung,side) signals over 50 frames;  60 distinct rung-sides; 405 D / 194 W; events ['KXNATGASD-26DEC2117', 'KXNATGASD-26DEC2217', 'KXNATGASW-26DEC2417']
+   E >= 0.04:  167 (frame,rung,side) signals over 42 frames;  47 distinct rung-sides; 95 D / 72 W; events ['KXNATGASD-26DEC2117', 'KXNATGASW-26DEC2417']
+   E >= 0.08:   22 (frame,rung,side) signals over  7 frames;  16 distinct rung-sides; 22 D / 0 W; events ['KXNATGASD-26DEC2117']
+   (shadow, perp CLOSED frames, where m2 would not run: E >= 1c on 0 (frame,rung,side) signals)
+
+   TOP 10 distinct rung-sides by net edge E (max over frames):
+   frame        rung                           side   ask   bid   fair    mid      E  T(h)  settled? payout(side) / realised per ct
+   12-21 20:44Z KXNATGASD-26DEC2117-T3.155     Y    0.06  0.05  0.194  0.055 +0.130   1.3  payout 0 -> -0.064 per ct net of fee
+   12-21 20:44Z KXNATGASD-26DEC2117-T3.120     N    0.14  0.13  0.278  0.135 +0.130   1.3  payout 0 -> -0.149 per ct net of fee
+   12-21 14:05Z KXNATGASD-26DEC2117-T3.075     Y    0.68  0.67  0.818  0.675 +0.122   7.9  payout 1 -> +0.305 per ct net of fee
+   12-21 20:14Z KXNATGASD-26DEC2117-T3.105     N    0.10  0.08  0.224  0.090 +0.117   1.8  payout 0 -> -0.106 per ct net of fee
+   12-21 20:14Z KXNATGASD-26DEC2117-T3.110     N    0.16  0.15  0.281  0.155 +0.112   1.8  payout 0 -> -0.170 per ct net of fee
+   12-21 20:14Z KXNATGASD-26DEC2117-T3.100     N    0.06  0.04  0.174  0.050 +0.110   1.8  payout 0 -> -0.064 per ct net of fee
+   12-20 23:30Z KXNATGASD-26DEC2117-T3.140     N    0.63  0.62  0.757  0.625 +0.110  22.5  payout 1 -> +0.354 per ct net of fee
+   12-20 23:30Z KXNATGASD-26DEC2117-T3.145     N    0.65  0.64  0.773  0.645 +0.107  22.5  payout 1 -> +0.334 per ct net of fee
+   12-21 20:14Z KXNATGASD-26DEC2117-T3.150     Y    0.08  0.07  0.192  0.075 +0.107   1.8  payout 0 -> -0.085 per ct net of fee
+   12-21 20:14Z KXNATGASD-26DEC2117-T3.145     Y    0.13  0.12  0.244  0.125 +0.106   1.8  payout 0 -> -0.138 per ct net of fee
+
+   Signals on the SETTLED event (KXNATGASD-26DEC2117, Pyth close in (3.130, 3.135]; outcomes derived from the bracket and spot-checked
+   with public get_market on T3 (yes), T3.130 (yes), T3.135 (no), T3.155 (no) at 2026-12-22 01:30-01:37Z; T3.140 no per the 12-21 desk note):
+     E>=0.01: n=403 signals on 53 distinct rung-sides (ONE event = ONE bet): mean booked E +0.032, mean realised -0.022 per ct net of fee; winners 283/403
+     E>=0.04: n= 95 signals on 43 distinct rung-sides (ONE event = ONE bet): mean booked E +0.068, mean realised -0.040 per ct net of fee; winners 50/95
+     E>=0.08: n= 22 signals on 16 distinct rung-sides (ONE event = ONE bet): mean booked E +0.104, mean realised +0.003 per ct net of fee; winners 7/22
+
+   DECOMPOSITION of fair - mid on the bought side (all live signals E>=1c), probability points:
+   centre is the ladder's OWN leave-one-out median (shrink 1.0), so the perp level S cancels out of m2's fair entirely.
+   tails = mixture vs lognormal at the same sd; jump_basis = storage jump + basis_sd; width = m2's sd (vol 0.60 floor) vs the sd
+   fitted to the OTHER rungs' mids; curve = that fitted curve vs this rung's own mid (rung noise); centre_perp = fair if centred on
+   the perp ref instead (what P3-01 did) minus m2 fair.
+   all E>=1c          n=599  E +0.033 | fair-mid +0.054 (half-spread 0.010, fee 0.010) = tails +0.008 + jump/basis -0.006 + width +0.047 + curve +0.005 | centre_perp-m2 -0.098
+                          ladder-implied vol (calendar, fitted to other rungs) mean 0.73 vs m2 0.60 | sd_m2/sd_ladder mean 0.89
+                          E re-priced: at 7-day trading-hour realised vol 0.591: mean +0.035, survives (E>0) 100%, (E>=1c) 100% | m2 fat-tail shape at the ladder's own width: mean -0.006, survives E>0 33% | plain lognormal at the ladder width: mean -0.016
+                          KXNATGASD n=405: E +0.032 tails +0.009 jump/basis -0.001 width +0.040 curve +0.005
+                          KXNATGASW n=194: E +0.035 tails +0.008 jump/basis -0.017 width +0.060 curve +0.003
+   E>=4c              n=167  E +0.059 | fair-mid +0.080 (half-spread 0.010, fee 0.011) = tails +0.006 + jump/basis -0.005 + width +0.067 + curve +0.012 | centre_perp-m2 -0.099
+                          ladder-implied vol (calendar, fitted to other rungs) mean 0.74 vs m2 0.60 | sd_m2/sd_ladder mean 0.94
+                          E re-priced: at 7-day trading-hour realised vol 0.591: mean +0.061, survives (E>0) 100%, (E>=1c) 100% | m2 fat-tail shape at the ladder's own width: mean -0.000, survives E>0 47% | plain lognormal at the ladder width: mean -0.009
+                          KXNATGASD n=95: E +0.068 tails +0.005 jump/basis +0.003 width +0.067 curve +0.014
+                          KXNATGASW n=72: E +0.047 tails +0.008 jump/basis -0.017 width +0.066 curve +0.009
+   E>=8c (taker gate) n= 22  E +0.104 | fair-mid +0.120 (half-spread 0.007, fee 0.010) = tails -0.005 + jump/basis +0.014 + width +0.091 + curve +0.020 | centre_perp-m2 +0.052
+                          ladder-implied vol (calendar, fitted to other rungs) mean 0.52 vs m2 0.60 | sd_m2/sd_ladder mean 1.43
+                          E re-priced: at 7-day trading-hour realised vol 0.591: mean +0.103, survives (E>0) 100%, (E>=1c) 100% | m2 fat-tail shape at the ladder's own width: mean +0.001, survives E>0 23% | plain lognormal at the ladder width: mean +0.004
+                          KXNATGASD n=22: E +0.104 tails -0.005 jump/basis +0.014 width +0.091 curve +0.020
+
+   'RESTATED KALSHI MID' TEST: |m2 fair - rung mid| over every live rung with a fair and a two-sided quote:
+     all                  n= 1553 mean |diff| 0.035, median |diff| 0.030, within 1c 11%, within 2c 28%, mean signed +0.0014
+     centre 0.2-0.8       n=  863 mean |diff| 0.031, median |diff| 0.027, within 1c 17%, within 2c 35%, mean signed -0.0033
+     wings <0.2 or >0.8   n=  690 mean |diff| 0.040, median |diff| 0.034, within 1c 4%, within 2c 20%, mean signed +0.0074
+
+====================================================================================================
+2b. SHAPE vs TIME TO CLOSE: ladder-implied sd (lognormal fitted to the event's tight rung mids around its own median) vs m2's sd
+    m2 sd = sqrt(0.60^2 T + 0.004^2 [+ 0.025^2 if an EIA release is inside the window]); equivalent calendar vol = sd/sqrt(T).
+    series     T(h)        n vol_ladder   vol_m2eq sd_ladder     sd_m2  rungs
+    KXNATGASD   0-2        4       0.35       0.78     0.35%     0.73%     14
+    KXNATGASD   2-4        4       0.52       0.64     0.97%     1.18%     27
+    KXNATGASD   4-8        8       0.73       0.62     1.94%     1.63%     32
+    KXNATGASD   8-16      15       0.71       0.61     2.61%     2.25%     32
+    KXNATGASD  16-30      17       0.67       0.61     3.18%     2.88%     18
+    KXNATGASW  30-80      22       0.79       0.66     7.25%     6.08%      7
+    reading: where vol_ladder > vol_m2eq m2's distribution is NARROWER than the ladder (it buys the inside / sells the wings);
+    where vol_ladder < vol_m2eq it is WIDER (it buys the wings). The sign of the 'shape edge' therefore flips with time to close.
+
+====================================================================================================
+3. ENTRY RATE and EARLIEST TICK
+  perp reopened for frame 12-20 22:59Z; live frames 51 (26.4 h of frames)
+  first maker bid (resting, not an entry until a print fills it): 12-21 00:01Z KXNATGASW-26DEC2417-T2.799:Y
+  first TAKER entry: 12-21 10:31Z (11.5 h after the first live frame, frame #23 of 51 live) KXNATGASD-26DEC2117-T3:Y
+  taker orders by day/event:
+    12-21 26DEC2117: 5 orders on 3 frames (10:31Z, 19:43Z, 20:14Z)
+  by event: frames with a taker order / live frames in which that event existed:
+    KXNATGASD-26DEC2117    live frames  45  frames with taker order  3  maker-order frames 19
+    KXNATGASD-26DEC2217    live frames  19  frames with taker order  0  maker-order frames  1
+    KXNATGASW-26DEC2417    live frames  51  frames with taker order  0  maker-order frames 10
+  perp store: 54 of 100 30-min bars open (27.0 h); schedule from connector 01:22Z: is_open true, next_close_ts 2026-12-24 18:45Z
+  => the perp CLOSES 3h15m BEFORE the 12-24 weekly (close 22:00Z) and the 12-24 daily: m2 returns at its first gate then; nothing can be bought or re-posted in that window.
+
+====================================================================================================
+3b. EXPECTED ENTRIES (stated BEFORE seating, per LESSONS batch-1 rule 2)
+  observed: 5 taker orders in 3 entry-frames out of 51 live frames (all on ONE event, KXNATGASD-26DEC2117); 37 maker bids; 0 W entries
+  per-frame rate 0.059 entry-frames/frame, exact Poisson 95% interval [0.012, 0.172] (treats frames as independent; they are clustered inside one event, so the interval is too narrow)
+  scale to a full week of ~119 open perp hours = 238 slow frames: point 14.0 entry-frames (~23 taker orders), interval [2.9, 40.9]
+  per DAILY EVENT: 1 of the 2 daily events seen (12-21 complete: 5 orders; 12-22 so far 19 live frames: 0 taker orders); weekly: 0 of 1 (51 frames)
+  idle window: seat ~12-22 02:00Z -> 5-day idle date 12-27 02:00Z. Per the connector the perp's next_close_ts is 12-24 18:45Z and no next open is published,
+  so at most 129 live slow ticks (64.5 h) fall in the window (12-25 is a Friday holiday; the weekend reopen is 12-27 23:00Z at the earliest, after the window).
+  expected taker entry-frames in the window: 7.6 at the observed rate (interval [1.6, 22.2]); expected taker orders ~13.
+  BUT the observed rate is one daily event: the entries are mid-session ITM-rung buys at T>10h (2 lots of 250) and sub-2h wing buys (3 lots of 2-3); a Wed/Thu event with the EIA jump behaves differently.
+
+====================================================================================================
+6. FULL LIVE LADDER (public connector read: includes the vol24=0 rungs data/snaps drops; the live engine's ctx.markets has them)
+  (the weekly KXNATGASW-26DEC2417 live ladder could not be fetched: the connector answered HTTP 429 on every attempt; only the D ladder is in the file)
+
+  recorded 12-22 00:52Z frame (ledger snapshot): HH perp open True
+    KXNATGASD  rungs  12 | two-sided  12 | tight<=4c  12 | events median ok 1 | rungs with fair  11 | sides E>0   3, E>=1c   1, E>=4c   0, E>=8c   0 | orders: taker 0 maker 0
+    KXNATGASW  rungs   7 | two-sided   7 | tight<=4c   7 | events median ok 1 | rungs with fair   7 | sides E>0   4, E>=1c   2, E>=4c   2, E>=8c   0 | orders: taker 0 maker 1
+      order 12-22 00:52Z KXNATGASW-26DEC2417-T3.399:N buy qty 470 limit 0.85 fair(YES) 0.066 maker bid
+      top E +0.047 KXNATGASW-26DEC2417-T3.399 N ask 0.88 fair_side 0.934 T 69.1h
+      top E +0.041 KXNATGASW-26DEC2417-T3.299 N ask 0.79 fair_side 0.843 T 69.1h
+      top E +0.012 KXNATGASD-26DEC2217-T3.060 Y ask 0.80 fair_side 0.824 T 21.1h
+      top E +0.006 KXNATGASW-26DEC2417-T2.899 Y ask 0.89 fair_side 0.902 T 69.1h
+      top E +0.005 KXNATGASW-26DEC2417-T3.199 N ask 0.65 fair_side 0.671 T 69.1h
+
+  live connector frame 01:35Z: HH perp open True
+    KXNATGASD  rungs  50 | two-sided  50 | tight<=4c  40 | events median ok 1 | rungs with fair  50 | sides E>0  12, E>=1c   0, E>=4c   0, E>=8c   0 | orders: taker 0 maker 1
+    KXNATGASW  rungs   0 | two-sided   0 | tight<=4c   0 | events median ok 0 | rungs with fair   0 | sides E>0   0, E>=1c   0, E>=4c   0, E>=8c   0 | orders: taker 0 maker 0
+      order 12-22 01:35Z KXNATGASD-26DEC2217-T3.060:Y buy qty 540 limit 0.74 fair(YES) 0.783 maker bid
+      top E +0.008 KXNATGASD-26DEC2217-T3.055 Y ask 0.78 fair_side 0.800 T 20.4h
+      top E +0.005 KXNATGASD-26DEC2217-T3.010 Y ask 0.90 fair_side 0.912 T 20.4h
+      top E +0.005 KXNATGASD-26DEC2217-T3.020 Y ask 0.88 fair_side 0.893 T 20.4h
+      top E +0.005 KXNATGASD-26DEC2217-T3.040 Y ask 0.83 fair_side 0.845 T 20.4h
+      top E +0.005 KXNATGASD-26DEC2217-T3.050 Y ask 0.80 fair_side 0.816 T 20.4h
+
+====================================================================================================
+4. EIA STORAGE CALENDAR m2 HARD-CODES (what its storage_in_window() assumes), 2026-12-21 .. 2027-01-31
+  rule: default = every Thursday 15:30Z (= 10:30 ET in EST); RELEASE_OVERRIDES = {"2026-12-23": 17.0, "2026-12-24": null}
+   m2 assumes a release on Wed 2026-12-23 at 17:00 UTC (12:00 ET)
+   m2 assumes a release on Thu 2026-12-31 at 15:30 UTC (10:30 ET)
+   m2 assumes a release on Thu 2027-01-07 at 15:30 UTC (10:30 ET)
+   m2 assumes a release on Thu 2027-01-14 at 15:30 UTC (10:30 ET)
+   m2 assumes a release on Thu 2027-01-21 at 15:30 UTC (10:30 ET)
+   m2 assumes a release on Thu 2027-01-28 at 15:30 UTC (10:30 ET)
+  STATUS: the shell has no network and WebFetch of https://ir.eia.gov/ngs/schedule.html was NOT answered (permission request timed out), so no row of the
+  EIA page was read in this run; nothing above is verified here. Second-hand only: the Head of Research note (pods/P3/NOTES.md, STORAGE-305) says Wed 12-23 12:00 ET.
