@@ -117,6 +117,7 @@ def main():
     bars = json.load(open(ROOT / "data/meta/perp_bars.json"))[PERP]             # [ts_slot_start, mid, ref, spread, open_flag]
     candles = json.load(open(ROOT / "data/cache/perp_candles.json"))["candles"][PERP]   # [ts_END, o, h, l, c, v]
     ext = json.load(open(ROOT / "research/notes/code/p7_copper_settle_inputs.json"))
+    FROZEN_REFS = json.load(open(ROOT / "research/notes/code/p7_copper_settle_refs.json"))["refs"]
     last_ts = frames[-1]["ts"]
 
     print("# p7_copper_settle_basis output (every number below is printed by this script)\n")
@@ -246,6 +247,11 @@ def main():
         else:
             print("\nNo tape, bar or snapshot data exist at this close (tape starts %s, bars %s, frames %s): ONLY the hourly candle close is available, "
                   "which is the perp trade price, not the index ref.\n" % (utc(tape[0][0], "%m-%d %H:%M"), utc(bars[0][0], "%m-%d %H:%M"), utc(frames[0]["ts"], "%m-%d %H:%M")))
+        if info["tape"] is None and e in FROZEN_REFS:
+            fz = FROZEN_REFS[e]
+            info["tape"], info["tape_lo"], info["tape_hi"] = fz["tape_ref"], fz["tape_lo"], fz["tape_hi"]
+            print("The tape rows for this close have aged out of the rolling window. FROZEN ref from research/notes/code/p7_copper_settle_refs.json (copied from the committed output, tape row %s): ref %.4f, range %.4f to %.4f.\n" % (
+                fz["tape_row_utc"], fz["tape_ref"], fz["tape_lo"], fz["tape_hi"]))
         ref_at[e] = info
         print()
 
@@ -372,9 +378,12 @@ def main():
           "So for S ~ N(mu, sd): P(YES at K) = Phi((mu - K - 0.5c)/sd) and the fitted centre is c = mu - 0.5 c. With NO settlement basis (mu = ref) the fit must read c - ref = -0.50 c; "
           "the measured medians (-0.50 c KXCOPPERD n=86, -0.55 c KXCOPPERW n=76, LADDERFAIR-714; -0.52 c n=83, OVERREACT-831) are therefore what a zero-basis, rounding-aware market looks like, "
           "and the implied settlement basis mu - ref = (c - ref) + 0.5 c = %+.2f c (D) / %+.2f c (W). These two figures are arithmetic on the cited fits, not new measurements; the fits were not re-run here.\n" % (-0.50 + 0.5, -0.55 + 0.5))
-    print("Bracket-side consistency for D21 (tape ref %.4f): ladder-implied mu = ref + (-0.0052 + 0.0050) = %.4f, inside S in [5.485, 5.505): %s.\n" % (
-        ref_at["KXCOPPERD-26DEC2117"]["tape"], ref_at["KXCOPPERD-26DEC2117"]["tape"] - 0.0002,
-        5.485 <= ref_at["KXCOPPERD-26DEC2117"]["tape"] - 0.0002 < 5.505))
+    d21 = ref_at["KXCOPPERD-26DEC2117"]["tape"]
+    if d21 is None:
+        print("Bracket-side consistency for D21: no tape ref available (rows aged out and no frozen ref); skipped.\n")
+    else:
+        print("Bracket-side consistency for D21 (tape ref %.4f): ladder-implied mu = ref + (-0.0052 + 0.0050) = %.4f, inside S in [5.485, 5.505): %s.\n" % (
+            d21, d21 - 0.0002, 5.485 <= d21 - 0.0002 < 5.505))
 
 
 if __name__ == "__main__":
