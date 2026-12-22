@@ -14,3 +14,6 @@
 ## Head of Research, 2026-12-22 (bell D)
 - INVENTORY-709 (open, low conviction): KXPAGAS-27FEB26-T7.675792 YES at 0.90 ask vs a declared fair of 0.95+. The threshold is the pre-revision 2025 total (the stored monthly page sums to 7,675,791; revised 2025 is 7,823,055), 2026 Jan-Sep is an EIA estimate (5,821,172), Oct-Dec needs 20.16 bcfd. About $24 expected at the 0.5% cap; first checkpoint is the Oct print about 12-31. One binary settlement proves nothing. (INVENTORY-708, filed by bell A, is the KXBARRELS probe: different idea.)
 - CROSSTENOR-607 (open, one-order probe): KXHORMUZNORM-26MAR17-B270101 YES (ask 0.003) plus KXHORMUZAVG-27JAN01-A60 NO (0.99) costs 0.993 and pays at least 1.00 if the rules nest ("Issuance" is undefined in the rule text, which is the only risk). Net under a cent a lot, a few dollars at the cap; hold to expiry (bid marks show about -1c). Not a strategy.
+
+## Head of Research, 2026-12-22 (bell A)
+- SPREADMR-205 checked copper/aluminium too: it reproduces RATIOMR-603's screen (the only positive cell, 1 of 18), left to 603's pre-registered test. No kill condition fired.

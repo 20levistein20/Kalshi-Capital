@@ -1,0 +1,33 @@
+engine instants 12-22..12-28: ['12-22 05:00', '12-22 13:00', '12-22 21:00', '12-23 05:00', '12-23 13:00', '12-23 21:00', '12-24 05:00', '12-24 13:00', '12-24 21:00', '12-25 05:00', '12-25 13:00', '12-25 21:00', '12-26 05:00', '12-26 13:00', '12-26 21:00', '12-27 05:00', '12-27 13:00', '12-27 21:00']
+
+== 1. the 12-20 closed weekend: what the engine's funding_rate returns at the three closed instants (bps, positive: longs pay) ==
+perp              bar open flag at instant  book spread bps  mid-ref bps   engine rate bps (per instant)   x3 instants/day
+KXALUMINUMPERP    [0, 0, 0]          1564.0         +418.3        [200.0, 200.0, 200.0]          +600.0
+KXBRENTFUTURE     [0, 0, 0]           995.6         +130.1        [130.1, 130.1, 130.1]          +390.2
+KXCOPPERPERP      [0, 0, 0]           329.8         +140.4        [140.4, 97.1, 97.1]          +334.7
+KXDIESELFUTURE    [0, 0, 0]           156.2          +26.2        [26.2, 26.2, 26.2]           +78.7
+KXGOLDPERP        [1, 1, 1]             1.1           +2.7        [2.7, 4.0, 6.7]           +13.4
+KXHHGASFUTURE     [0, 0, 0]            58.0          -77.9        [-77.9, -77.9, -77.9]          -233.6
+KXPALLADIUMPERP   [0, 0, 0]          1707.8         -515.2        [-200.0, -200.0, -200.0]          -600.0
+KXPLATINUMPERP    [0, 0, 0]           340.0          -67.5        [-67.5, -67.5, -67.5]          -202.4
+KXRBOBFUTURE      [0, 0, 0]           931.0         -322.2        [-200.0, -200.0, -200.0]          -600.0
+KXSILVERPERP      [1, 1, 1]             2.3          -14.7        [-14.7, -14.9, -2.8]           -32.4
+KXWTIFUTURE       [0, 0, 0]           172.6          -69.0        [-69.0, -69.0, -69.0]          -207.1
+(same rows at all three instants for most perps: the closed book is a frozen template; gold and silver trade 24/7 and show real quotes)
+
+== 2. holiday closure (assumed reopen 12-27 22:59): closed engine instants per perp, and the charge per $1,000 of notional if the weekend template recurs ==
+perp              closed instants   |charge| cap per instant 200 bps -> max per closure   weekend-template charge for a LONG over the closure (bps)  per $1,000
+KXALUMINUMPERP     10                2000 bps                                  +2000.0                                          $ +200.00
+KXBRENTFUTURE   *  10                2000 bps                                  +1300.6                                          $ +130.06
+KXCOPPERPERP       10                2000 bps                                   +971.4                                          $  +97.14
+KXDIESELFUTURE     10                2000 bps                                   +262.4                                          $  +26.24
+KXHHGASFUTURE      10                2000 bps                                   -778.6                                          $  -77.86
+KXPALLADIUMPERP     6                1200 bps                                  -1200.0                                          $ -120.00
+KXPLATINUMPERP      6                1200 bps                                   -404.8                                          $  -40.48
+KXRBOBFUTURE       10                2000 bps                                  -2000.0                                          $ -200.00
+KXWTIFUTURE     *  10                2000 bps                                   -690.4                                          $  -69.04
+* = close time assumed (connector next_close was the 12-22 22:00Z daily break). gold, silver: schedule null (24/7): 0 closed instants assumed.
+
+== 3. perp positions open in the ledger now (data/accounts, read only) ==
+P1-02 (Brent closure time ASSUMED): KXBRENTFUTURE q -898.82 notional $811.72; if still held: 10 closed instants x weekend-template rate +130.1 bps => dollars paid by the bot $-105.57 (cap 2000 bps => $162.34)
+total open perp notional $811.72

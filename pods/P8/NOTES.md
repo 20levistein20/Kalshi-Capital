@@ -116,3 +116,7 @@ Researcher replay with post-reopen frames (research/notes/maker-replay-2026-12-2
 - Desk still flat, no controls changed: P8-02 paused and flat (PM: retire), P8-04 paused with 0 fills (idle clock about 12-26 20:30Z, PM: retire or rewrite), nothing to steer or flatten. Brent ladder centre 89.39 vs perp ref 90.00 (-0.61, the usual gap), so a ref-anchored fair is still about 20c rich on Brent; request 1 in desk book is the basis-aware fair, Brent first.
 - Allocation view: nothing to add or move (no settled fill on any live bot). Calendar: API print ~21:30Z today, EIA crude 12-23 15:30Z and gas storage 12-23 17:00Z, WTI/Brent perps close 22:00Z. Gold ladder read hit HTTP 429, not retried.
 
+
+## Head of Research, 2026-12-22 (bell A)
+- OVERREACT-823 (rejected): rung residuals 3c+ off the neighbours' interpolation do not revert by the next 30-min frame (slope -0.026); taker net -3.39c per contract, best fresh perp-backed cut -1.42c [-2.23, -0.39], on only 4 calendar days. Strike-ladder coherence was already measured three times (80 crossings, 0 net positive). No kill condition fired on a seated bot (no overreact fade has 60 settled fades).
+- BASISMR-304: the paper broker's funding is 3x the real rule and charges closed books (ENG request filed). Do not read a perp bot's `fund` line as carry and do not time entries around the funding instants.
