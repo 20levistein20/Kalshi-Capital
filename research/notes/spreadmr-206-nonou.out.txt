@@ -1,0 +1,334 @@
+SPREADMR-206 non-OU relative value on the perp universe   (run 2026-12-22 12:40 UTC)
+prereg file sha256 9a15233ef7054615fc02db2854790669d5ab2ba5706994bbdf0197313841e8ba  (research/notes/spreadmr-206-prereg.txt)
+input: ARCHIVED copy research/notes/spreadmr-206-input-20261222.json.gz (verbatim copy of the 2026-12-22 sync; use --live for current data)
+candle cache fetched Tue 12-22 00:21; tape Mon 12-21 12:23 .. Tue 12-22 12:22 UTC
+all bps below are of GROSS notional (|A leg| + |B leg|); x(1+beta) gives bps of the A leg alone (about x2)
+taker fee 12.0 bps per fill (config/fund.json); maker not used: the paper broker is taker-only on perps (engine/broker.py), so the 2 bps maker line is irrelevant here
+
+==============================================================================================================
+1. DATA
+==============================================================================================================
+  GOLD      rows 715  hourly MAD-sigma  16.4 bps  bad-print rows removed: none
+  SILVER    rows 716  hourly MAD-sigma  29.4 bps  bad-print rows removed: none
+  PLATINUM  rows 493  hourly MAD-sigma  41.8 bps  bad-print rows removed: none
+  PALLADIUM rows 493  hourly MAD-sigma  46.0 bps  bad-print rows removed: none
+  COPPER    rows 487  hourly MAD-sigma  28.6 bps  bad-print rows removed: [('Mon 11-23 15:00', 9.2)]
+  ALUMINUM  rows 488  hourly MAD-sigma  21.8 bps  bad-print rows removed: none
+  WTI       rows 474  hourly MAD-sigma  37.9 bps  bad-print rows removed: none
+  BRENT     rows 471  hourly MAD-sigma  34.7 bps  bad-print rows removed: [('Tue 11-24 22:00', -31.1)]
+  HH        rows 488  hourly MAD-sigma  45.3 bps  bad-print rows removed: none
+  RBOB      rows 173  hourly MAD-sigma  36.5 bps  bad-print rows removed: none
+  DIESEL    rows 173  hourly MAD-sigma  44.6 bps  bad-print rows removed: none
+master grid (9 perps, Mon-Fri UTC): 470 rows, Mon 11-23 00:00 .. Tue 12-22 00:00; first decision row 96 = Fri 11-27 10:00
+evaluation window: 18 trading days (20261127 .. 20261222); half split at Wed 12-09 17:00
+  steps of 1 h: 443 of 469; gaps > 2 h (weekends): 10
+tape spreads (full, bps; median / p90) and median mid-ref premium (bps):
+  GOLD       1.10 /  1.38   prem   3.59
+  SILVER     1.68 /  2.49   prem   2.87
+  PLATINUM   3.02 /  4.57   prem   2.25
+  PALLADIUM  4.36 /  6.59   prem   1.65
+  COPPER     2.76 /  4.37   prem   2.20
+  ALUMINUM   8.17 /  9.59   prem   4.47
+  WTI        2.44 /  3.63   prem   2.43
+  BRENT      4.50 /  6.72   prem  -0.56
+  HH         6.19 /  6.31   prem -37.22
+  RBOB       5.66 /  8.45   prem  -0.60
+  DIESEL     5.03 /  9.40   prem   1.76
+round-trip wall per gross notional (24 bps fee + weighted spread), beta 1: min 25.4  max 31.2  (x2 = bps of ONE leg: 51-62)
+engine-rule funding rate per 8 h instant (premium beyond the 1 bp deadband, bps): GOLD 3.6, SILVER 2.9, PLATINUM 2.3, PALLADIUM 1.6, COPPER 2.2, ALUMINUM 4.5, WTI 2.4, BRENT 0.0, HH -37.2
+  (HH -37 bps is the BASISMR-304 paper-broker artefact; funding is NOT in any P&L below, only in section 6b)
+
+==============================================================================================================
+2. DIAGNOSTIC D1: hourly lead-lag  corr(r_A[t], r_B[t+1]) over ordered pairs (master grid, consecutive 1 h steps only)
+==============================================================================================================
+  consecutive-pair observations: 417 (se of a null correlation about 0.049)
+  top 8 ordered pairs by |corr|:   lead -> lag   corr   [family max-|corr| p]   cond. gross of sign(r_lead)*r_lag over |r_lead|>=1sd (bps, day-cluster 95%)   single-leg wall
+    ALUMINUM  -> BRENT     -0.131   [0.493]     -7.2 [ -19.5,    4.0] n 93   wall 28.5
+    ALUMINUM  -> WTI       -0.122   [0.646]     -7.3 [ -20.8,    4.1] n 93   wall 26.4
+    PLATINUM  -> HH        -0.106   [0.854]    -17.3 [ -39.3,    0.4] n 93   wall 30.2
+    PLATINUM  -> BRENT     -0.100   [0.905]     -8.5 [ -21.2,    4.0] n 93   wall 28.5
+    PALLADIUM -> ALUMINUM  -0.087   [0.981]     -3.7 [ -11.4,    4.8] n 110   wall 32.2
+    GOLD      -> HH        -0.086   [0.985]    -15.2 [ -30.4,    0.5] n 91   wall 30.2
+    PLATINUM  -> COPPER     0.082   [0.992]      4.4 [  -4.6,   12.1] n 93   wall 26.8
+    HH        -> WTI       -0.082   [0.992]     -5.6 [ -18.2,    5.9] n 86   wall 26.4
+  max |corr| = 0.131; family-wise p(max|corr| >= observed under the sign-flip null, 2000 draws) = 0.493
+  (the conditional gross uses the full-sample sd for the |r|>=1sd bar: an in-sample diagnostic, not a strategy)
+
+==============================================================================================================
+3. TRADING CELLS (37 pairs x 3 methods x {primary, alt, L=0}); primary = L 1, pre-registered parameters
+==============================================================================================================
+pair #37 RBOB/DIESEL grid: 173 rows Thu 12-10 16:00 .. Tue 12-22 00:00
+(observed cells computed in 1 s)
+calibration M1: rows with a z 374/pair on average; sd of z across pairs: mean 0.76 (min 0.50, max 0.98); share |z| >= 2: mean 0.017 (N(0,1) = 0.046)
+calibration M2: rows with a window fit 375/pair, rows passing the AR(1) t <= -2.5 filter: 112.1/pair (29.9% of rows); sd of z 1.18; share |z| >= 2 among passing rows 0.052
+
+--- M1 primary (L=1)   [n = closed round trips; ep = independent episodes (>24 h apart); bps of gross notional]
+  GOLD/SILVER                n   3 ep  2  gross  -37.9 cost  25.3 NET   -63.2  CI95[  -63.6,  -63.0] LB5   -63.6 dayCI[  -63.6,  -63.0]  wins  0/3  H1   -63.0(n2) H2   -63.6(n1)  P1n P2n P3n
+  GOLD/PLATINUM              n   1 ep  1  gross  120.6 cost  25.7 NET    94.9  CI95[    nan,    nan] LB5     nan dayCI[    nan,    nan]  wins  1/1  H1    94.9(n1) H2     nan(n0)  P1n P2n P3n
+  GOLD/PALLADIUM             n   3 ep  1  gross   -2.0 cost  26.1 NET   -28.0  CI95[    nan,    nan] LB5     nan dayCI[ -191.0,   93.5]  wins  2/3  H1   -28.0(n3) H2     nan(n0)  P1n P2n P3n
+  GOLD/COPPER                n   4 ep  3  gross   36.2 cost  25.8 NET    10.4  CI95[  -37.6,   27.7] LB5   -15.8 dayCI[  -37.6,   27.7]  wins  2/4  H1    10.4(n4) H2     nan(n0)  P1n P2n P3n
+  GOLD/ALUMINUM              n   4 ep  3  gross   88.0 cost  28.2 NET    59.9  CI95[    7.0,   81.4] LB5    27.9 dayCI[   11.4,  114.1]  wins  4/4  H1    77.5(n3) H2     7.0(n1)  P1n P2Y P3Y
+  GOLD/WTI                   n  0  (signals   0, open 0)
+  GOLD/BRENT                 n  0  (signals   0, open 0)
+  GOLD/HH                    n  0  (signals   0, open 0)
+  SILVER/PLATINUM            n   6 ep  5  gross   42.6 cost  26.4 NET    16.2  CI95[   -4.7,   33.1] LB5    -1.1 dayCI[   -2.1,   34.7]  wins  4/6  H1    23.5(n5) H2   -20.7(n1)  P1n P2n P3n
+  SILVER/PALLADIUM           n   4 ep  3  gross   61.9 cost  27.0 NET    34.9  CI95[  -44.3,  112.4] LB5    -4.3 dayCI[  -44.3,  112.4]  wins  2/4  H1    34.9(n4) H2     nan(n0)  P1n P2n P3n
+  SILVER/COPPER              n   1 ep  1  gross  100.7 cost  26.4 NET    74.3  CI95[    nan,    nan] LB5     nan dayCI[    nan,    nan]  wins  1/1  H1    74.3(n1) H2     nan(n0)  P1n P2n P3n
+  SILVER/ALUMINUM            n   5 ep  3  gross  121.7 cost  29.7 NET    92.0  CI95[   79.3,  118.2] LB5    83.4 dayCI[   78.5,  107.5]  wins  4/5  H1   100.4(n3) H2    79.3(n2)  P1n P2Y P3Y
+  SILVER/WTI                 n  0  (signals   0, open 0)
+  SILVER/BRENT               n  0  (signals   0, open 0)
+  SILVER/HH                  n  0  (signals   0, open 0)
+  PLATINUM/PALLADIUM         n   6 ep  3  gross   18.7 cost  27.6 NET    -8.9  CI95[  -22.0,   42.0] LB5   -20.4 dayCI[ -116.7,   57.8]  wins  3/6  H1   -19.1(n5) H2    42.0(n1)  P1n P2n P3n
+  PLATINUM/COPPER            n   3 ep  3  gross   45.8 cost  26.9 NET    18.9  CI95[    6.8,   32.7] LB5    10.2 dayCI[    6.8,   32.7]  wins  3/3  H1    18.9(n3) H2     nan(n0)  P1n P2Y P3n
+  PLATINUM/ALUMINUM          n   5 ep  4  gross   77.9 cost  29.9 NET    48.0  CI95[    8.8,   90.3] LB5    13.9 dayCI[    8.8,   90.3]  wins  3/5  H1    49.0(n4) H2    43.9(n1)  P1n P2Y P3Y
+  PLATINUM/WTI               n  0  (signals   0, open 0)
+  PLATINUM/BRENT             n  0  (signals   0, open 0)
+  PLATINUM/HH                n  0  (signals   0, open 0)
+  PALLADIUM/COPPER           n   3 ep  2  gross   25.5 cost  27.5 NET    -2.0  CI95[   -4.3,   -0.9] LB5    -4.3 dayCI[   -4.3,   -0.9]  wins  1/3  H1    -0.9(n2) H2    -4.3(n1)  P1n P2n P3n
+  PALLADIUM/ALUMINUM         n   6 ep  3  gross   44.4 cost  30.7 NET    13.7  CI95[  -19.8,   81.2] LB5    -8.7 dayCI[  -58.5,   80.6]  wins  3/6  H1    13.7(n6) H2     nan(n0)  P1n P2n P3n
+  PALLADIUM/WTI              n   2 ep  2  gross   19.5 cost  27.9 NET    -8.5  CI95[  -14.4,   -2.5] LB5   -14.4 dayCI[  -14.4,   -2.5]  wins  0/2  H1   -14.4(n1) H2    -2.5(n1)  P1n P2n P3n
+  PALLADIUM/BRENT            n   2 ep  2  gross   23.3 cost  28.4 NET    -5.0  CI95[  -14.1,    4.0] LB5   -14.1 dayCI[  -14.1,    4.0]  wins  1/2  H1   -14.1(n1) H2     4.0(n1)  P1n P2n P3n
+  PALLADIUM/HH               n  0  (signals   0, open 0)
+  COPPER/ALUMINUM            n   3 ep  3  gross   45.6 cost  29.6 NET    16.0  CI95[  -17.1,   69.7] LB5   -13.0 dayCI[  -17.1,   69.7]  wins  1/3  H1    26.3(n2) H2    -4.7(n1)  P1n P2n P3n
+  COPPER/WTI                 n  0  (signals   0, open 0)
+  COPPER/BRENT               n  0  (signals   0, open 0)
+  COPPER/HH                  n  0  (signals   0, open 0)
+  ALUMINUM/WTI               n  0  (signals   0, open 0)
+  ALUMINUM/BRENT             n  0  (signals   0, open 0)
+  ALUMINUM/HH                n  0  (signals   0, open 0)
+  WTI/BRENT                  n   4 ep  3  gross    6.4 cost  27.5 NET   -21.0  CI95[  -24.7,  -17.3] LB5   -22.9 dayCI[  -24.7,  -17.3]  wins  1/4  H1   -19.8(n3) H2   -24.7(n1)  P1n P2n P3n
+  WTI/HH                     n  0  (signals   0, open 0)
+  BRENT/HH                   n  0  (signals   0, open 0)
+  POOLED 36 pairs (clusters=days) n  65 ep 12  gross   45.2 cost  27.9 NET    17.4  CI95[  -14.7,   36.8] LB5    -8.8 dayCI[  -14.8,   36.6]  wins 36/65 H1    18.8(n53) H2    11.3(n12)  P1Y P2n P3Y
+  RBOB/DIESEL (#37, 7 days)  n  0  (signals   0, open 0)
+  entry signals fired across the 36 pairs: 67; closed trades 65; open at the end 2
+
+--- M2 primary (L=1)   [n = closed round trips; ep = independent episodes (>24 h apart); bps of gross notional]
+  GOLD/SILVER                n   5 ep  2  gross  -15.7 cost  25.3 NET   -41.0  CI95[  -55.4,  -19.3] LB5   -55.4 dayCI[  -60.8,  -23.1]  wins  0/5  H1   -55.4(n3) H2   -19.3(n2)  P1n P2n P3n
+  GOLD/PLATINUM              n   3 ep  2  gross   23.3 cost  25.8 NET    -2.5  CI95[  -40.7,   16.6] LB5   -40.7 dayCI[  -40.7,   16.6]  wins  1/3  H1    16.6(n2) H2   -40.7(n1)  P1n P2n P3n
+  GOLD/PALLADIUM             n   3 ep  2  gross  -86.8 cost  26.3 NET  -113.0  CI95[ -210.4,  -64.4] LB5  -210.4 dayCI[ -210.4,  -64.4]  wins  0/3  H1  -210.4(n1) H2   -64.4(n2)  P1n P2n P3n
+  GOLD/COPPER                n   4 ep  2  gross   -1.0 cost  25.8 NET   -26.8  CI95[  -99.0,   -2.7] LB5   -99.0 dayCI[  -79.2,   32.8]  wins  1/4  H1    -2.7(n3) H2   -99.0(n1)  P1n P2n P3n
+  GOLD/ALUMINUM              n   3 ep  3  gross   76.7 cost  27.4 NET    49.3  CI95[  -67.5,  191.4] LB5   -36.9 dayCI[  -67.5,  191.4]  wins  2/3  H1   107.7(n2) H2   -67.5(n1)  P1n P2n P3n
+  GOLD/WTI                   n  0  (signals   0, open 0)
+  GOLD/BRENT                 n  0  (signals   0, open 0)
+  GOLD/HH                    n  0  (signals   0, open 0)
+  SILVER/PLATINUM            n   4 ep  4  gross   54.0 cost  26.4 NET    27.5  CI95[    3.3,   51.7] LB5     6.2 dayCI[    3.3,   51.7]  wins  3/4  H1    39.2(n3) H2    -7.6(n1)  P1n P2Y P3n
+  SILVER/PALLADIUM           n   3 ep  3  gross    5.8 cost  27.2 NET   -21.3  CI95[  -62.0,   42.3] LB5   -56.1 dayCI[  -62.0,   42.3]  wins  1/3  H1    -1.0(n2) H2   -62.0(n1)  P1n P2n P3n
+  SILVER/COPPER              n   2 ep  2  gross  -32.8 cost  26.4 NET   -59.2  CI95[ -104.4,  -14.1] LB5  -104.4 dayCI[ -104.4,  -14.1]  wins  0/2  H1   -14.1(n1) H2  -104.4(n1)  P1n P2n P3n
+  SILVER/ALUMINUM            n   4 ep  3  gross   34.9 cost  29.5 NET     5.5  CI95[  -23.1,   32.7] LB5   -22.2 dayCI[  -21.8,   32.7]  wins  2/4  H1   -23.1(n1) H2    15.0(n3)  P1n P2n P3n
+  SILVER/WTI                 n  0  (signals   0, open 0)
+  SILVER/BRENT               n  0  (signals   0, open 0)
+  SILVER/HH                  n  0  (signals   0, open 0)
+  PLATINUM/PALLADIUM         n   2 ep  2  gross  -29.2 cost  27.7 NET   -56.9  CI95[ -125.3,   11.5] LB5  -125.3 dayCI[ -125.3,   11.5]  wins  1/2  H1   -56.9(n2) H2     nan(n0)  P1n P2n P3n
+  PLATINUM/COPPER            n   1 ep  1  gross   71.0 cost  26.9 NET    44.1  CI95[    nan,    nan] LB5     nan dayCI[    nan,    nan]  wins  1/1  H1    44.1(n1) H2     nan(n0)  P1n P2n P3n
+  PLATINUM/ALUMINUM          n  0  (signals   0, open 0)
+  PLATINUM/WTI               n  0  (signals   0, open 0)
+  PLATINUM/BRENT             n  0  (signals   0, open 0)
+  PLATINUM/HH                n  0  (signals   0, open 0)
+  PALLADIUM/COPPER           n   2 ep  2  gross  -16.3 cost  27.6 NET   -43.9  CI95[  -90.4,    2.7] LB5   -90.4 dayCI[  -90.4,    2.7]  wins  1/2  H1   -90.4(n1) H2     2.7(n1)  P1n P2n P3n
+  PALLADIUM/ALUMINUM         n   4 ep  4  gross  116.4 cost  30.5 NET    85.9  CI95[   58.5,  109.4] LB5    62.5 dayCI[   58.5,  109.4]  wins  4/4  H1    80.3(n1) H2    87.8(n3)  P1n P2Y P3Y
+  PALLADIUM/WTI              n   1 ep  1  gross   24.5 cost  27.9 NET    -3.4  CI95[    nan,    nan] LB5     nan dayCI[    nan,    nan]  wins  0/1  H1     nan(n0) H2    -3.4(n1)  P1n P2n P3n
+  PALLADIUM/BRENT            n   1 ep  1  gross  343.1 cost  28.4 NET   314.7  CI95[    nan,    nan] LB5     nan dayCI[    nan,    nan]  wins  1/1  H1     nan(n0) H2   314.7(n1)  P1n P2n P3n
+  PALLADIUM/HH               n  0  (signals   0, open 0)
+  COPPER/ALUMINUM            n   2 ep  2  gross  -14.8 cost  29.5 NET   -44.3  CI95[  -58.8,  -29.8] LB5   -58.8 dayCI[  -58.8,  -29.8]  wins  0/2  H1     nan(n0) H2   -44.3(n2)  P1n P2n P3n
+  COPPER/WTI                 n   1 ep  1  gross  154.4 cost  26.7 NET   127.7  CI95[    nan,    nan] LB5     nan dayCI[    nan,    nan]  wins  1/1  H1     nan(n0) H2   127.7(n1)  P1n P2n P3n
+  COPPER/BRENT               n  0  (signals   0, open 0)
+  COPPER/HH                  n   1 ep  1  gross   17.9 cost  27.4 NET    -9.6  CI95[    nan,    nan] LB5     nan dayCI[    nan,    nan]  wins  0/1  H1     nan(n0) H2    -9.6(n1)  P1n P2n P3n
+  ALUMINUM/WTI               n   2 ep  1  gross   27.5 cost  30.7 NET    -3.2  CI95[    nan,    nan] LB5     nan dayCI[  -53.2,   46.7]  wins  1/2  H1    -3.2(n2) H2     nan(n0)  P1n P2n P3n
+  ALUMINUM/BRENT             n   2 ep  2  gross   24.6 cost  31.2 NET    -6.6  CI95[  -47.4,   34.2] LB5   -47.4 dayCI[  -47.4,   34.2]  wins  1/2  H1   -47.4(n1) H2    34.2(n1)  P1n P2n P3n
+  ALUMINUM/HH                n   1 ep  1  gross  -87.3 cost  31.8 NET  -119.1  CI95[    nan,    nan] LB5     nan dayCI[    nan,    nan]  wins  0/1  H1     nan(n0) H2  -119.1(n1)  P1n P2n P3n
+  WTI/BRENT                  n   4 ep  3  gross   -3.4 cost  27.5 NET   -30.9  CI95[  -60.4,  -15.5] LB5   -45.4 dayCI[  -60.4,  -15.5]  wins  1/4  H1   -30.9(n4) H2     nan(n0)  P1n P2n P3n
+  WTI/HH                     n  0  (signals   0, open 0)
+  BRENT/HH                   n  0  (signals   0, open 0)
+  POOLED 36 pairs (clusters=days) n  55 ep 15  gross   22.3 cost  27.6 NET    -5.4  CI95[  -28.5,   19.3] LB5   -24.6 dayCI[  -28.4,   20.1]  wins 22/55 H1   -10.5(n30) H2     0.7(n25)  P1Y P2n P3n
+  RBOB/DIESEL (#37, 7 days)  n  0  (signals   0, open 0)
+  entry signals fired across the 36 pairs: 56; closed trades 55; open at the end 1
+
+--- M3 primary (L=1)   [n = closed round trips; ep = independent episodes (>24 h apart); bps of gross notional]
+  GOLD/SILVER                n  10 ep  7  gross  -40.2 cost  25.4 NET   -65.5  CI95[  -90.6,  -33.2] LB5   -87.8 dayCI[  -96.8,  -22.5]  wins  2/10 H1   -86.9(n6) H2   -33.5(n4)  P1n P2n P3n
+  GOLD/PLATINUM              n  13 ep  5  gross    6.2 cost  26.1 NET   -19.9  CI95[  -41.2,   -8.1] LB5   -40.0 dayCI[  -47.7,   10.9]  wins  3/13 H1   -28.4(n8) H2    -6.3(n5)  P1n P2n P3n
+  GOLD/PALLADIUM             n   8 ep  5  gross   30.6 cost  26.7 NET     3.8  CI95[  -43.8,   25.0] LB5   -37.9 dayCI[  -58.0,   90.3]  wins  2/8  H1    28.2(n5) H2   -36.8(n3)  P1n P2n P3n
+  GOLD/COPPER                n  11 ep  4  gross    2.4 cost  25.9 NET   -23.5  CI95[  -67.9,   29.8] LB5   -66.6 dayCI[  -58.1,   11.1]  wins  3/11 H1   -48.4(n5) H2    -2.8(n6)  P1n P2n P3n
+  GOLD/ALUMINUM              n  13 ep  4  gross  -41.9 cost  28.6 NET   -70.6  CI95[ -106.7,  -12.8] LB5  -104.4 dayCI[ -111.9,  -25.9]  wins  4/13 H1   -92.6(n7) H2   -44.8(n6)  P1n P2n P3n
+  GOLD/WTI                   n  10 ep  4  gross  -60.0 cost  25.8 NET   -85.7  CI95[ -200.1,  -30.2] LB5  -141.3 dayCI[ -175.1,   -8.3]  wins  3/10 H1   -30.2(n5) H2  -141.3(n5)  P1n P2n P3n
+  GOLD/BRENT                 n  11 ep  3  gross  -67.5 cost  26.8 NET   -94.3  CI95[ -143.3,  -52.1] LB5  -121.1 dayCI[ -175.8,  -22.9]  wins  3/11 H1   -51.1(n5) H2  -130.2(n6)  P1n P2n P3n
+  GOLD/HH                    n  10 ep  6  gross  -21.7 cost  27.6 NET   -49.3  CI95[ -155.7,   90.0] LB5  -141.4 dayCI[ -148.1,   58.8]  wins  3/10 H1  -133.6(n6) H2    77.1(n4)  P1n P2n P3n
+  SILVER/PLATINUM            n  13 ep  7  gross  -39.8 cost  26.4 NET   -66.2  CI95[  -84.9,  -27.6] LB5   -83.0 dayCI[ -108.8,  -25.7]  wins  3/13 H1   -70.9(n8) H2   -58.5(n5)  P1n P2n P3n
+  SILVER/PALLADIUM           n  10 ep  5  gross  -63.4 cost  27.0 NET   -90.4  CI95[ -148.5,   -7.0] LB5  -140.4 dayCI[ -149.0,  -39.2]  wins  1/10 H1  -119.6(n6) H2   -46.6(n4)  P1n P2n P3n
+  SILVER/COPPER              n  14 ep  6  gross  -78.4 cost  26.2 NET  -104.7  CI95[ -121.1,  -71.2] LB5  -119.2 dayCI[ -142.9,  -63.4]  wins  1/14 H1  -113.5(n8) H2   -92.8(n6)  P1n P2n P3n
+  SILVER/ALUMINUM            n  12 ep  5  gross -114.1 cost  28.9 NET  -143.0  CI95[ -187.5,  -24.7] LB5  -181.2 dayCI[ -218.5,  -66.3]  wins  3/12 H1  -146.3(n8) H2  -136.4(n4)  P1n P2n P3n
+  SILVER/WTI                 n  11 ep  6  gross -125.9 cost  26.1 NET  -151.9  CI95[ -223.1,  -22.8] LB5  -213.6 dayCI[ -256.5,  -56.4]  wins  2/11 H1   -76.9(n6) H2  -242.0(n5)  P1n P2n P3n
+  SILVER/BRENT               n  11 ep  6  gross -133.3 cost  27.1 NET  -160.4  CI95[ -224.3,  -48.6] LB5  -215.8 dayCI[ -260.0,  -64.3]  wins  1/11 H1   -98.0(n6) H2  -235.2(n5)  P1n P2n P3n
+  SILVER/HH                  n   9 ep  7  gross  -91.9 cost  27.9 NET  -119.8  CI95[ -236.3,   51.9] LB5  -220.3 dayCI[ -239.5,   16.8]  wins  3/9  H1  -214.3(n6) H2    69.1(n3)  P1n P2n P3n
+  PLATINUM/PALLADIUM         n  11 ep  6  gross   -0.7 cost  27.7 NET   -28.4  CI95[  -41.3,  -10.9] LB5   -38.9 dayCI[  -68.1,   21.3]  wins  5/11 H1   -27.1(n7) H2   -30.6(n4)  P1n P2n P3n
+  PLATINUM/COPPER            n  11 ep  3  gross  -33.1 cost  26.9 NET   -59.9  CI95[ -110.0,  -20.7] LB5   -92.4 dayCI[ -110.8,  -11.5]  wins  3/11 H1   -61.8(n6) H2   -57.7(n5)  P1n P2n P3n
+  PLATINUM/ALUMINUM          n  14 ep  4  gross  -70.4 cost  29.6 NET  -100.0  CI95[ -138.9,  -43.1] LB5  -131.7 dayCI[ -151.1,  -48.4]  wins  3/14 H1  -101.1(n8) H2   -98.6(n6)  P1n P2n P3n
+  PLATINUM/WTI               n  11 ep  5  gross  -40.6 cost  26.7 NET   -67.3  CI95[ -122.7,   -4.0] LB5  -115.0 dayCI[ -127.6,  -16.7]  wins  3/11 H1   -28.8(n7) H2  -134.8(n4)  P1n P2n P3n
+  PLATINUM/BRENT             n  11 ep  5  gross  -54.0 cost  27.8 NET   -81.7  CI95[ -147.7,  -29.4] LB5  -132.4 dayCI[ -146.4,  -29.2]  wins  2/11 H1   -51.3(n7) H2  -134.9(n4)  P1n P2n P3n
+  PLATINUM/HH                n  10 ep  8  gross    7.9 cost  28.6 NET   -20.7  CI95[ -105.6,   68.5] LB5   -95.3 dayCI[ -102.5,   98.4]  wins  3/10 H1   -94.5(n5) H2    53.1(n5)  P1Y P2n P3n
+  PALLADIUM/COPPER           n  12 ep  3  gross  -67.4 cost  27.6 NET   -95.0  CI95[ -172.1,  -56.0] LB5  -133.7 dayCI[ -151.6,  -48.8]  wins  2/12 H1  -122.2(n6) H2   -67.8(n6)  P1n P2n P3n
+  PALLADIUM/ALUMINUM         n  12 ep  4  gross  -78.6 cost  30.3 NET  -108.9  CI95[ -129.1,  -56.9] LB5  -127.4 dayCI[ -157.1,  -64.6]  wins  1/12 H1  -103.2(n7) H2  -116.8(n5)  P1n P2n P3n
+  PALLADIUM/WTI              n  10 ep  3  gross  -89.8 cost  27.4 NET  -117.2  CI95[ -134.1,  -92.9] LB5  -133.6 dayCI[ -193.9,  -53.9]  wins  1/10 H1   -70.8(n6) H2  -186.7(n4)  P1n P2n P3n
+  PALLADIUM/BRENT            n   9 ep  5  gross -131.4 cost  28.4 NET  -159.9  CI95[ -240.5, -107.4] LB5  -221.5 dayCI[ -255.9,  -85.0]  wins  0/9  H1  -135.4(n5) H2  -190.4(n4)  P1n P2n P3n
+  PALLADIUM/HH               n  11 ep  8  gross  -58.0 cost  29.3 NET   -87.3  CI95[ -176.9,   43.2] LB5  -164.2 dayCI[ -191.8,   15.9]  wins  3/11 H1  -149.2(n7) H2    21.1(n4)  P1Y P2n P3n
+  COPPER/ALUMINUM            n  14 ep  5  gross  -16.7 cost  29.5 NET   -46.2  CI95[  -74.0,   13.2] LB5   -71.9 dayCI[  -78.4,  -13.0]  wins  4/14 H1   -65.7(n9) H2   -11.0(n5)  P1n P2n P3n
+  COPPER/WTI                 n   9 ep  4  gross  -27.2 cost  26.6 NET   -53.8  CI95[  -95.7,   -8.3] LB5   -87.8 dayCI[ -101.8,    3.2]  wins  2/9  H1   -26.1(n4) H2   -76.0(n5)  P1n P2n P3n
+  COPPER/BRENT               n  11 ep  4  gross  -55.7 cost  27.6 NET   -83.3  CI95[ -141.1,  -13.3] LB5  -123.3 dayCI[ -146.9,  -21.0]  wins  3/11 H1   -38.4(n5) H2  -120.7(n6)  P1n P2n P3n
+  COPPER/HH                  n   9 ep  7  gross   26.8 cost  28.5 NET    -1.7  CI95[ -138.3,   90.9] LB5  -117.2 dayCI[ -119.5,  134.8]  wins  3/9  H1  -115.5(n4) H2    89.4(n5)  P1n P2n P3n
+  ALUMINUM/WTI               n   9 ep  4  gross  -15.0 cost  29.3 NET   -44.3  CI95[ -108.3,   83.7] LB5  -101.6 dayCI[ -131.7,   35.0]  wins  3/9  H1    -5.8(n4) H2   -75.1(n5)  P1n P2n P3n
+  ALUMINUM/BRENT             n  10 ep  5  gross  -11.3 cost  30.3 NET   -41.7  CI95[  -98.9,   53.8] LB5   -93.0 dayCI[ -110.2,   24.3]  wins  4/10 H1   -20.4(n5) H2   -62.9(n5)  P1n P2n P3n
+  ALUMINUM/HH                n  10 ep  7  gross   14.1 cost  31.2 NET   -17.1  CI95[  -96.8,   39.0] LB5   -81.3 dayCI[ -101.8,   60.6]  wins  3/10 H1   -91.1(n4) H2    32.3(n6)  P1n P2n P3n
+  WTI/BRENT                  n  11 ep  5  gross    3.1 cost  27.5 NET   -24.4  CI95[  -38.6,  -16.4] LB5   -35.7 dayCI[  -39.1,  -11.2]  wins  2/11 H1   -25.3(n7) H2   -22.8(n4)  P1n P2n P3n
+  WTI/HH                     n  13 ep  8  gross   73.9 cost  28.3 NET    45.6  CI95[  -56.6,  121.3] LB5   -38.6 dayCI[  -47.4,  153.3]  wins  4/13 H1   -26.3(n6) H2   107.2(n7)  P1Y P2n P3n
+  BRENT/HH                   n  14 ep  7  gross   66.2 cost  29.3 NET    36.8  CI95[  -24.9,   96.2] LB5   -17.2 dayCI[  -43.6,  118.9]  wins  4/14 H1   -31.3(n6) H2    87.9(n8)  P1n P2n P3n
+  POOLED 36 pairs (clusters=days) n 398 ep 17  gross  -38.4 cost  27.8 NET   -66.2  CI95[  -96.3,  -36.3] LB5   -90.8 dayCI[  -95.5,  -34.9]  wins 95/398 H1   -76.2(n220) H2   -53.8(n178)  P1Y P2n P3n
+  RBOB/DIESEL (#37, 7 days)  n   1 ep  1  gross  -33.7 cost  29.3 NET   -63.0  CI95[    nan,    nan] LB5     nan dayCI[    nan,    nan]  wins  0/1  H1   -63.0(n1) H2     nan(n0)  P1n P2n P3n
+  entry signals fired across the 36 pairs: 407; closed trades 398; open at the end 8
+
+==============================================================================================================
+4. SENSITIVITIES (alt parameter, L=0) pooled over the 36 pairs, and the best pair cell of each
+==============================================================================================================
+  M1 fast Kalman x3         POOLED n  28 ep  8  gross   40.3 cost  27.5 NET    12.8  CI95[   -3.6,   37.1] LB5    -1.3 dayCI[   -4.0,   37.5]  wins 14/28 H1     9.2(n23) H2    29.1(n5)  P1Y P2n P3Y
+  M1 fill lag 0 (optimistic) POOLED n  65 ep 12  gross   52.0 cost  27.9 NET    24.1  CI95[   -6.1,   50.4] LB5    -0.5 dayCI[   -5.2,   50.1]  wins 41/65 H1    16.6(n53) H2    57.2(n12)  P1Y P2n P3Y
+     best mean n>=5: SILVER/ALUMINUM n   5 ep  3  gross  101.5 cost  29.7 NET    71.8  CI95[   34.5,   99.5] LB5    47.5 dayCI[   43.4,   98.1]  wins  4/5  H1    56.2(n3) H2    95.2(n2)  P1n P2Y P3Y
+  M2 window 168             POOLED n  63 ep 15  gross   22.4 cost  27.6 NET    -5.3  CI95[  -33.0,   17.8] LB5   -28.4 dayCI[  -33.3,   17.1]  wins 28/63 H1    -6.7(n34) H2    -3.5(n29)  P1Y P2n P3n
+     best mean n>=5: SILVER/PLATINUM n   6 ep  4  gross   56.3 cost  26.5 NET    29.9  CI95[   -1.8,   45.7] LB5    -0.6 dayCI[    6.1,   51.4]  wins  5/6  H1    39.4(n5) H2   -17.8(n1)  P1n P2n P3n
+  M2 fill lag 0 (optimistic) POOLED n  55 ep 15  gross   21.1 cost  27.6 NET    -6.5  CI95[  -28.1,   16.5] LB5   -24.3 dayCI[  -27.9,   16.3]  wins 23/55 H1   -15.8(n30) H2     4.6(n25)  P1Y P2n P3n
+     best mean n>=5: GOLD/SILVER n   5 ep  2  gross   -5.3 cost  25.3 NET   -30.5  CI95[  -39.4,  -17.1] LB5   -39.4 dayCI[  -42.3,  -19.1]  wins  0/5  H1   -39.4(n3) H2   -17.1(n2)  P1n P2n P3n
+  M3 lookback 69            POOLED n 413 ep 16  gross  -31.7 cost  27.8 NET   -59.5  CI95[  -86.9,  -25.4] LB5   -83.3 dayCI[  -87.7,  -27.4]  wins 110/413 H1   -82.9(n216) H2   -33.9(n197)  P1Y P2n P3n
+     best mean n>=5: WTI/HH  n  14 ep  4  gross   72.9 cost  28.3 NET    44.5  CI95[  -19.6,   85.6] LB5   -18.7 dayCI[  -19.1,  103.4]  wins  5/14 H1   -16.7(n5) H2    78.5(n9)  P1n P2n P3n
+  M3 fill lag 0 (optimistic) POOLED n 399 ep 17  gross  -37.2 cost  27.8 NET   -65.1  CI95[  -95.2,  -31.3] LB5   -90.2 dayCI[  -94.3,  -32.8]  wins 99/399 H1   -75.1(n221) H2   -52.6(n178)  P1Y P2n P3n
+     best mean n>=5: WTI/HH  n  13 ep  8  gross   74.4 cost  28.3 NET    46.1  CI95[  -57.4,  121.6] LB5   -39.2 dayCI[  -49.3,  157.1]  wins  5/13 H1   -39.2(n6) H2   119.2(n7)  P1Y P2n P3n
+  stress: all pooled primary cells re-costed at the tape p90 spread:
+  M1 primary @p90 spread     n  65 ep 12  gross   45.2 cost  29.3 NET    16.0  CI95[  -14.4,   35.3] LB5    -9.7 dayCI[  -15.2,   35.5]  wins 35/65 H1    17.4(n53) H2     9.8(n12)  P1Y P2n P3Y
+  M2 primary @p90 spread     n  55 ep 15  gross   22.3 cost  28.9 NET    -6.7  CI95[  -29.6,   17.3] LB5   -26.2 dayCI[  -30.3,   17.4]  wins 22/55 H1   -11.7(n30) H2    -0.6(n25)  P1Y P2n P3n
+  M3 primary @p90 spread     n 398 ep 17  gross  -38.4 cost  29.1 NET   -67.5  CI95[  -96.5,  -36.9] LB5   -91.9 dayCI[  -97.1,  -37.4]  wins 92/398 H1   -77.5(n220) H2   -55.1(n178)  P1Y P2n P3n
+
+==============================================================================================================
+5. FAMILY-WISE (max-T) NULL over the 111 primary cells, common-sign wild bootstrap of the nine perps' row returns
+==============================================================================================================
+  cells with n >= 5 (t defined): 45 of 111; observed max t = 2.31 (M1 SILVER/ALUMINUM)
+    sim 0/200 (0 s)
+    sim 20/200 (12 s)
+    sim 40/200 (23 s)
+    sim 60/200 (32 s)
+    sim 80/200 (42 s)
+    sim 100/200 (53 s)
+    sim 120/200 (66 s)
+    sim 140/200 (76 s)
+    sim 160/200 (89 s)
+    sim 180/200 (98 s)
+  null: 200 draws; cells with n>=5 per draw mean 42.0; null max-t: mean 1.60, 50% 1.44, 90% 2.80, 95% 3.19, 99% 4.04
+  top observed cells by t and their FWER-adjusted p (P[null max >= t]), +1 smoothing:
+    M1 SILVER/ALUMINUM     t   2.31   p_fwer 0.204   (raw one-sided normal p 0.0104; Bonferroni x111 = 1.000)
+    M1 POOLED              t   1.82   p_fwer 0.313   (raw one-sided normal p 0.0342; Bonferroni x111 = 1.000)
+    M1 SILVER/PLATINUM     t   1.56   p_fwer 0.433   (raw one-sided normal p 0.0599; Bonferroni x111 = 1.000)
+    M1 PLATINUM/ALUMINUM   t   1.31   p_fwer 0.617   (raw one-sided normal p 0.0953; Bonferroni x111 = 1.000)
+    M3 WTI/HH              t   0.83   p_fwer 0.811   (raw one-sided normal p 0.2033; Bonferroni x111 = 1.000)
+    M3 BRENT/HH            t   0.74   p_fwer 0.861   (raw one-sided normal p 0.2311; Bonferroni x111 = 1.000)
+    M1 PALLADIUM/ALUMINUM  t   0.38   p_fwer 0.950   (raw one-sided normal p 0.3537; Bonferroni x111 = 1.000)
+    M3 GOLD/PALLADIUM      t   0.09   p_fwer 0.990   (raw one-sided normal p 0.4642; Bonferroni x111 = 1.000)
+  null percentile of the observed pooled cells' t: M1 t 1.82 -> p_fwer 0.313, M2 t -0.48 -> p_fwer 1.000, M3 t -9.93 -> p_fwer 1.000
+  pooled GROSS mean per trade (before costs) against the same null (two-sided; the null mean is about 0 because a sign-flipped path has no continuation or reversal):
+    M1 observed    45.2 bps (n 65)  null mean    4.2 sd  29.1 (n per draw 49)  P(null <= obs) 0.900  P(null >= obs) 0.104  two-sided p 0.209
+    M2 observed    22.3 bps (n 55)  null mean    1.7 sd  25.8 (n per draw 37)  P(null <= obs) 0.771  P(null >= obs) 0.234  two-sided p 0.468
+    M3 observed   -38.4 bps (n 398)  null mean    0.2 sd  16.1 (n per draw 385)  P(null <= obs) 0.010  P(null >= obs) 0.995  two-sided p 0.020
+
+==============================================================================================================
+6. DEFLATED SHARPE (N = 342 cells), daily net P&L of the evaluation window, five best cells by LB5 among n >= 5
+==============================================================================================================
+  cross-cell variance of daily Sharpe ratios (169 cells with n>=3): 0.1148; T = 18 days
+    SILVER/ALUMINUM ('M1', 'pri', 1)  n 5 LB5 83.4 mean 92.0   daily SR 0.422  SR0(N=342) 0.995  DSR prob 0.000
+    SILVER/ALUMINUM ('M1', 'pri', 0)  n 5 LB5 47.5 mean 71.8   daily SR 0.380  SR0(N=342) 0.995  DSR prob 0.002
+    PLATINUM/ALUMINUM ('M1', 'pri', 1)  n 5 LB5 13.9 mean 48.0   daily SR 0.293  SR0(N=342) 0.995  DSR prob 0.000
+    PLATINUM/ALUMINUM ('M1', 'pri', 0)  n 5 LB5 8.1 mean 47.2   daily SR 0.267  SR0(N=342) 0.995  DSR prob 0.000
+    PLATINUM/PALLADIUM ('M1', 'pri', 0)  n 6 LB5 4.4 mean 16.3   daily SR 0.077  SR0(N=342) 0.995  DSR prob 0.000
+    POOLED M1  n 65 mean 17.4  daily SR 0.189  SR0 0.995  DSR prob 0.000
+    POOLED M2  n 55 mean -5.4  daily SR -0.075  SR0 0.995  DSR prob 0.000
+    POOLED M3  n 398 mean -66.2  daily SR -0.816  SR0 0.995  DSR prob 0.000
+
+==============================================================================================================
+7. PRE-REGISTERED VERDICT, funding bound and power
+==============================================================================================================
+  cells meeting P1+P2+P3 (raw, before the multiplicity gate P4): 0
+  primary pair cells with a positive mean net but fewer than 10 trades or 8 episodes (UNPOWERED, cannot pass): 20 of 108
+    M2 PALLADIUM/BRENT n 1 ep 1 mean 314.7 (LB5 n/a)
+    M2 COPPER/WTI n 1 ep 1 mean 127.7 (LB5 n/a)
+    M1 GOLD/PLATINUM n 1 ep 1 mean 94.9 (LB5 n/a)
+    M1 SILVER/ALUMINUM n 5 ep 3 mean 92.0 (LB5 83.4)
+    M2 PALLADIUM/ALUMINUM n 4 ep 4 mean 85.9 (LB5 62.5)
+    M1 SILVER/COPPER n 1 ep 1 mean 74.3 (LB5 n/a)
+  primary pair cells with a positive mean net at all (any n): 21 of 108; with LB5 > 0 (any n): 6
+  funding (engine rule, tape median premia, signed by the actual position) for the five best pair cells by mean net with n >= 8:
+    M3 WTI/HH n 13 net 45.6  mean funding cost 15.25 bps  -> 30.3
+    M3 BRENT/HH n 14 net 36.8  mean funding cost 13.29 bps  -> 23.5
+    M3 GOLD/PALLADIUM n 8 net 3.8  mean funding cost -0.60 bps  -> 4.4
+    M3 COPPER/HH n 9 net -1.7  mean funding cost 21.90 bps  -> -23.6
+    M3 ALUMINUM/HH n 10 net -17.1  mean funding cost 16.68 bps  -> -33.7
+
+  7b. AUDIT: trade lists of the five primary pair cells with the highest LB5 (n >= 5); gross recomputed from raw candle closes by a separate code path
+    M1 SILVER/ALUMINUM  n 5  LB5 83.4  mean 92.0
+       Mon 11-30 02:00 -> Tue 12-01 03:00 -1 beta 2.04 z0 +3.26 hold 25.0 h time   gross   148.2 cost  30.0 net   118.2
+       Thu 12-03 04:00 -> Thu 12-03 09:00 -1 beta 1.76 z0 +2.01 hold  5.0 h flat   gross    -2.0 cost  29.8 net   -31.8
+       Thu 12-03 13:00 -> Fri 12-04 07:00 -1 beta 1.66 z0 +2.64 hold 18.0 h revert gross   244.6 cost  29.7 net   214.9
+       Wed 12-09 23:00 -> Thu 12-10 09:00 -1 beta 1.45 z0 +2.00 hold 10.0 h revert gross   118.4 cost  29.5 net    88.9
+       Fri 12-11 02:00 -> Fri 12-11 10:00 +1 beta 1.50 z0 -2.01 hold  8.0 h revert gross    99.3 cost  29.6 net    69.7
+    M1 PLATINUM/ALUMINUM  n 5  LB5 13.9  mean 48.0
+       Mon 11-30 02:00 -> Tue 12-01 03:00 -1 beta 1.64 z0 +4.16 hold 25.0 h time   gross   149.8 cost  30.2 net   119.6
+       Thu 12-03 04:00 -> Thu 12-03 09:00 -1 beta 1.31 z0 +2.28 hold  5.0 h flat   gross   -17.6 cost  29.9 net   -47.5
+       Thu 12-03 13:00 -> Fri 12-04 07:00 -1 beta 1.23 z0 +2.10 hold 18.0 h revert gross   170.1 cost  29.9 net   140.2
+       Mon 12-07 04:00 -> Tue 12-08 05:00 -1 beta 1.34 z0 +2.25 hold 25.0 h time   gross    13.8 cost  30.0 net   -16.2
+       Wed 12-09 23:00 -> Thu 12-10 04:00 -1 beta 0.89 z0 +2.08 hold  5.0 h revert gross    73.4 cost  29.4 net    43.9
+    M1 SILVER/PLATINUM  n 6  LB5 -1.1  mean 16.2
+       Fri 11-27 16:00 -> Fri 11-27 21:00 -1 beta 1.27 z0 +2.04 hold  5.0 h flat   gross    40.7 cost  26.4 net    14.2
+       Tue 12-01 06:00 -> Tue 12-01 14:00 -1 beta 1.30 z0 +2.13 hold  8.0 h revert gross    25.7 cost  26.4 net    -0.7
+       Thu 12-03 13:00 -> Thu 12-03 16:00 -1 beta 1.31 z0 +2.08 hold  3.0 h revert gross    42.3 cost  26.4 net    15.8
+       Fri 12-04 11:00 -> Fri 12-04 19:00 +1 beta 1.42 z0 -2.43 hold  8.0 h revert gross    67.0 cost  26.5 net    40.6
+       Mon 12-07 05:00 -> Tue 12-08 06:00 +1 beta 1.41 z0 -2.55 hold 25.0 h time   gross    74.1 cost  26.5 net    47.7
+       Mon 12-14 17:00 -> Tue 12-15 18:00 +1 beta 1.21 z0 -2.24 hold 25.0 h time   gross     5.7 cost  26.4 net   -20.7
+    M1 PALLADIUM/ALUMINUM  n 6  LB5 -8.7  mean 13.7
+       Mon 11-30 02:00 -> Tue 12-01 03:00 -1 beta 1.74 z0 +3.18 hold 25.0 h revert gross   110.9 cost  30.8 net    80.1
+       Wed 12-02 15:00 -> Wed 12-02 17:00 -1 beta 1.52 z0 +2.11 hold  2.0 h stop   gross   -45.0 cost  30.7 net   -75.7
+       Wed 12-02 18:00 -> Thu 12-03 05:00 -1 beta 1.52 z0 +4.43 hold 11.0 h stop   gross   -57.1 cost  30.7 net   -87.8
+       Thu 12-03 06:00 -> Thu 12-03 09:00 -1 beta 1.64 z0 +2.69 hold  3.0 h flat   gross    -0.9 cost  30.7 net   -31.6
+       Thu 12-03 13:00 -> Fri 12-04 02:00 -1 beta 1.59 z0 +2.55 hold 13.0 h revert gross   146.4 cost  30.7 net   115.7
+       Mon 12-07 09:00 -> Mon 12-07 14:00 -1 beta 1.49 z0 +2.03 hold  5.0 h revert gross   111.8 cost  30.6 net    81.2
+    M3 BRENT/HH  n 14  LB5 -17.2  mean 36.8
+       Fri 11-27 15:00 -> Fri 11-27 21:00 +1 beta 1.00 z0 +1.09 hold  6.0 h flat   gross   -33.6 cost  29.3 net   -63.0
+       Mon 11-30 02:00 -> Tue 12-01 02:00 +1 beta 1.00 z0 +1.14 hold 24.0 h time   gross    12.9 cost  29.3 net   -16.5
+       Wed 12-02 15:00 -> Thu 12-03 09:00 +1 beta 1.00 z0 +1.04 hold 18.0 h flat   gross   -16.1 cost  29.3 net   -45.4
+       Thu 12-03 17:00 -> Fri 12-04 17:00 -1 beta 1.00 z0 -1.59 hold 24.0 h time   gross   175.1 cost  29.3 net   145.7
+       Mon 12-07 02:00 -> Tue 12-08 02:00 +1 beta 1.00 z0 +1.06 hold 24.0 h time   gross   -92.3 cost  29.3 net  -121.6
+       Tue 12-08 11:00 -> Wed 12-09 11:00 -1 beta 1.00 z0 -1.54 hold 24.0 h time   gross   -57.8 cost  29.3 net   -87.2
+       Thu 12-10 05:00 -> Thu 12-10 09:00 -1 beta 1.00 z0 -1.04 hold  4.0 h flat   gross   -50.6 cost  29.3 net   -80.0
+       Thu 12-10 15:00 -> Fri 12-11 15:00 -1 beta 1.00 z0 -1.37 hold 24.0 h time   gross   539.2 cost  29.3 net   509.9
+       Fri 12-11 16:00 -> Fri 12-11 21:00 -1 beta 1.00 z0 -2.45 hold  5.0 h flat   gross   -65.3 cost  29.3 net   -94.6
+       Mon 12-14 13:00 -> Tue 12-15 13:00 +1 beta 1.00 z0 +1.24 hold 24.0 h time   gross   -17.9 cost  29.3 net   -47.2
+       Wed 12-16 23:00 -> Thu 12-17 09:00 +1 beta 1.00 z0 +1.08 hold 10.0 h flat   gross   146.2 cost  29.3 net   116.9
+       Thu 12-17 13:00 -> Fri 12-18 13:00 +1 beta 1.00 z0 +1.47 hold 24.0 h time   gross   392.0 cost  29.3 net   362.6
+       Fri 12-18 14:00 -> Fri 12-18 21:00 +1 beta 1.00 z0 +1.63 hold  7.0 h flat   gross    12.6 cost  29.3 net   -16.8
+       Mon 12-21 02:00 -> Tue 12-22 01:00 +1 beta 1.00 z0 +1.11 hold 23.0 h time   gross   -18.1 cost  29.3 net   -47.5
+    max |gross(engine) - gross(recomputed from raw closes)| over the listed trades: 0.00e+00 bps
+  POWER (one-sided 5%%, 80%% power, true net edge +20 bps per round trip; sd from the observed net per trade):
+    POOLED M1: n 65 over 18 days (3.61 trades/day), 12 day-clusters, per-trade sd 77 bps -> need 91 trades = 25 trading days at this rate; MDE at 12 clusters = 55 bps
+    POOLED M2: n 55 over 18 days (3.06 trades/day), 15 day-clusters, per-trade sd 82 bps -> need 105 trades = 34 trading days at this rate; MDE at 15 clusters = 53 bps
+    POOLED M3: n 398 over 18 days (22.11 trades/day), 17 day-clusters, per-trade sd 133 bps -> need 274 trades = 12 trading days at this rate; MDE at 17 clusters = 80 bps
+    busiest single pair cell M3 SILVER/COPPER: n 14, sd 89 bps, 0.78 trades/day -> 121 trades = 156 trading days (0.6 years) for one pair
+
+==============================================================================================================
+8. POST-HOC EXPLORATION (NOT pre-registered; written after section 3 was seen; every look below is an extra look and is counted as such)
+==============================================================================================================
+  8a. M3 with the sign flipped (FADE the trailing one-day ratio move >= 1 sd, hold one day), pooled 36 pairs, same costs:
+  FADE pooled                n 398 ep 17  gross   38.4 cost  27.8 NET    10.6  CI95[  -19.0,   39.9] LB5   -14.9 dayCI[  -19.1,   39.8]  wins 201/398 H1    20.6(n220) H2    -1.9(n178)  P1Y P2n P3n
+      per entry day: n, mean fade net (bps of gross):  11-27 24 -43  11-30 33 +63  12-01 23 -27  12-02 21 +89  12-03 48 +22  12-04 16 +116  12-07 31 -21  12-08 18 -7  12-09 20 +55  12-10 23 -111  12-11 21 +75  12-14 32 -2  12-15 22 +115  12-16 22 -8  12-17 26 -92  12-18 10 -33  12-21 8 +4
+      leave-one-day-out mean fade net: min 4.4  max 18.0; equal-weight mean of the 17 day means 11.6 (sd 66.3 -> se 16.1); days with positive mean 8 of 17
+  FADE metal-metal           n 178 ep 17  gross   42.5 cost  27.6 NET    14.9  CI95[  -11.2,   38.3] LB5    -7.2 dayCI[  -10.8,   38.8]  wins 90/178 H1    24.3(n104) H2     1.5(n74)  P1Y P2n P3Y
+  FADE energy-metal          n 182 ep 17  gross   53.0 cost  27.9 NET    25.0  CI95[  -16.4,   71.3] LB5   -10.0 dayCI[  -16.0,   72.8]  wins 101/182 H1    26.4(n97) H2    23.5(n85)  P1Y P2n P3Y
+  FADE energy-energy         n  38 ep 17  gross  -50.5 cost  28.5 NET   -79.0  CI95[ -145.3,  -17.1] LB5  -135.4 dayCI[ -148.3,  -18.9]  wins 10/38 H1   -29.1(n19) H2  -128.9(n19)  P1Y P2n P3n
+  8b. variance ratio VR(23 rows) of the 36 log ratios (1.0 = random walk, < 1 = reversal) on the whole master grid:
+      mean VR 0.932, median 0.900, pairs with VR < 1: 22 of 36; lowest: WTI/BRENT 0.26, SILVER/PLATINUM 0.45, COPPER/ALUMINUM 0.45, GOLD/PLATINUM 0.56; highest: BRENT/HH 1.47, WTI/HH 1.49, PLATINUM/HH 1.50
+      sign-flip null of the cross-pair mean VR (200 draws): mean 0.957, 5% 0.778, 1% 0.729; P(null mean <= observed) = 0.423
+      (caution: the sign-flip null removes all serial dependence INCLUDING volatility clustering across days, which biases VR near 1; an honest p is larger)
+  8c. looks taken in this section: FADE pooled (1), 3 groups (3), per-day/jackknife (2), VR (1) = 7 extra looks on top of N = 342.
+
+(total run 111 s)

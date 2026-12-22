@@ -1,0 +1,154 @@
+prereg sha256 (docstring): 5543ea09f47bca5b
+frames 119 (12-19 23:36:20Z .. 12-22 12:07:29Z); rungs 127; candidates before position limits: T0 15, T1 39, NULL 2832
+
+=== PART 1  Hedge arithmetic (entry-time information only) ===
+Analytic: hedge notional per lot N = phi(d)/(sigma sqrt(tau)) at the money (d~0): dollars of perp per $1 digital
+  hours | sigma .16 (gold) N  RT@12bps  RT@5bps  RT@2bps | sigma .34 (WTI) N  RT@12bps  RT@2bps   (RT = 2 fills, cents per lot; spread not included)
+    0.7 |       279      66.9c    27.9c    11.2c |        131      31.5c     5.2c
+    1.0 |       233      56.0c    23.3c     9.3c |        110      26.4c     4.4c
+    1.5 |       191      45.7c    19.1c     7.6c |         90      21.5c     3.6c
+    3.0 |       135      32.3c    13.5c     5.4c |         63      15.2c     2.5c
+    6.0 |        95      22.9c     9.5c     3.8c |         45      10.8c     1.8c
+   12.0 |        67      16.2c     6.7c     2.7c |         32       7.6c     1.3c
+   24.0 |        48      11.4c     4.8c     1.9c |         22       5.4c     0.9c
+   30.0 |        43      10.2c     4.3c     1.7c |         20       4.8c     0.8c
+   72.0 |        27       6.6c     2.7c     1.1c |         13       3.1c     0.5c
+  168.0 |        18       4.3c     1.8c     0.7c |          8       2.0c     0.3c
+  break-even time to close for an ATM hedge round trip = 5c (gold .16): 12bps     125 h, 5bps      22 h, 2bps       3 h
+  break-even time to close for an ATM hedge round trip = 10c (gold .16): 12bps      31 h, 5bps       5 h, 2bps       1 h
+  break-even time to close for an ATM hedge round trip = 5c (WTI .34): 12bps      28 h, 5bps       5 h, 2bps       1 h
+  break-even time to close for an ATM hedge round trip = 10c (WTI .34): 12bps       7 h, 5bps       1 h, 2bps       0 h
+  break-even time to close for an ATM hedge round trip = 5c (Brent .32): 12bps      31 h, 5bps       5 h, 2bps       1 h
+  break-even time to close for an ATM hedge round trip = 10c (Brent .32): 12bps       8 h, 5bps       1 h, 2bps       0 h
+
+Measured on the actual candidates (entry-time): N = hedge notional per lot; RT12 = 2 x 12 bps x N + perp spread (cents per lot); booked = fs - (ask+fee), cents
+  T0: n 15, events 5; median N $40 (q10 $21, q90 $69); median RT12 11.1c; median booked 9.3c; median Kalshi entry fee 1.4c (x2 for a round trip, before spread)
+     RT12 / booked: median 1.2x (q10 0.3x, min 0.3x); share of candidates with RT12 <= 0.5 x booked: 33.3%  -> bar A FAIL
+     same at maker 5 bps (no maker fills exist in the paper broker; bound only): median 0.6x, min 0.1x
+     same at maker 2 bps (no maker fills exist in the paper broker; bound only): median 0.3x, min 0.1x
+     by hours to close:  <1.5h: n 1 medN $267 RT12 67.0c; 3-6h: n 5 medN $53 RT12 14.1c; 6-12h: n 3 medN $45 RT12 11.8c; 12-30h: n 6 medN $27 RT12 7.6c
+     by series:          KXGOLDD: n 3 medN $69; KXWTI: n 6 medN $42; KXBRENTD: n 6 medN $27
+  T1: n 39, events 6; median N $32 (q10 $19, q90 $59); median RT12 8.8c; median booked 8.3c; median Kalshi entry fee 1.4c (x2 for a round trip, before spread)
+     RT12 / booked: median 1.2x (q10 0.3x, min 0.3x); share of candidates with RT12 <= 0.5 x booked: 20.5%  -> bar A FAIL
+     same at maker 5 bps (no maker fills exist in the paper broker; bound only): median 0.6x, min 0.1x
+     same at maker 2 bps (no maker fills exist in the paper broker; bound only): median 0.3x, min 0.1x
+     by hours to close:  <1.5h: n 1 medN $267 RT12 67.0c; 3-6h: n 8 medN $44 RT12 11.5c; 6-12h: n 8 medN $43 RT12 11.5c; 12-30h: n 22 medN $27 RT12 7.2c
+     by series:          KXGOLDD: n 9 medN $52; KXWTI: n 18 medN $39; KXBRENTD: n 12 medN $25
+  NULL: n 2832, events 6; median N $29 (q10 $11, q90 $59); median RT12 7.9c; median booked -2.6c; median Kalshi entry fee 1.4c (x2 for a round trip, before spread)
+     by hours to close:  <1.5h: n 6 medN $211 RT12 52.3c; 1.5-3h: n 19 medN $110 RT12 27.3c; 3-6h: n 84 medN $63 RT12 17.1c; 6-12h: n 475 medN $40 RT12 10.6c; 12-30h: n 2248 medN $28 RT12 7.3c
+     by series:          KXGOLDD: n 1288 medN $42; KXWTI: n 728 medN $26; KXBRENTD: n 816 medN $25
+
+Capacity (cash-collateralised perps, no leverage: |q| x entry price locked in free cash; RISK.md "Perps"; stress cap per market 0.5% x pod capital / idio, per group 1.5% x capital / (shock+idio)):
+  median hedge notional per lot, 1.5-6 h to close, mid-zone: $65 (Kalshi premium per lot about $0.50)
+  slot $1250: at most  19.3 hedged lots by cash alone; unhedged survivable size (OVERREACT-821, 3-6 h q01 183 lots per $1000) =   229 lots; hedged lots are 8.4% of that
+  slot $2500: at most  38.5 hedged lots by cash alone; unhedged survivable size (OVERREACT-821, 3-6 h q01 183 lots per $1000) =   458 lots; hedged lots are 8.4% of that
+  slot $5000: at most  77.0 hedged lots by cash alone; unhedged survivable size (OVERREACT-821, 3-6 h q01 183 lots per $1000) =   915 lots; hedged lots are 8.4% of that
+  slot $10000: at most 154.0 hedged lots by cash alone; unhedged survivable size (OVERREACT-821, 3-6 h q01 183 lots per $1000) =  1830 lots; hedged lots are 8.4% of that
+  pod ($100k) gold/PRECIOUS (shock .07 + idio .03): group-stress cap -> max perp notional $15,000 -> 231 hedged lots; per-market cap 0.5% x 100k / idio .03 = $16,667 -> 257 lots
+  pod ($100k) WTI/Brent CRUDE (.12 + .03): group-stress cap -> max perp notional $10,000 -> 154 hedged lots; per-market cap 0.5% x 100k / idio .03 = $16,667 -> 257 lots
+
+=== PART 2  Replay: unhedged vs delta-hedged, frame resolution (outcomes) ===
+
+--- T0: candidates 15, entered 14, with an observed exit 12, censored {'gap/close': 2}; events 5, UTC days 2
+   U_gross (bid_exit - ask)                         mean   +12.42c  sd  13.28c  90% CI event-cluster [+6.00c, +20.00c] (k=5), day-cluster [+2.00c, +14.50c] (k=2)
+   U_net  (- Kalshi fees both ways)                 mean    +9.57c  sd  13.10c  90% CI event-cluster [+3.33c, +16.85c] (k=5), day-cluster [-0.65c, +11.61c] (k=2)
+   H_gross (+ perp P&L, spread crossed, no fees)    mean    +1.92c  sd   9.67c  90% CI event-cluster [-0.76c, +6.39c] (k=5), day-cluster [+0.75c, +2.15c] (k=2)
+   H_net  perp taker 12 bps + funding               mean   -14.48c  sd  11.78c  90% CI event-cluster [-21.31c, -9.80c] (k=5), day-cluster [-14.97c, -11.99c] (k=2)
+   H_net  perp 5 bps (bound, not fillable)          mean    -6.58c  sd   6.83c  90% CI event-cluster [-7.75c, -5.54c] (k=5), day-cluster [-6.67c, -6.11c] (k=2)
+   H_net  perp 2 bps (bound, not fillable)          mean    -3.19c  sd   7.97c  90% CI event-cluster [-5.09c, -0.48c] (k=5), day-cluster [-3.58c, -3.11c] (k=2)
+   hedge leg per lot: mid-to-mid P&L -9.19c, spread crossing -1.31c, taker fees -13.55c, funding -0.00c; median notional in+out $67; Kalshi fees both ways -2.85c
+   variance ratio Var(H_gross)/Var(U_gross) = 0.531  90% CI event-cluster [0.166, 0.927] (k=5), day-cluster [0.009, 0.736] (k=2)
+   ladder-implied delta (matched n=12): VR model-delta 0.531 vs ladder-delta 0.524; hedge notional model median $67 vs ladder $63
+   oracle regression of U_gross on the hedge mid P&L: slope -0.904 (-1.0 would be a perfect model delta), in-sample R^2 0.447
+   hedge fraction h (static, gross, no fees): h=0.25: Var ratio 0.767 / perp fees+spread 3.71c, h=0.5: Var ratio 0.611 / perp fees+spread 7.43c, h=0.75: Var ratio 0.533 / perp fees+spread 11.14c, h=1.0: Var ratio 0.531 / perp fees+spread 14.85c
+
+--- T1: candidates 39, entered 33, with an observed exit 28, censored {'gap/close': 5}; events 5, UTC days 3
+   U_gross (bid_exit - ask)                         mean    +7.64c  sd  11.24c  90% CI event-cluster [+3.58c, +15.16c] (k=5), day-cluster [+0.36c, +10.22c] (k=3)
+   U_net  (- Kalshi fees both ways)                 mean    +4.92c  sd  11.02c  90% CI event-cluster [+1.04c, +12.28c] (k=5), day-cluster [-2.23c, +7.44c] (k=3)
+   H_gross (+ perp P&L, spread crossed, no fees)    mean    +0.73c  sd   6.58c  90% CI event-cluster [-0.74c, +3.54c] (k=5), day-cluster [-0.97c, +1.15c] (k=3)
+   H_net  perp taker 12 bps + funding               mean   -12.22c  sd   8.30c  90% CI event-cluster [-15.96c, -10.20c] (k=5), day-cluster [-13.03c, -10.77c] (k=3)
+   H_net  perp 5 bps (bound, not fillable)          mean    -6.25c  sd   4.90c  90% CI event-cluster [-7.09c, -5.57c] (k=5), day-cluster [-6.73c, -6.00c] (k=3)
+   H_net  perp 2 bps (bound, not fillable)          mean    -3.69c  sd   5.53c  90% CI event-cluster [-4.78c, -2.01c] (k=5), day-cluster [-4.83c, -3.42c] (k=3)
+   hedge leg per lot: mid-to-mid P&L -5.90c, spread crossing -1.00c, taker fees -10.24c, funding -0.00c; median notional in+out $62; Kalshi fees both ways -2.72c
+   variance ratio Var(H_gross)/Var(U_gross) = 0.343  90% CI event-cluster [0.127, 0.728] (k=5), day-cluster [0.038, 0.527] (k=3)
+   ladder-implied delta (matched n=27): VR model-delta 0.381 vs ladder-delta 0.399; hedge notional model median $63 vs ladder $60
+   oracle regression of U_gross on the hedge mid P&L: slope -1.021 (-1.0 would be a perfect model delta), in-sample R^2 0.641
+   hedge fraction h (static, gross, no fees): h=0.25: Var ratio 0.712 / perp fees+spread 2.81c, h=0.5: Var ratio 0.506 / perp fees+spread 5.62c, h=0.75: Var ratio 0.383 / perp fees+spread 8.43c, h=1.0: Var ratio 0.343 / perp fees+spread 11.24c
+
+--- N1: candidates 2832, entered 2832, with an observed exit 2723, censored {'perp closed at exit': 47, 'gap/close': 62}; events 6, UTC days 3
+   U_gross (bid_exit - ask)                         mean    -1.49c  sd   8.25c  90% CI event-cluster [-1.71c, -1.32c] (k=6), day-cluster [-1.59c, -1.38c] (k=3)
+   U_net  (- Kalshi fees both ways)                 mean    -4.24c  sd   8.26c  90% CI event-cluster [-4.47c, -4.06c] (k=6), day-cluster [-4.33c, -4.13c] (k=3)
+   H_gross (+ perp P&L, spread crossed, no fees)    mean    -2.17c  sd   5.13c  90% CI event-cluster [-2.65c, -1.81c] (k=6), day-cluster [-2.32c, -1.92c] (k=3)
+   H_net  perp taker 12 bps + funding               mean   -12.89c  sd   7.40c  90% CI event-cluster [-14.05c, -11.39c] (k=6), day-cluster [-13.39c, -12.07c] (k=3)
+   H_net  perp 5 bps (bound, not fillable)          mean    -8.24c  sd   5.73c  90% CI event-cluster [-8.61c, -7.73c] (k=6), day-cluster [-8.53c, -7.75c] (k=3)
+   H_net  perp 2 bps (bound, not fillable)          mean    -6.25c  sd   5.33c  90% CI event-cluster [-6.54c, -5.97c] (k=6), day-cluster [-6.45c, -5.90c] (k=3)
+   hedge leg per lot: mid-to-mid P&L -0.00c, spread crossing -0.67c, taker fees -7.98c, funding -0.00c; median notional in+out $59; Kalshi fees both ways -2.75c
+   variance ratio Var(H_gross)/Var(U_gross) = 0.386  90% CI event-cluster [0.301, 0.470] (k=6), day-cluster [0.289, 0.452] (k=3)
+   ladder-implied delta (matched n=2714): VR model-delta 0.386 vs ladder-delta 0.205; hedge notional model median $59 vs ladder $51
+   oracle regression of U_gross on the hedge mid P&L: slope -0.726 (-1.0 would be a perfect model delta), in-sample R^2 0.725
+   hedge fraction h (static, gross, no fees): h=0.25: Var ratio 0.588 / perp fees+spread 2.16c, h=0.5: Var ratio 0.348 / perp fees+spread 4.32c, h=0.75: Var ratio 0.281 / perp fees+spread 6.49c, h=1.0: Var ratio 0.386 / perp fees+spread 8.65c
+
+--- N3: candidates 2832, entered 2832, with an observed exit 2540, censored {'gap/close': 242, 'perp closed at exit': 50}; events 6, UTC days 3
+   U_gross (bid_exit - ask)                         mean    -1.53c  sd  14.45c  90% CI event-cluster [-1.78c, -1.33c] (k=6), day-cluster [-1.59c, -1.44c] (k=3)
+   U_net  (- Kalshi fees both ways)                 mean    -4.18c  sd  14.45c  90% CI event-cluster [-4.44c, -3.99c] (k=6), day-cluster [-4.24c, -4.12c] (k=3)
+   H_gross (+ perp P&L, spread crossed, no fees)    mean    -2.17c  sd   7.38c  90% CI event-cluster [-2.67c, -1.82c] (k=6), day-cluster [-2.30c, -1.92c] (k=3)
+   H_net  perp taker 12 bps + funding               mean   -12.65c  sd   8.83c  90% CI event-cluster [-13.69c, -11.22c] (k=6), day-cluster [-13.05c, -11.90c] (k=3)
+   H_net  perp 5 bps (bound, not fillable)          mean    -8.09c  sd   7.71c  90% CI event-cluster [-8.43c, -7.57c] (k=6), day-cluster [-8.32c, -7.65c] (k=3)
+   H_net  perp 2 bps (bound, not fillable)          mean    -6.13c  sd   7.46c  90% CI event-cluster [-6.43c, -5.83c] (k=6), day-cluster [-6.30c, -5.82c] (k=3)
+   hedge leg per lot: mid-to-mid P&L +0.02c, spread crossing -0.66c, taker fees -7.82c, funding -0.01c; median notional in+out $59; Kalshi fees both ways -2.65c
+   variance ratio Var(H_gross)/Var(U_gross) = 0.261  90% CI event-cluster [0.188, 0.303] (k=6), day-cluster [0.183, 0.337] (k=3)
+   ladder-implied delta (matched n=2527): VR model-delta 0.261 vs ladder-delta 0.146; hedge notional model median $59 vs ladder $50
+   oracle regression of U_gross on the hedge mid P&L: slope -0.798 (-1.0 would be a perfect model delta), in-sample R^2 0.792
+   hedge fraction h (static, gross, no fees): h=0.25: Var ratio 0.582 / perp fees+spread 2.12c, h=0.5: Var ratio 0.319 / perp fees+spread 4.24c, h=0.75: Var ratio 0.212 / perp fees+spread 6.36c, h=1.0: Var ratio 0.261 / perp fees+spread 8.48c
+
+--- N1 (1 h hold, no trigger) variance ratio by time to close and by series (n, VR, mean U_net, mean H_net12):
+   1.5-3h  n   19 ev  2  VR 0.385  sd U 24.68c  sd H 15.31c  U_net -4.41c  H_net12 -26.97c
+   3-6h    n   84 ev  3  VR 0.562  sd U 17.32c  sd H 12.98c  U_net -4.27c  H_net12 -20.87c
+   6-12h   n  415 ev  5  VR 0.338  sd U 9.82c  sd H 5.71c  U_net -4.20c  H_net12 -14.77c
+   12-30h  n 2201 ev  6  VR 0.354  sd U 7.01c  sd H 4.17c  U_net -4.24c  H_net12 -12.08c
+   KXGOLDD  n 1258 ev  2  VR 0.300  sd U 8.11c  sd H 4.44c
+   KXWTI    n  689 ev  2  VR 0.431  sd U 8.37c  sd H 5.49c
+   KXBRENTD n  776 ev  2  VR 0.460  sd U 8.37c  sd H 5.68c
+   day 12-20  n  341  VR 0.753
+   day 12-21  n 1534  VR 0.412
+   day 12-22  n  848  VR 0.247
+
+--- T0 trades (exact 802 trigger, all observed exits):
+   12-21 01:03:30Z KXBRENTD K88 Y ask 0.47 booked +30.5c excess -0.061 tl 20.9h N $28 exit reverted bid 0.57 U_gross +10.00c perp -13.09c H_gross -3.09c H_net12 -13.22c
+   12-21 07:26:57Z KXWTI    K79.99 Y ask 0.68 booked +6.6c excess -0.045 tl 16.1h N $30 exit reverted bid 0.75 U_gross +7.00c perp -2.95c H_gross +4.05c H_net12 -5.94c
+   12-21 11:02:18Z KXGOLDD  K3638 Y ask 0.57 booked +6.5c excess -0.062 tl 11.0h N $69 exit reverted bid 0.63 U_gross +6.00c perp -5.10c H_gross +0.90c H_net12 -19.01c
+   12-21 15:07:01Z KXWTI    K81.99 N ask 0.61 booked +3.7c excess +0.073 tl  8.4h N $45 exit reverted bid 0.68 U_gross +7.00c perp -10.36c H_gross -3.36c H_net12 -17.25c
+   12-21 15:07:01Z KXWTI    K82.49 N ask 0.81 booked +5.7c excess +0.049 tl  8.4h N $25 exit reverted bid 0.86 U_gross +5.00c perp -5.75c H_gross -0.75c H_net12 -8.62c
+   12-21 16:39:40Z KXBRENTD K88 Y ask 0.48 booked +34.8c excess -0.148 tl  5.3h N $37 exit reverted bid 0.81 U_gross +33.00c perp -20.43c H_gross +12.57c H_net12 +0.85c
+   12-21 16:39:40Z KXBRENTD K88.5 Y ask 0.21 booked +33.3c excess -0.059 tl  5.3h N $61 exit reverted bid 0.41 U_gross +20.00c perp -33.94c H_gross -13.94c H_net12 -31.57c
+   12-21 16:39:40Z KXBRENTD K87 Y ask 0.74 booked +12.8c excess -0.044 tl 29.3h N $13 exit reverted bid 0.82 U_gross +8.00c perp -7.25c H_gross +0.75c H_net12 -4.79c
+   12-21 16:39:40Z KXBRENTD K87.5 Y ask 0.63 booked +14.3c excess -0.050 tl 29.3h N $19 exit reverted bid 0.72 U_gross +9.00c perp -10.57c H_gross -1.57c H_net12 -9.23c
+   12-21 21:16:06Z KXGOLDD  K3618 N ask 0.28 booked +10.0c excess +0.193 tl  0.7h N $267 exit reverted bid 0.68 U_gross +40.00c perp -14.00c H_gross +26.00c H_net12 -40.99c
+   12-22 00:21:13Z KXBRENTD K90 Y ask 0.21 booked +5.3c excess -0.088 tl 21.6h N $26 exit horizon  bid 0.11 U_gross -10.00c perp +9.62c H_gross -0.38c H_net12 -8.48c
+   12-22 09:02:22Z KXGOLDD  K3600 N ask 0.44 booked +7.8c excess +0.060 tl 13.0h N $58 exit reverted bid 0.58 U_gross +14.00c perp -12.12c H_gross +1.88c H_net12 -15.51c
+
+=== VERDICT vs pre-registered bars ===
+Bar A (T0): median RT12/booked 1.18x, share <= 0.5x 33.3% -> FAIL
+Bar A (T1): median RT12/booked 1.18x, share <= 0.5x 20.5% -> FAIL
+Bar B (N1): VR 0.386, 90% event-cluster upper 0.470 -> PASS
+Bar C (T0): n 12, clusters 5, H_net12 mean -14.48c, 90% lower -21.31c, U_net mean +9.57c -> FAIL
+   power (T0): sd of per-lot P&L unhedged 13.3c hedged 9.7c; minimum detectable mean (2.92 sd/sqrt(n)): unhedged 11.2c, hedged 8.2c with n=12 (iid); with 5 clusters as the effective n: unhedged 17.3c, hedged 12.6c
+Bar C (T1): n 28, clusters 5, H_net12 mean -12.22c, 90% lower -15.96c, U_net mean +4.92c -> FAIL
+   power (T1): sd of per-lot P&L unhedged 11.2c hedged 6.6c; minimum detectable mean (2.92 sd/sqrt(n)): unhedged 6.2c, hedged 3.6c with n=28 (iid); with 5 clusters as the effective n: unhedged 14.7c, hedged 8.6c
+
+=== PART 3  Decomposition of the unhedged trigger P&L (exploratory, after seeing Part 2) ===
+--- T0: n 12 trades, 8 distinct (series, frame) episodes, 5 ladder events
+   unhedged gross +12.42c; of which the underlying move after entry (-hedge mid P&L) = +9.19c (74%), remainder (ladder mid moving against the perp) +3.23c
+   perp move INTO the entry frame in the ladder-jump direction: mean +17.9 bps; AFTER entry in the jump direction: mean -23.5 bps (negative = the perp itself reverses)
+   after-entry perp move, 90% event-cluster CI [-35.0, -12.6] bps (k=5); the perp round-trip taker fee is 24 bps, so this is 0.98 of it
+   episode means: U_gross +11.31c (sd 14.1c, n 8), H_gross +3.34c (sd 9.4c); positive U episodes 7/8, positive H episodes 4/8
+   leaving out the sub-1h gold trade (the P8-03-type entry): n 11, U_net +7.07c, H_gross -0.27c, H_net12 -12.07c
+   exits: {'reverted': 11, 'horizon': 1}; entries dropped for censoring 2 (rung gap or close before an exit frame: unobserved outcomes, could be losers)
+--- T1: n 28 trades, 18 distinct (series, frame) episodes, 5 ladder events
+   unhedged gross +7.64c; of which the underlying move after entry (-hedge mid P&L) = +5.90c (77%), remainder (ladder mid moving against the perp) +1.74c
+   perp move INTO the entry frame in the ladder-jump direction: mean +14.5 bps; AFTER entry in the jump direction: mean -14.5 bps (negative = the perp itself reverses)
+   after-entry perp move, 90% event-cluster CI [-26.9, -9.0] bps (k=5); the perp round-trip taker fee is 24 bps, so this is 0.60 of it
+   episode means: U_gross +6.19c (sd 11.4c, n 18), H_gross +1.18c (sd 6.7c); positive U episodes 14/18, positive H episodes 8/18
+   leaving out the sub-1h gold trade (the P8-03-type entry): n 27, U_net +3.73c, H_gross -0.20c, H_net12 -11.16c
+   exits: {'stop': 1, 'reverted': 24, 'horizon': 3}; entries dropped for censoring 5 (rung gap or close before an exit frame: unobserved outcomes, could be losers)
+Recording artefact check: the ladder book and the perp quote in one snapshot are fetched separately (no per-market timestamps in data/snaps); a perp read that is stale or early by seconds in an 0.1-1% move produces exactly this kind of next-frame "catch-up". It cannot be separated here.

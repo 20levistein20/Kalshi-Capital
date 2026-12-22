@@ -1,0 +1,65 @@
+SPREADMR-206 PRE-REGISTRATION (written before any strategy outcome was computed)
+Author: Researcher, bandit arm spreadmr, desk P2.   Registered: see `date -u` line appended below by the shell at write time.
+
+WHAT HAS BEEN SEEN BEFORE THIS FILE (disclosure): the notes of SPREADMR-205 / RATIOMR-603 / CRACK-205 (their results for Pt/Pd, Au/Pt,
+Cu/Al and the 36-pair Engle-Granger t table in spreadmr-205-family.out.txt), pods P2/P6/P7 NOTES, LESSONS.md. I also looked at data-quality
+facts (hours present per perp, flat candles, largest hourly moves, tape spreads and mid-ref premia). I computed NO strategy return,
+hedged-spread statistic, lead-lag correlation or P&L of any cell below. All 36+1 pairs are run; none is selected by the 205 table.
+
+DATA (read-only): data/cache/perp_candles.json hourly closes; data/meta/perp_tape.json (24 h, 2-min) for spreads and mid-ref premia.
+Universe U9 = WTI, BRENT, HH, GOLD, SILVER, PLATINUM, PALLADIUM, COPPER, ALUMINUM -> 36 unordered pairs on ONE master grid
+(timestamps where all nine have a close, Mon-Fri UTC only; expected ~472 rows, 11-23 .. 12-22 00:00). Pair #37 = RBOB/DIESEL on its own
+weekday grid (~173 rows from 12-10): descriptive only (about 7 trading days), counted in N but outside the max-T family. RBOB/DIESEL versus
+crude (cracks) are NOT rerun (CRACK-202..205).
+Bad-print rule (each leg, own series): row t is removed if |r_t| >= 8 x (1.4826 MAD of 1-h returns) AND the next row's return has the opposite
+sign with |r_{t+1}| >= 0.5 |r_t|. The removed rows are printed.
+
+COSTS (config/fund.json perps.fees.taker_bps = 12; engine/perps.py fills takers only at the displayed bid/ask; the broker has no perp maker):
+net = gross - [24 bps + wA*sA + wB*sB] per gross notional, wA = 1/(1+beta), wB = beta/(1+beta), s = full median open-book spread from the tape
+(24 bps = 12 bps x entry and exit; the spread is crossed once per round trip in total). Stress = tape p90 spread. Funding NOT in the P&L; a bound
+from the engine's own rule on the tape mid-ref premia is printed.
+Timing: decision at the close of row i (known at ts_i + 1 h); fill lag L = 1 row (primary; L = 0 is a sensitivity). No entry with decision time
+Fri >= 16:00 UTC; forced exit when decision time Fri >= 20:00 UTC; fills need the next row within 2 h else the signal is skipped. First exit check is
+the row after the entry fill. Open trades at the end are excluded from statistics and counted.
+
+PRIMARY METHODS (3), each walk-forward by construction (state at row i uses rows <= i only; first decision row 96 of the grid):
+ M1 Kalman dynamic hedge: state [alpha, beta] random walk on x = ln(B) - mean(first 96 rows); warm-up OLS on rows 0..95; per-row state noise
+    sd = (1.0 x sigma0)/sqrt(115) for alpha and (0.10 x |beta0|)/sqrt(115) for beta (i.e. 1 sigma0 and 10% of beta per trading week);
+    Ve = EWMA of squared innovations (half-life 96 rows); z = innovation / sqrt(x'P x + Ve). Entry |z| >= 2.0 (and < 5), beta_pred in [0.2, 5];
+    frozen at entry: beta, predicted level, sqrt(S). Exit when side*z_frozen >= -0.4, stop at 4.5 against, time stop 24 h elapsed, Friday flat.
+ M2 Rolling-cointegration regime filter: window = last 120 rows (min 96), OLS hedge re-fitted every row, AR(1) t-statistic of the window's
+    residual must be <= -2.5 (pair cointegrated NOW), z = residual / window sd, entry |z| >= 2.0, same frozen exits as M1.
+ M3 One-day trend continuation on the ratio (no mean, no hedge fit, beta = 1): c = ln(A/B)_i - ln(A/B)_{i-23}; sd_c = sd of all earlier 23-row
+    changes; enter in the direction of c when |c| >= 1.0 sd_c; hold 23 rows (one trading day), no overlap, Friday flat.
+SENSITIVITIES (reported, counted in N, do not drive the pass bar): M1 fast Kalman (3x state noise), M2 window 168, M3 lookback 69 rows, and
+L = 0 for each method.  N = 37 pairs x (3 primary + 3 alt + 3 L0) = 333, plus 9 pooled cells = 342 cells examined (this is the N for Bonferroni
+and for the Deflated Sharpe). The primary family for the max-T test is 36 pairs x 3 methods + 3 pooled = 111 cells (pair 37 excluded).
+POOLED cells: equal-weight mean over all trades of all 36 pairs of a method, cluster = UTC date of entry fill.
+
+DIAGNOSTIC D1 (not a trading cell; 72 ordered pairs, own max-T): corr(r_A,t , r_B,t+1) of consecutive hourly returns on the master grid,
+reported with the sign-flip family p, and the mean gross of sign(r_A,t) * r_B,t+1 over bars with |r_A,t| >= 1 sd against the single-leg wall.
+
+INFERENCE (pair cells): mean net per round trip, bootstrap over EPISODE clusters (a new episode starts when entry is > 24 h after the previous
+exit), 4000 draws, 95% interval and one-sided 5% lower bound (LB5); day-cluster interval also printed. Independent episodes counted.
+Family-wise null: common-sign wild bootstrap of the row-return vectors of the nine perps (keeps cross-section covariance, destroys cointegration,
+trend and lead-lag), the SAME pipeline for all 111 cells in every draw, statistic per cell = t = mean net / (sd/sqrt n) (cells with n < 5 excluded);
+FWER p of the best observed cell = P(max over cells of simulated t >= observed max). B = 200 draws, seed 2061.
+Deflated Sharpe: daily net P&L series of a cell (sum of closes per UTC day over the evaluation days), N = 342, V = cross-cell variance of the daily
+Sharpe ratios, Bailey-Lopez de Prado formula; reported for the five cells with the highest LB5.
+
+PASS BAR (seat a bot / call it an edge): a cell passes only if ALL hold:
+ (P1) >= 10 closed round trips and >= 8 independent episodes (pooled cells: >= 10 day-clusters);
+ (P2) mean net > 0 and LB5 > 0 after taker fee + median tape spread, L = 1;
+ (P3) mean net > 0 in BOTH calendar halves of the evaluation window (split at the midpoint of the first-decision..last-row calendar);
+ (P4) family-wise max-T p <= 0.10 over the 111 primary cells.
+LEAD (status open, forward test): P1, P2 and P3 hold but P4 fails -> a frozen-parameter forward test on rows timestamped after 2026-12-22 00:00 UTC.
+NULL (status rejected): no cell meets P1+P2+P3. Cells with fewer than 10 trades or 8 episodes can never pass; they are reported as UNPOWERED.
+POWER: per-trade net sd, trade/episode rate, trades needed for one-sided 5% / 80% power to detect +20 bps net per round trip (plausible: about
+70% of the 28 bps cost wall), minimum detectable effect at the observed n; the re-test date is derived from the observed rate.
+Registered at 2026-12-22 12:34:54 UTC
+
+ADDENDUM (still before any outcome was computed): pair orientation (A regressed on B, M1/M2) is fixed by the order GOLD, SILVER, PLATINUM, PALLADIUM,
+COPPER, ALUMINUM, WTI, BRENT, HH with A = the earlier name of each pair; RBOB/DIESEL: A = RBOB. M3 sign is orientation-free. Funding bound = engine rule
+(engine/perps.py funding_rate: premium of mid over ref, zero inside 1 bp, per 8 h instant at 00/08/16 ET) applied to the tape median premia, times the
+instants a trade crosses; shown as a sensitivity only.
+Addendum at 2026-12-22 12:35:35 UTC

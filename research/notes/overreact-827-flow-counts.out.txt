@@ -1,0 +1,84 @@
+frames 119  12-19 23:36Z .. 12-22 12:07Z   steps 119
+frame market keys: ['cat', 'cce', 'close', 'event', 'exp', 'fee', 'id', 'last', 'mx', 'na', 'nb', 'oi', 'open', 'series', 'status', 'strike', 'tick', 'title', 'und', 'vol', 'vol24', 'ya', 'yas', 'yb', 'ybs']
+step keys: ['books', 'trades', 'ts']  trade keys: ['n', 'side', 't', 'ts', 'yp']
+prints (unique keys, within-step multiplicity kept) 9220  contracts 750,709
+print ts - tick ts (s): p1=-1592 p50=-197 p99=65   share after tick start 0.116
+side counts {'no': 3878, 'yes': 5342}
+print size (contracts): p10=0.1 p25=1.0 p50=7.5 p75=37.5 p90=187.2 p95=500.0 p99=1028.0 max=7375
+
+FUNNEL
+  rung-frames (six ladders, all frames)                                   13316
+  recorded at i-1 and i (prints fetched over the whole window)             3725
+  dropped: hours to settle outside 1-24 at i                                566
+  dropped: mid outside 0.20-0.80 at i                                      1592
+  dropped: no two-sided book at i                                           337
+  ELIGIBLE rung-frames                                                      969
+  dropped: spread > 4c at i                                                  22
+  dropped: rung absent at i+1                                               102
+  dropped: next frame not 20-40 min later                                    51
+  dropped: window i-1..i not 20-40 min                                       26
+  dropped: no two-sided book at i+1                                          60
+
+eligible rung-frames 969; by series {'KXWTI': 168, 'KXGOLDD': 263, 'KXSILVERD': 96, 'KXBRENTD': 246, 'KXCOPPERD': 143, 'KXNATGASD': 53}
+by UTC day {'12-20': 63, '12-21': 636, '12-22': 270}
+with >=1 print in window: 289  (29.8%)
+
+COVERAGE: print contracts in window vs delta of cumulative `vol` between frames (same rung)
+  rung-frames with a vol delta 969; total delta vol 100,626; total printed 26,315; pooled coverage 0.262
+  delta vol negative: 0   zero: 426   zero delta with prints: 1
+  per rung-frame coverage printed/deltaVol (deltaVol>0): p10=0.00 p25=0.00 p50=0.01 p75=0.72 p90=1.00
+  deltaVol in [0,1): n=  31 pooled coverage 0.632  median per-frame 1.00
+  deltaVol in [1,10): n= 123 pooled coverage 0.547  median per-frame 0.00
+  deltaVol in [10,50): n= 132 pooled coverage 0.336  median per-frame 0.00
+  deltaVol in [50,200): n= 126 pooled coverage 0.305  median per-frame 0.03
+  deltaVol in [200,1000000000.0): n= 131 pooled coverage 0.250  median per-frame 0.07
+  pooled coverage by series: KXWTI 0.23 (dVol 16,976) KXGOLDD 0.20 (dVol 58,620) KXSILVERD 0.05 (dVol 3,555) KXBRENTD 0.57 (dVol 15,547) KXCOPPERD 0.80 (dVol 1,873) KXNATGASD 0.07 (dVol 4,056)
+  pooled coverage by day: 12-20 0.11 (dVol 5,914) 12-21 0.27 (dVol 80,580) 12-22 0.29 (dVol 14,132)
+
+SIGNED FLOW F (contracts, +yes aggressor) in eligible rung-frames with a print
+  |F|: p25=2 p50=10 p75=56 p90=169 p95=305 max=1008
+  |F|>=  10: rung-frames  147 (yes-flow 96, no-flow 51)  days 3 events 10 (event,frame) 96  coverage>=50%: 83  by day {'12-20': 6, '12-21': 106, '12-22': 35}
+  |F|>=  25: rung-frames  107 (yes-flow 72, no-flow 35)  days 3 events 10 (event,frame) 74  coverage>=50%: 69  by day {'12-20': 5, '12-21': 81, '12-22': 21}
+  |F|>=  50: rung-frames   74 (yes-flow 48, no-flow 26)  days 3 events 10 (event,frame) 57  coverage>=50%: 54  by day {'12-20': 1, '12-21': 56, '12-22': 17}
+  |F|>= 100: rung-frames   50 (yes-flow 37, no-flow 13)  days 2 events 9 (event,frame) 39  coverage>=50%: 37  by day {'12-21': 37, '12-22': 13}
+  |F|>= 200: rung-frames   25 (yes-flow 20, no-flow 5)  days 2 events 5 (event,frame) 18  coverage>=50%: 20  by day {'12-21': 19, '12-22': 6}
+LARGE single print (largest print in window, contracts)
+  largest print >=   50: rung-frames   65  days 3 events 9 (event,frame) 48   by series {'KXGOLDD': 21, 'KXWTI': 14, 'KXBRENTD': 24, 'KXCOPPERD': 4, 'KXNATGASD': 2}
+  largest print >=  100: rung-frames   43  days 2 events 8 (event,frame) 34   by series {'KXGOLDD': 14, 'KXWTI': 6, 'KXBRENTD': 20, 'KXCOPPERD': 2, 'KXNATGASD': 1}
+  largest print >=  200: rung-frames   20  days 2 events 4 (event,frame) 15   by series {'KXBRENTD': 12, 'KXGOLDD': 7, 'KXCOPPERD': 1}
+  largest print >=  500: rung-frames    6  days 1 events 3 (event,frame) 6   by series {'KXBRENTD': 2, 'KXGOLDD': 3, 'KXCOPPERD': 1}
+
+SPREAD/FEE for eligible rung-frames with |F|>=50 (no outcome): median half-spread 0.50c  mean fee@100lots 1.51c
+NOTE: one trading day = one set of daily-ladder events per series; rung-frames within it are not independent.
+
+==== PART 2: tape completeness against cumulative volume (all recorded rungs of the six ladders, all hours) ====
+share of rung-frames (dVol>0.5, recorded at i-1 and i, 20-40 min apart) whose printed volume reconciles, by clock shift d of the window:
+  d= -60s: 231/1339 = 0.173
+  d=   0s: 260/1339 = 0.194
+  d=  30s: 243/1339 = 0.181
+  d=  60s: 228/1339 = 0.170
+  d= 120s: 221/1339 = 0.165
+eligible rung-frames: complete 547 of 969; of those with dVol>0.5: complete 102 of 524
+dVol>0.5 and zero printed contracts: 247 rung-frames; dVol>0.5 and 0<printed<dVol: 172; printed>dVol: 3
+per-frame share complete (frames with >=3 eligible active rungs): 12-20 19:56Z:0/4 12-20 22:29Z:2/7 12-20 22:59Z:3/6 12-20 23:30Z:2/12 12-21 00:01Z:5/11 12-21 00:32Z:5/13 12-21 02:20Z:0/11 12-21 02:51Z:0/8 12-21 03:22Z:0/7 12-21 03:53Z:1/10 12-21 04:24Z:3/8 12-21 04:54Z:2/10 12-21 05:24Z:0/7 12-21 05:55Z:0/15 12-21 06:25Z:1/9 12-21 06:57Z:2/8 12-21 07:26Z:1/9 12-21 07:57Z:1/9 12-21 08:28Z:2/13 12-21 08:59Z:3/10 12-21 09:30Z:0/8 12-21 10:00Z:1/9 12-21 10:31Z:0/10 12-21 11:02Z:2/10 12-21 11:32Z:1/12 12-21 12:03Z:2/7 12-21 12:34Z:1/13 12-21 13:05Z:2/14 12-21 13:35Z:0/9 12-21 14:05Z:2/8 12-21 14:36Z:1/8 12-21 15:07Z:6/10 12-21 15:37Z:4/9 12-21 16:08Z:0/10 12-21 16:39Z:0/11 12-21 17:10Z:1/10 12-21 17:40Z:2/8 12-21 18:11Z:0/6 12-21 18:42Z:2/5 12-21 19:12Z:1/8 12-21 19:43Z:1/6 12-21 20:14Z:0/6 12-21 20:44Z:0/6 12-21 22:17Z:3/3 12-22 00:52Z:2/4 12-22 01:23Z:4/5 12-22 01:54Z:1/4 12-22 02:24Z:2/4 12-22 02:55Z:1/4 12-22 03:26Z:0/3 12-22 03:56Z:1/6 12-22 04:26Z:0/3 12-22 04:57Z:3/4 12-22 05:27Z:0/3 12-22 05:58Z:3/7 12-22 06:29Z:1/4 12-22 06:59Z:1/5 12-22 07:30Z:0/6 12-22 08:02Z:1/5 12-22 08:32Z:2/8 12-22 09:02Z:6/11 12-22 09:32Z:3/7 12-22 10:04Z:3/7 12-22 10:35Z:0/8 12-22 11:05Z:1/5 12-22 11:36Z:0/6
+
+COMPLETE-TAPE cells (counts only; complete = reconciles with dVol):
+  |F|>=  10: rung-frames  50 (yes 37, no 13) days ['12-20', '12-21', '12-22'] events 9 (event,frame) 37 by series {'KXGOLDD': 11, 'KXSILVERD': 2, 'KXBRENTD': 30, 'KXWTI': 5, 'KXCOPPERD': 2}
+  |F|>=  25: rung-frames  41 (yes 32, no 9) days ['12-20', '12-21', '12-22'] events 9 (event,frame) 30 by series {'KXGOLDD': 9, 'KXSILVERD': 1, 'KXBRENTD': 24, 'KXWTI': 5, 'KXCOPPERD': 2}
+  |F|>=  50: rung-frames  33 (yes 24, no 9) days ['12-20', '12-21', '12-22'] events 9 (event,frame) 25 by series {'KXSILVERD': 1, 'KXWTI': 4, 'KXGOLDD': 5, 'KXBRENTD': 21, 'KXCOPPERD': 2}
+  |F|>= 100: rung-frames  24 (yes 18, no 6) days ['12-21', '12-22'] events 5 (event,frame) 17 by series {'KXGOLDD': 5, 'KXBRENTD': 18, 'KXCOPPERD': 1}
+  largest print >=   50: rung-frames  27 days ['12-21', '12-22'] events 7 (event,frame) 20
+  largest print >=  100: rung-frames  19 days ['12-21', '12-22'] events 4 (event,frame) 13
+  complete with >=1 print, any size: 114 rung-frames; V median 8.0; one-sided share (|F|=V) 0.85
+frame `last` equals the price of the last print in the window: 230/289
+
+CONNECTOR (public, checked 2026-12-22 in this session; see overreact-827-flow.md): get_market and get_market_orderbook return the same summary fields as the frames; no trade list; see the note.
+
+==== PART 3: proxy flow sign from the frame fields (last vs touch, dVol), all rungs of the six ladders ====
+  rung-frames, 20-40 min frames either side                               13081
+  two-sided, spread<=4c, mid .2-.8, 1-24h, rung in i-1,i,i+1               2334
+  ... and dVol since i-1 >= 20 contracts                                    521
+  ... and last at/through the touch (proxy sign +-1)                        486
+proxy rung-frames 486: by day {'12-20': 33, '12-21': 307, '12-22': 146}; events 12; (event,frame) 221; by series {'KXWTI': 104, 'KXGOLDD': 211, 'KXSILVERD': 75, 'KXBRENTD': 47, 'KXNATGASD': 41, 'KXCOPPERD': 8}; yes-sign share 0.52
+proxy sign vs aggressor side of the LAST print in the window: any tape 116/188; complete tape 31/41
+proxy sign vs sign of the window net flow F (any tape, F != 0): 103/175
