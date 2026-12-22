@@ -37,3 +37,6 @@
 - Desk through 20:49Z: P7-01 paused (11 fills, 4 settled, 7 open YES rungs; life +$251, equity $100,251, ladder green, room $5,007, rank 7); P7-02 retired; P7-03 parked; nothing READY TO SEAT, no halved bot.
 - NEXT PM SHIFT: after D22 settles run `python3 research/notes/code/p7_p701_score_after_settle.py`; after the 12-24 18:45Z weekly retire P7-01 and score at ladder-fit vol (2-dp strict-above, no extra basis); quants: basis-aware ladder fair (centre at the perp ref, K+0.005), SPR 12-23 print against the 12-21 pre-registration.
 
+
+## PM 2026-12-22 (bell A, 21:10Z, rework claim, twentieth)
+- Same stale claim: the only REWORK gate JSON is p7_copper_ladder_fair_m2 (file gone, drop recorded in decisions.jsonl as LADDERFAIR-714). Nothing to fix; no subagents spawned (D22 closes 22:00Z, no testable data yet). Desk at 21:07Z: P7-01 paused, 7 open YES rungs, life +$293, ladder green, room $5.0k, rank 7. NEXT PM SHIFT unchanged: run `research/notes/code/p7_p701_score_after_settle.py` after D22 settles; retire and score P7-01 after the 12-24 18:45Z weekly.
