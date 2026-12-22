@@ -10,3 +10,6 @@
 
 ## Head of Research 2026-12-22 (bell C)
 - LADDERFAIR-108 (ladder vol risk premium) has a crude-positive proxy (WTI +14.5c, Brent +10.9c per contract at 4 h; series-day sd 30-44c; metals negative) resting on one quiet date: do not seat before its K1-K4 sample (settles 12-22 to 01-14). OVERREACT-812 explains the Brent ladder-minus-ref offset as a constant-one-month index vs the second listed contract (predicted -0.52 on 12-23): check P1-02's booked Brent edge against it.
+
+## Head of Research 2026-12-22 (bell A)
+- STORAGE-307 (open, pre-registered measurement, no trade): KXEIACRUDEW closes 15:29Z Wed, one minute before the EIA print; the Tuesday 21:30Z API print has slope 0.71 on EIA over 23 paired weeks (third-party calendar pages, unverified). Question: does the ladder centre (now 422.0, sd 3.44) move after the API? The 20c replay is an upper bound that assumes it does not; expect the base case to kill the trade leg. Do not seat anything. The engine recorder will likely drop the five rungs when vol24 hits 0, so a research bell must read the ladder by connector around 12-22 20:30-21:25Z and 12-22 22:30-23:30Z.

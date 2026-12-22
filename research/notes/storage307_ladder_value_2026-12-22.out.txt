@@ -1,0 +1,75 @@
+(a) normal fit to rung mids: centre 422.00 sd 3.44 rms err 0.64c ; last level 422.5 (Dec 11) -> implied change -0.50
+    total open interest on all 12 rungs: 109.59 contracts; touch ask sizes 860-16489, bid sizes 5-16328
+    spreads (c): {417: 1, 418: 1, 419: 1, 420: 2, 421: 4, 422: 5, 423: 2, 424: 1, 425: 2, 426: 1, 427: 1, 428: 1}
+
+(b) replay: n=23 weeks; |API| >= 3 in 10 weeks
+   model-edge threshold 3c: rung-trades 202 in 21 weeks, realised net +17.5c/contract avg (sum +35.27 per 1 contract each)
+   model-edge threshold 5c: rung-trades 189 in 20 weeks, realised net +18.3c/contract avg (sum +34.59 per 1 contract each)
+   model-edge threshold 8c: rung-trades 158 in 19 weeks, realised net +22.6c/contract avg (sum +35.69 per 1 contract each)
+   weekly detail at 5c (week idx, API, EIA, rungs, avg net):
+      0 -6.07 -3.77 11 +0.302
+      2 2.6 2.01 9 +0.239
+      3 3.3 -7.17 11 -0.516
+      4 2.69 2.48 9 +0.239
+      5 9.07 17.42 11 +0.484
+      6 4.2 0.1 10 +0.026
+      7 -2.6 -4.45 9 +0.461
+      9 7.14 -0.64 11 -0.062
+      10 1.79 2.97 8 +0.247
+      11 1.02 0.92 6 -0.107
+      12 -2.09 -3.19 9 +0.350
+      13 -11.1 -8.56 11 +0.484
+      14 -4.93 -3.06 10 +0.326
+      15 -2.031 -1.89 8 +0.122
+      16 -5.267 -0.86 11 +0.029
+      17 9.0 4.66 11 +0.393
+      18 5.3 3.38 11 +0.302
+      20 -1.191 3.29 7 -0.326
+      21 2.231 2.36 9 +0.239
+      22 -1.432 -2.07 7 +0.246
+   week-level mean +0.174 sd 0.265 n=20 -> se 0.059 (the unit of inference is the week, not the rung)
+
+(b2) calibrated-stale counterfactual (ladder = N(0, LOO unconditional sd), ignores API): isolates the API information
+   threshold 3c: rung-trades 215 in 23 weeks, net +20.3c/ct ; week-level mean +0.201 se 0.053
+   threshold 5c: rung-trades 201 in 23 weeks, net +21.0c/ct ; week-level mean +0.201 se 0.054
+   threshold 8c: rung-trades 177 in 20 weeks, net +22.0c/ct ; week-level mean +0.219 se 0.061
+   weekly detail (idx, API, EIA, rungs, avg net):
+      0 -6.07 -3.77 11 +0.299
+      1 -0.4 3.0 4 -0.014
+      2 2.6 2.01 9 +0.301
+      3 3.3 -7.17 10 -0.554
+      4 2.69 2.48 10 +0.247
+      5 9.07 17.42 11 +0.483
+      6 4.2 0.1 11 +0.026
+      7 -2.6 -4.45 9 +0.412
+      8 -0.3 -0.39 3 +0.207
+      9 7.14 -0.64 11 -0.065
+      10 1.79 2.97 8 +0.376
+      11 1.02 0.92 6 +0.305
+      12 -2.09 -3.19 8 +0.376
+      13 -11.1 -8.56 11 +0.481
+      14 -4.93 -3.06 11 +0.299
+      15 -2.031 -1.89 8 +0.251
+      16 -5.267 -0.86 11 +0.026
+      17 9.0 4.66 11 +0.390
+      18 5.3 3.38 11 +0.299
+      19 0.126 1.11 5 +0.196
+      20 -1.191 3.29 6 -0.363
+      21 2.231 2.36 9 +0.301
+      22 -1.432 -2.07 7 +0.340
+   control lam=0 under calibrated-stale: rung-trades 0 (model == ladder, so trades only where LOO sd differs)
+   width-only control (lam=0, ladder sd 3.40): rung-trades 172 net -1.3c/ct
+   control lam=0 (model = stale ladder itself, sd 3.83->LOO): rung-trades 172
+   stale-ladder sd 3.0: trades 178 weeks 23 net +19.2c/ct
+   stale-ladder sd 4.0: trades 198 weeks 20 net +18.6c/ct
+   stale-ladder sd 4.5: trades 200 weeks 20 net +19.8c/ct
+
+(c) fee arithmetic (engine/fees.fee, taker, 100 lots):  {0.1: 0.63, 0.3: 1.47, 0.5: 1.75, 0.7: 1.47, 0.9: 0.63} $ per 100 contracts
+
+(d) worked example vs the 07:17Z ladder, stale case; fair centre 422.5 + 0.5*A, sd 3.83; best rung by (fair - ask - fee) at 100 lots
+   API  -8.0: fair centre 418.50 vs ladder 422.00 -> best NO on >419 at 0.19 (displayed size 931), model P(>K)=0.448, net edge +35.1c/ct after fee
+   API  -6.0: fair centre 419.50 vs ladder 422.00 -> best NO on >420 at 0.29 (displayed size 1276), model P(>K)=0.448, net edge +24.7c/ct after fee
+   API  -4.0: fair centre 420.50 vs ladder 422.00 -> best NO on >419 at 0.19 (displayed size 931), model P(>K)=0.652, net edge +14.7c/ct after fee
+   API  +4.0: fair centre 424.50 vs ladder 422.00 -> best YES on >424 at 0.29 (displayed size 5000), model P(>K)=0.552, net edge +24.7c/ct after fee
+   API  +6.0: fair centre 425.50 vs ladder 422.00 -> best YES on >424 at 0.29 (displayed size 5000), model P(>K)=0.652, net edge +34.8c/ct after fee
+   API  +8.0: fair centre 426.50 vs ladder 422.00 -> best YES on >424 at 0.29 (displayed size 5000), model P(>K)=0.743, net edge +43.9c/ct after fee
