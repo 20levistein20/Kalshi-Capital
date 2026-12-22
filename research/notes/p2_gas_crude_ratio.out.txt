@@ -1,0 +1,346 @@
+
+====================================================================================================
+0. DATA AND CONVENTIONS
+====================================================================================================
+candle file fetched (ts): Tue 12-22 00:21 | errors: {}
+  KXHHGASFUTURE: 488 hourly candles Mon 11-23 00:00 -> Tue 12-22 00:00, contract size 0.1, o=h=l=c candles: 1, zero-volume: 0
+  KXWTIFUTURE: 474 hourly candles Mon 11-23 00:00 -> Tue 12-22 00:00, contract size 0.01, o=h=l=c candles: 1, zero-volume: 0
+  KXBRENTFUTURE: 472 hourly candles Mon 11-23 00:00 -> Tue 12-22 00:00, contract size 0.01, o=h=l=c candles: 2, zero-volume: 0
+joint HH+WTI bars: 472  (Mon 11-23 00:00 -> Tue 12-22 00:00); consecutive 1-h steps: 446; steps spanning a closed period: 25
+gap types (weekday of last bar, hour of last bar end-UTC, gap hours): count
+   dow 0 hour 22 gap 2 h: 5
+   dow 1 hour 22 gap 2 h: 4
+   dow 2 hour 22 gap 2 h: 4
+   dow 3 hour 08 gap 3 h: 4
+   dow 3 hour 20 gap 4 h: 1
+   dow 3 hour 22 gap 2 h: 3
+   dow 4 hour 20 gap 52 h: 1
+   dow 4 hour 22 gap 50 h: 3
+s = ln(HH_px/WTI_px): mean -0.8454  sd 0.0588  min -0.9459  max -0.7014
+energy-equivalent ratio WTI/(HH*5.8): first 3.984  last 4.388  min 3.477  max 4.440  (last HH $3.214/MMBtu, WTI $81.80/bbl)
+check: ln(ER) + s is constant -> 5.55e-16 (range)
+closed-period steps (weekend, nightly crude break, Thursday hole): n 25, sd of those steps 100 bps vs sd of 1-h open steps 81 bps
+1-h log-return sd (bps): HH 73.9  WTI 45.3  s 80.7; corr(HH,WTI) 0.148
+largest |1-h step of s| (bps): ts | ds | HH ret | WTI ret
+   Wed 11-25 14:00 |    -381 |    -351 |     +30
+   Wed 11-25 04:00 |    +363 |    +363 |      +0
+   Wed 11-25 09:00 |    -318 |    -151 |    +167
+   Tue 11-24 16:00 |    +306 |     +83 |    -223
+   Wed 12-02 19:00 |    +279 |    +283 |      +5
+   Thu 12-17 13:00 |    -278 |    -266 |     +12
+   Thu 12-03 19:00 |    +259 |    +176 |     -83
+   Tue 12-15 14:00 |    +225 |    +152 |     -73
+
+====================================================================================================
+1. IS log(HH/WTI) MEAN-REVERTING?  AR(1) on the open-book hourly series, OLS ds = a + b s
+====================================================================================================
+Pairs use only exactly-consecutive hours.  t-stat is the plain OLS t on b (a Dickey-Fuller statistic, NOT t-distributed):
+asymptotic DF 5% critical value with constant = -2.86, 1% = -3.43; the finite-sample null is simulated below.
+
+variant                                          n         b       t     phi   HL (h)   stat sd       mu  | sample sd of s
+all consecutive pairs (primary)                446  -0.00562   -0.86  0.9944    123.0    0.0764  -0.8548  | 0.0588
+drop pairs starting at a reopen bar            421  -0.00502   -0.74  0.9950    137.9    0.0819  -0.8460  | 0.0588
+drop |ds| > 6 MAD steps                        440  -0.00282   -0.48  0.9972    245.0    0.0961  -0.8625  | 0.0588
+drop 11-24 and 11-25 (suspected NG expiry)     402  -0.00370   -0.61  0.9963    186.8    0.0851  -0.8781  | 0.0588
+drop reopen-start pairs and 6-MAD steps        415  -0.00208   -0.34  0.9979    333.4    0.1129  -0.8439  | 0.0588
+
+primary: b = -0.00562 (se 0.00651), t = -0.86, phi = 0.9944, half-life = 123.0 h (5.1 days), stationary sd = 0.0764 (764 bps) vs sample sd of s 0.0588
+the sample spans 29.0 calendar days = 5.7 half-lives if the fitted half-life were true
+
+Stability: the same AR(1) on each calendar week (Mon 00:00 to Mon 00:00 UTC) separately.  Null 5% = bootstrapped random walk with the same number of pairs.
+   week starting  bars  pairs         b       t  null 5% t  p (null)  half-life h  stat sd bps  sd of s (bps)
+ Mon 11-23 00:00   109    103   -0.0569   -1.64      -2.92     0.456         11.8          298  278
+ Mon 11-30 00:00   113    107   -0.0311   -1.14      -2.89     0.686         21.9          310  273
+ Mon 12-07 00:00   113    107    0.0070    0.63      -2.89     0.991          inf          nan  611
+ Mon 12-14 00:00   113    107    0.0048    0.40      -2.89     0.983          inf          nan  604
+ Mon 12-21 00:00    24     22   -0.5389   -2.75      -3.00     0.078          0.9           66  61
+   (5 weekly blocks: the chance that at least one is below its own 5% null is about 23% under a random walk)
+
+Monte Carlo null (4000 bootstrapped random walks on this exact grid, step sd 81 bps):
+   b under the null: mean -0.01069  (downward bias; sample b = -0.00562)   sd 0.00914
+   t under the null: 5th pct -2.80, 10th pct -2.52 (asymptotic DF: -2.86 / -2.57)
+   empirical one-sided p-value of the observed t = -0.86: 0.7572
+   share of null paths with a fitted half-life < 72 h: 0.452; < 168 h: 0.760
+   bias-corrected b (b minus null mean):  0.00507 -> implied half-life (h): inf
+
+Power: share of 600 simulated OU paths (same grid, step noise = observed residual sd) whose t is below the null 5% critical value -2.80:
+   true half-life     6.0 h -> power 1.00
+   true half-life    12.0 h -> power 1.00
+   true half-life    24.0 h -> power 0.78
+   true half-life    48.0 h -> power 0.28
+   true half-life    72.0 h -> power 0.19
+   true half-life   168.0 h -> power 0.07
+   true half-life   123.0 h -> power 0.10
+
+Variance ratios VR(k) = Var(s_{t+k} - s_t) / (k Var(s_{t+1} - s_t)), on the stitched open-book series (closed-period steps removed; k bars = k trading hours).
+VR < 1 = mean reversion at that horizon; VR = 1 random walk.  Null band from the same bootstrapped random walks.
+ k (h)  n windows      VR   null 5%  null 50%  null 95%  stat
+     2        470   0.883     0.875     0.945     1.014  inside null band
+     4        468   0.882     0.819     0.939     1.067  inside null band
+     8        464   0.950     0.724     0.925     1.138  inside null band
+    24        448   1.328     0.546     0.868     1.294  above
+    48        424   1.435     0.416     0.778     1.424  above
+    72        400   1.416     0.307     0.707     1.532  inside null band
+   120        352   1.149     0.186     0.535     1.620  inside null band
+
+AR(1) at coarser sampling on the stitched series: regress s_{t+k}-s_t on s_t (k trading hours, overlapping pairs).  The plain t is invalid
+(overlap, unit-root bias), so the observed slope is compared with the same slope on bootstrapped random walks:
+ k (h)    b obs  null mean   null 5%  null 95%  p (b<=obs)
+     2  -0.0155    -0.0224   -0.0599   -0.0004       0.590
+     4  -0.0311    -0.0440   -0.1150    0.0003       0.590
+     8  -0.0687    -0.0860   -0.2265    0.0012       0.532
+    24  -0.2864    -0.2435   -0.5795    0.0109       0.352
+    48  -0.5952    -0.4495   -0.9600    0.0232       0.297
+
+30-minute and 2-minute views (engine bars and tape cover only the ledger since the 12-19 relaunch):
+   engine bars: 102 bars Sat 12-19 23:30 -> Tue 12-22 02:00; open-book clean bars (both open flags 1, both spreads <= 50 bps): 53
+   30-min AR(1) on clean consecutive bars: n 51, b -0.3038, t -3.14, half-life 1.9 bars (= 1.0 h).
+      30-min fit: stationary sd 57 bps, step residual sd 41 bps (vs round-trip hurdle about 57 bps)
+      same two days on the HOURLY candles (n 22 pairs): b -0.5389, t -2.75, half-life 0.9 h; on all 29 days b -0.0056, t -0.86. So the short-horizon reversion is visible in the hourly candles of the same two days too, and not present in weeks 3-4 nor significant in weeks 1-2 (see the weekly table in section 1)
+      bootstrapped random-walk null for n = 52 points: t 5th pct -2.94, empirical p of the observed t = 0.0297 (a single 2-day sample; the first 12 h of the series are the closed weekend book and are excluded)
+   tape: 719 2-minute grid points Mon 12-21 02:28 -> Tue 12-22 02:24; clean (both legs spread <= 50 bps, tick age < 4 min): 688
+   tape variance ratios (clean consecutive grid steps; ONE day, one session; mid-based so bid-ask bounce is mostly removed):
+      2-min step sd 12.2 bps; band = bootstrapped random walk with the same steps
+      horizon   10 min: n  678  VR 0.866   null 5/50/95%: 0.844 / 0.982 / 1.126
+      horizon   30 min: n  658  VR 0.795   null 5/50/95%: 0.713 / 0.958 / 1.227
+      horizon   60 min: n  628  VR 0.734   null 5/50/95%: 0.600 / 0.932 / 1.336
+      horizon  120 min: n  568  VR 0.609   null 5/50/95%: 0.479 / 0.866 / 1.396
+
+====================================================================================================
+2. COST HURDLE AND HOW OFTEN THE RATIO IS FAR ENOUGH FROM ITS TRAILING 7-DAY MEAN
+====================================================================================================
+Quoted spreads of each leg, bps of mid, from the engine's 30-min bars (open flag 1 and spread <= 50 bps only) and the 2-min tape:
+   KXHHGASFUTURE  bars: n  56 median   6.3 mean   6.6 p90  12.4 max  12.6 | tape: n  747 median   6.2 p90   9.4
+   KXWTIFUTURE    bars: n  53 median   2.5 mean   2.6 p90   3.7 max   7.4 | tape: n  716 median   2.5 p90   3.7
+   KXBRENTFUTURE  bars: n  53 median   5.6 mean   5.2 p90   6.8 max   6.8 | tape: n  716 median   5.6 p90   6.8
+   closed-book bars excluded (open flag 0 or spread > 50 bps): {'HHGAS': 46, 'WTI': 49, 'BRENT': 49} of 102
+
+round-trip hurdle, HH vs WTI, bps of per-leg notional = 4 fills x 12 + HH spread + WTI spread
+   at median open spreads   = 48 + 6.3 + 2.5 = 56.7 bps
+   at p90 open spreads      = 48 + 12.4 + 3.7 = 64.1 bps
+   HH vs Brent (median)     = 48 + 6.3 + 5.6 = 59.9 bps
+   for scale: sd of the 1-h change of s = 81 bps, sd of the 24-trading-hour change = 456 bps; the hurdle is 0.70 of one hourly sd
+
+deviation of s from its trailing 7-calendar-day mean (window ending at t, including t; at least 72 bars): 401 of 472 bars qualify
+   sd of deviation 619 bps; median |dev| 423 bps; 90th pct |dev| 1140 bps
+                         threshold  hours   share  episodes (>24h apart)
+             1.0 x hurdle (57 bps)    388   96.8%                      5
+            1.25 x hurdle (71 bps)    379   94.5%                      5
+             1.5 x hurdle (85 bps)    374   93.3%                      5
+              2 x hurdle (113 bps)    362   90.3%                      5
+              3 x hurdle (170 bps)    337   84.0%                      5
+         1.0 x p90 hurdle (64 bps)    382   95.3%                      5
+         1.5 x p90 hurdle (96 bps)    367   91.5%                      5
+
+Does the deviation predict the forward change of s?  fwd_h = s_{t+h} - s_t on dev_t (calendar-time horizon; the bar exactly h hours later must exist, so closed-period landings are dropped).
+Slope -1 would mean full reversion to the 7-day mean within h hours, 0 means none.  t uses Newey-West (lag = h).
+   h =   1: n  378  slope   0.009  NW t   1.44  | when |dev| > 1.5 x hurdle: 353 hours, mean reversion captured    -7.9 bps (median    -9.0; positive = reverted), share positive 44%
+   h =   4: n  358  slope   0.028  NW t   1.66  | when |dev| > 1.5 x hurdle: 333 hours, mean reversion captured   -20.8 bps (median   -12.3; positive = reverted), share positive 44%
+   h =  24: n  282  slope   0.188  NW t   1.34  | when |dev| > 1.5 x hurdle: 255 hours, mean reversion captured   -93.6 bps (median   -83.4; positive = reverted), share positive 41%
+   h =  72: n  222  slope  -0.228  NW t  -1.81  | when |dev| > 1.5 x hurdle: 213 hours, mean reversion captured  +153.6 bps (median  +342.1; positive = reverted), share positive 59%
+
+====================================================================================================
+3. WALK-FORWARD REPLAY (fit on the trailing window only; taker costs charged)
+====================================================================================================
+Rules (declared before running; 3 parameter variants only, all reported):
+  fit      at each bar t: OLS ds = a + b s on exactly-consecutive-hour pairs inside the last W bars (incl. t); phi = 1+b;
+           mu = -a/b; sd = sqrt(rv/(1-phi^2)); z = (s_t - mu)/sd; half-life hl = ln2/-ln(phi).
+           usable fit: b < 0, 0 < phi < 1, t(b) <= -1.5, 2 <= hl <= 120 h, |mu - window mean| <= 2 sd(window)  (the P2 bot's own tests)
+  entry    flat, usable fit, Z_IN <= |z| < 4, bar not the first after a closed period, not from Fri 16:00Z; 8 h cool-down after a
+           non-profit exit.  Signal and fill at the same close (OPTIMISTIC: live the close is known only when the bar ends).
+           z < 0 -> long HH / short WTI (dollar-neutral, equal notional); z > 0 -> the reverse.
+  exit     (checked from the bar after entry) first of: take profit when the signed z is back within Z_OUT of the mean or
+           through it (side*z >= -Z_OUT; current rolling fit, else the entry fit); z stop when adverse |z| >= 4; time stop
+           at 3 x the entry half-life (hours of clock time); forced flat from Fri 20:00Z.  Exit at that bar's close.
+  costs    48 bps (4 fills x 12) + median open spread of HH + median open spread of WTI (bps of per-leg notional)
+  P&L      bps of per-leg notional: side x [(HH1/HH0 - 1) - (WTI1/WTI0 - 1)] x 1e4, no funding, no compounding
+
+V1 spec: W=168, in 2.0, out 0.3, stop 4
+   fit usable on 94 of 422 evaluable bars (22.3%); cost charged 56.7 bps per trade (median spreads); at p90 spreads 64.1
+   HH/WTI, median-spread costs: 0 trades
+
+V2 long window: W=336, in 2.0, out 0.3, stop 4
+   fit usable on 119 of 422 evaluable bars (28.2%); cost charged 56.7 bps per trade (median spreads); at p90 spreads 64.1
+   HH/WTI, median-spread costs: 0 trades
+
+V3 stricter entry: W=168, in 3.0, out 0.3, stop 5
+   fit usable on 94 of 422 evaluable bars (22.3%); cost charged 56.7 bps per trade (median spreads); at p90 spreads 64.1
+   HH/WTI, median-spread costs: 0 trades
+
+Same V1 with Brent as the crude leg (HH vs Brent; Brent's known 11-24 22:00Z bad print left IN, and the MAD-filtered step count below):
+   joint bars 472; 6-MAD steps in ds: 7
+   AR(1): n 446 b -0.00259 t -0.35 half-life 267.3 h stationary sd 0.1292
+   V1 on HH/Brent: fit usable 69 of 422 bars; cost 59.9 bps
+   HH/Brent: 0 trades
+
+====================================================================================================
+3b. REPLAY CONTROL: the same rules on bootstrapped random-walk paths (no mean reversion by construction)
+====================================================================================================
+250 paths per variant; per path the full replay (fit at every bar) is run; mean over paths of per-trade stats
+   V1 spec: W=168, in 2.0, out 0.3, stop 4
+      random-walk paths: trades/path mean 1.3 (5-95%: 0-3), paths with 0 trades 63; gross/trade across paths: mean -25.4 bps, 5-95% of path means [-594.8, +464.0]; share of paths with positive NET/trade 35.8%
+      observed: 0 trades, gross/trade +nan bps -> outside or undefined vs the random-walk 5-95% band
+   V2 long window: W=336, in 2.0, out 0.3, stop 4
+      random-walk paths: trades/path mean 1.0 (5-95%: 0-3), paths with 0 trades 103; gross/trade across paths: mean +6.8 bps, 5-95% of path means [-567.1, +523.3]; share of paths with positive NET/trade 38.8%
+      observed: 0 trades, gross/trade +nan bps -> outside or undefined vs the random-walk 5-95% band
+   V3 stricter entry: W=168, in 3.0, out 0.3, stop 5
+      random-walk paths: trades/path mean 0.1 (5-95%: 0-1), paths with 0 trades 227; gross/trade across paths: mean -27.6 bps, 5-95% of path means [-443.6, +381.7]; share of paths with positive NET/trade 39.1%
+      observed: 0 trades, gross/trade +nan bps -> outside or undefined vs the random-walk 5-95% band
+
+====================================================================================================
+3c. WHY ZERO TRADES; AND AN UNGATED EVENT STUDY (diagnostics only: NOT a fourth replay variant, no trading rule is tuned on it)
+====================================================================================================
+
+W = 168: evaluable bars 422
+   funnel: b<0 338 -> 0<phi<1 338 -> t<=-1.5 94 -> 2<=hl<=120 h 94 -> |mu-window mean|<=2sd 94 (= usable)
+   bars with |z_fit| >= 2 at each stage: 36 / 0 / 0 / 0   (max |z| among usable bars: 1.93; among all phi-valid fits: 23.73)
+   usable fits: half-life median 12 h (min 7, max 27); median |z| 0.63
+   |z_fit| >= 2 bars that a gate removed: 36; of them t > -1.5: 36, hl > 120: 0
+
+W = 336: evaluable bars 422
+   funnel: b<0 419 -> 0<phi<1 419 -> t<=-1.5 119 -> 2<=hl<=120 h 119 -> |mu-window mean|<=2sd 119 (= usable)
+   bars with |z_fit| >= 2 at each stage: 2 / 0 / 0 / 0   (max |z| among usable bars: 1.93; among all phi-valid fits: 4.81)
+   usable fits: half-life median 29 h (min 7, max 33); median |z| 0.29
+   |z_fit| >= 2 bars that a gate removed: 2; of them t > -1.5: 2, hl > 120: 0
+
+Ungated event study (trailing 168-bar static z = (s - mean) / sd of the window ending at t, no OU fit, no gate).
+Event = first hour of a run with |z| >= 2; runs separated by >= 24 h are separate episodes.  Forward change in the direction of reversion,
+in bps of s, to the bar exactly h calendar hours later (landings in a closed period dropped).  Cost hurdle for reference: 57 bps.  n is the number of EPISODES, not hours.
+   hours with |z| >= 2: 50 of 400; z range -2.35 .. 3.40
+   episodes: 4  at Mon 11-30 00:00 z -2.09, Thu 12-10 13:00 z +2.07, Thu 12-17 17:00 z -2.05, Mon 12-21 00:00 z -2.24
+   h =  4: episodes with a landing bar 4: mean reversion   -44.8 bps, median   -33.8, positive 1 of 4 | all event hours (overlapping) n 45: mean   -60.4, positive 31%
+   h = 24: episodes with a landing bar 4: mean reversion  -236.0 bps, median    +3.9, positive 2 of 4 | all event hours (overlapping) n 20: mean  -342.7, positive 35%
+   h = 72: episodes with a landing bar 1: mean reversion  -285.1 bps, median  -285.1, positive 0 of 1 | all event hours (overlapping) n 31: mean  +198.0, positive 71%
+
+====================================================================================================
+3d. REPLAY SELF-TEST: the same replay code on SYNTHETIC mean-reverting spreads (checks that zero trades is not a bug)
+====================================================================================================
+log HH = log WTI(bootstrapped RW) + s, s an OU on the real grid (same gaps), step noise 60 bps; 100 paths each.  V1 rules, median-spread costs.
+   true half-life   12 h (stationary sd 182 bps): trades/path 5.0, gross/trade +234.6 bps, net/trade +177.8 bps, share of trades net-positive 80%
+   true half-life   48 h (stationary sd 356 bps): trades/path 2.6, gross/trade +116.9 bps, net/trade +60.1 bps, share of trades net-positive 58%
+
+====================================================================================================
+4. DOES HH LEAD OR LAG WTI?  cross-correlation of hourly log returns, lags -3..+3, and who drives the ratio
+====================================================================================================
+corr(r_HH[t], r_WTI[t+k]) on exactly-consecutive-hour returns.  k > 0: HH leads WTI; k < 0: WTI leads HH.  +/-1.96/sqrt(n) is the 95% band under independence.
+
+   corr(r_HH[t], r_WTI[t+k]):
+     k     n   pearson  spearman   pearson, 6-MAD clipped
+    -3   386     0.005     0.020                    0.003
+    -2   396    -0.051    -0.006                   -0.047
+    -1   421    -0.007     0.008                    0.000
+    +0   446     0.148     0.136                    0.152 *
+    +1   421    -0.075    -0.010                   -0.073
+    +2   396    -0.041     0.023                   -0.043
+    +3   386     0.107     0.097                    0.110 *
+   (* = outside the 95% band)
+
+   HH vs Brent (joint HH+WTI+Brent bars):
+   corr(r_HH[t], r_Brent[t+k]):
+     k     n   pearson  spearman   pearson, 6-MAD clipped
+    -3   386    -0.006    -0.013                   -0.031
+    -2   396    -0.028    -0.001                   -0.026
+    -1   421    -0.002     0.006                    0.003
+    +0   446     0.135     0.126                    0.154 *
+    +1   421    -0.073     0.008                   -0.066
+    +2   396     0.005     0.001                   -0.039
+    +3   386     0.058     0.083                    0.098
+
+   reference, WTI vs Brent (the two crude legs; should be near 1 at k=0):
+   corr(r_WTI[t], r_Brent[t+k]):
+     k     n   pearson  spearman   pearson, 6-MAD clipped
+    -3   386     0.048     0.079                    0.095
+    -2   396    -0.046     0.007                   -0.046
+    -1   421     0.012     0.069                    0.012
+    +0   446     0.561     0.865                    0.871 *
+    +1   421     0.031     0.072                    0.022
+    +2   396     0.008     0.013                   -0.016
+    +3   386    -0.015     0.054                    0.047
+
+Variance decomposition of the hourly ratio return  d = r_HH - r_WTI  (Var d = Var r_HH + Var r_WTI - 2 Cov):
+   n 446: Var r_HH 5468, Var r_WTI 2059, Cov 496  (bps^2); Var d 6535
+   share of Var d from the HH leg 83.7%, from the WTI leg 31.5%, from the covariance term -15.2%
+   regression r_HH = alpha + beta r_WTI: beta 0.241, R^2 0.022 -> HH-idiosyncratic share of HH variance 97.8%; idiosyncratic HH variance as a share of Var d: 81.8%
+    4-trading-hour returns (stitched, overlapping, n 468): HH share 75.0%, WTI share 32.8%, covariance -7.7%; corr 0.078
+   24-trading-hour returns (stitched, overlapping, n 448): HH share 54.7%, WTI share 30.2%, covariance +15.1%; corr -0.185
+   level deviations from the trailing 7-day mean (n 401): Var(dev ln HH) 162238, Var(dev ln WTI) 85999, Cov -68078; HH share of Var(dev s) 42.2%, WTI 22.4%, covariance +35.4%
+   top   5 hourly |ds| steps carry 18.9% of the sum of squared steps; of those, HH-led (|r_HH| > |r_WTI|): 3
+   top  10 hourly |ds| steps carry 28.7% of the sum of squared steps; of those, HH-led (|r_HH| > |r_WTI|): 8
+   top  22 hourly |ds| steps carry 41.7% of the sum of squared steps; of those, HH-led (|r_HH| > |r_WTI|): 18
+   excess kurtosis of 1-h ds 2.90, of r_HH 3.65, of r_WTI 3.39
+   10 largest |ds| hours with the leg that moved:
+      Wed 11-25 14:00  ds   -381  r_HH   -351  r_WTI    +30  dow 2
+      Wed 11-25 04:00  ds   +363  r_HH   +363  r_WTI     +0  dow 2
+      Wed 11-25 09:00  ds   -318  r_HH   -151  r_WTI   +167  dow 2
+      Tue 11-24 16:00  ds   +306  r_HH    +83  r_WTI   -223  dow 1
+      Wed 12-02 19:00  ds   +279  r_HH   +283  r_WTI     +5  dow 2
+      Thu 12-17 13:00  ds   -278  r_HH   -266  r_WTI    +12  dow 3
+      Thu 12-03 19:00  ds   +259  r_HH   +176  r_WTI    -83  dow 3
+      Tue 12-15 14:00  ds   +225  r_HH   +152  r_WTI    -73  dow 1
+      Wed 11-25 10:00  ds   +215  r_HH   +218  r_WTI     +4  dow 2
+      Fri 12-11 12:00  ds   -211  r_HH   -203  r_WTI     +8  dow 4
+
+====================================================================================================
+5. HH HOUR-OF-DAY VOLATILITY AND THE THURSDAY 15:30Z EIA STORAGE RELEASE
+====================================================================================================
+Candle label = END of the hour (UTC).  The 16:00 candle covers 15:00-16:00 and so contains 15:30Z (10:30 ET in winter).
+The hourly return is the candle-close to candle-close return on exactly-consecutive hours; the range is (high-low)/close in bps.
+
+end hr    n  HH mean|r|  HH sd r  HH range  WTI mean|r|  WTI range  HH/WTI |r|  HH vol(ct) med
+     0    0  (too few)
+     1   21        28.0     35.2      52.8         16.4       30.5        1.71           37468
+     2   21        33.7     39.1      56.6         35.9       65.0        0.94           25925
+     3   21        23.3     28.5      47.7         31.8       47.6        0.73           14022
+     4   21        40.7     83.1      81.6         23.3       40.2        1.75           15873
+     5   21        26.9     32.4      81.0         13.7       25.0        1.96            9020
+     6   21        47.4     59.5      95.2         25.7       47.8        1.85           12183
+     7   21        50.2     57.7      85.7         25.1       45.1        2.00           13945
+     8   21        48.6     62.3     109.6         30.5       53.9        1.60            5760
+     9   17        55.5     75.0      87.5         45.2       77.3        1.23            6999
+    10   17        38.6     61.5      74.8         31.4       76.4        1.23            2961
+    11   17        41.5     53.5      75.9         38.0       64.8        1.09           13569
+    12   21        67.9     95.5     111.4         28.9       55.4        2.35           17660
+    13   21        85.8    106.5     162.3         34.5       56.7        2.49           39391
+    14   21        98.5    126.1     177.0         42.4       80.4        2.32           47473
+    15   21        93.1    109.3     159.5         57.1       87.1        1.63           76896
+    16   21        57.7     64.7     111.4         65.7       98.1        0.88           69482
+    17   21        60.1     75.3     112.7         48.5       88.8        1.24           76949
+    18   21        48.1     67.6     101.0         36.7       65.3        1.31           48554
+    19   21        54.8     84.4     124.3         31.8       55.9        1.72           99262
+    20   21        52.8     56.7     108.0         29.4       58.9        1.79         1181261
+    21   19        30.6     33.9      56.7         20.1       38.7        1.52           18343
+    22   19        26.6     33.5      48.3         15.1       26.6        1.76           22568
+    23    0  (too few)
+
+label check: HH median candle volume peaks at the candle labelled 20:00 (1181261 contracts vs the next highest 99262); NYMEX NG/CL settle 14:30 ET = 19:30Z, which lies in 19:00-20:00 -> consistent with end-of-period labels
+
+overall HH mean |hourly return| 50.8 bps; mean range 97.2 bps
+
+Thursday 16:00-end candle (covers 15:30Z): 4 Thursdays in the sample; other weekdays' 16:00 candles: 17
+               date  |r_HH| bps  rank of 22 hrs that day  HH range  vol / median same hr   r_WTI     dev of s next 1h/4h/8h (bps)
+    Thu 11-26 16:00        35.6          5 of 17                49.2                  0.23     +72                  -27/  -33/  n/a
+    Thu 12-03 16:00         5.8         17 of 19                60.5                  0.52     +74                 +111/ +425/  n/a
+    Thu 12-10 16:00        38.1         11 of 19               141.2                  2.30    -145                  -71/ +168/  n/a
+    Thu 12-17 16:00        24.2         13 of 19               108.9                  2.67     +24                  -86/  +49/  n/a
+
+   mean |r_HH| at Thursday 16:00: 25.9 bps (n 4) vs other days' 16:00: 65.2 (n 17) vs all HH hours 50.8
+   Mann-Whitney (Thursday 16:00 |r| > other days' 16:00 |r|): U 16, one-sided p = 0.951  (n = 4 vs 17: underpowered)
+   vs ALL other hours: U 688, one-sided p = 0.779
+   Thursday 15:00 candle: mean |r|  104.5 (n 4) vs other days   90.4 (n 17); mean range  180.0 vs  154.6
+   Thursday 16:00 candle: mean |r|   25.9 (n 4) vs other days   65.2 (n 17); mean range   89.9 vs  116.4
+   Thursday 17:00 candle: mean |r|   88.4 (n 4) vs other days   53.5 (n 17); mean range  118.2 vs  111.4
+
+Thanksgiving week: the Thursday 11-26 release was (I believe, UNVERIFIED) moved to Wednesday 11-25; HH candles around Wed 15:30Z:
+   Wed 11-25 14:00: r_HH   -351 bps, range  476.3 bps, volume 17991
+   Wed 11-25 15:00: r_HH   +265 bps, range  347.9 bps, volume 1598107
+   Wed 11-25 16:00: r_HH    -89 bps, range  179.6 bps, volume 69531
+   Wed 11-25 17:00: r_HH    +68 bps, range  137.8 bps, volume 76949
+   Wed 11-25 18:00: r_HH     +3 bps, range  205.3 bps, volume 327858
+
+Thursday coverage: hours with a candle on Thursdays vs other weekdays (the 09:00 and 10:00 candles are missing on Thursdays):
+   candle ending 08:00: Thursdays 4 of 4 Thursdays; other weekdays 17 of 18 days
+   candle ending 09:00: Thursdays 0 of 4 Thursdays; other weekdays 17 of 18 days
+   candle ending 10:00: Thursdays 0 of 4 Thursdays; other weekdays 17 of 18 days
+   candle ending 11:00: Thursdays 4 of 4 Thursdays; other weekdays 17 of 18 days
+
+DONE

@@ -1,0 +1,756 @@
+
+======================================================================================================================
+A. CODE FACTS (read from the two seated bots; every constant below is printed from the class, not typed)
+======================================================================================================================
+P2-03 p2_brent_wti_ou_m2.BrentWtiOUOpenBook
+  PARAMS: {"close_h": 2.0, "cool_h": 8.0, "depth_frac": 0.4, "hl_max": 240.0, "hl_min": 4.0, "hold_hl": 3.0, "margin": 1.1, "max_bar_sp_bps": 50.0, "min_bars": 96, "n": 336, "noentry_h": 6.0, "notional": 2500.0, "t_max": -1.5, "z_in": 2.0, "z_out": 0.3, "z_stop": 4.0}
+P2-04 p2_crack_ou_m1.CrackOUOpenBook
+  PARAMS: {"close_h": 2.0, "cool_h": 8.0, "depth_frac": 0.4, "hl_max": 240.0, "hl_min": 4.0, "hold_hl": 3.0, "margin": 1.1, "max_bar_sp_bps": 50.0, "min_bars": 96, "n": 336, "noentry_h": 6.0, "notional": 2500.0, "t_max": -1.5, "z_in": 2.0, "z_out": 0.3, "z_stop": 4.0}
+config perps.fees taker_bps = 12.0  (ctx.perp_cost_bps = 2*taker + (ask-bid)/mid*1e4, engine/sdk.py:272-280)
+roster fund/roster.json P2-03 / P2-04: no 'params' override key -> class PARAMS apply as printed.
+
+Series (m2 lines 46-56; m1 lines 44-54): open_(tk) keeps bar t iff mid and spread exist and spread <= 50 bps of mid (und=True divides
+both by cs, ratio unchanged). series_ = sorted(joint slots of both legs)[-n:] (n=336) of leg_A - leg_B (Brent-WTI: $/bbl;
+crack: 42*product $/gal - WTI $/bbl). on_tick appends the LIVE spread s_now (m2 line 112 / m1 line 107). The engine writes the current slot's
+bar before the bot runs (engine/runner.py perptape.update), so the last bar and s_now are the SAME mid: the fitted series ends in a duplicate
+point (last step exactly 0). Effect measured in section I.
+fit_ (m2 58-85): m = len(s)-1 must be >= min_bars (96) -> 96 joint open bars incl. the current slot. OLS ds = a + b*s; rv = sse/(m-2);
+t = b/sqrt(rv/sxx) must be <= t_max (-1.5); phi = 1+b in (0,1); hl = ln2/-ln(phi) in BARS; mu = -a/b; SD = sqrt(rv/(1-phi^2)) = the
+STATIONARY sd of the fitted AR(1) (NOT the sample sd of the window); fit refused if |mu - sample mean| > 2 sample sd.
+Entry (m2 150-182), flat, not Friday >= 16:00Z (noentry_h 6), not in cool-down, both books open:
+  z = (s_now - mu)/sd ;  z_in <= |z| < z_stop  and  hl_min <= hl <= hl_max (4..240 bars)
+  gain_bps = (1 - z_out/|z|) * |s_now-mu| / (0.5*(sa+sb)) * 1e4 = (|z| - z_out) * sd / leg * 1e4      [leg = mean of the two legs in $/bbl]
+  require gain_bps >= margin(1.1) * (ca + cb),  ca,cb = ctx.perp_cost_bps(leg) = 2*12 + that leg's CURRENT book spread in bps
+  => in $/bbl:  (|z| - z_out)*sd >= G := 1.1*(ca+cb)*leg/1e4   <=>   |z| >= z_out + G/sd
+  and |z| < z_stop  =>  an entry exists only if  sd > G/(z_stop - z_out) = G/3.7  ("sd floor").   Stop: adverse |z| > z_stop = 4; time stop 3*hl.
+P2-04 (m1 164-206): same, per product, leg = 0.5*(42*sa + sb); trades the product with the largest |z| among those passing.
+
+
+======================================================================================================================
+B. DATA INVENTORY
+======================================================================================================================
+perp_bars.json: {'KXBRENTFUTURE': 102, 'KXWTIFUTURE': 102, 'KXDIESELFUTURE': 102, 'KXRBOBFUTURE': 102}  first Sat 12-19 23:30Z  last Tue 12-22 02:00Z
+perp_candles.json built Tue 12-22 00:21Z ; candles per ticker: {'KXBRENTFUTURE': 472, 'KXWTIFUTURE': 474, 'KXDIESELFUTURE': 173, 'KXRBOBFUTURE': 173}
+joint open bars Brent+WTI  : 53  first Sun 12-20 22:30Z  last Tue 12-22 02:00Z  need 96 -> short by 43  per day {'Sun 12-20': 3, 'Mon 12-21': 45, 'Tue 12-22': 5}
+joint open bars Diesel+WTI : 53  first Sun 12-20 22:30Z  last Tue 12-22 02:00Z  need 96 -> short by 43  per day {'Sun 12-20': 3, 'Mon 12-21': 45, 'Tue 12-22': 5}
+joint open bars RBOB+WTI   : 53  first Sun 12-20 22:30Z  last Tue 12-22 02:00Z  need 96 -> short by 43  per day {'Sun 12-20': 3, 'Mon 12-21': 45, 'Tue 12-22': 5}
+open-bar spread bps (median / p10 / p90): {'KXBRENTFUTURE': (5.6, 4.48, 6.76), 'KXWTIFUTURE': (2.46, 1.23, 3.71), 'KXDIESELFUTURE': (7.77, 4.31, 17.59), 'KXRBOBFUTURE': (6.09, 5.06, 9.73)}
+projection: joint open bars 53 at Tue 12-22 02:00Z; with Tue's 21:30/22:00/22:30 slots lost as on Mon 12-21, the 96th joint bar is the slot Wed 12-23 01:00Z (first possible fit tick, plus ~25 min tick lag)
+tick timing: data/health.json says the latest slow tick (tick 100) ran at 2026-12-22T02:24:49Z while its bar slot is 02:00Z -> bars are ~25 min older than their slot label implies at the tick (relevant to the candle alignment in F)
+
+======================================================================================================================
+C. P2-03 BRENT-WTI: PREFIX REPLAY OF THE BOT'S OWN fit_/on_tick ON THE ENGINE'S CURRENT 30-MIN BARS
+======================================================================================================================
+Each row = one slow tick (30-min slot) at which both legs' books are open; bars = joint open bars behind it (the fit's m).
+The bot's real min_bars is 96; with the store as it is that many joint bars do not exist yet, so min_bars is also LOWERED (24, 36, 48) to see
+what the fit would say. Only min_bars is changed; code, n=336, hl window, t_max, margin, z_* are the seated values.
+
+min_bars=96 (seated): prefixes 53, max joint bars reached 53 -> valid fits 0. P2-03 has had NO possible fit so far; the first possible fit is when joint open bars reach 96.
+
+min_bars=24 (every prefix with >= 24 joint bars; n=336 -> the window is all bars so far):
+slot(bar)     bars  fit why        mu      sd     hl(b)   t      z      G($/bbl) sd_floor needed|z|  poss enter | s_now   leg$  ca+cb bps
+12-20 22:30Z     1  N   short     s_now 7.845  ca+cb 61.0
+12-20 23:00Z     2  N   short     s_now 7.865  ca+cb 56.2
+12-20 23:30Z     3  N   short     s_now 7.880  ca+cb 57.4
+12-21 00:00Z     4  N   short     s_now 7.885  ca+cb 56.2
+12-21 00:30Z     5  N   short     s_now 7.855  ca+cb 58.5
+12-21 01:00Z     6  N   short     s_now 7.785  ca+cb 56.1
+12-21 01:30Z     7  N   short     s_now 7.735  ca+cb 58.4
+12-21 02:00Z     8  N   short     s_now 7.750  ca+cb 54.9
+12-21 02:30Z     9  N   short     s_now 7.715  ca+cb 56.1
+12-21 03:00Z    10  N   short     s_now 7.725  ca+cb 56.0
+12-21 03:30Z    11  N   short     s_now 7.735  ca+cb 53.8
+12-21 04:00Z    12  N   short     s_now 7.725  ca+cb 56.1
+12-21 04:30Z    13  N   short     s_now 7.715  ca+cb 56.1
+12-21 05:00Z    14  N   short     s_now 7.715  ca+cb 56.1
+12-21 05:30Z    15  N   short     s_now 7.685  ca+cb 56.1
+12-21 06:00Z    16  N   short     s_now 7.665  ca+cb 56.2
+12-21 06:30Z    17  N   short     s_now 7.655  ca+cb 56.1
+12-21 07:00Z    18  N   short     s_now 7.655  ca+cb 58.5
+12-21 07:30Z    19  N   short     s_now 7.645  ca+cb 56.2
+12-21 08:00Z    20  N   short     s_now 7.680  ca+cb 57.3
+12-21 08:30Z    21  N   short     s_now 7.655  ca+cb 56.3
+12-21 09:00Z    22  N   short     s_now 7.595  ca+cb 53.9
+12-21 09:30Z    23  N   short     s_now 7.590  ca+cb 57.3
+12-21 10:00Z    24  N   t>tmax  sd(dS)=0.0266  s_now 7.625  ca+cb 56.1
+12-21 10:30Z    25  Y   ok       7.712  0.0800    4.2  -1.54   +0.97    0.5337   0.1442     6.97    N    N  |   7.790   84.8   57.2
+12-21 11:00Z    26  Y   ok       7.681  0.0858    3.0  -1.74   -0.71    0.5351   0.1446     6.54    N    N  |   7.620   84.8   57.3
+12-21 11:30Z    27  Y   ok       7.671  0.0875    3.3  -1.68   -0.76    0.5006   0.1353     6.02    N    N  |   7.605   84.7   53.8
+12-21 12:00Z    28  Y   ok       7.683  0.0822    2.9  -1.93   -0.40    0.5135   0.1388     6.55    N    N  |   7.650   84.9   55.0
+12-21 12:30Z    29  Y   ok       7.683  0.0806    2.9  -1.98   -0.35    0.5033   0.1360     6.54    N    N  |   7.655   85.2   53.7
+12-21 13:00Z    30  Y   ok       7.666  0.0862    3.3  -1.79   -0.82    0.5261   0.1422     6.41    N    N  |   7.595   85.3   56.1
+12-21 13:30Z    31  N   t>tmax  sd(dS)=0.0548  s_now 7.465  ca+cb 56.0
+12-21 14:00Z    32  Y   ok       7.668  0.0922    2.7  -2.11   -0.57    0.5269   0.1424     6.01    N    N  |   7.615   85.5   56.1
+12-21 14:30Z    33  Y   ok       7.660  0.0937    2.8  -2.05   -0.75    0.5164   0.1396     5.81    N    N  |   7.590   85.5   54.9
+12-21 15:00Z    34  Y   ok       7.619  0.1150    4.1  -1.51   -1.30    0.5174   0.1398     4.80    N    N  |   7.470   85.6   54.9
+12-21 15:30Z    35  N   t>tmax  sd(dS)=0.0613  s_now 7.465  ca+cb 53.8
+12-21 16:00Z    36  N   t>tmax  sd(dS)=0.0652  s_now 7.305  ca+cb 53.9
+12-21 16:30Z    37  N   t>tmax  sd(dS)=0.0654  s_now 7.365  ca+cb 56.1
+12-21 17:00Z    38  N   t>tmax  sd(dS)=0.0647  s_now 7.380  ca+cb 55.0
+12-21 17:30Z    39  N   t>tmax  sd(dS)=0.0654  s_now 7.455  ca+cb 56.1
+12-21 18:00Z    40  Y   ok       7.562  0.1396    5.8  -1.55   -0.70    0.5471   0.1479     4.22    N    N  |   7.465   85.1   58.4
+12-21 18:30Z    41  Y   ok       7.578  0.1328    5.3  -1.73   -0.47    0.5261   0.1422     4.26    N    N  |   7.515   85.3   56.1
+12-21 19:00Z    42  Y   ok       7.577  0.1313    5.3  -1.76   -0.44    0.5164   0.1396     4.23    N    N  |   7.520   85.5   54.9
+12-21 19:30Z    43  Y   ok       7.618  0.1287    4.3  -1.99   +0.60    0.5042   0.1363     4.22    N    N  |   7.695   85.3   53.7
+12-21 20:00Z    44  Y   ok       7.623  0.1285    4.4  -1.98   +0.71    0.5044   0.1363     4.23    N    N  |   7.715   85.4   53.7
+12-21 20:30Z    45  Y   ok       7.613  0.1256    4.2  -2.07   +0.18    0.5266   0.1423     4.49    N    N  |   7.635   85.4   56.1
+12-21 21:00Z    46  Y   ok       7.629  0.1279    4.2  -2.04   +0.82    0.5048   0.1364     4.25    N    N  |   7.735   85.5   53.7
+12-21 23:00Z    47  Y   ok       7.613  0.1253    3.8  -2.19   -0.10    0.5166   0.1396     4.42    N    N  |   7.600   85.5   54.9
+12-21 23:30Z    48  Y   ok       7.602  0.1270    4.0  -2.14   -0.53    0.5054   0.1366     4.28    N    N  |   7.535   85.6   53.7
+12-22 00:00Z    49  Y   ok       7.606  0.1246    3.9  -2.22   -0.33    0.5054   0.1366     4.36    N    N  |   7.565   85.6   53.7
+12-22 00:30Z    50  Y   ok       7.609  0.1227    3.8  -2.27   -0.15    0.5157   0.1394     4.50    N    N  |   7.590   85.5   54.8
+12-22 01:00Z    51  Y   ok       7.601  0.1233    3.9  -2.24   -0.46    0.5252   0.1419     4.56    N    N  |   7.545   85.3   56.0
+12-22 01:30Z    52  Y   ok       7.590  0.1263    4.2  -2.15   -0.80    0.4922   0.1330     4.20    N    N  |   7.490   85.1   52.6
+12-22 02:00Z    53  Y   ok       7.589  0.1256    4.2  -2.18   -0.75    0.5249   0.1419     4.48    N    N  |   7.495   85.3   56.0
+  Brent-WTI min_bars=24: prefixes 53  valid fits 23  sd min/median/max 0.0800/0.1246/0.1396  sd_floor min/median/max 0.1330/0.1396/0.1479
+      of the valid fits: sd > floor at 0; hl in [4,240] bars at 11; BOTH (= entry logically possible) at 0; |z| also in the entry band at 0; max|z| 1.30; real on_tick orders 0
+      sd / sd_floor over the valid fits: min 0.55 median 0.88 max 0.95 (>1 needed); last 10 valid fits: [0.94, 0.88, 0.94, 0.9, 0.93, 0.91, 0.88, 0.87, 0.95, 0.89]
+  Brent-WTI min_bars=36: prefixes 53  valid fits 14  sd min/median/max 0.1227/0.1266/0.1396  sd_floor min/median/max 0.1330/0.1395/0.1479
+      of the valid fits: sd > floor at 0; hl in [4,240] bars at 9; BOTH (= entry logically possible) at 0; |z| also in the entry band at 0; max|z| 0.82; real on_tick orders 0
+      sd / sd_floor over the valid fits: min 0.87 median 0.93 max 0.95 (>1 needed); last 10 valid fits: [0.94, 0.88, 0.94, 0.9, 0.93, 0.91, 0.88, 0.87, 0.95, 0.89]
+  Brent-WTI min_bars=48: prefixes 53  valid fits 6  sd min/median/max 0.1227/0.1251/0.1270  sd_floor min/median/max 0.1330/0.1380/0.1419
+      of the valid fits: sd > floor at 0; hl in [4,240] bars at 2; BOTH (= entry logically possible) at 0; |z| also in the entry band at 0; max|z| 0.80; real on_tick orders 0
+      sd / sd_floor over the valid fits: min 0.87 median 0.90 max 0.95 (>1 needed); last 10 valid fits: [0.93, 0.91, 0.88, 0.87, 0.95, 0.89]
+
+Window n sweep at the LAST prefix (min_bars=24; n caps how many joint bars the fit sees):
+  n= 24: bars used 24  mu 7.521 sd 0.1086 hl 1.8 t -2.08 z -0.24 sample sd 0.1032 sd_floor 0.1419 needed|z| 5.13
+  n= 36: bars used 36  mu 7.557 sd 0.1078 hl 1.9 t -2.46 z -0.57 sample sd 0.1045 sd_floor 0.1419 needed|z| 5.17
+  n= 48: bars used 48  mu 7.580 sd 0.1094 hl 2.8 t -2.48 z -0.78 sample sd 0.1121 sd_floor 0.1419 needed|z| 5.10
+  n= 96: bars used 53  mu 7.589 sd 0.1256 hl 4.2 t -2.18 z -0.75 sample sd 0.1309 sd_floor 0.1419 needed|z| 4.48
+  n=336: bars used 53  mu 7.589 sd 0.1256 hl 4.2 t -2.18 z -0.75 sample sd 0.1309 sd_floor 0.1419 needed|z| 4.48
+
+30-min step statistics on the joint open bars at the last prefix (model-free): sd of dS = 0.0683  sd of the one-step residual = 0.0666 ; sample sd of the level over the window = 0.1309
+
+======================================================================================================================
+D. P2-04 CRACKS: PREFIX REPLAY (diesel/WTI and RBOB/WTI, 42 x $/gal - WTI)
+======================================================================================================================
+
+DIESEL crack: min_bars=96 (seated): prefixes 53, max joint bars 53 -> valid fits 0
+
+DIESEL crack: min_bars=24
+slot(bar)     bars  fit why        mu      sd     hl(b)   t      z      G($/bbl) sd_floor needed|z|  poss enter | s_now   leg$  ca+cb bps
+12-20 22:30Z     1  N   short     s_now 60.198  ca+cb 67.0
+12-20 23:00Z     2  N   short     s_now 60.065  ca+cb 63.3
+12-20 23:30Z     3  N   short     s_now 60.025  ca+cb 62.2
+12-21 00:00Z     4  N   short     s_now 60.159  ca+cb 58.2
+12-21 00:30Z     5  N   short     s_now 59.924  ca+cb 63.9
+12-21 01:00Z     6  N   short     s_now 59.904  ca+cb 67.1
+12-21 01:30Z     7  N   short     s_now 59.987  ca+cb 69.8
+12-21 02:00Z     8  N   short     s_now 60.145  ca+cb 67.7
+12-21 02:30Z     9  N   short     s_now 60.108  ca+cb 67.7
+12-21 03:00Z    10  N   short     s_now 59.997  ca+cb 66.8
+12-21 03:30Z    11  N   short     s_now 59.997  ca+cb 67.7
+12-21 04:00Z    12  N   short     s_now 60.188  ca+cb 53.1
+12-21 04:30Z    13  N   short     s_now 60.327  ca+cb 57.3
+12-21 05:00Z    14  N   short     s_now 60.199  ca+cb 58.5
+12-21 05:30Z    15  N   short     s_now 59.951  ca+cb 57.9
+12-21 06:00Z    16  N   short     s_now 60.024  ca+cb 67.2
+12-21 06:30Z    17  N   short     s_now 59.667  ca+cb 67.5
+12-21 07:00Z    18  N   short     s_now 59.780  ca+cb 60.1
+12-21 07:30Z    19  N   short     s_now 59.718  ca+cb 68.5
+12-21 08:00Z    20  N   short     s_now 59.638  ca+cb 68.5
+12-21 08:30Z    21  N   short     s_now 59.299  ca+cb 59.6
+12-21 09:00Z    22  N   short     s_now 59.585  ca+cb 67.9
+12-21 09:30Z    23  N   short     s_now 59.477  ca+cb 68.5
+12-21 10:00Z    24  Y   ok      59.912  0.2514    1.7  -2.18   +0.47    0.8291   0.2241     3.60    N    N  |  60.031  110.7   68.1
+12-21 10:30Z    25  Y   ok      59.994  0.3083    2.3  -1.68   +1.51    0.8311   0.2246     3.00    N    N  |  60.458  111.1   68.0
+12-21 11:00Z    26  Y   ok      59.940  0.2650    1.4  -2.45   +0.34    0.7115   0.1923     2.98    N    N  |  60.029  111.0   58.3
+12-21 11:30Z    27  Y   ok      59.872  0.2916    1.5  -2.30   -1.23    0.7738   0.2091     2.95    N    N  |  59.513  110.6   63.6
+12-21 12:00Z    28  Y   ok      59.942  0.2742    1.0  -2.96   +0.67    0.7153   0.1933     2.91    N    N  |  60.127  111.2   58.5
+12-21 12:30Z    29  Y   ok      59.926  0.2662    1.0  -3.13   -0.09    0.6682   0.1806     2.81    N    N  |  59.901  111.3   54.6
+12-21 13:00Z    30  Y   ok      59.920  0.2624    1.0  -3.17   -0.28    0.7131   0.1927     3.02    N    N  |  59.847  111.4   58.2
+12-21 13:30Z    31  Y   ok      59.798  0.3775    1.7  -2.04   -2.13    0.8367   0.2261     2.52    N    N  |  58.994  111.3   68.3
+12-21 14:00Z    32  Y   ok      59.734  0.4211    2.3  -1.79   -1.85    0.6788   0.1835     1.91    N    N  |  58.956  111.1   55.5
+12-21 14:30Z    33  Y   ok      59.784  0.3753    1.7  -2.39   -1.24    0.6725   0.1818     2.09    N    N  |  59.319  111.3   54.9
+12-21 15:00Z    34  N   t>tmax  sd(dS)=0.3168  s_now 58.528  ca+cb 55.5
+12-21 15:30Z    35  Y   ok      59.555  0.5490    3.5  -1.51   -1.54    0.7240   0.1957     1.62    N    N  |  58.707  110.7   59.5
+12-21 16:00Z    36  N   t>tmax  sd(dS)=0.3146  s_now 58.342  ca+cb 67.0
+12-21 16:30Z    37  N   t>tmax  sd(dS)=0.3121  s_now 58.494  ca+cb 56.2
+12-21 17:00Z    38  N   t>tmax  sd(dS)=0.3080  s_now 58.459  ca+cb 61.9
+12-21 17:30Z    39  N   t>tmax  sd(dS)=0.3051  s_now 58.248  ca+cb 55.6
+12-21 18:00Z    40  N   t>tmax  sd(dS)=0.3067  s_now 58.567  ca+cb 56.8
+12-21 18:30Z    41  N   t>tmax  sd(dS)=0.3035  s_now 58.637  ca+cb 55.5
+12-21 19:00Z    42  N   t>tmax  sd(dS)=0.3016  s_now 58.385  ca+cb 67.5
+12-21 19:30Z    43  Y   ok      59.408  0.6342    4.6  -1.83   -0.22    0.6564   0.1774     1.33    Y    N  |  59.267  111.1   53.7
+12-21 20:00Z    44  Y   ok      59.520  0.6319    4.3  -1.90   +0.56    0.6654   0.1798     1.35    Y    N  |  59.872  111.5   54.3
+12-21 20:30Z    45  Y   ok      59.552  0.6356    4.4  -1.87   +0.74    0.6667   0.1802     1.35    Y    N  |  60.019  111.6   54.3
+12-21 21:00Z    46  Y   ok      59.591  0.6466    4.7  -1.81   +0.92    0.6448   0.1743     1.30    Y    N  |  60.188  111.7   52.5
+12-21 23:00Z    47  Y   ok      59.552  0.6233    4.3  -1.95   +0.52    0.6851   0.1852     1.40    Y    N  |  59.878  111.6   55.8
+12-21 23:30Z    48  Y   ok      59.560  0.6184    4.4  -1.96   +0.53    0.6669   0.1802     1.38    Y    N  |  59.887  111.7   54.3
+12-22 00:00Z    49  Y   ok      59.562  0.6119    4.4  -1.99   +0.48    0.6814   0.1842     1.41    Y    N  |  59.854  111.7   55.4
+12-22 00:30Z    50  Y   ok      59.549  0.6032    4.3  -2.03   +0.30    0.6625   0.1790     1.40    Y    N  |  59.733  111.6   54.0
+12-22 01:00Z    51  Y   ok      59.563  0.5991    4.3  -2.04   +0.40    0.6618   0.1789     1.40    Y    N  |  59.802  111.4   54.0
+12-22 01:30Z    52  Y   ok      59.556  0.5919    4.3  -2.07   +0.28    0.6166   0.1667     1.34    Y    N  |  59.721  111.2   50.4
+12-22 02:00Z    53  Y   ok      59.607  0.6002    4.4  -2.02   +0.74    0.6550   0.1770     1.39    Y    N  |  60.054  111.5   53.4
+  DIESEL crack min_bars=24: prefixes 53  valid fits 22  sd min/median/max 0.2514/0.5704/0.6466  sd_floor min/median/max 0.1667/0.1826/0.2261
+      of the valid fits: sd > floor at 22; hl in [4,240] bars at 11; BOTH (= entry logically possible) at 11; |z| also in the entry band at 0; max|z| 2.13; real on_tick orders 0
+      sd / sd_floor over the valid fits: min 1.12 median 3.06 max 3.71 (>1 needed); last 10 valid fits: [3.51, 3.53, 3.71, 3.37, 3.43, 3.32, 3.37, 3.35, 3.55, 3.39]
+  DIESEL crack min_bars=36: prefixes 53  valid fits 11  sd min/median/max 0.5919/0.6184/0.6466  sd_floor min/median/max 0.1667/0.1790/0.1852
+      of the valid fits: sd > floor at 11; hl in [4,240] bars at 11; BOTH (= entry logically possible) at 11; |z| also in the entry band at 0; max|z| 0.92; real on_tick orders 0
+      sd / sd_floor over the valid fits: min 3.32 median 3.43 max 3.71 (>1 needed); last 10 valid fits: [3.51, 3.53, 3.71, 3.37, 3.43, 3.32, 3.37, 3.35, 3.55, 3.39]
+  DIESEL crack min_bars=48: prefixes 53  valid fits 6  sd min/median/max 0.5919/0.6017/0.6184  sd_floor min/median/max 0.1667/0.1790/0.1842
+      of the valid fits: sd > floor at 6; hl in [4,240] bars at 6; BOTH (= entry logically possible) at 6; |z| also in the entry band at 0; max|z| 0.74; real on_tick orders 0
+      sd / sd_floor over the valid fits: min 3.32 median 3.38 max 3.55 (>1 needed); last 10 valid fits: [3.43, 3.32, 3.37, 3.35, 3.55, 3.39]
+  window n sweep at the LAST prefix (min_bars=24):
+    n= 24: fit refused (t>tmax)  t=-1.25
+    n= 36: mu 59.471 sd 0.6621 hl 3.8 t -1.70 z +0.88 sd_floor 0.1770 needed|z| 1.29 hl_ok False
+    n= 48: mu 59.601 sd 0.6290 hl 4.5 t -1.87 z +0.72 sd_floor 0.1770 needed|z| 1.34 hl_ok True
+    n= 96: mu 59.607 sd 0.6002 hl 4.4 t -2.02 z +0.74 sd_floor 0.1770 needed|z| 1.39 hl_ok True
+    n=336: mu 59.607 sd 0.6002 hl 4.4 t -2.02 z +0.74 sd_floor 0.1770 needed|z| 1.39 hl_ok True
+
+RBOB crack: min_bars=96 (seated): prefixes 53, max joint bars 53 -> valid fits 0
+
+RBOB crack: min_bars=24
+slot(bar)     bars  fit why        mu      sd     hl(b)   t      z      G($/bbl) sd_floor needed|z|  poss enter | s_now   leg$  ca+cb bps
+12-20 22:30Z     1  N   short     s_now 22.575  ca+cb 66.3
+12-20 23:00Z     2  N   short     s_now 22.465  ca+cb 59.0
+12-20 23:30Z     3  N   short     s_now 22.401  ca+cb 58.2
+12-21 00:00Z     4  N   short     s_now 22.382  ca+cb 60.2
+12-21 00:30Z     5  N   short     s_now 22.370  ca+cb 62.3
+12-21 01:00Z     6  N   short     s_now 22.369  ca+cb 60.2
+12-21 01:30Z     7  N   short     s_now 22.466  ca+cb 60.6
+12-21 02:00Z     8  N   short     s_now 22.484  ca+cb 60.2
+12-21 02:30Z     9  N   short     s_now 22.474  ca+cb 59.8
+12-21 03:00Z    10  N   short     s_now 22.461  ca+cb 58.6
+12-21 03:30Z    11  N   short     s_now 22.369  ca+cb 60.2
+12-21 04:00Z    12  N   short     s_now 22.354  ca+cb 57.4
+12-21 04:30Z    13  N   short     s_now 22.409  ca+cb 56.5
+12-21 05:00Z    14  N   short     s_now 22.384  ca+cb 53.7
+12-21 05:30Z    15  N   short     s_now 22.334  ca+cb 57.8
+12-21 06:00Z    16  N   short     s_now 22.377  ca+cb 60.3
+12-21 06:30Z    17  N   short     s_now 22.308  ca+cb 53.3
+12-21 07:00Z    18  N   short     s_now 22.390  ca+cb 58.6
+12-21 07:30Z    19  N   short     s_now 22.462  ca+cb 58.2
+12-21 08:00Z    20  N   short     s_now 22.269  ca+cb 61.5
+12-21 08:30Z    21  N   short     s_now 22.012  ca+cb 57.5
+12-21 09:00Z    22  N   short     s_now 22.232  ca+cb 56.6
+12-21 09:30Z    23  N   short     s_now 22.210  ca+cb 56.2
+12-21 10:00Z    24  Y   ok      22.318  0.1153    1.6  -2.26   -1.14    0.5673   0.1533     5.22    N    N  |  22.186   91.8   56.2
+12-21 10:30Z    25  Y   ok      22.342  0.1058    1.2  -2.83   +0.03    0.5769   0.1559     5.75    N    N  |  22.345   92.0   57.0
+12-21 11:00Z    26  Y   ok      22.334  0.1058    1.3  -2.82   -0.51    0.5901   0.1595     5.88    N    N  |  22.280   92.2   58.2
+12-21 11:30Z    27  Y   ok      22.334  0.1035    1.3  -2.91   -0.36    0.5560   0.1503     5.67    N    N  |  22.297   92.0   54.9
+12-21 12:00Z    28  Y   ok      22.343  0.1014    1.2  -3.03   +0.34    0.5741   0.1552     5.96    N    N  |  22.377   92.3   56.6
+12-21 12:30Z    29  Y   ok      22.366  0.1184    1.5  -2.52   +1.74    0.5675   0.1534     5.09    N    N  |  22.571   92.6   55.7
+12-21 13:00Z    30  Y   ok      22.334  0.1204    0.9  -3.31   -1.44    0.5798   0.1567     5.12    N    N  |  22.160   92.6   56.9
+12-21 13:30Z    31  N   t>tmax  sd(dS)=0.1397  s_now 21.746  ca+cb 59.8
+12-21 14:00Z    32  N   t>tmax  sd(dS)=0.1375  s_now 21.731  ca+cb 56.5
+12-21 14:30Z    33  Y   ok      22.277  0.1886    1.6  -2.66   -0.74    0.5724   0.1547     3.33    N    N  |  22.139   92.7   56.1
+12-21 15:00Z    34  Y   ok      22.158  0.2859    3.0  -1.53   -1.90    0.5434   0.1469     2.20    N    N  |  21.614   92.7   53.3
+12-21 15:30Z    35  Y   ok      22.222  0.2383    1.9  -2.40   -1.30    0.5702   0.1541     2.69    N    N  |  21.911   92.3   56.2
+12-21 16:00Z    36  Y   ok      22.165  0.2753    2.6  -1.92   -1.64    0.6272   0.1695     2.58    N    N  |  21.714   92.1   61.9
+12-21 16:30Z    37  Y   ok      22.203  0.2477    2.0  -2.47   -0.95    0.5695   0.1539     2.60    N    N  |  21.969   92.2   56.2
+12-21 17:00Z    38  Y   ok      22.211  0.2405    1.9  -2.61   -0.57    0.5696   0.1539     2.67    N    N  |  22.074   92.2   56.2
+12-21 17:30Z    39  Y   ok      22.185  0.2504    2.1  -2.45   -1.07    0.5613   0.1517     2.54    N    N  |  21.916   92.2   55.3
+12-21 18:00Z    40  Y   ok      22.154  0.2661    2.5  -2.23   -1.35    0.5825   0.1574     2.49    N    N  |  21.794   92.3   57.4
+12-21 18:30Z    41  Y   ok      22.180  0.2491    2.1  -2.59   -0.66    0.5549   0.1500     2.53    N    N  |  22.015   92.5   54.5
+12-21 19:00Z    42  Y   ok      22.187  0.2437    2.1  -2.69   -0.34    0.6138   0.1659     2.82    N    N  |  22.103   92.8   60.2
+12-21 19:30Z    43  Y   ok      22.231  0.2547    2.0  -2.67   +1.22    0.5641   0.1525     2.51    N    N  |  22.543   92.8   55.3
+12-21 20:00Z    44  Y   ok      22.244  0.2617    2.2  -2.56   +1.37    0.5603   0.1514     2.44    N    N  |  22.603   92.8   54.9
+12-21 20:30Z    45  Y   ok      22.251  0.2628    2.3  -2.55   +1.28    0.5731   0.1549     2.48    N    N  |  22.587   92.9   56.1
+12-21 21:00Z    46  Y   ok      22.264  0.2697    2.5  -2.44   +1.39    0.5607   0.1515     2.38    N    N  |  22.638   92.9   54.9
+12-21 23:00Z    47  Y   ok      22.260  0.2633    2.4  -2.57   +1.04    0.5695   0.1539     2.46    N    N  |  22.534   93.0   55.7
+12-21 23:30Z    48  Y   ok      22.260  0.2595    2.4  -2.64   +0.82    0.5614   0.1517     2.46    N    N  |  22.472   93.0   54.9
+12-22 00:00Z    49  Y   ok      22.256  0.2549    2.3  -2.72   +0.52    0.5612   0.1517     2.50    N    N  |  22.388   93.0   54.9
+12-22 00:30Z    50  Y   ok      22.254  0.2516    2.3  -2.76   +0.33    0.5648   0.1526     2.54    N    N  |  22.338   92.9   55.3
+12-22 01:00Z    51  Y   ok      22.264  0.2518    2.3  -2.75   +0.64    0.6094   0.1647     2.72    N    N  |  22.426   92.8   59.7
+12-22 01:30Z    52  Y   ok      22.269  0.2512    2.4  -2.74   +0.72    0.5506   0.1488     2.49    N    N  |  22.450   92.5   54.1
+12-22 02:00Z    53  Y   ok      22.285  0.2579    2.5  -2.62   +1.16    0.5726   0.1547     2.52    N    N  |  22.584   92.8   56.1
+  RBOB crack min_bars=24: prefixes 53  valid fits 28  sd min/median/max 0.1014/0.2508/0.2859  sd_floor min/median/max 0.1469/0.1539/0.1695
+      of the valid fits: sd > floor at 21; hl in [4,240] bars at 0; BOTH (= entry logically possible) at 0; |z| also in the entry band at 0; max|z| 1.90; real on_tick orders 0
+      sd / sd_floor over the valid fits: min 0.65 median 1.64 max 1.95 (>1 needed); last 10 valid fits: [1.73, 1.7, 1.78, 1.71, 1.71, 1.68, 1.65, 1.53, 1.69, 1.67]
+  RBOB crack min_bars=36: prefixes 53  valid fits 18  sd min/median/max 0.2405/0.2548/0.2753  sd_floor min/median/max 0.1488/0.1533/0.1695
+      of the valid fits: sd > floor at 18; hl in [4,240] bars at 0; BOTH (= entry logically possible) at 0; |z| also in the entry band at 0; max|z| 1.64; real on_tick orders 0
+      sd / sd_floor over the valid fits: min 1.47 median 1.67 max 1.78 (>1 needed); last 10 valid fits: [1.73, 1.7, 1.78, 1.71, 1.71, 1.68, 1.65, 1.53, 1.69, 1.67]
+  RBOB crack min_bars=48: prefixes 53  valid fits 6  sd min/median/max 0.2512/0.2533/0.2595  sd_floor min/median/max 0.1488/0.1522/0.1647
+      of the valid fits: sd > floor at 6; hl in [4,240] bars at 0; BOTH (= entry logically possible) at 0; |z| also in the entry band at 0; max|z| 1.16; real on_tick orders 0
+      sd / sd_floor over the valid fits: min 1.53 median 1.67 max 1.71 (>1 needed); last 10 valid fits: [1.71, 1.68, 1.65, 1.53, 1.69, 1.67]
+  window n sweep at the LAST prefix (min_bars=24):
+    n= 24: fit refused (t>tmax)  t=-1.43
+    n= 36: mu 22.246 sd 0.3037 hl 2.4 t -2.13 z +1.11 sd_floor 0.1547 needed|z| 2.19 hl_ok False
+    n= 48: mu 22.287 sd 0.2732 hl 2.6 t -2.40 z +1.09 sd_floor 0.1547 needed|z| 2.40 hl_ok False
+    n= 96: mu 22.285 sd 0.2579 hl 2.5 t -2.62 z +1.16 sd_floor 0.1547 needed|z| 2.52 hl_ok False
+    n=336: mu 22.285 sd 0.2579 hl 2.5 t -2.62 z +1.16 sd_floor 0.1547 needed|z| 2.52 hl_ok False
+
+======================================================================================================================
+E. LOGICAL FEASIBILITY GRID (no data: pure arithmetic of the gate as coded; spreads = the engine's open-bar medians and p90)
+======================================================================================================================
+An entry needs sd > floor = G/(z_stop - z_out) and then |z| in [max(z_in, z_out + G/sd), z_stop). Deviation from mu needed = |z|*sd.
+
+Brent-WTI [median spreads 5.6+2.5 bps; latest open-bar levels 89.01/81.52, leg $85.26/bbl]: ca+cb = 56.1 bps, G = $0.5258/bbl (61.7 bps of leg), sd floor = G/3.7 = $0.1421
+   sd($/bbl) | needed |z| = 0.3+G/sd | entry possible? | min dev from mu = |z|*sd ($/bbl, bps of leg) | stop-line 4*sd | entry band width $/bbl
+    0.080   |   6.87              | NO              |  0.550 $ (  64.5 bps)           |  0.320        |  0.000
+    0.100   |   5.56              | NO              |  0.556 $ (  65.2 bps)           |  0.400        |  0.000
+    0.128   |   4.41              | NO              |  0.564 $ (  66.2 bps)           |  0.512        |  0.000
+    0.143   |   3.98              | YES             |  0.569 $ (  66.7 bps)           |  0.572        |  0.003
+    0.150   |   3.81              | YES             |  0.571 $ (  66.9 bps)           |  0.600        |  0.029
+    0.200   |   2.93              | YES             |  0.586 $ (  68.7 bps)           |  0.800        |  0.214
+    0.250   |   2.40              | YES             |  0.601 $ (  70.5 bps)           |  1.000        |  0.399
+    0.300   |   2.05              | YES             |  0.616 $ (  72.2 bps)           |  1.200        |  0.584
+    0.370   |   1.72              | YES             |  0.740 $ (  86.8 bps)           |  1.480        |  0.740
+    0.500   |   1.35              | YES             |  1.000 $ ( 117.3 bps)           |  2.000        |  1.000
+    0.750   |   1.00              | YES             |  1.500 $ ( 175.9 bps)           |  3.000        |  1.500
+    1.000   |   0.83              | YES             |  2.000 $ ( 234.6 bps)           |  4.000        |  2.000
+    1.500   |   0.65              | YES             |  3.000 $ ( 351.9 bps)           |  6.000        |  3.000
+    2.000   |   0.56              | YES             |  4.000 $ ( 469.1 bps)           |  8.000        |  4.000
+
+Brent-WTI [p90 spreads 6.8+3.7 bps; latest open-bar levels 89.01/81.52, leg $85.26/bbl]: ca+cb = 58.5 bps, G = $0.5483/bbl (64.3 bps of leg), sd floor = G/3.7 = $0.1482
+   sd($/bbl) | needed |z| = 0.3+G/sd | entry possible? | min dev from mu = |z|*sd ($/bbl, bps of leg) | stop-line 4*sd | entry band width $/bbl
+    0.080   |   7.15              | NO              |  0.572 $ (  67.1 bps)           |  0.320        |  0.000
+    0.100   |   5.78              | NO              |  0.578 $ (  67.8 bps)           |  0.400        |  0.000
+    0.128   |   4.58              | NO              |  0.587 $ (  68.8 bps)           |  0.512        |  0.000
+    0.143   |   4.13              | NO              |  0.591 $ (  69.3 bps)           |  0.572        |  0.000
+    0.150   |   3.96              | YES             |  0.593 $ (  69.6 bps)           |  0.600        |  0.007
+    0.200   |   3.04              | YES             |  0.608 $ (  71.3 bps)           |  0.800        |  0.192
+    0.250   |   2.49              | YES             |  0.623 $ (  73.1 bps)           |  1.000        |  0.377
+    0.300   |   2.13              | YES             |  0.638 $ (  74.9 bps)           |  1.200        |  0.562
+    0.370   |   1.78              | YES             |  0.740 $ (  86.8 bps)           |  1.480        |  0.740
+    0.500   |   1.40              | YES             |  1.000 $ ( 117.3 bps)           |  2.000        |  1.000
+    0.750   |   1.03              | YES             |  1.500 $ ( 175.9 bps)           |  3.000        |  1.500
+    1.000   |   0.85              | YES             |  2.000 $ ( 234.6 bps)           |  4.000        |  2.000
+    1.500   |   0.67              | YES             |  3.000 $ ( 351.9 bps)           |  6.000        |  3.000
+    2.000   |   0.57              | YES             |  4.000 $ ( 469.1 bps)           |  8.000        |  4.000
+
+Diesel crack [median spreads 7.8+2.5 bps; latest open-bar levels 3.37/81.52, leg $111.54/bbl]: ca+cb = 58.2 bps, G = $0.7145/bbl (64.1 bps of leg), sd floor = G/3.7 = $0.1931
+   sd($/bbl) | needed |z| = 0.3+G/sd | entry possible? | min dev from mu = |z|*sd ($/bbl, bps of leg) | stop-line 4*sd | entry band width $/bbl
+    0.080   |   9.23              | NO              |  0.739 $ (  66.2 bps)           |  0.320        |  0.000
+    0.100   |   7.45              | NO              |  0.745 $ (  66.7 bps)           |  0.400        |  0.000
+    0.128   |   5.88              | NO              |  0.753 $ (  67.5 bps)           |  0.512        |  0.000
+    0.143   |   5.30              | NO              |  0.757 $ (  67.9 bps)           |  0.572        |  0.000
+    0.150   |   5.06              | NO              |  0.760 $ (  68.1 bps)           |  0.600        |  0.000
+    0.200   |   3.87              | YES             |  0.775 $ (  69.4 bps)           |  0.800        |  0.025
+    0.250   |   3.16              | YES             |  0.790 $ (  70.8 bps)           |  1.000        |  0.210
+    0.300   |   2.68              | YES             |  0.805 $ (  72.1 bps)           |  1.200        |  0.395
+    0.370   |   2.23              | YES             |  0.826 $ (  74.0 bps)           |  1.480        |  0.654
+    0.500   |   1.73              | YES             |  1.000 $ (  89.7 bps)           |  2.000        |  1.000
+    0.750   |   1.25              | YES             |  1.500 $ ( 134.5 bps)           |  3.000        |  1.500
+    1.000   |   1.01              | YES             |  2.000 $ ( 179.3 bps)           |  4.000        |  2.000
+    1.500   |   0.78              | YES             |  3.000 $ ( 269.0 bps)           |  6.000        |  3.000
+    2.000   |   0.66              | YES             |  4.000 $ ( 358.6 bps)           |  8.000        |  4.000
+
+Diesel crack [p90 spreads 17.6+3.7 bps; latest open-bar levels 3.37/81.52, leg $111.54/bbl]: ca+cb = 69.3 bps, G = $0.8502/bbl (76.2 bps of leg), sd floor = G/3.7 = $0.2298
+   sd($/bbl) | needed |z| = 0.3+G/sd | entry possible? | min dev from mu = |z|*sd ($/bbl, bps of leg) | stop-line 4*sd | entry band width $/bbl
+    0.080   |  10.93              | NO              |  0.874 $ (  78.4 bps)           |  0.320        |  0.000
+    0.100   |   8.80              | NO              |  0.880 $ (  78.9 bps)           |  0.400        |  0.000
+    0.128   |   6.94              | NO              |  0.889 $ (  79.7 bps)           |  0.512        |  0.000
+    0.143   |   6.25              | NO              |  0.893 $ (  80.1 bps)           |  0.572        |  0.000
+    0.150   |   5.97              | NO              |  0.895 $ (  80.3 bps)           |  0.600        |  0.000
+    0.200   |   4.55              | NO              |  0.910 $ (  81.6 bps)           |  0.800        |  0.000
+    0.250   |   3.70              | YES             |  0.925 $ (  82.9 bps)           |  1.000        |  0.075
+    0.300   |   3.13              | YES             |  0.940 $ (  84.3 bps)           |  1.200        |  0.260
+    0.370   |   2.60              | YES             |  0.961 $ (  86.2 bps)           |  1.480        |  0.519
+    0.500   |   2.00              | YES             |  1.000 $ (  89.7 bps)           |  2.000        |  1.000
+    0.750   |   1.43              | YES             |  1.500 $ ( 134.5 bps)           |  3.000        |  1.500
+    1.000   |   1.15              | YES             |  2.000 $ ( 179.3 bps)           |  4.000        |  2.000
+    1.500   |   0.87              | YES             |  3.000 $ ( 269.0 bps)           |  6.000        |  3.000
+    2.000   |   0.73              | YES             |  4.000 $ ( 358.6 bps)           |  8.000        |  4.000
+
+RBOB crack [median spreads 6.1+2.5 bps; latest open-bar levels 2.48/81.52, leg $92.81/bbl]: ca+cb = 56.6 bps, G = $0.5773/bbl (62.2 bps of leg), sd floor = G/3.7 = $0.1560
+   sd($/bbl) | needed |z| = 0.3+G/sd | entry possible? | min dev from mu = |z|*sd ($/bbl, bps of leg) | stop-line 4*sd | entry band width $/bbl
+    0.080   |   7.52              | NO              |  0.601 $ (  64.8 bps)           |  0.320        |  0.000
+    0.100   |   6.07              | NO              |  0.607 $ (  65.4 bps)           |  0.400        |  0.000
+    0.128   |   4.81              | NO              |  0.616 $ (  66.3 bps)           |  0.512        |  0.000
+    0.143   |   4.34              | NO              |  0.620 $ (  66.8 bps)           |  0.572        |  0.000
+    0.150   |   4.15              | NO              |  0.622 $ (  67.1 bps)           |  0.600        |  0.000
+    0.200   |   3.19              | YES             |  0.637 $ (  68.7 bps)           |  0.800        |  0.163
+    0.250   |   2.61              | YES             |  0.652 $ (  70.3 bps)           |  1.000        |  0.348
+    0.300   |   2.22              | YES             |  0.667 $ (  71.9 bps)           |  1.200        |  0.533
+    0.370   |   1.86              | YES             |  0.740 $ (  79.7 bps)           |  1.480        |  0.740
+    0.500   |   1.45              | YES             |  1.000 $ ( 107.8 bps)           |  2.000        |  1.000
+    0.750   |   1.07              | YES             |  1.500 $ ( 161.6 bps)           |  3.000        |  1.500
+    1.000   |   0.88              | YES             |  2.000 $ ( 215.5 bps)           |  4.000        |  2.000
+    1.500   |   0.68              | YES             |  3.000 $ ( 323.3 bps)           |  6.000        |  3.000
+    2.000   |   0.59              | YES             |  4.000 $ ( 431.0 bps)           |  8.000        |  4.000
+
+RBOB crack [p90 spreads 9.7+3.7 bps; latest open-bar levels 2.48/81.52, leg $92.81/bbl]: ca+cb = 61.4 bps, G = $0.6272/bbl (67.6 bps of leg), sd floor = G/3.7 = $0.1695
+   sd($/bbl) | needed |z| = 0.3+G/sd | entry possible? | min dev from mu = |z|*sd ($/bbl, bps of leg) | stop-line 4*sd | entry band width $/bbl
+    0.080   |   8.14              | NO              |  0.651 $ (  70.2 bps)           |  0.320        |  0.000
+    0.100   |   6.57              | NO              |  0.657 $ (  70.8 bps)           |  0.400        |  0.000
+    0.128   |   5.20              | NO              |  0.666 $ (  71.7 bps)           |  0.512        |  0.000
+    0.143   |   4.69              | NO              |  0.670 $ (  72.2 bps)           |  0.572        |  0.000
+    0.150   |   4.48              | NO              |  0.672 $ (  72.4 bps)           |  0.600        |  0.000
+    0.200   |   3.44              | YES             |  0.687 $ (  74.0 bps)           |  0.800        |  0.113
+    0.250   |   2.81              | YES             |  0.702 $ (  75.7 bps)           |  1.000        |  0.298
+    0.300   |   2.39              | YES             |  0.717 $ (  77.3 bps)           |  1.200        |  0.483
+    0.370   |   2.00              | YES             |  0.740 $ (  79.7 bps)           |  1.480        |  0.740
+    0.500   |   1.55              | YES             |  1.000 $ ( 107.8 bps)           |  2.000        |  1.000
+    0.750   |   1.14              | YES             |  1.500 $ ( 161.6 bps)           |  3.000        |  1.500
+    1.000   |   0.93              | YES             |  2.000 $ ( 215.5 bps)           |  4.000        |  2.000
+    1.500   |   0.72              | YES             |  3.000 $ ( 323.3 bps)           |  6.000        |  3.000
+    2.000   |   0.61              | YES             |  4.000 $ ( 431.0 bps)           |  8.000        |  4.000
+
+Why sd is hard to push up on 30-min bars: sd = sig_eps/sqrt(1-phi^2); hl >= hl_min = 4 bars means phi >= 0.841, so sd >= 1.85*sig_eps at the
+shortest accepted half-life. The multiplier and the sig_eps a fit needs to reach sd = 0.143 (Brent-WTI floor):
+   hl=  4 bars  phi=0.8409  sd/sig_eps =   1.85  -> sig_eps needed for sd 0.143: 0.0774
+   hl=  8 bars  phi=0.9170  sd/sig_eps =   2.51  -> sig_eps needed for sd 0.143: 0.0570
+   hl= 16 bars  phi=0.9576  sd/sig_eps =   3.47  -> sig_eps needed for sd 0.143: 0.0412
+   hl= 48 bars  phi=0.9857  sd/sig_eps =   5.93  -> sig_eps needed for sd 0.143: 0.0241
+   hl= 96 bars  phi=0.9928  sd/sig_eps =   8.35  -> sig_eps needed for sd 0.143: 0.0171
+   hl=240 bars  phi=0.9971  sd/sig_eps =  13.18  -> sig_eps needed for sd 0.143: 0.0109
+
+======================================================================================================================
+F. NATIVE 30-MIN BARS vs HOURLY CANDLE CLOSES ON THEIR OVERLAP (does the hourly proxy inflate sd?)
+======================================================================================================================
+overlap alignment test: sd of (candle-close spread at label L) - (bar-mid spread at slot L+off), on hours where both exist
+   off  -3600s: n= 24  mean -0.0133  sd 0.0821
+   off  -1800s: n= 23  mean -0.0154  sd 0.0407
+   off     +0s: n= 23  mean -0.0070  sd 0.0708
+   off  +1800s: n= 22  mean -0.0091  sd 0.0948
+   off  +3600s: n= 23  mean +0.0093  sd 0.0962
+   best alignment off=-1800s (n=23, sd of the difference 0.0407 $/bbl) -> candle last-trade closes carry about this much noise vs the bar mid
+contiguous hourly runs on the overlap (lengths): [22, 1]
+   candle closes                 : run of 22 hourly pts  mu 7.592  OU sd 0.1322  hl 1.81 h  t -2.20  sig_eps 0.0968  sample sd 0.1427
+   engine bar mids (same hours)  : run of 22 hourly pts  mu 7.612  OU sd 0.1170  hl 1.37 h  t -2.53  sig_eps 0.0933  sample sd 0.1269
+   like-for-like ratio of OU sd, candle closes / engine bar mids, on the same 22 hours: 1.13 (n is small: one 22-hour run)
+
+======================================================================================================================
+G. HOURLY-CANDLE PROXY: the bot's fit_ at windows of 24/48/96/168/336 hourly points (30 days of candles)
+======================================================================================================================
+Not the bot's input (hourly last-trade closes, section F), only a guide to how the stationary OU sd grows with the window. A window is kept if
+fit_ is valid (t_max etc.; min_bars lowered to window-1, nothing else changed) and hl in 2..120 h (= hl_min 4 .. hl_max 240 bars). Compare with the
+section-E sd floors (Brent-WTI ~0.143, diesel crack ~0.18-0.2, RBOB crack ~0.14-0.15; exact values in E).
+
+Brent-WTI: 472 trading-hour joint points (472 joint candles before the weekend/break filter); spike-flagged points: 1
+    spike flagged Tue 11-24 22:00Z: s=-1.520  prev 7.820 next 7.130
+    hourly |dS| quantiles p50/p90/p99/max: 0.090/0.280/0.566/9.340
+    raw             window  24 pts: windows 448  valid+hl-ok  84  OU sd p10/p50/p90 0.149/0.183/0.337  hl(h) p50 2.7
+    raw             window  48 pts: windows 424  valid+hl-ok 159  OU sd p10/p50/p90 0.182/0.249/0.374  hl(h) p50 4.4
+    raw             window  96 pts: windows 376  valid+hl-ok 199  OU sd p10/p50/p90 0.278/0.344/0.571  hl(h) p50 7.0
+    raw             window 168 pts: windows 304  valid+hl-ok 246  OU sd p10/p50/p90 0.329/0.421/0.556  hl(h) p50 9.3
+    raw             window 336 pts: windows 136  valid+hl-ok  90  OU sd p10/p50/p90 0.573/0.585/0.605  hl(h) p50 15.8
+    spikes dropped  window  24 pts: windows 447  valid+hl-ok  84  OU sd p10/p50/p90 0.149/0.183/0.337  hl(h) p50 2.7
+    spikes dropped  window  48 pts: windows 423  valid+hl-ok 159  OU sd p10/p50/p90 0.182/0.249/0.374  hl(h) p50 4.4
+    spikes dropped  window  96 pts: windows 375  valid+hl-ok 227  OU sd p10/p50/p90 0.279/0.344/0.567  hl(h) p50 6.2
+    spikes dropped  window 168 pts: windows 303  valid+hl-ok 291  OU sd p10/p50/p90 0.337/0.461/0.595  hl(h) p50 9.4
+    spikes dropped  window 336 pts: windows 135  valid+hl-ok 135  OU sd p10/p50/p90 0.542/0.582/0.602  hl(h) p50 14.8
+
+Diesel-WTI crack: 167 trading-hour joint points (167 joint candles before the weekend/break filter); spike-flagged points: 1
+    spike flagged Tue 12-15 11:00Z: s=53.415  prev 54.919 next 54.484
+    hourly |dS| quantiles p50/p90/p99/max: 0.321/0.837/1.319/2.011
+    raw             window  24 pts: windows 143  valid+hl-ok  35  OU sd p10/p50/p90 0.646/0.772/1.019  hl(h) p50 2.9
+    raw             window  48 pts: windows 119  valid+hl-ok  40  OU sd p10/p50/p90 0.645/0.846/1.375  hl(h) p50 4.2
+    raw             window  96 pts: windows  71  valid+hl-ok  17  OU sd p10/p50/p90 1.550/1.689/1.761  hl(h) p50 15.8
+    spikes dropped  window  24 pts: windows 142  valid+hl-ok  33  OU sd p10/p50/p90 0.646/0.766/1.021  hl(h) p50 2.9
+    spikes dropped  window  48 pts: windows 118  valid+hl-ok  38  OU sd p10/p50/p90 0.615/0.816/1.278  hl(h) p50 4.7
+    spikes dropped  window  96 pts: windows  70  valid+hl-ok  16  OU sd p10/p50/p90 1.571/1.644/1.722  hl(h) p50 16.2
+
+RBOB-WTI crack: 167 trading-hour joint points (167 joint candles before the weekend/break filter); spike-flagged points: 0
+    hourly |dS| quantiles p50/p90/p99/max: 0.135/0.445/0.916/1.374
+    raw             window  24 pts: windows 143  valid+hl-ok  20  OU sd p10/p50/p90 0.327/0.381/0.562  hl(h) p50 3.0
+    raw             window  48 pts: windows 119  valid+hl-ok  67  OU sd p10/p50/p90 0.404/0.496/0.591  hl(h) p50 4.0
+    raw             window  96 pts: windows  71  valid+hl-ok  71  OU sd p10/p50/p90 0.612/0.695/0.769  hl(h) p50 8.3
+
+Diesel-RBOB: 167 trading-hour joint points (173 joint candles before the weekend/break filter); spike-flagged points: 0
+    hourly |dS| quantiles p50/p90/p99/max: 0.260/0.718/1.217/1.428
+    raw             window  24 pts: windows 143  valid+hl-ok  40  OU sd p10/p50/p90 0.538/0.683/0.868  hl(h) p50 2.8
+    raw             window  48 pts: windows 119  valid+hl-ok  50  OU sd p10/p50/p90 0.555/0.745/1.031  hl(h) p50 4.3
+    raw             window  96 pts: windows  71  valid+hl-ok  12  OU sd p10/p50/p90 1.181/1.288/1.402  hl(h) p50 13.5
+
+======================================================================================================================
+H. MODEL-FREE BOUND: max excursion of the spread from its trailing-7-day mean within 24 h, hourly candles, trading hours only
+======================================================================================================================
+Definitions (no look-ahead): points = joint hourly candle closes after dropping weekends and the 23:00Z-label crude break; mean_t = mean of the
+points with t-7d <= ts < t (strictly earlier; >= 24 points), history span >= 7 d (full) or >= 3 d (relaxed, flagged); dev_t = s_t - mean_t. Day = UTC date,
+a day counts if >= 12 trading-hour points. Cost = round trip on a dollar-matched pair = 4 fills x 12 bps = 48 bps of leg notional + both legs' full
+spreads (engine open-bar medians), in $/bbl at the sample-mean leg value; also shown with the bots' 1.1 margin and at 2x. 'excursion >= cost' is a NECESSARY
+condition for any mean-reversion rule to profit (entry exactly at the extreme, exit at the mean). 'best capture' is stricter: the best hindsight round trip
+within 24 h against the sign of the displacement. The raw Brent-WTI series holds the bad Brent print on 11-24 22:00Z; all numbers are shown raw and with
+single-point spikes dropped (flag = section G).
+
+--- Brent-WTI: mean leg $85.41/bbl; round trip = 48 + 5.6 + 2.5 = 56.1 bps of leg = $0.479/bbl (x1.1 margin $0.527); at p90 spreads 58.5 bps = $0.499
+  [RAW (spikes kept), full 7-day trailing history] eligible days 16 (2026-11-30 .. 2026-12-21), eligible points 362
+     daily max |dev| $/bbl: p10 0.492  p25 0.597  p50 0.745  p75 0.903  p90 1.176  max 1.505
+     daily best hindsight 24h capture $/bbl: p10 0.365  p50 0.805  p90 1.030  max 1.100
+     threshold cost              $0.479: days with excursion >= it 14/16 (87.5%) | days with best-hindsight 24h capture >= it 14/16 (87.5%)
+     threshold cost x1.1 margin  $0.527: days with excursion >= it 13/16 (81.2%) | days with best-hindsight 24h capture >= it 13/16 (81.2%)
+     threshold 2 x cost          $0.958: days with excursion >= it  3/16 (18.8%) | days with best-hindsight 24h capture >= it  3/16 (18.8%)
+     rolling 24 h windows ending at each eligible hourly point: 319; share with max|dev| >= cost: 84.6%  >= 1.1 x cost: 81.8%
+     independent episodes (points with |dev| >= cost, merged when < 12 h apart): 8   (hours above cost: 168)
+        Mon 11-30 01:00Z -> Thu 12-03 05:00Z  66 pts  peak |dev| 1.505 $/bbl (spread above its mean)
+        Thu 12-03 18:00Z -> Fri 12-04 00:00Z   5 pts  peak |dev| 0.699 $/bbl (spread above its mean)
+        Mon 12-07 15:00Z -> Mon 12-07 15:00Z   1 pts  peak |dev| 0.600 $/bbl (spread above its mean)
+        Wed 12-09 12:00Z -> Thu 12-10 16:00Z  22 pts  peak |dev| 0.890 $/bbl (spread below its mean)
+        Fri 12-11 11:00Z -> Fri 12-11 22:00Z   8 pts  peak |dev| 0.714 $/bbl (spread below its mean)
+        Mon 12-14 00:00Z -> Wed 12-16 12:00Z  55 pts  peak |dev| 0.942 $/bbl (spread below its mean)
+        Fri 12-18 14:00Z -> Fri 12-18 22:00Z   8 pts  peak |dev| 0.795 $/bbl (spread above its mean)
+        Mon 12-21 00:00Z -> Mon 12-21 11:00Z   3 pts  peak |dev| 0.588 $/bbl (spread above its mean)
+     episodes per eligible day 0.500  (exact 95% Poisson CI 0.216 .. 0.985)  -> about one per 2.0 trading days
+     days with excursion >= cost: ['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-07', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-14', '2026-12-15', '2026-12-16', '2026-12-18', '2026-12-21']
+  [CLEAN (flagged spikes dropped), full 7-day trailing history] eligible days 16 (2026-11-30 .. 2026-12-21), eligible points 362
+     daily max |dev| $/bbl: p10 0.492  p25 0.597  p50 0.745  p75 0.903  p90 1.134  max 1.422
+     daily best hindsight 24h capture $/bbl: p10 0.365  p50 0.805  p90 1.030  max 1.100
+     threshold cost              $0.479: days with excursion >= it 14/16 (87.5%) | days with best-hindsight 24h capture >= it 14/16 (87.5%)
+     threshold cost x1.1 margin  $0.527: days with excursion >= it 13/16 (81.2%) | days with best-hindsight 24h capture >= it 13/16 (81.2%)
+     threshold 2 x cost          $0.958: days with excursion >= it  3/16 (18.8%) | days with best-hindsight 24h capture >= it  3/16 (18.8%)
+     rolling 24 h windows ending at each eligible hourly point: 319; share with max|dev| >= cost: 84.6%  >= 1.1 x cost: 81.8%
+     independent episodes (points with |dev| >= cost, merged when < 12 h apart): 8   (hours above cost: 167)
+        Mon 11-30 01:00Z -> Thu 12-03 05:00Z  65 pts  peak |dev| 1.422 $/bbl (spread above its mean)
+        Thu 12-03 18:00Z -> Fri 12-04 00:00Z   5 pts  peak |dev| 0.699 $/bbl (spread above its mean)
+        Mon 12-07 15:00Z -> Mon 12-07 15:00Z   1 pts  peak |dev| 0.600 $/bbl (spread above its mean)
+        Wed 12-09 12:00Z -> Thu 12-10 16:00Z  22 pts  peak |dev| 0.890 $/bbl (spread below its mean)
+        Fri 12-11 11:00Z -> Fri 12-11 22:00Z   8 pts  peak |dev| 0.714 $/bbl (spread below its mean)
+        Mon 12-14 00:00Z -> Wed 12-16 12:00Z  55 pts  peak |dev| 0.942 $/bbl (spread below its mean)
+        Fri 12-18 14:00Z -> Fri 12-18 22:00Z   8 pts  peak |dev| 0.795 $/bbl (spread above its mean)
+        Mon 12-21 00:00Z -> Mon 12-21 11:00Z   3 pts  peak |dev| 0.588 $/bbl (spread above its mean)
+     episodes per eligible day 0.500  (exact 95% Poisson CI 0.216 .. 0.985)  -> about one per 2.0 trading days
+     days with excursion >= cost: ['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-07', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-14', '2026-12-15', '2026-12-16', '2026-12-18', '2026-12-21']
+
+--- Diesel-WTI crack: mean leg $107.74/bbl; round trip = 48 + 7.8 + 2.5 = 58.2 bps of leg = $0.627/bbl (x1.1 margin $0.690); at p90 spreads 69.3 bps = $0.747
+  [RAW (spikes kept), full 7-day trailing history] eligible days 2 (2026-12-18 .. 2026-12-21), eligible points 46
+     daily max |dev| $/bbl: p10 2.978  p25 2.999  p50 3.032  p75 3.066  p90 3.086  max 3.100
+     daily best hindsight 24h capture $/bbl: p10 1.683  p50 1.952  p90 2.222  max 2.289
+     threshold cost              $0.627: days with excursion >= it  2/2 (100.0%) | days with best-hindsight 24h capture >= it  2/2 (100.0%)
+     threshold cost x1.1 margin  $0.690: days with excursion >= it  2/2 (100.0%) | days with best-hindsight 24h capture >= it  2/2 (100.0%)
+     threshold 2 x cost          $1.255: days with excursion >= it  2/2 (100.0%) | days with best-hindsight 24h capture >= it  2/2 (100.0%)
+     rolling 24 h windows ending at each eligible hourly point: 32; share with max|dev| >= cost: 100.0%  >= 1.1 x cost: 100.0%
+     independent episodes (points with |dev| >= cost, merged when < 12 h apart): 2   (hours above cost: 52)
+        Thu 12-17 16:00Z -> Fri 12-18 22:00Z  30 pts  peak |dev| 3.100 $/bbl (spread above its mean)
+        Mon 12-21 00:00Z -> Tue 12-22 00:00Z  22 pts  peak |dev| 2.965 $/bbl (spread above its mean)
+     episodes per eligible day 1.000  (exact 95% Poisson CI 0.121 .. 3.612)  -> about one per 1.0 trading days
+     days with excursion >= cost: ['2026-12-18', '2026-12-21']
+  [CLEAN (flagged spikes dropped), full 7-day trailing history] eligible days 2 (2026-12-18 .. 2026-12-21), eligible points 46
+     daily max |dev| $/bbl: p10 2.942  p25 2.962  p50 2.996  p75 3.031  p90 3.051  max 3.065
+     daily best hindsight 24h capture $/bbl: p10 1.683  p50 1.952  p90 2.222  max 2.289
+     threshold cost              $0.627: days with excursion >= it  2/2 (100.0%) | days with best-hindsight 24h capture >= it  2/2 (100.0%)
+     threshold cost x1.1 margin  $0.690: days with excursion >= it  2/2 (100.0%) | days with best-hindsight 24h capture >= it  2/2 (100.0%)
+     threshold 2 x cost          $1.255: days with excursion >= it  2/2 (100.0%) | days with best-hindsight 24h capture >= it  2/2 (100.0%)
+     rolling 24 h windows ending at each eligible hourly point: 32; share with max|dev| >= cost: 100.0%  >= 1.1 x cost: 100.0%
+     independent episodes (points with |dev| >= cost, merged when < 12 h apart): 2   (hours above cost: 52)
+        Thu 12-17 16:00Z -> Fri 12-18 22:00Z  30 pts  peak |dev| 3.065 $/bbl (spread above its mean)
+        Mon 12-21 00:00Z -> Tue 12-22 00:00Z  22 pts  peak |dev| 2.928 $/bbl (spread above its mean)
+     episodes per eligible day 1.000  (exact 95% Poisson CI 0.121 .. 3.612)  -> about one per 1.0 trading days
+     days with excursion >= cost: ['2026-12-18', '2026-12-21']
+  [RELAXED >= 3-day history, mean over what exists (short sample)] eligible days 6 (2026-12-14 .. 2026-12-21), eligible points 135
+     daily max |dev| $/bbl: p10 2.992  p25 3.058  p50 3.187  p75 3.435  p90 3.522  max 3.567
+     daily best hindsight 24h capture $/bbl: p10 1.497  p50 2.446  p90 4.991  max 5.891
+     threshold cost              $0.627: days with excursion >= it  6/6 (100.0%) | days with best-hindsight 24h capture >= it  6/6 (100.0%)
+     threshold cost x1.1 margin  $0.690: days with excursion >= it  6/6 (100.0%) | days with best-hindsight 24h capture >= it  6/6 (100.0%)
+     threshold 2 x cost          $1.255: days with excursion >= it  6/6 (100.0%) | days with best-hindsight 24h capture >= it  6/6 (100.0%)
+     rolling 24 h windows ending at each eligible hourly point: 114; share with max|dev| >= cost: 100.0%  >= 1.1 x cost: 100.0%
+     independent episodes (points with |dev| >= cost, merged when < 12 h apart): 2   (hours above cost: 123)
+        Mon 12-14 09:00Z -> Fri 12-18 22:00Z  101 pts  peak |dev| 3.567 $/bbl (spread below its mean)
+        Mon 12-21 00:00Z -> Tue 12-22 00:00Z  22 pts  peak |dev| 2.928 $/bbl (spread above its mean)
+     episodes per eligible day 0.333  (exact 95% Poisson CI 0.040 .. 1.204)  -> about one per 3.0 trading days
+     days with excursion >= cost: ['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-21']
+
+--- RBOB-WTI crack: mean leg $89.88/bbl; round trip = 48 + 6.1 + 2.5 = 56.6 bps of leg = $0.508/bbl (x1.1 margin $0.559); at p90 spreads 61.4 bps = $0.552
+  [RAW (spikes kept), full 7-day trailing history] eligible days 2 (2026-12-18 .. 2026-12-21), eligible points 46
+     daily max |dev| $/bbl: p10 0.527  p25 0.555  p50 0.601  p75 0.647  p90 0.675  max 0.693
+     daily best hindsight 24h capture $/bbl: p10 0.635  p50 0.792  p90 0.950  max 0.989
+     threshold cost              $0.508: days with excursion >= it  2/2 (100.0%) | days with best-hindsight 24h capture >= it  2/2 (100.0%)
+     threshold cost x1.1 margin  $0.559: days with excursion >= it  1/2 (50.0%) | days with best-hindsight 24h capture >= it  2/2 (100.0%)
+     threshold 2 x cost          $1.017: days with excursion >= it  0/2 ( 0.0%) | days with best-hindsight 24h capture >= it  0/2 ( 0.0%)
+     rolling 24 h windows ending at each eligible hourly point: 32; share with max|dev| >= cost: 100.0%  >= 1.1 x cost: 59.4%
+     independent episodes (points with |dev| >= cost, merged when < 12 h apart): 3   (hours above cost: 5)
+        Thu 12-17 17:00Z -> Thu 12-17 17:00Z   1 pts  peak |dev| 0.702 $/bbl (spread below its mean)
+        Fri 12-18 10:00Z -> Fri 12-18 12:00Z   3 pts  peak |dev| 0.693 $/bbl (spread above its mean)
+        Mon 12-21 02:00Z -> Mon 12-21 02:00Z   1 pts  peak |dev| 0.509 $/bbl (spread above its mean)
+     episodes per eligible day 1.500  (exact 95% Poisson CI 0.309 .. 4.384)  -> about one per 0.7 trading days
+     days with excursion >= cost: ['2026-12-18', '2026-12-21']
+  [CLEAN] identical to RAW: no spikes flagged
+  [RELAXED >= 3-day history, mean over what exists (short sample)] eligible days 6 (2026-12-14 .. 2026-12-21), eligible points 136
+     daily max |dev| $/bbl: p10 0.601  p25 0.827  p50 1.256  p75 1.313  p90 1.854  max 2.386
+     daily best hindsight 24h capture $/bbl: p10 0.591  p50 1.390  p90 2.120  max 2.263
+     threshold cost              $0.508: days with excursion >= it  6/6 (100.0%) | days with best-hindsight 24h capture >= it  6/6 (100.0%)
+     threshold cost x1.1 margin  $0.559: days with excursion >= it  5/6 (83.3%) | days with best-hindsight 24h capture >= it  6/6 (100.0%)
+     threshold 2 x cost          $1.017: days with excursion >= it  4/6 (66.7%) | days with best-hindsight 24h capture >= it  3/6 (50.0%)
+     rolling 24 h windows ending at each eligible hourly point: 115; share with max|dev| >= cost: 100.0%  >= 1.1 x cost: 88.7%
+     independent episodes (points with |dev| >= cost, merged when < 12 h apart): 4   (hours above cost: 58)
+        Mon 12-14 00:00Z -> Tue 12-15 20:00Z  34 pts  peak |dev| 2.386 $/bbl (spread below its mean)
+        Wed 12-16 15:00Z -> Thu 12-17 17:00Z  20 pts  peak |dev| 1.323 $/bbl (spread above its mean)
+        Fri 12-18 10:00Z -> Fri 12-18 12:00Z   3 pts  peak |dev| 0.693 $/bbl (spread above its mean)
+        Mon 12-21 02:00Z -> Mon 12-21 02:00Z   1 pts  peak |dev| 0.509 $/bbl (spread above its mean)
+     episodes per eligible day 0.667  (exact 95% Poisson CI 0.182 .. 1.707)  -> about one per 1.5 trading days
+     days with excursion >= cost: ['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-21']
+
+--- Diesel-RBOB: mean leg $118.89/bbl; round trip = 48 + 7.8 + 6.1 = 61.9 bps of leg = $0.736/bbl (x1.1 margin $0.809); at p90 spreads 75.3 bps = $0.895
+  [RAW (spikes kept), full 7-day trailing history] eligible days 2 (2026-12-18 .. 2026-12-21), eligible points 46
+     daily max |dev| $/bbl: p10 2.781  p25 2.794  p50 2.815  p75 2.835  p90 2.848  max 2.856
+     daily best hindsight 24h capture $/bbl: p10 1.763  p50 1.859  p90 1.954  max 1.978
+     threshold cost              $0.736: days with excursion >= it  2/2 (100.0%) | days with best-hindsight 24h capture >= it  2/2 (100.0%)
+     threshold cost x1.1 margin  $0.809: days with excursion >= it  2/2 (100.0%) | days with best-hindsight 24h capture >= it  2/2 (100.0%)
+     threshold 2 x cost          $1.471: days with excursion >= it  2/2 (100.0%) | days with best-hindsight 24h capture >= it  2/2 (100.0%)
+     rolling 24 h windows ending at each eligible hourly point: 32; share with max|dev| >= cost: 100.0%  >= 1.1 x cost: 100.0%
+     independent episodes (points with |dev| >= cost, merged when < 12 h apart): 2   (hours above cost: 52)
+        Thu 12-17 16:00Z -> Fri 12-18 22:00Z  30 pts  peak |dev| 3.390 $/bbl (spread above its mean)
+        Mon 12-21 00:00Z -> Tue 12-22 00:00Z  22 pts  peak |dev| 2.773 $/bbl (spread above its mean)
+     episodes per eligible day 1.000  (exact 95% Poisson CI 0.121 .. 3.612)  -> about one per 1.0 trading days
+     days with excursion >= cost: ['2026-12-18', '2026-12-21']
+  [CLEAN] identical to RAW: no spikes flagged
+  [RELAXED >= 3-day history, mean over what exists (short sample)] eligible days 6 (2026-12-14 .. 2026-12-21), eligible points 136
+     daily max |dev| $/bbl: p10 2.373  p25 2.541  p50 2.815  p75 2.904  p90 3.155  max 3.390
+     daily best hindsight 24h capture $/bbl: p10 1.543  p50 2.062  p90 4.269  max 5.137
+     threshold cost              $0.736: days with excursion >= it  6/6 (100.0%) | days with best-hindsight 24h capture >= it  6/6 (100.0%)
+     threshold cost x1.1 margin  $0.809: days with excursion >= it  6/6 (100.0%) | days with best-hindsight 24h capture >= it  6/6 (100.0%)
+     threshold 2 x cost          $1.471: days with excursion >= it  6/6 (100.0%) | days with best-hindsight 24h capture >= it  5/6 (83.3%)
+     rolling 24 h windows ending at each eligible hourly point: 115; share with max|dev| >= cost: 99.1%  >= 1.1 x cost: 99.1%
+     independent episodes (points with |dev| >= cost, merged when < 12 h apart): 2   (hours above cost: 110)
+        Mon 12-14 12:00Z -> Fri 12-18 22:00Z  88 pts  peak |dev| 3.390 $/bbl (spread above its mean)
+        Mon 12-21 00:00Z -> Tue 12-22 00:00Z  22 pts  peak |dev| 2.773 $/bbl (spread above its mean)
+     episodes per eligible day 0.333  (exact 95% Poisson CI 0.040 .. 1.204)  -> about one per 3.0 trading days
+     days with excursion >= cost: ['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-21']
+
+======================================================================================================================
+G2. HOURLY-PROXY FUNNEL AND STATE MACHINE (the bots' gates, hourly points; spikes dropped; costs at engine median spreads, margin 1.1)
+======================================================================================================================
+For every hourly decision the bot's fit_ on the last w points (w = 24/48/96/168), then the bots' gates in order: fit valid, hl in 2..120 h, |z| >= z_in (2.0),
+|z| < 4, cost gate (|z| >= 0.3 + G/sd). Entries come from a state machine with the bots' exits (take profit side*z > -0.3, stop -side*z > 4, time stop 3*hl, fit lost,
+8 h cool-down after a non-profit exit; forced exit before a data gap >= 3 h = weekend/break) filled at the decision-hour close (OPTIMISTIC: no latency).
+P&L = side*(exit - entry) per bbl of spread minus the round-trip cost (48 bps + both median spreads, no margin) in $/bbl. Hourly closes are last-trade prices, so this is
+only a guide; the bots trade 30-min mids.
+
+Brent-WTI: G = $0.527/bbl, round-trip cost $0.479/bbl, 471 points
+   w= 24: decisions 447 valid 317 hl_ok  84 |z|>=2   0 <4   0 cost-gate pass   0 -> pass-hours 0 in 0 episode(s); state-machine trades 0
+   w= 48: decisions 423 valid 344 hl_ok 152 |z|>=2   3 <4   3 cost-gate pass   1 -> pass-hours 1 in 1 episode(s); state-machine trades 1, net/trade mean -0.239 $/bbl, total -0.239, winners 0; gross mean +0.240
+        trade Wed 12-09 20:00Z -> Thu 12-10 04:00Z side +1 z0 -2.23 hold 8 h exit 'time stop' gross +0.240 net -0.239 $/bbl
+   w= 96: decisions 375 valid 322 hl_ok 204 |z|>=2   8 <4   8 cost-gate pass   8 -> pass-hours 8 in 3 episode(s); state-machine trades 3, net/trade mean -0.362 $/bbl, total -1.087, winners 0; gross mean +0.117
+        trade Mon 11-30 05:00Z -> Mon 11-30 12:00Z side -1 z0 +2.40 hold 7 h exit 'time stop' gross +0.270 net -0.209 $/bbl
+        trade Mon 11-30 20:00Z -> Tue 12-01 07:00Z side -1 z0 +2.18 hold 11 h exit 'time stop' gross -0.010 net -0.489 $/bbl
+        trade Wed 12-09 18:00Z -> Thu 12-10 01:00Z side +1 z0 -2.82 hold 7 h exit 'time stop' gross +0.090 net -0.389 $/bbl
+   w=168: decisions 303 valid 303 hl_ok 274 |z|>=2   9 <4   9 cost-gate pass   9 -> pass-hours 9 in 1 episode(s); state-machine trades 2, net/trade mean -0.259 $/bbl, total -0.518, winners 0; gross mean +0.220
+        trade Wed 12-09 18:00Z -> Thu 12-10 01:00Z side +1 z0 -2.99 hold 7 h exit 'time stop' gross +0.090 net -0.389 $/bbl
+        trade Thu 12-10 11:00Z -> Thu 12-10 22:00Z side +1 z0 -2.08 hold 11 h exit 'time stop' gross +0.350 net -0.129 $/bbl
+
+Diesel-WTI crack: G = $0.690/bbl, round-trip cost $0.627/bbl, 166 points
+   w= 24: decisions 142 valid  94 hl_ok  33 |z|>=2   0 <4   0 cost-gate pass   0 -> pass-hours 0 in 0 episode(s); state-machine trades 0
+   w= 48: decisions 118 valid  59 hl_ok  37 |z|>=2   1 <4   1 cost-gate pass   1 -> pass-hours 1 in 1 episode(s); state-machine trades 1, net/trade mean -1.211 $/bbl, total -1.211, winners 0; gross mean -0.583
+        trade Wed 12-16 16:00Z -> Wed 12-16 18:00Z side -1 z0 +2.29 hold 2 h exit 'fit lost' gross -0.583 net -1.211 $/bbl
+   w= 96: decisions  70 valid  16 hl_ok  16 |z|>=2   0 <4   0 cost-gate pass   0 -> pass-hours 0 in 0 episode(s); state-machine trades 0
+
+RBOB-WTI crack: G = $0.559/bbl, round-trip cost $0.508/bbl, 167 points
+   w= 24: decisions 143 valid  78 hl_ok  20 |z|>=2   1 <4   1 cost-gate pass   1 -> pass-hours 1 in 1 episode(s); state-machine trades 1, net/trade mean -1.139 $/bbl, total -1.139, winners 0; gross mean -0.631
+        trade Thu 12-17 16:00Z -> Thu 12-17 17:00Z side +1 z0 -2.15 hold 1 h exit 'fit lost' gross -0.631 net -1.139 $/bbl
+   w= 48: decisions 119 valid  82 hl_ok  66 |z|>=2   1 <4   1 cost-gate pass   1 -> pass-hours 1 in 1 episode(s); state-machine trades 1, net/trade mean -0.846 $/bbl, total -0.846, winners 0; gross mean -0.338
+        trade Wed 12-16 15:00Z -> Wed 12-16 17:00Z side -1 z0 +2.03 hold 2 h exit 'fit lost' gross -0.338 net -0.846 $/bbl
+   w= 96: decisions  71 valid  71 hl_ok  71 |z|>=2   0 <4   0 cost-gate pass   0 -> pass-hours 0 in 0 episode(s); state-machine trades 0
+
+Diesel-RBOB: G = $0.809/bbl, round-trip cost $0.736/bbl, 167 points
+   w= 24: decisions 143 valid  87 hl_ok  40 |z|>=2   0 <4   0 cost-gate pass   0 -> pass-hours 0 in 0 episode(s); state-machine trades 0
+   w= 48: decisions 119 valid  60 hl_ok  43 |z|>=2   1 <4   1 cost-gate pass   1 -> pass-hours 1 in 1 episode(s); state-machine trades 1, net/trade mean +1.474 $/bbl, total +1.474, winners 1; gross mean +2.209
+        trade Wed 12-16 09:00Z -> Wed 12-16 16:00Z side +1 z0 -2.06 hold 7 h exit 'take profit' gross +2.209 net +1.474 $/bbl
+   w= 96: decisions  71 valid  12 hl_ok  12 |z|>=2   0 <4   0 cost-gate pass   0 -> pass-hours 0 in 0 episode(s); state-machine trades 0
+
+Expected entries before the idle retire, same method as the previous note (episodes / decisions x eligible hours; eligible hours from the first fit Wed 12-23 ~01:30Z to Fri 12-25 16:00Z = 59 hourly
+decisions if Thu/Fri trade normally, 40 if everything shuts Thu 12-24 ~20Z). Brent-WTI only (the proxy is the only history long enough):
+   w= 48: 1 episode(s) in 423 decisions -> expected entries 0.14 over 59 h, P(>=1) = 13%
+   w= 48: 1 episode(s) in 423 decisions -> expected entries 0.09 over 40 h, P(>=1) = 9%
+   w= 96: 3 episode(s) in 375 decisions -> expected entries 0.47 over 59 h, P(>=1) = 38%
+   w= 96: 3 episode(s) in 375 decisions -> expected entries 0.32 over 40 h, P(>=1) = 27%
+   w=168: 1 episode(s) in 303 decisions -> expected entries 0.19 over 59 h, P(>=1) = 18%
+   w=168: 1 episode(s) in 303 decisions -> expected entries 0.13 over 40 h, P(>=1) = 12%
+
+======================================================================================================================
+G3. HOW TYPICAL IS TODAY'S QUIET? Brent-WTI hourly-proxy OU sd at each 00:00Z label (spikes dropped), vs the floor and the floor inflated by the F ratio
+======================================================================================================================
+floor (median spreads) = G/3.7 = 0.1424; native-equivalent threshold on the proxy = floor x F ratio (1.13) = 0.1609
+label        w=24: sd hl t | w=48: sd hl t | w=96: sd hl t   (x = fit refused)
+Tue 12-22 00:00Z  0.133   1.8h -2.46 | 0.164   3.0h -2.25 | 0.293  11.3h -1.94
+Mon 12-21 00:00Z  x (t>tmax)         | x (t>tmax)         | x (t>tmax)        
+Fri 12-18 00:00Z  x (t>tmax)         | x (t>tmax)         | 0.249   7.3h -2.26
+Thu 12-17 00:00Z  x (t>tmax)         | 0.171   4.0h -2.03 | 0.358  13.0h -1.80
+Wed 12-16 00:00Z  0.097   1.0h -3.11 | x (t>tmax)         | x (t>tmax)        
+Tue 12-15 00:00Z  x (t>tmax)         | x (t>tmax)         | x (t>tmax)        
+Mon 12-14 00:00Z  x (t>tmax)         | 0.242   4.4h -1.85 | 0.334   5.3h -2.49
+Fri 12-11 00:00Z  x (b>=0)         | x (t>tmax)         | 0.343   4.5h -2.71
+Thu 12-10 00:00Z  x (t>tmax)         | 0.309   3.0h -2.18 | 0.302   3.4h -3.07
+Wed 12-09 00:00Z  0.180   0.1h -4.61 | 0.211   0.8h -4.40 | 0.214   1.2h -5.27
+Tue 12-08 00:00Z  0.209   0.9h -2.88 | 0.188   1.3h -3.59 | 0.195   1.3h -4.99
+Mon 12-07 00:00Z  0.164   2.1h -1.93 | 0.195   1.3h -3.52 | 0.189   0.8h -6.18
+Fri 12-04 00:00Z  0.233   1.0h -2.59 | 0.201   1.2h -3.53 | 0.337   2.9h -3.50
+Thu 12-03 00:00Z  0.146   0.4h -4.06 | 0.176   0.3h -6.09 | 0.565   8.3h -2.02
+Wed 12-02 00:00Z  x (phi)         | 0.368   2.5h -2.50 | 0.574   8.1h -1.92
+Tue 12-01 00:00Z  x (t>tmax)         | x (t>tmax)         | 0.458   4.8h -2.30
+Mon 11-30 00:00Z  0.337   2.5h -1.73 | 0.281   1.9h -2.86 | 0.276   1.7h -4.48
+
+======================================================================================================================
+H2. IS THE EXCURSION BOUND INFORMATIVE? RANDOM-WALK NULL (shuffled hourly changes, same points/timestamps, same cost, same eligibility)
+======================================================================================================================
+The hindsight bound of section H would be met by ANY volatile series. Null: keep the real timestamps, shuffle the pair's hourly changes (iid, destroys any mean
+reversion and any level shift/vol clustering, keeps the marginal distribution), 300 draws, seed 12345; same statistics as section H (spikes dropped).
+
+Brent-WTI (history span >= 7 d, cost $0.479), eligible days 16:
+   share of days with max|dev| >= cost : real 0.875   null mean 0.968 (p5 0.875, p95 1.000)
+   share of days with hindsight capture >= cost: real 0.875   null mean 0.905 (p5 0.750, p95 1.000)
+   independent episodes above cost      : real 8   null mean 7.807 (p5 5.000, p95 11.000)
+   median daily max|dev| $/bbl          : real 0.745   null mean 1.220 (p5 0.849, p95 1.696)
+
+Diesel-WTI crack (history span >= 3 d, cost $0.627), eligible days 6:
+   share of days with max|dev| >= cost : real 1.000   null mean 1.000 (p5 1.000, p95 1.000)
+   share of days with hindsight capture >= cost: real 1.000   null mean 0.998 (p5 1.000, p95 1.000)
+   independent episodes above cost      : real 2   null mean 2.317 (p5 2.000, p95 3.000)
+   median daily max|dev| $/bbl          : real 3.187   null mean 2.880 (p5 1.898, p95 4.365)
+
+RBOB-WTI crack (history span >= 3 d, cost $0.508), eligible days 6:
+   share of days with max|dev| >= cost : real 1.000   null mean 0.993 (p5 1.000, p95 1.000)
+   share of days with hindsight capture >= cost: real 1.000   null mean 0.984 (p5 0.833, p95 1.000)
+   independent episodes above cost      : real 4   null mean 3.127 (p5 2.000, p95 5.000)
+   median daily max|dev| $/bbl          : real 1.256   null mean 1.538 (p5 0.987, p95 2.314)
+
+Diesel-RBOB (history span >= 3 d, cost $0.736), eligible days 6:
+   share of days with max|dev| >= cost : real 1.000   null mean 0.998 (p5 1.000, p95 1.000)
+   share of days with hindsight capture >= cost: real 1.000   null mean 0.991 (p5 0.833, p95 1.000)
+   independent episodes above cost      : real 2   null mean 2.853 (p5 2.000, p95 4.000)
+   median daily max|dev| $/bbl          : real 2.815   null mean 2.506 (p5 1.671, p95 3.572)
+
+======================================================================================================================
+H3. CAUSAL RULE SWEEP (no tuning on the outcome): enter when |dev from the trailing-7-day mean| >= k x round-trip cost, exit when |dev| <= 0.1 $/bbl, 48 h time stop
+======================================================================================================================
+dev_t uses only points strictly before t. 'same-close' fills at the decision hour's close (optimistic); 'next-close' fills one hour later (conservative). A position is
+closed at the last point before a data gap >= 3 h (weekend/break). Net = side*(exit-entry) - round-trip cost (48 bps + both median spreads). Spikes dropped. One trade per episode by
+construction. This is a quick implementable analogue of 'any mean-reversion rule', not an optimised strategy.
+
+Brent-WTI (cost $0.479, history span >= 7 d)
+   same-close k=1.00 (|dev| >= $0.48): trades 10  winners  3  gross mean +0.097  net mean -0.382  net total -3.818 $/bbl
+   same-close k=1.25 (|dev| >= $0.60): trades  9  winners  3  gross mean +0.149  net mean -0.330  net total -2.970 $/bbl
+   same-close k=1.50 (|dev| >= $0.72): trades  5  winners  2  gross mean +0.224  net mean -0.255  net total -1.274 $/bbl
+   same-close k=2.00 (|dev| >= $0.96): trades  2  winners  1  gross mean +0.235  net mean -0.244  net total -0.488 $/bbl
+   same-close k=3.00 (|dev| >= $1.44): 0 trades
+   next-close k=1.00 (|dev| >= $0.48): trades 10  winners  3  gross mean +0.083  net mean -0.396  net total -3.958 $/bbl
+   next-close k=1.25 (|dev| >= $0.60): trades  9  winners  3  gross mean +0.146  net mean -0.333  net total -3.000 $/bbl
+   next-close k=1.50 (|dev| >= $0.72): trades  5  winners  1  gross mean +0.210  net mean -0.269  net total -1.344 $/bbl
+   next-close k=2.00 (|dev| >= $0.96): trades  2  winners  1  gross mean -0.055  net mean -0.534  net total -1.068 $/bbl
+   next-close k=3.00 (|dev| >= $1.44): 0 trades
+
+Diesel-WTI crack (cost $0.627, history span >= 3 d)
+   same-close k=1.00 (|dev| >= $0.63): trades  4  winners  1  gross mean -0.551  net mean -1.179  net total -4.715 $/bbl
+   same-close k=1.25 (|dev| >= $0.78): trades  4  winners  1  gross mean -0.598  net mean -1.226  net total -4.903 $/bbl
+   same-close k=1.50 (|dev| >= $0.94): trades  4  winners  1  gross mean -0.598  net mean -1.226  net total -4.903 $/bbl
+   same-close k=2.00 (|dev| >= $1.25): trades  3  winners  1  gross mean -0.807  net mean -1.435  net total -4.304 $/bbl
+   same-close k=3.00 (|dev| >= $1.88): trades  3  winners  1  gross mean -0.070  net mean -0.697  net total -2.092 $/bbl
+   next-close k=1.00 (|dev| >= $0.63): trades  4  winners  1  gross mean -0.780  net mean -1.407  net total -5.630 $/bbl
+   next-close k=1.25 (|dev| >= $0.78): trades  4  winners  1  gross mean -0.599  net mean -1.226  net total -4.904 $/bbl
+   next-close k=1.50 (|dev| >= $0.94): trades  4  winners  1  gross mean -0.599  net mean -1.226  net total -4.904 $/bbl
+   next-close k=2.00 (|dev| >= $1.25): trades  3  winners  1  gross mean -0.094  net mean -0.721  net total -2.163 $/bbl
+   next-close k=3.00 (|dev| >= $1.88): trades  3  winners  1  gross mean -0.016  net mean -0.643  net total -1.930 $/bbl
+
+RBOB-WTI crack (cost $0.508, history span >= 3 d)
+   same-close k=1.00 (|dev| >= $0.51): trades  5  winners  2  gross mean +0.348  net mean -0.161  net total -0.804 $/bbl
+   same-close k=1.25 (|dev| >= $0.64): trades  4  winners  3  gross mean +0.459  net mean -0.049  net total -0.196 $/bbl
+   same-close k=1.50 (|dev| >= $0.76): trades  2  winners  1  gross mean +0.417  net mean -0.092  net total -0.183 $/bbl
+   same-close k=2.00 (|dev| >= $1.02): trades  2  winners  2  gross mean +0.862  net mean +0.354  net total +0.708 $/bbl
+   same-close k=3.00 (|dev| >= $1.52): trades  1  winners  1  gross mean +2.132  net mean +1.623  net total +1.623 $/bbl
+   next-close k=1.00 (|dev| >= $0.51): trades  5  winners  1  gross mean +0.204  net mean -0.305  net total -1.524 $/bbl
+   next-close k=1.25 (|dev| >= $0.64): trades  4  winners  1  gross mean +0.314  net mean -0.194  net total -0.777 $/bbl
+   next-close k=1.50 (|dev| >= $0.76): trades  2  winners  1  gross mean +0.521  net mean +0.013  net total +0.025 $/bbl
+   next-close k=2.00 (|dev| >= $1.02): trades  2  winners  2  gross mean +0.927  net mean +0.419  net total +0.838 $/bbl
+   next-close k=3.00 (|dev| >= $1.52): trades  1  winners  1  gross mean +1.488  net mean +0.980  net total +0.980 $/bbl
+
+Diesel-RBOB (cost $0.736, history span >= 3 d)
+   same-close k=1.00 (|dev| >= $0.74): trades  3  winners  1  gross mean -0.414  net mean -1.150  net total -3.450 $/bbl
+   same-close k=1.25 (|dev| >= $0.92): trades  3  winners  1  gross mean -0.231  net mean -0.967  net total -2.900 $/bbl
+   same-close k=1.50 (|dev| >= $1.10): trades  3  winners  1  gross mean -0.231  net mean -0.967  net total -2.900 $/bbl
+   same-close k=2.00 (|dev| >= $1.47): trades  3  winners  1  gross mean -0.006  net mean -0.741  net total -2.223 $/bbl
+   same-close k=3.00 (|dev| >= $2.21): trades  2  winners  1  gross mean +0.552  net mean -0.183  net total -0.366 $/bbl
+   next-close k=1.00 (|dev| >= $0.74): trades  3  winners  1  gross mean -0.304  net mean -1.039  net total -3.118 $/bbl
+   next-close k=1.25 (|dev| >= $0.92): trades  3  winners  1  gross mean +0.200  net mean -0.535  net total -1.606 $/bbl
+   next-close k=1.50 (|dev| >= $1.10): trades  3  winners  1  gross mean +0.200  net mean -0.535  net total -1.606 $/bbl
+   next-close k=2.00 (|dev| >= $1.47): trades  3  winners  1  gross mean +0.399  net mean -0.337  net total -1.010 $/bbl
+   next-close k=3.00 (|dev| >= $2.21): trades  2  winners  0  gross mean +0.351  net mean -0.385  net total -0.770 $/bbl
+
+======================================================================================================================
+I. CONSISTENCY CHECKS
+======================================================================================================================
+  gate arithmetic vs the real on_tick: 73 valid prefixes (min_bars=24), 0 disagreements about 'enter' (0 = my funnel == the bots' on_tick).
+  fit_ asserted identical to the diagnostic fit at every prefix (the assertions in C/D did not trip).
+  duplicate live point: last bar == s_now ? True (bar 7.4950, s_now 7.4950).
+     fit with the duplicate: sd 0.1256 hl 4.20 t -2.18; without: sd 0.1259 hl 4.13 t -2.16
+DONE
