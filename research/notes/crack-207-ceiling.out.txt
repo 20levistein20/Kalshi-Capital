@@ -1,0 +1,57 @@
+fees: taker_bps 12.0
+joint hourly bars W,B,R,D: 167 first 1796918400 last 1797897600
+consecutive 1h steps: 157 segments with >=3 bars: 9 median length 22
+calendar days with a step: 8
+median full quoted spread, bps of mid (live tape, open book): {'W': 2.44, 'B': 4.5, 'R': 5.66, 'D': 4.75}
+median leg notional $/bbl: {'W': 78.38, 'B': 85.81, 'R': 101.41, 'D': 137.2}
+
+== round-trip cost per barrel-matched pair, $/bbl (fee = 12 bps x 2 fills x both legs; spread = each leg's quoted spread once) ==
+DW  cost 0.602  (fee 0.517 + spread 0.084)  = 55.8 bps of mean leg notional 107.8
+DB  cost 0.639  (fee 0.535 + spread 0.104)  = 57.3 bps of mean leg notional 111.5
+RW  cost 0.508  (fee 0.432 + spread 0.077)  = 56.5 bps of mean leg notional 89.9
+RB  cost 0.545  (fee 0.449 + spread 0.096)  = 58.3 bps of mean leg notional 93.6
+SW  cost 0.695  (fee 0.573 + spread 0.123)  = 58.3 bps of mean leg notional 119.3
+BW  cost 0.452  (fee 0.394 + spread 0.058)  = 55.0 bps of mean leg notional 82.1
+
+== 1. ORACLE CEILING on hourly bars (perfect foresight, flat at every segment end) vs sign-flip random-walk null ==
+   $/bbl over the whole sample; per trading day = / 8 calendar days with a step; null = 1000 sign-flip draws, same step magnitudes
+DW  step sd 0.513 $/bbl | cost 0.602 | oracle net 29.84 (34 trades) | null mean 30.76 p95 34.49 | p(null>=real) 0.646 | per day 3.730 | 10% capture per day 0.373
+DB  step sd 0.495 $/bbl | cost 0.639 | oracle net 26.18 (27 trades) | null mean 27.56 p95 31.06 | p(null>=real) 0.726 | per day 3.273 | 10% capture per day 0.327
+RW  step sd 0.281 $/bbl | cost 0.508 | oracle net 10.07 (18 trades) | null mean 11.23 p95 13.22 | p(null>=real) 0.837 | per day 1.259 | 10% capture per day 0.126
+RB  step sd 0.269 $/bbl | cost 0.545 | oracle net 7.70 (15 trades) | null mean 10.02 p95 12.20 | p(null>=real) 0.963 | per day 0.963 | 10% capture per day 0.096
+SW  step sd 0.438 $/bbl | cost 0.695 | oracle net 18.51 (20 trades) | null mean 21.42 p95 24.78 | p(null>=real) 0.929 | per day 2.314 | 10% capture per day 0.231
+BW  step sd 0.108 $/bbl | cost 0.452 | oracle net 1.23 (7 trades) | null mean 1.69 p95 2.57 | p(null>=real) 0.818 | per day 0.153 | 10% capture per day 0.015
+   (zero-cost oracle sums |each swing|: not printed; cost is what makes the ceiling small)
+
+== 1b. the same ceiling when cost is cut to the maker regimes of CRACK-205 (5 bps in/12 out ~ 0.6x; both-ways maker 2 bps ~ 0.2x of taker cost) ==
+DW  oracle net x1.0: 29.84 | x0.6: 38.87 | x0.2: 52.33
+RW  oracle net x1.0: 10.07 | x0.6: 14.46 | x0.2: 22.68
+SW  oracle net x1.0: 18.51 | x0.6: 26.60 | x0.2: 41.02
+DB  oracle net x1.0: 26.18 | x0.6: 34.93 | x0.2: 48.17
+RB  oracle net x1.0: 7.70 | x0.6: 12.09 | x0.2: 21.13
+
+== 2. hedge-leg choice: which crude leg removes more of the product's hourly variance? (steps in $/bbl, consecutive hours only) ==
+n steps 157 calendar-day clusters 8
+diesel step sd 0.660 | sd of (P-WTI) 0.513, (P-Brent) 0.495, blend a=1.28 [0.58, 2.08] sd 0.494 | OLS betas WTI 0.17 Brent 1.22 R2 0.47 | corr(P,W) 0.66 corr(P,B) 0.69 corr(W,B) 0.95
+       ratio sd(P-WTI)/sd(P-Brent) = 1.037  95% day-cluster CI [1.006, 1.071]  (>1 means the Brent hedge leaves less noise)
+RBOB   step sd 0.419 | sd of (P-WTI) 0.281, (P-Brent) 0.269, blend a=0.78 [0.54, 1.10] sd 0.268 | OLS betas WTI 0.22 Brent 0.78 R2 0.59 | corr(P,W) 0.74 corr(P,B) 0.77 corr(W,B) 0.95
+       ratio sd(P-WTI)/sd(P-Brent) = 1.044  95% day-cluster CI [1.008, 1.067]  (>1 means the Brent hedge leaves less noise)
+switch spread SW step sd 0.438 $/bbl (diesel-RBOB, no crude leg); corr(dSW, dW) 0.28 corr(dSW, dB) 0.30
+
+== 3. OU on hourly levels (consecutive pairs; bots' regression ds = a + b s) with the finite-sample null from 2000 sign-flip random walks ==
+DW  n 157  b -0.038  t -1.83  half-life 17.9 h  stationary sd 1.87 $/bbl (cost 0.60)  null 5% t -1.91  p 0.07
+DB  n 157  b -0.048  t -2.09  half-life 14.1 h  stationary sd 1.61 $/bbl (cost 0.64)  null 5% t -1.87  p 0.03
+RW  n 157  b -0.097  t -2.80  half-life 6.8 h  stationary sd 0.64 $/bbl (cost 0.51)  null 5% t -2.21  p 0.01
+RB  n 157  b -0.161  t -3.74  half-life 4.0 h  stationary sd 0.48 $/bbl (cost 0.55)  null 5% t -2.19  p 0.00
+SW  n 157  b -0.041  t -1.90  half-life 16.4 h  stationary sd 1.53 $/bbl (cost 0.70)  null 5% t -1.80  p 0.04
+BW  n 157  b -0.058  t -2.46  half-life 11.6 h  stationary sd 0.32 $/bbl (cost 0.45)  null 5% t -2.07  p 0.02
+
+== 4. Same oracle ceiling on the merged 2-minute tape (mid), sampled every 30 min, open book only, flat at gaps (3.4 days, independent of the candles) ==
+30-min grid points 117 open for all four legs 67
+30-min segments 3 steps 64
+DW  oracle net 4.58 $/bbl (8 trades) over 3 days | null mean 5.38 p95 7.00 | p 0.803 | sd of 30-min step 0.309
+DB  oracle net 3.43 $/bbl (7 trades) over 3 days | null mean 4.47 p95 6.03 | p 0.877 | sd of 30-min step 0.283
+RW  oracle net 1.18 $/bbl (4 trades) over 3 days | null mean 1.88 p95 2.82 | p 0.897 | sd of 30-min step 0.167
+RB  oracle net 0.67 $/bbl (4 trades) over 3 days | null mean 1.50 p95 2.33 | p 0.950 | sd of 30-min step 0.154
+SW  oracle net 2.04 $/bbl (4 trades) over 3 days | null mean 2.91 p95 4.43 | p 0.827 | sd of 30-min step 0.235
+BW  oracle net 0.03 $/bbl (1 trades) over 3 days | null mean 0.23 p95 0.63 | p 0.760 | sd of 30-min step 0.062

@@ -1,0 +1,47 @@
+frames 121 12-19 23:36Z -> 12-22 13:08Z | fee = ceil(0.07*C*P*(1-P)) per leg, C = min size capped 100
+rows (frame x exclusive event): 4754
+
+B1. BID lock (buy NO on a subset; net = sum(yes bids) - 1 - fees/C), best subset per frame-event
+family           frame-events events max sumyb gross>0  net>0 net>0 & C>=10  best (net c, gross c, k legs, C)
+AAAGASCD                 4206    135     1.040      10      0             0  -1.88c, +0.00c, k=5, C=24 @12-21 16:39Z KXAAAGASCDMI-26DEC22
+KXGOLDVSSILVER             78      1     1.000       0      0             0  -0.28c, +0.00c, k=2, C=29 @12-20 22:29Z KXGOLDVSSILVER-26DEC31
+KXHORMUZMAX               228      2     1.040      53      0             0  -0.64c, +4.00c, k=7, C=100 @12-21 06:57Z KXHORMUZMAX-26DEC20
+KXWTIVSBRENT              121      1     1.000       0      0             0  -2.00c, +0.00c, k=2, C=1 @12-20 17:55Z KXWTIVSBRENT-26DEC31
+KXWTIW                    121      1     0.460       0      0             0  -56.81c, -54.00c, k=5, C=100 @12-22 12:07Z KXWTIW-26DEC2414
+
+B2. ASK lock (buy YES on EVERY leg of an exhaustive set; net = 1 - sum(ask) - fees/C)
+family           frame-events all legs recorded+ask ask_lb<1 complete gross>0  net>0 net>0 & C>=10  best complete (net c, gross c, C)
+AAAGASCD                 4206                  2774      517                3      0             0  -4.00c, +3.00c, C=1 @12-20 22:29Z KXAAAGASCDNV-26DEC21 sumya=0.970
+KXGOLDVSSILVER             78                    78        0                0      0             0  -2.28c, -2.00c, C=100 @12-19 23:36Z KXGOLDVSSILVER-26DEC31 sumya=1.020
+KXHORMUZMAX               228                   121       92                0      0             0  -12.57c, -8.00c, C=28 @12-22 08:32Z KXHORMUZMAX-26DEC20 sumya=1.080
+KXWTIVSBRENT              121                   121        0                0      0             0  -1.43c, +0.00c, C=7 @12-21 16:08Z KXWTIVSBRENT-26DEC31 sumya=1.000
+KXWTIW                    121                     0      121                0      0             0  -
+
+B3. distribution of complete-set ask sums and of recorded bid sums (quantiles over frame-events)
+  AAAGASCD         complete ask-sum min/10/50/90/max: 0.970 1.080 1.240 1.960 3.840   | bid-sum (recorded legs): 0.010 0.260 0.750 0.940 1.040   | n_rec median 5 of N=5
+  KXGOLDVSSILVER   complete ask-sum min/10/50/90/max: 1.020 1.020 1.020 1.020 1.020   | bid-sum (recorded legs): 1.000 1.000 1.000 1.000 1.000   | n_rec median 2 of N=2
+  KXHORMUZMAX      complete ask-sum min/10/50/90/max: 1.060 1.090 1.130 1.180 1.690   | bid-sum (recorded legs): 0.020 0.022 0.890 1.030 1.040   | n_rec median 7 of N=7
+  KXWTIVSBRENT     complete ask-sum min/10/50/90/max: 1.000 1.020 1.030 1.030 1.040   | bid-sum (recorded legs): 0.940 0.960 0.980 0.990 1.000   | n_rec median 2 of N=2
+  KXWTIW           complete ask-sum min/10/50/90/max: -   | bid-sum (recorded legs): 0.200 0.240 0.270 0.430 0.460   | n_rec median 3 of N=27
+
+B4. positive-net rows (net>0 after fees), with frame index; persistence = consecutive frames
+  count 0
+
+B5. every frame-event with GROSS > 0 (before fees) that is NOT KXHORMUZMAX (that set is in crosstenor-611-nearmiss.py)
+  count 13
+  12-20 01:38Z KXAAAGASCDGA-26DEC20       BID gross +1c net -4.00c k=5 C=1
+  12-20 21:58Z KXAAAGASCDOK-26DEC21       BID gross +3c net -3.00c k=4 C=1
+  12-20 22:29Z KXAAAGASCDNV-26DEC21       ASK gross +3c net -4.00c C=1
+  12-20 22:59Z KXAAAGASCDOK-26DEC21       BID gross +2c net -4.00c k=4 C=1
+  12-20 23:30Z KXAAAGASCDID-26DEC21       ASK gross +1c net -7.00c C=1
+  12-20 23:30Z KXAAAGASCDOK-26DEC21       BID gross +2c net -4.00c k=4 C=1
+  12-21 00:01Z KXAAAGASCDOK-26DEC21       BID gross +1c net -5.00c k=4 C=1
+  12-21 16:39Z KXAAAGASCDCO-26DEC22       BID gross +1c net -2.40c k=5 C=5
+  12-21 18:11Z KXAAAGASCDIA-26DEC22       BID gross +2c net -4.00c k=5 C=7
+  12-21 19:12Z KXAAAGASCDSD-26DEC22       BID gross +1c net -6.00c k=5 C=0
+  12-21 21:16Z KXAAAGASCDKY-26DEC22       BID gross +1c net -4.00c k=5 C=0
+  12-21 21:47Z KXAAAGASCDKY-26DEC22       BID gross +1c net -4.00c k=5 C=0
+  12-21 23:50Z KXAAAGASCDMO-26DEC22       ASK gross +1c net -4.00c C=10
+
+B6. sensitivity to the fee model (all families, all frame-events): net>0 counts
+  gross>0 (zero-fee) subset/set observations: 147; net>0 with unrounded taker fee: 0 (of which C>=10: 0); best unrounded net -0.12c gross +1.0c k=5 C=1 @12-20 01:38Z KXAAAGASCDGA-26DEC20

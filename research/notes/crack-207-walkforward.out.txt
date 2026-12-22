@@ -1,0 +1,46 @@
+event start filter (unix ts): 0
+joint bars 167 consecutive steps 157 segments 10
+round-trip cost $/bbl: {'DW': 0.602, 'DB': 0.639, 'RW': 0.508, 'RB': 0.545, 'SW': 0.695}
+
+== causal event study, expanding-window z (min 36 bars), $/bbl per round trip; net = gross - cost ==
+sp  z_in h     n   cl     gross  gross 95% day-CI             net  net 95% day-CI         pass
+DW  1.5  2    26    4    +0.019  n/a (<5 days)             -0.582  n/a                    
+DW  1.5  4    24    4    +0.055  n/a (<5 days)             -0.547  n/a                    
+DW  1.5  8    20    4    +0.417  n/a (<5 days)             -0.185  n/a                    
+DW  2.0  2    10    2    +0.213  n/a (<5 days)             -0.389  n/a                    
+DW  2.0  4     8    2    +0.040  n/a (<5 days)             -0.562  n/a                    
+DW  2.0  8     4    2    +0.009  n/a (<5 days)             -0.593  n/a                    
+DB  1.5  2    26    5    +0.181  [-0.051, +0.375]          -0.458  [-0.691, -0.264]       
+DB  1.5  4    24    5    +0.259  [-0.175, +0.738]          -0.381  [-0.814, +0.099]       
+DB  1.5  8    18    5    +0.603  [-0.142, +1.994]          -0.036  [-0.781, +1.355]       
+DB  2.0  2     4    2    +0.682  n/a (<5 days)             +0.043  n/a                    
+DB  2.0  4     4    2    +0.428  n/a (<5 days)             -0.211  n/a                    
+DB  2.0  8     2    2    +0.791  n/a (<5 days)             +0.152  n/a                    
+RW  1.5  2    22    4    +0.086  n/a (<5 days)             -0.422  n/a                    
+RW  1.5  4    18    3    +0.213  n/a (<5 days)             -0.295  n/a                    
+RW  1.5  8    11    2    -0.189  n/a (<5 days)             -0.697  n/a                    
+RW  2.0  2     4    2    +0.749  n/a (<5 days)             +0.241  n/a                    
+RW  2.0  4     3    2    +0.560  n/a (<5 days)             +0.052  n/a                    
+RW  2.0  8     2    1    +1.126  n/a (<5 days)             +0.618  n/a                    
+RB  1.5  2    21    4    +0.164  n/a (<5 days)             -0.381  n/a                    
+RB  1.5  4    15    4    +0.186  n/a (<5 days)             -0.359  n/a                    
+RB  1.5  8     5    3    +0.588  n/a (<5 days)             +0.042  n/a                    
+RB  2.0  2     4    2    +0.629  n/a (<5 days)             +0.083  n/a                    
+RB  2.0  4     3    2    +0.480  n/a (<5 days)             -0.066  n/a                    
+RB  2.0  8     2    1    +1.091  n/a (<5 days)             +0.545  n/a                    
+SW  1.5  2    39    6    +0.134  [+0.011, +0.319]          -0.561  [-0.685, -0.377]       
+SW  1.5  4    36    6    +0.362  [+0.069, +0.742]          -0.333  [-0.626, +0.047]       
+SW  1.5  8    28    6    +0.973  [+0.136, +1.813]          +0.278  [-0.559, +1.118]       
+SW  2.0  2    11    4    +0.161  n/a (<5 days)             -0.534  n/a                    
+SW  2.0  4    11    4    +0.213  n/a (<5 days)             -0.483  n/a                    
+SW  2.0  8     6    3    +0.704  n/a (<5 days)             +0.008  n/a                    
+cells 30 cells passing (net lower bound > 0 with >= 10 day clusters): 0
+
+== 30-minute hedge-leg check on the merged 2-minute tape (mid, open book, steps of exactly 30 min) ==
+30-min steps 64 calendar days 3
+diesel step sd 0.376 | sd(P-WTI) 0.309  sd(P-Brent) 0.283  ratio 1.093  (only 3 calendar days: no day-cluster interval) | corr(P,W) 0.58 corr(P,B) 0.68
+RBOB   step sd 0.226 | sd(P-WTI) 0.167  sd(P-Brent) 0.154  ratio 1.083  (only 3 calendar days: no day-cluster interval) | corr(P,W) 0.69 corr(P,B) 0.74
+
+== family-wise null for the best cell (common-sign flip of the 4 legs' hourly steps, 1000 draws) ==
+real best cell (>=10 events): ('SW', 1.5, 8) n 28 gross/cost 1.399
+P(null max over all 30 cells >= real best) = 0.236 ; P(null same cell >= real) = 0.045
