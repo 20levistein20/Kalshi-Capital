@@ -1,0 +1,45 @@
+== clocks
+P8-01 born 2026-12-20 20:49Z died 2026-12-21 00:40Z paused False status retired | +5d idle 2026-12-25 20:49Z | +21d 2027-01-10 20:49Z | rookie_until 2026-12-27 20:49Z
+P8-02 born 2026-12-20 20:49Z died - paused True status active | +5d idle 2026-12-25 20:49Z | +21d 2027-01-10 20:49Z | rookie_until 2026-12-27 20:49Z
+P8-03 born 2026-12-21 20:07Z died 2026-12-21 21:49Z paused False status retired | +5d idle 2026-12-26 20:07Z | +21d 2027-01-11 20:07Z | rookie_until 2026-12-28 20:07Z
+P8-04 born 2026-12-21 20:07Z died - paused True status active | +5d idle 2026-12-26 20:07Z | +21d 2027-01-11 20:07Z | rookie_until 2026-12-28 20:07Z
+KXGOLDD fee field (latest frame): ['k', 1.0, 0] -> [kind, multiplier, maker_flag]; maker flag 0 = no maker fee
+
+== MAKER-801 / P8-01: next-frame markout vs fill price (fee 0 on KXGOLDD maker)
+2026-12-20 21:13Z -T3648:Y qty   5 px 0.59  edge_booked +0.0961 | +1 frame mid +0.005 bid +0.000 | +2 frames mid +0.000 bid -0.010
+2026-12-20 21:14Z -T3648:Y qty   7 px 0.59  edge_booked +0.0961 | +1 frame mid +0.005 bid +0.000 | +2 frames mid +0.000 bid -0.010
+2026-12-20 21:16Z -T3648:Y qty   5 px 0.59  edge_booked +0.0961 | +1 frame mid +0.005 bid +0.000 | +2 frames mid +0.000 bid -0.010
+2026-12-20 21:18Z -T3648:Y qty  57 px 0.59  edge_booked +0.0961 | +1 frame mid +0.005 bid +0.000 | +2 frames mid +0.000 bid -0.010
+2026-12-20 21:20Z -T3648:Y qty  45 px 0.59  edge_booked +0.0961 | +1 frame mid +0.005 bid +0.000 | +2 frames mid +0.000 bid -0.010
+2026-12-20 21:22Z -T3648:Y qty  10 px 0.59  edge_booked +0.0961 | +1 frame mid +0.005 bid +0.000 | +2 frames mid +0.000 bid -0.010
+2026-12-20 21:28Z -T3648:Y qty   2 px 0.59  edge_booked +0.0961 | +1 frame mid +0.000 bid -0.010 | +2 frames mid +0.005 bid +0.000
+2026-12-20 21:38Z -T3648:Y qty  13 px 0.59  edge_booked +0.0961 | +1 frame mid +0.000 bid -0.010 | +2 frames mid +0.005 bid +0.000
+2026-12-20 21:40Z -T3648:Y qty  51 px 0.59  edge_booked +0.0961 | +1 frame mid +0.000 bid -0.010 | +2 frames mid +0.005 bid +0.000
+2026-12-20 21:42Z -T3648:Y qty   5 px 0.59  edge_booked +0.0961 | +1 frame mid +0.000 bid -0.010 | +2 frames mid +0.005 bid +0.000
+2026-12-20 21:52Z -T3648:Y qty   3 px 0.59  edge_booked +0.0961 | +1 frame mid +0.000 bid -0.010 | +2 frames mid +0.005 bid +0.000
+2026-12-20 21:58Z -T3648:Y qty  24 px 0.59  edge_booked +0.0961 | +1 frame mid +0.005 bid +0.000 | +2 frames mid -0.005 bid -0.010
+2026-12-20 23:59Z -T3678:N qty  15 px 0.58  edge_booked +0.1188 | +1 frame mid -0.165 bid -0.170 | +2 frames mid -0.095 bid -0.100
+2026-12-21 00:24Z -T3678:N qty  10 px 0.52  edge_booked +0.0899 | +1 frame mid -0.105 bid -0.110 | +2 frames mid -0.035 bid -0.040
+2026-12-21 00:32Z -T3678:N qty   4 px 0.52  edge_booked +0.0899 | +1 frame mid -0.035 bid -0.040 | +2 frames mid +0.020 bid +0.010
++1 frame n_fills 15 lots 256 qty-weighted mid markout -0.0113 bid markout -0.0178 | booked edge qty-weighted +0.0971
++2 frames n_fills 15 lots 256 qty-weighted mid markout -0.0056 bid markout -0.0132 | booked edge qty-weighted +0.0971
+T3648:Y fills 12 qty-weighted +1-frame mid markout +0.0034
+T3678:N fills 3 qty-weighted +1-frame mid markout -0.1264
+per-fill +1 frame mid markout: mean -0.0180 sd 0.0482 n 15
+fills needed to detect 1.0c markout with sd 4.8c: 144 (independent fills; this sample is ONE ladder-event: effective n = 1)
+fills needed to detect 0.5c markout with sd 4.8c: 574 (independent fills; this sample is ONE ladder-event: effective n = 1)
+P8-01 pace: 15 fills in 3.85 h of life; 12 of them on one rung within 46 min
+
+== OVERREACT-802 fades (P8-02 + P8-03 forks): per-position, equal weight and lot weight
+P8-02 Brent T88 YES      lots   250  ledger   128.14 (+0.5126/ct)  held-to-settle   128.14 (+0.5126/ct)  settled-by-bot True
+P8-02 gold T3638 YES     lots     1  ledger     0.02 (+0.0200/ct)  held-to-settle    -0.59 (-0.5900/ct)  settled-by-bot False
+P8-02 WTI T81.49 NO      lots    14  ledger    -1.05 (-0.0750/ct)  held-to-settle    -1.05 (-0.0750/ct)  settled-by-bot True
+P8-03 gold T3618 NO      lots  1071  ledger   216.33 (+0.2020/ct)  held-to-settle  -289.72 (-0.2705/ct)  settled-by-bot False
+equal-weight per position: ledger +0.1649/ct, held-to-settle -0.1057/ct
+lot-weight: ledger +0.2571/ct, held-to-settle -0.1222/ct, lots 1336
+fades settled by the bot itself: 2 of 4 positions (kill clause needs 60); ladder-events: 3 (all on 2026-12-21)
+P8-02 account: n_settled 2 paused True (a paused bot cannot take a new fade); P8-03 retired -> no fade bot of this idea can trade
+entry p=0.25 payoff sd/ct 0.433:  n for +3c: 1289, +5c: 464, +10c: 116 settled independent fades (80% power, one-sided 5%); with n=60 the detectable edge is 13.9c
+entry p=0.47 payoff sd/ct 0.499:  n for +3c: 1712, +5c: 617, +10c: 155 settled independent fades (80% power, one-sided 5%); with n=60 the detectable edge is 16.0c
+held-side mid change F0->F+1 (c): {'Brent': 12.0, 'gold3638': 7.0, 'WTI': -2.0, 'gold3618(P8-03)': 42.5} mean 14.9c sd 19.3c, positive in 3 of 4
+at that sd, n for the mid-change test to resolve +2c: 577; +5c: 93 (independent fades)

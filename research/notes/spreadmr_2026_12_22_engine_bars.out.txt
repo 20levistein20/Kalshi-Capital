@@ -1,0 +1,37 @@
+bars: first Sat 12-19 23:30Z last Tue 12-22 10:00Z (n=118); data synced to the 10:14Z tick
+BW joint open bars: 69 first Sun 12-20 22:30Z last Tue 12-22 10:00Z | 96 needed (series) -> missing 27 | median leg-spread sum 8.0 bps
+DW joint open bars: 69 first Sun 12-20 22:30Z last Tue 12-22 10:00Z | 96 needed (series) -> missing 27 | median leg-spread sum 9.3 bps
+RW joint open bars: 69 first Sun 12-20 22:30Z last Tue 12-22 10:00Z | 96 needed (series) -> missing 27 | median leg-spread sum 8.6 bps
+
+joint open (BW) slots per UTC date:
+  Sun 12-20 3 slots, hours 22.5-23.5 gaps: []
+  Mon 12-21 45 slots, hours 0.0-23.5 gaps: [21.5, 22.0, 22.5]
+  Tue 12-22 21 slots, hours 0.0-10.0 gaps: []
+
+== STRICT replay of the entry rule on the bars the engine holds (min_bars 96): fits possible = {'BW': 0, 'DW': 0, 'RW': 0} -> the rule has fired 0 times and could not have
+
+== COUNTERFACTUAL min_bars=24 on the same bars (warm-up cut, in-sample, NOT what the bot does)
+BW fit usable on 39 of 69 bars | max|z| 1.30 | |z|>=2: 0 | and hl in [4,240]: 0 | and cost gate: 0 | hl range (2.7, 5.9) bars | sd range (0.08, 0.14)
+DW fit usable on 38 of 69 bars | max|z| 2.13 | |z|>=2: 1 | and hl in [4,240]: 0 | and cost gate: 0 | hl range (1.0, 4.8) bars | sd range (0.251, 0.647)
+RW fit usable on 44 of 69 bars | max|z| 1.90 | |z|>=2: 0 | and hl in [4,240]: 0 | and cost gate: 0 | hl range (0.9, 3.0) bars | sd range (0.101, 0.286)
+
+== COUNTERFACTUAL min_bars=48 on the same bars (warm-up cut, in-sample, NOT what the bot does)
+BW fit usable on 22 of 69 bars | max|z| 1.09 | |z|>=2: 0 | and hl in [4,240]: 0 | and cost gate: 0 | hl range (3.8, 5.9) bars | sd range (0.122, 0.134)
+   BW fit trajectory every 4th usable bar (idx, time, z, hl bars, sd, mu):
+    47 Mon 12-21 23:30Z z -0.53 hl 4.0 sd 0.127 mu 7.60 t -2.14
+    51 Tue 12-22 01:30Z z -0.80 hl 4.2 sd 0.126 mu 7.59 t -2.15
+    55 Tue 12-22 03:30Z z -0.56 hl 4.2 sd 0.122 mu 7.59 t -2.29
+    59 Tue 12-22 05:30Z z -1.00 hl 4.9 sd 0.128 mu 7.56 t -2.12
+    63 Tue 12-22 07:30Z z -1.02 hl 5.6 sd 0.132 mu 7.54 t -2.05
+    67 Tue 12-22 09:30Z z 0.30 hl 4.8 sd 0.123 mu 7.57 t -2.44
+DW fit usable on 22 of 69 bars | max|z| 1.07 | |z|>=2: 0 | and hl in [4,240]: 0 | and cost gate: 0 | hl range (3.9, 4.8) bars | sd range (0.537, 0.62)
+RW fit usable on 22 of 69 bars | max|z| 1.26 | |z|>=2: 0 | and hl in [4,240]: 0 | and cost gate: 0 | hl range (2.3, 2.7) bars | sd range (0.231, 0.261)
+
+== cost-gate floor: minimum fitted sd ($/bbl) for an entry at |z|, from median costs and levels in the bars
+BW median round-trip cost 56.0 bps (48 fees + spreads), leg value $85.2/bbl min sd at |z| = {2.0: 0.308, 2.3: 0.262, 3.0: 0.194, 3.99: 0.142}
+DW median round-trip cost 57.3 bps (48 fees + spreads), leg value $111.2/bbl min sd at |z| = {2.0: 0.412, 2.3: 0.35, 3.0: 0.259, 3.99: 0.19}
+RW median round-trip cost 56.6 bps (48 fees + spreads), leg value $92.5/bbl min sd at |z| = {2.0: 0.339, 2.3: 0.288, 3.0: 0.213, 3.99: 0.156}
+
+== earliest tick at which a fit (and so an entry) is possible: 96th joint open bar
+96th joint open bar projected at slot Wed 12-23 01:00Z (slow tick runs inside that 30-min slot)  [needs Wed pattern = Mon pattern]
+30-min ticks with a usable fit between first fit and the idle retire (Sun 12-27 00:00Z): pattern-only (no weekend/holiday effect) = 178 | with the Friday-close rule (flat/no entry from Fri 20:00Z, weekend closed) = 128 | and with Fri 12-25 wholly out (Christmas) = 88

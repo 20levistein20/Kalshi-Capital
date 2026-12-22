@@ -1,0 +1,20 @@
+P2-01 retired born Sun 12-20 20:49Z died Mon 12-21 01:50Z n_fills(account) 0 n_closed 0 fills in data/fills 0 pos {} real $0.00 fees $0.00
+   retired after 5.0 h with 0 fills: the 5-day idle clause of SPREADMR-201/CRACK-202 never ran out (age 0.21 d)
+P2-02 retired born Sun 12-20 20:49Z died Mon 12-21 01:50Z n_fills(account) 0 n_closed 0 fills in data/fills 0 pos {} real $0.00 fees $0.00
+   retired after 5.0 h with 0 fills: the 5-day idle clause of SPREADMR-201/CRACK-202 never ran out (age 0.21 d)
+P2-03 active born Mon 12-21 01:50Z died None n_fills(account) 0 n_closed 0 fills in data/fills 0 pos {} real $0.00 fees $0.00
+   idle rule: age>=5d at Sat 12-26 01:50Z -> first daily check after that Sun 12-27 00:00Z (fund/referee.py:47: no fills, no pos, no orders)
+P2-04 active born Mon 12-21 01:50Z died None n_fills(account) 0 n_closed 0 fills in data/fills 0 pos {} real $0.00 fees $0.00
+   idle rule: age>=5d at Sat 12-26 01:50Z -> first daily check after that Sun 12-27 00:00Z (fund/referee.py:47: no fills, no pos, no orders)
+
+Expected entries before the idle retire (upper bound: the hourly proxy sd is ~2x the native 30-min sd that gates the cost test)
+  P2-03 z_in 2.0, m2 fit, print in window              ticks 128 (= 64 h)  episodes 1 / 369 fit-hours -> expected entries 0.17, P(>=1) 0.16
+  P2-03 z_in 2.0, print removed                        ticks 128 (= 64 h)  episodes 3 / 424 fit-hours -> expected entries 0.45, P(>=1) 0.36
+  P2-03 z_in 2.0, print removed, no Fri rule           ticks 178 (= 89 h)  episodes 3 / 424 fit-hours -> expected entries 0.63, P(>=1) 0.47
+  P2-03 z_in 2.3 (committee line), print removed       ticks 128 (= 64 h)  episodes 2 / 424 fit-hours -> expected entries 0.30, P(>=1) 0.26
+  P2-03 z_in 2.0, print removed, Fri 12-25 out         ticks  88 (= 44 h)  episodes 3 / 424 fit-hours -> expected entries 0.31, P(>=1) 0.27
+  P2-04: 0 episodes in 98 (RBOB) and 77 (diesel) usable-fit hours, max|z| 1.47/1.52; RBOB native half-life 0.9-3.0 bars < hl_min 4 on every prefix
+    RBOB rule-of-three 95% upper rate 0.031 per fit-hour -> <= 1.96 entries in 64 h (this is the data's resolution, not an estimate)
+    diesel rule-of-three 95% upper rate 0.039 per fit-hour -> <= 2.49 entries in 64 h (this is the data's resolution, not an estimate)
+
+If m3 replaced P2-03 (its entry window before the run-up block is Wed 12-23 01:00-21:00Z = 40 ticks = 20 h): expected entries 0.14, P(>=1) 0.13 (same proxy upper bound, 3 episodes / 424 fit-hours)

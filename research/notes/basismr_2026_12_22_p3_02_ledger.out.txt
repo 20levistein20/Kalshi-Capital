@@ -1,0 +1,25 @@
+merged HH tape rows 1804 12-19 23:36:20 -> 12-22 10:14:22
+
+== fills of P3-02 in data/fills (2)
+12-21 11:32:57Z sell qty 7754.66 px 0.3197 notional $2479.16 fee $2.975 = 12.00 bps | tag z=3.4 dev=54bp hdd=+0.01 | logged fair 0.318105 edge 0.001595 (= 49.9 bps of px)
+    tape row 12-21 11:32:58Z bid 0.3197 ask 0.32 mid 0.31985 ref 0.3203 -> mid-ref -14.0 bps; fill vs mid -4.7 bps; spread 9.4 bps
+12-22 02:24:49Z buy  qty 7754.66 px 0.3212 notional $2490.80 fee $2.989 = 12.00 bps | tag converged | logged fair 0.3211 edge -0.0001 (= -3.1 bps of px)
+    tape row 12-22 02:24:50Z bid 0.321 ask 0.3212 mid 0.32110 ref 0.3226 -> mid-ref -46.5 bps; fill vs mid +3.1 bps; spread 6.2 bps
+
+== P&L identity (short q at sell px, buy back at buy px)
+price leg -11.63  fees -5.96  funding -6.97  sum -24.56  | account real -24.56 fees 5.9640 funding 6.9677
+ref 0.3203 -> 0.3226 (+71.8 bps); mid 0.31985 -> 0.32110 (+39.1 bps)
+short P&L from ref move -17.84; from basis change (mid-ref) +8.14; spread/slippage crossed -1.94  (sum -11.63 vs price leg -11.63)
+basis at entry -14.0 bps, at exit -46.5 bps: basis fell +32.4 bps toward more-negative = short gains if >0 (here +32.4)
+
+== funding: paper engine (apply_funding: instants 05,13,21Z, rate=(mid-ref)/ref at the quote, 1bp deadband, cap 2%, px = mark or ref)
+  instant 12-21 13:00:00: first tape row 12-21 13:01:02 rate -6.3 bps; position pays +1.55 (px=ref 0.3169)
+  instant 12-21 21:00:00: first tape row 12-21 21:00:54 rate -21.8 bps; position pays +5.43 (px=ref 0.3218)
+  22d 05Z outside holding window
+  paper funding reproduced from tape 6.98 vs booked 6.97
+== funding: REAL rule (help page 15357613 as quoted in BASISMR-303; NOT re-opened by me, WebFetch was blocked) one payment at 12-21 19:30Z
+  window rows 619 (20.6 h) mean premium -33.41 bps (upper bound, touch prices); short of 7754.66 x 0.3227 pays +8.36 (position held at 19:30Z: yes, 12-21 11:32:57 to 12-22 02:24:49)
+
+== one-trip economics vs the bot's own gate
+  logged edge at fill +12.37 $ gross (px - fair) ; fees both legs 5.96; bot's funding allowance max(2bp, ..) = 0.50; realised funding 6.97
+  realised net -24.56 on notional $2479 = -99 bps; price-leg only -46.9 bps; fees -24.1 bps; funding -28.1 bps
