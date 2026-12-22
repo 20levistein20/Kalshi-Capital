@@ -1,0 +1,73 @@
+# scripts/backtest.py outputs, 2026-12-22 (snapshots as recorded: NO-side sizes absent, so NO buys cannot fill; see brent_basis_replay_2026_12_22.out.txt for the rebuilt-NO-size replay). candles mode has no ladder markets, so every ladder bot shows 0 fills there.
+
+$ python3 scripts/backtest.py strategies/p1_crude/p1_brent_tenor_arb_m1.py --mode snaps --params '{"basis_n": 24}'
+Brent ladders: basis-calibrated fair (P1)  params={'basis_n': 24}
+  snaps: 97 steps, pnl -4.09 (-0.00041), dd 0.00195, sharpe -3.04, fills 21 (perp 2), fees 4.55, edge@fill 0.01228, errors 0
+      out-of-sample half: pnl -4.09, sharpe -4.3, fills 21
+  (sim P&L is plumbing only; judge on snaps/candles out-of-sample)
+
+$ python3 scripts/backtest.py strategies/p1_crude/p1_brent_tenor_arb_m1.py --mode snaps --params '{"margin": 0.06}'
+Brent ladders: basis-calibrated fair (P1)  params={'margin': 0.06}
+  snaps: 97 steps, pnl 4.88 (0.00049), dd 0.00039, sharpe 9.0, fills 10 (perp 0), fees 0.83, edge@fill 0.07551, errors 0
+      out-of-sample half: pnl 4.88, sharpe 12.77, fills 10
+  (sim P&L is plumbing only; judge on snaps/candles out-of-sample)
+
+$ python3 scripts/backtest.py strategies/p1_crude/p1_brent_tenor_arb_m1.py --mode snaps --params '{"min_hours": 2.0}'
+Brent ladders: basis-calibrated fair (P1)  params={'min_hours': 2.0}
+  snaps: 97 steps, pnl -3.28 (-0.00033), dd 0.00195, sharpe -2.34, fills 23 (perp 2), fees 4.94, edge@fill 0.01308, errors 0
+      out-of-sample half: pnl -3.28, sharpe -3.31, fills 23
+  (sim P&L is plumbing only; judge on snaps/candles out-of-sample)
+
+$ python3 scripts/backtest.py strategies/p1_crude/p1_brent_tenor_arb_m2.py --mode snaps --params '{"basis_n": 24}'
+Brent ladders: basis fair, trading vol (P1)  params={'basis_n': 24}
+  snaps: 97 steps, pnl 9.7 (0.00097), dd 0.00089, sharpe 8.22, fills 8 (perp 1), fees 2.35, edge@fill 0.02187, errors 0
+      out-of-sample half: pnl 9.7, sharpe 11.66, fills 8
+  (sim P&L is plumbing only; judge on snaps/candles out-of-sample)
+
+$ python3 scripts/backtest.py strategies/p1_crude/p1_brent_tenor_arb_m2.py --mode snaps --params '{"margin": 0.06}'
+Brent ladders: basis fair, trading vol (P1)  params={'margin': 0.06}
+  snaps: 97 steps, pnl 0.0 (0.0), dd 0.0, sharpe None, fills 0 (perp 0), fees 0, edge@fill 0.0, errors 0
+      out-of-sample half: pnl 0.0, sharpe None, fills 0
+  (sim P&L is plumbing only; judge on snaps/candles out-of-sample)
+
+$ python3 scripts/backtest.py strategies/p1_crude/p1_brent_tenor_arb_m2.py --mode snaps --params '{"min_hours": 2.0}'
+Brent ladders: basis fair, trading vol (P1)  params={'min_hours': 2.0}
+  snaps: 97 steps, pnl 10.5 (0.00105), dd 0.0009, sharpe 8.69, fills 11 (perp 1), fees 2.49, edge@fill 0.0224, errors 0
+      out-of-sample half: pnl 10.5, sharpe 12.32, fills 11
+  (sim P&L is plumbing only; judge on snaps/candles out-of-sample)
+
+$ python3 scripts/backtest.py strategies/p1_crude/p1_brent_tenor_arb.py
+Brent ladders: perp fair + tenor arb (P1)  params={}
+  sim#0: 480 steps, pnl 9.62 (0.00096), dd 0.01424, sharpe 0.46, fills 323 (perp 37), fees 116.4, edge@fill 0.00748, errors 0
+      out-of-sample half: pnl -93.76, sharpe -7.98, fills 211
+  sim#1: 480 steps, pnl -64.26 (-0.00643), dd 0.0164, sharpe -2.21, fills 306 (perp 87), fees 133.11, edge@fill 0.00557, errors 0
+      out-of-sample half: pnl -54.47, sharpe -3.82, fills 163
+  snaps: 97 steps, pnl -64.36 (-0.00644), dd 0.02365, sharpe -3.2, fills 45 (perp 2), fees 20.04, edge@fill 0.07958, errors 0
+      out-of-sample half: pnl -38.0, sharpe -2.58, fills 34
+  candles: 716 steps, pnl 0.0 (0.0), dd 0.0, sharpe None, fills 0 (perp 0), fees 0, edge@fill 0.0, errors 0
+      out-of-sample half: pnl 0.0, sharpe None, fills 0
+  (sim P&L is plumbing only; judge on snaps/candles out-of-sample)
+
+$ python3 scripts/backtest.py strategies/p1_crude/p1_brent_tenor_arb_m1.py
+Brent ladders: basis-calibrated fair (P1)  params={}
+  sim#0: 480 steps, pnl -65.55 (-0.00656), dd 0.01825, sharpe -2.11, fills 356 (perp 39), fees 142.87, edge@fill 0.00869, errors 0
+      out-of-sample half: pnl -139.89, sharpe -8.62, fills 240
+  sim#1: 480 steps, pnl 96.33 (0.00963), dd 0.01489, sharpe 3.39, fills 244 (perp 54), fees 111.99, edge@fill 0.00757, errors 0
+      out-of-sample half: pnl 141.86, sharpe 11.81, fills 147
+  snaps: 97 steps, pnl -3.28 (-0.00033), dd 0.00195, sharpe -2.34, fills 23 (perp 2), fees 4.94, edge@fill 0.01308, errors 0
+      out-of-sample half: pnl -3.28, sharpe -3.31, fills 23
+  candles: 716 steps, pnl 0.0 (0.0), dd 0.0, sharpe None, fills 0 (perp 0), fees 0, edge@fill 0.0, errors 0
+      out-of-sample half: pnl 0.0, sharpe None, fills 0
+  (sim P&L is plumbing only; judge on snaps/candles out-of-sample)
+
+$ python3 scripts/backtest.py strategies/p1_crude/p1_brent_tenor_arb_m2.py
+Brent ladders: basis fair, trading vol (P1)  params={}
+  sim#0: 480 steps, pnl -8.16 (-0.00082), dd 0.01212, sharpe -0.21, fills 327 (perp 26), fees 142.23, edge@fill 0.01094, errors 0
+      out-of-sample half: pnl -78.07, sharpe -4.53, fills 213
+  sim#1: 480 steps, pnl -33.79 (-0.00338), dd 0.01554, sharpe -1.16, fills 215 (perp 44), fees 94.55, edge@fill 0.00788, errors 0
+      out-of-sample half: pnl 25.14, sharpe 2.41, fills 123
+  snaps: 97 steps, pnl 10.5 (0.00105), dd 0.0009, sharpe 8.69, fills 11 (perp 1), fees 2.49, edge@fill 0.0224, errors 0
+      out-of-sample half: pnl 10.5, sharpe 12.32, fills 11
+  candles: 716 steps, pnl 0.0 (0.0), dd 0.0, sharpe None, fills 0 (perp 0), fees 0, edge@fill 0.0, errors 0
+      out-of-sample half: pnl 0.0, sharpe None, fills 0
+  (sim P&L is plumbing only; judge on snaps/candles out-of-sample)

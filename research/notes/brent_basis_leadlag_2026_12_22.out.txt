@@ -1,0 +1,53 @@
+snapshots read: 97 (2-19/2336 .. 2-22/0052)
+settings: trailing median of previous N=12 same-event basis values (min 6, perp open only); centre needs both sides quoted (spread<=0.08) and bracket<=2.0 USD; pair <= 2700 s apart; later point >= 5400 s before close
+
+event-level inputs (all snapshots / perp open / open with a centre):
+  KXBRENTD K:KXBRENTD-26DEC2117        91 /  45 /  44
+  KXBRENTD K:KXBRENTD-26DEC2217        29 /  27 /  26
+  KXBRENTW K:KXBRENTW-26DEC2417        97 /  49 /  47
+  KXWTI    K:KXWTI-26DEC2118           94 /  46 /  44
+  KXWTI    K:KXWTI-26DEC2218           97 /  49 /  47
+  KXWTIW   K:KXWTIW-26DEC2414          97 /  49 /   0
+
+REGRESSION: next-snapshot change in ladder centre on (ref - centre - trailing median basis)
+  ladder                     n  slope b  t(OLS)  t(NW4)     R^2  AC1(x) |   b|dref  t(NW4) c(dref)
+  Brent daily  KXBRENTD     52    0.914    2.67    2.12   0.125    0.18 |    0.672    7.94    0.96
+  Brent weekly KXBRENTW     38    0.568    1.66    1.56   0.071    0.41 |    0.552    5.30    0.95
+  Brent D+W pooled          90    0.733    3.07    2.49   0.096    0.25 |    0.609    8.44    0.96
+  WTI daily    KXWTI        75    0.868    4.96    4.45   0.252    0.22 |    0.668    7.48    0.84
+  WTI weekly   KXWTIW        0   (no usable pairs)
+  (slope b: change in centre per 1 USD of x; b = 1 would be the whole gap closed by the next snapshot, 0 none. b|dref and c(dref) are Regression B.)
+  Regression C (y on the PREVIOUS snapshot's x: bounce check) and IV:
+  ladder                     n  slope b  t(OLS)  t(NW4)     R^2 | IV slope (x_{t-1} instruments x_t), sd(x), sd(y)
+  Brent daily  KXBRENTD     49    0.301    0.82    1.13   0.014 |  1.202   0.068 0.177
+  Brent weekly KXBRENTW     36    0.303    0.85    1.58   0.021 |  0.737   0.084 0.179
+  Brent D+W pooled          85    0.303    1.21    1.87   0.017 |  0.904   0.075 0.178
+  WTI daily    KXWTI        71    0.544    2.77    3.87   0.100 |  1.708   0.098 0.170
+
+per-event detail (Regression A):
+  K:KXBRENTD-26DEC2117         n= 34 slope   0.706 t(OLS)   1.63 t(NW4)   1.31 R^2 0.077
+  K:KXBRENTD-26DEC2217         n= 18 slope   1.642 t(OLS)   2.98 t(NW4)   3.27 R^2 0.357
+  K:KXBRENTW-26DEC2417         n= 38 slope   0.568 t(OLS)   1.66 t(NW4)   1.56 R^2 0.071
+  K:KXWTI-26DEC2118            n= 37 slope   0.959 t(OLS)   3.30 t(NW4)   2.99 R^2 0.237
+  K:KXWTI-26DEC2218            n= 38 slope   0.810 t(OLS)   3.68 t(NW4)   3.53 R^2 0.274
+
+SENSITIVITY: WTI daily pairs touching 17:30-24:00Z of the day dropped (assumed exchange settle 19:30Z, unverified)
+  ladder                     n  slope b  t(OLS)  t(NW4)     R^2  AC1(x) |   b|dref  t(NW4) c(dref)
+  Brent daily  KXBRENTD     52    0.914    2.67    2.12   0.125    0.18 |    0.672    7.94    0.96
+  Brent weekly KXBRENTW     38    0.568    1.66    1.56   0.071    0.41 |    0.552    5.30    0.95
+  Brent D+W pooled          90    0.733    3.07    2.49   0.096    0.25 |    0.609    8.44    0.96
+  WTI daily    KXWTI        67    0.898    4.71    3.92   0.255    0.27 |    0.653    6.78    0.85
+  WTI weekly   KXWTIW        0   (no usable pairs)
+  (slope b: change in centre per 1 USD of x; b = 1 would be the whole gap closed by the next snapshot, 0 none. b|dref and c(dref) are Regression B.)
+  Regression C (y on the PREVIOUS snapshot's x: bounce check) and IV:
+  ladder                     n  slope b  t(OLS)  t(NW4)     R^2 | IV slope (x_{t-1} instruments x_t), sd(x), sd(y)
+  Brent daily  KXBRENTD     49    0.301    0.82    1.13   0.014 |  1.202   0.068 0.177
+  Brent weekly KXBRENTW     36    0.303    0.85    1.58   0.021 |  0.737   0.084 0.179
+  Brent D+W pooled          85    0.303    1.21    1.87   0.017 |  0.904   0.075 0.178
+  WTI daily    KXWTI        63    0.620    2.91    4.50   0.122 |  1.660   0.097 0.173
+
+scale check:
+  Brent daily  n  52  sd(x) 0.068 USD/bbl; basis mean 0.646 sd 0.091
+  Brent weekly n  38  sd(x) 0.084 USD/bbl; basis mean 0.722 sd 0.107
+  WTI daily    n  75  sd(x) 0.098 USD/bbl; basis mean -0.008 sd 0.094
+  A digital at the centre moves 0.399 / sigma_T per USD, sigma_T = 89 * 0.30 * sqrt(T): 1 day -> 1.4 USD -> 2.8c per 0.1 USD; 3 h left -> 0.5 USD -> 8c per 0.1 USD.  Compare with fee ~1.75c + half-spread 1-2c + the 3.5c margin.
