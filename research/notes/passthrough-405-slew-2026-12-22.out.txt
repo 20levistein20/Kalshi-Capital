@@ -1,0 +1,76 @@
+## 1. AAA daily series (bracket mid, c/gal changes)
+  12-10->12-11: 3.4650->3.4550  change -1.00c   (bracket widths 0.010/0.010)
+  12-11->12-12: 3.4550->3.4350  change -2.00c   (bracket widths 0.010/0.010)
+  12-12->12-13: 3.4350->3.4225  change -1.25c   (bracket widths 0.010/0.005)
+  12-13->12-14: 3.4225->3.4150  change -0.75c   (bracket widths 0.005/0.010)
+  12-14->12-15: 3.4150->3.3950  change -2.00c   (bracket widths 0.010/0.010)
+  12-15->12-16: 3.3950->3.3750  change -2.00c   (bracket widths 0.010/0.010)
+  12-16->12-17: 3.3750->3.3700  change -0.50c   (bracket widths 0.010/0.020)
+  12-17->12-18: 3.3700->3.3600  change -1.00c   (bracket widths 0.020/0.020)
+  12-18->12-19: 3.3600->3.3491  change -1.09c   (bracket widths 0.020/0.000)
+  12-19->12-20: 3.3491->3.3424  change -0.67c   (bracket widths 0.000/0.005)
+  12-20->12-21: 3.3424->3.3425  change +0.01c   (bracket widths 0.005/0.005)
+  n changes 11, up-days 1, flat 0, down 10; total -12.25c; mean -1.11c/day; min -2.0 max 0.01
+  page points (CROSSTENOR-403, page opened 2026-12-20): 11-20 3.6898, 12-13 3.4228 (ladder bracket 12-13 (3.420,3.425] agrees), 12-20 3.3424
+  11-20 -> 12-13: -1.16c/day (23 d); 12-13 -> 12-20: -1.15c/day
+
+## 2. RBOB perp, daily close at 22:00Z (candle ts = END of hour; weekend = no candle, forward-filled)
+  candles 173 2026-12-10 16:00:00+00:00 -> 2026-12-22 00:00:00+00:00 fetched 2026-12-22 00:21:13.473392+00:00
+  12-10 22Z close 2.4694
+  12-11 22Z close 2.3434
+  12-12 22Z close 2.3434
+  12-13 22Z close 2.3434
+  12-14 22Z close 2.3384
+  12-15 22Z close 2.3276
+  12-16 22Z close 2.4156
+  12-17 22Z close 2.4581
+  12-18 22Z close 2.4647
+  12-19 22Z close 2.4647
+  12-20 22Z close 2.4647
+  12-21 22Z close 2.4832
+  12-22 22Z close 2.4834
+  12-10 -> 12-11 22Z: -12.60c ; 12-15 -> 12-21 22Z: +15.56c
+  session-to-session RBOB moves (c): [('12-11', -12.6), ('12-14', -0.5), ('12-15', -1.1), ('12-16', 8.8), ('12-17', 4.2), ('12-18', 0.7), ('12-21', 1.8)]
+  sessions with |move| >= 5c: 2 of 7
+
+## 3. Level margin = AAA(t) - RBOB22(t - L), L = 4..7 days (weekend forward-filled)
+  L=4: {'12-10': None, '12-11': None, '12-12': None, '12-13': None, '12-14': 0.946, '12-15': 1.052, '12-16': 1.032, '12-17': 1.027, '12-18': 1.022, '12-19': 1.022, '12-20': 0.927, '12-21': 0.884}
+  L=5: {'12-10': None, '12-11': None, '12-12': None, '12-13': None, '12-14': None, '12-15': 0.926, '12-16': 1.032, '12-17': 1.027, '12-18': 1.017, '12-19': 1.011, '12-20': 1.015, '12-21': 0.927}
+  L=6: {'12-10': None, '12-11': None, '12-12': None, '12-13': None, '12-14': None, '12-15': None, '12-16': 0.906, '12-17': 1.027, '12-18': 1.017, '12-19': 1.006, '12-20': 1.004, '12-21': 1.015}
+  L=7: {'12-10': None, '12-11': None, '12-12': None, '12-13': None, '12-14': None, '12-15': None, '12-16': None, '12-17': 0.901, '12-18': 1.017, '12-19': 1.006, '12-20': 0.999, '12-21': 1.004}
+
+## 4. Latest recorded frame: crossings of D / W / M ladders
+  frame data/snaps/2026-12-22/0558.json.gz 2026-12-22 05:58:38.074780+00:00  total frames 107
+  K:KXAAAGASM-26DEC31: rungs 7 two-sided 5  0.5-crossing 3.3693  slope at centre 5.7 /$
+  K:KXAAAGASW-26DEC28: rungs 16 two-sided 9  0.5-crossing 3.3633  slope at centre 13.0 /$
+
+## 5. Paths to the 12-28 weekly and 12-31 monthly under named rules (start: 12-21 print 3.3424; RBOB 22Z closes known to 12-21, 12-22 00Z ref held flat after)
+  day offset from 12-21:  1(12-22)  2(12-23)  7(12-28)  10(12-31)
+  random walk from 12-21 print                   3.3424   3.3424   3.3424   3.3424
+  P4-06 exponential k_up .05 margin 0.75         3.3385   3.3356   3.3237   3.3179
+  P4-06 exponential k_up .05 margin 0.93         3.3426   3.3448   3.3579   3.3658
+  P4-06 exponential k_up .05 margin 1.014        3.3468   3.3530   3.3833   3.3995
+  slew up 1.15c/day (margin 1.014)               3.3539   3.3654   3.4229   3.4574
+  slew up 2.30c/day (margin 1.014)               3.3654   3.3884   3.4974   3.4974
+  full pass-through (lag 6, margin 1.014)        3.4296   3.4721   3.4974   3.4974
+  ladder (latest frame) D22 None W28 3.3633 M31 3.3693
+
+## 6. Which lag fits 12-17..12-21 (5 days, ONE wholesale shock; descriptive only, no inference)
+  L=3: margin mean 0.952 sd 6.82c  -> lag-L level target for 12-22 3.4166, 12-23 3.4166
+  L=4: margin mean 0.976 sd 5.92c  -> lag-L level target for 12-22 3.4409, 12-23 3.4409
+  L=5: margin mean 0.999 sd 3.65c  -> lag-L level target for 12-22 3.4572, 12-23 3.4638
+  L=6: margin mean 1.014 sd 0.82c  -> lag-L level target for 12-22 3.4292, 12-23 3.4717
+  L=7: margin mean 0.985 sd 4.27c  -> lag-L level target for 12-22 3.3128, 12-23 3.4008
+  observed AAA 12-21 3.3425; 12-20->12-21 change +0.01c while L<=5 targets had already risen (rebound 12-16 +8.8c enters at L days)
+  AAA fell 10 of 11 days at mean -1.11c/day, bracket-mid noise +-0.25c; the fall was ~linear (-1.0 to -2.0c a day until 12-18), not decaying
+
+## 7. Independence and minimum detectable edge
+  taker fee per 100 contracts at p=.5: 1.75  => 1.75c/contract; at .3/.7: 1.47 / 1.47
+  cost wall per near-the-money contract ~2.25c (fee 1.75 + half of the 1c spread; W-28 rungs 3.30-3.46 all 1c wide at 05:58Z, see passthrough-405-w28-book.out.txt)
+  in centre terms: 0.20c of centre error per contract is the break-even
+  Independent clusters in 30 days (Dec 22 -> Jan 21): weekly settlement dates Dec 28, Jan 4, 11, 18 = 4; monthly terminals Dec 31 = 1; one wholesale episode now (12-11 drop, 12-16..18 rebound).
+   k= 1 clusters: SE of mean rung P&L (sd 0.5/contract) 50.0c; 2-SE MDE 100.0c vs cost wall 2.25c;  centre-bias MDE (sd 3.5c) 7.00c vs break-even 0.20c
+   k= 4 clusters: SE of mean rung P&L (sd 0.5/contract) 25.0c; 2-SE MDE 50.0c vs cost wall 2.25c;  centre-bias MDE (sd 3.5c) 3.50c vs break-even 0.20c
+   k= 8 clusters: SE of mean rung P&L (sd 0.5/contract) 17.7c; 2-SE MDE 35.4c vs cost wall 2.25c;  centre-bias MDE (sd 3.5c) 2.47c vs break-even 0.20c
+   k=13 clusters: SE of mean rung P&L (sd 0.5/contract) 13.9c; 2-SE MDE 27.7c vs cost wall 2.25c;  centre-bias MDE (sd 3.5c) 1.94c vs break-even 0.20c
+  clusters needed to resolve a +2.25c/contract edge at 2 SE: 1975  (= 38.0 years of weekly clusters)
