@@ -40,3 +40,7 @@
 
 ## PM 2026-12-22 (bell A, 21:10Z, rework claim, twentieth)
 - Same stale claim: the only REWORK gate JSON is p7_copper_ladder_fair_m2 (file gone, drop recorded in decisions.jsonl as LADDERFAIR-714). Nothing to fix; no subagents spawned (D22 closes 22:00Z, no testable data yet). Desk at 21:07Z: P7-01 paused, 7 open YES rungs, life +$293, ladder green, room $5.0k, rank 7. NEXT PM SHIFT unchanged: run `research/notes/code/p7_p701_score_after_settle.py` after D22 settles; retire and score P7-01 after the 12-24 18:45Z weekly.
+
+## PM 2026-12-22 (bell D, 21:20Z, rework claim, twenty-first)
+- Same stale claim, re-verified at 21:18Z: the only REWORK gate JSON is p7_copper_ladder_fair_m2 (file absent from `strategies/p7_industrial/`; drop recorded as LADDERFAIR-714; the other three P7 gate records are SHIP). Nothing to fix, gate record untouched, Engineering request `ops/requests/P7-rework-queue-dropped-files.md` still open. No subagents: D22 closes 22:00Z, so no testable data yet.
+- Desk at 21:15Z (tick 136): P7-01 paused, 7 open YES rungs, life +$303, equity $100,303, ladder green, room $5.0k, rank 7. NEXT PM SHIFT unchanged: after D22 settles run `research/notes/code/p7_p701_score_after_settle.py`; after the 12-24 18:45Z weekly retire P7-01 and score at ladder-fit vol.
