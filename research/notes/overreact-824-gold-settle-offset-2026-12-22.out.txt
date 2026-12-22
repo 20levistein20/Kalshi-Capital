@@ -1,0 +1,77 @@
+## OVERREACT-824 gold settlement offset (script output; every number below is printed here)
+
+### 0. Inputs
+brackets: 16 daily KXGOLDD closes, 2026-11-23 .. 2026-12-21, all two-sided (none: every day has a YES rung and a NO rung (two-sided))
+ledger cross-check (data/meta/settled.json KXGOLDD ids): [('K:KXGOLDD-26DEC2117-T3608', [1.0, 1797891119.8979893]), ('K:KXGOLDD-26DEC2117-T3618', [1.0, 1797891119.8979893])]
+  every ledger KXGOLDD result is consistent with the table (assertion passed)
+
+### 1. Per day: bracket (L, U], perp 22:00Z candle close C, and where C sits
+day        event                   L      U         C     C-L     U-C     u  C in (L,U]?
+2026-11-23 KXGOLDD-26NOV2317    3633   3643    3637.5     4.5     5.5  0.45  yes
+2026-11-24 KXGOLDD-26NOV2417    3555   3565    3556.0     1.0     9.0  0.10  yes
+2026-11-25 KXGOLDD-26NOV2517    3583   3593    3590.7     7.7     2.3  0.77  yes
+2026-11-30 KXGOLDD-26NOV3017    3625   3635    3629.1     4.1     5.9  0.41  yes
+2026-12-01 KXGOLDD-26DEC0117    3606   3616    3608.2     2.2     7.8  0.22  yes
+2026-12-02 KXGOLDD-26DEC0217    3651   3661    3660.7     9.7     0.3  0.97  yes
+2026-12-03 KXGOLDD-26DEC0317    3724   3734    3734.0    10.0     0.0  1.00  yes
+2026-12-07 KXGOLDD-26DEC0717    3779   3789    3782.4     3.4     6.6  0.34  yes
+2026-12-08 KXGOLDD-26DEC0817    3756   3766    3760.3     4.3     5.7  0.43  yes
+2026-12-09 KXGOLDD-26DEC0917    3832   3842    3833.1     1.1     8.9  0.11  yes
+2026-12-10 KXGOLDD-26DEC1017    3680   3690    3682.2     2.2     7.8  0.22  yes
+2026-12-14 KXGOLDD-26DEC1417    3661   3671    3666.3     5.3     4.7  0.53  yes
+2026-12-15 KXGOLDD-26DEC1517    3703   3713    3705.1     2.1     7.9  0.21  yes
+2026-12-16 KXGOLDD-26DEC1617    3654   3664    3658.0     4.0     6.0  0.40  yes
+2026-12-17 KXGOLDD-26DEC1717    3692   3702    3695.2     3.2     6.8  0.32  yes
+2026-12-21 KXGOLDD-26DEC2117    3618   3628    3619.6     1.6     8.4  0.16  yes
+C inside the settled bracket on 16 of 16 days; mean position u = (C-L)/10 = 0.415 (0.5 = centred), median 0.370
+  If |S*-C| were large against the $10 cell the count would be about n*(1-E|S*-C|/10); the realised share is 100%
+
+### 2. Is a constant offset feasible? (noise-free: delta_i in (L_i - C_i, U_i - C_i])
+intersection over 16 days: (-1.00, 0.00]  -> non-empty
+  binding days: lower bound from 2026-11-24 (L-C = -1.00), upper bound from 2026-12-03 (U-C = 0.00)
+
+### 3. Interval-censored likelihood for delta (settle minus perp candle close), sigma FIXED at a priori values
+(a free-sigma MLE is degenerate here: the noise-free intersection above is non-empty, so the likelihood keeps rising as sigma -> 0; it is printed once for the record and not used)
+free-sigma MLE (degenerate, not used): delta -0.512 sigma 0.044
+perp premium (bar mid - bar ref, open bars, 12-19 23:30Z to 12-22 11:00Z): n=120 median 1.35 mean 1.37 p10 0.85 p90 1.95 dollars
+  bars around 12-21 22:00Z: 21:30 mid-ref 1.85; 22:00 mid-ref 0.90; 22:30 mid-ref 0.00   (tape row 22:00:00: last 3620.70 ref 3618.80 = +1.90, from the gold-settlement-basis note)
+ sigma delta_hat       95% CI (profile)                 68% CI | LR p vs:      d=0    d=-0.90    d=-1.35
+   0.5     -0.45  ( -1.20,  +0.40]        ( -0.85,  -0.05]      |    0.308      0.280      0.023
+   1.0     -0.25  ( -1.35,  +1.00]        ( -0.80,  +0.35]      |    0.675      0.277      0.056
+   1.5     -0.00  ( -1.40,  +1.60]        ( -0.70,  +0.80]      |    1.000      0.221      0.062
+   2.5     +0.55  ( -1.35,  +2.55]        ( -0.45,  +1.55]      |    0.595      0.149      0.056
+  H_last: settle = the perp's last trade at 22:00 (delta = 0).  H_ref: settle = index `ref` and the candle close sits one
+  premium above it (delta = -premium; -0.90 is the 22:00 bar on 12-21, -1.35 the all-hours median).
+In ref terms, delta_ref = settle - ref = delta + (C - ref); with C - ref taken as the median premium 1.35 (assumption, one number for 16 days): at sigma 1.0, delta_ref 95% CI (-0.00, +2.35], point +1.10
+
+### 4. Robustness
+first 8 days (11-23..12-03): noise-free intersection (-1.00, 0.00]
+last 8 days (12-07..12-21): noise-free intersection (-1.10, 4.70]
+drop 2026-11-24: intersection (-1.10, 0.00]
+drop 2026-12-03: intersection (-1.00, 0.30]
+placebo/resolution check, candle OPEN (the perp price one hour before the settle) as the centre: delta -1.28 sigma 6.59 (free-sigma MLE, non-degenerate; the instrument sees an hour-old price as ~$7 of noise)
+  the open lies inside the settled bracket on 9 of 16 days (the close: 16 of 16)
+position test: C is in the lower half of its cell on 12 of 16 days; two-sided binomial p (0.5) = 0.077
+NOTE: all 16 days lie in one month and one volatile regime (gold 3833 -> 3620); days are the clusters, n = 16.
+NOTE: the candle close is the perp's last trade in 21:00-22:00Z, not its `ref`, and not Pyth; the table cannot say how `ref` itself sat against the settle on 11-23..12-19 (the tape keeps 24 h only).
+
+### 5. Power (seeded Monte Carlo, vectorised grid likelihood, sigma = 1.0 truth and fit)
+n=16 days, true delta +0.00: estimate mean +0.11, sd 0.65 (= standard error); P(|est - truth| < 1) = 0.87
+n=16 days, true delta -1.35: estimate mean -1.33, sd 0.51 (= standard error); P(|est - truth| < 1) = 0.92
+n=28 days, true delta +0.00: estimate mean +0.06, sd 0.50 (= standard error); P(|est - truth| < 1) = 0.97
+n=28 days, true delta -1.35: estimate mean -1.35, sd 0.37 (= standard error); P(|est - truth| < 1) = 0.99
+separation of delta=0 from delta=-premium (1.35) = 2.3 standard errors at n=16 (sigma 1.0)
+separation of delta=0 from delta=-premium (1.35) = 3.1 standard errors at n=28 (sigma 1.0)
+forward n=12 days, centre = tape ref, sigma 1.5: se of the estimate 0.91 (truth +1.0) / 0.90 (truth 0); P(estimate > +0.75 | truth +1.0) = 0.50; P(estimate > +0.75 | truth 0) = 0.12
+
+### 6. Cents: what a dollar of level error is worth on the gold ladder, and the fee wall
+hourly-close realised vol, last 336 non-zero returns: 0.250 annualised (trading-clock); level 3620
+  ATM digital, 2.00 h to close: sd $13.67, slope 2.9 c per $1 of level; delta=1.35 -> 3.9 c; sigma=1.00 -> 2.9 c
+  ATM digital, 1.00 h to close: sd $9.66, slope 4.1 c per $1 of level; delta=1.35 -> 5.6 c; sigma=1.00 -> 4.1 c
+  ATM digital, 0.50 h to close: sd $6.83, slope 5.8 c per $1 of level; delta=1.35 -> 7.9 c; sigma=1.00 -> 5.8 c
+  ATM digital, 0.25 h to close: sd $4.83, slope 8.3 c per $1 of level; delta=1.35 -> 11.1 c; sigma=1.00 -> 8.3 c
+fees, 1 contract at P in (0.2,0.5,0.8), taker 0.07*P*(1-P) per contract before ceil: 1.12, 1.75, 1.12 cents; ceil on 100 lots:
+   P=0.2, C=100: taker $1.12 = 1.12c per contract; maker $0.00 (KXGOLDD fee_type quadratic, multiplier 1, no maker fee: research/notes/p8-maker-fee-series-2026-12-22.out.txt)
+   P=0.5, C=100: taker $1.75 = 1.75c per contract; maker $0.00 (KXGOLDD fee_type quadratic, multiplier 1, no maker fee: research/notes/p8-maker-fee-series-2026-12-22.out.txt)
+   P=0.8, C=100: taker $1.12 = 1.12c per contract; maker $0.00 (KXGOLDD fee_type quadratic, multiplier 1, no maker fee: research/notes/p8-maker-fee-series-2026-12-22.out.txt)
+perp: 12 bps per fill taker in the paper broker; at 3620 that is $4.34 per ounce per side, $8.69 round trip

@@ -1,0 +1,99 @@
+==============================================================================
+PART 1  KXSPRLVL-26DEC23 (week ending 2026-12-18; EIA WPSR Table 1, SPR row, Current Week)
+==============================================================================
+draws (Mbbl/wk, last three): [3.0, 3.4, 4.0]  flow x7 check: 3.39, 3.96
+persistence level for week ending 12/18 = 263.1 - 4.0 = 259.1 ; margin above the 259 rung = 0.1
+a draw of d gives level 263.1 - d; 'above 259' needs level > 259.0 i.e. d <= 4.0 (tenths); d >= 4.1 settles NO.
+quotes 11:30:51Z: {258: (0.92, 200, None, 0), 259: (0.91, 200, None, 0), 260: (None, 0, 0.08, 5), 261: (None, 0, 0.02, 116), 262: (None, 0, 0.01, 80)}
+NO on T259 = hit the YES bid: pay 0.09 (size 200); implied P(level<=259) <= 0.09
+
+ledger frames (data/snaps), T259 YES bid/ask and vol24 over time:
+   ('12-20 17:23Z', 0.49, 0.58, 5.0)
+   ('12-20 21:28Z', 0.48, 0.58, 5.0)
+   ('12-21 01:50Z', 0.5, 0.58, 5.0)
+   ('12-21 05:55Z', 0.5, 0.6, 5.0)
+   ('12-21 10:00Z', 0.5, 0.6, 5.0)
+   ('12-21 14:05Z', 0.55, 0.95, 5.0)
+   ('12-21 18:11Z', 0.9, None, 692.0)
+   ('12-21 22:17Z', 0.9, None, 692.0)
+   ('12-22 02:24Z', 0.9, None, 692.0)
+   ('12-22 06:29Z', 0.91, None, 692.0)
+   ('12-22 10:35Z', 0.91, None, 692.0)
+   ('12-22 11:05Z', 0.91, None, 692.0)
+  first frame with bid >= .80: ('12-21 16:08Z', 0.9, None, 697.0)   previous: ('12-21 15:37Z', 0.57, 0.94, 5.0)
+
+Fair P(NO on T259 wins) = P(d >= 4.1) with d ~ N(mu, s) on a 0.1 grid (continuity cut at 4.05):
+      s:      0.2      0.3      0.5      0.8
+  mu 3.4:    0.001    0.015    0.097    0.208
+  mu 3.7:    0.040    0.122    0.242    0.331
+  mu 4.0:    0.401    0.434    0.460    0.475
+  mu 4.3:    0.894    0.798    0.691    0.623
+  mu 4.6:    0.997    0.967    0.864    0.754
+
+Edge of buying NO259 at 0.09 (taker, C=100 fee $0.58 = 0.58c/ct): fair - cost - fee
+      s:      0.2      0.3      0.5      0.8
+  mu 3.4:   -0.095   -0.081   +0.001   +0.112
+  mu 3.7:   -0.056   +0.026   +0.146   +0.235
+  mu 4.0:   +0.305   +0.338   +0.364   +0.379
+  mu 4.3:   +0.799   +0.702   +0.596   +0.527
+  mu 4.6:   +0.901   +0.871   +0.769   +0.658
+break-even fair for NO259 = 0.096
+  mu 4.0: fair >= break-even needs s >= 0.04 (z=1.31)
+  mu 3.7: fair >= break-even needs s >= 0.27 (z=1.31)
+  mu 3.4: fair >= break-even needs s >= 0.50 (z=1.31)
+  the market-implied P(level<=259) <= 0.09 is the fair of a draw model with s <= 0.04 at mu = 4.0
+
+In-bin probability of the one-Mbbl bin (259,260] (d in [3.1, 4.1)) under the same models vs market >= 0.83:
+      s:      0.2      0.3      0.5      0.8
+  mu 3.4:    0.959    0.863    0.661    0.461
+  mu 3.7:    0.959    0.863    0.661    0.461
+  mu 4.0:    0.599    0.565    0.511    0.407
+  mu 4.3:    0.106    0.202    0.302    0.318
+  mu 4.6:    0.003    0.033    0.135    0.220
+
+Sample size warning: three draws, two first differences (+0.4, +0.6); rms of first difference = 0.51. s is NOT measured.
+Pre-declared weekly rule (see idea file): eligible week if persistence level minus the rung below is <= 0.3; buy NO on that rung at <= 0.20.
+Settlement dates (EIA WPSR Wednesdays, ASSUMED, schedule page not opened): 12-23, 12-30, 01-06, 01-13, 01-20 (MLK Monday 01-18 may move it to 01-21), 01-27.
+
+Power of the 6-set verdict (number of NO wins out of n=6 eligible weeks):
+  win prob 0.09 (market (cost .09)): P(0 wins)=0.568  P(>=3 wins)=0.012
+  win prob 0.25 (model low): P(0 wins)=0.178  P(>=3 wins)=0.169
+  win prob 0.40 (model mid): P(0 wins)=0.047  P(>=3 wins)=0.456
+  win prob 0.55 (model high): P(0 wins)=0.008  P(>=3 wins)=0.745
+
+==============================================================================
+PART 2  null check: KXEIACRUDEW-26DEC23 vs consensus error
+==============================================================================
+consensus errors (actual - forecast) n=6: ['-2.97', '+1.06', '+3.69', '-0.39', '+3.88', '+5.76']  rms 3.46
+ladder normal fit (mids): centre 422.01 sd 3.41  (last print 422.5, week ending 12/11: fedprimerate copy)
+ladder sd 3.41 vs consensus-error rms 3.46 (n=6; 2026 weekly-change sd 5.66 n=50 is CITED from INVENTORY-705, not opened by me)
+  s=3.46: YES>428 fair 0.042 edge -0.001 ; NO>417 fair 0.074 edge -0.011
+  s=4.50: YES>428 fair 0.091 edge +0.049 ; NO>417 fair 0.133 edge +0.048
+  s=5.66: YES>428 fair 0.145 edge +0.102 ; NO>417 fair 0.188 edge +0.103
+
+==============================================================================
+PART 3  null check: Hormuz PEAK ladder vs WEEKLY ladder under iid-days (multinomial) model, week 12/21-12/27
+==============================================================================
+weekly total implied by the WEEKLY ladder: mean 21.3, median 20
+  P(max day > 2): iid model 0.973   PEAK market mid 0.985 (bid 0.98 ask 0.99)   market - model +0.012
+  P(max day > 4): iid model 0.682   PEAK market mid 0.745 (bid 0.74 ask 0.75)   market - model +0.063
+  P(max day > 5): iid model 0.453   PEAK market mid 0.585 (bid 0.58 ask 0.59)   market - model +0.132
+  P(max day > 6): iid model 0.256   PEAK market mid 0.425 (bid 0.42 ask 0.43)   market - model +0.169
+  P(max day > 7): iid model 0.126   PEAK market mid 0.240 (bid 0.23 ask 0.25)   market - model +0.114
+  P(max day > 8): iid model 0.059   PEAK market mid 0.135 (bid 0.13 ask 0.14)   market - model +0.076
+  P(max day > 14): iid model 0.005   PEAK market mid 0.015 (bid 0.01 ask 0.02)   market - model +0.010
+realised weeks (connector get_market results fetched 2026-12-22T11:30Z, finalised):
+  Dec 7-13: total in {26,27} (WEEKLY T25 yes, T27 no, per OVERREACT-822 file); peak > 8 (PEAK T8 'yes')   iid P(max>8 | T=26) = 0.054, T=27 0.071
+  Nov 30-Dec 6: total in (15,20]; peak > 5 (PEAK-26DEC06-T5 'yes')     iid P(max>5 | T=16..20) = 0.13, 0.23, 0.37
+  Nov 23-29: total <= 15; peak <= 4 (PEAK-26NOV29-T4 'no')              iid P(max<=4 | T=10,12,15) = 0.94, 0.86, 0.65
+=> realised peaks sit above the iid model (Dec 7-13 in a 5-7% tail), so the PEAK ladder's premium over iid is overdispersion the market already prices; no relative-value claim.
+
+==============================================================================
+PART 4  null check: KXEIACRUDEXPM (Nov US crude exports, first print 2027-01-29) vs EIA monthly history
+==============================================================================
+months 57; month-to-month change sd 432 (all), 330 (ex Apr-Jul 2026 shock)
+November values 2022-25: [4105, 3929, 4289, 3818]  mean 4035 ; Sep 2026 = 4098 ; mean of Jul-Sep 2026 = 3882
+  persistence (Sep 4,098)    centre  4098 -> P(Nov > 4,000) = 0.62  (sd 330, a month-to-month sd, not measured for a 2-month horizon)
+  mean Jul-Sep 2026          centre  3882 -> P(Nov > 4,000) = 0.36  (sd 330, a month-to-month sd, not measured for a 2-month horizon)
+  Nov 2022-25 mean           centre  4035 -> P(Nov > 4,000) = 0.54  (sd 330, a month-to-month sd, not measured for a 2-month horizon)
+The three centres give P(>4,000) from 0.36 to 0.62 against INVENTORY-705's quote reading .30/.35 (connector 2026-12-22T00:20Z, not re-read): the models disagree with each other, so no transparent model prices it; one settlement (2027-01-29) in any case.
