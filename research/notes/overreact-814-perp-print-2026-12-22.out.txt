@@ -1,0 +1,96 @@
+====================================================================================================
+0. DATA AUDIT
+candle file written 2026-12-22 00:21Z; err={}
+WTI    candle close vs tape last at ts-1h / ts / ts+1h: mean abs diff -3600: n=17 0.00205 | 0: n=18 0.00087 | 3600: n=19 0.00202
+BRENT  candle close vs tape last at ts-1h / ts / ts+1h: mean abs diff -3600: n=17 0.00242 | 0: n=18 0.00073 | 3600: n=19 0.00243
+=> a candle labelled T closes at T (end label) when the middle number is the smallest.
+WTI    hourly returns with a trailing sd (>= 48 prior): 400 of 448; median hourly sd 44.8 bps; first 2026-11-25 05:00Z last 2026-12-21 22:00Z
+BRENT  hourly returns with a trailing sd (>= 48 prior): 398 of 446; median hourly sd 44.4 bps; first 2026-11-25 05:00Z last 2026-12-21 22:00Z
+====================================================================================================
+1. THE PRINT HOUR (candle labelled 16:00Z) ON EACH PAST WEDNESDAY, and the next three hours (labels 17, 18, 19Z)
+   z = hourly log return / trailing sd of the prior <=168 hourly returns;  drift_k = sign(r0) * sum of the next k hourly returns, bps (NOT net of cost)
+-- WTI
+   date           r0 bps   sd bps      z0 |   drift_1   drift_2   drift_3 | pre-print hour z (label 15Z)
+   2026-11-25       -3.6     68.5   -0.05 |     +40.9     -30.0     -37.2 | +1.68
+   2026-12-02      -73.5     52.5   -1.40 |     +68.3     +34.7     +30.0 | +1.34
+   2026-12-09     -110.8     42.3   -2.62 |     +20.8     +12.2     -13.5 | +0.80
+   2026-12-16      +25.8     43.6   +0.59 |     +16.8     +57.9     +88.6 | -0.65
+-- BRENT
+   date           r0 bps   sd bps      z0 |   drift_1   drift_2   drift_3 | pre-print hour z (label 15Z)
+   2026-11-25       -4.4    152.7   -0.03 |     +13.3     -47.4     -69.4 | +0.65
+   2026-12-02      -68.0     97.5   -0.70 |     +35.8     +12.6      +7.4 | +0.51
+   2026-12-09      -96.6     42.3   -2.29 |     +45.8     +49.2     +32.4 | +0.18
+   2026-12-16      +13.0     43.3   +0.30 |     +34.2     +84.7    +121.0 | -0.22
+====================================================================================================
+2. |z| IN THE LABEL-16Z HOUR BY WEEKDAY (Thursday = the control the brief asks for) AND ALL OTHER HOURS
+-- WTI   mean |z|, rms z (n)
+   Wednesday print hour (4 dates)     mean|z| 1.17  rms 1.52  (n=4)
+   Wednesday print hour, ex 11-25     mean|z| 1.54  rms 1.75  (n=3)
+   Mon same hour (label 16Z)          mean|z| 0.45  rms 0.59  (n=4)
+   Tue same hour (label 16Z)          mean|z| 1.12  rms 1.26  (n=3)
+   Thu same hour (label 16Z)          mean|z| 1.66  rms 1.98  (n=4)
+   Fri same hour (label 16Z)          mean|z| 1.05  rms 1.38  (n=4)
+   Mon/Tue/Thu/Fri same hour pooled   mean|z| 1.06  rms 1.40  (n=15)
+   Wednesdays NOT 15:30 (all other hours) mean|z| 0.60  rms 0.77  (n=80)
+   all hours, all days                mean|z| 0.65  rms 0.88  (n=400)
+   mean|z| by label hour (UTC): 01:0.39 02:0.70 03:0.62 04:0.46 05:0.27 06:0.53 07:0.46 08:0.67 09:0.79 10:0.57 11:0.79 12:0.59 13:0.77 14:0.84 15:1.17 16:1.09 17:0.97 18:0.62 19:0.59 20:0.59 21:0.42 22:0.32
+   Wed vs next-day Thu |z| (label 16Z): 2026-11-25 0.05 vs 1.18; 2026-12-02 1.40 vs 1.45; 2026-12-09 2.62 vs 3.45; 2026-12-16 0.59 vs 0.55
+   mean difference Wed - Thu = -0.49 (n=4 pairs, sd 0.58): the interval over 4 clusters is not informative; read as descriptive
+-- BRENT   mean |z|, rms z (n)
+   Wednesday print hour (4 dates)     mean|z| 0.83  rms 1.20  (n=4)
+   Wednesday print hour, ex 11-25     mean|z| 1.09  rms 1.39  (n=3)
+   Mon same hour (label 16Z)          mean|z| 0.99  rms 1.18  (n=4)
+   Tue same hour (label 16Z)          mean|z| 0.74  rms 1.20  (n=3)
+   Thu same hour (label 16Z)          mean|z| 1.07  rms 1.69  (n=4)
+   Fri same hour (label 16Z)          mean|z| 0.91  rms 1.32  (n=4)
+   Mon/Tue/Thu/Fri same hour pooled   mean|z| 0.94  rms 1.37  (n=15)
+   Wednesdays NOT 15:30 (all other hours) mean|z| 0.43  rms 0.59  (n=80)
+   all hours, all days                mean|z| 0.52  rms 0.77  (n=398)
+   mean|z| by label hour (UTC): 01:0.35 02:0.56 03:0.53 04:0.40 05:0.21 06:0.53 07:0.33 08:0.58 09:0.73 10:0.53 11:0.88 12:0.40 13:0.59 14:0.66 15:0.70 16:0.92 17:0.79 18:0.42 19:0.36 20:0.49 21:0.28 22:0.31
+   Wed vs next-day Thu |z| (label 16Z): 2026-11-25 0.03 vs 0.37; 2026-12-02 0.70 vs 0.27; 2026-12-09 2.29 vs 3.34; 2026-12-16 0.30 vs 0.29
+   mean difference Wed - Thu = -0.24 (n=4 pairs, sd 0.63): the interval over 4 clusters is not informative; read as descriptive
+====================================================================================================
+3. DRIFT AFTER AN ORDINARY LARGE HOUR (baseline, all hours of the month, day-clustered 90% bootstrap) vs after the print hour
+   drift_k = sign(r0) * (sum of the next k hourly log returns), bps; "cost" = 24 bps round trip (12 per fill); entry at the close of hour 0.
+-- WTI
+   |z0| >= 0.0: n= 331 (days 19) | k=1 mean   +3.1 [  -0.8,   +7.2] | k=2 mean   +0.0 [  -6.1,   +6.1] | k=3 mean   +3.1 [  -4.6,  +11.1]
+   |z0| >= 1.0: n=  82 (days 19) | k=1 mean   +9.5 [  +1.2,  +18.5] | k=2 mean   +5.2 [  -9.6,  +21.5] | k=3 mean  +14.8 [  -0.3,  +29.0]
+   |z0| >= 1.5: n=  31 (days 14) | k=1 mean   +8.7 [  -1.5,  +20.5] | k=2 mean   -2.4 [ -22.8,  +20.9] | k=3 mean  +14.2 [  -3.4,  +34.1]
+   |z0| >= 2.0: n=  12 (days  7) | k=1 mean  +11.1 [ -10.5,  +41.7] | k=2 mean   -1.3 [ -28.9,  +37.4] | k=3 mean   +4.8 [ -19.6,  +36.5]
+   print hour only (4 Wednesdays, drift = sign(r0)*cum, bps):
+     k=1: values +40.9 +68.3 +20.8 +16.8 mean +36.7; sign-agreement count 4 of 4; max 68.3 vs round trip 24
+     k=2: values -30.0 +34.7 +12.2 +57.9 mean +18.7; sign-agreement count 3 of 4; max 57.9 vs round trip 24
+     k=3: values -37.2 +30.0 -13.5 +88.6 mean +17.0; sign-agreement count 2 of 4; max 88.6 vs round trip 24
+-- BRENT
+   |z0| >= 0.0: n= 329 (days 19) | k=1 mean   +2.1 [  -2.3,   +6.7] | k=2 mean   +0.4 [  -5.0,   +6.0] | k=3 mean   +2.9 [  -5.0,  +11.2]
+   |z0| >= 1.0: n=  51 (days 13) | k=1 mean   +4.6 [  -5.0,  +12.5] | k=2 mean   +2.5 [ -12.7,  +16.2] | k=3 mean  +10.5 [  -7.1,  +23.8]
+   |z0| >= 1.5: n=  24 (days 11) | k=1 mean   +6.1 [  -7.7,  +20.5] | k=2 mean   +7.5 [  -8.1,  +25.7] | k=3 mean   +9.9 [  -3.2,  +25.6]
+   |z0| >= 2.0: n=  10 (days  6) | k=1 mean   -4.5 [ -17.3,  +20.5] | k=2 mean  -13.4 [ -28.2,  +15.5] | k=3 mean   -7.3 [ -23.4,  +17.0]
+   print hour only (4 Wednesdays, drift = sign(r0)*cum, bps):
+     k=1: values +13.3 +35.8 +45.8 +34.2 mean +32.3; sign-agreement count 4 of 4; max 45.8 vs round trip 24
+     k=2: values -47.4 +12.6 +49.2 +84.7 mean +24.8; sign-agreement count 3 of 4; max 84.7 vs round trip 24
+     k=3: values -69.4 +7.4 +32.4 +121.0 mean +22.8; sign-agreement count 3 of 4; max 121.0 vs round trip 24
+====================================================================================================
+4. BOTH PERPS TOGETHER (WTI and Brent move together, so the 4 dates are the 4 clusters), drift_k averaged over the two perps per date
+   k=1: per date 11-25 +27.1 12-02 +52.0 12-09 +33.3 12-16 +25.5  mean +34.5 bps  | needs > +24 to pay the round trip; 4 clusters cannot give an interval worth quoting (range [25.5, 52.0])
+   k=2: per date 11-25 -38.7 12-02 +23.6 12-09 +30.7 12-16 +71.3  mean +21.7 bps  | needs > +24 to pay the round trip; 4 clusters cannot give an interval worth quoting (range [-38.7, 71.3])
+   k=3: per date 11-25 -53.3 12-02 +18.7 12-09 +9.5 12-16 +104.8  mean +19.9 bps  | needs > +24 to pay the round trip; 4 clusters cannot give an interval worth quoting (range [-53.3, 104.8])
+   perp spread context from the ledger frames (bid-ask as bps of mid, all live frames):
+     WTI    median 2.5 bps, p90 3.7 bps over 57 frames (the paper broker charges 12 bps per fill on top, and fills at the touch, so the spread is a further cost)
+     BRENT  median 4.5 bps, p90 6.1 bps over 57 frames (the paper broker charges 12 bps per fill on top, and fills at the touch, so the spread is a further cost)
+====================================================================================================
+5. DRIFT AFTER THE LABEL-16Z HOUR ON EVERY WEEKDAY (control), both perps averaged per UTC day = one cluster; exact permutation test of "the 4 Wednesdays")
+   drift_k = sign(r0)*cum next k hourly returns in bps.  Sign of r0 is arbitrary when |z0| is tiny (11-25 z0 = -0.05/-0.03), shown separately below.
+   days with a complete label-16Z hour and 3 following hours: 19 (11-25, 11-26, 11-27, 11-30, 12-01, 12-02, 12-03, 12-04, 12-07, 12-08, 12-09, 12-10, 12-11, 12-14, 12-15, 12-16, 12-17, 12-18, 12-21)
+   k=1  mean by weekday: Mon +42.7 (n=4)  Tue +10.0 (n=3)  Wed +34.5 (n=4)  Thu +20.1 (n=4)  Fri -4.1 (n=4)
+        Wednesday mean +34.5 bps (n=4 days, 4 dates available); exact permutation P(mean of any 4 of the 19 days >= observed) = 0.285 (1105/3876); mean of ALL 19 days +21.2
+   k=2  mean by weekday: Mon +48.9 (n=4)  Tue -12.4 (n=3)  Wed +21.7 (n=4)  Thu +1.3 (n=4)  Fri -2.9 (n=4)
+        Wednesday mean +21.7 bps (n=4 days, 4 dates available); exact permutation P(mean of any 4 of the 19 days >= observed) = 0.334 (1295/3876); mean of ALL 19 days +12.6
+   k=3  mean by weekday: Mon +39.5 (n=4)  Tue -3.1 (n=3)  Wed +19.9 (n=4)  Thu -19.8 (n=4)  Fri -14.8 (n=4)
+        Wednesday mean +19.9 bps (n=4 days, 4 dates available); exact permutation P(mean of any 4 of the 19 days >= observed) = 0.285 (1103/3876); mean of ALL 19 days +4.7
+   restricted to events with |z0| >= 1 (sign is informative): per perp, drift_k bps
+     WTI    2026-12-02 z0 -1.40 drift_1/2/3 +68.3 +34.7 +30.0
+     WTI    2026-12-09 z0 -2.62 drift_1/2/3 +20.8 +12.2 -13.5
+     BRENT  2026-12-09 z0 -2.29 drift_1/2/3 +45.8 +49.2 +32.4
+   hurdle for a perp trader entering at the close of the print hour: 24 bps fees + the perp spread crossed once (WTI median 2.5, Brent 4.5 bps) = about 26.5 / 28.5 bps
+   net of that hurdle, k=1 mean over the four dates: +8.0 bps (WTI hurdle) / +6.0 (Brent hurdle); per-date WTI nets +14.4 +41.8 -5.7 -9.7

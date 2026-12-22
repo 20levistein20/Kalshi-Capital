@@ -69,3 +69,8 @@ Researcher replay with post-reopen frames (research/notes/maker-replay-2026-12-2
 - Three more open ideas, all reviewed, none claims an edge: OVERREACT-812 (holiday-week settlement rules and the contract-roll calendar), OVERREACT-813 (settled-history longshot calibration: public history reaches only about 8 weeks and terminal prints are close to the outcomes, so only a forward archive test counts), LADDERFAIR-108 (ladder vol risk premium; one settled date, 6 ladder-days, unproven).
 - Dated checks: 12-24 22:30Z (OVERREACT-812 K2: halt-day weeklies decided after the early closes), 12-29 (K1: predicted ladder-minus-ref offsets Brent -0.07, NG +0.03, WTI +0.19), 2027-01-15 (LADDERFAIR-108 and OVERREACT-813 kills).
 - No seated-bot kill condition fired: OVERREACT-802 needs 60 settled fades and none exists.
+
+## Head of Research 2026-12-22 (research_daily, bell B)
+- OVERREACT-814 (open, pre-registered, no edge claimed): EIA Wednesday prints 12-23, 12-30, 01-06, 01-13; the ladder's lag after the print is unmeasured (no Wednesday frame exists yet); on ordinary jumps the lag is +1.20c against a modelled net of -1.69c. Kills evaluated 2027-01-14; keep recording every two-sided rung on KXWTI, KXBRENTD, KXBRENTW on Wednesdays (frames near :07 and :37, F0 about 15:07Z on 12-23).
+- OVERREACT-815 (rejected): the ladder implied-vol ratio of WTI/Brent, gold/silver, copper/gold barely varies, break-even deviation 0.117-0.119 sits above where it moves, a four-leg set costs 5.3-5.5c and detecting +3c needs 1,000+ dates. Re-test 2027-01-17.
+- No seated-bot kill condition fired (the fund relaunched 12-19; no 21-day window or 30+ trade sample exists).

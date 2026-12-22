@@ -1,0 +1,124 @@
+================================================================================================================
+0. DATA AUDIT
+frames used 104 (12-19 23:36Z to 12-22 04:26Z), ignored after the cut 1
+venue-live frames (WTI and Brent flags open): 56 of 104; first 12-20 22:59Z, last 12-22 04:26Z
+live frames by UTC date: 12-19 0, 12-20 2, 12-21 45, 12-22 9
+events seen: KXWTI-26DEC2118 12-21 19:30Z; KXBRENTD-26DEC2117 12-21 22:00Z; KXCOPPERD-26DEC2117 12-21 22:00Z; KXGOLDD-26DEC2117 12-21 22:00Z; KXSILVERD-26DEC2117 12-21 22:00Z; KXWTI-26DEC2218 12-22 19:30Z; KXBRENTD-26DEC2217 12-22 22:00Z; KXCOPPERD-26DEC2217 12-22 22:00Z; KXGOLDD-26DEC2217 12-22 22:00Z; KXSILVERD-26DEC2217 12-22 22:00Z; KXWTI-26DEC2318 12-23 19:30Z
+settled intervals S* in (lo, hi]: KXBRENTD-26DEC2117 (88.5, 89.0]; KXCOPPERD-26DEC2117 (5.48, 5.5]; KXGOLDD-26DEC2117 (3618.0, 3628.0]; KXSILVERD-26DEC2117 (42.0, 42.25]; KXWTI-26DEC2118 (81.49, 81.99]
+fitted (series, frame) cells: WTI 52, Brent 47, gold 51, silver 50, copper 48; lognormal fit available for 248 of 248
+lognormal vs normal sigma: mean |difference| 0.05%, max 0.62%
+================================================================================================================
+1. THE IMPLIED RATIO AND ITS DEVIATION D = ln r_t - ln anchor, every frame where BOTH ladders of the pair are fitted (CLOCK mode: same frame)
+anchor = ratio of trailing-7-day V7 (all hours); SW = the same with only the hours of the day each ladder's remaining window covers.  D by normal fit; Dl = lognormal fit.
+
+WTI/Brent    frames 46; event pairs: KXWTI-26DEC2118+KXBRENTD-26DEC2117; KXWTI-26DEC2218+KXBRENTD-26DEC2217
+  KXWTI-26DEC21 / KXBRENTD-26DEC21: frames 36 tau 1.8-20.0 h (A) | r_t median 1.11 (range 0.97-1.74), anchor median 0.99 | D: mean +0.140 sd 0.135, share |D|>0.11 0.53 | SW anchor D mean +0.072 sd 0.115 share 0.22 | lognormal Dl mean +0.140 | lag-1 autocorr of D +0.94
+  KXWTI-26DEC22 / KXBRENTD-26DEC22: frames 10 tau 15.1-20.2 h (A) | r_t median 1.02 (range 0.99-1.07), anchor median 0.98 | D: mean +0.042 sd 0.025, share |D|>0.11 0.00 | SW anchor D mean +0.000 sd 0.022 share 0.00 | lognormal Dl mean +0.043 | lag-1 autocorr of D -0.07
+
+gold/silver  frames 50; event pairs: KXGOLDD-26DEC2117+KXSILVERD-26DEC2117; KXGOLDD-26DEC2217+KXSILVERD-26DEC2217
+  KXGOLDD-26DEC21 / KXSILVERD-26DEC21: frames 39 tau 3.3-23.0 h (A) | r_t median 0.56 (range 0.52-0.61), anchor median 0.57 | D: mean -0.006 sd 0.038, share |D|>0.11 0.00 | SW anchor D mean -0.018 sd 0.046 share 0.03 | lognormal Dl mean -0.006 | lag-1 autocorr of D +0.76
+  KXGOLDD-26DEC22 / KXSILVERD-26DEC22: frames 11 tau 17.6-22.7 h (A) | r_t median 0.55 (range 0.50-0.57), anchor median 0.57 | D: mean -0.038 sd 0.036, share |D|>0.11 0.09 | SW anchor D mean -0.047 sd 0.038 share 0.09 | lognormal Dl mean -0.038 | lag-1 autocorr of D +0.12
+
+copper/gold  frames 48; event pairs: KXCOPPERD-26DEC2117+KXGOLDD-26DEC2117; KXCOPPERD-26DEC2217+KXGOLDD-26DEC2217
+  KXCOPPERD-26DEC21 / KXGOLDD-26DEC21: frames 38 tau 3.3-22.5 h (A) | r_t median 1.01 (range 0.92-1.12), anchor median 1.42 | D: mean -0.338 sd 0.049, share |D|>0.11 1.00 | SW anchor D mean -0.241 sd 0.140 share 0.89 | lognormal Dl mean -0.337 | lag-1 autocorr of D +0.46
+  KXCOPPERD-26DEC22 / KXGOLDD-26DEC22: frames 10 tau 17.6-22.2 h (A) | r_t median 1.09 (range 1.04-1.17), anchor median 1.45 | D: mean -0.274 sd 0.047, share |D|>0.11 1.00 | SW anchor D mean -0.270 sd 0.040 share 1.00 | lognormal Dl mean -0.273 | lag-1 autocorr of D +0.93
+
+Reading: D includes (i) mispricing, (ii) information, (iii) STRUCTURE: the ladder settles on an index that is not the perp (basis, section 6) and the two ladders have different settle clocks.
+A persistent nonzero mean D inside one pair-event, with a lag-1 autocorrelation near 1, is structure or a one-sided information state, not a fade signal.
+================================================================================================================
+2. DOES D REVERT?  frames where |D| > THETA (CLOCK, normal fit, all-hours anchor): the change of D at the next frame (+30 min), +1 h and +2 h; toward-zero = -sign(D) x change.
+Clusters: pair-event (each is ONE ladder-day: its frames are nested windows ending at the same settle).  Two dates only (12-21 settled, 12-22 live), so intervals are not printed: n is the evidence.
+pair         event     | lag    frames    mean | toward-zero (mean move, share of frames)
+WTI/Brent    26DEC21   | 30m        18  -0.017 | toward-zero share 0.33
+WTI/Brent    26DEC21   | 1h         17  -0.032 | toward-zero share 0.29
+WTI/Brent    26DEC21   | 2h         15  -0.080 | toward-zero share 0.07
+gold/silver  26DEC22   | 30m         1  +0.117 | toward-zero share 1.00
+gold/silver  26DEC22   | 1h          1  +0.122 | toward-zero share 1.00
+gold/silver  26DEC22   | 2h          1  +0.088 | toward-zero share 1.00
+copper/gold  26DEC21   | 30m        36  +0.002 | toward-zero share 0.56
+copper/gold  26DEC21   | 1h         35  +0.002 | toward-zero share 0.57
+copper/gold  26DEC21   | 2h         33  -0.002 | toward-zero share 0.52
+copper/gold  26DEC22   | 30m         9  -0.014 | toward-zero share 0.33
+copper/gold  26DEC22   | 1h          8  -0.032 | toward-zero share 0.12
+copper/gold  26DEC22   | 2h          6  -0.060 | toward-zero share 0.00
+ALL pair-events, lag 30m: signals 64, mean move toward zero -0.004 (sd 0.049), toward-zero share 0.47
+ALL pair-events, lag 1h: signals 61, mean move toward zero -0.010 (sd 0.061), toward-zero share 0.44
+ALL pair-events, lag 2h: signals 55, mean move toward zero -0.028 (sd 0.080), toward-zero share 0.35
+================================================================================================================
+3. REAL-QUOTE COST ARITHMETIC OF THE HEDGED PAIR, EVERY FRAME where both ladders of a pair are fitted and all four legs are quotable (size >= 1) (CLOCK; WIDE brackets; both orientations)
+friction of a bracket = taker spread cost (ask-cost minus mid value) + fee on a 100-lot; a bracket with half-width a sd earns g = 2 phi(a) a per unit of ln-sd mispricing (max 0.484 at a = 1);
+pair edge per unit D = (g_rich + g_cheap)/2 when the ratio mispricing D is split evenly (common premium cancels only if g_A = g_B: the vega-matching ratio g_A/g_B is printed);
+breakeven D* = pair friction / ((g_A + g_B)/2).  capacity = min top-of-book size over the four legs, contracts.
+
+WTI/Brent    A_rich  : frames  23 | friction per pair-set median 5.5c (spread 2.5c + fees 2.9c; range 4.7-11.5c) | g mean 0.459, g_A/g_B median 0.99 | breakeven D* median 0.119 (p10 0.111, p90 0.134) | frames with D* < 0.11: 2 | capacity min-leg median 23 (p10 1, min 1) contracts
+             signal frames (D has the orientation sign and |D| > 0.11): 5 | model edge = g*|D| - friction: median +1.7c, share > 0: 1.00 | |D| median 0.163
+WTI/Brent    B_rich  : frames  28 | friction per pair-set median 5.3c (spread 2.5c + fees 2.7c; range 4.3-7.1c) | g mean 0.455, g_A/g_B median 0.97 | breakeven D* median 0.119 (p10 0.110, p90 0.139) | frames with D* < 0.11: 3 | capacity min-leg median 8 (p10 2, min 2) contracts
+             signal frames: none
+
+gold/silver  A_rich  : frames  29 | friction per pair-set median 5.5c (spread 2.5c + fees 3.0c; range 4.8-8.4c) | g mean 0.468, g_A/g_B median 1.01 | breakeven D* median 0.118 (p10 0.110, p90 0.145) | frames with D* < 0.11: 3 | capacity min-leg median 189 (p10 1, min 1) contracts
+             signal frames: none
+gold/silver  B_rich  : frames  19 | friction per pair-set median 5.5c (spread 2.5c + fees 3.2c; range 4.9-7.5c) | g mean 0.468, g_A/g_B median 1.00 | breakeven D* median 0.117 (p10 0.110, p90 0.145) | frames with D* < 0.11: 2 | capacity min-leg median 40 (p10 16, min 1) contracts
+             signal frames: none
+
+copper/gold  A_rich  : frames   2 | friction per pair-set median 7.8c (spread 5.0c + fees 2.8c; range 7.8-7.9c) | g mean 0.459, g_A/g_B median 0.98 | breakeven D* median 0.171 (p10 0.165, p90 0.177) | frames with D* < 0.11: 0 | capacity min-leg median 328 (p10 66, min 1) contracts
+             signal frames: none
+copper/gold  B_rich  : frames  15 | friction per pair-set median 7.0c (spread 4.0c + fees 3.1c; range 5.6-9.0c) | g mean 0.466, g_A/g_B median 0.99 | breakeven D* median 0.150 (p10 0.125, p90 0.177) | frames with D* < 0.11: 0 | capacity min-leg median 122 (p10 6, min 1) contracts
+             signal frames (D has the orientation sign and |D| > 0.11): 15 | model edge = g*|D| - friction: median +9.1c, share > 0: 1.00 | |D| median 0.368
+
+MODEL EDGE g*|D| - friction on the frames where the orientation matches sign(D), by anchor; and the pair's MARK at the next frames (same strikes held, no new quote chosen):
+mark P&L per pair-set = [value change of the rich-side short-vol bracket at mid] - [value change of the cheap-side long-vol bracket]... both as held positions; "net of entry" subtracts the entry friction;
+"exit at bid" values the position at what the legs would sell for (bid, minus exit fees) instead of mid.  Signal = |D| > 0.11 (all-hours anchor, full fit).
+WTI/Brent    all-hours   anchor: frames with matching orientation  26 | model edge > 0 in   5 frames (1 pair-events) | median model edge over all -4.1c, over the positive ones +1.7c
+WTI/Brent    same-window anchor: frames with matching orientation  22 | model edge > 0 in   2 frames (1 pair-events) | median model edge over all -4.0c, over the positive ones +2.2c
+WTI/Brent    lag 30m | signal frames marked  5 (1 pair-events) | mark at mid, net of ENTRY friction: mean -5.5c (cluster means -5.5) | exit at bid + exit fees: mean -11.0c (cluster means -11.0)
+WTI/Brent    lag 1h  | signal frames marked  5 (1 pair-events) | mark at mid, net of ENTRY friction: mean -7.1c (cluster means -7.1) | exit at bid + exit fees: mean -12.4c (cluster means -12.4)
+WTI/Brent    lag 2h  | signal frames marked  4 (1 pair-events) | mark at mid, net of ENTRY friction: mean -5.7c (cluster means -5.7) | exit at bid + exit fees: mean -10.9c (cluster means -10.9)
+gold/silver  all-hours   anchor: frames with matching orientation  20 | model edge > 0 in   0 frames (0 pair-events) | median model edge over all -4.0c, over the positive ones n/a
+gold/silver  same-window anchor: frames with matching orientation  21 | model edge > 0 in   0 frames (0 pair-events) | median model edge over all -4.3c, over the positive ones n/a
+copper/gold  all-hours   anchor: frames with matching orientation  15 | model edge > 0 in  15 frames (1 pair-events) | median model edge over all +9.1c, over the positive ones +9.1c
+copper/gold  same-window anchor: frames with matching orientation  14 | model edge > 0 in  11 frames (1 pair-events) | median model edge over all +6.7c, over the positive ones +8.0c
+copper/gold  lag 30m | signal frames marked 15 (1 pair-events) | mark at mid, net of ENTRY friction: mean -7.6c (cluster means -7.6) | exit at bid + exit fees: mean -14.4c (cluster means -14.4)
+copper/gold  lag 1h  | signal frames marked 14 (1 pair-events) | mark at mid, net of ENTRY friction: mean -7.8c (cluster means -7.8) | exit at bid + exit fees: mean -13.9c (cluster means -13.9)
+copper/gold  lag 2h  | signal frames marked 15 (1 pair-events) | mark at mid, net of ENTRY friction: mean -7.2c (cluster means -7.2) | exit at bid + exit fees: mean -13.5c (cluster means -13.5)
+
+DOES THE RATIO CANCEL THE COMMON PREMIUM?  per pair-event: sd of ln(sigma_imp/V7) of each ladder (frame to frame), their correlation, and sd of D = difference (all-hours anchor)
+  WTI/Brent    26DEC21: frames 36 | sd ln SIG_WTI 0.089, sd ln SIG_Brent 0.081, corr -0.26 | mean ln SIG_WTI +0.304, ln SIG_Brent +0.164 | sd D 0.135
+  WTI/Brent    26DEC22: frames 10 | sd ln SIG_WTI 0.039, sd ln SIG_Brent 0.030, corr +0.77 | mean ln SIG_WTI +0.149, ln SIG_Brent +0.106 | sd D 0.025
+  gold/silver  26DEC21: frames 39 | sd ln SIG_gold 0.092, sd ln SIG_silver 0.076, corr +0.92 | mean ln SIG_gold +0.150, ln SIG_silver +0.156 | sd D 0.038
+  gold/silver  26DEC22: frames 11 | sd ln SIG_gold 0.027, sd ln SIG_silver 0.039, corr +0.46 | mean ln SIG_gold +0.174, ln SIG_silver +0.212 | sd D 0.036
+  copper/gold  26DEC21: frames 38 | sd ln SIG_copper 0.076, sd ln SIG_gold 0.093, corr +0.85 | mean ln SIG_copper -0.189, ln SIG_gold +0.149 | sd D 0.049
+  copper/gold  26DEC22: frames 10 | sd ln SIG_copper 0.040, sd ln SIG_gold 0.028, corr +0.08 | mean ln SIG_copper -0.098, ln SIG_gold +0.176 | sd D 0.047
+================================================================================================================
+4. DECISION-FRAME PAIR TRADES ON THE ONE SETTLED DATE (12-21), real quotes, real outcomes.  Pre-declared: signal |D_LOO| > 0.11; CLOCK frame = latest frame <= settle(A) - h, h in [8, 4];
+MATCHED = each ladder at its own settle - h.  D_LOO uses the leave-one-out sigma of each ladder (its own two leg rungs dropped) over the all-hours anchor.  net = pair payoff - costs - fees, per 1 contract of each ladder.
+  WTI/Brent    CLOCK   h=8 | frames A 12-21 11:02Z B 12-21 11:02Z | D_LOO +0.171 FIRES | A_rich: A K 79.49-81.99 (short, in=1) B K 86.5-89.5 (short, in=1) | legs not quotable
+  WTI/Brent    CLOCK   h=4 | frames A 12-21 15:07Z B 12-21 15:07Z | D_LOO +0.310 FIRES | A_rich: A K 80.99-82.99 (short, in=1) B K 87.5-90 (long, in=1) | net +2.8c (A +18.8c, B -16.0c), friction 4.7c, capacity 3, max loss 0.97, worst naked leg 0.94
+  WTI/Brent    MATCHED h=8 | frames A 12-21 11:02Z B 12-21 13:35Z | D_LOO +0.099 no signal | A_rich: A K 79.49-81.99 (short, in=1) B K 87-89.5 (short, in=1) | legs not quotable
+  WTI/Brent    MATCHED h=4: no WIDE bracket with a LOO fit
+  gold/silver  CLOCK   h=8 | frames A 12-21 13:35Z B 12-21 13:35Z | D_LOO +0.040 no signal | A_rich: A K 3598-3678 (short, in=1) B K 41.75-43.5 (long, in=1) | net -0.4c (A +18.7c, B -19.2c), friction 4.9c, capacity 28, max loss 1.00, worst naked leg 0.91
+  gold/silver  CLOCK   h=4: no WIDE bracket with a LOO fit
+  gold/silver  MATCHED h=8 | frames A 12-21 13:35Z B 12-21 13:35Z | D_LOO +0.040 no signal | A_rich: A K 3598-3678 (short, in=1) B K 41.75-43.5 (long, in=1) | net -0.4c (A +18.7c, B -19.2c), friction 4.9c, capacity 28, max loss 1.00, worst naked leg 0.91
+  gold/silver  MATCHED h=4: no WIDE bracket with a LOO fit
+  copper/gold  CLOCK   h=8 | frames A 12-21 13:35Z B 12-21 13:35Z | D_LOO -0.423 FIRES | B_rich: A K 5.44-5.54 (long, in=1) B K 3598-3678 (short, in=1) | net -15.1c (A -33.9c, B +18.7c), friction 7.2c, capacity 6, max loss 1.15, worst naked leg 0.91
+  copper/gold  CLOCK   h=4: no WIDE bracket with a LOO fit
+  copper/gold  MATCHED h=8 | frames A 12-21 13:35Z B 12-21 13:35Z | D_LOO -0.423 FIRES | B_rich: A K 5.44-5.54 (long, in=1) B K 3598-3678 (short, in=1) | net -15.1c (A -33.9c, B +18.7c), friction 7.2c, capacity 6, max loss 1.15, worst naked leg 0.91
+  copper/gold  MATCHED h=4: no WIDE bracket with a LOO fit
+
+pair-decisions evaluated 7 (3 fire the pre-declared signal and are quotable); the 3 settled pair-dates are ONE calendar date
+  CLOCK   fired 2 | mean net -6.2c per pair-set | wins 1 | mean friction 5.9c | min capacity 3 contracts | mean |D| 0.366
+  MATCHED fired 1 | mean net -15.1c per pair-set | wins 0 | mean friction 7.2c | min capacity 6 contracts | mean |D| 0.423
+  CONTROL (every quotable pair-decision, signal ignored, orientation by sign of D): mean net -5.7c, n 5
+================================================================================================================
+5. SETTLE-BASIS SCENARIO (ARITHMETIC ON CONSTANTS FROM research/notes/settlement-spec-2026-12-22.md section 2.2, NOT A MEASUREMENT OF THE LADDERS)
+The ladders settle on Pyth Brent 24/7 index (22:00Z), the ICE WTI daily settle of a named month (19:30Z, unverified), gold/silver/copper Pyth feeds; the anchor is the PERP vol.
+Constants (sd of the daily settle-minus-perp basis, "sd_true_est", price units): Brent 0.48, WTI 0.39, silver 0.17, gold and copper 0 (intervals too coarse to resolve).
+If the basis changes accumulate with the square root of clock time (sd_b x sqrt(h/24)), the share of the settle variance that is basis and the implied-ratio distortion at the decision frames are:
+ladder h     | price sd  basis sd  sigma x   | ratio effect (A over B), added in ln
+WTI/Brent    h=8 | WTI: price-sd-equivalent 1.003 basis 0.225 -> implied sigma x1.026 | Brent: 0.993 0.277 -> x1.041 | ln ratio distortion (A/B) -0.015
+WTI/Brent    h=4 | WTI: price-sd-equivalent 0.771 basis 0.159 -> implied sigma x1.022 | Brent: 0.526 0.196 -> x1.077 | ln ratio distortion (A/B) -0.053
+gold/silver  h=8 | gold: price-sd-equivalent 30.704 basis 0.000 -> implied sigma x1.000 | silver: 0.612 0.098 -> x1.013 | ln ratio distortion (A/B) -0.013
+gold/silver  h=4 | gold: price-sd-equivalent 15.162 basis 0.000 -> implied sigma x1.000 | silver: 0.313 0.069 -> x1.026 | ln ratio distortion (A/B) -0.025
+copper/gold  h=8 | copper: price-sd-equivalent 0.045 basis 0.000 -> implied sigma x1.000 | gold: 30.704 0.000 -> x1.000 | ln ratio distortion (A/B) +0.000
+copper/gold  h=4 | copper: price-sd-equivalent 0.024 basis 0.000 -> implied sigma x1.000 | gold: 15.162 0.000 -> x1.000 | ln ratio distortion (A/B) +0.000
+(the multiplier is sqrt(1/(1-share)) = how much the ladder-implied sd would exceed the sd of the perp-like price component if the whole basis variance were in the ladder.
+ It is an UPPER-BOUND scenario: a ladder trader who watches the settle index in real time faces less basis uncertainty than an observer of the perp.)
