@@ -1,0 +1,50 @@
+diesel prints 52 2026-11-01 2026-12-22
+daily change (c): n=51 mean=-2.52 sd=1.14, up-days=0
+
+== 1. closing ladder probability on the realised 0.5c bin (KXDIESELD, last trades before the 04:59Z close)
+2026-12-22 bin (5.015,5.020]  P(>lo)=0.73 P(>hi)=0.05  mass=0.68
+2026-12-21 bin (5.020,5.025]  P(>lo)=0.66 P(>hi)=0.03  mass=0.63
+2026-12-20 bin (5.055,5.060]  P(>lo)=0.98 P(>hi)=0.03  mass=0.95
+2026-12-19 bin (5.075,5.080]  P(>lo)=0.98 P(>hi)=0.05  mass=0.93
+2026-12-17 bin (5.145,5.150]  P(>lo)=0.99 P(>hi)=0.02  mass=0.97
+2026-12-16 bin (5.185,5.190]  P(>lo)=0.97 P(>hi)=0.02  mass=0.95
+2026-12-15 bin (5.215,5.220]  P(>lo)=0.99 P(>hi)=0.01  mass=0.98
+2026-12-14 bin (5.240,5.245]  P(>lo)=0.78 P(>hi)=0.04  mass=0.74
+2026-12-13 bin (5.275,5.280]  P(>lo)=0.97 P(>hi)=0.02  mass=0.95
+2026-12-12 bin (5.300,5.305]  P(>lo)=0.95 P(>hi)=0.02  mass=0.93
+2026-12-11 bin (5.335,5.340]  P(>lo)=0.97 P(>hi)=0.02  mass=0.95
+2026-12-10 bin (5.370,5.375]  P(>lo)=0.98 P(>hi)=0.08  mass=0.90
+2026-12-09 bin (5.410,5.415]  P(>lo)=0.90 P(>hi)=0.04  mass=0.86
+2026-12-08 bin (5.440,5.445]  P(>lo)=0.98 P(>hi)=0.03  mass=0.95
+2026-12-07 bin (5.460,5.465]  P(>lo)=0.81 P(>hi)=0.04  mass=0.77
+2026-12-06 bin (5.490,5.495]  P(>lo)=0.98 P(>hi)=0.04  mass=0.94
+2026-12-05 bin (5.510,5.515]  P(>lo)=0.97 P(>hi)=0.03  mass=0.94
+2026-12-04 bin (5.540,5.545]  P(>lo)=0.98 P(>hi)=0.02  mass=0.96
+2026-12-03 bin (5.565,5.570]  P(>lo)=0.98 P(>hi)=0.17  mass=0.81
+2026-12-01 bin (5.615,5.620]  P(>lo)=0.75 P(>hi)=0.04  mass=0.71
+n=20 event-days  mean mass 0.875  min 0.63  median 0.94  days with mass>=0.9: 13  >=0.75: 16  <0.7: 2
+every one of the 20 days put at least 0.63 on the bin that happened (no day with the print outside the ladder's body)
+
+== 2. persistence / RW benchmarks (parameters use only days before each date)
+ladder-fixture days          RW         n=20 bin-hit 0.00  RMSE 3.23c  mean(f-print) +2.98c
+ladder-fixture days          PERS5      n=20 bin-hit 0.10  RMSE 1.38c  mean(f-print) +0.17c
+ladder-fixture days          PERS5x0.5  n=20 bin-hit 0.05  RMSE 2.04c  mean(f-print) +1.58c
+all days from 11-07          RW         n=46 bin-hit 0.02  RMSE 2.86c  mean(f-print) +2.64c
+all days from 11-07          PERS5      n=46 bin-hit 0.13  RMSE 1.21c  mean(f-print) +0.05c
+all days from 11-07          PERS5x0.5  n=46 bin-hit 0.04  RMSE 1.76c  mean(f-print) +1.35c
+
+12-22 datum: previous print 5.0225; PERS5 forecast 4.9895; RW 5.0225; print bin (5.015,5.020]; snap centre 5.0151; ladder mass 0.68
+
+== 3. verdict
+mean ladder mass 0.875  best benchmark hit-rate on the same days 0.10
+pass bar  (benchmark hit >= mean mass - 0.10 = 0.78): FAIL
+kill rule (mass>=0.80 and hit<=0.40): TRIGGERED -> REJECT
+
+== 4. fee arithmetic on the closing book (taker ceil(0.07*C*P*(1-P)); D/W diesel maker fee 0)
+P=0.50  C=100 fee 1.75c/contract   C=1000 fee 1.75c/contract
+P=0.66  C=100 fee 1.58c/contract   C=1000 fee 1.57c/contract
+P=0.78  C=100 fee 1.21c/contract   C=1000 fee 1.20c/contract
+P=0.90  C=100 fee 0.63c/contract   C=1000 fee 0.63c/contract
+P=0.97  C=100 fee 0.21c/contract   C=1000 fee 0.20c/contract
+P=0.98  C=100 fee 0.14c/contract   C=1000 fee 0.14c/contract
+Buying the realised bin's lower rung at its mean closing price 0.915 earns at most 8.5c gross (7.9c after fee at C=100) - and only for someone who already knows the print.
