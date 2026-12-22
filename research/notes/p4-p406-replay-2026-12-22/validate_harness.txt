@@ -1,0 +1,8 @@
+1. orders the real bot code places on the fill frame (empty book, margin 0.75) vs the ledger fills:
+   replay C28-3.3400:N qty 295 limit 0.2 fair 0.655 | ledger qty 295 px 0.2 fair 0.655 edge 0.145 -> MATCH
+   replay C28-3.3600:N qty 149 limit 0.4 fair 0.455 | ledger qty 149 px 0.4 fair 0.455 edge 0.145 -> MATCH
+   all orders match the ledger: True
+2. funnel since the fill frame, margin 0.75 then 0.93 from the override: {'sized_ok': 1, 'held': 10, 'no_anchor': 14} | live mem['fn']: {'sized_ok': 1, 'held': 10, 'no_anchor': 14} -> MATCH
+3. fair cap at the fill frame (margin 0.75): rung | rung mid (YES) | uncapped fair f(k - trust*shift) | bot fair (capped at mid -/+ 0.15) | ledger fair
+   3.34 | 0.8050 | 0.6249 (uncapped NO edge vs ask +0.175) | 0.6550 | 0.655
+   3.36 | 0.6050 | 0.3761 (uncapped NO edge vs ask +0.224) | 0.4550 | 0.455

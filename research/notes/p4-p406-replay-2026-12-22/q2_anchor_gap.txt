@@ -1,0 +1,138 @@
+== A. gap accounting ==
+D/W/M listing windows seen in the frames (series, open, close, first frame, last frame; UTC):
+  KXAAAGASM-26DEC31      open 11-30 15:00  close 12-31 04:59  frames 12-19 23:36 .. 12-22 12:07
+  KXAAAGASW-26DEC21      open 12-14 14:15  close 12-21 04:59  frames 12-19 23:36 .. 12-21 04:54
+  KXAAAGASD-26DEC20      open 12-19 13:00  close 12-20 04:59  frames 12-19 23:36 .. 12-20 04:40
+  KXAAAGASD-26DEC21      open 12-20 13:00  close 12-21 04:59  frames 12-20 13:19 .. 12-21 04:54
+  KXAAAGASD-26DEC22      open 12-21 13:00  close 12-22 04:59  frames 12-21 13:05 .. 12-22 04:57
+  KXAAAGASW-26DEC28      open 12-21 15:15  close 12-28 04:59  frames 12-21 15:37 .. 12-22 12:07
+  D close 12-20 04:59 -> next D listing 12-20 13:00: 8.02 h with no open daily ladder (clock)
+  D close 12-21 04:59 -> next D listing 12-21 13:00: 8.02 h with no open daily ladder (clock)
+
+per UTC day (frames ~30.6 min apart; hours = the interval each frame stands for, the last frame one median interval; 12-19 and 12-22 are partial days):
+day    frames  hours | D anchored fr/h | D no_open_daily fr/h | D open but no crossing fr/h | in the non-anchored frames: W anchored / W no crossing / no open W
+12-19      1   0.51 |   0  0.00 |   0  0.00 |   1  0.51 |   1 /   0 /   0
+12-20     47  23.90 |  23 11.71 |  16  8.14 |   8  4.05 |  24 /   0 /   0
+12-21     47  24.33 |  27 14.10 |  15  7.67 |   5  2.56 |   1 /   4 /  15
+12-22     24  12.28 |  10  5.11 |  14  7.17 |   0  0.00 |  14 /   0 /   0
+
+== B. self-reference test: anchor = W-28 crossing, target = W-28 ==
+  frames x margins evaluated 82: max |shift| = 0.000000000000, max |fair - rung mid| over rungs with 0.02<mid<0.98 = 0.000000000000, rungs passing the entry test = 0
+  => with the W anchor on the W ladder itself the model centre IS the ladder's own crossing (carry_forward over 0 days returns the anchor), every fair equals the market's mid: zero edge by construction.
+
+== C. what a W anchor can trade in the gap ==
+  W anchor, D/W events beyond: 0: 39 frames
+  W anchor, M events beyond: 1: 39 frames
+  no W anchor: 19 frames
+  (gap frames = frames with no open daily ladder or no daily crossing, from 12-20 01:00Z on; the bot's own `open_events` only keeps series KXAAAGASD/KXAAAGASW.)
+
+== C2/D. M-31 as the tradable target (NOT in the bot today): W-anchored vs D-anchored centre, both margins ==
+(printed: the 12-22 and 12-20 gaps and the frames around them, both margins per line; every frame is in q2_anchor_gap.json['C2'])
+tick        | D anch | W anch (event date) | M31 x  || margin 0.75: D-anch mu shift gate ; W-anch mu shift gate || margin 0.93: D-anch mu shift gate ; W-anch mu shift gate
+12-20 04:09 |   -   | 3.3377 (12-21) | 3.3374 ||    n/a           ; 3.3097 -2.77c would_trade ||    n/a           ; 3.3557 +1.83c shift_small
+12-20 04:40 |   -   | 3.3377 (12-21) | 3.3374 ||    n/a           ; 3.3097 -2.77c would_trade ||    n/a           ; 3.3556 +1.82c shift_small
+12-20 05:10 |   -   | 3.3379 (12-21) | 3.3374 ||    n/a           ; 3.3098 -2.76c would_trade ||    n/a           ; 3.3558 +1.84c shift_small
+12-20 05:41 |   -   | 3.338 (12-21) | 3.3423 ||    n/a           ; 3.3099 -3.23c would_trade ||    n/a           ; 3.3559 +1.36c shift_small
+12-20 06:11 |   -   | 3.3384 (12-21) | 3.3416 ||    n/a           ; 3.3102 -3.14c would_trade ||    n/a           ; 3.3561 +1.44c shift_small
+12-20 06:43 |   -   | 3.3385 (12-21) | 3.3416 ||    n/a           ; 3.3103 -3.13c would_trade ||    n/a           ; 3.3562 +1.45c shift_small
+12-20 07:13 |   -   | 3.3379 (12-21) | 3.3416 ||    n/a           ; 3.3099 -3.18c would_trade ||    n/a           ; 3.3558 +1.42c shift_small
+12-20 07:45 |   -   | 3.3386 (12-21) | 3.3416 ||    n/a           ; 3.3104 -3.13c would_trade ||    n/a           ; 3.3562 +1.46c shift_small
+12-20 08:15 |   -   | 3.3386 (12-21) | 3.3416 ||    n/a           ; 3.3104 -3.13c would_trade ||    n/a           ; 3.3562 +1.46c shift_small
+12-20 08:46 |   -   | 3.3372 (12-21) | 3.341 ||    n/a           ; 3.3093 -3.17c would_trade ||    n/a           ; 3.3554 +1.44c shift_small
+12-20 09:16 |   -   | 3.3377 (12-21) | 3.3403 ||    n/a           ; 3.3097 -3.06c would_trade ||    n/a           ; 3.3557 +1.54c shift_small
+12-20 09:47 |   -   | 3.3391 (12-21) | 3.3403 ||    n/a           ; 3.3108 -2.95c would_trade ||    n/a           ; 3.3565 +1.62c shift_small
+12-20 10:17 |   -   | 3.3402 (12-21) | 3.3403 ||    n/a           ; 3.3117 -2.86c would_trade ||    n/a           ; 3.3572 +1.69c shift_small
+12-20 10:48 |   -   | 3.3394 (12-21) | 3.3403 ||    n/a           ; 3.3110 -2.93c would_trade ||    n/a           ; 3.3567 +1.64c shift_small
+12-20 11:18 |   -   | 3.339 (12-21) | 3.3403 ||    n/a           ; 3.3107 -2.96c would_trade ||    n/a           ; 3.3565 +1.62c shift_small
+12-20 11:48 |   -   | 3.3388 (12-21) | 3.3403 ||    n/a           ; 3.3106 -2.97c would_trade ||    n/a           ; 3.3563 +1.60c shift_small
+12-20 12:19 |   -   | 3.3392 (12-21) | 3.3403 ||    n/a           ; 3.3109 -2.94c would_trade ||    n/a           ; 3.3566 +1.63c shift_small
+12-20 12:49 |   -   | 3.3391 (12-21) | 3.3403 ||    n/a           ; 3.3108 -2.95c would_trade ||    n/a           ; 3.3565 +1.62c shift_small
+12-20 13:19 | 3.3383 | 3.3371 (12-21) | 3.3403 || 3.3102 -3.02c would_trade ; 3.3092 -3.11c would_trade || 3.3560 +1.57c shift_small ; 3.3553 +1.50c shift_small
+12-20 13:49 | 3.3382 | 3.3372 (12-21) | 3.3403 || 3.3101 -3.02c would_trade ; 3.3093 -3.10c would_trade || 3.3560 +1.57c shift_small ; 3.3554 +1.51c shift_small
+12-21 04:24 |   -   |   -   | 3.3274 ||    n/a           ;    n/a           ||    n/a           ;    n/a          
+12-21 04:54 | 3.3381 | 3.3361 (12-21) | 3.328 || 3.3104 -1.76c shift_small ; 3.3088 -1.92c shift_small || 3.3569 +2.88c shift_small ; 3.3556 +2.76c shift_small
+12-21 05:24 |   -   |   -   | 3.3287 ||    n/a           ;    n/a           ||    n/a           ;    n/a          
+12-21 05:55 |   -   |   -   | 3.33 ||    n/a           ;    n/a           ||    n/a           ;    n/a          
+12-21 06:25 |   -   |   -   | 3.33 ||    n/a           ;    n/a           ||    n/a           ;    n/a          
+12-21 06:57 |   -   |   -   | 3.33 ||    n/a           ;    n/a           ||    n/a           ;    n/a          
+12-21 07:26 |   -   |   -   | 3.3307 ||    n/a           ;    n/a           ||    n/a           ;    n/a          
+12-21 07:57 |   -   |   -   | 3.33 ||    n/a           ;    n/a           ||    n/a           ;    n/a          
+12-21 08:28 |   -   |   -   | 3.33 ||    n/a           ;    n/a           ||    n/a           ;    n/a          
+12-21 08:59 |   -   |   -   | 3.33 ||    n/a           ;    n/a           ||    n/a           ;    n/a          
+12-21 09:30 |   -   |   -   | 3.3296 ||    n/a           ;    n/a           ||    n/a           ;    n/a          
+12-21 10:00 |   -   |   -   | 3.3296 ||    n/a           ;    n/a           ||    n/a           ;    n/a          
+12-21 10:31 |   -   |   -   | 3.3296 ||    n/a           ;    n/a           ||    n/a           ;    n/a          
+12-21 11:02 |   -   |   -   | 3.33 ||    n/a           ;    n/a           ||    n/a           ;    n/a          
+12-21 11:32 |   -   |   -   | 3.33 ||    n/a           ;    n/a           ||    n/a           ;    n/a          
+12-21 12:03 |   -   |   -   | 3.33 ||    n/a           ;    n/a           ||    n/a           ;    n/a          
+12-21 12:34 |   -   |   -   | 3.33 ||    n/a           ;    n/a           ||    n/a           ;    n/a          
+12-21 13:05 | 3.3327 |   -   | 3.33 || 3.3109 -1.91c shift_small ;    n/a           || 3.3552 +2.52c shift_small ;    n/a          
+12-21 13:35 | 3.3334 |   -   | 3.33 || 3.3109 -1.91c shift_small ;    n/a           || 3.3544 +2.44c shift_small ;    n/a          
+12-21 14:05 | 3.3339 |   -   | 3.33 || 3.3110 -1.90c shift_small ;    n/a           || 3.3540 +2.40c shift_small ;    n/a          
+12-21 14:36 | 3.3358 |   -   | 3.3372 || 3.3125 -2.47c would_trade ;    n/a           || 3.3551 +1.79c shift_small ;    n/a          
+12-21 15:07 | 3.3356 |   -   | 3.3427 || 3.3132 -2.96c would_trade ;    n/a           || 3.3567 +1.40c shift_small ;    n/a          
+12-21 15:37 | 3.3361 | 3.3251 (12-28) | 3.3433 || 3.3128 -3.05c would_trade ; 3.3179 -2.54c would_trade || 3.3554 +1.21c shift_small ; 3.3347 -0.85c shift_small
+12-22 04:26 | 3.3525 | 3.3627 (12-28) | 3.3723 || 3.3273 -4.51c gap_too_big ; 3.3537 -1.87c edge_small  || 3.3682 -0.42c shift_small ; 3.3684 -0.39c shift_small
+12-22 04:57 | 3.3524 | 3.3633 (12-28) | 3.3717 || 3.3272 -4.45c gap_too_big ; 3.3543 -1.74c edge_small  || 3.3682 -0.35c shift_small ; 3.3691 -0.26c shift_small
+12-22 05:27 |   -   | 3.3627 (12-28) | 3.3717 ||    n/a           ; 3.3535 -1.82c edge_small  ||    n/a           ; 3.3681 -0.36c shift_small
+12-22 05:58 |   -   | 3.3633 (12-28) | 3.3693 ||    n/a           ; 3.3542 -1.50c edge_small  ||    n/a           ; 3.3689 -0.03c shift_small
+12-22 06:29 |   -   | 3.3633 (12-28) | 3.3693 ||    n/a           ; 3.3541 -1.52c edge_small  ||    n/a           ; 3.3687 -0.06c shift_small
+12-22 06:59 |   -   | 3.3639 (12-28) | 3.3699 ||    n/a           ; 3.3550 -1.49c edge_small  ||    n/a           ; 3.3698 -0.00c shift_small
+12-22 07:30 |   -   | 3.3649 (12-28) | 3.3699 ||    n/a           ; 3.3557 -1.42c edge_small  ||    n/a           ; 3.3702 +0.04c shift_small
+12-22 08:02 |   -   | 3.365 (12-28) | 3.3705 ||    n/a           ; 3.3557 -1.48c edge_small  ||    n/a           ; 3.3702 -0.03c shift_small
+12-22 08:32 |   -   | 3.3682 (12-28) | 3.3721 ||    n/a           ; 3.3599 -1.23c edge_small  ||    n/a           ; 3.3754 +0.33c shift_small
+12-22 09:02 |   -   | 3.3664 (12-28) | 3.3724 ||    n/a           ; 3.3576 -1.48c edge_small  ||    n/a           ; 3.3727 +0.03c shift_small
+12-22 09:32 |   -   | 3.3746 (12-28) | 3.3755 ||    n/a           ; 3.3660 -0.95c shift_small ||    n/a           ; 3.3813 +0.58c shift_small
+12-22 10:04 |   -   | 3.3692 (12-28) | 3.3749 ||    n/a           ; 3.3609 -1.40c edge_small  ||    n/a           ; 3.3764 +0.15c shift_small
+12-22 10:35 |   -   | 3.3689 (12-28) | 3.3743 ||    n/a           ; 3.3608 -1.35c edge_small  ||    n/a           ; 3.3766 +0.24c shift_small
+12-22 11:05 |   -   | 3.3712 (12-28) | 3.373 ||    n/a           ; 3.3627 -1.03c shift_small ||    n/a           ; 3.3781 +0.51c shift_small
+12-22 11:36 |   -   | 3.3708 (12-28) | 3.373 ||    n/a           ; 3.3627 -1.02c shift_small ||    n/a           ; 3.3786 +0.56c shift_small
+12-22 12:07 |   -   | 3.37 (12-28) | 3.373 ||    n/a           ; 3.3621 -1.09c shift_small ||    n/a           ; 3.3782 +0.52c shift_small
+
+== D. discontinuity statistics ==
+  margin 0.75: M-31 centre D-anchor minus W-anchor over 52 frames where both anchors exist: mean -1.25c sd 1.45c min -3.41c max +0.22c
+     M-31 shift (centre - M crossing) under D -3.38c vs under W -2.13c on average; gates D: {'would_trade': 32, 'shift_small': 3, 'gap_too_big': 17} W: {'would_trade': 23, 'shift_small': 11, 'edge_small': 18}
+  margin 0.93: M-31 centre D-anchor minus W-anchor over 52 frames where both anchors exist: mean +0.11c sd 0.56c min -0.70c max +2.07c
+     M-31 shift (centre - M crossing) under D +0.98c vs under W +0.88c on average; gates D: {'shift_small': 52} W: {'shift_small': 52}
+
+  steps across transitions (centre of M-31 at margin 0.93; last frame of one regime -> first frame of the next):
+  12-22 D close -> gap, anchor D-22 -> W-28: 12-22 04:57 anchor x 3.3524 mu(M31) 3.3682 | 12-22 05:27 anchor x 3.3627 mu(M31) 3.3681 | step -0.01c, M crossing moved +0.00c
+  12-20 gap -> D-21 listing, anchor W-21 -> D-21: 12-20 12:49 anchor x 3.3391 mu(M31) 3.3565 | 12-20 13:19 anchor x 3.3383 mu(M31) 3.356 | step -0.05c, M crossing moved +0.00c
+  12-21 gap -> 12-21 13:05 D-22 listing: no W ladder exists in that gap (W-21 closed 04:59Z, W-28 listed 15:15Z), so there is no W anchor to compare.
+  12-22 gap -> D-23 listing (13:00Z): not yet recorded (last synced frame 12:07Z).
+
+  same-date identity, W-21 vs D-21 (same AAA print, same close): 23 frames, W crossing minus D crossing mean -0.17c sd 0.07c min -0.27c max -0.03c
+  margin 0.75: centre of W-28 at 04:57 under the D-22 anchor 3.3344 (ladder 3.3633, shift -2.89c); at 05:27 under the W-28 anchor the centre is the ladder itself 3.3627 (shift 0): step +2.83c
+  margin 0.93: centre of W-28 at 04:57 under the D-22 anchor 3.3623 (ladder 3.3633, shift -0.10c); at 05:27 under the W-28 anchor the centre is the ladder itself 3.3627 (shift 0): step +0.04c
+
+== D2. W-28 through the gap with a stale-D anchor (the last D crossing seen, 04:57Z), pure signal (empty book) ==
+  margin 0.75: 14 gap frames; gate counts {'would_trade': 13, 'gap_too_big': 1}; mu constant [3.3344]; shift range -4.02c .. -2.83c; need 1.56c .. 1.64c
+    12-22 05:27 age  0.5h mu 3.3344 W28 x 3.3627 shift -2.83c need 1.57c -> would_trade [('3.3600', 0.128), ('3.3400', 0.112), ('3.3200', 0.086), ('3.3800', 0.078), ('3.4000', 0.055)]
+    12-22 05:58 age  1.0h mu 3.3344 W28 x 3.3633 shift -2.89c need 1.57c -> would_trade [('3.3600', 0.128), ('3.3200', 0.107), ('3.3400', 0.101), ('3.3800', 0.079), ('3.4000', 0.057)]
+    12-22 06:29 age  1.5h mu 3.3344 W28 x 3.3633 shift -2.89c need 1.57c -> would_trade [('3.3600', 0.128), ('3.3400', 0.115), ('3.3200', 0.095), ('3.3800', 0.079), ('3.4000', 0.057)]
+    12-22 06:59 age  2.0h mu 3.3344 W28 x 3.3639 shift -2.95c need 1.56c -> would_trade [('3.3600', 0.128), ('3.3400', 0.111), ('3.3200', 0.095), ('3.3800', 0.081), ('3.4000', 0.058)]
+    12-22 07:30 age  2.6h mu 3.3344 W28 x 3.3649 shift -3.05c need 1.64c -> would_trade [('3.3600', 0.128), ('3.3400', 0.116), ('3.3800', 0.114), ('3.3200', 0.091), ('3.4000', 0.06)]
+    12-22 08:02 age  3.1h mu 3.3344 W28 x 3.365 shift -3.06c need 1.61c -> would_trade [('3.3600', 0.123), ('3.3800', 0.116), ('3.3400', 0.112), ('3.3200', 0.092), ('3.4000', 0.06)]
+    12-22 08:32 age  3.6h mu 3.3344 W28 x 3.3682 shift -3.38c need 1.63c -> would_trade [('3.3600', 0.128), ('3.3200', 0.125), ('3.3800', 0.119), ('3.3400', 0.098), ('3.4000', 0.066)]
+    12-22 09:02 age  4.1h mu 3.3344 W28 x 3.3664 shift -3.20c need 1.59c -> would_trade [('3.3800', 0.129), ('3.3600', 0.128), ('3.3400', 0.115), ('3.4000', 0.062)]
+    12-22 09:32 age  4.6h mu 3.3344 W28 x 3.3746 shift -4.02c need 1.63c -> gap_too_big []
+    12-22 10:04 age  5.1h mu 3.3344 W28 x 3.3692 shift -3.48c need 1.56c -> would_trade [('3.3400', 0.135), ('3.3800', 0.129), ('3.3600', 0.129), ('3.4000', 0.067)]
+    12-22 10:35 age  5.6h mu 3.3344 W28 x 3.3689 shift -3.45c need 1.56c -> would_trade [('3.3400', 0.134), ('3.3800', 0.129), ('3.3600', 0.129), ('3.4000', 0.078)]
+    12-22 11:05 age  6.1h mu 3.3344 W28 x 3.3712 shift -3.68c need 1.61c -> would_trade [('3.3400', 0.134), ('3.3800', 0.129), ('3.3600', 0.119), ('3.4000', 0.081)]
+    12-22 11:36 age  6.7h mu 3.3344 W28 x 3.3708 shift -3.64c need 1.58c -> would_trade [('3.3400', 0.134), ('3.3600', 0.129), ('3.3800', 0.129), ('3.4000', 0.081)]
+    12-22 12:07 age  7.2h mu 3.3344 W28 x 3.37 shift -3.56c need 1.56c -> would_trade [('3.3400', 0.134), ('3.3800', 0.129), ('3.3600', 0.129), ('3.4000', 0.088)]
+  margin 0.93: 14 gap frames; gate counts {'shift_small': 14}; mu constant [3.3623]; shift range -1.23c .. -0.04c; need 2.74c .. 2.83c
+    12-22 05:27 age  0.5h mu 3.3623 W28 x 3.3627 shift -0.04c need 2.75c -> shift_small []
+    12-22 05:58 age  1.0h mu 3.3623 W28 x 3.3633 shift -0.10c need 2.75c -> shift_small []
+    12-22 06:29 age  1.5h mu 3.3623 W28 x 3.3633 shift -0.10c need 2.75c -> shift_small []
+    12-22 06:59 age  2.0h mu 3.3623 W28 x 3.3639 shift -0.16c need 2.74c -> shift_small []
+    12-22 07:30 age  2.6h mu 3.3623 W28 x 3.3649 shift -0.26c need 2.83c -> shift_small []
+    12-22 08:02 age  3.1h mu 3.3623 W28 x 3.365 shift -0.27c need 2.79c -> shift_small []
+    12-22 08:32 age  3.6h mu 3.3623 W28 x 3.3682 shift -0.59c need 2.82c -> shift_small []
+    12-22 09:02 age  4.1h mu 3.3623 W28 x 3.3664 shift -0.41c need 2.77c -> shift_small []
+    12-22 09:32 age  4.6h mu 3.3623 W28 x 3.3746 shift -1.23c need 2.82c -> shift_small []
+    12-22 10:04 age  5.1h mu 3.3623 W28 x 3.3692 shift -0.69c need 2.75c -> shift_small []
+    12-22 10:35 age  5.6h mu 3.3623 W28 x 3.3689 shift -0.66c need 2.74c -> shift_small []
+    12-22 11:05 age  6.1h mu 3.3623 W28 x 3.3712 shift -0.89c need 2.79c -> shift_small []
+    12-22 11:36 age  6.7h mu 3.3623 W28 x 3.3708 shift -0.85c need 2.76c -> shift_small []
+    12-22 12:07 age  7.2h mu 3.3623 W28 x 3.37 shift -0.77c need 2.75c -> shift_small []
