@@ -1,0 +1,203 @@
+# settlement-basis-2026-12-22.py  (python3 -I; read-only on data/; rungs = connector get_market results, see header)
+candles: KXWTIFUTURE=474, KXBRENTFUTURE=472, KXHHGASFUTURE=488, KXGOLDPERP=715, KXSILVERPERP=716, KXCOPPERPERP=488  tape rows/series: 747 (first 12-21 04:06Z, last 12-22 04:04Z UTC)
+ledger cross-check: 14 settled.json rungs of the 12-21 events agree with the connector copies (0 disagreements)
+
+## 1. Per instrument-day: bracket, perp candle close at the instant, basis interval (settle minus perp candle close)
+series kind day      instant  rungs lo        hi        width     perp@inst  (interp +-)  basis interval (lo-P, hi-P]        mid     ref-in-bracket?
+BRENT  D  2026-12-07 22:00Z  5   89        89.5      0.500     88.9100    exact   (0.0900, 0.5900]  +0.3400  no
+BRENT  D  2026-12-08 22:00Z  5   90        90.5      0.500     90.0100    exact   (-0.0100, 0.4900]  +0.2400  YES
+BRENT  D  2026-12-09 22:00Z  2   89        89.5      0.500     89.4600    exact   (-0.4600, 0.0400]  -0.2100  YES
+BRENT  D  2026-12-10 22:00Z  2   88        88.5      0.500     88.8400    exact   (-0.8400, -0.3400]  -0.5900  no
+BRENT  D  2026-12-14 22:00Z  2   83        83.5      0.500     83.9400    exact   (-0.9400, -0.4400]  -0.6900  no
+BRENT  D  2026-12-15 22:00Z  2   81.5      82        0.500     82.6000    exact   (-1.1000, -0.6000]  -0.8500  no
+BRENT  D  2026-12-16 22:00Z  4   84.5      85        0.500     85.6300    exact   (-1.1300, -0.6300]  -0.8800  no
+BRENT  D  2026-12-17 22:00Z  2   86.5      87.5      1.000     88.3200    exact   (-1.8200, -0.8200]  -1.3200  no
+BRENT  D  2026-12-21 22:00Z  5   88.5      89        0.500     89.3500    exact   (-0.8500, -0.3500]  -0.6000  no
+BRENT  M  2026-11-30 22:00Z  2   89.99     91.99     2.000     90.7100    exact   (-0.7200, 1.2800]  +0.2800  YES
+WTI    D  2026-12-07 19:30Z  2   81.49     81.99     0.500     81.1350    +-0.365  (0.3550, 0.8550]  +0.6050  no
+WTI    D  2026-12-08 19:30Z  3   81.99     82.49     0.500     81.3750    +-0.045  (0.6150, 1.1150]  +0.8650  no
+WTI    D  2026-12-09 19:30Z  3   81.99     82.49     0.500     81.6650    +-0.155  (0.3250, 0.8250]  +0.5750  no
+WTI    D  2026-12-10 19:30Z  2   81.49     81.99     0.500     81.2950    +-0.105  (0.1950, 0.6950]  +0.4450  no
+WTI    D  2026-12-14 19:30Z  2   77.49     77.99     0.500     77.2550    +-0.145  (0.2350, 0.7350]  +0.4850  no
+WTI    D  2026-12-15 19:30Z  3   75.99     76.49     0.500     75.5450    +-0.125  (0.4450, 0.9450]  +0.6950  no
+WTI    D  2026-12-16 19:30Z  3   77.49     77.99     0.500     78.2400    +-0.030  (-0.7500, -0.2500]  -0.5000  no
+WTI    D  2026-12-17 19:30Z  2   80.49     80.99     0.500     80.7650    +-0.035  (-0.2750, 0.2250]  -0.0250  YES
+WTI    D  2026-12-18 19:30Z  4   80.49     80.99     0.500     80.9800    +-0.150  (-0.4900, 0.0100]  -0.2400  YES
+WTI    D  2026-12-21 19:30Z  4   81.49     81.99     0.500     81.5000    +-0.010  (-0.0100, 0.4900]  +0.2400  YES
+NATGAS M  2026-11-30 22:00Z  2   3.399     3.499     0.100     3.3860     exact   (0.0130, 0.1130]  +0.0630  no
+NATGAS D  2026-12-10 22:00Z  3   3.63      3.68      0.050     3.7780     exact   (-0.1480, -0.0980]  -0.1230  no
+NATGAS D  2026-12-17 22:00Z  5   3.155     3.205     0.050     3.3130     exact   (-0.1580, -0.1080]  -0.1330  no
+NATGAS D  2026-12-21 22:00Z  5   3.13      3.135     0.005     3.2070     exact   (-0.0770, -0.0720]  -0.0745  no
+SILVER M  2026-11-30 22:00Z  2   41.99     42.99     1.000     43.0200    exact   (-1.0300, -0.0300]  -0.5300  no
+SILVER D  2026-12-15 22:00Z  2   42.75     43        0.250     42.7930    exact   (-0.0430, 0.2070]  +0.0820  YES
+SILVER D  2026-12-16 22:00Z  2   42.25     42.5      0.250     42.3790    exact   (-0.1290, 0.1210]  -0.0040  YES
+SILVER D  2026-12-17 22:00Z  2   43.25     43.5      0.250     43.4110    exact   (-0.1610, 0.0890]  -0.0360  YES
+SILVER D  2026-12-21 22:00Z  2   42        42.25     0.250     42.0880    exact   (-0.0880, 0.1620]  +0.0370  YES
+COPPER M  2026-11-30 22:00Z  2   5.49      5.55      0.060     5.5441     exact   (-0.0541, 0.0059]  -0.0241  YES
+COPPER D  2026-12-16 22:00Z  2   5.32      5.34      0.020     5.3378     exact   (-0.0178, 0.0022]  -0.0078  YES
+COPPER D  2026-12-17 22:00Z  2   5.48      5.5       0.020     5.4875     exact   (-0.0075, 0.0125]  +0.0025  YES
+COPPER D  2026-12-21 22:00Z  5   5.48      5.5       0.020     5.5002     exact   (-0.0202, -0.0002]  -0.0102  no
+GOLD   D  2026-12-16 22:00Z  2   3654      3664      10.000    3658.0000  exact   (-4.0000, 6.0000]  +1.0000  YES
+GOLD   D  2026-12-17 22:00Z  2   3692      3702      10.000    3695.2000  exact   (-3.2000, 6.8000]  +1.8000  YES
+GOLD   W  2026-12-18 22:00Z  2   3654.99   3674.99   20.000    3660.2000  exact   (-5.2100, 14.7900]  +4.7900  YES
+GOLD   D  2026-12-21 22:00Z  3   3618      3628      10.000    3619.6000  exact   (-1.6000, 8.4000]  +3.4000  YES
+
+## 2. Per series: distribution of the basis interval midpoints and whether ONE constant offset is feasible
+(sd_obs = population sd of the interval midpoints; floor = sqrt(mean(width^2)/12) = the sd a constant would show from interval noise alone;
+ sd_true_est = sqrt(max(0, sd_obs^2 - floor^2)); intersection = the set of constant offsets consistent with EVERY day's interval)
+series  n_days n_2sided  mean_mid  median_mid  sd_obs   floor    sd_true_est  mean_width  intersection_of_intervals           feasible_constant?  raw-perp-in-bracket (days)
+BRENT   10     10          -0.4280    -0.5950 0.5373   0.2415   0.4800       0.7000      (+0.0900, -0.8200] EMPTY   NO                  3/10
+WTI     10     10          +0.3145    +0.4650 0.4169   0.1443   0.3911       0.5000      (+0.6150, -0.2500] EMPTY   NO                  3/10
+NATGAS  4      4           -0.0669    -0.0987 0.0782   0.0177   0.0762       0.0513      (+0.0130, -0.1080] EMPTY   NO                  0/4
+SILVER  5      5           -0.0902    -0.0040 0.2234   0.1443   0.1706       0.4000      (-0.0430, -0.0300]   yes                 4/5
+COPPER  4      4           -0.0099    -0.0090 0.0095   0.0100   0.0000       0.0300      (-0.0075, -0.0002]   yes                 3/4
+GOLD    4      4           +2.7475    +2.6000 1.4619   3.8188   0.0000       12.5000     (-1.6000, +6.0000]   yes                 4/4
+
+By day (series: day -> midpoint offset, interval):
+  BRENT: 12-07 +0.340 (0.090..0.590); 12-08 +0.240 (-0.010..0.490); 12-09 -0.210 (-0.460..0.040); 12-10 -0.590 (-0.840..-0.340); 12-14 -0.690 (-0.940..-0.440); 12-15 -0.850 (-1.100..-0.600); 12-16 -0.880 (-1.130..-0.630); 12-17 -1.320 (-1.820..-0.820); 12-21 -0.600 (-0.850..-0.350); 11-30M +0.280 (-0.720..1.280)
+  WTI: 12-07 +0.605 (0.355..0.855); 12-08 +0.865 (0.615..1.115); 12-09 +0.575 (0.325..0.825); 12-10 +0.445 (0.195..0.695); 12-14 +0.485 (0.235..0.735); 12-15 +0.695 (0.445..0.945); 12-16 -0.500 (-0.750..-0.250); 12-17 -0.025 (-0.275..0.225); 12-18 -0.240 (-0.490..0.010); 12-21 +0.240 (-0.010..0.490)
+  NATGAS: 11-30M +0.063 (0.013..0.113); 12-10 -0.123 (-0.148..-0.098); 12-17 -0.133 (-0.158..-0.108); 12-21 -0.075 (-0.077..-0.072)
+  SILVER: 11-30M -0.530 (-1.030..-0.030); 12-15 +0.082 (-0.043..0.207); 12-16 -0.004 (-0.129..0.121); 12-17 -0.036 (-0.161..0.089); 12-21 +0.037 (-0.088..0.162)
+  COPPER: 11-30M -0.024 (-0.054..0.006); 12-16 -0.008 (-0.018..0.002); 12-17 +0.003 (-0.007..0.013); 12-21 -0.010 (-0.020..-0.000)
+  GOLD: 12-16 +1.000 (-4.000..6.000); 12-17 +1.800 (-3.200..6.800); 12-18W +4.790 (-5.210..14.790); 12-21 +3.400 (-1.600..8.400)
+
+Lag-1 autocorrelation of the interval midpoints (daily D events, date order; indicative only):
+  BRENT   n=9  rho1=+0.76
+  WTI     n=10  rho1=+0.37
+
+## 3. Perp candle close vs the engine's `ref` (so a candle-based basis can be read against `ref`): tape rows [ts,bid,ask,last,ref], last 24 h
+series   n_rows  median(last-ref)  p25      p75      row at 22:00:00Z of 12-21 (or 19:30 for WTI): last, ref, last-ref
+BRENT    747     -0.0200           -0.0500 +0.0200  22:00:00: last 89.3500 ref 89.3200 diff +0.0300
+WTI      747     +0.0100           -0.0200 +0.0300  19:28:42: last 81.7300 ref 81.6800 diff +0.0500
+NATGAS   747     -0.0110           -0.0150 -0.0040  22:00:00: last 3.2060 ref 3.2170 diff -0.0110
+SILVER   747     +0.0040           -0.0090 +0.0130  22:00:00: last 42.0980 ref 42.1000 diff -0.0020
+COPPER   747     +0.0009           -0.0005 +0.0021  22:00:00: last 5.5011 ref 5.4986 diff +0.0025
+GOLD     747     +1.3000           +1.1000 +1.6000  22:00:00: last 3620.7000 ref 3618.8000 diff +1.9000
+
+## 4. Would a trailing offset have improved the rung fairs?  (digital P(settle > K), lognormal, zero drift, vol = trailing 14-day hourly-candle realised vol)
+Forecast made H hours before the instant from the perp candle price then. Raw: S = P.  Corrected: S = P + offset, offset = settle-minus-perp interval MIDPOINT of earlier days.
+Variants: trail1 = previous available two-sided day; trail3 = median of the previous up to 3 available days (>=2 needed); LODO = median of ALL OTHER days (non-causal, leave-one-day-out); oracle = the same day's midpoint (in-sample bound).
+Scored on the rungs that were read (3-5 per day, chosen around the settle: they are the informative ones, selected by looking at where the outcome flipped, so absolute losses are overstated for every variant alike).
+
+### horizon H = 1 h
+series  variant  n_days n_rungs  Brier      logloss    vs raw: days better/worse   mean paired dBrier (corr - raw)  [min, max]
+BRENT   raw      10     31      0.2155     0.7234
+BRENT   trail1   9      29      0.1090     0.3554   8/1   -0.1595   [-0.4054, +0.1057]
+BRENT   trail3   8      24      0.1273     0.4247   7/1   -0.1388   [-0.3926, +0.0650]
+BRENT   LODO     10     31      0.1664     0.5048   6/4   -0.0837   [-0.3264, +0.3280]
+BRENT   oracle   10     31      0.0592     0.2198   8/2   -0.1792   [-0.4744, +0.1014]
+WTI     raw      10     28      0.1956     0.5739
+WTI     trail1   9      26      0.1746     0.5709   6/3   -0.0314   [-0.3426, +0.4119]
+WTI     trail3   8      23      0.1767     0.5312   5/3   +0.0046   [-0.2771, +0.2932]
+WTI     LODO     10     28      0.1697     0.5416   7/3   -0.0296   [-0.2699, +0.2932]
+WTI     oracle   10     28      0.0545     0.2192   9/1   -0.1348   [-0.3893, +0.0646]
+NATGAS  raw      4      15      0.4267     2.0242
+NATGAS  trail1   3      13      0.3027     1.3063   1/1   -0.1136   [-0.4910, +0.1503]
+NATGAS  trail3   2      10      0.4479     1.7284   1/1   -0.0170   [-0.1243, +0.0904]
+NATGAS  LODO     4      15      0.3553     1.3432   2/2   -0.0445   [-0.3019, +0.1140]
+NATGAS  oracle   4      15      0.0586     0.2083   4/0   -0.3633   [-0.5172, -0.2496]
+SILVER  raw      5      10      0.1267     0.4018
+SILVER  trail1   4      8       0.2279     0.7803   1/3   +0.1028   [-0.0030, +0.3555]
+SILVER  trail3   3      6       0.1625     0.4701   1/2   +0.0347   [-0.0030, +0.1036]
+SILVER  LODO     5      10      0.1372     0.4198   0/5   +0.0105   [+0.0000, +0.0178]
+SILVER  oracle   5      10      0.0862     0.3148   5/0   -0.0404   [-0.1311, -0.0003]
+COPPER  raw      4      11      0.0862     0.2927
+COPPER  trail1   3      9       0.0976     0.3083   0/3   +0.0376   [+0.0008, +0.1080]
+COPPER  trail3   2      7       0.0751     0.2573   0/2   +0.0261   [+0.0029, +0.0493]
+COPPER  LODO     4      11      0.0807     0.2859   2/2   -0.0086   [-0.0466, +0.0105]
+COPPER  oracle   4      11      0.0706     0.2699   2/2   -0.0247   [-0.1090, +0.0096]
+GOLD    raw      4      9       0.1613     0.4712
+GOLD    trail1   3      7       0.1591     0.4484   2/1   -0.0150   [-0.0428, +0.0199]
+GOLD    trail3   2      5       0.1373     0.4048   2/0   -0.0244   [-0.0333, -0.0156]
+GOLD    LODO     4      9       0.1686     0.4807   2/2   +0.0101   [-0.0428, +0.0689]
+GOLD    oracle   4      9       0.1384     0.4185   2/2   -0.0230   [-0.1118, +0.0361]
+
+### horizon H = 3 h
+series  variant  n_days n_rungs  Brier      logloss    vs raw: days better/worse   mean paired dBrier (corr - raw)  [min, max]
+BRENT   raw      10     31      0.1961     0.5852
+BRENT   trail1   9      29      0.1621     0.4837   6/3   -0.0688   [-0.2621, +0.1943]
+BRENT   trail3   8      24      0.1714     0.5402   5/3   -0.0627   [-0.2589, +0.0735]
+BRENT   LODO     10     31      0.1565     0.4661   5/5   -0.0631   [-0.2073, +0.1263]
+BRENT   oracle   10     31      0.1204     0.3802   6/4   -0.0931   [-0.2414, +0.0137]
+WTI     raw      10     28      0.1998     0.5917
+WTI     trail1   9      26      0.1488     0.4537   6/3   -0.0611   [-0.2570, +0.1191]
+WTI     trail3   8      23      0.1341     0.4230   5/3   -0.0301   [-0.1674, +0.1576]
+WTI     LODO     10     28      0.1700     0.5000   6/4   -0.0276   [-0.1845, +0.1576]
+WTI     oracle   10     28      0.1246     0.4021   8/2   -0.0684   [-0.3596, +0.1851]
+NATGAS  raw      4      15      0.3622     1.3939
+NATGAS  trail1   3      13      0.2375     0.8639   1/2   -0.1056   [-0.4036, +0.0836]
+NATGAS  trail3   2      10      0.3203     0.9781   2/0   -0.0898   [-0.1153, -0.0643]
+NATGAS  LODO     4      15      0.2326     0.8183   3/1   -0.0870   [-0.2864, +0.1983]
+NATGAS  oracle   4      15      0.1193     0.3673   4/0   -0.2224   [-0.4054, -0.0263]
+SILVER  raw      5      10      0.1747     0.5119
+SILVER  trail1   4      8       0.1823     0.5412   2/2   +0.0029   [-0.0331, +0.0413]
+SILVER  trail3   3      6       0.2108     0.6137   1/2   +0.0361   [-0.0011, +0.1090]
+SILVER  LODO     5      10      0.1761     0.5145   2/3   +0.0014   [-0.0069, +0.0073]
+SILVER  oracle   5      10      0.1536     0.4727   3/2   -0.0211   [-0.1306, +0.0330]
+COPPER  raw      4      11      0.1146     0.3793
+COPPER  trail1   3      9       0.1414     0.4267   1/2   +0.0460   [-0.0012, +0.1195]
+COPPER  trail3   2      7       0.1169     0.3755   0/2   +0.0329   [+0.0115, +0.0542]
+COPPER  LODO     4      11      0.1293     0.4113   1/3   +0.0160   [-0.0181, +0.0419]
+COPPER  oracle   4      11      0.1206     0.3999   2/2   +0.0018   [-0.0378, +0.0303]
+GOLD    raw      4      9       0.1946     0.5700
+GOLD    trail1   3      7       0.1449     0.4579   2/1   -0.0069   [-0.0182, +0.0101]
+GOLD    trail3   2      5       0.1107     0.3922   2/0   -0.0100   [-0.0101, -0.0100]
+GOLD    LODO     4      9       0.1883     0.5518   3/1   -0.0059   [-0.0364, +0.0355]
+GOLD    oracle   4      9       0.1853     0.5503   3/1   -0.0085   [-0.0263, +0.0185]
+
+### horizon H = 6 h
+series  variant  n_days n_rungs  Brier      logloss    vs raw: days better/worse   mean paired dBrier (corr - raw)  [min, max]
+BRENT   raw      10     31      0.1724     0.5181
+BRENT   trail1   9      29      0.1889     0.5388   5/4   -0.0118   [-0.1306, +0.1911]
+BRENT   trail3   8      24      0.1935     0.5511   4/4   -0.0049   [-0.1214, +0.1025]
+BRENT   LODO     10     31      0.1712     0.4989   7/3   -0.0255   [-0.1214, +0.0985]
+BRENT   oracle   10     31      0.1626     0.4767   6/4   -0.0273   [-0.1365, +0.0770]
+WTI     raw      10     28      0.1422     0.4503
+WTI     trail1   9      26      0.1601     0.4786   2/7   +0.0352   [-0.0494, +0.1199]
+WTI     trail3   8      23      0.1480     0.4541   3/5   +0.0237   [-0.0447, +0.1278]
+WTI     LODO     10     28      0.1526     0.4713   5/5   +0.0126   [-0.0496, +0.0964]
+WTI     oracle   10     28      0.1735     0.5132   3/7   +0.0337   [-0.0481, +0.1082]
+NATGAS  raw      4      15      0.2711     0.8294
+NATGAS  trail1   3      13      0.2317     0.6527   1/2   -0.0322   [-0.3285, +0.1525]
+NATGAS  trail3   2      10      0.3107     0.8443   1/1   -0.0387   [-0.1091, +0.0317]
+NATGAS  LODO     4      15      0.2550     0.7516   1/3   +0.0447   [-0.2552, +0.3319]
+NATGAS  oracle   4      15      0.1665     0.5073   3/1   -0.0593   [-0.3265, +0.2975]
+SILVER  raw      5      10      0.2245     0.6509
+SILVER  trail1   4      8       0.2508     0.7069   2/2   +0.0126   [-0.0233, +0.0733]
+SILVER  trail3   3      6       0.2740     0.8557   1/2   +0.0169   [-0.0002, +0.0500]
+SILVER  LODO     5      10      0.2242     0.6505   4/1   -0.0003   [-0.0041, +0.0051]
+SILVER  oracle   5      10      0.2075     0.6233   1/4   -0.0170   [-0.1083, +0.0101]
+COPPER  raw      4      11      0.1577     0.4869
+COPPER  trail1   3      9       0.1839     0.5430   1/2   +0.0364   [-0.0061, +0.0918]
+COPPER  trail3   2      7       0.1719     0.5144   0/2   +0.0382   [+0.0241, +0.0523]
+COPPER  LODO     4      11      0.1799     0.5349   1/3   +0.0215   [-0.0069, +0.0373]
+COPPER  oracle   4      11      0.1747     0.5263   2/2   +0.0110   [-0.0109, +0.0330]
+GOLD    raw      4      9       0.2609     0.7324
+GOLD    trail1   3      7       0.2198     0.6027   2/1   -0.0033   [-0.0165, +0.0140]
+GOLD    trail3   2      5       0.1865     0.5310   1/1   -0.0044   [-0.0128, +0.0041]
+GOLD    LODO     4      9       0.2485     0.6907   3/1   -0.0145   [-0.0251, +0.0041]
+GOLD    oracle   4      9       0.2500     0.7011   3/1   -0.0134   [-0.0433, +0.0090]
+
+## 5. Level error against the bracket midpoint, in dollars and in cents of fair at the rung struck at the settle level
+error = (P + offset) - bracket midpoint (the midpoint itself is uncertain by +-width/2: RMS floor = sqrt(mean(w^2)/12)).
+centre-rung cents = 100 x (Phi(|error| / sd) - 0.5), sd = S x sigma x sqrt(H/8760), sigma = trailing 14-day hourly realised vol, H = 3 h (median over the days scored)
+series  n(trail3)  RMS raw    RMS trail3  RMS floor  median sd(3h)   centre cents raw  centre cents trail3   | mean|err| raw  trail3  days |err| smaller with trail3
+BRENT   8          0.7521     0.4426      0.1693     0.6438          34.6              22.2                  | 0.6725  0.3837  6/8
+WTI     8          0.4490     0.4487      0.1443     0.5885          28.0              14.5                  | 0.4006  0.3512  5/8
+NATGAS  2          0.1078     0.0805      0.0103     0.0379          48.8              44.9                  | 0.1038  0.0757  2/2
+SILVER  3          0.0299     0.1305      0.0722     0.4285          3.3               4.6                   | 0.0257  0.0977  1/3
+COPPER  2          0.0074     0.0132      0.0058     0.0354          7.3               10.9                  | 0.0064  0.0104  1/2
+GOLD    2          4.1536     2.6507      4.5644     17.2425         9.3               5.7                   | 4.0950  2.4950  2/2
+
+## 6. 2026-12-21 against the engine tape `ref` (the quantity the bots use) at the instant
+series  bracket                 tape ref@instant   settle-minus-ref interval         (candle-based interval, for comparison)
+BRENT   (88.5, 89]  89.3200    (row 22:00:00)  (-0.8200, -0.3200]   (-0.8500, -0.3500]
+WTI     (81.49, 81.99]  81.6800    (row 19:28:42)  (-0.1900, +0.3100]   (-0.0100, +0.4900]
+NATGAS  (3.13, 3.135]  3.2170     (row 22:00:00)  (-0.0870, -0.0820]   (-0.0770, -0.0720]
+SILVER  (42, 42.25]  42.1000    (row 22:00:00)  (-0.1000, +0.1500]   (-0.0880, +0.1620]
+COPPER  (5.48, 5.5]  5.4986     (row 22:00:00)  (-0.0186, +0.0014]   (-0.0202, -0.0002]
+GOLD    (3618, 3628]  3618.8000  (row 22:00:00)  (-0.8000, +9.2000]   (-1.6000, +8.4000]
+
+## 7. Accumulation calendar: business days with a Kalshi daily ladder, counted from 2026-12-22 (assumption: no event on Dec 25 or Jan 1; Friday events exist as daily (WTI, gold weekly-Friday etc.))
+  new settled days after today's backfill (n, date): 1=2026-12-22, 2=2026-12-23, 3=2026-12-24, 4=2026-12-28, 5=2026-12-29, 6=2026-12-30, 7=2026-12-31, 8=2027-01-04, 9=2027-01-05, 10=2027-01-06, 11=2027-01-07, 12=2027-01-08
+  existing two-sided days per series in this table: BRENT=10, WTI=10, NATGAS=4, SILVER=5, COPPER=4, GOLD=4

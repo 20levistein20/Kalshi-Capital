@@ -1,0 +1,358 @@
+==============================================================================================================
+PRE-REGISTRATION (frozen before outcomes), sha256 0402ef64e1b95303
+PRE-REGISTERED RULE T (one rule; written before outcomes were computed)
+Question: after a perp move, does a weekly or month-end ladder's fitted centre lag the perp by >= 1 frame by enough to pay a taker round trip?
+Fit: free-centre lognormal digital P(S_T>K)=Phi((ln c - ln K)/w); anchors = two-sided 'greater' rungs, mid 0.03-0.97, spread <= 5c, >= 5 anchors;
+  valid fit = not on a bound and rms <= 3c.  S = perp ref/cs.  dS_t = ln S_t - ln S_{t-1}; dc_t = ln c_t - ln c_{t-1} (same event, valid at both).
+Sample (primary): CLEAN = both frames venue-live (WTI and Brent perp flags open), spacing <= 35 min, outside +-90 min of any perp close/reopen.
+  Secondary: LIVE (same without the 90-min exclusion).
+Universe: tenor ladders W (KXGOLDW, KXBRENTW, KXNATGASW, KXCOPPERW) and M (KXGOLDMON, KXGOLDDIRY, KXBRENTMON, KXSILVERMON, KXNATGASMON, KXWTIDIRY)
+  with valid fits at t-1 and t and >= 12 h to the ladder close.  KXSILVERW, KXWTIW, KXCOPPERMON cannot be fitted and are reported untestable.
+ENTRY at frame t (taker, at the displayed ask in frame t) iff ALL:
+  (1) |dS_t| >= 1.0 x expanding sd of that underlying's earlier live dS (>= 12 earlier pairs);
+  (2) tenor ladder under-reacted: sign(dS_t) * dc_t <= 0.5 * |dS_t|  (perp moved >= 2x the tenor centre move, same direction);
+  (3) rung = the 'greater' rung of that ladder with mid nearest 0.50 within [0.20,0.80], spread <= 5c, displayed ask size >= 10;
+      side = YES if dS_t > 0 else NO (the stale side);
+  (4) the ladder has no open position of this rule.
+EXIT: best bid of the held side at frame t+2 (about 60 min) [h=2 primary]; if that frame, the rung or its bid is missing the trade is censored and counted.
+FEES: exact per order, C = 10 contracts: ceil(0.07*C*p*(1-p)) in cents at the entry ask and again at the exit bid; maker fee not used (taker only).
+METRIC: mean net cents per contract (exit bid - entry ask - both fees), cluster bootstrap 90% interval; clusters = (underlying, frame t) events,
+  and, as the conservative check, 4-hour UTC blocks.  Also reported: distinct UTC days, entry counts, censored counts.
+BOOKED EDGE (diagnostic, not a gate): fair of the stale side at the centre c*=c_{t-1}*exp(dS_t) and width (a) 7-day trading-hour realised vol * sqrt(T)
+  and (b) the ladder-fitted w_t; edge = fair - ask - exact fee per contract.
+CLAIM BAR: an edge is claimed ONLY IF >= 30 clusters over >= 5 distinct UTC days AND the 4h-block-cluster 90% interval of the h=2 net is above zero
+  AND the booked edge at both vols is positive on the median entry.  Otherwise: null (interval includes or is below 0 with >= 30 clusters) or
+  UNTESTABLE (fewer than 30 clusters or fewer than 5 days), and no edge is claimed.
+SECONDARY (not rules, reported as measurements; every cell counted): distributed-lag regressions dc_t on dS_t..dS_{t-3} (pooled ladder fixed effects,
+  4h-block cluster SE and block bootstrap) for tenors D, W, M; the inverse test (tenor moves first: event study of >= 1 sd tenor-centre moves split into
+  perp-confirmed (same sign, |dS| >= 0.5|dc|) and unconfirmed, outcomes at t+1); leave-one-out fit scoring by position; cost and capacity anatomy.
+
+==============================================================================================================
+0. DATA AUDIT
+frames 103, 12-19 23:36Z to 12-22 03:56Z, all ok: True
+frames per UTC day: 12-19: 1, 12-20: 47, 12-21: 47, 12-22: 8
+spacing min: min 29.7 median 30.6 max 46.6; spacings > 35 min: [('12-21 01:03Z', '12-21 01:50Z', 46.6)]
+venue-live frames (WTI and Brent perp flags open): 55 of 103; flips: WTI 12-20 22:29Z->12-20 22:59Z reopen; WTI 12-21 21:47Z->12-21 22:17Z close; WTI 12-21 22:49Z->12-21 23:20Z reopen; BRENT 12-20 22:29Z->12-20 22:59Z reopen; BRENT 12-21 21:47Z->12-21 22:17Z close; BRENT 12-21 22:49Z->12-21 23:20Z reopen
+consecutive live pairs: 52; clean pairs (outside +-90 min of a flip): 43
+  LIVE  pairs per UTC day: {'12-20': 1, '12-21': 43, '12-22': 8}; 4-h blocks 8; full-day equivalents (pairs/47): 1.11
+  CLEAN pairs per UTC day: {'12-21': 37, '12-22': 6}; 4-h blocks 7; full-day equivalents (pairs/47): 0.91
+sd of 30-min perp log move over live pairs (bp): GOLD 17.8 (n=52), WTI 19.4 (n=52), BRENT 19.2 (n=52), SILVER 34.8 (n=52), NATGAS 33.3 (n=52), COPPER 16.5 (n=52)
+settled.json: 17 ids, of which weekly/month-end commodity ladder ids: 0  -> no tenor ladder has settled; no hold-to-settlement test is possible
+fee fields: snap fee tuple per tenor series (k, multiplier, maker flag) and GET /series fee type:
+  KXBRENTD     snap fee ['["k", 1.0, 0]']  /series {'c': 'Commodities', 'f': 'quadratic', 'm': 1.0}
+  KXBRENTMON   snap fee ['["k", 1.0, 0]']  /series {'c': 'Commodities', 'f': 'quadratic', 'm': 1.0}
+  KXBRENTW     snap fee ['["k", 1.0, 0]']  /series {'c': 'Commodities', 'f': 'quadratic', 'm': 1.0}
+  KXCOPPERD    snap fee ['["k", 1.0, 0]']  /series {'c': 'Commodities', 'f': 'quadratic', 'm': 1.0}
+  KXCOPPERMON  snap fee ['["k", 1.0, 0]']  /series {'c': 'Commodities', 'f': 'quadratic', 'm': 1.0}
+  KXCOPPERW    snap fee ['["k", 1.0, 0]']  /series {'c': 'Commodities', 'f': 'quadratic', 'm': 1.0}
+  KXGOLDD      snap fee ['["k", 1.0, 0]']  /series {'c': 'Commodities', 'f': 'quadratic', 'm': 1.0}
+  KXGOLDDIRY   snap fee ['["k", 1.0, 0]']  /series {'c': 'Commodities', 'f': 'quadratic', 'm': 1.0}
+  KXGOLDMON    snap fee ['["k", 1.0, 0]']  /series {'c': 'Commodities', 'f': 'quadratic', 'm': 1.0}
+  KXGOLDW      snap fee ['["k", 1.0, 0]']  /series {'c': 'Commodities', 'f': 'quadratic', 'm': 1.0}
+  KXNATGASD    snap fee ['["k", 1.0, 0]']  /series {'c': 'Commodities', 'f': 'quadratic', 'm': 1.0}
+  KXNATGASMON  snap fee ['["k", 1.0, 0]']  /series {'c': 'Commodities', 'f': 'quadratic', 'm': 1.0}
+  KXNATGASW    snap fee ['["k", 1.0, 0]']  /series {'c': 'Commodities', 'f': 'quadratic', 'm': 1.0}
+  KXSILVERD    snap fee ['["k", 1.0, 0]']  /series {'c': 'Commodities', 'f': 'quadratic', 'm': 1.0}
+  KXSILVERMON  snap fee ['["k", 1.0, 0]']  /series {'c': 'Commodities', 'f': 'quadratic', 'm': 1.0}
+  KXSILVERW    snap fee ['["k", 1.0, 0]']  /series {'c': 'Commodities', 'f': 'quadratic', 'm': 1.0}
+  KXWTI        snap fee ['["k", 1.0, 0]']  /series {'c': 'Commodities', 'f': 'quadratic', 'm': 1.0}
+  KXWTIDIRY    snap fee ['["k", 1.0, 0]']  /series {'c': 'Commodities', 'f': 'quadratic', 'm': 1.0}
+  KXWTIW       snap fee ['["k", 1.0, 0]']  /series {'c': 'Commodities', 'f': 'quadratic', 'm': 1.0}
+  -> every tenor series is taker-fee only (maker flag 0, type quadratic, multiplier 1.0); the maker-fee series in the commodity universe is KXAAAGASM only (not a tenor ladder here).
+==============================================================================================================
+1. LADDER FITS (free-centre lognormal digital; anchors mid 3-97c, spread <= 5c, >= 5 anchors; valid = not on bound, rms <= 3c, time to close >= 2 h (D), 12 h (W, M, Y))
+ladder       series    frames  valid liveVal  rms50c  rms90c  nAnch  jk_se_bp         w  volImpl
+GOLD/D       KXGOLDD      103     98      50    1.65    2.08   17.0       1.1    0.0107    25.0%
+GOLD/W       KXGOLDW      103    102      54    0.88    1.33    7.5       3.9    0.0212    22.7%
+GOLD/M       KXGOLDMON    103     75      50    1.88    2.35    8.0      10.1    0.0416    24.8%
+GOLD/Y       KXGOLDDIRY    103     41      36    1.98    2.74    6.0      25.0    0.0391    23.6%
+WTI/D        KXWTI        103     91      45    0.88    1.76   10.0       2.2    0.0154    33.2%
+WTI/W        KXWTIW         0      0  UNTESTABLE: anchor counts {}; strike types listed mid-sample {'between': 3} (bracket ladder, no threshold rungs to fit)
+WTI/M        KXWTIDIRY    103     30      25    2.48    2.54    5.0      67.8    0.0690    40.9%
+BRENT/D      KXBRENTD     103     94      46    1.10    2.11   10.0       2.5    0.0156    35.9%
+BRENT/W      KXBRENTW     103     90      52    1.08    1.35    6.0       6.9    0.0354    36.7%
+BRENT/M      KXBRENTMON    103    103      55    1.25    2.21   10.0      12.6    0.0575    34.1%
+SILVER/D     KXSILVERD    103     92      49    1.31    1.91    9.0       1.7    0.0186    44.4%
+SILVER/W     KXSILVERW    103      0  UNTESTABLE: anchor counts {'anch2': 60, 'anch1': 36, 'anch3': 6}; strike types listed mid-sample {'greater': 2}
+SILVER/M     KXSILVERMON    103     87      40    1.38    2.33    6.0      16.2    0.0734    43.5%
+NATGAS/D     KXNATGASD    103     98      50    0.47    1.45   11.0       1.7    0.0287    67.5%
+NATGAS/W     KXNATGASW     98     56      54    1.06    1.45    6.0      19.9    0.0791    81.4%
+NATGAS/M     KXNATGASMON    103     62      41    1.87    2.52    6.0      35.3    0.1167    69.1%
+COPPER/D     KXCOPPERD    103     74      45    0.94    1.85    6.0       1.9    0.0102    25.9%
+COPPER/W     KXCOPPERW    103     49      47    0.33    0.59    5.0       2.5    0.0226    23.5%
+COPPER/M     KXCOPPERMON    103      0  UNTESTABLE: anchor counts {'anch1': 44, 'anch0': 40, 'anch2': 16}; strike types listed mid-sample {'greater': 2}
+(jk_se_bp = jackknife s.e. of ln(c) in bp over leave-one-anchor-out refits: fit noise on one centre reading, compare with the perp 30-min sd in section 0; volImpl = w/sqrt(T) annualised)
+7-day trading-hour realised vol (annualised sqrt(8760)) at 12-22 00:00Z: GOLD 20.2%, WTI 30.0%, BRENT 30.3%, SILVER 35.6%, NATGAS 60.2%, COPPER 29.6%
+
+1b. LEAVE-ONE-ANCHOR-OUT scoring (live frames; held-out mid vs refit prediction, cents; edge above ~2x the held-out error is treated as a bug)
+ladder       pos           n   MAE_c   p90_c  halfSp MAE_mid20-80    n20-80 halfSp20-80
+GOLD/D       bottom       50    1.58    2.01    0.90       nan         0       nan
+GOLD/D       interior    642    0.99    1.91    0.69      1.05       288      0.55
+GOLD/D       top          50    1.27    1.96    0.86       nan         0       nan
+GOLD/D       all         742    1.05    1.93    0.72      1.05       288      0.55
+GOLD/W       bottom       54    1.61    2.37    1.13       nan         0       nan
+GOLD/W       interior    372    1.07    2.28    0.88      1.24       244      0.88
+GOLD/W       top          54    1.40    2.72    0.99      2.09        26      0.96
+GOLD/W       all         480    1.16    2.42    0.92      1.32       270      0.89
+GOLD/M       bottom       50    2.11    4.50    1.71      2.57        37      1.70
+GOLD/M       interior    322    1.94    3.48    1.51      1.72       171      1.59
+GOLD/M       top          50    3.58    4.30    0.71       nan         0       nan
+GOLD/M       all         422    2.15    4.10    1.44      1.87       208      1.61
+GOLD/Y       bottom       36    3.04    4.03    0.65       nan         0       nan
+GOLD/Y       interior    149    2.84    6.76    0.94      3.16        79      1.02
+GOLD/Y       top          36    0.87    1.41    0.60       nan         0       nan
+GOLD/Y       all         221    2.55    6.15    0.83      3.16        79      1.02
+WTI/D        bottom       45    1.88    3.05    0.68       nan         0       nan
+WTI/D        interior    352    1.20    2.51    0.66      1.32       161      0.71
+WTI/D        top          45    1.44    2.45    0.83       nan         0       nan
+WTI/D        all         442    1.30    2.59    0.68      1.32       161      0.71
+WTI/M        bottom       25    6.53    7.08    0.70       nan         0       nan
+WTI/M        interior     76    4.13    7.43    1.59      5.87        50      1.84
+WTI/M        top          25    2.95    2.99    1.96       nan         0       nan
+WTI/M        all         126    4.37    7.11    1.49      5.87        50      1.84
+BRENT/D      bottom       46    1.30    2.25    0.87       nan         0       nan
+BRENT/D      interior    392    1.41    2.74    0.89      1.39       184      0.96
+BRENT/D      top          46    1.63    3.61    0.84       nan         0       nan
+BRENT/D      all         484    1.42    2.76    0.88      1.39       184      0.96
+BRENT/W      bottom       52    1.80    2.36    1.81       nan         0       nan
+BRENT/W      interior    262    1.29    2.18    1.43      1.45       127      1.44
+BRENT/W      top          52    1.62    2.39    1.62       nan         0       nan
+BRENT/W      all         366    1.41    2.31    1.51      1.45       127      1.44
+BRENT/M      bottom       55    0.69    1.68    0.69       nan         0       nan
+BRENT/M      interior    448    1.84    3.88    1.21      1.54       224      1.21
+BRENT/M      top          55    1.69    2.83    1.85       nan         0       nan
+BRENT/M      all         558    1.71    3.43    1.23      1.54       224      1.21
+SILVER/D     bottom       49    1.53    2.22    0.92      1.70         1      0.50
+SILVER/D     interior    503    0.92    1.86    0.75      0.92       240      0.77
+SILVER/D     top          49    1.15    2.05    0.96       nan         0       nan
+SILVER/D     all         601    0.99    1.98    0.78      0.92       241      0.77
+SILVER/M     bottom       40    1.24    2.08    1.71      1.08        25      1.72
+SILVER/M     interior    155    2.33    5.09    1.43      2.11       123      1.47
+SILVER/M     top          40    2.36    4.37    0.99      0.51         2      1.50
+SILVER/M     all         235    2.15    4.48    1.40      1.92       150      1.51
+NATGAS/D     bottom       50    1.57    3.18    1.48      2.96         2      1.75
+NATGAS/D     interior   1103    0.82    1.78    1.12      0.85       727      1.06
+NATGAS/D     top          50    0.90    1.68    1.06      0.88        41      1.06
+NATGAS/D     all        1203    0.86    1.84    1.13      0.86       770      1.06
+NATGAS/W     bottom       54    2.70    6.31    1.48      5.68        20      1.03
+NATGAS/W     interior    228    1.19    2.60    1.12      1.28       125      1.08
+NATGAS/W     top          54    2.08    2.84    1.11       nan         0       nan
+NATGAS/W     all         336    1.58    2.92    1.18      1.89       145      1.08
+NATGAS/M     bottom       41    1.83    4.78    1.72      3.28         2      1.25
+NATGAS/M     interior    161    2.17    4.51    1.80      2.18       134      1.91
+NATGAS/M     top          41    3.05    4.24    1.71      4.87         4      1.62
+NATGAS/M     all         243    2.26    4.51    1.77      2.27       140      1.89
+COPPER/D     bottom       45    2.01    2.77    1.04       nan         0       nan
+COPPER/D     interior    268    1.39    2.90    1.26      1.33       163      1.33
+COPPER/D     top          45    1.71    2.77    1.23      2.04        16      1.31
+COPPER/D     all         358    1.51    2.89    1.23      1.39       179      1.33
+COPPER/W     bottom       47    0.81    1.31    1.62       nan         0       nan
+COPPER/W     interior    162    0.37    0.76    1.71      0.40       126      1.69
+COPPER/W     top          47    0.89    1.96    1.54      0.89        47      1.54
+COPPER/W     all         256    0.55    1.10    1.66      0.53       173      1.65
+pooled interior anchors with mid 20-80c, group D: n=1763, MAE 1.04c, mean half-spread 0.92c
+pooled interior anchors with mid 20-80c, group W: n=622, MAE 1.12c, mean half-spread 1.20c
+pooled interior anchors with mid 20-80c, group M: n=781, MAE 2.22c, mean half-spread 1.48c
+
+==============================================================================================================
+2. INCREMENTS AND NOISE (live pairs; bp of ln)
+ladder        n dc     sd dc     sd dS  beta(dc|dS) resid sd (noise)
+GOLD/D          47      19.3      18.5        1.011            4.7
+GOLD/W          51      16.2      17.4        0.870            5.9
+GOLD/M          45      13.8      16.8        0.716            6.9
+GOLD/Y          32      10.7      19.9        0.287            9.2
+WTI/D           42      20.2      20.5        0.850           10.3
+WTI/M           19       2.1      20.5       -0.001            2.2
+BRENT/D         42      20.9      20.3        0.925            9.2
+BRENT/W         47      21.7      20.0        0.971            9.7
+BRENT/M         52      16.8      19.2        0.694           10.3
+SILVER/D        46      40.7      36.9        1.065           11.0
+SILVER/M        34      38.6      34.0        0.914           23.2
+NATGAS/D        47      36.6      34.5        0.980           14.3
+NATGAS/W        51      34.2      33.1        0.854           19.3
+NATGAS/M        29      25.2      27.2        0.704           16.7
+COPPER/D        40      16.2      17.9        0.865            4.8
+COPPER/W        43      18.2      17.4        0.955            7.5
+
+==============================================================================================================
+3. LAG REGRESSIONS: dc_t = sum_{j=0..3} b_j dS_{t-j} + ladder FE  (units: slope of ln c on ln S; 1.0 = full pass-through in the same frame)
+b_j = response of the ladder centre j frames after a perp move; sum = total pass-through within 3 frames; SE = 4h-block cluster (CR1); 90% = block bootstrap percentile
+sample CLEAN
+  D pooled FE                        n=194 G=6  b0 +0.989(0.053)  b1 +0.028(0.034)  b2 +0.012(0.042)  b3 +0.023(0.040)  sum +1.053(0.047)  90%CI b1 [-0.027,+0.081] sum [+0.953,+1.118]
+  D after |dS_{t-1}|>=1sd            n= 43 G=5  b0 +1.027(0.080)  b1 -0.001(0.025)  b2 +0.163(0.028)  b3 -0.070(0.047)  sum +1.120(0.075)  90%CI b1 [-0.047,+0.052] sum [+0.975,+1.230]
+  D after |dS_{t-1}|<1sd             n=117 G=5  b0 +0.934(0.045)  b1 +0.151(0.038)  b2 -0.005(0.026)  b3 +0.033(0.023)  sum +1.113(0.063)  90%CI b1 [+0.075,+0.205] sum [+1.016,+1.195]
+     GOLD/D       n= 34 b0 +1.040(0.070) b1 +0.032(0.063) b2 +0.061(0.052) b3 +0.007(0.044)
+     WTI/D        n= 31 b0 +0.870(0.172) b1 -0.037(0.103) b2 +0.078(0.104) b3 +0.020(0.083)
+     BRENT/D      n= 32 b0 +0.949(0.135) b1 -0.092(0.095) b2 +0.090(0.066) b3 -0.008(0.034)
+     SILVER/D     n= 33 b0 +1.034(0.048) b1 -0.003(0.068) b2 +0.054(0.058) b3 +0.034(0.029)
+     NATGAS/D     n= 35 b0 +1.010(0.101) b1 +0.107(0.062) b2 -0.063(0.088) b3 +0.035(0.087)
+     COPPER/D     n= 29 b0 +0.861(0.049) b1 +0.105(0.056) b2 -0.001(0.049) b3 +0.024(0.056)
+  W pooled FE                        n=136 G=7  b0 +0.894(0.108)  b1 +0.055(0.081)  b2 -0.006(0.068)  b3 -0.028(0.037)  sum +0.916(0.110)  90%CI b1 [-0.043,+0.213] sum [+0.776,+1.140]
+  W after |dS_{t-1}|>=1sd            n= 32 G=6  b0 +0.953(0.233)  b1 +0.030(0.085)  b2 +0.158(0.116)  b3 -0.156(0.222)  sum +0.986(0.184)  90%CI b1 [-0.059,+0.235] sum [+0.757,+1.407]
+  W after |dS_{t-1}|<1sd             n= 80 G=6  b0 +0.821(0.051)  b1 +0.221(0.084)  b2 -0.033(0.029)  b3 -0.029(0.066)  sum +0.980(0.127)  90%CI b1 [+0.075,+0.369] sum [+0.826,+1.279]
+     GOLD/W       n= 36 b0 +0.850(0.069) b1 +0.133(0.048) b2 +0.020(0.057) b3 -0.054(0.060)
+     BRENT/W      n= 34 b0 +0.985(0.120) b1 -0.109(0.151) b2 +0.068(0.068) b3 +0.031(0.074)
+     NATGAS/W     n= 36 b0 +0.873(0.193) b1 +0.073(0.101) b2 -0.030(0.117) b3 -0.052(0.056)
+     COPPER/W     n= 30 b0 +1.029(0.113) b1 +0.068(0.086) b2 +0.019(0.074) b3 +0.018(0.131)
+  M pooled FE                        n=144 G=7  b0 +0.671(0.067)  b1 +0.043(0.040)  b2 -0.053(0.073)  b3 +0.127(0.087)  sum +0.789(0.067)  90%CI b1 [+0.005,+0.144] sum [+0.659,+0.879]
+  M after |dS_{t-1}|>=1sd            n= 33 G=6  b0 +0.555(0.046)  b1 +0.074(0.034)  b2 -0.114(0.092)  b3 +0.012(0.243)  sum +0.527(0.279)  90%CI b1 [+0.034,+0.145] sum [+0.134,+0.900]
+  M after |dS_{t-1}|<1sd             n= 83 G=6  b0 +0.699(0.106)  b1 +0.105(0.125)  b2 -0.058(0.126)  b3 +0.090(0.102)  sum +0.837(0.101)  90%CI b1 [-0.222,+0.287] sum [+0.564,+0.966]
+     GOLD/M       n= 32 b0 +0.780(0.059) b1 +0.212(0.138) b2 +0.106(0.128) b3 +0.062(0.096)
+     GOLD/Y       n= 19 b0 +0.480(0.164) b1 +0.346(0.248) b2 +0.057(0.151) b3 +0.032(0.063)
+     WTI/M        n= 18 b0 +0.016(0.031) b1 -0.021(0.022) b2 -0.010(0.015) b3 +0.005(0.009)
+     BRENT/M      n= 36 b0 +0.615(0.045) b1 -0.136(0.049) b2 +0.010(0.055) b3 +0.124(0.061)
+     SILVER/M     n= 21 b0 +1.006(0.142) b1 +0.095(0.130) b2 -0.069(0.067) b3 +0.199(0.109)
+     NATGAS/M     n= 18 b0 +0.528(0.178) b1 +0.382(0.179) b2 +0.039(0.190) b3 +0.016(0.095)
+sample LIVE
+  D pooled FE                        n=218 G=6  b0 +0.974(0.046)  b1 +0.016(0.035)  b2 +0.005(0.043)  b3 -0.005(0.050)  sum +0.990(0.084)  90%CI b1 [-0.039,+0.075] sum [+0.819,+1.089]
+  D after |dS_{t-1}|>=1sd            n= 51 G=5  b0 +1.016(0.061)  b1 +0.011(0.013)  b2 +0.158(0.020)  b3 -0.060(0.051)  sum +1.124(0.073)  90%CI b1 [-0.012,+0.042] sum [+0.984,+1.218]
+  D after |dS_{t-1}|<1sd             n=127 G=5  b0 +0.931(0.039)  b1 +0.145(0.035)  b2 +0.002(0.029)  b3 +0.038(0.023)  sum +1.116(0.060)  90%CI b1 [+0.073,+0.186] sum [+1.017,+1.202]
+     GOLD/D       n= 38 b0 +1.025(0.055) b1 -0.000(0.059) b2 +0.050(0.051) b3 +0.006(0.035)
+     WTI/D        n= 35 b0 +0.842(0.110) b1 -0.008(0.075) b2 +0.076(0.107) b3 +0.015(0.082)
+     BRENT/D      n= 36 b0 +0.930(0.105) b1 -0.042(0.089) b2 +0.079(0.066) b3 -0.020(0.036)
+     SILVER/D     n= 37 b0 +1.010(0.038) b1 -0.070(0.068) b2 +0.031(0.045) b3 -0.032(0.071)
+     NATGAS/D     n= 39 b0 +1.002(0.106) b1 +0.118(0.063) b2 -0.074(0.085) b3 +0.019(0.080)
+     COPPER/D     n= 33 b0 +0.876(0.038) b1 +0.104(0.052) b2 +0.006(0.042) b3 +0.053(0.051)
+  W pooled FE                        n=162 G=7  b0 +0.893(0.097)  b1 +0.061(0.074)  b2 -0.017(0.060)  b3 -0.031(0.038)  sum +0.906(0.107)  90%CI b1 [-0.032,+0.189] sum [+0.768,+1.098]
+  W after |dS_{t-1}|>=1sd            n= 37 G=6  b0 +0.936(0.208)  b1 +0.042(0.083)  b2 +0.143(0.116)  b3 -0.143(0.222)  sum +0.977(0.182)  90%CI b1 [-0.051,+0.209] sum [+0.760,+1.374]
+  W after |dS_{t-1}|<1sd             n= 97 G=6  b0 +0.834(0.042)  b1 +0.187(0.076)  b2 -0.028(0.038)  b3 -0.010(0.063)  sum +0.983(0.122)  90%CI b1 [+0.054,+0.320] sum [+0.834,+1.230]
+     GOLD/W       n= 43 b0 +0.835(0.066) b1 +0.080(0.042) b2 +0.003(0.063) b3 -0.065(0.063)
+     BRENT/W      n= 41 b0 +0.978(0.086) b1 -0.066(0.118) b2 +0.059(0.067) b3 +0.021(0.073)
+     NATGAS/W     n= 43 b0 +0.866(0.193) b1 +0.083(0.100) b2 -0.042(0.098) b3 -0.053(0.059)
+     COPPER/W     n= 35 b0 +0.952(0.037) b1 +0.048(0.064) b2 +0.004(0.065) b3 +0.008(0.122)
+  M pooled FE                        n=176 G=7  b0 +0.710(0.081)  b1 +0.054(0.030)  b2 -0.086(0.086)  b3 +0.102(0.071)  sum +0.780(0.087)  90%CI b1 [+0.018,+0.131] sum [+0.647,+0.914]
+  M after |dS_{t-1}|>=1sd            n= 40 G=6  b0 +0.559(0.058)  b1 +0.076(0.026)  b2 -0.114(0.106)  b3 +0.054(0.166)  sum +0.574(0.182)  90%CI b1 [+0.044,+0.132] sum [+0.145,+0.816]
+  M after |dS_{t-1}|<1sd             n=105 G=6  b0 +0.715(0.099)  b1 +0.080(0.111)  b2 -0.044(0.088)  b3 +0.094(0.091)  sum +0.846(0.100)  90%CI b1 [-0.129,+0.247] sum [+0.638,+0.970]
+     GOLD/M       n= 38 b0 +0.786(0.057) b1 +0.170(0.117) b2 +0.079(0.095) b3 +0.045(0.106)
+     GOLD/Y       n= 24 b0 +0.453(0.164) b1 +0.238(0.171) b2 +0.004(0.101) b3 -0.007(0.054)
+     WTI/M        n= 19 b0 +0.009(0.035) b1 -0.030(0.022) b2 -0.023(0.024) b3 +0.008(0.008)
+     BRENT/M      n= 43 b0 +0.692(0.063) b1 -0.097(0.087) b2 -0.002(0.049) b3 +0.113(0.055)
+     SILVER/M     n= 28 b0 +0.949(0.092) b1 +0.069(0.096) b2 -0.197(0.152) b3 +0.102(0.105)
+     NATGAS/M     n= 24 b0 +0.590(0.132) b1 +0.280(0.108) b2 +0.067(0.124) b3 +0.064(0.068)
+
+3b. TENOR CENTRE ON THE SAME-UNDERLYING DAILY CENTRE (daily centre follows the perp inside one frame, so this is a second view of the same lag): dc^L_t = a0 dc^D_t + a1 dc^D_{t-1} + a2 dc^D_{t-2}
+  CLEAN W on daily: n=131 G=6  a0 +0.925(0.056) a1 -0.016(0.034) a2 -0.017(0.021)  90%CI a1 [-0.056,+0.073]
+  CLEAN M on daily: n=143 G=6  a0 +0.728(0.071) a1 +0.098(0.034) a2 -0.083(0.105)  90%CI a1 [+0.054,+0.154]
+
+3c. DETECTABLE LAG (2.8 x SE of b1, 80% power at 5% two-sided) vs the catch-up fraction a taker round trip needs (section 5 prints the break-even)
+  CLEAN D: b1 +0.028, SE 0.034, minimum detectable b1 0.096, 90% CI [-0.027, +0.081]; sample = 0.91 full-day equivalents
+  CLEAN M: b1 +0.043, SE 0.040, minimum detectable b1 0.113, 90% CI [+0.005, +0.144]; sample = 0.91 full-day equivalents
+  CLEAN W: b1 +0.055, SE 0.081, minimum detectable b1 0.226, 90% CI [-0.043, +0.213]; sample = 0.91 full-day equivalents
+  LIVE D: b1 +0.016, SE 0.035, minimum detectable b1 0.098, 90% CI [-0.039, +0.075]; sample = 1.11 full-day equivalents
+  LIVE M: b1 +0.054, SE 0.030, minimum detectable b1 0.083, 90% CI [+0.018, +0.131]; sample = 1.11 full-day equivalents
+  LIVE W: b1 +0.061, SE 0.074, minimum detectable b1 0.208, 90% CI [-0.032, +0.189]; sample = 1.11 full-day equivalents
+
+3d. PASS-THROUGH BY HORIZON (LIVE chains, no 90-min exclusion): ln c_t - ln c_{t-k} on ln S_t - ln S_{t-k}, ladder FE, overlapping windows, 4h-block cluster SE; does the slope rise toward 1 with k (a lag) or stay flat below 1 (incomplete pass-through)?
+  group D: k= 1 slope +0.986(0.044) 90%CI [+0.920,+1.058] n=264 | k= 2 slope +0.975(0.053) 90%CI [+0.901,+1.050] n=248 | k= 4 slope +0.995(0.063) 90%CI [+0.889,+1.078] n=211 | k= 8 slope +1.008(0.053) 90%CI [+0.945,+1.119] n=161 | k=16 slope +1.142(0.040) 90%CI [+1.106,+1.193] n=106
+  group W: k= 1 slope +0.890(0.095) 90%CI [+0.771,+1.040] n=192 | k= 2 slope +0.914(0.118) 90%CI [+0.748,+1.079] n=180 | k= 4 slope +0.945(0.111) 90%CI [+0.783,+1.105] n=156 | k= 8 slope +0.960(0.106) 90%CI [+0.800,+1.119] n=125 | k=16 slope +1.092(0.009) 90%CI [+1.083,+1.116] n=88
+  group M: k= 1 slope +0.681(0.091) 90%CI [+0.546,+0.803] n=211 | k= 2 slope +0.717(0.076) 90%CI [+0.609,+0.843] n=198 | k= 4 slope +0.705(0.091) 90%CI [+0.591,+0.871] n=165 | k= 8 slope +0.727(0.091) 90%CI [+0.614,+0.892] n=116 | k=16 slope +0.932(0.052) 90%CI [+0.856,+1.032] n=73
+
+==============================================================================================================
+4. INVERSE TEST: the tenor centre moves first.  Events: |dc^L_t| >= 1 expanding sd of that ladder (>= 12 earlier dc), tenor ladders W/M/Y, CLEAN pairs at t and t+1.
+   confirmed = same sign and |dS_t| >= 0.5 |dc^L_t|; unconfirmed otherwise.  Outcomes at t+1 are signed by sign(dc^L_t), in units of |dc^L_t| (fraction): perp follows (dS_{t+1}), daily follows (dc^D_{t+1}), tenor continues (+) or reverts (-).
+events: 49 (confirmed 42, unconfirmed 7); distinct underlyings 6, distinct UTC days 2, distinct (underlying, frame) clusters 43, distinct 4h blocks 5
+  confirmed    next-frame perp : n=42 mean +0.052 of |dc|  90% CI by (und,frame) [-0.271,+0.473] G=36 | by 4h block [-0.403,+0.576] G=5
+  confirmed    next-frame day  : n=40 mean +0.047 of |dc|  90% CI by (und,frame) [-0.335,+0.521] G=34 | by 4h block [-0.483,+0.698] G=5
+  confirmed    next-frame ten  : n=40 mean -0.119 of |dc|  90% CI by (und,frame) [-0.308,+0.110] G=34 | by 4h block [-0.351,+0.109] G=5
+  unconfirmed  next-frame perp : n= 7 mean -0.797 of |dc|  90% CI by (und,frame) [-1.341,-0.169] G=7 | by 4h block [-1.320,-0.134] G=4
+  unconfirmed  next-frame day  : n= 6 mean -0.653 of |dc|  90% CI by (und,frame) [-1.212,-0.018] G=6 | by 4h block [-1.207,-0.091] G=4
+  unconfirmed  next-frame ten  : n= 6 mean -1.130 of |dc|  90% CI by (und,frame) [-1.771,-0.491] G=6 | by 4h block [-1.942,-0.318] G=4
+  reading key: unconfirmed tenor move with perp-follows > 0 means the tenor ladder LED; tenor-continues < 0 means the move reverted (a ladder-level basis shift, OVERREACT-806 territory).
+
+==============================================================================================================
+5. PRE-REGISTERED RULE T: buy the stale side of the nearest-50c rung of a W/M ladder after a >= 1 sd perp move the tenor centre under-followed
+Entries and exits, exact fee at C=10 (cents per contract), CLEAN sample, h=2 [PRIMARY]:
+  censored/blocked: {'ask size < 10': 5, 'busy': 2, 'exit frame missing/not live': 1}
+  12-21 WTI/M        N KXWTIDIRY-26DEC31H1430-T80         t=06:25Z dS  -21.0bp dc   -1.5bp ask 0.45(sz 13) bid@h2 0.41 net  -7.50c [fee in 1.80 out 1.70] booked edge vol7d -9.04c volFit -5.88c fullCatchUp +1.18c (sigma7 29.9%, w 0.0689)
+  12-21 BRENT/W      N KXBRENTW-26DEC2417-T86.99          t=06:25Z dS  -23.7bp dc   +2.9bp ask 0.42(sz 500) bid@h2 0.41 net  -4.50c [fee in 1.80 out 1.70] booked edge vol7d -0.84c volFit +0.67c fullCatchUp +2.42c (sigma7 29.9%, w 0.0382)
+  12-21 BRENT/M      N KXBRENTMON-26DEC3117-T87.99        t=06:25Z dS  -23.7bp dc   +0.6bp ask 0.52(sz 200) bid@h2 0.52 net  -3.60c [fee in 1.80 out 1.80] booked edge vol7d -2.98c volFit -3.09c fullCatchUp +1.60c (sigma7 29.9%, w 0.0591)
+  12-21 NATGAS/W     N KXNATGASW-26DEC2417-T3.199         t=06:25Z dS  -56.5bp dc  -25.5bp ask 0.75(sz 506) bid@h2 0.71 net  -6.90c [fee in 1.40 out 1.50] booked edge vol7d +3.36c volFit -3.27c fullCatchUp +2.32c (sigma7 60.9%, w 0.0823)
+  12-21 NATGAS/M     N KXNATGASMON-26DEC3117-T2.999       t=06:25Z dS  -56.5bp dc  -17.9bp ask 0.46(sz 11) bid@h2 0.44 net  -5.60c [fee in 1.80 out 1.80] booked edge vol7d -1.88c volFit -1.35c fullCatchUp +1.87c (sigma7 60.9%, w 0.1195)
+  12-21 WTI/M        Y KXWTIDIRY-26DEC31H1430-T80         t=09:30Z dS  +44.8bp dc   +2.2bp ask 0.59(sz 37) bid@h2 0.55 net  -7.50c [fee in 1.70 out 1.80] booked edge vol7d +5.89c volFit +1.84c fullCatchUp +2.52c (sigma7 30.2%, w 0.0684)
+  12-21 BRENT/W      Y KXBRENTW-26DEC2417-T86.99          t=09:30Z dS  +32.9bp dc  +11.4bp ask 0.57(sz 500) bid@h2 0.56 net  -4.60c [fee in 1.80 out 1.80] booked edge vol7d +1.01c volFit -0.89c fullCatchUp +3.53c (sigma7 30.1%, w 0.0368)
+  12-21 BRENT/M      Y KXBRENTMON-26DEC3117-T87.99        t=09:30Z dS  +32.9bp dc   +3.7bp ask 0.48(sz 500) bid@h2 0.47 net  -4.60c [fee in 1.80 out 1.80] booked edge vol7d +0.99c volFit +0.90c fullCatchUp +2.29c (sigma7 30.1%, w 0.0573)
+  12-21 WTI/M        Y KXWTIDIRY-26DEC31H1430-T80         t=11:02Z dS  +28.5bp dc   +0.0bp ask 0.59(sz 37) bid@h2 0.55 net  -7.50c [fee in 1.70 out 1.80] booked edge vol7d +4.78c volFit +0.85c fullCatchUp +1.60c (sigma7 30.2%, w 0.0690)
+  12-21 BRENT/M      Y KXBRENTMON-26DEC3117-T87.99        t=13:05Z dS  +28.1bp dc   +4.5bp ask 0.52(sz 14) bid@h2 0.49 net  -6.60c [fee in 1.80 out 1.80] booked edge vol7d +1.58c volFit +0.96c fullCatchUp +1.92c (sigma7 30.5%, w 0.0582)
+  12-21 COPPER/W     N KXCOPPERW-26DEC2413-T5.50          t=14:36Z dS  -22.8bp dc   -2.3bp ask 0.57(sz 500) bid@h2 0.58 net  -2.60c [fee in 1.80 out 1.80] booked edge vol7d -1.95c volFit -0.32c fullCatchUp +3.92c (sigma7 30.6%, w 0.0230)
+  12-21 WTI/M        N KXWTIDIRY-26DEC31H1430-T80         t=15:37Z dS  -20.8bp dc   -2.2bp ask 0.45(sz 13) bid@h2 0.41 net  -7.50c [fee in 1.80 out 1.70] booked edge vol7d -8.88c volFit -5.65c fullCatchUp +1.15c (sigma7 30.5%, w 0.0699)
+  12-21 WTI/M        N KXWTIDIRY-26DEC31H1430-T80         t=17:10Z dS  -20.9bp dc   +0.0bp ask 0.45(sz 14) bid@h2 0.41 net  -7.50c [fee in 1.80 out 1.70] booked edge vol7d -9.02c volFit -5.71c fullCatchUp +1.17c (sigma7 30.2%, w 0.0693)
+  12-21 GOLD/Y       N KXGOLDDIRY-26DEC31H1700-T3700      t=18:11Z dS  -23.8bp dc   -1.8bp ask 0.66(sz 42) bid@h2 0.65 net  -4.20c [fee in 1.60 out 1.60] booked edge vol7d -0.90c volFit -2.32c fullCatchUp +2.37c (sigma7 20.7%, w 0.0379)
+  12-21 GOLD/W       Y KXGOLDW-26DEC2413-T3622.99         t=18:42Z dS  +20.4bp dc   +6.0bp ask 0.50(sz 193) bid@h2 0.48 net  -5.60c [fee in 1.80 out 1.80] booked edge vol7d +0.57c volFit +0.48c fullCatchUp +4.18c (sigma7 20.7%, w 0.0195)
+  12-22 GOLD/Y       N KXGOLDDIRY-26DEC31H1700-T3600      t=02:55Z dS  -20.2bp dc   +0.4bp ask 0.43(sz 81) bid@h2 0.35 net -11.40c [fee in 1.80 out 1.60] booked edge vol7d -1.72c volFit -0.73c fullCatchUp +2.04c (sigma7 20.2%, w 0.0388)
+  PRIMARY CLEAN h=2 nearest-50c bid-mark         n= 16 clusters(und,frame)=13 days=2 blocks=5 | mean net  -6.11c median  -6.10c win    0% | 90% CI (und,frame) [-7.11,-5.29] 4h-block [-7.18,-5.66]
+  cost anatomy of the primary entries (cents per contract): half-spread paid at entry + exit spread 2.62, fee in 1.75, fee out 1.73, round-trip total 6.11 (mean); full catch-up of the perp move adds 2.25 (mean), break-even catch-up fraction 2.97 (median of per-entry cost/full)
+  booked edge (c*=c_{t-1}+dS, stale side vs ask, after exact entry fee): at 7-day vol mean -1.19c median -0.87c positive 7 of 16; at ladder-fitted w mean -1.47c median -0.81c positive 6 of 16
+  capacity: displayed ask size at entry (contracts) min 11 median 62 max 506; notional at the displayed size median $31; filled lot assumed 10
+  exit capacity: displayed bid size at the h=2 exit (contracts) min 7 median 200; entries whose exit bid showed >= 10 contracts: 15 of 16
+  entries by ladder: {'BRENT/M': 3, 'BRENT/W': 2, 'COPPER/W': 1, 'GOLD/W': 1, 'GOLD/Y': 2, 'NATGAS/M': 1, 'NATGAS/W': 1, 'WTI/M': 5}; by underlying: {'BRENT': 5, 'COPPER': 1, 'GOLD': 3, 'NATGAS': 2, 'WTI': 5}
+
+Variants (each is a reported cell; the PRIMARY was fixed first):
+  V1 LIVE sample, h=2                            n= 16 clusters(und,frame)=13 days=2 blocks=5 | mean net  -6.11c median  -6.10c win    0% | 90% CI (und,frame) [-7.11,-5.29] 4h-block [-7.18,-5.66]
+  V2 CLEAN h=1                                   n= 18 clusters(und,frame)=14 days=2 blocks=5 | mean net  -5.92c median  -6.55c win    0% | 90% CI (und,frame) [-6.74,-5.03] 4h-block [-6.66,-5.18]
+  V3 CLEAN h=3                                   n= 15 clusters(und,frame)=12 days=1 blocks=4 | mean net  -5.75c median  -6.50c win    7% | 90% CI (und,frame) [-7.21,-4.38] 4h-block [-6.50,-4.97]
+  V4 CLEAN h=2 all rungs mid 20-80c (per rung)   n= 50 clusters(und,frame)=17 days=2 blocks=5 | mean net  -5.17c median  -4.90c win    0% | 90% CI (und,frame) [-5.94,-4.59] 4h-block [-5.67,-4.88]
+  V5 CLEAN h=2 mid-mark at exit, entry fee only (gross-ish) n= 16 clusters(und,frame)=13 days=2 blocks=5 | mean net  -2.62c median  -3.05c win    6% | 90% CI (und,frame) [-3.45,-1.91] 4h-block [-3.40,-2.24]
+  V6 CLEAN h=2 trigger 0.5 sd                    n= 36 clusters(und,frame)=29 days=2 blocks=6 | mean net  -6.23c median  -5.60c win    0% | 90% CI (und,frame) [-6.96,-5.55] 4h-block [-7.09,-5.75]
+  V7 CLEAN h=2 trigger 2.0 sd                    n=  3 clusters(und,frame)= 2 days=1 blocks=2 | mean net  -6.67c median  -6.90c win    0% | 90% CI (und,frame) [-7.50,-6.25] 4h-block [-7.50,-6.25]
+  V8 CLEAN h=2 weekly only                       n=  5 clusters(und,frame)= 5 days=1 blocks=4 | mean net  -4.84c median  -4.60c win    0% | 90% CI (und,frame) [-5.90,-3.78] 4h-block [-5.64,-3.60]
+  V9 CLEAN h=2 month-end only                    n= 11 clusters(und,frame)=11 days=2 blocks=5 | mean net  -6.68c median  -7.50c win    0% | 90% CI (und,frame) [-7.77,-5.75] 4h-block [-7.84,-5.95]
+  V10 CLEAN h=2 stale if tenor moved < 0.25 of perp n= 12 clusters(und,frame)=11 days=2 blocks=5 | mean net  -6.25c median  -7.05c win    0% | 90% CI (und,frame) [-7.48,-5.17] 4h-block [-7.39,-5.53]
+  V11 (post hoc) primary without WTI/M and GOLD/Y (noisy fits) n=  9 clusters(und,frame)= 6 days=1 blocks=4 | mean net  -4.96c median  -4.60c win    0% | 90% CI (und,frame) [-5.78,-4.13] 4h-block [-5.20,-4.60]
+  why V1 (LIVE) equals the primary: the expanding-sd gate needs 12 earlier pairs, first reached at frame 60 (12-21 06:25Z); live frames after that and inside a +-90 min zone: 6 (12-21 20:44Z, 12-21 21:16Z, 12-21 21:47Z, 12-21 23:50Z, 12-22 00:21Z, 12-22 00:52Z); tenor dc valid on them for 49 ladder-frames, of which entries: 0
+  leave-one-underlying-out on the primary:
+  PRIMARY without GOLD                           n= 13 clusters(und,frame)=10 days=1 blocks=4 | mean net  -5.88c median  -6.60c win    0% | 90% CI (und,frame) [-6.79,-5.10] 4h-block [-6.34,-5.61]
+  PRIMARY without WTI                            n= 11 clusters(und,frame)= 8 days=2 blocks=5 | mean net  -5.47c median  -4.60c win    0% | 90% CI (und,frame) [-6.80,-4.42] 4h-block [-7.11,-4.72]
+  PRIMARY without BRENT                          n= 11 clusters(und,frame)=10 days=2 blocks=5 | mean net  -6.71c median  -7.50c win    0% | 90% CI (und,frame) [-7.81,-5.66] 4h-block [-8.04,-5.86]
+  PRIMARY without SILVER                         n= 16 clusters(und,frame)=13 days=2 blocks=5 | mean net  -6.11c median  -6.10c win    0% | 90% CI (und,frame) [-7.11,-5.29] 4h-block [-7.18,-5.66]
+  PRIMARY without NATGAS                         n= 14 clusters(und,frame)=12 days=2 blocks=5 | mean net  -6.09c median  -6.10c win    0% | 90% CI (und,frame) [-7.25,-5.13] 4h-block [-7.39,-5.52]
+  PRIMARY without COPPER                         n= 15 clusters(und,frame)=12 days=2 blocks=5 | mean net  -6.34c median  -6.60c win    0% | 90% CI (und,frame) [-7.36,-5.52] 4h-block [-7.57,-5.80]
+  concentration: largest single net -2.60c, mean without it -6.34c
+
+5b. COST AND CAPACITY ANATOMY at the nearest-50c rung (mid 20-80c) of each tenor ladder, all valid live frames; cents per contract; exact fee at C=10 and C=1
+ladder           n   spread   fee@C10     fee@C1 RT(sp+2fee)    askSz    bidSz     vol24        oi
+GOLD/W          54     2.00      1.80       2.00       5.60      302        5      1156       217
+GOLD/M          50     3.00      1.80       2.00       6.60      200       10       184       264
+GOLD/Y          36     2.00      1.75       2.00       5.50       61       31      3030     11921
+WTI/M           25     4.00      1.70       2.00       7.40       37       15       330     14923
+BRENT/W         52     3.00      1.80       2.00       6.60      500      200       459       720
+BRENT/M         55     2.00      1.80       2.00       5.60       14      200       106       933
+SILVER/M        40     3.00      1.80       2.00       6.60        7        1       111      2111
+NATGAS/W        54     1.00      1.80       2.00       4.60      500       11        44        44
+NATGAS/M        41     4.00      1.80       2.00       7.60      500        6         3      1642
+COPPER/W        47     3.00      1.80       2.00       6.60      500      200        24        11
+  perp reference (paper broker, taker only): 12 bps of notional per fill = 24 bps round trip = 1.3 x the gold perp 30-min sd (17.8 bp); the perp is therefore not a cheaper vehicle than the rung for a one-frame catch-up; not modelled further.
+
+5c. BREAK-EVEN PERP MOVE if the tenor ladder did not move at all (worst-case lag): round-trip cost / rung sensitivity at the money (phi(0)/w per unit ln S), live frames
+ladder         w (med)     cents/bp    RT cost (c) break-even bp live pairs >= that
+GOLD/W          0.0212        0.189           5.60          29.7          6 of 52
+GOLD/M          0.0416        0.096           6.60          68.7          0 of 52
+GOLD/Y          0.0391        0.102           5.50          53.9          0 of 52
+WTI/M           0.0690        0.058           7.40         127.9          0 of 52
+BRENT/W         0.0354        0.113           6.60          58.5          0 of 52
+BRENT/M         0.0575        0.069           5.60          80.8          0 of 52
+SILVER/M        0.0734        0.054           6.60         121.4          0 of 52
+NATGAS/W        0.0791        0.050           4.60          91.2          2 of 52
+NATGAS/M        0.1167        0.034           7.60         222.3          0 of 52
+COPPER/W        0.0226        0.177           6.60          37.3          2 of 52
+  harvestable-shortfall version: if only the measured shortfall (1 - slope at k=4 frames, section 3d: W 0.055, M 0.295) of a perp move were still to come, the perp move needed to repay the round trip is RT / (shortfall x cents/bp):
+     GOLD/W       break-even perp move 543 bp (shortfall 0.055) vs live sd 18 bp
+     GOLD/M       break-even perp move 233 bp (shortfall 0.295) vs live sd 18 bp
+     GOLD/Y       break-even perp move 183 bp (shortfall 0.295) vs live sd 18 bp
+     WTI/M        break-even perp move 433 bp (shortfall 0.295) vs live sd 19 bp
+     BRENT/W      break-even perp move 1069 bp (shortfall 0.055) vs live sd 19 bp
+     BRENT/M      break-even perp move 274 bp (shortfall 0.295) vs live sd 19 bp
+     SILVER/M     break-even perp move 411 bp (shortfall 0.295) vs live sd 35 bp
+     NATGAS/W     break-even perp move 1666 bp (shortfall 0.055) vs live sd 33 bp
+     NATGAS/M     break-even perp move 753 bp (shortfall 0.295) vs live sd 33 bp
+     COPPER/W     break-even perp move 682 bp (shortfall 0.055) vs live sd 17 bp
+  reading: even a ladder that ignored the perp move entirely would need a perp move of the break-even size in ONE 30-min frame to repay a taker round trip; live pairs that big are counted in the last column.
+
+==============================================================================================================
+6. DECISION ARITHMETIC AND MEASUREMENT PLAN
+primary clusters (und,frame) 13 over 2 UTC days; claim bar needs >= 30 clusters and >= 5 days -> NOT MET: result is UNTESTABLE as a trade rule on this sample
+cluster rate 14.2 per full-day equivalent (0.91 equivalents in CLEAN) -> 5 full trading days of CLEAN frames needed for 30 clusters (at least 5 days); with 4 W + 6 M ladders replaced each week this assumes the same ladder count
+lag regression ('CLEAN', 'W'): b1 +0.055 (SE 0.081); sum b0..b3 +0.916; SE scales as 1/sqrt(days): days to a b1 SE of 0.05 (detect 0.14): 2.4
+lag regression ('CLEAN', 'M'): b1 +0.043 (SE 0.040); sum b0..b3 +0.789; SE scales as 1/sqrt(days): days to a b1 SE of 0.05 (detect 0.14): 0.6
+
+7. SELECTED-CELL ACCOUNTING: 155 cells were printed (LOO rows, regressions incl. splits and per-ladder, inverse cells, rule T primary + variants + leave-outs); the primary rule was fixed first.
+End of run.

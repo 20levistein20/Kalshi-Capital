@@ -1,0 +1,260 @@
+OVERREACT-808 tail-rung overshoot study. frames=103, 12-19 23:36Z .. 12-22 03:56Z. Output of overreact-tail-2026-12-22.py
+
+======================================================================================================================
+PRE-REGISTRATION (constants of the one rule R1, fixed before any outcome code existed)
+======================================================================================================================
+OVERREACT-808: do far-OTM (wing) ladder rungs overshoot a lognormal digital after a large perp move, and does it revert?
+Universe: threshold ("greater") ladders of KXGOLDD, KXGOLDW, KXWTI, KXBRENTD, KXBRENTW, KXSILVERD, KXCOPPERD, KXCOPPERW, KXNATGASD, KXNATGASW (daily and weekly); perps KXGOLDPERP KXSILVERPERP KXWTIFUTURE KXBRENTFUTURE KXCOPPERPERP KXHHGASFUTURE.
+Trigger at decision frame k: perp open at k-1 and k, frame gap <= 35 min, ladder >= 2.0 h from its close, |z_k| >= 1.5 with z_k = ln(S_k/S_{k-1}) / (sigma_A * sqrt(dt)), S = perp ref/cs at the snapshot, sigma_A = trailing 7-day trading-hour realised vol of hourly candles complete at ts_k.
+Wing rung: token mid in [2c,12c] at k (YES mid in [.02,.12] -> YES is the wing token, [.88,.98] -> NO is), two-sided with spread <= 2c at k-1 and k (stat half: <= 3c).
+Model-implied change (two vols): leave-one-out anchors at k-1 = other two-sided rungs of the same ladder with mid in [.02,.98], spread <= 3c, >= 5 of them, target strike strictly between anchor strikes.
+   vol A = sigma_A (realised) with the centre c_A fitted to the anchors (price space);  vol B = the ladder-implied (c_B, sigma_B) fitted to the same anchors (price space, rms <= 4c).
+   dP_X = P(c_X*S_k/S_{k-1}, K, t_k, sigma_X) - P(c_X, K, t_{k-1}, sigma_X)  (lognormal digital, zero drift, calendar time to close; the ladder-vs-perp basis is absorbed in c).
+   E_X = (actual change of the wing-token mid k-1 -> k) - dP_X, in the wing token.  Overshoot = E_X has the sign of dP_X (the wing moved MORE than the model, in the model direction).
+R1: trade when, at BOTH vols, E_X has the sign of dP_X and min(|E_A|,|E_B|) >= 2.0c; E_A and E_B same sign; entry side shows >= 25 lots.
+    Fade: E > 0 (wing token too rich) -> buy the OTHER token at its ask; E < 0 -> buy the wing token at its ask. Order size C = 25. Exit: the same token at the frame-(k+1) BID (taker). Fee = ceil(0.07*C*P*(1-P) to the cent)/C per leg (exact). One position per ladder-frame = equal-weight mean over its qualifying rungs; lockout 1 frame per ladder.
+    Cluster = ladder event (event id); 90% percentile bootstrap over events, 4000 resamples, seed 20261222. Maker-entry variant: post-only at the token best bid (join) / bid+1 tick (inside, if spread >= 2c), from ts_k+120 s, filled only by recorded prints under engine/broker.py rules (50% of a print, at-level prints consume the displayed queue first), maker fee 0 (series fee flag), exit as R1.
+
+FEE CHECK: local fee_ct equals engine.fees.kalshi_fee on all 99 prices x C in (1,10,25,100): mismatches = 0
+Taker fee per contract (cents) at C=25 / C=100 / C=1: p=0.03 0.240/0.210/1.0   p=0.05 0.360/0.340/1.0   p=0.10 0.640/0.630/1.0   p=0.50 1.760/1.750/2.0   p=0.95 0.360/0.340/1.0
+
+======================================================================================================================
+STAGE 1  CENSUS (frames <= k only; no exit quote, no next frame, no print is read)
+======================================================================================================================
+frames 103; spacing median 30.6 min; first 12-19 23:36Z last 12-22 03:56Z; frames per UTC date: {'12-19': 1, '12-20': 47, '12-21': 47, '12-22': 8}
+perp "open" flag share over frames: GOLD 100%, SILVER 100%, WTI 53%, BRENT 53%, COPPER 55%, NG 55%
+sigma_A (annualised, trailing 7-day trading-hour) at the last frame: GOLD 20.5%, SILVER 35.8%, WTI 30.0%, BRENT 30.3%, COPPER 29.3%, NG 59.1%
+z calibration (frame returns / (sigma_A sqrt(dt)); 1.0 = hourly-candle vol matches the 30-min frame): GOLD n=101 sd 0.81, SILVER n=101 sd 0.89, WTI n=52 sd 0.83, BRENT n=52 sd 0.81, COPPER n=55 sd 0.70, NG n=55 sd 0.69
+   so a candle-scale |z| >= 1.5 is about |z|/sd = 1.9 true frame sd (median sd of z 0.81): the trigger is stricter than 1.5 frame sd, as pre-registered.
+underlying-frames with |z| >= 1.5: 35  (GOLD 10, SILVER 12, WTI 4, BRENT 4, COPPER 2, NG 3)
+   by UTC date: {'12-20': 2, '12-21': 23, '12-22': 10}
+
+Funnel over ALL frames and ladders (wing targets for the statistical half; counts of rungs):
+   rungs seen at k                                  10496
+   not two-sided at k-1 and k                        2224
+   wing (mid 2-12c / 88-98c) and two-sided           3189
+   spread > cap at k-1 or k                           700
+   < 5 leave-one-out anchors                          241
+   [ladder-frame] perp closed / no sigma / gap        385
+   eligible wing target                              1547
+   target not between anchors                         701
+   [ladder-frame] no ladder at both frames              7
+   [ladder-frame] < 2 h to close                       21
+
+Eligible wing targets: 1547 rung-frames in 427 ladder-frames, 14 events; with |z| >= 1.5: 169 rung-frames, 43 ladder-frames, 12 events
+   by series (eligible rung-frames / events): KXGOLDD 487/2, KXGOLDW 62/1, KXWTI 194/2, KXBRENTD 219/2, KXBRENTW 18/1, KXSILVERD 289/2, KXCOPPERD 54/1, KXCOPPERW 0/0, KXNATGASD 201/2, KXNATGASW 23/1
+   by UTC date of k: {'12-20': 159, '12-21': 1224, '12-22': 164}
+
+Leave-one-out held-out LEVEL error of each fitted fair on the wing target at k-1 (|model - mid|, cents; 100 x). Anchors exclude the target; only between-anchors targets are scored.
+   all        n= 1547  MAE model A (sigma_A, c fitted)  2.82c  bias -2.46   model B (ladder c,sigma)  1.11c  bias -0.73   median wing mid 7.0c
+   KXGOLDD    n=  487  MAE model A (sigma_A, c fitted)  3.04c  bias -2.98   model B (ladder c,sigma)  1.28c  bias -1.02   median wing mid 6.5c
+   KXGOLDW    n=   62  MAE model A (sigma_A, c fitted)  1.63c  bias -1.60   model B (ladder c,sigma)  0.69c  bias -0.60   median wing mid 9.5c
+   KXWTI      n=  194  MAE model A (sigma_A, c fitted)  2.28c  bias -1.97   model B (ladder c,sigma)  1.15c  bias -0.70   median wing mid 6.5c
+   KXBRENTD   n=  219  MAE model A (sigma_A, c fitted)  2.80c  bias -2.69   model B (ladder c,sigma)  1.15c  bias -0.77   median wing mid 7.0c
+   KXBRENTW   n=   18  MAE model A (sigma_A, c fitted)  4.07c  bias -4.07   model B (ladder c,sigma)  1.03c  bias -0.99   median wing mid 8.0c
+   KXSILVERD  n=  289  MAE model A (sigma_A, c fitted)  3.39c  bias -3.36   model B (ladder c,sigma)  0.97c  bias -0.54   median wing mid 6.5c
+   KXCOPPERD  n=   54  MAE model A (sigma_A, c fitted)  2.92c  bias +2.68   model B (ladder c,sigma)  1.62c  bias -0.99   median wing mid 7.0c
+   KXNATGASD  n=  201  MAE model A (sigma_A, c fitted)  2.00c  bias -1.36   model B (ladder c,sigma)  0.80c  bias -0.28   median wing mid 6.5c
+   KXNATGASW  n=   23  MAE model A (sigma_A, c fitted)  4.88c  bias -4.88   model B (ladder c,sigma)  0.98c  bias -0.40   median wing mid 10.5c
+   bottom     n=  354  MAE model A (sigma_A, c fitted)  2.43c  bias -1.98   model B (ladder c,sigma)  1.30c  bias -1.16   median wing mid 5.5c
+   interior   n=  928  MAE model A (sigma_A, c fitted)  3.03c  bias -2.69   model B (ladder c,sigma)  1.07c  bias -0.54   median wing mid 7.5c
+   top        n=  265  MAE model A (sigma_A, c fitted)  2.61c  bias -2.28   model B (ladder c,sigma)  0.97c  bias -0.81   median wing mid 5.5c
+   (the level error of B, ~1c, is the resolution of the fitted fair: LESSONS says treat an edge above about twice the held-out error as a bug; E is a CHANGE, in which a level error largely cancels, but it also bounds what E can mean.)
+Realised vs ladder-implied vol on the eligible rung-frames: median sigma_A 30.3%, median sigma_B 33.1%, median ratio B/A 1.15
+
+Size of the signal at the triggered ladder-frames (|z| >= 1.5; all numbers use frames k-1, k only):
+   dmid  (cents, wing token) mean  -1.63  median  -1.50  p10  -6.50  p90  +3.00  sd  3.58
+   dPA   (cents, wing token) mean  -1.59  median  -1.48  p10  -5.89  p90  +2.72  sd  3.35
+   dPB   (cents, wing token) mean  -1.88  median  -2.44  p10  -6.80  p90  +3.51  sd  3.87
+   EA    (cents, wing token) mean  -0.04  median  -0.10  p10  -1.49  p90  +1.59  sd  1.32
+   EB    (cents, wing token) mean  +0.25  median  +0.22  p10  -1.24  p90  +1.65  sd  1.28
+   share of triggered rung-frames where E has the sign of the model move (overshoot): A 59%  B 30%  both 30%
+Pre-registered signal count (R1 without the size and spread<=2c filters, no exit needed): theta -> rung-frames / ladder-frames / events
+   theta 1.0c     :  11 /   8 /  4
+   theta 1.5c     :   5 /   4 /  2
+   theta 2.0c (R1):   3 /   2 /  2
+   theta 3.0c     :   0 /   0 /  0
+   the break-even arithmetic that sets theta: crossing a 1c spread (ask in, bid out) 1.0c + two taker fees at ~0.36c each (C=25) = 1.7c; R1 rounds up to 2.0c.
+
+======================================================================================================================
+STAGE 2  STATISTICAL HALF: does the wing overshoot the model after a big perp move, and does the excess revert?
+======================================================================================================================
+Attrition of next-frame outcomes (rung-frames of the 1547 eligible): {'E_next: no usable fit/quote at k+1': 211, 'H2: rung not two-sided <=3c at k+H': 146, 'H1: rung not two-sided <=3c at k+H': 100, 'H2: no frame / gap': 86, 'H1: no frame / gap': 42, 'E_next: ladder-frame k+1 unusable (perp closed, gap, <2h)': 60}
+Unit: wing rung-frame, weight 1/(rungs in its ladder-frame) so a ladder-frame counts once; cluster = ladder event; 90% percentile bootstrap over events (4000 resamples).
+
+S1. Overshoot: mean of E_X signed along the model move, O_X = E_X * sign(dP_X), in cents of the wing token (> 0: the wing moved MORE than the lognormal in the model direction). Also mean |model move| and the share of rungs with the overshoot sign.
+   bucket                  rungs    lf   ev |  O_A mean 90% CI (events)        share>0 |  O_B mean 90% CI (events)        share>0 |  |dP_A|  |dP_B|
+   |z|<0.5 (placebo)         712   208   14 |     -0.20 [-0.30, -0.12]             26% |     -0.24 [-0.31, -0.17]             24% |    0.44    0.48
+   0.5<=|z|<1.0              479   124   14 |     -0.42 [-0.60, -0.27]             32% |     -0.56 [-0.66, -0.42]             27% |    1.47    1.60
+   1.0<=|z|<1.5              187    52   12 |     -0.32 [-0.55, -0.14]             38% |     -0.63 [-0.78, -0.50]             23% |    2.23    2.54
+   |z|>=1.5 (trigger)        169    43   12 |     -0.05 [-0.53, +0.38]             50% |     -0.65 [-1.02, -0.34]             26% |    3.10    3.70
+   |z|>=1.0 (all large)      356    95   13 |     -0.20 [-0.48, +0.06]             44% |     -0.64 [-0.81, -0.49]             24% |    2.63    3.07
+   all frames               1547   427   14 |     -0.26 [-0.42, -0.15]             31% |     -0.42 [-0.51, -0.34]             25% |    1.23    1.38
+   Reading: O > 0 with an interval above 0 would be the claimed convexity overshoot at that vol; O near 0 means the lognormal change at that vol matches how the wings repriced.
+
+S1b. Pass-through: through-origin slope of the ACTUAL wing-token mid change on the model-implied change (1.00 = the wing moves exactly as the lognormal says; > 1 = overshoot, the claimed convexity; < 1 = under-reaction). 90% CI over events.
+   bucket                  rungs   ev |   slope A CI                 |   slope B CI                
+   |z|<0.5 (placebo)         712   14 |      0.65 [+0.52, +0.82]     |      0.67 [+0.56, +0.81]    
+   0.5<=|z|<1.0              479   14 |      0.77 [+0.60, +0.87]     |      0.77 [+0.62, +0.86]    
+   1.0<=|z|<1.5              187   12 |      0.85 [+0.74, +0.97]     |      0.80 [+0.72, +0.87]    
+   |z|>=1.5 (trigger)        169   12 |      0.95 [+0.83, +1.07]     |      0.85 [+0.77, +0.93]    
+   |z|>=1.0 (all large)      356   13 |      0.91 [+0.82, +1.01]     |      0.83 [+0.78, +0.89]    
+   all frames               1547   14 |      0.84 [+0.75, +0.93]     |      0.80 [+0.75, +0.85]    
+
+S2. Reversion of the excess in the NEXT frame (k -> k+1). y1 = next-frame excess E_X(k+1) (the model-adjusted change = what a perp-hedged fade would earn in mid terms); y2 = raw next-frame mid change of the wing token. Through-origin slope b of y on E_X(k): b = -1 full reversion, 0 none, > 0 continuation. 90% CI over events.
+   bucket                  rungs   ev |  b(y1,A) CI                 |  b(y1,B) CI                 |  b(y2,A) CI                 |  b(y2,B) CI                
+   |z|<0.5 (placebo)         611   14 |    -0.02 [-0.23, +0.22]     |    -0.04 [-0.24, +0.19]     |    -0.08 [-0.31, +0.12]     |    -0.09 [-0.29, +0.11]    
+   0.5<=|z|<1.0              391   14 |    -0.30 [-0.46, -0.12]     |    -0.30 [-0.40, -0.19]     |    -0.40 [-0.69, -0.16]     |    -0.45 [-0.71, -0.22]    
+   1.0<=|z|<1.5              149   12 |    -0.34 [-0.46, -0.22]     |    -0.24 [-0.35, -0.12]     |    -0.43 [-0.92, +0.08]     |    -0.47 [-0.92, +0.05]    
+   |z|>=1.5 (trigger)        125   11 |    -0.31 [-0.47, -0.14]     |    -0.26 [-0.41, -0.11]     |    -0.02 [-0.32, +0.31]     |    +0.13 [+0.01, +0.26]    
+   |z|>=1.0 (all large)      274   13 |    -0.33 [-0.39, -0.25]     |    -0.25 [-0.32, -0.18]     |    -0.24 [-0.58, +0.11]     |    -0.20 [-0.54, +0.11]    
+   all frames               1276   14 |    -0.23 [-0.32, -0.15]     |    -0.21 [-0.30, -0.14]     |    -0.26 [-0.45, -0.09]     |    -0.27 [-0.46, -0.11]    
+   Placebo logic: the |z|<0.5 row is the mechanical give-back of 1c-tick mid noise and bid-ask bounce with no perp shock; a real overreaction must show a MORE negative b in the large-move rows.
+   difference b(y1; |z|>=1.0) - b(y1; |z|<0.5) at vol A: -0.31  90% CI [-0.50, -0.14]  (negative = large-move excess reverts more than noise does; 1,500 resamples)
+   difference b(y1; |z|>=1.0) - b(y1; |z|<0.5) at vol B: -0.21  90% CI [-0.39, -0.04]  (negative = large-move excess reverts more than noise does; 1,500 resamples)
+
+S3. Given an overshoot (E_X has the sign of dP_X) of at least q: mean NEXT-frame move in the direction of fading it, cents of the wing token (> 0 = it reverted). y1 model-adjusted, y2 raw.
+   bucket                 q(c) vols   rungs    lf   ev |    rev y1 CI                 |    rev y2 CI                
+   |z|>=1.5 (trigger)      1.0 A         23    13    5 |     +0.45 [-0.05, +1.03]     |     +0.38 [-0.60, +1.48]    
+   |z|>=1.5 (trigger)      1.0 B          8     6    4 |     +0.37 [-1.01, +0.80]     |     +0.77 [-1.31, +1.65]    
+   |z|>=1.5 (trigger)      1.0 A&B        8     6    4 |     +0.62 [-0.99, +1.25]     |     +0.77 [-1.31, +1.65]    
+   |z|>=1.5 (trigger)      1.5 A         14     9    4 |     +0.41 [-0.42, +1.06]     |     +0.12 [-1.42, +1.21]    
+   |z|>=1.5 (trigger)      1.5 B          3     2    1 |     +1.17 n/a (<3 clusters)  |     +2.25 n/a (<3 clusters) 
+   |z|>=1.5 (trigger)      1.5 A&B        3     2    1 |     +1.86 n/a (<3 clusters)  |     +2.25 n/a (<3 clusters) 
+   |z|>=1.5 (trigger)      2.0 A          9     5    3 |     +0.60 [-1.01, +1.20]     |     +0.73 [-1.33, +1.49]    
+   |z|>=1.5 (trigger)      2.0 B          2     1    1 |     -0.09 n/a (<3 clusters)  |     -0.50 n/a (<3 clusters) 
+   |z|>=1.5 (trigger)      2.0 A&B        2     1    1 |     -0.29 n/a (<3 clusters)  |     -0.50 n/a (<3 clusters) 
+   |z|>=1.0 (all large)    1.0 A         46    26    7 |     +0.38 [+0.02, +0.83]     |     +0.27 [-0.23, +0.92]    
+   |z|>=1.0 (all large)    1.0 B         25    17    8 |     +0.48 [+0.03, +0.84]     |     +0.60 [+0.09, +1.14]    
+   |z|>=1.0 (all large)    1.0 A&B       24    16    7 |     +0.58 [+0.03, +1.03]     |     +0.65 [+0.09, +1.23]    
+   |z|>=1.0 (all large)    1.5 A         29    19    7 |     +0.38 [-0.10, +0.89]     |     +0.27 [-0.44, +1.10]    
+   |z|>=1.0 (all large)    1.5 B          7     6    5 |     +0.91 [-0.26, +1.44]     |     +1.44 [+0.32, +2.29]    
+   |z|>=1.0 (all large)    1.5 A&B        7     6    5 |     +1.27 [-0.05, +1.82]     |     +1.44 [+0.32, +2.29]    
+   |z|>=1.0 (all large)    2.0 A         15    10    6 |     +0.30 [-0.81, +0.95]     |     +0.66 [-0.70, +1.52]    
+   |z|>=1.0 (all large)    2.0 B          5     4    4 |     -0.26 [-0.62, +0.02]     |     +0.52 [-0.30, +2.35]    
+   |z|>=1.0 (all large)    2.0 A&B        5     4    4 |     -0.25 [-0.57, +0.20]     |     +0.52 [-0.30, +2.35]    
+   |z|<0.5 (placebo)       1.0 A         42    27   11 |     +0.20 [-0.21, +0.58]     |     -0.20 [-0.78, +0.36]    
+   |z|<0.5 (placebo)       1.0 B         38    24   10 |     +0.13 [-0.35, +0.54]     |     -0.20 [-0.82, +0.49]    
+   |z|<0.5 (placebo)       1.0 A&B       38    24   10 |     +0.19 [-0.27, +0.61]     |     -0.20 [-0.82, +0.49]    
+   |z|<0.5 (placebo)       1.5 A         20    15    9 |     -0.17 [-0.82, +0.44]     |     -0.60 [-2.01, +1.08]    
+   |z|<0.5 (placebo)       1.5 B         18    14    9 |     -0.14 [-0.76, +0.44]     |     -0.81 [-2.31, +0.93]    
+   |z|<0.5 (placebo)       1.5 A&B       18    14    9 |     -0.07 [-0.71, +0.49]     |     -0.81 [-2.31, +0.93]    
+   |z|<0.5 (placebo)       2.0 A          7     5    4 |     +0.58 [+0.18, +1.17]     |     -1.42 [-3.42, +1.56]    
+   |z|<0.5 (placebo)       2.0 B          6     4    3 |     +0.62 [+0.16, +1.36]     |     -1.59 [-3.76, +1.92]    
+   |z|<0.5 (placebo)       2.0 A&B        6     4    3 |     +0.59 [+0.15, +1.29]     |     -1.59 [-3.76, +1.92]    
+   (cost floor for any taker fade: spread crossed in and out plus two fees; printed in S5. A reversion below it is not a trade.)
+
+S3b. The other sign: UNDER-reaction (E_X opposite to the model move, |E_X| >= q): mean NEXT-frame move in the direction of the model move (catch-up), cents of the wing token. A catch-up is a lag of stale wing quotes behind the perp (a lead-lag idea, not an overreaction fade); shown so the sign of the deviation is not hidden.
+   bucket                 q(c) vols   rungs    lf   ev |  catch y1 CI                 |  catch y2 CI                
+   |z|>=1.5 (trigger)      1.0 A         22    12    7 |     +0.80 [+0.45, +1.22]     |     -0.56 [-1.16, +0.02]    
+   |z|>=1.5 (trigger)      1.0 B         43    22   10 |     +0.41 [+0.17, +0.66]     |     -0.35 [-0.74, -0.10]    
+   |z|>=1.5 (trigger)      2.0 A          9     5    4 |     +0.96 [+0.13, +2.89]     |     -0.62 [-1.50, +0.40]    
+   |z|>=1.5 (trigger)      2.0 B         16     8    4 |     +0.64 [+0.27, +1.10]     |     -0.41 [-0.86, +0.20]    
+   |z|>=1.0 (all large)    1.0 A         49    30   11 |     +0.85 [+0.64, +1.09]     |     +0.68 [-0.22, +1.72]    
+   |z|>=1.0 (all large)    1.0 B         89    46   12 |     +0.42 [+0.29, +0.59]     |     +0.47 [-0.19, +1.20]    
+   |z|>=1.0 (all large)    2.0 A         18    12    8 |     +1.26 [+0.50, +2.01]     |     +0.77 [-1.25, +2.91]    
+   |z|>=1.0 (all large)    2.0 B         33    19    9 |     +0.76 [+0.39, +1.11]     |     +0.87 [-0.50, +2.55]    
+   |z|<0.5 (placebo)       1.0 A         62    47   12 |     +0.20 [-0.34, +0.64]     |     +0.25 [-0.12, +0.68]    
+   |z|<0.5 (placebo)       1.0 B         65    49   12 |     +0.20 [-0.34, +0.72]     |     +0.19 [-0.21, +0.59]    
+   |z|<0.5 (placebo)       2.0 A         12    10    7 |     +0.11 [-2.53, +1.65]     |     -0.72 [-2.04, +0.48]    
+   |z|<0.5 (placebo)       2.0 B         12    10    7 |     +0.11 [-2.48, +1.63]     |     -0.72 [-2.04, +0.48]    
+
+S4. Timing robustness: S_{k-1}, S_k read from the 2-min perp tape at ts+48 s (the ladder is fetched over the ~96 s after the tick start; the tape starts 12-21 04:06Z, so only later frames; z is still the snapshot z). Same overshoot statistic as S1.
+   bucket                  rungs    lf   ev |  O_A mean 90% CI (events)        |  O_B mean 90% CI (events)       
+   |z|<0.5 (placebo)         505   143   14 |     -0.19 [-0.29, -0.11]         |     -0.25 [-0.35, -0.14]        
+   |z|>=1.5 (trigger)        127    31   11 |     -0.00 [-0.61, +0.49]         |     -0.67 [-1.11, -0.30]        
+   |z|>=1.0 (all large)      294    78   13 |     -0.17 [-0.45, +0.12]         |     -0.62 [-0.79, -0.45]        
+   all frames               1228   327   14 |     -0.29 [-0.40, -0.19]         |     -0.47 [-0.55, -0.38]        
+
+======================================================================================================================
+STAGE 3  TRADABLE HALF: the pre-registered rule R1, its maker-entry variant, then the unregistered grid
+======================================================================================================================
+S5. Cost floor of a taker round trip on these wings (buy at the ask at k, sell at the bid at k+1, mid unchanged), cents per contract, C = 25, 954 rung-frames with spread <= 2c at k-1,k and a two-sided <=3c rung at k+1:
+   wing-token mid median 6.5c; spread at k mean 1.42c, at k+1 mean 1.56c -> crossing cost (sp_k + sp_k+1)/2 = 1.49c; fee on the wing token (at its price) 0.46c per leg, on the rich token (~94c) 0.46c per leg
+   all-in round trip, mid unchanged: 2.42c (wing token) / 2.42c (rich token) = 37% of the median wing price. The reversion that pays has to be this large.
+   Pre-registration arithmetic assumed 1.7c (1.0c spread + 2 x 0.36c fee); the measured floor is above it, so R1's theta = 2.0c sat BELOW the true break-even (it would have been over-generous to the rule).
+   fee share of that cost: 38% (the fee is cheap, as the premise says; the 1c tick and the spread are the cost)
+
+S6. THE PRE-REGISTERED RULE R1 (taker; |z| >= 1.5, both vols overshoot with min|E| >= 2.0c, spread <= 2c, entry ask >= 25 lots, hold 1 frame, exit at the next-frame bid, C = 25):
+   R1 taker                                                   n=  1 rungs/  1 ladder-frames/ 1 events; mid-to-mid  -1.00c, net  -2.84c/ct, win   0%, 90% CI n/a (<3 clusters)   exclusions {'no frame k+H / gap': 1}
+   Every R1 candidate (before lockout), in full:
+     12-22 01:54Z KXSILVERD-26DEC2217        T40.75             buy NO   E_A  -4.5c E_B  -2.8c z +2.61  ask 0.07 (  525 lots) -> exit bid 0.05   mid-to-mid  -1.0c  net  -2.84c
+   R1 fired 1 ladder-frame(s) in 1 event(s) in the whole recorded sample (3 UTC dates, ~2 trading days). With that n the rule is UNTESTED, not tested.
+   R1 maker-entry variant (same signal and spread filter, no ask-size filter; fills only from recorded prints under the broker rules):
+   R1 maker-entry (join)                                      attempts   1 rungs /   1 ladder-frames /  1 events; fills 0 (hit prints on 0 attempts: none)
+   R1 maker-entry (inside)                                    attempts   0 rungs /   0 ladder-frames /  0 events; fills 0 (hit prints on 0 attempts: none)
+
+S7. UNREGISTERED GRID (selected-cell warning: every cell is printed; none is a claim). taker, spread <= 2c, ask >= 25 lots, C = 25. rungs/ladder-frames/events after the 1-frame (or H-frame) ladder lockout.
+   cells: |z| floor {1.0, 1.5} x theta {1.0, 1.5, 2.0}c x vols {A&B, A, B} x H {1, 2} = 36 taker cells, plus 18 placebo cells (|z| < 0.5, A&B, A, B x theta x H=1,2... printed below).
+   z>=1.0 th 1.0c A&B  H=1                                    n= 13 rungs/ 10 ladder-frames/ 7 events; mid-to-mid  +0.18c, net  -2.14c/ct, win  20%, 90% CI [-2.63, -1.47]
+   z>=1.0 th 1.5c A&B  H=1                                    n=  4 rungs/  4 ladder-frames/ 4 events; mid-to-mid  +1.00c, net  -1.30c/ct, win  25%, 90% CI [-2.39, -0.27]
+   z>=1.0 th 2.0c A&B  H=1                                    n=  4 rungs/  4 ladder-frames/ 4 events; mid-to-mid  +1.00c, net  -1.30c/ct, win  25%, 90% CI [-2.39, -0.27]
+   z>=1.0 th 1.0c A    H=1                                    n= 31 rungs/ 17 ladder-frames/ 7 events; mid-to-mid  -0.03c, net  -2.24c/ct, win  12%, 90% CI [-2.55, -1.92]
+   z>=1.0 th 1.5c A    H=1                                    n= 17 rungs/ 11 ladder-frames/ 6 events; mid-to-mid  +0.14c, net  -2.19c/ct, win  18%, 90% CI [-2.75, -1.38]
+   z>=1.0 th 2.0c A    H=1                                    n= 11 rungs/  8 ladder-frames/ 6 events; mid-to-mid  +0.09c, net  -2.29c/ct, win  25%, 90% CI [-3.26, -1.46]
+   z>=1.0 th 1.0c B    H=1                                    n= 14 rungs/ 11 ladder-frames/ 8 events; mid-to-mid  +0.16c, net  -2.21c/ct, win  18%, 90% CI [-2.68, -1.62]
+   z>=1.0 th 1.5c B    H=1                                    n=  4 rungs/  4 ladder-frames/ 4 events; mid-to-mid  +1.00c, net  -1.30c/ct, win  25%, 90% CI [-2.39, -0.27]
+   z>=1.0 th 2.0c B    H=1                                    n=  4 rungs/  4 ladder-frames/ 4 events; mid-to-mid  +1.00c, net  -1.30c/ct, win  25%, 90% CI [-2.39, -0.27]
+   z>=1.5 th 1.0c A&B  H=1                                    n=  4 rungs/  3 ladder-frames/ 3 events; mid-to-mid  -0.17c, net  -2.55c/ct, win  33%, 90% CI [-4.39, -0.71]
+   z>=1.5 th 1.5c A&B  H=1                                    n=  1 rungs/  1 ladder-frames/ 1 events; mid-to-mid  -1.00c, net  -2.84c/ct, win   0%, 90% CI n/a (<3 clusters)
+   z>=1.5 th 2.0c A&B  H=1                                    n=  1 rungs/  1 ladder-frames/ 1 events; mid-to-mid  -1.00c, net  -2.84c/ct, win   0%, 90% CI n/a (<3 clusters)
+   z>=1.5 th 1.0c A    H=1                                    n= 19 rungs/  9 ladder-frames/ 4 events; mid-to-mid  +0.41c, net  -1.82c/ct, win  22%, 90% CI [-2.29, -0.87]
+   z>=1.5 th 1.5c A    H=1                                    n=  8 rungs/  5 ladder-frames/ 3 events; mid-to-mid  -0.05c, net  -2.38c/ct, win  20%, 90% CI [-3.38, -1.22]
+   z>=1.5 th 2.0c A    H=1                                    n=  5 rungs/  3 ladder-frames/ 2 events; mid-to-mid  -0.17c, net  -2.41c/ct, win  33%, 90% CI n/a (<3 clusters)
+   z>=1.5 th 1.0c B    H=1                                    n=  4 rungs/  3 ladder-frames/ 3 events; mid-to-mid  -0.17c, net  -2.55c/ct, win  33%, 90% CI [-4.39, -0.71]
+   z>=1.5 th 1.5c B    H=1                                    n=  1 rungs/  1 ladder-frames/ 1 events; mid-to-mid  -1.00c, net  -2.84c/ct, win   0%, 90% CI n/a (<3 clusters)
+   z>=1.5 th 2.0c B    H=1                                    n=  1 rungs/  1 ladder-frames/ 1 events; mid-to-mid  -1.00c, net  -2.84c/ct, win   0%, 90% CI n/a (<3 clusters)
+   z>=1.0 th 1.0c A&B  H=2                                    n= 13 rungs/ 10 ladder-frames/ 7 events; mid-to-mid  +0.33c, net  -2.15c/ct, win  20%, 90% CI [-3.06, -0.97]
+   z>=1.0 th 1.5c A&B  H=2                                    n=  4 rungs/  4 ladder-frames/ 4 events; mid-to-mid  +1.50c, net  -0.82c/ct, win  50%, 90% CI [-2.28, +0.15]
+   z>=1.0 th 2.0c A&B  H=2                                    n=  4 rungs/  4 ladder-frames/ 4 events; mid-to-mid  +1.50c, net  -0.82c/ct, win  50%, 90% CI [-2.28, +0.15]
+   z>=1.0 th 1.0c A    H=2                                    n= 24 rungs/ 13 ladder-frames/ 7 events; mid-to-mid  +0.14c, net  -2.23c/ct, win   8%, 90% CI [-2.65, -1.62]
+   z>=1.0 th 1.5c A    H=2                                    n= 14 rungs/  9 ladder-frames/ 6 events; mid-to-mid  +0.06c, net  -2.43c/ct, win  11%, 90% CI [-3.36, -1.08]
+   z>=1.0 th 2.0c A    H=2                                    n= 10 rungs/  7 ladder-frames/ 6 events; mid-to-mid  +0.43c, net  -2.02c/ct, win  14%, 90% CI [-2.91, -0.93]
+   z>=1.0 th 1.0c B    H=2                                    n= 14 rungs/ 11 ladder-frames/ 8 events; mid-to-mid  +0.34c, net  -2.13c/ct, win  18%, 90% CI [-2.97, -1.04]
+   z>=1.0 th 1.5c B    H=2                                    n=  4 rungs/  4 ladder-frames/ 4 events; mid-to-mid  +1.50c, net  -0.82c/ct, win  50%, 90% CI [-2.28, +0.15]
+   z>=1.0 th 2.0c B    H=2                                    n=  4 rungs/  4 ladder-frames/ 4 events; mid-to-mid  +1.50c, net  -0.82c/ct, win  50%, 90% CI [-2.28, +0.15]
+   z>=1.5 th 1.0c A&B  H=2                                    n=  4 rungs/  3 ladder-frames/ 3 events; mid-to-mid  +1.17c, net  -1.29c/ct, win  67%, 90% CI [-3.20, +0.63]
+   z>=1.5 th 1.5c A&B  H=2                                    n=  1 rungs/  1 ladder-frames/ 1 events; mid-to-mid  +2.00c, net  +0.00c/ct, win 100%, 90% CI n/a (<3 clusters)
+   z>=1.5 th 2.0c A&B  H=2                                    n=  1 rungs/  1 ladder-frames/ 1 events; mid-to-mid  +2.00c, net  +0.00c/ct, win 100%, 90% CI n/a (<3 clusters)
+   z>=1.5 th 1.0c A    H=2                                    n= 13 rungs/  6 ladder-frames/ 3 events; mid-to-mid  +0.06c, net  -2.29c/ct, win  17%, 90% CI [-2.98, -0.91]
+   z>=1.5 th 1.5c A    H=2                                    n=  5 rungs/  3 ladder-frames/ 3 events; mid-to-mid  +0.50c, net  -1.94c/ct, win  33%, 90% CI [-4.03, +0.15]
+   z>=1.5 th 2.0c A    H=2                                    n=  4 rungs/  2 ladder-frames/ 2 events; mid-to-mid  +0.50c, net  -1.79c/ct, win  50%, 90% CI n/a (<3 clusters)
+   z>=1.5 th 1.0c B    H=2                                    n=  4 rungs/  3 ladder-frames/ 3 events; mid-to-mid  +1.17c, net  -1.29c/ct, win  67%, 90% CI [-3.20, +0.63]
+   z>=1.5 th 1.5c B    H=2                                    n=  1 rungs/  1 ladder-frames/ 1 events; mid-to-mid  +2.00c, net  +0.00c/ct, win 100%, 90% CI n/a (<3 clusters)
+   z>=1.5 th 2.0c B    H=2                                    n=  1 rungs/  1 ladder-frames/ 1 events; mid-to-mid  +2.00c, net  +0.00c/ct, win 100%, 90% CI n/a (<3 clusters)
+   -- placebo: frames with NO big perp move (|z| < 0.5), same signal, same costs --
+   PLACEBO |z|<0.5 th 1.0c A&B  H=1                           n= 21 rungs/ 12 ladder-frames/ 7 events; mid-to-mid  +0.51c, net  -1.86c/ct, win  17%, 90% CI [-3.08, -1.12]
+   PLACEBO |z|<0.5 th 1.5c A&B  H=1                           n=  9 rungs/  8 ladder-frames/ 6 events; mid-to-mid  +0.00c, net  -2.36c/ct, win  25%, 90% CI [-4.32, -0.64]
+   PLACEBO |z|<0.5 th 2.0c A&B  H=1                           n=  4 rungs/  3 ladder-frames/ 3 events; mid-to-mid  -0.67c, net  -3.00c/ct, win   0%, 90% CI [-4.60, -1.40]
+   PLACEBO |z|<0.5 th 1.0c A    H=1                           n= 22 rungs/ 13 ladder-frames/ 7 events; mid-to-mid  +0.70c, net  -1.65c/ct, win  23%, 90% CI [-2.77, -0.91]
+   PLACEBO |z|<0.5 th 1.5c A    H=1                           n= 12 rungs/  9 ladder-frames/ 6 events; mid-to-mid  -0.20c, net  -2.52c/ct, win  22%, 90% CI [-3.85, -1.40]
+   PLACEBO |z|<0.5 th 2.0c A    H=1                           n=  5 rungs/  4 ladder-frames/ 4 events; mid-to-mid  -1.00c, net  -3.16c/ct, win   0%, 90% CI [-4.56, -1.76]
+   PLACEBO |z|<0.5 th 1.0c B    H=1                           n= 21 rungs/ 12 ladder-frames/ 7 events; mid-to-mid  +0.51c, net  -1.86c/ct, win  17%, 90% CI [-3.08, -1.12]
+   PLACEBO |z|<0.5 th 1.5c B    H=1                           n=  9 rungs/  8 ladder-frames/ 6 events; mid-to-mid  +0.00c, net  -2.36c/ct, win  25%, 90% CI [-4.32, -0.64]
+   PLACEBO |z|<0.5 th 2.0c B    H=1                           n=  4 rungs/  3 ladder-frames/ 3 events; mid-to-mid  -0.67c, net  -3.00c/ct, win   0%, 90% CI [-4.60, -1.40]
+   PLACEBO |z|<0.5 th 1.0c A&B  H=2                           n= 20 rungs/ 11 ladder-frames/ 7 events; mid-to-mid  +0.37c, net  -2.01c/ct, win  18%, 90% CI [-3.02, -1.31]
+   PLACEBO |z|<0.5 th 1.5c A&B  H=2                           n=  8 rungs/  7 ladder-frames/ 6 events; mid-to-mid  -0.71c, net  -3.19c/ct, win   0%, 90% CI [-4.30, -2.23]
+   PLACEBO |z|<0.5 th 2.0c A&B  H=2                           n=  4 rungs/  3 ladder-frames/ 3 events; mid-to-mid  -1.50c, net  -3.93c/ct, win   0%, 90% CI [-5.21, -2.65]
+   PLACEBO |z|<0.5 th 1.0c A    H=2                           n= 17 rungs/ 11 ladder-frames/ 7 events; mid-to-mid  +0.58c, net  -1.82c/ct, win  18%, 90% CI [-2.69, -1.15]
+   PLACEBO |z|<0.5 th 1.5c A    H=2                           n= 11 rungs/  8 ladder-frames/ 6 events; mid-to-mid  +0.00c, net  -2.44c/ct, win  12%, 90% CI [-3.08, -1.85]
+   PLACEBO |z|<0.5 th 2.0c A    H=2                           n=  5 rungs/  4 ladder-frames/ 4 events; mid-to-mid  -1.50c, net  -3.86c/ct, win   0%, 90% CI [-5.02, -2.77]
+   PLACEBO |z|<0.5 th 1.0c B    H=2                           n= 20 rungs/ 11 ladder-frames/ 7 events; mid-to-mid  +0.37c, net  -2.01c/ct, win  18%, 90% CI [-3.02, -1.31]
+   PLACEBO |z|<0.5 th 1.5c B    H=2                           n=  8 rungs/  7 ladder-frames/ 6 events; mid-to-mid  -0.71c, net  -3.19c/ct, win   0%, 90% CI [-4.30, -2.23]
+   PLACEBO |z|<0.5 th 2.0c B    H=2                           n=  4 rungs/  3 ladder-frames/ 3 events; mid-to-mid  -1.50c, net  -3.93c/ct, win   0%, 90% CI [-5.21, -2.65]
+   -- maker-entry variants of the |z| >= 1.0 cells, H = 1 --
+   maker join   z>=1.0 th 1.0c A&B  H=1                       attempts  19 rungs/ 13 lf/ 7 ev; FILLS  1 rungs,   24 contracts, 1 events (fill rate 5%); net  -2.33c/ct, mid-to-mid vs limit  -1.50c, 90% CI n/a (<3 clusters)
+   maker inside z>=1.0 th 1.0c A&B  H=1                       attempts   5 rungs/  5 lf/ 5 ev; FILLS  1 rungs,   24 contracts, 1 events (fill rate 20%); net  -3.33c/ct, mid-to-mid vs limit  -2.50c, 90% CI n/a (<3 clusters)
+   maker join   z>=1.0 th 2.0c A&B  H=1                       attempts   4 rungs /   4 ladder-frames /  4 events; fills 0 (hit prints on 0 attempts: none)
+   maker inside z>=1.0 th 2.0c A&B  H=1                       attempts   0 rungs /   0 ladder-frames /  0 events; fills 0 (hit prints on 0 attempts: none)
+   maker join   z>=1.0 th 1.0c A    H=1                       attempts  39 rungs/ 21 lf/ 7 ev; FILLS  1 rungs,   24 contracts, 1 events (fill rate 3%); net  -2.33c/ct, mid-to-mid vs limit  -1.50c, 90% CI n/a (<3 clusters)
+   maker inside z>=1.0 th 1.0c A    H=1                       attempts  16 rungs/ 13 lf/ 6 ev; FILLS  2 rungs,   29 contracts, 1 events (fill rate 12%); net  -2.97c/ct, mid-to-mid vs limit  -2.16c, 90% CI n/a (<3 clusters)
+   maker join   z>=1.0 th 2.0c A    H=1                       attempts  13 rungs/  9 lf/ 6 ev; FILLS  1 rungs,   24 contracts, 1 events (fill rate 8%); net  -2.33c/ct, mid-to-mid vs limit  -1.50c, 90% CI n/a (<3 clusters)
+   maker inside z>=1.0 th 2.0c A    H=1                       attempts   4 rungs/  4 lf/ 4 ev; FILLS  1 rungs,   24 contracts, 1 events (fill rate 25%); net  -3.33c/ct, mid-to-mid vs limit  -2.50c, 90% CI n/a (<3 clusters)
+   -- maker fill rate on ALL wing rung-frames with spread <= 2c (no signal), join at the best bid, 25 lots, window ts_k+120 s .. ts_k+1 --
+      quote-sides 1908; filled (>= 1 contract) 29 = 1.5%; median displayed queue at our level 500 lots (wing-rung bid sizes)
+
+S8. Power and verdict arithmetic.
+   Loosest taker cell (|z|>=1.0, theta 1.0c, A&B, H=1): 10 ladder-frames, mean net -2.14c, sd of net per ladder-frame 2.00c. A 90% interval of half-width 1.0c needs about n = (1.645 * sd / 1.0c)^2 = 11 independent ladder-frames; a +1.0c mean net would need mid-to-mid reversion of about 3.4c (1.0c + the measured cost floor of 2.42c).
+   Best taker grid cell with >= 3 ladder-frames: z>=1.0 th 2.0c B    H=2 (net -0.82c/ct). Cells with n >= 3 ladder-frames and a positive mean net: 0 of 27.
+
+END
