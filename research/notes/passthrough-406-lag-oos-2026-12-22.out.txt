@@ -1,0 +1,223 @@
+
+## 1. AAA national average regular gasoline: dated prints from public AAA pages (fixture, per-value sources)
+  records 231 (2026 only: 214); distinct 2026 dates 119; 2026-02-05 .. 2026-12-21
+  dates whose records disagree by > 0.65c: 0 []
+  dates seen in >= 2 distinct source documents: 57; single-source dates: 62
+  single-source dates: 02-05, 02-12, 02-19, 03-02, 03-09, 03-16, 03-23, 03-30, 04-07, 04-14, 04-21, 04-28, 05-04, 05-11, 05-18, 05-25, 06-02, 06-09, 06-16, 06-30, 07-06, 07-13, 07-16, 07-20, 07-23, 07-27, 08-03, 08-10, 08-17, 09-01, 09-07, 09-09, 09-17, 09-22, 09-24, 09-26, 09-29, 09-30, 10-01, 10-05, 10-06, 10-07, 10-10, 10-12, 10-14, 10-19, 10-24, 10-25, 11-02, 11-06, 11-08, 11-13, 11-14, 11-18, 11-19, 11-24, 11-29, 12-02, 12-07, 12-11, 12-12, 12-18
+
+  Kalshi get_market results vs the page values (strictly-greater rule; rungs I read on 2026-12-22 06:29-06:43Z)
+   KXAAAGASD-26NOV20-3.6900     result 0  page print 3.6898  implied 0  OK
+   KXAAAGASD-26DEC05-3.5000     result 0  (no page print for that date)
+   KXAAAGASD-26NOV12-3.9000     result 1  page print 3.9081  implied 1  OK
+   KXAAAGASD-26NOV12-3.9100     result 0  page print 3.9081  implied 0  OK
+   KXAAAGASD-26NOV05-4.1000     result 1  page print 4.1003  implied 1  OK
+   KXAAAGASD-26NOV05-4.1050     result 0  page print 4.1003  implied 0  OK
+   KXAAAGASD-26OCT29-4.2250     result 1  page print 4.2258  implied 1  OK
+   KXAAAGASD-26OCT29-4.2300     result 0  page print 4.2258  implied 0  OK
+   KXAAAGASD-26OCT22-4.2700     result 1  page print 4.2701  implied 1  OK
+   KXAAAGASD-26OCT22-4.2750     result 0  page print 4.2701  implied 0  OK
+   KXAAAGASD-26OCT21-4.2800     result 0  (no page print for that date)
+   KXAAAGASD-26OCT21-4.2700     result 0  (no page print for that date)
+   KXAAAGASD-26NOV25-3.5850     result 1  page print 3.5866  implied 1  OK
+   KXAAAGASD-26NOV25-3.5900     result 0  page print 3.5866  implied 0  OK
+   KXAAAGASD-26OCT24-4.2950     result 1  page print 4.2957  implied 1  OK
+   KXAAAGASD-26OCT25-4.2900     result 0  page print 4.2892  implied 0  OK
+   KXAAAGASD-26OCT25-4.2850     result 1  page print 4.2892  implied 1  OK
+  mismatches 0 of 17 (mine) + 30 (405 rungs with a page print on the same date)
+
+## 2. Wholesale: EIA NYH conventional gasoline spot (daily) + RBOB perp after the last NYH print
+  NYH daily prints 239: 2026-01-05 .. 2026-12-15
+  transcription check vs the EIA weekly page: 39 weeks compared, mismatches > 0.06c: []
+  perp 22Z close minus NYH conventional, days both exist: 12-10 +0.2004, 12-11 +0.1984, 12-14 +0.1934, 12-15 +0.2076 -> BASIS +0.1999
+  perp candles 173: 12-10 16Z .. 12-22 00Z (fetched 12-22 00:21Z)
+
+## 3. Pairs of observed AAA dates (origin print -> later print)
+  fit pairs h=7 (t1 <= 2026-11-30): 75, first 2026-02-05 last t1 2026-11-26; non-overlapping Thursday pairs: 42
+  OOS pairs h=7 (t0 >= 2026-11-30, t1 <= 2026-12-21): 11
+  h=1: fit pairs 23, OOS pairs 16
+  h=2: fit pairs 31, OOS pairs 15
+  h=3: fit pairs 34, OOS pairs 14
+  h=10: fit pairs 36, OOS pairs 9
+  AAA moves: biggest 7-day rises in the fit window: [(48.1, '03-02'), (34.7, '03-05'), (28.6, '03-12'), (26.9, '04-23'), (26.8, '02-26')]
+             biggest 7-day falls in the fit window: [(-19.7, '11-10'), (-19.6, '11-06'), (-19.2, '11-05'), (-18.7, '11-12'), (-18.5, '05-28')]
+  7-day change in the fit window: mean +0.29c  sd 14.20c; up weeks 32 down weeks 43
+
+## 4. FIT (data dated <= 2026-11-30): lag profile and best parameters, h=7 pairs, n=75
+  RW (hold the origin print) RMSE 14.21c on these pairs
+
+  EB exponential, fixed margin: best L=0 {'k_up': 0.15, 'k_dn': 0.05, 'm': 0.9}  RMSE 8.45c  ratio to RW 0.595
+    RMSE ratio to RW by lag L (each lag at its own best parameters): L0:0.595 L1:0.595 L2:0.600 L3:0.610 L4:0.606 L5:0.612 L6:0.639 L7:0.649 L8:0.818 L9:0.858 L10:0.887
+    lags within 2% of the best SSE: [0, 1, 2]
+
+  EA exponential, origin margin: best L=5 {'k_up': 0.2, 'k_dn': 0.08}  RMSE 10.39c  ratio to RW 0.731
+    RMSE ratio to RW by lag L (each lag at its own best parameters): L0:1.000 L1:0.928 L2:0.840 L3:0.783 L4:0.759 L5:0.731 L6:0.743 L7:0.753 L8:0.857 L9:0.822 L10:0.877
+    lags within 2% of the best SSE: [5]
+
+  SA slew, origin margin: best L=5 {'s_up_c': 6.0, 's_dn_c': 1.5}  RMSE 10.45c  ratio to RW 0.736
+    RMSE ratio to RW by lag L (each lag at its own best parameters): L0:1.000 L1:0.957 L2:0.865 L3:0.801 L4:0.763 L5:0.736 L6:0.772 L7:0.815 L8:0.859 L9:0.823 L10:0.900
+    lags within 2% of the best SSE: [5]
+
+## 5. Blocked leave-one-month-out CV inside the fit window (h=7 pairs; refit on the other months, score the held-out month)
+  EB: CV RMSE 10.04c vs RW 14.21c  ratio 0.707  (n=75, 10 month folds)
+  EA: CV RMSE 12.16c vs RW 14.21c  ratio 0.856  (n=75, 10 month folds)
+  SA: CV RMSE 12.47c vs RW 14.21c  ratio 0.878  (n=75, 10 month folds)
+
+## 6. Is the lag stable? RMSE ratio to RW by lag, per episode (EA at the global fit-window k_up/k_dn; h=7 pairs by t0)
+  global EA parameters k_up 0.2 k_dn 0.08 (lag-profile per episode uses those speeds; L on the columns)
+   episode                      n   RW rmse  L0    L1    L2    L3    L4    L5    L6    L7    L8    L9    L10    bestL
+   Feb-Mar (spike up)          12  23.20c   1.00  0.80  0.75  0.71  0.66  0.60  0.63  0.66  0.80  0.77  0.80   L5
+   Apr-May (peak)              15  12.85c   1.00  0.94  0.73  0.57  0.67  0.69  0.69  0.79  0.90  0.73  0.92   L3
+   Jun (fall)                   6  11.01c   1.00  1.27  1.14  1.02  1.00  0.88  0.96  0.79  0.86  0.83  0.73   L10
+   Jul-Aug (rebound/plateau)   15   7.33c   1.00  1.02  0.76  0.66  0.97  1.08  0.92  1.04  1.54  1.38  1.35   L3
+   Sep (second spike)           8  10.28c   1.00  0.93  0.89  1.22  1.09  1.10  0.92  0.74  0.84  0.95  1.45   L7
+   Oct-Nov (fall)              19  14.19c   1.00  1.08  0.99  0.88  0.77  0.73  0.83  0.82  0.90  0.91  0.88   L5
+
+  best (k_up, k_dn) per episode at the global lag L=5 (EA; ratio = RMSE / RMSE of RW):
+   Feb-Mar (spike up)         k_up 1.00 k_dn 0.01  ratio 0.45  (n=12)
+   Apr-May (peak)             k_up 0.15 k_dn 0.10  ratio 0.68  (n=15)
+   Jun (fall)                 k_up 0.10 k_dn 1.00  ratio 0.37  (n=6)
+   Jul-Aug (rebound/plateau)  k_up 0.08 k_dn 0.01  ratio 0.73  (n=15)
+   Sep (second spike)         k_up 0.15 k_dn 0.01  ratio 0.89  (n=8)
+   Oct-Nov (fall)             k_up 0.01 k_dn 0.15  ratio 0.64  (n=19)
+
+## 7. Rockets and feathers: is k_up > k_dn? block bootstrap (blocks of 4 consecutive pairs, 400 resamples) and a model-free OLS
+  EA at L=5: point k_up 0.2 k_dn 0.08;  bootstrap k_up 5-50-95%: 0.12 0.20 0.30; k_dn: 0.02 0.08 0.12; P(k_up > k_dn) = 0.95; P(k_up < k_dn) = 0.02
+  (the calibration note on EIA weekly 2019-26 found k_up 0.051 / k_dn 0.022 with exponential adjustment toward NYH spot + margin)
+  OLS 7d dAAA = b_up*dW+ + b_dn*dW-  (dW = 7-day change of NYH at lag 0); Thursday pairs n=42: b_up 0.44 [0.23,0.60]  b_dn 0.15 [-0.06,0.39]  R2 0.30
+  OLS 7d dAAA = b_up*dW+ + b_dn*dW-  (dW = 7-day change of NYH at lag 3); Thursday pairs n=42: b_up 0.59 [0.42,0.75]  b_dn 0.29 [0.15,0.47]  R2 0.57
+  OLS 7d dAAA = b_up*dW+ + b_dn*dW-  (dW = 7-day change of NYH at lag 5); Thursday pairs n=42: b_up 0.47 [0.34,0.60]  b_dn 0.29 [0.09,0.44]  R2 0.50
+  OLS 7d dAAA = b_up*dW+ + b_dn*dW-  (dW = 7-day change of NYH at lag 6); Thursday pairs n=42: b_up 0.47 [0.38,0.61]  b_dn 0.29 [0.12,0.48]  R2 0.50
+  OLS 7d dAAA = b_up*dW+ + b_dn*dW-  (dW = 7-day change of NYH at lag 7); Thursday pairs n=42: b_up 0.56 [0.42,0.66]  b_dn 0.27 [0.12,0.45]  R2 0.52
+  OLS 7d dAAA = b_up*dW+ + b_dn*dW-  (dW = 7-day change of NYH at lag 9); Thursday pairs n=42: b_up 0.53 [0.33,0.72]  b_dn 0.26 [0.14,0.42]  R2 0.45
+
+## 8. OUT-OF-SAMPLE (parameters frozen from section 4): pairs with t0 >= 2026-11-30, t1 <= 2026-12-21
+  h=7: n=11  RW rmse 6.96c
+    EB (L=0, {'k_up': 0.15, 'k_dn': 0.05, 'm': 0.9}): rmse 4.40c  ratio to RW 0.632  mean error -3.61c  sign of change right 11/11
+    EA (L=5, {'k_up': 0.2, 'k_dn': 0.08}): rmse 7.51c  ratio to RW 1.079  mean error +6.64c  sign of change right 5/11
+    SA (L=5, {'s_up_c': 6.0, 's_dn_c': 1.5}): rmse 8.62c  ratio to RW 1.238  mean error +5.90c  sign of change right 6/11
+    TR half-slope trend (n=7): rmse 5.29c vs RW on the same pairs 7.27c
+  h=1: n=16  RW rmse 1.16c
+    EB (L=0, {'k_up': 0.15, 'k_dn': 0.05, 'm': 0.9}): rmse 0.91c  ratio to RW 0.786  mean error -0.64c  sign of change right 13/16
+    EA (L=5, {'k_up': 0.2, 'k_dn': 0.08}): rmse 1.26c  ratio to RW 1.086  mean error +0.95c  sign of change right 5/16
+    SA (L=5, {'s_up_c': 6.0, 's_dn_c': 1.5}): rmse 2.49c  ratio to RW 2.147  mean error +1.34c  sign of change right 5/16
+    TR half-slope trend (n=12): rmse 0.95c vs RW on the same pairs 1.08c
+  h=2: n=15  RW rmse 2.12c
+    EB (L=0, {'k_up': 0.15, 'k_dn': 0.05, 'm': 0.9}): rmse 1.64c  ratio to RW 0.772  mean error -1.24c  sign of change right 14/15
+    EA (L=5, {'k_up': 0.2, 'k_dn': 0.08}): rmse 2.06c  ratio to RW 0.968  mean error +1.71c  sign of change right 7/15
+    SA (L=5, {'s_up_c': 6.0, 's_dn_c': 1.5}): rmse 3.14c  ratio to RW 1.480  mean error +2.04c  sign of change right 7/15
+    TR half-slope trend (n=11): rmse 1.75c vs RW on the same pairs 2.08c
+  h=3: n=14  RW rmse 3.07c
+    EB (L=0, {'k_up': 0.15, 'k_dn': 0.05, 'm': 0.9}): rmse 2.41c  ratio to RW 0.786  mean error -1.89c  sign of change right 13/14
+    EA (L=5, {'k_up': 0.2, 'k_dn': 0.08}): rmse 3.38c  ratio to RW 1.101  mean error +2.82c  sign of change right 7/14
+    SA (L=5, {'s_up_c': 6.0, 's_dn_c': 1.5}): rmse 5.24c  ratio to RW 1.705  mean error +3.46c  sign of change right 7/14
+    TR half-slope trend (n=9): rmse 2.32c vs RW on the same pairs 3.03c
+
+## 9. The PASSTHROUGH-405 episode: fixed origin 12-10 (3.4631), daily path to 12-21 against the daily AAA prints
+  day     actual   RW      EB(L0)  EA(L5)  SA(L5)   405-slew(L6, 1.15c)
+  12-11  3.4514  3.4631  3.4484     3.4631     3.4631     3.4631
+  12-12  3.4339  3.4631  3.4344     3.4609     3.4481     3.4631
+  12-13  3.4228  3.4631  3.4212     3.4676     3.4941     3.4516
+  12-14  3.4171  3.4631  3.4085     3.4731     3.4951     3.4631
+  12-15  3.3967  3.4631  3.3966     3.4733     3.4801     3.4746
+  12-16  3.3793  3.4631  3.3852     3.4734     3.4741     3.4741
+  12-17  3.3662  3.4631  3.3744     3.4736     3.4741     3.4741
+  12-18  3.3597  3.4631  3.3641     3.4737     3.4741     3.4741
+  12-19  3.3491  3.4631  3.3544     3.4738     3.4741     3.4741
+  12-20  3.3424  3.4631  3.3451     3.4738     3.4741     3.4741
+  12-21  3.3403  3.4631  3.3363     3.4739     3.4741     3.4741
+  path RMSE RW        8.47c   mean error +7.59c   error at 12-21 +12.28c
+  path RMSE EB        0.48c   mean error +0.09c   error at 12-21 -0.40c
+  path RMSE EA        9.34c   mean error +8.38c   error at 12-21 +13.36c
+  path RMSE SA        9.68c   mean error +8.78c   error at 12-21 +13.38c
+  path RMSE 405 slew  9.27c   mean error +8.19c   error at 12-21 +13.38c
+  405 slew rule on the FIT window h=7 pairs (L=6, s=1.15c/day both ways, origin margin), tested by something other than itself:
+    RMSE 11.94c vs RW 14.21c  ratio 0.840;  best SA in the fit window: ratio 0.736
+
+## 10. Does December identify the lag? RMSE ratio to RW by L, OOS h=7 pairs, fit-window EA speeds (descriptive; one wholesale episode)
+  L:         0     1     2     3     4     5     6     7     8     9    10
+  ratio:  1.00  0.89  1.13  1.15  1.12  1.08  1.08  1.18  1.07  1.14  1.16
+  daily NYH/perp-proxy wholesale in the window: 12-07 2.231, 12-09 2.290, 12-10 2.269, 12-11 2.145, 12-15 2.120 (NYH); proxy 12-16 2.216, 12-17 2.258, 12-18 2.265, 12-21 2.283, 12-22 2.283 (perp - basis)
+
+## 10b. (POST-RUN additions; reported next to the pre-registered results, not instead of them)
+  (a) AR7 momentum baseline (AAA only, no wholesale): phi = 0.643 fitted on 61 fit-window pairs
+      fit window n=61: RW 13.27c  AR7  9.42c  EB  8.38c  EA  9.97c  SA 10.06c
+      OOS        n= 7: RW  7.27c  AR7  4.85c  EB  3.28c  EA  8.21c  SA  9.90c
+  (b) EB with STALE wholesale (W 30 days before the origin, refit): best {'k_up': 0.01, 'k_dn': 0.01, 'm': 1.08}  fit ratio to RW 1.058 (current-wholesale EB: 0.595)
+      OOS h=7: stale-wholesale EB 7.81c vs current-wholesale EB 4.40c vs RW 6.96c
+  (c) 405 slew as written (L=6, 1.15c/day, margin 1.214 vs NYH): fit window h=7 n=75: RMSE 12.95c vs RW 14.21c  ratio 0.912; mean error +4.61c
+  (c) 405 slew as written (L=6, 1.15c/day, margin 1.214 vs NYH): OOS h=7 n=11: RMSE 7.37c vs RW 6.96c  ratio 1.059; mean error +5.79c
+  (d) second cut-off 2026-08-31: fit pairs 47 (Feb-Aug, includes the Mar spike up, the May-Jun fall and the Jul rebound), OOS pairs 41 (Sep spike, Oct-Nov fall, Dec)
+      EB: L=0 {'k_up': 0.12, 'k_dn': 0.15, 'm': 0.94} fit ratio 0.623; OOS RMSE 15.97c vs RW 11.55c (ratio 1.383); Sep t0 8.42 vs RW 10.28 (n=8); Oct-Nov t0 18.81 vs RW 13.35 (n=23); Dec t0 13.25 vs RW 7.25 (n=10)
+      EA: L=3 {'k_up': 0.3, 'k_dn': 0.04} fit ratio 0.685; OOS RMSE 11.74c vs RW 11.55c (ratio 1.016); Sep t0 11.35 vs RW 10.28 (n=8); Oct-Nov t0 12.74 vs RW 13.35 (n=23); Dec t0 9.42 vs RW 7.25 (n=10)
+      SA: L=3 {'s_up_c': 6.0, 's_dn_c': 0.4} fit ratio 0.717; OOS RMSE 12.32c vs RW 11.55c (ratio 1.066); Sep t0 10.67 vs RW 10.28 (n=8); Oct-Nov t0 13.72 vs RW 13.35 (n=23); Dec t0 9.90 vs RW 7.25 (n=10)
+  (e) EB refit on ALL pairs through 12-21 (n=89): L=0 {'k_up': 0.15, 'k_dn': 0.04, 'm': 0.9} ratio 0.590  (pre-cutoff: L=0 {'k_up': 0.15, 'k_dn': 0.05, 'm': 0.9})
+  (f) EB at L=0: bootstrap k_up 5/50/95% 0.08/0.12/0.50; k_dn 0.04/0.05/0.06; margin 0.84/0.90/1.00; P(k_up > k_dn) = 0.97
+  (g) retail margin A(t) - W(t-6) by month (all observed dates; W after 12-15 = perp - basis):
+      02: med 0.87 [0.70,1.01] n=4  03: med 0.93 [0.68,1.17] n=9  04: med 0.94 [0.77,1.10] n=9  05: med 0.86 [0.72,0.99] n=8  06: med 0.99 [0.91,1.10] n=8  07: med 0.82 [0.61,0.98] n=9  08: med 0.91 [0.72,1.16] n=7  09: med 0.89 [0.62,1.06] n=12  10: med 1.14 [0.84,1.37] n=14  11: med 1.28 [1.10,1.44] n=21  12: med 1.20 [1.11,1.27] n=18
+  (i) P4 prior speeds k_up 0.05 / k_dn 0.022, L=6, margin 0.92 (EIA calibration, vs NYH): fit h=7: 11.59c vs RW 14.21c (ratio 0.816); OOS h=7: 3.37c vs RW 6.96c (ratio 0.484); forecasts 12-22 3.3358, 12-23 3.3323, 12-28 3.3176, 12-31 3.3102 (origin 12-21 print)
+  (i) P4 prior speeds k_up 0.05 / k_dn 0.022, L=6, margin 0.950 (P4-06 0.75 vs perp, in NYH terms): fit h=7: 11.52c vs RW 14.21c (ratio 0.811); OOS h=7: 3.67c vs RW 6.96c (ratio 0.527); forecasts 12-22 3.3365, 12-23 3.3336, 12-28 3.3219, 12-31 3.3162 (origin 12-21 print)
+  (j) base rates, fit-window 7-day AAA changes (n=75, overlapping): P(<= -4c) = 0.41, P(>= +4c) = 0.35, P(|chg| < 4c) = 0.24; Oct-Nov origins only (n=19): P(<= -4c) = 0.84
+  (h) daily cross-correlation corr(dAAA(t-1->t), dW(t-L-1->t-L)), h=1 pairs; fit window n=23, all pairs n=39 (the all-pairs column includes December, descriptive only):
+      fit: L0:+0.18 L1:-0.08 L2:+0.27 L3:+0.13 L4:+0.22 L5:-0.01 L6:+0.18 L7:+0.02 L8:-0.16 L9:-0.45 L10:+0.17
+      all: L0:+0.13 L1:+0.04 L2:+0.34 L3:+0.13 L4:+0.26 L5:+0.13 L6:+0.15 L7:-0.04 L8:-0.09 L9:-0.29 L10:+0.08
+
+## 11. Frozen-rule forecasts from the 12-21 print (3.3403) and the live ladder
+  latest frame data/snaps/2026-12-22/0629.json.gz  2026-12-22 06:29:14Z
+  K:KXAAAGASW-26DEC28: 0.5-crossing 3.3633 (latest frame)
+  K:KXAAAGASM-26DEC31: 0.5-crossing 3.3693 (latest frame)
+  D-22 anchor (last frame in which the 12-22 daily ladder is quoted): 22/0457.json.gz  crossing 3.3524 = +1.21c vs the 12-21 print
+  origin = 12-21 print 3.3403; wholesale known to 12-15 (NYH) then perp - basis 0.200 to 12-22 00Z (= the 12-21 close); no later wholesale is used
+  EB L=0 {'k_up': 0.15, 'k_dn': 0.05, 'm': 0.9}: 12-22 3.3324 (-0.8c)  12-23 3.3250 (-1.5c)  12-28 3.2929 (-4.7c)  12-31 3.2773 (-6.3c)
+  EA L=5 {'k_up': 0.2, 'k_dn': 0.08}: 12-22 3.3488 (+0.9c)  12-23 3.3569 (+1.7c)  12-28 3.3878 (+4.7c)  12-31 3.3976 (+5.7c)
+  SA L=5 {'s_up_c': 6.0, 's_dn_c': 1.5}: 12-22 3.3828 (+4.2c)  12-23 3.3894 (+4.9c)  12-28 3.4079 (+6.8c)  12-31 3.4079 (+6.8c)
+  RW: 3.3403 everywhere;   ladder: D22 3.3524, W28 3.3633, M31 3.3693
+  EB fixed-margin target now: W(12-21 close, NYH-equiv) 2.283 + m 0.9 = 3.183; AAA 3.3403; gap -15.7c; observed margin vs W(12-21) 1.057
+  sensitivity of the EB 12-28 forecast (rows margin vs NYH-equivalent, columns k_dn; k_up fixed at the fit):
+       m \ k_dn    0.02   0.03   0.05   0.08   0.12
+        0.90       3.320  3.310  3.293  3.271  3.247
+        1.00       3.333  3.329  3.323  3.315  3.307
+        1.10       3.369  3.369  3.369  3.369  3.369
+        1.20       3.437  3.437  3.437  3.437  3.437
+        1.30       3.505  3.505  3.505  3.505  3.505
+  margin vs NYH-equivalent wholesale at which EB reproduces the W-28 ladder centre 3.3633 (k fixed at the fit): 1.091  (fit-window m 0.9; in perp terms 0.891; P4's implied-margin note read 0.93 vs the perp)
+  same for the D-22 anchor 3.3524 (+1.2c vs the 12-21 print): m = 1.138
+
+## 12. Edge net of fees on the W-28 ladder (latest frame), EB only (the one rule that passed its pre-registered tests)
+  EB h=7 error scales: leave-one-month-out CV RMSE 10.04c, December OOS RMSE 4.40c; ladder-implied sd at W-28 3.07c (slope 13.0/$)
+  EB 12-28 centre 3.2929 vs ladder 3.3633: -7.04c = -2.3 ladder-sd's;  precision weight w = 0.085 -> S1 centre 3.3573 sd 2.93c
+  scenarios (centre, sd): S1 precision-weighted (conservative): 3.3573, 2.93c; S2 EB right (sd = Dec OOS rmse): 3.2929, 4.40c; S3 ladder right: 3.3633, 3.07c
+   K     yes bid/ask  (sizes)         fair P(YES) S1 / S2 / S3        NET c/contract after taker fee: buy-NO S1 / S2 / S3        buy-YES S1 / S2 / S3
+   3.30  0.96/0.97 (1023.0,3020.0)  0.975 / 0.436 / 0.980      NO  -1.73 / +52.11 /  -2.32          YES  +0.25 / -53.59 /  +0.84
+   3.32  0.89/0.90 (1000.0,2000.0)  0.898 / 0.269 / 0.921      NO  -1.50 / +61.38 /  -3.79          YES  -0.82 / -63.70 /  +1.47
+   3.34  0.73/0.74 (1044.0,1037.0)  0.722 / 0.142 / 0.776      NO  -0.61 / +57.37 /  -6.01          YES  -3.12 / -61.10 /  +2.28
+   3.36  0.54/0.55 (3045.0,46.48)  0.463 / 0.064 / 0.543      NO  +5.92 / +45.88 /  -2.05          YES -10.40 / -50.36 /  -2.43
+   3.38  0.28/0.29 (3020.0,1901.6)  0.220 / 0.024 / 0.293      NO  +4.62 / +24.18 /  -2.76          YES  -8.49 / -28.05 /  -1.11
+   3.40  0.15/0.16 (1009.0,2964.0)  0.073 / 0.008 / 0.116      NO  +6.82 / +13.35 /  +2.50          YES  -9.67 / -16.20 /  -5.35
+   3.42  0.06/0.07 (3025.0,1057.0)  0.016 / 0.002 / 0.032      NO  +3.97 /  +5.41 /  +2.36          YES  -5.83 /  -7.27 /  -4.22
+   3.44  0.03/0.04 (4085.0,2000.0)  0.002 / 0.000 / 0.006      NO  +2.55 /  +2.75 /  +2.17          YES  -4.03 /  -4.23 /  -3.65
+  taker fee per contract at 100 lots, rounded up: p=0.5: 1.75c, p=0.35: 1.60c, p=0.25: 1.32c, p=0.15: 0.90c, p=0.07: 0.46c
+  break-even probability that EB (S2) is right and the ladder (S3) is wrong, per rung and side: q* = -EV3 / (EV2 - EV3)
+     3.30 NO: EV if EB right +52.11c, EV if ladder right -2.32c -> q* = 0.04
+     3.32 NO: EV if EB right +61.38c, EV if ladder right -3.79c -> q* = 0.06
+     3.34 NO: EV if EB right +57.37c, EV if ladder right -6.01c -> q* = 0.09
+     3.36 NO: EV if EB right +45.88c, EV if ladder right -2.05c -> q* = 0.04
+     3.38 NO: EV if EB right +24.18c, EV if ladder right -2.76c -> q* = 0.10
+  S4 = the PASSTHROUGH-405 slew path (centre 3.4229, sd = December OOS rmse). EV per contract (cents) of buying NO on one rung, mixing S2 (EB right), S3 (ladder right), S4 (405 right):
+   K     NO ask  EV|S2   EV|S3   EV|S4   | mixture q=(EB, ladder, S): (0.25,0.55,0.20)   (0.10,0.80,0.10)   (0.05,0.90,0.05)
+   3.30  0.04   +52.11   -2.32   -4.01  |                      +10.95           +2.96           +0.32
+   3.32  0.11   +61.38   -3.79  -10.72  |                      +11.12           +2.04           -0.87
+   3.34  0.27   +57.37   -6.01  -25.39  |                       +5.96           -1.61           -3.81
+   3.36  0.46   +45.88   -2.05  -40.08  |                       +2.33           -1.06           -1.55
+   3.38  0.72   +24.18   -2.76  -56.93  |                       -6.86           -5.48           -4.12
+   3.40  0.85   +13.35   +2.50  -55.75  |                       -6.44           -2.24           +0.13
+   3.42  0.94    +5.41   +2.36  -47.03  |                       -6.75           -2.27           +0.05
+   3.44  0.97    +2.75   +2.17  -32.10  |                       -4.54           -1.20           +0.48
+  (the mixture weights are judgement, not measured: no data in the ledger can assign them; they are shown only to make the sign dependence explicit)
+
+## 13. Independent observations and minimum detectable edge
+  fit window: 75 overlapping 7-day pairs, 42 non-overlapping Thursday pairs, about 5-6 wholesale episodes (Mar up, May-Jun down, Jul up, Sep up, Oct-Nov down)
+  OOS window: one wholesale episode (12-10..12-21); 11 overlapping 7-day pairs from origins 11-30..12-14 are ONE cluster (non-overlapping 7-day pairs after 11-30: 2)
+  weekly centre-error sd 10.04c (EB CV rmse): 2-SE detectable bias with k independent weeklies (k=4, 8, 13, 26): 10.0c, 7.1c, 5.6c, 3.9c; break-even bias = (fee 1.75c + half spread 0.5c)/11c-per-cent = 0.20c
+  weekly centre-error sd 4.40c (EB Dec OOS rmse): 2-SE detectable bias with k independent weeklies (k=4, 8, 13, 26): 4.4c, 3.1c, 2.4c, 1.7c; break-even bias = (fee 1.75c + half spread 0.5c)/11c-per-cent = 0.20c
+  weekly centre-error sd 3.07c (ladder sd): 2-SE detectable bias with k independent weeklies (k=4, 8, 13, 26): 3.1c, 2.2c, 1.7c, 1.2c; break-even bias = (fee 1.75c + half spread 0.5c)/11c-per-cent = 0.20c
+  scored head-to-head (EB vs ladder centre vs RW) on k Monday weeklies: EB-vs-ladder disagreement is 7.0c; a sign test of 'EB closer than the ladder' needs k >= 5 wins out of 5 for p = 0.031 (4 of 4: p = 0.0625)
