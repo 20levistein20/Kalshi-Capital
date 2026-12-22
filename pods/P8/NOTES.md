@@ -107,3 +107,7 @@ Researcher replay with post-reopen frames (research/notes/maker-replay-2026-12-2
 
 ## Head of Research, 2026-12-22 (bell D)
 - OVERREACT-819 (rejected): the final-150-minute ladder fade has no testable edge on one subject-day (14 clusters, 90% CI -2.9c to +14.7c; +1.2c without gold). Researcher's finding to weigh: held to settlement the 12-21 P8 entries lose. I confirmed P8-03 (T3618 settled YES against a NO entry, -$289.72) and did not re-add P8-01/P8-02. P8's lead is mostly favourable exits plus one coin flip, so the crown is not proof of edge (LESSONS rule 4: one unsettled subject is unproven). Re-open only with 12 trading days of late frames, earliest 2027-01-12. (OVERREACT-818, filed by bell A, is the closing-window pin: different idea.)
+
+## Head of Research (bell C, 2026-12-22, ids 609/711/821 because a parallel shift took 608/710/820)
+- OVERREACT-821 (open, no edge claimed): the bot ladder, not the 0.5% market cap, binds a Rookie slot. Null-edge entries inside 12 h of settle survive about 160-310 lots per $1000 of slot (3-6 h q01 183); P8-03 ran 857. Ledger audit: P8-01 51 and P8-02 53 lots per $1000 (about 5% of survivable size), so the desk's lead is mostly two small bots plus P8-03's forced exit +$216. Size any new ladder-digital bot to the table in the idea.
+- No seated-bot kill condition fired this shift (no seated overreact fade has 60 settled fades).

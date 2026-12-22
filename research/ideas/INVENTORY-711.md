@@ -1,0 +1,69 @@
+---
+id: INVENTORY-711
+title: KXMARCELLUSGAS-27MAR31 (EIA STEO Marcellus dry gas, 2026 total) prices a 0.13 Tcf sd for a number whose own revision record bounds it near 0.08 - sell the 10.00 wing (NO 0.96), buy the 9.50 wing (YES 0.97), do not touch 9.75; one subject, tail carry, scored by the Feb-2027 STEO first print
+family: inventory
+desk: P7
+mandate: P7
+author: researcher (inventory direction, Head of Research subagent)
+status: open
+claimed_by: null
+created: 2026-12-22
+---
+
+## Hypothesis
+**One subject (the 2026 Marcellus total), one settlement, several rungs on the same outcome (n_eff = 1). A low-capacity tail carry, not a repeatable strategy.** KXMARCELLUSGAS ("Will dry natural gas production from the Marcellus formation for 2026 be above X Tcf?", X = 9.25 / 9.50 / 9.75 / 10.00 / 10.25) settles on EIA's STEO Marcellus-formation dry-gas series, "monthly average production rates ... converted into monthly volumes using the number of calendar days ... summed across January-December 2026" (rules_secondary, connector 2026-12-22T08:55Z). The Dec-2026 STEO already prints 1Q26 26.4, 2Q26 26.6 and 3Q26 27.0 Bcf/d, which is **7.281 Tcf of the year (7,280.6 Bcf)**; only the Q4 rate and revisions are open. The ladder's mids (.985 / .965 / .605 / .045 / .015 for 9.25 ... 10.25) fit a normal with centre **9.784 and sd 0.127 Tcf**. The centre is fine (my model's is 9.768). The width is the claim: Q4 first prints land within about 1% of Q3 (three observations: +0.74%, +0.38%, -0.75%, sd 0.78%), and the largest vintage-to-vintage move in the 2025 annual average was 0.2 Bcf/d (0.073 Tcf). Combined sd 0.077 Tcf (Q4 0.025, revisions 0.073). At that width **10.00 needs Q4 = 29.56 Bcf/d, +9.5% on Q3 (z = 3.0), and 9.50 needs only 24.12 Bcf/d, -10.7% on Q3**. Claim: P(YES 10.00) is 0.1-0.7% against the book's 4-5c, and P(YES 9.50) is 99.6-99.97% against 96-97c. Falsifiable by the Feb-2027 STEO (it should contain 4Q26): predicted 2026 total **9.77 Tcf, inside 9.62-9.92**.
+
+## Mechanism (why the edge exists and who is on the other side)
+Who pays: buyers of the round-number lottery YES ("record output", 10 Tcf; 10.00 open interest 8,575, lifetime volume 48,625 contracts) and sellers of the 9.50 YES who do not want to hold a 97c contract for 3.5 months (9.50: ask .97 x25,317). Nobody on a ladder like this is modelling EIA's vintage history: Table 10b is a quarterly historical table fed by "Enverus state administrative data", with no EIA forecast for the open quarter (Q4-2026 and the 2026 annual cell are blank in the Dec-2026 table), so the open question is small and countable. The market's 0.127 sd is equivalent to a Q4 or revision miss of about +-0.35 Bcf/d on the annual average; the observed annual step was 0.2. Why it persists: the wings are priced like any longshot ladder (4-5c for "could it be 10.0?") and capital is tied until April. This is the same structural family as INVENTORY-709 (nine of twelve months published), but for a different market and with its own measured revision record; it is not a new kind of edge.
+Honest limit: the 9.75 rung (YES .60 / .61) is a coin flip that depends on the sign of Q4/Q3 against 0.994 (needed ratio) and the model gives 0.59-0.62 against a 0.605 mid: **no edge there, do not trade it** (taker fee 1.67c per contract eats it).
+
+## Markets and data
+- Kalshi: `KXMARCELLUSGAS-27MAR31-T9.25 / T9.50 / T9.75 / T10.00 / T10.25`; fee class `quadratic`, m 1.0 (`data/cache/kalshi_series.json`: `{'c': 'Economics', 'f': 'quadratic', 'm': 1.0}`; whether a maker fee applies to this series was not verified, so the arithmetic below is taker). Close 2027-03-31T15:29Z, expected expiration 2027-04-07. Books (connector `get_market`, 2026-12-22T08:55-08:58Z): 9.25 YES .98 / .99 (ask size 241,150); 9.50 .96 / .97 (4,521 / 25,317); 9.75 .60 / .61 (2,934 / 4,204); **10.00 YES .04 x15,877 / .05 x9,310; NO ask therefore .96 x15,877**; 10.25 .01 x69,250 / .02 x13,237. OI: 9.25 6,251; 9.50 1,493; 9.75 5,566; 10.00 8,575; 10.25 8,650.
+- **The engine records none of it**: no file under `data/` contains KXMARCELLUSGAS (grep) and no config, strategy, pod or engine file mentions it; only the series fee cache does. Engineering request (same as INVENTORY-709): record every two-sided rung of annual EIA production ladders regardless of vol24. A bot would not need snapshots: it can be a hold-to-settlement order placed by tickers.
+- Data (keyless, opened): EIA STEO Table 10b Marcellus row in four vintages (Dec-25, Feb-26, Apr-26, Dec-26 full PDFs), Dec-2026 `steo_full.pdf` Table 5a Appalachia row (not used for the number; it is a geographic region, 37.5 Bcf/d, not the formation). Script and output: `research/notes/inventory-710-marcellus-ok-2026-12-22.py` / `.out.txt` (run `python3 -I`, stdlib, no network).
+- Clock: slow (nothing intraday; four dated checks: Jan-2027 STEO, Feb-2027 STEO, settlement).
+
+## Expected edge net of fees and spread, and capacity
+Inputs: Q1-Q3 = 26.4x90 + 26.6x91 + 27.0x92 = 2,376 + 2,420.6 + 2,484 = **7,280.6 Bcf**. Check on the table's year-column reading: 2025 quarters in the same vintage 27.0/27.3/26.7/26.5 weight to 26.87 Bcf/d, matching the printed annual 26.9. Model: Q4 = 27.0 x (1 + 0.0012) = 27.03 Bcf/d, total centre **9.768 Tcf**; sd = sqrt(0.025^2 + 0.073^2) = **0.077 Tcf** (Q4 growth sd inflated to 1.0% from the observed 0.78%; revision sd 0.2 Bcf/d x 365 = 0.073 Tcf).
+
+| Position | Price (touch) | Taker fee, 100 lots: ceil(0.07 x 100 x P x (1-P)) | Fair, normal sd .077 / t4 same sd / ladder-width sd .13 | Net edge per contract |
+|---|---|---|---|---|
+| NO 10.00 (sell the right wing) | 0.96 | 0.07 x 100 x .96 x .04 = $0.269, charged **$0.27** (0.27c per contract) | NO .9987 / .9935 / .963 | **+3.87c / +3.35c / about 0** (break-even fair .9627) |
+| YES 9.50 | 0.97 | 0.07 x 100 x .97 x .03 = $0.204, charged $0.21 | .9997 / .9960 / .980 | **+2.97c / +2.60c / +0.7c** |
+| NO 10.25 | 0.99 | $0.07 | 1.0000 / .9995 | +1.0c (not worth the line) |
+| YES 9.25 | 0.99 | $0.07 | 1.0000 / .9997 | +1.0c (not worth the line) |
+| YES 9.75 | 0.61 | 0.07 x 100 x .61 x .39 = $1.665, charged $1.67 | .590 / .618 / .554 | -2.0c / +0.8c: **no trade** |
+
+The edge is exactly the difference between the market's width and mine: at the market's own width (0.13) every row is about 0 or negative net of fee, so the idea stands or falls with sd <= 0.10.
+Capacity and dollars: worst-case loss cap 0.5% of $100k = $500 per market: 520 NO 10.00 at 0.96 (3.35c each = **$17.4** expected, normal $20) and 515 YES 9.50 at 0.97 (2.6c = **$13.4**); about **$31 expected for the pair** over about 100 days, each leg returning 2.7-4.0% on capital. Book depth is not binding (15,877 on 10.00 NO, 25,317 on 9.50 YES). This is a rounding error against a $100k desk; it is worth doing only because it is nearly free of model risk and is a scored, dated falsification of the "wide ladder" reading. Mark-to-market: the long is marked at the best bid, so a NO bought at .96 is carried at .95 (YES ask .05): a 1c immediate mark that is not a loss at settlement; the rule is to hold, not to exit (exit costs the full touch plus fee).
+Control: Oklahoma KXOKOIL-27FEB26-T147.89 (annual 2026 > 147,890 kb) is **not a candidate**: Jan-Sep 2026 = 106,391 kb (third-party table of EIA kb/d, 380 ... 393), so Q4 would need 451 kb/d, +14.8% on September and +13.9% on the best month; a flat Q4 ends 3.6% under K and a 3.75% uniform upward revision is needed, against about +0.3% between the threshold and the 2025 printed 404 kb/d. NO .98 pays at most +1.76c (fee 0.14c) = 1.8% in 73 days, and the data came from a third-party mirror. Not proposed.
+
+## Kill condition (pre-declared)
+1. **Gate before any order (Jan-2027 STEO, about 2027-01-12, date not verified):** skip or exit if the Q1-Q3 2026 sum has moved by more than 0.10 Tcf from 7.281 (a revision as large as the one that already happened between Feb-26 and Apr-26) or the Marcellus row is blank/removed (then NO 10.00 still wins on "not reported", but YES 9.50 would lose or void: close that leg).
+2. **Scoring (Feb-2027 STEO, first print with 4Q26; Feb-2026's was completed 2026-02-05 and already held 4Q25 = 27.1):** compute T = sum(quarter x days). The model is rejected, the idea set to `killed`, and no further wing-selling on annual EIA ladders is allowed if T < 9.62 or T > 9.92 (+-2 sd) or Q4-26 < 25.9 or > 28.2 Bcf/d. Inside the band the model is not proven (one observation), only not refuted.
+3. Never size above the 0.5% worst-case line; no averaging in; no trade on 9.75.
+4. Settlement result is one outcome: it cannot justify a repeat on any other ladder without a new measured revision record.
+
+## Risks and failure modes
+- **Vintage risk is the whole risk.** 2025 quarters across four STEO vintages: Q3-25 26.9 / 27.0 / 26.2 / 26.7 (Dec-25, Feb-26, Apr-26, Dec-26), Q4-25 27.1 / 27.0 / 26.5, annual 26.9 / 26.7 / 26.9. A re-benchmark in the April STEO (completed 2026-04-06; the 2027 equivalent is about the contract's April 7 expiration) moved one quarter 0.8 Bcf/d (0.074 Tcf). Which STEO EIA's "reports" means is not defined in the rules; if it is April, the revision sd could be larger than 0.073. The 10.00 wing still needs +0.22 Tcf (3x the largest annual step).
+- n for the revision sd is 4 vintages of one series; Q4/Q3 has 3 observations. The sd 0.077 is an estimate, not a measurement; the t4 column and the ladder-width column show the edge shrinking to about 0 as the width approaches 0.13.
+- Third-party scan pages quoted an Oct-2026 vintage (26.4 / 26.9 / 27.1, 7,317 Bcf) that I did not use; the Dec table's 2Q26 26.6 vs 26.9 shows a -0.3 revision in two months, the kind of move the sd allows for.
+- The STEO PDF was read through the fetch tool's text extraction (stored copies, column years inferred from the layout and checked against the printed 2025 annual); quarterly row only, the monthly data browser series that the rules actually name was not opened (EIA data-browser and Table 10b PDF URLs were refused).
+- Taker-only arithmetic; maker fee status of this series unverified (LESSONS: do not rely on a flag you did not read).
+- LESSONS it could repeat: a "booked edge" that is just a stale input (here the input is a number EIA already printed, which is the point, but it is the Dec vintage); a kill test the fund cannot reach (the Feb-2027 first print is a dated public number, reachable, but after the 30-day graduation window: this is research evidence, not a ladder score); one subject counted as a sample.
+- Recorder blind spot: ledger holds no frames, so nothing here is scored by the engine except settlement.
+
+## Sources (each opened by the author; the reviewer opens them again)
+- Kalshi connector `get_market` KXMARCELLUSGAS-27MAR31-T9.75 / T9.50 / T10.00 / T9.25 / T10.25 (2026-12-22T08:55-08:58Z) and `get_market_orderbook` T10.00: rules text and the books quoted above (10.00: YES bids .04 x15,876.92, .03 x400, .02 x250, .01 x1,504; NO bids .95 x9,310.01).
+- [EIA STEO full PDF, December 2026](https://www.eia.gov/outlooks/steo/pdf/steo_full.pdf) (stored copy retrieved 2026-12-21 14:30 UTC; fetched in three 100,000-character windows) - Table 10b Marcellus row: 2025 Q1-Q4 27.0, 27.3, 26.7, 26.5 (annual 26.9); 2026 Q1-Q3 26.4, 26.6, 27.0, Q4 and annual blank; footnote (a) "based on geologic formations, not geographic regions"; source line "Latest data available from Enverus state administrative data". Table 5a Appalachia row (geographic): 2026 quarters 36.9, 37.4, 37.5, 37.6.
+- [EIA STEO December 2025 archive](https://www.eia.gov/outlooks/steo/archives/dec25.pdf) (completed 2025-12-04) - Marcellus row 2024 Q1-Q4 26.8, 25.8, 26.2, 26.3 (annual 26.3); 2025 Q1-Q3 26.7, 26.9, 26.9, Q4 blank.
+- [EIA STEO February 2026 archive](https://www.eia.gov/outlooks/steo/archives/Feb26.pdf) (completed 2026-02-05) - 2025 Q1-Q4 26.7, 26.9, 27.0, 27.1, annual 26.9; 2026 blank.
+- [EIA STEO April 2026 archive](https://www.eia.gov/outlooks/steo/archives/apr26.pdf) (completed 2026-04-06) - 2025 Q1-Q4 26.7, 26.9, 26.2, 27.0, annual 26.7; 1Q26 26.6.
+- [Forecasting Agent scan of the 10.00 rung](https://forecast.agenticlearning.ai/scans/v2/4515) - third-party; used only to see that the Oct-2026 vintage was quoted as 26.4 / 26.9 / 27.1 (unconfirmed, not relied on).
+- [Kalshi market page](https://kalshi.com/markets/kxmarcellusgas/marcellus-natural-gas-production/kxmarcellusgas-27mar31) (stored copy 2026-12-03 06:52 UTC) - 9.75 rung then priced 86%, 10.00 at 6%: the ladder moved to .605 / .045 after the Dec STEO revised 2Q26 down.
+- [US Oil Gauge, Oklahoma](https://usoilgauge.com/oil-production/oklahoma) - third-party table citing EIA: 2025 404 kb/d; 2026 Jan-Sep 380, 396, 396, 384, 386, 392, 394, 387, 393 kb/d (control only).
+- Kalshi connector `get_market` KXOKOIL-27FEB26-T147.89 (2026-12-22T08:50Z): YES .02 x33,180 / .03 x11,440; rules "threshold fixed ... will not change if EIA subsequently revises its 2025 figure".
+- Not opened / blocked: EIA STEO Table 10b PDF, data browser, Mar-2026 archive, Dec-2024 and Feb-2025 archives (permission not answered); Kalshi `get_event_odds` for the event (HTTP 429, not retried); EIA's release calendar for Jan and Feb 2027 STEOs.
+
+## Review (source check, 2026-12-22)
+VERIFIED WITH CORRECTIONS. I opened the EIA STEO full PDF (stored copy 2026-12-21): Table 10b Marcellus row reads 1Q26 26.4, 2Q26 26.6, 3Q26 27.0 Bcf/d, as cited. Not re-opened by me: the Dec-25, Feb-26 and Apr-26 archive PDFs, the Kalshi market page, the third-party scan and the US Oil Gauge mirror (the revision record rests on four vintages and the Q4/Q3 record on three points, as the author states; treat as thin). Which STEO vintage Kalshi's rules name is unresolved; read the rules before any probe. Maker-fee status of KXMARCELLUSGAS is unverified (predictreport.io says most series charge makers nothing, about 100 charge 0.0175). Stays `open` as a one-subject tail carry, no strategy claimed.
