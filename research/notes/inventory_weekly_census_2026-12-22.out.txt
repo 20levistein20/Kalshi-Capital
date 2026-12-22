@@ -1,0 +1,99 @@
+== 0. integrity: level differences vs the page's own change column ==
+[2023] rows 52, level-vs-change mismatches 0
+[2024] rows 52, level-vs-change mismatches 0
+  [2025] level diff -19 != page change -9 at 06/06
+[2025] rows 53, level-vs-change mismatches 1
+series built from the change column: start 618 end 422 (page level for 12/30/2025 is 412; the -10 offset is the 05/30-06/06 typo)
+
+== 1. weekly (print-to-print) changes, 2023-01-06..2025-12-30: n = 156
+mean -1.256  sd 4.124  median -1.0  |chg|<=2: 0.54
+lag-1 autocorrelation of weekly changes +0.031 (se about 0.080)
+  2023: n 51 mean -2.31 sd 4.73
+  2024: n 51 mean -0.35 sd 2.96
+  2025: n 52 mean -1.15 sd 4.30
+
+2026 consecutive-week changes opened (Aug 14..Dec 18, excl. the Oct 9->Nov 6 gap): n = 15  mean +1.40  sd 2.80
+   the same window's net: 455 (Aug 14) -> 476 (Dec 18) = +21 in 18 prints = +1.17/print
+
+== 2. two-print changes (overlapping windows), n = 155: mean -2.58 sd 5.91 (sqrt(2)*weekly sd = 5.83)
+empirical P(two-print change >= k):  k=+4 0.155   k=+14 0.000   k=-6 0.748   k=-16 0.994
+
+== 3. forward 2-print change on trailing k-print change, 2023-2025 (overlapping windows, so se is optimistic)
+  k= 4: n 151  fwd2 = -1.62 + +0.157 * trail4   se(b) 0.053  t +2.98  corr +0.24  resid sd 5.70
+  k= 6: n 149  fwd2 = -1.28 + +0.154 * trail6   se(b) 0.039  t +3.99  corr +0.31  resid sd 5.53
+  k= 8: n 147  fwd2 = -1.39 + +0.092 * trail8   se(b) 0.031  t +2.93  corr +0.24  resid sd 5.57
+  k=10: n 145  fwd2 = -1.38 + +0.077 * trail10   se(b) 0.027  t +2.83  corr +0.23  resid sd 5.60
+  k=13: n 142  fwd2 = -1.49 + +0.055 * trail13   se(b) 0.023  t +2.34  corr +0.19  resid sd 5.69
+  (a 2-print forward change on an overlapping trailing change: |t| below about 2.5 is not evidence of momentum)
+
+  year hold-out, k=8 (fit on the other two years' rows, test on the held-out year; compares RMSE of M1 vs M0 random walk):
+    hold out 2023: n 44  fit a -1.01 b +0.089   RMSE M0 (no change) 7.48   M1 (momentum) 6.42   M1 better: True
+    hold out 2024: n 52  fit a -2.03 b +0.082   RMSE M0 (no change) 4.34   M1 (momentum) 4.58   M1 better: False
+    hold out 2025: n 51  fit a -1.35 b +0.087   RMSE M0 (no change) 6.45   M1 (momentum) 5.80   M1 better: True
+
+  2026 out-of-sample: the opened 2026 prints are Aug 14..Dec 18 with a 4-week hole (Oct 16-30); k=6 windows that fit entirely inside the opened data: not enough for a test, so M1 is NOT validated on 2026.
+
+== 4. live ladder (connector 2026-12-22T07:29:38Z) mids: {460: 0.975, 470: 0.94, 480: 0.265, 490: 0.025, 500: 0.015}
+implied normal (470/480 mids): centre 476.62  sd 4.58  -> implied P(>=490) 0.002 (quoted mid 0.025), P(>=460) 1.000 (quoted 0.975)
+last print 476 (week to 12/18): implied drift over the remaining two prints = +0.62 rigs
+
+== 5. fair P(final 2026 print >= K) under each pre-declared model (final = 476 + change over two prints: 12/23 and the last 2026 print)
+  M0 random walk (drift 0, empirical noise 2023-25)       P>=460 0.994  P>=470 0.819  P>=480 0.277  P>=490 0.000  P>=500 0.000
+  M0b raw 2023-25 two-print changes                       P>=460 0.994  P>=470 0.748  P>=480 0.155  P>=490 0.000  P>=500 0.000
+  M2 recent drift +1.17/print, same noise                 P>=460 1.000  P>=470 0.903  P>=480 0.406  P>=490 0.000  P>=500 0.000
+  ladder mid:                                                  P>=460 0.975  P>=470 0.940  P>=480 0.265  P>=490 0.025  P>=500 0.015
+
+== 6. edge at the touch, per contract, net of taker fee (fee = ceil(0.07*C*P*(1-P)) on a 100-lot, in cents/contract)
+  K=470 M0 fair 0.819  buy YES @0.97 (size 200) edge -15.3c   buy NO @0.09 (size 200) edge +8.5c
+  K=470 M0 fair 0.748  buy YES @0.97 (size 200) edge -22.4c   buy NO @0.09 (size 200) edge +15.6c
+  K=470 M2 fair 0.903  buy YES @0.97 (size 200) edge -6.9c   buy NO @0.09 (size 200) edge +0.1c
+       spread 6c, fee at ask 0.21c, break-even fair to buy YES 0.972, to buy NO below 0.904
+  K=480 M0 fair 0.277  buy YES @0.28 (size 300) edge -1.7c   buy NO @0.75 (size 5) edge -4.1c
+  K=480 M0 fair 0.155  buy YES @0.28 (size 300) edge -13.9c   buy NO @0.75 (size 5) edge +8.2c
+  K=480 M2 fair 0.406  buy YES @0.28 (size 300) edge +11.2c   buy NO @0.75 (size 5) edge -17.0c
+       spread 3c, fee at ask 1.42c, break-even fair to buy YES 0.294, to buy NO below 0.237
+  K=490 M0 fair 0.000  buy YES @0.03 (size 200) edge -3.2c   buy NO @0.98 (size 302) edge +1.9c
+  K=490 M0 fair 0.000  buy YES @0.03 (size 200) edge -3.2c   buy NO @0.98 (size 302) edge +1.9c
+  K=490 M2 fair 0.000  buy YES @0.03 (size 200) edge -3.2c   buy NO @0.98 (size 302) edge +1.9c
+       spread 1c, fee at ask 0.21c, break-even fair to buy YES 0.032, to buy NO below 0.019
+
+== 7. PRE-REGISTERED (fitted on prints <= 2026-12-18; nothing after) ==
+12/23 print (oil rigs): M0 forecast 476 (change 0); M2 forecast 477 (change +1.2); 80% interval of the change from the empirical 1-print distribution: -7 to 4 -> 469 to 480
+final 2026 print (12/30 or 12/31): M0 median 476, M2 median 478; ladder-implied median 476.6
+
+== 8. grid: fair P(final>=K) by noise regime and drift over the two remaining prints (final = 476 + drift + noise)
+noise A pooled 2023-25 two-print sd 5.91 (n 155);  noise B 2024 only sd 4.35 (n 50);  2026 consecutive weekly sd 2.80 -> two-print about 3.96;  ladder-implied sd 4.58
+momentum through the origin: b6 0.204 -> drift at trail6=+13: +2.65;  b4 0.237 -> drift at trail4=+7: +1.66
+  drift 0                      noise A: P>=470 0.819  P>=480 0.277  P>=490 0.000
+  drift 0                      noise B: P>=470 0.880  P>=480 0.180  P>=490 0.000
+  drift momentum k=6 (b6*13)   noise A: P>=470 0.903  P>=480 0.477  P>=490 0.006
+  drift momentum k=6 (b6*13)   noise B: P>=470 0.960  P>=480 0.380  P>=490 0.000
+  drift momentum k=4 (b4*7)    noise A: P>=470 0.903  P>=480 0.406  P>=490 0.000
+  drift momentum k=4 (b4*7)    noise B: P>=470 0.920  P>=480 0.280  P>=490 0.000
+  drift recent trend 2*1.17    noise A: P>=470 0.903  P>=480 0.406  P>=490 0.000
+  drift recent trend 2*1.17    noise B: P>=470 0.960  P>=480 0.380  P>=490 0.000
+  ladder mid                                : P>=470 0.940  P>=480 0.265  P>=490 0.025
+  no-trade band at the touch for K=480 (fair must be outside): buy YES needs > 0.294, buy NO needs < 0.237
+
+== 9. conditional fair P(final>=480) once the 12/23 print X is known (one more print; weekly noise de-meaned, drift 0 / +1.17)
+  X     2024-noise d0   2024-noise d+1.17   2026-noise d0   2026-noise d+1.17
+  472   0.000           0.000               0.000           0.000
+  473   0.000           0.039               0.000           0.000
+  474   0.039           0.118               0.000           0.000
+  475   0.118           0.118               0.000           0.133
+  476   0.118           0.157               0.133           0.133
+  477   0.157           0.216               0.133           0.200
+  478   0.216           0.294               0.200           0.267
+  479   0.294           0.529               0.267           0.467
+  480   0.529           0.647               0.467           0.733
+  481   0.647           0.804               0.733           0.867
+  482   0.804           0.863               0.867           0.867
+  483   0.863           0.922               0.867           0.867
+  484   0.922           0.961               0.867           0.933
+
+== 10. PRE-REGISTERED scoring sheet (written 2026-12-22 before the 12/23 print) ==
+calm weekly changes n 66 (2024 + opened 2026): 10th pct -4, median +0, 90th pct +5, mean +0.05, sd 3.02
+12/23 print oil rigs: point forecast 477 (one-print drift +1.2); comparator M0 476; 80% interval 472..481
+score at 12/23: |print-477| vs |print-476| (one observation, no verdict); the result goes in the INVENTORY-706 log, not into any kill test
+final 2026 print (12/30 or 12/31): point 478 (two prints), M0 476; ladder-implied median 476.6
+tomorrow's mechanical check: P(final>=480 | X23) from section 9 vs the live 480 ask/bid after the print (connector get_market, not the ledger: the 480 rung left the recorder 12-20 22:29Z at vol24 0)

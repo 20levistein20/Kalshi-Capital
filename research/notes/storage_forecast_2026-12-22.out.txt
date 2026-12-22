@@ -1,0 +1,112 @@
+=== 0. Data: weekly stocks 2014-01-03 .. 2026-12-11 (n=676 weeks); net changes for 675 weeks
+
+=== A. Naive baselines vs actual, heating-season weeks (Nov-Mar), 2019-2026 (needs 5y of history => from 2019)
+n weeks = 166; actual weekly change: rms 124.4 Bcf, mean |.| 96.8
+N1 same week last year           rms err  81.1 Bcf  mean|err|  62.2  bias  +1.0
+N2 five-year average change      rms err  62.5 Bcf  mean|err|  48.5  bias  +2.2
+N3 5y avg + last-2-week miss     rms err  73.5 Bcf  mean|err|  55.1  bias  +1.4
+by winter (rms err, Bcf): season  n   N1     N2     N3
+   2018-19   9   83.5   56.6   67.7
+   2019-20  22   57.0   50.1   59.5
+   2020-21  21   67.3   61.5   69.1
+   2021-22  21   69.8   51.9   55.8
+   2022-23  22   85.9   69.3   87.2
+   2023-24  22   97.7   71.8   80.3
+   2024-25  22   85.8   61.6   69.9
+   2025-26  21   94.9   73.7   94.0
+   2026-27   6   79.7   42.4   37.7
+Nov-Dec weeks only n=67: N1 rms 67.9, N2 rms 49.5, N3 rms 59.2
+
+=== B. HDD-model sample: 2026 weeks with a complete Sat-Fri HDD week (CPC population-weighted CONUS): n=26
+   weeks: 2026-01-09 .. 2026-12-11 (Jan 9-Apr 24 and Oct 9-Dec 11); HDD range 26-273; HDD for 2025 and 2024 could not be opened
+H1 full-sample coefficients (in-sample, n=26): ['176.098', '-1.826'] => intercept, Bcf per HDD-week unit
+   H1 rms err: in-sample 23.2 | leave-one-out 26.3 (n=26) | expanding-window chronological, first 10 weeks as training 30.2 (n=16)
+H2 full-sample coefficients (in-sample, n=26): ['198.009', '-2.090', '-0.191'] => intercept, Bcf per HDD, weight on 5y-avg change
+   H2 rms err: in-sample 21.7 | leave-one-out 24.9 (n=26) | expanding-window chronological, first 10 weeks as training 29.7 (n=16)
+H3 (H1 + last-2-week miss; post-hoc variant): expanding-window rms 32.2 (n=16)
+H1 on HDD>=80 weeks only (post-hoc subset): n=16, slope -2.078 Bcf/HDD, intercept 218.1, LOO rms 16.7 Bcf; N2 on the same weeks rms 76.3; sign of actual change = draw in 14 of 16
+Naive baselines on the SAME weeks:
+   N1 rms err all 26 weeks 90.2 | the 16 expanding-window weeks 56.8
+   N2 rms err all 26 weeks 62.0 | the 16 expanding-window weeks 32.9
+   N3 rms err all 26 weeks 75.9 | the 16 expanding-window weeks 31.3
+   actual change sd over these weeks 115.0 Bcf (a constant forecast = mean would score about this)
+   HDD-only slope (H1, in-sample) = -1.826 Bcf per HDD-week unit (sign check: more HDD => bigger draw => negative)
+   residual table (H1 LOO), week-ending, actual, HDD, 5y avg, LOO error:
+     2026-01-09 act   -70  HDD 152  N2 -142.8  H1-LOO err  +33.2
+     2026-01-16 act  -120  HDD 170  N2 -204.8  H1-LOO err  +15.4
+     2026-01-23 act  -241  HDD 217  N2 -190.2  H1-LOO err  -24.4
+     2026-01-30 act  -359  HDD 273  N2 -172.0  H1-LOO err  -51.9
+     2026-02-06 act  -252  HDD 223  N2 -152.8  H1-LOO err  -24.9
+     2026-02-13 act  -143  HDD 177  N2 -156.6  H1-LOO err   +4.4
+     2026-02-20 act   -52  HDD 138  N2 -179.0  H1-LOO err  +25.0
+     2026-02-27 act  -131  HDD 163  N2  -87.6  H1-LOO err  -10.1
+     2026-03-06 act   -38  HDD 118  N2  -66.2  H1-LOO err   +1.4
+     2026-03-13 act    34  HDD  84  N2  -26.4  H1-LOO err  +11.8
+     2026-03-20 act   -54  HDD 121  N2  -30.8  H1-LOO err   -9.5
+     2026-03-27 act    33  HDD  74  N2   -3.0  H1-LOO err   -8.5
+     2026-04-03 act    49  HDD  70  N2    9.0  H1-LOO err   +0.8
+     2026-04-10 act    60  HDD  78  N2   33.4  H1-LOO err  +27.8
+     2026-04-17 act   103  HDD  38  N2   69.2  H1-LOO err   -4.1
+     2026-04-24 act    79  HDD  63  N2   60.0  H1-LOO err  +19.2
+     2026-10-09 act    67  HDD  26  N2   89.4  H1-LOO err  -69.8
+     2026-10-16 act    77  HDD  29  N2   93.0  H1-LOO err  -52.0
+     2026-10-23 act    80  HDD  64  N2   73.2  H1-LOO err  +22.2
+     2026-10-30 act    77  HDD  57  N2   69.8  H1-LOO err   +5.4
+     2026-11-06 act    61  HDD  55  N2   33.2  H1-LOO err  -15.9
+     2026-11-13 act    20  HDD  86  N2   26.6  H1-LOO err   +1.0
+     2026-11-20 act   -24  HDD 120  N2  -24.4  H1-LOO err  +19.8
+     2026-11-27 act   -24  HDD 128  N2  -34.2  H1-LOO err  +35.0
+     2026-12-04 act   -23  HDD 121  N2 -113.0  H1-LOO err  +22.7
+     2026-12-11 act   -55  HDD 126  N2  -96.8  H1-LOO err   -1.1
+
+=== C. Consensus benchmark (opened source, not computed here)
+   OU/Price Reactions report Table 1: Bloomberg median consensus, 2003-07-16..2017-06-30, raw surprise sd 8.39 Bcf, mean |surprise| 6.35 Bcf, mean +0.36, 22.3 analysts; Table 2 n=725
+   Dec 17 2026 release: actual -55 vs four estimates -41,-42,-43,-43 (Energy Edge): surprise -12 to -14 Bcf = about 1.4-1.7 sd of 8.39
+   H1 LOO rms 26.3 = 3.1x the consensus sd; expanding rms 30.2 = 3.6x
+   H2 LOO rms 24.9 = 3.0x the consensus sd; expanding rms 29.7 = 3.5x
+   N2 (five-year average) winter rms 62.5 = 7.4x the consensus sd
+
+=== D. Bcf -> cents of HH (elasticities as opened; see note for provenance)
+   Halova et al 2013 as cited in STORAGE-305 (NOT re-opened): -2.4% per +1% of stocks              0.064% per Bcf = 0.212 c per MMBtu per Bcf at 331.6 c
+   Gay et al 2009 via OU report p.15: -1.3% per +1% of stocks                                      0.035% per Bcf = 0.115 c per MMBtu per Bcf at 331.6 c
+   OU report Table 2: -1.005 per sd (8.39 Bcf); UNITS NOT STATED, ASSUMED percent                  0.120% per Bcf = 0.397 c per MMBtu per Bcf at 331.6 c
+   price-equivalent of the model error: rms err x cents-per-Bcf:
+     H1 LOO rms 26.3 Bcf -> 5.6c, 3.0c, 10.4c
+     H2 LOO rms 24.9 Bcf -> 5.3c, 2.9c, 9.9c
+     H1hw LOO rms 16.7 Bcf -> 3.5c, 1.9c, 6.6c
+   price-equivalent of consensus sd 8.39 Bcf -> 1.8c, 1.0c, 3.3c
+   Break-even from STORAGE-305 u*=0.41c per MMBtu = 1.9, 3.6, 1.0 Bcf of UNPRICED surprise
+
+=== E. Pre-registered forecasts (made 2026-12-22 from data with week-ending <= 2026-12-11 and HDD through 2026-12-18)
+Release 2026-12-23 (Wed 12:00 ET) covers week ending 2026-12-18 (Sat Dec 12 - Fri Dec 18); HDD observed = 160 [22, 22, 20, 20, 25, 26, 25]
+   N1 -168  N2 -98  N3 -32  H1 -116  H2 -118  H3 -106  H1hw -114
+   context: week ending 2026-12-11 HDD 126 actual -55
+   context: week ending 2026-12-04 HDD 121 actual -23
+   context: week ending 2026-11-27 HDD 128 actual -24
+(N3 needs the Dec 18 actual, unknown until the Dec 23 print, so it is n/a for Dec 31)
+Release 2026-12-31 (Thu, to be confirmed on the EIA schedule) covers week ending 2026-12-25 (Sat Dec 19 - Fri Dec 25); HDD NOT yet observed
+   ASSUMED HDD scenarios: 130 (milder), 160 (persistence of the Dec 12-18 week), 190 (colder); Christmas week demand is also holiday-depressed (not modelled)
+   HDD 130: N1 -37  N2 -118  N3 n/a  H1 -61  H2 -51  H3 -51  H1hw -52
+   HDD 160: N1 -37  N2 -118  N3 n/a  H1 -116  H2 -114  H3 -106  H1hw -114
+   HDD 190: N1 -37  N2 -118  N3 n/a  H1 -171  H2 -177  H3 -160  H1hw -177
+   Christmas-week actuals in the sample (week containing Dec 25, the same release slot): 2019-12-27 -58, 2020-12-25 -114, 2021-12-24 -136, 2022-12-23 -213, 2023-12-22 -87, 2024-12-27 -116, 2025-12-26 -37
+   sensitivity of H1 to HDD: -18.3 Bcf per +10 HDD
+
+=== F. Release-day and next-day HH perp moves (ledger candles), vs the model residual as a surprise PROXY
+   perp candles 2026-11-23 00:00:00+00:00 .. 2026-12-22 00:00:00+00:00; HH ladder settles 22:00Z (5pm ET). Proxy surprise = actual - H1 expanding-window forecast (NOT a consensus surprise).
+   release 2026-12-03 (week ending 2026-11-27): actual -24, H1 fcst(train n=23) -60, proxy +36 | perp 15:00Z open 0.3423 -> 21:00Z close 0.3592 (+4.82%) -> next-day 21:00Z close 0.3463 (+1.16% from pre-release)
+   release 2026-12-10 (week ending 2026-12-04): actual -23, H1 fcst(train n=24) -46, proxy +23 | perp 15:00Z open 0.3608 -> 21:00Z close 0.3781 (+4.68%) -> next-day 21:00Z close 0.3732 (+3.38% from pre-release)
+   release 2026-12-17 (week ending 2026-12-11): actual -55, H1 fcst(train n=25) -54, proxy -1 | perp 15:00Z open 0.3357 -> 21:00Z close 0.3326 (-0.93%) -> next-day 21:00Z close 0.3254 (-3.12% from pre-release)
+   Dec 17 consensus surprise is -12 to -14 Bcf (bullish miss): perp reaction above; n=3 releases with candles (Nov 25/26 not scored): descriptive only
+
+=== G. Trade arithmetic on KXNATGASW-26DEC2417 (connector get_market 2026-12-22T07:41Z: T3.199 yes bid 0.49 x211 / ask 0.52 x500; recorder 06:59Z frame: 0.48/0.49 with 6/500)
+   sigma to the Dec 24 close 16.7 c; density dP/dK = 0.0238 per cent (ASSUMED vol 0.62); cost = half-spread 1.50c + taker fee ~1.75c = 3.25c per contract (hold to close)
+   break-even unpriced move u* = 1.36 c per MMBtu
+   My H1 -116 vs NGI -101 (a published forecast, NOT a poll consensus): difference -15 Bcf (more negative = bigger draw = price UP if the market sits on NGI)
+   kappa = share of (my forecast - consensus) that is real information about the surprise. Expected net edge per contract, cents, long YES if diff<0:
+   Halova et al 2013 as cited in STORAGE-305 (NOT re-opened): -2.4% per +1% of stocks              k=0.1: -2.49c  k=0.3: -0.97c  k=0.5: +0.55c  k=1.0: +4.35c | break-even kappa 0.43
+   Gay et al 2009 via OU report p.15: -1.3% per +1% of stocks                                      k=0.1: -2.84c  k=0.3: -2.02c  k=0.5: -1.19c  k=1.0: +0.86c | break-even kappa 0.79
+   OU report Table 2: -1.005 per sd (8.39 Bcf); UNITS NOT STATED, ASSUMED percent                  k=0.1: -1.83c  k=0.3: +1.02c  k=0.5: +3.87c  k=1.0: +10.99c | break-even kappa 0.23
+   Efficient-consensus case (consensus = public info incl. weather): kappa = 0. kappa >= 0.5 would need my forecast to beat a poll by a wide margin; measured rms 26.3 vs consensus sd 8.39 (LOO H1) / 16.7 (HDD>=80 subset).
+   FROZEN coefficients for scoring: H1 intercept 176.0982 slope -1.8258 ; H1hw intercept 218.1308 slope -2.0778 (net change Bcf = a + b*HDD_week, HDD = CPC population-weighted CONUS, Sat..Fri sum)
+   Dec 17 release check: consensus 42 (Company Chronicle) / 41-43 (Energy Edge) vs actual 55 -> surprise -13 Bcf implies +2.75 / +1.49 / +5.16 c (Halova / Gay / OU-assumed); observed Jan futures move was -26c (3.897 -> 3.637 at 10:45 ET), so the surprise explains 11% / 6% / 20% of its size and had the opposite sign

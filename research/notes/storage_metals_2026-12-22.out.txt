@@ -1,0 +1,44 @@
+== 0. measurement window actually in the ledger ==
+KXCOPPERPERP    hourly candles n=488 11-23 00:00Z..12-22 00:00Z | 30-min bars n=112 12-19 23:30Z..12-22 07:00Z | 2-min tape n=748 12-21 07:26Z..12-22 07:26Z
+KXALUMINUMPERP  hourly candles n=488 11-23 00:00Z..12-22 00:00Z | 30-min bars n=112 12-19 23:30Z..12-22 07:00Z | 2-min tape n=748 12-21 07:26Z..12-22 07:26Z
+KXWTIFUTURE     hourly candles n=474 11-23 00:00Z..12-22 00:00Z | 30-min bars n=112 12-19 23:30Z..12-22 07:00Z | 2-min tape n=748 12-21 07:26Z..12-22 07:26Z
+KXBRENTFUTURE   hourly candles n=472 11-23 00:00Z..12-22 00:00Z | 30-min bars n=112 12-19 23:30Z..12-22 07:00Z | 2-min tape n=748 12-21 07:26Z..12-22 07:26Z
+ledger start 2026-12-19; today 2026-12-22 -> 3 calendar days of 30-min bars, 0 COMEX/LME/EIA-Cushing prints scored by the engine.
+
+== 1. size of the moves a storage signal would have to predict (hourly close-to-close, consecutive hours only) ==
+KXCOPPERPERP    n=478 sd1h=  44.0 bps  E|r1h|= 29.3 bps  sd(daily-equiv, 6.5 open h)= 112.1 bps  zero-return share=0.00%
+KXALUMINUMPERP  n=478 sd1h=  36.7 bps  E|r1h|= 24.0 bps  sd(daily-equiv, 6.5 open h)=  93.5 bps  zero-return share=1.88%
+KXWTIFUTURE     n=448 sd1h=  45.2 bps  E|r1h|= 33.0 bps  sd(daily-equiv, 6.5 open h)= 115.3 bps  zero-return share=1.34%
+KXBRENTFUTURE   n=446 sd1h=  66.9 bps  E|r1h|= 34.4 bps  sd(daily-equiv, 6.5 open h)= 170.7 bps  zero-return share=1.57%
+median open-book spread (perp_tape _spread, fraction): {'KXCOPPERPERP': 0.0015, 'KXALUMINUMPERP': 0.0012, 'KXWTIFUTURE': 0.0002, 'KXBRENTFUTURE': 0.0003}
+
+== 2. cost wall and the hit rate a storage signal must reach (paper broker: 12 bps per fill, spread crossed once per leg) ==
+KXCOPPERPERP    horizon 1h        cost  39.0 bps  E|move|   35.1 bps  break-even directional hit rate 105.6%  independent prints needed to show it (80% power)      inf
+KXCOPPERPERP    horizon 1 session cost  39.0 bps  E|move|   89.5 bps  break-even directional hit rate  71.8%  independent prints needed to show it (80% power)       30
+KXALUMINUMPERP  horizon 1h        cost  36.0 bps  E|move|   29.3 bps  break-even directional hit rate 111.5%  independent prints needed to show it (80% power)      inf
+KXALUMINUMPERP  horizon 1 session cost  36.0 bps  E|move|   74.6 bps  break-even directional hit rate  74.1%  independent prints needed to show it (80% power)       24
+KXWTIFUTURE     horizon 1h        cost  26.0 bps  E|move|   36.1 bps  break-even directional hit rate  86.0%  independent prints needed to show it (80% power)       10
+KXWTIFUTURE     horizon 1 session cost  26.0 bps  E|move|   92.0 bps  break-even directional hit rate  64.1%  independent prints needed to show it (80% power)       75
+KXBRENTFUTURE   horizon 1h        cost  27.0 bps  E|move|   53.4 bps  break-even directional hit rate  75.3%  independent prints needed to show it (80% power)       22
+KXBRENTFUTURE   horizon 1 session cost  27.0 bps  E|move|  136.2 bps  break-even directional hit rate  59.9%  independent prints needed to show it (80% power)      155
+
+== 3. EIA Wednesday print (15:30Z): WTI/Brent/Cu/Al hourly candle starting 15:00Z, and the next 2 hours, Wednesdays in the candle file ==
+Wednesdays with a 15:00Z return in candles: ['11-25', '12-02', '12-09', '12-16'] n = 4
+KXCOPPERPERP    15Z / 16Z / 17Z bps by Wed:   -6.3/ -36.3/ +92.2 |   +2.1/ -45.0/ +18.0 |  +63.2/ -11.3/ -28.1 |   -4.9/ -48.6/  -5.9 | continuation (next 2h same sign as print hour) 1/4
+KXALUMINUMPERP  15Z / 16Z / 17Z bps by Wed:  -15.3/ +27.6/ +37.3 |  -37.0/ +21.5/ +16.2 |  +63.8/ -59.9/ +10.3 |  -30.2/ -70.8/ -43.3 | continuation (next 2h same sign as print hour) 1/4
+KXWTIFUTURE     15Z / 16Z / 17Z bps by Wed: +113.6/  -3.6/ -40.9 |  +70.1/ -73.5/ -68.3 |  +33.9/-110.8/ -20.8 |  -28.4/ +25.8/ +16.8 | continuation (next 2h same sign as print hour) 0/4
+KXBRENTFUTURE   15Z / 16Z / 17Z bps by Wed:  +99.9/  -4.4/ -13.3 |  +50.2/ -68.0/ -35.8 |   +7.7/ -96.6/ -45.8 |   -9.5/ +13.0/ +34.2 | continuation (next 2h same sign as print hour) 0/4
+KXWTIFUTURE 15Z hour on Mon/Tue/Thu/Fri: n=17 rms=79.5 bps
+
+== 3b. WTI fade of the 15:00Z hour (enter at 16:00Z open = 15Z close, exit 18:00Z; gross bps = -sign(15Z ret) * (16Z+17Z ret)); Wednesdays vs control weekdays ==
+Wednesday (EIA print)          n=4 mean gross   +90.1 bps se  27.0  wins 4/4  net of 26 bps cost:   +64.1
+control Mon/Tue/Thu/Fri 15Z    n=17 mean gross   +38.1 bps se  23.7  wins 11/17  net of 26 bps cost:   +12.1
+control uses all 15Z hours incl. other-day news; Wed sample is the in-sample pattern that prompted the pre-registration (selection bias: looked at 4 symbols x 2 windows, WTI and Brent are one event).
+
+== 4. [SRC] inputs typed from pages opened 2026-12-22 (not computed here) ==
+EIA Cushing stocks kb (eia.gov pet_stoc_wstk_a_EPC0_SAX_mbbl_w.htm): 11/06 27356, 11/13 26147, 11/20 25613, 11/27 25023, 12/04 24491, 12/11 24234; release 12/16, next 12/23
+weekly changes kb: [-1209, -534, -590, -532, -257]  six-week cum -3122
+LME Al (alcircle 2026-12-09, for 12-08): cash bid 2948.50, 3M bid 2812 -> cash-3M +136.50 $/t = 4.85% of 3M; opening stocks 211,350 t; cancelled warrants 12,400 t (+3,950 t, +46.75%)
+LME Al total stocks (thevaultreport 12-16): 218.4k t; 30-day range 208.7k-226.2k t
+COMEX Cu (metalcharts 12-21, stored copy 12-22 05:03Z): total 812,256 st, registered 458,867, eligible 353,389, daily change -2,501 st = 0.31% of total
+COMEX Cu vs perp notional: copper perp OI notional $251.6k, 24h volume notional $195k (connector 12-22 07:29Z) vs 812,256 st x 2000 lb x $5.45 = $8.9 bn of warehoused metal
