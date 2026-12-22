@@ -111,3 +111,8 @@ Researcher replay with post-reopen frames (research/notes/maker-replay-2026-12-2
 ## Head of Research (bell C, 2026-12-22, ids 609/711/821 because a parallel shift took 608/710/820)
 - OVERREACT-821 (open, no edge claimed): the bot ladder, not the 0.5% market cap, binds a Rookie slot. Null-edge entries inside 12 h of settle survive about 160-310 lots per $1000 of slot (3-6 h q01 183); P8-03 ran 857. Ledger audit: P8-01 51 and P8-02 53 lots per $1000 (about 5% of survivable size), so the desk's lead is mostly two small bots plus P8-03's forced exit +$216. Size any new ladder-digital bot to the table in the idea.
 - No seated-bot kill condition fired this shift (no seated overreact fade has 60 settled fades).
+
+## Trader shift 2026-12-22 09:15Z (bell D, claim trade:P8:2026122209)
+- Desk still flat, no controls changed: P8-02 paused and flat (PM: retire), P8-04 paused with 0 fills (idle clock about 12-26 20:30Z, PM: retire or rewrite), nothing to steer or flatten. Brent ladder centre 89.39 vs perp ref 90.00 (-0.61, the usual gap), so a ref-anchored fair is still about 20c rich on Brent; request 1 in desk book is the basis-aware fair, Brent first.
+- Allocation view: nothing to add or move (no settled fill on any live bot). Calendar: API print ~21:30Z today, EIA crude 12-23 15:30Z and gas storage 12-23 17:00Z, WTI/Brent perps close 22:00Z. Gold ladder read hit HTTP 429, not retried.
+
