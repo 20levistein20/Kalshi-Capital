@@ -1,0 +1,434 @@
+
+==============================================================================================================
+0. DATA INVENTORY, REOPEN DEFINITIONS, CHECKS
+==============================================================================================================
+repo root /home/claude/kalshi-capital
+snapshot frames 102: first 12-19 23:36:20Z, last 12-22 03:26:14Z, ok=True in 102
+frame spacing minutes: min 29.7 median 30.6 max 46.6
+perp_tape: 747 rows per perp, 12-21 03:47:37Z .. 12-22 03:46:15Z (24 h only: the Sunday 12-20 reopen is NOT in the tape)
+
+perp `open` flag transitions in the frames (series, frame time, old -> new, ref):
+  Brent   12-20 22:59Z frame  46: 0 -> 1  ref 88.9300
+  Brent   12-21 22:17Z frame  91: 1 -> 0  ref 89.3100
+  Brent   12-21 23:20Z frame  93: 0 -> 1  ref 89.3200
+  Brent   frames with open=0: 48 of 102; open flag in first frame: 0
+  WTI     12-20 22:59Z frame  46: 0 -> 1  ref 81.0300
+  WTI     12-21 22:17Z frame  91: 1 -> 0  ref 81.7900
+  WTI     12-21 23:20Z frame  93: 0 -> 1  ref 81.7400
+  WTI     frames with open=0: 48 of 102; open flag in first frame: 0
+  Gold    frames with open=0: 0 of 102; open flag in first frame: 1
+  Silver  frames with open=0: 0 of 102; open flag in first frame: 1
+  Copper  12-20 22:59Z frame  46: 0 -> 1  ref 5.4761
+  Copper  frames with open=0: 46 of 102; open flag in first frame: 0
+  Natgas  12-20 22:59Z frame  46: 0 -> 1  ref 3.2190
+  Natgas  frames with open=0: 46 of 102; open flag in first frame: 0
+
+=> Observed closures in the sample (flag-defined): Brent, WTI, Copper, Natgas were closed at the first frame (Sat 12-19 23:36Z) and reopened between
+   12-20 22:29 and 22:59 frames; Brent and WTI had one daily break 12-21 (closed at the 22:17 frame, open at the 23:20 frame).  Gold and Silver
+   NEVER showed open=0; Copper and Natgas never closed after 12-20.  The 12-22 22:00-23:00Z break is after the last frame, and 12-20 (Sunday) has no daily break.
+
+Reopen list (FLAG: L = last frame with open=0, F1 = first frame with open=1; CAL: L = last frame stamped before 23:00:00Z, F1 = first frame stamped at/after 23:00:00Z; F1..F3 = first three frames from the reopen on; P = start frame):
+ kind  series  reopen     P (start)       L (last closed)  F1               F2               F3
+  CAL  Gold    Sun 12-20  12-19 23:36 [  0]   12-20 22:59 [ 46]    12-20 23:30 [ 47]   12-21 00:01 [ 48]   12-21 00:32 [ 49]
+  CAL  Silver  Sun 12-20  12-19 23:36 [  0]   12-20 22:59 [ 46]    12-20 23:30 [ 47]   12-21 00:01 [ 48]   12-21 00:32 [ 49]
+  CAL  Gold    Mon 12-21  12-21 21:47 [ 90]   12-21 22:49 [ 92]    12-21 23:20 [ 93]   12-21 23:50 [ 94]   12-22 00:21 [ 95]
+  CAL  Silver  Mon 12-21  12-21 21:47 [ 90]   12-21 22:49 [ 92]    12-21 23:20 [ 93]   12-21 23:50 [ 94]   12-22 00:21 [ 95]
+  CAL  Copper  Mon 12-21  12-21 21:47 [ 90]   12-21 22:49 [ 92]    12-21 23:20 [ 93]   12-21 23:50 [ 94]   12-22 00:21 [ 95]
+  CAL  Natgas  Mon 12-21  12-21 21:47 [ 90]   12-21 22:49 [ 92]    12-21 23:20 [ 93]   12-21 23:50 [ 94]   12-22 00:21 [ 95]
+  FLAG Brent   Sun 12-20  12-19 23:36 [  0]   12-20 22:29 [ 45]    12-20 22:59 [ 46]   12-20 23:30 [ 47]   12-21 00:01 [ 48]
+  FLAG WTI     Sun 12-20  12-19 23:36 [  0]   12-20 22:29 [ 45]    12-20 22:59 [ 46]   12-20 23:30 [ 47]   12-21 00:01 [ 48]
+  FLAG Copper  Sun 12-20  12-19 23:36 [  0]   12-20 22:29 [ 45]    12-20 22:59 [ 46]   12-20 23:30 [ 47]   12-21 00:01 [ 48]
+  FLAG Natgas  Sun 12-20  12-19 23:36 [  0]   12-20 22:29 [ 45]    12-20 22:59 [ 46]   12-20 23:30 [ 47]   12-21 00:01 [ 48]
+  FLAG Brent   Mon 12-21  12-21 21:47 [ 90]   12-21 22:49 [ 92]    12-21 23:20 [ 93]   12-21 23:50 [ 94]   12-22 00:21 [ 95]
+  FLAG WTI     Mon 12-21  12-21 21:47 [ 90]   12-21 22:49 [ 92]    12-21 23:20 [ 93]   12-21 23:50 [ 94]   12-22 00:21 [ 95]
+n reopens: FLAG (perp truly closed) = 6 (4 weekend + 2 daily); CAL (perp flag stayed 1; calendar reopen, used as placebo/control) = 6
+Reopen clock: calendar 23:00Z.  Frame stamp vs data time: a frame's perp row is stamped at ts; the ladder rows were fetched some 85-160 s later (earlier audit, not re-verified here),
+so the frame stamped 22:59:37 on 12-20 holds a perp print from before 23:00 and ladder quotes from after it.
+
+Tape (2-min rows) around the 12-21 break, first row with a tight book after the gap and last tight row before it (spread < 60 bps):
+  Brent  last tight row before the break 12-21 21:58:00Z ref 89.32; rows between 22:18 and first tight row after: 21; first tight row after 12-21 23:01:26Z ref 89.32
+  WTI    last tight row before the break 12-21 21:58:00Z ref 81.79; rows between 22:18 and first tight row after: 21; first tight row after 12-21 23:01:26Z ref 81.74
+
+==============================================================================================================
+1. DOES THE LADDER ALREADY PRICE THE GAP?  (one row per reopen)
+==============================================================================================================
+Definitions. c = ladder centre of the FRONT event (earliest close with hours-to-close at F1 >= 2 h, >= 5 qualifying rungs at L; fit as in p8-basis-audit).
+ref_P = perp ref at the last OPEN print before the closure: tape last tight row for the 12-21 FLAG events; for the weekend FLAG events the perp ref in the closed frames is frozen
+  since Friday (identical in every closed frame, checked below) and is used as the Friday last print (INFERENCE that it is the last open print); for CAL events = ref at frame P.
+ref_L = ref in the last closed frame.  ref_F1 = ref in the first open frame; Fe = first of F1,F2,F3 stamped at least 15 min after the calendar 23:00Z reopen where the front event has a ladder fit (the first frame often has a wide/empty book, or a pre-jump print).
+gap G = ref_F1 - ref_P.  Ladder absorbed A = c_L - c_P.  w = fitted width ($, the sd of the terminal underlying implied by the ladder at that frame).
+share_G = A / G;  share_e = A / (c_Fe - c_P) (how much of the ladder's own eventual move had already happened by L).  Printed 'n/m' when |G| < 0.10 w_L.
+  Brent   distinct perp ref values over frames 0-45 (all closed): 1  [89.19]
+  WTI     distinct perp ref values over frames 0-45 (all closed): 1  [81.11]
+  Copper  distinct perp ref values over frames 0-45 (all closed): 1  [5.4665]
+  Natgas  distinct perp ref values over frames 0-45 (all closed): 1  [3.275]
+
+1a. FLAG reopens (the perp was closed)
+series  reopen     event(front)  hrs_to_close@L   ref_P(src)            ref_L    ref_F1   gap G   | c_P      c_L      c_Fe(frame)        w_L    | A=c_L-c_P  G/w_L  share_G   share_e  | dc=c_Fe-c_L  dref=ref_Fe-ref_L  dc-dref
+Brent   Sun 12-20 26DEC2117      23.5          89.1900 (frozen closed ref) 89.1900 88.9300   -0.2600 | 88.1286 87.8299 88.2542(12-20 23:30) 1.4401 |   -0.2987  -0.18    1.15     n/m  |   +0.4243     -0.1800          +0.6043
+WTI     Sun 12-20 26DEC2118      25.0          81.1100 (frozen closed ref) 81.1100 81.0300   -0.0800 | 81.0107 80.8461 81.0623(12-20 23:30) 1.1628 |   -0.1645  -0.07     n/m     n/m  |   +0.2162     -0.0200          +0.2362
+Copper  Sun 12-20 26DEC2117      23.5          5.4665 (frozen closed ref) 5.4665 5.4761   +0.0096 | 5.4674 5.4684 5.4819(12-20 23:30) 0.0719 |   +0.0010  +0.13    0.11    0.07  |   +0.0135     +0.0206          -0.0071
+Natgas  Sun 12-20 26DEC2117      23.5          3.2750 (frozen closed ref) 3.2750 3.2190   -0.0560 | 3.1095 3.1375 3.0839(12-20 23:30) 0.1061 |   +0.0280  -0.53   -0.50   -1.10  |   -0.0536     -0.0690          +0.0154
+Brent   Mon 12-21 26DEC2217      23.2          89.3200 (tape 12-21 21:58) 89.3300 89.3200   +0.0000 | 88.7613 88.7204 88.7303(12-21 23:20) 1.3487 |   -0.0408  +0.00     n/m     n/m  |   +0.0098     -0.0100          +0.0198
+WTI     Mon 12-21 26DEC2218      24.7          81.7900 (tape 12-21 21:58) 81.7900 81.7400   -0.0500 | 81.8112 81.8188 81.7718(12-21 23:20) 1.2578 |   +0.0076  -0.04     n/m     n/m  |   -0.0469     -0.0500          +0.0031
+
+1b. CAL reopens (PLACEBO: the perp flag stayed 1 all the time; the calendar 23:00Z reopen of the underlying; gold/silver weekend also the CME weekend close)
+series  reopen     event(front)  hrs_to_close@L   ref_P(src)            ref_L    ref_F1   gap G   | c_P      c_L      c_Fe(frame)        w_L    | A=c_L-c_P  G/w_L  share_G   share_e  | dc=c_Fe-c_L  dref=ref_Fe-ref_L  dc-dref
+Gold    Sun 12-20 26DEC2117      23.0          3657.90 (frame P         ) 3656.90 3667.30     +9.40 | 3658.49 3657.10 3667.68(12-20 23:30) 48.09 |     -1.39  +0.20   -0.15   -0.15  |    +10.59      +10.40            +0.19
+Silver  Sun 12-20 26DEC2117      23.0          42.8950 (frame P         ) 42.9420 43.2670   +0.3720 | 42.9154 42.8329 43.3025(12-20 23:30) 0.9867 |   -0.0825  +0.38   -0.22   -0.21  |   +0.4695     +0.3250          +0.1445
+Gold    Mon 12-21 26DEC2217      23.2          3618.00 (frame P         ) 3622.80 3627.70     +9.70 | 3616.71 3623.39 3626.86(12-21 23:20) 42.96 |     +6.68  +0.23    0.69    0.66  |     +3.47       +4.90            -1.43
+Silver  Mon 12-21 26DEC2217      23.2          42.0580 (frame P         ) 42.1000 42.1980   +0.1400 | 42.0535 42.1626 42.2031(12-21 23:20) 0.9640 |   +0.1092  +0.15    0.78    0.73  |   +0.0404     +0.0980          -0.0576
+Natgas  Mon 12-21 26DEC2217      23.2          3.2180 (frame P         ) 3.2170 3.2300   +0.0120 | 3.1212 3.1238 3.1342(12-21 23:20) 0.1011 |   +0.0027  +0.12    0.22    0.20  |   +0.0104     +0.0130          -0.0026
+
+Reopens with NO usable front-event pair (skipped from 1a/1b): [('Copper', 'Mon 12-21', 'CAL', None, 0)]
+   CAL Copper Mon 12-21: candidate events at L [('26DEC2217', 4)]; qualifying rungs at F1/F2/F3 per candidate: 26DEC2217: [4, 5, 5]
+
+n reopens with a front-event pair in 1a/1b: 11 of 12  (FLAG 6 of 6; CAL 5 of 6)
+
+1c. Summary of 1a (FLAG) in ladder widths: gap G/w_L, absorbed A/w_L, ladder move and ref move P -> Fe, and sign checks (does the absorbed part have the gap's sign; does the post-L ladder move have the sign of the un-absorbed remainder G - A)
+series  reopen     G/w_L    A/w_L    (c_Fe-c_P)/w_L   (ref_Fe-ref_P)/w_L   same sign(A,G)   sign(c_Fe-c_L) vs sign(G-A)
+Brent   Sun 12-20   -0.18    -0.21       +0.09           -0.12          yes            yes
+WTI     Sun 12-20   -0.07    -0.14       +0.04           -0.02          yes            yes
+Copper  Sun 12-20   +0.13    +0.01       +0.20           +0.29          yes            yes
+Natgas  Sun 12-20   -0.53    +0.26       -0.24           -0.65           no            yes
+Brent   Mon 12-21   +0.00    -0.03       -0.02           +0.00           no            yes
+WTI     Mon 12-21   -0.04    +0.01       -0.03           -0.04           no            yes
+
+1d. Basis b = c - ref (the ladder centre minus the perp ref), at P, L, Fe: a change in b across the reopen is what a ref-based fair gets wrong
+series  reopen     kind  b_P        b_L        b_Fe       b_Fe-b_L    b_Fe-b_L in widths
+Gold    Sun 12-20 CAL       +0.59      +0.20      +0.38      +0.19    +0.00
+Silver  Sun 12-20 CAL     +0.0204    -0.1091    +0.0355    +0.1445    +0.15
+Gold    Mon 12-21 CAL       -1.29      +0.59      -0.84      -1.43    -0.03
+Silver  Mon 12-21 CAL     -0.0045    +0.0626    +0.0051    -0.0576    -0.06
+Natgas  Mon 12-21 CAL     -0.0968    -0.0932    -0.0958    -0.0026    -0.03
+Brent   Sun 12-20 FLAG    -1.0614    -1.3601    -0.7558    +0.6043    +0.42
+WTI     Sun 12-20 FLAG    -0.0993    -0.2639    -0.0277    +0.2362    +0.20
+Copper  Sun 12-20 FLAG    +0.0009    +0.0019    -0.0052    -0.0071    -0.10
+Natgas  Sun 12-20 FLAG    -0.1655    -0.1375    -0.1221    +0.0154    +0.15
+Brent   Mon 12-21 FLAG    -0.5587    -0.6096    -0.5897    +0.0198    +0.01
+WTI     Mon 12-21 FLAG    +0.0212    +0.0288    +0.0318    +0.0031    +0.00
+
+1f. Post-reopen catch-up: how much of the realised ref move L -> Fe did the ladder centre make AFTER L (i.e. not already absorbed)?  catch = (c_Fe - c_L) / (ref_Fe - ref_L), printed only when |ref_Fe - ref_L| >= 0.10 w_L
+series  reopen     kind  frame Fe        ref_Fe-ref_L   c_Fe-c_L     catch    (c_Fe-c_L)/w_L   (ref_Fe-ref_L)/w_L
+Gold    Sun 12-20 CAL   12-20 23:30       +10.40       +10.59     +1.02      +0.22            +0.22
+Silver  Sun 12-20 CAL   12-20 23:30      +0.3250      +0.4695     +1.44      +0.48            +0.33
+Gold    Mon 12-21 CAL   12-21 23:20        +4.90        +3.47     +0.71      +0.08            +0.11
+Silver  Mon 12-21 CAL   12-21 23:20      +0.0980      +0.0404     +0.41      +0.04            +0.10
+Natgas  Mon 12-21 CAL   12-21 23:20      +0.0130      +0.0104     +0.80      +0.10            +0.13
+Brent   Sun 12-20 FLAG  12-20 23:30      -0.1800      +0.4243     -2.36      +0.29            -0.12
+WTI     Sun 12-20 FLAG  12-20 23:30      -0.0200      +0.2162       n/m      +0.19            -0.02
+Copper  Sun 12-20 FLAG  12-20 23:30      +0.0206      +0.0135     +0.66      +0.19            +0.29
+Natgas  Sun 12-20 FLAG  12-20 23:30      -0.0690      -0.0536     +0.78      -0.50            -0.65
+Brent   Mon 12-21 FLAG  12-21 23:20      -0.0100      +0.0098       n/m      +0.01            -0.01
+WTI     Mon 12-21 FLAG  12-21 23:20      -0.0500      -0.0469       n/m      -0.04            -0.04
+
+1e. Frame-by-frame around every reopen with a front-event pair (c, ref, c-ref, qualifying rungs).  P = start frame, L = last closed, F1..F3 = first frames from the reopen on
+  CAL Gold Sun 12-20 event 26DEC2117
+    P  frame   0 12-19 23:36Z open=1 ref 3657.90  c 3658.49  w 47.22  c-ref +0.59  rungs 16  rms 1.67c
+    -  frame  43 12-20 21:28Z open=1 ref 3657.60  c 3657.54  w 46.46  c-ref -0.06  rungs 20  rms 1.86c
+    -  frame  44 12-20 21:58Z open=1 ref 3656.50  c 3657.58  w 46.63  c-ref +1.08  rungs 20  rms 1.95c
+    -  frame  45 12-20 22:29Z open=1 ref 3658.80  c 3658.11  w 46.22  c-ref -0.69  rungs 19  rms 1.86c
+    L  frame  46 12-20 22:59Z open=1 ref 3656.90  c 3657.10  w 48.09  c-ref +0.20  rungs 19  rms 1.96c
+    F1 frame  47 12-20 23:30Z open=1 ref 3667.30  c 3667.68  w 47.97  c-ref +0.38  rungs 18  rms 1.72c
+    F2 frame  48 12-21 00:01Z open=1 ref 3672.20  c 3674.28  w 43.71  c-ref +2.08  rungs 16  rms 0.94c
+    F3 frame  49 12-21 00:32Z open=1 ref 3684.90  c 3685.32  w 43.66  c-ref +0.42  rungs 17  rms 1.27c
+  CAL Silver Sun 12-20 event 26DEC2117
+    P  frame   4 12-20 01:38Z open=1 ref 42.8950  c 42.9154  w 0.9893  c-ref +0.0204  rungs 5  rms 0.93c
+    -  frame  43 12-20 21:28Z open=1 ref 42.8950  c 42.9503  w 0.8887  c-ref +0.0553  rungs 9  rms 2.09c
+    -  frame  44 12-20 21:58Z open=1 ref 42.8950  c 42.9150  w 0.8988  c-ref +0.0200  rungs 9  rms 2.34c
+    -  frame  45 12-20 22:29Z open=1 ref 42.8950  c 42.9013  w 0.8556  c-ref +0.0063  rungs 9  rms 2.63c
+    L  frame  46 12-20 22:59Z open=1 ref 42.9420  c 42.8329  w 0.9867  c-ref -0.1091  rungs 9  rms 1.68c
+    F1 frame  47 12-20 23:30Z open=1 ref 43.2670  c 43.3025  w 0.9865  c-ref +0.0355  rungs 11  rms 1.17c
+    F2 frame  48 12-21 00:01Z open=1 ref 43.2630  c 43.2676  w 0.9512  c-ref +0.0046  rungs 10  rms 0.93c
+    F3 frame  49 12-21 00:32Z open=1 ref 43.4610  c 43.4658  w 0.9749  c-ref +0.0048  rungs 14  rms 1.35c
+  CAL Gold Mon 12-21 event 26DEC2217
+    P  frame  90 12-21 21:47Z open=1 ref 3618.00  c 3616.71  w 44.10  c-ref -1.29  rungs 9  rms 0.79c
+    -  frame  91 12-21 22:17Z open=1 ref 3621.40  c 3620.95  w 44.24  c-ref -0.45  rungs 11  rms 0.87c
+    L  frame  92 12-21 22:49Z open=1 ref 3622.80  c 3623.39  w 42.96  c-ref +0.59  rungs 14  rms 1.33c
+    F1 frame  93 12-21 23:20Z open=1 ref 3627.70  c 3626.86  w 43.93  c-ref -0.84  rungs 15  rms 2.01c
+    F2 frame  94 12-21 23:50Z open=1 ref 3627.30  c 3626.29  w 42.28  c-ref -1.01  rungs 17  rms 1.22c
+    F3 frame  95 12-22 00:21Z open=1 ref 3622.20  c 3623.23  w 42.43  c-ref +1.03  rungs 17  rms 1.04c
+  CAL Silver Mon 12-21 event 26DEC2217
+    P  frame  90 12-21 21:47Z open=1 ref 42.0580  c 42.0535  w 1.0462  c-ref -0.0045  rungs 15  rms 1.47c
+    -  frame  91 12-21 22:17Z open=1 ref 42.1000  c 42.1239  w 0.9532  c-ref +0.0239  rungs 16  rms 2.11c
+    L  frame  92 12-21 22:49Z open=1 ref 42.1000  c 42.1626  w 0.9640  c-ref +0.0626  rungs 16  rms 2.16c
+    F1 frame  93 12-21 23:20Z open=1 ref 42.1980  c 42.2031  w 0.9603  c-ref +0.0051  rungs 17  rms 2.21c
+    F2 frame  94 12-21 23:50Z open=1 ref 42.2700  c 42.2337  w 0.9076  c-ref -0.0363  rungs 15  rms 1.38c
+    F3 frame  95 12-22 00:21Z open=1 ref 42.2270  c 42.2249  w 0.9013  c-ref -0.0021  rungs 15  rms 1.30c
+  CAL Natgas Mon 12-21 event 26DEC2217
+    P  frame  90 12-21 21:47Z open=1 ref 3.2180  c 3.1212  w 0.1008  c-ref -0.0968  rungs 6  rms 0.32c
+    -  frame  91 12-21 22:17Z open=1 ref 3.2170  c 3.1213  w 0.1013  c-ref -0.0957  rungs 6  rms 0.16c
+    L  frame  92 12-21 22:49Z open=1 ref 3.2170  c 3.1238  w 0.1011  c-ref -0.0932  rungs 7  rms 0.11c
+    F1 frame  93 12-21 23:20Z open=1 ref 3.2300  c 3.1342  w 0.0973  c-ref -0.0958  rungs 8  rms 1.11c
+    F2 frame  94 12-21 23:50Z open=1 ref 3.2230  c 3.1301  w 0.0984  c-ref -0.0929  rungs 12  rms 0.70c
+    F3 frame  95 12-22 00:21Z open=1 ref 3.2230  c 3.1274  w 0.0970  c-ref -0.0956  rungs 12  rms 0.47c
+  FLAG Brent Sun 12-20 event 26DEC2117
+    P  frame   0 12-19 23:36Z open=0 ref 89.1900  c 88.1286  w 1.6261  c-ref -1.0614  rungs 9  rms 0.72c
+    -  frame  42 12-20 20:57Z open=0 ref 89.1900  c 87.8997  w 1.4123  c-ref -1.2903  rungs 9  rms 2.74c
+    -  frame  43 12-20 21:28Z open=0 ref 89.1900  c 87.8828  w 1.4156  c-ref -1.3072  rungs 9  rms 2.60c
+    -  frame  44 12-20 21:58Z open=0 ref 89.1900  c 87.8643  w 1.4649  c-ref -1.3257  rungs 9  rms 2.60c
+    L  frame  45 12-20 22:29Z open=0 ref 89.1900  c 87.8299  w 1.4401  c-ref -1.3601  rungs 9  rms 2.61c
+    F1 frame  46 12-20 22:59Z open=1 ref 88.9300  qualifying rungs 1  (no fit)
+    F2 frame  47 12-20 23:30Z open=1 ref 89.0100  c 88.2542  w 1.4712  c-ref -0.7558  rungs 9  rms 0.84c
+    F3 frame  48 12-21 00:01Z open=1 ref 89.0600  c 88.2654  w 1.4705  c-ref -0.7946  rungs 10  rms 0.67c
+  FLAG WTI Sun 12-20 event 26DEC2118
+    P  frame   0 12-19 23:36Z open=0 ref 81.1100  c 81.0107  w 1.4597  c-ref -0.0993  rungs 12  rms 0.94c
+    -  frame  42 12-20 20:57Z open=0 ref 81.1100  c 80.9087  w 1.1467  c-ref -0.2013  rungs 9  rms 1.79c
+    -  frame  43 12-20 21:28Z open=0 ref 81.1100  c 80.9154  w 1.1386  c-ref -0.1946  rungs 8  rms 1.74c
+    -  frame  44 12-20 21:58Z open=0 ref 81.1100  c 80.8709  w 1.1770  c-ref -0.2391  rungs 9  rms 0.68c
+    L  frame  45 12-20 22:29Z open=0 ref 81.1100  c 80.8461  w 1.1628  c-ref -0.2639  rungs 9  rms 0.56c
+    F1 frame  46 12-20 22:59Z open=1 ref 81.0300  qualifying rungs 3  (no fit)
+    F2 frame  47 12-20 23:30Z open=1 ref 81.0900  c 81.0623  w 1.3864  c-ref -0.0277  rungs 10  rms 1.47c
+    F3 frame  48 12-21 00:01Z open=1 ref 81.1100  c 81.0839  w 1.3893  c-ref -0.0261  rungs 12  rms 1.53c
+  FLAG Copper Sun 12-20 event 26DEC2117
+    P  frame  15 12-20 07:13Z open=0 ref 5.4665  c 5.4674  w 0.0712  c-ref +0.0009  rungs 5  rms 0.18c
+    -  frame  42 12-20 20:57Z open=0 ref 5.4665  c 5.4747  w 0.0724  c-ref +0.0082  rungs 6  rms 1.11c
+    -  frame  43 12-20 21:28Z open=0 ref 5.4665  c 5.4678  w 0.0719  c-ref +0.0013  rungs 6  rms 1.07c
+    -  frame  44 12-20 21:58Z open=0 ref 5.4665  c 5.4676  w 0.0717  c-ref +0.0011  rungs 6  rms 1.14c
+    L  frame  45 12-20 22:29Z open=0 ref 5.4665  c 5.4684  w 0.0719  c-ref +0.0019  rungs 6  rms 1.01c
+    F1 frame  46 12-20 22:59Z open=1 ref 5.4761  qualifying rungs 0  (no fit)
+    F2 frame  47 12-20 23:30Z open=1 ref 5.4871  c 5.4819  w 0.0758  c-ref -0.0052  rungs 9  rms 0.43c
+    F3 frame  48 12-21 00:01Z open=1 ref 5.4842  c 5.4800  w 0.0715  c-ref -0.0042  rungs 10  rms 1.03c
+  FLAG Natgas Sun 12-20 event 26DEC2117
+    P  frame   0 12-19 23:36Z open=0 ref 3.2750  c 3.1095  w 0.1277  c-ref -0.1655  rungs 7  rms 0.34c
+    -  frame  42 12-20 20:57Z open=0 ref 3.2750  c 3.1277  w 0.1067  c-ref -0.1473  rungs 7  rms 0.34c
+    -  frame  43 12-20 21:28Z open=0 ref 3.2750  c 3.1288  w 0.1042  c-ref -0.1462  rungs 7  rms 0.28c
+    -  frame  44 12-20 21:58Z open=0 ref 3.2750  c 3.1347  w 0.1054  c-ref -0.1403  rungs 7  rms 0.22c
+    L  frame  45 12-20 22:29Z open=0 ref 3.2750  c 3.1375  w 0.1061  c-ref -0.1375  rungs 6  rms 0.22c
+    F1 frame  46 12-20 22:59Z open=1 ref 3.2190  qualifying rungs 0  (no fit)
+    F2 frame  47 12-20 23:30Z open=1 ref 3.2060  c 3.0839  w 0.1249  c-ref -0.1221  rungs 15  rms 2.80c
+    F3 frame  48 12-21 00:01Z open=1 ref 3.1940  c 3.0746  w 0.1032  c-ref -0.1194  rungs 17  rms 1.22c
+  FLAG Brent Mon 12-21 event 26DEC2217
+    P  frame  90 12-21 21:47Z open=1 ref 89.4000  c 88.7613  w 1.3773  c-ref -0.6387  rungs 12  rms 1.10c
+    -  frame  91 12-21 22:17Z open=0 ref 89.3100  c 88.7150  w 1.3823  c-ref -0.5950  rungs 12  rms 0.93c
+    L  frame  92 12-21 22:49Z open=0 ref 89.3300  c 88.7204  w 1.3487  c-ref -0.6096  rungs 12  rms 1.01c
+    F1 frame  93 12-21 23:20Z open=1 ref 89.3200  c 88.7303  w 1.4216  c-ref -0.5897  rungs 11  rms 1.37c
+    F2 frame  94 12-21 23:50Z open=1 ref 89.3200  qualifying rungs 3  (no fit)
+    F3 frame  95 12-22 00:21Z open=1 ref 89.3200  c 88.7592  w 1.4495  c-ref -0.5608  rungs 9  rms 1.41c
+  FLAG WTI Mon 12-21 event 26DEC2218
+    P  frame  90 12-21 21:47Z open=1 ref 81.8600  c 81.8112  w 1.2774  c-ref -0.0488  rungs 8  rms 0.57c
+    -  frame  91 12-21 22:17Z open=0 ref 81.7900  c 81.8112  w 1.2657  c-ref +0.0212  rungs 8  rms 0.70c
+    L  frame  92 12-21 22:49Z open=0 ref 81.7900  c 81.8188  w 1.2578  c-ref +0.0288  rungs 9  rms 1.15c
+    F1 frame  93 12-21 23:20Z open=1 ref 81.7400  c 81.7718  w 1.2347  c-ref +0.0318  rungs 9  rms 1.17c
+    F2 frame  94 12-21 23:50Z open=1 ref 81.8100  c 81.8366  w 1.2720  c-ref +0.0266  rungs 9  rms 0.85c
+    F3 frame  95 12-22 00:21Z open=1 ref 81.7900  c 81.7823  w 1.2930  c-ref -0.0077  rungs 9  rms 0.89c
+
+==============================================================================================================
+2. IS THE LADDER-IMPLIED WIDTH OVER THE CLOSED DURATION CONSISTENT WITH THE REALISED GAP?
+==============================================================================================================
+sd_cal = w_L * sqrt(D / T_L): the ladder's width w_L is the implied sd to the event close, T_L = hours from frame L to that close; scaled to the closed duration D in CALENDAR time
+(D = calendar reopen - calendar closure = 49 h weekend, 1 h daily).  This assumes the ladder prices every calendar hour alike (an assumption, not a measurement).
+z_cal = G / sd_cal ;  z_w = G / w_L (gap in full ladder widths; no time scaling).  G = ref_F1 - ref_P as in section 1; Ge = ref_Fe - ref_P also shown.
+series  reopen     kind  D_h   T_L_h   w_L        sd_cal      G          z_cal    z_w     Ge         z_cal(Ge)  z_w(Ge)
+Gold    Sun 12-20 CAL   49.0   23.0  48.09  70.19      +9.40   +0.13   +0.20      +9.40   +0.13   +0.20
+Silver  Sun 12-20 CAL   49.0   23.0  0.9867  1.4400    +0.3720   +0.26   +0.38    +0.3720   +0.26   +0.38
+Gold    Mon 12-21 CAL    1.0   23.2  42.96  8.92      +9.70   +1.09   +0.23      +9.70   +1.09   +0.23
+Silver  Mon 12-21 CAL    1.0   23.2  0.9640  0.2002    +0.1400   +0.70   +0.15    +0.1400   +0.70   +0.15
+Natgas  Mon 12-21 CAL    1.0   23.2  0.1011  0.0210    +0.0120   +0.57   +0.12    +0.0120   +0.57   +0.12
+Brent   Sun 12-20 FLAG  49.0   23.5  1.4401  2.0788    -0.2600   -0.13   -0.18    -0.1800   -0.09   -0.12
+WTI     Sun 12-20 FLAG  49.0   25.0  1.1628  1.6274    -0.0800   -0.05   -0.07    -0.0200   -0.01   -0.02
+Copper  Sun 12-20 FLAG  49.0   23.5  0.0719  0.1038    +0.0096   +0.09   +0.13    +0.0206   +0.20   +0.29
+Natgas  Sun 12-20 FLAG  49.0   23.5  0.1061  0.1532    -0.0560   -0.37   -0.53    -0.0690   -0.45   -0.65
+Brent   Mon 12-21 FLAG   1.0   23.2  1.3487  0.2801    +0.0000   +0.00   +0.00    +0.0000   +0.00   +0.00
+WTI     Mon 12-21 FLAG   1.0   24.7  1.2578  0.2532    -0.0500   -0.20   -0.04    -0.0500   -0.20   -0.04
+  FLAG n= 6  G (first open frame)    : z_cal rms 0.18  |z_cal|<1: 6  1-2: 0  >=2: 0   z_w rms 0.24  |z_w|<0.5: 5  0.5-1: 1  >=1: 0
+  FLAG n= 6  Ge (first fitted frame) : z_cal rms 0.22  |z_cal|<1: 6  1-2: 0  >=2: 0   z_w rms 0.30  |z_w|<0.5: 5  0.5-1: 1  >=1: 0
+  CAL  n= 5  G (first open frame)    : z_cal rms 0.65  |z_cal|<1: 4  1-2: 1  >=2: 0   z_w rms 0.23  |z_w|<0.5: 5  0.5-1: 0  >=1: 0
+  CAL  n= 5  Ge (first fitted frame) : z_cal rms 0.65  |z_cal|<1: 4  1-2: 1  >=2: 0   z_w rms 0.23  |z_w|<0.5: 5  0.5-1: 0  >=1: 0
+  ALL  n=11  G (first open frame)    : z_cal rms 0.46  |z_cal|<1: 10  1-2: 1  >=2: 0   z_w rms 0.23  |z_w|<0.5: 10  0.5-1: 1  >=1: 0
+  ALL  n=11  Ge (first fitted frame) : z_cal rms 0.46  |z_cal|<1: 10  1-2: 1  >=2: 0   z_w rms 0.27  |z_w|<0.5: 10  0.5-1: 1  >=1: 0
+(reference: for a gap drawn from the ladder's own sd, z_cal rms would be about 1; z_w rms is about sqrt(D/T_L) for a calendar-time ladder)
+
+==============================================================================================================
+3. TAKER: CROSS THE LADDER AT L, MARK AT F1 (and at Fe)
+==============================================================================================================
+Rungs: two-sided 'greater' rungs of every event alive at L with >= 2 h to close at F1 and a fit at L (>= 5 qualifying rungs); rung mid in [0.10, 0.90], spread <= 5.00c at L.
+Direction s = +1: buy YES at the ask; s = -1: buy NO at 1 - yes_bid (= sell YES at the bid); s = 0: no trade.  All numbers are cents per contract, per rung unless 'cluster' (cluster = event x reopen;
+a cluster's value is the mean over its rungs).  fee = 0.07 p (1-p), no rounding, per contract per taker fill.
+  M0 gross mid-to-mid        = s (mid_F - mid_L)                                  (signal quality, no costs)
+  M1 cross at L, mark at F mid, entry fee only = s-side value at mid_F  - entry price - fee(entry)
+  M2 cross at L, mark at F BID of the held side (engine mark), entry fee only
+  M3 round trip: exit by crossing at F (sell the held side at its bid), both fees
+Frame F = F1 (first open frame) unless stated; Fe = first of F1..F3 stamped >= 15 min after 23:00Z with a ladder fit for the front event.
+
+clusters (event x reopen) with >= 1 tradable rung at L: 11  (FLAG 6, CAL 5);  distinct reopens 11
+events/reopens excluded before the markout (kind, series, reopen, event, reason):
+    ('CAL', 'Copper', 'Mon 12-21', '26DEC2217', 'no ladder fit at L (4 qualifying rungs)')
+    ('FLAG', 'WTI', 'Sun 12-20', '26DEC2218', 'no ladder fit at L (4 qualifying rungs)')
+    ('FLAG', 'WTI', 'Mon 12-21', '26DEC2118', '0.2 h to close at F1')
+
+3a. Cluster inventory: rungs tradable at L, rungs quoted two-sided at F1 / at Fe, F1 spread > 5c count, predictor values (units of the underlying)
+kind series  reopen     event      rungs_L  at_F1  at_Fe(frame)   F1 wide(>5c)  mean spread c: L / F1 / Fe  | P1=c_L-ref_L   P2=P1-med(b hist)[n]   P3=c_L-c_(L-1)   P4=perp mid-ref   | ORACLE ref_F1-ref_L   c_Fe-c_L
+CAL  Gold    Sun 12-20 26DEC2117     12     12     12(12-20 23:30)      0       2.00 /  1.92 /  1.92  |     +0.20        -0.17[8]           -1.02          +1.10      |    +10.40      +10.59
+CAL  Silver  Sun 12-20 26DEC2117      9      9      9(12-20 23:30)      0       2.00 /  1.78 /  1.78  |   -0.1091      -0.1409[8]         -0.0684        -0.0340      |   +0.3250     +0.4695
+CAL  Gold    Mon 12-21 26DEC2217      7      7      7(12-21 23:20)      0       2.14 /  1.14 /  1.14  |     +0.59        +0.72[8]           +2.44          -0.95      |     +4.90       +3.47
+CAL  Silver  Mon 12-21 26DEC2217      8      8      8(12-21 23:20)      0       1.25 /  1.88 /  1.88  |   +0.0626      +0.0488[8]         +0.0387        +0.0275      |   +0.0980     +0.0404
+CAL  Natgas  Mon 12-21 26DEC2217      5      5      5(12-21 23:20)      0       3.40 /  2.40 /  2.40  |   -0.0932          n/a[2]         +0.0025        -0.0090      |   +0.0130     +0.0104
+FLAG Brent   Sun 12-20 26DEC2117      7      7      7(12-20 23:30)      6       1.86 / 13.00 /  1.29  |   -1.3601          n/a[0]         -0.0344        +1.1600      |   -0.2600     +0.4243
+FLAG WTI     Sun 12-20 26DEC2118      6      6      6(12-20 23:30)      3       3.00 /  5.33 /  1.00  |   -0.2639          n/a[0]         -0.0248        -0.5600      |   -0.0800     +0.2162
+FLAG Copper  Sun 12-20 26DEC2117      6      5      6(12-20 23:30)      5       3.33 / 54.40 /  1.67  |   +0.0019          n/a[0]         +0.0008        +0.0531      |   +0.0096     +0.0135
+FLAG Natgas  Sun 12-20 26DEC2117      6      6      6(12-20 23:30)      6       4.00 / 14.83 /  1.00  |   -0.1375          n/a[0]         +0.0028        -0.0255      |   -0.0560     -0.0536
+FLAG Brent   Mon 12-21 26DEC2217      7      7      7(12-21 23:20)      0       2.71 /  1.86 /  1.86  |   -0.6096      +0.0182[8]         +0.0054        -1.2250      |   -0.0100     +0.0098
+FLAG WTI     Mon 12-21 26DEC2218      6      6      6(12-21 23:20)      0       3.67 /  1.00 /  1.00  |   +0.0288      +0.0443[8]         +0.0076        +0.5100      |   -0.0500     -0.0469
+
+3b. Sign table per predictor.  n_cl = clusters with >= 1 marked rung; n_rung = marked rungs; cells = mean over rungs / mean over clusters (cents per contract) [clusters >0 / <0 / =0]
+    FLAG = perp truly closed; CAL = placebo (perp flag stayed 1).  Marked at F1.
+
+  --- marked at F1 ---
+  [FLAG]
+   pred  n_cl n_rung | M0 gross mid-mid         | M1 mark mid, entry fee    | M2 mark bid, entry fee    | M3 round trip, both fees  | rungs with no signal / no F quote
+   P1      6    37  |   -0.61/  -0.60 [1/5/0] |   -3.51/  -3.54 [1/5/0] |  -10.31/ -11.07 [0/6/0] |  -11.67/ -12.43 [0/6/0] | 0 / 1
+   P2      2    13  |   -0.38/  -0.44 [1/1/0] |   -3.25/  -3.33 [0/2/0] |   -3.98/  -4.04 [0/2/0] |   -5.29/  -5.36 [0/2/0] | 25 / 0
+   P3      6    37  |   -2.53/  -2.59 [1/5/0] |   -5.42/  -5.52 [0/6/0] |  -12.22/ -13.05 [0/6/0] |  -13.58/ -14.41 [0/6/0] | 0 / 1
+   P4      6    37  |   +0.42/  +0.30 [2/4/0] |   -2.48/  -2.63 [2/4/0] |   -9.28/ -10.16 [0/6/0] |  -10.65/ -11.54 [0/6/0] | 0 / 1
+   P5      6    37  |   +1.72/  +1.78 [4/1/1] |   -1.21/  -1.17 [2/4/0] |   -8.00/  -8.71 [0/6/0] |   -9.29/  -9.98 [0/6/0] | 0 / 1
+   O1      6    37  |   -0.23/  -0.21 [2/4/0] |   -3.14/  -3.15 [1/5/0] |   -9.93/ -10.69 [0/6/0] |  -11.29/ -12.05 [0/6/0] | 0 / 1
+   O2      6    37  |   +2.04/  +1.95 [5/1/0] |   -0.86/  -0.98 [3/3/0] |   -7.66/  -8.52 [0/6/0] |   -9.04/  -9.89 [0/6/0] | 0 / 1
+  [CAL]
+   pred  n_cl n_rung | M0 gross mid-mid         | M1 mark mid, entry fee    | M2 mark bid, entry fee    | M3 round trip, both fees  | rungs with no signal / no F quote
+   P1      5    41  |   -0.95/  -1.37 [3/2/0] |   -3.21/  -3.67 [2/3/0] |   -4.12/  -4.58 [2/3/0] |   -5.35/  -5.78 [1/4/0] | 0 / 0
+   P2      4    36  |   -5.07/  -4.31 [2/2/0] |   -7.27/  -6.51 [1/3/0] |   -8.13/  -7.35 [1/3/0] |   -9.42/  -8.65 [0/4/0] | 5 / 0
+   P3      5    41  |   -4.12/  -2.91 [3/2/0] |   -6.37/  -5.18 [2/3/0] |   -7.27/  -6.09 [1/4/0] |   -8.50/  -7.29 [0/5/0] | 0 / 0
+   P4      5    41  |   -2.05/  -2.66 [2/3/0] |   -4.32/  -4.97 [1/4/0] |   -5.22/  -5.88 [1/4/0] |   -6.45/  -7.06 [1/4/0] | 0 / 0
+   P5      5    41  |   -0.05/  -0.15 [2/3/0] |   -2.31/  -2.46 [0/5/0] |   -3.22/  -3.37 [0/5/0] |   -4.44/  -4.56 [0/5/0] | 0 / 0
+   O1      5    41  |   +6.34/  +5.75 [5/0/0] |   +4.09/  +3.48 [4/1/0] |   +3.19/  +2.56 [3/2/0] |   +1.94/  +1.35 [2/3/0] | 0 / 0
+   O2      5    41  |   +6.34/  +5.75 [5/0/0] |   +4.09/  +3.48 [4/1/0] |   +3.19/  +2.56 [3/2/0] |   +1.94/  +1.35 [2/3/0] | 0 / 0
+  [ALL]
+   pred  n_cl n_rung | M0 gross mid-mid         | M1 mark mid, entry fee    | M2 mark bid, entry fee    | M3 round trip, both fees  | rungs with no signal / no F quote
+   P1     11    78  |   -0.79/  -0.95 [4/7/0] |   -3.35/  -3.60 [3/8/0] |   -7.05/  -8.12 [2/9/0] |   -8.35/  -9.41 [1/10/0] | 0 / 1
+   P2      6    49  |   -3.83/  -3.02 [3/3/0] |   -6.21/  -5.45 [1/5/0] |   -7.03/  -6.25 [1/5/0] |   -8.33/  -7.55 [0/6/0] | 30 / 0
+   P3     11    78  |   -3.37/  -2.74 [4/7/0] |   -5.92/  -5.36 [2/9/0] |   -9.62/  -9.89 [1/10/0] |  -10.91/ -11.18 [0/11/0] | 0 / 1
+   P4     11    78  |   -0.88/  -1.04 [4/7/0] |   -3.45/  -3.69 [3/8/0] |   -7.14/  -8.22 [1/10/0] |   -8.44/  -9.50 [1/10/0] | 0 / 1
+   P5     11    78  |   +0.79/  +0.90 [6/4/1] |   -1.79/  -1.76 [2/9/0] |   -5.49/  -6.28 [0/11/0] |   -6.74/  -7.52 [0/11/0] | 0 / 1
+   O1     11    78  |   +3.22/  +2.50 [7/4/0] |   +0.66/  -0.14 [5/6/0] |   -3.04/  -4.66 [3/8/0] |   -4.34/  -5.96 [2/9/0] | 0 / 1
+   O2     11    78  |   +4.30/  +3.68 [10/1/0] |   +1.74/  +1.05 [7/4/0] |   -1.96/  -3.48 [3/8/0] |   -3.27/  -4.78 [2/9/0] | 0 / 1
+
+  --- marked at Fe ---
+  [FLAG]
+   pred  n_cl n_rung | M0 gross mid-mid         | M1 mark mid, entry fee    | M2 mark bid, entry fee    | M3 round trip, both fees  | rungs with no signal / no F quote
+   P1      6    38  |   +1.29/  +1.60 [2/4/0] |   -1.61/  -1.32 [2/4/0] |   -2.27/  -1.97 [2/4/0] |   -3.65/  -3.36 [2/4/0] | 0 / 0
+   P2      2    13  |   -0.38/  -0.44 [1/1/0] |   -3.25/  -3.33 [0/2/0] |   -3.98/  -4.04 [0/2/0] |   -5.29/  -5.36 [0/2/0] | 25 / 0
+   P3      6    38  |   -4.39/  -4.41 [2/4/0] |   -7.29/  -7.33 [1/5/0] |   -7.95/  -7.98 [1/5/0] |   -9.32/  -9.37 [1/5/0] | 0 / 0
+   P4      6    38  |   +4.39/  +4.41 [3/3/0] |   +1.50/  +1.49 [3/3/0] |   +0.84/  +0.84 [3/3/0] |   -0.54/  -0.55 [3/3/0] | 0 / 0
+   P5      6    38  |   +1.42/  +1.35 [5/1/0] |   -1.49/  -1.60 [1/5/0] |   -2.15/  -2.25 [1/5/0] |   -3.52/  -3.62 [1/5/0] | 0 / 0
+   O1      6    38  |   +1.66/  +1.99 [3/3/0] |   -1.25/  -0.94 [2/4/0] |   -1.90/  -1.59 [2/4/0] |   -3.28/  -2.97 [2/4/0] | 0 / 0
+   O2      6    38  |   +6.34/  +6.45 [6/0/0] |   +3.44/  +3.53 [4/2/0] |   +2.79/  +2.88 [4/2/0] |   +1.40/  +1.49 [4/2/0] | 0 / 0
+  [CAL]
+   pred  n_cl n_rung | M0 gross mid-mid         | M1 mark mid, entry fee    | M2 mark bid, entry fee    | M3 round trip, both fees  | rungs with no signal / no F quote
+   P1      5    41  |   -0.95/  -1.37 [3/2/0] |   -3.21/  -3.67 [2/3/0] |   -4.12/  -4.58 [2/3/0] |   -5.35/  -5.78 [1/4/0] | 0 / 0
+   P2      4    36  |   -5.07/  -4.31 [2/2/0] |   -7.27/  -6.51 [1/3/0] |   -8.13/  -7.35 [1/3/0] |   -9.42/  -8.65 [0/4/0] | 5 / 0
+   P3      5    41  |   -4.12/  -2.91 [3/2/0] |   -6.37/  -5.18 [2/3/0] |   -7.27/  -6.09 [1/4/0] |   -8.50/  -7.29 [0/5/0] | 0 / 0
+   P4      5    41  |   -2.05/  -2.66 [2/3/0] |   -4.32/  -4.97 [1/4/0] |   -5.22/  -5.88 [1/4/0] |   -6.45/  -7.06 [1/4/0] | 0 / 0
+   P5      5    41  |   -0.05/  -0.15 [2/3/0] |   -2.31/  -2.46 [0/5/0] |   -3.22/  -3.37 [0/5/0] |   -4.44/  -4.56 [0/5/0] | 0 / 0
+   O1      5    41  |   +6.34/  +5.75 [5/0/0] |   +4.09/  +3.48 [4/1/0] |   +3.19/  +2.56 [3/2/0] |   +1.94/  +1.35 [2/3/0] | 0 / 0
+   O2      5    41  |   +6.34/  +5.75 [5/0/0] |   +4.09/  +3.48 [4/1/0] |   +3.19/  +2.56 [3/2/0] |   +1.94/  +1.35 [2/3/0] | 0 / 0
+  [ALL]
+   pred  n_cl n_rung | M0 gross mid-mid         | M1 mark mid, entry fee    | M2 mark bid, entry fee    | M3 round trip, both fees  | rungs with no signal / no F quote
+   P1     11    79  |   +0.13/  +0.25 [5/6/0] |   -2.44/  -2.39 [4/7/0] |   -3.23/  -3.16 [4/7/0] |   -4.53/  -4.46 [3/8/0] | 0 / 0
+   P2      6    49  |   -3.83/  -3.02 [3/3/0] |   -6.21/  -5.45 [1/5/0] |   -7.03/  -6.25 [1/5/0] |   -8.33/  -7.55 [0/6/0] | 30 / 0
+   P3     11    79  |   -4.25/  -3.73 [5/6/0] |   -6.81/  -6.35 [3/8/0] |   -7.59/  -7.12 [2/9/0] |   -8.90/  -8.42 [1/10/0] | 0 / 0
+   P4     11    79  |   +1.05/  +1.20 [5/6/0] |   -1.52/  -1.45 [4/7/0] |   -2.30/  -2.21 [4/7/0] |   -3.61/  -3.51 [4/7/0] | 0 / 0
+   P5     11    79  |   +0.66/  +0.66 [7/4/0] |   -1.92/  -1.99 [1/10/0] |   -2.70/  -2.76 [1/10/0] |   -4.00/  -4.05 [1/10/0] | 0 / 0
+   O1     11    79  |   +4.09/  +3.70 [8/3/0] |   +1.52/  +1.07 [6/5/0] |   +0.74/  +0.30 [5/6/0] |   -0.57/  -1.01 [4/7/0] | 0 / 0
+   O2     11    79  |   +6.34/  +6.13 [11/0/0] |   +3.78/  +3.50 [8/3/0] |   +2.99/  +2.73 [7/4/0] |   +1.68/  +1.43 [6/5/0] | 0 / 0
+
+  predictor definitions:
+   P1: sign(c_L - ref_L)  [the brief's example; includes the persistent basis]
+   P2: sign(c_L - ref_L - median basis of the last 8 open-ok fits of the event)  [needs history; none for the weekend]
+   P3: sign(c_L - c_(L-1))  [ladder drift over the last closed step]
+   P4: sign(perp book mid - ref) in the last closed frame  [closed perps show stale/wide books]
+   P5: per rung: buy YES if fitted P(YES)(K) > mid_L, else NO  [revert to the ladder's own fit; rung-level]
+   O1: ORACLE (look-ahead): sign(ref_F1 - ref_L)
+   O2: ORACLE (look-ahead): sign(c_Fe - c_L)
+
+3c. Primary predictor P1 cluster by cluster (marked at F1; M-columns are cluster means in cents per contract; sign = direction taken)
+kind series  reopen     event      sign  rungs marked   M0      M1      M2      M3     | ORACLE O1 sign  agree?
+CAL  Gold    Sun 12-20 26DEC2117   +1     12       +6.54   +4.27   +3.31   +2.03  |   +1            yes
+CAL  Silver  Sun 12-20 26DEC2117   -1      9      -15.11  -17.38  -18.27  -19.64  |   +1            no
+CAL  Gold    Mon 12-21 26DEC2217   +1      7       +3.21   +0.73   +0.16   -1.29  |   +1            yes
+CAL  Silver  Mon 12-21 26DEC2217   +1      8       +1.19   -0.58   -1.52   -2.64  |   +1            yes
+CAL  Natgas  Mon 12-21 26DEC2217   -1      5       -2.70   -5.40   -6.60   -7.34  |   +1            no
+FLAG Brent   Sun 12-20 26DEC2117   -1      7       -2.71   -4.94  -11.44  -12.79  |   -1            yes
+FLAG WTI     Sun 12-20 26DEC2118   -1      6       -3.50   -6.29   -8.96  -10.25  |   -1            yes
+FLAG Copper  Sun 12-20 26DEC2117   +1      5       -2.20   -5.28  -32.48  -33.68  |   +1            yes
+FLAG Natgas  Sun 12-20 26DEC2117   -1      6       +6.25   +2.53   -4.88   -6.58  |   -1            yes
+FLAG Brent   Mon 12-21 26DEC2217   -1      7       -0.29   -2.91   -3.84   -5.12  |   -1            yes
+FLAG WTI     Mon 12-21 26DEC2218   +1      6       -1.17   -4.32   -4.82   -6.15  |   -1            no
+
+3d. Direction table: how often did the predictor's sign equal the realised sign of the perp gap (ref_F1 - ref_L) and of the ladder move (c_Fe - c_L)?  clusters, not rungs
+   pred   sign vs sign(ref_F1-ref_L): agree / disagree / undefined      sign vs sign(c_Fe-c_L): agree / disagree / undefined
+   P1        8 /   3 /   0                                           5 /   6 /   0
+   P2        2 /   4 /   5                                           3 /   3 /   5
+   P3        6 /   5 /   0                                           5 /   6 /   0
+   P4        6 /   5 /   0                                           5 /   6 /   0
+
+==============================================================================================================
+4. P8 MAKER SIDE: WHICH RESTING QUOTES WOULD HAVE BEEN PICKED OFF AT THE REOPEN
+==============================================================================================================
+Setup: a quote left resting at the touch of every tradable rung from frame L (YES bid at yb_L, YES ask at ya_L), never re-quoted until frame F1 (a 30-minute frame is the only clock the data has,
+so this is an UPPER BOUND on what a maker who re-quotes inside the half hour would suffer).  Two crossing tests, both from the frame-F1 two-sided book of the same rung:
+  MID test   : bid hit if mid_F1 < yb_L ; ask lifted if mid_F1 > ya_L   (our quote is beyond the new fair)  loss = distance to the new mid, cents
+  STRICT test: bid filled if ask_F1 <= yb_L ; ask filled if bid_F1 >= ya_L   (the whole new book has moved through our quote: a fill is certain)  loss = distance to the new mid
+Passive fills pay no fee.  per-rung P&L = loss on the crossed side only (0 if not crossed): mean over all rungs of the cluster = expected loss per resting rung-pair.
+kind series  reopen     event      rungs | MID: bid hit / ask lifted  mean loss when crossed  mean over all rungs | STRICT: bid / ask   mean loss when crossed | mean |dmid| c | share crossed (mid)
+CAL  Gold    Sun 12-20 26DEC2117    12 |      0 /    11             6.18                -5.67        |     0 /  10            6.75           |   6.54   |  0.92
+CAL  Silver  Sun 12-20 26DEC2117     9 |      0 /     9            14.11               -14.11        |     0 /   9           14.11           |  15.11   |  1.00
+CAL  Gold    Mon 12-21 26DEC2217     7 |      0 /     5             3.50                -2.50        |     0 /   5            3.50           |   3.36   |  0.71
+CAL  Silver  Mon 12-21 26DEC2217     8 |      0 /     4             1.37                -0.69        |     0 /   3            1.67           |   1.19   |  0.50
+CAL  Natgas  Mon 12-21 26DEC2217     5 |      0 /     5             1.00                -1.00        |     0 /   4            1.12           |   2.70   |  1.00
+FLAG Brent   Sun 12-20 26DEC2117     7 |      1 /     4             5.20                -3.71        |     0 /   2            8.50           |   4.57   |  0.71
+FLAG WTI     Sun 12-20 26DEC2118     6 |      0 /     5             2.40                -2.00        |     0 /   3            3.00           |   3.50   |  0.83
+FLAG Copper  Sun 12-20 26DEC2117     5 |      2 /     2             5.25                -4.20        |     0 /   0             n/a           |   5.80   |  0.80
+FLAG Natgas  Sun 12-20 26DEC2117     6 |      6 /     0             4.25                -4.25        |     1 /   0            7.50           |   6.25   |  1.00
+FLAG Brent   Mon 12-21 26DEC2217     7 |      0 /     1             0.50                -0.07        |     0 /   1            0.50           |   0.57   |  0.14
+FLAG WTI     Mon 12-21 26DEC2218     6 |      1 /     0             0.50                -0.08        |     1 /   0            0.50           |   1.17   |  0.17
+  CAL: clusters 5, rungs 41; MID test: bids hit 0, asks lifted 34, crossed share 0.83, mean loss per crossed quote 6.56c, max 20.00c, mean over all rungs -5.44c; STRICT: bids 0, asks 31, mean loss when crossed 7.15c
+  FLAG: clusters 6, rungs 37; MID test: bids hit 10, asks lifted 12, crossed share 0.59, mean loss per crossed quote 3.89c, max 9.50c, mean over all rungs -2.31c; STRICT: bids 2, asks 6, mean loss when crossed 4.31c
+
+4b. Direction check: do the picked-off quotes line up with the sign of the PERP gap (ref_F1 - ref_L) or with the sign of the LADDER move (c_Fe - c_L)?  (MID test at F1, rungs)
+   FLAG perp gap sign            +1: clusters 1, rungs 5, bids hit 2, asks lifted 2
+   FLAG perp gap sign            -1: clusters 5, rungs 32, bids hit 8, asks lifted 10
+   FLAG ladder-centre move sign  +1: clusters 4, rungs 25, bids hit 3, asks lifted 12
+   FLAG ladder-centre move sign  -1: clusters 2, rungs 12, bids hit 7, asks lifted 0
+   CAL  perp gap sign            +1: clusters 5, rungs 41, bids hit 0, asks lifted 34
+   CAL  perp gap sign            -1: clusters 0, rungs 0, bids hit 0, asks lifted 0
+   CAL  ladder-centre move sign  +1: clusters 5, rungs 41, bids hit 0, asks lifted 34
+   CAL  ladder-centre move sign  -1: clusters 0, rungs 0, bids hit 0, asks lifted 0
+   (a bid is hit when the YES price falls, an ask is lifted when it rises: with a perfect link, + gap -> asks lifted only, - gap -> bids hit only)
+
+4c. Same MID-test count at Fe (first fitted frame stamped >= 15 min after 23:00Z) instead of F1
+   FLAG at Fe: rungs 38, bids hit 8, asks lifted 17, crossed share 0.66
+   CAL  at Fe: rungs 41, bids hit 0, asks lifted 34, crossed share 0.83
+
+==============================================================================================================
+5. SAMPLE-SIZE ARITHMETIC FOR THE PRE-DECLARED TEST (from the sample's own cluster dispersion; no significance claim)
+==============================================================================================================
+  P1 M0: clusters n=11  mean -0.95c  sd of cluster means 5.87c  -> clusters needed for a standard error of 1.0c: 35;  of 0.5c: 139
+  P1 M1: clusters n=11  mean -3.60c  sd of cluster means 5.78c  -> clusters needed for a standard error of 1.0c: 34;  of 0.5c: 134
+  P1 M2: clusters n=11  mean -8.12c  sd of cluster means 9.97c  -> clusters needed for a standard error of 1.0c: 100;  of 0.5c: 398
+  cost anatomy at L over all 79 tradable rungs: mean spread 2.53c (a taker pays half = 1.27c on entry), mean entry fee (at the ask) 1.29c
+  break-even: a P1 follower needs the rung to move 2.56c in its favour at the mid just to cover half-spread plus entry fee (M1), and 3.82c at the bid (M2)
+  P1 M1 FLAG-only: clusters n=6  mean -3.54c  sd of cluster means 3.18c  -> clusters for SE 1.0c: 11
+  P1 M2 FLAG-only: clusters n=6  mean -11.07c  sd of cluster means 10.89c  -> clusters for SE 1.0c: 119
+  P1 M1 CAL-only: clusters n=5  mean -3.67c  sd of cluster means 8.41c  -> clusters for SE 1.0c: 71
+  P1 M2 CAL-only: clusters n=5  mean -4.58c  sd of cluster means 8.45c  -> clusters for SE 1.0c: 72
+  O2 (oracle) M1 at Fe FLAG-only: clusters n=6  mean +3.53c  sd 6.30c  (the ceiling for any predictor of the ladder's own post-reopen move)
+  distinct FLAG reopens in clusters: 6; distinct reopen DAYS: 2 (Sun 12-20, Mon 12-21); distinct series with a FLAG cluster: 4
+
+==============================================================================================================
+6. PRE-DECLARATION FOR THE NEXT REOPENS (fixed now; nothing below was tuned on a result)
+==============================================================================================================
+Scope.  Every snapshot-flag reopen (open 0 -> 1) of the six perps from frame 12-22 22:00Z on, i.e. each Mon-Fri daily break (energy; metals/copper/natgas count only if their flag closes) and the
+  weekend reopen of 12-27 ~23:00Z.  CAL (flag stays 1, calendar 23:00Z) reopens are logged as placebo and never counted.  The 12-24 early close and any exchange holiday are logged and flagged, still counted.
+Cluster.  One per (series x reopen): the FRONT event (earliest close) alive with >= 2 h to close at F1 and >= 5 qualifying rungs at L.  n counted = clusters, not rungs.
+Taker rule T1 (fixed, primary).  At L (last frame with open=0): s = sign(c_L - ref_L - b_hist), b_hist = median of (c - ref) over the last 8 open-ok fits of the SAME event taken before the closure
+  (the 8 h before the closure time, not before L: this repairs P2, which had no weekend history).  No b_hist -> no trade, counted.  Trade every two-sided rung with mid in [0.10, 0.90], spread <= 5c at L,
+  cross at the touch.  Mark at Fe = first frame stamped >= 15 min after 23:00Z with a fit (primary; the F1 book is 5-54c wide on weekend reopens) and at F1 (secondary).  Measures M0-M3 exactly as above.
+Pass (to propose a paper bot, not to trade): >= 30 FLAG clusters from >= 10 distinct reopen dates incl. 12-27, AND pooled cluster-mean M1 at Fe >= +1.0c, AND M2 at Fe >= 0,
+  AND >= 60% of clusters with M1 > 0, AND the sign unchanged after dropping the single best cluster, AND the same sign in daily-only and weekend-only subsets.
+Kill (stop, no bot): at >= 12 FLAG clusters, pooled cluster-mean M1 at Fe <= 0, OR share of clusters with M1 > 0 below 40%, OR the oracle O2 (M1 at Fe) <= +1.0c (then even knowing the ladder's own move
+  does not pay and the whole class is dead whatever the predictor).  Re-evaluate P1/P3/P4/P5 as secondary readings only; picking whichever of them wins later is not allowed.
+Maker rule M-pull (pre-declared, to be tested on the same clusters; split by reopen type because the daily breaks here were benign): leave-no-quotes-across-the-reopen is worth adopting for a reopen type if the
+  pooled FLAG mean over all resting rungs of the section-4 MID-test loss is >= 1.0c for that type at >= 12 clusters of that type; drop it for that type if < 0.5c at >= 12 clusters.
+
+END

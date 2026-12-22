@@ -1,0 +1,291 @@
+
+==============================================================================================================
+0. INVENTORY AND CHECKS
+==============================================================================================================
+frames 102 (12-19 23:36Z .. 12-22 03:26Z), ok=True in 102; settled.json ids 17
+candle cache stamped 12-22 00:21Z; hourly candles per perp: KXWTI=474, KXBRENTD=472, KXGOLDD=715, KXSILVERD=716, KXCOPPERD=488, KXNATGASD=488
+fee: engine/fees.py (imported read-only, no bytecode) equals the local ceil-to-cent re-implementation at all 99 prices on a 100-lot
+window: 40 min <= minutes to close <= 180 min (inclusive); basis scale b (dollars, from the brief): KXWTI=0.3, KXBRENTD=1.3, KXGOLDD=3.0, KXSILVERD=0.05, KXCOPPERD=0.01, KXNATGASD=0.12
+
+settled brackets from settled.json (rule: 'above K' pays YES iff settle > K; strict):
+  K:KXBRENTD-26DEC2117     ledger rungs YES [88.0] NO [89.0, 89.5, 90.0]  => settle in (88.0, 89.0]
+  K:KXCOPPERD-26DEC2117    ledger rungs YES [5.42, 5.44, 5.46, 5.48] NO []  => settle in (5.48, None]  (no upper bound)
+  K:KXGOLDD-26DEC2117      ledger rungs YES [3608.0, 3618.0] NO []  => settle in (3618.0, None]  (no upper bound)
+  K:KXWTI-26DEC2118        ledger rungs YES [80.49, 80.99, 81.49] NO [81.99]  => settle in (81.49, 81.99]
+strike.floor vs id suffix disagreements over all six-series 'greater' rows: 0
+strike types in the six series (all frames): {('KXBRENTD', 'greater'): 1653, ('KXCOPPERD', 'greater'): 812, ('KXGOLDD', 'greater'): 2443, ('KXNATGASD', 'greater'): 2290, ('KXSILVERD', 'greater'): 1873, ('KXWTI', 'greater'): 2329}
+
+==============================================================================================================
+1. FUNNEL AND SIGMA SOURCE
+==============================================================================================================
+per series: counts through each gate (window = 40 min..3 h to close; an event-frame = one ladder event in one frame)
+  KXWTI      event-frames in window=5; event-frames used, sigma from candle (no ladder fit)=3; event-frames, perp open=3; perp closed -> dropped=2; rung-frames considered=63
+  KXBRENTD   event-frames in window=5; event-frames used, sigma from candle (no ladder fit)=5; event-frames, perp open=5; rung-frames considered=85
+  KXGOLDD    event-frames in window=5; event-frames used, sigma from candle=1; event-frames used, sigma from candle (no ladder fit)=4; event-frames, perp open=5; rung-frames considered=136
+  KXSILVERD  event-frames in window=5; event-frames used, sigma from candle (no ladder fit)=5; event-frames, perp open=5; rung-frames considered=115
+  KXCOPPERD  event-frames in window=5; event-frames used, sigma from candle (no ladder fit)=5; event-frames, perp open=5; rung-frames considered=60
+  KXNATGASD  event-frames in window=5; event-frames used, sigma from candle=5; event-frames, perp open=5; rung-frames considered=270
+
+rung-frames in the census (window, perp open, 'greater' rungs, S != K): 729; offered (a favourite ask below 1.00 exists): 213
+events present in the census: KXBRENTD-26DEC2117(5 frames), KXCOPPERD-26DEC2117(5 frames), KXGOLDD-26DEC2117(5 frames), KXNATGASD-26DEC2117(5 frames), KXSILVERD-26DEC2117(5 frames), KXWTI-26DEC2118(3 frames)
+candle hourly vol (log, per sqrt-hour) at the census frames, median [median n returns]: KXWTI=0.321% [106], KXBRENTD=0.327% [105], KXGOLDD=0.220% [164], KXSILVERD=0.383% [164], KXCOPPERD=0.317% [113], KXNATGASD=0.639% [113]
+
+sigma source and typical magnitudes in dollars (medians)
+  KXWTI      rung-frames   63: candle (no ladder fit): 63 | median sigma_time 0.3926 (candle-only 0.3926; fit n/a on 0 rows) b 0.3 sigma_pad 0.4941; median b^2/sigma_pad^2 0.37
+  KXBRENTD   rung-frames   85: candle (no ladder fit): 85 | median sigma_time 0.3869 (candle-only 0.3869; fit n/a on 0 rows) b 1.3 sigma_pad 1.3564; median b^2/sigma_pad^2 0.92
+  KXGOLDD    rung-frames  136: candle: 27, candle (no ladder fit): 109 | median sigma_time 10.5572 (candle-only 10.5572; fit 11.1095 on 27 rows) b 3.0 sigma_pad 10.9752; median b^2/sigma_pad^2 0.07
+  KXSILVERD  rung-frames  115: candle (no ladder fit): 115 | median sigma_time 0.2136 (candle-only 0.2136; fit n/a on 0 rows) b 0.05 sigma_pad 0.2193; median b^2/sigma_pad^2 0.05
+  KXCOPPERD  rung-frames   60: candle (no ladder fit): 60 | median sigma_time 0.0231 (candle-only 0.0231; fit n/a on 0 rows) b 0.01 sigma_pad 0.0252; median b^2/sigma_pad^2 0.16
+  KXNATGASD  rung-frames  270: candle: 270 | median sigma_time 0.0273 (candle-only 0.0273; fit 0.0165 on 270 rows) b 0.12 sigma_pad 0.1231; median b^2/sigma_pad^2 0.95
+
+WTI calendar fact: WTI events close 23:30Z so the window is 20:30Z..22:50Z; the basis audit ASSUMED the ICE print at 19:30Z, so under that assumption every WTI window frame is after the print.
+perp quality of window rows: share open-ok (spread<60 bps and |mid-ref|<1%): KXWTI=1.00, KXBRENTD=1.00, KXGOLDD=1.00, KXSILVERD=1.00, KXCOPPERD=1.00, KXNATGASD=1.00
+
+==============================================================================================================
+2. CENSUS: favourite side of every rung-frame, by z = |S-K|/sigma_pad (cumulative thresholds)
+==============================================================================================================
+z>=  | rung-frames | offered | no offer | clusters (ev,K,side) | events | distinct rungs (ev,K) | favourite ask distribution (offered)
+0    |         729 |     213 |      516 |                   57 |      6 |                    55 | min 0.03 p10 0.04 p25 0.23 med 0.83 p75 0.98 p90 0.99 max 0.99
+1    |         564 |      63 |      501 |                   26 |      5 |                    26 | min 0.92 p10 0.95 p25 0.97 med 0.99 p75 0.99 p90 0.99 max 0.99
+2    |         377 |      14 |      363 |                    8 |      3 |                     8 | min 0.99 p10 0.99 p25 0.99 med 0.99 p75 0.99 p90 0.99 max 0.99
+3    |         286 |       2 |      284 |                    2 |      1 |                     2 | min 0.99 p10 0.99 p25 0.99 med 0.99 p75 0.99 p90 0.99 max 0.99
+4    |         233 |       0 |      233 |                    0 |      0 |                     0 | n/a
+('no offer' = the favourite side has no ask, or its ask is 1.00: YES with no ask, NO with no YES bid.)
+
+2b. favourite-ask histogram (offered rung-frames; cumulative z thresholds); cell = rung-frames (clusters)
+ask bucket     | z>=2 | z>=3 | z>=4
+[0.00,0.90) |    0 (  0) |    0 (  0) |    0 (  0)
+[0.90,0.95) |    0 (  0) |    0 (  0) |    0 (  0)
+[0.95,0.97) |    0 (  0) |    0 (  0) |    0 (  0)
+[0.97,0.98) |    0 (  0) |    0 (  0) |    0 (  0)
+[0.98,0.99) |    0 (  0) |    0 (  0) |    0 (  0)
+[0.99,1.00) |   14 (  8) |    2 (  2) |    0 (  0)
+
+2c. by series (offered rung-frames / clusters / events / median favourite ask), z >= 2, 3, 4
+series     | z>=2 | z>=3 | z>=4
+KXWTI      |    0 /   0 / 0 /  --  |    0 /   0 / 0 /  --  |    0 /   0 / 0 /  -- 
+KXBRENTD   |    0 /   0 / 0 /  --  |    0 /   0 / 0 /  --  |    0 /   0 / 0 /  -- 
+KXGOLDD    |    6 /   4 / 1 / 0.99 |    0 /   0 / 0 /  --  |    0 /   0 / 0 /  -- 
+KXSILVERD  |    3 /   2 / 1 / 0.99 |    0 /   0 / 0 /  --  |    0 /   0 / 0 /  -- 
+KXCOPPERD  |    5 /   2 / 1 / 0.99 |    2 /   2 / 1 / 0.99 |    0 /   0 / 0 /  -- 
+KXNATGASD  |    0 /   0 / 0 /  --  |    0 /   0 / 0 /  --  |    0 /   0 / 0 /  -- 
+
+2d. net edge per contract IF the favourite wins = 1 - ask - fee(ask), taker, 100-lot; and depth at the favourite ask
+    depth: market rows carry yas (size at the YES ask) and ybs (size at the YES bid = size of the NO ask); YES-side favourites use yas, NO-side favourites ybs. Units assumed contracts (INFERENCE). Top of book only.
+z>=2: n=14 | edge-if-win cents: min 0.93 med 0.93 max 0.93; share >= 1.0c 0.00, >= 2.0c 0.00, >= 3.0c 0.00 | depth: size field present 14/14; min 1.00 p25 46.00 med 248.50 p75 417.25 max 1041.50; rows with depth >= 100: 9, >= 10: 11, < 1: 0
+z>=3: n=2 | edge-if-win cents: min 0.93 med 0.93 max 0.93; share >= 1.0c 0.00, >= 2.0c 0.00, >= 3.0c 0.00 | depth: size field present 2/2; min 39.00 p25 76.75 med 114.50 p75 152.25 max 190.00; rows with depth >= 100: 1, >= 10: 2, < 1: 0
+z>=4: no offered rung-frames
+(every offered ask below 1.00 has a positive edge-if-win by arithmetic; that is NOT an edge, see section 4 for the break-even hit rate.)
+
+2d'. why the favourite is NOT offered (rung-frames, by favourite side): YES favourite needs a YES ask below 1.00; NO favourite needs a YES bid above 0 (NO ask = 1 - yb)
+z bucket   | no-offer rung-frames | YES fav: ya missing/<=0 | YES fav: ya >= 1.00 | NO fav: yb missing/<=0 | offered YES fav | offered NO fav
+z>=1      |                  501 |                     293 |                   0 |                   208 |              43 |             20
+z>=2      |                  363 |                     171 |                   0 |                   192 |              10 |              4
+z>=3      |                  284 |                     106 |                   0 |                   178 |               2 |              0
+z>=4      |                  233 |                      72 |                   0 |                   161 |               0 |              0
+by series, z>=2 rung-frames (offered / no offer): KXWTI=0/51, KXBRENTD=0/32, KXGOLDD=6/109, KXSILVERD=3/96, KXCOPPERD=5/30, KXNATGASD=0/45
+favourite-ask minimum over offered rung-frames by z bucket: z in [0,1): n=150 min 0.03, z in [1,2): n=49 min 0.92, z in [2,3): n=12 min 0.99, z in [3,4): n=2 min 0.99
+sigma binding: event-frames where the ladder-fitted width exceeded the candle-vol sigma (so the fit set sigma_time): 0 of 28; event-frames with a usable ladder fit (>=5 two-sided mid 0.03..0.97 rungs): 6
+
+2e. per-event census: window frames, offered rung-frames/clusters at z>=2, 3, 4, and ask <= 0.97 / <= 0.98 subsets of z>=3
+event                     | frames | z>=2 n/cl | z>=3 n/cl | z>=4 n/cl | z>=3 & ask<=0.97 n/cl | z>=3 & ask<=0.98 n/cl
+KXBRENTD-26DEC2117        |      5 |   0/ 0 |   0/ 0 |   0/ 0 |   0/ 0 |   0/ 0
+KXCOPPERD-26DEC2117       |      5 |   5/ 2 |   2/ 2 |   0/ 0 |   0/ 0 |   0/ 0
+KXGOLDD-26DEC2117         |      5 |   6/ 4 |   0/ 0 |   0/ 0 |   0/ 0 |   0/ 0
+KXNATGASD-26DEC2117       |      5 |   0/ 0 |   0/ 0 |   0/ 0 |   0/ 0 |   0/ 0
+KXSILVERD-26DEC2117       |      5 |   3/ 2 |   0/ 0 |   0/ 0 |   0/ 0 |   0/ 0
+KXWTI-26DEC2118           |      3 |   0/ 0 |   0/ 0 |   0/ 0 |   0/ 0 |   0/ 0
+
+==============================================================================================================
+3. OUTCOMES (ONE settlement day: the 12-21 events; results from settled.json, derived by monotonicity where marked)
+==============================================================================================================
+events with a result: KXBRENTD-26DEC2117 settle in (88.0, 89.0), KXCOPPERD-26DEC2117 settle in (5.48, None), KXGOLDD-26DEC2117 settle in (3618.0, None), KXWTI-26DEC2118 settle in (81.49, 81.99)
+census rung-frames whose rung has a result: LEDGER 62, DERIVED 162, inside the bracket (unresolved) 120, event has no result 385
+a cluster = (event, rung, favourite side); a cluster WINS if every one of its rung-frames wins (the side can flip across frames, so a rung can be two clusters).
+P&L = realised, after the taker fee on a 100-lot: win +(1-ask-fee), loss -(ask+fee), per contract, cents, averaged over rung-frames (which overlap in time and are NOT independent).
+
+A. offered favourites with a result, cumulative z buckets
+bucket     | rung-frames | wins | losses | clusters | cl wins | cl losses | events | mean P&L c/contract after fee
+z>=0       |          49 |   41 |      8 |       15 |      13 |         2 |      4 |     2.09
+z>=1       |          21 |   21 |      0 |        7 |       7 |         0 |      3 |     1.91
+z>=2       |           8 |    8 |      0 |        4 |       4 |         0 |      2 |     0.93
+z>=3       |           2 |    2 |      0 |        2 |       2 |         0 |      1 |     0.93
+z>=4       |           0 |    0 |      0 |        0 |       0 |         0 |      0 |      nan
+
+B. same, exclusive z bins
+bucket     | rung-frames | wins | losses | clusters | cl wins | cl losses | events | mean P&L c/contract after fee
+[0,1)      |          28 |   20 |      8 |       10 |       8 |         2 |      4 |     2.22
+[1,2)      |          13 |   13 |      0 |        5 |       5 |         0 |      3 |     2.51
+[2,3)      |           6 |    6 |      0 |        4 |       4 |         0 |      2 |     0.93
+[3,4)      |           2 |    2 |      0 |        2 |       2 |         0 |      1 |     0.93
+[4,99)     |           0 |    0 |      0 |        0 |       0 |         0 |      0 |      nan
+
+C. by series, z >= 2 (offered, with a result)
+series     | rung-frames | wins | losses | clusters | cl wins | cl losses | events | mean P&L c/contract after fee
+KXWTI      | none with a result (offered z>=2 rung-frames: 0)
+KXBRENTD   | none with a result (offered z>=2 rung-frames: 0)
+KXGOLDD    |           3 |    3 |      0 |        2 |       2 |         0 |      1 |     0.93
+KXSILVERD  | none with a result (offered z>=2 rung-frames: 3)
+KXCOPPERD  |           5 |    5 |      0 |        2 |       2 |         0 |      1 |     0.93
+KXNATGASD  | none with a result (offered z>=2 rung-frames: 0)
+
+D. coverage: offered z>=2 rung-frames WITHOUT a result, by event (the unscored remainder)
+  KXCOPPERD-26DEC2117      z>=2 offered   5; no result   0 {}
+  KXGOLDD-26DEC2117        z>=2 offered   6; no result   3 {'inside bracket': 3}
+  KXSILVERD-26DEC2117      z>=2 offered   3; no result   3 {'no result': 3}
+
+E. the z>=2 clusters with a result (one line per cluster)
+event                     | K        | side | frames | max z | ask min..max | fav result | tag     | settle bracket
+KXCOPPERD-26DEC2117       | 5.42     | YES  |      3 |  3.13 | 0.99..0.99    | WON        | LEDGER  | (5.48, None)
+KXCOPPERD-26DEC2117       | 5.44     | YES  |      2 |  3.04 | 0.99..0.99    | WON        | LEDGER  | (5.48, None)
+KXGOLDD-26DEC2117         | 3588     | YES  |      2 |  2.41 | 0.99..0.99    | WON        | DERIVED | (3618.0, None)
+KXGOLDD-26DEC2117         | 3598     | YES  |      1 |  2.11 | 0.99..0.99    | WON        | DERIVED | (3618.0, None)
+
+==============================================================================================================
+3F. NEAR-MISS: where the favourite (per perp S and sigma_pad at the frame) was wrong or close to wrong against the settle bracket
+==============================================================================================================
+cushion lower bound = how far inside the winning side the settle bracket lies: YES favourite: lo - K; NO favourite: K - hi (dollars; >= 0 for a win, negative for a loss).
+The settle is somewhere inside the bracket, so the true cushion is >= the lower bound and <= the upper bound (open if the bracket has no far end).
+
+losing favourite rung-frames with a result: 8 in all (offered 8, not offered 0); clusters 2
+every losing favourite rung-frame (all z), z descending:
+event                     | K        | side | frame (Z)   | h to close | S         | sigma_pad | z     | ask  | settle bracket
+KXGOLDD-26DEC2117         | 3618     | NO   | 12-21 20:14 |   1.76 h   | 3613.7000 |   10.9752 |  0.39 | 0.68 | (3618.0, None)
+KXBRENTD-26DEC2117        | 89       | YES  | 12-21 21:16 |   0.73 h   |   89.2900 |    1.3238 |  0.22 | 0.05 | (88.0, 89.0)
+KXBRENTD-26DEC2117        | 89       | YES  | 12-21 20:44 |   1.25 h   |   89.2200 |    1.3403 |  0.16 | 0.08 | (88.0, 89.0)
+KXBRENTD-26DEC2117        | 89       | YES  | 12-21 20:14 |   1.76 h   |   89.1800 |    1.3564 |  0.13 | 0.10 | (88.0, 89.0)
+KXGOLDD-26DEC2117         | 3618     | NO   | 12-21 19:43 |   2.28 h   | 3616.9000 |   12.3617 |  0.09 | 0.49 | (3618.0, None)
+KXBRENTD-26DEC2117        | 89       | YES  | 12-21 19:43 |   2.28 h   |   89.0900 |    1.3719 |  0.07 | 0.12 | (88.0, 89.0)
+KXBRENTD-26DEC2117        | 89       | YES  | 12-21 19:12 |   2.79 h   |   89.0400 |    1.3874 |  0.03 | 0.11 | (88.0, 89.0)
+KXGOLDD-26DEC2117         | 3618     | NO   | 12-21 20:44 |   1.25 h   | 3617.8000 |    9.3938 |  0.02 | 0.60 | (3618.0, None)
+
+largest z of any losing favourite rung-frame (offered or not): 0.392
+largest z of a losing OFFERED favourite rung-frame: 0.392
+smallest z of a losing favourite rung-frame: 0.021
+scored (with a result) rung-frames in total: 224; wins 216; z>=1 scored 181, losses 0
+
+the closest winners: rows with z >= 2 (offered or not) and a result, smallest cushion lower bound in sigma_pad units
+event                     | K        | side | frame (Z)   | S         | z     | ask  | cushion lb $ | cushion ub $ | lb / sigma_pad
+KXBRENTD-26DEC2117        | 86.5     | YES  | 12-21 20:44 |   89.2200 |  2.03 |  --  |       1.5000 |       2.5000 |   1.12
+KXBRENTD-26DEC2117        | 86.5     | YES  | 12-21 21:16 |   89.2900 |  2.11 |  --  |       1.5000 |       2.5000 |   1.13
+KXBRENTD-26DEC2117        | 86       | YES  | 12-21 19:12 |   89.0400 |  2.19 |  --  |       2.0000 |       3.0000 |   1.44
+KXBRENTD-26DEC2117        | 86       | YES  | 12-21 19:43 |   89.0900 |  2.25 |  --  |       2.0000 |       3.0000 |   1.46
+KXBRENTD-26DEC2117        | 86       | YES  | 12-21 20:14 |   89.1800 |  2.34 |  --  |       2.0000 |       3.0000 |   1.47
+KXBRENTD-26DEC2117        | 86       | YES  | 12-21 20:44 |   89.2200 |  2.40 |  --  |       2.0000 |       3.0000 |   1.49
+KXBRENTD-26DEC2117        | 86       | YES  | 12-21 21:16 |   89.2900 |  2.49 |  --  |       2.0000 |       3.0000 |   1.51
+KXBRENTD-26DEC2117        | 85.5     | YES  | 12-21 19:12 |   89.0400 |  2.55 |  --  |       2.5000 |       3.5000 |   1.80
+KXBRENTD-26DEC2117        | 85.5     | YES  | 12-21 19:43 |   89.0900 |  2.62 |  --  |       2.5000 |       3.5000 |   1.82
+KXCOPPERD-26DEC2117       | 5.44     | YES  | 12-21 20:44 |    5.4885 |  2.21 | 0.99 |       0.0400 |         open |   1.83
+KXBRENTD-26DEC2117        | 85.5     | YES  | 12-21 20:14 |   89.1800 |  2.71 |  --  |       2.5000 |       3.5000 |   1.84
+KXBRENTD-26DEC2117        | 85.5     | YES  | 12-21 20:44 |   89.2200 |  2.78 |  --  |       2.5000 |       3.5000 |   1.87
+(z>=2 winners with a result: 138 rung-frames, of which with a cushion lower bound: 138)
+
+the closest OFFERED winners (z >= 1, an ask below 1.00 existed): smallest cushion lower bound in sigma_pad units
+event                     | K        | side | frame (Z)   | S         | z     | ask  | cushion lb $ | cushion ub $ | lb / sigma_pad
+KXBRENTD-26DEC2117        | 87.5     | YES  | 12-21 19:12 |   89.0400 |  1.11 | 0.99 |       0.5000 |       1.5000 |   0.36
+KXCOPPERD-26DEC2117       | 5.46     | YES  | 12-21 19:12 |    5.4925 |  1.06 | 0.92 |       0.0200 |         open |   0.65
+KXCOPPERD-26DEC2117       | 5.46     | YES  | 12-21 19:43 |    5.4885 |  1.01 | 0.94 |       0.0200 |         open |   0.71
+KXCOPPERD-26DEC2117       | 5.46     | YES  | 12-21 20:44 |    5.4885 |  1.30 | 0.97 |       0.0200 |         open |   0.91
+KXGOLDD-26DEC2117         | 3608     | YES  | 12-21 20:44 | 3617.8000 |  1.04 | 0.95 |      10.0000 |         open |   1.06
+KXCOPPERD-26DEC2117       | 5.46     | YES  | 12-21 21:16 |    5.4945 |  1.92 | 0.99 |       0.0200 |         open |   1.11
+KXCOPPERD-26DEC2117       | 5.44     | YES  | 12-21 19:12 |    5.4925 |  1.71 | 0.99 |       0.0400 |         open |   1.30
+KXGOLDD-26DEC2117         | 3608     | YES  | 12-21 21:16 | 3619.4000 |  1.53 | 0.99 |      10.0000 |         open |   1.34
+KXCOPPERD-26DEC2117       | 5.44     | YES  | 12-21 19:43 |    5.4885 |  1.73 | 0.99 |       0.0400 |         open |   1.42
+KXGOLDD-26DEC2117         | 3598     | YES  | 12-21 19:12 | 3620.8000 |  1.67 | 0.97 |      20.0000 |         open |   1.47
+(offered z>=1 winners with a result: 21 rung-frames)
+
+per settled event, at the last in-window frame: perp ref S vs the settle bracket (dollars)
+  KXBRENTD-26DEC2117       frame 12-21 21:16Z h=0.73: S 89.2900, bracket (88.0, 89.0]; S-lo 1.2900, S-hi 0.2900; sigma_pad 1.3238
+  KXCOPPERD-26DEC2117      frame 12-21 21:16Z h=0.73: S 5.4945, bracket (5.48, None]; S-lo 0.0145, S-hi n/a; sigma_pad 0.0180
+  KXGOLDD-26DEC2117        frame 12-21 21:16Z h=0.73: S 3619.4000, bracket (3618.0, None]; S-lo 1.4000, S-hi n/a; sigma_pad 7.4369
+  KXWTI-26DEC2118          frame 12-21 21:47Z h=1.71: S 81.8600, bracket (81.49, 81.99]; S-lo 0.3700, S-hi -0.1300; sigma_pad 0.4567
+
+==============================================================================================================
+4. WORST CASE vs EDGE: break-even hit rate of buying the favourite at ask a (taker, 100-lot)
+==============================================================================================================
+win pays 1-a-fee; a loss costs a+fee; break-even hit rate = a + fee; wins needed per loss = (a+fee)/(1-a-fee).  Fee is per contract on a 100-lot.
+
+4a. schedule by ask (arithmetic, no data): ask | fee/contract | gain if win | loss if lose | break-even hit rate | max tolerable loss rate | wins needed per loss
+  0.90 | 0.630c | 9.37c | 90.63c | 90.63% | 9.37% | 9.7
+  0.92 | 0.520c | 7.48c | 92.52c | 92.52% | 7.48% | 12.4
+  0.94 | 0.400c | 5.60c | 94.40c | 94.40% | 5.60% | 16.9
+  0.95 | 0.340c | 4.66c | 95.34c | 95.34% | 4.66% | 20.5
+  0.96 | 0.270c | 3.73c | 96.27c | 96.27% | 3.73% | 25.8
+  0.97 | 0.210c | 2.79c | 97.21c | 97.21% | 2.79% | 34.8
+  0.98 | 0.140c | 1.86c | 98.14c | 98.14% | 1.86% | 52.8
+  0.99 | 0.070c | 0.93c | 99.07c | 99.07% | 0.93% | 106.5
+
+4b. the same, bucketed by the favourite asks actually in the census (offered rung-frames). 'Gaussian' and 't4' columns are MODEL outputs, not measurements:
+    Gaussian P(favourite loses) = Phi(-z) with the frame's own z; t4 = unit-variance Student-t, df=4, P = T4(-z*sqrt(2)); model EV = P(win) - ask - fee.
+
+  z >= 2
+  ask bucket     | n rung-fr | clusters | mean ask | mean fee c | gain if win c | loss if lose c | break-even hit % | wins per loss | Gauss mean P(loss) | t4 mean P(loss) | share Gauss EV>0 | share t4 EV>0 | mean Gauss EV c | mean t4 EV c
+  [0.00,0.90) | 0
+  [0.90,0.95) | 0
+  [0.95,0.97) | 0
+  [0.97,0.98) | 0
+  [0.98,0.99) | 0
+  [0.99,1.00) |        14 |        8 | 0.990 | 0.070 | 0.93 | 99.07 | 99.07 | 106.5 | 0.966% | 1.441% | 0.43 | 0.14 | -0.04 | -0.51
+  all offered     |        14 |        8 | 0.990 | 0.070 | 0.93 | 99.07 | 99.07 | 106.5 | 0.966% | 1.441% | 0.43 | 0.14 | -0.04 | -0.51
+
+  z >= 3
+  ask bucket     | n rung-fr | clusters | mean ask | mean fee c | gain if win c | loss if lose c | break-even hit % | wins per loss | Gauss mean P(loss) | t4 mean P(loss) | share Gauss EV>0 | share t4 EV>0 | mean Gauss EV c | mean t4 EV c
+  [0.00,0.90) | 0
+  [0.90,0.95) | 0
+  [0.95,0.97) | 0
+  [0.97,0.98) | 0
+  [0.98,0.99) | 0
+  [0.99,1.00) |         2 |        2 | 0.990 | 0.070 | 0.93 | 99.07 | 99.07 | 106.5 | 0.104% | 0.605% | 1.00 | 1.00 | +0.83 | +0.32
+  all offered     |         2 |        2 | 0.990 | 0.070 | 0.93 | 99.07 | 99.07 | 106.5 | 0.104% | 0.605% | 1.00 | 1.00 | +0.83 | +0.32
+
+  z >= 4
+  ask bucket     | n rung-fr | clusters | mean ask | mean fee c | gain if win c | loss if lose c | break-even hit % | wins per loss | Gauss mean P(loss) | t4 mean P(loss) | share Gauss EV>0 | share t4 EV>0 | mean Gauss EV c | mean t4 EV c
+  [0.00,0.90) | 0
+  [0.90,0.95) | 0
+  [0.95,0.97) | 0
+  [0.97,0.98) | 0
+  [0.98,0.99) | 0
+  [0.99,1.00) | 0
+  all offered     | 0
+
+4c. what a clean record could prove: n independent clusters and ZERO losses give a one-sided 95% upper bound on the loss rate of 1-0.05^(1/n).
+    clusters needed with zero losses to push that bound under the break-even loss rate 1-(ask+fee):
+  ask 0.95: break-even loss rate 4.66% -> 63 clusters with zero losses
+  ask 0.97: break-even loss rate 2.79% -> 106 clusters with zero losses
+  ask 0.98: break-even loss rate 1.86% -> 160 clusters with zero losses
+  ask 0.99: break-even loss rate 0.93% -> 321 clusters with zero losses
+  this sample, z>=2: 4 scored clusters, 0 losing; zero-loss 95% upper bound on the loss rate 52.71% vs break-even loss rate at the mean scored ask 0.93% (mean ask+fee 99.07%)
+  this sample, z>=3: 2 scored clusters, 0 losing; zero-loss 95% upper bound on the loss rate 77.64% vs break-even loss rate at the mean scored ask 0.93% (mean ask+fee 99.07%)
+  this sample, z>=4: 0 scored clusters
+
+==============================================================================================================
+5. SENSITIVITIES (z recomputed from the stored sigma_time, S and K; everything else unchanged)
+==============================================================================================================
+each cell: offered rung-frames / clusters, then scored wins/losses (rung-frames)
+variant                                | z>=2 | z>=3 | z>=4
+base: sigma_pad (b as given)           |   14/  8, 8/0, ask min 0.99 med 0.99 |    2/  2, 2/0, ask min 0.99 med 0.99 |    0/  0, 0/0
+no basis pad (b = 0)                   |  108/ 37, 14/0, ask min 0.03 med 0.89 |   66/ 27, 5/0, ask min 0.03 med 0.95 |   33/ 18, 0/0, ask min 0.08 med 0.99
+double basis pad (2b)                  |   11/  7, 6/0, ask min 0.99 med 0.99 |    0/  0, 0/0 |    0/  0, 0/0
+candle sigma only (no fit) + b         |   14/  8, 8/0, ask min 0.99 med 0.99 |    2/  2, 2/0, ask min 0.99 med 0.99 |    0/  0, 0/0
+rows with a ladder fit only            |    1/  1, 1/0, ask min 0.99 med 0.99 |    0/  0, 0/0 |    0/  0, 0/0
+perp open-ok only (spread/dev gates)   |   14/  8, 8/0, ask min 0.99 med 0.99 |    2/  2, 2/0, ask min 0.99 med 0.99 |    0/  0, 0/0
+hours to close in [1, 3] only          |   13/  8, 7/0, ask min 0.99 med 0.99 |    1/  1, 1/0, ask min 0.99 med 0.99 |    0/  0, 0/0
+hours to close in [40 min, 2] only     |    8/  5, 5/0, ask min 0.99 med 0.99 |    2/  2, 2/0, ask min 0.99 med 0.99 |    0/  0, 0/0
+energy (WTI, Brent) only               |    0/  0, 0/0 |    0/  0, 0/0 |    0/  0, 0/0
+metals and gas only                    |   14/  8, 8/0, ask min 0.99 med 0.99 |    2/  2, 2/0, ask min 0.99 med 0.99 |    0/  0, 0/0
+
+why the pad matters: with b = 0, offered rung-frames at z0>=2 (z0 = |S-K|/sigma_time) whose favourite ask is below 0.50 (the ladder disagrees with the perp-implied favourite):
+  30 rung-frames, by series {'KXNATGASD': 30}; their padded z: max 0.68
+  and with ask >= 0.50: 78 rung-frames, by series {'KXGOLDD': 7, 'KXBRENTD': 7, 'KXNATGASD': 55, 'KXSILVERD': 3, 'KXCOPPERD': 6}
+
+==============================================================================================================
+6. EXPECTED COUNTS PER SETTLEMENT DAY for the pre-declared 12-22 test (this census = ONE day: the 12-21 events)
+==============================================================================================================
+events in the census with at least one in-window frame: 6 (one per series, the 12-21 set)
+z>=2: offered rung-frames 14, clusters 8, events 3; ask <= 0.97: 0 rung-frames / 0 clusters; ask <= 0.95: 0 / 0
+z>=3: offered rung-frames 2, clusters 2, events 1; ask <= 0.97: 0 rung-frames / 0 clusters; ask <= 0.95: 0 / 0
+z>=4: offered rung-frames 0, clusters 0, events 0; ask <= 0.97: 0 rung-frames / 0 clusters; ask <= 0.95: 0 / 0
+scored offered z>=3 (result known by ledger or monotonicity): 2 rung-frames / 2 clusters
+12-22 ladders in the latest frame, 'greater' rungs per event (scale): KXWTI=22, KXBRENTD=13, KXGOLDD=22, KXSILVERD=23, KXCOPPERD=5, KXNATGASD=16
+
+DONE. nothing was written; 0 network calls; 0 Kalshi tool calls.
