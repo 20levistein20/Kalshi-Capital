@@ -1,0 +1,296 @@
+====================================================================================================
+0. DATA AUDIT
+frames 103, 12-19 23:36Z to 12-22 03:56Z; spacing minutes min 29.7 median 30.6 max 46.6
+frames per UTC day: 12-19 1, 12-20 47, 12-21 47, 12-22 8
+  KXGOLDPERP     open flag 0->1 or 1->0 flips: []
+  KXSILVERPERP   open flag 0->1 or 1->0 flips: []
+  KXWTIFUTURE    open flag 0->1 or 1->0 flips: [('12-20 22:59Z', 1), ('12-21 22:17Z', 0), ('12-21 23:20Z', 1)]
+  KXBRENTFUTURE  open flag 0->1 or 1->0 flips: [('12-20 22:59Z', 1), ('12-21 22:17Z', 0), ('12-21 23:20Z', 1)]
+  KXHHGASFUTURE  open flag 0->1 or 1->0 flips: [('12-20 22:59Z', 1)]
+  KXCOPPERPERP   open flag 0->1 or 1->0 flips: [('12-20 22:59Z', 1)]
+perp tape: 12-21 04:22Z to 12-22 04:20Z (747 rows/series, cols [ts,bid,ask,last,ref])
+fitted frames per series (any perp flag): KXGOLDD 98 (open 98), KXSILVERD 92 (open 92), KXWTI 91 (open 45), KXBRENTD 94 (open 46), KXNATGASD 102 (open 56), KXCOPPERD 76 (open 47)
+====================================================================================================
+1. REOPEN WINDOWS: the ladder centre against the perp-implied centre S*exp(b), b anchored at the last frame BEFORE the reopen (frozen, so the gap cannot be absorbed into it)
+   dev = (c - S exp(b)) / w   in ladder widths (w = fitted normal sd of the ladder, price units);  cents = 100 * 0.3989 * |dev| = what the ATM rung is off if the perp is right
+   T0 = calendar reopen 23:00Z (CME metals/energy Globex reopen 18:00 ET). Frames after T0 listed with minutes since T0. A frame is "re-centred" when |dev| < 0.10 w (about 4c at the money).
+  --- Sun 12-20 reopen, T0 = 12-20 23:00Z
+  KXGOLDD    b=+0.00005 (n=8)  re-centred (|dev|<0.10w) first at: +30 min after T0
+          -0m: S 3656.9 c 3657.1 dev +0.00w ( 0.0c)
+         +30m: S 3667.3 c 3667.7 dev +0.00w ( 0.2c)
+         +61m: S 3672.2 c 3674.3 dev +0.04w ( 1.7c)
+         +92m: S 3684.9 c 3685.3 dev +0.01w ( 0.2c)
+        +124m: S 3678.4 c 3678.7 dev +0.00w ( 0.1c)
+        +170m: S 3671.2 c 3673.2 dev +0.04w ( 1.7c)
+        +201m: S 3660 c 3661 dev +0.02w ( 0.8c)
+  KXSILVERD  b=+0.00074 (n=8)  re-centred (|dev|<0.10w) first at: +30 min after T0
+          -0m: S 42.942 c 42.833 dev -0.14w ( 5.7c)
+         +30m: S 43.267 c 43.302 dev +0.00w ( 0.1c)
+         +61m: S 43.263 c 43.268 dev -0.03w ( 1.2c)
+         +92m: S 43.461 c 43.466 dev -0.03w ( 1.1c)
+        +124m: S 43.579 c 43.449 dev -0.17w ( 6.6c)
+        +170m: S 43.286 c 43.306 dev -0.01w ( 0.5c)
+        +201m: S 43.183 c 43.17 dev -0.05w ( 1.9c)
+  KXWTI      b=-0.00247 (n=8)  re-centred (|dev|<0.10w) first at: +92 min after T0
+          -0m: no fit
+         +30m: S 81.09 c 81.062 dev +0.12w ( 5.0c)
+         +61m: S 81.11 c 81.084 dev +0.13w ( 5.0c)
+         +92m: S 81.23 c 81.16 dev +0.09w ( 3.8c)
+        +124m: S 80.95 c 80.902 dev +0.12w ( 4.7c)
+        +170m: S 81.4 c 81.307 dev +0.08w ( 3.2c)
+        +201m: S 81.42 c 81.334 dev +0.09w ( 3.5c)
+  KXBRENTD   b=-0.01413 (n=8)  re-centred (|dev|<0.10w) first at: not within 6 frames
+          -0m: no fit
+         +30m: S 89.01 c 88.254 dev +0.34w (13.4c)
+         +61m: S 89.06 c 88.265 dev +0.31w (12.3c)
+         +92m: S 89.1 c 88.378 dev +0.36w (14.3c)
+        +124m: S 88.75 c 87.93 dev +0.27w (10.9c)
+        +170m: S 89.17 c 88.29 dev +0.24w ( 9.4c)
+        +201m: S 89.17 c 88.397 dev +0.31w (12.4c)
+  KXNATGASD  b=-0.04565 (n=8)  re-centred (|dev|<0.10w) first at: not within 6 frames
+          -0m: no fit
+         +30m: S 3.206 c 3.0839 dev +0.17w ( 6.7c)
+         +61m: S 3.194 c 3.0746 dev +0.22w ( 8.9c)
+         +92m: S 3.206 c 3.0789 dev +0.16w ( 6.3c)
+        +124m: S 3.2 c 3.0817 dev +0.26w (10.2c)
+        +170m: S 3.19 c 3.0696 dev +0.22w ( 8.8c)
+        +201m: S 3.195 c 3.074 dev +0.23w ( 9.0c)
+  KXCOPPERD  b=+0.00170 (n=8)  re-centred (|dev|<0.10w) first at: not within 6 frames
+          -0m: no fit
+         +30m: S 5.4871 c 5.4819 dev -0.19w ( 7.6c)
+         +61m: S 5.4842 c 5.48 dev -0.19w ( 7.5c)
+         +92m: S 5.494 c 5.4859 dev -0.25w ( 9.8c)
+        +124m: S 5.5157 c 5.5107 dev -0.21w ( 8.3c)
+        +170m: S 5.534 c 5.5263 dev -0.25w (10.0c)
+        +201m: S 5.5287 c 5.5191 dev -0.30w (11.8c)
+  --- Mon 12-21 reopen, T0 = 12-21 23:00Z
+  KXGOLDD    b=+0.00016 (n=7)  re-centred (|dev|<0.10w) first at: +20 min after T0
+         -11m: S 3622.8 c 3623.4 dev -0.00w ( 0.0c)
+         +20m: S 3627.7 c 3626.9 dev -0.03w ( 1.3c)
+         +51m: S 3627.3 c 3626.3 dev -0.04w ( 1.5c)
+         +81m: S 3622.2 c 3623.2 dev +0.01w ( 0.4c)
+        +113m: S 3614.9 c 3615.5 dev +0.00w ( 0.0c)
+        +143m: S 3608.3 c 3609.5 dev +0.02w ( 0.6c)
+        +174m: S 3614.2 c 3616.3 dev +0.04w ( 1.4c)
+  KXSILVERD  b=+0.00010 (n=6)  re-centred (|dev|<0.10w) first at: +20 min after T0
+         -11m: S 42.1 c 42.163 dev +0.06w ( 2.4c)
+         +20m: S 42.198 c 42.203 dev +0.00w ( 0.0c)
+         +51m: S 42.27 c 42.234 dev -0.04w ( 1.8c)
+         +81m: S 42.227 c 42.225 dev -0.01w ( 0.3c)
+        +113m: S 42.155 c 42.14 dev -0.02w ( 0.8c)
+        +143m: S 41.842 c 41.826 dev -0.02w ( 0.8c)
+        +174m: S 42.142 c 42.171 dev +0.03w ( 1.1c)
+  KXWTI      no anchor (2 fits in the 6 h before L=12-21 22:49Z)
+  KXBRENTD   b=-0.00668 (n=5)  re-centred (|dev|<0.10w) first at: +20 min after T0
+         -11m: S 89.33 c 88.72 dev -0.01w ( 0.4c)
+         +20m: S 89.32 c 88.73 dev +0.00w ( 0.1c)
+         +51m: no fit
+         +81m: S 89.32 c 88.759 dev +0.02w ( 0.9c)
+        +113m: S 89.32 c 88.746 dev +0.01w ( 0.6c)
+        +143m: S 89.26 c 88.669 dev +0.00w ( 0.1c)
+        +174m: S 88.82 c 88.308 dev +0.05w ( 2.2c)
+  KXNATGASD  b=-0.02640 (n=8)  re-centred (|dev|<0.10w) first at: +51 min after T0
+         -11m: S 3.217 c 3.1238 dev -0.09w ( 3.7c)
+         +20m: S 3.23 c 3.1342 dev -0.12w ( 4.8c)
+         +51m: S 3.223 c 3.1301 dev -0.09w ( 3.6c)
+         +81m: S 3.223 c 3.1274 dev -0.12w ( 4.8c)
+        +113m: S 3.229 c 3.1406 dev -0.04w ( 1.7c)
+        +143m: S 3.221 c 3.1301 dev -0.07w ( 2.9c)
+        +174m: S 3.225 c 3.131 dev -0.10w ( 4.1c)
+  KXCOPPERD  b=-0.00094 (n=4)  re-centred (|dev|<0.10w) first at: +51 min after T0
+         -11m: no fit
+         +20m: no fit
+         +51m: S 5.494 c 5.4876 dev -0.02w ( 0.6c)
+         +81m: S 5.4897 c 5.4837 dev -0.01w ( 0.5c)
+        +113m: S 5.4903 c 5.4845 dev -0.01w ( 0.3c)
+        +143m: S 5.4816 c 5.4804 dev +0.05w ( 2.1c)
+        +174m: S 5.507 c 5.4996 dev -0.03w ( 1.2c)
+
+1a. CEILING per reopen window: G = S(first frame >= T0+15 min) - S(L); max_c = 100*0.3989*|G|/w_L = the move of the nearest-50c rung if the whole gap were still unpriced; cost = entry fee + half-spread + exit fee + half-spread (50c)
+  Sun 12-20  KXGOLDD    G +10.4  w_L 48.09  G/w +0.22  max_c   8.6c | ATM spread at L 1c | cost 4.5c | ceiling net +4.1c
+  Sun 12-20  KXSILVERD  G +0.325  w_L 0.9867  G/w +0.33  max_c  13.1c | ATM spread at L 3c | cost 6.5c | ceiling net +6.6c
+  Mon 12-21  KXGOLDD    G +4.9  w_L 42.96  G/w +0.11  max_c   4.6c | ATM spread at L 3c | cost 6.5c | ceiling net -1.9c
+  Mon 12-21  KXSILVERD  G +0.098  w_L 0.964  G/w +0.10  max_c   4.1c | ATM spread at L 1c | cost 4.5c | ceiling net -0.4c
+  Mon 12-21  KXBRENTD   G -0.01  w_L 1.349  G/w -0.01  max_c   0.3c | ATM spread at L 4c | cost 7.5c | ceiling net -7.2c
+  Mon 12-21  KXNATGASD  G +0.013  w_L 0.1011  G/w +0.13  max_c   5.1c | ATM spread at L 1c | cost 4.5c | ceiling net +0.6c
+  windows with |G|/w >= 0.10: 5 of 6; mean max_c 7.1c, mean cost 5.3c, so the ladder must still be >= 75% stale at the first fast tick for break-even; ceiling net if 100% stale +1.8c
+
+1b. Monday 12-21 reopen on the 2-min perp tape (the only reopen inside the 24 h tape): first row where ref differs from the 22:45Z ref, and ref gap at the first ladder frames
+  KXGOLDD    ref at 12-21 22:57:26Z 3.6224 | first changed ref row 12-21 23:01:26Z | max |ref gap| in 23:00-23:40: 0.0075 at 12-21 23:26:01Z (0.207% of ref) | perp book mid - ref at 22:59 row 0.0002, at 12-21 23:26:01Z 0.00245
+  KXSILVERD  ref at 12-21 22:57:26Z 4.21 | first changed ref row 12-21 23:01:26Z | max |ref gap| in 23:00-23:40: 0.0132 at 12-21 23:36:01Z (0.314% of ref) | perp book mid - ref at 22:59 row 0.00335, at 12-21 23:36:01Z 0.0013
+  KXWTI      ref at 12-21 22:57:26Z 0.8179 | first changed ref row 12-21 23:01:26Z | max |ref gap| in 23:00-23:40: -0.001 at 12-21 23:03:26Z (-0.122% of ref) | perp book mid - ref at 22:59 row 0.0051, at 12-21 23:03:26Z -0.00145
+  KXBRENTD   ref at 12-21 22:57:26Z 0.893 | first changed ref row 12-21 23:01:26Z | max |ref gap| in 23:00-23:40: 0.0002 at 12-21 23:01:26Z (0.022% of ref) | perp book mid - ref at 22:59 row -0.01195, at 12-21 23:01:26Z -0.0005
+  KXNATGASD  ref at 12-21 22:57:26Z 0.3217 | first changed ref row 12-21 23:01:26Z | max |ref gap| in 23:00-23:40: 0.0018 at 12-21 23:09:26Z (0.560% of ref) | perp book mid - ref at 22:59 row -0.0009, at 12-21 23:09:26Z -0.0012
+  KXCOPPERD  ref at 12-21 22:57:26Z 5.4986 | first changed ref row 12-21 23:01:26Z | max |ref gap| in 23:00-23:40: -0.0079 at 12-21 23:34:01Z (-0.144% of ref) | perp book mid - ref at 22:59 row 0.00165, at 12-21 23:34:01Z 0.00445
+  (the tape is 2-min; frames are 30-min; ladder rows are fetched about 85-160 s after the frame stamp per the earlier notes, not re-verified)
+====================================================================================================
+2. STALENESS CENSUS over ALL open-perp frames with a causal basis (median ln(c/S) of the previous 4-8 open fits within 6 h; fail closed otherwise), >= 2 h to the effective settle
+   dev_k = (c_k - S_k exp(b_k)) / w_k; cents = 100*0.3989*|dev_k|. Cost to beat at the money: half-spread ~1.3c + 2 fees ~3.5c = about 5c (taker round trip), 3c one way (entry + hold to settlement)
+census rows 343; excluded: {'no_fit': 234, 'no_basis': 36, 'near_close': 5}
+all: median 1.02c p75 2.08c p90 4.04c p99 11.03c max 16.17c;  share >= 2c 27.4%, >= 4c 10.2%, >= 6c 5.0%
+series         n  median     p90     max | >=2c  >=4c  >=6c
+KXGOLDD       94    0.40    2.12    4.81 | 11.7%  1.1%  0.0%
+KXSILVERD     88    0.94    3.09   11.32 | 17.0%  4.5%  1.1%
+KXWTI         36    1.43    6.59    9.42 | 33.3% 19.4% 13.9%
+KXBRENTD      38    1.80    5.85    8.88 | 42.1% 21.1% 10.5%
+KXNATGASD     48    2.08    8.08   16.17 | 54.2% 22.9% 12.5%
+KXCOPPERD     39    1.17    3.43    6.44 | 35.9% 10.3%  2.6%
+by UTC session:
+  ASIA00-07  n  128 median 0.79c p90 2.40c | >=4c 3.1% >=6c 0.0%
+  EU07-13    n   90 median 0.84c p90 2.62c | >=4c 5.6% >=6c 2.2%
+  US13-22    n  107 median 1.54c p90 7.23c | >=4c 21.5% >=6c 14.0%
+  BRK22-24   n   18 median 1.07c p90 4.80c | >=4c 16.7% >=6c 0.0%
+first 100 min after a 23:00Z reopen: n 15 median 1.02c max 4.77c >=4c 6.7% | all other frames n 328 median 1.01c >=4c 10.4%
+the 12 largest dev rows (cents), with the frame:
+   KXNATGASD  12-21 15:37Z US13-22   dev +0.41w =  16.2c  S 3.209 c 3.1254  b -0.03428  26DEC2117
+   KXNATGASD  12-21 15:07Z US13-22   dev +0.37w =  14.7c  S 3.217 c 3.1294  b -0.03509  26DEC2117
+   KXNATGASD  12-21 14:36Z US13-22   dev +0.36w =  14.3c  S 3.212 c 3.1264  b -0.03567  26DEC2117
+   KXSILVERD  12-21 18:42Z US13-22   dev -0.28w =  11.3c  S 42.15 c 42.082  b +0.00026  26DEC2117
+   KXNATGASD  12-21 14:05Z US13-22   dev +0.27w =  10.6c  S 3.219 c 3.1278  b -0.03584  26DEC2117
+   KXNATGASD  12-21 16:08Z US13-22   dev +0.27w =  10.6c  S 3.211 c 3.1276  b -0.03114  26DEC2117
+   KXWTI      12-21 17:10Z US13-22   dev +0.24w =   9.4c  S 81.1 c 81.257  b +0.00011  26DEC2118
+   KXBRENTD   12-21 17:10Z US13-22   dev +0.22w =   8.9c  S 88.5 c 88.029  b -0.00693  26DEC2117
+   KXBRENTD   12-21 16:08Z US13-22   dev +0.21w =   8.4c  S 88.87 c 88.373  b -0.00740  26DEC2117
+   KXWTI      12-21 15:37Z US13-22   dev +0.20w =   8.0c  S 81.54 c 81.652  b -0.00045  26DEC2118
+   KXBRENTD   12-21 08:59Z EU07-13   dev +0.18w =   7.4c  S 87.94 c 87.439  b -0.00838  26DEC2117
+   KXBRENTD   12-21 18:11Z US13-22   dev -0.18w =   7.4c  S 88.74 c 88.08  b -0.00641  26DEC2117
+
+2b. persistence of dev: dev_{k+1} = rho * dev_k (through the origin), consecutive frames (<= 35 min) and same event; block bootstrap over 4-hour blocks.
+    CAUTION: dev contains the fit noise of c_k (rms 1-2.5c), which alone makes rho < 1; rho near 0 means "re-centred by the next frame (or noise)", it is NOT a measure of a lag.
+all pairs n 329: rho = 0.571  90% block-bootstrap [0.188, 0.800] (13 blocks)
+pairs with |dev_k| >= 4c n 30: rho = 0.647 [0.134, 0.896];  share of those whose next |dev| < 4c: 60%
+  ASIA00-07  n 120 rho 0.362
+  EU07-13    n 90 rho 0.308
+  US13-22    n 101 rho 0.658
+  BRK22-24   n 18 rho 0.541
+====================================================================================================
+3. TAKER TEST AGAINST THE PERP-IMPLIED DIGITAL AT TWO VOLS (LESSONS Batch 1 rule 1). Fair YES = digital(S exp(b), K, tau, vol) with
+   V1 = trailing 7-day trading-hour candle vol of the perp (flat candles and the venue weekend dropped), V2 = ladder-implied vol w/(c sqrt tau) from the same frame (the market restated).
+   A rung-side is a candidate only if edge = fair_side - (ask + taker fee) > 0 at BOTH vols. Fee = ceil(0.07*C*p*(1-p)) cents, C = 100. Entry at the frame-k ask; markout at the frame k+1 bid (taker exit, fee again) and at settlement where the ledger has the rung.
+rung-sides priced: 6294;  edge>0 at V1: 1676, at V2: 972, at both: 685 (10.88%)
+vols used (median over priced rung-sides): KXGOLDD V1 25.2% V2 23.4%; KXSILVERD V1 44.8% V2 43.0%; KXWTI V1 30.0% V2 41.2%; KXBRENTD V1 30.1% V2 36.9%; KXNATGASD V1 62.2% V2 68.5%; KXCOPPERD V1 30.5% V2 25.5%
+both-vol positives: n 685 in 11 events; edge at V1 mean 3.97c max 16.88c, at V2 mean 2.38c max 14.48c; with markout at k+1: 674
+
+3b. markouts, one entry per (event, side) with a 2-frame lockout, cluster bootstrap over events (90%); cents per contract, net of both fees:
+  both-vol edge >= 0c, any frame                             n 166 events 11 days 3 | entry edge V1/V2 +4.19/+1.76c | mid-mark +0.19c | taker k+1 net -1.87c [90% cl -2.60, -0.81] | positive 40/166
+  both-vol edge >= 1c, any frame                             n 109 events 10 days 3 | entry edge V1/V2 +4.95/+2.49c | mid-mark +0.21c | taker k+1 net -1.84c [90% cl -2.95, -0.20] | positive 24/109
+  both-vol edge >= 2c, any frame                             n  63 events  9 days 3 | entry edge V1/V2 +6.01/+3.60c | mid-mark +0.69c | taker k+1 net -1.40c [90% cl -2.85, +0.76] | positive 18/63
+  both-vol edge >= 3c, any frame                             n  31 events  8 days 2 | entry edge V1/V2 +7.07/+5.29c | mid-mark +0.86c | taker k+1 net -1.52c [90% cl -4.02, +1.44] | positive 10/31
+  both-vol edge >= 0c AND stale >= 3c (ladder off perp)      n  36 events  8 days 3 | entry edge V1/V2 +6.48/+3.76c | mid-mark +3.16c | taker k+1 net +0.71c [90% cl -3.59, +3.93] | positive 16/36
+  both-vol edge >= 1c AND stale >= 3c (ladder off perp)      n  34 events  8 days 3 | entry edge V1/V2 +6.23/+4.13c | mid-mark +2.68c | taker k+1 net +0.19c [90% cl -3.95, +3.42] | positive 15/34
+  both-vol edge >= 2c AND stale >= 3c (ladder off perp)      n  29 events  7 days 2 | entry edge V1/V2 +6.97/+4.74c | mid-mark +1.98c | taker k+1 net -0.48c [90% cl -4.33, +2.62] | positive 12/29
+  both-vol edge > 0, first 100 min after a 23:00Z reopen     n  12 events  5 days 3 | entry edge V1/V2 +1.54/+1.37c | mid-mark -0.73c | taker k+1 net -2.59c [90% cl -3.55, -1.83] | positive 2/12
+  both-vol edge > 0, ASIA 00-07Z                             n  50 events 11 days 3 | entry edge V1/V2 +3.92/+1.57c | mid-mark -0.41c | taker k+1 net -2.32c [90% cl -3.48, -1.35] | positive 13/50
+  both-vol edge > 0, EU 07-13Z                               n  43 events  6 days 2 | entry edge V1/V2 +3.89/+1.32c | mid-mark +0.18c | taker k+1 net -1.90c [90% cl -2.78, -0.79] | positive 10/43
+  both-vol edge > 0, US 13-22Z                               n  65 events  6 days 2 | entry edge V1/V2 +4.86/+2.11c | mid-mark +0.21c | taker k+1 net -1.93c [90% cl -3.30, +0.89] | positive 14/65
+  V1 only (edge at the candle vol > 0, no V2 check) -- NOT the rule n 279 events 12 days 3 | entry edge V1/V2 +3.31/+0.28c | mid-mark -0.70c | taker k+1 net -2.69c [90% cl -3.37, -2.20] | positive 58/279
+  V2 only (edge at the ladder vol > 0) -- NOT the rule       n 200 events 11 days 3 | entry edge V1/V2 +2.76/+1.61c | mid-mark -0.34c | taker k+1 net -2.34c [90% cl -2.83, -1.75] | positive 42/200
+
+3c. held to settlement (rungs in settled.json, 12-21 events only), both-vol positives, one per (event, side), net of entry fee:
+   12-21 03:22Z KXBRENTD-26DEC2117-T89.50 NO ask 0.81 entry V1/V2 +7.3/+2.1c settled net +17.9c
+   12-21 04:24Z KXBRENTD-26DEC2117-T89 NO ask 0.68 entry V1/V2 +5.8/+1.0c settled net +30.5c
+   12-21 05:24Z KXBRENTD-26DEC2117-T89 NO ask 0.67 entry V1/V2 +4.8/+0.1c settled net +31.5c
+   12-21 06:25Z KXBRENTD-26DEC2117-T90 NO ask 0.88 entry V1/V2 +8.8/+4.7c settled net +11.3c
+   12-21 08:28Z KXBRENTD-26DEC2117-T88 NO ask 0.66 entry V1/V2 +4.9/+1.0c settled net -67.6c
+   12-21 11:02Z KXBRENTD-26DEC2117-T89.50 NO ask 0.90 entry V1/V2 +3.7/+1.0c settled net +9.4c
+   12-21 12:34Z KXBRENTD-26DEC2117-T88 NO ask 0.45 entry V1/V2 +0.1/+1.0c settled net -46.7c
+   12-21 14:05Z KXBRENTD-26DEC2117-T89 NO ask 0.66 entry V1/V2 +4.9/+1.2c settled net +32.4c
+   12-21 15:07Z KXBRENTD-26DEC2117-T89 NO ask 0.63 entry V1/V2 +3.7/+1.7c settled net +35.4c
+   12-21 16:08Z KXBRENTD-26DEC2117-T88 NO ask 0.31 entry V1/V2 +5.7/+6.4c settled net -32.5c
+   12-21 17:10Z KXBRENTD-26DEC2117-T88 NO ask 0.50 entry V1/V2 +5.5/+5.4c settled net -51.7c
+   12-21 18:11Z KXBRENTD-26DEC2117-T88 YES ask 0.57 entry V1/V2 +3.5/+4.6c settled net +41.3c
+   12-21 05:24Z KXCOPPERD-26DEC2117-T5.48 NO ask 0.29 entry V1/V2 +4.6/+1.2c settled net -30.5c
+   12-21 06:57Z KXCOPPERD-26DEC2117-T5.48 NO ask 0.29 entry V1/V2 +4.0/+0.7c settled net -30.5c
+   12-21 07:57Z KXCOPPERD-26DEC2117-T5.46 NO ask 0.24 entry V1/V2 +6.0/+2.3c settled net -25.3c
+   12-21 08:59Z KXCOPPERD-26DEC2117-T5.46 NO ask 0.31 entry V1/V2 +4.2/+1.0c settled net -32.5c
+   12-21 10:31Z KXCOPPERD-26DEC2117-T5.46 NO ask 0.23 entry V1/V2 +6.0/+1.5c settled net -24.2c
+   12-21 11:32Z KXCOPPERD-26DEC2117-T5.48 NO ask 0.33 entry V1/V2 +1.1/+0.1c settled net -34.5c
+   12-21 13:35Z KXCOPPERD-26DEC2117-T5.46 NO ask 0.27 entry V1/V2 +2.2/+0.1c settled net -28.4c
+   12-21 14:36Z KXCOPPERD-26DEC2117-T5.46 NO ask 0.30 entry V1/V2 +3.1/+1.2c settled net -31.5c
+   12-21 16:39Z KXCOPPERD-26DEC2117-T5.46 NO ask 0.32 entry V1/V2 +5.7/+2.0c settled net -33.5c
+   12-21 02:51Z KXGOLDD-26DEC2117-T3608 NO ask 0.16 entry V1/V2 +0.5/+0.2c settled net -17.0c
+   12-21 10:00Z KXGOLDD-26DEC2117-T3618 NO ask 0.17 entry V1/V2 +0.9/+0.3c settled net -18.0c
+   12-21 14:36Z KXGOLDD-26DEC2117-T3618 NO ask 0.33 entry V1/V2 +0.2/+1.3c settled net -34.5c
+   12-21 17:10Z KXGOLDD-26DEC2117-T3608 NO ask 0.20 entry V1/V2 +5.1/+1.1c settled net -21.1c
+   12-21 19:12Z KXGOLDD-26DEC2117-T3618 NO ask 0.36 entry V1/V2 +4.4/+1.1c settled net -37.6c
+   12-20 23:30Z KXGOLDD-26DEC2117-T3608 YES ask 0.87 entry V1/V2 +2.1/+1.5c settled net +12.2c
+   12-21 08:59Z KXGOLDD-26DEC2117-T3608 YES ask 0.86 entry V1/V2 +0.0/+0.6c settled net +13.2c
+   12-21 13:05Z KXGOLDD-26DEC2117-T3608 YES ask 0.85 entry V1/V2 +3.8/+0.8c settled net +14.1c
+   12-21 06:25Z KXWTI-26DEC2118-T80.99 NO ask 0.53 entry V1/V2 +5.0/+2.4c settled net -54.8c
+   12-21 07:26Z KXWTI-26DEC2118-T81.99 NO ask 0.85 entry V1/V2 +8.3/+1.2c settled net +14.1c
+   12-21 08:28Z KXWTI-26DEC2118-T81.49 NO ask 0.81 entry V1/V2 +8.5/+0.9c settled net -82.1c
+   12-21 14:05Z KXWTI-26DEC2118-T81.99 NO ask 0.62 entry V1/V2 +7.5/+1.4c settled net +36.4c
+   12-21 15:07Z KXWTI-26DEC2118-T81.99 NO ask 0.61 entry V1/V2 +9.4/+2.7c settled net +37.3c
+   12-21 16:08Z KXWTI-26DEC2118-T81.99 NO ask 0.76 entry V1/V2 +12.2/+2.7c settled net +22.7c
+   12-21 17:10Z KXWTI-26DEC2118-T81.49 NO ask 0.66 entry V1/V2 +15.6/+5.4c settled net -67.6c
+   12-21 10:00Z KXWTI-26DEC2118-T80.49 YES ask 0.51 entry V1/V2 +2.2/+0.6c settled net +47.2c
+   12-21 13:35Z KXWTI-26DEC2118-T80.99 YES ask 0.64 entry V1/V2 +8.5/+0.9c settled net +34.4c
+   12-21 16:39Z KXWTI-26DEC2118-T80.99 YES ask 0.65 entry V1/V2 +8.6/+0.3c settled net +33.4c
+   n 39, mean -8.40c
+   event-cluster means (the independent unit; ONE trading day, 4 events): KXBRENTD-26DEC2117 n=12 mean +0.9c; KXCOPPERD-26DEC2117 n=9 mean -30.1c; KXGOLDD-26DEC2117 n=8 mean -11.1c; KXWTI-26DEC2118 n=10 mean +2.1c | mean of the 4 cluster means -9.54c
+   displayed size at the entry ask over the 3b first row (n 166): p25 7 median 40 p75 81 contracts
+   both-vol positives in the first 100 min after the two 23:00Z reopens: 33 rung-sides in 5 (series,event) pairs: [('KXGOLDD', '12-20 23:30Z'), ('KXGOLDD', '12-21 00:01Z'), ('KXGOLDD', '12-21 00:32Z'), ('KXGOLDD', '12-21 23:20Z'), ('KXGOLDD', '12-21 23:50Z'), ('KXGOLDD', '12-22 00:21Z'), ('KXNATGASD', '12-21 23:20Z'), ('KXNATGASD', '12-21 23:50Z'), ('KXSILVERD', '12-20 23:30Z'), ('KXSILVERD', '12-21 00:01Z'), ('KXSILVERD', '12-21 00:32Z'), ('KXSILVERD', '12-21 23:20Z'), ('KXSILVERD', '12-21 23:50Z'), ('KXSILVERD', '12-22 00:21Z')]
+   one-per-(event,side) both-vol entries by UTC day: {'12-21': 99, '12-22': 10, '12-20': 57}
+   (the 12-21 events with a settled rung: gold, Brent, copper, WTI; silver and natgas 12-21 rungs are not in settled.json)
+====================================================================================================
+4. LIQUIDITY BY SESSION and weekend: what a taker meets at the nearest-50c rung (two-sided, mid .3-.7) -- the closest recorded proxy for a thin holiday book
+series     bucket                    n | spread c: median p90 | ask size: median p25
+KXBRENTD   ASIA00-07                22 |    3.0   3.0 |      500    500
+KXBRENTD   BRK22-24                  5 |    4.0   4.6 |        0      0
+KXBRENTD   EU07-13                  11 |    3.0   4.0 |      500    500
+KXBRENTD   US13-22                  15 |    3.0   4.0 |       11      0
+KXBRENTD   WEEKEND(Sat-Sun<23Z)     47 |    3.0   4.0 |      500    500
+KXCOPPERD  ASIA00-07                21 |    3.0   4.0 |      500    500
+KXCOPPERD  BRK22-24                  5 |    3.0   4.0 |      500      1
+KXCOPPERD  EU07-13                  11 |    3.0   4.0 |      500    250
+KXCOPPERD  US13-22                  16 |    3.0   4.0 |      500    500
+KXCOPPERD  WEEKEND(Sat-Sun<23Z)     47 |    4.0   4.0 |      500    500
+KXGOLDD    ASIA00-07                22 |    1.0   1.9 |      133     23
+KXGOLDD    BRK22-24                  5 |    2.0   3.6 |       13      1
+KXGOLDD    EU07-13                  11 |    1.0   1.0 |      113     38
+KXGOLDD    US13-22                  17 |    1.0   2.4 |      273     35
+KXGOLDD    WEEKEND(Sat-Sun<23Z)     47 |    3.0   3.0 |      500     58
+KXNATGASD  ASIA00-07                22 |    1.0   3.9 |      500    500
+KXNATGASD  BRK22-24                  5 |    1.0   1.0 |      500    500
+KXNATGASD  EU07-13                  11 |    1.0   3.0 |      500    500
+KXNATGASD  US13-22                  18 |    3.0   4.0 |      259      3
+KXNATGASD  WEEKEND(Sat-Sun<23Z)     47 |    4.0   4.0 |      500    500
+KXSILVERD  ASIA00-07                22 |    2.0   2.9 |       40     10
+KXSILVERD  BRK22-24                  5 |    1.0   1.6 |       40      0
+KXSILVERD  EU07-13                  11 |    3.0   4.0 |       40     40
+KXSILVERD  US13-22                  16 |    1.0   2.5 |      500     30
+KXSILVERD  WEEKEND(Sat-Sun<23Z)     47 |    3.0   4.0 |      500     40
+KXWTI      ASIA00-07                22 |    1.0   2.0 |       67     15
+KXWTI      BRK22-24                  2 |    1.0   1.0 |       46     26
+KXWTI      EU07-13                  11 |    2.0   3.0 |      500     34
+KXWTI      US13-22                  13 |    2.0   3.0 |      304     15
+KXWTI      WEEKEND(Sat-Sun<23Z)     47 |    4.0   4.0 |      500    500
+====================================================================================================
+5. WHAT THE LADDER SETTLES ON vs THE PERP REF (rules.json text; settled.json brackets; perp tape)
+  KXGOLDD-26DEC2117-T3648            If the close price of the 1-minute candlestick for gold on December 21, 2026 at 5:00 PM EST is above 3648 USD/t.oz, then the market resolves to Yes.
+  KXSILVERD-26DEC2117-T43            If the close price of the 1-minute candlestick for silver on December 21, 2026 at 5:00 PM EST is above 43 USD/t.oz, then the market resolves to Yes.
+  KXBRENTD-26DEC2117-T86             If the close price of the 1-minute candlestick for brent crude oil on December 21, 2026 at 5:00 PM EST is above 86 USD/Bbl, then the market resolves to Yes.
+  KXCOPPERD-26DEC2117-T5.34          If the close price of the 1-minute candlestick for copper on December 21, 2026 at 5:00 PM EST is above 5.34 USD/Lbs, then the market resolves to Yes.
+  KXNATGASD-26DEC2117-T3.140         If the close price of the 1-minute candlestick for natural gas on December 21, 2026 at 5:00 PM EST is above 3.140 USD/MMBtu, then the market resolves to Yes.
+  KXWTI-26DEC2118-T80.99             If the daily settlement price for WTI crude oil(February 2027 contract) on December 21, 2026 is above 80.99 USD/Bbl, then the market resolves to Yes.
+  KXGOLDW-26DEC2413-T3642.99         If the close price of the 1-minute candlestick for gold on December 24, 2026 at 1:45 PM EST is above 3642.99 USD/t.oz, then the market resolves to Yes.
+  KXWTIW-26DEC2414-B81.50            If the daily settlement price for WTI crude oil(February 2027 contract) on December 24, 2026 is between 81.00-81.99 USD/Bbl, then the market resolves to Yes.
+settled brackets from settled.json (S* > highest settled-YES strike, S* <= lowest settled-NO strike) against the perp tape row at/before the time the settlement value is struck:
+  KXGOLDD   S* in (3618.0, None]       | at tape row 12-21 22:00:00Z: ref 3618.8000 perp mid 3620.6500 | ref inside the bracket (or bracket open on that side)
+  KXBRENTD  S* in (88.0, 89.0]         | at tape row 12-21 22:00:00Z: ref 89.3200 perp mid 89.7750 | ref ABOVE the bracket by 0.32
+  KXCOPPERD S* in (5.48, None]         | at tape row 12-21 22:00:00Z: ref 5.4986 perp mid 5.4993 | ref inside the bracket (or bracket open on that side)
+  KXWTI     S* in (81.49, 81.99]       | at tape row 12-21 19:28:42Z: ref 81.6800 perp mid 81.7000 | ref inside the bracket (or bracket open on that side)
+====================================================================================================
+6. HOW MANY CLUSTERS CAN THE NEXT 9 DAYS GIVE?  reopen windows between 2026-12-22 22:00Z and 2026-12-31 (perp flags: WTI/Brent have a 22:00-23:00Z daily break and a weekend close; gold/silver/copper/natgas flags did not show a daily break)
+  Tue 12-22: daily 23:00Z reopen (Brent, WTI flagged; others calendar)
+  Wed 12-23: daily 23:00Z reopen (Brent, WTI flagged; others calendar)
+  Thu 12-24: daily 23:00Z reopen (Brent, WTI flagged; others calendar)
+  Fri 12-25: CME closed for Christmas Day: no 23:00Z reopen expected on 12-25 (and no 12-24 close-to-reopen mid-week), see CME note
+  Sun 12-27: weekend reopen 23:00Z (all six)
+  Mon 12-28: daily 23:00Z reopen (Brent, WTI flagged; others calendar)
+  Tue 12-29: daily 23:00Z reopen (Brent, WTI flagged; others calendar)
+  Wed 12-30: daily 23:00Z reopen (Brent, WTI flagged; others calendar)
+  Thu 12-31: daily 23:00Z reopen (Brent, WTI flagged; others calendar)
+Mon-Fri daily 23:00Z windows from 12-22 to 12-30 : 12-22, 12-23, 12-24(day of the early close; the 23:00Z reopen still follows a normal break only if Globex reopens 18:00 ET; UNVERIFIED), 12-28, 12-29, 12-30 = 6 (excluding 12-25 Fri and 12-31 Thu night, whose 23:00Z reopen precedes the Jan 1 closure: UNVERIFIED)
+weekend reopen: 12-27 only (1). Series x window clusters for the FLAG list in the earlier note (Brent, WTI daily; 4 weekend): at most 6 x 2 + 6 = 18 flag clusters, CAL placebos extra.
+done

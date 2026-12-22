@@ -1,0 +1,355 @@
+## 0. Settlement intervals (YES at K means S* > K strictly; NO means S* <= K)
+
+| ladder | highest YES strike lo | lowest NO strike hi | S* in (lo, hi] | width | known results used (L=ledger, X=external) | rungs | inferred |
+|---|---|---|---|---|---|---|---|
+| WTI 12-21 | 81.49 | 81.99 | (81.49, 81.99] | 0.5 | L 4 / X 0 | 23 | 19 |
+| BRENT 12-21 | 88.5 | 89.0 | (88.5, 89.0] | 0.5 | L 4 / X 1 | 19 | 14 |
+| GOLD 12-21 | 3618.0 | 3628.0 | (3618.0, 3628.0] | 10.0 | L 2 / X 1 | 28 | 25 |
+| SILVER 12-21 | 42.0 | 42.25 | (42.0, 42.25] | 0.25 | L 0 / X 3 | 27 | 24 |
+| COPPER 12-21 | 5.48 | 5.5 | (5.48, 5.5] | 0.02 | L 4 / X 1 | 13 | 8 |
+| NATGAS 12-21 | 3.13 | 3.135 | (3.13, 3.135] | 0.005 | L 0 / X 7 | 58 | 51 |
+
+## 1. Frames and inputs used (latest frame at or before settle - h; tau = actual hours to settle)
+
+| ladder | h | frame UTC | tau h | perp ref | perp mid | perp open | V7 (n steps) | VT tape 6h (n pairs) | V14 (n steps) | rungs in frame | two-sided <=5c |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| WTI 12-21 | 4 | 12-21 15:07 | 4.38 | 81.71 | 81.74 | 1 | 0.305 (107) | 0.357 (36) | 0.379 (215) | 16 | 9 |
+| WTI 12-21 | 2 | 12-21 17:10 | 2.32 | 81.1 | 81.14 | 1 | 0.302 (107) | 0.457 (36) | 0.376 (215) | 16 | 6 |
+| WTI 12-21 | 1 | 12-21 18:11 | 1.31 | 81.24 | 81.28 | 1 | 0.301 (107) | 0.438 (36) | 0.376 (215) | 17 | 6 |
+| BRENT 12-21 | 4 | 12-21 17:40 | 4.32 | 88.65 | 88.65 | 1 | 0.304 (106) | 0.380 (36) | 0.375 (213) | 17 | 6 |
+| BRENT 12-21 | 2 | 12-21 19:43 | 2.28 | 89.09 | 89.11 | 1 | 0.306 (106) | 0.417 (36) | 0.370 (213) | 17 | 4 |
+| BRENT 12-21 | 1 | 12-21 20:44 | 1.25 | 89.22 | 89.22 | 1 | 0.305 (106) | 0.364 (36) | 0.371 (213) | 17 | 3 |
+| GOLD 12-21 | 4 | 12-21 17:40 | 4.32 | 3624 | 3626 | 1 | 0.205 (165) | 0.221 (36) | 0.251 (331) | 27 | 9 |
+| GOLD 12-21 | 2 | 12-21 19:43 | 2.28 | 3617 | 3618 | 1 | 0.205 (165) | 0.274 (36) | 0.250 (331) | 27 | 7 |
+| GOLD 12-21 | 1 | 12-21 20:44 | 1.25 | 3618 | 3619 | 1 | 0.205 (165) | 0.227 (36) | 0.250 (331) | 27 | 5 |
+| SILVER 12-21 | 4 | 12-21 17:40 | 4.32 | 42.12 | 42.13 | 1 | 0.359 (165) | 0.332 (36) | 0.461 (331) | 23 | 8 |
+| SILVER 12-21 | 2 | 12-21 19:43 | 2.28 | 42.07 | 42.08 | 1 | 0.358 (165) | 0.462 (36) | 0.460 (331) | 23 | 4 |
+| SILVER 12-21 | 1 | 12-21 20:44 | 1.25 | 42 | 42 | 1 | 0.357 (165) | 0.363 (36) | 0.459 (331) | 23 | 3 |
+| COPPER 12-21 | 4 | 12-21 17:40 | 4.32 | 5.479 | 5.481 | 1 | 0.296 (114) | 0.233 (36) | 0.331 (229) | 12 | 7 |
+| COPPER 12-21 | 2 | 12-21 19:43 | 2.28 | 5.489 | 5.488 | 1 | 0.296 (114) | 0.216 (36) | 0.331 (229) | 12 | 6 |
+| COPPER 12-21 | 1 | 12-21 20:44 | 1.25 | 5.489 | 5.487 | 1 | 0.296 (114) | 0.176 (36) | 0.330 (229) | 12 | 6 |
+| NATGAS 12-21 | 4 | 12-21 17:40 | 4.32 | 3.24 | 3.238 | 1 | 0.617 (114) | 0.775 (36) | 0.634 (229) | 49 | 28 |
+| NATGAS 12-21 | 2 | 12-21 19:43 | 2.28 | 3.214 | 3.21 | 1 | 0.595 (114) | 0.672 (36) | 0.635 (229) | 54 | 25 |
+| NATGAS 12-21 | 1 | 12-21 20:44 | 1.25 | 3.217 | 3.211 | 1 | 0.596 (114) | 0.514 (36) | 0.635 (229) | 54 | 17 |
+
+## 2. What the perp level did from each frame to the settle (in model sd units; uses the settlement interval, so a range)
+
+| ladder | h | tau | L (ref) | S* interval | ln(S*/L) range % | sd of move at V7 % | z range (V7) |
+|---|---|---|---|---|---|---|---|
+| WTI 12-21 | 4 | 4.38 | 81.71 | (81.49, 81.99] | -0.27 to +0.34 | 0.68 | -0.40 to +0.50 |
+| WTI 12-21 | 2 | 2.32 | 81.1 | (81.49, 81.99] | +0.48 to +1.09 | 0.49 | +0.98 to +2.22 |
+| WTI 12-21 | 1 | 1.31 | 81.24 | (81.49, 81.99] | +0.31 to +0.92 | 0.37 | +0.83 to +2.49 |
+| BRENT 12-21 | 4 | 4.32 | 88.65 | (88.5, 89.0] | -0.17 to +0.39 | 0.68 | -0.25 to +0.58 |
+| BRENT 12-21 | 2 | 2.28 | 89.09 | (88.5, 89.0] | -0.66 to -0.10 | 0.49 | -1.35 to -0.20 |
+| BRENT 12-21 | 1 | 1.25 | 89.22 | (88.5, 89.0] | -0.81 to -0.25 | 0.36 | -2.22 to -0.68 |
+| GOLD 12-21 | 4 | 4.32 | 3624 | (3618.0, 3628.0] | -0.17 to +0.10 | 0.46 | -0.38 to +0.23 |
+| GOLD 12-21 | 2 | 2.28 | 3617 | (3618.0, 3628.0] | +0.03 to +0.31 | 0.33 | +0.09 to +0.93 |
+| GOLD 12-21 | 1 | 1.25 | 3618 | (3618.0, 3628.0] | +0.01 to +0.28 | 0.25 | +0.02 to +1.15 |
+| SILVER 12-21 | 4 | 4.32 | 42.12 | (42.0, 42.25] | -0.29 to +0.31 | 0.80 | -0.36 to +0.38 |
+| SILVER 12-21 | 2 | 2.28 | 42.07 | (42.0, 42.25] | -0.17 to +0.42 | 0.58 | -0.30 to +0.73 |
+| SILVER 12-21 | 1 | 1.25 | 42 | (42.0, 42.25] | +0.00 to +0.60 | 0.43 | +0.01 to +1.40 |
+| COPPER 12-21 | 4 | 4.32 | 5.479 | (5.48, 5.5] | +0.02 to +0.38 | 0.66 | +0.03 to +0.58 |
+| COPPER 12-21 | 2 | 2.28 | 5.489 | (5.48, 5.5] | -0.15 to +0.21 | 0.48 | -0.32 to +0.44 |
+| COPPER 12-21 | 1 | 1.25 | 5.489 | (5.48, 5.5] | -0.15 to +0.21 | 0.35 | -0.44 to +0.59 |
+| NATGAS 12-21 | 4 | 4.32 | 3.24 | (3.13, 3.135] | -3.45 to -3.29 | 1.37 | -2.52 to -2.40 |
+| NATGAS 12-21 | 2 | 2.28 | 3.214 | (3.13, 3.135] | -2.65 to -2.49 | 0.96 | -2.76 to -2.59 |
+| NATGAS 12-21 | 1 | 1.25 | 3.217 | (3.13, 3.135] | -2.74 to -2.58 | 0.71 | -3.85 to -3.62 |
+
+## 3. Brier: ladder mid vs perp-implied digital (per ladder-horizon; mean over that ladder's scored rungs)
+
+Two independent vols: V7 (hourly candles, trailing 7 days) and VT (2-min perp tape on a 10-min grid, prior 6 h). V14 is a third, overlapping with V7, shown only as a sensitivity (D14).
+
+### rung set: all (two-sided, spread <= 5c)
+
+| ladder | h | n rungs | Brier ladder | Brier perp V7 | Brier perp VT | D7 = ladder - V7 | DT = ladder - VT | D14 |
+|---|---|---|---|---|---|---|---|---|
+| WTI 12-21 | 4 | 9 | 0.0392 | 0.0257 | 0.0312 | +0.0135 | +0.0081 | +0.0059 |
+| WTI 12-21 | 2 | 6 | 0.0928 | 0.1428 | 0.1275 | -0.0500 | -0.0347 | -0.0405 |
+| WTI 12-21 | 1 | 6 | 0.1122 | 0.1130 | 0.0998 | -0.0008 | +0.0124 | +0.0080 |
+| BRENT 12-21 | 4 | 6 | 0.1323 | 0.0443 | 0.0563 | +0.0880 | +0.0761 | +0.0769 |
+| BRENT 12-21 | 2 | 4 | 0.0554 | 0.0939 | 0.1000 | -0.0384 | -0.0446 | -0.0413 |
+| BRENT 12-21 | 1 | 3 | 0.0215 | 0.1878 | 0.1702 | -0.1662 | -0.1487 | -0.1472 |
+| GOLD 12-21 | 4 | 9 | 0.0359 | 0.0410 | 0.0444 | -0.0051 | -0.0086 | -0.0150 |
+| GOLD 12-21 | 2 | 7 | 0.0410 | 0.0539 | 0.0638 | -0.0128 | -0.0228 | -0.0192 |
+| GOLD 12-21 | 1 | 5 | 0.0694 | 0.0587 | 0.0615 | +0.0106 | +0.0079 | +0.0047 |
+| SILVER 12-21 | 4 | 8 | 0.0338 | 0.0361 | 0.0329 | -0.0023 | +0.0009 | -0.0142 |
+| SILVER 12-21 | 2 | 4 | 0.0390 | 0.0527 | 0.0699 | -0.0137 | -0.0309 | -0.0306 |
+| SILVER 12-21 | 1 | 3 | 0.0961 | 0.0896 | 0.0899 | +0.0066 | +0.0062 | -0.0015 |
+| COPPER 12-21 | 4 | 7 | 0.0639 | 0.0669 | 0.0564 | -0.0031 | +0.0075 | -0.0091 |
+| COPPER 12-21 | 2 | 6 | 0.0315 | 0.0469 | 0.0317 | -0.0154 | -0.0002 | -0.0217 |
+| COPPER 12-21 | 1 | 6 | 0.0250 | 0.0323 | 0.0132 | -0.0073 | +0.0118 | -0.0124 |
+| NATGAS 12-21 | 4 | 28 | 0.0849 | 0.2675 | 0.2484 | -0.1826 | -0.1636 | -0.1807 |
+| NATGAS 12-21 | 2 | 25 | 0.0369 | 0.4364 | 0.4179 | -0.3995 | -0.3811 | -0.3900 |
+| NATGAS 12-21 | 1 | 17 | 0.0375 | 0.5206 | 0.5257 | -0.4831 | -0.4883 | -0.4798 |
+
+Per ladder, mean over the three horizons (one number per subject):
+
+| ladder | Brier ladder | Brier perp V7 | Brier perp VT | perp better (V7)? |
+|---|---|---|---|---|
+| WTI 12-21 | 0.0814 | 0.0938 | 0.0862 | no |
+| BRENT 12-21 | 0.0698 | 0.1086 | 0.1088 | no |
+| GOLD 12-21 | 0.0488 | 0.0512 | 0.0566 | no |
+| SILVER 12-21 | 0.0563 | 0.0595 | 0.0642 | no |
+| COPPER 12-21 | 0.0401 | 0.0487 | 0.0338 | no |
+| NATGAS 12-21 | 0.0531 | 0.4081 | 0.3974 | no |
+
+Subject-level summary (each ladder is ONE subject; mean of ladder-level differences; positive = perp-implied better; 90% interval = bootstrap over ladders, which ignores the common-day factor: n days = 1):
+
+| set | ladders | h | mean Brier ladder | mean Brier V7 | mean D7 | 90% CI D7 | ladders V7 better | mean DT | 90% CI DT | ladders VT better | mean D14 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| all, all 6 | 6 | 4.0 | 0.0650 | 0.0803 | -0.0153 | [-0.0752, +0.0326] | 2 of 6 | -0.0133 | [-0.0676, +0.0292] | 4 of 6 | -0.0227 |
+| all, all 6 | 6 | 2.0 | 0.0494 | 0.1378 | -0.0883 | [-0.2105, -0.0193] | 0 of 6 | -0.0857 | [-0.2009, -0.0201] | 0 of 6 | -0.0905 |
+| all, all 6 | 6 | 1.0 | 0.0603 | 0.1670 | -0.1067 | [-0.2411, +0.0018] | 2 of 6 | -0.0998 | [-0.2392, +0.0094] | 4 of 6 | -0.1047 |
+| all, all 6 | 6 | pooled | 0.0582 | 0.1283 | -0.0701 | [-0.1808, -0.0069] | 0 of 6 | -0.0663 | [-0.1737, -0.0044] | 1 of 6 | -0.0726 |
+| all, ex NATGAS (post hoc) | 5 | 4.0 | 0.0610 | 0.0428 | +0.0182 | [-0.0032, +0.0512] | 2 of 5 | +0.0168 | [-0.0014, +0.0441] | 4 of 5 | +0.0089 |
+| all, ex NATGAS (post hoc) | 5 | 2.0 | 0.0520 | 0.0780 | -0.0261 | [-0.0381, -0.0142] | 0 of 5 | -0.0266 | [-0.0371, -0.0152] | 0 of 5 | -0.0306 |
+| all, ex NATGAS (post hoc) | 5 | 1.0 | 0.0648 | 0.0963 | -0.0314 | [-0.0963, +0.0054] | 2 of 5 | -0.0221 | [-0.0844, +0.0109] | 4 of 5 | -0.0297 |
+| all, ex NATGAS (post hoc) | 5 | pooled | 0.0593 | 0.0724 | -0.0131 | [-0.0244, -0.0047] | 0 of 5 | -0.0106 | [-0.0231, -0.0009] | 1 of 5 | -0.0171 |
+| all, ex NATGAS, BRENT (post hoc) | 4 | 4.0 | 0.0432 | 0.0424 | +0.0008 | [-0.0041, +0.0056] | 1 of 4 | +0.0020 | [-0.0038, +0.0076] | 3 of 4 | -0.0081 |
+| all, ex NATGAS, BRENT (post hoc) | 4 | 2.0 | 0.0511 | 0.0741 | -0.0230 | [-0.0407, -0.0135] | 0 of 4 | -0.0221 | [-0.0319, -0.0115] | 0 of 4 | -0.0280 |
+| all, ex NATGAS, BRENT (post hoc) | 4 | 1.0 | 0.0757 | 0.0734 | +0.0023 | [-0.0039, +0.0078] | 2 of 4 | +0.0096 | [+0.0075, +0.0119] | 4 of 4 | -0.0003 |
+| all, ex NATGAS, BRENT (post hoc) | 4 | pooled | 0.0566 | 0.0633 | -0.0067 | [-0.0101, -0.0030] | 0 of 4 | -0.0035 | [-0.0078, +0.0028] | 1 of 4 | -0.0121 |
+
+### rung set: either (two-sided, spread <= 5c; ladder mid or V7 fair in [0.05, 0.95])
+
+| ladder | h | n rungs | Brier ladder | Brier perp V7 | Brier perp VT | D7 = ladder - V7 | DT = ladder - VT | D14 |
+|---|---|---|---|---|---|---|---|---|
+| WTI 12-21 | 4 | 6 | 0.0584 | 0.0386 | 0.0467 | +0.0198 | +0.0116 | +0.0083 |
+| WTI 12-21 | 2 | 4 | 0.1386 | 0.2142 | 0.1909 | -0.0756 | -0.0523 | -0.0612 |
+| WTI 12-21 | 1 | 4 | 0.1681 | 0.1695 | 0.1497 | -0.0014 | +0.0184 | +0.0118 |
+| BRENT 12-21 | 4 | 5 | 0.1585 | 0.0532 | 0.0675 | +0.1053 | +0.0910 | +0.0919 |
+| BRENT 12-21 | 2 | 4 | 0.0554 | 0.0939 | 0.1000 | -0.0384 | -0.0446 | -0.0413 |
+| BRENT 12-21 | 1 | 2 | 0.0321 | 0.2816 | 0.2554 | -0.2495 | -0.2232 | -0.2209 |
+| GOLD 12-21 | 4 | 6 | 0.0535 | 0.0614 | 0.0664 | -0.0079 | -0.0130 | -0.0223 |
+| GOLD 12-21 | 2 | 4 | 0.0712 | 0.0939 | 0.1090 | -0.0227 | -0.0378 | -0.0325 |
+| GOLD 12-21 | 1 | 3 | 0.1155 | 0.0978 | 0.1022 | +0.0177 | +0.0133 | +0.0084 |
+| SILVER 12-21 | 4 | 4 | 0.0665 | 0.0716 | 0.0655 | -0.0051 | +0.0010 | -0.0264 |
+| SILVER 12-21 | 2 | 3 | 0.0517 | 0.0698 | 0.0908 | -0.0181 | -0.0390 | -0.0386 |
+| SILVER 12-21 | 1 | 3 | 0.0961 | 0.0896 | 0.0899 | +0.0066 | +0.0062 | -0.0015 |
+| COPPER 12-21 | 4 | 6 | 0.0744 | 0.0781 | 0.0658 | -0.0036 | +0.0086 | -0.0106 |
+| COPPER 12-21 | 2 | 4 | 0.0469 | 0.0701 | 0.0476 | -0.0232 | -0.0006 | -0.0322 |
+| COPPER 12-21 | 1 | 4 | 0.0373 | 0.0485 | 0.0197 | -0.0112 | +0.0175 | -0.0187 |
+| NATGAS 12-21 | 4 | 19 | 0.1247 | 0.3942 | 0.3661 | -0.2695 | -0.2414 | -0.2667 |
+| NATGAS 12-21 | 2 | 20 | 0.0459 | 0.5455 | 0.5224 | -0.4996 | -0.4765 | -0.4877 |
+| NATGAS 12-21 | 1 | 9 | 0.0701 | 0.5542 | 0.5553 | -0.4841 | -0.4852 | -0.4831 |
+
+Per ladder, mean over the three horizons (one number per subject):
+
+| ladder | Brier ladder | Brier perp V7 | Brier perp VT | perp better (V7)? |
+|---|---|---|---|---|
+| WTI 12-21 | 0.1217 | 0.1408 | 0.1291 | no |
+| BRENT 12-21 | 0.0820 | 0.1429 | 0.1410 | no |
+| GOLD 12-21 | 0.0800 | 0.0844 | 0.0925 | no |
+| SILVER 12-21 | 0.0715 | 0.0770 | 0.0821 | no |
+| COPPER 12-21 | 0.0529 | 0.0655 | 0.0444 | no |
+| NATGAS 12-21 | 0.0802 | 0.4980 | 0.4813 | no |
+
+Subject-level summary (each ladder is ONE subject; mean of ladder-level differences; positive = perp-implied better; 90% interval = bootstrap over ladders, which ignores the common-day factor: n days = 1):
+
+| set | ladders | h | mean Brier ladder | mean Brier V7 | mean D7 | 90% CI D7 | ladders V7 better | mean DT | 90% CI DT | ladders VT better | mean D14 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| either, all 6 | 6 | 4.0 | 0.0893 | 0.1162 | -0.0268 | [-0.1184, +0.0395] | 2 of 6 | -0.0237 | [-0.1039, +0.0345] | 4 of 6 | -0.0376 |
+| either, all 6 | 6 | 2.0 | 0.0683 | 0.1812 | -0.1129 | [-0.2622, -0.0264] | 0 of 6 | -0.1085 | [-0.2514, -0.0277] | 0 of 6 | -0.1156 |
+| either, all 6 | 6 | 1.0 | 0.0865 | 0.2069 | -0.1203 | [-0.2460, +0.0017] | 2 of 6 | -0.1088 | [-0.2364, +0.0135] | 4 of 6 | -0.1173 |
+| either, all 6 | 6 | pooled | 0.0814 | 0.1681 | -0.0867 | [-0.2137, -0.0110] | 0 of 6 | -0.0803 | [-0.2030, -0.0065] | 1 of 6 | -0.0902 |
+| either, ex NATGAS (post hoc) | 5 | 4.0 | 0.0822 | 0.0606 | +0.0217 | [-0.0054, +0.0606] | 2 of 5 | +0.0199 | [-0.0025, +0.0522] | 4 of 5 | +0.0082 |
+| either, ex NATGAS (post hoc) | 5 | 2.0 | 0.0728 | 0.1084 | -0.0356 | [-0.0535, -0.0220] | 0 of 5 | -0.0349 | [-0.0463, -0.0186] | 0 of 5 | -0.0412 |
+| either, ex NATGAS (post hoc) | 5 | 1.0 | 0.0898 | 0.1374 | -0.0476 | [-0.1449, +0.0078] | 2 of 5 | -0.0336 | [-0.1268, +0.0160] | 4 of 5 | -0.0442 |
+| either, ex NATGAS (post hoc) | 5 | pooled | 0.0816 | 0.1021 | -0.0205 | [-0.0385, -0.0078] | 0 of 5 | -0.0162 | [-0.0352, -0.0021] | 1 of 5 | -0.0257 |
+| either, ex NATGAS, BRENT (post hoc) | 4 | 4.0 | 0.0632 | 0.0624 | +0.0008 | [-0.0065, +0.0081] | 1 of 4 | +0.0021 | [-0.0068, +0.0094] | 3 of 4 | -0.0128 |
+| either, ex NATGAS, BRENT (post hoc) | 4 | 2.0 | 0.0771 | 0.1120 | -0.0349 | [-0.0612, -0.0204] | 0 of 4 | -0.0324 | [-0.0456, -0.0135] | 0 of 4 | -0.0412 |
+| either, ex NATGAS, BRENT (post hoc) | 4 | 1.0 | 0.1043 | 0.1013 | +0.0029 | [-0.0063, +0.0121] | 2 of 4 | +0.0139 | [+0.0098, +0.0177] | 4 of 4 | +0.0000 |
+| either, ex NATGAS, BRENT (post hoc) | 4 | pooled | 0.0815 | 0.0919 | -0.0104 | [-0.0157, -0.0052] | 0 of 4 | -0.0055 | [-0.0112, +0.0033] | 1 of 4 | -0.0180 |
+
+## 4. Calibration by price bucket (all three horizons pooled; a rung observation is NOT independent: within one ladder the outcomes are one settle value)
+
+Buckets on the ladder mid (two-sided <= 5c rungs). `ladders` = distinct ladders contributing; `YES rate` = realised share of rung-observations with S* > K.
+
+| ladder-mid bucket | n obs | ladders | mean ladder mid | mean perp V7 fair | YES rate | ladder mid - YES rate | perp V7 - YES rate | n YES |
+|---|---|---|---|---|---|---|---|---|
+| [0.00, 0.05) | 27 | 6 | 0.027 | 0.361 | 0.000 | +0.027 | +0.361 | 0 |
+| [0.05, 0.15) | 15 | 6 | 0.085 | 0.475 | 0.000 | +0.085 | +0.475 | 0 |
+| [0.15, 0.35) | 15 | 6 | 0.235 | 0.556 | 0.133 | +0.101 | +0.423 | 2 |
+| [0.35, 0.65) | 22 | 6 | 0.495 | 0.759 | 0.545 | -0.050 | +0.213 | 12 |
+| [0.65, 0.85) | 17 | 6 | 0.724 | 0.860 | 0.941 | -0.217 | -0.081 | 16 |
+| [0.85, 0.95) | 23 | 6 | 0.901 | 0.943 | 1.000 | -0.099 | -0.057 | 23 |
+| [0.95, 1.00) | 40 | 6 | 0.972 | 0.990 | 1.000 | -0.028 | -0.010 | 40 |
+
+Favourite-longshot cut: buy the SIDE priced at its ask (side price q) and hold to settle; mean (outcome - ask - fee) per contract, by side-price bucket.
+
+| side-price bucket (ask) | n obs | ladders | wins | win rate | mean ask | mean (win - ask) c | mean fee c | mean (win - ask - fee) c | ladder-level mean net c [90% CI over ladders] |
+|---|---|---|---|---|---|---|---|---|---|
+| [0.01, 0.10) | 286 | 6 | 0 | 0.000 | 0.024 | -2.44 | 0.16 | -2.60 | -2.81 [-3.61, -2.05] |
+| [0.10, 0.20) | 28 | 6 | 0 | 0.000 | 0.134 | -13.36 | 0.81 | -14.16 | -14.12 [-15.23, -13.26] |
+| [0.20, 0.35) | 16 | 6 | 2 | 0.125 | 0.279 | -15.38 | 1.39 | -16.77 | -17.28 [-30.17, -2.51] |
+| [0.35, 0.65) | 44 | 6 | 21 | 0.477 | 0.487 | -1.02 | 1.69 | -2.71 | -1.81 [-6.77, +3.13] |
+| [0.65, 0.80) | 23 | 5 | 19 | 0.826 | 0.706 | +12.04 | 1.44 | +10.60 | +8.74 [-8.97, +26.37] |
+| [0.80, 0.90) | 21 | 6 | 21 | 1.000 | 0.856 | +14.43 | 0.86 | +13.57 | +13.44 [+12.68, +14.26] |
+| [0.90, 0.99) | 47 | 6 | 47 | 1.000 | 0.957 | +4.30 | 0.28 | +4.01 | +4.08 [+3.48, +4.74] |
+| [0.99, 1.00) | 37 | 6 | 37 | 1.000 | 0.990 | +1.00 | 0.07 | +0.93 | +0.93 [+0.93, +0.93] |
+
+## 4b. Is the day's favourite/longshot pattern extreme if the ladder itself were calibrated? (cluster-level simulation)
+
+Null: each ladder's settle is drawn from that ladder's OWN two-sided mids at that horizon (monotone-fixed, one uniform u per ladder: rung YES iff mid > u). Statistic: for side-asks >= 0.80 (favourites) and <= 0.20 (longshots) at taker price, the mean of (outcome - ask - fee) per ladder, then the mean over the 6 ladders. 20,000 draws; ladders drawn independently (they are not: the real day shares a common factor, so these p-values are too small); horizons simulated separately.
+
+| h | bucket | observed (c/ct) | null mean (c/ct) | null 5-95% | share of null draws >= observed | share <= observed |
+|---|---|---|---|---|---|---|
+| 4 | favourites ask >= 0.80 | +6.09 | -1.37 | [-13.35, +6.09] | 0.178 | 1.000 |
+| 4 | longshots ask <= 0.20 | -7.98 | -1.59 | [-7.98, +11.46] | 1.000 | 0.267 |
+| 2 | favourites ask >= 0.80 | +4.41 | -1.30 | [-12.11, +4.41] | 0.263 | 1.000 |
+| 2 | longshots ask <= 0.20 | -7.86 | -1.45 | [-7.86, +9.36] | 1.000 | 0.197 |
+| 1 | favourites ask >= 0.80 | +2.83 | -1.12 | [-9.67, +2.83] | 0.447 | 1.000 |
+| 1 | longshots ask <= 0.20 | -5.06 | -1.15 | [-5.06, +7.44] | 1.000 | 0.457 |
+
+## 5. The fair-from-perp taker bot scored against outcomes
+
+Rule: at each of the three horizon frames, for every rung with a quoted ask and top-of-book ask size >= 1 contract, buy any side with
+edge = perp fair(side) - ask - taker fee, if edge >= margin m under the vol rule. Vol rules: V7, VT, or ROBUST = the worse of the two independent vols (edge computed at the vol that gives the smaller edge).
+Each (rung, side) is bought once, at the first horizon where it qualifies, 1 contract. P&L = outcome - ask - fee. Margins 0c/3c/5c/8c are a fixed grid taken from earlier notes (3c: P1-01 margin; 5c: P6 edge_min), not chosen on outcomes.
+
+| rule | margin | trades | ladders traded | stated edge at fill c/ct | realised net c/ct (pooled) | ladder-level mean net c/ct | 90% CI over ladders c | ladders with net > 0 | $ net (1 ct/rung) |
+|---|---|---|---|---|---|---|---|---|---|
+| V7 | 0c | 72 | 6 | +15.32 | -4.32 | -0.02 | [-5.85, +7.82] | 1 of 6 | -3.11 |
+| V7 | 3c | 44 | 6 | +24.78 | -4.31 | +2.60 | [-5.02, +10.21] | 3 of 6 | -1.90 |
+| V7 | 5c | 36 | 5 | +29.89 | -6.43 | -1.86 | [-11.64, +8.64] | 2 of 5 | -2.31 |
+| V7 | 8c | 31 | 5 | +33.71 | -9.09 | -5.69 | [-15.06, +6.27] | 1 of 5 | -2.82 |
+| VT | 0c | 77 | 6 | +13.58 | -2.74 | +1.13 | [-4.84, +7.50] | 4 of 6 | -2.11 |
+| VT | 3c | 47 | 6 | +22.13 | -4.99 | +1.25 | [-7.65, +10.15] | 3 of 6 | -2.34 |
+| VT | 5c | 38 | 6 | +26.76 | -10.12 | -7.78 | [-19.10, +4.33] | 2 of 6 | -3.84 |
+| VT | 8c | 30 | 6 | +32.41 | -9.84 | -5.72 | [-18.08, +6.65] | 2 of 6 | -2.95 |
+| ROBUST | 0c | 65 | 6 | +15.48 | -3.73 | +1.22 | [-5.62, +9.05] | 3 of 6 | -2.42 |
+| ROBUST | 3c | 41 | 6 | +24.20 | -3.48 | +5.84 | [-2.97, +14.31] | 3 of 6 | -1.43 |
+| ROBUST | 5c | 32 | 5 | +30.30 | -9.44 | -9.09 | [-19.41, +4.43] | 1 of 5 | -3.02 |
+| ROBUST | 8c | 26 | 4 | +35.82 | -10.97 | -5.41 | [-18.02, +13.48] | 1 of 4 | -2.85 |
+
+Per-ladder detail of the ROBUST rule at 5c and at 0c (trades, wins, stated edge, realised net):
+
+| margin | ladder | trades | sides (Y/N) | wins | stated edge c/ct | realised net c/ct | $ net |
+|---|---|---|---|---|---|---|---|
+| 5c | WTI 12-21 | 2 | 0/2 | 1 | +6.45 | -24.82 | -0.50 |
+| 5c | BRENT 12-21 | 5 | 5/0 | 3 | +22.79 | +21.65 | +1.08 |
+| 5c | GOLD 12-21 | 2 | 1/1 | 0 | +8.14 | -9.56 | -0.19 |
+| 5c | SILVER 12-21 | 0 | - | - | - | - | - |
+| 5c | COPPER 12-21 | 1 | 1/0 | 0 | +9.37 | -17.99 | -0.18 |
+| 5c | NATGAS 12-21 | 22 | 22/0 | 9 | +37.15 | -14.71 | -3.24 |
+| 0c | WTI 12-21 | 10 | 4/6 | 8 | +3.99 | +0.61 | +0.06 |
+| 0c | BRENT 12-21 | 5 | 5/0 | 3 | +20.85 | +21.65 | +1.08 |
+| 0c | GOLD 12-21 | 7 | 3/4 | 2 | +1.55 | -10.48 | -0.73 |
+| 0c | SILVER 12-21 | 7 | 4/3 | 4 | +1.26 | -1.04 | -0.07 |
+| 0c | COPPER 12-21 | 5 | 5/0 | 3 | +2.13 | +6.55 | +0.33 |
+| 0c | NATGAS 12-21 | 31 | 31/0 | 18 | +26.83 | -9.96 | -3.09 |
+
+Trade list, ROBUST rule at 5c margin:
+
+| ladder | rung | side | h | tau | ask | stated edge c | outcome (side wins) | net c |
+|---|---|---|---|---|---|---|---|---|
+| WTI 12-21 | T82.49 | N | 4 | 4.38 | 0.81 | +6.3 | 1 | +17.9 |
+| BRENT 12-21 | T88 | Y | 4 | 4.32 | 0.60 | +19.0 | 1 | +38.3 |
+| BRENT 12-21 | T88.50 | Y | 4 | 4.32 | 0.24 | +32.5 | 1 | +74.7 |
+| BRENT 12-21 | T87.50 | Y | 4 | 4.32 | 0.87 | +6.1 | 1 | +12.2 |
+| NATGAS 12-21 | T3.140 | Y | 4 | 4.32 | 0.64 | +30.9 | 0 | -65.6 |
+| NATGAS 12-21 | T3.145 | Y | 4 | 4.32 | 0.60 | +34.1 | 0 | -61.7 |
+| NATGAS 12-21 | T3.135 | Y | 4 | 4.32 | 0.68 | +27.6 | 0 | -69.5 |
+| NATGAS 12-21 | T3.125 | Y | 4 | 4.32 | 0.76 | +20.9 | 1 | +22.7 |
+| NATGAS 12-21 | T3.115 | Y | 4 | 4.32 | 0.83 | +14.9 | 1 | +16.0 |
+| NATGAS 12-21 | T3.110 | Y | 4 | 4.32 | 0.86 | +12.3 | 1 | +13.2 |
+| NATGAS 12-21 | T3.095 | Y | 4 | 4.32 | 0.93 | +6.1 | 1 | +6.5 |
+| NATGAS 12-21 | T3.120 | Y | 4 | 4.32 | 0.80 | +17.4 | 1 | +18.9 |
+| NATGAS 12-21 | T3.130 | Y | 4 | 4.32 | 0.72 | +24.3 | 1 | +26.6 |
+| NATGAS 12-21 | T3.105 | Y | 4 | 4.32 | 0.89 | +9.6 | 1 | +10.3 |
+| NATGAS 12-21 | T3.100 | Y | 4 | 4.32 | 0.91 | +7.9 | 1 | +8.4 |
+| NATGAS 12-21 | T3.090 | Y | 4 | 4.32 | 0.94 | +5.3 | 1 | +5.6 |
+| NATGAS 12-21 | T3.170 | Y | 4 | 4.32 | 0.39 | +49.0 | 0 | -40.7 |
+| NATGAS 12-21 | T3.175 | Y | 4 | 4.32 | 0.35 | +51.3 | 0 | -36.6 |
+| NATGAS 12-21 | T3.165 | Y | 4 | 4.32 | 0.43 | +46.5 | 0 | -44.7 |
+| NATGAS 12-21 | T3.160 | Y | 4 | 4.32 | 0.47 | +43.8 | 0 | -48.7 |
+| NATGAS 12-21 | T3.150 | Y | 4 | 4.32 | 0.55 | +38.1 | 0 | -56.7 |
+| WTI 12-21 | T81.49 | N | 2 | 2.32 | 0.66 | +6.6 | 0 | -67.6 |
+| BRENT 12-21 | T89 | Y | 2 | 2.28 | 0.12 | +43.1 | 0 | -12.7 |
+| BRENT 12-21 | T89.50 | Y | 2 | 2.28 | 0.04 | +13.3 | 0 | -4.3 |
+| GOLD 12-21 | T3608 | N | 2 | 2.28 | 0.14 | +8.0 | 0 | -14.8 |
+| COPPER 12-21 | T5.50 | Y | 2 | 2.28 | 0.17 | +9.4 | 0 | -18.0 |
+| NATGAS 12-21 | T3.155 | Y | 2 | 2.28 | 0.12 | +82.9 | 0 | -12.7 |
+| NATGAS 12-21 | T3.180 | Y | 2 | 2.28 | 0.04 | +79.3 | 0 | -4.3 |
+| NATGAS 12-21 | T3.185 | Y | 2 | 2.28 | 0.04 | +75.5 | 0 | -4.3 |
+| NATGAS 12-21 | T3.195 | Y | 2 | 2.28 | 0.03 | +67.4 | 0 | -3.2 |
+| NATGAS 12-21 | T3.190 | Y | 2 | 2.28 | 0.03 | +72.2 | 0 | -3.2 |
+| GOLD 12-21 | T3628 | Y | 1 | 1.25 | 0.04 | +8.3 | 0 | -4.3 |
+
+POST-HOC: ex NATGAS, ROBUST 0c: 34 trades on 5 ladders, pooled net +1.96 c/ct, ladder-mean +3.46 c/ct, ladders > 0: 3 of 5
+POST-HOC: ex NATGAS, ROBUST 5c: 10 trades on 4 ladders, pooled net +2.15 c/ct, ladder-mean -7.68 c/ct, ladders > 0: 1 of 4
+POST-HOC: ex NATGAS and BRENT, ROBUST 0c: 29 trades on 4 ladders, pooled net -1.44 c/ct, ladder-mean -1.09 c/ct, ladders > 0: 2 of 4
+POST-HOC: ex NATGAS and BRENT, ROBUST 5c: 5 trades on 3 ladders, pooled net -17.35 c/ct, ladder-mean -17.46 c/ct, ladders > 0: 0 of 3
+
+## 6. Settlement-source basis: perp ref / mid at the settle instant vs the settled interval
+
+Tape row = last 2-min row with ts <= settle (ts is the engine's fetch time; +-1 min of timing noise = about $0.2 gold, $0.05 Brent). `basis range` = level - S* over S* in (lo, hi] (a range because only the interval is known).
+
+| ladder | settle UTC | tape row | perp ref | perp mid | S* in | ref - S* range | mid - S* range | ref outside interval by | rungs the ref would resolve wrongly | of rungs | ref outside, in 1h sd (V7) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| WTI 12-21 | 19:30:00 | 19:28:42 (age 78s) | 81.68 | 81.7 | (81.49, 81.99] | -0.31 to +0.19 | -0.29 to +0.21 | inside | 0 | 23 | 0 |
+| BRENT 12-21 | 22:00:00 | 22:00:00 (age 0s) | 89.32 | 89.775 | (88.5, 89.0] | +0.32 to +0.82 | +0.775 to +1.275 | +0.32 (0.36%) | 1 | 19 | 1.1 |
+| GOLD 12-21 | 22:00:00 | 22:00:00 (age 0s) | 3618.8 | 3620.65 | (3618.0, 3628.0] | -9.2 to +0.8 | -7.35 to +2.65 | inside | 0 | 28 | 0 |
+| SILVER 12-21 | 22:00:00 | 22:00:00 (age 0s) | 42.1 | 42.0955 | (42.0, 42.25] | -0.15 to +0.1 | -0.1545 to +0.0955 | inside | 0 | 27 | 0 |
+| COPPER 12-21 | 22:00:00 | 22:00:00 (age 0s) | 5.4986 | 5.49935 | (5.48, 5.5] | -0.0014 to +0.0186 | -0.00065 to +0.01935 | inside | 0 | 13 | 0 |
+| NATGAS 12-21 | 22:00:00 | 22:00:00 (age 0s) | 3.217 | 3.208 | (3.13, 3.135] | +0.082 to +0.087 | +0.073 to +0.078 | +0.082 (2.55%) | 13 | 58 | 4.0 |
+
+Ladder centre (the strike where the YES mid crosses 0.5, linear between adjacent rungs quoted both sides with spread <= 10c) at the last frame before the settle vs the settled interval and vs the perp ref in the same frame:
+
+| ladder | last frame UTC | tau h | ladder centre | perp ref (same frame) | ref - centre | centre vs S* interval | ref vs S* interval (same frame) |
+|---|---|---|---|---|---|---|---|
+| WTI 12-21 | 19:12:47 | 0.29 | 81.51 | 81.52 | +0.01101 | inside | inside |
+| BRENT 12-21 | 21:47:11 | 0.21 | 88.75 | 89.4 | +0.65 | inside | +0.4 |
+| GOLD 12-21 | 21:47:11 | 0.21 | n/a | 3618 | n/a | n/a | +0 |
+| SILVER 12-21 | 21:47:11 | 0.21 | n/a | 42.06 | n/a | n/a | inside |
+| COPPER 12-21 | 21:47:11 | 0.21 | n/a | 5.496 | n/a | n/a | inside |
+| NATGAS 12-21 | 21:47:11 | 0.21 | 3.134 | 3.218 | +0.0836 | inside | +0.083 |
+
+## 6b. What a sample of this kind can detect (order of magnitude, from the 5-6 ladder-level numbers above; the sd itself is estimated from n = 5-6)
+
+| quantity | sd across ladders | n ladder-days | minimum detectable mean, one-sided 5%, if ladder-days were independent | same, if the unit is the DATE (5 series per date co-move; n dates = n/5) |
+|---|---|---|---|---|
+| ROBUST 5c net c/ct per ladder (n=5 ladders now) | 18.1 | 20 | 6.6 c | 14.8 c |
+| ROBUST 5c net c/ct per ladder (n=5 ladders now) | 18.1 | 35 | 5.0 c | 11.2 c |
+| ROBUST 0c net c/ct per ladder (n=6 ladders now) | 11.9 | 20 | 4.4 c | 9.8 c |
+| ROBUST 0c net c/ct per ladder (n=6 ladders now) | 11.9 | 35 | 3.3 c | 7.4 c |
+
+## 7. Who was closer to the settle, the ladder or the perp ref? (centre error in sd units; 0 if inside the settled interval)
+
+Ladder centre = strike where the YES mid crosses 0.5, linear between adjacent rungs with quotes on both sides and spread <= 10c. Error = distance from the centre (or the perp ref) to the nearest edge of S* in (lo, hi], in model sd of the move from the frame to the settle (V7). Positive-signed distance = level above the interval.
+
+| ladder | h | tau | ladder centre | perp ref | S* in | centre err (level) | ref err (level) | centre err sd | ref err sd | closer |
+|---|---|---|---|---|---|---|---|---|---|---|
+| WTI 12-21 | 4 | 4.38 | 81.82 | 81.71 | (81.49, 81.99] | +0 | +0 | +0.00 | +0.00 | tie |
+| WTI 12-21 | 2 | 2.32 | 81.26 | 81.1 | (81.49, 81.99] | -0.2308 | -0.39 | -0.58 | -0.98 | ladder |
+| WTI 12-21 | 1 | 1.31 | 81.19 | 81.24 | (81.49, 81.99] | -0.3013 | -0.25 | -1.01 | -0.83 | ref |
+| BRENT 12-21 | 4 | 4.32 | 88.11 | 88.65 | (88.5, 89.0] | -0.3857 | +0 | -0.64 | +0.00 | ref |
+| BRENT 12-21 | 2 | 2.28 | 88.55 | 89.09 | (88.5, 89.0] | +0 | +0.09 | +0.00 | +0.20 | ladder |
+| BRENT 12-21 | 1 | 1.25 | 88.68 | 89.22 | (88.5, 89.0] | +0 | +0.22 | +0.00 | +0.68 | ladder |
+| GOLD 12-21 | 4 | 4.32 | 3624 | 3624 | (3618.0, 3628.0] | +0 | +0 | +0.00 | +0.00 | tie |
+| GOLD 12-21 | 2 | 2.28 | 3618 | 3617 | (3618.0, 3628.0] | +0 | -1.1 | +0.00 | -0.09 | ladder |
+| GOLD 12-21 | 1 | 1.25 | 3616 | 3618 | (3618.0, 3628.0] | -1.604 | -0.2 | -0.18 | -0.02 | ref |
+| SILVER 12-21 | 4 | 4.32 | 42.13 | 42.12 | (42.0, 42.25] | +0 | +0 | +0.00 | +0.00 | tie |
+| SILVER 12-21 | 2 | 2.28 | 42.09 | 42.07 | (42.0, 42.25] | +0 | +0 | +0.00 | +0.00 | tie |
+| SILVER 12-21 | 1 | 1.25 | 41.98 | 42 | (42.0, 42.25] | -0.01768 | -0.002 | -0.10 | -0.01 | ref |
+| COPPER 12-21 | 4 | 4.32 | 5.475 | 5.479 | (5.48, 5.5] | -0.005313 | -0.001 | -0.15 | -0.03 | ref |
+| COPPER 12-21 | 2 | 2.28 | 5.485 | 5.489 | (5.48, 5.5] | +0 | +0 | +0.00 | +0.00 | tie |
+| COPPER 12-21 | 1 | 1.25 | 5.485 | 5.489 | (5.48, 5.5] | +0 | +0 | +0.00 | +0.00 | tie |
+| NATGAS 12-21 | 4 | 4.32 | 3.154 | 3.24 | (3.13, 3.135] | +0.01929 | +0.105 | +0.43 | +2.36 | ladder |
+| NATGAS 12-21 | 2 | 2.28 | 3.13 | 3.214 | (3.13, 3.135] | +0 | +0.079 | +0.00 | +2.56 | ladder |
+| NATGAS 12-21 | 1 | 1.25 | 3.134 | 3.217 | (3.13, 3.135] | +0 | +0.082 | +0.00 | +3.58 | ladder |
+
+Closer to the settle: ladder centre 7, perp ref 5, tie (both inside) 6, of the 18 ladder-horizons with a 0.5 crossing.
+
+## 8. Size of the basis in cents of fair for an at-the-money rung 1 h before the settle (V7)
+
+| ladder | ref outside S* interval by | in 1h sd | ATM digital moves about 39.9c per 1 sd of level | verdict |
+|---|---|---|---|---|
+| WTI 12-21 | inside | 0.00 | 0 c | ref within interval |
+| BRENT 12-21 | +0.32 | 1.10 | 44 c (of a 50 c ATM price) | ref fails the settle |
+| GOLD 12-21 | inside | 0.00 | 0 c | ref within interval |
+| SILVER 12-21 | inside | 0.00 | 0 c | ref within interval |
+| COPPER 12-21 | inside | 0.00 | 0 c | ref within interval |
+| NATGAS 12-21 | +0.082 | 4.01 | 50 c (of a 50 c ATM price) | ref fails the settle |
+
+Sample size, plainly: 6 ladders on 1 settle date(s) (2026-12-21); metals co-move and WTI/Brent co-move, so the number of independent draws is below the ladder count; n days = 1.

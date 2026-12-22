@@ -1,0 +1,224 @@
+==============================================================================================================
+A. HOURLY CANDLES (data/cache/perp_candles.json), 30 days, columns [ts, open, high, low, close, vol]
+  gold       715 candles 11-22 01:00Z .. 12-22 00:00Z, flat (high==low) 2, close==prev close 4
+  silver     716 candles 11-22 01:00Z .. 12-22 00:00Z, flat (high==low) 1, close==prev close 7
+  platinum   493 candles 11-23 00:00Z .. 12-22 00:00Z, flat (high==low) 0, close==prev close 3
+  palladium  493 candles 11-23 00:00Z .. 12-22 00:00Z, flat (high==low) 0, close==prev close 3
+  copper     488 candles 11-23 00:00Z .. 12-22 00:00Z, flat (high==low) 0, close==prev close 0
+  aluminium  488 candles 11-23 00:00Z .. 12-22 00:00Z, flat (high==low) 5, close==prev close 9
+  hours present for all six metals: 488 (gold/silver also have weekend candles; the other four do not trade at weekends)
+  hourly log returns on the common set: 478.  zero-return share: gold 0.2%, silver 0.6%, platinum 0.6%, palladium 0.4%, copper 0.0%, aluminium 1.9%
+  hourly sd (bps): gold 36.3, silver 69.0, platinum 52.6, palladium 63.7, copper 44.0, aluminium 36.7
+  gold+silver weekend hours: 214; silver zero-return share on them 1.4%, gold 1.4%
+  consecutive-hour pairs: 468 over 21 UTC days
+A1. lead regressions, all common weekday hours (n pairs above); bps per bps
+  --- leader = gold: hour t gold return -> hour t+1 follower return
+  follower   | corr contemp | beta contemp [90% CI day-cluster] | corr(L_t, F_t+1) | lead slope b1 on L_t | controlling F_t [90% CI] | reverse F_t -> L_t+1 [90% CI]
+  silver     | +0.885 | +1.685 [+1.585, +1.782] | +0.005 | +0.010 [-0.103, +0.107] | +0.031 [-0.273, +0.341] | +0.015 [-0.064, +0.100]
+  platinum   | +0.752 | +1.087 [+0.987, +1.195] | +0.013 | +0.019 [-0.093, +0.115] | +0.002 [-0.135, +0.125] | +0.137 [+0.053, +0.222]
+  palladium  | +0.686 | +1.202 [+1.069, +1.356] | -0.016 | -0.028 [-0.153, +0.097] | -0.002 [-0.163, +0.155] | -0.004 [-0.057, +0.049]
+  copper     | +0.612 | +0.744 [+0.639, +0.864] | +0.021 | +0.025 [-0.075, +0.110] | +0.109 [+0.019, +0.197] | +0.019 [-0.086, +0.128]
+  aluminium  | +0.380 | +0.386 [+0.288, +0.500] | -0.034 | -0.034 [-0.132, +0.048] | -0.015 [-0.120, +0.064] | +0.073 [-0.015, +0.156]
+A2. EVENT STUDY: hour t gold |return| >= k x (expanding sd of EARLIER gold hourly returns, >= 48 of them); outcome = follower return in hour t+1 x sign(gold hour t), bps
+  k = 1.0
+    silver     n= 81 days=19  next-hour follower move in gold direction  +2.37 bps [90% day-cluster  -4.76,  +9.23]; same-hour move +112.54; mean gold hour |67| bps; mean follower |next hour| 53.1
+    platinum   n= 81 days=19  next-hour follower move in gold direction  +4.03 bps [90% day-cluster  -2.83, +10.48]; same-hour move +70.20; mean gold hour |67| bps; mean follower |next hour| 43.1
+    palladium  n= 81 days=19  next-hour follower move in gold direction  -0.96 bps [90% day-cluster  -7.74,  +6.23]; same-hour move +82.64; mean gold hour |67| bps; mean follower |next hour| 53.3
+    copper     n= 81 days=19  next-hour follower move in gold direction  -0.05 bps [90% day-cluster  -8.51,  +7.17]; same-hour move +46.52; mean gold hour |67| bps; mean follower |next hour| 35.0
+    aluminium  n= 81 days=19  next-hour follower move in gold direction  +3.40 bps [90% day-cluster  -2.91,  +9.10]; same-hour move +26.29; mean gold hour |67| bps; mean follower |next hour| 24.8
+  k = 1.5
+    silver     n= 37 days=15  next-hour follower move in gold direction  -6.26 bps [90% day-cluster -25.43, +14.52]; same-hour move +150.16; mean gold hour |88| bps; mean follower |next hour| 55.2
+    platinum   n= 37 days=15  next-hour follower move in gold direction  -5.91 bps [90% day-cluster -21.55, +10.88]; same-hour move +89.48; mean gold hour |88| bps; mean follower |next hour| 48.8
+    palladium  n= 37 days=15  next-hour follower move in gold direction -16.59 bps [90% day-cluster -32.74,  -0.07]; same-hour move +97.31; mean gold hour |88| bps; mean follower |next hour| 52.8
+    copper     n= 37 days=15  next-hour follower move in gold direction  +2.10 bps [90% day-cluster -12.20, +16.99]; same-hour move +62.24; mean gold hour |88| bps; mean follower |next hour| 33.9
+    aluminium  n= 37 days=15  next-hour follower move in gold direction  +0.85 bps [90% day-cluster  -9.66, +10.70]; same-hour move +38.35; mean gold hour |88| bps; mean follower |next hour| 25.8
+  k = 2.0
+    silver     n= 17 days=11  next-hour follower move in gold direction -17.87 bps [90% day-cluster -44.91, +12.86]; same-hour move +191.12; mean gold hour |108| bps; mean follower |next hour| 70.8
+    platinum   n= 17 days=11  next-hour follower move in gold direction  -8.57 bps [90% day-cluster -30.49, +12.33]; same-hour move +116.59; mean gold hour |108| bps; mean follower |next hour| 53.5
+    palladium  n= 17 days=11  next-hour follower move in gold direction -27.30 bps [90% day-cluster -62.54,  +8.61]; same-hour move +131.01; mean gold hour |108| bps; mean follower |next hour| 82.4
+    copper     n= 17 days=11  next-hour follower move in gold direction  -7.42 bps [90% day-cluster -34.33, +21.94]; same-hour move +80.51; mean gold hour |108| bps; mean follower |next hour| 41.0
+    aluminium  n= 17 days=11  next-hour follower move in gold direction  -6.16 bps [90% day-cluster -23.09, +13.07]; same-hour move +50.89; mean gold hour |108| bps; mean follower |next hour| 32.0
+  k = 3.0
+    silver     n=  7 days= 5  next-hour follower move in gold direction -11.02 bps [90% day-cluster -49.05, +11.28]; same-hour move +238.94; mean gold hour |139| bps; mean follower |next hour| 73.0
+    platinum   n=  7 days= 5  next-hour follower move in gold direction  -1.78 bps [90% day-cluster -36.64, +30.57]; same-hour move +132.66; mean gold hour |139| bps; mean follower |next hour| 61.3
+    palladium  n=  7 days= 5  next-hour follower move in gold direction -32.11 bps [90% day-cluster -86.55, +16.36]; same-hour move +156.53; mean gold hour |139| bps; mean follower |next hour| 95.4
+    copper     n=  7 days= 5  next-hour follower move in gold direction  -6.57 bps [90% day-cluster -28.52,  +7.37]; same-hour move +85.95; mean gold hour |139| bps; mean follower |next hour| 23.0
+    aluminium  n=  7 days= 5  next-hour follower move in gold direction  -2.45 bps [90% day-cluster -14.10, +15.54]; same-hour move +30.83; mean gold hour |139| bps; mean follower |next hour| 21.1
+A3. does silver lead gold / copper lead gold etc.? (leader = silver, followers = rest)
+  --- leader = silver: hour t silver return -> hour t+1 follower return
+  follower   | corr contemp | beta contemp [90% CI day-cluster] | corr(L_t, F_t+1) | lead slope b1 on L_t | controlling F_t [90% CI] | reverse F_t -> L_t+1 [90% CI]
+  gold       | +0.885 | +0.465 [+0.433, +0.495] | -0.009 | -0.005 [-0.048, +0.032] | +0.015 [-0.066, +0.098] | +0.031 [-0.272, +0.335]
+  platinum   | +0.823 | +0.625 [+0.578, +0.669] | +0.011 | +0.009 [-0.046, +0.060] | -0.005 [-0.091, +0.074] | +0.327 [+0.140, +0.515]
+  palladium  | +0.750 | +0.691 [+0.636, +0.758] | -0.002 | -0.002 [-0.074, +0.067] | +0.032 [-0.104, +0.153] | +0.015 [-0.083, +0.121]
+  copper     | +0.745 | +0.476 [+0.415, +0.540] | +0.021 | +0.013 [-0.039, +0.059] | +0.091 [+0.032, +0.151] | +0.001 [-0.262, +0.249]
+  aluminium  | +0.450 | +0.240 [+0.186, +0.299] | -0.037 | -0.020 [-0.062, +0.018] | -0.008 [-0.052, +0.033] | +0.075 [-0.102, +0.235]
+A4. tape _spread (relative spread, data/meta/perp_tape.json): gold 0.0400%, silver 0.0700%, platinum 0.0300%, palladium 0.0300%, copper 0.0700%, aluminium 0.2200%
+==============================================================================================================
+B. 2-MINUTE PERP TAPE (data/meta/perp_tape.json): rows [ts, bid, ask, last, ref]
+  gold rows 747 12-21 04:22Z .. 12-22 04:20Z; median spacing 120 s
+  rows within 3 s of the gold row (same index): gold 747, silver 747, platinum 747, palladium 747, copper 747, aluminium 747
+  grid rows with all six metals: 747
+  share of 2-min steps where the index (ref) did not change: gold 4%, silver 6%, platinum 10%, palladium 18%, copper 9%, aluminium 35%
+  share of 2-min steps where the bid-ask mid did not change:  gold 1%, silver 2%, platinum 5%, palladium 6%, copper 3%, aluminium 23%
+B1. cross-correlation corr(gold_t, follower_{t+lag}) of non-overlapping returns, ref (index);  lag in return windows; [90% 2h-block bootstrap]
+  2 min  silver     lag -1: +0.008 [-0.066, +0.105] n=712 | lag +0: +0.834 [+0.778, +0.878] n=714 | lag +1: -0.040 [-0.095, +0.040] n=712
+  2 min  platinum   lag -1: -0.016 [-0.095, +0.062] n=712 | lag +0: +0.648 [+0.571, +0.711] n=714 | lag +1: -0.082 [-0.142, -0.011] n=712
+  2 min  palladium  lag -1: +0.041 [-0.010, +0.114] n=712 | lag +0: +0.590 [+0.488, +0.678] n=714 | lag +1: -0.019 [-0.061, +0.049] n=712
+  2 min  copper     lag -1: -0.008 [-0.064, +0.062] n=712 | lag +0: +0.552 [+0.466, +0.627] n=714 | lag +1: +0.009 [-0.072, +0.084] n=712
+  2 min  aluminium  lag -1: +0.008 [-0.066, +0.080] n=712 | lag +0: +0.216 [+0.118, +0.321] n=714 | lag +1: -0.009 [-0.057, +0.041] n=712
+  10 min silver     lag -1: -0.049 [-0.159, +0.044] n=140 | lag +0: +0.791 [+0.745, +0.849] n=142 | lag +1: +0.114 [-0.046, +0.242] n=140
+  10 min platinum   lag -1: -0.061 [-0.182, +0.062] n=140 | lag +0: +0.586 [+0.430, +0.728] n=142 | lag +1: +0.078 [-0.117, +0.264] n=140
+  10 min palladium  lag -1: -0.050 [-0.174, +0.076] n=140 | lag +0: +0.562 [+0.456, +0.673] n=142 | lag +1: +0.141 [+0.001, +0.270] n=140
+  10 min copper     lag -1: -0.116 [-0.250, +0.044] n=140 | lag +0: +0.576 [+0.442, +0.706] n=142 | lag +1: +0.003 [-0.167, +0.189] n=140
+  10 min aluminium  lag -1: -0.191 [-0.367, -0.009] n=140 | lag +0: +0.193 [+0.048, +0.349] n=142 | lag +1: -0.013 [-0.164, +0.150] n=140
+  30 min silver     lag -1: -0.283 [-0.416, -0.130] n=44 | lag +0: +0.826 [+0.754, +0.896] n=46 | lag +1: -0.231 [-0.595, +0.093] n=44
+  30 min platinum   lag -1: -0.142 [-0.314, +0.059] n=44 | lag +0: +0.569 [+0.254, +0.829] n=46 | lag +1: -0.248 [-0.612, +0.115] n=44
+  30 min palladium  lag -1: -0.106 [-0.288, +0.041] n=44 | lag +0: +0.603 [+0.451, +0.770] n=46 | lag +1: -0.366 [-0.630, -0.072] n=44
+  30 min copper     lag -1: -0.216 [-0.392, -0.053] n=44 | lag +0: +0.596 [+0.346, +0.773] n=46 | lag +1: -0.198 [-0.500, +0.162] n=44
+  30 min aluminium  lag -1: +0.011 [-0.204, +0.182] n=44 | lag +0: +0.078 [-0.222, +0.371] n=46 | lag +1: -0.136 [-0.353, +0.055] n=44
+B1. cross-correlation corr(gold_t, follower_{t+lag}) of non-overlapping returns, bid-ask mid;  lag in return windows; [90% 2h-block bootstrap]
+  2 min  silver     lag -1: -0.015 [-0.077, +0.079] n=712 | lag +0: +0.852 [+0.810, +0.887] n=714 | lag +1: -0.039 [-0.094, +0.037] n=712
+  2 min  platinum   lag -1: -0.038 [-0.108, +0.039] n=712 | lag +0: +0.685 [+0.612, +0.739] n=714 | lag +1: -0.063 [-0.123, -0.001] n=712
+  2 min  palladium  lag -1: +0.024 [-0.014, +0.070] n=712 | lag +0: +0.631 [+0.548, +0.697] n=714 | lag +1: -0.050 [-0.093, +0.015] n=712
+  2 min  copper     lag -1: -0.015 [-0.088, +0.089] n=712 | lag +0: +0.562 [+0.483, +0.623] n=714 | lag +1: +0.028 [-0.051, +0.100] n=712
+  2 min  aluminium  lag -1: -0.016 [-0.064, +0.038] n=712 | lag +0: +0.216 [+0.148, +0.283] n=714 | lag +1: -0.032 [-0.083, +0.016] n=712
+  10 min silver     lag -1: -0.070 [-0.175, +0.015] n=140 | lag +0: +0.805 [+0.764, +0.853] n=142 | lag +1: +0.127 [-0.043, +0.253] n=140
+  10 min platinum   lag -1: -0.067 [-0.185, +0.054] n=140 | lag +0: +0.614 [+0.468, +0.756] n=142 | lag +1: +0.109 [-0.110, +0.303] n=140
+  10 min palladium  lag -1: -0.093 [-0.235, +0.045] n=140 | lag +0: +0.596 [+0.516, +0.688] n=142 | lag +1: +0.141 [-0.028, +0.295] n=140
+  10 min copper     lag -1: -0.117 [-0.247, +0.035] n=140 | lag +0: +0.609 [+0.488, +0.730] n=142 | lag +1: +0.007 [-0.179, +0.188] n=140
+  10 min aluminium  lag -1: -0.228 [-0.409, -0.051] n=140 | lag +0: +0.174 [+0.017, +0.337] n=142 | lag +1: +0.049 [-0.118, +0.218] n=140
+  30 min silver     lag -1: -0.314 [-0.436, -0.170] n=44 | lag +0: +0.846 [+0.788, +0.902] n=46 | lag +1: -0.234 [-0.572, +0.078] n=44
+  30 min platinum   lag -1: -0.168 [-0.344, +0.044] n=44 | lag +0: +0.595 [+0.304, +0.818] n=46 | lag +1: -0.235 [-0.624, +0.157] n=44
+  30 min palladium  lag -1: -0.179 [-0.372, +0.006] n=44 | lag +0: +0.637 [+0.493, +0.798] n=46 | lag +1: -0.374 [-0.663, -0.064] n=44
+  30 min copper     lag -1: -0.239 [-0.390, -0.059] n=44 | lag +0: +0.628 [+0.398, +0.799] n=46 | lag +1: -0.226 [-0.532, +0.112] n=44
+  30 min aluminium  lag -1: +0.051 [-0.149, +0.209] n=44 | lag +0: +0.055 [-0.162, +0.298] n=46 | lag +1: -0.142 [-0.308, +0.015] n=44
+  2-min index-return sd (bps): gold 4.08, silver 7.77, platinum 6.89, palladium 8.11, copper 4.24, aluminium 3.83
+==============================================================================================================
+C. 30-MINUTE LADDER FRAMES: does the silver / copper ladder centre lag its own perp after a big GOLD move?
+  frames 103 12-19 23:36Z .. 12-22 03:56Z.  daily-ladder series present for: ['KXSILVERD', 'KXGOLDD', 'KXCOPPERD'];  platinum/palladium/aluminium series present: NONE (those three metals have perps only)
+  open-flag flips per perp: gold 0, silver 0, copper 1; frames venue-live (WTI & Brent open) 55 of 103; inside +-90 min of an energy flip 14
+  gold       longest run of exactly equal consecutive frame refs: 3
+  silver     longest run of exactly equal consecutive frame refs: 45
+  copper     longest run of exactly equal consecutive frame refs: 45
+  KXSILVERD  fitted frames per event: {'KXSILVERD-26DEC2117': 80, 'KXSILVERD-26DEC2217': 12}; median fit rms 1.32c
+  KXGOLDD    fitted frames per event: {'KXGOLDD-26DEC2117': 86, 'KXGOLDD-26DEC2217': 12}; median fit rms 1.61c
+  KXCOPPERD  fitted frames per event: {'KXCOPPERD-26DEC2117': 38, 'KXCOPPERD-26DEC2217': 9}; median fit rms 1.30c
+  gold 30-min perp move over venue-live frame pairs: n=52, sd 17.8 bps
+  silver 30-min perp move over venue-live frame pairs: n=52, sd 34.8 bps
+  hourly-candle contemporaneous betas on gold estimated on 445 hours ending before the first frame: silver 1.687, copper 0.756
+--------------------------------------------------------------------------------------------------------------
+C1 [BASE sample]  per ladder series: regressions on 30-min frame pairs (log changes, in bps).  SE = 90% cluster bootstrap by 4-hour block
+  KXSILVERD  n=88 pairs, events ['KXSILVERD-26DEC2117', 'KXSILVERD-26DEC2217']
+    contemp  dc_t on own-perp dS_t:                       slope +1.054 [+0.975, +1.133]
+    contemp  dc_t on dS_t and GOLD dG_t, coef on gold:     +0.301 [+0.015, +0.550]  (>0 = ladder moves with gold beyond its own perp)
+    own lag  dc_{t+1} on dS_{t+1}, dS_t, coef on dS_t:     -0.052 [-0.114, +0.044]  n=84 (>0 = ladder centre lags its own perp)
+    gold lag dc_{t+1} on dS_{t+1}, dS_t, dG_t, coef dG_t:  -0.258 [-0.788, +0.066]  (>0 = ladder follows LAST frame's gold move beyond own perp)
+    basis    e_{t+1}=dc-dS_own on dG_t, e_t, coef dG_t:    -0.111 [-0.239, +0.071]
+    PERP lag own perp dS_{t+1} on gold dG_t, dS_t, coef:   +0.430 [-0.895, +1.501]  (>0 = the silver/copper PERP lags gold by one frame)
+    |dG_t| >= 1 sd: n=11 mean|dG|=24.0 bps; same-frame own perp move +38.9; NEXT frame (signed by gold dir): ladder centre -7.4 [-28.2, +10.0], own perp -4.9 [-23.0, +10.2], centre-minus-perp -2.5 [-6.8, +3.8]
+    |dG_t| >= 2 sd: n=1 (too few)
+  KXCOPPERD  n=44 pairs, events ['KXCOPPERD-26DEC2117', 'KXCOPPERD-26DEC2217']
+    contemp  dc_t on own-perp dS_t:                       slope +0.872 [+0.805, +0.941]
+    contemp  dc_t on dS_t and GOLD dG_t, coef on gold:     +0.014 [-0.056, +0.140]  (>0 = ladder moves with gold beyond its own perp)
+    own lag  dc_{t+1} on dS_{t+1}, dS_t, coef on dS_t:     +0.095 [+0.035, +0.175]  n=41 (>0 = ladder centre lags its own perp)
+    gold lag dc_{t+1} on dS_{t+1}, dS_t, dG_t, coef dG_t:  -0.008 [-0.098, +0.044]  (>0 = ladder follows LAST frame's gold move beyond own perp)
+    basis    e_{t+1}=dc-dS_own on dG_t, e_t, coef dG_t:    +0.020 [-0.021, +0.081]
+    PERP lag own perp dS_{t+1} on gold dG_t, dS_t, coef:   +0.058 [-0.416, +0.440]  (>0 = the silver/copper PERP lags gold by one frame)
+    |dG_t| >= 1 sd: n=11 mean|dG|=24.0 bps; same-frame own perp move +7.4; NEXT frame (signed by gold dir): ladder centre -4.7 [-13.6, +2.8], own perp -5.8 [-14.1, +1.1], centre-minus-perp +1.2 [+0.4, +2.3]
+    |dG_t| >= 2 sd: n=1 (too few)
+--------------------------------------------------------------------------------------------------------------
+C1 [LIVE sample]  per ladder series: regressions on 30-min frame pairs (log changes, in bps).  SE = 90% cluster bootstrap by 4-hour block
+  KXSILVERD  n=46 pairs, events ['KXSILVERD-26DEC2117', 'KXSILVERD-26DEC2217']
+    contemp  dc_t on own-perp dS_t:                       slope +1.065 [+0.984, +1.162]
+    contemp  dc_t on dS_t and GOLD dG_t, coef on gold:     +0.255 [-0.088, +0.472]  (>0 = ladder moves with gold beyond its own perp)
+    own lag  dc_{t+1} on dS_{t+1}, dS_t, coef on dS_t:     -0.060 [-0.118, +0.039]  n=43 (>0 = ladder centre lags its own perp)
+    gold lag dc_{t+1} on dS_{t+1}, dS_t, dG_t, coef dG_t:  -0.101 [-0.389, +0.176]  (>0 = ladder follows LAST frame's gold move beyond own perp)
+    basis    e_{t+1}=dc-dS_own on dG_t, e_t, coef dG_t:    -0.090 [-0.226, +0.125]
+    PERP lag own perp dS_{t+1} on gold dG_t, dS_t, coef:   +0.590 [-0.704, +1.759]  (>0 = the silver/copper PERP lags gold by one frame)
+    |dG_t| >= 1 sd: n=11 mean|dG|=24.0 bps; same-frame own perp move +38.9; NEXT frame (signed by gold dir): ladder centre -7.4 [-28.2, +10.0], own perp -4.9 [-23.0, +10.2], centre-minus-perp -2.5 [-6.8, +3.8]
+    |dG_t| >= 2 sd: n=1 (too few)
+  KXCOPPERD  n=44 pairs, events ['KXCOPPERD-26DEC2117', 'KXCOPPERD-26DEC2217']
+    contemp  dc_t on own-perp dS_t:                       slope +0.872 [+0.805, +0.941]
+    contemp  dc_t on dS_t and GOLD dG_t, coef on gold:     +0.014 [-0.056, +0.139]  (>0 = ladder moves with gold beyond its own perp)
+    own lag  dc_{t+1} on dS_{t+1}, dS_t, coef on dS_t:     +0.095 [+0.035, +0.170]  n=41 (>0 = ladder centre lags its own perp)
+    gold lag dc_{t+1} on dS_{t+1}, dS_t, dG_t, coef dG_t:  -0.008 [-0.107, +0.044]  (>0 = ladder follows LAST frame's gold move beyond own perp)
+    basis    e_{t+1}=dc-dS_own on dG_t, e_t, coef dG_t:    +0.020 [-0.021, +0.079]
+    PERP lag own perp dS_{t+1} on gold dG_t, dS_t, coef:   +0.058 [-0.416, +0.447]  (>0 = the silver/copper PERP lags gold by one frame)
+    |dG_t| >= 1 sd: n=11 mean|dG|=24.0 bps; same-frame own perp move +7.4; NEXT frame (signed by gold dir): ladder centre -4.7 [-13.6, +2.8], own perp -5.8 [-14.1, +1.1], centre-minus-perp +1.2 [+0.4, +2.3]
+    |dG_t| >= 2 sd: n=1 (too few)
+--------------------------------------------------------------------------------------------------------------
+C1 [CLEAN sample]  per ladder series: regressions on 30-min frame pairs (log changes, in bps).  SE = 90% cluster bootstrap by 4-hour block
+  KXSILVERD  n=40 pairs, events ['KXSILVERD-26DEC2117', 'KXSILVERD-26DEC2217']
+    contemp  dc_t on own-perp dS_t:                       slope +1.026 [+0.949, +1.072]
+    contemp  dc_t on dS_t and GOLD dG_t, coef on gold:     +0.347 [-0.030, +0.660]  (>0 = ladder moves with gold beyond its own perp)
+    own lag  dc_{t+1} on dS_{t+1}, dS_t, coef on dS_t:     -0.023 [-0.089, +0.086]  n=37 (>0 = ladder centre lags its own perp)
+    gold lag dc_{t+1} on dS_{t+1}, dS_t, dG_t, coef dG_t:  +0.035 [-0.269, +0.275]  (>0 = ladder follows LAST frame's gold move beyond own perp)
+    basis    e_{t+1}=dc-dS_own on dG_t, e_t, coef dG_t:    -0.010 [-0.196, +0.214]
+    PERP lag own perp dS_{t+1} on gold dG_t, dS_t, coef:   -0.010 [-1.002, +1.219]  (>0 = the silver/copper PERP lags gold by one frame)
+    |dG_t| >= 1 sd: n=10 mean|dG|=24.3 bps; same-frame own perp move +41.1; NEXT frame (signed by gold dir): ladder centre -15.6 [-54.0, +10.0], own perp -12.9 [-47.4, +10.2], centre-minus-perp -2.7 [-8.1, +3.8]
+    |dG_t| >= 2 sd: n=1 (too few)
+  KXCOPPERD  n=40 pairs, events ['KXCOPPERD-26DEC2117', 'KXCOPPERD-26DEC2217']
+    contemp  dc_t on own-perp dS_t:                       slope +0.879 [+0.804, +0.960]
+    contemp  dc_t on dS_t and GOLD dG_t, coef on gold:     +0.029 [-0.034, +0.147]  (>0 = ladder moves with gold beyond its own perp)
+    own lag  dc_{t+1} on dS_{t+1}, dS_t, coef on dS_t:     +0.072 [+0.025, +0.135]  n=37 (>0 = ladder centre lags its own perp)
+    gold lag dc_{t+1} on dS_{t+1}, dS_t, dG_t, coef dG_t:  -0.016 [-0.085, +0.037]  (>0 = ladder follows LAST frame's gold move beyond own perp)
+    basis    e_{t+1}=dc-dS_own on dG_t, e_t, coef dG_t:    +0.041 [+0.009, +0.083]
+    PERP lag own perp dS_{t+1} on gold dG_t, dS_t, coef:   -0.154 [-0.557, +0.160]  (>0 = the silver/copper PERP lags gold by one frame)
+    |dG_t| >= 1 sd: n=10 mean|dG|=24.3 bps; same-frame own perp move +8.3; NEXT frame (signed by gold dir): ladder centre -5.9 [-18.9, +2.8], own perp -8.0 [-21.6, +1.1], centre-minus-perp +2.1 [+1.6, +3.0]
+    |dG_t| >= 2 sd: n=1 (too few)
+--------------------------------------------------------------------------------------------------------------
+C2 reverse: does the GOLD ladder centre follow a big SILVER perp move (silver leads gold)?  [LIVE sample]
+  gold ladder dc_{t+1} on gold dS_{t+1}, dS_t, SILVER perp dS_t: coef on silver -0.007 [-0.043, +0.082], n=44 pairs
+--------------------------------------------------------------------------------------------------------------
+C3 timing / reference-noise check on the CONTEMPORANEOUS gold coefficient (dc_t on own dS_t and gold dG_t), silver ladder, LIVE sample
+  ref at tick start (as section C1)                          gold coef +0.255 [-0.111, +0.480] (own-perp coef +0.957) n=46
+  bid-ask mid at tick start                                  gold coef +0.212 [-0.116, +0.439] (own-perp coef +0.971) n=46
+  same frames as the tape rows below, ref at tick start      gold coef +0.127 [-0.182, +0.430] (own-perp coef +0.981) n=38
+  tape ref at tick start + 48 s (24 h of tape only)          gold coef +0.109 [-0.216, +0.435] (own-perp coef +1.015) n=37
+  LIVE frame pairs with an exactly unchanged silver ref: 1 of 52
+==============================================================================================================
+D. RUNG-LEVEL TAKER TEST on silver (and copper): trigger = gold 30-min perp move >= k x expanding sd (EARLIER pairs) AND the follower's own perp has moved
+   less than half of beta x gold move in the gold direction in the SAME frame (it is "behind").  Buy the nearest-50c rung (mid .3-.7, spread <= 3c) on the catch-up side at the
+   frame-t ASK; sell at the frame-(t+1) BID; fees ceil-free 0.07 p(1-p) each way.  Independent value at t+1: lognormal-free normal digital centred on the follower perp ref(t+1) with sd = (a) trailing 7-day hourly-candle
+   vol x sqrt(hours to close) and (b) the ladder-fit width w(t) scaled by sqrt(tau ratio) (earlier frame, independent of the t+1 quotes).
+  k=1.0 KXSILVERD : n= 2 trades on 1 ladder-events; mid-to-mid -7.75c; realised net after spread + 2 fees -12.90c [90% event-cluster -12.90, -12.90]; markout vs independent value net of entry fee: candle-vol -12.47c | ladder-width -13.69c | width + basis-corrected centre -13.09c
+  k=1.0 KXCOPPERD : n= 3 trades on 2 ladder-events; mid-to-mid +2.83c; realised net after spread + 2 fees -2.96c [90% event-cluster -16.19, +3.65]; markout vs independent value net of entry fee: candle-vol -0.19c | ladder-width +2.56c | width + basis-corrected centre +0.49c
+  k=1.5 KXSILVERD : 0 trades
+  k=1.5 KXCOPPERD : n= 2 trades on 2 ladder-events; mid-to-mid -2.00c; realised net after spread + 2 fees -7.81c [90% event-cluster -16.19, +0.56]; markout vs independent value net of entry fee: candle-vol -4.27c | ladder-width -3.81c | width + basis-corrected centre -0.48c
+  k=2.0 KXSILVERD : 0 trades
+  k=2.0 KXCOPPERD : n= 1 trades on 1 ladder-events; mid-to-mid -10.50c; realised net after spread + 2 fees -16.19c [90% event-cluster -16.19, -16.19]; markout vs independent value net of entry fee: candle-vol -9.94c | ladder-width -8.28c | width + basis-corrected centre -10.45c
+    KXCOPPERD  12-21 14:05Z NO  K=5.48 gold -27.5 bps (sd 18.0) own perp same-sign -10.0 bps; entry 0.42 exit 0.46 mid move +6.5c net +0.56c
+    KXCOPPERD  12-21 18:42Z YES K=5.48 gold +20.4 bps (sd 17.9) own perp same-sign +4.6 bps; entry 0.57 exit 0.67 mid move +12.5c net +6.74c
+    KXCOPPERD  12-22 03:26Z YES K=5.46 gold +37.1 bps (sd 16.7) own perp same-sign +8.6 bps; entry 0.70 exit 0.57 mid move -10.5c net -16.19c
+    KXSILVERD  12-21 13:05Z YES K=42.75 gold +21.4 bps (sd 17.8) own perp same-sign +15.7 bps; entry 0.50 exit 0.41 mid move -7.0c net -12.44c
+    KXSILVERD  12-21 18:11Z NO  K=42 gold -23.8 bps (sd 17.8) own perp same-sign +19.5 bps; entry 0.46 exit 0.36 mid move -8.5c net -13.35c
+==============================================================================================================
+F. ELIGIBILITY CALENDAR (the rule of OVERREACT-809, counted on the recorded frames; one row per UTC day of the SIGNAL frame)
+   frame i qualifies when: venue live at i-1,i,i+1, outside the +-90 min flip zone, >= 2 h to close at i, ladder fitted at i-1 and i, gold 30-min |dG| >= k x expanding sd of EARLIER pairs (>= 12),
+   follower perp moved < 50% of beta x |dG| in the gold direction, nearest-50c rung (mid .3-.7, spread <= 3c) exists at i and is quoted at i+1.  No lockout here (counts frames); the lockout version is in D.
+  KXSILVERD  k=1.0  per day [eligible-frames, trigger, trigger&behind, trigger&behind&rung quoted]: {'2026-12-21': [25, 8, 2, 2], '2026-12-22': [5, 3, 0, 0]}
+  KXSILVERD  k=1.5  per day [eligible-frames, trigger, trigger&behind, trigger&behind&rung quoted]: {'2026-12-21': [25, 2, 0, 0], '2026-12-22': [5, 1, 0, 0]}
+  KXSILVERD  k=2.0  per day [eligible-frames, trigger, trigger&behind, trigger&behind&rung quoted]: {'2026-12-21': [25, 0, 0, 0], '2026-12-22': [5, 1, 0, 0]}
+  KXCOPPERD  k=1.0  per day [eligible-frames, trigger, trigger&behind, trigger&behind&rung quoted]: {'2026-12-21': [25, 8, 3, 2], '2026-12-22': [5, 3, 1, 1]}
+  KXCOPPERD  k=1.5  per day [eligible-frames, trigger, trigger&behind, trigger&behind&rung quoted]: {'2026-12-21': [25, 2, 1, 1], '2026-12-22': [5, 1, 1, 1]}
+  KXCOPPERD  k=2.0  per day [eligible-frames, trigger, trigger&behind, trigger&behind&rung quoted]: {'2026-12-21': [25, 0, 0, 0], '2026-12-22': [5, 1, 1, 1]}
+==============================================================================================================
+E. BREAK-EVEN: how large a gold-to-follower lag could pay a taker, and what the data could not exclude
+  silver     k=1.5: mean |gold hour| 87.7 bps (n=37).  lead slope b1 +0.010, upper 95% bound (one-sided from the 90% CI) +0.107 -> max expected catch-up 9.3 bps vs perp round trip 31 bps + spread; break-even slope 0.354
+  silver     k=2.0: mean |gold hour| 107.9 bps (n=17).  lead slope b1 +0.010, upper 95% bound (one-sided from the 90% CI) +0.107 -> max expected catch-up 11.5 bps vs perp round trip 31 bps + spread; break-even slope 0.287
+  platinum   k=1.5: mean |gold hour| 87.7 bps (n=37).  lead slope b1 +0.019, upper 95% bound (one-sided from the 90% CI) +0.115 -> max expected catch-up 10.1 bps vs perp round trip 27 bps + spread; break-even slope 0.308
+  platinum   k=2.0: mean |gold hour| 107.9 bps (n=17).  lead slope b1 +0.019, upper 95% bound (one-sided from the 90% CI) +0.115 -> max expected catch-up 12.4 bps vs perp round trip 27 bps + spread; break-even slope 0.250
+  palladium  k=1.5: mean |gold hour| 87.7 bps (n=37).  lead slope b1 -0.028, upper 95% bound (one-sided from the 90% CI) +0.097 -> max expected catch-up 8.5 bps vs perp round trip 27 bps + spread; break-even slope 0.308
+  palladium  k=2.0: mean |gold hour| 107.9 bps (n=17).  lead slope b1 -0.028, upper 95% bound (one-sided from the 90% CI) +0.097 -> max expected catch-up 10.5 bps vs perp round trip 27 bps + spread; break-even slope 0.250
+  copper     k=1.5: mean |gold hour| 87.7 bps (n=37).  lead slope b1 +0.025, upper 95% bound (one-sided from the 90% CI) +0.110 -> max expected catch-up 9.7 bps vs perp round trip 31 bps + spread; break-even slope 0.354
+  copper     k=2.0: mean |gold hour| 107.9 bps (n=17).  lead slope b1 +0.025, upper 95% bound (one-sided from the 90% CI) +0.110 -> max expected catch-up 11.9 bps vs perp round trip 31 bps + spread; break-even slope 0.287
+  aluminium  k=1.5: mean |gold hour| 87.7 bps (n=37).  lead slope b1 -0.034, upper 95% bound (one-sided from the 90% CI) +0.048 -> max expected catch-up 4.2 bps vs perp round trip 46 bps + spread; break-even slope 0.525
+  aluminium  k=2.0: mean |gold hour| 107.9 bps (n=17).  lead slope b1 -0.034, upper 95% bound (one-sided from the 90% CI) +0.048 -> max expected catch-up 5.1 bps vs perp round trip 46 bps + spread; break-even slope 0.426
+  KXSILVERD : median fitted width w/S = 2.14% of price -> at the money a 1 bp move in the underlying moves the rung about 0.187 c; the all-in taker round trip at 50c is about 1.75c+1.75c fee + ~1.7c spread = 5.2c (OVERREACT-806)
+  KXCOPPERD : median fitted width w/S = 1.04% of price -> at the money a 1 bp move in the underlying moves the rung about 0.385 c; the all-in taker round trip at 50c is about 1.75c+1.75c fee + ~1.7c spread = 5.2c (OVERREACT-806)
+  KXSILVERD  nearest-50c rung (mid .3-.7, spread <= 3c) in CLEAN frames: n=42, mean spread 1.71c, median 2.00c; fee at 50c = 1.75c each way
+  KXCOPPERD  nearest-50c rung (mid .3-.7, spread <= 3c) in CLEAN frames: n=35, mean spread 2.46c, median 3.00c; fee at 50c = 1.75c each way
+  gold 30-min sd (venue-live frames) = 17.8 bps; a 2-sd frame = 35.6 bps
+  KXSILVERD  all-in cost 5.21 c; break-even catch-up of the follower underlying = 5.2 c / 0.187 c per bp = 28.0 bps; after a 2-sd gold frame (35.6 bps) that is a lead slope of 0.79 (hourly unconditional upper bound: silver 0.107, copper 0.110)
+  KXCOPPERD  all-in cost 5.96 c; break-even catch-up of the follower underlying = 6.0 c / 0.385 c per bp = 15.5 bps; after a 2-sd gold frame (35.6 bps) that is a lead slope of 0.43 (hourly unconditional upper bound: silver 0.107, copper 0.110)
+done.
