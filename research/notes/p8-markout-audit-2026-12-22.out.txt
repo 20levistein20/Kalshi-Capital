@@ -1,0 +1,318 @@
+
+============================================================================================================================================
+CHECK 5  REPRODUCE: exec the original script's text, compare its stdout to its .out.txt
+============================================================================================================================================
+original script stdout: 31486 bytes; its .out.txt: 31486 bytes; byte-identical: True
+
+frames 101 (12-19 23:36Z .. 12-22 02:55Z); intervals used 99; engine maker_print_fraction 0.5, fast tick 120s, slow tick 30 min, max_resting_orders 30, max_order_ttl_ticks 96
+
+============================================================================================================================================
+BASELINE (my re-implementation of variant A; must equal the original)
+============================================================================================================================================
+quote-sides 9180; fills 208; contracts 1474
+M_mid :   -2.88c [  -4.52,  -1.50] fills 205 ctr   1444 clusters 123
+M_bid :   -4.05c [  -5.64,  -2.68] fills 206 ctr   1454 clusters 124
+matches original (9180 quote-sides, 208 fills, 1474 contracts, -2.88c mid, -4.05c bid): True
+note: my bootstrap seeds differ from the original's, so CI endpoints differ by simulation noise only.
+
+============================================================================================================================================
+CHECK 1  FILL MODEL FIDELITY: paper broker (engine/broker.py) vs the markout script
+============================================================================================================================================
+Broker rules read from engine/broker.py (_rest, _queue_ahead, _hits, process_resting) and config/fund.json:
+  same:  post-only; bid fills on a taker print on the other side at or through the limit (_hits); 50% of every print
+         (maker_print_fraction); an improving quote has q_ahead 0 (_queue_ahead: px > best bid); fill price = our limit;
+         maker fee 0 on the six series (data/cache/kalshi_series.json; engine/fees.py charges maker only if fee[2]=1).
+  differs, in the script's favour or against it (each quantified below where the data allow):
+   D1 prints used: the script uses every unique print with ts in (t0, t1]. engine/replay.py (and a live tick that
+      already consumed the print) uses only prints in the step's own trade list with ts <= step ts.
+   D2 flooring: the broker floors the contracts it takes on EVERY tick (take = floor(min(qty, got))) and then discards
+      the fractional remainder (o['ts'] advances; prints are used once). The script floors once per 30-min frame.
+      Live ticks are 120 s apart, so 0.5-contract fractions of small prints are lost.
+   D3 rung gone at next frame: Broker.process_resting does nothing when the market is absent from the tick's book
+      (m is None). The script fills such quotes anyway (marks them at settlement).
+   D4 quantity cap: max_resting_orders = 30 per bot; the script posts ~93 quote-sides per frame on average.
+   D5 persistence: a broker order rests at its fixed limit up to 96 ticks; the script cancels and re-quotes one tick
+      inside the NEW touch every frame (a cancel/repost rule the engine would let a bot run on slow ticks).
+   D6 same-price pair: at spread = 2 ticks the bid and the NO-bid ask are the same YES price; the broker lets a bot rest
+      both (they are different tokens). The original note says a real maker could not; the engine does not forbid it.
+   D7 other bots: print_left shares each print fund-wide in time priority; the script has the quote alone. Not modelled.
+   D8 mark: Broker.mark falls back to 0.9 x last of the token; the script's ask-side fallback uses 1 - ya first.
+
+-- engine-in-the-loop: the real engine.broker.Broker places each quote and processes prints --
+  step30_vis  : 266 candidate quote-sides run through Broker; script formula disagrees with the Broker on 0; first few []
+  tick120_vis : 266 candidate quote-sides run through Broker; script formula disagrees with the Broker on 0; first few []
+  tick120_all : 266 candidate quote-sides run through Broker; script formula disagrees with the Broker on 0; first few []
+
+  pooled markout, same marks as the original, quantity = what the real Broker fills:
+  engine replay: one 30-min step, replay-visible prints, rung must be on the next board
+      M_mid   -2.54c [  -3.90,  -1.29] fills 178 ctr   1280 clusters 109
+      M_bid   -3.75c [  -5.11,  -2.50] fills 179 ctr   1290 clusters 110
+  engine, 120 s ticks, replay-visible prints
+      M_mid   -2.53c [  -3.92,  -1.27] fills 174 ctr   1271 clusters 107
+      M_bid   -3.74c [  -5.11,  -2.47] fills 175 ctr   1281 clusters 108
+  engine, 120 s ticks, every unique print (live-feed upper case)
+      M_mid   -2.88c [  -4.49,  -1.49] fills 200 ctr   1432 clusters 121
+      M_bid   -4.05c [  -5.63,  -2.67] fills 201 ctr   1442 clusters 122
+
+  script (orig rule: one floor per frame, all prints):
+      M_mid   -2.88c [  -4.52,  -1.50] fills 205 ctr   1444 clusters 123
+      M_bid   -4.05c [  -5.64,  -2.68] fills 206 ctr   1454 clusters 124
+
+-- each deviation isolated (script formulas, validated against the Broker above): pooled M_mid / M_bid, original marks --
+   fill rule                                           M_mid [cluster 95%]                 M_bid     
+   original (one floor per frame, all prints)           -2.88 [ -4.49, -1.50] f 205 c 123   -4.05
+   D1 only: replay-visible prints                       -2.54 [ -3.91, -1.28] f 178 c 109   -3.75
+   D2 only: floor every 120 s tick                      -2.88 [ -4.49, -1.48] f 200 c 121   -4.05
+   D3 only: rung must still be on the next board        -2.42 [ -3.66, -1.28] f 204 c 122   -3.60
+   D1 + D2                                              -2.53 [ -3.88, -1.27] f 174 c 107   -3.74
+   D1 + D3  (= engine replay, 30-min step)              -2.54 [ -3.90, -1.29] f 178 c 109   -3.75
+   D1 + D2 + D3                                         -2.53 [ -3.89, -1.25] f 174 c 107   -3.74
+   D2 + D3 (live feed sees every print, 120 s ticks)    -2.41 [ -3.66, -1.25] f 199 c 120   -3.59
+
+-- D3  fills on a rung that is gone from the next frame: 3 of 208 fills, 30 contracts (marked at settlement when known: 1)
+   pooled M_mid without them:   -2.42c [  -3.65,  -1.27] fills 204 ctr   1434 clusters 122
+   pooled M_mid ONLY them   :  -69.00c [ -69.00, -69.00] fills   1 ctr     10 clusters   1
+
+-- D6  fills at spread exactly 2 ticks (bid and ask quote the same YES price): 108 of 208; rung-frames where BOTH sides filled: 21 (each pair nets to exactly 0c of M_mid by construction)
+   pooled M_mid with those both-side pairs removed:   -3.74c [  -5.65,  -2.04] fills 163 ctr   1140 clusters 109
+   pooled M_mid on fills with spread >= 3 ticks only (no same-price pairs, static edge > 0):   -4.02c [  -7.23,  -1.40] fills  97 ctr    665 clusters  73
+   pooled M_mid on fills with spread == 2 ticks only (static edge 0 vs mid):   -1.91c [  -2.97,  -0.87] fills 108 ctr    779 clusters  69
+
+-- D8  M_bid with Broker.mark's own fallback (0.9 x last of the token; no 1 - ya step):
+   on fills whose rung is still on the next board (so both marks are defined):
+   original M_bid:   -3.60c [  -4.84,  -2.48] fills 205 ctr   1444 clusters 123
+   broker M_bid  :   -3.60c [  -4.84,  -2.48] fills 205 ctr   1444 clusters 123
+   (the full-sample difference, -4.05c vs -3.60c, is the D3 fill marked at settlement, not the fallback)
+
+-- D4  quote-sides per frame: mean 92.7, median 94, max 160; frames with more than the 30-order cap: 99 of 99
+   random 30-quote subsets per frame, 300 draws: pooled M_mid mean -2.98c, 2.5-97.5% of draws [-5.15, -0.98], draws with no fill 0  (uniform thinning leaves the mean unchanged; WHICH 30 a bot would pick is not knowable here)
+
+-- D1 detail: fills that exist only because of prints listed in an earlier step than their own timestamp: 29 fills, 159 contracts; M_mid of just those   -6.34c [ -17.04,  +0.13] fills  27 ctr    139 clusters  24
+
+-- fill timing and tape coverage
+   fill time after posting: median 25.7 min, mean 19.1; time from fill to the t1 mark: median 5.2 min, mean 11.6, fills marked within 5 min of the fill: 104 of 208
+   recorded six-series prints by decile of the 30-min window (first .. last): [482, 75, 100, 163, 295, 290, 523, 414, 857, 1451]  <- recency skew in the recorder tape
+   => the sim's fills sit late in the window, so the t1 mark is a SHORT-horizon markout (minutes, not 30 min) for most fills.
+
+-- fill-level distribution of M_mid (cents) and influence of single clusters
+   fills 205: share <0 0.53, =0 0.10, >0 0.38; quantiles 5/25/50/75/95: [-13.9, -4.5, -0.5, 0.5, 6.0]; unweighted mean -2.52c; contract-weighted -2.88c
+   pooled sum -2.88c; the 8 most negative clusters (event, frame -> time UTC, contracts, cents-contribution to the pooled mean):
+      KXGOLDD-26DEC2117     12-21 21:47Z    10 ctr  mean  -69.00c  contribution  -0.48c
+      KXWTI-26DEC2118       12-21 19:12Z    30 ctr  mean  -17.67c  contribution  -0.37c
+      KXGOLDD-26DEC2117     12-21 20:44Z    10 ctr  mean  -30.50c  contribution  -0.21c
+      KXCOPPERD-26DEC2117   12-21 20:44Z    22 ctr  mean  -12.86c  contribution  -0.20c
+      KXNATGASD-26DEC2117   12-21 20:14Z    15 ctr  mean  -16.17c  contribution  -0.17c
+      KXNATGASD-26DEC2117   12-21 19:43Z    29 ctr  mean   -7.84c  contribution  -0.16c
+      KXCOPPERD-26DEC2117   12-21 20:14Z    16 ctr  mean  -13.19c  contribution  -0.15c
+      KXWTI-26DEC2118       12-21 14:36Z    40 ctr  mean   -4.12c  contribution  -0.11c
+   pooled mean after dropping the 1 most negative cluster(s): -2.42c
+   pooled mean after dropping the 3 most negative cluster(s): -1.89c
+   pooled mean after dropping the 8 most negative cluster(s): -1.19c
+
+============================================================================================================================================
+CHECK 2  MARK DEFINITION: the next-frame mid when the book is one-sided or wide
+============================================================================================================================================
+next-frame book of the filled rung       fills ctrcts clust | M_mid
+two-sided, <= 2 ticks                      122    820    77 |   -2.46c [  -3.89,  -1.10] fills 122 ctr    820 clusters  77
+two-sided, 3 ticks                          61    481    45 |   -2.88c [  -5.57,  -0.77] fills  61 ctr    481 clusters  45
+two-sided, >= 4 ticks                       21    133    18 |   -0.54c [  -3.65,  +2.30] fills  21 ctr    133 clusters  18
+one-sided next book (mid undefined)          1     10     1 | n/a
+gone (settlement mark or unmarked)           3     30     2 |  -69.00c [ -69.00, -69.00] fills   1 ctr     10 clusters   1
+
+fills whose next-frame mid used a one-sided or >= 4-tick-wide book: 22 of 208 (one-sided 1, >=4 ticks 21); plus 'gone' 3
+
+RESTRICTED to next frame two-sided and <= 2 ticks wide:
+   M_mid :   -2.46c [  -3.89,  -1.10] fills 122 ctr    820 clusters  77
+   M_bid :   -3.16c [  -4.61,  -1.84] fills 122 ctr    820 clusters  77
+   (<= 3 ticks) M_mid:   -2.62c [  -3.97,  -1.40] fills 183 ctr   1301 clusters 111
+   wide/one-sided/gone fills only, M_mid:   -3.44c [  -6.74,  -0.94] fills  83 ctr    624 clusters  59
+
+Last-trade marks (the market field 'last' is the last trade price; prints are in data/episodes trades):
+   fills with next-frame 'last' available 205 of 208
+   M_last1  (market 'last' at frame k+1 vs fill price)             :   -3.23c [  -4.47,  -2.12] fills 205 ctr   1444 clusters 123
+   same fills, M_mid                                               :   -2.42c [  -3.69,  -1.27] fills 204 ctr   1434 clusters 122
+   'last' at k+1 differs from (or has no) latest recorded print <= t1: 39 of 205 fills (recorder prints are a sample)
+   fills with at least one later print on the rung before t1: 121 of 208 (median later prints 5)
+   M_lastprint (last print after the fill print, any side, vs fill)  :   -3.38c [  -5.16,  -1.76] fills 121 ctr    978 clusters  75
+   same fills, M_mid                                               :   -3.47c [  -5.83,  -1.50] fills 119 ctr    958 clusters  73
+   caveat: a trade price carries the bid-ask bounce (+-half-spread); it is a cross-check, not a better mark.
+
+============================================================================================================================================
+CHECK 3  SELECTION: how much of the loss is mechanical (a fill needs the market to trade through us)
+============================================================================================================================================
+3a. Unconditional benchmark: the same quote geometry on ALL 9180 quote-sides, no fill condition
+   mean of (static + sign x next-frame mid change) over 9080 quote-sides with a two-sided next book: +0.852c  (= mean static +0.852c; the signed move cancels exactly because both sides are quoted on every rung)
+   => every cent below that in the pooled markout is created by conditioning on a fill.
+
+3b. Placebo: replace the filled rung's next-frame mid change by that of another eligible rung of the SAME (event, frame) cluster
+    (analytic expectation over the random draw; sign = the filled quote's side; pool = same cluster, optionally |mid0 gap| <= 0.15)
+   sample: filled quotes with a two-sided next book 204 of 208 fills
+   actual    M_mid :   -2.42c [  -3.66,  -1.28] fills 204 ctr   1434 clusters 122
+   placebo (any rung of the cluster)      :   -1.43c [  -2.31,  -0.60] fills 204 ctr   1434 clusters 122
+   placebo (rungs within 0.15 of the mid0):   -2.41c [  -3.66,  -1.26] fills 204 ctr   1434 clusters 122
+   actual - placebo(any)  [rung-specific selection]:   -1.00c [  -1.76,  -0.39] fills 204 ctr   1434 clusters 122
+   actual - placebo(near) [rung-specific selection]:   -0.01c [  -0.11,  +0.08] fills 204 ctr   1434 clusters 122
+   static (mid0 - L) of these fills:   +0.30c [  +0.24,  +0.36] fills 204 ctr   1434 clusters 122
+
+3c. Decomposition M_mid = static + (mid_fill - mid0) + (mid1 - mid_fill). mid_fill is a PROXY (no intra-frame books exist):
+    at-level print -> (L + opposite touch)/2 [our quote became the touch]; through print p -> p + spread0/2 for a bid (mirror for an ask)
+   fills where the triggering print is strictly THROUGH our price: 176 of 204; median fill time 0.87 of the interval
+   at fill (mid_fill - L, 'mechanical')       :   -2.14c [  -2.95,  -1.41] fills 204 ctr   1434 clusters 122
+   after fill (mid1 - mid_fill, 'information'):   -0.29c [  -1.06,  +0.49] fills 204 ctr   1434 clusters 122
+   total M_mid                                :   -2.42c [  -3.66,  -1.28] fills 204 ctr   1434 clusters 122
+   at-level triggers : M_mid   +1.36c [  -0.43,  +3.31] fills  28 ctr    210 clusters  24
+                       at fill   +0.84c [  +0.68,  +1.00] fills  28 ctr    210 clusters  24
+                       after     +0.53c [  -1.31,  +2.52] fills  28 ctr    210 clusters  24
+   through triggers  : M_mid   -3.07c [  -4.46,  -1.76] fills 176 ctr   1224 clusters 114
+                       at fill   -2.65c [  -3.55,  -1.82] fills 176 ctr   1224 clusters 114
+                       after     -0.42c [  -1.30,  +0.47] fills 176 ctr   1224 clusters 114
+
+3d. Markout horizon profile (mid at frame k+j vs fill price; rung gone -> settlement if known). Common sample = fills with all of j=1,2,4,8:
+   common sample: 158 fills, 1090 contracts, 100 clusters
+   j=1 (+30 min):   -2.02c [  -3.85,  -0.60] fills 158 ctr   1090 clusters 100
+   j=2 (+60 min):   -2.43c [  -4.62,  -0.60] fills 158 ctr   1090 clusters 100
+   j=4 (+120 min):   -1.29c [  -4.44,  +1.56] fills 158 ctr   1090 clusters 100
+   j=8 (+240 min):   -1.63c [  -5.33,  +1.79] fills 158 ctr   1090 clusters 100
+   drift AFTER the fill window (increments, same common sample; martingale -> 0, information/momentum -> negative, reversal -> positive):
+      mid(k+2) - mid(k+1), signed for the side:   -0.41c [  -1.62,  +0.88] fills 158 ctr   1090 clusters 100
+      mid(k+4) - mid(k+1), signed for the side:   +0.74c [  -1.37,  +2.81] fills 158 ctr   1090 clusters 100
+      mid(k+8) - mid(k+1), signed for the side:   +0.39c [  -2.52,  +3.29] fills 158 ctr   1090 clusters 100
+   settlement (rungs in settled.json) :  -11.02c [ -20.00,  -1.92] fills  75 ctr    530 clusters  46
+   same fills at j=1 mid              :   -5.82c [  -9.83,  -2.54] fills  74 ctr    520 clusters  45
+
+============================================================================================================================================
+CHECK 4  TIME STRUCTURE: by calendar day, by event, by weekend / reopen / weekday; leave-one-out
+============================================================================================================================================
+
+by UTC date of the quote frame
+group                                            fills ctrcts clust | M_mid                                   | M_bid
+2026-12-19                                           1      1     1 |   +0.50 [  +0.50,  +0.50]       |   -1.00 [  -1.00,  -1.00]
+2026-12-20                                          71    515    43 |   +0.09 [  -0.40,  +0.45]       |   -1.23 [  -1.71,  -0.88]
+2026-12-21                                         130    910    76 |   -4.59 [  -6.99,  -2.49]       |   -5.66 [  -8.04,  -3.58]
+2026-12-22                                           3     18     3 |   -1.72 [  -5.50,  +2.00]       |   -2.89 [  -6.00,  +0.00]
+
+by period (weekend frames / reopen / Monday / Tuesday)
+group                                            fills ctrcts clust | M_mid                                   | M_bid
+A weekend frames (12-19 23:36Z .. 12-20 22:00Z)     69    486    42 |   +0.28 [  +0.10,  +0.49]       |   -0.96 [  -1.14,  -0.78]
+B reopen window (12-20 22:00Z .. 12-21 02:00Z)       9     65     6 |   -3.21 [  -8.06,  +2.23]       |   -5.11 [ -10.04,  -0.04]
+C Mon 12-21 02:00Z onward                          124    875    72 |   -4.64 [  -7.13,  -2.50]       |   -5.70 [  -8.10,  -3.60]
+D Tue 12-22                                          3     18     3 |   -1.72 [  -5.50,  +2.00]       |   -2.89 [  -6.00,  +0.00]
+
+by event (ladder-event = series x settlement date; quotes in 12-19..12-20 frames are on the 12-21 events)
+group                                            fills ctrcts clust | M_mid                                   | M_bid
+KXBRENTD-26DEC2117                                  29    233    22 |   -1.94 [  -3.91,  +0.12]       |   -3.14 [  -5.00,  -1.20]
+KXBRENTD-26DEC2217                                   9     60     8 |   +0.17 [  -1.54,  +1.47]       |   -1.55 [  -3.52,  -0.04]
+KXCOPPERD-26DEC2117                                 22    135    11 |   -6.62 [ -10.75,  -2.38]       |   -7.83 [ -11.55,  -3.94]
+KXGOLDD-26DEC2117                                   84    594    50 |   -2.21 [  -5.29,  -0.27]       |   -3.29 [  -6.33,  -1.40]
+KXGOLDD-26DEC2217                                    1      2     1 |   -5.50 [  -5.50,  -5.50]       |   -6.00 [  -6.00,  -6.00]
+KXNATGASD-26DEC2117                                 13     83     6 |   -7.69 [ -12.47,  -2.75]       |   -9.16 [ -13.38,  -4.16]
+KXSILVERD-26DEC2117                                  8     65     7 |   +0.25 [  -1.42,  +1.17]       |   -0.63 [  -2.19,  +0.33]
+KXWTI-26DEC2118                                     38    267    17 |   -3.31 [  -7.70,  +0.68]       |   -4.34 [  -8.80,  -0.29]
+KXWTI-26DEC2218                                      1      5     1 |   -0.50 [  -0.50,  -0.50]       |   -1.00 [  -1.00,  -1.00]
+
+contribution of each period / bucket to the pooled mean (sum q*M over marked fills / all marked contracts):
+   period A weekend frames (12-19 23:36Z .. 12-20 22:00Z)      486 ctr (33.7% of contracts)  contribution  +0.09c
+   period B reopen window (12-20 22:00Z .. 12-21 02:00Z)        65 ctr ( 4.5% of contracts)  contribution  -0.14c
+   period C Mon 12-21 02:00Z onward                            875 ctr (60.6% of contracts)  contribution  -2.81c
+   period D Tue 12-22                                           18 ctr ( 1.2% of contracts)  contribution  -0.02c
+   bucket 3-12h                                                510 ctr (35.3% of contracts)  contribution  -1.09c
+   bucket <3h                                                  189 ctr (13.1% of contracts)  contribution  -1.52c
+   bucket >12h                                                 745 ctr (51.6% of contracts)  contribution  -0.28c
+
+period x hours-to-close bucket (weekend = frames before 12-20 22:00Z; from-reopen = everything after):
+   period        bucket   fills ctrcts clust | M_mid c [cluster 95%]               | M_bid
+   weekend       >12h        69    486    42 |   +0.28 [  +0.09,  +0.49]  |   -0.96
+   weekend       3-12h        0
+   weekend       <3h          0
+   weekend       ALL         69    486    42 |   +0.28 [  +0.10,  +0.49]  |   -0.96
+   weekend       >=3h        69    486    42 |   +0.28 [  +0.10,  +0.49]  |   -0.96
+   from reopen   >12h        41    259    31 |   -2.07 [  -3.81,  -0.42]  |   -3.35
+   from reopen   3-12h       70    510    37 |   -3.09 [  -5.58,  -0.74]  |   -4.14
+   from reopen   <3h         25    189    13 |  -11.59 [ -21.05,  -5.45]  |  -12.32
+   from reopen   ALL        136    958    81 |   -4.49 [  -6.77,  -2.50]  |   -5.61
+   from reopen   >=3h       111    769    68 |   -2.74 [  -4.54,  -1.12]  |   -3.87
+
+series x (weekend | from reopen), M_mid:
+   KXGOLDD   weekend  +0.28c (fills 61, clusters 34) | from reopen  -8.64c (fills 24, clusters 17)
+   KXWTI     weekend  +0.00c (fills 3, clusters 3) | from reopen  -3.53c (fills 36, clusters 15)
+   KXBRENTD  weekend  +0.57c (fills 3, clusters 3) | from reopen  -1.67c (fills 35, clusters 27)
+   KXSILVERD weekend  +0.17c (fills 2, clusters 2) | from reopen  +0.28c (fills 6, clusters 5)
+   KXCOPPERD weekend none | from reopen  -6.62c (fills 22, clusters 11)
+   KXNATGASD weekend none | from reopen  -7.69c (fills 13, clusters 6)
+
+leave-one-out of the pooled M_mid (fills / clusters left):
+   drop event KXBRENTD-26DEC2117      :   -3.07c [  -4.96,  -1.47] fills 176 ctr   1211 clusters 101
+   drop event KXBRENTD-26DEC2217      :   -3.02c [  -4.71,  -1.58] fills 196 ctr   1384 clusters 115
+   drop event KXCOPPERD-26DEC2117     :   -2.50c [  -4.22,  -1.06] fills 183 ctr   1309 clusters 112
+   drop event KXGOLDD-26DEC2117       :   -3.36c [  -5.16,  -1.63] fills 121 ctr    850 clusters  73
+   drop event KXGOLDD-26DEC2217       :   -2.88c [  -4.48,  -1.48] fills 204 ctr   1442 clusters 122
+   drop event KXNATGASD-26DEC2117     :   -2.59c [  -4.27,  -1.20] fills 192 ctr   1361 clusters 117
+   drop event KXSILVERD-26DEC2117     :   -3.03c [  -4.69,  -1.59] fills 197 ctr   1379 clusters 116
+   drop event KXWTI-26DEC2118         :   -2.79c [  -4.53,  -1.39] fills 167 ctr   1177 clusters 106
+   drop event KXWTI-26DEC2218         :   -2.89c [  -4.50,  -1.49] fills 204 ctr   1439 clusters 122
+   drop date  2026-12-19              :   -2.89c [  -4.50,  -1.49] fills 204 ctr   1443 clusters 122
+   drop date  2026-12-20              :   -4.53c [  -6.90,  -2.46] fills 134 ctr    929 clusters  80
+   drop date  2026-12-21              :   +0.03c [  -0.47,  +0.41] fills  75 ctr    534 clusters  47
+   drop date  2026-12-22              :   -2.90c [  -4.52,  -1.50] fills 202 ctr   1426 clusters 120
+   drop period A weekend frames (12-19 23:36Z .. 12-20 :   -4.49c [  -6.77,  -2.52] fills 136 ctr    958 clusters  81
+   drop period B reopen window (12-20 22:00Z .. 12-21 0:   -2.87c [  -4.52,  -1.44] fills 196 ctr   1379 clusters 117
+   drop period C Mon 12-21 02:00Z onward:   -0.18c [  -0.98,  +0.44] fills  81 ctr    569 clusters  51
+   drop period D Tue 12-22            :   -2.90c [  -4.54,  -1.52] fills 202 ctr   1426 clusters 120
+   drop the <3h-to-close bucket          :   -1.57c [  -2.75,  -0.54] fills 180 ctr   1255 clusters 110
+   keep only the >12h bucket              :   -0.54c [  -1.30,  +0.08] fills 110 ctr    745 clusters  73
+
+event-level means (equal weight over the 9 events): -3.04c ; contract-weighted pooled -2.88c; events with a negative mean 7 of 9
+   bootstrap over the 9 events (equal weight): 95% [-4.95, -1.27]
+date-level means: 2026-12-19 +0.50c, 2026-12-20 +0.09c, 2026-12-21 -4.59c, 2026-12-22 -1.72c ; equal weight -1.43c
+events pooled by the date of the frame are NOT independent (all six series share the macro day); 4 dates, 3 of them partial.
+
+============================================================================================================================================
+CORRECTED NUMBER: broker-faithful fills x restricted marks, with cluster and event/day-level intervals
+============================================================================================================================================
+fill rule                                   marks                 M_mid  [cluster95]           fills   ctr clus events dates
+original script rule                        all next-frame mids     -2.88 [ -4.49, -1.50]      205  1444  123      9     4
+original script rule                        two-sided <=2 ticks     -2.46 [ -3.91, -1.12]      122   820   77      9     3
+replay broker, 30-min step (D1+D3)          all next-frame mids     -2.54 [ -3.92, -1.29]      178  1280  109      8     4
+replay broker, 30-min step (D1+D3)          two-sided <=2 ticks     -2.39 [ -4.01, -0.91]      105   715   68      8     3
+broker 120 s ticks, visible prints (D1+D2)  all next-frame mids     -2.53 [ -3.92, -1.25]      174  1271  107      8     4
+broker 120 s ticks, visible prints (D1+D2)  two-sided <=2 ticks     -2.37 [ -3.95, -0.88]      102   708   67      8     3
+broker 120 s ticks, all prints (D2)         all next-frame mids     -2.88 [ -4.49, -1.48]      200  1432  121      9     4
+broker 120 s ticks, all prints (D2)         two-sided <=2 ticks     -2.43 [ -3.88, -1.07]      118   811   75      9     3
+   M_bid  original script rule                all next-frame mids     -4.05 [ -5.63, -2.69]  clusters 124
+   M_bid  original script rule                two-sided <=2 ticks     -3.16 [ -4.62, -1.85]  clusters 77
+   M_bid  broker 120 s ticks, visible prints (D1+D2)all next-frame mids     -3.74 [ -5.09, -2.48]  clusters 108
+   M_bid  broker 120 s ticks, visible prints (D1+D2)two-sided <=2 ticks     -3.08 [ -4.69, -1.62]  clusters 67
+
+Intervals that respect the dependence structure. Rows: original rule; original rule + restricted marks;
+engine-faithful (replay broker: visible prints, rung must be on the next board); engine-faithful + restricted marks.
+   sample                                      unit                       M_mid  95% interval       units
+   original rule, all marks                    cluster (event, frame)    -2.88c [  -4.48,  -1.50]   123
+   original rule, all marks                    event                     -2.88c [  -4.75,  -1.86]     9
+   original rule, all marks                    UTC date                  -2.88c [  -4.59,  +0.09]     4
+   original rule, all marks                    series x date             -2.88c [  -5.95,  -0.90]    13
+   original rule, all marks                    M_bid, cluster            -4.05c [  -5.66,  -2.67]   124
+   original rule, two-sided <=2 tick marks     cluster (event, frame)    -2.46c [  -3.91,  -1.09]    77
+   original rule, two-sided <=2 tick marks     event                     -2.46c [  -3.88,  -1.43]     9
+   original rule, two-sided <=2 tick marks     UTC date                  -2.46c [  -4.70,  -0.45]     3
+   original rule, two-sided <=2 tick marks     series x date             -2.46c [  -4.38,  -1.08]    11
+   original rule, two-sided <=2 tick marks     M_bid, cluster            -3.16c [  -4.61,  -1.85]    77
+   ENGINE-FAITHFUL, all marks                  cluster (event, frame)    -2.54c [  -3.90,  -1.31]   109
+   ENGINE-FAITHFUL, all marks                  event                     -2.54c [  -4.85,  -1.31]     8
+   ENGINE-FAITHFUL, all marks                  UTC date                  -2.54c [  -3.82,  -0.03]     4
+   ENGINE-FAITHFUL, all marks                  series x date             -2.54c [  -4.87,  -0.94]    12
+   ENGINE-FAITHFUL, all marks                  M_bid, cluster            -3.75c [  -5.10,  -2.49]   110
+   ENGINE-FAITHFUL, two-sided <=2 tick marks   cluster (event, frame)    -2.39c [  -3.97,  -0.92]    68
+   ENGINE-FAITHFUL, two-sided <=2 tick marks   event                     -2.39c [  -3.92,  -1.16]     8
+   ENGINE-FAITHFUL, two-sided <=2 tick marks   UTC date                  -2.39c [  -4.50,  -0.59]     3
+   ENGINE-FAITHFUL, two-sided <=2 tick marks   series x date             -2.39c [  -4.34,  -1.03]     9
+   ENGINE-FAITHFUL, two-sided <=2 tick marks   M_bid, cluster            -3.11c [  -4.66,  -1.68]    68
+
+ENGINE-FAITHFUL sample split by regime (the number a reader should carry):
+   weekend     all marks                  M_mid   +0.20c [  +0.02,  +0.38] fills  55 ctr    392 clusters  36 events 4 dates 2 | M_bid -1.07 [-1.26,-0.91]
+   weekend     two-sided <=2 tick marks   M_mid   +0.04c [  -0.14,  +0.23] fills  19 ctr    139 clusters  13 events 2 dates 1 | M_bid -0.71 [-0.89,-0.54]
+   from reopen all marks                  M_mid   -3.75c [  -5.57,  -2.03] fills 123 ctr    888 clusters  73 events 8 dates 3 | M_bid -4.91 [-6.73,-3.22]
+   from reopen two-sided <=2 tick marks   M_mid   -2.98c [  -4.89,  -1.16] fills  86 ctr    576 clusters  55 events 8 dates 3 | M_bid -3.69 [-5.57,-1.89]
+   from reopen, >= 3h to close, M_mid:   -2.57c [  -4.45,  -0.86] fills 100 ctr    713 clusters  61
+   from reopen, < 3h to close,  M_mid:   -8.53c [ -13.40,  -4.29] fills  23 ctr    175 clusters  12
+
+Done.
