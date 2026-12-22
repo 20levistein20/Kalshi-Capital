@@ -1,0 +1,104 @@
+=== A. EACH LEG ON ITS OWN (9-perp common grid, 472 rows, 446 consecutive hourly steps)
+asset          ac1     ac2     ac3     ac4 step sd bps |    VR2    VR4    VR8   VR24 | own-price AR(1) t   (band +-0.093)
+ALUMINUM    -0.054   0.024  -0.041  -0.001    37.9 |   0.95   0.93   0.82   0.61 |  -1.80
+BRENT       -0.049   0.023   0.002  -0.000    66.9 |   0.95   0.96   1.00   0.93 |  -0.63
+COPERP      -0.046  -0.032  -0.060  -0.004    45.1 |   0.96   0.86   0.85   0.64 |  -2.29
+GOLD        -0.019   0.099  -0.061   0.027    37.2 |   0.98   1.05   1.09   0.81 |  -2.58
+HHGAS       -0.127   0.015   0.018  -0.028    73.9 |   0.87   0.84   0.83   0.93 |  -1.50
+PALLADIUM   -0.008   0.033  -0.063  -0.001    64.9 |   0.99   0.99   1.01   0.92 |  -2.15
+PLATINUM     0.023  -0.001  -0.011   0.012    53.7 |   1.02   1.03   1.12   0.93 |  -2.46
+SILVER       0.008   0.079  -0.012  -0.005    70.9 |   1.01   1.09   1.17   0.91 |  -2.37
+WTI         -0.014  -0.070   0.094   0.081    45.3 |   0.99   0.96   1.15   1.37 |  -1.12
+(AC1 of a random walk's returns is about 0 +- band; an own-price t below about -2.9 would be a unit-root rejection on one leg alone)
+
+=== C. WALK-FORWARD REPLAY, common 9-perp grid Mon 11-23 00:00 -> Tue 12-22 00:00 (472 rows)
+rule fixed BEFORE looking: fit window up to 480 hourly steps ending the hour before (min 96 consecutive steps), z_in 2.0, z_out 0.4 (entry-frozen mu/sd),
+screens t<=-1.0, hl 3-300 h, entry only if (|z|-0.4)*sd_eq >= 1.5 x cost; no entry Fri 16:00-Sun 24:00 UTC; flat by Fri 20:00; time stop min(3 hl, 336 h); cost = 48 + both spreads (bps of one leg).
+first row with a usable fit: Fri 11-27 14:00 (row 102); out-of-sample span 586 h = 0.81 months of 720 h
+pair                    cost | lag0:   n   gross     net   win | lag1:   n   gross  net/trd     sum   win hold h | raw|z|   okh    sig entries/mo
+ALUMINUM/BRENT          61.6 |   0     0.0     0.0  0.00 |   0     0.0      0.0     0.0  0.00    0.0 |      0   135      0     0.00
+ALUMINUM/COPERP         58.9 |   3   157.6    98.7  1.00 |   3   126.1     67.2   201.7  1.00   16.7 |      8   344      8     4.91
+ALUMINUM/GOLD           56.8 |   4   111.7    54.9  0.75 |   4   132.8     76.0   304.0  0.75   29.8 |     51   344     43     4.91
+ALUMINUM/HHGAS          62.2 |   0     0.0     0.0  0.00 |   0     0.0      0.0     0.0  0.00    0.0 |      1   343      1     1.23
+ALUMINUM/PALLADIUM      60.3 |   2   -99.5  -159.8  0.50 |   2   102.9     42.6    85.1  0.50   26.5 |     10   314      8     2.46
+ALUMINUM/PLATINUM       59.0 |   4   345.9   286.9  1.00 |   4   345.0    286.0  1144.0  1.00   31.0 |     23   344     22     4.91
+ALUMINUM/SILVER         58.1 |   1   699.6   641.5  1.00 |   1   546.2    488.1   488.1  1.00   17.0 |      1   341      1     1.23
+ALUMINUM/WTI            58.4 |   1   -41.7  -100.1  0.00 |   1   -15.2    -73.6   -73.6  0.00    9.0 |      2   344      2     1.23
+BRENT/COPERP            56.5 |   0     0.0     0.0  0.00 |   0     0.0      0.0     0.0  0.00    0.0 |      0   224      0     0.00
+BRENT/GOLD              54.4 |   0     0.0     0.0  0.00 |   0     0.0      0.0     0.0  0.00    0.0 |      0    83      0     0.00
+BRENT/HHGAS             59.8 |   0     0.0     0.0  0.00 |   0     0.0      0.0     0.0  0.00    0.0 |     39     0      0     0.00
+BRENT/PALLADIUM         57.9 |   0     0.0     0.0  0.00 |   0     0.0      0.0     0.0  0.00    0.0 |      0   344      0     0.00
+BRENT/PLATINUM          56.6 |   0     0.0     0.0  0.00 |   0     0.0      0.0     0.0  0.00    0.0 |      0   338      0     0.00
+BRENT/SILVER            55.7 |   0     0.0     0.0  0.00 |   0     0.0      0.0     0.0  0.00    0.0 |      0   344      0     0.00
+BRENT/WTI               56.1 |   0     0.0     0.0  0.00 |   0     0.0      0.0     0.0  0.00    0.0 |      0   298      0     0.00
+COPERP/GOLD             51.7 |   3    -5.7   -57.4  0.33 |   3   -38.3    -90.0  -270.1  0.33   15.7 |     31   337     25     3.69
+COPERP/HHGAS            57.2 |   0     0.0     0.0  0.00 |   0     0.0      0.0     0.0  0.00    0.0 |      0   343      0     0.00
+COPERP/PALLADIUM        55.3 |   1  -358.7  -413.9  0.00 |   1  -183.8   -239.0  -239.0  0.00   22.0 |      3   293      3     1.23
+COPERP/PLATINUM         53.9 |   4    57.0     3.1  0.50 |   4    69.5     15.6    62.3  0.75   20.2 |     24   341     22     4.91
+COPERP/SILVER           53.1 |   1   489.7   436.6  1.00 |   1   376.2    323.1   323.1  1.00   17.0 |      1   342      1     1.23
+COPERP/WTI              53.4 |   0     0.0     0.0  0.00 |   0     0.0      0.0     0.0  0.00    0.0 |      0   342      0     0.00
+GOLD/HHGAS              55.1 |   0     0.0     0.0  0.00 |   0     0.0      0.0     0.0  0.00    0.0 |      5   343      5     1.23
+GOLD/PALLADIUM          53.2 |   1  -520.5  -573.6  0.00 |   1  -600.6   -653.8  -653.8  0.00   25.0 |      5   284      4     1.23
+GOLD/PLATINUM           51.8 |   3    77.0    25.2  0.67 |   3    76.9     25.0    75.1  0.67   31.0 |     21   344     16     3.69
+GOLD/SILVER             51.0 |   0     0.0     0.0  0.00 |   0     0.0      0.0     0.0  0.00    0.0 |      0   315      0     0.00
+GOLD/WTI                51.3 |   0     0.0     0.0  0.00 |   0     0.0      0.0     0.0  0.00    0.0 |      0   244      0     0.00
+HHGAS/PALLADIUM         58.6 |   0     0.0     0.0  0.00 |   0     0.0      0.0     0.0  0.00    0.0 |      0   303      0     0.00
+HHGAS/PLATINUM          57.2 |   0     0.0     0.0  0.00 |   0     0.0      0.0     0.0  0.00    0.0 |      0   337      0     0.00
+HHGAS/SILVER            56.4 |   0     0.0     0.0  0.00 |   0     0.0      0.0     0.0  0.00    0.0 |      0   318      0     0.00
+HHGAS/WTI               56.7 |   1   -35.5   -92.2  0.00 |   1   -10.4    -67.1   -67.1  0.00   37.0 |      3   198      1     1.23
+PALLADIUM/PLATINUM      55.3 |   4   -56.7  -112.0  0.50 |   4    -0.1    -55.5  -221.9  0.50   14.2 |     16   326     15     4.91
+PALLADIUM/SILVER        54.5 |   4   226.8   172.3  0.75 |   4   192.7    138.2   553.0  0.75   12.8 |     22   344     22     6.14
+PALLADIUM/WTI           54.8 |   1  -311.7  -366.5  0.00 |   1  -229.3   -284.1  -284.1  0.00   33.0 |      5   339      5     1.23
+PLATINUM/SILVER         53.1 |   2   184.6   131.4  1.00 |   2   142.6     89.5   179.0  0.50   11.5 |     15   344     15     3.69
+PLATINUM/WTI            53.5 |   0     0.0     0.0  0.00 |   0     0.0      0.0     0.0  0.00    0.0 |      0   344      0     0.00
+SILVER/WTI              52.6 |   1   563.9   511.2  1.00 |   1   490.7    438.1   438.1  1.00   15.0 |      2   344      2     1.23
+sqrt(PLAT*PALL)/GOLD    52.5 |   1   150.4    97.9  1.00 |   1   214.4    161.9   161.9  1.00   31.0 |     11   300     10     1.23
+n = closed trades; gross/net = mean bps per round trip of ONE leg's notional; lag0 fills at the signal hour close, lag1 one hour later (conservative); sum = total net bps; raw|z| = hours with |z|>=2 before any screen; okh = hours passing screens + weekend rule; sig = entry-candidate hours
+total closed round trips over all 37 pairs (lag1): 42
+
+=== D. JOINT RANDOM-WALK NULL for the replay (wild bootstrap, B=300, common Rademacher sign per step across the 9 legs; lag1)
+observed best pair by total net (lag1): ALUMINUM/PLATINUM  sum 1144.0 bps over 4 trades
+null: mean trades per pair per path 0.98; mean net per trade under RW -60.4 bps; max-over-37-pairs total net: median 676.2, 90th 1221.4, 95th 1483.5
+FWER p-value of the best observed pair (share of null paths whose best pair total net >= observed best): 0.136
+pair-level p (share of null paths with total net >= observed) for pairs with >=3 trades:
+  ALUMINUM/PLATINUM      sum  1144.0 n  4   p_single 0.007   null mean n 1.15
+  PALLADIUM/SILVER       sum   553.0 n  4   p_single 0.020   null mean n 1.46
+  ALUMINUM/SILVER        sum   488.1 n  1   p_single 0.083   null mean n 1.06
+  SILVER/WTI             sum   438.1 n  1   p_single 0.086   null mean n 1.08
+  COPERP/SILVER          sum   323.1 n  1   p_single 0.073   null mean n 1.17
+  ALUMINUM/GOLD          sum   304.0 n  4   p_single 0.047   null mean n 1.16
+  ALUMINUM/COPERP        sum   201.7 n  3   p_single 0.080   null mean n 1.06
+  PLATINUM/SILVER        sum   179.0 n  2   p_single 0.153   null mean n 1.42
+
+=== E. SHORTLIST DETAIL (pairs that the screen flagged at raw p<0.05 plus the 602/702 references)
+
+ALUMINUM/COPERP  cost 58.9 bps  trades(lag1) 3  open at end 1  |  fit incl. last row Tue 12-22 00:00: hl 10.1 h, t -3.75, sd_eq 110 bps, z_now -1.43, distance to |z|=2: 63 bps
+   OPEN at end of data: in Mon 12-21 12:00 side +1 |z|in 2.10 (not counted in P&L)
+   in Mon 11-30 02:00 out Mon 11-30 13:00 side +1 |z|in 2.13 hold  11.0 h gross   118.5 net    59.7 revert
+   in Wed 12-09 22:00 out Thu 12-10 20:00 side +1 |z|in 2.03 hold  22.0 h gross   121.3 net    62.4 time
+   in Thu 12-17 08:00 out Fri 12-18 01:00 side +1 |z|in 2.11 hold  17.0 h gross   138.4 net    79.6 revert
+
+PALLADIUM/PLATINUM  cost 55.3 bps  trades(lag1) 4  open at end 0  |  fit incl. last row Tue 12-22 00:00: hl 20.5 h, t -2.91, sd_eq 159 bps, z_now 0.21, distance to |z|=2: 285 bps
+   in Mon 11-30 03:00 out Mon 11-30 14:00 side +1 |z|in 2.28 hold  11.0 h gross   148.2 net    92.9 time
+   in Tue 12-01 22:00 out Wed 12-02 10:00 side -1 |z|in 2.21 hold  12.0 h gross   -36.3 net   -91.6 time
+   in Wed 12-02 12:00 out Thu 12-03 04:00 side -1 |z|in 2.40 hold  16.0 h gross  -277.1 net  -332.4 time
+   in Fri 12-04 03:00 out Fri 12-04 21:00 side -1 |z|in 2.06 hold  18.0 h gross   164.6 net   109.2 weekend
+
+PALLADIUM/SILVER  cost 54.5 bps  trades(lag1) 4  open at end 1  |  fit incl. last row Tue 12-22 00:00: hl 16.2 h, t -3.01, sd_eq 168 bps, z_now 2.06, distance to |z|=2: -11 bps
+   OPEN at end of data: in Mon 12-21 01:00 side -1 |z|in 2.21 (not counted in P&L)
+   in Fri 11-27 15:00 out Fri 11-27 20:00 side +1 |z|in 2.01 hold   5.0 h gross   -34.0 net   -88.5 weekend
+   in Mon 11-30 02:00 out Mon 11-30 15:00 side +1 |z|in 2.00 hold  13.0 h gross   126.7 net    72.2 revert
+   in Wed 12-02 15:00 out Thu 12-03 14:00 side -1 |z|in 2.75 hold  23.0 h gross   377.2 net   322.7 revert
+   in Wed 12-09 22:00 out Thu 12-10 08:00 side +1 |z|in 2.10 hold  10.0 h gross   300.9 net   246.4 revert
+
+PLATINUM/SILVER  cost 53.1 bps  trades(lag1) 2  open at end 1  |  fit incl. last row Tue 12-22 00:00: hl 17.7 h, t -3.22, sd_eq 147 bps, z_now 2.10, distance to |z|=2: -15 bps
+   OPEN at end of data: in Mon 12-21 16:00 side -1 |z|in 2.29 (not counted in P&L)
+   in Fri 11-27 16:00 out Fri 11-27 20:00 side +1 |z|in 2.02 hold   4.0 h gross    27.1 net   -26.0 weekend
+   in Thu 12-03 12:00 out Fri 12-04 07:00 side +1 |z|in 2.36 hold  19.0 h gross   258.2 net   205.0 revert
+
+GOLD/SILVER  cost 51.0 bps  trades(lag1) 0  open at end 0  |  fit incl. last row Tue 12-22 00:00: hl 39.3 h, t -1.90, sd_eq 223 bps, z_now 0.48, distance to |z|=2: 339 bps
+
+COPERP/GOLD  cost 51.7 bps  trades(lag1) 3  open at end 0  |  fit incl. last row Tue 12-22 00:00: hl 49.2 h, t -1.90, sd_eq 220 bps, z_now 0.37, distance to |z|=2: 359 bps
+   in Thu 12-03 13:00 out Fri 12-04 04:00 side +1 |z|in 2.56 hold  15.0 h gross    68.0 net    16.3 time
+   in Fri 12-04 16:00 out Fri 12-04 21:00 side +1 |z|in 2.30 hold   5.0 h gross  -127.2 net  -178.9 weekend
+   in Mon 12-07 01:00 out Tue 12-08 04:00 side +1 |z|in 2.41 hold  27.0 h gross   -55.7 net  -107.4 time

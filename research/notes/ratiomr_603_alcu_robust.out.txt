@@ -1,0 +1,40 @@
+=== 1. series: Aluminum/Copper log price ratio, 488 hourly rows Mon 11-23 00:00 -> Tue 12-22 00:00, 478 consecutive steps, 9 gaps
+ratio (price per contract) first 0.5049 last 0.4939 min 0.4906 max 0.5172; log-ratio sd 106 bps
+ALUMINUM share of hourly steps with an unchanged close: 0.018
+COPERP share of hourly steps with an unchanged close: 0.000
+
+base AR(1): b -0.0631 t -3.74 hl 10.6 h, sd_eq 111 bps, 1h step sd 39 bps
+
+=== 2. robustness
+steps winsorised at 3 robust sd (15 clipped): t on levels rebuilt from clipped steps = -3.78  b -0.0521
+steps winsorised at 4 robust sd (5 clipped): t on levels rebuilt from clipped steps = -3.97  b -0.0610
+by ISO-ish week: wk2969 n=109 b=-0.102 t=-2.16; wk2970 n=115 b=-0.132 t=-3.08; wk2971 n=115 b=-0.113 t=-2.53; wk2972 n=115 b=-0.044 t=-1.41
+leave-one-day-out t: min -4.36 max -3.11 over 21 days (base -3.74)
+hourly return correlation (consecutive steps only): lag0 corr(Al,Cu) 0.541
+  corr(Al_t, Cu_t-1) -0.015   corr(Cu_t, Al_t-1) -0.020   (band +-0.090)
+  corr(Al_t, Cu_t-2) 0.054   corr(Cu_t, Al_t-2) -0.004   (band +-0.090)
+  corr(Al_t, Cu_t-3) 0.002   corr(Cu_t, Al_t-3) -0.041   (band +-0.090)
+  next-hour Al return on current ratio deviation: slope -0.0102 (Al leg gets the + sign if Al reverts toward Cu)
+  next-hour Cu return on current ratio deviation: slope 0.0530 (Al leg gets the + sign if Al reverts toward Cu)
+  ratio-step slope = slopeAl - slopeCu = -0.0631 (equals AR(1) b -0.0631)
+
+=== 3. independent short samples (NOT a confirmation: 2.2 days, one session)
+30-min engine bars, both open: 58 bars, 57 consecutive 30-min steps: b -0.213 t -3.05 hl 2.9 bars (= 1.4 h)
+2-min tape (24 h, 748 joint points): ratio range 141 bps, sd 31 bps (b not estimated: irregular 2-min grid; bid/ask-bounce dominates)
+
+=== 4. where is the ratio NOW (what a bot seated at the next slow tick would see)
+history seen by a bot: 491 hourly rows, last Tue 12-22 03:00; fit b -0.0608 t -3.64 hl 11.0 h mu -0.6889 sd_eq 112 bps
+last 6 rows z: 12-21 22:00 -1.64, 12-21 23:00 -1.44, 12-22 00:00 -1.47, 12-22 01:00 -1.63, 12-22 02:00 -1.78, 12-22 03:00 -1.75
+latest 2-min tape point Tue 12-22 03:26: z -1.75 (tape mid ratio vs same fit); |z|=2 needs ratio move of 28 bps
+
+=== 5. the confirmation test: how many NEW hourly steps are needed
+n= 60 new consecutive hourly steps: 5% critical t (RW, iid) -2.87; power  hl 10.6 h (the fitted value): 0.11 | hl 20 h: 0.08 | hl 48 h: 0.06
+n=120 new consecutive hourly steps: 5% critical t (RW, iid) -2.88; power  hl 10.6 h (the fitted value): 0.21 | hl 20 h: 0.11 | hl 48 h: 0.06
+n=240 new consecutive hourly steps: 5% critical t (RW, iid) -2.87; power  hl 10.6 h (the fitted value): 0.64 | hl 20 h: 0.24 | hl 48 h: 0.09
+n=360 new consecutive hourly steps: 5% critical t (RW, iid) -2.91; power  hl 10.6 h (the fitted value): 0.93 | hl 20 h: 0.43 | hl 48 h: 0.12
+
+=== 6. entries expected in the first 5 days after a seat at 2026-12-22 ~04:00Z
+tradable entry hours before Fri 12-25 16:00Z: 84
+(a) replay entry rate 4 entries / 586 OOS hours = 0.0068 per h -> expected 0.57 entries in 84 h; Poisson P(>=1) = 0.44, P(>=2) = 0.11
+(b) OU simulation with the fitted parameters known exactly, start z -1.75: mean entries 1.00, P(>=1) 0.73, P(>=2) 0.24 (an upper bound: the real bot also estimates mu/sd and the t>=-1 screen)
+expected round trips completed by the idle date: roughly the same as entries minus those still open at Fri 20:00 (weekend flat); mean hold in the replay was 16.7 h

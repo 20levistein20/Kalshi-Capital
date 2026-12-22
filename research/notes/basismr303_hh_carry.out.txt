@@ -1,0 +1,22 @@
+(1) HH on 12-21 (Mon), valid rows only; premium = real-rule proxy (touch prices; upper bound on |premium|)
+  00:00-11:30Z (ET 19:00-06:30, overnight): 339 rows, mean gap -54.7 bps (sd 12.0), mean premium -52.0, half spread 3.1
+  11:30-19:30Z (ET 06:30-14:30, to the funding mark): 248 rows, mean gap -7.2 bps (sd 2.9), mean premium -4.3, half spread 3.1
+  19:30-24:00Z (after the mark): 140 rows, mean gap -25.5 bps (sd 7.5), mean premium -21.8, half spread 3.1
+  REAL funding window ending 12-21 19:30Z: 619 valid rows (20.6 h); mean premium -33.41 bps; minimum over the window of the 2-h trailing mean premium -65.6, max -2.7
+  funding in dollars per contract at mark 0.3227: 0.00108 (hard deadband $0.0001, cap $0.01) -> paid to LONGS (negative rate)
+(2) HH price risk from hourly perp candles (close of the 22:00Z candle each day, return day over day)
+  18 daily returns, sd 408 bps, mean -48 bps, first 11-23 last 12-21
+(3) cost per round trip = 2x12 + full spread 6.2 = 30.2 bps ; carry/day 33.4 bps (n=1 window)
+  hold  1 funding day(s): net carry   +3.2 bps/cycle ( +3.2/day); price sd 408 bps -> per-cycle mean/sd +0.008
+  hold  2 funding day(s): net carry  +36.6 bps/cycle (+18.3/day); price sd 577 bps -> per-cycle mean/sd +0.063
+  hold  3 funding day(s): net carry  +70.0 bps/cycle (+23.3/day); price sd 706 bps -> per-cycle mean/sd +0.099
+  hold  5 funding day(s): net carry +136.8 bps/cycle (+27.4/day); price sd 912 bps -> per-cycle mean/sd +0.150
+  hold 10 funding day(s): net carry +303.9 bps/cycle (+30.4/day); price sd 1290 bps -> per-cycle mean/sd +0.236
+  expected total over 21 days (3-day holds): +490 bps vs s.d. 1869 bps -> t = 0.26
+  expected total over 60 days (3-day holds): +1400 bps vs s.d. 3159 bps -> t = 0.44
+  expected total over 250 days (3-day holds): +5834 bps vs s.d. 6449 bps -> t = 0.90
+(4) paper engine on 12-21 (engine/perps.py: 3 instants/day 05:00,13:00,21:00Z, rate=(mid-ref)/ref at the first tick after, 1 bp deadband):
+   instant 05:00Z: row 05:00:13 gap -59.4 bps (valid True)
+   instant 13:00Z: row 13:01:02 gap -6.3 bps (valid True)
+   instant 21:00Z: row 21:00:54 gap -21.8 bps (valid True)
+   sum -87.5 bps/day credited to a long held all day, vs REAL -33.4: paper/real = 2.62x
