@@ -1,0 +1,62 @@
+== Crude-only check: mean of monthly MCREXUS2 vs annual MCREXUS2 (kb/d) ==
+2025: mean of 12 monthly = 3963.5, annual page = 3961
+(2023-2024 monthly values are NOT in this CSV except where listed; 2025 check only.)
+
+== Per-month table (kb/d) ==
+month    nFri lastFri    monthly  wk4avg@lastFri gap2   def1(mean wks)  gap1   def1 method
+2024-12  4   2024-12-27     3752        3893        -141      3893.0    -141   identity (4 Fridays)
+2025-01  5   2025-01-31     3968        4153        -185      3938.0      30   5 Fridays, first wk 3078 (weekly row)
+2025-02  4   2025-02-28     4263        4154         109      4154.0     109   identity (4 Fridays)
+2025-03  4   2025-03-28     3985        4106        -121      4106.0    -121   identity (4 Fridays)
+2025-04  4   2025-04-25     3835        4004        -169      4004.0    -169   identity (4 Fridays)
+2025-05  5   2025-05-30     3610        3771        -161          NA      NA   
+2025-06  4   2025-06-27     3761        3556         205      3556.0     205   identity (4 Fridays)
+2025-07  4   2025-07-25     3499        3207         292      3207.0     292   identity (4 Fridays)
+2025-08  5   2025-08-29     3998        3911          87      3792.0     206   5 Fridays, first wk 3316 (derived w_last-4*(A_last-A_prev))
+2025-09  4   2025-09-26     4356        4064         292      4064.0     292   identity (4 Fridays)
+2025-10  5   2025-10-31     4401        4349          52          NA      NA   
+2025-11  4   2025-11-28     3818        3546         272      3546.0     272   identity (4 Fridays)
+2025-12  4   2025-12-26     4068        3932         136      3932.0     136   identity (4 Fridays)
+2026-01  5   2026-01-30     3922          NA          NA          NA      NA   
+2026-02  4   2026-02-27     4345        4160         185      4159.8     185   direct 4 weekly values
+2026-03  4   2026-03-27     4043          NA          NA          NA      NA   
+2026-04  4   2026-04-24     5593        5153         440      5153.0     440   identity (4 Fridays)
+2026-05  5   2026-05-29     5728          NA          NA          NA      NA   
+2026-06  4   2026-06-26     4735          NA          NA          NA      NA   
+2026-07  5   2026-07-31     3556          NA          NA          NA      NA   
+2026-08  4   2026-08-28     3992        3850         142      3850.0     142   identity (4 Fridays)
+2026-09  4   2026-09-25     4098        3775         323      3775.0     323   identity (4 Fridays)
+
+== K1 statistics ==
+DEF2 gap (monthly - 4wk avg at last Friday), all months with data: n=17 mean=+103.4 sd=197.0 se=47.8 95%CI(mean)=[+2,+205] positive=12/17=71% min=-185 max=+440
+   -> K1 kill triggers: ['mean<+150'];  promotion bar (mean>=250, sd<=250, >=80% pos) met: False
+DEF1 gap (monthly - mean of weeks ending in month), all months with data: n=15 mean=+146.8 sd=179.8 se=46.4 95%CI(mean)=[+47,+246] positive=12/15=80% min=-169 max=+440
+   -> K1 kill triggers: ['mean<+150'];  promotion bar (mean>=250, sd<=250, >=80% pos) met: False
+sign test one-sided P(>= 12 positives of 17 | p=.5) = 0.072
+
+== By year (DEF2) ==
+  2024: n=1 mean=-141.0 sd=nan se=nan 95%CI(mean)=[+nan,+nan] positive=0/1=0% min=-141 max=-141
+  2025: n=12 mean=+67.4 sd=184.9 se=53.4 95%CI(mean)=[-50,+185] positive=8/12=67% min=-185 max=+292
+  2026: n=4 mean=+272.5 sd=135.8 se=67.9 95%CI(mean)=[+57,+488] positive=4/4=100% min=+142 max=+440
+
+== Subsets (DEF2) ==
+  contiguous Dec-2024..Dec-2025 (13 months, ycharts/PDF series, no cherry-picking by availability): n=13 mean=+51.4 sd=186.2 se=51.6 95%CI(mean)=[-61,+164] positive=8/13=62% min=-185 max=+292
+  2026 only (Feb, Apr, Aug, Sep: months where a last-Friday 4wk avg was obtained): n=4 mean=+272.5 sd=135.8 se=67.9 95%CI(mean)=[+57,+488] positive=4/4=100% min=+142 max=+440
+  2025-02..2025-12 only (excl Dec-24 and Jan-25): n=11 mean=+90.4 sd=175.1 se=52.8 95%CI(mean)=[-27,+208] positive=8/11=73% min=-169 max=+292
+
+== Sensitivity: add Jul-26 with the idea's window (4wk ending 8/7, not the last Friday of July) ==
+Jul-26 gap (monthly 3556 - 3391) = +165
+DEF2 + Jul-26 (non-conforming): n=18 mean=+106.8 sd=191.7 se=45.2 95%CI(mean)=[+12,+202] positive=13/18=72% min=-185 max=+440
+   -> K1 kill triggers: ['mean<+150'];  promotion bar (mean>=250, sd<=250, >=80% pos) met: False
+
+== Reconciliation checks (weekly rows vs 4wk averages) ==
+Feb-26: mean of 4 weekly = 4159.75 vs 4wk avg at 2/27 = 4160
+Nov-26 (context): mean of 4 weekly (11/6..11/27) = 3733.50  (idea used 3,734)
+Sep-26: implied w(9/4) = 3418; EIA 4wk avg at 9/18 predicted = 4003.2 vs row 4003
+
+== First print vs current value (only month found) ==
+2026-04: EIA Today in Energy (PSM Jun-2026 = first print) 5.6 mb/d (rounded to 0.1 mb/d) vs current page 5593 kb/d -> consistent within rounding (+-50); no revision visible for this month. All other months: first print NOT found.
+
+== Idea's claim vs result ==
+Idea claim: mean>=+250, sd<=250, >=80% positive. Measured DEF2: n=17, mean=+103, sd=197, pos=71%.
+Market-implied gap (+153) is above the measured mean by 50 kb/d; mean is -0.98 se from the +150 kill line.
