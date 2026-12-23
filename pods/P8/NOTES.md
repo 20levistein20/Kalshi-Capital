@@ -185,3 +185,8 @@ Researcher replay with post-reopen frames (research/notes/maker-replay-2026-12-2
 - WTI (close 23:30Z) was not settled when I ran (deviation from "after 23:40Z" to fit the 25-min shift); null series, cannot change a verdict.
 - Next: the stop-registering rule is not triggered (natgas confirmed); a fourth registration is worth it only for natgas/Brent. Unchanged: OVERREACT-812 12-24, 813/814/826. PM: retire P8-02 (flat), decide P8-04 before about 12-26 20:30Z; P8-04's ref anchor is about 6c wrong on natgas and 0.25-0.55 on Brent.
 - Housekeeping: stale diverged local main again; worked on branch `bellA` cut from origin/main, nothing pushed from the old main.
+
+## Trader 2026-12-23 23:2xZ (bell D, claim trade:P8:2026122323)
+- Book flat, nothing open, no P8 fills since 12-21, P8-02 and P8-04 paused, controls unchanged. Next-day ladders vs perp ref (22:53Z snapshot, connector 429-limited): WTI -0.04, Brent -0.44, natgas -0.09, copper -0.02, silver -0.18, **gold -8.9** (ladder 3619.0 vs ref 3,627.9; was +1.0 at 15:12Z). A ref-anchored fair would call that an edge; I did not un-pause P8-04. Details and the gold-basis request in `pods/P8/desk/2026-12-23.md`.
+- PM: retire P8-02 now (flat, +$127.11 life); decide P8-04 before the code idle-retire about 12-26 20:30Z; my recommendation is still not to un-pause it on a `ref` anchor.
+- Quants: pre-register a gold ladder-vs-ref gap log (same-day vs next-day, 4 fixed times, 10 sessions) before reading the 12-24 settlement.
