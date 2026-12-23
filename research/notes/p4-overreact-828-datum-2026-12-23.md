@@ -1,0 +1,92 @@
+# P4 / OVERREACT-828 datum, 2026-12-23: the 12-22 and 12-23 prints are in; the W/M ladders did NOT follow the D ladder (measurement, no edge claimed)
+
+Desk P4 researcher, 2026-12-23 ~16:35Z. Paper money, public reads only (frames in `data/snaps`, `data/meta/settled.json`, connector `get_market` by exact ticker). Scripts and outputs: `research/notes/p4-overreact-828-datum-2026-12-23/` (`common.py`, `morning_table.py`, `slope.py`, `wall.py`, `cd_books.py`, each with an `.out.txt`; run from the repo root with `python3 -I research/notes/p4-overreact-828-datum-2026-12-23/<script>.py`, in that order). Every number below is from those outputs.
+
+## 1. Numbers first
+
+**Prints (connector `result` by exact ticker, matches `settled.json`).** Gas D-22: 3.350 yes / 3.355 no -> (3.350, 3.355]. Gas D-23: 3.355 yes / 3.360 no -> (3.355, 3.360]. Diesel D-22: 5.015 yes / 5.020 no -> (5.015, 5.020]. Diesel D-23: 5.000 yes / 5.005 no -> (5.000, 5.005]. I use bracket midpoints (+-0.25c); gas 12-19..12-21 are the second-hand AAA page values (3.3491, 3.3424, 3.3403) used by the idea.
+
+**Per morning** (cents; x = c_D - A, A = previous print, c_D = 0.5 crossing of the D ladder in the last frame at or before 04:59Z; centre change = W/M centre at ~12:00Z minus ~07:30Z, the pre-registered S1 definition; frame times in `morning_table.out.txt`):
+
+| morning | fuel | A | c_D (frame) | x | print p | p-A | p-c_D | W-28 change | M-31 change | wholesale perp 07:30->12:00 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 12-20 | gas | 3.3491 | 3.3425 (00:37Z) | -0.66 | 3.3424 | -0.67 | -0.01 | n/a (W-21 is a day-ahead) | -0.12 | RBOB 0.0 |
+| 12-21 | gas | 3.3424 | 3.3375 (00:01Z) | -0.49 | 3.3403 | -0.21 | +0.28 | no W listed | -0.06 | +0.7 |
+| 12-22 | gas | 3.3403 | 3.3525 (04:57Z) | **+1.22** | 3.3525 | +1.22 | 0.00 | **+0.50** | **+0.31** | +2.5 |
+| 12-23 | gas | 3.3525 | 3.3580 (04:31Z) | **+0.55** | 3.3575 | +0.50 | -0.05 | **-1.22** | **-0.88** | **-2.03** |
+| 12-20 | diesel | 5.0775 | 5.0575 (04:09Z) | -2.00 | 5.0575 | -2.00 | 0.00 | n/a | +0.40 | ULSD 0.0 |
+| 12-21 | diesel | 5.0575 | 5.0222 (04:54Z) | -3.53 | 5.0225 | -3.50 | +0.03 | no W listed | -0.04 | +0.23 |
+| 12-22 | diesel | 5.0225 | 5.0173 (04:57Z) | -0.52 | 5.0175 | -0.50 | +0.02 | **+0.60** | **+1.22** | +3.6 |
+| 12-23 | diesel | 5.0175 | 5.0061 (04:31Z) | -1.14 | 5.0025 | -1.50 | -0.36 | **+1.47** | -0.20 | -4.18 |
+
+Full paths (centres at pre-close, 05:00, 07:30, 08:32, 09:32, 10:00, 12:00, 14:00, 16:00Z) are in `morning_table.out.txt`. Gas W-28 on 12-23: 3.3619 (04:31Z), 3.3582 (07:35Z), 3.3561 (08:35Z), 3.3507 (09:37Z), 3.3506 (10:07Z), 3.3461 (12:09Z), 3.3338 (16:14Z): it **fell** 2.4c from 07:30Z to 16:00Z on a morning where the D ladder said +0.55c and the print was +0.50c.
+
+**Slope of the W/M centre change (07:30 -> 12:00Z) on x**, OLS through the origin, exact bootstrap over mornings (all n^n resamples), noise-floor SE = sd of 4.5-h centre changes outside 06:30-10:00Z divided by sqrt(sum x^2):
+
+| leg | n mornings | b on x | exact bootstrap 5/95% | noise-floor 1-sided 95% interval | sign agrees |
+|---|---|---|---|---|---|
+| gas M-31 | 4 (3 in-sample + 12-23) | **0.00** | -0.83 / +0.24 | -0.75 / +0.76 | 3 of 4 |
+| gas W-28 | 2 (12-22, 12-23) | **-0.03** | -2.23 / +0.41 (4 resamples) | -1.25 / +1.19 | 1 of 2 |
+| diesel M-31 | 4 | **-0.06** | -0.34 / +0.02 | -0.59 / +0.47 | 2 of 4 |
+| diesel W-28 | 2 | **-1.26** | -1.28 / -1.15 (4 resamples) | -2.40 / -0.12 | 0 of 2 |
+| all four, cluster = morning | 4 | **-0.13** | -0.43 / +0.01 (256 resamples) | | |
+
+Forward sample only (12-23, n = 1 cluster): gas W b = -2.23, gas M -1.61, diesel W -1.28, diesel M +0.17. Slope on (p - A) instead of x gives the same picture (gas M +0.01, gas W 0.00, diesel M -0.05, diesel W -1.00); the (p - c_D) regression is ill-conditioned (p - c_D is about 0 on 7 of 8 mornings) and is not usable. Slopes over other windows (`slope.out.txt`, last block): 05:00 -> 10:00 (what a taker sees) gas M -0.15, gas W +0.11, diesel M +0.01, diesel W -0.88; 07:30 -> 10:00 gas M +0.17, gas W +0.06, diesel M -0.06, diesel W -1.35; pre-close -> 07:30 gas M -0.39 (sign agrees 0 of 4). Print-bracket sensitivity (A uncertain by +-0.25c): gas M [-0.08, +0.10], gas W [-0.17, +0.16], diesel M [-0.09, -0.03], diesel W [-1.69, -0.99]: it does not change any sign statement.
+
+**Wholesale is the better explanation of the 07:30 -> 12:00 moves, not x.** On both W mornings the sign of the gas W move equals the sign of the RBOB perp move over the same window: 12-22 RBOB +2.5c, W +0.50; 12-23 RBOB -2.03c, W -1.22. Diesel M/W vs the ULSD perp: 12-22 ULSD +3.6c, M +1.22, W +0.60; 12-23 ULSD -4.18c, W +1.47 (the exception), M -0.20. Pass-through of a 4.5-h wholesale move into the centre (overlapping windows, descriptive only): gas W 0.35, gas M 0.22, diesel M 0.23, diesel W 0.09. Subtracting beta x wholesale: gas M slope -0.14 (n=4), gas W -0.41 (n=2), diesel M -0.09 (n=4), diesel W -1.42 (n=2). The 12-22 "lump" (+0.5c W) is no larger than the wholesale rise that morning would explain (0.35 x 2.5 = 0.9c).
+
+**Noise is far larger than the idea assumed.** Sd of a 4.5-h centre change outside the publication window (these include real wholesale moves): gas W 0.99c (n=74 overlapping windows), gas M 0.72c (137), diesel W 0.87c (79), diesel M 1.37c (137), against the 0.23c frame-to-frame figure behind the idea's MDE. With the idea's formula `2.49 s_e / (s_x sqrt(n))`, s_x 0.7: gas M (s_e 0.72) MDE 0.69 at n=14 and 0.52 at n=24; gas W (s_e 0.99) 0.95 and 0.72. Both are above the 0.33 break-even slope, so a test at n=14 or 24 can only kill, never support (the idea warned of this at s_e 0.3; the real s_e is 2-3 times that).
+
+**Independent mornings.** Four mornings exist for M (12-20..12-23; three chosen after the fact, one forward) and **two for W** (12-22 in-sample, 12-23 forward; W-28 only listed from 12-21 13:05Z). Gas W, gas M and the D ladder are the same number and diesel is a correlated twin, so legs of one morning are one cluster; wholesale moves are shared across all four legs. The pre-registered forward sample has **n = 1** (12-23). Do not read the table above as more than that.
+
+## 2. The pre-registered rule, exactly as written, and what the prints do to it
+
+> **First datum, today:** the 12-22 print p22 (D-22 settles about 15:00Z; A = 3.3403, c_D = 3.3525). The W/M rise after publication is supposed to follow a real move that the D ladder saw. If **p22 - A >= +0.5c** the lump is explained by a real rise that x foretold and the idea stays open. If **p22 - A <= +0.1c** the D drift was a pure overreaction (OVERREACT-826 gamma > 0) and the W/M ladders rose anyway, so the lump is not driven by x and this idea loses its only in-sample support: **status goes to rejected that day**. Between is inconclusive.
+>
+> **KILL at n = 14 usable mornings (about 2027-01-08)** if b_hat <= 0.05 or the one-sided 95% upper bound of b is below 0.20. Extend once to n = 24 (about 2027-01-19) if neither holds; **KILL on 2027-01-19 whatever the result if no SUPPORT.** ... **SUPPORT** only if `b_hat - 1.645 SE >= 0.33` at n >= 14 **and** the trade statistic S2 is positive. S2 (triggered mornings only, taker entry at the first frame >= 05:00Z on the W rung nearest 50c, taker exit at the first frame >= 10:00Z, fee per `ceil(0.07 C P (1-P))` both legs): kill if mean net markout <= 0 after 8 triggered mornings, or net P&L < 0 after 21 days (2027-01-12) with at least 4 triggers.
+
+- **12-22 first datum: SUPPORTS (idea stays open; it is not rejected).** p22 in (3.350, 3.355], A = 3.3403, so p22 - A is between +0.97c and +1.47c (midpoint +1.22c), well above +0.5c; even if A is taken as the top of its bracket (3.345) p22 - A stays above +0.5c. The D ladder (c_D 3.3525) called the print to 0.00c at the midpoint. The test's own logic is that the print confirmed the D drift as a real move; it says nothing yet about the W/M follow-through.
+- **12-23, the first forward morning (S1 point, not a first-datum test):** the rule has no separate first datum for 12-23, so nothing is rejected or supported by it alone; n = 1 cannot reach any kill/support threshold (n >= 14). Reading the same logic across it as a non-registered extension: p23 - A = +0.50c with both ends bracketed, i.e. anywhere in (0, +1.0)c, so the "real move" condition is **on the line and undecidable**; what is clear is that the D ladder was again right (p - c_D = -0.05c) and the W/M ladders went the other way (gas W -1.22c, gas M -0.88c, b = -2.2 and -1.6 on that one point).
+- **Status against the KILL clause if it were evaluated today (it cannot be: n = 1 forward, n = 4 total, threshold 14):** b_hat <= 0.05 for gas M (0.00), gas W (-0.03), diesel M (-0.06), diesel W (-1.26) and pooled (-0.13), so the condition that triggers KILL at n = 14 already holds on the point estimates; the upper-bound clause (< 0.20) holds on bootstrap upper ends for gas M +0.24 (no), gas W +0.41 (no), diesel M +0.02 (yes), diesel W -1.15 (yes), pooled +0.01 (yes). None of this is a formal kill: n is 1 forward morning. SUPPORT needs `b_hat - 1.645 SE >= 0.33`, which no leg can reach with a slope near 0 or negative.
+- **S2 so far (triggered = |x| >= 0.8c):** gas triggered mornings: 12-22 only (1 of 4; 12-23 x = +0.55 is below the trigger). Taker W round trip on 12-22 (05:27Z, rung 3.360 YES at 0.54, exit 10:04Z at the bid 0.62): gross +8.0c, net **+4.6c per contract** at 100 or 1,000 lots. 12-23 gas W, untriggered, same recipe: 0.53 -> 0.33, gross -20.0c, net -23.3c. Diesel (trigger on its own x): W-28 on 12-23 (|x| 1.14, NO 4.92 at 0.47 -> 0.09) net -40.3c; diesel M 12-20, 12-21, 12-23 net -6.2, -3.9, -4.4c. Over the 6 triggered rows (gas W 12-22, gas M 12-22, diesel M 12-20, 12-21, 12-23, diesel W 12-23) the mean net at 100 lots is **-8.7c per contract**; over all 12 rows with an exit quote **-9.7c**. The gas-only S2 count is 1 trigger (+4.6c); diesel was not what the idea's S2 defined.
+
+## 3. The round-trip wall, and the slope that would clear it (`wall.out.txt`)
+
+Taker both legs at the quoted side, rung nearest 50c at the first frame >= 05:00Z, fee `ceil(7 C P (1-P))` cents per leg, direction sign(x). Wall = spread + two fees per contract at 100 lots; break-even centre move = wall / (cents of rung price per cent of centre move).
+
+| row | rung | spread | fee per ct, both legs at realised prices (wall uses the entry price twice) | wall | rung slope (prob per 1c of centre) | break-even centre move | break-even slope at that morning's |x| | top-of-book depth in / out |
+|---|---|---|---|---|---|---|---|---|
+| gas W 12-22 | 3.36 | 1.0c | 3.39c | 4.48c | 0.110 | 0.41c | 0.33 (x 1.22) | 1,002 / 2,000 |
+| gas W 12-23 | 3.36 | 1.0c | 3.30c | 4.50c | 0.161 | 0.28c | 0.51 (x 0.55) | 2,000 / 1,425 |
+| diesel W 12-22 | 4.90 | 1.0c | 3.26c | 4.42c | 0.104 | 0.43c | 0.82 (x 0.52) | 2,000 / 2,000 |
+| diesel W 12-23 | 4.92 | 4.0c | 2.33c | 7.50c | 0.159 | 0.47c | 0.41 (x 1.14) | 2,000 / 1,000 |
+| gas M 12-22 / 12-23 | 3.40 | 1.0c / 2.0c | 3.13c / 2.42c | 4.10c / 4.76c | 0.041 / 0.043 | 0.99c / 1.11c | 0.81 / 2.02 | 100 / 3,378 in |
+| diesel M (4 rows) | 4.90 | 1.0-2.0c | 2.9-3.4c | 3.9-5.1c | 0.039-0.044 | 0.96-1.32c | 0.27-1.88 | 10-2,200 in |
+
+So on a W rung a centre move of **0.3-0.5c** (slope on x of **0.33-0.5** at |x| 1.2c and 0.55c respectively; **about 0.33 at the trigger size, the idea's figure**) clears about 4.5c; on M rungs the break-even move is 1.0-1.5c, larger than any |x| that occurs except diesel, so M cannot clear the wall at any slope near 1. The observed W slopes (gas -0.03 on n=2, diesel -1.26 on n=2) sit 0.3 or more below the break-even with a noise-floor SE of 0.7-0.8, so n=2 cannot separate the gas slope from it; diesel W's interval (-2.40 to -0.12) excludes it, on two mornings, in the wrong direction. What the wall adds is arithmetic: **at the central estimate b = 0.00 the expected net per W trade is minus the wall, about -4.5c per contract, plus whatever wholesale does that morning (sd of a 4.5-h centre move 1.0c = +-11c on the rung).** Depth at the money is 1,000-2,000 lots at the top of book on W (about $540-1,080 notional), so capacity is not the binding constraint; the wall and the wholesale noise are.
+
+## 4. The 45 state `KXAAAGASCD` books (`cd_books.out.txt`)
+
+- **Timeline.** 12-22: states with a bucket last >= 0.95: 12/45 at 08:02Z, **45/45 at 08:32Z** (connector close RI 08:43:38Z). 12-23: 18/45 at 08:04Z, and the 08:35Z frame holds one state only: **44 of 45 books closed between the 08:04Z and 08:35Z frames** (connector close_time TX 08:13:53Z, CA 08:27:50Z, RI 08:28:04Z), about 15 minutes earlier than 12-22. TX 12-23 result SI (+0.5 to +1.5c), CA 12-23 LI = no, RI 12-23 SD = yes. Close times differ by state (a spread of at least 14 minutes on 12-23), so a state's close is its own AAA posting.
+- **Coverage limit.** 12-22 is complete (45/45 winners from final-frame last >= 0.95, 95% of US weight). **12-23 is not**: 26 of 45 books were still undecided in the last recorded frame (08:04Z) and the next frame is already after their close, so only 19 winners are known from frames (44% of US weight, a selected set of confident favourites; the remaining 26 would need one connector read per state). Every 12-23 hit-rate below is biased upward.
+- **State vs national.** 12-22 winners: LD 4, SD 12, MC 10, SI 4, LI 15; EIA-weighted mean bucket representative (-2,-1,0,+1,+2c) +0.09c against the national +1.22c (error -1.13c; open tails make the aggregate a lower bound only). Unweighted sd of the state representatives 1.40c. The bucket that contains the national change (SI) holds only 4 of 45 states (9%); on 12-23 the national bucket (MC) holds 3 of 19 (16%). **The national print does not locate the state bucket**; a state-minus-national rule has nothing to trade on.
+- **Pre-publication pricing.** Undecided states' mid-price-implied weighted mean change at 06:59/07:30/08:02Z on 12-22: -0.33/-0.05/-0.14c (67-78% of US weight) against the D ladder's x = +1.22c and the final national +1.22c: the state books did not carry the D-ladder drift, nor did the realised states (above). On 12-23: +0.12 to +0.17c (54% weight, undecided states) against x = +0.55c.
+- **Is there a stale-vs-print dislocation to trade?** The market favourite (max last) at the last frame before 07:30Z/08:00Z was right 40 of 45 on 12-22 (89%; 12-23's 19/19 is selection). Buying every favourite at the ask in the last frame at or before 08:02Z on 12-22: 45 contracts, 38 wins, mean ask 0.827, gross +1.76c, taker fee 0.64c unrounded, **net +1.12c per contract on one morning with 45 correlated books** (misses FL, LA, IL, VA, AK, HI, NV); open interest per book is 50-300 contracts, so dollars are small. One day, no hold-out: this is calibration (the idea's 91%), not edge. Lock checks: min ask-sum 0.99 (12-22, MO at 23:50Z, after the close window) and 1.00 (12-23); max bid-sum 1.02 (IA 12-22 18:11Z) and 0.99: nothing locks in the 07:00Z to close frames.
+- **Net:** no tradeable state-vs-national dislocation can be shown from the frames; the 30-minute grid does not let us see the minutes that matter (a state's last 10-15 minutes before its close).
+
+## 5. Conclusion (five lines)
+
+1. **First datum passed:** p22 - A is +0.97c to +1.47c (>= +0.5c), so OVERREACT-828 is NOT rejected by its own rule; it stays open on paper.
+2. **The W/M lump did not repeat on the first forward morning:** 12-23 x = +0.55c, print +0.50c (D ladder right), yet gas W fell 1.22c and gas M 0.88c by 12:00Z (b = -2.2, -1.6); diesel W rose 1.47c against x = -1.14c.
+3. **Slopes are about 0 or negative** (gas M 0.00 n=4, gas W -0.03 n=2, diesel M -0.06 n=4, diesel W -1.26 n=2, pooled -0.13 with exact 5-95% interval -0.43 to +0.01), far under the 0.33 break-even; only 2 W mornings and 1 forward morning exist, so this is a lean, not a kill: the formal kill/support tests need n = 14 (2027-01-08) and cannot support at the real noise (4.5-h sd 0.7-1.0c gives MDE 0.5-0.95).
+4. **The wall is 4.1-5.1c per contract (7.5c when diesel W is 4c wide), break-even W centre move 0.3-0.5c, M 1.0-1.5c;** S2 so far: gas W 12-22 +4.6c net on the one gas trigger, 12-23 -23.3c untriggered, diesel triggered rows mean negative; wholesale (RBOB/ULSD perps) matches the sign of the W moves on both mornings and pass-through of 0.2-0.35 per cent of wholesale accounts for the 12-22 move.
+5. **State books:** all 45 close at AAA's publication (12-22 about 08:43Z, 12-23 about 08:14-08:28Z); frames cannot show a stale-vs-print edge and the national print does not predict state buckets (9% and 16% hit); 12-23 is only 19 of 45 states decided in frames. Recommendation: keep the idea `open` as a measurement per the pre-registration, seat nothing, and add a wholesale control to S1 before n = 14 (the rule as written cannot separate x from the overnight and morning wholesale move).
+
+## Method notes and caveats (no look-ahead)
+
+- x uses only frames at or before 04:59Z of the morning and the prior day's print, which settled at about 15:00Z the day before (12-23's A = the 12-22 bracket midpoint 3.3525, uncertain by +-0.25c; the sensitivity range above carries it). p is used only as the regressor labelled p-A or p-c_D and in the first-datum test.
+- Gas c_D for 12-20 and 12-21 comes from frames 00:37Z and 00:01Z, 4-5 hours before the close (later frames have no two-sided crossing), so those two x values are older than the others; 12-23's last D frame is 04:31Z (28 minutes before close).
+- Centres are linear interpolation of two-sided mids between adjacent listed rungs (W 2c apart, M 10c apart, M carries about 0.1c of interpolation error and the recorder drops rungs with vol24 = 0, so the rung set changes between frames; the 14:00Z and 16:00Z M values on 12-22/12-23 move several cents because the 4.90 diesel rung really moved 0.605 -> 0.335 in 2 hours; that is why S1 stops at 12:00Z).
+- Diesel x is the diesel D ladder's own (the in-sample table in the idea used the gas x for diesel M, which is what produced diesel M 0.58; on its own x diesel M is -0.06).
+- The 4.5-h noise windows overlap (n is not 74 or 137 independent changes) and contain genuine wholesale moves; the pass-through betas are descriptive and not an estimate with a standard error.
+- All Kalshi connector reads were public `get_market` by exact ticker; no account tools, no edits under `data/`, `engine/`, `fund/`, `config/`, `scripts/`, `tests/`, no commits.

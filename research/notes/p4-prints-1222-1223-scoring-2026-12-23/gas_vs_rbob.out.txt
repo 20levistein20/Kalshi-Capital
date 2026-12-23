@@ -1,0 +1,47 @@
+RBOB 22Z closes: {'12-10': 2.4694, '12-11': 2.3434, '12-14': 2.3384, '12-15': 2.3276, '12-16': 2.4156, '12-17': 2.4581, '12-18': 2.4647, '12-21': 2.4832, '12-22': 2.5074}
+  12-15 -> 12-21: +15.56c ; 12-15 -> 12-22: +17.98c
+
+## 1. AAA daily change vs the RBOB daily change L days earlier (cents); level margin = AAA(d) - RBOB(d-L)
+day   AAA      dAAA |  dRBOB(d-5)  (d-6)  (d-7) |  margin L4    L5    L6    L7    L8
+12-17  3.3700  -0.50 |    +0.00  -12.60   -3.08 |  1.027 1.027 1.027 0.901 0.870
+12-18  3.3600  -1.00 |    +0.00   +0.00  -12.60 |  1.022 1.017 1.017 1.017 0.891
+12-19  3.3491  -1.09 |    -0.50   +0.00   +0.00 |  1.022 1.011 1.006 1.006 1.006
+12-20  3.3424  -0.67 |    -1.08   -0.50   +0.00 |  0.927 1.015 1.004 0.999 0.999
+12-21  3.3425  +0.01 |    +8.80   -1.08   -0.50 |  0.884 0.927 1.015 1.004 0.999
+12-22  3.3525  +1.00 |    +4.25   +8.80   -1.08 |  0.888 0.894 0.937 1.025 1.014
+12-23  3.3575  +0.50 |    +0.66   +4.25   +8.80 |  0.893 0.893 0.899 0.942 1.030
+
+## 2. Lag-6 retail margin: the 405 fit window (12-17..12-21) against the two new days
+  12-17..12-21 (405 window)  L3 0.952 sd 6.82c | L4 0.976 sd 5.92c | L5 0.999 sd 3.65c | L6 1.014 sd 0.82c | L7 0.985 sd 4.27c | L8 0.953 sd 5.97c | L9 0.921 sd 6.36c
+  12-22..12-23 (new)         L3 0.890 sd 0.25c | L4 0.890 sd 0.25c | L5 0.894 sd 0.08c | L6 0.918 sd 1.88c | L7 0.983 sd 4.15c | L8 1.022 sd 0.79c | L9 1.014 sd 0.50c
+  12-17..12-23 (all 7)       L3 0.934 sd 6.40c | L4 0.952 sd 6.33c | L5 0.969 sd 5.68c | L6 0.986 sd 4.48c | L7 0.985 sd 4.24c | L8 0.973 sd 5.95c | L9 0.948 sd 6.82c
+  405 stated: lag-6 margin 1.004..1.027 on 12-17..12-21, sd 0.82c; lag 5 sd 3.65c, lag 7 4.27c, lag 4 5.92c
+  lag with smallest sd of the margin over the 7 days: 7 ; by lag, sd (c): {3: 6.4, 4: 6.33, 5: 5.68, 6: 4.48, 7: 4.24, 8: 5.95, 9: 6.82}
+
+## 3. The two up-days against what lag-L pass-through asked for
+  AAA 12-21 -> 12-23: +1.50c (bin mids; +1.72c if 12-21 = page figure 3.3403)
+  L=5: RBOB(d-L) moved +4.91c over the same two days (12-16 -> 12-18); ratio retail/wholesale 0.305
+  L=6: RBOB(d-L) moved +13.05c over the same two days (12-15 -> 12-17); ratio retail/wholesale 0.115
+  L=7: RBOB(d-L) moved +7.72c over the same two days (12-14 -> 12-16); ratio retail/wholesale 0.194
+  implied k_up per day = dAAA / (RBOB(d-L) + m - AAA(d-1)), only where the gap is positive (cells: margin m x lag L); gap in cents in brackets
+  m \ L        L5 12-22 / 12-23     L6 12-22 / 12-23     L7 12-22 / 12-23
+  0.900        0.641(1.6) / 0.410(1.2)    n/a(-2.7) / 0.893(0.6)     n/a(-11.5) / n/a(-3.7)  
+  0.930        0.219(4.6) / 0.118(4.2)    3.226(0.3) / 0.140(3.6)    n/a(-8.5) / n/a(-0.7)   
+  1.000        0.087(11.6) / 0.045(11.2)   0.137(7.3) / 0.047(10.6)   n/a(-1.5) / 0.079(6.3)  
+  1.014        0.077(13.0) / 0.040(12.6)   0.115(8.7) / 0.042(12.0)   n/a(-0.1) / 0.065(7.7)  
+  reference speeds: P4/EIA k_up 0.05; 406 EB/EA k_up 0.15 / 0.20; 405 slew cap 1.15c/day; fall phase mean -1.98c/day over 43 down-days
+
+## 4. Correlation of the daily AAA change with the L-lagged RBOB daily change, 12-17..12-23 (7 obs; weekends forward-filled give zeros; descriptive only)
+  L=4: corr -0.03 (n=7, 95% band for no relation about +-0.75)
+  L=5: corr +0.53 (n=7, 95% band for no relation about +-0.75)
+  L=6: corr +0.56 (n=7, 95% band for no relation about +-0.75)
+  L=7: corr +0.52 (n=7, 95% band for no relation about +-0.75)
+  L=8: corr +0.53 (n=7, 95% band for no relation about +-0.75)
+
+## 5. Wholesale after the last print: RBOB 22Z close 12-22 = 2.5074; the perp then fell on 12-23 (30-min bar refs below; frame 16:14Z ref 2.4707). Lag 5-7 days lands this fall on AAA 12-28..12-30.
+   bar 12-23 01:30 ref 2.4981
+   bar 12-23 05:30 ref 2.4834
+   bar 12-23 08:30 ref 2.4504
+   bar 12-23 11:30 ref 2.4482
+   bar 12-23 14:30 ref 2.4282
+   bar 12-23 15:30 ref 2.4488

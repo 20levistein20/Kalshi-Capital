@@ -1,0 +1,68 @@
+NOISE FLOOR: sd of 4.5h centre changes starting outside 06:30-10:00Z (overlapping windows; includes real wholesale moves)
+  gas W     n= 74 sd=0.99c mean=+0.03c
+  gas M     n=137 sd=0.72c mean=+0.06c
+  diesel W  n= 79 sd=0.87c mean=+0.12c
+  diesel M  n=137 sd=1.37c mean=+0.08c
+
+WHOLESALE perp ref change 07:30->12:00Z (cents/gal): {20: {'rbob': 0.0, 'ulsd': 0.0}, 21: {'rbob': 0.7, 'ulsd': 0.23}, 22: {'rbob': 2.5, 'ulsd': 3.6}, 23: {'rbob': -2.03, 'ulsd': -4.18}}
+
+=== OBSERVATIONS (cents): x=c_D-A, pa=p-A, pc=p-c_D, centre change 07:30->12:00 (S1), 07:30->10:00, 07:30->16:00, 05:00->12:00; wholesale 07:30->12:00
+('gas', 'M')
+   20: x=-0.66 p-A=-0.67 p-cD=-0.01 | d12=-0.12 d10=-0.12 d16=-0.12 d05-12=0.25 | wholesale 0.0
+   21: x=-0.49 p-A=-0.21 p-cD=+0.28 | d12=-0.06 d10=-0.09 d16=1.37 d05-12=0.13 | wholesale 0.7
+   22: x=+1.22 p-A=+1.22 p-cD=+0.00 | d12=+0.31 d10=+0.51 d16=1.06 d05-12=0.13 | wholesale 2.5
+   23: x=+0.55 p-A=+0.50 p-cD=-0.05 | d12=-0.88 d10=-0.61 d16=-1.81 d05-12=-1.28 | wholesale -2.03
+('gas', 'W')
+   22: x=+1.22 p-A=+1.22 p-cD=+0.00 | d12=+0.50 d10=+0.43 d16=0.84 d05-12=0.72 | wholesale 2.5
+   23: x=+0.55 p-A=+0.50 p-cD=-0.05 | d12=-1.22 d10=-0.77 d16=-2.44 d05-12=-1.54 | wholesale -2.03
+('diesel', 'M')
+   20: x=-2.00 p-A=-2.00 p-cD=+0.00 | d12=+0.40 d10=+0.40 d16=-0.33 d05-12=0.33 | wholesale 0.0
+   21: x=-3.53 p-A=-3.50 p-cD=+0.03 | d12=-0.04 d10=-0.03 d16=-0.07 d05-12=-0.22 | wholesale 0.23
+   22: x=-0.52 p-A=-0.50 p-cD=+0.02 | d12=+1.22 d10=+1.19 d16=3.92 d05-12=0.33 | wholesale 3.6
+   23: x=-1.14 p-A=-1.50 p-cD=-0.36 | d12=-0.20 d10=-0.16 d16=-5.62 d05-12=-0.2 | wholesale -4.18
+('diesel', 'W')
+   22: x=-0.52 p-A=-0.50 p-cD=+0.02 | d12=+0.60 d10=+0.66 d16=1.22 d05-12=0.65 | wholesale 3.6
+   23: x=-1.14 p-A=-1.50 p-cD=-0.36 | d12=+1.47 d10=+1.57 d16=0.62 d05-12=0.8 | wholesale -4.18
+
+=== S1 SLOPES: change(07:30->12:00) on regressor, OLS through origin; exact bootstrap over mornings (5%,50%,95%, #resamples); noise-floor SE = sd4.5h/sqrt(sum x^2); leave-one-out
+  gas M     on x    n=4 b=+0.00  boot[-0.83,+0.00,+0.24] (256 resamples)  noise-SE=0.46 -> 1-sided 95% [-0.75,+0.76]  LOO=[-0.04, -0.01, -0.38, 0.22]  sign-agree=3/4
+  gas M     on p-A  n=4 b=+0.01  boot[-1.04,+0.01,+0.25] (256 resamples)  noise-SE=0.48 -> 1-sided 95% [-0.78,+0.81]  LOO=[-0.03, 0.01, -0.46, 0.24]  sign-agree=3/4
+  gas M     on p-cD n=4 b=+0.32  boot[-0.21,+0.32,+19.13] (256 resamples)  noise-SE=2.54 -> 1-sided 95% [-3.86,+4.49]  LOO=[0.3, 18.75, 0.31, -0.2]  sign-agree=3/4
+  gas W     on x    n=2 b=-0.03  boot[-2.23,-0.03,+0.41] (4 resamples)  noise-SE=0.74 -> 1-sided 95% [-1.25,+1.19]  LOO=[]  sign-agree=1/2
+  gas W     on p-A  n=2 b=+0.00  boot[-2.44,+0.00,+0.41] (4 resamples)  noise-SE=0.75 -> 1-sided 95% [-1.23,+1.24]  LOO=[]  sign-agree=1/2
+  gas W     on p-cD n=2 b=+26.54  boot[+26.01,+26.54,+184.00] (4 resamples)  noise-SE=21.08 -> 1-sided 95% [-8.14,+61.22]  LOO=[]  sign-agree=2/2
+  diesel M  on x    n=4 b=-0.06  boot[-0.34,-0.06,+0.02] (256 resamples)  noise-SE=0.32 -> 1-sided 95% [-0.59,+0.47]  LOO=[-0.02, -0.22, -0.02, -0.08]  sign-agree=2/4
+  diesel M  on p-A  n=4 b=-0.05  boot[-0.33,-0.05,+0.03] (256 resamples)  noise-SE=0.32 -> 1-sided 95% [-0.57,+0.47]  LOO=[-0.01, -0.17, -0.02, -0.08]  sign-agree=2/4
+  diesel M  on p-cD n=4 b=+0.75  boot[+0.40,+0.75,+59.81] (256 resamples)  noise-SE=3.84 -> 1-sided 95% [-5.57,+7.06]  LOO=[0.74, 0.76, 0.55, 18.99]  sign-agree=3/4
+  diesel W  on x    n=2 b=-1.26  boot[-1.28,-1.26,-1.15] (4 resamples)  noise-SE=0.69 -> 1-sided 95% [-2.40,-0.12]  LOO=[]  sign-agree=0/2
+  diesel W  on p-A  n=2 b=-1.00  boot[-1.20,-1.00,-0.98] (4 resamples)  noise-SE=0.55 -> 1-sided 95% [-1.91,-0.10]  LOO=[]  sign-agree=0/2
+  diesel W  on p-cD n=2 b=-4.02  boot[-4.13,-4.02,+29.19] (4 resamples)  noise-SE=2.44 -> 1-sided 95% [-8.04,-0.00]  LOO=[]  sign-agree=1/2
+
+=== POOLED over legs, cluster bootstrap by MORNING (12-20..12-23; all legs of one morning are resampled together). NOT independent evidence: same subject.
+  mornings [20, 21, 22, 23] legs per morning {20: 2, 21: 2, 22: 4, 23: 4}
+  pooled b=-0.13  exact-bootstrap 5/50/95%: -0.43 -0.13 +0.01 (256 resamples)
+
+=== FORWARD sample only (12-23, the first forward morning per the pre-registration; n=1 cluster): b = d12/x per leg
+  gas M: x=+0.55 d12=-0.88 -> b=-1.61; vs p-A=+0.50: -1.76
+  gas W: x=+0.55 d12=-1.22 -> b=-2.23; vs p-A=+0.50: -2.44
+  diesel M: x=-1.14 d12=-0.20 -> b=+0.17; vs p-A=-1.50: +0.13
+  diesel W: x=-1.14 d12=+1.47 -> b=-1.28; vs p-A=-1.50: -0.98
+
+=== PRINT-BRACKET SENSITIVITY: x depends on A (the prior print). Gas A(12-23)=bracket mid +-0.25c; diesel A all +-0.25c. Range of S1 slope on x over all corner combinations
+  gas M: slope range over corners [-0.08,+0.10] (point +0.00)
+  gas W: slope range over corners [-0.17,+0.16] (point -0.03)
+  diesel M: slope range over corners [-0.09,-0.03] (point -0.06)
+  diesel W: slope range over corners [-1.69,-0.99] (point -1.26)
+
+=== WHOLESALE-ADJUSTED SENSITIVITY (descriptive; beta from overlapping 4.5h windows outside the publication window)
+  gas M: beta(centre on wholesale)=+0.22 (n=137 overlapping windows); slope on x raw +0.00 -> adjusted -0.14 boot[-0.42,+0.22] n=4; adjusted changes [-0.12, -0.21, -0.23, -0.44]
+  gas W: beta(centre on wholesale)=+0.35 (n=74 overlapping windows); slope on x raw -0.03 -> adjusted -0.41 boot[-0.95,-0.30] n=2; adjusted changes [-0.36, -0.52]
+  diesel M: beta(centre on wholesale)=+0.23 (n=137 overlapping windows); slope on x raw -0.06 -> adjusted -0.09 boot[-0.68,+0.00] n=4; adjusted changes [0.4, -0.09, 0.39, 0.77]
+  diesel W: beta(centre on wholesale)=+0.09 (n=79 overlapping windows); slope on x raw -1.26 -> adjusted -1.42 boot[-1.60,-0.55] n=2; adjusted changes [0.29, 1.83]
+
+=== OTHER WINDOWS, slope on x through origin (n mornings; cents of centre per cent of x)
+  05:00->10:00 (taker window)                gas M: b=-0.15 (n=4, sign 1/4) | gas W: b=+0.11 (n=2, sign 1/2) | diesel M: b=+0.01 (n=4, sign 2/4) | diesel W: b=-0.88 (n=2, sign 0/2)
+  pre-close->07:30 (before publication)      gas M: b=-0.39 (n=4, sign 0/4) | gas W: b=-0.01 (n=2, sign 1/2) | diesel M: b=+0.07 (n=4, sign 3/4) | diesel W: b=+0.57 (n=2, sign 1/2)
+  07:30->10:00 (publication)                 gas M: b=+0.17 (n=4, sign 3/4) | gas W: b=+0.06 (n=2, sign 1/2) | diesel M: b=-0.06 (n=4, sign 2/4) | diesel W: b=-1.35 (n=2, sign 0/2)
+  07:30->16:00                               gas M: b=-0.12 (n=4, sign 2/4) | gas W: b=-0.17 (n=2, sign 1/2) | diesel M: b=+0.29 (n=4, sign 3/4) | diesel W: b=-0.85 (n=2, sign 0/2)
+  05:00->12:00                               gas M: b=-0.32 (n=4, sign 1/4) | gas W: b=+0.02 (n=2, sign 1/2) | diesel M: b=+0.01 (n=4, sign 2/4) | diesel W: b=-0.79 (n=2, sign 0/2)
