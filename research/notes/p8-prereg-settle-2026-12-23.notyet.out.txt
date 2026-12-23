@@ -1,0 +1,62 @@
+P8 PRE-REGISTERED EVALUATION OF THE 12-23 LADDER SETTLEMENTS (replication of the 12-22 registration)
+registered 2026-12-23; mode NORMAL (event day 12-23, cutoff 12-23 20:00Z); seed 20261223; numpy 2.5.3; scipy 1.18.1; python 3.13.18
+harness sha256 cd2c10c650eca9ec7196b5b696cb7a58105554c1e975c1c0fe6fe3497aad3d0b  (compare with the value written in p8-prereg-settle-2026-12-23.md: a different hash means the file was edited after registration)
+writes nothing outside stdout; reads data/snaps (184 files, 184 ok frames, 0 not-ok frames skipped), data/meta/{settled,rules,perp_tape}.json; no network; no Kalshi tool.
+
+======================================================================================================================
+0. PRE-REGISTERED RULES (as coded; fixed 12-22; replicated unchanged before any 12-23 ladder settlement existed)
+======================================================================================================================
+Predictors of the settle level (dollars of the underlying; cs = perp contract size from the snapshot):
+  P0 = perp ref/cs from the last OPEN tape row at or before the close (open row = spread < 60 bps; tape has no open flag; max 15 min stale). Close = event `close` field (22:00Z; WTI 23:30Z). Not an outcome.
+  P1 = P0 + median of the last 8 fitted offsets (ladder centre - ref/cs) of the SAME event, open-ok perp frames, stamped in [20:00Z - 8 h, 20:00Z); fewer than 8 offsets -> P1 unavailable (verdict cannot be CONFIRMED or REFUTED).
+  P2 = ladder centre fitted at the last frame stamped <= close - 10 min and >= close - 3 h with >= 5 qualifying rungs; else unavailable (a stale fit up to 8 h is shown, never scored). P2 is the market's own price: the benchmark, not a rival.
+  Ladder fit and gates (copied from the basis audit): two-sided `greater` rungs, mid in [0.03, 0.97], spread <= 0.05, >= 5 rungs, least squares of mid on Phi((c-K)/w); perp open-ok = open==1, spread < 60 bps, |mid-ref|/ref < 1%.
+Outcome bracket: 'above K' = YES iff settle > K. lo = highest YES strike, hi = lowest NO strike, settle in (lo, hi]; one-sided if only one kind settled; INCONSISTENT / NONBINARY -> no scoring.
+Score: hit = lo < level <= hi; signed distance = level - nearest edge (0 inside); ATM cents = 100*(Phi(|d|/w)-0.5) signed, w = fitted width of the newest offset fit.
+Decision per series: CONFIRMED = P1 hits AND P0 misses by >= threshold; REFUTED = P0 hits AND P1 misses by >= threshold; else UNDECIDED (both hit, both miss, a miss under the threshold, or P0/P1 unavailable).
+  NOTE (deviation from the brief's wording, fixed in advance): REFUTED also requires P1's miss to be >= the same threshold, so a sub-threshold miss cannot refute on one day.
+  Thresholds, dollars of the underlying:  Brent 0.3, WTI 0.08, Gold 1.2, Silver 0.04, Copper 0.003, Natgas 0.04
+Pooled (Brent + natgas + copper, series-days over {12-21, 12-22, 12-23}): C confirmed, R refuted, U undecided, X not testable.  3+ confirmed and 0 refuted -> SUPPORTED;  2+ refuted and more refuted than confirmed -> REFUTED;  else MIXED/UNDECIDED.
+Brier: horizons (12, 6, 3, 1) h before close; forecasts P0, P1, P2 and the ladder mid M on every settled rung with a two-sided quote at the horizon frame.
+CLUSTERS: two settlement days are still TWO clusters per series (one ladder event per series per day). Series-days pooled across Brent/natgas/copper are not independent draws either; no p-values or confidence intervals are produced.
+
+======================================================================================================================
+1. PRE-REGISTRATION CHECK: no 12-23 ladder outcome in the repo at registration; live state now
+======================================================================================================================
+settled.json now: 55 ids; ids containing '26DEC23' or '12-23': 11; of those on the six ladder series: 0.
+AT REGISTRATION (2026-12-23 21:3xZ, hard-coded record, checked before writing this file): settled.json held 55 ids; the only ids containing '26DEC23' were KXDIESELD (non-ladder; 3 ids); ladder ids of 26DEC23: 0; last ledger tick 184 at 21:21:36Z.
+non-ladder events dated 26DEC23 in the snapshots: 49 (NOT scored; they settle on other sources and can appear in settled.json before the ladders do, which must not trigger the ladder test); those closing before 12-23 20:00Z: KXAAAGASD-26DEC23 close 12-23 04:59:00Z; KXDIESELD-26DEC23 close 12-23 04:59:00Z; KXEIACRUDEW-26DEC23 close 12-23 15:29:00Z; KXSPRLVL-26DEC23 close 12-23 15:29:00Z
+snapshots: first 12-19 23:36:20Z last 12-23 21:21:36Z; perp tape last row 12-23 21:21:37Z; cs per perp: KXBRENTFUTURE 0.01, KXWTIFUTURE 0.01, KXGOLDPERP 0.001, KXSILVERPERP 0.1, KXCOPPERPERP 1.0, KXHHGASFUTURE 0.1
+
+======================================================================================================================
+2. SELF-CHECKS (code works end to end)
+======================================================================================================================
+  fit_ladder on synthetic noise-free ladders (seeded): fits 124, failures 0, max |c err|/w 6.56e-09, max |w err|/w 7.21e-09
+  derive_bracket: 6 synthetic cases OK (two-sided, lower-only, upper-only, inconsistent, non-binary, empty)
+  hit_dist: strict lower edge, inclusive upper edge, signed distance OK
+  decide(): 8 synthetic cases OK (CONFIRMED, REFUTED, both hit, both miss, sub-threshold miss, unavailable)
+  pooled_label(): OK
+  strike check, ids of 26DEC23 on the six series: 0 checked against snapshot `strike.floor` and rules text where present; mismatches 0
+
+======================================================================================================================
+3. EVENT DAY 26DEC23: SETTLEMENT STATE
+======================================================================================================================
+ladder events dated 26DEC23 in the snapshots: Brent KXBRENTD-26DEC2317 (close 12-23 22:00:00Z, 15 rungs listed), Copper KXCOPPERD-26DEC2317 (close 12-23 22:00:00Z, 16 rungs listed), Gold KXGOLDD-26DEC2317 (close 12-23 22:00:00Z, 21 rungs listed), Natgas KXNATGASD-26DEC2317 (close 12-23 22:00:00Z, 58 rungs listed), Silver KXSILVERD-26DEC2317 (close 12-23 22:00:00Z, 19 rungs listed), WTI KXWTI-26DEC2318 (close 12-23 23:30:00Z, 16 rungs listed)
+  Brent  KXBRENTD-26DEC2317     settled rungs in settled.json:   0 of  15 listed
+  Copper KXCOPPERD-26DEC2317    settled rungs in settled.json:   0 of  16 listed
+  Gold   KXGOLDD-26DEC2317      settled rungs in settled.json:   0 of  21 listed
+  Natgas KXNATGASD-26DEC2317    settled rungs in settled.json:   0 of  58 listed
+  Silver KXSILVERD-26DEC2317    settled rungs in settled.json:   0 of  19 listed
+  WTI    KXWTI-26DEC2318        settled rungs in settled.json:   0 of  16 listed
+
+NOT YET SETTLED: no ladder id of the day 26DEC23 is in data/meta/settled.json. No verdict is printed.
+Missing ids (145), by event:
+  KXBRENTD-26DEC2317: 86.50, 87, 87.50, 88, 88.50, 89, 89.50, 90, 90.50, 91, 91.50, 92, 92.50, 93, 93.50
+  KXCOPPERD-26DEC2317: 5.26, 5.30, 5.32, 5.34, 5.36, 5.38, 5.40, 5.42, 5.44, 5.46, 5.48, 5.50, 5.52, 5.54, 5.56, 5.58
+  KXGOLDD-26DEC2317: 3509, 3519, 3529, 3539, 3549, 3559, 3569, 3579, 3589, 3599, 3609, 3619, 3629, 3639, 3649, 3659, 3669, 3679, 3689, 3699, 3709
+  KXNATGASD-26DEC2317: 2.850, 2.870, 2.920, 2.925, 2.930, 2.935, 2.940, 2.945, 2.950, 2.955, 2.980, 3, 3.005, 3.010, 3.015, 3.020, 3.025, 3.030, 3.035, 3.040, 3.045, 3.050, 3.070, 3.075, 3.080, 3.085, 3.090, 3.095, 3.100, 3.105, 3.110, 3.115, 3.120, 3.125, 3.130, 3.135, 3.140, 3.145, 3.150, 3.155, 3.160, 3.165, 3.170, 3.175, 3.180, 3.185, 3.190, 3.195, 3.200, 3.205, 3.210, 3.215, 3.220, 3.225, 3.230, 3.235, 3.240, 3.245
+  KXSILVERD-26DEC2317: 38.75, 39.25, 39.50, 39.75, 40, 40.25, 40.50, 40.75, 41, 41.25, 41.50, 41.75, 42, 42.25, 42.50, 42.75, 43, 43.25, 43.50
+  KXWTI-26DEC2318: 79.49, 79.99, 80.49, 80.99, 81.49, 81.99, 82.49, 82.99, 83.49, 83.99, 84.49, 84.99, 85.49, 85.99, 86.49, 86.99
+
+Expected landing: Brent, gold, silver, copper, natgas close 12-23 22:00Z, WTI 23:30Z; the engine writes data/meta/settled.json about 2 minutes later.
+Run `bash scripts/sync_data.sh` (the shift's normal data sync) and then this command again after 23:40Z.
