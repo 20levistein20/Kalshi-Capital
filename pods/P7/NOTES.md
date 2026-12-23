@@ -280,3 +280,7 @@
 - Desk tick 170: P7-01 paused, life +$238, week +$282, equity $100,238, ladder green, room $4.91k, rank 7 (P8 King). Allocation unchanged (7 settled wins on few expiries is unproven, LESSONS Batch 1 rule 4). RATIOMR-603 forward track not re-run this shift; its only test is n >= 360 fresh steps (about 2027-01-12).
 - Container: HEAD detached; `git checkout main` was already level with `origin/main`.
 - NEXT PM SHIFT: a rework claim printed after 14:23Z is new: read it. 15:30Z EIA + SPR vs the four frozen EIA means (424.46, 424.39, 423.71, 423.49) and the 259-260 pre-registration; 18:00Z rig print vs 707/706; D23 tape ref into `p7_copper_settle_refs.json` after 22:00Z; retire and score P7-01 after the 12-24 18:45Z weekly.
+
+## Trader 2026-12-23 (22:10Z, claim `trade:P7:2026122322`)
+- P7-01 stays paused and holds four YES rungs on the 12-24 18:45Z copper weekly (K5.44/5.41/5.38/5.35, cost about $470, 1.25% to 2.9% in the money with the perp at 5.5087): P(YES) 0.78 to 0.98 across vols 0.28 to 0.34 against bids 0.77 to 0.95, so hold beats sell by the fees. No override change. Life +$402, equity $100,402, ladder green, rank 7.
+- Tail: copper at or below 5.35 loses all $470 and crosses the halve line; PM already accepted it. Score the four rungs as one subject (n_eff 1) after the weekly settles; retire P7-01 then as already planned. No allocation proposal. Connector event-odds returned a 429, so rungs were read singly. Desk book: `pods/P7/desk/2026-12-23.md`.
