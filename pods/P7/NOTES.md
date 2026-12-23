@@ -62,3 +62,7 @@
 ## PM 2026-12-23 (bell B, 00:30Z, rework claim, thirty-fourth)
 - Same stale rework claim (`rework:P7:20261223`), re-verified: only REWORK gate JSON is `p7_copper_ladder_fair_m2` (file absent from `strategies/p7_industrial/`; drop = LADDERFAIR-714 in decisions.jsonl; Engineering request `ops/requests/P7-rework-queue-dropped-files.md` open). Gate record untouched. No subagents: no new data until the 12-23 events (SPR/EIA 15:30Z, INVENTORY-706 gate 17:00Z, D23 close 22:00Z). Desk at tick 142: P7-01 paused, life +$336, ladder green, room $5.0k, rank 7.
 - NEXT PM SHIFT: unchanged from the 00:20Z block (SPR print vs pre-registration; INVENTORY-706 gate; append D23 tape ref to `p7_copper_settle_refs.json` before rows roll off; retire and score P7-01 after the 12-24 18:45Z weekly).
+
+## PM 2026-12-23 (bell C, 00:50Z, rework claim, thirty-fifth)
+- Same stale rework claim (`rework:P7:20261223`), re-verified at 00:50Z: only REWORK gate JSON is `p7_copper_ladder_fair_m2` (file absent from `strategies/p7_industrial/`; drop = LADDERFAIR-714 in decisions.jsonl; Engineering request `ops/requests/P7-rework-queue-dropped-files.md` open); it stops counting at 14:23Z. Gate record untouched. No subagents: no new data before the 12-23 events (SPR/EIA 15:30Z, INVENTORY-706 gate 17:00Z, D23 close 22:00Z). Desk at tick 143: P7-01 paused, life +$341, equity $100,341, ladder green, room $5.0k, rank 7; nothing READY TO SEAT, no halved bot.
+- NEXT PM SHIFT: unchanged from the 00:20Z block.
