@@ -1,0 +1,243 @@
+P8 PRE-REGISTERED EVALUATION OF THE 12-22 LADDER SETTLEMENTS
+registered 2026-12-22; mode NORMAL (event day 12-22, cutoff 12-22 20:00Z); seed 20261222; numpy 2.5.3; scipy 1.18.1; python 3.13.18
+harness sha256 d02cc3f46287f4fa5454fbeaeb0ee3318abcc65245af9c7c1e798f38bde7b380  (compare with the value written in p8-prereg-settle-2026-12-22.md: a different hash means the file was edited after registration)
+writes nothing outside stdout; reads data/snaps (172 files, 172 ok frames, 0 not-ok frames skipped), data/meta/{settled,rules,perp_tape}.json; no network; no Kalshi tool.
+
+======================================================================================================================
+0. PRE-REGISTERED RULES (as coded; fixed before any 12-22 settlement existed)
+======================================================================================================================
+Predictors of the settle level (dollars of the underlying; cs = perp contract size from the snapshot):
+  P0 = perp ref/cs from the last OPEN tape row at or before the close (open row = spread < 60 bps; tape has no open flag; max 15 min stale). Close = event `close` field (22:00Z; WTI 23:30Z). Not an outcome.
+  P1 = P0 + median of the last 8 fitted offsets (ladder centre - ref/cs) of the SAME event, open-ok perp frames, stamped in [20:00Z - 8 h, 20:00Z); fewer than 8 offsets -> P1 unavailable (verdict cannot be CONFIRMED or REFUTED).
+  P2 = ladder centre fitted at the last frame stamped <= close - 10 min and >= close - 3 h with >= 5 qualifying rungs; else unavailable (a stale fit up to 8 h is shown, never scored). P2 is the market's own price: the benchmark, not a rival.
+  Ladder fit and gates (copied from the basis audit): two-sided `greater` rungs, mid in [0.03, 0.97], spread <= 0.05, >= 5 rungs, least squares of mid on Phi((c-K)/w); perp open-ok = open==1, spread < 60 bps, |mid-ref|/ref < 1%.
+Outcome bracket: 'above K' = YES iff settle > K. lo = highest YES strike, hi = lowest NO strike, settle in (lo, hi]; one-sided if only one kind settled; INCONSISTENT / NONBINARY -> no scoring.
+Score: hit = lo < level <= hi; signed distance = level - nearest edge (0 inside); ATM cents = 100*(Phi(|d|/w)-0.5) signed, w = fitted width of the newest offset fit.
+Decision per series: CONFIRMED = P1 hits AND P0 misses by >= threshold; REFUTED = P0 hits AND P1 misses by >= threshold; else UNDECIDED (both hit, both miss, a miss under the threshold, or P0/P1 unavailable).
+  NOTE (deviation from the brief's wording, fixed in advance): REFUTED also requires P1's miss to be >= the same threshold, so a sub-threshold miss cannot refute on one day.
+  Thresholds, dollars of the underlying:  Brent 0.3, WTI 0.08, Gold 1.2, Silver 0.04, Copper 0.003, Natgas 0.04
+Pooled (Brent + natgas + copper, series-days over {12-21, 12-22}): C confirmed, R refuted, U undecided, X not testable.  3+ confirmed and 0 refuted -> SUPPORTED;  2+ refuted and more refuted than confirmed -> REFUTED;  else MIXED/UNDECIDED.
+Brier: horizons (12, 6, 3, 1) h before close; forecasts P0, P1, P2 and the ladder mid M on every settled rung with a two-sided quote at the horizon frame.
+CLUSTERS: two settlement days are still TWO clusters per series (one ladder event per series per day). Series-days pooled across Brent/natgas/copper are not independent draws either; no p-values or confidence intervals are produced.
+
+======================================================================================================================
+1. PRE-REGISTRATION CHECK: no 12-22 outcome in the repo at registration; live state now
+======================================================================================================================
+settled.json now: 103 ids; ids containing '26DEC22' or '12-22': 75; of those on the six ladder series: 64.
+AT REGISTRATION (2026-12-22, hard-coded record, checked before writing this file): settled.json held 17 ids (Brent 4, copper 4, gold 2, WTI 4, diesel 3), ids containing '26DEC22' or '12-22': 0; last snapshot frame 12-22 03:26Z; tape to 03:46Z.
+non-ladder events dated 26DEC22 in the snapshots: 47 (NOT scored; they settle on other sources and can appear in settled.json before the ladders do, which must not trigger the ladder test); those closing before 12-22 20:00Z: KXAAAGASD-26DEC22 close 12-22 04:59:00Z; KXDIESELD-26DEC22 close 12-22 04:59:00Z
+snapshots: first 12-19 23:36:20Z last 12-23 15:12:31Z; perp tape last row 12-23 15:12:31Z; cs per perp: KXBRENTFUTURE 0.01, KXWTIFUTURE 0.01, KXGOLDPERP 0.001, KXSILVERPERP 0.1, KXCOPPERPERP 1.0, KXHHGASFUTURE 0.1
+  => 12-22 ladder ids ARE now in settled.json (64); the run below is the registered test.
+
+======================================================================================================================
+2. SELF-CHECKS (code works end to end)
+======================================================================================================================
+  fit_ladder on synthetic noise-free ladders (seeded): fits 124, failures 0, max |c err|/w 3.11e-09, max |w err|/w 4.51e-09
+  derive_bracket: 6 synthetic cases OK (two-sided, lower-only, upper-only, inconsistent, non-binary, empty)
+  hit_dist: strict lower edge, inclusive upper edge, signed distance OK
+  decide(): 8 synthetic cases OK (CONFIRMED, REFUTED, both hit, both miss, sub-threshold miss, unavailable)
+  pooled_label(): OK
+  strike check, ids of 26DEC22 on the six series: 64 checked against snapshot `strike.floor` and rules text where present; mismatches 0
+
+======================================================================================================================
+3. EVENT DAY 26DEC22: SETTLEMENT STATE
+======================================================================================================================
+ladder events dated 26DEC22 in the snapshots: Brent KXBRENTD-26DEC2217 (close 12-22 22:00:00Z, 18 rungs listed), Copper KXCOPPERD-26DEC2217 (close 12-22 22:00:00Z, 15 rungs listed), Gold KXGOLDD-26DEC2217 (close 12-22 22:00:00Z, 26 rungs listed), Natgas KXNATGASD-26DEC2217 (close 12-22 22:00:00Z, 47 rungs listed), Silver KXSILVERD-26DEC2217 (close 12-22 22:00:00Z, 24 rungs listed), WTI KXWTI-26DEC2218 (close 12-22 23:30:00Z, 30 rungs listed)
+  Brent  KXBRENTD-26DEC2217     settled rungs in settled.json:  18 of  18 listed
+  Copper KXCOPPERD-26DEC2217    settled rungs in settled.json:   9 of  15 listed
+  Gold   KXGOLDD-26DEC2217      settled rungs in settled.json:   9 of  26 listed
+  Natgas KXNATGASD-26DEC2217    settled rungs in settled.json:  10 of  47 listed
+  Silver KXSILVERD-26DEC2217    settled rungs in settled.json:   9 of  24 listed
+  WTI    KXWTI-26DEC2218        settled rungs in settled.json:   9 of  30 listed
+
+======================================================================================================================
+4. PER-SERIES RESULTS, EVENT DAY 26DEC22
+======================================================================================================================
+
+--- Brent  KXBRENTD-26DEC2217  close 12-22 22:00:00Z   registered claim: basis, ladder below ref: audit open-perp median -0.67 (claim -0.6 to -0.7);  P0-miss threshold 0.3
+  settled rungs in settled.json: 18  YES [85.0, 85.5, 86.0, 86.5, 87.0, 87.5, 88.0, 88.5, 89.0, 89.5, 90.0, 90.5, 91.0, 91.5]  NO [92.0, 92.5, 93.0, 93.5]
+  bracket [TWO-SIDED]: settle in (91.5, 92]  width 0.5000;  listed rungs strictly inside not in settled.json: none
+  P0 = perp ref/cs at the last open tape row <= close: row 12-22 21:58:58Z (1.0 min before close, spread 5.4 bps) -> 92.1600
+      [context, not scored] tape row at/before close regardless of spread: 12-22 21:58:58Z ref/cs 92.1600 spread 5.4 bps;  +-5 min ref/cs range 92.1500 .. 92.1700 (5 rows)
+  offsets (c - ref/cs) from open-ok frames in [cutoff-8h, cutoff) = [12-22 12:00Z, 12-22 20:00Z): n = 8 (need 8); frames 12-22 15:13Z .. 12-22 19:19Z (newest 0.7 h before the cutoff, 2.7 h before close)
+      values: -0.4740, -0.6141, -0.6204, -0.4392, -0.6060, -0.5843, -0.6470, -0.7396;  median -0.6100;  newest fitted width w = 0.4305
+  P1 = P0 + median of the last 8 offsets = 91.5500
+  P2 = ladder centre at frame 12-22 19:19Z (161 min before close, 5 rungs, w 0.4305, centre inside the rung strike range, perp open-ok) = 91.0304   [the market's own price: benchmark, not a rival]
+  look-ahead guard: latest input stamps  P0 tape row 12-22 21:58:58Z (<= close);  P1 newest offset frame 12-22 19:19:22Z (< cutoff 12-22 20:00Z);  P2 frame 12-22 19:19:22Z (<= close-10min)   [asserted]
+  predictor | level    | in bracket? | signed distance $ | ATM cents of P(YES) (w = newest offset-fit width)
+  P0        |  92.1600 | MISS        |           +0.1600 | +14.49
+  P1        |  91.5500 | HIT         |           +0.0000 | +0.00
+  P2        |  91.0304 | MISS        |           -0.4696 | -36.23
+  VERDICT Brent: UNDECIDED  (P0 misses by only 0.1600 < 0.3);  neither
+
+--- WTI  KXWTI-26DEC2218  close 12-22 23:30:00Z   registered claim: ~0: audit open-perp median -0.024;  P0-miss threshold 0.08
+  settled rungs in settled.json: 9  YES [79.99, 82.49, 82.99, 83.49, 83.99]  NO [84.49, 84.99, 85.49, 85.99]
+  bracket [TWO-SIDED]: settle in (83.99, 84.49]  width 0.5000;  listed rungs strictly inside not in settled.json: none
+  P0 = perp ref/cs at the last open tape row <= close: row 12-22 23:29:44Z (0.3 min before close, spread 3.6 bps) -> 84.2400
+      [context, not scored] tape row at/before close regardless of spread: 12-22 23:29:44Z ref/cs 84.2400 spread 3.6 bps;  +-5 min ref/cs range 84.2200 .. 84.3100 (6 rows)
+  offsets (c - ref/cs) from open-ok frames in [cutoff-8h, cutoff) = [12-22 12:00Z, 12-22 20:00Z): n = 8 (need 8); frames 12-22 14:42Z .. 12-22 18:17Z (newest 1.7 h before the cutoff, 5.2 h before close)
+      values: +0.0666, +0.0029, -0.0236, -0.0200, +0.2127, +0.0113, +0.0418, +0.0489;  median +0.0266;  newest fitted width w = 0.6135
+  P1 = P0 + median of the last 8 offsets = 84.2666
+  P2 UNAVAILABLE: no fit (>= 5 rungs) at a frame in [close-3h, close-10min]
+      [info only, never in a verdict] stale P2: frame 12-22 18:17Z, 5.2 h before close, 5 rungs, centre 84.3689, HIT (d +0.0000)
+  look-ahead guard: latest input stamps  P0 tape row 12-22 23:29:44Z (<= close);  P1 newest offset frame 12-22 18:17:21Z (< cutoff 12-22 20:00Z);  P2 frame n/a (<= close-10min)   [asserted]
+  predictor | level    | in bracket? | signed distance $ | ATM cents of P(YES) (w = newest offset-fit width)
+  P0        |  84.2400 | HIT         |           +0.0000 | +0.00
+  P1        |  84.2666 | HIT         |           +0.0000 | +0.00
+  P2        | n/a      | n/a         | n/a               | n/a
+  [sensitivity, not in the verdict] ASSUMED print 12-22 19:30Z: last open row 12-22 19:28:04Z P0 84.2900 HIT (d +0.0000); P1 84.3166 HIT (d +0.0000)
+  VERDICT WTI: UNDECIDED  (both hit: the bracket cannot separate P0 from P1);  neither
+
+--- Gold  KXGOLDD-26DEC2217  close 12-22 22:00:00Z   registered claim: ~0: audit open-perp median +0.51 inside its noise;  P0-miss threshold 1.2
+  settled rungs in settled.json: 9  YES [3560.0, 3570.0, 3580.0, 3590.0]  NO [3600.0, 3610.0, 3620.0, 3630.0, 3640.0]
+  bracket [TWO-SIDED]: settle in (3590, 3600]  width 10.0000;  listed rungs strictly inside not in settled.json: none
+  P0 = perp ref/cs at the last open tape row <= close: row 12-22 21:58:58Z (1.0 min before close, spread 1.4 bps) -> 3599.5000
+      [context, not scored] tape row at/before close regardless of spread: 12-22 21:58:58Z ref/cs 3599.5000 spread 1.4 bps;  +-5 min ref/cs range 3599.4000 .. 3600.6000 (5 rows)
+  offsets (c - ref/cs) from open-ok frames in [cutoff-8h, cutoff) = [12-22 12:00Z, 12-22 20:00Z): n = 8 (need 8); frames 12-22 16:14Z .. 12-22 19:50Z (newest 0.2 h before the cutoff, 2.2 h before close)
+      values: -0.5291, +0.8942, +0.5170, +0.2517, -1.0983, +0.2833, -0.3686, +1.4841;  median +0.2675;  newest fitted width w = 9.7298
+  P1 = P0 + median of the last 8 offsets = 3599.7675
+  P2 = ladder centre at frame 12-22 19:50Z (130 min before close, 5 rungs, w 9.7298, centre inside the rung strike range, perp open-ok) = 3596.3841   [the market's own price: benchmark, not a rival]
+  look-ahead guard: latest input stamps  P0 tape row 12-22 21:58:58Z (<= close);  P1 newest offset frame 12-22 19:50:03Z (< cutoff 12-22 20:00Z);  P2 frame 12-22 19:50:03Z (<= close-10min)   [asserted]
+  predictor | level    | in bracket? | signed distance $ | ATM cents of P(YES) (w = newest offset-fit width)
+  P0        | 3599.5000 | HIT         |           +0.0000 | +0.00
+  P1        | 3599.7675 | HIT         |           +0.0000 | +0.00
+  P2        | 3596.3841 | HIT         |           +0.0000 | +0.00
+  VERDICT Gold: UNDECIDED  (both hit: the bracket cannot separate P0 from P1);  neither
+
+--- Silver  KXSILVERD-26DEC2217  close 12-22 22:00:00Z   registered claim: ~0: audit open-perp median -0.0035;  P0-miss threshold 0.04
+  settled rungs in settled.json: 9  YES [40.75, 41.0, 41.25, 41.5]  NO [41.75, 42.0, 42.25, 42.5, 43.0]
+  bracket [TWO-SIDED]: settle in (41.5, 41.75]  width 0.2500;  listed rungs strictly inside not in settled.json: none
+  P0 = perp ref/cs at the last open tape row <= close: row 12-22 21:58:58Z (1.0 min before close, spread 0.2 bps) -> 41.5820
+      [context, not scored] tape row at/before close regardless of spread: 12-22 21:58:58Z ref/cs 41.5820 spread 0.2 bps;  +-5 min ref/cs range 41.5760 .. 41.5830 (5 rows)
+  offsets (c - ref/cs) from open-ok frames in [cutoff-8h, cutoff) = [12-22 12:00Z, 12-22 20:00Z): n = 8 (need 8); frames 12-22 14:42Z .. 12-22 18:48Z (newest 1.2 h before the cutoff, 3.2 h before close)
+      values: -0.0451, +0.0064, -0.0574, +0.0182, -0.0192, +0.0255, +0.0010, +0.0107;  median +0.0037;  newest fitted width w = 0.2706
+  P1 = P0 + median of the last 8 offsets = 41.5857
+  P2 UNAVAILABLE: no fit (>= 5 rungs) at a frame in [close-3h, close-10min]
+      [info only, never in a verdict] stale P2: frame 12-22 18:48Z, 3.2 h before close, 5 rungs, centre 41.2437, MISS (d -0.2563)
+  look-ahead guard: latest input stamps  P0 tape row 12-22 21:58:58Z (<= close);  P1 newest offset frame 12-22 18:48:42Z (< cutoff 12-22 20:00Z);  P2 frame n/a (<= close-10min)   [asserted]
+  predictor | level    | in bracket? | signed distance $ | ATM cents of P(YES) (w = newest offset-fit width)
+  P0        |  41.5820 | HIT         |           +0.0000 | +0.00
+  P1        |  41.5857 | HIT         |           +0.0000 | +0.00
+  P2        | n/a      | n/a         | n/a               | n/a
+  VERDICT Silver: UNDECIDED  (both hit: the bracket cannot separate P0 from P1);  neither
+
+--- Copper  KXCOPPERD-26DEC2217  close 12-22 22:00:00Z   registered claim: small basis: audit open-perp median -0.0064 (pooled with Brent and natgas);  P0-miss threshold 0.003
+  settled rungs in settled.json: 9  YES [5.42, 5.44, 5.46]  NO [5.48, 5.5, 5.52, 5.54, 5.56, 5.58]
+  bracket [TWO-SIDED]: settle in (5.46, 5.48]  width 0.0200;  listed rungs strictly inside not in settled.json: none
+  P0 = perp ref/cs at the last open tape row <= close: row 12-22 21:58:58Z (1.0 min before close, spread 3.1 bps) -> 5.4807
+      [context, not scored] tape row at/before close regardless of spread: 12-22 21:58:58Z ref/cs 5.4807 spread 3.1 bps;  +-5 min ref/cs range 5.4807 .. 5.4811 (5 rows)
+  offsets (c - ref/cs) from open-ok frames in [cutoff-8h, cutoff) = [12-22 12:00Z, 12-22 20:00Z): n = 8 (need 8); frames 12-22 15:13Z .. 12-22 18:48Z (newest 1.2 h before the cutoff, 3.2 h before close)
+      values: -0.0054, -0.0074, -0.0019, -0.0055, -0.0038, -0.0042, -0.0069, -0.0047;  median -0.0051;  newest fitted width w = 0.0194
+  P1 = P0 + median of the last 8 offsets = 5.4756
+  P2 UNAVAILABLE: no fit (>= 5 rungs) at a frame in [close-3h, close-10min]
+      [info only, never in a verdict] stale P2: frame 12-22 18:48Z, 3.2 h before close, 5 rungs, centre 5.4648, HIT (d +0.0000)
+  look-ahead guard: latest input stamps  P0 tape row 12-22 21:58:58Z (<= close);  P1 newest offset frame 12-22 18:48:42Z (< cutoff 12-22 20:00Z);  P2 frame n/a (<= close-10min)   [asserted]
+  predictor | level    | in bracket? | signed distance $ | ATM cents of P(YES) (w = newest offset-fit width)
+  P0        |   5.4807 | MISS        |           +0.0007 | +1.44
+  P1        |   5.4756 | HIT         |           +0.0000 | +0.00
+  P2        | n/a      | n/a         | n/a               | n/a
+  VERDICT Copper: UNDECIDED  (P0 misses by only 0.0007 < 0.003);  neither
+
+--- Natgas  KXNATGASD-26DEC2217  close 12-22 22:00:00Z   registered claim: basis, ladder below ref: audit open-perp median -0.109 (claim -0.09 to -0.11);  P0-miss threshold 0.04
+  settled rungs in settled.json: 10  YES [3.125, 3.145, 3.15, 3.155, 3.16]  NO [3.165, 3.17, 3.175, 3.18, 3.185]
+  bracket [TWO-SIDED]: settle in (3.16, 3.165]  width 0.0050;  listed rungs strictly inside not in settled.json: none
+  P0 = perp ref/cs at the last open tape row <= close: row 12-22 21:58:58Z (1.0 min before close, spread 6.2 bps) -> 3.2390
+      [context, not scored] tape row at/before close regardless of spread: 12-22 21:58:58Z ref/cs 3.2390 spread 6.2 bps;  +-5 min ref/cs range 3.2390 .. 3.2410 (5 rows)
+  offsets (c - ref/cs) from open-ok frames in [cutoff-8h, cutoff) = [12-22 12:00Z, 12-22 20:00Z): n = 8 (need 8); frames 12-22 16:14Z .. 12-22 19:50Z (newest 0.2 h before the cutoff, 2.2 h before close)
+      values: -0.0828, -0.0838, -0.0824, -0.0852, -0.0876, -0.0816, -0.0832, -0.0862;  median -0.0835;  newest fitted width w = 0.0216
+  P1 = P0 + median of the last 8 offsets = 3.1555
+  P2 = ladder centre at frame 12-22 21:22Z (38 min before close, 7 rungs, w 0.0099, centre inside the rung strike range, perp open-ok) = 3.1774   [the market's own price: benchmark, not a rival]
+  look-ahead guard: latest input stamps  P0 tape row 12-22 21:58:58Z (<= close);  P1 newest offset frame 12-22 19:50:03Z (< cutoff 12-22 20:00Z);  P2 frame 12-22 21:22:18Z (<= close-10min)   [asserted]
+  predictor | level    | in bracket? | signed distance $ | ATM cents of P(YES) (w = newest offset-fit width)
+  P0        |   3.2390 | MISS        |           +0.0740 | +49.97
+  P1        |   3.1555 | MISS        |           -0.0045 | -8.24
+  P2        |   3.1774 | MISS        |           +0.0124 | +21.61
+  VERDICT Natgas: UNDECIDED  (both miss);  neither
+
+======================================================================================================================
+5. BRIER BY HORIZON
+======================================================================================================================
+
+Brier of the implied P(YES) on every settled rung (12/6/3/1 h before close).  Forecasts at the horizon frame (last frame stamped within 40 min before close-h):
+  P0: Phi((ref/cs - K)/w)   P1: Phi((ref/cs + median of last 8 offsets from frames before min(frame, 20:00Z) - K)/w)   P2: Phi((fitted centre - K)/w) [the ladder's own fit]   M: ladder mid
+  w = the fit width at the frame (group A) or the newest earlier offset-fit's width (group B, labelled stale).  y = settled payout.  clusters = ladder events (one per series); rungs of one event share one outcome path.
+  group A = frame has its own fit, perp open-ok, >= 8 offsets: common support of P0,P1,P2,M.  group B = no fit at the frame: common support of P0,P1,M (no P2).  WTI frames at/after the assumed 19:30Z print are flagged LEAK-RISK and excluded from pooled lines.
+
+ series | h  | frame (act. h)        | settled rungs w/ mid | note | grp A: n  Brier P0 / P1 / P2 / M            | grp B: n  Brier P0 / P1 / M
+ Brent  | 12 | 12-22 09:32Z (12.45 h)   | 10 of 18 settled   | - | A: 10  0.1294 / 0.2218 / 0.2346 / 0.2380 | B:  0  n/a
+ Brent  |  6 | 12-22 15:44Z (6.26 h)   |  9 of 18 settled   | - | A:  9  0.0503 / 0.0538 / 0.0525 / 0.0507 | B:  0  n/a
+ Brent  |  3 | 12-22 18:48Z (3.19 h)   |  5 of 18 settled   | - | A:  0  n/a | B:  5  0.0430 / 0.1818 / 0.1963
+ Brent  |  1 | 12-22 20:51Z (1.14 h)   |  3 of 18 settled   | - | A:  0  n/a | B:  3  0.1124 / 0.1031 / 0.1422
+ WTI    | 12 | 12-22 11:05Z (12.40 h)   |  6 of  9 settled   | - | A:  6  0.3708 / 0.3756 / 0.3461 / 0.3461 | B:  0  n/a
+ WTI    |  6 | 12-22 17:16Z (6.22 h)   |  7 of  9 settled   | - | A:  7  0.0522 / 0.0527 / 0.0517 / 0.0495 | B:  0  n/a
+ WTI    |  3 | 12-22 20:20Z (3.15 h)   |  0 of  9 settled   | LEAK-RISK(post assumed print) | A:  0  n/a | B:  0  n/a
+ WTI    |  1 | 12-22 22:23Z (1.10 h)   |  0 of  9 settled   | LEAK-RISK(post assumed print); perp closed | A:  0  n/a | B:  0  n/a
+ Gold   | 12 | 12-22 09:32Z (12.45 h)   |  9 of  9 settled   | - | A:  9  0.0869 / 0.0859 / 0.0856 / 0.0832 | B:  0  n/a
+ Gold   |  6 | 12-22 15:44Z (6.26 h)   |  9 of  9 settled   | - | A:  9  0.0882 / 0.0899 / 0.0763 / 0.0770 | B:  0  n/a
+ Gold   |  3 | 12-22 18:48Z (3.19 h)   |  7 of  9 settled   | - | A:  7  0.0442 / 0.0447 / 0.0433 / 0.0409 | B:  0  n/a
+ Gold   |  1 | 12-22 20:51Z (1.14 h)   |  4 of  9 settled   | - | A:  0  n/a | B:  4  0.0596 / 0.0615 / 0.0495
+ Silver | 12 | 12-22 09:32Z (12.45 h)   |  9 of  9 settled   | - | A:  9  0.0932 / 0.0929 / 0.0894 / 0.0892 | B:  0  n/a
+ Silver |  6 | 12-22 15:44Z (6.26 h)   |  8 of  9 settled   | - | A:  8  0.0510 / 0.0511 / 0.0532 / 0.0522 | B:  0  n/a
+ Silver |  3 | 12-22 18:48Z (3.19 h)   |  5 of  9 settled   | - | A:  5  0.2036 / 0.2087 / 0.1962 / 0.1959 | B:  0  n/a
+ Silver |  1 | 12-22 20:51Z (1.14 h)   |  3 of  9 settled   | - | A:  0  n/a | B:  3  0.1609 / 0.1581 / 0.1996
+ Copper | 12 | 12-22 09:32Z (12.45 h)   |  8 of  9 settled   | - | A:  8  0.0874 / 0.0928 / 0.0915 / 0.0897 | B:  0  n/a
+ Copper |  6 | 12-22 15:44Z (6.26 h)   |  8 of  9 settled   | - | A:  8  0.0523 / 0.0490 / 0.0488 / 0.0463 | B:  0  n/a
+ Copper |  3 | 12-22 18:48Z (3.19 h)   |  7 of  9 settled   | - | A:  7  0.0273 / 0.0327 / 0.0314 / 0.0286 | B:  0  n/a
+ Copper |  1 | 12-22 20:51Z (1.14 h)   |  4 of  9 settled   | - | A:  0  n/a | B:  4  0.0587 / 0.0475 / 0.0150
+ Natgas | 12 | 12-22 09:32Z (12.45 h)   | 10 of 10 settled   | - | A: 10  0.4403 / 0.2594 / 0.2527 / 0.2507 | B:  0  n/a
+ Natgas |  6 | 12-22 15:44Z (6.26 h)   | 10 of 10 settled   | - | A: 10  0.4560 / 0.2411 / 0.2551 / 0.2543 | B:  0  n/a
+ Natgas |  3 | 12-22 18:48Z (3.19 h)   | 10 of 10 settled   | - | A: 10  0.4905 / 0.1916 / 0.2108 / 0.2092 | B:  0  n/a
+ Natgas |  1 | 12-22 20:51Z (1.14 h)   |  9 of 10 settled   | - | A:  9  0.5556 / 0.1944 / 0.3019 / 0.3035 | B:  0  n/a
+
+Pooled over series, by horizon (rung-weighted Brier and mean of per-series Brier; clusters = number of series = ladder events contributing; no confidence intervals: 1 event per series):
+ grp | h  | clusters (series) | rungs | rung-weighted Brier P0 / P1 / P2 / M | mean of series Brier P0 / P1 / P2 / M | series where P1 < P0 | no-skill 0.25
+  A  | 12 | 6 (Brent,WTI,Gold,Silver,Copper,Natgas) | 52 | 0.1970 / 0.1811 / 0.1780 / 0.1776 | 0.2013 / 0.1880 / 0.1833 / 0.1828 | 3 of 6 | 0.25
+  A  |  6 | 6 (Brent,WTI,Gold,Silver,Copper,Natgas) | 51 | 0.1372 / 0.0956 / 0.0958 / 0.0946 | 0.1250 / 0.0896 / 0.0896 / 0.0883 | 2 of 6 | 0.25
+  A  |  3 | 4 (Gold,Silver,Copper,Natgas) | 29 | 0.2215 / 0.1207 / 0.1246 / 0.1227 | 0.1914 / 0.1194 / 0.1205 / 0.1186 | 1 of 4 | 0.25
+  A  |  1 | 1 (Natgas) | 9 | 0.5556 / 0.1944 / 0.3019 / 0.3035 | 0.5556 / 0.1944 / 0.3019 / 0.3035 | 1 of 1 | 0.25
+  B  | 12 | 0 | 0 | n/a
+  B  |  6 | 0 | 0 | n/a
+  B  |  3 | 1 (Brent) | 5 | 0.0430 / 0.1818 / 0.1963 | 0.0430 / 0.1818 / 0.1963 | 0 of 1 | 0.25
+  B  |  1 | 4 (Brent,Gold,Silver,Copper) | 14 | 0.0924 / 0.0871 / 0.0917 | 0.0979 / 0.0926 / 0.1016 | 3 of 4 | 0.25
+
+======================================================================================================================
+6. VERDICT TABLE, EVENT DAY 26DEC22
+======================================================================================================================
+
+verdicts for event day 26DEC22 (CONFIRMED / REFUTED / UNDECIDED per the fixed rule):
+ series | role  | bracket                         | P0 level (hit, d$) | P1 level (hit, d$) | P2 level (hit, d$)  | thr $ | verdict     | reading
+ Brent  | basis | (91.5, 92]                      | 92.1600 (miss, +0.1600) | 91.5500 (hit, +0.0000) | 91.0304 (miss, -0.4696) | 0.3   | UNDECIDED   | neither
+ WTI    | null  | (83.99, 84.49]                  | 84.2400 (hit, +0.0000) | 84.2666 (hit, +0.0000) | n/a                 | 0.08  | UNDECIDED   | neither
+ Gold   | null  | (3590, 3600]                    | 3599.5000 (hit, +0.0000) | 3599.7675 (hit, +0.0000) | 3596.3841 (hit, +0.0000) | 1.2   | UNDECIDED   | neither
+ Silver | null  | (41.5, 41.75]                   | 41.5820 (hit, +0.0000) | 41.5857 (hit, +0.0000) | n/a                 | 0.04  | UNDECIDED   | neither
+ Copper | basis | (5.46, 5.48]                    | 5.4807 (miss, +0.0007) | 5.4756 (hit, +0.0000) | n/a                 | 0.003 | UNDECIDED   | neither
+ Natgas | basis | (3.16, 3.165]                   | 3.2390 (miss, +0.0740) | 3.1555 (miss, -0.0045) | 3.1774 (miss, +0.0124) | 0.04  | UNDECIDED   | neither
+VERDICT 26DEC22 Brent: UNDECIDED
+VERDICT 26DEC22 WTI: UNDECIDED
+VERDICT 26DEC22 Gold: UNDECIDED
+VERDICT 26DEC22 Silver: UNDECIDED
+VERDICT 26DEC22 Copper: UNDECIDED
+VERDICT 26DEC22 Natgas: UNDECIDED
+
+======================================================================================================================
+7. POOLED STATEMENT: Brent + natgas + copper, two settlement days
+======================================================================================================================
+12-21 RE-SCORE under the same fixed rules (outcomes known since 12-21; shown so the two days are comparable; not new evidence):
+
+12-21 event day, re-scored by this harness:
+ series | role  | bracket                         | P0 level (hit, d$) | P1 level (hit, d$) | P2 level (hit, d$)  | thr $ | verdict     | reading
+ Brent  | basis | (88, 89]                        | n/a                | n/a                | n/a                 | 0.3   | UNDECIDED   | neither
+ WTI    | null  | (81.49, 81.99]                  | n/a                | n/a                | n/a                 | 0.08  | UNDECIDED   | neither
+ Gold   | null  | > 3618                          | n/a                | n/a                | 3621.7206 (hit, +0.0000) | 1.2   | UNDECIDED   | neither
+ Silver | null  | NOT YET SETTLED (no settled rung of this event in settled.json)
+ Copper | basis | > 5.48                          | n/a                | n/a                | n/a                 | 0.003 | UNDECIDED   | neither
+ Natgas | basis | NOT YET SETTLED (no settled rung of this event in settled.json)
+
+12-22 alone, Brent/natgas/copper: confirmed 0, refuted 0, undecided 3, not testable (not settled) 0  (of 3 series-days; 3 series = 3 clusters, each from ONE settlement day)
+12-21 as recorded by the audit [read]: Brent CONFIRMED, Natgas not testable (no settled rung), Copper UNDECIDED
+TWO-DAY COUNT using the 12-21 audit row: confirmed 1, refuted 0, undecided 4, not testable 1  (of 6 series-days) -> POOLED: MIXED/UNDECIDED
+TWO-DAY COUNT using the 12-21 re-score row: confirmed 0, refuted 0, undecided 5, not testable 1  (of 6 series-days) -> POOLED: MIXED/UNDECIDED
+
+CLUSTER STATEMENT: two settlement days are still two clusters per series. Brent has 2 clusters (12-21, 12-22), natgas 1 (12-21 has no settled rung), copper 2, WTI/gold/silver 2 or fewer; one ladder event per series per day. A pooled count over series-days adds series, not independent days, and none of these counts carries a p-value. SUPPORTED here means 'not contradicted on every day tested', not 'proven'.
+
+DONE. nothing was written; 0 network calls; 0 Kalshi tool calls.
