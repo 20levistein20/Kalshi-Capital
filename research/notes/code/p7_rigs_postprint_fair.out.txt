@@ -1,0 +1,34 @@
+noise samples: 2024 weekly n=51 (raw mean -0.353, sd 2.96); 2026 weekly n=15 (raw mean +1.400, sd 2.80)
+
+conditional fair P(final>=480 | X), one more print (12/30), weekly noise de-meaned
+  X    2026-noise d0   2024-noise d+1.17   | lower (buy c)  higher (sell c)
+  472   0.000           0.000               | 0.000          0.000
+  473   0.000           0.039               | 0.000          0.039
+  474   0.000           0.118               | 0.000          0.118
+  475   0.000           0.118               | 0.000          0.118
+  476   0.133           0.157               | 0.133          0.157
+  477   0.133           0.216               | 0.133          0.216
+  478   0.200           0.294               | 0.200          0.294
+  479   0.267           0.529               | 0.267          0.529
+  480   0.467           0.647               | 0.467          0.647
+  481   0.733           0.804               | 0.733          0.804
+  482   0.867           0.863               | 0.863          0.867
+  483   0.867           0.922               | 0.867          0.922
+  484   0.867           0.961               | 0.867          0.961
+
+X = 477 (12/23 print): 2026-noise drift 0 -> 0.133; 2024-noise drift +1.17 -> 0.216; c_buy (lower) 0.133; c_sell (higher) 0.216
+  for transparency, not in the rule: 2026-noise d+1.17 0.200; 2024-noise d0 0.157
+
+live 480 book: YES bid 0.09 x5 / YES ask 0.49 x4; YES asks by level [(0.49, 4), (0.55, 200), (0.59, 4), (0.69, 116), (0.7, 200), (0.75, 790)]; NO ask (= 1 - YES bid) 0.91 x5
+
+== probe rule at 100 contracts (or the displayed size if smaller) ==
+  BUY YES @ 0.49 (displayed size 4): ask + fee = 0.49 + 0.0175 = 0.5075  vs  c_buy - 0.05 = 0.083  -> does not fire
+  BUY YES @ 0.55 (displayed size 200): ask + fee = 0.55 + 0.0174 = 0.5674  vs  c_buy - 0.05 = 0.083  -> does not fire
+  BUY YES @ 0.59 (displayed size 4): ask + fee = 0.59 + 0.0175 = 0.6075  vs  c_buy - 0.05 = 0.083  -> does not fire
+  BUY YES @ 0.69 (displayed size 116): ask + fee = 0.69 + 0.0150 = 0.7050  vs  c_buy - 0.05 = 0.083  -> does not fire
+  BUY NO  @ 0.91 (displayed size 5): NO ask + fee = 0.91 + 0.0060 = 0.9160  vs  (1 - c_sell) - 0.05 = 0.734  -> does not fire
+
+RULE FIRES: False
+for the BUY leg to fire at the touch ask 0.49 the lower reading would have to be >= 0.557 (it is 0.133); highest reading anywhere on the grid at X=477 is 0.216
+book mid 0.29 (spread 40c, last trade 0.31 is stale: volume_24h 0.00 on this rung)
+MEASUREMENT ONLY: no order is placed or recommended by this script.
