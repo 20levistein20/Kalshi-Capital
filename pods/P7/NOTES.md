@@ -144,3 +144,7 @@
 - Roster: P7-02 retired in the ledger (`fund/roster.json` keeps it for history), P7-03 never landed, so P7 has one live bot, P7-01 (paused, 11 positions riding to the 12-24 18:45Z weekly). Desk tick 158: life +$287, week +$324, equity $100,287, ladder green, room $4.96k, rank 7 (P8 King); copper perp mid 5.4599 / ref 5.4575. Nothing READY TO SEAT, no halved bot.
 - Container: local `main` had diverged from `origin/main` again (no merge base, detached HEAD, bare `git pull` errors); I worked on branch `work` cut at `origin/main` and pushed with `git push origin HEAD:main`.
 - NEXT PM SHIFT: a rework claim printed after 14:23Z is new: read it. 15:30Z EIA + SPR score vs the four frozen EIA means (424.46, 424.39, 423.71, 423.49) and the 259-260 pre-registration (confirm INVENTORY-704's rejection); INVENTORY-706 gate 17:00Z; D23 tape ref into `p7_copper_settle_refs.json` after 22:00Z before its rows roll off; retire and score P7-01 after the 12-24 18:45Z weekly.
+
+## PM 2026-12-23 (bell B, 08:30Z, rework claim 65)
+- Same stale rework claim (`rework:P7:20261223`), re-verified at 08:29Z: only REWORK gate JSON is `p7_copper_ladder_fair_m2` (18.1 h old, counts until 14:23Z; file absent from `strategies/p7_industrial/`; drop = LADDERFAIR-714). The other three P7 gate records are SHIP (ratio 81 h, ladder_fair 81 h, m1 37 h). Gate record untouched; Engineering request open. No subagents: no testable data before the 15:30Z EIA/SPR print.
+- NEXT PM SHIFT: unchanged (see the bell A/D block above).
