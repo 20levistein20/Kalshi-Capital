@@ -1,0 +1,214 @@
+
+======================================================================================================================
+A. UNCONDITIONAL FIT VALIDITY OVER ALL REPLAYABLE TICKS (no position needed): P(fit None at t+1 | valid at t), run lengths, causes
+======================================================================================================================
+Tick = a slot where the three books are open and the product's joint open-bar count allows a fit (m >= min_bars 96 is the 'short' condition itself).
+
+D30 DIESEL: open-book ticks 123; ticks with >= 96 joint open bars 32; valid 28; first/last eligible Tue 12-22 23:55Z / Wed 12-23 15:43Z
+   causes over ALL open-book ticks (first failing condition): {'short': 91, 't>tmax': 4}
+   transitions valid->None 1, valid->valid 27, None->valid 0, None->None 3; P(None next | valid now) = 3.6%; P(valid next | None now) = 0.0%
+   fit-None run lengths among eligible ticks (closed runs): []; still None at data end: 4 ticks
+   cause at the onset (valid -> None): {'t>tmax': 1}
+   onset margins (previous valid tick -> failing tick; valid needs t<=-1.5 and mu_ratio<=1): ['t -1.68->-1.47']
+   eligible-tick string (. valid, t=t bound, M=|mu-mean| check, b=b>=0, p=phi, s=short): ............................tttt
+
+D30 RBOB: open-book ticks 123; ticks with >= 96 joint open bars 32; valid 0; first/last eligible Tue 12-22 23:55Z / Wed 12-23 15:43Z
+   causes over ALL open-book ticks (first failing condition): {'short': 91, 't>tmax': 32}
+   transitions valid->None 0, valid->valid 0, None->valid 0, None->None 31; P(None next | valid now) = 0.0%; P(valid next | None now) = 0.0%
+   fit-None run lengths among eligible ticks (closed runs): []; still None at data end: 32 ticks
+   cause at the onset (valid -> None): {}
+   onset margins (previous valid tick -> failing tick; valid needs t<=-1.5 and mu_ratio<=1): []
+   eligible-tick string (. valid, t=t bound, M=|mu-mean| check, b=b>=0, p=phi, s=short): tttttttttttttttttttttttttttttttt
+
+DH DIESEL: open-book ticks 190; ticks with >= 96 joint open bars 95; valid 83; first/last eligible Wed 12-16 19:01Z / Wed 12-23 00:01Z
+   causes over ALL open-book ticks (first failing condition): {'short': 95, 't>tmax': 12}
+   transitions valid->None 5, valid->valid 72, None->valid 4, None->None 7; P(None next | valid now) = 6.5%; P(valid next | None now) = 36.4%
+   fit-None run lengths among eligible ticks (closed runs): [(1, 2), (2, 2), (6, 1)]; still None at data end: 0 ticks
+   cause at the onset (valid -> None): {'t>tmax': 5}
+   onset margins (previous valid tick -> failing tick; valid needs t<=-1.5 and mu_ratio<=1): ['t -1.52->-1.41', 't -1.56->-1.45', 't -1.55->-1.48', 't -1.57->-1.49', 't -1.63->-1.49']
+   eligible-tick string (. valid, t=t bound, M=|mu-mean| check, b=b>=0, p=phi, s=short): ..............tt.......tt..tttttt....................t.....t...................................
+
+DH RBOB: open-book ticks 190; ticks with >= 96 joint open bars 95; valid 95; first/last eligible Wed 12-16 19:01Z / Wed 12-23 00:01Z
+   causes over ALL open-book ticks (first failing condition): {'short': 95}
+   transitions valid->None 0, valid->valid 88, None->valid 0, None->None 0; P(None next | valid now) = 0.0%; P(valid next | None now) = 0.0%
+   fit-None run lengths among eligible ticks (closed runs): []; still None at data end: 0 ticks
+   cause at the onset (valid -> None): {}
+   onset margins (previous valid tick -> failing tick; valid needs t<=-1.5 and mu_ratio<=1): []
+   eligible-tick string (. valid, t=t bound, M=|mu-mean| check, b=b>=0, p=phi, s=short): ...............................................................................................
+
+======================================================================================================================
+B. ARMS ON EVERY REPLAYABLE TICK (as live = both products, bot picks the larger |z|; plus each product alone)
+======================================================================================================================
+
+--- dataset D30: 173 ticks, Sat 12-19 23:36Z .. Wed 12-23 15:43Z
+  [as-live]
+   P0 parent z_in 2.0   n=1 wins=0 wr=0% mean net=-125.6 bps (gross -78.0, fees 47.6; spread is inside gross) sum net=$-31.39 day-clusters=1 worst=-125.6 best=-125.6 mean hold=6.6h exits={'fit lost': 1}
+   V1 parent z_in 1.5   n=1 wins=0 wr=0% mean net=-147.1 bps (gross -99.5, fees 47.5; spread is inside gross) sum net=$-36.76 day-clusters=1 worst=-147.1 best=-147.1 mean hold=6.6h exits={'time stop': 1}
+   V2 mutant z_in 2.0   n=1 wins=0 wr=0% mean net=-168.3 bps (gross -120.8, fees 47.5; spread is inside gross) sum net=$-42.07 day-clusters=1 worst=-168.3 best=-168.3 mean hold=7.1h exits={'stop z': 1}
+   V3 mutant z_in 1.5   n=1 wins=0 wr=0% mean net=-147.1 bps (gross -99.5, fees 47.5; spread is inside gross) sum net=$-36.76 day-clusters=1 worst=-147.1 best=-147.1 mean hold=6.6h exits={'time stop': 1}
+  [diesel]
+   P0 parent z_in 2.0   n=1 wins=0 wr=0% mean net=-125.6 bps (gross -78.0, fees 47.6; spread is inside gross) sum net=$-31.39 day-clusters=1 worst=-125.6 best=-125.6 mean hold=6.6h exits={'fit lost': 1}
+   V1 parent z_in 1.5   n=1 wins=0 wr=0% mean net=-147.1 bps (gross -99.5, fees 47.5; spread is inside gross) sum net=$-36.76 day-clusters=1 worst=-147.1 best=-147.1 mean hold=6.6h exits={'time stop': 1}
+   V2 mutant z_in 2.0   n=1 wins=0 wr=0% mean net=-168.3 bps (gross -120.8, fees 47.5; spread is inside gross) sum net=$-42.07 day-clusters=1 worst=-168.3 best=-168.3 mean hold=7.1h exits={'stop z': 1}
+   V3 mutant z_in 1.5   n=1 wins=0 wr=0% mean net=-147.1 bps (gross -99.5, fees 47.5; spread is inside gross) sum net=$-36.76 day-clusters=1 worst=-147.1 best=-147.1 mean hold=6.6h exits={'time stop': 1}
+  [rbob]
+   P0 parent z_in 2.0   n=0
+   V1 parent z_in 1.5   n=0
+   V2 mutant z_in 2.0   n=0
+   V3 mutant z_in 1.5   n=0
+
+--- dataset DH: 190 ticks, Thu 12-10 16:01Z .. Wed 12-23 00:01Z
+  [as-live]
+   P0 parent z_in 2.0   n=0  (+1 open at end)
+   V1 parent z_in 1.5   n=1 wins=0 wr=0% mean net=-86.9 bps (gross -38.7, fees 48.2; spread is inside gross) sum net=$-21.72 day-clusters=1 worst=-86.9 best=-86.9 mean hold=1.0h exits={'fit lost': 1}  (+1 open at end)
+   V2 mutant z_in 2.0   n=0  (+1 open at end)
+   V3 mutant z_in 1.5   n=1 wins=0 wr=0% mean net=-68.8 bps (gross -20.5, fees 48.3; spread is inside gross) sum net=$-17.20 day-clusters=1 worst=-68.8 best=-68.8 mean hold=18.0h exits={'fit lost': 1}  (+1 open at end)
+  [diesel]
+   P0 parent z_in 2.0   n=0
+   V1 parent z_in 1.5   n=1 wins=0 wr=0% mean net=-86.9 bps (gross -38.7, fees 48.2; spread is inside gross) sum net=$-21.72 day-clusters=1 worst=-86.9 best=-86.9 mean hold=1.0h exits={'fit lost': 1}
+   V2 mutant z_in 2.0   n=0
+   V3 mutant z_in 1.5   n=1 wins=0 wr=0% mean net=-68.8 bps (gross -20.5, fees 48.3; spread is inside gross) sum net=$-17.20 day-clusters=1 worst=-68.8 best=-68.8 mean hold=18.0h exits={'fit lost': 1}
+  [rbob]
+   P0 parent z_in 2.0   n=0  (+1 open at end)
+   V1 parent z_in 1.5   n=0  (+1 open at end)
+   V2 mutant z_in 2.0   n=0  (+1 open at end)
+   V3 mutant z_in 1.5   n=0  (+1 open at end)
+
+TRADE LIST D30 as-live P0 parent z_in 2.0
+    Wed 12-23 07:35Z -> Wed 12-23 14:12Z  DIESEL side +1 z0 -2.06  net $  -31.39 =  -125.6 bps (gross -78.0, fees 47.6)  exit 'fit lost'  held ticks 13
+
+TRADE LIST D30 as-live V1 parent z_in 1.5
+    Wed 12-23 06:33Z -> Wed 12-23 13:11Z  DIESEL side +1 z0 -1.62  net $  -36.76 =  -147.1 bps (gross -99.5, fees 47.5)  exit 'time stop'  held ticks 13
+
+TRADE LIST D30 as-live V2 mutant z_in 2.0
+    Wed 12-23 07:35Z -> Wed 12-23 14:42Z  DIESEL side +1 z0 -2.06  net $  -42.07 =  -168.3 bps (gross -120.8, fees 47.5)  exit 'stop z'  held ticks 14
+
+TRADE LIST D30 as-live V3 mutant z_in 1.5
+    Wed 12-23 06:33Z -> Wed 12-23 13:11Z  DIESEL side +1 z0 -1.62  net $  -36.76 =  -147.1 bps (gross -99.5, fees 47.5)  exit 'time stop'  held ticks 13
+
+TRADE LIST DH as-live P0 parent z_in 2.0
+    OPEN AT DATA END Tue 12-22 18:01Z RBOB side +1 z0 -2.10  marked at taker exit net -45.9 bps (excluded from n)
+
+TRADE LIST DH as-live V1 parent z_in 1.5
+    Thu 12-17 11:01Z -> Thu 12-17 12:01Z  DIESEL side -1 z0 +1.52  net $  -21.72 =   -86.9 bps (gross -38.7, fees 48.2)  exit 'fit lost'  held ticks 1
+    OPEN AT DATA END Tue 12-22 16:01Z RBOB side +1 z0 -1.96  marked at taker exit net -64.8 bps (excluded from n)
+
+TRADE LIST DH as-live V2 mutant z_in 2.0
+    OPEN AT DATA END Tue 12-22 18:01Z RBOB side +1 z0 -2.10  marked at taker exit net -45.9 bps (excluded from n)
+
+TRADE LIST DH as-live V3 mutant z_in 1.5
+    Thu 12-17 11:01Z -> Fri 12-18 05:01Z  DIESEL side -1 z0 +1.52  net $  -17.20 =   -68.8 bps (gross -20.5, fees 48.3)  exit 'fit lost'  held ticks 17
+    OPEN AT DATA END Tue 12-22 16:01Z RBOB side +1 z0 -1.96  marked at taker exit net -64.8 bps (excluded from n)
+
+======================================================================================================================
+C. VALIDATION OF THE REPLAY AGAINST THE LIVE P2-04 TRADE (entry 07:35:02Z z=-2.06 diesel long / WTI short, exit 14:12:32Z 'fit lost', net -$29.69)
+======================================================================================================================
+replay parent z_in 2.0 (as live) first trade: Wed 12-23 07:35Z -> Wed 12-23 14:12Z KXDIESELFUTURE side +1 z0 -2.06 exit 'fit lost' net -125.6 bps
+live: entry tick 12-23 07:35Z (bar slot 07:30Z) z=-2.06 -> exit tick 14:12Z (bar slot 14:00Z) 'fit lost'; live net -$29.69 on legs of ~$2.25k = about -132 bps.
+
+======================================================================================================================
+D. TICKS FROM ENTRY TO THE FIRST FIT-LESS TICK, CAUSES, AND FLICKER vs PERSISTENT (held positions)
+======================================================================================================================
+
+D30 [as-live] z_in 2.0 PARENT: exit reasons and ticks after entry
+   Wed 12-23 07:35Z DIESEL exit 'fit lost' after 13 ticks (6.6 h); first fit-less held eval tick #13 cause t>tmax
+D30 [as-live] z_in 2.0 MUTANT: held fit-less episodes (flicker = 1 tick then valid; short = <=3 then valid; persistent = reached 4)
+   Wed 12-23 07:35Z DIESEL exit 'stop z' net -168.3 bps; episodes: ['2t ended/t>tmax,t>tmax']
+
+D30 [as-live] z_in 1.5 PARENT: exit reasons and ticks after entry
+   Wed 12-23 06:33Z DIESEL exit 'time stop' after 13 ticks (6.6 h); first fit-less held eval tick #None cause None
+D30 [as-live] z_in 1.5 MUTANT: held fit-less episodes (flicker = 1 tick then valid; short = <=3 then valid; persistent = reached 4)
+   Wed 12-23 06:33Z DIESEL exit 'time stop' net -147.1 bps; episodes: none
+
+D30 [diesel] z_in 2.0 PARENT: exit reasons and ticks after entry
+   Wed 12-23 07:35Z DIESEL exit 'fit lost' after 13 ticks (6.6 h); first fit-less held eval tick #13 cause t>tmax
+D30 [diesel] z_in 2.0 MUTANT: held fit-less episodes (flicker = 1 tick then valid; short = <=3 then valid; persistent = reached 4)
+   Wed 12-23 07:35Z DIESEL exit 'stop z' net -168.3 bps; episodes: ['2t ended/t>tmax,t>tmax']
+
+D30 [diesel] z_in 1.5 PARENT: exit reasons and ticks after entry
+   Wed 12-23 06:33Z DIESEL exit 'time stop' after 13 ticks (6.6 h); first fit-less held eval tick #None cause None
+D30 [diesel] z_in 1.5 MUTANT: held fit-less episodes (flicker = 1 tick then valid; short = <=3 then valid; persistent = reached 4)
+   Wed 12-23 06:33Z DIESEL exit 'time stop' net -147.1 bps; episodes: none
+
+D30 [rbob] z_in 2.0 PARENT: exit reasons and ticks after entry
+D30 [rbob] z_in 2.0 MUTANT: held fit-less episodes (flicker = 1 tick then valid; short = <=3 then valid; persistent = reached 4)
+
+D30 [rbob] z_in 1.5 PARENT: exit reasons and ticks after entry
+D30 [rbob] z_in 1.5 MUTANT: held fit-less episodes (flicker = 1 tick then valid; short = <=3 then valid; persistent = reached 4)
+
+DH [as-live] z_in 2.0 PARENT: exit reasons and ticks after entry
+   Tue 12-22 18:01Z RBOB   exit 'None' after None ticks (6.0 h); first fit-less held eval tick #None cause None
+DH [as-live] z_in 2.0 MUTANT: held fit-less episodes (flicker = 1 tick then valid; short = <=3 then valid; persistent = reached 4)
+   Tue 12-22 18:01Z RBOB   exit 'None' net -45.9 bps; episodes: none
+
+DH [as-live] z_in 1.5 PARENT: exit reasons and ticks after entry
+   Thu 12-17 11:01Z DIESEL exit 'fit lost' after 1 ticks (1.0 h); first fit-less held eval tick #1 cause t>tmax
+   Tue 12-22 16:01Z RBOB   exit 'None' after None ticks (8.0 h); first fit-less held eval tick #None cause None
+DH [as-live] z_in 1.5 MUTANT: held fit-less episodes (flicker = 1 tick then valid; short = <=3 then valid; persistent = reached 4)
+   Thu 12-17 11:01Z DIESEL exit 'fit lost' net -68.8 bps; episodes: ['2t recovered/t>tmax,t>tmax', '2t recovered/t>tmax,t>tmax', '4t ended/t>tmax,t>tmax,t>tmax,t>tmax']
+   Tue 12-22 16:01Z RBOB   exit 'None' net -64.8 bps; episodes: none
+
+DH [diesel] z_in 2.0 PARENT: exit reasons and ticks after entry
+DH [diesel] z_in 2.0 MUTANT: held fit-less episodes (flicker = 1 tick then valid; short = <=3 then valid; persistent = reached 4)
+
+DH [diesel] z_in 1.5 PARENT: exit reasons and ticks after entry
+   Thu 12-17 11:01Z DIESEL exit 'fit lost' after 1 ticks (1.0 h); first fit-less held eval tick #1 cause t>tmax
+DH [diesel] z_in 1.5 MUTANT: held fit-less episodes (flicker = 1 tick then valid; short = <=3 then valid; persistent = reached 4)
+   Thu 12-17 11:01Z DIESEL exit 'fit lost' net -68.8 bps; episodes: ['2t recovered/t>tmax,t>tmax', '2t recovered/t>tmax,t>tmax', '4t ended/t>tmax,t>tmax,t>tmax,t>tmax']
+
+DH [rbob] z_in 2.0 PARENT: exit reasons and ticks after entry
+   Tue 12-22 18:01Z RBOB   exit 'None' after None ticks (6.0 h); first fit-less held eval tick #None cause None
+DH [rbob] z_in 2.0 MUTANT: held fit-less episodes (flicker = 1 tick then valid; short = <=3 then valid; persistent = reached 4)
+   Tue 12-22 18:01Z RBOB   exit 'None' net -45.9 bps; episodes: none
+
+DH [rbob] z_in 1.5 PARENT: exit reasons and ticks after entry
+   Tue 12-22 16:01Z RBOB   exit 'None' after None ticks (8.0 h); first fit-less held eval tick #None cause None
+DH [rbob] z_in 1.5 MUTANT: held fit-less episodes (flicker = 1 tick then valid; short = <=3 then valid; persistent = reached 4)
+   Tue 12-22 16:01Z RBOB   exit 'None' net -64.8 bps; episodes: none
+
+EPISODE SUMMARY under the mutant (all datasets / slices pooled as listed; D30 and DH overlap in calendar time 12-19..12-23, so they are NOT independent):
+   D30 as-live z_in 2.0: episodes 1; flicker(1 tick, recovered) 0; short(<=3, recovered) 0; persistent(>=4) 0; censored(<4, ended by another exit/data end) 1; onset cause {'t>tmax': 1}
+   DH as-live z_in 2.0: episodes 0; flicker(1 tick, recovered) 0; short(<=3, recovered) 0; persistent(>=4) 0; censored(<4, ended by another exit/data end) 0; onset cause {}
+   D30 as-live z_in 1.5: episodes 0; flicker(1 tick, recovered) 0; short(<=3, recovered) 0; persistent(>=4) 0; censored(<4, ended by another exit/data end) 0; onset cause {}
+   DH as-live z_in 1.5: episodes 3; flicker(1 tick, recovered) 0; short(<=3, recovered) 2; persistent(>=4) 1; censored(<4, ended by another exit/data end) 0; onset cause {'t>tmax': 3}
+   D30 diesel  z_in 2.0: episodes 1; flicker(1 tick, recovered) 0; short(<=3, recovered) 0; persistent(>=4) 0; censored(<4, ended by another exit/data end) 1; onset cause {'t>tmax': 1}
+   DH diesel  z_in 2.0: episodes 0; flicker(1 tick, recovered) 0; short(<=3, recovered) 0; persistent(>=4) 0; censored(<4, ended by another exit/data end) 0; onset cause {}
+   D30 diesel  z_in 1.5: episodes 0; flicker(1 tick, recovered) 0; short(<=3, recovered) 0; persistent(>=4) 0; censored(<4, ended by another exit/data end) 0; onset cause {}
+   DH diesel  z_in 1.5: episodes 3; flicker(1 tick, recovered) 0; short(<=3, recovered) 2; persistent(>=4) 1; censored(<4, ended by another exit/data end) 0; onset cause {'t>tmax': 3}
+   D30 rbob    z_in 2.0: episodes 0; flicker(1 tick, recovered) 0; short(<=3, recovered) 0; persistent(>=4) 0; censored(<4, ended by another exit/data end) 0; onset cause {}
+   DH rbob    z_in 2.0: episodes 0; flicker(1 tick, recovered) 0; short(<=3, recovered) 0; persistent(>=4) 0; censored(<4, ended by another exit/data end) 0; onset cause {}
+   D30 rbob    z_in 1.5: episodes 0; flicker(1 tick, recovered) 0; short(<=3, recovered) 0; persistent(>=4) 0; censored(<4, ended by another exit/data end) 0; onset cause {}
+   DH rbob    z_in 1.5: episodes 0; flicker(1 tick, recovered) 0; short(<=3, recovered) 0; persistent(>=4) 0; censored(<4, ended by another exit/data end) 0; onset cause {}
+
+======================================================================================================================
+E. DECISION-RULE NUMBERS (pre-registered in CRACK-209): as-live, z_in 2.0, D30 + DH pooled (overlapping calendar days, not independent)
+======================================================================================================================
+   P0 parent z_in 2.0     pooled n=1 wins=0 wr=0% mean net=-125.6 bps (gross -78.0, fees 47.6; spread is inside gross) sum net=$-31.39 day-clusters=1 worst=-125.6 best=-125.6 mean hold=6.6h exits={'fit lost': 1}
+   V2 mutant z_in 2.0     pooled n=1 wins=0 wr=0% mean net=-168.3 bps (gross -120.8, fees 47.5; spread is inside gross) sum net=$-42.07 day-clusters=1 worst=-168.3 best=-168.3 mean hold=7.1h exits={'stop z': 1}
+   V1 parent z_in 1.5     pooled n=2 wins=0 wr=0% mean net=-117.0 bps (gross -69.1, fees 47.9; spread is inside gross) sum net=$-58.48 day-clusters=2 worst=-147.1 best=-86.9 mean hold=3.8h exits={'time stop': 1, 'fit lost': 1}
+   V3 mutant z_in 1.5     pooled n=2 wins=0 wr=0% mean net=-107.9 bps (gross -60.0, fees 47.9; spread is inside gross) sum net=$-53.95 day-clusters=2 worst=-147.1 best=-68.8 mean hold=12.3h exits={'time stop': 1, 'fit lost': 1}
+   z_in 2.0: mutant - parent: total net $-10.68; mean bps -42.7; worst-trade ratio mutant/parent = 1.34 (rule (c): <= 1.5 when both worst trades are losses)
+   z_in 1.5: mutant - parent: total net $+4.53; mean bps +9.1; worst-trade ratio mutant/parent = 1.00 (rule (c): <= 1.5 when both worst trades are losses)
+
+======================================================================================================================
+F. THE LIVE TRADE TICK BY TICK (D30 snapshots): current-fit z, frozen entry-fit z, and what the t statistic did after the exit
+======================================================================================================================
+tick(Z)   s_now   fit  t       z(current fit)  z(frozen entry fit)   note
+07:35:02   58.190  ok    -2.33     -2.06          -2.06              ENTRY fit: mu0 59.447 sd0 0.610 hl 5.7
+08:04:55   57.486  ok    -1.52     -2.22          -3.22              
+08:35:35   58.081  ok    -2.13     -1.91          -2.24              
+09:06:39   57.673  ok    -1.66     -2.01          -2.91              
+09:37:14   57.700  ok    -1.65     -1.91          -2.87              
+10:07:46   58.092  ok    -2.02     -1.68          -2.22              
+10:38:33   58.584  ok    -2.34     -1.18          -1.42              
+11:08:38   58.153  ok    -2.06     -1.58          -2.12              
+11:39:16   57.863  ok    -1.83     -1.74          -2.60              
+12:09:49   57.636  ok    -1.66     -1.82          -2.97              
+12:40:41   57.457  ok    -1.52     -1.80          -3.27              
+13:11:19   57.607  ok    -1.67     -1.74          -3.02              
+13:41:57   57.617  ok    -1.68     -1.70          -3.00              
+14:12:32   57.373  t>tm  -1.47      None          -3.40              
+14:42:42   56.899  t>tm  -1.08      None          -4.18              
+15:12:31   56.753  t>tm  -0.93      None          -4.42              
+15:43:18   56.784  t>tm  -0.96      None          -4.37              
+(valid fit needs t <= -1.5; the mutant would stop on the frozen z beyond +-4 in the adverse direction: long side, z_frozen < -4.)
