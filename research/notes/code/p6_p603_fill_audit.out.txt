@@ -1,0 +1,238 @@
+# p6_p603_fill_audit output (every number below is printed by this script)
+
+Inputs: 178 frames 12-19 23:36 to 12-23 18:17 UTC; 4 P6-03 fill rows; hourly candles 715 rows, last end-label 12-23 00:00 UTC; perp tape 12-22 18:23 to 12-23 18:21 UTC; account `n_fills` 4, `real` -0.40, `fees` 9.10.
+
+## 1. The fills (raw ledger rows; exit rows with one `ts` are ONE order walked across book levels)
+
+| fill ts | inst | side | qty | px | fee $ | tag | logged fair | logged edge | frame at/before | close |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 12-22 09:02:22 | KXGOLDD-26DEC2217-T3600:N | buy | 262 | 0.44 | 4.52 | rung cheap N | 0.4679 | 0.0921 | 09:02:22 (dt 0.000s) | 12-22 22:00Z |
+| 12-22 14:42:04 | KXGOLDD-26DEC2217-T3600:N | sell | 20 | 0.49 | 0.35 | edge gone | - | - | 14:42:04 (dt 0.000s) | 12-22 22:00Z |
+| 12-22 14:42:04 | KXGOLDD-26DEC2217-T3600:N | sell | 44 | 0.48 | 0.77 | edge gone | - | - | 14:42:04 (dt 0.000s) | 12-22 22:00Z |
+| 12-22 14:42:04 | KXGOLDD-26DEC2217-T3600:N | sell | 198 | 0.47 | 3.46 | edge gone | - | - | 14:42:04 (dt 0.000s) | 12-22 22:00Z |
+
+Fee check: Kalshi fee `ceil(0.07*qty*p*(1-p))` per fill row reproduces the recorded fee on 4 of 4 rows (rounded up on the whole fill row, so the per-contract fee depends on the lot).
+
+Ledger P&L re-added: buys $115.28 + fee $4.52, sells $123.98 - fee $4.58 => net realised -0.40 (account `real` -0.40, `fees` 9.10).
+
+Logged-fair convention: for the NO buy, 1 - logged fair - px = 0.0921 equals the logged edge 0.0921, so the logged `fair` 0.4679 is the **YES** fair p0 (the bot passes fair=p0 for both sides) and the NO fair is 0.5321. The fee is NOT in the logged edge.
+
+## 2. Re-price every fill at two independent vols (LESSONS rule 1)
+
+Vol (a) = trailing 7-day trading-hour realised vol of hourly perp candles whose END label is <= the fill time (no later candle). Vol (b) = ladder-implied vol from the same-close frame at/before the fill (rungs: two-sided, spread <= 5c, mid in [.03,.97]): **VI** vol-only fit with the level fixed at ref, **VI-loo** the same excluding the traded rung, **VJ-loo** free level AND vol excluding the traded rung (then the traded rung is priced at the fitted level: the rung against its neighbours). `bot vol` is inverted from the logged fair at the frame's ref and trading hours to close (the bot's own input, not a logged field). Edge = fair(side) - px - fee/ct for a buy (px is the ask, so the half-spread is already inside px; `edge vs mid` shows it separately); for an exit edge = px - fee/ct - fair(side) (> 0 = sold above fair).
+
+### 12-22 09:02:22 BUY N 262 @ 0.4400 on KXGOLDD-26DEC2217-T3600 (frame 09:02:22, dt 0.000s)
+
+- Level the bot used: perp **ref $3597.90** (mid $3599.35, mid - ref $1.45); strike $3600; hours to close on the trading clock **12.961** (wall clock 12.961). Logged YES fair 0.4679 (source: fill row).
+- **Vol the bot used (inverted from its logged fair): 0.1977**. Replica of its vol input from the repo's candles/bars (depends on the unknown cache refresh time; a consistency check, not a fact): candles to 00:00 same day + bars: rv 0.246 -> blend 0.198; candles to 00:00 day before + bars: rv 0.243 -> blend 0.197; all candles ended by fill + bars: rv 0.241 -> blend 0.196.
+- Vol (a), 7-day trading-hour realised as known at the fill: **0.242** (n=117 hourly returns, last candle ended 0.04 h before the fill). Vol (b): **VI 0.252**, **VI-loo 0.251**, VJ-loo level $3603.86 (ref +5.96) vol 0.250 (rmse 0.93c).
+- Perp context (hourly candles, perp trade price; the 24 h tape no longer holds this minute): perp candle ending 09:00 closed $3602.80; the next candle (to 10:00) opened $3602.60, range $3588.40-$3606.20; ref/mid at the fill $3597.90/$3599.35.
+- Rungs in the frame fit (F1): 14 (3540@0.955, 3550@0.935, 3560@0.895, 3570@0.835, 3580@0.765, 3590@0.675, 3600@0.565, 3610@0.415, 3620@0.315, 3630@0.225, 3640@0.140, 3650@0.085, 3660@0.055, 3670@0.035)
+
+| fair source | vol | level $ | YES fair | fair(N) | edge vs frame mid c | half-spread c | fee/ct c | edge before fee c | net edge c | clears fee+half-spread |
+|---|---|---|---|---|---|---|---|---|---|---|
+| bot (logged fair) | 0.198 | 3597.90 | 0.4679 | 0.5321 | 9.7 | 0.5 | 1.73 | 9.2 | 7.5 | YES |
+| (a) 7d realised | 0.242 | 3597.90 | 0.4731 | 0.5269 | 9.2 | 0.5 | 1.73 | 8.7 | 7.0 | YES |
+| (a) 7d realised, level = perp mid | 0.242 | 3599.35 | 0.4904 | 0.5096 | 7.5 | 0.5 | 1.73 | 7.0 | 5.2 | YES |
+| (b) VI (fit incl. rung) | 0.252 | 3597.90 | 0.4740 | 0.5260 | 9.1 | 0.5 | 1.73 | 8.6 | 6.9 | YES |
+| (b) VI-loo | 0.251 | 3597.90 | 0.4739 | 0.5261 | 9.1 | 0.5 | 1.73 | 8.6 | 6.9 | YES |
+| (b) VJ-loo, level = fitted L | 0.250 | 3603.86 | 0.5424 | 0.4576 | 2.3 | 0.5 | 1.73 | 1.8 | 0.0 | YES |
+
+Bot's own screen reproduced (ask 0.44, 100-lot cost 0.4573): band-worst fair 0.5255 -> band edge 6.8 c vs edge_min 5.0 c.
+**Clears fee + half-spread at BOTH independent vols (a) and (b), level = ref? YES.** (Frame N ask 0.44 vs paid 0.4400.) Note the edge is almost vol-independent when the strike is near the level: it is a level gap, see the `level = perp mid` and VJ-loo rows.
+
+### 12-22 14:42:04 SELL N 262 @ 0.4732 on KXGOLDD-26DEC2217-T3600 (frame 14:42:04, dt 0.000s)
+
+- Level the bot used: perp **ref $3603.10** (mid $3603.45, mid - ref $0.35); strike $3600; hours to close on the trading clock **7.299** (wall clock 7.299). Logged YES fair 0.5585 (source: data/accounts/P6-03.json subj fair (stamped 14:42:04)).
+- **Vol the bot used (inverted from its logged fair): 0.1987**. Replica of its vol input from the repo's candles/bars (depends on the unknown cache refresh time; a consistency check, not a fact): candles to 00:00 same day + bars: rv 0.248 -> blend 0.199; candles to 00:00 day before + bars: rv 0.245 -> blend 0.197; all candles ended by fill + bars: rv 0.248 -> blend 0.199.
+- Vol (a), 7-day trading-hour realised as known at the fill: **0.239** (n=117 hourly returns, last candle ended 0.70 h before the fill). Vol (b): **VI 0.260**, **VI-loo 0.257**, VJ-loo level $3598.09 (ref -5.01) vol 0.260 (rmse 1.14c).
+- Perp context (hourly candles, perp trade price; the 24 h tape no longer holds this minute): perp candle ending 14:00 closed $3586.60; the next candle (to 15:00) opened $3586.60, range $3584.90-$3622.60; ref/mid at the fill $3603.10/$3603.45.
+- Rungs in the frame fit (F1): 11 (3550@0.950, 3560@0.915, 3570@0.845, 3580@0.765, 3590@0.635, 3600@0.465, 3610@0.315, 3620@0.195, 3630@0.115, 3640@0.060, 3650@0.035)
+
+| fair source | vol | level $ | YES fair | fair(N) | edge vs frame mid c | half-spread c | fee/ct c | edge before fee c | net edge c | exit vs fair |
+|---|---|---|---|---|---|---|---|---|---|---|
+| bot (logged fair) | 0.199 | 3603.10 | 0.5585 | 0.4415 | - | - | 1.75 | 3.2 | 1.4 | sold above fair |
+| (a) 7d realised | 0.239 | 3603.10 | 0.5483 | 0.4517 | - | - | 1.75 | 2.1 | 0.4 | sold above fair |
+| (a) 7d realised, level = perp mid | 0.239 | 3603.45 | 0.5538 | 0.4462 | - | - | 1.75 | 2.7 | 1.0 | sold above fair |
+| (b) VI (fit incl. rung) | 0.260 | 3603.10 | 0.5441 | 0.4559 | - | - | 1.75 | 1.7 | -0.0 | sold below fair |
+| (b) VI-loo | 0.257 | 3603.10 | 0.5446 | 0.4554 | - | - | 1.75 | 1.8 | 0.0 | sold above fair |
+| (b) VJ-loo, level = fitted L | 0.260 | 3598.09 | 0.4704 | 0.5296 | - | - | 1.75 | -5.6 | -7.4 | sold below fair |
+
+Execution-book check: exit levels 20@0.49, 44@0.48, 198@0.47; the frame's `N` bid/ask are 0.53/0.54. A frame's quotes are fetched over the 1-2 minutes after its ts and the ladder was moving; the fill prices are what the ledger paid, so for the exit the frame half-spread (0.5 c) is not used.
+
+## 3. Settlement, hold-to-settlement P&L, mark-outs
+
+Settled KXGOLDD results used (ledger first, then EXTERNAL):
+
+| market | result (1=YES) | source |
+|---|---|---|
+| KXGOLDD-26DEC2117-T3608 | 1 | ledger data/meta/settled.json |
+| KXGOLDD-26DEC2117-T3618 | 1 | ledger data/meta/settled.json |
+| KXGOLDD-26DEC2117-T3628 | 0 | EXTERNAL public get_market, status finalized, result no, fetched 2026-12-23T18:37:12Z |
+| KXGOLDD-26DEC2217-T3590 | 1 | EXTERNAL public get_market, status finalized, result yes, fetched 2026-12-23T18:30:25Z |
+| KXGOLDD-26DEC2217-T3600 | 0 | EXTERNAL public get_market, status finalized, result no, fetched 2026-12-23T18:30:22Z |
+
+Event KXGOLDD-26DEC2217 (close 12-22 22:00Z): highest settled-YES strike lo = 3590, lowest settled-NO strike hi = 3600 => **3590 < S* <= 3600** (width $10). Ledger settled.json holds a rung of this event: NO.
+
+**Hold to settlement vs the bot's actual exit** (fees as in the ledger; the NO leg wins iff S* <= strike):
+
+| rung | side | qty | buy px | outcome of the side held | qty sold early | avg exit px | actual net $ (ledger) | hold-to-settle net $ | hold - actual $ | hold c/ct | actual c/ct |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXGOLDD-26DEC2217-T3600 | N | 262 | 0.4400 | WON (YES result 0) | 262 | 0.4732 | -0.40 | 142.20 | 142.60 | 54.3 | -0.2 |
+
+Per exit piece (each book level is a separate fill row): selling q at px instead of holding to settlement changes P&L by q*(px - payout) - fee:
+
+| exit ts | side | qty | px | fee $ | payout/ct at settlement | exit minus hold $ |
+|---|---|---|---|---|---|---|
+| 14:42:04 | N | 20 | 0.49 | 0.35 | 1 | -10.55 |
+| 14:42:04 | N | 44 | 0.48 | 0.77 | 1 | -23.65 |
+| 14:42:04 | N | 198 | 0.47 | 3.46 | 1 | -108.40 |
+
+Caveats: one subject, one close, one coin-flip outcome (fair about 0.5): this settled result is not evidence of edge or of its absence (LESSONS: P8-01, P8-03). Holding would also have run the bid-marked HWM ladder (the P8-03 mechanism); the counterfactual ignores that.
+
+**Mark-outs** (recorded frame nearest to fill + 30 / + 60 min; mark = the traded side's bid, as the ledger marks; independent value = model fair(side) at that frame's ref with the 7-day vol known then; positive = good for the trade, i.e. for a buy value rose, for an exit value fell after the sale):
+
+| fill ts | side | horizon (frame) | ref $ then | side bid | side ask | model fair(side) then | fill px | mark-out vs bid c/ct | mark-out vs model fair c/ct | mark-out $ vs bid | decomposition (c, buy only; model = 7d vol, level ref, as known then) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 09:02:22 | buy | +30m (frame 09:32, +38s) | 3590.60 | 0.58 | 0.59 | 0.6146 | 0.4400 | 14.0 | 17.5 | 36.7 | mid +15.0 = model-fair move +8.8 + gap closure +6.2 |
+| 09:02:22 | buy | +60m (frame 10:04, +120s) | 3588.30 | 0.63 | 0.64 | 0.6429 | 0.4400 | 19.0 | 20.3 | 49.8 | mid +20.0 = model-fair move +11.6 + gap closure +8.4 |
+| 14:42:04 | sell | +30m (frame 15:13, +89s) | 3606.60 | 0.36 | 0.37 | 0.3928 | 0.4732 | 11.3 | 8.0 | 29.7 | n/a |
+| 14:42:04 | sell | +60m (frame 15:44, +128s) | 3608.00 | 0.39 | 0.40 | 0.3655 | 0.4732 | 8.3 | 10.8 | 21.8 | n/a |
+
+Staleness caveat: a frame's rung quotes are fetched after the frame ts and can lag the perp when gold moves; compare the `ref $ then` column with the ladder-implied level in section 4 before reading any mark-out against the bid as a value signal. At the exit the fills (NO 0.47-0.49 in sizes 20/44/198 = 50% of 40/88/396 displayed) priced off a fresher book than the frame's quote.
+
+## 4. Basis: ladder level and perp ref/mid against the settlement, by close
+
+Closes in the frames with at least one settled rung (ledger + external): **n = 2**: 12-21 22:00Z [3618 < S* <= 3628], 12-22 22:00Z [3590 < S* <= 3600]. Unsettled/future closes are not used.
+
+Level at the close (tape row at/before T if the 24 h tape still holds it, else the last frame before T; ref and mid, $; `excl` = distance of the level outside (lo, hi], + = S* above):
+
+| close | interval | level row | ref $ | mid $ | mid - ref $ | ref vs interval | mid vs interval |
+|---|---|---|---|---|---|---|---|
+| 12-21 22:00Z | (3618, 3628] | FRAME 21:47:11 (tape no longer holds this close) | 3618.00 | 3619.50 | 1.50 | OUTSIDE by 0.00 | inside |
+| 12-22 22:00Z | (3590, 3600] | tape 21:58:58 | 3599.50 | 3601.95 | 2.45 | inside | OUTSIDE by 1.95 |
+
+Perp ref and mid around the 12-22 close from the tape (fetch-time stamped):
+
+| tape ts | ref $ | mid $ | mid-ref $ | ref in (lo,hi] | mid in (lo,hi] |
+|---|---|---|---|---|---|
+| 21:50:58 | 3599.20 | 3601.45 | 2.25 | inside | outside |
+| 21:52:58 | 3598.60 | 3600.80 | 2.20 | inside | outside |
+| 21:54:58 | 3599.40 | 3601.65 | 2.25 | inside | outside |
+| 21:56:58 | 3599.50 | 3602.05 | 2.55 | inside | outside |
+| 21:58:58 | 3599.50 | 3601.95 | 2.45 | inside | outside |
+| 22:00:58 | 3599.40 | 3602.15 | 2.75 | inside | outside |
+| 22:02:58 | 3600.60 | 3602.40 | 1.80 | outside | outside |
+| 22:04:58 | 3600.50 | 3603.20 | 2.70 | outside | outside |
+
+Hourly perp candle with end-label at the close: open 3602.10 high 3602.70 low 3597.90 close 3601.60 (perp trade price; not the settlement feed).
+
+Ladder-implied level minus ref in the last 90 minutes of each settled close (zero-drift lognormal, V7 = 7-day trading-hour realised vol as known at the frame, free level fitted to the F1 rungs, as in the 12-22 basis note):
+
+| close | frame | min to close | rungs | V7 | ref $ | mid $ | implied L $ | L - ref $ | L - mid $ | fit rmse c | S* - L lower bound $ (0 = L inside) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 12-21 | 20:44:53 | 75.1 | 3 | 0.243 | 3617.80 | 3618.95 | 3616.84 | -0.96 | -2.11 | 10.73 | 1.16 |
+| 12-21 | 21:16:06 | 43.9 | 2 | 0.243 | 3619.40 | 3621.00 | 3620.55 | 1.15 | -0.45 | 12.60 | 0.00 |
+| 12-21 | 21:47:11 | 12.8 | 1 | 0.243 | 3618.00 | 3619.50 | 3615.73 | -2.27 | -3.77 | 0.00 | 2.27 |
+| 12-22 | 20:51:37 | 68.4 | 3 | 0.237 | 3598.30 | 3599.65 | 3599.05 | 0.75 | -0.60 | 7.39 | 0.00 |
+| 12-22 | 21:22:18 | 37.7 | 1 | 0.235 | 3599.90 | 3601.90 | 3598.83 | -1.07 | -3.07 | 0.00 | 0.00 |
+| 12-22 | 21:52:58 | 7.0 | 1 | 0.235 | 3598.60 | 3600.80 | 3597.61 | -0.99 | -3.19 | 0.00 | 0.00 |
+
+Per close (last 90 min), L - ref: 12-21: n=3 frames, mean -0.69, signs -+-; 12-22: n=3 frames, mean -0.43, signs +--. **n = 2 closes, 6 frames** (frames of one close are 30 min apart and share gold's drift, so the effective sample is closer to the number of closes).
+
+Whole-day path for the 12-22 close (every frame with >= 3 F1 rungs and >= 0.75 h left): where the ladder centred itself relative to the perp ref/mid.
+
+| frame | h to close | rungs | ref $ | mid $ | L(V7) - ref $ | L(V7) - mid $ | rmse c | L(joint) - ref $ | joint vol | V7 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 02:24 | 19.59 | 17 | 3617.20 | 3618.35 | 0.29 | -0.86 | 1.11 | 0.33 | 0.250 | 0.241 |
+| 02:55 | 19.07 | 16 | 3609.90 | 3610.90 | 1.34 | 0.34 | 0.82 | 1.33 | 0.240 | 0.241 |
+| 03:26 | 18.56 | 16 | 3623.30 | 3624.85 | 3.40 | 1.85 | 0.77 | 3.40 | 0.240 | 0.238 |
+| 03:56 | 18.05 | 17 | 3611.20 | 3613.10 | 0.77 | -1.13 | 0.83 | 0.76 | 0.240 | 0.238 |
+| 04:26 | 17.56 | 16 | 3601.70 | 3602.55 | 3.23 | 2.38 | 0.93 | 3.22 | 0.250 | 0.237 |
+| 04:57 | 17.04 | 15 | 3597.20 | 3598.55 | 1.33 | -0.02 | 1.44 | 1.32 | 0.250 | 0.237 |
+| 05:27 | 16.53 | 16 | 3605.00 | 3605.40 | 0.46 | 0.06 | 1.21 | 0.44 | 0.250 | 0.240 |
+| 05:58 | 16.02 | 16 | 3608.00 | 3609.00 | -1.40 | -2.40 | 1.27 | -1.41 | 0.250 | 0.240 |
+| 06:29 | 15.51 | 16 | 3599.40 | 3600.25 | 1.65 | 0.80 | 1.12 | 1.65 | 0.250 | 0.240 |
+| 06:59 | 15.00 | 16 | 3592.60 | 3593.20 | 2.15 | 1.55 | 1.48 | 2.14 | 0.260 | 0.240 |
+| 07:30 | 14.49 | 16 | 3598.10 | 3598.90 | -0.05 | -0.85 | 0.94 | -0.05 | 0.250 | 0.243 |
+| 08:02 | 13.97 | 16 | 3590.90 | 3592.20 | 1.34 | 0.04 | 1.16 | 1.35 | 0.250 | 0.242 |
+| 08:32 | 13.46 | 16 | 3594.70 | 3595.90 | 1.59 | 0.39 | 1.30 | 1.58 | 0.260 | 0.242 |
+| 09:02 | 12.96 | 14 | 3597.90 | 3599.35 | 6.28 | 4.83 | 1.06 | 6.27 | 0.250 | 0.242 |
+| 09:32 | 12.45 | 14 | 3590.60 | 3592.10 | 1.99 | 0.49 | 1.02 | 1.98 | 0.250 | 0.242 |
+| 10:04 | 11.93 | 13 | 3588.30 | 3589.50 | 1.67 | 0.47 | 1.35 | 1.68 | 0.240 | 0.244 |
+| 10:35 | 11.42 | 13 | 3590.10 | 3591.80 | -0.72 | -2.42 | 1.29 | -0.73 | 0.250 | 0.244 |
+| 11:05 | 10.90 | 13 | 3589.90 | 3591.35 | -0.36 | -1.81 | 1.46 | -0.38 | 0.260 | 0.244 |
+| 11:36 | 10.39 | 14 | 3589.90 | 3591.35 | 0.29 | -1.16 | 1.58 | 0.28 | 0.250 | 0.244 |
+| 12:07 | 9.88 | 14 | 3591.10 | 3592.30 | 1.10 | -0.10 | 1.56 | 1.09 | 0.260 | 0.244 |
+| 12:38 | 9.36 | 14 | 3583.10 | 3583.80 | 2.33 | 1.63 | 2.19 | 2.32 | 0.270 | 0.244 |
+| 13:08 | 8.85 | 14 | 3574.70 | 3575.60 | 0.02 | -0.88 | 2.38 | -0.01 | 0.280 | 0.247 |
+| 13:40 | 8.33 | 14 | 3579.50 | 3580.70 | 2.99 | 1.79 | 2.37 | 2.97 | 0.280 | 0.247 |
+| 14:11 | 7.81 | 13 | 3591.70 | 3592.65 | -1.20 | -2.15 | 2.61 | -1.21 | 0.280 | 0.239 |
+| 14:42 | 7.30 | 11 | 3603.10 | 3603.45 | -5.07 | -5.42 | 1.54 | -5.08 | 0.260 | 0.239 |
+| 15:13 | 6.77 | 11 | 3606.60 | 3607.25 | 0.49 | -0.16 | 1.26 | 0.49 | 0.240 | 0.239 |
+| 15:44 | 6.26 | 10 | 3608.00 | 3608.40 | -2.58 | -2.98 | 1.55 | -2.56 | 0.220 | 0.239 |
+| 16:14 | 5.75 | 9 | 3601.70 | 3601.60 | -0.51 | -0.41 | 2.35 | -0.50 | 0.210 | 0.239 |
+| 16:45 | 5.23 | 8 | 3594.70 | 3594.95 | 0.91 | 0.66 | 2.79 | 0.92 | 0.210 | 0.239 |
+| 17:16 | 4.72 | 7 | 3591.20 | 3591.00 | 0.57 | 0.77 | 3.65 | 0.54 | 0.200 | 0.240 |
+| 17:46 | 4.22 | 8 | 3588.30 | 3588.50 | 0.26 | 0.06 | 3.21 | 0.27 | 0.200 | 0.240 |
+| 18:17 | 3.71 | 6 | 3588.80 | 3589.15 | -1.04 | -1.39 | 3.69 | -1.08 | 0.200 | 0.236 |
+| 18:48 | 3.19 | 5 | 3591.30 | 3592.60 | 0.29 | -1.01 | 4.99 | 0.30 | 0.180 | 0.236 |
+| 19:19 | 2.68 | 5 | 3592.60 | 3593.65 | -0.30 | -1.35 | 5.13 | -0.36 | 0.180 | 0.236 |
+| 19:50 | 2.17 | 5 | 3594.90 | 3596.00 | 1.50 | 0.40 | 5.60 | 1.49 | 0.170 | 0.236 |
+| 20:20 | 1.65 | 3 | 3590.30 | 3591.20 | 0.05 | -0.85 | 5.99 | 0.03 | 0.170 | 0.237 |
+| 20:51 | 1.14 | 3 | 3598.30 | 3599.65 | 0.75 | -0.60 | 7.39 | 0.72 | 0.160 | 0.237 |
+
+L(V7) - ref over 37 frames of the 12-22 close: mean 0.70, median 0.57, sd 1.83, min -5.07, max 6.28; positive 27 / negative 10; lag-1 autocorrelation 0.22 (frames are not independent). L(V7) - mid: mean -0.25, median -0.10.
+
+Persistence of d = L(V7) - ref across consecutive frames of one close (all closes in the record, frames with >= 3 F1 rungs and >= 0.75 h left; no settlement needed). If d were a persistent basis, next-frame d would track this-frame d; a transient quote lag reverts:
+
+Closes with frames: 12-21 (44 frames), 12-22 (45 frames), 12-23 (40 frames), 12-24 (0 frames); consecutive-frame pairs n=125; regression slope of next d on this d = 0.12 (1 = persistent, 0 = fully transient); corr 0.12. Pairs with |d| >= $3: n=6, mean this d 1.48 -> next d 0.64.
+
+Perp mid minus ref ($) over ALL recorded frames, by UTC day:
+
+| day | n frames | median | mean | min | max |
+|---|---|---|---|---|---|
+| 12-19 | 1 | 2.25 | 2.25 | 2.25 | 2.25 |
+| 12-20 | 47 | 1.50 | 1.54 | -0.70 | 2.95 |
+| 12-21 | 47 | 1.35 | 1.29 | -0.95 | 2.15 |
+| 12-22 | 47 | 1.20 | 1.20 | -0.20 | 4.35 |
+| 12-23 | 36 | 1.38 | 1.41 | 0.65 | 2.10 |
+
+Pooled n=178 frames: median 1.35, 5th/95th percentile 0.40/2.26.
+
+## 5. Delta rule: abstain from near-ATM rungs in the last hour unless edge > delta x $1.5
+
+delta = |cents of the rung's YES fair per $1 of gold| (central difference at each vol, level ref). Near-ATM = |strike - ref| <= 1 sd of gold to close (sd = vol x ref x sqrt(h/8760)). `rule applies` = near-ATM AND h <= 1 (the rule as proposed). `verdict` = would edge > delta x $1.5 hold (net edge after fee, section 2; for an exit, net edge = sold above fair). `edge in $` = net edge / delta: how many dollars of gold the edge is worth.
+
+| fill | side | vol | vol value | h to close | |K - ref| | near-ATM | delta c/$1 | bar = delta x 1.5 (c) | net edge c | rule applies | verdict if applied | edge in $ of gold |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 09:02 | buy | bot | 0.198 | 12.96 | 0.08 sd | yes | 1.45 | 2.2 | 7.5 | NO (h > 1) | PASS | 5.1 |
+| 09:02 | buy | (a) 7d | 0.242 | 12.96 | 0.06 sd | yes | 1.19 | 1.8 | 7.0 | NO (h > 1) | PASS | 5.9 |
+| 09:02 | buy | (b) VI-loo | 0.251 | 12.96 | 0.06 sd | yes | 1.15 | 1.7 | 6.9 | NO (h > 1) | PASS | 6.0 |
+| 14:42 | sell | bot | 0.199 | 7.30 | 0.15 sd | yes | 1.91 | 2.9 | 1.4 | NO (h > 1) | FAIL | 0.7 |
+| 14:42 | sell | (a) 7d | 0.239 | 7.30 | 0.12 sd | yes | 1.59 | 2.4 | 0.4 | NO (h > 1) | FAIL | 0.3 |
+| 14:42 | sell | (b) VI-loo | 0.257 | 7.30 | 0.12 sd | yes | 1.48 | 2.2 | 0.0 | NO (h > 1) | FAIL | 0.0 |
+
+ATM delta and the bar over the clock (bot's inverted vol at the entry frame, level = strike = entry ref):
+
+| h to close | sd of gold $ | ATM delta c/$1 | bar c (delta x 1.5) |
+|---|---|---|---|
+| 13.0 | 27.40 | 1.46 | 2.2 |
+| 7.3 | 20.53 | 1.94 | 2.9 |
+| 3.0 | 13.16 | 3.03 | 4.5 |
+| 1.5 | 9.31 | 4.28 | 6.4 |
+| 1.0 | 7.60 | 5.25 | 7.9 |
+| 0.5 | 5.37 | 7.41 | 11.1 |
+| 0.25 | 3.80 | 10.47 | 15.7 |
+
+## 6. How often would a bot-style screen have fired on the 12-22 close? (replica, not the live bot)
+
+Screen: every frame of the close with >= 0.75 h left, both sides of each rung with ask in [0.04, 0.96], fair at the replica vol = max(0.12, 0.5 x 7d realised as known at the frame + 0.5 x 0.15) at level ref, band-worst fair at +-30% vol, cost = ask + 100-lot fee; hit if band edge >= 5c. The replica vol is NOT the bot's own (section 2): this counts what the formula does on recorded frames, not what the live bot did on live ticks.
+
+Frames examined 45; frames with a screen hit at the replica vol: 2.
+
+| frame | h | replica vol | ref $ | best rung/side/ask | band edge c | delta c/$1 | bar c |
+|---|---|---|---|---|---|---|---|
+| 09:02 | 12.96 | 0.196 | 3597.90 | 3600 N @0.44 | 6.8 | 1.47 | 2.2 |
+| 14:42 | 7.30 | 0.195 | 3603.10 | 3600 Y @0.47 | 5.8 | 1.95 | 2.9 |
+

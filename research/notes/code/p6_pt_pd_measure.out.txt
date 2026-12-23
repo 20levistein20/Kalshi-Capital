@@ -1,0 +1,251 @@
+# platinum/palladium measurement run: ledger synced to 12-23 18:21:26Z (tape end), candles end 12-23 00:00:00Z
+
+## S1. Inventory: which platinum / palladium series exist, and what the engine records
+
+Series catalogue `data/cache/kalshi_series.json` (ts 12-22 23:39:43Z, 18307 series). All series whose id starts KXPLATINUM or KXPALLADIUM and are Commodities:
+
+| series | in config series_by_pod.P6 / prefixes | market ids with rules text in data/meta/rules.json | market-frames in data/snaps | distinct ids in snaps | first..last snap frame |
+|---|---|---|---|---|---|
+| KXPALLADIUM15M | no | 0 | 0 | 0 | - |
+| KXPALLADIUMH | no | 0 | 0 | 0 | - |
+| KXPALLADIUMHIGHM | no | 0 | 0 | 0 | - |
+| KXPALLADIUMHIGHY | no | 0 | 0 | 0 | - |
+| KXPALLADIUMLOWM | yes | 8 | 0 | 0 | - |
+| KXPALLADIUMLOWY | no | 0 | 0 | 0 | - |
+| KXPLATINUM15M | no | 0 | 0 | 0 | - |
+| KXPLATINUMH | no | 0 | 0 | 0 | - |
+| KXPLATINUMHIGHM | yes | 8 | 0 | 0 | - |
+| KXPLATINUMHIGHY | no | 0 | 0 | 0 | - |
+| KXPLATINUMLOWM | yes | 8 | 4 | 1 | 12-23 16:45:29..12-23 18:17:25 |
+| KXPLATINUMLOWY | no | 0 | 0 | 0 | - |
+
+Snap frames scanned: 178. Recorder knobs: `recorder.max_markets` = 160 (ranked by vol24; P8's request ops/requests/P8-recorder-ladder-slots.md shows low-vol24 rungs are dropped), `universe.series_only` = True, `max_markets` = 1500.
+
+EXTERNAL connector searches (public `search_markets`, one call per metal, limit 10 = tool maximum, `more_available` false):
+
+- query `platinum`, fetched_at 2026-12-23T18:29:00.114414109Z, 4 events returned (more_available=False):
+    - KXPLATINUM15M-26DEC231330 | series KXPLATINUM15M | Platinum 15 min · $1,344.987 target | sample strikes 30
+    - KXPLATINUMH-26DEC2314 | series KXPLATINUMH | Platinum price today at 2:00 PM ET | sample strikes T1345.49,T1344.99,T1345.99,T1344.49,T1346.49 (truncated)
+    - KXPLATINUMLOWM-31DEC26 | series KXPLATINUMLOWM | How low will platinum get this month? | sample strikes T1225,T1175,T1125,T1300,T1325 (truncated)
+    - KXPLATINUMHIGHM-31DEC26 | series KXPLATINUMHIGHM | How high will platinum get this month? | sample strikes T1400,T1425,T1450,T1475,T1600 (truncated)
+- query `palladium`, fetched_at 2026-12-23T18:29:00.104790254Z, 4 events returned (more_available=False):
+    - KXPALLADIUM15M-26DEC231330 | series KXPALLADIUM15M | Palladium 15 min · $922.700 target | sample strikes 30
+    - KXPALLADIUMH-26DEC2314 | series KXPALLADIUMH | Palladium price today at 2:00 PM ET | sample strikes T923.49,T923.99,T922.99,T924.49,T922.49 (truncated)
+    - KXPALLADIUMHIGHM-31DEC26 | series KXPALLADIUMHIGHM | How high will palladium get this month? | sample strikes T975,T1000,T1025,T950,T1100 (truncated)
+    - KXPALLADIUMLOWM-31DEC26 | series KXPALLADIUMLOWM | How low will palladium get this month? | sample strikes T850,T825,T675,T725,T775 (truncated)
+
+Reading: open events exist for four series per metal: `KXPLATINUMH` / `KXPALLADIUMH` (hourly, close on the hour), `KXPLATINUM15M` / `KXPALLADIUM15M` (15-minute up/down vs a start-of-window target), `KXPLATINUMHIGHM` / `LOWM` and `KXPALLADIUMHIGHM` / `LOWM` (monthly path extremes). There is NO daily or weekly platinum/palladium series in the catalogue (the list above is complete for the two prefixes), and the yearly `HIGHY`/`LOWY` series returned no open event in the search.
+
+## S2. Realised vol of the perps (trading-hour, annualised) from `data/cache/perp_candles.json`
+
+Last candle ends 12-23 00:00:00Z (cache fetched 12-23 00:26:17Z), so every trailing window below ends there, about 18.5 h before the connector reads. Windows are trailing calendar days of candle ENDs; weekend closure hours dropped.
+
+| perp | 7d | 14d | 30d | 7d excl. zero-return hours | 14d excl. zero | 30d excl. zero |
+|---|---|---|---|---|---|---|
+| platinum | 0.362 (n=115) | 0.447 (n=230) | 0.485 (n=507) | 0.362 (n=115) | 0.448 (n=229) | 0.487 (n=504) |
+| palladium | 0.408 (n=115) | 0.509 (n=230) | 0.584 (n=507) | 0.411 (n=113) | 0.511 (n=228) | 0.587 (n=503) |
+| gold | 0.235 (n=117) | 0.300 (n=234) | 0.335 (n=514) | 0.236 (n=116) | 0.300 (n=233) | 0.336 (n=513) |
+| silver | 0.419 (n=117) | 0.553 (n=234) | 0.636 (n=515) | 0.421 (n=116) | 0.556 (n=231) | 0.638 (n=511) |
+
+Zero-return hours are hours where the candle close equals the previous close (flat/closed book); excluding them is a sensitivity, not the base case (the base case follows the silver/gold scripts).
+
+| perp | 30d all trading hours | 30d candles ending 18Z (17-18Z) | 30d candles ending 19Z (18-19Z = the hour before the 19Z hourly close) |
+|---|---|---|---|
+| platinum | 0.485 (n=507) | 0.452 (n=22) | 0.272 (n=22) |
+| palladium | 0.584 (n=507) | 0.535 (n=22) | 0.423 (n=22) |
+
+Short-horizon check from the 2-minute tape (`ref`, last 24 h, pairs touching 22:00-23:00Z dropped; this is the only sub-hour data the repo holds):
+
+| perp | tape returns >= 2 min | >= 8 min | >= 30 min |
+|---|---|---|---|
+| platinum | 0.400 (n=649) | 0.409 (n=165) | 0.386 (n=44) |
+| palladium | 0.451 (n=649) | 0.424 (n=165) | 0.378 (n=44) |
+| gold | 0.219 (n=649) | 0.232 (n=165) | 0.209 (n=44) |
+| silver | 0.449 (n=649) | 0.479 (n=165) | 0.481 (n=44) |
+
+## S3. Hourly platinum ladder `KXPLATINUMH-26DEC2314` (close 2026-12-23 19:00Z): ladder-implied vol and per-rung model edge
+
+EXTERNAL: `get_event_odds` page 1 of up to 3, fetched_at 2026-12-23T18:29:19.622411413Z; settlement source Pyth - Platinum; rules: "If the close price of the 1-minute candlestick for platinum on December 23, 2026 at 2:00 PM EST is above <K> USD/ounce, then the market resolves to Yes.""
+page 1 of up to 3 (12 open outcomes, strikes 1347.99-1353.49, upper wing only). The cursor for page 2 was rejected (invalid) and a re-read with limit=50 returned HTTP 429; no retry was made, so the strikes at/below 1347.49 are MISSING.
+
+Time to close: 0.511 trading hours (30.7 min). Spot used = perp `ref` from the 2-min tape row at 12-23 18:21:26Z, which is 7.9 min BEFORE the ladder read (no later row existed in the synced ledger): ref $1346.30, perp mid $1346.45. Empirical sd of an 8-minute log change of the ref in the 24 h tape = 0.1527% (n=709) = $2.06. EXTERNAL reference point: the KXPLATINUM15M title read at 18:29Z gives the Pyth price at 18:15:00Z = $1,344.987; the tape ref at 18:15:00Z is shown below.
+
+Basis check (one point, n=1): Pyth XPT at 18:15:00Z (from the 15M event title, EXTERNAL) = 1344.987; perp ref at 12-23 18:14:47Z = 1345.20; perp mid = 1345.30; ref - Pyth = +0.21 ($, +1.6 bps). A single observation cannot give a signed basis (the gold note found +1.3 median on gold at one close).
+
+Realised vols used: 7d 0.362, 14d 0.447, 30d 0.485 (S2).
+
+Rung quotes as read (YES side; a missing bid means no resting bid; sizes = contracts at the touch; vol24/open interest as returned):
+
+| strike K | K - ref ($) | YES bid | YES ask | spread | bid/ask size | vol24 / OI |
+|---|---|---|---|---|---|---|
+| 1347.99 | 1.69 | 0.13 | 0.23 | 0.10 | 14.2/6 | 0/0 |
+| 1348.49 | 2.19 | 0.10 | 0.19 | 0.09 | 15.2/6 | 0/0 |
+| 1348.99 | 2.69 | 0.07 | 0.16 | 0.09 | 14.2/6 | 0/0 |
+| 1349.49 | 3.19 | 0.06 | 0.12 | 0.06 | 13.8/6 | 0/0 |
+| 1349.99 | 3.69 | 0.04 | 0.11 | 0.07 | 14.2/6 | 0/0 |
+| 1350.49 | 4.19 | 0.02 | 0.09 | 0.07 | 26.56/6 | 0/0 |
+| 1350.99 | 4.69 | 0.03 | 0.09 | 0.06 | 14.2/6 | 0/0 |
+| 1351.49 | 5.19 | 0.02 | 0.08 | 0.06 | 14.6/6 | 0/0 |
+| 1351.99 | 5.69 | 0.01 | 0.06 | 0.05 | 14.6/6 | 0/0 |
+| 1352.49 | 6.19 | 0.01 | 0.06 | 0.05 | 15.2/6 | 0/0 |
+| 1352.99 | 6.69 | - | 0.06 | - | 0/6 | 0/0 |
+| 1353.49 | 7.19 | - | 0.05 | - | 0/12.6 | 0/0 |
+
+Two-sided rungs: 10 of 12; spread median 0.07, min 0.05, max 0.10; the 12 rungs span only K = 1347.99..1353.49 (the ladder's lower half is on the unread page 2).
+
+Structural (monotonicity within this ladder page; `P(>K1) >= P(>K2)` for K1 < K2): crossing bids over asks (sell the higher strike at its bid, buy the lower at its ask): 0 pairs (max gross 0.000); adjacent resting-bid inversions: bid(1350.49)=0.02 < bid(1350.99)=0.03; adjacent ask inversions: 0. A bid inversion with no cross is a stale/thin resting order, not a lock.
+
+**Implied vol by rung** (annualised on the trading clock; invert the zero-drift digital at spot = ref; each rung from its bid, mid and ask; n/a = price not reachable on the increasing branch):
+
+| K | IV from bid | IV from mid | IV from ask |
+|---|---|---|---|
+| 1347.99 | 0.146 | 0.180 | 0.223 |
+| 1348.49 | 0.166 | 0.201 | 0.243 |
+| 1348.99 | 0.177 | 0.218 | 0.263 |
+| 1349.49 | 0.199 | 0.231 | 0.264 |
+| 1349.99 | 0.205 | 0.249 | 0.292 |
+| 1350.49 | 0.198 | 0.255 | 0.304 |
+| 1350.99 | 0.242 | 0.293 | 0.340 |
+| 1351.49 | 0.245 | 0.306 | 0.359 |
+| 1351.99 | 0.237 | 0.305 | 0.355 |
+| 1352.49 | 0.258 | 0.332 | 0.387 |
+| 1352.99 | n/a | n/a | 0.418 |
+| 1353.49 | n/a | n/a | 0.424 |
+
+Least-squares IV on the 10 two-sided mids at ref 1346.30: 0.222 (rmse 2.99c). vs realised 7d 0.362 / 14d 0.447 / 30d 0.485 -> IV/RV7 = 0.61, IV/RV14 = 0.50, IV/RV30 = 0.46.
+
+**Identification caveat.** Only the upper wing is in hand and the spot is 7.9 min stale, so level and vol are not separately identified. Profile (best-fit IV and rmse for a grid of spots):
+
+| spot S ($) | best-fit IV | rmse c |
+|---|---|---|
+| 1342.30 (-4) | 0.545 | 1.13 |
+| 1343.30 (-3) | 0.469 | 0.82 |
+| 1344.30 (-2) | 0.391 | 0.86 |
+| 1345.30 (-1) | 0.310 | 1.60 |
+| 1346.30 (+0) | 0.222 | 2.99 |
+| 1347.30 (+1) | 0.114 | 5.48 |
+| 1348.30 (+2) | 0.102 | 17.35 |
+
+Spot that makes the two-sided mids fit best at each realised vol (the level the ladder 'believes' if it prices at that vol):
+
+| vol | implied centre ($) | minus ref ($) | rmse c |
+|---|---|---|---|
+| 7d (0.362) | 1344.63 | -1.67 | 1.04 |
+| 14d (0.447) | 1343.60 | -2.70 | 0.77 |
+| 30d (0.485) | 1343.11 | -3.19 | 0.87 |
+
+**Per-rung model edge after fee and spread.** For a taker: YES edge = fair - ask - fee; NO edge = bid - fair - fee (NO ask = 1 - YES bid), fee = ceil_cent(0.07*C*p*(1-p))/C with C = the displayed touch size (6 for the asks, 14-27 for the bids). `sd(fair)` = delta-method sd of the model fair from (a) spot uncertainty: the 8-minute sd of the ref ($2.06) because the spot is 7.9 min old, in quadrature with (b) vol uncertainty: half the spread of the 7/14/30d vols (0.062). Taker criterion (LESSONS): edge > sd(fair).
+
+Second scenario for sd(fair): a bot with a FRESH spot but a quote exposed for about 210 s (LESSONS, P3-01) has a spot sd of the 3.5-minute change of the ref = 0.1064% (n=713) = $1.43; vol uncertainty unchanged.
+
+| K | fair at 7d/14d/30d vol (spot = ref) | sd(fair): stale spot / fresh spot | YES edge (worst of 3 vols) | NO edge (worst of 3 vols) | YES edge at 14d | NO edge at 14d |
+|---|---|---|---|---|---|---|
+| 1347.99 | 0.325/0.356/0.367 | 0.168 / 0.117 | +0.081 | -0.245 | +0.113 | -0.234 |
+| 1348.49 | 0.278/0.316/0.330 | 0.161 / 0.113 | +0.076 | -0.236 | +0.115 | -0.223 |
+| 1348.99 | 0.235/0.279/0.294 | 0.153 / 0.108 | +0.065 | -0.229 | +0.109 | -0.214 |
+| 1349.49 | 0.196/0.244/0.261 | 0.143 / 0.102 | +0.067 | -0.205 | +0.115 | -0.188 |
+| 1349.99 | 0.161/0.211/0.230 | 0.133 / 0.095 | +0.042 | -0.192 | +0.092 | -0.174 |
+| 1350.49 | 0.130/0.181/0.200 | 0.122 / 0.088 | +0.034 | -0.182 | +0.084 | -0.162 |
+| 1350.99 | 0.104/0.154/0.174 | 0.111 / 0.081 | +0.007 | -0.146 | +0.057 | -0.126 |
+| 1351.49 | 0.082/0.129/0.149 | 0.100 / 0.073 | -0.005 | -0.131 | +0.043 | -0.112 |
+| 1351.99 | 0.063/0.108/0.127 | 0.089 / 0.066 | -0.002 | -0.119 | +0.043 | -0.099 |
+| 1352.49 | 0.048/0.089/0.108 | 0.078 / 0.059 | -0.017 | -0.099 | +0.024 | -0.081 |
+| 1352.99 | 0.036/0.073/0.090 | 0.068 / 0.051 | -0.029 | - | +0.008 | - |
+| 1353.49 | 0.027/0.059/0.075 | 0.059 / 0.045 | -0.027 | - | +0.005 | - |
+
+Result: of 22 tradable rung-sides, 7 have a positive worst-of-three-vols edge after fee and the full spread to the touch; 0 clear sd(fair) with the stale spot, 0 with a fresh spot. The `at 14d` columns are fair(14d) - touch - fee, i.e. model-vs-mid minus half-spread minus fee. **The positive YES edges come from the stale spot**: the ladder's mids are fit to 1c by the 14d-vol lognormal centred $2.7 below the ref (table above), so the positive numbers measure the 8-minute-old spot, not a mispricing. Both columns together are the honest statement: no rung clears, and a clean test needs the ladder and the perp read at one instant.
+
+## S4. Monthly path-extreme ladders (KXPLATINUMHIGHM / LOWM, KXPALLADIUMLOWM): barrier status, reflection fair, the one recorded quote
+
+- platinum perp since 2026-12-09 22:20Z (window open; candle highs/lows to 12-23 00:00:00Z, **perp not Pyth**): high $1403.60, low $1268.50; latest tape ref $1346.30 at 12-23 18:21:26Z.
+- palladium perp since 2026-12-09 22:20Z (window open; candle highs/lows to 12-23 00:00:00Z, **perp not Pyth**): high $953.80, low $867.70; latest tape ref $923.50 at 12-23 18:21:26Z.
+
+Rules (data/meta/rules.json, same text for all rungs): "If any one-minute closing price for platinum published by Pyth - Platinum is strictly above/below $K per ounce after 5:20 PM ET on Dec 9, 2026 and before 12 AM ET on Jan 1, 2027, the market resolves to Yes." (palladium: Pyth - Palladium). Source = the same Pyth feed as the hourly ladders' rules (`Pyth - Platinum`).
+
+Trading hours from the 12-23 ~18:29Z reads to the window end (01-01 04:59:59Z): 153.5 h (clock 202.5 h minus the Fri 12-25 22:00 - Sun 12-27 23:00 closure; the 22:00-23:00Z daily break is NOT removed, as in the silver/gold scripts).
+
+| series | K | K vs spot | already crossed by perp candles since window open? | touch fair 7d/14d/30d vol (1.0 = already crossed on the perp) | terminal P(S_end beyond K) 7d/14d/30d | reflection touch / terminal at 14d (unconditional on the path so far) | recorded quote YES bid/ask (sizes) [snaps 12-23] |
+|---|---|---|---|---|---|---|---|
+| KXPALLADIUMLOWM | 675.0 | -26.9% | no (perp extreme 22.2% short) | 0.000/0.000/0.000 | 0.000/0.000/0.000 | 1.99 | - |
+| KXPALLADIUMLOWM | 725.0 | -21.5% | no (perp extreme 16.4% short) | 0.000/0.000/0.002 | 0.000/0.000/0.001 | 1.98 | - |
+| KXPALLADIUMLOWM | 775.0 | -16.1% | no (perp extreme 10.7% short) | 0.001/0.010/0.026 | 0.001/0.005/0.013 | 1.98 | - |
+| KXPALLADIUMLOWM | 825.0 | -10.7% | no (perp extreme 4.9% short) | 0.039/0.099/0.153 | 0.020/0.050/0.078 | 1.97 | - |
+| KXPALLADIUMLOWM | 850.0 | -8.0% | no (perp extreme 2.0% short) | 0.130/0.227/0.296 | 0.066/0.116/0.151 | 1.97 | - |
+| KXPALLADIUMLOWM | 875.0 | -5.3% | yes: perp low by 0.84% | 1.000/1.000/1.000 | 0.165/0.221/0.255 | 1.96 | - |
+| KXPALLADIUMLOWM | 900.0 | -2.5% | yes: perp low by 3.72% | 1.000/1.000/1.000 | 0.326/0.364/0.384 | 1.96 | - |
+| KXPALLADIUMLOWM | 925.0 | +0.2% | yes: perp low by 6.60% | 1.000/1.000/1.000 | 0.523/0.523/0.524 | 1.91 | - |
+| KXPLATINUMHIGHM | 1400.0 | +4.0% | yes: perp high by 0.26% | 1.000/1.000/1.000 | 0.200/0.245/0.261 | 2.04 | - |
+| KXPLATINUMHIGHM | 1425.0 | +5.8% | no (perp extreme 1.5% short) | 0.229/0.327/0.366 | 0.113/0.161/0.180 | 2.03 | - |
+| KXPLATINUMHIGHM | 1450.0 | +7.7% | no (perp extreme 3.2% short) | 0.117/0.202/0.239 | 0.058/0.100/0.118 | 2.03 | - |
+| KXPLATINUMHIGHM | 1475.0 | +9.6% | no (perp extreme 4.8% short) | 0.054/0.117/0.148 | 0.027/0.058/0.073 | 2.03 | - |
+| KXPLATINUMHIGHM | 1500.0 | +11.4% | no (perp extreme 6.4% short) | 0.023/0.064/0.087 | 0.011/0.032/0.043 | 2.02 | - |
+| KXPLATINUMHIGHM | 1550.0 | +15.1% | no (perp extreme 9.4% short) | 0.003/0.016/0.026 | 0.002/0.008/0.013 | 2.02 | - |
+| KXPLATINUMHIGHM | 1600.0 | +18.8% | no (perp extreme 12.3% short) | 0.000/0.003/0.007 | 0.000/0.002/0.003 | 2.02 | - |
+| KXPLATINUMHIGHM | 1650.0 | +22.6% | no (perp extreme 14.9% short) | 0.000/0.001/0.001 | 0.000/0.000/0.001 | 2.02 | - |
+| KXPLATINUMLOWM | 1125.0 | -16.4% | no (perp extreme 11.3% short) | 0.000/0.003/0.006 | 0.000/0.001/0.003 | 1.98 | - |
+| KXPLATINUMLOWM | 1175.0 | -12.7% | no (perp extreme 7.4% short) | 0.005/0.023/0.036 | 0.002/0.012/0.018 | 1.98 | 0.03/0.13 (100/200) vol24 247.26 oi 247.26, 4 frames 12-23 |
+| KXPLATINUMLOWM | 1225.0 | -9.0% | no (perp extreme 3.4% short) | 0.051/0.116/0.148 | 0.026/0.059/0.075 | 1.98 | - |
+| KXPLATINUMLOWM | 1275.0 | -5.3% | yes: perp low by 0.51% | 1.000/1.000/1.000 | 0.133/0.187/0.207 | 1.97 | - |
+| KXPLATINUMLOWM | 1300.0 | -3.4% | yes: perp low by 2.48% | 1.000/1.000/1.000 | 0.240/0.287/0.304 | 1.96 | - |
+| KXPLATINUMLOWM | 1325.0 | -1.6% | yes: perp low by 4.45% | 1.000/1.000/1.000 | 0.379/0.405/0.414 | 1.96 | - |
+| KXPLATINUMLOWM | 1350.0 | +0.3% | yes: perp low by 6.42% | 1.000/1.000/1.000 | 0.532/0.530/0.530 | 1.89 | - |
+| KXPLATINUMLOWM | 1375.0 | +2.1% | yes: perp low by 8.40% | 1.000/1.000/1.000 | 0.679/0.650/0.641 | 1.54 | - |
+
+Reading: `touch/terminal` should sit near 2 for rungs well away from spot (reflection) and approach 1 only for rungs already inside the money; a market priced under the terminal value would be a violation, a market priced above 2x terminal is rich on its face. Only ONE of these rungs has any recorded quote (see column 8); the rest were not recorded (vol24-ranked out of the 160 recorder slots) and the connector reads for the monthly events were not made after the HTTP 429s.
+
+**KXPLATINUMLOWM-31DEC26-T1175** (K 1175, 12.7% below the platinum ref 1346.30). Recorded frames on 12-23: 4 (16:45, 17:16, 17:46, 18:17 Z); the last frame's quote YES bid/ask 0.03/0.13 (sizes 100/200) is the quote in 3 of 4 frames (the others: 0.02/0.12 (200/100)).
+
+Model: touch fair at 7d/14d/30d vol = 0.0048/0.0229/0.0365; vol that makes the touch fair equal the YES bid 0.03 / mid 0.08 / ask 0.13:
+  bid-implied vol 0.468, mid-implied 0.577, ask-implied 0.664 (realised 7d 0.362, 14d 0.447, 30d 0.485).
+
+Taker NO at the YES bid (pay 0.97, size 100): edge = fair NO - NO ask - fee:
+
+| vol | touch fair | NO ask | fee/ct | NO edge |
+|---|---|---|---|---|
+| 7d | 0.0048 | 0.970 | 0.0021 | +0.0231 |
+| 14d | 0.0229 | 0.970 | 0.0021 | +0.0050 |
+| 30d | 0.0365 | 0.970 | 0.0021 | -0.0086 |
+
+The touch fair is dominated by vol uncertainty: it runs from 0.0027 at vol 0.34 to 0.0659 at vol 0.55 (realised range 0.36-0.49), so the +0.5c to +2.3c edge at 14d/7d and -0.9c at 30d is smaller than the sd of the fair itself (~2-3c). One rung, one set of identical quotes, no outcome yet (window closes 12-31 04:59Z).
+
+## S5. KXGOLDVSSILVER-26DEC31 (gold vs silver 2026 return) against the perp ratio
+
+- rules `K:KXGOLDVSSILVER-26DEC31-XAU`: "If Gold performs above Silver during 2026 by 0.001% rounded to the nearest thousandth then the market resolves to Yes."
+- rules `K:KXGOLDVSSILVER-26DEC31-XAG`: "If Silver performs above Gold during 2026 by 0.001% rounded to the nearest thousandth then the market resolves to Yes."
+
+| id | last recorded frame (Z) | yes bid | yes ask | no bid | no ask | bid/ask size | vol24 | OI |
+|---|---|---|---|---|---|---|---|---|
+| K:KXGOLDVSSILVER-26DEC31-XAG | 12-22 21:52:58 | 0.02 | 0.03 | 0.97 | 0.98 | 312.46/1057.98 | 13.1 | 10043.9 |
+| K:KXGOLDVSSILVER-26DEC31-XAU | 12-23 18:17:25 | 0.98 | 0.99 | 0.01 | 0.02 | 24/1685.76 | 51.47 | 5292.99 |
+
+Complement identity (the two markets are the two sides of one race, tie = 0.001% band): XAU yes bid+XAG yes bid = 1.00 (<= 1), XAU yes ask + XAG yes ask = 1.02 (>= 1). A lock needs ask sum < 1 or bid sum > 1: neither (the XAG row is its last recorded frame, 12-22 21:52:58; XAG has dropped out of the recorder since). Gross violation: none.
+
+Perp ratio now (tape 12-23 18:21:26Z): gold $3604.7 / silver $41.68 = 86.48. 30-day hourly-candle range of the ratio 79.98 - 89.18 (median 84.97); realised vol of the log ratio (trading hours, 514 returns) = 0.374 annualised.
+
+Gold outperforms silver for 2026 iff ratio_T > ratio_0, with ratio_0 = (gold/silver on the 2025 base date); the base is NOT in the repo (the 12-22 note says the same) and I did not look it up, so the ratio_0 below is what the QUOTE implies, not a measurement. Close 01-01 04:59:00Z, 153 trading hours away, sd of the log ratio to the close = 0.049.
+
+| quote | z | implied ratio_0 (base-date ratio the quote needs) | vs ratio now |
+|---|---|---|---|
+| YES bid .98 | 2.05 | 78.12 | -9.7% |
+| YES mid .985 | 2.17 | 77.67 | -10.2% |
+| YES ask .99 | 2.33 | 77.07 | -10.9% |
+
+Reading: the quote is equivalent to a claim that the 2025 base ratio sits about 10-11% below today's perp ratio. The two legs are a 1c carry (99c) against a ~1-2c tail: buying XAU YES at .99 earns 1c when it holds, fee 0.1c at 24 contracts, and loses 99c if the ratio crosses ratio_0 once. Without ratio_0 nothing here can be called an edge or an error.
+
+## S6. Fee wall and cross-series identities
+
+Taker fee per contract by price and size (cents, `ceil_cent(0.07*C*p*(1-p))/C`):
+
+| P | C=1 | C=6 | C=14 | C=20 | C=100 |
+|---|---|---|---|---|---|
+| 0.03 | 1.00 | 0.33 | 0.21 | 0.25 | 0.21 |
+| 0.05 | 1.00 | 0.33 | 0.36 | 0.35 | 0.34 |
+| 0.10 | 1.00 | 0.67 | 0.64 | 0.65 | 0.63 |
+| 0.20 | 2.00 | 1.17 | 1.14 | 1.15 | 1.12 |
+| 0.50 | 2.00 | 1.83 | 1.79 | 1.75 | 1.75 |
+
+- weekly vs daily closing at the same moment: **does not exist** for platinum/palladium (no daily or weekly series in the catalogue, S1), so no such identity can be tested.
+- hourly vs monthly at one strike: the monthly strikes (platinum LOWM 1125-1375, HIGHM 1400-1650; palladium LOWM 675-925) are all >= 2% from the hourly strikes; the one overlap in level is platinum `LOWM T1350/T1375` vs the hourly 1347.99-1353.49 rungs. Spot ref is below 1350 and the perp candle low since 12-09 is below 1350 (S4), so those rungs are decided on the perp and an hourly rung cannot be compared to them as a bound (`P(low<1350) >= P(S_19:00 < 1350)` is slack because P(low<1350) is ~1).
+- 15-minute vs hourly: the 15M market (`KXPLATINUM15M-26DEC231330`, close 18:30Z) is an up/down market vs the 18:15Z Pyth price (target $1,344.987 in the title). From the instant the target is known (18:45Z for the 18:45-19:00 window) it is a digital on the 19:00Z Pyth 1-minute close at a strike = target, i.e. the same quantity as a `KXPLATINUMH-26DEC2314` rung with that strike, **if** both rules name the same 1-minute close. I did not read the 15M rules text or its quotes (connector budget stopped by HTTP 429), so this identity is UNVERIFIED; it is the one cross-series check on these metals that has a clean mechanism and is worth recording (ops/requests/P6-metals-recorder.md).
+
+Missing inputs on 12-23: palladium hourly ladder (HTTP 429), platinum hourly page 2 (invalid cursor, then HTTP 429), platinum/palladium monthly quotes, 15M quotes and rules, perp public read (the one no-query search returned equity perps). To add: save a connector read as data_p6_pt_pd/palladium_h_26DEC2314_page1.json etc. and rerun.
