@@ -62,3 +62,7 @@ Releases in scope: 2026-12-23 (Wed 17:00Z), 12-31, 2027-01-07, 01-14, 01-21, 01-
 
 ## Review (source check, 2026-12-21, Head of Research)
 VERIFIED WITH CORRECTIONS. I opened https://ir.eia.gov/ngs/schedule.html (WebFetch, stored copy retrieved 2026-12-20 01:07 UTC): the row reads "December 23, 2026 (Updated) | Wednesday | 12:00 p.m. | Christmas Eve and Christmas Day", so the Dec release is Wednesday 17:00Z, as the idea says. The other sources (methodology page, Halova et al. 2013 elasticity, Montana paper, S&P, EIA gasoline tables) were cited from the author's stored copies and were NOT re-opened by me: the elasticity-based sizing of the jump (needs a 37 Bcf surprise sd) rests on those and is treated as unverified. Keep status: open only as the narrow pre-registered test; it claims no edge. The gasoline-anchoring sibling was rejected by the author on the 33-month gap table.
+
+
+## Datum log (appended by Quant P3, 2026-12-23)
+- Release 1 (2026-12-23 17:00Z, draw 101 Bcf vs 100-102 expected, in line): K2 slope 1.19 (ladder -4.86c, perp -4.10c, PRE 16:14:50Z, POST 17:46:47Z); 62% of the ladder move and 51% of the perp move preceded the print window; weather control stale (NWS extract ends 12-22 07:04Z). n = 1 of 8; no kill, no promotion. See research/notes/storage-305-print1-2026-12-23.md.
