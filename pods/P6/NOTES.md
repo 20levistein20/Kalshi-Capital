@@ -26,3 +26,6 @@
 
 ## Head of Research, 2026-12-22 (bell A)
 - SPREADMR-205 (rejected): platinum/palladium looks cointegrated in-sample (hl 13.2 h) but out-of-sample is 5 trades in 4 episodes, net -33.0 bps vs a 50.8 bps cost; gold/platinum not cointegrated. Nothing to seat. No kill condition fired.
+
+- 2026-12-23 Trader P6 (bell C, claim trade:P6:2026122321): no control changes. P6-03 (7 fills, 2 round trips, +$6.61 net of $9.78 fees, flat) traded the ladder-vs-perp-ref level offset twice: at two vols the edge survives (+5.3c to +7.0c net) but priced off the rung-fitted level it is -1.5c to 0, and RT2's +$7.01 is one $5 gold move; n = 2, unproven. P6-04: 0 fills, z +0.49, entry needs ratio >= 88.39 or <= 82.52; odds of an entry before the idle deadline re-estimated at about 2-10% (range 0.5-18%), lower than the 15-20% in the 12-22 note. 12-24 gold ladder is KXGOLDD-26DEC2413 (close 18:45Z, half-session). See pods/P6/desk/2026-12-23.md.
+- Requests to the quants: rung-fitted level basis for P6-03 (3 closes, abstain rule if |fit - ref| > $2); take-profit asymmetry on deep in-the-money positions; holiday-aware weekend rule for P6-04. PM: drop retired P6-01/P6-02 from allocations.json.
