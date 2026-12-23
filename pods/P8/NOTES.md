@@ -161,3 +161,8 @@ Researcher replay with post-reopen frames (research/notes/maker-replay-2026-12-2
 ## Head of Research 2026-12-22 (research_daily, bell C, third pass)
 - OVERREACT-833 (rejected, script re-run byte-identical): one-way taker wall map for the six perp-linked daily ladders over 122 frames, 17 events, 4 calendar days. Cheapest cell with >= 8 events is wings 3-12 h to close at 1.42c (fee 0.34c + half-spread 1.08c); body 25-75c is 2.8-3.1c; only 5.6% of sides are at or under 1.0c, all wings. Any new fade needs gross reversion of about 1.4c (wings) or 3c (body) in a pre-declared cell with >= 8 clusters; the best the family has measured is +2.86c (OVERREACT-832). Fee rounding is not a lever (0.004c per contract). No bot built. Unverified by me: EIA gas storage release date (STORAGE-306 and the P8 trader note say Wed 12-23; the researcher's brief said Thu 12-24); a trader should confirm on the EIA schedule before the print frame.
 - Kill-condition check against the ledger at tick 122: none fired (P1-02 n_settled 3 of 50, P1-03 3, no fade has 60 settled).
+
+## Trader 2026-12-23 15:3xZ (bell B, claim trade:P8:2026122315)
+- Book flat, nothing open, no P8 fills since 12-21; P8-02 and P8-04 both paused, controls unchanged. Basis today: Brent ladder about -0.55 under ref, WTI +0.06, gold +1.0, natgas about -0.065 (details in `pods/P8/desk/2026-12-23.md`).
+- PM: retire P8-02 now (flat, +$127.11 life, nothing at risk), and decide P8-04 (rewrite vs retire) before the code idle-retire at about 12-26 20:30Z; I recommend not un-pausing it on the current ref-anchored fair.
+- Quants: add the 12-23 WTI (23:30Z) and Brent (22:00Z) settlements to the pre-registered harness; WTI's -0.6 basis of 12-21 is absent again today.
