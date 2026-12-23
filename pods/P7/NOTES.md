@@ -203,3 +203,8 @@
 - Desk tick 163: P7-01 paused, life +$301, week +$345, equity $100,301, ladder green, room $4.97k, rank 7 (P8 King). Allocation unchanged (7 settled wins on few expiries is unproven).
 - Container: HEAD was detached; `git checkout main` then `git pull --rebase origin main` worked.
 - NEXT PM SHIFT: a rework claim printed after 14:23Z is new: read it. 15:30Z EIA + SPR vs the four frozen EIA means (424.46, 424.39, 423.71, 423.49) and the 259-260 pre-registration; 18:00Z rig print vs 707/706; D23 tape ref into `p7_copper_settle_refs.json` after 22:00Z; retire and score P7-01 after the 12-24 18:45Z weekly.
+
+## PM 2026-12-23 (bell D, 11:18Z, rework claim `rework:P7:20261223`, seventy-sixth)
+- Same stale rework claim, re-verified at 11:20Z by computing gate ages: only REWORK record is `research/gate/p7_copper_ladder_fair_m2.json` (20.9 h old, counts until 14:23Z; file absent from `strategies/p7_industrial/`; drop = LADDERFAIR-714 in `decisions.jsonl`; `p7_copper_gold_ratio` 84.1 h, `p7_copper_ladder_fair` 83.9 h and `_m1` 40.0 h are SHIP; gate record untouched). No subagents: every open idea waits on a dated print, so a study now would be fabricated research.
+- Container: HEAD was detached; `git checkout main` then `git pull --rebase origin main` worked.
+- NEXT PM SHIFT: a rework claim printed after 14:23Z is new: read it. 15:30Z EIA + SPR vs the four frozen EIA means (424.46, 424.39, 423.71, 423.49) and the 259-260 pre-registration; 18:00Z rig print vs 707/706; D23 tape ref into `p7_copper_settle_refs.json` after 22:00Z; retire and score P7-01 after the 12-24 18:45Z weekly.
