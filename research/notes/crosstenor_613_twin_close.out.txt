@@ -1,0 +1,33 @@
+frames 171 12-19 23:36Z -> 12-23 14:42Z
+
+PART A1 hard lock scan (YES lo + NO hi, one leg each from D and W of the same close)
+underlying  first D frame   frames D&W both quoted   frames with net>0   best net per contract (cents)   best pair
+GOLD        12-23 10:38Z        9                       0                -1.60  KXGOLDD-26DEC2413-T3694 ask 0.04 / KXGOLDW-26DEC2413-T3702.99 bid 0.03 C=10 at 12-23 14:42Z
+SILVER      12-23 10:38Z        9                       0                -1.00  KXSILVERW-26DEC2413-T39.99 ask 0.83 / KXSILVERD-26DEC2413-T40 bid 0.84 C=6 at 12-23 14:12Z
+COPPER      12-23 13:11Z        4                       0                -7.10  KXCOPPERD-26DEC2413-T5.30 ask 0.95 / KXCOPPERW-26DEC2413-T5.32 bid 0.89 C=10 at 12-23 13:11Z
+BRENT       12-23 14:42Z        1                       0                -12.20  KXBRENTW-26DEC2417-T84.99 ask 0.97 / KXBRENTD-26DEC2417-T86.50 bid 0.86 C=10 at 12-23 14:42Z
+
+PART A2 soft fit, D minus W centre on the same close (every frame with a valid fit on both)
+und     frame          m_D        s_D   nD  m_W        s_W   nW   dC($)    dC/s_W   ATM prob gap dp(c)  wall(c)
+SILVER  12-23 11:39Z     41.414    0.979   3     41.458    1.077   4   -0.044   -0.041     1.64     4.40
+SILVER  12-23 12:09Z     41.411    0.985   3     41.465    1.045   4   -0.053   -0.051     2.04     4.90
+SILVER  12-23 12:40Z     41.227    0.956   3     41.330    1.091   4   -0.104   -0.095     3.79     5.20
+SILVER  12-23 13:11Z     41.342    1.026   3     41.363    1.068   4   -0.022   -0.021     0.82     6.60
+SILVER  12-23 13:41Z     41.029    1.026   3     41.002    1.035   4    0.027    0.026     1.05     4.50
+SILVER  12-23 14:12Z     40.965    0.955   6     40.909    1.002   4    0.056    0.056     2.22     6.00
+SILVER  12-23 14:42Z     41.057    0.940   7     41.046    1.020   4    0.011    0.011     0.45     6.00
+  SILVER: n=7  median|dC|/s_W=0.041  max|dC|/s_W=0.095  median dp=1.64c  max dp=3.79c  median wall=5.20c, frames with dp>=wall: 0
+GOLD    12-23 14:12Z   3586.743   45.441   6   3587.142   49.941   9   -0.398   -0.008     0.32     5.10
+GOLD    12-23 14:42Z   3587.612   44.284   8   3588.997   46.065   9   -1.385   -0.030     1.20     6.60
+  GOLD: n=2  median|dC|/s_W=0.019  max|dC|/s_W=0.030  median dp=0.76c  max dp=1.20c  median wall=5.85c, frames with dp>=wall: 0
+
+PART B forward-variance census: sd_2/sd_1 (price-normalised) for every ordered pair of same-underlying events in a frame (both >=3 h from close, c2-c1>=1 h)
+und      pairs   ratio<1   share   ratio<0.9 clusters   min ratio   (worst pair)  | median ratio  p10 ratio
+BRENT       594        0   0.000            0          nan    | 2.193 1.518
+GOLD        804        0   0.000            0          nan    | 2.264 1.679
+SILVER      328        0   0.000            0          nan    | 2.810 1.510
+NATGAS      403        0   0.000            0          nan    | 2.648 1.549
+COPPER      294        0   0.000            0          nan    | 2.052 1.538
+WTI         286        0   0.000            0          nan    | 3.009 1.421
+
+SIGNIFICANCE: PART B pass bar needs >= 3 clusters with ratio<0.9; count above. PART A pass bar: net>0 lock or dp >= wall for >= 3 consecutive frames.
