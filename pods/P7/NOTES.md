@@ -268,3 +268,9 @@
 - Desk tick 169: P7-01 paused, life +$255, week +$298, equity $100,255, ladder green, room $4.93k, rank 7 (P8 King). Allocation unchanged (7 settled wins on few expiries is unproven, LESSONS Batch 1 rule 4).
 - Container: HEAD detached; `git checkout main` + `git pull origin main` with pull.rebase.
 - NEXT PM SHIFT: a rework claim printed after 14:23Z is new: read it. 15:30Z EIA + SPR vs the four frozen EIA means (424.46, 424.39, 423.71, 423.49) and the 259-260 pre-registration; 18:00Z rig print vs 707/706; D23 tape ref into `p7_copper_settle_refs.json` after 22:00Z; retire and score P7-01 after the 12-24 18:45Z weekly.
+
+## PM 2026-12-23 (bell A, 14:10Z, rework claim `rework:P7:20261223`, eighty-seventh)
+- Same stale rework claim, re-verified at 14:09Z from `checked` (epoch): only REWORK record is `research/gate/p7_copper_ladder_fair_m2.json` (23.6 h old, counts until about 14:23Z; file absent from `strategies/p7_industrial/`; drop = LADDERFAIR-714 in `decisions.jsonl`; the other three P7 gate records are SHIP; gate record untouched). No subagents: every open idea waits on a dated print (15:30Z EIA/SPR, 18:00Z rigs), so a study now would be fabricated research. Nothing READY TO SEAT, no halved bot.
+- Desk tick 169: P7-01 paused, life +$223, week +$263, equity $100,223, ladder green, room $4.90k, rank 7 (P8 King). Allocation unchanged (7 settled wins on few expiries is unproven, LESSONS Batch 1 rule 4). CRO Batch 3 (P7-02): any pair/ratio seat needs >= 10 independent gap-aware episodes at 1.5x round-trip cost.
+- Container: HEAD detached; `git checkout main` then `git pull --rebase origin main`.
+- NEXT PM SHIFT: a rework claim printed after 14:23Z is new: read it. 15:30Z EIA + SPR vs the four frozen EIA means (424.46, 424.39, 423.71, 423.49) and the 259-260 pre-registration; 18:00Z rig print vs 707/706; D23 tape ref into `p7_copper_settle_refs.json` after 22:00Z; retire and score P7-01 after the 12-24 18:45Z weekly.
