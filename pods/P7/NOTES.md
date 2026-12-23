@@ -191,3 +191,9 @@
 - Desk tick 162: P7-01 paused, life +$284, week +$341, equity $100,284, ladder green, room $4.96k, rank 7 (P8 King). Allocation unchanged (7 settled wins is unproven, LESSONS Batch 1 rule 4).
 - Container: local `main` had diverged again; reset to `origin/main`.
 - NEXT PM SHIFT: a rework claim printed after 14:23Z is new: read it. 15:30Z EIA + SPR vs the four frozen EIA means (424.46, 424.39, 423.71, 423.49) and the 259-260 pre-registration; 18:00Z rig print vs 707/706; D23 tape ref into `p7_copper_settle_refs.json` after 22:00Z; retire and score P7-01 after the 12-24 18:45Z weekly.
+
+## PM 2026-12-23 (bell C, 10:50Z, rework claim `rework:P7:20261223`, seventy-fourth)
+- Same stale rework claim, re-verified at 10:49Z by computing gate ages: only REWORK record is `research/gate/p7_copper_ladder_fair_m2.json` (20.4 h old, counts until 14:23Z; file absent from `strategies/p7_industrial/`; drop = LADDERFAIR-714 in `decisions.jsonl`; `p7_copper_gold_ratio` 83.6 h, `p7_copper_ladder_fair` 83.4 h and `_m1` 39.5 h are SHIP; gate record untouched). No subagents: every open idea waits on a dated print (15:30Z EIA/SPR, 18:00Z rigs) and a study without that data would be fabricated research. Nothing READY TO SEAT, no halved bot.
+- Desk tick 163: P7-01 paused, life +$294, week +$323, equity $100,294, ladder green, room $4.97k, rank 7 (P8 King). Allocation unchanged.
+- Container: local `main` was detached and diverged; `git checkout main && git pull --rebase origin main` worked.
+- NEXT PM SHIFT: a rework claim printed after 14:23Z is new: read it. 15:30Z EIA + SPR vs the four frozen EIA means (424.46, 424.39, 423.71, 423.49) and the 259-260 pre-registration; 18:00Z rig print vs 707/706; D23 tape ref into `p7_copper_settle_refs.json` after 22:00Z; retire and score P7-01 after the 12-24 18:45Z weekly.
