@@ -5,7 +5,7 @@ family: inventory
 desk: P7
 mandate: P7
 author: researcher (Head of Research bandit pick, direction "inventory / fundamentals")
-status: open
+status: rejected
 claimed_by: null
 created: 2026-12-22
 ---

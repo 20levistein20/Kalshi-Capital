@@ -5,7 +5,7 @@ family: NEW:inventory
 desk: P7
 mandate: P7
 author: "quant P7"
-status: open
+status: rejected
 claimed_by: null
 created: 2026-12-21
 ---
