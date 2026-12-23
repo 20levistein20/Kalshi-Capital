@@ -1,0 +1,558 @@
+frames: 177  first 12-19 23:36:20Z  last 12-23 17:46:47Z
+
+## A. Which KXWTI daily events have a settled result, and what is known
+KXWTI-26DEC2118: reads 4 (4 settled.json, 0 connector) -> YES for strike <= 81.49, NO for strike >= 81.99; settle in (81.49, 81.99]  (bracket width 0.50)
+   reads: 80.49 Y(s); 80.99 Y(s); 81.49 Y(s); 81.99 N(s)
+KXWTI-26DEC2218: reads 9 (1 settled.json, 8 connector) -> YES for strike <= 83.99, NO for strike >= 84.49; settle in (83.99, 84.49]  (bracket width 0.50)
+   reads: 77.49 Y(c); 79.99 Y(s); 80.49 Y(c); 83.49 Y(c); 83.99 Y(c); 84.49 N(c); 84.99 N(c); 85.99 N(c); 87.99 N(c)
+12-23 daily KXWTI-26DEC2318: NOT settled at run time (connector get_market T82.49 at 2026-12-23T17:53Z: status active, result empty; last ledger frame 12-23 17:46:47Z is before the 19:30Z print).  Not scored.
+
+## B. Post-print frames (first frame >= print + 10 min until close).  Scoring side = the side that settled (look-ahead; outcomes score only).
+rows: strike | settled side | yes bid x size | yes ask x size | d = strike - perp ref | settled-side buy: cost, net c/ct (C=100, after fee) x displayed size
+(YES settled -> buy YES at ya, size yas;  NO settled -> buy NO at 1 - yes_bid, size = yes-bid size ybs.  "-" = no displayed ask on that side.)
+every rung of the event listed in the frame is printed.
+
+=== 12-21  KXWTI-26DEC2118  print 12-21 19:30:00Z  close 12-21 23:30:00Z  frames in window: 8 (19:43:25, 20:14:07, 20:44:53, 21:16:06, 21:47:11, 22:17:59, 22:49:19, 23:20:00)  (frame ts = tick start; quotes are fetched over the next ~90-120 s)
+-- frame 12-21 19:43:25Z (+13 min vs print)  perp ref/cs 81.48  rungs listed 21  range 77.99..87.99
+   K  77.99 YES bid 0.98 x1  ask None x0   d  -3.49   settled-side buy: -
+   K  78.49 YES bid 0.99 x579  ask None x0   d  -2.99   settled-side buy: -
+   K  78.99 YES bid 0.98 x100  ask None x0   d  -2.49   settled-side buy: -
+   K  79.49 YES bid 0.99 x15  ask None x0   d  -1.99   settled-side buy: -
+   K  79.99 YES bid 0.98 x15  ask None x0   d  -1.49   settled-side buy: -
+   K  80.49 YES bid 0.98 x15  ask None x0   d  -0.99   settled-side buy: -
+   K  80.99 YES bid 0.95 x112.84  ask 0.98 x500   d  -0.49   settled-side buy: cost 0.98 net +1.86c x 500
+   K  81.49 YES bid 0.93 x28.25  ask 0.96 x5.38   d  +0.01   settled-side buy: cost 0.96 net +3.73c x 5.38
+   K  81.99 NO  bid 0.05 x1  ask 0.07 x128.56   d  +0.51   settled-side buy: cost 0.95 net +4.66c x 1
+   K  82.49 NO  bid None x0  ask 0.02 x15   d  +1.01   settled-side buy: -
+   K  82.99 NO  bid 0.01 x400  ask 0.02 x275   d  +1.51   settled-side buy: cost 0.99 net +0.93c x 400
+   K  83.49 NO  bid None x0  ask 0.01 x2502   d  +2.01   settled-side buy: -
+   K  83.99 NO  bid None x0  ask 0.03 x65   d  +2.51   settled-side buy: -
+   K  84.49 NO  bid None x0  ask 0.02 x57   d  +3.01   settled-side buy: -
+   K  84.99 NO  bid None x0  ask 0.01 x1111   d  +3.51   settled-side buy: -
+   K  85.49 NO  bid None x0  ask 0.01 x3131   d  +4.01   settled-side buy: -
+   K  85.99 NO  bid None x0  ask 0.01 x4313   d  +4.51   settled-side buy: -
+   K  86.49 NO  bid None x0  ask 0.03 x203   d  +5.01   settled-side buy: -
+   K  86.99 NO  bid None x0  ask 0.04 x505   d  +5.51   settled-side buy: -
+   K  87.49 NO  bid None x0  ask 0.04 x500   d  +6.01   settled-side buy: -
+   K  87.99 NO  bid None x0  ask 0.01 x20   d  +6.51   settled-side buy: -
+   settled-side asks displayed on 4 of 21 rungs in this frame
+-- frame 12-21 20:14:07Z (+44 min vs print)  perp ref/cs 81.57  rungs listed 21  range 77.99..87.99
+   K  77.99 YES bid 0.98 x1  ask None x0   d  -3.58   settled-side buy: -
+   K  78.49 YES bid 0.99 x579  ask None x0   d  -3.08   settled-side buy: -
+   K  78.99 YES bid 0.98 x100  ask None x0   d  -2.58   settled-side buy: -
+   K  79.49 YES bid 0.99 x15  ask None x0   d  -2.08   settled-side buy: -
+   K  79.99 YES bid 0.98 x48  ask None x0   d  -1.58   settled-side buy: -
+   K  80.49 YES bid 0.98 x15  ask None x0   d  -1.08   settled-side buy: -
+   K  80.99 YES bid 0.97 x0.01  ask 0.99 x500   d  -0.58   settled-side buy: cost 0.99 net +0.93c x 500
+   K  81.49 YES bid 0.95 x1  ask 0.98 x264.05   d  -0.08   settled-side buy: cost 0.98 net +1.86c x 264.05
+   K  81.99 NO  bid 0.02 x13.01  ask 0.05 x23.01   d  +0.42   settled-side buy: cost 0.98 net +1.86c x 13.01
+   K  82.49 NO  bid None x0  ask 0.03 x15   d  +0.92   settled-side buy: -
+   K  82.99 NO  bid None x0  ask 0.02 x140   d  +1.42   settled-side buy: -
+   K  83.49 NO  bid None x0  ask 0.01 x2502   d  +1.92   settled-side buy: -
+   K  83.99 NO  bid None x0  ask 0.03 x167   d  +2.42   settled-side buy: -
+   K  84.49 NO  bid None x0  ask 0.02 x59   d  +2.92   settled-side buy: -
+   K  84.99 NO  bid None x0  ask 0.01 x1111   d  +3.42   settled-side buy: -
+   K  85.49 NO  bid None x0  ask 0.01 x3221   d  +3.92   settled-side buy: -
+   K  85.99 NO  bid None x0  ask 0.01 x4313   d  +4.42   settled-side buy: -
+   K  86.49 NO  bid None x0  ask 0.03 x203   d  +4.92   settled-side buy: -
+   K  86.99 NO  bid None x0  ask 0.04 x605   d  +5.42   settled-side buy: -
+   K  87.49 NO  bid None x0  ask 0.04 x500   d  +5.92   settled-side buy: -
+   K  87.99 NO  bid None x0  ask 0.01 x20   d  +6.42   settled-side buy: -
+   settled-side asks displayed on 3 of 21 rungs in this frame
+-- frame 12-21 20:44:53Z (+75 min vs print)  perp ref/cs 81.67  rungs listed 21  range 77.99..87.99
+   K  77.99 YES bid 0.99 x91  ask None x0   d  -3.68   settled-side buy: -
+   K  78.49 YES bid 0.99 x669  ask None x0   d  -3.18   settled-side buy: -
+   K  78.99 YES bid 0.99 x90  ask None x0   d  -2.68   settled-side buy: -
+   K  79.49 YES bid 0.99 x105  ask None x0   d  -2.18   settled-side buy: -
+   K  79.99 YES bid 0.98 x15  ask None x0   d  -1.68   settled-side buy: -
+   K  80.49 YES bid 0.98 x114  ask None x0   d  -1.18   settled-side buy: -
+   K  80.99 YES bid 0.96 x72.42  ask None x0   d  -0.68   settled-side buy: -
+   K  81.49 YES bid 0.95 x0.01  ask 0.99 x3579.95   d  -0.18   settled-side buy: cost 0.99 net +0.93c x 3579.95
+   K  81.99 NO  bid 0.02 x10.01  ask 0.06 x1   d  +0.32   settled-side buy: cost 0.98 net +1.86c x 10.01
+   K  82.49 NO  bid None x0  ask 0.03 x30   d  +0.82   settled-side buy: -
+   K  82.99 NO  bid None x0  ask 0.02 x140   d  +1.32   settled-side buy: -
+   K  83.49 NO  bid None x0  ask 0.01 x2408.49   d  +1.82   settled-side buy: -
+   K  83.99 NO  bid None x0  ask 0.01 x90   d  +2.32   settled-side buy: -
+   K  84.49 NO  bid None x0  ask 0.01 x90   d  +2.82   settled-side buy: -
+   K  84.99 NO  bid None x0  ask 0.01 x1201   d  +3.32   settled-side buy: -
+   K  85.49 NO  bid None x0  ask 0.01 x3221   d  +3.82   settled-side buy: -
+   K  85.99 NO  bid None x0  ask 0.01 x4313   d  +4.32   settled-side buy: -
+   K  86.49 NO  bid None x0  ask 0.03 x366   d  +4.82   settled-side buy: -
+   K  86.99 NO  bid None x0  ask 0.03 x38   d  +5.32   settled-side buy: -
+   K  87.49 NO  bid None x0  ask 0.03 x402   d  +5.82   settled-side buy: -
+   K  87.99 NO  bid None x0  ask 0.01 x20   d  +6.32   settled-side buy: -
+   settled-side asks displayed on 2 of 21 rungs in this frame
+-- frame 12-21 21:16:06Z (+106 min vs print)  perp ref/cs 81.76  rungs listed 21  range 77.99..87.99
+   K  77.99 YES bid 0.99 x91  ask None x0   d  -3.77   settled-side buy: -
+   K  78.49 YES bid 0.99 x669  ask None x0   d  -3.27   settled-side buy: -
+   K  78.99 YES bid 0.99 x90  ask None x0   d  -2.77   settled-side buy: -
+   K  79.49 YES bid 0.99 x105  ask None x0   d  -2.27   settled-side buy: -
+   K  79.99 YES bid 0.98 x51  ask None x0   d  -1.77   settled-side buy: -
+   K  80.49 YES bid 0.98 x290.91  ask None x0   d  -1.27   settled-side buy: -
+   K  80.99 YES bid 0.97 x15  ask None x0   d  -0.77   settled-side buy: -
+   K  81.49 YES bid 0.94 x250.01  ask 0.97 x0.01   d  -0.27   settled-side buy: cost 0.97 net +2.79c x 0.01
+   K  81.99 NO  bid 0.03 x25.01  ask 0.05 x500   d  +0.23   settled-side buy: cost 0.97 net +2.79c x 25.01
+   K  82.49 NO  bid None x0  ask 0.03 x45   d  +0.73   settled-side buy: -
+   K  82.99 NO  bid None x0  ask 0.02 x140   d  +1.23   settled-side buy: -
+   K  83.49 NO  bid None x0  ask 0.01 x2408.49   d  +1.73   settled-side buy: -
+   K  83.99 NO  bid None x0  ask 0.01 x90   d  +2.23   settled-side buy: -
+   K  84.49 NO  bid None x0  ask 0.01 x90   d  +2.73   settled-side buy: -
+   K  84.99 NO  bid None x0  ask 0.01 x1201   d  +3.23   settled-side buy: -
+   K  85.49 NO  bid None x0  ask 0.01 x3221   d  +3.73   settled-side buy: -
+   K  85.99 NO  bid None x0  ask 0.01 x4313   d  +4.23   settled-side buy: -
+   K  86.49 NO  bid None x0  ask 0.03 x203   d  +4.73   settled-side buy: -
+   K  86.99 NO  bid None x0  ask 0.04 x605   d  +5.23   settled-side buy: -
+   K  87.49 NO  bid None x0  ask 0.04 x500   d  +5.73   settled-side buy: -
+   K  87.99 NO  bid None x0  ask 0.01 x40   d  +6.23   settled-side buy: -
+   settled-side asks displayed on 2 of 21 rungs in this frame
+-- frame 12-21 21:47:11Z (+137 min vs print)  perp ref/cs 81.86  rungs listed 21  range 77.99..87.99
+   K  77.99 YES bid 0.99 x91  ask None x0   d  -3.87   settled-side buy: -
+   K  78.49 YES bid 0.99 x669  ask None x0   d  -3.37   settled-side buy: -
+   K  78.99 YES bid 0.99 x89  ask None x0   d  -2.87   settled-side buy: -
+   K  79.49 YES bid 0.99 x105  ask None x0   d  -2.37   settled-side buy: -
+   K  79.99 YES bid 0.99 x105  ask None x0   d  -1.87   settled-side buy: -
+   K  80.49 YES bid 0.99 x97  ask None x0   d  -1.37   settled-side buy: -
+   K  80.99 YES bid 0.98 x14  ask None x0   d  -0.87   settled-side buy: -
+   K  81.49 YES bid 0.96 x45.26  ask None x0   d  -0.37   settled-side buy: -
+   K  81.99 NO  bid None x0  ask 0.04 x49.1   d  +0.13   settled-side buy: -
+   K  82.49 NO  bid None x0  ask 0.02 x115   d  +0.63   settled-side buy: -
+   K  82.99 NO  bid None x0  ask 0.01 x105   d  +1.13   settled-side buy: -
+   K  83.49 NO  bid None x0  ask 0.01 x92   d  +1.63   settled-side buy: -
+   K  83.99 NO  bid None x0  ask 0.01 x90   d  +2.13   settled-side buy: -
+   K  84.49 NO  bid None x0  ask 0.01 x89   d  +2.63   settled-side buy: -
+   K  84.99 NO  bid None x0  ask 0.01 x90   d  +3.13   settled-side buy: -
+   K  85.49 NO  bid None x0  ask 0.01 x90   d  +3.63   settled-side buy: -
+   K  85.99 NO  bid None x0  ask 0.03 x73   d  +4.13   settled-side buy: -
+   K  86.49 NO  bid None x0  ask 0.04 x592   d  +4.63   settled-side buy: -
+   K  86.99 NO  bid None x0  ask 0.01 x20   d  +5.13   settled-side buy: -
+   K  87.49 NO  bid None x0  ask 0.01 x20   d  +5.63   settled-side buy: -
+   K  87.99 NO  bid None x0  ask 0.01 x60   d  +6.13   settled-side buy: -
+   settled-side asks displayed on 0 of 21 rungs in this frame
+-- frame 12-21 22:17:59Z (+168 min vs print)  perp ref/cs 81.79  rungs listed 21  range 77.99..87.99
+   K  77.99 YES bid 0.99 x91  ask None x0   d  -3.80   settled-side buy: -
+   K  78.49 YES bid 0.99 x669  ask None x0   d  -3.30   settled-side buy: -
+   K  78.99 YES bid 0.99 x589  ask None x0   d  -2.80   settled-side buy: -
+   K  79.49 YES bid 0.99 x605  ask None x0   d  -2.30   settled-side buy: -
+   K  79.99 YES bid 0.99 x105  ask None x0   d  -1.80   settled-side buy: -
+   K  80.49 YES bid 0.98 x600.86  ask None x0   d  -1.30   settled-side buy: -
+   K  80.99 YES bid 0.97 x267.68  ask None x0   d  -0.80   settled-side buy: -
+   K  81.49 YES bid 0.96 x437.45  ask 0.99 x243.27   d  -0.30   settled-side buy: cost 0.99 net +0.93c x 243.27
+   K  81.99 NO  bid None x0  ask 0.04 x3.12   d  +0.20   settled-side buy: -
+   K  82.49 NO  bid None x0  ask 0.02 x58.86   d  +0.70   settled-side buy: -
+   K  82.99 NO  bid None x0  ask 0.02 x128   d  +1.20   settled-side buy: -
+   K  83.49 NO  bid None x0  ask 0.04 x658   d  +1.70   settled-side buy: -
+   K  83.99 NO  bid None x0  ask 0.04 x500   d  +2.20   settled-side buy: -
+   K  84.49 NO  bid None x0  ask 0.04 x500   d  +2.70   settled-side buy: -
+   K  84.99 NO  bid None x0  ask 0.01 x90   d  +3.20   settled-side buy: -
+   K  85.49 NO  bid None x0  ask 0.01 x84   d  +3.70   settled-side buy: -
+   K  85.99 NO  bid None x0  ask 0.03 x73   d  +4.20   settled-side buy: -
+   K  86.49 NO  bid None x0  ask 0.04 x586   d  +4.70   settled-side buy: -
+   K  86.99 NO  bid None x0  ask 0.04 x500   d  +5.20   settled-side buy: -
+   K  87.49 NO  bid None x0  ask 0.04 x500   d  +5.70   settled-side buy: -
+   K  87.99 NO  bid None x0  ask 0.04 x500   d  +6.20   settled-side buy: -
+   settled-side asks displayed on 1 of 21 rungs in this frame
+-- frame 12-21 22:49:19Z (+199 min vs print)  perp ref/cs 81.79  rungs listed 21  range 77.99..87.99
+   K  77.99 YES bid 0.99 x21  ask None x0   d  -3.80   settled-side buy: -
+   K  78.49 YES bid 0.99 x599  ask None x0   d  -3.30   settled-side buy: -
+   K  78.99 YES bid 0.99 x520  ask None x0   d  -2.80   settled-side buy: -
+   K  79.49 YES bid 0.99 x15  ask None x0   d  -2.30   settled-side buy: -
+   K  79.99 YES bid 0.99 x50.07  ask None x0   d  -1.80   settled-side buy: -
+   K  80.49 YES bid 0.98 x467.86  ask None x0   d  -1.30   settled-side buy: -
+   K  80.99 YES bid 0.97 x100  ask None x0   d  -0.80   settled-side buy: -
+   K  81.49 YES bid 0.96 x138.64  ask None x0   d  -0.30   settled-side buy: -
+   K  81.99 NO  bid None x0  ask 0.03 x68.79   d  +0.20   settled-side buy: -
+   K  82.49 NO  bid None x0  ask 0.02 x3.16   d  +0.70   settled-side buy: -
+   K  82.99 NO  bid None x0  ask 0.02 x628   d  +1.20   settled-side buy: -
+   K  83.49 NO  bid None x0  ask 0.02 x53   d  +1.70   settled-side buy: -
+   K  83.99 NO  bid None x0  ask 0.02 x73   d  +2.20   settled-side buy: -
+   K  84.49 NO  bid None x0  ask 0.02 x60   d  +2.70   settled-side buy: -
+   K  84.99 NO  bid None x0  ask 0.01 x20   d  +3.20   settled-side buy: -
+   K  85.49 NO  bid None x0  ask 0.04 x582   d  +3.70   settled-side buy: -
+   K  85.99 NO  bid None x0  ask 0.04 x500   d  +4.20   settled-side buy: -
+   K  86.49 NO  bid None x0  ask 0.01 x20   d  +4.70   settled-side buy: -
+   K  86.99 NO  bid None x0  ask 0.04 x504   d  +5.20   settled-side buy: -
+   K  87.49 NO  bid None x0  ask 0.04 x500   d  +5.70   settled-side buy: -
+   K  87.99 NO  bid None x0  ask 0.01 x20   d  +6.20   settled-side buy: -
+   settled-side asks displayed on 0 of 21 rungs in this frame
+-- frame 12-21 23:20:00Z (+230 min vs print)  perp ref/cs 81.74  rungs listed 21  range 77.99..87.99
+   K  77.99 YES bid 0.99 x21  ask None x0   d  -3.75   settled-side buy: -
+   K  78.49 YES bid 0.99 x599  ask None x0   d  -3.25   settled-side buy: -
+   K  78.99 YES bid 0.99 x520  ask None x0   d  -2.75   settled-side buy: -
+   K  79.49 YES bid 0.99 x24  ask None x0   d  -2.25   settled-side buy: -
+   K  79.99 YES bid 0.99 x133  ask None x0   d  -1.75   settled-side buy: -
+   K  80.49 YES bid 0.99 x64  ask None x0   d  -1.25   settled-side buy: -
+   K  80.99 YES bid 0.97 x100  ask None x0   d  -0.75   settled-side buy: -
+   K  81.49 YES bid 0.97 x22  ask None x0   d  -0.25   settled-side buy: -
+   K  81.99 NO  bid None x0  ask 0.02 x15   d  +0.25   settled-side buy: -
+   K  82.49 NO  bid None x0  ask 0.03 x2068.83   d  +0.75   settled-side buy: -
+   K  82.99 NO  bid None x0  ask 0.02 x317.37   d  +1.25   settled-side buy: -
+   K  83.49 NO  bid None x0  ask 0.01 x20   d  +1.75   settled-side buy: -
+   K  83.99 NO  bid None x0  ask 0.01 x20   d  +2.25   settled-side buy: -
+   K  84.49 NO  bid None x0  ask 0.01 x60   d  +2.75   settled-side buy: -
+   K  84.99 NO  bid None x0  ask 0.01 x20   d  +3.25   settled-side buy: -
+   K  85.49 NO  bid None x0  ask 0.04 x620   d  +3.75   settled-side buy: -
+   K  85.99 NO  bid None x0  ask 0.04 x500   d  +4.25   settled-side buy: -
+   K  86.49 NO  bid None x0  ask 0.04 x500   d  +4.75   settled-side buy: -
+   K  86.99 NO  bid None x0  ask 0.04 x501   d  +5.25   settled-side buy: -
+   K  87.49 NO  bid None x0  ask 0.04 x500   d  +5.75   settled-side buy: -
+   K  87.99 NO  bid None x0  ask 0.01 x60   d  +6.25   settled-side buy: -
+   settled-side asks displayed on 0 of 21 rungs in this frame
+12-21: settled-side asks displayed, summed over the 8 frames: 12 rung-frames
+
+=== 12-22  KXWTI-26DEC2218  print 12-22 19:30:00Z  close 12-22 23:30:00Z  frames in window: 8 (19:50:03, 20:20:46, 20:51:37, 21:22:18, 21:52:58, 22:23:57, 22:54:32, 23:25:07)  (frame ts = tick start; quotes are fetched over the next ~90-120 s)
+-- frame 12-22 19:50:03Z (+20 min vs print)  perp ref/cs 84.39  rungs listed 30  range 73.49..87.99
+   K  73.49 YES bid 0.99 x2253  ask None x0   d -10.90   settled-side buy: -
+   K  73.99 YES bid 0.99 x2253  ask None x0   d -10.40   settled-side buy: -
+   K  74.49 YES bid 0.99 x1142  ask None x0   d  -9.90   settled-side buy: -
+   K  74.99 YES bid 0.99 x1142  ask None x0   d  -9.40   settled-side buy: -
+   K  75.49 YES bid 0.99 x2253  ask None x0   d  -8.90   settled-side buy: -
+   K  75.99 YES bid 0.99 x1142  ask None x0   d  -8.40   settled-side buy: -
+   K  76.49 YES bid 0.99 x31  ask None x0   d  -7.90   settled-side buy: -
+   K  76.99 YES bid 0.99 x31  ask None x0   d  -7.40   settled-side buy: -
+   K  77.49 YES bid 0.99 x31  ask None x0   d  -6.90   settled-side buy: -
+   K  77.99 YES bid 0.99 x31  ask None x0   d  -6.40   settled-side buy: -
+   K  78.49 YES bid 0.97 x200  ask None x0   d  -5.90   settled-side buy: -
+   K  78.99 YES bid 0.97 x100  ask None x0   d  -5.40   settled-side buy: -
+   K  79.49 YES bid 0.98 x667  ask None x0   d  -4.90   settled-side buy: -
+   K  79.99 YES bid 0.98 x200  ask None x0   d  -4.40   settled-side buy: -
+   K  80.49 YES bid 0.97 x100  ask None x0   d  -3.90   settled-side buy: -
+   K  80.99 YES bid 0.97 x373.1  ask None x0   d  -3.40   settled-side buy: -
+   K  81.49 YES bid 0.97 x486.67  ask None x0   d  -2.90   settled-side buy: -
+   K  81.99 YES bid 0.97 x72.16  ask None x0   d  -2.40   settled-side buy: -
+   K  82.49 YES bid 0.99 x150  ask None x0   d  -1.90   settled-side buy: -
+   K  82.99 YES bid 0.98 x50  ask None x0   d  -1.40   settled-side buy: -
+   K  83.49 YES bid 0.99 x230  ask None x0   d  -0.90   settled-side buy: -
+   K  83.99 YES bid 0.97 x125  ask None x0   d  -0.40   settled-side buy: -
+   K  84.49 NO  bid None x0  ask 0.04 x1328.31   d  +0.10   settled-side buy: -
+   K  84.99 NO  bid None x0  ask 0.02 x25   d  +0.60   settled-side buy: -
+   K  85.49 NO  bid None x0  ask 0.02 x189   d  +1.10   settled-side buy: -
+   K  85.99 NO  bid None x0  ask 0.01 x150   d  +1.60   settled-side buy: -
+   K  86.49 NO  bid None x0  ask 0.01 x250   d  +2.10   settled-side buy: -
+   K  86.99 NO  bid None x0  ask 0.02 x101   d  +2.60   settled-side buy: -
+   K  87.49 NO  bid None x0  ask 0.03 x100   d  +3.10   settled-side buy: -
+   K  87.99 NO  bid None x0  ask 0.01 x222   d  +3.60   settled-side buy: -
+   settled-side asks displayed on 0 of 30 rungs in this frame
+-- frame 12-22 20:20:46Z (+51 min vs print)  perp ref/cs 84.32  rungs listed 30  range 73.49..87.99
+   K  73.49 YES bid 0.99 x2253  ask None x0   d -10.83   settled-side buy: -
+   K  73.99 YES bid 0.99 x2253  ask None x0   d -10.33   settled-side buy: -
+   K  74.49 YES bid 0.99 x1142  ask None x0   d  -9.83   settled-side buy: -
+   K  74.99 YES bid 0.99 x1142  ask None x0   d  -9.33   settled-side buy: -
+   K  75.49 YES bid 0.99 x2253  ask None x0   d  -8.83   settled-side buy: -
+   K  75.99 YES bid 0.99 x1142  ask None x0   d  -8.33   settled-side buy: -
+   K  76.49 YES bid 0.99 x31  ask None x0   d  -7.83   settled-side buy: -
+   K  76.99 YES bid 0.99 x31  ask None x0   d  -7.33   settled-side buy: -
+   K  77.49 YES bid 0.99 x31  ask None x0   d  -6.83   settled-side buy: -
+   K  77.99 YES bid 0.99 x31  ask None x0   d  -6.33   settled-side buy: -
+   K  78.49 YES bid 0.97 x200  ask None x0   d  -5.83   settled-side buy: -
+   K  78.99 YES bid 0.97 x100  ask None x0   d  -5.33   settled-side buy: -
+   K  79.49 YES bid 0.98 x667  ask None x0   d  -4.83   settled-side buy: -
+   K  79.99 YES bid 0.98 x200  ask None x0   d  -4.33   settled-side buy: -
+   K  80.49 YES bid 0.97 x100  ask None x0   d  -3.83   settled-side buy: -
+   K  80.99 YES bid 0.97 x373.1  ask None x0   d  -3.33   settled-side buy: -
+   K  81.49 YES bid 0.97 x486.67  ask None x0   d  -2.83   settled-side buy: -
+   K  81.99 YES bid 0.97 x66.16  ask None x0   d  -2.33   settled-side buy: -
+   K  82.49 YES bid 0.99 x150  ask None x0   d  -1.83   settled-side buy: -
+   K  82.99 YES bid 0.98 x25  ask None x0   d  -1.33   settled-side buy: -
+   K  83.49 YES bid 0.99 x230  ask None x0   d  -0.83   settled-side buy: -
+   K  83.99 YES bid 0.98 x5692.71  ask None x0   d  -0.33   settled-side buy: -
+   K  84.49 NO  bid None x0  ask 0.02 x9126.52   d  +0.17   settled-side buy: -
+   K  84.99 NO  bid None x0  ask 0.02 x250   d  +0.67   settled-side buy: -
+   K  85.49 NO  bid None x0  ask 0.02 x80   d  +1.17   settled-side buy: -
+   K  85.99 NO  bid None x0  ask 0.02 x19   d  +1.67   settled-side buy: -
+   K  86.49 NO  bid None x0  ask 0.01 x250   d  +2.17   settled-side buy: -
+   K  86.99 NO  bid None x0  ask 0.02 x101   d  +2.67   settled-side buy: -
+   K  87.49 NO  bid None x0  ask 0.02 x59   d  +3.17   settled-side buy: -
+   K  87.99 NO  bid None x0  ask 0.01 x222   d  +3.67   settled-side buy: -
+   settled-side asks displayed on 0 of 30 rungs in this frame
+-- frame 12-22 20:51:37Z (+82 min vs print)  perp ref/cs 84.45  rungs listed 30  range 73.49..87.99
+   K  73.49 YES bid 0.99 x2253  ask None x0   d -10.96   settled-side buy: -
+   K  73.99 YES bid 0.99 x2253  ask None x0   d -10.46   settled-side buy: -
+   K  74.49 YES bid 0.99 x1142  ask None x0   d  -9.96   settled-side buy: -
+   K  74.99 YES bid 0.99 x1142  ask None x0   d  -9.46   settled-side buy: -
+   K  75.49 YES bid 0.99 x2253  ask None x0   d  -8.96   settled-side buy: -
+   K  75.99 YES bid 0.99 x1142  ask None x0   d  -8.46   settled-side buy: -
+   K  76.49 YES bid 0.99 x31  ask None x0   d  -7.96   settled-side buy: -
+   K  76.99 YES bid 0.99 x31  ask None x0   d  -7.46   settled-side buy: -
+   K  77.49 YES bid 0.99 x31  ask None x0   d  -6.96   settled-side buy: -
+   K  77.99 YES bid 0.99 x31  ask None x0   d  -6.46   settled-side buy: -
+   K  78.49 YES bid 0.97 x200  ask None x0   d  -5.96   settled-side buy: -
+   K  78.99 YES bid 0.97 x100  ask None x0   d  -5.46   settled-side buy: -
+   K  79.49 YES bid 0.98 x667  ask None x0   d  -4.96   settled-side buy: -
+   K  79.99 YES bid 0.98 x220  ask None x0   d  -4.46   settled-side buy: -
+   K  80.49 YES bid 0.97 x100  ask None x0   d  -3.96   settled-side buy: -
+   K  80.99 YES bid 0.97 x312.1  ask None x0   d  -3.46   settled-side buy: -
+   K  81.49 YES bid 0.97 x423.25  ask None x0   d  -2.96   settled-side buy: -
+   K  81.99 YES bid 0.97 x316.59  ask None x0   d  -2.46   settled-side buy: -
+   K  82.49 YES bid 0.99 x142.88  ask None x0   d  -1.96   settled-side buy: -
+   K  82.99 YES bid 0.98 x25  ask None x0   d  -1.46   settled-side buy: -
+   K  83.49 YES bid 0.99 x230  ask None x0   d  -0.96   settled-side buy: -
+   K  83.99 YES bid 0.98 x5495.6  ask None x0   d  -0.46   settled-side buy: -
+   K  84.49 NO  bid None x0  ask 0.02 x5811.41   d  +0.04   settled-side buy: -
+   K  84.99 NO  bid None x0  ask 0.03 x812.79   d  +0.54   settled-side buy: -
+   K  85.49 NO  bid None x0  ask 0.02 x180   d  +1.04   settled-side buy: -
+   K  85.99 NO  bid None x0  ask 0.03 x227   d  +1.54   settled-side buy: -
+   K  86.49 NO  bid None x0  ask 0.01 x250   d  +2.04   settled-side buy: -
+   K  86.99 NO  bid None x0  ask 0.02 x101   d  +2.54   settled-side buy: -
+   K  87.49 NO  bid None x0  ask 0.02 x100   d  +3.04   settled-side buy: -
+   K  87.99 NO  bid None x0  ask 0.01 x222   d  +3.54   settled-side buy: -
+   settled-side asks displayed on 0 of 30 rungs in this frame
+-- frame 12-22 21:22:18Z (+112 min vs print)  perp ref/cs 84.46  rungs listed 30  range 73.49..87.99
+   K  73.49 YES bid 0.99 x2253  ask None x0   d -10.97   settled-side buy: -
+   K  73.99 YES bid 0.99 x2253  ask None x0   d -10.47   settled-side buy: -
+   K  74.49 YES bid 0.99 x1142  ask None x0   d  -9.97   settled-side buy: -
+   K  74.99 YES bid 0.99 x1142  ask None x0   d  -9.47   settled-side buy: -
+   K  75.49 YES bid 0.99 x2253  ask None x0   d  -8.97   settled-side buy: -
+   K  75.99 YES bid 0.99 x1142  ask None x0   d  -8.47   settled-side buy: -
+   K  76.49 YES bid 0.99 x31  ask None x0   d  -7.97   settled-side buy: -
+   K  76.99 YES bid 0.99 x31  ask None x0   d  -7.47   settled-side buy: -
+   K  77.49 YES bid 0.99 x31  ask None x0   d  -6.97   settled-side buy: -
+   K  77.99 YES bid 0.99 x31  ask None x0   d  -6.47   settled-side buy: -
+   K  78.49 YES bid 0.97 x200  ask None x0   d  -5.97   settled-side buy: -
+   K  78.99 YES bid 0.97 x94.96  ask None x0   d  -5.47   settled-side buy: -
+   K  79.49 YES bid 0.98 x667  ask None x0   d  -4.97   settled-side buy: -
+   K  79.99 YES bid 0.98 x220  ask None x0   d  -4.47   settled-side buy: -
+   K  80.49 YES bid 0.98 x41  ask None x0   d  -3.97   settled-side buy: -
+   K  80.99 YES bid 0.97 x305.86  ask None x0   d  -3.47   settled-side buy: -
+   K  81.49 YES bid 0.98 x23  ask None x0   d  -2.97   settled-side buy: -
+   K  81.99 YES bid 0.97 x1116.59  ask None x0   d  -2.47   settled-side buy: -
+   K  82.49 YES bid 0.99 x142.88  ask None x0   d  -1.97   settled-side buy: -
+   K  82.99 YES bid 0.98 x25  ask None x0   d  -1.47   settled-side buy: -
+   K  83.49 YES bid 0.99 x230  ask None x0   d  -0.97   settled-side buy: -
+   K  83.99 YES bid 0.98 x5238.87  ask None x0   d  -0.47   settled-side buy: -
+   K  84.49 NO  bid 0.01 x512  ask 0.02 x5400.87   d  +0.03   settled-side buy: cost 0.99 net +0.93c x 512
+   K  84.99 NO  bid None x0  ask 0.03 x1437.79   d  +0.53   settled-side buy: -
+   K  85.49 NO  bid None x0  ask 0.02 x180   d  +1.03   settled-side buy: -
+   K  85.99 NO  bid None x0  ask 0.03 x221   d  +1.53   settled-side buy: -
+   K  86.49 NO  bid None x0  ask 0.01 x250   d  +2.03   settled-side buy: -
+   K  86.99 NO  bid None x0  ask 0.02 x101   d  +2.53   settled-side buy: -
+   K  87.49 NO  bid None x0  ask 0.02 x100   d  +3.03   settled-side buy: -
+   K  87.99 NO  bid None x0  ask 0.01 x222   d  +3.53   settled-side buy: -
+   settled-side asks displayed on 1 of 30 rungs in this frame
+-- frame 12-22 21:52:58Z (+143 min vs print)  perp ref/cs 84.49  rungs listed 22  range 77.49..87.99
+   K  77.49 YES bid 0.99 x62  ask None x0   d  -7.00   settled-side buy: -
+   K  77.99 YES bid 0.99 x62  ask None x0   d  -6.50   settled-side buy: -
+   K  78.49 YES bid 0.99 x31  ask None x0   d  -6.00   settled-side buy: -
+   K  78.99 YES bid 0.99 x31  ask None x0   d  -5.50   settled-side buy: -
+   K  79.49 YES bid 0.99 x31  ask None x0   d  -5.00   settled-side buy: -
+   K  79.99 YES bid 0.98 x220  ask None x0   d  -4.50   settled-side buy: -
+   K  80.49 YES bid 0.97 x100  ask None x0   d  -4.00   settled-side buy: -
+   K  80.99 YES bid 0.97 x305.86  ask None x0   d  -3.50   settled-side buy: -
+   K  81.49 YES bid 0.97 x1250.25  ask None x0   d  -3.00   settled-side buy: -
+   K  81.99 YES bid 0.97 x905.75  ask None x0   d  -2.50   settled-side buy: -
+   K  82.49 YES bid 0.99 x2.62  ask None x0   d  -2.00   settled-side buy: -
+   K  82.99 YES bid 0.98 x29  ask None x0   d  -1.50   settled-side buy: -
+   K  83.49 YES bid 0.98 x72  ask None x0   d  -1.00   settled-side buy: -
+   K  83.99 YES bid 0.98 x4923.66  ask 0.99 x499.53   d  -0.50   settled-side buy: cost 0.99 net +0.93c x 499.53
+   K  84.49 NO  bid None x0  ask 0.04 x30   d  +0.00   settled-side buy: -
+   K  84.99 NO  bid None x0  ask 0.02 x50   d  +0.50   settled-side buy: -
+   K  85.49 NO  bid None x0  ask 0.02 x188   d  +1.00   settled-side buy: -
+   K  85.99 NO  bid None x0  ask 0.03 x222   d  +1.50   settled-side buy: -
+   K  86.49 NO  bid None x0  ask 0.01 x250   d  +2.00   settled-side buy: -
+   K  86.99 NO  bid None x0  ask 0.02 x101   d  +2.50   settled-side buy: -
+   K  87.49 NO  bid None x0  ask 0.02 x100   d  +3.00   settled-side buy: -
+   K  87.99 NO  bid None x0  ask 0.01 x222   d  +3.50   settled-side buy: -
+   settled-side asks displayed on 1 of 22 rungs in this frame
+-- frame 12-22 22:23:57Z (+174 min vs print)  perp ref/cs 84.48  rungs listed 22  range 77.49..87.99
+   K  77.49 YES bid 0.97 x200  ask None x0   d  -6.99   settled-side buy: -
+   K  77.99 YES bid 0.97 x22  ask None x0   d  -6.49   settled-side buy: -
+   K  78.49 YES bid 0.99 x31  ask None x0   d  -5.99   settled-side buy: -
+   K  78.99 YES bid 0.99 x31  ask None x0   d  -5.49   settled-side buy: -
+   K  79.49 YES bid 0.99 x31  ask None x0   d  -4.99   settled-side buy: -
+   K  79.99 YES bid 0.98 x220  ask None x0   d  -4.49   settled-side buy: -
+   K  80.49 YES bid 0.97 x100  ask None x0   d  -3.99   settled-side buy: -
+   K  80.99 YES bid 0.97 x444.86  ask None x0   d  -3.49   settled-side buy: -
+   K  81.49 YES bid 0.97 x1187.25  ask None x0   d  -2.99   settled-side buy: -
+   K  81.99 YES bid 0.97 x1027.38  ask None x0   d  -2.49   settled-side buy: -
+   K  82.49 YES bid 0.99 x2.62  ask None x0   d  -1.99   settled-side buy: -
+   K  82.99 YES bid 0.98 x75  ask None x0   d  -1.49   settled-side buy: -
+   K  83.49 YES bid 0.98 x25  ask None x0   d  -0.99   settled-side buy: -
+   K  83.99 YES bid 0.98 x8305.88  ask None x0   d  -0.49   settled-side buy: -
+   K  84.49 NO  bid None x0  ask 0.04 x9859.46   d  +0.01   settled-side buy: -
+   K  84.99 NO  bid None x0  ask 0.03 x226.15   d  +0.51   settled-side buy: -
+   K  85.49 NO  bid None x0  ask 0.02 x25   d  +1.01   settled-side buy: -
+   K  85.99 NO  bid None x0  ask 0.03 x247   d  +1.51   settled-side buy: -
+   K  86.49 NO  bid None x0  ask 0.03 x100   d  +2.01   settled-side buy: -
+   K  86.99 NO  bid None x0  ask 0.02 x102.61   d  +2.51   settled-side buy: -
+   K  87.49 NO  bid None x0  ask 0.02 x100   d  +3.01   settled-side buy: -
+   K  87.99 NO  bid None x0  ask 0.01 x222   d  +3.51   settled-side buy: -
+   settled-side asks displayed on 0 of 22 rungs in this frame
+-- frame 12-22 22:54:32Z (+205 min vs print)  perp ref/cs 84.48  rungs listed 22  range 77.49..87.99
+   K  77.49 YES bid 0.97 x200  ask None x0   d  -6.99   settled-side buy: -
+   K  77.99 YES bid 0.97 x22  ask None x0   d  -6.49   settled-side buy: -
+   K  78.49 YES bid 0.99 x31  ask None x0   d  -5.99   settled-side buy: -
+   K  78.99 YES bid 0.99 x31  ask None x0   d  -5.49   settled-side buy: -
+   K  79.49 YES bid 0.99 x31  ask None x0   d  -4.99   settled-side buy: -
+   K  79.99 YES bid 0.98 x209.2  ask None x0   d  -4.49   settled-side buy: -
+   K  80.49 YES bid 0.97 x94.12  ask None x0   d  -3.99   settled-side buy: -
+   K  80.99 YES bid 0.97 x186.23  ask None x0   d  -3.49   settled-side buy: -
+   K  81.49 YES bid 0.97 x1187.25  ask None x0   d  -2.99   settled-side buy: -
+   K  81.99 YES bid 0.97 x1019.58  ask None x0   d  -2.49   settled-side buy: -
+   K  82.49 YES bid 0.99 x2.62  ask None x0   d  -1.99   settled-side buy: -
+   K  82.99 YES bid 0.98 x75  ask None x0   d  -1.49   settled-side buy: -
+   K  83.49 YES bid 0.97 x993.26  ask None x0   d  -0.99   settled-side buy: -
+   K  83.99 YES bid 0.98 x7511.45  ask None x0   d  -0.49   settled-side buy: -
+   K  84.49 NO  bid None x0  ask 0.04 x8538.16   d  +0.01   settled-side buy: -
+   K  84.99 NO  bid None x0  ask 0.03 x77.68   d  +0.51   settled-side buy: -
+   K  85.49 NO  bid None x0  ask 0.03 x719.42   d  +1.01   settled-side buy: -
+   K  85.99 NO  bid None x0  ask 0.03 x226   d  +1.51   settled-side buy: -
+   K  86.49 NO  bid None x0  ask 0.03 x125   d  +2.01   settled-side buy: -
+   K  86.99 NO  bid None x0  ask 0.04 x501   d  +2.51   settled-side buy: -
+   K  87.49 NO  bid None x0  ask 0.04 x500   d  +3.01   settled-side buy: -
+   K  87.99 NO  bid None x0  ask 0.01 x222   d  +3.51   settled-side buy: -
+   settled-side asks displayed on 0 of 22 rungs in this frame
+-- frame 12-22 23:25:07Z (+235 min vs print)  perp ref/cs 84.22  rungs listed 22  range 77.49..87.99
+   K  77.49 YES bid 0.97 x200  ask None x0   d  -6.73   settled-side buy: -
+   K  77.99 YES bid 0.96 x517  ask None x0   d  -6.23   settled-side buy: -
+   K  78.49 YES bid 0.97 x200  ask None x0   d  -5.73   settled-side buy: -
+   K  78.99 YES bid 0.97 x94.96  ask None x0   d  -5.23   settled-side buy: -
+   K  79.49 YES bid 0.98 x767  ask None x0   d  -4.73   settled-side buy: -
+   K  79.99 YES bid 0.98 x209.2  ask None x0   d  -4.23   settled-side buy: -
+   K  80.49 YES bid 0.97 x94.12  ask None x0   d  -3.73   settled-side buy: -
+   K  80.99 YES bid 0.97 x92.59  ask None x0   d  -3.23   settled-side buy: -
+   K  81.49 YES bid 0.97 x514.65  ask None x0   d  -2.73   settled-side buy: -
+   K  81.99 YES bid 0.97 x1231  ask None x0   d  -2.23   settled-side buy: -
+   K  82.49 YES bid 0.98 x105.73  ask None x0   d  -1.73   settled-side buy: -
+   K  82.99 YES bid 0.98 x68.5  ask None x0   d  -1.23   settled-side buy: -
+   K  83.49 YES bid 0.98 x116.85  ask None x0   d  -0.73   settled-side buy: -
+   K  83.99 YES bid 0.99 x500.01  ask None x0   d  -0.23   settled-side buy: -
+   K  84.49 NO  bid None x0  ask 0.02 x654.61   d  +0.27   settled-side buy: -
+   K  84.99 NO  bid None x0  ask 0.02 x500   d  +0.77   settled-side buy: -
+   K  85.49 NO  bid None x0  ask 0.03 x625   d  +1.27   settled-side buy: -
+   K  85.99 NO  bid None x0  ask 0.03 x225   d  +1.77   settled-side buy: -
+   K  86.49 NO  bid None x0  ask 0.02 x73   d  +2.27   settled-side buy: -
+   K  86.99 NO  bid None x0  ask 0.02 x1.86   d  +2.77   settled-side buy: -
+   K  87.49 NO  bid None x0  ask 0.04 x2431.84   d  +3.27   settled-side buy: -
+   K  87.99 NO  bid None x0  ask 0.04 x500   d  +3.77   settled-side buy: -
+   settled-side asks displayed on 0 of 22 rungs in this frame
+12-22: settled-side asks displayed, summed over the 8 frames: 2 rung-frames
+
+## C. Ex-ante perp-distance rule, X in {0.25, 0.50, 0.75} (all three reported; nothing else run)
+  X     day    rung-frames qualifying | picked side lost (MISDECIDED) | lift-able | misdecided among lift-able | avg net c/ct (lift-able, after fee, losses included) | displayed ask size min / median / max | $ at cap 515, all lift-able rung-frames (NOT additive)
+  0.25  12-21     159 |   0 |   8 |   0 |   +1.98 | 0.01 / 243.27 / 500 | $    20.39
+  0.25  12-22     200 |   0 |   1 |   0 |   +0.93 | 499.53 / 499.53 / 499.53 | $     4.65
+  0.50  12-21     152 |   0 |   3 |   0 |   +2.17 | 1 / 400 / 500 | $     8.41
+  0.50  12-22     191 |   0 |   0 |   0 | n/a | n/a | $0.00
+  0.75  12-21     143 |   0 |   1 |   0 |   +0.93 | 400 / 400 / 400 | $     3.72
+  0.75  12-22     184 |   0 |   0 |   0 | n/a | n/a | $0.00
+
+Same, FIRST lift-able frame per rung per day (one order per rung; additive; fee at the actual lot):
+  X     day    rungs ordered | misdecided | contracts at cap | cost $ | $ net (after fees)
+  0.25  12-21     4 |   0 |     901.0 |    886.96 |    +13.06
+  0.25  12-22     1 |   0 |     499.5 |    494.53 |     +4.65
+  0.50  12-21     3 |   0 |     901.0 |    891.95 |     +8.41
+  0.50  12-22     0 |   0 |       0.0 |      0.00 |     +0.00
+  0.75  12-21     1 |   0 |     400.0 |    396.00 |     +3.72
+  0.75  12-22     0 |   0 |       0.0 |      0.00 |     +0.00
+(displayed top-of-book only; no depth beyond the best price; a lot that clears the level moves the price.)
+
+Detail of every lift-able rung-frame at X = 0.25 (the superset: a row qualifies at every X below its |d|; column "X-levels" lists them).  MISDECIDED marked.
+  day   frame(UTC)  strike  pick  perp ref   d      cost   size     outcome            net c/ct   $ at cap (lot)   X-levels
+  12-21  19:43:25   80.99  YES   81.48   -0.49  0.98    500.0  won               +1.86c   $    +9.31 (500)  0.25
+  12-21  19:43:25   81.99  NO    81.48   +0.51  0.95      1.0  won               +4.66c   $    +0.04 (1)  0.25/0.50
+  12-21  19:43:25   82.99  NO    81.48   +1.51  0.99    400.0  won               +0.93c   $    +3.72 (400)  0.25/0.50/0.75
+  12-21  20:14:07   80.99  YES   81.57   -0.58  0.99    500.0  won               +0.93c   $    +4.65 (500)  0.25/0.50
+  12-21  20:14:07   81.99  NO    81.57   +0.42  0.98     13.0  won               +1.86c   $    +0.24 (13.01)  0.25
+  12-21  20:44:53   81.99  NO    81.67   +0.32  0.98     10.0  won               +1.86c   $    +0.18 (10.01)  0.25
+  12-21  21:16:06   81.49  YES   81.76   -0.27  0.97      0.0  won               +2.79c   $    -0.01 (0.01)  0.25
+  12-21  22:17:59   81.49  YES   81.79   -0.30  0.99    243.3  won               +0.93c   $    +2.26 (243.27)  0.25
+  12-22  21:52:58   83.99  YES   84.49   -0.50  0.99    499.5  won               +0.93c   $    +4.65 (499.53)  0.25
+qualifying rung-frames with NO displayed ask on the picked side (rule fires, nobody is selling it): X=0.25 12-21: 151; X=0.25 12-22: 199; X=0.50 12-21: 149; X=0.50 12-22: 191; X=0.75 12-21: 142; X=0.75 12-22: 184
+
+## C2. Episode steps (30-min grid like the snaps; there is NO 2-min step stream in the ledger) with books for the KXWTI daily rungs after print+10 min
+12-21: steps in window with books for this event: 8 (19:43, 20:14, 20:44, 21:16, 21:47, 22:17, 22:49, 23:20); rungs with a book per step: [8, 7, 7, 7, 7, 10, 10, 10]
+   step 12-21 19:43:25Z settled-side ask levels (price,size) top 3: 80.99Y:[(0.98, 500.0), (0.99, 4.58)] 81.49Y:[(0.96, 5.38)] 81.99N:[(0.97, 500.0), (0.98, 0.01), (0.99, 14.47)]
+   step 12-21 20:14:07Z settled-side ask levels (price,size) top 3: 80.99Y:[(0.99, 500.0)] 81.49Y:[(0.98, 304.05), (0.99, 2033.71)] 81.99N:[(0.96, 500.0), (0.97, 3.74), (0.98, 13.01)]
+   step 12-21 20:44:53Z settled-side ask levels (price,size) top 3: 80.99Y:[(0.99, 16.0)] 81.49Y:[(0.99, 10954.95)] 81.99N:[(0.98, 32.0), (0.99, 5281.01)]
+   step 12-21 21:16:06Z settled-side ask levels (price,size) top 3: 81.49Y:[(0.98, 121.5), (0.99, 5056.23)] 81.99N:[(0.96, 0.01), (0.97, 17.69), (0.98, 3564.0)]
+   step 12-21 21:47:11Z settled-side ask levels (price,size) top 3: none on any watched rung
+   step 12-21 22:17:59Z settled-side ask levels (price,size) top 3: 81.49Y:[(0.99, 242.27)]
+   step 12-21 22:49:19Z settled-side ask levels (price,size) top 3: none on any watched rung
+   step 12-21 23:20:00Z settled-side ask levels (price,size) top 3: none on any watched rung
+12-22: steps in window with books for this event: 8 (19:50, 20:20, 20:51, 21:22, 21:52, 22:23, 22:54, 23:25); rungs with a book per step: [11, 11, 11, 10, 10, 14, 14, 14]
+   step 12-22 19:50:03Z settled-side ask levels (price,size) top 3: none on any watched rung
+   step 12-22 20:20:46Z settled-side ask levels (price,size) top 3: none on any watched rung
+   step 12-22 20:51:37Z settled-side ask levels (price,size) top 3: none on any watched rung
+   step 12-22 21:22:18Z settled-side ask levels (price,size) top 3: 84.49N:[(0.99, 512.0)]
+   step 12-22 21:52:58Z settled-side ask levels (price,size) top 3: 83.99Y:[(0.99, 499.53)]
+   step 12-22 22:23:57Z settled-side ask levels (price,size) top 3: none on any watched rung
+   step 12-22 22:54:32Z settled-side ask levels (price,size) top 3: none on any watched rung
+   step 12-22 23:25:07Z settled-side ask levels (price,size) top 3: none on any watched rung
+
+## D. Perp ref at the print vs the interval the daily settled in (gap = settle - perp; interval from the bracket)
+12-21: settle in (81.49, 81.99]
+   no perp_tape coverage for this day (tape holds 24 h: 12-22 17:48Z onward).  Snap refs 19:00-19:45Z: 19:12=81.52 19:43=81.48
+   (settlement-basis note: hourly candle interpolated to 19:30Z puts the perp at 81.50 +-0.010.)
+   vs snap ref 81.52 at 19:12Z: gap (-0.03, +0.47]; ref inside bracket: YES
+   vs snap ref 81.48 at 19:43Z: gap (+0.01, +0.51]; ref inside bracket: no
+12-22: settle in (83.99, 84.49]
+   perp_tape rows (2-min) 19:10..19:45Z: 19:11=83.90 19:13=84.01 19:15=83.95 19:17=83.94 19:19=84.09 19:21=84.13 19:23=84.11 19:25=84.12 19:27=84.17 19:28=84.29 19:30=84.29 19:32=84.45 19:34=84.48 19:36=84.43 19:38=84.44 19:40=84.40 19:42=84.37 19:44=84.34
+   rows 19:30:00-19:40:00Z: 5; ref min 84.29 max 84.48 last 84.44; gap (settle - ref) in (-0.49, +0.20] across those rows; at the last row (19:38) (-0.45, +0.05]
+   ref inside the settle bracket: YES, all rows
+
+## D2. The same rule applied to the perp level AT 19:30Z on earlier WTI dailies (misdecision counts from the perp-vs-settle table only; no quotes)
+Source: research/notes/settlement-basis-2026-12-22.out.txt section 1 (WTI D rows: perp candle close interpolated to 19:30Z, +- half the hourly step; bracket from connector).
+Most of these days (12-07..12-17) closed AT 19:30Z, so there was no stale window; only the perp-vs-settle gap is informative.  Reference is the 19:30Z level, not a >=19:40Z frame ref.
+(12-22 row: perp_tape row 19:28:04Z ref 84.29; the 12-21 row is a live day above.)
+day         bracket (lo,hi]      perp@19:30  gap interval (lo-P, hi-P]   misdecided rungs at X=0.25 / 0.50 / 0.75  (x.49/x.99 grid within +-5 of the perp)
+2026-12-07  (81.49, 81.99]     81.135+-0.365  (+0.355, +0.855]   1 [81.49] / 0 [] / 0 []
+2026-12-08  (81.99, 82.49]     81.375+-0.045  (+0.615, +1.115]   1 [81.99] / 1 [81.99] / 0 []
+2026-12-09  (81.99, 82.49]     81.665+-0.155  (+0.325, +0.825]   1 [81.99] / 0 [] / 0 []
+2026-12-10  (81.49, 81.99]     81.295+-0.105  (+0.195, +0.695]   0 [] / 0 [] / 0 []
+2026-12-14  (77.49, 77.99]     77.255+-0.145  (+0.235, +0.735]   0 [] / 0 [] / 0 []
+2026-12-15  (75.99, 76.49]     75.545+-0.125  (+0.445, +0.945]   1 [75.99] / 0 [] / 0 []
+2026-12-16  (77.49, 77.99]     78.240+-0.030  (-0.750, -0.250]   0 [] / 0 [] / 0 []
+2026-12-17  (80.49, 80.99]     80.765+-0.035  (-0.275, +0.225]   0 [] / 0 [] / 0 []
+2026-12-18  (80.49, 80.99]     80.980+-0.150  (-0.490, +0.010]   0 [] / 0 [] / 0 []
+2026-12-21  (81.49, 81.99]     81.500+-0.010  (-0.010, +0.490]   0 [] / 0 [] / 0 []
+2026-12-22  (83.99, 84.49]     84.290          (-0.300, +0.200]   0 [] / 0 [] / 0 []
+days with >= 1 misdecided rung (central perp value; the +- interpolation band is not applied): X=0.25: 4 of 11 / X=0.50: 1 of 11 / X=0.75: 0 of 11;  total misdecided rungs: 4 / 1 / 0
+
+## E. Trade tape (episode steps), taker prints from print+10 min to close, split by the rule
+A print is a fill that was available at that price (no queue model, size = print size).  The rule side uses the latest perp ref at or before the print (12-22: perp_tape 2-min row; 12-21: latest snap ref, up to 30 min stale; prints before the first window frame are skipped).  Only prints where the taker bought the rule's picked side are counted; a rule-side print on a rung that lost is a misdecided fill.
+unique prints in the episode files (all markets): 16011
+12-21: prints on the event in window 501, contracts 88005
+   all taker prints on the settled side (look-ahead label): contracts 80709, vwap paid 0.9669, net +3.08c/ct, $ 2487.98
+   X=0.25: rule-side taker prints 156, contracts 37312, vwap paid 0.9668, MISDECIDED prints 0 (0 contracts), net $ +1152.94 (+3.09c/ct incl. losses)
+   X=0.50: rule-side taker prints 19, contracts 3403, vwap paid 0.9706, MISDECIDED prints 0 (0 contracts), net $ +93.29 (+2.74c/ct incl. losses)
+   X=0.75: rule-side taker prints 6, contracts 866, vwap paid 0.9900, MISDECIDED prints 0 (0 contracts), net $ +8.05 (+0.93c/ct incl. losses)
+12-22: prints on the event in window 151, contracts 48682
+   all taker prints on the settled side (look-ahead label): contracts 46549, vwap paid 0.9862, net +1.28c/ct, $ 597.94
+   X=0.25: rule-side taker prints 72, contracts 33533, vwap paid 0.9892, MISDECIDED prints 0 (0 contracts), net $ +335.31 (+1.00c/ct incl. losses)
+   X=0.50: rule-side taker prints 37, contracts 8600, vwap paid 0.9883, MISDECIDED prints 0 (0 contracts), net $ +93.93 (+1.09c/ct incl. losses)
+   X=0.75: no rule-side taker prints
+
+E2. Settled-side taker prints (look-ahead label) by minutes after the 19:30Z print, and the first prints after 19:30Z (any side), per day:
+12-21: first 6 prints on the event at or after 19:30:00Z: 19:38:35 80.99 no @yes 0.97 x25; 19:38:35 80.99 no @yes 0.97 x15; 19:38:35 80.99 no @yes 0.95 x0.01; 19:38:35 80.99 no @yes 0.95 x1; 19:38:35 80.99 no @yes 0.95 x402.17; 19:38:35 80.99 no @yes 0.96 x18.58
+   bucket(min after print)  prints  contracts  vwap_paid  net c/ct (C=100, after fee)  wrong-side contracts (taker bought the side that lost)
+   [  0, 10)  no settled-side prints; wrong-side contracts 476.1
+   [ 10, 30)       30     3314.7     0.9324     6.32c        177.6
+   [ 30, 60)       29     7838.8     0.9566     4.05c        266.6
+   [ 60,120)      135    47134.6     0.9615     3.58c       1996.3
+   [120,240)      101    22420.7     0.9870     1.21c       4855.8
+12-22: first 6 prints on the event at or after 19:30:00Z: 19:46:05 83.99 yes @yes 0.99 x250; 19:46:07 84.99 no @yes 0.01 x250; 19:46:07 84.99 no @yes 0.01 x12; 19:46:08 84.49 no @yes 0.01 x2000; 19:46:20 83.99 no @yes 0.98 x2.83; 19:47:04 84.49 no @yes 0.02 x500
+   bucket(min after print)  prints  contracts  vwap_paid  net c/ct (C=100, after fee)  wrong-side contracts (taker bought the side that lost)
+   [  0, 10)  no settled-side prints; wrong-side contracts 0.0
+   [ 10, 30)       30    26830.0     0.9879     1.13c        151.5
+   [ 30, 60)       17      976.0     0.9900     0.93c         93.6
+   [ 60,120)       45     7366.6     0.9893     0.99c        352.9
+   [120,240)       26    11375.9     0.9799     1.87c       1535.2
+(tape completeness is not verified for these two days; the 12-21 note found it incomplete against vol24, so contracts are lower bounds.)
+
+## F. K0: is the 12-24 daily KXWTI-26DEC2418 listed, and the weekly KXWTIW-26DEC2414?
+ledger: KXWTI-26DEC2418 first recorded in frame 12-23 01:26:39Z (1 rung); first frame with >= 10 rungs 12-23 10:07:46Z; last frame 12-23 17:46:47Z has 16 rungs, close 12-24 23:30:00Z
+ledger KXWTIW events (event, close): KXWTIW-26DEC2414 12-24 19:30:00Z
+connector (typed in by hand, 2026-12-23T17:51Z): get_market KXWTI-26DEC2418-T85.49 -> status active, close_time 2026-12-24T23:30:00Z, yes ask 0.03 x74;
+   get_event_odds KXWTI-26DEC2418 -> 12 open outcomes on page 1 (85.49..90.99, more_available true);
+   get_market KXWTIW-26DEC2414-B81.50 -> status active, close_time 2026-12-24T19:30:00Z ("between 81.00-81.99"), yes bid 0.30 x2506 / ask 0.31 x198.
+   => on 12-24 the weekly (19:30Z) and the daily (23:30Z) both resolve on the 12-24 ICE settle.
+
+## G. settled.json "first seen" lag after close (engine tick that first saw the result)
+   KXWTI-26DEC2118-T80.49       result 1  first seen 12-21 23:36:00Z =   6.0 min after close 12-21 23:30:00Z  (first snap frame after close: 12-21 23:50:35Z)
+   KXWTI-26DEC2118-T80.99       result 1  first seen 12-21 23:36:00Z =   6.0 min after close 12-21 23:30:00Z  (first snap frame after close: 12-21 23:50:35Z)
+   KXWTI-26DEC2118-T81.49       result 1  first seen 12-21 23:36:00Z =   6.0 min after close 12-21 23:30:00Z  (first snap frame after close: 12-21 23:50:35Z)
+   KXWTI-26DEC2118-T81.99       result 0  first seen 12-21 23:36:00Z =   6.0 min after close 12-21 23:30:00Z  (first snap frame after close: 12-21 23:50:35Z)
+   12-21: 4 of the 4 rungs read for this event are in settled.json; the event listed up to 21 rungs.
+   KXWTI-26DEC2218-T79.99       result 1  first seen 12-22 23:35:43Z =   5.7 min after close 12-22 23:30:00Z  (first snap frame after close: 12-22 23:55:43Z)
+   12-22: 1 of the 9 rungs read for this event are in settled.json; the event listed up to 30 rungs.
+   all 55 settled.json rungs with a known close: lag min 2.0 median 6.0 max 558.4 minutes
+   (settled.json time = engine tick that first saw the result, an upper bound on Kalshi's own lag.)
