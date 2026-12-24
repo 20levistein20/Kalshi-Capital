@@ -1,0 +1,12 @@
+# MAKER-811: the holiday freeze has no quotable ladder yet (measurement, 2026-12-24 03:1xZ, Quant P8)
+
+Not an edge claim. It corrects one sentence of the 02:1xZ hand-off ("the freeze starts about 12-24 17:30Z, so a seat before then is the only way to see it").
+
+**Measured** (`maker811_freeze_inventory.py`, output `maker811_freeze_inventory.out.txt`; a second subagent re-derived the lead table, the per-frame counts and the latest-frame inventory from the raw snaps without seeing my result, and every number matched):
+- The probe's own gates (>12 h to close, spread >= 3 ticks, mid 0.05-0.95) leave 4-28 quotable rungs per frame over 12-23 00:00Z to 12-24 02:58Z (53 frames, none at zero), but every one belongs to a 12-24 event. The 12-hour rule removes them by clock: gold, silver, copper 06:45Z, Brent and natgas 10:00Z, WTI 11:30Z (12-24). After 11:30Z the probe has nothing eligible, perp open or shut.
+- The only listed event closing after 12-25 is `KXWTI-26DEC2818` (2 legs, T84.99 and T85.49, both yb 0.01 / ya 0.05, vol24 5, oi 5): mid 0.03 fails the 0.05-0.95 test. Connector search at 03:10Z found no 12-28 KXGOLDD, KXBRENTD, KXSILVERD, KXCOPPERD or KXNATGASD event.
+- Listing lead of the next-day ladders: 30-35 h before close, first seen at 10:30-15:15Z the morning of the prior trading day (12 events, 12-21 to 12-23). The 12-21 events were already listed in the first recorded frame (12-19 23:36Z, lead >= 46.4 h, censored), so a Monday ladder can be listed over a weekend. For Monday 12-28 there is no precedent after a mid-week holiday: unknown.
+
+**Consequence for the seat decision.** A seat before 17:30Z is not needed. The freeze test exists only if 12-28 daily ladders are listed, and they would be quotable (lead about 60-72 h, perp shut) only from the listing time to 12-27 23:00Z. Kill (b) (reopen cost vs half-spread earned in the freeze) is scored only on fills from those rungs; if none are listed by Saturday 12-26 the freeze produces zero fills and (b) cannot fire, which is a non-test, not a pass. Seating the bot on a quiet book earns nothing and risks nothing, so the PM can seat it any time up to the listing. A trader should check each 30-min frame for a `KXGOLDD-26DEC28*` event and read this off first.
+
+**Not verified:** whether Kalshi lists 12-28 gold/silver/Brent/copper/natgas ladders at all before 12-27 (the 12-25 no-settlement rule is from the idea file's CME read, which the Head of Research did not open). First-seen times are 30-minute resolution.
