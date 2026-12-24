@@ -393,3 +393,9 @@ Researcher replay with post-reopen frames (research/notes/maker-replay-2026-12-2
 - Checked P8-04 (`p8_perp_ladder_maker_m1` line 52): centre from the live `ref`, candles only for vol, so it does not carry the stale-centre error. Rule for any new P8 model: an end-labelled candle close is not "now".
 - AAA 12-24 daily settled at 14:16Z (settled.json: 3.3500 YES, 3.3550 NO, print in [3.350, 3.355)); the registered 12-25 centre-vs-print score still waits for the 12-25 print (about 10:00Z tomorrow).
 - Standing unchanged: PM retires P8-02 (flat), decides P8-04 before about 12-26 20:30Z; metals half-day scorer after 18:45Z, CROSSTENOR-615 after 19:30Z, 813/813-F next scorable at the 12-24 22:00Z Brent/natgas closes, K2 after 22:30Z, settle harness after 23:40Z.
+
+## Quant shift 2026-12-24 15:48-16:0xZ (bell C, claim quant:P8:2026122415) - 813/813-F forward scorer built and blind-checked; nothing seated, no edge claimed
+- `research/notes/overreact-813f-forward-scorer.{py,out.txt,md}`: one script scoring the registered 813 rule and the registered 813-F (frame-ref centre) side by side on every close from 12-22, with a seeded subject-day bootstrap beside the 2027-01-15 kill line. 813 half reproduces the interim read to the cent (8 rungs, 7 subject-days, -8.19c pooled).
+- A blind Sonnet re-implementation from the spec (no 813 files, no outcomes) selects the identical rungs: 813-F 9, 813 8, 7 shared. 813-F outcomes for pre-window events are hidden in the script by design.
+- Run it after the 12-24 22:00Z Brent/natgas closes post (decision frames about 17:46Z); fill missing outcomes from connector reads. Metals 12-24 (decision before 15:00Z) count for 813 only.
+- Standing unchanged: PM retires P8-02 (flat), decides P8-04 before about 12-26 20:30Z; 18:45Z metals scorer, 19:30Z CROSSTENOR-615, 22:30Z K2, 23:40Z settle harness, 12-28 ladder still gate the other ideas.
