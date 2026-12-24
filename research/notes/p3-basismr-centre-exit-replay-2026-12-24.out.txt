@@ -1,0 +1,144 @@
+== DATA
+tape rows 3402  12-19 23:36 -> 12-24 13:35 UTC (basismr_305 merge + data/meta/perp_tape.json)
+median spread on flagged-open rows 6.2 bps, spread cap 24.9 bps
+rows dropped: {'closed_flag_or_no_quote': 710, 'cme_break_22Z': 94, 'weekend': 16, 'spread': 64, 'frozen_identical': 146}
+valid rows 2372; open hours covered (gaps <= 10 min) 80.8 h; 30-min open bars 164
+slow ticks in ledger 215, valid decision ticks 155 (12-20 23:30 -> 12-24 13:11); first tick with 24 open bars: 12-21 10:31; half split at 12-22 17:46
+valid rows / mean basis bps by UTC day: {'12-20': (31, -67.9), '12-21': (640, -32.0), '12-22': (689, -51.4), '12-23': (674, -60.2), '12-24': (338, -74.6)}
+
+== RESULTS (PRE-REGISTERED, z_in 2.2): whole sample
+rule           trd eps cl6  gross   fees spread  fundE   fundR  net_E  net_E$   net_R   net_R$
+               (bps per trade of $2,500; funding >0 = paid; E engine, R real rule; eps = non-overlapping trades; cl6 = after merging trades < 6 h apart)
+V0               2   2   2   +13.9   24.0    6.2   +18.5   +30.3   -34.8   -17.42    -46.6   -23.32
+C1-zout          2   2   2   +13.9   24.0    6.2   +18.5   +30.3   -34.8   -17.42    -46.6   -23.32
+C2-zout          2   2   2    +0.7   24.0    5.4   +18.5   +30.3   -47.3   -23.64    -59.1   -29.53
+C1-E1            2   2   2   -27.2   24.0    5.4    +0.0   +30.3   -56.6   -28.29    -86.9   -43.46
+C2-E1            2   2   2   -45.8   24.0    5.4    +0.0   +30.3   -75.2   -37.61   -105.6   -52.78
+-- first half
+V0               0   0   0      -      -      -       -       -       -       -        -        -
+C1-zout          0   0   0      -      -      -       -       -       -       -        -        -
+C2-zout          0   0   0      -      -      -       -       -       -       -        -        -
+C1-E1            0   0   0      -      -      -       -       -       -       -        -        -
+C2-E1            0   0   0      -      -      -       -       -       -       -        -        -
+-- second half
+V0               2   2   2   +13.9   24.0    6.2   +18.5   +30.3   -34.8   -17.42    -46.6   -23.32
+C1-zout          2   2   2   +13.9   24.0    6.2   +18.5   +30.3   -34.8   -17.42    -46.6   -23.32
+C2-zout          2   2   2    +0.7   24.0    5.4   +18.5   +30.3   -47.3   -23.64    -59.1   -29.53
+C1-E1            2   2   2   -27.2   24.0    5.4    +0.0   +30.3   -56.6   -28.29    -86.9   -43.46
+C2-E1            2   2   2   -45.8   24.0    5.4    +0.0   +30.3   -75.2   -37.61   -105.6   -52.78
+-- gate counts (flat ticks with |z| >= z_in; blocked by the m1 cost gate), E1 holds with basis past centre
+   V0       {'z_signals': 5, 'blocked_by_cost_gate': 3} overshoot_holds=0 -> UNREADABLE (<10 episodes)
+   C1-zout  {'z_signals': 5, 'blocked_by_cost_gate': 3} overshoot_holds=0 -> UNREADABLE (<10 episodes)
+   C2-zout  {'z_signals': 5, 'blocked_by_cost_gate': 3} overshoot_holds=0 -> UNREADABLE (<10 episodes)
+   C1-E1    {'z_signals': 5, 'blocked_by_cost_gate': 3} overshoot_holds=0 -> UNREADABLE (<10 episodes)
+   C2-E1    {'z_signals': 5, 'blocked_by_cost_gate': 3} overshoot_holds=0 -> UNREADABLE (<10 episodes)
+-- every trade (dollars)
+   V0       12-22 23:25 -> 12-23 01:57 long  z  -2.7 dev   57bp converged gross   -2.72 spread  -1.94 fees  -5.99 fundE  -0.00 net  -10.66 | fundR  -0.00 netR  -10.66
+   V0       12-23 19:18 -> 12-23 21:52 short z  +2.4 dev   52bp converged gross   +9.66 spread  -1.16 fees  -5.99 fundE  -9.27 net   -6.76 | fundR -15.17 netR  -12.66
+   C1-zout  12-22 23:25 -> 12-23 01:57 long  z  -2.7 dev   57bp converged gross   -2.72 spread  -1.94 fees  -5.99 fundE  -0.00 net  -10.66 | fundR  -0.00 netR  -10.66
+   C1-zout  12-23 19:18 -> 12-23 21:52 short z  +2.3 dev   51bp converged gross   +9.66 spread  -1.16 fees  -5.99 fundE  -9.27 net   -6.76 | fundR -15.17 netR  -12.66
+   C2-zout  12-22 23:25 -> 12-23 01:26 long  z  -2.3 dev   49bp converged gross   -9.33 spread  -1.56 fees  -5.99 fundE  -0.00 net  -16.87 | fundR  -0.00 netR  -16.87
+   C2-zout  12-23 19:18 -> 12-23 21:52 short z  +2.7 dev   58bp converged gross   +9.66 spread  -1.16 fees  -5.99 fundE  -9.27 net   -6.76 | fundR -15.17 netR  -12.66
+   C1-E1    12-22 23:25 -> 12-23 01:26 long  z  -2.7 dev   57bp edge<cost gross   -9.33 spread  -1.56 fees  -5.99 fundE  -0.00 net  -16.87 | fundR  -0.00 netR  -16.87
+   C1-E1    12-23 19:18 -> 12-23 20:51 short z  +2.3 dev   51bp edge<cost gross   -4.25 spread  -1.16 fees  -6.01 fundE  -0.00 net  -11.42 | fundR -15.17 netR  -26.59
+   C2-E1    12-22 23:25 -> 12-23 00:56 long  z  -2.3 dev   49bp edge<cost gross  -18.66 spread  -1.56 fees  -5.98 fundE  -0.00 net  -26.19 | fundR  -0.00 netR  -26.19
+   C2-E1    12-23 19:18 -> 12-23 20:51 short z  +2.7 dev   58bp edge<cost gross   -4.25 spread  -1.16 fees  -6.01 fundE  -0.00 net  -11.42 | fundR -15.17 netR  -26.59
+
+== RESULTS (SENSITIVITY ONLY, z_in 1.5): whole sample
+rule           trd eps cl6  gross   fees spread  fundE   fundR  net_E  net_E$   net_R   net_R$
+               (bps per trade of $2,500; funding >0 = paid; E engine, R real rule; eps = non-overlapping trades; cl6 = after merging trades < 6 h apart)
+V0               2   2   2   +13.9   24.0    6.2   +18.5   +30.3   -34.8   -17.42    -46.6   -23.32
+C1-zout          2   2   2   +13.9   24.0    6.2   +18.5   +30.3   -34.8   -17.42    -46.6   -23.32
+C2-zout          2   2   2    +0.7   24.0    5.4   +18.5   +30.3   -47.3   -23.64    -59.1   -29.53
+C1-E1            2   2   2   -27.2   24.0    5.4    +0.0   +30.3   -56.6   -28.29    -86.9   -43.46
+C2-E1            2   2   2   -45.8   24.0    5.4    +0.0   +30.3   -75.2   -37.61   -105.6   -52.78
+-- first half
+V0               0   0   0      -      -      -       -       -       -       -        -        -
+C1-zout          0   0   0      -      -      -       -       -       -       -        -        -
+C2-zout          0   0   0      -      -      -       -       -       -       -        -        -
+C1-E1            0   0   0      -      -      -       -       -       -       -        -        -
+C2-E1            0   0   0      -      -      -       -       -       -       -        -        -
+-- second half
+V0               2   2   2   +13.9   24.0    6.2   +18.5   +30.3   -34.8   -17.42    -46.6   -23.32
+C1-zout          2   2   2   +13.9   24.0    6.2   +18.5   +30.3   -34.8   -17.42    -46.6   -23.32
+C2-zout          2   2   2    +0.7   24.0    5.4   +18.5   +30.3   -47.3   -23.64    -59.1   -29.53
+C1-E1            2   2   2   -27.2   24.0    5.4    +0.0   +30.3   -56.6   -28.29    -86.9   -43.46
+C2-E1            2   2   2   -45.8   24.0    5.4    +0.0   +30.3   -75.2   -37.61   -105.6   -52.78
+-- gate counts (flat ticks with |z| >= z_in; blocked by the m1 cost gate), E1 holds with basis past centre
+   V0       {'z_signals': 21, 'blocked_by_cost_gate': 19} overshoot_holds=0 -> UNREADABLE (<10 episodes)
+   C1-zout  {'z_signals': 21, 'blocked_by_cost_gate': 19} overshoot_holds=0 -> UNREADABLE (<10 episodes)
+   C2-zout  {'z_signals': 9, 'blocked_by_cost_gate': 7} overshoot_holds=0 -> UNREADABLE (<10 episodes)
+   C1-E1    {'z_signals': 21, 'blocked_by_cost_gate': 19} overshoot_holds=0 -> UNREADABLE (<10 episodes)
+   C2-E1    {'z_signals': 9, 'blocked_by_cost_gate': 7} overshoot_holds=0 -> UNREADABLE (<10 episodes)
+-- every trade (dollars)
+   V0       12-22 23:25 -> 12-23 01:57 long  z  -2.7 dev   57bp converged gross   -2.72 spread  -1.94 fees  -5.99 fundE  -0.00 net  -10.66 | fundR  -0.00 netR  -10.66
+   V0       12-23 19:18 -> 12-23 21:52 short z  +2.4 dev   52bp converged gross   +9.66 spread  -1.16 fees  -5.99 fundE  -9.27 net   -6.76 | fundR -15.17 netR  -12.66
+   C1-zout  12-22 23:25 -> 12-23 01:57 long  z  -2.7 dev   57bp converged gross   -2.72 spread  -1.94 fees  -5.99 fundE  -0.00 net  -10.66 | fundR  -0.00 netR  -10.66
+   C1-zout  12-23 19:18 -> 12-23 21:52 short z  +2.3 dev   51bp converged gross   +9.66 spread  -1.16 fees  -5.99 fundE  -9.27 net   -6.76 | fundR -15.17 netR  -12.66
+   C2-zout  12-22 23:25 -> 12-23 01:26 long  z  -2.3 dev   49bp converged gross   -9.33 spread  -1.56 fees  -5.99 fundE  -0.00 net  -16.87 | fundR  -0.00 netR  -16.87
+   C2-zout  12-23 19:18 -> 12-23 21:52 short z  +2.7 dev   58bp converged gross   +9.66 spread  -1.16 fees  -5.99 fundE  -9.27 net   -6.76 | fundR -15.17 netR  -12.66
+   C1-E1    12-22 23:25 -> 12-23 01:26 long  z  -2.7 dev   57bp edge<cost gross   -9.33 spread  -1.56 fees  -5.99 fundE  -0.00 net  -16.87 | fundR  -0.00 netR  -16.87
+   C1-E1    12-23 19:18 -> 12-23 20:51 short z  +2.3 dev   51bp edge<cost gross   -4.25 spread  -1.16 fees  -6.01 fundE  -0.00 net  -11.42 | fundR -15.17 netR  -26.59
+   C2-E1    12-22 23:25 -> 12-23 00:56 long  z  -2.3 dev   49bp edge<cost gross  -18.66 spread  -1.56 fees  -5.98 fundE  -0.00 net  -26.19 | fundR  -0.00 netR  -26.19
+   C2-E1    12-23 19:18 -> 12-23 20:51 short z  +2.7 dev   58bp edge<cost gross   -4.25 spread  -1.16 fees  -6.01 fundE  -0.00 net  -11.42 | fundR -15.17 netR  -26.59
+
+== RECONCILIATION with P3-02's ledger
+actual fills:
+   12-21 11:32 sell 7754.66 @ 0.3197 (z=3.4 dev=54bp hdd=+0.01); tape at that tick bid 0.3197 ask 0.32 ref 0.3203 basis -14.0bp
+   12-22 02:24 buy  7754.66 @ 0.3212 (converged); tape at that tick bid 0.321 ask 0.3212 ref 0.3226 basis -46.5bp
+   12-22 23:25 buy  8392.22 @ 0.3215 (z=-2.7 dev=57bp hdd=+0.05); tape at that tick bid 0.3214 ask 0.3215 ref 0.3247 basis -100.1bp
+   12-23 01:57 sell 8392.22 @ 0.3209 (converged); tape at that tick bid 0.3209 ask 0.3213 ref 0.3225 basis -43.4bp
+   12-23 19:18 sell 6221.65 @ 0.3235 (z=2.7 dev=54bp hdd=+0.13); tape at that tick bid 0.3235 ask 0.3237 ref 0.3236 basis +0.0bp
+   12-23 21:52 buy  6221.65 @ 0.3224 (converged); tape at that tick bid 0.3223 ask 0.3224 ref 0.3242 basis -57.1bp
+engine funding recomputed by this script's function on the ACTUAL positions vs the ledger:
+   trip 1: script +6.98  ledger +6.97   real rule would be +8.12; ledger net -24.56
+   trip 2: script +0.00  ledger +0.00   real rule would be +0.00; ledger net -11.50
+   trip 3: script +7.47  ledger +7.44   real rule would be +12.21; ledger net -5.42
+
+-- A. seated strategy class unchanged, engine bars (incl. frozen weekend bars), params as they stood in time: 6 simulated fills vs 6 real
+   MATCH  real 12-21 11:32 sell @0.3197 [z=3.4 dev=54bp hdd=+0.01]  sim 12-21 11:32 @0.3197 [z=3.4 dev=54bp hdd=+0.00]  dt +0 min
+   MATCH  real 12-22 02:24 buy  @0.3212 [converged]  sim 12-22 02:24 @0.3212 [converged]  dt +0 min
+   MATCH  real 12-22 23:25 buy  @0.3215 [z=-2.7 dev=57bp hdd=+0.05]  sim 12-22 23:25 @0.3215 [z=-2.7 dev=57bp hdd=+0.00]  dt -0 min
+   MATCH  real 12-23 01:57 sell @0.3209 [converged]  sim 12-23 01:57 @0.3209 [converged]  dt -0 min
+   MATCH  real 12-23 19:18 sell @0.3235 [z=2.7 dev=54bp hdd=+0.13]  sim 12-23 19:18 @0.3235 [z=2.7 dev=54bp hdd=+0.00]  dt +0 min
+   MATCH  real 12-23 21:52 buy  @0.3224 [converged]  sim 12-23 21:52 @0.3224 [converged]  dt +0 min
+
+-- B. seated strategy class unchanged, live overrides z_in 2.2 / margin 20 for the whole sample: 6 simulated fills vs 6 real
+   MATCH  real 12-21 11:32 sell @0.3197 [z=3.4 dev=54bp hdd=+0.01]  sim 12-21 12:03 @0.3189 [z=3.5 dev=61bp hdd=+0.00]  dt +31 min
+   MATCH  real 12-22 02:24 buy  @0.3212 [converged]  sim 12-22 02:24 @0.3212 [converged]  dt +0 min
+   MATCH  real 12-22 23:25 buy  @0.3215 [z=-2.7 dev=57bp hdd=+0.05]  sim 12-22 23:25 @0.3215 [z=-2.7 dev=57bp hdd=+0.00]  dt -0 min
+   MATCH  real 12-23 01:57 sell @0.3209 [converged]  sim 12-23 01:57 @0.3209 [converged]  dt -0 min
+   MATCH  real 12-23 19:18 sell @0.3235 [z=2.7 dev=54bp hdd=+0.13]  sim 12-23 19:18 @0.3235 [z=2.7 dev=54bp hdd=+0.00]  dt +0 min
+   MATCH  real 12-23 21:52 buy  @0.3224 [converged]  sim 12-23 21:52 @0.3224 [converged]  dt +0 min
+
+-- C. rule V0 of this study (open bars, m1 gate, 2.2/20): 4 simulated fills vs 6 real
+   MISS   real 12-21 11:32 sell @0.3197 [z=3.4 dev=54bp hdd=+0.01]: no simulated fill of that side within 45 min
+   MISS   real 12-22 02:24 buy  @0.3212 [converged]: no simulated fill of that side within 45 min
+   MATCH  real 12-22 23:25 buy  @0.3215 [z=-2.7 dev=57bp hdd=+0.05]  sim 12-22 23:25 @0.3215 [z=-2.7 dev=57bp]  dt -0 min
+   MATCH  real 12-23 01:57 sell @0.3209 [converged]  sim 12-23 01:57 @0.3209 [converged]  dt -0 min
+   MATCH  real 12-23 19:18 sell @0.3235 [z=2.7 dev=54bp hdd=+0.13]  sim 12-23 19:18 @0.3235 [z=2.4 dev=52bp]  dt +0 min
+   MATCH  real 12-23 21:52 buy  @0.3224 [converged]  sim 12-23 21:52 @0.3224 [converged]  dt +0 min
+
+== PERSISTENCE: how much of a |z| >= 2.2 deviation at a 30-min bar close is left at the next close (2-min valid rows)
+   z from trailing 3 h mean and sd, |z| >= 2.2: n 12 bar closes (10 separate bursts > 1 h apart), mean |dev| 17.0bp
+      left vs the mean as of the entry close: 99% (ratio of sums), median 112%; left vs the re-computed mean: 81%; same sign and still >= half: 9/12
+   sensitivity |z| >= 1.5: n 44 bar closes (19 separate bursts > 1 h apart), mean |dev| 16.4bp
+      left vs the mean as of the entry close: 114% (ratio of sums), median 112%; left vs the re-computed mean: 92%; same sign and still >= half: 35/44
+   all bar closes n 141: regression slope through 0 of next-bar deviation on this one: fixed mean +1.09, re-computed mean +0.84; an 11-min half-life would predict 0.15
+   the bot's own z (V0 96-bar centre), slow tick to next slow tick, |z| >= 2.2: n 5 bar closes (3 separate bursts > 1 h apart), mean |dev| 47.6bp
+      left vs the mean as of the entry close: 93% (ratio of sums), median 93%; left vs the re-computed mean: 91%; same sign and still >= half: 5/5
+
+== DIAGNOSTIC (added after first run): autocorrelation of (b - trailing 3 h mean), valid rows, slope through 0
+   whole tape: lag  2 min n 1962 slope +0.973 -> AR(1) half-life 50 min
+   whole tape: lag 10 min n 1838 slope +0.959
+   whole tape: lag 30 min n 1579 slope +0.888
+   whole tape: lag 60 min n 1413 slope +0.689
+   BASISMR-303 window (to 12-22 03:26Z): lag  2 min n  591 slope +0.951 -> AR(1) half-life 27 min
+   BASISMR-303 window (to 12-22 03:26Z): lag 10 min n  538 slope +0.923
+   BASISMR-303 window (to 12-22 03:26Z): lag 30 min n  450 slope +0.815
+   BASISMR-303 window (to 12-22 03:26Z): lag 60 min n  455 slope +0.612
+
+== DIAGNOSTIC (added after first run): what rule V0 saw at P3-02's three real entry ticks
+   12-21 11:32 sell centre -54.7 sd 14.2 z +2.86 dev 41bp; gate needs 124bp (funding 70) -> no entry
+   12-22 23:25 buy  centre -42.8 sd 21.2 z -2.70 dev 57bp; gate needs 47bp (funding 0) -> enter
+   12-23 19:18 sell centre -52.0 sd 21.8 z +2.38 dev 52bp; gate needs 50bp (funding 0) -> enter

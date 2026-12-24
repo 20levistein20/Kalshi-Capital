@@ -1,0 +1,77 @@
+data commit 65c20964f61ef566789af0d65244a91421bfeecc
+sha256 basismr_305 tape 31d0473fa0dd6300
+bar row fields = [ts, mid, ref, spread, open]; open flag present: True
+overlap 12-23 13:35 -> 12-23 14:46: 38 shared timestamps, 0 disagree, only-merged 0, only-24h 0
+merged HH tape: 3402 rows 12-19 23:36 -> 12-24 13:35; median row spacing 120 s
+median open spread 6.18 bps, spread cut 24.72 bps; valid 2613 of 3402 rows; open but dropped on spread 79
+
+=== check window ending 12-21 19:30Z (before K1): (12-20 19:30, 12-21 19:30] 
+rows 729, open 635, valid 619 (20.63 h); largest tape gap 35.9 min; >=12 h: True
+mean row spacing 118.4 s (so rows x 2 min overstates hours when below 120 s); valid rows x mean spacing = 20.37 h
+first/last valid row 12-20 22:59 / 12-21 19:28
+real mean premium -33.41 bps -> funding -33.41 bps/day; median row premium -43.85; valid rows with premium<0 94%, >0 0%
+  evening 19:30-00:00Z     rows   32  mean premium  -62.33  mean mid-ref gap  -65.74
+  overnight 00:00-11:30Z   rows  339  mean premium  -51.99  mean mid-ref gap  -54.69
+  US 11:30-19:30Z          rows  248  mean premium   -4.27  mean mid-ref gap   -7.21
+sensitivity, exact-repeat rows also dropped: valid 575 (19.17 h), mean premium -32.36
+sensitivity, open flag only (no spread filter): rows 635, mean premium -33.77
+daily-break rows 22:00-23:00Z counted as valid: 1, distinct ref values 1, mean premium +0.00
+sensitivity, 22:00-23:00Z excluded: valid 618 (20.60 h), mean premium -33.46
+  paper instant 12-20 21:00: -77.86 bps (NOT-VALID row)
+  paper instant 12-21 05:00: -59.41 bps (valid row)
+  paper instant 12-21 13:00: -6.31 bps (valid row)
+paper sum over 3 of 3 instants -143.59 bps/day; paper/real 4.30x
+reproduction of BASISMR-303 (-33.41 bps, 619 rows): premium diff +0.002 bps, rows diff +0
+
+=== K1 window ending 12-22 19:30Z: (12-21 19:30, 12-22 19:30] 
+rows 746, open 746, valid 746 (24.87 h); largest tape gap 3.0 min; >=12 h: True
+mean row spacing 115.8 s (so rows x 2 min overstates hours when below 120 s); valid rows x mean spacing = 23.99 h
+first/last valid row 12-21 19:30 / 12-22 19:28
+real mean premium -41.73 bps -> funding -41.73 bps/day; median row premium -45.64; valid rows with premium<0 100%, >0 0%
+  evening 19:30-00:00Z     rows  140  mean premium  -21.78  mean mid-ref gap  -25.48
+  overnight 00:00-11:30Z   rows  358  mean premium  -46.92  mean mid-ref gap  -49.47
+  US 11:30-19:30Z          rows  248  mean premium  -45.50  mean mid-ref gap  -48.22
+sensitivity, exact-repeat rows also dropped: valid 689 (22.97 h), mean premium -42.70
+sensitivity, open flag only (no spread filter): rows 746, mean premium -41.73
+daily-break rows 22:00-23:00Z counted as valid: 31, distinct ref values 1, mean premium -21.76
+sensitivity, 22:00-23:00Z excluded: valid 715 (23.83 h), mean premium -42.60
+  paper instant 12-21 21:00: -21.75 bps (valid row)
+  paper instant 12-22 05:00: -48.11 bps (valid row)
+  paper instant 12-22 13:00: -57.47 bps (valid row)
+paper sum over 3 of 3 instants -127.33 bps/day; paper/real 3.05x
+
+=== K1 window ending 12-23 19:30Z: (12-22 19:30, 12-23 19:30] 
+rows 748, open 748, valid 748 (24.93 h); largest tape gap 2.2 min; >=12 h: True
+mean row spacing 115.5 s (so rows x 2 min overstates hours when below 120 s); valid rows x mean spacing = 24.00 h
+first/last valid row 12-22 19:30 / 12-23 19:28
+real mean premium -60.30 bps -> funding -60.30 bps/day; median row premium -70.35; valid rows with premium<0 99%, >0 0%
+  evening 19:30-00:00Z     rows  141  mean premium  -63.28  mean mid-ref gap  -67.01
+  overnight 00:00-11:30Z   rows  358  mean premium  -59.19  mean mid-ref gap  -62.49
+  US 11:30-19:30Z          rows  249  mean premium  -60.22  mean mid-ref gap  -62.94
+sensitivity, exact-repeat rows also dropped: valid 695 (23.17 h), mean premium -60.61
+sensitivity, open flag only (no spread filter): rows 748, mean premium -60.30
+daily-break rows 22:00-23:00Z counted as valid: 31, distinct ref values 1, mean premium -64.93
+sensitivity, 22:00-23:00Z excluded: valid 717 (23.90 h), mean premium -60.10
+  paper instant 12-22 21:00: -62.88 bps (valid row)
+  paper instant 12-23 05:00: -47.71 bps (valid row)
+  paper instant 12-23 13:00: -78.90 bps (valid row)
+paper sum over 3 of 3 instants -189.49 bps/day; paper/real 3.14x
+
+=== in progress, ends 12-24 19:30Z: (12-23 19:30, 12-24 19:30] PARTIAL, NOT a K1 window
+rows 563, open 563, valid 500 (16.67 h); largest tape gap 2.6 min; >=12 h: True
+mean row spacing 115.9 s (so rows x 2 min overstates hours when below 120 s); valid rows x mean spacing = 16.10 h
+first/last valid row 12-23 19:32 / 12-24 13:35
+real mean premium -64.13 bps -> funding -64.13 bps/day; median row premium -74.48; valid rows with premium<0 100%, >0 0%
+  evening 19:30-00:00Z     rows  139  mean premium  -43.67  mean mid-ref gap  -46.98
+  overnight 00:00-11:30Z   rows  296  mean premium  -71.08  mean mid-ref gap  -73.85
+  US 11:30-19:30Z          rows   65  mean premium  -76.26  mean mid-ref gap  -79.22
+sensitivity, exact-repeat rows also dropped: valid 440 (14.67 h), mean premium -64.41
+sensitivity, open flag only (no spread filter): rows 563, mean premium -55.91
+daily-break rows 22:00-23:00Z counted as valid: 32, distinct ref values 2, mean premium -57.08
+sensitivity, 22:00-23:00Z excluded: valid 468 (15.60 h), mean premium -64.62
+  paper instant 12-23 21:00: -36.83 bps (valid row)
+  paper instant 12-24 05:00: -83.93 bps (valid row)
+  paper instant 12-24 13:00: -79.04 bps (valid row)
+paper sum over 3 of 3 instants -199.80 bps (partial)
+
+=== K1 TALLY: 2 of 10 windows; positive 0 (kill at 4); median premium -51.02 bps (kill if above -15 over the 10)
