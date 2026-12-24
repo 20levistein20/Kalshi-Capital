@@ -1,0 +1,36 @@
+RATIOMR-608 PRE-REGISTRATION (written 2026-12-24, BEFORE ratiomr_608_run.py was run; sha256 of this file is printed by the run)
+Question: does building the ratio only from bars where BOTH legs updated, and measuring reversion inside the liquid overlap window vs outside,
+shrink the half-life / raise the equilibrium sd enough to clear 1.5 x the two-leg round-trip wall in >= 10 independent walk-forward episodes?
+
+WHAT I HAD SEEN BEFORE WRITING THIS (disclosure): (i) the repo's RATIOMR-602..606 results (raw/gap-aware ratio fits, all negative or unproven);
+(ii) the hourly-candle calendar (which hours exist per leg; gold/silver have Sat/Sun candles, copper/Al/Pt/Pd do not) and per-hour volume shares
+(US-morning peak at candle labels 14-16 UTC for gold/silver/Pt/Pd, label 16 for Al, flat for Cu); (iii) per-leg median open-book spreads from the 30-min bars.
+I had NOT run any reversion fit, walk-forward or null on the session-clean series.
+
+DATA: data/cache/perp_candles.json (hourly, label = END of the hour: Fri last label 22:00 UTC, Mon first label 00:00 UTC; fetched 2026-12-24 00:55Z),
+data/meta/perp_bars.json (30-min, spreads and open flag). Read-only. Pairs, x = ln(A/B) of candle closes:
+  AUAG = ln(gold/silver), CUAU = ln(copper/gold), ALCU = ln(aluminium/copper), PTPD = ln(platinum/palladium).  (4 pairs, no others.)
+
+DEFINITIONS (causal):
+  U_leg(t)  = candle exists at label t, volume > 0, and close_t != the leg's previous available close  ("the leg updated").
+  V(t)      = venue session open: NOT (Friday label hour 23, or any Saturday/Sunday label)  [CME Globex Sun 6pm - Fri 5pm ET = Sun 23:00 - Fri 22:00 UTC].
+  CLEAN(t)  = U_A(t) and U_B(t) and V(t).   A CLEAN STEP is t-1h -> t with both labels CLEAN and exactly 3600 s apart.
+  OVL window = candle labels 14:00..19:00 UTC inclusive (periods 13:00-19:00 UTC = 08:00-14:00 ET): the intersection of the US metals day, the LME Ring (11:40-17:00)
+              and LMEselect (01:00-19:00) hours (LME Guide 2022 opened; times GMT).  OUT = every CLEAN label not in OVL.  One window definition only; no sensitivity windows.
+  RAW series = inner join of the two legs' candle labels with NO flags: consecutive rows are treated as steps whatever the time gap (the P7-02 style).
+  GAP-AWARE  = RAW rows but only exactly-3600-s steps used in the AR(1) (the RATIOMR-603/605 style).
+  Wall (bps of one leg's notional) = 4 x 12.0 (config/fund.json taker_bps, 4 fills) + median open-book spread of leg A + of leg B from the 30-min bars (flag open=1);
+       cell-specific: OVL cells use the medians of bars whose slot starts 13:00-18:30 UTC, OUT cells those outside, others the all-hours median.  Hurdle = 1.5 x wall.
+
+STATISTICAL CELLS (24): per pair, AR(1) dx = a + b x_{t-1} (OLS, intercept) on  RAW, GAP-AWARE, CLEAN, CLEAN_OVL (steps with both ends in OVL), CLEAN_OUT  -> b, DF t,
+  half-life ln2/-ln(1+b) in step-hours, sd_eq = sd(resid)/sqrt(1-(1+b)^2) only if -1<b<0, wild(Rademacher per row)-bootstrap RW-null p, B=2000, seed 608;
+  + 4 cells: b_OVL - b_OUT with a 95% day-cluster bootstrap CI.
+TRADING CELLS (32): per pair x z_in in {1.5, 2.0} x machine in {RAW_ALL, CLEAN_ALL, OVL, OUT}.  z_out = 0.4 (frozen entry mean/sd), stop |z|>=4.5,
+  z from the trailing 240 rows (min 120), current row excluded, fill = close of the next row (one-hour lag), flat before any gap and at the end of the cell's set
+  (OVL: last fill/exit at label 19; OUT: before label 14 or the weekend; CLEAN_ALL: 48 h time stop; RAW_ALL: 48-row time stop, no forced flat),
+  one position at a time, entry bar and fill bar must lie in the cell's set; gross = -sign(z_entry) x (x_exit - x_entry) in bps; net = gross - wall.
+  PRIMARY FAMILY = the 16 OVL and OUT cells (Bonferroni over 16).  RAW_ALL and CLEAN_ALL are reference cells.  Total counted cells = 24 + 32 = 56.
+  Independent episode = the first entry of each UTC calendar day in a cell.  RW null: same machine on sign-flipped real steps (one sign per row), B=300 per pair.
+PASS (the idea would be 'open') only if ONE primary cell has ALL of: >= 10 independent day-episodes; mean gross >= 1.5 x its wall; mean net > 0;
+  day-cluster bootstrap 95% lower bound of mean net > 0; RW-null p(mean net) <= 0.05/16 = 0.0031.  If the series is too short for 10 episodes: days needed = 10 / (episodes per clean day).
+  Otherwise status = rejected.  Nothing is tuned after the run; any extra look is labelled exploratory and counted.

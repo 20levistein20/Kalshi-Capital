@@ -1,0 +1,13 @@
+config perps.fees: {'_doc': "bps of notional per fill. Kalshi's perps fee schedule (CFTC filings 2026; help.kalshi.com 'Fees'): tiered by 30-day volume, base tier 0 taker 12 bps / maker 2 bps; energy and FX perps carry fees (Oct 2026 filing). A new paper account sits in tier 0, so we charge tier 0. Re-verify monthly.", 'taker_bps': 12.0, 'maker_bps': 2.0} | execution.fill_fraction 0.5
+engine.perps.fee(taker) on $10,000 notional = $12.0000 ; fee(maker=True) = $2.0000
+taker round trip, spread 3.0 bps: fills 1+1, fee/fill $8.4013 = 12.00 bps of notional ($7001.05), cash lost $18.9000 = 27.00 bps (fees 24.00 + spread 3.00)
+   fill flags maker=False,False ; buy at ask 1.400210 sell at bid 1.399790
+taker round trip, spread 0.8 bps: fills 1+1, fee/fill $8.4003 = 12.00 bps of notional ($7000.28), cash lost $17.3600 = 24.80 bps (fees 24.00 + spread 0.80)
+   fill flags maker=False,False ; buy at ask 1.400056 sell at bid 1.399944
+taker round trip, spread 7.5 bps: fills 1+1, fee/fill $8.4032 = 12.00 bps of notional ($7002.62), cash lost $22.0500 = 31.49 bps (fees 24.00 + spread 7.49)
+   fill flags maker=False,False ; buy at ask 1.400525 sell at bid 1.399475
+post_only buy at the bid -> [] | last_reject: perps are taker-only in the paper broker (maker needs the perp tape) | perp book: None
+non-post-only buy with limit at the mid (inside spread) -> fills: [] | last_reject: None | resting: []
+buy with limit AT the ask -> fills 1 at 1.40021 maker False
+flip order buy 200 against short 100: fills 1, total fee $0.3361 on notional $280.04 = 12.00 bps (same as close+open: fee is on the whole filled notional)
+Al-like book bid/ask size 1.9: asked 1000 contracts, filled 0.95 (fill_fraction 0.5 of displayed)
