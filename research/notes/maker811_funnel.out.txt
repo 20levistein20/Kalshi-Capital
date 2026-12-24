@@ -1,0 +1,307 @@
+frames in data/snaps: 193  12-19 23:36Z .. 12-24 01:57Z
+perp_tape.json: 749 rows per perp, 12-23 02:05Z .. 12-24 02:05Z (23.99 h);  perp_bars.json: 198 rows, 12-19 23:30Z .. 12-24 02:00Z
+tape row #120 (first time ctx.perp_hist can return >= 120 rows from this file) is at 12-23 05:53Z
+frames at/after tape start: 47; frames with >= 120 tape rows available (no look-ahead): 40
+
+=== unit and field checks ===
+ctx.now (last frame) = 1798077432.3396215 (float); tape last ts = 1798077912 (int); both epoch seconds: True; last frame - last tape row = -480s
+every tape ts within epoch-seconds range: True; market 'close' values (six series, last frame) e.g. [1798155000.0, 1798149600.0]
+m.tick distribution on the six series (series, tick) -> market-frames: {('KXGOLDD', 0.01): 4825, ('KXWTI', 0.01): 4808, ('KXBRENTD', 0.01): 3283, ('KXSILVERD', 0.01): 4055, ('KXNATGASD', 0.01): 5251, ('KXCOPPERD', 0.01): 1927}
+six-series market-frames with a MISSING yb/ya/nb/na: {('KXGOLDD', 'yb'): 707, ('KXGOLDD', 'na'): 707, ('KXWTI', 'ya'): 884, ('KXWTI', 'nb'): 884, ('KXSILVERD', 'yb'): 721, ('KXSILVERD', 'na'): 721, ('KXSILVERD', 'ya'): 556, ('KXSILVERD', 'nb'): 556, ('KXWTI', 'yb'): 747, ('KXWTI', 'na'): 747, ('KXBRENTD', 'ya'): 515, ('KXBRENTD', 'nb'): 515, ('KXGOLDD', 'ya'): 556, ('KXGOLDD', 'nb'): 556, ('KXCOPPERD', 'yb'): 116, ('KXCOPPERD', 'na'): 116, ('KXCOPPERD', 'ya'): 239, ('KXCOPPERD', 'nb'): 239, ('KXBRENTD', 'yb'): 261, ('KXBRENTD', 'na'): 261, ('KXNATGASD', 'ya'): 936, ('KXNATGASD', 'nb'): 936, ('KXNATGASD', 'yb'): 84, ('KXNATGASD', 'na'): 84}
+perp 'open' values across frames (perp, open) -> frames: {('KXBRENTFUTURE', 0): 52, ('KXCOPPERPERP', 0): 46, ('KXGOLDPERP', 1): 193, ('KXHHGASFUTURE', 0): 46, ('KXSILVERPERP', 1): 193, ('KXWTIFUTURE', 0): 52, ('KXBRENTFUTURE', 1): 141, ('KXCOPPERPERP', 1): 147, ('KXHHGASFUTURE', 1): 147, ('KXWTIFUTURE', 1): 141}
+six-series market-frames where na != 1-yb or nb != 1-ya: 0
+
+=== A real_tape: bot as written, tape/bars sliced to ts<=frame (what the engine holds) ===
+(each count is summed over 193 frames; 'mkts' = market-frames)
+series        mkts quoted+close close>12h  spr>=3t mid.05-.95  perp:shut/flat/moving/unk frames_gate_open rungs_wanted  orders
+KXGOLDD       4825         3562      2712      627        488                0/29/11/153               29           23      46
+KXWTI         4808         3177      2728     1438       1124               52/26/12/103               78          324     552
+KXBRENTD      3283         2507      1947      677        577                52/29/9/103               81          143     236
+KXSILVERD     4055         2778      2091      486        411                0/27/13/153               27           37      74
+KXCOPPERD     1927         1572       938      604        526               46/26/14/107               72          189     348
+KXNATGASD     5251         4231      2020     1156       1112               46/26/14/107               72          188     346
+TOTAL        24149        17827     12436     4988       4238             196/163/73/726              359          904    1602
+total orders emitted by on_tick: 1602; frames with >=1 order: 79; broker-accepted resting (no risk gate): 1466; broker rejects: 0
+FIRST frame with an order: #0 ts=1797723380 12-19 23:36Z  orders=30 by series={'KXWTI': 12, 'KXBRENTD': 6, 'KXCOPPERD': 6, 'KXNATGASD': 6}  e.g. [('K:KXWTI-26DEC2118-T80.99:Y', 10, 0.49), ('K:KXWTI-26DEC2118-T80.99:N', 10, 0.49)]
+frames where emitted orders != 2*rungs (replicated gates; diffs = reopen/touch/cap drops): 11  first few (frame, emitted, 2*rungs): [(41, 0, 28), (42, 0, 30), (43, 0, 30), (44, 0, 30), (45, 0, 26), (91, 0, 12)]
+
+=== B forced_flat: perp_state overridden to 'flat' (counterfactual, downstream plumbing only) ===
+(each count is summed over 193 frames; 'mkts' = market-frames)
+series        mkts quoted+close close>12h  spr>=3t mid.05-.95  perp:shut/flat/moving/unk frames_gate_open rungs_wanted  orders
+KXGOLDD       4825         3562      2712      627        488                  0/193/0/0              193          286     572
+KXWTI         4808         3177      2728     1438       1124                  0/193/0/0              193          591    1182
+KXBRENTD      3283         2507      1947      677        577                  0/193/0/0              193          393     786
+KXSILVERD     4055         2778      2091      486        411                  0/193/0/0              193          302     604
+KXCOPPERD     1927         1572       938      604        526                  0/193/0/0              193          412     824
+KXNATGASD     5251         4231      2020     1156       1112                  0/193/0/0              193          406     812
+TOTAL        24149        17827     12436     4988       4238                 0/1158/0/0             1158         2390    4780
+total orders emitted by on_tick: 4780; frames with >=1 order: 193; broker-accepted resting (no risk gate): 4031; broker rejects: 0
+FIRST frame with an order: #0 ts=1797723380 12-19 23:36Z  orders=42 by series={'KXGOLDD': 6, 'KXWTI': 12, 'KXBRENTD': 6, 'KXSILVERD': 6, 'KXCOPPERD': 6, 'KXNATGASD': 6}  e.g. [('K:KXGOLDD-26DEC2117-T3668:Y', 10, 0.42), ('K:KXGOLDD-26DEC2117-T3668:N', 10, 0.57)]
+frames where emitted orders != 2*rungs (replicated gates; diffs = reopen/touch/cap drops): 0
+
+=== perp state and tape rows per frame (A) ===
+#   frame        rows  state per series (G W B S C N) [rows used by bot: min..max across the six perps]
+0   12-19 23:36Z   0..0   GOL:un WTI:sh BRE:sh SIL:un COP:sh NAT:sh  orders=30
+1   12-20 00:06Z   0..0   GOL:un WTI:sh BRE:sh SIL:un COP:sh NAT:sh  orders=30
+2   12-20 00:37Z   0..0   GOL:un WTI:sh BRE:sh SIL:un COP:sh NAT:sh  orders=30
+3   12-20 01:07Z   0..0   GOL:un WTI:sh BRE:sh SIL:un COP:sh NAT:sh  orders=30
+4   12-20 01:38Z   0..0   GOL:un WTI:sh BRE:sh SIL:un COP:sh NAT:sh  orders=30
+5   12-20 02:08Z   0..0   GOL:un WTI:sh BRE:sh SIL:un COP:sh NAT:sh  orders=30
+6   12-20 02:39Z   0..0   GOL:un WTI:sh BRE:sh SIL:un COP:sh NAT:sh  orders=30
+7   12-20 03:09Z   0..0   GOL:un WTI:sh BRE:sh SIL:un COP:sh NAT:sh  orders=30
+8   12-20 03:39Z   0..0   GOL:un WTI:sh BRE:sh SIL:un COP:sh NAT:sh  orders=28
+9   12-20 04:09Z   0..0   GOL:un WTI:sh BRE:sh SIL:un COP:sh NAT:sh  orders=28
+10  12-20 04:40Z   0..0   GOL:un WTI:sh BRE:sh SIL:un COP:sh NAT:sh  orders=28
+11  12-20 05:10Z   0..0   GOL:un WTI:sh BRE:sh SIL:un COP:sh NAT:sh  orders=28
+12  12-20 05:41Z   0..0   GOL:un WTI:sh BRE:sh SIL:un COP:sh NAT:sh  orders=28
+13  12-20 06:11Z   0..0   GOL:un WTI:sh BRE:sh SIL:un COP:sh NAT:sh  orders=28
+14  12-20 06:43Z   0..0   GOL:un WTI:sh BRE:sh SIL:un COP:sh NAT:sh  orders=28
+15  12-20 07:13Z   0..0   GOL:un WTI:sh BRE:sh SIL:un COP:sh NAT:sh  orders=28
+16  12-20 07:45Z   0..0   GOL:un WTI:sh BRE:sh SIL:un COP:sh NAT:sh  orders=28
+17  12-20 08:15Z   0..0   GOL:un WTI:sh BRE:sh SIL:un COP:sh NAT:sh  orders=28
+18  12-20 08:46Z   0..0   GOL:un WTI:sh BRE:sh SIL:un COP:sh NAT:sh  orders=26
+19  12-20 09:16Z   0..0   GOL:un WTI:sh BRE:sh SIL:un COP:sh NAT:sh  orders=28
+20  12-20 09:47Z   0..0   GOL:un WTI:sh BRE:sh SIL:un COP:sh NAT:sh  orders=26
+21  12-20 10:17Z   0..0   GOL:un WTI:sh BRE:sh SIL:un COP:sh NAT:sh  orders=26
+22  12-20 10:48Z   0..0   GOL:un WTI:sh BRE:sh SIL:un COP:sh NAT:sh  orders=26
+23  12-20 11:18Z   0..0   GOL:un WTI:sh BRE:sh SIL:un COP:sh NAT:sh  orders=26
+24  12-20 11:48Z   0..0   GOL:un WTI:sh BRE:sh SIL:un COP:sh NAT:sh  orders=26
+25  12-20 12:19Z   0..0   GOL:un WTI:sh BRE:sh SIL:un COP:sh NAT:sh  orders=28
+26  12-20 12:49Z   0..0   GOL:un WTI:sh BRE:sh SIL:un COP:sh NAT:sh  orders=28
+27  12-20 13:19Z   0..0   GOL:un WTI:sh BRE:sh SIL:un COP:sh NAT:sh  orders=26
+28  12-20 13:49Z   0..0   GOL:un WTI:sh BRE:sh SIL:un COP:sh NAT:sh  orders=28
+29  12-20 14:20Z   0..0   GOL:un WTI:sh BRE:sh SIL:un COP:sh NAT:sh  orders=26
+30  12-20 14:50Z   0..0   GOL:un WTI:sh BRE:sh SIL:un COP:sh NAT:sh  orders=26
+31  12-20 15:21Z   0..0   GOL:un WTI:sh BRE:sh SIL:un COP:sh NAT:sh  orders=30
+32  12-20 15:52Z   0..0   GOL:un WTI:sh BRE:sh SIL:un COP:sh NAT:sh  orders=30
+33  12-20 16:23Z   0..0   GOL:un WTI:sh BRE:sh SIL:un COP:sh NAT:sh  orders=30
+34  12-20 16:53Z   0..0   GOL:un WTI:sh BRE:sh SIL:un COP:sh NAT:sh  orders=26
+35  12-20 17:23Z   0..0   GOL:un WTI:sh BRE:sh SIL:un COP:sh NAT:sh  orders=28
+36  12-20 17:55Z   0..0   GOL:un WTI:sh BRE:sh SIL:un COP:sh NAT:sh  orders=30
+37  12-20 18:25Z   0..0   GOL:un WTI:sh BRE:sh SIL:un COP:sh NAT:sh  orders=30
+38  12-20 18:56Z   0..0   GOL:un WTI:sh BRE:sh SIL:un COP:sh NAT:sh  orders=30
+39  12-20 19:26Z   0..0   GOL:un WTI:sh BRE:sh SIL:un COP:sh NAT:sh  orders=30
+40  12-20 19:56Z   0..0   GOL:un WTI:sh BRE:sh SIL:un COP:sh NAT:sh  orders=28
+41  12-20 20:26Z   0..0   GOL:un WTI:sh BRE:sh SIL:un COP:sh NAT:sh  orders=0
+42  12-20 20:57Z   0..0   GOL:un WTI:sh BRE:sh SIL:un COP:sh NAT:sh  orders=0
+43  12-20 21:28Z   0..0   GOL:un WTI:sh BRE:sh SIL:un COP:sh NAT:sh  orders=0
+44  12-20 21:58Z   0..0   GOL:un WTI:sh BRE:sh SIL:un COP:sh NAT:sh  orders=0
+45  12-20 22:29Z   0..0   GOL:un WTI:sh BRE:sh SIL:un COP:sh NAT:sh  orders=0
+46  12-20 22:59Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+47  12-20 23:30Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+48  12-21 00:01Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+49  12-21 00:32Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+50  12-21 01:03Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+51  12-21 01:50Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+52  12-21 02:20Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+53  12-21 02:51Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+54  12-21 03:22Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+55  12-21 03:53Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+56  12-21 04:24Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+57  12-21 04:54Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+58  12-21 05:24Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+59  12-21 05:55Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+60  12-21 06:25Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+61  12-21 06:57Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+62  12-21 07:26Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+63  12-21 07:57Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+64  12-21 08:28Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+65  12-21 08:59Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+66  12-21 09:30Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+67  12-21 10:00Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+68  12-21 10:31Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+69  12-21 11:02Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+70  12-21 11:32Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+71  12-21 12:03Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+72  12-21 12:34Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+73  12-21 13:05Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+74  12-21 13:35Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+75  12-21 14:05Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+76  12-21 14:36Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+77  12-21 15:07Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+78  12-21 15:37Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+79  12-21 16:08Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+80  12-21 16:39Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+81  12-21 17:10Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+82  12-21 17:40Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+83  12-21 18:11Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+84  12-21 18:42Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+85  12-21 19:12Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+86  12-21 19:43Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+87  12-21 20:14Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+88  12-21 20:44Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+89  12-21 21:16Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+90  12-21 21:47Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+91  12-21 22:17Z   0..0   GOL:un WTI:sh BRE:sh SIL:un COP:un NAT:un  orders=0
+92  12-21 22:49Z   0..0   GOL:un WTI:sh BRE:sh SIL:un COP:un NAT:un  orders=0
+93  12-21 23:20Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+94  12-21 23:50Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+95  12-22 00:21Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+96  12-22 00:52Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+97  12-22 01:23Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+98  12-22 01:54Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+99  12-22 02:24Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+100 12-22 02:55Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+101 12-22 03:26Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+102 12-22 03:56Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+103 12-22 04:26Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+104 12-22 04:57Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+105 12-22 05:27Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+106 12-22 05:58Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+107 12-22 06:29Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+108 12-22 06:59Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+109 12-22 07:30Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+110 12-22 08:02Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+111 12-22 08:32Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+112 12-22 09:02Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+113 12-22 09:32Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+114 12-22 10:04Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+115 12-22 10:35Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+116 12-22 11:05Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+117 12-22 11:36Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+118 12-22 12:07Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+119 12-22 12:38Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+120 12-22 13:08Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+121 12-22 13:40Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+122 12-22 14:11Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+123 12-22 14:42Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+124 12-22 15:13Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+125 12-22 15:44Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+126 12-22 16:14Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+127 12-22 16:45Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+128 12-22 17:16Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+129 12-22 17:46Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+130 12-22 18:17Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+131 12-22 18:48Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+132 12-22 19:19Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+133 12-22 19:50Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+134 12-22 20:20Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+135 12-22 20:51Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+136 12-22 21:22Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+137 12-22 21:52Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+138 12-22 22:23Z   0..0   GOL:un WTI:sh BRE:sh SIL:un COP:un NAT:un  orders=0
+139 12-22 22:54Z   0..0   GOL:un WTI:sh BRE:sh SIL:un COP:un NAT:un  orders=0
+140 12-22 23:25Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+141 12-22 23:55Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+142 12-23 00:26Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+143 12-23 00:56Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+144 12-23 01:26Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+145 12-23 01:57Z   0..0   GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+146 12-23 02:28Z  13..13  GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+147 12-23 02:58Z  29..29  GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+148 12-23 03:29Z  45..45  GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+149 12-23 04:00Z  61..61  GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+150 12-23 04:31Z  76..76  GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+151 12-23 05:01Z  93..93  GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+152 12-23 05:32Z 108..108 GOL:un WTI:un BRE:un SIL:un COP:un NAT:un  orders=0
+153 12-23 06:03Z 124..124 GOL:fl WTI:fl BRE:fl SIL:mo COP:fl NAT:mo  orders=12
+154 12-23 06:33Z 140..140 GOL:fl WTI:mo BRE:mo SIL:mo COP:fl NAT:mo  orders=6
+155 12-23 07:04Z 157..157 GOL:fl WTI:mo BRE:mo SIL:mo COP:mo NAT:fl  orders=6
+156 12-23 07:35Z 172..172 GOL:fl WTI:fl BRE:fl SIL:fl COP:fl NAT:fl  orders=18
+157 12-23 08:04Z 187..187 GOL:fl WTI:mo BRE:mo SIL:mo COP:mo NAT:fl  orders=6
+158 12-23 08:35Z 204..204 GOL:fl WTI:mo BRE:mo SIL:fl COP:fl NAT:mo  orders=8
+159 12-23 09:06Z 220..220 GOL:fl WTI:mo BRE:mo SIL:fl COP:fl NAT:fl  orders=12
+160 12-23 09:37Z 236..236 GOL:mo WTI:mo BRE:mo SIL:fl COP:fl NAT:fl  orders=12
+161 12-23 10:07Z 251..251 GOL:fl WTI:fl BRE:fl SIL:fl COP:fl NAT:mo  orders=6
+162 12-23 10:38Z 267..267 GOL:fl WTI:mo BRE:mo SIL:fl COP:fl NAT:fl  orders=0
+163 12-23 11:08Z 283..283 GOL:fl WTI:fl BRE:fl SIL:mo COP:fl NAT:mo  orders=6
+164 12-23 11:39Z 299..299 GOL:fl WTI:fl BRE:fl SIL:fl COP:fl NAT:mo  orders=6
+165 12-23 12:09Z 315..315 GOL:fl WTI:fl BRE:fl SIL:fl COP:fl NAT:mo  orders=6
+166 12-23 12:40Z 332..332 GOL:fl WTI:mo BRE:fl SIL:fl COP:fl NAT:fl  orders=0
+167 12-23 13:11Z 348..348 GOL:mo WTI:fl BRE:fl SIL:fl COP:mo NAT:mo  orders=8
+168 12-23 13:41Z 364..364 GOL:mo WTI:fl BRE:fl SIL:mo COP:mo NAT:mo  orders=6
+169 12-23 14:12Z 379..379 GOL:mo WTI:fl BRE:mo SIL:mo COP:mo NAT:mo  orders=6
+170 12-23 14:42Z 395..395 GOL:fl WTI:mo BRE:fl SIL:mo COP:mo NAT:fl  orders=6
+171 12-23 15:12Z 411..411 GOL:fl WTI:fl BRE:fl SIL:fl COP:mo NAT:mo  orders=16
+172 12-23 15:43Z 426..426 GOL:fl WTI:mo BRE:mo SIL:fl COP:mo NAT:fl  orders=12
+173 12-23 16:14Z 443..443 GOL:mo WTI:mo BRE:fl SIL:fl COP:fl NAT:fl  orders=16
+174 12-23 16:45Z 459..459 GOL:fl WTI:fl BRE:fl SIL:fl COP:fl NAT:fl  orders=18
+175 12-23 17:16Z 475..475 GOL:mo WTI:mo BRE:fl SIL:mo COP:mo NAT:mo  orders=4
+176 12-23 17:46Z 490..490 GOL:mo WTI:fl BRE:fl SIL:mo COP:mo NAT:fl  orders=8
+177 12-23 18:17Z 506..506 GOL:fl WTI:fl BRE:fl SIL:fl COP:fl NAT:mo  orders=16
+178 12-23 18:48Z 522..522 GOL:fl WTI:fl BRE:fl SIL:fl COP:fl NAT:fl  orders=16
+179 12-23 19:18Z 537..537 GOL:fl WTI:fl BRE:fl SIL:mo COP:fl NAT:fl  orders=10
+180 12-23 19:49Z 553..553 GOL:fl WTI:fl BRE:fl SIL:fl COP:fl NAT:fl  orders=22
+181 12-23 20:20Z 570..570 GOL:mo WTI:fl BRE:fl SIL:mo COP:mo NAT:fl  orders=6
+182 12-23 20:50Z 585..585 GOL:mo WTI:fl BRE:fl SIL:fl COP:fl NAT:fl  orders=18
+183 12-23 21:21Z 601..601 GOL:fl WTI:fl BRE:fl SIL:fl COP:fl NAT:fl  orders=22
+184 12-23 21:52Z 617..617 GOL:fl WTI:fl BRE:fl SIL:fl COP:mo NAT:fl  orders=16
+185 12-23 22:23Z 634..634 GOL:fl WTI:sh BRE:sh SIL:fl COP:fl NAT:fl  orders=16
+186 12-23 22:53Z 650..650 GOL:fl WTI:sh BRE:sh SIL:fl COP:fl NAT:fl  orders=14
+187 12-23 23:23Z 665..665 GOL:fl WTI:fl BRE:fl SIL:fl COP:fl NAT:fl  orders=28
+188 12-23 23:54Z 680..680 GOL:mo WTI:fl BRE:fl SIL:fl COP:fl NAT:fl  orders=16
+189 12-24 00:24Z 696..696 GOL:fl WTI:fl BRE:fl SIL:fl COP:fl NAT:fl  orders=12
+190 12-24 00:55Z 712..712 GOL:fl WTI:fl BRE:fl SIL:fl COP:fl NAT:mo  orders=8
+191 12-24 01:26Z 728..728 GOL:mo WTI:fl BRE:fl SIL:mo COP:mo NAT:fl  orders=6
+192 12-24 01:57Z 745..745 GOL:fl WTI:fl BRE:fl SIL:fl COP:mo NAT:fl  orders=14
+
+=== A restricted to the 40 frames with >= 120 tape rows for all six perps ===
+state counts (series x frames): {'flat': 163, 'moving': 73, 'shut': 4} ; orders emitted: 444 ; frames with >=1 order: 38 of 40 ; first: #153 12-23 06:03Z
+
+=== A restricted to the frames with >= 120 tape rows (the only frames where flat/moving is computed) ===
+(each count is summed over 40 frames; 'mkts' = market-frames)
+series        mkts quoted+close close>12h  spr>=3t mid.05-.95  perp:shut/flat/moving/unk frames_gate_open rungs_wanted  orders
+KXGOLDD       1002          746       475       50         44                  0/29/11/0               29           23      46
+KXWTI         1052          662       519      155        103                  2/26/12/0               28           36      60
+KXBRENTD       591          423       220       68         62                   2/29/9/0               31           32      62
+KXSILVERD      959          674       452       77         68                  0/27/13/0               27           37      74
+KXCOPPERD      531          387       187      103         89                  0/26/14/0               26           51     102
+KXNATGASD     1426          980       313      159        153                  0/26/14/0               26           50     100
+TOTAL         5561         3872      2166      612        519                 4/163/73/0              167          229     444
+total orders emitted by on_tick: 444; frames with >=1 order: 38; broker-accepted resting (no risk gate): 441; broker rejects: 0
+FIRST frame with an order: #153 ts=1798005803 12-23 06:03Z  orders=12 by series={'KXWTI': 2, 'KXBRENTD': 6, 'KXCOPPERD': 4}  e.g. [('K:KXWTI-26DEC2418-T86.49:Y', 10, 0.07), ('K:KXWTI-26DEC2418-T86.49:N', 10, 0.92)]
+frames where emitted orders != 2*rungs (replicated gates; diffs = reopen/touch/cap drops): 2  first few (frame, emitted, 2*rungs): [(185, 16, 22), (186, 14, 22)]
+orders by series in those frames: {'KXWTI': 60, 'KXBRENTD': 62, 'KXCOPPERD': 102, 'KXNATGASD': 100, 'KXGOLDD': 46, 'KXSILVERD': 74}
+
+=== why 'unknown' (A) ===
+{'open perp but <120 tape rows': 726, 'shut (q.open falsy; decided before the tape is read)': 196}
+first frame at which all six perps have >= 120 tape rows: #153 12-23 06:03Z
+
+=== 'flat' quantile diagnostics at the last frame in A (thr = 2/3 quantile of |10-min log move| over the sliced tape) ===
+KXGOLDD    KXGOLDPERP     rows=745 open=1 thr=8.724e-04 last10min=8.279e-05 share of exactly-zero 10-min moves=0.01  state=flat
+KXWTI      KXWTIFUTURE    rows=745 open=1 thr=1.220e-03 last10min=7.387e-04 share of exactly-zero 10-min moves=0.05  state=flat
+KXBRENTD   KXBRENTFUTURE  rows=745 open=1 thr=1.151e-03 last10min=4.507e-04 share of exactly-zero 10-min moves=0.06  state=flat
+KXSILVERD  KXSILVERPERP   rows=745 open=1 thr=1.627e-03 last10min=4.162e-04 share of exactly-zero 10-min moves=0.01  state=flat
+KXCOPPERD  KXCOPPERPERP   rows=745 open=1 thr=8.466e-04 last10min=1.073e-03 share of exactly-zero 10-min moves=0.01  state=moving
+KXNATGASD  KXHHGASFUTURE  rows=745 open=1 thr=1.874e-03 last10min=3.129e-04 share of exactly-zero 10-min moves=0.09  state=flat
+
+=== ctx.resting entries (engine.sdk.Context.resting over acct['orders'] written by engine.broker.Broker._rest) ===
+real tape (bot as written), 12 consecutive frames from 12 h into the tape, orders carried frame to frame, NO expiry:
+  first resting entry seen by a later on_tick: {'id': 1, 'inst': 'K:KXWTI-26DEC2418-T82.49:Y', 'side': 'buy', 'limit': 0.27, 'qty': 10.0, 'exp': 2, 'ts': 1798035152.5034888, 'attr_access': (1, 'K:KXWTI-26DEC2418-T82.49:Y', 'buy', 0.27)}
+  orders cancelled by the bot=121, kept at the same price (queue position kept)=7, newly resting=143
+  ttl=1 order: exp=12 (= tick_no+1); Broker.process_resting at tick_no=exp-1 keeps it (1 left), at tick_no=exp (the next SLOW tick) drops it (0 left)
+  engine caps: max_orders_per_tick=25, max_resting_orders=30, max_watch_per_bot=20; emitted orders per frame (A) max=30, (B) max=42; frames with >25 emitted: A=42 B=87
+
+=== six daily series: ladder inventory by hours-to-close, last frame and over all frames ===
+last frame 12-24 01:57Z:
+  KXGOLDD    n=18 {('12-36h', 'full'): 17, ('12-36h', 'partial'): 1} events(event, h_to_close)=[('K:KXGOLDD-26DEC2413', 16.8)]
+  KXWTI      n=18 {('12-36h', 'full'): 12, ('12-36h', 'partial'): 4, ('>36h', 'full'): 2} events(event, h_to_close)=[('K:KXWTI-26DEC2418', 21.5), ('K:KXWTI-26DEC2818', 117.5)]
+  KXBRENTD   n=11 {('12-36h', 'full'): 11} events(event, h_to_close)=[('K:KXBRENTD-26DEC2417', 20.0)]
+  KXSILVERD  n=15 {('12-36h', 'full'): 14, ('12-36h', 'partial'): 1} events(event, h_to_close)=[('K:KXSILVERD-26DEC2413', 16.8)]
+  KXCOPPERD  n= 9 {('12-36h', 'full'): 8, ('12-36h', 'partial'): 1} events(event, h_to_close)=[('K:KXCOPPERD-26DEC2413', 16.8)]
+  KXNATGASD  n=16 {('12-36h', 'full'): 16} events(event, h_to_close)=[('K:KXNATGASD-26DEC2417', 20.0)]
+all frames, market-frames >12h to close (any / with yb,ya,nb,na all populated): {'KXGOLDD': (3072, 2712), 'KXWTI': (3316, 2728), 'KXBRENTD': (2116, 1947), 'KXSILVERD': (2492, 2091), 'KXCOPPERD': (973, 938), 'KXNATGASD': (2046, 2020)}
+frames (of 193) with >=1 fully-quoted rung >12h to close: {'KXGOLDD': 189, 'KXWTI': 193, 'KXBRENTD': 182, 'KXSILVERD': 186, 'KXCOPPERD': 175, 'KXNATGASD': 162}
+
+spread (in ticks) of fully-quoted rungs >12h to close, all frames (spread_ticks: market-frames):
+  KXGOLDD    {1: 1387, 2: 698, 3: 402, 4: 197, 5: 11, 6: 8, 7: 6, 8: 1, 11: 1, 20: 1}
+  KXWTI      {1: 939, 2: 351, 3: 428, 4: 999, 6: 2, 8: 1, 11: 1, 49: 1, 52: 1, 61: 3, 63: 1, 75: 1}
+  KXBRENTD   {1: 706, 2: 564, 3: 461, 4: 175, 5: 12, 6: 5, 7: 3, 8: 3, 9: 2, 10: 2, 11: 1, 12: 2, 13: 1, 14: 1, 15: 3, 16: 1, 17: 2, 18: 2, 19: 1}
+  KXSILVERD  {1: 1094, 2: 511, 3: 331, 4: 147, 5: 4, 6: 1, 8: 1, 9: 2}
+  KXCOPPERD  {1: 112, 2: 222, 3: 258, 4: 331, 5: 3, 6: 3, 9: 1, 11: 1, 22: 1, 42: 1, 46: 1, 58: 1, 62: 1, 64: 1, 75: 1}
+  KXNATGASD  {1: 515, 2: 349, 3: 463, 4: 451, 5: 8, 6: 12, 7: 14, 8: 17, 9: 42, 10: 40, 11: 36, 12: 22, 13: 17, 14: 9, 15: 7, 16: 3, 18: 2, 19: 4, 20: 1, 21: 1, 22: 1, 25: 1, 26: 2, 29: 1, 33: 1, 34: 1}
+
+=== D admit replay path: engine.replay.episode_snapshots(data/episodes/<day>, every=10) -> Context ===
+  2026-12-19: steps(every=10)=1 snapshots carry perps=0 perp_hist rows=0 'unknown' series-steps=6/6 orders=0
+  2026-12-20: steps(every=10)=6 snapshots carry perps=0 perp_hist rows=0 'unknown' series-steps=36/36 orders=0
+  2026-12-21: steps(every=10)=6 snapshots carry perps=0 perp_hist rows=0 'unknown' series-steps=36/36 orders=0
+  2026-12-22: steps(every=10)=6 snapshots carry perps=0 perp_hist rows=0 'unknown' series-steps=36/36 orders=0
+  2026-12-23: steps(every=10)=6 snapshots carry perps=0 perp_hist rows=0 'unknown' series-steps=36/36 orders=0
+  2026-12-24: steps(every=10)=2 snapshots carry perps=0 perp_hist rows=0 'unknown' series-steps=12/12 orders=0
+
+=== C engine_path: scripts/backtest.py snaps path (ledger_snaps -> engine.runner.run_tick in a temp sandbox) ===
+replayed 193 frames; errors: []
+sandbox tape rows for KXGOLDPERP after each frame: min=1 max=48 (bot needs 120)
+resting orders after any frame: max=25; total fills=0; rejects=0 last=None
+bot's own log 'perp xxx:st' state codes over all frames x series: {'un': 962, 'sh': 196} (sh=shut fl=flat mo=moving un=unknown)
+first 3 log lines: [['perp GOL:un,WTI:sh,BRE:sh,SIL:un,COP:sh,NAT:sh q30'], ['perp GOL:un,WTI:sh,BRE:sh,SIL:un,COP:sh,NAT:sh q30'], ['perp GOL:un,WTI:sh,BRE:sh,SIL:un,COP:sh,NAT:sh q30']] ... last: ['perp GOL:un,WTI:un,BRE:un,SIL:un,COP:un,NAT:un q0']

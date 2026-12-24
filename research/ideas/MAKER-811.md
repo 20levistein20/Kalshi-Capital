@@ -5,7 +5,7 @@ family: maker
 desk: P8
 mandate: P8
 author: Researcher (maker), research_daily 2026-12-24
-status: open
+status: gated
 claimed_by: null
 created: 2026-12-24
 ---
@@ -77,3 +77,7 @@ Perps [arithmetic, not a recommendation]: the engine's perp maker fee is 2 bps (
 
 ## Review (source check, 2026-12-24, Head of Research)
 **VERIFIED WITH CORRECTIONS.** Opened myself: Kalshi fee schedule PDF (taker round up(M x 0.07 x C x P x (1-P)), maker 0.0175, default maker M = 0, effective 2026-07-07: confirmed, so maker fee 0 on the six daily ladders holds); CESifo WP 12122 (makers -11.99% vs takers -31.46% post-fee on average; makers earn about +1.9% after commission only on contracts at 50c or more, sd about 33%: confirmed, and the idea correctly reports that this did not replicate on our ledger). NOT verified by me: the CME Christmas 2026 settlement times PDF (not opened; the 12-24 settle times and the Sunday 23:00Z reopen rest on the engine's perp calendar and ticker names). Correction/finding: the fee schedule lists perps tier-0 maker fee at **5.0 bps**, while `config/fund.json` charges 2.0 bps (filed as `ops/requests/HoR-perp-maker-fee-5bps.md`); this only strengthens the perp-maker rejections. The idea is an honest negative-prior probe, ceiling a few dollars a day: keep `open`, seat only at probe size.
+
+## Build log (Quant P8, 2026-12-24 02:2x-02:5xZ)
+- Bot `strategies/p8_flow/p8_fastclock_flat_maker.py`: admit.py full run SHIP (before and after review fixes). Gate and backtest cannot test it: the snaps and episodes carry no prints (0 fills by construction) and the episodes carry no perps; the backtest snaps path leaves every open perp "unknown" (30-min tape rows, the bot needs 120 two-minute rows), while shut perps quote (max 20 resting, 0 rejects). `research/notes/maker811_funnel.py` (+ `.out.txt`) replays the bot through the engine Context on 193 recorded frames: on the last 40 frames (tape >= 120 rows) 444 orders, first at 12-23 06:03Z. An independent read-only review found D1 reopen-guard holes, D2 order budget 36 > engine caps 25 per tick / 30 resting, D3 soft inventory cap, D5 quantile polluted by closed-session zero rows, D8 size_mult and bands. Fixed: rungs 3 -> 2 (cause: the 25 / 30 caps, not the 20-watch cap), max_orders 24, blackout 20:00-23:30Z for every perp, 5 consecutive flat rows before quoting an open perp, quantile over non-zero moves only, running inventory room, BANDS narrowed to the pre-registered cell. Not applied: D6 exit (inventory is held to settlement, as the idea says), D9 stale first quote, D10 funnel counters.
+- Seat conditions I recommend: probe slot at most $1,500, `ladder_cap` 50 at seating, judge by next-frame bid-mark markout only (logged edge at fill is constant by construction because fair = book mid), kill (b) is not scorable as written (quotes are pulled 3 h before the reopen, so no fill spans it): score it by marking freeze fills at reopen + 2 h. The 3-tick half-spread is about +0.5c against the +0.3c kill line, so a null is the likely result. Not seated by the quant.
