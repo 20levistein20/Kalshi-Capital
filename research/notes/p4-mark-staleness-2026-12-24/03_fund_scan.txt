@@ -1,0 +1,54 @@
+Replay validation (bots with no perp fills): ticks where rebuilt equity == ledger equity +-0.011
+  P3-01: 5/5
+  P4-05: 19/19
+  P4-06: 138/138
+  P5-01: 7/7
+  P5-02: 32/32
+  P5-03: 38/38
+  P6-01: 7/7
+  P6-03: 15/15
+  P7-01: 178/179
+  P8-01: 7/7
+  P8-02: 44/44
+  P8-03: 2/2
+bots with perp fills (event-contract leg only used for the premium): ['P1-01', 'P1-02', 'P1-03', 'P2-04', 'P3-02']
+
+position-tick observations: 4096; with no bid (mark = last*0.9 or carried): 85; source counts: {'bid': 4011, 'carry(no market)': 5, 'last*0.9': 80}
+
+Per bot: engine equity minus strict-bid(no bid=0) equity, over all persisted snapshot ticks with a position
+bot     ticks ticks>0     max $            at   mean $  pod cap $  max/pod cap
+P1-03      81      29   31.7610  12-21 21:47Z   2.1401    100,000     3.18e-04
+P1-02     186      15    6.8400  12-24 21:52Z   0.3707    100,000     6.84e-05
+P8-02      44       3    0.5040  12-21 23:20Z   0.0229    126,006     4.00e-06
+P4-06     138      16    0.2520  12-24 19:49Z   0.0247    100,000     2.52e-06
+P6-03      15       1    0.0090  12-24 18:17Z   0.0006     68,318     1.32e-07
+P1-01       3       0    0.0000  12-21 01:03Z   0.0000    100,000     0.00e+00
+P3-01       5       0    0.0000  12-21 01:03Z   0.0000     95,005     0.00e+00
+P4-05      19       0    0.0000  12-24 22:23Z   0.0000    100,000     0.00e+00
+P5-01       7       0    0.0000  12-21 02:51Z   0.0000    100,000     0.00e+00
+P5-02      32       0    0.0000  12-24 22:23Z   0.0000    100,000     0.00e+00
+P5-03      38       0    0.0000  12-21 23:50Z   0.0000    100,000     0.00e+00
+P6-01       7       0    0.0000  12-21 00:01Z   0.0000     68,318     0.00e+00
+P7-01     179       0    0.0000  12-24 18:48Z   0.0000    100,000     0.00e+00
+P8-01       7       0    0.0000  12-21 00:32Z   0.0000    126,006     0.00e+00
+P8-03       2       0    0.0000  12-21 21:47Z   0.0000    126,006     0.00e+00
+
+Largest single-position differences (engine mark - strict, $ = qty x diff):
+  P1-03 12-21 20:14Z K:KXWTI-26DEC2118-T80.49:N                       q=500 avg=0.120 mark=0.0270 (last*0.9) bid=None last=0.97 -> +$13.5000
+  P1-03 12-21 20:44Z K:KXWTI-26DEC2118-T80.49:N                       q=500 avg=0.120 mark=0.0270 (last*0.9) bid=None last=0.97 -> +$13.5000
+  P1-03 12-21 21:47Z K:KXWTI-26DEC2118-T81.99:Y                       q=372 avg=0.137 mark=0.0360 (last*0.9) bid=None last=0.04 -> +$13.3920
+  P1-03 12-21 20:44Z K:KXWTI-26DEC2118-T80.99:N                       q=347 avg=0.244 mark=0.0360 (last*0.9) bid=None last=0.96 -> +$12.4920
+  P1-03 12-21 22:49Z K:KXWTI-26DEC2118-T80.99:N                       q=347 avg=0.244 mark=0.0360 (last*0.9) bid=None last=0.96 -> +$12.4920
+  P1-03 12-21 23:20Z K:KXWTI-26DEC2118-T80.99:N                       q=347 avg=0.244 mark=0.0360 (last*0.9) bid=None last=0.96 -> +$12.4920
+  P1-03 12-21 22:49Z K:KXWTI-26DEC2118-T81.99:Y                       q=372 avg=0.137 mark=0.0270 (last*0.9) bid=None last=0.03 -> +$10.0440
+  P1-03 12-21 23:20Z K:KXWTI-26DEC2118-T81.99:Y                       q=372 avg=0.137 mark=0.0270 (last*0.9) bid=None last=0.03 -> +$10.0440
+  P1-03 12-21 21:47Z K:KXWTI-26DEC2118-T80.99:N                       q=347 avg=0.244 mark=0.0270 (last*0.9) bid=None last=0.97 -> +$9.3690
+  P1-03 12-21 19:43Z K:KXWTI-26DEC2118-T80.49:N                       q=500 avg=0.120 mark=0.0180 (last*0.9) bid=None last=0.98 -> +$9.0000
+
+Positions absent from the snapshot (closed, unresolved; mark not observable here, excluded above): 5 -> only P7-01 12-24 18:48Z (4 copper legs); see 04_closed_gap.txt
+Positions whose mark came from the 'prevmk*0.9' branch (no bid AND no last: compounding decay): 0
+largest (last - bid) on held YES legs with a bid (mark is conservative vs last, not an inflation): (0.6900000000000001, 'P7-01', 'K:KXCOPPERW-26DEC2413-T5.44:Y', '12-24 09:36Z')
+
+W51 ranking as closed (pnl $ per desk, capital ~$100k): [('P8', 27.24), ('P2', 0.0), ('P4', 0.0), ('P1', -12.14), ('P5', -21.17), ('P3', -41.6), ('P7', -43.67), ('P6', -221.7)]
+  1st-2nd gap $27.24; 2nd-3rd $0.00; 3rd-4th $12.14; sorted pnl range $248.94
+W52-to-date pod P&L so far ($ = change in (equity - flows) since the first row after the W51 close; includes mark noise): [('P7', 545.43), ('P8', 357.54), ('P4', 72.47), ('P5', -15.0), ('P2', -29.69), ('P6', -70.25), ('P3', -120.8), ('P1', -121.6)]

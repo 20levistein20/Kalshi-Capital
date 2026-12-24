@@ -1,0 +1,61 @@
+--- a/strategies/p4_fuel/p4_gas_ladder_drift.py
++++ b/strategies/p4_fuel/p4_gas_ladder_drift.py
+@@ -88,4 +88,19 @@
+ 
+ 
++def frozen_after(ctx, max_h=6.0):
++    """ts from which the wholesale curve is a flat copy of a closed perp (only once that has lasted more than max_h hours), else None.
++    A closed perp keeps a quote, the engine keeps writing flat bars and the live ref is appended at ctx.now, so bar age never shows it."""
++    q = ctx.perp(WHOLESALE)
++    if not q or q.open:
++        return None
++    ser = [ctx.perp_hist(WHOLESALE, field=f, res="bars") for f in ("mid", "ref")]
++    n = min(len(s) for s in ser)
++    k = n - 1
++    while k > 0 and all(s[k - 1][1] == s[n - 1][1] for s in ser):
++        k -= 1
++    t0 = ser[0][k][0]
++    return t0 if ctx.now - t0 > max_h * 3600.0 else None
++
++
+ def wholesale_curve(ctx):
+     """([ts], [$/gal]) ascending: hourly candle closes up to the first engine bar, then the engine's 30-min `ref`
+@@ -98,5 +113,5 @@
+         pts.append((ctx.now, q.ref / (q.cs or 1.0)))
+     pts.sort()
+-    return [t for t, _v in pts], [v for _t, v in pts], len(bars)
++    return [t for t, _v in pts], [v for _t, v in pts], len(bars), frozen_after(ctx)
+ 
+ 
+@@ -112,5 +127,8 @@
+     a, keep = level, 1.0
+     for day in range(d0 + 1, d1 + 1):
+-        w = level_at(curve, day_ts(day) - p.lag_days * 86400.0)
++        lk = day_ts(day) - p.lag_days * 86400.0
++        if curve[3] is not None and lk > curve[3]:
++            return None                       # this day's lagged wholesale is read from the frozen stretch of a closed perp
++        w = level_at(curve, lk)
+         if w is None:
+             return None
+--- a/strategies/p4_fuel/p4_diesel_passthrough_m2.py
++++ b/strategies/p4_fuel/p4_diesel_passthrough_m2.py
+@@ -244,5 +244,5 @@
+             rungs = [(m.strike["floor"], m) for m in ms]
+             anchor = self.ladder_centre(rungs)
+-            usable = anchor is not None and abs(mu - anchor) <= self.p.max_gap and 900 < settle - ctx.now <= span * 86400.0
++            usable = anchor is not None and abs(mu - anchor) <= self.p.max_gap and 900 < settle - ctx.now <= span * 86400.0 and ctx.perp("KXDIESELFUTURE").open
+             picks = []
+             for k, m in rungs:
+
+== replay of every frame: baseline class vs guarded class (same memory path, live book, margin schedule for P4-06)
+P4-06: ticks 95..233 compared: 139; ticks where gate/ev/anchor/last/orders differ: none; counters equal at the end: True
+P4-05 live book: ticks 54..233 compared (8 with the diesel perp closed); ticks where orders differ (tick, n_baseline, n_guarded): none
+P4-05 empty book: ticks 54..233 compared (8 with the diesel perp closed); ticks where orders differ (tick, n_baseline, n_guarded): [(226, 1, 0), (227, 1, 0), (228, 1, 0), (229, 1, 0), (230, 1, 0), (232, 1, 0), (233, 1, 0)]
+
+== is the P4-06 guard live at tick 233? and when? (freeze 12-24 18:30 bar; max_h 6)
+ tick 233 (12-24 22:23): frozen_after = None (closed 3.6 h < 6 h -> inactive, so ticks 226..233 are identical to baseline)
+ clock + 3.0 h (12-25 01:23): frozen_after=12-24 18:30; carry_forward centre by event day (None => 'no_bars' for that event): [('12-28', 3.3399), ('12-30', 3.3354), ('12-31', None), ('01-04', None)]
+ clock + 6.0 h (12-25 04:23): frozen_after=12-24 18:30; carry_forward centre by event day (None => 'no_bars' for that event): [('12-28', 3.3399), ('12-30', 3.3354), ('12-31', None), ('01-04', None)]
+ clock +30.0 h (12-26 04:23): frozen_after=12-24 18:30; carry_forward centre by event day (None => 'no_bars' for that event): [('12-28', 3.3399), ('12-30', 3.3354), ('12-31', None), ('01-04', None)]
+ clock +54.0 h (12-27 04:23): frozen_after=12-24 18:30; carry_forward centre by event day (None => 'no_bars' for that event): [('12-28', 3.3399), ('12-30', 3.3354), ('12-31', None), ('01-04', None)]
+ (the tape-free helper reads the 30-day bar store, so a 48-h weekend closure is seen in full; ledger precedent: 46 flat closed bars 12-19 23:30..12-20 22:30)

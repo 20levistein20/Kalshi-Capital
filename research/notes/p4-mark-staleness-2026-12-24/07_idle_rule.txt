@@ -1,0 +1,19 @@
+fund/referee.py:7: daily        idle: quant with zero fills in 5 days; forecaster briefed 6+ times with no fill
+fund/referee.py:33: if a.get("species") == "forecaster":
+fund/referee.py:34: briefs = a.get("fc_n", 0) - a.get("fc_at_fill", 0)
+fund/referee.py:35: if briefs >= R.FORECASTER_IDLE_BRIEFS and not a.get("pos"):
+fund/referee.py:36: out.append((bid, "idle", f"briefed {briefs} times since its last fill without trading"))
+fund/referee.py:46: last = a.get("last_fill") or a["born"]
+fund/referee.py:47: if age >= R.QUANT_IDLE_DAYS and now - last >= R.QUANT_IDLE_DAYS * DAY and not a.get("pos") and not a.get("orders"):
+fund/referee.py:48: out.append((bid, "idle", f"no fills for {(now - last) / DAY:.1f} days"))
+engine/sitegen.py:54: f"-{R.BOT_RETIRE:.0%}: retired by the Referee", f"idle: no fills in {R.QUANT_IDLE_DAYS} days (forecasters: {R.FORECASTER_IDLE_BRIEFS} briefs)",
+RISK.md:23: −15%: retired. 6 consecutive strategy errors: retired. Idle 5 days (quant) or 6 briefs with no fill
+RISK.md:66: (resting buys cancelled); `flatten` liquidates a bot once per stamp. A paused bot still dies idle after 5 days.
+fund/risk.py:29: QUANT_IDLE_DAYS = 5
+engine/broker.py:497: acct["last_fill"] = self.now
+
+Ledger check, settlement restarts last_fill (P7-01 settled 4 copper legs at 12-24 19:12Z):
+  last settle fill ts 1798139542.5 (12-24 19:12Z); account last_fill 1798139542.5 (12-24 19:12Z); equal: True
+  P4-05: last_fill 12-24 13:11Z, open positions 1, resting orders 0, born 12-21 02:26Z
+  P4-06: last_fill 12-23 13:41Z, open positions 2, resting orders 0, born 12-21 23:24Z
+  => with positions held neither bot can match fund/referee.py:47; once flat, the 5-day clock runs from the LAST fill or SETTLEMENT (12-28 print), not from the 12-24 13:11Z fill.

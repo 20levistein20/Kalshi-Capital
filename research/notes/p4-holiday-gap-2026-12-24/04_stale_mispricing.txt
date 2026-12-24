@@ -1,0 +1,51 @@
+== (a) history of the wholesale input (Kalshi perp hourly candles 12-10..12-24 00:00, and the engine's 30-min bars to 12-24 18:00)
+ KXRBOBFUTURE closure gaps (last close -> next open), n=3:
+    closed 12-11 23:00 .. 12-14 00:00  (49 h)  open vs previous close +0.41%
+    closed 12-17 09:00 .. 12-17 11:00  (2 h)  open vs previous close +1.24%
+    closed 12-18 23:00 .. 12-21 00:00  (49 h)  open vs previous close +0.14%
+    |6h return| over hourly closes: n=201 median 0.63%  p90 1.59%  max 2.68%
+    |24h return| over hourly closes: n=147 median 1.36%  p90 4.57%  max 5.18%
+    |48h return| over hourly closes: n=94 median 2.46%  p90 5.68%  max 6.78%
+    bars (open only) 12-20 22:30..12-24 18:00: min 2.4209 max 2.5354; last 6 open bars [2.4461, 2.4405, 2.432, 2.4327, 2.4211, 2.4209]; move 15:30 bar -> 18:00 bar -0.81%; 18:00 bar -> frozen close bar +0.17%
+ KXDIESELFUTURE closure gaps (last close -> next open), n=3:
+    closed 12-11 23:00 .. 12-14 00:00  (49 h)  open vs previous close +0.02%
+    closed 12-17 09:00 .. 12-17 11:00  (2 h)  open vs previous close +0.92%
+    closed 12-18 23:00 .. 12-21 00:00  (49 h)  open vs previous close +0.44%
+    |6h return| over hourly closes: n=201 median 0.76%  p90 1.93%  max 3.58%
+    |24h return| over hourly closes: n=147 median 2.12%  p90 4.32%  max 7.26%
+    |48h return| over hourly closes: n=94 median 3.41%  p90 6.94%  max 8.15%
+    bars (open only) 12-20 22:30..12-24 18:00: min 3.1704 max 3.4577; last 6 open bars [3.2327, 3.2195, 3.2069, 3.194, 3.1776, 3.1704]; move 15:30 bar -> 18:00 bar -1.53%; 18:00 bar -> frozen close bar +0.26%
+ NOTE: two weekend closures only (12-11 22:00 -> 12-14 00:00, 12-18 22:00 -> 12-21 00:00) plus one 2-h halt: n is tiny; no holiday precedent in the ledger.
+
+== (b1) P4-05 (diesel perp, tau 6 d EMA): wholesale moves by x% at the close and stays; real code at tick 233
+ shock   centre   dCentre_c  W28cross  gap_c  | live book (13 YES >4.92): gate -> orders | empty book: gate -> orders (qty, limit, fair)
+   -10%  4.94051  -0.985   4.9253  +1.52  | live: - | empty: none
+    -5%  4.94480  -0.556   4.9253  +1.95  | live: - | empty: none
+    -3%  4.94651  -0.385   4.9253  +2.12  | live: - | empty: none
+    -2%  4.94737  -0.299   4.9253  +2.21  | live: - | empty: none
+    -1%  4.94872  -0.164   4.9253  +2.34  | live: - | empty: none
+    +0%  4.95036  +0.000   4.9253  +2.51  | live: - | empty: [('4.92:Y', 591, 0.66, 0.847)]
+    +1%  4.95201  +0.165   4.9253  +2.67  | live: - | empty: [('4.92:Y', 591, 0.66, 0.859)]
+    +2%  4.95365  +0.329   4.9253  +2.84  | live: - | empty: [('4.92:Y', 591, 0.66, 0.871)]
+    +3%  4.95530  +0.494   4.9253  +3.00  | live: - | empty: [('4.92:Y', 591, 0.66, 0.883)]
+    +5%  4.95859  +0.823   4.9253  +3.33  | live: - | empty: [('4.92:Y', 591, 0.66, 0.903)]
+   +10%  4.96682  +1.646   4.9253  +4.15  | live: - | empty: [('4.92:Y', 591, 0.66, 0.943)]
+ sensitivity (centre change per 1% wholesale move that the bot does not see): [('-1%', -0.165), ('+1%', 0.165), ('+5%', 0.823)] c/gal; ratio per +1%: 0.165 c/gal; 1% of diesel = 3.18 c/gal
+
+== (b2) P4-06 (RBOB perp, lag 6 d): same what-if at tick 233, real code, W-28 ladder
+ shock   W28 centre mu  shift_c  need_c | m0.75 live: gate | m0.75 empty: gate -> orders | m0.93 empty: gate -> orders
+   -10%   3.34020      +0.67   0.85  | shift_small | shift_small -> - | sized_ok -> 2 orders
+    -5%   3.34020      +0.67   0.85  | shift_small | shift_small -> - | sized_ok -> 2 orders
+    +0%   3.34020      +0.67   0.85  | shift_small | shift_small -> - | sized_ok -> 2 orders
+    +5%   3.34020      +0.67   0.85  | shift_small | shift_small -> - | sized_ok -> 2 orders
+   +10%   3.34020      +0.67   0.85  | shift_small | shift_small -> - | sized_ok -> 2 orders
+ W-28 centre is identical for every shock: True (all lookups for 12-26..12-28 sit at 12-20..12-22, before the close)
+
+== (c) P4-06: events whose centre WOULD read the frozen wholesale (carry_forward with the real function, anchor 3.3481 from D25, margin 0.75)
+ event day   centre(stale)  centre if RBOB -5% / +5% at the close   d(centre) per 1% RBOB (c)   vs need ~0.85c and max_gap 4c
+ 2026-12-28   3.33989        3.33989 / 3.33989                0.000
+ 2026-12-30   3.33542        3.33542 / 3.33542                0.000
+ 2026-12-31   3.33191        3.32924 / 3.33458                0.053
+ 2027-01-02   3.32511        3.31728 / 3.33294                0.157
+ 2027-01-04   3.31861        3.30584 / 3.33138                0.255
+ 2027-01-05   3.31547        3.30031 / 3.33062                0.303

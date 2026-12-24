@@ -1,0 +1,40 @@
+frames 233 ticks 1..233; first tick with perps closed in the ledger: tick 226 = 12-24 18:48:29Z; last open tick 225 = 12-24 18:17:57Z
+
+P4-06 replay: frames 95..233 (12-21 23:50..12-24 22:23), margin 0.75/0.93/0.75 schedule
+  mem[fn] match=True
+  mem[efn] match=True
+  mem[why] match=True
+  mem[last] match=True
+  mem[need] match=True
+  mem[wat] match=True
+  mem[want] match=True
+  mem[prt] match=True
+  mem[ids] match=False  replay=[22, 0]  live=[42, 0]
+  cnt[anchor] match=True replay=3.3481 live=3.3481
+  cnt[bars] match=True replay=238 live=238
+  cnt[ev] match=True replay={'K:KXAAAGASW-26DEC28': 'shift_small'} live={'K:KXAAAGASW-26DEC28': 'shift_small'}
+  cnt[gate] match=True replay=shift_small live=shift_small
+  cnt[ids] match=False replay=[22, 0] live=[42, 0]
+  cnt[margin] match=True replay=0.7547 live=0.7547
+  cnt[obs] match=True replay=3 live=3
+  cnt[prints] match=True replay=3 live=3
+  cnt[rbob] match=True replay=[387, 2.4257] live=[387, 2.4257]
+  cnt[watched] match=True replay=20 live=20
+  buy orders replay 4 vs live buy fills 4; sell orders replay 2 vs live sell fills 2, same tokens: True
+    tick 95 12-21 23:50 K:KXAAAGASW-26DEC28-3.3400:N x295 @0.2 fair 0.655 | fill 12-21 23:50 x295 @0.2 fair 0.655 match=True
+    tick 95 12-21 23:50 K:KXAAAGASW-26DEC28-3.3600:N x149 @0.4 fair 0.45499999999999996 | fill 12-21 23:50 x149 @0.4 fair 0.455 match=True
+    tick 169 12-23 13:41 K:KXAAAGASW-26DEC28-3.3600:Y x14 @0.19 fair 0.32999999999999996 | fill 12-23 13:41 x14 @0.19 fair 0.33 match=True
+    tick 169 12-23 13:41 K:KXAAAGASW-26DEC28-3.3400:Y x118 @0.56 fair 0.7050000000000001 | fill 12-23 13:41 x118 @0.56 fair 0.705 match=True
+  gate counts at tick 225 (last open tick): {'sized_ok': 2, 'held': 19, 'no_anchor': 47, 'shift_small': 63} | at tick 233: {'sized_ok': 2, 'held': 20, 'no_anchor': 47, 'shift_small': 70}
+  => gate counts of the 8 post-close ticks (replay): {'held': 1, 'shift_small': 7}
+  MISMATCHES (excluding the known ids counter): 0
+
+P4-05 replay (unpaused) from tick 54: live account is paused=True, mem keys ['wl', 'off', 'prints']
+  ticks where replayed mem[prints,off,wl] == live mem: [224, 225, 226] ... [225, 226, 227] | last match tick 227
+  (live memory stops changing when the bot was paused; the last matching tick bounds the pause time from below)
+  first differing key at tick 228 12-24 19:49 : ['wl']
+  (wl = list of watched bracket rungs; it is rewritten on every on_tick, so live wl frozen at tick 227 means on_tick did not run from tick 228 on)
+  replay orders: [(215, '12-24 13:11', [('K:KXDIESELW-26DEC28-T4.92:Y', 874, 0.44, 0.7662079126901777)])]
+  live fill: 12-24 13:11 K:KXDIESELW-26DEC28-T4.92:Y buy 13 @ 0.44 fair 0.7662
+  P4-05 file hash e4b0ee744497bf19 account hash e4b0ee744497bf19 -> unmodified
+  P4-06 file hash f16fcf6e3f1e2d9f account hash f16fcf6e3f1e2d9f -> unmodified

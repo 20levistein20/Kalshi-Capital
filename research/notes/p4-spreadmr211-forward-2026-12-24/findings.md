@@ -1,0 +1,33 @@
+# P4 SPREADMR-211 forward scorer and D-25 pre-registration (2026-12-24, quant subagent; MEASUREMENT, NO EDGE CLAIMED)
+
+Paper only. Wrote only this folder; `data/`, engine, scripts, ideas and other desks untouched. Everything below is a line of `scorer.txt` (from `scorer.py`) or `provenance.txt`.
+
+## Numbers
+1. **Reproduction of the idea's first replay: EXACT, 4 of 4 lines** (`scorer.txt`, REPRODUCTION). diesel D-22 gap -0.08 no fire; gas D-22 YES 3.335 @0.61 gap +0.40 size 50 net +37.3c; diesel D-23 NO 5.005 @0.46 gap -0.42 size 25 net +52.2c; gas D-23 NO 3.365 @0.62 gap -0.67 size 1,020 net +36.3c. 3 of 3 sides right, mean +42.0c per contract; last-print placebo 2/3 at -0.3c; opposite 0/3 at -53.3c; exact 2^3 side shuffle P(3/3) = 1/8; exact cluster shuffle (2 date clusters) 1/4.
+2. **Ledger holds 12 D events (D-20..D-25, gas+diesel); 6 decidable.** D-20: ledger starts 5.4 h before close. D-21: no daily fit (diesel 8 of 8 frames, gas 5) or no weekly yet. D-25: no frame has both fits (below). New row D-24 (frame 12-23, outcome-blind): gas NO 3.355 @0.57, gap -0.32, print (3.350, 3.355], right, +41.3c; diesel gap +0.05, no fire.
+3. **All scored fired trades: 4, sides right 4/4, mean net +41.8c, on 3 independent date clusters** (12-22, 12-23, 12-24). Last-print placebo 2/4 (-11.6c), opposite 0/4 (-51.4c). Exact 2^4 side shuffle: P(4/4) = 1/16 = 0.0625; exact 2^3 cluster-level shuffle (gas+diesel of a date flipped together) = 1/8 = 0.125. Neither is below 0.05.
+4. **Sample classes** (`results_table.md`): IN_SAMPLE (author saw the print) 3 trades / 2 clusters; PRE_CUTOFF_OUTCOME_BLIND (D-24: frame before the idea's data cut, print unknown to the author, outside the frozen sample) 1 trade / 1 cluster; **FORWARD_FROZEN (listed >= 12-24 13:00Z) 0 scored trades**: D-25 produced no decision.
+5. **Rung-free claim** (print on the Wint side of cD): 5/6 decided events (the one miss, diesel D-22, has |gap| 0.08 < 0.30); 4/4 above the threshold. Mean |print - cD| 0.68c, |print - Wint| 0.43c, |print - S0| 0.92c (n = 6, 3 clusters).
+6. **Break-even after fee + touch spread** (price paid + fee, per trade): mean 0.582 (range 0.478-0.637); = mid 53.4c + half-spread 3.1c + fee 1.71c. Observed 4/4; one-sided 95% Wilson lower bound 0.597, i.e. barely above break-even.
+7. **Power** (exact one-sided binomial, alpha 0.05, power 0.80; n counts INDEPENDENT trials, and 1.33 trades fell on each date cluster): true hit rate 0.60 needs 158 trials vs 0.5 (>1,500 vs break-even 0.582); 0.65: 69 (326 vs break-even); 0.70: 37 (105); 0.75: 23 (48); 0.80: 18 (31); 0.90: 8 (13). Only a true rate of 1.0 is separated by 5 clusters (0.5^5 = 0.031; 4 clusters give 0.0625). **Clusters are tiny: 3 now; the idea's 20-trade PASS needs >= 15 of 20, which passes with probability 0.42 at a true 0.70 and 0.80 at 0.80.** At the replayed fire rate (4 fired of 8 fuel-events dated >= 12-22) 20 trades take about 20 days, 15 date clusters about 20 days.
+8. **D-25 pre-registration: NO TRADE for gas and diesel** (`preregistration-D25.md`): listing frame 2026-12-24T13:11:12Z, tick n = 215, `data/snaps/2026-12-24/1311.json.gz`; none of the 8 frames with lead >= 12 h had a daily and a weekly fit together. Informational (not the rule): with a 1e-9 spread tolerance gas gap is +0.25c (< 0.30c), still no trade.
+
+## Re-run (same command re-scores after the 12-25..12-28 prints)
+`git pull && bash scripts/sync_data.sh`, then from the repo root:
+`python3 -I research/notes/p4-spreadmr211-forward-2026-12-24/scorer.py > research/notes/p4-spreadmr211-forward-2026-12-24/scorer.txt`
+It rediscovers every KXAAAGASD/KXDIESELD event in `data/snaps`, reads prints from `data/meta/settled.json` (ledger rung results -> bracket), then the `p4-aaa-history-*` CSVs, then `prints_forward.csv` (append a finalized bracket there only if neither holds it), and rewrites `results_table.{md,csv}`. A new event with no print is PENDING; one whose d-1 print is missing is `NO_S0` (an older print is never substituted). Deterministic (two runs identical). `provenance.py` prints the idea file's timestamps.
+
+## Caveats
+- **Forward means little yet.** The D-25 frames (13:11Z) precede the idea file's mtime (15:37:54Z) and its git commit (19:09:39Z; the commit subject is a P8 note, the idea came in a bundle). By the idea's own text (listed >= 13:00Z) D-25 is forward; by file time it is not. D-26 (listed ~13:05Z 12-25) is the first event listed after both.
+- **"First listing frame" is not the rule.** The frozen rule uses the first USABLE frame (lead >= 12 h, both fits): 32 to 184 min after the listing frame (D-22 diesel 122, gas 153; D-23 32; D-24 diesel 91, gas 184). Gas D-24 was decided at lead 12.7 h with |gap| 0.32, 0.02c above the threshold.
+- **Fit failures are coverage, not outcome selection,** but they are real: float compare `ask - bid <= 0.04` drops 4c rungs (0.14 - 0.10); D-23 diesel's gap is -0.32 instead of -0.42 under a 1e-9 tolerance (same side); D-24 diesel's first tolerant frame (13:41Z) gives +0.27 (no fire).
+- **S0 timing is unverified.** The ledger first recorded the 12-22 gas S0 settlement at 14:17Z, after the 13:40Z D-23 decision frame (1 of 4 trades); for D-25 at 14:10Z (diesel)/14:16Z (gas), after the 13:11Z frame. That is a ledger-detection time, not AAA's publication time; the idea's d-2 robustness flips diesel D-23.
+- Outcomes: all four traded rungs score from the settled bracket (`settled.json`, which agrees with the CSV prints, diffed); 3 of 4 traded rungs are also present in `settled.json` and agree, gas D-22's 3.335 is not (bracket only).
+- Fee: ceil(0.07*25*p*(1-p)) per lot of 25, asserted equal to `engine/fees.py` for p 0.01..0.99, C in (1, 25, 100). Touch sizes were >= 25 on all 4 trades (diesel D-23 exactly 25 into a 19c spread).
+- Snapshot stamps are tick starts and quotes are fetched 91-121 s later (LESSONS); the 25-lot at the touch is an assumption, not a fill.
+
+## What is NOT shown
+- No edge. 4 of 4 on 3 date clusters has exact probability 0.0625 (trades) or 0.125 (clusters) under a coin; the threshold (0.30c), fit and rung rule were fixed after the first gaps were seen; D-24 is the only outcome-blind row and it is one trade.
+- The +41.8c mean is an all-sides-right artefact (single trades pay +36c to +52c or lose about -42c to -74c); it says nothing about the net edge after costs, which the idea expects near the 3-5c wall.
+- Not shown: that the weekly's term structure beats the last print (placebo 2 of 4 hits is not distinguishable), that S0 was public when the frame was read, that a 25-lot fills at the touch, or any capacity beyond dust.
+- Nothing here is a seat, a size or a PASS/KILL verdict; the idea's evaluation (20 fired trades or 2027-01-31) is untouched.

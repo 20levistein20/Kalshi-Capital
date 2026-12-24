@@ -1,0 +1,77 @@
+frame 12-24 22:23Z; ledger book: YES >3.34 x118 @ 0.5600, YES >3.36 x14 @ 0.1900; cash 1295.32
+W-28 rungs (strike: bid/ask, bid size / ask size, mid used by the bot):
+  >3.30: 0.98/None  5026.0/0.0  mid 0.98
+  >3.31: 0.98/None  5079.0/0.0  mid 0.98
+  >3.32: 0.96/0.97  1006.0/3024.8  mid 0.965
+  >3.33: 0.65/0.67  1037.0/5.0  mid 0.66
+  >3.34: 0.21/0.22  4349.0/1911.72  mid 0.215
+  >3.35: 0.01/0.02  13854.86/2088.0  mid 0.015
+  >3.36: None/0.02  0.0/7778.06  mid None
+  >3.37: None/0.01  0.0/2027.0  mid None
+  >3.38: None/0.01  0.0/4026.38  mid None
+  >3.40: None/0.01  0.0/2944.49  mid None
+
+SELL NOW 118 >3.34 at the bid 0.21: proceeds 24.78, taker fee 1.38 (formula 0.07*118*0.21*0.79 = 1.3703 -> rounded up), net 23.40 = 0.1983/contract
+  bid size 4349 >= 118 and the paper broker fills at most 50% of a displayed level per tick: 2174 available -> one tick fills it.
+  >3.36 x14: bid None (none) -> not sellable now; ask 0.02. Held to settlement under either choice.
+BREAK-EVEN: sell beats hold iff P(print > 3.34) < 0.1983  (= bid - fee/contract; a 1c rise in the bid lifts it ~1c). Hold-minus-sell = 118 x (p - 0.1983).
+  at the 17:47Z bid 0.13 the break-even was 0.1220; the desk's 0.13/0.25 marks are stale (bid now 0.21).
+
+SOURCE 1 ladder (mids): P(>3.33)=0.660 P(>3.34)=0.215 (bid 0.21/ask 0.22) P(>3.35)=0.015 P(>3.36)=0.010 (ask-only 0.02: in [0, 0.02])
+  OLS normal fit over the 3 two-sided rungs in [0.03,0.97]: mean 3.3337 sd 0.77c
+
+SOURCE 2 bot: centre@0.75 3.3401, W-28 crossing 3.3334, shift +0.67c, trust 0.5, cap 0.15
+  (a) the bot's own fair for >3.34 = survival(3.34 - trust*shift) clipped to mid +-0.15: 0.3488   [= candidates() expression]
+  (b) full-trust reading: the ladder's own shape moved by the whole shift: P(>3.34)=0.5048; 0.93 margin centre 3.3556 -> P(>3.34)=0.9688
+  (a') uncapped trust-0.5 curve P(>3.34)=0.3488; P(>3.36)=0.0150 (bot computes no value for a rung with no bid)
+
+SOURCE 3 persistence + drift: last print 3.3525 (12-24), h=4 d; normal with the rule's own 4-day error sd; n=50/48 overlapping windows, n_eff ~12-15, ONE falling regime
+  persistence, zero drift                    mean 3.3525 sd 3.98c  P(>3.34)=0.623  P(>3.36)=0.425
+  persistence + 7-day drift                  mean 3.3425 sd 3.01c  P(>3.34)=0.533  P(>3.36)=0.280
+  persistence + 14-day drift                 mean 3.3204 sd 3.26c  P(>3.34)=0.273  P(>3.36)=0.112
+  persistence + 54-day drift [look-ahead]    mean 3.2906 sd 3.98c  P(>3.34)=0.108  P(>3.36)=0.041
+  empirical (no normal): 48 4-day errors of the 7-day-drift rule: share with print > 3.34 given mean 3.3425: 0.562; > 3.36: 0.375
+  (bias of that rule over the sample: realised - forecast = +0.65c; ignoring it)
+
+=== EV of holding vs selling the 118 lots now (forward-looking $, entry fees and avg price sunk) ===
+source                                    P(>3.34)  E[hold payoff]  sell net now  hold - sell   sd of hold payoff   P(>3.36)  14-lot EV vs cost 0.19
+1 ladder mid                                 0.215       25.37          23.40       +1.97          48.48         0.010     -2.52
+1 ladder, ask end of 0.21/0.22 quote         0.220       25.96          23.40       +2.56          48.88         0.020     -2.38
+2a bot's own fair (trust .5, cap .15)        0.349       41.16          23.40      +17.76          56.24         0.015     -2.45
+2b bot full trust, margin 0.75               0.505       59.57          23.40      +36.17          59.00         0.015     -2.45
+2b bot full trust, margin 0.93 [counterfactual]   0.969      114.32          23.40      +90.92          20.52         0.297     +1.49
+3 persistence, zero drift                    0.623       73.53          23.40      +50.13          57.18         0.425     +3.29
+3 persistence + 7-day drift                  0.533       62.91          23.40      +39.51          58.87         0.280     +1.26
+3 persistence + 14-day drift                 0.273       32.26          23.40       +8.86          52.59         0.112     -1.09
+3 persistence + 54-day drift [look-ahead]    0.108       12.69          23.40      -10.71          36.55         0.041     -2.09
+3 empirical, 7-day-drift errors              0.562       66.38          23.40      +42.98          58.54         0.375     +2.59
+(row 'ladder at ask' only shows the 0.22 end of the 0.21/0.22 quote.)
+
+=== Outcomes by 12-28 print bin (P&L vs cost basis, net of the $2.20 sunk entry fees; 118 x >3.34 and 14 x >3.36) ===
+bin                    | HOLD all | SELL 118 now, hold 14 | diff (hold-sell) | P ladder | P bot(a) | P bot full-trust | P persist+7d | P persist 0 drift
+x <= 3.330             |   -70.94 |   -47.54            |   -23.40         |   0.340  |   0.190  |   0.089          |   0.339      |   0.286
+3.330 < x <= 3.340     |   -70.94 |   -47.54            |   -23.40         |   0.445  |   0.462  |   0.406          |   0.128      |   0.091
+3.340 < x <= 3.350     |   +47.06 |   -47.54            |   +94.60         |   0.200  |   0.305  |   0.399          |   0.132      |   0.098
+3.350 < x <= 3.360     |   +47.06 |   -47.54            |   +94.60         |   0.005  |   0.029  |   0.091          |   0.121      |   0.100
+x > 3.360              |   +61.06 |   -33.54            |   +94.60         |   0.010  |   0.015  |   0.015          |   0.280      |   0.425
+bin edges: a print exactly on a strike is NOT above it (YES iff strictly greater). Bin (3.34,3.35] and (3.35,3.36] pay the same on >3.34; only >3.36 adds the 14 lots.
+Expected total P&L vs cost basis, by source (sum over bins of P x P&L):
+  ladder               E[hold]   -45.43   E[sell now]   -47.40   hold-sell   +1.97   (probabilities sum 1.000)
+  bot (a)              E[hold]   -29.57   E[sell now]   -47.33   hold-sell  +17.76   (probabilities sum 1.000)
+  bot full trust       E[hold]   -11.16   E[sell now]   -47.33   hold-sell  +36.17   (probabilities sum 1.000)
+  persist+7d drift     E[hold]    -4.11   E[sell now]   -43.62   hold-sell  +39.51   (probabilities sum 1.000)
+  persist zero drift   E[hold]    +8.55   E[sell now]   -41.59   hold-sell  +50.13   (probabilities sum 1.000)
+The 5 bins use the rung curves as given (for the bot (a) curve the >3.34 rung is the capped value, so its bins may not be monotone; see the column).
+
+=== W-21 (the only previous weekly in the ledger): crossing vs print 3.3425 (bracket (3.340,3.345]) ===
+  12-19 23:36Z crossing 3.3381  error vs print mid -0.44c   (1.22 d before the 04:59Z close)
+  12-20 02:39Z crossing 3.3374  error vs print mid -0.51c   (1.10 d before the 04:59Z close)
+  12-20 05:41Z crossing 3.3380  error vs print mid -0.45c   (0.97 d before the 04:59Z close)
+  12-20 08:46Z crossing 3.3372  error vs print mid -0.53c   (0.84 d before the 04:59Z close)
+  12-20 11:48Z crossing 3.3388  error vs print mid -0.37c   (0.72 d before the 04:59Z close)
+  12-20 14:50Z crossing 3.3374  error vs print mid -0.51c   (0.59 d before the 04:59Z close)
+  12-20 17:55Z crossing 3.3366  error vs print mid -0.59c   (0.46 d before the 04:59Z close)
+  12-20 20:57Z crossing 3.3358  error vs print mid -0.67c   (0.33 d before the 04:59Z close)
+  12-21 00:01Z crossing 3.3352  error vs print mid -0.73c   (0.21 d before the 04:59Z close)
+  12-21 04:54Z crossing 3.3361  error vs print mid -0.64c   (0.00 d before the 04:59Z close)
+  n = 1 weekly, horizons <= 1.2 d here (W-21's listing is not in the frames); says nothing about the 4-day horizon of W-28.

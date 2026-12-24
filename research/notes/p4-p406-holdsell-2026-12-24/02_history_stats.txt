@@ -1,0 +1,53 @@
+prints 2026-10-27..2026-12-24 n=59 contiguous; csv vs settled.json mismatches []
+bracket width (c): 0.0c x2, 0.5c x47, 1.0c x8, 2.0c x2
+(12-19/12-20 rows are AAA page figures with width 0; early Oct-Nov and 12-10..12-18 rows are the wide ones)
+
+=== window 11-01..12-24 (54 days): 54 days ===
+1-day changes n=53 mean -1.55c sd 1.27c; lag-1 acf +0.59, lag-2 +0.35; up days >+0.25c: 5
+3-day changes n=51 overlapping: mean -4.75c sd(pop) 3.15c sd(ddof1) 3.18c  min -10.5 max +1.5  positive 4; acf of the overlapping series lags 1..3: +0.87, +0.68, +0.53; n_eff~15.7; non-overlap blocks n=17 mean -4.68 sd 3.23
+4-day changes n=50 overlapping: mean -6.41c sd(pop) 3.94c sd(ddof1) 3.98c  min -13.5 max +1.0  positive 2; acf of the overlapping series lags 1..4: +0.91, +0.77, +0.65, +0.58; n_eff~12.1; non-overlap blocks n=13 mean -6.27 sd 4.29
+7-day changes n=47 overlapping: mean -11.41c sd(pop) 6.20c sd(ddof1) 6.27c  min -20.0 max -1.8  positive 0; acf of the overlapping series lags 1..7: +0.95, +0.88, +0.81, +0.75, +0.69, +0.61, +0.55; n_eff~7.0; non-overlap blocks n=7 mean -10.71 sd 7.40
+
+=== window 10-27..12-24 (59 days): 59 days ===
+1-day changes n=58 mean -1.57c sd 1.22c; lag-1 acf +0.59, lag-2 +0.33; up days >+0.25c: 5
+3-day changes n=56 overlapping: mean -4.78c sd(pop) 3.03c sd(ddof1) 3.05c  min -10.5 max +1.5  positive 4; acf of the overlapping series lags 1..3: +0.87, +0.66, +0.51; n_eff~17.4; non-overlap blocks n=19 mean -4.70 sd 3.08
+4-day changes n=55 overlapping: mean -6.43c sd(pop) 3.77c sd(ddof1) 3.81c  min -13.5 max +1.0  positive 2; acf of the overlapping series lags 1..4: +0.90, +0.76, +0.63, +0.56; n_eff~13.5; non-overlap blocks n=14 mean -6.25 sd 4.13
+7-day changes n=52 overlapping: mean -11.55c sd(pop) 5.92c sd(ddof1) 5.98c  min -20.0 max -1.8  positive 0; acf of the overlapping series lags 1..7: +0.95, +0.88, +0.82, +0.77, +0.71, +0.64, +0.57; n_eff~7.7; non-overlap blocks n=8 mean -10.94 sd 6.88
+
+=== window 11-15..12-24 (40 days): 40 days ===
+1-day changes n=39 mean -1.21c sd 1.20c; lag-1 acf +0.51, lag-2 +0.24; up days >+0.25c: 5
+3-day changes n=37 overlapping: mean -3.66c sd(pop) 2.86c sd(ddof1) 2.90c  min -9.5 max +1.5  positive 4; acf of the overlapping series lags 1..3: +0.83, +0.58, +0.39; n_eff~12.2; non-overlap blocks n=13 mean -3.62 sd 2.84
+4-day changes n=36 overlapping: mean -4.90c sd(pop) 3.50c sd(ddof1) 3.55c  min -12.5 max +1.0  positive 2; acf of the overlapping series lags 1..4: +0.86, +0.66, +0.46, +0.32; n_eff~9.8; non-overlap blocks n=9 mean -4.44 sd 3.71
+7-day changes n=33 overlapping: mean -8.43c sd(pop) 4.91c sd(ddof1) 4.99c  min -18.0 max -1.8  positive 0; acf of the overlapping series lags 1..7: +0.87, +0.71, +0.57, +0.44, +0.30, +0.18, +0.08; n_eff~6.5; non-overlap blocks n=5 mean -7.40 sd 5.83
+
+=== forecast errors: error = realised(d+h) - forecast(d) from print d (c; mid-to-mid, +-0.25c bracket noise); no look-ahead except the in-sample row ===
+
+-- h = 4 days --
+persistence (zero drift)                     n=50 overlapping, bias  -6.41c  sd  3.98c  RMSE  7.53c  MAE  6.48c  lag-1 acf +0.91  n_eff~12.1
+persistence + trailing 3-day drift           n=50 overlapping, bias  +0.42c  sd  3.53c  RMSE  3.52c  MAE  3.01c  lag-1 acf +0.65  n_eff~27.4
+persistence + trailing 7-day drift           n=48 overlapping, bias  +0.65c  sd  3.01c  RMSE  3.04c  MAE  2.61c  lag-1 acf +0.81  n_eff~14.6
+persistence + trailing 14-day drift          n=41 overlapping, bias  +1.50c  sd  3.26c  RMSE  3.55c  MAE  2.99c  lag-1 acf +0.82  n_eff~11.8
+persistence + expanding drift (since 10-27)  n=48 overlapping, bias  +1.95c  sd  3.83c  RMSE  4.27c  MAE  3.58c  lag-1 acf +0.88  n_eff~12.2
+persistence + in-sample 11-01..12-24 mean drift n=50 overlapping, drift -1.547c/day (IN-SAMPLE, look-ahead): bias  -0.22c sd  3.98c
+
+-- h = 7 days --
+persistence (zero drift)                     n=47 overlapping, bias -11.41c  sd  6.27c  RMSE 12.98c  MAE 11.41c  lag-1 acf +0.95  n_eff~7.0
+persistence + trailing 3-day drift           n=47 overlapping, bias  +0.87c  sd  5.60c  RMSE  5.61c  MAE  4.62c  lag-1 acf +0.75  n_eff~15.4
+persistence + trailing 7-day drift           n=45 overlapping, bias  +1.21c  sd  5.13c  RMSE  5.22c  MAE  4.46c  lag-1 acf +0.90  n_eff~8.5
+persistence + trailing 14-day drift          n=38 overlapping, bias  +3.09c  sd  5.37c  RMSE  6.13c  MAE  5.05c  lag-1 acf +0.92  n_eff~6.9
+persistence + expanding drift (since 10-27)  n=45 overlapping, bias  +3.41c  sd  6.25c  RMSE  7.06c  MAE  6.11c  lag-1 acf +0.94  n_eff~7.0
+persistence + in-sample 11-01..12-24 mean drift n=47 overlapping, drift -1.547c/day (IN-SAMPLE, look-ahead): bias  -0.58c sd  6.27c
+
+=== drifts as of the last print 2026-12-24 (mid 3.3525) ===
+trailing  1-day:  -0.50c total, -0.500c/day -> 4-day-ahead 3.3325
+trailing  2-day:  +0.00c total, +0.000c/day -> 4-day-ahead 3.3525
+trailing  3-day:  +1.00c total, +0.333c/day -> 4-day-ahead 3.3658
+trailing  4-day:  +1.01c total, +0.252c/day -> 4-day-ahead 3.3626
+trailing  5-day:  +0.34c total, +0.068c/day -> 4-day-ahead 3.3552
+trailing  7-day:  -1.75c total, -0.250c/day -> 4-day-ahead 3.3425
+trailing 10-day:  -6.25c total, -0.625c/day -> 4-day-ahead 3.3275
+trailing 14-day: -11.25c total, -0.804c/day -> 4-day-ahead 3.3204
+trailing 21-day: -15.00c total, -0.714c/day -> 4-day-ahead 3.3239
+trailing 30-day: -26.00c total, -0.867c/day -> 4-day-ahead 3.3178
+trailing 54-day: -83.00c total, -1.537c/day -> 4-day-ahead 3.2910
+last 10 daily prints (mid, change c): 12-15 3.3950 (-2.00), 12-16 3.3750 (-2.00), 12-17 3.3700 (-0.50), 12-18 3.3600 (-1.00), 12-19 3.3491 (-1.09), 12-20 3.3424 (-0.67), 12-21 3.3425 (+0.01), 12-22 3.3525 (+1.00), 12-23 3.3575 (+0.50), 12-24 3.3525 (-0.50)

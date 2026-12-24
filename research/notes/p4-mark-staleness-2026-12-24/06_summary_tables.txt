@@ -1,0 +1,26 @@
+trace rows (bot x slow tick x token): 295
+
+(a) What the engine marks when the held contract has no bid (P4-06, YES >3.36 x14; snapshot yb absent):
+  token ..C28-3.3600:Y  source=last*0.9 snapshot bid=none  last=0.01  -> mark 0.009   x 5 slow ticks
+  token ..C28-3.3600:Y  source=last*0.9 snapshot bid=none  last=0.02  -> mark 0.018   x 11 slow ticks
+  first/last no-bid slow tick: 12-24 13:41Z .. 12-24 22:23Z; no-bid at 16 of 65 slow ticks at which the >3.36 YES leg was held (138 slow ticks with any P4-06 position since seating)
+  every one of them equals 0.9 x last (side-adjusted): all(abs(mark-0.9*last)<1e-9) = True
+  same-tick snapshot row at 17:47Z for that leg: yb none, ya 0.02, last 0.02 -> 0.018 = last x 0.9 (not a bid, not an interpolation)
+
+(b) mark lag vs same-tick snapshot (minutes) -- all slow ticks with a position:
+  P4-06: 138 slow ticks; equity-row ts minus snapshot ts: -1.00..-0.02 s (the row's ts is int(now): same tick, same fetch, lag 0 min); max |rebuilt equity - ledger equity| = $0.00
+  P4-05: 19 slow ticks; equity-row ts minus snapshot ts: -0.95..-0.02 s (the row's ts is int(now): same tick, same fetch, lag 0 min); max |rebuilt equity - ledger equity| = $0.00
+
+(c) marks off the market's tick grid (tick from the snapshot; all these markets tick 0.01):
+  off-grid observations: 16 of 295; values ['0.009', '0.018']; token ['K:KXAAAGASW-26DEC28-3.3600:Y']
+  equity effect vs strict best-bid, no bid = 0: per tick min $+0.1260 mean $+0.2126 max $+0.2520
+  equity effect vs rounding to nearest 1c: per tick min $-0.0280 mean $-0.0236 max $-0.0140
+  equity effect vs flooring to 1c: per tick min $+0.1120 mean $+0.1164 max $+0.1260
+
+(d) engine equity minus strict-bid (no bid = 0) equity, $ per slow tick (positive = engine higher):
+  P4-06: ticks 138, ticks with gap>0 16, min +0.0000 mean +0.0247 max +0.2520; never negative: True
+  P4-05: ticks 19, ticks with gap>0 0, min +0.0000 mean +0.0000 max +0.0000; never negative: True
+  both bots per slow tick: mean +0.0247 max +0.2520; last-3-days slow ticks with a position: 138
+  at the latest slow tick (12-24 22:23Z): $+0.1260  (14 x (0.009 - 0))
+  largest gap $0.252 = 0.0202% of P4-06's $1,250 and 0.00025% of P4 pod capital ($100,000)
+  note: no rule that marks a leg with no bid ABOVE 0 can give lower equity than 'no bid = 0'; the engine rule is 0.9 x last >= 0.

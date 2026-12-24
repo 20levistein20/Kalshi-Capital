@@ -1,0 +1,66 @@
+frame 12-24 22:23Z  anchor event K:KXAAAGASD-26DEC25 crossing 3.3481 (day 2026-12-25);  W-28 crossing 3.3334 (day 2026-12-28)
+RBOB curve: 382 points, first 12-10 17:00 last 12-24 22:23 value 2.4257
+params lag_days 6.0 k_up 0.05 k_down 0.022; margin used by the bot at 0.75 = 0.7547
+
+--- carry_forward from the anchor, margin 0.7547 -> centre 3.3401 (drift -0.80c over 3 days; centre-vs-margin sensitivity 0.065) ---
+day        lagged RBOB at (UTC)  RBOB    target=RBOB+m  k      step_c   level
+2026-12-26 12-20 00:00Z        2.4641  3.2188      0.022 -0.284   3.3452
+2026-12-27 12-21 00:00Z        2.4651  3.2198      0.022 -0.276   3.3425
+2026-12-28 12-22 00:00Z        2.4805  3.2352      0.022 -0.236   3.3401
+
+--- carry_forward from the anchor, margin 0.9304 -> centre 3.3556 (drift +0.75c over 3 days; centre-vs-margin sensitivity 0.143) ---
+day        lagged RBOB at (UTC)  RBOB    target=RBOB+m  k      step_c   level
+2026-12-26 12-20 00:00Z        2.4641  3.3945      0.050 +0.232   3.3504
+2026-12-27 12-21 00:00Z        2.4651  3.3955      0.050 +0.226   3.3526
+2026-12-28 12-22 00:00Z        2.4805  3.4109      0.050 +0.291   3.3556
+
+=== Perturbation 1: undo the RBOB fall of the last 25 h (12-23 17:27Z 2.4828 -> 12-24 18:17Z 2.4181 = -6.47c; bot bars) ===
+RBOB fall undone (+6.47c on all points from 12-23 17:27Z)      centre 3.3401  change +0.000c
+RBOB fall doubled (-6.47c more)                                centre 3.3401  change +0.000c
+RBOB 1 dollar lower from 12-23 17:27Z (scaling check)          centre 3.3401  change +0.000c
+=> the 6-day lag means the 12-28 target reads RBOB at 12-22 00:00Z; points after that never enter the 12-28 centre.
+Which lagged day enters which event (lag 6.0 d):
+   event day 2026-12-26 reads RBOB at 12-20 00:00Z = 2.4641
+   event day 2026-12-27 reads RBOB at 12-21 00:00Z = 2.4651
+   event day 2026-12-28 reads RBOB at 12-22 00:00Z = 2.4805
+   event day 2026-12-29 reads RBOB at 12-23 00:00Z = 2.5002
+   event day 2026-12-30 reads RBOB at 12-24 00:00Z = 2.4742
+   event day 2026-12-31 reads RBOB at 12-25 00:00Z = 2.4257
+   event day 2027-01-01 reads RBOB at 12-26 00:00Z = 2.4257
+
+=== Perturbation 2: the bot's own parameters moved inside its BANDS (lag 4..7 d; k_down; margin) ===
+lag_days  centre   change_c vs lag 6.0
+  7.0     3.3398  -0.03
+  6.0     3.3401  +0.00
+  5.0     3.3409  +0.08
+  4.0     3.3411  +0.10
+  3.0     3.3399  -0.03
+  2.0     3.3383  -0.18
+  0.0     3.3372  -0.29
+(lag 4.0 is the lower edge of the BANDS; 2.0, 3.0 and 0.0 are outside the band and shown only as a bound on what 'no lag' would do)
+k_down  centre   change_c        (k_down band is not published; 0.022 is the bot's; others are counterfactuals)
+ 0.022  3.3401  +0.00
+ 0.040  3.3339  -0.62
+ 0.080  3.3208  -1.93
+ 0.150  3.3008  -3.93
+ 0.300  3.2683  -7.18
+ 1.000  3.2197  -12.04
+
+lag_days 4.0 AND k_down 0.08 together (both counterfactual): 3.3240
+
+=== Equilibrium gap: where the model thinks retail 'should' be, and how fast it closes it ===
+RBOB at 12-28 minus 6 d = 2.4805; target 3.2352 (margin 0.7547); last print 3.3525 is +11.7c above target; k_down x gap = +0.26c/day pull
+RBOB at 12-28 minus 4 d = 2.4742; target 3.2289 (margin 0.7547); last print 3.3525 is +12.4c above target; k_down x gap = +0.27c/day pull
+model drift anchor->12-28 = -0.80c over 3 days = -0.265c/day;  ladder slope (W-28 - anchor)/days = -0.488c/day
+
+=== Empirical lag check (descriptive, n tiny): AAA daily change vs RBOB 24 h change L days earlier (RBOB = hourly candle closes + bars at 00:00Z) ===
+RBOB curve starts 2026-12-10; AAA changes use dates with both RBOB(d-L-1) and RBOB(d-L) on file
+lag  0 d: n=13 corr +0.43  OLS slope (AAA c per RBOB c) +0.089
+lag  1 d: n=12 corr +0.12  OLS slope (AAA c per RBOB c) +0.024
+lag  2 d: n=11 corr -0.04  OLS slope (AAA c per RBOB c) -0.007
+lag  3 d: n=10 corr +0.47  OLS slope (AAA c per RBOB c) +0.090
+lag  4 d: n= 9 corr +0.78  OLS slope (AAA c per RBOB c) +0.132
+lag  5 d: n= 8 corr +0.55  OLS slope (AAA c per RBOB c) +0.071
+lag  6 d: n= 7 corr +0.46  OLS slope (AAA c per RBOB c) +0.059
+lag  7 d: n= 6 corr +0.32  OLS slope (AAA c per RBOB c) +0.040
+n shrinks from 13 to 6 as the lag grows (RBOB file starts 12-10); one falling stretch, few independent points: no lag is distinguished from another; this does NOT estimate the lag.

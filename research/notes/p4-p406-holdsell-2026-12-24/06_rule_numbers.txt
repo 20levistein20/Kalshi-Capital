@@ -1,0 +1,60 @@
+=== (a) break-even p* = bid - fee/contract for a range of >3.34 bids (118 lots; fee rounded up per order) ===
+bid   fee_pc   p*
+0.05  0.0034  0.0466
+0.10  0.0064  0.0936
+0.13  0.0080  0.1220
+0.15  0.0090  0.1410
+0.21  0.0117  0.1983
+0.25  0.0131  0.2369
+0.30  0.0147  0.2853
+0.35  0.0159  0.3341
+0.40  0.0169  0.3831
+0.45  0.0174  0.4326
+0.50  0.0175  0.4825
+0.55  0.0174  0.5326
+
+=== (b) the bot's own fair for >3.34 as a function of its shift (centre - W-28 crossing), ladder as of 22:23Z (trust 0.5, cap +-0.15 around mid 0.215) ===
+shift_c  fair
+ -1.50  0.0650
+ -1.00  0.0695
+ -0.50  0.1283
+ -0.25  0.1681
+ -0.10  0.1954
+ +0.00  0.2150
+ +0.25  0.2614
+ +0.50  0.3125
+ +0.67  0.3495
+ +1.00  0.3650
+ +1.50  0.3650
+ +2.00  0.3650
+the bot's fair equals today's break-even 0.1983 at shift -0.08c (below that the bot's own number says SELL; the bot itself closes only at shift <= -need = -0.84c)
+bid at which sell-now (net of fee) >= the bot's own fair 0.3488 (22:23Z): 0.370  (bid now 0.21)
+bid at which sell-now beats persistence+7d drift (P 0.533): 0.555
+
+=== (c) persistence+7d-drift reading for 12-28 after the 12-25 print posts (h = 3 d), vs break-even ===
+3-day-ahead error of persistence+7d drift: n=49 overlapping (n_eff ~ 14), bias +0.47c sd 2.41c
+12-25 print mid P25 | 7d drift (c/d, window 12-18..12-25) | 12-28 mean | P(>3.34) normal sd 2.41c | bot carry-from-print centre (margin 0.75, then 0.93)
+3.3275             -0.46                    3.3136     0.137       3.3209  3.3379
+3.3300             -0.43                    3.3171     0.172       3.3232  3.3401
+3.3325             -0.39                    3.3207     0.212       3.3255  3.3422
+3.3350             -0.36                    3.3243     0.257       3.3279  3.3444
+3.3375             -0.32                    3.3279     0.307       3.3302  3.3465
+3.3400             -0.29                    3.3314     0.361       3.3326  3.3486
+3.3425             -0.25                    3.3350     0.418       3.3349  3.3508
+3.3450             -0.21                    3.3386     0.476       3.3372  3.3529
+3.3475             -0.18                    3.3421     0.535       3.3396  3.3551
+3.3500             -0.14                    3.3457     0.594       3.3419  3.3572
+3.3525             -0.11                    3.3493     0.650       3.3443  3.3594
+3.3550             -0.07                    3.3529     0.703       3.3466  3.3615
+(RBOB curve as of 22:23Z; the real 12-25 frame will add RBOB bars after 12-24 22:23Z, which cannot enter a 12-28 centre at lag 6 anyway.)
+12-25 print mid at which persistence+7d-drift P(>3.34) equals break-even 0.198: 3.3317  (= -2.1c from the 12-24 print)
+
+=== (d) how rare are such one-day falls in the 11-01..12-24 sample (daily changes, n printed per line) ===
+1-day change <= -1.0c: 38 of 54   (last 10 days: 4 of 10; last 5 days: 0 of 5)
+1-day change <= -1.5c: 30 of 54   (last 10 days: 2 of 10; last 5 days: 0 of 5)
+1-day change <= -2.0c: 25 of 54   (last 10 days: 2 of 10; last 5 days: 0 of 5)
+1-day change <= -2.2c: 16 of 54   (last 10 days: 0 of 10; last 5 days: 0 of 5)
+1-day change <= -3.0c: 13 of 54   (last 10 days: 0 of 10; last 5 days: 0 of 5)
+last 5 daily changes (c): -0.67, +0.01, +1.00, +0.50, -0.50
+
+summary numbers for the rule are quoted from (a)-(c); all thresholds are judgement and not validated out of sample (n = one weekly event).

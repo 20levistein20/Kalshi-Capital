@@ -1,0 +1,95 @@
+== A. every perp read in the two strategies (line numbers in the files as they are today)
+  P4-05 p4_diesel_passthrough_m2.py:1: """AAA diesel daily and weekly ladders priced from the diesel perp through an EMA-lag retail model.
+  P4-05 p4_diesel_passthrough_m2.py:54:     def target(self, bars, now, settle):
+  P4-05 p4_diesel_passthrough_m2.py:55:         """Smoothed wholesale diesel expected to apply by `settle`, using only bars up to `now`."""
+  P4-05 p4_diesel_passthrough_m2.py:58:         for t, v in bars:
+  P4-05 p4_diesel_passthrough_m2.py:65:         last = bars[[t for t, _ in bars].index(tp)][1]
+  P4-05 p4_diesel_passthrough_m2.py:88:     def refresh(self, ctx, bars):
+  P4-05 p4_diesel_passthrough_m2.py:101:             tg = self.target(bars, d + off, d + off)
+  P4-05 p4_diesel_passthrough_m2.py:116:     def model_errors(self, ctx, book, bars, mg):
+  P4-05 p4_diesel_passthrough_m2.py:125:                 tg = self.target(bars, t0, t1)
+  P4-05 p4_diesel_passthrough_m2.py:130:     def centre(self, ctx, book, bars, settle):
+  P4-05 p4_diesel_passthrough_m2.py:142:         tg = self.target(bars, ctx.now, settle)
+  P4-05 p4_diesel_passthrough_m2.py:147:         errs = self.model_errors(ctx, book, bars, mg)
+  P4-05 p4_diesel_passthrough_m2.py:216:         if not ctx.perp("KXDIESELFUTURE") or ctx.limits.blocked:
+  P4-05 p4_diesel_passthrough_m2.py:218:         bars = ctx.perp_hist("KXDIESELFUTURE", res="bars", und=True)
+  P4-05 p4_diesel_passthrough_m2.py:219:         if len(bars) < 48:
+  P4-05 p4_diesel_passthrough_m2.py:221:         book = self.refresh(ctx, bars)
+  P4-05 p4_diesel_passthrough_m2.py:240:             cen = self.centre(ctx, book, bars, settle)
+  P4-06 p4_gas_ladder_drift.py:17: DAILY, WEEKLY, WHOLESALE = "KXAAAGASD", "KXAAAGASW", "KXRBOBFUTURE"
+  P4-06 p4_gas_ladder_drift.py:19: STAGE = ("no_bars", "no_anchor", "margin_off", "no_events_beyond", "no_cross", "close_soon", "shift_small",
+  P4-06 p4_gas_ladder_drift.py:93:     bars = ctx.perp_hist(WHOLESALE, field="ref", res="bars", und=True)
+  P4-06 p4_gas_ladder_drift.py:94:     t0 = bars[0][0] if bars else None
+  P4-06 p4_gas_ladder_drift.py:95:     pts = [(t, v) for t, v in ctx.perp_hist(WHOLESALE, res="hourly", und=True) if t0 is None or t < t0] + list(bars)
+  P4-06 p4_gas_ladder_drift.py:96:     q = ctx.perp(WHOLESALE)
+  P4-06 p4_gas_ladder_drift.py:97:     if q and q.ref and (not pts or ctx.now > pts[-1][0]):
+  P4-06 p4_gas_ladder_drift.py:98:         pts.append((ctx.now, q.ref / (q.cs or 1.0)))
+  P4-06 p4_gas_ladder_drift.py:100:     return [t for t, _v in pts], [v for _t, v in pts], len(bars)
+  P4-06 p4_gas_ladder_drift.py:176:               "book_frac": 0.10, "ev_cap": 6, "watch_max": 16, "max_bar_age_h": 6.0}
+  P4-06 p4_gas_ladder_drift.py:282:                 out[ev] = "no_bars"
+  P4-06 p4_gas_ladder_drift.py:317:         gate, per_ev = "no_bars", {}
+  P4-06 p4_gas_ladder_drift.py:320:         if curve[0] and ctx.now - curve[0][-1] <= p.max_bar_age_h * 3600.0:
+  P4-06 p4_gas_ladder_drift.py:339:         mem["cnt"] = {"watched": nwat, "prints": len(store), "obs": nobs, "ids": mem["ids"], "bars": curve[2],
+
+== B. ledger frames: 233 ok frames, ticks 1..233, last 12-24 22:23:05Z
+ quote fields recorded in the ledger frame: P:KXRBOBFUTURE ['as', 'ask', 'bid', 'bs', 'cls', 'cs', 'grp', 'id', 'kind', 'last', 'mark', 'minq', 'oi', 'open', 'ref', 'tick', 'ticker', 'title', 'und', 'vol24n']
+ quote fields recorded in the ledger frame: P:KXDIESELFUTURE ['as', 'ask', 'bid', 'bs', 'cls', 'cs', 'grp', 'id', 'kind', 'last', 'mark', 'minq', 'oi', 'open', 'ref', 'tick', 'ticker', 'title', 'und', 'vol24n']
+ fields the live adapter also carries but the ledger drops (engine/runner.py _compact pkeep): ref_ts, next_open, status, fcap, fdead, funit
+
+== C. what ctx gives a bot for the closed perps at the last frame (engine Context)
+ ctx.perp(KXRBOBFUTURE): open=0 bid=2.4166 ask=2.4336 last=2.4255 ref=2.4257 mark=2.4255 cs=1.0  perp_mid=2.4251
+   truthy (the only test P4-05 does at line 216): True
+   perp_hist(res=tape): n=747 last_ts=12-24 22:23:06 age_min=-0.0 last_val=2.4251
+   perp_hist(res=bars): n=238 last_ts=12-24 22:00:00 age_min=23.1 last_val=2.4251
+   perp_hist(res=hourly): n=243 last_ts=12-24 22:00:00 age_min=23.1 last_val=2.4251
+ ctx.perp(KXDIESELFUTURE): open=0 bid=3.178 ask=3.1791 last=3.178 ref=3.1784 mark=3.178 cs=1.0  perp_mid=3.17855
+   truthy (the only test P4-05 does at line 216): True
+   perp_hist(res=tape): n=747 last_ts=12-24 22:23:06 age_min=-0.0 last_val=3.17855
+   perp_hist(res=bars): n=238 last_ts=12-24 22:00:00 age_min=23.1 last_val=3.17855
+   perp_hist(res=hourly): n=243 last_ts=12-24 22:00:00 age_min=23.1 last_val=3.17855
+
+== D. tape (2-min) freeze: first row whose [bid,ask,last,ref] equals the final row and stays equal
+ KXRBOBFUTURE: tape rows 747, last differing row 18:44:29 [2.4243, 2.4267, 2.4255, 2.4257], first frozen row 18:46:29, frozen rows 114, spacing of frozen rows min/max s = 31/121
+   frozen quote: [2.4166, 2.4336, 2.4255, 2.4257]  (open flag is NOT in the tape row; tape rows keep arriving every ~2 min)
+ KXDIESELFUTURE: tape rows 747, last differing row 18:44:29 [3.178, 3.1791, 3.178, 3.1779], first frozen row 18:46:29, frozen rows 114, spacing of frozen rows min/max s = 31/121
+   frozen quote: [3.178, 3.1791, 3.178, 3.1784]  (open flag is NOT in the tape row; tape rows keep arriving every ~2 min)
+ CLOSE (first frozen tape row, diesel) = 1798137989 = 12-24 18:46:29Z
+
+== E. 30-min bars: rows [slot_ts, mid, ref, spread, open_flag]; perp_hist(res='bars') returns only ts/mid/ref/basis/spread, NOT the open flag
+  KXRBOBFUTURE
+   12-24 16:30  mid=2.43195  ref=2.4325  spread=0.0001  open_flag=1
+   12-24 17:00  mid=2.43275  ref=2.4329  spread=0.0015  open_flag=1
+   12-24 17:30  mid=2.42105  ref=2.4209  spread=0.0019  open_flag=1
+   12-24 18:00  mid=2.4209  ref=2.4207  spread=0.0018  open_flag=1
+   12-24 18:30  mid=2.4251  ref=2.4257  spread=0.017  open_flag=0
+   12-24 19:00  mid=2.4251  ref=2.4257  spread=0.017  open_flag=0
+   12-24 19:30  mid=2.4251  ref=2.4257  spread=0.017  open_flag=0
+   12-24 20:00  mid=2.4251  ref=2.4257  spread=0.017  open_flag=0
+   12-24 20:30  mid=2.4251  ref=2.4257  spread=0.017  open_flag=0
+   12-24 21:00  mid=2.4251  ref=2.4257  spread=0.017  open_flag=0
+   12-24 21:30  mid=2.4251  ref=2.4257  spread=0.017  open_flag=0
+   12-24 22:00  mid=2.4251  ref=2.4257  spread=0.017  open_flag=0
+   bars with open_flag 0 in the whole 30-day store: 54 of 238 (first bar 12-19 23:30)
+   closed blocks (start, n bars, all mids identical?): [('12-19 23:30', 46, True), ('12-24 18:30', 8, True)]
+  KXDIESELFUTURE
+   12-24 16:30  mid=3.20695  ref=3.2067  spread=0.0017  open_flag=1
+   12-24 17:00  mid=3.19395  ref=3.1938  spread=0.0017  open_flag=1
+   12-24 17:30  mid=3.17765  ref=3.1767  spread=0.0009  open_flag=1
+   12-24 18:00  mid=3.1704  ref=3.1697  spread=0.0008  open_flag=1
+   12-24 18:30  mid=3.17855  ref=3.1784  spread=0.0011  open_flag=0
+   12-24 19:00  mid=3.17855  ref=3.1784  spread=0.0011  open_flag=0
+   12-24 19:30  mid=3.17855  ref=3.1784  spread=0.0011  open_flag=0
+   12-24 20:00  mid=3.17855  ref=3.1784  spread=0.0011  open_flag=0
+   12-24 20:30  mid=3.17855  ref=3.1784  spread=0.0011  open_flag=0
+   12-24 21:00  mid=3.17855  ref=3.1784  spread=0.0011  open_flag=0
+   12-24 21:30  mid=3.17855  ref=3.1784  spread=0.0011  open_flag=0
+   12-24 22:00  mid=3.17855  ref=3.1784  spread=0.0011  open_flag=0
+   bars with open_flag 0 in the whole 30-day store: 54 of 238 (first bar 12-19 23:30)
+   closed blocks (start, n bars, all mids identical?): [('12-19 23:30', 46, True), ('12-24 18:30', 8, True)]
+
+== F. hourly candles (data/cache/perp_candles.json): fetched 12-24 00:55:29Z
+ KXRBOBFUTURE: 221 candles 12-10 16:00..12-24 00:00; zero-volume candles: 0; missing-hour gaps (closed periods leave NO candle):
+    [('12-11 22:00', '12-14 00:00', 49), ('12-17 08:00', '12-17 11:00', 2), ('12-18 22:00', '12-21 00:00', 49)] 
+ KXDIESELFUTURE: 221 candles 12-10 16:00..12-24 00:00; zero-volume candles: 0; missing-hour gaps (closed periods leave NO candle):
+    [('12-11 22:00', '12-14 00:00', 49), ('12-17 08:00', '12-17 11:00', 2), ('12-18 22:00', '12-21 00:00', 49)] 
+ candles stop at the daily refresh (12-24 00:55Z): they hold nothing about today's closure.
