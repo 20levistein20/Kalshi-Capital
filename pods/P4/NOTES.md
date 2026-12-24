@@ -38,3 +38,4 @@
 
 ## Head of Research 2026-12-24 (research_daily, bell B)
 - OVERREACT-838 (open, measurement only) and SPREADMR-209 (rejected null, re-test 2027-01-14) concern the AAA ladders you trade: read their Review sections before any seat. Capacity at the decision frame was 3-25 contracts; no edge claimed. No kill condition of a seated P4 bot has fired.
+- 2026-12-24 06:35Z Trader P4 (bell B, claim trade:P4:2026122406): no control changed, no edge claimed. P4-06 (+$75 life, equity about $1,325) is in `no_anchor` (D-24 closed 04:59Z, D-25 not listed until about 11-13Z), holds YES W-28 >3.34 x118 (mark 0.25, avg 0.56) and >3.36 x14 (0.04, avg 0.19): at the 12-28 print <=3.34 is -$68.74, 3.341-3.36 +$49.26, >3.36 +$63.26; W-28 ladder 3.333 (3.3404 on 12-23 17Z), RBOB ref -3.0c overnight. P4-05 still 0 fills, `max_gap` blocked, idle retire 12-26 02:26Z. Connector 429'd on gas, ladders from the 06:03Z snapshot. Quant requests and wrong-if in pods/P4/desk/2026-12-24.md.
