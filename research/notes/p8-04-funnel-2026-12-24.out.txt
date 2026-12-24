@@ -1,0 +1,241 @@
+P8-04 FUNNEL  strategies/p8_flow/p8_perp_ladder_maker_m1.py  class PerpLadderMaker  (paper money; read-only replay)
+frames in data/snaps: 199  12-19 23:36Z .. 12-24 05:01Z ; episode steps with the same ts: 199 ; frames with a step: 199
+perp_tape rows/perp 748 (12-23 05:11Z..12-24 05:11Z, 24 h only); perp_bars rows 204 (12-19 23:30Z..12-24 05:00Z); candle file fetched 12-24 00:55Z, rows/perp 715 (11-24 01:00Z..12-24 00:00Z, end_period_ts)
+bot params: inside=0.03, adv_base=0.005, stale_k=0.8, model_margin=0.005, rungs=4, p_lo=0.12, p_hi=0.88, max_gap=0.12, stop_min=45.0, max_hours=30.0, ttl=4, refresh=3, max_eta=12.0, vol_w=0.5, vol_floor=0.75, vol_prior={'KXGOLDD': 0.16, 'KXWTI': 0.34}
+variants: base = bot as written; floor = PARAMS stale_k=0, adv_base=0, model_margin=0 (edge = inside 0.03); floor015 = floor with inside=0.015 (the bot's own BANDS lower edge).
+seat facts: pods/P8/overrides.json P8-04 pause=True; data/accounts/P8-04.json paused=True n_fills=0 rej=0 resting=0 status=active watch=['K:KXGOLDD-26DEC2117-T3618', 'K:KXGOLDD-26DEC2117-T3608']
+   pause reason (override 'why', first 160 chars): Trader 2026-12-21 20:30Z: fair (vol 0.180 gold, 0.363 WTI) sits 3-6c off the Dec 22 ladder fit (0.226-0.232 gold, 0.283 WTI; leave-one-out max 1.9-2.6c), so any
+fee fields on the two ladders (series, fee) -> market-frames: {('KXGOLDD', ('k', 1.0, 0)): 4941, ('KXWTI', ('k', 1.0, 0)): 4919} (fee[2]==0: no maker fee, so cost_per(maker)-fair = 0)
+tick on the two ladders: {('KXGOLDD', 0.01): 4941, ('KXWTI', 0.01): 4919}
+frames carrying 'trades' in data/snaps: 0; markets carrying 'lv' depth in data/snaps: 0  (snaps record neither: scripts/backtest.py replays with no prints; prints/depth exist only in data/episodes)
+
+cross-check: replicated order set == the bot's own on_tick orders on every frame, for base/floor/floor015: mismatches 0 []
+
+======================================================================================================================
+RUN A  stateless funnel, hourly vol from candles(end_period_ts<=ts) + completed bars + current bar  [headline]
+======================================================================================================================
+TABLE 1  ladder-ticks (frames x ladder) surviving each gate CUMULATIVELY (a tick must pass every earlier gate).
+         Bucket = hours to the nearest close that is >45 min away (the group the bot would quote); 'no c0' = no such close.
+         Gates 1-5 are per ladder-tick; g5 survivors are the ticks that reach the rung loop (the bot's `quotable`).
+ladder   bucket   ticks  g1 open g2 S,vol g3 rungs  g4 >45m g5 <=30h
+KXGOLDD  0-3h        12       12       12       12       12       12
+KXGOLDD  3-6h        18       18       18       18       18       18
+KXGOLDD  6-12h       36       36       36       36       36       36
+KXGOLDD  12-24h      84       84       84       84       84       84
+KXGOLDD  24-30h      16       16       16       16       16       16
+KXGOLDD  >30h        33       33       33       33       33        0
+KXGOLDD  ALL        199      199      199      199      199      166
+KXWTI    0-3h         5        4        4        4        4        4
+KXWTI    3-6h        14       14       14       14       14       14
+KXWTI    6-12h       36       36       36       36       36       36
+KXWTI    12-24h      80       80       80       80       80       80
+KXWTI    24-30h      28       13       13       13       13       13
+KXWTI    >30h        36        0        0        0        0        0
+KXWTI    ALL        199      147      147      147      147      147
+BOTH     ALL        398      346      346      346      346      313
+
+  stand-alone pass counts (each gate alone, ignoring the others; g2 includes the perp-open test inside fair_inputs):
+  KXGOLDD  ticks 199: g1 199, g2 199, g3 199, g4 199, g5 166
+  KXWTI    ticks 199: g1 147, g2 147, g3 199, g4 199, g5 163
+
+TABLE 2  rung level, on the ladder-ticks that passed g1-g5 (rungs = markets of the nearest quotable close):
+ladder   bucket   ticks | rungs@g5  g6 band   g7 gap | ticks>=1@g6 ticks>=1@g7 | cap(4) cut pairs->g8
+KXGOLDD  0-3h        12 |       67       28       28 |          12          12 |          0        56
+KXGOLDD  3-6h        18 |      169       63       63 |          18          18 |          0       126
+KXGOLDD  6-12h       36 |      602      181      179 |          36          36 |         35       288
+KXGOLDD  12-24h      84 |     1490      552      551 |          84          84 |        217       668
+KXGOLDD  24-30h      16 |      285      117      117 |          16          16 |         60       114
+KXGOLDD  ALL        166 |     2613      941      938 |         166         166 |        312      1252
+KXWTI    0-3h         4 |        6        5        0 |           3           0 |          0         0
+KXWTI    3-6h        14 |       77       46       36 |          14          12 |          0        72
+KXWTI    6-12h       36 |      365      153      148 |          36          36 |         12       272
+KXWTI    12-24h      80 |      970      495      495 |          80          80 |        175       640
+KXWTI    24-30h      13 |      138       94       92 |          13          13 |         40       104
+KXWTI    ALL        147 |     1556      793      771 |         146         141 |        227      1088
+BOTH     ALL        313 |     4169     1734     1709 |         312         307 |        539      2340
+
+TABLE 3  final fate of each ladder-tick = the FIRST gate at which it has nothing left (units: ladder-ticks). g8 depends on the edge variant.
+  variant base     (params override none: the bot as written)
+    fate                                        KXGOLDD    KXWTI     BOTH
+    g1 perp closed/absent                             0       52       52
+    g2 no (S, vol)                                    0        0        0
+    g3 no rung w/ yb,ya,close                         0        0        0
+    g4 no close >45min away                           0        0        0
+    g5 nearest close >30h                            33        0       33
+    g6 no rung fair in [.12,.88]                      0        1        1
+    g7 every in-band rung |fair-mid|>.12              0        5        5
+    g8 all pairs below bid-2tk (px floor)            79       92      171
+    SURVIVES: >=1 order emitted                      87       49      136
+  variant floor    (params override {'stale_k': 0.0, 'adv_base': 0.0, 'model_margin': 0.0})
+    fate                                        KXGOLDD    KXWTI     BOTH
+    g1 perp closed/absent                             0       52       52
+    g2 no (S, vol)                                    0        0        0
+    g3 no rung w/ yb,ya,close                         0        0        0
+    g4 no close >45min away                           0        0        0
+    g5 nearest close >30h                            33        0       33
+    g6 no rung fair in [.12,.88]                      0        1        1
+    g7 every in-band rung |fair-mid|>.12              0        5        5
+    g8 all pairs below bid-2tk (px floor)             1        0        1
+    SURVIVES: >=1 order emitted                     165      141      306
+  variant floor015 (params override {'stale_k': 0.0, 'adv_base': 0.0, 'model_margin': 0.0, 'inside': 0.015})
+    fate                                        KXGOLDD    KXWTI     BOTH
+    g1 perp closed/absent                             0       52       52
+    g2 no (S, vol)                                    0        0        0
+    g3 no rung w/ yb,ya,close                         0        0        0
+    g4 no close >45min away                           0        0        0
+    g5 nearest close >30h                            33        0       33
+    g6 no rung fair in [.12,.88]                      0        1        1
+    g7 every in-band rung |fair-mid|>.12              0        5        5
+    g8 all pairs below bid-2tk (px floor)             0        0        0
+    SURVIVES: >=1 order emitted                     166      141      307
+
+======================================================================================================================
+RUN A  gate 8 detail, variant base (the bot as written)
+======================================================================================================================
+variant base: (rung, side) pairs of the top-4 rungs that reach the order code; 'dropped' = px < max(tick, best_bid - 2 ticks) (bot cancels / skips);
+emitted = a post-only bid is sent; its price vs THAT side's best bid / best ask: below_N = N ticks under the best bid (behind the queue),
+at_bid = joins the best bid's queue, inside = strictly between best bid and best ask (first in line), cross = at/through the ask (rejected by the Broker).
+ladder   bucket   pairs dropped  emitted | below_3+  below_2  below_1   at_bid   inside  cross | vol24>0
+KXGOLDD  0-3h        56      56        0 |        0        0        0        0        0      0 |       0
+KXGOLDD  3-6h       126     126        0 |        0        0        0        0        0      0 |       0
+KXGOLDD  6-12h      288     252       36 |        0       12       12       11        1      0 |      36
+KXGOLDD  12-24h     668     605       63 |        0       23       18       20        2      0 |      63
+KXGOLDD  24-30h     114     107        7 |        0        3        2        2        0      0 |       7
+KXGOLDD  ALL       1252    1146      106 |        0       38       32       33        3      0 |     106
+KXWTI    3-6h        72      61       11 |        0        5        1        4        1      0 |      11
+KXWTI    6-12h      272     263        9 |        0        4        3        2        0      0 |       9
+KXWTI    12-24h     640     613       27 |        0       11        8        8        0      0 |      27
+KXWTI    24-30h     104      88       16 |        0        3        1       11        1      0 |      16
+KXWTI    ALL       1088    1025       63 |        0       23       13       25        2      0 |      63
+BOTH     ALL       2340    2171      169 |        0       61       45       58        5      0 |     169
+  emitted quotes AT or BELOW the best bid (behind the queue): 164 (97.0%); inside the spread: 5 (3.0%); would cross: 0
+  dropped pairs by where their price would have been: below_3+ 2165, below_2 6, below_1 0, at_bid 0, inside 0, cross 0
+  dropped by a floating-point artefact (px exactly 2 ticks under the bid but `px < bid - 2*tk` is True in float): 6
+  distribution over ALL pairs of (quote price - best bid) in ticks [the bot floor is -2]: {-8: 1377, -7: 202, -6: 183, -5: 167, -4: 137, -3: 99, -2: 67, -1: 45, 0: 58, 1: 4, 2: 1}
+  spread in ticks of the emitted quotes' books: {1: 143, 2: 16, 3: 3, 4: 5, 6: 1, 11: 1}
+  fair_side - quote_price, emitted quotes : n=169 min 0.0665 p10 0.0738 p25 0.0786 p50 0.0832 p75 0.0924 p90 0.1061 max 0.1378
+  half-spread of the emitted quotes' books: n=169 min 0.0050 p10 0.0050 p25 0.0050 p50 0.0050 p75 0.0050 p90 0.0100 max 0.0550
+  half-spread of ALL top-4 pairs' books   : n=2340 min 0.0050 p10 0.0050 p25 0.0050 p50 0.0050 p75 0.0050 p90 0.0100 max 0.0550
+  required edge (fair_side - px before rounding: 0.03 + 0.8*stale + margins) of ALL pairs: n=2340 min 0.0531 p10 0.0717 p25 0.0753 p50 0.0811 p75 0.0916 p90 0.1082 max 0.2403
+  (fair_side - best_bid) of ALL pairs      : n=2340 min -0.1138 p10 -0.0439 p25 -0.0197 p50 0.0067 p75 0.0333 p90 0.0562 max 0.1378
+  displayed size ahead of the emitted quote (Broker._queue_ahead): n=169 min 0.0 p10 0.0 p25 0.0 p50 0.0 p75 18.0 p90 501.0 max 1524.0
+  queue ahead where the quote joins/sits behind the best bid: 164 quotes; of which book depth is recorded: 7
+  emitted quotes with recorded vol24 > 0: 169 of 169 (100.0%); distinct rungs quoted 49, with vol24>0 at some frame 49
+  emitted quotes where a same-window print would have touched the price (print on the hitting side at <= px): 8 of 169
+
+======================================================================================================================
+RUN A'  gate 8 detail, variant floor (stale_k=0, adv_base=0, model_margin=0 -> edge = 0.03 only)
+======================================================================================================================
+variant floor: (rung, side) pairs of the top-4 rungs that reach the order code; 'dropped' = px < max(tick, best_bid - 2 ticks) (bot cancels / skips);
+emitted = a post-only bid is sent; its price vs THAT side's best bid / best ask: below_N = N ticks under the best bid (behind the queue),
+at_bid = joins the best bid's queue, inside = strictly between best bid and best ask (first in line), cross = at/through the ask (rejected by the Broker).
+ladder   bucket   pairs dropped  emitted | below_3+  below_2  below_1   at_bid   inside  cross | vol24>0
+KXGOLDD  0-3h        56      33       23 |        0        5        1       16        1      0 |      23
+KXGOLDD  3-6h       126      72       54 |        0       18       13       22        1      0 |      54
+KXGOLDD  6-12h      288     154      134 |        0       12       16       99        7      0 |     134
+KXGOLDD  12-24h     668     356      312 |        0       61       52      176       23      0 |     312
+KXGOLDD  24-30h     114      61       53 |        0       18        9       14       12      0 |      53
+KXGOLDD  ALL       1252     676      576 |        0      114       91      327       44      0 |     576
+KXWTI    3-6h        72      36       36 |        0        4        5       22        5      0 |      36
+KXWTI    6-12h      272     149      123 |        0       30       21       53       19      0 |     123
+KXWTI    12-24h     640     346      294 |        0       84       65      131       14      0 |     294
+KXWTI    24-30h     104      51       53 |        0        9       11       28        5      0 |      53
+KXWTI    ALL       1088     582      506 |        0      127      102      234       43      0 |     506
+BOTH     ALL       2340    1258     1082 |        0      241      193      561       87      0 |    1082
+  emitted quotes AT or BELOW the best bid (behind the queue): 995 (92.0%); inside the spread: 87 (8.0%); would cross: 0
+  dropped pairs by where their price would have been: below_3+ 1249, below_2 9, below_1 0, at_bid 0, inside 0, cross 0
+  dropped by a floating-point artefact (px exactly 2 ticks under the bid but `px < bid - 2*tk` is True in float): 9
+  distribution over ALL pairs of (quote price - best bid) in ticks [the bot floor is -2]: {-8: 267, -7: 140, -6: 173, -5: 205, -4: 233, -3: 231, -2: 250, -1: 193, 0: 561, 1: 70, 2: 13, 3: 3, 5: 1}
+  spread in ticks of the emitted quotes' books: {1: 844, 2: 165, 3: 58, 4: 12, 6: 1, 11: 2}
+  fair_side - quote_price, emitted quotes : n=1082 min 0.0300 p10 0.0318 p25 0.0341 p50 0.0380 p75 0.0498 p90 0.0723 max 0.1238
+  half-spread of the emitted quotes' books: n=1082 min 0.0050 p10 0.0050 p25 0.0050 p50 0.0050 p75 0.0050 p90 0.0100 max 0.0550
+  half-spread of ALL top-4 pairs' books   : n=2340 min 0.0050 p10 0.0050 p25 0.0050 p50 0.0050 p75 0.0050 p90 0.0100 max 0.0550
+  required edge (fair_side - px before rounding: 0.03 + 0.8*stale + margins) of ALL pairs: n=2340 min 0.0300 p10 0.0300 p25 0.0300 p50 0.0300 p75 0.0300 p90 0.0300 max 0.0300
+  (fair_side - best_bid) of ALL pairs      : n=2340 min -0.1138 p10 -0.0439 p25 -0.0197 p50 0.0067 p75 0.0333 p90 0.0562 max 0.1378
+  displayed size ahead of the emitted quote (Broker._queue_ahead): n=1082 min 0.0 p10 0.0 p25 0.0 p50 0.0 p75 41.0 p90 500.0 max 1536.0
+  queue ahead where the quote joins/sits behind the best bid: 995 quotes; of which book depth is recorded: 73
+  emitted quotes with recorded vol24 > 0: 1082 of 1082 (100.0%); distinct rungs quoted 70, with vol24>0 at some frame 70
+  emitted quotes where a same-window print would have touched the price (print on the hitting side at <= px): 116 of 1082
+
+======================================================================================================================
+RUN A''  gate 8 detail, variant floor015 (floor with inside=0.015)
+======================================================================================================================
+variant floor015: (rung, side) pairs of the top-4 rungs that reach the order code; 'dropped' = px < max(tick, best_bid - 2 ticks) (bot cancels / skips);
+emitted = a post-only bid is sent; its price vs THAT side's best bid / best ask: below_N = N ticks under the best bid (behind the queue),
+at_bid = joins the best bid's queue, inside = strictly between best bid and best ask (first in line), cross = at/through the ask (rejected by the Broker).
+ladder   bucket   pairs dropped  emitted | below_3+  below_2  below_1   at_bid   inside  cross | vol24>0
+KXGOLDD  0-3h        56      20       36 |        0        8        7       19        2      0 |      36
+KXGOLDD  3-6h       126      42       84 |        0       20       20       39        5      0 |      84
+KXGOLDD  6-12h      288     124      164 |        0       17       21      116       10      0 |     164
+KXGOLDD  12-24h     668     270      398 |        0       52       62      241       43      0 |     398
+KXGOLDD  24-30h     114      36       78 |        0       17       19       21       21      0 |      78
+KXGOLDD  ALL       1252     492      760 |        0      114      129      436       81      0 |     760
+KXWTI    3-6h        72      30       42 |        0        5        2       29        6      0 |      42
+KXWTI    6-12h      272     104      168 |        0       31       28       81       28      0 |     168
+KXWTI    12-24h     640     242      398 |        0       71       72      225       30      0 |     398
+KXWTI    24-30h     104      38       66 |        0        8       10       37       11      0 |      66
+KXWTI    ALL       1088     414      674 |        0      115      112      372       75      0 |     674
+BOTH     ALL       2340     906     1434 |        0      229      241      808      156      0 |    1434
+  emitted quotes AT or BELOW the best bid (behind the queue): 1278 (89.1%); inside the spread: 156 (10.9%); would cross: 0
+  dropped pairs by where their price would have been: below_3+ 899, below_2 7, below_1 0, at_bid 0, inside 0, cross 0
+  dropped by a floating-point artefact (px exactly 2 ticks under the bid but `px < bid - 2*tk` is True in float): 7
+  distribution over ALL pairs of (quote price - best bid) in ticks [the bot floor is -2]: {-8: 141, -7: 83, -6: 108, -5: 161, -4: 191, -3: 215, -2: 236, -1: 241, 0: 808, 1: 117, 2: 30, 3: 7, 4: 1, 5: 1}
+  spread in ticks of the emitted quotes' books: {1: 1125, 2: 224, 3: 68, 4: 14, 6: 1, 11: 2}
+  fair_side - quote_price, emitted quotes : n=1434 min 0.0150 p10 0.0169 p25 0.0197 p50 0.0245 p75 0.0433 p90 0.0644 max 0.1238
+  half-spread of the emitted quotes' books: n=1434 min 0.0050 p10 0.0050 p25 0.0050 p50 0.0050 p75 0.0050 p90 0.0100 max 0.0550
+  half-spread of ALL top-4 pairs' books   : n=2340 min 0.0050 p10 0.0050 p25 0.0050 p50 0.0050 p75 0.0050 p90 0.0100 max 0.0550
+  required edge (fair_side - px before rounding: 0.03 + 0.8*stale + margins) of ALL pairs: n=2340 min 0.0150 p10 0.0150 p25 0.0150 p50 0.0150 p75 0.0150 p90 0.0150 max 0.0150
+  (fair_side - best_bid) of ALL pairs      : n=2340 min -0.1138 p10 -0.0439 p25 -0.0197 p50 0.0067 p75 0.0333 p90 0.0562 max 0.1378
+  displayed size ahead of the emitted quote (Broker._queue_ahead): n=1434 min 0.0 p10 0.0 p25 0.0 p50 0.0 p75 49.0 p90 500.0 max 1536.0
+  queue ahead where the quote joins/sits behind the best bid: 1278 quotes; of which book depth is recorded: 93
+  emitted quotes with recorded vol24 > 0: 1434 of 1434 (100.0%); distinct rungs quoted 70, with vol24>0 at some frame 70
+  emitted quotes where a same-window print would have touched the price (print on the hitting side at <= px): 186 of 1434
+
+EDGE-TO-FLOOR EFFECT: quotes emitted base 169 -> floor 1082 (+913); inside the spread base 5 -> floor 87 (+82); at best bid base 58 -> floor 561; below the bid (but within 2 ticks) base 106 -> floor 434
+   KXGOLDD emitted 106 -> 576, inside 3 -> 44
+   KXWTI   emitted 63 -> 506, inside 2 -> 43
+
+MODEL FAIR vs BOOK MID (rungs of the quotable group on ladder-ticks passing g1-g5; fair - mid, in dollars):
+  KXGOLDD in-band rungs 941: fair-mid n=941 min -0.1381 p10 -0.0661 p25 -0.0405 p50 -0.0053 p75 0.0359 p90 0.0624 max 0.1170 ; share |.|<=0.12: 99.7% ; vol used n=166 min 0.178 p10 0.179 p25 0.180 p50 0.182 p75 0.185 p90 0.188 max 0.189
+  KXWTI   in-band rungs 793: fair-mid n=793 min -0.4530 p10 -0.0632 p25 -0.0332 p50 -0.0094 p75 0.0161 p90 0.0366 max 0.4588 ; share |.|<=0.12: 97.2% ; vol used n=147 min 0.334 p10 0.337 p25 0.343 p50 0.357 p75 0.361 p90 0.364 max 0.365
+
+PRINTS (ctx.trades) for these rungs, from data/episodes (the recorder's own; none exist in data/snaps):
+  all KXGOLDD+KXWTI rung-frames: 9860 ; recorded by the episode step (book present): 3365 ; with >=1 print: 685
+  rungs the bot would quote (top-4 per ladder-tick, g1-g8 path before the px floor): rung-frames 1302 ; recorded 858 ; with >=1 print in the 30-min window: 385 (2706 prints, 44281 contracts)
+  by ladder (rung-frames with a print / rung-frames): KXGOLDD all-rungs 406/4941, cand 238/758; KXWTI all-rungs 279/4919, cand 147/544
+
+SENSITIVITY of run A to the hourly-vol source (counts BOTH ladders): quotable ticks(g5) | rungs g6 | rungs g7 | pairs->g8 | emitted base | emitted floor | inside base | inside floor
+  vol source sliced :  313 |  1734 |  1709 |  2340 |   169 |  1082 |    5 |   87   (vol median 0.187; replicate-vs-bot mismatches 0)
+  vol source daily  :  313 |  1725 |  1700 |  2336 |   172 |  1075 |    5 |   86   (vol median 0.185; replicate-vs-bot mismatches 0)
+  vol source none   :  313 |  1552 |  1511 |  2290 |   279 |  1068 |   12 |  110   (vol median 0.176; replicate-vs-bot mismatches 0)
+
+SEAT WINDOW: P8-04 seated 12-21 20:06Z (fund/roster.json); frames from 30 min before to 2 h after, replayed with fresh memory (bot as written):
+  12-21 19:43Z KXGOLDD  perp_open=True h_to_close=2.3 rungs@g5=7 band=3 gap_ok=3 top4=3 pairs=6 emitted=0  px-bid(ticks) of the pairs: [-24, -12, -20, -7, -14, -9]
+  12-21 19:43Z KXWTI    perp_open=True h_to_close=3.8 rungs@g5=4 band=3 gap_ok=0 top4=0 pairs=0 emitted=0  px-bid(ticks) of the pairs: []
+  12-21 20:14Z KXGOLDD  perp_open=True h_to_close=1.8 rungs@g5=5 band=2 gap_ok=2 top4=2 pairs=4 emitted=0  px-bid(ticks) of the pairs: [-19, -18, -26, -9]
+  12-21 20:14Z KXWTI    perp_open=True h_to_close=3.3 rungs@g5=3 band=3 gap_ok=0 top4=0 pairs=0 emitted=0  px-bid(ticks) of the pairs: []
+  12-21 20:44Z KXGOLDD  perp_open=True h_to_close=1.3 rungs@g5=5 band=1 gap_ok=1 top4=1 pairs=2 emitted=0  px-bid(ticks) of the pairs: [-15, -30]
+  12-21 20:44Z KXWTI    perp_open=True h_to_close=2.8 rungs@g5=2 band=2 gap_ok=0 top4=0 pairs=0 emitted=0  px-bid(ticks) of the pairs: []
+  12-21 21:16Z KXGOLDD  perp_open=True h_to_close=24.7 rungs@g5=9 band=1 gap_ok=1 top4=1 pairs=2 emitted=1  px-bid(ticks) of the pairs: [-10, -1]
+  12-21 21:16Z KXWTI    perp_open=True h_to_close=2.2 rungs@g5=2 band=2 gap_ok=0 top4=0 pairs=0 emitted=0  px-bid(ticks) of the pairs: []
+  12-21 21:47Z KXGOLDD  perp_open=True h_to_close=24.2 rungs@g5=9 band=1 gap_ok=1 top4=1 pairs=2 emitted=0  px-bid(ticks) of the pairs: [-9, -3]
+  12-21 21:47Z KXWTI    perp_open=True h_to_close=25.7 rungs@g5=11 band=7 gap_ok=7 top4=4 pairs=8 emitted=1  px-bid(ticks) of the pairs: [-5, -9, -8, -7, -2, -12, -11, -3]
+
+RUN S  stateful replay through the engine's Broker (persistent memory, resting orders, ttl 4 ticks, queue = displayed size at the price,
+       prints at the price consume the queue at 50%, prints through the price fill at 50%; recorded prints/depth from data/episodes; NO risk gate, cash $2,500):
+  variant base                   emitted  100  rested   89  rejected 0 {}  resting-order-frames 95 (max 3, frames with >=1: 76)  FILLS 7  prints reaching a resting order: 80 (at level 7, through 73, 50% contracts 1014.5)
+    fills (frame time, token, qty, px): [('12-21 00:32Z', 'KXGOLDD-26DEC2117-T3688:N', 57, 0.6), ('12-21 14:05Z', 'KXGOLDD-26DEC2117-T3618:Y', 44, 0.73), ('12-21 15:37Z', 'KXWTI-26DEC2118-T81.49:N', 96, 0.3), ('12-21 17:40Z', 'KXWTI-26DEC2118-T80.49:N', 43, 0.11), ('12-21 19:12Z', 'KXWTI-26DEC2118-T81.99:Y', 236, 0.12), ('12-22 14:11Z', 'KXGOLDD-26DEC2217-T3590:N', 89, 0.58), ('12-22 19:19Z', 'KXWTI-26DEC2218-T83.49:N', 368, 0.16)]
+  variant floor                  emitted  730  rested  663  rejected 9 {'post_only buy would cross the ask': 4, 'nothing to sell': 4, 'insufficient cash': 1}  resting-order-frames 724 (max 7, frames with >=1: 161)  FILLS 62  prints reaching a resting order: 401 (at level 30, through 371, 50% contracts 3922.8)
+    fills (frame time, token, qty, px) first 8 of 62: [('12-20 16:53Z', 'KXGOLDD-26DEC2117-T3658:N', 5, 0.49), ('12-20 17:23Z', 'KXGOLDD-26DEC2117-T3658:N', 20, 0.49), ('12-20 17:55Z', 'KXGOLDD-26DEC2117-T3658:N', 22, 0.49), ('12-20 18:25Z', 'KXGOLDD-26DEC2117-T3668:N', 56, 0.58), ('12-20 22:59Z', 'KXGOLDD-26DEC2117-T3648:Y', 8, 0.58), ('12-21 00:01Z', 'KXGOLDD-26DEC2117-T3668:N', 67, 0.45), ('12-21 00:01Z', 'KXGOLDD-26DEC2117-T3678:N', 15, 0.56), ('12-21 01:50Z', 'KXGOLDD-26DEC2117-T3668:N', 3, 0.42)]
+  variant floor015               emitted  796  rested  723  rejected 14 {'nothing to sell': 5, 'post_only sell would cross the bid': 2, 'post_only buy would cross the ask': 6, 'insufficient cash': 1}  resting-order-frames 786 (max 8, frames with >=1: 161)  FILLS 65  prints reaching a resting order: 424 (at level 36, through 388, 50% contracts 3980.3)
+    fills (frame time, token, qty, px) first 8 of 65: [('12-20 16:53Z', 'KXGOLDD-26DEC2117-T3658:N', 5, 0.5), ('12-20 17:23Z', 'KXGOLDD-26DEC2117-T3658:N', 20, 0.5), ('12-20 17:55Z', 'KXGOLDD-26DEC2117-T3658:N', 22, 0.5), ('12-20 17:55Z', 'KXGOLDD-26DEC2117-T3648:N', 109, 0.4), ('12-20 22:59Z', 'KXGOLDD-26DEC2117-T3648:N', 8, 0.41), ('12-21 00:01Z', 'KXGOLDD-26DEC2117-T3668:N', 67, 0.46), ('12-21 00:01Z', 'KXGOLDD-26DEC2117-T3678:N', 15, 0.58), ('12-21 01:50Z', 'KXGOLDD-26DEC2117-T3668:N', 3, 0.41)]
+  (same, restricted to the 112 frames from the seating time on, fresh memory at the seat)
+  variant base from seating      emitted   94  rested   88  rejected 0 {}  resting-order-frames 92 (max 3, frames with >=1: 69)  FILLS 2  prints reaching a resting order: 28 (at level 0, through 28, 50% contracts 457.5)
+    fills (frame time, token, qty, px): [('12-22 14:11Z', 'KXGOLDD-26DEC2217-T3590:N', 89, 0.59), ('12-22 19:19Z', 'KXWTI-26DEC2218-T83.49:N', 368, 0.16)]
+  variant floor from seating     emitted  573  rested  522  rejected 7 {'post_only buy would cross the ask': 3, 'nothing to sell': 4}  resting-order-frames 558 (max 8, frames with >=1: 111)  FILLS 39  prints reaching a resting order: 175 (at level 2, through 173, 50% contracts 1776.4)
+    fills (frame time, token, qty, px) first 8 of 39: [('12-21 20:44Z', 'KXGOLDD-26DEC2117-T3608:N', 369, 0.18), ('12-22 00:21Z', 'KXGOLDD-26DEC2217-T3610:Y', 5, 0.66), ('12-22 05:27Z', 'KXWTI-26DEC2218-T81.99:Y', 5, 0.31), ('12-22 08:32Z', 'KXWTI-26DEC2218-T81.49:N', 11, 0.44), ('12-22 08:32Z', 'KXWTI-26DEC2218-T81.99:Y', 5, 0.4), ('12-22 11:05Z', 'KXGOLDD-26DEC2217-T3600:N', 12, 0.62), ('12-22 13:08Z', 'KXGOLDD-26DEC2217-T3570:Y', 4, 0.69), ('12-22 13:40Z', 'KXGOLDD-26DEC2217-T3580:N', 9, 0.55)]
+  (same, but prints withheld, as scripts/backtest.py replays them)
+  variant base, no prints        emitted  158  rested  158  rejected 0 {}  resting-order-frames 172 (max 3, frames with >=1: 125)  FILLS 0  prints reaching a resting order: 0 (at level 0, through 0, 50% contracts 0.0)
+
+RUN E  engine path: scripts/backtest.py snaps path (ledger_snaps -> engine.runner.run_tick in a temp sandbox, perp tape/bars rebuilt from the replayed frames only)
+  replayed 199 frames; errors []; frames with >=1 resting order 150 (max 5); n_fills 0; rejects 0 last_reject None
