@@ -1,0 +1,272 @@
+
+==============================================================================================================
+0. SETUP
+==============================================================================================================
+bot built exactly as the engine does: PerpLadderMaker() -> 'Perp-anchored ladder maker m6'; params: roll_cap_sig 0.3, roll_seed_w 0.1, roll_n_keep 24, roll_obs_gap_h 1.0, roll_min_obs 8, roll_stale_h 24.0, roll_max_frac 0.012, max_gap 0.12, p_lo/p_hi 0.12/0.88, stop_min 45.0
+e1 01-20 00:00 e2 02-22 00:00 e_off 01-15 00:00; w: 12-24 00:00Z 0.0909, w=0.10 at 12-24 07:12Z, w=0.15 at 12-25 22:48Z, 12-28 0.2121, 12-31 0.3030
+
+==============================================================================================================
+(ii) LARGEST SHIFT SURVIVING THE SIGMA CAP, real fair_inputs, memory pre-seeded so the raw shift is huge (S_hat = +/-50)
+==============================================================================================================
+  raw shift is clipped by roll_max_frac x S = $0.96 first, then by roll_cap_sig x S x vol x sqrt(T to nearest close). 'dp' = max over a 0.01 strike grid of
+  |P_shifted(K) - P_unshifted(K)| for the ladder of that nearest close using the bot's own prob_above (so the bot's vol); 'dp_mid' the same for the
+  rungs whose unshifted fair is in [0.12,0.88].
+   hrs_to_close  vol(model)   sigma$   cap$(0.3 sig)  applied$   dp(max)   dp(rungs .12-.88)   cap as % of a 0.6 offset
+     1.0h       0.256(floor 0.255)    0.219     0.066       +0.066   11.88c     11.88c             10.9%
+     4.0h       0.256(floor 0.255)    0.437     0.131       +0.131   11.91c     11.91c             21.9%
+    20.0h       0.256(floor 0.255)    0.978     0.293       +0.293   11.90c     11.90c             48.9%
+     1.0h       0.342(prior 0.34)    0.292     0.088       +0.088   11.91c     11.91c             14.6%
+     4.0h       0.342(prior 0.34)    0.584     0.175       +0.175   11.91c     11.91c             29.2%
+    20.0h       0.342(prior 0.34)    1.306     0.392       +0.392   11.89c     11.89c             65.3%
+     1.0h       0.680(cap 0.68)    0.581     0.174       +0.174   11.91c     11.91c             29.1%
+     4.0h       0.680(cap 0.68)    1.162     0.349       +0.349   11.90c     11.90c             58.1%
+    20.0h       0.680(cap 0.68)    2.599     0.780       +0.780   11.87c     11.87c            130.0%
+  -> the cap is 0.3 sigma of the MODEL width, so in probability it is ~12c at the centre rung at every horizon (phi(0) x 0.3 = 11.97c) while the dollar size
+     scales with sqrt(T). 12c == max_gap, i.e. the cap does not bound the fair shift to 'a few cents' (MAKER-817 item 3 asked for 'a few cents of fair').
+
+==============================================================================================================
+(i) CIRCULARITY: persistent NON-roll offset 0.6 ($, ladder centre = index + 0.60 at every frame, no roll at all), 30-min frames from 12-25 00:00Z (w 0.121)
+==============================================================================================================
+
+  --- ladder mode: ideal
+  [m5] frames 121, kept/accepted fits 121; first frame with nonzero raw shift: 12-25 03:30
+   after  8 kept fits (12-25 03:30Z,  20.0 h to close): raw w x S_hat +0.616 =  102.6% of the offset; applied after sigma cap +0.616 = 102.6%
+   after 24 kept fits (12-25 11:30Z,  12.0 h to close): raw w x S_hat +0.647 =  107.8% of the offset; applied after sigma cap +0.647 = 107.8%
+   after 48 kept fits (12-25 23:30Z,  24.0 h to close): raw w x S_hat +0.670 =  111.7% of the offset; applied after sigma cap +0.670 = 111.7%
+   m5 applied shift range once active: +0.616..+0.678 (offset 0.6); raw max +0.678
+  [m6] frames 121, kept/accepted fits 61; first frame with nonzero raw shift: 12-25 07:00
+   after  8 kept fits (12-25 07:00Z,  16.5 h to close): raw w x S_hat +0.618 =  103.0% of the offset; applied after sigma cap +0.354 =  59.0%
+   after 24 kept fits (12-25 23:00Z,   0.5 h to close): raw w x S_hat +0.661 =  110.2% of the offset; applied after sigma cap +0.062 =  10.3%
+   after 48 kept fits (12-26 23:00Z,   0.5 h to close): raw w x S_hat +0.650 =  108.3% of the offset; applied after sigma cap +0.062 =  10.3%
+   steady state (after 24 kept fits), applied shift / 0.6 by hours to the nearest close:
+      1.0 h before close: n 4, applied $ mean +0.079 (raw +0.653) =  13.2% of the offset
+      4.0 h before close: n 3, applied $ mean +0.174 (raw +0.652) =  29.0% of the offset
+     20.0 h before close: n 6, applied $ mean +0.390 (raw +0.655) =  65.0% of the offset
+
+  --- ladder mode: real
+  [m5] frames 121, kept/accepted fits 87; first frame with nonzero raw shift: 12-25 03:30
+   after  8 kept fits (12-25 03:30Z,  20.0 h to close): raw w x S_hat +0.626 =  104.4% of the offset; applied after sigma cap +0.626 = 104.4%
+   after 24 kept fits (12-25 11:30Z,  12.0 h to close): raw w x S_hat +0.654 =  109.0% of the offset; applied after sigma cap +0.654 = 109.0%
+   after 48 kept fits (12-26 08:00Z,  15.5 h to close): raw w x S_hat +0.704 =  117.3% of the offset; applied after sigma cap +0.704 = 117.3%
+   m5 applied shift range once active: +0.626..+0.742 (offset 0.6); raw max +0.742
+  [m6] frames 121, kept/accepted fits 44; first frame with nonzero raw shift: 12-25 07:00
+   after  8 kept fits (12-25 07:00Z,  16.5 h to close): raw w x S_hat +0.618 =  103.1% of the offset; applied after sigma cap +0.354 =  59.0%
+   after 24 kept fits (12-26 07:30Z,  16.0 h to close): raw w x S_hat +0.712 =  118.7% of the offset; applied after sigma cap +0.349 =  58.1%
+   after 48 kept fits: not reached
+   steady state (after 24 kept fits), applied shift / 0.6 by hours to the nearest close:
+      1.0 h before close: n 3, applied $ mean +0.085 (raw +0.697) =  14.2% of the offset
+      4.0 h before close: n 3, applied $ mean +0.174 (raw +0.683) =  29.0% of the offset
+     20.0 h before close: n 3, applied $ mean +0.390 (raw +0.693) =  65.0% of the offset
+
+==============================================================================================================
+(iii) ON_TICK, PERSISTENT NON-ROLL OFFSET SWEEP: bids posted by the real on_tick (m4 = zero shift, m5, m6); rung mids carry 2.5c random mispricing
+==============================================================================================================
+   Frames 12-26 00:00Z..12-27 12:00Z (every bot has >= 24 kept fits). gap0 = |f0 - mid(YES)| of each posted bid's market (f0 = unshifted fair with the bot's own vol).
+   EV_nr = mean (f0_token - limit) in cents; neg_nr = bids with EV_nr < 0 (we pay MORE than the perp-implied value); EV_r vs the generating probability.
+
+  --- ladder mode: ideal
+   offset -1.2
+      [m4] bids  26 gap0>0.12:   0 (max gap0 0.118) | EV_nr mean +10.81c min  +8.32c neg   0 | EV_r mean  -0.77c
+      [m5] bids 180 gap0>0.12: 180 (max gap0 0.802) | EV_nr mean +36.81c min +23.13c neg   0 | EV_r mean  +2.02c
+      [m6] bids 0
+   offset -0.6
+      [m4] bids  66 gap0>0.12:   0 (max gap0 0.119) | EV_nr mean +10.07c min  +6.00c neg   0 | EV_r mean  -0.46c
+      [m5] bids  27 gap0>0.12:  15 (max gap0 0.292) | EV_nr mean -11.57c min -26.72c neg  27 | EV_r mean  +5.90c
+      [m6] bids  17 gap0>0.12:   0 (max gap0 0.118) | EV_nr mean  +9.61c min  -2.38c neg   2 | EV_r mean  +3.35c
+   offset -0.3
+      [m4] bids 191 gap0>0.12:   0 (max gap0 0.120) | EV_nr mean  +9.36c min  +6.61c neg   0 | EV_r mean  +0.73c
+      [m5] bids   9 gap0>0.12:   2 (max gap0 0.142) | EV_nr mean  +3.08c min  -1.71c neg   5 | EV_r mean  +7.15c
+      [m6] bids  10 gap0>0.12:   0 (max gap0 0.109) | EV_nr mean  +3.92c min  -1.71c neg   4 | EV_r mean  +5.69c
+   offset +0.3
+      [m4] bids 174 gap0>0.12:   0 (max gap0 0.120) | EV_nr mean  +9.46c min  +6.63c neg   0 | EV_r mean  +0.59c
+      [m5] bids  14 gap0>0.12:   2 (max gap0 0.123) | EV_nr mean  +1.33c min  -3.59c neg   8 | EV_r mean  +7.16c
+      [m6] bids  17 gap0>0.12:   0 (max gap0 0.115) | EV_nr mean  +2.48c min  -2.32c neg   8 | EV_r mean  +6.26c
+   offset +0.6
+      [m4] bids  64 gap0>0.12:   0 (max gap0 0.120) | EV_nr mean  +9.58c min  +5.93c neg   0 | EV_r mean  -0.97c
+      [m5] bids  30 gap0>0.12:   9 (max gap0 0.182) | EV_nr mean  -5.94c min -16.68c neg  28 | EV_r mean  +6.15c
+      [m6] bids  10 gap0>0.12:   0 (max gap0 0.112) | EV_nr mean +10.95c min  +8.87c neg   0 | EV_r mean  +2.25c
+   offset +1.2
+      [m4] bids  29 gap0>0.12:   0 (max gap0 0.116) | EV_nr mean +10.08c min  +6.26c neg   0 | EV_r mean  -1.59c
+      [m5] bids 184 gap0>0.12: 184 (max gap0 0.744) | EV_nr mean +36.20c min +14.93c neg   0 | EV_r mean  +1.62c
+      [m6] bids 0
+
+  --- ladder mode: real
+   offset -1.2
+      [m4] bids  29 gap0>0.12:   0 (max gap0 0.118) | EV_nr mean +10.36c min  +6.03c neg   0 | EV_r mean  -1.53c
+      [m5] bids 165 gap0>0.12: 165 (max gap0 0.812) | EV_nr mean +37.58c min +19.64c neg   0 | EV_r mean  +1.92c
+      [m6] bids 0
+   offset -0.6
+      [m4] bids  83 gap0>0.12:   0 (max gap0 0.119) | EV_nr mean  +9.93c min  +5.75c neg   0 | EV_r mean  -0.84c
+      [m5] bids  42 gap0>0.12:  30 (max gap0 0.280) | EV_nr mean -11.71c min -27.45c neg  42 | EV_r mean  +5.19c
+      [m6] bids  20 gap0>0.12:   0 (max gap0 0.119) | EV_nr mean +12.59c min +10.42c neg   0 | EV_r mean  +1.73c
+   offset -0.3
+      [m4] bids 200 gap0>0.12:   0 (max gap0 0.120) | EV_nr mean  +9.42c min  +6.69c neg   0 | EV_r mean  +0.88c
+      [m5] bids  13 gap0>0.12:   1 (max gap0 0.160) | EV_nr mean  +0.14c min  -2.69c neg  11 | EV_r mean  +6.80c
+      [m6] bids  14 gap0>0.12:   0 (max gap0 0.091) | EV_nr mean  +1.35c min  -1.94c neg   9 | EV_r mean  +5.90c
+   offset +0.3
+      [m4] bids 211 gap0>0.12:   0 (max gap0 0.120) | EV_nr mean  +9.59c min  +6.74c neg   0 | EV_r mean  +0.78c
+      [m5] bids  14 gap0>0.12:   1 (max gap0 0.164) | EV_nr mean  -1.05c min  -3.58c neg  13 | EV_r mean  +6.79c
+      [m6] bids  11 gap0>0.12:   0 (max gap0 0.116) | EV_nr mean  +3.11c min  -2.17c neg   5 | EV_r mean  +5.04c
+   offset +0.6
+      [m4] bids  72 gap0>0.12:   0 (max gap0 0.119) | EV_nr mean  +9.98c min  +6.35c neg   0 | EV_r mean  -0.45c
+      [m5] bids  47 gap0>0.12:  32 (max gap0 0.332) | EV_nr mean -12.79c min -30.71c neg  47 | EV_r mean  +4.90c
+      [m6] bids  20 gap0>0.12:   0 (max gap0 0.119) | EV_nr mean +12.34c min  +7.67c neg   0 | EV_r mean  +1.38c
+   offset +1.2
+      [m4] bids  28 gap0>0.12:   0 (max gap0 0.118) | EV_nr mean +10.63c min  +9.20c neg   0 | EV_r mean  -1.39c
+      [m5] bids 184 gap0>0.12: 184 (max gap0 0.750) | EV_nr mean +37.04c min +18.61c neg   0 | EV_r mean  +1.73c
+      [m6] bids   1 gap0>0.12:   0 (max gap0 0.112) | EV_nr mean +11.67c min +11.67c neg   0 | EV_r mean  -0.02c
+
+==============================================================================================================
+(ii/iii) GENUINE ROLL: ladder centre = index + w(t) x 0.80 (S_hat truth 0.80), no noise, from 12-24 00:00Z; shift recovered at 20 h / 4 h / 1 h before each 23:30Z close
+==============================================================================================================
+   rec% = applied shift / true offset; Perr = probability error left at the centre rung = phi(0) x (true - applied)/s_ladder; gap0 = |unshifted fair - mid| at the
+   centre rung (what m6's new check tests, limit 12c); cand = rungs passing the bot's own on_tick filter at that frame (p_lo/p_hi and max_gap), replicated from the
+   tapped (S, vol): m4/m5 test only the fair they use, m6 tests both the shifted and the unshifted fair.
+  2026-12-28:  w 0.212..  true offset at 12:00Z +0.182
+    20.0 h before close (12-28 03:30Z): | m4 app +0.000 rec   0.0% Perr  5.32c cand 5 | m5 app +0.174 rec 100.3% Perr -0.01c cand 5 | m6 app +0.174 rec 100.3% Perr -0.01c cand 5 | gap0(centre)  5.32c
+     4.0 h before close (12-28 19:30Z): | m4 app +0.000 rec   0.0% Perr 13.00c cand 3 | m5 app +0.190 rec 100.2% Perr -0.02c cand 5 | m6 app +0.174 rec  92.1% Perr  1.03c cand 3 | gap0(centre) 13.00c
+     1.0 h before close (12-28 22:30Z): | m4 app +0.000 rec   0.0% Perr 26.42c cand 0 | m5 app +0.193 rec 100.2% Perr -0.05c cand 5 | m6 app +0.087 rec  45.3% Perr 14.45c cand 0 | gap0(centre) 26.42c
+     0.5 h before close (12-28 23:00Z) [nearest ladder in its stop window: quotes go to the NEXT day ladder]: | m4 app +0.000 rec   0.0% Perr  5.35c cand 5 | m5 app +0.193 rec 100.2% Perr -0.01c cand 5 | m6 app +0.062 rec  32.0% Perr  3.64c cand 5 | gap0(centre)  5.35c
+  2026-12-29:  w 0.242..  true offset at 12:00Z +0.206
+    20.0 h before close (12-29 03:30Z): | m4 app +0.000 rec   0.0% Perr  6.06c cand 5 | m5 app +0.198 rec 100.1% Perr -0.01c cand 5 | m6 app +0.197 rec  99.8% Perr  0.01c cand 5 | gap0(centre)  6.06c
+     4.0 h before close (12-29 19:30Z): | m4 app +0.000 rec   0.0% Perr 14.66c cand 2 | m5 app +0.214 rec 100.1% Perr -0.02c cand 5 | m6 app +0.174 rec  81.6% Perr  2.70c cand 2 | gap0(centre) 14.66c
+     1.0 h before close (12-29 22:30Z): | m4 app +0.000 rec   0.0% Perr 29.74c cand 0 | m5 app +0.217 rec 100.1% Perr -0.04c cand 5 | m6 app +0.087 rec  40.2% Perr 17.77c cand 0 | gap0(centre) 29.74c
+     0.5 h before close (12-29 23:00Z) [nearest ladder in its stop window: quotes go to the NEXT day ladder]: | m4 app +0.000 rec   0.0% Perr  6.02c cand 5 | m5 app +0.217 rec 100.1% Perr -0.01c cand 5 | m6 app +0.062 rec  28.4% Perr  4.31c cand 5 | gap0(centre)  6.02c
+  2026-12-30:  w 0.273..  true offset at 12:00Z +0.230
+    20.0 h before close (12-30 03:30Z): | m4 app +0.000 rec   0.0% Perr  6.81c cand 5 | m5 app +0.222 rec 100.0% Perr -0.00c cand 5 | m6 app +0.222 rec 100.0% Perr -0.00c cand 5 | gap0(centre)  6.81c
+     4.0 h before close (12-30 19:30Z): | m4 app +0.000 rec   0.0% Perr 16.33c cand 2 | m5 app +0.238 rec  99.8% Perr  0.02c cand 5 | m6 app +0.174 rec  73.3% Perr  4.36c cand 2 | gap0(centre) 16.33c
+     1.0 h before close (12-30 22:30Z): | m4 app +0.000 rec   0.0% Perr 33.07c cand 1 | m5 app +0.240 rec  99.7% Perr  0.09c cand 5 | m6 app +0.087 rec  36.2% Perr 21.10c cand 0 | gap0(centre) 33.07c
+     0.5 h before close (12-30 23:00Z) [nearest ladder in its stop window: quotes go to the NEXT day ladder]: | m4 app +0.000 rec   0.0% Perr  6.70c cand 5 | m5 app +0.241 rec  99.7% Perr  0.02c cand 5 | m6 app +0.062 rec  25.5% Perr  4.99c cand 5 | gap0(centre)  6.70c
+  2026-12-31:  w 0.303..  true offset at 12:00Z +0.255
+    20.0 h before close (12-31 03:30Z): | m4 app +0.000 rec   0.0% Perr  7.55c cand 4 | m5 app +0.246 rec 100.0% Perr  0.00c cand 5 | m6 app +0.247 rec 100.3% Perr -0.02c cand 5 | gap0(centre)  7.55c
+     4.0 h before close (12-31 19:30Z): | m4 app +0.000 rec   0.0% Perr 17.99c cand 1 | m5 app +0.263 rec 100.2% Perr -0.03c cand 5 | m6 app +0.174 rec  66.5% Perr  6.02c cand 1 | gap0(centre) 17.99c
+     1.0 h before close (12-31 22:30Z): | m4 app +0.000 rec   0.0% Perr 36.40c cand 1 | m5 app +0.266 rec 100.3% Perr -0.10c cand 5 | m6 app +0.087 rec  32.9% Perr 24.43c cand 0 | gap0(centre) 36.40c
+     0.5 h before close (12-31 23:00Z) [nearest ladder in its stop window: quotes go to the NEXT day ladder]: | m4 app +0.000 rec   0.0% Perr  7.37c cand 4 | m5 app +0.266 rec 100.3% Perr -0.02c cand 5 | m6 app +0.062 rec  23.2% Perr  5.66c cand 5 | gap0(centre)  7.37c
+  hours before the close at which the CENTRE rung's unshifted gap reaches 12c (centre rung stays quotable only earlier than this):
+    2026-12-28: offset 0.182: need s >= 0.604 -> time to close >= 4.3 h (first-order, centre rung)
+    2026-12-29: offset 0.206: need s >= 0.685 -> time to close >= 5.6 h (first-order, centre rung)
+    2026-12-30: offset 0.230: need s >= 0.766 -> time to close >= 6.9 h (first-order, centre rung)
+    2026-12-31: offset 0.255: need s >= 0.846 -> time to close >= 8.5 h (first-order, centre rung)
+
+==============================================================================================================
+(4) WARM-UP / NOISY EARLY CASE: true S = 0.80, offset = w x 0.80 + noise on the fitted centre (iid and AR(1) rho 0.9 per 30 min), 200 seeds
+==============================================================================================================
+   m6 starts at 12-24 00:00Z (fits taken only once w >= 0.10, i.e. from 12-24 07:12Z); m5 starts 12-22 00:00Z (w > 0.03) for its own warm-up.
+   error = raw shift (w x S_hat) - true w x 0.80, in $, at the evaluation time (before any cap).
+
+  centre noise sd $0.03, rho 0.0
+    [m5] 12-23 00:00Z (w .060): active 200/200; err $ median -0.002  5%..95% -0.022..+0.024  mean|err| 0.012  P(|err|>0.10)   0%
+    [m5] 12-24 12:00Z (w .106): active 200/200; err $ median -0.000  5%..95% -0.009..+0.008  mean|err| 0.004  P(|err|>0.10)   0%
+    [m5] 12-25 00:00Z (w .121): active 200/200; err $ median -0.000  5%..95% -0.008..+0.007  mean|err| 0.004  P(|err|>0.10)   0%
+    [m5] 12-25 12:00Z (w .133): active 200/200; err $ median -0.000  5%..95% -0.007..+0.007  mean|err| 0.003  P(|err|>0.10)   0%
+    [m5] 12-25 22:48Z (w .150): active 200/200; err $ median -0.000  5%..95% -0.006..+0.006  mean|err| 0.003  P(|err|>0.10)   0%
+    [m5] 12-26 12:00Z (w .173): active 200/200; err $ median +0.000  5%..95% -0.006..+0.007  mean|err| 0.003  P(|err|>0.10)   0%
+    [m6] 12-23 00:00Z (w .060): active in 0/200 (before this bot's start / warm-up: shift 0 = m4)
+    [m6] 12-24 12:00Z (w .106): active in 0/200 (before this bot's start / warm-up: shift 0 = m4)
+    [m6] 12-25 00:00Z (w .121): active 200/200; err $ median +0.000  5%..95% -0.017..+0.016  mean|err| 0.008  P(|err|>0.10)   0%
+    [m6] 12-25 12:00Z (w .133): active 200/200; err $ median -0.001  5%..95% -0.016..+0.014  mean|err| 0.007  P(|err|>0.10)   0%
+    [m6] 12-25 22:48Z (w .150): active 200/200; err $ median -0.001  5%..95% -0.014..+0.013  mean|err| 0.007  P(|err|>0.10)   0%
+    [m6] 12-26 12:00Z (w .173): active 200/200; err $ median +0.002  5%..95% -0.015..+0.014  mean|err| 0.006  P(|err|>0.10)   0%
+
+  centre noise sd $0.06, rho 0.0
+    [m5] 12-23 00:00Z (w .060): active 200/200; err $ median -0.002  5%..95% -0.045..+0.047  mean|err| 0.024  P(|err|>0.10)   0%
+    [m5] 12-24 12:00Z (w .106): active 200/200; err $ median -0.000  5%..95% -0.018..+0.016  mean|err| 0.008  P(|err|>0.10)   0%
+    [m5] 12-25 00:00Z (w .121): active 200/200; err $ median -0.000  5%..95% -0.016..+0.015  mean|err| 0.008  P(|err|>0.10)   0%
+    [m5] 12-25 12:00Z (w .133): active 200/200; err $ median +0.000  5%..95% -0.014..+0.015  mean|err| 0.007  P(|err|>0.10)   0%
+    [m5] 12-25 22:48Z (w .150): active 200/200; err $ median +0.000  5%..95% -0.012..+0.013  mean|err| 0.006  P(|err|>0.10)   0%
+    [m5] 12-26 12:00Z (w .173): active 200/200; err $ median +0.000  5%..95% -0.011..+0.013  mean|err| 0.006  P(|err|>0.10)   0%
+    [m6] 12-23 00:00Z (w .060): active in 0/200 (before this bot's start / warm-up: shift 0 = m4)
+    [m6] 12-24 12:00Z (w .106): active in 0/200 (before this bot's start / warm-up: shift 0 = m4)
+    [m6] 12-25 00:00Z (w .121): active 200/200; err $ median +0.001  5%..95% -0.033..+0.029  mean|err| 0.015  P(|err|>0.10)   0%
+    [m6] 12-25 12:00Z (w .133): active 200/200; err $ median -0.002  5%..95% -0.033..+0.025  mean|err| 0.014  P(|err|>0.10)   0%
+    [m6] 12-25 22:48Z (w .150): active 200/200; err $ median -0.002  5%..95% -0.025..+0.027  mean|err| 0.013  P(|err|>0.10)   0%
+    [m6] 12-26 12:00Z (w .173): active 200/200; err $ median +0.002  5%..95% -0.027..+0.025  mean|err| 0.013  P(|err|>0.10)   0%
+
+  centre noise sd $0.06, rho 0.9
+    [m5] 12-23 00:00Z (w .060): active 200/200; err $ median +0.003  5%..95% -0.053..+0.057  mean|err| 0.027  P(|err|>0.10)   0%
+    [m5] 12-24 12:00Z (w .106): active 200/200; err $ median -0.001  5%..95% -0.055..+0.055  mean|err| 0.027  P(|err|>0.10)   0%
+    [m5] 12-25 00:00Z (w .121): active 200/200; err $ median +0.003  5%..95% -0.057..+0.054  mean|err| 0.027  P(|err|>0.10)   1%
+    [m5] 12-25 12:00Z (w .133): active 200/200; err $ median +0.005  5%..95% -0.050..+0.058  mean|err| 0.026  P(|err|>0.10)   0%
+    [m5] 12-25 22:48Z (w .150): active 200/200; err $ median +0.001  5%..95% -0.051..+0.051  mean|err| 0.024  P(|err|>0.10)   0%
+    [m5] 12-26 12:00Z (w .173): active 200/200; err $ median -0.001  5%..95% -0.040..+0.044  mean|err| 0.023  P(|err|>0.10)   0%
+    [m6] 12-23 00:00Z (w .060): active in 0/200 (before this bot's start / warm-up: shift 0 = m4)
+    [m6] 12-24 12:00Z (w .106): active in 0/200 (before this bot's start / warm-up: shift 0 = m4)
+    [m6] 12-25 00:00Z (w .121): active 200/200; err $ median +0.003  5%..95% -0.061..+0.073  mean|err| 0.035  P(|err|>0.10)   3%
+    [m6] 12-25 12:00Z (w .133): active 200/200; err $ median -0.001  5%..95% -0.083..+0.064  mean|err| 0.034  P(|err|>0.10)   2%
+    [m6] 12-25 22:48Z (w .150): active 200/200; err $ median -0.002  5%..95% -0.074..+0.060  mean|err| 0.035  P(|err|>0.10)   2%
+    [m6] 12-26 12:00Z (w .173): active 200/200; err $ median +0.003  5%..95% -0.065..+0.064  mean|err| 0.032  P(|err|>0.10)   0%
+
+  centre noise sd $0.12, rho 0.0
+    [m5] 12-23 00:00Z (w .060): active 200/200; err $ median -0.004  5%..95% -0.092..+0.092  mean|err| 0.048  P(|err|>0.10)   6%
+    [m5] 12-24 12:00Z (w .106): active 200/200; err $ median -0.000  5%..95% -0.036..+0.031  mean|err| 0.016  P(|err|>0.10)   0%
+    [m5] 12-25 00:00Z (w .121): active 200/200; err $ median -0.001  5%..95% -0.030..+0.028  mean|err| 0.015  P(|err|>0.10)   0%
+    [m5] 12-25 12:00Z (w .133): active 200/200; err $ median +0.001  5%..95% -0.029..+0.029  mean|err| 0.014  P(|err|>0.10)   0%
+    [m5] 12-25 22:48Z (w .150): active 200/200; err $ median +0.000  5%..95% -0.024..+0.027  mean|err| 0.012  P(|err|>0.10)   0%
+    [m5] 12-26 12:00Z (w .173): active 200/200; err $ median +0.001  5%..95% -0.022..+0.025  mean|err| 0.011  P(|err|>0.10)   0%
+    [m6] 12-23 00:00Z (w .060): active in 0/200 (before this bot's start / warm-up: shift 0 = m4)
+    [m6] 12-24 12:00Z (w .106): active in 0/200 (before this bot's start / warm-up: shift 0 = m4)
+    [m6] 12-25 00:00Z (w .121): active 200/200; err $ median +0.000  5%..95% -0.064..+0.055  mean|err| 0.030  P(|err|>0.10)   2%
+    [m6] 12-25 12:00Z (w .133): active 200/200; err $ median -0.005  5%..95% -0.066..+0.050  mean|err| 0.027  P(|err|>0.10)   0%
+    [m6] 12-25 22:48Z (w .150): active 200/200; err $ median -0.003  5%..95% -0.050..+0.053  mean|err| 0.026  P(|err|>0.10)   1%
+    [m6] 12-26 12:00Z (w .173): active 200/200; err $ median +0.005  5%..95% -0.055..+0.051  mean|err| 0.026  P(|err|>0.10)   0%
+
+  centre noise sd $0.12, rho 0.9
+    [m5] 12-23 00:00Z (w .060): active 200/200; err $ median +0.006  5%..95% -0.103..+0.112  mean|err| 0.053  P(|err|>0.10)  13%
+    [m5] 12-24 12:00Z (w .106): active 200/200; err $ median -0.001  5%..95% -0.111..+0.111  mean|err| 0.053  P(|err|>0.10)  14%
+    [m5] 12-25 00:00Z (w .121): active 200/200; err $ median +0.008  5%..95% -0.114..+0.108  mean|err| 0.055  P(|err|>0.10)  16%
+    [m5] 12-25 12:00Z (w .133): active 200/200; err $ median +0.008  5%..95% -0.100..+0.115  mean|err| 0.052  P(|err|>0.10)  12%
+    [m5] 12-25 22:48Z (w .150): active 200/200; err $ median +0.002  5%..95% -0.103..+0.102  mean|err| 0.047  P(|err|>0.10)  12%
+    [m5] 12-26 12:00Z (w .173): active 200/200; err $ median -0.002  5%..95% -0.080..+0.088  mean|err| 0.045  P(|err|>0.10)   7%
+    [m6] 12-23 00:00Z (w .060): active in 0/200 (before this bot's start / warm-up: shift 0 = m4)
+    [m6] 12-24 12:00Z (w .106): active in 0/200 (before this bot's start / warm-up: shift 0 = m4)
+    [m6] 12-25 00:00Z (w .121): active 200/200; err $ median +0.003  5%..95% -0.124..+0.150  mean|err| 0.069  P(|err|>0.10)  25%
+    [m6] 12-25 12:00Z (w .133): active 200/200; err $ median -0.002  5%..95% -0.168..+0.137  mean|err| 0.067  P(|err|>0.10)  24%
+    [m6] 12-25 22:48Z (w .150): active 200/200; err $ median -0.006  5%..95% -0.145..+0.121  mean|err| 0.070  P(|err|>0.10)  26%
+    [m6] 12-26 12:00Z (w .173): active 200/200; err $ median +0.003  5%..95% -0.127..+0.133  mean|err| 0.063  P(|err|>0.10)  19%
+   (inactive seeds = shift exactly zero = exactly m4 behaviour; err of an inactive seed is excluded above and counted in 'active'.)
+
+==============================================================================================================
+(iv) CRASH / EXCEPTION PATHS (real on_tick through real Context; each prints OK or the exception)
+==============================================================================================================
+  OK   markets = [] (on_tick)  -> orders 0, memory {"adv": {}, "q": {}, "qf": {}, "pos0": {}, "flow": {}, "roll": {"KXWTI": {"s": 0
+  OK   w == 0 exactly (now = e1 - 30 d), memory pre-populated  -> w +0.0000, raw/applied {'s': 0.0, 'n': 0, 'o': [], 't': 1797811100.0}
+  OK   w < 0 (now = e1 - 31 d)  -> w -0.0303, raw/applied {'s': 0.0, 'n': 0, 'o': [], 't': 1797724700.0}
+  OK   w >= 1 (now = e2 - 30 d + 5 h; also > e_off)  -> w 1.006; memory reset -> {'s': 0.0, 'n': 0, 'o': [], 't': 1800680300.0}
+  OK   e_off reached exactly (memory reset)  -> w 0.758; reset -> {'s': 0.0, 'n': 0, 'o': [], 't': 1799971100.0}
+  OK   one frame before e_off (memory kept)  -> one frame before e_off: memory kept n 12
+  OK   every market has close = None  -> orders 0
+  OK   5 of 18 markets close = None  -> orders 0
+  OK   negative probit slope (reversed ladder)  -> kept fits 0; orders 2
+  OK   flat mids (sxx = 0)  -> kept fits 0; orders 3
+  OK   all strikes equal (sl = 0)  -> kept fits 0
+  OK   duplicate timestamp x5  -> 5 on_tick at the SAME timestamp: kept fits n 1 (expected 1)
+  OK   out-of-order earlier timestamp  -> kept n 3 after an out-of-order (earlier) frame; t stays 12-28 14:00
+  OK   two events on the nearest close  -> kept fits 0 (two events on one close -> skipped)
+  OK   perp quote with no ref / bid / ask / mark  -> orders 0
+  OK   perp closed  -> orders 0, s0 in memory None
+  OK   ladder already past its close  -> orders 0
+  OK   1 s before the nearest close, huge S_hat  -> 1 s before close: applied shift 80.00(S0); orders 0
+  OK   7-day run, JSON-serialisable memory  -> after 337 frames (7 d): json.dumps OK, 278533 bytes; roll memory {n 24, len(o) 24}
+  OK   NaN bid inside one rung  -> NaN bid in one rung: kept n 0, s 0.0
+  FAIL m5-format persisted memory (no 'o') reaching m6 [hot swap / carried account]  -> KeyError: 'o'  (line 149: if not mem["o"] or (ctx.now - mem["t"]) >= float(p.roll_obs_gap_h) * 3600.0 - 1.0:)
+
+  future-timestamp parking (a single bad frame time):
+  OK   one frame stamped +10 d, then correct frames  -> kept fits before bogus frame 10; after it 50 correct hourly frames kept 0 new fits (t parked at 01-07 12:00Z, stale test dead)
+
+==============================================================================================================
+(v) LOOK-AHEAD: static scan of every ctx.* attribute the strategy reads, plus the data each read can see
+==============================================================================================================
+  ctx attributes used: book, buy, cancel, cost_per, get, limits, log, markets, memory, now, perp, perp_hist, perp_mid, pos, resting, sell, tick, trades, watch
+   ctx.settled   used: no
+   ctx.forecast  used: no
+   ctx.ext       used: no
+   ctx.hist      used: no
+   ctx.series    used: no
+   ctx.rules     used: no
+   ctx.positions used: no
+  imports: ['engine.sdk', 'math'] | open()/file/network/time calls: [] | 'time.' / 'datetime' / 'random' tokens: []
+  the only time input is ctx.now; e1/e2/e_off are calendar constants (last-trade dates of CLG27/CLH27, MLK-day guard), no price level. perp_hist('hourly') = past candles
+  stitched to past engine bars (engine/perptape.py), checked: no row after ctx.now is requested by the strategy. w uses ctx.now only.
+  poisoned ctx.settled / ctx.ext / ctx.forecast -> identical orders: True (4 orders)
+
+done.

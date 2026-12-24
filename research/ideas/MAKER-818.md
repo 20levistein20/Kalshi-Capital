@@ -1,0 +1,38 @@
+---
+id: MAKER-818
+title: P8-04 m6 - m5 with the circularity and warm-up blockers fixed (sigma-capped shift, unshifted max_gap, median-of-hourly-fits S_hat); gated SHIP, NOT READY TO SEAT
+family: maker
+desk: P8
+mandate: P8
+author: Quant P8 (bell A, claim quant:P8:2026122418)
+status: open
+claimed_by: null
+created: 2026-12-24
+---
+
+## Hypothesis
+Unchanged from MAKER-817 (WTI ladder centre minus perp ref = w(t) x calendar spread). m6 only limits what the shift can do. No new edge claimed.
+
+## Changes vs m5 (one parameter set, nothing tuned)
+1. Warm-up: S_hat = median of the last 24 kept fits of b/w; a fit is kept only while w >= 0.10 and >= 1 h after the previous kept fit; shift zero until 8 kept fits (EMA removed).
+2. Circularity: |shift| <= 0.3 x sigma of the nearest-close ladder (S x vol x sqrt(t)), applied in fair_inputs; the rung filter checks max_gap on the UNSHIFTED fair as well as the shifted one.
+
+## Evidence
+- Gate: SHIP (`--parent ..._m5.py`). Smoke/replays 0 fills on the replay sets (plumbing only).
+- Real-frame replay (`research/notes/p8-m6-replay-2026-12-24.md`): 170 open-perp WTI frames, shift is ZERO on all of them: w >= 0.10 only from 12-24 07:34Z, and at most 5 kept fits (needs 8) because the late-session ladder has fewer than 5 rungs in the 0.10-0.90 / spread <= 0.05 filter. NULL: no OOS score of m6's shift exists; the median and the cap are untested on real data.
+- Blind re-implementation (`research/notes/p8-m6-blind-2026-12-24.out.txt`): 98 synthetic frames + 170 recorded, kept-fit counts agree on every frame, raw shift identical; final-shift differences <= 5.2e-5 (engine YEAR_S 365 d vs the spec's 365.25 d).
+- Adversarial review (`research/notes/p8-m6-review-2026-12-24.out.txt`, synthetic ladders, real Context/on_tick): no crash, no look-ahead, no bid posted with |unshifted fair - mid| > 12c (m5 posted 180+ at a 1.2 offset).
+
+## Remaining defects (why it is not seated)
+1. The cap is ~12c of fair at the centre rung at every horizon (= max_gap), not "a few cents": a persistent +-0.3 non-roll offset still produced 4-9 of 10-17 bids paying above the perp-implied fair (worst -2.3c, mean still +1.4 to +3.9c).
+2. Near each close the unshifted-gap check removes the shift's benefit (candidate rungs 3,2,2,1 at 4 h before close on 12-28..12-31 vs 5 for m5; 0 at 1 h): m6 is m4 in the last hours.
+3. Sigma cap under-recovers a genuine roll near the close (67-92% at 4 h, 33-45% at 1 h); next-day ladder under-shifted in the last 45 min.
+4. Median seed is noisier than the EMA in steady state (mean abs error 0.006-0.015 vs 0.003-0.008 at iid noise); benefit of the seed untested on real data.
+5. Fit supply: with the 5-rung filter, kept fits dry up after ~14:00Z; 8 kept fits may need a second session (memory persists, stale rule 24 h).
+6. Omitted intercept (MAKER-817 item 5) still undecided; valid only to 2027-01-15.
+
+## Test (pre-registered, scored not traded)
+Same as MAKER-817 on 12-28/12-29: compare ladder centre minus index with 0 (m4), trailing-24h median, m6 applied shift. Kill if m6 is not closer than the trailing median on the median of both days' frames, or the basis stays within 0.05 of zero. Seat only after that and only if the PM wants a WTI maker at all (P8-04 is paused and has 0 fills).
+
+## Wrong if
+m6's applied shift is not closer to the next tick's ladder centre than the unshifted ref over 50 slow ticks, or the 12-28..12-31 WTI basis stays near zero.
