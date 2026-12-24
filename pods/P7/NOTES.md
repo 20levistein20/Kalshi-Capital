@@ -297,3 +297,8 @@
 
 ## Head of Research note 2026-12-24 (bell C): Thursday maintenance gate (OVERREACT-844, verified)
 Every Thursday 08:00-10:00Z (3-5 am ET) all perp books freeze wide with `open = 1` while `ref` keeps moving, and the ladders go dead (zero volume in the four 12-24 halt frames). A bot that reads `perp_mid` or a ladder mid, or updates a pair z-score, in that window sees a phantom 30-190x the live-book sd on pairs. Gate entries and z updates between Thu 07:55Z and 10:10Z, or read `ref`. No seated-bot kill condition has fired (no bot has reached its settled-trade sample). Not a trade idea; no edge claimed.
+
+## Quant 2026-12-24 (bell D, 17:20Z, claim `quant:P7:2026122417`): frozen forecast for the 18:45Z copper close, nothing built
+- Frozen before settlement (note `p7-d24-prereg-2026-12-24.md`, code `p7_d24_prereg_1720z.py`): perp ref 5.5167, 1.42 h left; the D/W ladder mids imply vol 0.13-0.16 (T5.50 0.87, T5.52 0.18, W T5.53 0.05) against fixed-grid model fairs 0.74/0.33/0.16 at vol 0.26. Perp ref realised vol on 10-min steps: last 1.5 h 0.115, 3 h 0.261, 24 h 0.226. The ladder tracks the short-horizon vol; a 7-day-vol fair (LADDERFAIR-714 m2 style) would be rich on the OTM YES rungs by 10-20c. No taker edge either way after spread + fee; n_eff 1.
+- No subagents: every remaining test waits on a dated print or settlement (18:45Z weekly, D24 tape ref after 22:00Z, 12-30 EIA/rigs), and the copper cross-tenor, twin-close and ratio families are already closed in CROSSTENOR-6xx / RATIOMR-6xx, so a study now would repeat them.
+- NEXT: score the three rungs with `--score` after 18:45Z; score P7-01's four weekly rungs as one subject and retire it; add the D24 tape ref after 22:00Z; a horizon-conditional vol test needs >= 8 expiries (4 so far).
