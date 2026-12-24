@@ -1,0 +1,36 @@
+A. DATA GAP
+  perp_tape tickers   : ['KXALUMINUMPERP', 'KXBRENTFUTURE', 'KXCOPPERPERP', 'KXDIESELFUTURE', 'KXGOLDPERP', 'KXHHGASFUTURE', 'KXPALLADIUMPERP', 'KXPLATINUMPERP', 'KXRBOBFUTURE', 'KXSILVERPERP', 'KXWTIFUTURE']
+  perp_bars tickers   : ['KXALUMINUMPERP', 'KXBRENTFUTURE', 'KXCOPPERPERP', 'KXDIESELFUTURE', 'KXGOLDPERP', 'KXHHGASFUTURE', 'KXPALLADIUMPERP', 'KXPLATINUMPERP', 'KXRBOBFUTURE', 'KXSILVERPERP', 'KXWTIFUTURE']
+  perp_candles tickers: ['KXALUMINUMPERP', 'KXBRENTFUTURE', 'KXCOPPERPERP', 'KXDIESELFUTURE', 'KXGOLDPERP', 'KXHHGASFUTURE', 'KXPALLADIUMPERP', 'KXPLATINUMPERP', 'KXRBOBFUTURE', 'KXSILVERPERP', 'KXWTIFUTURE']
+  snaps frames scanned: 199  first 2026-12-19/2336.json.gz  last 2026-12-24/0501.json.gz
+  frames whose `perps` holds a TTF perp: 0   stores holding TTF: none
+  KXTTF* (event, frame) cells: 278; median two-sided rungs per cell: 2; max 4; cells with >= 3 two-sided rungs: 72
+  events seen: {'K:KXTTFD-21DEC261659': 16, 'K:KXTTFD-22DEC261659': 15, 'K:KXTTFD-23DEC261659': 29, 'K:KXTTFD-24DEC261359': 18, 'K:KXTTFMON-31DEC261659': 181, 'K:KXTTFW-24DEC261359': 19}
+  PREMISE A (ledger cannot test any HH-TTF rule today): HOLDS
+
+B. HH perp 15Z->21Z log return on weekdays (bps), hourly candles in data/cache/perp_candles.json
+  weekdays with both closes: 22   mean +35.4   sd 171.4   max |y| 408
+  (a weekday here may include a thin or holiday session; 12-24 is a partial day and is excluded only if its closes are missing)
+
+C. COST WALL (bps)
+  full spreads: HH 3.1  TTF 8.4;  one HH leg round trip 27.1;  two-leg pair per gross notional 29.8 (= 59.5 of one leg)
+  depth at the touch (connector, 05:34Z): TTF ask 15,467.64 contracts x 0.7144 = $11050; TTF bid 44,601.42 x 0.7138 = $31836; TTF OI notional $17,402; 24 h notional $191,986
+  signal needs: E[y*sign(x) | |x| >= 1 sd] > wall.  With r = corr(x,y): E = r * sd_y * 1.5251  =>  r* = 27.1 / (171.4 x 1.5251) = 0.104
+  weekdays n such that a TRUE r = r* shows slope t >= 2: 370  (and half that power only at the median)
+    true r 0.100: weekdays for t >= 2 = 398
+    true r 0.200: weekdays for t >= 2 = 98
+    true r 0.300: weekdays for t >= 2 = 43
+    true r 0.104: weekdays for t >= 2 = 370
+
+D. CALENDAR (assumes the engine starts recording TTF by 2026-12-28 and its once-a-day candle backfill reaches the 2026-12-16 listing;
+   closures assumed: 12-25, 01-01, 01-18, 02-15; 12-24 counted as a day)
+  weekday #20: 2027-01-14
+  weekday #40: 2027-02-12
+  weekday #60: 2027-03-15
+  weekday #370: 2028-05-22
+
+E. SYNTHETIC power of the frozen pass rule (Gaussian x, y with sd_y = HH's measured sd, true corr r; 300 sims each; NOT data)
+  n= 40 weekdays  pass rate  r=0.00: 0.00  r=0.15: 0.07  r=0.30: 0.26  r=0.45: 0.56
+  n= 60 weekdays  pass rate  r=0.00: 0.01  r=0.15: 0.11  r=0.30: 0.41  r=0.45: 0.76
+  n= 90 weekdays  pass rate  r=0.00: 0.01  r=0.15: 0.14  r=0.30: 0.59  r=0.45: 0.94
+  (r = 0 row is the false-positive rate of the frozen rule; the r = 0.15 to 0.30 rows are what it can and cannot see)

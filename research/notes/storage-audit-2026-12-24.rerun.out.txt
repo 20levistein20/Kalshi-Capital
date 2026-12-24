@@ -1,0 +1,185 @@
+ledger frames 199  12-19 23:36:20 -> 12-24 05:01:21
+
+====================================================================================================
+PART A  STORAGE-305  EIA gas-storage print 2026-12-23 17:00Z (Wed 12:00 ET)
+====================================================================================================
+Frames in [-90,+180] min of the print (rule: PRE = newest frame ts <= print-15min; POST = frames in [+30,+60] min; frames in [-15,+30) excluded):
+  12-23 15:43:18   -76.7 min PRE?     K:KXNATGASD-26DEC2317    rungs<=4c  1  ladder median None  perp ref 3.255 open=True
+  12-23 16:14:50   -45.2 min PRE?     K:KXNATGASD-26DEC2317    rungs<=4c 24  ladder median 3.2071  perp ref 3.263 open=True
+  12-23 16:45:29   -14.5 min EXCLUDED K:KXNATGASD-26DEC2317    rungs<=4c 17  ladder median 3.1771  perp ref 3.242 open=True
+  12-23 17:16:10   +16.2 min EXCLUDED K:KXNATGASD-26DEC2317    rungs<=4c 25  ladder median 3.1706  perp ref 3.233 open=True
+  12-23 17:46:47   +46.8 min POST     K:KXNATGASD-26DEC2317    rungs<=4c 29  ladder median 3.1585  perp ref 3.222 open=True
+  12-23 18:17:25   +77.4 min late     K:KXNATGASD-26DEC2317    rungs<=4c 21  ladder median 3.1592  perp ref 3.224 open=True
+  12-23 18:48:11  +108.2 min late     K:KXNATGASD-26DEC2317    rungs<=4c  8  ladder median None  perp ref 3.211 open=True
+  12-23 19:18:03  +138.1 min late     K:KXNATGASD-26DEC2417    rungs<=4c  3  ladder median None  perp ref 3.236 open=True
+  12-23 19:49:27  +169.5 min late     K:KXNATGASD-26DEC2417    rungs<=4c  3  ladder median None  perp ref 3.239 open=True
+
+K2 input (decision stat of STORAGE-305): PRE 12-23 16:14:50 (-45.2 min)  POST 12-23 17:46:47 (+46.8 min)
+  d(ladder median) -0.0486   d(perp ref) -0.0410   ratio 1.19   (counts only if |d perp| >= 0.01: True)
+  DESCRIPTIVE decomposition: PRE->16:45 frame (before the print window)  ladder -0.0300  perp -0.0210   | 16:45 -> POST  ladder -0.0186  perp -0.0200  (ratio 0.93)
+  share of the PRE->POST move already done by the 16:45 frame (ts 12-23 16:45:29): ladder 62%  perp 51%
+  basis perp-ladder: PRE +0.0559  POST +0.0635  change +0.0076
+  DESCRIPTIVE ordinary windows, 1 frame (~31 min): pairs 101 (overlapping, so n_eff is smaller); slope thru origin all 0.83; |d perp|>=1c: n 34, slope 0.83, per-pair ratio median 0.83, p10 0.19, p90 1.13, share >= 1.19: 9%
+  DESCRIPTIVE ordinary windows, 3 frames (~92 min, the length of the PRE->POST window): pairs 87 (overlapping, so n_eff is smaller); slope thru origin all 0.91; |d perp|>=1c: n 44, slope 0.91, per-pair ratio median 0.80, p10 0.42, p90 1.24, share >= 1.19: 16%
+
+  WEATHER CONTROL (information with generatedAt <= frame time; target days UTC-date(POST)+1..+4): dR[PRE,POST] = +0.00 HDD over 8 city-days; NWS update used PRE/POST: {'nws_nyc': ('12-23 16:05:40', '12-23 17:18:33'), 'nws_chi': ('12-23 15:54:50', '12-23 16:58:28')}
+  (context: dR over the 6 h before PRE = +0.00 HDD; flag threshold |dR| > 2.0 HDD -> release is not flagged as weather-confounded)
+  NWS series last update 12-24 02:11:03 (covers the release: True)
+
+  K3 REPLAY (rule: first eligible frame >= 30 min after the print; buy the side implied by (perp move - ladder median move) on the rung nearest 0.5, at the ask, hold to close):
+   decision frame 12-23 17:46:47  signal (d perp - d ladder) +0.0076 -> buy YES on K:KXNATGASD-26DEC2317-T3.160  bid/ask 0.48/0.49  displayed size at that touch 500  price 0.49  taker fee/100 lots $1.75 (1.75c/contract)
+   OUTCOME (EXT connector, settlement in (3.170, 3.185]): rung 3.160 resolves YES -> net +0.4925 per contract after fee (ONE rung-fill; K3 needs >= 20)
+   OUTCOME context: ladder median at POST 3.1585, perp ref at POST 3.2220, settlement in (3.170, 3.185] -> settlement - ladder median in (+0.0115, +0.0265], settlement - perp in (-0.0520, -0.0370]
+   control (not the rule): buying YES on the same rung at the ask regardless of any signal nets the same +0.4925 -> the one trade says nothing about the lag hypothesis
+   ARITHMETIC (idea 305 formula, observed inputs at the POST frame): local dP/dK 0.090 per cent of strike (rung mids within +-1.5c of 3.160); cost = half-spread 0.005 + taker fee 0.0175 = 0.0225; break-even unpriced move u* = 0.25 c; observed u = (d perp - d ladder) = +0.76 c (STORAGE-305 threshold 0.41 c; ordinary-window median noise of the ladder median is 0.47 c, STORAGE-306 note) -> idea-formula net +0.0463 per contract if u were real, i.e. u is 1.6 x the noise sd
+  later frames (DESCRIPTIVE, outside the scored window): ladder median / perp ref
+    12-23 18:17:25 ladder median 3.1592 (21 rungs<=4c)  perp 3.224
+    12-23 18:48:11 ladder median None (8 rungs<=4c)  perp 3.211
+    12-23 19:18:03 ladder median 3.1685 (28 rungs<=4c)  perp 3.236
+    12-23 19:49:27 ladder median 3.175 (22 rungs<=4c)  perp 3.239
+    12-23 20:20:23 ladder median 3.1833 (18 rungs<=4c)  perp 3.246
+    12-23 20:50:59 ladder median 3.1863 (13 rungs<=4c)  perp 3.251
+    12-23 21:21:36 ladder median 3.1911 (9 rungs<=4c)  perp 3.253
+    12-23 21:52:19 ladder median None (4 rungs<=4c)  perp 3.242
+  K1 count (eligible PRE+POST frames): 1 of 8 releases (12-23).  Next scheduled: 2026-12-31 Thu 15:30Z (secondary sources only; EIA page not opened by P3 research).
+
+====================================================================================================
+PART B  STORAGE-306  NWS revision vs ladder re-centring (interim; the pre-registered decision is on 2027-01-31 with >= 120 blocks on >= 25 days)
+====================================================================================================
+frames used 187 (12-20 05:41:13 -> 12-24 05:01:21); NWS updates nyc 177 chi 174 (12-19 23:22:06 -> 12-24 02:11:03)
+6-h blocks with a formable dR and frames at all three ends: 14
+
+=== PROXY-L (KXNATGASW + KXNATGASMON ladder medians) - the pre-registered primary ===
+ valid blocks 11 on 3 UTC days
+ dR: sd 0.84 HDD, nonzero in 5 of 11 blocks, max |dR| 1.83
+  BEFORE (control)   beta = 58.9 bp/HDD  day-clustered boot90 [2.5, 114.5]   price sd 105.6 bp
+  AFTER (the claim)  beta = -70.9 bp/HDD  day-clustered boot90 [-106.3, -36.1]   price sd 106.7 bp
+   12-21 05:41 dR  +0.00  before   +17.8  after   +18.5 bp
+   12-21 11:41 dR  -1.83  before   +18.5  after  +205.6 bp
+   12-21 17:41 dR  +0.00  before  +205.6  after   -48.4 bp
+   12-21 23:41 dR  -0.37  before   -48.4  after   +45.9 bp
+   12-22 05:41 dR  +0.00  before   +45.9  after  +231.5 bp
+   12-22 11:41 dR  +1.25  before  +231.5  after  -109.3 bp
+   12-22 17:41 dR  +0.00  before  -109.3  after   -99.7 bp
+   12-22 23:41 dR  -1.42  before   -99.7  after   -10.8 bp
+   12-23 05:41 dR  +0.00  before   -10.8  after   +56.2 bp
+   12-23 11:41 dR  +0.91  before   +56.2  after   -49.5 bp
+   12-23 17:41 dR  +0.00  before   -49.5  after   +77.9 bp
+ DECISION: blocks 11 / 120 needed, days 3 / 25 needed -> INSUFFICIENT SAMPLE (not evaluable before 2027-01-31)
+ DESCRIPTIVE power: with dR sd 0.84 HDD and price sd 107 bp, the SE of beta over 120 blocks would be 11.6 bp/HDD (the idea assumed 9.2); over the 11 blocks here it is 38.4
+
+=== PROXY-P (HH perp ref, open at both ends) - secondary ===
+ valid blocks 11 on 3 UTC days
+ dR: sd 0.84 HDD, nonzero in 5 of 11 blocks, max |dR| 1.83
+  BEFORE (control)   beta = 59.5 bp/HDD  day-clustered boot90 [-3.8, 121.8]   price sd 105.0 bp
+  AFTER (the claim)  beta = -52.5 bp/HDD  day-clustered boot90 [-65.9, -39.8]   price sd 106.0 bp
+   12-21 05:41 dR  +0.00  before   -37.5  after   +28.1 bp
+   12-21 11:41 dR  -1.83  before   +28.1  after  +114.9 bp
+   12-21 17:41 dR  +0.00  before  +114.9  after   -52.6 bp
+   12-21 23:41 dR  -0.37  before   -52.6  after   +46.4 bp
+   12-22 05:41 dR  +0.00  before   +46.4  after  +253.1 bp
+   12-22 11:41 dR  +1.25  before  +253.1  after  -139.5 bp
+   12-22 17:41 dR  +0.00  before  -139.5  after  -107.4 bp
+   12-22 23:41 dR  -1.42  before  -107.4  after   -30.9 bp
+   12-23 05:41 dR  +0.00  before   -30.9  after   +37.1 bp
+   12-23 11:41 dR  +0.91  before   +37.1  after   -61.9 bp
+   12-23 17:41 dR  +0.00  before   -61.9  after   +77.3 bp
+ DECISION: blocks 11 / 120 needed, days 3 / 25 needed -> INSUFFICIENT SAMPLE (not evaluable before 2027-01-31)
+ DESCRIPTIVE power: with dR sd 0.84 HDD and price sd 106 bp, the SE of beta over 120 blocks would be 11.6 bp/HDD (the idea assumed 9.2); over the 11 blocks here it is 38.2
+
+DESCRIPTIVE NWS revision timing (all updates 12-20..12-24, both cities; change in HDD65 summed over the next 4 UTC days present in both consecutive updates):
+  UTC hour: updates / with nonzero revision / sum|dHDD| : 00:18/0/0.0  01:17/0/0.0  02:14/0/0.0  03:14/0/0.0  04:13/0/0.0  05:16/2/4.2  06:15/5/5.3  07:17/3/6.2  08:12/0/0.0  09:15/0/0.0  10:15/0/0.0  11:11/0/0.0  12:14/1/0.5  13:13/0/0.0  14:13/0/0.0  15:12/0/0.0  16:16/0/0.0  17:15/0/0.0  18:11/1/0.2  19:20/7/10.2  20:13/0/0.0  21:13/1/0.1  22:18/0/0.0  23:14/0/0.0
+  20 of 349 consecutive updates changed the 4-day HDD sum at all (6%)
+
+====================================================================================================
+PART C  STORAGE-307  Tuesday API print vs KXEIACRUDEW-26DEC23 (week ending 12-18; API 2026-12-22 21:30Z; EIA 2026-12-23 15:30Z; ladder closes 15:29Z)
+====================================================================================================
+Frames of KXEIACRUDEW-26DEC23 around the API print (recorder keeps only rungs with vol24 > 0; yes bid/ask):
+  12-22 19:50:03   -99.9 min vs API  T417 0.96/0.98 T418 0.89/0.90 T419 0.81/0.82 T420 0.71/0.73 T421 0.59/0.63 T422 0.45/0.51
+  12-22 20:20:46   -69.2 min vs API  T417 0.96/0.98 T418 0.89/0.90 T419 0.81/0.82 T420 0.71/0.73 T421 0.59/0.63 T422 0.45/0.51
+  12-22 20:51:37   -38.4 min vs API  T417 0.96/0.98 T418 0.89/0.90 T419 0.81/0.82 T420 0.71/0.73 T421 0.59/0.63 T422 0.45/0.51
+  12-22 21:22:18    -7.7 min vs API  T417 0.96/0.98 T418 0.89/0.90 T419 0.81/0.82 T420 0.71/0.73 T421 0.59/0.63 T422 0.46/0.51
+  12-22 21:52:58   +23.0 min vs API  T417 0.96/0.98 T418 0.77/0.98 T419 0.81/0.96 T420 0.47/0.85 T421 0.47/0.85 T422 0.46/0.76 T423 0.35/0.50
+  12-22 22:23:57   +54.0 min vs API  T417 0.96/0.98 T418 0.78/0.96 T419 0.82/0.93 T420 0.46/0.82 T421 0.47/0.75 T422 0.47/0.62 T423 0.35/0.65
+  12-22 22:54:32   +84.5 min vs API  T417 0.96/0.98 T418 0.79/0.96 T419 0.83/0.91 T420 0.48/0.79 T421 0.48/0.74 T422 0.48/0.62 T423 0.35/0.62 T424 0.09/0.29
+  12-22 23:25:07  +115.1 min vs API  T417 0.96/0.98 T418 0.94/0.96 T419 0.94/0.96 T420 0.47/0.94 T421 0.47/0.74 T422 0.47/0.62 T423 0.35/0.59 T424 0.08/0.52
+  12-22 23:55:43  +145.7 min vs API  T417 0.96/0.98 T418 0.93/0.95 T419 0.95/0.96 T420 0.52/0.92 T421 0.51/0.72 T422 0.48/0.68 T423 0.36/0.65 T424 0.08/0.40
+  12-23 00:26:17  +176.3 min vs API  T417 0.96/0.98 T418 0.94/0.95 T419 0.95/0.96 T420 0.63/0.87 T421 0.64/0.87 T422 0.50/0.85 T423 0.36/0.65 T424 0.06/0.32
+
+PRE-API read c0: newest frame in the protocol window 20:30-21:25Z = 12-22 21:22:18 (7.7 min before the 21:30Z print; ts <= decision time). Rungs recorded: [417, 418, 419, 420, 421, 422]
+  c0 [P: sd fixed 3.44, all rungs]: centre 422.024 sd 3.44 rms 0.020  (bid-fit 421.874, ask-fit 422.177)
+  c0 [ALT: sd free, all rungs]: centre 421.840 sd 3.03 rms 0.012  (bid-fit 421.703, ask-fit 421.982)
+  c0 [P2: sd fixed 3.44, common rungs T417-422]: centre 422.024 sd 3.44 rms 0.020  (bid-fit 421.874, ask-fit 422.177)
+
+QUALIFYING TEST (|A - d0| >= 3.0; A = API +2.484 EXT-unverified; d0 = c0 - last EIA level):
+  last level 422.481  c0 [P: sd fixed 3.44, all rungs                 ] d0 -0.457  A - d0 = 2.941 -> does NOT qualify
+  last level 422.481  c0 [ALT: sd free, all rungs                     ] d0 -0.641  A - d0 = 3.125 -> QUALIFIES
+  last level 422.481  c0 [P2: sd fixed 3.44, common rungs T417-422    ] d0 -0.457  A - d0 = 2.941 -> does NOT qualify
+  last level 422.500  c0 [P: sd fixed 3.44, all rungs                 ] d0 -0.476  A - d0 = 2.960 -> does NOT qualify
+  last level 422.500  c0 [ALT: sd free, all rungs                     ] d0 -0.660  A - d0 = 3.144 -> QUALIFIES
+  last level 422.500  c0 [P2: sd fixed 3.44, common rungs T417-422    ] d0 -0.476  A - d0 = 2.960 -> does NOT qualify
+  -> qualification flips between the two fits of the SAME six rungs (sd 3.44 vs sd free 3.03): the print is borderline (2.94 vs 3.13 against 3.0); the protocol text points to sd fixed at the earlier fit, i.e. NOT qualifying.
+
+POST-API and c2 reads.  pi = (c_k - c0) / (A - d0) on the SAME fit variant for c0 and c_k; bounds use bid-only and ask-only fits (quotes are wide, so mids carry little information).
+
+  +23 min                  12-22 21:52:58  quotes: T417 0.96/0.98 T418 0.77/0.98 T419 0.81/0.96 T420 0.47/0.85 T421 0.47/0.85 T422 0.46/0.76 T423 0.35/0.50
+      [P: sd fixed 3.44, all rungs                 ] c 422.419 d(c) +0.395  pi +0.13   median spread 0.21   bid-fit..ask-fit pi in [-0.32, +0.62]
+      [ALT: sd free, all rungs                     ] c 422.494 d(c) +0.654  pi +0.21   median spread 0.21   bid-fit..ask-fit pi in [-0.23, +0.69]
+      [P2: sd fixed 3.44, common rungs T417-422    ] c 422.443 d(c) +0.419  pi +0.14   median spread 0.26   bid-fit..ask-fit pi in [-0.35, +0.79]
+
+  +54 min                  12-22 22:23:57  quotes: T417 0.96/0.98 T418 0.78/0.96 T419 0.82/0.93 T420 0.46/0.82 T421 0.47/0.75 T422 0.47/0.62 T423 0.35/0.65
+      [P: sd fixed 3.44, all rungs                 ] c 422.288 d(c) +0.264  pi +0.09   median spread 0.18   bid-fit..ask-fit pi in [-0.31, +0.54]
+      [ALT: sd free, all rungs                     ] c 422.496 d(c) +0.656  pi +0.21   median spread 0.18   bid-fit..ask-fit pi in [-0.19, +0.67]
+      [P2: sd fixed 3.44, common rungs T417-422    ] c 422.076 d(c) +0.052  pi +0.02   median spread 0.16   bid-fit..ask-fit pi in [-0.34, +0.43]
+
+  +84 min [c1 window]      12-22 22:54:32  quotes: T417 0.96/0.98 T418 0.79/0.96 T419 0.83/0.91 T420 0.48/0.79 T421 0.48/0.74 T422 0.48/0.62 T423 0.35/0.62 T424 0.09/0.29
+      [P: sd fixed 3.44, all rungs                 ] c 422.082 d(c) +0.058  pi +0.02   median spread 0.18   bid-fit..ask-fit pi in [-0.32, +0.38]
+      [ALT: sd free, all rungs                     ] c 422.060 d(c) +0.220  pi +0.07   median spread 0.18   bid-fit..ask-fit pi in [-0.25, +0.40]
+      [P2: sd fixed 3.44, common rungs T417-422    ] c 422.076 d(c) +0.052  pi +0.02   median spread 0.15   bid-fit..ask-fit pi in [-0.30, +0.38]
+
+  +115 min [c1 window]     12-22 23:25:07  quotes: T417 0.96/0.98 T418 0.94/0.96 T419 0.94/0.96 T420 0.47/0.94 T421 0.47/0.74 T422 0.47/0.62 T423 0.35/0.59 T424 0.08/0.52
+      [P: sd fixed 3.44, all rungs                 ] c 422.447 d(c) +0.423  pi +0.14   median spread 0.20   bid-fit..ask-fit pi in [-0.24, +0.60]
+      [ALT: sd free, all rungs                     ] c 422.368 d(c) +0.528  pi +0.17   median spread 0.20   bid-fit..ask-fit pi in [-0.18, +0.58]
+      [P2: sd fixed 3.44, common rungs T417-422    ] c 422.421 d(c) +0.397  pi +0.13   median spread 0.09   bid-fit..ask-fit pi in [-0.20, +0.53]
+
+  Wed 14:12Z [c2 window]   12-23 14:12:32  quotes: T417 0.97/0.98 T418 0.76/0.98 T419 0.80/0.99 T420 0.76/0.96 T421 0.68/0.90 T422 0.42/0.89 T423 0.45/0.74 T424 0.25/0.56 T425 0.02/0.60 T426 0.01/0.61 T428 0.01/0.27
+      [P: sd fixed 3.44, all rungs                 ] c 423.576 d(c) +1.552  pi +0.53   median spread 0.26   bid-fit..ask-fit pi in [-0.09, +1.28]
+      [ALT: sd free, all rungs                     ] c 423.614 d(c) +1.774  pi +0.57   median spread 0.26   bid-fit..ask-fit pi in [-0.03, +1.30]
+      [P2: sd fixed 3.44, common rungs T417-422    ] c 423.459 d(c) +1.435  pi +0.49   median spread 0.21   bid-fit..ask-fit pi in [-0.04, +1.33]
+
+  Wed 14:42Z [c2 window]   12-23 14:42:42  quotes: T417 0.97/0.98 T418 0.77/0.99 T419 0.81/0.99 T420 0.65/0.99 T421 0.68/0.90 T422 0.04/0.90 T423 0.04/0.74 T424 None/0.72 T425 None/0.83 T426 None/0.85 T428 None/0.28
+      [P: sd fixed 3.44, all rungs                 ] c 422.590 d(c) +0.566  pi +0.19   median spread 0.22   bid-fit..ask-fit pi in [-0.46, +1.75]
+      [ALT: sd free, all rungs                     ] c 422.262 d(c) +0.422  pi +0.14   median spread 0.22   bid-fit..ask-fit pi in [-0.38, +1.65]
+      [P2: sd fixed 3.44, common rungs T417-422    ] c 422.768 d(c) +0.744  pi +0.25   median spread 0.22   bid-fit..ask-fit pi in [-0.36, +1.42]
+
+Pre-registered reading of the thresholds (primary variant P, c1 = the two frames in 60-120 min, c2 = the 14:12Z frame (earliest in the window; the 14:42Z frame has YES bids of 0.04 on T422/T423 = the pre-print withdrawal)):  K1 priced-already needs pi1 >= 0.35 ; K2 promotion needs pi1 <= 0.15 AND pi2 <= 0.35 on 3 of the first 4 QUALIFYING prints.
+  This print is borderline-qualifying (2.94 under P, 3.13 under ALT).  n qualifying prints so far: 0 (P) or 1 (ALT).  K0 (unmeasurable) is NOT triggered for print 1: both a pre-API and post-API read exist in the ledger.
+
+Liquidity (descriptive): the ladder did not stay frozen, it was pulled.
+  pre-API 12-22 21:22:18: two-sided rungs 6, median spread 0.02 max 0.05   |   +23 min 12-22 21:52:58: two-sided rungs 7, median spread 0.21 max 0.38
+    T417  mid 0.970 -> 0.970   bid 0.96 -> 0.96   ask 0.98 -> 0.98   (yes bid size 2 -> 2, ask size 4002 -> 2)
+    T418  mid 0.895 -> 0.875   bid 0.89 -> 0.77   ask 0.90 -> 0.98   (yes bid size 822 -> 1, ask size 3849 -> 1630)
+    T419  mid 0.815 -> 0.885   bid 0.81 -> 0.81   ask 0.82 -> 0.96   (yes bid size 898 -> 1, ask size 2110 -> 2)
+    T420  mid 0.720 -> 0.660   bid 0.71 -> 0.47   ask 0.73 -> 0.85   (yes bid size 400 -> 14, ask size 746 -> 2)
+    T421  mid 0.610 -> 0.660   bid 0.59 -> 0.47   ask 0.63 -> 0.85   (yes bid size 1376 -> 9, ask size 2103 -> 3)
+    T422  mid 0.485 -> 0.610   bid 0.46 -> 0.46   ask 0.51 -> 0.76   (yes bid size 5 -> 5, ask size 1960 -> 2)
+
+PAPER RULE check (applies only after K2 passes; shown to see whether it was tradable): c_f = last level + 0.5*A = 423.723, model sd 3.83; need P_model - price - fee >= 0.05, rung spread <= 0.02, displayed size >= 200
+  +84 min [c1 window] 12-22 22:54:32: rules-eligible rungs 0 -> NO TRADE.  Top-3 by model net (ignoring the spread/size gate; OUTCOME column uses the EIA print 423.309, one print, post-hoc):
+      T424 YES at 0.29 (spread 0.20, size 74.0): model net +0.167   realised net -0.304
+      T422 YES at 0.62 (spread 0.14, size 2.0): model net +0.037   realised net +0.363
+      T420 YES at 0.79 (spread 0.31, size 25.0): model net +0.033   realised net +0.198
+  +115 min [c1 window] 12-22 23:25:07: rules-eligible rungs 0 -> NO TRADE.  Top-3 by model net (ignoring the spread/size gate; OUTCOME column uses the EIA print 423.309, one print, post-hoc):
+      T419 NO at 0.06 (spread 0.02, size 201.0): model net +0.045   realised net -0.064
+      T422 YES at 0.62 (spread 0.15, size 2.0): model net +0.037   realised net +0.363
+      T421 YES at 0.74 (spread 0.27, size 2.0): model net +0.008   realised net +0.246
+
+OUTCOME (EXT): EIA first-print level 423.309 (change +0.828 vs 422.481); API +2.484 => realised EIA/API 0.33 (history slope 0.71 full-year, 0.49 holdout).
+  ladder centres vs outcome (variant P): c0 422.024 (outcome +1.285 above) ; c1(+84) 422.082 ; c1(+115) 422.447 ; c2(14:12) 423.576
+
+====================================================================================================
+SUMMARY (numbers computed above; verdict wording is the researcher's)
+====================================================================================================
+STORAGE-305: independent releases scored 1 of 8 (needs >= 6 for K2/K1; promotion needs 16). K2 statistic = 1.19 (pre-declared kill line >= 0.90; promotion line <= 0.70) on n = 1; ordinary ~92-min windows give pooled slope 0.91 and 16% of |d perp|>=1c windows reach >= 1.19, so one release cannot discriminate. Print was in line (-101 vs 100-102 expected, EXT) so no storage surprise to price. Weather control dR = +0.00 HDD (not flagged). VERDICT: INSUFFICIENT SAMPLE; the single datum is on the no-lag side and gives no support.
+STORAGE-306: valid PROXY-L blocks 11 on 3 UTC days (needs 120 on 25). Interim betas rest on 3 UTC days and are not read (signs recorded only: BEFORE +, AFTER - on both proxies). 12-23 release weather control clean (no NWS revision between PRE and POST; next lump 19Z). VERDICT: INSUFFICIENT SAMPLE.
+STORAGE-307: print 1 is borderline (A - d0 = 2.94 sd-fixed / 3.13 sd-free vs 3.0): 0 or 1 qualifying prints (needs 3). pi1 point estimates 0.02-0.14 (mid-fits), bid/ask-fit bounds about [-0.3, +0.4..0.6]; pi2 = 0.53 (14:12Z) or 0.19 (14:42Z, withdrawn quotes). Ladder pulled liquidity after the API (spread 0.02 -> 0.21), paper rule had 0 eligible rungs. VERDICT: INSUFFICIENT SAMPLE (bid-fit vs ask-fit centres differ by about +-1 Mbbl at +84/+115 min against the 0.03 Mbbl reading noise the protocol assumed).

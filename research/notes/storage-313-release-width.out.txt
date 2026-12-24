@@ -1,0 +1,61 @@
+ledger frames 199  12-19 23:36:20 -> 12-24 05:01:21
+
+PART 1  ladder width around the 2026-12-23 17:00Z release (event KXNATGASD-26DEC2317, close 22:00Z)
+  12-23 16:14:50   -45.2 min  rungs<=4c used 36  mu 3.2077  sd 0.0623  rms 0.0100  T 5.75 h  V 0.757
+  12-23 16:45:29   -14.5 min  rungs<=4c used 40  mu 3.1795  sd 0.0574  rms 0.0107  T 5.24 h  V 0.738
+  12-23 17:16:10   +16.2 min  rungs<=4c used 37  mu 3.1717  sd 0.0497  rms 0.0090  T 4.73 h  V 0.674
+  12-23 17:46:47   +46.8 min  rungs<=4c used 41  mu 3.1579  sd 0.0471  rms 0.0149  T 4.22 h  V 0.680
+  12-23 18:17:25   +77.4 min  rungs<=4c used 37  mu 3.1574  sd 0.0411  rms 0.0139  T 3.71 h  V 0.633
+  PRE = 12-23 16:14:50 (45.2 min before the print), V_pre 0.757, sd_pre 0.0623, mu_pre 3.2077
+
+  CONTROLS: other KXNATGASD events, frame nearest the same UTC clock time as PRE (within 20 min)
+  12-21 16:08:38  K:KXNATGASD-26DEC2117    rungs 35  mu 3.1275  sd 0.0568  rms 0.0118  T 5.86 h  V 0.702
+  12-22 16:14:55  K:KXNATGASD-26DEC2217    rungs 41  mu 3.1985  sd 0.0673  rms 0.0088  T 5.75 h  V 0.821
+
+PART 2  HH perp release-hour excess move (hourly candles, data/cache/perp_candles.json)
+  candles 511  2026-11-24 01:00:00+00:00 -> 2026-12-24 00:00:00+00:00
+   2026-12-03 Thu 15:30Z             candle 15:00Z  ret +1.364%  range 2.172%  base rms (same hour, 15 other days) 0.949%  excess r^2-base^2 +0.9592 %^2  vol 42079
+   2026-12-10 Thu 15:30Z             candle 15:00Z  ret +1.704%  range 1.894%  base rms (same hour, 15 other days) 0.949%  excess r^2-base^2 +2.0024 %^2  vol 325893
+   2026-12-17 Thu 15:30Z             candle 15:00Z  ret -1.319%  range 2.161%  base rms (same hour, 15 other days) 0.949%  excess r^2-base^2 +0.8402 %^2  vol 350597
+   2026-12-23 Wed 17:00Z             candle 17:00Z  ret -0.248%  range 1.114%  base rms (same hour, 15 other days) 0.633%  excess r^2-base^2 -0.3392 %^2  vol 500261
+   --- with the unverified Wed 11-25 17:00Z release:
+   2026-11-25 Wed 17:00Z UNVERIFIED  candle 17:00Z  ret -0.135%  range 1.373%  base rms (same hour, 15 other days) 0.633%  excess r^2-base^2 -0.3823 %^2  vol 76949
+  e (4 verified releases) = 0.930%   e (5 incl. 11-25) = 0.785%   (mean excess variance +0.86565 and +0.61607 in %^2 x1e-4 units: 0.87, 0.62)
+
+PART 3  two-wing strangle priced at the PRE frame (asks at that frame; model: same mu, sd multiplied by rho)
+  upper rung T3.240 YES ask 0.33 (bid 0.29)  fee 0.0155 | lower rung T3.115 NO price 0.08 (YES bid 0.92)  fee 0.0052
+  total cost of the pair, fee included: 0.4307 $ per contract pair (spread already paid by buying at the ask)
+  model rho    P(YES wins)+P(NO wins)    net per pair ($)
+   1.00        0.3704                  -0.0603
+   1.05        0.3888                  -0.0419
+   1.10        0.4066                  -0.0241
+   1.15        0.4238                  -0.0069
+   1.20        0.4402                  +0.0095
+   1.30        0.4710                  +0.0403
+   1.40        0.4993                  +0.0686
+   1.50        0.5252                  +0.0945
+  rho_need (net = 0) = 1.171
+  e4*mu = $0.0298, e5*mu = $0.0252 against ladder sd_pre $0.0623  ->  rho_hat (4 releases) 1.109, rho_hat (5) 1.079
+
+PART 4  declared rules
+  [4 verified releases] rho_hat 1.109 | P1 ECON: rho_need 1.171 vs rho_hat -> FAIL | V_pre/mean V(controls, n=2) = 0.994, threshold 1.054 -> P2 WIDTH: ladder did NOT widen
+     declared verdict: NULL
+  [5 incl. unverified 11-25] rho_hat 1.079 | P1 ECON: rho_need 1.171 vs rho_hat -> FAIL | V_pre/mean V(controls, n=2) = 0.994, threshold 1.039 -> P2 WIDTH: ladder did NOT widen
+     declared verdict: NULL
+  independent releases behind the ledger leg: 1 (n = 1: no verdict is a finding); behind the candle leg: 4 (5 with the unverified one)
+
+PART 5  OUTCOME for the one worked strangle (event close 22:00Z 12-23): final recorded frames of the event, last-trade of the two rungs
+   12-23 21:21:36 K:KXNATGASD-26DEC2317-T3.115 yes bid/ask 0.99/None last 0.99
+   12-23 21:21:36 K:KXNATGASD-26DEC2317-T3.240 yes bid/ask None/0.03 last 0.09
+   12-23 21:52:19 K:KXNATGASD-26DEC2317-T3.115 yes bid/ask 0.99/None last 0.99
+   12-23 21:52:19 K:KXNATGASD-26DEC2317-T3.240 yes bid/ask None/0.03 last 0.09
+
+PART 6  POST-HOC descriptive, added after the declared parts printed (they are what the forward test is built from, not evidence)
+  6a. why the declared strangle is not a wing: rungs with spread <= 4c end at T3.240 above and T3.045 below; mu_pre 3.2077, sd_pre 0.0623 -> the upper rung sits 0.52 sd above mu, the lower 1.49 sd below
+  6b. wings at the rungs nearest +-1.5 sd with ANY two-sided quote: upper T3.240 (0.52 sd, YES ask 0.33, bid 0.29), lower T3.115 (1.49 sd, YES bid 0.92, ask 0.94); pair cost incl. fee 0.4307; rho_need 1.171
+      spreads on those wings: upper 0.04, lower 0.02; net per pair at rho 1.10 / 1.20 / 1.30 : -0.0241 +0.0095 +0.0403
+  6c. Thursday-15:30Z releases only (3 candles, each holds only the half hour AFTER the print): e 1.126%  rho_hat 1.156  (declared-rule cell of 4 gave 1.109; Wed 17:00Z cells had NEGATIVE excess, n = 1 verified + 1 unverified)
+      ratio of the largest to the mean of the three excess variances: 1.58 (one candle, 12-10, carries 53% of the total)
+  6d. e needed for net 0 with the declared wings: 1.182% (rho_need 1.171); with the 6b wings: 1.182%
+  6e. lower wing alone: NO on T3.115 at 0.08 + fee 0.0052 = 0.0852; P(win) at rho 1.00/1.10/1.16/1.20 = 0.0681 0.0878 0.0995 0.1072; rho_need 1.087; net per contract at rho 1.00/1.10/1.16 = -0.0171 +0.0026 +0.0143
+      the upper wing (+1.5 sd = 3.301) is NOT in the ledger frame: the recorder keeps only vol24 > 0 rungs and the highest rung with any quote at PRE is T3.240 (0.52 sd). A strangle cannot be priced from the ledger today; this is an Engineering/recorder gap, stated in STORAGE-313.
