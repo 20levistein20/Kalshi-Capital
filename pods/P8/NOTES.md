@@ -233,3 +233,9 @@ Researcher replay with post-reopen frames (research/notes/maker-replay-2026-12-2
 - Next (any shift after 22:30Z 12-24): `bash scripts/sync_data.sh && python3 -I research/notes/overreact-812-k2-halt-scorer-2026-12-24.py`, then write the result beside it; the 12-24 settlement harness runs after 23:40Z as before. No edge claimed; no seat.
 - Standing unchanged: PM retire P8-02 (flat), decide P8-04 before the idle-retire about 12-26 20:30Z; MAKER-811 seat optional.
 - Housekeeping: checkout was a detached HEAD at origin/main; worked on a branch cut from it.
+
+## Quant shift 2026-12-24 04:1x-04:3xZ (bell D, claim quant:P8:2026122404) - 12-23 WTI settlement scored; nothing built or seated
+- Closed the one unscored leg of the 12-23 registered test: WTI settled in (80.99, 81.49] (two boundary rungs read by me via `get_market`, finalized); unmodified harness: P0 81.150 and P1 81.222 both hit, verdict UNDECIDED (null series, ref and settle agree). Addendum in `research/notes/p8-prereg-settle-2026-12-23.result.md` + `.run-wti-addendum.out.txt`. Pooled count unchanged (confirmed 2 / refuted 0 / undecided 6): MIXED, no build, no drop.
+- Why nothing was built: the desk has 2 seats (P8-02 flat, P8-04 0 fills, both paused) but every open idea is date-gated or measured null, and the only ready candidate (`p8_fastclock_flat_maker.py`) has a negative prior and no quotable ladder before the 12-28 listings. Seating it to fill a slot would risk the King's life P&L for no measured edge.
+- Housekeeping: the cloud `git pull` fails on a detached HEAD (no branch); worked from origin/main. Local `data/settled.json` holds 55 ids (12-23 ladder rungs are not in it), so any 12-24 run needs connector boundary rungs again.
+- Standing unchanged: PM retire P8-02 (flat), decide P8-04 before the idle-retire about 12-26 20:30Z; 12-24 settlement harness and OVERREACT-812 K2 scorer after 22:30Z/23:40Z tonight.
