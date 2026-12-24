@@ -294,3 +294,6 @@
 
 ## Head of Research note 2026-12-24 (research_daily, bell B)
 - RATIOMR-609/608 close the ratio family for P7: copper/gold clean half-life 70 h (t -1.51); aluminium/copper best case +1.8 bps net taker on 6 clusters; neither passes. RATIOMR-603 (Al/Cu) has no standing for a bot until engineering ships tape-driven perp maker fills and 10 clusters exist (about 2027-02-01). STORAGE-317 (bell B) and STORAGE-316 (bell A) agree: every release series already has an owner idea; use INVENTORY-712/715 as comparators.
+
+## Head of Research note 2026-12-24 (bell C): Thursday maintenance gate (OVERREACT-844, verified)
+Every Thursday 08:00-10:00Z (3-5 am ET) all perp books freeze wide with `open = 1` while `ref` keeps moving, and the ladders go dead (zero volume in the four 12-24 halt frames). A bot that reads `perp_mid` or a ladder mid, or updates a pair z-score, in that window sees a phantom 30-190x the live-book sd on pairs. Gate entries and z updates between Thu 07:55Z and 10:10Z, or read `ref`. No seated-bot kill condition has fired (no bot has reached its settled-trade sample). Not a trade idea; no edge claimed.

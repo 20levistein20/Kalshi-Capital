@@ -1,0 +1,156 @@
+====================================================================================================
+Q1/Q2  tape rows (2-min) inside the halt window 12-24 08:01Z-09:59Z; row = [ts, bid, ask, last, ref]
+perp                 rows  frozen(bid,ask)  ref_changes  spread_bp(frozen)  spread_bp(open median 12-23 12-24 outside halt)  mid-ref@end(bp)  ref_range_bp
+KXALUMINUMPERP         62  1 book(s)        58           1581.7              6.4              819.5          97.2   max|mid-ref|  904.6
+KXBRENTFUTURE          62  1 book(s)        58            181.3              4.5              -71.9          53.2   max|mid-ref|  102.1
+KXCOPPERPERP           62  2 book(s)        57            205.5              2.6              107.1          29.0   max|mid-ref|  117.2
+KXDIESELFUTURE         62  1 book(s)        60             75.9              4.6               48.5          56.0   max|mid-ref|   53.7
+KXGOLDPERP             62  2 book(s)        61              6.8              0.8               12.2          30.1   max|mid-ref|   21.0
+KXHHGASFUTURE          62  1 book(s)        51            254.4              6.2               83.9         136.7   max|mid-ref|  167.6
+KXPALLADIUMPERP        62  1 book(s)        57            246.1              4.3               36.6          80.6   max|mid-ref|   82.5
+KXPLATINUMPERP         62  1 book(s)        58           2398.7              2.9             1356.3          69.6   max|mid-ref| 1376.7
+KXRBOBFUTURE           62  2 book(s)        60            604.7              5.7              350.5          54.1   max|mid-ref|  350.5
+KXSILVERPERP           62  2 book(s)        58             71.2              1.9              -18.2          45.3   max|mid-ref|   49.0
+KXWTIFUTURE            62  1 book(s)        54             69.1              2.5               52.1          47.0   max|mid-ref|   62.1
+
+Snapshot flags (data/snaps, 30-min frames): perp 'open' during 08:05-09:36Z 12-24 vs controls
+  12-24 (Thu HALT)  11/11 sp 205.5  11/11 sp 205.5  11/11 sp 205.5  11/11 sp 205.5  11/11 sp   4.0  11/11 sp   4.3
+  12-23 (control )  11/11 sp   3.6  11/11 sp   3.6  11/11 sp   3.1  11/11 sp   2.4  11/11 sp   4.4  11/11 sp   3.1
+  12-22 (control )  11/11 sp   3.7  11/11 sp   3.1  11/11 sp   4.4  11/11 sp   3.6  11/11 sp   3.6  11/11 sp   3.1
+  12-21 (control )  11/11 sp   2.5  11/11 sp   5.4  11/11 sp   4.5  11/11 sp   3.7  11/11 sp   3.3  11/11 sp   3.7
+
+====================================================================================================
+Q3  taker harvest of the stale book: enter at the frozen quote, exit at the first reopened quote; net of 2 x 12 bp
+perp                 best long net bp   best short net bp   (ref vs frozen at the best tick)
+KXALUMINUMPERP          -1449.1              -80.9      first reopened row 12-24 10:01:28 bid/ask 2.6325/2.6349
+KXBRENTFUTURE             -52.2             -187.4      first reopened row 12-24 10:01:28 bid/ask 0.8825/0.8833
+KXCOPPERPERP             -232.6              -25.6      first reopened row 12-24 10:01:28 bid/ask 5.5159/5.5197
+KXDIESELFUTURE           -106.9              -22.5      first reopened row 12-24 10:01:28 bid/ask 3.2776/3.2795
+KXGOLDPERP                -33.8              -21.5      first reopened row 12-24 10:01:28 bid/ask 3.6565/3.6567
+KXHHGASFUTURE            -278.3              -33.5      first reopened row 12-24 10:01:28 bid/ask 0.3143/0.3147
+KXPALLADIUMPERP          -184.7             -117.0      first reopened row 12-24 10:01:28 bid/ask 0.9429/0.9437
+KXPLATINUMPERP          -2170.3              -21.1      first reopened row 12-24 10:01:28 bid/ask 1.3901/1.3905
+KXRBOBFUTURE             -644.6                7.3      first reopened row 12-24 10:01:28 bid/ask 2.4499/2.451
+KXSILVERPERP              -39.7              -85.8      first reopened row 12-24 10:01:28 bid/ask 4.2619/4.2645
+KXWTIFUTURE              -106.4              -11.6      first reopened row 12-24 10:01:28 bid/ask 0.8069/0.807
+
+Q3b ex-ante version: short at the frozen bid only when bid - ref >= 24 bp, long at the frozen ask only when ref - ask >= 24 bp;
+    exit at the first reopened quote; net of 24 bp.  (trigger rows / mean net bp)
+KXALUMINUMPERP       short   3 rows /    -80.9      long   0 rows
+KXBRENTFUTURE        short   0 rows                 long   0 rows
+KXCOPPERPERP         short   0 rows                 long   0 rows
+KXDIESELFUTURE       short   0 rows                 long   0 rows
+KXGOLDPERP           short   0 rows                 long   0 rows
+KXHHGASFUTURE        short  11 rows /    -33.5      long   0 rows
+KXPALLADIUMPERP      short   0 rows                 long   0 rows
+KXPLATINUMPERP       short   0 rows                 long   0 rows
+KXRBOBFUTURE         short   0 rows                 long   0 rows
+KXSILVERPERP         short   0 rows                 long   0 rows
+KXWTIFUTURE          short   3 rows /    -11.6      long   0 rows
+
+====================================================================================================
+Q2b  ladder probability error a perp-MID reader would carry in the halt (model-free: ladder ATM slope x phantom)
+frame 12-24 09:06:51 (mid-halt)
+underlying perp           event                          n  centre   ref/cs   mid/cs  phantom(mid-ref)  slope(prob/unit)  prob error (c)
+GOLD       KXGOLDPERP     (no usable ladder in this frame)
+SILVER     KXSILVERPERP   (no usable ladder in this frame)
+COPPER     KXCOPPERPERP   (no usable ladder in this frame)
+BRENT      KXBRENTFUTURE  (no usable ladder in this frame)
+WTI        KXWTIFUTURE    (no usable ladder in this frame)
+NATGAS     KXHHGASFUTURE  (no usable ladder in this frame)
+
+====================================================================================================
+Q4  ladder health in the halt (all commodity daily/weekly ladders tied to a perp: GOLD/SILVER/COPPER D+W, BRENT D+W, WTI, NATGAS D+W)
+    rungs with >= 1h to close; 'two-sided' = bid and ask both present; usable = two-sided, spread <= 8c, mid in (0.04, 0.96)
+day    frame  rungs two-sided med_spread(c) share<=4c usable | vol traded since previous frame (contracts) / rungs that traded / rungs compared
+12-24 07:34       158   116        2.0     0.95    87 |      nan /   0 /   0
+12-24 08:05 HALT  158   106       11.5     0.11    24 |     1436 /  26 / 158
+12-24 08:36 HALT  156    78       25.0     0.01     9 |        0 /   0 / 156
+12-24 09:06 HALT  156    76       25.0     0.01     7 |        0 /   0 / 156
+12-24 09:36 HALT  154    75       60.0     0.01     3 |        0 /   0 / 154
+12-24 10:07       160   113        2.0     0.89    87 |     2168 /  26 / 154
+12-24 10:37       161   115        2.0     0.92    90 |     5021 /  27 / 159
+12-23 07:34       146   133        2.0     0.97   107 |      nan /   0 /   0
+12-23 08:05       146   131        2.0     0.91   107 |     1196 /  25 / 146
+12-23 08:36       146   131        2.0     0.90   105 |      832 /  20 / 146
+12-23 09:06       146   128        1.0     0.91   107 |     2676 /  34 / 145
+12-23 09:36       150   126        2.0     0.90   108 |     3593 /  28 / 145
+12-23 10:07       155   131        2.0     0.96   111 |     5227 /  29 / 150
+12-23 10:37       158   135        2.0     0.93   116 |     2183 /  18 / 153
+12-22 07:34       155   126        2.0     0.98   102 |      nan /   0 /   0
+12-22 08:05       159   130        2.0     0.95   104 |     1703 /  26 / 155
+12-22 08:36       161   127        2.0     0.94   107 |     1697 /  24 / 159
+12-22 09:06       170   135        2.0     0.96   113 |     3589 /  36 / 161
+12-22 09:36       172   136        2.0     0.94   113 |     3134 /  39 / 170
+12-22 10:07       173   137        2.0     0.94   114 |     2124 /  24 / 172
+12-22 10:37       184   150        2.0     0.93   126 |     1303 /  25 / 173
+12-21 07:34       164   140        2.0     0.93   119 |      nan /   0 /   0
+12-21 08:05       167   146        2.0     0.94   121 |      476 /  21 / 163
+12-21 08:36       167   143        2.0     0.90   120 |     2384 /  24 / 167
+12-21 09:06       168   141        2.0     0.91   118 |     2278 /  28 / 162
+12-21 09:36       171   144        2.0     0.92   121 |     1405 /  23 / 168
+12-21 10:07       170   142        2.0     0.94   121 |      906 /  18 / 169
+12-21 10:37       176   144        2.0     0.90   124 |     2954 /  24 / 170
+traded volume per 30-min interval: halt (3 intervals) [0.0, 0.0, 0.0]; controls (9 intervals) min 832, median 2384, max 3593
+
+Q6  first frames after the 10:00Z reopen: ladder centre minus ref/cs (bp of ref), earliest-closing event, 12-24 vs 12-23 same clock
+underlying   12-24 10:07  10:37  11:08  11:39  | 12-23 10:07  10:37  11:08  11:39
+GOLD            1.6    -4.6     0.6     1.0  |      0.6    -1.1     2.7     3.8
+SILVER         -2.7    -8.3    -0.1    -3.9  |     -8.5    -6.5     4.2     0.1
+COPPER         -9.7   -10.5   -13.8   -10.0  |    -19.6   -17.6   -10.9   -19.3
+BRENT         -66.5   -44.2   -51.2   -60.0  |    -70.6   -58.8   -62.9   -65.6
+WTI            -0.7    22.6    16.0     8.1  |     -1.3    10.6    -1.6     8.1
+NATGAS       -184.2  -189.0  -179.1  -176.9  |   -283.5  -277.5  -290.4  -232.4
+
+Q7  phantom of the PAIR series a mid-based spread/ratio bot reads in the halt: ln(midA/midB) - ln(refA/refB), bp, vs the same quantity
+    on the live book (all other tape rows, 12-23 11:47Z .. 12-24 11:47Z excluding the halt and the 22:00-23:00Z energy break)
+pair                                 live sd(bp)  halt mean  halt max|.|   halt max|.|/live sd
+BRENTFUTUR/WTIFUTURE           3.8     -112.8      124.3        33.0   (rows live 609, halt 61)
+RBOBFUTURE/WTIFUTURE           1.5      272.5      285.2       192.5   (rows live 609, halt 61)
+DIESELFUTU/WTIFUTURE           2.1      -13.5       43.1        20.3   (rows live 609, halt 61)
+GOLDPERP  /SILVERPERP          1.9       42.7       60.7        31.8   (rows live 609, halt 61)
+COPPERPERP/GOLDPERP            2.7       92.1      113.2        41.8   (rows live 609, halt 61)
+PLATINUMPE/PALLADIUMP          7.7     1220.3     1242.3       161.9   (rows live 609, halt 61)
+COPPERPERP/ALUMINUMPE          5.7     -708.1      763.0       134.3   (rows live 609, halt 61)
+
+====================================================================================================
+Q5  platinum/palladium m = ln(Pt/Pd) from the 08:00Z to the 11:00Z tape row, last-trade vs ref vs frozen mid
+  m(last) =   +19.0 bp   (08:00 row 12-24 07:59:32, 11:00 row 12-24 11:00:29)
+  m(ref) =   +10.6 bp   (08:00 row 12-24 07:59:32, 11:00 row 12-24 11:00:29)
+  m(mid) =   +17.0 bp   (tape bid/ask mid)
+  platinum last 08:00 1.396 -> 11:00 1.3926;  palladium last 0.947 -> 0.9429
+  platinum ref  08:00 1.3968 -> 11:00 1.3934;  palladium ref  0.946 -> 0.9427
+
+Hourly candles: Thursday hole check (file ts labels; a halt Thursday lacks the 09:00 and/or 10:00 label; 12-24 is after the file's end)
+  KXWTIFUTURE      missing ts-hours  11-26:[9, 10]  12-03:[9, 10]  12-10:[10]  12-17:[10]
+  KXGOLDPERP       missing ts-hours  11-26:[9, 10]  12-03:[10]  12-10:[10]  12-17:[10]
+  KXCOPPERPERP     missing ts-hours  11-26:[9, 10]  12-03:[9, 10]  12-10:[9, 10]  12-17:[9, 10]
+  KXPLATINUMPERP   missing ts-hours  11-26:[9, 10]  12-03:[9, 10]  12-10:[9, 10]  12-17:[9, 10]
+
+====================================================================================================
+Q8  riskless strike-monotonicity locks in the halt frames (K1 < K2, same event, 'above' ladders: buy YES(K1) at ask + buy NO(K2) at 1-bid costs ask1+1-bid2 < 1 iff bid2 > ask1)
+    paper taker fee = ceil_cent(0.07*C*P*(1-P)) per leg; counts are frame x pair (C = 10, fee on each leg)
+12-24 08:05 HALT locks (gross>0):   0  best net per contract at C=10: -
+12-24 08:36 HALT locks (gross>0):   0  best net per contract at C=10: -
+12-24 09:06 HALT locks (gross>0):   0  best net per contract at C=10: -
+12-24 09:36 HALT locks (gross>0):   0  best net per contract at C=10: -
+12-24 10:07      locks (gross>0):   0  best net per contract at C=10: -
+12-24 10:37      locks (gross>0):   0  best net per contract at C=10: -
+12-23 08:05      locks (gross>0):   0  best net per contract at C=10: -
+12-23 08:36      locks (gross>0):   0  best net per contract at C=10: -
+12-23 09:06      locks (gross>0):   0  best net per contract at C=10: -
+12-23 09:36      locks (gross>0):   0  best net per contract at C=10: -
+12-23 10:07      locks (gross>0):   0  best net per contract at C=10: -
+12-23 10:37      locks (gross>0):   0  best net per contract at C=10: -
+12-22 08:05      locks (gross>0):   0  best net per contract at C=10: -
+12-22 08:36      locks (gross>0):   0  best net per contract at C=10: -
+12-22 09:06      locks (gross>0):   0  best net per contract at C=10: -
+12-22 09:36      locks (gross>0):   0  best net per contract at C=10: -
+12-22 10:07      locks (gross>0):   0  best net per contract at C=10: -
+12-22 10:37      locks (gross>0):   1  best net per contract at C=10:  -2.20c  KXNATGASD-26DEC2217 K 3.16/3.165 ask1 0.67 bid2 0.68 gross 1c
+12-21 08:05      locks (gross>0):   0  best net per contract at C=10: -
+12-21 08:36      locks (gross>0):   0  best net per contract at C=10: -
+12-21 09:06      locks (gross>0):   0  best net per contract at C=10: -
+12-21 09:36      locks (gross>0):   0  best net per contract at C=10: -
+12-21 10:07      locks (gross>0):   0  best net per contract at C=10: -
+12-21 10:37      locks (gross>0):   0  best net per contract at C=10: -

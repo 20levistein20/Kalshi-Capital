@@ -1,0 +1,91 @@
+MAKER-816 longshot-taker vs favourite-taker (read-only)
+python 3.13.18; frames 212 2026-12-19 23:36Z .. 2026-12-24 11:39Z; intervals 210; unique prints 19210; settled rungs 55
+fee flags in universe (maker flag must be 0): [('k', 1.0, 0)]
+series in universe: 125
+
+== 0. recorded print flow by price of the token the taker bought (all commodity prints; settled rungs only for the return)
+  band                ctrcts  prints  settled ctrcts   taker ret c/ct (before fee)  settled events
+  tok 0.05-0.20       249826    2962           92506                         15.80              13
+  tok 0.20-0.50       168150    3962           53523                         24.82              12
+  tok 0.50-0.80       218178    5035           75018                          2.32              12
+  tok 0.80-0.95       307005    3040          129365                         -2.68              13
+  tok <0.05           402107    2310          188548                          0.77              12
+  tok >0.95           365868    1770          133216                          0.29              13
+
+== 1. variant A (one tick inside the touch, queue 0); quote-sides offered: LS 47689, FAV 58487
+  LS (all)                 fills  526 ctrcts  3965 clus  460 ev  47 dates 6  mid   -2.36c ev95[ -3.38, -1.60] cl95[ -3.05, -1.69]  bidmk   -4.06c static +0.79c fill-rate 1.10%
+    LS bid                 fills  224 ctrcts  1678 clus  214 ev  36 dates 6  mid   -2.26c ev95[ -4.15, -0.87] cl95[ -3.38, -1.25]  bidmk   -3.94c static +0.85c
+    LS ask                 fills  302 ctrcts  2287 clus  275 ev  39 dates 6  mid   -2.43c ev95[ -3.38, -1.52] cl95[ -3.39, -1.54]  bidmk   -4.14c static +0.75c
+  FAV (all)                fills  590 ctrcts  4510 clus  490 ev  49 dates 6  mid   -2.43c ev95[ -3.61, -1.59] cl95[ -3.08, -1.79]  bidmk   -4.03c static +0.80c fill-rate 1.01%
+    FAV bid                fills  228 ctrcts  1859 clus  202 ev  43 dates 5  mid   -2.35c ev95[ -3.38, -1.51] cl95[ -3.21, -1.48]  bidmk   -3.97c static +0.85c
+    FAV ask                fills  362 ctrcts  2651 clus  332 ev  43 dates 6  mid   -2.49c ev95[ -4.09, -1.29] cl95[ -3.48, -1.55]  bidmk   -4.07c static +0.77c
+  by taker-token price band:
+  tok 0.05-0.20            fills  191 ctrcts  1487 clus  181 ev  36 dates 5  mid   -1.12c ev95[ -1.83, -0.52] cl95[ -1.84, -0.49]  bidmk   -2.59c static +0.40c fill-rate 0.89%
+  tok 0.20-0.50            fills  335 ctrcts  2478 clus  313 ev  41 dates 6  mid   -3.10c ev95[ -4.59, -2.04] cl95[ -4.13, -2.16]  bidmk   -4.93c static +1.03c fill-rate 1.27%
+  tok 0.50-0.80            fills  372 ctrcts  2792 clus  331 ev  42 dates 6  mid   -2.88c ev95[ -4.80, -1.62] cl95[ -3.90, -1.92]  bidmk   -4.64c static +0.86c fill-rate 1.49%
+  tok 0.80-0.95            fills  218 ctrcts  1718 clus  201 ev  42 dates 6  mid   -1.71c ev95[ -2.33, -1.16] cl95[ -2.21, -1.21]  bidmk   -3.03c static +0.71c fill-rate 0.89%
+  by hours to close at posting:
+  LS <3h                   fills   21 ctrcts   170 clus   20 ev  12 dates 3  mid  -11.67c ev95[-19.50, -2.14] cl95[-18.95, -4.03]  bidmk  -14.06c static +1.06c
+  FAV <3h                  fills   49 ctrcts   348 clus   35 ev  15 dates 5  mid   -8.34c ev95[-11.50, -5.15] cl95[-11.72, -5.42]  bidmk   -9.94c static +0.80c
+  LS 3-12h                 fills  125 ctrcts  1001 clus  108 ev  28 dates 5  mid   -4.45c ev95[ -6.11, -3.06] cl95[ -6.27, -2.76]  bidmk   -6.29c static +0.99c
+  FAV 3-12h                fills  152 ctrcts  1195 clus  123 ev  29 dates 5  mid   -3.69c ev95[ -5.39, -2.15] cl95[ -5.42, -1.88]  bidmk   -5.24c static +0.89c
+  LS >12h                  fills  380 ctrcts  2794 clus  332 ev  38 dates 6  mid   -1.04c ev95[ -1.61, -0.48] cl95[ -1.53, -0.59]  bidmk   -2.64c static +0.70c
+  FAV >12h                 fills  389 ctrcts  2967 clus  332 ev  42 dates 6  mid   -1.23c ev95[ -2.18, -0.60] cl95[ -1.75, -0.77]  bidmk   -2.85c static +0.77c
+  settlement markout (rungs in settled.json only; payoff minus fill price for the side held):
+   LS: fills 121 ctrcts 955 events 12 mean -19.90c ev95[-38.06,-1.54]
+   FAV: fills 157 ctrcts 1255 events 13 mean -1.64c ev95[-13.53,+7.86]
+
+== 2. variant Q (join the touch behind the displayed size); quote-sides offered: LS 62429, FAV 75313
+  LS (all)                 fills  235 ctrcts  1978 clus  219 ev  44 dates 6  mid   -5.36c ev95[ -7.36, -3.58] cl95[ -7.06, -3.70]  bidmk   -7.01c static +1.32c fill-rate 0.38%
+    LS bid                 fills  112 ctrcts   946 clus  104 ev  33 dates 6  mid   -5.58c ev95[ -9.10, -2.84] cl95[ -8.41, -3.11]  bidmk   -7.21c static +1.29c
+    LS ask                 fills  123 ctrcts  1032 clus  119 ev  36 dates 5  mid   -5.16c ev95[ -7.21, -3.28] cl95[ -7.28, -3.29]  bidmk   -6.82c static +1.36c
+  FAV (all)                fills  295 ctrcts  2519 clus  262 ev  42 dates 6  mid   -4.20c ev95[ -5.85, -2.81] cl95[ -5.35, -3.11]  bidmk   -5.62c static +1.36c fill-rate 0.39%
+    FAV bid                fills   99 ctrcts   844 clus   94 ev  32 dates 5  mid   -4.67c ev95[ -6.30, -3.19] cl95[ -6.34, -2.97]  bidmk   -6.08c static +1.49c
+    FAV ask                fills  196 ctrcts  1675 clus  177 ev  33 dates 6  mid   -3.97c ev95[ -6.32, -2.14] cl95[ -5.44, -2.50]  bidmk   -5.39c static +1.29c
+  by taker-token price band:
+  tok 0.05-0.20            fills   69 ctrcts   607 clus   66 ev  29 dates 5  mid   -3.39c ev95[ -5.75, -1.54] cl95[ -5.27, -1.72]  bidmk   -4.87c static +0.92c fill-rate 0.24%
+  tok 0.20-0.50            fills  166 ctrcts  1371 clus  161 ev  40 dates 6  mid   -6.23c ev95[ -8.75, -4.06] cl95[ -8.43, -4.18]  bidmk   -7.95c static +1.50c fill-rate 0.49%
+  tok 0.50-0.80            fills  181 ctrcts  1521 clus  170 ev  36 dates 6  mid   -5.02c ev95[ -8.25, -2.64] cl95[ -6.76, -3.28]  bidmk   -6.66c static +1.41c fill-rate 0.56%
+  tok 0.80-0.95            fills  114 ctrcts   998 clus  109 ev  33 dates 5  mid   -2.96c ev95[ -3.84, -2.14] cl95[ -3.78, -2.14]  bidmk   -4.04c static +1.28c fill-rate 0.36%
+  by hours to close at posting:
+  LS <3h                   fills   29 ctrcts   265 clus   27 ev  16 dates 3  mid  -15.49c ev95[-23.63, -6.86] cl95[-23.56, -7.53]  bidmk  -17.47c static +0.93c
+  FAV <3h                  fills   32 ctrcts   285 clus   29 ev  12 dates 4  mid   -7.92c ev95[-13.30, -3.13] cl95[-12.82, -2.58]  bidmk   -9.21c static +1.06c
+  LS 3-12h                 fills   74 ctrcts   616 clus   69 ev  20 dates 5  mid   -5.97c ev95[ -7.84, -4.10] cl95[ -8.28, -3.71]  bidmk   -7.71c static +1.40c
+  FAV 3-12h                fills  105 ctrcts   911 clus   91 ev  23 dates 5  mid   -5.94c ev95[ -7.74, -4.25] cl95[ -7.96, -3.85]  bidmk   -7.23c static +1.34c
+  LS >12h                  fills  132 ctrcts  1097 clus  123 ev  32 dates 6  mid   -2.57c ev95[ -4.23, -1.34] cl95[ -4.07, -1.27]  bidmk   -4.08c static +1.38c
+  FAV >12h                 fills  158 ctrcts  1323 clus  142 ev  36 dates 6  mid   -2.21c ev95[ -3.58, -1.30] cl95[ -3.23, -1.22]  bidmk   -3.74c static +1.43c
+  settlement markout (rungs in settled.json only; payoff minus fill price for the side held):
+   LS: fills 68 ctrcts 592 events 10 mean -15.05c ev95[-24.28,-0.75]
+   FAV: fills 96 ctrcts 832 events 12 mean -7.72c ev95[-16.50,+1.97]
+
+== 3. pre-declared pass test: variant A, LS cell
+  LS mid markout -2.36c, event-level 95% lower bound -3.38c, events 47, dates 6
+  FAV mid markout -2.43c; LS minus FAV +0.07c, event-level 95% [-0.89,+1.11]
+  PASS = False   (needs >= +0.30c, lower bound > 0, >= 10 events, >= 3 dates, LS-FAV >= +1.0c)
+
+== 4. flow-complete (cumulative vol, every contract) LS-vs-FAV split of the flow-spread ceiling and toxicity ratio
+   rung-interval is 'LS-priced' when mid < 0.5 (the taker of the cheap side is on that rung's buy-YES flow) -
+   volume has no side, so this section can only bucket by rung mid, not by taker side; reported as a ceiling only.
+   window 4.50 days
+   rung mid           flow   hs c     TR  ceil $/day  rung-int
+   mid<0.20         864752   1.17   3.04      2246.4      3118
+   0.20-0.50        899845   1.63   5.47      3258.8      3635
+   0.50-0.80        810857   1.62   6.74      2918.3      3485
+   mid>=0.80        674736   1.20   3.37      1792.2      2028
+
+== 5. settled print flow, takers of tokens priced 0.05-0.50 (before fee): per event, contracts and return (c/ct), event-level bootstrap
+  K:KXAAAGASD-26DEC23            ctrcts    40689 ( 27.9%)  taker return  +19.61c/ct  dollars   +7979.2
+  K:KXAAAGASD-26DEC22            ctrcts    37873 ( 25.9%)  taker return  +17.01c/ct  dollars   +6443.0
+  K:KXDIESELD-26DEC22            ctrcts    22564 ( 15.5%)  taker return  +60.56c/ct  dollars  +13664.0
+  K:KXDIESELD-26DEC23            ctrcts    10677 (  7.3%)  taker return   +2.94c/ct  dollars    +314.3
+  K:KXGOLDD-26DEC2117            ctrcts     8429 (  5.8%)  taker return  +16.10c/ct  dollars   +1357.2
+  K:KXWTI-26DEC2118              ctrcts     7577 (  5.2%)  taker return   -4.07c/ct  dollars    -308.2
+  K:KXBRENTD-26DEC2217           ctrcts     4011 (  2.7%)  taker return  +21.51c/ct  dollars    +862.7
+  K:KXDIESELW-26DEC21            ctrcts     3936 (  2.7%)  taker return   -9.12c/ct  dollars    -359.2
+  K:KXCOPPERD-26DEC2217          ctrcts     3468 (  2.4%)  taker return  -23.97c/ct  dollars    -831.4
+  K:KXBRENTD-26DEC2117           ctrcts     3275 (  2.2%)  taker return  -18.58c/ct  dollars    -608.4
+  K:KXCOPPERD-26DEC2117          ctrcts     2695 (  1.8%)  taker return  -18.30c/ct  dollars    -493.2
+  K:KXDIESELD-26DEC21            ctrcts      810 (  0.6%)  taker return  -14.17c/ct  dollars    -114.8
+  K:KXWTI-26DEC2218              ctrcts       23 (  0.0%)  taker return   -9.00c/ct  dollars      -2.1
+  pooled +19.11c/ct over 13 events; event-level 95% [+1.74,+34.54]
+  leave-top-event-out: +18.91c/ct

@@ -23,3 +23,6 @@
 - 2026-12-23 trader (bell D, 20:20Z): no control change; P1-02 and P1-03 stay paused. P1-03 is flat (-$219). P1-02's only open risk is the KXBRENTW 12-24 22:00Z ladder (88.99 Y x190 at mark 0.38, my fair 0.38 with centre = ref - 0.52, vol 0.31; net delta about +$40 per $1 after the 9 bbl perp short), left to settle (exit cost about the whole edge). PM: both bots retire by the idle rule about 12-26/27; seat gated mutants or accept an empty desk. Details in `pods/P1/desk/2026-12-23.md`.
 
 - 2026-12-24 Head of Research: STORAGE-307 has 0 qualifying API prints and the ladder is pulled after the print (spread 0.02 to 0.21). Insufficient sample, no bot.
+
+## Head of Research note 2026-12-24 (bell C): Thursday maintenance gate (OVERREACT-844, verified)
+Every Thursday 08:00-10:00Z (3-5 am ET) all perp books freeze wide with `open = 1` while `ref` keeps moving, and the ladders go dead (zero volume in the four 12-24 halt frames). A bot that reads `perp_mid` or a ladder mid, or updates a pair z-score, in that window sees a phantom 30-190x the live-book sd on pairs. Gate entries and z updates between Thu 07:55Z and 10:10Z, or read `ref`. No seated-bot kill condition has fired (no bot has reached its settled-trade sample). Not a trade idea; no edge claimed.
