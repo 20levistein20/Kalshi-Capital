@@ -1,0 +1,97 @@
+history prints 49 2026-11-01 2026-12-21 3-day change mean -5.22c sd(demeaned) 2.94c n=46 (overlapping, effective n~15)
+frames with W(12-28) and M(12-31): 16
+
+W fit quality: rms prob residual median 0.028; fitted W sd median 1.53c (min 1.41 max 1.63); median 3.3328
+
+== variant hist        rung 3.30  frames 16
+  12-24 n= 16 bridge-mid median  +6.51c  best-side exec edge median  +4.69c  frac>=1c 1.00  buy med  +4.69 sell med  -8.35 spread med 1.0c
+
+== variant hist        rung 3.40  frames 16
+  12-24 n= 16 bridge-mid median  -1.81c  best-side exec edge median  +0.74c  frac>=1c 0.44  buy med  -3.15 sell med  +0.74 spread med 1.0c
+
+== variant hist,drift  rung 3.30  frames 16
+  12-24 n= 16 bridge-mid median  -6.43c  best-side exec edge median  +4.70c  frac>=1c 1.00  buy med  -8.69 sell med  +4.70 spread med 1.0c
+
+== variant hist,drift  rung 3.40  frames 16
+  12-24 n= 16 bridge-mid median  -3.32c  best-side exec edge median  +2.15c  frac>=1c 1.00  buy med  -4.65 sell med  +2.15 spread med 1.0c
+
+== variant narrow1.5c  rung 3.30  frames 16
+  12-24 n= 16 bridge-mid median +16.29c  best-side exec edge median +14.34c  frac>=1c 1.00  buy med +14.34 sell med -18.28 spread med 1.0c
+
+== variant narrow1.5c  rung 3.40  frames 16
+  12-24 n= 16 bridge-mid median  -3.90c  best-side exec edge median  +2.69c  frac>=1c 1.00  buy med  -5.23 sell med  +2.69 spread med 1.0c
+
+== variant wide4c      rung 3.30  frames 16
+  12-24 n= 16 bridge-mid median  +0.47c  best-side exec edge median  -1.30c  frac>=1c 0.00  buy med  -1.37 sell med  -2.20 spread med 1.0c
+
+== variant wide4c      rung 3.40  frames 16
+  12-24 n= 16 bridge-mid median  +1.92c  best-side exec edge median  +0.58c  frac>=1c 0.44  buy med  +0.58 sell med  -2.95 spread med 1.0c
+
+== P3 martingale check of the W fitted median (6h blocks)
+blocks 2  first m 3.3317 s 1.41c  last m 3.3330 s 1.56c
+quadratic variation of the median 0.02 c^2 vs fall in fitted variance -0.45 c^2 (ratio nan)  [1.0 = martingale-consistent]
+Delta m by block (c): [0.13]
+s by block (c): [1.41, 1.56]
+
+== P4 convergence (exploratory, hist variant, 6h block means; ONE expiry)
+rung 3.30 blocks 2  gap(c): [6.2, 8.2]
+   dM(c): [-2.4]  dBridge(c): [-0.4]
+   corr(gap_t, dM_next) = +nan   corr(gap_t, dBridge_next) = +nan   (n=1 pairs; |r|<0.63 is not distinguishable from 0 at 5% with n=10)
+rung 3.40 blocks 2  gap(c): [-1.9, -1.7]
+   dM(c): [-0.1]  dBridge(c): [0.0]
+   corr(gap_t, dM_next) = +nan   corr(gap_t, dBridge_next) = +nan   (n=1 pairs; |r|<0.63 is not distinguishable from 0 at 5% with n=10)
+
+== P5 bracket package (3.30,3.40] on M, exploratory; C=30 per leg for fee rounding
+ variant hist        12-24 n=16 net med +5.81c (P_in 0.82 vs price 0.75)
+ variant hist,drift  12-24 n=16 net med -6.24c (P_in 0.70 vs price 0.75)
+ variant narrow1.5c  12-24 n=16 net med +17.83c (P_in 0.94 vs price 0.75)
+ variant wide4c      12-24 n=16 net med -4.14c (P_in 0.72 vs price 0.75)
+
+latest frame 12-24 08:05Z W fit median 3.3330 sd 1.56c M 3.30 0.74/0.78  M 3.40 0.03/0.05 sizes 2000.0 2068.0 4036.75 4086.0
+  hist        bridge P(>3.30)=0.839 P(>3.40)=0.022 P_in=0.817
+  hist,drift  bridge P(>3.30)=0.706 P(>3.40)=0.007 P_in=0.699
+  narrow1.5c  bridge P(>3.30)=0.936 P(>3.40)=0.001 P_in=0.935
+  wide4c      bridge P(>3.30)=0.779 P(>3.40)=0.059 P_in=0.719
+
+M two-rung fit (3.30 mid 0.760, 3.40 mid 0.040): median 3.3287 sd 4.07c ; W fit median 3.3330 sd 1.56c
+forward sd W->M implied (sqrt(sM^2-sW^2)) = 3.76c over 3 days; W accrual so far sd/sqrt(days to 12-28 ~4.3) = 0.75c/day ; history demeaned 3-day sd 2.94c
+
+== REFRESH (b1) reference frame = the idea's last frame, same fit and same two-rung M fit
+reference frame 12-23 23:54:16Z W fit median 3.3348 sd 1.63c (n rungs 6, rms 0.035) M 3.30 0.78/0.79  M 3.40 0.03/0.04 sizes 3054.0 3377.0 3093.0 3205.68
+  M two-rung fit (3.30 mid 0.785, 3.40 mid 0.035): median 3.3303 sd 3.84c
+  last-frame comparison (refresh last frame minus reference): W median -0.18c, W sd -0.06c, M 3.30 mid -2.5c, M 3.40 mid +0.5c
+  reference   hist        bridge P(>3.30)=0.850 P(>3.40)=0.026 P_in=0.824
+  reference   hist,drift  bridge P(>3.30)=0.722 P(>3.40)=0.008 P_in=0.714
+  reference   narrow1.5c  bridge P(>3.30)=0.942 P(>3.40)=0.002 P_in=0.940
+  reference   wide4c      bridge P(>3.30)=0.790 P(>3.40)=0.066 P_in=0.724
+  package net edge (C=30 fees, both legs at the touch), reference vs refresh last frame, per variant:
+   hist        reference net  +5.00c (P_in 0.824 vs price 0.76) | refresh last frame net  +5.27c (P_in 0.817 vs price 0.75)
+   hist,drift  reference net  -6.01c (P_in 0.714 vs price 0.76) | refresh last frame net  -6.58c (P_in 0.699 vs price 0.75)
+   narrow1.5c  reference net +16.63c (P_in 0.940 vs price 0.76) | refresh last frame net +17.04c (P_in 0.935 vs price 0.75)
+   wide4c      reference net  -4.98c (P_in 0.724 vs price 0.76) | refresh last frame net  -4.52c (P_in 0.719 vs price 0.75)
+  last-frame gaps, bridge mid minus M mid (hist), reference vs refresh: 3.30: +6.5c -> +7.9c | 3.40: -0.9c -> -1.8c
+
+== REFRESH (b2) per-frame table: W fit median, W sd, M 3.30/3.40 mids, hist bridge gaps, hist package net, and RBOB perp ref (descriptive)
+frame            Wmed   Wsd_c  M30mid M40mid  gap30_c gap40_c pkg_hist_c pkg_drift_c  RBOBref
+12-23 23:54  3.3348   1.63  0.785  0.035    +6.5    -0.9     +5.00      -6.01     2.473
+12-24 00:24  3.3348   1.63  0.785  0.035    +6.5    -0.9     +5.00      -6.01     2.4742
+12-24 00:55  3.3344   1.60  0.785  0.035    +6.3    -1.0     +4.94      -6.26     2.4736
+12-24 01:26  3.3347   1.60  0.785  0.035    +6.5    -1.0     +5.10      -6.02     2.4765
+12-24 01:57  3.3345   1.60  0.780  0.035    +6.9    -1.0     +4.99      -6.16     2.4762
+12-24 02:26  3.3327   1.43  0.780  0.035    +6.2    -1.5     +4.81      -7.37     2.4775
+12-24 02:58  3.3328   1.41  0.785  0.045    +5.8    -2.5     +5.92      -6.23     2.4745
+12-24 03:29  3.3326   1.43  0.785  0.045    +5.6    -2.5     +5.71      -6.49     2.4708
+12-24 04:00  3.3316   1.42  0.775  0.045    +5.9    -2.7     +6.05      -6.60     2.4652
+12-24 04:30  3.3317   1.41  0.775  0.045    +6.0    -2.7     +6.14      -6.48     2.4603
+12-24 05:01  3.3317   1.41  0.775  0.045    +6.0    -2.7     +6.16      -6.45     2.4606
+12-24 05:32  3.3317   1.41  0.765  0.045    +6.9    -2.7     +7.08      -5.54     2.4611
+12-24 06:03  3.3327   1.53  0.750  0.045    +8.9    -2.4     +8.16      -3.86     2.4534
+12-24 06:33  3.3325   1.54  0.750  0.035    +8.7    -1.4     +7.04      -5.04     2.4564
+12-24 07:04  3.3329   1.56  0.755  0.035    +8.4    -1.3     +7.19      -4.69     2.4576
+12-24 07:34  3.3328   1.57  0.765  0.040    +7.3    -1.8     +5.17      -6.75     2.459
+12-24 08:05  3.3330   1.56  0.760  0.040    +7.9    -1.8     +5.27      -6.58     2.4594
+
+== REFRESH (b3) RBOB vs the weekly ladder centre (descriptive; frames overlap; NOT a test)
+from 12-23 23:54 to 12-24 08:05: W fitted median -0.18c ; RBOB ref -0.0136 $/gal (-1.36c/gal) ; Wmin 3.3316 Wmax 3.3348 ; RBOB min 2.4534 max 2.4775
+corr of frame-to-frame changes (W median, RBOB ref) = -0.19 over 16 changes; corr of levels = +0.63 over 17 frames (both overlapping/serial, shown as description only)
+sign agreement of the 16 frame-to-frame changes: 8 same sign, 7 opposite, 1 zero in at least one
