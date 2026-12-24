@@ -1,0 +1,182 @@
+frames 201 12-19 23:36Z .. 12-24 06:03Z
+
+== A. prints used (dollars; mid, half-width). 12-19..21 gas = second-hand AAA page values; all other = ledger settled.json bracket midpoints / p4 csv
+  gas 12-19 mid 3.3491 hw 0.0000
+  gas 12-20 mid 3.3424 hw 0.0000
+  gas 12-21 mid 3.3403 hw 0.0000
+  gas 12-22 mid 3.3525 hw 0.0025
+  gas 12-23 mid 3.3575 hw 0.0025
+  dsl 12-19 mid 5.0775 hw 0.0025
+  dsl 12-20 mid 5.0575 hw 0.0025
+  dsl 12-21 mid 5.0225 hw 0.0025
+  dsl 12-22 mid 5.0175 hw 0.0025
+  dsl 12-23 mid 5.0025 hw 0.0025
+  settled.json brackets (lo,hi]: gas 22 (3.35, 3.355) gas 23 (3.355, 3.36) | dsl 22 (5.015, 5.02) dsl 23 (5.0, 5.005)
+
+== B. publication clock from the 45 state KXAAAGASCD books (30-min grid: publication is known only to the frame)
+  12-20: pub_frame = 12-20 08:46Z | (frame, books listed, decided>=.95): [('07:13Z', 45, 4), ('07:45Z', 45, 4), ('08:15Z', 45, 4), ('08:46Z', 1, 1), ('09:16Z', 0, 0)]
+  12-21: pub_frame = 12-21 08:59Z | (frame, books listed, decided>=.95): [('07:26Z', 45, 5), ('07:57Z', 45, 5), ('08:28Z', 45, 5), ('08:59Z', 26, 25)]
+  12-22: pub_frame = 12-22 08:32Z | (frame, books listed, decided>=.95): [('07:30Z', 45, 11), ('08:02Z', 45, 12), ('08:32Z', 45, 45), ('09:02Z', 0, 0)]
+  12-23: pub_frame = 12-23 08:35Z | (frame, books listed, decided>=.95): [('07:04Z', 45, 18), ('07:35Z', 45, 18), ('08:04Z', 45, 18), ('08:35Z', 1, 1), ('09:06Z', 0, 0)]
+  12-24: pub_frame = NOT YET (frames end 12-24 06:03Z) | (frame, books listed, decided>=.95): []
+
+== C. x = c_D - A (cents). c_D = 0.5 crossing of the D ladder in the last frame <= 04:59Z; A = previous day print (public before 05:00Z). 12-24 is PENDING: its print and post-publication frames do not exist yet
+  gas 12-20: A=3.3491 (+-0.00c) c_D=3.3425 (frame 00:37Z) x=-0.66c  trigger |x|>=0.8c: False
+  gas 12-21: A=3.3424 (+-0.00c) c_D=3.3375 (frame 00:01Z) x=-0.49c  trigger |x|>=0.8c: False
+  gas 12-22: A=3.3403 (+-0.00c) c_D=3.3525 (frame 04:57Z) x=+1.22c  trigger |x|>=0.8c: True
+  gas 12-23: A=3.3525 (+-0.25c) c_D=3.3580 (frame 04:31Z) x=+0.55c  trigger |x|>=0.8c: False
+  gas 12-24: A=3.3575 (+-0.25c) c_D=3.3526 (frame 04:30Z) x=-0.49c  trigger |x|>=0.8c: False
+  dsl 12-20: A=5.0775 (+-0.25c) c_D=5.0575 (frame 04:09Z) x=-2.00c  trigger |x|>=0.8c: True
+  dsl 12-21: A=5.0575 (+-0.25c) c_D=5.0222 (frame 04:54Z) x=-3.53c  trigger |x|>=0.8c: True
+  dsl 12-22: A=5.0225 (+-0.25c) c_D=5.0173 (frame 04:57Z) x=-0.52c  trigger |x|>=0.8c: False
+  dsl 12-23: A=5.0175 (+-0.25c) c_D=5.0061 (frame 04:31Z) x=-1.14c  trigger |x|>=0.8c: True
+  dsl 12-24: A=5.0025 (+-0.25c) c_D=4.9875 (frame 04:30Z) x=-1.50c  trigger |x|>=0.8c: True
+
+== D. centre paths (cents relative to the 07:30Z-frame centre) at clock frames; "--" = no two-sided crossing/frame. M centres carry ~0.1c interpolation error (rungs 10c apart)
+  gasW 12-22 07:30 centre 3.3650 (frame 07:30Z): [-0.15, 0.0, 0.33, 0.94, 0.43, 0.5, 0.72, 0.84] (0630 0730 0832 0932 1004 1200 1400 1600)
+  gasW 12-23 07:30 centre 3.3582 (frame 07:35Z): [0.29, 0.0, -0.22, -0.75, -0.77, -1.22, -1.8, -2.44] (0630 0730 0832 0932 1004 1200 1400 1600)
+  gasM 12-20 07:30 centre 3.3427 (frame 07:45Z): [0.0, 0.0, -0.06, -0.12, -0.12, -0.12, -0.12, -0.12] (0630 0730 0832 0932 1004 1200 1400 1600)
+  gasM 12-21 07:30 centre 3.3336 (frame 07:26Z): [-0.06, 0.0, -0.06, -0.09, -0.09, -0.06, -0.06, 1.37] (0630 0730 0832 0932 1004 1200 1400 1600)
+  gasM 12-22 07:30 centre 3.3664 (frame 07:30Z): [-0.06, 0.0, 0.21, 0.52, 0.51, 0.31, 0.82, 1.06] (0630 0730 0832 0932 1004 1200 1400 1600)
+  gasM 12-23 07:30 centre 3.3588 (frame 07:35Z): [0.35, 0.0, -0.09, -0.44, -0.61, -0.88, -1.62, -1.81] (0630 0730 0832 0932 1004 1200 1400 1600)
+  dslW 12-22 07:30 centre 4.9075 (frame 07:30Z): [-0.05, 0.0, 0.25, 0.66, 0.66, 0.6, 1.15, 1.22] (0630 0730 0832 0932 1004 1200 1400 1600)
+  dslW 12-23 07:30 centre 4.9175 (frame 07:35Z): [0.25, 0.0, -0.11, 1.58, 1.57, 1.47, 0.91, 0.62] (0630 0730 0832 0932 1004 1200 1400 1600)
+  dslM 12-20 07:30 centre 4.8680 (frame 07:45Z): [0.2, 0.0, 0.42, 0.4, 0.4, 0.4, -0.21, -0.33] (0630 0730 0832 0932 1004 1200 1400 1600)
+  dslM 12-21 07:30 centre 4.8623 (frame 07:26Z): [0.12, 0.0, 0.0, 0.0, -0.03, -0.04, 0.14, -0.07] (0630 0730 0832 0932 1004 1200 1400 1600)
+  dslM 12-22 07:30 centre 4.8702 (frame 07:30Z): [0.12, 0.0, 0.36, 1.19, 1.19, 1.22, 3.92, 3.92] (0630 0730 0832 0932 1004 1200 1400 1600)
+  dslM 12-23 07:30 centre 4.9214 (frame 07:35Z): [0.0, 0.0, -0.12, -0.16, -0.16, -0.2, -4.85, -5.62] (0630 0730 0832 0932 1004 1200 1400 1600)
+  V2 frames used (pre -> post): {'gasW 22': ('08:02Z', '10:04Z'), 'gasW 23': ('08:04Z', '10:07Z'), 'gasM 20': ('08:15Z', '10:17Z'), 'gasM 21': ('08:28Z', '10:31Z'), 'gasM 22': ('08:02Z', '10:04Z'), 'gasM 23': ('08:04Z', '10:07Z'), 'dslW 22': ('08:02Z', '10:04Z'), 'dslW 23': ('08:04Z', '10:07Z'), 'dslM 20': ('08:15Z', '10:17Z'), 'dslM 21': ('08:28Z', '10:31Z'), 'dslM 22': ('08:02Z', '10:04Z'), 'dslM 23': ('08:04Z', '10:07Z')}
+
+== E. noise floor: sd of centre changes over windows that do not touch 07:30-10:00Z (overlapping windows, effective n much smaller; they contain real wholesale moves)
+  gasW 4.5h windows: control n=86 sd=0.90c mean|chg|=0.58c
+  gasW 2.5h windows: control n=98 sd=0.61c mean|chg|=0.40c
+  gasM 4.5h windows: control n=136 sd=0.72c mean|chg|=0.51c
+  gasM 2.5h windows: control n=156 sd=0.45c mean|chg|=0.30c
+  dslW 4.5h windows: control n=91 sd=0.86c mean|chg|=0.67c
+  dslW 2.5h windows: control n=103 sd=0.65c mean|chg|=0.50c
+  dslM 4.5h windows: control n=136 sd=1.52c mean|chg|=0.93c
+  dslM 2.5h windows: control n=156 sd=1.18c mean|chg|=0.60c
+
+== F. is there a lump? publication-window move vs the control-window |move| distribution (same leg, same window length)
+  gasW v1 12-22: move +0.50c  |move| percentile among 86 control windows: 64  (noise sd 0.90c)
+  gasW v1 12-23: move -1.22c  |move| percentile among 86 control windows: 87  (noise sd 0.90c)
+  gasW v2 12-22: move +0.42c  |move| percentile among 98 control windows: 68  (noise sd 0.61c)
+  gasW v2 12-23: move -0.52c  |move| percentile among 98 control windows: 79  (noise sd 0.61c)
+  gasM v1 12-20: move -0.12c  |move| percentile among 136 control windows: 18  (noise sd 0.72c)
+  gasM v1 12-21: move -0.06c  |move| percentile among 136 control windows: 10  (noise sd 0.72c)
+  gasM v1 12-22: move +0.31c  |move| percentile among 136 control windows: 48  (noise sd 0.72c)
+  gasM v1 12-23: move -0.88c  |move| percentile among 136 control windows: 83  (noise sd 0.72c)
+  gasM v2 12-20: move -0.12c  |move| percentile among 156 control windows: 40  (noise sd 0.45c)
+  gasM v2 12-21: move -0.03c  |move| percentile among 156 control windows: 17  (noise sd 0.45c)
+  gasM v2 12-22: move +0.45c  |move| percentile among 156 control windows: 78  (noise sd 0.45c)
+  gasM v2 12-23: move -0.57c  |move| percentile among 156 control windows: 83  (noise sd 0.45c)
+  dslW v1 12-22: move +0.60c  |move| percentile among 91 control windows: 51  (noise sd 0.86c)
+  dslW v1 12-23: move +1.47c  |move| percentile among 91 control windows: 95  (noise sd 0.86c)
+  dslW v2 12-22: move +0.63c  |move| percentile among 103 control windows: 71  (noise sd 0.65c)
+  dslW v2 12-23: move +1.71c  |move| percentile among 103 control windows: 97  (noise sd 0.65c)
+  dslM v1 12-20: move +0.40c  |move| percentile among 136 control windows: 43  (noise sd 1.52c)
+  dslM v1 12-21: move -0.04c  |move| percentile among 136 control windows: 12  (noise sd 1.52c)
+  dslM v1 12-22: move +1.22c  |move| percentile among 136 control windows: 79  (noise sd 1.52c)
+  dslM v1 12-23: move -0.20c  |move| percentile among 136 control windows: 26  (noise sd 1.52c)
+  dslM v2 12-20: move +0.40c  |move| percentile among 156 control windows: 65  (noise sd 1.18c)
+  dslM v2 12-21: move +0.12c  |move| percentile among 156 control windows: 38  (noise sd 1.18c)
+  dslM v2 12-22: move +1.08c  |move| percentile among 156 control windows: 85  (noise sd 1.18c)
+  dslM v2 12-23: move -0.04c  |move| percentile among 156 control windows: 23  (noise sd 1.18c)
+
+== G. S1 slopes (cents of centre move per cent of x), OLS through the origin; cluster = morning
+ V1: window key v1
+  V1 gasW: n=2 b=-0.033 sign-agree 1/2 | SE_noise 0.67 SE_res 0.99 | 1-sided 95% upper: b+1.645*SE_noise +1.08, b+t*SE_res +6.20 | SUPPORT test b-1.645*SE_noise -1.14 (needs >= +0.33) | exact boot 5/95% -2.23/+0.41 (4) | pts [(1.22, 0.5), (0.55, -1.22)]
+  V1 gasM: n=4 b=+0.002 sign-agree 3/4 | SE_noise 0.46 SE_res 0.35 | 1-sided 95% upper: b+1.645*SE_noise +0.76, b+t*SE_res +0.82 | SUPPORT test b-1.645*SE_noise -0.75 (needs >= +0.33) | exact boot 5/95% -0.83/+0.24 (256) | pts [(-0.66, -0.12), (-0.49, -0.06), (1.22, 0.31), (0.55, -0.88)]
+  V1 dslW: n=2 b=-1.260 sign-agree 0/2 | SE_noise 0.68 SE_res 0.05 | 1-sided 95% upper: b+1.645*SE_noise -0.14, b+t*SE_res -0.96 | SUPPORT test b-1.645*SE_noise -2.38 (needs >= +0.33) | exact boot 5/95% -1.28/-1.15 (4) | pts [(-0.52, 0.6), (-1.14, 1.47)]
+  V1 dslM: n=4 b=-0.059 sign-agree 2/4 | SE_noise 0.36 SE_res 0.17 | 1-sided 95% upper: b+1.645*SE_noise +0.53, b+t*SE_res +0.35 | SUPPORT test b-1.645*SE_noise -0.65 (needs >= +0.33) | exact boot 5/95% -0.34/+0.02 (256) | pts [(-2.0, 0.4), (-3.53, -0.04), (-0.52, 1.22), (-1.14, -0.2)]
+  V1 POOLED all legs (leg-mornings=12, clusters=mornings 4): b=-0.130; exact boot over mornings 5/95% -0.43/+0.01 (256 resamples)
+ V2: window key v2
+  V2 gasW: n=2 b=+0.125 sign-agree 1/2 | SE_noise 0.46 SE_res 0.48 | 1-sided 95% upper: b+1.645*SE_noise +0.88, b+t*SE_res +3.16 | SUPPORT test b-1.645*SE_noise -0.63 (needs >= +0.33) | exact boot 5/95% -0.94/+0.34 (4) | pts [(1.22, 0.42), (0.55, -0.52)]
+  V2 gasM: n=4 b=+0.133 sign-agree 3/4 | SE_noise 0.29 SE_res 0.26 | 1-sided 95% upper: b+1.645*SE_noise +0.61, b+t*SE_res +0.74 | SUPPORT test b-1.645*SE_noise -0.34 (needs >= +0.33) | exact boot 5/95% -0.55/+0.33 (256) | pts [(-0.66, -0.12), (-0.49, -0.03), (1.22, 0.45), (0.55, -0.57)]
+  V2 dslW: n=2 b=-1.443 sign-agree 0/2 | SE_noise 0.52 SE_res 0.11 | 1-sided 95% upper: b+1.645*SE_noise -0.59, b+t*SE_res -0.77 | SUPPORT test b-1.645*SE_noise -2.29 (needs >= +0.33) | exact boot 5/95% -1.49/-1.21 (4) | pts [(-0.52, 0.63), (-1.14, 1.71)]
+  V2 dslM: n=4 b=-0.096 sign-agree 1/4 | SE_noise 0.28 SE_res 0.15 | 1-sided 95% upper: b+1.645*SE_noise +0.36, b+t*SE_res +0.25 | SUPPORT test b-1.645*SE_noise -0.55 (needs >= +0.33) | exact boot 5/95% -0.33/-0.03 (256) | pts [(-2.0, 0.4), (-3.53, 0.12), (-0.52, 1.08), (-1.14, -0.04)]
+  V2 POOLED all legs (leg-mornings=12, clusters=mornings 4): b=-0.145; exact boot over mornings 5/95% -0.42/-0.02 (256 resamples)
+ V3: regressor s = print - leg centre at 07:30Z (EX POST; descriptive), window = V1 window
+  V3 gasW: (s, move) points [(-1.25, 0.5), (-0.07, -1.22)] | slope through origin -0.341
+  V3 gasM: (s, move) points [(-0.03, -0.12), (0.67, -0.06), (-1.39, 0.31), (-0.13, -0.88)] | slope through origin -0.148
+      with intercept: slope -0.236, corr -0.41 (n=4)
+  V3 dslW: (s, move) points [(11.0, 0.6), (8.5, 1.47)] | slope through origin +0.099
+  V3 dslM: (s, move) points [(18.95, 0.4), (16.02, -0.04), (14.73, 1.22), (8.11, -0.2)] | slope through origin +0.026
+      with intercept: slope +0.053, corr +0.38 (n=4)
+ Placebo windows (not variants): slope of the 04:59->07:30 and 12:00->16:00 centre changes on x
+  pl_pre gasW: n=2 b=-0.008 [(1.22, 0.15), (0.55, -0.37)]
+  pl_pre gasM: n=4 b=-0.388 [(-0.66, 0.38), (-0.49, 0.26), (1.22, -0.18), (0.55, -0.65)]
+  pl_pre dslW: n=2 b=+0.566 [(-0.52, 0.12), (-1.14, -0.84)]
+  pl_pre dslM: n=4 b=+0.067 [(-2.0, -0.07), (-3.53, -0.18), (-0.52, -0.89), (-1.14, 0.0)]
+  pl_post gasW: n=2 b=-0.194 [(1.22, 0.26), (0.55, -1.22)]
+  pl_post gasM: n=4 b=-0.137 [(-0.66, 0.0), (-0.49, 1.43), (1.22, 0.75), (0.55, -1.01)]
+  pl_post dslW: n=2 b=+0.424 [(-0.52, 0.62), (-1.14, -0.87)]
+  pl_post dslM: n=4 b=+0.441 [(-2.0, -0.73), (-3.53, -0.48), (-0.52, 2.7), (-1.14, -5.44)]
+
+== H. minimum detectable slope, idea formula 2.49*s_e/(s_x*sqrt(n)), s_e = control noise floor (4.5h), s_x = rms of observed x
+  rms x over 8 fuel-mornings = 1.60c (the idea assumed 0.7c)
+  gasW: s_e=0.90c  MDE n=4: 0.70  n=14: 0.37  n=24: 0.29   (break-even slope ~0.33; idea assumed s_e 0.2c)
+  gasM: s_e=0.72c  MDE n=4: 0.56  n=14: 0.30  n=24: 0.23   (break-even slope ~0.33; idea assumed s_e 0.2c)
+  dslW: s_e=0.86c  MDE n=4: 0.67  n=14: 0.36  n=24: 0.27   (break-even slope ~0.33; idea assumed s_e 0.2c)
+  dslM: s_e=1.52c  MDE n=4: 1.18  n=14: 0.63  n=24: 0.48   (break-even slope ~0.33; idea assumed s_e 0.2c)
+
+== I. wholesale control: RBOB / ULSD perp mid change (cents/gal) over the V1 window vs the leg move (sign check, descriptive)
+  gasW 12-22: leg move +0.50c | wholesale KXRBOBFUTURE 2.49 | x +1.22 | sign(move)=sign(wholesale): True | sign(move)=sign(x): True
+  gasW 12-23: leg move -1.22c | wholesale KXRBOBFUTURE -2.03 | x +0.55 | sign(move)=sign(wholesale): True | sign(move)=sign(x): False
+  gasM 12-20: leg move -0.12c | wholesale KXRBOBFUTURE 0.0 | x -0.66 | sign(move)=sign(wholesale): False | sign(move)=sign(x): True
+  gasM 12-21: leg move -0.06c | wholesale KXRBOBFUTURE 0.73 | x -0.49 | sign(move)=sign(wholesale): False | sign(move)=sign(x): True
+  gasM 12-22: leg move +0.31c | wholesale KXRBOBFUTURE 2.49 | x +1.22 | sign(move)=sign(wholesale): True | sign(move)=sign(x): True
+  gasM 12-23: leg move -0.88c | wholesale KXRBOBFUTURE -2.03 | x +0.55 | sign(move)=sign(wholesale): True | sign(move)=sign(x): False
+  dslW 12-22: leg move +0.60c | wholesale KXDIESELFUTURE 3.7 | x -0.52 | sign(move)=sign(wholesale): True | sign(move)=sign(x): False
+  dslW 12-23: leg move +1.47c | wholesale KXDIESELFUTURE -4.27 | x -1.14 | sign(move)=sign(wholesale): False | sign(move)=sign(x): False
+  dslM 12-20: leg move +0.40c | wholesale KXDIESELFUTURE 0.0 | x -2.00 | sign(move)=sign(wholesale): False | sign(move)=sign(x): False
+  dslM 12-21: leg move -0.04c | wholesale KXDIESELFUTURE 0.15 | x -3.53 | sign(move)=sign(wholesale): False | sign(move)=sign(x): True
+  dslM 12-22: leg move +1.22c | wholesale KXDIESELFUTURE 3.7 | x -0.52 | sign(move)=sign(wholesale): True | sign(move)=sign(x): False
+  dslM 12-23: leg move -0.20c | wholesale KXDIESELFUTURE -4.27 | x -1.14 | sign(move)=sign(wholesale): True | sign(move)=sign(x): True
+  sign agreement with wholesale 7/12 leg-mornings; with x 6/12 leg-mornings (legs of one morning are not independent; independent mornings: 4 for M, 2 for W)
+
+== J. S2 taker markout: entry = first frame >= 05:00Z (<=45 min later), rung of the leg nearest 50c by mid (two-sided), direction sign(x), buy at the ask (YES at ya, NO at 1-yb);
+      exit = first frame >= 10:00Z on the same rung at the bid (YES at yb, NO at 1-ya). Taker fee per leg = ceil(0.07*C*P*(1-P)) at C=100 lots, in cents per contract. triggered = |x| >= 0.8c
+  gasW 12-22 x=+1.22 trig=True  rung 3.3600 YES 05:27Z->10:04Z pay 0.54 sell 0.62 depth_in 1002.0 | mid-to-mid +9.0c, half-spreads -1.0c, fees -3.39c, NET +4.61c
+  gasW 12-23 x=+0.55 trig=False rung 3.3600 YES 05:01Z->10:07Z pay 0.53 sell 0.33 depth_in 2000.0 | mid-to-mid -19.0c, half-spreads -1.0c, fees -3.30c, NET -23.30c
+  gasM 12-20 x=-0.66 trig=False rung   3.30 NO  05:10Z->10:17Z pay 0.32 sell 0.30 depth_in 4091.0 | mid-to-mid -1.0c, half-spreads -1.0c, fees -3.00c, NET -5.00c
+  gasM 12-21 x=-0.49 trig=False rung   3.30 NO  05:24Z->10:00Z pay 0.35 sell 0.32 depth_in 2642.85 | mid-to-mid -1.0c, half-spreads -2.0c, fees -3.13c, NET -6.13c
+  gasM 12-22 x=+1.22 trig=True  rung  3.400 YES 05:27Z->10:04Z pay 0.33 sell 0.34 depth_in 100.0 | mid-to-mid +2.5c, half-spreads -1.5c, fees -3.13c, NET -2.13c
+  gasM 12-23 x=+0.55 trig=False rung  3.400 YES 05:01Z->10:07Z pay 0.27 sell 0.18 depth_in 3378.0 | mid-to-mid -7.5c, half-spreads -1.5c, fees -2.42c, NET -11.42c
+  dslW 12-22 x=-0.52 trig=False rung  T4.90 NO  05:27Z->10:04Z pay 0.42 sell 0.33 depth_in 2000.48 | mid-to-mid -8.0c, half-spreads -1.0c, fees -3.26c, NET -12.26c
+  dslW 12-23 x=-1.14 trig=True  rung  T4.92 NO  05:01Z->10:07Z pay 0.47 sell 0.09 depth_in 2000.0 | mid-to-mid -34.0c, half-spreads -4.0c, fees -2.33c, NET -40.33c
+  dslM 12-20 x=-2.00 trig=True  rung  T4.90 NO  05:10Z->10:17Z pay 0.67 sell 0.64 depth_in 10.0 | mid-to-mid -1.0c, half-spreads -2.0c, fees -3.17c, NET -6.17c
+  dslM 12-21 x=-3.53 trig=True  rung  T4.90 NO  05:24Z->10:00Z pay 0.71 sell 0.70 depth_in 2000.46 | mid-to-mid +1.0c, half-spreads -2.0c, fees -2.92c, NET -3.92c
+  dslM 12-22 x=-0.52 trig=False rung  T4.90 NO  05:27Z->10:04Z pay 0.62 sell 0.59 depth_in 2000.53 | mid-to-mid -2.0c, half-spreads -1.0c, fees -3.35c, NET -6.35c
+  dslM 12-23 x=-1.14 trig=True  rung  T4.90 NO  05:01Z->10:07Z pay 0.40 sell 0.39 depth_in 297.56 | mid-to-mid +0.0c, half-spreads -1.0c, fees -3.35c, NET -4.35c
+ S2 as defined by the idea = W rung, triggered mornings:
+  W triggered: rows 2, clusters (mornings) 2, mean of morning-means -17.86c (clusters < 3: no interval; range -40.3..+4.6)
+  W all mornings (untriggered included): rows 4, clusters (mornings) 2, mean of morning-means -17.82c (clusters < 3: no interval; range -31.8..-3.8)
+  all legs triggered: rows 6, clusters (mornings) 4, mean of morning-means -7.80c, sd 10.2, one-sided 95% upper bound +4.18c, lower -19.77c
+  all legs all rows: rows 12, clusters (mornings) 4, mean of morning-means -8.62c, sd 7.5, one-sided 95% upper bound +0.21c, lower -17.46c
+
+== K. centre move in the direction of x (V1 window) per leg-morning, cents; positive = followed x. Break-even on W about 0.3-0.5c
+  gasW [(22, 0.5), (23, -1.22)]
+  gasM [(20, 0.12), (21, 0.06), (22, 0.31), (23, -0.88)]
+  dslW [(22, -0.6), (23, -1.47)]
+  dslM [(20, -0.4), (21, 0.04), (22, -1.22), (23, 0.2)]
+
+== L. pooled lump size: mean percentile of the publication-window |move| among control windows (null = 50; legs of one morning are correlated, so the sampling sd of the mean is wider than 29/sqrt(12) = 8.4)
+  v1: 12 leg-mornings (4 mornings), mean percentile 51, median 49, share above 90th: 1/12
+  v2: 12 leg-mornings (4 mornings), mean percentile 62, median 70, share above 90th: 1/12
+
+== M. print vs the D ladder it was predicted by (ex post, cents): p - c_D and p - A
+  gas 12-20: p-c_D -0.01  p-A -0.67  x -0.66
+  gas 12-21: p-c_D +0.28  p-A -0.21  x -0.49
+  gas 12-22: p-c_D +0.00  p-A +1.22  x +1.22
+  gas 12-23: p-c_D -0.05  p-A +0.50  x +0.55
+  dsl 12-20: p-c_D +0.00  p-A -2.00  x -2.00
+  dsl 12-21: p-c_D +0.03  p-A -3.50  x -3.53
+  dsl 12-22: p-c_D +0.02  p-A -0.50  x -0.52
+  dsl 12-23: p-c_D -0.36  p-A -1.50  x -1.14
+
+== N. implied net edge of the pre-registered W trade at the trigger size from the slope (gas W, wall measured on the 12-22 entry: spread 1.0c + fees 3.39c = 4.39c; rung slope 0.110 prob per 1c of centre, i.e. 11c of price per 1c)
+  break-even centre move 0.40c; at |x|=1.22c that is a slope of 0.33
+  gasW V1 b central: -0.03 -> expected centre move at |x|=1.22c -0.04c -> net edge -4.8c per contract (before wholesale noise of +-10c per contract per morning)
+  gasW V1 b 1-sided 95% upper (noise-floor SE): +1.08 -> expected centre move at |x|=1.22c +1.31c -> net edge +10.1c per contract (before wholesale noise of +-10c per contract per morning)
+  gasW V1 b lower: -1.14 -> expected centre move at |x|=1.22c -1.39c -> net edge -19.7c per contract (before wholesale noise of +-10c per contract per morning)

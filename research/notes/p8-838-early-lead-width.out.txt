@@ -1,0 +1,100 @@
+=== 0. event inventory (every KXAAAGASD / KXDIESELD event in data/snaps) ===
+KXAAAGASD 2026-12-20 frames  4 lead 2.8..5.4 h  frames>=12h 0 fitted 0 print yes -> EXCLUDED: no frame at lead >= 12 h (earliest frame at 5.4 h; recorder started after the listing)
+KXDIESELD 2026-12-20 frames 11 lead 0.3..5.4 h  frames>=12h 0 fitted 0 print yes -> EXCLUDED: no frame at lead >= 12 h (earliest frame at 5.4 h; recorder started after the listing)
+KXAAAGASD 2026-12-21 frames 27 lead 0.1..15.7 h  frames>=12h 8 fitted 3 print yes -> SCORED
+KXDIESELD 2026-12-21 frames 31 lead 0.1..15.7 h  frames>=12h 8 fitted 0 print yes -> EXCLUDED: 8 frames at lead >= 12 h but none passes the fit rule (>=3 two-sided rungs, mid .04-.96, spread <= 4c)
+KXAAAGASD 2026-12-22 frames 32 lead 0.0..15.9 h  frames>=12h 8 fitted 5 print yes -> SCORED
+KXDIESELD 2026-12-22 frames 32 lead 0.0..15.9 h  frames>=12h 8 fitted 2 print yes -> SCORED
+KXAAAGASD 2026-12-23 frames 31 lead 0.5..15.8 h  frames>=12h 8 fitted 7 print yes -> SCORED
+KXDIESELD 2026-12-23 frames 31 lead 0.5..15.8 h  frames>=12h 8 fitted 5 print yes -> SCORED
+KXAAAGASD 2026-12-24 frames 31 lead 0.5..15.8 h  frames>=12h 8 fitted 2 print no -> PENDING: no print in the P4 csv yet (not scored, not guessed)
+KXDIESELD 2026-12-24 frames 31 lead 0.5..15.8 h  frames>=12h 8 fitted 1 print no -> PENDING: no print in the P4 csv yet (not scored, not guessed)
+
+=== 1. z^2 by date (gas and diesel of one date averaged; one date = one cluster) ===
+
+-- V0 --
+  gas    2026-12-21 lead 15.7h c=333.91 sd=0.30c print=334.25 err=+0.34c z=+1.13  z2(stat)=1.35  frames=3
+  gas    2026-12-22 lead 15.4h c=333.23 sd=0.61c print=335.25 err=+2.02c z=+3.32  z2(stat)=11.15  frames=5
+  diesel 2026-12-22 lead 13.9h c=500.66 sd=0.37c print=501.75 err=+1.09c z=+2.96  z2(stat)=9.13  frames=2
+  gas    2026-12-23 lead 15.3h c=336.27 sd=0.75c print=335.75 err=-0.52c z=-0.69  z2(stat)=0.66  frames=7
+  diesel 2026-12-23 lead 15.3h c=500.68 sd=0.70c print=500.25 err=-0.43c z=-0.61  z2(stat)=0.10  frames=5
+  date 2026-12-21: z^2 = 1.35 (gas)
+  date 2026-12-22: z^2 = 10.14 (gas+diesel)
+  date 2026-12-23: z^2 = 0.38 (gas+diesel)
+  DATES scored n=3 | date-level mean z^2 = 3.96 (sqrt 1.99) | 90% bootstrap (exhaustive, n<=5) [0.70, 7.21] | median 1.35
+  leave-one-date-out means: ['5.26', '0.87', '5.74']  (smallest = drop the largest date -> 0.87)
+
+-- V1 --
+  gas    2026-12-21 lead 15.7h c=333.91 sd=0.30c print=334.25 err=+0.34c z=+1.13  z2(stat)=1.27  frames=1
+  gas    2026-12-22 lead 15.4h c=333.23 sd=0.61c print=335.25 err=+2.02c z=+3.32  z2(stat)=11.05  frames=1
+  diesel 2026-12-22 lead 13.9h c=500.66 sd=0.37c print=501.75 err=+1.09c z=+2.96  z2(stat)=8.75  frames=1
+  gas    2026-12-23 lead 15.3h c=336.27 sd=0.75c print=335.75 err=-0.52c z=-0.69  z2(stat)=0.47  frames=1
+  diesel 2026-12-23 lead 15.3h c=500.68 sd=0.70c print=500.25 err=-0.43c z=-0.61  z2(stat)=0.38  frames=1
+  date 2026-12-21: z^2 = 1.27 (gas)
+  date 2026-12-22: z^2 = 9.90 (gas+diesel)
+  date 2026-12-23: z^2 = 0.42 (gas+diesel)
+  DATES scored n=3 | date-level mean z^2 = 3.86 (sqrt 1.97) | 90% bootstrap (exhaustive, n<=5) [0.71, 7.02] | median 1.27
+  leave-one-date-out means: ['5.16', '0.85', '5.59']  (smallest = drop the largest date -> 0.85)
+  gas-only (one z per date, decision frame), n=3: sum z^2=12.79; normal-theory 90% CI for E[z^2] = [1.64, 36.35] (assumes z ~ N(0,s^2): optimistic given one 3-sigma date)
+  diesel-only (one z per date, decision frame), n=2: sum z^2=9.12; normal-theory 90% CI for E[z^2] = [1.52, 88.94] (assumes z ~ N(0,s^2): optimistic given one 3-sigma date)
+
+-- V2 --
+  gas    2026-12-21 lead 15.7h c=333.91 sd=0.30c print=334.25 err=+0.34c z=+1.12  z2(stat)=1.32  frames=3
+  gas    2026-12-22 lead 15.4h c=333.23 sd=0.61c print=335.25 err=+2.02c z=+3.32  z2(stat)=11.15  frames=5
+  diesel 2026-12-22 lead 13.9h c=500.66 sd=0.37c print=501.75 err=+1.09c z=+2.96  z2(stat)=9.13  frames=2
+  gas    2026-12-23 lead 15.3h c=336.27 sd=0.75c print=335.75 err=-0.52c z=-0.69  z2(stat)=0.66  frames=7
+  diesel 2026-12-23 lead 15.3h c=500.68 sd=0.70c print=500.25 err=-0.43c z=-0.61  z2(stat)=0.10  frames=5
+  date 2026-12-21: z^2 = 1.32 (gas)
+  date 2026-12-22: z^2 = 10.14 (gas+diesel)
+  date 2026-12-23: z^2 = 0.38 (gas+diesel)
+  DATES scored n=3 | date-level mean z^2 = 3.95 (sqrt 1.99) | 90% bootstrap (exhaustive, n<=5) [0.70, 7.20] | median 1.32
+  leave-one-date-out means: ['5.26', '0.85', '5.73']  (smallest = drop the largest date -> 0.85)
+
+=== 2. centre error vs ladder-implied sd at the decision frame (V1), cents ===
+  2026-12-21 centre error (print-centre) ['gas']: ['+0.34'] | quoted sd ['0.30'] | naive (print - prior-day print): ['+0.01']
+  2026-12-22 centre error (print-centre) ['gas', 'diesel']: ['+2.02', '+1.09'] | quoted sd ['0.61', '0.37'] | naive (print - prior-day print): ['+1.00', '-0.50']
+  2026-12-23 centre error (print-centre) ['gas', 'diesel']: ['-0.52', '-0.43'] | quoted sd ['0.75', '0.70'] | naive (print - prior-day print): ['+0.50', '-1.50']
+  date-level (n=3): RMS centre error 0.96c vs RMS quoted sd 0.53c (ratio 1.79); mean |error| 0.79c; mean signed error +0.47c
+  (error also carries up to +-0.25c of print-bracket rounding because the print is a 0.5c bracket and its mid is used)
+
+=== 3. the long-width (outside) bracket at the decision frame: NO@K1 + YES@K2 at the asks, 100 lots, taker fee from engine/fees.py ===
+  gas    2026-12-21 lead 15.7h K1 3.335 K2 3.340 centre 333.91 sd 0.30c | ask cost 0.300 + fee 0.017 | half-spread/leg 0.010 -> wall 0.037 | outside paid 1 net +0.683 | mid-implied P(out) 0.280 probit P(out) 0.469 | break-even sd x1.00 | min ask-leg size 3.0
+  gas    2026-12-22 lead 15.4h K1 3.330 K2 3.335 centre 333.23 sd 0.61c | ask cost 0.530 + fee 0.027 | half-spread/leg 0.015 -> wall 0.057 | outside paid 1 net +0.443 | mid-implied P(out) 0.500 probit P(out) 0.680 | break-even sd x1.00 | min ask-leg size 3.0
+  diesel 2026-12-22 lead 13.9h K1 5.005 K2 5.010 centre 500.66 sd 0.37c | ask cost 0.370 + fee 0.021 | half-spread/leg 0.017 -> wall 0.056 | outside paid 1 net +0.609 | mid-implied P(out) 0.335 probit P(out) 0.508 | break-even sd x1.00 | min ask-leg size 10.0
+  gas    2026-12-23 lead 15.3h K1 3.360 K2 3.365 centre 336.27 sd 0.75c | ask cost 0.730 + fee 0.032 | half-spread/leg 0.023 -> wall 0.077 | outside paid 1 net +0.238 | mid-implied P(out) 0.685 probit P(out) 0.740 | break-even sd x1.10 | min ask-leg size 0.5
+  diesel 2026-12-23 lead 15.3h K1 5.005 K2 5.010 centre 500.68 sd 0.70c | ask cost 0.600 + fee 0.026 | half-spread/leg 0.057 -> wall 0.141 | outside paid 1 net +0.374 | mid-implied P(out) 0.485 probit P(out) 0.724 | break-even sd x1.00 | min ask-leg size 25.0
+  date-level (twins averaged), net per $1 pair ['+0.683', '+0.526', '+0.306'] ; mean +0.505 ; mid-implied P(out) ['0.280', '0.417', '0.585']
+  wall (taker fee + two half-spreads) per pair by date: ['0.037', '0.056', '0.109'] -> mean 0.067; a fairly priced ladder loses this on average
+  P(all 3 dates outside | mid-implied probabilities, independent) = 0.068 ; Clopper-Pearson one-sided 95% lower bound on the true hit rate from 3/3 = 0.368 vs mean implied 0.427
+  realised net per pair = three binary wins, one of them (12-22) a regime turn; a payoff test needs ~200 dates for +10c (idea file): NOT evidence of edge (LESSONS P8-10).
+  K2 interim (both ask legs >= 25 contracts at the decision frame): 1 of 3 dates have it on at least one twin (['2026-12-23']), 0 on every twin; min ask-leg size by event: {'gas21': 3.0, 'gas22': 3.0, 'die22': 10.0, 'gas23': 0.5, 'die23': 25.0}
+
+=== 4. model-free hurdle: hit rate the outside bracket needs vs what 3 dates can show (no Gaussian assumption) ===
+  required P(outside) to break even (ask cost + taker fee per $1 pair), by date: {'2026-12-21': 0.317, '2026-12-22': 0.474, '2026-12-23': 0.694} ; mean 0.495
+  mid-implied P(outside) by date:                                                     {'2026-12-21': 0.28, '2026-12-22': 0.417, '2026-12-23': 0.585} ; mean 0.427
+  gap required - implied (the wall, in probability): mean 0.067 ; observed hit rate 3/3 = 1.00 with one-sided 95% lower bound 0.368 < mean required 0.495 -> the data cannot show the hit rate clears the wall
+  required width multiple from the idea's own table (overreact-837-breakeven.out.txt, centre mid-bracket, 1-2c half-spread): x1.13-1.18 at quoted sd 0.30c, x1.18-1.26 at 0.50c, x1.28-1.42 at 0.75c.
+  measured date-level sqrt(mean z^2): V0 1.99 [0.84, 2.68], V1 1.97, V2 1.99 -> point estimate is above the hurdle, the interval spans 1.0 and the hurdle.
+  Note: a Gaussian re-pricing of the bracket with the fitted centre/sd was NOT used: the probit P(out) differs from the rung-mid P(out) by 0.05-0.24 (section 3), so it would manufacture an edge or a loss from fit error alone.
+  Net-of-wall edge supported by the data: NONE. Point estimate if the width were really 2x quoted: gross about +0.2 per pair (idea file), unproven.
+
+=== 5. pending dates: decision-frame fit recorded now (print not read), scored only when the print enters the P4 csv ===
+  gas 2026-12-24 decision frame lead 12.7h centre 335.63c sd 0.43c (4 rungs) -> z^2 when the print is recorded
+  diesel 2026-12-24 decision frame lead 14.3h centre 498.64c sd 0.47c (3 rungs) -> z^2 when the print is recorded
+
+=== 6. resolution of the pre-registered K1 rule at n=15 dates (simulation, z ~ N(0, true E[z^2]); light-tailed = optimistic) ===
+  K1: KILL if mean z^2 < 1.3 or 90% bootstrap lower bound < 1.0 ; SUPPORTED if mean >= 2.0 and lower bound >= 1.3 ; else unresolved
+  true E[z^2]=1.0: killed 97%  supported 1%  unresolved 3%  (300 sims)
+  true E[z^2]=1.5: killed 78%  supported 4%  unresolved 18%  (300 sims)
+  true E[z^2]=2.0: killed 46%  supported 27%  unresolved 28%  (300 sims)
+  true E[z^2]=3.0: killed 21%  supported 57%  unresolved 23%  (300 sims)
+  true E[z^2]=4.5: killed 2%  supported 92%  unresolved 6%  (300 sims)
+
+=== 7. VERDICT by the idea's own pre-registered rule ===
+  V0 scored dates (non-holiday): 3: ['2026-12-21', '2026-12-22', '2026-12-23'] ; z^2 by date ['1.35', '10.14', '0.38'] ; mean 3.96 ; 90% bootstrap [0.70, 7.21]
+  variant V1: n=3 mean 3.86 [0.71, 7.02] (sensitivity only, not used for the verdict)
+  variant V2: n=3 mean 3.95 [0.70, 7.20] (sensitivity only, not used for the verdict)
+  K1 is armed at 2027-01-20 or the 15th scored date; a seat needs >= 20 scored dates and K1 supported. Scored dates now: 3 of 15.
+  K1 literal read on today's numbers (NOT armed): mean >= 2.0: yes; lower bound 0.70 < 1.3 -> not supported; lower bound 0.70 < 1.0 -> kill clause would fire.
+  VERDICT: INCONCLUSIVE (n=3 dates, minimum 15 for K1 and 20 for a seat; one date, the 12-22 regime turn, carries the mean; gas and diesel of 12-22 are one cluster).
+  No edge claimed, no seat requested.

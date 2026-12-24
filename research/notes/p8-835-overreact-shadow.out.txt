@@ -1,0 +1,100 @@
+frames 201  2026-12-19 23:36Z .. 2026-12-24 06:03Z ; frames >= 2026-12-24 00:00Z: 12
+
+=== REPRODUCTION in-sample frames <= 2026-12-23 (idea reports: shape dV==0 shrink +1.86c n117 cl34; M1b +1.15c; C1 dV>=50 -1.02c n742 cl41; C2 ALL +1.28 bps) | trigger 3c | triples scored 185 | shape triggers 285 | C1 triggers 2644 | perp event-frames 782 ===
+ -- kill part 1: zero-volume dislocation cell (idea: touch markout M1b, dV=0 vs dV>0)
+  dV==0 shrink (mid)                             n  117 cl  34 | shrink +1.86c 90% [+1.42,+2.18]
+  dV>0  shrink (mid)                             n  168 cl  36 | shrink +1.46c 90% [+0.89,+1.99]
+  dV==0 M1b touch markout (maker, fee 0)         n  117 cl  34 | M1b +1.15c 90% [+0.69,+1.55] | mean half-spread 0.73c
+  dV==0 M1b less taker exit fee (0.07p(1-p))     n  117 cl  34 | M1b_net -0.12c 90% [-0.60,+0.32]
+  dV==0 M1 mid markout                           n  117 cl  34 | M1 +1.95c 90% [+1.53,+2.30]
+  dV>0  M1b touch markout                        n  168 cl  36 | M1b +1.45c 90% [+0.24,+2.71]
+   distinct rungs 58, events 25, series 14, UTC days 4
+ -- C1: volume-conditioned reversion of the perp-residual move (idea strata dV==0 | 0<dV<50 | dV>=50)
+  ALL                                            n 2644 cl  56 | Q -0.41c 90% [-0.66,-0.15] | taker net -4.50c (ceil-fee -4.51c) | half-spread 0.77c | share reverting 45%
+  dV==0                                          n 1259 cl  51 | Q -0.12c 90% [-0.46,+0.21] | taker net -4.40c (ceil-fee -4.41c) | half-spread 0.84c | share reverting 47%
+  0<dV<50                                        n  643 cl  45 | Q -0.27c 90% [-0.89,+0.28] | taker net -4.24c (ceil-fee -4.25c) | half-spread 0.75c | share reverting 45%
+  dV>=50  (C1 stratum)                           n  742 cl  41 | Q -1.02c 90% [-1.71,-0.42] | taker net -4.89c (ceil-fee -4.90c) | half-spread 0.68c | share reverting 42%
+ -- C2: perp follows the ladder move (bps over next frame; claim needs >= 12 bps)
+  ALL                                            n  782 cl  56 | y +1.55 bps 90% [+0.28,+2.85]
+  dV>=50                                         n  347 cl  41 | y +1.33 bps 90% [-0.40,+3.11]
+
+=== V1 PRE-REGISTERED (all three frames >= 12-24 00:00Z) | trigger 3c | triples scored 10 | shape triggers 42 | C1 triggers 197 | perp event-frames 64 ===
+ -- kill part 1: zero-volume dislocation cell (idea: touch markout M1b, dV=0 vs dV>0)
+  dV==0 shrink (mid)                             n   17 cl   7 | shrink +2.16c 90% [+1.50,+2.85]
+  dV>0  shrink (mid)                             n   25 cl   8 | shrink -0.14c 90% [-1.43,+1.61]
+  dV==0 M1b touch markout (maker, fee 0)         n   17 cl   7 | M1b +1.71c 90% [+0.67,+2.73] | mean half-spread 0.76c
+  dV==0 M1b less taker exit fee (0.07p(1-p))     n   17 cl   7 | M1b_net +0.40c 90% [-0.81,+1.58]
+  dV==0 M1 mid markout                           n   17 cl   7 | M1 +2.41c 90% [+1.43,+3.43]
+  dV>0  M1b touch markout                        n   25 cl   8 | M1b -0.44c 90% [-1.97,+1.57]
+   distinct rungs 10, events 7, series 7, UTC days 1
+   VERDICT (kill part 1): INCONCLUSIVE - 7 dV=0 clusters < 60 required (and the idea dates the re-run to after 2027-01-12)
+ -- C1: volume-conditioned reversion of the perp-residual move (idea strata dV==0 | 0<dV<50 | dV>=50)
+  ALL                                            n  197 cl  12 | Q +0.23c 90% [-0.12,+0.68] | taker net -3.85c (ceil-fee -3.86c) | half-spread 0.65c | share reverting 42%
+  dV==0                                          n   84 cl  11 | Q -0.11c 90% [-0.98,+0.48] | taker net -4.35c (ceil-fee -4.36c) | half-spread 0.65c | share reverting 46%
+  0<dV<50                                        n   71 cl   9 | Q +0.44c 90% [-0.35,+1.16] | taker net -3.52c (ceil-fee -3.53c) | half-spread 0.64c | share reverting 38%
+  dV>=50  (C1 stratum)                           n   42 cl   8 | Q +0.57c 90% [-0.16,+1.92] | taker net -3.40c (ceil-fee -3.41c) | half-spread 0.64c | share reverting 40%
+   C1 verdict: INCONCLUSIVE - 8 clusters in the dV>=50 stratum < 25 required (claim needs reversion >= 3c with LB > 1.5c)
+ -- C2: perp follows the ladder move (bps over next frame; claim needs >= 12 bps)
+  ALL                                            n   64 cl  12 | y +1.11 bps 90% [-2.06,+4.71]
+  dV>=50                                         n   24 cl   8 | y +0.38 bps 90% [-6.99,+7.03]
+   C2 verdict: INCONCLUSIVE - 8 clusters in dV>=50
+
+=== V2 trigger 2c (all three frames >= 12-24) | trigger 2c | triples scored 10 | shape triggers 92 | C1 triggers 278 | perp event-frames 86 ===
+ -- kill part 1: zero-volume dislocation cell (idea: touch markout M1b, dV=0 vs dV>0)
+  dV==0 shrink (mid)                             n   39 cl  11 | shrink +1.62c 90% [+1.27,+2.06]
+  dV>0  shrink (mid)                             n   53 cl  10 | shrink -0.10c 90% [-0.97,+0.75]
+  dV==0 M1b touch markout (maker, fee 0)         n   39 cl  11 | M1b +0.97c 90% [+0.41,+1.67] | mean half-spread 0.68c
+  dV==0 M1b less taker exit fee (0.07p(1-p))     n   39 cl  11 | M1b_net -0.25c 90% [-0.93,+0.50]
+  dV==0 M1 mid markout                           n   39 cl  11 | M1 +1.64c 90% [+1.06,+2.37]
+  dV>0  M1b touch markout                        n   53 cl  10 | M1b -0.38c 90% [-1.35,+0.52]
+   distinct rungs 26, events 11, series 11, UTC days 1
+   VERDICT (kill part 1): INCONCLUSIVE - 11 dV=0 clusters < 60 required (and the idea dates the re-run to after 2027-01-12)
+ -- C1: volume-conditioned reversion of the perp-residual move (idea strata dV==0 | 0<dV<50 | dV>=50)
+  ALL                                            n  278 cl  12 | Q +0.32c 90% [-0.11,+0.77] | taker net -3.70c (ceil-fee -3.71c) | half-spread 0.66c | share reverting 42%
+  dV==0                                          n  123 cl  11 | Q +0.12c 90% [-0.38,+0.67] | taker net -3.94c (ceil-fee -3.95c) | half-spread 0.66c | share reverting 47%
+  0<dV<50                                        n  103 cl  11 | Q +0.26c 90% [-0.21,+0.67] | taker net -3.70c (ceil-fee -3.71c) | half-spread 0.66c | share reverting 36%
+  dV>=50  (C1 stratum)                           n   52 cl   9 | Q +0.89c 90% [-0.21,+2.38] | taker net -3.13c (ceil-fee -3.14c) | half-spread 0.66c | share reverting 42%
+   C1 verdict: INCONCLUSIVE - 9 clusters in the dV>=50 stratum < 25 required (claim needs reversion >= 3c with LB > 1.5c)
+ -- C2: perp follows the ladder move (bps over next frame; claim needs >= 12 bps)
+  ALL                                            n   86 cl  12 | y +0.60 bps 90% [-3.38,+4.99]
+  dV>=50                                         n   31 cl   9 | y -1.74 bps 90% [-9.65,+5.62]
+   C2 verdict: INCONCLUSIVE - 9 clusters in dV>=50
+
+=== V3 trigger frame >= 12-24, baseline frame may be 12-23 23:54Z | trigger 3c | triples scored 11 | shape triggers 42 | C1 triggers 197 | perp event-frames 64 ===
+ -- kill part 1: zero-volume dislocation cell (idea: touch markout M1b, dV=0 vs dV>0)
+  dV==0 shrink (mid)                             n   17 cl   7 | shrink +2.16c 90% [+1.50,+2.85]
+  dV>0  shrink (mid)                             n   25 cl   8 | shrink -0.14c 90% [-1.43,+1.61]
+  dV==0 M1b touch markout (maker, fee 0)         n   17 cl   7 | M1b +1.71c 90% [+0.67,+2.73] | mean half-spread 0.76c
+  dV==0 M1b less taker exit fee (0.07p(1-p))     n   17 cl   7 | M1b_net +0.40c 90% [-0.81,+1.58]
+  dV==0 M1 mid markout                           n   17 cl   7 | M1 +2.41c 90% [+1.43,+3.43]
+  dV>0  M1b touch markout                        n   25 cl   8 | M1b -0.44c 90% [-1.97,+1.57]
+   distinct rungs 10, events 7, series 7, UTC days 1
+   VERDICT (kill part 1): INCONCLUSIVE - 7 dV=0 clusters < 60 required (and the idea dates the re-run to after 2027-01-12)
+ -- C1: volume-conditioned reversion of the perp-residual move (idea strata dV==0 | 0<dV<50 | dV>=50)
+  ALL                                            n  197 cl  12 | Q +0.23c 90% [-0.12,+0.68] | taker net -3.85c (ceil-fee -3.86c) | half-spread 0.65c | share reverting 42%
+  dV==0                                          n   84 cl  11 | Q -0.11c 90% [-0.98,+0.48] | taker net -4.35c (ceil-fee -4.36c) | half-spread 0.65c | share reverting 46%
+  0<dV<50                                        n   71 cl   9 | Q +0.44c 90% [-0.35,+1.16] | taker net -3.52c (ceil-fee -3.53c) | half-spread 0.64c | share reverting 38%
+  dV>=50  (C1 stratum)                           n   42 cl   8 | Q +0.57c 90% [-0.16,+1.92] | taker net -3.40c (ceil-fee -3.41c) | half-spread 0.64c | share reverting 40%
+   C1 verdict: INCONCLUSIVE - 8 clusters in the dV>=50 stratum < 25 required (claim needs reversion >= 3c with LB > 1.5c)
+ -- C2: perp follows the ladder move (bps over next frame; claim needs >= 12 bps)
+  ALL                                            n   64 cl  12 | y +1.11 bps 90% [-2.06,+4.71]
+  dV>=50                                         n   24 cl   8 | y +0.38 bps 90% [-6.99,+7.03]
+   C2 verdict: INCONCLUSIVE - 8 clusters in dV>=50
+
+=== ALL frames, pre-registered parameters (in-sample + new; descriptive, not the verdict) | trigger 3c | triples scored 197 | shape triggers 330 | C1 triggers 2860 | perp event-frames 850 ===
+ -- kill part 1: zero-volume dislocation cell (idea: touch markout M1b, dV=0 vs dV>0)
+  dV==0 shrink (mid)                             n  136 cl  42 | shrink +1.88c 90% [+1.51,+2.16]
+  dV>0  shrink (mid)                             n  194 cl  44 | shrink +1.25c 90% [+0.66,+1.80]
+  dV==0 M1b touch markout (maker, fee 0)         n  136 cl  42 | M1b +1.22c 90% [+0.81,+1.58] | mean half-spread 0.73c
+  dV==0 M1b less taker exit fee (0.07p(1-p))     n  136 cl  42 | M1b_net -0.06c 90% [-0.50,+0.35]
+  dV==0 M1 mid markout                           n  136 cl  42 | M1 +2.00c 90% [+1.63,+2.32]
+  dV>0  M1b touch markout                        n  194 cl  44 | M1b +1.20c 90% [+0.11,+2.37]
+   distinct rungs 64, events 29, series 15, UTC days 5
+ -- C1: volume-conditioned reversion of the perp-residual move (idea strata dV==0 | 0<dV<50 | dV>=50)
+  ALL                                            n 2860 cl  68 | Q -0.36c 90% [-0.59,-0.11] | taker net -4.45c (ceil-fee -4.46c) | half-spread 0.76c | share reverting 45%
+  dV==0                                          n 1353 cl  62 | Q -0.12c 90% [-0.44,+0.20] | taker net -4.40c (ceil-fee -4.41c) | half-spread 0.83c | share reverting 47%
+  0<dV<50                                        n  720 cl  54 | Q -0.20c 90% [-0.74,+0.30] | taker net -4.17c (ceil-fee -4.18c) | half-spread 0.74c | share reverting 44%
+  dV>=50  (C1 stratum)                           n  787 cl  49 | Q -0.93c 90% [-1.56,-0.37] | taker net -4.81c (ceil-fee -4.82c) | half-spread 0.68c | share reverting 41%
+ -- C2: perp follows the ladder move (bps over next frame; claim needs >= 12 bps)
+  ALL                                            n  850 cl  68 | y +1.47 bps 90% [+0.29,+2.66]
+  dV>=50                                         n  372 cl  49 | y +1.26 bps 90% [-0.37,+2.94]

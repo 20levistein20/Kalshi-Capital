@@ -56,3 +56,5 @@ VERIFIED WITH CORRECTIONS. No external page was opened by the author (kalshi.com
 
 
 _Renumbered from OVERREACT-837 to OVERREACT-838 on 2026-12-24 after an id collision with bell D's same-day files; the scripts and outputs in research/notes keep the `overreact-837` prefix._
+
+## Result 2026-12-24 (quant, bell A): see `research/notes/p8-838-*.md/.out.txt` and pods/P8/NOTES.md; INCONCLUSIVE below the pre-registered n, no status change.

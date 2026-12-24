@@ -1,0 +1,5 @@
+# P8-835 — OVERREACT-835 measurement run (2026-12-24, 201 frames, 12 of them from 2026-12-24 00:24Z)
+Script `p8-835-overreact-shadow.py`, output `p8-835-overreact-shadow.out.txt` (`python3 -I -W ignore` from the repo root, read-only on `data/snaps`).
+Verdict by the idea's own rules: **INCONCLUSIVE** for kill part 1 (7 dV=0 clusters vs 60 required; the idea also dates the re-run to after 2027-01-12), for C1 on new frames (8 clusters in dV>=50 vs 25) and for C2 (8). On the 189 in-sample frames C1 and C2 stay FALSE (reproduced: dV>=50 reversion -1.02c [-1.71,-0.42], 41 clusters; perp follows by +1.3 to +1.6 bps vs 12 needed).
+New-frame point estimates, all variants (n tiny, one UTC day): zero-volume touch markout M1b +1.71c [+0.67,+2.73] (V1/V3, 7 clusters), +0.97c [+0.41,+1.67] (V2, 11 clusters); less a taker exit fee +0.40c [-0.81,+1.58] / -0.25c. dV>0 stratum M1b -0.4c. C1 dV>=50 reversion +0.57c [-0.16,+1.92] (V1), taker net -3.4c.
+Not done: no perp_tape/perp_bars/candles use (the idea's C2 uses the snap `ref`); no fill model (the ledger has no order-book history); settled.json not needed (markouts, not outcomes).
