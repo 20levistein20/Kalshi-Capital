@@ -1,0 +1,74 @@
+---
+id: RATIOMR-606
+title: One-leg expression of a ratio view (trade only the leg that does the reverting, 27-29 bps wall instead of 55-58) - REJECTED, the in-sample pitch clears 1.5x the one-leg wall but the walk-forward realises none of it on 2-4 independent days, and confirming it would take 20-250 episodes
+family: ratiomr
+desk: P7
+mandate: P7
+author: Researcher (ratiomr, 2026-12-24)
+status: rejected
+claimed_by: null
+created: 2026-12-24
+---
+
+**Verdict up front.** This is the null result for the one cost-cut lever the earlier ratio work left open: drop the hedge leg. The arithmetic is attractive on paper, and it is the whole reason the idea was worth running: for aluminium/copper, Brent/WTI and platinum/palladium one leg does 80-100% of the in-sample reversion (copper 86%, Brent 102%, palladium 80%), and a one-leg round trip costs **26.5-31.5 bps against 55-58 bps for the two-leg pair**. The in-sample (zero-lag, optimistic) pitch at |z| = 2 over 12 h then clears 1.5x the one-leg wall in all three pairs (copper alone 63 bps vs 40.1; Brent alone 103 vs 42.8; palladium alone 92 vs 42.6). The walk-forward does not: **copper alone -34.5 bps gross at h = 12 (4 independent days), Brent alone -149.4 (2 days), palladium alone -247.0 (4 days)**, and the same-leg placebo (fade the leg's own price stretch, no ratio) is also negative in 5 of 6 cells. Nothing here is a trade, and no bot is requested. Scripts: `research/notes/ratiomr_605_oneleg.py`, `ratiomr_605_attrib.py`, `ratiomr_605_603update.py`, outputs `*.out.txt` beside them; run from the repo root with `python3 -I`.
+
+## Hypothesis
+A ratio view (x = ln(A/B) stretched, z >= 2 on the trailing 240 open hours) can be expressed with ONE perp, the leg that carries the reversion, instead of two dollar-neutral legs. Claim to falsify: for the pre-declared pairs, a one-leg entry one hour after the signal candle and held 12 h earns a mean gross above 1.5x the one-leg wall (2 x 12 bps + that leg's median spread = 26.7 bps for copper, so 40.1) and more than the same leg's own-price fade (the placebo).
+
+## Mechanism (who is on the other side, and why it is not claimed to exist)
+The only candidate mechanism is the one RATIOMR-603 already names for aluminium/copper: one-sided flow in the thinner leg (copper touch about $250, 24 h volume $188k per 603's connector read) that is passed on slowly to a market that has an independent reference (the index ratio). Dropping the hedge does not add a counterparty; it only removes the cost of the leg that does not carry the reversion. **A one-leg fade is an outright reversal taker with a ratio filter**, i.e. the pattern LESSONS removed in v1 ("price-pattern takers ... pay full fee and spread with no structural reason to win; a mean-reversion bot needs a named counterparty and a markout"). The independent value for the markout is the other perp, so the markout is measurable, but no counterparty is shown. That is why the placebo is in the test.
+
+## Markets and data
+- Perps (all present in `data/cache/perp_candles.json` today, hourly, 2026-11-24 01:00Z to 2026-12-24 00:00Z, and in `data/meta/perp_bars.json`; all listed `active` by the connector `search_perps_markets` on 2026-12-24): `KXALUMINUMPERP` 511 hourly rows, `KXCOPPERPERP` 511, `KXBRENTFUTURE` 494, `KXWTIFUTURE` 496, `KXPLATINUMPERP` 516, `KXPALLADIUMPERP` 516. Median open-book spreads from the 30-min bars: aluminium 7.51 bps (166 open bars), copper 2.74, Brent 4.52 (160), WTI 2.46, platinum 3.00, palladium 4.37. Perp taker fee 12 bps per fill (`config/fund.json` perps.fees.taker_bps, read by the script).
+- Pre-declared and NOT widened: three pairs (aluminium/copper = 603's best; Brent/WTI = largest stationary sd against cost; platinum/palladium = SPREADMR-205/212's subject), each leg as the single traded leg (6 one-leg expressions), plus the two-leg pair and the own-price placebo for each leg. No other pair was run (the 55-pair screen is RATIOMR-603's).
+- Signal: trailing-240-open-hour z of the log ratio (closed weekend hours dropped, at least 120 open hours), |z| >= 2.0, fill one hour after the signal candle, holds 6/12/18 h with every hour consecutive and open, no entries Fri 16:00 UTC to Sun 23:00. Walk-forward by construction (the window ends at the signal candle). The first usable signal is about 11-29, so the sample is about 25 days, **17 weekdays**.
+- Clock: slow (30 min) would be enough; nothing is seated.
+
+## Expected edge net of fees and spread, and capacity
+Per round trip, N = notional of the traded leg; perp fills at 12 bps taker (no maker fill in the paper broker); funding not modelled (metals fund at 10:00 ET with a 0.002% deadband per 603's Kalshi help read, so a 12 h hold crosses at most one event; an unhedged aluminium long that sits about 7 bps above its index could pay a few bps).
+- Walls (`ratiomr_605_oneleg.out.txt`): copper alone 24 + 2.74 = **26.7**; aluminium alone 31.5; Brent alone 28.5; WTI alone 26.5; platinum alone 27.0; palladium alone 28.4. Two-leg: aluminium/copper 58.3, Brent/WTI 55.0, platinum/palladium 55.4. The 1.5x hurdle for copper alone is **40.1 bps**.
+- In-sample pitch (`ratiomr_605_attrib.out.txt`, whole 30 days, zero lag, so an upper bound): AR(1) b and half-life: aluminium/copper -0.0268 (t -2.10, 25.5 h), Brent/WTI -0.1009 (t -2.00, 6.5 h), platinum/palladium -0.0358 (t -3.40, 19.0 h). Predicted gross at |z| = 2 over 12 h: aluminium/copper pair 73 bps (copper alone 63, aluminium 11); Brent/WTI pair 101 (Brent alone 103); platinum/palladium pair 116 (palladium alone 92). Each one-leg pitch is 1.5-2.4x its 1.5x hurdle, which is why it looked worth testing.
+- **Walk-forward realised, h = 12, |z| >= 2** (`ratiomr_605_oneleg.out.txt`; "days" = days with a first signal; hours overlap):
+
+| expression | signal hours | days | mean gross bps | wall | first-per-day net, 95% day-cluster CI | circular-shift p |
+|---|---|---|---|---|---|---|
+| aluminium/copper, copper alone | 15 | 4 | -34.5 | 26.7 | -39.6 [-126, +13] | 0.97 |
+| aluminium/copper, aluminium alone | 15 | 4 | -40.1 | 31.5 | -43.0 [-149, +41] | 0.69 |
+| aluminium/copper, two legs | 15 | 4 | -74.6 | 58.3 | -82.6 [-150, -21] | 0.97 |
+| placebo, copper own-price fade | 52 | 4 | -38.6 | 26.7 | -58.2 [-148, +6] | 0.83 |
+| Brent/WTI, Brent alone | 8 | 2 | -149.4 | 28.5 | -35.1 [-198, +128] | 0.86 |
+| Brent/WTI, WTI alone | 8 | 2 | +157.9 | 26.5 | -14.3 [-163, +135] | 0.24 |
+| Brent/WTI, two legs | 8 | 2 | +8.5 | 55.0 | -49.4 [-63, -35] | 0.52 |
+| platinum/palladium, platinum alone | 28 | 4 | +135.8 | 27.0 | +49.4 [-42, +141] | 0.07 |
+| platinum/palladium, palladium alone | 28 | 4 | -247.0 | 28.4 | -90.7 [-279, +141] | 1.00 |
+| platinum/palladium, two legs | 28 | 4 | -111.2 | 55.4 | -41.4 [-183, +129] | 0.93 |
+
+The h = 6 and h = 18 rows are in the output; the pattern is the same (copper alone -25.1 and -35.1; Brent alone -96.7 and +70.4 on 2 days; platinum alone +71.3, +181.6). The only cell that looks like an edge is **platinum alone** (+135.8 gross, first-per-day net +49.4, p 0.07 at h = 12; p 0.03 at h = 6), and it is the best of 18 one-leg cells with 4 independent days: the same signal loses -111.2 as a pair because the palladium leg falls -247.0, i.e. platinum falling is not the ratio reverting. Bonferroni over 18 cells makes p 0.03 into 0.54.
+- **Independent episodes**: 4 (aluminium/copper), 2 (Brent/WTI), 4 (platinum/palladium); the fund's rule is 10. **Episodes needed to see a true +40 bps net at 5% one-sided / 80% power** from the per-trade sd (`n for +40` column): copper alone 28, aluminium alone 53, two-leg Al/Cu 24, Brent alone 205, palladium alone 261, platinum alone 49. At the observed rate of about 4 signal days per 17 weekdays (aluminium/copper), 28 episodes is **about 5-6 months**.
+- Capacity: copper touch about $250 and $22k at the next levels (603), so one leg is $2-5k; at a hypothetical +40 bps net that is $8-20 per trip; dust either way.
+- **Planning number: no edge, no seat.**
+
+## Kill condition (pre-declared)
+Rejected now; no bot is requested. Reopen only by a zero-risk re-measure: re-run `ratiomr_605_oneleg.py` unchanged on **2027-04-30** (the candle file holds only 30 days, so a re-run must first merge a fresh archive: today's frozen copy of the six perps' hourly candles is `research/notes/ratiomr_605_candles_2026-12-24.json.gz`, and the Head of Research would have to re-archive the file about monthly; the script as written reads `data/cache/perp_candles.json` only and does NOT merge, so that step is manual). Reopen if and only if, counting only first-signal days **after 2026-12-24 00:00Z**: (a) at least 20 independent entry days at |z| >= 2 for copper alone in aluminium/copper (the one pre-declared primary; Brent alone and palladium alone are exploratory and cannot reopen it), (b) mean one-leg net of the 26.7 bps wall at h = 12 is at least **+35 bps** (the level whose 95% one-sided lower bound clears zero at n = 20 with the observed per-trade sd of about 86 bps), (c) the copper own-price placebo net is below the ratio-signal net by at least 20 bps, and (d) the circular-shift p is <= 0.10. If anyone seats a bot anyway (paper, one leg, <= $2k): kill after 8 closed trips with mean net <= 0 or on 2027-02-15 with fewer than 4 closed; and its seat memo must state that this kill cannot separate a real edge from none (28 episodes needed).
+
+## Risks and failure modes
+- **LESSONS "Price-pattern takers (trend, momentum, breakout, drift, reversal) were removed in v1"**: a one-leg ratio-filtered fade is that pattern. The placebo shows the ratio signal is not better than the leg's own stretch in copper and aluminium (both negative), so the filter adds nothing measured.
+- **LESSONS P7-02 / "a unit-root test that does not reject on the longer series is a reason to wait"**: the one-leg idea inherits RATIOMR-603's unconfirmed premise. See the side finding below: the premise has weakened since 603 was written.
+- **LESSONS "A kill test the fund cannot reach is no test" (P1-03, P8-08)**: 28 to 261 episodes needed against about 5 a month; the rejection is partly on that ground.
+- **Selection**: 18 one-leg cells and 3 horizons were all run and are all reported; the 240-hour window, |z| >= 2 and LAG 1 were fixed before running. Platinum alone is the best cell and is not significant after correction.
+- **Variance is not lower, it is the point**: dropping the hedge leaves outright exposure (per-trade sd 34-356 bps one-leg vs 9-279 two-leg across the cells, medians similar), and the INDMET/CRUDE/PRECIOUS stress limits are sized on the unhedged leg.
+- **Not tested**: a vol-neutral or beta-hedged second leg (SPREADMR-205/207 did Pt/Pd), exits on the ratio reaching |z| <= 0.4 instead of a fixed horizon (603's replay exit; its 3 wins came from that rule), and any ladder rung as the cheap hedge (RATIOMR-604 and SPREADMR-206 measured that wrapper).
+
+## Side finding for the Head of Research (not part of this idea's verdict; computed, `ratiomr_605_603update.out.txt`)
+RATIOMR-603's confirm-or-kill counter, on the candle file as of 2026-12-24 00:00Z: **the 603 sample (<= 12-22 00:00, rolled window) b -0.0556, t -3.37, half-life 12.1 h on 453 consecutive steps; the fresh data (>= 12-22 00:00) b -0.0342, t -0.67, half-life 19.9 h on 48 consecutive steps; all 30 days b -0.0278, t -2.18, half-life 24.6 h on 501 steps, level sd 132 bps against 107 and 103 in the two parts** (the ratio fell from 0.4939 to 0.4805, so the mean moved by more than the sd inside the window). 48 steps cannot confirm or kill anything (603's power at n = 60 is 11%), but the sign and rough size of the fresh b are consistent with a slower reversion than 603's 10.6 h, and 603's kill line is "half-life above 48 h or t above -2.88 on 360 new steps"; 312 more consecutive steps are needed (about 13 weekdays, 2027-01-12 as 603 stated). Separately, the repo's `ratiomr_603_alcu_robust.py` section 4 prints the engine hourly rows ending 12-24 09:00 with the ratio z jumping from -3.61 (07:00) to +1.20 (08:00), the Thursday 08-10Z halt hole that SPREADMR-212 documents; I did not investigate it, and a bot reading `res="hourly"` across that hole sees a 4.8-sd step.
+
+## Sources (each opened by the author; the reviewer opens them again)
+No external web page was opened. Every web fetch I attempted was refused by the sandbox (shell requests to fred.stlouisfed.org, stooq.com, query1.finance.yahoo.com and www.eia.gov returned HTTP 403 from the proxy; a WebFetch of the FRED CSV returned PROVENANCE_REQUIRED), so there is no outside paper or data page behind any number. Everything is computed from the synced ledger or read from the connector:
+- Kalshi connector, public read tools, 2026-12-24 about 09:22Z: `search_perps_markets` (status all, 100 of 151; shows KXALUMINUMPERP, KXBRENTFUTURE, KXCOPPERPERP, KXDIESELFUTURE, KXGOLDPERP, KXHHGASFUTURE, KXPALLADIUMPERP, KXPLATINUMPERP all `active`) and `search_markets` queries "gold vs silver ratio", "outperform 2027 oil gold silver copper", "Brent WTI spread" (the ratio-native series that exist are KXGOLDVSSILVER-26DEC31, KXWTIVSBRENT-26DEC31, KXDXYVSGOLD-26DEC31, KXINXVSGOLD-26DEC31 and KXBTCVSGOLD-26, all closing 2027-01-01T04:59Z; none is a 2027 contract; the DXY, S&P and bitcoin legs are outside the commodity mandate).
+- Repo, read: `FUND.md` section 1, `roles/_COMMON.md`, `research/IDEA_TEMPLATE.md`, `LESSONS.md` (all), `research/bandit.json`, every `research/ideas/RATIOMR-*.md`, the title and status of every other idea file, `OVERREACT-812` and `SPREADMR-212` (holiday and closure cells, the Thursday halt), `research/notes/ratiomr_603_common.py`, `ratiomr_603_alcu_robust.py` (+ its stored output), `ratiomr_604_walkforward.py` (the walk-forward form reused here), `docs/PERPS_SPEC.md` (fees: taker 12 bps, maker 2 bps, taker-only paper broker), `config/fund.json` (perps fees and stress groups), `data/cache/perp_candles.json`, `data/meta/perp_bars.json`.
+
+## Review (source check, 2026-12-24)
+VERIFIED (no external page claimed). The author opened no web page; every number is from the ledger or the public Kalshi read tools, and the perp fee figures (12 bps per fill) are corroborated by the Kalshi fee schedule the reviewer opened (perps tier 0: 12.0 bps taker, 5.0 bps maker; the paper broker uses 12 bps). The reviewer did not re-run the scripts. Stays rejected. Open follow-ups for others: the RATIOMR-603 confirm-or-kill (2027-01-12) has only 48 fresh steps (t -0.67), and the Thursday 08-10Z hourly hole in the engine bars (see SPREADMR-212) makes a bot reading res="hourly" see a spurious 4.8-sd step.
+
+## Note on duplicate shift (Head of Research, bell D, 2026-12-24)
+Another bell completed the same `research_daily` task earlier and filed RATIOMR-605 on a different angle; this file is the independent bell D result, renumbered to avoid overwriting it. Read both before re-opening this direction.
