@@ -1,0 +1,24 @@
+taker fee on the order, dollars (ceil to cent), per contract in cents:
+  p=0.20  C=10: $0.12 (1.2c/ct)   C=100: $1.12 (1.12c/ct)   C=500: $5.60 (1.12c/ct)
+  p=0.35  C=10: $0.16 (1.6c/ct)   C=100: $1.60 (1.60c/ct)   C=500: $7.97 (1.59c/ct)
+  p=0.50  C=10: $0.18 (1.8c/ct)   C=100: $1.75 (1.75c/ct)   C=500: $8.75 (1.75c/ct)
+  p=0.65  C=10: $0.16 (1.6c/ct)   C=100: $1.60 (1.60c/ct)   C=500: $7.97 (1.59c/ct)
+  p=0.80  C=10: $0.12 (1.2c/ct)   C=100: $1.12 (1.12c/ct)   C=500: $5.60 (1.12c/ct)
+
+sd(s) = 0.80  sd(z) = 1.08  mean bracket width / w = 1.03 (bracket-midpoint z has error up to half of that)
+ICC of z across the 6 closes of one day (3 days): -0.06  (design effect 1+(m-1)*icc = 1.00)
+ICC of s across the 6 closes of one day (3 days): 0.10  (design effect 1+(m-1)*icc = 1.51)
+|s|>=0.50: 10 of 18 closes (56%); mean |s| there 1.02; break-even reversion rho = wall/(0.399*mean|s|) = 0.061
+|s|>=0.75: 8 of 18 closes (44%); mean |s| there 1.14; break-even reversion rho = wall/(0.399*mean|s|) = 0.055
+|s|>=1.00: 5 of 18 closes (28%); mean |s| there 1.30; break-even reversion rho = wall/(0.399*mean|s|) = 0.048
+
+Closes needed for a 2-standard-error test of the slope b (z on s), se(b) = sd_resid/(sd_s*sqrt(n)), sd_resid ~ 1.08, sd_s 0.80:
+  |b| = 0.1 -> n = 739 closes (x design effect for day clustering)
+  |b| = 0.2 -> n = 185 closes (x design effect for day clustering)
+  |b| = 0.3 -> n = 82 closes (x design effect for day clustering)
+Closes needed for the held-to-settle fade P&L (sd ~0.52 per close at the ATM rung) at 2 se:
+  mean net +3c -> n = 1202 closes
+  mean net +5c -> n = 433 closes
+  mean net +10c -> n = 108 closes
+
+Independent-close accrual: 6 ladders per trading day (Brent, copper, gold, silver, natgas, WTI); 18 settled by 12-23; 12-24 adds 6 (24); 12-28..12-31 add 24 (48); 01-04..01-07 adds 24 (72), if every ladder is listed daily (holiday listings not verified).
