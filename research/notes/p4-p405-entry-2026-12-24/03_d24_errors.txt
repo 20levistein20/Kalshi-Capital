@@ -1,0 +1,22 @@
+B1 as written in study 03 (current book, current learned margin), error = actual - one-step forecast, cents
+  D24=4.9850: margin 1.6684  12-22 -0.578  12-23 -1.600  12-24 -2.049   n=3 mean -1.409 RMSE 1.537; forecast D24 5.00549
+  D24=4.9875: margin 1.6684  12-22 -0.578  12-23 -1.600  12-24 -1.799   n=3 mean -1.325 RMSE 1.429; forecast D24 5.00549
+  D24=4.9900: margin 1.6684  12-22 -0.578  12-23 -1.600  12-24 -1.549   n=3 mean -1.242 RMSE 1.328; forecast D24 5.00549
+point-in-time variant (margin learned before D24, 1.6780, n_obs=3):
+  D24=4.9850: D24 error -2.126c
+  D24=4.9875: D24 error -1.876c
+  D24=4.9900: D24 error -1.626c
+previous study (margin 1.6780, D24 absent): D22 -0.655c  D23 -1.677c  (published -0.65, -1.68)
+
+(c) kill rule (study findings section d), evaluated on data through 12-24 15:13
+  (i) D24 and D25 errors both >= -0.5c: D24 = -1.799c (range -2.049..-1.549 over the bin) -> IMPOSSIBLE whatever D25 prints: D24 fails at every point of its bin
+  (ii) unmodified bot inside max_gap on a live frame with n_errs>=2: 5 frames: 12-24 13:11 (+4.74c, n_errs 2), 12-24 13:41 (+4.08c, n_errs 2), 12-24 14:12 (+3.06c, n_errs 3), 12-24 14:43 (+2.98c, n_errs 3), 12-24 15:13 (+2.86c, n_errs 3)
+  kill trigger 'one-step error <= -2.0c on any print' (B1 convention = bin mid):
+     12-22: mid -0.578c
+     12-23: mid -1.600c
+     12-24: mid -1.799c
+     D24 over the 3-decimal values the bin allows (4.986..4.990, AAA publishes 3 decimals; >4.985 is strict): -1.949c .. -1.549c -> not fired; margin to trigger 0.20c at mid
+     caveats: the excluded edge 4.9850 gives -2.049c, and the point-in-time variant gives -2.026c at 4.986 (both past -2.0c); the rule names study-03 B1, not the point-in-time variant
+  kill trigger 'net P&L < -$100': marked P&L +3.15 (cash 4994.05 + 13.0 x mark 0.7 - 5000.0); worst case on the held position -5.95 -> cannot fire on this position alone
+  kill trigger 'settled W/D print lost': n_settled 0 -> undecided (W-28 closes 12-28 04:59)
+  trigger 'no settled trade by 12-31': undecided; the held W-28 position settles before then

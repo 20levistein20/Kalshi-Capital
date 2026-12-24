@@ -1,0 +1,48 @@
+A = 12:40 (last blocked)   B = 13:11 (entry)
+  src     last_print             D_ladder
+  lvl     5.0024999999999995     4.973375
+  t0      12-23 04:59            12-25 04:59
+  days    5.0                    3.0
+  tg      3.3349876277220325     3.3353987575972788
+  mg      1.6779876808667564     1.6779876808667564
+  base    5.0060712262481        4.982230011469352
+  corr    -0.017485522585718005  -0.017485522585718005
+  mu      4.988585703662382      4.964744488883634
+  n_errs  2                      2
+  W cross 4.92993              4.91737
+  gap(c)  +5.87                 +4.74
+change in gap = model move -2.38c - ladder move -1.26c = -1.13c
+model move, swapping one input at a time from A to B (order as listed):
+   start level+time (last print 5.0025 -> D25 ladder crossing)    -2.393c
+   perp target tg (wholesale)                                     +0.009c
+   learned margin                                                 +0.000c
+   hindcast errors (bars/book)                                    +0.000c
+   check: end value 4.96474 vs bot mu 4.96474
+   hindcast-correction term: A -1.749c  B -1.749c (it is capped at min(days,3), days 5.00 -> 3.00)
+counterfactual, 13:11 with NO D ladder (walk from last print): mu 4.98873, gap +7.14c -> blocked
+gate needs mu <= W+5c = 4.96737; bot mu 4.96474: inside by 0.26c
+d(mu)/d(D anchor) = 0.779: a D25 crossing higher by 0.34c would have blocked it
+
+D25 ladder rungs that set the anchor at 13:11 (strike yb/ya mid, displayed yb size/ya size):
+   4.965  0.91/0.92  mid 0.915  size 2.1/1000.0
+   4.970  0.67/0.87  mid 0.770  size 25.0/25.0
+   4.975  0.27/0.47  mid 0.370  size 25.0/25.0
+   4.980  0.03/0.22  mid 0.125  size 125.0/25.0
+
+sigma = max( sqrt((0.29*width)^2 + msd^2 + 0.008^2*days), 1.2*per_day*sqrt(days) );  msd is a fixed 0.06 while n_prints<4
+  12:40: n_prints 3 msd 0.0600 term1 0.06263 term2 0.03415 sd 0.06263; mu 4.98859; P(>4.92) = 1-Phi(-1.095) = 0.8633
+  13:11: n_prints 3 msd 0.0600 term1 0.06160 term2 0.02645 sd 0.06160; mu 4.96474; P(>4.92) = 1-Phi(-0.726) = 0.7662
+  14:12: n_prints 4 msd 0.0200 term1 0.02437 term2 0.02971 sd 0.02971; mu 4.96009; P(>4.92) = 1-Phi(-1.350) = 0.9114
+  15:13: n_prints 4 msd 0.0200 term1 0.02437 term2 0.02971 sd 0.02971; mu 4.95733; P(>4.92) = 1-Phi(-1.257) = 0.8956
+  at 13:11 with sd=0.0297 P(>4.92) would be 0.9340
+  edge = P - cost_per = 0.7662 - 0.4573 = 0.3089 (logged 0.3262)
+
+rung table (side Y and N) for rungs with an ask in [0.20,0.80]; shift>=2.5c, edge>=0.08, held side only
+  13:11 gap +4.74c
+     >4.92 Y ask 0.44 fair 0.766 edge +0.309: PASSES
+     >4.92 N ask 0.57 fair 0.234 edge -0.353: shift -4.74c, edge -0.353
+  14:12 gap +3.06c
+     >4.92 N ask 0.3 fair 0.089 edge -0.226: opposite side to held Y, shift -3.06c, edge -0.226
+  15:13 gap +2.86c
+     >4.92 Y ask 0.8 fair 0.896 edge +0.084: already held (bot never adds)
+     >4.92 N ask 0.3 fair 0.104 edge -0.210: opposite side to held Y, shift -2.86c, edge -0.210

@@ -1,0 +1,31 @@
+== wrong-if: first D-25 tick on which the bot left no_anchor
+12-24 13:11 gate shift_small orders [] closes []
+orders+closes over all D-25 frames (live margin): 0 of 5 frames
+data/fills records with ts >= 12-24 00:00Z: all bots 2 | P4-06 0
+account: n_fills 6 last_fill 12-23 13:41 resting orders []
+
+== centre vs W-28 crossing on D-25 frames (c)
+margin 0.75: n=5 shift min +0.37 max +0.63 last +0.61; frames with |shift|<=0.5c: 1
+margin 0.93: n=5 shift min +1.95 max +2.20 last +2.16; frames with |shift|<=0.5c: 0
+
+== exit rule on YES legs: close only if shift <= -need (shift = centre - crossing). newest 12-24 15:13
+centre 3.3395 crossing 3.3334 shift +0.61c need 0.84c -> exit needs shift lower by 1.45c
+  route A: ladder crossing up to >= 3.3479 (centre fixed)
+    approx P(>3.34) on today's curve translated up by that much: now 0.175 -> 0.789
+    approx P(>3.36) on today's curve translated up by that much: now 0.035 -> 0.078
+  route B: D anchor down by about 1.6c from 3.3474 (ladder W-28 fixed)
+
+== margin sweep, newest frame, live book, fresh memory seeded from the account's prints (real on_tick)
+override gate          shift_c need_c closes
+    0.65 shift_small    -0.02   0.84 -
+    0.68 shift_small    +0.17   0.84 -
+    0.70 shift_small    +0.29   0.84 -
+    0.72 shift_small    +0.42   0.84 -
+    0.74 shift_small    +0.54   0.84 -
+    0.75 shift_small    +0.61   0.84 -
+    0.80 held           +0.92   0.84 -
+    0.85 held           +1.24   0.84 -
+    0.93 held           +2.16   1.62 -
+    1.00 held           +3.13   1.62 -
+
+newest quotes (bid, ask, bid size, ask size): {'3.3600': (None, 0.02, 0.0, 7788.0), '3.3400': (0.17, 0.18, 1038.0, 1.0)}

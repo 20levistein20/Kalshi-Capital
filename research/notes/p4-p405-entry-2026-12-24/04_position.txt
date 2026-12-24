@@ -1,0 +1,15 @@
+fill: {'qty': 13, 'px': 0.44, 'fee': 0.23, 'fair': 0.7662, 'edge': 0.3262, 'maker': False} 12-24 13:11 (fills for P4-05: 1)
+cost incl fee 5.95; settle > 4.92 (YES): +7.05; settle <= 4.92: -5.95; break-even P(>4.92) = 0.4577
+latest frame 12-24 15:13: >4.92 yb/ya 0.7/0.8 (size 7.0/9.0), mid 0.750; W-28 0.5 crossing 4.9287; model mu 4.9573 sd 0.0297 P(>4.92) 0.896
+  P&L at ladder mid 0.750: expected +3.80; marked at bid 0.7: +3.15
+  all 12-24 range of >4.92 mid: min ('12-24 00:24', 0.42), max ('12-24 12:40', 0.84), n=30
+frozen record (00:55): seated centre 4.9804, ladder 4.9172, midpoint 4.9488: model closer iff 12-28 print > midpoint. Entry-frame centre 4.9647, ladder 4.9174, midpoint 4.9410; latest centre 4.9573, ladder 4.9287, midpoint 4.9430
+  position wins iff print > 4.92 (not the midpoint): 6.04c below the frozen centre, -0.28c vs the 00:55 ladder crossing, +0.87c vs the latest crossing
+  desk marks (pods/P4/NOTES.md 12-22): <=4.90 supports persistence (position loses), >4.95 falsifies it (position wins); 4.90..4.95 straddles the strike
+
+add-more check at the latest frame: orders = [] ; positions = {'K:KXDIESELW-26DEC28-T4.92:Y': (13, 0.44)}
+per-market worst-case limit 0.5% x P4 capital ~100,068 = $500 (held worst case 5.95); bot's own per-order cap min(notional 400, 0.9 x 500) = $400; book budget 0.15 x equity 5003 - cost held 5.72 = $745
+  the bot never adds to a held token (on_tick `continue`); further buys can only be another rung of side Y (max_rungs 2 per tick).
+  entry order requested: qty 874 ($400 / 0.4573); filled 13 (50% of displayed ask size)
+exit alternative: retire now liquidates 13 at bid 0.7 (engine liquidate takes the mark, no depth limit), fee 0.20: realised +2.95
+next rung >4.94 at latest frame: yb/ya 0.17/0.18, model P 0.720; it would pass price/edge if ask were in [0.2, 0.62] (approx, fee ~0.02) while 2.5c <= gap <= 5c (gap now 2.86c)
