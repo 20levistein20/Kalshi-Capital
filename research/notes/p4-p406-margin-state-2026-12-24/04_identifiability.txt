@@ -1,0 +1,31 @@
+=== A. forward W-28 ladder move vs the sign of the shift (score = sign(shift) x change in W-28 crossing, cents; positive = the ladder moved toward the model)
+m075  {'6': (70, -0.123, 55, 0.213), '24': (50, 1.041, 45, 1.566), 'newest': (82, 2.063, 55, 3.219)}  (all_n, all_mean, signal_n, signal_mean)
+m093  {'6': (70, 0.153, 12, -0.33), '24': (50, 0.77, 0, None), 'newest': (82, 0.312, 24, -0.402)}  (all_n, all_mean, signal_n, signal_mean)
+hand  {'6': (70, -0.48, 31, -0.288), '24': (50, -0.28, 22, -0.289), 'newest': (82, 0.612, 31, 2.015)}  (all_n, all_mean, signal_n, signal_mean)
+I1    {'6': (70, 0.01, 11, 1.65), '24': (50, -1.041, 6, 3.476), 'newest': (82, -2.298, 17, -0.265)}  (all_n, all_mean, signal_n, signal_mean)
+S93   {'6': (70, 0.044, 8, -0.153), '24': (50, -0.61, 0, None), 'newest': (82, -2.003, 19, -0.331)}  (all_n, all_mean, signal_n, signal_mean)
+S75   {'6': (70, 0.397, 17, 0.148), '24': (50, 1.875, 9, 2.455), 'newest': (82, 2.0, 28, 1.0)}  (all_n, all_mean, signal_n, signal_mean)
+note: 'newest' score of a frame = sign x (W-28 crossing at the newest frame - crossing then); 12-21 frames therefore carry a 3-day move; frames are 30 minutes apart, so n counts overlapping windows, not independent trials.
+signal runs (consecutive anchored frames with |shift|>=need, same sign) per policy:
+  hand [('N', '12-21 18:11', '12-22 04:57', 22), ('Y', '12-23 13:11', '12-23 17:16', 9)]
+  I1 [('Y', '12-21 15:37', '12-21 18:11', 6), ('Y', '12-23 13:11', '12-23 13:11', 1), ('Y', '12-23 14:42', '12-23 16:14', 4), ('Y', '12-23 22:23', '12-24 00:55', 6)]
+  S93 [('Y', '12-23 13:11', '12-23 16:45', 8), ('Y', '12-23 19:18', '12-23 19:49', 2), ('Y', '12-23 20:50', '12-24 00:55', 9)]
+  S75 [('N', '12-21 23:20', '12-22 00:21', 3), ('N', '12-22 13:40', '12-22 13:40', 1), ('N', '12-22 15:13', '12-22 16:45', 4), ('N', '12-22 22:23', '12-22 22:23', 1), ('Y', '12-23 13:11', '12-23 16:45', 8), ('Y', '12-23 19:18', '12-23 19:49', 2), ('Y', '12-23 20:50', '12-24 00:55', 9)]
+
+=== B. lag-consistent: margin = x_D - RBOB(d0 - L) with the bot's lag_days = L (empty book, real code, W-28)
+lag 4: n=82 median I1 0.893; mean shift +0.32c; median |shift| 0.72c; |shift|>=need on 13; shift>0 on 33; gates {'shift_small': 69, 'sized_ok': 13}
+lag 5: n=82 median I1 0.904; mean shift +0.68c; median |shift| 0.42c; |shift|>=need on 19; shift>0 on 45; gates {'shift_small': 63, 'sized_ok': 19}
+lag 6: n=82 median I1 0.949; mean shift +1.56c; median |shift| 1.70c; |shift|>=need on 17; shift>0 on 82; gates {'gap_too_big': 1, 'sized_ok': 16, 'shift_small': 65}
+lag 7: n=82 median I1 1.013; mean shift +2.12c; median |shift| 2.10c; |shift|>=need on 30; shift>0 on 82; gates {'sized_ok': 30, 'shift_small': 52}
+
+=== C. one-day carry inversion (why it is not used): amplification 1/k of a 0.5c anchor error
+D2026-12-22->D2026-12-23: x 3.3524 -> 3.3584 (+0.60c), k 0.05, one-day-inverted margin 1.059 (level margin 0.945); a 0.5c anchor error moves it by 0.10
+D2026-12-23->D2026-12-24: x 3.3584 -> 3.3531 (-0.53c), k 0.022, one-day-inverted margin 0.660 (level margin 0.895); a 0.5c anchor error moves it by 0.23
+
+=== D. D closing crossing vs the settled print (bracket mid from data/meta/settled.json), margin each implies (lag 6)
+2026-12-22 print (3.35,3.355] mid 3.3525; last D crossing 3.3524 at 12-22 04:57; diff -0.01c; print margin 1.017; D margin 1.017
+2026-12-23 print (3.355,3.36] mid 3.3575; last D crossing 3.3584 at 12-23 04:31; diff 0.09c; print margin 0.945; D margin 0.945
+
+=== E. decomposition on anchored frames: shift(hand) = [shift(hand) - shift(I1)] (margin-level part, removed by the D anchor) + shift(I1) (survivor), cents
+n=82: mean |shift(hand)| 1.40c = margin part mean |.| 2.11c, survivor mean |.| 1.56c; mean(need hand) 1.94c; corr(hand shift, survivor) -0.10
+W anchor (self-referential): shift = 0 by construction, i.e. 0% survives; D anchor with margin = I1: survivor = 1.56c mean |shift| vs need median 2.56c

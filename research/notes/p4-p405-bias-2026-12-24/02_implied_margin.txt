@@ -1,0 +1,40 @@
+diesel perp series: candles 12-10 17:00 -> 12-24 01:00 (221), bars 12-19 23:30 -> 12-24 01:00 (196), stitched 344 points
+junction: candle closes near the first bar: []  first bar mid (1797723000.0, 3.3629)
+bot's own off (close - civil midnight) from live memory: 17940.0
+
+print, smoothed wholesale (tau 6), implied margin = print - target:
+  12-12  print 5.3025  target 3.3393  margin 1.9632
+  12-13  print 5.2775  target 3.3192  margin 1.9583
+  12-14  print 5.2425  target 3.3073  margin 1.9352
+  12-15  print 5.2175  target 3.2877  margin 1.9298
+  12-16  print 5.1875  target 3.2639  margin 1.9236
+  12-17  print 5.1475  target 3.2539  margin 1.8936
+  12-18  print 5.1475  target 3.2664  margin 1.8811
+  12-19  print 5.0775  target 3.2781  margin 1.7994
+  12-20  print 5.0575  target 3.2915  margin 1.7660
+  12-21  print 5.0225  target 3.3025  margin 1.7200
+  12-22  print 5.0175  target 3.3103  margin 1.7072
+  12-23  print 5.0025  target 3.3259  margin 1.6766
+
+warm-up sensitivity (margin at 12-21..12-23 when the EMA starts at different dates):
+  EMA starts 12-10 16:00 (all candles)        {'12-21': 1.72, '12-22': 1.7072, '12-23': 1.6766}
+  EMA starts 12-14 00:00                      {'12-21': 1.746, '12-22': 1.7291, '12-23': 1.6952}
+  EMA starts 12-17 00:00                      {'12-21': 1.7087, '12-22': 1.6976, '12-23': 1.6685}
+  EMA starts 12-19 23:30 (bot's live start)   {'12-21': 1.6595, '12-22': 1.656, '12-23': 1.6333}
+  EMA e0 -0.10 a week before 12-10: {'12-21': 1.7254, '12-22': 1.7117, '12-23': 1.6805}
+  EMA e0 +0.10 a week before 12-10: {'12-21': 1.7146, '12-22': 1.7026, '12-23': 1.6727}
+
+implied-margin summaries (tau 6):
+  seated-bot book (12-21..12-23)     n= 3 median 1.7072 mean 1.7012 sd 0.0223 min 1.6766 max 1.7200
+  12-12..12-20 (pre-seating, public) n= 9 median 1.9236 mean 1.8945 sd 0.0692 min 1.7660 max 1.9632
+  12-17..12-20 (pre-seating, 7+ d warm-up) n= 4 median 1.8403 mean 1.8350 sd 0.0621 min 1.7660 max 1.8936
+  12-12..12-23 all                   n=12 median 1.8873 mean 1.8462 sd 0.1059 min 1.6766 max 1.9632
+
+margin dispersion by EMA tau (12-17..12-23, 7 prints; descriptive, in-sample, tiny n):
+  tau   1d: margin median 1.7086 sd 0.1235 first 1.956 last 1.610 trend/day -5.77c
+  tau   2d: margin median 1.7398 sd 0.1196 first 1.953 last 1.632 trend/day -5.35c
+  tau   3d: margin median 1.7578 sd 0.1085 first 1.936 last 1.651 trend/day -4.76c
+  tau   4d: margin median 1.7651 sd 0.0985 first 1.920 last 1.664 trend/day -4.27c
+  tau   6d: margin median 1.7660 sd 0.0849 first 1.894 last 1.677 trend/day -3.62c
+  tau   8d: margin median 1.7613 sd 0.0771 first 1.875 last 1.681 trend/day -3.24c
+margin over SPOT perp mid at the print time (tau->0): [('12-17', 1.8597), ('12-18', 1.7859), ('12-19', 1.726), ('12-20', 1.6946), ('12-21', 1.6481), ('12-22', 1.6551), ('12-23', 1.6039)]

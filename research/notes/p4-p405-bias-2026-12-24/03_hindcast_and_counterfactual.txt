@@ -1,0 +1,56 @@
+A. counterfactual margin_prior (prior_w 3 unchanged) on the same live frames; gap = model centre - W-28 ladder crossing (c)
+   settled-print obs on the bot's own series (bot memory): 1.6595 (D21), 1.6560 (D22), 1.6333 (D23); median 1.656, mean 1.6496
+   margin_prior 1.700: frames 116  gap mean  10.00  min   5.43  max  14.44  frames with |gap|<=5.0c:   0  last frame (12-24 00:55) gap 6.32c, learned margin 1.6780
+   margin_prior 1.656: frames 116  gap mean   9.15  min   5.06  max  13.02  frames with |gap|<=5.0c:   0  last frame (12-24 00:55) gap 5.95c, learned margin 1.6560
+   margin_prior 1.633: frames 116  gap mean   8.76  min   4.80  max  12.59  frames with |gap|<=5.0c:   4  last frame (12-24 00:55) gap 5.70c, learned margin 1.6445
+   margin_prior 1.600: frames 116  gap mean   8.30  min   4.58  max  11.98  frames with |gap|<=5.0c:  12  last frame (12-24 00:55) gap 5.50c, learned margin 1.6280
+   margin_prior 1.550: frames 116  gap mean   7.73  min   4.36  max  11.05  frames with |gap|<=5.0c:  12  last frame (12-24 00:55) gap 5.27c, learned margin 1.6030
+   margin_prior 1.500: frames 116  gap mean   7.19  min   4.13  max  10.11  frames with |gap|<=5.0c:  19  last frame (12-24 00:55) gap 5.05c, learned margin 1.5780
+   margin_prior 1.430: frames 116  gap mean   6.42  min   3.81  max   8.81  frames with |gap|<=5.0c:  24  last frame (12-24 00:55) gap 4.73c, learned margin 1.5430
+   margin_prior 1.300: frames 116  gap mean   4.99  min   3.22  max   6.39  frames with |gap|<=5.0c:  49  last frame (12-24 00:55) gap 4.14c, learned margin 1.4780
+   margin_prior 1.000: frames 116  gap mean   1.70  min  -1.54  max   4.00  frames with |gap|<=5.0c: 116  last frame (12-24 00:55) gap 2.78c, learned margin 1.3280
+   effect of the prior on the last frame: d(centre)/d(margin_prior) = 0.084 per 1.00  (so 1.70 -> 1.656 moves the centre -0.37c)
+   margin_prior needed so the gap is <=5.0c on every frame: 1.0  (observed margins never below 1.60 over spot or 1.63 on the bot's series)
+   frames since 12-23 13:41 (min_err satisfied, i.e. live-tradable frames) with gap <= 5.0c, by prior: {1.7: 0, 1.656: 0, 1.633: 4, 1.6: 12, 1.55: 12, 1.5: 19, 1.43: 23, 1.3: 23, 1.0: 23} of 23
+
+B1. the bot as seated: one-step hindcast errors (actual - forecast) on its own book, margin used 1.6780
+   12-22: previous print 5.0225 -> print 5.0175 (change -0.50c), error -0.65c over 1 day(s)
+   12-23: previous print 5.0175 -> print 5.0025 (change -1.50c), error -1.68c over 1 day(s)
+   n = 2 (D21 has no earlier print in the bot's book, so it cannot be hindcast by the bot); mean error -1.16c, RMSE 1.27c; the bot's own correction term is -1.75c at 3 days
+
+B2. same model, candle-stitched wholesale (12-10 start), point-in-time margin (prior 1.70, weight 3, obs of earlier prints only)
+   date  prev    actual   forecast  margin  n_obs  error(c)  persistence_err(c)  momentum_err(c)
+   12-13  5.3025  5.2775  5.2942  1.766   1    -1.67    -2.50   
+   12-14  5.2775  5.2425  5.2710  1.804   2    -2.85    -3.50    -1.00
+   12-15  5.2425  5.2175  5.2380  1.829   3    -2.05    -2.50    +1.00
+   12-16  5.2175  5.1875  5.2135  1.841   4    -2.60    -3.00    -0.50
+   12-17  5.1875  5.1475  5.1841  1.847   5    -3.66    -4.00    -1.00
+   12-18  5.1475  5.1475  5.1461  1.855   6    +0.14    +0.00    +4.00
+   12-19  5.1475  5.0775  5.1470  1.861   7    -6.95    -7.00    -7.00
+   12-20  5.0775  5.0575  5.0832  1.865   8    -2.57    -2.00    +5.00
+   12-21  5.0575  5.0225  5.0661  1.868   9    -4.36    -3.50    -1.50
+   12-22  5.0225  5.0175  5.0342  1.860  10    -1.67    -0.50    +3.00
+   12-23  5.0175  5.0025  5.0294  1.852  11    -2.69    -1.50    -1.00
+   model, all 12-13..12-23            n=11  mean -2.81c  MAE 2.84c  RMSE 3.29c  same-sign-as-model-over-forecast (error<0): 10 of 11
+   persistence                        n=11  mean -2.73c  MAE 2.73c  RMSE 3.27c  same-sign-as-model-over-forecast (error<0): 10 of 11
+   momentum                           n=10  mean +0.10c  MAE 2.50c  RMSE 3.25c  same-sign-as-model-over-forecast (error<0): 6 of 10
+   model, 12-20..12-23 (post-warm-up) n=4  mean -2.82c  MAE 2.82c  RMSE 2.98c  same-sign-as-model-over-forecast (error<0): 4 of 4
+   persistence same dates             n=4  mean -1.88c  MAE 1.88c  RMSE 2.17c  same-sign-as-model-over-forecast (error<0): 4 of 4
+   model D21,D22,D23 (stitched series) n=3  mean -2.91c  MAE 2.91c  RMSE 3.11c  same-sign-as-model-over-forecast (error<0): 3 of 3
+   persistence D21..D23               n=3  mean -1.83c  MAE 1.83c  RMSE 2.22c  same-sign-as-model-over-forecast (error<0): 3 of 3
+
+B3. the recorded daily ladder's own error: 0.5 crossing at the last frame before each close vs the print
+   D21: last frame 12-21 04:54 (4 min before close) crossing 5.0222 vs print 5.0225: error +0.03c
+   D22: last frame 12-22 04:57 (2 min before close) crossing 5.0173 vs print 5.0175: error +0.02c
+   D23: last frame 12-23 04:31 (28 min before close) crossing 5.0061 vs print 5.0025: error -0.36c
+
+B4. one-step hindcast error (actual - forecast, cents) if the margin were FIXED (no prior, no learning): descriptive, NOT a fit to deploy
+   margin | own-series D22,D23 errors (n=2) mean | stitched-series 12-13..12-23 (n=11) mean, MAE | stitched 12-20..12-23 (n=4) mean
+   1.800 |  -2.14 (-1.63,-2.65) |  -2.56, 2.62 |  -2.33
+   1.700 |  -1.34 (-0.83,-1.85) |  -2.08, 2.21 |  -1.70
+   1.656 |  -0.99 (-0.49,-1.50) |  -1.90, 2.07 |  -1.53
+   1.600 |  -0.77 (-0.26,-1.28) |  -1.68, 1.89 |  -1.30
+   1.550 |  -0.57 (-0.06,-1.08) |  -1.48, 1.75 |  -1.10
+   1.500 |  -0.37 (+0.14,-0.88) |  -1.28, 1.63 |  -0.90
+   1.430 |  -0.09 (+0.42,-0.60) |  -1.00, 1.45 |  -0.62
+   1.300 |  +0.43 (+0.94,-0.08) |  -0.48, 1.18 |  -0.10
