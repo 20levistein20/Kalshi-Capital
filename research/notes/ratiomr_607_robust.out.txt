@@ -1,0 +1,55 @@
+MAIN cell trades: n=17 mean +1457 median +1005 hit 13/17
+
+--- A. outlier / sub-period / independence checks (MAIN cell) ---
+leave-one-out mean range: +1035 .. +1640 ; drop the 1979-12 Hunt-era trade (+8213): mean +1035 (n=16)
+10%-trimmed mean +1202 ; worst trade -1467 ; best +8213
+entries from 1983-01 (z window fully post-1973)      n=13 mean +835 median +975 hit 9/13 boot95 [+35, +1609]
+entries from 1990-01                                 n=11 mean +872 median +975 hit 8/11 boot95 [+81, +1678]
+calendar clusters (trades <= 24 months apart merged): 9 ; cluster-mean P&L: 1973:+2603 1979:+3771 1986:+629 1990:+975 1997:+78 2008:+1470 2010:+98 2020:+3504 2025:+1570 ; mean of clusters +1633, positive 9/9
+INDEPENDENT episodes at the entry threshold (z>=2, H=6): 17 trades, 9 clusters
+
+--- B. EXPLORATORY side split (not pre-registered; motivated by the funding sign, but seen after the outcomes) ---
+short gold / long silver (ratio high)    n=9 mean +1677 median +2184 hit 8/9 ; ex-1979-12: mean +1677
+long gold / short silver (ratio low)     n=8 mean +1210 median +752 hit 5/8 ; ex-1979-12: mean +209
+
+--- C. sign-flip RW null for the forward-regression slope (all months, W=120, entries from 1973-01) ---
+H= 1  observed slope -67 bps per unit z ; null mean -7 sd 19 ; p(null <= obs) = 0.003
+H= 2  observed slope -128 bps per unit z ; null mean -13 sd 34 ; p(null <= obs) = 0.005
+H= 3  observed slope -195 bps per unit z ; null mean -21 sd 56 ; p(null <= obs) = 0.003
+H= 6  observed slope -360 bps per unit z ; null mean -40 sd 103 ; p(null <= obs) = 0.002
+H=12  observed slope -489 bps per unit z ; null mean -90 sd 201 ; p(null <= obs) = 0.035
+H=24  observed slope -664 bps per unit z ; null mean -166 sd 341 ; p(null <= obs) = 0.060
+
+--- D. dose-response: non-overlapping 6-month windows, W=120, from 1973-01, forward 6-month ratio change by z bin ---
+  z in [-9.0, -1.5): n= 9 mean forward change of ln(Au/Ag) +1169 bps (negative = ratio falls)
+  z in [-1.5, -0.5): n= 6 mean forward change of ln(Au/Ag) +650 bps (negative = ratio falls)
+  z in [-0.5, +0.5): n=22 mean forward change of ln(Au/Ag) -57 bps (negative = ratio falls)
+  z in [+0.5, +1.5): n=42 mean forward change of ln(Au/Ag) -8 bps (negative = ratio falls)
+  z in [+1.5, +9.0): n=13 mean forward change of ln(Au/Ag) -571 bps (negative = ratio falls)
+
+--- E. adverse excursion inside the 6-month hold (monthly marks; the bot ladder halves at -10% and retires at -15% of bot equity) ---
+MAE (bps of one leg) mean -648, median -428, worst -3191, share of trades with MAE worse than -1000 bps: 4/17
+
+--- F. funding: net P&L per trade under carry scenarios (bps of one leg; 6 months = 182 days) ---
+  no funding                                                             mean net  +1406  median   +954  positive 13/17
+  real rule, measured mean (+2.39 bps/day to long-silver/short-gold)     mean net  +1432  median  +1105  positive 13/17
+  real rule, first-day (+12.44)                                          mean net  +1540  median  +2434  positive 10/17
+  paper rule, 4.4-day mean (+14.0)                                       mean net  +1556  median  +2718  positive 10/17
+  adverse: real rule reversed (-2.39)                                    mean net  +1381  median  +1341  positive 12/17
+  adverse: paper reversed (-14.0)                                        mean net  +1257  median   +905  positive 12/17
+  break-even carry on the low-ratio side (long gold pays): MAIN mean gross +1210 minus cost 50.7 = 1159 bps / 182 d = 6.4 bps/day ; excluding 1979-12: 0.9 bps/day
+
+--- G. capacity and dollars (fund/risk.py stress rule, config idio gold 3%, silver 7%, pod $100,000) ---
+per-market limit: silver 7143, gold 16667 ; per-subject pair stress 0.10 x N <= 1500 -> N <= 15000 ; cash-collateralised bot of $10,000 with two legs: N <= $5,000 per leg
+  MAIN z>=2 H=6 entries 1973-: 17 trades in 53.9 years = 0.32 per year ; mean gross +1457 bps -> per trade at N=$5000: $729 gross, $703 net of the 50.7 bps wall ; per year $222 net
+  MAIN z>=2 H=6 entries 1990-: 11 trades in 36.9 years = 0.30 per year ; mean gross +872 bps -> per trade at N=$5000: $436 gross, $411 net of the 50.7 bps wall ; per year $122 net
+  z>=1.5 H=6 since 1973: 34 trades = 0.63/yr, mean gross +504 -> per year $143 net at N=$5000
+  for scale: one weekly-ranking drawdown floor is 1% of $100,000 = $1,000; Amber is 2.5% = $2,500
+
+--- H. where is the trigger now ---
+monthly avg ratio 2026-11 80.6; 120-month mean ratio 80.0 (geometric), sd of ln ratio 0.120
+perp ratio at the last hourly candle (ts 1798070400): gold 3.6179/0.001 over silver 4.1982/0.1 = 86.18 -> z vs the same window +0.62 (mixed frequency: spot vs monthly average)
+  ratio level for z = -2.0 : 62.9  (-27.0% from the perp ratio now)
+  ratio level for z = -1.5 : 66.8  (-22.5% from the perp ratio now)
+  ratio level for z = +1.5 : 95.8  (+11.2% from the perp ratio now)
+  ratio level for z = +2.0 : 101.8  (+18.1% from the perp ratio now)

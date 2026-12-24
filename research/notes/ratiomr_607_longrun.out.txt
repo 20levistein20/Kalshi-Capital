@@ -1,0 +1,96 @@
+months in common 1960-01..: 803 (1960-01 .. 2026-11)
+gold/silver ratio: 1973-01 32.5, 1980-01 17.4, 1991-02 98.4, 2011-04 34.7, 2020-03 106.8, 2026-01 51.6, 2026-11 80.6 ; sample min 17.4 (1980-01) max 111.5 (2020-04)
+
+=== 1. AR(1) / Dickey-Fuller on x = ln(Au/Ag), monthly ===
+1973- T=647  b=0.9829  se=0.0068  DF t=-2.50  RW-simulated p=0.110 (5% crit -2.88)  half-life 40.2 months (naive point)  mean ratio 59.1  sd(x) 0.327
+1960- T=803  b=0.9926  se=0.0044  DF t=-1.67  RW-simulated p=0.439 (5% crit -2.85)  half-life 93.1 months (naive point)  mean ratio 50.9  sd(x) 0.437
+1980- T=563  b=0.9524  se=0.0090  DF t=-5.29  RW-simulated p=0.000 (5% crit -2.89)  half-life 14.2 months (naive point)  mean ratio 64.4  sd(x) 0.250
+1990- T=443  b=0.9672  se=0.0121  DF t=-2.70  RW-simulated p=0.069 (5% crit -2.81)  half-life 20.8 months (naive point)  mean ratio 68.8  sd(x) 0.194
+
+Hansen grid-bootstrap 95% CI for the AR root, 1973-: [0.974, 1.002]  -> half-life [26.3, infinite] months  (grid step 0.002, B=400 per point; upper edge of grid 1.010)
+1973- OLS b=0.9829 -> half-life 40.2 months = 3.4 years (naive); Kendall bias ~ -(1+3b)/T = -0.0061  -> corrected b 0.9890, half-life 62.7 months
+
+=== 2. Engle-Granger on ln Au vs ln Ag (1973-) ===
+lnAu = 3.918 + 1.072 lnAg ; residual AR(1) b=0.9801  EG t=-2.64 ; half-life 34.6 months ; unit slope (ratio) b=0.9829
+EG t=-2.64; null (independent RWs, paired resampled steps) 5% crit -3.36, p=0.217
+
+=== 3. structural breaks ===
+sup-F = 7.7 at 1981-02 ; bootstrap 95% crit 9.2 ; p = 0.087
+  1973-1989 T=204 b=0.981 (se 0.016) half-life 35.6 m  mean ratio 42.6  range 17.4-75.7
+  1990-2007 T=216 b=0.971 (se 0.016) half-life 23.6 m  mean ratio 66.9  range 43.7-98.4
+  2008-2026 T=227 b=0.961 (se 0.018) half-life 17.2 m  mean ratio 70.6  range 34.7-111.5
+
+=== 4. causal walk-forward, independent (non-overlapping) trades ===
+hurdle: cost 50.7 bps, 1.5x = 76.1 bps (funding excluded)
+MAIN W120 z2.0 H6        n=17 mean +1457 bps  sd 2287  hit 76%  t 2.63 boot95 [+517, +2595] | null mean +19 p(obs<=null) 0.001 (nulls with trades 800)
+    signal 1973-04  side short Au/long Ag z +2.52  ratio at entry 42.5 -> exit 32.8  pnl +2603 bps
+    signal 1979-12  side long Au/short Ag z -2.05  ratio at entry 17.4 -> exit 39.4  pnl +8213 bps
+    signal 1981-07  side short Au/long Ag z +2.13  ratio at entry 46.1 -> exit 45.1  pnl +221 bps
+    signal 1982-06  side short Au/long Ag z +2.53  ratio at entry 52.2 -> exit 39.1  pnl +2879 bps
+    signal 1986-03  side short Au/long Ag z +2.01  ratio at entry 65.4 -> exit 75.7  pnl -1467 bps
+    signal 1986-10  side short Au/long Ag z +2.40  ratio at entry 71.1 -> exit 54.1  pnl +2725 bps
+    signal 1990-11  side short Au/long Ag z +2.04  ratio at entry 92.0 -> exit 83.4  pnl +975 bps
+    signal 1997-11  side long Au/short Ag z -2.27  ratio at entry 49.8 -> exit 55.1  pnl +1005 bps
+    signal 1998-06  side long Au/short Ag z -2.10  ratio at entry 53.3 -> exit 56.3  pnl +548 bps
+    signal 1999-02  side long Au/short Ag z -2.22  ratio at entry 55.0 -> exit 51.0  pnl -763 bps
+    signal 1999-09  side long Au/short Ag z -2.01  ratio at entry 57.6 -> exit 54.9  pnl -478 bps
+    signal 2008-10  side short Au/long Ag z +2.19  ratio at entry 76.9 -> exit 66.4  pnl +1470 bps
+    signal 2010-12  side long Au/short Ag z -2.03  ratio at entry 47.7 -> exit 41.5  pnl -1395 bps
+    signal 2011-07  side long Au/short Ag z -2.38  ratio at entry 43.6 -> exit 51.2  pnl +1591 bps
+    signal 2020-03  side short Au/long Ag z +2.32  ratio at entry 111.5 -> exit 78.5  pnl +3504 bps
+    signal 2025-04  side short Au/long Ag z +2.32  ratio at entry 100.9 -> exit 81.1  pnl +2184 bps
+    signal 2026-01  side long Au/short Ag z -4.48  ratio at entry 61.3 -> exit 67.4  pnl +956 bps
+W120 z1.5 H6             n=34 mean +504 bps  sd 1979  hit 53%  t 1.49 boot95 [-108, +1191] | null mean +23 p(obs<=null) 0.035 (nulls with trades 800)
+    signal 1973-02  side short Au/long Ag z +1.54  ratio at entry 36.5 -> exit 38.1  pnl -436 bps
+    signal 1973-09  side short Au/long Ag z +1.77  ratio at entry 34.5 -> exit 34.4  pnl +24 bps
+    signal 1974-09  side short Au/long Ag z +1.56  ratio at entry 33.1 -> exit 40.5  pnl -2004 bps
+    signal 1975-04  side short Au/long Ag z +1.60  ratio at entry 37.1 -> exit 33.0  pnl +1167 bps
+    signal 1979-12  side long Au/short Ag z -2.05  ratio at entry 17.4 -> exit 39.4  pnl +8213 bps
+    signal 1981-04  side short Au/long Ag z +1.63  ratio at entry 44.0 -> exit 48.6  pnl -984 bps
+    signal 1981-11  side short Au/long Ag z +2.07  ratio at entry 48.8 -> exit 56.2  pnl -1419 bps
+    signal 1982-06  side short Au/long Ag z +2.53  ratio at entry 52.2 -> exit 39.1  pnl +2879 bps
+    signal 1985-03  side short Au/long Ag z +1.69  ratio at entry 51.1 -> exit 52.6  pnl -287 bps
+    signal 1985-10  side short Au/long Ag z +1.52  ratio at entry 52.8 -> exit 67.1  pnl -2393 bps
+    signal 1986-05  side short Au/long Ag z +2.23  ratio at entry 67.3 -> exit 72.4  pnl -738 bps
+    signal 1986-12  side short Au/long Ag z +2.12  ratio at entry 74.2 -> exit 59.3  pnl +2232 bps
+    signal 1987-11  side short Au/long Ag z +1.59  ratio at entry 71.5 -> exit 64.4  pnl +1037 bps
+    signal 1990-01  side short Au/long Ag z +1.53  ratio at entry 78.7 -> exit 79.0  pnl -41 bps
+    signal 1990-08  side short Au/long Ag z +1.55  ratio at entry 81.0 -> exit 93.1  pnl -1385 bps
+    signal 1991-03  side short Au/long Ag z +1.97  ratio at entry 89.5 -> exit 87.6  pnl +219 bps
+    signal 1991-12  side short Au/long Ag z +1.65  ratio at entry 86.3 -> exit 88.2  pnl -219 bps
+    signal 1997-10  side long Au/short Ag z -1.50  ratio at entry 60.0 -> exit 53.4  pnl -1167 bps
+    signal 1998-05  side long Au/short Ag z -2.38  ratio at entry 55.1 -> exit 59.6  pnl +785 bps
+    signal 1999-01  side long Au/short Ag z -1.77  ratio at entry 52.2 -> exit 48.5  pnl -734 bps
+    signal 1999-08  side long Au/short Ag z -2.36  ratio at entry 51.0 -> exit 56.1  pnl +957 bps
+    signal 2006-04  side long Au/short Ag z -1.92  ratio at entry 50.4 -> exit 48.7  pnl -341 bps
+    signal 2006-11  side long Au/short Ag z -1.75  ratio at entry 47.4 -> exit 50.1  pnl +556 bps
+    signal 2008-10  side short Au/long Ag z +2.19  ratio at entry 76.9 -> exit 66.4  pnl +1470 bps
+    signal 2010-12  side long Au/short Ag z -2.03  ratio at entry 47.7 -> exit 41.5  pnl -1395 bps
+    signal 2011-07  side long Au/short Ag z -2.38  ratio at entry 43.6 -> exit 51.2  pnl +1591 bps
+    signal 2014-10  side short Au/long Ag z +1.51  ratio at entry 73.4 -> exit 71.4  pnl +286 bps
+    signal 2015-06  side short Au/long Ag z +1.53  ratio at entry 74.7 -> exit 77.9  pnl -416 bps
+    signal 2016-01  side short Au/long Ag z +1.71  ratio at entry 78.9 -> exit 68.4  pnl +1439 bps
+    signal 2018-11  side short Au/long Ag z +1.52  ratio at entry 84.5 -> exit 90.6  pnl -702 bps
+    signal 2019-06  side short Au/long Ag z +1.75  ratio at entry 89.4 -> exit 86.7  pnl +308 bps
+    signal 2020-03  side short Au/long Ag z +2.32  ratio at entry 111.5 -> exit 78.5  pnl +3504 bps
+    signal 2025-04  side short Au/long Ag z +2.32  ratio at entry 100.9 -> exit 81.1  pnl +2184 bps
+    signal 2025-12  side long Au/short Ag z -1.58  ratio at entry 51.6 -> exit 69.3  pnl +2943 bps
+W120 z2.0 H3             n=22 mean +622 bps  sd 1782  hit 68%  t 1.64 boot95 [-22, +1423] | null mean +9 p(obs<=null) 0.001 (nulls with trades 800)
+W120 z2.0 H12            n=11 mean +2388 bps  sd 2686  hit 82%  t 2.95 boot95 [+931, +4019] | null mean -27 p(obs<=null) 0.000 (nulls with trades 800)
+W120 z1.5 H12            n=21 mean +1167 bps  sd 2582  hit 62%  t 2.07 boot95 [+133, +2312] | null mean +4 p(obs<=null) 0.006 (nulls with trades 800)
+W60 z2.0 H6              n=19 mean +1457 bps  sd 1538  hit 89%  t 4.13 boot95 [+790, +2127] | null mean +15 p(obs<=null) 0.001 (nulls with trades 800)
+expanding(60) z2.0 H6    n=16 mean +651 bps  sd 2171  hit 62%  t 1.20 boot95 [-261, +1812] | null mean +69 p(obs<=null) 0.117 (nulls with trades 798)
+
+=== 5. forward regression using every month (non-overlapping samples every H months), W=120, 1973- ===
+H= 3: slope -195 bps per unit z (NW t -2.78, n=643 overlapping months) ; non-overlapping n=161 slope -169 (t -2.25); implied gross at |z|=2: 389 bps
+H= 6: slope -360 bps per unit z (NW t -3.48, n=640 overlapping months) ; non-overlapping n=92 slope -379 (t -2.82); implied gross at |z|=2: 719 bps
+H=12: slope -489 bps per unit z (NW t -3.23, n=634 overlapping months) ; non-overlapping n=49 slope -409 (t -2.04); implied gross at |z|=2: 977 bps
+H=24: slope -664 bps per unit z (NW t -2.94, n=622 overlapping months) ; non-overlapping n=25 slope -422 (t -1.23); implied gross at |z|=2: 1328 bps
+
+=== 6. now ===
+latest month 2026-11: ratio 80.6, z(W=120) +0.07 ; mean of the past 120 months 79.9, sd of ln ratio 0.121
+   2026-10 ratio 72.0 z -0.86
+   2026-09 ratio 66.9 z -1.48
+   2026-06 ratio 63.4 z -1.95
+   2025-12 ratio 69.2 z -1.58
+share of months since 1973 with |z|>=2: 10.2% ; z>=2 only: 5.4%

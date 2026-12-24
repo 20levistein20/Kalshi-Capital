@@ -1,0 +1,156 @@
+
+====================================================================================================
+0. DATA SPAN AND FRAME COUNTS
+====================================================================================================
+taker fee 12.0 bps per fill (config/fund.json perps.fees.taker_bps)
+perp candle file fetched ts=1798073730 (2026-12-24 00:55Z)
+hourly rows: aluminium 511, copper 511, common 511; span 2026-11-24 01:00Z to 2026-12-24 00:00Z
+consecutive 1-hour steps 501, non-consecutive gaps 9 (gap sizes in hours: [3, 4, 50, 52]); closed-market hours are absent from the candle file, not flat-filled
+median open-book 30-min-bar spread: aluminium 7.55 bps (n 168), copper 2.75 bps (n 168)
+two-leg round trip = 4 x 12.0 + 7.55 + 2.75 = 58.3 bps; 1.5x hurdle = 87.4 bps
+one-leg wall: aluminium alone 31.6 (hurdle 47.3); copper alone 26.7 (hurdle 40.1)
+
+====================================================================================================
+1. HOURLY, 30 DAYS, GAP-AWARE: AR(1) of x = ln(Al/Cu) on consecutive 1-hour steps only
+====================================================================================================
+n steps 501  b -0.0278  se 0.0127  t -2.18  half-life 24.6 h  Wald 95% half-life [248.8, 12.8] h
+level sd 132 bps, stationary sd from the fit 159 bps
+wild-bootstrap RW null (B 2000): 5% critical t -2.26; p(t <= observed) 0.061
+
+====================================================================================================
+2. DAILY CHANGES FROM THE HOURLY CANDLES (last common hour of each UTC date with at least 12 common hours; only changes between consecutive calendar dates, so no weekend or holiday gap enters)
+====================================================================================================
+dates with >=12 common hours 22; consecutive-date daily changes n 17; sd of a daily change 162 bps
+sd of the daily change at each fixed UTC hour (n days, bps): 00h n16 140; 01h n17 136; 02h n17 122; 03h n17 126; 04h n17 129; 05h n17 115; 06h n17 124; 07h n17 142; 08h n17 141; 11h n17 98; 12h n17 90; 13h n17 121; 14h n17 120; 15h n17 116; 16h n17 114; 17h n17 124; 18h n17 136; 19h n17 129; 20h n17 138; 21h n15 143; 22h n15 130; 23h n12 148
+median over those hours 128 bps (used for the variance ratio below; the last-hour-of-date figure above is contaminated by thin late-evening prints)
+integrity check: annual copper (34 years) vs mean of the 4 quarters: max abs difference 0.01 USD/t, mean 0.00
+
+====================================================================================================
+3. QUARTERLY HISTORY (IMF global prices via FRED; quarterly average; copper quarterly file, aluminium averaged from its monthly file)
+====================================================================================================
+aluminium months 419 (1992-01 to 2026-11); copper quarters 139 (1992-01 to 2026-07); joint quarters 139 (1992-01 to 2026-07)
+integrity: largest one-step |log change| monthly aluminium 0.211 (2008-12), quarterly copper 0.674 (2008-10); both are real market moves (2006Q2 copper rally, 2022-03 aluminium spike), not transcription errors; aluminium monthly rows were also spot-checked against a second read of the page (10 dates, all equal, see the csv header)
+x = ln(Al/Cu): first -0.568 (Cu/Al 1.77), last -1.475 (Cu/Al 4.37), min -1.475 (2026-07), max -0.065 (2001-07), sd of level 4559 bps
+sd of a quarterly change of x 767 bps  (Al 873, Cu 1166)
+variance ratio sd(quarterly change) / (sd(daily change) x sqrt(63)) = 0.76  (1.0 = same random-walk scale; the 63-day count is trading days per quarter, the daily sd is from only 17 days; the quarterly series is a quarter AVERAGE, which damps the change sd, so this is a rough scale check)
+
+====================================================================================================
+4. UNIT ROOT AND HALF-LIFE ON THE QUARTERLY RATIO (x = ln(Al/Cu))
+====================================================================================================
+AR(1) full sample n 138: b -0.0092  se 0.0144  t -0.64  half-life 75.1 quarters (18.8 years)
+  Wald 95% half-life [inf, 18.2] quarters
+  bootstrap (resampled residuals from the fitted AR(1)): 95% half-life [6.1, 1625.3] quarters; share of draws with no reversion (b >= 0) 0.024
+ADF t of the level (constant, k lagged differences): k=0: -0.64, k=1: -0.70, k=2: -0.34, k=3: -0.28, k=4: -0.37; BIC picks k=0
+  wild-bootstrap RW null k=0: 5% critical t -2.94, 10% -2.59; observed -0.64; p(t <= observed) 0.891
+  wild-bootstrap RW null k=4: 5% critical t -2.86, 10% -2.55; observed -0.37; p(t <= observed) 0.935
+Engle-Granger (ln Al on ln Cu, free slope 0.341): residual ADF t -2.87; common-sign wild-bootstrap 5% critical -3.53, p 0.192
+sub-periods (AR(1) of x):
+  1992Q1-2008Q4: n 67  b -0.0389  t -1.05  half-life 17.5 q; mean -0.460 sd 2980 bps
+  2009Q1-2026Q3: n 70  b -0.2102  t -3.23  half-life 2.9 q; mean -1.258 sd 1034 bps
+  1992Q1-2015Q4: n 95  b -0.0115  t -0.60  half-life 60.2 q; mean -0.697 sd 4496 bps
+  2016Q1-2026Q3: n 42  b -0.1294  t -1.41  half-life 5.0 q; mean -1.248 sd 1015 bps
+2009Q1-2026Q3 alone (a split chosen AFTER seeing the full-sample result, so exploratory): t -3.23, wild-bootstrap RW 5% critical -3.86, p 0.123
+compare scales: 30-day hourly half-life 24.6 h (t -2.18) vs 35-year quarterly half-life 75.1 quarters; level sd 30 days 132 bps vs 35 years 4559 bps; change of the ratio's 20-quarter trailing mean per quarter, sd 185 bps
+
+====================================================================================================
+5. CAUSAL WALK-FORWARD ON THE QUARTERLY RATIO. cost 58.3 bps, hurdle 87.4 bps (two legs); one-leg hurdles Al 47.3, Cu 40.1
+====================================================================================================
+entry = average of the quarter after the signal quarter, exit h quarters later; the signal quarter's own average is never traded.
+columns: episodes (non-overlapping) / mean gross bps / net after cost / win rate / RW-null mean gross, mean episodes, p(null >= obs) [B=1000 wild-bootstrap RW]
+W 12 z_in 1.5 h 1q: n 25  gross   -147.2  net   -205.5  win 0.44  | null gross     0.8, null n 26.6, p 0.81
+W 12 z_in 1.5 h 2q: n 18  gross    299.3  net    241.0  win 0.72  | null gross    -8.3, null n 20.4, p 0.11
+W 12 z_in 1.5 h 4q: n 14  gross   -390.9  net   -449.2  win 0.50  | null gross   -12.1, null n 14.6, p 0.82
+W 12 z_in 2.0 h 1q: n 13  gross    200.3  net    142.0  win 0.46  | null gross     2.7, null n 16.1, p 0.20
+W 12 z_in 2.0 h 2q: n 11  gross    535.3  net    477.0  win 0.73  | null gross    -8.7, null n 13.0, p 0.03
+W 12 z_in 2.0 h 4q: n  9  gross    -42.1  net   -100.4  win 0.56  | null gross   -26.4, null n 10.3, p 0.51
+W 20 z_in 1.5 h 1q: n 22  gross   -165.5  net   -223.8  win 0.50  | null gross     6.8, null n 23.2, p 0.81
+W 20 z_in 1.5 h 2q: n 17  gross   -123.7  net   -182.0  win 0.65  | null gross     6.9, null n 17.5, p 0.68
+W 20 z_in 1.5 h 4q: n 12  gross   -149.8  net   -208.1  win 0.42  | null gross   -11.0, null n 12.5, p 0.61
+W 20 z_in 2.0 h 1q: n 13  gross   -114.7  net   -173.0  win 0.46  | null gross    11.0, null n 13.4, p 0.69
+W 20 z_in 2.0 h 2q: n  9  gross    415.1  net    356.8  win 0.56  | null gross     4.2, null n 10.6, p 0.14  <-- PRIMARY
+W 20 z_in 2.0 h 4q: n  7  gross   -502.9  net   -561.2  win 0.57  | null gross   -22.3, null n  8.1, p 0.78
+W 40 z_in 1.5 h 1q: n 14  gross    205.8  net    147.5  win 0.43  | null gross    19.8, null n 17.7, p 0.23
+W 40 z_in 1.5 h 2q: n 10  gross    298.7  net    240.4  win 0.50  | null gross    33.1, null n 12.9, p 0.23
+W 40 z_in 1.5 h 4q: n  7  gross   -594.5  net   -652.8  win 0.43  | null gross    12.4, null n  8.7, p 0.83
+W 40 z_in 2.0 h 1q: n  6  gross   -606.7  net   -665.0  win 0.33  | null gross    51.7, null n  9.9, p 0.95
+W 40 z_in 2.0 h 2q: n  4  gross   -682.5  net   -740.8  win 0.75  | null gross    50.3, null n  7.5, p 0.92
+W 40 z_in 2.0 h 4q: n  3  gross  -1407.8  net  -1466.1  win 0.33  | null gross    65.8, null n  5.4, p 0.94
+
+====================================================================================================
+5b. PRIMARY CELL EPISODE LIST AND LEG ATTRIBUTION (W 20, z_in 2.0, h 2 quarters; lag 1)
+====================================================================================================
+signal quarter, z, side (+1 = long Al / short Cu), gross bps, Al-leg bps, Cu-leg bps
+  1997-10  z +3.46  side -1  gross    663.5  Al-leg   1015.6  Cu-leg   -352.1
+  2003-10  z -4.05  side +1  gross   -110.9  Al-leg    356.0  Cu-leg   -466.9
+  2004-07  z -2.70  side +1  gross  -1156.8  Al-leg   -248.9  Cu-leg   -907.9
+  2005-04  z -2.33  side +1  gross     32.7  Al-leg   2803.1  Cu-leg  -2770.3
+  2006-04  z -2.69  side +1  gross   3723.4  Al-leg   1184.0  Cu-leg   2539.4
+  2015-01  z +2.12  side -1  gross   -452.0  Al-leg   1698.0  Cu-leg  -2150.0
+  2016-01  z +2.32  side -1  gross    243.8  Al-leg   -844.2  Cu-leg   1088.1
+  2020-04  z -2.40  side +1  gross   -592.7  Al-leg   2019.1  Cu-leg  -2611.8
+  2021-01  z -3.05  side +1  gross   1384.6  Al-leg   1380.0  Cu-leg      4.6
+n 9  mean gross 415.1  episode-bootstrap 95% CI [-356.1, 1371.5]  sd 1442.1  mean Al-leg 1040.3  mean Cu-leg -625.2
+
+====================================================================================================
+5c. ONE-LEG ATTRIBUTION AND OWN-PRICE PLACEBO, all cells with W 20 (does the ratio signal beat fading the leg's own price stretch?)
+====================================================================================================
+columns: ratio-signal episodes / two-leg gross / Al leg alone gross / Cu leg alone gross | placebo: own-price z of Al, fade Al alone (n, gross) / own-price z of Cu, fade Cu alone (n, gross)
+z_in 1.5 h 1q: n 22 two-leg  -165.5 | Al alone   261.5 | Cu alone  -427.0 | placebo Al n 18   290.7 ; Cu n 21  -482.0
+z_in 1.5 h 2q: n 17 two-leg  -123.7 | Al alone   453.1 | Cu alone  -576.8 | placebo Al n 12   377.4 ; Cu n 16  -621.0
+z_in 1.5 h 4q: n 12 two-leg  -149.8 | Al alone   285.7 | Cu alone  -435.5 | placebo Al n  9  1208.8 ; Cu n 11  -221.9
+z_in 2.0 h 1q: n 13 two-leg  -114.7 | Al alone   538.6 | Cu alone  -653.3 | placebo Al n 12   306.6 ; Cu n 14  -311.5
+z_in 2.0 h 2q: n  9 two-leg   415.1 | Al alone  1040.3 | Cu alone  -625.2 | placebo Al n 10   307.4 ; Cu n 10  -257.8
+z_in 2.0 h 4q: n  7 two-leg  -502.9 | Al alone  1578.1 | Cu alone -2081.0 | placebo Al n  7  1029.6 ; Cu n  7 -1024.8
+
+====================================================================================================
+5e. WHICH LEG DOES THE WORK? (W 20) one-leg means with t-stats, and a common-sign wild-bootstrap RW null for the ratio-signal one-leg means (B 1000)
+====================================================================================================
+Al leg = the aluminium side of the pair trade alone (short Al when ln(Al/Cu) is high, long when low); Cu leg = the copper side alone (opposite sign). t = mean / (sd / sqrt(n)); episodes are the same non-overlapping ones as above.
+z_in 1.5 h 1q n 22: Al leg mean    261.5 sd   684.8 t  1.79 win 0.64 w/o best   208.3 p(null>=obs) 0.083 (x12 Bonferroni 1.00) | Cu leg mean   -427.0 sd  1193.9 t -1.68 win 0.36 w/o worst  -266.7 p(null<=obs) 0.059
+z_in 1.5 h 2q n 17: Al leg mean    453.1 sd  1225.8 t  1.52 win 0.59 w/o best   306.3 p(null>=obs) 0.078 (x12 Bonferroni 0.94) | Cu leg mean   -576.8 sd  1403.5 t -1.69 win 0.35 w/o worst  -439.7 p(null<=obs) 0.075
+z_in 1.5 h 4q n 12: Al leg mean    285.7 sd  2488.6 t  0.40 win 0.50 w/o best   -85.6 p(null>=obs) 0.306 (x12 Bonferroni 1.00) | Cu leg mean   -435.5 sd  3446.9 t -0.44 win 0.42 w/o worst   214.1 p(null<=obs) 0.269
+z_in 2.0 h 1q n 13: Al leg mean    538.6 sd   720.1 t  2.70 win 0.77 w/o best   468.5 p(null>=obs) 0.008 (x12 Bonferroni 0.10) | Cu leg mean   -653.3 sd  1228.3 t -1.92 win 0.31 w/o worst  -391.7 p(null<=obs) 0.017
+z_in 2.0 h 2q n  9: Al leg mean   1040.3 sd  1135.6 t  2.75 win 0.78 w/o best   819.9 p(null>=obs) 0.001 (x12 Bonferroni 0.01) | Cu leg mean   -625.2 sd  1746.4 t -1.07 win 0.33 w/o worst  -357.1 p(null<=obs) 0.099
+z_in 2.0 h 4q n  7: Al leg mean   1578.1 sd  2217.6 t  1.88 win 0.86 w/o best  1112.9 p(null>=obs) 0.007 (x12 Bonferroni 0.08) | Cu leg mean  -2081.0 sd  3194.7 t -1.72 win 0.14 w/o worst -1164.3 p(null<=obs) 0.015
+reading: Al leg > 0 = aluminium FELL after a high ratio and ROSE after a low one (the pair's Al side earned); Cu leg < 0 = the pair's copper side LOST, i.e. copper also fell after a high ratio and rose after a low one. Both metals moved the same way: a common directional move, not a reversion of the ratio.
+placebo own-price fade t-stats (z of the leg's own ln price, W 20):
+z_in 1.5 h 1q: Al n 18 mean    290.7 t  1.51 | Cu n 21 mean   -482.0 t -1.86
+z_in 1.5 h 2q: Al n 12 mean    377.4 t  0.77 | Cu n 16 mean   -621.0 t -1.78
+z_in 1.5 h 4q: Al n  9 mean   1208.8 t  1.69 | Cu n 11 mean   -221.9 t -0.21
+z_in 2.0 h 1q: Al n 12 mean    306.6 t  1.17 | Cu n 14 mean   -311.5 t -0.84
+z_in 2.0 h 2q: Al n 10 mean    307.4 t  0.60 | Cu n 10 mean   -257.8 t -0.51
+z_in 2.0 h 4q: Al n  7 mean   1029.6 t  1.67 | Cu n  7 mean  -1024.8 t -0.79
+
+====================================================================================================
+5d. ZERO-LAG VARIANT (trade the signal quarter's own average: NOT executable, shown only to size the averaging effect; it is not an upper bound)
+====================================================================================================
+W 20 z_in 2.0 h 1q lag 0: n 22 gross -112.4 win 0.36
+W 20 z_in 2.0 h 2q lag 0: n 13 gross -415.2 win 0.38
+W 20 z_in 2.0 h 4q lag 0: n 8 gross -748.2 win 0.25
+
+====================================================================================================
+6. WHAT THE ARITHMETIC REQUIRES
+====================================================================================================
+gross needed per two-leg round trip: 87.4 bps (1.5 x 58.3); one leg: Al 47.3, Cu 40.1
+signal quarters with |z|>=2 (W 20): 23 of 119; |z|>=1.5: 40
+  z_in 1.5 h 1q: 22 episodes in 29.8 years = 0.74 per year; the fund's rule needs 10; mean gross -165.5 vs hurdle 87.4
+  z_in 1.5 h 2q: 17 episodes in 29.8 years = 0.57 per year; the fund's rule needs 10; mean gross -123.7 vs hurdle 87.4
+  z_in 1.5 h 4q: 12 episodes in 29.8 years = 0.40 per year; the fund's rule needs 10; mean gross -149.8 vs hurdle 87.4
+  z_in 2.0 h 1q: 13 episodes in 29.8 years = 0.44 per year; the fund's rule needs 10; mean gross -114.7 vs hurdle 87.4
+  z_in 2.0 h 2q: 9 episodes in 29.8 years = 0.30 per year; the fund's rule needs 10; mean gross 415.1 vs hurdle 87.4
+  z_in 2.0 h 4q: 7 episodes in 29.8 years = 0.24 per year; the fund's rule needs 10; mean gross -502.9 vs hurdle 87.4
+power: episodes needed to see a TRUE net edge equal to the 1.5x hurdle margin (hurdle - cost = 29.1 bps) at 5% one-sided / 80% power, n = ((1.645+0.842) sd / edge)^2, using each cell's own per-trade sd:
+  W 20 z_in 1.5 h 1q: per-trade sd 992 bps -> 7168 episodes; at ~0.74 per year that is 9693 years
+  W 20 z_in 1.5 h 2q: per-trade sd 1063 bps -> 8227 episodes; at ~0.57 per year that is 14397 years
+  W 20 z_in 1.5 h 4q: per-trade sd 1513 bps -> 16667 episodes; at ~0.40 per year that is 41321 years
+  W 20 z_in 2.0 h 1q: per-trade sd 1049 bps -> 8013 episodes; at ~0.44 per year that is 18338 years
+  W 20 z_in 2.0 h 2q: per-trade sd 1442 bps -> 15138 episodes; at ~0.30 per year that is 50039 years
+  W 20 z_in 2.0 h 4q: per-trade sd 1540 bps -> 17268 episodes; at ~0.24 per year that is 73388 years
+hourly sample for a multi-day hold: 501 consecutive open steps = 4.2 non-overlapping 120-open-hour (about 5-day) windows
+funding on a multi-month hold: not measured (the ledger does not store funding rates; config/fund.json says every 8 h with |rate| < 0.01% set to zero, RATIOMR-603 cites a Kalshi help page for metals once a day with a 0.002% deadband: the two disagree); the net differential over 90-360 days between a long and a short leg is an unmeasured cost, not zero.
+
+====================================================================================================
+7. WHERE THE RATIO STANDS NOW (for the reopen trigger)
+====================================================================================================
+last full quarter 2026-07: x -1.475, z against the previous 20 quarters -2.60 (trailing mean -1.296, sd 690 bps)
+2026Q4 so far (Oct-Nov average of both metals; copper monthly values from the PCOPPUSDM page): x -1.502; z against the last 20 full quarters (the window ending 2026-07) -2.46

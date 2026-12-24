@@ -1,0 +1,59 @@
+== 0. LEDGER CENSUS (data/snaps)
+frames 209, 12-19 23:36Z -> 12-24 10:07Z
+  K:KXEIACRUDEW-26DEC23      frames 161  rung ids 12  first 12-20 05:10Z  last 12-23 15:12Z
+  K:KXEIACRUDEW-26DEC30      frames  23  rung ids  2  first 12-23 22:53Z  last 12-24 10:07Z
+  K:KXOILRIGS-26             frames 168  rung ids 12  first 12-19 23:36Z  last 12-24 10:07Z
+  K:KXSPRLVL-26DEC23         frames 134  rung ids  5  first 12-20 17:23Z  last 12-23 15:12Z
+  independent WPSR prints inside the ledger: 1 settled (12-23 15:30Z) + 1 pending (12-30); independent rig prints: 1 (12-23 18:00Z) + 1 pending
+
+== 1. CENTRE PATH, K:KXEIACRUDEW-26DEC23 (frames with >=4 two-sided rungs, spread <= 6c; free normal fit of mids)
+fit frames: 49
+  first 12-21 20:44Z n=5 centre 422.02 sd 3.4 rms 0.004
+  last  12-22 21:22Z n=6 centre 421.83 sd 3.0 rms 0.012
+  centre min 421.81 max 422.04  span 24.6 h  (API print 12-22 21:30Z: last fit before it 12-22 21:22Z)
+
+== 2. SEEDS vs LAST LEVEL (crude 12-23 vs 12-30; SPR 12-23 vs 12-30)
+  12-30 crude 04:18Z (fetched 2026-12-24T04:18:06): centre 422.05 sd 3.8 rms 0.0091  spreads [0.1]  sizes bid/ask [(199.0, 200.0), (200.0, 200.0)]
+  12-30 crude 10:23Z (fetched 2026-12-24T10:23:16): centre 422.05 sd 3.8 rms 0.0091  spreads [0.1]  sizes bid/ask [(200.0, 200.0)]
+  quotes identical at 04:18Z and 10:23Z (prices only): True ; sizes differ on: [(420, (199.0, 200.0), (200.0, 200.0))]
+  last level at listing: 12-23 event 422.481 (chg -2.074)  |  12-30 event 423.309 (chg +0.828)
+  seed centre - last level : -0.46 (12-23)   -1.26 (12-30)
+  seed centre - 422.0      : +0.02 (12-23)   +0.05 (12-30)   <- "anchored at 422" residuals
+  seed centre - (last + last change): +1.61 (12-23)   -2.09 (12-30)  <- persistence-of-draw residuals
+  best constant offset k (seed = last + k): -0.86 -> residuals +0.40, -0.40
+  -> with n=2 listings "anchored" (rms 0.04) and "last level + constant" (rms 0.40) both fit; they differ only if the level moves far from 422
+  strike grid: 12-23 event 417..428 (centre 422.5), 12-30 event 418..429 (centre 423.5): grid follows the level (+1.0 after a +0.8 print) while the 12-30 seed centre moved +0.03
+  SPR levels: 11-27 270.5, 12-04 267.1, 12-11 263.1, 12-18 259.4
+  SPR 12-30 (fetched 2026-12-24T10:23:16): two-sided rungs [254, 255, 256, 257] -> centre 255.75 sd 0.9; last level 259.4, last draw -3.7 -> persistence level 255.7
+  -> the SPR seed IS level-aware (persistence of the last draw); the crude seed is not persistence (it sits -2.09 below the 12-30 level +last change 424.14)
+
+== 3. CLOSE EFFICIENCY, KXEIACRUDEW-26DEC23 (one event; 12 rungs are one subject)
+  settled results (get_market status determined): T417=Y T418=Y T419=Y T420=Y T421=Y T422=Y T423=Y T424=N T425=N T426=N T427=N T428=N  -> 423 < level <= 424
+  12-rung read at 15:20:35Z (8.5 min before the 15:29Z close): YES bid present on 7 of 12 rungs, ask on 11
+  last-trade prices:  T417 0.98 T418 0.73 T419 0.97 T420 0.99 T421 0.99 T422 0.98 T423 0.57 T424 0.27 T425 0.21 T426 0.16 T427 0.06 T428 0.04
+  normal fit to last trades on rungs 420..428: centre 423.49 sd 1.4 rms 0.077 (last trades are asynchronous; T417-T419 skipped: stale 0.73-0.98)
+  Brier over the 12 rungs: seed ladder (centre 422.02, sd 3.44) 0.0869 | last trades 0.0340 | flat 0.5 0.2500
+  centre moved seed 422.02 -> close 423.49 (+1.47); settled bracket (423, 424]: seed missed by 0.98-1.98, close fit by 0.00-0.51
+
+== 4. BREAKEVEN FRONTIER on the live 12-30 crude book (read 2026-12-24T10:23:16): 200 lots per rung per side, 10c spreads, taker fee ceil(0.07*C*P*(1-P)) per order
+  fee for 200 lots: at 0.50 $3.50 (1.75c/ct), at 0.55 $3.47, at 0.10 $1.26; half-spread 5c + fee 1.75c = 6.75c is the hurdle per contract at the touch
+  seed centre 422.05; m = (true centre) - (seed centre), sd_f = true sd of the weekly print around its centre
+       m | sd_f 3.8: totalEV$ rungs best(c/ct) | sd_f 5.0: totalEV$ rungs best(c/ct) | sd_f 6.0: totalEV$ rungs best(c/ct)
+   +0.0 |      0.0  0  -2.4 NO T429 @0.9 |      3.6  4   0.8 NO T418 @0.1 |     53.2  9   4.9 NO T418 @0.1
+   +0.5 |      0.0  0  -1.0 YES T422 @0. |     26.1  5   3.9 YES T425 @0. |     71.3  9   7.1 YES T426 @0.
+   +1.0 |     41.1  8   4.1 YES T422 @0. |     68.4  8   7.5 YES T425 @0. |    105.2  8  10.0 YES T426 @0.
+   +1.5 |    117.9 10   9.1 YES T422 @0. |    125.6  9  11.2 YES T425 @0. |    151.9  8  13.1 YES T425 @0.
+   +2.0 |    201.0 11  14.1 YES T423 @0. |    191.1 10  15.1 YES T425 @0. |    203.5  9  16.4 YES T425 @0.
+   +3.0 |    371.3 12  24.3 YES T424 @0. |    336.1 12  23.0 YES T425 @0. |    318.0 10  23.0 YES T425 @0.
+   +4.0 |    538.0 12  33.9 YES T424 @0. |    482.4 12  31.0 YES T425 @0. |    441.8 11  29.6 YES T425 @0.
+   +6.0 |    830.9 12  51.5 YES T425 @0. |    745.8 12  45.6 YES T425 @0. |    681.3 12  42.2 YES T426 @0.
+   -1.0 |     37.1  8   3.8 NO T421 @0.4 |     49.1  5   7.0 NO T418 @0.1 |     62.7  5  10.5 NO T418 @0.1
+   -2.0 |    185.2 12  14.1 NO T421 @0.4 |    140.9  7  14.3 NO T419 @0.2 |    130.4  6  16.6 NO T418 @0.1
+   -4.0 |    446.8 12  34.0 NO T420 @0.3 |    357.0 10  30.2 NO T419 @0.2 |    299.9  9  29.6 NO T418 @0.1
+  sd_f 3.8: smallest |centre misfit| with any rung net > 0: 0.6 Mbbl; with a rung net >= 5c/ct: 1.09 Mbbl
+  sd_f 5.0: smallest |centre misfit| with any rung net > 0: 0.0 Mbbl; with a rung net >= 5c/ct: 0.67 Mbbl
+  sd_f 6.0: smallest |centre misfit| with any rung net > 0: 0.0 Mbbl; with a rung net >= 5c/ct: 0.09 Mbbl
+
+== 5. HOW OFTEN WOULD |last level - 422.05| EXCEED m* (only matters if the seed were anchored; 2026 weekly changes typed by another researcher from mql5, NOT re-opened by me)
+  reconstructed 2026 end-of-week levels (n=50): min 404.5 max 465.7 sd 16.9; share within 3 Mbbl of 422.05: 26%; within 6: 40%
+  -> the level sat outside 422 +- 6 in 30 of 50 weeks of 2026; a ladder anchored at 422 all year would have been wrong by far more than any spread; with the strike grids following the level, the seed is almost certainly level-aware too. Anchored is a priori improbable.
