@@ -1,0 +1,47 @@
+PRE-REGISTRATION p2-funding-carry-2026-12-24  (written 2026-12-24 ~07:40Z BEFORE the analysis script was first run)
+Desk P2. Topic: funding carry and leg-level perp basis (mid-ref) for Brent-WTI, diesel-WTI, RBOB-WTI. No strategy file is written.
+
+DATA (fixed). Primary panel = data/snaps slow-tick frames (30 min, 12-19 23:36Z onward), per perp bid/ask/ref/open, the same
+quotes a bot's ctx shows at that tick. NO perp_bars current-slot row is used for any signal. Leg valid at a frame = open==1, bid, ask, ref present,
+(ask-bid)/mid <= 50 bps (the bots' open-book filter). Pair valid = both legs valid. perp_bars (basis = mid-ref) and perp_tape (2-min) are used only to
+cross-check the snap basis and the funding instants; perp_candles (hourly, 30 d) only for the sd of spread moves (power / re-test date).
+Hours: UTC. Days: UTC date; a "day cluster" = UTC day with >= 10 pair-valid frames.
+
+Q1 observability. Count frames with an `fr` key per perp (expected 0). Live public get_perps_market read for Brent (one call) to see whether a rate is published.
+ If absent: say so; funding is then ESTIMATED with the paper engine's own rule (engine.perps.funding_rate, imported, quote without `fr`) at the engine's instants
+ (00/08/16 ET = 05/13/21Z in EST) from the first open frame at or after the instant (<= 40 min), and with the REAL once-a-day rule as quoted by BASISMR-303
+ (19:30Z, equal weight of open frames in the previous 24 h of [max(0,bid-ref)-max(0,ref-ask)]/ref, energy deadband $0.0001 per contract, cap $0.01; not re-verified by me).
+ Report per perp: frames, open frames, paper instants evaluated, range of the paper rate, real-rule windows completed, range. Correlation of paper rate with basis at the
+ instant is mechanical (rate is a function of basis): reported, labelled tautological.
+
+Q2 carry. Pairs A/B = Brent/WTI, diesel/WTI, RBOB/WTI (A = first). Position: long A, short B, $2,500 per leg. Holds H in {3, 6, 12} hours, entry on every pair-valid frame.
+ Funding paid by the long-A/short-B position = sum over instants i in (t, t+H] of 1e4*(rate_A,i - rate_B,i) bps of per-leg notional; per gross notional = half of that.
+ Instants where either leg is closed are excluded and counted (BASISMR-304: closed-book charges are an engine artefact). Report mean, sd, min, max, share of holds with a
+ nonzero charge, and the best-sign |carry| (harvest side) against the cost wall 25-31 bps per gross notional (= 50-62 bps of per-leg notional, ledger fees 4 x 12 bps = 48 bps + spread crossing).
+ Both the paper-engine and the real-rule (per-day rate x H/24) estimates are reported.
+
+Q3 lead. x_t = basisA_t - basisB_t (bps, basis = (mid-ref)/ref, frame t only). y = 1e4*[(ln midA_{t+h} - ln midA_t) - (ln midB_{t+h} - ln midB_t)]  (bps of per-leg notional, mid-to-mid),
+ target frame = the pair-valid frame closest to t+h within +-12 min. Horizons h in {1h, 3h, 6h} ONLY. 3 pairs x 3 horizons = 9 primary cells.
+ Variants (all reported, nothing else tried): V1 (primary) y = a + b x. V2 x demeaned by the median of the previous 48 pair-valid x (>= 24 needed; past only).
+ V3 y = a + b x + c z, z = (s_t - mean)/sd of s over the previous 48 pair-valid frames (>= 24), s = ln midA - ln midB (the OU-style z; past only).
+ Hypothesis direction: b < 0 (A rich to its index relative to B -> spread falls). Report b, t(OLS), t(Newey-West, lags = h in frames), t(day-cluster CR1, df = G-1, G = clusters),
+ 90% moving-block bootstrap CI of b (block 12 frames, 2000 reps, seed 20261224), n, G, effective independent windows (= pair-valid span in hours / h). A cell is 'passing' only if
+ b < 0 AND day-cluster |t| >= 2 AND block-bootstrap CI excludes 0 AND G >= 10; with G < 10 the cell is UNPROVEN whatever the t.
+ Top-decile rule (V1 x, per pair x horizon): enter when |x_t| >= the 90th percentile of |x| over ALL PRIOR pair-valid frames (expanding, >= 48 prior needed), only when flat;
+ direction = -sign(x) (fade: x>0 -> short A / long B); exit at the target frame t+h; trades never overlap. P&L at executable prices (buy at ask / sell at bid, entry and exit),
+ minus fees 12 bps per fill x 4 fills (taker, config perps.fees), per $2,500 per leg, reported net of fees+spread, excluding funding (primary) and including paper funding of the instants held (secondary).
+ Report n trades, independent episodes (entries >= 6 h after the previous entry's exit-cluster; trades closer than 6 h are one episode), day clusters, mean net bps per gross notional,
+ day-bootstrap 90% CI, win rate.
+ Verdict rule: EDGE only if the top-decile rule's net mean per gross notional > 0 with the day-bootstrap lower bound > 0 AND >= 10 day clusters AND >= 30 independent episodes
+ in a primary cell; otherwise NO EDGE / UNPROVEN. Holm adjustment over the 9 primary cells on day-cluster p-values is reported.
+ Re-test date: first date the open-day count reaches 20 day clusters (business days, excl. 12-25, 01-01, 01-18 as assumed holidays), and the episodes-per-day rate observed gives the date for 30 episodes; the later of the two.
+ Power: from the hourly candle sd of the pair's h-hour spread change (bps per gross), episodes needed for t=2 on a net +5 bps per gross edge = (2 sd / 5)^2.
+ Data-field check: share of open frames where a leg's ref is bit-identical to the previous frame's ref while its mid moved (stale-ref indicator); `ref_ts`, `fdead`, `fcap` are fetched by the adapter but dropped by engine/runner.py _compact.
+ If the stale-ref share exceeds 25% of open frames in any of the three legs, ops/requests/P2-funding-log.md (ref_ts) is justified; otherwise not written.
+Variant count declared in advance: 3 (V1, V2, V3) x 9 cells = 27 regressions; 3 top-decile decile rules cells x 3 = 9 rule cells (V1 x only). Nothing else will be run.
+
+AMENDMENT 1 (2026-12-24 ~08:10Z, written AFTER run 1 had been read; saved as p2-funding-carry-2026-12-24.run1-superseded.out.txt). Mechanical, not result-driven:
+ run 1's target-frame rule ("nearest frame within +-12 min of t+h") silently dropped most 12 h holds (25 of ~150 entries) because the slow tick is 30.6 min, so 12 h = 23.5 frames and falls
+ between frames. Replacement: the target is the frame 2*h frames ahead (1h=2, 3h=6, 6h=12, 12h=24 frames; elapsed 1.02 h per nominal hour), pair-valid, elapsed within +-20 min of nominal.
+ Nothing else changes (same cells, same variants, same thresholds). Run 1 numbers are kept for comparison; the headline numbers are run 2.
+Note also (observed in run 1): the expanding 90th-percentile threshold of |x| is set early by the Sunday-reopen spikes, so some cells (RBOB) never trigger; reported as is, not tuned.

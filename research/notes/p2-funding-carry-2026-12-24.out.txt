@@ -1,0 +1,133 @@
+prereg sha256 cd875bf67e539e2c70419786d947ff3d3115d0a112ab3a553f6c904191088291
+
+=== Q1 observability. frames 203, 12-19 23:36Z .. 12-24 07:04Z, snapshot keys per perp quote: ['as', 'ask', 'bid', 'bs', 'cls', 'cs', 'grp', 'id', 'kind', 'last', 'mark', 'minq', 'oi', 'open', 'ref', 'tick', 'ticker', 'title', 'und', 'vol24n']
+frames carrying an `fr` key per perp: {'KXBRENTFUTURE': 0, 'KXWTIFUTURE': 0, 'KXDIESELFUTURE': 0, 'KXRBOBFUTURE': 0}  (the adapter maps funding_rate/predicted/estimated/next_funding_rate if the API sends one; engine/adapters/perps.py:65-68)
+engine funding instants inside the panel: ['12-20 05:00Z', '12-20 13:00Z', '12-20 21:00Z', '12-21 05:00Z', '12-21 13:00Z', '12-21 21:00Z', '12-22 05:00Z', '12-22 13:00Z', '12-22 21:00Z', '12-23 05:00Z', '12-23 13:00Z', '12-23 21:00Z', '12-24 05:00Z']
+
+per perp: open frames (any spread) / pair-grade frames; paper-engine instants evaluated open; paper rate range (bps, + longs pay); corr(rate, basis) at instants [tautological]
+  KXBRENTFUTURE   open 151 grade 151 | instants open 10 of 13 nonzero  9 | rate min/med/max -10.7/-4.4/+0.0 | corr +1.00
+     instants: 12-21 05:00Z:-5.1(b-5.1), 12-21 13:00Z:-4.5(b-4.5), 12-21 21:00Z:-2.2(b-2.2), 12-22 05:00Z:-2.3(b-2.3), 12-22 13:00Z:-4.3(b-4.3), 12-22 21:00Z:-6.5(b-6.5), 12-23 05:00Z:-2.7(b-2.7), 12-23 13:00Z:+0.0(b-0.6), 12-23 21:00Z:-10.7(b-10.7), 12-24 05:00Z:-8.5(b-8.5)
+  KXWTIFUTURE     open 151 grade 151 | instants open 10 of 13 nonzero  6 | rate min/med/max -22.6/+0.0/+3.1 | corr +1.00
+     instants: 12-21 05:00Z:+1.8(b+1.8), 12-21 13:00Z:+0.0(b+0.6), 12-21 21:00Z:-22.6(b-22.6), 12-22 05:00Z:+3.1(b+3.1), 12-22 13:00Z:+1.2(b+1.2), 12-22 21:00Z:-2.4(b-2.4), 12-23 05:00Z:-2.4(b-2.4), 12-23 13:00Z:+0.0(b+0.0), 12-23 21:00Z:+0.0(b-0.6), 12-24 05:00Z:+0.0(b+0.0)
+  KXDIESELFUTURE  open 157 grade 157 | instants open 10 of 13 nonzero  6 | rate min/med/max -1.2/+0.8/+2.8 | corr +0.96
+     instants: 12-21 05:00Z:+1.6(b+1.6), 12-21 13:00Z:+0.0(b+0.7), 12-21 21:00Z:+2.8(b+2.8), 12-22 05:00Z:+0.0(b+0.6), 12-22 13:00Z:-1.2(b-1.2), 12-22 21:00Z:+1.9(b+1.9), 12-23 05:00Z:+0.0(b+0.9), 12-23 13:00Z:+0.0(b+0.6), 12-23 21:00Z:+1.5(b+1.5), 12-24 05:00Z:+2.1(b+2.1)
+  KXRBOBFUTURE    open 157 grade 157 | instants open 10 of 13 nonzero  3 | rate min/med/max -3.0/+0.0/+0.0 | corr +0.95
+     instants: 12-21 05:00Z:-1.2(b-1.2), 12-21 13:00Z:+0.0(b-0.8), 12-21 21:00Z:+0.0(b-0.8), 12-22 05:00Z:+0.0(b-0.2), 12-22 13:00Z:-3.0(b-3.0), 12-22 21:00Z:+0.0(b-0.4), 12-23 05:00Z:+0.0(b-0.8), 12-23 13:00Z:+0.0(b-0.4), 12-23 21:00Z:+0.0(b-0.4), 12-24 05:00Z:-1.2(b-1.2)
+
+REAL once-a-day rule proxy (19:30Z window end, touch = upper bound on |premium|; bps/day, + longs pay; windows with <20 grade frames shown as n/a):
+  KXBRENTFUTURE   12-19:n/a(0)  12-20:n/a(0)  12-21:-1.16(40)  12-22:+0.00(45)  12-23:-1.81(45)
+  KXWTIFUTURE     12-19:n/a(0)  12-20:n/a(0)  12-21:+0.00(40)  12-22:+0.00(45)  12-23:+0.00(45)
+  KXDIESELFUTURE  12-19:n/a(0)  12-20:n/a(0)  12-21:+0.00(40)  12-22:+0.81(47)  12-23:+0.80(47)
+  KXRBOBFUTURE    12-19:n/a(0)  12-20:n/a(0)  12-21:+0.00(40)  12-22:+0.00(47)  12-23:+0.00(47)
+
+cross-check: paper rate from the 2-min tape tick at/after each instant vs the snap frame's (bps), instants where both exist and snap book is open:
+  n 28; mean |tape - snap| 1.11 bps; max 8.56; same-sign-or-both-zero 20/28
+cross-check: |snap basis - perp_bars basis of the same slot| (bars row = end-of-slot quote): n 614, median 0.80 bps, p90 3.04 bps
+
+pair BRENT/WTI: pair-valid frames 151 (12-20 22:59Z..12-24 07:04Z); per-day frames {'12-20': 2, '12-21': 45, '12-22': 45, '12-23': 45, '12-24': 14}; day clusters >=10 frames: 4
+
+pair DIESEL/WTI: pair-valid frames 151 (12-20 22:59Z..12-24 07:04Z); per-day frames {'12-20': 2, '12-21': 45, '12-22': 45, '12-23': 45, '12-24': 14}; day clusters >=10 frames: 4
+
+pair RBOB/WTI: pair-valid frames 151 (12-20 22:59Z..12-24 07:04Z); per-day frames {'12-20': 2, '12-21': 45, '12-22': 45, '12-23': 45, '12-24': 14}; day clusters >=10 frames: 4
+
+=== Q2 carry of long-A/short-B per $2,500 per leg; bps of per-leg notional (per gross = half); cost wall 25-31 bps per gross = 50-62 per leg
+columns: holds evaluated / dropped for a closed instant | mean, sd, min, max (bps per leg) | share with nonzero charge | best-sign mean |x| per gross | $ per $2,500-per-leg trade (mean, max abs)
+  BRENT /WTI H 3h paper-engine: 134/ 0 | mean  -1.16 sd  4.83 min  -10.7 max  +20.4 | nonzero  35% | best-sign |mean|/gross  1.19 bps | $ mean -0.291 max|.| 5.10
+  BRENT /WTI H 3h real-rule  : 134/ 0 | mean  -0.11 sd  0.40 min   -1.8 max   +0.0 | nonzero   7% | best-sign |mean|/gross  0.06 bps | $ mean -0.028 max|.| 0.45
+  BRENT /WTI H 6h paper-engine: 128/ 0 | mean  -1.68 sd  7.23 min  -10.7 max  +20.4 | nonzero  69% | best-sign |mean|/gross  2.43 bps | $ mean -0.419 max|.| 5.10
+  BRENT /WTI H 6h real-rule  : 128/ 0 | mean  -0.23 sd  0.55 min   -1.8 max   +0.0 | nonzero  16% | best-sign |mean|/gross  0.12 bps | $ mean -0.058 max|.| 0.45
+  BRENT /WTI H12h paper-engine: 118/ 0 | mean  -2.22 sd 10.39 min  -19.2 max  +20.4 | nonzero  93% | best-sign |mean|/gross  4.32 bps | $ mean -0.555 max|.| 5.10
+  BRENT /WTI H12h real-rule  : 118/ 0 | mean  -0.54 sd  0.74 min   -1.8 max   +0.0 | nonzero  36% | best-sign |mean|/gross  0.27 bps | $ mean -0.134 max|.| 0.45
+  DIESEL/WTI H 3h paper-engine: 134/ 0 | mean  +0.87 sd  4.50 min   -3.1 max  +25.4 | nonzero  31% | best-sign |mean|/gross  0.68 bps | $ mean +0.217 max|.| 6.36
+  DIESEL/WTI H 3h real-rule  : 134/ 0 | mean  +0.06 sd  0.21 min   +0.0 max   +0.8 | nonzero   7% | best-sign |mean|/gross  0.03 bps | $ mean +0.015 max|.| 0.20
+  DIESEL/WTI H 6h paper-engine: 128/ 0 | mean  +2.19 sd  7.03 min   -3.1 max  +25.4 | nonzero  59% | best-sign |mean|/gross  1.61 bps | $ mean +0.548 max|.| 6.36
+  DIESEL/WTI H 6h real-rule  : 128/ 0 | mean  +0.13 sd  0.29 min   +0.0 max   +0.8 | nonzero  16% | best-sign |mean|/gross  0.06 bps | $ mean +0.031 max|.| 0.20
+  DIESEL/WTI H12h paper-engine: 118/ 0 | mean  +5.28 sd  9.58 min   -5.4 max  +25.4 | nonzero  87% | best-sign |mean|/gross  3.34 bps | $ mean +1.321 max|.| 6.36
+  DIESEL/WTI H12h real-rule  : 118/ 0 | mean  +0.29 sd  0.39 min   +0.0 max   +0.8 | nonzero  36% | best-sign |mean|/gross  0.15 bps | $ mean +0.073 max|.| 0.20
+  RBOB  /WTI H 3h paper-engine: 134/ 0 | mean  +0.35 sd  4.15 min   -4.1 max  +22.6 | nonzero  28% | best-sign |mean|/gross  0.68 bps | $ mean +0.087 max|.| 5.66
+  RBOB  /WTI H 3h real-rule  : 134/ 0 | mean  +0.00 sd  0.00 min   +0.0 max   +0.0 | nonzero   0% | best-sign |mean|/gross  0.00 bps | $ mean +0.000 max|.| 0.00
+  RBOB  /WTI H 6h paper-engine: 128/ 0 | mean  +1.28 sd  6.51 min   -4.1 max  +22.6 | nonzero  52% | best-sign |mean|/gross  1.52 bps | $ mean +0.319 max|.| 5.66
+  RBOB  /WTI H 6h real-rule  : 128/ 0 | mean  +0.00 sd  0.00 min   +0.0 max   +0.0 | nonzero   0% | best-sign |mean|/gross  0.00 bps | $ mean +0.000 max|.| 0.00
+  RBOB  /WTI H12h paper-engine: 118/ 0 | mean  +3.53 sd  9.11 min   -7.2 max  +22.6 | nonzero  76% | best-sign |mean|/gross  3.01 bps | $ mean +0.882 max|.| 5.66
+  RBOB  /WTI H12h real-rule  : 118/ 0 | mean  +0.00 sd  0.00 min   +0.0 max   +0.0 | nonzero   0% | best-sign |mean|/gross  0.00 bps | $ mean +0.000 max|.| 0.00
+largest single-hold |net funding| over all pairs/holds/rules: 12.72 bps per gross notional vs wall 25.0-31.0
+
+=== Q3 regressions: y (bps per leg, mid-to-mid spread move) on x = basisA - basisB (bps).  b<0 = fade works.
+cell: n | G_all/G10 | eff windows | b  t(OLS) t(NW) t(cluster,df=G-1) p_cl | block-boot 90% CI | R2
+  V1 BRENT /WTI h1: n 143 | G 5/4 | eff  75.5 | b  -0.026 t_ols -0.11 t_nw -0.14 t_cl  -0.20 p 0.853 | CI [-0.36, +0.21] | R2 0.000
+  V2 BRENT /WTI h1: n 119 | G 4/4 | eff  75.5 | b  -0.082 t_ols -0.32 t_nw -0.41 t_cl  -0.49 p 0.655 | CI [-0.60, +0.14] | R2 0.001
+  V3 BRENT /WTI h1: n 119 | G 4/4 | eff  75.5 | b  -0.002 t_ols -0.01 t_nw -0.01 t_cl  -0.01 p 0.990 | CI [-0.49, +0.18] | R2 0.027  c(z)=-1.4 t_cl -1.94
+  V1 BRENT /WTI h3: n 134 | G 4/3 | eff  25.2 | b  -0.342 t_ols -1.05 t_nw -0.89 t_cl  -1.20 p 0.317 | CI [-0.93, +0.93] | R2 0.008
+  V2 BRENT /WTI h3: n 115 | G 4/3 | eff  25.2 | b  -0.524 t_ols -1.59 t_nw -1.78 t_cl  -1.88 p 0.156 | CI [-1.26, +0.15] | R2 0.022
+  V3 BRENT /WTI h3: n 115 | G 4/3 | eff  25.2 | b  -0.330 t_ols -0.94 t_nw -0.86 t_cl  -1.00 p 0.390 | CI [-1.15, +0.55] | R2 0.047  c(z)=-2.5 t_cl -1.02
+  V1 BRENT /WTI h6: n 128 | G 4/3 | eff  12.6 | b  -0.333 t_ols -0.80 t_nw -0.66 t_cl  -2.35 p 0.100 | CI [-1.14, +1.74] | R2 0.005
+  V2 BRENT /WTI h6: n 109 | G 4/3 | eff  12.6 | b  -0.775 t_ols -1.91 t_nw -1.67 t_cl -10.27 p 0.002 | CI [-2.22, +0.42] | R2 0.033
+  V3 BRENT /WTI h6: n 109 | G 4/3 | eff  12.6 | b  -0.478 t_ols -1.11 t_nw -1.16 t_cl  -2.96 p 0.059 | CI [-1.66, +0.90] | R2 0.070  c(z)=-4.1 t_cl -5.72
+  V1 DIESEL/WTI h1: n 143 | G 5/4 | eff  75.5 | b  +0.270 t_ols +0.35 t_nw +0.45 t_cl  +0.91 p 0.413 | CI [-0.90, +0.95] | R2 0.001
+  V2 DIESEL/WTI h1: n 119 | G 4/4 | eff  75.5 | b  +0.091 t_ols +0.11 t_nw +0.12 t_cl  +0.14 p 0.898 | CI [-1.51, +0.98] | R2 0.000
+  V3 DIESEL/WTI h1: n 119 | G 4/4 | eff  75.5 | b  +0.576 t_ols +0.65 t_nw +0.84 t_cl  +1.08 p 0.361 | CI [-0.88, +1.13] | R2 0.015  c(z)=-2.8 t_cl -1.14
+  V1 DIESEL/WTI h3: n 134 | G 4/3 | eff  25.2 | b  -0.603 t_ols -0.71 t_nw -0.84 t_cl  -1.07 p 0.363 | CI [-1.63, +1.98] | R2 0.004
+  V2 DIESEL/WTI h3: n 115 | G 4/3 | eff  25.2 | b  -0.938 t_ols -1.09 t_nw -1.76 t_cl  -1.39 p 0.260 | CI [-2.55, -0.08] | R2 0.010
+  V3 DIESEL/WTI h3: n 115 | G 4/3 | eff  25.2 | b  -0.150 t_ols -0.16 t_nw -0.16 t_cl  -0.17 p 0.877 | CI [-2.00, +1.51] | R2 0.021  c(z)=-4.9 t_cl -1.01
+  V1 DIESEL/WTI h6: n 128 | G 4/3 | eff  12.6 | b  +0.630 t_ols +0.58 t_nw +0.55 t_cl  +0.87 p 0.446 | CI [-1.37, +5.20] | R2 0.003
+  V2 DIESEL/WTI h6: n 109 | G 4/3 | eff  12.6 | b  -0.405 t_ols -0.39 t_nw -0.57 t_cl  -0.49 p 0.657 | CI [-2.76, +0.91] | R2 0.001
+  V3 DIESEL/WTI h6: n 109 | G 4/3 | eff  12.6 | b  +1.034 t_ols +0.95 t_nw +1.02 t_cl  +0.83 p 0.469 | CI [-2.27, +3.50] | R2 0.073  c(z)=-12.9 t_cl -1.69
+  V1 RBOB  /WTI h1: n 143 | G 5/4 | eff  75.5 | b  +0.265 t_ols +0.33 t_nw +0.34 t_cl  +0.24 p 0.822 | CI [-0.89, +3.38] | R2 0.001
+  V2 RBOB  /WTI h1: n 119 | G 4/4 | eff  75.5 | b  -0.385 t_ols -0.42 t_nw -0.61 t_cl  -0.70 p 0.534 | CI [-1.28, +1.96] | R2 0.001
+  V3 RBOB  /WTI h1: n 119 | G 4/4 | eff  75.5 | b  -0.244 t_ols -0.25 t_nw -0.32 t_cl  -0.39 p 0.721 | CI [-0.86, +3.97] | R2 0.017  c(z)=+2.3 t_cl +0.93
+  V1 RBOB  /WTI h3: n 134 | G 4/3 | eff  25.2 | b  +0.270 t_ols +0.23 t_nw +0.17 t_cl  +0.12 p 0.915 | CI [-1.52, +10.55] | R2 0.000
+  V2 RBOB  /WTI h3: n 115 | G 4/3 | eff  25.2 | b  -0.767 t_ols -0.61 t_nw -0.76 t_cl  -0.58 p 0.604 | CI [-2.53, +6.71] | R2 0.003
+  V3 RBOB  /WTI h3: n 115 | G 4/3 | eff  25.2 | b  -0.602 t_ols -0.45 t_nw -0.41 t_cl  -0.32 p 0.768 | CI [-2.06, +11.41] | R2 0.031  c(z)=+6.0 t_cl +1.50
+  V1 RBOB  /WTI h6: n 128 | G 4/3 | eff  12.6 | b  +1.844 t_ols +1.09 t_nw +0.68 t_cl  +0.51 p 0.648 | CI [-0.95, +16.60] | R2 0.009
+  V2 RBOB  /WTI h6: n 109 | G 4/3 | eff  12.6 | b  -0.219 t_ols -0.12 t_nw -0.13 t_cl  -0.09 p 0.931 | CI [-2.90, +10.67] | R2 0.000
+  V3 RBOB  /WTI h6: n 109 | G 4/3 | eff  12.6 | b  +0.500 t_ols +0.26 t_nw +0.21 t_cl  +0.16 p 0.886 | CI [-1.70, +21.33] | R2 0.030  c(z)=+8.0 t_cl +1.04
+
+Holm over the 9 primary V1 cells (day-cluster p):
+  BRENT/WTI h6: p 0.100 holm-adj 0.904  b -0.333 t_cl -2.35 CI [-1.14,+1.74] G10=3
+  BRENT/WTI h3: p 0.317 holm-adj 1.000  b -0.342 t_cl -1.20 CI [-0.93,+0.93] G10=3
+  DIESEL/WTI h3: p 0.363 holm-adj 1.000  b -0.603 t_cl -1.07 CI [-1.63,+1.98] G10=3
+  DIESEL/WTI h1: p 0.413 holm-adj 1.000  b +0.270 t_cl +0.91 CI [-0.90,+0.95] G10=4
+  DIESEL/WTI h6: p 0.446 holm-adj 1.000  b +0.630 t_cl +0.87 CI [-1.37,+5.20] G10=3
+  RBOB/WTI h6: p 0.648 holm-adj 1.000  b +1.844 t_cl +0.51 CI [-0.95,+16.60] G10=3
+  RBOB/WTI h1: p 0.822 holm-adj 1.000  b +0.265 t_cl +0.24 CI [-0.89,+3.38] G10=4
+  BRENT/WTI h1: p 0.853 holm-adj 1.000  b -0.026 t_cl -0.20 CI [-0.36,+0.21] G10=4
+  RBOB/WTI h3: p 0.915 holm-adj 0.915  b +0.270 t_cl +0.12 CI [-1.52,+10.55] G10=3
+primary cells meeting the pre-registered pass rule (b<0, |t_cl|>=2, CI excludes 0, G10>=10): 0 of 9
+
+=== top-decile rule: |x| >= expanding 90th pct of prior |x|; fade (-sign x); non-overlapping; executable prices; fees 4 x 12 bps; $ per $2,500 per leg
+columns: frames above thr | trades | episodes | days(trade) | gross@mid per gross | net (ex funding) per gross | day-boot 90% CI | win | net incl paper funding | $ per trade
+  BRENT /WTI h1: above  11 | trades  7 | episodes  2 | days 3 | gross   -0.6 | net  -28.1 | CI [-29.4,-27.0] | win 0.00 | net incl fund  -27.3 | $-14.03/trade (sd gross 7.0)
+  BRENT /WTI h3: above  11 | trades  5 | episodes  2 | days 3 | gross   -3.4 | net  -30.8 | CI [-39.7,-27.0] | win 0.00 | net incl fund  -29.8 | $-15.42/trade (sd gross 8.9)
+  BRENT /WTI h6: above  11 | trades  3 | episodes  3 | days 2 | gross   -5.8 | net  -33.2 | CI [-40.3,-29.7] | win 0.00 | net incl fund  -31.4 | $-16.61/trade (sd gross 5.4)
+  DIESEL/WTI h1: above   9 | trades  8 | episodes  3 | days 2 | gross   +0.5 | net  -26.5 | CI [-32.7,-22.8] | win 0.00 | net incl fund  -26.2 | $-13.25/trade (sd gross 10.7)
+  DIESEL/WTI h3: above   9 | trades  6 | episodes  4 | days 2 | gross   -4.8 | net  -31.8 | CI [-36.2,-29.6] | win 0.00 | net incl fund  -31.4 | $-15.90/trade (sd gross 21.9)
+  DIESEL/WTI h6: above   9 | trades  4 | episodes  4 | days 2 | gross  +12.6 | net  -14.5 | CI [-17.0,-13.7] | win 0.00 | net incl fund  -13.7 | $-7.25/trade (sd gross 5.0)
+  RBOB  /WTI h1: above 0, 0 trades
+  RBOB  /WTI h3: above 0, 0 trades
+  RBOB  /WTI h6: above 0, 0 trades
+(all per gross notional of $5,000, i.e. bps of per-leg notional / 2; wall 25-31)
+
+=== power: hourly candles, sd of the h-hour spread move per GROSS notional (bps), non-overlapping h-hour steps; episodes needed for t=2 on a net +5 bps per gross edge = (2 sd/5)^2
+  BRENT /WTI h1: candles 11-24..12-24 steps 467  sd  27.3  (MAD-sd   7.7)  episodes needed    119
+  BRENT /WTI h3: candles 11-24..12-24 steps 160  sd  13.9  (MAD-sd  11.4)  episodes needed     31
+  BRENT /WTI h6: candles 11-24..12-24 steps 83  sd  17.3  (MAD-sd  14.9)  episodes needed     48
+  DIESEL/WTI h1: candles 12-10..12-24 steps 201  sd  17.7  (MAD-sd  15.2)  episodes needed     50
+  DIESEL/WTI h3: candles 12-10..12-24 steps 70  sd  28.9  (MAD-sd  26.3)  episodes needed    134
+  DIESEL/WTI h6: candles 12-10..12-24 steps 35  sd  42.1  (MAD-sd  30.7)  episodes needed    283
+  RBOB  /WTI h1: candles 12-10..12-24 steps 201  sd  14.8  (MAD-sd  10.5)  episodes needed     35
+  RBOB  /WTI h3: candles 12-10..12-24 steps 70  sd  21.9  (MAD-sd  13.7)  episodes needed     77
+  RBOB  /WTI h6: candles 12-10..12-24 steps 35  sd  34.7  (MAD-sd  31.7)  episodes needed    192
+
+day clusters (>=10 pair-valid frames) now, min over pairs: 4; 20 clusters reached about 2027-01-20 (business days, assumed holidays 12-25, 01-01, 01-18; products reopen date unknown)
+  BRENT /WTI h1: episodes 2 in 4 clusters = 0.50/cluster; 30 episodes at about 2027-03-17; power-need 119 episodes at about 2027-11-23
+  BRENT /WTI h3: episodes 2 in 4 clusters = 0.50/cluster; 30 episodes at about 2027-03-17; power-need 31 episodes at about 2027-03-22
+  BRENT /WTI h6: episodes 3 in 4 clusters = 0.75/cluster; 30 episodes at about 2027-02-17; power-need 48 episodes at about 2027-03-23
+  DIESEL/WTI h1: episodes 3 in 4 clusters = 0.75/cluster; 30 episodes at about 2027-02-17; power-need 50 episodes at about 2027-03-26
+  DIESEL/WTI h3: episodes 4 in 4 clusters = 1.00/cluster; 30 episodes at about 2027-02-03; power-need 134 episodes at about 2027-06-30
+  DIESEL/WTI h6: episodes 4 in 4 clusters = 1.00/cluster; 30 episodes at about 2027-02-03; power-need 283 episodes at about 2028-01-25
+
+=== data-field check: share of consecutive open-grade frames (<= 45 min apart) where ref is bit-identical to the previous frame's ref; and where it is identical while mid moved > 1 bp
+  KXBRENTFUTURE   pairs 146  ref unchanged 7.5%  unchanged while mid moved>1bp 5.5%
+  KXWTIFUTURE     pairs 146  ref unchanged 1.4%  unchanged while mid moved>1bp 1.4%
+  KXDIESELFUTURE  pairs 155  ref unchanged 3.2%  unchanged while mid moved>1bp 2.6%
+  KXRBOBFUTURE    pairs 155  ref unchanged 1.9%  unchanged while mid moved>1bp 1.3%

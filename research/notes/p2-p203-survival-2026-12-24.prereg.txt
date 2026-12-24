@@ -1,0 +1,38 @@
+PRE-REGISTRATION p2-p203-survival, written Thu 2026-12-24 07:25Z BEFORE any simulation of sections B-D was run.
+(Only the part (a) replay path was looked at before this text: the sd/floor path is data, not a hypothesis. It showed sd/floor > 1.0 at
+ 13 of 60 open ticks and 1.053 at the latest tick, so the desk's "0.97 for 8 hours" is already doubtful; the cells below were fixed after seeing
+ only that.)
+
+Object: P2-03 (p2_brent_wti_ou_m2). Entry (bot's own on_tick) needs fit ok, hl in [4,240], |z| in [z_in 2.0, z_stop 4.0), gain >= 1.1 (ca+cb).
+Cost floor = G/(z_stop-z_out), G = margin (ca+cb) leg/1e4; needed z = z_out + G/sd = 0.3 + 3.7 (floor/sd). r = sd/floor.
+Events over the next 40 joint open bars (= 40 slow ticks, one bar per tick, first tick = slot 07:30Z):
+  E1 = at some tick r > 1.0 (fit ok, book open).   E3 = at some tick r > 1.0 AND |z| in [z_in, z_stop) (the PM's literal wording).
+  E2 = the bot's own on_tick would place an entry order (all gates, incl. hl and the cost gate). E2 is the primary event; E2 implies E3 implies E1.
+Windows: the bot's own series_ / fit_ on the last 336 joint open bars; initial history = every stored bar through the latest slot (all before "now").
+Sim cost inputs: (ca, cb) quote spreads drawn iid from the observed open ticks since the first valid fit; leg level fixed at the latest level.
+
+Methods (3 ideas, 3 variants each, 9 cells in all; nothing else is run for the verdict):
+ M1 block bootstrap of the spread's 30-min changes (steps, cumulated from the last level), block L = 4, 8, 16 bars. PRIMARY L = 8.
+ M3 AR(1) residual block bootstrap (ds = a + b s, a,b = OLS on the clean sample, residual blocks L = 4, 8, 16): keeps the fitted mean reversion,
+    no fake round trips, no random-walk drift. PRIMARY L = 8.
+ M2 empirical hazard from the observed r path (2-state Markov chain on r > 1, 8-tick block bootstrap of the path for the CI) times a z-tail model for
+    |z| given r (variants: Gaussian, Student-t 4 df rescaled to unit variance, empirical). PRIMARY t4. Its independence of r and z is a stated bias
+    (observed corr(r,|z|) > 0, which makes M2 under-state entries).
+ Sampling uncertainty: outer block bootstrap (100 draws, block 8) of the 157 clean 30-min steps / regression pairs, 60 inner paths per draw;
+ CI = 2.5-97.5 percentile of the per-draw P; plus the central estimate from the unresampled pool (4000 paths, Wilson). Seed 20261224.
+ Hindcast calibration (M1 L8 and M3 L8, 1000 paths each) from the 96-bar state of the first valid fit over the 62 slots that did elapse: compare the
+ predicted share of ticks with r > 1, P(E1), P(E2) with the observed (E2 observed 0).
+Calendars (ticks from 07:30Z): H0 holiday close 18:45Z holds, Thursday ~09-11Z halt assumed (4 slots), no reopen before 12-27 00:00Z; H1 same without
+ the halt; N Thu and Fri trade, Thu 22:00-23:00Z break, entries stop Fri 16:00Z (bot rule); reopen Sun 12-27 22:30Z for all. Idle retire at the first tick
+ of 12-27 UTC unless a fill; any fill resets 5 days. Expected entries before 12-27 and before 2027-01-04 by a renewal simulation: per-tick entry rate lambda
+ from the primary M1/M3/M2 cells, hold 8 ticks, cool-down 16 ticks after any non-profit exit, exits stuck while closed fill at reopen.
+Roll stress (12-31 Brent roll): add a one-tick persistent step X in {+-0.3,+-0.5,+-0.7,+-1.0} $/bbl to a simulated 336-bar M3 window and let the bot's own
+ on_tick decide; report the smallest |X| that makes it enter. Not a probability: no roll step distribution is known (12-23 note: <= 0.2 at two earlier rolls).
+
+Decision rule for the recommendation (fixed now): p = primary-cell P(E2) under H0 (before 12-27 00:00Z).
+ RETIRE NOW if p < 5% in M1-L8, M3-L8 AND M2-t4, and the desk's measured net per entry is negative (it was in every replay);
+ KEEP TO THE IDLE RETIRE if some primary cell has p in [5%, 15%); KEEP WITH A TRIGGER if p >= 15% in any primary cell.
+ Expected $ of keeping = P(entry) x net per entry; net per entry from the desk's own proxy walk-forward (-0.13 to -0.49 $/bbl, 6 trades, 3 episodes,
+ 0 winners), converted at the bot's notional ($2,500 per leg, about 29 bbl); P(profitable entry) = P(entry) x p_win with p_win's exact 95% upper bound for 0 of 6.
+ The PM's own trigger "retire if P(sd/floor > 1 within 40 bars) < 5%" is evaluated as asked (E1), but E1 is not the entry condition; both are reported.
+ All results below are reported whatever they say; no cell is dropped.
