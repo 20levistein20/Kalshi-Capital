@@ -1,0 +1,47 @@
+diesel prints 58 (2026-10-27..2026-12-23); through 12-21: n3=53 mean 3-day change -7.31c, demeaned sd 2.32c (overlapping; effective n ~17)
+frames with W(12-28) and MON(12-31): 126 12-21 13:05Z .. 12-24 05:01Z
+
+== Q1 embedded drift: median(M) - median(W) (c) vs trailing 7-day mean change x 3 (c); per UTC day, median over frames
+ 2026-12-21 n= 19  EMB  -1.85c  TRAIL3  -9.43c  W median 4.9020 sdW 5.12c  M median 4.8807 sdM 7.26c  fit rms W 0.042 M 0.073
+ 2026-12-22 n= 25  EMB  -1.84c  TRAIL3  -9.43c  W median 4.9145 sdW 4.83c  M median 4.8956 sdM 6.43c  fit rms W 0.053 M 0.051
+ 2026-12-23 n=  1  EMB  -2.81c  TRAIL3  -8.57c  W median 4.9322 sdW 2.22c  M median 4.9042 sdM 6.08c  fit rms W 0.080 M 0.045
+ implied forward sd W->M (sqrt(sdM^2 - sdW^2), c over 3 days) by day: {'2026-12-21': 4.76, '2026-12-22': 4.24, '2026-12-23': 5.66}  history demeaned 3-day sd 2.32c
+
+== Q2 bridge edge by rung and drift (best executable side, c per contract, C=30 fees), per UTC day
+ mu0    K=4.80 | 12-21 n=19 gap(bridge-mid) med  +6.7c best-edge med  +5.74c buy  +5.53 sell  -8.00 spr 1c | 12-22 n=47 gap(bridge-mid) med  +3.7c best-edge med  +2.90c buy  +2.90 sell  -4.63 spr 1c | 12-23 n=41 gap(bridge-mid) med  +3.5c best-edge med  +2.76c buy  +2.76 sell  -4.30 spr 1c | 12-24 n=8 gap(bridge-mid) med  +4.2c best-edge med  +3.23c buy  +3.23 sell  -5.33 spr 2c
+ mu0    K=4.90 | 12-21 n=19 gap(bridge-mid) med +23.6c best-edge med +21.28c buy +21.28 sell -25.78 spr 2c | 12-22 n=47 gap(bridge-mid) med +21.8c best-edge med +19.61c buy +19.61 sell -24.08 spr 1c | 12-23 n=41 gap(bridge-mid) med +26.9c best-edge med +24.73c buy +24.73 sell -29.09 spr 1c | 12-24 n=8 gap(bridge-mid) med +59.4c best-edge med +57.00c buy +57.00 sell -61.66 spr 2c
+ mu0    K=5.00 | 12-21 n=19 gap(bridge-mid) med  -1.9c best-edge med  +1.06c buy  -2.79 sell  +1.06 spr 1c | 12-22 n=47 gap(bridge-mid) med  -0.9c best-edge med  +0.24c buy  -1.83 sell  -0.04 spr 1c | 12-23 n=41 gap(bridge-mid) med  -3.5c best-edge med  +2.15c buy  -4.95 sell  +2.15 spr 2c | 12-24 n=8 gap(bridge-mid) med  -2.2c best-edge med  +1.03c buy  -3.50 sell  +1.03 spr 2c
+ trail  K=4.80 | 12-21 n=19 gap(bridge-mid) med -35.8c best-edge med +34.54c buy -37.01 sell +34.54 spr 1c | 12-22 n=47 gap(bridge-mid) med -26.5c best-edge med +25.49c buy -27.36 sell +25.49 spr 1c | 12-23 n=41 gap(bridge-mid) med  -3.2c best-edge med  +2.03c buy  -4.39 sell  +2.03 spr 1c | 12-24 n=8 gap(bridge-mid) med  -0.3c best-edge med  -0.71c buy  -1.54 sell  -0.90 spr 2c
+ trail  K=4.90 | 12-21 n=19 gap(bridge-mid) med -20.6c best-edge med +18.33c buy -22.99 sell +18.33 spr 2c | 12-22 n=47 gap(bridge-mid) med -34.0c best-edge med +31.82c buy -36.25 sell +31.82 spr 1c | 12-23 n=41 gap(bridge-mid) med -52.1c best-edge med +49.89c buy -54.26 sell +49.89 spr 1c | 12-24 n=8 gap(bridge-mid) med -20.1c best-edge med +17.81c buy -22.44 sell +17.81 spr 2c
+ trail  K=5.00 | 12-21 n=19 gap(bridge-mid) med  -5.5c best-edge med  +4.64c buy  -6.38 sell  +4.64 spr 1c | 12-22 n=47 gap(bridge-mid) med  -5.5c best-edge med  +4.65c buy  -6.39 sell  +4.65 spr 1c | 12-23 n=41 gap(bridge-mid) med  -7.0c best-edge med  +5.60c buy  -8.53 sell  +5.60 spr 2c | 12-24 n=8 gap(bridge-mid) med  -3.0c best-edge med  +1.83c buy  -4.30 sell  +1.83 spr 2c
+
+== Q3 pass bar: days with best-side median >= +1.0c, per (drift, rung)
+ mu0    K=4.80 days>=1c: 4 of 4   day medians [5.74, 2.9, 2.76, 3.23]
+ mu0    K=4.90 days>=1c: 4 of 4   day medians [21.28, 19.61, 24.73, 57.0]
+ mu0    K=5.00 days>=1c: 3 of 4   day medians [1.06, 0.24, 2.15, 1.03]
+ trail  K=4.80 days>=1c: 3 of 4   day medians [34.54, 25.49, 2.03, -0.71]
+ trail  K=4.90 days>=1c: 4 of 4   day medians [18.33, 31.82, 49.89, 17.81]
+ trail  K=5.00 days>=1c: 4 of 4   day medians [4.64, 4.65, 5.6, 1.83]
+  PASS requires >=3 days at BOTH mu0 and trail for the same rung and side.
+
+== Q4 YE minus MON same-strike mid (c), per UTC day (median over frames), with the two spreads
+ K=4.80 12-21 n=22 dmid -3.00c sprYE 1c sprMON 1c | 12-22 n=47 dmid -1.50c sprYE 2c sprMON 1c | 12-23 n=47 dmid -0.50c sprYE 1c sprMON 1c | 12-24 n=10 dmid -0.50c sprYE 1c sprMON 2c
+ K=5.00 12-21 n=22 dmid +0.50c sprYE 2c sprMON 1c | 12-22 n=47 dmid +1.00c sprYE 1c sprMON 1c | 12-23 n=47 dmid +0.50c sprYE 2c sprMON 2c | 12-24 n=10 dmid -0.50c sprYE 1c sprMON 2c
+ K=5.20 12-21 n=18 dmid +0.00c sprYE 1c sprMON 1c | 12-22 n=47 dmid +0.00c sprYE 1c sprMON 1c | 12-23 n=7 dmid +0.00c sprYE 1c sprMON 1c
+ K=5.40 12-22 n=40 dmid +0.00c sprYE 1c sprMON 1c | 12-23 n=13 dmid +0.00c sprYE 1c sprMON 1c | 12-24 n=10 dmid +0.00c sprYE 1c sprMON 1c
+
+latest frame 12-24 05:01Z
+ W fit (4.927583359423158, 0.019241582265836207, 4, 0.06326878182121287)  M fit None
+ trailing 7-day mean daily change (prints before 2026-12-24, last print 2026-12-23=5.0025): -2.64c/day -> x3 = -7.93c
+
+== Q5 (exploratory, written after Q1-Q4): sell M YES>5.00 at the bid, edge = bid - P_bridge - fee, by sig3 and drift, medians over all frames
+  sig3 1.50c : mu0 n=115 median  +1.73c (min -7.1 max +9.5) | trail n=115 median  +4.66c (min +1.8 max +11.2)
+  sig3 2.32c : mu0 n=115 median  +1.06c (min -7.3 max +8.2) | trail n=115 median  +4.65c (min +1.8 max +11.2)
+  sig3 4.00c : mu0 n=115 median  -2.83c (min -8.4 max +3.5) | trail n=115 median  +4.55c (min +1.4 max +11.2)
+  sig3 6.00c : mu0 n=115 median  -8.62c (min -14.3 max -3.2) | trail n=115 median  +3.94c (min +0.6 max +10.5)
+  sig3 8.50c : mu0 n=115 median -14.63c (min -20.6 max -9.5) | trail n=115 median  +1.79c (min -2.4 max +7.9)
+ history 3-day changes (n=53, through 12-21): max -2.5c, 95th pct -3.0c; count >= +3c: 0, >= +5c: 0, >= +8c: 0 (overlapping; effective n ~17)
+ latest-frame M quotes (yb/ya, sizes): {4.8: (0.95, 0.96, 2000.0, 2000.0), 4.9: (0.23, 0.25, 1005.97, 100.0), 5.0: (0.02, 0.04, 4114.0, 4000.54), 5.1: (0.01, 0.02, 2.0, 6083.0), 5.3: (0.01, 0.02, 2525.36, 6300.0), 5.4: (0.01, 0.02, 5.0, 5905.0), 5.5: (None, 0.02, 0.0, 5900.0), 5.6: (None, 0.01, 0.0, 276.99)}
+ M implied sd from adjacent rung pairs (probit slope), c: 4.80->4.90 4.2 ; 4.90->5.00 8.5  (a normal would give one number; the book is right-skewed/fat)
+ capacity: NO at 0.97 -> 515 contracts under the $500 worst-case cap; gross win if the tail never happens $15.45, fee $1.05
+ capacity: NO at 0.98 -> 510 contracts under the $500 worst-case cap; gross win if the tail never happens $10.20, fee $0.70
