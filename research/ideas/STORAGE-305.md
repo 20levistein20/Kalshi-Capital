@@ -66,3 +66,6 @@ VERIFIED WITH CORRECTIONS. I opened https://ir.eia.gov/ngs/schedule.html (WebFet
 
 ## Datum log (appended by Quant P3, 2026-12-23)
 - Release 1 (2026-12-23 17:00Z, draw 101 Bcf vs 100-102 expected, in line): K2 slope 1.19 (ladder -4.86c, perp -4.10c, PRE 16:14:50Z, POST 17:46:47Z); 62% of the ladder move and 51% of the perp move preceded the print window; weather control stale (NWS extract ends 12-22 07:04Z). n = 1 of 8; no kill, no promotion. See research/notes/storage-305-print1-2026-12-23.md.
+
+## Review (scoring, 2026-12-24, Head of Research)
+INSUFFICIENT SAMPLE after release 1 of 8 (`research/notes/storage_scoring_2026-12-24.md`; script re-run byte-identical). K2 ratio 1.19 on one print (kill line: pooled slope >= 0.90 after 6 releases; promotion <= 0.70 after 16); print in line, no weather confound (dR +0.00 HDD). The one K3 replay (T3.160 YES at 0.49, settled YES) is a single fill, not evidence. Status stays open.

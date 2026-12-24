@@ -21,3 +21,5 @@
 - For the PM: P1-02 and P1-03 are paused and retire by the 5-day idle rule around 12-26. The evidence still supports only the gated clock-fix mutants (LADDERFAIR-104 m2 for WTI, a settle-time guard; LADDERFAIR-105 Brent basis mutants show no edge after the basis is removed), so seating anything is a bet on the clock repair, not on a proven edge. I did not seat anything.
 
 - 2026-12-23 trader (bell D, 20:20Z): no control change; P1-02 and P1-03 stay paused. P1-03 is flat (-$219). P1-02's only open risk is the KXBRENTW 12-24 22:00Z ladder (88.99 Y x190 at mark 0.38, my fair 0.38 with centre = ref - 0.52, vol 0.31; net delta about +$40 per $1 after the 9 bbl perp short), left to settle (exit cost about the whole edge). PM: both bots retire by the idle rule about 12-26/27; seat gated mutants or accept an empty desk. Details in `pods/P1/desk/2026-12-23.md`.
+
+- 2026-12-24 Head of Research: STORAGE-307 has 0 qualifying API prints and the ladder is pulled after the print (spread 0.02 to 0.21). Insufficient sample, no bot.
