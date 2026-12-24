@@ -1,0 +1,72 @@
+== 1. levels
+last tape row 2026-12-24 00:22Z  WTI perp mid 81.190 (ref 81.190)  Brent perp mid 88.705 (ref 88.710)
+perp ratio R = 0.91528
+
+== 2. ladder medians (soonest unexpired event, >= 6 two-sided rungs), last frames
+12-23 17:16Z  WTI 81.627 (K:KXWTI-26DEC2318)  Brent 88.806 (K:KXBRENTD-26DEC2317)  ratio 0.91916
+12-23 17:46Z  WTI 81.260 (K:KXWTI-26DEC2318)  Brent 88.579 (K:KXBRENTD-26DEC2317)  ratio 0.91738
+12-23 18:17Z  WTI 81.459 (K:KXWTI-26DEC2418)  Brent 88.633 (K:KXBRENTD-26DEC2317)  ratio 0.91907
+12-23 18:48Z  WTI 81.167 (K:KXWTI-26DEC2418)  Brent 88.410 (K:KXBRENTD-26DEC2317)  ratio 0.91807
+12-23 23:23Z  WTI 81.264 (K:KXWTI-26DEC2418)  Brent 88.363 (K:KXBRENTD-26DEC2417)  ratio 0.91966
+12-23 23:54Z  WTI 81.250 (K:KXWTI-26DEC2418)  Brent 88.412 (K:KXBRENTD-26DEC2417)  ratio 0.91899
+ladder-implied ratio (median of the last 4 frames) = 0.91903
+
+== 3. volatility of ln(WTI/Brent) from the 30 days of hourly candles
+sessions 22 (Mon-Fri 2026-11-23 .. 2026-12-22), daily close-to-close changes n = 21
+sigma_day RMS 3.2257%  sd (demeaned) 3.2257%  mean 0.0024%  max|d| 10.563%
+hourly-sum cross-check sigma_day 3.4301% (all consecutive and gapped candle pairs, 492 pairs)
+last-10-session RMS 0.3723%
+last 6 daily log-R changes (%%): 0.25 -0.20 -0.16 -0.30 0.28 0.43
+
+== 3b. POST-HOC (added after the first scoring run; not part of the declared rule)
+  |daily change| > 5%: session 2026-11-24 +10.56%; WTI close 0.8161 Brent close 0.8009 (candle label 11-24 22:00Z); low/high of that Brent candle 0.8009/0.8938
+  |daily change| > 5%: session 2026-11-25 -10.21%; WTI close 0.8403 Brent close 0.9133 (candle label 11-25 22:00Z); low/high of that Brent candle 0.9128/0.9142
+  RMS excluding |d|>5% (n = 19 of 21): 0.3759%   MAD-based sigma (all 21): 0.5165%
+  index-REF ratio, 30-min open bars: 138 consecutive pairs over 3.1 days (28.4 open bars/day): sigma_bar 0.0832%, implied sigma_day 0.4436% (random-walk scaling)
+
+== 4. R* grid (WTI_0/Brent_0): min 0.93660  median 0.94379  max 0.95078
+R_now   R*       D    vol     meas  need%    p_norm   p_t4    
+perp    0.93660  4.6  full    0.00   +2.303  0.3696   0.3312
+perp    0.93660  4.6  full    0.01   +2.303  0.3709   0.3328
+perp    0.94379  4.6  full    0.00   +3.067  0.3288   0.2823
+perp    0.94379  4.6  full    0.01   +3.067  0.3304   0.2842
+perp    0.95078  4.6  full    0.00   +3.805  0.2911   0.2400
+perp    0.95078  4.6  full    0.01   +3.805  0.2931   0.2422
+ladder  0.93660  4.6  full    0.00   +1.894  0.3921   0.3592
+ladder  0.93660  4.6  full    0.01   +1.894  0.3932   0.3605
+ladder  0.94379  4.6  full    0.00   +2.659  0.3504   0.3078
+ladder  0.94379  4.6  full    0.01   +2.659  0.3519   0.3096
+ladder  0.95078  4.6  full    0.00   +3.397  0.3117   0.2628
+ladder  0.95078  4.6  full    0.01   +3.397  0.3135   0.2649
+grid size 108 cells x 2 laws: p_W min 0.0000  median 0.2933  max 0.4051
+  R_now=perp: min 0.0000 median 0.2825 max 0.3851
+  R_now=ladder: min 0.0000 median 0.3080 max 0.4051
+  centre cell R_now=perp meas=0.00: normal 0.3288 t4 0.2823
+  centre cell R_now=perp meas=0.01: normal 0.3304 t4 0.2842
+  centre cell R_now=ladder meas=0.00: normal 0.3504 t4 0.3078
+  centre cell R_now=ladder meas=0.01: normal 0.3519 t4 0.3096
+empirical 4-session windows (overlapping, ~5 independent): 0 of 18 have a rise >= 3.067% (R_now=perp, R* median); max window 0.92% min -11.73%
+empirical 4-session windows (overlapping, ~5 independent): 0 of 18 have a rise >= 2.659% (R_now=ladder, R* median); max window 0.92% min -11.73%
+empirical 5-session windows (overlapping, ~4 independent): 0 of 17 have a rise >= 3.067% (R_now=perp, R* median); max window 0.99% min -11.29%
+empirical 5-session windows (overlapping, ~4 independent): 0 of 17 have a rise >= 2.659% (R_now=ladder, R* median); max window 0.99% min -11.29%
+
+== 4b. POST-HOC robust-vol grid (R* 3 values x R_now 2 x D 3 x sd_meas {0,1%,2%} x vol {rms_ex_flash 0.376%, mad_all 0.517%, ref_bars 0.444%} x law 2)
+cells 162: p_W min 0.00000  median 0.02584  max 0.20726
+  sd_meas 0%: min 0.00000 median 0.00455 max 0.05393
+  sd_meas 1%: min 0.00118 median 0.02070 max 0.11015
+  sd_meas 2%: min 0.03272 median 0.08272 max 0.20726
+  worst cell: R_now=ladder R*=0.93660 D=5.2 vol=mad_all meas=0.02 need=1.894% p_norm 0.2073 p_t4 0.1564
+  edge (buy WTI NO at 0.94, fee 0.40c): at p_W max 0.2073 -> -15.13c ; at median 0.02584 -> +3.02c
+
+== 5. cost and decision
+buy WTI NO at 0.94, C=100: fee $0.40 (0.40c per contract); breakeven p_W = 0.0560
+buy Brent YES at 0.95, C=100: fee $0.34; breakeven p_Brent = 0.9534 (p_W <= 0.0466)
+edge per contract (buy WTI NO) at the worst-cell p_W 0.4051: -34.91c; at the median p_W 0.2933: -23.73c; at the best-cell 0.0000: +5.60c
+size available at the touch: WTI NO side = hitting the 0.06 YES bid, size 48.14; Brent YES ask size 53 -> about $50 of risk per side
+VERDICT by the declared rule: REJECTED-FAIRLY-PRICED (the grid brackets the 0.06 bid)
+
+== 6. capacity at the displayed WTI YES bids (get_market_orderbook 2026-12-24T00:3xZ: 0.06x48.14, 0.05x62.62, 0.04x324.80, 0.03x153.37)
+  post-hoc median p_W    p_W 0.0258: positive-edge levels only -> expected gain $6.79 on $565 of NO bought (all fills assumed, no impact)
+  post-hoc 75th pct p_W  p_W 0.0653: positive-edge levels only -> expected gain $0.00 on $0 of NO bought (all fills assumed, no impact)
+  post-hoc max p_W       p_W 0.2073: positive-edge levels only -> expected gain $0.00 on $0 of NO bought (all fills assumed, no impact)
+  per-contract expected value at each bid for the post-hoc median: 0.06: +3.02c, 0.05: +2.02c, 0.04: +1.02c, 0.03: +0.02c
