@@ -1,0 +1,109 @@
+MAKER-815 roll-window measurement (read-only)
+python 3.13.18; frames 201 2026-12-19 23:36Z .. 2026-12-24 06:03Z; intervals 199; unique prints 19034
+series fee type / multiplier: [('KXAAAGASD', 'quadratic', 1.0), ('KXBRENTD', 'quadratic', 1.0), ('KXCOPPERD', 'quadratic', 1.0), ('KXDIESELD', 'quadratic', 1.0), ('KXGOLDD', 'quadratic', 1.0), ('KXNATGASD', 'quadratic', 1.0), ('KXSILVERD', 'quadratic', 1.0), ('KXWTI', 'quadratic', 1.0)]
+
+== 1. flow-complete census, whole window 4.27 days (flow = contracts from cumulative vol)
+group       cell          flow  share%   hs c  jump c     TR    ceil$ rung-int
+SIX         roll         24224     2.5   0.70    2.67   3.82    169.1      315
+SIX         last3h      234294    24.0   0.84   17.07  20.29   1971.6      299
+SIX         mid         549303    56.2   1.07    9.54   8.89   5889.0     1674
+SIX         far         157466    16.1   0.90    3.88   4.33   1411.2     1667
+SIX         second       12554     1.3   1.04    2.96   2.84    130.9      239
+AAA/DIESEL  last3h       94434    10.5   1.24    5.87   4.72   1173.7       25
+AAA/DIESEL  mid         462875    51.5   1.91    7.41   3.88   8835.5      216
+AAA/DIESEL  far         341908    38.0   2.51    8.15   3.24   8592.7      180
+
+roll cell by series (flow, half-spread c, TR, ceiling $ over the window) next to the same series' last3h cell:
+series       roll flow   hs c     TR   ceil$   last3h flow   hs c     TR   ceil$  roll/last3h flow
+KXGOLDD           8102   0.79   3.99    63.8        101994   0.54  26.32   555.0             0.079
+KXWTI             7944   0.50   4.83    39.9             0    nan    nan     0.0               nan
+KXBRENTD          5057   0.90   2.05    45.7         26232   0.88  14.56   229.7             0.193
+KXSILVERD         2563   0.58   6.33    14.9         30867   0.73  36.66   225.8             0.083
+KXNATGASD          452   0.81   2.56     3.7         62286   1.29  13.81   805.7             0.007
+KXCOPPERD          107   0.99   1.48     1.1         12916   1.20  16.96   155.4             0.008
+KXAAAGASD            -
+KXDIESELD            -
+
+per (series, roll-event): roll-window flow on the new front vs last3h flow of the previous front (contracts)
+  K:KXGOLDD-26DEC2217          roll      4508   previous front last3h     21971   ratio 0.205
+  K:KXGOLDD-26DEC2317          roll      1814   previous front last3h     32903   ratio 0.055
+  K:KXGOLDD-26DEC2413          roll      1779   previous front last3h     47120   ratio 0.038
+  K:KXWTI-26DEC2218            roll      1952   previous front last3h         0   ratio nan
+  K:KXWTI-26DEC2318            roll      3232   previous front last3h         0   ratio nan
+  K:KXWTI-26DEC2418            roll      2761   previous front last3h         0   ratio nan
+  K:KXBRENTD-26DEC2217         roll      2145   previous front last3h     11217   ratio 0.191
+  K:KXBRENTD-26DEC2317         roll       603   previous front last3h      7718   ratio 0.078
+  K:KXBRENTD-26DEC2417         roll      2308   previous front last3h      7297   ratio 0.316
+  K:KXSILVERD-26DEC2217        roll      1750   previous front last3h      6724   ratio 0.260
+  K:KXSILVERD-26DEC2317        roll       646   previous front last3h      9901   ratio 0.065
+  K:KXSILVERD-26DEC2413        roll       168   previous front last3h     14242   ratio 0.012
+  K:KXNATGASD-26DEC2217        roll       113   previous front last3h     20548   ratio 0.006
+  K:KXNATGASD-26DEC2317        roll       289   previous front last3h     20734   ratio 0.014
+  K:KXNATGASD-26DEC2417        roll        50   previous front last3h     21003   ratio 0.002
+  K:KXCOPPERD-26DEC2217        roll         6   previous front last3h      5570   ratio 0.001
+  K:KXCOPPERD-26DEC2317        roll         0   previous front last3h      4791   ratio 0.000
+  K:KXCOPPERD-26DEC2413        roll       101   previous front last3h      2554   ratio 0.040
+  K:KXAAAGASD-26DEC23          roll         0   previous front last3h     41366   ratio 0.000
+  K:KXAAAGASD-26DEC24          roll         0   previous front last3h     20001   ratio 0.000
+  K:KXDIESELD-26DEC21          roll         0   previous front last3h       390   ratio 0.000
+  K:KXDIESELD-26DEC23          roll         0   previous front last3h      3006   ratio 0.000
+  K:KXDIESELD-26DEC24          roll         0   previous front last3h      5730   ratio 0.000
+  SIX events with a previous-front last3h flow > 0: 15; ratio median 0.040, max 0.316
+  SIX flow-spread ceiling per day: all cells $2242, roll cell $39.6 (1.8%), last3h cell $462
+  SIX total: roll 24224 vs previous-front last3h 234294: ratio 0.103; events with roll flow > 0: 18 of 18
+
+== 2. passive-fill markout by cell (cents per contract at the next 30-minute frame; event-level and (event,frame)-cluster bootstrap)
+
+variant A  (one tick inside the touch, queue 0); quote-sides offered per cell: roll 806, last3h 440, mid 4358, far 7926, second 4248
+  SIX/roll                   fills    5 contracts    24 clusters    4 events   2 dates 2  mid   -0.44c event95[ -5.50, +0.02] cluster95[ -2.54, +0.06]  bid-mark   -3.04c  static +0.52c
+  SIX/last3h                 fills   55 contracts   399 clusters   30 events  12 dates 3  mid  -11.87c event95[-16.22, -8.00] cluster95[-16.00, -8.53]  bid-mark  -13.10c  static +0.36c
+  SIX/mid                    fills  131 contracts   967 clusters   88 events  16 dates 3  mid   -5.38c event95[ -7.92, -3.62] cluster95[ -7.56, -3.33]  bid-mark   -6.45c  static +0.26c
+  SIX/far                    fills  114 contracts   776 clusters   76 events  10 dates 5  mid   -1.01c event95[ -4.38, -0.35] cluster95[ -1.94, -0.24]  bid-mark   -2.23c  static +0.28c
+  SIX/second                 fills    4 contracts    27 clusters    4 events   2 dates 1  mid   +1.02c event95[ -0.50, +1.36] cluster95[ -0.36, +2.08]  bid-mark   +0.11c  static +0.72c
+
+  AAA/DIESEL/roll            fills 0
+  AAA/DIESEL/last3h          fills   15 contracts   119 clusters   11 events   6 dates 4  mid   -1.27c event95[ -6.00, +2.94] cluster95[ -6.42, +2.51]  bid-mark   -5.24c  static +2.63c
+  AAA/DIESEL/mid             fills  130 contracts  1096 clusters   77 events   8 dates 5  mid   -3.26c event95[ -5.43, -1.97] cluster95[ -4.85, -1.89]  bid-mark   -5.50c  static +1.49c
+  AAA/DIESEL/far             fills  106 contracts   918 clusters   51 events   8 dates 4  mid   -2.01c event95[ -3.55, -0.43] cluster95[ -3.31, -0.80]  bid-mark   -4.41c  static +1.94c
+  AAA/DIESEL/second          fills 0
+
+  ALL/roll                   fills    5 contracts    24 clusters    4 events   2 dates 2  mid   -0.44c event95[ -5.50, +0.02] cluster95[ -2.54, +0.06]  bid-mark   -3.04c  static +0.52c
+  ALL/last3h                 fills   70 contracts   518 clusters   41 events  18 dates 5  mid   -9.43c event95[-13.32, -5.19] cluster95[-13.10, -6.20]  bid-mark  -11.29c  static +0.88c
+  ALL/mid                    fills  261 contracts  2063 clusters  165 events  24 dates 5  mid   -4.25c event95[ -6.01, -3.03] cluster95[ -5.53, -3.05]  bid-mark   -5.94c  static +0.91c
+  ALL/far                    fills  220 contracts  1694 clusters  127 events  18 dates 5  mid   -1.55c event95[ -3.12, -0.57] cluster95[ -2.37, -0.78]  bid-mark   -3.41c  static +1.18c
+  ALL/second                 fills    4 contracts    27 clusters    4 events   2 dates 1  mid   +1.02c event95[ -0.50, +1.36] cluster95[ -0.36, +2.08]  bid-mark   +0.11c  static +0.72c
+
+
+variant Q  (join the touch behind the displayed size); quote-sides offered per cell: roll 2036, last3h 758, mid 7266, far 14412, second 5356
+  SIX/roll                   fills    3 contracts    18 clusters    3 events   2 dates 2  mid   -0.75c event95[ -0.76, -0.50] cluster95[ -2.00, +1.00]  bid-mark   -3.67c  static +0.89c
+  SIX/last3h                 fills   49 contracts   447 clusters   35 events  13 dates 3  mid  -13.37c event95[-21.13, -8.01] cluster95[-18.75, -8.72]  bid-mark  -14.68c  static +0.72c
+  SIX/mid                    fills  114 contracts   909 clusters   81 events  14 dates 3  mid   -6.33c event95[ -7.71, -4.92] cluster95[ -8.18, -4.49]  bid-mark   -7.24c  static +0.72c
+  SIX/far                    fills   68 contracts   526 clusters   49 events  13 dates 5  mid   -2.77c event95[ -8.15, -1.42] cluster95[ -4.51, -1.20]  bid-mark   -3.75c  static +0.71c
+  SIX/second                 fills    1 contracts     1 clusters    1 events   1 dates 1  mid   +1.00c event95[  +nan,  +nan] cluster95[  +nan,  +nan]  bid-mark   -0.00c  static +0.50c
+
+  AAA/DIESEL/roll            fills 0
+  AAA/DIESEL/last3h          fills   12 contracts   103 clusters   11 events   5 dates 3  mid   -3.75c event95[ -7.62, +2.64] cluster95[ -8.18, +0.55]  bid-mark   -6.76c  static +2.18c
+  AAA/DIESEL/mid             fills   61 contracts   585 clusters   55 events   8 dates 5  mid   -5.64c event95[ -8.13, -3.83] cluster95[ -8.22, -3.29]  bid-mark   -8.00c  static +2.37c
+  AAA/DIESEL/far             fills   46 contracts   419 clusters   31 events   8 dates 4  mid   -4.96c event95[ -7.35, -2.23] cluster95[ -8.86, -1.61]  bid-mark   -7.52c  static +3.14c
+  AAA/DIESEL/second          fills 0
+
+  ALL/roll                   fills    3 contracts    18 clusters    3 events   2 dates 2  mid   -0.75c event95[ -0.76, -0.50] cluster95[ -2.00, +1.00]  bid-mark   -3.67c  static +0.89c
+  ALL/last3h                 fills   61 contracts   550 clusters   46 events  18 dates 4  mid  -11.57c event95[-17.44, -7.04] cluster95[-16.22, -7.52]  bid-mark  -13.19c  static +0.99c
+  ALL/mid                    fills  175 contracts  1494 clusters  136 events  22 dates 5  mid   -6.06c event95[ -7.27, -4.92] cluster95[ -7.56, -4.57]  bid-mark   -7.54c  static +1.37c
+  ALL/far                    fills  114 contracts   945 clusters   80 events  21 dates 5  mid   -3.74c event95[ -6.60, -1.99] cluster95[ -5.72, -1.96]  bid-mark   -5.42c  static +1.79c
+  ALL/second                 fills    1 contracts     1 clusters    1 events   1 dates 1  mid   +1.00c event95[  +nan,  +nan] cluster95[  +nan,  +nan]  bid-mark   -0.00c  static +0.50c
+
+== 3. pre-declared pass test: SIX, roll cell, variant A
+  mid markout -0.44c, event-level 95% lower bound -5.50c, events 2, dates 2
+  PASS = False   (needs >= +0.30c, lower bound > 0, >= 10 events, >= 3 dates)
+
+== 4. what a TAKER pays by cell: flow-weighted half-spread plus the ceil-rounded taker fee for 100 lots at the ask, cents per contract
+group       cell     half-spread c   fee c  wall c (hs+fee)
+SIX         roll              0.70    1.29             1.99
+SIX         last3h            0.95    1.21             2.16
+SIX         mid               1.09    1.25             2.34
+SIX         far               0.90    1.33             2.23
+SIX         second            1.04    1.03             2.08
+AAA/DIESEL  last3h            1.23    0.77             2.00
+AAA/DIESEL  mid               1.91    0.99             2.90
+AAA/DIESEL  far               2.51    0.95             3.46
