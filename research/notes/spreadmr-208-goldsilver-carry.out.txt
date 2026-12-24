@@ -1,0 +1,33 @@
+== 1. base gold/silver ratios (the contract compares 2026 returns; ratio at base R0)
+  goldsilver.com Dec-31-2025 close (4,318.175 / 71.593): ratio 60.32
+  Fortune Dec-31-2025 12:28 NY (4,322.04 / 71.44): ratio 60.50
+  AdvisorPerspectives Jan-2-2026 12:42 London (4,387.57 / 73.88): ratio 59.39
+
+== 2. perp candle cache ts 2026-12-24 00:55Z
+  joint hourly bars 715 2026-11-24 01:00Z -> 2026-12-24 00:00Z
+  last bar 2026-12-24 00:00Z: gold $3617.9  silver $41.98  ratio 86.18
+  unit check 12-18 22:00Z bar: gold $3660.2 (page 3,657.68), silver $42.91 (page 42.89)
+  30d ratio range 79.98 - 89.18
+
+== 3. what XAG-YES needs: ratio back to base R0 (ties band 0.001% each way is irrelevant)
+  R0 59.39: needs ln(ratio) fall 0.372 (31.1% drop in the ratio)
+  R0 60.50: needs ln(ratio) fall 0.354 (29.8% drop in the ratio)
+  YTD to last bar: gold -16.2%  silver -41.4%  (gold ahead by 25.1 points)
+
+== 4. hourly log-ratio vol (715 bars): sd 33.5 bps/h, annualised 0.314
+  hours from last bar to 2027-01-01 00:00Z: 192.0
+  sd of ln ratio over horizon (random-walk scaling): 0.0465; needed move 0.354 = 7.6 sd
+  gaussian tail P(<= -need) = 1.32e-14
+  t(df=3) same sd: P = 4.71e-04
+  sd x3 gaussian: P = 5.57e-03
+  empirical: largest 1h |dlr| 0.0209; largest 192h move DOWN -0.0954, UP 0.0736 (n windows 523, ~3 non-overlapping)
+  Dickey-Fuller on ln ratio, 715 hourly bars: b -0.01222 t -2.06 (5% crit -2.86; reject = False); half-life 56 h
+  sample mean ratio 84.82; implied reversion of ln ratio over horizon 0.0144 (needed 0.354)
+  Silver Institute equilibrium 59.65, half-life 17.3 months: deviation 0.368, reversion in 8.0 d = 0.0039 (needed 0.354)
+
+== 5. snapshot data/snaps/2026-12-24/0055.json.gz 2026-12-24 00:55Z
+  XAU: yes bid 0.98 x24.0  yes ask 0.99 x1685.76  oi 5292.99 fee ['k', 1.0, 0]
+  A) buy XAU YES at 0.99 x1685: gross 16.85 fee 1.17 net 15.68 => 0.931 c/contract; locked $ 1668
+  B) buy XAG NO at 0.98 (= 1 - yes bid 0.02) x312: gross 6.24 fee 0.43 net 5.81 => 1.862 c/contract
+  break-even P(silver wins) for A at C=100: 0.0093; max loss per contract 0.99
+  days to close 8.17; return on locked capital 0.94% = 42% annualised
