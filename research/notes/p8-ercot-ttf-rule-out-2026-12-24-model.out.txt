@@ -1,0 +1,44 @@
+Dec 23 RT HB_HOUSTON 0015-0700 ( 28 of 96 intervals): mean 22.30  min 16.25 max 27.81 sd 3.06
+documented daily Houston Hub values: {'Dec21 RT': 17.73, 'Dec21 DA': 18.95, 'Dec22 DA': 17.75, 'Dec23 DA': 15.81}
+=> the only full-day values found are Dec 21-23, all below 20; Dec 1-20 NOT found on any page opened.
+
+Needed: month sum of daily means must exceed 620 (=31 days x 20). Remaining-days average R needed after d complete days with MTD mean M:
+  R = (620 - M*d)/(31 - d)
+  d=23 (Dec 1-23 done; Dec 24-31 = 8 days left)
+   MTD mean  17.0 -> remaining 8 days must average >  28.62
+   MTD mean  18.0 -> remaining 8 days must average >  25.75
+   MTD mean  19.0 -> remaining 8 days must average >  22.88
+   MTD mean  20.0 -> remaining 8 days must average >  20.00
+   MTD mean  21.0 -> remaining 8 days must average >  17.12
+   MTD mean  22.0 -> remaining 8 days must average >  14.25
+   MTD mean  23.0 -> remaining 8 days must average >  11.38
+   MTD mean  24.0 -> remaining 8 days must average >   8.50
+   MTD mean  26.0 -> remaining 8 days must average >   2.75
+
+P(month avg > 20) under ASSUMED r0=17 (documented Dec21-23 level), remaining-days avg sd sR swept; rows MTD mean M (UNKNOWN):
+   M \ sR   3      5      8
+   18.0   0.002  0.040  0.137   (need R>25.75)
+   19.0   0.025  0.120  0.231   (need R>22.88)
+   20.0   0.159  0.274  0.354   (need R>20.00)
+   21.0   0.483  0.490  0.494   (need R>17.12)
+   22.0   0.820  0.709  0.634   (need R>14.25)
+   23.0   0.970  0.870  0.759   (need R>11.38)
+   24.0   0.998  0.955  0.856   (need R>8.50)
+
+ERCOT T20 live: YES bid .96 x192, YES ask .99 x100 (NO ask .04 x192). maker fee 0 (fee [k,1.0,0]).
+  BUY YES taker @.99  fee/contract at 100 lots = $0.0007; fee/1 lot = $0.01; breakeven true prob for side = 1.0000 (1-lot) / 0.9907 (full size)
+  BUY NO taker @.04  fee/contract at 192 lots = $0.0027; fee/1 lot = $0.01; breakeven true prob for side = 0.0500 (1-lot) / 0.0427 (full size)
+  NO side needs P(avg<=20) > ~5.0c to clear fee; YES side needs P(avg>20) > .991 (full size) / 1.00 (1 lot) at the 99c ask: no edge unless certain
+  maker (post-only, fee 0) is the only fee-free route; its fill rate is not measured here
+
+TTF: minutes from 06:52Z retrieval to 18:59:59Z read = 728 ; from 03:00Z reference quote = 960
+strike distance: ln(74/72.37) = 0.0223 (2.25%)
+P(S_T>74) lognormal zero-drift, sigma over the horizon = ASSUMED sweep (documented single-day moves: -3.6% Dec 16 oilprice, -2.8% Dec 11 Kalshi digest):
+  sigma 1.0%  P(YES)=0.013   net edge/contract: buy YES @0.15 = -0.147 ; buy NO @0.92 = +0.057 (1-lot fee: 0.01 / 0.01)
+  sigma 1.5%  P(YES)=0.069   net edge/contract: buy YES @0.15 = -0.091 ; buy NO @0.92 = +0.001 (1-lot fee: 0.01 / 0.01)
+  sigma 2.0%  P(YES)=0.133   net edge/contract: buy YES @0.15 = -0.027 ; buy NO @0.92 = -0.063 (1-lot fee: 0.01 / 0.01)
+  sigma 2.5%  P(YES)=0.186   net edge/contract: buy YES @0.15 = +0.026 ; buy NO @0.92 = -0.116 (1-lot fee: 0.01 / 0.01)
+  sigma 3.0%  P(YES)=0.229   net edge/contract: buy YES @0.15 = +0.069 ; buy NO @0.92 = -0.159 (1-lot fee: 0.01 / 0.01)
+  sigma 4.0%  P(YES)=0.289   net edge/contract: buy YES @0.15 = +0.129 ; buy NO @0.92 = -0.219 (1-lot fee: 0.01 / 0.01)
+  YES taker breakeven P > 0.16 ; NO taker breakeven P(YES) < 0.07 ; live mid ~ 0.115
+  full-size (100 lots) fee/contract: YES@.15 0.0090 ; NO@.92 0.0052
