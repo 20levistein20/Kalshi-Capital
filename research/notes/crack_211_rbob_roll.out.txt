@@ -1,0 +1,70 @@
+== 1. roll steps (business days 5-9; the filing's own Feb-2027 example lists Feb 5, 8, 9, 10, 11)
+  2027-01: front Feb -> next Mar; steps on ['2027-01-08', '2027-01-11', '2027-01-12', '2027-01-13', '2027-01-14']
+  2027-02: front Mar -> next Apr; steps on ['2027-02-05', '2027-02-08', '2027-02-09', '2027-02-10', '2027-02-11']
+  2027-03: front Apr -> next May; steps on ['2027-03-05', '2027-03-08', '2027-03-09', '2027-03-10', '2027-03-11']
+  2027-04: front May -> next Jun; steps on ['2027-04-07', '2027-04-08', '2027-04-09', '2027-04-12', '2027-04-13']
+  CHECK: my Feb-2027 calendar reproduces the filing's example dates exactly: OK
+
+== 2. total roll move of the index = next - front (each of 5 steps = 20% of it), $/gal
+  copy A (retrieved 2026-12-15 05:09Z)
+    roll month Jan: Feb->Mar spread +1.37 c/gal = +0.58% of the front; per step +0.274 c
+    roll month Feb: Mar->Apr spread +20.32 c/gal = +8.58% of the front; per step +4.064 c
+  copy B (retrieved 2026-12-16 06:56Z)
+    roll month Jan: Feb->Mar spread +0.76 c/gal = +0.33% of the front; per step +0.152 c
+    roll month Feb: Mar->Apr spread +19.92 c/gal = +8.50% of the front; per step +3.984 c
+    roll month Mar: Apr->May spread -0.25 c/gal = -0.10% of the front; per step -0.050 c
+    roll month Apr: May->Jun spread -3.53 c/gal = -1.39% of the front; per step -0.706 c
+
+== 3. cost wall of one RBOB perp round trip (one leg)
+  tape rows 746, median mid 2.4722; spread median 0.140 c/gal, p90 0.220 c; open-book (<30 bp) median 0.140 c
+  fee 2 x 12 bps = 0.593 c/gal; round trip crossing the whole median spread: 0.733 c/gal = 29.7 bps
+
+== 4. RBOB perp mid vs its index (open 30-min bars)
+  n 172 bars, 12-19 23:30Z..12-24 12:00Z; median premium -0.60 bp, mean +7.20 bp (a few thin-book outlier bars: min -3, max +343 bp), p5/p95 -2.0/+3.1 bp
+  (a perp that priced a +8.6% roll step would sit hundreds of bp above its index weeks ahead; the funding clamp is $0.05/gal/day, 200 bp on 2.46)
+
+== 5. noise of the hold (hourly candles, consecutive-hour pairs only, 12-10..12-24)
+  n 201 hourly steps; RBOB hourly sd 42.6 bp, WTI 41.7 bp, beta of RBOB on WTI 0.77, residual sd 28.0 bp
+  sqrt-time to 115 h: outright sd 4.6%  WTI-hedged sd 3.0%  (random-walk scaling; only ~2 non-overlapping 5-day windows exist in 14 days)
+  copy A Mar->Apr: step total +20.32 c = +8.69%  => signal/noise outright 1.90 sd, hedged 2.89 sd
+  copy B Mar->Apr: step total +19.92 c = +8.52%  => signal/noise outright 1.87 sd, hedged 2.84 sd
+
+== 6. net of the paper wall, per gallon, Feb-2027 roll (conditional on the premise: perp tracks index and no pre-pricing)
+  copy A: gross +20.32 c, wall 0.73 c, net +19.59 c/gal = +838 bps of notional;  Jan roll (Feb->Mar): gross +1.37 c -> net +0.64 c
+  copy B: gross +19.92 c, wall 0.73 c, net +19.19 c/gal = +821 bps of notional;  Jan roll (Feb->Mar): gross +0.76 c -> net +0.03 c
+  Mar roll (Apr->May, copy B): gross -0.25 c, net -0.98 c;  Apr roll (May->Jun, copy B): gross -3.53 c
+
+== 7. nightly-break residual (RBOB - beta*WTI, 21:00Z candle to 00:00Z candle, Mon-Thu), n = 8
+  mean -5.8 bp, sd 8.9 bp   (a Feb step is 170 bp; its z per night = 19.24)
+  five nights, mean of residual sd/sqrt(5): 4.0 bp vs expected mean step 170 bp
+
+== 8. paper funding replay on the recorded 30-min bars (RBOB perp, long pays +rate)
+  Sun 12-20 05:00Z open=0 charge to a long -200.0 bp
+  Sun 12-20 13:00Z open=0 charge to a long -200.0 bp
+  Sun 12-20 21:00Z open=0 charge to a long -200.0 bp
+  Mon 12-21 05:00Z open=1 charge to a long +0.0 bp
+  Mon 12-21 13:00Z open=1 charge to a long +0.0 bp
+  Mon 12-21 21:00Z open=1 charge to a long +0.0 bp
+  Tue 12-22 05:00Z open=1 charge to a long +1.8 bp
+  Tue 12-22 13:00Z open=1 charge to a long -1.2 bp
+  Tue 12-22 21:00Z open=1 charge to a long +0.0 bp
+  Wed 12-23 05:00Z open=1 charge to a long +0.0 bp
+  Wed 12-23 13:00Z open=1 charge to a long +3.1 bp
+  Wed 12-23 21:00Z open=1 charge to a long +0.0 bp
+  Thu 12-24 05:00Z open=1 charge to a long +0.0 bp
+  total over 13 instants -596.3 bp; instants on a closed book: 3, their sum -600.0 bp (a weekend-spanning hold takes ~6 such instants)
+
+== 9. weekend-free hold Sun 2027-02-07 23:05Z -> Thu 2027-02-11 23:05Z (captures steps 2-5 = 80% of the roll; step 1 lands in the Sunday reopen gap and is NOT captured)
+  copy A: gross +16.26 c/gal (+6.96%), net of wall +15.52 c (+664 bps); noise sd outright 4.1% hedged 2.7%  => S/N 1.70 / 2.59
+  copy B: gross +15.94 c/gal (+6.82%), net of wall +15.20 c (+650 bps); noise sd outright 4.1% hedged 2.7%  => S/N 1.67 / 2.54
+  funding instants held on this design: Mon/Tue/Wed/Thu 05Z, 13Z, 21Z (open books; recorded open-book instants above are 0 to +3 bp) - none on a closed book
+  a $2,500 notional long (1,070 gal at 2.337): expected net ~ $163, 1-sd outright ~ $102, one 12% crude-group stress shock = $300
+  episodes behind the claim: 0 observed roll steps of useful size in the ledger (Dec 7-11 roll spread Jan->Feb was +0.08 c/gal on copy A and -0.21 c/gal on copy B); 1 expected Feb-2027 episode => UNPROVEN by construction (<10)
+
+== 10. perp RBOB hourly closes near the two curve copies (copy times are retrieval times; the quote time is not shown, so this can only be consistent, not a proof)
+  2026-12-14 21:00Z perp close 2.3439
+  2026-12-15 05:00Z perp close 2.3513
+  2026-12-15 21:00Z perp close 2.3121
+  2026-12-16 06:00Z perp close 2.3328
+  2026-12-16 21:00Z perp close 2.4190
+  curve copy A: Jan 2.3541 Feb 2.3549 Mar 2.3686 | copy B: Jan 2.3392 Feb 2.3371 Mar 2.3447 (Mar is 0.8-1.4 c above Feb, so a perp on Feb vs Mar differs by less than the hourly noise: NOT identified)
