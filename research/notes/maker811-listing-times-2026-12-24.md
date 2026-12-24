@@ -1,0 +1,10 @@
+# MAKER-811 freeze test: when do the daily ladders get listed? (P8 quant, bell B, 2026-12-24 ~04:40Z)
+
+Question left open by the 03:1xZ note: will any 12-28 (Monday) gold/silver/Brent/copper/natgas daily be listed before the Sunday 23:00Z reopen, so the holiday-freeze kill (b) can fire?
+
+Measured (`maker811_listing_times.py`, output `.out.txt`; first 30-min frame in `data/snaps` with the event id, 197 frames, 12-19 23:36Z to 12-24 04:2xZ):
+- Metals and Brent dailies for day D first appear 10:30-12:03Z on D-1 (26DEC2217 12-21 11:02Z, 26DEC2317 12-22 10:35Z, 26DEC2413 12-23 10:38Z; Brent 10:31, 10:35, 14:42Z; silver 12:03, 11:05, 10:38Z). WTI dailies appear about 01:00-01:30Z on D-1 (26DEC2318 12-22 01:23Z, 26DEC2418 12-23 01:26Z).
+- Monday precedent: the Monday 12-21 gold/silver/Brent/WTI dailies (26DEC2117/2118) were already in the very first frame (Sat 12-19 23:36Z), so Monday ladders list by Saturday night at the latest. The first time exactly each was listed is not observable (data starts there).
+- Holiday behaviour: KXWTI-26DEC2818 appeared 12-24 00:55Z (4 days ahead; there is no 12-25 ladder). Connector check at 04:28Z today: `search_markets "gold price 26DEC28"` shows next gold daily KXGOLDD-26DEC2413 and nothing for 12-28; `get_event_odds KXGOLDD-26DEC2813` returned HTTP 404 (not listed; a 404 is not proof of the naming, only that that id does not exist now). The KXWTI-26DEC2818 call hit HTTP 429 (no data).
+
+Reading (no edge claimed): the Saturday-night Monday precedent says the 12-28 metals ladders should exist by about 12-26 23:00Z, i.e. before the freeze test needs them (reopen 12-27 23:00Z) - the "none by Sat 12-26" worst case in the 03:1xZ note is less likely than it sounded, but 12-28 follows a Friday-closed holiday week, so it is a precedent of one weekend, not a rule. Trader: look for `KXGOLDD-26DEC28*` in every frame from Sat 12-26 00:00Z; the PM can seat `p8_fastclock_flat_maker.py` at probe size once it appears (not before: nothing is quotable, see maker811-freeze-inventory-2026-12-24.md).
