@@ -1,0 +1,95 @@
+== A. Year-end weekly changes of EIA commercial crude (Mbbl, first print)
+year  W1      W2     source
+2014  -1.754  -3.062  oilandgas360 week ended 12/26/14 (1,754) and 1/2/15 (3,062)
+2015   2.629  -5.090  oilandgas360 12/25/15 +2,629; streetinsider 1/1/16 -5.09
+2016   0.600  -7.100  ogj 12/23/16 +0.6; ogj 12/30/16 -7.1
+2017  -4.600  -7.400  fedprimerate blog 12/22/17 -4.6M; 12/29/17 -7.4M
+2018   0.000  -1.700  fedprimerate blog 12/28/18 "No Change"; fxstreet "virtually unchanged"; ogj 1/4/19 -1.7
+2019 -11.500   1.200  oilandgas360 12/27/19 -11.5; 1/3/20 +1.2
+2020  -6.060  -8.010  S&P 12/25/20 -6.06; S&P 1/1/21 -8.01
+2021  -3.600  -2.100  dtnpf 12/24/21 -3.6; oilandgas360 12/31/21 -2.1
+2022   0.700   1.700  argaam 12/23/22 +0.7 (418.2->419.0); oilandgas360 12/30/22 +1.7
+2023   1.837  -5.500  okenergytoday 12/22/23 +1.837; oilandgas360 12/29/23 -5.5
+2024  -1.200  -1.000  okenergytoday 12/27/24 -1.2; DERIVED 1/3/25 -1.0
+2025  -1.900  -3.800  fedprimerate pdf 12/26/25 -1.9; rigzone 1/2/26 -3.8
+W1 (Fri 12/22-28): n=12 mean -2.07 sd 3.94 se 1.14 t(mean=0) -1.82 | boot95 mean [-4.40, -0.12] | negative 7/12 (sign test P=0.3872) | <=-1.0: 7/12 Wilson95 (0.32,0.81) | <=-3.0: 4/12
+W2 (Fri 12/29-1/4, contains the Dec-31 tax date): n=12 mean -3.49 sd 3.25 se 0.94 t(mean=0) -3.72 | boot95 mean [-5.23, -1.72] | negative 10/12 (sign test P=0.0193) | <=-1.0: 10/12 Wilson95 (0.55,0.95) | <=-3.0: 7/12
+W2 after dropping the single most extreme year (2020, -8.01): mean -3.08 sd 3.06 n=11
+W2 same-calendar years (Fri = Jan 1, i.e. 2016-01-01 and 2021-01-01): -5.09, -8.01
+
+== B. Placebo: all 2026 weeks 2026-01-02..2026-10-16 (n=42): mean -0.25 sd 6.07; share <= -1.0: 0.48; share <= -3.0: 0.40
+P(mean of 12 random ordinary 2026 weeks <= W2 mean -3.49) = 0.0237 (bootstrap, 20000 draws; ordinary 2026 weeks are not seasonally matched, so this is a placebo, not a test)
+
+== C. Walk-forward W2 forecast, expanding window from 2014 (forecast year -> prior years only)
+year  W2 actual  fcst  sd   err(model)  err(zero)  err(seed -1.0)
+2017    -7.40    -5.08  2.50     -2.32     -7.40     -6.40
+2018    -1.70    -5.66  2.50      3.96     -1.70     -0.70
+2019     1.20    -4.87  2.50      6.07      1.20      2.20
+2020    -8.01    -3.86  3.33     -4.15     -8.01     -7.01
+2021    -2.10    -4.45  3.42      2.35     -2.10     -1.10
+2022     1.70    -4.16  3.27      5.86      1.70      2.70
+2023    -5.50    -3.51  3.63     -1.99     -5.50     -4.50
+2024    -1.00    -3.71  3.48      2.71     -1.00      0.00
+2025    -3.80    -3.46  3.40     -0.34     -3.80     -2.80
+n=9  RMSE model 3.75 | zero-change 4.43 | seed-like -1.0 3.83 ; mean abs err model 3.31 zero 3.60 seed 3.05
+paired |err| model - zero: mean -0.30, boot95 [-2.58, 2.00], model better in 4 of 9 years
+
+== D. Ladder economics under an ASSUMED seed (the seed at the 2027-01-06 listing is unknown; 12-23 and 12-30 seeds were ~422.0, sd ~3.4-3.9)
+Rule: buy NO on the rung at the seed median m* (YES settles on level > K; NO wins iff change <= m*), 100 contracts, taker, hold to settlement; trade only if model P(NO) - cost - fee >= 0.05.
+model for year y = expanding-window W2 mean/sd (as above); outcome = actual W2 change; cost = 0.50 + half-spread; fee = ceil(0.07*C*p*(1-p)) per 100.
+-- half-spread 0.050 (seed-style 10c-wide book)
+   seed median m*  trades  wins  mean net/contract  boot95
+    -0.5        9     7        0.210      [-0.123, 0.433]
+    -1.0        9     7        0.210      [-0.123, 0.433]
+    -1.5        9     6        0.099      [-0.234, 0.433]
+    -2.0        9     5       -0.012      [-0.345, 0.321]
+    -3.0        5     1       -0.367      [-0.567, 0.033]
+    -4.0        3     1       -0.234      [-0.567, 0.433]
+-- half-spread 0.005 (1c-wide book)
+   seed median m*  trades  wins  mean net/contract  boot95
+    -0.5        9     7        0.255      [-0.078, 0.477]
+    -1.0        9     7        0.255      [-0.078, 0.477]
+    -1.5        9     6        0.144      [-0.189, 0.477]
+    -2.0        9     5        0.033      [-0.300, 0.366]
+    -3.0        7     2       -0.237      [-0.522, 0.192]
+    -4.0        3     1       -0.189      [-0.522, 0.477]
+fee check: C=100 at p=0.55 -> $1.74 (1.74c/contract); p=0.505 -> $1.75; p=0.10 -> $0.63
+
+== E. The live ladder KXEIACRUDEW-26DEC30 (week ending Dec 25; W1; 12 rungs read by connector get_event_odds 2026-12-24T04:18:06Z)
+free fit of the 12 rung mids: centre 422.05 sd 3.80 rms 0.009
+last print L = 423.309 (week ending Dec 18, 12-23 first print); implied change at the seed centre -1.26
+  T418 yes bid 0.81 ask 0.91  (spread 10c)
+  T419 yes bid 0.74 ask 0.84  (spread 10c)
+  T420 yes bid 0.66 ask 0.76  (spread 10c)
+  T421 yes bid 0.56 ask 0.66  (spread 10c)
+  T422 yes bid 0.45 ask 0.55  (spread 10c)
+  T423 yes bid 0.35 ask 0.45  (spread 10c)
+  T424 yes bid 0.25 ask 0.35  (spread 10c)
+  T425 yes bid 0.16 ask 0.26  (spread 10c)
+  T426 yes bid 0.10 ask 0.20  (spread 10c)
+  T427 yes bid 0.05 ask 0.15  (spread 10c)
+  T428 yes bid 0.02 ask 0.12  (spread 10c)
+  T429 yes bid 0.01 ask 0.11  (spread 10c)
+W1 model (all 12 years, in-sample, N(mean, sd)): mean -2.07 sd 3.94 -> P(level > 422) = 0.423 vs YES ask 0.55 / bid 0.45; P(> 424) = 0.242 vs ask .35/bid .25; P(> 420) = 0.623 vs ask .76/bid .66
+=> W1 sits within about one spread of the seed: no trade claimed for the live DEC30 event.
+
+== F. Recency, shrinkage arithmetic and capacity (W2)
+  W2 all 12 (2014-25)   n=12 mean  -3.49 sd 3.25  <=-1.0: 10/12
+  W2 last 7 (2019-25)   n= 7 mean  -2.50 sd 3.53  <=-1.0: 5/7
+  W2 last 5 (2021-25)   n= 5 mean  -2.14 sd 2.74  <=-1.0: 4/5
+  W2 first 7 (2014-20)  n= 7 mean  -4.45 sd 3.42  <=-1.0: 6/7
+Model: W2 change ~ N(-3.49, 3.25) shrunk toward the seed median m* = -1.0 by lambda (lambda=1 no shrink); sd = 3.25 + 0.5*(1-lambda)... held at max(3.25, 3.5) for lambda<1
+ lambda  model mean  sd    P(NO wins)   edge @10c-wide seed (cost .55, fee 1.74c)   edge @1c-wide (cost .505, fee 1.75c)
+  1.00     -3.49   3.25     0.778              0.211                            0.256
+  0.75     -2.87   3.50     0.703              0.136                            0.181
+  0.50     -2.24   3.50     0.639              0.071                            0.116
+  0.25     -1.62   3.50     0.571              0.003                            0.048
+  0.00     -1.00   3.50     0.500             -0.067                           -0.023
+break-even model mean at m* = -1.0, sd 3.25, 10c-wide seed: -1.55 (z = 0.170)
+capacity: worst-case loss cap 0.5% of $100,000 = $500 per market; NO cost 0.55 -> 909 contracts; seed depth 200 per rung on 12-30 (5 adjacent NO rungs = ~1,000) -> binding cap is $500 risk, one ladder = one subject
+expected $ at lambda 1.0 / 0.5 with 900 contracts: 190 / 64 ; at lambda 0 : -61
+MDE: one live event per year (n_eff = 1/yr); historical n=12 years, se of the mean 0.94 -> 80%-power one-sided MDE of the W2 mean 2.33 Mbbl
+pre-registered 2027-01-06 print (week ending Jan 1): point -3.5, 80% interval [-7.6, 0.7] (N(-3.49, 3.25)); P(change <= -1.0) = 0.78
+
+== G. Does a big W1 draw front-load the effect (W2 on W1)?  n=12
+W2 = a + b*W1: b -0.135 (se 0.257), corr -0.16, n=12  -> W1 carries no usable information about W2 (|t| = 0.53)
