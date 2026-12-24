@@ -1,0 +1,34 @@
+frames 189 2026-12-19T23:36 -> 2026-12-23T23:54
+frame-events with a valid body fit 2410
+  tenor D: frame-events 981, distinct events 20, distinct UTC days 5, underlyings ['BRENT', 'COPPER', 'GOLD', 'NATGAS', 'SILVER']
+  tenor W: frame-events 681, distinct events 5, distinct UTC days 5, underlyings ['BRENT', 'COPPER', 'GOLD', 'NATGAS', 'SILVER']
+  tenor M: frame-events 748, distinct events 5, distinct UTC days 5, underlyings ['BRENT', 'COPPER', 'GOLD', 'NATGAS', 'SILVER']
+
+S1. Excess of the wing tail mid over the body-fitted lognormal, cents, mean over frame-events (each frame-event = mean of its rungs).
+    band |z| 1.5-2.5, two-sided wings, all rungs. R = right (YES tail), L = left (NO tail). "skew" = R - L within the same frame-event (needs both sides).
+  all rungs:
+   D: R mean +1.53c (n 545)  L mean +1.88c (n 801)  skew R-L -0.35c over 505 frame-events, 15 events; per-event median skew (c): -0.9 -0.7 -0.7 -0.6 -0.5 -0.5 -0.5 -0.3 -0.3 -0.2 -0.0 +0.3 +0.5 +0.6 +1.5
+   W: R mean +1.88c (n 364)  L mean +1.46c (n 310)  skew R-L +0.53c over 183 frame-events, 4 events; per-event median skew (c): -0.6 -0.2 +1.1 +2.3
+   M: R mean +2.25c (n 462)  L mean +0.74c (n 387)  skew R-L +1.29c over 312 frame-events, 4 events; per-event median skew (c): +0.8 +1.2 +1.2 +4.6
+  floor-free (tail mid >= 3c, i.e. not sitting on the 1-2c quote floor):
+   D: R mean +1.54c (n 539)  L mean +1.89c (n 798)  skew R-L -0.36c over 498 frame-events, 15 events; per-event median skew (c): -0.9 -0.9 -0.7 -0.6 -0.5 -0.5 -0.4 -0.4 -0.3 -0.2 -0.0 +0.3 +0.6 +0.6 +1.5
+   W: R mean +1.90c (n 357)  L mean +1.45c (n 302)  skew R-L +0.55c over 168 frame-events, 4 events; per-event median skew (c): -0.3 -0.2 +1.2 +2.5
+   M: R mean +2.25c (n 462)  L mean +0.74c (n 370)  skew R-L +1.27c over 298 frame-events, 4 events; per-event median skew (c): +0.8 +1.2 +1.3 +4.6
+
+S2. Same, by underlying (per-event median skew R-L, cents; all rungs |z| 1.5-2.5; blank = no event with both wings)
+   BRENT    D: -0.25c over 3 ev   W: -0.20c over 1 ev   M: +1.24c over 1 ev
+   GOLD     D: -0.48c over 4 ev   W: +1.05c over 1 ev   M: +0.83c over 1 ev
+   SILVER   D: -0.54c over 4 ev   W: -0.60c over 1 ev   M: +1.22c over 1 ev
+   NATGAS   D: +1.45c over 1 ev   W: +2.27c over 1 ev   M: +4.58c over 1 ev
+   COPPER   D: +0.35c over 3 ev   W: n/a   M: n/a
+
+S3. Executable risk reversal: SELL a right rung at the YES bid, BUY the z-matched left tail (|z_R - |z_L|| <= 0.3, nearest |z| 2 first) at the NO ask (1 - YES bid), both |z| in [1.5,3.0], YES bids present, >=10 displayed.
+    gross = yb_R - (1 - yb_L); fees = ceil(0.07*100*p(1-p))/100 per contract per leg at the traded price; net in cents per contract of each leg.
+   D: frame-events 309, events 14, days 5; mean right bid 3.11c, mean left tail ask 5.38c; gross mean -2.28c (max +4.0c, >0 in 8); net mean -2.85c (max +3.2c, >0 in 5, >=+1c in 1)
+       per-event median net (c): -3.7 -2.5 -2.8 -2.6 -3.3 -2.8 -2.4 -3.3 -2.7 -3.7 -2.6 -2.7 -2.4 -2.4
+   W: frame-events 106, events 4, days 3; mean right bid 4.35c, mean left tail ask 6.02c; gross mean -1.67c (max +2.0c, >0 in 17); net mean -2.36c (max +1.2c, >0 in 13, >=+1c in 3)
+       per-event median net (c): -3.9 -0.8 -2.6 -2.7
+   M: frame-events 187, events 4, days 4; mean right bid 3.50c, mean left tail ask 5.17c; gross mean -1.67c (max +5.0c, >0 in 23); net mean -2.26c (max +4.3c, >0 in 21, >=+1c in 12)
+       per-event median net (c): -2.4 -4.4 -1.6 -2.7
+
+S4. Round-trip cost anatomy of the risk reversal at the median M frame-event: right bid vs left tail ask differ by the left spread + the right half-spread; see S3 means.

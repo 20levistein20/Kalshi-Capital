@@ -1,0 +1,38 @@
+frames read 189 ladder-frame centres 1192
+
+ladder | n dgap | sd dgap bps | median ATM slope c/bp (>14h / 6-14h / 1.5-6h) | 1-sd shock in cents (same buckets) | x0.4 reversal (cents)
+KXGOLDD    | 187 |   6.6 | 0.323 / 0.438 / nan | 2.13 / 2.88 / nan | 0.85 / 1.15 / nan
+KXSILVERD  | 187 |  10.5 | 0.189 / 0.246 / nan | 1.97 / 2.57 / nan | 0.79 / 1.03 / nan
+KXCOPPERD  | 133 |   6.5 | 0.291 / 0.462 / 0.968 | 1.88 / 2.98 / 6.25 | 0.75 / 1.19 / 2.50
+KXBRENTD   | 131 |   9.3 | 0.243 / 0.312 / nan | 2.27 / 2.91 / nan | 0.91 / 1.16 / nan
+KXWTI      | 132 |  10.6 | 0.219 / 0.266 / nan | 2.33 / 2.83 / nan | 0.93 / 1.13 / nan
+KXNATGASD  | 110 |  18.3 | 0.126 / 0.158 / 0.287 | 2.29 / 2.88 / 5.24 | 0.92 / 1.15 / 2.10
+
+sibling census: a trigger = |dgap| >= 2 sd(series). Share of triggers with a same-sign sibling shock >= 1 sd in the same frame (same asset group).
+  KXGOLDD    triggers 15 on 3 UTC days; with same-sign sibling >=1sd: 12
+  KXSILVERD  triggers 11 on 4 UTC days; with same-sign sibling >=1sd: 4
+  KXCOPPERD  triggers  6 on 2 UTC days; with same-sign sibling >=1sd: 2
+  KXBRENTD   triggers  8 on 3 UTC days; with same-sign sibling >=1sd: 4
+  KXWTI      triggers  7 on 3 UTC days; with same-sign sibling >=1sd: 6
+  KXNATGASD  triggers  7 on 2 UTC days; with same-sign sibling >=1sd: 0
+  group metals: triggers 32, co-triggered by a sibling 18 (56%)
+  group crude: triggers 15, co-triggered by a sibling 10 (67%)
+  group metals: 32 ladder-triggers = 30 distinct group-frames on 4 UTC days (the independent unit is closer to the day than the ladder)
+  group crude: 15 ladder-triggers = 13 distinct group-frames on 3 UTC days (the independent unit is closer to the day than the ladder)
+  group gas: 7 ladder-triggers = 7 distinct group-frames on 2 UTC days (the independent unit is closer to the day than the ladder)
+
+realised next-frame reversion of the ladder centre after a >=2 sd gap shock (cents of ATM mid; positive = the shock gave back); n = shocks, clusters = distinct UTC days
+  KXGOLDD    n=15 days=3 mean reversion +2.04c  median +1.45c  (hours to close of the triggers: 13.0-32.9)
+  KXSILVERD  n=10 days=4 mean reversion +0.29c  median -0.38c  (hours to close of the triggers: 13.5-29.6)
+  KXCOPPERD  n= 6 days=2 mean reversion +0.06c  median -0.13c  (hours to close of the triggers: 8.9-23.6)
+  KXBRENTD   n= 7 days=3 mean reversion +1.82c  median +3.44c  (hours to close of the triggers: 12.5-35.0)
+  KXWTI      n= 7 days=3 mean reversion +2.42c  median +2.35c  (hours to close of the triggers: 9.3-40.5)
+  KXNATGASD  n= 6 days=2 mean reversion +3.41c  median +2.19c  (hours to close of the triggers: 6.8-21.1)
+  one-way taker wall, hold to settle, body: fee 1.75c at 50c on 100 lots + half-spread 1.0-1.4c = about 2.8-3.1c (OVERREACT-833); a taker exit at the next frame doubles it (about 4.5-5.2c).
+  frames per time bucket with a two-sided ATM bracket (14h+ / 6-14h / 1.5-6h):
+   KXGOLDD    162 / 25 / 0
+   KXSILVERD  156 / 31 / 0
+   KXCOPPERD  70 / 47 / 16
+   KXBRENTD   105 / 26 / 0
+   KXWTI      128 / 4 / 0
+   KXNATGASD  49 / 34 / 27

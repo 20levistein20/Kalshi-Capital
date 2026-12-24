@@ -1,0 +1,226 @@
+MAKER-810 toxicity ratio and lagged TR gate (read-only)
+python 3.13.18; frames 189 2026-12-19 23:36Z .. 2026-12-23 23:54Z; intervals 187 of 188; episode steps 189; unique prints 17956
+
+== 1. TR by series, whole window (flow-weighted |next-frame mid move| / flow-weighted half-spread)
+window 4.01 days. flow = contracts from cumulative vol; ceil$ = sum(flow*hs) per day = the most a maker could earn at 100% share and zero adverse selection
+series           flow/day   hs c  jump c     TR  ceil$/day
+KXAAAGASD          150210   1.88    7.09   3.76     2831.2
+KXGOLDD             81686   0.62    8.57  13.77      508.5
+KXAAAGASW           71497   0.89    4.28   4.80      637.8
+KXDIESELD           63799   2.73    9.47   3.47     1743.7
+KXHORMUZWEEKLY      60296   0.92    4.82   5.25      554.0
+KXNATGASD           52445   1.67   11.13   6.65      877.8
+KXDIESELW           49713   1.09    4.47   4.12      539.6
+KXWTI               48853   0.91   12.14  13.41      442.2
+KXAAAGASM           24755   0.63    2.73   4.32      156.5
+KXSILVERD           23892   0.70   12.93  18.47      167.3
+KXBRENTD            22002   1.03    7.71   7.50      226.1
+KXBRENTMON          14859   1.20    1.59   1.33      177.8
+KXDIESELMON         13786   0.54    7.06  13.16       74.0
+KXGOLDDIRY          12914   1.09    2.40   2.20      141.0
+KXGOLDW              9659   0.94    2.62   2.79       90.7
+KXHORMUZPEAK         9505   1.06    4.19   3.94      101.0
+KXCOPPERD            9473   1.23   10.96   8.89      116.8
+KXHORMUZNORM         9395   0.80    0.83   1.04       75.0
+KXGOLDMON            7369   1.46    1.37   0.94      107.9
+KXHORMUZMAX          6898   1.25    3.38   2.70       86.4
+KXWTIDIRY            4717   2.07    5.91   2.86       97.5
+KXAAAGASMINM         4713   1.81    3.05   1.68       85.3
+KXBRENTW             4054   1.23    1.15   0.94       49.9
+KXDIESELYE           3914   0.83    0.77   0.92       32.5
+KXSILVERW            1470   0.73    2.30   3.15       10.8
+KXDIESELMINY         1345   1.64    2.27   1.38       22.1
+KXWTIW               1341   1.11    0.88   0.79       14.9
+KXAAAGASCDDE         1190   5.51   23.45   4.26       65.6
+KXEIACRUDEW          1096   3.16    3.97   1.26       34.6
+KXSILVERMON          1005   1.33    1.43   1.08       13.4
+series with >= 1,000 contracts/day: 30; sum of ceil$/day over them 10082; over those with whole-window TR <= 1.0: 205
+
+== 2. TR by series x UTC day (cells with flow >= 1,500 contracts; flow in thousands)
+series                    12-19           12-20           12-21           12-22           12-23
+KXAAAGASD                     -   2.51(  39.5k)   3.45( 219.9k)   4.25( 181.3k)   3.93( 162.0k)
+KXGOLDD                       -   0.90(  27.5k)  16.63( 104.8k)  16.01(  88.4k)  15.13( 106.9k)
+KXAAAGASW         3.00(   2.2k)   4.16(  50.9k)   4.14(  31.3k)   4.06(  67.1k)   6.09( 135.3k)
+KXDIESELD                     -   2.35(  35.0k)   3.44(  76.3k)   3.87(  72.4k)   3.31(  72.2k)
+KXHORMUZWEEKLY    0.19(   6.1k)   3.52(  85.8k)  11.37(  65.4k)   3.25(  41.9k)   4.14(  42.7k)
+KXNATGASD                     -               -   3.63(  71.5k)   8.93(  72.1k)   7.70(  66.5k)
+KXDIESELW                     -   4.17(  18.8k)   4.62(  40.2k)   3.51( 113.3k)   5.68(  27.0k)
+KXWTI                         -   0.70(   4.5k)  13.65(  96.1k)  16.09(  52.2k)  13.11(  43.2k)
+KXAAAGASM                     -   1.02(   6.6k)   4.36(  26.0k)   1.47(  20.1k)   6.57(  46.5k)
+KXSILVERD                     -   9.62(   6.1k)  10.20(  21.8k)  29.15(  27.2k)  18.31(  40.8k)
+KXBRENTD                      -   0.58(   5.4k)   6.78(  26.8k)  10.23(  30.1k)  11.22(  26.0k)
+KXBRENTMON                    -   0.98(   5.4k)   0.47(   3.7k)   0.73(  18.6k)   2.40(  31.9k)
+KXDIESELMON                   -   0.68(   2.5k)   7.02(   5.9k)   8.10(  26.1k)  22.44(  20.7k)
+KXGOLDDIRY                    -   2.82(   7.2k)   3.39(   8.8k)   1.62(  18.8k)   1.90(  17.1k)
+KXGOLDW                       -   0.41(   3.8k)   2.81(  12.4k)   3.26(  10.2k)   3.36(  12.0k)
+KXHORMUZPEAK                  -   2.90(   9.6k)   2.67(  12.1k)   2.82(   7.7k)  12.58(   8.7k)
+KXCOPPERD                     -               -   6.91(  15.3k)  10.26(  16.1k)  13.21(   6.4k)
+KXHORMUZNORM                  -   1.71(  14.3k)   0.59(   6.2k)   0.91(  10.0k)   0.31(   7.1k)
+KXGOLDMON                     -               -   0.49(   7.7k)   0.90(  10.1k)   1.57(  10.7k)
+KXHORMUZMAX                   -   4.99(   8.2k)   6.57(  10.3k)   0.92(   9.2k)               -
+KXWTIDIRY                     -               -   0.74(   1.7k)   2.64(   8.0k)   3.41(   7.9k)
+KXAAAGASMINM                  -               -   1.54(   6.8k)   2.68(   2.9k)   1.66(   8.4k)
+KXBRENTW                      -   0.34(   5.5k)   0.80(   3.3k)   2.09(   1.8k)   1.15(   5.8k)
+KXDIESELYE                    -   0.50(   2.9k)   1.36(   2.0k)   0.99(   7.5k)   0.90(   3.4k)
+KXSILVERW                     -               -               -   4.98(   2.7k)   2.54(   2.6k)
+KXDIESELMINY                  -               -   0.88(   3.7k)               -               -
+KXWTIW                        -               -               -   0.36(   2.3k)   1.55(   2.8k)
+KXAAAGASCDDE                  -               -               -   5.14(   3.9k)               -
+KXEIACRUDEW                   -               -               -   2.17(   3.8k)               -
+KXSILVERMON                   -               -               -   1.43(   2.7k)               -
+
+== 3. passive fills on ALL commodity series with recorded prints, by the LAGGED trailing-24h series TR (information at post time)
+(TRAIL 48 intervals, GATE_MIN_FLOW 1500; 10-lot quotes; cl = (event, frame) clusters; bootstrap 5000 draws, seed 810, raw 95%)
+
+-- variant A (one tick inside the touch, spread >= 2 ticks): quote-sides 95576, fills 1069, contracts 8128
+ALL                                 1069 fills   8128 ct  705 cl  52 ev  5 d | static  +0.80c | mid  -2.43c [ -2.91, -1.96] | bid  -4.07c [ -4.57, -3.60]
+gate TR <= 1.0                       137 fills    958 ct   89 cl  13 ev  4 d | static  +0.31c | mid  -0.19c [ -0.59, +0.14] | bid  -1.52c [ -1.93, -1.18]
+gate 1.0 < TR <= 2.0                 120 fills    941 ct   81 cl  18 ev  4 d | static  +0.76c | mid  -0.60c [ -1.25, +0.00] | bid  -2.18c [ -2.85, -1.53]
+gate TR > 2.0                        758 fills   5864 ct  490 cl  41 ev  4 d | static  +0.88c | mid  -3.23c [ -3.88, -2.61] | bid  -4.93c [ -5.60, -4.28]
+gate unknown (flow < 1,500 in 24 h)    54 fills    365 ct   45 cl  17 ev  5 d | static  +0.89c | mid  -0.11c [ -1.19, +0.79] | bid  -1.87c [ -2.94, -1.07]
+   by series inside 'gate TR <= 1.0':
+   KXAAAGASD                              2 fills     20 ct    1 cl   1 ev  1 d | static  +0.25c | mid  -5.00c [  +nan,  +nan] | bid  -6.50c [  +nan,  +nan]
+   KXAAAGASM                              1 fills     10 ct    1 cl   1 ev  1 d | static  +0.00c | mid  +0.10c [  +nan,  +nan] | bid  -0.40c [  +nan,  +nan]
+   KXBRENTD                               7 fills     48 ct    6 cl   1 ev  2 d | static  +0.10c | mid  -1.73c [ -4.09, +1.25] | bid  -3.83c [ -5.86, -1.00]
+   KXBRENTMON                             5 fills     50 ct    4 cl   1 ev  2 d | static  +0.10c | mid  -1.00c [ -2.50, +0.00] | bid  -2.40c [ -4.75, -1.00]
+   KXBRENTW                              20 fills    157 ct   14 cl   1 ev  2 d | static  +0.51c | mid  +0.44c [ +0.01, +0.96] | bid  -1.15c [ -1.60, -0.59]
+   KXDIESELMON                            1 fills     10 ct    1 cl   1 ev  1 d | static  +0.00c | mid  +1.00c [  +nan,  +nan] | bid  +0.00c [  +nan,  +nan]
+   KXDIESELYE                             5 fills     27 ct    4 cl   1 ev  2 d | static  +1.02c | mid  +0.89c [ +0.75, +1.00] | bid  -1.22c [ -1.50, -1.00]
+   KXGOLDD                               55 fills    412 ct   31 cl   1 ev  1 d | static  +0.27c | mid  -0.00c [ -0.60, +0.42] | bid  -1.16c [ -1.69, -0.81]
+   KXGOLDMON                             24 fills    138 ct   16 cl   1 ev  3 d | static  +0.37c | mid  -0.31c [ -0.99, +0.24] | bid  -1.49c [ -2.29, -0.95]
+   KXGOLDW                               13 fills     69 ct    7 cl   1 ev  1 d | static  +0.03c | mid  -0.00c [ -0.11, +0.19] | bid  -1.23c [ -1.46, -0.52]
+   KXHORMUZNORM                           1 fills      3 ct    1 cl   1 ev  1 d | static  +0.50c | mid  +0.50c [  +nan,  +nan] | bid  -1.00c [  +nan,  +nan]
+   KXWTI                                  2 fills     11 ct    2 cl   1 ev  1 d | static  +0.91c | mid  -1.36c [ -1.50, +0.00] | bid  -2.91c [ -3.00, -2.00]
+   KXWTIW                                 1 fills      3 ct    1 cl   1 ev  1 d | static  +0.50c | mid  +0.50c [  +nan,  +nan] | bid  -1.00c [  +nan,  +nan]
+   by series inside 'gate TR > 2.0' (fills >= 5):
+   KXAAAGASD                            123 fills   1083 ct   63 cl   4 ev  4 d | static  +1.34c | mid  -2.30c [ -3.57, -1.16] | bid  -4.08c [ -5.35, -2.86]
+   KXAAAGASM                             10 fills     78 ct    8 cl   1 ev  3 d | static  +0.20c | mid  -0.32c [ -0.86, +0.03] | bid  -1.41c [ -1.80, -1.20]
+   KXAAAGASMINM                           5 fills     25 ct    4 cl   1 ev  2 d | static  +1.58c | mid  +1.80c [ +1.12, +2.76] | bid  -0.72c [ -1.00, -0.16]
+   KXAAAGASW                             62 fills    501 ct   43 cl   2 ev  4 d | static  +0.17c | mid  -1.50c [ -2.32, -0.86] | bid  -2.42c [ -3.32, -1.70]
+   KXBRENTD                              45 fills    344 ct   37 cl   3 ev  3 d | static  +0.29c | mid  -4.87c [ -8.18, -2.06] | bid  -6.15c [ -9.32, -3.28]
+   KXBRENTW                               5 fills     39 ct    5 cl   1 ev  2 d | static  +0.51c | mid  -0.18c [ -2.86, +2.12] | bid  -1.28c [ -3.83, +0.90]
+   KXCOPPERD                             29 fills    164 ct   15 cl   2 ev  2 d | static  +0.54c | mid  -8.64c [-13.60, -3.63] | bid  -9.87c [-14.78, -5.03]
+   KXDIESELD                            115 fills    933 ct   67 cl   4 ev  4 d | static  +2.37c | mid  -3.15c [ -5.05, -1.54] | bid  -6.40c [ -8.52, -4.59]
+   KXDIESELW                             72 fills    558 ct   48 cl   2 ev  4 d | static  +0.40c | mid  -1.78c [ -3.10, -0.79] | bid  -3.06c [ -4.28, -2.11]
+   KXGOLDD                               42 fills    297 ct   34 cl   3 ev  3 d | static  +0.04c | mid  -5.08c [ -8.87, -2.02] | bid  -5.73c [ -9.43, -2.74]
+   KXGOLDDIRY                            50 fills    340 ct   32 cl   1 ev  3 d | static  +0.96c | mid  -0.30c [ -1.27, +0.59] | bid  -2.29c [ -3.24, -1.52]
+   KXGOLDW                               33 fills    250 ct   19 cl   1 ev  2 d | static  +0.15c | mid  -1.29c [ -2.36, -0.30] | bid  -2.21c [ -3.30, -1.15]
+   KXHORMUZMAX                            6 fills     54 ct    6 cl   1 ev  3 d | static  +1.02c | mid  +0.37c [ -1.04, +1.90] | bid  -1.93c [ -3.00, -1.00]
+   KXHORMUZPEAK                           9 fills     71 ct    9 cl   2 ev  3 d | static  +0.20c | mid  -1.89c [ -3.38, -0.46] | bid  -3.24c [ -5.22, -1.43]
+   KXHORMUZWEEKLY                        42 fills    320 ct   34 cl   2 ev  4 d | static  +0.60c | mid  -1.62c [ -2.84, -0.51] | bid  -3.23c [ -4.56, -2.03]
+   KXNATGASD                             41 fills    305 ct   21 cl   3 ev  3 d | static  +0.48c | mid -10.46c [-14.76, -7.50] | bid -12.16c [-16.47, -9.20]
+   KXSILVERD                             14 fills     95 ct   12 cl   3 ev  3 d | static  +0.09c | mid  -6.61c [-17.84, +0.69] | bid  -7.44c [-18.95, -0.09]
+   KXWTI                                 44 fills    309 ct   23 cl   3 ev  2 d | static  +0.18c | mid  -5.70c [-10.71, -1.58] | bid  -6.62c [-11.43, -2.34]
+   KXWTIDIRY                             10 fills     88 ct    9 cl   1 ev  2 d | static  +1.07c | mid  -5.98c [ -7.97, -3.13] | bid  -9.23c [-12.17, -5.53]
+   diagnostic, contemporaneous interval TR of the series (uses the interval being traded, not a gate):
+   interval TR <= 1.0                   384 fills   2792 ct  268 cl  47 ev  5 d | static  +0.79c | mid  +0.47c [ +0.29, +0.67] | bid  -1.10c [ -1.25, -0.95]
+   interval TR > 1.0                    682 fills   5316 ct  434 cl  42 ev  4 d | static  +0.81c | mid  -3.96c [ -4.69, -3.28] | bid  -5.65c [ -6.37, -4.95]
+
+-- variant Q (join the touch behind the displayed queue): quote-sides 124572, fills 505, contracts 4297
+ALL                                  505 fills   4297 ct  395 cl  46 ev  5 d | static  +1.36c | mid  -4.87c [ -5.79, -3.98] | bid  -6.41c [ -7.44, -5.50]
+gate TR <= 1.0                        59 fills    497 ct   45 cl  10 ev  4 d | static  +0.74c | mid  -0.73c [ -1.92, +0.19] | bid  -1.79c [ -2.96, -0.89]
+gate 1.0 < TR <= 2.0                  58 fills    475 ct   48 cl  13 ev  4 d | static  +1.15c | mid  -0.72c [ -1.90, +0.31] | bid  -2.16c [ -3.45, -1.07]
+gate TR > 2.0                        377 fills   3230 ct  292 cl  39 ev  4 d | static  +1.48c | mid  -6.23c [ -7.43, -5.08] | bid  -7.84c [ -9.08, -6.69]
+gate unknown (flow < 1,500 in 24 h)    11 fills     95 ct   10 cl   9 ev  4 d | static  +1.82c | mid  -1.08c [ -4.69, +1.68] | bid  -3.16c [ -6.63, -0.54]
+   by series inside 'gate TR <= 1.0':
+   KXAAAGASD                              1 fills     10 ct    1 cl   1 ev  1 d | static  +1.00c | mid  -4.50c [  +nan,  +nan] | bid  -6.00c [  +nan,  +nan]
+   KXBRENTD                               4 fills     34 ct    4 cl   1 ev  2 d | static  +0.79c | mid  -2.47c [ -6.71, +0.50] | bid  -5.24c [ -8.82, -3.00]
+   KXBRENTMON                             2 fills     20 ct    2 cl   1 ev  1 d | static  +0.50c | mid  -3.25c [ -6.50, +0.00] | bid  -4.00c [ -7.00, -1.00]
+   KXBRENTW                               3 fills     30 ct    3 cl   1 ev  2 d | static  +1.00c | mid  +0.00c [ -2.50, +1.50] | bid  -1.33c [ -3.00, +0.00]
+   KXDIESELYE                             1 fills      5 ct    1 cl   1 ev  1 d | static  +1.00c | mid  +0.50c [  +nan,  +nan] | bid  -1.00c [  +nan,  +nan]
+   KXGOLDD                               33 fills    268 ct   21 cl   1 ev  2 d | static  +0.73c | mid  -0.73c [ -2.62, +0.66] | bid  -1.57c [ -3.49, -0.22]
+   KXGOLDMON                              4 fills     31 ct    4 cl   1 ev  2 d | static  +0.85c | mid  -0.94c [ -1.73, -0.25] | bid  -1.77c [ -2.69, -1.25]
+   KXGOLDW                                8 fills     69 ct    6 cl   1 ev  2 d | static  +0.68c | mid  +0.86c [ +0.22, +1.62] | bid  -0.14c [ -0.67, +0.85]
+   KXHORMUZNORM                           1 fills     10 ct    1 cl   1 ev  1 d | static  +0.50c | mid  +0.00c [  +nan,  +nan] | bid  -1.00c [  +nan,  +nan]
+   KXHORMUZWEEKLY                         2 fills     20 ct    2 cl   1 ev  1 d | static  +0.50c | mid  -0.25c [ -1.00, +0.50] | bid  -1.50c [ -3.00, -0.00]
+   by series inside 'gate TR > 2.0' (fills >= 5):
+   KXAAAGASD                             72 fills    678 ct   55 cl   4 ev  4 d | static  +2.00c | mid  -5.38c [ -7.93, -3.12] | bid  -7.35c [ -9.92, -5.13]
+   KXAAAGASW                             16 fills    152 ct   13 cl   2 ev  3 d | static  +0.73c | mid  -4.31c [ -6.27, -2.33] | bid  -5.14c [ -7.11, -3.17]
+   KXBRENTD                              58 fills    492 ct   36 cl   3 ev  3 d | static  +0.77c | mid  -6.70c [ -9.40, -4.22] | bid  -7.81c [-10.41, -5.37]
+   KXCOPPERD                             11 fills     71 ct    9 cl   2 ev  2 d | static  +0.99c | mid  -5.32c [-13.16, +1.36] | bid  -6.72c [-14.73, +0.02]
+   KXDIESELD                             39 fills    353 ct   34 cl   4 ev  4 d | static  +4.23c | mid  -6.33c [-10.19, -2.59] | bid -10.13c [-13.80, -6.65]
+   KXDIESELW                              9 fills     66 ct    9 cl   2 ev  4 d | static  +1.05c | mid  -2.58c [ -4.98, -0.49] | bid  -4.06c [ -6.37, -1.97]
+   KXGOLDD                               68 fills    539 ct   49 cl   3 ev  3 d | static  +0.53c | mid  -6.44c [ -8.95, -4.17] | bid  -7.13c [ -9.54, -4.94]
+   KXGOLDDIRY                            13 fills    104 ct   11 cl   1 ev  3 d | static  +1.92c | mid  -0.32c [ -2.17, +1.09] | bid  -2.36c [ -4.70, -0.74]
+   KXGOLDW                                9 fills     77 ct    7 cl   1 ev  2 d | static  +0.81c | mid  -0.18c [ -1.71, +0.59] | bid  -1.12c [ -2.73, -0.30]
+   KXHORMUZWEEKLY                        21 fills    185 ct   17 cl   2 ev  4 d | static  +1.39c | mid  -2.75c [ -4.38, -0.99] | bid  -4.23c [ -5.95, -2.40]
+   KXNATGASD                             13 fills    105 ct   11 cl   3 ev  3 d | static  +1.18c | mid -18.29c [-30.28, -5.88] | bid -20.97c [-33.87, -7.28]
+   KXSILVERD                              6 fills     54 ct    6 cl   3 ev  3 d | static  +0.78c | mid -24.83c [-39.83, -9.50] | bid -25.52c [-40.33, -9.71]
+   KXWTI                                 28 fills    222 ct   21 cl   3 ev  3 d | static  +0.73c | mid  -8.84c [-12.83, -4.42] | bid  -9.76c [-13.83, -5.35]
+   diagnostic, contemporaneous interval TR of the series (uses the interval being traded, not a gate):
+   interval TR <= 1.0                   109 fills    856 ct   88 cl  28 ev  5 d | static  +1.33c | mid  +0.92c [ +0.63, +1.25] | bid  -0.60c [ -0.93, -0.31]
+   interval TR > 1.0                    396 fills   3441 ct  307 cl  42 ev  4 d | static  +1.37c | mid  -6.31c [ -7.41, -5.28] | bid  -7.86c [ -8.99, -6.77]
+
+== 4. short-lag gates, pre-declared (4 gates; 98.75% bootstrap intervals = Bonferroni over 4)
+G1 previous-interval series TR <= 1.0 (prev flow >= 300);  G2 rung's previous interval: mid unchanged AND zero flow;
+G3 = G2 and lagged-24h series TR <= 2.0;  G4 = G1 and G2
+
+-- variant A: 1069 fills
+ALL                                            1069 fl   8128 ct  705 cl  52 ev  5 d | mid  -2.43c [ -3.04, -1.83] | bid  -4.07c [ -4.74, -3.46]
+G1 prev-interval series TR <= 1                 141 fl   1141 ct   84 cl  31 ev  4 d | mid  -1.36c [ -2.80, -0.20] | bid  -3.06c [ -4.55, -1.91]
+   complement (prev TR > 1)                     512 fl   4019 ct  300 cl  40 ev  4 d | mid  -3.26c [ -4.37, -2.29] | bid  -4.91c [ -6.00, -3.87]
+G2 rung quiet last interval                      88 fl    589 ct   78 cl  26 ev  4 d | mid  -0.99c [ -1.86, -0.25] | bid  -2.66c [ -3.67, -1.84]
+   complement                                   951 fl   7305 ct  624 cl  50 ev  4 d | mid  -2.53c [ -3.25, -1.89] | bid  -4.18c [ -4.88, -3.52]
+G3 = G2 and 24h TR <= 2                          28 fl    173 ct   22 cl   9 ev  4 d | mid  +0.02c [ -0.69, +0.83] | bid  -1.61c [ -2.63, -0.83]
+G4 = G1 and G2                                    5 fl     42 ct    4 cl   3 ev  1 d | mid  -3.86c [-10.38, -0.03] | bid  -5.57c [-11.38, -1.52]
+
+-- variant Q: 505 fills
+ALL                                             505 fl   4297 ct  395 cl  46 ev  5 d | mid  -4.87c [ -6.05, -3.73] | bid  -6.41c [ -7.63, -5.25]
+G1 prev-interval series TR <= 1                  60 fl    536 ct   43 cl  17 ev  4 d | mid  -1.29c [ -3.20, +0.23] | bid  -3.01c [ -4.88, -1.51]
+   complement (prev TR > 1)                     301 fl   2574 ct  227 cl  36 ev  4 d | mid  -6.16c [ -8.00, -4.44] | bid  -7.64c [ -9.57, -5.99]
+G2 rung quiet last interval                      34 fl    302 ct   32 cl  17 ev  4 d | mid  -2.29c [ -4.15, -0.63] | bid  -3.75c [ -5.57, -2.11]
+   complement                                   461 fl   3899 ct  367 cl  46 ev  4 d | mid  -5.08c [ -6.41, -3.90] | bid  -6.64c [ -8.07, -5.40]
+G3 = G2 and 24h TR <= 2                          13 fl    104 ct   12 cl   8 ev  4 d | mid  +0.10c [ -1.02, +0.92] | bid  -1.05c [ -2.08, -0.09]
+G4 = G1 and G2                                    5 fl     49 ct    4 cl   4 ev  3 d | mid  -3.48c [ -9.88, +0.93] | bid  -4.49c [-10.75, -0.21]
+
+== 5. persistence of the gate, and what the gated cells are worth at 100% share
+consecutive-day cell pairs (both flow >= 1,500): 71; starting at TR <= 1.0: 19; next day TR <= 1.5: 8; next day TR > 3.0: 5
+   KXBRENTD      12-20  TR  0.58 -> next day   6.78
+   KXBRENTMON    12-20  TR  0.98 -> next day   0.47
+   KXBRENTMON    12-21  TR  0.47 -> next day   0.73
+   KXBRENTMON    12-22  TR  0.73 -> next day   2.40
+   KXBRENTW      12-20  TR  0.34 -> next day   0.80
+   KXBRENTW      12-21  TR  0.80 -> next day   2.09
+   KXDIESELMON   12-20  TR  0.68 -> next day   7.02
+   KXDIESELYE    12-20  TR  0.50 -> next day   1.36
+   KXDIESELYE    12-22  TR  0.99 -> next day   0.90
+   KXGOLDD       12-20  TR  0.90 -> next day  16.63
+   KXGOLDMON     12-21  TR  0.49 -> next day   0.90
+   KXGOLDMON     12-22  TR  0.90 -> next day   1.57
+   KXGOLDW       12-20  TR  0.41 -> next day   2.81
+   KXHORMUZNORM  12-21  TR  0.59 -> next day   0.91
+   KXHORMUZNORM  12-22  TR  0.91 -> next day   0.31
+   KXHORMUZWEEKLY12-19  TR  0.19 -> next day   3.52
+   KXWTI         12-20  TR  0.70 -> next day  13.65
+   KXWTIDIRY     12-21  TR  0.74 -> next day   2.64
+   KXWTIW        12-22  TR  0.36 -> next day   1.55
+lagged-24h gate bucket                    flow/day  ceil$/day  series
+gate TR <= 1.0                               40106      438.1      19
+gate 1.0 < TR <= 2.0                         52816      596.2      25
+gate TR > 2.0                               654625     8773.4      28
+gate unknown (flow < 1,500 in 24 h)          35773     1137.7      96
+series that ever sit in the TR <= 1.0 bucket: KXAAAGASD, KXAAAGASM, KXAAAGASMINM, KXBRENTD, KXBRENTMON, KXBRENTW, KXDIESELD, KXDIESELMINY, KXDIESELMON, KXDIESELYE, KXGOLDD, KXGOLDMON, KXGOLDW, KXHORMUZMAX, KXHORMUZNORM, KXHORMUZWEEKLY, KXWTI, KXWTIDIRY, KXWTIW
+   flow/day and ceil$/day inside the TR <= 1.0 bucket, by series:
+   KXGOLDMON           5207     74.1
+   KXGOLDD             7046     70.7
+   KXBRENTMON          5630     59.7
+   KXBRENTD            1509     44.1
+   KXHORMUZNORM        4348     37.3
+   KXHORMUZWEEKLY      3707     26.3
+   KXBRENTW            1871     20.6
+   KXAAAGASD           1167     15.3
+   KXAAAGASMINM         758     15.2
+   KXWTI               1116     14.1
+   KXDIESELYE          1453     11.5
+   KXAAAGASM           1721     10.8
+   KXDIESELD           1240     10.3
+   KXDIESELMON         1537      8.9
+   KXGOLDW              808      7.4
+   KXWTIW               590      4.5
+   KXWTIDIRY            263      4.0
+   KXDIESELMINY         134      3.3
+   KXHORMUZMAX            2      0.1
+variant A fills in the TR <= 1.0 bucket: 958 contracts = 0.6% of that bucket's flow (160923 contracts); mid markout per fill-contract -0.19c
+all commodity series with two-sided rungs: flow 783320 contracts/day, ceil $10945/day; TR <= 1.0 bucket share of ceil 4.0%
+gate cell, event-level bootstrap (13 events): mid -0.19c [-0.96, +0.11]
+largest single event in the cell: K:KXGOLDD-26DEC2117 = 43% of the contracts
