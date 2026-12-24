@@ -1,0 +1,244 @@
+fee cross-check vs engine/fees.py: identical on 24 (price, size) points [measured]
+chi-square quantile self-check (df 1,4,10,27 at 0.95 = 3.841, 9.488, 18.307, 40.113): ok [measured]
+
+=== 1. the observation (parsed from p8-aaa-diesel-d-forward-2026-12-24.out.txt) ===
+gas: n=4 rms centre err 1.07c vs naive 1.30c [measured]; z = [-1.13, -3.32, 0.69, 0.88]; z^2 = [1.28, 11.02, 0.48, 0.77]; mean z^2 = 3.39 [measured]
+   leave 12-22 out: n=3 mean z^2 = 0.84 [measured]
+   expected mean z^2 of a CALIBRATED ladder given bracket noise 0.144c: 1.11 (per event [1.23, 1.06, 1.04, 1.11]) [measured arithmetic]
+   one-sided chi-square p for H0 E[z^2]=1.0: T=13.55 on 4 df -> p=0.009; without 12-22: T=2.53 on 3 df -> p=0.470 [measured; Gaussian-z assumption, 12-22 gas+diesel are one cluster]
+   one-sided chi-square p for H0 E[z^2]=1.5: T=9.03 on 4 df -> p=0.060; without 12-22: T=1.68 on 3 df -> p=0.640 [measured; Gaussian-z assumption, 12-22 gas+diesel are one cluster]
+diesel: n=3 rms centre err 0.68c vs naive 1.84c [measured]; z = [-2.96, 0.61, -0.23]; z^2 = [8.76, 0.37, 0.05]; mean z^2 = 3.06 [measured]
+   leave 12-22 out: n=2 mean z^2 = 0.21 [measured]
+   expected mean z^2 of a CALIBRATED ladder given bracket noise 0.144c: 1.10 (per event [1.15, 1.04, 1.09]) [measured arithmetic]
+   one-sided chi-square p for H0 E[z^2]=1.0: T=9.19 on 3 df -> p=0.027; without 12-22: T=0.42 on 2 df -> p=0.809 [measured; Gaussian-z assumption, 12-22 gas+diesel are one cluster]
+   one-sided chi-square p for H0 E[z^2]=1.5: T=6.12 on 3 df -> p=0.106; without 12-22: T=0.28 on 2 df -> p=0.868 [measured; Gaussian-z assumption, 12-22 gas+diesel are one cluster]
+gas: a second benchmark, the PREVIOUS PRINT (random walk): errors [-0.01, -1.0, -0.5, 0.5] rms 0.61c vs ladder centre 1.07c vs trend-naive 1.30c [measured from the forward .out.txt columns]
+diesel: a second benchmark, the PREVIOUS PRINT (random walk): errors [0.5, 1.5, 1.5] rms 1.26c vs ladder centre 0.68c vs trend-naive 1.84c [measured from the forward .out.txt columns]
+date-level z^2 (gas and diesel of one date averaged) [measured]: {'12-21': 1.28, '12-22': 9.89, '12-23': 0.42, '12-24': 0.41} mean over 4 dates = 3.00; leave 12-22 out = 0.70; median = 0.85
+   OVERREACT-838 date-level mean on 12-21..12-23 was 3.96 (its out.txt, V0); adding 12-24 moves it to the figure above [measured]
+centre error vs naive (trend) error per event, cents [measured]:
+   gas    12-21  centre -0.34  naive -1.15  lead 15.7h  sd 0.30c  z -1.13
+   gas    12-22  centre -2.02  naive -2.04  lead 15.4h  sd 0.61c  z -3.32
+   gas    12-23  centre +0.52  naive -1.11  lead 15.3h  sd 0.75c  z +0.69
+   gas    12-24  centre +0.38  naive +0.25  lead 12.7h  sd 0.43c  z +0.88
+   diesel 12-22  centre -1.09  naive -2.64  lead 13.9h  sd 0.37c  z -2.96
+   diesel 12-23  centre +0.43  naive -1.36  lead 15.3h  sd 0.70c  z +0.61
+   diesel 12-24  centre -0.11  naive -1.14  lead 14.3h  sd 0.47c  z -0.23
+on the 12-22 turn day the centre missed as badly as the naive trend: gas -2.02 vs -2.04, diesel -1.09 vs -2.64 [measured]
+
+=== 2. economics (model-conditional, NOT a measurement of edge) ===
+newest frame on disk at run time: data/snaps/2026-12-24/1513.json.gz; frame used: data/snaps/2026-12-24/1513.json.gz [measured]
+frame time 2026-12-24 15:13Z [measured]
+
+--- KXAAAGASD K:KXAAAGASD-26DEC25 : 11 open rungs, close 12-25 04:59Z [measured]
+    K 3.315  yes bid 0.98 (size 4044)  ask None (size 0)
+    K 3.320  yes bid 0.98 (size 4016)  ask None (size 0)
+    K 3.325  yes bid 0.99 (size 79)  ask None (size 0)
+    K 3.330  yes bid 0.98 (size 4048)  ask None (size 0)
+    K 3.335  yes bid 0.99 (size 1)  ask None (size 0)
+    K 3.340  yes bid 0.98 (size 2330)  ask 0.99 (size 7611)
+    K 3.345  yes bid 0.7 (size 3)  ask 0.77 (size 2)
+    K 3.350  yes bid 0.23 (size 1022)  ask 0.26 (size 2163)
+    K 3.355  yes bid 0.03 (size 4043)  ask 0.05 (size 4043)
+    K 3.360  yes bid None (size 0)  ask 0.02 (size 4093)
+    K 3.365  yes bid None (size 0)  ask 0.02 (size 4136)
+  fit STRICT (as specified): mid in (0.04,0.96), spread <= 0.04, >= 3 rungs: UNAVAILABLE, 1 qualifying rung(s) [(3.35, 0.245)] [measured]
+  fit RELAXED (declared before any EV was computed; used only where STRICT cannot fit): mid in (0.02,0.98), spread <= 0.08: 3 rungs [(3.345, 0.735), (3.35, 0.245), (3.355, 0.04)] -> centre 334.75c, sd 0.419c, OLS residual rms 0.026c [measured]
+
+--- KXDIESELD K:KXDIESELD-26DEC25 : 11 open rungs, close 12-25 04:59Z [measured]
+    K 4.940  yes bid 0.98 (size 4002)  ask None (size 0)
+    K 4.945  yes bid 0.98 (size 4002)  ask None (size 0)
+    K 4.950  yes bid 0.98 (size 4002)  ask None (size 0)
+    K 4.955  yes bid 0.98 (size 4000)  ask None (size 0)
+    K 4.960  yes bid 0.98 (size 3952)  ask None (size 0)
+    K 4.965  yes bid 0.87 (size 4069)  ask 0.9 (size 4)
+    K 4.970  yes bid 0.6 (size 50)  ask 0.68 (size 5)
+    K 4.975  yes bid 0.09 (size 2000)  ask 0.12 (size 10)
+    K 4.980  yes bid 0.09 (size 2868)  ask 0.1 (size 1000)
+    K 4.985  yes bid 0.01 (size 2000)  ask 0.02 (size 2000)
+    K 4.990  yes bid None (size 0)  ask 0.02 (size 4003)
+  fit STRICT (as specified): mid in (0.04,0.96), spread <= 0.04: 3 rungs [(4.965, 0.885), (4.975, 0.105), (4.98, 0.095)] -> centre 497.10c, sd 0.507c, OLS residual rms 0.192c [measured]
+  fit RELAXED (declared before any EV was computed; used only where STRICT cannot fit): mid in (0.02,0.98), spread <= 0.08: 4 rungs [(4.965, 0.885), (4.97, 0.64), (4.975, 0.105), (4.98, 0.095)] -> centre 497.13c, sd 0.496c, OLS residual rms 0.170c [measured]
+fit used for KXAAAGASD: RELAXED
+fit used for KXDIESELD: STRICT
+
+##### KXAAAGASD fit RELAXED: centre 334.75c sd 0.419c  (k multiplies sd, centre unchanged) #####
+  per-leg net EV, cents per contract, held to settlement, fee for a 100-lot order. YES@ask buys YES at the ask; NO@1-bid buys NO at 1-YES bid.
+  EV_mid = the same leg if the LADDER is right (P = rung mid) = minus half-spread minus fee.
+  strike  side      price   size  fee_c | model P(YES) k=1.0/1.4/1.8 | EV_c k=1.0   k=1.4   k=1.8 | EV_mid | band/leg(by k=1.0 P)
+  3.315  NO@1-bid  0.02   4044  0.14 |  1.000 1.000 1.000   |   -2.14   -2.14   -2.14 |    n/a | extreme/underdog
+  3.320  NO@1-bid  0.02   4016  0.14 |  1.000 1.000 1.000   |   -2.14   -2.14   -2.13 |    n/a | extreme/underdog
+  3.325  NO@1-bid  0.01     79  0.07 |  1.000 1.000 0.999   |   -1.07   -1.06   -0.93 |    n/a | extreme/underdog
+  3.330  NO@1-bid  0.02   4048  0.14 |  1.000 0.999 0.990   |   -2.14   -2.00   -1.12 |    n/a | extreme/underdog
+  3.335  NO@1-bid  0.01      1  0.07 |  0.999 0.983 0.951   |   -0.92   +0.60   +3.83 |    n/a | extreme/underdog
+  3.340  YES@ask   0.99   7611  0.07 |  0.963 0.899 0.839   |   -2.79   -9.20  -15.16 |  -0.57 | shoulder/favourite
+  3.340  NO@1-bid  0.02   2330  0.14 |  0.963 0.899 0.839   |   +1.58   +7.99  +13.95 |  -0.64 | shoulder/underdog
+  3.345  YES@ask   0.77      2  1.24 |  0.722 0.663 0.628   |   -6.01  -11.92  -15.40 |  -4.74 | shoulder/favourite
+  3.345  NO@1-bid  0.30      3  1.47 |  0.722 0.663 0.628   |   -3.70   +2.21   +5.69 |  -4.97 | shoulder/underdog
+  3.350  YES@ask   0.26   2163  1.35 |  0.273 0.333 0.369   |   -0.07   +5.95   +9.50 |  -2.85 | shoulder/underdog
+  3.350  NO@1-bid  0.77   1022  1.24 |  0.273 0.333 0.369   |   -5.52  -11.54  -15.09 |  -2.74 | shoulder/favourite
+  3.355  YES@ask   0.05   4043  0.34 |  0.036 0.099 0.159   |   -1.73   +4.61  +10.55 |  -1.34 | shoulder/underdog
+  3.355  NO@1-bid  0.97   4043  0.21 |  0.036 0.099 0.159   |   -0.82   -7.16  -13.10 |  -1.21 | shoulder/favourite
+  3.360  YES@ask   0.02   4093  0.14 |  0.001 0.016 0.048   |   -2.00   -0.51   +2.68 |    n/a | extreme/underdog
+  3.365  YES@ask   0.02   4136  0.14 |  0.000 0.001 0.010   |   -2.14   -2.00   -1.14 |    n/a | extreme/underdog
+  [measured arithmetic given the fit]
+  k=1.0: best leg by EV/contract: K 3.340 NO@1-bid @ 0.02 (displayed size 2330) EV +1.58c; legs with EV>0: 1 of 15 [measured]
+  k=1.4: best leg by EV/contract: K 3.340 NO@1-bid @ 0.02 (displayed size 2330) EV +7.99c; legs with EV>0: 5 of 15 [measured]
+  k=1.8: best leg by EV/contract: K 3.340 NO@1-bid @ 0.02 (displayed size 2330) EV +13.95c; legs with EV>0: 6 of 15 [measured]
+  mean EV change k=1.0 -> 1.8 (cents/contract) and mean EV at k=1.0 / 1.8, by leg type and band [measured]:
+     underdog  extreme  n= 7: change  +1.66c   EV@1.0  -1.79c   EV@1.8  -0.13c
+     underdog  shoulder n= 4: change +10.90c   EV@1.0  -0.98c   EV@1.8  +9.92c
+     favourite shoulder n= 4: change -10.90c   EV@1.0  -3.79c   EV@1.8 -14.69c
+  worst-case-loss cap $500 per market (0.5% of $100,000, FUND.md s5; a long's worst loss = its cost + fee):
+   [best EV per contract at k=1.8] K 3.340 NO@1-bid at 0.02: cap = 23,395 contracts (cost $467.90 + fee $32.10); displayed size 2,330 -> depth-limited 2,329
+       k=1.0: cap-sized      23,395 contracts: model net $   +371.17   fee paid $32.10   if the ladder is right (P=mid): $-149.73  [model-conditional]
+       k=1.0: depth-limited   2,329 contracts: model net $    +36.95   fee paid $3.20   if the ladder is right (P=mid): $-14.91  [model-conditional]
+       k=1.4: cap-sized      23,395 contracts: model net $ +1,870.40   fee paid $32.10   if the ladder is right (P=mid): $-149.73  [model-conditional]
+       k=1.4: depth-limited   2,329 contracts: model net $   +186.20   fee paid $3.20   if the ladder is right (P=mid): $-14.91  [model-conditional]
+       k=1.8: cap-sized      23,395 contracts: model net $ +3,263.28   fee paid $32.10   if the ladder is right (P=mid): $-149.73  [model-conditional]
+       k=1.8: depth-limited   2,329 contracts: model net $   +324.86   fee paid $3.20   if the ladder is right (P=mid): $-14.91  [model-conditional]
+   [best dollars at k=1.8 after the displayed-size limit] K 3.355 YES@ask at 0.05: cap = 9,376 contracts (cost $468.80 + fee $31.18); displayed size 4,043 -> depth-limited 4,043
+       k=1.0: cap-sized       9,376 contracts: model net $   -161.86   fee paid $31.18   if the ladder is right (P=mid): $-125.64  [model-conditional]
+       k=1.0: depth-limited   4,043 contracts: model net $    -69.80   fee paid $13.45   if the ladder is right (P=mid): $-54.18  [model-conditional]
+       k=1.4: cap-sized       9,376 contracts: model net $   +432.73   fee paid $31.18   if the ladder is right (P=mid): $-125.64  [model-conditional]
+       k=1.4: depth-limited   4,043 contracts: model net $   +186.59   fee paid $13.45   if the ladder is right (P=mid): $-54.18  [model-conditional]
+       k=1.8: cap-sized       9,376 contracts: model net $   +989.67   fee paid $31.18   if the ladder is right (P=mid): $-125.64  [model-conditional]
+       k=1.8: depth-limited   4,043 contracts: model net $   +426.75   fee paid $13.45   if the ladder is right (P=mid): $-54.18  [model-conditional]
+
+##### KXDIESELD fit STRICT: centre 497.10c sd 0.507c  (k multiplies sd, centre unchanged) #####
+  per-leg net EV, cents per contract, held to settlement, fee for a 100-lot order. YES@ask buys YES at the ask; NO@1-bid buys NO at 1-YES bid.
+  EV_mid = the same leg if the LADDER is right (P = rung mid) = minus half-spread minus fee.
+  strike  side      price   size  fee_c | model P(YES) k=1.0/1.4/1.8 | EV_c k=1.0   k=1.4   k=1.8 | EV_mid | band/leg(by k=1.0 P)
+  4.940  NO@1-bid  0.02   4002  0.14 |  1.000 1.000 1.000   |   -2.14   -2.14   -2.11 |    n/a | extreme/underdog
+  4.945  NO@1-bid  0.02   4002  0.14 |  1.000 1.000 0.998   |   -2.14   -2.13   -1.92 |    n/a | extreme/underdog
+  4.950  NO@1-bid  0.02   4002  0.14 |  1.000 0.998 0.989   |   -2.14   -1.99   -1.08 |    n/a | extreme/underdog
+  4.955  NO@1-bid  0.02   4000  0.14 |  0.999 0.988 0.961   |   -2.06   -0.95   +1.80 |    n/a | extreme/underdog
+  4.960  NO@1-bid  0.02   3952  0.14 |  0.985 0.940 0.887   |   -0.66   +3.86   +9.19 |    n/a | extreme/underdog
+  4.965  YES@ask   0.90      4  0.63 |  0.883 0.802 0.746   |   -2.34  -10.40  -16.06 |  -2.13 | shoulder/favourite
+  4.965  NO@1-bid  0.13   4069  0.80 |  0.883 0.802 0.746   |   -2.09   +5.97  +11.63 |  -2.30 | shoulder/underdog
+  4.970  YES@ask   0.68      5  1.53 |  0.580 0.558 0.545   |  -11.48  -13.76  -15.04 |  -5.53 | core/favourite
+  4.970  NO@1-bid  0.40     50  1.68 |  0.580 0.558 0.545   |   +0.27   +2.55   +3.83 |  -5.68 | core/underdog
+  4.975  YES@ask   0.12     10  0.74 |  0.217 0.288 0.332   |   +8.93  +16.05  +20.43 |  -2.24 | shoulder/underdog
+  4.975  NO@1-bid  0.91   2000  0.58 |  0.217 0.288 0.332   |  -13.25  -20.37  -24.75 |  -2.08 | shoulder/favourite
+  4.980  YES@ask   0.10   1000  0.63 |  0.038 0.103 0.163   |   -6.79   -0.32   +5.64 |  -1.13 | shoulder/underdog
+  4.980  NO@1-bid  0.91   2868  0.58 |  0.038 0.103 0.163   |   +4.58   -1.89   -7.85 |  -1.08 | shoulder/favourite
+  4.985  YES@ask   0.02   2000  0.14 |  0.003 0.024 0.063   |   -1.85   +0.31   +4.14 |  -0.64 | extreme/underdog
+  4.985  NO@1-bid  0.99   2000  0.07 |  0.003 0.024 0.063   |   +0.64   -1.52   -5.35 |  -0.57 | extreme/favourite
+  4.990  YES@ask   0.02   4003  0.14 |  0.000 0.004 0.019   |   -2.13   -1.76   -0.26 |    n/a | extreme/underdog
+  [measured arithmetic given the fit]
+  k=1.0: best leg by EV/contract: K 4.975 YES@ask @ 0.12 (displayed size 10) EV +8.93c; legs with EV>0: 4 of 16 [measured]
+  k=1.4: best leg by EV/contract: K 4.975 YES@ask @ 0.12 (displayed size 10) EV +16.05c; legs with EV>0: 5 of 16 [measured]
+  k=1.8: best leg by EV/contract: K 4.975 YES@ask @ 0.12 (displayed size 10) EV +20.43c; legs with EV>0: 7 of 16 [measured]
+  mean EV change k=1.0 -> 1.8 (cents/contract) and mean EV at k=1.0 / 1.8, by leg type and band [measured]:
+     underdog  extreme  n= 7: change  +3.27c   EV@1.0  -1.87c   EV@1.8  +1.40c
+     underdog  shoulder n= 3: change +12.55c   EV@1.0  +0.01c   EV@1.8 +12.57c
+     underdog  core     n= 1: change  +3.56c   EV@1.0  +0.27c   EV@1.8  +3.83c
+     favourite extreme  n= 1: change  -5.99c   EV@1.0  +0.64c   EV@1.8  -5.35c
+     favourite shoulder n= 3: change -12.55c   EV@1.0  -3.67c   EV@1.8 -16.22c
+     favourite core     n= 1: change  -3.56c   EV@1.0 -11.48c   EV@1.8 -15.04c
+  worst-case-loss cap $500 per market (0.5% of $100,000, FUND.md s5; a long's worst loss = its cost + fee):
+   [best EV per contract at k=1.8] K 4.975 YES@ask at 0.12: cap = 3,924 contracts (cost $470.88 + fee $29.01); displayed size 10 -> depth-limited 10
+       k=1.0: cap-sized       3,924 contracts: model net $   +350.37   fee paid $29.01   if the ladder is right (P=mid): $-87.90  [model-conditional]
+       k=1.0: depth-limited      10 contracts: model net $     +0.89   fee paid $0.08   if the ladder is right (P=mid): $-0.22  [model-conditional]
+       k=1.4: cap-sized       3,924 contracts: model net $   +629.73   fee paid $29.01   if the ladder is right (P=mid): $-87.90  [model-conditional]
+       k=1.4: depth-limited      10 contracts: model net $     +1.60   fee paid $0.08   if the ladder is right (P=mid): $-0.22  [model-conditional]
+       k=1.8: cap-sized       3,924 contracts: model net $   +801.66   fee paid $29.01   if the ladder is right (P=mid): $-87.90  [model-conditional]
+       k=1.8: depth-limited      10 contracts: model net $     +2.04   fee paid $0.08   if the ladder is right (P=mid): $-0.22  [model-conditional]
+   [best dollars at k=1.8 after the displayed-size limit] K 4.965 NO@1-bid at 0.13: cap = 3,625 contracts (cost $471.25 + fee $28.70); displayed size 4,069 -> depth-limited 3,625
+       k=1.0: cap-sized       3,625 contracts: model net $    -75.52   fee paid $28.70   if the ladder is right (P=mid): $-83.38  [model-conditional]
+       k=1.0: depth-limited   3,625 contracts: model net $    -75.52   fee paid $28.70   if the ladder is right (P=mid): $-83.38  [model-conditional]
+       k=1.4: cap-sized       3,625 contracts: model net $   +216.80   fee paid $28.70   if the ladder is right (P=mid): $-83.38  [model-conditional]
+       k=1.4: depth-limited   3,625 contracts: model net $   +216.80   fee paid $28.70   if the ladder is right (P=mid): $-83.38  [model-conditional]
+       k=1.8: cap-sized       3,625 contracts: model net $   +421.98   fee paid $28.70   if the ladder is right (P=mid): $-83.38  [model-conditional]
+       k=1.8: depth-limited   3,625 contracts: model net $   +421.98   fee paid $28.70   if the ladder is right (P=mid): $-83.38  [model-conditional]
+
+##### KXDIESELD fit RELAXED: centre 497.13c sd 0.496c  (k multiplies sd, centre unchanged) #####
+  per-leg net EV, cents per contract, held to settlement, fee for a 100-lot order. YES@ask buys YES at the ask; NO@1-bid buys NO at 1-YES bid.
+  EV_mid = the same leg if the LADDER is right (P = rung mid) = minus half-spread minus fee.
+  strike  side      price   size  fee_c | model P(YES) k=1.0/1.4/1.8 | EV_c k=1.0   k=1.4   k=1.8 | EV_mid | band/leg(by k=1.0 P)
+  4.940  NO@1-bid  0.02   4002  0.14 |  1.000 1.000 1.000   |   -2.14   -2.14   -2.12 |    n/a | extreme/underdog
+  4.945  NO@1-bid  0.02   4002  0.14 |  1.000 1.000 0.998   |   -2.14   -2.13   -1.97 |    n/a | extreme/underdog
+  4.950  NO@1-bid  0.02   4002  0.14 |  1.000 0.999 0.991   |   -2.14   -2.03   -1.27 |    n/a | extreme/underdog
+  4.955  NO@1-bid  0.02   4000  0.14 |  0.999 0.990 0.966   |   -2.09   -1.17   +1.31 |    n/a | extreme/underdog
+  4.960  NO@1-bid  0.02   3952  0.14 |  0.988 0.947 0.896   |   -0.97   +3.13   +8.25 |    n/a | extreme/underdog
+  4.965  YES@ask   0.90      4  0.63 |  0.896 0.816 0.758   |   -1.02   -9.04  -14.83 |  -2.13 | shoulder/favourite
+  4.965  NO@1-bid  0.13   4069  0.80 |  0.896 0.816 0.758   |   -3.41   +4.61  +10.40 |  -2.30 | shoulder/underdog
+  4.970  YES@ask   0.68      5  1.53 |  0.600 0.572 0.556   |   -9.57  -12.38  -13.96 |  -5.53 | core/favourite
+  4.970  NO@1-bid  0.40     50  1.68 |  0.600 0.572 0.556   |   -1.64   +1.17   +2.75 |  -5.68 | core/underdog
+  4.975  YES@ask   0.12     10  0.74 |  0.225 0.295 0.337   |   +9.77  +16.75  +21.01 |  -2.24 | shoulder/underdog
+  4.975  NO@1-bid  0.91   2000  0.58 |  0.225 0.295 0.337   |  -14.09  -21.07  -25.33 |  -2.08 | shoulder/favourite
+  4.980  YES@ask   0.10   1000  0.63 |  0.039 0.104 0.164   |   -6.73   -0.22   +5.75 |  -1.13 | shoulder/underdog
+  4.980  NO@1-bid  0.91   2868  0.58 |  0.039 0.104 0.164   |   +4.52   -1.99   -7.96 |  -1.08 | shoulder/favourite
+  4.985  YES@ask   0.02   2000  0.14 |  0.003 0.024 0.062   |   -1.86   +0.26   +4.05 |  -0.64 | extreme/underdog
+  4.985  NO@1-bid  0.99   2000  0.07 |  0.003 0.024 0.062   |   +0.65   -1.47   -5.26 |  -0.57 | extreme/favourite
+  4.990  YES@ask   0.02   4003  0.14 |  0.000 0.003 0.018   |   -2.13   -1.79   -0.35 |    n/a | extreme/underdog
+  [measured arithmetic given the fit]
+  k=1.0: best leg by EV/contract: K 4.975 YES@ask @ 0.12 (displayed size 10) EV +9.77c; legs with EV>0: 3 of 16 [measured]
+  k=1.4: best leg by EV/contract: K 4.975 YES@ask @ 0.12 (displayed size 10) EV +16.75c; legs with EV>0: 5 of 16 [measured]
+  k=1.8: best leg by EV/contract: K 4.975 YES@ask @ 0.12 (displayed size 10) EV +21.01c; legs with EV>0: 7 of 16 [measured]
+  mean EV change k=1.0 -> 1.8 (cents/contract) and mean EV at k=1.0 / 1.8, by leg type and band [measured]:
+     underdog  extreme  n= 7: change  +3.05c   EV@1.0  -1.92c   EV@1.8  +1.13c
+     underdog  shoulder n= 3: change +12.51c   EV@1.0  -0.12c   EV@1.8 +12.39c
+     underdog  core     n= 1: change  +4.39c   EV@1.0  -1.64c   EV@1.8  +2.75c
+     favourite extreme  n= 1: change  -5.91c   EV@1.0  +0.65c   EV@1.8  -5.26c
+     favourite shoulder n= 3: change -12.51c   EV@1.0  -3.53c   EV@1.8 -16.04c
+     favourite core     n= 1: change  -4.39c   EV@1.0  -9.57c   EV@1.8 -13.96c
+  worst-case-loss cap $500 per market (0.5% of $100,000, FUND.md s5; a long's worst loss = its cost + fee):
+   [best EV per contract at k=1.8] K 4.975 YES@ask at 0.12: cap = 3,924 contracts (cost $470.88 + fee $29.01); displayed size 10 -> depth-limited 10
+       k=1.0: cap-sized       3,924 contracts: model net $   +383.53   fee paid $29.01   if the ladder is right (P=mid): $-87.90  [model-conditional]
+       k=1.0: depth-limited      10 contracts: model net $     +0.97   fee paid $0.08   if the ladder is right (P=mid): $-0.22  [model-conditional]
+       k=1.4: cap-sized       3,924 contracts: model net $   +657.11   fee paid $29.01   if the ladder is right (P=mid): $-87.90  [model-conditional]
+       k=1.4: depth-limited      10 contracts: model net $     +1.67   fee paid $0.08   if the ladder is right (P=mid): $-0.22  [model-conditional]
+       k=1.8: cap-sized       3,924 contracts: model net $   +824.27   fee paid $29.01   if the ladder is right (P=mid): $-87.90  [model-conditional]
+       k=1.8: depth-limited      10 contracts: model net $     +2.09   fee paid $0.08   if the ladder is right (P=mid): $-0.22  [model-conditional]
+   [best dollars at k=1.8 after the displayed-size limit] K 4.965 NO@1-bid at 0.13: cap = 3,625 contracts (cost $471.25 + fee $28.70); displayed size 4,069 -> depth-limited 3,625
+       k=1.0: cap-sized       3,625 contracts: model net $   -123.28   fee paid $28.70   if the ladder is right (P=mid): $-83.38  [model-conditional]
+       k=1.0: depth-limited   3,625 contracts: model net $   -123.28   fee paid $28.70   if the ladder is right (P=mid): $-83.38  [model-conditional]
+       k=1.4: cap-sized       3,625 contracts: model net $   +167.55   fee paid $28.70   if the ladder is right (P=mid): $-83.38  [model-conditional]
+       k=1.4: depth-limited   3,625 contracts: model net $   +167.55   fee paid $28.70   if the ladder is right (P=mid): $-83.38  [model-conditional]
+       k=1.8: cap-sized       3,625 contracts: model net $   +377.42   fee paid $28.70   if the ladder is right (P=mid): $-83.38  [model-conditional]
+       k=1.8: depth-limited   3,625 contracts: model net $   +377.42   fee paid $28.70   if the ladder is right (P=mid): $-83.38  [model-conditional]
+
+12-25 events: first strict (>=3 rungs) fit at lead >= 12 h, recorded BEFORE the 12-25 print exists (to be scored as z = (centre - print)/sd) [measured]
+   KXAAAGASD 12-25: frame data/snaps/2026-12-24/1311.json.gz lead 15.8 h centre 334.53c sd 0.873c rungs 3
+   KXDIESELD 12-25: frame data/snaps/2026-12-24/1341.json.gz lead 15.3 h centre 497.40c sd 0.687c rungs 3
+
+=== 3. what would test it ===
+H0: E[z^2] = 1.5 per event (z = (centre - print)/fitted sd, one z per event); statistic T = sum z^2 / 1.5 ~ chi-square(n) when z ~ N(0, s^2) with s^2 = 1.5; reject if T > chi2_0.95(n). [asserted design]
+critical mean z^2 needed to reject H0 at p<0.05, by n (chi-square, Gaussian z) [measured]:
+   n:         3      4      7     10     12     15     20     23     27     30     40
+   mean:   3.91   3.56   3.01   2.75   2.63   2.50   2.36   2.29   2.23   2.19   2.09
+events n needed for power, one-sided p<0.05, H0 E[z^2]=1.5, if the TRUE E[z^2] is s1 (z Gaussian; one z per date) [measured]:
+   true E[z^2]   n for 80% power   n for 90% power   power at n=23   power at n=15   power at n=8
+          1.75               513               717            0.15            0.12           0.10
+          2.00               146               206            0.28            0.23           0.17
+          2.50                46                66            0.57            0.45           0.32
+          3.00                25                36            0.78            0.64           0.46
+          3.40                18                26            0.88            0.75           0.55
+          4.00                13                18            0.95            0.86           0.67
+size check: probability to reject when E[z^2]=1.0 (the ladder is calibrated) at n=23: 0.0004; when E[z^2]=1.5: 0.050 [measured]
+Monte Carlo (seeded 20261224, 20,000 runs): same chi-square rule when z is a scaled Student-t5 (heavier tails) [measured]:
+   n=15: P(reject) at E[z^2]=1.0 0.027, 1.5 0.099 (nominal 0.05), 2.5 0.371, 3.4 0.617
+   n=23: P(reject) at E[z^2]=1.0 0.022, 1.5 0.109 (nominal 0.05), 2.5 0.469, 3.4 0.742
+
+D events dated 2026-12-25 .. 2027-01-20 per series (one per calendar day, if listed daily [asserted: 12-25 is already listed]): 27 [measured arithmetic]
+   of which tagged holiday-week 12-25..12-28 by OVERREACT-838 (reported apart, not pooled): 4; pooled confirmatory dates 12-29..01-20: 23 [measured arithmetic]
+   dates already observed 12-21..12-24 (they raised the hypothesis, so they are NOT confirmatory): 4 (gas 4, diesel 3) [measured]
+   including the 01-21 event (print about 10-15Z on 01-21, so only if the test is run that afternoon): 28 [measured arithmetic]
+   OVERREACT-838's K1 arms at the 15th scored non-holiday date counting 12-21: 2027-01-08 (12-21..12-24 are dates 1-4) [measured arithmetic]
+
+strict (>=3 rungs) fit availability by event at some frame with lead >= 12 h, from data/snaps [measured]:
+   KXAAAGASD  DEC20: 0 of 0 frames at lead >= 12 h have a strict >=3-rung fit
+   KXDIESELD  DEC20: 0 of 0 frames at lead >= 12 h have a strict >=3-rung fit
+   KXAAAGASD  DEC21: 3 of 8 frames at lead >= 12 h have a strict >=3-rung fit
+   KXDIESELD  DEC21: 0 of 8 frames at lead >= 12 h have a strict >=3-rung fit
+   KXAAAGASD  DEC22: 5 of 8 frames at lead >= 12 h have a strict >=3-rung fit
+   KXDIESELD  DEC22: 3 of 8 frames at lead >= 12 h have a strict >=3-rung fit
+   KXAAAGASD  DEC23: 7 of 8 frames at lead >= 12 h have a strict >=3-rung fit
+   KXDIESELD  DEC23: 6 of 8 frames at lead >= 12 h have a strict >=3-rung fit
+   KXAAAGASD  DEC24: 2 of 8 frames at lead >= 12 h have a strict >=3-rung fit
+   KXDIESELD  DEC24: 6 of 8 frames at lead >= 12 h have a strict >=3-rung fit
+   KXAAAGASD  DEC25: 2 of 5 frames at lead >= 12 h have a strict >=3-rung fit
+   KXDIESELD  DEC25: 3 of 5 frames at lead >= 12 h have a strict >=3-rung fit
+   KXAAAGASD: 5 of 6 listed events have at least one fitted frame at lead >= 12 h (12-20 has no frame that early; 12-25 still open) [measured]
+   KXDIESELD: 4 of 6 listed events have at least one fitted frame at lead >= 12 h (12-20 has no frame that early; 12-25 still open) [measured]
