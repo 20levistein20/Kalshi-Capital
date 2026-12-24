@@ -1,0 +1,94 @@
+1. CLOSE / SETTLE TIMES FROM THE CONNECTOR RECORDS
+   ET offset on 2026-12-24 and 12-31 is UTC-5 (EST), so 14:30 ET = 19:30Z, 13:45 ET = 18:45Z, 17:00 ET = 22:00Z, 18:30 ET = 23:30Z
+   KXWTI-26DEC2418-T80.99         close_time 2026-12-24T23:30:00Z  expected_expiration_time 2026-12-24T23:30:00Z  equal=True
+   KXWTI-26DEC2818-T80.99         close_time 2026-12-28T23:30:00Z  expected_expiration_time 2026-12-28T23:30:00Z  equal=True
+   KXWTIW-26DEC2414-B80.50        close_time 2026-12-24T19:30:00Z  expected_expiration_time 2026-12-24T19:30:00Z  equal=True
+   KXWTIDIRY-26DEC31H1430-T80     close_time 2026-12-31T19:30:00Z  expected_expiration_time 2026-12-31T19:30:00Z  equal=True
+   KXBRENTD-26DEC2417-T88         close_time 2026-12-24T22:00:00Z  expected_expiration_time None  equal=False
+   KXBRENTW-26DEC2417-T88.99      close_time 2026-12-24T22:00:00Z  expected_expiration_time None  equal=False
+   KXBRENTMON-26DEC3117-T89.99    close_time 2026-12-31T22:00:00Z  expected_expiration_time None  equal=False
+   KXWTIFUTURE    schedule.next_close_ts 1798137900 = 2026-12-24 18:45:00Z  next_open_ts=None is_open=True halt_sources=[]
+   KXBRENTFUTURE  schedule.next_close_ts 1798137900 = 2026-12-24 18:45:00Z  next_open_ts=None is_open=True halt_sources=[]
+   rule text mentions of a clock time: KXWTI primary/secondary: False | KXWTIW: False | KXWTIDIRY: True
+   KXWTI-26DEC2418-T80.99         holiday/early-close words in rules: []
+   KXWTI-26DEC2818-T80.99         holiday/early-close words in rules: []
+   KXWTIW-26DEC2414-B80.50        holiday/early-close words in rules: []
+   KXWTIDIRY-26DEC31H1430-T80     holiday/early-close words in rules: []
+   KXBRENTD-26DEC2417-T88         holiday/early-close words in rules: []
+   KXBRENTW-26DEC2417-T88.99      holiday/early-close words in rules: []
+   KXBRENTMON-26DEC3117-T89.99    holiday/early-close words in rules: []
+   KXWTIFUTURE                    holiday/early-close words in rules: n/a
+   KXBRENTFUTURE                  holiday/early-close words in rules: n/a
+   event KXWTI-26DEC2418          settlement_sources ['ICE'] strike_date 2026-12-24T23:30:00Z
+   event KXWTIW-26DEC2414         settlement_sources ['ICE'] strike_date 2026-12-24T19:30:00Z
+   event KXWTIDIRY-26DEC31H1430   settlement_sources ['ICE'] strike_date 2026-12-31T19:30:00Z
+
+2. PERP BARS (data/meta/perp_bars.json rows [slot_start, mid, ref, spread, open]): runs of the engine open flag
+   KXWTIFUTURE bars 220 12-19 23:30Z -> 12-24 13:00Z
+     open=0  12-19 23:30Z .. 12-20 22:00Z  n=46  distinct ref= 1  ref first 0.8111 last 0.8111
+     open=1  12-20 22:30Z .. 12-21 21:00Z  n=46  distinct ref=43  ref first 0.8103 last 0.8179
+     open=0  12-21 21:30Z .. 12-21 22:30Z  n= 3  distinct ref= 1  ref first 0.8179 last 0.8179
+     open=1  12-21 23:00Z .. 12-22 21:30Z  n=46  distinct ref=38  ref first 0.8175 last 0.8449
+     open=0  12-22 22:00Z .. 12-22 22:30Z  n= 2  distinct ref= 1  ref first 0.8448 last 0.8448
+     open=1  12-22 23:00Z .. 12-23 21:30Z  n=46  distinct ref=42  ref first 0.8424 last 0.8112
+     open=0  12-23 22:00Z .. 12-23 22:00Z  n= 1  distinct ref= 1  ref first 0.8112 last 0.8112
+     open=1  12-23 22:30Z .. 12-24 13:00Z  n=30  distinct ref=27  ref first 0.8113 last 0.8055
+   KXBRENTFUTURE bars 220 12-19 23:30Z -> 12-24 13:00Z
+     open=0  12-19 23:30Z .. 12-20 22:00Z  n=46  distinct ref= 1  ref first 0.8919 last 0.8919
+     open=1  12-20 22:30Z .. 12-21 21:00Z  n=46  distinct ref=41  ref first 0.8893 last 0.8933
+     open=0  12-21 21:30Z .. 12-21 22:30Z  n= 3  distinct ref= 2  ref first 0.8932 last 0.8930
+     open=1  12-21 23:00Z .. 12-22 21:30Z  n=46  distinct ref=39  ref first 0.8932 last 0.9216
+     open=0  12-22 22:00Z .. 12-22 22:30Z  n= 2  distinct ref= 2  ref first 0.9212 last 0.9201
+     open=1  12-22 23:00Z .. 12-23 21:30Z  n=46  distinct ref=40  ref first 0.9203 last 0.8875
+     open=0  12-23 22:00Z .. 12-23 22:00Z  n= 1  distinct ref= 1  ref first 0.8874 last 0.8874
+     open=1  12-23 22:30Z .. 12-24 13:00Z  n=30  distinct ref=24  ref first 0.8871 last 0.8821
+
+3. PERP TAPE (24 h, 2-min ticks [ts,bid,ask,last,ref]): extent and the Thursday 08:00-10:00Z window
+   KXWTIFUTURE ticks 746 12-23 13:25Z -> 12-24 13:25Z
+      before 07:30-08:00Z    n= 16 distinct last= 8 distinct ref=10 spread bps min 1.2 max 3.7
+      in 08:02-09:58Z        n= 60 distinct last= 1 distinct ref=28 spread bps min 69.1 max 69.1
+      after 10:02-10:30Z     n= 15 distinct last=11 distinct ref=13 spread bps min 2.5 max 4.9
+      12-23 21:40-23:20Z (daily break): ticks 52 distinct last 10 distinct ref 10
+   KXBRENTFUTURE ticks 746 12-23 13:25Z -> 12-24 13:25Z
+      before 07:30-08:00Z    n= 16 distinct last= 8 distinct ref=12 spread bps min 3.4 max 6.8
+      in 08:02-09:58Z        n= 60 distinct last= 1 distinct ref=31 spread bps min 181.3 max 181.3
+      after 10:02-10:30Z     n= 15 distinct last=11 distinct ref=13 spread bps min 4.5 max 7.9
+      12-23 21:40-23:20Z (daily break): ticks 52 distinct last 9 distinct ref 14
+
+4. HOURLY CANDLES (data/cache/perp_candles.json, [label_ts,o,h,l,c,vol]; label hours as stored; end of file 12-24 00:00Z)
+   KXWTIFUTURE
+      2026-11-25 Wed  n=23 first label 0 last label 22 missing labels in 0..22: []
+      2026-11-26 Thu  n=19 first label 0 last label 20 missing labels in 0..22: [9, 10, 21, 22]
+      2026-11-27 Fri  n=21 first label 0 last label 20 missing labels in 0..22: [21, 22]
+      2026-11-28 Sat  n= 0 first label - last label - missing labels in 0..22: ALL (no candles)
+      2026-11-29 Sun  n= 0 first label - last label - missing labels in 0..22: ALL (no candles)
+      2026-11-30 Mon  n=23 first label 0 last label 22 missing labels in 0..22: []
+      2026-12-17 Thu  n=22 first label 0 last label 22 missing labels in 0..22: [10]
+      2026-12-18 Fri  n=23 first label 0 last label 22 missing labels in 0..22: []
+      2026-12-19 Sat  n= 0 first label - last label - missing labels in 0..22: ALL (no candles)
+      2026-12-20 Sun  n= 0 first label - last label - missing labels in 0..22: ALL (no candles)
+      2026-12-21 Mon  n=23 first label 0 last label 22 missing labels in 0..22: []
+      2026-12-22 Tue  n=23 first label 0 last label 22 missing labels in 0..22: []
+   KXBRENTFUTURE
+      2026-11-25 Wed  n=23 first label 0 last label 22 missing labels in 0..22: []
+      2026-11-26 Thu  n=19 first label 0 last label 20 missing labels in 0..22: [9, 10, 21, 22]
+      2026-11-27 Fri  n=21 first label 0 last label 20 missing labels in 0..22: [21, 22]
+      2026-11-28 Sat  n= 0 first label - last label - missing labels in 0..22: ALL (no candles)
+      2026-11-29 Sun  n= 0 first label - last label - missing labels in 0..22: ALL (no candles)
+      2026-11-30 Mon  n=23 first label 0 last label 22 missing labels in 0..22: []
+      2026-12-17 Thu  n=21 first label 0 last label 22 missing labels in 0..22: [9, 10]
+      2026-12-18 Fri  n=23 first label 0 last label 22 missing labels in 0..22: []
+      2026-12-19 Sat  n= 0 first label - last label - missing labels in 0..22: ALL (no candles)
+      2026-12-20 Sun  n= 0 first label - last label - missing labels in 0..22: ALL (no candles)
+      2026-12-21 Mon  n=23 first label 0 last label 22 missing labels in 0..22: []
+      2026-12-22 Tue  n=23 first label 0 last label 22 missing labels in 0..22: []
+
+5. LADDER EVENTS IN THE LAST 12-24 SNAPSHOT (engine frame; drops vol24=0 markets, so partial)
+   frame ts 2026-12-24 13:11:12Z
+   KXBRENTD    K:KXBRENTD-26DEC2417       rungs in frame 11 close {'12-24 22:00Z'} status {'active'}
+   KXBRENTMON  K:KXBRENTMON-26DEC3117     rungs in frame  9 close {'12-31 22:00Z'} status {'active'}
+   KXBRENTW    K:KXBRENTW-26DEC2417       rungs in frame  8 close {'12-24 22:00Z'} status {'active'}
+   KXWTI       K:KXWTI-26DEC2418          rungs in frame 18 close {'12-24 23:30Z'} status {'active'}
+   KXWTI       K:KXWTI-26DEC2818          rungs in frame  4 close {'12-28 23:30Z'} status {'active'}
+   KXWTIDIRY   K:KXWTIDIRY-26DEC31H1430   rungs in frame  6 close {'12-31 19:30Z'} status {'active'}
+   KXWTIW      K:KXWTIW-26DEC2414         rungs in frame  8 close {'12-24 19:30Z'} status {'active'}

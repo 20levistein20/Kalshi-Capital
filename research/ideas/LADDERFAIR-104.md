@@ -131,3 +131,13 @@ After 60 settled rung trades or 30 days, realised edge at settlement below +1c p
 - `data/meta/rules.json` (KXWTI, KXWTIW, KXWTIDIRY rule text), `data/snaps/*/*.json.gz` (`close` per series; ladder rungs; perp ref), `data/meta/settled.json` (four 12-21 rungs), `data/fills/*.jsonl` (P1-03 fills).
 - `research/notes/ladderfair104_evidence.py` and `research/notes/ladderfair104_evidence.out.txt`: every number above, reproducible; `research/backtests/p1_wti_ladder_perp_m2.json` and `research/gate/p1_wti_ladder_perp_m2.json` (full SHIP, hash e001e11d485fabeb).
 - `LESSONS.md` P8-03 and Batch 1 rules 1-3; `pods/P1/desk/2026-12-21.md` (the trader's finding and requests 1 and 4).
+
+## Update 2026-12-24 (quant P1, bell B): replay on all settled dailies, nothing seated
+Full note `research/notes/wti-m2-replay-2026-12-24.md`; settle-time and holiday facts `research/notes/wti-settle-holiday-2026-12-24.md`.
+- Data now 215 frames (12-19 23:36Z to 12-24 13:11Z). m2 snaps: -$147.41 (out-of-sample half -$149.61), 162 fills (12 perp), fees $38.33, edge@fill 0.030. The committed +$14.38 on 97 frames reproduces exactly on those 97 frames, so the swing is data, not code. m1 on the same data: -$314.40.
+- Settled subjects: 3 (12-21, 12-22, 12-23). m2's 34 settled buys (887 lots, all YES) show +15.0c/ct realised (+14.2c after fees), no losing lot: luck-compatible (P(three lossless days) about 0.46-0.58). m1 realised -1.5c/ct. The clock repair removed m1's last-hour and post-settle buys; that confirms the mechanism, not an edge.
+- Variants tried (all three, `--mode snaps`): margin 0.06 -151.72; no_entry_min 240 -141.05; margin 0.015 -234.11. None better than default by more than noise.
+- The -$147 is mostly unsettled positions: 12-24 round trips -$77, 12-28 wings marked at the bid -$51.
+- Sample size to detect +1c realised at 5%/80%: about 7,900 subjects; the +1c kill line cannot be decided on realised edge in 30 days (about 21 subjects).
+- Rule text (verbatim in the note): the KXWTI daily names a date and "daily settlement price ... (February 2027 contract)", no clock time or zone; 23:30Z is a close/expiry field. The 19:30Z settle remains an inference. Both WTI and Brent perps report `next_close_ts` 18:45Z on 12-24 (45 min before the weekly's 19:30Z close) and `next_open_ts` null.
+- Verdict: do not seat m2 on this evidence. Re-run after the 12-24 daily settles (about 23:35Z).
