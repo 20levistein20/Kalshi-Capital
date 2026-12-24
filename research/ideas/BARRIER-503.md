@@ -53,3 +53,7 @@ Model check: bridge vs Monte Carlo (iid daily walk, 40k paths, Gaussian terminal
 - data/snaps/*/*.json.gz (47 frames) and data/episodes/2026-12-19, 2026-12-20 — the quotes behind every number above.
 - STRATEGY_GUIDE.md section 5 (barrier and path) — "a running max market can never be cheaper than the terminal market at the same strike".
 - Broadie, Glasserman, Kou (1997), "A continuity correction for discrete barrier options", Mathematical Finance 7(4) — shift of 0.5826 sigma sqrt(dt) on the barrier for discrete monitoring (not opened by the author: the constant is quoted from memory and checked only by the Monte Carlo above).
+
+## Result 2026-12-24 (quant P5, bell A): stays gated, not seated
+216-frame snaps replay: 2 fills, +$0.75, one diesel MINY round trip. Audit: gas terminal ladder has too few two-sided rungs since 12-23 19:18Z (few_anchors blocks every gas path row); the priced rows are diesel, where the idea's own leave-one-out error is 20.8c. Details and the fix list: research/notes/p5-aaa-path-live-input-audit-2026-12-24.md. Revisit 2027-01-02.
+
