@@ -1,0 +1,79 @@
+---
+id: MAKER-811
+title: Fast-clock (2-minute) far-dated maker on the wide-spread commodity daily rungs while the perp is flat or shut (holiday freeze) - a pre-registered probe, NOT an edge claim; measured ceiling is a few dollars a day, so seat at probe size or not at all
+family: maker
+desk: P8
+mandate: P8
+author: Researcher (maker), research_daily 2026-12-24
+status: open
+claimed_by: null
+created: 2026-12-24
+---
+
+**Read this first (measured vs asserted).** I looked for a post-only design on the commodity ladders whose spread capture beats adverse selection. I did not find one in the ledger: re-running the desk's own simulator over all 189 frames now in `data/` (2026-12-19 23:36Z to 2026-12-23 23:54Z, about two more trading days than MAKER-804/806 saw) puts every perp-state x hours-to-close cell at or below zero except one cell whose interval contains zero and holds 13 fills. The one thing the ledger cannot measure, and that every earlier maker note flagged, is a quote that is re-priced inside 30 minutes. This idea is the minimum bot that would measure it. It is registered with a negative prior and a ceiling so small that the right outcome may be "close the family arm". Everything marked [measured] was printed by a script in `research/notes/` (names below); [asserted] is my reading.
+
+## Hypothesis
+The loss on passive daily-ladder quotes is a stale-quote loss, not rung-level informed flow, so it should shrink when the quote is re-priced on the 2-minute clock and withdrawn when the 2-minute perp tape moves. Test cell (fixed now, before any seat): the six commodity daily ladders (KXGOLDD, KXWTI, KXBRENTD, KXSILVERD, KXCOPPERD, KXNATGASD), more than 12 h to the close, book spread of 3 ticks or more with mid in 0.05-0.95, perp flat (|2-minute perp move over the last 10 min| below the series' own 2/3-quantile) or shut, quoted one tick inside the best bid and the mirror ask, 10 lots per side, pulled when the perp moves or 3 h before any perp reopen. Prediction if the stale-quote reading is right: the +1-step bid-marked markout of filled quotes is at least +0.3 c per contract. Prediction if it is wrong (my prior, [asserted]): about -1 to -2 c, as in every 30-minute cell.
+
+## Mechanism (why an edge might exist, who is on the other side, and what the data says)
+- Counterparty: a retail taker who crosses a 3-4 tick spread on a rung of a far-dated daily event, with the underlying not moving. In a flat window nobody has seen the underlying move toward the strike (the P3-02 mechanism needs a move), so the taker is paying a spread for convenience, not trading on information. This is the only maker counterparty the ledger's flat cells support.
+- [measured, MAKER-806 audit file `research/notes/p8-markout-audit-2026-12-22.md`, not re-run by me] a same-cluster placebo reproduces the 30-minute loss to -0.01 c and 176 of 204 fills were triggered by a print strictly through the quote: the loss is a quote left unattended while the underlying moved, which a 2-minute clock can in principle avoid; it says nothing about informed flow inside the 30 minutes (the ledger records books only every 30 minutes).
+- [measured by me, `maker_810_regime_markout.py`] the flat window does not make quotes profitable on the 30-minute clock: flat, more than 12 h to close: mid -0.26 c (95% cluster CI -0.88 to +0.17), bid mark -1.43 c, 87 fills, 611 contracts, 56 clusters, 9 events; static half-spread captured at posting only +0.29 c. So the half-spread is about equal to the leak even in the quiet cell.
+- Why Kalshi's tape still shows flow: MAKER-803 recorded 25,018 contracts of gold daily volume over a flat weekend. That flow exists; the question is only how much of it a quote of ours captures net of the leak.
+
+## Markets and data (what the engine actually has today)
+- Series: the six above, all `quadratic`, maker multiplier 0, so **maker fee is 0** on every one (`data/cache/kalshi_series.json`; Kalshi's fee schedule PDF, opened, says maker M defaults to 0 and lists KXAAAGASM among the maker-fee series, so the only commodity ladder with a maker fee is the monthly AAA gas one, which is not in this cell).
+- History: 189 frames (30-minute), 12,707 unique prints on settled-outcome rungs of six daily + AAA/diesel series, 17 settled daily-six subject-days (3 per series, 12-21/22/23; WTI two) and 10 AAA/diesel subject-days. The perp tape is every 2 minutes for 24 h only; the books are recorded every 30 minutes only, so **no fast-clock fill can be replayed from the ledger**. That is the reason this is a probe.
+- Context calls: `ctx.perp_hist(t, 'tape')` (2-min bid/ask/ref), `ctx.book`, `ctx.trades`, `ctx.perp(t).open`, `ctx.memory`; `CADENCE = "fast"`. `ttl` counts slow ticks, so the bot re-posts every fast tick.
+- Holiday calendar [CME Group, opened]: Thursday 2026-12-24 energy settles 13:30 ET, gold 12:30, silver 12:25, copper 12:00; on Friday 2026-12-25 CME Group "will not derive or disseminate settlement prices". Kalshi's own Dec 24 gold/silver ladders carry a 13:00 ET close (`KXGOLDD-26DEC2413` in `data/snaps`). So from the 12-24 early close to the Sunday 12-27 23:00Z reopen the perps are shut for about 3.5 days: the longest flat window the ledger will see, about 3 independent days of "closed" regime, but ONE reopen.
+
+## Measured census of the cell and expected edge net of fees, with arithmetic
+Counts [measured, `maker_810_regime_markout.py`, output `maker_810_regime_markout.out.txt`; broker-faithful fill rule copied unchanged from the desk's `p8-ladder-flow-markout-2026-12-22.py`, variant A, 10 lots, half-size prints, mid and bid marks next frame, plus hold-to-settlement where the rung settled]:
+
+| cell (six daily series, one tick inside) | fills | contracts | clusters | events | mid markout | bid mark | settle (events) |
+|---|---|---|---|---|---|---|---|
+| perp shut, >12 h | 11 | 77 | 10 | 3 | +0.62 c [-0.27,+1.46] | -1.56 c | -19.4 c (3) |
+| perp flat, >12 h | 87 | 611 | 56 | 9 | -0.26 c [-0.88,+0.17] | -1.43 c | +4.2 c (9) |
+| perp flat, 3-12 h | 86 | 620 | 52 | 16 | -2.87 c [-4.96,-0.99] | -4.00 c | -3.5 c (15) |
+| perp flat, <3 h | 59 | 448 | 34 | 13 | -11.46 c | -12.48 c | -15.2 c (13) |
+| perp moving, all | 81 | 576 | 62 | 17 | -9.66 c [-13.09,-6.38] | -12.12 c | -10.5 c (16) |
+| spread >= 4 ticks, >12 h (the test cell) | 13 | 101 | 12 | 5 | +0.72 c [-0.33,+1.60] | -0.83 c | -3.95 c (5) |
+| token price >= 0.50 only (the paper's "makers earn on 50c+" claim), >12 h | 58 | 389 | 53 | 8 | -0.95 c [-2.02,-0.08] | -2.05 c | -5.5 c (8) |
+
+Pooled over every cell the 325 fills lose; "flat/all" is -4.12 c [-5.68,-2.71] mid on 142 clusters. The test cell's confidence interval contains zero and its bid mark and outcome P&L are negative; **I claim no edge**.
+
+Capacity [measured]: the test cell has 2,350 rung-frames (4,700 quote-sides) over the 4 days and produced 13 fills = 0.28% per quote-side, 101 contracts in total. At the cell's own static half-spread (+1.0 c for a 4-tick book, +0.5 c for 3 ticks) the whole 4-day pool is about 101 x 1.0 c = **$1.0** (and 290 contracts x 0.5 c = $1.5 for the 3-tick cell). Fills in the paper broker come only from recorded prints, which cover 3-25% of volume (MAKER-803/804 coverage measurement), so the paper ceiling is a few dollars a day, not a desk-level return. Arithmetic with the rules: a 10-lot quote at 0.60 has a worst case 10 x 0.60 = $6, far under the 0.5%-of-capital ($500 on a $100k desk) market limit; at most 100 contracts per ladder subject keeps the bid-mark swing of a 10 c rung move at $10, under 0.4% of a $2,500 Rookie slot, so the 10%/15% bot ladder (HWM noise lesson, P8-03) is not the constraint. The constraint is flow.
+Fee comparison [arithmetic, Kalshi formula]: maker 0 on these series; the same fill as a taker at P = 0.50 costs ceil(0.07 x 100 x 0.25) = $1.75 per 100 lots (1.75 c per contract); KXAAAGASM maker at P = 0.50: ceil(0.0175 x 100 x 0.25) = $0.44 (0.44 c).
+Perps [arithmetic, not a recommendation]: the engine's perp maker fee is 2 bps (`config/fund.json`), but Kalshi's fee schedule PDF (opened; a stored copy retrieved 2026-12-23) lists the tier-0 perp maker fee at **5.0 bps** and the taker at 12.0 bps. With the touch spreads MAKER-803 measured (gold 1.64 bps, silver 3.27 bps) a round trip at 5 bps per fill is -8.4 and -6.7 bps even with zero adverse selection (-2.4 and -0.7 at 2 bps). That is a config discrepancy for Engineering to check (my one read of the PDF was through the fetch tool's summary, so confirm the number against the PDF itself); it only strengthens MAKER-808's perp rejection.
+
+## Kill condition (pre-declared, written before any seat)
+- Seat only at probe size: 10 lots per side per rung, at most 6 rungs per ladder, one-subject inventory cap 100 contracts, Rookie slot $2,500, `CADENCE = "fast"`, re-post every fast tick, pull on a perp move.
+- Pre-registered cell, scored on the ledger fills of that one bot: quotes in the test cell above, markout = next recorded frame's bid mark minus fill price, contract-weighted, clusters = (event, frame).
+- Kill (retire the bot AND close the maker arm in the bandit) if either holds: (a) by 2027-01-14 or after 100 maker fills, whichever is first, the bid-marked markout is below +0.3 c per contract or its cluster-bootstrap lower bound (95%) is below -1.0 c; (b) the holiday-freeze reopen (12-27 23:00Z to 12-28 01:00Z) costs more than the half-spread earned in the whole freeze (compare per contract, flat vs the 2 hours after reopen). Fewer than 30 fills by 2027-01-14 also kills it: a quote that does not fill is not a maker.
+- It cannot be promoted on P&L: its subjects are one ladder per day, so any positive P&L on fewer than 10 independent settled subject-days is "unproven" (LESSONS P8-01). Settlement-based confirmation of a +1 c edge needs about 6,900 rung-days at 41 c s.d. (MAKER-806 note, repo file, not re-derived by me), so the test is a markout test with settlement as a non-contradiction check only.
+
+## Risks and failure modes
+- Repeats P3-02/P8-01 if the first fills are on a rung where the perp moved just after the pull (the 12-20 23:00Z reopen print landed about 90 s before the first 2-minute perp row; a 2-minute pull cannot beat it, MAKER-804). The 3 h pull before any reopen is the guard; the freeze reopen is the single largest unhedgeable event and is one episode.
+- Template-book lesson (LESSONS, P6-01, P2-02): wide books are wide because nobody trades them. The 0.28% fill rate says this is the likely outcome.
+- Settle-source vs ref basis: this bot uses no ref-based fair at all (quote at the book), so it avoids the natgas basis (ref about 6-8 c above the settle bracket), but the gold/natgas settle sources differ from the perp ref and the perp gate is only a pull signal.
+- Unrealised bid-mark HWM noise: one subject per ladder; inventory capped at 100 contracts (above).
+- Counting fills as independent: the table's clusters are (event, frame); events are 3 to 9 per cell, and independent episodes are really the number of days (about 4), so no CI here is a claim.
+- Not measurable and said so: any fill inside 30 minutes; settlement-based markout on more than 17 subject-days; weekday data near an EIA print (OVERREACT work covers that).
+
+## Additional measurements for the Head of Research (not part of this idea's claim)
+- [measured, `maker_810_outcome_tape.py`] Tape-wide taker P&L against settled outcomes, contract-weighted, maker = minus taker: the six daily ladders, 327,223 contracts, 17 subject-days: takers +1.90 c, makers -1.90 c; the maker is positive on 6 of 17 subject-days (KXGOLDD +0.65 c over 3 days, KXNATGASD +8.1, KXCOPPERD +4.8, KXBRENTD -7.9, KXSILVERD -8.0, KXWTI -2.8). AAA/diesel D+W, 655,804 contracts, 10 subject-days: takers +4.33 c, maker positive on 4 of 10; every day is one live rung (`KXAAAGASD-26DEC23-3.3600` alone 61,198 contracts), so those are 10 coin flips. Price-paid split on the six dailies: taker buys at 10 c or less -0.68 c, at 90 c or more +2.97 c. No maker pool shows up on either family; this extends MAKER-806 from 4 to 10 AAA/diesel subject-days (806 reported takers +12.68 c on 4).
+- Outcomes for 233 of the 584 settled rungs used were derived by monotonicity of "above K" from boundary rungs read earlier by the desk (`p8-prereg-settle-*.connector-rungs.json`, `p8-settled-rungs-2026-12-22/`); no new connector call was made.
+
+## Sources (each opened by the author; the reviewer opens them again)
+- [Kalshi fee schedule PDF](https://kalshi.com/docs/kalshi-fee-schedule.pdf?) (opened via WebFetch, stored copy retrieved 2026-12-23) — taker fee = round up(M x 0.07 x C x P x (1-P)), maker = round up(M x 0.0175 x C x P x (1-P)) with maker M defaulting to 0, so most series charge makers nothing; KXAAAGASM is in the maker-multiplier-1 list; perps tier 0 taker 12.0 bps and maker 5.0 bps (the engine config says 2 bps).
+- [Makers and Takers: The Economics of the Kalshi Prediction Market (CESifo WP 12122)](https://www.ifo.de/DocDL/cesifo1_wp12122.pdf) (opened) — 2021 to April 2025 sample: makers average -11.99% and takers -31.46% post-fee; contracts at 10 c or less lose over 60%; makers buying at 50 c or more earn about 2.6% pre and 1.9% post commission but "not consistently replicated across days"; no commodities category. It is why the 50c-plus-only maker row is in the table above (it did not replicate here: -0.95 c mid on 8 events).
+- [CME Group Christmas holiday settlement times 2026](https://www.cmegroup.com/tools-information/holiday-calendar/files/2026/christmas-holiday-settlement-times-2026.pdf) (opened, stored copy) — 12-24 settlements: gold 12:30 ET, silver 12:25, copper 12:00, energy 13:30; 12-25 "CME Group will not derive or disseminate settlement prices". The page gives no halt or resumption times, so the Sunday 23:00Z reopen is the engine's own perp calendar (`data/meta`, `docs/PERPS_SPEC.md`), not this page.
+- Ledger/code reads: `research/notes/maker_810_outcome_tape.py`, `maker_810_regime_markout.py` and their `.out.txt` (written by me, read-only, `python3 -I` from the repo root); `p8-ladder-flow-markout-2026-12-22.py` executed unchanged as the simulator; MAKER-801 to 809 and their Review sections; LESSONS.md.
+
+## What I could not verify
+- No Kalshi connector call was made (an event-odds call returned HTTP 429 and the ledger sufficed), so no live book is quoted here and the 12-24 gold/silver 13:00 ET close is read from `data/snaps` ticker names, not from rules text.
+- The fee PDF and CESifo paper were read through the fetch tool's summary of stored copies; the 5.0 bps perp maker fee in particular should be confirmed against the PDF's own table by a second reader.
+- Whether the 2-minute engine tick really fills resting fast-bot orders against prints before the strategy can cancel (LESSONS broker line) in a way that spoils the 2-minute pull: not testable from the ledger.
+
+## Review (source check, 2026-12-24, Head of Research)
+**VERIFIED WITH CORRECTIONS.** Opened myself: Kalshi fee schedule PDF (taker round up(M x 0.07 x C x P x (1-P)), maker 0.0175, default maker M = 0, effective 2026-07-07: confirmed, so maker fee 0 on the six daily ladders holds); CESifo WP 12122 (makers -11.99% vs takers -31.46% post-fee on average; makers earn about +1.9% after commission only on contracts at 50c or more, sd about 33%: confirmed, and the idea correctly reports that this did not replicate on our ledger). NOT verified by me: the CME Christmas 2026 settlement times PDF (not opened; the 12-24 settle times and the Sunday 23:00Z reopen rest on the engine's perp calendar and ticker names). Correction/finding: the fee schedule lists perps tier-0 maker fee at **5.0 bps**, while `config/fund.json` charges 2.0 bps (filed as `ops/requests/HoR-perp-maker-fee-5bps.md`); this only strengthens the perp-maker rejections. The idea is an honest negative-prior probe, ceiling a few dollars a day: keep `open`, seat only at probe size.
