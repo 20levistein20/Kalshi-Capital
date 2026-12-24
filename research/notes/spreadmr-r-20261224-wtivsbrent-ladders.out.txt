@@ -1,0 +1,62 @@
+== 0. base ratio W0/B0 = 57.32/60.75 = 0.94354; ln = -0.05812
+snapshot 12-24 03:29Z
+
+== 1. ladder fits (lognormal on rung mids, spread<=6c)
+   BRENTMON Dec31 [(79.99, 0.96), (81.99, 0.94), (83.99, 0.865), (85.99, 0.71), (87.99, 0.52), (89.99, 0.31), (91.99, 0.155), (93.99, 0.065), (95.99, 0.03)]
+   WTIDIRY Dec31 [(75.0, 0.965), (80.0, 0.64), (85.0, 0.21), (90.0, 0.135), (100.0, 0.015)]
+   BRENTD Dec24 [(86.0, 0.95), (86.5, 0.905), (87.0, 0.845), (87.5, 0.725), (88.0, 0.595), (88.5, 0.425), (89.0, 0.25), (89.5, 0.125), (90.0, 0.075), (91.0, 0.03)]
+   WTI Dec24 [(78.99, 0.965), (79.49, 0.915), (79.99, 0.855), (80.49, 0.745), (80.99, 0.585), (81.49, 0.405), (81.99, 0.225), (82.49, 0.125), (82.99, 0.055), (83.49, 0.035), (83.99, 0.025), (84.49, 0.035)]
+  Brent Dec31 (KXBRENTMON, 17:00 ET): 9 two-sided rungs, median 88.08, log-sd to settle 0.0439, max |resid| 2.6c
+  WTI Dec31 (KXWTIDIRY, 14:30 ET): 5 two-sided rungs, median 81.69, log-sd to settle 0.0559, max |resid| 9.4c
+  Brent Dec24 (KXBRENTD, 17:00 ET): 10 two-sided rungs, median 88.23, log-sd to settle 0.0137, max |resid| 2.4c
+  WTI Dec24 (KXWTI): 12 two-sided rungs, median 81.20, log-sd to settle 0.0140, max |resid| 3.3c
+  perp marks (price/cs): Brent 88.59  WTI 81.08  spread 7.51  ratio 0.9152
+  ladder Dec24 centres: Brent 88.23 WTI 81.20 spread 7.03 ratio 0.9203
+  ladder Dec31 centres: Brent 88.08 WTI 81.69 spread 6.39 ratio 0.9275
+  Dec24 -> Dec31 ladder centre change: Brent -0.15  WTI +0.50  (a Brent roll step of $1+ would show as Brent minus WTI <= -1)
+  needed ratio 0.9435: from ladder Dec31 centre ln-gap 0.0172; from perp ratio 0.0305
+
+== 2. perp candles: joint hourly bars 494 11-24 01:00Z -> 12-24 00:00Z (candles exist only for open hours: no closed-book bars)
+  robust sd of hourly ln-ratio step 15.5 bps; jumps dropped 2 at ['11-24 22:00Z', '11-25 00:00Z']
+  usable consecutive-hour steps: 486 of 493
+  hourly sd (bps): WTI 44.1  Brent 42.6  ln-ratio 19.5; hourly corr 0.899 (identity check sd_r = 19.5)
+  hours to Dec 31 19:30Z: calendar 184.0, open-market (holiday schedule assumed) 106
+
+== 3. P(YES) = P(WTI/Brent ratio at Dec 31 > 0.9435)
+  AR(1) on ln ratio (486 steps): b -0.0811 t -4.66 half-life 8.2 h; sample mean ratio 0.9126; stationary sd 48 bps (hourly resid sd 19.1)
+  block means of ln ratio (100 open hours each): [0.9187, 0.9085, 0.9095, 0.9148]  sd 52 bps
+  empirical 106-open-hour displacement of ln ratio: n windows 388 (overlapping; <= 4 independent), sd 91 bps, max up 149 bps, min -1120; needed from perp ratio 305 bps; windows >= needed: 0
+  model                                                          centre ratio  sd(bps)  P(YES)
+  M1 ladder centres + ladder vols + perp hourly corr             0.9275      252   24.77%
+  M1b same, corr forced 0.97                                     0.9275      170   15.61%
+  M1b same, corr forced 0.99                                     0.9275      138   10.69%
+  M1c ladder centres + ladder vols, rho = 1 (dispersion floor)   0.9275      119    7.47%
+  M1d ladder centres, realised vols (x sqrt open h), rho = 1     0.9275       15    0.00%
+  M2 perp ratio, random walk, open-hour clock                    0.9152      201    6.46%
+  M2b ladder centre, perp ratio vol (open-hour clock)            0.9275      201   19.59%
+  M3 OU on perp ratio, sample mean (reverts to the 30d mean)     0.9126       48    0.00%
+  M3b OU + slow-mean uncertainty (block-mean sd added)           0.9126       71    0.00%
+
+  R0 sensitivity (M1 and M3b):
+    settles 57.32/60.75                                            R0 0.9435  M1 24.77%  M3b 0.00%
+    Reuters 01:46Z quotes 57.56/60.99 (P2 note, not re-opened)     R0 0.9438  M1 24.48%  M3b 0.00%
+    Reuters 04:09Z quotes 57.76/61.20 (P2 note, not re-opened)     R0 0.9438  M1 24.44%  M3b 0.00%
+
+== 4. NO side (WTI NO = Brent YES) arithmetic; market quotes get_market 03:51Z
+  WTI NO at 0.94 (1 - WTI YES bid 0.06): C=48.14 cost 45.25 fee 0.20 (= 0.42c/ct); win +6c gross, loss -94c; break-even P(YES) = 5.58% before the loss term
+     P(YES)  0.5%: EV  +5.08 c/contract
+     P(YES)  1.0%: EV  +4.58 c/contract
+     P(YES)  2.0%: EV  +3.58 c/contract
+     P(YES)  3.0%: EV  +2.58 c/contract
+     P(YES)  5.0%: EV  +0.58 c/contract
+     P(YES)  6.5%: EV  -0.92 c/contract
+     P(YES)  9.0%: EV  -3.42 c/contract
+  Brent YES at 0.95 (1 - Brent NO bid 0.05): C=5.00 cost 4.75 fee 0.02 (= 0.40c/ct); win +5c gross, loss -95c; break-even P(YES) = 4.60% before the loss term
+     P(YES)  0.5%: EV  +4.10 c/contract
+     P(YES)  1.0%: EV  +3.60 c/contract
+     P(YES)  2.0%: EV  +2.60 c/contract
+     P(YES)  3.0%: EV  +1.60 c/contract
+     P(YES)  5.0%: EV  -0.40 c/contract
+     P(YES)  6.5%: EV  -1.90 c/contract
+     P(YES)  9.0%: EV  -4.40 c/contract
+  max loss per contract at 0.94 = 94c = 15.7x the 6c win; one subject, resolves 2027-01-01 04:59Z.
