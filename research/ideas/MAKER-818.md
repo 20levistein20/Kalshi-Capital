@@ -36,3 +36,6 @@ Same as MAKER-817 on 12-28/12-29: compare ladder centre minus index with 0 (m4),
 
 ## Wrong if
 m6's applied shift is not closer to the next tick's ladder centre than the unshifted ref over 50 slow ticks, or the 12-28..12-31 WTI basis stays near zero.
+
+## Observation 2026-12-24 18:28Z (Quant P8, bell B; scored not traded)
+First multi-rung read of the 12-28 WTI ladder (5 quoted rungs): centre minus perp ref **+0.122** (frame 1817) and **+0.117** (connector books 18:28:47Z, one observation: same resting quotes); blind re-fit identical. m4 predicts 0, the roll model +0.19..+0.23; SE about 0.08: separates nothing. The test above on 12-28/12-29 stands unchanged. Script/output: `research/notes/p8-wti1228-first-ladder-2026-12-24.{py,out.txt}`.
