@@ -1,0 +1,86 @@
+== 1. stepped-blend calendar (business days 5-9, step at 22:30Z = 5:30 PM EST)
+  2026-12: blend Jan->Feb; steps ['Mon 12-07', 'Tue 12-08', 'Wed 12-09', 'Thu 12-10', 'Fri 12-11']
+  2027-01: blend Feb->Mar; steps ['Fri 01-08', 'Mon 01-11', 'Tue 01-12', 'Wed 01-13', 'Thu 01-14']
+  2027-02: blend Mar->Apr; steps ['Fri 02-05', 'Mon 02-08', 'Tue 02-09', 'Wed 02-10', 'Thu 02-11']
+  => from the 5th step on Fri 2026-12-11 (22:30Z) the RBOB and diesel indices are 100% FEB 2027 contracts until Fri 2027-01-08.
+     The Dec-31 expiry of the JAN contracts (HO1! expiry 12-31, tradingview copy 12-03) carries weight 0 in either index.
+     WTI/Brent/HH indices are constant one-month and roll continuously (no expiry-day weight change by construction).
+
+== 2. WTI Jan-27 last trade Mon 2026-12-21 (CME rule 3 bd before 25th; chart-site dates in OVERREACT-812 note): perp REF across the day
+   Mon 12-21 20:00Z ref 81.66 mid 81.52
+   Mon 12-21 20:30Z ref 81.71 mid 81.59
+   Mon 12-21 21:00Z ref 81.79 mid 81.58
+   Mon 12-21 21:30Z ref 81.79 mid 82.30
+   Mon 12-21 22:00Z ref 81.79 mid 82.30
+   Mon 12-21 22:30Z ref 81.79 mid 82.30
+   Mon 12-21 23:00Z ref 81.75 mid 81.70
+   Mon 12-21 23:30Z ref 81.78 mid 81.78
+   Tue 12-22 00:00Z ref 81.79 mid 81.78
+   Tue 12-22 00:30Z ref 81.71 mid 81.72
+   Tue 12-22 01:00Z ref 81.53 mid 81.55
+   Tue 12-22 01:30Z ref 81.30 mid 81.31
+
+== 3. REF across the nightly 22:00-23:00Z break, bars (ref at last bar <=21:30Z vs first bar >=23:00Z), bp of price
+   (CME is shut in the break, so a ref change here is the reopen gap + any index step; scale = same-length changes at other hours)
+  KXWTIFUTURE     nights Mon-Thu: 12-21 -5, 12-22 -30, 12-23 +4 | 2h same-session robust sd 58 bp (n 137)
+  KXBRENTFUTURE   nights Mon-Thu: 12-21 +0, 12-22 -14, 12-23 -5 | 2h same-session robust sd 57 bp (n 137)
+  KXDIESELFUTURE  nights Mon-Thu: 12-21 -17, 12-22 -13, 12-23 +10 | 2h same-session robust sd 53 bp (n 137)
+  KXRBOBFUTURE    nights Mon-Thu: 12-21 -6, 12-22 -24, 12-23 +8 | 2h same-session robust sd 45 bp (n 137)
+  KXHHGASFUTURE   nights Mon-Thu: 12-21 +40, 12-22 +19, 12-23 +15 | 2h same-session robust sd 56 bp (n 137)
+
+== 4. nightly-break residual (product close of the 21:00Z candle -> close of the 00:00Z candle, minus beta*WTI same; same windows as CRACK-211 section 7), Mon-Thu nights
+  diesel: beta 0.82 on 181 hourly pairs; nights n 8 mean -13.6 bp sd 11.7 bp
+     12-10 -29, 12-14 -27, 12-15 -15, 12-16 +0, 12-17 -22, 12-21 -15, 12-22 +4, 12-23 -4
+  RBOB: beta 0.77 on 181 hourly pairs; nights n 8 mean -5.8 bp sd 8.9 bp
+     12-10 -9, 12-14 -3, 12-15 +11, 12-16 -10, 12-17 -19, 12-21 -13, 12-22 +3, 12-23 -6
+
+== 5. the two December steps visible in candles (step 4 Thu 12-10 22:30Z, step 5 Fri 12-11 22:30Z = weekend gap)
+  diesel: Thu 12-10 21:00 close 3.3267 -> Fri 12-11 00:00 close 3.3049 (-66 bp; WTI -45 bp)
+        Fri 12-11 21:00 close 3.1986 -> Mon 12-14 00:00 close 3.2236 (+78 bp; WTI +14 bp)
+  RBOB: Thu 12-10 21:00 close 2.4682 -> Fri 12-11 00:00 close 2.4575 (-43 bp; WTI -45 bp)
+        Fri 12-11 21:00 close 2.3480 -> Mon 12-14 00:00 close 2.3556 (+32 bp; WTI +14 bp)
+
+== 6. January diesel roll, expected size (PROXY: ICE-Europe heating-oil copy 2026-12-06 14:50Z, no quote time; NOT NYMEX ULSD)
+   UHOF2027 (exp 12-30) 3.46
+   UHOG2027 (exp 01-28) 3.44
+   UHOH2027 (exp 02-25) 3.3974
+   UHOJ2027 (exp 03-30) 3.3299
+  Dec roll (Jan->Feb) proxy spread -0.0200 $/gal -> 5 steps of -0.40 c = -12 bp each (inside the nightly sd above: invisible)
+  Jan roll (Feb->Mar): total -4.26 c/gal = -124 bp = -1.79 $/bbl; per step -0.852 c = -24.8 bp = -0.358 $/bbl
+  captured by a weekend-free hold Sun 2027-01-10 23:05Z -> Thu 2027-01-14 23:05Z (steps Jan 11,12,13,14 = 80%): -3.41 c = -99 bp
+
+== 7. against the diesel crack (42*diesel - WTI/0.01 $/bbl), hourly candles 12-10..12-24, consecutive hours, open hours
+  crack level n 213 mean 58.23 sd 1.83 $/bbl; hourly step robust sd 0.440, plain sd 0.504
+  one January step -0.358 $/bbl = 0.8 robust hourly sds; the five -1.79 $/bbl = 1.0 sds of the 14-day crack level
+  diesel nightly-break move itself (unhedged) sd 22.3 bp over 8 nights; a January step is 24.8 bp
+
+== 8. single diesel leg, paper broker: fee 12 bp/fill + one crossed median spread
+  tape rows 747 median rel spread 5.1 bp (p90 14.3); wall = 24 + 5.1 = 29.1 bp
+  diesel hourly sd 50.6 bp (n 179); sqrt-time to 92 open hours 485 bp
+  SHORT diesel, proxy curve: gross +99 bp, net of wall +70 bp, signal/noise on P&L 0.14 (a probe would NOT be informative on P&L)
+  the observable that does not carry the 485 bp hold noise is the nightly-break residual, powered in section 11
+
+== 9. mid-vs-ref basis |mid/ref-1| in bp by state, bars (descriptive; the Dec 24-27 holiday is NOT in the ledger yet)
+  KXDIESELFUTURE  open normal: n 167 med 1.9 p90 4.4 max 49 | break 22-23Z open=1: n 7 med 8.9 p90 41.8 max 42 | closed (open=0): n 46 med 26.2 p90 26.2 max 26
+  KXRBOBFUTURE    open normal: n 167 med 0.6 p90 1.6 max 343 | break 22-23Z open=1: n 7 med 4.4 p90 12.6 max 13 | closed (open=0): n 46 med 322.2 p90 322.2 max 322
+  KXWTIFUTURE     open normal: n 166 med 1.8 p90 4.1 max 52 | break 22-23Z open=1: n 2 med 7.1 p90 11.7 max 12 | closed (open=0): n 52 med 69.0 p90 69.0 max 88
+  KXBRENTFUTURE   open normal: n 166 med 2.3 p90 8.0 max 94 | break 22-23Z open=1: n 2 med 5.1 p90 6.2 max 6 | closed (open=0): n 52 med 130.1 p90 130.1 max 136
+  last bar in the ledger: Thu 12-24 13:00Z ; Dec 24 close per connector next_close_ts 1798137900 = Thu 12-24 18:45Z
+
+== 10. Brent-WTI ($/bbl) across the break on the two expiry nights in the candles (Brent Jan LTD Mon 11-30, WTI Jan LTD Mon 12-21)
+  Brent LTD 11-30: 22:00Z candle 8.51 -> 00:00Z candle 8.59 = +0.08  (hourly robust sd 0.133; n steps 467)
+  WTI LTD 12-21: 22:00Z candle 7.74 -> 00:00Z candle 7.54 = -0.20  (hourly robust sd 0.133; n steps 467)
+
+== 11. power of the January observable S = sum(resid on 4 roll nights Jan 11-14) - 4 x mean(resid on the 8 prior Mon-Thu non-roll nights)
+  nightly resid sd 12.5 bp (n 8, sample sd); sd(S) = sd*sqrt(4+16/8) = 30.7 bp; expected S on the proxy curve -99 bp = -3.2 sd(S)
+  smallest expected S that is 3 sd(S) from zero: 92 bp, i.e. a NYMEX Feb->Mar spread of -4.0 c/gal or wider (backwardation)
+  diesel signed premium mid/ref-1, open bars outside the break: n 167 median +1.8 bp p5/p95 -1.5/+5.4 (K1 baseline)
+
+== 12. paper-engine funding on a frozen closed book (engine/perps.py: instants 00/08/16 ET = 05/13/21Z in winter; rate = (mid-ref)/ref clamped +-2%, deadband 1 bp)
+  KXDIESELFUTURE  closed bars n 46 signed premium min/median/max +26/+26/+26 bp -> per-instant rate to a LONG (pays +): min/median/max +26/+26/+26 bp
+  KXRBOBFUTURE    closed bars n 46 signed premium min/median/max -322/-322/-322 bp -> per-instant rate to a LONG (pays +): min/median/max -200/-200/-200 bp
+  KXHHGASFUTURE   closed bars n 46 signed premium min/median/max -78/-78/-78 bp -> per-instant rate to a LONG (pays +): min/median/max -78/-78/-78 bp
+  KXWTIFUTURE     closed bars n 52 signed premium min/median/max -88/-69/+62 bp -> per-instant rate to a LONG (pays +): min/median/max -88/-69/+62 bp
+  KXBRENTFUTURE   closed bars n 52 signed premium min/median/max -136/+130/+130 bp -> per-instant rate to a LONG (pays +): min/median/max -136/+130/+130 bp
+  funding instants between the Thu 12-24 18:45Z close and a Sun 12-27 23:00Z reopen (reopen time NOT published; assumed): 10
+  NOT an edge and not traded: this is a snapshot-premise artefact of a frozen template book (CRACK-204 cites the Kalshi GERMANYPERP filing for a time-averaged premium; I did not read the funding formula of the energy filings); reported for Engineering/CRO.

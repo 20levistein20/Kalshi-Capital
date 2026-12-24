@@ -1,0 +1,27 @@
+====================================================================================================
+T1. settlement convention: 4-dp figure vs 3-dp rounding, against the Kalshi rung bracket (lo, hi]
+dates with an exact 4-dp figure and a 0.5c Kalshi bracket: 30
+discriminating dates (3-dp rounding would put the figure outside the Kalshi bracket): 5
+  2026-11-05 figure 4.1003 -> 3dp 4.100  bracket (4.100,4.105]  4dp inside: True   3dp inside: False
+  2026-11-08 figure 4.0203 -> 3dp 4.020  bracket (4.020,4.025]  4dp inside: True   3dp inside: False
+  2026-11-18 figure 3.7502 -> 3dp 3.750  bracket (3.750,3.755]  4dp inside: True   3dp inside: False
+  2026-11-26 figure 3.5554 -> 3dp 3.555  bracket (3.555,3.560]  4dp inside: True   3dp inside: False
+  2026-12-21 figure 3.3403 -> 3dp 3.340  bracket (3.340,3.345]  4dp inside: True   3dp inside: False
+matches under 4-dp: 5 of 5; under 3-dp: 0 of 5
+all 30 exact-bracket dates: 4-dp figure inside bracket on 30
+====================================================================================================
+T2. tie mass and position inside the half-cent bin (distinct dated 4-dp figures, 2025-10..2026-12)
+distinct dates in the 4-dp months: 82; exactly on the 0.5c lattice: 2 (expected under uniform 4-dp: 1.6)
+position inside the 0.5c bin, 10 cells: [12, 9, 7, 7, 7, 5, 4, 12, 11, 8]
+chi-square vs uniform 8.49 (9 dof; 5% critical 16.9)
+last-digit counts (data-quality check): [3, 7, 6, 12, 13, 7, 8, 7, 8, 11]
+prints within 0.05c ABOVE a strike (where a 3-dp rounding would have flipped the rung): 11 of 82 = 13.4%
+====================================================================================================
+T3. size of a half-tick effect on the D ladders (last 3 h before close, two-sided rungs, spread <= 4c)
+frames scanned with a D event inside 3 h of close: 48
+event                      density   strike   mid lo/hi  wall (c)  shift 0.005c   shift 0.05c    verdict 
+KXAAAGASD 26DEC22          1.22      3.350    0.66/0.04   2.10      0.61           6.10           ABOVE wall (hypothetical 3-dp tick only)
+KXAAAGASD 26DEC23          1.62      3.355    0.95/0.15   2.23      0.81           8.10           ABOVE wall (hypothetical 3-dp tick only)
+KXDIESELD 26DEC23          1.70      5.005    0.89/0.04   2.77      0.85           8.50           ABOVE wall (hypothetical 3-dp tick only)
+KXAAAGASD 26DEC24          1.74      3.350    0.98/0.11   2.23      0.87           8.70           ABOVE wall (hypothetical 3-dp tick only)
+half-tick (0.005c) shift above the wall on any event: False

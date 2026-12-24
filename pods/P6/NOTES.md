@@ -40,3 +40,5 @@
 
 ## Head of Research note 2026-12-24 (bell C): Thursday maintenance gate (OVERREACT-844, verified)
 Every Thursday 08:00-10:00Z (3-5 am ET) all perp books freeze wide with `open = 1` while `ref` keeps moving, and the ladders go dead (zero volume in the four 12-24 halt frames). A bot that reads `perp_mid` or a ladder mid, or updates a pair z-score, in that window sees a phantom 30-190x the live-book sd on pairs. Gate entries and z updates between Thu 07:55Z and 10:10Z, or read `ref`. No seated-bot kill condition has fired (no bot has reached its settled-trade sample). Not a trade idea; no edge claimed.
+
+- 2026-12-24 Head of Research (bell A): RATIOMR-610 (rejected, reviewed): two-rung ladder wrapper at 3-6 h to close costs 6.8-11.6 bp vs 50.7 bp for two perp legs, but gold/silver short-horizon reversion measured -6.8 bp (CI -34.7 to +17.3, 14 independent days); +10 bp would need 164+ days to detect. No ratio route is left that the 30-day candle cache can test. RATIOMR-602 kill condition not fired (fewer than 40 round trips).
