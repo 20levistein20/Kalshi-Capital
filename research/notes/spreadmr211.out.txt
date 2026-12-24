@@ -1,0 +1,247 @@
+==============================================================================================================
+0. DATA AUDIT
+KXWTIFUTURE       496 candles Tue 11-24 01:00Z .. Thu 12-24 00:00Z
+KXBRENTFUTURE     494 candles Tue 11-24 01:00Z .. Thu 12-24 00:00Z
+KXRBOBFUTURE      221 candles Thu 12-10 16:00Z .. Thu 12-24 00:00Z
+KXDIESELFUTURE    221 candles Thu 12-10 16:00Z .. Thu 12-24 00:00Z
+KXHHGASFUTURE     511 candles Tue 11-24 01:00Z .. Thu 12-24 00:00Z
+KXGOLDPERP        715 candles Tue 11-24 01:00Z .. Thu 12-24 00:00Z
+KXSILVERPERP      716 candles Tue 11-24 01:00Z .. Thu 12-24 00:00Z
+KXPLATINUMPERP    516 candles Tue 11-24 01:00Z .. Thu 12-24 00:00Z
+KXPALLADIUMPERP   516 candles Tue 11-24 01:00Z .. Thu 12-24 00:00Z
+KXCOPPERPERP      511 candles Tue 11-24 01:00Z .. Thu 12-24 00:00Z
+KXALUMINUMPERP    511 candles Tue 11-24 01:00Z .. Thu 12-24 00:00Z
+==============================================================================================================
+1. CLOSURE GAPS AND THE FADE AFTER THE REOPEN (per pair, per closure type)
+   gap = first-open after the break minus last close before it; m1 = reopen-hour close minus last close (what you can see at the end of the first reopen hour)
+   fade_k = -sign(gap) x (close k hours after the reopen candle minus the reopen candle's close): enter at the END of the first reopen hour, exit k hours later, gross of cost
+
+[Brent-WTI ($/bbl)] nightly 1-h break (Mon-Fri 22:00-23:00Z): n episodes 16, with 4 continuous hours after reopen 16
+   |gap| mean   71.6 bps  sd(gap)  157.3 bps  max|gap|  571.0   (cost wall 51 bps)
+   fade gap k=1h: mean    -1.5 bps  t -0.60  boot90 [  -5.4,  +2.3]  corr(gap,d1) +0.25   | fade m1: mean    -0.1
+   fade gap k=2h: mean    -1.4 bps  t -0.28  boot90 [  -8.9,  +6.9]  corr(gap,d2) +0.08   | fade m1: mean    +6.3
+   fade gap k=4h: mean    -4.5 bps  t -0.51  boot90 [ -18.0, +10.2]  corr(gap,d4) +0.54   | fade m1: mean    +7.8
+   episodes with |gap| >= 51 bps (the only ones that could pay the wall): 5 of 16
+
+[Brent-WTI ($/bbl)] weekend (Fri 22:00Z -> Sun 23:00Z): n episodes 4, with 4 continuous hours after reopen 4
+   |gap| mean   16.7 bps  sd(gap)   22.1 bps  max|gap|   51.6   (cost wall 51 bps)
+   fade gap k=1h: mean    +3.9 bps  t +0.34  boot90 [  -9.0, +17.4]  corr(gap,d1) -0.83   | fade m1: mean    +3.9
+   fade gap k=2h: mean    +6.6 bps  t +0.53  boot90 [  -9.8, +23.0]  corr(gap,d2) -0.93   | fade m1: mean    +6.6
+   fade gap k=4h: mean   +13.3 bps  t +0.69  boot90 [ -10.8, +38.4]  corr(gap,d4) -0.91   | fade m1: mean   +13.3
+   episodes with |gap| >= 51 bps (the only ones that could pay the wall): 1 of 4
+
+[Brent-WTI ($/bbl)] Thursday maintenance 2-3 h: n episodes 4, with 4 continuous hours after reopen 4
+   |gap| mean   54.2 bps  sd(gap)   81.0 bps  max|gap|  185.0   (cost wall 51 bps)
+   fade gap k=1h: mean   +10.4 bps  t +1.85  boot90 [  +1.9, +18.7]  corr(gap,d1) -0.71   | fade m1: mean    +2.9
+   fade gap k=2h: mean    +5.3 bps  t +0.69  boot90 [  -6.2, +16.2]  corr(gap,d2) -0.54   | fade m1: mean    -3.9
+   fade gap k=4h: mean    +7.3 bps  t +0.80  boot90 [  -8.6, +19.4]  corr(gap,d4) +0.16   | fade m1: mean    -5.8
+   episodes with |gap| >= 51 bps (the only ones that could pay the wall): 1 of 4
+
+[Brent-WTI ($/bbl)] holiday early close (Thanksgiving 3 closed h): n episodes 1, with 4 continuous hours after reopen 1
+   |gap| mean    3.5 bps  sd(gap)    0.0 bps  max|gap|    3.5   (cost wall 51 bps)
+
+[gold/silver ln] nightly 1-h break (Mon-Fri 22:00-23:00Z): n episodes 3, with 4 continuous hours after reopen 3
+   |gap| mean   23.4 bps  sd(gap)   15.4 bps  max|gap|   35.9   (cost wall 51 bps)
+   fade gap k=1h: mean   +28.0 bps  t +1.00  boot90 [  +0.1, +56.0]  corr(gap,d1)  +nan   | fade m1: mean   -27.9
+   fade gap k=2h: mean    +4.7 bps  t +0.15  boot90 [ -29.9, +39.2]  corr(gap,d2)  +nan   | fade m1: mean   -39.6
+   fade gap k=4h: mean   +44.7 bps  t +0.91  boot90 [  -9.6, +99.1]  corr(gap,d4)  +nan   | fade m1: mean   -30.4
+   episodes with |gap| >= 51 bps (the only ones that could pay the wall): 0 of 3
+
+[gold/silver ln] Thursday maintenance 2-3 h: n episodes 1, with 4 continuous hours after reopen 1
+   |gap| mean   19.8 bps  sd(gap)    0.0 bps  max|gap|   19.8   (cost wall 51 bps)
+
+[copper/gold ln] weekend (Fri 22:00Z -> Sun 23:00Z): n episodes 4, with 4 continuous hours after reopen 4
+   |gap| mean   42.9 bps  sd(gap)   41.9 bps  max|gap|  109.8   (cost wall 51 bps)
+   fade gap k=1h: mean    -8.1 bps  t -0.95  boot90 [ -20.7,  +4.6]  corr(gap,d1) +0.98   | fade m1: mean    +1.9
+   fade gap k=2h: mean   +10.6 bps  t +0.47  boot90 [ -12.8, +54.4]  corr(gap,d2) -0.82   | fade m1: mean   +23.1
+   fade gap k=4h: mean   +13.7 bps  t +0.37  boot90 [ -38.5, +67.5]  corr(gap,d4) -0.35   | fade m1: mean   +60.0
+   episodes with |gap| >= 51 bps (the only ones that could pay the wall): 1 of 4
+
+[copper/gold ln] Thursday maintenance 2-3 h: n episodes 4, with 4 continuous hours after reopen 4
+   |gap| mean   37.9 bps  sd(gap)   48.2 bps  max|gap|   81.9   (cost wall 51 bps)
+   fade gap k=1h: mean    -5.2 bps  t -0.22  boot90 [ -37.4, +31.3]  corr(gap,d1) +0.20   | fade m1: mean   -25.1
+   fade gap k=2h: mean    -9.9 bps  t -0.40  boot90 [ -58.3, +19.1]  corr(gap,d2) -0.34   | fade m1: mean   -23.2
+   fade gap k=4h: mean   -29.0 bps  t -1.38  boot90 [ -60.4,  +2.4]  corr(gap,d4) +0.66   | fade m1: mean   -18.0
+   episodes with |gap| >= 51 bps (the only ones that could pay the wall): 2 of 4
+
+[copper/gold ln] holiday early close (Thanksgiving 3 closed h): n episodes 1, with 4 continuous hours after reopen 1
+   |gap| mean    9.3 bps  sd(gap)    0.0 bps  max|gap|    9.3   (cost wall 51 bps)
+
+[copper/alu ln] weekend (Fri 22:00Z -> Sun 23:00Z): n episodes 4, with 4 continuous hours after reopen 4
+   |gap| mean   39.3 bps  sd(gap)   47.6 bps  max|gap|  117.7   (cost wall 51 bps)
+   fade gap k=1h: mean   -25.5 bps  t -1.27  boot90 [ -52.9,  +3.3]  corr(gap,d1) +0.87   | fade m1: mean   +25.5
+   fade gap k=2h: mean   +21.8 bps  t +0.56  boot90 [ -34.3, +77.8]  corr(gap,d2) -0.78   | fade m1: mean   -21.8
+   fade gap k=4h: mean   +18.4 bps  t +0.72  boot90 [ -25.5, +60.6]  corr(gap,d4) -0.46   | fade m1: mean   -18.4
+   episodes with |gap| >= 51 bps (the only ones that could pay the wall): 1 of 4
+
+[copper/alu ln] Thursday maintenance 2-3 h: n episodes 4, with 4 continuous hours after reopen 4
+   |gap| mean   18.8 bps  sd(gap)   26.2 bps  max|gap|   50.5   (cost wall 51 bps)
+   fade gap k=1h: mean   -13.4 bps  t -1.84  boot90 [ -26.3,  -3.6]  corr(gap,d1) +0.76   | fade m1: mean    -7.0
+   fade gap k=2h: mean   +18.1 bps  t +1.05  boot90 [  -5.8, +43.7]  corr(gap,d2) -0.85   | fade m1: mean   +20.1
+   fade gap k=4h: mean   +55.2 bps  t +1.55  boot90 [  -8.2, +98.0]  corr(gap,d4) -0.87   | fade m1: mean   +79.5
+   episodes with |gap| >= 51 bps (the only ones that could pay the wall): 0 of 4
+
+[copper/alu ln] holiday early close (Thanksgiving 3 closed h): n episodes 1, with 4 continuous hours after reopen 1
+   |gap| mean    4.2 bps  sd(gap)    0.0 bps  max|gap|    4.2   (cost wall 51 bps)
+
+[plat/pall ln] weekend (Fri 22:00Z -> Sun 23:00Z): n episodes 4, with 4 continuous hours after reopen 4
+   |gap| mean   14.7 bps  sd(gap)   19.1 bps  max|gap|   35.8   (cost wall 51 bps)
+   fade gap k=1h: mean    -6.6 bps  t -0.36  boot90 [ -42.0, +13.0]  corr(gap,d1) -0.11   | fade m1: mean   +16.7
+   fade gap k=2h: mean   -12.1 bps  t -0.45  boot90 [ -57.6, +26.3]  corr(gap,d2) -0.37   | fade m1: mean    +9.2
+   fade gap k=4h: mean   -12.0 bps  t -0.61  boot90 [ -38.3, +21.2]  corr(gap,d4) -0.33   | fade m1: mean   +26.6
+   episodes with |gap| >= 51 bps (the only ones that could pay the wall): 0 of 4
+
+[plat/pall ln] Thursday maintenance 2-3 h: n episodes 4, with 4 continuous hours after reopen 4
+   |gap| mean   61.4 bps  sd(gap)   59.2 bps  max|gap|  112.0   (cost wall 51 bps)
+   fade gap k=1h: mean   +47.8 bps  t +1.42  boot90 [  +6.8,+108.1]  corr(gap,d1) -0.82   | fade m1: mean   +47.8
+   fade gap k=2h: mean   +78.8 bps  t +3.26  boot90 [ +48.6,+114.0]  corr(gap,d2) -1.00   | fade m1: mean   +78.8
+   fade gap k=4h: mean  +145.5 bps  t +3.68  boot90 [ +93.2,+211.2]  corr(gap,d4) -0.92   | fade m1: mean  +145.5
+   episodes with |gap| >= 51 bps (the only ones that could pay the wall): 3 of 4
+
+[RBOB crack ($/bbl)] nightly 1-h break (Mon-Fri 22:00-23:00Z): n episodes 7, with 4 continuous hours after reopen 7
+   |gap| mean   53.4 bps  sd(gap)   67.5 bps  max|gap|  172.3   (cost wall 51 bps)
+   fade gap k=1h: mean    +2.2 bps  t +0.42  boot90 [  -6.5, +10.0]  corr(gap,d1) +0.29   | fade m1: mean    +3.1
+   fade gap k=2h: mean    +0.5 bps  t +0.08  boot90 [  -9.7, +10.0]  corr(gap,d2) +0.31   | fade m1: mean    +6.0
+   fade gap k=4h: mean    +3.1 bps  t +0.25  boot90 [ -16.2, +21.1]  corr(gap,d4) +0.03   | fade m1: mean    +9.5
+   episodes with |gap| >= 51 bps (the only ones that could pay the wall): 2 of 7
+
+[RBOB crack ($/bbl)] weekend (Fri 22:00Z -> Sun 23:00Z): n episodes 2, with 4 continuous hours after reopen 2
+   |gap| mean   36.3 bps  sd(gap)   22.4 bps  max|gap|   58.6   (cost wall 51 bps)
+
+[RBOB crack ($/bbl)] Thursday maintenance 2-3 h: n episodes 1, with 4 continuous hours after reopen 1
+   |gap| mean  200.7 bps  sd(gap)    0.0 bps  max|gap|  200.7   (cost wall 51 bps)
+
+[diesel crack ($/bbl)] nightly 1-h break (Mon-Fri 22:00-23:00Z): n episodes 7, with 4 continuous hours after reopen 7
+   |gap| mean   95.9 bps  sd(gap)  121.2 bps  max|gap|  213.9   (cost wall 51 bps)
+   fade gap k=1h: mean    +5.5 bps  t +0.70  boot90 [  -6.7, +17.7]  corr(gap,d1) -0.16   | fade m1: mean   -11.3
+   fade gap k=2h: mean    -8.3 bps  t -0.79  boot90 [ -25.0,  +6.6]  corr(gap,d2) +0.45   | fade m1: mean   +10.0
+   fade gap k=4h: mean   +13.9 bps  t +0.58  boot90 [ -24.7, +49.6]  corr(gap,d4) -0.02   | fade m1: mean    +7.4
+   episodes with |gap| >= 51 bps (the only ones that could pay the wall): 3 of 7
+
+[diesel crack ($/bbl)] weekend (Fri 22:00Z -> Sun 23:00Z): n episodes 2, with 4 continuous hours after reopen 2
+   |gap| mean   40.2 bps  sd(gap)   31.6 bps  max|gap|   71.8   (cost wall 51 bps)
+
+[diesel crack ($/bbl)] Thursday maintenance 2-3 h: n episodes 1, with 4 continuous hours after reopen 1
+   |gap| mean  200.7 bps  sd(gap)    0.0 bps  max|gap|  200.7   (cost wall 51 bps)
+==============================================================================================================
+2. WEEKEND EPISODES LISTED (every pair) - the only closure with a gap big enough to matter; one line per weekend
+  Brent-WTI ($/bbl)      closed Fri 11-27 20:00Z reopen Mon 11-30 00:00Z (51 closed h) gap   -51.6 bps  m1   -46.8  d1  +38.4 d2  +40.8 d4  +68.4
+  Brent-WTI ($/bbl)      closed Fri 12-04 22:00Z reopen Mon 12-07 00:00Z (49 closed h) gap    -6.1 bps  m1   -10.9  d1   -8.5 d2   -1.2 d4   +8.5
+  Brent-WTI ($/bbl)      closed Fri 12-11 22:00Z reopen Mon 12-14 00:00Z (49 closed h) gap    +5.2 bps  m1    +2.6  d1  +10.5 d2   -5.2 d4   +6.6
+  Brent-WTI ($/bbl)      closed Fri 12-18 22:00Z reopen Mon 12-21 00:00Z (49 closed h) gap    -3.7 bps  m1    -9.9  d1   -3.7 d2  -18.5 d4  -17.2
+  copper/gold ln         closed Fri 11-27 20:00Z reopen Mon 11-30 00:00Z (51 closed h) gap   -18.9 bps  m1   -71.9  d1  +13.7 d2  -10.2 d4  +61.2
+  copper/gold ln         closed Fri 12-04 22:00Z reopen Mon 12-07 00:00Z (49 closed h) gap   -41.4 bps  m1    +2.5  d1   -4.4 d2  -15.4 d4  -71.8
+  copper/gold ln         closed Fri 12-11 22:00Z reopen Mon 12-14 00:00Z (49 closed h) gap    +1.6 bps  m1   -18.3  d1  +15.5 d2   +9.6 d4  +20.9
+  copper/gold ln         closed Fri 12-18 22:00Z reopen Mon 12-21 00:00Z (49 closed h) gap  -109.8 bps  m1    -7.0  d1  -26.1 d2  +77.6 d4  +86.3
+  copper/alu ln          closed Fri 11-27 20:00Z reopen Mon 11-30 00:00Z (51 closed h) gap    -2.5 bps  m1   +42.8  d1  +20.4 d2  -70.9 d4  -25.6
+  copper/alu ln          closed Fri 12-04 22:00Z reopen Mon 12-07 00:00Z (49 closed h) gap   -36.9 bps  m1   +41.3  d1  -47.8 d2   +2.3 d4  -25.5
+  copper/alu ln          closed Fri 12-11 22:00Z reopen Mon 12-14 00:00Z (49 closed h) gap    +0.0 bps  m1    +3.8  d1   -6.2 d2  +41.3 d4  +58.8
+  copper/alu ln          closed Fri 12-18 22:00Z reopen Mon 12-21 00:00Z (49 closed h) gap  -117.7 bps  m1   +45.6  d1  -68.2 d2 +114.3 d4  +66.1
+  plat/pall ln           closed Fri 11-27 22:00Z reopen Mon 11-30 00:00Z (49 closed h) gap    +5.8 bps  m1   +76.5  d1   -7.8 d2  +53.2 d4  +14.5
+  plat/pall ln           closed Fri 12-04 22:00Z reopen Mon 12-07 00:00Z (49 closed h) gap   -35.8 bps  m1   -37.1  d1  +12.6 d2  +47.5 d4  +43.7
+  plat/pall ln           closed Fri 12-11 22:00Z reopen Mon 12-14 00:00Z (49 closed h) gap    +4.4 bps  m1    -8.3  d1  +60.7 d2  +61.9 d4  +30.9
+  plat/pall ln           closed Fri 12-18 22:00Z reopen Mon 12-21 00:00Z (49 closed h) gap   +12.8 bps  m1   -39.1  d1  -14.2 d2  -19.3 d4  +46.2
+  RBOB crack ($/bbl)     closed Fri 12-11 22:00Z reopen Mon 12-14 00:00Z (49 closed h) gap   +58.6 bps  m1   +23.9  d1  +11.5 d2  +12.3 d4  +20.8
+  RBOB crack ($/bbl)     closed Fri 12-18 22:00Z reopen Mon 12-21 00:00Z (49 closed h) gap   +13.9 bps  m1    +4.3  d1  -11.7 d2  +34.7 d4   -5.3
+  diesel crack ($/bbl)   closed Fri 12-11 22:00Z reopen Mon 12-14 00:00Z (49 closed h) gap    +8.5 bps  m1   +41.5  d1  +46.7 d2  -25.2 d4   +6.0
+  diesel crack ($/bbl)   closed Fri 12-18 22:00Z reopen Mon 12-21 00:00Z (49 closed h) gap   +71.8 bps  m1   +41.5  d1   -2.9 d2  +17.7 d4   -4.3
+==============================================================================================================
+3. THANKSGIVING 2026 (the only holiday in the candles): closure windows seen per leg
+  KXWTIFUTURE     Thu 11-26 08:00Z -> Thu 11-26 11:00Z (2 closed h); Thu 11-26 20:00Z -> Fri 11-27 00:00Z (3 closed h); Fri 11-27 20:00Z -> Mon 11-30 00:00Z (51 closed h)
+  KXBRENTFUTURE   Thu 11-26 08:00Z -> Thu 11-26 11:00Z (2 closed h); Thu 11-26 20:00Z -> Fri 11-27 00:00Z (3 closed h); Fri 11-27 20:00Z -> Mon 11-30 00:00Z (51 closed h)
+  KXCOPPERPERP    Thu 11-26 08:00Z -> Thu 11-26 11:00Z (2 closed h); Thu 11-26 20:00Z -> Fri 11-27 00:00Z (3 closed h); Fri 11-27 20:00Z -> Mon 11-30 00:00Z (51 closed h)
+  KXGOLDPERP      Thu 11-26 08:00Z -> Thu 11-26 11:00Z (2 closed h)
+  KXHHGASFUTURE   Thu 11-26 08:00Z -> Thu 11-26 11:00Z (2 closed h); Thu 11-26 20:00Z -> Fri 11-27 00:00Z (3 closed h); Fri 11-27 20:00Z -> Mon 11-30 00:00Z (51 closed h)
+  volume per hour, WTI, normal Mon-Thu median vs Thu 11-26 (last 6 candles before the 20:00Z close) vs Fri 11-27:
+   14-20Z hourly volume: normal-day median 159,879 (n 119), Thu 11-26 median 117,279 (n 7), Fri 11-27 median 301,797 (n 7)
+==============================================================================================================
+4. 24/7 LEGS: gold/silver ratio hourly behaviour on weekends vs weekdays (both perps trade; COMEX is shut). Hourly ln(G/S) changes, no gaps involved
+   weekday hours n 514: sd 38.8 bps/h, lag-1 autocorr of hourly changes +0.005
+   weekend hours n 196: sd 10.8 bps/h, lag-1 autocorr -0.246  (negative = bounce a pair bot could harvest; |ac| < 0.2 is within noise at this n)
+==============================================================================================================
+5. DOES A 24/7 LEG LEAD THE CLOSED LEG? copper gap at the weekend reopen vs gold's move while copper was shut (the 'information transfer' version of a closed-market dislocation)
+   weekend (Fri 22:00Z -> Sun 23:00Z): n 4  corr(gold move during closure, copper gap) +0.69  beta +2.05  sd(copper gap) 47.6 bps  sd(residual) 37.4 bps
+      weekend closed Fri 11-27 20:00Z: gold move   +16.4 bps, copper reopen gap    -2.5 bps
+      weekend closed Fri 12-04 22:00Z: gold move    +4.5 bps, copper reopen gap   -36.9 bps
+      weekend closed Fri 12-11 22:00Z: gold move    -1.6 bps, copper reopen gap    +0.0 bps
+      weekend closed Fri 12-18 22:00Z: gold move    -7.9 bps, copper reopen gap  -117.7 bps
+   holiday early close (Thanksgiving 3 closed h): n 1  corr(gold move during closure, copper gap) +nan  beta -0.84  sd(copper gap) 0.0 bps  sd(residual) 0.0 bps
+==============================================================================================================
+6. EPISODE COUNT vs THE 10-EPISODE RULE (LESSONS batch 3): independent closure episodes with continuous post-reopen data, by pair and type
+   Brent-WTI ($/bbl)      N:16  W:4  M:4  H:1
+   gold/silver ln         N:3  W:0  M:1  H:0
+   copper/gold ln         N:0  W:4  M:4  H:1
+   copper/alu ln          N:0  W:4  M:4  H:1
+   plat/pall ln           N:0  W:4  M:4  H:0
+   RBOB crack ($/bbl)     N:7  W:2  M:1  H:0
+   diesel crack ($/bbl)   N:7  W:2  M:1  H:0
+==============================================================================================================
+7. PLACEBO: the same fade on ordinary OPEN-market hours (no closure). If a pair reverts big hourly moves anywhere, the closure adds nothing.
+   rule: at the close of hour h, if |hourly move| >= P80 of that pair's |hourly moves|, fade it; exit k hours later (gross, bps of one leg). n counts overlapping hours; t uses day-clustered means.
+   Brent-WTI ($/bbl)      k=1h  thr   23.2 bps  n hours   90  day-clusters  20  mean fade   +23.5 bps  day-cluster t +1.90
+   Brent-WTI ($/bbl)      k=2h  thr   23.2 bps  n hours   85  day-clusters  20  mean fade   +25.7 bps  day-cluster t +1.61
+   Brent-WTI ($/bbl)      k=4h  thr   23.2 bps  n hours   73  day-clusters  18  mean fade    -6.1 bps  day-cluster t -0.75
+   gold/silver ln         k=1h  thr   33.3 bps  n hours  142  day-clusters  23  mean fade    -0.4 bps  day-cluster t -0.72
+   gold/silver ln         k=2h  thr   33.3 bps  n hours  140  day-clusters  23  mean fade    -4.5 bps  day-cluster t -1.16
+   gold/silver ln         k=4h  thr   33.3 bps  n hours  138  day-clusters  23  mean fade    -3.7 bps  day-cluster t -1.00
+   copper/gold ln         k=1h  thr   39.9 bps  n hours  101  day-clusters  21  mean fade    +7.9 bps  day-cluster t +1.43
+   copper/gold ln         k=2h  thr   39.9 bps  n hours  100  day-clusters  21  mean fade    +7.8 bps  day-cluster t +1.69
+   copper/gold ln         k=4h  thr   39.9 bps  n hours   95  day-clusters  21  mean fade   +11.9 bps  day-cluster t +1.88
+   copper/alu ln          k=1h  thr   43.6 bps  n hours   99  day-clusters  21  mean fade    +5.1 bps  day-cluster t +1.80
+   copper/alu ln          k=2h  thr   43.6 bps  n hours   98  day-clusters  21  mean fade    +9.6 bps  day-cluster t +1.68
+   copper/alu ln          k=4h  thr   43.6 bps  n hours   95  day-clusters  21  mean fade   +15.2 bps  day-cluster t +1.61
+   plat/pall ln           k=1h  thr   43.2 bps  n hours   99  day-clusters  22  mean fade    +7.7 bps  day-cluster t +1.36
+   plat/pall ln           k=2h  thr   43.2 bps  n hours   97  day-clusters  22  mean fade    +9.5 bps  day-cluster t +0.58
+   plat/pall ln           k=4h  thr   43.2 bps  n hours   97  day-clusters  22  mean fade   +12.0 bps  day-cluster t +0.95
+   RBOB crack ($/bbl)     k=1h  thr   37.3 bps  n hours   40  day-clusters  10  mean fade    +5.4 bps  day-cluster t +0.47
+   RBOB crack ($/bbl)     k=2h  thr   37.3 bps  n hours   40  day-clusters  10  mean fade    +2.0 bps  day-cluster t +0.05
+   RBOB crack ($/bbl)     k=4h  thr   37.3 bps  n hours   37  day-clusters   9  mean fade   +18.6 bps  day-cluster t +1.70
+   diesel crack ($/bbl)   k=1h  thr   80.4 bps  n hours   39  day-clusters  10  mean fade    -2.8 bps  day-cluster t +0.07
+   diesel crack ($/bbl)   k=2h  thr   80.4 bps  n hours   37  day-clusters  10  mean fade   -15.6 bps  day-cluster t -0.73
+   diesel crack ($/bbl)   k=4h  thr   80.4 bps  n hours   34  day-clusters   9  mean fade   -22.2 bps  day-cluster t -0.91
+==============================================================================================================
+8. PLAT/PALL AND THE OTHER 'M' (Thursday) EPISODES LISTED, to see what they are
+   plat/pall ln         closed Thu 11-26 08:00Z -> reopen Thu 11-26 11:00Z (2 closed h) gap   +26.7 m1   +88.8 d1  -31.6 d2  -26.3 d4  -75.9
+   plat/pall ln         closed Thu 12-03 08:00Z -> reopen Thu 12-03 11:00Z (2 closed h) gap   -52.4 m1  -122.2 d1   -5.8 d2  +74.5 d4 +256.3
+   plat/pall ln         closed Thu 12-10 08:00Z -> reopen Thu 12-10 11:00Z (2 closed h) gap  +112.0 m1  +127.5 d1 -146.1 d2 -143.3 d4 -145.2
+   plat/pall ln         closed Thu 12-17 08:00Z -> reopen Thu 12-17 11:00Z (2 closed h) gap   +54.5 m1   +45.2 d1  -19.4 d2  -71.0 d4 -104.5
+   Brent-WTI ($/bbl)    closed Thu 11-26 08:00Z -> reopen Thu 11-26 11:00Z (2 closed h) gap   -13.2 m1   -46.9 d1  +24.0 d2   -9.6 d4  +21.6
+   Brent-WTI ($/bbl)    closed Thu 12-03 08:00Z -> reopen Thu 12-03 11:00Z (2 closed h) gap    -3.5 m1    +2.3 d1  +15.1 d2  +23.3 d4  +18.6
+   Brent-WTI ($/bbl)    closed Thu 12-10 08:00Z -> reopen Thu 12-10 11:00Z (2 closed h) gap  +185.0 m1   +14.9 d1   -2.5 d2  -12.4 d4  +18.6
+   Brent-WTI ($/bbl)    closed Thu 12-17 08:00Z -> reopen Thu 12-17 11:00Z (2 closed h) gap   +15.2 m1   -13.9 d1   +0.0 d2   +5.1 d4   -7.6
+   copper/gold ln       closed Thu 11-26 08:00Z -> reopen Thu 11-26 11:00Z (2 closed h) gap   -81.9 m1    +4.4 d1  -20.1 d2  +20.9 d4  -46.4
+   copper/gold ln       closed Thu 12-03 08:00Z -> reopen Thu 12-03 11:00Z (2 closed h) gap   -10.4 m1  -222.3 d1  -54.6 d2  -84.7 d4  -74.5
+   copper/gold ln       closed Thu 12-10 08:00Z -> reopen Thu 12-10 11:00Z (2 closed h) gap    +7.3 m1   -31.7 d1  -60.0 d2   -5.6 d4  -24.4
+   copper/gold ln       closed Thu 12-17 08:00Z -> reopen Thu 12-17 11:00Z (2 closed h) gap   +52.0 m1    +1.8 d1   +6.0 d2  -18.6 d4  +19.7
+==============================================================================================================
+9. WHAT THE NIGHTLY BRENT-WTI 'GAP' IS: open-print noise or real? compare gap (first open vs last close) with m1 (close vs close) over the 16 nights
+   sd(gap) 157.3 bps vs sd(m1) 256.6 bps; median |gap| 13.4, median |m1| 13.1
+   Tue 11-24 22:00Z: gap  +571.0  m1 +1059.9  d1  +15.9
+   Wed 11-25 22:00Z: gap    +0.0  m1   -33.3  d1   +4.8
+   Mon 11-30 22:00Z: gap   -14.6  m1    +9.7  d1   -3.6
+   Tue 12-01 22:00Z: gap    +1.2  m1   +24.4  d1  +16.3
+   Wed 12-02 22:00Z: gap    -4.6  m1    -1.1  d1   -1.1
+   Thu 12-03 22:00Z: gap    -4.8  m1    +3.6  d1  -10.7
+   Mon 12-07 22:00Z: gap  -164.6  m1   +29.3  d1   +6.1
+   Tue 12-08 22:00Z: gap   +17.1  m1   +12.2  d1  +19.6
+   Wed 12-09 22:00Z: gap   -12.2  m1    +8.6  d1   -4.9
+   Thu 12-10 22:00Z: gap    +3.7  m1   +44.5  d1   -9.9
+   Mon 12-14 22:00Z: gap   -10.4  m1   -10.4  d1   +6.5
+   Tue 12-15 22:00Z: gap   -83.4  m1    -1.3  d1  +10.4
+   Wed 12-16 22:00Z: gap   +17.9  m1   -14.1  d1   +2.6
+   Thu 12-17 22:00Z: gap   -54.5  m1   -14.9  d1   -2.5
+   Mon 12-21 22:00Z: gap  -178.9  m1   -24.2  d1  +10.9
+   Tue 12-22 22:00Z: gap    -5.9  m1    +9.5  d1   +4.7
+==============================================================================================================
+10. PERMUTATION TEST for the one striking cell (plat/pall, Thursday maintenance reopen, fade of m1, exit 4 h later; n = 4)
+   observed per-episode fades [75.9, 256.3, 145.2, 104.5] mean +145.5; pool of ordinary open hours with |m1| >= 45.2 bps and 4 continuous forward hours: 87 (mean fade +12.4, sd 73.4)
+   P(mean of 4 random pool draws >= observed) = 0.0000  (20,000 draws, seed 211); with all four positive: 0.0000
+   cells examined in section 1 with >= 3 episodes: 36 (pair x closure type x horizon); Bonferroni-adjusted p for the best cell = min(1, 36 x p)
+==============================================================================================================
+11. TIME-OF-DAY CONTROL for the Thursday plat/pall cell: the same 08Z -> 11Z move and 11Z -> 15Z fade on every non-Thursday weekday (no closure in between)
+   Thursdays (closed 08-10Z): n 4  mean |m(08->11)| 95.9 bps  mean fade of m +145.5 (t +3.68)  | with |m|>=45: n 4 mean +145.5
+   other weekdays (open 08-11Z): n 18  mean |m(08->11)| 37.4 bps  mean fade of m -32.8 (t -1.16)  | with |m|>=45: n 4 mean -6.6
+      Thu 11-26: m   +88.8 d4   -75.9 fade   +75.9
+      Thu 12-03: m  -122.2 d4  +256.3 fade  +256.3
+      Thu 12-10: m  +127.5 d4  -145.2 fade  +145.2
+      Thu 12-17: m   +45.2 d4  -104.5 fade  +104.5
