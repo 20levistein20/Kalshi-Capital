@@ -1,0 +1,58 @@
+BARRIER-508 certified-hit rung carry
+frames 203 12-19 23:36Z -> 12-24 07:04Z | candle cache ends 12-24 01:00Z
+
+== 1. census: monthly Pyth path rungs seen in frames, and how many are certified at their last frame
+rung | frames | first cert frame | last over% | last yb/ya | last last | oi
+KXBRENTHIGHM-31DEC26-T90 | 131 | 12-23 05:32Z (47 cert frames) | +2.74% | 0.14/0.99 | 0.91 | 1316.0
+KXBRENTLOWM-31DEC26-T88 | 5 | 12-24 05:01Z (5 cert frames) | +6.55% | 0.99/None | 0.99 | 1236.0
+KXGOLDLOWM-31DEC26-T3650 | 5 | 12-24 05:01Z (5 cert frames) | +2.12% | 0.95/None | 0.95 | 102.46
+KXGOLDLOWM-31DEC26-T3750 | 46 | 12-21 16:08Z (46 cert frames) | +4.73% | 0.95/None | 0.99 | 216.13
+KXGOLDLOWM-31DEC26-T3800 | 5 | 12-24 05:01Z (5 cert frames) | +5.98% | 0.95/None | 0.95 | 200.02
+certified rungs: 5  | clusters (underlying,direction): [('BRENT', 'HIGHM'), ('BRENT', 'LOWM'), ('GOLD', 'LOWM')]
+
+== 2. quotes on certified rung-frames (frame = 30 min)
+certified rung-frames 108 | with a YES ask 47 | with a YES bid 108
+rung | cert frames | frames with ask | min ask (size) | frames ask<=0.97 | frames ask<=0.97 & size>=10 | median bid | max bid | consecutive-run max (ask<=.97 & size>=10)
+KXBRENTHIGHM-31DEC26-T90 | 47 | 47 | 0.99 (201) | 0 | 0 | 0.29 | 0.92 | 0
+KXBRENTLOWM-31DEC26-T88 | 5 | 0 | - | 0 | 0 | 0.99 | 0.99 | 0
+KXGOLDLOWM-31DEC26-T3650 | 5 | 0 | - | 0 | 0 | 0.95 | 0.95 | 0
+KXGOLDLOWM-31DEC26-T3750 | 46 | 0 | - | 0 | 0 | 0.95 | 0.95 | 0
+KXGOLDLOWM-31DEC26-T3800 | 5 | 0 | - | 0 | 0 | 0.95 | 0.95 | 0
+rungs passing the pre-declared bar (ask<=0.97, size>=10, >=2 consecutive frames): 0 (need >= 3)
+best taker net edge per contract on a certified rung (1 - ask - fee at C=100): [(0.0093, 201.0, 'KXBRENTHIGHM-31DEC26-T90', '12-23 07:04Z'), (0.0093, 201.0, 'KXBRENTHIGHM-31DEC26-T90', '12-23 06:33Z'), (0.0093, 201.0, 'KXBRENTHIGHM-31DEC26-T90', '12-23 06:03Z'), (0.0093, 201.0, 'KXBRENTHIGHM-31DEC26-T90', '12-23 05:32Z'), (0.0093, 1.0, 'KXBRENTHIGHM-31DEC26-T90', '12-24 05:01Z')]
+frames with taker net edge >= 1c: 0  >= 2c: 0 of 47 with an ask
+
+== 3. certified-rung bid (the price a seller of YES gets) and the implied carry
+days-to-window-end bin | n rung-frames | median bid | min | max | median carry per day (1-bid)/days_mid
+6-8 | 16 | 0.950 | 0.140 | 0.990 | 0.71c
+8-10 | 66 | 0.510 | 0.100 | 0.950 | 5.44c
+10-12 | 26 | 0.950 | 0.790 | 0.950 | 0.45c
+rung-frames with bid size >= 10: 67  of those median bid 0.95
+
+== 4. trades on certified rungs (cumulative-vol increments between frames; 'last' = price of the latest trade)
+rung | frame | dvol | last | yb/ya at frame
+KXBRENTHIGHM-31DEC26-T90 | 12-23 05:32Z | 1.0 | 0.91 | 0.56/0.99
+increments: 1 contracts: 1.0 | volume-weighted last: 0.91
+
+== 5. margin sensitivity: certified rung counts by margin (hourly closes + frame refs)
+margin 0.0%: rungs 9 
+margin 0.5%: rungs 9 
+margin 1.0%: rungs 5 
+margin 1.5%: rungs 5 ['KXBRENTHIGHM-31DEC26-T90', 'KXBRENTLOWM-31DEC26-T88', 'KXGOLDLOWM-31DEC26-T3650', 'KXGOLDLOWM-31DEC26-T3750', 'KXGOLDLOWM-31DEC26-T3800']
+margin 3.0%: rungs 3 ['KXBRENTLOWM-31DEC26-T88', 'KXGOLDLOWM-31DEC26-T3750', 'KXGOLDLOWM-31DEC26-T3800']
+margin 5.0%: rungs 2 
+
+== 6. settled Pyth daily ladders as certificates (data/meta/settled.json; source per research/notes/commodity-universe-2026-12-19.md rows 17,25,27: KXBRENTD/KXGOLDD/KXCOPPERD resolve on the Pyth 1-min close at 5:00 PM ET)
+und | day | Pyth price bracket (lo, hi] at the 5pm ET close (22:00Z) | perp hourly close at 22:00Z (scaled) | perp/lo-1 , perp/hi-1
+BRENT | 12-21 | (88.0, 89.0] | 89.270 | +1.44% , +0.30%
+BRENT | 12-22 | (90.5, None] | 91.970 | +1.62% , -
+COPPER | 12-21 | (5.48, None] | 5.493 | +0.24% , -
+COPPER | 12-22 | (5.46, None] | 5.478 | +0.33% , -
+GOLD | 12-21 | (3618.0, None] | 3619.100 | +0.03% , -
+
+== 7. monthly rungs certified by a SETTLED Pyth print (HIGHM: strike < a settled lo; LOWM: strike > a settled hi) and their quotes after the print was public
+KXBRENTHIGHM-31DEC26-T90 | settled bound 90.5 (first public 12-22 22:02Z) | frames after 47 | yb min/median/max 0.1/0.29/0.92 | frames with an ask 47, min ask 0.99 | vol increments after: 1 (1.0 contracts) | last frame yb/ya 0.14/0.99 sizes 6.0/1.0
+
+== 8. KXBRENTHIGHM-T90 (certified YES by the 12-22 22:00Z Pyth print): does the YES bid follow the live perp level?
+frames 47  corr(yb, live perp ref) = +0.484   yb range 0.1..0.92   perp range 88.26..91.15   strike 90, window extreme (perp hourly close) 92.23
+frames where the best bid is 1 contract or less: 29 of 47; frames with bid size >= 100: 3

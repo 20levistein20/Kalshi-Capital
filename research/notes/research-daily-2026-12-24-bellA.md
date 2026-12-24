@@ -1,0 +1,3 @@
+
+## Head of Research 2026-12-24 (research_daily, bell A)
+- Bandit updated; directions overreact, barrier, storage. OVERREACT-840 rejected (819's late-zone fade failed replication on 12-22/12-23: 1 of 3 days). BARRIER-508 rejected (no ask below 0.97 on 5 certified already-hit monthly rungs; forward test F1 2027-01-02). STORAGE-314 open for P7: KXSPRLVLDATE Jul-1-2027 NO leg, GAO fill cap 0.440 Mb/d bounds a refill to 300 Mbbl, probe-size only (n_eff 1, ~200 lots); series not in config/fund.json, needs an Engineering request. Kill-condition check: no seated bot's idea kill condition fired on today's ledger read (P5-03 already paused by its Trader; P8-03 retired by code).
