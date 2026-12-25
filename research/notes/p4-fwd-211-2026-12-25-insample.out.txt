@@ -1,0 +1,47 @@
+SPREADMR-211 FROZEN FORWARD SCORER  mode=IN-SAMPLE verification (12-21..12-23, does NOT count toward the forward test)  (paper only; measurement; NOT an edge claim)
+frozen files md5: research/notes/spreadmr-211-listing-convergence.py 4d39f235ba105eb5e23f070208a324e0 | research/notes/spreadmr-211-rule-replay.py 66dde645250b9881af0c8bc6f29866b6
+rule constants: lead>=12h  |gap|>=0.30c  C=25  taker fee ceil(0.07*C*p*(1-p)) on the lot
+ledger: 263 frames, first 2026-12-19T23:36:20Z, last 2026-12-25T13:39:23Z;  settle_values.json holds 318 events
+fee check: frozen fee(0.50) = 0.0176 $/contract (lot of 25 = $0.44)
+
+== PRE-PRINT DECISIONS (each uses only the decision frame and prints dated before the event date) ==
+diesel KXDIESELD-26DEC21 NO QUALIFYING FRAME (coverage miss, counts as not fired): 8 frames with lead >= 12 h (2026-12-20T13:19:33Z..2026-12-20T16:53:37Z, lead 15.7..12.1 h), none with daily fit AND weekly fit; max rungs daily 2 weekly 0
+        per-frame (ts lead daily-rungs weekly-rungs weekly): 13:19 15.7h 0/0 ; 13:49 15.2h 1/0 ; 14:20 14.6h 1/0 ; 14:50 14.1h 0/0 ; 15:21 13.6h 2/0 ; 15:52 13.1h 1/0 ; 16:23 12.6h 1/0 ; 16:53 12.1h 1/0 
+gas    KXAAAGASD-26DEC21 NO QUALIFYING FRAME (coverage miss, counts as not fired): 8 frames with lead >= 12 h (2026-12-20T13:19:33Z..2026-12-20T16:53:37Z, lead 15.7..12.1 h), none with daily fit AND weekly fit; max rungs daily 3 weekly 0
+        per-frame (ts lead daily-rungs weekly-rungs weekly): 13:19 15.7h 3/0 ; 13:49 15.2h 3/0 ; 14:20 14.6h 3/0 ; 14:50 14.1h 2/0 ; 15:21 13.6h 2/0 ; 15:52 13.1h 2/0 ; 16:23 12.6h 1/0 ; 16:53 12.1h 1/0 
+diesel KXDIESELD-26DEC22 frame 2026-12-21T15:07:01Z lead 13.87h S0 502.25 cD 500.66 cW 490.59 (KXDIESELW-26DEC28) n=7 Wint 500.58 gap -0.08c -> NOT FIRED (|gap| < 0.30c); nearest-mid rung would be 5.0050 bid/ask 0.80/0.84 | S0 ledger-known at 2026-12-21T14:31:13Z (before the frame by 0.6 h; AAA publication time unverified)
+        diagnostic (not the rule): with S0 = d-2 print gap +3.19c (would fire; same side as the rule: NO)
+gas    KXAAAGASD-26DEC22 frame 2026-12-21T15:37:43Z lead 13.35h S0 334.25 cD 333.68 cW 333.05 (KXAAAGASW-26DEC28) n=7 Wint 334.08 gap +0.40c -> FIRED rung 3.3350 bid/ask 0.60/0.61 side YES price 0.61 touch size 50 | S0 ledger-known at 2026-12-21T14:20:28Z (before the frame by 1.3 h; AAA publication time unverified)
+        diagnostic (not the rule): with S0 = d-2 print gap +0.41c (would fire; same side as the rule: yes)
+diesel KXDIESELD-26DEC23 frame 2026-12-22T13:40:23Z lead 15.31h S0 501.75 cD 500.68 cW 492.81 (KXDIESELW-26DEC28) n=6 Wint 500.26 gap -0.42c -> FIRED rung 5.0050 bid/ask 0.54/0.73 side NO price 0.46 touch size 25 | S0 ledger-known at 2026-12-22T14:05:28Z (AFTER the frame by 0.4 h; AAA publication time unverified)
+        diagnostic (not the rule): with S0 = d-2 print gap +0.22c (would not fire; same side as the rule: NO)
+gas    KXAAAGASD-26DEC23 frame 2026-12-22T13:40:23Z lead 15.31h S0 335.25 cD 336.27 cW 337.34 (KXAAAGASW-26DEC28) n=6 Wint 335.60 gap -0.67c -> FIRED rung 3.3650 bid/ask 0.38/0.42 side NO price 0.62 touch size 1020 | S0 ledger-known at 2026-12-22T14:20:33Z (AFTER the frame by 0.7 h; AAA publication time unverified)
+        diagnostic (not the rule): with S0 = d-2 print gap -1.58c (would fire; same side as the rule: yes)
+
+== OUTCOMES (settled events only; net = cents per contract after the frozen fee, at the touch) ==
+gas    KXAAAGASD-26DEC22 print v=3.3506 (settled 2026-12-22T14:20:33Z) rung 3.3350 outcome(print>k)=1 side YES px 0.61 -> net +37.3c | placebo(S0-cD) side YES net +37.3c
+diesel KXDIESELD-26DEC23 print v=5.0046 (settled 2026-12-23T14:05:38Z) rung 5.0050 outcome(print>k)=0 side NO px 0.46 -> net +52.2c | placebo(S0-cD) side YES net -74.4c
+gas    KXAAAGASD-26DEC23 print v=3.3592 (settled 2026-12-23T14:20:38Z) rung 3.3650 outcome(print>k)=0 side NO px 0.62 -> net +36.3c | placebo(S0-cD) side NO net +36.3c
+diesel KXDIESELD-26DEC22 not fired (gap -0.08c): print 5.0186
+diesel KXDIESELD-26DEC21 no decision frame, nothing to score: event print v=5.0203 (settled 2026-12-21T14:31:13Z) | S0 print dated 2026-12-20 in ledger (v=5.0557)
+gas    KXAAAGASD-26DEC21 no decision frame, nothing to score: event print v=3.3403 (settled 2026-12-21T14:20:28Z) | S0 print dated 2026-12-20 in ledger (v=3.3424)
+
+== RUNNING LEDGER vs the pre-declared kill condition (IN-SAMPLE, not forward) ==
+events seen 6 | decision frame found 4 (fired 3, not fired 1, pending S0 0) | no qualifying frame / not yet 2
+LEDGER fired trades 3 (settled 3, pending 0) | rung-side hits 3/3 | mean net +42.0c/contract | placebo hits 2/3 (mean -0.3c) | rule minus placebo hits +1 | print-vs-cD sign hits 3/3 | day-clusters 2
+kill condition: evaluate at the 20th fired trade or 2027-01-31; KILL if hits <= 12/20, or mean net < +3c, or rule - placebo < 2 hits; closed for coverage if < 12 fired by 2027-01-31. n = 3 of 20: NO VERDICT, and n < 20 proves nothing.
+
+== REPRODUCTION of spreadmr-211-rule-replay.py ==
+  diesel  DEC22  frozen: {'nofire': True, 'gap': -0.08} | this scorer: {'nofire': True, 'gap': -0.08} | MATCH
+  diesel  DEC23  frozen: {'size': 25, 'lead': 15.3, 'gap': -0.42, 'rung': 5.005, 'side': 'NO', 'px': 0.46, 'out': 0, 'net': 52.2} | this scorer: {'size': 25, 'lead': 15.3, 'gap': -0.42, 'rung': 5.005, 'side': 'NO', 'px': 0.46, 'out': 0, 'net': 52.2} | MATCH
+  gas     DEC22  frozen: {'size': 50, 'lead': 13.4, 'gap': 0.4, 'rung': 3.335, 'side': 'YES', 'px': 0.61, 'out': 1, 'net': 37.3} | this scorer: {'size': 50, 'lead': 13.4, 'gap': 0.4, 'rung': 3.335, 'side': 'YES', 'px': 0.61, 'out': 1, 'net': 37.3} | MATCH
+  gas     DEC23  frozen: {'size': 1020, 'lead': 15.3, 'gap': -0.67, 'rung': 3.365, 'side': 'NO', 'px': 0.62, 'out': 0, 'net': 36.3} | this scorer: {'size': 1020, 'lead': 15.3, 'gap': -0.67, 'rung': 3.365, 'side': 'NO', 'px': 0.62, 'out': 0, 'net': 36.3} | MATCH
+  frozen replay trades 3 | this scorer fired 3 | verdict: REPRODUCED (same events, sides, rungs, prices, sizes and net)
+  weekly term-structure sign (the rule)    hits 3/3
+  last-print sign (S0 - cD)                hits 2/3
+  frozen placebo lines for comparison:
+   | trades 3 mean net c/contract 42.0
+   | PLACEBO / controls on the same three trades (same rung, same fee, price at the touch):
+   |   weekly term-structure sign (the rule)    hits 3/3  mean net +42.0 c/contract
+   |   last-print sign (S0 - cD)                hits 2/3  mean net -0.3 c/contract
+   |   opposite of the rule                     hits 0/3  mean net -53.3 c/contract

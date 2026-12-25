@@ -1,0 +1,58 @@
+P4 forward scorer, OVERREACT-838. Paper only; read-only; no edge claimed; n is tiny.
+Frames via engine.panel.frames; latest frame ts in ledger = 1798205963 (2026-12-25T13:39Z)
+
+=== A. IN-SAMPLE REPRODUCTION of research/notes/p8-838-early-lead-width.out.txt (events dated <= 2026-12-23, prints = p4 csv bracket mid, as in p8) ===
+  compared 33 saved lines of p8 section 1 (V0, V1, V2: per-event, per-date, date-level mean+bootstrap, leave-one-out): 0 mismatching
+  V0 per-event z^2 at 12-20 h:
+    gas    2026-12-21  z^2 = 1.3474  (z +1.129, centre 333.91, sd 0.30c, print 334.250, frames 3)
+    gas    2026-12-22  z^2 = 11.1485  (z +3.323, centre 333.23, sd 0.61c, print 335.250, frames 5)
+    diesel 2026-12-22  z^2 = 9.1262  (z +2.958, centre 500.66, sd 0.37c, print 501.750, frames 2)
+    gas    2026-12-23  z^2 = 0.6636  (z -0.685, centre 336.27, sd 0.75c, print 335.750, frames 7)
+    diesel 2026-12-23  z^2 = 0.1038  (z -0.613, centre 500.68, sd 0.70c, print 500.250, frames 5)
+  pooled per-event mean z^2 = 4.4779 over 5 events (idea file: 4.48)  | per-date: 2026-12-21 1.3474, 2026-12-22 10.1374, 2026-12-23 0.3837 (idea file: 1.3, 10.1, 0.4) | date-level mean 3.9562
+  headline match (2-dec for pooled, 1-dec truncated/rounded for per-date as quoted): pooled OK ; per-date OK
+  in-sample K2 sizes at the decision frame (min of NO@K1 bid-side size, YES@K2 ask size), p8 section 3 logic:
+    gas    2026-12-21 lead 15.7h K1 3.335 K2 3.340 legs 1065.0 / 3.0 -> min 3.0 <25
+    gas    2026-12-22 lead 15.4h K1 3.330 K2 3.335 legs 3.0 / 1034.0 -> min 3.0 <25
+    diesel 2026-12-22 lead 13.9h K1 5.005 K2 5.010 legs 4090.1 / 10.0 -> min 10.0 <25
+    gas    2026-12-23 lead 15.3h K1 3.360 K2 3.365 legs 0.5 / 1011.0 -> min 0.5 <25
+    diesel 2026-12-23 lead 15.3h K1 5.005 K2 5.010 legs 25.0 / 1000.0 -> min 25.0 >=25
+  sensitivity (NOT the reproduction): in-sample V0/V1 z^2 with the settle_values print v instead of the csv bracket mid (v must lie in (lo, hi]):
+    gas    2026-12-21 v=3.3403 bracket (3.340, 3.345] inside | V0 z^2 0.22 (csv mid: 1.35) | V1 z^2 0.15
+    gas    2026-12-22 v=3.3506 bracket (3.350, 3.355] inside | V0 z^2 8.72 (csv mid: 11.15) | V1 z^2 9.06
+    diesel 2026-12-22 v=5.0186 bracket (5.015, 5.020] inside | V0 z^2 11.06 (csv mid: 9.13) | V1 z^2 10.61
+    gas    2026-12-23 v=3.3592 bracket (3.355, 3.360] inside | V0 z^2 0.32 (csv mid: 0.66) | V1 z^2 0.21
+    diesel 2026-12-23 v=5.0046 bracket (5.000, 5.005] inside | V0 z^2 0.35 (csv mid: 0.10) | V1 z^2 0.10
+
+=== B. FORWARD EVENTS (dated >= 2026-12-25). Fit uses only frames at or before the decision frame; the print is read AFTER the fit ===
+  decision frame (V1 / K1 text) = first frame with a fit that is >= 12 h before the close; "first frame in 12-20 h" is printed too, they can differ
+  gas    2026-12-25: 8 frames in 12-20 h (latest frame lead 0.47h), rungs passing the fit rule per bucket frame [2, 2, 2, 2, 1, 1, 0, 2] (need >= 3, plus a rung each side of the centre) -> EXCLUDED (bucket closed; p8 rule: not scored, not replaced)
+  diesel 2026-12-25 PRE-PRINT fit at frame 12-24T13:41Z (lead 15.29h, 3 rungs): centre 497.40c (= $4.9740) width sd 0.69c | decision frame has bracket K1 4.970 / K2 4.975, leg sizes NO@K1 2.0, YES@K2 30.0 -> min 2.0 (K2 fail <25) | ask cost 0.910 fee 0.033 mid-implied P(outside) 0.820 [first frame in the bucket (lead 15.80h) did NOT fit: 2 rung(s) pass the fit rule; decision frame is the first FITTED one]
+         bucket frames fitted so far: 3 of 8; frames used by the fit: this one frame only (rungs of one snapshot); frames after the decision frame never enter it
+         PENDING: K:KXDIESELD-26DEC25 not in data/meta/settle_values.json (not guessed)
+  gas    2026-12-26: 2 frames in 12-20 h (latest frame lead 15.33h), rungs passing the fit rule per bucket frame [1, 0] (need >= 3, plus a rung each side of the centre) -> NOT YET FITTED (12-20 h bucket still open; a later bucket frame may fit, then it is scored)
+  diesel 2026-12-26: 1 frames in 12-20 h (latest frame lead 15.33h), rungs passing the fit rule per bucket frame [1] (need >= 3, plus a rung each side of the centre) -> NOT YET FITTED (12-20 h bucket still open; a later bucket frame may fit, then it is scored)
+
+=== B2. INFORMATION ONLY, NOT IN THE FORWARD LEDGER: D-24 (listed 12-23 13:00Z, before the freeze; p8 recorded its pre-print fit while the print was unknown) ===
+  gas    2026-12-24 decision-frame fit lead 12.7h centre 335.63 sd 0.43c (4 rungs) | v=3.3541 z=-0.51 V1 z^2=0.26 V0 z^2=0.24 (2 frames) | p8 .out recorded pre-print: gas 2026-12-24 decision frame lead 12.7h centre 335.63c sd 0.43c (4 rungs) 
+  diesel 2026-12-24 decision-frame fit lead 14.3h centre 498.64 sd 0.47c (3 rungs) | v=4.9881 z=+0.36 V1 z^2=0.13 V0 z^2=0.13 (1 frames) | p8 .out recorded pre-print: diesel 2026-12-24 decision frame lead 14.3h centre 498.64c sd 0.47c (3 rungs) 
+
+=== C. RUNNING FORWARD LEDGER vs K1 / K2 (one date = gas + diesel cluster; holiday-week dates 12-25..12-28 reported separately, never pooled) ===
+  forward events without a decision frame: gas 2026-12-25 excluded, gas 2026-12-26 open, diesel 2026-12-26 open
+  [K1 main sample: non-holiday forward dates] forward dates with a decision frame: 0 (-); fully scored 0; pending (>=1 twin without a print): -
+    V0 per date z^2: -
+    V0 date-level mean z^2: no scored date yet
+    V1 per date z^2: -
+    V2 per date z^2: -
+    K2 (both ask legs >= 25 at the decision frame), scored dates: on at least one twin 0 of 0, on every twin 0 of 0; per event (min leg): {}
+    K2 informational over ALL forward dates with a decision frame (incl. pending, frame-only): any twin 0 of 0, every twin 0 of 0; per event (min leg): {}
+  [holiday-week forward dates 12-25..12-28, separate] forward dates with a decision frame: 1 (2026-12-25); fully scored 0; pending (>=1 twin without a print): 2026-12-25
+    V0 per date z^2: -
+    V0 date-level mean z^2: no scored date yet
+    V1 per date z^2: -
+    V2 per date z^2: -
+    K2 (both ask legs >= 25 at the decision frame), scored dates: on at least one twin 0 of 0, on every twin 0 of 0; per event (min leg): {}
+    K2 informational over ALL forward dates with a decision frame (incl. pending, frame-only): any twin 0 of 1, every twin 0 of 1; per event (min leg): {'die25': 2.0}
+  K1 status: NOT armed (armed at 2027-01-20 or the 15th scored date). Forward non-holiday scored dates: 0 of 15 (the idea file does not say whether the 3 in-sample dates count toward 15; if they do the clock is 3 of 15). No kill/support call is made.
+  K1 thresholds for reference: KILL if mean z^2 < 1.3 or 90% lower bound < 1.0; SUPPORTED if mean >= 2.0 and lower bound >= 1.3. K2: kill if fewer than half of scored dates have both legs >= 25.
+  Claim: none. A date-level mean of < 3 dates carries no interval; one turn day moves it by several units (in-sample, one date carried 10.1).
