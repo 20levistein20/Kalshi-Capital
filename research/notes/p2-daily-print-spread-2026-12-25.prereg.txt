@@ -1,0 +1,18 @@
+PRE-REGISTRATION (P2 quant, bell D, written 2026-12-25 ~21:35Z, before any number below was computed)
+Question: the engine filed Kalshi's own history on 12-25 (panel.prints): the daily settlement prints of the KXWTI and KXBRENTD ladders
+since 2026-08-24 (about 86 WTI and 68 Brent days; the 12-20..12-25 P2 notes used only 30 days of hourly perp candles from 11-24).
+Is Brent-WTI daily-print mean reversion (or the monthly roll step in it) large enough to clear the perp wall, on 2.8x the calendar?
+Data: `from engine import panel; panel.prints(data)`; series KXWTI (WTI front) and KXBRENTD; pair prints by the event date in the id
+(e.g. K:KXWTI-26DEC2418 and K:KXBRENTD-26DEC2417 are the same date, 12-24). Keep dates present in both. src 'history' and engine prints both used.
+Spread s_t = 1e4*ln(Brent_t/WTI_t) (bp of per-leg notional). Also report the level in USD. The two prints are stamped 3-4 h apart (WTI 14:30 ET,
+Brent 17:00 or 16:00 ET): a stated noise source, not removed.
+Signal at day t (uses prints <= t only): dev_t = s_t - mean(s_{t-20..t-1}), needs >= 15 prior days; z_t = dev_t / sd(s_{t-20..t-1}).
+Outcome f_t(h) = s_{t+h} - s_t, h in {1,3,5} paired-days ahead (skip nothing: use the next h available paired dates; drop if the gap > 5 calendar days).
+Capture c_t(h) = -sign(dev_t) * f_t(h) on days with |z_t| >= k, k in {1, 1.5, 2}. Report n, mean c, SE clustered by ISO week, n week clusters,
+mean c in each calendar half, slope of f on dev. All 9 cells reported; no cell picked after looking.
+Also: (a) AR(1) of s on its lag (levels), half-life = -ln2/ln(phi) in days; (b) roll test: mean |ds| on the last 3 paired trading days of each month and the first 2
+of the next month versus all other days (Brent futures expire at month end), with the mean signed ds on the roll days.
+Wall (bp of per-leg notional, round trip, 2 legs): taker 2*2*12 = 48 + spreads; maker both ways 2*2*5 = 20 (but P2-maker-wall note: maker markout is negative).
+Decision rule: BUILD a bot only if cell k=2, h=3 has mean c - 1.28*SE >= 30 bp AND >= 8 week clusters AND both calendar halves positive. Otherwise a measured null:
+no bot. The roll test is descriptive; it justifies a probe only if the signed roll-day ds has the same sign in at least 4 of the 4 months and mean |ds| there is >= 3x the
+other days.
