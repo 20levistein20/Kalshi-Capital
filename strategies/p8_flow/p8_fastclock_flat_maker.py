@@ -23,10 +23,10 @@ class FastClockFlatMaker(Strategy):
                    "KXSILVERD": "KXSILVERPERP", "KXCOPPERD": "KXCOPPERPERP", "KXNATGASD": "KXHHGASFUTURE"},
         "lots": 10,               # per side per rung
         "rungs": 2,               # per ladder, nearest 50c (engine caps: 30 resting orders, 25 orders per tick)
-        "min_spread_ticks": 3,
+        "min_spread_ticks": 4,       # the pre-registered test cell (MAKER-811 table: >= 4 ticks, > 12 h); the 3-tick cell is the worse one
         "p_lo": 0.05, "p_hi": 0.95,
         "min_hours": 12.0,        # to the rung's close
-        "ladder_cap": 100.0,      # contracts, YES plus NO held, per series
+        "ladder_cap": 50.0,       # contracts, |YES| + |NO| held, per series (PM seat terms), counted over every open position
         "flat_rows": 5,           # 2-minute tape rows: a 10-minute perp move
         "flat_q": 0.667,          # flat if the latest 10-minute |move| is under this quantile of the 24 h tape
         "min_tape": 120,          # rows required to trust the quantile
@@ -36,7 +36,7 @@ class FastClockFlatMaker(Strategy):
         "flat_hold": 5,           # consecutive flat 2-minute rows required before quoting an open perp
         "reopen_utc": 23.0,
     }
-    BANDS = {"lots": [0, 10], "rungs": [1, 2], "ladder_cap": [0.0, 100.0], "flat_q": [0.5, 0.667]}
+    BANDS = {"lots": [0, 10], "rungs": [1, 2], "ladder_cap": [0.0, 50.0], "flat_q": [0.5, 0.667], "min_spread_ticks": [4, 6]}
 
     # EVOLVE-BLOCK-START
     def perp_state(self, ctx, perp):
@@ -55,6 +55,17 @@ class FastClockFlatMaker(Strategy):
         thr = mv[min(len(mv) - 1, int(float(p.flat_q) * len(mv)))]
         last = abs(math.log(h[-1] / h[-n - 1]))
         return "flat" if last < max(thr, 1e-9) else "moving"
+
+    @staticmethod
+    def held(ctx, ser):
+        """Contracts held in series `ser` (exact series, YES plus NO), over every open position the account carries: a rung
+        that has left ctx.markets (closed, awaiting its result) still counts against the cap."""
+        n = 0.0
+        for tok, pos in ctx.positions.items():
+            parts = tok.split(":")
+            if len(parts) >= 3 and parts[1].split("-")[0] == ser:
+                n += abs(float(pos.q or 0.0))
+        return n
 
     def near_reopen(self, ctx):
         """True inside the reopen_h hours before a 23:00Z reopen (the daily break and every weekend or holiday freeze end then)."""
@@ -87,7 +98,7 @@ class FastClockFlatMaker(Strategy):
                 continue
             ms = [m for m in ctx.markets if m.series == ser and m.yb is not None and m.ya is not None
                   and m.nb is not None and m.close and (m.close - ctx.now) > float(p.min_hours) * 3600.0]
-            held = sum(ctx.pos(m.token("Y")) + ctx.pos(m.token("N")) for m in ctx.markets if m.series == ser)
+            held = self.held(ctx, ser)
             room = float(p.ladder_cap) - held          # wanted quotes replace resting ones, so only inventory plus this tick's wants count
             events = {}
             for m in ms:
@@ -120,7 +131,7 @@ class FastClockFlatMaker(Strategy):
             o = cur.get(tok)
             if o is not None and abs(float(o.limit) - px) <= 1e-9:
                 continue                                # keep the queue position
-            ctx.buy(tok, qty, fair=f, limit=px, post_only=True, ttl=1, tag="flat maker")
+            ctx.buy(tok, qty, fair=f, limit=px, post_only=True, ttl=2, tag="flat maker")
         if watch:
             ctx.watch(*watch[:20])
         ctx.log("perp " + ",".join(f"{k[2:5]}:{v[:2]}" for k, v in stats.items()) + f" q{len(want)}")
