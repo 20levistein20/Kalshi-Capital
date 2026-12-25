@@ -37,6 +37,12 @@ connector's PUBLIC read tools only: `search_markets`, `get_market`, `get_market_
 `get_fills`, `get_orders`, `get_settlements`, price-alert tools, or any perps balance/positions/fills/orders/
 risk tool.
 
+**History never expires now.** Raw frames in `data/snaps` are kept 14 days; every finished day is also filed for good,
+lossless, in `data/meta/panel/quotes/` with every result in `data/meta/panel/outcomes/`. Do not glob `data/snaps` or read
+`settled.json` for a study: `from engine import panel`, then `panel.frames(data, start=, end=)` yields every frame ever
+recorded (same dicts) and `panel.outcomes(data)` every result ever seen. `scripts/calibration.py` and `backtest.py
+--mode snaps --days N` already do, so a sample that says "n = 3 closes" today grows every day instead of rolling off.
+
 **Subagents.** Spawn with the Agent tool and `model: "sonnet"`, up to the number the dispatcher printed for
 this shift, in parallel when their work is independent (that is what the cap is for: use it). Give each a
 complete brief (what to read, what to produce, the rules above). Never put a time limit or a shortcut in a

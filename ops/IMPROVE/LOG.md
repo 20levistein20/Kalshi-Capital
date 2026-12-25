@@ -5,35 +5,39 @@ ledger, desks, bots, research, schedules' output — picks the ONE improvement w
 contribution to net paper P&L or to the speed of finding real edges, writes a detailed prompt to
 `ops/IMPROVE/prompts/<UTC>-<slug>.md`, carries it out with tests, and records it here with a ranked backlog.
 
-## Backlog (ranked; updated 2026-12-25 07:05Z)
-1. **Use the outcomes.** Verified live (see the run below): `settled.json` 78 -> 1,253, 0 errors. Next: (a) a
-   pre-registered forward test of the one lead the first full scan gave (favourites: YES at a 90-100c mid inside 24 h
-   of the close lost 1 time in 465 observations over about 40 events; it is a short-volatility payoff measured in one
-   quiet holiday week, so a test with a frozen rule and a stated loss it must survive, never a seat); (b) check the
-   stamp `settle_time` uses against a market whose result time is known; (c) `scripts/basis.py`: settlement print (`settle_values.json`) minus the perp `ref` at the
-   close, per underlying and day, with the ladder centre next to it: the "level offset" that sank P1-02, P6-03, P7-01
-   and P8-02, measured instead of bracketed. Expose the print to bots (`ctx.settle_values`) once quants ask.
-2. **Markouts and stated-vs-delivered attribution per bot**: price 30/120 min after each fill and the settled side, entry
-   gap / model drift / exit gap (the CRO's split, LESSONS Batch 8) in `status.py` and the weekly report. Stated edge at
-   fill over all fills is $2,499; realised is $253 (P3-01 +$1,185 stated, -$175; P6-01 +$412, -$316). The CRO does this
-   by hand with subagents for every post-mortem.
-3. **A permanent calibration panel**: `settled.json` is pruned at 30 days and frames at 7, so the scanner sees a
-   one-week overlap (about 60 events). Persist one row per market and horizon bucket (engine side, `data/meta/panel/`)
-   so the sample reaches the hundreds of events a real answer needs (P6 note: 286 to 795 clusters for 80% power).
-4. **The gate proves plumbing only** ("sim proves plumbing only; no real-data evidence yet" was P7-01's seat line; 52 SHIP
-   gates, 9 retirements in one night). Make `admit.py`/the PM seat check require real-data evidence: a snaps backtest
-   with settled fills, or a calibration cell that is not `no edge`, and the vol-not-under-the-ladder check (Batch 9 rule).
-5. **A shared ladder fit in the SDK** (`ladder_fit(event)`: leave-one-out centre and vol from the other rungs): the CRO's
-   rules now require it, no active bot has one, and four desks each wrote their own.
-6. **Perp maker quotes** (`ENG-perp-maker`) and the funding rule (`ENG-perp-funding-rule`, needs the primary article).
-7. **Capital at work**: 5 live bots after the retirements. Measure seats and allocation again in 48 h; if the desks stay
-   empty, the lever is item 4 plus a seat protocol in the PM prompt, not the locked sizes.
-8. **Recorder full coverage**: about 40 rungs a frame still shut out (`P8-recorder-ladder-slots`); parallel print fetch
-   first, then `reserve_max` 175. Hourly metal frames near the close (`P6-metals-recorder` item 3).
-9. **Commodity feeds**: `ext` still carries only the v1 NWS feeds; keyless EIA weekly petroleum and gas storage once
-   terms are verified (DATA_SOURCES.md).
-10. Dispatcher re-measure at 48 h (so far: 31 finished sessions in 5.3 h, every desk 2 to 4 quant shifts, 8 PM shifts,
-    5 post-mortems, 2 engineering shifts; no duplicate). Tune `MIN_GAP_H` and the defer caps from data only.
+## Backlog (ranked; updated 2026-12-25 13:00Z)
+1. **History from Kalshi itself (the 10x lever).** The panel only stops the loss; the sample still grows one day a day.
+   The public API lists settled markets (`GET /markets?series_ticker=&status=settled&min_close_ts=`) with `result` and
+   `expiration_value`, and hourly bid/ask candles per market (`GET /series/{s}/markets/{t}/candlesticks`); P4 measured
+   about 55 days of rungs still answering. An engine-side backfiller (budgeted calls a tick, public reads only) could
+   file about 8 weeks of daily WTI, Brent, gas, gold, silver and copper ladders into the same panel format (a day
+   file with `"src":"candles"`, hourly frames) plus a daily settlement-print series per underlying. The shell cannot
+   reach Kalshi, so do it in two steps: first a one-off probe on the engine that records the status, the keys and a
+   cut sample of each response in `data/meta/panel/api_probe.json` (also `/historical/cutoff`: older data may live
+   under `/historical/*`), then the backfiller written against the recorded shapes. Candle quotes are hourly closes,
+   so mark those observations as such in the scanner.
+2. **Use the outcomes** (unchanged): `scripts/basis.py` (settlement print minus the perp `ref` at the close, per
+   underlying and day, ladder centre beside it); check the `settle_time` stamp against a market whose result time is
+   known; `ctx.settle_values` for bots once quants ask. The favourites lead was re-tested by P8's PM (day-block
+   recluster, no edge); it stays a forward test on the growing panel, never a seat.
+3. **Markouts and stated-vs-delivered attribution per bot** in `status.py` and the weekly report (stated edge $2,499
+   against realised $253 over all fills; the CRO does the split by hand for every post-mortem).
+4. **The gate proves plumbing only.** Make `admit.py`/the PM seat check require real-data evidence (a snaps backtest
+   with settled fills over the panel, or a calibration cell that is not `no edge`) and the vol-not-under-the-ladder
+   check (Batch 9 rule).
+5. **A shared ladder fit in the SDK** (`ladder_fit(event)`: leave-one-out centre and vol): required by the CRO's
+   rules, written four times by four desks, used by no active bot.
+6. **Panel follow-ups**: episodes and the recorder's trade prints are still pruned with their own rules (check
+   `engine/recorder.py`); `scripts/status.py` could print `panel.coverage`; a `--from/--to` window for
+   `backtest.py --mode snaps` so walk-forward splits on the panel are one flag.
+7. **Perp funding rule** (`ENG-perp-funding-rule`, sources now in docs/PERPS_SPEC.md; apply at a week boundary).
+8. **Capital at work**: 5 live bots, no new entry since 12-24. Measure seats again once the perps reopen (12-27 23:00Z);
+   if desks stay empty the lever is items 1 and 4, not the locked sizes.
+9. **Recorder full coverage** (`P8-recorder-ladder-slots`: raise on the first `scripts/recorder_gate.py` PASS) and
+   **commodity feeds** (`ext` still carries only the v1 NWS feeds; keyless EIA weekly petroleum and gas storage).
+10. Dispatcher re-measure at 48 h (last 6 h: 12 trader, 10 quant, 10 PM, 3 engineering, 1 research shifts, every one
+    finished, no duplicate). P7's notes repeat one stale line 5 times ("Same stale rework claim"): cap repeats in the
+    trader prompt if it continues.
 
 For the owner (not changeable by this loop):
 - **31 of 144 bell slots in the last 24 h ran nothing** (usage or outage; 45 to 50 on earlier days). Code cannot fix it.
@@ -47,6 +51,33 @@ For the owner (not changeable by this loop):
   That is a locked value: the case is in LESSONS.md, the decision is yours.
 
 ## Runs
+- **2026-12-25 13:00Z — the permanent panel: quotes and outcomes that never roll off** (Fable). Prompt:
+  `ops/IMPROVE/prompts/20261225T1249Z-permanent-panel.md`. Commit: "Engineering: the permanent panel".
+  - Audit scores (1-10): engine correctness 8 · data coverage 5 · realism of fills/fees/funding 6 · live models 2 ·
+    research velocity 5 · honesty of measurement 9 · competitiveness of the desks 4 · on track to a real edge 3.
+  - Since the last run (5.9 h): engine clean (tick 261, 0 errors, outcomes queue caught up: 2,240 results, 97%
+    coverage). 36 sessions, all finished. Engineering shipped the perp tape archive, hourly-metal close frames and the
+    recorder gate. Desks measured and seated nothing: P8 killed its favourite-taker and print-basis leads, P4 and P5
+    ran read-only studies on the new outcomes, P6 measured ladder bias. No fill since 12-25 02:16Z, a retirement flatten (perps shut until
+    12-27 23:00Z). AUM $1,000,240. Nothing is broken; nothing is proven; nearly every note ends "unproven, n = 3".
+  - Why this one: the sample could not grow. Raw frames were deleted after 7 days and results after 30, so the first
+    whole day (12-20) would have gone at 12-28 00:00Z and the calibration scan (2,916 observations, 320 events) would
+    have stayed one week wide for ever, far under the hundreds of events its own Bonferroni bar and P6's power note
+    need. Fixing that had a deadline; every other backlog item reads this data.
+  - Changed: `engine/panel.py` (new, no network). Each finished UTC day of frames is filed, lossless, as run-length
+    lines in `data/meta/panel/quotes/<day>.jsonl.gz` and read back before it counts; results go to
+    `data/meta/panel/outcomes/<month>.jsonl` once a day. The runner files the day on live slow ticks and prunes raw
+    frames only when the day file exists (`stats.panel` in health.json; a fault holds the prune, it never loses
+    data). `panel.frames()` and `panel.outcomes()` read raw and panel as one history; `scripts/calibration.py` and
+    `backtest.py --mode snaps` use them. Raw retention 7 -> 14 days. roles/_COMMON.md tells every agent. 13 new
+    tests (283 pass); validate --strict and drill green.
+  - Checked on a copy of the real ledger: six days built in 2.0 s, every one decodes to the frames read; 1.4-1.9 MB
+    a day raw becomes 0.18-0.33 MB (about 110 MB a year). With four raw days deleted and `settled.json` emptied the
+    scanner returns the identical 2,916 observations (142 of 261 frames from the panel) and the backtester the same
+    261 frames with 2,240 results. A tick with nothing to file costs about 1 ms.
+  - Not checked from here: the first live run (the engine loads new code at its next loop start). The next run
+    should read `stats.panel` in `data/health.json`: `built` six days on the first slow tick, then `missing` 0 and no
+    `prune_held`.
 - **2026-12-25 07:05Z — outcomes for every recorded market, the settlement print, a calibration scanner** (Fable).
   Prompt: `ops/IMPROVE/prompts/20261225T0650Z-outcomes-for-every-recorded-market.md`. Commits: `f0c2a3ea` and the
   follow-up "Engineering: outcomes of markets that resolve before their close".

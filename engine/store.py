@@ -17,6 +17,7 @@ DATA layout
   snaps/<YYYY-MM-DD>/<HHMM>.json.gz normalised market snapshot (history for ctx.hist)
   episodes/<YYYY-MM-DD>/...         recorder output in the episode format (docs/EPISODES.md)
   meta/settled.json                 results of the last 30 days, every market the engine has seen {id: [payout, settle_ts]}
+  meta/panel/                       the permanent panel (engine/panel.py): quotes/<day>.jsonl.gz, outcomes/<month>.jsonl; never pruned
   meta/settle_values.json           the settlement print per event {event: {v, ts, close, series, n}} (engine/outcomes.py)
   meta/outcomes_pending.json        closed markets still waiting for a result {ids: {id: [close, last_try, tries]}}
   meta/rules.json                   resolution-rule excerpts for markets in the universe

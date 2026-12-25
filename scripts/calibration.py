@@ -3,7 +3,9 @@
 
   python3 scripts/calibration.py [--min-events 10] [--series KXWTI] [--data DIR] [--out DIR] [--no-write]
 
-Joins the recorded quote frames (data/snaps/<day>/<HHMM>.json.gz) with data/meta/settled.json and reports, per
+Joins every recorded quote frame (data/snaps/<day>/<HHMM>.json.gz while the day is kept, the permanent panel
+data/meta/panel/quotes/<day>.jsonl.gz after that: engine/panel.py) with every known result (the panel's outcomes
+with data/meta/settled.json on top), so the sample grows for as long as the fund runs. It reports, per
 series x time-to-close bucket x price bucket, how the market's mid compared with what happened and what a taker
 would have earned holding to settlement, net of the entry fee (settlement is free). All money is in cents per
 contract.
@@ -13,14 +15,13 @@ bucket (the two-sided frame nearest the bucket's target), so repeated frames do 
 event: nested ladder rungs of one event are ONE bet.
 """
 import argparse
-import glob
-import gzip
 import json
 import math
 import pathlib
 import time
 
-from _common import DATA, ROOT, rj, wj
+from _common import DATA, ROOT, wj
+from engine import panel
 from engine.fees import kalshi_fee
 
 LOT = 100
@@ -131,23 +132,23 @@ def binary_outcomes(settled):
 def build_observations(data, series=None):
     """Read every frame once and return (observations, info)."""
     data = pathlib.Path(data)
-    settled = rj(data / "meta" / "settled.json", {}) or {}
+    settled = panel.outcomes(data)              # the permanent panel's results with settled.json on top
     outcomes, non_binary = binary_outcomes(settled)
     closes = {}                 # every recorded market's close, to say how much of the universe has an outcome
     best, seen, slots = {}, set(), set()      # best[(id, horizon)] = (distance to target, ts, market record)
     n_frames, n_bad, first, last = 0, 0, None, None
-    paths = sorted(glob.glob(str(data / "snaps" / "*" / "*.json.gz"))) if outcomes else []
-    for path in paths:
+    n_panel = 0
+    # raw frames while snaps/ still holds the day, the permanent panel (data/meta/panel/quotes) for older days
+    for frame, src in (panel.frames(data, with_source=True) if outcomes else ()):
         try:
-            with gzip.open(path, "rt", encoding="utf-8") as fh:
-                frame = json.load(fh)
             if not frame.get("ok"):
                 n_bad += 1
                 continue
             ts = float(frame["ts"])
-        except (OSError, EOFError, ValueError, KeyError, TypeError, AttributeError):
+        except (ValueError, KeyError, TypeError, AttributeError):
             n_bad += 1
             continue
+        n_panel += src == "panel"
         n_frames += 1
         first = ts if first is None else min(first, ts)
         last = ts if last is None else max(last, ts)
@@ -178,7 +179,8 @@ def build_observations(data, series=None):
     closed = {k for k, c in closes.items() if last is not None and c < last}
     info = {"closed_recorded_markets": len(closed),
             "outcome_coverage": (len(closed & set(outcomes)) / len(closed)) if closed else None,
-            "frames_read": n_frames, "first_ts": first, "last_ts": last, "settled_markets": len(outcomes),
+            "frames_read": n_frames, "frames_from_panel": n_panel, "first_ts": first, "last_ts": last,
+            "settled_markets": len(outcomes),
             "observed_markets": len({o["id"] for o in obs}),
             "dropped": {"one_sided_or_missing_quote": one_sided, "non_binary_outcomes": non_binary,
                         "markets_without_pre_close_frame": len(seen - {k[0] for k in slots}),
@@ -311,6 +313,7 @@ def markdown(res):
     totals = [c for c in cells if c["horizon"] == ALL]
     lines = ["# Calibration and hold-to-settlement edge scan", "",
              f"Generated {_day(meta['generated_ts'])}. Frames {meta['frames_read']} "
+             f"[{meta.get('frames_from_panel', 0)} from the permanent panel] "
              f"({_day(meta['first_ts'])} to {_day(meta['last_ts'])}). Settled markets {meta['settled_markets']} "
              f"({meta['observed_markets']} observed). Observations {meta['observations']}, events {meta['events']}.",
              "Dropped: " + ", ".join(f"{k} {v}" for k, v in d.items()) + ".",

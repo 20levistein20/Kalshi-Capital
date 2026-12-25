@@ -218,14 +218,10 @@ def derive_no_sizes(markets):
 
 def ledger_snaps(data, days):
     data = pathlib.Path(data)
-    paths = sorted((data / "snaps").glob("*/*.json.gz"))
+    from engine import panel
     out = []
-    settled = json.load(open(data / "meta" / "settled.json")) if (data / "meta" / "settled.json").exists() else {}
-    for p in paths:
-        try:
-            s = json.load(gzip.open(p, "rt"))
-        except (OSError, json.JSONDecodeError):
-            continue
+    settled = panel.outcomes(data)        # the permanent panel's results with settled.json on top
+    for s in panel.frames(data):          # raw snaps/ while they exist, the panel (meta/panel/quotes) for older days
         derive_no_sizes(s.get("markets"))
         out.append(s)
     if out:

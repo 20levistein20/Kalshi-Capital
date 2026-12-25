@@ -5,7 +5,7 @@
     "slow_minutes": 30,
     "fast_seconds": 120,
     "history_ticks": 48,
-    "snapshot_retention_days": 7,
+    "snapshot_retention_days": 14,
     "strategy_cpu_s": 2.0,
     "max_orders_per_tick": 25
   },
@@ -375,6 +375,7 @@
     ],
     "_funding_doc": "Funding every 8 h at 12:00 AM, 8:00 AM and 4:00 PM US Eastern (help.kalshi.com, news.kalshi.com/p/funding-rate); positive rate: longs pay shorts; clamped to +-2% per interval; |rate| < 0.01% is set to zero."
   },
+  "panel": {"enabled": true, "max_days_per_tick": 4, "_doc": "engine/panel.py: every finished UTC day of quote frames is filed, lossless, in data/meta/panel/quotes/<day>.jsonl.gz (about 0.3 MB a day, never pruned) and every result in data/meta/panel/outcomes/<month>.jsonl (appended once a day), so calibration scans and snaps backtests keep their whole history after snaps/ (snapshot_retention_days, 14) and settled.json (30 days) are pruned. A raw day is deleted only once its panel file exists and decodes back to the same frames (stats.panel in health.json: built, failed, missing, prune_held). No network."},
   "outcomes": {
     "enabled": true,
     "max_per_tick": 300,

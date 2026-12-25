@@ -28,6 +28,7 @@ from fund.perf import deflated, lifetime, pnl_series
 from fund.sizing import Gate
 
 from . import outcomes
+from . import panel
 from . import perps as PERP
 from . import perptape
 from .broker import Broker
@@ -558,7 +559,22 @@ def run_tick(root, data, now=None, snapshot=None, http=None, build_site=True, re
         comp["markets"] = [m for m in comp["markets"] if (m.get("vol24") or 0) > 0 or m["id"] in keep_ids]   # history: traded or ours
         sp = st.write_snapshot(comp)
         _FRAME_CACHE[str(sp)] = (now, {m["id"]: m for m in comp["markets"]})
-        st.prune_snapshots(now, cfg["tick"]["snapshot_retention_days"])
+        # the permanent panel (engine/panel.py): finished days of frames and new outcomes are filed for good
+        # before the retention rule may delete a raw day; a fault there keeps the raw frames, never loses them
+        keep_days, can_prune = cfg["tick"]["snapshot_retention_days"], True
+        if live_data:
+            try:
+                pn_stats = panel.step(cfg, st.data, settled, now)
+                if not pn_stats.get("off"):
+                    can_prune = panel.safe_to_prune(st.data, now, keep_days)
+            except Exception as e:
+                pn_stats, can_prune = {"err": f"{type(e).__name__}: {e}"[:160]}, False
+            if not can_prune:
+                pn_stats["prune_held"] = 1
+            if isinstance(snap.get("stats"), dict):
+                snap["stats"]["panel"] = pn_stats
+        if can_prune:
+            st.prune_snapshots(now, keep_days)
         rules = read_json(st.data / "meta" / "rules.json", {}) or {}
         new = dict(rules)
         new.update(snap.get("rules") or {})
