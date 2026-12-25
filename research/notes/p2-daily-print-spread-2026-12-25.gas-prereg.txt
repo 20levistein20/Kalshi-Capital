@@ -1,0 +1,10 @@
+PRE-REGISTRATION (gas/crude ratio, second pair; written 2026-12-25 before any spread, signal or outcome number was computed; only the list of available dates and raw prints was viewed)
+Design: identical to research/notes/p2-daily-print-spread-2026-12-25.prereg.txt with the Brent-WTI spread replaced by r_t = 1e4*ln( NATGASD_t / (WTI_t/5.8) ),
+5.8 MMBtu per barrel (EIA crude heat content), NATGASD print in USD/MMBtu, WTI print in USD/bbl (the KXWTI print, 14:30 ET stamp; NATGASD 17 ET stamp: a 2.5-3.5 h noise source, not removed).
+Pairs by the event date, keep dates in both. Signal dev_t = r_t - mean(r_{t-20..t-1}) (>=15 prior paired days), z_t = dev_t/sd of the same window (ddof=1). Outcome f_t(h)=r_{t+h}-r_t, h in {1,3,5} next paired
+dates, dropped if the calendar gap > 5 days. Capture c_t(h) = -sign(dev_t)*f_t(h) on |z_t|>=k, k in {1,1.5,2}. Nine cells, all reported. SE clustered by ISO week of the signal date
+(CR1: sqrt(G/(G-1) * sum_g (sum_{i in g}(c_i-mean))^2)/n). Halves: signal dates split at the calendar midpoint of the first and last signal dates.
+Wall: taker 12 bp a fill, two legs, round trip = 4 fills = 48 bp + spreads (HH perp spread assumed 100 bp, an assumption, not measured; WTI perp spread not measured here).
+DECISION RULE: BUILD only if cell k=2,h=3 has mean c - 1.28*SE >= 60 bp AND >= 8 week clusters AND mean c > 0 in both calendar halves. Otherwise NULL (no bot). The ladder-cell outcome is
+the verdict; the AR(1) half-life, roll-day test, level stats and anything else are descriptive/EXPLORATORY and cannot change the verdict. The 60 bp bar is the 48 bp taker wall plus ~12 bp
+margin; the 100 bp assumed HH spread is reported against it but does not move the bar. Noted before computing: the pairing will contain no Fridays (Friday gas prints appear to be weekly KXNATGASW), which I will report.
