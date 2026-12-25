@@ -1,0 +1,86 @@
+====================================================================================================
+(a) pipeline on the settled race K:KXWTIHIT-30DEC272359-73V81-YES
+====================================================================================================
+outcome: yes_payout 0.0, engine settle ts 1797868283.796846 (2026-12-21 15:51Z). Scheduled close 2027-12-31 04:59Z. Contract open 2026-12-14 19:00Z.
+anchor class by protocol: early (settled 374.5 days before the scheduled close)
+
+--- protocol anchor = engine settle ts 2026-12-21 15:51Z ---
+h      frame             stale  S       sigma   n_pts  P lo/c/hi (YES=73 first) price(sided)   seen   src       y    stratum  
+T-48   no row: no_frame (target 2026-12-19 15:51Z)
+T-24   2026-12-20 15:21Z 30     81.11   0.335   228    undefined (beyond)     0.010 (ask_only) SEEN   candle    0    early    
+T-6    2026-12-21 09:30Z 21     80.61   0.305   228    0.0504 / 0.0510 / 0.0516 0.040 (ask_only) SEEN   candle    0    early    
+        Brier model 0.00260 vs market 0.00160; bias model +0.0510 market +0.0400; YES edge 0.0077 NO edge -; vs 6c hurdle: no row clears
+T-1    2026-12-21 14:36Z 15     81.61   0.306   228    undefined (beyond)     0.040 (ask_only) SEEN   candle    0    early    
+
+--- sensitivity: anchor = connector close_time 2026-12-21T15:21:18Z (note p5-race-settlement) ---
+h      frame             stale  S       sigma   n_pts  P lo/c/hi (YES=73 first) price(sided)   seen   src       y    stratum  
+T-48   no row: no_frame (target 2026-12-19 15:21Z)
+T-24   2026-12-20 14:50Z 30     81.11   0.335   228    undefined (beyond)     0.010 (ask_only) SEEN   candle    0    early    
+T-6    2026-12-21 08:59Z 22     80.25   0.308   228    0.0953 / 0.0958 / 0.0963 0.040 (ask_only) SEEN   candle    0    early    
+        Brier model 0.00918 vs market 0.00160; bias model +0.0958 market +0.0400; YES edge 0.0526 NO edge -; vs 6c hurdle: no row clears
+T-1    2026-12-21 14:05Z 16     81.69   0.306   228    undefined (beyond)     0.040 (ask_only) SEEN   candle    0    early    
+
+All 77 recorded frames of the race (12-19 23:36Z .. 12-21 15:07Z): already-seen flag fires on 77; model defined on 12 (S inside both barriers), undefined 'beyond' on 65; best YES edge among defined frames (worst of bracket, after fee) = 0.0526 at 2026-12-21 08:59Z S 80.25 P_lo 0.0953 ya 0.04
+Perp WTI hourly candles since the contract open up to the settle: max high 81.95, min low 75.16 (source candle); barrier 81 / 73. First candle with high >= 81: 2026-12-17 15:00Z high 81.0
+
+====================================================================================================
+(b) formula vs Monte Carlo, exact one-minute monitoring, martingale GBM (driftless price)
+====================================================================================================
+case                                         formula   no-shift  MC        SE      z(form)  z(noshift)
+WTI-like, 5.6% away, 1 d                     0.00074   0.00078   0.00079   0.00003 -1.86    -0.35     OUTSIDE 1.5 SE
+WTI Jan 90 rung, 6.34 d (the live rung)      0.00159   0.00163   0.00168   0.00007 -1.17    -0.72     OK (<=1.5)
+gold 4.4% away, 3 d                          0.01244   0.01275   0.01221   0.00017 +1.30    +3.11     OK (<=1.5)
+silver 5.6% away, 2 d                        0.03256   0.03346   0.03311   0.00028 -1.95    +1.21     OUTSIDE 1.5 SE
+WTI 0.5% away, 6 h (shift matters most)      0.51974   0.53989   0.51893   0.00079 +1.03    +26.54    OK (<=1.5)
+WTI down-touch 75, 2 d                       0.00204   0.00212   0.00207   0.00007 -0.41    +0.64     OK (<=1.5)
+gold 1.6% away, 1 d (p about 0.2)            0.10134   0.10458   0.10086   0.00048 +1.01    +7.82     OK (<=1.5)
+
+Race (A first before T; the formula returns P(A first, before the deadline)):
+case                               formula   MC        SE      z        decided by T
+gold race 3500V3850, 2 d           0.00494   0.00472   0.00204 +0.11    0.005     OK (<=1.5)
+WTI race 73V81 at 80.4, 3 d        0.00053   0.00052   0.00204 +0.01    0.784     OK (<=1.5)
+silver race 40V45, 3 d             0.04769   0.04662   0.00204 +0.52    0.129     OK (<=1.5)
+silver race 40V45, 10 d (more decided) 0.28080   0.28103   0.00204 -0.11    0.611     OK (<=1.5)
+gold race 3500V3850, 8 d, vol 0.30 0.37805   0.38078   0.00204 -1.34    0.577     OK (<=1.5)
+
+Identity with the strategies' own code: max |p_touch_when - WhenTouch.p_touch| = 2.78e-17; max |p_race (shift off) - TouchRaceM1.race| = 0.00e+00
+
+====================================================================================================
+(c) venue settlement print vs the perp's hourly candle close nearest the print time
+====================================================================================================
+pairs kept: 89 (print minus perp, dollars; bp of the perp). Observation time = the event's close; candle END stamp nearest it, within 35 min, not frozen.
+
+und      series       n    mean $    sd $     min $     max $     | mean bp   sd bp     min bp    max bp    | interp mean/sd/min/max $ (n)
+WTI      ALL          24   +0.216    0.289    -0.440    +0.960    | +26.5     35.8      -54.2     +118.0    | +0.293 / 0.290 / -0.300 / +0.915 (20)
+WTI      KXWTI        19   +0.241    0.283    -0.270    +0.960    | +29.5     35.2      -34.5     +118.0    | +0.331 / 0.278 / -0.300 / +0.915 (16)
+WTI      KXWTIW       5    +0.122    0.322    -0.440    +0.370    | +15.1     39.7      -54.2     +45.9     | +0.141 / 0.330 / -0.290 / +0.435 (4)
+GOLD     ALL          23   -1.154    1.114    -3.900    +1.210    | -3.2      3.1       -10.9     +3.3      | -0.948 / 1.441 / -5.150 / +2.265 (23)
+GOLD     KXGOLDD      18   -1.138    1.101    -3.900    +1.210    | -3.1      3.1       -10.9     +3.3      | -1.109 / 1.309 / -5.150 / +1.210 (18)
+GOLD     KXGOLDW      5    -1.212    1.294    -2.500    +0.480    | -3.3      3.5       -6.8      +1.3      | -0.372 / 1.902 / -2.500 / +2.265 (5)
+SILVER   ALL          23   -0.014    0.022    -0.066    +0.034    | -3.2      5.2       -15.9     +7.8      | -0.009 / 0.030 / -0.098 / +0.080 (23)
+SILVER   KXSILVERD    18   -0.016    0.020    -0.066    +0.021    | -3.7      4.7       -15.9     +5.0      | -0.015 / 0.025 / -0.098 / +0.021 (18)
+SILVER   KXSILVERW    5    -0.006    0.031    -0.042    +0.034    | -1.4      7.1       -9.8      +7.8      | +0.013 / 0.041 / -0.024 / +0.080 (5)
+BRENT    ALL          19   -0.323    0.468    -0.900    +0.470    | -37.4     53.3      -107.2    +52.9     | -0.323 / 0.468 / -0.900 / +0.470 (19)
+BRENT    KXBRENTD     16   -0.308    0.439    -0.900    +0.470    | -35.6     50.1      -107.2    +52.9     | -0.308 / 0.439 / -0.900 / +0.470 (16)
+BRENT    KXBRENTW     3    -0.403    0.715    -0.870    +0.420    | -47.4     81.1      -97.6     +46.1     | -0.403 / 0.715 / -0.870 / +0.420 (3)
+
+Timing-noise reference (the nearest-candle method misses the print time by |dt|; a perp that moves sd_h dollars an hour adds noise sd = sd_h*sqrt(mean|dt|/1h)):
+  WTI     hourly sd $0.344, mean |dt| 0.50 h -> timing-noise sd $0.243; observed sd $0.289 -> residual (feed basis spread) sd ~$0.156; interpolated: noise $0.172 observed $0.290 residual $0.234
+  GOLD    hourly sd $10.845, mean |dt| 0.05 h -> timing-noise sd $2.528; observed sd $1.114 -> residual (feed basis spread) sd ~$0.000; interpolated: noise $2.038 observed $1.441 residual $0.000
+  SILVER  hourly sd $0.241, mean |dt| 0.05 h -> timing-noise sd $0.056; observed sd $0.022 -> residual (feed basis spread) sd ~$0.000; interpolated: noise $0.045 observed $0.030 residual $0.000
+  BRENT   hourly sd $0.368, mean |dt| 0.00 h -> timing-noise sd $0.000; observed sd $0.468 -> residual (feed basis spread) sd ~$0.468; interpolated: noise $0.000 observed $0.468 residual $0.468
+
+Worst case against the package YES(touch) + NO(terminal) at the same barrier (pays 0 only if print > B while the touch source never printed B):
+
+  WTI: B 90, perp S 80.54, 14d sigma 0.268, perp max high since open 85.04; measured print-perp over n=24: mean +0.216, sd 0.289, MAX +0.960 $ (+119.2 bp), MIN -0.440.
+  Flip band: a package pays 0 only if the touch source's running max stays below 90 while the venue print is above 90; with the measured +0.96 $ worst gap the perp's running max can end anywhere in [89.04, 90) and the package still loses, i.e. a band of 0.96 $ (1.07% of B) under the barrier.
+  MC from the last frame (2026-12-25 20:48Z): touch source = perp - 0.00; print = perp(C_t) + gap bootstrapped from the 24 measured gaps; P(package pays 0) = 0.00167%, mean payoff 1.0008
+  MC from the last frame (2026-12-25 20:48Z): touch source = perp - 0.87; print = perp(C_t) + gap bootstrapped from the 24 measured gaps; P(package pays 0) = 0.01500%, mean payoff 1.0000
+  MC, every print at the worst gap (+0.96 $) and touch source = perp: P(pays 0) = 0.03167%
+
+  GOLD: B 4000, perp S 3640.90, 14d sigma 0.189, perp max high since open 3729.10; measured print-perp over n=23: mean -1.154, sd 1.114, MAX +1.210 $ (+3.3 bp), MIN -3.900.
+  Flip band: a package pays 0 only if the touch source's running max stays below 4000 while the venue print is above 4000; with the measured +1.21 $ worst gap the perp's running max can end anywhere in [3998.79, 4000) and the package still loses, i.e. a band of 1.21 $ (0.03% of B) under the barrier.
+  MC from the last frame (2026-12-25 20:48Z): touch source = perp - 0.00; print = perp(C_t) + gap bootstrapped from the 23 measured gaps; P(package pays 0) = 0.00000%, mean payoff 1.0000
+  MC, every print at the worst gap (+1.21 $) and touch source = perp: P(pays 0) = 0.00000%
+
+  Caveat (stated, not measured): the touch source is Pyth (PYTHOIL / 1OZGOLD / SILVER), not the perp. The one settled WTI race had the venue feed at least $0.87 BELOW the perp (race note), which would widen the WTI flip band by up to that amount; no Pyth series is stored, so print-minus-Pyth is unmeasured and the registered lock rule is therefore not satisfiable from the repo.

@@ -1,0 +1,98 @@
+V1 reflection formula vs Monte Carlo (martingale lognormal, exact bridge crossing, 400k paths x 24 steps)
+    S=80      B=86      T=  6.0d vol=0.27 hi  formula 0.03539  MC 0.03527  SE 0.00028  z -0.40
+    S=80      B=84      T=  2.0d vol=0.27 hi  formula 0.01429  MC 0.01423  SE 0.00018  z -0.33
+    S=80      B=90      T=  6.0d vol=0.40 hi  formula 0.02040  MC 0.02064  SE 0.00022  z +1.11
+    S=3640    B=3850    T=  6.0d vol=0.20 hi  formula 0.02792  MC 0.02768  SE 0.00025  z -0.98
+    S=3640    B=3760    T= 30.0d vol=0.20 hi  formula 0.56233  MC 0.56202  SE 0.00075  z -0.41
+    S=3.17    B=3.8     T=  6.0d vol=0.50 hi  formula 0.00428  MC 0.00440  SE 0.00010  z +1.19
+    S=80      B=72      T=  6.0d vol=0.27 lo  formula 0.00246  MC 0.00258  SE 0.00008  z +1.57
+    S=80      B=77      T=  2.0d vol=0.27 lo  formula 0.05690  MC 0.05696  SE 0.00035  z +0.17
+    S=80      B=70      T=  6.0d vol=0.40 lo  formula 0.00986  MC 0.00993  SE 0.00015  z +0.51
+    S=3640    B=3500    T=  6.0d vol=0.20 lo  formula 0.12863  MC 0.12792  SE 0.00051  z -1.37
+    S=3640    B=3500    T= 30.0d vol=0.20 lo  formula 0.50366  MC 0.50373  SE 0.00076  z +0.09
+    S=3.17    B=2.8     T=  6.0d vol=0.50 lo  formula 0.05623  MC 0.05609  SE 0.00035  z -0.38
+    S=42.6    B=49      T=  6.0d vol=0.37 hi  formula 0.00296  MC 0.00284  SE 0.00008  z -1.51
+    S=5.5     B=5       T=  6.0d vol=0.25 lo  formula 0.00309  MC 0.00297  SE 0.00008  z -1.42
+    S=80      B=95      T= 60.0d vol=0.30 hi  formula 0.14454  MC 0.14493  SE 0.00054  z +0.72
+    cases 15, |z|>1.5: 2 (chance alone: 2.0), sum z^2 = 13.7 (df 15, upper-tail p ~ 0.55), max abs gap 0.00070
+    pooled z = sum(z)/sqrt(n) = -0.38
+    note: a per-case 1.5 SE test fails about 13% of cases by chance even for an exact formula (expected 2.0 of 15); the checks below are therefore (a) no case beyond 3 SE, (b) the pooled z within 1.5, (c) the joint chi-square, plus the raw count above
+  [PASS] no case beyond 3 SE (max |z| 1.57)
+  [PASS] pooled z within 1.5 SE (no systematic bias) (-0.38)
+  [PASS] joint chi-square not extreme (p > 0.01) (p ~ 0.55)
+  [PASS] count of cases beyond 1.5 SE is consistent with chance (binomial p > 0.01) (2 of 15)
+    info: log-driftless MC for S=80 B=86 T=6d vol .27: 0.03660 vs martingale formula 0.03539 (gap 0.00121, SE 0.00029)
+    info: 6 daily observations: MC 0.0217  continuous formula 0.0354  with BGK shift 0.0192 (shift removes 82% of the gap)
+V2 window-start / seeding logic against an independent brute force on real perp candles
+    candle coverage (period start of first .. end of last, n candles): {"KXWTIFUTURE": ["11-25 00:00Z", "12-24 19:00Z", 490], "KXBRENTFUTURE": ["11-25 00:00Z", "12-24 19:00Z", 488], "KXGOLDPERP": ["11-25 00:00Z", "12-25 00:00Z", 714], "KXSILVERPERP": ["11-25 00:00Z", "12-25 00:00Z", 714], "KXCOPPERPERP": ["11-25 00:00Z", "12-24 19:00Z", 504], "KXHHGASFUTURE": ["11-25 00:00Z", "12-24 19:00Z", 504], "KXPLATINUMPERP": ["11-25 00:00Z", "12-25 00:00Z", 515]}
+    NOTE: the cache is refreshed daily over a rolling 30 days, so three months of perp candles do not exist; windows below are 26 daily starts + 4 named starts on 7 perps x 2 kinds
+    named windows: {"Dec 1 00:00Z": "12-01 00:00Z", "Dec 9 22:20Z (contract rule)": "12-09 22:20Z", "Dec 15 12:00Z": "12-15 12:00Z", "Dec 5 07:20Z (not on the hour)": "12-05 07:20Z"}
+  [PASS] seed() equals brute force on 420 (perp, window start, kind) combinations (0 mismatches)
+  [PASS] KXGOLDPERP: December seed >= max of hourly highs since Dec 1 (= 3855.8000) and equal when the tail adds nothing (scorer hi 3855.8000 lo 3505.0000; candle hi 3855.8000 lo 3505.0000, candles 560, tail none)
+  [PASS] KXWTIFUTURE: December seed >= max of hourly highs since Dec 1 (= 87.7000) and equal when the tail adds nothing (scorer hi 87.7000 lo 75.1600; candle hi 87.7000 lo 75.1600, candles 397, tail none)
+  [PASS] gold: December seed at the last candle end equals the brute-force max of highs since Dec 1 (scorer 3855.8000 brute 3855.8000, 572 candles, tail points 0)
+  [PASS] unseeded: window starts Nov 1 (before the cache) ({'ok': False, 'reason': 'candles_start'})
+  [PASS] unseeded: window starts Mar 4 (KXWTIMAX issuance) ({'ok': False, 'reason': 'candles_start'})
+  [PASS] unseeded: window starts Nov 24 23:00Z (one hour before the first candle) ({'ok': False, 'reason': 'candles_start'})
+  [PASS] seeded: window starts exactly one candle period before the first candle end (first period start 11-25 00:00Z)
+  [PASS] window_start(K:KXWTIHIGHM-31DEC26-T86) source rule_after (12-09 22:20Z rule_after)
+  [PASS]   rule-text start equals the market open field (rule 12-09 22:20Z, open 12-09 22:20Z)
+  [PASS] window_start(K:KXAAAGASMAXM-26DEC31-4.10) source rule_from (12-01 05:00Z rule_from)
+  [PASS]   rule-text start equals the market open field (rule 12-01 05:00Z, open 12-01 05:00Z)
+  [PASS] window_start(K:KXWTIMAX-26DEC31-T115) source issuance (03-04 15:00Z issuance)
+  [PASS]   issuance start equals the market open field (03-04 15:00Z)
+  [PASS] all 80 HIGHM/LOWM rungs of the last frame: rule-text window start == market open (0 differ)
+    info: the straddling 22:00-23:00 Dec 9 candle changes the seeded extreme for 1 of 12 (perp, kind) pairs: [["KXSILVERPERP", "hi", 47.104, 47.129999999999995]]
+V3 frame sampling
+  [PASS] statuses ok / ok (89 min) / stale (91 min) / ok ['ok', 'ok', 'stale', 'ok']
+  [PASS] picks the latest frame at or before the target 
+  [PASS] a frame stamped after the target is never picked 
+  [PASS] future 
+  [PASS] missing 
+  [PASS] exactly 90 minutes old is ok, 90 min + 1 s is stale 
+V4 arithmetic
+  [PASS] fee(0.30) = 0.07*0.3*0.7 
+  [PASS] YES clearing row, y=1: 1 - 0.32 - fee(0.32) (0.6647679999999999, 'Y', True)
+  [PASS] YES clearing row, y=0: -0.32 - fee 
+  [PASS] NO clearing row pays at 1-yb = 0.72 (0.265888, 'N', False)
+  [PASS] model - mid exactly 0.06 does not clear 
+  [PASS] Brier model 0.025, mid 0.25, d -0.225 
+  [PASS] bias model (0.2-0.9+... ) = mean(p-y) = (0.2+(-0.1))/2 
+  [PASS] P&L sum (0.9251 vs 0.9251)
+  [PASS] bootstrap point 2.5 and interval inside [1,4] 
+  [PASS] bootstrap deterministic (fixed seed) 
+  [PASS] binomial tail P(X>=6 | 12, .5) = 0.6128 (0.612793)
+  [PASS] reflect: spot beyond barrier -> 1 
+  [PASS] reflect: monotone in vol 
+V5 look-ahead and determinism
+  [PASS] poisoning 352 candles stamped after the frame leaves all 43 rows of 18 events unchanged 
+  [PASS] a Data object built with asof = the frame time reproduces the 43 rows (no later frame, tick or outcome is needed) 
+  [PASS] rows carry no outcome field before scoring 
+  [PASS] sample_event deterministic over all events 
+V6 venue outcomes available in the panel, and the join
+    outcome keys containing MAX/MIN/HIGHM/LOWM/HIT: ['K:KXHORMUZMAX-26DEC20-DEC14', 'K:KXHORMUZMAX-26DEC20-DEC15', 'K:KXHORMUZMAX-26DEC20-DEC16', 'K:KXHORMUZMAX-26DEC20-DEC17', 'K:KXHORMUZMAX-26DEC20-DEC18', 'K:KXHORMUZMAX-26DEC20-DEC19', 'K:KXHORMUZMAX-26DEC20-DEC20', 'K:KXWTIHIT-30DEC272359-73V81-YES']
+  [PASS] the panel holds NO outcome of the scored families yet (scorer will skip every event today) (0)
+    KXWTIHIT: outcome key(s) ['K:KXWTIHIT-30DEC272359-73V81-YES'] -> [yes payout, settle ts] [[0.0, 1797868283.796846]]; frame row ids ['K:KXWTIHIT-30DEC272359-73V81-YES'] in 77 frame rows
+    join by exact frame id: 1 of 1; join by frame id + '-YES': 0
+  [PASS] the KXWTIHIT outcome joins to its frame rows (exact id, or id + '-YES') 
+  [PASS] outcome value shape is [yes_payout, settle_ts] and norm_outcome unpacks it 
+  [PASS] an outcome whose settle ts is after asof is not used (look-ahead guard) 
+  [PASS] settled_events() accepts an event whose every rung has a binary outcome {'e1': {'K:KXWTIHIT-30DEC272359-73V81-YES': 0}}
+  [PASS] settled_events() skips an event with an unsettled rung 
+  [PASS] settled_events() skips an event when only SOME rungs have an outcome 
+    --score today: exit 0; ['protocol sha256 `82bfcd8192f4c4d530a3a83c631733572cc28f132d8d7a46f5b834010c7886f0`; scorer `2b51a530320c`; asof 12-25 21:14Z; settled events scored 0, skipped (unsettled) 24', '**VERDICT: NOT SEATED (insufficient events, N=0 < 6)**']
+  [PASS] --score exits 0 with 0 scored events and a NOT SEATED verdict 
+V7 end-to-end rehearsal on PSEUDO outcomes (plumbing only; model-vs-market gaps here are meaningless because the market prices the real 12-31 close while the pseudo close is 2026-12-24 12:00Z)
+  [PASS] --rehearsal-score exits 0 
+  [PASS] runs in under 120 s (1.3 s)
+    scored events 12; strata {'touched': 17, 'headline': 22, 'one_sided': 13}
+    headline rows 22 events 8; Brier model 0.00028921478728075094 mid 0.022747727272727277; clearing rows 16; verdict SEAT
+  [PASS] rehearsal scored at least one event 
+  [PASS] pseudo outcomes of 52 seeded rows equal an independent recomputation (0 differ)
+    touched rows 17, share resolving YES under the perp-candle pseudo outcome: 1.0
+V8 the venue-outcome code path (run_score, [yes_payout, settle_ts] shape, asof filter) on shifted real frames
+  [PASS] real-shaped outcomes through the real code path reproduce the override path (rows 22, events scored 12)
+  [PASS] outcomes stamped after asof are ignored: nothing scored, verdict NOT SEATED NOT SEATED (insufficient events, N=0 < 6)
+  [PASS] an event with only one rung settled is skipped 
+
+elapsed 13.6s; ALL HARD CHECKS PASS
