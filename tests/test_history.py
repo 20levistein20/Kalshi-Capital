@@ -64,9 +64,11 @@ def candle(ts, yb, ya, shape="dollars", vol=5):
 class Api:
     """A fake public API. `markets` {series: [raw market]}, `candles` {ticker: [candle]}."""
 
-    def __init__(self, markets, candles=None, list_ok=("settled_ts",), batch=True, page=1000, fail=None):
+    def __init__(self, markets, candles=None, list_ok=("settled_ts",), batch=True, page=1000, fail=None,
+                 cutoff=T1 - 100 * DAY, archive=None, archive_candles=None):
         self.markets, self.candles, self.list_ok, self.batch = markets, candles or {}, set(list_ok), batch
         self.page, self.fail, self.calls = page, dict(fail or {}), []
+        self.cutoff, self.archive, self.archive_candles = cutoff, archive or {}, archive_candles or {}
 
     def _variant(self, path, q):
         if path.endswith("/historical/markets"):
@@ -86,6 +88,19 @@ class Api:
         for frag, status in list(self.fail.items()):
             if frag in path:
                 raise HttpError(url, status, "x")
+        if path.endswith("/historical/cutoff"):
+            if self.cutoff is None:
+                raise HttpError(url, 404, "no such route")
+            return {"market_settled_ts": iso(self.cutoff), "trades_created_ts": iso(self.cutoff)}
+        if "/historical/markets/" in path:
+            t = path.split("/")[-2]
+            if t not in self.archive_candles:
+                raise HttpError(url, 404, "not found")
+            return {"ticker": t, "candlesticks": self.archive_candles[t]}
+        if path.endswith("/historical/markets"):
+            rows = self.archive.get(q["series_ticker"], [])
+            i = int(q.get("cursor") or 0)
+            return {"markets": rows[i:i + self.page], "cursor": str(i + self.page) if i + self.page < len(rows) else ""}
         if path.endswith("/markets/candlesticks"):
             if not self.batch:
                 raise HttpError(url, 404, "no such route")
@@ -125,7 +140,7 @@ def test_discover_files_settled_markets_results_and_prints(tmp_path):
                               raw("KXGOLDD-26DEC1617-T3630", close, result="", status="active"),   # no result
                               raw("KXGOLDD-26DEC1617-T3640", close, "no", vol="0.00")]             # never traded
     api = Api({"KXGOLDD": rows})
-    st = run(cfg(calls_per_tick=3), tmp_path, api)
+    st = run(cfg(calls_per_tick=4), tmp_path, api)
     assert st["listed"] == 4 and st["markets"] == 4 and st["api"][0] == "settled_ts"
     hm = panel.history_markets(tmp_path)
     assert set(hm) == {f"K:KXGOLDD-26DEC1617-T{k}" for k in (3600, 3610, 3620, 3640)}
@@ -158,7 +173,7 @@ def test_list_variant_falls_back_and_is_remembered(tmp_path):
     api = Api({"KXGOLDD": gold_day(T1 - 2 * DAY), "KXWTI": []}, list_ok=("close_ts",))
     st = run(cfg(calls_per_tick=20), tmp_path, api)
     assert st["api"][0] == "close_ts" and st["markets"] == 3 and st["series_done"] == 2
-    lists = [(p, q) for p, q in api.calls if "candlesticks" not in p]
+    lists = [(p, q) for p, q in api.calls if "candlesticks" not in p and "cutoff" not in p]
     # gold: settled_ts 400, settled 400, close_ts ok; wti: close_ts first (remembered), empty = nothing in the window
     assert ["min_settled_ts" in q for _, q in lists[:3]] == [True, False, False]
     assert len(lists) == 4 and lists[3][1]["series_ticker"] == "KXWTI" and "min_close_ts" in lists[3][1]
@@ -171,11 +186,11 @@ def test_paging_resumes_across_ticks_within_the_budget(tmp_path):
     first_frame(tmp_path)
     rows = [m for d in range(2, 8) for m in gold_day(T1 - d * DAY)]
     api = Api({"KXGOLDD": rows}, page=5)
-    st = run(cfg(calls_per_tick=2, series=["KXGOLDD"]), tmp_path, api)
-    assert st["calls"] == 2 and st["markets"] == 10 and st["series_done"] == 0
+    st = run(cfg(calls_per_tick=3, series=["KXGOLDD"]), tmp_path, api)           # the cutoff, then two pages
+    assert st["calls"] == 3 and st["markets"] == 10 and st["series_done"] == 0
     st = run(cfg(calls_per_tick=2, series=["KXGOLDD"]), tmp_path, api, now=NOW + 120)
     assert st["markets"] == 18 and st["series_done"] == 1
-    assert len(panel.history_markets(tmp_path)) == 18 and len(api.calls) == 4
+    assert len(panel.history_markets(tmp_path)) == 18 and len(api.calls) == 5
 
 
 def _one_day(tmp_path, shape, batch, **kw):
@@ -249,8 +264,8 @@ def test_slow_tick_busy_tick_rate_limit_and_errors_cost_nothing(tmp_path):
     assert run(cfg(), tmp_path, api, snap={"ms": 99000})["skip"] == "deadline" and not api.calls
     api.fail = {"/markets": 429}
     st = run(cfg(), tmp_path, api)
-    assert st["calls"] == 1 and st["markets"] == 0
-    assert run(cfg(), tmp_path, api, now=NOW + 120)["skip"] == "cool" and len(api.calls) == 1
+    assert st["calls"] == 2 and st["markets"] == 0                                  # the cutoff, then a 429
+    assert run(cfg(), tmp_path, api, now=NOW + 120)["skip"] == "cool" and len(api.calls) == 2
     api.fail = {"/markets": 503}                                                    # server trouble: retried in an hour
     st = run(cfg(), tmp_path, api, now=NOW + 700)
     assert st["markets"] == 0 and st["series_done"] == 0
@@ -349,3 +364,33 @@ def test_runner_calls_history_on_live_fast_ticks_only_and_survives_its_failure(t
     assert h["ok"] and "boom" in h["stats"]["history"]["err"]                       # a fault is a stats line
     R.run_tick(root, data, now=KNOW + 360, snapshot=snap(KNOW + 360, ms), build_site=False, fast="auto")
     assert len(calls) == 2                                                          # replays never reach it
+
+
+def test_markets_older_than_the_cutoff_come_from_the_archive(tmp_path):
+    first_frame(tmp_path)
+    new, old = T1 - 3 * DAY, T1 - 20 * DAY
+    live, arch = gold_day(new, strikes=(3600,)), gold_day(old, strikes=(3600,)) + gold_day(T1 - 50 * DAY, strikes=(3600,))
+    lc = {live[0]["ticker"]: [candle(new - H, 0.40, 0.44)]}
+    ac = {arch[0]["ticker"]: [candle(old - H, 0.30, 0.34, "skill")]}                 # the archive's plain spelling
+    api = Api({"KXGOLDD": live}, lc, cutoff=T1 - 10 * DAY, archive={"KXGOLDD": arch}, archive_candles=ac)
+    st = run(cfg(series=["KXGOLDD"], calls_per_tick=20), tmp_path, api)
+    assert st["markets"] == 2 and st["candles"] == 2 and st["done"] == 1 and st["dropped"] == 0
+    assert st["cutoff"] == time.strftime("%Y-%m-%d", time.gmtime(T1 - 10 * DAY))
+    paths = [p for p, _ in api.calls]
+    assert paths[0].endswith("/historical/cutoff") and any(p.endswith("/historical/markets") for p in paths)
+    assert not any(arch[0]["ticker"] in p and "/series/" in p for p in paths)       # asked of the archive directly
+    frames = list(panel.history_frames(tmp_path))
+    assert [(f["ts"], f["markets"][0]["yb"], f["markets"][0]["ya"]) for f in frames] == [(old - H, 0.30, 0.34), (new - H, 0.40, 0.44)]
+
+
+def test_window_newer_than_the_cutoff_never_pages_the_archive(tmp_path):
+    first_frame(tmp_path)
+    api = Api({"KXGOLDD": gold_day(T1 - 2 * DAY)}, archive={"KXGOLDD": gold_day(T1 - 5 * DAY)})
+    st = run(cfg(series=["KXGOLDD"], calls_per_tick=20), tmp_path, api)
+    assert st["markets"] == 3 and not any(p.endswith("/historical/markets") for p, _ in api.calls)
+    # an unknown cutoff (route missing) means the archive is paged as well
+    d2 = tmp_path / "b"
+    first_frame(d2)
+    api = Api({"KXGOLDD": gold_day(T1 - 2 * DAY)}, cutoff=None, archive={"KXGOLDD": gold_day(T1 - 5 * DAY)})
+    st = run(cfg(series=["KXGOLDD"], calls_per_tick=20), d2, api)
+    assert st["markets"] == 6 and "cutoff" not in st

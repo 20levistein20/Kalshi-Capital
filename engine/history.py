@@ -6,7 +6,8 @@ hourly bid/ask candles per market for about eight weeks back. This module files 
 sample is eight times wider at once instead of one day wider a day.
 
 What it does, once per live FAST tick (public GETs only, at most `calls_per_tick` calls and `budget_ms`):
-  1. discover: for each series in `history.series`, page the settled markets that closed in
+  1. discover: for each series in `history.series`, page the settled markets (the live listing, and the venue's
+     archive `/historical/markets` for the part of the window older than its cutoff) that closed in
      [first recorded frame - `days`, first recorded frame) and append each once to
      `meta/panel/history/markets.jsonl`: {"id","m":{static normalised fields},"res","ts","v","vol"}
      (`res` the yes payout, `ts` the venue's settle time, `v` the settlement print). Traded markets
@@ -16,8 +17,9 @@ What it does, once per live FAST tick (public GETs only, at most `calls_per_tick
      (ts = the END of the hour; yb/ya the closing best bid and ask of that hour; vol traded in the hour).
 Read them with `engine.panel`: `history_frames`, `history_markets`, `prints`, `outcomes`.
 
-The session shells cannot reach Kalshi, so the request and response spellings could not be checked when this was
-written. The module therefore probes as it goes: request variants are tried in order and the one that answers is
+The session shells cannot reach Kalshi, so nothing here was run against the venue when it was written; the
+request and response spellings are those of docs.kalshi.com on 2026-12-25 (live candles `close_dollars`,
+`volume_fp`; archive candles plain `close`, `volume`, both dollar strings). The module still probes as it goes: request variants are tried in order and the one that answers is
 remembered; candles are parsed in every known spelling; a cut sample of each first response is kept in
 `history/api_probe.json`; and when responses carry candles of which none parses, candle filing HALTS (nothing
 wrong is ever filed) until `halt_retry_s` has passed. `stats.history` in health.json says where it stands.
@@ -43,11 +45,13 @@ DEFAULTS = {
     "enabled": True,
     "series": ["KXWTI", "KXBRENTD", "KXNATGASD", "KXGOLDD", "KXSILVERD", "KXCOPPERD", "KXAAAGASD", "KXDIESELD",
                "KXWTIW", "KXBRENTW", "KXNATGASW", "KXGOLDW", "KXSILVERW", "KXCOPPERW", "KXAAAGASW", "KXDIESELW"],
-    "days": 70, "calls_per_tick": 24, "budget_ms": 15000, "max_snap_ms": 60000, "min_volume": 1, "period_min": 60,
+    "days": 120, "calls_per_tick": 24, "budget_ms": 15000, "max_snap_ms": 60000, "min_volume": 1, "period_min": 60,
     "batch": 40, "max_candles": 4000, "max_pages": 60, "max_tries": 4, "retry_s": 3600, "cool_s": 600,
     "halt_after": 3, "halt_errs": 20, "halt_retry_s": 21600, "probe_chars": 1500,
 }
-LIST_VARIANTS = ("settled_ts", "settled", "close_ts", "historical")
+# Two passes per series (docs.kalshi.com, read 2026-12-25): the live listing serves markets settled after the
+# venue's "historical cutoff" (GET /historical/cutoff, market_settled_ts); older ones are only in the archive.
+PASSES = {"live": ("settled_ts", "settled", "close_ts"), "hist": ("historical",)}
 NOT_STATIC = ("yb", "ya", "ybs", "yas", "nb", "na", "nbs", "nas", "last", "vol", "vol24", "oi", "new", "status")
 BAD_REQUEST = (400, 404, 405, 422)
 
@@ -141,19 +145,19 @@ def _list_request(var, series, t0, t1, cursor):
     return path, q
 
 
-def _variant(e, st):
-    """The variant this series should use now: the one it is paging with, else the one that worked for another
+def _variant(e, st, which):
+    """The variant this pass should use now: the one it is paging with, else the one that worked for another
     series, else the first it has not found wanting."""
     if e.get("var"):
         return e["var"]
-    order = ([st["api"]["list"]] if st["api"].get("list") else []) + list(LIST_VARIANTS)
+    order = ([st["api"]["list"]] if which == "live" and st["api"].get("list") else []) + list(PASSES[which])
     for v in order:
         if v not in (e.get("bad") or []):
             return v
     return None
 
 
-def file_markets(rows, series, st, seen, series_meta, now, c):
+def file_markets(rows, series, st, seen, series_meta, now, c, route=""):
     """Lines for markets.jsonl from one page, and the candle queue entries. Mutates `seen` and st["todo"]."""
     lines = []
     for m in rows or []:
@@ -177,65 +181,96 @@ def file_markets(rows, series, st, seen, series_meta, now, c):
         line["vol"] = vol
         lines.append(line)
         if vol >= c["min_volume"]:
-            st["todo"][t] = [m.get("series_ticker") or series, nm.get("open") or 0.0, close, 0]
+            st["todo"][t] = [m.get("series_ticker") or series, nm.get("open") or 0.0, close, 0, route]
     return lines
 
 
+def cutoff(c, u, st, now, http, bud, probe):
+    """The venue's archive boundary, asked once: markets settled before it are listed only under /historical."""
+    if "cutoff" in st or not bud.ok():
+        return
+    try:
+        j = _call(u, "/historical/cutoff", {}, http, bud, probe, "cutoff", c)
+    except HttpError as ex:
+        st["cutoff_fails"] = st.get("cutoff_fails", 0) + 1
+        if ex.status in BAD_REQUEST or st["cutoff_fails"] >= 5:
+            st["cutoff"] = None                         # unknown: the archive pass runs for every series
+        return
+    st["cutoff"] = parse_iso(j.get("market_settled_ts")) if isinstance(j, dict) else None
+
+
+def _pass(st, s, which):
+    e = st["series"].setdefault(s, {})
+    return e.setdefault(which, {"done": 0, "cursor": "", "var": None, "bad": [], "n": 0, "pages": 0, "fails": 0,
+                                "tried": 0})
+
+
+def series_done(st, s):
+    e = st["series"].get(s) or {}
+    return bool((e.get("live") or {}).get("done") and (e.get("hist") or {}).get("done"))
+
+
 def discover(c, u, st, data, root, series_meta, now, http, bud, probe, stats):
-    """Page the settled markets of each series. Returns False when the tick must stop (rate limited)."""
+    """Page the settled markets of each series, live listing then archive. Returns False when the tick must stop
+    (rate limited)."""
     seen = None
+    cutoff(c, u, st, now, http, bud, probe)
+    if "cutoff" not in st:
+        return True                                     # asked again next tick; nothing listed before it is known
     for s in c["series"]:
-        e = st["series"].setdefault(s, {"done": 0, "cursor": "", "var": None, "bad": [], "n": 0, "pages": 0,
-                                        "fails": 0, "tried": 0})
-        if e["done"] or (e["fails"] and now - e["tried"] < c["retry_s"]):
-            continue
-        while bud.ok():
-            var = _variant(e, st)
-            if var is None:                 # every variant answered nothing: the series has no history
-                e["done"] = 1
-                break
-            path, q = _list_request(var, s, st["t0"], st["t1"], e["cursor"])
-            try:
-                j = _call(u, path, q, http, bud, probe, "list_" + var, c)
-            except HttpError as ex:
-                if ex.status == 429:
-                    st["cool"] = now + c["cool_s"]
-                    return False
-                if ex.status in BAD_REQUEST and not e["cursor"]:
-                    e["bad"].append(var)                # this spelling is not served: the next one
-                    e["var"] = None
-                    continue
-                e["fails"], e["tried"] = e["fails"] + 1, now
-                break
-            rows = (j or {}).get("markets") if isinstance(j, dict) else None
-            rows = rows if isinstance(rows, list) else []
-            if not rows and not e["cursor"] and not e["pages"]:
-                if st["api"].get("list") == var:        # a spelling known to work says: nothing in the window
+        if st["cutoff"] is not None and st["cutoff"] <= st["t0"]:
+            _pass(st, s, "hist")["done"] = 1            # the whole window is newer than the archive boundary
+        for which in ("live", "hist"):
+            e = _pass(st, s, which)
+            if e["done"] or (e["fails"] and now - e["tried"] < c["retry_s"]):
+                continue
+            while bud.ok():
+                var = _variant(e, st, which)
+                if var is None:                 # every variant answered nothing: no history here
                     e["done"] = 1
                     break
-                e["bad"].append(var)
-                e["var"] = None
-                continue
-            if seen is None:
-                seen = set(panel.history_markets(data))
-            lines = file_markets(rows, s, st, seen, series_meta, now, c)
-            _append(root / "markets.jsonl", lines)
-            e["var"], e["pages"], e["n"], e["fails"] = var, e["pages"] + 1, e["n"] + len(lines), 0
-            st["n"]["markets"] += len(lines)
-            stats["listed"] += len(lines)
-            if lines and not st["api"].get("list"):
-                st["api"]["list"] = var
-            cur = (j.get("cursor") or "") if isinstance(j, dict) else ""
-            closes = [x for x in (parse_iso(m.get("close_time")) for m in rows if isinstance(m, dict)) if x]
-            # an unfiltered listing that has passed through the window and is now wholly older than it: the rest
-            # is older still (newest first) and none of it is wanted
-            past = bool(e["n"] and closes and max(closes) < st["t0"])
-            if not cur or cur == e["cursor"] or not rows or past or e["pages"] >= c["max_pages"]:
-                e["done"], e["cursor"] = 1, ""
-                break
-            e["cursor"] = cur
-        if not bud.ok():
-            break
+                path, q = _list_request(var, s, st["t0"], st["t1"], e["cursor"])
+                try:
+                    j = _call(u, path, q, http, bud, probe, "list_" + var, c)
+                except HttpError as ex:
+                    if ex.status == 429:
+                        st["cool"] = now + c["cool_s"]
+                        return False
+                    if ex.status in BAD_REQUEST and not e["cursor"]:
+                        e["bad"].append(var)                # this spelling is not served: the next one
+                        e["var"] = None
+                        continue
+                    e["fails"], e["tried"] = e["fails"] + 1, now
+                    break
+                rows = (j or {}).get("markets") if isinstance(j, dict) else None
+                rows = rows if isinstance(rows, list) else []
+                if not rows and not e["cursor"] and not e["pages"]:
+                    if which == "live" and st["api"].get("list") == var:    # a spelling known to work: nothing here
+                        e["done"] = 1
+                        break
+                    e["bad"].append(var)
+                    e["var"] = None
+                    continue
+                if seen is None:
+                    seen = set(panel.history_markets(data))
+                lines = file_markets(rows, s, st, seen, series_meta, now, c, "h" if which == "hist" else "")
+                _append(root / "markets.jsonl", lines)
+                e["var"], e["pages"], e["n"], e["fails"] = var, e["pages"] + 1, e["n"] + len(lines), 0
+                st["n"]["markets"] += len(lines)
+                stats["listed"] += len(lines)
+                if lines and which == "live" and not st["api"].get("list"):
+                    st["api"]["list"] = var
+                cur = (j.get("cursor") or "") if isinstance(j, dict) else ""
+                closes = [x for x in (parse_iso(m.get("close_time")) for m in rows if isinstance(m, dict)) if x]
+                # an unfiltered listing that has passed through the window and is now wholly older than it: the
+                # rest is older still (newest first) and none of it is wanted
+                past = bool(e["n"] and closes and max(closes) < st["t0"])
+                if not cur or cur == e["cursor"] or not rows or past or e["pages"] >= c["max_pages"]:
+                    e["done"], e["cursor"] = 1, ""
+                    break
+                e["cursor"] = cur
+            if not bud.ok():
+                return True
     return True
 
 
@@ -310,13 +345,19 @@ def _fetch_batch(c, u, grp, http, bud, probe):
 
 
 def _fetch_single(c, u, t, v, http, bud, probe):
+    """One market's candles: the live route, or the archive route first for a market listed by the archive; the
+    other one on 404."""
     q = {"start_ts": int(_window(v)[0]), "end_ts": int(v[2]), "period_interval": int(c["period_min"])}
+    routes = [(f"/series/{v[0]}/markets/{t}/candlesticks", "candles_single"),
+              (f"/historical/markets/{t}/candlesticks", "candles_historical")]
+    if len(v) > 4 and v[4] == "h":
+        routes.reverse()
     try:
-        j = _call(u, f"/series/{v[0]}/markets/{t}/candlesticks", q, http, bud, probe, "candles_single", c)
+        j = _call(u, routes[0][0], q, http, bud, probe, routes[0][1], c)
     except HttpError as ex:
         if ex.status != 404:
             raise
-        j = _call(u, f"/historical/markets/{t}/candlesticks", q, http, bud, probe, "candles_historical", c)
+        j = _call(u, routes[1][0], q, http, bud, probe, routes[1][1], c)
     return {t: _raw_list(j)}
 
 
@@ -325,7 +366,7 @@ def _group(todo, i, c):
     grp, hours = [todo[i]], (todo[i][1][2] - _window(todo[i][1])[0]) / 3600.0 + 1
     for t, v in todo[i + 1:]:
         h = (v[2] - _window(v)[0]) / 3600.0 + 1
-        if v[3] or len(grp) >= c["batch"] or v[0] != grp[0][1][0] or abs(v[2] - grp[0][1][2]) > DAY or hours + h > c["max_candles"]:
+        if v[3] or (len(v) > 4 and v[4]) or len(grp) >= c["batch"] or v[0] != grp[0][1][0] or abs(v[2] - grp[0][1][2]) > DAY or hours + h > c["max_candles"]:
             break
         grp.append((t, v))
         hours += h
@@ -345,7 +386,8 @@ def candles(c, u, st, root, now, http, bud, probe, stats):
     i = 0
     while i < len(todo) and bud.ok():
         # a market a batch did not answer for is asked alone the next time (the single path also tries /historical)
-        batch = (api.get("candles") or "batch") == "batch" and not todo[i][1][3]
+        v0 = todo[i][1]
+        batch = (api.get("candles") or "batch") == "batch" and not v0[3] and not (len(v0) > 4 and v0[4])
         grp = _group(todo, i, c) if batch else [todo[i]]
         try:
             got = _fetch_batch(c, u, grp, http, bud, probe) if batch else _fetch_single(c, u, grp[0][0], grp[0][1], http, bud, probe)
@@ -458,7 +500,7 @@ def step(cfg, data, snap, now, http, is_slow, clock=time.time):
             return {"skip": "no frames"}
     summary = {"markets": st["n"]["markets"], "candle_markets": st["n"]["candle_markets"], "todo": len(st["todo"]),
                "dropped": st["n"]["dropped"]}
-    if st.get("done") and all((st["series"].get(s) or {}).get("done") for s in c["series"]):
+    if st.get("done") and all(series_done(st, s) for s in c["series"]):
         return {"done": 1, **summary}
     st["done"] = 0
     if ((snap or {}).get("ms") or 0) > c["max_snap_ms"]:
@@ -474,7 +516,7 @@ def step(cfg, data, snap, now, http, is_slow, clock=time.time):
     u = cfg["universe"]
     if discover(c, u, st, data, root, series_meta, now, quick, bud, probe, stats) and bud.ok():
         candles(c, u, st, root, now, quick, bud, probe, stats)
-    listed = all((st["series"].get(s) or {}).get("done") for s in c["series"])
+    listed = all(series_done(st, s) for s in c["series"])
     if listed and not st["todo"]:
         st["done"] = 1
     write_json(root / "state.json", st)
@@ -482,9 +524,11 @@ def step(cfg, data, snap, now, http, is_slow, clock=time.time):
         write_json(root / "api_probe.json", probe, indent=1)
     stats.update(calls=bud.used, ms=int((clock() - bud.t0) * 1000), markets=st["n"]["markets"],
                  candle_markets=st["n"]["candle_markets"], candles=st["n"]["candles"], todo=len(st["todo"]),
-                 series_done=sum(1 for s in c["series"] if (st["series"].get(s) or {}).get("done")),
+                 series_done=sum(1 for s in c["series"] if series_done(st, s)),
                  series=len(c["series"]), dropped=st["n"]["dropped"],
                  api=[st["api"].get("list"), st["api"].get("candles")])
+    if st.get("cutoff"):
+        stats["cutoff"] = time.strftime("%Y-%m-%d", time.gmtime(st["cutoff"]))
     if st["api"].get("halt"):
         stats["halt"] = st["api"]["halt"]["why"][:120]
     if st.get("done"):
