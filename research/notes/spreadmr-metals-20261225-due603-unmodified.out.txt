@@ -1,0 +1,358 @@
+frames: 236  first 2026-12-19 23:36Z  last 2026-12-24 23:54Z
+UTC days with frames: 12-19(1), 12-20(47), 12-21(47), 12-22(47), 12-23(47), 12-24(47)
+weekday (Mon-Fri UTC) frames: 188; weekend frames: 48
+
+## 1. Same-close structure: series, events, close (UTC), frames recorded
+series           events (close UTC)                                                     frames
+KXBRENTD         26DEC2117 12-21 22:00, 26DEC2217 12-22 22:00, 26DEC2317 12-23 22:00,   232
+KXBRENTHIGHM     31DEC26 01-01 04:59                                                    186
+KXBRENTLOWM      31DEC26 01-01 04:59                                                    85
+KXBRENTMON       26DEC3117 12-31 22:00                                                  236
+KXBRENTW         26DEC2417 12-24 22:00                                                  232
+KXCOPPERD        26DEC2117 12-21 22:00, 26DEC2217 12-22 22:00, 26DEC2317 12-23 22:00,   225
+KXCOPPERLOWM     31DEC26 01-01 04:59                                                    102
+KXCOPPERMON      26DEC3117 12-31 22:00                                                  236
+KXCOPPERW        26DEC2413 12-24 18:45                                                  225
+KXGOLDD          26DEC2117 12-21 22:00, 26DEC2217 12-22 22:00, 26DEC2317 12-23 22:00,   225
+KXGOLDDIRY       26DEC31H1700 12-31 22:00                                               236
+KXGOLDEVENT      23DEC260930 12-23 14:30, 23DEC261330 12-23 18:30                       98
+KXGOLDHIGHM      31DEC26 01-01 04:59                                                    229
+KXGOLDHIT        30DEC272359-3500V3850 12-31 04:59                                      233
+KXGOLDLOWM       31DEC26 01-01 04:59                                                    216
+KXGOLDMON        26DEC3117 12-31 22:00                                                  236
+KXGOLDVSSILVER   26DEC31 01-01 04:59                                                    192
+KXGOLDW          26DEC2413 12-24 18:45                                                  225
+KXNATGASD        26DEC2117 12-21 22:00, 26DEC2217 12-22 22:00, 26DEC2317 12-23 22:00,   232
+KXNATGASHIGHM    31DEC26 01-01 04:59                                                    95
+KXNATGASLOWM     31DEC26 01-01 04:59                                                    108
+KXNATGASMON      26DEC3117 12-31 22:00                                                  236
+KXNATGASW        26DEC2417 12-24 22:00                                                  227
+KXSILVERD        26DEC2117 12-21 22:00, 26DEC2217 12-22 22:00, 26DEC2317 12-23 22:00,   225
+KXSILVEREVENT    23DEC260930 12-23 14:30                                                117
+KXSILVERHIGHM    31DEC26 01-01 04:59                                                    75
+KXSILVERHIT      30DEC272359-40V45 12-31 04:59                                          134
+KXSILVERLOWM     31DEC26 01-01 04:59                                                    51
+KXSILVERMON      26DEC3117 12-31 22:00                                                  236
+KXSILVERW        26DEC2413 12-24 18:45                                                  225
+KXWTI            26DEC2118 12-21 23:30, 26DEC2218 12-22 23:30, 26DEC2318 12-23 23:30,   236
+KXWTIDIRY        26DEC31H1430 12-31 19:30                                               236
+KXWTIHIGHM       31DEC26 01-01 04:59                                                    236
+KXWTIHIT         30DEC272359-73V81 12-31 04:59                                          77
+KXWTILOWM        31DEC26 01-01 04:59                                                    130
+KXWTIMAX         26DEC31 12-31 19:30                                                    236
+KXWTIMIN         26DEC31 12-31 19:30                                                    236
+KXWTIVSBRENT     26DEC31 01-01 04:59                                                    236
+KXWTIW           26DEC2414 12-24 19:30                                                  227
+
+## 1b. (underlying, close) groups holding >= 2 series (candidates for a same-close relation)
+BRENT   12-24 22:00Z  ['KXBRENTD', 'KXBRENTW']
+BRENT   01-01 04:59Z  ['KXBRENTHIGHM', 'KXBRENTLOWM']
+COPPER  12-24 18:45Z  ['KXCOPPERD', 'KXCOPPERW']
+GOLD    12-24 18:45Z  ['KXGOLDD', 'KXGOLDW']
+GOLD    12-31 22:00Z  ['KXGOLDDIRY', 'KXGOLDMON']
+GOLD    01-01 04:59Z  ['KXGOLDHIGHM', 'KXGOLDLOWM']
+NATGAS  12-24 22:00Z  ['KXNATGASD', 'KXNATGASW']
+NATGAS  01-01 04:59Z  ['KXNATGASHIGHM', 'KXNATGASLOWM']
+SILVER  12-24 18:45Z  ['KXSILVERD', 'KXSILVERW']
+SILVER  01-01 04:59Z  ['KXSILVERHIGHM', 'KXSILVERLOWM']
+WTI     12-31 19:30Z  ['KXWTIDIRY', 'KXWTIMAX', 'KXWTIMIN']
+WTI     01-01 04:59Z  ['KXWTIHIGHM', 'KXWTILOWM']
+
+## 2. CROSSTENOR-603 kill test 1, interim (rule copied from its Kill-condition section 1)
+   rule: kill if median net edge of the 3606.99/3600 zone pair (fees at C=min(sizes,30)) < +3c, OR fewer than half of frames show >=10 contracts on both legs,
+         OR the median DIRY-minus-MON mid gap at 3600 < 3c.  Window named: weekday frames Mon Dec 21 - Wed Dec 23 (about 140 frames); only part of it exists yet.
+
+[Dec 19 23:36Z - Dec 20 24:00Z (603 original weekend sample)] frames 48; frames with both rungs quoted 48; executable (C>=10 both legs) 4 (0.08 of all frames; 0.08 of quoted)
+   net edge c/ct at C=min(sizes,30), all quoted frames: median +10.20  min -5.50  max +11.20  >=+3c in 46/48  >0 in 46
+   gross c/ct: median +13.00 min -2.00 max +14.00
+   executable size C (min of both legs, cap 30): median 5.0  p25 5.0  max 30.0
+   among executable frames: median net +8.79c  min +7.37  max +9.27
+   DIRY-minus-MON(interp) mid gap at 3600, n=48: median +14.82c  mean +14.53  min +6.32  max +15.82
+
+[Dec 21 00:00Z -> last frame (window of test 1, so far)] frames 188; frames with both rungs quoted 186; executable (C>=10 both legs) 124 (0.66 of all frames; 0.67 of quoted)
+   net edge c/ct at C=min(sizes,30), all quoted frames: median +2.76  min -8.58  max +13.20  >=+3c in 90/186  >0 in 125
+   gross c/ct: median +6.00 min -5.00 max +16.00
+   executable size C (min of both legs, cap 30): median 27.5  p25 6.0  max 30.0
+   among executable frames: median net +4.44c  min -7.53  max +13.20
+   DIRY-minus-MON(interp) mid gap at 3600, n=180: median +7.23c  mean +7.52  min -5.77  max +19.40
+
+[Dec 21 only (full Monday UTC day)] frames 47; frames with both rungs quoted 46; executable (C>=10 both legs) 34 (0.72 of all frames; 0.74 of quoted)
+   net edge c/ct at C=min(sizes,30), all quoted frames: median +7.00  min -6.47  max +11.11  >=+3c in 38/46  >0 in 41
+   gross c/ct: median +10.00 min -3.00 max +15.00
+   executable size C (min of both legs, cap 30): median 30.0  p25 9.6  max 30.0
+   among executable frames: median net +8.08c  min -6.43  max +11.11
+   DIRY-minus-MON(interp) mid gap at 3600, n=39: median +12.08c  mean +10.88  min -2.16  max +15.90
+
+[Dec 22 only] frames 47; frames with both rungs quoted 47; executable (C>=10 both legs) 27 (0.57 of all frames; 0.57 of quoted)
+   net edge c/ct at C=min(sizes,30), all quoted frames: median -1.52  min -7.53  max +3.00  >=+3c in 0/47  >0 in 18
+   gross c/ct: median +2.00 min -4.00 max +7.00
+   executable size C (min of both legs, cap 30): median 18.8  p25 5.0  max 30.0
+   among executable frames: median net -1.53c  min -7.53  max +2.47
+   DIRY-minus-MON(interp) mid gap at 3600, n=47: median +2.58c  mean +3.45  min -2.85  max +8.63
+
+## 2b. gold perp ref (S = ref/cs) and the 3600/3606.99 rung quotes, every 8th frame from Dec 20
+time                 S MON3606.99 bid/ask (size)    MON3566.99           DIRY3600 bid/ask (size)      DIRY3700
+12-20 03:39Z   3654.6 0.59/0.66 (200/5)            0.73/0.77 (5/500)    0.79/0.8 (1/16)              0.47/0.5 (54/203)
+12-20 07:45Z   3655.2 0.59/0.66 (200/5)            0.73/0.77 (5/500)    0.79/0.8 (204/61)            0.45/0.47 (96/1)
+12-20 11:48Z   3654.8 0.59/0.66 (200/5)            0.73/0.77 (5/500)    0.8/0.81 (4/329)             0.45/0.47 (38/59)
+12-20 15:52Z   3655.1 0.62/0.66 (250/5)            0.73/0.77 (5/700)    0.78/0.8 (228/51)            0.43/0.44 (21/3)
+12-20 19:56Z   3657.4 0.6/0.66 (200/5)             0.73/0.78 (5/950)    0.8/0.82 (6/120)             0.45/0.47 (65/98)
+12-21 00:01Z   3672.2 0.64/0.71 (2/200)            absent               0.8/0.81 (11/100)            0.5/0.52 (92/36)
+12-21 04:24Z   3656.7 0.6/0.67 (6/206)             0.72/0.76 (2/200)    0.75/0.77 (100/24)           0.45/0.47 (3/80)
+12-21 08:28Z   3644.3 0.58/0.64 (6/246)            0.72/0.74 (2/500)    0.77/0.81 (234/225)          0.43/0.45 (31/107)
+12-21 12:34Z   3637.0 0.58/0.62 (16/18)            0.72/0.74 (2/756)    0.76/0.79 (214/39)           0.41/0.42 (19/3)
+12-21 16:39Z   3626.6 0.56/0.59 (4/10)             0.65/0.71 (6/506)    0.67/0.69 (19/32)            0.35/0.36 (31/12)
+12-21 20:44Z   3617.8 0.55/0.57 (5/220)            0.62/0.68 (14/203)   0.69/0.7 (29/38)             0.33/0.35 (16/364)
+12-22 00:52Z   3614.9 0.52/0.57 (224/246)          0.66/0.67 (7/200)    0.56/0.57 (51/1)             0.3/0.33 (43/227)
+12-22 04:57Z   3597.2 0.51/0.52 (5/206)            0.63/0.64 (8/956)    0.58/0.64 (5/25)             0.26/0.28 (17/155)
+12-22 09:02Z   3597.9 0.5/0.52 (4/200)             0.57/0.63 (209/203)  0.58/0.63 (11/5)             0.28/0.29 (5/12)
+12-22 13:08Z   3574.7 0.44/0.45 (276/6)            0.53/0.54 (133/200)  0.44/0.46 (2346/191)         0.25/0.26 (27/20)
+12-22 17:16Z   3591.2 0.45/0.49 (203/32)           0.55/0.61 (206/194)  0.51/0.52 (8/33)             0.24/0.25 (4/77)
+12-22 21:22Z   3599.9 0.46/0.51 (207/39)           0.59/0.63 (4/200)    0.52/0.54 (53/68)            0.22/0.23 (351/0)
+12-23 01:26Z   3600.7 0.49/0.52 (15/49)            0.58/0.63 (205/185)  0.54/0.56 (118/101)          0.22/0.24 (371/210)
+12-23 05:32Z   3591.7 0.44/0.47 (217/12)           0.54/0.59 (213/200)  0.55/0.56 (46/8)             0.21/0.22 (22/2)
+12-23 09:37Z   3606.9 0.51/0.53 (4/201)            0.61/0.65 (212/212)  0.55/0.57 (12/64)            0.23/0.24 (337/19)
+12-23 13:41Z   3588.1 0.45/0.49 (56/193)           0.56/0.6 (17/200)    0.56/0.59 (34/225)           0.22/0.23 (1001/202)
+12-23 17:46Z   3609.2 0.49/0.5 (231/31)            0.6/0.61 (454/26)    0.47/0.48 (3794/297)         0.21/0.22 (265/9)
+12-23 21:52Z   3624.0 0.56/0.57 (7/12)             0.68/0.69 (6/233)    0.71/0.85 (46/55)            0.23/0.24 (2082/73)
+12-24 01:57Z   3622.2 0.52/0.53 (463/1)            0.63/0.64 (261/8)    0.67/0.69 (80/1)             0.25/0.26 (138/4)
+12-24 06:03Z   3650.2 0.6/0.61 (461/84)            0.73/0.76 (250/6)    0.75/0.77 (78/14)            0.32/0.33 (1771/7)
+12-24 10:07Z   3653.4 0.66/0.67 (200/94)           0.76/0.79 (200/206)  0.81/0.83 (224/14)           0.35/0.37 (1694/214)
+12-24 14:12Z   3637.8 0.63/0.64 (13/23)            0.73/0.75 (9/200)    0.78/0.81 (200/65)           0.3/0.33 (18/200)
+12-24 18:17Z   3634.1 0.58/0.59 (218/10)           0.72/0.74 (30/5)     0.67/0.68 (1/63)             0.27/0.29 (25/5)
+12-24 22:23Z   3639.9 0.61/0.63 (38/3)             0.75/0.78 (1/41)     0.71/0.75 (220/203)          0.31/0.33 (44/132)
+
+## 3. every gold MON/DIRY strike combination, both directions, same-instant quotes (sum of asks < 1 or net after fees)
+window frames 188; zone width capped at $40 (one MON step); frames with >= 1 executable (C>=10 both legs) pair: 188
+counts of (frame, strike-pair) executable pairs / net>0 / net>=+3c: {('MONyes_DIRYno', 'exec_pairs'): 456, ('MONyes_DIRYno', 'net>0'): 204, ('MONyes_DIRYno', 'net>=3c'): 137, ('DIRYyes_MONno', 'exec_pairs'): 309, ('DIRYyes_MONno', 'net>0'): 98, ('DIRYyes_MONno', 'net>=3c'): 11}
+best net per frame (before zone-loss probability): median +4.33c  max +13.20c  frames with best net >= +3c: 131 of 188
+   best-pair list by frame (UTC, net c, direction, Kmon, Kdiry, zone$, C, zone prob from MON mids):
+   12-21 00:01Z   +6.4  MONyes_DIRYno   3606.99    3600  $  7.0  C=  11  pz=nan%
+   12-21 04:24Z   +5.1  MONyes_DIRYno   3606.99    3600  $  7.0  C=  30  pz=1.8%
+   12-21 08:28Z  +10.1  MONyes_DIRYno   3606.99    3600  $  7.0  C=  30  pz=2.1%
+   12-21 12:03Z  +11.1  MONyes_DIRYno   3606.99    3600  $  7.0  C=  24  pz=2.1%
+   12-21 16:08Z   +1.5  DIRYyes_MONno   4086.99    4100  $ 13.0  C=  30  pz=nan%
+   12-21 20:14Z   +8.7  MONyes_DIRYno   3606.99    3600  $  7.0  C=  30  pz=2.0%
+   12-22 00:21Z   +3.8  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=5.4%
+   12-22 03:26Z   +1.8  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=5.1%
+   12-22 03:56Z   +4.7  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=6.4%
+   12-22 04:26Z   +5.7  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=4.4%
+   12-22 04:57Z   +7.6  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=5.4%
+   12-22 05:27Z   +5.7  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=4.7%
+   12-22 05:58Z   +5.7  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=5.4%
+   12-22 06:29Z   +6.6  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=5.4%
+   12-22 06:59Z   +3.3  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=5.7%
+   12-22 07:30Z   +2.4  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=6.1%
+   12-22 08:02Z   +3.3  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=5.1%
+   12-22 08:32Z   +2.5  MONyes_DIRYno   3606.99    3600  $  7.0  C=  19  pz=1.9%
+   12-22 09:02Z   +2.5  MONyes_DIRYno   3606.99    3600  $  7.0  C=  11  pz=1.6%
+   12-22 09:32Z   +3.3  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=5.1%
+   12-22 10:04Z   +4.3  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=5.7%
+   12-22 10:35Z   +4.3  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=6.1%
+   12-22 11:05Z   +4.3  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=5.7%
+   12-22 11:36Z   +8.2  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=6.1%
+   12-22 12:07Z   -0.5  MONyes_DIRYno   3606.99    3600  $  7.0  C=  30  pz=0.5%
+   12-22 12:38Z   -0.6  DIRYyes_MONno   3766.99    3800  $ 33.0  C=  30  pz=4.5%
+   12-22 13:08Z   +4.6  MONyes_DIRYno   3806.99    3800  $  7.0  C=  14  pz=0.7%
+   12-22 13:40Z   +4.4  DIRYyes_MONno   3566.99    3600  $ 33.0  C=  16  pz=7.4%
+   12-22 14:11Z   +3.5  DIRYyes_MONno   3566.99    3600  $ 33.0  C=  16  pz=5.4%
+   12-22 14:42Z   +5.5  DIRYyes_MONno   3566.99    3600  $ 33.0  C=  30  pz=8.7%
+   12-22 15:13Z   -1.4  DIRYyes_MONno   3966.99    4000  $ 33.0  C=  30  pz=nan%
+   12-22 15:44Z   -1.4  DIRYyes_MONno   3966.99    4000  $ 33.0  C=  30  pz=nan%
+   12-22 16:14Z   +3.5  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  24  pz=5.4%
+   12-22 16:45Z   +3.4  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=5.7%
+   12-22 17:16Z   +4.4  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  19  pz=5.7%
+   12-22 17:46Z   +2.5  DIRYyes_MONno   3566.99    3600  $ 33.0  C=  23  pz=8.7%
+   12-22 18:17Z   +0.4  DIRYyes_MONno   3566.99    3600  $ 33.0  C=  10  pz=9.1%
+   12-22 18:48Z   +1.3  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=5.4%
+   12-22 19:19Z   +2.4  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=5.1%
+   12-22 19:50Z   +1.4  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=5.4%
+   12-22 20:20Z   +3.4  DIRYyes_MONno   3566.99    3600  $ 33.0  C=  14  pz=11.1%
+   12-22 20:51Z   +1.4  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=5.1%
+   12-22 21:22Z   +3.5  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=5.7%
+   12-22 21:52Z   +3.5  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=5.7%
+   12-22 22:23Z   +6.6  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=5.4%
+   12-22 22:54Z   +6.6  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=5.7%
+   12-22 23:25Z   +3.6  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=5.1%
+   12-22 23:55Z   +5.7  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=5.1%
+   12-23 00:26Z   +6.6  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  15  pz=6.1%
+   12-23 00:56Z   +4.6  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  11  pz=5.4%
+   12-23 01:26Z   +5.6  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  11  pz=5.4%
+   12-23 01:57Z   +3.6  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=5.4%
+   12-23 02:28Z   +3.7  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=5.4%
+   12-23 02:58Z   +3.7  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=5.7%
+   12-23 03:29Z   +5.6  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=5.4%
+   12-23 04:00Z   +4.5  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=6.4%
+   12-23 04:31Z   +3.3  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=7.4%
+   12-23 05:01Z   -2.1  MONyes_DIRYno   3406.99    3400  $  7.0  C=  30  pz=0.3%
+   12-23 05:32Z   +4.4  MONyes_DIRYno   3606.99    3600  $  7.0  C=  12  pz=1.9%
+   12-23 06:03Z   -0.4  MONyes_DIRYno   3726.99    3700  $ 27.0  C=  30  pz=7.1%
+   12-23 06:33Z   +3.3  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=7.1%
+   12-23 07:04Z   -3.1  MONyes_DIRYno   3406.99    3400  $  7.0  C=  30  pz=0.3%
+   12-23 07:35Z   -3.1  MONyes_DIRYno   3406.99    3400  $  7.0  C=  30  pz=0.3%
+   12-23 08:04Z   +1.6  DIRYyes_MONno   3566.99    3600  $ 33.0  C=  30  pz=10.3%
+   12-23 08:35Z   +2.5  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  27  pz=6.1%
+   12-23 09:06Z   +0.6  DIRYyes_MONno   3566.99    3600  $ 33.0  C=  30  pz=9.5%
+   12-23 09:37Z   +0.6  DIRYyes_MONno   3566.99    3600  $ 33.0  C=  30  pz=9.1%
+   12-23 10:07Z   -0.4  DIRYyes_MONno   3566.99    3600  $ 33.0  C=  20  pz=9.1%
+   12-23 10:38Z   -3.1  MONyes_DIRYno   3406.99    3400  $  7.0  C=  30  pz=0.3%
+   12-23 11:08Z   +0.6  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=5.1%
+   12-23 11:39Z   +0.6  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=5.1%
+   12-23 12:09Z   -0.5  MONyes_DIRYno   3606.99    3600  $  7.0  C=  30  pz=1.5%
+   12-23 12:40Z   +4.5  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=6.1%
+   12-23 13:11Z   +3.6  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=5.7%
+   12-23 13:41Z   +5.5  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=5.7%
+   12-23 14:12Z   -2.1  MONyes_DIRYno   3406.99    3400  $  7.0  C=  30  pz=0.3%
+   12-23 14:42Z   +3.3  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=6.7%
+   12-23 15:12Z   +5.3  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=7.1%
+   12-23 15:43Z   +2.2  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=8.1%
+   12-23 16:14Z   +1.5  DIRYyes_MONno   3566.99    3600  $ 33.0  C=  13  pz=7.0%
+   12-23 16:45Z   +3.4  DIRYyes_MONno   3566.99    3600  $ 33.0  C=  14  pz=7.8%
+   12-23 17:16Z   +5.5  DIRYyes_MONno   3566.99    3600  $ 33.0  C=  30  pz=8.7%
+   12-23 17:46Z   +8.5  DIRYyes_MONno   3566.99    3600  $ 33.0  C=  30  pz=9.1%
+   12-23 18:17Z   +0.6  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  18  pz=6.4%
+   12-23 18:48Z   +7.5  DIRYyes_MONno   3566.99    3600  $ 33.0  C=  30  pz=8.3%
+   12-23 19:18Z   +1.6  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=6.4%
+   12-23 19:49Z   +0.7  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=6.1%
+   12-23 20:20Z  +11.6  DIRYyes_MONno   3566.99    3600  $ 33.0  C=  30  pz=10.7%
+   12-23 20:50Z   -1.7  MONyes_DIRYno   3406.99    3400  $  7.0  C=  30  pz=0.2%
+   12-23 21:21Z   +0.9  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=5.1%
+   12-23 21:52Z  +10.7  MONyes_DIRYno   3606.99    3600  $  7.0  C=  12  pz=2.1%
+   12-23 22:23Z   +5.7  MONyes_DIRYno   3606.99    3600  $  7.0  C=  30  pz=1.7%
+   12-23 22:53Z   +6.7  MONyes_DIRYno   3606.99    3600  $  7.0  C=  30  pz=1.8%
+   12-23 23:23Z   +1.9  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=5.7%
+   12-23 23:54Z   +7.6  MONyes_DIRYno   3606.99    3600  $  7.0  C=  10  pz=1.8%
+   12-24 00:24Z   +4.5  MONyes_DIRYno   3606.99    3600  $  7.0  C=  10  pz=1.9%
+   12-24 00:55Z   +2.9  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=5.7%
+   12-24 01:26Z  +10.7  MONyes_DIRYno   3606.99    3600  $  7.0  C=  30  pz=1.9%
+   12-24 01:57Z   +1.9  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=4.7%
+   12-24 02:26Z   +8.7  MONyes_DIRYno   3606.99    3600  $  7.0  C=  30  pz=2.0%
+   12-24 02:58Z   +9.8  MONyes_DIRYno   3606.99    3600  $  7.0  C=  30  pz=2.4%
+   12-24 03:29Z  +11.8  MONyes_DIRYno   3606.99    3600  $  7.0  C=  29  pz=2.1%
+   12-24 04:00Z   +9.9  MONyes_DIRYno   3606.99    3600  $  7.0  C=  30  pz=2.1%
+   12-24 04:30Z  +10.9  MONyes_DIRYno   3606.99    3600  $  7.0  C=  25  pz=1.9%
+   12-24 05:01Z  +13.0  MONyes_DIRYno   3606.99    3600  $  7.0  C=  30  pz=2.4%
+   12-24 05:32Z  +11.0  MONyes_DIRYno   3606.99    3600  $  7.0  C=  30  pz=2.1%
+   12-24 06:03Z  +11.0  MONyes_DIRYno   3606.99    3600  $  7.0  C=  30  pz=2.4%
+   12-24 06:33Z   +8.2  MONyes_DIRYno   3606.99    3600  $  7.0  C=  30  pz=1.9%
+   12-24 07:04Z  +10.2  MONyes_DIRYno   3606.99    3600  $  7.0  C=  13  pz=2.1%
+   12-24 07:34Z  +10.3  MONyes_DIRYno   3606.99    3600  $  7.0  C=  30  pz=1.9%
+   12-24 08:05Z  +11.3  MONyes_DIRYno   3606.99    3600  $  7.0  C=  30  pz=1.7%
+   12-24 08:36Z   +8.2  MONyes_DIRYno   3606.99    3600  $  7.0  C=  30  pz=2.1%
+   12-24 09:06Z   +8.2  MONyes_DIRYno   3606.99    3600  $  7.0  C=  30  pz=2.1%
+   12-24 09:36Z   +8.2  MONyes_DIRYno   3606.99    3600  $  7.0  C=  30  pz=2.1%
+   12-24 10:07Z  +11.3  MONyes_DIRYno   3606.99    3600  $  7.0  C=  30  pz=1.9%
+   12-24 10:37Z  +11.3  MONyes_DIRYno   3606.99    3600  $  7.0  C=  30  pz=2.2%
+   12-24 11:08Z   +8.2  MONyes_DIRYno   3606.99    3600  $  7.0  C=  30  pz=1.7%
+   12-24 11:39Z  +11.3  MONyes_DIRYno   3606.99    3600  $  7.0  C=  30  pz=1.8%
+   12-24 12:09Z  +10.2  MONyes_DIRYno   3606.99    3600  $  7.0  C=  30  pz=1.7%
+   12-24 12:40Z  +11.3  MONyes_DIRYno   3606.99    3600  $  7.0  C=  30  pz=1.7%
+   12-24 13:11Z  +12.2  MONyes_DIRYno   3606.99    3600  $  7.0  C=  30  pz=2.2%
+   12-24 13:41Z  +12.2  MONyes_DIRYno   3606.99    3600  $  7.0  C=  30  pz=2.2%
+   12-24 14:12Z  +11.1  MONyes_DIRYno   3606.99    3600  $  7.0  C=  23  pz=1.8%
+   12-24 14:43Z  +12.0  MONyes_DIRYno   3606.99    3600  $  7.0  C=  10  pz=2.0%
+   12-24 15:13Z  +11.1  MONyes_DIRYno   3606.99    3600  $  7.0  C=  30  pz=2.4%
+   12-24 15:44Z  +13.2  MONyes_DIRYno   3606.99    3600  $  7.0  C=  30  pz=2.1%
+   12-24 16:15Z   +5.9  MONyes_DIRYno   3606.99    3600  $  7.0  C=  30  pz=2.1%
+   12-24 16:45Z   +3.4  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  22  pz=nan%
+   12-24 17:17Z   +2.5  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  27  pz=nan%
+   12-24 17:47Z   +2.5  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=nan%
+   12-24 18:17Z   +2.5  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=nan%
+   12-24 18:48Z   +3.6  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  29  pz=nan%
+   12-24 19:18Z   +2.7  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=nan%
+   12-24 19:49Z   +2.7  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=2.0%
+   12-24 20:19Z   +2.7  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=2.1%
+   12-24 20:51Z   +3.8  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=3.2%
+   12-24 21:22Z   +4.9  MONyes_DIRYno   3606.99    3600  $  7.0  C=  30  pz=2.2%
+   12-24 21:52Z   +2.7  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=3.7%
+   12-24 22:23Z   +3.8  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=3.4%
+   12-24 22:53Z   +3.9  MONyes_DIRYno   3606.99    3600  $  7.0  C=  20  pz=2.2%
+   12-24 23:24Z   +3.8  MONyes_DIRYno   3526.99    3500  $ 27.0  C=  30  pz=4.4%
+   12-24 23:54Z   +3.9  MONyes_DIRYno   3606.99    3600  $  7.0  C=  27  pz=2.5%
+   zone widths of the frame-best pairs with net >= +3c: {('MONyes_DIRYno', 7): 68, ('MONyes_DIRYno', 27): 54, ('DIRYyes_MONno', 33): 9}
+
+corr(gap at 3600, perp S) over 180 weekday frames: +0.65   (S range 3575-3668)
+
+## 3b. round trip of the 3606.99/3600 zone pair marked out at the bids: pnl = [bid_MON(t2) + (1-ask_DIRY(t2))] - [ask_MON(t1) + (1-bid_DIRY(t1))] - fees(entry,exit)  at C=10
+exit 4 h later: n entries 118 (overlapping frames of ONE gold path; independent observations = 1)  median -13.20c  mean -12.40  min -38.30  max +1.10  share>0 0.05
+exit 12 h later: n entries 107 (overlapping frames of ONE gold path; independent observations = 1)  median -12.10c  mean -12.09  min -33.30  max +2.50  share>0 0.07
+exit 24 h later: n entries 85 (overlapping frames of ONE gold path; independent observations = 1)  median -10.40c  mean -12.31  min -35.30  max +8.40  share>0 0.06
+entry -> last frame (12-24 23:54Z): n 124  median -11.65c  max -3.00c  min -23.70c
+
+## 4. free-centre lognormal fit  P(S>K)=Phi((ln c - ln K)/w) per ladder; anchors: greater rungs, mid .03-.97, spread<=5c, >=4 anchors
+per UTC day (mean over frames with a valid fit on BOTH ladders, rms<=3c):
+day   n   S_perp   c_MON    c_DIRY   DIRY-MON($)  DIRY-S($)  MON-S($)  iv_MON   iv_DIRY  rms_MON rms_DIRY
+12-20   3   3658.7   3668.2   3692.1      23.9       33.4       9.5  0.234  0.269   0.50c  1.79c
+12-21  27   3638.9   3642.1   3665.5      23.4       26.6       3.2  0.260  0.234   1.87c  2.00c
+12-22  46   3599.3   3605.8   3615.2       9.4       15.9       6.5  0.256  0.235   1.68c  1.26c
+12-23  47   3602.5   3606.2   3608.1       1.9        5.6       3.7  0.258  0.228   1.59c  1.94c
+12-24  17   3635.1   3638.0   3646.4       8.5       11.4       2.9  0.230  0.199   1.40c  1.67c
+valid both-ladder fits: 140 of 236 frames
+DIRY centre minus MON centre ($): median 8.6  min -14.4  max 51.6
+   12-24 21:22Z S 3640.4 cMON 3644.1 cDIRY 3656.2 (anch 8/4)
+   12-24 21:52Z S 3641.0 cMON 3643.8 cDIRY 3653.7 (anch 8/4)
+   12-24 22:23Z S 3639.9 cMON 3641.7 cDIRY 3655.5 (anch 9/6)
+   12-24 22:53Z S 3640.0 cMON 3642.0 cDIRY 3654.9 (anch 9/6)
+   12-24 23:24Z S 3639.3 cMON 3643.3 cDIRY 3654.3 (anch 9/6)
+   12-24 23:54Z S 3639.2 cMON 3641.7 cDIRY 3654.9 (anch 9/6)
+
+## 5. same-close lock scan, every recorded frame (107), both directions, K1 <= K2, taker fees at C = min(sizes, 30), executable = C >= 10 on both legs
+
+GOLD  MON/DIRY (Dec31 22:00Z, Pyth 1OZGOLD vs Pyth XAU/USD): frames 236; strike-pair-frames 22054; gross>0 264 (in 165 frames); executable pairs 10940; net>0 executable 68 (in 54 frames)
+   best: net +1.82c/ct at 12-20 19:26Z A_yes+B_no K1=3966.99 K2=4000.0 C=18 cost 0.97 gross 3.0c
+
+DIESEL MON/YE  (Dec31, AAA diesel vs "Diesel Price"): frames 236; strike-pair-frames 7051; gross>0 46 (in 45 frames); executable pairs 6442; net>0 executable 16 (in 16 frames)
+   best: net +0.38c/ct at 12-21 19:12Z B_yes+A_no K1=4.8 K2=4.8 C=21 cost 0.98 gross 2.0c
+
+DIESEL net>0 executable frames (time, tag, K1, K2, C, cost, net c):
+   ('12-21 15:07Z', 'B_yes+A_no', 4.8, 4.8) C=30 cost 0.98 net +0.37c
+   ('12-21 15:37Z', 'B_yes+A_no', 4.8, 4.8) C=30 cost 0.98 net +0.37c
+   ('12-21 16:08Z', 'B_yes+A_no', 4.8, 4.8) C=30 cost 0.98 net +0.37c
+   ('12-21 16:39Z', 'B_yes+A_no', 4.8, 4.8) C=30 cost 0.98 net +0.37c
+   ('12-21 17:10Z', 'B_yes+A_no', 4.8, 4.8) C=30 cost 0.98 net +0.37c
+   ('12-21 17:40Z', 'B_yes+A_no', 4.8, 4.8) C=30 cost 0.98 net +0.37c
+   ('12-21 18:11Z', 'B_yes+A_no', 4.8, 4.8) C=23 cost 0.98 net +0.38c
+   ('12-21 18:42Z', 'B_yes+A_no', 4.8, 4.8) C=23 cost 0.98 net +0.38c
+   ('12-21 19:12Z', 'B_yes+A_no', 4.8, 4.8) C=21 cost 0.98 net +0.38c
+   ('12-21 19:43Z', 'B_yes+A_no', 4.8, 4.8) C=21 cost 0.98 net +0.38c
+   ('12-21 20:14Z', 'B_yes+A_no', 4.8, 4.8) C=21 cost 0.98 net +0.38c
+   ('12-21 20:44Z', 'B_yes+A_no', 4.8, 4.8) C=21 cost 0.98 net +0.38c
+   ('12-21 21:16Z', 'B_yes+A_no', 4.8, 4.8) C=21 cost 0.98 net +0.38c
+   ('12-22 10:35Z', 'B_yes+A_no', 4.8, 4.8) C=30 cost 0.99 net +0.13c
+   ('12-22 11:05Z', 'B_yes+A_no', 4.8, 4.8) C=30 cost 0.99 net +0.13c
+   ('12-22 12:38Z', 'B_yes+A_no', 4.8, 4.8) C=30 cost 0.99 net +0.27c
+   distinct (frame, pair) hits 16; distinct frames 16; distinct UTC days 2
+
+GOLD MON/DIRY executable net>0 hits (A=MON, B=DIRY): by UTC day and strike pair
+day   tag          K1(yes leg)  K2(no leg)  frames  median net c  max net c  max C  cost range
+12-19 A_yes+B_no     3566.99       3600      1     +0.60     +0.60     30  0.97-0.97
+12-20 A_yes+B_no     3566.99       3600     11     +0.55     +0.60     30  0.97-0.97
+12-20 A_yes+B_no     3966.99       4000      2     +1.35     +1.82     18  0.97-0.98
+12-21 A_yes+B_no     3566.99       3600      2     +0.37     +0.37     30  0.97-0.97
+12-21 B_yes+A_no     4000.00       4047     12     +0.60     +0.60     30  0.99-0.99
+12-21 B_yes+A_no     4000.00       4087     21     +1.53     +1.53     30  0.98-0.99
+12-22 B_yes+A_no     3800.00       3807      6     +0.13     +1.77     30  0.97-0.99
+12-23 B_yes+A_no     3800.00       3807      7     +0.13     +1.77     30  0.97-0.99
+12-24 A_yes+B_no     3566.99       3600      5     +0.53     +0.60     30  0.97-0.97
+12-24 B_yes+A_no     3800.00       3807      1     +0.13     +0.13     30  0.99-0.99
+frames in which any gold hit exists, by UTC day: {'12-20': 12, '12-21': 22, '12-23': 7, '12-22': 6, '12-24': 6, '12-19': 1}
+hits in the last 12 frames (Dec 22 00:00Z -> 05:58Z): 19
+NOTE: a K1<K2 hit is a lock only if both ladders read the same close within K2-K1; the DIRY symbol is Metal.XAU/USD, MON is Metal.Index.1OZGOLD/USD.
+
+## 2c. 603 zone pair 3606.99/3600 by 6-hour UTC block (frames; quoted; executable C>=10; median net c at C=min(sizes,30); median gap at 3600 c; S range)
+12-21 00-06Z frames 12 quoted 12 exec 10  median net  +4.30c  median gap  +9.71c  S 3648-3685
+12-21 06-12Z frames 11 quoted 10 exec  9  median net  +9.19c  median gap +14.49c  S 3644-3657
+12-21 12-18Z frames 12 quoted 12 exec  7  median net  +6.77c  median gap +10.20c  S 3619-3645
+12-21 18-24Z frames 12 quoted 12 exec  8  median net  +7.80c  median gap +11.37c  S 3614-3628
+12-22 00-06Z frames 12 quoted 12 exec  5  median net  -2.47c  median gap  +1.51c  S 3597-3623
+12-22 06-12Z frames 11 quoted 11 exec  7  median net  +2.40c  median gap  +7.08c  S 3588-3599
+12-22 12-18Z frames 12 quoted 12 exec  6  median net  -3.57c  median gap  +0.49c  S 3575-3608
+12-22 18-24Z frames 12 quoted 12 exec  9  median net  -2.57c  median gap  +2.21c  S 3589-3608
+12-23 00-06Z frames 11 quoted 11 exec  5  median net  -1.53c  median gap  +2.75c  S 3584-3608
+12-23 06-12Z frames 12 quoted 11 exec  5  median net  -0.50c  median gap  +3.28c  S 3593-3607
+12-23 12-18Z frames 12 quoted 12 exec  8  median net  -0.55c  median gap  +2.85c  S 3576-3609
+12-23 18-24Z frames 12 quoted 12 exec  7  median net  +4.56c  median gap +13.45c  S 3605-3628
+12-24 00-06Z frames 11 quoted 11 exec  9  median net  +9.87c  median gap +13.40c  S 3608-3645
+12-24 06-12Z frames 12 quoted 12 exec 12  median net +10.23c  median gap +13.87c  S 3645-3660
+12-24 12-18Z frames 12 quoted 12 exec  9  median net +11.13c  median gap +13.70c  S 3630-3648
+12-24 18-24Z frames 12 quoted 12 exec  8  median net  +3.86c  median gap  +7.11c  S 3634-3641

@@ -1,0 +1,19 @@
+Pt halt window 08:00-10:00Z: 62 ticks, distinct (bid,ask) 1, distinct last 1, distinct ref 39; first tick bid/ask 1.3909/1.77 spread 2399 bps
+   first tick after 10:00Z: ts 10:01:28 bid/ask 1.3901/1.3905
+Pd halt window 08:00-10:00Z: 62 ticks, distinct (bid,ask) 1, distinct last 1, distinct ref 42; first tick bid/ask 0.935/0.9583 spread 246 bps
+   first tick after 10:00Z: ts 10:01:28 bid/ask 0.9429/0.9437
+
+proxy of the candle-close ln(Pt/Pd) (bps) by price field; m = (11:00Z) - (08:00Z); d4 = (15:00Z) - (11:00Z); gross fade = -sign(m)*d4
+  last (trade, closest to candle close)  m   +17.6  d4   +31.1  fade gross   -31.1  qualifies |m|>=30: False
+  ref (index)                            m   +14.5  d4   +31.0  fade gross   -31.0  qualifies |m|>=30: False
+  mid of bid/ask (frozen in 08-10Z)      m   +14.9  d4   +28.4
+
+tape-priced taker round trip (first tick at/after 11:00Z entry, first tick at/after 15:00Z exit), equal dollar legs
+  entry ticks Pt 11:00:29 spread 4.3 bps, Pd 11:00:29 spread 2.1 bps; exit spreads 3.6/1.1
+  executable (bid/ask) gross round trip -28.2 bps of one leg's notional, less 48 bps fees = net -76.2 bps
+  pre-registered candle-wall version of the same sign (gross - 54.5): proxy gross -31.1 -> -85.6 bps
+  tape-spread tripwire (spread > 15 bps on either leg at the first tick after 11:00Z): Pt 4.3, Pd 2.1 -> not fired (needs >= 2 forward episodes to kill)
+
+halt catch-up: ln(Pt/Pd) change in bps, last 07:55-ish -> 10:05 by ref vs by last
+  ref: 08:00 3897.0 -> 10:05 3870.7 -> 11:00 3911.4 -> 15:00 3942.5
+  last: 08:00 3880.7 -> 10:05 3874.2 -> 11:00 3898.2 -> 15:00 3929.3

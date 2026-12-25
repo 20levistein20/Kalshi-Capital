@@ -1,0 +1,106 @@
+frames 236  12-19 23:36Z .. 12-24 23:54Z   DESIGN_END 12-22 12:38:08Z; design frames 120, EVAL frames 116
+
+== 1. free-centre normal-digital fit per (frame, event): centre c minus perp index ref (perp open; >=3 two-sided rungs, mid .04-.96, spread <= .06)
+copper  n= 83 frames   8 six-hour blocks  mean(c-ref) -0.00521  90% block-bootstrap [-0.00609, -0.00444]   half-tick 0.005  -> ROUND predicts -0.0050 (inside CI: True), CONT predicts 0 (inside CI: False)
+silver  n=137 frames  12 six-hour blocks  mean(c-ref) -0.00014  90% block-bootstrap [-0.00864, +0.00694]   half-tick 0.005  -> ROUND predicts -0.0050 (inside CI: True), CONT predicts 0 (inside CI: True)
+brent   n= 95 frames   8 six-hour blocks  mean(c-ref) -0.64455  90% block-bootstrap [-0.68604, -0.61237]   half-tick 0.005  -> ROUND predicts -0.0050 (inside CI: False), CONT predicts 0 (inside CI: False)
+gold    n=140 frames  12 six-hour blocks  mean(c-ref) +0.46794  90% block-bootstrap [+0.24285, +0.75089]   half-tick 0.005  -> ROUND predicts -0.0050 (inside CI: False), CONT predicts 0 (inside CI: False)
+natgas  n= 85 frames   8 six-hour blocks  mean(c-ref) -0.10045  90% block-bootstrap [-0.10764, -0.09488]   half-tick 0.0005  -> ROUND predicts -0.0005 (inside CI: False), CONT predicts 0 (inside CI: False)
+wti     n=126 frames   8 six-hour blocks  mean(c-ref) -0.00705  90% block-bootstrap [-0.02882, +0.01205]   half-tick 0.005  -> ROUND predicts -0.0050 (inside CI: True), CONT predicts 0 (inside CI: True)
+
+copper by UTC day of the frame and by hours to close (design sample):
+  day 12-20: n= 1 mean -0.00519 sd 0.00000 min -0.0052 max -0.0052
+  day 12-21: n=57 mean -0.00569 sd 0.00245 min -0.0097 max +0.0012
+  day 12-22: n=25 mean -0.00412 sd 0.00239 min -0.0094 max +0.0023
+  ttc  0- 2 h: n= 2 mean -0.00507 sd 0.00023   median fitted sd 0.0129
+  ttc  2- 4 h: n= 4 mean -0.00573 sd 0.00095   median fitted sd 0.0192
+  ttc  4- 8 h: n= 8 mean -0.00450 sd 0.00224   median fitted sd 0.0355
+  ttc  8-16 h: n=28 mean -0.00517 sd 0.00291   median fitted sd 0.0534
+  ttc 16-30 h: n=41 mean -0.00533 sd 0.00243   median fitted sd 0.0718
+  does the shift scale with level or with sigma? corr(c-ref, ref) -0.53, corr(c-ref, fitted sd) +0.05  (ref range 5.436-5.534, so level cannot separate a 0.09% basis from a half tick)
+  excluding frames stamped 23-01Z (reopen hours): n=72 mean -0.00520 sd 0.00256
+  same index? ladder und vs perp und (first frame): {'COPPER'} COPPER
+
+copper, <= 4 h to close: exact two-rung solve (the two adjacent rungs, mids .03-.97, whose mids are nearest 0.5) -> centre c and sd, minus ref  (design frames only)
+  12-21 18:11Z ttc 3.81 h  c-ref -0.0064  sd 0.0220
+  12-21 18:42Z ttc 3.30 h  c-ref -0.0070  sd 0.0198
+  12-21 19:12Z ttc 2.79 h  c-ref -0.0050  sd 0.0155
+  12-21 19:43Z ttc 2.28 h  c-ref -0.0043  sd 0.0156
+  12-21 20:14Z ttc 1.76 h  c-ref -0.0056  sd 0.0127
+  12-21 20:44Z ttc 1.25 h  c-ref -0.0048  sd 0.0116
+  12-21 21:16Z ttc 0.73 h  c-ref -0.0040  sd 0.0073
+  n=7 mean -0.00531  (all on the 12-21 event: one subject-day, so a sign check and a size, not a test)
+
+== 2. copper, <= 4 h to close, rung mids vs CONT and ROUND fair at the index ref; sigma = trailing realised hourly vol from the candle cache x {0.8, 1, 1.25} (sd per sqrt(hour), trading time)
+  vol x0.8: 23 rung-observations in 7 frames; mean(mid - CONT) -7.07c  mean(mid - ROUND) -0.58c ;  rms CONT 10.90c  rms ROUND 7.66c;  |err| smaller under ROUND in 14/23 rungs, in 4/7 frames
+  vol x1.0: 23 rung-observations in 7 frames; mean(mid - CONT) -6.55c  mean(mid - ROUND) -0.83c ;  rms CONT 13.57c  rms ROUND 11.60c;  |err| smaller under ROUND in 13/23 rungs, in 3/7 frames
+  vol x1.25: 23 rung-observations in 7 frames; mean(mid - CONT) -5.97c  mean(mid - ROUND) -1.08c ;  rms CONT 16.58c  rms ROUND 15.34c;  |err| smaller under ROUND in 13/23 rungs, in 3/7 frames
+  detail at vol x1.0 (frame, hours to close, K, mid, CONT, ROUND):
+    12-21 18:11Z ttc 3.81 K 5.52 mid 0.070 CONT 0.195 ROUND 0.161
+    12-21 18:11Z ttc 3.81 K 5.46 mid 0.840 CONT 0.766 ROUND 0.724
+    12-21 18:11Z ttc 3.81 K 5.50 mid 0.195 CONT 0.371 ROUND 0.322
+    12-21 18:11Z ttc 3.81 K 5.44 mid 0.940 CONT 0.895 ROUND 0.869
+    12-21 18:11Z ttc 3.81 K 5.48 mid 0.520 CONT 0.579 ROUND 0.526
+    12-21 18:42Z ttc 3.30 K 5.52 mid 0.065 CONT 0.197 ROUND 0.160
+    12-21 18:42Z ttc 3.30 K 5.50 mid 0.195 CONT 0.388 ROUND 0.335
+    12-21 18:42Z ttc 3.30 K 5.46 mid 0.870 CONT 0.803 ROUND 0.761
+    12-21 18:42Z ttc 3.30 K 5.48 mid 0.560 CONT 0.612 ROUND 0.556
+    12-21 19:12Z ttc 2.79 K 5.52 mid 0.055 CONT 0.198 ROUND 0.158
+    12-21 19:12Z ttc 2.79 K 5.50 mid 0.210 CONT 0.408 ROUND 0.350
+    12-21 19:12Z ttc 2.79 K 5.46 mid 0.915 CONT 0.842 ROUND 0.802
+    12-21 19:12Z ttc 2.79 K 5.48 mid 0.685 CONT 0.650 ROUND 0.592
+    12-21 19:43Z ttc 2.28 K 5.50 mid 0.155 CONT 0.347 ROUND 0.286
+    12-21 19:43Z ttc 2.28 K 5.46 mid 0.920 CONT 0.835 ROUND 0.789
+    12-21 19:43Z ttc 2.28 K 5.48 mid 0.605 CONT 0.614 ROUND 0.548
+    12-21 20:14Z ttc 1.76 K 5.50 mid 0.080 CONT 0.254 ROUND 0.196
+    12-21 20:14Z ttc 1.76 K 5.46 mid 0.915 CONT 0.815 ROUND 0.758
+    12-21 20:14Z ttc 1.76 K 5.48 mid 0.420 CONT 0.546 ROUND 0.469
+    12-21 20:44Z ttc 1.25 K 5.50 mid 0.080 CONT 0.298 ROUND 0.223
+    12-21 20:44Z ttc 1.25 K 5.48 mid 0.625 CONT 0.653 ROUND 0.564
+    12-21 21:16Z ttc 0.73 K 5.48 mid 0.925 CONT 0.809 ROUND 0.717
+    12-21 21:16Z ttc 0.73 K 5.50 mid 0.095 CONT 0.370 ROUND 0.263
+
+== 3. size of the rounding term: max over strikes of P(S > K) - P(S >= K + h) = 2*Phi(h/(2 sd)) - 1, h = half tick x 2 = one tick/2 shift of the threshold
+   (sd = level x trailing 14-day trading-hour hourly sd x sqrt(hours to close); the taker wall on a 50c rung is about 1.75c fee + half the spread)
+series   level      hourly sd |    0.1h   0.25h    0.5h      1h      2h      4h      8h     24h
+copper     5.5125    33.0 bp |  33.59c  21.64c  15.40c  10.92c   7.73c   5.47c   3.87c   2.24c
+silver    42.6210    44.6 bp |   3.31c   2.10c   1.48c   1.05c   0.74c   0.52c   0.37c   0.21c
+brent     88.5000    41.5 bp |   1.72c   1.09c   0.77c   0.54c   0.38c   0.27c   0.19c   0.11c
+gold    3639.2000    25.4 bp |   0.07c   0.04c   0.03c   0.02c   0.02c   0.01c   0.01c   0.00c
+natgas     3.1700    62.5 bp |   3.18c   2.01c   1.42c   1.01c   0.71c   0.50c   0.36c   0.21c
+wti       80.5400    41.9 bp |   1.87c   1.18c   0.84c   0.59c   0.42c   0.30c   0.21c   0.12c
+
+== 4. P7-01 (copper ladder vs perp): every entry fill, fair re-derived from the logged fairs, then repriced with the threshold at K + 0.005
+group (fill ts, event)             n rungs  solved s   snap ref   w=vol*sqrt(t)  fit rms(c) | rung  px   fee/ct  fair(base) worst-case  edge(bot) | rounded: base  worst  worst-edge  passes 0.05?
+12-20 23:30 PERD-26DEC2117   3      5.4871    5.4871   0.00912      0.00c  |  5.46 0.62  1.65c   0.7048->0.7048 0.7372   +0.0848 | 0.6693 0.6973  +0.0608   yes (orig yes)
+12-20 23:30 PERD-26DEC2117   3      5.4871    5.4871   0.00912      0.00c  |  5.44 0.72  1.42c   0.8265->0.8265 0.8661   +0.1065 | 0.7995 0.8388  +0.1046   yes (orig yes)
+12-20 23:30 PERD-26DEC2117   3      5.4871    5.4871   0.00912      0.00c  |  5.42 0.81  1.08c   0.9106->0.9106 0.9433   +0.1006 | 0.8931 0.9284  +0.1076   yes (orig yes)
+12-20 23:30 PERW-26DEC2413   4      5.4871    5.4871   0.01837      0.00c  |  5.44 0.63  1.63c   0.6773->0.6773 0.7069   +0.0473 | 0.6591 0.6863  +0.0400   NO (orig yes)
+12-20 23:30 PERW-26DEC2413   4      5.4871    5.4871   0.01837      0.00c  |  5.41 0.72  1.42c   0.7767->0.7767 0.8155   +0.0567 | 0.7614 0.7994  +0.0652   yes (orig yes)
+12-20 23:30 PERW-26DEC2413   4      5.4871    5.4871   0.01837      0.00c  |  5.38 0.80  1.12c   0.8563->0.8563 0.8952   +0.0563 | 0.8445 0.8840  +0.0728   yes (orig yes)
+12-20 23:30 PERW-26DEC2413   4      5.4871    5.4871   0.01837      0.00c  |  5.35 0.86  0.85c   0.9144->0.9144 0.9466   +0.0544 | 0.9061 0.9398  +0.0713   yes (orig yes)
+12-21 00:32 PERD-26DEC2117   1      5.4940    5.4940   0.00891      0.00c  |  5.48 0.54  1.74c   0.6110->0.6110 0.6305   +0.0710 | 0.5713 0.5842  +0.0268   NO (orig yes)
+12-21 16:08 PERD-26DEC2217   2      5.4805    5.4805   0.01051      0.00c  |  5.46 0.59  1.70c   0.6373->0.6373 0.6609   +0.0473 | 0.6042 0.6227  +0.0157   NO (orig yes)
+12-21 16:08 PERD-26DEC2217   2      5.4805    5.4805   0.01051      0.00c  |  5.44 0.69  1.50c   0.7582->0.7582 0.7955   +0.0682 | 0.7301 0.7652  +0.0602   yes (orig yes)
+12-21 17:10 PERD-26DEC2217   1      5.4750    5.4750   0.01038      0.00c  |  5.42 0.78  1.21c   0.8334->0.8334 0.8729   +0.0534 | 0.8103 0.8498  +0.0578   yes (orig yes)
+entries 11 (1733 lots): pass the bot's own min_edge 0.05 on its `lo` fair (parent file: YES uses vol x 0.85): as coded 11/11 (reconstruction check: all should pass); with the rounded threshold 8/11 (1266 lots)
+booked edge (base fair - px) summed over lots: as coded $116.78; rounded $76.25; rounding term = $40.53 = 35% of the booked edge
+decomposition of the booked edge (bot fair - px) over the 1733 lots whose frame has >= 3 fit rungs: rounding term $40.53 + vol/centre term (rounded bot fair minus the ladder's own free fit) $107.05 + residual (ladder fit minus price paid) $-30.80 = $116.78
+P7-01 ledger: realised 489.08, fees 24.34, n_settled 11, paused True; open YES rungs (qty, avg cost, bid mark): []
+  open book marked at the bid: +0.00 (a mark at 12-22 ~12:40Z, not a result; the copper ref fell from 5.50 to 5.44)
+
+== 5a. conditional trade arithmetic (only alive if section 6 K2 finds the last-hour book continuous): the rung nearest the money on the 2c grid, phantom = P(S>K) - P(S>=K+0.005)
+  0.25 h to close: sd 0.0091; phantom at the nearest rung: mean  17.6c, p10  11.3c, max  21.6c; net of 100-lot taker fee and 2c half-spread: mean +14.2c
+  0.50 h to close: sd 0.0129; phantom at the nearest rung: mean  13.8c, p10  11.1c, max  15.4c; net of 100-lot taker fee and 2c half-spread: mean +10.2c
+  1.00 h to close: sd 0.0182; phantom at the nearest rung: mean  10.3c, p10   9.3c, max  10.9c; net of 100-lot taker fee and 2c half-spread: mean  +6.7c
+  2.00 h to close: sd 0.0257; phantom at the nearest rung: mean   7.5c, p10   7.1c, max   7.7c; net of 100-lot taker fee and 2c half-spread: mean  +3.8c
+   per-event ceiling at P7's 0.5%-of-pod market cap ($500 worst-case loss): at 0.5 that is 1,000 lots; at P7-01's own $120 rung risk 240 lots -> mean net x 240 lots, one rung per event, one event per day.
+
+== 5b. EVAL 1 (pre-registered): frames after DESIGN_END, copper daily events, same estimator as section 1
+  EVAL frames 107 over 3 UTC days ['12-22', '12-23', '12-24']
+  mean -0.00679 90% [-0.00724, -0.00633] -> ROUND CONFIRMED (mean in [-0.0075,-0.0025] and 0 outside the 90% CI)
+
+== 5c. EVAL 2 (pre-registered): last hour. Rows read by a research bell through the public connector (get_event_odds KXCOPPERD-<event> + get_perps_market KXCOPPERPERP ref) are saved in
+    /home/claude/kalshi-capital/research/notes/overreact-831-final-hour-rows.json  as [{'t': iso utc, 'event': ..., 'close': iso utc, 'ref': float, 'rungs': [[K, yes_bid, yes_ask], ...]}, ...]
+  last-hour solves 0 over 0 events
+  NOT YET: needs >= 6 solves from >= 3 events (design sample has 7 solves, all from the 12-21 event, ttc 0.73-3.8 h, mean -0.0053)
