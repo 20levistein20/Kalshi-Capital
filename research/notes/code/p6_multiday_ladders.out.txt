@@ -1,0 +1,313 @@
+# P6 multi-day gold / silver ladders: measurement output (p6_multiday_ladders.py)
+
+frames: 241 from 12-19 23:36Z to 12-25 02:28Z; candle file ends 12-25 00:00Z and starts 11-25 01:00Z; bars stitched after the last candle; HOL window 12-24 18:30Z - 12-25 22:00Z
+candle-close vs engine-bar r[1] on the overlap, KXGOLDPERP: n=120, median |diff| 7.09 bps, p95 31.35 bps
+candle-close vs engine-bar r[1] on the overlap, KXSILVERPERP: n=119, median |diff| 11.65 bps, p95 58.95 bps
+
+## 0. What the ledger holds (frames per event; closes)
+
+| series | event close | frames carrying it | live frames (outside closure/HOL) | closed before last frame |
+|---|---|---|---|---|
+| KXGOLDDIRY | 12-31 22:00Z | 241 | 178 | no |
+| KXGOLDMON | 12-31 22:00Z | 241 | 178 | no |
+| KXGOLDW | 12-24 18:45Z | 225 | 178 | yes |
+| KXSILVERMON | 12-31 22:00Z | 241 | 178 | no |
+| KXSILVERW | 12-24 18:45Z | 225 | 178 | yes |
+
+path/touch series in the ledger (market-frame counts): {'KXGOLDHIGHM': 337, 'KXGOLDLOWM': 518, 'KXSILVERLOWM': 51, 'KXSILVERHIGHM': 131}
+
+## 1. Ladder-implied vol (fit A, L = ref) vs realised trading-hour vol of the perp, by series and tenor bucket (live frames)
+
+Annualised on the 8760 trading-hour year; IV/RV = fit A vol over the trailing 7/14/30d vol; cells show median [p10, p90] over frames. 'events' = distinct closes in the bucket (= independent settle clusters); 'frames' are overlapping looks at those events.
+
+| series | bucket (trading h) | frames fit / live | events | rungs med | IV med [p10,p90] | RV7 med | IV/RV7 med [p10,p90] | IV/RV14 med [p10,p90] | IV/RV30 med [p10,p90] | rmse c med | IV at grid edge |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXGOLDW | <6 | 8 / 11 | 1 | 4 | 0.187 [0.122, 0.217] | 0.232 | 0.81 [0.53, 0.93] | 0.71 [0.47, 0.82] | 0.57 [0.38, 0.67] | 3.35 | 0 |
+| KXGOLDW | 6-24 | 33 / 36 | 1 | 8 | 0.212 [0.189, 0.242] | 0.234 | 0.90 [0.81, 1.03] | 0.77 [0.70, 0.88] | 0.65 [0.58, 0.74] | 1.86 | 0 |
+| KXGOLDW | 24-72 | 93 / 93 | 1 | 11 | 0.252 [0.221, 0.270] | 0.239 | 1.06 [0.92, 1.13] | 0.84 [0.75, 0.91] | 0.76 [0.66, 0.81] | 1.79 | 0 |
+| KXGOLDW | >72 | 38 / 38 | 1 | 8 | 0.226 [0.219, 0.231] | 0.255 | 0.89 [0.88, 0.91] | 0.74 [0.72, 0.76] | 0.66 [0.64, 0.68] | 1.33 | 0 |
+| KXSILVERW | <6 | 4 / 11 | 1 | 3 | 0.407 [0.402, 0.422] | 0.429 | 0.95 [0.94, 0.99] | 0.83 [0.82, 0.86] | 0.67 [0.66, 0.69] | 2.36 | 0 |
+| KXSILVERW | 6-24 | 32 / 36 | 1 | 4 | 0.395 [0.353, 0.412] | 0.428 | 0.92 [0.82, 0.96] | 0.75 [0.67, 0.83] | 0.65 [0.57, 0.67] | 1.93 | 0 |
+| KXSILVERW | 24-72 | 81 / 93 | 1 | 5 | 0.443 [0.395, 0.488] | 0.423 | 1.06 [0.93, 1.16] | 0.81 [0.72, 0.89] | 0.72 [0.63, 0.79] | 1.70 | 0 |
+| KXSILVERW | >72 | 0 / 38 | 0 | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |
+| KXGOLDMON | >72 | 175 / 178 | 1 | 12 | 0.286 [0.275, 0.298] | 0.239 | 1.20 [1.10, 1.26] | 0.97 [0.92, 1.05] | 0.86 [0.82, 0.90] | 2.21 | 0 |
+| KXSILVERMON | >72 | 176 / 178 | 1 | 10 | 0.493 [0.460, 0.555] | 0.427 | 1.17 [1.06, 1.30] | 0.93 [0.87, 1.02] | 0.79 [0.75, 0.88] | 2.20 | 0 |
+| KXGOLDDIRY | >72 | 178 / 178 | 1 | 8 | 0.267 [0.231, 0.286] | 0.239 | 1.10 [0.99, 1.17] | 0.90 [0.83, 0.95] | 0.80 [0.71, 0.85] | 4.30 | 0 |
+
+RV windows: 30d coverage (hours used / trading hours in the window) over the live frames of each series; <0.9 means a partial window.
+
+- KXGOLDW: 30d coverage min 0.98 median 0.98 max 0.98; frames with coverage<0.9: 0 of 178
+- KXSILVERW: 30d coverage min 0.98 median 0.98 max 0.98; frames with coverage<0.9: 0 of 178
+- KXGOLDMON: 30d coverage min 0.98 median 0.98 max 0.98; frames with coverage<0.9: 0 of 178
+- KXSILVERMON: 30d coverage min 0.98 median 0.98 max 0.98; frames with coverage<0.9: 0 of 178
+- KXGOLDDIRY: 30d coverage min 0.98 median 0.98 max 0.98; frames with coverage<0.9: 0 of 178
+
+### 1b. Within-event time split (weekly, IV/RV7 by UTC calendar day of the frame; live fit frames) - the same event seen on different days, NOT independent
+
+| series | day (UTC) | frames | median hours-to-close | IV med | RV7 med | IV/RV7 med |
+|---|---|---|---|---|---|---|
+| KXGOLDW | 12-20 | 1 | 91.2 | 0.227 | 0.250 | 0.91 |
+| KXGOLDW | 12-21 | 47 | 78.7 | 0.225 | 0.252 | 0.89 |
+| KXGOLDW | 12-22 | 47 | 54.6 | 0.252 | 0.240 | 1.06 |
+| KXGOLDW | 12-23 | 47 | 30.6 | 0.251 | 0.237 | 1.06 |
+| KXGOLDW | 12-24 | 30 | 10.9 | 0.202 | 0.234 | 0.86 |
+| KXSILVERW | 12-22 | 45 | 54.1 | 0.438 | 0.426 | 1.04 |
+| KXSILVERW | 12-23 | 47 | 30.6 | 0.437 | 0.419 | 1.04 |
+| KXSILVERW | 12-24 | 25 | 12.2 | 0.400 | 0.430 | 0.93 |
+| KXGOLDMON | 12-20 | 1 | 213.5 | 0.274 | 0.250 | 1.10 |
+| KXGOLDMON | 12-21 | 47 | 200.9 | 0.280 | 0.252 | 1.14 |
+| KXGOLDMON | 12-22 | 47 | 176.9 | 0.288 | 0.240 | 1.20 |
+| KXGOLDMON | 12-23 | 47 | 152.8 | 0.294 | 0.237 | 1.24 |
+| KXGOLDMON | 12-24 | 33 | 130.9 | 0.279 | 0.234 | 1.20 |
+| KXSILVERMON | 12-20 | 1 | 213.5 | 0.490 | 0.445 | 1.10 |
+| KXSILVERMON | 12-21 | 47 | 200.9 | 0.534 | 0.445 | 1.23 |
+| KXSILVERMON | 12-22 | 47 | 176.9 | 0.529 | 0.425 | 1.24 |
+| KXSILVERMON | 12-23 | 47 | 152.8 | 0.486 | 0.419 | 1.17 |
+| KXSILVERMON | 12-24 | 34 | 131.6 | 0.459 | 0.430 | 1.07 |
+| KXGOLDDIRY | 12-20 | 1 | 213.5 | 0.290 | 0.250 | 1.16 |
+| KXGOLDDIRY | 12-21 | 47 | 200.9 | 0.279 | 0.252 | 1.10 |
+| KXGOLDDIRY | 12-22 | 47 | 176.9 | 0.270 | 0.240 | 1.14 |
+| KXGOLDDIRY | 12-23 | 47 | 152.8 | 0.267 | 0.237 | 1.13 |
+| KXGOLDDIRY | 12-24 | 36 | 131.6 | 0.231 | 0.234 | 0.99 |
+
+### 1c. Holiday sensitivity (Dec-31 ladders, live frames): remove HOL hours from the horizon and from the RV window
+
+sd is pinned by the fit, so sigma_hol = sigma * sqrt(h / h_hol).
+
+| series | frames | median h | median h without HOL | IV primary | IV without HOL | RV7 primary | RV7 without HOL | IV/RV7 primary | IV/RV7 without HOL |
+|---|---|---|---|---|---|---|---|---|---|
+| KXGOLDMON | 175 | 168.7 | 141.2 | 0.286 | 0.314 | 0.239 | 0.239 | 1.20 | 1.32 |
+| KXSILVERMON | 176 | 168.4 | 140.9 | 0.493 | 0.541 | 0.427 | 0.427 | 1.17 | 1.27 |
+| KXGOLDDIRY | 178 | 167.9 | 140.4 | 0.267 | 0.292 | 0.239 | 0.239 | 1.10 | 1.20 |
+
+Frames inside the weekend closure (ref frozen/near-frozen; excluded above): 235 event-frames, 188 with a fit; median IV/RV7 there 1.10 (all five series pooled).
+
+## 2. The ladder's own level offset (fit level - perp ref, dollars per oz, same snapshot), by tenor (live frames)
+
+Fit B: sigma fixed at trailing 7d RV, L free. Fit C: L and sigma free (n >= 5 rungs). 'resolution' is the quote-noise-implied 1-sd error of L (assumption: noise uniform across each rung's bid-ask). 'spacing' = median strike spacing of the event.
+
+| series | bucket | frames B / C | offset B med [p10,p90] $ | share B>0 | offset C med [p10,p90] $ | IV C med | quote-noise resolution med $ | empirical scatter sd $ = (p90-p10)/2.56 | spacing $ | spacing / empirical sd | ref-level $ |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXGOLDW | <6 | 8 / 4 | -0.20 [-1.94, 2.42] | 0.50 | -0.19 [-1.04, 1.99] | 0.208 | 0.17 | 1.70 | 20.00 | 11.8 | 3638.80 |
+| KXGOLDW | 6-24 | 33 / 32 | 0.04 [-2.69, 1.78] | 0.52 | 0.05 [-2.75, 1.80] | 0.212 | 0.21 | 1.75 | 20.00 | 11.5 | 3630.60 |
+| KXGOLDW | 24-72 | 93 / 93 | 2.63 [-0.53, 5.72] | 0.87 | 2.58 [-0.35, 5.56] | 0.250 | 0.36 | 2.44 | 20.00 | 8.2 | 3600.70 |
+| KXGOLDW | >72 | 38 / 38 | 2.66 [0.07, 5.28] | 0.89 | 1.76 [-0.71, 4.09] | 0.227 | 0.53 | 2.04 | 20.00 | 9.8 | 3648.20 |
+| KXSILVERW | <6 | 4 / 0 | 0.00 [-0.05, 0.04] | 0.50 | n/a [n/a, n/a] | n/a | 0.00 | 0.03 | 1.00 | 29.5 | 42.51 |
+| KXSILVERW | 6-24 | 32 / 5 | 0.00 [-0.05, 0.05] | 0.53 | -0.02 [-0.04, 0.00] | 0.403 | 0.01 | 0.04 | 1.00 | 26.3 | 42.14 |
+| KXSILVERW | 24-72 | 81 / 57 | 0.01 [-0.04, 0.12] | 0.59 | 0.02 [-0.04, 0.09] | 0.450 | 0.01 | 0.06 | 1.00 | 15.7 | 41.37 |
+| KXGOLDMON | >72 | 175 / 175 | 7.82 [0.91, 12.10] | 0.93 | 7.53 [2.03, 11.18] | 0.283 | 1.60 | 4.37 | 40.00 | 9.1 | 3615.60 |
+| KXSILVERMON | >72 | 176 / 176 | 0.17 [0.08, 0.39] | 0.99 | 0.18 [0.09, 0.32] | 0.491 | 0.04 | 0.12 | 1.00 | 8.3 | 42.00 |
+| KXGOLDDIRY | >72 | 178 / 178 | 18.26 [6.69, 41.09] | 0.92 | 18.15 [6.83, 41.04] | 0.262 | 1.21 | 13.44 | 100.00 | 7.4 | 3617.05 |
+
+For scale (not a result): the offset is in the units of the underlying; gold $ per oz, silver $ per oz. 1 bp of ref = $0.36 on gold ($3,640) and $0.0043 on silver ($42.6).
+
+## 3. Model-edge census: share of rung-sides (every quoted rung, YES side and NO side, taker at the touch) whose lognormal fair beats ask + fee + half-spread
+
+Fair variants: 7d = vol is the trailing 7d RV; lit = YES side at the lowest of 7/14/30d vol, NO side at the highest (the brief's wording); worst = min over the three vols of the side's own fair (the conservative reading). Frames are 30 min apart and overlap in horizon, so counts are rung-side-FRAMES of ONE event per series, not independent trials. Live frames only.
+
+| series | bucket | zone (side ask) | rung-side-frames | share 7d | share lit | share worst | of 7d-flagged: share YES side | mean 7d edge net c (flagged) | events |
+|---|---|---|---|---|---|---|---|---|---|
+| KXGOLDW | <6 | <=0.10 | 114 | 0.079 | 0.140 | 0.079 | 0.33 | 3.34 | 1 |
+| KXGOLDW | <6 | 0.10-0.90 | 33 | 0.364 | 0.364 | 0.333 | 0.42 | 5.87 | 1 |
+| KXGOLDW | <6 | >=0.90 | 27 | 0.148 | 0.148 | 0.037 | 1.00 | 0.64 | 1 |
+| KXGOLDW | 6-24 | <=0.10 | 242 | 0.083 | 0.343 | 0.083 | 0.60 | 2.14 | 1 |
+| KXGOLDW | 6-24 | 0.10-0.90 | 312 | 0.189 | 0.288 | 0.170 | 0.47 | 2.41 | 1 |
+| KXGOLDW | 6-24 | >=0.90 | 161 | 0.168 | 0.075 | 0.000 | 0.44 | 0.52 | 1 |
+| KXGOLDW | 24-72 | <=0.10 | 296 | 0.014 | 0.095 | 0.014 | 0.50 | 1.20 | 1 |
+| KXGOLDW | 24-72 | 0.10-0.90 | 1488 | 0.127 | 0.244 | 0.042 | 0.13 | 1.89 | 1 |
+| KXGOLDW | 24-72 | >=0.90 | 254 | 0.307 | 0.028 | 0.000 | 0.09 | 1.02 | 1 |
+| KXGOLDW | >72 | <=0.10 | 87 | 0.080 | 0.575 | 0.080 | 0.00 | 0.51 | 1 |
+| KXGOLDW | >72 | 0.10-0.90 | 502 | 0.209 | 0.321 | 0.203 | 0.28 | 0.94 | 1 |
+| KXGOLDW | >72 | >=0.90 | 71 | 0.000 | 0.000 | 0.000 | n/a | n/a | 1 |
+| KXSILVERW | <6 | <=0.10 | 48 | 0.021 | 0.167 | 0.021 | 0.00 | 1.92 | 1 |
+| KXSILVERW | <6 | 0.10-0.90 | 12 | 0.333 | 0.333 | 0.333 | 0.75 | 2.83 | 1 |
+| KXSILVERW | <6 | >=0.90 | 17 | 0.412 | 0.412 | 0.235 | 1.00 | 1.85 | 1 |
+| KXSILVERW | 6-24 | <=0.10 | 122 | 0.098 | 0.303 | 0.098 | 0.83 | 1.71 | 1 |
+| KXSILVERW | 6-24 | 0.10-0.90 | 137 | 0.219 | 0.248 | 0.219 | 0.33 | 1.49 | 1 |
+| KXSILVERW | 6-24 | >=0.90 | 81 | 0.284 | 0.259 | 0.025 | 0.91 | 1.05 | 1 |
+| KXSILVERW | 24-72 | <=0.10 | 198 | 0.025 | 0.338 | 0.025 | 1.00 | 0.61 | 1 |
+| KXSILVERW | 24-72 | 0.10-0.90 | 511 | 0.137 | 0.245 | 0.047 | 0.49 | 1.79 | 1 |
+| KXSILVERW | 24-72 | >=0.90 | 166 | 0.578 | 0.235 | 0.000 | 0.41 | 0.94 | 1 |
+| KXSILVERW | >72 | 0.10-0.90 | 144 | 0.264 | 0.333 | 0.264 | 0.47 | 1.18 | 1 |
+| KXSILVERW | >72 | >=0.90 | 8 | 0.000 | 0.000 | 0.000 | n/a | n/a | 1 |
+| KXGOLDMON | >72 | <=0.10 | 924 | 0.000 | 0.037 | 0.000 | n/a | n/a | 1 |
+| KXGOLDMON | >72 | 0.10-0.90 | 2888 | 0.114 | 0.100 | 0.026 | 0.12 | 1.95 | 1 |
+| KXGOLDMON | >72 | >=0.90 | 698 | 0.752 | 0.301 | 0.090 | 0.28 | 1.75 | 1 |
+| KXSILVERMON | >72 | <=0.10 | 724 | 0.001 | 0.177 | 0.001 | 0.00 | 0.53 | 1 |
+| KXSILVERMON | >72 | 0.10-0.90 | 2174 | 0.135 | 0.156 | 0.027 | 0.10 | 3.30 | 1 |
+| KXSILVERMON | >72 | >=0.90 | 679 | 0.361 | 0.108 | 0.019 | 0.24 | 1.73 | 1 |
+| KXGOLDDIRY | >72 | <=0.10 | 1321 | 0.008 | 0.084 | 0.008 | 0.80 | 0.64 | 1 |
+| KXGOLDDIRY | >72 | 0.10-0.90 | 1188 | 0.343 | 0.323 | 0.181 | 0.08 | 4.02 | 1 |
+| KXGOLDDIRY | >72 | >=0.90 | 969 | 0.633 | 0.314 | 0.143 | 0.36 | 0.78 | 1 |
+
+All live rung-side-frames 16596: share 7d 0.194, lit 0.186, worst 0.058.  Non-live (closure/HOL) rung-side-frames excluded: 4119.
+
+By tenor bucket only (all series, all zones, live frames):
+
+| bucket | rung-side-frames | share 7d | share lit | share worst |
+|---|---|---|---|---|
+| <6 | 251 | 0.147 | 0.203 | 0.120 |
+| 6-24 | 1055 | 0.162 | 0.263 | 0.111 |
+| 24-72 | 2913 | 0.152 | 0.216 | 0.033 |
+| >72 | 12377 | 0.208 | 0.172 | 0.058 |
+
+## 4. Settled events: outcomes and calibration
+
+direct outcomes used (ticker, result, provenance):
+- KXGOLDW-26DEC2413-T3622.99 -> 1   [EXTERNAL get_market (finalized), fetched 2026-12-25T02:54Z]
+- KXGOLDW-26DEC2413-T3642.99 -> 0   [EXTERNAL get_market (finalized), fetched 2026-12-25T02:54Z]
+- KXSILVERW-26DEC2413-T41.99 -> 1   [EXTERNAL get_market (finalized), fetched 2026-12-25T02:54Z]
+- KXSILVERW-26DEC2413-T42.99 -> 0   [EXTERNAL get_market (finalized), fetched 2026-12-25T02:54Z]
+- KXGOLDW closed 12-24 18:45Z: the settlement value S* lies in (3622.99, 3642.99]  (YES at K <=> S* > K); every other rung is INFERRED by monotonicity
+- KXSILVERW closed 12-24 18:45Z: the settlement value S* lies in (41.99, 42.99]  (YES at K <=> S* > K); every other rung is INFERRED by monotonicity
+
+closed events with outcomes: 2 series-events (['KXGOLDW', 'KXSILVERW']), all closing ['12-24 18:45Z'] (ONE weekly close; the two series share the minute, so one date). Dec-31 ladders: 0 closes.
+Every rung of one event is a deterministic function of the single number S*, so everything below is ONE draw per series, not a sample.
+
+### 4a. Calibration of the taker price and of the lognormal fair, rung-sides of the closed weekly (live frames)
+
+| series | bucket | zone | rung-side-frames | mean outcome | mean ask | mean fair 7d | outcome - ask | outcome - fair7 | mean net P&L/ct if bought at touch incl fee |
+|---|---|---|---|---|---|---|---|---|---|
+| KXGOLDW | <6 | <=0.10 | 114 | 0.000 | 0.020 | 0.011 | -0.020 | -0.011 | -0.021 |
+| KXGOLDW | <6 | 0.10-0.90 | 33 | 0.455 | 0.472 | 0.471 | -0.018 | -0.017 | -0.029 |
+| KXGOLDW | <6 | >=0.90 | 27 | 1.000 | 0.961 | 0.934 | 0.039 | 0.066 | 0.036 |
+| KXGOLDW | 6-24 | <=0.10 | 242 | 0.000 | 0.039 | 0.025 | -0.039 | -0.025 | -0.041 |
+| KXGOLDW | 6-24 | 0.10-0.90 | 312 | 0.465 | 0.499 | 0.472 | -0.034 | -0.007 | -0.047 |
+| KXGOLDW | 6-24 | >=0.90 | 161 | 1.000 | 0.964 | 0.951 | 0.036 | 0.049 | 0.034 |
+| KXGOLDW | 24-72 | <=0.10 | 296 | 0.000 | 0.054 | 0.029 | -0.054 | -0.029 | -0.058 |
+| KXGOLDW | 24-72 | 0.10-0.90 | 1488 | 0.481 | 0.494 | 0.485 | -0.012 | -0.004 | -0.026 |
+| KXGOLDW | 24-72 | >=0.90 | 254 | 1.000 | 0.940 | 0.945 | 0.060 | 0.055 | 0.056 |
+| KXGOLDW | >72 | <=0.10 | 87 | 0.000 | 0.053 | 0.051 | -0.053 | -0.051 | -0.056 |
+| KXGOLDW | >72 | 0.10-0.90 | 502 | 0.480 | 0.493 | 0.485 | -0.013 | -0.005 | -0.026 |
+| KXGOLDW | >72 | >=0.90 | 71 | 1.000 | 0.929 | 0.904 | 0.071 | 0.096 | 0.067 |
+| KXSILVERW | <6 | <=0.10 | 48 | 0.000 | 0.028 | 0.011 | -0.028 | -0.011 | -0.030 |
+| KXSILVERW | <6 | 0.10-0.90 | 12 | 0.417 | 0.440 | 0.442 | -0.023 | -0.025 | -0.033 |
+| KXSILVERW | <6 | >=0.90 | 17 | 1.000 | 0.954 | 0.952 | 0.046 | 0.048 | 0.043 |
+| KXSILVERW | 6-24 | <=0.10 | 122 | 0.000 | 0.044 | 0.025 | -0.044 | -0.025 | -0.047 |
+| KXSILVERW | 6-24 | 0.10-0.90 | 137 | 0.453 | 0.494 | 0.458 | -0.042 | -0.006 | -0.054 |
+| KXSILVERW | 6-24 | >=0.90 | 81 | 1.000 | 0.960 | 0.956 | 0.040 | 0.044 | 0.037 |
+| KXSILVERW | 24-72 | <=0.10 | 198 | 0.000 | 0.056 | 0.033 | -0.056 | -0.033 | -0.059 |
+| KXSILVERW | 24-72 | 0.10-0.90 | 511 | 0.487 | 0.498 | 0.490 | -0.011 | -0.003 | -0.024 |
+| KXSILVERW | 24-72 | >=0.90 | 166 | 1.000 | 0.945 | 0.954 | 0.055 | 0.046 | 0.051 |
+| KXSILVERW | >72 | 0.10-0.90 | 144 | 0.472 | 0.487 | 0.479 | -0.014 | -0.007 | -0.028 |
+| KXSILVERW | >72 | >=0.90 | 8 | 1.000 | 0.901 | 0.876 | 0.099 | 0.124 | 0.093 |
+
+### 4b. Flagged rung-sides (census rule) scored against the outcome: net P&L per contract = outcome - ask - fee (touch, 100-lot fee; no half-spread charged again)
+
+| series | variant | bucket | zone | flagged rung-side-frames | share winning | mean net P&L / ct | sd of per-ct P&L |
+|---|---|---|---|---|---|---|---|
+| KXGOLDW | f7 | <6 | <=0.10 | 9 | 0.00 | -0.055 | 0.018 |
+| KXGOLDW | f7 | <6 | 0.10-0.90 | 12 | 0.17 | -0.065 | 0.271 |
+| KXGOLDW | f7 | <6 | >=0.90 | 4 | 1.00 | 0.019 | 0.008 |
+| KXGOLDW | f7 | 6-24 | <=0.10 | 20 | 0.00 | -0.058 | 0.020 |
+| KXGOLDW | f7 | 6-24 | 0.10-0.90 | 59 | 0.24 | -0.064 | 0.299 |
+| KXGOLDW | f7 | 6-24 | >=0.90 | 27 | 1.00 | 0.030 | 0.024 |
+| KXGOLDW | f7 | 24-72 | <=0.10 | 4 | 0.00 | -0.090 | 0.018 |
+| KXGOLDW | f7 | 24-72 | 0.10-0.90 | 189 | 0.59 | -0.021 | 0.344 |
+| KXGOLDW | f7 | 24-72 | >=0.90 | 78 | 1.00 | 0.054 | 0.021 |
+| KXGOLDW | f7 | >72 | <=0.10 | 7 | 0.00 | -0.091 | 0.017 |
+| KXGOLDW | f7 | >72 | 0.10-0.90 | 105 | 0.19 | -0.059 | 0.296 |
+| KXGOLDW | flit | <6 | <=0.10 | 16 | 0.00 | -0.047 | 0.019 |
+| KXGOLDW | flit | <6 | 0.10-0.90 | 12 | 0.08 | -0.112 | 0.225 |
+| KXGOLDW | flit | <6 | >=0.90 | 4 | 1.00 | 0.019 | 0.008 |
+| KXGOLDW | flit | 6-24 | <=0.10 | 83 | 0.00 | -0.048 | 0.023 |
+| KXGOLDW | flit | 6-24 | 0.10-0.90 | 90 | 0.12 | -0.134 | 0.275 |
+| KXGOLDW | flit | 6-24 | >=0.90 | 12 | 1.00 | 0.018 | 0.013 |
+| KXGOLDW | flit | 24-72 | <=0.10 | 28 | 0.00 | -0.090 | 0.018 |
+| KXGOLDW | flit | 24-72 | 0.10-0.90 | 363 | 0.06 | -0.226 | 0.178 |
+| KXGOLDW | flit | 24-72 | >=0.90 | 7 | 1.00 | 0.080 | 0.005 |
+| KXGOLDW | flit | >72 | <=0.10 | 50 | 0.00 | -0.086 | 0.015 |
+| KXGOLDW | flit | >72 | 0.10-0.90 | 161 | 0.17 | -0.068 | 0.297 |
+| KXGOLDW | fw | <6 | <=0.10 | 9 | 0.00 | -0.055 | 0.018 |
+| KXGOLDW | fw | <6 | 0.10-0.90 | 11 | 0.09 | -0.108 | 0.236 |
+| KXGOLDW | fw | <6 | >=0.90 | 1 | 1.00 | 0.009 | n/a |
+| KXGOLDW | fw | 6-24 | <=0.10 | 20 | 0.00 | -0.058 | 0.020 |
+| KXGOLDW | fw | 6-24 | 0.10-0.90 | 53 | 0.15 | -0.095 | 0.299 |
+| KXGOLDW | fw | 24-72 | <=0.10 | 4 | 0.00 | -0.090 | 0.018 |
+| KXGOLDW | fw | 24-72 | 0.10-0.90 | 62 | 0.10 | -0.216 | 0.291 |
+| KXGOLDW | fw | >72 | <=0.10 | 7 | 0.00 | -0.091 | 0.017 |
+| KXGOLDW | fw | >72 | 0.10-0.90 | 102 | 0.17 | -0.073 | 0.289 |
+| KXSILVERW | f7 | <6 | <=0.10 | 1 | 0.00 | -0.106 | n/a |
+| KXSILVERW | f7 | <6 | 0.10-0.90 | 4 | 0.00 | -0.193 | 0.076 |
+| KXSILVERW | f7 | <6 | >=0.90 | 7 | 1.00 | 0.033 | 0.019 |
+| KXSILVERW | f7 | 6-24 | <=0.10 | 12 | 0.00 | -0.084 | 0.023 |
+| KXSILVERW | f7 | 6-24 | 0.10-0.90 | 30 | 0.10 | -0.114 | 0.270 |
+| KXSILVERW | f7 | 6-24 | >=0.90 | 23 | 1.00 | 0.025 | 0.013 |
+| KXSILVERW | f7 | 24-72 | <=0.10 | 5 | 0.00 | -0.085 | 0.015 |
+| KXSILVERW | f7 | 24-72 | 0.10-0.90 | 70 | 0.59 | -0.020 | 0.494 |
+| KXSILVERW | f7 | 24-72 | >=0.90 | 96 | 1.00 | 0.045 | 0.022 |
+| KXSILVERW | f7 | >72 | 0.10-0.90 | 38 | 0.00 | -0.254 | 0.062 |
+| KXSILVERW | flit | <6 | <=0.10 | 8 | 0.00 | -0.060 | 0.034 |
+| KXSILVERW | flit | <6 | 0.10-0.90 | 4 | 0.00 | -0.193 | 0.076 |
+| KXSILVERW | flit | <6 | >=0.90 | 7 | 1.00 | 0.033 | 0.019 |
+| KXSILVERW | flit | 6-24 | <=0.10 | 37 | 0.00 | -0.067 | 0.028 |
+| KXSILVERW | flit | 6-24 | 0.10-0.90 | 34 | 0.09 | -0.126 | 0.258 |
+| KXSILVERW | flit | 6-24 | >=0.90 | 21 | 1.00 | 0.025 | 0.014 |
+| KXSILVERW | flit | 24-72 | <=0.10 | 67 | 0.00 | -0.069 | 0.020 |
+| KXSILVERW | flit | 24-72 | 0.10-0.90 | 125 | 0.25 | -0.112 | 0.337 |
+| KXSILVERW | flit | 24-72 | >=0.90 | 39 | 1.00 | 0.042 | 0.018 |
+| KXSILVERW | flit | >72 | 0.10-0.90 | 48 | 0.00 | -0.278 | 0.074 |
+| KXSILVERW | fw | <6 | <=0.10 | 1 | 0.00 | -0.106 | n/a |
+| KXSILVERW | fw | <6 | 0.10-0.90 | 4 | 0.00 | -0.193 | 0.076 |
+| KXSILVERW | fw | <6 | >=0.90 | 4 | 1.00 | 0.028 | 0.000 |
+| KXSILVERW | fw | 6-24 | <=0.10 | 12 | 0.00 | -0.084 | 0.023 |
+| KXSILVERW | fw | 6-24 | 0.10-0.90 | 30 | 0.10 | -0.114 | 0.270 |
+| KXSILVERW | fw | 6-24 | >=0.90 | 2 | 1.00 | 0.028 | 0.000 |
+| KXSILVERW | fw | 24-72 | <=0.10 | 5 | 0.00 | -0.085 | 0.015 |
+| KXSILVERW | fw | 24-72 | 0.10-0.90 | 24 | 0.50 | 0.268 | 0.509 |
+| KXSILVERW | fw | >72 | 0.10-0.90 | 38 | 0.00 | -0.254 | 0.062 |
+
+### 4c. Terminal move against the model's own sd and the ladder's own sd (live fit frames, one S* per series: both ends of the interval shown)
+
+z_model = ln(S*/ref) / (RV7 * sqrt(h/8760));  z_ladder = ln(S*/ref) / (IV_fitA * sqrt(h/8760)).  A calibrated sd gives |z| around 0.67 (median of |N(0,1)|); one draw cannot test it.
+
+| series | bucket | frames | median z_model (S* lo .. hi) | median z_ladder (S* lo .. hi) |
+|---|---|---|---|---|
+| KXGOLDW | <6 | 8 | -0.91 .. 0.24 | -1.13 .. 0.43 |
+| KXGOLDW | 6-24 | 33 | -0.22 .. 0.35 | -0.27 .. 0.37 |
+| KXGOLDW | 24-72 | 93 | 0.38 .. 0.73 | 0.35 .. 0.68 |
+| KXGOLDW | >72 | 38 | -0.27 .. -0.06 | -0.31 .. -0.06 |
+| KXSILVERW | <6 | 4 | -1.23 .. 1.09 | -1.31 .. 1.15 |
+| KXSILVERW | 6-24 | 32 | -0.19 .. 1.04 | -0.21 .. 1.21 |
+| KXSILVERW | 24-72 | 81 | 0.53 .. 1.31 | 0.48 .. 1.27 |
+
+## 5. Power: independent clusters needed for a true net edge of 3c / 5c per contract (80% power)
+
+- pooled per-contract P&L sd over every flagged rung-side-frame scored (all variants; within-cluster, treats each as a draw): 0.254 (n=2405)
+- per-contract P&L sd over all mid-zone (0.10-0.90) rung-sides scored, live frames: 0.374 (n=3139)
+- cluster means (mid-zone rung-sides at 20-28 trading h to close, one per series-event): ['-0.025', '-0.025']; with n=2 clusters from ONE close the between-cluster sd is NOT estimable (n=2 values from the same minute are not two independent clusters).
+- reference value 0.34 per contract is an EXTERNAL input (quoted in research/notes/spreadmr-metals-20261225-census.out.txt, from LADDERFAIR-108), not measured here.
+
+n = ceil(((z_alpha + z_beta) * sd / edge)^2); one-sided 5% (z 2.4865) and two-sided 5% (z 2.8016).
+
+| sd used | edge 3c one-sided | edge 3c two-sided | edge 5c one-sided | edge 5c two-sided |
+|---|---|---|---|---|
+| measured pooled flagged 0.254 | 445 | 565 | 161 | 204 |
+| measured mid-zone 0.374 | 961 | 1219 | 346 | 439 |
+| EXTERNAL 0.34 | 795 | 1009 | 286 | 363 |
+
+How long that is at the listing cadence (clusters/year: weekly 52 per series, monthly 12, year-end 1; gold and silver close the same minute and are correlated 0.16-0.36 per the external LADDERFAIR-108 figure, so the independent count per date is between 1 and 2):
+
+| clusters needed | weekly gold only (52/y) | weekly gold+silver as 2/date (104/y) | monthly (12/y) | year-end (1/y) |
+|---|---|---|---|---|
+| 795 (3c, sd 0.34) | 15.3 y | 7.6 y | 66.2 y | 795 y |
+| 286 (5c, sd 0.34) | 5.5 y | 2.8 y | 23.8 y | 286 y |
+
+## 6. Path / touch markets (KXGOLDHIGHM/LOWM, KXSILVERHIGHM/LOWM): reflection-principle bound comparison ONLY (not a lognormal fit)
+
+Bound (driftless, continuous path, the touch counted on the 1-min closes): P(max >= B) <= 2 * P(S_T >= B) for B above spot, P(min <= B) <= 2 * P(S_T <= B) for B below spot, where P(S_T..) is read from the SAME-snapshot ladder: KXGOLDMON for gold, KXSILVERMON for silver, interpolated linearly in strike between the two bracketing rungs' mids. Window: 'after Dec 9 17:20 ET'; the max/min already printed before the frame is NOT removed: a barrier already touched makes the bound moot (flagged in the last column). Last live frame:
+
+frame 12-24 18:17Z
+
+| path market | strike B | path yes bid / ask | terminal-ladder P (interp) | 2*P bound | bid <= bound? | ask <= bound? | barrier touched by the perp's hourly candles since 2026-12-09 22:20Z? |
+|---|---|---|---|---|---|---|---|
+| KXGOLDHIGHM T3850 | 3850.0 | 0.04/0.14 | 0.045 | 0.091 | yes | NO | no hourly close through it (closest close 3829.70) |
+| KXGOLDHIGHM T3900 | 3900.0 | 0.01/0.09 | outside the terminal rung range (3526.99..3886.99) | | | | no hourly close through it (closest close 3829.70) |
+| KXGOLDLOWM T3400 | 3400.0 | 0.01/0.1 | outside the terminal rung range (3526.99..3886.99) | | | | no hourly close through it (closest close 3572.70) |
+| KXGOLDLOWM T3600 | 3600.0 | 0.7/None | 0.390 | 0.779 | yes | no ask | hourly CLOSE touched (3572.70 at 12-22 13:00Z); candle WICK touched (3505.00 at 12-23 23:00Z) |
+| KXGOLDLOWM T3650 | 3650.0 | 0.95/None | 0.551 | 1.000 | yes | no ask | hourly CLOSE touched (3572.70 at 12-22 13:00Z); candle WICK touched (3505.00 at 12-23 23:00Z) |
+| KXGOLDLOWM T3800 | 3800.0 | 0.95/None | 0.911 | 1.000 | yes | no ask | hourly CLOSE touched (3572.70 at 12-22 13:00Z); candle WICK touched (3505.00 at 12-23 23:00Z) |
+| KXSILVERHIGHM T49 | 49.0 | None/0.07 | outside the terminal rung range (37.99..47.99) | | | | no hourly close through it (closest close 46.99) |
+| KXSILVERLOWM T37 | 37.0 | None/0.08 | outside the terminal rung range (37.99..47.99) | | | | no hourly close through it (closest close 40.80) |
+
+Label: the above is a reflection-principle UPPER BOUND comparison read from one frame; it is not a price and no edge is claimed from it. A barrier already touched makes the bound moot. Perp hourly closes/wicks are NOT Pyth 1-min closes; a one-candle wick (gold 12-23 23:00Z: low 3505.0 against open 3628.1 and close 3622.4) may be a perp artefact, so the 'touched' column is indicative only.

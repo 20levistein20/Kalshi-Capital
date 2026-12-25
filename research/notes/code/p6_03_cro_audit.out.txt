@@ -1,0 +1,118 @@
+# p6_03_cro_audit output (every number below is printed by this script)
+
+## 0. Inputs
+
+- 241 recorded 30-min frames 12-19 23:36 to 12-25 02:28 UTC. 9 P6-03 fill rows (12-22 09:02 to 12-24 19:12), account `n_fills` 8, `real` 6.56, `fees` 9.79. Bot PARAMS asserted: edge_min 0.05, px 0.04..0.96, min_hours 0.75.
+- KXGOLDD results used (the ledger's `settled.json` holds only the 12-21 pair and the 12-24 T3624; every other one below is EXTERNAL):
+  - KXGOLDD-26DEC2217-T3600 = 0  [EXTERNAL public get_market, status finalized, result no, fetched 2026-12-25T02:52:47Z]
+  - KXGOLDD-26DEC2317-T3609 = 1  [EXTERNAL public get_market, status finalized, result yes, fetched 2026-12-25T02:52:47Z]
+  - KXGOLDD-26DEC2413-T3624 = 1  [ledger data/meta/settled.json]
+
+## 1. Net P&L by underlying-day event (each KXGOLDD close), net of fees, from the fill rows
+
+| event | rows | buys $ | sells $ | settle payout $ | fees $ | net $ |
+|---|---|---|---|---|---|---|
+| KXGOLDD-26DEC2217 | 1 buy / 3 sell rows, 262 lots in | 115.28 | 123.98 | 0.00 | 9.10 | -0.40 |
+| KXGOLDD-26DEC2317 | 1 buy / 2 sell rows, 23 lots in | 10.58 | 18.27 | 0.00 | 0.68 | 7.01 |
+| KXGOLDD-26DEC2413 | 1 buy / 0 sell rows, 1 lots in | 0.04 | 0.00 | 0.00 | 0.01 | -0.05 |
+
+Sum of events: net **6.56**, fees 9.79; account `real` 6.56, `fees` 9.79 (reconcile: net diff -0.0000, fee diff 0.0000). KXGOLDD closes in the record with no P6-03 fill: 12-21 22:00Z.
+
+**Best event: KXGOLDD-26DEC2317, 7.01 net = 106.9% of the bot's net P&L 6.56.** The other 2 events sum to -0.45. By event: KXGOLDD-26DEC2217 -0.40; KXGOLDD-26DEC2317 7.01; KXGOLDD-26DEC2413 -0.05.
+CRO test 1 (best event > 50% of net P&L): **FIRES** (106.9%).
+
+## 2. Stated edge re-scored against the ladder's own leave-one-out fit (same snapshot, same frame as the fill)
+
+Frame = the recorded snapshot at/before the fill (all three fills carry the frame's own ts). LOO = free level and vol fitted on the OTHER two-sided rungs of the same close (filter F1, >= 3 needed); then the traded rung is priced at the fitted level and vol. Cents per contract, side bought. `E_mid` = LOO fair - mid of the side; `E_ask` = LOO fair - fill price (before fees); `E_fee` = E_ask - fee/ct; `E_hs` = E_fee - half-spread (the CRO rule's form; counts the half-spread twice, see header).
+
+| # | fill | rung:side | qty | px | stated c (before fee) | stated after fee c | bot margin test c (band, 100-lot fee) | LOO rungs | LOO level $ | LOO vol | LOO rmse c | LOO fair(side) | E_mid c | E_ask c (before fees) | E_fee c (after fee) | half-spread c | E_hs c (after fee and half-spread) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 12-22 09:02 | 26DEC2217-T3600:N | 262 | 0.4400 | +9.21 | +7.48 | +6.82 | 13 | 3603.86 (ref +5.96) | 0.250 | 0.93 | 0.4576 | +2.26 | +1.76 | +0.03 | +0.50 | -0.47 |
+| 2 | 12-23 19:49 | 26DEC2317-T3609:Y | 23 | 0.4600 | +7.66 | +5.92 | +5.05 | 2 | n/a | n/a | n/a | n/a | n/a | n/a | n/a | +0.50 | n/a |
+| 3 | 12-24 17:47 | 26DEC2413-T3624:N | 1 | 0.0400 | +16.58 | +15.58 | +7.75 | 1 | n/a | n/a | n/a | n/a | n/a | n/a | n/a | +0.50 | n/a |
+
+The bot-margin test column = band-worst fair (vol +-30 percent) - (ask + 100-lot fee/100), the quantity the bot compares with edge_min 0.05; it reproduces each fill's pass (>= +5.00c).
+
+Secondary, flagged (the primary joint fit needs >= 3 other F1 rungs and exists only for entry 1): the other two-sided rungs with mid in [0.02, 0.98] (filter F2, a wider set that keeps the 0.02-0.03 and 0.97-0.98 rungs). `level-only` = level fitted at the bot's own vol (1 free parameter, usable from 1 rung); `joint` = free level and vol (needs >= 3 rungs):
+
+| # | rung:side | bot vol | F2 rungs | level-only: LOO level $ | rmse c | LOO fair(side) | E_ask c | E_fee c | E_hs c | joint F2: level, vol | joint E_ask c | joint E_fee c |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 26DEC2217-T3600:N | 0.198 | 15 | 3604.12 (ref +6.22) | 3.78 | 0.4417 | +0.17 | -1.56 | -2.06 | 3603.86 (ref +5.96), vol 0.250, rmse 0.89c | +1.75 | +0.03 |
+| 2 | 26DEC2317-T3609:Y | 0.188 | 4 | 3608.33 (ref -1.67) | 2.92 | 0.4743 | +1.43 | -0.31 | -0.81 | 3608.18 (ref -1.82), vol 0.160, rmse 0.80c | +0.35 | -1.39 |
+| 3 | 26DEC2413-T3624:N | 0.192 | 2 | 3631.38 (ref +1.38) | 1.62 | 0.1562 | +11.62 | +10.62 | +10.12 | n/a | n/a | n/a |
+
+**Entries with a primary LOO fit (joint level and vol, F1, >= 3 other rungs): 1 of 3** (other F1 rungs per entry: 13, 2, 1; the 12-23 and 12-24 frames had too few two-sided rungs). Entries with LOO edge at or above the bot's own 5c margin: **primary 0 of 1 before fees (E_ask), 0 of 1 after the fee (E_fee)**; secondary level-only 1 of 3 after the fee; secondary joint F2 0 of 2 after the fee.
+Lot-weighted over the fitted entries (262 lots of 286): stated +9.21, E_mid +2.26, E_ask +1.76, E_fee +0.03, half-spread +0.50, E_hs -0.47 c/ct. Unweighted mean: stated +9.21, E_ask +1.76, E_fee +0.03.
+
+CRO test 2 (LOO edge <= fees + half-spread), per fitted entry: E_ask <= fee + half-spread: #1 FIRES; E_mid <= fee + half-spread (equivalent to E_fee <= 0): #1 no. Lot-weighted: E_ask +1.76 vs fee + half-spread +2.23 -> **FIRES**.
+Secondary level-only rows (flagged, thin ladders: rmse 1.6 to 3.8 c, 2 to 15 rungs): E_fee #1 -1.56; #2 -0.31; #3 +10.62; lot-weighted over the two entries with real size (#1, #2): -1.46 c/ct, i.e. <= 0 after the fee on both. The 1-lot 12-24 entry is the only one with a positive secondary edge (+10.62 after the fee, from 2 rungs: T3634 and a 0.02 rung), and the rung it said was cheap (NO at 0.04) lost; one lot and one outcome are not a measurement.
+
+## 3. Entry price/time table (every logged entry)
+
+`ask` = the frame ask of the side bought (the fill price in all three, taker). hours = TRADING hours to close (wall clock in brackets). dist = ref - strike in dollars, and in sd = vol * spot * sqrt(h / 8766) (spot = perp ref, vol = the bot's blended vol at the tick). Flags: ask <= 0.10 or >= 0.90; inside the last 60 minutes of WALL clock. Outcome: result of the rung and whether the side bought won; `P&L` = the entry's round trip from the ledger, net of fees; `hold P&L` = what holding the same lot to the settlement would have paid net of the entry fee (counterfactual, uses the outcome).
+
+| # | fill ts | rung | side | qty | ask | to close | ref - K $ | sd $ | ref - K in sd | stated edge c | settled result (side bought) | P&L $ (ledger, net) | hold-to-settle P&L $ (exit) | price flag | time flag |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 12-22 09:02:22 | KXGOLDD-26DEC2217-T3600 | N | 262 | 0.44 | 12.961 h (777.6 min wall) | -2.10 | 27.34 | -0.08 | +9.21 | NO (won) | -0.40 | 142.20 (sold 262 @ 0.4732) | - | - |
+| 2 | 12-23 19:49:27 | KXGOLDD-26DEC2317-T3609 | Y | 23 | 0.46 | 2.176 h (130.5 min wall) | +1.00 | 10.70 | +0.09 | +7.66 | YES (won) | 7.01 | 12.02 (sold 23 @ 0.7943) | - | - |
+| 3 | 12-24 17:47:19 | KXGOLDD-26DEC2413-T3624 | N | 1 | 0.04 | 0.961 h (57.7 min wall) | +6.00 | 7.30 | +0.82 | +16.58 | YES (lost) | -0.05 | -0.05 (held to settlement) | ask<=0.10/>=0.90 | last 60 min |
+
+Settlement source per rung: #1 KXGOLDD-26DEC2217-T3600 [EXTERNAL public get_market, status finalized, result no, fetched 2026-12-25T02:52:47Z]; #2 KXGOLDD-26DEC2317-T3609 [EXTERNAL public get_market, status finalized, result yes, fetched 2026-12-25T02:52:47Z]; #3 KXGOLDD-26DEC2413-T3624 [ledger data/meta/settled.json].
+
+Flagged entries (ask <= 0.10 or >= 0.90, or inside the last 60 minutes): #3; their ledger P&L -0.05 of 6.56 total; unflagged 6.61.
+Distance check: entries 1 and 2 were struck 0.08 and 0.09 sd from the ref (inside 1 sd, near-the-money coin flips); entry 3 bought NO with the ref $6.00 (0.82 sd) ABOVE the strike, 57.7 minutes (wall) from the close, and the rung settled YES. Hold-to-settle counterfactual (uses the outcomes, two of them EXTERNAL; not a recommendation): 142.20 + 12.02 + -0.05 = 154.17 against the realised 6.56; the best event would be 92.2% of it. The bot's early exits are where its realised P&L came from.
+
+## 4. The real bot through engine.runner, one change of parameters at a time
+
+Method as research/notes/code/p6_p603_exit_rules.py section 1: the seated bot's own file, the engine's own tick, broker, fees and risk gate, over all 241 recorded frames, with the candle cache and bars cut at each tick. The base replay reproduces the real entries: 3 of 3 ledger entries identical (inst, ts, qty, px, fee). The replay-only buy (12-22 14:42 YES T3600) is a frame-quote artefact (the ledger shows no such buy). Exits are not reproduced by the frame (top of book, quoted after the tick), so money below is the LEDGER's P&L of the real entries that a variant removes; the replay's own dollars are printed as plumbing only.
+
+| variant | replay buy orders | which (ts, inst, qty@px) | sell orders | replay fees $ |
+|---|---|---|---|---|
+| base | 4 | 12-22 09:02 26DEC2217-T3600:N 262@0.44; 12-22 14:42 26DEC2217-T3600:Y 20@0.47; 12-23 19:49 26DEC2317-T3609:Y 23@0.46; 12-24 17:47 26DEC2413-T3624:N 1@0.04 | 5 | 9.03 |
+| (a) px_lo 0.10, px_hi 0.90 | 3 | 12-22 09:02 26DEC2217-T3600:N 262@0.44; 12-22 14:42 26DEC2217-T3600:Y 20@0.47; 12-23 19:49 26DEC2317-T3609:Y 23@0.46 | 5 | 9.02 |
+| (b) min_hours 1.0 | 3 | 12-22 09:02 26DEC2217-T3600:N 262@0.44; 12-22 14:42 26DEC2217-T3600:Y 20@0.47; 12-23 19:49 26DEC2317-T3609:Y 23@0.46 | 5 | 9.02 |
+| (c) (a) and (b) together | 3 | 12-22 09:02 26DEC2217-T3600:N 262@0.44; 12-22 14:42 26DEC2217-T3600:Y 20@0.47; 12-23 19:49 26DEC2317-T3609:Y 23@0.46 | 5 | 9.02 |
+
+| variant | REAL entries removed | replay-only buys removed | buys added | their ledger net P&L $ | P6-03 net $ without them (no cascade: the replays differ from base only in these buys and their settle rows) | best event share of net after removal |
+|---|---|---|---|---|---|---|
+| base | none | none | 0 | 0.00 | 6.56 | 26DEC2317 106.9% |
+| (a) px_lo 0.10, px_hi 0.90 | #3 26DEC2413-T3624 N 1@0.04 (0.96 h, ledger P&L -0.05) | none | 0 | -0.05 | 6.61 | 26DEC2317 106.1% |
+| (b) min_hours 1.0 | #3 26DEC2413-T3624 N 1@0.04 (0.96 h, ledger P&L -0.05) | none | 0 | -0.05 | 6.61 | 26DEC2317 106.1% |
+| (c) (a) and (b) together | #3 26DEC2413-T3624 N 1@0.04 (0.96 h, ledger P&L -0.05) | none | 0 | -0.05 | 6.61 | 26DEC2317 106.1% |
+
+- (a) px_lo 0.10, px_hi 0.90: buys not in the base replay: 0; real entries kept: #1, #2.
+- (b) min_hours 1.0: buys not in the base replay: 0; real entries kept: #1, #2.
+- (c) (a) and (b) together: buys not in the base replay: 0; real entries kept: #1, #2.
+
+(a) alone and (b) alone each remove the same single real entry #3; (c) removes #3. Under either, P6-03's ledger net moves 6.56 -> 6.61, and the best event (26DEC2317) is still 106.1% of net P&L: the filters touch a 1-lot, $0.05 entry and leave the two entries that carry the P&L (12-22 and 12-23, 0.44-0.46 asks, 2.2-13.0 h out) untouched.
+
+Replay plumbing only (not P&L): the replay's own sells and fees differ from the ledger's (section 1 of the exit-rules note); entries and the dust fill match to the cent.
+
+## 5. How many independent closes: n and power
+
+Entries: 3 fills on 3 underlying-day events (26DEC2217, 26DEC2317, 26DEC2413), each event one bet on one number. Of those, 2 carry real size (262+23 lots); the third is 1 lot. **n of independent entries is 2 to 3 (2 if the 1-lot dust fill is not counted), and none of this is statistical evidence.** No close has more than one position; there is no 12-21 entry; 12-22's replay-only YES is not a fill.
+
+Setup: one settled outcome per independent close; per-contract payoff of the side bought is Bernoulli(f), sd = sqrt(f(1-f)) with f = the bot's own fair for that side (mean variance over the 3 entries = 0.2204, sd 0.469). Test of H0 mean edge = 0 vs the claimed edge delta, two-sided alpha 0.05, power 0.80: n = ((z_0.975 + z_0.80) sd / delta)^2 with z sum 2.8016. (Approximation: it treats the edge as measured on settled payoffs, not on the bot's early exits.)
+
+| claimed edge delta | delta c/ct | independent closes needed (80% power) |
+|---|---|---|
+| mean stated edge before fee (+11.15) | 11.2 | 140 |
+| mean stated edge after fee (+9.66) | 9.7 | 186 |
+| the bot's own margin, 5.00c after fee | 5.0 | 692 |
+| the bot's own wrong-if line, +1c at fill | 1.0 | 17296 |
+
+With the primary LOO edge instead of the stated one (E_fee +0.03 on the one fitted entry): an edge that small has no practical n (1.9e+07 closes). The 3 observed events are 2.1% of the 140 needed for the stated edge and 0.4% of the 692 for the bot's own 5c.
+
+## 6. Verdict lines (computed above)
+
+- CRO test 1 (best event > 50% of net P&L): FIRES, 26DEC2317 is 106.9% of 6.56.
+- CRO test 2 (LOO edge <= fees + half-spread): FIRES on the fitted entries (1 of 3 entries fitted); 0 of 1 fitted entries have LOO edge >= 5c (E_ask), 0 of 1 after the fee.
+- Variants: (a) and (b) each remove 1 real entry (#3) earning -0.05; (c) removes 1.
+
+## 7. Not verified / limits
+
+- Settlement of T3600 (12-22) and T3609 (12-23) is EXTERNAL (public get_market), not in the ledger; the 12-24 T3624 is the ledger's. The hold-to-settle column uses them; no other figure does.
+- The LOO fit is the helper's zero-drift lognormal fitted on mid prices of two-sided rungs; the 12-24 frame had too few rungs for a fit (see section 2), so the primary test 2 is judged on the one fitted entry (#1) and the secondary fits (flagged) cover the rest.
+- Frames are 30-minute snapshots whose quotes are fetched 1-2 minutes after the tick; all three fills sit at their frame's ts (dt 0), the frame ask equals the fill price in each case.
+- The engine replay does not reproduce the live exits (frame quotes: top of book only), and the replay-only YES T3600 buy at 12-22 14:42 has no ledger fill; money in section 4 is the ledger's.
+- The vol/spot used for sd and the secondary fit come from the replay's fair recorder (equal to the bot's logged fair to 5e-5, asserted); the bot's actual candle-cache refresh time is not in the ledger.
