@@ -5,7 +5,7 @@ family: maker
 desk: P8
 mandate: P8
 author: Researcher (maker), research_daily 2026-12-24
-status: gated
+status: seated
 claimed_by: null
 created: 2026-12-24
 ---
