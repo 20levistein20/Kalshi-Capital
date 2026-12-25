@@ -1,0 +1,74 @@
+P6 PRE-REGISTRATION: ladder PIT / width / centre calibration and leave-one-out ladder entries on Kalshi's own history
+Desk P6 (precious metals), quant researcher, 2026-12-25. Written BEFORE any z, bias, centre gap or P&L was computed; not changed afterwards.
+Script that will run it: research/notes/code/p6_hist_pit.py (read-only, numpy + scipy, deterministic). Its exact stdout goes to research/notes/p6_hist_pit.out.txt.
+The note is research/notes/p6-hist-pit-2026-12-25.md.
+
+WHAT I LOOKED AT BEFORE WRITING THIS (no outcome statistic among them)
+ - the four series in panel.history_markets: KXGOLDD 67 events (40-50 rungs), KXSILVERD 67 (40-48), KXGOLDW 17 (40), KXSILVERW 17 (40), all strike type "greater";
+ - every one of those events has a print in panel.prints (src "history"); prints and rung results agree on every rung (0 disagreements with res = 1 iff print > floor);
+ - hourly candle frames exist only for events closing 2026-10-29 .. 2026-12-17 (candle files start 2026-10-29): 29 daily events per series, 8 weekly events per series;
+ - how many events have a frame within 90 minutes of each horizon and how many have >= 5 two-sided rungs: gold daily 24 / 29 / 28 / 28 and silver daily 19 / 29 / 29 / 29
+   at h = 2 / 4 / 8 / 24 with the spread <= 0.10 filter; weekly 2 / 6 / 8 / 8 (gold) and 0 / 0 / 5 / 8 (silver). So the sample is small by construction.
+ I computed no z, no bias, no P&L, no centre gap.
+
+SAMPLE
+ Events = every event of KXGOLDD, KXSILVERD, KXGOLDW, KXSILVERW in panel.history_markets('data') with a print in panel.prints('data') and at least one hourly frame in
+ panel.history_frames('data'). Recorded frames (2026-12-19 on) are NOT used (their events are the 9 events of the earlier notes; out of sample here, and no perps are used).
+ Nothing is selected on an outcome: eligibility depends only on frame availability, rung count, spreads and prices.
+ Outcome of a rung = history_markets res (1.0 / 0.0). Settlement print = panel.prints event v.
+
+FRAME AND CLOCKS
+ For horizon h in {2, 4, 8, 24} hours: frame = the last hourly frame with ts <= close - 3600 h, skipped if close - 3600 h - ts > 5400 s (90 min) or if none. No other frame is used.
+ Frame ts is the end of the candle hour, so nothing in the frame is later than ts. Quotes are CLOSING best bid / ask of that hour, one quote an hour, sizes 0 (depth unknown;
+ a taker fill at the touch is an ASSUMPTION), no perps. A rung with no candle in that hour is absent from the frame and is not carried forward.
+ Day cluster = UTC date of the close (gold and silver daily share the close minute). Weekly cluster = the weekly close (gold and silver weekly share it).
+
+ROWS (6) x HORIZONS (4) = 24 cells per statistic
+ KXGOLDD, KXSILVERD, KXGOLDW, KXSILVERW (one event = one cluster), DAILY = gold + silver daily pooled with day clusters (cluster value = mean over the cluster's events),
+ WEEKLY = gold + silver weekly pooled with weekly-close clusters.
+
+QUESTION 1: PIT, WIDTH, CENTRE
+ Rung filter: yb and ya present, ya >= yb, spread ya - yb <= 0.10, mid (yb+ya)/2 in [0.02, 0.98]; need >= 5 such rungs.
+ Fit: P(S_T > K) = Phi(ln(L/K)/sd) by least squares on the mids (L, sd free; L in [0.8 Kmin, 1.2 Kmax]; sd in [0.0005, 0.2], absolute log-sd to the close, "horizon scale").
+ Start: L0 = the strike whose mid is nearest 0.5, sd0 in {0.001, 0.003, 0.01, 0.03}; scipy least_squares (trf), the start with the lowest sum of squares wins (ties: first).
+ A fit "at a bound" (L within 1e-6 relative of a bound or sd within 1e-6 relative of 0.0005 or 0.2) is COUNTED AND LISTED and EXCLUDED from the z statistics (z is meaningless off the interior); the
+ decision depends on the fit, not on the outcome.
+ z = (ln(print) - ln(L)) / sd. Centre gap = L - print in dollars (series rows only) and in basis points of the print (all rows, poolable).
+ Per cell: events n, clusters, mean z, t = mean / (sd_clusters / sqrt(clusters)) over cluster means (two-sided Student p reported), std z across events (ddof 1) with a 95% interval from the chi-square law
+ (descriptive), mean z^2 with t against 1 (descriptive), coverage of the central 68% band (|z| <= 0.9945, nominal 0.68) and of the central 90% band (|z| <= 1.6449, nominal 0.90), mean centre gap with t over clusters,
+ split-half by date (first floor(n/2) clusters by close time vs the rest, mean z and n each).
+ Interpretation fixed in advance: std z = 1 means the ladder's width is right; > 1 means too narrow (tails underpriced); mean z > 0 means the print is above the ladder centre (ln print > ln L).
+ Cross-series check: correlation of gold and silver daily z on the same day (descriptive; it is why the two are pooled by day).
+ Also the scorer's calibration bias, so the 9-event +14c can be compared: rungs two-sided (yb, ya present, ya >= yb), >= 3 of them, bias = mean over rungs of (res - mid) in cents,
+ then the mean over clusters (same frame rule as above, no spread or mid filter, as the scorer). Its t over clusters. Fixed-in-advance reading: sum over rungs of (res - mid) is approximately
+ (print - L) / strike spacing, so the bias is a spacing-scaled version of the centre gap and tests the same thing as mean z, not an independent thing.
+
+QUESTION 2: LEAVE-ONE-OUT LADDER ENTRIES (the scorer's definitions, reused)
+ Rungs: two-sided (yb and ya present, ya >= yb), need >= 5 (as the scorer; no spread or mid filter) = LOO-S (primary).
+ Variant LOO-F: only rungs passing the Question 1 filter (spread <= 0.10, mid in [0.02, 0.98]), need >= 5, held-out rung must pass it too. Counted as its own cells.
+ Fair for rung k = Phi(ln(L/K_k)/sd) with (L, sd) fitted by least squares to the mids of the OTHER rungs (the scorer's loo_fair, copied verbatim: start sd 0.003, L0 = strike with mid nearest 0.5,
+ L in [0.8 Kmin, 1.2 Kmax], sd in [0.0005, 0.2]).
+ Entry on the held-out rung at the touch: YES if 0.02 <= ya <= 0.98 and fair - ya - fee(ya) >= margin; NO if 0.02 <= na <= 0.98 and (1 - fair) - na - fee(na) >= margin, with
+ ya = the quoted YES ask (= 1 - NO bid) and na = 1 - yb. Primary margin 0.05. fee(p) = ceil(7 p (1-p) 100 - 1e-9)/10000 dollars per contract at the price paid, checked against
+ engine.fees.kalshi_fee(p, 100)/100 inside the script. P&L per contract = payoff - cost - fee, held to settlement, cents.
+ Unit of independence = the cluster (day or weekly close): cluster P&L = mean over all entries in the cluster; summary = unweighted mean of cluster P&Ls, sd across clusters, t, df = clusters - 1.
+ A cluster counts only if it has >= 1 entry; the number of eligible clusters (a frame with >= 5 rungs) is printed too. Split-half as above on clusters with entries.
+ Margin sensitivity 1c, 3c, 5c: descriptive table only (entries, clusters, mean, t), no verdict.
+ Descriptive extras: share of entries that are NO; mean fee.
+
+MULTIPLE TESTING AND VERDICT RULE (the scorer's, extended)
+ Confirmatory cells = 6 rows x 4 horizons x 4 statistics (mean z t, scorer bias t, LOO-S P&L t, LOO-F P&L t) = 96, counted whether or not the cell has enough events.
+ Descriptive looks, not tested: std z, coverage, mean z^2, centre gap, split-half, the margin table (1c and 3c: 48 more cells, 5c repeats the primary), gold-silver correlations.
+ The fund's bar is t >= 3.34 (research/calibration/latest.md); the script also prints the two-sided normal Bonferroni bar for the 96 cells at 5%, and the stricter of the two is the bar applied.
+ candidate  = clusters >= 30, direction favourable (P&L mean > 0; for z, bias and gap cells the sign is only reported, a candidate there is |t| >= bar), t >= bar.
+ no edge    = clusters >= 10 and t < 1.0 (|t| < 1.0 for z, bias and gap cells).
+ unproven   = every other cell (below the bar, or too few clusters).
+ Consequence I state now: at most 29 daily clusters exist (candles start 2026-10-29), so no daily cell can reach 30 clusters and `candidate` is unreachable on this sample. Every result
+ below the bar is `unproven` or `no edge`, whatever the mean says; a positive result is a lead to confirm on recorded frames, not a seat.
+ If a result is positive the note names the mechanism that could produce it and what would falsify it. If the 9-event +14c bias does not reproduce, the note says so plainly.
+
+DATA HYGIENE CHECKS PRINTED (descriptive, not tested)
+ events per series with / without frames, rung counts per event, events whose rungs disagree on print or close, print vs rung result disagreements (strict > and the tie case print == K),
+ duplicate market records within a frame, frames with ts off the hour, crossed quotes (ya < yb), share of rungs whose (yb, ya) are unchanged from the previous hourly frame (staleness),
+ mid-monotonicity violations (a higher strike with a higher mid than the next lower strike) in the chosen frames, fits at a bound, how often the 4-start fit beat the single start 0.003.
+ Run once; the output file is the exact stdout. Numbers in the note come only from that file.

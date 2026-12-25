@@ -1,0 +1,679 @@
+# P6 historical calibration of the metal ladders (KXGOLDD, KXSILVERD, KXGOLDW, KXSILVERW)
+
+Pre-registration: research/notes/p6-hist-calibration-2026-12-25.prereg.txt. Script: research/notes/code/p6_hist_calibration.py. Read-only; numbers below are the script's only.
+
+CAVEATS (carried by every table): (1) history `yb`/`ya` are the CLOSING best bid and ask of that hour, one quote an hour; (2) sizes are 0, so depth is unknown and a taker fill at the touch is an assumption; (3) no perps in the history frames. A rung with no candle in the chosen hour is absent (never carried forward). Recorded frames (source `rec`) are real snapshots every ~30 min with depth; they are the 12-21..12-24 events only.
+
+Fee check (scorer formula vs engine.fees.kalshi_fee(p,100)/100 on the 99 prices 0.01..0.99): 0 mismatches.
+
+## 0. Sample
+
+| series | events in history_markets | of which with any history frame | recorded events with frames | of which settled (eligible) | eligible total | clusters (distinct closes) |
+|---|---|---|---|---|---|---|
+| KXGOLDD | 67 | 29 | 5 | 4 | 33 | 33 |
+| KXSILVERD | 67 | 29 | 5 | 4 | 33 | 33 |
+| KXGOLDW | 17 | 8 | 1 | 1 | 9 | 9 |
+| KXSILVERW | 17 | 8 | 1 | 1 | 9 | 9 |
+
+Recorded events not eligible (not fully settled): K:KXGOLDD-26DEC2817 (close 12-28 22:00Z), K:KXSILVERD-26DEC2817 (close 12-28 22:00Z)
+History events with a result but NO quote frame (usable for prints only, not here): 94; first close with a history frame: 2026-10-29, last: 2026-12-18
+
+### 0b. Usable events per horizon (frame within 90 min and >= 1 eligible rung) / frame found / eligible events; mean eligible rungs
+| series | h | eligible events | frame found | >=1 eligible rung | mean eligible rungs per event | skipped (no frame within 90 min) |
+|---|---|---|---|---|---|---|
+| KXGOLDD | 1 | 33 | 33 | 33 | 3.5 | 0 |
+| KXGOLDD | 2 | 33 | 33 | 33 | 6.4 | 0 |
+| KXGOLDD | 4 | 33 | 33 | 33 | 10.2 | 0 |
+| KXGOLDD | 8 | 33 | 32 | 32 | 17.4 | 1 |
+| KXGOLDD | 24 | 33 | 32 | 32 | 23.8 | 1 |
+| KXSILVERD | 1 | 33 | 33 | 33 | 3.2 | 0 |
+| KXSILVERD | 2 | 33 | 33 | 33 | 5.1 | 0 |
+| KXSILVERD | 4 | 33 | 33 | 33 | 8.6 | 0 |
+| KXSILVERD | 8 | 33 | 33 | 33 | 16.1 | 0 |
+| KXSILVERD | 24 | 33 | 33 | 33 | 20.2 | 0 |
+| KXGOLDW | 1 | 9 | 9 | 9 | 3.1 | 0 |
+| KXGOLDW | 2 | 9 | 9 | 9 | 3.4 | 0 |
+| KXGOLDW | 4 | 9 | 9 | 9 | 5.2 | 0 |
+| KXGOLDW | 8 | 9 | 9 | 9 | 9.7 | 0 |
+| KXGOLDW | 24 | 9 | 9 | 9 | 14.6 | 0 |
+| KXSILVERW | 1 | 9 | 9 | 8 | 1.4 | 0 |
+| KXSILVERW | 2 | 9 | 9 | 9 | 1.7 | 0 |
+| KXSILVERW | 4 | 9 | 9 | 9 | 2.4 | 0 |
+| KXSILVERW | 8 | 9 | 9 | 9 | 4.9 | 0 |
+| KXSILVERW | 24 | 9 | 9 | 9 | 6.4 | 0 |
+
+Rungs dropped by the rung filter, by reason (all series, events found):
+| h | missing side | crossed | spread > 0.10 | mid outside 0.02-0.98 | kept |
+|---|---|---|---|---|---|
+| 1 | 1959 | 0 | 0 | 72 | 258 |
+| 2 | 1751 | 0 | 0 | 76 | 425 |
+| 4 | 1466 | 0 | 0 | 92 | 690 |
+| 8 | 913 | 0 | 0 | 104 | 1220 |
+| 24 | 406 | 0 | 0 | 23 | 1617 |
+
+## 1. Calibration: mean over rungs of (outcome - mid), cents, then mean over clusters (d, e: clusters = distinct closes)
+
+Columns: events | clusters | mean c | sd across clusters | t | first-half mean (n) | second-half mean (n) | same sign | label. Positive = outcomes above mids. Labels are descriptive (prereg): `bias confirmed` needs >= 30 clusters, |t| >= 3.34 and the halves to agree.
+
+### 1.1 cell ALL
+| group | h | events | clusters | mean c | sd | t | half 1 (n) | half 2 (n) | same sign | label |
+|---|---|---|---|---|---|---|---|---|---|---|
+| KXGOLDD | 1 | 33 | 33 | -1.22 | 18.3 | -0.38 | +1.06 (16) | -3.36 (17) | no | unproven |
+| KXGOLDD | 2 | 33 | 33 | -1.52 | 21.9 | -0.40 | -1.58 (16) | -1.46 (17) | yes | unproven |
+| KXGOLDD | 4 | 33 | 33 | +0.29 | 21.3 | +0.08 | -1.51 (16) | +1.98 (17) | no | unproven |
+| KXGOLDD | 8 | 32 | 32 | -4.90 | 21.9 | -1.26 | -8.83 (16) | -0.96 (16) | yes | unproven |
+| KXGOLDD | 24 | 32 | 32 | -1.94 | 26.4 | -0.41 | -6.13 (16) | +2.26 (16) | no | unproven |
+| KXSILVERD | 1 | 33 | 33 | -0.94 | 22.2 | -0.24 | +0.45 (16) | -2.26 (17) | no | unproven |
+| KXSILVERD | 2 | 33 | 33 | -2.83 | 25.7 | -0.63 | -1.44 (16) | -4.13 (17) | yes | unproven |
+| KXSILVERD | 4 | 33 | 33 | +1.07 | 23.8 | +0.26 | -0.63 (16) | +2.67 (17) | no | unproven |
+| KXSILVERD | 8 | 33 | 33 | -4.36 | 20.7 | -1.21 | -8.20 (16) | -0.75 (17) | yes | unproven |
+| KXSILVERD | 24 | 33 | 33 | -4.52 | 26.9 | -0.97 | -9.82 (16) | +0.47 (17) | no | unproven |
+| KXGOLDW | 1 | 9 | 9 | +14.85 | 28.9 | +1.54 | +8.64 (4) | +19.82 (5) | yes | unproven |
+| KXGOLDW | 2 | 9 | 9 | +11.06 | 12.0 | +2.75 | +7.33 (4) | +14.05 (5) | yes | unproven |
+| KXGOLDW | 4 | 9 | 9 | +5.90 | 15.2 | +1.17 | -1.34 (4) | +11.70 (5) | no | unproven |
+| KXGOLDW | 8 | 9 | 9 | -2.03 | 25.7 | -0.24 | -14.73 (4) | +8.12 (5) | no | unproven |
+| KXGOLDW | 24 | 9 | 9 | -1.87 | 25.5 | -0.22 | -21.13 (4) | +13.54 (5) | no | unproven |
+| KXSILVERW | 1 | 8 | 8 | +3.84 | 23.3 | +0.47 | +8.00 (4) | -0.31 (4) | no | unproven |
+| KXSILVERW | 2 | 9 | 9 | -7.23 | 21.1 | -1.03 | -8.90 (4) | -5.90 (5) | yes | unproven |
+| KXSILVERW | 4 | 9 | 9 | -4.49 | 16.0 | -0.84 | -6.60 (4) | -2.80 (5) | yes | unproven |
+| KXSILVERW | 8 | 9 | 9 | -5.63 | 15.1 | -1.12 | -15.02 (4) | +1.88 (5) | no | unproven |
+| KXSILVERW | 24 | 9 | 9 | -4.60 | 23.7 | -0.58 | -23.20 (4) | +10.28 (5) | no | unproven |
+| DAILY (extra) | 1 | 66 | 33 | -1.08 | 17.8 | -0.35 | +0.75 (16) | -2.81 (17) | no | unproven |
+| DAILY (extra) | 2 | 66 | 33 | -2.17 | 22.8 | -0.55 | -1.51 (16) | -2.80 (17) | yes | unproven |
+| DAILY (extra) | 4 | 66 | 33 | +0.68 | 22.1 | +0.18 | -1.07 (16) | +2.33 (17) | no | unproven |
+| DAILY (extra) | 8 | 65 | 33 | -4.67 | 20.7 | -1.30 | -8.51 (16) | -1.05 (17) | yes | unproven |
+| DAILY (extra) | 24 | 65 | 33 | -3.42 | 25.8 | -0.76 | -7.97 (16) | +0.86 (17) | no | unproven |
+| ALL4 (extra) | 1 | 83 | 41 | +1.48 | 18.4 | +0.52 | +2.27 (20) | +0.74 (21) | yes | unproven |
+| ALL4 (extra) | 2 | 84 | 41 | -1.35 | 20.8 | -0.41 | -1.36 (20) | -1.33 (21) | yes | unproven |
+| ALL4 (extra) | 4 | 84 | 41 | +0.62 | 20.5 | +0.19 | -1.65 (20) | +2.79 (21) | no | unproven |
+| ALL4 (extra) | 8 | 83 | 41 | -4.53 | 20.2 | -1.43 | -9.79 (20) | +0.48 (21) | no | unproven |
+| ALL4 (extra) | 24 | 83 | 41 | -3.97 | 25.1 | -1.02 | -10.81 (20) | +2.54 (21) | no | unproven |
+
+### 1.2 cell FAV (mid >= 0.90)
+| group | h | events | clusters | mean c | sd | t | half 1 (n) | half 2 (n) | same sign | label |
+|---|---|---|---|---|---|---|---|---|---|---|
+| KXGOLDD | 1 | 23 | 23 | +0.45 | 19.9 | +0.11 | +3.82 (11) | -2.65 (12) | no | unproven |
+| KXGOLDD | 2 | 32 | 32 | -3.43 | 25.9 | -0.75 | -4.75 (16) | -2.11 (16) | yes | unproven |
+| KXGOLDD | 4 | 33 | 33 | +0.68 | 18.0 | +0.22 | -1.60 (16) | +2.84 (17) | no | unproven |
+| KXGOLDD | 8 | 30 | 30 | -2.72 | 20.4 | -0.73 | -5.76 (15) | +0.33 (15) | no | unproven |
+| KXGOLDD | 24 | 32 | 32 | -4.15 | 24.2 | -0.97 | -11.06 (16) | +2.77 (16) | no | unproven |
+| KXSILVERD | 1 | 24 | 24 | -0.01 | 20.6 | -0.00 | +3.52 (12) | -3.54 (12) | no | unproven |
+| KXSILVERD | 2 | 33 | 33 | -7.45 | 32.6 | -1.31 | -7.56 (16) | -7.35 (17) | yes | unproven |
+| KXSILVERD | 4 | 32 | 32 | -0.26 | 20.7 | -0.07 | -1.19 (16) | +0.67 (16) | no | unproven |
+| KXSILVERD | 8 | 33 | 33 | -3.94 | 24.6 | -0.92 | -4.37 (16) | -3.53 (17) | yes | unproven |
+| KXSILVERD | 24 | 31 | 31 | -5.48 | 24.8 | -1.23 | -13.13 (15) | +1.69 (16) | no | unproven |
+| KXGOLDW | 1 | 6 | 6 | +4.13 | 2.0 | +5.12 | +4.08 (3) | +4.17 (3) | yes | unproven |
+| KXGOLDW | 2 | 8 | 8 | +6.38 | 2.8 | +6.41 | +6.75 (4) | +6.00 (4) | yes | unproven |
+| KXGOLDW | 4 | 8 | 8 | +4.28 | 1.4 | +8.82 | +4.69 (4) | +3.88 (4) | yes | unproven |
+| KXGOLDW | 8 | 9 | 9 | -6.44 | 33.4 | -0.58 | -20.09 (4) | +4.48 (5) | no | unproven |
+| KXGOLDW | 24 | 9 | 9 | -8.73 | 33.2 | -0.79 | -26.03 (4) | +5.11 (5) | no | unproven |
+| KXSILVERW | 1 | 3 | 3 | +6.67 | 2.3 | +5.12 | +4.50 (1) | +7.75 (2) | yes | unproven |
+| KXSILVERW | 2 | 3 | 3 | +4.33 | 3.6 | +2.08 | +2.00 (1) | +5.50 (2) | yes | unproven |
+| KXSILVERW | 4 | 6 | 6 | +4.42 | 2.9 | +3.79 | +3.00 (3) | +5.83 (3) | yes | unproven |
+| KXSILVERW | 8 | 9 | 9 | +3.80 | 1.3 | +8.51 | +2.92 (4) | +4.50 (5) | yes | unproven |
+| KXSILVERW | 24 | 9 | 9 | -0.84 | 17.3 | -0.15 | -8.40 (4) | +5.20 (5) | no | unproven |
+| DAILY (extra) | 1 | 47 | 30 | +1.09 | 12.4 | +0.48 | +3.64 (15) | -1.46 (15) | no | unproven |
+| DAILY (extra) | 2 | 65 | 33 | -5.31 | 27.5 | -1.11 | -6.16 (16) | -4.52 (17) | yes | unproven |
+| DAILY (extra) | 4 | 65 | 33 | +0.32 | 18.8 | +0.10 | -1.34 (16) | +1.88 (17) | no | unproven |
+| DAILY (extra) | 8 | 63 | 33 | -2.99 | 20.9 | -0.82 | -4.71 (16) | -1.36 (17) | yes | unproven |
+| DAILY (extra) | 24 | 63 | 33 | -4.29 | 21.1 | -1.17 | -11.44 (16) | +2.43 (17) | no | unproven |
+| ALL4 (extra) | 1 | 56 | 36 | +1.65 | 11.4 | +0.87 | +3.88 (18) | -0.57 (18) | no | unproven |
+| ALL4 (extra) | 2 | 76 | 40 | -3.16 | 25.4 | -0.79 | -3.68 (20) | -2.64 (20) | yes | unproven |
+| ALL4 (extra) | 4 | 79 | 40 | +0.97 | 17.1 | +0.36 | -0.18 (20) | +2.13 (20) | no | unproven |
+| ALL4 (extra) | 8 | 81 | 41 | -2.79 | 20.1 | -0.89 | -5.49 (20) | -0.23 (21) | yes | unproven |
+| ALL4 (extra) | 24 | 81 | 41 | -4.62 | 21.9 | -1.35 | -12.59 (20) | +2.98 (21) | no | unproven |
+
+### 1.3 cell LONG (mid <= 0.10)
+| group | h | events | clusters | mean c | sd | t | half 1 (n) | half 2 (n) | same sign | label |
+|---|---|---|---|---|---|---|---|---|---|---|
+| KXGOLDD | 1 | 22 | 22 | -4.98 | 2.1 | -11.06 | -5.02 (11) | -4.93 (11) | yes | unproven |
+| KXGOLDD | 2 | 33 | 33 | -1.56 | 17.7 | -0.51 | +1.66 (16) | -4.59 (17) | no | unproven |
+| KXGOLDD | 4 | 33 | 33 | +4.10 | 26.8 | +0.88 | +7.53 (16) | +0.86 (17) | yes | unproven |
+| KXGOLDD | 8 | 32 | 32 | -1.97 | 17.6 | -0.63 | +1.23 (16) | -5.16 (16) | no | unproven |
+| KXGOLDD | 24 | 31 | 31 | -0.29 | 18.9 | -0.08 | +3.53 (15) | -3.87 (16) | no | unproven |
+| KXSILVERD | 1 | 22 | 22 | -3.75 | 1.9 | -9.47 | -4.00 (11) | -3.50 (11) | yes | unproven |
+| KXSILVERD | 2 | 32 | 32 | +1.39 | 24.7 | +0.32 | +0.95 (16) | +1.83 (16) | yes | unproven |
+| KXSILVERD | 4 | 33 | 33 | +4.39 | 26.3 | +0.96 | +7.78 (16) | +1.20 (17) | yes | unproven |
+| KXSILVERD | 8 | 33 | 33 | -1.80 | 12.0 | -0.87 | -0.78 (16) | -2.77 (17) | yes | unproven |
+| KXSILVERD | 24 | 30 | 30 | -3.47 | 8.8 | -2.16 | -1.79 (15) | -5.15 (15) | yes | unproven |
+| KXGOLDW | 1 | 7 | 7 | +8.46 | 36.7 | +0.61 | -4.76 (3) | +18.38 (4) | no | unproven |
+| KXGOLDW | 2 | 9 | 9 | -5.44 | 2.2 | -7.57 | -6.00 (4) | -5.00 (5) | yes | unproven |
+| KXGOLDW | 4 | 9 | 9 | -4.86 | 1.7 | -8.35 | -6.25 (4) | -3.75 (5) | yes | unproven |
+| KXGOLDW | 8 | 9 | 9 | +0.81 | 16.8 | +0.15 | -5.04 (4) | +5.50 (5) | no | unproven |
+| KXGOLDW | 24 | 9 | 9 | -4.95 | 0.9 | -16.93 | -4.79 (4) | -5.07 (5) | yes | unproven |
+| KXSILVERW | 1 | 4 | 4 | -2.75 | 0.5 | -11.00 | -2.50 (2) | -3.00 (2) | yes | unproven |
+| KXSILVERW | 2 | 6 | 6 | -6.17 | 3.4 | -4.46 | -5.17 (3) | -7.17 (3) | yes | unproven |
+| KXSILVERW | 4 | 6 | 6 | -5.50 | 2.0 | -6.65 | -5.17 (3) | -5.83 (3) | yes | unproven |
+| KXSILVERW | 8 | 8 | 8 | -3.91 | 1.0 | -10.68 | -3.88 (4) | -3.94 (4) | yes | unproven |
+| KXSILVERW | 24 | 9 | 9 | -4.61 | 1.5 | -9.52 | -5.00 (4) | -4.30 (5) | yes | unproven |
+| DAILY (extra) | 1 | 44 | 30 | -4.38 | 1.8 | -13.45 | -4.71 (15) | -4.06 (15) | yes | bias confirmed (-) |
+| DAILY (extra) | 2 | 65 | 33 | -0.15 | 19.5 | -0.04 | +1.39 (16) | -1.59 (17) | no | unproven |
+| DAILY (extra) | 4 | 66 | 33 | +4.24 | 26.5 | +0.92 | +7.65 (16) | +1.03 (17) | yes | unproven |
+| DAILY (extra) | 8 | 65 | 33 | -1.92 | 14.2 | -0.78 | +0.23 (16) | -3.93 (17) | no | unproven |
+| DAILY (extra) | 24 | 61 | 32 | -2.06 | 13.5 | -0.86 | +0.55 (16) | -4.67 (16) | no | unproven |
+| ALL4 (extra) | 1 | 55 | 37 | -3.01 | 8.2 | -2.23 | -4.59 (18) | -1.50 (19) | yes | unproven |
+| ALL4 (extra) | 2 | 80 | 41 | -1.24 | 17.6 | -0.45 | +0.04 (20) | -2.47 (21) | no | unproven |
+| ALL4 (extra) | 4 | 81 | 41 | +2.48 | 23.9 | +0.66 | +4.96 (20) | +0.11 (21) | yes | unproven |
+| ALL4 (extra) | 8 | 82 | 41 | -1.76 | 13.2 | -0.85 | -0.71 (20) | -2.76 (21) | yes | unproven |
+| ALL4 (extra) | 24 | 79 | 40 | -2.55 | 12.1 | -1.34 | -0.54 (20) | -4.57 (20) | yes | unproven |
+
+### 1.4 cell MID (0.10 < mid < 0.90)
+| group | h | events | clusters | mean c | sd | t | half 1 (n) | half 2 (n) | same sign | label |
+|---|---|---|---|---|---|---|---|---|---|---|
+| KXGOLDD | 1 | 33 | 33 | +1.18 | 36.4 | +0.19 | +2.79 (16) | -0.33 (17) | no | unproven |
+| KXGOLDD | 2 | 33 | 33 | -1.23 | 33.8 | -0.21 | +0.25 (16) | -2.62 (17) | no | unproven |
+| KXGOLDD | 4 | 33 | 33 | -3.64 | 30.9 | -0.68 | -7.98 (16) | +0.45 (17) | no | unproven |
+| KXGOLDD | 8 | 32 | 32 | -8.14 | 31.2 | -1.48 | -16.31 (16) | +0.02 (16) | no | unproven |
+| KXGOLDD | 24 | 32 | 32 | -2.06 | 37.3 | -0.31 | -9.06 (16) | +4.94 (16) | no | unproven |
+| KXSILVERD | 1 | 33 | 33 | +0.02 | 40.6 | +0.00 | +3.00 (16) | -2.79 (17) | no | unproven |
+| KXSILVERD | 2 | 33 | 33 | -2.33 | 35.7 | -0.37 | +0.22 (16) | -4.73 (17) | no | unproven |
+| KXSILVERD | 4 | 33 | 33 | -2.00 | 34.9 | -0.33 | -6.44 (16) | +2.18 (17) | no | unproven |
+| KXSILVERD | 8 | 33 | 33 | -6.77 | 29.7 | -1.31 | -14.56 (16) | +0.57 (17) | no | unproven |
+| KXSILVERD | 24 | 33 | 33 | -3.38 | 38.5 | -0.51 | -12.69 (16) | +5.37 (17) | no | unproven |
+| KXGOLDW | 1 | 6 | 6 | +25.67 | 46.9 | +1.34 | +12.00 (3) | +39.33 (3) | yes | unproven |
+| KXGOLDW | 2 | 9 | 9 | +29.77 | 35.2 | +2.53 | +16.54 (4) | +40.35 (5) | yes | unproven |
+| KXGOLDW | 4 | 9 | 9 | +10.13 | 32.9 | +0.92 | -4.33 (4) | +21.70 (5) | no | unproven |
+| KXGOLDW | 8 | 9 | 9 | -0.09 | 34.3 | -0.01 | -12.80 (4) | +10.07 (5) | no | unproven |
+| KXGOLDW | 24 | 9 | 9 | +1.86 | 37.2 | +0.15 | -26.46 (4) | +24.53 (5) | no | unproven |
+| KXSILVERW | 1 | 4 | 4 | -3.13 | 41.5 | -0.15 | -27.50 (2) | +21.25 (2) | no | unproven |
+| KXSILVERW | 2 | 6 | 6 | +1.25 | 38.6 | +0.08 | -6.00 (3) | +8.50 (3) | no | unproven |
+| KXSILVERW | 4 | 8 | 8 | -6.81 | 39.0 | -0.49 | -7.62 (4) | -6.00 (4) | yes | unproven |
+| KXSILVERW | 8 | 9 | 9 | -10.17 | 29.3 | -1.04 | -28.44 (4) | +4.45 (5) | no | unproven |
+| KXSILVERW | 24 | 9 | 9 | -6.14 | 42.6 | -0.43 | -40.68 (4) | +21.49 (5) | no | unproven |
+| DAILY (extra) | 1 | 66 | 33 | +0.60 | 33.6 | +0.10 | +2.89 (16) | -1.56 (17) | no | unproven |
+| DAILY (extra) | 2 | 66 | 33 | -1.78 | 32.6 | -0.31 | +0.24 (16) | -3.68 (17) | no | unproven |
+| DAILY (extra) | 4 | 66 | 33 | -2.82 | 31.7 | -0.51 | -7.21 (16) | +1.31 (17) | no | unproven |
+| DAILY (extra) | 8 | 65 | 33 | -7.55 | 29.6 | -1.47 | -15.44 (16) | -0.14 (17) | yes | unproven |
+| DAILY (extra) | 24 | 65 | 33 | -3.09 | 36.7 | -0.48 | -10.88 (16) | +4.24 (17) | no | unproven |
+| ALL4 (extra) | 1 | 76 | 40 | +2.69 | 35.2 | +0.48 | +1.35 (20) | +4.02 (20) | yes | unproven |
+| ALL4 (extra) | 2 | 81 | 41 | +3.10 | 32.0 | +0.62 | +2.26 (20) | +3.90 (21) | yes | unproven |
+| ALL4 (extra) | 4 | 83 | 41 | -1.94 | 30.4 | -0.41 | -6.96 (20) | +2.84 (21) | no | unproven |
+| ALL4 (extra) | 8 | 83 | 41 | -7.07 | 29.3 | -1.54 | -16.47 (20) | +1.89 (21) | no | unproven |
+| ALL4 (extra) | 24 | 83 | 41 | -3.87 | 36.5 | -0.68 | -15.41 (20) | +7.13 (21) | no | unproven |
+
+## 2. Source split of the calibration bias (hist = Kalshi candles; rec = recorded frames 12-21..12-24)
+
+| group | h | source | events | clusters | mean c | sd | t | half 1 (n) | half 2 (n) | same sign |
+|---|---|---|---|---|---|---|---|---|---|---|
+| DAILY | 1 | hist | 58 | 29 | -3.38 | 17.8 | -1.02 | -1.63 (14) | -5.01 (15) | yes |
+| DAILY | 1 | rec | 8 | 4 | +15.57 | 4.2 | +7.37 | +17.17 (2) | +13.98 (2) | yes |
+| DAILY | 2 | hist | 58 | 29 | -4.44 | 22.9 | -1.04 | -5.30 (14) | -3.64 (15) | yes |
+| DAILY | 2 | rec | 8 | 4 | +14.27 | 15.4 | +1.85 | +7.95 (2) | +20.58 (2) | yes |
+| DAILY | 4 | hist | 58 | 29 | -0.86 | 22.9 | -0.20 | -4.68 (14) | +2.71 (15) | no |
+| DAILY | 4 | rec | 8 | 4 | +11.85 | 11.1 | +2.14 | +10.48 (2) | +13.22 (2) | yes |
+| DAILY | 8 | hist | 57 | 29 | -6.49 | 20.6 | -1.70 | -11.20 (14) | -2.09 (15) | yes |
+| DAILY | 8 | rec | 8 | 4 | +8.52 | 18.5 | +0.92 | +1.56 (2) | +15.47 (2) | yes |
+| DAILY | 24 | hist | 57 | 29 | -4.01 | 26.6 | -0.81 | -7.20 (14) | -1.03 (15) | yes |
+| DAILY | 24 | rec | 8 | 4 | +0.82 | 21.6 | +0.08 | -14.98 (2) | +16.62 (2) | no |
+| ALL4 | 1 | hist | 73 | 37 | +0.13 | 18.8 | +0.04 | +0.58 (18) | -0.30 (19) | no |
+| ALL4 | 1 | rec | 10 | 4 | +14.03 | 7.1 | +3.93 | +17.17 (2) | +10.90 (2) | yes |
+| ALL4 | 2 | hist | 74 | 37 | -2.95 | 20.8 | -0.86 | -4.30 (18) | -1.67 (19) | yes |
+| ALL4 | 2 | rec | 10 | 4 | +13.46 | 16.2 | +1.66 | +7.95 (2) | +18.97 (2) | yes |
+| ALL4 | 4 | hist | 74 | 37 | -0.52 | 21.0 | -0.15 | -4.52 (18) | +3.28 (19) | no |
+| ALL4 | 4 | rec | 10 | 4 | +11.16 | 11.6 | +1.92 | +10.48 (2) | +11.83 (2) | yes |
+| ALL4 | 8 | hist | 73 | 37 | -5.83 | 20.1 | -1.76 | -12.02 (18) | +0.03 (19) | no |
+| ALL4 | 8 | rec | 10 | 4 | +7.54 | 19.1 | +0.79 | +1.56 (2) | +13.52 (2) | yes |
+| ALL4 | 24 | hist | 73 | 37 | -4.41 | 25.7 | -1.04 | -10.53 (18) | +1.39 (19) | no |
+| ALL4 | 24 | rec | 10 | 4 | +0.04 | 20.6 | +0.00 | -14.98 (2) | +15.07 (2) | no |
+| KXGOLDD | 2 | hist | 29 | 29 | -3.25 | 22.3 | -0.78 | -5.69 (14) | -0.97 (15) | yes |
+| KXGOLDD | 2 | rec | 4 | 4 | +11.04 | 14.7 | +1.50 | +2.65 (2) | +19.42 (2) | yes |
+| KXSILVERD | 2 | hist | 29 | 29 | -5.63 | 25.4 | -1.19 | -4.91 (14) | -6.30 (15) | yes |
+| KXSILVERD | 2 | rec | 4 | 4 | +17.50 | 19.3 | +1.81 | +13.25 (2) | +21.74 (2) | yes |
+| KXGOLDW | 2 | hist | 8 | 8 | +12.62 | 11.9 | +3.01 | +7.33 (4) | +17.91 (4) | yes |
+| KXGOLDW | 2 | rec | 1 | 1 | -1.38 | - | - | - (0) | -1.38 (1) | no |
+| KXSILVERW | 2 | hist | 8 | 8 | -7.70 | 22.5 | -0.97 | -8.90 (4) | -6.50 (4) | yes |
+| KXSILVERW | 2 | rec | 1 | 1 | -3.50 | - | - | - (0) | -3.50 (1) | no |
+
+Reconciliation with the earlier scorer (9 recorded events, frame nearest close-2h +-15 min, no spread/mid filter): the `rec` rows at h = 2 above are the same recorded events (the scorer's 9 plus the KXSILVERW weekly = 10 events) under this study's frame rule and filters.
+
+## 3. Taker economics, net of the Kalshi fee, held to settlement (cents per contract; verdict per the prereg)
+
+YES = buy YES at 1 - nb; NO = buy NO at na. FAV cell: NO is the longshot side; LONG cell: YES is the longshot side. `gross` = before the fee. Verdict: candidate = >= 30 clusters, mean > 0 net, t >= 3.34, both halves > 0; no edge = >= 10 clusters and mean + 1.645 se < +2c; else unproven. Pooled DAILY/ALL4 rows are extra looks and are never `candidate`.
+
+| group | h | cell | side | events | clusters | mean net c | sd | t | half 1 (n) | half 2 (n) | same sign | gross c | n80 (+2c) | verdict |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXGOLDD | 1 | FAV | NO | 23 | 23 | -1.56 | 19.9 | -0.38 | -5.04 (11) | +1.63 (12) | no | -1.20 | 778 | unproven |
+| KXGOLDD | 1 | FAV | YES | 23 | 23 | -0.58 | 19.9 | -0.14 | +2.71 (11) | -3.59 (12) | no | -0.30 | 777 | unproven |
+| KXGOLDD | 1 | LONG | NO | 22 | 22 | +3.99 | 2.1 | +8.97 | +4.03 (11) | +3.96 (11) | yes | +4.28 | 9 | unproven |
+| KXGOLDD | 1 | LONG | YES | 22 | 22 | -6.05 | 2.1 | -13.22 | -6.11 (11) | -5.99 (11) | yes | -5.67 | 10 | no edge |
+| KXGOLDD | 1 | MID | NO | 33 | 33 | -3.30 | 36.5 | -0.52 | -4.80 (16) | -1.89 (17) | yes | -1.95 | 2619 | unproven |
+| KXGOLDD | 1 | MID | YES | 33 | 33 | -0.93 | 36.2 | -0.15 | +0.78 (16) | -2.54 (17) | no | +0.42 | 2563 | unproven |
+| KXGOLDD | 2 | FAV | NO | 32 | 32 | +2.41 | 25.9 | +0.53 | +3.71 (16) | +1.10 (16) | yes | +2.74 | 1311 | unproven |
+| KXGOLDD | 2 | FAV | YES | 32 | 32 | -4.36 | 25.9 | -0.95 | -5.70 (16) | -3.03 (16) | yes | -4.11 | 1313 | unproven |
+| KXGOLDD | 2 | LONG | NO | 33 | 33 | +0.57 | 17.8 | +0.18 | -2.67 (16) | +3.61 (17) | no | +0.83 | 620 | unproven |
+| KXGOLDD | 2 | LONG | YES | 33 | 33 | -2.66 | 17.7 | -0.86 | +0.55 (16) | -5.67 (17) | no | -2.30 | 616 | unproven |
+| KXGOLDD | 2 | MID | NO | 33 | 33 | -0.78 | 33.8 | -0.13 | -2.38 (16) | +0.73 (17) | no | +0.50 | 2245 | unproven |
+| KXGOLDD | 2 | MID | YES | 33 | 33 | -3.23 | 33.8 | -0.55 | -1.88 (16) | -4.51 (17) | yes | -1.96 | 2244 | unproven |
+| KXGOLDD | 4 | FAV | NO | 33 | 33 | -1.85 | 18.0 | -0.59 | +0.56 (16) | -4.12 (17) | no | -1.50 | 635 | unproven |
+| KXGOLDD | 4 | FAV | YES | 33 | 33 | -0.38 | 17.9 | -0.12 | -2.56 (16) | +1.67 (17) | no | -0.13 | 631 | unproven |
+| KXGOLDD | 4 | LONG | NO | 33 | 33 | -5.12 | 26.8 | -1.10 | -8.45 (16) | -2.00 (17) | yes | -4.84 | 1406 | unproven |
+| KXGOLDD | 4 | LONG | YES | 33 | 33 | +2.97 | 26.8 | +0.64 | +6.54 (16) | -0.38 (17) | no | +3.35 | 1406 | unproven |
+| KXGOLDD | 4 | MID | NO | 33 | 33 | +1.70 | 30.9 | +0.32 | +5.98 (16) | -2.34 (17) | no | +2.99 | 1871 | unproven |
+| KXGOLDD | 4 | MID | YES | 33 | 33 | -5.58 | 30.8 | -1.04 | -9.97 (16) | -1.45 (17) | yes | -4.29 | 1863 | unproven |
+| KXGOLDD | 8 | FAV | NO | 30 | 30 | +1.49 | 20.4 | +0.40 | +4.55 (15) | -1.56 (15) | no | +1.86 | 813 | unproven |
+| KXGOLDD | 8 | FAV | YES | 30 | 30 | -3.83 | 20.4 | -1.03 | -6.86 (15) | -0.79 (15) | yes | -3.57 | 814 | unproven |
+| KXGOLDD | 8 | LONG | NO | 32 | 32 | +0.89 | 17.6 | +0.29 | -2.28 (16) | +4.06 (16) | no | +1.18 | 608 | unproven |
+| KXGOLDD | 8 | LONG | YES | 32 | 32 | -3.14 | 17.5 | -1.01 | +0.08 (16) | -6.36 (16) | no | -2.75 | 602 | no edge |
+| KXGOLDD | 8 | MID | NO | 32 | 32 | +6.16 | 31.2 | +1.12 | +14.33 (16) | -2.01 (16) | no | +7.45 | 1913 | unproven |
+| KXGOLDD | 8 | MID | YES | 32 | 32 | -10.12 | 31.2 | -1.84 | -18.29 (16) | -1.96 (16) | yes | -8.83 | 1907 | no edge |
+| KXGOLDD | 24 | FAV | NO | 32 | 32 | +1.99 | 24.1 | +0.47 | +8.79 (16) | -4.81 (16) | no | +2.45 | 1143 | unproven |
+| KXGOLDD | 24 | FAV | YES | 32 | 32 | -6.09 | 24.2 | -1.42 | -13.11 (16) | +0.93 (16) | no | -5.84 | 1149 | no edge |
+| KXGOLDD | 24 | LONG | NO | 31 | 31 | -1.50 | 18.9 | -0.44 | -5.50 (15) | +2.25 (16) | no | -1.26 | 703 | unproven |
+| KXGOLDD | 24 | LONG | YES | 31 | 31 | -2.27 | 18.9 | -0.67 | +1.34 (15) | -5.66 (16) | no | -1.84 | 699 | unproven |
+| KXGOLDD | 24 | MID | NO | 32 | 32 | -0.39 | 37.3 | -0.06 | +6.50 (16) | -7.27 (16) | no | +0.91 | 2721 | unproven |
+| KXGOLDD | 24 | MID | YES | 32 | 32 | -4.50 | 37.4 | -0.68 | -11.62 (16) | +2.62 (16) | no | -3.22 | 2735 | unproven |
+| KXSILVERD | 1 | FAV | NO | 24 | 24 | -1.15 | 20.5 | -0.27 | -4.72 (12) | +2.42 (12) | no | -0.81 | 826 | unproven |
+| KXSILVERD | 1 | FAV | YES | 24 | 24 | -1.06 | 20.6 | -0.25 | +2.45 (12) | -4.56 (12) | no | -0.83 | 831 | unproven |
+| KXSILVERD | 1 | LONG | NO | 22 | 22 | +2.80 | 1.8 | +7.35 | +3.13 (11) | +2.46 (11) | yes | +3.00 | 7 | unproven |
+| KXSILVERD | 1 | LONG | YES | 22 | 22 | -4.80 | 2.0 | -11.45 | -4.95 (11) | -4.66 (11) | yes | -4.50 | 8 | no edge |
+| KXSILVERD | 1 | MID | NO | 33 | 33 | -2.21 | 40.8 | -0.31 | -5.19 (16) | +0.60 (17) | no | -0.83 | 3262 | unproven |
+| KXSILVERD | 1 | MID | YES | 33 | 33 | -2.17 | 40.5 | -0.31 | +0.81 (16) | -4.98 (17) | no | -0.80 | 3213 | unproven |
+| KXSILVERD | 2 | FAV | NO | 33 | 33 | +6.25 | 32.5 | +1.11 | +6.37 (16) | +6.14 (17) | yes | +6.62 | 2069 | unproven |
+| KXSILVERD | 2 | FAV | YES | 33 | 33 | -8.55 | 32.7 | -1.50 | -8.65 (16) | -8.45 (17) | yes | -8.29 | 2093 | no edge |
+| KXSILVERD | 2 | LONG | NO | 32 | 32 | -2.45 | 24.7 | -0.56 | -2.11 (16) | -2.78 (16) | yes | -2.17 | 1193 | unproven |
+| KXSILVERD | 2 | LONG | YES | 32 | 32 | +0.23 | 24.7 | +0.05 | -0.32 (16) | +0.78 (16) | no | +0.60 | 1197 | unproven |
+| KXSILVERD | 2 | MID | NO | 33 | 33 | +0.24 | 35.7 | +0.04 | -2.37 (16) | +2.70 (17) | no | +1.56 | 2500 | unproven |
+| KXSILVERD | 2 | MID | YES | 33 | 33 | -4.42 | 35.7 | -0.71 | -1.93 (16) | -6.76 (17) | yes | -3.10 | 2500 | unproven |
+| KXSILVERD | 4 | FAV | NO | 32 | 32 | -0.91 | 20.7 | -0.25 | +0.04 (16) | -1.87 (16) | no | -0.53 | 842 | unproven |
+| KXSILVERD | 4 | FAV | YES | 32 | 32 | -1.32 | 20.6 | -0.36 | -2.24 (16) | -0.41 (16) | yes | -1.05 | 834 | unproven |
+| KXSILVERD | 4 | LONG | NO | 33 | 33 | -5.42 | 26.3 | -1.19 | -8.74 (16) | -2.30 (17) | yes | -5.16 | 1353 | unproven |
+| KXSILVERD | 4 | LONG | YES | 33 | 33 | +3.26 | 26.3 | +0.71 | +6.72 (16) | -0.01 (17) | no | +3.62 | 1360 | unproven |
+| KXSILVERD | 4 | MID | NO | 33 | 33 | +0.03 | 34.9 | +0.00 | +4.49 (16) | -4.17 (17) | no | +1.34 | 2390 | unproven |
+| KXSILVERD | 4 | MID | YES | 33 | 33 | -3.97 | 34.9 | -0.65 | -8.39 (16) | +0.19 (17) | no | -2.66 | 2383 | unproven |
+| KXSILVERD | 8 | FAV | NO | 33 | 33 | +2.74 | 24.6 | +0.64 | +3.16 (16) | +2.35 (17) | yes | +3.12 | 1187 | unproven |
+| KXSILVERD | 8 | FAV | YES | 33 | 33 | -5.03 | 24.5 | -1.18 | -5.48 (16) | -4.61 (17) | yes | -4.76 | 1182 | no edge |
+| KXSILVERD | 8 | LONG | NO | 33 | 33 | +0.71 | 11.9 | +0.34 | -0.34 (16) | +1.68 (17) | no | +0.96 | 280 | unproven |
+| KXSILVERD | 8 | LONG | YES | 33 | 33 | -3.01 | 12.0 | -1.44 | -2.01 (16) | -3.95 (17) | yes | -2.64 | 282 | no edge |
+| KXSILVERD | 8 | MID | NO | 33 | 33 | +4.54 | 29.7 | +0.88 | +12.37 (16) | -2.83 (17) | no | +5.85 | 1729 | unproven |
+| KXSILVERD | 8 | MID | YES | 33 | 33 | -9.00 | 29.6 | -1.75 | -16.76 (16) | -1.70 (17) | yes | -7.69 | 1719 | no edge |
+| KXSILVERD | 24 | FAV | NO | 31 | 31 | +3.27 | 24.7 | +0.74 | +10.77 (15) | -3.76 (16) | no | +3.74 | 1195 | unproven |
+| KXSILVERD | 24 | FAV | YES | 31 | 31 | -7.47 | 24.9 | -1.67 | -15.27 (15) | -0.16 (16) | yes | -7.21 | 1215 | no edge |
+| KXSILVERD | 24 | LONG | NO | 30 | 30 | +1.41 | 8.8 | +0.88 | -0.47 (15) | +3.29 (15) | no | +1.66 | 152 | unproven |
+| KXSILVERD | 24 | LONG | YES | 30 | 30 | -5.75 | 8.8 | -3.58 | -4.29 (15) | -7.22 (15) | yes | -5.28 | 153 | no edge |
+| KXSILVERD | 24 | MID | NO | 33 | 33 | +0.37 | 38.4 | +0.06 | +9.53 (16) | -8.24 (17) | no | +1.67 | 2898 | unproven |
+| KXSILVERD | 24 | MID | YES | 33 | 33 | -6.40 | 38.5 | -0.95 | -15.85 (16) | +2.50 (17) | no | -5.09 | 2902 | unproven |
+| KXGOLDW | 1 | FAV | NO | 6 | 6 | -5.25 | 2.1 | -6.02 | -5.16 (3) | -5.33 (3) | yes | -4.92 | 9 | unproven |
+| KXGOLDW | 1 | FAV | YES | 6 | 6 | +3.11 | 1.8 | +4.14 | +3.11 (3) | +3.11 (3) | yes | +3.33 | 7 | unproven |
+| KXGOLDW | 1 | LONG | NO | 7 | 7 | -10.59 | 36.6 | -0.76 | +2.09 (3) | -20.10 (4) | no | -10.33 | 2631 | unproven |
+| KXGOLDW | 1 | LONG | YES | 7 | 7 | +6.10 | 36.8 | +0.44 | -7.76 (3) | +16.48 (4) | no | +6.59 | 2659 | unproven |
+| KXGOLDW | 1 | MID | NO | 6 | 6 | -28.69 | 45.9 | -1.53 | -16.11 (3) | -41.28 (3) | yes | -27.17 | 4130 | unproven |
+| KXGOLDW | 1 | MID | YES | 6 | 6 | +22.69 | 47.9 | +1.16 | +8.00 (3) | +37.38 (3) | yes | +24.17 | 4500 | unproven |
+| KXGOLDW | 2 | FAV | NO | 8 | 8 | -7.85 | 2.9 | -7.56 | -8.52 (4) | -7.19 (4) | yes | -7.38 | 17 | unproven |
+| KXGOLDW | 2 | FAV | YES | 8 | 8 | +5.02 | 2.7 | +5.18 | +5.13 (4) | +4.90 (4) | yes | +5.37 | 15 | unproven |
+| KXGOLDW | 2 | LONG | NO | 9 | 9 | +4.25 | 2.1 | +6.07 | +4.90 (4) | +3.73 (5) | yes | +4.56 | 9 | unproven |
+| KXGOLDW | 2 | LONG | YES | 9 | 9 | -6.75 | 2.2 | -9.01 | -7.20 (4) | -6.40 (5) | yes | -6.33 | 10 | unproven |
+| KXGOLDW | 2 | MID | NO | 9 | 9 | -32.06 | 35.4 | -2.72 | -18.80 (4) | -42.67 (5) | yes | -30.59 | 2450 | unproven |
+| KXGOLDW | 2 | MID | YES | 9 | 9 | +27.48 | 35.1 | +2.35 | +14.28 (4) | +38.03 (5) | yes | +28.94 | 2418 | unproven |
+| KXGOLDW | 4 | FAV | NO | 8 | 8 | -5.40 | 1.3 | -11.36 | -5.87 (4) | -4.94 (4) | yes | -5.06 | 4 | unproven |
+| KXGOLDW | 4 | FAV | YES | 8 | 8 | +3.26 | 1.4 | +6.43 | +3.61 (4) | +2.91 (4) | yes | +3.50 | 5 | unproven |
+| KXGOLDW | 4 | LONG | NO | 9 | 9 | +3.73 | 1.6 | +7.14 | +5.02 (4) | +2.70 (5) | yes | +4.00 | 5 | unproven |
+| KXGOLDW | 4 | LONG | YES | 9 | 9 | -6.10 | 2.0 | -9.29 | -7.59 (4) | -4.91 (5) | yes | -5.72 | 8 | unproven |
+| KXGOLDW | 4 | MID | NO | 9 | 9 | -12.12 | 33.0 | -1.10 | +2.13 (4) | -23.53 (5) | no | -10.89 | 2131 | unproven |
+| KXGOLDW | 4 | MID | YES | 9 | 9 | +8.13 | 32.9 | +0.74 | -6.53 (4) | +19.86 (5) | no | +9.37 | 2116 | unproven |
+| KXGOLDW | 8 | FAV | NO | 9 | 9 | +5.39 | 33.3 | +0.49 | +18.93 (4) | -5.44 (5) | no | +5.75 | 2174 | unproven |
+| KXGOLDW | 8 | FAV | YES | 9 | 9 | -7.40 | 33.5 | -0.66 | -21.15 (4) | +3.60 (5) | no | -7.13 | 2202 | unproven |
+| KXGOLDW | 8 | LONG | NO | 9 | 9 | -1.91 | 16.8 | -0.34 | +4.00 (4) | -6.64 (5) | no | -1.65 | 556 | unproven |
+| KXGOLDW | 8 | LONG | YES | 9 | 9 | -0.39 | 16.7 | -0.07 | -6.17 (4) | +4.24 (5) | no | -0.02 | 549 | unproven |
+| KXGOLDW | 8 | MID | NO | 9 | 9 | -2.18 | 34.3 | -0.19 | +10.31 (4) | -12.17 (5) | no | -0.91 | 2305 | unproven |
+| KXGOLDW | 8 | MID | YES | 9 | 9 | -2.36 | 34.2 | -0.21 | -15.28 (4) | +7.97 (5) | no | -1.09 | 2295 | unproven |
+| KXGOLDW | 24 | FAV | NO | 9 | 9 | +7.19 | 33.4 | +0.65 | +24.59 (4) | -6.73 (5) | no | +7.60 | 2188 | unproven |
+| KXGOLDW | 24 | FAV | YES | 9 | 9 | -10.13 | 33.0 | -0.92 | -27.34 (4) | +3.64 (5) | no | -9.86 | 2137 | unproven |
+| KXGOLDW | 24 | LONG | NO | 9 | 9 | +3.53 | 1.0 | +10.99 | +3.36 (4) | +3.67 (5) | yes | +3.79 | 2 | unproven |
+| KXGOLDW | 24 | LONG | YES | 9 | 9 | -6.51 | 1.0 | -19.23 | -6.37 (4) | -6.62 (5) | yes | -6.11 | 3 | unproven |
+| KXGOLDW | 24 | MID | NO | 9 | 9 | -4.35 | 37.3 | -0.35 | +23.83 (4) | -26.90 (5) | no | -3.05 | 2724 | unproven |
+| KXGOLDW | 24 | MID | YES | 9 | 9 | -0.62 | 37.1 | -0.05 | -29.08 (4) | +22.15 (5) | no | +0.68 | 2706 | unproven |
+| KXSILVERW | 1 | FAV | NO | 3 | 3 | -7.81 | 2.7 | -5.08 | -5.34 (1) | -9.04 (2) | yes | -7.33 | 14 | unproven |
+| KXSILVERW | 1 | FAV | YES | 3 | 3 | +5.60 | 1.9 | +5.18 | +3.73 (1) | +6.54 (2) | yes | +6.00 | 7 | unproven |
+| KXSILVERW | 1 | LONG | NO | 4 | 4 | +1.63 | 0.5 | +7.00 | +1.86 (2) | +1.40 (2) | yes | +1.75 | 1 | unproven |
+| KXSILVERW | 1 | LONG | YES | 4 | 4 | -4.01 | 1.0 | -7.86 | -3.21 (2) | -4.80 (2) | yes | -3.75 | 3 | unproven |
+| KXSILVERW | 1 | MID | NO | 4 | 4 | +0.71 | 42.0 | +0.03 | +25.67 (2) | -24.25 (2) | no | +2.00 | 3464 | unproven |
+| KXSILVERW | 1 | MID | YES | 4 | 4 | -5.61 | 41.0 | -0.27 | -29.36 (2) | +18.14 (2) | no | -4.25 | 3293 | unproven |
+| KXSILVERW | 2 | FAV | NO | 3 | 3 | -5.68 | 4.3 | -2.30 | -3.21 (1) | -6.92 (2) | yes | -5.33 | 36 | unproven |
+| KXSILVERW | 2 | FAV | YES | 3 | 3 | +3.11 | 3.0 | +1.79 | +0.93 (1) | +4.20 (2) | yes | +3.33 | 18 | unproven |
+| KXSILVERW | 2 | LONG | NO | 6 | 6 | +4.51 | 2.7 | +4.04 | +3.73 (3) | +5.29 (3) | yes | +4.83 | 15 | unproven |
+| KXSILVERW | 2 | LONG | YES | 6 | 6 | -7.98 | 4.2 | -4.69 | -6.75 (3) | -9.21 (3) | yes | -7.50 | 35 | unproven |
+| KXSILVERW | 2 | MID | NO | 6 | 6 | -3.57 | 38.1 | -0.23 | +3.04 (3) | -10.19 (3) | no | -2.17 | 2852 | unproven |
+| KXSILVERW | 2 | MID | YES | 6 | 6 | -1.09 | 39.0 | -0.07 | -9.01 (3) | +6.82 (3) | no | +0.33 | 2986 | unproven |
+| KXSILVERW | 4 | FAV | NO | 6 | 6 | -5.51 | 3.0 | -4.45 | -3.92 (3) | -7.10 (3) | yes | -5.17 | 18 | unproven |
+| KXSILVERW | 4 | FAV | YES | 6 | 6 | +3.42 | 2.7 | +3.12 | +2.17 (3) | +4.67 (3) | yes | +3.67 | 15 | unproven |
+| KXSILVERW | 4 | LONG | NO | 6 | 6 | +4.35 | 2.2 | +4.87 | +4.04 (3) | +4.67 (3) | yes | +4.67 | 10 | unproven |
+| KXSILVERW | 4 | LONG | YES | 6 | 6 | -6.75 | 1.9 | -8.90 | -6.40 (3) | -7.11 (3) | yes | -6.33 | 7 | unproven |
+| KXSILVERW | 4 | MID | NO | 8 | 8 | +4.54 | 38.8 | +0.33 | +5.24 (4) | +3.84 (4) | yes | +5.94 | 2946 | unproven |
+| KXSILVERW | 4 | MID | YES | 8 | 8 | -9.08 | 39.3 | -0.65 | -9.98 (4) | -8.19 (4) | yes | -7.69 | 3026 | unproven |
+| KXSILVERW | 8 | FAV | NO | 9 | 9 | -4.82 | 1.3 | -10.80 | -3.92 (4) | -5.55 (5) | yes | -4.52 | 4 | unproven |
+| KXSILVERW | 8 | FAV | YES | 9 | 9 | +2.86 | 1.4 | +6.30 | +2.02 (4) | +3.54 (5) | yes | +3.07 | 4 | unproven |
+| KXSILVERW | 8 | LONG | NO | 8 | 8 | +2.79 | 0.9 | +8.78 | +2.91 (4) | +2.68 (4) | yes | +3.00 | 2 | unproven |
+| KXSILVERW | 8 | LONG | YES | 8 | 8 | -5.14 | 1.4 | -10.46 | -4.94 (4) | -5.34 (4) | yes | -4.81 | 4 | unproven |
+| KXSILVERW | 8 | MID | NO | 9 | 9 | +8.04 | 29.4 | +0.82 | +26.30 (4) | -6.56 (5) | no | +9.24 | 1689 | unproven |
+| KXSILVERW | 8 | MID | YES | 9 | 9 | -12.27 | 29.3 | -1.26 | -30.55 (4) | +2.35 (5) | no | -11.09 | 1684 | unproven |
+| KXSILVERW | 24 | FAV | NO | 9 | 9 | -0.72 | 17.5 | -0.12 | +7.03 (4) | -6.93 (5) | no | -0.33 | 598 | unproven |
+| KXSILVERW | 24 | FAV | YES | 9 | 9 | -2.26 | 17.2 | -0.39 | -9.63 (4) | +3.64 (5) | no | -2.02 | 582 | unproven |
+| KXSILVERW | 24 | LONG | NO | 9 | 9 | +3.26 | 1.7 | +5.93 | +3.73 (4) | +2.89 (5) | yes | +3.50 | 6 | unproven |
+| KXSILVERW | 24 | LONG | YES | 9 | 9 | -6.10 | 1.3 | -13.77 | -6.40 (4) | -5.87 (5) | yes | -5.72 | 4 | unproven |
+| KXSILVERW | 24 | MID | NO | 9 | 9 | +3.55 | 42.5 | +0.25 | +37.97 (4) | -23.99 (5) | no | +4.84 | 3533 | unproven |
+| KXSILVERW | 24 | MID | YES | 9 | 9 | -8.72 | 42.7 | -0.61 | -43.37 (4) | +19.00 (5) | no | -7.44 | 3576 | unproven |
+| DAILY (extra) | 1 | FAV | NO | 47 | 30 | -2.19 | 12.4 | -0.97 | -4.75 (15) | +0.38 (15) | no | -1.84 | 301 | no edge |
+| DAILY (extra) | 1 | FAV | YES | 47 | 30 | +0.09 | 12.5 | +0.04 | +2.64 (15) | -2.45 (15) | no | +0.34 | 305 | unproven |
+| DAILY (extra) | 1 | LONG | NO | 44 | 30 | +3.44 | 1.7 | +10.82 | +3.78 (15) | +3.10 (15) | yes | +3.69 | 6 | unproven (extra look; would be candidate) |
+| DAILY (extra) | 1 | LONG | YES | 44 | 30 | -5.42 | 1.8 | -16.08 | -5.72 (15) | -5.12 (15) | yes | -5.08 | 7 | no edge |
+| DAILY (extra) | 1 | MID | NO | 66 | 33 | -2.75 | 33.8 | -0.47 | -5.00 (16) | -0.64 (17) | yes | -1.39 | 2244 | unproven |
+| DAILY (extra) | 1 | MID | YES | 66 | 33 | -1.55 | 33.4 | -0.27 | +0.80 (16) | -3.76 (17) | no | -0.19 | 2192 | unproven |
+| DAILY (extra) | 2 | FAV | NO | 65 | 33 | +4.19 | 27.5 | +0.88 | +5.04 (16) | +3.40 (17) | yes | +4.55 | 1478 | unproven |
+| DAILY (extra) | 2 | FAV | YES | 65 | 33 | -6.33 | 27.6 | -1.32 | -7.18 (16) | -5.54 (17) | yes | -6.08 | 1492 | no edge |
+| DAILY (extra) | 2 | LONG | NO | 65 | 33 | -0.87 | 19.5 | -0.26 | -2.45 (16) | +0.60 (17) | no | -0.61 | 745 | unproven |
+| DAILY (extra) | 2 | LONG | YES | 65 | 33 | -1.26 | 19.5 | -0.37 | +0.23 (16) | -2.68 (17) | no | -0.90 | 745 | unproven |
+| DAILY (extra) | 2 | MID | NO | 66 | 33 | -0.27 | 32.6 | -0.05 | -2.38 (16) | +1.72 (17) | no | +1.03 | 2077 | unproven |
+| DAILY (extra) | 2 | MID | YES | 66 | 33 | -3.82 | 32.6 | -0.67 | -1.90 (16) | -5.63 (17) | yes | -2.53 | 2079 | unproven |
+| DAILY (extra) | 4 | FAV | NO | 65 | 33 | -1.48 | 18.9 | -0.45 | +0.25 (16) | -3.12 (17) | no | -1.11 | 699 | unproven |
+| DAILY (extra) | 4 | FAV | YES | 65 | 33 | -0.75 | 18.8 | -0.23 | -2.34 (16) | +0.75 (17) | no | -0.48 | 695 | unproven |
+| DAILY (extra) | 4 | LONG | NO | 66 | 33 | -5.27 | 26.4 | -1.15 | -8.59 (16) | -2.15 (17) | yes | -5.00 | 1371 | unproven |
+| DAILY (extra) | 4 | LONG | YES | 66 | 33 | +3.11 | 26.5 | +0.68 | +6.63 (16) | -0.19 (17) | no | +3.49 | 1374 | unproven |
+| DAILY (extra) | 4 | MID | NO | 66 | 33 | +0.86 | 31.7 | +0.16 | +5.24 (16) | -3.26 (17) | no | +2.16 | 1972 | unproven |
+| DAILY (extra) | 4 | MID | YES | 66 | 33 | -4.78 | 31.7 | -0.87 | -9.18 (16) | -0.63 (17) | yes | -3.48 | 1968 | unproven |
+| DAILY (extra) | 8 | FAV | NO | 63 | 33 | +1.77 | 20.9 | +0.49 | +3.51 (16) | +0.13 (17) | yes | +2.14 | 857 | unproven |
+| DAILY (extra) | 8 | FAV | YES | 63 | 33 | -4.09 | 20.9 | -1.13 | -5.80 (16) | -2.48 (17) | yes | -3.83 | 855 | no edge |
+| DAILY (extra) | 8 | LONG | NO | 65 | 33 | +0.83 | 14.2 | +0.34 | -1.31 (16) | +2.84 (17) | no | +1.10 | 394 | unproven |
+| DAILY (extra) | 8 | LONG | YES | 65 | 33 | -3.11 | 14.1 | -1.26 | -0.96 (16) | -5.13 (17) | yes | -2.73 | 392 | no edge |
+| DAILY (extra) | 8 | MID | NO | 65 | 33 | +5.45 | 29.6 | +1.06 | +13.35 (16) | -1.99 (17) | no | +6.75 | 1716 | unproven |
+| DAILY (extra) | 8 | MID | YES | 65 | 33 | -9.66 | 29.5 | -1.88 | -17.52 (16) | -2.27 (17) | yes | -8.36 | 1709 | no edge |
+| DAILY (extra) | 24 | FAV | NO | 63 | 33 | +2.11 | 21.0 | +0.58 | +9.12 (16) | -4.49 (17) | no | +2.58 | 866 | unproven |
+| DAILY (extra) | 24 | FAV | YES | 63 | 33 | -6.26 | 21.2 | -1.70 | -13.52 (16) | +0.57 (17) | no | -6.01 | 879 | no edge |
+| DAILY (extra) | 24 | LONG | NO | 61 | 32 | +0.15 | 13.5 | +0.06 | -2.63 (16) | +2.94 (16) | no | +0.40 | 357 | unproven |
+| DAILY (extra) | 24 | LONG | YES | 61 | 32 | -4.17 | 13.4 | -1.76 | -1.76 (16) | -6.58 (16) | yes | -3.71 | 355 | no edge |
+| DAILY (extra) | 24 | MID | NO | 65 | 33 | +0.35 | 36.7 | +0.06 | +8.01 (16) | -6.86 (17) | no | +1.65 | 2638 | unproven |
+| DAILY (extra) | 24 | MID | YES | 65 | 33 | -5.82 | 36.8 | -0.91 | -13.74 (16) | +1.64 (17) | no | -4.52 | 2652 | unproven |
+| ALL4 (extra) | 1 | FAV | NO | 56 | 36 | -2.74 | 11.4 | -1.45 | -4.95 (18) | -0.52 (18) | yes | -2.39 | 253 | no edge |
+| ALL4 (extra) | 1 | FAV | YES | 56 | 36 | +0.67 | 11.4 | +0.35 | +2.90 (18) | -1.57 (18) | no | +0.91 | 257 | unproven |
+| ALL4 (extra) | 1 | LONG | NO | 55 | 37 | +1.87 | 8.3 | +1.37 | +3.43 (18) | +0.38 (19) | yes | +2.10 | 136 | unproven |
+| ALL4 (extra) | 1 | LONG | YES | 55 | 37 | -4.26 | 8.2 | -3.18 | -5.87 (18) | -2.74 (19) | yes | -3.91 | 131 | no edge |
+| ALL4 (extra) | 1 | MID | NO | 76 | 40 | -4.95 | 35.3 | -0.89 | -3.68 (20) | -6.22 (20) | yes | -3.57 | 2446 | unproven |
+| ALL4 (extra) | 1 | MID | YES | 76 | 40 | +0.43 | 35.2 | +0.08 | -0.97 (20) | +1.83 (20) | no | +1.81 | 2425 | unproven |
+| ALL4 (extra) | 2 | FAV | NO | 76 | 40 | +1.98 | 25.4 | +0.49 | +2.47 (20) | +1.48 (20) | yes | +2.36 | 1262 | unproven |
+| ALL4 (extra) | 2 | FAV | YES | 76 | 40 | -4.24 | 25.4 | -1.05 | -4.78 (20) | -3.69 (20) | yes | -3.96 | 1267 | unproven |
+| ALL4 (extra) | 2 | LONG | NO | 80 | 41 | +0.17 | 17.6 | +0.06 | -1.09 (20) | +1.37 (21) | no | +0.44 | 606 | unproven |
+| ALL4 (extra) | 2 | LONG | YES | 80 | 41 | -2.42 | 17.6 | -0.88 | -1.12 (20) | -3.67 (21) | yes | -2.05 | 608 | unproven |
+| ALL4 (extra) | 2 | MID | NO | 81 | 41 | -5.20 | 32.1 | -1.04 | -4.47 (20) | -5.90 (21) | yes | -3.87 | 2016 | unproven |
+| ALL4 (extra) | 2 | MID | YES | 81 | 41 | +0.99 | 32.0 | +0.20 | +0.04 (20) | +1.90 (21) | yes | +2.32 | 2009 | unproven |
+| ALL4 (extra) | 4 | FAV | NO | 79 | 40 | -2.13 | 17.2 | -0.79 | -0.91 (20) | -3.36 (20) | yes | -1.77 | 579 | unproven |
+| ALL4 (extra) | 4 | FAV | YES | 79 | 40 | -0.08 | 17.1 | -0.03 | -1.18 (20) | +1.01 (20) | no | +0.17 | 575 | unproven |
+| ALL4 (extra) | 4 | LONG | NO | 81 | 41 | -3.53 | 23.9 | -0.94 | -5.95 (20) | -1.22 (21) | yes | -3.26 | 1123 | unproven |
+| ALL4 (extra) | 4 | LONG | YES | 81 | 41 | +1.33 | 24.0 | +0.35 | +3.88 (20) | -1.11 (21) | no | +1.70 | 1127 | unproven |
+| ALL4 (extra) | 4 | MID | NO | 83 | 41 | -0.05 | 30.4 | -0.01 | +4.93 (20) | -4.80 (21) | no | +1.25 | 1815 | unproven |
+| ALL4 (extra) | 4 | MID | YES | 83 | 41 | -3.94 | 30.4 | -0.83 | -9.00 (20) | +0.88 (21) | no | -2.63 | 1813 | unproven |
+| ALL4 (extra) | 8 | FAV | NO | 81 | 41 | +1.61 | 20.1 | +0.51 | +4.31 (20) | -0.96 (21) | no | +1.98 | 794 | unproven |
+| ALL4 (extra) | 8 | FAV | YES | 81 | 41 | -3.87 | 20.1 | -1.23 | -6.56 (20) | -1.31 (21) | yes | -3.61 | 796 | no edge |
+| ALL4 (extra) | 8 | LONG | NO | 82 | 41 | +0.68 | 13.2 | +0.33 | -0.36 (20) | +1.66 (21) | no | +0.94 | 343 | unproven |
+| ALL4 (extra) | 8 | LONG | YES | 82 | 41 | -2.96 | 13.2 | -1.43 | -1.88 (20) | -3.98 (21) | yes | -2.59 | 342 | no edge |
+| ALL4 (extra) | 8 | MID | NO | 83 | 41 | +4.94 | 29.3 | +1.08 | +14.34 (20) | -4.02 (21) | no | +6.23 | 1684 | unproven |
+| ALL4 (extra) | 8 | MID | YES | 83 | 41 | -9.19 | 29.3 | -2.01 | -18.60 (20) | -0.23 (21) | yes | -7.90 | 1679 | no edge |
+| ALL4 (extra) | 24 | FAV | NO | 81 | 41 | +2.55 | 21.9 | +0.75 | +10.46 (20) | -4.98 (21) | no | +3.01 | 940 | unproven |
+| ALL4 (extra) | 24 | FAV | YES | 81 | 41 | -6.48 | 21.9 | -1.89 | -14.52 (20) | +1.17 (21) | no | -6.23 | 942 | no edge |
+| ALL4 (extra) | 24 | LONG | NO | 79 | 40 | +0.75 | 12.1 | +0.39 | -1.40 (20) | +2.89 (20) | no | +0.99 | 287 | unproven |
+| ALL4 (extra) | 24 | LONG | YES | 79 | 40 | -4.56 | 12.0 | -2.40 | -2.69 (20) | -6.43 (20) | yes | -4.12 | 284 | no edge |
+| ALL4 (extra) | 24 | MID | NO | 83 | 41 | +1.16 | 36.5 | +0.20 | +12.59 (20) | -9.72 (21) | no | +2.46 | 2614 | unproven |
+| ALL4 (extra) | 24 | MID | YES | 83 | 41 | -6.57 | 36.6 | -1.15 | -18.23 (20) | +4.54 (21) | no | -5.28 | 2622 | unproven |
+
+### 3b. Verdict count over the 120 confirmatory taker cells (5 horizons x 4 series x 3 price cells x 2 sides)
+
+- looked at: 120 cells; verdicts: no edge 11, unproven 109
+- cells with >= 30 clusters: 52; with >= 10 clusters: 60; with 0 events: 0
+- among the 52 cells with >= 30 clusters: positive net mean in 19; positive mean AND both halves > 0: 3; largest t = +1.12 (KXGOLDD h=8 MID NO, mean +6.16c, 32 clusters); the primary cells with >= 30 clusters and t >= 3.34: 0
+- cells with t >= 3.34 (any cluster count): 15; with a positive mean and t >= 2: 17
+- n80 (clusters for 80% power at 5% to detect +2c) among the 36 FAV/MID cells with >= 30 clusters: min 631, max 3262
+- n80 (clusters for 80% power at 5% to detect +2c) among the 16 LONG cells with >= 30 clusters: min 152, max 1406
+- ten highest t among the confirmatory cells:
+| group | h | cell | side | clusters | mean net c | t | verdict |
+|---|---|---|---|---|---|---|---|
+| KXGOLDW | 24 | LONG | NO | 9 | +3.53 | +10.99 | unproven |
+| KXGOLDD | 1 | LONG | NO | 22 | +3.99 | +8.97 | unproven |
+| KXSILVERW | 8 | LONG | NO | 8 | +2.79 | +8.78 | unproven |
+| KXSILVERD | 1 | LONG | NO | 22 | +2.80 | +7.35 | unproven |
+| KXGOLDW | 4 | LONG | NO | 9 | +3.73 | +7.14 | unproven |
+| KXSILVERW | 1 | LONG | NO | 4 | +1.63 | +7.00 | unproven |
+| KXGOLDW | 4 | FAV | YES | 8 | +3.26 | +6.43 | unproven |
+| KXSILVERW | 8 | FAV | YES | 9 | +2.86 | +6.30 | unproven |
+| KXGOLDW | 2 | LONG | NO | 9 | +4.25 | +6.07 | unproven |
+| KXSILVERW | 24 | LONG | NO | 9 | +3.26 | +5.93 | unproven |
+- ten lowest t:
+| group | h | cell | side | clusters | mean net c | t | verdict |
+|---|---|---|---|---|---|---|---|
+| KXSILVERW | 4 | LONG | YES | 6 | -6.75 | -8.90 | unproven |
+| KXGOLDW | 2 | LONG | YES | 9 | -6.75 | -9.01 | unproven |
+| KXGOLDW | 4 | LONG | YES | 9 | -6.10 | -9.29 | unproven |
+| KXSILVERW | 8 | LONG | YES | 8 | -5.14 | -10.46 | unproven |
+| KXSILVERW | 8 | FAV | NO | 9 | -4.82 | -10.80 | unproven |
+| KXGOLDW | 4 | FAV | NO | 8 | -5.40 | -11.36 | unproven |
+| KXSILVERD | 1 | LONG | YES | 22 | -4.80 | -11.45 | no edge |
+| KXGOLDD | 1 | LONG | YES | 22 | -6.05 | -13.22 | no edge |
+| KXSILVERW | 24 | LONG | YES | 9 | -6.10 | -13.77 | unproven |
+| KXGOLDW | 24 | LONG | YES | 9 | -6.51 | -19.23 | unproven |
+
+- every confirmatory cell with t >= 3.34, whatever its cluster count (added after the first run for transparency; it changes no verdict):
+| group | h | cell | side | clusters | mean net c | sd | t | half 1 (n) | half 2 (n) | verdict |
+|---|---|---|---|---|---|---|---|---|---|---|
+| KXGOLDW | 24 | LONG | NO | 9 | +3.53 | 1.0 | +10.99 | +3.36 (4) | +3.67 (5) | unproven |
+| KXGOLDD | 1 | LONG | NO | 22 | +3.99 | 2.1 | +8.97 | +4.03 (11) | +3.96 (11) | unproven |
+| KXSILVERW | 8 | LONG | NO | 8 | +2.79 | 0.9 | +8.78 | +2.91 (4) | +2.68 (4) | unproven |
+| KXSILVERD | 1 | LONG | NO | 22 | +2.80 | 1.8 | +7.35 | +3.13 (11) | +2.46 (11) | unproven |
+| KXGOLDW | 4 | LONG | NO | 9 | +3.73 | 1.6 | +7.14 | +5.02 (4) | +2.70 (5) | unproven |
+| KXSILVERW | 1 | LONG | NO | 4 | +1.63 | 0.5 | +7.00 | +1.86 (2) | +1.40 (2) | unproven |
+| KXGOLDW | 4 | FAV | YES | 8 | +3.26 | 1.4 | +6.43 | +3.61 (4) | +2.91 (4) | unproven |
+| KXSILVERW | 8 | FAV | YES | 9 | +2.86 | 1.4 | +6.30 | +2.02 (4) | +3.54 (5) | unproven |
+| KXGOLDW | 2 | LONG | NO | 9 | +4.25 | 2.1 | +6.07 | +4.90 (4) | +3.73 (5) | unproven |
+| KXSILVERW | 24 | LONG | NO | 9 | +3.26 | 1.7 | +5.93 | +3.73 (4) | +2.89 (5) | unproven |
+| KXGOLDW | 2 | FAV | YES | 8 | +5.02 | 2.7 | +5.18 | +5.13 (4) | +4.90 (4) | unproven |
+| KXSILVERW | 1 | FAV | YES | 3 | +5.60 | 1.9 | +5.18 | +3.73 (1) | +6.54 (2) | unproven |
+| KXSILVERW | 4 | LONG | NO | 6 | +4.35 | 2.2 | +4.87 | +4.04 (3) | +4.67 (3) | unproven |
+| KXGOLDW | 1 | FAV | YES | 6 | +3.11 | 1.8 | +4.14 | +3.11 (3) | +3.11 (3) | unproven |
+| KXSILVERW | 2 | LONG | NO | 6 | +4.51 | 2.7 | +4.04 | +3.73 (3) | +5.29 (3) | unproven |
+
+Total looks at the data: 120 confirmatory taker cells + 80 calibration cells (5 x 4 x 4, descriptive) + 60 pooled taker looks + 40 pooled calibration looks (+ the source and centre-gap tables, descriptive) = 300 stat cells before the descriptive extras. The bar t >= 3.34 is the fund's (one-sided Bonferroni, 0.05/120) and was not loosened for the extra looks.
+
+## 4. Ladder-centre gap at 2h: strike where the interpolated mid crosses 0.50 minus the settlement print
+
+Sign: if outcomes exceed mids on average (bias > 0) the print is above the centre, so the gap is NEGATIVE. Crossing = linear interpolation between the first adjacent pair (strike ascending) of eligible rungs with mid_i >= 0.5 > mid_j; skipped if no such pair or the bracket is wider than 4 median strike spacings.
+
+Events with a gap: 79 of 84 at h = 2; skipped: no bracket 5
+
+| group | unit | events | clusters | mean gap | sd across clusters | t | half 1 (n) | half 2 (n) | same sign | median bracket width $ |
+|---|---|---|---|---|---|---|---|---|---|---|
+| KXGOLDD | $ | 33 | 33 | +0.66 | 16.6 | +0.23 | +0.85 (16) | +0.49 (17) | yes | 10.00 |
+| KXGOLDD | % | 33 | 33 | +0.02 | 0.4 | +0.23 | +0.02 (16) | +0.02 (17) | yes | 10.00 |
+| KXSILVERD | $ | 33 | 33 | +0.03 | 0.4 | +0.38 | +0.04 (16) | +0.02 (17) | yes | 0.25 |
+| KXSILVERD | % | 33 | 33 | +0.06 | 0.9 | +0.37 | +0.07 (16) | +0.04 (17) | yes | 0.25 |
+| KXGOLDW | $ | 9 | 9 | -8.11 | 7.0 | -3.47 | -6.62 (4) | -9.29 (5) | yes | 20.00 |
+| KXGOLDW | % | 9 | 9 | -0.22 | 0.2 | -3.42 | -0.18 (4) | -0.25 (5) | yes | 20.00 |
+| KXSILVERW | $ | 4 | 4 | -0.06 | 0.1 | -0.88 | -0.13 (2) | -0.00 (2) | yes | 1.00 |
+| KXSILVERW | % | 4 | 4 | -0.15 | 0.3 | -0.92 | -0.29 (2) | -0.02 (2) | yes | 1.00 |
+| DAILY (extra) | % | 66 | 33 | +0.04 | 0.7 | +0.33 | +0.05 (16) | +0.03 (17) | yes | 5.12 |
+| ALL4 (extra) | % | 79 | 41 | -0.01 | 0.6 | -0.08 | +0.01 (20) | -0.03 (21) | no | 10.00 |
+
+Per event (h = 2): close, series, source, rungs, crossing, print, gap $, gap %.
+
+| close (UTC) | series | src | eligible rungs | crossing | print | gap $ | gap % | bracket $ |
+|---|---|---|---|---|---|---|---|---|
+| 10-29 21:00Z | KXGOLDD | hist | 6 | 4011.94 | 4021.46 | -9.52 | -0.237 | 10.00 |
+| 10-29 21:00Z | KXSILVERD | hist | 5 | 52.10 | 52.17 | -0.07 | -0.133 | 0.25 |
+| 10-30 21:00Z | KXGOLDW | hist | 3 | 3879.62 | 3875.48 | +4.14 | +0.107 | 20.00 |
+| 11-02 22:00Z | KXGOLDD | hist | 4 | 3946.38 | 3946.92 | -0.55 | -0.014 | 10.00 |
+| 11-02 22:00Z | KXSILVERD | hist | 4 | 50.64 | 50.66 | -0.02 | -0.039 | 0.25 |
+| 11-03 22:00Z | KXGOLDD | hist | 6 | 3921.91 | 3930.23 | -8.32 | -0.212 | 10.00 |
+| 11-03 22:00Z | KXSILVERD | hist | 5 | 49.48 | 49.80 | -0.32 | -0.646 | 0.25 |
+| 11-04 22:00Z | KXGOLDD | hist | 5 | 4058.14 | 4061.62 | -3.48 | -0.086 | 10.00 |
+| 11-04 22:00Z | KXSILVERD | hist | 4 | 52.18 | 52.24 | -0.06 | -0.106 | 0.25 |
+| 11-05 22:00Z | KXGOLDD | hist | 7 | 4115.27 | 4088.54 | +26.73 | +0.654 | 10.00 |
+| 11-05 22:00Z | KXSILVERD | hist | 5 | 52.54 | 51.80 | +0.74 | +1.433 | 0.25 |
+| 11-06 22:00Z | KXGOLDW | hist | 3 | 4062.25 | 4070.65 | -8.40 | -0.206 | 20.00 |
+| 11-09 22:00Z | KXGOLDD | hist | 7 | 4136.34 | 4140.73 | -4.39 | -0.106 | 10.00 |
+| 11-09 22:00Z | KXSILVERD | hist | 6 | 53.41 | 53.43 | -0.02 | -0.031 | 0.25 |
+| 11-10 22:00Z | KXGOLDD | hist | 4 | 4030.11 | 4032.68 | -2.57 | -0.064 | 10.00 |
+| 11-10 22:00Z | KXSILVERD | hist | 5 | 51.42 | 51.54 | -0.12 | -0.227 | 0.25 |
+| 11-11 22:00Z | KXGOLDD | hist | 4 | 3987.30 | 3987.99 | -0.69 | -0.017 | 10.00 |
+| 11-11 22:00Z | KXSILVERD | hist | 4 | 51.84 | 51.67 | +0.17 | +0.328 | 0.25 |
+| 11-12 22:00Z | KXGOLDD | hist | 5 | 3885.12 | 3877.43 | +7.69 | +0.198 | 10.00 |
+| 11-12 22:00Z | KXSILVERD | hist | 4 | 50.12 | 50.07 | +0.05 | +0.110 | 0.25 |
+| 11-13 22:00Z | KXGOLDW | hist | 2 | 3876.51 | 3884.10 | -7.59 | -0.195 | 20.00 |
+| 11-16 22:00Z | KXGOLDD | hist | 4 | 3863.78 | 3856.39 | +7.39 | +0.192 | 10.00 |
+| 11-16 22:00Z | KXSILVERD | hist | 5 | 47.12 | 46.99 | +0.13 | +0.268 | 0.25 |
+| 11-17 22:00Z | KXGOLDD | hist | 6 | 3847.66 | 3849.45 | -1.79 | -0.046 | 10.00 |
+| 11-17 22:00Z | KXSILVERD | hist | 5 | 47.22 | 47.39 | -0.17 | -0.350 | 0.25 |
+| 11-18 22:00Z | KXGOLDD | hist | 7 | 3722.45 | 3725.58 | -3.13 | -0.084 | 10.00 |
+| 11-18 22:00Z | KXSILVERD | hist | 4 | 44.89 | 45.08 | -0.19 | -0.427 | 0.25 |
+| 11-19 22:00Z | KXGOLDD | hist | 6 | 3668.11 | 3625.93 | +42.18 | +1.163 | 10.00 |
+| 11-19 22:00Z | KXSILVERD | hist | 4 | 44.12 | 42.89 | +1.23 | +2.879 | 0.25 |
+| 11-20 22:00Z | KXGOLDW | hist | 5 | 3523.49 | 3538.13 | -14.64 | -0.414 | 20.00 |
+| 11-20 22:00Z | KXSILVERW | hist | 3 | 41.24 | 41.24 | +0.00 | +0.010 | 1.00 |
+| 11-23 22:00Z | KXGOLDD | hist | 7 | 3643.52 | 3634.65 | +8.87 | +0.244 | 10.00 |
+| 11-23 22:00Z | KXSILVERD | hist | 5 | 43.12 | 43.16 | -0.04 | -0.089 | 0.25 |
+| 11-24 22:00Z | KXGOLDD | hist | 7 | 3556.75 | 3556.54 | +0.21 | +0.006 | 10.00 |
+| 11-24 22:00Z | KXSILVERD | hist | 5 | 40.88 | 40.92 | -0.05 | -0.110 | 0.25 |
+| 11-25 22:00Z | KXGOLDD | hist | 9 | 3544.30 | 3589.41 | -45.11 | -1.257 | 10.00 |
+| 11-25 22:00Z | KXSILVERD | hist | 6 | 40.68 | 41.40 | -0.72 | -1.729 | 0.25 |
+| 11-26 19:30Z | KXGOLDD | hist | 12 | 3572.58 | 3566.50 | +6.08 | +0.170 | 10.00 |
+| 11-26 19:30Z | KXSILVERD | hist | 8 | 41.59 | 41.54 | +0.05 | +0.114 | 0.25 |
+| 11-27 19:45Z | KXGOLDW | hist | 5 | 3634.49 | 3654.34 | -19.85 | -0.543 | 20.00 |
+| 11-27 19:45Z | KXSILVERW | hist | 2 | 43.49 | 43.75 | -0.26 | -0.587 | 1.00 |
+| 11-30 22:00Z | KXGOLDD | hist | 7 | 3632.12 | 3627.12 | +5.00 | +0.138 | 10.00 |
+| 11-30 22:00Z | KXSILVERD | hist | 5 | 43.02 | 42.99 | +0.03 | +0.074 | 0.25 |
+| 12-01 22:00Z | KXGOLDD | hist | 5 | 3617.23 | 3607.29 | +9.94 | +0.276 | 10.00 |
+| 12-01 22:00Z | KXSILVERD | hist | 4 | 43.35 | 43.18 | +0.17 | +0.398 | 0.25 |
+| 12-02 22:00Z | KXGOLDD | hist | 4 | 3663.12 | 3660.65 | +2.47 | +0.068 | 10.00 |
+| 12-02 22:00Z | KXSILVERD | hist | 4 | 44.62 | 44.53 | +0.09 | +0.210 | 0.25 |
+| 12-03 22:00Z | KXGOLDD | hist | 7 | 3757.75 | 3733.59 | +24.16 | +0.647 | 10.00 |
+| 12-03 22:00Z | KXSILVERD | hist | 4 | 46.35 | 45.93 | +0.42 | +0.913 | 0.25 |
+| 12-04 22:00Z | KXGOLDW | hist | 3 | 3784.51 | 3794.93 | -10.42 | -0.274 | 20.00 |
+| 12-04 22:00Z | KXSILVERW | hist | 2 | 46.43 | 46.35 | +0.08 | +0.181 | 1.00 |
+| 12-07 22:00Z | KXGOLDD | hist | 5 | 3768.52 | 3781.08 | -12.56 | -0.332 | 10.00 |
+| 12-07 22:00Z | KXSILVERD | hist | 5 | 45.03 | 45.31 | -0.28 | -0.617 | 0.25 |
+| 12-08 22:00Z | KXGOLDD | hist | 5 | 3763.50 | 3759.04 | +4.46 | +0.119 | 10.00 |
+| 12-08 22:00Z | KXSILVERD | hist | 5 | 45.23 | 45.09 | +0.14 | +0.313 | 0.25 |
+| 12-09 22:00Z | KXGOLDD | hist | 22 | 3791.44 | 3832.78 | -41.34 | -1.078 | 10.00 |
+| 12-09 22:00Z | KXSILVERD | hist | 14 | 46.11 | 47.00 | -0.89 | -1.897 | 0.25 |
+| 12-10 22:00Z | KXGOLDD | hist | 7 | 3699.07 | 3683.41 | +15.66 | +0.425 | 10.00 |
+| 12-10 22:00Z | KXSILVERD | hist | 5 | 43.84 | 43.14 | +0.70 | +1.616 | 0.25 |
+| 12-11 22:00Z | KXGOLDW | hist | 3 | 3720.59 | 3730.78 | -10.19 | -0.273 | 20.00 |
+| 12-14 22:00Z | KXGOLDD | hist | 5 | 3663.64 | 3665.81 | -2.17 | -0.059 | 10.00 |
+| 12-14 22:00Z | KXSILVERD | hist | 5 | 41.95 | 41.96 | -0.01 | -0.031 | 0.25 |
+| 12-15 22:00Z | KXGOLDD | hist | 5 | 3715.53 | 3703.72 | +11.81 | +0.319 | 10.00 |
+| 12-15 22:00Z | KXSILVERD | hist | 4 | 43.11 | 42.78 | +0.33 | +0.779 | 0.25 |
+| 12-16 22:00Z | KXGOLDD | hist | 5 | 3647.00 | 3657.74 | -10.74 | -0.294 | 10.00 |
+| 12-16 22:00Z | KXSILVERD | hist | 5 | 42.23 | 42.40 | -0.17 | -0.393 | 0.25 |
+| 12-17 22:00Z | KXGOLDD | hist | 6 | 3714.30 | 3694.63 | +19.67 | +0.532 | 10.00 |
+| 12-17 22:00Z | KXSILVERD | hist | 5 | 43.71 | 43.41 | +0.30 | +0.698 | 0.25 |
+| 12-18 22:00Z | KXGOLDW | hist | 3 | 3654.77 | 3657.70 | -2.93 | -0.080 | 20.00 |
+| 12-21 22:00Z | KXGOLDD | rec | 5 | 3618.44 | 3618.27 | +0.17 | +0.005 | 10.00 |
+| 12-21 22:00Z | KXSILVERD | rec | 4 | 42.09 | 42.10 | -0.01 | -0.027 | 0.25 |
+| 12-22 22:00Z | KXGOLDD | rec | 5 | 3596.16 | 3599.44 | -3.28 | -0.091 | 10.00 |
+| 12-22 22:00Z | KXSILVERD | rec | 4 | 41.40 | 41.58 | -0.18 | -0.423 | 0.25 |
+| 12-23 22:00Z | KXGOLDD | rec | 5 | 3607.85 | 3625.75 | -17.90 | -0.494 | 10.00 |
+| 12-23 22:00Z | KXSILVERD | rec | 4 | 41.69 | 42.11 | -0.42 | -0.988 | 0.25 |
+| 12-24 18:45Z | KXGOLDD | rec | 7 | 3633.57 | 3636.69 | -3.12 | -0.086 | 10.00 |
+| 12-24 18:45Z | KXGOLDW | rec | 4 | 3633.60 | 3636.69 | -3.09 | -0.085 | 20.00 |
+| 12-24 18:45Z | KXSILVERD | rec | 7 | 42.60 | 42.62 | -0.02 | -0.036 | 0.25 |
+| 12-24 18:45Z | KXSILVERW | rec | 2 | 42.53 | 42.62 | -0.09 | -0.212 | 1.00 |
+
+## 5. Data diagnostics (descriptive; no event was dropped for any of these)
+
+Events whose rung count is not 40: K:KXGOLDD-26AUG3117 hist 50 rungs close 08-31 21:00Z; K:KXGOLDD-26NOV0917 hist 50 rungs close 11-09 22:00Z; K:KXGOLDD-26DEC2117 rec 28 rungs close 12-21 22:00Z; K:KXGOLDD-26DEC2217 rec 26 rungs close 12-22 22:00Z; K:KXGOLDD-26DEC2317 rec 21 rungs close 12-23 22:00Z; K:KXGOLDD-26DEC2413 rec 24 rungs close 12-24 18:45Z; K:KXGOLDD-26DEC2817 rec 7 rungs close 12-28 22:00Z; K:KXGOLDW-26DEC2413 rec 16 rungs close 12-24 18:45Z; K:KXSILVERD-26AUG3117 hist 48 rungs close 08-31 21:00Z; K:KXSILVERD-26DEC2117 rec 27 rungs close 12-21 22:00Z; K:KXSILVERD-26DEC2217 rec 24 rungs close 12-22 22:00Z; K:KXSILVERD-26DEC2317 rec 19 rungs close 12-23 22:00Z; K:KXSILVERD-26DEC2413 rec 20 rungs close 12-24 18:45Z; K:KXSILVERD-26DEC2817 rec 4 rungs close 12-28 22:00Z; K:KXSILVERW-26DEC2413 rec 7 rungs close 12-24 18:45Z
+Events whose close is not on the hour (the id's trailing hh is the ET hour, the minutes are only in `close`): K:KXGOLDD-26NOV2614 close 11-26 19:30Z; K:KXGOLDD-26DEC2413 close 12-24 18:45Z; K:KXGOLDW-26NOV2714 close 11-27 19:45Z; K:KXGOLDW-26DEC2413 close 12-24 18:45Z; K:KXSILVERD-26NOV2614 close 11-26 19:30Z; K:KXSILVERD-26DEC2413 close 12-24 18:45Z; K:KXSILVERW-26NOV2714 close 11-27 19:45Z; K:KXSILVERW-26DEC2413 close 12-24 18:45Z
+Rungs per event (series, rung count): KXGOLDD 7: 1, KXGOLDD 21: 1, KXGOLDD 24: 1, KXGOLDD 26: 1, KXGOLDD 28: 1, KXGOLDD 40: 65, KXGOLDD 50: 2, KXGOLDW 16: 1, KXGOLDW 40: 17, KXSILVERD 4: 1, KXSILVERD 19: 1, KXSILVERD 20: 1, KXSILVERD 24: 1, KXSILVERD 27: 1, KXSILVERD 40: 66, KXSILVERD 48: 1, KXSILVERW 7: 1, KXSILVERW 40: 17
+- settled events whose rung results are not non-increasing in strike: 0
+- events whose rungs carry different history prints: 0; settled events with no print: 0
+- rung results that disagree with `res = 1 iff print > strike`: 0; prints exactly on a strike: 3
+- duplicate (ts,id) history record: 0
+- duplicate (ts,id) recorded record: 0
+- history record with frame ts after the market's close: 0
+- recorded record with frame ts after the market's close: 0
+- hist frame record of an event missing from history_markets: 0
+- recorded frames read: 276
+- recorded frames with a duplicated ts: 0
+- history frames timestamps: 1351 distinct, 2026-10-23 22:00Z to 2026-12-19 04:00Z; recorded: 2026-12-19 23:36Z to 2026-12-25 20:17Z; overlapping timestamps: 0; recorded frames within the history span (same hour bucket): 0 hour buckets in common
+- quote field checks (history = candles, rec = recorded): hist ask without bid: 19424; hist bid without ask: 15207; hist records: 128094; rec ask without bid: 1806; rec bid without ask: 1729; rec records: 13431
+- staleness proxy: hist of which unchanged (yb, ya): 28576; hist pairs of consecutive-hour two-sided records: 99003
+- (event, horizon) frames with >= 2 eligible rungs whose mids rise with strike somewhere: 25 of 406
+- near-close convergence (clock-convention check, enters no verdict): mean |outcome - mid| over eligible two-sided rungs in the last frame with close-3600 < ts <= close, vs the h = 1 frame, cents
+| series | events | last-frame mean abs err c | h=1 mean abs err c (same events) |
+|---|---|---|---|
+| KXGOLDD | 5 | 28.67 | 18.73 |
+| KXSILVERD | 4 | 9.90 | 21.52 |
+| KXGOLDW | 2 | 10.75 | 10.00 |
+| KXSILVERW | 1 | 3.00 | 10.75 |
+
+## 6. POST-HOC (added after the first run; NOT pre-registered; descriptive; no verdict)
+
+### 6a. Why the cluster t is degenerate in the FAV and LONG cells: observed YES wins against the sum of mids (rung level)
+
+If almost no longshot ever pays, `outcome - mid` is just `-mid` and its sd across clusters is the sd of the PRICES, so a huge t does not measure sampling risk. Below: rungs, YES wins observed, expected under calibration (sum of mids), and exact Poisson-binomial tails treating rungs as independent (they are NOT: nested rungs of one event move together, so these tails overstate the evidence; read them as a lower bound on the p).
+
+| group | h | cell | rungs | events | YES wins | expected (sum mid) | P(X <= obs) | P(X >= obs) |
+|---|---|---|---|---|---|---|---|---|
+| KXGOLDD | 1 | LONG | 28 | 22 | 0 | 1.32 | 0.255 | 1.000 |
+| KXGOLDD | 1 | FAV | 26 | 23 | 25 | 24.75 | 0.724 | 0.642 |
+| KXGOLDD | 2 | LONG | 58 | 33 | 2 | 2.56 | 0.526 | 0.733 |
+| KXGOLDD | 2 | FAV | 48 | 32 | 44 | 45.87 | 0.163 | 0.940 |
+| KXGOLDD | 4 | LONG | 89 | 33 | 8 | 4.26 | 0.974 | 0.062 |
+| KXGOLDD | 4 | FAV | 89 | 33 | 85 | 85.08 | 0.555 | 0.646 |
+| KXGOLDD | 8 | LONG | 124 | 32 | 3 | 6.00 | 0.143 | 0.943 |
+| KXGOLDD | 8 | FAV | 138 | 30 | 127 | 131.65 | 0.054 | 0.975 |
+| KXGOLDD | 24 | LONG | 166 | 31 | 9 | 8.17 | 0.699 | 0.431 |
+| KXGOLDD | 24 | FAV | 187 | 32 | 164 | 177.31 | 0.000 | 1.000 |
+| KXSILVERD | 1 | LONG | 25 | 22 | 0 | 0.95 | 0.380 | 1.000 |
+| KXSILVERD | 1 | FAV | 27 | 24 | 26 | 25.88 | 0.682 | 0.693 |
+| KXSILVERD | 2 | LONG | 41 | 32 | 2 | 2.01 | 0.674 | 0.605 |
+| KXSILVERD | 2 | FAV | 43 | 33 | 39 | 41.01 | 0.137 | 0.953 |
+| KXSILVERD | 4 | LONG | 79 | 33 | 7 | 3.68 | 0.971 | 0.073 |
+| KXSILVERD | 4 | FAV | 74 | 32 | 70 | 70.37 | 0.495 | 0.703 |
+| KXSILVERD | 8 | LONG | 134 | 33 | 4 | 6.04 | 0.271 | 0.860 |
+| KXSILVERD | 8 | FAV | 130 | 33 | 117 | 123.69 | 0.010 | 0.996 |
+| KXSILVERD | 24 | LONG | 140 | 30 | 4 | 7.12 | 0.153 | 0.931 |
+| KXSILVERD | 24 | FAV | 137 | 31 | 119 | 129.89 | 0.000 | 1.000 |
+| KXGOLDW | 1 | LONG | 13 | 7 | 1 | 0.60 | 0.881 | 0.464 |
+| KXGOLDW | 1 | FAV | 7 | 6 | 7 | 6.70 | 1.000 | 0.731 |
+| KXGOLDW | 2 | LONG | 10 | 9 | 0 | 0.54 | 0.575 | 1.000 |
+| KXGOLDW | 2 | FAV | 8 | 8 | 8 | 7.49 | 1.000 | 0.589 |
+| KXGOLDW | 4 | LONG | 12 | 9 | 0 | 0.61 | 0.529 | 1.000 |
+| KXGOLDW | 4 | FAV | 11 | 8 | 11 | 10.55 | 1.000 | 0.634 |
+| KXGOLDW | 8 | LONG | 20 | 9 | 1 | 0.94 | 0.759 | 0.620 |
+| KXGOLDW | 8 | FAV | 22 | 9 | 20 | 21.02 | 0.257 | 0.929 |
+| KXGOLDW | 24 | LONG | 31 | 9 | 0 | 1.49 | 0.215 | 1.000 |
+| KXGOLDW | 24 | FAV | 36 | 9 | 31 | 34.16 | 0.034 | 0.991 |
+| KXSILVERW | 1 | LONG | 4 | 4 | 0 | 0.11 | 0.894 | 1.000 |
+| KXSILVERW | 1 | FAV | 3 | 3 | 3 | 2.80 | 1.000 | 0.813 |
+| KXSILVERW | 2 | LONG | 6 | 6 | 0 | 0.37 | 0.680 | 1.000 |
+| KXSILVERW | 2 | FAV | 3 | 3 | 3 | 2.87 | 1.000 | 0.874 |
+| KXSILVERW | 4 | LONG | 6 | 6 | 0 | 0.33 | 0.711 | 1.000 |
+| KXSILVERW | 4 | FAV | 7 | 6 | 7 | 6.67 | 1.000 | 0.711 |
+| KXSILVERW | 8 | LONG | 10 | 8 | 0 | 0.37 | 0.685 | 1.000 |
+| KXSILVERW | 8 | FAV | 11 | 9 | 11 | 10.59 | 1.000 | 0.661 |
+| KXSILVERW | 24 | LONG | 13 | 9 | 0 | 0.60 | 0.539 | 1.000 |
+| KXSILVERW | 24 | FAV | 16 | 9 | 15 | 15.22 | 0.553 | 0.819 |
+| DAILY | 1 | LONG | 53 | 44 | 0 | 2.27 | 0.097 | 1.000 |
+| DAILY | 1 | FAV | 53 | 47 | 51 | 50.63 | 0.692 | 0.576 |
+| DAILY | 2 | LONG | 99 | 65 | 4 | 4.57 | 0.517 | 0.676 |
+| DAILY | 2 | FAV | 91 | 65 | 83 | 86.87 | 0.054 | 0.978 |
+| DAILY | 4 | LONG | 168 | 66 | 15 | 7.94 | 0.994 | 0.013 |
+| DAILY | 4 | FAV | 163 | 65 | 155 | 155.45 | 0.484 | 0.658 |
+| DAILY | 8 | LONG | 258 | 65 | 7 | 12.04 | 0.081 | 0.960 |
+| DAILY | 8 | FAV | 268 | 63 | 244 | 255.34 | 0.002 | 0.999 |
+| DAILY | 24 | LONG | 306 | 61 | 13 | 15.29 | 0.329 | 0.764 |
+| DAILY | 24 | FAV | 324 | 63 | 283 | 307.19 | 0.000 | 1.000 |
+
+### 6b. Gold-silver co-movement on the same day (why they share a cluster): correlation across days of the per-event calibration value at each horizon
+
+| h | days with both | corr(GOLDD, SILVERD) |
+|---|---|---|
+| 1 | 33 | +0.54 |
+| 2 | 33 | +0.84 |
+| 4 | 33 | +0.92 |
+| 8 | 32 | +0.91 |
+| 24 | 32 | +0.89 |
+
+### 6c. Near-close convergence WITHOUT the 0.02-0.98 mid filter (the near-close table in section 5 is mid-filtered, so it selects the undecided rungs): last frame with close-3600 < ts <= close, every two-sided rung
+
+| series | events | rungs | mean abs(outcome - mid) c | rungs with mid < 0.5 and outcome 1, or mid > 0.5 and outcome 0 |
+|---|---|---|---|---|
+| KXGOLDD | 5 | 8 | 26.75 | 2 |
+| KXSILVERD | 5 | 8 | 9.81 | 0 |
+| KXGOLDW | 2 | 5 | 12.00 | 0 |
+| KXSILVERW | 1 | 2 | 3.00 | 0 |
+

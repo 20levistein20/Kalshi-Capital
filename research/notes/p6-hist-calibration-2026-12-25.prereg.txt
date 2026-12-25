@@ -1,0 +1,70 @@
+P6 PRE-REGISTRATION: calibration and taker economics of the four precious-metal ladder series on Kalshi's own history plus the recorded events
+Desk P6 (precious metals), quant researcher, 2026-12-25 (file written 2026-12-25 20:54 UTC). Written BEFORE any bias, calibration, P&L, gap or t statistic was computed; not changed afterwards.
+Script that will run it: research/notes/code/p6_hist_calibration.py (read-only, numpy + scipy + engine.panel/engine.fees, deterministic, prints markdown).
+Its exact stdout goes to research/notes/p6_hist_calibration.out.txt. The note is research/notes/p6-hist-calibration-2026-12-25.md.
+
+WHAT I LOOKED AT BEFORE WRITING THIS (structure and coverage only; no outcome statistic among them)
+ - panel.history_markets holds 67 KXGOLDD, 67 KXSILVERD, 17 KXGOLDW, 17 KXSILVERW events, all strike type "greater", 40 rungs each except three events with 48 or 50.
+   Daily events close Monday to Thursday (21:00 or 22:00 UTC by daylight time); the weeklies close on Fridays, so a daily and a weekly never share a close.
+ - hourly candle files start with the close day 2026-10-29, so only 29 daily events per metal and 8 weekly events per metal have any history frame; the other 38 / 9 have results but no quote.
+ - the recorded frames (panel.frames) hold 4 settled daily events per metal (closes 12-21, 12-22, 12-23, 12-24) and 1 settled weekly per metal (close 12-24), plus an unsettled 12-28 daily; the history
+   frames end 2026-12-19 04:00Z and the recorded frames start 2026-12-19 23:36Z, so there is NO overlapping hour and the cross-check of quote fields on overlapping hours is impossible (it is reported as such).
+ - in every history frame record na = 1 - yb and nb = 1 - ya by construction, and in the recorded records the same identities hold wherever both fields exist. So "yb and na present" carries the YES
+   BID only; the spread of the pair (yb, na) is identically 0. I therefore read the two-sided requirement as: the YES bid (yb) and the YES ask (1 - nb, the NO bid being nb) are both present.
+ - one raw market record and a few print values were printed while looking at the data structure; no result was tabulated.
+
+SAMPLE
+ Series: KXGOLDD, KXSILVERD, KXGOLDW, KXSILVERW; rungs: strike.type == "greater" only. Event = the market field `event`. Sources: history frames (panel.history_frames) and recorded frames (panel.frames);
+ an event is read from the source that holds its frames (if both held it, the recorded frames would win; the script asserts there is none). Results: panel.outcomes (res 1/0), settlement print: panel.prints.
+ Event eligibility (no selection on the outcome): every rung id of the event (history: all its markets in history_markets; recorded: every id seen in its frames) has a result in panel.outcomes that is 0 or 1.
+ Unsettled events are dropped and counted. Events with no frame, or no frame within the tolerance at a given horizon, are skipped at that horizon and counted.
+ Source tag per event: "hist" or "rec". Pooled results mix both; source splits are shown.
+
+FRAME, CLOCKS, RUNGS
+ For h in {1, 2, 4, 8, 24} hours: target = close - 3600 h. The event's own frames = the frames of its source that contain at least one record of that event. Frame = the one with the greatest ts <= target (+1e-6 s);
+ skipped if target - ts > 5400 s (90 minutes) or if none. No other frame is used; a rung with no candle in that frame is absent and is NOT carried forward from an earlier hour.
+ Frame ts = end of the candle hour (the engine's contract), so nothing in a frame is later than its ts. THREE CAVEATS carried into every table: (1) yb/ya in the history are the CLOSING best bid and ask of the
+ hour, one quote an hour; (2) sizes are 0 so depth is unknown and a taker fill at the touch is an assumption; (3) the history frames contain no perps.
+ Rung quote definitions: YES bid = yb; YES ask = 1 - nb (round 6 d.p.); NO ask = na; mid = (yb + (1 - nb))/2; spread = (1 - nb) - yb.
+ Rung is ELIGIBLE iff yb, nb and na are present, 0 <= spread <= 0.10 (+1e-9), and 0.02 <= mid <= 0.98 (+-1e-9). Dropped rungs are counted by reason (missing side, crossed, spread, mid bounds).
+ Outcome o = res (1 if YES paid). Price cell by mid (rounded to 6 d.p.): FAV mid >= 0.90, LONG mid <= 0.10, MID otherwise.
+
+STATISTICS, per (series, horizon); series = the 4 series (the 20 primary rows) plus two pooled groups, DAILY (KXGOLDD + KXSILVERD) and ALL4, which are descriptive extras
+ (a) CALIBRATION: per event, mean over its eligible rungs of 100 (o - mid) in cents; then mean over clusters. (b) The same restricted to the FAV, LONG and MID cells (events with no rung in the cell are left out of
+     that cell, not counted as zero).
+ (c) TAKER ECONOMICS, held to settlement, per contract in cents: side YES: buy at pY = 1 - nb, P&L = o - pY - fee(pY); side NO: buy at pN = na, P&L = (1 - o) - pN - fee(pN). fee(p) = ceil(7 p (1-p) 100 - 1e-9)/10000 dollars
+     per contract on a 100-lot (the scorer's; the script asserts equality with engine.fees.kalshi_fee(p, 100)/100). A side is tradeable only if its price is in [0.01, 0.99]; else that rung-side is left out of (c) only.
+     "Always buy NO" and "always buy YES" are each applied to every eligible rung of the cell: in the FAV cell NO is the longshot side and YES the favourite side; in the LONG cell the reverse. Both sides are
+     reported in all three cells (the task text asks for FAV and LONG; MID is added so the family is 5 x 4 x 3 x 2). Per event: mean over its rungs in the cell; then clusters.
+ (d) CLUSTERING. Cluster = the close epoch. Gold and silver daily close at the same instant and share a cluster; the weeklies share one close; a weekly never shares a cluster with a daily. Within one series a
+     cluster is one event. Cluster value = mean of the event values in the cluster (events weighted equally). Report n_events, n_clusters, mean, sd across clusters (ddof 1), se = sd / sqrt(n), t = mean / se (df = n - 1),
+     and n80 = ceil(((1.96 + 0.84) sd / 2)^2) clusters for 80% power at 5% (two-sided) to detect +2c.
+ (e) SPLIT HALF: clusters of the cell sorted by close time; first half = the first floor(n/2), second half = the rest. Report both means (and n). "Same sign" = both half means are > 0 or both < 0 (a zero is not the same sign).
+     The split is by date only, never by outcome. Source split (hist vs rec) is shown for the pooled rows and for the 2h horizon.
+ (f) MULTIPLE TESTING. The confirmatory family is the taker cells: 5 horizons x 4 series x 3 price cells x 2 sides = 120, counted whether or not a cell has any event. The bar is the fund's t >= 3.34 (one-sided
+     Bonferroni 0.05/120). The calibration rows (a), (b) are descriptive (80 cells = 5 x 4 x 4); the pooled DAILY / ALL4 rows add 60 taker looks and 40 calibration looks and can NOT produce a `candidate`
+     (they are extra looks, not confirmatory). Total looks at the data are stated in the note.
+
+VERDICT RULES (for the 120 taker cells), fixed in advance
+ `candidate`  : n_clusters >= 30 AND mean P&L > 0 after fee AND t >= 3.34 AND the two split-half means are both > 0.
+ `no edge`    : n_clusters >= 10 AND mean + 1.645 se < +2.0 cents (the +2c target is excluded at one-sided 95%).
+ `unproven`   : everything else (including every cell with fewer than 10 clusters, whatever its mean says).
+ A cell passes only if it is `candidate`. The weekly series have at most 8 history + 1 recorded = 9 events, below the 10 clusters `no edge` needs, so every weekly cell is `unproven` by construction.
+ Calibration rows (the bias): reported with n, clusters, mean, sd, t and the half means. Label on the bias itself: `bias confirmed (+/-)` if n_clusters >= 30 and |t| >= 3.34 and both half means share the sign of the
+ mean; `no bias` if n_clusters >= 10 and mean +- 1.96 se lies inside (-2, +2) cents; else `unproven`. These labels are descriptive.
+ The headline question (is the earlier +14c at 2h real) is answered by the DAILY pooled row at h = 2, a calibration row, with the labels above, and by the 2h source split (hist vs rec) which shows whether the
+ earlier 9 recorded events were the only place the bias lived.
+
+LADDER-CENTRE GAP, 2h ONLY (the cleaner statement of the "+14c bias")
+ Same frame and the same eligible rungs at h = 2. Sort eligible rungs by strike ascending; take the FIRST adjacent pair (K_i, K_j) with mid_i >= 0.5 > mid_j; crossing C = K_i + (K_j - K_i)(mid_i - 0.5)/(mid_i - mid_j).
+ Skipped (counted) if no such pair or if K_j - K_i exceeds 4 times the median adjacent strike spacing of the event's full strike list. Gap = C - print (settlement print, dollars; also 100 gap/print in percent so metals can be pooled).
+ Reported per series (dollars and percent) and for DAILY and ALL4 (percent): events, clusters, mean, sd, t across clusters, the median bracket width. Sign fixed in advance: if outcomes exceed mids on average (bias > 0)
+ the print is above the centre, so the gap is NEGATIVE. This table is descriptive; it has no verdict.
+
+DIAGNOSTICS (descriptive, no thresholds, never a reason to drop an event): events per series with/without frames; unsettled events; rung counts per event; rung results not monotone non-increasing in strike
+ within an event; print vs rung result (res must be 1 iff print > floor); a print that differs between rungs of the same event; duplicate frame timestamps and duplicate (ts, id) records; frames after a
+ market's close; the share of consecutive-hour rung records whose (yb, ya) are unchanged (staleness proxy) and records with a bid and no ask or an ask and no bid; crossed quotes; identity checks na = 1 - yb,
+ nb = 1 - ya, ya = 1 - nb; non-monotone mids in strike within a frame; near-close convergence (the last frame within the hour before the close: mean |o - mid|, a clock-convention check that enters no verdict);
+ recorded versus history frame overlap (the number of overlapping hours).
+
+NOTHING is tuned. No parameter of this file is changed after the first outcome statistic is computed; if the script needs a bug fix, the fix is described in the note and the prereg stays as is.

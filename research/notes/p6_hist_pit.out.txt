@@ -1,0 +1,273 @@
+# P6 history PIT / width / centre calibration and leave-one-out ladder entries (script p6_hist_pit.py)
+
+Design: research/notes/p6-hist-pit-2026-12-25.prereg.txt (written before any outcome statistic). Read-only, deterministic.
+CAVEATS: `yb`/`ya` are the CLOSING best bid / ask of that hour (one quote an hour); sizes are 0 so depth is unknown and a taker fill at the touch is an ASSUMPTION; no perps in these frames; a rung with no candle in the hour is absent from the frame (not carried forward).
+
+fee self-check: 0 of 99 prices differ between the scorer's formula and engine.fees.kalshi_fee(p, 100)/100 (0 expected).
+history frames read: 1351 (first 2026-10-23 22:00Z, last 2026-12-19 04:00Z); frames with ts off the hour: 0; duplicate market records inside a frame: 0.
+confirmatory cells = 6 rows x 4 horizons x 4 statistics = 96; fund bar t >= 3.34; two-sided normal Bonferroni bar for 96 cells at 5% = 3.47; bar applied = 3.47.
+
+## 0. Data hygiene
+
+| series | events in history | with print | with >= 1 frame | rungs/event min-median-max | print vs rung result: disagree (print > K) / ties (print == K) | rungs without res | events whose rungs disagree on print or close | first close | last close (events with frames) |
+|---|---|---|---|---|---|---|---|---|---|
+| KXGOLDD | 67 | 67 | 29 | 40-40-50 | 0 / 0 | 0 | 0 | 2026-10-29 | 2026-12-17 |
+| KXSILVERD | 67 | 67 | 29 | 40-40-48 | 0 / 2 | 0 | 0 | 2026-10-29 | 2026-12-17 |
+| KXGOLDW | 17 | 17 | 8 | 40-40-40 | 0 / 0 | 0 | 0 | 2026-10-30 | 2026-12-18 |
+| KXSILVERW | 17 | 17 | 8 | 40-40-40 | 0 / 1 | 0 | 0 | 2026-10-30 | 2026-12-18 |
+
+- print equal to a strike (tie): KXSILVERD-26DEC0917 print 47.0 = strike 47.0 res 0.0; KXSILVERD-26OCT2017 print 58.0 = strike 58.0 res 0.0; KXSILVERW-26OCT1617 print 56.99 = strike 56.99 res 0.0. A rung is YES iff print > K strictly in every other case (0 disagreements above).
+- events with a print and rungs but no frame (not scorable): per series KXGOLDD 38, KXSILVERD 38, KXGOLDW 9, KXSILVERW 9; earliest close without a frame 2026-08-24, latest 2026-10-28.
+- scorable events skipped at a horizon (no frame at or before close - h, or older than 90 min beyond): KXGOLDD-26NOV3017 h8 (none), KXGOLDD-26NOV3017 h24 (none).
+- rung records in frames of the four series: 128094; one-sided (no yb or no ya): 34631 (27.0%); crossed (ya < yb): 0; frames of an event stamped after its close: 0.
+- staleness: of 84453 rung records whose previous hourly frame also quotes it two-sided, 18776 (22.2%) have yb and ya both unchanged from the previous hour.
+
+| series | h | events | frame none | frame > 90 min away | frame used | mean frame age beyond h (min) | two-sided rungs med [min,max] | filtered rungs med [min,max] | >= 5 filtered | >= 5 two-sided | monotonicity violations / adjacent pairs (events with >= 1) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXGOLDD | 2 | 29 | 0 | 0 | 29 | 1 | 7 [5,25] | 6 [4,22] | 24 | 29 | 1 / 192 (1) |
+| KXGOLDD | 4 | 29 | 0 | 0 | 29 | 1 | 10 [7,35] | 10 [7,33] | 29 | 29 | 1 / 306 (1) |
+| KXGOLDD | 8 | 29 | 1 | 0 | 28 | 1 | 19 [14,30] | 17 [13,27] | 28 | 28 | 5 / 510 (5) |
+| KXGOLDD | 24 | 29 | 1 | 0 | 28 | 1 | 24 [17,34] | 24 [17,34] | 28 | 28 | 11 / 692 (9) |
+| KXSILVERD | 2 | 29 | 0 | 0 | 29 | 1 | 6 [4,16] | 5 [4,14] | 19 | 27 | 0 / 150 (0) |
+| KXSILVERD | 4 | 29 | 0 | 0 | 29 | 1 | 9 [8,24] | 8 [6,22] | 29 | 29 | 4 / 262 (3) |
+| KXSILVERD | 8 | 29 | 0 | 0 | 29 | 1 | 17 [14,26] | 17 [13,26] | 29 | 29 | 3 / 493 (2) |
+| KXSILVERD | 24 | 29 | 0 | 0 | 29 | 1 | 21 [15,30] | 21 [15,30] | 29 | 29 | 6 / 587 (5) |
+| KXGOLDW | 2 | 8 | 0 | 0 | 8 | 6 | 3 [3,6] | 3 [2,5] | 2 | 2 | 0 / 22 (0) |
+| KXGOLDW | 4 | 8 | 0 | 0 | 8 | 6 | 6 [4,13] | 5 [3,8] | 6 | 7 | 0 / 47 (0) |
+| KXGOLDW | 8 | 8 | 0 | 0 | 8 | 6 | 11 [8,15] | 9 [8,14] | 8 | 8 | 1 / 80 (1) |
+| KXGOLDW | 24 | 8 | 0 | 0 | 8 | 6 | 15 [12,21] | 15 [12,20] | 8 | 8 | 0 / 119 (0) |
+| KXSILVERW | 2 | 8 | 0 | 0 | 8 | 6 | 2 [1,3] | 1 [1,3] | 0 | 0 | 0 / 8 (0) |
+| KXSILVERW | 4 | 8 | 0 | 0 | 8 | 6 | 3 [2,4] | 2 [2,3] | 0 | 0 | 0 / 15 (0) |
+| KXSILVERW | 8 | 8 | 0 | 0 | 8 | 6 | 5 [4,8] | 5 [4,8] | 5 | 6 | 0 / 37 (0) |
+| KXSILVERW | 24 | 8 | 0 | 0 | 8 | 6 | 8 [6,9] | 7 [5,9] | 8 | 8 | 0 / 53 (0) |
+
+| series | h | PIT fits | at a bound (excluded) | where | 4-start beat the 0.003 start | median implied sd (log, to close) | median implied annualised vol |
+|---|---|---|---|---|---|---|---|
+| KXGOLDD | 2 | 24 | 0 | - | 1 | 0.00309 | 0.204 |
+| KXGOLDD | 4 | 29 | 0 | - | 0 | 0.00464 | 0.217 |
+| KXGOLDD | 8 | 28 | 0 | - | 0 | 0.00936 | 0.310 |
+| KXGOLDD | 24 | 28 | 0 | - | 0 | 0.01402 | 0.268 |
+| KXSILVERD | 2 | 19 | 0 | - | 0 | 0.00556 | 0.368 |
+| KXSILVERD | 4 | 29 | 0 | - | 0 | 0.00865 | 0.405 |
+| KXSILVERD | 8 | 29 | 0 | - | 0 | 0.01707 | 0.565 |
+| KXSILVERD | 24 | 29 | 0 | - | 0 | 0.02584 | 0.494 |
+| KXGOLDW | 2 | 2 | 0 | - | 0 | 0.00531 | 0.329 |
+| KXGOLDW | 4 | 6 | 0 | - | 0 | 0.00528 | 0.247 |
+| KXGOLDW | 8 | 8 | 0 | - | 0 | 0.01000 | 0.331 |
+| KXGOLDW | 24 | 8 | 0 | - | 0 | 0.01602 | 0.306 |
+| KXSILVERW | 2 | 0 | 0 | - | 0 | - | - |
+| KXSILVERW | 4 | 0 | 0 | - | 0 | - | - |
+| KXSILVERW | 8 | 5 | 0 | - | 2 | 0.02162 | 0.701 |
+| KXSILVERW | 24 | 8 | 0 | - | 4 | 0.02924 | 0.559 |
+
+## 1. PIT: width and centre of the ladder-implied lognormal
+
+z = (ln print - ln L) / sd. mean z > 0: the print is above the ladder centre. std z = 1 means the width is right; > 1: the ladder is too narrow (tails underpriced). t is over independent clusters (daily rows: UTC day, so gold and silver daily share one cluster; weekly rows: the weekly close). Cluster = event on the single-series rows. Coverage nominal 0.68 / 0.90. Verdict per the pre-registered rule (bar 3.47; `candidate` needs >= 30 clusters).
+
+| row | h | events | clusters | mean z | t | p | std z [95% CI] | mean z^2 (t vs 1) | cov 68% | cov 90% | verdict |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXGOLDD | 2 | 24 | 24 | -0.29 | -1.07 | 0.295 | 1.33 [1.03, 1.86] | 1.77 (+1.21) | 0.67 | 0.79 | unproven |
+| KXGOLDD | 4 | 29 | 29 | -0.10 | -0.44 | 0.661 | 1.26 [1.00, 1.70] | 1.53 (+1.11) | 0.79 | 0.83 | no edge |
+| KXGOLDD | 8 | 28 | 28 | -0.35 | -1.74 | 0.093 | 1.05 [0.83, 1.43] | 1.19 (+0.56) | 0.68 | 0.86 | unproven |
+| KXGOLDD | 24 | 28 | 28 | -0.19 | -0.79 | 0.437 | 1.30 [1.03, 1.77] | 1.67 (+1.88) | 0.54 | 0.79 | no edge |
+| KXSILVERD | 2 | 19 | 19 | +0.04 | +0.14 | 0.887 | 1.19 [0.90, 1.76] | 1.34 (+0.72) | 0.63 | 0.84 | no edge |
+| KXSILVERD | 4 | 29 | 29 | -0.13 | -0.50 | 0.619 | 1.38 [1.09, 1.86] | 1.85 (+1.21) | 0.66 | 0.83 | no edge |
+| KXSILVERD | 8 | 29 | 29 | -0.36 | -1.89 | 0.069 | 1.02 [0.81, 1.38] | 1.13 (+0.33) | 0.76 | 0.86 | unproven |
+| KXSILVERD | 24 | 29 | 29 | -0.22 | -0.98 | 0.336 | 1.22 [0.97, 1.65] | 1.48 (+1.79) | 0.55 | 0.83 | no edge |
+| KXGOLDW | 2 | 2 | 2 | +0.91 | +3.55 | 0.175 | 0.36 [0.16, 11.56] | 0.89 (-0.23) | 0.50 | 1.00 | unproven |
+| KXGOLDW | 4 | 6 | 6 | +0.33 | +0.96 | 0.380 | 0.85 [0.53, 2.09] | 0.72 (-0.77) | 0.67 | 1.00 | unproven |
+| KXGOLDW | 8 | 8 | 8 | -0.03 | -0.06 | 0.951 | 1.25 [0.83, 2.55] | 1.37 (+0.50) | 0.75 | 0.75 | unproven |
+| KXGOLDW | 24 | 8 | 8 | -0.36 | -0.66 | 0.530 | 1.54 [1.02, 3.13] | 2.20 (+0.87) | 0.62 | 0.88 | unproven |
+| KXSILVERW | 2 | 0 | 0 | - | - | - | - | - | - | - | unproven |
+| KXSILVERW | 4 | 0 | 0 | - | - | - | - | - | - | - | unproven |
+| KXSILVERW | 8 | 5 | 5 | -0.21 | -0.50 | 0.644 | 0.92 [0.55, 2.64] | 0.72 (-1.12) | 0.80 | 1.00 | unproven |
+| KXSILVERW | 24 | 8 | 8 | -0.35 | -0.72 | 0.497 | 1.38 [0.92, 2.82] | 1.80 (+0.86) | 0.50 | 0.75 | unproven |
+| DAILY | 2 | 43 | 26 | -0.27 | -1.08 | 0.293 | 1.26 [1.04, 1.61] | 1.72 (+1.22) | 0.65 | 0.81 | unproven |
+| DAILY | 4 | 58 | 29 | -0.12 | -0.48 | 0.634 | 1.31 [1.10, 1.60] | 1.69 (+1.18) | 0.72 | 0.83 | no edge |
+| DAILY | 8 | 57 | 29 | -0.35 | -1.86 | 0.073 | 1.03 [0.87, 1.26] | 1.14 (+0.39) | 0.72 | 0.86 | unproven |
+| DAILY | 24 | 57 | 29 | -0.21 | -0.95 | 0.352 | 1.25 [1.05, 1.53] | 1.55 (+1.92) | 0.54 | 0.81 | no edge |
+| WEEKLY | 2 | 2 | 2 | +0.91 | +3.55 | 0.175 | 0.36 [0.16, 11.56] | 0.89 (-0.23) | 0.50 | 1.00 | unproven |
+| WEEKLY | 4 | 6 | 6 | +0.33 | +0.96 | 0.380 | 0.85 [0.53, 2.09] | 0.72 (-0.77) | 0.67 | 1.00 | unproven |
+| WEEKLY | 8 | 13 | 8 | -0.02 | -0.06 | 0.952 | 1.10 [0.79, 1.81] | 0.94 (-0.14) | 0.77 | 0.85 | unproven |
+| WEEKLY | 24 | 16 | 8 | -0.35 | -0.70 | 0.504 | 1.41 [1.04, 2.19] | 2.00 (+0.88) | 0.56 | 0.81 | unproven |
+
+### 1b. Signed centre gap L - print and split-half by date (first floor(n/2) clusters by close vs the rest)
+
+| row | h | clusters | mean gap $ (t) | sd $ | mean gap bp of print (t) | z first half (n) | z second half (n) | gap bp first half | gap bp second half |
+|---|---|---|---|---|---|---|---|---|---|
+| KXGOLDD | 2 | 24 | +1.52 (+0.39) | 19.09 | +4.2 (+0.40) | -0.15 (12) | -0.43 (12) | +1.6 | +6.8 |
+| KXGOLDD | 4 | 29 | +0.49 (+0.10) | 26.16 | +1.6 (+0.12) | -0.32 (14) | +0.10 (15) | +16.8 | -12.5 |
+| KXGOLDD | 8 | 28 | +10.85 (+1.35) | 42.63 | +28.9 (+1.32) | -0.61 (14) | -0.08 (14) | +54.6 | +3.2 |
+| KXGOLDD | 24 | 28 | +8.60 (+0.62) | 73.02 | +24.2 (+0.67) | -0.39 (14) | +0.00 (14) | +34.4 | +14.0 |
+| KXSILVERD | 2 | 19 | -0.04 (-0.44) | 0.39 | -9.0 (-0.47) | -0.00 (9) | +0.08 (10) | +1.6 | -18.5 |
+| KXSILVERD | 4 | 29 | +0.03 (+0.27) | 0.61 | +7.1 (+0.28) | -0.39 (14) | +0.11 (15) | +35.6 | -19.5 |
+| KXSILVERD | 8 | 29 | +0.25 (+1.49) | 0.90 | +55.2 (+1.43) | -0.57 (14) | -0.16 (15) | +93.0 | +19.8 |
+| KXSILVERD | 24 | 29 | +0.24 (+0.82) | 1.57 | +56.8 (+0.89) | -0.40 (14) | -0.06 (15) | +75.4 | +39.4 |
+| KXGOLDW | 2 | 2 | -16.69 (-6.14) | 3.84 | -46.3 (-6.80) | +0.65 (1) | +1.17 (1) | -39.5 | -53.1 |
+| KXGOLDW | 4 | 6 | -7.91 (-1.12) | 17.28 | -21.7 (-1.17) | -0.09 (3) | +0.76 (3) | -3.6 | -39.8 |
+| KXGOLDW | 8 | 8 | -0.41 (-0.02) | 49.10 | -0.2 (-0.00) | -0.60 (4) | +0.55 (4) | +60.0 | -60.4 |
+| KXGOLDW | 24 | 8 | +11.64 (+0.42) | 78.37 | +30.5 (+0.41) | -1.29 (4) | +0.58 (4) | +166.0 | -105.0 |
+| KXSILVERW | 2 | 0 | - (-) | - | - (-) | - (0) | - (0) | - | - |
+| KXSILVERW | 4 | 0 | - (-) | - | - (-) | - (0) | - (0) | - | - |
+| KXSILVERW | 8 | 5 | +0.19 (+0.47) | 0.90 | +45.6 (+0.52) | -0.39 (2) | -0.08 (3) | +71.8 | +28.2 |
+| KXSILVERW | 24 | 8 | +0.38 (+0.65) | 1.63 | +77.1 (+0.62) | -1.26 (4) | +0.56 (4) | +316.1 | -161.9 |
+| DAILY | 2 | 26 | n/a (mixed metals) | - | +3.4 (+0.28) | -0.32 (13) | -0.23 (13) | +11.0 | -4.2 |
+| DAILY | 4 | 29 | n/a (mixed metals) | - | +4.4 (+0.23) | -0.35 (14) | +0.11 (15) | +26.2 | -16.0 |
+| DAILY | 8 | 29 | n/a (mixed metals) | - | +42.3 (+1.43) | -0.59 (14) | -0.13 (15) | +73.8 | +13.0 |
+| DAILY | 24 | 29 | n/a (mixed metals) | - | +43.6 (+0.89) | -0.39 (14) | -0.05 (15) | +54.9 | +33.1 |
+| WEEKLY | 2 | 2 | n/a (mixed metals) | - | -46.3 (-6.80) | +0.65 (1) | +1.17 (1) | -39.5 | -53.1 |
+| WEEKLY | 4 | 6 | n/a (mixed metals) | - | -21.7 (-1.17) | -0.09 (3) | +0.76 (3) | -3.6 | -39.8 |
+| WEEKLY | 8 | 8 | n/a (mixed metals) | - | +8.8 (+0.18) | -0.51 (4) | +0.46 (4) | +74.8 | -57.2 |
+| WEEKLY | 24 | 8 | n/a (mixed metals) | - | +53.8 (+0.55) | -1.28 (4) | +0.57 (4) | +241.0 | -133.5 |
+
+### 1c. Gold-silver daily z on the same day (descriptive: why the two are pooled by day)
+
+| h | days with both | Pearson r | mean z gold | mean z silver |
+|---|---|---|---|---|
+| 2 | 17 | +0.90 | +0.06 | +0.04 |
+| 4 | 29 | +0.95 | -0.10 | -0.13 |
+| 8 | 28 | +0.95 | -0.35 | -0.36 |
+| 24 | 28 | +0.91 | -0.19 | -0.21 |
+
+## 2. The scorer's calibration bias on the history (mean over two-sided rungs of res - mid, cents; >= 3 rungs; mean over clusters)
+
+The 9-event note found +14.4c at 120 min (t +3.39, gold daily, silver daily and gold weekly). Here the same statistic on the history frame at h = 2 and the other horizons.
+
+| row | h | events | clusters | mean bias c | sd | t | p | first half (n) | second half (n) | verdict |
+|---|---|---|---|---|---|---|---|---|---|---|
+| KXGOLDD | 2 | 29 | 29 | -3.1 | 20.3 | -0.83 | 0.413 | -5.0 (14) | -1.4 (15) | no edge |
+| KXGOLDD | 4 | 29 | 29 | -0.4 | 20.8 | -0.10 | 0.917 | -4.7 (14) | +3.6 (15) | no edge |
+| KXGOLDD | 8 | 28 | 28 | -5.5 | 22.2 | -1.30 | 0.204 | -11.3 (14) | +0.4 (14) | unproven |
+| KXGOLDD | 24 | 28 | 28 | -2.5 | 27.5 | -0.48 | 0.632 | -5.7 (14) | +0.7 (14) | no edge |
+| KXSILVERD | 2 | 29 | 29 | -4.3 | 21.7 | -1.06 | 0.299 | -4.1 (14) | -4.5 (15) | unproven |
+| KXSILVERD | 4 | 29 | 29 | -1.7 | 21.7 | -0.43 | 0.668 | -4.8 (14) | +1.1 (15) | no edge |
+| KXSILVERD | 8 | 29 | 29 | -6.4 | 18.6 | -1.87 | 0.072 | -10.1 (14) | -3.0 (15) | unproven |
+| KXSILVERD | 24 | 29 | 29 | -4.9 | 27.1 | -0.98 | 0.338 | -8.3 (14) | -1.7 (15) | no edge |
+| KXGOLDW | 2 | 8 | 8 | +11.8 | 12.1 | +2.76 | 0.028 | +6.3 (4) | +17.3 (4) | unproven |
+| KXGOLDW | 4 | 8 | 8 | +6.6 | 14.9 | +1.26 | 0.248 | +0.2 (4) | +13.1 (4) | unproven |
+| KXGOLDW | 8 | 8 | 8 | -1.6 | 26.1 | -0.17 | 0.871 | -14.7 (4) | +11.6 (4) | unproven |
+| KXGOLDW | 24 | 8 | 8 | -4.0 | 26.3 | -0.43 | 0.680 | -20.9 (4) | +12.9 (4) | unproven |
+| KXSILVERW | 2 | 2 | 2 | -0.5 | 15.8 | -0.04 | 0.972 | -11.7 (1) | +10.7 (1) | unproven |
+| KXSILVERW | 4 | 6 | 6 | -0.6 | 12.6 | -0.12 | 0.908 | -7.5 (3) | +6.3 (3) | unproven |
+| KXSILVERW | 8 | 8 | 8 | -4.8 | 14.4 | -0.94 | 0.377 | -12.2 (4) | +2.6 (4) | unproven |
+| KXSILVERW | 24 | 8 | 8 | -6.1 | 21.3 | -0.80 | 0.449 | -19.2 (4) | +7.1 (4) | unproven |
+| DAILY | 2 | 58 | 29 | -3.7 | 20.2 | -0.98 | 0.333 | -4.5 (14) | -2.9 (15) | no edge |
+| DAILY | 4 | 58 | 29 | -1.1 | 20.9 | -0.28 | 0.783 | -4.8 (14) | +2.4 (15) | no edge |
+| DAILY | 8 | 57 | 29 | -6.0 | 19.9 | -1.63 | 0.115 | -10.7 (14) | -1.6 (15) | unproven |
+| DAILY | 24 | 57 | 29 | -3.9 | 26.4 | -0.80 | 0.430 | -7.0 (14) | -1.1 (15) | no edge |
+| WEEKLY | 2 | 10 | 8 | +10.8 | 13.1 | +2.33 | 0.053 | +4.2 (4) | +17.3 (4) | unproven |
+| WEEKLY | 4 | 14 | 8 | +4.4 | 10.1 | +1.22 | 0.262 | -1.0 (4) | +9.7 (4) | unproven |
+| WEEKLY | 8 | 16 | 8 | -3.2 | 18.3 | -0.49 | 0.639 | -13.5 (4) | +7.1 (4) | unproven |
+| WEEKLY | 24 | 16 | 8 | -5.0 | 23.3 | -0.61 | 0.561 | -20.1 (4) | +10.0 (4) | unproven |
+
+## 3. Leave-one-out ladder entries, LOO-S (scorer rung set: every two-sided rung, >= 5), margin 0.05
+
+Taker entry on the held-out rung at the touch (assumed fill): YES if fair - ask - fee >= margin, NO if (1 - fair) - na - fee >= margin; P&L per contract = payoff - cost - fee, held to settlement, cents. Cluster P&L = mean over all entries in the cluster; mean / sd / t over clusters with entries. `eligible` = clusters with a frame holding >= 5 rungs.
+
+| row | h | eligible clusters | held-out rungs evaluated | entries at >= 1c | entries at 5c | NO share | clusters with entries | mean P&L c / contract | sd (clusters) | t | p | first half (n) | second half (n) | verdict |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXGOLDD | 2 | 29 | 221 | 39 | 1 | 0.00 | 1 | +9.37 | - | - | - | - (0) | +9.37 (1) | unproven |
+| KXGOLDD | 4 | 29 | 335 | 55 | 1 | 0.00 | 1 | +13.15 | - | - | - | - (0) | +13.15 (1) | unproven |
+| KXGOLDD | 8 | 28 | 538 | 36 | 1 | 0.00 | 1 | +13.15 | - | - | - | - (0) | +13.15 (1) | unproven |
+| KXGOLDD | 24 | 28 | 720 | 47 | 0 | - | 0 | - | - | - | - | - (0) | - (0) | unproven |
+| KXSILVERD | 2 | 27 | 171 | 36 | 1 | 1.00 | 1 | -14.85 | - | - | - | - (0) | -14.85 (1) | unproven |
+| KXSILVERD | 4 | 29 | 291 | 49 | 1 | 0.00 | 1 | +10.31 | - | - | - | - (0) | +10.31 (1) | unproven |
+| KXSILVERD | 8 | 29 | 522 | 41 | 0 | - | 0 | - | - | - | - | - (0) | - (0) | unproven |
+| KXSILVERD | 24 | 29 | 616 | 18 | 0 | - | 0 | - | - | - | - | - (0) | - (0) | unproven |
+| KXGOLDW | 2 | 2 | 11 | 4 | 1 | 1.00 | 1 | -22.17 | - | - | - | - (0) | -22.17 (1) | unproven |
+| KXGOLDW | 4 | 7 | 51 | 10 | 1 | 1.00 | 1 | +77.83 | - | - | - | - (0) | +77.83 (1) | unproven |
+| KXGOLDW | 8 | 8 | 88 | 15 | 0 | - | 0 | - | - | - | - | - (0) | - (0) | unproven |
+| KXGOLDW | 24 | 8 | 127 | 15 | 0 | - | 0 | - | - | - | - | - (0) | - (0) | unproven |
+| KXSILVERW | 2 | 0 | 0 | 0 | 0 | - | 0 | - | - | - | - | - (0) | - (0) | unproven |
+| KXSILVERW | 4 | 0 | 0 | 0 | 0 | - | 0 | - | - | - | - | - (0) | - (0) | unproven |
+| KXSILVERW | 8 | 6 | 37 | 22 | 12 | 0.42 | 6 | -3.07 | 36.7 | -0.21 | 0.845 | +7.29 (3) | -13.44 (3) | unproven |
+| KXSILVERW | 24 | 8 | 61 | 26 | 20 | 0.55 | 7 | -19.65 | 31.9 | -1.63 | 0.154 | -39.55 (3) | -4.73 (4) | unproven |
+| DAILY | 2 | 29 | 392 | 75 | 2 | 0.50 | 2 | -2.74 | 17.1 | -0.23 | 0.858 | -14.85 (1) | +9.37 (1) | unproven |
+| DAILY | 4 | 29 | 626 | 104 | 2 | 0.00 | 2 | +11.73 | 2.0 | +8.26 | 0.077 | +13.15 (1) | +10.31 (1) | unproven |
+| DAILY | 8 | 29 | 1060 | 77 | 1 | 0.00 | 1 | +13.15 | - | - | - | - (0) | +13.15 (1) | unproven |
+| DAILY | 24 | 29 | 1336 | 65 | 0 | - | 0 | - | - | - | - | - (0) | - (0) | unproven |
+| WEEKLY | 2 | 2 | 11 | 4 | 1 | 1.00 | 1 | -22.17 | - | - | - | - (0) | -22.17 (1) | unproven |
+| WEEKLY | 4 | 7 | 51 | 10 | 1 | 1.00 | 1 | +77.83 | - | - | - | - (0) | +77.83 (1) | unproven |
+| WEEKLY | 8 | 8 | 125 | 37 | 12 | 0.42 | 6 | -3.07 | 36.7 | -0.21 | 0.845 | +7.29 (3) | -13.44 (3) | unproven |
+| WEEKLY | 24 | 8 | 188 | 41 | 20 | 0.55 | 7 | -19.65 | 31.9 | -1.63 | 0.154 | -39.55 (3) | -4.73 (4) | unproven |
+
+## 4. Leave-one-out ladder entries, LOO-F (rungs with spread <= 0.10 and mid in [0.02, 0.98], >= 5), margin 0.05
+
+Taker entry on the held-out rung at the touch (assumed fill): YES if fair - ask - fee >= margin, NO if (1 - fair) - na - fee >= margin; P&L per contract = payoff - cost - fee, held to settlement, cents. Cluster P&L = mean over all entries in the cluster; mean / sd / t over clusters with entries. `eligible` = clusters with a frame holding >= 5 rungs.
+
+| row | h | eligible clusters | held-out rungs evaluated | entries at >= 1c | entries at 5c | NO share | clusters with entries | mean P&L c / contract | sd (clusters) | t | p | first half (n) | second half (n) | verdict |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXGOLDD | 2 | 24 | 169 | 35 | 1 | 0.00 | 1 | +9.37 | - | - | - | - (0) | +9.37 (1) | unproven |
+| KXGOLDD | 4 | 29 | 303 | 57 | 1 | 0.00 | 1 | +13.15 | - | - | - | - (0) | +13.15 (1) | unproven |
+| KXGOLDD | 8 | 28 | 499 | 36 | 1 | 0.00 | 1 | +13.15 | - | - | - | - (0) | +13.15 (1) | unproven |
+| KXGOLDD | 24 | 28 | 710 | 48 | 0 | - | 0 | - | - | - | - | - (0) | - (0) | unproven |
+| KXSILVERD | 2 | 19 | 109 | 24 | 1 | 1.00 | 1 | -14.85 | - | - | - | - (0) | -14.85 (1) | unproven |
+| KXSILVERD | 4 | 29 | 257 | 48 | 1 | 0.00 | 1 | +10.31 | - | - | - | - (0) | +10.31 (1) | unproven |
+| KXSILVERD | 8 | 29 | 485 | 41 | 0 | - | 0 | - | - | - | - | - (0) | - (0) | unproven |
+| KXSILVERD | 24 | 29 | 615 | 18 | 0 | - | 0 | - | - | - | - | - (0) | - (0) | unproven |
+| KXGOLDW | 2 | 2 | 10 | 4 | 1 | 1.00 | 1 | -22.17 | - | - | - | - (0) | -22.17 (1) | unproven |
+| KXGOLDW | 4 | 6 | 36 | 9 | 1 | 1.00 | 1 | +77.83 | - | - | - | - (0) | +77.83 (1) | unproven |
+| KXGOLDW | 8 | 8 | 81 | 15 | 0 | - | 0 | - | - | - | - | - (0) | - (0) | unproven |
+| KXGOLDW | 24 | 8 | 122 | 15 | 0 | - | 0 | - | - | - | - | - (0) | - (0) | unproven |
+| KXSILVERW | 2 | 0 | 0 | 0 | 0 | - | 0 | - | - | - | - | - (0) | - (0) | unproven |
+| KXSILVERW | 4 | 0 | 0 | 0 | 0 | - | 0 | - | - | - | - | - (0) | - (0) | unproven |
+| KXSILVERW | 8 | 5 | 29 | 19 | 11 | 0.36 | 5 | -11.75 | 33.4 | -0.79 | 0.476 | -9.20 (2) | -13.44 (3) | unproven |
+| KXSILVERW | 24 | 8 | 54 | 26 | 20 | 0.55 | 7 | -19.65 | 31.9 | -1.63 | 0.154 | -39.55 (3) | -4.73 (4) | unproven |
+| DAILY | 2 | 26 | 278 | 59 | 2 | 0.50 | 2 | -2.74 | 17.1 | -0.23 | 0.858 | -14.85 (1) | +9.37 (1) | unproven |
+| DAILY | 4 | 29 | 560 | 105 | 2 | 0.00 | 2 | +11.73 | 2.0 | +8.26 | 0.077 | +13.15 (1) | +10.31 (1) | unproven |
+| DAILY | 8 | 29 | 984 | 77 | 1 | 0.00 | 1 | +13.15 | - | - | - | - (0) | +13.15 (1) | unproven |
+| DAILY | 24 | 29 | 1325 | 66 | 0 | - | 0 | - | - | - | - | - (0) | - (0) | unproven |
+| WEEKLY | 2 | 2 | 10 | 4 | 1 | 1.00 | 1 | -22.17 | - | - | - | - (0) | -22.17 (1) | unproven |
+| WEEKLY | 4 | 6 | 36 | 9 | 1 | 1.00 | 1 | +77.83 | - | - | - | - (0) | +77.83 (1) | unproven |
+| WEEKLY | 8 | 8 | 110 | 34 | 11 | 0.36 | 5 | -11.75 | 33.4 | -0.79 | 0.476 | -9.20 (2) | -13.44 (3) | unproven |
+| WEEKLY | 24 | 8 | 176 | 41 | 20 | 0.55 | 7 | -19.65 | 31.9 | -1.63 | 0.154 | -39.55 (3) | -4.73 (4) | unproven |
+
+## 5. Margin sensitivity, LOO-S (descriptive only, no verdict): entries / clusters with entries / mean P&L c (t)
+
+| row | h | 1c | 3c | 5c |
+|---|---|---|---|---|
+| KXGOLDD | 2 | 39 / 22 / -0.15 (-0.03) | 4 / 3 / +19.74 (+0.67) | 1 / 1 / +9.37 (-) |
+| KXGOLDD | 4 | 55 / 20 / -7.69 (-2.27) | 2 / 2 / -0.85 (-0.06) | 1 / 1 / +13.15 (-) |
+| KXGOLDD | 8 | 36 / 17 / -6.57 (-1.31) | 4 / 3 / +9.06 (+3.51) | 1 / 1 / +13.15 (-) |
+| KXGOLDD | 24 | 47 / 15 / +4.90 (+0.62) | 3 / 3 / +0.10 (+0.00) | 0 / 0 / - |
+| KXSILVERD | 2 | 36 / 19 / -3.87 (-0.94) | 7 / 4 / -9.60 (-0.92) | 1 / 1 / -14.85 (-) |
+| KXSILVERD | 4 | 49 / 22 / -7.49 (-0.98) | 7 / 4 / +15.02 (+1.03) | 1 / 1 / +10.31 (-) |
+| KXSILVERD | 8 | 41 / 17 / +3.20 (+0.45) | 5 / 4 / -13.87 (-0.80) | 0 / 0 / - |
+| KXSILVERD | 24 | 18 / 10 / +8.13 (+0.90) | 1 / 1 / +70.58 (-) | 0 / 0 / - |
+| KXGOLDW | 2 | 4 / 2 / +6.47 (+0.44) | 1 / 1 / -22.17 (-) | 1 / 1 / -22.17 (-) |
+| KXGOLDW | 4 | 10 / 7 / -6.80 (-1.19) | 3 / 3 / +14.66 (+0.46) | 1 / 1 / +77.83 (-) |
+| KXGOLDW | 8 | 15 / 5 / +4.29 (+6.57) | 0 / 0 / - | 0 / 0 / - |
+| KXGOLDW | 24 | 15 / 6 / -13.05 (-0.79) | 0 / 0 / - | 0 / 0 / - |
+| KXSILVERW | 2 | 0 / 0 / - | 0 / 0 / - | 0 / 0 / - |
+| KXSILVERW | 4 | 0 / 0 / - | 0 / 0 / - | 0 / 0 / - |
+| KXSILVERW | 8 | 22 / 6 / -11.52 (-2.55) | 13 / 6 / -2.48 (-0.17) | 12 / 6 / -3.07 (-0.21) |
+| KXSILVERW | 24 | 26 / 8 / -17.71 (-1.70) | 20 / 7 / -19.65 (-1.63) | 20 / 7 / -19.65 (-1.63) |
+| DAILY | 2 | 75 / 24 / -2.23 (-0.51) | 11 / 7 / +2.98 (+0.22) | 2 / 2 / -2.74 (-0.23) |
+| DAILY | 4 | 104 / 27 / -10.71 (-1.94) | 9 / 6 / +9.73 (+0.93) | 2 / 2 / +11.73 (+8.26) |
+| DAILY | 8 | 77 / 20 / -0.18 (-0.03) | 9 / 5 / +0.84 (+0.23) | 1 / 1 / +13.15 (-) |
+| DAILY | 24 | 65 / 21 / +9.07 (+1.43) | 4 / 4 / +17.72 (+0.58) | 0 / 0 / - |
+| WEEKLY | 2 | 4 / 2 / +6.47 (+0.44) | 1 / 1 / -22.17 (-) | 1 / 1 / -22.17 (-) |
+| WEEKLY | 4 | 10 / 7 / -6.80 (-1.19) | 3 / 3 / +14.66 (+0.46) | 1 / 1 / +77.83 (-) |
+| WEEKLY | 8 | 37 / 7 / -7.09 (-1.74) | 13 / 6 / -2.48 (-0.17) | 12 / 6 / -3.07 (-0.21) |
+| WEEKLY | 24 | 41 / 8 / -19.48 (-1.58) | 20 / 7 / -19.65 (-1.63) | 20 / 7 / -19.65 (-1.63) |
+
+## 6. Verdict census over the confirmatory cells
+
+| statistic | candidate | unproven | no edge |
+|---|---|---|---|
+| mean z | 0 | 17 | 7 |
+| bias | 0 | 16 | 8 |
+| loo_S | 0 | 24 | 0 |
+| loo_F | 0 | 24 | 0 |
+
+Largest |t| over the confirmatory cells (bar 3.47; clusters needed >= 30):
+
+- loo_S DAILY h4 (n=2): t +8.26
+- loo_F DAILY h4 (n=2): t +8.26
+- mean z WEEKLY h2 (n=2): t +3.55
+- mean z KXGOLDW h2 (n=2): t +3.55
+- bias KXGOLDW h2 (n=8): t +2.76
+- bias WEEKLY h2 (n=8): t +2.33
+- mean z KXSILVERD h8 (n=29): t -1.89
+- bias KXSILVERD h8 (n=29): t -1.87
+
