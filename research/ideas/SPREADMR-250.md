@@ -1,0 +1,68 @@
+---
+id: SPREADMR-250
+title: Ladder-vs-ladder and terminal-vs-path no-arbitrage constraints (monotonicity, touch >= terminal, nested windows, Hormuz sum/max) re-measured on all 237 frames to 12-25 00:26Z - REJECTED, no exact-tier lock clears the fee wall; the one exact crossing (AAA MINM vs terminal at 3.30) is not a lock (tie state) and is $0.45 per episode
+family: spreadmr
+desk: P5, P4
+mandate: P5
+author: "Researcher (spreadmr, bell E 2026-12-25)"
+status: rejected
+claimed_by: null
+created: 2026-12-25
+---
+
+## Hypothesis
+Direction drawn: relative value, ladder vs ladder and terminal vs path. Brief candidates (a) touch/max/min >= terminal rung (and about 2x it), (b) nested daily/weekly/monthly ladders, (c) monotonicity / convexity inside one ladder. **All three are already owned and measured**: BARRIER-504 (hard path/terminal bounds, 49 frames), CROSSTENOR-606 (soft 2x reflection, 111 frames), CROSSTENOR-610 (strike monotonicity, 157,272 pair-frames, plus cross-tenor forwards), CROSSTENOR-612 (path vs terminal, 122 frames), CROSSTENOR-613/619 (twin closes), CROSSTENOR-603/604 (gold DIRY vs MON), the P8 Hormuz note and CROSSTENOR-617 (WEEKLY vs PEAK bounds), RATIOMR-610 table row 4 ("closed"). I did not invent a new idea. What I did instead was ask the only question those notes could not: **does any of it survive on the full ledger as it stands now (237 frames, 2026-12-19 23:36Z to 12-25 00:26Z, i.e. 24 frames and the 12-24/12-25 holiday regime that every earlier note lacks)?**
+
+Claim as stated so it can fail: *on the live books there is a two-leg taker package, on an exact-tier pair (same settlement series, same print), whose payoff is >= $1 in every state and whose displayed-depth net after `ceil(0.07*C*P*(1-P))` on both legs is positive at C >= 10, in at least 3 (pair, UTC-day) clusters of >= 2 consecutive frames on >= 2 UTC days.* **Measured: 0 clusters** (1 exact cluster crosses at all, and it is not a lock, see below). The claim is false; the idea is rejected.
+
+The one genuinely new analytic point: candidate (c)'s "convexity / butterfly implies negative probability" is **not a separate constraint on digitals**. A digital butterfly (long K1, short 2x K2, long K3) pays -1 in the middle zone in every honest state, so a negative butterfly *price* is not an arbitrage; the only executable form of "density >= 0" is the two-rung monotone package (buy YES(K1) at ask, buy NO(K2)) already in F1. The sign of a mid-price butterfly is just spread: adjacent-rung mids are non-monotone in 1,031 of 46,166 adjacent pairs (2.23%) while only 1 exact-tier pair-frame is executable and net-positive.
+
+## Mechanism (why the edge would exist and who is on the other side)
+**None found; I cannot name a payer.** A payer exists only if a quoter leaves a violation standing, and the measurements say the quoters of each pair keep the constraint by more than the wall:
+- Adjacent rungs of one series are the same liquidity provider; the 43 exact-tier gross crossings (of 237,284 pair-frames) are 29 at 1c, 13 at 2c and 1 at 3c; 40 of 43 have depth of 1 lot or none on one leg (29 at C = 1, 11 with no displayed size), and the one deep case is the 3c, 215-lot twin gap between KXGOLDD and KXGOLDW on the Dec-24 close (one frame, +$0.07).
+- Touch vs terminal: the touch books are priced by someone who adds the reflection premium (best exact-tier gross slack, c, from the lock: Brent -20, copper -11, natgas -7, silver -6, gold -5), so the hard floor is 5-20c below the touch ask. On the AAA national average (a smooth, once-a-day-updated series) the premium is small (MAXM vs terminal slack -1c to -3c, MINM -1c to -9c), so the floor is nearly binding there and a template quoter lagging the terminal book by one frame can cross it by 1-3c (hypothesis from the sizes: KXAAAGASMINM-3.30 yes-bid size is 25.0 in 7 of the 9 frames printed (159-172) and the ask size moves 31-474; the tape has no identities).
+- A strike-1c crossing that is one tick wide at 1-lot depth is a stale single quote, not a payer; it costs `2 x 1c` fee at C = 1.
+
+## Markets and data
+- Series (all `fee = ["k", 1.0, 0]`, taker formula): terminal KXGOLD/SILVER/COPPER/BRENT/NATGAS D, W, MON; KXGOLDDIRY, KXWTI, KXWTIDIRY, KXAAAGASD/W/M, KXDIESELD/W/MON/YE, KXTTFD/W/MON; path KXGOLD/SILVER/BRENT/COPPER/NATGAS/WTI HIGHM and LOWM, KXWTIMAX/MIN, KXNGASMAX/MIN, KXAAAGASMAXM/MINM/MAX/MIN, KXDIESELMAXY/MINY; KXHORMUZWEEKLY and PEAK.
+- Data: `data/snaps/*/*.json.gz` (237 frames, `yb/ya/ybs/yas`; NO-leg size taken as the opposite YES size, as in BARRIER-504), `engine/fees.py` (`fee`), connector `get_market` on two AAA markets for rules text. Nothing under `data/` was written.
+- Scripts (saved with their output beside them): `research/notes/spreadmr-20261225-e-constraint-audit.py` / `.out.txt` (F1 monotone, F2 path>=terminal, F3 nested windows, F4 Hormuz sum/max, F5 mid non-monotone), `...-e-clusters-aaa.py` / `.out.txt` (clusters, after-cutoff split, AAA slack, tie exclusion), `...-e-aaa-tie.py` / `.out.txt` (tie-state mass).
+- Clock: n/a (nothing to seat). If ever re-opened, slow (30 min) is enough: crossings last 1-4 frames.
+
+## Expected edge net of fees and spread, and capacity
+Fee arithmetic (taker `ceil(0.07*C*P*(1-P))`, rounded up to the cent per leg, M = 1; the fee-schedule PDF gives "round up(M x 0.07 x C x P x (1-P))" with M defaulting to 1): two legs cost up to 2 x 1.75c = 3.5c per contract at P = 0.5 and ~0.1-0.7c per leg in the wings, **plus** the one-cent rounding which is the whole cost at C = 1 (every `net@C1` crossing in the output is -1c). Worked case, the best exact-tier crossing, frame 168 (12-23 13:41Z): buy YES KXAAAGASMINM-26DEC31-3.30 at 0.15 (size 43) and YES KXAAAGASM-26DEC31-3.30 at 0.82 (size 77): cost 0.97, gross 3c x 43 = $1.29, fees ceil(0.07 x 43 x 0.15 x 0.85 = 0.384) = $0.39 and ceil(0.07 x 43 x 0.82 x 0.18 = 0.444) = $0.45, net **+$0.45** (1.05c per contract), best over C. Note the page https://docs.kalshi.com/getting_started/fee_rounding.md describes ceil to 6 dp with a rounding accumulator rebate, so cent-ceiling slightly overstates the fee; the conclusion does not depend on it (best case $0.45 at C = 43).
+
+**It is not a lock.** Rules (connector `get_market`, 2026-12-25T00:46Z): KXAAAGASMINM "resolves Yes if AAA reports ... **lower than** $3.30 at any time from December 1 through December 31 inclusive"; KXAAAGASM "**strictly greater than** $3.30 on Dec 31". If AAA ends Dec 31 at exactly $3.300 and never printed below it, both are NO and the package pays 0. AAA reports three decimals; the ladder's own density above 3.30 (about 6.3 probability per dollar from the 3.30 and 3.40 rungs) puts one 0.001 cell at about 0.6c (order of magnitude; only the upper side was recorded), against a 1.05c net. Excluding same-strike PMIN ties, **exact-tier F2 net-positive pair-frames at C >= 10 = 0** (3 with the tie, all on this one pair). BARRIER-504's "AAA twin lock worth at most $0.52" is this same pair; its note does not mention the tie.
+
+Measured (all from the .out.txt files), exact tier:
+
+| family | pair-frames | distinct pairs | gross > 0 | executable (both legs shown) | net > 0 at best C | net > 0 at C >= 10 | longest run |
+|---|---|---|---|---|---|---|---|
+| F1 strike monotone / same-print twins | 237,284 | 9,292 | 43 | 32 | 1 (+$0.07, C = 215, GOLDD T3634 vs GOLDW T3642.99, 12-24) | 1 | 4 frames (1c, 1-lot) |
+| F2 path >= terminal | 7,989 | 170 | 8 | 8 | 4 | 3 (AAA tie case only; 0 after tie exclusion) | 2 frames |
+| F3 nested windows (AAA Dec vs year) | 353 | 10 | 0 (max -1c) | 0 | 0 | 0 | - |
+| F4 Hormuz WEEKLY vs PEAK bounds | 8,818 | 86 | 0 (max -1c) | 0 | 0 | 0 | - |
+
+Inexact tier (different feed or contract month, so not a lock whatever the number): F1 61,086 pair-frames, 266 gross > 0, 130 net > 0, 75 at C >= 10, 11 clusters (7 persist >= 2 frames), best +$4.49 at C = 250 (g = 3c); 264 of the 266 are KXGOLDMON vs KXGOLDDIRY, already CROSSTENOR-603/604 (the 12-24 frames still show 5 net-positive pair-frames, after the earlier notes' cut-off). F2 inexact: 11 gross > 0, 7 net > 0, WTIHIGHM T90 vs WTIDIRY T90 (+$2.40 over 4 frames on 12-24; this is the known WHENWTIHIT/T90 near-miss family, different sources) and DIESELMINY vs DIESELMON T4.90 (2 frames, <$0.10). 24 frames lie after the 12-24 12:40Z cut-off of CROSSTENOR-610/RATIOMR-610; net-positive there: inexact gold 5 pair-frames, exact 0.
+
+Capacity if the best exact case were repeatable: $0.45 per episode, one episode in 5 days: **$0.45 in total**. Against the 0.5% per-market cap, nothing to size.
+
+## Kill condition (pre-declared)
+Status is `rejected`, so this is the test that would overturn the rejection (reachable: about 14 days x 48 frames = 670 frames by 2027-01-08, covering the Dec-31 settlement and the first January listings): **re-run `python3 -I -W ignore research/notes/spreadmr-20261225-e-constraint-audit.py` and `...-e-clusters-aaa.py` unchanged on frames recorded through 2027-01-08. Re-open (status open) only if, in the exact tier and excluding same-strike PMIN ties, at least 3 distinct (pair, UTC-day) clusters show net > 0 at C >= 10 persisting >= 2 consecutive frames, on >= 2 UTC days including a weekday; >= 8 clusters are needed to call a lock real.** The current count is 0 (0 after the tie exclusion; 1 with it). Stay rejected on 0-2. A single exact-tier frame with net >= +1c per contract at C >= 100 on both legs falsifies "no payer" and means a new quoter on one series. The inexact tier cannot re-open it: those pairs need a source test at settlement (CROSSTENOR-603 test 2), not a frame count. No bot is requested.
+
+## Risks and failure modes
+- **LESSONS "a complete lock or basket always settles as a win on the paper ledger, so settlement can never falsify it; count a set as evidence only if every leg priced at one instant" (P8-10, P8-09):** the scan prices both legs from one frame; the frame is a 30-minute snapshot with quotes fetched over about 90-120 s, so a one-frame crossing may not have been executable (not tested; irrelevant to the null, fatal to any positive claim).
+- **LESSONS "Before calling legs a lock, prove one measured quantity, distinct strikes, one settlement source and one rules date" (P8-02):** applied; it is why gold MON/DIRY is inexact and why the AAA same-strike pair is not a lock. The tier table is by series name from earlier rules reads (CROSSTENOR-603 on Pyth feeds 3712/346, BARRIER-504); I opened rules only for the two AAA markets above.
+- **"A booked edge several times the usual is a stale input or an error":** the 3c inexact gold gap is 5-14c in 603's reading and was tagged inexact, not traded.
+- **Data pitfalls:** `data/snaps` drops vol24 = 0 markets, so a quiet violating rung may be missing (undercounts violations); NO-leg depth is inferred from the YES side; recorder frames are 30 minutes apart so persistence of 1-4 frames means 0.5-2 h.
+- **Not verified:** the settlement-source identity of every "exact" pair beyond AAA (relies on 603/504/612 rules reads); the fee rounding (cent-ceil used, the rounding doc suggests a rebate path); who quotes MINM (hypothesis from constant 25.0 bid size only); the tie mass (0.6c is an order-of-magnitude figure from the upper side of the ladder).
+- Overlap stated: this adds to, and does not replace, BARRIER-504, CROSSTENOR-606/610/612/613 and RATIOMR-610 row 4; it adds the 24 newest frames, the tie correction to the AAA twin, the convexity = monotonicity argument, and one reproducible script that reports all four constraint families together.
+
+## Sources (each opened by the author; the reviewer opens them again)
+- [Kalshi fee schedule](https://kalshi.com/docs/kalshi-fee-schedule.pdf) (WebFetch, stored copy retrieved 2026-12-24 03:14Z) - taker fee "round up(M x 0.07 x C x P x (1-P))", maker 0.0175, M defaults to 1 for takers; multiplier-0 list is BTC/ETH year-end and political series, none of the commodity series here.
+- [Kalshi API fee rounding](https://docs.kalshi.com/getting_started/fee_rounding.md) (WebFetch, stored copy retrieved 2026-10-28) - the page gives rounding mechanics (ceil to 6 dp, balance-grid rounding fee accumulator and rebates) but not the fee formula itself; I therefore used the formula from the schedule PDF and `engine/fees.py` (ceil to the cent), which can only overstate the fee.
+- Kalshi connector `get_market` KXAAAGASMINM-26DEC31-3.30 and KXAAAGASM-26DEC31-3.30 (public read, fetched_at 2026-12-25T00:46:16Z) - the two rules texts quoted above (MINM "lower than $3.30 at any time ... inclusive", terminal "strictly greater than $3.30"), quotes 0.21/0.28 and 0.82/0.84 at that time (no crossing now: 0.28 + 0.84 = 1.12).
+- Ledger files read: `research/ideas/BARRIER-504.md`, `CROSSTENOR-603/604/606/610/612/617`, `RATIOMR-610.md`, `SPREADMR-215/218/240` (for what is owned); the ledger frames and the scripts above.
+
+## Review (source check, 2026-12-25, Head of Research bell E)
+VERIFIED. I opened https://kalshi.com/docs/kalshi-fee-schedule.pdf myself (WebFetch, stored copy retrieved 2026-12-24 03:14Z): taker fee = round up(M x 0.07 x C x P x (1-P)), maker 0.0175 x M, default M 1 taker / 0 maker; the only gas series listed is KXAAAGASM (multiplier 1), no oil or metals series, which matches the fee arithmetic used. I re-ran `spreadmr-20261225-e-aaa-tie.py` unmodified: output byte-identical to the saved `.out.txt`. The null stands (status rejected). Correction carried to BARRIER-504: its "AAA twin lock" omits the exact-tie cell (AAA ending at exactly $3.300 with no earlier print below it makes both legs NO); see the review note appended there. Not re-verified by me: the rules text of the two AAA markets (the author read it with `get_market`; I did not repeat the connector read).

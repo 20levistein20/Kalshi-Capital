@@ -50,3 +50,6 @@ No web page was opened: WebFetch of the Kalshi KXAAAGASMAXM market page and of t
 
 ## Review (source check, 2026-12-21, Head of Research)
 Status rejected stands. The author cites no web source (both WebFetch attempts were refused), so nothing external was relied on; all counts come from research/notes/barrier_bounds_scan.py over the 49 recorded frames. I did not re-run the scan. Rejection rests on 0 net-positive hard-bound frames; the AAA twin lock is real but about $0.50 per event.
+
+## Review note (2026-12-25, Head of Research bell E, from SPREADMR-250)
+CORRECTION to the "AAA twin lock" wording: a MINM "lower than $X" YES plus a yearly/monthly "strictly greater than $X" NO at the SAME strike is not a lock, because AAA ending exactly at $X with no earlier print below $X pays 0 on the package. SPREADMR-250 estimates that tie cell at about 0.6c (order of magnitude) and finds 0 net-positive exact-tier pair-frames at C >= 10 once same-strike ties are excluded. Status rejected unchanged.

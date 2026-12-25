@@ -1,0 +1,96 @@
+== A. taker fee per contract (cents), engine/fees.py kalshi_fee (ceil to the cent per fill); last column = unrounded 0.07*P*(1-P) in cents
+  P     C=1     C=2     C=5     C=10    C=25    C=50    C=100   C=149   C=295   C=1000   unrounded
+  0.02  1.000   0.500   0.200   0.200   0.160   0.140   0.140   0.141   0.139   0.138    0.137
+  0.05  1.000   0.500   0.400   0.400   0.360   0.340   0.340   0.336   0.336   0.333    0.333
+  0.10  1.000   1.000   0.800   0.700   0.640   0.640   0.630   0.631   0.631   0.630    0.630
+  0.20  2.000   1.500   1.200   1.200   1.120   1.120   1.120   1.121   1.122   1.120    1.120
+  0.30  2.000   1.500   1.600   1.500   1.480   1.480   1.470   1.477   1.471   1.470    1.470
+  0.44  2.000   2.000   1.800   1.800   1.760   1.740   1.730   1.725   1.725   1.725    1.725
+  0.50  2.000   2.000   1.800   1.800   1.760   1.760   1.750   1.752   1.753   1.750    1.750
+  0.56  2.000   2.000   1.800   1.800   1.760   1.740   1.730   1.725   1.725   1.725    1.725
+  0.80  2.000   1.500   1.200   1.200   1.120   1.120   1.120   1.121   1.122   1.120    1.120
+  0.90  1.000   1.000   0.800   0.700   0.640   0.640   0.630   0.631   0.631   0.630    0.630
+  0.97  1.000   0.500   0.400   0.300   0.240   0.220   0.210   0.208   0.207   0.204    0.204
+
+== B. rounding overhead (cents per contract) = fee/C minus unrounded; bounded by 1c/C ==
+  P     C=1     C=2     C=5     C=10    C=25    C=50    C=100   C=149   C=295   C=1000   (bound 1/C c: 1.000 0.500 0.200 0.100 0.040 0.020 0.010 0.007 0.003 0.001)
+  0.02  0.8628  0.3628  0.0628  0.0628  0.0228  0.0028  0.0028  0.0037  0.0018  0.0008  
+  0.05  0.6675  0.1675  0.0675  0.0675  0.0275  0.0075  0.0075  0.0031  0.0031  0.0005  
+  0.10  0.3700  0.3700  0.1700  0.0700  0.0100  0.0100  -0.0000 0.0009  0.0005  -0.0000 
+  0.20  0.8800  0.3800  0.0800  0.0800  0.0000  0.0000  0.0000  0.0008  0.0020  -0.0000 
+  0.30  0.5300  0.0300  0.1300  0.0300  0.0100  0.0100  0.0000  0.0065  0.0012  0.0000  
+  0.44  0.2752  0.2752  0.0752  0.0752  0.0352  0.0152  0.0052  0.0000  0.0006  0.0002  
+  0.50  0.2500  0.2500  0.0500  0.0500  0.0100  0.0100  0.0000  0.0017  0.0025  0.0000  
+  0.56  0.2752  0.2752  0.0752  0.0752  0.0352  0.0152  0.0052  0.0000  0.0006  0.0002  
+  0.80  0.8800  0.3800  0.0800  0.0800  0.0000  0.0000  0.0000  0.0008  0.0020  0.0000  
+  0.90  0.3700  0.3700  0.1700  0.0700  0.0100  0.0100  0.0000  0.0009  0.0005  0.0000  
+  0.97  0.7963  0.2963  0.1963  0.0963  0.0363  0.0163  0.0063  0.0044  0.0031  0.0003  
+
+== C. is any lot size a lever? best lot per price among C = 25..1000 vs a plain 100-lot (kill test for claim F) ==
+  max over P of [fee/ct at C=100 minus min fee/ct over C in 25..1000] = 0.0092 c at P=0.16 (best C=625: 0.9408 c vs 0.9500 c at 100)
+  P=0.02: C=100 0.1400c ; best C=379 0.1372c ; gap 0.0028c
+  P=0.05: C=100 0.3400c ; best C=400 0.3325c ; gap 0.0075c
+  P=0.10: C=100 0.6300c ; best C=100 0.6300c ; gap 0.0000c
+  P=0.25: C=100 1.3200c ; best C=32 1.3125c ; gap 0.0075c
+  P=0.50: C=100 1.7500c ; best C=28 1.7500c ; gap 0.0000c
+  P=0.75: C=100 1.3200c ; best C=32 1.3125c ; gap 0.0075c
+  P=0.90: C=100 0.6300c ; best C=100 0.6300c ; gap 0.0000c
+  P=0.97: C=100 0.2100c ; best C=54 0.2037c ; gap 0.0063c
+  claim F KILLED (gap 0.0092c vs 0.10c bar)
+
+== D. splitting a 100-lot into clips (fees are per fill, ceil per fill => splitting never helps) ==
+  P=0.05: 1x100 $0.34 | 4x25 $0.36 | 10x10 $0.40 | 20x5 $0.40 | 100x1 $1.00
+  P=0.20: 1x100 $1.12 | 4x25 $1.12 | 10x10 $1.20 | 20x5 $1.20 | 100x1 $2.00
+  P=0.50: 1x100 $1.75 | 4x25 $1.76 | 10x10 $1.80 | 20x5 $1.80 | 100x1 $2.00
+  P=0.80: 1x100 $1.12 | 4x25 $1.12 | 10x10 $1.20 | 20x5 $1.20 | 100x1 $2.00
+
+== E. fee per unit of centre-shift exposure (what a pass-through VIEW buys): rung at standardised distance z from the ladder centre ==
+   P = Phi(-z) (YES probability), density per unit of centre shift = phi(z)/sd ; cost columns in cents of probability; cost/phi = cents of cost per (unit of delta x sd)
+   z     P       fee(c, C=100)  phi(z)  fee/phi  (fee+0.5c)/phi  (fee+1.0c)/phi   (fee/phi relative to z=0)
+  0.00  0.5000   1.750         0.3989   4.387   5.640           6.893            1.00
+  0.25  0.4013   1.690         0.3867   4.371   5.664           6.957            1.00
+  0.50  0.3085   1.500         0.3521   4.261   5.681           7.101            0.97
+  0.75  0.2266   1.230         0.3011   4.085   5.745           7.405            0.93
+  1.00  0.1587   0.940         0.2420   3.885   5.951           8.017            0.89
+  1.25  0.1056   0.670         0.1826   3.668   6.406           9.143            0.84
+  1.50  0.0668   0.440         0.1295   3.397   7.258           11.118            0.77
+  1.75  0.0401   0.270         0.0863   3.129   8.925           14.720            0.71
+  2.00  0.0228   0.160         0.0540   2.963   12.224           21.485            0.68
+  2.50  0.0062   0.050         0.0175   2.853   31.378           59.903            0.65
+  3.00  0.0013   0.010         0.0044   2.256   115.076           227.896            0.51
+  argmin_z of (fee + 0.5c half-spread)/phi: z = 0.00 (5.640) ; with 1.0c half-spread: z = 0.00 (6.893)
+  break-even centre shift b* (cents) at the body (z=0) for ladder sd s: b* = (fee+half spread)/100 * s / phi(0)
+   D at 2-6h to close, sd 0.4c    wall 2.25c (1.75c fee + 0.5c half-spread)  b* = 0.023c
+   W 5 days out, sd 1.6c          wall 2.25c (1.75c fee + 0.5c half-spread)  b* = 0.090c
+   W/M body, sd 3.0c              wall 2.25c (1.75c fee + 0.5c half-spread)  b* = 0.169c
+
+== F. P4 ledger fills (data/fills/*.jsonl, pod P4): recomputed fee vs ledger fee ==
+  P4-06 buy  KXAAAGASW-26DEC28-3.3400:N                   qty 295 px 0.20 ledger fee $3.31 engine $3.31 unrounded $3.3040  MATCH
+  P4-06 buy  KXAAAGASW-26DEC28-3.3600:N                   qty 149 px 0.40 ledger fee $2.51 engine $2.51 unrounded $2.5032  MATCH
+  P4-06 sell KXAAAGASW-26DEC28-3.3400:N                   qty 295 px 0.44 ledger fee $5.09 engine $5.09 unrounded $5.0882  MATCH
+  P4-06 sell KXAAAGASW-26DEC28-3.3600:N                   qty 149 px 0.79 ledger fee $1.74 engine $1.74 unrounded $1.7303  MATCH
+  P4-06 buy  KXAAAGASW-26DEC28-3.3600:Y                   qty  14 px 0.19 ledger fee $0.16 engine $0.16 unrounded $0.1508  MATCH
+  P4-06 buy  KXAAAGASW-26DEC28-3.3400:Y                   qty 118 px 0.56 ledger fee $2.04 engine $2.04 unrounded $2.0353  MATCH
+  P4-05 buy  KXDIESELW-26DEC28-T4.92:Y                    qty  13 px 0.44 ledger fee $0.23 engine $0.23 unrounded $0.2242  MATCH
+  7 fills: ledger fees $15.08, unrounded $15.0360, rounding excess $0.0440 = 0.29% of fees
+
+== G. the two closed P4-06 round trips (entry/exit fills above): fee share of the gross move ==
+  3.34 N, 295 ct   gross $70.80  entry fee $3.31 (1.12c/ct)  exit fee $5.09 (1.73c/ct)  fees = 11.9% of gross
+  3.36 N, 149 ct   gross $58.11  entry fee $2.51 (1.68c/ct)  exit fee $1.74 (1.17c/ct)  fees = 7.3% of gross
+  both: gross $128.91, entry fees $5.82, exit fees $6.83 (5.3% of gross); holding to settlement would have saved the exit fee ONLY if the rung settled the way the bot first held it
+  the thesis-flip re-entry (118 YES @0.56 and 14 YES @0.19) paid a further $2.04 + $0.16
+
+== H. fee-aware exit rule (claim G): sell a long token at bid b (pays fee f(b)) only if fair < b - f(b)/C ; else hold (no exit fee at settlement) ==
+  bid    fee/ct at C=100 (c)   exit if fair <   i.e. hysteresis band (c)
+  0.05   0.340                 0.0466           0.340
+  0.10   0.630                 0.0937           0.630
+  0.20   1.120                 0.1888           1.120
+  0.30   1.470                 0.2853           1.470
+  0.44   1.730                 0.4227           1.730
+  0.50   1.750                 0.4825           1.750
+  0.60   1.680                 0.5832           1.680
+  0.79   1.170                 0.7783           1.170
+  0.90   0.630                 0.8937           0.630
+  0.95   0.340                 0.9466           0.340
+
+== I. the paper per-cent ceil vs Kalshi's own rule (docs.kalshi.com fee_rounding, opened by MAKER-808): the real exchange rounds to 1e-6 and rebates the accumulated excess in cent steps, so the paper ceil can only OVERCHARGE small clips. Not an edge: it is the engine's accounting.

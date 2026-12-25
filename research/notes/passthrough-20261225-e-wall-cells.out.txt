@@ -1,0 +1,61 @@
+two-sided body rung-frames (mid 0.25-0.75, size>=25 on the lifted side): 697, events 13
+pooled body one-way wall: mean 3.349c, median 2.600c (fee mean 1.571c + half-spread mean 1.778c)
+
+== A. tenor x hours to close ==
+  cell                    frames  events  mean wall  median  half-spread  vs pooled  p10
+  D 0-3h                      7       4   5.974c    7.440c   4.500c      +2.626c    2.060c
+  D 12-24h                   59       9   6.654c    5.360c   5.119c      +3.306c    2.220c
+  D 3-6h                     17       4   3.355c    3.220c   1.706c      +0.007c    2.100c
+  D 6-12h                    45       8   4.988c    3.760c   3.422c      +1.639c    2.260c
+  W 0-24h                    18       2   3.474c    3.320c   1.972c      +0.126c    2.020c
+  W 24-72h                   13       2   2.722c    2.820c   1.346c      -0.627c    2.360c
+  W 72-120h                 201       2   2.739c    2.560c   1.134c      -0.610c    1.980c
+  W >120h                   337       2   2.877c    2.260c   1.310c      -0.471c    1.900c
+
+== B. series x UTC hour block (4 h) ==
+  cell                    frames  events  mean wall  median  half-spread  vs pooled  p10
+  KXAAAGASD 00-04Z            7       2   2.503c    2.180c   0.857c      -0.846c    2.060c
+  KXAAAGASD 12-16Z           21       4   4.548c    3.220c   2.929c      +1.199c    2.220c
+  KXAAAGASD 16-20Z           20       4   3.683c    2.380c   2.125c      +0.334c    1.980c
+  KXAAAGASD 20-24Z           14       2   3.974c    3.620c   2.357c      +0.626c    2.180c
+  KXAAAGASW 00-04Z           43       2   2.497c    2.360c   0.895c      -0.851c    1.980c
+  KXAAAGASW 04-08Z           51       2   2.529c    2.260c   0.980c      -0.820c    1.900c
+  KXAAAGASW 08-12Z           52       2   2.813c    2.680c   1.240c      -0.536c    2.020c
+  KXAAAGASW 12-16Z           34       1   2.724c    2.180c   1.118c      -0.625c    2.020c
+  KXAAAGASW 16-20Z           65       1   2.384c    2.180c   0.792c      -0.964c    1.900c
+  KXAAAGASW 20-24Z           60       2   2.385c    2.220c   0.817c      -0.963c    1.940c
+  KXDIESELD 00-04Z            8       2   5.288c    5.520c   3.813c      +1.939c    1.860c
+  KXDIESELD 04-08Z            2       1   8.390c    8.390c   6.750c      +5.041c    8.260c
+  KXDIESELD 12-16Z           28       5   9.277c    10.900c   7.821c      +5.929c    3.220c
+  KXDIESELD 16-20Z           16       5   5.898c    3.680c   4.375c      +2.549c    3.280c
+  KXDIESELD 20-24Z           12       3   5.032c    3.510c   3.375c      +1.683c    2.600c
+  KXDIESELW 00-04Z           48       2   2.683c    2.620c   1.146c      -0.666c    1.820c
+  KXDIESELW 04-08Z           44       2   2.739c    2.660c   1.159c      -0.609c    1.980c
+  KXDIESELW 08-12Z           36       2   2.599c    2.600c   1.014c      -0.749c    2.060c
+  KXDIESELW 12-16Z           45       1   5.212c    3.060c   3.700c      +1.863c    1.980c
+  KXDIESELW 16-20Z           42       1   2.840c    3.040c   1.238c      -0.509c    2.140c
+  KXDIESELW 20-24Z           49       2   3.022c    2.860c   1.429c      -0.327c    1.900c
+
+claim W cells (>=8 events and >=0.35c below pooled): A none ; B none
+claim W KILLED: no time/tenor cell of the body has a wall 0.35c below the pooled body
+
+== C. wall in centre-shift units: median cost / (density per cent of centre shift) = break-even centre shift b* in CENTS, by |z| of the rung and hours to close ==
+   (b* is the centre error a model must have in the right direction, on average, to pay the wall; compare with the ladder sd column)
+  tenor hours      |z|      n   median wall  median b*   median ladder sd
+  D     12-24h   0.5-1.0     26  2.440c       0.043c     0.505c
+  D     12-24h   1.0-1.5     30  1.560c       0.050c     0.530c
+  D     12-24h   1.5+        22  1.190c       0.061c     0.487c
+  D     12-24h   |z|<0.5     19  2.960c       0.036c     0.503c
+  W     72-120h  0.5-1.0    156  1.860c       0.118c     1.867c
+  W     72-120h  1.0-1.5    131  1.140c       0.114c     1.793c
+  W     72-120h  1.5+       116  0.900c       0.179c     1.920c
+  W     72-120h  |z|<0.5    166  2.600c       0.132c     1.860c
+  W     >120h    0.5-1.0    235  1.780c       0.236c     4.223c
+  W     >120h    1.0-1.5    265  1.260c       0.262c     4.172c
+  W     >120h    1.5+       144  0.900c       0.365c     4.142c
+  W     >120h    |z|<0.5    287  2.260c       0.245c     3.889c
+
+   minimum over |z| buckets of median b*, by tenor x hours (the rung a model should use for a centre view):
+   D     12-24h   best bucket |z|<0.5  median b* 0.036c (n 19) ; all buckets: 0.5-1.0 0.043, 1.0-1.5 0.050, 1.5+ 0.061, |z|<0.5 0.036
+   W     72-120h  best bucket 1.0-1.5  median b* 0.114c (n 131) ; all buckets: 0.5-1.0 0.118, 1.0-1.5 0.114, 1.5+ 0.179, |z|<0.5 0.132
+   W     >120h    best bucket 0.5-1.0  median b* 0.236c (n 235) ; all buckets: 0.5-1.0 0.236, 1.0-1.5 0.262, 1.5+ 0.365, |z|<0.5 0.245
