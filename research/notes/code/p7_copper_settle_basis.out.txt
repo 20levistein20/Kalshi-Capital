@@ -1,6 +1,6 @@
 # p7_copper_settle_basis output (every number below is printed by this script)
 
-Inputs: 245 snapshot frames 12-19 23:36 to 12-25 04:30 UTC; perp tape 748 rows 12-24 04:48 to 12-25 04:46 UTC (cols [ts,bid,ask,last,ref], contract size 1.0 so units are USD/lb); bars 251 rows; hourly candles 504 rows, first 11-25 01:00 last 12-24 19:00 UTC (candle ts = END of the hour, so the row stamped 22:00 is 21:00-22:00 and its close is the price at 22:00:00).
+Inputs: 250 snapshot frames 12-19 23:36 to 12-25 07:02 UTC; perp tape 749 rows 12-24 07:18 to 12-25 07:18 UTC (cols [ts,bid,ask,last,ref], contract size 1.0 so units are USD/lb); bars 256 rows; hourly candles 504 rows, first 11-25 01:00 last 12-24 19:00 UTC (candle ts = END of the hour, so the row stamped 22:00 is 21:00-22:00 and its close is the price at 22:00:00). The frame/tape counts grow and the tape window rolls (~24 h) as the ledger is re-synced; the same inputs always give the same output.
 
 Bracket logic self-test (brute force over S on a 0.1c grid, strict 'above' and non-strict 'at least'): PASSED
 
@@ -8,13 +8,15 @@ Bracket logic self-test (brute force over S on a 0.1c grid, strict 'above' and n
 
 | event | close | strike type | strikes in frames | state |
 |---|---|---|---|---|
-| K:KXCOPPERD-26DEC2117 | 12-21 22:00Z | greater | 4.60-5.58 (13 strikes) | closed before last frame |
-| K:KXCOPPERD-26DEC2217 | 12-22 22:00Z | greater | 5.30-5.58 (15 strikes) | closed before last frame |
-| K:KXCOPPERD-26DEC2317 | 12-23 22:00Z | greater | 5.26-5.58 (16 strikes) | closed before last frame |
-| K:KXCOPPERW-26DEC2413 | 12-24 18:45Z | greater | 4.54-5.56 (11 strikes) | closed before last frame |
-| K:KXCOPPERD-26DEC2413 | 12-24 18:45Z | greater | 5.30-5.58 (14 strikes) | closed before last frame |
+| KXCOPPERD-26DEC2117 | 12-21 22:00Z | greater | 4.60-5.58 (13 strikes) | closed before last frame |
+| KXCOPPERD-26DEC2217 | 12-22 22:00Z | greater | 5.30-5.58 (15 strikes) | closed before last frame |
+| KXCOPPERD-26DEC2317 | 12-23 22:00Z | greater | 5.26-5.58 (16 strikes) | closed before last frame |
+| KXCOPPERD-26DEC2413 | 12-24 18:45Z | greater | 5.30-5.58 (14 strikes) | closed before last frame |
+| KXCOPPERW-26DEC2413 | 12-24 18:45Z | greater | 4.54-5.56 (11 strikes) | closed before last frame |
 
-## 1. Settled copper D/W rungs available
+Events not yet closed at the last frame: none. Nothing is scored for them.
+
+## 1. Settled copper D/W rungs available (ledger first; the inputs file only for rungs the ledger does not hold)
 
 | rung | result | source |
 |---|---|---|
@@ -60,90 +62,75 @@ Bracket logic self-test (brute force over S on a 0.1c grid, strict 'above' and n
 | KXCOPPERW-26DEC2413-T5.53 | NO | EXTERNAL connector get_market 2026-12-25T04:51:12Z |
 | KXCOPPERW-26DEC2413-T5.56 | NO | EXTERNAL connector get_market 2026-12-25T04:51:12Z |
 
-Ledger-only settled copper D/W events: 3 (KXCOPPERD-26DEC2117, KXCOPPERD-26DEC2217, KXCOPPERW-26DEC2413), with 11 settled rungs, ALL YES (no NO rung settled in the ledger). No KXCOPPERW has settled anywhere (first is 12-24 18:45Z); the connector 404s for KXCOPPERW-26DEC1713 and KXCOPPERD-26DEC1817.
+Ledger (data/meta/settled.json + episodes): 11 copper D/W rungs over 3 events (KXCOPPERD-26DEC2117, KXCOPPERD-26DEC2217, KXCOPPERW-26DEC2413); 0 of them settled NO and 11 YES. Rungs only in the inputs file: 30. Ledger/connector disagreements: 0. Connector 404 (rungs not obtainable): KXCOPPERW-26DEC1713-T5.48 (HTTP 404); KXCOPPERD-26DEC1817-T5.46 (HTTP 404).
 
 Cross-check (reading the P8 desk's connector dump, not relied on): 13 D21 rungs, monotone=True, agrees with my rungs and the ledger=True, highest YES 5.48, lowest NO 5.50 (same bracket as my two boundary rungs).
 
 ## 2. Strike bracket per settled event (cents/lb; strict 'above': YES <=> round(S,2) > K)
 
-| event | close | highest YES strike | lowest NO strike | rounded settle R | UNROUNDED settle S (rounding-aware) | width c | naive bracket (K, K'] (not used) | result source |
-|---|---|---|---|---|---|---|---|---|
-| KXCOPPERD-26DEC1617 | 12-16 22:00Z | 5.32 | 5.34 | R in {5.33, 5.34} | [5.325, 5.345) | 2.0 | (5.32, 5.34] | EXTERNAL only |
-| KXCOPPERD-26DEC1717 | 12-17 22:00Z | 5.48 | 5.50 | R in {5.49, 5.50} | [5.485, 5.505) | 2.0 | (5.48, 5.50] | EXTERNAL only |
-| KXCOPPERD-26DEC2117 | 12-21 22:00Z | 5.48 | 5.50 | R in {5.49, 5.50} | [5.485, 5.505) | 2.0 | (5.48, 5.50] | ledger (4 YES rungs) + EXTERNAL boundary NO |
-| KXCOPPERD-26DEC2217 | 12-22 22:00Z | 5.46 | 5.48 | R in {5.47, 5.48} | [5.465, 5.485) | 2.0 | (5.46, 5.48] | ledger (4 YES rungs) + EXTERNAL boundary NO |
-| KXCOPPERD-26DEC2317 | 12-23 22:00Z | 5.50 | 5.52 | R in {5.51, 5.52} | [5.505, 5.525) | 2.0 | (5.50, 5.52] | EXTERNAL only |
-| KXCOPPERW-26DEC2413 | 12-24 18:45Z | 5.50 | 5.53 | R in {5.51, 5.52, 5.53} | [5.505, 5.535) | 3.0 | (5.50, 5.53] | ledger (4 YES rungs) + EXTERNAL boundary NO |
-| KXCOPPERD-26DEC2413 | 12-24 18:45Z | 5.50 | 5.52 | R in {5.51, 5.52} | [5.505, 5.525) | 2.0 | (5.50, 5.52] | EXTERNAL only |
+| event | close | highest YES strike | lowest NO strike | rounded settle R | UNROUNDED settle S (rounding-aware) | width c | boundary rungs from (YES / NO) |
+|---|---|---|---|---|---|---|---|
+| KXCOPPERD-26DEC1617 | 12-16 22:00Z | 5.32 | 5.34 | R in {5.33, 5.34} | [5.325, 5.345) | 2.0 | EXTERNAL / EXTERNAL |
+| KXCOPPERD-26DEC1717 | 12-17 22:00Z | 5.48 | 5.50 | R in {5.49, 5.50} | [5.485, 5.505) | 2.0 | EXTERNAL / EXTERNAL |
+| KXCOPPERD-26DEC2117 | 12-21 22:00Z | 5.48 | 5.50 | R in {5.49, 5.50} | [5.485, 5.505) | 2.0 | ledger / EXTERNAL |
+| KXCOPPERD-26DEC2217 | 12-22 22:00Z | 5.46 | 5.48 | R in {5.47, 5.48} | [5.465, 5.485) | 2.0 | ledger / EXTERNAL |
+| KXCOPPERD-26DEC2317 | 12-23 22:00Z | 5.50 | 5.52 | R in {5.51, 5.52} | [5.505, 5.525) | 2.0 | EXTERNAL / EXTERNAL |
+| KXCOPPERD-26DEC2413 | 12-24 18:45Z | 5.50 | 5.52 | R in {5.51, 5.52} | [5.505, 5.525) | 2.0 | EXTERNAL / EXTERNAL |
+| KXCOPPERW-26DEC2413 | 12-24 18:45Z | 5.50 | 5.53 | R in {5.51, 5.52, 5.53} | [5.505, 5.535) | 3.0 | EXTERNAL / EXTERNAL |
 
-## 3. Perp reference at the settlement minute
+### 2b. Merged by close instant: events that share a close are ONE observation (their rungs are all comparisons against the same single Pyth print)
 
-Sources. TAPE = KXCOPPERPERP rows of data/meta/perp_tape.json (2-min cadence; `ts` is the engine's fetch time, so the quote is as of that moment +- a few seconds; col `ref` is the index reference the strategy prices from). BAR = 30-min bar stamped with its slot START but holding the LAST tick of the slot. FRAME = 30-min snapshot `perps.P:KXCOPPERPERP.ref`. CANDLE = Kalshi hourly perp candle labelled T (close = perp TRADE price at T, not the index). Pyth settles on the 1-minute candle closing at T (= the price at T:00.000), so the right ref is the last tape row with ts <= T, bracketed by the rows either side.
+| close | events pooled | rungs | highest YES strike (rung) | lowest NO strike (rung) | UNROUNDED settle S | width c |
+|---|---|---|---|---|---|---|
+| 12-16 22:00Z | KXCOPPERD-26DEC1617 | 2 | 5.32 (KXCOPPERD-26DEC1617-T5.32) | 5.34 (KXCOPPERD-26DEC1617-T5.34) | [5.325, 5.345) | 2.0 |
+| 12-17 22:00Z | KXCOPPERD-26DEC1717 | 2 | 5.48 (KXCOPPERD-26DEC1717-T5.48) | 5.50 (KXCOPPERD-26DEC1717-T5.50) | [5.485, 5.505) | 2.0 |
+| 12-21 22:00Z | KXCOPPERD-26DEC2117 | 5 | 5.48 (KXCOPPERD-26DEC2117-T5.48) | 5.50 (KXCOPPERD-26DEC2117-T5.50) | [5.485, 5.505) | 2.0 |
+| 12-22 22:00Z | KXCOPPERD-26DEC2217 | 5 | 5.46 (KXCOPPERD-26DEC2217-T5.46) | 5.48 (KXCOPPERD-26DEC2217-T5.48) | [5.465, 5.485) | 2.0 |
+| 12-23 22:00Z | KXCOPPERD-26DEC2317 | 2 | 5.50 (KXCOPPERD-26DEC2317-T5.50) | 5.52 (KXCOPPERD-26DEC2317-T5.52) | [5.505, 5.525) | 2.0 |
+| 12-24 18:45Z | KXCOPPERD-26DEC2413 + KXCOPPERW-26DEC2413 | 25 | 5.50 (KXCOPPERD-26DEC2413-T5.50, KXCOPPERW-26DEC2413-T5.50) | 5.52 (KXCOPPERD-26DEC2413-T5.52) | [5.505, 5.525) | 2.0 |
 
-### KXCOPPERD-26DEC1617, close 12-16 22:00:00 UTC
+7 events, 6 DISTINCT closes with a settled bracket (the n_eff of each statistic is the number of those closes that also have the level it uses: section 5). Closes with more than one event: 12-24 18:45Z (KXCOPPERD-26DEC2413 + KXCOPPERW-26DEC2413).
+Assumption: a daily and a weekly with the same close time settle on the SAME Pyth 1-minute print (copied from the market rules: same source, same minute, same rounding). Nothing in the ledger can verify that; if it were false the pair would be two noisy readings of two prints, not one.
 
-Candle labelled 22:00: open 5.3325 high 5.3410 low 5.3292 close 5.3378 (the hour 21:00-22:00).
+Rungs NEEDED (the highest-YES and lowest-NO rung of each distinct close, the only two that set a bracket): 12 (6 closes x 2); found in data/meta/settled.json: 2 (KXCOPPERD-26DEC2117-T5.48, KXCOPPERD-26DEC2217-T5.46); taken from the inputs file (connector get_market): 10. Of ALL 41 rungs used in the pooled brackets, 11 are in the ledger and 30 are EXTERNAL. (data/meta/settled.json in this checkout holds 78 entries in all, 11 of them copper D/W rungs; every boundary rung not in it was taken from the inputs file.)
 
-No tape, bar or snapshot data exist at this close (tape starts 12-24 04:48, bars 12-19 23:30, frames 12-19 23:36): ONLY the hourly candle close is available, which is the perp trade price, not the index ref.
+## 3. Perp reference at the settlement minute (one per distinct close)
 
+Sources. TAPE = KXCOPPERPERP rows of data/meta/perp_tape.json (2-min cadence; `ts` is the engine's fetch time, so the quote is as of that moment +- a few seconds; col `ref` is the index reference the strategy prices from). FRAME = 30-min snapshot `perps.P:KXCOPPERPERP.ref`. CANDLE = Kalshi hourly perp candle labelled T (close = perp TRADE price at T, not the index). Pyth settles on the 1-minute candle closing at T (= the price at T:00.000), so the right ref is the last tape row with ts <= T, bracketed by the rows either side. When the rows have aged out of the rolling window the FROZEN ref in p7_copper_settle_refs.json is used; every event at a shared close must carry the same frozen ref.
 
-### KXCOPPERD-26DEC1717, close 12-17 22:00:00 UTC
+### close 12-16 22:00:00 UTC: KXCOPPERD-26DEC1617
 
-Candle labelled 22:00: open 5.4969 high 5.4969 low 5.4814 close 5.4875 (the hour 21:00-22:00).
+Candle labelled 22:00: open 5.3325 high 5.3410 low 5.3292 close 5.3378 (the hour ending at the close).
 
-No tape, bar or snapshot data exist at this close (tape starts 12-24 04:48, bars 12-19 23:30, frames 12-19 23:36): ONLY the hourly candle close is available, which is the perp trade price, not the index ref.
-
-
-### KXCOPPERD-26DEC2117, close 12-21 22:00:00 UTC
-
-Candle labelled 22:00: open 5.4929 high 5.5022 low 5.4908 close 5.5002 (the hour 21:00-22:00).
-
-No tape, bar or snapshot data exist at this close (tape starts 12-24 04:48, bars 12-19 23:30, frames 12-19 23:36): ONLY the hourly candle close is available, which is the perp trade price, not the index ref.
-
-The tape rows for this close have aged out of the rolling window. FROZEN ref from research/notes/code/p7_copper_settle_refs.json (copied from the committed output, tape row 2026-12-21T22:00:00Z): ref 5.4986, range 5.4975 to 5.5005.
-
-
-### KXCOPPERD-26DEC2217, close 12-22 22:00:00 UTC
-
-Candle labelled 22:00: open 5.4792 high 5.4823 low 5.4767 close 5.4818 (the hour 21:00-22:00).
-
-No tape, bar or snapshot data exist at this close (tape starts 12-24 04:48, bars 12-19 23:30, frames 12-19 23:36): ONLY the hourly candle close is available, which is the perp trade price, not the index ref.
-
-The tape rows for this close have aged out of the rolling window. FROZEN ref from research/notes/code/p7_copper_settle_refs.json (copied from the committed output, tape row 2026-12-22T21:58:58Z): ref 5.4807, range 5.4802 to 5.4811.
+No tape row at this close (tape starts 12-24 07:18) and no frozen ref: ONLY the hourly candle close is available (if any); it is the perp trade price, not the index ref.
 
 
-### KXCOPPERD-26DEC2317, close 12-23 22:00:00 UTC
+### close 12-17 22:00:00 UTC: KXCOPPERD-26DEC1717
 
-Candle labelled 22:00: open 5.4909 high 5.5111 low 5.4909 close 5.5108 (the hour 21:00-22:00).
+Candle labelled 22:00: open 5.4969 high 5.4969 low 5.4814 close 5.4875 (the hour ending at the close).
 
-No tape, bar or snapshot data exist at this close (tape starts 12-24 04:48, bars 12-19 23:30, frames 12-19 23:36): ONLY the hourly candle close is available, which is the perp trade price, not the index ref.
-
-The tape rows for this close have aged out of the rolling window. FROZEN ref from research/notes/code/p7_copper_settle_refs.json (copied from the committed output, tape row 2026-12-23T21:58:20Z): ref 5.5065, range 5.5065 to 5.5094.
+No tape row at this close (tape starts 12-24 07:18) and no frozen ref: ONLY the hourly candle close is available (if any); it is the perp trade price, not the index ref.
 
 
-### KXCOPPERW-26DEC2413, close 12-24 18:45:00 UTC
+### close 12-21 22:00:00 UTC: KXCOPPERD-26DEC2117
 
-No hourly candle labelled at the close.
+Candle labelled 22:00: open 5.4929 high 5.5022 low 5.4908 close 5.5002 (the hour ending at the close).
 
-Tape rows within -10/+10 min of the close (ts, bid, ask, last, ref):
+The tape rows for this close have aged out of the rolling window. FROZEN ref from research/notes/code/p7_copper_settle_refs.json (events KXCOPPERD-26DEC2117): row 2026-12-21T22:00:00Z, ref 5.4986, range 5.4975 to 5.5005.
 
-| ts UTC | age vs close s | bid | ask | last | ref |
-|---|---|---|---|---|---|
-| 18:36:29 | -511 | 5.5125 | 5.5139 | 5.5125 | 5.512 |
-| 18:38:29 | -391 | 5.5128 | 5.5142 | 5.5125 | 5.512 |
-| 18:40:29 | -271 | 5.5109 | 5.5114 | 5.5124 | 5.5095 |
-| 18:42:29 | -151 | 5.511 | 5.5119 | 5.5109 | 5.5095 |
-| 18:44:29 | -31 | 5.511 | 5.5137 | 5.5108 | 5.5105 |
-| 18:46:29 | 89 | 5.48 | 5.5337 | 5.5137 | 5.5125 |
-| 18:48:29 | 209 | 5.48 | 5.5337 | 5.5137 | 5.5125 |
-| 18:50:22 | 322 | 5.48 | 5.5337 | 5.5137 | 5.5125 |
-| 18:52:22 | 442 | 5.48 | 5.5337 | 5.5137 | 5.5125 |
-| 18:54:23 | 563 | 5.48 | 5.5337 | 5.5137 | 5.5125 |
+### close 12-22 22:00:00 UTC: KXCOPPERD-26DEC2217
 
-Chosen ref = last tape row with ts <= close: ts 18:44:29 (31 s before the close), ref 5.5105; next row 18:46:29 ref 5.5125. Range of ref over close-8min..close+2min: 5.5095 to 5.5125.
-Frame before: 18:17:57 ref 5.5125; frame after: 18:48:29 ref 5.5125. Note the ref reads 5.5105 at every tape row from the close to 22:06 and in the 22:17 and 22:49 frames: it is flat after the 18:45Z CME halt, so the ref at the close is not a moving target after the instant.
+Candle labelled 22:00: open 5.4792 high 5.4823 low 5.4767 close 5.4818 (the hour ending at the close).
 
-### KXCOPPERD-26DEC2413, close 12-24 18:45:00 UTC
+The tape rows for this close have aged out of the rolling window. FROZEN ref from research/notes/code/p7_copper_settle_refs.json (events KXCOPPERD-26DEC2217): row 2026-12-22T21:58:58Z, ref 5.4807, range 5.4802 to 5.4811.
+
+### close 12-23 22:00:00 UTC: KXCOPPERD-26DEC2317
+
+Candle labelled 22:00: open 5.4909 high 5.5111 low 5.4909 close 5.5108 (the hour ending at the close).
+
+The tape rows for this close have aged out of the rolling window. FROZEN ref from research/notes/code/p7_copper_settle_refs.json (events KXCOPPERD-26DEC2317): row 2026-12-23T21:58:20Z, ref 5.5065, range 5.5065 to 5.5094.
+
+### close 12-24 18:45:00 UTC: KXCOPPERD-26DEC2413 + KXCOPPERW-26DEC2413
 
 No hourly candle labelled at the close.
 
@@ -162,16 +149,18 @@ Tape rows within -10/+10 min of the close (ts, bid, ask, last, ref):
 | 18:52:22 | 442 | 5.48 | 5.5337 | 5.5137 | 5.5125 |
 | 18:54:23 | 563 | 5.48 | 5.5337 | 5.5137 | 5.5125 |
 
-Chosen ref = last tape row with ts <= close: ts 18:44:29 (31 s before the close), ref 5.5105; next row 18:46:29 ref 5.5125. Range of ref over close-8min..close+2min: 5.5095 to 5.5125.
-Frame before: 18:17:57 ref 5.5125; frame after: 18:48:29 ref 5.5125. Note the ref reads 5.5105 at every tape row from the close to 22:06 and in the 22:17 and 22:49 frames: it is flat after the 18:45Z CME halt, so the ref at the close is not a moving target after the instant.
+Chosen ref = last tape row with ts <= close: ts 18:44:29 (31 s before the close), ref 5.5105; next row 18:46:29 (89 s after) ref 5.5125. Range of ref over close-8min..close+2min: 5.5095 to 5.5125. The level at the exact close instant is therefore only known to within the neighbouring rows (5.5105 / 5.5125).
+Distinct tape ref values in the 60 min after the close: 5.5125 (a value that differs from the pre-close ref means the ref kept moving or re-struck after the instant).
+Frame before: 18:17:57 ref 5.5125; frame after: 18:48:29 ref 5.5125.
 
-### 3b. Candle close minus tape ref at every whole hour where both exist (the size of the 'which perp number' noise)
+Cross-check against the frozen refs file (KXCOPPERD-26DEC2413, KXCOPPERW-26DEC2413): frozen ref 5.5105 (row 2026-12-24T18:44:29Z), range 5.5095-5.5125; live ref 5.5105 (row 2026-12-24T18:44:29Z): IDENTICAL.
+
+Refs file holds a frozen entry for every event at this close (KXCOPPERD-26DEC2413, KXCOPPERW-26DEC2413) and they are identical.
+
+### 3b. Candle close minus tape ref at every whole hour where both exist in the live tape (the size of the 'which perp number' noise)
 
 | hour (candle label) | candle close - last tape ref (c/lb) |
 |---|---|
-| 12-24 05:00 | +0.21 |
-| 12-24 06:00 | +0.14 |
-| 12-24 07:00 | +0.14 |
 | 12-24 08:00 | +0.03 |
 | 12-24 11:00 | -0.09 |
 | 12-24 12:00 | -0.20 |
@@ -183,85 +172,116 @@ Frame before: 18:17:57 ref 5.5125; frame after: 18:48:29 ref 5.5125. Note the re
 | 12-24 18:00 | -0.11 |
 | 12-24 19:00 | +0.12 |
 
-n = 13 hours (all one trading day; autocorrelated): mean +0.01 c, rms 0.13 c, max |.| 0.21 c. This RMS (0.13 c) is the perp-vs-perp noise scale `e` used below; it is measured on 7 points and is a crude, assumed stand-in for the (unmeasurable here) gap between the perp ref and the Pyth 1-minute close.
+n = 10 hours (one trading day; autocorrelated; mostly quiet hours): mean -0.04 c, rms 0.11 c, max |.| 0.20 c. This is a perp-vs-perp scale only. It is NOT the gap between the perp ref and the Pyth 1-minute close, which is what the likelihood needs and which nothing here can measure.
 
-## 4. Implied basis interval = (unrounded settle S) - (perp level at the close), cents/lb and basis points of the level
+### 3c. The same candle-minus-tape gap at the SETTLEMENT closes themselves (candle close vs the ref used)
 
-Interval = [S_lo - L, S_hi - L), S in [S_lo, S_hi) from section 2. Two columns of levels: the tape ref (index-type) and the hourly candle close (trade price). 'naive' uses (K, K'] without the half-cent rounding offset and is shown only to show what ignoring the rounding rule would give.
+| close | candle close | tape ref used (row) | gap c |
+|---|---|---|---|
+| 12-21 22:00Z | 5.5002 | 5.4986 (row 2026-12-21T22:00:00Z) | +0.16 |
+| 12-22 22:00Z | 5.4818 | 5.4807 (row 2026-12-22T21:58:58Z) | +0.11 |
+| 12-23 22:00Z | 5.5108 | 5.5065 (row 2026-12-23T21:58:20Z) | +0.43 |
 
-| event | level used | level | basis interval c/lb (rounding-aware) | midpoint c | as fraction of price | naive interval (not used) |
-|---|---|---|---|---|---|---|
-| KXCOPPERD-26DEC1617 | tape ref | n/a | n/a | n/a | n/a | n/a |
-| KXCOPPERD-26DEC1617 | candle close | 5.3378 | [-1.28, +0.72) | -0.28 | [-24.0, +13.5) bp | (-1.78, +0.22] |
-| KXCOPPERD-26DEC1717 | tape ref | n/a | n/a | n/a | n/a | n/a |
-| KXCOPPERD-26DEC1717 | candle close | 5.4875 | [-0.25, +1.75) | 0.75 | [-4.6, +31.9) bp | (-0.75, +1.25] |
-| KXCOPPERD-26DEC2117 | tape ref | 5.4986 | [-1.36, +0.64) | -0.36 | [-24.7, +11.6) bp | (-1.86, +0.14] |
-| KXCOPPERD-26DEC2117 | candle close | 5.5002 | [-1.52, +0.48) | -0.52 | [-27.6, +8.7) bp | (-2.02, -0.02] |
-| KXCOPPERD-26DEC2217 | tape ref | 5.4807 | [-1.57, +0.43) | -0.57 | [-28.6, +7.8) bp | (-2.07, -0.07] |
-| KXCOPPERD-26DEC2217 | candle close | 5.4818 | [-1.68, +0.32) | -0.68 | [-30.6, +5.8) bp | (-2.18, -0.18] |
-| KXCOPPERD-26DEC2317 | tape ref | 5.5065 | [-0.15, +1.85) | 0.85 | [-2.7, +33.6) bp | (-0.65, +1.35] |
-| KXCOPPERD-26DEC2317 | candle close | 5.5108 | [-0.58, +1.42) | 0.42 | [-10.5, +25.8) bp | (-1.08, +0.92] |
-| KXCOPPERW-26DEC2413 | tape ref | 5.5105 | [-0.55, +2.45) | 0.95 | [-10.0, +44.5) bp | (-1.05, +1.95] |
-| KXCOPPERW-26DEC2413 | candle close | n/a | n/a | n/a | n/a | n/a |
-| KXCOPPERD-26DEC2413 | tape ref | 5.5105 | [-0.55, +1.45) | 0.45 | [-10.0, +26.3) bp | (-1.05, +0.95] |
-| KXCOPPERD-26DEC2413 | candle close | n/a | n/a | n/a | n/a | n/a |
+n = 3 closes: rms gap 0.27 c, max |.| 0.43 c. These gaps include the 0-2 minute age of the tape row, so they can be larger than the whole-hour gaps of 3b; they are the closest observable proxy for the noise the likelihood assumes, compare the 3b rms 0.11 c. The assumed sd grid is 0.13, 0.20, 0.32 c; the sd is a stated ASSUMPTION, not an estimate.
+
+## 4. Implied basis interval per DISTINCT close = (unrounded settle S) - (perp level at the close), cents/lb and basis points of the level
+
+Interval = [S_lo - L, S_hi - L), S in [S_lo, S_hi) from section 2b. Two columns of levels: the tape ref (index-type) and the hourly candle close (trade price). Candle rows exist only for closes on the hour (the 18:45Z close has none).
+
+| close | level used | level | basis interval c/lb (rounding-aware) | midpoint c | as fraction of price |
+|---|---|---|---|---|---|
+| 12-16 22:00Z | tape ref | n/a | n/a | n/a | n/a |
+| 12-16 22:00Z | candle close | 5.3378 | [-1.28, +0.72) | -0.28 | [-24.0, +13.5) bp |
+| 12-17 22:00Z | tape ref | n/a | n/a | n/a | n/a |
+| 12-17 22:00Z | candle close | 5.4875 | [-0.25, +1.75) | 0.75 | [-4.6, +31.9) bp |
+| 12-21 22:00Z | tape ref | 5.4986 | [-1.36, +0.64) | -0.36 | [-24.7, +11.6) bp |
+| 12-21 22:00Z | candle close | 5.5002 | [-1.52, +0.48) | -0.52 | [-27.6, +8.7) bp |
+| 12-22 22:00Z | tape ref | 5.4807 | [-1.57, +0.43) | -0.57 | [-28.6, +7.8) bp |
+| 12-22 22:00Z | candle close | 5.4818 | [-1.68, +0.32) | -0.68 | [-30.6, +5.8) bp |
+| 12-23 22:00Z | tape ref | 5.5065 | [-0.15, +1.85) | 0.85 | [-2.7, +33.6) bp |
+| 12-23 22:00Z | candle close | 5.5108 | [-0.58, +1.42) | 0.42 | [-10.5, +25.8) bp |
+| 12-24 18:45Z | tape ref | 5.5105 | [-0.55, +1.45) | 0.45 | [-10.0, +26.3) bp |
+| 12-24 18:45Z | candle close | n/a | n/a | n/a | n/a |
 
 ## 5. Summary
 
-- Settled copper D/W events with a two-sided bracket: 7 (KXCOPPERD-26DEC1617, KXCOPPERD-26DEC1717, KXCOPPERD-26DEC2117, KXCOPPERD-26DEC2217, KXCOPPERD-26DEC2317, KXCOPPERW-26DEC2413, KXCOPPERD-26DEC2413). Of these in the LEDGER alone: 3 (KXCOPPERD-26DEC2117, KXCOPPERD-26DEC2217, KXCOPPERW-26DEC2413), which is one-sided in the ledger (4 YES rungs, no NO rung settled there) and two-sided only with the EXTERNAL connector NO rung T5.50.
-- Distinct settlement closes (events at the same close are ONE observation): 6. There is no D/W pair on the same close here; n_eff = 6.
-- Informative events: bracket width < 2.0 c: 0 of 7. Width <= 2.0 c (the daily grid step; nothing can be narrower than one step): 6 of 7. Weekly grid step is 3 c, none settled yet.
-- Events with an INDEX-type ref at the close (tape): 5 (KXCOPPERD-26DEC2117, KXCOPPERD-26DEC2217, KXCOPPERD-26DEC2317, KXCOPPERW-26DEC2413, KXCOPPERD-26DEC2413). Events with only the hourly candle close: 2.
-- Level = tape ref, n = 5 events: interval midpoints -0.36, -0.57, +0.85, +0.95, +0.45; mean midpoint +0.26 c; each interval is 2.0 c wide; union range [-1.57, +2.45) c; INTERSECTION (the set of constant basis values consistent with every event) = [-0.15, +0.43) c.
-- Level = candle close, n = 5 events: interval midpoints -0.28, +0.75, -0.52, -0.68, +0.42; mean midpoint -0.06 c; each interval is 2.0 c wide; union range [-1.68, +1.75) c; INTERSECTION (the set of constant basis values consistent with every event) = [-0.25, +0.32) c.
+- Events: 7. Distinct closes with a settled bracket (upper bound on n_eff; n_eff per level is below): 6 (12-16 22:00Z, 12-17 22:00Z, 12-21 22:00Z, 12-22 22:00Z, 12-23 22:00Z, 12-24 18:45Z).
+- Bracket width per close (c): 2.0, 2.0, 2.0, 2.0, 2.0, 2.0. Nothing can be narrower than the 2 c daily rung step; pooled D+W brackets are the intersection of both ladders' brackets.
 
-### Hypothesis check: is each hypothesised constant basis inside each event's interval? (sharp bracket logic, no noise allowance)
+### 5.1 Level = tape ref: n_eff = 4 closes (12-21 22:00Z, 12-22 22:00Z, 12-23 22:00Z, 12-24 18:45Z)
 
-| event | level | H0 basis = 0 | H1 basis = -0.50 c (the ladder-fit centre offset read as a settlement basis) |
-|---|---|---|---|
-| KXCOPPERD-26DEC1617 | candle close | inside (margin to nearest edge +0.72 c) | inside (margin to nearest edge +0.78 c) |
-| KXCOPPERD-26DEC1717 | candle close | inside (margin to nearest edge +0.25 c) | OUTSIDE (margin to nearest edge -0.25 c) |
-| KXCOPPERD-26DEC2117 | tape ref | inside (margin to nearest edge +0.64 c) | inside (margin to nearest edge +0.86 c) |
-| KXCOPPERD-26DEC2117 | candle close | inside (margin to nearest edge +0.48 c) | inside (margin to nearest edge +0.98 c) |
-| KXCOPPERD-26DEC2217 | tape ref | inside (margin to nearest edge +0.43 c) | inside (margin to nearest edge +0.93 c) |
-| KXCOPPERD-26DEC2217 | candle close | inside (margin to nearest edge +0.32 c) | inside (margin to nearest edge +0.82 c) |
-| KXCOPPERD-26DEC2317 | tape ref | inside (margin to nearest edge +0.15 c) | OUTSIDE (margin to nearest edge -0.35 c) |
-| KXCOPPERD-26DEC2317 | candle close | inside (margin to nearest edge +0.58 c) | inside (margin to nearest edge +0.08 c) |
-| KXCOPPERW-26DEC2413 | tape ref | inside (margin to nearest edge +0.55 c) | inside (margin to nearest edge +0.05 c) |
-| KXCOPPERD-26DEC2413 | tape ref | inside (margin to nearest edge +0.55 c) | inside (margin to nearest edge +0.05 c) |
+| close | highest YES strike | lowest NO strike | level | basis interval c |
+|---|---|---|---|---|
+| 12-21 22:00Z | 5.48 | 5.50 | 5.4986 | [-1.36, +0.64) |
+| 12-22 22:00Z | 5.46 | 5.48 | 5.4807 | [-1.57, +0.43) |
+| 12-23 22:00Z | 5.50 | 5.52 | 5.5065 | [-0.15, +1.85) |
+| 12-24 18:45Z | 5.50 | 5.52 | 5.5105 | [-0.55, +1.45) |
 
-### Noise-aware likelihood (ILLUSTRATIVE; assumes S - level = b + Gaussian noise with sd = e; e is the 7-point candle-vs-tape rms of section 3b = 0.13 c, applied to every level, which is generous to the tape ref and probably tight for the candle)
+Constant-basis FEASIBLE interval (intersection over the 4 distinct closes) = [-0.15, +0.43) c/lb, width 0.58 c; lower edge set by 12-23 22:00Z, upper edge by 12-22 22:00Z. In price terms the Pyth print minus the tape ref is between -0.0015 and +0.0043 USD/lb if the basis is constant.
+  Robustness, every level set to the lowest ref in the close-8..+2 min window: [-0.15, +0.48) c.
+  Robustness, every level set to the highest ref in the close-8..+2 min window: [-0.44, +0.39) c.
 
-Level = tape ref, events KXCOPPERD-26DEC2117, KXCOPPERD-26DEC2217, KXCOPPERD-26DEC2317, KXCOPPERW-26DEC2413, KXCOPPERD-26DEC2413:
+Is each constant basis inside each close's interval? (sharp bracket logic, no noise allowance)
 
-| hypothesis | P(observed brackets given b), product over events | log-lik relative to the best b on the grid |
+| close | H0 basis = 0 | H1 basis = -0.50 c (ladder-fit centre offset read as a settlement basis) |
 |---|---|---|
-| H0 basis = 0 | 0.882 | -0.10 |
-| H1 basis = -0.50 c (the ladder-fit centre offset read as a settlement basis) | 0.001 | -6.71 |
+| 12-21 22:00Z | inside (margin to nearest edge +0.64 c) | inside (margin to nearest edge +0.86 c) |
+| 12-22 22:00Z | inside (margin to nearest edge +0.43 c) | inside (margin to nearest edge +0.93 c) |
+| 12-23 22:00Z | inside (margin to nearest edge +0.15 c) | OUTSIDE (margin to nearest edge -0.35 c) |
+| 12-24 18:45Z | inside (margin to nearest edge +0.55 c) | inside (margin to nearest edge +0.05 c) |
 
-  Best b on a -3.0..+2.0 c grid: +0.15 c; likelihood-ratio interval (lnL within 1.92 of max, ~95% if the model were exact): [-0.25, +0.50] c. LR(H0 : H1) = 739.86.
+### 5.2 Level = candle close: n_eff = 5 closes (12-16 22:00Z, 12-17 22:00Z, 12-21 22:00Z, 12-22 22:00Z, 12-23 22:00Z)
 
-Level = candle close, events KXCOPPERD-26DEC1617, KXCOPPERD-26DEC1717, KXCOPPERD-26DEC2117, KXCOPPERD-26DEC2217, KXCOPPERD-26DEC2317:
+| close | highest YES strike | lowest NO strike | level | basis interval c |
+|---|---|---|---|---|
+| 12-16 22:00Z | 5.32 | 5.34 | 5.3378 | [-1.28, +0.72) |
+| 12-17 22:00Z | 5.48 | 5.50 | 5.4875 | [-0.25, +1.75) |
+| 12-21 22:00Z | 5.48 | 5.50 | 5.5002 | [-1.52, +0.48) |
+| 12-22 22:00Z | 5.46 | 5.48 | 5.4818 | [-1.68, +0.32) |
+| 12-23 22:00Z | 5.50 | 5.52 | 5.5108 | [-0.58, +1.42) |
 
-| hypothesis | P(observed brackets given b), product over events | log-lik relative to the best b on the grid |
+Constant-basis FEASIBLE interval (intersection over the 5 distinct closes) = [-0.25, +0.32) c/lb, width 0.57 c; lower edge set by 12-17 22:00Z, upper edge by 12-22 22:00Z. In price terms the Pyth print minus the candle close is between -0.0025 and +0.0032 USD/lb if the basis is constant.
+
+Is each constant basis inside each close's interval? (sharp bracket logic, no noise allowance)
+
+| close | H0 basis = 0 | H1 basis = -0.50 c (ladder-fit centre offset read as a settlement basis) |
 |---|---|---|
-| H0 basis = 0 | 0.971 | -0.00 |
-| H1 basis = -0.50 c (the ladder-fit centre offset read as a settlement basis) | 0.018 | -4.02 |
+| 12-16 22:00Z | inside (margin to nearest edge +0.72 c) | inside (margin to nearest edge +0.78 c) |
+| 12-17 22:00Z | inside (margin to nearest edge +0.25 c) | OUTSIDE (margin to nearest edge -0.25 c) |
+| 12-21 22:00Z | inside (margin to nearest edge +0.48 c) | inside (margin to nearest edge +0.98 c) |
+| 12-22 22:00Z | inside (margin to nearest edge +0.32 c) | inside (margin to nearest edge +0.82 c) |
+| 12-23 22:00Z | inside (margin to nearest edge +0.58 c) | inside (margin to nearest edge +0.08 c) |
 
-  Best b on a -3.0..+2.0 c grid: +0.05 c; likelihood-ratio interval (lnL within 1.92 of max, ~95% if the model were exact): [-0.35, +0.40] c. LR(H0 : H1) = 55.20.
+### 5.3 Likelihood ratio LR(H0 : H1), ONE factor per distinct close
 
-### Sensitivity of LR(H0 : H1) to the assumed noise sd e (candle-close levels, 3 events; e = 0.21 c is a 7-point estimate on one quiet day, the D17 hour alone had a 1.55 c range)
+Model (ASSUMED): for each distinct close, S - level = b + N(0, sd^2) in cents, with b one constant for all closes; P(close's bracket | b, sd) = Phi((hi-b)/sd) - Phi((lo-b)/sd); LR = prod over distinct closes P(.|b=0) / prod P(.|b=-0.5 c). The 12-24 daily and weekly enter once (pooled bracket). sd is assumed on the grid 0.13, 0.20, 0.32 c; none of these is a measured quantity (3b/3c show the perp-vs-perp gaps, not the perp-vs-Pyth gap).
 
-| e (c) | P(brackets given b=0) | P(brackets given b=-0.5 c) | LR H0:H1 |
-|---|---|---|---|
-| 0.13 | 0.971 | 0.018 | 55.20 |
-| 0.50 | 0.341 | 0.146 | 2.34 |
-| 1.00 | 0.085 | 0.061 | 1.41 |
-| 2.00 | 0.007 | 0.006 | 1.11 |
+Level = tape ref, n_eff = 4 distinct closes (12-21 22:00Z, 12-22 22:00Z, 12-23 22:00Z, 12-24 18:45Z).
 
-### What it takes to separate 0 from -0.5 c
+**LR(H0 : H1): not identified.** Reasons: n_eff = 4 < 7 closes needed to separate 0 from -0.5 c at ~2 standard errors even at sd = 0.32 c (bracket width 2.0 c); the noise sd is assumed, not measured: the LR moves from 379.70 to 7.57 across sd = 0.13..0.32 c (a factor 50.2). The conditional table below is arithmetic on the stated sd, shown only so the sensitivity is visible; it is not a result and must not be quoted as one.
 
-One event's position inside a 2.0 c bracket carries sd 0.59 c (uniform over the bracket: 2/sqrt(12) = 0.58 c) plus the level noise e = 0.13 c: sd of a single-event basis estimate ~ 0.59 c. To tell 0 from -0.5 c at about 2 standard errors needs n >= (2 * 0.59 / 0.5)^2 = 6 independent closes with a tape ref (and a narrower grid would shorten that). Observed n_eff with a tape ref: 5.
+| assumed sd c | P(brackets | b=0) | P(brackets | b=-0.5 c) | LR H0:H1 (conditional) | best b on -3..+2 c grid | lnL-within-1.92 interval for b | closes needed at this sd |
+|---|---|---|---|---|---|---|
+| 0.13 | 0.875 | 0.0023 | 379.70 | +0.15 | [-0.25, +0.50] | 6 |
+| 0.20 | 0.758 | 0.0240 | 31.62 | +0.15 | [-0.35, +0.55] | 6 |
+| 0.32 | 0.579 | 0.0766 | 7.57 | +0.10 | [-0.45, +0.65] | 7 |
+
+Level = candle close, n_eff = 5 distinct closes (12-16 22:00Z, 12-17 22:00Z, 12-21 22:00Z, 12-22 22:00Z, 12-23 22:00Z).
+
+**LR(H0 : H1): not identified.** Reasons: n_eff = 5 < 7 closes needed to separate 0 from -0.5 c at ~2 standard errors even at sd = 0.32 c (bracket width 2.0 c); the noise sd is assumed, not measured: the LR moves from 48.53 to 4.57 across sd = 0.13..0.32 c (a factor 10.6). The conditional table below is arithmetic on the stated sd, shown only so the sensitivity is visible; it is not a result and must not be quoted as one.
+
+| assumed sd c | P(brackets | b=0) | P(brackets | b=-0.5 c) | LR H0:H1 (conditional) | best b on -3..+2 c grid | lnL-within-1.92 interval for b | closes needed at this sd |
+|---|---|---|---|---|---|---|
+| 0.13 | 0.966 | 0.0199 | 48.53 | +0.05 | [-0.35, +0.40] | 6 |
+| 0.20 | 0.837 | 0.0692 | 12.08 | +0.00 | [-0.40, +0.45] | 6 |
+| 0.32 | 0.586 | 0.1282 | 4.57 | +0.00 | [-0.55, +0.50] | 7 |
+
+### 5.4 What it takes to separate 0 from -0.5 c
+
+- sd = 0.13 c: one close's basis estimate has sd sqrt(2.0^2/12 + 0.13^2) = 0.59 c; to tell 0 from -0.5 c at about 2 standard errors needs n >= (2 * 0.59 / 0.5)^2 = 5.6 independent closes.
+- sd = 0.20 c: one close's basis estimate has sd sqrt(2.0^2/12 + 0.20^2) = 0.61 c; to tell 0 from -0.5 c at about 2 standard errors needs n >= (2 * 0.61 / 0.5)^2 = 6.0 independent closes.
+- sd = 0.32 c: one close's basis estimate has sd sqrt(2.0^2/12 + 0.32^2) = 0.66 c; to tell 0 from -0.5 c at about 2 standard errors needs n >= (2 * 0.66 / 0.5)^2 = 7.0 independent closes.
+- Observed n_eff with a tape ref: 4 (each distinct close once; the 12-24 daily and weekly are one close).
 
 ## 6. The ladder-centre offset of about -0.5 c and the rounding rule
 
