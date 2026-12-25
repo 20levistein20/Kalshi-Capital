@@ -1,0 +1,62 @@
+latest frame 12-25 10:36Z | gold ref 3638.60 | bot's vol0 (realised, 263 bars) 0.1785 | T = 1.016 y | market YES 0.59/0.68 NO 0.32/0.41
+barriers L=3500 U=3850, band_buf 0.01 -> model() is defined only for 3535.00 < S < 3811.50
+
+1. model() on a price grid (bot's vol0): None / (lo, hi) of P(YES = 3,500 first)
+   S=  3850.0  None
+   S=  3812.0  None
+   S=  3811.5  None
+   S=  3811.4  (0.1057, 0.1057)  NO fair 0.8943
+   S=  3700.0  (0.4170, 0.4170)  NO fair 0.5830
+   S=  3639.0  (0.5914, 0.5914)  NO fair 0.4086
+   S=  3600.0  (0.7044, 0.7044)  NO fair 0.2956
+   S=  3578.0  (0.7687, 0.7687)  NO fair 0.2313
+   S=  3550.0  (0.8512, 0.8512)  NO fair 0.1488
+   S=  3536.0  (0.8926, 0.8926)  NO fair 0.1074
+   S=  3535.1  (0.8953, 0.8953)  NO fair 0.1047
+   S=  3535.0  None
+   S=  3534.9  None
+   S=  3520.0  None
+   S=  3500.0  None
+   S=  3499.0  None
+   vol0=0.05 at S=3639: (0.5843856501692634, 0.5913743306842308)
+   vol0=0.17 at S=3639: (0.5913650090244323, 0.5913768055561649)
+   vol0=0.40 at S=3639: (0.5913768055562141, 0.5913768055562141)
+   vol0=1.00 at S=3639: (0.5913768055562141, 0.5913768055562141)
+   other None branches in model(): T<=0 or S<=0; race(): parse_race(m.id) is None; any of the three vol-bracket values None.
+
+2. exit rule for held NO (avg 0.38): sell if NO fair < NO bid - 0.01  OR  NO fair < avg - 0.15 = 0.23 ; only if model() is not None and bid exists
+   stop-loss trigger (NO fair < 0.23): gold below 3577.6
+   take-gap trigger depends on the market's NO bid at that tick: gold below S where NO fair = bid - 0.01
+     NO bid 0.36 -> exit when NO fair < 0.35 -> gold < 3618.7
+     NO bid 0.32 -> exit when NO fair < 0.31 -> gold < 3605.0
+     NO bid 0.28 -> exit when NO fair < 0.27 -> gold < 3591.2
+     NO bid 0.24 -> exit when NO fair < 0.23 -> gold < 3577.6
+     NO bid 0.20 -> exit when NO fair < 0.19 -> gold < 3564.0
+     NO bid 0.16 -> exit when NO fair < 0.15 -> gold < 3550.4
+     NO bid 0.12 -> exit when NO fair < 0.11 -> gold < 3536.9
+   (these S levels are on the perp 'ref' the bot reads; the market's own NO bid is what gets hit, so the take-gap exit is tick- and book-dependent)
+
+3. blind zone for the held NO: model() is None at gold <= 3535.00 (losing side: toward 3,500) and >= 3811.50 (winning side: toward 3,850)
+   NO fair just above the lower blind edge (S=3535.01): 0.1044 ; just below the upper blind edge (S=3811.49): 0.8945
+   stop-loss region (last chance to exit on the model): 3535.0 < S < 3577.6, i.e. 42.6 gold points wide; below 3535 the bot holds blind.
+   distance from now (3638.60): to the blind edge 103.6 pts (2.93%), to the stop 61.0 pts (1.71%), to the 3,500 barrier 138.6 pts (3.96%)
+
+   Settlement P&L (engine broker.settle: payout NO = 1 - yes_payout, no settlement fee; entry fee 0.17 already paid):
+     gold hits 3,500 first (YES wins, NO pays 0): -3.97   (10 x 0.38 cost + 0.17 fee)
+     gold hits 3,850 first (NO wins, pays 1.00):  +6.03
+   Value left to protect when the bot goes blind: NO fair ~0.104 x 10 = $1.04 at S=3535.01, less the exit taker fee 0.07 -> best-case recovery by exiting there ~ $0.97 of the $3.80 at risk
+   if the bot sells at a NO bid equal to model fair at S=3600 (0.296): P&L -1.16 (fee 0.15)
+   if the bot sells at a NO bid equal to model fair at S=3578 (0.231): P&L -1.79 (fee 0.13)
+   if the bot sells at a NO bid equal to model fair at S=3560 (0.178): P&L -2.30 (fee 0.11)
+   if the bot sells at a NO bid equal to model fair at S=3540 (0.119): P&L -2.86 (fee 0.08)
+   (the bid it would actually hit is the market's; the book was 0.32 bid when fair was ~0.40 on 12-25, i.e. the bid sits ~8c under fair)
+
+   exits are only evaluated when: perp open, >= 48 bars, ref > 0 (cache), lim not blocked/halt/frozen, and every slow tick (30 min): a move through 3,578 -> 3,535 inside one tick is never seen.
+
+4. Branches (strategies/p5_path/p5_touch_race.py, on_tick):
+   held token -> pk = MAP[series][0]; `if pk not in cache: continue`  (no exit if the perp is closed, bars < min_bars, vol None, or ref <= 0)
+   r = self.model(ctx, mk, S, vol); `if r is None or not bid: continue`    (no exit if model() is None -- inside band_buf, beyond a barrier -- or no bid)
+   p_yes = mean(r); fair = p_yes (YES held) or 1 - p_yes (NO held)
+   sell the WHOLE position at the taker bid if fair < bid - take_gap(0.01)  or  fair < avg - stop_gap(0.15)
+   `if lim.blocked or lim.state in ('halt','frozen'): return` runs BEFORE the exit loop: a frozen/halted bot also cannot exit.
+   Entries are never opened inside the band either (model() None -> `continue`).
