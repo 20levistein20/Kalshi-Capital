@@ -47,8 +47,8 @@ For the owner (not changeable by this loop):
 
 ## Runs
 - **2026-12-25 07:05Z — outcomes for every recorded market, the settlement print, a calibration scanner** (Fable).
-  Prompt: `ops/IMPROVE/prompts/20261225T0650Z-outcomes-for-every-recorded-market.md`. Commit: see `git log` ("Engineering:
-  outcomes for every recorded market").
+  Prompt: `ops/IMPROVE/prompts/20261225T0650Z-outcomes-for-every-recorded-market.md`. Commits: `f0c2a3ea` and the
+  follow-up "Engineering: outcomes of markets that resolve before their close".
   - Audit scores (1-10): engine correctness 7 · data coverage 4 (5 once the backfill lands) · realism of fills/fees/
     funding 6 · live models 2 · research velocity 4 · honesty of measurement 8 · competitiveness of the desks 4 · on
     track to a real edge 3.
@@ -64,12 +64,13 @@ For the owner (not changeable by this loop):
     closed KXNATGASD rungs on disk. The connector also never returns the settlement print; the raw public API does.
   - Changed: `engine/outcomes.py` (new) and one guarded call in `engine/runner.py`: a queue of every market seen,
     backfilled once from the frames; public `GET /markets?tickers=` 100 a call, at most 300 ids a tick, backoff by age,
-    give up after 14 days; `settled[id] = [payout, venue settle time]` by setdefault (held entries win, shape
+    give up after 14 days; a market that leaves the open universe with its close still ahead (touch and barrier
+    markets resolve early) is asked 30 minutes later; `settled[id] = [payout, venue settle time]` by setdefault (held entries win, shape
     unchanged); `data/meta/settle_values.json` holds `expiration_value` per event. `scripts/calibration.py` (new, built
     by a Sonnet subagent, reviewed and tightened): one observation per market and horizon bucket, taker YES/NO held to
     settlement net of fees, event-clustered errors, Bonferroni threshold; a cell with no losing event, or a sample with
     under 80% outcome coverage, can never be a `candidate`. Roles (common, quant, research), the store layout, P6's
-    request item 4 and a reply line in every desk's notes. 32 new tests (223 pass); validate --strict and drill green.
+    request item 4 and a reply line in every desk's notes. 34 new tests (225 pass); validate --strict and drill green.
   - Checked: on a copy of the real ledger with a fake API the backfill queues 870 ids and resolves all in three ticks
     (9 calls, 0.9 s to read the frames). On today's 78 outcomes the scanner prints 0 candidates and says why (coverage
     8%: a selected sample). Not checked from here: the raw field names against the live API (the shell cannot reach

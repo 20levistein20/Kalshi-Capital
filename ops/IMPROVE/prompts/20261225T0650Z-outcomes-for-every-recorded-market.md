@@ -34,6 +34,10 @@ is therefore starved of labels:
    the queue. `settle_ts` = the API's `settlement_ts`, else `updated_time`, never before the market's close and
    never after `now`; with neither, `now`. So a backtest sees a result no earlier than the venue published it.
    A failed batch does not bump `last_try`. Ids unresolved `give_up_days` after close are dropped.
+   Added while building: the queue also stamps when each market was last seen open (4th element). A market that
+   has been out of the open universe for `gone_s` (30 min) with its close still ahead is asked too, because touch
+   and barrier markets (P5's whole mandate) resolve before their nominal close; its settle time is then the
+   venue's stamp, not floored at the future close. The backfill queues those from the frames as well.
 2. **First run backfill.** With no queue file, read every frame in `data/snaps` once and queue each market whose
    close has passed and that is not in `settled` (about 870 today, 9 requests over three ticks).
 3. **The settlement print.** `data/meta/settle_values.json` `{event_id: {"v": float, "ts": settle_ts, "close":

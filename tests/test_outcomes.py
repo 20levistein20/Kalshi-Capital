@@ -66,8 +66,14 @@ def test_bootstrap_queues_closed_recorded_markets_without_a_result(tmp_path):
     frame(tmp_path, NOW - 30 * H, [m("KXNATGASD-26DEC23-T3.0", NOW - 20 * H), m("KXNATGASD-26DEC23-T3.1", NOW - 20 * H),
                                    m("KXGOLDD-26DEC30-T3600", NOW + 50 * H)], "0100.json.gz")
     settled = {"K:KXNATGASD-26DEC23-T3.1": [1.0, NOW - 19 * H]}
+    frame(tmp_path, NOW - 28 * H, [m("KXNATGASD-26DEC23-T3.0", NOW - 20 * H)], "0300.json.gz")
     ids = O.bootstrap(tmp_path, settled, NOW)
-    assert ids == {"K:KXNATGASD-26DEC23-T3.0": [NOW - 20 * H, 0.0, 0]}      # not the settled one, not the open one
+    assert ids == {"K:KXNATGASD-26DEC23-T3.0": [NOW - 20 * H, 0.0, 0, NOW - 28 * H],      # not the settled one
+                   "K:KXGOLDD-26DEC30-T3600": [NOW + 50 * H, 0.0, 0, NOW - 30 * H]}       # open: asked only if delisted
+    c = O.conf({})
+    assert O.due(ids, settled, NOW, c) == ["K:KXNATGASD-26DEC23-T3.0", "K:KXGOLDD-26DEC30-T3600"]
+    O.track(ids, [m("KXGOLDD-26DEC30-T3600", NOW + 50 * H)], settled, NOW)                # still listed: not asked
+    assert O.due(ids, settled, NOW, c) == ["K:KXNATGASD-26DEC23-T3.0"]
 
 
 def test_step_backfills_results_settle_time_and_print(tmp_path):
@@ -136,7 +142,7 @@ def test_failed_call_is_not_a_try(tmp_path):
     settled = {}
     st = O.step(CFG, tmp_path, snap, settled, NOW, api)
     assert st["errors"] == 1 and st["asked"] == 0 and settled == {}
-    assert read_json(tmp_path / "meta" / "outcomes_pending.json")["ids"]["K:A-1-T1"] == [close, 0.0, 0]
+    assert read_json(tmp_path / "meta" / "outcomes_pending.json")["ids"]["K:A-1-T1"] == [close, 0.0, 0, NOW]
     st = O.step(CFG, tmp_path, snap, settled, NOW + 120, api)                    # due again at once
     assert st["resolved"] == 1 and settled["K:A-1-T1"][0] == 1.0
 
@@ -188,6 +194,40 @@ def test_scalar_payout_and_conflicting_prints(tmp_path):
     assert settled["K:A-1-T3"][0] == 0.5
     v = read_json(tmp_path / "meta" / "settle_values.json")["K:A-1"]
     assert v["v"] == 5.47 and v["n"] == 3 and v["conflict"] == 1
+
+
+def test_market_that_left_the_open_universe_before_its_close_is_asked(tmp_path):
+    """Touch and barrier markets resolve early: the close in the frame is weeks ahead, the market just disappears."""
+    close = NOW + 30 * 86400
+    api = Api({"KXGOLDHIT-1-A": raw("KXGOLDHIT-1-A", "yes", updated=NOW + 900, value="3850.2"),
+               "KXGOLDHIT-1-B": raw("KXGOLDHIT-1-B", "", status="active")})
+    both = [m("KXGOLDHIT-1-A", close), m("KXGOLDHIT-1-B", close)]
+    settled = {}
+    O.step(CFG, tmp_path, {"markets": both}, settled, NOW, api)
+    O.step(CFG, tmp_path, {"markets": both[1:]}, settled, NOW + 1200, api)       # A gone for 20 minutes: not yet
+    assert api.calls == []
+    st = O.step(CFG, tmp_path, {"markets": both[1:]}, settled, NOW + 2000, api)  # gone for 33 minutes, B still listed
+    assert api.calls == [["KXGOLDHIT-1-A"]] and st["resolved"] == 1
+    assert settled == {"K:KXGOLDHIT-1-A": [1.0, NOW + 900]}                      # the venue's time, before the nominal close
+    # an unquoted market that merely dropped out of the scan is asked, found open, and backs off from when it left
+    O.step(CFG, tmp_path, {"markets": []}, settled, NOW + 2000 + 1900, api)
+    assert api.calls[-1] == ["KXGOLDHIT-1-B"] and "K:KXGOLDHIT-1-B" not in settled
+    n = len(api.calls)
+    O.step(CFG, tmp_path, {"markets": []}, settled, NOW + 2000 + 1900 + 200, api)
+    assert len(api.calls) == n
+    O.step(CFG, tmp_path, {"markets": both[1:]}, settled, NOW + 2000 + 1900 + 400, api)      # it is back: seen again
+    assert read_json(tmp_path / "meta" / "outcomes_pending.json")["ids"]["K:KXGOLDHIT-1-B"][3] == NOW + 2000 + 1900 + 400
+
+
+def test_gone_market_is_dropped_after_give_up_days(tmp_path):
+    (tmp_path / "meta").mkdir(parents=True)
+    (tmp_path / "meta" / "outcomes_pending.json").write_text(json.dumps(
+        {"ids": {"K:GONE-1-T1": [NOW + 90 * 86400, NOW - 3600, 50, NOW - 15 * 86400],
+                 "K:OPEN-1-T1": [NOW + 90 * 86400, 0, 0, NOW - 60]}, "last": 0}))
+    api = Api({})
+    st = O.step(CFG, tmp_path, {"markets": []}, {}, NOW, api)
+    assert st["pending"] == 1 and api.calls == []
+    assert list(read_json(tmp_path / "meta" / "outcomes_pending.json")["ids"]) == ["K:OPEN-1-T1"]
 
 
 def test_disabled_is_a_no_op(tmp_path):

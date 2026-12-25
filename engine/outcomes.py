@@ -6,9 +6,10 @@ calibration and every "did the ladder know?" study need the other 92%.
 
 What it does, once per live tick (public reads only: GET /markets?tickers=..., 100 a call):
   * keeps a queue of every market in the snapshot, `meta/outcomes_pending.json`
-    {"ids": {id: [close_ts, last_try_ts, tries]}, "last": ts}; on the first run the queue is seeded from every
+    {"ids": {id: [close_ts, last_try_ts, tries, last_seen_ts]}, "last": ts}; on the first run the queue is seeded from every
     frame in `snaps/` (markets that closed before this module existed);
-  * asks Kalshi for the queued markets whose close has passed (oldest try first, a backoff that grows with age,
+  * asks Kalshi for the queued markets whose close has passed, and for those that left the open universe
+    `gone_s` ago with their close still ahead (touch and barrier markets resolve early) (oldest try first, a backoff that grows with age,
     at most `max_per_tick` a tick) and, for each with a final result, sets `settled[id] = [yes_payout, settle_ts]`
     with setdefault, so an entry written by the held-market path is never replaced;
   * stores the settlement print (`expiration_value`) per event in `meta/settle_values.json`
@@ -35,7 +36,7 @@ from .util import fnum, parse_iso
 PENDING = ("meta", "outcomes_pending.json")
 VALUES = ("meta", "settle_values.json")
 DEFAULTS = {"enabled": True, "max_per_tick": 300, "grace_s": 60, "give_up_days": 14, "deadline_ms": 95000,
-            "starve_s": 1800, "values_keep_days": 400, "min_wait_s": 300, "max_wait_s": 21600}
+            "starve_s": 1800, "values_keep_days": 400, "min_wait_s": 300, "max_wait_s": 21600, "gone_s": 1800}
 DAY = 86400.0
 
 
@@ -46,8 +47,9 @@ def conf(cfg):
 
 
 def bootstrap(data, settled, now):
-    """{id: [close, 0, 0]} for every market in the recorded frames whose close has passed and that has no
-    result yet. Read once, when the queue file does not exist."""
+    """{id: [close, 0, 0, last_seen]} for every market in the recorded frames that has no result yet: the closed
+    ones are due at once, the ones whose close is ahead only if they are no longer listed (resolved early).
+    Read once, when the queue file does not exist."""
     ids = {}
     for f in sorted(glob.glob(str(data / "snaps" / "*" / "*.json.gz"))):
         try:
@@ -57,13 +59,15 @@ def bootstrap(data, settled, now):
             continue
         for m in frame.get("markets") or []:
             mid, close = m.get("id"), m.get("close")
-            if isinstance(mid, str) and mid.startswith("K:") and close and close < now and mid not in settled:
-                ids[mid] = [float(close), 0.0, 0]
+            if isinstance(mid, str) and mid.startswith("K:") and close and mid not in settled:
+                # last seen = the newest frame that shows it; a market still listed is re-stamped by track()
+                ids[mid] = [float(close), 0.0, 0, max(float(frame.get("ts") or 0.0), ids.get(mid, [0, 0, 0, 0.0])[3])]
     return ids
 
 
-def track(ids, markets, settled):
-    """Queue the snapshot's markets (and refresh a close that moved). Returns how many were added."""
+def track(ids, markets, settled, now=0.0):
+    """Queue the snapshot's markets, refresh a close that moved and stamp when each was last seen open.
+    Returns how many were added."""
     added = 0
     for m in markets or []:
         mid, close = m.get("id"), m.get("close")
@@ -71,11 +75,24 @@ def track(ids, markets, settled):
             continue
         cur = ids.get(mid)
         if cur is None:
-            ids[mid] = [float(close), 0.0, 0]
+            ids[mid] = [float(close), 0.0, 0, now]
             added += 1
-        elif cur[0] != float(close):
+        else:
             cur[0] = float(close)
+            cur[3:] = [now]
     return added
+
+
+def age_of(v, now, c):
+    """Seconds since the market stopped trading as far as the engine can tell, or None while it is still open:
+    since its close, or, with the close still ahead, since it was last seen in the open universe (`gone_s` ago
+    or more: it probably resolved early, as touch and barrier markets do)."""
+    close, seen = v[0], (v[3] if len(v) > 3 else 0.0)
+    if now - close >= c["grace_s"]:
+        return now - close
+    if seen and close > now and now - seen >= c["gone_s"]:
+        return now - seen
+    return None
 
 
 def wait_s(age, c):
@@ -87,28 +104,35 @@ def wait_s(age, c):
 def due(ids, settled, now, c):
     """Ids to ask about now, oldest try first then oldest close, capped at max_per_tick."""
     out = []
-    for mid, (close, last, _tries) in ids.items():
-        if mid in settled or now - close < c["grace_s"]:
+    for mid, v in ids.items():
+        age = None if mid in settled else age_of(v, now, c)
+        if age is None:
             continue
-        if last and now - last < wait_s(now - close, c):
+        if v[1] and now - v[1] < wait_s(age, c):
             continue
-        out.append((last, close, mid))
+        out.append((v[1], v[0], mid))
     out.sort()
     return [mid for _, _, mid in out[: int(c["max_per_tick"])]]
 
 
 def settle_time(m, close, now):
-    """When the venue says the market settled: never before its close, never after now; now if unknown."""
+    """When the venue says the market settled: never before a close that has passed, never after now; now if
+    unknown."""
     for key in ("settlement_ts", "updated_time"):
         t = parse_iso(m.get(key)) if isinstance(m.get(key), str) else fnum(m.get(key))
         if t:
-            lo = max(t, close or 0.0, parse_iso(m.get("close_time")) or 0.0)
-            return min(now, lo)
+            floor = max(close or 0.0, parse_iso(m.get("close_time")) or 0.0)
+            if floor > now:         # resolved before its nominal close (touch, barrier): the venue's stamp stands
+                floor = 0.0
+            return min(now, max(t, floor))
     return now
 
 
 def prune(ids, settled, values, now, c):
-    for mid in [k for k, v in ids.items() if k in settled or now - v[0] > c["give_up_days"] * DAY]:
+    def dead(v):        # closed, or gone from the open universe, for give_up_days without a result
+        seen = v[3] if len(v) > 3 else 0.0
+        return now - (min(v[0], seen) if seen else v[0]) > c["give_up_days"] * DAY
+    for mid in [k for k, v in ids.items() if k in settled or dead(v)]:
         ids.pop(mid, None)
     for ev in [k for k, v in values.items() if now - (v.get("ts") or now) > c["values_keep_days"] * DAY]:
         values.pop(ev, None)
@@ -128,7 +152,7 @@ def step(cfg, data, snap, settled, now, http):
         stats["bootstrap"] = len(state["ids"])
     ids = state["ids"]
     values = read_json(vpath, {}) or {}
-    stats["added"] = track(ids, snap.get("markets"), settled)
+    stats["added"] = track(ids, snap.get("markets"), settled, now)
     prune(ids, settled, values, now, c)
     ask = due(ids, settled, now, c)
     stats.update(pending=len(ids), due=len(ask), asked=0, resolved=0, values=0, errors=0)
