@@ -46,6 +46,16 @@ for p in site.get("pods", []):
                 if b.get("perps"):
                     print("        perps: " + ", ".join(f"{t} q={v[0]} avg={v[1]} mark={v[2]}" for t, v in b["perps"].items())
                           + f" | funding paid ${b.get('funding', 0):.2f}")
+try:
+    from engine import panel as _panel
+    cv = _panel.coverage(DATA)
+    hs = (h.get("stats") or {}).get("history") or {}
+    print(f"panel: {cv['days']} recorded days ({cv['first_day']} to {cv['last_day']}), {cv['outcomes']} outcomes | "
+          f"history from Kalshi: {cv['history_markets']} settled markets, {cv['history_events']} events, candle days "
+          f"{cv['history_candle_days']} ({cv['history_first_day']} to {cv['history_last_day']})"
+          + (f" | HISTORY HALTED: {hs['halt']}" if hs.get("halt") else ""))
+except Exception as e:      # a briefing must print whatever the ledger looks like
+    print(f"panel: coverage unavailable ({type(e).__name__})")
 letter = sorted((ROOT / "research" / "letters").glob("*.md"))[-1:] if (ROOT / "research" / "letters").exists() else []
 if letter:
     print(f"\n== PM letter ({letter[0].stem}) ==\n" + letter[0].read_text()[:2500])

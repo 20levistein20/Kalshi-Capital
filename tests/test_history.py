@@ -1,0 +1,351 @@
+"""engine/history.py: settled ladders, prints and hourly candles from Kalshi's own history, and their readers."""
+import gzip
+import json
+import pathlib
+import sys
+import time
+from urllib.parse import parse_qs, urlparse
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+
+from kc_helpers import ROOT    # noqa: E402,F401
+
+from engine import history as Hs    # noqa: E402
+from engine import panel    # noqa: E402
+from engine.http import HttpError    # noqa: E402
+from engine.store import read_json    # noqa: E402
+
+H, DAY = 3600.0, 86400.0
+T1 = 1797723380.0                       # the engine's first frame: 2026-12-19T23:36:20Z
+NOW = T1 + 6 * DAY
+BASE = "https://x.test/trade-api/v2"
+
+
+def cfg(**kw):
+    h = {"series": ["KXGOLDD", "KXWTI"], "days": 30}
+    h.update(kw)
+    return {"universe": {"base": BASE}, "history": h}
+
+
+def iso(ts):
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(ts))
+
+
+def first_frame(data, ts=T1):
+    d = data / "snaps" / time.strftime("%Y-%m-%d", time.gmtime(ts))
+    d.mkdir(parents=True, exist_ok=True)
+    with gzip.open(d / "2336.json.gz", "wt", encoding="utf-8") as f:
+        json.dump({"ts": ts, "ok": True, "markets": [{"id": "K:KXGOLDD-26DEC21-T3600", "close": ts + DAY}]}, f)
+
+
+def raw(t, close, result="yes", vol="250.00", value="3611.4", opened=None, **kw):
+    r = {"ticker": t, "event_ticker": t.rsplit("-", 1)[0], "series_ticker": t.split("-")[0], "status": "finalized",
+         "result": result, "expiration_value": value, "close_time": iso(close), "open_time": iso(opened or close - 30 * H),
+         "settlement_ts": iso(close + 600), "volume_fp": vol, "title": "Gold close?", "strike_type": "greater",
+         "floor_strike": float(t.rsplit("-T", 1)[1]), "yes_bid_dollars": "0.9900", "yes_ask_dollars": "1.0000"}
+    r.update(kw)
+    return r
+
+
+def candle(ts, yb, ya, shape="dollars", vol=5):
+    if shape == "dollars":      # the fixed-point spelling
+        return {"end_period_ts": int(ts), "yes_bid": {"close_dollars": f"{yb:.4f}", "open_dollars": "0.1000"},
+                "yes_ask": {"close_dollars": f"{ya:.4f}"}, "price": {"close_dollars": f"{(yb + ya) / 2:.4f}"},
+                "volume_fp": f"{vol:.2f}", "open_interest_fp": "40.00"}
+    if shape == "cents":        # the legacy integer-cent spelling
+        return {"end_period_ts": int(ts), "yes_bid": {"close": int(round(yb * 100))}, "yes_ask": {"close": int(round(ya * 100))},
+                "price": {"close": None}, "volume": vol, "open_interest": 40}
+    if shape == "skill":        # the spelling in the vendored skill reference
+        return {"ts": int(ts), "yes_bid": {"close": f"{yb:.2f}"}, "yes_ask": {"close": f"{ya:.2f}"},
+                "price": {"close": f"{(yb + ya) / 2:.2f}"}, "volume": vol, "open_interest": 40}
+    return {"when": int(ts), "bid": yb, "ask": ya}       # something this module has never seen
+
+
+class Api:
+    """A fake public API. `markets` {series: [raw market]}, `candles` {ticker: [candle]}."""
+
+    def __init__(self, markets, candles=None, list_ok=("settled_ts",), batch=True, page=1000, fail=None):
+        self.markets, self.candles, self.list_ok, self.batch = markets, candles or {}, set(list_ok), batch
+        self.page, self.fail, self.calls = page, dict(fail or {}), []
+
+    def _variant(self, path, q):
+        if path.endswith("/historical/markets"):
+            return "historical"
+        if "min_settled_ts" in q:
+            return "settled_ts"
+        if "min_close_ts" in q:
+            return "close_ts"
+        return "settled"
+
+    def __call__(self, url, *a, **k):
+        for bad in ("/portfolio", "/orders", "/fills", "/login"):
+            assert bad not in url
+        u = urlparse(url)
+        path, q = u.path, {k2: v[0] for k2, v in parse_qs(u.query).items()}
+        self.calls.append((path, q))
+        for frag, status in list(self.fail.items()):
+            if frag in path:
+                raise HttpError(url, status, "x")
+        if path.endswith("/markets/candlesticks"):
+            if not self.batch:
+                raise HttpError(url, 404, "no such route")
+            return {"markets": [{"market_ticker": t, "candlesticks": self.candles[t]}
+                                for t in q["market_tickers"].split(",") if t in self.candles]}
+        if path.endswith("/candlesticks"):
+            t = path.split("/")[-2]
+            if t not in self.candles:
+                raise HttpError(url, 404, "not found")
+            return {"ticker": t, "candlesticks": self.candles[t]}
+        var = self._variant(path, q)
+        if var not in self.list_ok:
+            raise HttpError(url, 400, "bad filter")
+        rows = self.markets.get(q["series_ticker"], [])
+        i = int(q.get("cursor") or 0)
+        nxt = i + self.page
+        return {"markets": rows[i:nxt], "cursor": str(nxt) if nxt < len(rows) else ""}
+
+
+def gold_day(close, strikes=(3600, 3610, 3620), result_above=3611.4):
+    return [raw(f"KXGOLDD-{time.strftime('%y%b%d', time.gmtime(close)).upper()}17-T{k}", close,
+                "yes" if result_above > k else "no") for k in strikes]
+
+
+def run(c, data, api, ticks=1, now=NOW, slow=False, snap=None):
+    out = None
+    for i in range(ticks):
+        out = Hs.step(c, data, snap or {"ms": 9000}, now + 120 * i, api, slow)
+    return out
+
+
+def test_discover_files_settled_markets_results_and_prints(tmp_path):
+    first_frame(tmp_path)
+    close = T1 - 3 * DAY
+    rows = gold_day(close) + [raw("KXGOLDD-26DEC2117-T3600", T1 + DAY),            # closed after the first frame
+                              raw("KXGOLDD-26NOV0117-T3500", T1 - 40 * DAY),        # older than the window
+                              raw("KXGOLDD-26DEC1617-T3630", close, result="", status="active"),   # no result
+                              raw("KXGOLDD-26DEC1617-T3640", close, "no", vol="0.00")]             # never traded
+    api = Api({"KXGOLDD": rows})
+    st = run(cfg(calls_per_tick=3), tmp_path, api)
+    assert st["listed"] == 4 and st["markets"] == 4 and st["api"][0] == "settled_ts"
+    hm = panel.history_markets(tmp_path)
+    assert set(hm) == {f"K:KXGOLDD-26DEC1617-T{k}" for k in (3600, 3610, 3620, 3640)}
+    one = hm["K:KXGOLDD-26DEC1617-T3610"]
+    assert one["res"] == 1.0 and one["ts"] == close + 600 and one["v"] == 3611.4 and one["vol"] == 250.0
+    assert one["m"]["event"] == "K:KXGOLDD-26DEC1617" and one["m"]["close"] == close and one["m"]["und"] == "GOLD"
+    assert one["m"]["strike"] == {"type": "greater", "floor": 3610.0, "cap": None}
+    assert not {"yb", "ya", "ybs", "status", "vol"} & set(one["m"])                 # the final quote is not a quote
+    state = read_json(tmp_path / "meta" / "panel" / "history" / "state.json")
+    assert state["t1"] == T1 and "KXGOLDD-26DEC1617-T3640" not in state["todo"]     # untraded: no candles asked
+    out = panel.outcomes(tmp_path)
+    assert out["K:KXGOLDD-26DEC1617-T3620"] == [0.0, close + 600]
+    pr = panel.prints(tmp_path)["K:KXGOLDD-26DEC1617"]
+    assert pr["v"] == 3611.4 and pr["n"] == 4 and pr["series"] == "KXGOLDD" and pr["src"] == "history"
+
+
+def test_recorded_results_and_prints_win_over_history(tmp_path):
+    first_frame(tmp_path)
+    api = Api({"KXGOLDD": gold_day(T1 - 2 * DAY)})
+    run(cfg(), tmp_path, api)
+    mid = "K:KXGOLDD-26DEC1717-T3600"
+    (tmp_path / "meta" / "settled.json").write_text(json.dumps({mid: [0.0, 5.0]}))
+    (tmp_path / "meta" / "settle_values.json").write_text(json.dumps({"K:KXGOLDD-26DEC1717": {"v": 1.0, "n": 9}}))
+    assert panel.outcomes(tmp_path)[mid] == [0.0, 5.0]
+    assert panel.prints(tmp_path)["K:KXGOLDD-26DEC1717"] == {"v": 1.0, "n": 9}
+
+
+def test_list_variant_falls_back_and_is_remembered(tmp_path):
+    first_frame(tmp_path)
+    api = Api({"KXGOLDD": gold_day(T1 - 2 * DAY), "KXWTI": []}, list_ok=("close_ts",))
+    st = run(cfg(calls_per_tick=20), tmp_path, api)
+    assert st["api"][0] == "close_ts" and st["markets"] == 3 and st["series_done"] == 2
+    lists = [(p, q) for p, q in api.calls if "candlesticks" not in p]
+    # gold: settled_ts 400, settled 400, close_ts ok; wti: close_ts first (remembered), empty = nothing in the window
+    assert ["min_settled_ts" in q for _, q in lists[:3]] == [True, False, False]
+    assert len(lists) == 4 and lists[3][1]["series_ticker"] == "KXWTI" and "min_close_ts" in lists[3][1]
+    probe = read_json(tmp_path / "meta" / "panel" / "history" / "api_probe.json")
+    assert probe["list_close_ts"]["n"] == 3 and "close_time" in probe["list_close_ts"]["item_keys"]
+    assert probe["list_settled_ts!"]["status"] == 400
+
+
+def test_paging_resumes_across_ticks_within_the_budget(tmp_path):
+    first_frame(tmp_path)
+    rows = [m for d in range(2, 8) for m in gold_day(T1 - d * DAY)]
+    api = Api({"KXGOLDD": rows}, page=5)
+    st = run(cfg(calls_per_tick=2, series=["KXGOLDD"]), tmp_path, api)
+    assert st["calls"] == 2 and st["markets"] == 10 and st["series_done"] == 0
+    st = run(cfg(calls_per_tick=2, series=["KXGOLDD"]), tmp_path, api, now=NOW + 120)
+    assert st["markets"] == 18 and st["series_done"] == 1
+    assert len(panel.history_markets(tmp_path)) == 18 and len(api.calls) == 4
+
+
+def _one_day(tmp_path, shape, batch, **kw):
+    first_frame(tmp_path)
+    close = T1 - 3 * DAY
+    rows = gold_day(close)
+    cs = {m["ticker"]: [candle(close - (5 - i) * H, 0.40 + 0.01 * i, 0.44 + 0.01 * i, shape) for i in range(6)]
+          for m in rows}
+    api = Api({"KXGOLDD": rows}, cs, batch=batch, **kw)
+    return close, api, run(cfg(calls_per_tick=20, series=["KXGOLDD"]), tmp_path, api)
+
+
+def test_batch_candles_become_hourly_frames(tmp_path):
+    close, api, st = _one_day(tmp_path, "dollars", True)
+    assert st["candled"] == 3 and st["candles"] == 18 and st["todo"] == 0 and st["done"] == 1
+    assert st["api"] == ["settled_ts", "batch"]
+    assert sum(1 for p, _ in api.calls if "candlesticks" in p) == 1                 # one call for the whole ladder
+    frames = list(panel.history_frames(tmp_path))
+    assert [f["ts"] for f in frames] == [close - (5 - i) * H for i in range(6)]
+    assert all(f["ok"] and f["src"] == "candles" and len(f["markets"]) == 3 and "perps" not in f for f in frames)
+    m = next(x for x in frames[2]["markets"] if x["id"] == "K:KXGOLDD-26DEC1617-T3610")
+    assert (m["yb"], m["ya"], m["na"], m["nb"]) == (0.42, 0.46, 0.58, 0.54)
+    assert m["ybs"] == 0.0 and m["yas"] == 0.0 and m["hist"] == 1                   # no size: a backtest cannot fill
+    assert m["vol"] == 15.0 and m["volh"] == 5.0 and m["close"] == close and m["series"] == "KXGOLDD"
+    assert [f["ts"] for f in panel.history_frames(tmp_path, start=close - 2 * H, end=close - H)] == [close - 2 * H, close - H]
+    # done: a later tick asks nothing
+    n = len(api.calls)
+    assert run(cfg(series=["KXGOLDD"]), tmp_path, api, now=NOW + 120)["done"] == 1 and len(api.calls) == n
+    assert list(panel.frames(tmp_path))[0]["ts"] == T1                              # the recorded stream is untouched
+    cov = panel.coverage(tmp_path)
+    assert cov["history_markets"] == 3 and cov["history_events"] == 1 and cov["history_candle_days"] == 1
+
+
+def test_no_batch_endpoint_means_one_market_a_call(tmp_path):
+    close, api, st = _one_day(tmp_path, "cents", False)
+    assert st["api"] == ["settled_ts", "single"] and st["candled"] == 3 and st["done"] == 1
+    singles = [p for p, _ in api.calls if "/series/KXGOLDD/markets/" in p]
+    assert len(singles) == 3
+    m = list(panel.history_frames(tmp_path))[0]["markets"][0]
+    assert (m["yb"], m["ya"]) == (0.40, 0.44)                                       # integer cents read as cents
+
+
+def test_skill_reference_spelling_parses(tmp_path):
+    assert Hs.parse_candle(candle(1000, 0.4, 0.6, "skill")) == [1000, 0.4, 0.6, 0.5, 5.0, 40.0]
+    assert Hs.parse_candle({"end_period_ts": 1000, "yes_bid": {"close_dollars": "0.0000"},
+                            "yes_ask": {"close_dollars": "1.0000"}})[1:3] == [None, None]     # no quote, not 0 and 1
+    assert Hs.parse_candle({"yes_bid": {"close": 40}}) is None                      # no timestamp
+    assert Hs._px({"close": 1}, "close") == 0.01 and Hs._px({"close": "1.0000"}, "close") == 1.0
+
+
+def test_unknown_candle_shape_halts_and_files_nothing(tmp_path):
+    close, api, st = _one_day(tmp_path, "weird", False)
+    assert "unknown shape" in st["halt"] and st["candled"] == 0 and st["candles"] == 0
+    assert panel.history_days(tmp_path) == [] and list(panel.history_frames(tmp_path)) == []
+    probe = read_json(tmp_path / "meta" / "panel" / "history" / "api_probe.json")
+    assert "when" in probe["candles_unparsed"]["sample"]
+    n = len(api.calls)
+    st = run(cfg(series=["KXGOLDD"]), tmp_path, api, now=NOW + 120)
+    assert len(api.calls) == n and "unknown shape" in st["halt"]                    # halted: no call, nothing lost
+    assert len(panel.history_markets(tmp_path)) == 3                                # results and prints still filed
+    for cs in api.candles.values():                                                 # the parser is fixed 6 h later
+        cs[:] = [candle(close - H, 0.3, 0.4)]
+    st = run(cfg(series=["KXGOLDD"], calls_per_tick=20), tmp_path, api, now=NOW + 7 * H)
+    assert "halt" not in st and st["candled"] >= 1
+
+
+def test_slow_tick_busy_tick_rate_limit_and_errors_cost_nothing(tmp_path):
+    first_frame(tmp_path)
+    api = Api({"KXGOLDD": gold_day(T1 - 2 * DAY)})
+    assert run(cfg(), tmp_path, api, slow=True) == {"skip": "slow"} and not api.calls
+    assert run(cfg(), tmp_path, api, snap={"ms": 99000})["skip"] == "deadline" and not api.calls
+    api.fail = {"/markets": 429}
+    st = run(cfg(), tmp_path, api)
+    assert st["calls"] == 1 and st["markets"] == 0
+    assert run(cfg(), tmp_path, api, now=NOW + 120)["skip"] == "cool" and len(api.calls) == 1
+    api.fail = {"/markets": 503}                                                    # server trouble: retried in an hour
+    st = run(cfg(), tmp_path, api, now=NOW + 700)
+    assert st["markets"] == 0 and st["series_done"] == 0
+    api.fail = {}
+    assert run(cfg(), tmp_path, api, now=NOW + 900)["calls"] == 0                   # both series wait out retry_s
+    assert run(cfg(calls_per_tick=20), tmp_path, api, now=NOW + 700 + 3601)["markets"] == 3
+
+
+def test_no_frames_no_history(tmp_path):
+    assert run(cfg(), tmp_path, Api({})) == {"skip": "no frames"}
+    assert Hs.step({"universe": {"base": BASE}, "history": {"enabled": False}}, tmp_path, {}, NOW, Api({}), False) == {"off": 1}
+
+
+def test_weekly_and_daily_markets_merge_in_time_order(tmp_path):
+    first_frame(tmp_path)
+    d1, d2 = T1 - 5 * DAY, T1 - 3 * DAY
+    wk = raw("KXGOLDW-26DEC16-T3600", d2 + 2 * H, opened=d2 - 6 * DAY)
+    rows = gold_day(d1, strikes=(3600,)) + gold_day(d2, strikes=(3600,))
+    cs = {rows[0]["ticker"]: [candle(d1 - 2 * H, 0.2, 0.3), candle(d1, 0.2, 0.3)],
+          rows[1]["ticker"]: [candle(d2 - 2 * H, 0.5, 0.6)],
+          wk["ticker"]: [candle(d1 - 2 * H, 0.7, 0.8), candle(d1 - H, 0.7, 0.8), candle(d2 - 2 * H, 0.7, 0.8),
+                         candle(d2 + 2 * H, 0.9, 0.95), candle(d2 + 9 * H, 0.9, 0.95)]}        # the last is after its close
+    api = Api({"KXGOLDD": rows, "KXGOLDW": [wk]}, cs)
+    st = run(cfg(series=["KXGOLDD", "KXGOLDW"], calls_per_tick=20), tmp_path, api)
+    assert st["done"] == 1 and st["candles"] == 7
+    frames = list(panel.history_frames(tmp_path))
+    ts = [f["ts"] for f in frames]
+    assert ts == sorted(ts) and len(ts) == len(set(ts)) == 5
+    by = {f["ts"]: sorted(m["id"] for m in f["markets"]) for f in frames}
+    assert by[d1 - 2 * H] == ["K:KXGOLDD-26DEC1417-T3600", "K:KXGOLDW-26DEC16-T3600"]
+    assert by[d2 - 2 * H] == ["K:KXGOLDD-26DEC1617-T3600", "K:KXGOLDW-26DEC16-T3600"]
+    assert by[d2 + 2 * H] == ["K:KXGOLDW-26DEC16-T3600"]
+
+
+def test_a_market_the_batch_skips_is_asked_alone_then_dropped(tmp_path):
+    first_frame(tmp_path)
+    close = T1 - 3 * DAY
+    rows = gold_day(close)
+    cs = {m["ticker"]: [candle(close - H, 0.4, 0.5)] for m in rows[:2]}             # the third has no candles anywhere
+    api = Api({"KXGOLDD": rows}, cs)
+    st = run(cfg(series=["KXGOLDD"], calls_per_tick=20, max_tries=3), tmp_path, api, ticks=4)
+    assert st["candle_markets"] == 2 and st["dropped"] == 1 and st["todo"] == 0 and st["done"] == 1
+    assert any("/historical/markets/" in p for p, _ in api.calls)                   # the single path tried the archive
+
+
+def test_calibration_reads_history_only_when_asked(tmp_path):
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import calibration as C
+    first_frame(tmp_path)
+    close = T1 - 3 * DAY
+    rows = gold_day(close)
+    cs = {m["ticker"]: [candle(close - 3 * H, 0.40, 0.44), candle(close - H, 0.45, 0.50)] for m in rows}
+    run(cfg(series=["KXGOLDD"], calls_per_tick=20), tmp_path, Api({"KXGOLDD": rows}, cs))
+    obs, info = C.build_observations(tmp_path)
+    assert obs == [] and info["frames_from_history"] == 0 and info["history"] is False
+    obs, info = C.build_observations(tmp_path, history=True)
+    assert info["frames_from_history"] == 2 and info["observations_from_history"] == len(obs) > 0
+    assert {o["src"] for o in obs} == {"candles"} and {o["event"] for o in obs} == {"K:KXGOLDD-26DEC1617"}
+    o = next(x for x in obs if x["id"].endswith("T3600") and abs(x["mid"] - 47.5) < 1e-9)
+    assert o["hit"] == 1.0 and o["yes_net"] < 50.0                                  # paid the ask and the fee
+    assert "HOURLY" in C.markdown(C.scan(tmp_path, history=True))
+    assert "HOURLY" not in C.markdown(C.scan(tmp_path))
+
+
+def test_runner_calls_history_on_live_fast_ticks_only_and_survives_its_failure(tmp_path, monkeypatch):
+    import engine.runner as R
+    from kc_helpers import NOW as KNOW, make_root, mkt, snap
+    root = make_root(tmp_path, [])
+    data = tmp_path / "data"
+    ms = [mkt(f"KXSIMPOL-26DEC20-{x}", close=KNOW + 20 * DAY) for x in "AB"]
+    calls = []
+
+    def live(cfg_, now, *a, **k):
+        s = snap(now, ms)
+        s.setdefault("stats", {})
+        s["ms"] = 100
+        return s
+
+    def hist(cfg_, d, s, now, http, is_slow):
+        calls.append((now, is_slow))
+        if len(calls) == 2:
+            raise RuntimeError("boom")
+        return {"calls": 0, "markets": 0}
+
+    import engine.fetch as F
+    monkeypatch.setattr(F, "live_snapshot", live)
+    monkeypatch.setattr(R.venue_history, "step", hist)
+    monkeypatch.setattr(R.outcomes, "step", lambda *a, **k: {})
+    R.run_tick(root, data, now=KNOW, http=lambda url, *a, **k: {}, build_site=False, fast="auto")      # slow: skipped
+    assert calls == []
+    R.run_tick(root, data, now=KNOW + 120, http=lambda url, *a, **k: {}, build_site=False, fast="auto")
+    assert calls == [(KNOW + 120, False)]
+    assert read_json(data / "health.json")["stats"]["history"] == {"calls": 0, "markets": 0}
+    R.run_tick(root, data, now=KNOW + 240, http=lambda url, *a, **k: {}, build_site=False, fast="auto")
+    h = read_json(data / "health.json")
+    assert h["ok"] and "boom" in h["stats"]["history"]["err"]                       # a fault is a stats line
+    R.run_tick(root, data, now=KNOW + 360, snapshot=snap(KNOW + 360, ms), build_site=False, fast="auto")
+    assert len(calls) == 2                                                          # replays never reach it

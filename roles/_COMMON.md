@@ -43,6 +43,21 @@ lossless, in `data/meta/panel/quotes/` with every result in `data/meta/panel/out
 recorded (same dicts) and `panel.outcomes(data)` every result ever seen. `scripts/calibration.py` and `backtest.py
 --mode snaps --days N` already do, so a sample that says "n = 3 closes" today grows every day instead of rolling off.
 
+**History from before the fund existed (new 2026-12-25; fills in over about a day).** The engine also files Kalshi's
+own history of the ~10 weeks before its first frame (2026-12-19): every settled rung of the daily and weekly WTI, Brent,
+gas, gold, silver, copper, AAA gasoline and diesel ladders with its result and the settlement print, and hourly candles
+of the traded ones. `python3 scripts/status.py` prints how much is there. Read it with `engine.panel`:
+`panel.history_markets(data)` (static fields, `res`, `ts`, `v` the print, `vol`), `panel.prints(data)` (the settlement
+print of every event, history and recorded), `panel.outcomes(data)` (includes the history), and
+`panel.history_frames(data, start=, end=)`: hourly frames in time order whose market records look like recorded ones,
+with three differences you must state in any study that uses them: `yb`/`ya` are the CLOSING best bid and ask of that
+hour (one quote an hour, nothing in between), sizes are 0 (the depth is unknown, so `backtest.py` cannot fill on them),
+and there are no perps in those frames (`data/cache/perp_candles.json` has the hourly perp history). `python3
+scripts/calibration.py --history` scans recorded and candle observations together (`research/calibration/history.md`).
+Use it to turn "n = 3 closes" into 40 or more closes per series for anything that only needs quotes and outcomes:
+ladder-centre bias against the print, calibration by price and horizon, favourite and longshot cells, crossing moves.
+A result found on candles is a lead to confirm on recorded frames, not a seat.
+
 **Subagents.** Spawn with the Agent tool and `model: "sonnet"`, up to the number the dispatcher printed for
 this shift, in parallel when their work is independent (that is what the cap is for: use it). Give each a
 complete brief (what to read, what to produce, the rules above). Never put a time limit or a shortcut in a

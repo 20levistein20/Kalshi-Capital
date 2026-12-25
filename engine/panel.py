@@ -20,6 +20,10 @@ files while they exist and from the panel after that; `outcomes(data)` is the pa
 on top. Nothing in a frame is later than its own `ts`, and an outcome carries its settle time, so the look-ahead
 rules of the callers are unchanged.
 
+History from before the engine's first frame (engine/history.py files it from Kalshi's public API, under
+`history/`): `history_frames(data)` yields hourly candle frames, `history_markets(data)` the settled markets,
+`prints(data)` the settlement print of every event; `outcomes(data)` includes the history's results.
+
 Nothing here touches the network, and nothing here can cost a tick: the runner wraps `step`. The runner prunes a
 day of raw frames only when `safe_to_prune` says its panel file exists, so a fault here keeps data, never loses it.
 """
@@ -35,6 +39,7 @@ from .store import read_json, write_json
 
 V = 1
 DIR = ("meta", "panel")
+HIST_SPAN_H = 192       # engine/history.py keeps a market's candles from at most this many hours before its close
 DEFAULTS = {"enabled": True, "max_days_per_tick": 4}
 # market fields that move from frame to frame; every other field goes to the "r" group as it is
 M_GROUPS = {"q": ("yb", "ya", "ybs", "yas", "nb", "na"), "a": ("last", "vol", "vol24", "oi")}
@@ -295,17 +300,24 @@ def frames(data, start=None, end=None, with_source=False):
 
 
 def outcomes(data):
-    """{market id: [yes payout, settle ts]}: the panel's results with meta/settled.json on top."""
+    """{market id: [yes payout, settle ts]}: the history's results (engine/history.py), then the panel's, with
+    meta/settled.json on top."""
     data = Path(data)
     out = {}
     base = _root(data) / "outcomes"
+    for mid, ln in history_markets(data).items():       # results from before the engine existed (lowest priority)
+        if ln.get("res") is not None and ln.get("ts") is not None:
+            out[mid] = [ln["res"], ln["ts"]]
+    own = set()
     for p in (sorted(base.glob("*.jsonl")) if base.exists() else []):
         try:
             with open(p, "r", encoding="utf-8") as f:
                 for ln in f:
                     try:
                         r = json.loads(ln)
-                        out.setdefault(r["id"], [r["res"], r["ts"]])
+                        if r["id"] not in own:
+                            own.add(r["id"])
+                            out[r["id"]] = [r["res"], r["ts"]]
                     except (ValueError, KeyError, TypeError):
                         continue
         except OSError:
@@ -319,6 +331,129 @@ def coverage(data):
     """A one-look summary for status scripts and notes."""
     raw, pan = raw_days(data), panel_days(data)
     days = sorted(set(raw) | set(pan))
+    hist, hdays = history_markets(data), history_days(data)
     return {"first_day": days[0] if days else None, "last_day": days[-1] if days else None, "days": len(days),
             "raw_days": len(raw), "panel_days": len(pan), "panel_only_days": len(set(pan) - set(raw)),
-            "outcomes": len(outcomes(data))}
+            "outcomes": len(outcomes(data)), "history_markets": len(hist),
+            "history_events": len({(ln.get("m") or {}).get("event") for ln in hist.values()}),
+            "history_candle_days": len(hdays), "history_first_day": hdays[0] if hdays else None,
+            "history_last_day": hdays[-1] if hdays else None}
+
+
+# ------------------------------------------------------------------------- history (engine/history.py)
+def _jsonl(path):
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            for ln in f:
+                try:
+                    r = json.loads(ln)
+                except ValueError:
+                    continue
+                if isinstance(r, dict):
+                    yield r
+    except OSError:
+        return
+
+
+def history_markets(data):
+    """{market id: {"id", "m": static market fields, "res": yes payout, "ts": settle time, "v": settlement print,
+    "vol": lifetime volume}} for the settled markets filed from Kalshi's own history (closed before the engine's
+    first frame). The first line of an id wins."""
+    out = {}
+    for r in _jsonl(_root(data) / "history" / "markets.jsonl"):
+        if isinstance(r.get("id"), str) and isinstance(r.get("m"), dict):
+            out.setdefault(r["id"], r)
+    return out
+
+
+def history_days(data):
+    """UTC close days that have a candle file."""
+    q = _root(data) / "history" / "candles"
+    return sorted(p.name[:-len(".jsonl")] for p in q.glob("*.jsonl")) if q.exists() else []
+
+
+def _day_ts(day):
+    import calendar
+    return float(calendar.timegm(time.strptime(day, "%Y-%m-%d")))
+
+
+def _hist_rec(static, row, cum):
+    """A frame's market record from one hourly candle [ts, yb, ya, last, vol, oi]: the closing best bid and ask of
+    that hour. Sizes are 0 (candles carry none), so a backtest can never fill against a candle quote."""
+    rec = dict(static)
+    rec.update(status="active", ybs=0.0, yas=0.0, nbs=0.0, nas=0.0, hist=1, vol=cum)
+    yb, ya = row[1], row[2]
+    if yb is not None:
+        rec["yb"], rec["na"] = yb, round(1.0 - yb, 6)
+    if ya is not None:
+        rec["ya"], rec["nb"] = ya, round(1.0 - ya, 6)
+    if len(row) > 3 and row[3] is not None:
+        rec["last"] = row[3]
+    if len(row) > 4 and row[4] is not None:
+        rec["volh"] = row[4]
+    if len(row) > 5 and row[5] is not None:
+        rec["oi"] = row[5]
+    return rec
+
+
+def history_frames(data, start=None, end=None):
+    """Hourly frames rebuilt from Kalshi's candles for the weeks before the engine's first frame, in time order:
+    {"ts": end of the hour, "ok": True, "src": "candles", "markets": [...]}. Each market record has the fields a
+    recorded frame has, with `yb`/`ya` the CLOSING best bid and ask of that hour, sizes 0, `hist` 1, `vol` the
+    volume traded so far inside the candle window and `volh` the hour's. No perps, no trade prints, no depth.
+    Nothing in a frame is later than its `ts`."""
+    data = Path(data)
+    meta = None
+    days = history_days(data)
+    pending, seen = {}, set()
+
+    def flush(limit):
+        for ts in sorted(t for t in pending if limit is None or t < limit):
+            rows = pending.pop(ts)
+            if (start is None or ts >= start) and (end is None or ts <= end):
+                yield {"ts": float(ts), "ok": True, "src": "candles",
+                       "markets": [_hist_rec(s, row, cum) for s, row, cum in rows]}
+
+    for i, day in enumerate(days):
+        d0 = _day_ts(day)
+        if end is not None and d0 - HIST_SPAN_H * 3600 > end:
+            break
+        if start is None or d0 + 86400 >= start:            # every candle of this file is before its close
+            if meta is None:
+                meta = history_markets(data)
+            for ln in _jsonl(_root(data) / "history" / "candles" / f"{day}.jsonl"):
+                mid = ln.get("id")
+                m = meta.get(mid)
+                if not m or mid in seen:
+                    continue
+                seen.add(mid)
+                cum = 0.0
+                for row in ln.get("c") or []:
+                    if not isinstance(row, list) or len(row) < 3 or row[0] is None:
+                        continue
+                    cum += (row[4] or 0.0) if len(row) > 4 else 0.0
+                    pending.setdefault(row[0], []).append((m["m"], row, round(cum, 2)))
+        # a market of a later file closes on or after that day, so none of its candles is older than this
+        nxt = _day_ts(days[i + 1]) - HIST_SPAN_H * 3600 if i + 1 < len(days) else None
+        yield from flush(nxt)
+    yield from flush(None)
+
+
+def prints(data):
+    """{event id: {"v": settlement print, "ts": settle time, "close", "series", "n": rungs}}: the history's prints
+    with meta/settle_values.json (the engine's own, newer) on top."""
+    out = {}
+    for mid, ln in history_markets(data).items():
+        m = ln["m"]
+        ev = m.get("event")
+        if ln.get("v") is None or not ev:
+            continue
+        cur = out.get(ev)
+        if cur is None:
+            out[ev] = {"v": ln["v"], "ts": ln.get("ts"), "close": m.get("close"), "series": m.get("series"), "n": 1,
+                       "src": "history"}
+        else:
+            cur["n"] += 1
+    for ev, v in (read_json(Path(data) / "meta" / "settle_values.json", {}) or {}).items():
+        out[ev] = v
+    return out

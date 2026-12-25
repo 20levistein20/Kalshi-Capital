@@ -15,6 +15,7 @@ bucket (the two-sided frame nearest the bucket's target), so repeated frames do 
 event: nested ladder rungs of one event are ONE bet.
 """
 import argparse
+import itertools
 import json
 import math
 import pathlib
@@ -129,17 +130,24 @@ def binary_outcomes(settled):
     return out, excluded
 
 
-def build_observations(data, series=None):
-    """Read every frame once and return (observations, info)."""
+def build_observations(data, series=None, history=False):
+    """Read every frame once and return (observations, info). With `history` the hourly candle frames that
+    engine/history.py filed from Kalshi's own history (the weeks before the engine's first frame) come first."""
     data = pathlib.Path(data)
     settled = panel.outcomes(data)              # the permanent panel's results with settled.json on top
+    if not history:             # the default scan is the recorded sample only: leave the history's results out
+        hist = panel.history_markets(data)
+        settled = {k: v for k, v in settled.items() if k not in hist} if hist else settled
     outcomes, non_binary = binary_outcomes(settled)
     closes = {}                 # every recorded market's close, to say how much of the universe has an outcome
     best, seen, slots = {}, set(), set()      # best[(id, horizon)] = (distance to target, ts, market record)
     n_frames, n_bad, first, last = 0, 0, None, None
-    n_panel = 0
+    n_panel = n_hist = 0
+    source = panel.frames(data, with_source=True) if outcomes else ()
+    if history and outcomes:
+        source = itertools.chain(((f, "candles") for f in panel.history_frames(data)), source)
     # raw frames while snaps/ still holds the day, the permanent panel (data/meta/panel/quotes) for older days
-    for frame, src in (panel.frames(data, with_source=True) if outcomes else ()):
+    for frame, src in source:
         try:
             if not frame.get("ok"):
                 n_bad += 1
@@ -149,6 +157,7 @@ def build_observations(data, series=None):
             n_bad += 1
             continue
         n_panel += src == "panel"
+        n_hist += src == "candles"
         n_frames += 1
         first = ts if first is None else min(first, ts)
         last = ts if last is None else max(last, ts)
@@ -174,12 +183,13 @@ def build_observations(data, series=None):
     for (mid, label), (_, ts, m) in sorted(best.items()):
         o = observe(m, outcomes[mid][0])
         o.update(id=mid, ts=ts, event=m.get("event") or mid, series=m.get("series") or "?", horizon=label,
-                 price=price_of(o["mid"]))
+                 price=price_of(o["mid"]), src="candles" if m.get("hist") else "recorded")
         obs.append(o)
     closed = {k for k, c in closes.items() if last is not None and c < last}
     info = {"closed_recorded_markets": len(closed),
             "outcome_coverage": (len(closed & set(outcomes)) / len(closed)) if closed else None,
-            "frames_read": n_frames, "frames_from_panel": n_panel, "first_ts": first, "last_ts": last,
+            "frames_read": n_frames, "frames_from_panel": n_panel, "frames_from_history": n_hist,
+            "history": bool(history), "observations_from_history": sum(1 for o in obs if o["src"] == "candles"), "first_ts": first, "last_ts": last,
             "settled_markets": len(outcomes),
             "observed_markets": len({o["id"] for o in obs}),
             "dropped": {"one_sided_or_missing_quote": one_sided, "non_binary_outcomes": non_binary,
@@ -251,8 +261,8 @@ def add_verdicts(cells, min_events=MIN_EVENTS):
     return m, z
 
 
-def scan(data=DATA, min_events=MIN_EVENTS, series=None):
-    obs, info = build_observations(data, series)
+def scan(data=DATA, min_events=MIN_EVENTS, series=None, history=False):
+    obs, info = build_observations(data, series, history)
     cells = build_cells(obs)
     m, z = add_verdicts(cells, min_events)
     cov = info["outcome_coverage"]
@@ -313,7 +323,9 @@ def markdown(res):
     totals = [c for c in cells if c["horizon"] == ALL]
     lines = ["# Calibration and hold-to-settlement edge scan", "",
              f"Generated {_day(meta['generated_ts'])}. Frames {meta['frames_read']} "
-             f"[{meta.get('frames_from_panel', 0)} from the permanent panel] "
+             f"[{meta.get('frames_from_panel', 0)} from the permanent panel"
+             + (f", {meta.get('frames_from_history', 0)} hourly candle frames from Kalshi's history" if meta.get("history") else "")
+             + "] "
              f"({_day(meta['first_ts'])} to {_day(meta['last_ts'])}). Settled markets {meta['settled_markets']} "
              f"({meta['observed_markets']} observed). Observations {meta['observations']}, events {meta['events']}.",
              "Dropped: " + ", ".join(f"{k} {v}" for k, v in d.items()) + ".",
@@ -323,6 +335,11 @@ def markdown(res):
              "Money is in cents per contract, net of the taker entry fee on a 100 lot; no exit fee.",
              "", "## Caveats", ""]
     lines += [f"- {c}" for c in CAVEATS]
+    if meta.get("history"):
+        lines.append(f"- {meta.get('observations_from_history', 0)} of {meta['observations']} observations are HOURLY "
+                     "CANDLE CLOSES from Kalshi's history (the best bid and ask at the end of an hour, no size, no "
+                     "depth, traded markets only): the ask was there, the size behind it is unknown. A cell that "
+                     "passes here is a lead to test forward on recorded frames, never a seat on its own.")
     if not cells:
         return "\n".join(lines + ["", "No observations: nothing to report."]) + "\n"
     lines += ["", f"## Top {min(TOP, len(grid))} of {len(grid)} cells (by the larger YES/NO event-mean net t)", ""]
@@ -359,14 +376,18 @@ def main(argv=None):
     ap.add_argument("--min-events", type=int, default=MIN_EVENTS)
     ap.add_argument("--series", help="only series starting with this prefix")
     ap.add_argument("--no-write", action="store_true")
+    ap.add_argument("--history", action="store_true",
+                    help="add the hourly candle frames filed from Kalshi's own history (engine/history.py); "
+                         "writes history.json and history.md instead of latest.*")
     a = ap.parse_args(argv)
-    res = scan(a.data, a.min_events, a.series)
+    res = scan(a.data, a.min_events, a.series, a.history)
     print(summary(res))
     if not a.no_write:
         out = pathlib.Path(a.out)
-        wj(out / "latest.json", res)
-        (out / "latest.md").write_text(markdown(res), encoding="utf-8")
-        print(f"wrote {out / 'latest.json'} and latest.md")
+        name = "history" if a.history else "latest"
+        wj(out / f"{name}.json", res)
+        (out / f"{name}.md").write_text(markdown(res), encoding="utf-8")
+        print(f"wrote {out / (name + '.json')} and {name}.md")
     return 0
 
 

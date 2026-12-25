@@ -27,6 +27,7 @@ from fund import risk as R
 from fund.perf import deflated, lifetime, pnl_series
 from fund.sizing import Gate
 
+from . import history as venue_history      # not `history`: run_tick has a local of that name
 from . import outcomes
 from . import panel
 from . import perps as PERP
@@ -237,6 +238,15 @@ def run_tick(root, data, now=None, snapshot=None, http=None, build_site=True, re
             o_stats = {"err": f"{type(e).__name__}: {e}"[:160]}
         if isinstance(snap.get("stats"), dict):
             snap["stats"]["outcomes"] = o_stats
+        if not is_slow:
+            # settled ladders, prints and hourly candles from before the engine existed (engine/history.py):
+            # a few public calls on fast ticks only, and a failure here never costs the tick either
+            try:
+                h_stats = venue_history.step(cfg, st.data, snap, now, http or http_json, is_slow)
+            except Exception as e:
+                h_stats = {"err": f"{type(e).__name__}: {e}"[:160]}
+            if isinstance(snap.get("stats"), dict):
+                snap["stats"]["history"] = h_stats
     view = build_view(snap, {k: v[0] for k, v in settled.items()})
     # ---- perps: quotes, the engine's own history, daily candle backfill --------------------------
     view["perps"] = {pid: Obj(q) for pid, q in (snap.get("perps") or {}).items()}
