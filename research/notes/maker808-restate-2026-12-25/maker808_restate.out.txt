@@ -1,0 +1,280 @@
+fees from config/fund.json: taker 12.0 bps, maker 5.0 bps
+tape per perp (kept rows): ALUMINUM 2801, BRENT 3223, COPPER 3223, DIESEL 3223, GOLD 3223, HHGAS 3223, PALLADIUM 3223, PLATINUM 3223, RBOB 3223, SILVER 3223, WTI 3223
+coverage 2026-12-19 -> 2026-12-24 18:58Z
+quote-intervals 52498 (both sides), through-fills 18624
+
+== 0. coverage: through-fill share and independent perp-days (fill rate; one quote per 2-min interval per side) ==
+perp        quotes   thru  thru%  perp-days(>=5 fills) open-rows
+ALUMINUM      4242   1014   23.9                     5      2124
+BRENT         4092   1383   33.8                     5      2051
+COPERP        4242   1615   38.1                     5      2124
+DIESEL        4242   1482   34.9                     5      2124
+GOLD          6436   2442   37.9                     6      3223
+HHGAS         4242   1521   35.9                     5      2124
+PALLADIUM     5116   1758   34.4                     6      2561
+PLATINUM      5116   1966   38.4                     6      2561
+RBOB          4242   1369   32.3                     5      2124
+SILVER        6436   2216   34.4                     7      3223
+WTI           4092   1858   45.4                     5      2051
+
+== 1. POOLED over all 11 perps: gross markout and net (bps), by horizon, clock A (after quote row) and B (after detection row) ==
+   net1 = gross - 5 (one-way maker); rt_mm = gross - 10 (maker exit at mid, upper bound); rt_mt = gross - 5 - 12 - half spread at exit (taker exit)
+ clock A
+  h(min)      n pdays dates   gross    dayw    se    net1   rt_mm   rt_mt
+       2  18509    60     7   -3.56   -3.12  0.29   -8.56  -13.56  -22.41
+       4  18485    60     7   -3.65   -3.18  0.30   -8.65  -13.65  -22.50
+       6  18471    60     7   -3.59   -3.09  0.32   -8.59  -13.59  -22.44
+      10  18424    60     7   -3.63   -3.10  0.34   -8.63  -13.63  -22.48
+      16  18335    60     7   -3.84   -3.33  0.40   -8.84  -13.84  -22.69
+      30  18246    60     7   -3.73   -3.24  0.48   -8.73  -13.73  -22.58
+      60  17942    60     7   -4.13   -3.98  0.61   -9.13  -14.13  -22.99
+ clock B
+  h(min)      n pdays dates   gross    dayw    se    net1   rt_mm   rt_mt
+       2  18485    60     7   -3.64   -3.17  0.30   -8.64  -13.64  -22.49
+       4  18467    60     7   -3.56   -3.07  0.32   -8.56  -13.56  -22.42
+       6  18448    60     7   -3.56   -2.99  0.34   -8.56  -13.56  -22.41
+      10  18393    60     7   -3.77   -3.20  0.33   -8.77  -13.77  -22.63
+      16  18313    60     7   -3.74   -3.04  0.36   -8.74  -13.74  -22.60
+      30  18224    60     7   -3.83   -3.28  0.49   -8.83  -13.83  -22.69
+      60  17915    60     7   -4.20   -4.35  0.63   -9.20  -14.20  -23.06
+
+== 2a. BY PERP ==
+   per row, horizons 2/6/16/30/60 min after the quote row (clock A): pooled gross | perp-days. Net one-way = gross - 5.
+  cell             fills hs_bps      g2  d      g6  d     g16  d     g30  d     g60  d  net1@30  rtmm@30  rtmt@30 dates
+  ALUMINUM          1014   3.49   -0.81  5   -0.38  5   -0.18  5   -0.14  5    0.16  5    -5.14   -10.14   -20.77     5
+  BRENT             1383   2.47   -2.80  5   -3.18  5   -3.81  5   -4.52  5   -5.75  5    -9.52   -14.52   -24.03     5
+  COPERP            1615   1.49   -2.16  5   -2.27  5   -2.38  5   -2.24  5   -1.21  5    -7.24   -12.24   -20.69     5
+  DIESEL            1482   2.88   -3.71  5   -3.91  5   -4.13  5   -2.62  5   -5.78  5    -7.62   -12.62   -22.57     5
+  GOLD              2442   0.41   -2.53  6   -2.45  6   -2.40  6   -2.46  6   -2.61  6    -7.46   -12.46   -19.88     6
+  HHGAS             1521   2.82   -6.41  5   -6.06  5   -5.87  5   -5.06  5   -6.27  5   -10.06   -15.06   -24.99     5
+  PALLADIUM         1758   2.02   -4.33  6   -4.45  6   -4.70  6   -4.44  6   -4.58  6    -9.44   -14.44   -23.59     6
+  PLATINUM          1966   2.08   -3.88  6   -3.83  6   -4.48  6   -4.63  6   -4.49  6    -9.63   -14.63   -23.16     6
+  RBOB              1369   3.14   -2.30  5   -2.55  5   -3.14  5   -2.69  5   -4.25  5    -7.69   -12.69   -22.77     5
+  SILVER            2216   0.90   -4.87  7   -4.98  7   -5.43  7   -5.69  7   -4.93  7   -10.69   -15.69   -23.59     7
+  WTI               1858   1.22   -4.05  5   -4.00  5   -4.24  5   -4.63  5   -4.93  5    -9.63   -14.63   -22.84     5
+
+== 2b. BY SESSION (liquid 13-21Z vs thin = other open hours) ==
+   per row, horizons 2/6/16/30/60 min after the quote row (clock A): pooled gross | perp-days. Net one-way = gross - 5.
+  cell             fills hs_bps      g2  d      g6  d     g16  d     g30  d     g60  d  net1@30  rtmm@30  rtmt@30 dates
+  liquid            6315   1.79   -4.42 46   -4.30 46   -4.28 46   -4.35 46   -4.09 46    -9.35   -14.35   -23.18     5
+  thin             12309   1.93   -3.12 60   -3.22 60   -3.61 60   -3.41 60   -4.15 60    -8.41   -13.41   -22.28     7
+
+== 2c. BY QUOTED-SPREAD BUCKET (bps of mid) ==
+   per row, horizons 2/6/16/30/60 min after the quote row (clock A): pooled gross | perp-days. Net one-way = gross - 5.
+  cell             fills hs_bps      g2  d      g6  d     g16  d     g30  d     g60  d  net1@30  rtmm@30  rtmt@30 dates
+  <3                8973   0.81   -3.72 48   -3.74 48   -3.95 48   -4.07 48   -4.07 48    -9.07   -14.07   -22.14     7
+  3-6               6269   2.13   -3.55 46   -3.65 46   -4.01 46   -3.95 46   -4.65 46    -8.95   -13.95   -23.20     6
+  6-10              3149   3.55   -3.20 35   -3.20 35   -3.34 35   -2.65 35   -3.74 35    -7.65   -12.65   -22.81     6
+  >10                233  14.26   -2.74 10   -1.19 10   -1.66 10    1.26 10    1.81 10    -3.74    -8.74   -20.11     5
+
+== 2d. PERP x SESSION ==
+   per row, horizons 2/6/16/30/60 min after the quote row (clock A): pooled gross | perp-days. Net one-way = gross - 5.
+  cell             fills hs_bps      g2  d      g6  d     g16  d     g30  d     g60  d  net1@30  rtmm@30  rtmt@30 dates
+  ('ALUMINUM', 'liquid')   351   3.44   -1.23  4   -0.13  4    0.44  4   -0.26  4   -0.79  4    -5.26   -10.26   -20.85     4
+  ('ALUMINUM', 'thin')   663   3.52   -0.59  5   -0.50  5   -0.49  5   -0.08  5    0.61  5    -5.08   -10.08   -20.72     5
+  ('BRENT', 'liquid')   492   2.49   -3.65  4   -3.96  4   -2.71  4   -3.45  4   -1.13  4    -8.45   -13.45   -22.94     4
+  ('BRENT', 'thin')   891   2.46   -2.34  5   -2.76  5   -4.42  5   -5.10  5   -8.12  5   -10.10   -15.10   -24.63     5
+  ('COPERP', 'liquid')   521   1.40   -2.44  4   -2.50  4   -2.41  4   -2.40  4   -2.09  4    -7.40   -12.40   -20.85     4
+  ('COPERP', 'thin')  1094   1.54   -2.03  5   -2.16  5   -2.37  5   -2.16  5   -0.81  5    -7.16   -12.16   -20.61     5
+  ('DIESEL', 'liquid')   537   2.47   -5.53  4   -5.75  4   -5.83  4   -5.52  4   -8.45  4   -10.52   -15.52   -25.08     4
+  ('DIESEL', 'thin')   945   3.11   -2.68  5   -2.88  5   -3.17  5   -1.02  5   -4.37  5    -6.02   -11.02   -21.19     5
+  ('GOLD', 'liquid')   804   0.40   -2.94  5   -2.68  5   -2.87  5   -3.35  5   -3.51  5    -8.35   -13.35   -20.76     5
+  ('GOLD', 'thin')  1638   0.42   -2.33  6   -2.34  6   -2.17  6   -2.02  6   -2.18  6    -7.02   -12.02   -19.45     6
+  ('HHGAS', 'liquid')   574   2.86   -7.49  4   -6.93  4   -6.60  4   -5.13  4   -7.56  4   -10.13   -15.13   -25.05     4
+  ('HHGAS', 'thin')   947   2.79   -5.76  5   -5.53  5   -5.44  5   -5.02  5   -5.55  5   -10.02   -15.02   -24.96     5
+  ('PALLADIUM', 'liquid')   545   2.05   -4.74  4   -4.88  4   -5.78  4   -5.15  4   -3.96  4   -10.15   -15.15   -24.33     4
+  ('PALLADIUM', 'thin')  1213   2.01   -4.14  6   -4.26  6   -4.22  6   -4.13  6   -4.85  6    -9.13   -14.13   -23.26     6
+  ('PLATINUM', 'liquid')   626   1.52   -4.63  4   -4.19  4   -4.89  4   -4.90  4   -4.18  4    -9.90   -14.90   -23.44     4
+  ('PLATINUM', 'thin')  1340   2.33   -3.54  6   -3.66  6   -4.29  6   -4.50  6   -4.63  6    -9.50   -14.50   -23.03     6
+  ('RBOB', 'liquid')   503   2.78   -3.64  4   -3.91  4   -3.80  4   -3.56  4   -3.36  4    -8.56   -13.56   -23.44     4
+  ('RBOB', 'thin')   866   3.35   -1.52  5   -1.78  5   -2.76  5   -2.21  5   -4.73  5    -7.21   -12.21   -22.39     5
+  ('SILVER', 'liquid')   724   0.88   -5.53  5   -5.19  5   -5.92  5   -6.62  5   -4.91  5   -11.62   -16.62   -24.50     5
+  ('SILVER', 'thin')  1492   0.90   -4.56  7   -4.89  7   -5.19  7   -5.24  7   -4.95  7   -10.24   -15.24   -23.15     7
+  ('WTI', 'liquid')   638   1.17   -5.47  4   -5.61  4   -4.58  4   -5.19  4   -3.29  4   -10.19   -15.19   -23.36     4
+  ('WTI', 'thin')   1220   1.24   -3.32  5   -3.16  5   -4.07  5   -4.34  5   -5.73  5    -9.34   -14.34   -22.57     5
+
+== 3. BREAK-EVEN: one-way maker quote clears the 5 bps fee only if gross markout (mid-to-mid, from the quote price) >= 5 bps ==
+   round trip with maker exit at mid needs >= 10; with a taker exit needs >= 5 + 12 + exit half spread (about 17.5-20 bps).
+cells x horizons x clocks examined (perp x session x bucket, each also pooled over session / bucket): 2002
+cells with pooled gross >= 5 or perp-day-weighted gross >= 5: 109;  of those with >= 3 independent perp-days (>=5 fills each): 9
+   ALUMINUM thin   3-6   clock B h 10m  fills  170  perp-days 4 dates 4  pooled   0.93  day-weighted   5.08  se  3.74  t  1.36
+   DIESEL   thin   >10   clock A h 30m  fills  114  perp-days 4 dates 4  pooled   6.41  day-weighted   5.57  se  3.52  t  1.58
+   DIESEL   thin   >10   clock A h 60m  fills  117  perp-days 4 dates 4  pooled   8.57  day-weighted   2.36  se  4.83  t  0.49
+   DIESEL   thin   >10   clock B h 30m  fills  114  perp-days 4 dates 4  pooled   6.38  day-weighted   6.50  se  2.61  t  2.50
+   DIESEL   thin   >10   clock B h 60m  fills  118  perp-days 4 dates 4  pooled   8.15  day-weighted   3.37  se  4.45  t  0.76
+   HHGAS    liquid 3-6   clock A h 30m  fills  136  perp-days 4 dates 4  pooled   1.20  day-weighted   6.42  se  5.64  t  1.14
+   HHGAS    liquid 3-6   clock B h 30m  fills  136  perp-days 4 dates 4  pooled   1.45  day-weighted   7.90  se  4.81  t  1.64
+   PLATINUM thin   6-10  clock A h 60m  fills   51  perp-days 4 dates 4  pooled   3.99  day-weighted   6.18  se  3.96  t  1.56
+   PLATINUM thin   6-10  clock B h 60m  fills   51  perp-days 4 dates 4  pooled   4.13  day-weighted   6.40  se  3.86  t  1.66
+   (listed with fills >= 5 per perp-day; hits with < 3 perp-days are excluded from that list.)
+   hits with fewer than 3 perp-days:
+   ALUMINUM liquid >10   clock A h  2m  fills    3  perp-days 0 (any fills: 1)  pooled   8.11
+   ALUMINUM liquid >10   clock A h  4m  fills    3  perp-days 0 (any fills: 1)  pooled   9.10
+   ALUMINUM liquid >10   clock A h  6m  fills    3  perp-days 0 (any fills: 1)  pooled  10.09
+   ALUMINUM liquid >10   clock A h 10m  fills    3  perp-days 0 (any fills: 1)  pooled   9.10
+   ALUMINUM liquid >10   clock A h 16m  fills    3  perp-days 0 (any fills: 1)  pooled   8.79
+   ALUMINUM liquid >10   clock A h 60m  fills    3  perp-days 0 (any fills: 1)  pooled  40.25
+   ALUMINUM liquid >10   clock B h  2m  fills    3  perp-days 0 (any fills: 1)  pooled   9.10
+   ALUMINUM liquid >10   clock B h  4m  fills    3  perp-days 0 (any fills: 1)  pooled  10.09
+   ALUMINUM liquid >10   clock B h  6m  fills    3  perp-days 0 (any fills: 1)  pooled   7.99
+   ALUMINUM liquid >10   clock B h 10m  fills    3  perp-days 0 (any fills: 1)  pooled  12.13
+   ALUMINUM liquid >10   clock B h 60m  fills    3  perp-days 0 (any fills: 1)  pooled  40.87
+   ALUMINUM thin   >10   clock A h 60m  fills    6  perp-days 0 (any fills: 2)  pooled  12.32
+   ALUMINUM thin   >10   clock B h 60m  fills    6  perp-days 0 (any fills: 2)  pooled  14.11
+   ALUMINUM all    >10   clock A h 60m  fills    9  perp-days 1 (any fills: 2)  pooled  21.63
+   ALUMINUM all    >10   clock B h 60m  fills    9  perp-days 1 (any fills: 2)  pooled  23.03
+   BRENT    liquid <3    clock A h 30m  fills    8  perp-days 0 (any fills: 4)  pooled   5.04
+   HHGAS    liquid >10   clock A h 16m  fills   14  perp-days 1 (any fills: 4)  pooled  10.35
+   HHGAS    liquid >10   clock A h 30m  fills   12  perp-days 1 (any fills: 4)  pooled  25.54
+   HHGAS    liquid >10   clock A h 60m  fills   12  perp-days 1 (any fills: 4)  pooled  30.86
+   HHGAS    liquid >10   clock B h  4m  fills   14  perp-days 1 (any fills: 4)  pooled   5.35
+   HHGAS    liquid >10   clock B h 16m  fills   14  perp-days 1 (any fills: 4)  pooled  12.44
+   HHGAS    liquid >10   clock B h 30m  fills   12  perp-days 1 (any fills: 4)  pooled  24.21
+   HHGAS    liquid >10   clock B h 60m  fills   12  perp-days 1 (any fills: 4)  pooled  28.34
+   PALLADIUMthin   >10   clock A h 16m  fills    1  perp-days 0 (any fills: 1)  pooled  15.74
+   PALLADIUMthin   >10   clock B h 16m  fills    1  perp-days 0 (any fills: 1)  pooled  17.91
+   PALLADIUMall    >10   clock A h 16m  fills    1  perp-days 0 (any fills: 1)  pooled  15.74
+   PALLADIUMall    >10   clock B h 16m  fills    1  perp-days 0 (any fills: 1)  pooled  17.91
+   PLATINUM thin   >10   clock A h 60m  fills    2  perp-days 0 (any fills: 2)  pooled  22.40
+   PLATINUM thin   >10   clock B h 30m  fills    2  perp-days 0 (any fills: 2)  pooled   7.91
+   PLATINUM thin   >10   clock B h 60m  fills    2  perp-days 0 (any fills: 2)  pooled  29.45
+   PLATINUM all    >10   clock A h 60m  fills    2  perp-days 0 (any fills: 2)  pooled  22.40
+   PLATINUM all    >10   clock B h 30m  fills    2  perp-days 0 (any fills: 2)  pooled   7.91
+   PLATINUM all    >10   clock B h 60m  fills    2  perp-days 0 (any fills: 2)  pooled  29.45
+   RBOB     liquid >10   clock A h 10m  fills    2  perp-days 0 (any fills: 2)  pooled   5.98
+   RBOB     liquid >10   clock A h 16m  fills    2  perp-days 0 (any fills: 2)  pooled  13.58
+   RBOB     liquid >10   clock A h 30m  fills    2  perp-days 0 (any fills: 2)  pooled  21.29
+   RBOB     liquid >10   clock A h 60m  fills    2  perp-days 0 (any fills: 2)  pooled  17.65
+   RBOB     liquid >10   clock B h 10m  fills    2  perp-days 0 (any fills: 2)  pooled  12.13
+   RBOB     liquid >10   clock B h 16m  fills    2  perp-days 0 (any fills: 2)  pooled  10.10
+   RBOB     liquid >10   clock B h 30m  fills    2  perp-days 0 (any fills: 2)  pooled  26.53
+   RBOB     liquid >10   clock B h 60m  fills    2  perp-days 0 (any fills: 2)  pooled  15.47
+   RBOB     thin   >10   clock A h  6m  fills   12  perp-days 1 (any fills: 4)  pooled  -1.16
+   RBOB     thin   >10   clock A h 10m  fills   12  perp-days 1 (any fills: 4)  pooled   0.97
+   RBOB     thin   >10   clock A h 16m  fills   10  perp-days 1 (any fills: 4)  pooled  -0.46
+   RBOB     thin   >10   clock A h 60m  fills   12  perp-days 1 (any fills: 4)  pooled   9.56
+   RBOB     thin   >10   clock B h  2m  fills   12  perp-days 1 (any fills: 4)  pooled  -1.49
+   RBOB     thin   >10   clock B h  4m  fills   12  perp-days 1 (any fills: 4)  pooled  -1.28
+   RBOB     thin   >10   clock B h  6m  fills   12  perp-days 1 (any fills: 4)  pooled   0.83
+   RBOB     thin   >10   clock B h 10m  fills   11  perp-days 1 (any fills: 4)  pooled  -1.58
+   RBOB     thin   >10   clock B h 60m  fills   12  perp-days 1 (any fills: 4)  pooled  11.90
+   RBOB     all    >10   clock A h  4m  fills   14  perp-days 1 (any fills: 4)  pooled  -2.64
+   RBOB     all    >10   clock A h  6m  fills   14  perp-days 1 (any fills: 4)  pooled  -0.92
+   RBOB     all    >10   clock A h 10m  fills   14  perp-days 1 (any fills: 4)  pooled   1.68
+   RBOB     all    >10   clock A h 16m  fills   12  perp-days 1 (any fills: 4)  pooled   1.88
+   RBOB     all    >10   clock A h 60m  fills   14  perp-days 1 (any fills: 4)  pooled  10.72
+   RBOB     all    >10   clock B h  2m  fills   14  perp-days 1 (any fills: 4)  pooled  -2.05
+   RBOB     all    >10   clock B h  4m  fills   14  perp-days 1 (any fills: 4)  pooled  -1.02
+   RBOB     all    >10   clock B h  6m  fills   14  perp-days 1 (any fills: 4)  pooled   0.28
+   RBOB     all    >10   clock B h 10m  fills   13  perp-days 1 (any fills: 4)  pooled   0.53
+   RBOB     all    >10   clock B h 60m  fills   14  perp-days 1 (any fills: 4)  pooled  12.41
+   SILVER   thin   6-10  clock A h  6m  fills    1  perp-days 0 (any fills: 1)  pooled  10.20
+   SILVER   thin   6-10  clock A h 10m  fills    1  perp-days 0 (any fills: 1)  pooled  13.25
+   SILVER   thin   6-10  clock A h 16m  fills    1  perp-days 0 (any fills: 1)  pooled  11.96
+   SILVER   thin   6-10  clock A h 30m  fills    1  perp-days 0 (any fills: 1)  pooled  32.36
+   SILVER   thin   6-10  clock A h 60m  fills    1  perp-days 0 (any fills: 1)  pooled  32.01
+   SILVER   thin   6-10  clock B h  4m  fills    1  perp-days 0 (any fills: 1)  pooled  10.20
+   SILVER   thin   6-10  clock B h  6m  fills    1  perp-days 0 (any fills: 1)  pooled  12.19
+   SILVER   thin   6-10  clock B h 10m  fills    1  perp-days 0 (any fills: 1)  pooled  11.02
+   SILVER   thin   6-10  clock B h 16m  fills    1  perp-days 0 (any fills: 1)  pooled  10.67
+   SILVER   thin   6-10  clock B h 30m  fills    1  perp-days 0 (any fills: 1)  pooled  37.52
+   SILVER   thin   6-10  clock B h 60m  fills    1  perp-days 0 (any fills: 1)  pooled  28.84
+   SILVER   all    6-10  clock A h  6m  fills    1  perp-days 0 (any fills: 1)  pooled  10.20
+   SILVER   all    6-10  clock A h 10m  fills    1  perp-days 0 (any fills: 1)  pooled  13.25
+   SILVER   all    6-10  clock A h 16m  fills    1  perp-days 0 (any fills: 1)  pooled  11.96
+   SILVER   all    6-10  clock A h 30m  fills    1  perp-days 0 (any fills: 1)  pooled  32.36
+   SILVER   all    6-10  clock A h 60m  fills    1  perp-days 0 (any fills: 1)  pooled  32.01
+   SILVER   all    6-10  clock B h  4m  fills    1  perp-days 0 (any fills: 1)  pooled  10.20
+   SILVER   all    6-10  clock B h  6m  fills    1  perp-days 0 (any fills: 1)  pooled  12.19
+   SILVER   all    6-10  clock B h 10m  fills    1  perp-days 0 (any fills: 1)  pooled  11.02
+   SILVER   all    6-10  clock B h 16m  fills    1  perp-days 0 (any fills: 1)  pooled  10.67
+   SILVER   all    6-10  clock B h 30m  fills    1  perp-days 0 (any fills: 1)  pooled  37.52
+   SILVER   all    6-10  clock B h 60m  fills    1  perp-days 0 (any fills: 1)  pooled  28.84
+   WTI      thin   6-10  clock A h 16m  fills    5  perp-days 0 (any fills: 2)  pooled   5.03
+   WTI      thin   6-10  clock A h 60m  fills    5  perp-days 0 (any fills: 2)  pooled  10.32
+   WTI      thin   6-10  clock B h 30m  fills    5  perp-days 0 (any fills: 2)  pooled   6.51
+   WTI      thin   6-10  clock B h 60m  fills    5  perp-days 0 (any fills: 2)  pooled  10.31
+   WTI      thin   >10   clock A h 30m  fills    1  perp-days 0 (any fills: 1)  pooled  30.94
+   WTI      thin   >10   clock A h 60m  fills    1  perp-days 0 (any fills: 1)  pooled  21.66
+   WTI      thin   >10   clock B h 16m  fills    1  perp-days 0 (any fills: 1)  pooled   7.43
+   WTI      thin   >10   clock B h 30m  fills    1  perp-days 0 (any fills: 1)  pooled  28.47
+   WTI      thin   >10   clock B h 60m  fills    1  perp-days 0 (any fills: 1)  pooled  26.61
+   WTI      all    6-10  clock A h 16m  fills    5  perp-days 0 (any fills: 2)  pooled   5.03
+   WTI      all    6-10  clock A h 60m  fills    5  perp-days 0 (any fills: 2)  pooled  10.32
+   WTI      all    6-10  clock B h 30m  fills    5  perp-days 0 (any fills: 2)  pooled   6.51
+   WTI      all    6-10  clock B h 60m  fills    5  perp-days 0 (any fills: 2)  pooled  10.31
+   WTI      all    >10   clock A h 30m  fills    1  perp-days 0 (any fills: 1)  pooled  30.94
+   WTI      all    >10   clock A h 60m  fills    1  perp-days 0 (any fills: 1)  pooled  21.66
+   WTI      all    >10   clock B h 16m  fills    1  perp-days 0 (any fills: 1)  pooled   7.43
+   WTI      all    >10   clock B h 30m  fills    1  perp-days 0 (any fills: 1)  pooled  28.47
+   WTI      all    >10   clock B h 60m  fills    1  perp-days 0 (any fills: 1)  pooled  26.61
+   ten highest perp-day-weighted gross cells with >= 3 perp-days (the multiplicity is the whole table, see n above):
+   HHGAS    liquid 3-6   clock B h 30m  fills   136  perp-days   4 dates 4  day-weighted   7.90 se  4.81 t  1.64 pooled   1.45
+   DIESEL   thin   >10   clock B h 30m  fills   114  perp-days   4 dates 4  day-weighted   6.50 se  2.61 t  2.50 pooled   6.38
+   HHGAS    liquid 3-6   clock A h 30m  fills   136  perp-days   4 dates 4  day-weighted   6.42 se  5.64 t  1.14 pooled   1.20
+   PLATINUM thin   6-10  clock B h 60m  fills    51  perp-days   4 dates 4  day-weighted   6.40 se  3.86 t  1.66 pooled   4.13
+   PLATINUM thin   6-10  clock A h 60m  fills    51  perp-days   4 dates 4  day-weighted   6.18 se  3.96 t  1.56 pooled   3.99
+   DIESEL   thin   >10   clock A h 30m  fills   114  perp-days   4 dates 4  day-weighted   5.57 se  3.52 t  1.58 pooled   6.41
+   ALUMINUM thin   3-6   clock B h 10m  fills   170  perp-days   4 dates 4  day-weighted   5.08 se  3.74 t  1.36 pooled   0.93
+   ALUMINUM thin   3-6   clock A h 10m  fills   171  perp-days   4 dates 4  day-weighted   4.79 se  3.13 t  1.53 pooled   0.79
+   ALUMINUM thin   3-6   clock B h 30m  fills   170  perp-days   4 dates 4  day-weighted   4.73 se  6.72 t  0.70 pooled  -0.42
+   ALUMINUM thin   3-6   clock A h 30m  fills   170  perp-days   4 dates 4  day-weighted   4.50 se  6.29 t  0.71 pooled  -0.28
+
+== 4. ROUND-TRIP COST per perp, bps of notional, measured against the mid at decision time (median OPEN-row quoted spread S, full tape) ==
+   taker RT = 2 x 12 + S (buy at the ask, sell at the bid);  maker RT fees only = 2 x 5 (both legs filled at mid: no spread paid, none captured);
+   maker-in / taker-out = 5 + 12 = 17 (entry at the bid gains S/2, the taker exit gives S/2 back: cancels at equal spreads);
+   entry-leg saving of a passive fill at the touch vs a taker entry = 7 + S (taker pays ask + 12, maker pays bid + 5), BEFORE adverse selection and non-fills.
+   measured: mean gross markout +30 min (clock A, through-filled quotes, from the fill price, incl. the spread captured) g30; effective one-way maker entry cost = 5 - g30;
+   taker entry cost = 12 + S/2 (unconditional drift taken as 0). Filled quotes only: a missed fill is not in g30 (see section 5).
+  perp        rows  S_med  S_p90  takerRT  makerRT mk-in/tk-out save_entry    g30 mkr_entry tkr_entry   diff
+  ALUMINUM    2124   7.90    9.6     31.9     10.0         17.0       14.9  -0.14       5.1      16.0   10.8
+  BRENT       2051   4.53    6.7     28.5     10.0         17.0       11.5  -4.52       9.5      14.3    4.7
+  COPERP      2124   2.92    4.7     26.9     10.0         17.0        9.9  -2.24       7.2      13.5    6.2
+  DIESEL      2124   5.33   13.8     29.3     10.0         17.0       12.3  -2.62       7.6      14.7    7.0
+  GOLD        3223   0.83    1.1     24.8     10.0         17.0        7.8  -2.46       7.5      12.4    5.0
+  HHGAS       2124   6.22    9.4     30.2     10.0         17.0       13.2  -5.06      10.1      15.1    5.1
+  PALLADIUM   2561   4.40    6.6     28.4     10.0         17.0       11.4  -4.44       9.4      14.2    4.8
+  PLATINUM    2561   3.00    5.0     27.0     10.0         17.0       10.0  -4.63       9.6      13.5    3.9
+  RBOB        2124   6.04    8.9     30.0     10.0         17.0       13.0  -2.69       7.7      15.0    7.3
+  SILVER      3223   1.90    3.0     25.9     10.0         17.0        8.9  -5.69      10.7      12.9    2.3
+  WTI         2051   2.45    3.7     26.5     10.0         17.0        9.5  -4.63       9.6      13.2    3.6
+
+== 5. fill probability of a static post-only quote left at the quote-row touch (through-fill rule, no re-pegging; open rows only) ==
+   share of quotes (both sides) through-filled within the first interval / within 3 intervals (about 6 min) / within 15 intervals (about 30 min)
+  perp          <=2min    <=6min   <=30min
+  ALUMINUM        23.9      41.6      71.0
+  BRENT           33.8      54.9      78.3
+  COPERP          38.1      59.3      80.9
+  DIESEL          34.9      57.6      80.1
+  GOLD            37.9      58.8      81.3
+  HHGAS           35.9      56.0      78.1
+  PALLADIUM       34.4      54.2      77.8
+  PLATINUM        38.4      58.6      79.4
+  RBOB            32.3      54.2      77.5
+  SILVER          34.4      53.0      76.9
+  WTI             45.4      64.1      82.4
+
+== 6. bookkeeping for the break-even scan ==
+cell x horizon x clock combinations with >= 3 perp-days (all-perp pooled rows included): 1774 over 127 distinct cells
+distinct cells with a >= 5 bps hit (pooled or day-weighted) at any horizon/clock: 5: [('ALL', 'liquid', '>10'), ('ALUMINUM', 'thin', '3-6'), ('DIESEL', 'thin', '>10'), ('HHGAS', 'liquid', '3-6'), ('PLATINUM', 'thin', '6-10')]
+largest day-weighted gross over all those combinations: 7.90 bps (HHGAS liquid 3-6 clock B h 30): a maker-exit-at-mid round trip needs 10, a taker exit about 17-20
+
+== 7. the one cell with pooled gross >= 5 and >= 3 perp-days: DIESEL, thin hours, quoted spread > 10 bps ==
+  fills 118; by day, clock A, gross at 2/6/30/60 min (fills with valid markout):
+   2026-12-20  fills   1 half-spread   5.9   g2    2.38 (n 1)   g6   -1.49 (n 1)   g30   22.32 (n 1)   g60   -8.93 (n 1)
+   2026-12-21  fills  90 half-spread   8.0   g2    1.05 (n 88)   g6    2.06 (n 89)   g30    6.27 (n 86)   g60   10.92 (n 89)
+   2026-12-22  fills  12 half-spread   6.1   g2    1.64 (n 12)   g6    3.50 (n 12)   g30    5.10 (n 12)   g60   10.41 (n 12)
+   2026-12-23  fills   6 half-spread   5.6   g2   -3.39 (n 6)   g6    1.22 (n 6)   g30   -3.15 (n 6)   g60   -7.41 (n 6)
+   2026-12-24  fills   9 half-spread  10.5   g2   -3.45 (n 9)   g6   -1.79 (n 9)   g30   14.04 (n 9)   g60   -4.49 (n 9)
+
+== 8. all-perp pooled gross at 30 min (clock A) by UTC date: is the sign stable across days? ==
+   2026-12-19  fills     7  valid     7  perps  2  mean gross@30m  -0.12
+   2026-12-20  fills   706  valid   699  perps 11  mean gross@30m  -1.73
+   2026-12-21  fills  5532  valid  5407  perps 11  mean gross@30m  -3.06
+   2026-12-22  fills  5849  valid  5828  perps 11  mean gross@30m  -4.39
+   2026-12-23  fills  3719  valid  3582  perps 11  mean gross@30m  -4.17
+   2026-12-24  fills  2421  valid  2355  perps 11  mean gross@30m  -4.15
+   2026-12-25  fills   390  valid   368  perps  4  mean gross@30m   0.22
+
+== 9. composition of the > 10 bps bucket (fills by perp) ==
+   DIESEL 161, HHGAS 44, RBOB 14, ALUMINUM 9, PLATINUM 2, COPERP 1, PALLADIUM 1, WTI 1
