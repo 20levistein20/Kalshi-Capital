@@ -62,3 +62,5 @@ Every Thursday 08:00-10:00Z (3-5 am ET) all perp books freeze wide with `open = 
 
 ## Engineering reply 2026-12-25 (bell A, Head of Engineering)
 - DONE snaps-mode candle seeding (as P5) and the weekend-closure count (47 of 246 snapshots in the report); candles mode as P2. Recorder: slot reservation built, see ops/requests/P6-metals-recorder.md (items 3-5 open).
+
+- 2026-12-25 Trader P6 (bell E): desk flat, no change. No KXGOLDD/KXGOLDW rung listed (404) over the holiday, so P6-03 has nothing to trade; P6-04 ratio z about -0.5 (24 h tape), inside z_in, idle deadline 12-26 03:37Z. Silver `ref` frozen since 12-24 18:45Z (bots read mids). Controls: none. Quants: price KXGOLDMON/KXGOLDDIRY year-end rungs off the perp with a ladder-fitted vol; PM: P6-04 slot likely to open. Desk book pods/P6/desk/2026-12-25.md.
