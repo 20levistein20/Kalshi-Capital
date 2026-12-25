@@ -1,0 +1,156 @@
+frames 260 ticks 1..260 12-19 23:36Z..12-25 12:08:09Z; health.json tick 260; bot born tick 95 (12-21 23:50Z)
+margin: live schedule 0.75 / 0.93 (12-22 11:10Z..12-23 17:20Z) / 0.75 from the trader notes (as in every earlier harness); 'const' runs hold one margin for the whole life.
+
+== 0a. SETTLED-RESULT VISIBILITY (cause of the 12-25 fn/efn mismatch; the correction used below)
+  data/meta/settled.json: 2240 entries; 2148 stamped with the venue's own settle time (engine/outcomes.py back-fill/poll), 92 stamped with a tick time (held/watched path).
+  AAA daily ladders with venue-stamped results: 26DEC20 (14 rungs, 12-20 15:05Z), 26DEC21 (12 rungs, 12-21 14:20Z), 26DEC22 (10 rungs, 12-22 14:20Z), 26DEC23 (12 rungs, 12-23 14:20Z), 26DEC24 (8 rungs, 12-24 14:20Z)
+  live memory (tick 260): fn {'sized_ok': 2, 'held': 20, 'no_anchor': 62, 'shift_small': 82}  efn {'sized_ok': 2, 'held': 20, 'shift_small': 82}  prt keys in insertion order ['739972', '739973', '739974', '739970', '739971']  margin 0.7595
+  replay, settled.json as it is (the original harness): fn {'sized_ok': 2, 'held': 22, 'no_anchor': 62, 'shift_small': 80}  efn {'sized_ok': 2, 'held': 22, 'shift_small': 80}  prt order ['739970', '739971', '739972', '739973', '739974']  keys not equal to live: ['fn', 'efn']
+  replay, venue-stamped results visible from tick 246:   fn {'sized_ok': 2, 'held': 20, 'no_anchor': 62, 'shift_small': 82}  efn {'sized_ok': 2, 'held': 20, 'shift_small': 82}  prt order ['739972', '739973', '739974', '739970', '739971']  keys not equal to live: []
+  frames where the gate label differs between the two replays: ticks [221, 228]; frames where margin / prints differ: first tick 95, 151 of 166
+    differing frame tick 221 12-24 16:15:14Z as-file replay : gate held         margin used 0.7595  prints 5  W-28 mu 3.3398 cross 3.3311 shift 0.0087 need 0.0085 (shift-need +0.0002; held leg => 'held' if shift>=need else 'shift_small')
+    differing frame tick 221 12-24 16:15:14Z corrected replay: gate shift_small  margin used 0.7547  prints 3  W-28 mu 3.3395 cross 3.3311 shift 0.0084 need 0.0085 (shift-need -0.0001; held leg => 'held' if shift>=need else 'shift_small')
+    differing frame tick 228 12-24 19:49:28Z as-file replay : gate held         margin used 0.7595  prints 5  W-28 mu 3.3406 cross 3.3316 shift 0.009 need 0.0088 (shift-need +0.0002; held leg => 'held' if shift>=need else 'shift_small')
+    differing frame tick 228 12-24 19:49:28Z corrected replay: gate shift_small  margin used 0.7547  prints 3  W-28 mu 3.3403 cross 3.3316 shift 0.0087 need 0.0088 (shift-need -0.0001; held leg => 'held' if shift>=need else 'shift_small')
+    code responsible: harness h.py:32 (SETTLED read whole) + h.py:169 ({k: v[0] for k, v in SETTLED.items() if v[1] <= ts}: reveals an entry at its settle_ts) feed ctx.settled;
+      bot strategies/p4_fuel/p4_gas_ladder_drift.py:315 fold_prints(ctx.settled, store) (def :124) -> :318 margin_view (def :144) -> :280/:287 carry_forward/need -> :297 `abs(shift) < need` ('shift_small') else :301-302 'held'.
+      The bot is point-in-time correct; the input is not: engine/outcomes.py:181-182 settled.setdefault(mid, [pay, venue settle_ts]) for markets first asked about later; runner.py:229 stamps the held path with the tick time.
+    The live ledger records only the cumulative fn counters, not the gate per frame: the corrected replay is the side that reproduces the live end state, prt insertion order and the memory saved on 12-24 (below).
+  memory SAVED on 12-24 at tick 233 (research/notes/p4-holiday-gap-2026-12-24/01_p406_mem.json, p406_mem_final: fn {'sized_ok': 2, 'held': 20, 'no_anchor': 47, 'shift_small': 70}, prt keys ['739972', '739973', '739974'], margin 0.7547); keys that differ from the replay's memory at tick 233: as-file ['fn', 'efn', 'prt', 'last', 'cnt.prints', 'cnt.obs', 'cnt.margin'] | corrected []
+  sensitivity of the correction to the tick L from which the venue-stamped results are visible: 'ok' = every checked key equals the live memory at the last tick AND the memory saved at tick 233
+    L ranges -> 215..233: MISMATCH; 234..260: ok   (L = 246 is used)
+
+== 0. REPRODUCTION (real bot file, live fills as the book, live schedule), all frames on file; settled results visible as in 0a (corrected)
+  mem[fn] match=True
+  mem[efn] match=True
+  mem[why] match=True
+  mem[last] match=True
+  mem[need] match=True
+  mem[wat] match=True
+  mem[want] match=True
+  mem[prt] match=True
+  cnt[anchor] match=True replay=None live=None
+  cnt[bars] match=True replay=266 live=266
+  cnt[ev] match=True replay={} live={}
+  cnt[gate] match=True replay=no_anchor live=no_anchor
+  cnt[ids] match=False replay=[14, 0] live=[25, 0]
+  cnt[margin] match=True replay=0.7595 live=0.7595
+  cnt[obs] match=True replay=5 live=5
+  cnt[prints] match=True replay=5 live=5
+  cnt[rbob] match=True replay=[415, 2.4257] live=[415, 2.4257]
+  cnt[watched] match=True replay=20 live=20
+  buy orders 4 vs live buy fills 4; sell orders 2 vs live sell fills 2
+    buy  12-21 23:50 -3.3400:N x295 | fill 12-21 23:50 x295 @0.2 match=True
+    buy  12-21 23:50 -3.3600:N x149 | fill 12-21 23:50 x149 @0.4 match=True
+    buy  12-23 13:41 -3.3600:Y x14 | fill 12-23 13:41 x14 @0.19 match=True
+    buy  12-23 13:41 -3.3400:Y x118 | fill 12-23 13:41 x118 @0.56 match=True
+    sell 12-23 13:11 -3.3400:N x295 | fill 12-23 13:11 x295 @0.44 match=True
+    sell 12-23 13:11 -3.3600:N x149 | fill 12-23 13:11 x149 @0.79 match=True
+  P4-06 MISMATCHES ('ids' counter excluded: snaps keep fewer markets than the live view): 0
+  gate on the last replayed frame (tick 260, 12-25 12:08:09Z): no_anchor, anchor None
+
+== 1. FILL SIMULATOR CHECK: variant A (real logic) + engine Broker, flat start at the bot's birth, live margin schedule vs LIVE FILLS
+  live fills 6, simulated fills 6
+   live ('K:KXAAAGASW-26DEC28-3.3400:N', 'buy', 295, 0.2, 3.31, '12-21 23:50') | sim ('K:KXAAAGASW-26DEC28-3.3400:N', 'buy', 295, 0.2, 3.31, '12-21 23:50') match=True
+   live ('K:KXAAAGASW-26DEC28-3.3600:N', 'buy', 149, 0.4, 2.51, '12-21 23:50') | sim ('K:KXAAAGASW-26DEC28-3.3600:N', 'buy', 149, 0.4, 2.51, '12-21 23:50') match=True
+   live ('K:KXAAAGASW-26DEC28-3.3400:N', 'sell', 295, 0.44, 5.09, '12-23 13:11') | sim ('K:KXAAAGASW-26DEC28-3.3400:N', 'sell', 295, 0.44, 5.09, '12-23 13:11') match=True
+   live ('K:KXAAAGASW-26DEC28-3.3600:N', 'sell', 149, 0.79, 1.74, '12-23 13:11') | sim ('K:KXAAAGASW-26DEC28-3.3600:N', 'sell', 149, 0.79, 1.74, '12-23 13:11') match=True
+   live ('K:KXAAAGASW-26DEC28-3.3600:Y', 'buy', 14, 0.19, 0.16, '12-23 13:41') | sim ('K:KXAAAGASW-26DEC28-3.3600:Y', 'buy', 14, 0.19, 0.16, '12-23 13:41') match=True
+   live ('K:KXAAAGASW-26DEC28-3.3400:Y', 'buy', 118, 0.56, 2.04, '12-23 13:41') | sim ('K:KXAAAGASW-26DEC28-3.3400:Y', 'buy', 118, 0.56, 2.04, '12-23 13:41') match=True
+  FILL REPRODUCTION (inst, side, qty, px, fee, minute): EXACT
+  sim cash 1295.32 vs live 1295.32; sim realised 114.06 vs live 114.06; sim fees 14.85 vs live 14.85 (live fees include entry fees of open legs)
+  copied-judge check: variant A == real GasLadderDrift (orders and memory) on all 166 frames, differing frames: 0
+
+== 2. ANCHOR ROLLS (nearest open daily ladder with a crossing, as the bot reads it; every frame 1..N, no bot memory involved)
+  6 first-sight anchors in 260 frames (12-19 23:36Z..12-25 12:08Z); roll = first anchored frame whose daily event differs from the previous anchor's
+ #  tick  time(Z)        new D event  new anchor  half-spr(c)  prev anchor(date, x)       jump(c)  W-28 cross   born?
+ 1     3  12-20 00:37      6DEC20  3.3425     0.50      -                            +nan            -   before bot born
+ 2    28  12-20 13:19      6DEC21  3.3383     1.00      12-20 x 3.3424              -0.41            -   before bot born
+ 3    74  12-21 13:05      6DEC22  3.3327     5.00      12-21 x 3.3381              -0.54            -   before bot born
+ 4   121  12-22 13:08      6DEC23  3.3649    13.50      12-22 x 3.3524              +1.25       3.3738   
+ 5   168  12-23 13:11      6DEC24  3.3630     6.50      12-23 x 3.3584              +0.46       3.3429   
+ 6   215  12-24 13:11      6DEC25  3.3480     5.25      12-24 x 3.3529              -0.49       3.3341   
+  roll jumps (new anchor minus the last anchor of the previous daily ladder, c; includes the real overnight AAA level change): -0.41, -0.54, +1.25, +0.46, -0.49; largest fall -0.54c
+  rolls with a previous anchor and inside the bot's life (ticks >= 95): 3  -> the sample
+  The 12-25 roll (D-25 closes 04:59Z, D-26 lists ~11-13Z) is NOT in the frames yet.
+
+== 3. VARIANT REPLAYS (each variant keeps its OWN book: a different exit changes later entries; fills by the engine Broker, fees ceil(0.07*C*p*(1-p)) per order)
+run            buy ord exit ord fills   fees$  realised$ equity@bid$  P&L@bid$   settle P&L if 12-28 print = 3.33 / 3.35 / 3.37
+A 0.75 const         4        2     6   15.79     172.27     1445.09    195.09     +121.65 /   +300.65 /   +300.65
+               exit frames [(171, '12-23 14:42')]; open at end [('DEC28-3.3200:Y', 87.0, 0.8), ('DEC28-3.3400:Y', 179.0, 0.38)]
+B 0.75 const         4        3     6   15.07     263.10     1651.42    401.42     +119.78 /   +667.78 /   +667.78
+               exit frames [(221, '12-24 16:15'), (222, '12-24 16:45')]; open at end [('DEC28-3.3300:Y', 132.0, 0.55), ('DEC28-3.3400:Y', 416.0, 0.17)]
+N 0.75 const         2        0     2    5.82      -5.82     1439.75    189.75     +319.58 /    +24.58 /   -124.42
+               exit frames []; open at end [('DEC28-3.3400:N', 295.0, 0.2), ('DEC28-3.3600:N', 149.0, 0.4)]
+A 0.93 const         2        0     2    5.14      -5.14     1173.26    -76.74     -124.63 /    -16.63 /   +264.37
+               exit frames []; open at end [('DEC28-3.3400:Y', 108.0, 0.56), ('DEC28-3.3600:Y', 281.0, 0.21)]
+B 0.93 const         2        0     2    5.14      -5.14     1173.26    -76.74     -124.63 /    -16.63 /   +264.37
+               exit frames []; open at end [('DEC28-3.3400:Y', 108.0, 0.56), ('DEC28-3.3600:Y', 281.0, 0.21)]
+N 0.93 const         2        0     2    5.14      -5.14     1173.26    -76.74     -124.63 /    -16.63 /   +264.37
+               exit frames []; open at end [('DEC28-3.3400:Y', 108.0, 0.56), ('DEC28-3.3600:Y', 281.0, 0.21)]
+A live sched         4        2     6   14.85     114.06     1345.01     95.01      +45.32 /   +163.32 /   +177.32
+               exit frames [(168, '12-23 13:11')]; open at end [('DEC28-3.3400:Y', 118.0, 0.56), ('DEC28-3.3600:Y', 14.0, 0.19)]
+B live sched         4        2     6   18.56     134.04     1334.35     84.35      +11.74 /   +173.74 /   +681.74
+               exit frames [(170, '12-23 14:12')]; open at end [('DEC28-3.3400:Y', 162.0, 0.41), ('DEC28-3.3600:Y', 508.0, 0.11)]
+N live sched         2        0     2    5.82      -5.82     1439.75    189.75     +319.58 /    +24.58 /   -124.42
+               exit frames []; open at end [('DEC28-3.3400:N', 295.0, 0.2), ('DEC28-3.3600:N', 149.0, 0.4)]
+
+  fills per run (time, inst, side, qty, px, fee):
+   A 0.75 const: 12-21 23:50 -3.3400:N buy 295@0.2 fee 3.31; 12-21 23:50 -3.3600:N buy 149@0.4 fee 2.51; 12-23 14:42 -3.3400:N sell 295@0.59 fee 5.0; 12-23 14:42 -3.3600:N sell 149@0.89 fee 1.03; 12-23 15:12 -3.3400:Y buy 179@0.38 fee 2.96; 12-23 15:12 -3.3200:Y buy 87@0.8 fee 0.98
+   B 0.75 const: 12-21 23:50 -3.3400:N buy 295@0.2 fee 3.31; 12-21 23:50 -3.3600:N buy 149@0.4 fee 2.51; 12-24 16:15 -3.3600:N sell 149@0.98 fee 0.21; 12-24 16:45 -3.3400:N sell 295@0.85 fee 2.64; 12-24 19:18 -3.3300:Y buy 132@0.55 fee 2.29; 12-24 19:18 -3.3400:Y buy 416@0.17 fee 4.11
+   N 0.75 const: 12-21 23:50 -3.3400:N buy 295@0.2 fee 3.31; 12-21 23:50 -3.3600:N buy 149@0.4 fee 2.51
+   A 0.93 const: 12-23 13:11 -3.3600:Y buy 281@0.21 fee 3.27; 12-23 13:11 -3.3400:Y buy 108@0.56 fee 1.87
+   B 0.93 const: 12-23 13:11 -3.3600:Y buy 281@0.21 fee 3.27; 12-23 13:11 -3.3400:Y buy 108@0.56 fee 1.87
+   N 0.93 const: 12-23 13:11 -3.3600:Y buy 281@0.21 fee 3.27; 12-23 13:11 -3.3400:Y buy 108@0.56 fee 1.87
+   A live sched: 12-21 23:50 -3.3400:N buy 295@0.2 fee 3.31; 12-21 23:50 -3.3600:N buy 149@0.4 fee 2.51; 12-23 13:11 -3.3400:N sell 295@0.44 fee 5.09; 12-23 13:11 -3.3600:N sell 149@0.79 fee 1.74; 12-23 13:41 -3.3600:Y buy 14@0.19 fee 0.16; 12-23 13:41 -3.3400:Y buy 118@0.56 fee 2.04
+   B live sched: 12-21 23:50 -3.3400:N buy 295@0.2 fee 3.31; 12-21 23:50 -3.3600:N buy 149@0.4 fee 2.51; 12-23 14:12 -3.3400:N sell 295@0.49 fee 5.17; 12-23 14:12 -3.3600:N sell 149@0.85 fee 1.33; 12-23 14:42 -3.3600:Y buy 508@0.11 fee 3.49; 12-23 14:42 -3.3400:Y buy 162@0.41 fee 2.75
+   N live sched: 12-21 23:50 -3.3400:N buy 295@0.2 fee 3.31; 12-21 23:50 -3.3600:N buy 149@0.4 fee 2.51
+
+  B minus A (dollars after fees; same frames, same fill model):
+   0.75 const  realised   +90.83 | equity@bid  +206.33 | fees   -0.72 | settle scenarios    -1.87 /  +367.13 /  +367.13 | exits +1 buys +0
+   0.93 const  realised    +0.00 | equity@bid    +0.00 | fees   +0.00 | settle scenarios    +0.00 /    +0.00 /    +0.00 | exits +0 buys +0
+   live sched  realised   +19.98 | equity@bid   -10.65 | fees   +3.71 | settle scenarios   -33.58 /   +10.42 /  +504.42 | exits +0 buys +0
+
+  Orders per anchor life (roll frame = first anchored frame of a new daily event; life ends at the next roll). cells = buy orders/exit orders; * = an exit on the roll frame itself
+  run              12-22 13:08Z 6DEC23   12-23 13:11Z 6DEC24   12-24 13:11Z 6DEC25   before 1st roll
+  A 0.75 const                     0/0                   2/2                   0/0         2/0
+  B 0.75 const                     0/0                   0/0                   2/3         2/0
+  N 0.75 const                     0/0                   0/0                   0/0         2/0
+  A 0.93 const                     0/0                   2/0                   0/0         0/0
+  B 0.93 const                     0/0                   2/0                   0/0         0/0
+  N 0.93 const                     0/0                   2/0                   0/0         0/0
+  A live sched                     0/0                  2/2*                   0/0         2/0
+  B live sched                     0/0                   2/2                   0/0         2/0
+  N live sched                     0/0                   0/0                   0/0         2/0
+
+== 4. WHAT A ROLL MOVES (variant A; W-28; pre = last anchored frame before the roll, post = first anchored frame of the new daily ladder; shift = centre - W-28 crossing, c)
+ margin 0.75 const:
+  roll(Z)      days | pre: anchor  cross   shift  need | post: anchor  cross   shift  need | d(shift) = -d(W-28 cross) + roll effect on centre + carry/time | roll effect on need | post exit test A shift/need  vs  B shift/need
+  12-22 13:08 6->5  | 3.3524 3.3633  -2.90  1.57 | 3.3649 3.3738  -2.46  1.40 |  +0.44 =  -1.05 +  +1.49 +  +0.00 |  -0.20 | -2.46/1.40  vs  -3.95/1.60
+  12-23 13:11 5->4  | 3.3584 3.3617  -1.81  1.32 | 3.3630 3.3429  +0.81  1.12 |  +2.62 =  +1.88 +  +0.74 +  +0.00 |  -0.20 | +0.81/1.12  vs  +0.07/1.32
+  12-24 13:11 4->3  | 3.3529 3.3329  +0.89  1.08 | 3.3480 3.3341  +0.59  0.84 |  -0.30 =  -0.12 +  -0.18 +  +0.00 |  -0.21 | +0.59/0.84  vs  +0.78/1.04
+ margin 0.93 const:
+  roll(Z)      days | pre: anchor  cross   shift  need | post: anchor  cross   shift  need | d(shift) = -d(W-28 cross) + roll effect on centre + carry/time | roll effect on need | post exit test A shift/need  vs  B shift/need
+  12-22 13:08 6->5  | 3.3524 3.3633  -0.12  2.75 | 3.3649 3.3738  -0.19  2.61 |  -0.07 =  -1.05 +  +0.98 +  +0.00 |  -0.17 | -0.19/2.61  vs  -1.17/2.78
+  12-23 13:11 5->4  | 3.3584 3.3617  +0.54  2.53 | 3.3630 3.3429  +2.71  2.12 |  +2.17 =  +1.88 +  +0.29 +  +0.00 |  -0.41 | +2.71/2.12  vs  +2.42/2.53
+  12-24 13:11 4->3  | 3.3529 3.3329  +2.88  2.09 | 3.3480 3.3341  +2.16  1.62 |  -0.72 =  -0.12 +  -0.61 +  +0.00 |  -0.43 | +2.16/1.62  vs  +2.76/2.05
+ margin live sched:  (0.75 -> 0.93 on 12-22 11:10Z falls inside the first roll's gap: its 'carry/margin' column includes that change)
+  roll(Z)      days | pre: anchor  cross   shift  need | post: anchor  cross   shift  need | d(shift) = -d(W-28 cross) + roll effect on centre + carry/time | roll effect on need | post exit test A shift/need  vs  B shift/need
+  12-22 13:08 6->5  | 3.3524 3.3633  -2.90  1.57 | 3.3649 3.3738  -0.19  2.61 |  +2.71 =  -1.05 +  +0.98 +  +2.78 |  -0.17 | -0.19/2.61  vs  -1.17/2.78
+  12-23 13:11 5->4  | 3.3584 3.3617  +0.54  2.53 | 3.3630 3.3429  +2.71  2.12 |  +2.17 =  +1.88 +  +0.29 +  +0.00 |  -0.41 | +2.71/2.12  vs  +2.42/2.53
+  12-24 13:11 4->3  | 3.3529 3.3329  +0.89  1.08 | 3.3480 3.3341  +0.59  0.84 |  -0.30 =  -0.12 +  -0.18 +  +0.00 |  -0.21 | +0.59/0.84  vs  +0.78/1.04
+  (roll effect on centre = centre carried from the NEW anchor minus centre carried from the PREVIOUS anchor one day longer, same frame, same wholesale curve; carry/time = pre-roll centre -> that previous-anchor centre; shift = centre - cross, so a cross move enters with a minus sign)
+
+  Held-leg distance to the exit test, live-schedule path, first 3 anchored frames of each anchor life (c). dist = shift + need for a YES leg (exit fires at <= 0), need - shift for a NO leg; A as coded, B pre-roll basis
+   12-22 13:08Z held=N A dist  +2.80  B dist  +3.95   (A shift -0.19/2.61, B shift -1.17/2.78)
+   12-22 13:40Z held=N A dist  +2.74  B dist  +3.78   (A shift -0.19/2.55, B shift -1.06/2.72)
+   12-22 14:11Z held=N A dist  +2.69  B dist  +3.76   (A shift -0.12/2.58, B shift -1.02/2.75)
+   12-23 13:11Z held=N A dist  -0.58  B dist  +0.11   (A shift +2.71/2.12, B shift +2.42/2.53)
+   12-23 13:41Z held=- A dist   +nan  B dist   +nan   (A shift +2.57/2.12, B shift +2.44/2.53)
+   12-23 14:12Z held=Y A dist  +4.76  B dist  +5.21   (A shift +2.64/2.12, B shift +2.68/2.53)
+   12-24 13:11Z held=Y A dist  +1.43  B dist  +1.82   (A shift +0.59/0.84, B shift +0.78/1.04)
+   12-24 13:41Z held=Y A dist  +1.22  B dist  +1.81   (A shift +0.38/0.84, B shift +0.76/1.05)
+   12-24 14:12Z held=Y A dist  +1.48  B dist  +1.99   (A shift +0.64/0.85, B shift +0.94/1.05)
+
+== 5. SYNTHETIC (what-if, not data): the next daily roll on the book held now, W-28 ladder as of the last frame
+  D-26 not listed in the last frame: skipped (tick 260 12-25 12:08:09Z has no open daily ladder; the bot's gate there is no_anchor). Nothing computed; rerun after the sync that shows D-26.
