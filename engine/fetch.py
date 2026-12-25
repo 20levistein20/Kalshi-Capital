@@ -168,23 +168,45 @@ def trade_workers(cfg):
         return 6
 
 
-def fetch_trade_prints(cfg, targets, n_must, since_of, http, clock, t0, deadline):
+def err_kind(err):
+    """Short class of a fetch error string, for the per-tick tally: the HTTP status ('429', '503'; '0' = network/timeout,
+    '-1' = bad json) when the message starts with one (kalshi.HttpError: "<status> <url> <detail>"), else the exception
+    type name ("RuntimeError: ..."), else 'other'."""
+    head = str(err or "").split(None, 1)[0].rstrip(":") if err else ""
+    return head[:24] if head else "other"
+
+
+def fetch_trade_prints(cfg, targets, n_must, since_of, http, clock, t0, deadline, timings=None):
     """Per-market trade-print fetches on a bounded thread pool (kalshi._pmap, recorder.trade_workers workers).
     Returns a list parallel to `targets` (input order, whatever order the threads finish in): (prints, stats)
     for a market that was fetched, or None when it was cut by the deadline. A target at index >= n_must (a
     recorder-only one) whose turn comes after `clock() - t0 > deadline` is not started (None); the first n_must
     (held/resting/watched) are always fetched. An exception inside one market is isolated: it becomes
-    ([], {"pages": 0, "err": "<Type>: ..."}) and counts as an error; the other markets are unaffected."""
+    ([], {"pages": 0, "err": "<Type>: ..."}) and counts as an error; the other markets are unaffected.
+    `timings`, if a list, receives the wall-clock seconds of every GET that was started (list.append is thread safe);
+    the return value is the same with or without it."""
     def one(item):
         i, mid = item
         if i >= n_must and deadline and clock() - t0 > float(deadline):
             return None
+        a = time.time()
         try:
             prints, st_ = kalshi.fetch_trades(cfg, since_of[mid], http, tickers=[mid[2:]])
             return prints, st_
         except Exception as e:                       # one bad market must not lose the rest of the batch
             return [], {"pages": 0, "err": f"{type(e).__name__}: {e}"[:120]}
+        finally:
+            if timings is not None:
+                timings.append(time.time() - a)
     return kalshi._pmap({"http_workers": trade_workers(cfg)}, one, list(enumerate(targets)))
+
+
+def _get_summary(gets):
+    """[n, median, p90, max] seconds (1 dp) of the per-market trade GETs that were started; [] when none."""
+    g = sorted(gets or [])
+    if not g:
+        return []
+    return [len(g), round(g[len(g) // 2], 1), round(g[min(len(g) - 1, int(0.9 * len(g)))], 1), round(g[-1], 1)]
 
 
 def fetch_perp_prints(cfg, perps, perp_rest, carry, now, http, pstats):
@@ -247,6 +269,7 @@ def live_snapshot(cfg, now, data, carry, held=(), watch=(), resting=(), is_slow=
         far = _cached(cache / "kalshi_far.json", now, u.get("discovery_every_s", 86400),
                       lambda: kalshi.discover_far(cfg, now, http), {}).get("tickers", [])
     must = set(held) | set(resting) | set(watch)
+    m_cache = clock()                # phase marks for stats.phase_ms (where a slow tick's seconds go); never read by a decision
     uni = carry.get("universe")
     full_scan = bool(is_slow or uni is None or now - carry.get("full_ts", 0) >= u.get("full_scan_every_s", 900))
     if full_scan:
@@ -255,6 +278,7 @@ def live_snapshot(cfg, now, data, carry, held=(), watch=(), resting=(), is_slow=
             carry["universe"], carry["full_ts"] = k["markets"], now
     else:
         k = kalshi.fetch_light(cfg, now, uni, must, series_meta, http, mx)
+    m_scan = clock()
     maker = set((cfg.get("fees") or {}).get("maker_series") or [])
     for m in k.get("markets", []):                 # conservative maker-fee flag (see config fees._maker_doc)
         if m.get("series") in maker and m.get("fee"):
@@ -267,6 +291,7 @@ def live_snapshot(cfg, now, data, carry, held=(), watch=(), resting=(), is_slow=
     for mid, lv in books.items():
         if mid in by_id:
             by_id[mid]["lv"] = lv
+    m_depth = clock()
     # ---- trade prints, per market: every market a bot holds, rests in or watches (maker fills must never
     #      miss a print), plus the most traded markets on slow ticks for the recorder. A global tape
     #      truncates: Kalshi prints well over 10,000 trades in a few minutes.
@@ -281,12 +306,12 @@ def live_snapshot(cfg, now, data, carry, held=(), watch=(), resting=(), is_slow=
     fresh, tstats = [], {"markets": 0, "pages": 0, "errors": 0}
     seen = carry.setdefault("seen_ids", [])
     seen_set = set(seen)
-    fetched, deadline, nerr = [], (cfg.get("recorder") or {}).get("trade_deadline_s"), 0
+    fetched, deadline, nerr, gets, ekinds = [], (cfg.get("recorder") or {}).get("trade_deadline_s"), 0, [], {}
     if k.get("ok"):
         # the per-market GETs run on a bounded pool (recorder.trade_workers); results are merged below in target
         # order, so the tape, tape_ts and `seen` do not depend on which thread finished first
         since_of = {mid: tape_ts.get(mid) or (now - 2 * cfg["tick"]["fast_seconds"]) for mid in targets}
-        results = fetch_trade_prints(cfg, targets, n_must, since_of, http, clock, t0, deadline)
+        results = fetch_trade_prints(cfg, targets, n_must, since_of, http, clock, t0, deadline, timings=gets)
         for mid, res in zip(targets, results):
             if res is None:
                 continue           # recorder-only target cut by the deadline: never started
@@ -297,6 +322,9 @@ def live_snapshot(cfg, now, data, carry, held=(), watch=(), resting=(), is_slow=
             tstats["pages"] += st_.get("pages", 0)
             tstats["errors"] += 1 if st_.get("err") else 0
             nerr += 1 if st_.get("err") else 0
+            if st_.get("err"):
+                kd = err_kind(st_["err"])
+                ekinds[kd] = ekinds.get(kd, 0) + 1
             for p in prints:
                 if p.get("id") and p["id"] in seen_set:
                     continue
@@ -312,6 +340,7 @@ def live_snapshot(cfg, now, data, carry, held=(), watch=(), resting=(), is_slow=
         if len(tape_ts) > 3000:
             for key in sorted(tape_ts, key=tape_ts.get)[:1000]:
                 tape_ts.pop(key, None)
+    m_trades = clock()
     trades = {}
     for p in fresh:
         trades.setdefault(p["t"], []).append({"ts": p["ts"], "yp": p["yp"], "n": p["n"], "side": p["side"]})
@@ -339,6 +368,11 @@ def live_snapshot(cfg, now, data, carry, held=(), watch=(), resting=(), is_slow=
     stats = dict(k.get("stats") or {})
     stats.update({"depth": len(books), "depth_err": berr, "tape": len(fresh), "tape_stats": tstats,
                   "perps": pstats, "requests": BUCKET.n - n0})
+    m_end = clock()
+    # additive: seconds per phase, in ms: [caches (series meta, event flags, far discovery), scan (series/window GETs),
+    # depth (order books), trades (per-market prints), rest (external feeds, perps)]; the five add up to `ms`
+    stats["phase_ms"] = [round((b - a) * 1000) for a, b in ((t0, m_cache), (m_cache, m_scan), (m_scan, m_depth),
+                                                            (m_depth, m_trades), (m_trades, m_end))]
     # additive stats only (health.json readers ignore keys they do not know)
     if is_slow and plan_info is not None:
         got = set(fetched) if k.get("ok") else set()
@@ -346,7 +380,8 @@ def live_snapshot(cfg, now, data, carry, held=(), watch=(), resting=(), is_slow=
             stats["recorder"] = ladder_coverage(list(by_id.values()), cfg, got)     # {series: [seen, recorded, dropped]}
         stats["recorder_slots"] = dict(plan_info, targets=len(targets), fetched=len(fetched),
                                        deadline_skipped=len(targets) - len(fetched) if k.get("ok") else 0,
-                                       errors=nerr, workers=trade_workers(cfg))
+                                       errors=nerr, workers=trade_workers(cfg), err_kinds=ekinds,
+                                       get_s=_get_summary(gets))
     if full_scan and k.get("ok") and (u.get("series_prefixes_by_pod") or {}):
         try:
             stats["prefix_series"] = prefix_scan_stats(u, series_meta, mx)

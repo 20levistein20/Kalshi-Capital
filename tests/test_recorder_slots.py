@@ -342,3 +342,80 @@ def test_worker_bound_is_respected(monkeypatch):
         assert peak[0] <= workers
         if workers > 1:
             assert peak[0] > 1                               # and it did run in parallel
+
+
+# ---- slow-tick diagnostics: where the seconds go and what the errors are (Engineering 2026-12-25 bell B) -------------
+def test_err_kind_classes_http_status_and_exception_names():
+    assert F.err_kind("429 https://api.elections.kalshi.com/trade-api/v2/markets/trades Too Many Requests") == "429"
+    assert F.err_kind("0 https://x/y TimeoutError('timed out')") == "0"           # network / timeout (engine.http: status 0)
+    assert F.err_kind("-1 https://x/y bad json Expecting value") == "-1"
+    assert F.err_kind("RuntimeError: boom") == "RuntimeError"
+    assert F.err_kind("") == "other" and F.err_kind(None) == "other"
+
+
+def test_get_summary_is_count_median_p90_max():
+    assert F._get_summary([]) == [] and F._get_summary(None) == []
+    assert F._get_summary([0.4]) == [1, 0.4, 0.4, 0.4]
+    s = F._get_summary([0.1 * i for i in range(1, 11)])                            # 0.1 .. 1.0
+    assert s[0] == 10 and s[3] == 1.0 and s[1] <= s[2] <= s[3]
+
+
+def test_timings_list_is_filled_and_does_not_change_the_result(monkeypatch):
+    ids = _targets(5)
+    def fake(cfg, since, http, tickers=None):
+        if tickers[0].endswith("T2"):
+            raise ValueError("x")
+        return [], {"pages": 1}
+    monkeypatch.setattr(F.kalshi, "fetch_trades", fake)
+    gets = []
+    a = F.fetch_trade_prints(_pcfg(3), ids, 5, _since(ids), None, time.time, 0, None, timings=gets)
+    b = F.fetch_trade_prints(_pcfg(3), ids, 5, _since(ids), None, time.time, 0, None)
+    assert a == b and len(gets) == 5 and all(g >= 0 for g in gets)                 # an exception still records its time
+    gets = []
+    F.fetch_trade_prints(_pcfg(2), ids, 0, _since(ids), None, lambda: 1e9, 0, 1, timings=gets)
+    assert gets == []                                                              # a target cut by the deadline is not timed
+
+
+def test_live_snapshot_reports_phase_ms_error_kinds_and_get_seconds(monkeypatch, tmp_path):
+    ms = [rung("KXNATGASD", i, yb=0.30 + 0.03 * i, ya=0.32 + 0.03 * i) for i in range(6)]
+    def fake(cfg, since, http, tickers=None):
+        if tickers[0].endswith(("T1", "T4")):
+            return [], {"pages": 0, "err": "429 https://x/markets/trades Too Many Requests"}
+        if tickers[0].endswith("T2"):
+            return [], {"pages": 0, "err": "0 https://x/markets/trades TimeoutError('timed out')"}
+        return [], {"pages": 1}
+    monkeypatch.setattr(F.kalshi, "fetch_trades", fake)
+    monkeypatch.setattr(F.kalshi, "fetch_series_meta", lambda cfg, http: {})
+    monkeypatch.setattr(F.kalshi, "fetch_event_flags", lambda cfg, series, http: {})
+    monkeypatch.setattr(F.kalshi, "fetch", lambda *a, **k: {"ok": True, "markets": ms, "resolved": {}, "rules": {},
+                                                           "stats": {}, "err": None})
+    monkeypatch.setattr(F.kalshi, "fetch_orderbooks", lambda cfg, want, http: ({}, 0))
+    monkeypatch.setattr(F.ext_mod, "fetch", lambda cfg, now, cache, http: {})
+    c = json.loads(json.dumps(conf(max_markets=6, reserve_max=6, trade_workers=2)))
+    c["tick"] = {"fast_seconds": 120}
+    c["universe"].update({"series_only": True, "rate_per_s": 8})
+    c["perps"] = {}
+    snap = F.live_snapshot(c, NOW, tmp_path, {}, held=[], is_slow=True, http=lambda *a, **k: {})
+    st = snap["stats"]
+    sl = st["recorder_slots"]
+    assert sl["errors"] == 3 and sl["err_kinds"] == {"429": 2, "0": 1}
+    assert sl["get_s"][0] == 6 and sl["get_s"][3] >= sl["get_s"][1] >= 0
+    ph = st["phase_ms"]
+    assert len(ph) == 5 and all(isinstance(x, int) and x >= 0 for x in ph)       # caches, scan, depth, trades, rest
+    assert sum(ph) <= snap["ms"] + 5                                              # phases never exceed the tick's own ms
+    json.dumps(st)
+
+
+def test_slow_tick_row_carries_phases_error_kinds_and_get_seconds(tmp_path):
+    import kc_helpers as K
+    from engine.runner import run_tick
+    root = K.make_root(tmp_path, [])
+    snap = K.snap(K.NOW, [K.mkt("KXSIMPOL-26DEC01-A")])
+    snap["stats"] = {"recorder_slots": {"targets": 12, "fetched": 11, "deadline_skipped": 1, "errors": 3,
+                                        "err_kinds": {"429": 2, "0": 1}, "get_s": [12, 1.2, 4.0, 9.5]},
+                     "phase_ms": [200, 30000, 800, 55000, 1200]}
+    snap["ms"] = 87200
+    run_tick(root, tmp_path / "data", now=K.NOW, snapshot=snap, build_site=False, record=False)
+    row = [json.loads(ln) for ln in (tmp_path / "data" / "ticks.jsonl").read_text().splitlines()][-1]
+    assert row["rs"] == [12, 11, 1, 3, 87200]                                     # the gate's row is unchanged
+    assert row["ph"] == [200, 30000, 800, 55000, 1200] and row["ek"] == {"429": 2, "0": 1} and row["gs"] == [12, 1.2, 4.0, 9.5]

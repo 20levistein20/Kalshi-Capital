@@ -253,6 +253,38 @@ def funding_instants(t0, t1, pc):
     return sorted(set(out))
 
 
+def weekday_instants(t0, t1, hour_et=10, minute_et=0):
+    """Once-a-day funding times in (t0, t1]: hour:minute US Eastern, Monday to Friday only (the metals perps' 10:00 ET;
+    docs/PERPS_SPEC.md "Funding: what the primary sources say"). The window between two consecutive instants is what
+    the rate averages, so Monday's covers Friday 10:00 to Monday 10:00 (72 h) with no extra rule. Pure; not yet used by
+    apply_funding (ops/requests/ENG-perp-funding-rule.md)."""
+    out = []
+    d = math.floor(t0 / DAY) * DAY - DAY
+    while d <= t1 + DAY:
+        off = _et_offset_h(d + 12 * 3600.0)
+        t = d + hour_et * 3600.0 + minute_et * 60.0 - off * 3600.0
+        if t0 < t <= t1:
+            et_day = int((t + off * 3600.0) // DAY)           # days since 1970-01-01 in ET local time; 1970-01-01 was a Thursday
+            if (et_day + 3) % 7 < 5:                          # 0 = Monday ... 4 = Friday
+                out.append(t)
+        d += DAY
+    return sorted(set(out))
+
+
+def commodity_funding_rate(premiums, deadband=0.00002, cap=0.02, min_obs=1):
+    """Kalshi's commodity-perp funding rate for one period: the EQUAL-WEIGHT mean of the premiums observed while the
+    book was open (each (mid - ref) / ref; callers pass open, non-stale observations only), zero when fewer than
+    `min_obs` (the WTI filings say 3,600 per-second observations; the metals filings only "zero if none"), zero
+    inside the deadband (metals 0.002% = 0.00002), clamped to +-cap (2%). No interest term. Positive: longs pay."""
+    vals = [float(x) for x in premiums if x is not None]
+    if len(vals) < max(1, int(min_obs)):
+        return 0.0
+    mean = sum(vals) / len(vals)
+    if abs(mean) <= deadband:
+        return 0.0
+    return max(-cap, min(cap, mean))
+
+
 def funding_rate(qt, pc):
     """Per-interval funding rate as a fraction of price (positive: longs pay shorts). The API's published
     rate when the quote carries one; else an estimate: the premium of mid over the reference index, zero

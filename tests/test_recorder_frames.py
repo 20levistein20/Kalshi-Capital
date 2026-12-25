@@ -163,10 +163,21 @@ def test_frame_keep_rule_rejects_the_rest():
     assert not R.frame_keeps(_fk(days=0)[0], m, NOW)
 
 
+def test_daily_and_weekly_gas_diesel_ladders_are_kept_whole():
+    """ops/requests/P4-recorder-daily-gas-frames.md: an untraded wing of a fresh KXAAAGASD / KXDIESELD ladder is in the
+    frame, so the usable-rung count of a study equals the live ladder's."""
+    cfg_ = json.loads((pathlib.Path(__file__).resolve().parent.parent / "config" / "fund.json").read_text())
+    for s in ("KXAAAGASD", "KXAAAGASW", "KXDIESELD", "KXDIESELW"):
+        c, m = _fk(series=s)
+        c = {"recorder": cfg_["recorder"]}
+        assert R.frame_keeps(c, dict(m, close=NOW + 3600, vol24=0), NOW), s
+        assert not R.frame_keeps(c, dict(m, yb=None, ya=None, vol24=0), NOW), s       # still needs a quote side
+
+
 def test_frame_keep_config_is_wired():
     cfg_ = json.loads((pathlib.Path(__file__).resolve().parent.parent / "config" / "fund.json").read_text())
     rc = cfg_["recorder"]
-    assert len(rc["frame_keep_series"]) == len(set(rc["frame_keep_series"])) == 30 and rc["frame_keep_days"] == 10
+    assert len(rc["frame_keep_series"]) == len(set(rc["frame_keep_series"])) == 34 and rc["frame_keep_days"] == 10
     series = {s for v in cfg_["universe"]["series_by_pod"].values() for s in v}
     assert set(rc["frame_keep_series"]) <= series                        # every one is fetched by the engine at all
 

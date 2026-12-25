@@ -612,6 +612,12 @@ def run_tick(root, data, now=None, snapshot=None, http=None, build_site=True, re
     rs = ((snap.get("stats") or {}).get("recorder_slots") or {}) if is_slow else {}
     if rs:          # the recorder-slot raise gate (config recorder._raise_doc) reads these: scripts/recorder_gate.py
         row["rs"] = [rs.get("targets"), rs.get("fetched"), rs.get("deadline_skipped"), rs.get("errors"), snap.get("ms")]
+        if (snap.get("stats") or {}).get("phase_ms"):      # additive diagnostics (the gate ignores them): where the seconds went
+            row["ph"] = snap["stats"]["phase_ms"]
+        if rs.get("err_kinds"):
+            row["ek"] = rs["err_kinds"]
+        if rs.get("get_s"):
+            row["gs"] = rs["get_s"]
     append_lines(st.data / "ticks.jsonl", [json.dumps(row, separators=(",", ":"))])
     site_error = None
     if do_site:

@@ -114,3 +114,12 @@ filings quoted):
 So the paper engine's 3 instantaneous charges a day (0/8/16 ET on the mid-ref premium) are NOT Kalshi's commodity rule.
 They stay for now because they are the dearer of the two and the change moves every desk's measured P&L: see
 ops/requests/ENG-perp-funding-rule.md for what remains to be done before it is switched.
+
+## Funding: the size of the change (Engineering 2026-12-25 bell B; measured, not applied)
+`python3 scripts/funding_whatif.py` (read-only) replays the engine's 0/8/16 ET instantaneous rule against the once-a-day
+10:00 ET Mon-Fri equal-weight rule (deadband 0.002%, clamp 2%) on the open, non-stale 30-minute bars in
+data/meta/perp_bars.json, for a long dollar of notional, bp per ET day: gold 9.5 vs 3.5, silver 3.5 vs 0.2, platinum 30.8 vs
+8.5, palladium 27.0 vs 12.3, copper 5.1 vs 1.6, aluminium 19.2 vs 8.1 (3-5 days of bars each, one regime, premiums mostly
+positive so longs pay). The pure pieces are `engine/perps.py weekday_instants` and `commodity_funding_rate` (tests/
+test_funding_commodity.py); `apply_funding` still uses the old rule until the CRO has noted the switch (ops/requests/
+ENG-perp-funding-rule.md).
