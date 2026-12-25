@@ -1,0 +1,395 @@
+P8 print vs ref/mid/last at the close - run A (paper fund, research only)
+====================================================================================================
+1. INPUTS
+settle_values.json: 318 events; observations built from series ['KXGOLDD', 'KXSILVERD', 'KXBRENTD', 'KXWTI', 'KXNATGASD', 'KXCOPPERD'] + weeklies ['KXGOLDW', 'KXSILVERW', 'KXBRENTW', 'KXWTIW', 'KXNATGASW', 'KXCOPPERW']
+tape KXBRENTFUTURE   rows=4074 first=2026-12-19 23:36:20Z last=2026-12-25 11:05:54Z none_bid_or_ask=0 none_last=0 none_ref=0
+tape KXCOPPERPERP    rows=4074 first=2026-12-19 23:36:20Z last=2026-12-25 11:05:54Z none_bid_or_ask=0 none_last=0 none_ref=0
+tape KXGOLDPERP      rows=4074 first=2026-12-19 23:36:20Z last=2026-12-25 11:05:54Z none_bid_or_ask=0 none_last=0 none_ref=0
+tape KXHHGASFUTURE   rows=4074 first=2026-12-19 23:36:20Z last=2026-12-25 11:05:54Z none_bid_or_ask=0 none_last=0 none_ref=0
+tape KXSILVERPERP    rows=4074 first=2026-12-19 23:36:20Z last=2026-12-25 11:05:54Z none_bid_or_ask=0 none_last=0 none_ref=0
+tape KXWTIFUTURE     rows=4074 first=2026-12-19 23:36:20Z last=2026-12-25 11:05:54Z none_bid_or_ask=0 none_last=0 none_ref=0
+rows taken from each source (first copy wins): {'recovered': 24186, 'archive': 258}; conflicting duplicate rows (same ts, different values): 0
+NOTE GOLD 2026-12-24 18:45:00Z: weekly K:KXGOLDW-26DEC2413 has the same close as the daily -> same observation, counted once
+NOTE SILVER 2026-12-24 18:45:00Z: weekly K:KXSILVERW-26DEC2413 has the same close as the daily -> same observation, counted once
+NOTE BRENT 2026-12-24 22:00:00Z: weekly K:KXBRENTW-26DEC2417 has the same close as the daily -> same observation, counted once
+NOTE WTI 2026-12-24 19:30:00Z: only weekly K:KXWTIW-26DEC2414 has this close (no daily at that time) -> counted as its own observation
+NOTE NATGAS 2026-12-24 22:00:00Z: weekly K:KXNATGASW-26DEC2417 has the same close as the daily -> same observation, counted once
+NOTE COPPER 2026-12-24 18:45:00Z: weekly K:KXCOPPERW-26DEC2413 has the same close as the daily -> same observation, counted once
+
+2. PERP SCALE (found by comparing the print with ref at the at-or-before row; candidates 1,10,100,1000; best = smallest median |ln(ref*s/print)|)
+GOLD    KXGOLDPERP     scale x1000  (median |ln ratio|=0.0001; expected x1000) OK
+SILVER  KXSILVERPERP   scale x10    (median |ln ratio|=0.0000; expected x10) OK
+BRENT   KXBRENTFUTURE  scale x100   (median |ln ratio|=0.0068; expected x100) OK
+WTI     KXWTIFUTURE    scale x100   (median |ln ratio|=0.0017; expected x100) OK
+NATGAS  KXHHGASFUTURE  scale x10    (median |ln ratio|=0.0226; expected x10) OK
+COPPER  KXCOPPERPERP   scale x1     (median |ln ratio|=0.0002; expected x1) OK
+
+3. STRIKE GRID STEP (modal spacing of distinct rung floors seen in data/snaps/*/*.json.gz for the event; second source: numbers in market ids)
+K:KXGOLDD-26DEC2117      step=10.0 (floors seen=28, spacings [(10.0, 23), (50.0, 2), (40.0, 1)]) | from market-id numbers: 10.0 [(10.0, 23), (50.0, 2), (40.0, 1)]
+K:KXGOLDD-26DEC2217      step=10.0 (floors seen=26, spacings [(10.0, 24), (20.0, 1)]) | from market-id numbers: 10.0 [(10.0, 24), (20.0, 1)]
+K:KXGOLDD-26DEC2317      step=10.0 (floors seen=21, spacings [(10.0, 20)]) | from market-id numbers: 10.0 [(10.0, 20)]
+K:KXGOLDD-26DEC2413      step=10.0 (floors seen=24, spacings [(10.0, 22), (70.0, 1)]) | from market-id numbers: 10.0 [(10.0, 22), (70.0, 1)]
+K:KXSILVERD-26DEC2117    step=0.25 (floors seen=27, spacings [(0.25, 23), (2.75, 1), (0.5, 1)]) | from market-id numbers: 0.25 [(0.25, 23), (2.75, 1), (0.5, 1)]
+K:KXSILVERD-26DEC2217    step=0.25 (floors seen=24, spacings [(0.25, 21), (0.75, 1), (0.5, 1)]) | from market-id numbers: 0.25 [(0.25, 21), (0.75, 1), (0.5, 1)]
+K:KXSILVERD-26DEC2317    step=0.25 (floors seen=19, spacings [(0.25, 17), (0.5, 1)]) | from market-id numbers: 0.25 [(0.25, 17), (0.5, 1)]
+K:KXSILVERD-26DEC2413    step=0.25 (floors seen=20, spacings [(0.25, 17), (0.75, 1), (1.5, 1)]) | from market-id numbers: 0.25 [(0.25, 17), (0.75, 1), (1.5, 1)]
+K:KXBRENTD-26DEC2117     step=0.5 (floors seen=19, spacings [(0.5, 17), (1.0, 1)]) | from market-id numbers: 0.5 [(0.5, 17), (1.0, 1)]
+K:KXBRENTD-26DEC2217     step=0.5 (floors seen=18, spacings [(0.5, 17)]) | from market-id numbers: 0.5 [(0.5, 17)]
+K:KXBRENTD-26DEC2317     step=0.5 (floors seen=15, spacings [(0.5, 14)]) | from market-id numbers: 0.5 [(0.5, 14)]
+K:KXBRENTD-26DEC2417     step=0.5 (floors seen=11, spacings [(0.5, 8), (1.0, 1), (1.5, 1)]) | from market-id numbers: 0.5 [(0.5, 8), (1.0, 1), (1.5, 1)]
+K:KXWTI-26DEC2118        step=0.5 (floors seen=23, spacings [(0.5, 21), (4.0, 1)]) | from market-id numbers: 0.5 [(0.5, 21), (4.0, 1)]
+K:KXWTI-26DEC2218        step=0.5 (floors seen=30, spacings [(0.5, 29)]) | from market-id numbers: 0.5 [(0.5, 29)]
+K:KXWTI-26DEC2318        step=0.5 (floors seen=19, spacings [(0.5, 17), (1.0, 1)]) | from market-id numbers: 0.5 [(0.5, 17), (1.0, 1)]
+K:KXWTIW-26DEC2414       step=1.0 (floors seen=12, spacings [(1.0, 10), (4.0, 1)]) | from market-id numbers: 1.0 [(1.0, 10), (4.0, 1)]
+K:KXWTI-26DEC2418        step=0.5 (floors seen=21, spacings [(0.5, 18), (1.0, 1), (2.0, 1)]) | from market-id numbers: 0.5 [(0.5, 18), (1.0, 1), (2.0, 1)]
+K:KXNATGASD-26DEC2117    step=0.005 (floors seen=58, spacings [(0.005, 53), (0.01, 2), (0.02, 1)]) | from market-id numbers: 0.005 [(0.005, 53), (0.01, 2), (0.02, 1)]
+K:KXNATGASD-26DEC2217    step=0.005 (floors seen=47, spacings [(0.005, 43), (0.015, 1), (0.03, 1)]) | from market-id numbers: 0.005 [(0.005, 43), (0.015, 1), (0.03, 1)]
+K:KXNATGASD-26DEC2317    step=0.005 (floors seen=58, spacings [(0.005, 52), (0.02, 3), (0.05, 1)]) | from market-id numbers: 0.005 [(0.005, 52), (0.02, 3), (0.05, 1)]
+K:KXNATGASD-26DEC2417    step=0.005 (floors seen=59, spacings [(0.005, 54), (0.01, 2), (0.025, 1)]) | from market-id numbers: 0.005 [(0.005, 54), (0.01, 2), (0.025, 1)]
+K:KXCOPPERD-26DEC2117    step=0.02 (floors seen=13, spacings [(0.02, 10), (0.74, 1), (0.04, 1)]) | from market-id numbers: 0.02 [(0.02, 10), (0.74, 1), (0.04, 1)]
+K:KXCOPPERD-26DEC2217    step=0.02 (floors seen=15, spacings [(0.02, 14)]) | from market-id numbers: 0.02 [(0.02, 14)]
+K:KXCOPPERD-26DEC2317    step=0.02 (floors seen=16, spacings [(0.02, 14), (0.04, 1)]) | from market-id numbers: 0.02 [(0.02, 14), (0.04, 1)]
+K:KXCOPPERD-26DEC2413    step=0.02 (floors seen=14, spacings [(0.02, 12), (0.04, 1)]) | from market-id numbers: 0.02 [(0.02, 12), (0.04, 1)]
+
+4. PER-OBSERVATION: row at or before the close (age <= 150s else skipped). d_x = print - x (perp x scaled to the print's units).
+----------------------------------------------------------------------------------------------------
+GOLD    K:KXGOLDD-26DEC2117 (+no weekly dup) close=2026-12-21 22:00:00Z print=3618.27 step=10.0
+  row ts=2026-12-21 22:00:00Z age=0s; next row is 120s later; longest tape gap within +-10 min of close = 120s
+  quote unchanged for 0s (whole bid/ask/last/ref), ref unchanged for 0s; bid-ask spread 0.3 bp of mid
+  perp scaled: bid=3620.6000 ask=3620.7000 | ref=3618.8000 mid=3620.6500 last=3620.7000
+  print-ref  =    -0.5300 units =   -0.0530 steps =     -1.46 bp
+  print-mid  =    -2.3800 units =   -0.2380 steps =     -6.58 bp
+  print-last =    -2.4300 units =   -0.2430 steps =     -6.72 bp
+  60s window: 1 row(s) in [close-60s, close] -> fewer than 3, no median
+----------------------------------------------------------------------------------------------------
+GOLD    K:KXGOLDD-26DEC2217 (+no weekly dup) close=2026-12-22 22:00:00Z print=3599.44 step=10.0
+  row ts=2026-12-22 21:58:58Z age=62s; next row is 120s later; longest tape gap within +-10 min of close = 120s
+  quote unchanged for 0s (whole bid/ask/last/ref), ref unchanged for 120s; bid-ask spread 1.4 bp of mid
+  perp scaled: bid=3601.7000 ask=3602.2000 | ref=3599.5000 mid=3601.9500 last=3602.2000
+  print-ref  =    -0.0600 units =   -0.0060 steps =     -0.17 bp
+  print-mid  =    -2.5100 units =   -0.2510 steps =     -6.97 bp
+  print-last =    -2.7600 units =   -0.2760 steps =     -7.67 bp
+  60s window: 0 row(s) in [close-60s, close] -> fewer than 3, no median
+----------------------------------------------------------------------------------------------------
+GOLD    K:KXGOLDD-26DEC2317 (+no weekly dup) close=2026-12-23 22:00:00Z print=3625.75 step=10.0
+  row ts=2026-12-23 21:58:20Z age=100s; next row is 120s later; longest tape gap within +-10 min of close = 120s
+  quote unchanged for 0s (whole bid/ask/last/ref), ref unchanged for 0s; bid-ask spread 0.6 bp of mid
+  perp scaled: bid=3627.5000 ask=3627.7000 | ref=3625.5000 mid=3627.6000 last=3627.7000
+  print-ref  =     0.2500 units =    0.0250 steps =      0.69 bp
+  print-mid  =    -1.8500 units =   -0.1850 steps =     -5.10 bp
+  print-last =    -1.9500 units =   -0.1950 steps =     -5.38 bp
+  60s window: 0 row(s) in [close-60s, close] -> fewer than 3, no median
+----------------------------------------------------------------------------------------------------
+GOLD    K:KXGOLDD-26DEC2413 (+K:KXGOLDW-26DEC2413) close=2026-12-24 18:45:00Z print=3636.69 step=10.0
+  row ts=2026-12-24 18:44:29Z age=31s; next row is 120s later; longest tape gap within +-10 min of close = 121s
+  quote unchanged for 0s (whole bid/ask/last/ref), ref unchanged for 0s; bid-ask spread 0.5 bp of mid
+  perp scaled: bid=3638.5000 ask=3638.7000 | ref=3636.5000 mid=3638.6000 last=3638.7000
+  print-ref  =     0.1900 units =    0.0190 steps =      0.52 bp
+  print-mid  =    -1.9100 units =   -0.1910 steps =     -5.25 bp
+  print-last =    -2.0100 units =   -0.2010 steps =     -5.53 bp
+  60s window: 1 row(s) in [close-60s, close] -> fewer than 3, no median
+----------------------------------------------------------------------------------------------------
+SILVER  K:KXSILVERD-26DEC2117 (+no weekly dup) close=2026-12-21 22:00:00Z print=42.1 step=0.25
+  row ts=2026-12-21 22:00:00Z age=0s; next row is 120s later; longest tape gap within +-10 min of close = 120s
+  quote unchanged for 0s (whole bid/ask/last/ref), ref unchanged for 0s; bid-ask spread 1.2 bp of mid
+  perp scaled: bid=42.0930 ask=42.0980 | ref=42.1000 mid=42.0955 last=42.0980
+  print-ref  =     0.0000 units =    0.0000 steps =      0.00 bp
+  print-mid  =     0.0045 units =    0.0180 steps =      1.07 bp
+  print-last =     0.0020 units =    0.0080 steps =      0.48 bp
+  60s window: 1 row(s) in [close-60s, close] -> fewer than 3, no median
+----------------------------------------------------------------------------------------------------
+SILVER  K:KXSILVERD-26DEC2217 (+no weekly dup) close=2026-12-22 22:00:00Z print=41.58 step=0.25
+  row ts=2026-12-22 21:58:58Z age=62s; next row is 120s later; longest tape gap within +-10 min of close = 120s
+  quote unchanged for 0s (whole bid/ask/last/ref), ref unchanged for 0s; bid-ask spread 0.2 bp of mid
+  perp scaled: bid=41.6040 ask=41.6050 | ref=41.5820 mid=41.6045 last=41.5970
+  print-ref  =    -0.0020 units =   -0.0080 steps =     -0.48 bp
+  print-mid  =    -0.0245 units =   -0.0980 steps =     -5.89 bp
+  print-last =    -0.0170 units =   -0.0680 steps =     -4.09 bp
+  60s window: 0 row(s) in [close-60s, close] -> fewer than 3, no median
+----------------------------------------------------------------------------------------------------
+SILVER  K:KXSILVERD-26DEC2317 (+no weekly dup) close=2026-12-23 22:00:00Z print=42.11 step=0.25
+  row ts=2026-12-23 21:58:20Z age=100s; next row is 120s later; longest tape gap within +-10 min of close = 120s
+  quote unchanged for 0s (whole bid/ask/last/ref), ref unchanged for 0s; bid-ask spread 1.9 bp of mid
+  perp scaled: bid=42.1040 ask=42.1120 | ref=42.0770 mid=42.1080 last=42.1050
+  print-ref  =     0.0330 units =    0.1320 steps =      7.84 bp
+  print-mid  =     0.0020 units =    0.0080 steps =      0.47 bp
+  print-last =     0.0050 units =    0.0200 steps =      1.19 bp
+  60s window: 0 row(s) in [close-60s, close] -> fewer than 3, no median
+----------------------------------------------------------------------------------------------------
+SILVER  K:KXSILVERD-26DEC2413 (+K:KXSILVERW-26DEC2413) close=2026-12-24 18:45:00Z print=42.62 step=0.25
+  row ts=2026-12-24 18:44:29Z age=31s; next row is 120s later; longest tape gap within +-10 min of close = 121s
+  quote unchanged for 0s (whole bid/ask/last/ref), ref unchanged for 0s; bid-ask spread 2.1 bp of mid
+  perp scaled: bid=42.6360 ask=42.6450 | ref=42.6200 mid=42.6405 last=42.6360
+  print-ref  =     0.0000 units =    0.0000 steps =      0.00 bp
+  print-mid  =    -0.0205 units =   -0.0820 steps =     -4.81 bp
+  print-last =    -0.0160 units =   -0.0640 steps =     -3.75 bp
+  60s window: 1 row(s) in [close-60s, close] -> fewer than 3, no median
+----------------------------------------------------------------------------------------------------
+BRENT   K:KXBRENTD-26DEC2117 (+no weekly dup) close=2026-12-21 22:00:00Z print=88.73 step=0.5
+  row ts=2026-12-21 22:00:00Z age=0s; next row is 120s later; longest tape gap within +-10 min of close = 120s
+  quote unchanged for 0s (whole bid/ask/last/ref), ref unchanged for 120s; bid-ask spread 117.0 bp of mid   <-- STALE/WIDE: read with care
+  perp scaled: bid=89.2500 ask=90.3000 | ref=89.3200 mid=89.7750 last=89.3500
+  print-ref  =    -0.5900 units =   -1.1800 steps =    -66.49 bp
+  print-mid  =    -1.0450 units =   -2.0900 steps =   -117.77 bp
+  print-last =    -0.6200 units =   -1.2400 steps =    -69.87 bp
+  60s window: 1 row(s) in [close-60s, close] -> fewer than 3, no median
+----------------------------------------------------------------------------------------------------
+BRENT   K:KXBRENTD-26DEC2217 (+no weekly dup) close=2026-12-22 22:00:00Z print=91.51 step=0.5
+  row ts=2026-12-22 21:58:58Z age=62s; next row is 120s later; longest tape gap within +-10 min of close = 120s
+  quote unchanged for 0s (whole bid/ask/last/ref), ref unchanged for 0s; bid-ask spread 5.4 bp of mid
+  perp scaled: bid=92.0600 ask=92.1100 | ref=92.1600 mid=92.0850 last=92.1100
+  print-ref  =    -0.6500 units =   -1.3000 steps =    -71.03 bp
+  print-mid  =    -0.5750 units =   -1.1500 steps =    -62.83 bp
+  print-last =    -0.6000 units =   -1.2000 steps =    -65.57 bp
+  60s window: 0 row(s) in [close-60s, close] -> fewer than 3, no median
+----------------------------------------------------------------------------------------------------
+BRENT   K:KXBRENTD-26DEC2317 (+no weekly dup) close=2026-12-23 22:00:00Z print=88.28 step=0.5
+  row ts=2026-12-23 21:58:20Z age=100s; next row is 120s later; longest tape gap within +-10 min of close = 120s
+  quote unchanged for 0s (whole bid/ask/last/ref), ref unchanged for 120s; bid-ask spread 7.9 bp of mid
+  perp scaled: bid=88.6600 ask=88.7300 | ref=88.7500 mid=88.6950 last=88.6600
+  print-ref  =    -0.4700 units =   -0.9400 steps =    -53.24 bp
+  print-mid  =    -0.4150 units =   -0.8300 steps =    -47.01 bp
+  print-last =    -0.3800 units =   -0.7600 steps =    -43.04 bp
+  60s window: 0 row(s) in [close-60s, close] -> fewer than 3, no median
+----------------------------------------------------------------------------------------------------
+BRENT   K:KXBRENTD-26DEC2417 (+K:KXBRENTW-26DEC2417) close=2026-12-24 22:00:00Z print=87.88 step=0.5
+  row ts=2026-12-24 21:59:06Z age=54s; next row is 120s later; longest tape gap within +-10 min of close = 120s
+  quote unchanged for 10724s (whole bid/ask/last/ref), ref unchanged for 10724s; bid-ask spread 222.5 bp of mid   <-- STALE/WIDE: read with care
+  perp scaled: bid=88.0000 ask=89.9800 | ref=88.5000 mid=88.9900 last=88.3900
+  print-ref  =    -0.6200 units =   -1.2400 steps =    -70.55 bp
+  print-mid  =    -1.1100 units =   -2.2200 steps =   -126.31 bp
+  print-last =    -0.5100 units =   -1.0200 steps =    -58.03 bp
+  60s window: 1 row(s) in [close-60s, close] -> fewer than 3, no median
+----------------------------------------------------------------------------------------------------
+WTI     K:KXWTI-26DEC2118 (+no weekly dup) close=2026-12-21 23:30:00Z print=81.67 step=0.5
+  row ts=2026-12-21 23:28:01Z age=119s; next row is 120s later; longest tape gap within +-10 min of close = 121s
+  quote unchanged for 0s (whole bid/ask/last/ref), ref unchanged for 0s; bid-ask spread 2.4 bp of mid
+  perp scaled: bid=81.6900 ask=81.7100 | ref=81.7500 mid=81.7000 last=81.6900
+  print-ref  =    -0.0800 units =   -0.1600 steps =     -9.80 bp
+  print-mid  =    -0.0300 units =   -0.0600 steps =     -3.67 bp
+  print-last =    -0.0200 units =   -0.0400 steps =     -2.45 bp
+  60s window: 0 row(s) in [close-60s, close] -> fewer than 3, no median
+----------------------------------------------------------------------------------------------------
+WTI     K:KXWTI-26DEC2218 (+no weekly dup) close=2026-12-22 23:30:00Z print=84.34 step=0.5
+  row ts=2026-12-22 23:29:44Z age=16s; next row is 120s later; longest tape gap within +-10 min of close = 121s
+  quote unchanged for 0s (whole bid/ask/last/ref), ref unchanged for 0s; bid-ask spread 3.6 bp of mid
+  perp scaled: bid=84.2200 ask=84.2500 | ref=84.2400 mid=84.2350 last=84.2300
+  print-ref  =     0.1000 units =    0.2000 steps =     11.86 bp
+  print-mid  =     0.1050 units =    0.2100 steps =     12.45 bp
+  print-last =     0.1100 units =    0.2200 steps =     13.04 bp
+  60s window: 2 row(s) in [close-60s, close] -> fewer than 3, no median
+----------------------------------------------------------------------------------------------------
+WTI     K:KXWTI-26DEC2318 (+no weekly dup) close=2026-12-23 23:30:00Z print=81.29 step=0.5
+  row ts=2026-12-23 23:29:41Z age=19s; next row is 120s later; longest tape gap within +-10 min of close = 120s
+  quote unchanged for 120s (whole bid/ask/last/ref), ref unchanged for 120s; bid-ask spread 3.7 bp of mid
+  perp scaled: bid=81.1300 ask=81.1600 | ref=81.1500 mid=81.1450 last=81.1500
+  print-ref  =     0.1400 units =    0.2800 steps =     17.22 bp
+  print-mid  =     0.1450 units =    0.2900 steps =     17.84 bp
+  print-last =     0.1400 units =    0.2800 steps =     17.22 bp
+  60s window: 1 row(s) in [close-60s, close] -> fewer than 3, no median
+----------------------------------------------------------------------------------------------------
+WTI     K:KXWTIW-26DEC2414 (+no weekly dup) close=2026-12-24 19:30:00Z print=80.93 step=1.0
+  row ts=2026-12-24 19:28:56Z age=64s; next row is 120s later; longest tape gap within +-10 min of close = 120s
+  quote unchanged for 2547s (whole bid/ask/last/ref), ref unchanged for 2547s; bid-ask spread 152.0 bp of mid   <-- STALE/WIDE: read with care
+  perp scaled: bid=79.6300 ask=80.8500 | ref=80.5400 mid=80.2400 last=80.5600
+  print-ref  =     0.3900 units =    0.3900 steps =     48.19 bp
+  print-mid  =     0.6900 units =    0.6900 steps =     85.26 bp
+  print-last =     0.3700 units =    0.3700 steps =     45.72 bp
+  60s window: 0 row(s) in [close-60s, close] -> fewer than 3, no median
+----------------------------------------------------------------------------------------------------
+WTI     K:KXWTI-26DEC2418 (+no weekly dup) close=2026-12-24 23:30:00Z print=80.93 step=0.5
+  row ts=2026-12-24 23:28:01Z age=119s; next row is 120s later; longest tape gap within +-10 min of close = 120s
+  quote unchanged for 16892s (whole bid/ask/last/ref), ref unchanged for 16892s; bid-ask spread 152.0 bp of mid   <-- STALE/WIDE: read with care
+  perp scaled: bid=79.6300 ask=80.8500 | ref=80.5400 mid=80.2400 last=80.5600
+  print-ref  =     0.3900 units =    0.7800 steps =     48.19 bp
+  print-mid  =     0.6900 units =    1.3800 steps =     85.26 bp
+  print-last =     0.3700 units =    0.7400 steps =     45.72 bp
+  60s window: 0 row(s) in [close-60s, close] -> fewer than 3, no median
+----------------------------------------------------------------------------------------------------
+NATGAS  K:KXNATGASD-26DEC2117 (+no weekly dup) close=2026-12-21 22:00:00Z print=3.134 step=0.005
+  row ts=2026-12-21 22:00:00Z age=0s; next row is 120s later; longest tape gap within +-10 min of close = 120s
+  quote unchanged for 0s (whole bid/ask/last/ref), ref unchanged for 0s; bid-ask spread 12.5 bp of mid
+  perp scaled: bid=3.2060 ask=3.2100 | ref=3.2170 mid=3.2080 last=3.2060
+  print-ref  =    -0.0830 units =  -16.6000 steps =   -264.84 bp
+  print-mid  =    -0.0740 units =  -14.8000 steps =   -236.12 bp
+  print-last =    -0.0720 units =  -14.4000 steps =   -229.74 bp
+  60s window: 1 row(s) in [close-60s, close] -> fewer than 3, no median
+----------------------------------------------------------------------------------------------------
+NATGAS  K:KXNATGASD-26DEC2217 (+no weekly dup) close=2026-12-22 22:00:00Z print=3.163 step=0.005
+  row ts=2026-12-22 21:58:58Z age=62s; next row is 120s later; longest tape gap within +-10 min of close = 120s
+  quote unchanged for 0s (whole bid/ask/last/ref), ref unchanged for 0s; bid-ask spread 6.2 bp of mid
+  perp scaled: bid=3.2130 ask=3.2150 | ref=3.2390 mid=3.2140 last=3.2150
+  print-ref  =    -0.0760 units =  -15.2000 steps =   -240.28 bp
+  print-mid  =    -0.0510 units =  -10.2000 steps =   -161.24 bp
+  print-last =    -0.0520 units =  -10.4000 steps =   -164.40 bp
+  60s window: 0 row(s) in [close-60s, close] -> fewer than 3, no median
+----------------------------------------------------------------------------------------------------
+NATGAS  K:KXNATGASD-26DEC2317 (+no weekly dup) close=2026-12-23 22:00:00Z print=3.18 step=0.005
+  row ts=2026-12-23 21:58:20Z age=100s; next row is 120s later; longest tape gap within +-10 min of close = 120s
+  quote unchanged for 0s (whole bid/ask/last/ref), ref unchanged for 0s; bid-ask spread 6.2 bp of mid
+  perp scaled: bid=3.2210 ask=3.2230 | ref=3.2430 mid=3.2220 last=3.2200
+  print-ref  =    -0.0630 units =  -12.6000 steps =   -198.11 bp
+  print-mid  =    -0.0420 units =   -8.4000 steps =   -132.08 bp
+  print-last =    -0.0400 units =   -8.0000 steps =   -125.79 bp
+  60s window: 0 row(s) in [close-60s, close] -> fewer than 3, no median
+----------------------------------------------------------------------------------------------------
+NATGAS  K:KXNATGASD-26DEC2417 (+K:KXNATGASW-26DEC2417) close=2026-12-24 22:00:00Z print=3.103 step=0.005
+  row ts=2026-12-24 21:59:06Z age=54s; next row is 120s later; longest tape gap within +-10 min of close = 120s
+  quote unchanged for 11557s (whole bid/ask/last/ref), ref unchanged for 11677s; bid-ask spread 308.6 bp of mid   <-- STALE/WIDE: read with care
+  perp scaled: bid=3.1270 ask=3.2250 | ref=3.1700 mid=3.1760 last=3.1340
+  print-ref  =    -0.0670 units =  -13.4000 steps =   -215.92 bp
+  print-mid  =    -0.0730 units =  -14.6000 steps =   -235.26 bp
+  print-last =    -0.0310 units =   -6.2000 steps =    -99.90 bp
+  60s window: 1 row(s) in [close-60s, close] -> fewer than 3, no median
+----------------------------------------------------------------------------------------------------
+COPPER  K:KXCOPPERD-26DEC2117 (+no weekly dup) close=2026-12-21 22:00:00Z print=5.5 step=0.02
+  row ts=2026-12-21 22:00:00Z age=0s; next row is 120s later; longest tape gap within +-10 min of close = 120s
+  quote unchanged for 0s (whole bid/ask/last/ref), ref unchanged for 0s; bid-ask spread 6.4 bp of mid
+  perp scaled: bid=5.4976 ask=5.5011 | ref=5.4986 mid=5.4993 last=5.5011
+  print-ref  =     0.0014 units =    0.0700 steps =      2.55 bp
+  print-mid  =     0.0007 units =    0.0325 steps =      1.18 bp
+  print-last =    -0.0011 units =   -0.0550 steps =     -2.00 bp
+  60s window: 1 row(s) in [close-60s, close] -> fewer than 3, no median
+----------------------------------------------------------------------------------------------------
+COPPER  K:KXCOPPERD-26DEC2217 (+no weekly dup) close=2026-12-22 22:00:00Z print=5.48 step=0.02
+  row ts=2026-12-22 21:58:58Z age=62s; next row is 120s later; longest tape gap within +-10 min of close = 120s
+  quote unchanged for 0s (whole bid/ask/last/ref), ref unchanged for 240s; bid-ask spread 3.1 bp of mid
+  perp scaled: bid=5.4795 ask=5.4812 | ref=5.4807 mid=5.4803 last=5.4812
+  print-ref  =    -0.0007 units =   -0.0350 steps =     -1.28 bp
+  print-mid  =    -0.0003 units =   -0.0175 steps =     -0.64 bp
+  print-last =    -0.0012 units =   -0.0600 steps =     -2.19 bp
+  60s window: 0 row(s) in [close-60s, close] -> fewer than 3, no median
+----------------------------------------------------------------------------------------------------
+COPPER  K:KXCOPPERD-26DEC2317 (+no weekly dup) close=2026-12-23 22:00:00Z print=5.51 step=0.02
+  row ts=2026-12-23 21:58:20Z age=100s; next row is 120s later; longest tape gap within +-10 min of close = 120s
+  quote unchanged for 0s (whole bid/ask/last/ref), ref unchanged for 120s; bid-ask spread 4.9 bp of mid
+  perp scaled: bid=5.5065 ask=5.5092 | ref=5.5065 mid=5.5078 last=5.5087
+  print-ref  =     0.0035 units =    0.1750 steps =      6.35 bp
+  print-mid  =     0.0022 units =    0.1075 steps =      3.90 bp
+  print-last =     0.0013 units =    0.0650 steps =      2.36 bp
+  60s window: 0 row(s) in [close-60s, close] -> fewer than 3, no median
+----------------------------------------------------------------------------------------------------
+COPPER  K:KXCOPPERD-26DEC2413 (+K:KXCOPPERW-26DEC2413) close=2026-12-24 18:45:00Z print=5.51 step=0.02
+  row ts=2026-12-24 18:44:29Z age=31s; next row is 120s later; longest tape gap within +-10 min of close = 121s
+  quote unchanged for 0s (whole bid/ask/last/ref), ref unchanged for 0s; bid-ask spread 4.9 bp of mid
+  perp scaled: bid=5.5110 ask=5.5137 | ref=5.5105 mid=5.5123 last=5.5108
+  print-ref  =    -0.0005 units =   -0.0250 steps =     -0.91 bp
+  print-mid  =    -0.0023 units =   -0.1175 steps =     -4.26 bp
+  print-last =    -0.0008 units =   -0.0400 steps =     -1.45 bp
+  60s window: 1 row(s) in [close-60s, close] -> fewer than 3, no median
+
+observations: 25 distinct (underlying, close); usable 25; skipped 0: []
+observations with >=3 rows in the 60 s window: 0
+
+5. STATISTICS on print - x (x = ref, mid, last), from the at-or-before row. 'sd' is the sample sd (n-1). RMS = root-mean-square gap.
+-- units: own units of the underlying
+GOLD     n= 4 [u ] | ref: mean=-0.0375 med=0.0650 sd=0.3547 rms=0.3095 | mid: mean=-2.1625 med=-2.1450 sd=0.3314 rms=2.1815 | last: mean=-2.2875 med=-2.2200 sd=0.3806 rms=2.3111 => closest(rms) = ref
+SILVER   n= 4 [u ] | ref: mean=0.0077 med=0.0000 sd=0.0169 rms=0.0165 | mid: mean=-0.0096 med=-0.0093 sd=0.0150 rms=0.0162 | last: mean=-0.0065 med=-0.0070 sd=0.0116 rms=0.0120 => closest(rms) = last
+BRENT    n= 4 [u ] | ref: mean=-0.5825 med=-0.6050 sd=0.0789 rms=0.5865 | mid: mean=-0.7863 med=-0.8100 sd=0.3436 rms=0.8407 | last: mean=-0.5275 med=-0.5550 sd=0.1094 rms=0.5359 => closest(rms) = last
+WTI      n= 5 [u ] | ref: mean=0.1880 med=0.1400 sd=0.2022 rms=0.2608 | mid: mean=0.3200 med=0.1450 sd=0.3439 rms=0.4439 | last: mean=0.1940 med=0.1400 sd=0.1716 rms=0.2473 => closest(rms) = last
+NATGAS   n= 4 [u ] | ref: mean=-0.0722 med=-0.0715 sd=0.0090 rms=0.0727 | mid: mean=-0.0600 med=-0.0620 sd=0.0160 rms=0.0616 | last: mean=-0.0488 med=-0.0460 sd=0.0177 rms=0.0511 => closest(rms) = last
+COPPER   n= 4 [u ] | ref: mean=0.0009 med=0.0004 sd=0.0020 rms=0.0019 | mid: mean=0.0000 med=0.0002 sd=0.0019 rms=0.0016 | last: mean=-0.0005 med=-0.0010 sd=0.0012 rms=0.0011 => closest(rms) = last
+POOLED   n=25 [u ] | ref: mean=-0.0718 med=-0.0007 sd=0.2881 rms=0.2913 | mid: mean=-0.4189 med=-0.0300 sd=0.8774 rms=0.9563 | last: mean=-0.4205 med=-0.0200 sd=0.8758 rms=0.9556 => closest(rms) = ref
+-- units: fraction of the strike grid step
+GOLD     n= 4 [st] | ref: mean=-0.0037 med=0.0065 sd=0.0355 rms=0.0309 | mid: mean=-0.2163 med=-0.2145 sd=0.0331 rms=0.2181 | last: mean=-0.2287 med=-0.2220 sd=0.0381 rms=0.2311 => closest(rms) = ref
+SILVER   n= 4 [st] | ref: mean=0.0310 med=0.0000 sd=0.0674 rms=0.0661 | mid: mean=-0.0385 med=-0.0370 sd=0.0600 rms=0.0646 | last: mean=-0.0260 med=-0.0280 sd=0.0465 rms=0.0479 => closest(rms) = last
+BRENT    n= 4 [st] | ref: mean=-1.1650 med=-1.2100 sd=0.1578 rms=1.1730 | mid: mean=-1.5725 med=-1.6200 sd=0.6872 rms=1.6814 | last: mean=-1.0550 med=-1.1100 sd=0.2187 rms=1.0719 => closest(rms) = last
+WTI      n= 5 [st] | ref: mean=0.2980 med=0.2800 sd=0.3393 rms=0.4253 | mid: mean=0.5020 med=0.2900 sd=0.5595 rms=0.7088 | last: mean=0.3140 med=0.2800 sd=0.2828 rms=0.4032 => closest(rms) = last
+NATGAS   n= 4 [st] | ref: mean=-14.4500 med=-14.3000 sd=1.7991 rms=14.5338 | mid: mean=-12.0000 med=-12.4000 sd=3.2042 rms=12.3167 | last: mean=-9.7500 med=-9.2000 sd=3.5454 rms=10.2220 => closest(rms) = last
+COPPER   n= 4 [st] | ref: mean=0.0463 med=0.0225 sd=0.0980 rms=0.0967 | mid: mean=0.0013 med=0.0075 sd=0.0944 rms=0.0817 | last: mean=-0.0225 med=-0.0475 sd=0.0589 rms=0.0558 => closest(rms) = last
+POOLED   n=25 [st] | ref: mean=-2.4270 med=-0.0080 sd=5.4165 rms=5.8357 | mid: mean=-2.1118 med=-0.1175 sd=4.6069 rms=4.9834 | last: mean=-1.7104 med=-0.0680 sd=3.8214 rms=4.1163 => closest(rms) = last
+METALS   n=12 [st] | ref: mean=0.0245 med=0.0000 sd=0.0684 rms=0.0699 | mid: mean=-0.0845 med=-0.0900 sd=0.1160 rms=0.1396 | last: mean=-0.0924 med=-0.0620 sd=0.1099 rms=0.1400 => closest(rms) = ref
+ENERGY   n=13 [st] | ref: mean=-4.6900 med=-1.1800 sd=6.8640 rms=8.0924 | mid: mean=-3.9831 med=-1.1500 sd=5.8763 rms=6.9094 | last: mean=-3.2038 med=-1.0200 sd=4.9154 rms=5.7067 => closest(rms) = last
+-- units: basis points of the print
+GOLD     n= 4 [bp] | ref: mean=-0.10 med=0.18 sd=0.98 rms=0.85 | mid: mean=-5.98 med=-5.91 sd=0.94 rms=6.03 | last: mean=-6.32 med=-6.12 sd=1.08 rms=6.39 => closest(rms) = ref
+SILVER   n= 4 [bp] | ref: mean=1.84 med=0.00 sd=4.00 rms=3.93 | mid: mean=-2.29 med=-2.17 sd=3.57 rms=3.85 | last: mean=-1.55 med=-1.64 sd=2.76 rms=2.85 => closest(rms) = last
+BRENT    n= 4 [bp] | ref: mean=-65.33 med=-68.52 sd=8.31 rms=65.72 | mid: mean=-88.48 med=-90.30 sd=39.44 rms=94.85 | last: mean=-59.13 med=-61.80 sd=11.79 rms=60.00 => closest(rms) = last
+WTI      n= 5 [bp] | ref: mean=23.13 med=17.22 sd=25.01 rms=32.18 | mid: mean=39.43 med=17.84 sd=42.58 rms=54.82 | last: mean=23.85 med=17.22 sd=21.27 rms=30.51 => closest(rms) = last
+NATGAS   n= 4 [bp] | ref: mean=-229.79 med=-228.10 sd=29.06 rms=231.16 | mid: mean=-191.17 med=-198.25 sd=52.76 rms=196.56 | last: mean=-154.96 med=-145.09 sd=56.46 rms=162.49 => closest(rms) = last
+COPPER   n= 4 [bp] | ref: mean=1.68 med=0.82 sd=3.56 rms=3.51 | mid: mean=0.05 med=0.27 sd=3.43 rms=2.97 | last: mean=-0.82 med=-1.73 sd=2.14 rms=2.03 => closest(rms) = last
+POOLED   n=25 [bp] | ref: mean=-42.05 med=-0.48 sd=89.47 rms=97.22 | mid: mean=-38.17 med=-5.10 sd=84.00 rms=90.73 | last: mean=-30.87 med=-4.09 sd=64.89 rms=70.68 => closest(rms) = last
+METALS   n=12 [bp] | ref: mean=1.14 med=0.00 sd=2.99 rms=3.08 | mid: mean=-2.74 med=-4.54 sd=3.69 rms=4.47 | last: mean=-2.90 med=-2.97 sd=3.19 rms=4.21 => closest(rms) = ref
+ENERGY   n=13 [bp] | ref: mean=-81.91 med=-66.49 sd=111.42 rms=134.79 | mid: mean=-70.88 med=-62.83 sd=108.10 rms=125.74 | last: mean=-56.70 med=-58.03 sd=83.10 rms=97.93 => closest(rms) = last
+(pooled rows in 'own units' mix gold dollars with copper dollars; read the steps and bp blocks for pooled.)
+
+   sign counts of (print - ref), (print - mid), (print - last): positive / total
+   GOLD    ref:2/4 mid:0/4 last:0/4
+   SILVER  ref:1/4 mid:2/4 last:2/4
+   BRENT   ref:0/4 mid:0/4 last:0/4
+   WTI     ref:4/5 mid:4/5 last:4/5
+   NATGAS  ref:0/4 mid:0/4 last:0/4
+   COPPER  ref:2/4 mid:2/4 last:1/4
+   POOLED  ref:9/25 mid:8/25 last:7/25
+   METALS  ref:5/12 mid:4/12 last:3/12
+   ENERGY  ref:4/13 mid:4/13 last:4/13
+
+6. NULL 'mean of print - ref = 0' (two-sided Student t, cluster = the close; n is a handful, treat p-values as descriptive only)
+   Each (underlying, close) is one observation; within an underlying the closes are distinct clusters, so n = observations.
+   GOLD    [bp] n=4 mean=  -0.1049 sd=0.9794 t=-0.214 df=3 p=0.844
+   GOLD    [st] n=4 mean=  -0.0037 sd=0.0355 t=-0.211 df=3 p=0.846
+   SILVER  [bp] n=4 mean=   1.8389 sd=4.0049 t=0.918 df=3 p=0.426
+   SILVER  [st] n=4 mean=   0.0310 sd=0.0674 t=0.919 df=3 p=0.426
+   BRENT   [bp] n=4 mean= -65.3287 sd=8.3123 t=-15.719 df=3 p=0.001
+   BRENT   [st] n=4 mean=  -1.1650 sd=0.1578 t=-14.766 df=3 p=0.001
+   WTI     [bp] n=5 mean=  23.1326 sd=25.0103 t=2.068 df=4 p=0.107
+   WTI     [st] n=5 mean=   0.2980 sd=0.3393 t=1.964 df=4 p=0.121
+   NATGAS  [bp] n=4 mean=-229.7872 sd=29.0638 t=-15.813 df=3 p=0.001
+   NATGAS  [st] n=4 mean= -14.4500 sd=1.7991 t=-16.064 df=3 p=0.001
+   COPPER  [bp] n=4 mean=   1.6782 sd=3.5599 t=0.943 df=3 p=0.415
+   COPPER  [st] n=4 mean=   0.0463 sd=0.0980 t=0.944 df=3 p=0.415
+   Pooled, three clusterings (bp of print):
+   (a) naive, every observation its own cluster (ignores that underlyings sharing a close time are correlated): n=25 mean=-42.046 bp t=-2.350 df=24 p=0.027
+   (b) cluster = close timestamp (observations sharing one epoch close averaged): clusters=10 sizes=[5, 1, 5, 1, 5, 1, 3, 1, 2, 1] mean_of_cluster_means=-20.369 bp t=-1.079 df=9 p=0.309
+   (c) cluster = calendar day (most conservative): clusters=4 mean=-42.664 bp t=-6.421 df=3 p=0.008
+   sensitivity: dropping weekly-only closes (['K:KXWTIW-26DEC2414']) leaves n=24
+      pooled(a) [bp] mean=-45.8059 sd=89.3538 t=-2.511 df=23 p=0.019
+      WTI [bp] n=4 mean=16.8683 sd=23.9251 t=1.410 df=3 p=0.253
+      pooled(a) [st] mean=-2.5444 sd=5.5004 t=-2.266 df=23 p=0.033
+      WTI [st] n=4 mean=0.2750 sd=0.3873 t=1.420 df=3 p=0.251
+   METALS (gold, silver, copper): (a) n=12 mean=1.137 bp sd=2.990 t=1.318 df=11 p=0.214; (b) cluster=close timestamp clusters=4 t=0.881 df=3 p=0.443
+   ENERGY (Brent, WTI, natgas): (a) n=13 mean=-81.908 bp sd=111.424 t=-2.650 df=12 p=0.021; (b) cluster=close timestamp clusters=9 t=-1.714 df=8 p=0.125
+   FROZEN-QUOTE FILTER: 4 observation(s) use a quote unchanged for >= 600 s (perp tape frozen, e.g. half-session): K:KXBRENTD-26DEC2417 (10724s), K:KXWTIW-26DEC2414 (2547s), K:KXWTI-26DEC2418 (16892s), K:KXNATGASD-26DEC2417 (11557s); 21 fresh remain
+   POOLED fresh  n=21 print-ref mean=-41.00 bp sd=85.08 t=-2.209 df=20 p=0.039 | rms bp ref=92.60 mid=75.58 last=71.50 -> closest last
+   METALS fresh  n=12 print-ref mean=1.14 bp sd=2.99 t=1.318 df=11 p=0.214 | rms bp ref=3.08 mid=4.47 last=4.21 -> closest ref
+   ENERGY fresh  n=9 print-ref mean=-97.19 bp sd=108.94 t=-2.676 df=8 p=0.028 | rms bp ref=141.40 mid=115.33 last=109.11 -> closest last
+   BRENT   fresh only n=3: print-ref bp [-66.5, -71.0, -53.2] mean=-63.59 t=-11.914 df=2 p=0.007
+   WTI     fresh only n=3: print-ref bp [-9.8, 11.9, 17.2] mean=6.43 t=0.778 df=2 p=0.518
+   NATGAS  fresh only n=3: print-ref bp [-264.8, -240.3, -198.1] mean=-234.41 t=-12.031 df=2 p=0.007
+   p-value cross-check, continued fraction vs Simpson integration of the pdf:
+      t=-2.350 df=24: cf=0.027348 simpson=0.027348 diff=2.8e-15 OK
+      t=-1.079 df=9: cf=0.308622 simpson=0.308622 diff=4.7e-15 OK
+      t=-6.421 df=3: cf=0.007656 simpson=0.007656 diff=5.7e-15 OK
+      t=2.000 df=3: cf=0.139326 simpson=0.139326 diff=6.0e-15 OK
+      t=1.000 df=4: cf=0.373901 simpson=0.373901 diff=4.0e-15 OK
+
+7. 60 s window medians (rows in [close-60 s, close], need >= 3)
+   no observation has 3+ tape rows in the last 60 s (the tape is one row per ~2 min); part 2 cannot be computed from the tape for any close.
+   rows in window per observation: {'K:KXGOLDD-26DEC2117': 1, 'K:KXGOLDD-26DEC2217': 0, 'K:KXGOLDD-26DEC2317': 0, 'K:KXGOLDD-26DEC2413': 1, 'K:KXSILVERD-26DEC2117': 1, 'K:KXSILVERD-26DEC2217': 0, 'K:KXSILVERD-26DEC2317': 0, 'K:KXSILVERD-26DEC2413': 1, 'K:KXBRENTD-26DEC2117': 1, 'K:KXBRENTD-26DEC2217': 0, 'K:KXBRENTD-26DEC2317': 0, 'K:KXBRENTD-26DEC2417': 1, 'K:KXWTI-26DEC2118': 0, 'K:KXWTI-26DEC2218': 2, 'K:KXWTI-26DEC2318': 1, 'K:KXWTIW-26DEC2414': 0, 'K:KXWTI-26DEC2418': 0, 'K:KXNATGASD-26DEC2117': 1, 'K:KXNATGASD-26DEC2217': 0, 'K:KXNATGASD-26DEC2317': 0, 'K:KXNATGASD-26DEC2417': 1, 'K:KXCOPPERD-26DEC2117': 1, 'K:KXCOPPERD-26DEC2217': 0, 'K:KXCOPPERD-26DEC2317': 0, 'K:KXCOPPERD-26DEC2413': 1}
+
+8. GOLD CLOSES 12-21..12-24 (x1000). candle = hourly candle from data/cache/perp_candles.json; its ts convention is tested below;
+   'ended' candle = last candle whose end <= close (no look-ahead); 'containing' candle = candle that spans the close (its close is AFTER the close: not usable, shown only for reference).
+   candle convention check over 120 hours: |candle.close - tape.last| at ts: median 0.40 usd; at ts+3600: median 3.60 usd -> ts is the candle END (Kalshi end_period_ts); candle labelled H covers (H-1h, H]
+   (so: the 'ended' candle is the last one with ts <= close; the 'containing' one is the first with ts > close, which closes after the close.)
+   close                    print       ref      last       mid |  age | ended-candle(start->close) | containing-candle close (post-close) | 30-min bar (slot ended<=close): mid / ref
+   2026-12-21 22:00:00Z   3618.27   3618.80   3620.70   3620.65 |   0s | 21:00->22:00:    3619.6 (ends 0s before close) | none (close on the hour) | 21:30-22:00:    3620.7 /    3618.8
+   2026-12-22 22:00:00Z   3599.44   3599.50   3602.20   3601.95 |  62s | 21:00->22:00:    3601.6 (ends 0s before close) | none (close on the hour) | 21:30-22:00:    3601.9 /    3599.5
+   2026-12-23 22:00:00Z   3625.75   3625.50   3627.70   3627.60 | 100s | 21:00->22:00:    3627.8 (ends 0s before close) | none (close on the hour) | 21:30-22:00:    3627.6 /    3625.5
+   2026-12-24 18:45:00Z   3636.69   3636.50   3638.70   3638.60 |  31s | 17:00->18:00:    3631.6 (ends 2700s before close) | 18:00->19:00 candle close    3638.7 | 18:00-18:30:    3640.4 /    3638.7
+   print minus candle close (ended candle): K:KXGOLDD-26DEC2117: -1.3; K:KXGOLDD-26DEC2217: -2.2; K:KXGOLDD-26DEC2317: -2.1; K:KXGOLDD-26DEC2413: +5.1
+
+9. VERIFICATION (independent recomputation: engine.perptape.stitch rows, linear scan, Decimal arithmetic, statistics module)
+   tape rows identical between my reader and engine.stitch for all 6 perps: True
+   per-observation print-ref/mid/last in units, steps, bp: 225 values rechecked with Decimal, mismatches=0
+   GOLD    n=4 mean -0.037500 vs -0.037500 | sd 0.354718 vs 0.354718 | median 0.065000 vs 0.065000 -> OK
+   SILVER  n=4 mean 0.007750 vs 0.007750 | sd 0.016860 vs 0.016860 | median 0.000000 vs 0.000000 -> OK
+   BRENT   n=4 mean -0.582500 vs -0.582500 | sd 0.078899 vs 0.078899 | median -0.605000 vs -0.605000 -> OK
+   WTI     n=5 mean 0.188000 vs 0.188000 | sd 0.202163 vs 0.202163 | median 0.140000 vs 0.140000 -> OK
+   NATGAS  n=4 mean -0.072250 vs -0.072250 | sd 0.008995 vs 0.008995 | median -0.071500 vs -0.071500 -> OK
+   COPPER  n=4 mean 0.000925 vs 0.000925 | sd 0.001960 vs 0.001960 | median 0.000450 vs 0.000450 -> OK
+   POOLED bp n=25: mean -42.046064 vs -42.046064 | sd 89.469752 vs 89.469752 | t -2.349736 vs -2.349736 -> OK
+   RMS recheck (all underlyings, all three), failures so far: 0
+   gold K:KXGOLDD-26DEC2117: ref/last/mid/candle re-read from raw rows -> OK
+   gold K:KXGOLDD-26DEC2217: ref/last/mid/candle re-read from raw rows -> OK
+   gold K:KXGOLDD-26DEC2317: ref/last/mid/candle re-read from raw rows -> OK
+   gold K:KXGOLDD-26DEC2413: ref/last/mid/candle re-read from raw rows -> OK
+   TOTAL VERIFICATION FAILURES: 0  => ALL CHECKS PASS
