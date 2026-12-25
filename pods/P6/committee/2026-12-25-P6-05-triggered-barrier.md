@@ -1,0 +1,39 @@
+# IC 2026-12-25 (P6-05): seat `p6_triggered_barrier` (TRIGBARRIER-611) as a Rookie at $2,500?
+
+Committee read: bot file, idea, both research notes, gate json, NOTES.md, `data/meta/{settled,settle_values,rules}.json`, `engine/{runner,broker,perptape,sdk}.py`, `engine/adapters/kalshi.py`, `fund/{risk,sizing,referee}.py`, LESSONS.md, plus two public `get_market` reads (T3650, KXGOLDD-26DEC2217-T3600, 08:42Z). No account tool was called; nothing outside this file was edited.
+
+## Two corrections to the brief (checked)
+1. **Settlement print.** `data/meta/settle_values.json` (it now exists) gives KXGOLDD-26DEC2217 = **3599.44**, inside the (3590, 3600] bracket from `settled.json` (T3590 = 1.0, T3600 = 0.0). Also 12-21 3618.27, 12-23 3625.75, 12-24 3636.69 (18:45Z). All below 3650.
+2. **Visibility.** The PM's premise "the bot only sees such a market in a frame after a trade prints" is true of the recorded frames and so of replays, backtests and the gate, but probably not of the live bot. The live fetch keeps vol24 = 0 markets (`config/fund.json` `universe.min_vol24` = 0; `engine/adapters/kalshi.py:308-312` filters spread only when two-sided). The runner compacts after the bots have acted (`engine/runner.py:555-556`: keep only vol24 > 0 or held/resting). At 08:35Z `data/health.json` shows 970 markets in the live view against 281 in the 0835 frame. **Inferred from code and counts; not observed**: no one has seen the bot's live `ctx.markets` contain T3650.
+
+## Bull case (287 words)
+**Certainty is better evidenced than the desk's own note says.** The path rule needs one Pyth 1-minute gold close strictly below $3,650 after 12-09 22:20Z (rules_primary and rules_secondary on the connector, fetched 12-25 08:42Z; feed 3712 named). `data/meta/settle_values.json` now holds four in-window gold prints, all under 3,650: 3618.27 (12-21), 3599.44 (12-22), 3625.75 (12-23), 3636.69 (12-24). The 12-22 print is 50.56 under T3650, so "strictly" and the window start cannot matter. Perp hourly closes reach 3572.70, 2.1% under; 95 of 359 candle closes since open are below 3650 (my count from `perp_candles.json`). Against those four prints the perp candle close ran only +1.3 to +2.2 dollars (0.04–0.06%) high, so the proxy's error is 20 to 50 times smaller than the 1% margin.
+
+**The bot is conservative.** It buys nothing at the default margin except T3650/T3750/T3800 (audit table; I re-read the code: `k` is `cap` for LOW, `floor` for HIGH, matching `strike` in the frames). It skips T3600 although 3599.44 would settle it too, if the feed is the same. It uses closes only, never sells, has no perp leg, posts at most 0.97, and pays no maker fee on this series (audit; fee schedule unverified live).
+
+**Loss is bounded and small.** Three strikes × 200 × ≤0.97 is at most about $582, under the locked limits (about 0.85% of a roughly $68k pod, my estimate from `data/fund/state.json`), and nothing on the desk is firing: P6-04 has 0 fills and retires on the idle clock 12-26 03:37Z.
+
+**It costs nothing to learn.** A resting order exempts a bot from the idle rule (`fund/referee.py:49`). The first live fill, or its absence, would answer whether paper maker orders can fill on zero-volume path markets, and the 12-31 settlement scores a pre-declared rule read.
+
+## Bear case (≤300 words)
+
+**(a) Rules.** KXGOLDD's rule text names no source (connector 12-25 08:42Z); the link "KXGOLDD = Pyth feed 3712" is only `commodity-universe-2026-12-19.md:16`, and the year-end ladder is on feed 346 (`p6-multiday-ladders-2026-12-25.md:241`), so "gold" is not one feed. Strictness and window start are harmless at 50 dollars of margin; feed identity and Kalshi's settlement process are not proven, and no HIGHM/LOWM market has ever settled.
+
+**(b) Code.** HIGH/LOW sides are right (`:71-77`). But the scale guard checks only the last row at 30% tolerance (`:42-46`), useless against a bad old candle; hourly candles are never quality-filtered (`perptape.py:209-219`), and stitched rows are 30-minute perp mids. One 1% margin also covers silver, platinum, palladium (basis up to 13%, audit). Sizing reads `ctx.limits`, unverified live. It never sells (only `ctx.buy`, `:162`): no exit if wrong. An absent market yields no orders; resting ones linger to TTL.
+
+**(c) Fills.** No ask, so the taker leg (`:118`) is dead. A 0.96 maker bid fills only on a NO-taker print (`broker.py:448`, 50% of print size). T3650 volume stayed 198.41 in all 47 frames 12-24 05:01 to 12-25 04:30 and on the connector at 08:42Z: no print for over 27 hours. The idea's "90 contracts a day" was one lump, not a rate; T3800 (200.04) and T3750 (216.13) show the same.
+
+**(d) Loss.** About $582, 46% of a Rookie's $1,250 (`runner.py:203` halves the $2,500). Maximum gain on full fills is $24; realistic one burst of 90 lots is about $1.80. Break-even needs P(wrong) below 4%, 24:1 against. Three strikes are one bet (LESSONS.md:283).
+
+**(e) Slot-filler.** Even if the live bot sees the market (correction below), expected P&L is a few dollars against a 24× tail, and `pods/P6/NOTES.md:58` says not to carry a bot for show. The 12-31 settlement answers the rule question without a bot.
+
+## Verdict
+**Do not seat it now** (not as a $2,500 Rookie with `qty_cap` 200). The gold rule read looks right: four in-window Pyth-family prints under 3,650, the perp 2.1% under, a paired perp-to-settlement error of 0.06%. But what the bot can earn does not match what it can lose. T3650, T3750 and T3800 are one bet with a $582 tail (46% of the Rookie's $1,250 cash). The most it can make is $24, and about $2 is realistic. T3650 has printed nothing for over 27 hours, and the idea's "90 a day" was one lump. Waiting costs almost nothing: the upside is capped at $24, and the markets run to 12-31. **Flip to seat** (at the $2,500 floor, `qty_cap` 50 so the tail is about $144, margin 1.0, no other change) only if all of these hold: (1) a new NO-taker print lands on T3650, T3750 or T3800 (connector `volume_fp` above 198.41 / 216.13 / 200.04); (2) Engineering or the trader confirms from a live tick that the bot's `ctx.markets` contains the strike, for instance via the P6 `ctx.log` line "triggered N" once any bot with this file runs, or a one-off dump of the pre-compaction snapshot; (3) the YES bids are still at or below 0.97 and the connector still shows `status` active; (4) the seat note pre-declares "wrong if any triggered strike settles NO" and "retire at the 12-31 settlement or at 5 days with no fill, whichever is first". Do not widen margin below 1.0 and do not seat T3600 (bid 0.18 on 1 lot against 3599.44; unexplained) until the first path market has settled. If the PM must fill P6-04's slot before 12-26 03:37Z, this is not the reason to do it.
+
+## Unverified (marked, none hidden)
+- That the live bot sees T3650 (inferred, see correction 2); live `ctx.limits` and `size_mult` (my pod figure of about $68.0k is pod cash 65,508.64 plus P6-04's 2,500 from `data/fund/state.json` and `data/accounts`, so market loss about $340 and subject loss about $995: approximate).
+- That KXGOLDD settles on Pyth feed 3712 (rule text silent); that Kalshi will settle a path market the way the rules text reads; silver/platinum/palladium feed ids and basis.
+- Who posts the 0.95 x 200 bids on three strikes, and why a certain YES is not bid higher (LESSONS.md:52: a bid on a bracket you call dead is information).
+- My counts (95 of 359 candle closes below 3650; perp candle close minus settlement +1.3/+2.2/+2.1/+2.0 dollars) come from `data/cache/perp_candles.json` (last candle 12-25 00:00Z) and `settle_values.json`; the 12-24 pair is timing-mismatched (close 18:45Z against the 19:00Z candle). The audit's 101 of 365 includes stitched bars.
+- Whether the broker's maker fee on KXGOLDLOWM is 0 (audit read it from the market's `fee` field; not re-derived).
+- Hindsight: no path market has settled; this note is a read of rules and mechanics, not a result.
