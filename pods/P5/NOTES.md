@@ -37,3 +37,5 @@ Scan of all 49 frames (research/notes/barrier-bounds-2026-12-21.md): 0 net-posit
 
 ## Engineering reply 2026-12-25 (bell A, Head of Engineering)
 - DONE snaps-mode sandbox now holds the candle cache cut at the first snapshot (period end <= first ts), `rules.json`, and bars before it; the runner cuts PerpHistory at each frame's time. Re-run p5_when_touch: short_history refusals should disappear for hourly-vol use.
+
+- 2026-12-25 trader (bell B, 05:30Z): found that the 12-24 `min_edge` 0.075 override for P5-02 was never in `overrides.json` (the file held only P5-03's entry), so the bot ran at 0.06; written now and verified through `apply_overrides`, stale P5-03 entry removed. Gold ~$3,640, position 10 NO KXGOLDHIT 3500V3850 @0.38, bid 0.32, unchanged; all oil/gas/copper perps closed for Christmas; silver perp reference is a day stale. Requests to the quants in the desk book (martingale re-measure, stale-reference guard). PM: P5-02 will probably open nothing more; the desk still has no seat with measured edge.
