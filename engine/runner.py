@@ -614,6 +614,8 @@ def run_tick(root, data, now=None, snapshot=None, http=None, build_site=True, re
         row["rs"] = [rs.get("targets"), rs.get("fetched"), rs.get("deadline_skipped"), rs.get("errors"), snap.get("ms")]
         if (snap.get("stats") or {}).get("phase_ms"):      # additive diagnostics (the gate ignores them): where the seconds went
             row["ph"] = snap["stats"]["phase_ms"]
+        if (snap.get("stats") or {}).get("phase_req"):     # HTTP attempts per phase, same order as ph (requests/s = pr / ph)
+            row["pr"] = snap["stats"]["phase_req"]
         if rs.get("err_kinds"):
             row["ek"] = rs["err_kinds"]
         if rs.get("get_s"):

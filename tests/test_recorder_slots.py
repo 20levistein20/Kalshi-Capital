@@ -403,6 +403,8 @@ def test_live_snapshot_reports_phase_ms_error_kinds_and_get_seconds(monkeypatch,
     ph = st["phase_ms"]
     assert len(ph) == 5 and all(isinstance(x, int) and x >= 0 for x in ph)       # caches, scan, depth, trades, rest
     assert sum(ph) <= snap["ms"] + 5                                              # phases never exceed the tick's own ms
+    pr = st["phase_req"]
+    assert len(pr) == 5 and all(isinstance(x, int) and x >= 0 for x in pr)        # HTTP attempts per phase, same order
     json.dumps(st)
 
 
@@ -413,9 +415,10 @@ def test_slow_tick_row_carries_phases_error_kinds_and_get_seconds(tmp_path):
     snap = K.snap(K.NOW, [K.mkt("KXSIMPOL-26DEC01-A")])
     snap["stats"] = {"recorder_slots": {"targets": 12, "fetched": 11, "deadline_skipped": 1, "errors": 3,
                                         "err_kinds": {"429": 2, "0": 1}, "get_s": [12, 1.2, 4.0, 9.5]},
-                     "phase_ms": [200, 30000, 800, 55000, 1200]}
+                     "phase_ms": [200, 30000, 800, 55000, 1200], "phase_req": [1, 150, 4, 180, 12]}
     snap["ms"] = 87200
     run_tick(root, tmp_path / "data", now=K.NOW, snapshot=snap, build_site=False, record=False)
     row = [json.loads(ln) for ln in (tmp_path / "data" / "ticks.jsonl").read_text().splitlines()][-1]
     assert row["rs"] == [12, 11, 1, 3, 87200]                                     # the gate's row is unchanged
     assert row["ph"] == [200, 30000, 800, 55000, 1200] and row["ek"] == {"429": 2, "0": 1} and row["gs"] == [12, 1.2, 4.0, 9.5]
+    assert row["pr"] == [1, 150, 4, 180, 12]                                      # requests per phase: pr / ph = req/s

@@ -269,6 +269,7 @@ def live_snapshot(cfg, now, data, carry, held=(), watch=(), resting=(), is_slow=
         far = _cached(cache / "kalshi_far.json", now, u.get("discovery_every_s", 86400),
                       lambda: kalshi.discover_far(cfg, now, http), {}).get("tickers", [])
     must = set(held) | set(resting) | set(watch)
+    n_cache = BUCKET.n
     m_cache = clock()                # phase marks for stats.phase_ms (where a slow tick's seconds go); never read by a decision
     uni = carry.get("universe")
     full_scan = bool(is_slow or uni is None or now - carry.get("full_ts", 0) >= u.get("full_scan_every_s", 900))
@@ -278,6 +279,7 @@ def live_snapshot(cfg, now, data, carry, held=(), watch=(), resting=(), is_slow=
             carry["universe"], carry["full_ts"] = k["markets"], now
     else:
         k = kalshi.fetch_light(cfg, now, uni, must, series_meta, http, mx)
+    n_scan = BUCKET.n
     m_scan = clock()
     maker = set((cfg.get("fees") or {}).get("maker_series") or [])
     for m in k.get("markets", []):                 # conservative maker-fee flag (see config fees._maker_doc)
@@ -291,6 +293,7 @@ def live_snapshot(cfg, now, data, carry, held=(), watch=(), resting=(), is_slow=
     for mid, lv in books.items():
         if mid in by_id:
             by_id[mid]["lv"] = lv
+    n_depth = BUCKET.n
     m_depth = clock()
     # ---- trade prints, per market: every market a bot holds, rests in or watches (maker fills must never
     #      miss a print), plus the most traded markets on slow ticks for the recorder. A global tape
@@ -340,6 +343,7 @@ def live_snapshot(cfg, now, data, carry, held=(), watch=(), resting=(), is_slow=
         if len(tape_ts) > 3000:
             for key in sorted(tape_ts, key=tape_ts.get)[:1000]:
                 tape_ts.pop(key, None)
+    n_trades = BUCKET.n
     m_trades = clock()
     trades = {}
     for p in fresh:
@@ -368,11 +372,17 @@ def live_snapshot(cfg, now, data, carry, held=(), watch=(), resting=(), is_slow=
     stats = dict(k.get("stats") or {})
     stats.update({"depth": len(books), "depth_err": berr, "tape": len(fresh), "tape_stats": tstats,
                   "perps": pstats, "requests": BUCKET.n - n0})
+    n_end = BUCKET.n
     m_end = clock()
     # additive: seconds per phase, in ms: [caches (series meta, event flags, far discovery), scan (series/window GETs),
     # depth (order books), trades (per-market prints), rest (external feeds, perps)]; the five add up to `ms`
     stats["phase_ms"] = [round((b - a) * 1000) for a, b in ((t0, m_cache), (m_cache, m_scan), (m_scan, m_depth),
                                                             (m_depth, m_trades), (m_trades, m_end))]
+    # HTTP attempts (retries included: every attempt takes a token) per phase, same order: with phase_ms it gives the
+    # requests per second each phase really achieved, to tell a latency bound (more workers help) from a throughput
+    # bound (they only add 429s and latency; cut requests instead). Additive diagnostics, never read by a decision.
+    stats["phase_req"] = [b - a for a, b in ((n0, n_cache), (n_cache, n_scan), (n_scan, n_depth),
+                                             (n_depth, n_trades), (n_trades, n_end))]
     # additive stats only (health.json readers ignore keys they do not know)
     if is_slow and plan_info is not None:
         got = set(fetched) if k.get("ok") else set()
