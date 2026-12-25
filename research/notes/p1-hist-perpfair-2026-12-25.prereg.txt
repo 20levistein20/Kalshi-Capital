@@ -1,0 +1,22 @@
+P1 PRE-REGISTRATION (written 2026-12-25 ~21:15Z, before any statistic below was computed). Quant P1, Wendell Achebe-Ross desk.
+Question: on Kalshi's own history, does a fair built OUTSIDE the ladder (perp hourly candle + trading-time realised vol)
+price the crude daily/weekly ladders better than the ladder's own mid, net of the taker fee?  (Earlier crude work rests on 4-6 event-days.)
+
+Data: engine.panel.history_markets/history_frames/prints/outcomes; hourly perp candles data/cache/perp_candles.json
+(KXWTIFUTURE, KXBRENTFUTURE: [ts_open, o, h, l, c, vol], perp = USD price / 100; candle at ts covers [ts, ts+1h)).
+Overlap window = first perp candle to 2026-12-19 (history frames end 12-19; recorded frames from 12-19 are used only as a labelled second sample).
+Series: WTI = KXWTI, KXWTIW; Brent = KXBRENTD, KXBRENTW.
+
+Fair (frozen, no tuning): at frame ts t (frame = closing quote of the hour ending at t), spot S_t = close of the perp candle that ENDS at or before t
+(never a candle that ends after t: no look-ahead); K_event = event close. T = trading hours between t and close
+(exclude Fri 22:00Z-Sun 23:00Z closure). sigma = realised vol of perp hourly log returns over the 7 trading days before t, trading-time only,
+annualised by sqrt(trading hours per year), floored at 0.15. P(YES, strike K) = 1 - Phi((ln K - ln S_t' )/(sigma sqrt(T/H))) with S_t' = S_t * (1 + b),
+where b is the mean of (print/100)/perp_close_at_event_close - 1 over events whose close is BEFORE t (expanding basis, no look-ahead; b = 0 for the first 3 events).
+Horizons h = 2, 4, 8, 24 h before close; frame = last hourly frame with ts <= close - h.
+Alternatives frozen: (A) the model fair above; (B) ladder mid; (C) ladder leave-one-out lognormal fit (scorer's loo_fair).
+Scores per event (cluster = event; nested rungs are ONE bet): Brier and log-loss of (A) vs (B) vs (C) on two-sided rungs with spread <= 0.10 and mid in [0.03, 0.97];
+entry P&L (cents/contract, net of taker fee ceil(7p(1-p)100)/100, held to settlement, fill at the quoted touch): enter YES if fairA - ask - fee >= m, NO if (1-fairA) - noask - fee >= m, m in {3c, 5c} only (2 margins, both reported).
+Tests: event-cluster mean and t; Bonferroni over reported cells; bar for 'candidate' = >= 30 clusters, t >= 3.3; 'no edge' = >= 10 clusters and |t| < 1; else 'unproven'.
+Split: first half of events (by close) = train for b and sigma floor sanity only; second half = test. Report both.
+No other variant is run. Anything extra is labelled descriptive. If perp candles and ladder frames overlap fewer than 10 events per series, say so and stop at the descriptive table.
+Pass bar to build a bot: model beats ladder mid on Brier on the TEST half with the event-cluster CI excluding 0, AND >= 10 test entries on >= 8 clusters with positive mean at m=5c.
