@@ -98,7 +98,19 @@ filings quoted):
   quantity x funding mark x |rate|, longs pay when positive; settled in the next settlement cycle.
 - Conflict left open: docs.kalshi.com's estimate endpoint calls the rate "a time-weighted average of the premium index
   over [last_funding_time, now)" while the help page says non-crypto classes use equal weighting.
-- Not read: the filings for the HH, Brent, RBOB, diesel, silver, platinum, palladium, copper and aluminium perps.
+- Metals filings read 2026-12-25 bell F (subagent via WebFetch, which returns short quoted fragments; NOT diffed against the
+  PDFs, so confirm any number before hard-coding it): silver ptc07212611023 (Jul 21, 50 oz) and ptc09082624183 (Sep 8, 1,000 oz),
+  platinum ptc09212628701 (50 oz), palladium ptc09212628707 (50 oz), copper ptc08182617967 (Aug 18, 1,000 lb) and
+  ptc10042631343 (Oct 5, 10,000 lb), aluminium ptc10042631349 (10 t, LME 3-month feed). All carry the gold funding terms: 10:00 ET
+  Mon-Fri, Monday 72 h, equal-weight mean of per-MINUTE premiums (premium = (one-minute VWAP - reference)/reference; minutes
+  with no trade excluded), deadband 0.002%, clamp 2.00%, no interest term, no premiums or transfer on a holiday session. The
+  3,600-observation floor of the WTI filings is NOT IN the metals filings (only "if N is zero the rate is zero"). Silver and
+  copper each have two filings with different contract sizes: which one KXSILVERPERP / KXCOPPERPERP lists is not in the filings.
+- Energy (HH, Brent, RBOB, diesel): NO filing found (about 15 searches; cftc.gov/filings/ptc index fetch was refused). Public perps
+  metadata (search_perps_markets, not filing text): funding_cap / funding_deadband per contract, HH 0.01 / 0.0001 (contract_size
+  0.1), Brent 0.01 / 0.0001 (0.01), RBOB 0.05 / 0.0001 (1.0), diesel 0.05 / 0.0001 (1.0), WTI 0.01 / 0.0001 (0.01, matches its
+  filing: $1.00 and $0.01 per bbl); invalid-premium handling "dampen" for WTI, HH, Brent but "exclude" for RBOB and diesel.
+  Funding time and observation floor for these four are unknown. Do not reuse the WTI clock for them without a source.
 So the paper engine's 3 instantaneous charges a day (0/8/16 ET on the mid-ref premium) are NOT Kalshi's commodity rule.
 They stay for now because they are the dearer of the two and the change moves every desk's measured P&L: see
 ops/requests/ENG-perp-funding-rule.md for what remains to be done before it is switched.

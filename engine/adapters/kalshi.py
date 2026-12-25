@@ -261,6 +261,14 @@ def _pmap(u, fn, items):
         return list(ex.map(fn, items))
 
 
+def series_workers(u):
+    """Pool size for the full scan's per-series GETs: universe.series_workers, else http_workers (min 1)."""
+    try:
+        return max(1, int(u.get("series_workers", u.get("http_workers", 6))))
+    except (TypeError, ValueError):
+        return 1
+
+
 def _by_tickers(u, tickers, http, stats, key):
     raw = {}
 
@@ -373,25 +381,39 @@ def fetch(cfg, now, must=(), series_meta=None, http=http_json, far=(), mx=None):
             if s not in order:
                 order.append(s)
     order += prefix_series(u, series_meta, mx, taken=set(order))
-    for s in order:
-        cursor = ""
-        for _ in range(4):
-            q = {"series_ticker": s, "status": "open", "limit": 1000}
-            if cursor:
-                q["cursor"] = cursor
+    # Stage 1: the first page of every series, on the pool (series_workers, default http_workers). The ~150 series
+    # GETs were strictly sequential (~40 s a slow tick at ~0.27 s each) and ate the recorder's trade deadline;
+    # the token bucket still caps the rate. Results come back in series order and are merged below in that order,
+    # so `raw`, `priority`, `stats` and the series_errors order equal the sequential scan's.
+    def first_page(s):
+        try:
+            return _get(u, "/markets", {"series_ticker": s, "status": "open", "limit": 1000}, http)
+        except HttpError:
+            return None
+
+    def absorb(j):
+        for m in j.get("markets") or []:
+            if m.get("ticker"):
+                raw[m["ticker"]] = m
+                priority.add(m["ticker"])
+        return j.get("cursor") or ""
+
+    for s, j in zip(order, _pmap({"http_workers": series_workers(u)}, first_page, order)):
+        if j is None:
+            stats.setdefault("series_errors", []).append(s)
+            continue
+        stats["pages"] += 1
+        cursor = absorb(j)
+        for _ in range(3):                       # pages 2..4 (a series past 1000 open markets), sequential
+            if not cursor:
+                break
             try:
-                j = _get(u, "/markets", q, http)
+                j = _get(u, "/markets", {"series_ticker": s, "status": "open", "limit": 1000, "cursor": cursor}, http)
             except HttpError:
                 stats.setdefault("series_errors", []).append(s)
                 break
             stats["pages"] += 1
-            for m in j.get("markets") or []:
-                if m.get("ticker"):
-                    raw[m["ticker"]] = m
-                    priority.add(m["ticker"])
-            cursor = j.get("cursor") or ""
-            if not cursor:
-                break
+            cursor = absorb(j)
     ok_windows = 0
     windows = [] if u.get("series_only") else u["windows_h"]     # series_only: the mandate series and nothing else
     if u.get("series_only") and raw:

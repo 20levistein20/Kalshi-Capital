@@ -217,6 +217,8 @@
     "trades_pages_per_market": 3,
     "events_sweep_max_pages": 150,
     "http_workers": 2,
+    "series_workers": 4,
+    "_series_workers_doc": "Pool size for the full scan's first-page GET of every mandate series (engine/adapters/kalshi.py fetch). Sequential before 2026-12-25 bell F: ~150 GETs x ~0.27 s = ~40 s of every slow tick, which pushed the recorder trade fetch past trade_deadline_s (recorder_gate.py: deadline_skipped 57-83 on 3 of the last 8 slow ticks). 4 workers stay under universe.rate_per_s 12; lower it if series_errors or 429s appear in health.stats.",
     "series_only": true,
     "_series_only_doc": "Commodities-only fund (owner, 2026-12-19): scan the mandate series below and nothing else (no close-time windows, no far-dated discovery). Prefixes expand to every matching series with an open event."
   },
