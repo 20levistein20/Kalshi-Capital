@@ -1,0 +1,73 @@
+== A. every perp read in the two strategies
+  P4-05:1: """AAA diesel daily and weekly ladders priced from the diesel perp through an EMA-lag retail model.
+  P4-05:12: which is a day or more stale. The daily anchor event itself therefore shows no shift and is never traded; the
+  P4-05:216:         if not ctx.perp("KXDIESELFUTURE") or ctx.limits.blocked:
+  P4-05:218:         bars = ctx.perp_hist("KXDIESELFUTURE", res="bars", und=True)
+  P4-06:17: DAILY, WEEKLY, WHOLESALE = "KXAAAGASD", "KXAAAGASW", "KXRBOBFUTURE"
+  P4-06:93:     bars = ctx.perp_hist(WHOLESALE, field="ref", res="bars", und=True)
+  P4-06:95:     pts = [(t, v) for t, v in ctx.perp_hist(WHOLESALE, res="hourly", und=True) if t0 is None or t < t0] + list(bars)
+  P4-06:96:     q = ctx.perp(WHOLESALE)
+  P4-06:97:     if q and q.ref and (not pts or ctx.now > pts[-1][0]):
+  P4-06:98:         pts.append((ctx.now, q.ref / (q.cs or 1.0)))
+  P4-06:176:               "book_frac": 0.10, "ev_cap": 6, "watch_max": 16, "max_bar_age_h": 6.0}
+  P4-06:320:         if curve[0] and ctx.now - curve[0][-1] <= p.max_bar_age_h * 3600.0:
+  (no file reads q.open, bar open/stale flags, open_only, perp_ref_age, next_open, next_close or ref_ts)
+
+== B. tape: rows where [bid, ask, last, ref] changed since the close (2-min tape, last 24 h)
+ KXRBOBFUTURE: rows 748 (12-24 01:50..12-25 01:50); changes since 18:16Z (time, [bid, ask, last, ref]):
+     ('12-24 18:38:29', [2.427, 2.4288, 2.427, 2.4279])
+     ('12-24 18:40:29', [2.4264, 2.428, 2.429, 2.4273])
+     ('12-24 18:42:29', [2.4257, 2.4276, 2.4281, 2.427])
+     ('12-24 18:44:29', [2.4243, 2.4267, 2.4255, 2.4257])
+     ('12-24 18:46:29', [2.4166, 2.4336, 2.4255, 2.4257])
+     ('12-25 00:00:38', [2.27, 2.4336, 2.4255, 2.4257])
+   last row: mid 2.35180  ref 2.4257  mid-ref -7.390c  spread 16.36c  (last OPEN spread 0.0024)
+ KXDIESELFUTURE: rows 748 (12-24 01:50..12-25 01:50); changes since 18:16Z (time, [bid, ask, last, ref]):
+     ('12-24 18:36:29', [3.181, 3.1837, 3.181, 3.182])
+     ('12-24 18:38:29', [3.1773, 3.1799, 3.1777, 3.1786])
+     ('12-24 18:40:29', [3.1781, 3.1806, 3.178, 3.1797])
+     ('12-24 18:42:29', [3.179, 3.1802, 3.179, 3.1794])
+     ('12-24 18:44:29', [3.178, 3.1791, 3.178, 3.1779])
+     ('12-24 18:46:29', [3.178, 3.1791, 3.178, 3.1784])
+   last row: mid 3.17855  ref 3.1784  mid-ref +0.015c  spread 0.11c  (last OPEN spread 0.0011)
+
+== C. bars [slot ts, mid, ref, spread, open] since 12-24 17:30Z, with the engine's open/stale flags (perptape.bar_flags)
+  RBOB 12-24 17:30  mid 2.42105  ref 2.4209  spread 0.0019  open_flag 1  -> engine open=1 stale=0   mid-ref +0.02c
+  RBOB 12-24 18:00  mid 2.4209  ref 2.4207  spread 0.0018  open_flag 1  -> engine open=1 stale=0   mid-ref +0.02c
+  RBOB 12-24 18:30  mid 2.4251  ref 2.4257  spread 0.017  open_flag 0  -> engine open=0 stale=0   mid-ref -0.06c
+  RBOB 12-24 19:00  mid 2.4251  ref 2.4257  spread 0.017  open_flag 0  -> engine open=0 stale=0   mid-ref -0.06c
+  RBOB 12-24 19:30  mid 2.4251  ref 2.4257  spread 0.017  open_flag 0  -> engine open=0 stale=0   mid-ref -0.06c
+  RBOB 12-24 20:00  mid 2.4251  ref 2.4257  spread 0.017  open_flag 0  -> engine open=0 stale=0   mid-ref -0.06c
+  RBOB 12-24 20:30  mid 2.4251  ref 2.4257  spread 0.017  open_flag 0  -> engine open=0 stale=0   mid-ref -0.06c
+  RBOB 12-24 21:00  mid 2.4251  ref 2.4257  spread 0.017  open_flag 0  -> engine open=0 stale=0   mid-ref -0.06c
+  RBOB 12-24 21:30  mid 2.4251  ref 2.4257  spread 0.017  open_flag 0  -> engine open=0 stale=0   mid-ref -0.06c
+  RBOB 12-24 22:00  mid 2.4251  ref 2.4257  spread 0.017  open_flag 0  -> engine open=0 stale=0   mid-ref -0.06c
+  RBOB 12-24 22:30  mid 2.4251  ref 2.4257  spread 0.017  open_flag 0  -> engine open=0 stale=0   mid-ref -0.06c
+  RBOB 12-24 23:00  mid 2.4251  ref 2.4257  spread 0.017  open_flag 0  -> engine open=0 stale=0   mid-ref -0.06c
+  RBOB 12-24 23:30  mid 2.4251  ref 2.4257  spread 0.017  open_flag 0  -> engine open=0 stale=0   mid-ref -0.06c
+  RBOB 12-25 00:00  mid 2.3518  ref 2.4257  spread 0.1636  open_flag 0  -> engine open=0 stale=0   mid-ref -7.39c
+  RBOB 12-25 00:30  mid 2.3518  ref 2.4257  spread 0.1636  open_flag 0  -> engine open=0 stale=0   mid-ref -7.39c
+  RBOB 12-25 01:00  mid 2.3518  ref 2.4257  spread 0.1636  open_flag 0  -> engine open=0 stale=0   mid-ref -7.39c
+  RBOB 12-25 01:30  mid 2.3518  ref 2.4257  spread 0.1636  open_flag 0  -> engine open=0 stale=0   mid-ref -7.39c
+  DIES 12-24 17:30  mid 3.17765  ref 3.1767  spread 0.0009  open_flag 1  -> engine open=1 stale=0   mid-ref +0.10c
+  DIES 12-24 18:00  mid 3.1704  ref 3.1697  spread 0.0008  open_flag 1  -> engine open=1 stale=0   mid-ref +0.07c
+  DIES 12-24 18:30  mid 3.17855  ref 3.1784  spread 0.0011  open_flag 0  -> engine open=0 stale=0   mid-ref +0.02c
+  DIES 12-24 19:00  mid 3.17855  ref 3.1784  spread 0.0011  open_flag 0  -> engine open=0 stale=0   mid-ref +0.02c
+  DIES 12-24 19:30  mid 3.17855  ref 3.1784  spread 0.0011  open_flag 0  -> engine open=0 stale=0   mid-ref +0.02c
+  DIES 12-24 20:00  mid 3.17855  ref 3.1784  spread 0.0011  open_flag 0  -> engine open=0 stale=0   mid-ref +0.02c
+  DIES 12-24 20:30  mid 3.17855  ref 3.1784  spread 0.0011  open_flag 0  -> engine open=0 stale=0   mid-ref +0.02c
+  DIES 12-24 21:00  mid 3.17855  ref 3.1784  spread 0.0011  open_flag 0  -> engine open=0 stale=0   mid-ref +0.02c
+  DIES 12-24 21:30  mid 3.17855  ref 3.1784  spread 0.0011  open_flag 0  -> engine open=0 stale=0   mid-ref +0.02c
+  DIES 12-24 22:00  mid 3.17855  ref 3.1784  spread 0.0011  open_flag 0  -> engine open=0 stale=0   mid-ref +0.02c
+  DIES 12-24 22:30  mid 3.17855  ref 3.1784  spread 0.0011  open_flag 0  -> engine open=0 stale=0   mid-ref +0.02c
+  DIES 12-24 23:00  mid 3.17855  ref 3.1784  spread 0.0011  open_flag 0  -> engine open=0 stale=0   mid-ref +0.02c
+  DIES 12-24 23:30  mid 3.17855  ref 3.1784  spread 0.0011  open_flag 0  -> engine open=0 stale=0   mid-ref +0.02c
+  DIES 12-25 00:00  mid 3.17855  ref 3.1784  spread 0.0011  open_flag 0  -> engine open=0 stale=0   mid-ref +0.02c
+  DIES 12-25 00:30  mid 3.17855  ref 3.1784  spread 0.0011  open_flag 0  -> engine open=0 stale=0   mid-ref +0.02c
+  DIES 12-25 01:00  mid 3.17855  ref 3.1784  spread 0.0011  open_flag 0  -> engine open=0 stale=0   mid-ref +0.02c
+  DIES 12-25 01:30  mid 3.17855  ref 3.1784  spread 0.0011  open_flag 0  -> engine open=0 stale=0   mid-ref +0.02c
+
+== D. fields on the ledger quotes (newest frame) and the engine fields the new SDK offers
+  P:KXRBOBFUTURE: open=0 ref_ts=None next_open=None next_close=None halt_sources=None  -> ctx.perp_ref_age = None
+  P:KXDIESELFUTURE: open=0 ref_ts=None next_open=None next_close=None halt_sources=None  -> ctx.perp_ref_age = None
+  frames (of 239) in which ANY perp carries ref_ts or next_close: 0

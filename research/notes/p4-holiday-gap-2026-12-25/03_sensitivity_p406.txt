@@ -1,0 +1,65 @@
+newest frame tick 239 12-25 01:27Z; D-25 anchor (0.5 crossing) 3.3485; anchor day 2026-12-25
+RBOB quote: open=0 bid=2.27 ask=2.4336 ref=2.4257 mark=2.4255 last=2.4255; mid=2.3518 -> mid-ref -7.39c; last open (non-stale) bar slot 12-24 18:00Z, age 7.5 h; ctx.perp_ref_age = None; quote next_close/next_open/ref_ts = None/None/None
+
+== 1. guard `ctx.now - curve[0][-1] <= 6.0 h` : curve last point = 12-25 01:27 = ctx.now (True), age 0.0 min; value 2.4257 = q.ref/cs (2.4257).
+   (wholesale_curve appends (ctx.now, live ref) whenever a ref is quoted, so the age is 0 at every tick; the guard cannot fire while a ref is quoted, open or closed.)
+   Real age of the newest OPEN bar: 7.46 h  > 6.0 h: the guard WOULD have fired on it. Ledger store: open=0 bars of RBOB = 61 of 245
+
+== 2. lookups = day - 6 d (00:00Z), value read; 'frozen' = lookup ts at or after the last open bar slot (the curve forward-fills the last value)
+   event day 2026-12-26  lookup 12-20 00:00  value 2.4641  point 12-20 00:00  real
+   event day 2026-12-27  lookup 12-21 00:00  value 2.4677  point 12-21 00:00  real
+   event day 2026-12-28  lookup 12-22 00:00  value 2.4805  point 12-22 00:00  real
+   event day 2026-12-29  lookup 12-23 00:00  value 2.5002  point 12-23 00:00  real
+   event day 2026-12-30  lookup 12-24 00:00  value 2.4747  point 12-24 00:00  real
+   event day 2026-12-31  lookup 12-25 00:00  value 2.4257  point 12-25 00:00  FROZEN (closed-perp value)
+   event day 2027-01-01  lookup 12-26 00:00  value 2.4257  point 12-25 01:27  FROZEN (closed-perp value)
+   event day 2027-01-02  lookup 12-27 00:00  value 2.4257  point 12-25 01:27  FROZEN (closed-perp value)
+   event day 2027-01-03  lookup 12-28 00:00  value 2.4257  point 12-25 01:27  FROZEN (closed-perp value)
+   event day 2027-01-04  lookup 12-29 00:00  value 2.4257  point 12-25 01:27  FROZEN (closed-perp value)
+   event day 2027-01-05  lookup 12-30 00:00  value 2.4257  point 12-25 01:27  FROZEN (closed-perp value)
+   event day 2027-01-06  lookup 12-31 00:00  value 2.4257  point 12-25 01:27  FROZEN (closed-perp value)
+   event day 2027-01-07  lookup 01-01 00:00  value 2.4257  point 12-25 01:27  FROZEN (closed-perp value)
+   event day 2027-01-08  lookup 01-02 00:00  value 2.4257  point 12-25 01:27  FROZEN (closed-perp value)
+   event day 2027-01-09  lookup 01-03 00:00  value 2.4257  point 12-25 01:27  FROZEN (closed-perp value)
+   events listed in the newest frame: D-25 (anchor, closes 12-25 04:59Z), W-28, M-31 (monthly: P4-06 ignores). Only W-28 is judged (0 < day - anchor_day <= 10).
+   W-28 (day 2026-12-28) needs days 2026-12-26..2026-12-28 -> lookups 12-20, 12-21, 12-22: all before the 12-24 18:00Z last open slot -> frozen lookups: 0
+
+== 3. centre vs wholesale level, bot's own carry_forward (margin 0.75 and 0.93; anchor as above)
+ margin param 0.75 (effective 0.7547):
+   event day   centre(ref)   d(centre) per +1c wholesale    d(centre) if lookups read bar-mid (bias -7.39c) from the close on   d(centre) if ALL lookups were 7.39c lower
+   2026-12-26         3.3457    +0.0220c     +0.000c     -0.163c   (sens 0.0220)
+   2026-12-27         3.3430    +0.0435c     +0.000c     -0.322c   (sens 0.0435)
+   2026-12-28 (W-28)  3.3406    +0.0646c     +0.000c     -0.477c   (sens 0.0646)
+   2026-12-29         3.3387    +0.0851c     +0.000c     -0.629c   (sens 0.0851)
+   2026-12-30         3.3363    +0.1053c     +0.000c     -0.778c   (sens 0.1053)
+   2026-12-31         3.3329    +0.1249c     -0.163c     -0.923c   (sens 0.1249)
+   2027-01-01         3.3295    +0.1442c     -0.322c     -1.066c   (sens 0.1442)
+   2027-01-02         3.3262    +0.1630c     -0.477c     -1.205c   (sens 0.1630)
+   2027-01-03         3.3230    +0.1814c     -0.629c     -1.341c   (sens 0.1814)
+   2027-01-04         3.3199    +0.1994c     -0.778c     -1.474c   (sens 0.1994)
+ margin param 0.93 (effective 0.9303):
+   event day   centre(ref)   d(centre) per +1c wholesale    d(centre) if lookups read bar-mid (bias -7.39c) from the close on   d(centre) if ALL lookups were 7.39c lower
+   2026-12-26         3.3508    +0.0500c     +0.000c     -0.291c   (sens 0.0500)
+   2026-12-27         3.3532    +0.0975c     +0.000c     -0.579c   (sens 0.0975)
+   2026-12-28 (W-28)  3.3561    +0.1426c     +0.000c     -0.891c   (sens 0.1426)
+   2026-12-29         3.3598    +0.1855c     +0.000c     -1.215c   (sens 0.1855)
+   2026-12-30         3.3621    +0.2262c     +0.000c     -1.478c   (sens 0.2262)
+   2026-12-31         3.3619    +0.2480c     -0.163c     -1.608c   (sens 0.2432)
+   2027-01-01         3.3618    +0.2691c     -0.322c     -1.735c   (sens 0.2599)
+   2027-01-02         3.3617    +0.2894c     -0.477c     -1.860c   (sens 0.2762)
+   2027-01-03         3.3615    +0.3091c     -0.629c     -1.981c   (sens 0.2921)
+   2027-01-04         3.3614    +0.3282c     -0.778c     -2.100c   (sens 0.3077)
+  W-28 need = 0.84c (min shift to act). Wholesale move in the lookups needed to turn the live +shift into a thesis-flip exit (YES legs held: shift <= -need):
+   margin 0.75: shift +0.35c -> centre must fall 1.19c -> lookups 18.4c lower (sens 0.0646); the 3 W-28 lookups are 12-20/21/22 history, so no 12-24/25 perp event can move them
+   margin 0.93: shift +1.90c -> centre must fall 2.74c -> lookups 19.2c lower (sens 0.1426); the 3 W-28 lookups are 12-20/21/22 history, so no 12-24/25 perp event can move them
+
+== 4. engine replay of the newest frame with what-if inputs (gate / W-28 centre / orders / exits); margin 0.75, live book
+   as recorded                                        gate shift_small  centre 3.34060 cross 3.3371 shift +0.350c need 0.85c orders - exits -
+   RBOB x0.9 from 12-24 18:30 (bars, tape, quote)     gate shift_small  centre 3.34060 cross 3.3371 shift +0.350c need 0.85c orders - exits -
+   RBOB x0.95 from 12-24 18:30 (bars, tape, quote)    gate shift_small  centre 3.34060 cross 3.3371 shift +0.350c need 0.85c orders - exits -
+   RBOB x1.05 from 12-24 18:30 (bars, tape, quote)    gate shift_small  centre 3.34060 cross 3.3371 shift +0.350c need 0.85c orders - exits -
+   RBOB x1.1 from 12-24 18:30 (bars, tape, quote)     gate shift_small  centre 3.34060 cross 3.3371 shift +0.350c need 0.85c orders - exits -
+   RBOB closed-book bid 7.39c lower from 12-25 00:00 (as is) gate shift_small  centre 3.34060 cross 3.3371 shift +0.350c need 0.85c orders - exits -
+   RBOB closed-book bid a further 30c lower           gate shift_small  centre 3.34060 cross 3.3371 shift +0.350c need 0.85c orders - exits -
+   RBOB perp reopened: open=1 (quote only)            gate shift_small  centre 3.34060 cross 3.3371 shift +0.350c need 0.85c orders - exits -
+   RBOB quote removed (ctx.perp None)                 gate shift_small  centre 3.34060 cross 3.3371 shift +0.350c need 0.85c orders - exits -

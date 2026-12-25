@@ -1,0 +1,13 @@
+# PROPOSAL (not applied): P4-06 mutant m1, ONE change = 'the wholesale freshness guard measures the newest OPEN bar'.
+# Seat path (not mine to run): cp strategies/p4_fuel/p4_gas_ladder_drift.py strategies/p4_fuel/p4_gas_ladder_drift_m1.py; patch -p1 the +/- lines of the single hunk onto the copy;
+# python3 scripts/admit.py strategies/p4_fuel/p4_gas_ladder_drift_m1.py --parent P4-06 ; then scripts/new_bot.py --parent P4-06 by the PM.  Note: the diff header names the _m1 file.
+--- a/strategies/p4_fuel/p4_gas_ladder_drift.py
++++ b/strategies/p4_fuel/p4_gas_ladder_drift_m1.py
+@@ -318,5 +318,6 @@
+         margin, med, nobs = margin_view(store, curve, p)
+         anchor = None
+-        if curve[0] and ctx.now - curve[0][-1] <= p.max_bar_age_h * 3600.0:
++        fresh = ctx.perp_hist(WHOLESALE, res="bars", open_only=True)       # newest OPEN, non-stale bar; curve[0][-1] is ctx.now whenever a ref is quoted
++        if curve[0] and fresh and ctx.now - fresh[-1][0] <= p.max_bar_age_h * 3600.0:
+             gate = "no_anchor"
+             dly = sorted((e["close"], ev) for ev, e in evs.items() if e["ser"] == DAILY and e["close"] > ctx.now)

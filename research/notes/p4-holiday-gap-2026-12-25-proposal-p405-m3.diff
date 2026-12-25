@@ -1,0 +1,11 @@
+# PROPOSAL (not applied, low value: P4-05 is paused and slated for retirement after the 12-28 print): P4-05 mutant m3, ONE change = 'no new entries while the diesel perp is closed'.
+# parent chain P4-02 -> P4-04 -> P4-05 -> m3; same seat path as the P4-06 proposal with --parent P4-05.
+--- a/strategies/p4_fuel/p4_diesel_passthrough_m2.py
++++ b/strategies/p4_fuel/p4_diesel_passthrough_m3.py
+@@ -244,5 +244,5 @@
+             rungs = [(m.strike["floor"], m) for m in ms]
+             anchor = self.ladder_centre(rungs)
+-            usable = anchor is not None and abs(mu - anchor) <= self.p.max_gap and 900 < settle - ctx.now <= span * 86400.0
++            usable = anchor is not None and abs(mu - anchor) <= self.p.max_gap and 900 < settle - ctx.now <= span * 86400.0 and ctx.perp("KXDIESELFUTURE").open
+             picks = []
+             for k, m in rungs:
