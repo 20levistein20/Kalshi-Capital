@@ -1,0 +1,370 @@
+
+======================================================================================================================
+0. INVENTORY AND CHECKS
+======================================================================================================================
+repo /home/claude/kalshi-capital
+snapshot frames 239: 12-19 23:36:20Z .. 12-25 01:27:34Z (median spacing 30.6 min)
+perp contract-size check (cs):  {'KXBRENTFUTURE': [0.01], 'KXWTIFUTURE': [0.01]} -> price/cs = $/bbl
+perp_tape rows 747: 12-24 01:57:12Z .. 12-25 01:56:02Z (24 h only)
+perp_bars rows 245: 12-19 23:30:00Z .. 12-25 01:30:00Z (slot start, [ts, mid, ref, spread, open])
+perp_candles hourly: 11-25 01:00:00Z .. 12-24 19:00:00Z
+candle ts convention: median |tape last at label - candle close| = 0.00010 (END label) vs 0.00220 (START label), n=55 -> label = END of the hour
+settled rungs available: ledger 78, connector 23; disagreements where both exist: 0
+
+======================================================================================================================
+1. REQUEST 1 INPUTS: SETTLED BRACKETS (KXBRENTD daily, 22:00Z; KXBRENTW weekly 12-24 shown too)
+======================================================================================================================
+KXBRENTD-26DEC1517: bracket (81.5, 82.0]  width 0.5  inconsistent rungs: []
+     rungs: T81.5=YES [connector get_market 2026-12-25T02:01:54Z]; T82.0=NO [connector get_market 2026-12-25T02:01:54Z]
+KXBRENTD-26DEC1617: bracket (84.5, 85.0]  width 0.5  inconsistent rungs: []
+     rungs: T84.5=YES [connector get_market 2026-12-25T02:01:54Z]; T85.0=NO [connector get_market 2026-12-25T02:01:54Z]
+KXBRENTD-26DEC1717: bracket (86.5, 87.5]  width 1.0  inconsistent rungs: []
+     rungs: T86.5=YES [connector get_market 2026-12-25T02:01:54Z]; T87.5=NO [connector get_market 2026-12-25T02:01:54Z]
+KXBRENTD-26DEC2117: bracket (88.5, 89.0]  width 0.5  inconsistent rungs: []
+     rungs: T88.0=YES [ledger settled.json]; T88.5=YES [connector get_market 2026-12-25T02:01:33Z]; T89.0=NO [ledger settled.json]; T89.5=NO [ledger settled.json]; T90.0=NO [ledger settled.json]
+KXBRENTD-26DEC2217: bracket (91.5, 92.0]  width 0.5  inconsistent rungs: []
+     rungs: T90.5=YES [ledger settled.json]; T91.0=YES [connector get_market 2026-12-25T02:01:33Z]; T91.5=YES [connector get_market 2026-12-25T02:01:33Z]; T92.0=NO [connector get_market 2026-12-25T02:01:33Z]
+KXBRENTD-26DEC2317: bracket (88.0, 88.5]  width 0.5  inconsistent rungs: []
+     rungs: T87.5=YES [connector get_market 2026-12-25T02:01:33Z]; T88.0=YES [connector get_market 2026-12-25T02:01:33Z]; T88.5=NO [connector get_market 2026-12-25T02:01:33Z]
+KXBRENTD-26DEC2417: bracket (87.5, 88.0]  width 0.5  inconsistent rungs: []
+     rungs: T87.5=YES [connector get_market 2026-12-25T01:59:31Z]; T88.0=NO [connector get_market 2026-12-25T01:59:31Z]; T88.5=NO [connector get_market 2026-12-25T01:59:31Z]
+KXBRENTW-26DEC2417 (weekly, same 22:00Z minute candle): bracket (86.99, 88.99]  inconsistent: []
+intersection of 12-24 daily and weekly: (87.5, 88.0]  -> consistent
+
+======================================================================================================================
+1b. REF AT THE SETTLE INSTANT (last ref tick at or before 22:00:00Z), $/bbl
+======================================================================================================================
+12-15: ref@22:00Z = 82.60   [hourly candle close (label 12-15 22:00Z), no ref history before 12-19: LAST TRADE, not ref]
+12-16: ref@22:00Z = 85.63   [hourly candle close (label 12-16 22:00Z), no ref history before 12-19: LAST TRADE, not ref]
+12-17: ref@22:00Z = 88.32   [hourly candle close (label 12-17 22:00Z), no ref history before 12-19: LAST TRADE, not ref]
+   cross-check 12-21: archive tape tick 12-21 22:00:00Z ref 89.32 vs bars 89.32
+12-21: ref@22:00Z = 89.32   [perp_bars slot 12-21 21:30Z (last tick of the slot) open-flag 0]
+   cross-check 12-22: archive tape tick 12-22 21:58:58Z ref 92.16 vs bars 92.16
+12-22: ref@22:00Z = 92.16   [perp_bars slot 12-22 21:30Z (last tick of the slot) open-flag 1]
+12-23: ref@22:00Z = 88.75   [perp_bars slot 12-23 21:30Z (last tick of the slot) open-flag 1]
+12-24: ref@22:00Z = 88.50   [perp_tape 12-24 21:59:06Z]
+connector KXBRENTFUTURE (fetched 2026-12-25T02:01:25Z): is_open False, next_open_ts 1798412400 = 12-27 23:00:00Z, reference_price 88.50 at 12-24 18:59:59Z
+connector KXWTIFUTURE (fetched 2026-12-25T02:01:25Z): is_open False, next_open_ts 1798412400 = 12-27 23:00:00Z, reference_price 80.54 at 12-24 18:44:59Z
+KXBRENTFUTURE: last ref change in the tape 12-24 19:00:22Z -> 88.50; last tape row 12-25 01:56:02Z ref 88.50
+KXWTIFUTURE: last ref change in the tape 12-24 18:46:29Z -> 80.54; last tape row 12-25 01:56:02Z ref 80.54
+
+realised offset = bracket midpoint - ref@22:00Z (bracket half-width 0.25 on the daily grid except 12-17: 0.50):
+  12-15: bracket (81.5, 82.0]  mid 81.750  ref 82.60  offset -0.850   interval (-1.10, -0.60]
+  12-16: bracket (84.5, 85.0]  mid 84.750  ref 85.63  offset -0.880   interval (-1.13, -0.63]
+  12-17: bracket (86.5, 87.5]  mid 87.000  ref 88.32  offset -1.320   interval (-1.82, -0.82]
+  12-21: bracket (88.5, 89.0]  mid 88.750  ref 89.32  offset -0.570   interval (-0.82, -0.32]
+  12-22: bracket (91.5, 92.0]  mid 91.750  ref 92.16  offset -0.410   interval (-0.66, -0.16]
+  12-23: bracket (88.0, 88.5]  mid 88.250  ref 88.75  offset -0.500   interval (-0.75, -0.25]
+  12-24: bracket (87.5, 88.0]  mid 87.750  ref 88.50  offset -0.750   interval (-1.00, -0.50]
+constant offsets consistent with every day's interval, 12-21..12-24: (-0.66, -0.50]
+constant offsets consistent with every day's interval, 12-15..12-24 (all seven days; the first three use candle last trade): EMPTY (lower edge -0.66 > upper edge -0.82)
+mean offset 12-21..12-24 (bracket midpoints) -0.557, sd 0.144; constant -0.52 inside every day's interval: True
+
+======================================================================================================================
+1c. LADDER FITS, Brent daily, every frame 18:00Z..22:00Z (centre c, width w, rms, n rungs; offset = c - ref in that frame)
+======================================================================================================================
+--- 12-21  event K:KXBRENTD-26DEC2117  bracket (88.5, 89.0)
+  12-21 17:40:35Z tau 4.32h ref  88.65 open 1  n  5 c  88.106 w 0.559 rms 0.010  c-ref -0.544
+  12-21 18:11:20Z tau 3.81h ref  88.74 open 1  n  5 c  88.080 w 0.503 rms 0.009  c-ref -0.660
+  12-21 18:42:05Z tau 3.30h ref  89.01 open 1  n  4 c  88.407 w 0.465 rms 0.008  c-ref -0.603
+  12-21 19:12:47Z tau 2.79h ref  89.04 open 1  n  3 c  88.450 w 0.421 rms 0.008  c-ref -0.590
+  12-21 19:43:25Z tau 2.28h ref  89.09 open 1  n  3 c  88.544 w 0.355 rms 0.006  c-ref -0.546
+  12-21 20:14:07Z tau 1.76h ref  89.18 open 1  n  3 c  88.578 w 0.319 rms 0.003  c-ref -0.602
+  12-21 20:44:53Z tau 1.25h ref  89.22 open 1  n  2 (no fit: <3 rungs in the gate)
+  12-21 21:16:06Z tau 0.73h ref  89.29 open 1  n  2 (no fit: <3 rungs in the gate)
+  12-21 21:47:11Z tau 0.21h ref  89.40 open 1  n  0 (no fit: <3 rungs in the gate)
+--- 12-22  event K:KXBRENTD-26DEC2217  bracket (91.5, 92.0)
+  12-22 17:46:40Z tau 4.22h ref  91.75 open 1  n  7 c  91.166 w 0.545 rms 0.020  c-ref -0.584
+  12-22 18:17:21Z tau 3.71h ref  91.85 open 1  n  6 c  91.203 w 0.494 rms 0.015  c-ref -0.647
+  12-22 18:48:42Z tau 3.19h ref  91.64 open 1  n  4 c  91.023 w 0.450 rms 0.011  c-ref -0.617
+  12-22 19:19:22Z tau 2.68h ref  91.77 open 1  n  5 c  91.030 w 0.430 rms 0.015  c-ref -0.740
+  12-22 19:50:03Z tau 2.17h ref  91.99 open 1  n  2 (no fit: <3 rungs in the gate)
+  12-22 20:20:46Z tau 1.65h ref  91.96 open 1  n  2 (no fit: <3 rungs in the gate)
+  12-22 20:51:37Z tau 1.14h ref  92.08 open 1  n  2 (no fit: <3 rungs in the gate)
+  12-22 21:22:18Z tau 0.63h ref  92.05 open 1  n  1 (no fit: <3 rungs in the gate)
+  12-22 21:52:58Z tau 0.12h ref  92.15 open 1  n  1 (no fit: <3 rungs in the gate)
+--- 12-23  event K:KXBRENTD-26DEC2317  bracket (88.0, 88.5)
+  12-23 17:46:47Z tau 4.22h ref  89.16 open 1  n  5 c  88.572 w 0.524 rms 0.005  c-ref -0.588
+  12-23 18:17:25Z tau 3.71h ref  89.18 open 1  n  4 c  88.617 w 0.468 rms 0.011  c-ref -0.563
+  12-23 18:48:11Z tau 3.20h ref  88.87 open 1  n  4 c  88.422 w 0.437 rms 0.010  c-ref -0.448
+  12-23 19:18:03Z tau 2.70h ref  88.66 open 1  n  4 c  88.168 w 0.394 rms 0.021  c-ref -0.492
+  12-23 19:49:27Z tau 2.18h ref  88.97 open 1  n  3 c  88.557 w 0.325 rms 0.008  c-ref -0.413
+  12-23 20:20:23Z tau 1.66h ref  89.06 open 1  n  2 (no fit: <3 rungs in the gate)
+  12-23 20:50:59Z tau 1.15h ref  89.00 open 1  n  1 (no fit: <3 rungs in the gate)
+  12-23 21:21:36Z tau 0.64h ref  88.76 open 1  n  1 (no fit: <3 rungs in the gate)
+  12-23 21:52:19Z tau 0.13h ref  88.73 open 1  n  0 (no fit: <3 rungs in the gate)
+--- 12-24  event K:KXBRENTD-26DEC2417  bracket (87.5, 88.0)
+  12-24 17:47:19Z tau 4.21h ref  88.42 open 1  n  4 c  87.999 w 0.437 rms 0.027  c-ref -0.421
+  12-24 18:17:57Z tau 3.70h ref  88.24 open 1  n  4 c  87.735 w 0.456 rms 0.005  c-ref -0.505
+  12-24 18:48:29Z tau 3.19h ref  88.55 open 0  n  4 c  87.936 w 0.381 rms 0.014  c-ref -0.614
+  12-24 19:18:56Z tau 2.68h ref  88.50 open 0  n  3 c  87.982 w 0.368 rms 0.000  c-ref -0.518
+  12-24 19:49:28Z tau 2.18h ref  88.50 open 0  n  3 c  87.894 w 0.293 rms 0.010  c-ref -0.606
+  12-24 20:19:59Z tau 1.67h ref  88.50 open 0  n  2 (no fit: <3 rungs in the gate)
+  12-24 20:51:22Z tau 1.14h ref  88.50 open 0  n  1 (no fit: <3 rungs in the gate)
+  12-24 21:22:00Z tau 0.63h ref  88.50 open 0  n  1 (no fit: <3 rungs in the gate)
+  12-24 21:52:33Z tau 0.12h ref  88.50 open 0  n  0 (no fit: <3 rungs in the gate)
+
+frames chosen: 12-21: H3 12-21 18:42Z, H0 = last frame with a >=3-rung fit 12-21 20:14Z (tau 1.76 h); 12-22: H3 12-22 18:48Z, H0 = last frame with a >=3-rung fit 12-22 19:19Z (tau 2.68 h); 12-23: H3 12-23 18:48Z, H0 = last frame with a >=3-rung fit 12-23 19:49Z (tau 2.18 h); 12-24: H3 12-24 18:48Z, H0 = last frame with a >=3-rung fit 12-24 19:49Z (tau 2.18 h)
+12-21: H3 frame 12-21 18:42Z: centre 88.407 (n 4, w 0.465) ref 89.01 -> ladder offset -0.603; H0 frame 12-21 20:14Z: centre 88.578 (n 3, w 0.319) ref 89.18 -> ladder offset -0.602
+12-22: H3 frame 12-22 18:48Z: centre 91.023 (n 4, w 0.450) ref 91.64 -> ladder offset -0.617; H0 frame 12-22 19:19Z: centre 91.030 (n 5, w 0.430) ref 91.77 -> ladder offset -0.740
+12-23: H3 frame 12-23 18:48Z: centre 88.422 (n 4, w 0.437) ref 88.87 -> ladder offset -0.448; H0 frame 12-23 19:49Z: centre 88.557 (n 3, w 0.325) ref 88.97 -> ladder offset -0.413
+12-24: H3 frame 12-24 18:48Z: centre 87.936 (n 4, w 0.381) ref 88.55 -> ladder offset -0.614; H0 frame 12-24 19:49Z: centre 87.894 (n 3, w 0.293) ref 88.50 -> ladder offset -0.606
+
+probability the ladder put on the realised bracket (P(>lo) - P(>hi) from the rung quotes; a range when a rung is one-sided):
+  12-21 bracket (88.5, 89.0]: H3 18:42Z: 0.32-0.32; last frame before 21:58Z 21:47Z: 0.97-0.97
+  12-22 bracket (91.5, 92.0]: H3 18:48Z: 0.11-0.11; last frame before 21:58Z 21:52Z: 0.49-0.51
+  12-23 bracket (88.0, 88.5]: H3 18:48Z: 0.41-0.41; last frame before 21:58Z 21:52Z: 0.96-0.98
+  12-24 bracket (87.5, 88.0]: H3 18:48Z: 0.46-0.46; last frame before 21:58Z 21:52Z: 0.95-0.97
+
+======================================================================================================================
+1d. SCORING: prediction of the 22:00Z settle bracket on 12-21..12-24 (errors in $/bbl)
+======================================================================================================================
+
+--- H0 nowcast: ref@22:00Z; ladder = last frame with a >=3-rung fit (tau 1.8-2.7 h, the ladder is nearly decided after it)
+trailing-3 inputs (offsets used): 12-21: -0.880 from ['12-15', '12-16', '12-17'] = [-0.85, -0.88, -1.32]; 12-22: -0.880 from ['12-16', '12-17', '12-21'] = [-0.88, -1.32, -0.57]; 12-23: -0.570 from ['12-17', '12-21', '12-22'] = [-1.32, -0.57, -0.41]; 12-24: -0.500 from ['12-21', '12-22', '12-23'] = [-0.57, -0.41, -0.5]
+   (12-15/16/17 offsets use the 22:00Z hourly-candle LAST TRADE, not ref: only series that exists before 12-19)
+predictor                                                                   12-21                  12-22                  12-23                  12-24   RMS(mid)  MAE(mid)  in-bracket
+raw ref (offset 0)                                           89.32 e+0.57/iv0.32    92.16 e+0.41/iv0.16    88.75 e+0.50/iv0.25    88.50 e+0.75/iv0.50     0.571    0.557   0/4
+constant -0.52                                               88.80 e+0.05/iv0.00*   91.64 e-0.11/iv0.00*   88.23 e-0.02/iv0.00*   87.98 e+0.23/iv0.00*    0.130    0.102   4/4
+trailing 3-day median offset                                 88.44 e-0.31/iv0.06    91.28 e-0.47/iv0.22    88.18 e-0.07/iv0.00*   88.00 e+0.25/iv0.00*    0.310    0.275   2/4
+OVERREACT-812 dated path (in-sample 12-21/22)                88.65 e-0.10/iv0.00*   91.57 e-0.18/iv0.00*   88.23 e-0.02/iv0.00*   88.06 e+0.31/iv0.06     0.185    0.151   3/4
+ladder offset (c - ref in its own frame) + ref@22:00         88.72 e-0.03/iv0.00*   91.42 e-0.33/iv0.08    88.34 e+0.09/iv0.00*   87.89 e+0.14/iv0.00*    0.186    0.148   3/4
+ladder centre itself (last fit frame, not moved to 22:00)    88.58 e-0.17/iv0.00*   91.03 e-0.72/iv0.47    88.56 e+0.31/iv0.06    87.89 e+0.14/iv0.00*    0.407    0.336   2/4
+   cell = prediction, e = prediction - bracket midpoint, iv = distance to the bracket (0 inside), * = inside (lo, hi]
+
+--- H3: ref and ladder at the frame nearest 18:45Z (3.25 h before the settle; on 12-24 this is when the perp froze)
+predictor                                                                   12-21                  12-22                  12-23                  12-24   RMS(mid)  MAE(mid)  in-bracket
+raw ref (offset 0)                                           89.01 e+0.26/iv0.01    91.64 e-0.11/iv0.00*   88.87 e+0.62/iv0.37    88.55 e+0.80/iv0.55     0.525    0.448   1/4
+constant -0.52                                               88.49 e-0.26/iv0.01    91.12 e-0.63/iv0.38    88.35 e+0.10/iv0.00*   88.03 e+0.28/iv0.03     0.372    0.317   1/4
+trailing 3-day median offset                                 88.13 e-0.62/iv0.37    90.76 e-0.99/iv0.74    88.30 e+0.05/iv0.00*   88.05 e+0.30/iv0.05     0.604    0.490   1/4
+OVERREACT-812 dated path (in-sample 12-21/22)                88.34 e-0.41/iv0.16    91.05 e-0.70/iv0.45    88.35 e+0.10/iv0.00*   88.11 e+0.36/iv0.11     0.446    0.391   1/4
+ladder centre itself                                         88.41 e-0.34/iv0.09    91.02 e-0.73/iv0.48    88.42 e+0.17/iv0.00*   87.94 e+0.19/iv0.00*    0.421    0.357   2/4
+   cell = prediction, e = prediction - bracket midpoint, iv = distance to the bracket (0 inside), * = inside (lo, hi]
+
+bracket-resolution caveat: the daily bracket is 0.50 wide, so any |e| <= 0.25 is inside the bracket; predictions that differ by less than that cannot be ranked on one day.
+out-of-sample split (the -0.52 constant and the 812 path were written on 12-22 after 12-21/22 data): RMS(mid) on 12-23 and 12-24 only, and on 12-21/22 only
+  horizon H0:
+     raw ref (offset 0)                                         12-23/24 RMS 0.637    12-21/22 RMS 0.496
+     constant -0.52                                             12-23/24 RMS 0.163    12-21/22 RMS 0.085
+     trailing 3-day median offset                               12-23/24 RMS 0.184    12-21/22 RMS 0.398
+     OVERREACT-812 dated path (in-sample 12-21/22)              12-23/24 RMS 0.217    12-21/22 RMS 0.145
+     ladder offset (c - ref in its own frame) + ref@22:00       12-23/24 RMS 0.119    12-21/22 RMS 0.234
+     ladder centre itself (last fit frame, not moved to 22:00)  12-23/24 RMS 0.240    12-21/22 RMS 0.523
+  horizon H3:
+     raw ref (offset 0)                                         12-23/24 RMS 0.716    12-21/22 RMS 0.200
+     constant -0.52                                             12-23/24 RMS 0.210    12-21/22 RMS 0.482
+     trailing 3-day median offset                               12-23/24 RMS 0.215    12-21/22 RMS 0.826
+     OVERREACT-812 dated path (in-sample 12-21/22)              12-23/24 RMS 0.262    12-21/22 RMS 0.573
+     ladder centre itself                                       12-23/24 RMS 0.179    12-21/22 RMS 0.568
+
+probability score of each predictor's centre (normal with the ladder's own H3 width w3 for that day), mass on the realised bracket; mean log mass (higher is better):
+predictor                                                      12-21     12-22     12-23     12-24   mean log   (w3: 0.47, 0.45, 0.44, 0.38)
+raw ref (offset 0)                                             0.355     0.410     0.175     0.071   -1.577
+constant -0.52                                                 0.355     0.174     0.423     0.387   -1.149
+trailing 3-day median offset                                   0.182     0.047     0.430     0.373   -1.646
+OVERREACT-812 dated path (in-sample 12-21/22)                  0.289     0.140     0.422     0.335   -1.290
+ladder centre itself                                           0.320     0.130     0.404     0.440   -1.227
+
+======================================================================================================================
+1e. ERROR IN CENTS OF FAIR AT THE CENTRE RUNG:  100*(Phi(err/sigma) - 0.5), err vs bracket midpoint, sigma = the ladder's fitted width at that horizon
+======================================================================================================================
+--- horizon H0
+predictor                                                      12-21     12-22     12-23     12-24   mean|c|   (sigma: 12-21 0.32, 12-22 0.43, 12-23 0.33, 12-24 0.29)
+raw ref (offset 0)                                            +46.3c    +33.0c    +43.8c    +49.5c     43.1c
+constant -0.52                                                 +6.2c    -10.1c     -2.5c    +28.4c     11.8c
+trailing 3-day median offset                                  -33.5c    -36.3c     -8.5c    +30.3c     27.1c
+OVERREACT-812 dated path (in-sample 12-21/22)                 -11.8c    -16.4c     -2.2c    +35.2c     16.4c
+ladder offset (c - ref in its own frame) + ref@22:00           -4.0c    -27.8c    +10.5c    +18.8c     15.3c
+ladder centre itself (last fit frame, not moved to 22:00)     -20.5c    -45.3c    +32.7c    +18.8c     29.3c
+--- horizon H3
+predictor                                                      12-21     12-22     12-23     12-24   mean|c|   (sigma: 12-21 0.47, 12-22 0.45, 12-23 0.44, 12-24 0.38)
+raw ref (offset 0)                                            +21.2c     -9.6c    +42.2c    +48.2c     30.3c
+constant -0.52                                                -21.2c    -41.9c     +9.0c    +26.9c     24.8c
+trailing 3-day median offset                                  -40.9c    -48.6c     +4.6c    +28.5c     30.6c
+OVERREACT-812 dated path (in-sample 12-21/22)                 -30.9c    -44.1c     +9.2c    +32.5c     29.2c
+ladder centre itself                                          -26.9c    -44.7c    +15.3c    +18.7c     26.4c
+   err is against the bracket MIDPOINT, which carries +-0.25 of resolution (about +-18c at sigma 0.45): treat differences below ~10c as ties.
+   a centre-rung fair of 50c moves by about 100*phi(0)/sigma = 40/sigma cents per $1: 89c/$ at sigma 0.45.
+
+======================================================================================================================
+1f. 12-24 DETAIL: frozen ref 88.50 vs the settled bracket vs the ladder, frame by frame (KXBRENTD; KXBRENTW is in the bracket intersection above)
+======================================================================================================================
+settled bracket (87.5, 88.0]; frozen ref 88.50  => settle - ref in (-1.00, -0.50]; constant -0.52 predicts 87.98 (inside: True)
+trailing-3 (12-21, 12-22, 12-23 offsets [-0.57, -0.41, -0.5]) -> -0.500 -> predicts 88.00
+  12-24 17:17:31Z ref 88.76 open 1  T87.5 (0.91, 0.92) T88 (0.71, 0.72) T88.5 (0.34, 0.35)  fit: none (<3 rungs in gate)
+  12-24 17:47:19Z ref 88.42 open 1  T87.5 (0.89, 0.9) T88 (0.47, 0.49) T88.5 (0.13, 0.14)  fit: c 87.999 w 0.437 n 4  c-88.50 = -0.501
+  12-24 18:17:57Z ref 88.24 open 1  T87.5 (0.69, 0.71) T88 (0.27, 0.28) T88.5 (0.05, 0.06)  fit: c 87.735 w 0.456 n 4  c-88.50 = -0.765
+  12-24 18:48:29Z ref 88.55 open 0  T87.5 (0.88, 0.89) T88 (0.42, 0.43) T88.5 (0.07, 0.09)  fit: c 87.936 w 0.381 n 4  c-88.50 = -0.564
+  12-24 19:18:56Z ref 88.50 open 0  T87.5 (0.89, 0.92) T88 (0.47, 0.49) T88.5 (0.07, 0.09)  fit: c 87.982 w 0.368 n 3  c-88.50 = -0.518
+  12-24 19:49:28Z ref 88.50 open 0  T87.5 (0.91, 0.92) T88 (0.35, 0.36) T88.5 (0.03, 0.04)  fit: c 87.894 w 0.293 n 3  c-88.50 = -0.606
+  12-24 20:19:59Z ref 88.50 open 0  T87.5 (0.95, 0.96) T88 (0.26, 0.28) T88.5 (0.01, 0.03)  fit: none (<3 rungs in gate)
+  12-24 20:51:22Z ref 88.50 open 0  T87.5 (0.97, 0.98) T88 (0.25, 0.26) T88.5 (None, 0.03)  fit: none (<3 rungs in gate)
+  12-24 21:22:00Z ref 88.50 open 0  T87.5 (0.98, 0.99) T88 (0.27, 0.29) T88.5 (None, 0.03)  fit: none (<3 rungs in gate)
+  12-24 21:52:33Z ref 88.50 open 0  T87.5 (0.98, None) T88 (0.02, 0.03) T88.5 (None, 0.02)  fit: none (<3 rungs in gate)
+
+======================================================================================================================
+2. REQUEST 2: WTI 12-24 (KXWTI daily close 23:30Z, KXWTIW weekly close 19:30Z)
+======================================================================================================================
+KXWTI-26DEC2418 settled bracket (80.49, 80.99]; rungs: T80.49=YES [connector get_market 2026-12-25T01:59:31Z]; T80.99=NO [connector get_market 2026-12-25T01:59:31Z]
+KXWTIW-26DEC2414-B80.50 (bucket 80.00-80.99): YES [connector 2026-12-25T01:59:31Z]  -> consistent with the daily bracket (80.49, 80.99]
+frozen WTI perp ref 80.54 (connector reference_price ts 12-24 18:44:59Z); bracket contains the ref: True
+settle - ref lies in (-0.05, +0.45]; the published settlement price itself is NOT available from the connector (result only) -> cannot be narrowed below 0.50
+WTI tape 18:30..19:00Z (every 4th row): 18:30:29 ref 80.65 last 80.66; 18:38:29 ref 80.61 last 80.64; 18:46:29 ref 80.54 last 80.56; 18:54:23 ref 80.54 last 80.56
+
+brackets used for the mass test (from settled rungs): 12-21 (81.49, 81.99]; 12-22 (83.99, 84.49]; 12-23 (80.99, 81.49]; 12-24 (80.49, 80.99]
+   check 12-21: settled rungs give (81.49, 81.99]  OK
+   check 12-22: settled rungs give (83.99, 84.49]  OK
+   check 12-23: settled rungs give (80.99, 81.49]  OK
+   check 12-24: settled rungs give (80.49, 80.99]  OK
+
+bracket mass = P(>lo) - P(>hi) read from the rung quotes (range when a rung is one-sided).  model mass = normal(frame ref, ref*0.31*sqrt(time to the clock))
+(0.31 = the ladder-implied vol quoted in pods/P1/NOTES.md, 0.30-0.33; a model with the perp ref as the centre, so it shows what a frame's perp information alone supports)
+day       frame    ref  mass lo  mass hi |  model if clock 19:30Z  model if clock 23:30Z  perp open
+12-21    17:40Z  81.19    0.235    0.235 |                   0.19                   0.21   1
+12-21    18:11Z  81.24    0.200    0.200 |                   0.20                   0.23   1
+12-21    18:42Z  81.49    0.390    0.390 |                   0.48                   0.30   1
+12-21    19:12Z  81.52    0.395    0.395 |                   0.58                   0.32   1
+12-21    19:43Z  81.48    0.885    0.885 |         past the clock                   0.33   1
+12-21    20:14Z  81.57    0.930    0.930 |         past the clock                   0.37   1
+12-21    20:44Z  81.67    0.930    0.930 |         past the clock                   0.42   1
+12-22    17:46Z  84.27    0.300    0.300 |                   0.50                   0.29   1
+12-22    18:17Z  84.32    0.320    0.320 |                   0.57                   0.30   1
+12-22    18:48Z  83.89    0.320    0.320 |                   0.33                   0.27   1
+12-22    19:19Z  84.09    0.445    0.445 |                   0.80                   0.33   1
+12-22    19:50Z  84.39    0.930    1.000 |         past the clock                   0.35   1
+12-22    20:20Z  84.32    0.960    1.000 |         past the clock                   0.38   1
+12-22    20:51Z  84.45    0.960    1.000 |         past the clock                   0.38   1
+12-23    17:46Z  81.32    0.365    0.365 |                   0.51                   0.30   1
+12-23    18:17Z  81.39    0.355    0.355 |                   0.54                   0.31   1
+12-23    18:48Z  80.98    0.455    0.455 |                   0.47                   0.30   1
+12-23    19:18Z  80.77    0.230    0.230 |                   0.03                   0.25   1
+12-23    19:49Z  81.28    0.960    1.000 |         past the clock                   0.37   1
+12-23    20:20Z  81.43    0.960    1.000 |         past the clock                   0.37   1
+12-23    20:50Z  81.32    0.960    1.000 |         past the clock                   0.43   1
+12-24    17:47Z  80.71    0.460    0.460 |                   0.52                   0.30   1
+12-24    18:17Z  80.42    0.510    0.510 |                   0.38                   0.28   1
+12-24    18:48Z  80.54    0.965    0.985 |                   0.57                   0.32   0
+12-24    19:18Z  80.54    0.980    1.000 |                   0.67                   0.33   0
+12-24    19:49Z  80.54    0.980    1.000 |         past the clock                   0.35   0
+12-24    20:19Z  80.54    0.980    1.000 |         past the clock                   0.37   0
+12-24    20:51Z  80.54    0.970    1.000 |         past the clock                   0.40   0
+12-24    21:22Z  80.54    0.970    1.000 |         past the clock                   0.43   0
+12-24    21:52Z  80.54    0.970    1.000 |         past the clock                   0.47   0
+12-24    22:23Z  80.54    0.960    1.000 |         past the clock                   0.52   0
+12-24    22:53Z  80.54    0.980    1.000 |         past the clock                   0.58   0
+12-24    23:24Z  80.54    0.970    1.000 |         past the clock                   0.72   0
+
+when did the ladder decide?  rule: window = (last frame with mass <= 0.60, first later frame with mass >= 0.85), lower bounds of the mass range
+  12-21: last live frame 19:12Z -> first decided frame 19:43Z: the ladder resolved inside (19:12Z, 19:43Z]; 19:30Z inside the window: True; 19:30Z later than the window: False; 23:30Z inside: False
+  12-22: last live frame 19:19Z -> first decided frame 19:50Z: the ladder resolved inside (19:19Z, 19:50Z]; 19:30Z inside the window: True; 19:30Z later than the window: False; 23:30Z inside: False
+  12-23: last live frame 19:18Z -> first decided frame 19:49Z: the ladder resolved inside (19:18Z, 19:49Z]; 19:30Z inside the window: True; 19:30Z later than the window: False; 23:30Z inside: False
+  12-24: last live frame 18:17Z -> first decided frame 18:48Z: the ladder resolved inside (18:17Z, 18:48Z]; 19:30Z inside the window: False; 19:30Z later than the window: True; 23:30Z inside: False
+
+volume check on 12-24 (vol24 of KXWTI-26DEC2418-T80.99 is a rolling 24h count; it rose after 19:30Z, so trades kept printing on the decided side):
+  12-24 18:17:57Z T80.99 yb 0.03 ya 0.07 last 0.02 vol24 14659.66  status active
+  12-24 18:48:29Z T80.99 yb None ya 0.02 last 0.01 vol24 26433.99  status active
+  12-24 19:18:56Z T80.99 yb None ya 0.01 last 0.01 vol24 35815.71  status active
+  12-24 19:49:28Z T80.99 yb None ya 0.01 last 0.01 vol24 38548.09  status active
+  12-24 20:19:59Z T80.99 yb None ya 0.01 last 0.01 vol24 39509.17  status active
+  12-24 20:51:22Z T80.99 yb None ya 0.02 last 0.02 vol24 40011.53  status active
+  12-24 21:22:00Z T80.99 yb None ya 0.02 last 0.02 vol24 40169.11  status active
+  12-24 21:52:33Z T80.99 yb None ya 0.02 last 0.02 vol24 40560.7  status active
+  12-24 22:23:05Z T80.99 yb None ya 0.03 last 0.03 vol24 42399.02  status active
+  12-24 22:53:17Z T80.99 yb None ya 0.01 last 0.03 vol24 43801.93  status active
+  12-24 23:24:00Z T80.99 yb None ya 0.02 last 0.02 vol24 50097.34  status active
+  KXWTIW (close 19:30Z) frames: last frame with quotes 12-24 19:18Z
+
+======================================================================================================================
+3. REQUEST 3: REOPENING GAPS
+======================================================================================================================
+sd of a one-day move (log), trailing 14 calendar days of hourly candles ending at the close (hourly-sum measure; close-to-close at 22:00 in brackets):
+  Brent Fri 12-18 22:00Z weekend close   sd1d  1.91% over 10 days   [c2c  2.74% n 10]
+  Brent 12-21 22:00Z                     sd1d  1.83% over 10 days   [c2c  2.63% n 10]
+  Brent 12-22 22:00Z                     sd1d  1.87% over 10 days   [c2c  2.79% n 10]
+  Brent 12-23 22:00Z                     sd1d  1.89% over 10 days   [c2c  3.07% n 10]
+  Brent 12-24 18:45Z holiday close       sd1d  1.83% over 10 days   [c2c  3.25% n 9]
+  WTI   Fri 12-18 22:00Z weekend close   sd1d  1.90% over 10 days   [c2c  2.65% n 10]
+  WTI   12-21 22:00Z                     sd1d  1.84% over 10 days   [c2c  2.55% n 10]
+  WTI   12-22 22:00Z                     sd1d  1.93% over 10 days   [c2c  2.75% n 10]
+  WTI   12-23 22:00Z                     sd1d  1.95% over 10 days   [c2c  3.09% n 10]
+  WTI   12-24 18:45Z holiday close       sd1d  1.88% over 10 days   [c2c  3.25% n 9]
+
+closures in the hourly candles (consecutive candle labels more than 1 h apart); gap = close of the first candle after - close of the last candle before
+  (candle label = END of the hour, so the first candle after a closure covers the hour AFTER reopen: up to ~1 h of ordinary variance is inside every number)
+  class: WEEKEND/HOLIDAY >= 40 h or the Thanksgiving early closes; THU-MAINT = the Thursday 08-10Z window (book frozen, ref keeps moving); BREAK = the daily 22:00-23:00Z break
+  perp   class         last candle before  first candle after hours close before close after   gap $  gap %  sd1d%      z  z(c2c)
+  Brent  WEEKEND/HOLIDAY       11-26 20:00Z        11-27 00:00Z     4        92.43       91.94   -0.49  -0.53   1.90  -0.28    +nan
+  Brent  WEEKEND/HOLIDAY       11-27 20:00Z        11-30 00:00Z    52        91.01       90.49   -0.52  -0.57   1.83  -0.31    +nan
+  Brent  WEEKEND/HOLIDAY       12-04 22:00Z        12-07 00:00Z    50        91.01       90.92   -0.09  -0.10   1.91  -0.05   -0.04
+  Brent  WEEKEND/HOLIDAY       12-11 22:00Z        12-14 00:00Z    50        83.80       84.15   +0.35  +0.42   2.09  +0.20   +0.15
+  Brent  WEEKEND/HOLIDAY       12-18 22:00Z        12-21 00:00Z    50        89.11       89.05   -0.06  -0.07   1.91  -0.04   -0.03
+  WTI    WEEKEND/HOLIDAY       11-26 20:00Z        11-27 00:00Z     4        84.75       84.80   +0.05  +0.06   2.11  +0.03    +nan
+  WTI    WEEKEND/HOLIDAY       11-27 20:00Z        11-30 00:00Z    52        83.16       83.03   -0.13  -0.16   2.00  -0.08    +nan
+  WTI    WEEKEND/HOLIDAY       12-04 22:00Z        12-07 00:00Z    50        82.59       82.59   +0.00  +0.00   2.03  +0.00   +0.00
+  WTI    WEEKEND/HOLIDAY       12-11 22:00Z        12-14 00:00Z    50        76.37       76.70   +0.33  +0.43   2.13  +0.20   +0.15
+  WTI    WEEKEND/HOLIDAY       12-18 22:00Z        12-21 00:00Z    50        81.16       81.18   +0.02  +0.02   1.90  +0.01   +0.01
+
+summary by class (both perps pooled; z = log gap / trailing-14d one-day sd; RMS z for a random walk over the closure would be about sqrt(hours of calendar time/24) x (sd1d trading-time share))
+  class            n rows mean gap $ mean |gap| $   RMS z  RMS z(c2c)  max |z|
+  WEEKEND/HOLIDAY      10      -0.05         0.20    0.16        0.09     0.31
+  THU-MAINT            10      -0.11         0.33    0.27        0.21     0.55
+  BREAK                32      -0.09         0.15    0.11        0.08     0.22
+  weekend/holiday: 5 closure events x 2 perps (4 of >= 40 h, 1 Thanksgiving early close of 4 h); Brent and WTI move together, so count 5 events, not 10.  c2c is n/a (nan) where fewer than 3 trailing 22:00 closes exist.
+
+--- ledger closures with ladder frames (data/snaps; perps closed = frame open flag 0 or ref frozen)
+C1 weekend: perps last traded Fri 12-18 22:00Z (candle gap 12-18 22:00 -> 12-21 00:00); first ledger frame 12-19 23:36Z (25.6 h after the close) shows the frozen ref
+   first frame with open=1: Brent 12-20 22:59Z, WTI 12-20 22:59Z  (reopen is between the previous frame 12-20 22:29Z and this one; frames are 30 min apart)
+   bars (30-min slots): first open slot 12-20 22:30Z (the slot's last tick was open)
+
+   Brent: last candle close Fri 22:00Z 89.11; frozen ref in all closed frames 89.19; first open frame 12-20 22:59Z: ref 88.93, bid/ask 88.87/88.92, last 88.93; next frame 12-20 23:30Z: ref 89.01
+      gap at reopen vs last ref: -0.26 $  = -0.29%  = -0.15 sd of a 1-day move (sd1d 1.91% = $1.70, trailing 14d)
+      same vs the candle close: -0.18 $
+      ladder KXBRENTD-26DEC2117 centre at first ledger frame (closed, 25.6 h after the close) 12-19 23:36Z: 88.129 (w 1.63, n 9); centre - frozen ref -1.06; reopen ref - centre +0.80 $ = +0.47 sd; with the constant -0.52 basis removed (Brent only) reopen ref - (centre + 0.52) = +0.28 $ = +0.17 sd
+      ladder KXBRENTD-26DEC2117 centre at last closed frame before reopen 12-20 22:29Z: 87.830 (w 1.44, n 9); centre - frozen ref -1.36; reopen ref - centre +1.10 $ = +0.65 sd; with the constant -0.52 basis removed (Brent only) reopen ref - (centre + 0.52) = +0.58 $ = +0.34 sd
+
+   WTI: last candle close Fri 22:00Z 81.16; frozen ref in all closed frames 81.11; first open frame 12-20 22:59Z: ref 81.03, bid/ask 81.02/81.08, last 81.11; next frame 12-20 23:30Z: ref 81.09
+      gap at reopen vs last ref: -0.08 $  = -0.10%  = -0.05 sd of a 1-day move (sd1d 1.90% = $1.54, trailing 14d)
+      same vs the candle close: -0.13 $
+      ladder KXWTI-26DEC2118 centre at first ledger frame (closed, 25.6 h after the close) 12-19 23:36Z: 81.011 (w 1.46, n 12); centre - frozen ref -0.10; reopen ref - centre +0.02 $ = +0.01 sd
+      ladder KXWTI-26DEC2118 centre at last closed frame before reopen 12-20 22:29Z: 80.846 (w 1.16, n 9); centre - frozen ref -0.26; reopen ref - centre +0.18 $ = +0.12 sd
+      ladder centre in the first open frame 12-20 22:59Z: 80.920; centre - ref -0.11
+   NOTE: no ledger frame exists before the Friday close, so 'ladder centre at its last live frame before the close' is NOT measurable for C1; the first ledger frame is 25.6 h after the close.
+
+C2-C4 the daily ~22:00-23:00Z breaks (perp book wide, ref keeps ticking; frames used: last frame <= 21:58Z, first frame with open=1 after 22:00Z)
+   day    perp   ref before ref reopen   gap $     sd | next-day ladder centre before / after (and shift)
+   12-21 Brent       89.32      89.32   +0.00  +0.00 | KXBRENTD-26DEC2217: 88.76 -> 88.73 (-0.03; ref moved -0.08)   [frames 21:47Z -> 23:20Z]
+   12-21 WTI         81.79      81.74   -0.05  -0.03 | KXWTI-26DEC2218: 81.81 -> 81.77 (-0.04; ref moved -0.12)   [frames 21:47Z -> 23:20Z]
+   12-22 Brent       92.16      92.03   -0.13  -0.08 | KXBRENTD-26DEC2317: 91.47 -> 91.35 (-0.12; ref moved -0.12)   [frames 21:52Z -> 23:25Z]
+   12-22 WTI         84.49      84.22   -0.27  -0.17 | KXWTI-26DEC2318: 84.53 -> 84.25 (-0.28; ref moved -0.27)   [frames 21:52Z -> 23:25Z]
+   12-23 Brent       88.75      88.71   -0.04  -0.02 | KXBRENTD-26DEC2417: no fit   [frames 21:52Z -> 23:23Z]
+   12-23 WTI         81.12      81.14   +0.02  +0.01 | KXWTI-26DEC2418: 81.28 -> 81.24 (-0.04; ref moved +0.03)   [frames 21:52Z -> 23:23Z]
+
+C5 the 12-24 holiday closure (perps shut 12-24 18:45Z; scheduled reopen 12-27 23:00Z): NOT YET REOPENED, the reopen gap cannot be measured.
+   scheduled length 76.25 h = 3.18 days (connector next_open_ts 12-27 23:00:00Z, fetched 2026-12-25T02:01:25Z; both perps is_open false)
+   what the ledger can show: the move of the underlying between the freeze and the 22:00Z / 19:30Z settles, in the same units:
+   Brent: frozen ref 88.50; settle bracket (87.5, 88.0] => settle - ref in (-1.00, -0.50] = (-0.62, -0.31] sd of a one-day move (sd1d $1.62)
+   WTI: frozen ref 80.54; settle bracket (80.49, 80.99] => settle - ref in (-0.05, +0.45] = (-0.03, +0.30] sd of a one-day move (sd1d $1.52)
+   Brent after removing the -0.52 basis the residual is (-0.48, +0.02] (i.e. the 3-hour move after the index froze, if the basis is -0.52); WTI has no modelled basis.
+   last live frame before the 18:45Z close = 12-24 18:17Z: Brent ladder centre 87.735 (w 0.46, n 4) vs ref 88.24
+   last live frame before the 18:45Z close = 12-24 18:17Z: WTI ladder centre 80.532 (w 0.28, n 3) vs ref 80.42
+
+size of a gap relative to a rung's price move (fair shift of a rung at the centre of a ladder whose sd is sigma; gap g in $):
+   shift_c = 100*(Phi(g/sigma) - 0.5) cents; at 1 sd away from the centre: 100*(Phi(g/sigma+1) - Phi(1))
+   Brent weekend C1                                     g -0.26  one-day ladder sigma = sd1d      sigma $1.70: centre rung   -6.1c  1sd-away rung   -4.0c
+   Brent weekend C1                                     g -0.26  2-day ladder sigma = 1.41*sd1d   sigma $2.41: centre rung   -4.3c  1sd-away rung   -2.8c
+   Brent weekend C1                                     g -0.26  3.25h-to-go ladder sigma         sigma $0.63: centre rung  -16.1c  1sd-away rung  -12.1c
+   WTI weekend C1                                       g -0.08  one-day ladder sigma = sd1d      sigma $1.54: centre rung   -2.1c  1sd-away rung   -1.3c
+   WTI weekend C1                                       g -0.08  2-day ladder sigma = 1.41*sd1d   sigma $2.18: centre rung   -1.5c  1sd-away rung   -0.9c
+   WTI weekend C1                                       g -0.08  3.25h-to-go ladder sigma         sigma $0.57: centre rung   -5.6c  1sd-away rung   -3.7c
+   Brent 12-24 settle bracket mid-vs-ref (not a reopen) g -0.75  one-day ladder sigma = sd1d      sigma $1.62: centre rung  -17.8c  1sd-away rung  -13.7c
+   Brent 12-24 settle bracket mid-vs-ref (not a reopen) g -0.75  2-day ladder sigma = 1.41*sd1d   sigma $2.29: centre rung  -12.8c  1sd-away rung   -9.2c
+   Brent 12-24 settle bracket mid-vs-ref (not a reopen) g -0.75  3.25h-to-go ladder sigma         sigma $0.60: centre rung  -39.6c  1sd-away rung  -44.3c
+   fees for scale: taker 0.07*p*(1-p) = 1.75c at p=0.5, 1.47c at p=0.3/0.7, 0.63c at 0.1/0.9; perps 12 bps per fill = $0.106 on an $88.5 Brent per bbl per fill.
+
+======================================================================================================================
+4. SAMPLE SIZES AND LIMITS (printed so the note quotes them)
+======================================================================================================================
+Request 1: 4 settle-days (12-21..12-24), 1 underlying; every day's bracket is 0.50 wide (resolution +-0.25); -0.52 and the 812 path were written on 12-22: 2 of 4 days are out of sample for them.
+Request 2: 1 WTI settle (12-24) whose published value is not available from the connector; 3 earlier normal days for the clock comparison; the settle clock itself is still not in any rule text.
+Request 3: ledger closures with BOTH a pre-close ref and a pre-close ladder frame AND an observed reopen: 0 (C1 has no frame before the close, C5 has not reopened); 1 weekend with a ladder proxy (frames during the closure); 3 daily breaks with ledger frames; candle-only: 5 weekend/holiday events, 16 daily breaks, 7 Thursday maintenance windows (per perp).
+No edge is claimed: nothing here is a trade rule, and no result is taken to clear 0.07*p*(1-p) taker fees or 12 bps per perp fill on independent underlying-days (n = 4, 1 and 1-4 respectively).

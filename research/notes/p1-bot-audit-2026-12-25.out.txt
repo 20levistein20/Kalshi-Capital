@@ -1,0 +1,270 @@
+
+======================================================================================================================
+0. Inputs
+======================================================================================================================
+repo head files read: fills 74 P1-02 rows, 58 P1-03 rows; snapshots 239 (12-19 23:36:20 .. 12-25 01:27:34); settled.json 78 rungs
+engine tick_state: tick 239, last tick 12-25 01:56:01, daily-referee day marker 2026-12-25
+P1-02 account: start 5000.00 cash 5087.5791 real 87.5791 fees 25.0898 funding -0.6689 n_fills 53 n_settled 21 last_fill 12-24 22:03:05 born 12-20 20:49:01 paused True
+   last equity-file row: 12-25 01:50:01  equity 5092.80  -> pnl +92.80
+P1-03 account: start 5000.00 cash 4781.0236 real -218.9764 fees 28.8009 funding 1.1279 n_fills 54 n_settled 4 last_fill 12-22 23:35:43 born 12-21 01:50:08 paused True
+   last equity-file row: 12-25 01:50:01  equity 4781.02  -> pnl -218.98
+
+======================================================================================================================
+A. Per-event reconstruction (ladder legs; every number from data/fills + data/meta/settled.json + data/snaps)
+======================================================================================================================
+
+--- P1-02: Brent ladders: perp fair + tenor arb ---
+event             buys   lots    cost$ |  sells proceed$ | settle  payout$ |  fees$ |      net$ | settlePnl  stated  looFit looChrd    hold   asTrd
+BRENT 2026-12-24  7       439   307.39 |     76    63.08 |    363   173.00 |   5.36 |    -76.67 |    -72.26 +0.0608 -0.0148 -0.0213 -0.1330 -0.1746
+BRENT 2026-12-21  11      954   283.06 |    525   216.02 |    429     0.00 |  14.32 |    -81.36 |   -117.49 +0.1505 +0.0052 +0.0045 -0.0829 -0.0853
+BRENT 2026-12-22  12      421   170.65 |      0     0.00 |    421   421.00 |   4.45 |   +245.90 |   +245.90 +0.0968 -0.0141 -0.0194 +0.5947 +0.5841
+columns: stated/looFit/looChrd/hold are per contract BEFORE fee (lot-weighted over the event's buy fills); asTrd = net$/buy lots AFTER fee and after exits;
+         settlePnl = sum of the engine's own settlement-row 'pnl' (position-level, includes that position's buy fees and earlier partial exits, EXCLUDES positions closed before the settle).
+coverage (share of buy lots the measure could be computed for):
+   BRENT 2026-12-24  looFit  95%  looChord  79%  hold-to-settle result known 100%  mean half-spread paid at fill 0.0187  first buy 12-20 22:59:37  last activity 12-24 22:03:05
+   BRENT 2026-12-21  looFit 100%  looChord 100%  hold-to-settle result known 100%  mean half-spread paid at fill 0.0073  first buy 12-20 23:30:25  last activity 12-21 22:01:59
+   BRENT 2026-12-22  looFit  98%  looChord  99%  hold-to-settle result known 100%  mean half-spread paid at fill 0.0175  first buy 12-21 10:31:39  last activity 12-22 22:02:58
+rung results NOT in settled.json (inferred; only used for the hold-to-settle counterfactual, never for P&L): 7
+   BRENT 2026-12-24  KXBRENTW-26DEC2417-T90.99          YES payout 0.0  inferred: monotone (>= settled-NO strike 88.99)
+   BRENT 2026-12-21  KXBRENTD-26DEC2117-T85.50          YES payout 1.0  inferred: monotone (<= settled-YES strike 88)
+   BRENT 2026-12-21  KXBRENTD-26DEC2117-T86             YES payout 1.0  inferred: monotone (<= settled-YES strike 88)
+   BRENT 2026-12-21  KXBRENTD-26DEC2117-T86.50          YES payout 1.0  inferred: monotone (<= settled-YES strike 88)
+   BRENT 2026-12-21  KXBRENTD-26DEC2117-T87             YES payout 1.0  inferred: monotone (<= settled-YES strike 88)
+   BRENT 2026-12-21  KXBRENTD-26DEC2117-T87.50          YES payout 1.0  inferred: monotone (<= settled-YES strike 88)
+   BRENT 2026-12-21  KXBRENTD-26DEC2117-T88.50          YES payout 1.0  inferred: last frame 12-21 21:47:11 YES bid 0.98
+
+perp hedge book (average-cost replay of the 2 perp fills): realised before fees +0.0000, fees 0.9598, open q -898.82 @ 0.88986
+
+--- P1-03: WTI ladder vs perp m1 (trading-time vol) ---
+event             buys   lots    cost$ |  sells proceed$ | settle  payout$ |  fees$ |      net$ | settlePnl  stated  looFit looChrd    hold   asTrd
+WTI 2026-12-21    18     1550   421.43 |    331   235.09 |   1219     0.00 |  18.67 |   -205.01 |   -206.68 +0.0664 -0.0009 +0.0611 -0.1764 -0.1323
+WTI 2026-12-22    3         7     1.46 |      2     1.04 |      5     0.00 |   0.06 |     -0.48 |     -0.45 +0.0299 +0.0248 +0.0096 -0.2086 -0.0686
+columns: stated/looFit/looChrd/hold are per contract BEFORE fee (lot-weighted over the event's buy fills); asTrd = net$/buy lots AFTER fee and after exits;
+         settlePnl = sum of the engine's own settlement-row 'pnl' (position-level, includes that position's buy fees and earlier partial exits, EXCLUDES positions closed before the settle).
+coverage (share of buy lots the measure could be computed for):
+   WTI 2026-12-21    looFit  66%  looChord 100%  hold-to-settle result known 100%  mean half-spread paid at fill 0.0058  first buy 12-21 06:25:53  last activity 12-21 23:36:00
+   WTI 2026-12-22    looFit 100%  looChord 100%  hold-to-settle result known 100%  mean half-spread paid at fill 0.0129  first buy 12-21 06:57:10  last activity 12-22 23:35:43
+rung results NOT in settled.json (inferred; only used for the hold-to-settle counterfactual, never for P&L): 5
+   WTI 2026-12-21    KXWTI-26DEC2118-T78.49             YES payout 1.0  inferred: monotone (<= settled-YES strike 81.49)
+   WTI 2026-12-21    KXWTI-26DEC2118-T79.49             YES payout 1.0  inferred: monotone (<= settled-YES strike 81.49)
+   WTI 2026-12-21    KXWTI-26DEC2118-T82.49             YES payout 0.0  inferred: monotone (>= settled-NO strike 81.99)
+   WTI 2026-12-22    KXWTI-26DEC2218-T80.99             YES payout 1.0  inferred: last frame 12-22 19:19:22 YES bid 0.97
+   WTI 2026-12-22    KXWTI-26DEC2218-T81.99             YES payout 1.0  inferred: last frame 12-22 19:19:22 YES bid 0.97
+
+perp hedge book (average-cost replay of the 13 perp fills): realised before fees -2.2876, fees 10.0711, open q 0.00 @ 0.81440
+
+======================================================================================================================
+A2. Reconciliation to the ledger figures status.py prints (pnl = equity - start; real = account realised)
+======================================================================================================================
+
+P1-02
+  ladder net, sum of the 3 events (my reconstruction from fills)        +87.8700
+  perp: realised +0.0000 - fees 0.9598 - funding paid -0.6689                     -0.2909
+  = reconstructed account 'real'                                         +87.5791   ledger account real +87.5791   diff -0.0000
+  + perp unrealised at the engine's conservative mark (account json)      +5.2244   (q -898.82, avg 0.88986, mk 0.88405)
+  = reconstructed pnl                                                    +92.8035   ledger pnl (equity file 5092.80 - 5000) +92.80   diff +0.0035
+  engine edge@fill 0.1016 (edge_sum 129.74 / edge_n 1277), engine realised edge 0.0505 (real_edge_sum 64.55 / edge_n 1277)
+  my replay of the engine's edge counters: edge_n 1277 edge_sum 129.73 real_edge_sum 64.55  (ledger 1277 / 129.74 / 64.55)
+
+P1-03
+  ladder net, sum of the 2 events (my reconstruction from fills)       -205.4900
+  perp: realised -2.2876 - fees 10.0711 - funding paid +1.1279                    -13.4866
+  = reconstructed account 'real'                                        -218.9766   ledger account real -218.9764   diff -0.0002
+  + perp unrealised at the engine's conservative mark (account json)      +0.0000   (q 0.00, avg 0.00000, mk None)
+  = reconstructed pnl                                                   -218.9766   ledger pnl (equity file 4781.02 - 5000) -218.98   diff +0.0034
+  (perp_closed history in the account sums to -13.49 incl. fees and funding; my perp replay net -13.49)
+  engine edge@fill 0.0674 (edge_sum 82.48 / edge_n 1224), engine realised edge -0.1602 (real_edge_sum -196.04 / edge_n 1224)
+  my replay of the engine's edge counters: edge_n 1224 edge_sum 82.47 real_edge_sum -196.04  (ledger 1224 / 82.48 / -196.04)
+
+======================================================================================================================
+A3. Every buy fill (stated edge, leave-one-out ladder fits, hold-to-settle result); fee = the fill's fee per contract
+======================================================================================================================
+
+P1-02   columns: fill time | rung+side | lots | price | bot fair(side) | stated | looFit | looChord | result(side) | min to settle (Brent 22:00Z rule text; WTI 19:30Z INFERRED) | snapshot lag s
+  12-20 22:59:37 | KXBRENTW-26DEC2417-T82.99      Y |     7 | 0.95 | 0.990 | +0.040 |     n/a |     n/a | WIN  |   5700 | 0
+  12-20 22:59:37 | KXBRENTW-26DEC2417-T84.99      Y |    12 | 0.88 | 0.956 | +0.076 |     n/a |  -0.132 | WIN  |   5700 | 0
+  12-20 22:59:37 | KXBRENTW-26DEC2417-T86.99      Y |     2 | 0.61 | 0.801 | +0.191 |     n/a |  -0.030 | WIN  |   5700 | 0
+  12-20 23:30:25 | KXBRENTW-26DEC2417-T88.99      Y |   190 | 0.42 | 0.498 | +0.078 |  +0.007 |  -0.003 | LOSE |   5670 | 0
+  12-21 07:57:31 | KXBRENTW-26DEC2417-T80.99      Y |    84 | 0.95 | 0.990 | +0.040 |  -0.006 |     n/a | WIN  |   5162 | 0
+  12-21 07:57:31 | KXBRENTW-26DEC2417-T92.99      N |    68 | 0.93 | 0.980 | +0.050 |  -0.044 |  -0.028 | WIN  |   5162 | 0
+  12-21 08:59:20 | KXBRENTW-26DEC2417-T90.99      N |    76 | 0.87 | 0.916 | +0.046 |  -0.053 |  -0.045 | WIN  |   5101 | 0
+  12-20 23:30:25 | KXBRENTD-26DEC2117-T86.50      Y |     5 | 0.89 | 0.985 | +0.095 |  -0.011 |  -0.042 | WIN  |   1350 | 0
+  12-20 23:30:25 | KXBRENTD-26DEC2117-T87         Y |     4 | 0.81 | 0.962 | +0.152 |  -0.009 |  -0.015 | WIN  |   1350 | 0
+  12-21 00:01:10 | KXBRENTD-26DEC2117-T86         Y |    10 | 0.95 | 0.990 | +0.040 |  -0.014 |  -0.035 | WIN  |   1319 | 0
+  12-21 00:01:10 | KXBRENTD-26DEC2117-T87.50      Y |     1 | 0.71 | 0.920 | +0.210 |  -0.010 |  -0.020 | WIN  |   1319 | 0
+  12-21 00:01:10 | KXBRENTD-26DEC2117-T88         Y |     4 | 0.59 | 0.832 | +0.242 |  -0.015 |  -0.022 | WIN  |   1319 | 0
+  12-21 00:32:02 | KXBRENTD-26DEC2117-T88.50      Y |   173 | 0.46 | 0.709 | +0.249 |  +0.013 |  +0.008 | WIN  |   1288 | 0
+  12-21 00:32:02 | KXBRENTD-26DEC2117-T89         Y |   242 | 0.33 | 0.534 | +0.204 |  +0.014 |  +0.008 | LOSE |   1288 | 0
+  12-21 00:32:02 | KXBRENTD-26DEC2117-T89.50      Y |   257 | 0.23 | 0.353 | +0.123 |  +0.001 |  +0.005 | LOSE |   1288 | 0
+  12-21 01:50:08 | KXBRENTD-26DEC2117-T90         Y |   250 | 0.15 | 0.214 | +0.065 |  -0.002 |  +0.003 | LOSE |   1210 | 0
+  12-21 06:25:53 | KXBRENTD-26DEC2117-T85.50      Y |     7 | 0.94 | 0.990 | +0.050 |  -0.009 |  -0.002 | WIN  |    934 | 0
+  12-21 13:05:01 | KXBRENTD-26DEC2117-T89.50      Y |     1 | 0.17 | 0.275 | +0.105 |  -0.007 |  +0.003 | LOSE |    535 | 0
+  12-21 10:31:39 | KXBRENTD-26DEC2217-T85         Y |     3 | 0.92 | 0.989 | +0.069 |     n/a |     n/a | WIN  |   2128 | 0
+  12-21 10:31:39 | KXBRENTD-26DEC2217-T85.50      Y |     3 | 0.88 | 0.975 | +0.095 |     n/a |  -0.052 | WIN  |   2128 | 0
+  12-21 10:31:39 | KXBRENTD-26DEC2217-T88.50      Y |     1 | 0.31 | 0.457 | +0.147 |     n/a |     n/a | WIN  |   2128 | 0
+  12-21 11:02:18 | KXBRENTD-26DEC2217-T86         Y |    87 | 0.90 | 0.963 | +0.063 |  -0.035 |  -0.059 | WIN  |   2098 | 0
+  12-21 11:02:18 | KXBRENTD-26DEC2217-T87.50      Y |     1 | 0.64 | 0.791 | +0.151 |  -0.027 |  -0.054 | WIN  |   2098 | 0
+  12-21 13:05:01 | KXBRENTD-26DEC2217-T86.50      Y |     3 | 0.88 | 0.953 | +0.073 |  -0.035 |  -0.040 | WIN  |   1975 | 0
+  12-21 13:35:42 | KXBRENTD-26DEC2217-T87         Y |     3 | 0.80 | 0.920 | +0.120 |  -0.012 |  -0.010 | WIN  |   1944 | 0
+  12-21 14:05:26 | KXBRENTD-26DEC2217-T88         Y |     3 | 0.67 | 0.800 | +0.130 |  -0.031 |  -0.025 | WIN  |   1915 | 0
+  12-21 14:36:08 | KXBRENTD-26DEC2217-T89         Y |   143 | 0.41 | 0.558 | +0.149 |  -0.014 |  -0.017 | WIN  |   1884 | 0
+  12-21 14:36:08 | KXBRENTD-26DEC2217-T89.50      Y |     1 | 0.29 | 0.419 | +0.129 |  +0.003 |  -0.005 | WIN  |   1884 | 0
+  12-21 20:14:07 | KXBRENTD-26DEC2217-T90         Y |    20 | 0.16 | 0.269 | +0.109 |  +0.004 |  -0.003 | WIN  |   1546 | 0
+  12-21 21:16:06 | KXBRENTD-26DEC2217-T90.50      Y |   153 | 0.11 | 0.175 | +0.065 |  -0.004 |  -0.000 | WIN  |   1484 | 0
+
+P1-03   columns: fill time | rung+side | lots | price | bot fair(side) | stated | looFit | looChord | result(side) | min to settle (Brent 22:00Z rule text; WTI 19:30Z INFERRED) | snapshot lag s
+  12-21 06:25:53 | KXWTI-26DEC2118-T79.49         Y |    39 | 0.85 | 0.891 | +0.041 |  -0.027 |  -0.025 | WIN  |    784 | 0
+  12-21 06:57:10 | KXWTI-26DEC2118-T82.49         N |     7 | 0.91 | 0.955 | +0.045 |  -0.017 |  -0.015 | WIN  |    753 | 0
+  12-21 06:57:10 | KXWTI-26DEC2118-T81.99         N |    33 | 0.85 | 0.894 | +0.044 |  -0.043 |  -0.040 | WIN  |    753 | 0
+  12-21 06:57:10 | KXWTI-26DEC2118-T81.49         N |     7 | 0.72 | 0.785 | +0.065 |  -0.022 |  -0.035 | LOSE |    753 | 0
+  12-21 07:57:31 | KXWTI-26DEC2118-T78.49         Y |     7 | 0.94 | 0.974 | +0.034 |  -0.006 |  -0.012 | WIN  |    692 | 0
+  12-21 08:59:20 | KXWTI-26DEC2118-T80.99         N |    85 | 0.70 | 0.782 | +0.082 |  -0.038 |  -0.022 | LOSE |    631 | 0
+  12-21 08:59:20 | KXWTI-26DEC2118-T80.49         N |    88 | 0.54 | 0.602 | +0.062 |  -0.026 |  -0.030 | LOSE |    631 | 0
+  12-21 10:00:36 | KXWTI-26DEC2118-T78.49         Y |     7 | 0.95 | 0.985 | +0.035 |  +0.010 |  -0.002 | WIN  |    569 | 0
+  12-21 13:35:42 | KXWTI-26DEC2118-T80.99         Y |     1 | 0.64 | 0.710 | +0.070 |  -0.014 |  -0.025 | WIN  |    354 | 0
+  12-21 15:07:01 | KXWTI-26DEC2118-T81.49         N |     3 | 0.34 | 0.388 | +0.048 |  +0.044 |  +0.027 | LOSE |    263 | 0
+  12-21 15:15:43 | KXWTI-26DEC2118-T81.99         N |     8 | 0.58 | 0.645 | +0.065 |  +0.012 |  -0.015 | WIN  |    254 | 522   maker
+  12-21 15:25:43 | KXWTI-26DEC2118-T81.99         N |    45 | 0.58 | 0.645 | +0.065 |  +0.012 |  -0.015 | WIN  |    244 | 1122   maker
+  12-21 15:29:43 | KXWTI-26DEC2118-T81.99         N |     1 | 0.58 | 0.645 | +0.065 |  +0.012 |  -0.015 | WIN  |    240 | 1362   maker
+  12-21 17:10:46 | KXWTI-26DEC2118-T80.99         N |   181 | 0.33 | 0.437 | +0.107 |  +0.018 |  +0.053 | LOSE |    139 | 0
+  12-21 17:10:46 | KXWTI-26DEC2118-T80.49         N |   500 | 0.12 | 0.187 | +0.067 |  +0.007 |  +0.057 | LOSE |    139 | 0
+  12-21 18:11:20 | KXWTI-26DEC2118-T81.99         Y |    16 | 0.07 | 0.115 | +0.045 |  -0.013 |  +0.073 | LOSE |     79 | 0
+  12-21 18:42:05 | KXWTI-26DEC2118-T80.99         N |   166 | 0.15 | 0.199 | +0.049 |     n/a |  +0.098 | LOSE |     48 | 0
+  12-21 18:42:05 | KXWTI-26DEC2118-T81.99         Y |   356 | 0.14 | 0.198 | +0.058 |     n/a |  +0.133 | LOSE |     48 | 0
+  12-21 06:57:10 | KXWTI-26DEC2218-T81.99         N |     1 | 0.73 | 0.792 | +0.062 |  -0.014 |  -0.042 | LOSE |   2193 | 0
+  12-21 21:06:06 | KXWTI-26DEC2218-T79.99         N |     5 | 0.09 | 0.113 | +0.023 |  +0.035 |  +0.020 | LOSE |   1344 | 1273   maker
+  12-21 21:31:11 | KXWTI-26DEC2218-T80.99         N |     1 | 0.28 | 0.312 | +0.032 |  +0.012 |  +0.010 | LOSE |   1319 | 905   maker
+
+======================================================================================================================
+B. Whole-bot lot-weighted edges (all buy fills, every event)
+======================================================================================================================
+
+P1-02: 30 buy fills, 1814 lots, cost $761.10, fees $24.13
+   stated edge at fill (bot's fair - price)                                       +0.1163  (1814 lots)
+   leave-one-out normal-CDF ladder fit - price                                    -0.0039  (1786 lots)
+   leave-one-out neighbour chord - price                                          -0.0065  (1719 lots)
+   hold-to-settlement payoff - price                                              +0.0622  (1814 lots)
+   mean half-spread paid (ask - mid of the side) = what the ladder itself charges to cross +0.0124  (1814 lots)
+   fees per bought contract (round trip incl. exits)                                      0.0133  -> looFit after fees -0.0172
+   hold-to-settle after fees paid on entry only                                           +0.0504
+   as-traded net per bought contract after fees and exits                                 +0.0484
+      BRENT 2026-12-24    24% of lots, net   -76.67
+      BRENT 2026-12-21    53% of lots, net   -81.36
+      BRENT 2026-12-22    23% of lots, net  +245.90
+
+P1-03: 21 buy fills, 1557 lots, cost $422.89, fees $18.73
+   stated edge at fill (bot's fair - price)                                       +0.0662  (1557 lots)
+   leave-one-out normal-CDF ladder fit - price                                    -0.0007  (1035 lots)
+   leave-one-out neighbour chord - price                                          +0.0609  (1557 lots)
+   hold-to-settlement payoff - price                                              -0.1766  (1557 lots)
+   mean half-spread paid (ask - mid of the side) = what the ladder itself charges to cross +0.0058  (1557 lots)
+   fees per bought contract (round trip incl. exits)                                      0.0120  -> looFit after fees -0.0127
+   hold-to-settle after fees paid on entry only                                           -0.1861
+   as-traded net per bought contract after fees and exits                                 -0.1320
+      WTI 2026-12-21     100% of lots, net  -205.01
+      WTI 2026-12-22       0% of lots, net    -0.48
+
+======================================================================================================================
+C. Per-event P&L distribution (independent underlying-day events) and what n permits
+======================================================================================================================
+
+P1-02  n = 3 independent events: BRENT 2026-12-24 -76.67, BRENT 2026-12-21 -81.36, BRENT 2026-12-22 +245.90
+   mean per event +29.29   sd 187.60   median -76.67   sum +87.87
+   percentile bootstrap 95% (20,000 resamples of the 3 events; only 10 distinct resample means exist): [-81.36, +245.90]
+   t interval with df=2 (assumes normal events; shown to make the width visible): [-436.78, +495.36]
+   exact two-sided sign-flip p for mean=0: 1.000  (the smallest p any data could give with n=3 is 0.250)
+   without the largest-|P&L| event (+245.90): mean -79.01 of 2
+   events won: 1 of 3; exact one-sided binomial P(all 3 events same sign by chance | p=0.5) = 0.250
+   hedge line (perp realised - fees - funding + unrealised) +4.93; total bot pnl +92.80 = ladder +87.87 + hedge +4.93
+
+P1-03  n = 2 independent events: WTI 2026-12-21 -205.01, WTI 2026-12-22 -0.48
+   mean per event -102.74   sd 144.62   median -102.74   sum -205.49
+   percentile bootstrap 95% (20,000 resamples of the 2 events; only 3 distinct resample means exist): [-205.01, -0.48]
+   t interval with df=1 (assumes normal events; shown to make the width visible): [-1402.12, +1196.63]
+   exact two-sided sign-flip p for mean=0: 0.500  (the smallest p any data could give with n=2 is 0.500)
+   without the largest-|P&L| event (-205.01): mean -0.48 of 1
+   events won: 0 of 2; exact one-sided binomial P(all 2 events same sign by chance | p=0.5) = 0.500
+   hedge line (perp realised - fees - funding + unrealised) -13.49; total bot pnl -218.98 = ladder -205.49 + hedge -13.49
+
+P1 both bots pooled: 5 events, mean -23.52, sum -117.62 (the two bots hold different underlyings, so these are not the same bet; pooled only for context)
+
+======================================================================================================================
+C2. Where the desk's quoted per-event figures come from (LESSONS.md desk note 2026-12-25: +245.90 and 'other four sum -396.88')
+======================================================================================================================
+sum of engine settlement-row pnl by event (what a settlement-rows-only tally gives) vs event net from all fills:
+   P1-02 BRENT 2026-12-24  settlement-rows    -72.26   all-fills event net    -76.67   difference    -4.41  (positions closed before the settle and fees on them are missing from the first)
+   P1-02 BRENT 2026-12-21  settlement-rows   -117.49   all-fills event net    -81.36   difference   +36.13  (positions closed before the settle and fees on them are missing from the first)
+   P1-02 BRENT 2026-12-22  settlement-rows   +245.90   all-fills event net   +245.90   difference    +0.00  (positions closed before the settle and fees on them are missing from the first)
+   P1-03 WTI 2026-12-21    settlement-rows   -206.68   all-fills event net   -205.01   difference    +1.67  (positions closed before the settle and fees on them are missing from the first)
+   P1-03 WTI 2026-12-22    settlement-rows     -0.45   all-fills event net     -0.48   difference    -0.03  (positions closed before the settle and fees on them are missing from the first)
+settlement-row totals: positive event +245.90; the others sum -396.88
+all-fills event nets: positive event(s) +245.90; the others sum -363.52
+
+======================================================================================================================
+D. Pre-declared 'Wrong if' conditions vs the ledger, and the engine's idle-retire clock
+======================================================================================================================
+fund/risk.py: QUANT_IDLE_DAYS=5  WEEKLY_CULL_MIN_AGE_DAYS=7  WEEKLY_CULL_MIN_FILLS=10
+fund/referee.py daily_exits (read): idle if age >= 5 d AND now - (last_fill or born) >= 5 d AND not a['pos'] AND not a['orders'].
+  a['pos'] holds ladder positions only; perp positions live in a['perp'] (engine/perps.py) and are NOT read; 'paused' is NOT read.
+  a['last_fill'] is set by every fill AND by every settlement (engine/broker.py: _record, perp fill, settle).
+  runner: daily_exits runs once per UTC day, on the first tick whose day differs from ts['day'] (engine/runner.py ~L489-500).
+
+P1-02: last_fill 12-24 22:03:05 (a settlement) -> idle threshold 12-29 22:03:05 -> first daily check at/after it: 2026-12-30 00:0xZ
+   on 2026-12-26 00:01Z: age 5.13 d (>=5 True), no fill/settlement for 1.08 d (>=5 False), open ladder pos 0, resting orders 0 -> idle? False
+   on 2026-12-27 00:01Z: no fill/settlement for 2.08 d -> idle? False
+   on 2026-12-28 00:01Z: no fill/settlement for 3.08 d -> idle? False
+   on 2026-12-29 00:01Z: no fill/settlement for 4.08 d -> idle? False
+   on 2026-12-30 00:01Z: no fill/settlement for 5.08 d -> idle? True
+   open perp: KXBRENTFUTURE q -898.82 avg 0.88986 mk 0.88405 (about 8.99 bbl, $795 notional); idle test does not read it; retire() -> broker.liquidate -> PERP.liquidate closes it at the conservative mark with a 12 bp taker fee (about $0.95 at this mark), whether or not the book is open.
+   unrealised at the mark now +5.22; sensitivity: each $1/bbl on this short = $8.99
+   weekly cull at the 12-27 23:59Z close: age 7.13 d (needs >= 7), fills 53 (needs >= 10), pnl +92.80 (needs < 0) -> eligible? False
+
+P1-03: last_fill 12-22 23:35:43 (a settlement) -> idle threshold 12-27 23:35:43 -> first daily check at/after it: 2026-12-28 00:0xZ
+   on 2026-12-26 00:01Z: age 4.92 d (>=5 False), no fill/settlement for 3.02 d (>=5 False), open ladder pos 0, resting orders 0 -> idle? False
+   on 2026-12-27 00:01Z: no fill/settlement for 4.02 d -> idle? False
+   on 2026-12-28 00:01Z: no fill/settlement for 5.02 d -> idle? True
+   on 2026-12-29 00:01Z: no fill/settlement for 6.02 d -> idle? True
+   on 2026-12-30 00:01Z: no fill/settlement for 7.02 d -> idle? True
+   weekly cull at the 12-27 23:59Z close: age 6.92 d (needs >= 7), fills 54 (needs >= 10), pnl -218.98 (needs < 0) -> eligible? False
+
+======================================================================================================================
+D2. 'Wrong if' conditions
+======================================================================================================================
+P1-02 THESIS: 'Wrong if, after 50 settled trades, arb legs ever lose, or model rungs show realised edge below +1c per contract.'
+   settled trades (engine n_settled) = 21 (positions); closed trades 30; underlying-day events 3. Condition 'after 50 settled trades' is NOT reached (21 < 50).
+   arb legs: fills tagged 'arb' = 0 (the funnel found no 1c lock; every buy is tagged 'perp fair edge')
+   engine realised edge at settlement 0.0505/ct on 1277 lots in 21 settled positions (clock: 21 positions, 3 events) vs the +1c line;
+   my hold-to-settle edge over ALL buy lots (incl. those exited early): BRENT 2026-12-24 -0.1330, BRENT 2026-12-21 -0.0829, BRENT 2026-12-22 +0.5947
+   -> the sample condition has not been met (21 settled positions of 50; 3 events); the point estimate is above +1c so the number-condition has not fired either; it cannot fire or clear on 3 events.
+
+P1-03 THESIS (m1): 'Wrong if, after 60 settled rung trades or 30 days, realised edge at settlement is below +1c per contract or the book is net negative after fees, or it has fewer than 10 fills in its first 14 days.'
+   settled positions 4 (< 60); age 4.0 d (< 30); fills 54 (>=10 within 14 d: satisfied, 54 fills in 1.9 d); engine realised edge -0.1602/ct on 1224 lots;
+   book net after fees: pnl -218.98 (negative). The disjunct 'book is net negative after fees' is TRUE today, but it is conditioned on 'after 60 settled rung trades or 30 days', which has not elapsed.
+   -> not formally fired (sample gate unmet); the mechanism it was seated to repair (settle clock) was not repaired in the file: module hash 8b58d30ef8d47aec is the 12-21 file.
+
+======================================================================================================================
+E. Gate records and backtest files for the three mutants
+======================================================================================================================
+
+p1_wti_ladder_perp_m2: gate verdict SHIP, checked 12-25 02:06:48 (0.1 h before this script ran), record hash e001e11d485fabeb, file hash now e001e11d485fabeb (match), clock slow
+   backtest file ran 12-24 13:29:31 | snaps: 215 steps, 4.6 d | out-of-sample half: pnl -149.61 sharpe -10.91 fills 114 (perp 6) fees 30.44 edge@fill 0.0429 | in-sample half: pnl +2.15 fills 48 | all: pnl -147.41 fills 162 fees 38.33
+   candles mode: 0 fills (no ladder markets in that world)
+   sim (plumbing only): all -356.73 / out -410.25; all -5.36 / out +22.86
+
+p1_brent_tenor_arb_m1: gate verdict SHIP, checked 12-25 02:07:37 (0.1 h before this script ran), record hash d4b00c550054aaac, file hash now d4b00c550054aaac (match), clock slow
+   backtest file ran 12-22 01:31:59 | snaps: 97 steps, 2.1 d | out-of-sample half: pnl -3.28 sharpe -3.31 fills 23 (perp 2) fees 4.94 edge@fill 0.0131 | in-sample half: pnl +0.00 fills 0 | all: pnl -3.28 fills 23 fees 4.94
+   candles mode: 0 fills (no ladder markets in that world)
+   sim (plumbing only): all -65.55 / out -139.89; all +96.33 / out +141.86
+
+p1_brent_tenor_arb_m2: gate verdict SHIP, checked 12-25 02:09:12 (0.0 h before this script ran), record hash 7c8c4d8d7ce6e3c4, file hash now 7c8c4d8d7ce6e3c4 (match), clock slow
+   backtest file ran 12-22 01:32:50 | snaps: 97 steps, 2.1 d | out-of-sample half: pnl +10.50 sharpe 12.32 fills 11 (perp 1) fees 2.49 edge@fill 0.0224 | in-sample half: pnl +0.00 fills 0 | all: pnl +10.50 fills 11 fees 2.49
+   candles mode: 0 fills (no ladder markets in that world)
+   sim (plumbing only): all -8.16 / out -78.07; all -33.79 / out +25.14
+
+======================================================================================================================
+F. WTI m2 and m1 replay fills (research/notes/wti-m2-replay-2026-12-24.fills_*_default.json) scored on the 12-24 KXWTI daily
+======================================================================================================================
+m2: 15 buy fills on 26DEC2418, 1051 lots, cost $157.10; hold-to-settle net of entry fees -166.17 ($-0.1581 per contract); counterfactual with NO exits (the replay's own bot-actual for this event is in wti-m2-replay-2026-12-24.md section 1: m2 net -89.40 with 373 lots still held at the bid)
+   strikes bought on 26DEC2418 (m2): [81.99, 82.49, 82.99, 83.99]; settle bracket (80.49, 80.99] -> every one of these YES rungs is >= 81.99 and lost
+m1: 20 buy fills on 26DEC2418, 1498 lots, cost $192.24; hold-to-settle net of entry fees -203.47 ($-0.1358 per contract); counterfactual with NO exits (the replay's own bot-actual for this event is in wti-m2-replay-2026-12-24.md section 1: m2 net -89.40 with 373 lots still held at the bid)
+   strikes bought on 26DEC2418 (m1): [81.49, 81.99, 82.49, 82.99, 83.49, 83.99]; settle bracket (80.49, 80.99] -> every one of these YES rungs is >= 81.99 and lost
