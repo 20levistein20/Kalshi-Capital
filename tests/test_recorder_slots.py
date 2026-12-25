@@ -188,3 +188,157 @@ def test_episode_recorder_uses_the_same_plan(tmp_path):
     day_dirs = list((tmp_path / "episodes").iterdir())
     assert day_dirs and "KXNATGASD-26DEC30-T0" in json.dumps([p.name for p in day_dirs[0].iterdir()]) + "".join(
         p.read_text() if p.suffix == ".json" else "" for p in day_dirs[0].iterdir())
+
+
+# ---- parallel trade-print fetch (engine/fetch.py fetch_trade_prints, config recorder.trade_workers) ----------
+import threading    # noqa: E402
+import time         # noqa: E402
+
+
+def _targets(n):
+    return [f"K:FAKE-26DEC30-T{i}" for i in range(n)]
+
+
+def _since(ids):
+    return {m: NOW - 240 for m in ids}
+
+
+def _pcfg(workers=6):
+    return {"universe": {}, "recorder": {"trade_workers": workers}}
+
+
+def _tradeprint(tk, ts):
+    return {"id": f"{tk}-{ts}", "t": "K:" + tk, "ts": ts, "yp": 0.4, "n": 1, "side": "yes"}
+
+
+def test_trade_workers_default_and_floor():
+    assert F.trade_workers({}) == 6 and F.trade_workers({"recorder": {}}) == 6
+    assert F.trade_workers({"recorder": {"trade_workers": 0}}) == 1 and F.trade_workers({"recorder": {"trade_workers": 3}}) == 3
+    assert load_cfg()["recorder"]["trade_workers"] == 6
+    rc = load_cfg()["recorder"]          # the ceilings stay put until fetch_ms is measured live (config _raise_doc)
+    assert (rc["max_markets"], rc["reserve_max"]) == (180, 150) and "deadline_skipped" in rc["_raise_doc"]
+
+
+def test_parallel_fetch_really_runs_concurrently_and_keeps_input_order(monkeypatch):
+    ids = _targets(12)
+    barrier = threading.Barrier(4)               # only passes if 4 fetches are in flight at once (serial would time out)
+    delays = {t[2:]: 0.05 - 0.004 * i for i, t in enumerate(ids)}      # later markets finish first
+    def fake(cfg, since, http, tickers=None):
+        tk = tickers[0]
+        if tk in [t[2:] for t in ids[:4]]:
+            barrier.wait(timeout=5)
+        time.sleep(max(0.0, delays[tk]))
+        return [_tradeprint(tk, NOW - 10)], {"pages": 1}
+    monkeypatch.setattr(F.kalshi, "fetch_trades", fake)
+    out = F.fetch_trade_prints(_pcfg(4), ids, len(ids), _since(ids), None, time.time, 0, None)
+    assert [r[0][0]["t"] for r in out] == ids                                  # input order, not completion order
+    assert all(r[1] == {"pages": 1} for r in out)
+
+
+def test_failing_market_is_isolated_and_counted(monkeypatch, tmp_path):
+    ms = [rung("KXNATGASD", i, yb=0.30 + 0.03 * i, ya=0.32 + 0.03 * i) for i in range(6)]
+    bad = "KXNATGASD-26DEC30-T2"
+    def fake(cfg, since, http, tickers=None):
+        if tickers[0] == bad:
+            raise RuntimeError("boom")
+        return [_tradeprint(tickers[0], NOW - 5)], {"pages": 1}
+    c = conf(max_markets=6, reserve_max=6, trade_workers=3)
+    monkeypatch.setattr(F.kalshi, "fetch_series_meta", lambda cfg, http: {})
+    monkeypatch.setattr(F.kalshi, "fetch_event_flags", lambda cfg, series, http: {})
+    monkeypatch.setattr(F.kalshi, "fetch", lambda *a, **k: {"ok": True, "markets": ms, "resolved": {}, "rules": {},
+                                                           "stats": {}, "err": None})
+    monkeypatch.setattr(F.kalshi, "fetch_orderbooks", lambda cfg, want, http: ({}, 0))
+    monkeypatch.setattr(F.kalshi, "fetch_trades", fake)
+    monkeypatch.setattr(F.ext_mod, "fetch", lambda cfg, now, cache, http: {})
+    c = json.loads(json.dumps(c))
+    c["tick"] = {"fast_seconds": 120}
+    c["universe"].update({"series_only": True, "rate_per_s": 8})
+    c["perps"] = {}
+    carry = {}
+    snap = F.live_snapshot(c, NOW, tmp_path, carry, held=[], is_slow=True, http=lambda *a, **k: {})
+    sl = snap["stats"]["recorder_slots"]
+    assert (sl["targets"], sl["fetched"], sl["errors"], sl["deadline_skipped"], sl["workers"]) == (6, 6, 1, 0, 3)
+    assert snap["stats"]["tape_stats"]["errors"] == 1 and snap["stats"]["tape_stats"]["markets"] == 6
+    assert sorted(snap["trades"]) == sorted("K:" + m["id"][2:] for m in ms if m["id"][2:] != bad)   # the other five kept
+    assert "K:" + bad not in snap["trades"] and "K:" + bad not in carry["tape_ts"]   # failed market retried from its old since
+    assert len(carry["tape_ts"]) == 5
+    json.dumps(snap["stats"])
+
+
+def test_exception_result_shape_and_http_error_counted_as_error(monkeypatch):
+    ids = _targets(4)
+    def fake(cfg, since, http, tickers=None):
+        if tickers[0].endswith("T1"):
+            raise ValueError("bad json")
+        if tickers[0].endswith("T3"):
+            return [], {"pages": 0, "err": "HTTP 429"}       # fetch_trades' own HttpError path
+        return [], {"pages": 1}
+    monkeypatch.setattr(F.kalshi, "fetch_trades", fake)
+    out = F.fetch_trade_prints(_pcfg(2), ids, 4, _since(ids), None, time.time, 0, None)
+    assert [bool(r[1].get("err")) for r in out] == [False, True, False, True]
+    assert out[1][0] == [] and out[1][1]["err"].startswith("ValueError")
+
+
+def test_deadline_stops_new_fetches_and_counts_skipped_in_order(monkeypatch):
+    ids = _targets(10)
+    started = []
+    lock = threading.Lock()
+    def fake(cfg, since, http, tickers=None):
+        with lock:
+            started.append(tickers[0])
+        return [], {"pages": 1}
+    ticks = {"n": 0}
+    def clock():
+        with lock:
+            ticks["n"] += 1
+            return 10.0 * ticks["n"]                        # the k-th clock() call reads 10*k seconds
+    monkeypatch.setattr(F.kalshi, "fetch_trades", fake)
+    # t0 = 0, deadline 35: the recorder-only checks read 10, 20, 30 (inside) then 40, 50, ... (past) in call order
+    out = F.fetch_trade_prints(_pcfg(1), ids, 2, _since(ids), None, clock, 0, 35)   # 1 worker: call order == index order
+    skipped = [r is None for r in out]
+    assert skipped == [False, False, False, False, False, True, True, True, True, True]    # 2 held + 3 inside the window
+    assert len(started) == 5 and set(started) == {t[2:] for t in ids[:5]}                 # skipped ones were never requested
+    # held targets (index < n_must) are fetched even when the clock is already far past the deadline
+    out = F.fetch_trade_prints(_pcfg(4), ids, 3, _since(ids), None, lambda: 1e9, 0, 1)
+    assert [r is None for r in out] == [False] * 3 + [True] * 7
+
+
+def test_deadline_with_threads_never_starts_a_target_after_the_cutoff(monkeypatch):
+    ids = _targets(30)
+    t = {"v": 0.0}
+    lock = threading.Lock()
+    started = []
+    def fake(cfg, since, http, tickers=None):
+        with lock:
+            started.append(tickers[0])
+            t["v"] += 1.0                                   # each started fetch advances the fake clock one second
+        time.sleep(0.002)
+        return [], {"pages": 1}
+    def clock():
+        with lock:
+            return t["v"]
+    monkeypatch.setattr(F.kalshi, "fetch_trades", fake)
+    out = F.fetch_trade_prints(_pcfg(5), ids, 0, _since(ids), None, clock, 0, 10)
+    n_done = sum(r is not None for r in out)
+    assert len(started) == n_done and n_done < 30            # skipped = never requested
+    assert 10 <= n_done <= 10 + 5 + 1                        # the cutoff plus at most the workers already past the check
+
+
+def test_worker_bound_is_respected(monkeypatch):
+    for workers in (1, 3):
+        live, peak, lock = [0], [0], threading.Lock()
+        def fake(cfg, since, http, tickers=None):
+            with lock:
+                live[0] += 1
+                peak[0] = max(peak[0], live[0])
+            time.sleep(0.01)
+            with lock:
+                live[0] -= 1
+            return [], {"pages": 1}
+        monkeypatch.setattr(F.kalshi, "fetch_trades", fake)
+        ids = _targets(20)
+        out = F.fetch_trade_prints(_pcfg(workers), ids, 20, _since(ids), None, time.time, 0, None)
+        assert all(r is not None for r in out)
+        assert peak[0] <= workers
+        if workers > 1:
+            assert peak[0] > 1                               # and it did run in parallel

@@ -41,7 +41,7 @@ def compute(st, cfg, roster, now, curve_points=140):
             "fills": acct.get("n_fills", 0), "closed": acct.get("n_closed", 0),
             "wins": acct.get("n_wins", 0), "fees": acct.get("fees", 0.0), "funding": acct.get("fund", 0.0),
             "last_fill": acct.get("last_fill"), "npos": len(acct.get("pos", {})),
-            "nrest": len(acct.get("orders", [])), "errs": acct.get("errs", 0), "rej": acct.get("rej", 0),
+            "nrest": len(acct.get("orders", [])) + len(acct.get("perp_orders", [])), "errs": acct.get("errs", 0), "rej": acct.get("rej", 0),
             "hwm": acct.get("hwm", acct["start"]),
             "curve": [[t, round(e, 2)] for t, e in downsample([(acct["born"], acct["start"])] + pts, curve_points)],
         })

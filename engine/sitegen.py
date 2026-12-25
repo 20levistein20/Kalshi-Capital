@@ -131,7 +131,7 @@ def collect(st, cfg, now):
                      "fills": a.get("n_fills", 0), "settled": a.get("n_settled", 0), "npos": len(a.get("pos", {})) + len(a.get("perp") or {}),
                      "perps": {t: [round(x["q"], 2), round(x["avg"], 5), round(x.get("mk") or x["avg"], 5)] for t, x in (a.get("perp") or {}).items()},
                      "funding": round(a.get("funding", 0.0), 2), "paused": bool(a.get("paused")),
-                     "nrest": len(a.get("orders", [])), "fees": round(a.get("fees", 0.0), 2),
+                     "nrest": len(a.get("orders", [])) + len(a.get("perp_orders", [])), "fees": round(a.get("fees", 0.0), 2),
                      "edge_fill": round(a.get("edge_sum", 0.0) / n, 4) if n else None,
                      "edge_real": round(a.get("real_edge_sum", 0.0) / n, 4) if n else None,
                      "sharpe": None if s.get("sharpe") is None else round(s["sharpe"], 2),

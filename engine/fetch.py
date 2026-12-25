@@ -47,6 +47,8 @@ def _cached(path, now, every, fn, default):
 # engine/http.py BUCKET (universe.rate_per_s 12/s) is not the limit; the 120 s step is. 180 targets add about
 # 20 x 1.1 x 0.27 = 6 s (max ~116 s), so recorder.trade_deadline_s stops recorder-only fetches (never the
 # held ones, which come first) once the tick is that old, and stats.recorder_slots says how many it skipped.
+# The per-market trade GETs run on recorder.trade_workers threads (fetch_trade_prints); max_markets/reserve_max stay
+# at 180/150 until the parallel fetch_ms is measured live (config recorder._raise_doc says when to raise them).
 # ---------------------------------------------------------------------------------------------------------
 DEFAULT_RESERVE_PODS = ("P1", "P3", "P4", "P6", "P7", "P8")
 
@@ -157,7 +159,76 @@ def prefix_scan_stats(u, series_meta, mx):
             "dropped": allc[cap:][:30]}
 
 
-def live_snapshot(cfg, now, data, carry, held=(), watch=(), resting=(), is_slow=True, http=http_json, clock=time.time):
+def trade_workers(cfg):
+    """Pool size for the recorder's per-market trade-print GETs (config recorder.trade_workers, default 6, min 1).
+    The process-wide token bucket in engine/http.py still caps the request rate; the pool hides round-trip latency."""
+    try:
+        return max(1, int((cfg.get("recorder") or {}).get("trade_workers", 6)))
+    except (TypeError, ValueError):
+        return 6
+
+
+def fetch_trade_prints(cfg, targets, n_must, since_of, http, clock, t0, deadline):
+    """Per-market trade-print fetches on a bounded thread pool (kalshi._pmap, recorder.trade_workers workers).
+    Returns a list parallel to `targets` (input order, whatever order the threads finish in): (prints, stats)
+    for a market that was fetched, or None when it was cut by the deadline. A target at index >= n_must (a
+    recorder-only one) whose turn comes after `clock() - t0 > deadline` is not started (None); the first n_must
+    (held/resting/watched) are always fetched. An exception inside one market is isolated: it becomes
+    ([], {"pages": 0, "err": "<Type>: ..."}) and counts as an error; the other markets are unaffected."""
+    def one(item):
+        i, mid = item
+        if i >= n_must and deadline and clock() - t0 > float(deadline):
+            return None
+        try:
+            prints, st_ = kalshi.fetch_trades(cfg, since_of[mid], http, tickers=[mid[2:]])
+            return prints, st_
+        except Exception as e:                       # one bad market must not lose the rest of the batch
+            return [], {"pages": 0, "err": f"{type(e).__name__}: {e}"[:120]}
+    return kalshi._pmap({"http_workers": trade_workers(cfg)}, one, list(enumerate(targets)))
+
+
+def fetch_perp_prints(cfg, perps, perp_rest, carry, now, http, pstats):
+    """New public prints per perp ticker, only for the perps where some bot has a resting maker order (perp_rest:
+    tickers). Deduped by trade id across ticks (carry), 1 s overlap on the cursor time; a failing fetch is counted in
+    pstats['trades'] and never raises. Returns {ticker: [print]} (engine/perpmaker.py reads it)."""
+    out = {}
+    if not (perps and perp_rest):
+        return out
+    ptape = carry.setdefault("perp_tape_ts", {})
+    pseen = carry.setdefault("perp_seen_ids", [])
+    pseen_set = set(pseen)
+    st = pstats["trades"] = {"tickers": 0, "prints": 0, "errors": 0}
+    for t in sorted(set(perp_rest)):
+        if "P:" + t not in perps:
+            continue
+        since = ptape.get(t) or (now - 2 * cfg["tick"]["fast_seconds"])
+        try:
+            prs, pst = perps_mod.fetch_trades(cfg, t, since, http)
+        except Exception as e:                      # a perp print fetch must never cost the tick
+            prs, pst = [], {"err": f"{type(e).__name__}: {e}"[:120]}
+        st["tickers"] += 1
+        st["errors"] += 1 if pst.get("err") else 0
+        fresh = []
+        for p in prs:
+            if p.get("id") and p["id"] in pseen_set:
+                continue
+            fresh.append(p)
+            if p.get("id"):
+                pseen.append(p["id"])
+                pseen_set.add(p["id"])
+        if fresh:
+            out[t] = fresh
+            st["prints"] += len(fresh)
+        if prs:
+            ptape[t] = max(p["ts"] for p in prs) - 1.0
+        elif not pst.get("err"):
+            ptape[t] = max(since, now - 600)
+    del pseen[:-20000]
+    return out
+
+
+def live_snapshot(cfg, now, data, carry, held=(), watch=(), resting=(), is_slow=True, http=http_json, clock=time.time,
+                  perp_rest=()):
     u = cfg["universe"]
     BUCKET.rate = BUCKET.cap = float(u.get("rate_per_s", 8))
     n0 = BUCKET.n
@@ -210,17 +281,22 @@ def live_snapshot(cfg, now, data, carry, held=(), watch=(), resting=(), is_slow=
     fresh, tstats = [], {"markets": 0, "pages": 0, "errors": 0}
     seen = carry.setdefault("seen_ids", [])
     seen_set = set(seen)
-    fetched, deadline = [], (cfg.get("recorder") or {}).get("trade_deadline_s")
+    fetched, deadline, nerr = [], (cfg.get("recorder") or {}).get("trade_deadline_s"), 0
     if k.get("ok"):
-        for i, mid in enumerate(targets):
-            if i >= n_must and deadline and clock() - t0 > float(deadline):
-                break              # recorder-only targets wait; the held ones (first) were already fetched
+        # the per-market GETs run on a bounded pool (recorder.trade_workers); results are merged below in target
+        # order, so the tape, tape_ts and `seen` do not depend on which thread finished first
+        since_of = {mid: tape_ts.get(mid) or (now - 2 * cfg["tick"]["fast_seconds"]) for mid in targets}
+        results = fetch_trade_prints(cfg, targets, n_must, since_of, http, clock, t0, deadline)
+        for mid, res in zip(targets, results):
+            if res is None:
+                continue           # recorder-only target cut by the deadline: never started
             fetched.append(mid)
-            since = tape_ts.get(mid) or (now - 2 * cfg["tick"]["fast_seconds"])
-            prints, st_ = kalshi.fetch_trades(cfg, since, http, tickers=[mid[2:]])
+            since = since_of[mid]
+            prints, st_ = res
             tstats["markets"] += 1
             tstats["pages"] += st_.get("pages", 0)
             tstats["errors"] += 1 if st_.get("err") else 0
+            nerr += 1 if st_.get("err") else 0
             for p in prints:
                 if p.get("id") and p["id"] in seen_set:
                     continue
@@ -259,6 +335,7 @@ def live_snapshot(cfg, now, data, carry, held=(), watch=(), resting=(), is_slow=
         for pid, lv in pbooks.items():
             perps[pid]["lv"] = lv
         pstats["books"], pstats["book_err"] = len(pbooks), perr
+    perp_trades = fetch_perp_prints(cfg, perps, perp_rest, carry, now, http, pstats)
     stats = dict(k.get("stats") or {})
     stats.update({"depth": len(books), "depth_err": berr, "tape": len(fresh), "tape_stats": tstats,
                   "perps": pstats, "requests": BUCKET.n - n0})
@@ -268,7 +345,8 @@ def live_snapshot(cfg, now, data, carry, held=(), watch=(), resting=(), is_slow=
         if reserved_series(cfg):
             stats["recorder"] = ladder_coverage(list(by_id.values()), cfg, got)     # {series: [seen, recorded, dropped]}
         stats["recorder_slots"] = dict(plan_info, targets=len(targets), fetched=len(fetched),
-                                       deadline_skipped=len(targets) - len(fetched) if k.get("ok") else 0)
+                                       deadline_skipped=len(targets) - len(fetched) if k.get("ok") else 0,
+                                       errors=nerr, workers=trade_workers(cfg))
     if full_scan and k.get("ok") and (u.get("series_prefixes_by_pod") or {}):
         try:
             stats["prefix_series"] = prefix_scan_stats(u, series_meta, mx)
@@ -277,4 +355,5 @@ def live_snapshot(cfg, now, data, carry, held=(), watch=(), resting=(), is_slow=
     return {"ts": now, "ok": bool(k.get("ok")), "err": k.get("err"), "markets": k.get("markets", []),
             "resolved": k.get("resolved", {}), "rules": k.get("rules", {}), "trades": trades,
             "ext": ext_mod.view(ext_cache), "ext_health": ext_health, "stats": stats, "perps": perps,
+            "perp_trades": perp_trades,
             "ms": int((clock() - t0) * 1000)}

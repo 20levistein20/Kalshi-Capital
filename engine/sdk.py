@@ -188,10 +188,12 @@ class Context:
 
     def cancel(self, order_id):
         self._acct["orders"] = [o for o in self._acct["orders"] if o["id"] != order_id]
+        self._acct["perp_orders"] = [o for o in self._acct.get("perp_orders") or [] if o["id"] != order_id]
 
     def cancel_all(self, mid=None):
         if mid is None:
             self._acct["orders"] = []
+            self._acct["perp_orders"] = []
         else:
             m = split_token(mid)[0]
             self._acct["orders"] = [o for o in self._acct["orders"] if split_token(o["inst"])[0] != m]
@@ -266,6 +268,22 @@ class Context:
         price you pay (buy) or floors the price you get (sell). Risk is sized by the stress gate."""
         self.orders.append({"inst": "P:" + ticker, "side": "buy" if qty > 0 else "sell", "qty": abs(qty),
                             "limit": limit, "fair": fair, "tag": tag, "reduce_only": bool(reduce_only)})
+
+    def perp_quote(self, ticker, qty, fair, limit, tag="", ttl=None, reduce_only=False):
+        """Rest a post-only (maker) perp order at `limit`: qty > 0 bids, qty < 0 offers. Rejected if it would cross
+        the book. It fills ONLY when a public print reaches it (a print through the price, or at it after the queue
+        displayed ahead of you is consumed), at `limit`, with the maker fee (config perps.fees.maker_bps); each print
+        is worth execution.maker_print_fraction of its size and is shared fund-wide once. Expires after `ttl` ticks
+        (at most execution.max_order_ttl_ticks). Increases are re-checked against the stress gate and cash when they
+        fill. Cancel with ctx.cancel(id) / ctx.cancel_all(); see ctx.perp_resting."""
+        self.orders.append({"inst": "P:" + ticker, "side": "buy" if qty > 0 else "sell", "qty": abs(qty),
+                            "limit": limit, "fair": fair, "tag": tag, "post_only": True, "ttl": ttl,
+                            "reduce_only": bool(reduce_only)})
+
+    @property
+    def perp_resting(self):
+        """Resting perp maker orders: Obj(id, inst, side, qty, limit, exp, ts, q_ahead, fair, tag)."""
+        return [Obj(o) for o in self._acct.get("perp_orders") or []]
 
     def perp_target(self, ticker, target_q, fair, limit=None, tag="", band=0.0):
         """Move the position to target_q contracts (signed). Does nothing inside +-band of the target."""

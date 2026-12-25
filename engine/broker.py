@@ -20,6 +20,7 @@ from fund.sizing import market_meta
 from fund.subjects import subject_key
 
 from . import perps as PERP
+from . import perpmaker
 from .fees import fee as calc_fee
 from .model import split_token
 
@@ -28,8 +29,10 @@ HAIRCUT = 0.9                    # no bid: the last trade (or the last known ref
 
 
 class Broker:
-    def __init__(self, cfg, now, tick_no, book, trades=None, gate=None, perps=None):
+    def __init__(self, cfg, now, tick_no, book, trades=None, gate=None, perps=None, perp_trades=None):
         self.cfg = cfg
+        self.perp_trades = perp_trades or {}   # perp ticker -> [{'ts','px','n','side'}] new public prints this tick
+        self.perp_left = {}             # (perp ticker, print index) -> contracts of that print still unallocated, fund-wide
         self.perps = perps or {}        # perp id 'P:<ticker>' -> normalised perp quote (engine/adapters/perps.py)
         self.now = now
         self.tick_no = tick_no
@@ -235,7 +238,7 @@ class Broker:
         if not qt.get("open"):
             return self._reject(acct, f"{t} is closed (perps trade only while the exchange schedule is open)")
         if order.get("post_only"):
-            return self._reject(acct, "perps are taker-only in the paper broker (maker needs the perp tape)")
+            return perpmaker.rest(self, acct, order)        # maker: fills only on public prints (engine/perpmaker.py)
         if self.gate is not None and self.gate.halt:
             return self._reject(acct, "HALT: fund-wide stop on new orders")
         try:
@@ -493,10 +496,12 @@ class Broker:
             if o["qty"] >= 1:
                 keep.append(o)
         acct["orders"] = keep
+        fills += perpmaker.process(self, acct)
         return fills
 
     def cancel_buys(self, acct):
         acct["orders"] = [o for o in acct["orders"] if o["side"] != "buy"]
+        perpmaker.cancel(acct, keep_reducing=True)           # resting perp quotes that could add risk
 
     # --------------------------------------------------------------- settlement
     def settle(self, acct, resolved):
@@ -554,6 +559,7 @@ class Broker:
     def liquidate(self, acct, tag="liquidation"):
         """Close everything at liquidation marks (bid; perps at their conservative mark), taker fees charged."""
         acct["orders"] = []
+        perpmaker.cancel(acct)
         for tok, p in list(acct["pos"].items()):
             self._liquidate_one(acct, tok, p, tag)
         if acct.get("perp"):

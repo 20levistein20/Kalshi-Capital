@@ -5,6 +5,7 @@ Public, unauthenticated GETs of the perps REST API (docs.kalshi.com/margin, docs
                                                      contract size, schedule (open/closed), funding settings
   GET {perps.base}/margin/markets/{ticker}/orderbook bid and ask levels (best first) for held/watched perps
   GET {perps.base}/margin/markets/{ticker}/candlesticks   hourly history, cached once a day (backfill)
+  GET {perps.base}/margin/trades?ticker=...&min_ts=...    public prints (only for perps with a resting maker order)
 Nothing here places orders, reads an account or needs a key: engine/http.py refuses account paths.
 
 Units: Kalshi quotes a perp in dollars PER CONTRACT, and one contract is `contract_size` units of the
@@ -16,7 +17,7 @@ from __future__ import annotations
 from urllib.parse import urlencode
 
 from ..http import HttpError, http_json
-from ..util import fnum
+from ..util import fnum, parse_iso
 
 BIG = 1e9     # the API reports "no ask" as an enormous number
 
@@ -189,3 +190,61 @@ def fetch_candles(cfg, ticker, start_ts, end_ts, period_min=60, http=http_json):
         out.append([ts] + vals + [fnum(c.get("volume") or c.get("volume_fp"), 0.0)])
     out.sort(key=lambda r: r[0])
     return out
+
+
+_BUY = ("buy", "bid", "long", "yes", "b")
+_SELL = ("sell", "ask", "short", "no", "s", "a")
+
+
+def parse_trade(tr, ticker=None):
+    """One public perp print -> {'id','ts','px','n','side'} or None. Tolerant: the JSON shape of GET /margin/trades is
+    UNVERIFIED (docs/PERPS_SPEC.md). side is the TAKER's direction ('buy' lifted the ask, 'sell' hit the bid) or None
+    when the row does not say; the maker queue then fills only on prints strictly THROUGH an order's price."""
+    if not isinstance(tr, dict):
+        return None
+    t = tr.get("ticker") or tr.get("market_ticker") or tr.get("market")
+    if ticker and t and t != ticker:
+        return None
+    px = _px(tr.get("price") if tr.get("price") is not None else tr.get("price_dollars"))
+    n = fnum(tr.get("count_fp"))
+    if n is None:
+        n = fnum(tr.get("count") if tr.get("count") is not None else (tr.get("quantity") if tr.get("quantity") is not None else tr.get("size")))
+    ts = parse_iso(tr.get("created_time") or tr.get("create_time")) if isinstance(tr.get("created_time") or tr.get("create_time"), str) else None
+    if ts is None:
+        raw = fnum(tr.get("ts") if tr.get("ts") is not None else tr.get("timestamp"))
+        if raw is None and tr.get("ts_ms") is not None:
+            raw = fnum(tr.get("ts_ms")) / 1000.0
+        ts = raw / 1000.0 if raw is not None and raw > 1e12 else raw
+    if px is None or not n or n <= 0 or ts is None:
+        return None
+    sd = str(tr.get("taker_side") or tr.get("side") or tr.get("aggressor_side") or "").lower()
+    side = "buy" if sd in _BUY else ("sell" if sd in _SELL else None)
+    return {"id": tr.get("trade_id") or tr.get("id"), "ts": float(ts), "px": float(px), "n": float(n), "side": side}
+
+
+def fetch_trades(cfg, ticker, min_ts, http=http_json, pages=3):
+    """Public prints of one perp since min_ts, oldest first, paged by cursor: (prints, stats). Never raises."""
+    pc = cfg.get("perps") or {}
+    prints, st, cursor = [], {"pages": 0}, ""
+    for _ in range(int(pc.get("trade_pages", pages))):
+        q = {"ticker": ticker, "limit": 1000, "min_ts": int(min_ts)}
+        if cursor:
+            q["cursor"] = cursor
+        try:
+            j = _get(pc, "/margin/trades", q, http)
+        except HttpError as e:
+            st["err"] = str(e)[:120]
+            break
+        st["pages"] += 1
+        rows = (j or {}).get("trades") if isinstance(j, dict) else None
+        for tr in rows or []:
+            p = parse_trade(tr, ticker)
+            if p and p["ts"] > min_ts:
+                prints.append(p)
+        cursor = (j.get("cursor") or "") if isinstance(j, dict) else ""
+        if not cursor:
+            break
+    else:
+        st["truncated"] = True
+    prints.sort(key=lambda r: r["ts"])
+    return prints, st

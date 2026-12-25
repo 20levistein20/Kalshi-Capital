@@ -91,12 +91,16 @@ ctx.close(tok); ctx.cancel(order_id); ctx.cancel_all(id)
 
 ```python
 ctx.perp_order("KXBRENTFUTURE", -qty, fair=fair_px, limit=None, tag="short rich")  # qty<0 sells, >0 buys
+ctx.perp_quote("KXBRENTFUTURE", qty, fair=fair_px, limit=bid_px, ttl=6)  # MAKER: post-only, fills only on public prints
+#   (through the price, or at it after the displayed queue; 50% of a print; maker fee 5 bps; docs/PERPS_SPEC.md)
 ctx.perp_target("KXWTIFUTURE", target_q, fair=fair_px)    # trade to a signed target position
 ctx.perp_close("KXWTIFUTURE")                              # flatten one perp (reduce-only)
 ```
 
-* **Taker only** for now (maker perps: ops/requests/ENG-perp-maker.md): fills against displayed levels, at
-  most 50% of each, shared fund-wide; `limit` caps your buy price / floors your sell price.
+* **Taker** (`perp_order`): fills against displayed levels, at most 50% of each, shared fund-wide; `limit` caps your
+  buy price / floors your sell price. **Maker** (`perp_quote`, 5 bps): rests post-only and fills only when the public
+  perp tape prints through your price or at it behind the displayed queue; no print, no fill. An order that never
+  fills earns nothing, so a maker bot must show fills in the ledger before it can claim edge.
 * **Fee** 12 bps of notional per fill (conservative paper schedule; `config perps.fees`); `ctx.perp_fee(t, px, qty)` and
   `ctx.perp_cost_bps(t)` (round trip: 2 fees + the spread) are the honest hurdle. A round trip costs
   ~24 bps + the spread: a mean-reversion signal must expect more than that.

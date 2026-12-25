@@ -37,7 +37,8 @@ Status: written at the 2026-12-19 relaunch from Kalshi's docs and help pages and
 ## Engine integration
 - Every fast tick: `GET /margin/markets` (one page) + orderbooks for the configured perps (`books_always`).
 - Daily: hourly candlesticks for 30 days → `data/cache/perp_candles.json` (backtest `--mode candles`).
-- Paper broker: taker only (maker needs the trade tape: ops/requests/ENG-perp-maker.md).
+- Paper broker: taker orders (`ctx.perp_order`) and, since 2026-12-25, post-only MAKER orders (`ctx.perp_quote`,
+  `engine/perpmaker.py`): see "Perp maker" below.
 
 ## History and quote fields exposed to strategies (2026-12-25)
 - Quote (`engine/adapters/perps.py` `normalise`, kept in `data/snaps` by `runner._compact`): `next_close` =
@@ -61,3 +62,43 @@ Status: written at the 2026-12-19 relaunch from Kalshi's docs and help pages and
 - Vol: `engine.sdk.realized_vol_bars`, `gap_returns` and `ctx.perp_realized_vol` skip closed and stale bars and price
   the reopen gap as one return over its elapsed time (or exclude it). Fit models on `open_only=True` series: a closed
   block is a flat line at another level and shows as a fake level shift at every close and reopen.
+
+## Perp maker (2026-12-25, engine/perpmaker.py)
+- `ctx.perp_quote(ticker, qty, fair, limit, ttl=, reduce_only=)` rests a post-only order (qty > 0 bids, < 0 offers) in
+  `acct["perp_orders"]`. Rejected if it would cross the displayed book, the perp is closed, HALT is on, or the stress gate
+  allows none of an increase. `q_ahead` = the size displayed on its side at its price (0 when it improves the best
+  price; a full last visible level when deeper than the book we see). TTL as for event orders
+  (`execution.max_order_ttl_ticks`). `ctx.perp_resting` lists them; `ctx.cancel(id)` / `cancel_all()` remove them.
+- It fills ONLY on public prints (`GET /margin/trades`, fetched each tick only for perps where some bot has a resting
+  order; deduped by trade id; `stats.perps.trades` = [tickers, prints, errors]). A print strictly THROUGH the limit
+  fills it whatever the print's side says (and so does a print whose side is unknown); a print AT the limit counts only
+  when its taker side is the right one, and it first consumes `q_ahead`. Each print is worth
+  `execution.maker_print_fraction` (50%) of its size and is allocated once fund-wide, oldest resting order first.
+- Fills book at the limit price with the perps MAKER fee (`perps.fees.maker_bps`, tier 0: 5 bps). Increases are
+  re-checked against the stress gate and free cash at fill time (a resting order reserves no cash); reductions never are.
+  `cancel_buys` (blocked pod, pause, Amber/Red close-outs) drops every resting perp order except `reduce_only` ones;
+  `liquidate` drops all.
+- UNVERIFIED: the JSON shape of `/margin/trades` (`adapters/perps.parse_trade` accepts `price|price_dollars`,
+  `count_fp|count|quantity|size`, `created_time|ts|ts_ms`, `taker_side|side`). If `stats.perps.trades.errors` stays
+  above 0 or prints stay 0 while orders rest, Engineering reads the live shape and fixes the parser.
+- Not modelled: queue position changes when displayed size at our level is cancelled (the queue only shrinks by prints),
+  and iceberg/hidden size.
+
+## Funding: what the primary sources say (read 2026-12-25 by Engineering; NOT yet applied to the engine)
+Sources reached with WebFetch (stored copies dated 2026-12-25; help.kalshi.com pages came back paraphrased, the CFTC
+filings quoted):
+- CFTC GOLDPERP self-certifications (cftc.gov/filings/ptc/ptc07212611017.pdf, ptc09082624176.pdf): funding "At 10:00 AM ET
+  on each Monday through Friday (once per day)", Monday covering 72 h; deadband 0.002%, clamp +-2.00%, every premium in
+  the period "receives identical weight regardless of its chronological position".
+- CFTC WTIPERP (ptc10202635057.pdf) and WTIFUTURE (ptc10072632195.pdf): "At 2:30:00 PM ET on each day on which the
+  Reference Contract is open", the per-second premiums weighted equally, at least 3,600 qualifying observations or the
+  rate is zero; deadband $0.01/bbl, clamp +-$1.00/bbl (= $0.0001 and $0.01 per 100-bbl contract).
+- help.kalshi.com/en/articles/15357613 and /19008083: the 12 AM / 8 AM / 4 PM ET three-a-day schedule is the CRYPTO
+  class; metals 10:00 ET, energy 14:30 ET, once a day; "The funding rate has no interest-rate component"; payment =
+  quantity x funding mark x |rate|, longs pay when positive; settled in the next settlement cycle.
+- Conflict left open: docs.kalshi.com's estimate endpoint calls the rate "a time-weighted average of the premium index
+  over [last_funding_time, now)" while the help page says non-crypto classes use equal weighting.
+- Not read: the filings for the HH, Brent, RBOB, diesel, silver, platinum, palladium, copper and aluminium perps.
+So the paper engine's 3 instantaneous charges a day (0/8/16 ET on the mid-ref premium) are NOT Kalshi's commodity rule.
+They stay for now because they are the dearer of the two and the change moves every desk's measured P&L: see
+ops/requests/ENG-perp-funding-rule.md for what remains to be done before it is switched.

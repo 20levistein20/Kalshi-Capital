@@ -121,7 +121,7 @@ def build_view(snap, settled):
         if not m.get("stale"):
             markets.append(m)
     return {"markets": markets, "by_id": by_id, "trades": snap.get("trades") or {}, "ext": snap.get("ext") or {},
-            "settled": settled, "ok": bool(snap.get("ok"))}
+            "settled": settled, "ok": bool(snap.get("ok")), "perp_trades": snap.get("perp_trades") or {}}
 
 
 def _compact(snap):
@@ -211,16 +211,18 @@ def run_tick(root, data, now=None, snapshot=None, http=None, build_site=True, re
     if live_data:
         from .fetch import live_snapshot
         from .http import http_json
-        held, resting, watch = set(), set(), set()
+        held, resting, watch, perp_rest = set(), set(), set(), set()
         for a in accounts.values():
             held |= {split_token(t)[0] for t in a["pos"]}
             held |= {"P:" + t for t in (a.get("perp") or {})}
             resting |= {split_token(o["inst"])[0] for o in a["orders"]}
+            perp_rest |= {o["inst"][2:] for o in a.get("perp_orders") or []}
             watch |= set(a.get("watch") or [])
             if a.get("species") == "forecaster":              # the markets a forecaster wrote about are fetched too
                 fc0 = st.forecast(a["bot"]) or {}
                 watch |= {it.get("id") for it in (fc0.get("forecasts") or [])[:20] if isinstance(it.get("id"), str)}
-        snapshot = live_snapshot(cfg, now, st.data, carry, held, watch, resting, is_slow, http or http_json)
+        snapshot = live_snapshot(cfg, now, st.data, carry, held, watch, resting, is_slow, http or http_json,
+                                 perp_rest=perp_rest)
     snap = snapshot
     snap["ts"] = now
     for mid, pay in (snap.get("resolved") or {}).items():
@@ -276,7 +278,8 @@ def run_tick(root, data, now=None, snapshot=None, http=None, build_site=True, re
     frames.append((now, {m["id"]: m for m in view["markets"]}))
     history = History(frames)
     halt = st.halt()
-    broker = Broker(cfg, now, tick_no, view["by_id"], view["trades"], None, perps=view["perps"])
+    broker = Broker(cfg, now, tick_no, view["by_id"], view["trades"], None, perps=view["perps"],
+                    perp_trades=view["perp_trades"])
     resolved = {k: v[0] for k, v in settled.items()}
     for a in accounts.values():
         broker.settle(a, resolved)
@@ -422,7 +425,7 @@ def run_tick(root, data, now=None, snapshot=None, http=None, build_site=True, re
     # ---- maker fills, then strategies ----------------------------------------------------------
     errors = []
     if view["ok"]:                                       # maker fills first, oldest resting order first, fund-wide
-        for a in sorted(accounts.values(), key=lambda x: min([o["ts"] for o in x["orders"]] or [now])):
+        for a in sorted(accounts.values(), key=lambda x: min([o["ts"] for o in x["orders"] + (x.get("perp_orders") or [])] or [now])):
             broker.process_resting(a)
             a["_eq"] = broker.equity(a)
     desk_ov = {pid: st.overrides(pid) for pid in live}
