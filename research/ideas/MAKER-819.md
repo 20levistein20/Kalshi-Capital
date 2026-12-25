@@ -27,3 +27,6 @@ First use of the pre-launch history (hourly closing bid/ask, no sizes; quotes ex
 
 ## Files
 research/notes/p8-hist-{volprem,blindfit,recal,fade,leadlag,dwcross}-2026-12-25.{py,md}
+
+## Forward scorer (Quant P8, 2026-12-25 bell C)
+The natgas rule is now a frozen script, `research/notes/p8-natgasd-forward-2026-12-25.{py,md,out.txt}`, cross-checked by a blind re-implementation (12 of 12 rows equal). Recorded so far: 4 events (12-21 to 12-24), 0 losing, net +$21.40 / +45.61 / +25.20 at h = 1 / 2 / 4 h; 4 independent bets, verdict needs 12, break-even loss rate about 1.7%, so uninformative. Displayed YES-bid size is 500 on nearly every rung (possible placeholder depth). Status stays rejected as a bot.
