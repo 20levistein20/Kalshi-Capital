@@ -1,0 +1,83 @@
+p3-natgas-wing-history-B-2026-12-25.prereg.txt   (Quant P3, implementation B = economics)
+Written BEFORE any outcome, result, print comparison or P&L was computed or looked at. Measurement only; no bot; no edge is claimed.
+What I had looked at before writing this: the engine code (panel.py, fees.py), LESSONS.md, the earlier notes, the list of KXNATGASD history events with
+their strike ranges, rung counts, results and prints (the event list printed those; I did NOT compare any print with any quote or compute any payoff), and
+per-lead QUOTE-ONLY coverage counts (how many events have a usable ladder fit at each lead, how many wing candidates). No P&L, no hit rate, no z-score.
+
+0. FACTS THAT FIX THE SAMPLE (quote/coverage facts, seen before writing)
+ - KXNATGASD history in the panel: 64 settled events (closes 2026-08-24 .. 2026-12-17, 5,680 rungs, all fee multiplier 1.0, tick 0.01, strike type 'greater').
+   Hourly candles exist only for closes from 2026-10-21 onward (60 candle day-files, 2026-10-21 .. 2026-12-19); the 33 events before that have results and
+   prints but NO quotes, so they cannot be priced and are excluded (stated, not hidden). 31 events have candles. Plus 4 recorded events (26DEC2117..2417).
+   So the largest possible n is 35 days, below the bar's 60. The sample-size half of the bar cannot be met by this data; I say so now.
+ - Close time is the market's own `close` field: 21:00Z for closes through 2026-10-29 (EDT), 22:00Z from 2026-11-02 (EST). Every lead is counted back from
+   the event's own close, not from a fixed 22:00Z.
+ - Candle rows are hourly closing quotes with ts = END of the hour (engine/panel.py:_hist_rec, history_frames docstring). Hours with no row exist.
+
+1. EVENT SET
+ E = every KXNATGASD event that (a) has a settlement print in panel.prints(data), (b) closes on or after 2026-10-21T00:00Z, (c) has frames. History events
+ come from panel.history_frames; the 4 recorded events (close 2026-12-21..24) from panel.frames. An (event, lead) cell is USABLE only if a ladder fit
+ exists (section 3). Unusable cells trade nothing and are counted. A day is a day in the sample at a lead only if at least one rung qualifies there.
+ Unit of inference = event-day. All rungs of an event are nested on one close and count as ONE bet (King's rule).
+
+2. LEADS AND HEADLINE
+ Leads reported: 24, 12, 6, 3 and 1 h before the event's close. Frame used: history = the candle row whose ts equals close - lead exactly (no carry-forward
+ of an older row; a missing row means that rung has no quote at that lead); recorded = the latest frame with ts <= close - lead and at most 25 minutes older.
+ HEADLINE LEAD (named now): 6 h. Reason: it has the most usable ladder fits of the five leads in the quote-only coverage count (25 of 31 history events
+ at 6 h; 24 at 3 h, 23 at 1 h, 23 at 24 h, 15 at 12 h), and at 6 h the wings are not yet pinned to the 1c tick floor as they are at 1 h. I looked at those
+ counts, so this is not blind to coverage; it is blind to every outcome.
+ Headline cell = lead 6 h x cut W1 (wing NO). Everything else is descriptive.
+
+3. LADDER FIT (reused from p3-ladder-calibration-A-2026-12-25.py, Nelder-Mead normal, three start widths)
+ Fit points: rungs of the event at that lead with yb and ya both present, ya - yb <= 0.10 and 0.03 < mid < 0.97, mid = (yb+ya)/2. Need at least 3 points and
+ fit rms <= 0.03, else the cell is unusable. Fit gives centre mu and sd s; P(YES at K) = 1 - Phi((K-mu)/s).
+ Full fit (all fit points) defines "distance from the ladder-fit centre" and who qualifies. Leave-one-out (LOO) refits without the scored rung (same
+ filter, at least 3 points, rms <= 0.03); a rung with no valid LOO fit is reported as such and left out of the LOO columns only.
+
+4. WING DEFINITION (buy NO)
+ W1 (primary): rung K qualifies when yb >= 0.01 (a bid exists, so the NO ask 1 - yb <= 0.99), yes-mid <= 0.10, and K >= mu + 1.5 s.
+ W2 (the one pre-named alternative cut): yes-mid <= 0.05 and K >= mu + 2.0 s, yb >= 0.01.
+ Rungs with yb missing or 0 are not purchasable (NO ask 1.00) and are counted, not traded.
+5. FAVOURITE SIDE (buy YES, symmetry check, same method)
+ F1: ya <= 0.99 (ask exists and is below 1.00), ya >= 0.90, K <= mu - 1.5 s. F2: ya >= 0.95, K <= mu - 2.0 s. Buy YES at the ask ya.
+
+6. FILLS AND FEES (taker, hold to settlement)
+ NO purchase price P = 1 - yb (the NO ask of the closing quote); YES purchase price P = ya. Fee per 100-lot = ceil_to_cent(0.07 x 1.0 x 100 x P x (1-P)),
+ identical to engine/fees.py kalshi_fee (the script asserts agreement with that function on every fill), per contract = fee/100, in cents x100.
+ Payout from the rung's own result in panel.outcomes (1.0 = YES). Net cents per contract: NO: 100 x ((1 - res) - P) - fee_c ; YES: 100 x (res - P) - fee_c.
+ No size is claimed (candle depth is 0); P&L is per contract on a 100-lot fee basis. Nothing is sized, nothing is assumed filled at depth.
+
+7. STATISTICS (per lead x cut x side)
+ - Per-event P&L = sum over that event's qualifying rungs of net cents (one contract per rung) = ONE bet. Mean over days, t = mean / (sd / sqrt(n)), n-1 df.
+ - Day-weighted per-contract edge = mean over days of (the day's mean net cents per qualifying rung). THIS is the bar statistic (rung-pooling overweights
+   days with many nested rungs). Rung-pooled mean per contract reported for reference only.
+ - Bootstrap 90% interval of the mean over days: 10,000 resamples of days with replacement, random.Random(20261225), 5th and 95th percentile (nearest rank).
+   Computed for the event-sum and for the day-weighted per-contract edge.
+ - Date-split halves: days sorted by close, first floor(n/2) vs the rest; mean and n of each.
+ - Tail: worst day and the sum of the three worst days (event-sum cents); number of losing days; loss days listed.
+ - LOO edge per qualifying rung: NO: 100 x (Phi((K-mu_loo)/s_loo) - P) - fee_c; YES: 100 x ((1 - Phi((K-mu_loo)/s_loo)) - P) - fee_c. Same day-level aggregation
+   and bootstrap. Reported next to the realised P&L on the SAME rungs.
+ - 1-tick floor: share of W1/W2 rungs with yb == 0.01 (NO ask 0.99, collect at most 1c, net at most 1c - fee) and the realised and LOO means with and without them.
+ - Break-even: a wing NO bought at price P loses 100 P on a hit; the script prints the hit rate that zeroes the mean at the observed mean price.
+ - Multiple comparisons: 5 leads x 4 cuts (W1, W2, F1, F2) = 20 cells, each shown realised and LOO. ONE is the pre-named headline. Any other cell is
+   descriptive and may not be cited as edge; a non-headline cell would need the Bonferroni level 0.05/20 = 0.0025.
+
+8. CROSS-CHECK
+ For every event in E and every rung: result must equal (print > K) for strike type 'greater' (YES iff print strictly above the strike); list every
+ disagreement, ties (print == K), rungs with no result, events with results but no print, events with a print and no results, and events whose print lies
+ outside the served strike range (the history lists only the rungs the venue still serves; this is a coverage fact reported after the join).
+
+9. DECISION RULE (fixed now)
+ The bar: n >= 60 days AND a post-fee edge above 1c that survives the leave-one-out test. At the headline cell the bar is MET only if ALL hold:
+ n_days >= 60; day-weighted realised net edge > 1.0 c/contract with bootstrap 90% lower end > 0; day-weighted LOO net edge > 1.0 c/contract with lower end > 0;
+ both halves positive. Otherwise the verdict is "bar not met", and n_days < 60 alone is sufficient for that. If the result contradicts the earlier
+ 'netted +0.9 to +9c' hint, the note says so. The note reports numbers as the script prints them.
+
+ERRATUM (appended after the first full run of the script; no rule above was changed, only two coverage counts that I mis-stated in section 0 and 2)
+ - History events: 64 in total, of which 32 close before 2026-10-21 (no candles) and 32 on or after it. Of those 32, 31 have candle rows and 1 has none.
+   So E has 36 events (32 history + 4 recorded), at most 35 of them can ever be priced, and 'the 33 events before' should read 32. The largest possible n is
+   still 35 < 60, so the sample-size half of the bar is unreachable exactly as stated in section 0.
+ - The per-lead usable-fit counts quoted in section 2 (25, 24, 23, 23, 15) are history-only; with the 4 recorded events the script's counts are 29 (6 h), 28, 27, 27, 16.
+ - Things the script prints that are NOT in this prereg (added after I had seen the outcome section of the first run; each is labelled POST HOC or descriptive and none
+   enters the decision rule): the loss ledger (every rung that lost), the break-even share of days with one rung hit (= clean-day gain / 100) with an exact one-sided
+   95% upper bound on the share of days with a loss, and the headline cell split by source. The bootstrap uses random.Random(20261225).choices (same seed, same
+   percentile rule) instead of randrange, for speed; this moved a bootstrap interval end by at most 0.35c (headline event-sum [-109.89, +23.33] became [-110.24, +23.51]); no mean, t or sign changed.

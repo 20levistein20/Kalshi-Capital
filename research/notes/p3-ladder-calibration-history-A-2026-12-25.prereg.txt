@@ -1,0 +1,90 @@
+PRE-REGISTRATION  p3-ladder-calibration-history-A-2026-12-25   (desk P3 quant, implementation A; measurement only, no bot, no edge claimed)
+Idea: LADDERFAIR-318.  Written 2026-12-25 ~22:45Z, repo HEAD 95afbb69, BEFORE any fit, z, PIT, rms or any other outcome statistic was
+computed on the history sample.  Fixed here; nothing below is changed after the script runs (if a rule proves unworkable, the script's
+output says so and the rule is NOT loosened; a different rule would be a new, labelled note).
+
+WHAT I LOOKED AT BEFORE WRITING THIS (disclosure)
+ - roles/_COMMON.md, FUND.md s1, LADDERFAIR-318, the earlier A and B scripts / prereg / notes, engine/panel.py, the header of engine/history.py.
+ - Coverage facts only: the list of KXNATGASD events with their close times and settlement PRINTS (I saw the print values in a listing, I did
+   not relate them to any quote), the history candle-queue state (data/meta/panel/history/state.json: 'todo'), the shape of the candle
+   frames, the recorded-frame event list, and the quote ladders of ONE event (KXNATGASD-26DEC1717) in its last three candle frames (by eye:
+   its 21:00Z ladder centred near 3.16, its print is 3.157).  No normal fit was run, no z or PIT computed, no rms.
+ - The four recorded days (12-21..12-24) were already analysed in the earlier A/B notes (z values published).  They are NOT fresh data.
+   The history events are fresh to me.
+
+QUESTION
+ Is the KXNATGASD ladder's own fitted normal (centre mu, sd) calibrated to the Pyth NATGAS settlement print at fixed leads before the
+ close: is z = (settle - mu)/sd mean 0 (centre) and rms 1 (width; rms < 1 = ladder too wide, rms > 1 = too narrow)?
+
+1. EVENT SET (fixed by rule; the run prints the exact list)
+ E = every event id of series KXNATGASD that (a) has a settlement print in panel.prints(data) AND (b) has at least one quote frame at run time
+ from either source: history candle frames (panel.history_frames) or recorded frames (panel.frames).  The independent unit is the DAY (one
+ event = one settle print; all rungs of an event are nested = one bet; the leads of one event share one settle and are never pooled).
+ Known at writing time (frame-only fact): the settled history lists 64 KXNATGASD events (2026-08-24 .. 2026-12-17) and the 4 recorded days
+ 12-21..12-24 have prints, but hourly candles are filed so far ONLY for the 31 history events closing 2026-10-21 .. 2026-12-17; the 33 events
+ closing 08-24 .. 10-20 are still in the engine's candle queue (state.json 'todo', 1516 rungs) and have NO quote frames today.  They are
+ listed in the output as 'print but no quotes', excluded, and NOT counted as usable days.  So today's maximum is 31 + 4 = 35 days, not 64 + 4.
+ If this script is re-run after the engine has filed more candles the same rules apply and the set grows; this registered run is the one
+ reported in the note.  Recorded event 26DEC2817 (no print yet) is excluded.
+ Close time of an event = the 'close' field of its market records (21:00Z while US daylight time ran, through 2026-10-29; 22:00Z from
+ 2026-11-02).  Leads are measured back from THAT close, not from a fixed 22:00Z.
+
+2. LEADS  L in {24, 12, 6, 3, 1} hours before the event's close.
+ History events: the hourly candle frame with ts = close - L h exactly (ts is the END of the hour, so its quote is the closing best bid/ask of
+ the hour ending then; no later information).  No frame at that ts, or none passes the rung filter = MISSING; NO fallback to another hour.
+ Recorded events: the latest ok frame with close - L h - 25 min <= ts <= close - L h (the earlier A rule); else MISSING.
+ Both are one frame per (event, lead).
+
+3. RUNG FILTER (per frame; event = the day's event; rows whose strike type is 'greater' with a non-null floor)
+ Keep a rung only if yb and ya are both not None (two-sided), 0 <= yb < ya <= 1 (locked yb == ya and crossed yb > ya are DROPPED and
+ counted), spread = ya - yb <= 0.10 (plus 1e-9), and mid = (yb+ya)/2 satisfies 0.03 < mid < 0.97.  Mid is P(settle > floor), in dollars.
+ Stale quotes: a one-quote-an-hour candle gives no way to date a quote; no stale-quote screen exists beyond the above and the fit-rms cap
+ (stated as a defect, not worked around).  Non-monotone mids are NOT dropped; their count is reported.
+ Cell needs >= 5 kept rungs AND at least one kept mid < 0.5 and one >= 0.5 (the centre is interpolated, not extrapolated), else MISSING.
+ (This is stricter than the earlier A script's >= 3 rungs, deliberately: 3-4 points fit two parameters almost automatically.)
+
+4. FIT  (code copied from the earlier A script: Nelder-Mead, the same three starts, the same initial-centre rule)
+ Least squares of P(settle > K) = 1 - Phi((K - mu)/sd) to the kept (floor, mid) pairs; sd = |fitted sd|.  Fit rms = sqrt(mean squared
+ residual) must be <= 0.03, else MISSING (no loosening).  Direction conventions identical to the earlier A script: yes = settle > floor.
+
+5. SETTLE AND CROSS-CHECK
+ settle S = the event's print panel.prints(data)[event]['v'] (never a rung result).  Cross-check with the rung results of panel.outcomes
+ (res 1 iff S > floor): for every event list rungs whose result disagrees with the print (res 1 with floor >= S, res 0 with floor < S) and
+ the bracket (highest floor with result 1, lowest floor with result 0); every disagreement is reported; the print is used regardless, and the
+ DISAGREEING EVENT IS EXCLUDED from pooled statistics (reported as such).  A missing print excludes the event (listed).
+
+6. STATISTICS per (event, lead): z = (S - mu)/sd; PIT = Phi(z); error in cents of the underlying = 100 (S - mu).
+ Pooled per lead over usable events (one z per day): n; mean z with standard error s/sqrt(n) (s = sample sd) and a 90% Student-t interval;
+ mean error in cents with the same SE and interval; rms z = sqrt(mean z^2) with the exact chi-square 90% interval
+ [sqrt(Sum z^2 / chi2_{n,0.95}), sqrt(Sum z^2 / chi2_{n,0.05})] (mean known 0, n degrees of freedom, as in the earlier A); p_low = P(chi2_n <=
+ Sum z^2), p_high = P(chi2_n >= Sum z^2) against rms 1, and the two-sided p = min(1, 2 min(p_low, p_high)); two-sided Student-t p for mean z = 0.
+ Descriptive only (not tests): median |z| (0.674 under H0), max |z|, PIT counts in five equal bins, lag-1 autocorrelation of z in event order.
+ No z is trimmed or winsorised.
+ STABILITY SPLIT: order the whole event set E (not the usable cells) by close time; first half = the first ceil(|E_quoted|/2) events, second half the
+ rest, where E_quoted = events with at least one quote frame (the split date is printed).  The same pooled statistics per lead per half.
+ SOURCE SPLIT (descriptive): the same per lead for history-only (fresh) and recorded-only (already known) days.  PRIMARY = all usable days.
+
+7. MULTIPLE COMPARISONS: five leads x two tests (mean z, rms z) = 10 primary tests; no correction is applied to the printed p, but the claim rule
+ uses the Bonferroni level 0.05/10 = 0.005.  The halves add 5 x 2 x 2 = 20 descriptive intervals, the source split 5 x 2 x 2 = 20, the
+ exploratory variant 10 more.  Reading rules, fixed now:
+  - "ladder too wide / too narrow at lead L" is claimed only if n >= 20 usable days at L, the 90% chi-square interval excludes 1 on that side,
+    the two-sided p < 0.005, AND rms z lies on the same side of 1 in both halves.  Otherwise: "not established".
+  - "about right" is claimed only if the whole 90% interval lies inside [0.8, 1.25]; otherwise "not distinguishable from 1 / from the band".
+  - "centre biased" only if the two-sided p for mean z < 0.005 and the sign is the same in both halves.
+ LADDERFAIR-318 rules, evaluated literally and printed: PROMOTE needs n >= 60 days at 3h AND 1h, rms z outside [0.8, 1.25] at 3h AND 1h (point
+ estimates), and a post-fee wing edge > 1c (NOT computable here: candle quotes have size 0 and no fills; reported as 'not tested', so promote cannot
+ be met by this note).  KILL (the idea's text, at 30 independent days): rms z at 3h inside [0.9, 1.1] or its 90% interval contains 1; printed as a fact,
+ the decision is the PM's.
+ Power: exact chi-square minimum days for rms 0.8 and 1.25 (one-sided 5%, 80% power) and the power at the achieved n, as in the earlier A script.
+
+8. THE ONE EXPLORATORY VARIANT (named now, run regardless, reported separately, never replaces the primary): TIGHT BOOKS = the primary with the
+ spread cap 0.04 instead of 0.10 (everything else identical, including >= 5 rungs and the straddle rule).  No other variant is run or reported
+ as a result.
+
+9. DATA-DEFECT FACTS printed (no outcomes): the three history-frame differences (closing quote of an hour only, sizes 0, no perps); candle ts
+ convention check (every event's last candle ts == its close); events without quote frames; cells failing by reason; rungs dropped by reason
+ (one-sided, locked/crossed, spread, mid band); non-monotone pairs in used cells; kept-rung counts per lead; weekday of events (Monday events'
+ 24h cells fall on the Sunday before the weekly open); recorded vs history cell counts; the candle queue (todo) size.
+
+10. FILES: script research/notes/p3-ladder-calibration-history-A-2026-12-25.py (stdlib, deterministic, run with python3 -I from the repo root, read-only,
+ no network), .out.txt, .md (<= 400 words), this prereg.  Nothing under data/, engine/, fund/, config/, scripts/, tests/ is touched; nothing committed.
