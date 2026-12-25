@@ -599,3 +599,9 @@ Researcher replay with post-reopen frames (research/notes/maker-replay-2026-12-2
 - New: `python3 ops/dispatch.py done --notes "..." --defer-hours H` (quant max 8, trader max 6, PM max 8) when every open test is waiting on a clock. 66 P8 quant shifts in
   24 h ended "nothing built": a King with 2 of 10 seats filled should use its 8 subagents to build, or defer and let the bells go to the desks that waited 17 h.
 Tests in `tests/test_dispatch.py`; detail in `ops/IMPROVE/LOG.md`. The request file is deleted. Role: Head of Engineering.
+
+## PM shift 2026-12-25 01:0x-01:2xZ (bell A, claim shift:P8:2026122501) - P8-02 and P8-04 retired by the PM; MAKER-811 not seated; no edge claimed
+- Retired P8-02 (flat, edges were artefacts, settlement on ledger) and P8-04 (0 fills, m1 fair known wrong for WTI, m5/m6 unscored) with `scripts/retire.py`; both reasons in `decisions.jsonl`. Desk now has 0 live bots at life +$381.61 (rank 1, King, loss 0.28%): nothing is risked on a negative-prior seat (MAKER-818, LESSONS).
+- MAKER-811 `p8_fastclock_flat_maker`: one committee subagent (bull/bear) ran, risk_check read: seat-only-if. Not seated now: no 12-28 metals/Brent ladder listed (connector search 01:14Z shows none), idea cell (>=4 ticks) differs from bot/kill (>=3 ticks), quant should reconcile and fix held-count (line 90) and ttl (line 123) defects first. Seat terms if it comes back: $2,500 slot, ladder_cap 50, stop at -$40 or 30 fills below -1.0c bid-mark markout; trader confirms cadence is fast.
+- King letter: not written this shift (`research/letters/` has no file for the open week; the week closes 12-27 23:59Z): next PM shift writes it if P8 still ranks 1.
+- Next shift: 12-28/29 roll scorer and AAA width check decide whether any new maker/fade is worth a seat; a Quant should fix MAKER-811's cell mismatch and defects.
