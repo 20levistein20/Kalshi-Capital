@@ -1,0 +1,60 @@
+snapshot snapA_0521Z books
+fetched_at range: 2026-12-25T05:21:12.255781313Z .. 2026-12-25T05:21:40.299384551Z
+books validated against get_market best bid/ask for all 9 contracts
+
+== 1. Quotes (YES side, dollars) ==
+contract                                bid    ask  wid c     bsz     asz   last        OI    volume
+KXUSAIRANAGREEMENT-27-28              0.170  0.190    2.0    28.0  4140.7  0.190   55355.8  181853.0
+KXIRANWTICOMBO-28JAN-NODEAL-LT60      0.010  0.075    6.5    50.0     5.0  0.021     106.6     199.8
+KXIRANWTICOMBO-28JAN-NODEAL-60-74     0.100  0.150    5.0    90.0     5.0  0.100     116.6     233.2
+KXIRANWTICOMBO-28JAN-NODEAL-75-89     0.350  0.420    7.0   100.0     5.0  0.350     733.5    1212.7
+KXIRANWTICOMBO-28JAN-NODEAL-GE90      0.260  0.300    4.0   100.0     5.0  0.340    1256.4    1293.9
+KXIRANWTICOMBO-28JAN-DEAL-LT60        0.051  0.090    3.9    10.0     4.8  0.050    1190.4    1211.3
+KXIRANWTICOMBO-28JAN-DEAL-60-74       0.060  0.095    3.5    20.0   180.0  0.057     126.6     339.8
+KXIRANWTICOMBO-28JAN-DEAL-75-89       0.010  0.082    7.2    50.0     5.0  0.044     106.6     106.6
+KXIRANWTICOMBO-28JAN-DEAL-GE90        0.010  0.079    6.9    50.0     5.0  0.059     106.6     106.6
+
+Partition of 8 legs: sum asks 1.2910  sum bids 0.8510  sum mids 1.0710  (exact identity: 1.0000)
+  mean leg width 5.50c ; min asz at touch 5 lots
+
+== 2. Obvious baskets ==
+buy all 8 YES at asks: cost 1.2910 + fee 0.0676 (unrounded, 1 lot) = 1.3586 for a sure $1.00 -> margin -0.3586
+buy all 8 NO at (1-bid): cost 7.1490 + fee 0.0451 = 7.1941 for a sure $7.00 -> margin -0.1941
+4 DEAL YES + marginal NO        : cost 1.1760 (before fees) pays 1.00 sure -> gross margin -0.1760
+4 NODEAL YES + marginal YES     : cost 1.1350 (before fees) pays 1.00 sure -> gross margin -0.1350
+4 DEAL NO + marginal YES        : cost 4.0590 (before fees) pays 4.00 sure -> gross margin -0.0590
+4 NODEAL NO + marginal NO       : cost 4.1100 (before fees) pays 4.00 sure -> gross margin -0.1100
+
+== 3. LP: cheapest basket guaranteeing payoff >= $1.00 in every state (any mix of YES/NO on the 9 contracts) ==
+fees off: min cost 1.0147  margin vs $1.00: -0.0147   basket: {'DEAL-LT60 NO': np.float64(0.25), 'DEAL-60-74 NO': np.float64(0.25), 'DEAL-75-89 NO': np.float64(0.25), 'DEAL-GE90 NO': np.float64(0.25), 'MARG YES': np.float64(0.25)}
+fees on : min cost 1.0196  margin vs $1.00: -0.0196   basket: {'DEAL-LT60 NO': np.float64(0.25), 'DEAL-60-74 NO': np.float64(0.25), 'DEAL-75-89 NO': np.float64(0.25), 'DEAL-GE90 NO': np.float64(0.25), 'MARG YES': np.float64(0.25)}
+for scale: at MIDs the partition sums to 1.0710 and the marginal mid is 0.1800
+
+== 4. Leg vs marginal containment (a violation = leg bid above the marginal's ask-implied bound) ==
+NODEALLT60   leg bid 0.010 / ask 0.075   event P in [0.810,0.830]  ok
+NODEAL60-74  leg bid 0.100 / ask 0.150   event P in [0.810,0.830]  ok
+NODEAL75-89  leg bid 0.350 / ask 0.420   event P in [0.810,0.830]  ok
+NODEALGE90   leg bid 0.260 / ask 0.300   event P in [0.810,0.830]  ok
+DEAL  LT60   leg bid 0.051 / ask 0.090   event P in [0.170,0.190]  ok
+DEAL  60-74  leg bid 0.060 / ask 0.095   event P in [0.170,0.190]  ok
+DEAL  75-89  leg bid 0.010 / ask 0.082   event P in [0.170,0.190]  ok
+DEAL  GE90   leg bid 0.010 / ask 0.079   event P in [0.170,0.190]  ok
+sum of DEAL legs: bids 0.131 asks 0.346 vs marginal 0.17/0.19  (identity: equal)
+sum of NODEAL legs: bids 0.720 asks 0.945 vs 1-marginal 0.81/0.83  (identity: equal)
+
+== 5. Implied joint at mids, normalised by the mid-sum (descriptive only) ==
+P(deal) from legs 0.223  vs marginal mid 0.180
+WTI LT60  : P(.|no deal) 0.051   P(.|deal) 0.296   P(.) 0.106
+WTI 60-74 : P(.|no deal) 0.150   P(.|deal) 0.325   P(.) 0.189
+WTI 75-89 : P(.|no deal) 0.462   P(.|deal) 0.193   P(.) 0.402
+WTI GE90  : P(.|no deal) 0.336   P(.|deal) 0.187   P(.) 0.303
+
+== 6. Complete-set quote arithmetic ==
+to rest bids on all 8 legs summing to <= $1 - fee you can sit anywhere: current best bids already sum to 0.851; a post-only complete set priced at 0.851 would lock +0.149/set IF every leg filled (they will not fill together: legs are exclusive, only the realised leg's seller is paid).
+fee rounding at 5 lots on the touch (taker), per leg, dollars: {'NODEAL-LT60': 0.03, 'NODEAL-60-74': 0.05, 'NODEAL-75-89': 0.09, 'NODEAL-GE90': 0.08, 'DEAL-LT60': 0.03, 'DEAL-60-74': 0.04, 'DEAL-75-89': 0.03, 'DEAL-GE90': 0.03}
+
+== 7. Capacity and fee-wall arithmetic ==
+open interest, 8 legs: 3743 lots (~$3743 notional at $1); lifetime volume 4704 lots; 24h volume: 7 of 8 legs 0.00, DEAL-LT60 5.24 lots (volume_24h_fp)
+marginal: OI 55356, lifetime volume 181853
+cheapest guaranteed-$1 basket incl. fee: 1.0196  ->  shortfall 1.96c per $1 locked; binding legs have 10 (DEAL-LT60 bid), 20 (DEAL-60-74 bid) and 28 (marginal bid) lots on the sell side
+leg width as a fraction of mid: min 0.14 median 0.50 max 1.57

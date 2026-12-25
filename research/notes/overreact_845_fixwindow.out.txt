@@ -1,0 +1,105 @@
+=== 0. alignment check: candle ts is END of hour (gold, vs 2-min tape) ===
+  tape interval = [ts-1h, ts+0h]: n=106 corr with candle return +0.981
+  tape interval = [ts+0h, ts+1h]: n=107 corr with candle return -0.078
+  tape interval = [ts+1h, ts+2h]: n=108 corr with candle return -0.212
+  tape rows per perp: {'ALUMINUMPERP': 3443, 'BRENTFUTURE': 3536, 'COPPERPERP': 3536, 'DIESELFUTURE': 3443, 'GOLDPERP': 3536, 'HHGASFUTURE': 3536, 'PALLADIUMPERP': 3443, 'PLATINUMPERP': 3443, 'RBOBFUTURE': 3443, 'SILVERPERP': 3536, 'WTIFUTURE': 3536}
+
+=== 1. PRIMARY A: LBMA PM fix 15:00Z, metals (4 perps), pre [14,15) -> post [15,16) ===
+A weekdays 15Z: n_obs=76 days=19 slope_post_on_pre=+0.000 95% day-bootstrap CI [-0.324, +0.308] se=0.159 MDE80%~0.44
+A weekend placebo 15Z: n_obs=16 days=8 slope_post_on_pre=-0.372 95% day-bootstrap CI [-0.459, -0.174] se=0.072 MDE80%~0.20
+  KXGOLDPERP: n_obs=19 days=19 slope_post_on_pre=-0.171 95% day-bootstrap CI [-0.621, +0.227] se=0.213 MDE80%~0.60
+  KXSILVERPERP: n_obs=19 days=19 slope_post_on_pre=+0.041 95% day-bootstrap CI [-0.374, +0.406] se=0.197 MDE80%~0.55
+  KXPLATINUMPERP: n_obs=19 days=19 slope_post_on_pre=+0.292 95% day-bootstrap CI [-0.113, +0.718] se=0.205 MDE80%~0.57
+  KXPALLADIUMPERP: n_obs=19 days=19 slope_post_on_pre=-0.112 95% day-bootstrap CI [-0.451, +0.364] se=0.210 MDE80%~0.59
+  fade A 15Z |pre|>=1.0sd: n=34 days=16 mean |pre|=83.8 bps gross=-0.9 net=-24.9 bps  90% day-boot [-44.2,-5.4]  hit(net>0)=0.26
+  fade A 15Z |pre|>=1.5sd: n=17 days=9 mean |pre|=99.7 bps gross=+7.4 net=-16.6 bps  90% day-boot [-32.9,+6.7]  hit(net>0)=0.29
+  fade A 15Z all |pre|>=0.0sd: n=76 days=19 mean |pre|=52.0 bps gross=+0.2 net=-23.8 bps  90% day-boot [-41.6,-8.2]  hit(net>0)=0.32
+  break-even slope: need |b| x mean|pre| > 24 bps -> |b| > 0.29 at mean |pre| 83.8 bps; lower CI end -0.324, upper +0.308
+
+=== 2. PLACEBO: slope post-on-pre at every decision hour, metals weekdays ===
+  H=00Z slope=-0.078 n=74
+  H=01Z slope=-0.443 n=74
+  H=02Z slope=-0.054 n=74
+  H=03Z slope=+0.180 n=76
+  H=04Z slope=+0.405 n=76
+  H=05Z slope=-0.148 n=76
+  H=06Z slope=-0.131 n=76
+  H=07Z slope=-0.187 n=76
+  H=08Z slope=+0.140 n=64
+  H=09Z slope=-0.039 n=60
+  H=10Z slope=+0.081 n=60
+  H=11Z slope=+0.027 n=76
+  H=12Z slope=-0.047 n=76
+  H=13Z slope=+0.129 n=76
+  H=14Z slope=-0.010 n=76
+  H=15Z slope=+0.000 n=76
+  H=16Z slope=-0.083 n=76
+  H=17Z slope=+0.106 n=76
+  H=18Z slope=-0.188 n=76
+  H=19Z slope=+0.349 n=76
+  H=20Z slope=+0.709 n=76
+  H=21Z slope=-0.107 n=76
+  H=22Z slope=-0.096 n=70
+  H=23Z slope=-0.106 n=70
+  slope at 15Z = +0.000; rank by value (1 = most negative) = 15 of 24; mean of 24 hours +0.017, sd 0.231
+  P(a random hour has slope <= 15Z's) = 0.62
+
+=== 3. PRIMARY B: 22:00Z close, all 11 perps, pre [21,22) -> post [22,23) ===
+B all perps weekdays 22Z: n_obs=126 days=19 slope_post_on_pre=-0.065 95% day-bootstrap CI [-0.230, +0.037] se=0.067 MDE80%~0.19
+B metals only weekdays: n_obs=70 days=19 slope_post_on_pre=-0.096 95% day-bootstrap CI [-0.328, +0.045] se=0.095 MDE80%~0.27
+B energy+base weekdays: n_obs=56 days=15 slope_post_on_pre=-0.037 95% day-bootstrap CI [-0.302, +0.085] se=0.097 MDE80%~0.27
+  fade B 22Z all |pre|>=1.0sd: n=7 days=5 mean |pre|=74.4 bps gross=-3.7 net=-27.7 bps  90% day-boot [-41.6,-18.8]  hit(net>0)=0.14
+  fade B 22Z metals thr=1.0: n=3
+  perp-days with a non-flat 22:00-23:00Z candle (halt hour): Counter({'KXGOLDPERP': 19, 'KXSILVERPERP': 19, 'KXPLATINUMPERP': 16, 'KXPALLADIUMPERP': 16, 'KXCOPPERPERP': 15, 'KXALUMINUMPERP': 15, 'KXHHGASFUTURE': 14, 'KXRBOBFUTURE': 6, 'KXDIESELFUTURE': 6})
+
+=== 4. SECONDARY (descriptive; 2-minute tape; 12-21, 12-22, 12-23 only where rows exist) ===
+  KXGOLDPERP       LBMA PM 15:00Z           2026-12-21: pre10m   -19.4 bps  post30m   -22.2 bps  continue
+  KXGOLDPERP       LBMA PM 15:00Z           2026-12-22: pre10m    -9.6 bps  post30m    -1.2 bps  continue
+  KXGOLDPERP       LBMA PM 15:00Z           2026-12-23: pre10m   -20.4 bps  post30m   -10.2 bps  continue
+  KXGOLDPERP       LBMA PM 15:00Z           2026-12-24: pre10m   +13.5 bps  post30m    +3.4 bps  continue
+  KXSILVERPERP     LBMA PM 15:00Z           2026-12-21: pre10m   -17.3 bps  post30m   -34.6 bps  continue
+  KXSILVERPERP     LBMA PM 15:00Z           2026-12-22: pre10m   -12.9 bps  post30m   +35.4 bps  REVERT
+  KXSILVERPERP     LBMA PM 15:00Z           2026-12-23: pre10m   -23.7 bps  post30m   -19.4 bps  continue
+  KXSILVERPERP     LBMA PM 15:00Z           2026-12-24: pre10m   +25.7 bps  post30m    +9.0 bps  continue
+  KXPLATINUMPERP   LBMA PM 15:00Z           2026-12-21: pre10m    -7.5 bps  post30m   -33.3 bps  continue
+  KXPLATINUMPERP   LBMA PM 15:00Z           2026-12-22: pre10m    +6.8 bps  post30m   +49.9 bps  continue
+  KXPLATINUMPERP   LBMA PM 15:00Z           2026-12-23: tape rows missing
+  KXPLATINUMPERP   LBMA PM 15:00Z           2026-12-24: pre10m   +41.4 bps  post30m    -5.4 bps  REVERT
+  KXPALLADIUMPERP  LBMA PM 15:00Z           2026-12-21: pre10m   -20.1 bps  post30m   -20.7 bps  continue
+  KXPALLADIUMPERP  LBMA PM 15:00Z           2026-12-22: pre10m    +8.2 bps  post30m   +16.4 bps  continue
+  KXPALLADIUMPERP  LBMA PM 15:00Z           2026-12-23: tape rows missing
+  KXPALLADIUMPERP  LBMA PM 15:00Z           2026-12-24: pre10m   +18.6 bps  post30m    -4.3 bps  REVERT
+  KXCOPPERPERP     COMEX copper 13:00 ET    2026-12-21: pre10m    -1.2 bps  post30m   +15.5 bps  REVERT
+  KXCOPPERPERP     COMEX copper 13:00 ET    2026-12-22: pre10m    +6.9 bps  post30m   +27.3 bps  continue
+  KXCOPPERPERP     COMEX copper 13:00 ET    2026-12-23: tape rows missing
+  KXSILVERPERP     COMEX silver 13:25 ET    2026-12-21: pre10m   +16.4 bps  post30m    +6.1 bps  continue
+  KXSILVERPERP     COMEX silver 13:25 ET    2026-12-22: pre10m   +13.1 bps  post30m    +7.9 bps  continue
+  KXSILVERPERP     COMEX silver 13:25 ET    2026-12-23: tape rows missing
+  KXGOLDPERP       COMEX gold 13:30 ET      2026-12-21: pre10m   +12.0 bps  post30m    +1.9 bps  continue
+  KXGOLDPERP       COMEX gold 13:30 ET      2026-12-22: pre10m    +5.7 bps  post30m    -5.0 bps  REVERT
+  KXGOLDPERP       COMEX gold 13:30 ET      2026-12-23: tape rows missing
+  KXWTIFUTURE      NYMEX energy 14:30 ET    2026-12-21: pre10m   +39.2 bps  post30m   -26.4 bps  REVERT
+  KXWTIFUTURE      NYMEX energy 14:30 ET    2026-12-22: pre10m   +25.5 bps  post30m    -2.4 bps  REVERT
+  KXWTIFUTURE      NYMEX energy 14:30 ET    2026-12-23: tape rows missing
+  KXBRENTFUTURE    NYMEX energy 14:30 ET    2026-12-21: pre10m   +33.1 bps  post30m    -4.5 bps  REVERT
+  KXBRENTFUTURE    NYMEX energy 14:30 ET    2026-12-22: pre10m   +24.5 bps  post30m    -8.7 bps  REVERT
+  KXBRENTFUTURE    NYMEX energy 14:30 ET    2026-12-23: tape rows missing
+  KXRBOBFUTURE     NYMEX energy 14:30 ET    2026-12-21: pre10m   +32.2 bps  post30m   +21.6 bps  continue
+  KXRBOBFUTURE     NYMEX energy 14:30 ET    2026-12-22: pre10m   +11.8 bps  post30m    -6.6 bps  REVERT
+  KXRBOBFUTURE     NYMEX energy 14:30 ET    2026-12-23: tape rows missing
+  KXDIESELFUTURE   NYMEX energy 14:30 ET    2026-12-21: pre10m   +50.9 bps  post30m   +47.6 bps  continue
+  KXDIESELFUTURE   NYMEX energy 14:30 ET    2026-12-22: pre10m    +5.4 bps  post30m    -9.9 bps  REVERT
+  KXDIESELFUTURE   NYMEX energy 14:30 ET    2026-12-23: tape rows missing
+  KXHHGASFUTURE    NYMEX energy 14:30 ET    2026-12-21: pre10m    -7.7 bps  post30m   -63.7 bps  continue
+  KXHHGASFUTURE    NYMEX energy 14:30 ET    2026-12-22: pre10m    -6.1 bps  post30m   -15.3 bps  continue
+  KXHHGASFUTURE    NYMEX energy 14:30 ET    2026-12-23: tape rows missing
+  pooled by event type (n = perp-days; not independent within a day):
+   LBMA PM 15:00Z           n=14 revert in 3/14  slope=+0.44  mean |pre|=17.5 bps  mean fade gross=-12.5 bps vs wall 24
+   COMEX copper 13:00 ET    n= 2 revert in 1/2  slope=+3.48  mean |pre|=4.0 bps  mean fade gross=-5.9 bps vs wall 24
+   COMEX silver 13:25 ET    n= 2 revert in 0/2  slope=+0.46  mean |pre|=14.8 bps  mean fade gross=-7.0 bps vs wall 24
+   COMEX gold 13:30 ET      n= 2 revert in 1/2  slope=-0.03  mean |pre|=8.9 bps  mean fade gross=+1.5 bps vs wall 24
+   NYMEX energy 14:30 ET    n=10 revert in 6/10  slope=+0.27  mean |pre|=23.7 bps  mean fade gross=-9.0 bps vs wall 24
+
+=== 5. month-end / year-end: what the ledger can say ===
+  KXGOLDPERP: candles 2026-11-25 .. 2026-12-25, month-ends inside: 11-30 only (12-31 is in the future)
+  KXWTIFUTURE: candles 2026-11-25 .. 2026-12-24, month-ends inside: 11-30 only (12-31 is in the future)
