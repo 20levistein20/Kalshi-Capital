@@ -252,7 +252,7 @@ def fetch_perp_prints(cfg, perps, perp_rest, carry, now, http, pstats):
 def live_snapshot(cfg, now, data, carry, held=(), watch=(), resting=(), is_slow=True, http=http_json, clock=time.time,
                   perp_rest=()):
     u = cfg["universe"]
-    BUCKET.rate = BUCKET.cap = float(u.get("rate_per_s", 8))
+    BUCKET.configure(float(u.get("rate_per_s", 8)), u.get("adaptive_rate"))   # no adaptive_rate = the old fixed bucket
     n0, r0 = BUCKET.n, BUCKET.n429
     t0 = clock()
     cache = data / "cache"
@@ -387,6 +387,7 @@ def live_snapshot(cfg, now, data, carry, held=(), watch=(), resting=(), is_slow=
     # accepted/s per phase says whether Kalshi's ceiling (~4/s on the 2026-12-25 ticks) or our own pool is the limit
     stats["phase_429"] = [b - a for a, b in ((r0, r_cache), (r_cache, r_scan), (r_scan, r_depth),
                                              (r_depth, r_trades), (r_trades, r_end))]
+    stats["bucket_rate"] = round(BUCKET.rate, 2)        # the pacing the scan ended at (adaptive_rate learns it; else rate_per_s)
     # additive stats only (health.json readers ignore keys they do not know)
     if is_slow and plan_info is not None:
         got = set(fetched) if k.get("ok") else set()

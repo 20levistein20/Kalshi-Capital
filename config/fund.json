@@ -48,6 +48,8 @@
     "base": "https://api.elections.kalshi.com/trade-api/v2",
     "base_alt": "https://external-api.kalshi.com/trade-api/v2",
     "rate_per_s": 12,
+    "adaptive_rate": {"floor": 3.0, "decrease": 0.8, "increase": 0.05, "cooldown_s": 1.0, "burst": 2},
+    "_adaptive_rate_doc": "AIMD pacing for the shared token bucket (engine/http.py Bucket.configure), added 2026-12-25 bell F. rate_per_s (12) becomes the ceiling; the live rate starts there, a 429 multiplies it by `decrease` (at most once per cooldown_s), every accepted GET adds `increase` (per GET: +0.05 = +1/s after 20 GETs), never below `floor`; the learned rate survives from tick to tick; burst 2 tokens. Why: the 2026-12-25 slow ticks offered 6-8 attempts/s, Kalshi accepted a flat ~4/s (data/ticks.jsonl `p429`), about half the attempts were 429s, and 3-7 reads a tick failed all four attempts. Judge it on the next slow ticks: `br` (rate it ended at), p429/pr (should fall toward 0), `ek` and `rs` errors (should fall), accepted/s = (pr - p429) / (ph/1000) (must stay about 4: if it falls under ~3, or ms rises, remove this key to return to the fixed bucket). It does not cut the number of requests, so it does not by itself fix deadline_skipped.",
     "full_scan_every_s": 900,
     "discovery_every_s": 86400,
     "windows_h": [

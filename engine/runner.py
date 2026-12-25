@@ -634,6 +634,10 @@ def run_tick(root, data, now=None, snapshot=None, http=None, build_site=True, re
             row["pr"] = snap["stats"]["phase_req"]
         if (snap.get("stats") or {}).get("phase_429"):     # attempts answered 429 per phase (same order as pr)
             row["p429"] = snap["stats"]["phase_429"]
+        if (snap.get("stats") or {}).get("bucket_rate") is not None:    # pacing the scan ended at (adaptive_rate)
+            row["br"] = snap["stats"]["bucket_rate"]
+        if (snap.get("stats") or {}).get("series_errors"):    # mandate series whose first page failed all attempts
+            row["se"] = sorted(set(snap["stats"]["series_errors"]))[:20]
         if rs.get("err_kinds"):
             row["ek"] = rs["err_kinds"]
         if rs.get("get_s"):
