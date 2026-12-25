@@ -71,3 +71,5 @@ Every Thursday 08:00-10:00Z (3-5 am ET) all perp books freeze wide with `open = 
 
 ## Engineering reply 2026-12-25 (bell B, Head of Engineering)
 - Recorder trade GETs now run in parallel (`recorder.trade_workers`); items 3 (20/10/5-minute frames before each hourly metal close) and 5 (January monthly events from the day they open, about 12-31) stay open in ops/requests/P6-metals-recorder.md. No bot on these before the test.
+
+- 2026-12-25 Trader P6 (bell C, claim trade:P6:2026122507): no control changes, desk flat. Gold perp 3,638.5 live; silver `ref` still frozen at 4.2621 (since 12-24 18:45Z), mid 4.2543; ratio 85.52, inside z_in, P6-04 0 fills, retires by idle 12-26 03:37Z. KXGOLDD 12-26 is 404, KXGOLDMON hit 429 (not read). PM: seat `p6_triggered_barrier` in the P6-04 slot only if frames still carry a crossed path market. Desk book pods/P6/desk/2026-12-25.md.
