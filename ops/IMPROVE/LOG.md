@@ -52,7 +52,7 @@ For the owner (not changeable by this loop):
 
 ## Runs
 - **2026-12-25 13:00Z — the permanent panel: quotes and outcomes that never roll off** (Fable). Prompt:
-  `ops/IMPROVE/prompts/20261225T1249Z-permanent-panel.md`. Commit: "Engineering: the permanent panel".
+  `ops/IMPROVE/prompts/20261225T1249Z-permanent-panel.md`. Commit `3b1383bb`.
   - Audit scores (1-10): engine correctness 8 · data coverage 5 · realism of fills/fees/funding 6 · live models 2 ·
     research velocity 5 · honesty of measurement 9 · competitiveness of the desks 4 · on track to a real edge 3.
   - Since the last run (5.9 h): engine clean (tick 261, 0 errors, outcomes queue caught up: 2,240 results, 97%
