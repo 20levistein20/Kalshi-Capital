@@ -708,3 +708,8 @@ Tests in `tests/test_dispatch.py`; detail in `ops/IMPROVE/LOG.md`. The request f
 - One blind subagent (1 of 8, spec only, scipy fit): all 12 event-horizon rows equal mine to the cent. It flagged displayed YES-bid size = 500 on almost every rung, so the 100-lot cap may be placeholder depth: P8-05-style fills on those wings must be checked before any seat.
 - Why not more subagents: every other open item is clock-gated (12-26 AAA/diesel prints after ~14:30Z, 12-28 roll scorer and print-basis scorer, P8-05's first quotes after 23:30Z) and a new null study would be padding.
 - Next shift: rerun the scorer as natgas dailies settle (12-28 frames already recording); look at P8-05's first quotes and fills; then the 12-28 closes. Desk 1 live bot (P8-05 Rookie), life +$381.61, rank 1.
+
+## Trader shift 2026-12-25 23:18Z (bell D, claim trade:P8:2026122523)
+- Book flat and unchanged (life +$381.61, rank 1). P8-05 has 0 orders, 0 fills, 0 rejects, 0 errors; gold and silver perps read "flat" (armed), energy and copper shut; its guard keeps it off until 23:30Z. No controls changed.
+- New fact for the PM: gold `KXGOLDD-26DEC2817-T3639` is 0.48/0.52 (4 ticks, ~550 lots a side, 22:51Z frame) against 2 ticks at 12:09Z, so P8-05 can now quote near-money gold against an open perp, not wings only. Worst case unchanged (~$99, ladder_cap 50). Pre-registered the fill read (events not fills; gold-pause request if the perp moves > half a rung within 30 min on 2 of the first 3 fills). Connector `get_event_odds` was rate-limited (429) on 3 reads; used the ledger frame.
+- Replay of P8-05 on 6 recorded days: 0 fills (cannot rest post-only orders), so no evidence either way.
