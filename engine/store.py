@@ -16,7 +16,9 @@ DATA layout
   fills/<YYYY-MM-DD>.jsonl          every fill and settlement
   snaps/<YYYY-MM-DD>/<HHMM>.json.gz normalised market snapshot (history for ctx.hist)
   episodes/<YYYY-MM-DD>/...         recorder output in the episode format (docs/EPISODES.md)
-  meta/settled.json                 recently settled markets {id: [payout, ts]}
+  meta/settled.json                 results of the last 30 days, every market the engine has seen {id: [payout, settle_ts]}
+  meta/settle_values.json           the settlement print per event {event: {v, ts, close, series, n}} (engine/outcomes.py)
+  meta/outcomes_pending.json        closed markets still waiting for a result {ids: {id: [close, last_try, tries]}}
   meta/rules.json                   resolution-rule excerpts for markets in the universe
   cache/                            series metadata, far-dated discovery, ext feeds, event flags
   health.json, ticks.jsonl          engine health

@@ -27,7 +27,10 @@ are paper comp (20% of new highs), capital and compute. The only way to win is *
 every claim you make is checked against the ledger, and a desk caught gaming it dies.
 
 **Market data in a session.** The shell cannot reach Kalshi. Use the synced ledger (`data/`: snapshots,
-`data/meta/perp_tape.json` and `perp_bars.json`, `data/cache/perp_candles.json`), or the official Kalshi
+`data/meta/perp_tape.json` and `perp_bars.json`, `data/cache/perp_candles.json`; `data/meta/settled.json` now holds
+the result of EVERY market the engine has seen, `{id: [yes_payout, settle_ts]}`, and `data/meta/settle_values.json`
+the settlement print per event, so do not read results through the connector one rung at a time; the fund-wide
+calibration table is `python3 scripts/calibration.py`, in `research/calibration/latest.md`), or the official Kalshi
 connector's PUBLIC read tools only: `search_markets`, `get_market`, `get_market_orderbook`, `get_event_odds`,
 `get_market_links`, and for perps `search_perps_markets`, `get_perps_market`, `get_perps_market_orderbook`,
 `get_perps_market_links` (load with ToolSearch "+Kalshi"). NEVER call `get_balance`, `get_positions`,

@@ -5,32 +5,34 @@ ledger, desks, bots, research, schedules' output — picks the ONE improvement w
 contribution to net paper P&L or to the speed of finding real edges, writes a detailed prompt to
 `ops/IMPROVE/prompts/<UTC>-<slug>.md`, carries it out with tests, and records it here with a ranked backlog.
 
-## Backlog (ranked; updated 2026-12-25 01:25Z)
-1. **Perp session awareness in the engine** (one job, five requests: `P2-perp-bars-open-flag`, `P3-perp-bars-open-flag`,
-   `P4-perp-closed-guard`, `P2-perp-next-close`, `P3-candles-basis-and-stale-open`, plus `ENG-perp-funding-rule`): an
-   open flag and last-real-quote age on every perp quote and bar, `next_close_ts`/reopen, closed-hours bars kept out of
-   realised vol and OU fits, funding only on open books at the real rate (the paper rule runs 3x). Evidence: 7 of 11
-   perps were shut at the audit and bots read the frozen quote as live; P3-02 three losing trips; P7-02 fitted 46 of
-   126 frozen bars. Needs the live fields checked against docs/PERPS_SPEC.md with the connector's public perps reads.
-2. **Markouts and settle-vs-fill attribution**: price 30/120 min after each fill and the settled side, in fills,
-   `status.py` and the weekly report; fix the bandit reward (`HoR-bandit-unsettled-reward`). Edge at fill summed over
-   all fills is about $2,550; realised is $248 (P3-01: +$1,185 claimed, -$175 realised; P6-01: +$412, -$316).
-3. **Snaps backtest realism**: record `nbs`/`nas` so NO-side takers can fill (`P5-snaps-no-side-sizes`,
-   `P8-snaps-nbs-nas`), seed the candle cache (`P6-backtest-candle-cache`, `P2-candle-backtest-seeding`).
-4. **Gate lineage for declared mutants** (`P4-gate-mutant-lineage`, `P6-gate-mutant-similarity`, `P8-gate-mutant-chain`):
-   three desks cannot ship a second-generation fix to a live bot; P8's m5/m6 are waiting.
-5. **Recorder coverage**: silver, natgas and copper rungs, platinum/palladium hourly ladders, two AAA series, the
-   prefix budget (`P8-recorder-ladder-slots`, `P6-metals-recorder`, `P4-recorder-series`, `P7-record-annual-eia-ladders`).
-6. **Perp fees then maker quotes**: tier-0 maker is 5.0 bps, config charges 2.0 (`HoR-perp-maker-fee-5bps`); then
-   post-only perp orders from the public tape (`ENG-perp-maker`).
-7. **Capital at work**: about $62k of $1M is allocated to bots (14 live, most at the $5,000 Rookie half), 20 fills a
-   day. After a week of PM shifts actually running, measure seats and allocation again; if still under 15%, change
-   the PM/allocator prompts (not the locked sizes).
-8. **Commodity feeds**: `ext` still carries only the v1 NWS weather feeds; add keyless EIA weekly petroleum and gas
-   storage files once terms are verified (DATA_SOURCES.md).
-9. Re-measure this run after 48 h: `ops/sessions.jsonl` by kind and desk, duplicates, "nothing built" count,
-   `--defer-hours` use. Tune `MIN_GAP_H`, the engineering period and the defer caps from that, not from taste.
-10. `Broker.mark` compounding haircut and the closed-unsettled mark (`P4-broker-mark-decay`), `P5-hourly-hilo`.
+## Backlog (ranked; updated 2026-12-25 07:05Z)
+1. **Use the outcomes** (first thing next run): check `health.json stats.outcomes` (resolved, errors, pending) and that
+   `settled.json` went from 78 towards 948; fix `settle_time` if the raw API has a better field than `updated_time`.
+   Then read `research/calibration/latest.md` on the full sample. For any `candidate` cell write a pre-registered
+   forward test, not a bot. Add `scripts/basis.py`: settlement print (`settle_values.json`) minus the perp `ref` at the
+   close, per underlying and day, with the ladder centre next to it: the "level offset" that sank P1-02, P6-03, P7-01
+   and P8-02, measured instead of bracketed. Expose the print to bots (`ctx.settle_values`) once quants ask.
+2. **Markouts and stated-vs-delivered attribution per bot**: price 30/120 min after each fill and the settled side, entry
+   gap / model drift / exit gap (the CRO's split, LESSONS Batch 8) in `status.py` and the weekly report. Stated edge at
+   fill over all fills is $2,499; realised is $253 (P3-01 +$1,185 stated, -$175; P6-01 +$412, -$316). The CRO does this
+   by hand with subagents for every post-mortem.
+3. **A permanent calibration panel**: `settled.json` is pruned at 30 days and frames at 7, so the scanner sees a
+   one-week overlap (about 60 events). Persist one row per market and horizon bucket (engine side, `data/meta/panel/`)
+   so the sample reaches the hundreds of events a real answer needs (P6 note: 286 to 795 clusters for 80% power).
+4. **The gate proves plumbing only** ("sim proves plumbing only; no real-data evidence yet" was P7-01's seat line; 52 SHIP
+   gates, 9 retirements in one night). Make `admit.py`/the PM seat check require real-data evidence: a snaps backtest
+   with settled fills, or a calibration cell that is not `no edge`, and the vol-not-under-the-ladder check (Batch 9 rule).
+5. **A shared ladder fit in the SDK** (`ladder_fit(event)`: leave-one-out centre and vol from the other rungs): the CRO's
+   rules now require it, no active bot has one, and four desks each wrote their own.
+6. **Perp maker quotes** (`ENG-perp-maker`) and the funding rule (`ENG-perp-funding-rule`, needs the primary article).
+7. **Capital at work**: 5 live bots after the retirements. Measure seats and allocation again in 48 h; if the desks stay
+   empty, the lever is item 4 plus a seat protocol in the PM prompt, not the locked sizes.
+8. **Recorder full coverage**: about 40 rungs a frame still shut out (`P8-recorder-ladder-slots`); parallel print fetch
+   first, then `reserve_max` 175. Hourly metal frames near the close (`P6-metals-recorder` item 3).
+9. **Commodity feeds**: `ext` still carries only the v1 NWS feeds; keyless EIA weekly petroleum and gas storage once
+   terms are verified (DATA_SOURCES.md).
+10. Dispatcher re-measure at 48 h (so far: 31 finished sessions in 5.3 h, every desk 2 to 4 quant shifts, 8 PM shifts,
+    5 post-mortems, 2 engineering shifts; no duplicate). Tune `MIN_GAP_H` and the defer caps from data only.
 
 For the owner (not changeable by this loop):
 - **31 of 144 bell slots in the last 24 h ran nothing** (usage or outage; 45 to 50 on earlier days). Code cannot fix it.
@@ -44,27 +46,41 @@ For the owner (not changeable by this loop):
   That is a locked value: the case is in LESSONS.md, the decision is yours.
 
 ## Runs
-- **2026-12-25 01:25Z — dispatcher v2: fresh inputs, one fair queue, no loops** (Fable; first run of this loop to ship).
-  Prompt: `ops/IMPROVE/prompts/20261225T0100Z-dispatcher-v2-fresh-fair-no-loops.md`. Commit: `8f2c1323`.
-  - Audit scores (1-10): engine correctness 6 · data coverage 4 · realism of fills/fees/funding 5 · live models 3 ·
-    research velocity 3 · honesty of measurement 7 · competitiveness of the desks 3 · on track to a real edge 3.
-  - Ledger at tick 237: AUM $1,000,216 after 6 days; realised +$248 on about $50k traded, fees $354; fills per day
-    67, 200, 22, 15, 14; 14 live bots, 9 of 28 ever seated never filled. The two largest wins are unproven by the
-    CRO's own post-mortems (P8-03 was wrong on the outcome; P7-01 is 3 effective observations). Engine clean
-    (0 errors, 0 book errors), but 7 of 11 perps shut for the holiday and read as live.
-  - Why this one: of 346 finished sessions, about two thirds were duplicates or empty repeats. quant:P8 took 91 of
-    129 quant shifts and 61% of the last 24 h (66 ended "nothing built"), five desks got one quant shift a day, PM
-    `shift` ran 0 times in 6 days (52 SHIP gates, nobody scheduled to seat or retire), `eng_requests` ran 0 times
-    (25 open), `rework:P7` ran 91 times for a deleted file, and stale checkouts repeated research_daily 39 times,
-    cro_daily 33, cio_weekly 7.
-  - Changed (`ops/dispatch.py`, 10 new tests, 99 pass; validate --strict and drill green): `next` fetches, rebases
-    (detached HEAD too), re-executes a stale dispatcher and plans from origin's sessions; done ids never re-offered;
-    1 h minimum gap per desk job; trader, quant, PM, engineering requests and research backlog in ONE stride queue
-    (overdue first, then hours / period x locked weight; short desks get a 3 h quant period instead of the +6 h
-    boost); rework only for files that exist, one item per failed admission; `done --defer-hours`; `done` closes this
-    checkout's own claim; a refused push no longer runs `git reset --hard` over uncommitted shift work (it did, on
-    every `done` that raced another bell). Role files and CLAUDE.md updated; three request files closed.
-  - Expected: replaying today's real queue through 113 bells gives quant 42, trader 41, PM 19, engineering 9; every
-    desk 10 to 17 shifts (was 1 to 3 for six desks and 69 for P8); first six picks are engineering and five PM shifts.
+- **2026-12-25 07:05Z — outcomes for every recorded market, the settlement print, a calibration scanner** (Fable).
+  Prompt: `ops/IMPROVE/prompts/20261225T0650Z-outcomes-for-every-recorded-market.md`. Commit: see `git log` ("Engineering:
+  outcomes for every recorded market").
+  - Audit scores (1-10): engine correctness 7 · data coverage 4 (5 once the backfill lands) · realism of fills/fees/
+    funding 6 · live models 2 · research velocity 4 · honesty of measurement 8 · competitiveness of the desks 4 · on
+    track to a real edge 3.
+  - Since the last run (5.3 h): the fair queue works. First PM shifts ever (8) retired 9 bots on the CRO's post-mortems
+    (Batches 6 to 9); Engineering ran twice and closed about 20 requests (perp open/stale bars, closed-book funding,
+    mark haircut, gate lineage, NO-side sizes, candle seeding, settled-only bandit, recorder slots, maker fee 5 bps).
+    Ledger at tick 249: AUM $1,000,228, engine clean (0 errors), 5 live bots, stated edge $2,499 against realised $253
+    on fees of $355; the only profits are unproven by the CRO's own audits (P7-01: the vol floor and three outcomes).
+  - Why this one: the fund recorded quotes for 2,799 markets and 948 had closed, but the ledger held the result of 78
+    (8%), because only held, resting or watched markets were resolved. So snaps backtests could not settle a market no
+    bot held ("0 backtest fills"), P8 re-read `settled.json` every bell for a night and sent six subagents to the
+    connector for boundary rungs, P4-01/02 were blind by construction, and quants calibrated on 3 or 4 closes with 222
+    closed KXNATGASD rungs on disk. The connector also never returns the settlement print; the raw public API does.
+  - Changed: `engine/outcomes.py` (new) and one guarded call in `engine/runner.py`: a queue of every market seen,
+    backfilled once from the frames; public `GET /markets?tickers=` 100 a call, at most 300 ids a tick, backoff by age,
+    give up after 14 days; `settled[id] = [payout, venue settle time]` by setdefault (held entries win, shape
+    unchanged); `data/meta/settle_values.json` holds `expiration_value` per event. `scripts/calibration.py` (new, built
+    by a Sonnet subagent, reviewed and tightened): one observation per market and horizon bucket, taker YES/NO held to
+    settlement net of fees, event-clustered errors, Bonferroni threshold; a cell with no losing event, or a sample with
+    under 80% outcome coverage, can never be a `candidate`. Roles (common, quant, research), the store layout, P6's
+    request item 4 and a reply line in every desk's notes. 32 new tests (223 pass); validate --strict and drill green.
+  - Checked: on a copy of the real ledger with a fake API the backfill queues 870 ids and resolves all in three ticks
+    (9 calls, 0.9 s to read the frames). On today's 78 outcomes the scanner prints 0 candidates and says why (coverage
+    8%: a selected sample). Not checked from here: the raw field names against the live API (the shell cannot reach
+    Kalshi; `resolution()` and `tickers=` are the calls the engine already uses for held markets). The engine loads new
+    code when its next loop run starts (within about 30 minutes of the push).
+- **2026-12-25 01:25Z — dispatcher v2: fresh inputs, one fair queue, no loops** (Fable). Prompt:
+  `ops/IMPROVE/prompts/20261225T0100Z-dispatcher-v2-fresh-fair-no-loops.md`. Commit `8f2c1323`. Scores then: engine 6 ·
+  data 4 · realism 5 · models 3 · velocity 3 · honesty 7 · competitiveness 3 · on track 3. Two thirds of 346 sessions
+  were duplicates or empty repeats (quant:P8 took 91 of 129 quant shifts, PM `shift` and `eng_requests` had never run,
+  stale checkouts repeated daily jobs 33 to 39 times). `ops/dispatch.py` now fetches and rebases first, never
+  re-offers a done id, serves trader, quant, PM, engineering and research from one stride queue with a 1 h gap per
+  desk job, and no longer resets uncommitted shift work on a refused push. Measured 5.3 h later: it holds (item 10).
 - 2026-12-19 relaunch (Opus, owner session): commodities-only v2, perps desk, quant/trader/PM roles, six Sonnet
   bells, weekly PDF report, this loop.

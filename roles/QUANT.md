@@ -24,6 +24,11 @@ Pick the highest expected-value item:
      reflection principle...), a THESIS with "Wrong if ...", PARAMS with BANDS for what a trader may tune,
      sizes inside ctx.limits, every order with `fair`.
    - Gate: `python3 scripts/admit.py <file>` until SHIP (REWORK twice = drop it).
+   - Before you build: read `research/calibration/latest.md` (`python3 scripts/calibration.py --series <KX...>`
+     refreshes it for your series). It is every recorded quote against its settled result, net of the taker
+     fee, clustered by event. A cell marked `no edge` with 10+ events is a measured null: do not build a taker
+     bot on it. `unproven` means no event in the cell has lost yet: keep recording, do not seat. The settlement
+     print per event is in `data/meta/settle_values.json` (print minus perp `ref` at the close is the basis).
    - Backtest: `python3 scripts/backtest.py <file>` (sim proves plumbing only; judge the **snaps** and
      **candles** modes, and the out-of-sample half). Try at most 3 parameter variants with `--params` and
      record all of them in the idea file: a researcher who tests 40 variants and reports the best is lying.

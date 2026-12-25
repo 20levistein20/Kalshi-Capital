@@ -27,6 +27,7 @@ from fund import risk as R
 from fund.perf import deflated, lifetime, pnl_series
 from fund.sizing import Gate
 
+from . import outcomes
 from . import perps as PERP
 from . import perptape
 from .broker import Broker
@@ -224,6 +225,15 @@ def run_tick(root, data, now=None, snapshot=None, http=None, build_site=True, re
     snap["ts"] = now
     for mid, pay in (snap.get("resolved") or {}).items():
         settled.setdefault(mid, [pay, now])
+    if live_data and snap.get("ok"):
+        # results of every market the engine has seen, not only the held ones (engine/outcomes.py); bookkeeping
+        # only: the held-market entries above always win, and a failure here never costs the tick
+        try:
+            o_stats = outcomes.step(cfg, st.data, snap, settled, now, http or http_json)
+        except Exception as e:
+            o_stats = {"err": f"{type(e).__name__}: {e}"[:160]}
+        if isinstance(snap.get("stats"), dict):
+            snap["stats"]["outcomes"] = o_stats
     view = build_view(snap, {k: v[0] for k, v in settled.items()})
     # ---- perps: quotes, the engine's own history, daily candle backfill --------------------------
     view["perps"] = {pid: Obj(q) for pid, q in (snap.get("perps") or {}).items()}
