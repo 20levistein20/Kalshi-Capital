@@ -1,0 +1,107 @@
+PRE-REGISTRATION  p3-shoulder-sell-history-2026-12-25   (desk P3 quant; measurement only; no bot built, no edge claimed unless the tests below say so)
+Written 2026-12-25 ~23:20Z, repo HEAD 433d1699, BEFORE any outcome-dependent statistic of this study was computed. Fixed here; nothing below is
+changed after the script runs. If a rule proves unworkable the output says so and the rule is NOT loosened (a different rule = a new, labelled note).
+
+WHAT I KNEW / LOOKED AT BEFORE WRITING (disclosure)
+ - Read: roles/_COMMON.md, roles/QUANT.md, FUND.md s1, scripts/calibration.py (build_observations / observe), engine/fees.py, the head of engine/panel.py,
+   the earlier prereg and note p3-ladder-calibration-history-A-2026-12-25.*.
+ - Structure facts only (no outcome): the key sets of one recorded and one candle KXNATGASD record; the list of series/event counts in the history and
+   recorded frames (history events: KXNATGASD 33, KXBRENTD 34, KXGOLDD 36, KXSILVERD 35, KXCOPPERD 36, KXDIESELD 61, KXWTI 43, KXAAAGASD 61 with candle
+   frames; these are events with quotes, not events in the cell).
+ - From the task text (the lead agent ran scripts/calibration.py --history and told me): KXNATGASD 0-2h NO cells, no spread filter, 10-25c: 30 events,
+   60 rungs, 1 YES hit, +12.1c net; 25-50c: 31 events, 59 rungs, 12 YES hits, mean mid 37c, +13.6c net; and the control outcome-minus-mid numbers of the
+   other daily series. I have NOT run anything on this sample myself before this file. The rule below is the lead's cell plus a spread filter fixed by the
+   task (<= 5c primary, <= 10c variant), nothing tuned on outcomes.
+ - Recorded days overlap the lead and the earlier notes (already seen by the desk): they are NOT fresh data; the candle days are fresh to me.
+
+1. EVENT SET AND RUNG RULE (series = exact string match on the market's `series` field)
+ Primary series KXNATGASD. Frames: engine.panel.history_frames (candle: ONE closing best bid/ask an hour, sizes 0, no perps) and engine.panel.frames
+ (recorded, real sizes), both read once, ok frames only. Outcomes: scripts/calibration.binary_outcomes(panel.outcomes(data)), payout exactly 0 or 1,
+ with the settle_ts. A market frame counts only if ts < close AND ts < settle_ts (no look-ahead, same as the reference).
+ Lead: hours_to_close = (close - ts)/3600 must be in [0.5, 2.0). Per EVENT the one frame is chosen: among frames in the window that contain at least one
+ two-sided settled rung (0 < yb < ya < 1) of that event, the one with the smallest |hours - 1|; ties: recorded over candle, then earlier ts. ALL rungs of
+ an event come from that one frame (differs from the reference, which picks per market; the run prints a reconciliation to the lead's two cells).
+ Rung kept (PRIMARY): two-sided, YES mid = (yb+ya)/2 in [10c, 50c) (mid rounded to 1e-6 before comparing), spread = ya - yb <= 5c (+1e-9).
+ ONE ALLOWED VARIANT (the only exploratory variant of this study): spread <= 10c, everything else identical.
+ Trade: BUY NO at the best NO ask = na if the record has it else 1 - yb (the YES bid); a record whose na differs from 1-yb by more than 1e-9 is counted.
+ Fee per contract = scripts/calibration.fee_per_contract(na, mult) = ceil(0.07*mult*100*na*(1-na) to the cent)/100 on a 100 lot; settlement free; hold to
+ settlement. net cents per contract = 100*((1 - payout) - na - fee). A rung without a settled outcome is dropped and counted.
+ Event set E = KXNATGASD events with >= 1 settled two-sided rung in a window frame ("usable frame"). E_cell = events with >= 1 kept rung (these are the bets).
+ Events with a usable frame but no kept rung are listed (zero trades) and are not in any mean.
+
+2. UNIT = THE EVENT. Nested rungs of one close are ONE bet. event value x_e = mean over its kept rungs of net cents per contract (equal weight per rung
+ within the event). Headline = mean over events of x_e (equal weight per event). "Event-sum for a fixed budget" = section 7.
+
+3. STATISTICS (all on E_cell, PRIMARY filter; the variant repeats the same pipeline and is labelled EXPLORATORY)
+ a. Headline: mean x_e; seeded event bootstrap, 10,000 resamples of events with replacement, random.Random(seed), mean of resampled x_e, 90% interval =
+    sorted resample means at 0-based positions 499 and 9499 (ranks 500 and 9500).  Seeds: full 20261225, first half 20261226, second half 20261227,
+    recorded-frame events 20261228, candle-frame events 20261229, placebo series 20261230 + index in the fixed series order, pooled placebo 20261240,
+    difference 20261241, calibration slope 20261242, offset 20261243, hit-minus-mid 20261244.
+ b. Event-weighted hit rate (mean over events of the share of its kept rungs that resolved YES) vs event-weighted mean mid; hit-minus-mid in cents with
+    bootstrap interval; the identity net = -(hit - mid) - half-spread - fee (event-weighted means, cents). Rung-pooled hit rate and mid are printed too.
+    Two descriptive buckets by YES mid: [10,25) and [25,50): rungs, events, hits, mean mid, net (event-weighted).
+ c. Calibration slope: logistic regression of YES outcome on logit(mid) (intercept a, slope b), Newton/IRLS, each rung weight 1/(rungs of its event) so an event
+    weighs 1, ridge 1e-6 on both coefficients, 100 iterations, |coef| capped at 20; event bootstrap 90% interval of b (same percentile positions as a.; a
+    resample with a single outcome class or a non-converged fit is excluded and the count printed). Plus the offset-only fit logit(p) = logit(mid) + c
+    (slope fixed at 1; c < 0 means YES is priced too high) with its bootstrap interval. Slope is weakly identified (mids span 10-50c only); reported, not a test.
+ d. Halves by date: order E_cell by close ts (ties by event id), first half = first ceil(n/2) events, second half the rest; headline + bootstrap interval each.
+    Source split: events whose chosen frame is a recorded frame vs a candle frame; mean + bootstrap interval each (interval only if n >= 5, else "n < 5").
+ e. Worst event, worst three events (by x_e: id, x_e, rungs, YES hits), number of losing events (x_e < 0), loss share = losing events / |E_cell|, avg win =
+    mean of x_e over x_e > 0, avg loss = mean of |x_e| over x_e < 0, break-even loss share = avg win / (avg win + avg loss). Positive expectation needs loss
+    share < break-even.
+ f. Day of week (weekday of the event's close date, UTC): events, mean x_e, losing events. DESCRIPTIVE ONLY, no test, no interpretation as a rule.
+
+4. LEAVE-ONE-OUT CHECK (the PM's requirement), on the kept rungs of E_cell
+ Fit pool for an event = all two-sided rungs in its chosen frame, any outcome, with mid in (3c, 97c) and spread <= 10c. For every kept rung drop that rung from
+ the pool and fit P(settle > K) = 1 - Phi((K - mu)/sd) (Nelder-Mead least squares to the pool's (floor, mid) pairs, the three-start code of the earlier
+ desk notes, sd = |fitted sd|). Needs >= 5 other pool rungs AND at least one other mid < 0.5 and one >= 0.5 (centre interpolated), else the rung is NOT scored
+ (counted). Score = P(NO)_fit - NO ask - fee, per contract, P(NO)_fit = Phi((K - mu)/sd) = P(settle <= K); mean over the event's scored rungs, then over events.
+ Printed: events with >= 5 other two-sided rungs (before the straddle rule), events scored, rungs scored, LOO net per contract (event-weighted) with a 90% event
+ bootstrap interval (seed 20261245), and for the same scored rungs: realised net, fit-P(NO) minus realised NO, market (1-mid) minus realised NO (descriptive).
+ DECLARED NOW: this statistic uses no outcome; it asks whether the rung is cheap relative to the rest of the same ladder's smooth fit. If the whole ladder is too
+ wide the fit inherits the width, so it can be mechanically about -(half-spread + fee). The PM requires it; it is evaluated literally, a failure is a failure.
+
+5. EXECUTABILITY
+ Population: all two-sided rungs of E events in the chosen frame with mid in [10c,50c). Print: n, share with spread <= 5c, share with spread <= 10c, median and
+ mean spread, share with NO ask present (na/1-yb valid, 0 < na < 1: true for any two-sided rung, printed as a check), and the count of rungs with a YES ask in
+ [10c,50c) but NO YES bid (no NO ask exists: the selection the quote filter creates). Recorded frames only: displayed NO-ask size = ybs (the YES bid size is the
+ NO ask size; `nas` is absent in recorded records), median size of kept rungs, fillable = floor(0.5 * displayed), share of kept rungs whose fillable >= the
+ contracts sized for the rung in section 7. Candle frames: size unknown (0), nothing is said.
+
+6. PLACEBO / CONTROL: the identical primary rule and pipeline on each of KXBRENTD, KXGOLDD, KXSILVERD, KXCOPPERD, KXDIESELD, KXWTI, KXAAAGASD (this order),
+ exact series match, any source. A series is in the pooled placebo only if it has >= 10 events in the cell (events with >= 1 kept rung); fewer is reported and
+ excluded. Per series: events, rungs, mean x_e + 90% bootstrap interval, hit - mid, loss share. POOLED PLACEBO = all events of the qualifying series, equal
+ weight per event. DIFFERENCE = natgas mean x_e minus pooled-placebo mean x_e; bootstrap resamples the natgas events and the pooled placebo events
+ independently, 10,000 resamples, 90% interval. (Same-day events across series are correlated; the bootstrap treats them as independent: stated caveat.)
+
+7. SIZING (P3 desk capital $94,800; worst-case loss per market <= 0.5% = $474, task says about $470; a Rookie bot gets $5,000)
+ Fixed $150 of NO cost per event, split equally in dollars over the event's kept rungs: c_i = floor((150/k) / na_i) contracts per rung (k = kept rungs of the
+ event; c_i = 0 rungs are skipped and counted); fee_i = kalshi_fee(na_i, c_i, mult) on the actual lot. Event P&L $ = sum_i c_i*((1-payout_i) - na_i) - fee_i.
+ Printed: contracts per event (mean, min, max), NO cost + fees per event (mean, max = the worst-case event loss if every rung resolved YES), the largest single
+ rung cost, event P&L mean, worst, 5th percentile (linear interpolation between order statistics at position 0.05*(n-1)), and each as a share of $5,000 and of
+ $94,800. Also the NO budget at which the largest worst-case event loss (cost+fees) equals $470.
+
+8. PRE-DECLARED PROMOTE / KILL RULE (PRIMARY filter only; the variant never changes it)
+ "SUPPORTED FOR A FORWARD TEST" only if ALL five hold:
+   T1 first-half 90% event-bootstrap interval of net cents per contract has lower bound > 0;
+   T2 second-half interval lower bound > 0;
+   T3 LOO net per contract (event-weighted point estimate) > 0;
+   T4 loss share < break-even loss share (all of E_cell);
+   T5 natgas minus pooled placebo: the 90% bootstrap interval of the difference has lower bound > 0.
+ Otherwise: "NOT SUPPORTED". No threshold is tuned on outcomes. Even if supported: it is a lead for a forward test on recorded frames with real depth, never a seat.
+
+9. MULTIPLE TESTING COUNT. The script routes every reported statistic through one counter: each line carrying one estimate (with its interval or p, if any), each
+ table row of a descriptive table, each placebo series row counts once; per-event listings and reconciliation echoes of the lead's cells are counted too. Totals
+ are printed at the end (primary, variant, all). The decision tests are exactly T1-T5 (5 tests, no multiplicity correction applied; 90% intervals are one-sided
+ 5% bounds for T1, T2, T5). At most ONE exploratory variant: the spread <= 10c rule. Nothing else is run for the report.
+
+10. RECONCILIATION to the lead (descriptive, counted): scripts/calibration.build_observations(data, 'KXNATGASD', True) restricted to horizon 0-2h and price 10-25 / 25-50
+ (per-market frame, no spread filter): events, rungs, hits, no_net event mean; and my event-frame rule with no spread filter; then the spread filter's effect.
+
+11. FILES: research/notes/p3-shoulder-sell-history-2026-12-25.py (stdlib + scripts/calibration + engine, deterministic, `python3 -I` from the repo root, read-only,
+ no network), .out.txt, a re-run byte-identical, .md. Nothing under data/, engine/, fund/, config/, scripts/, tests/ is edited; nothing committed.
+
+CAVEATS FIXED IN ADVANCE: one regime (Oct-Dec 2026); closing quotes only (one per hour, no depth, sizes 0 on candles); short-tail seller (the NO seller of a
+10-50c YES takes 10-50c of loss on a miss against 50-90c of gain); Pyth NATGAS settlement vs the HHGAS1M perp; candle frames exist only for traded markets;
+~30 independent days is low power; the same days feed the lead's discovery, so the cell was not chosen blind of this sample (the control and halves are the
+only protection).
