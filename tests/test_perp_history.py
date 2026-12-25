@@ -370,3 +370,64 @@ def test_runner_builds_the_history_at_the_frame_time(monkeypatch):
     assert seen and seen[-1].now == w.now and seen[-1].bar_s == 1800.0
     assert [x for x, _ in seen[-1].series(t, "mid", "hourly") if x > w.now] == []
     assert (w.now - 7200, 1.5) in seen[-1].series(t, "mid", "hourly")
+
+
+# ---- Thursday maintenance window: books frozen WIDE with open = 1 while ref keeps ticking (P2 request, 12-25)
+def _rows_with_freeze(n_before=20, base_sp=0.05, wide_sp=5.0, n_wide=4, n_after=6):
+    rows, ts = [], 1_798_000_000.0
+    for i in range(n_before):                              # normal open bars: mid, ref and spread all move
+        rows.append([ts, 100.0 + 0.01 * i, 100.0 + 0.012 * i, base_sp * (1 + 0.1 * (i % 3)), 1]); ts += 1800
+    for i in range(n_wide):                                # frozen wide template, ref still ticks, open = 1
+        rows.append([ts, 103.14, 100.2 + 0.001 * i, wide_sp, 1]); ts += 1800
+    for i in range(n_after):
+        rows.append([ts, 100.3 + 0.01 * i, 100.3 + 0.011 * i, base_sp, 1]); ts += 1800
+    return rows
+
+
+def test_wide_frozen_window_bars_are_unusable_though_the_tuple_changes_every_bar():
+    rows = _rows_with_freeze()
+    fl = bar_flags(rows)
+    assert all(st == 0 for _, st in fl[:20])                       # the normal bars are never flagged
+    assert [st for _, st in fl[20:24]] == [1, 1, 1, 1]            # every window bar is unusable
+    assert all(st == 0 for _, st in fl[24:])                       # and the reopen bars are clean
+    assert len({(r[1], r[2], r[3]) for r in rows[20:24]}) == 4     # the old identical-tuple test would have missed them
+
+
+def test_wide_test_uses_only_earlier_bars_and_a_wide_run_does_not_widen_the_median():
+    rows = _rows_with_freeze(n_wide=30)                             # a long freeze must not become the new normal
+    fl = bar_flags(rows)
+    assert all(st == 1 for _, st in fl[20:50]) and all(st == 0 for _, st in fl[50:])
+    assert bar_flags(rows[:25]) == fl[:25]                          # a bar's flag never depends on later bars
+    short = _rows_with_freeze(n_before=5)                           # fewer than WIDE_MIN_HIST usable bars: no test yet
+    assert all(st == 0 for _, st in bar_flags(short)[:5 + 3])      # cold start: not enough history to judge yet
+
+
+def test_isolated_wide_blip_under_k_and_closed_bars_are_not_flagged_and_open_only_drops_window():
+    rows = _rows_with_freeze(n_wide=0)
+    rows[12][3] = rows[12][3] * 6                                   # a 6x blip stays below WIDE_K
+    rows[15][4] = 0                                                  # a closed bar is simply closed, never stale
+    fl = bar_flags(rows)
+    assert fl[12] == (1, 0) and fl[15] == (0, 0)
+    full = _rows_with_freeze()
+    h = PerpHistory({}, {"X": full})
+    assert len(h.series("X", "mid", res="bars", open_only=True)) == len(full) - 4
+    assert len(h.series("X", "mid", res="bars")) == len(full)       # default behaviour unchanged
+    assert len(h.series("X", "mid", res="hourly", open_only=True)) <= len(h.series("X", "mid", res="hourly"))
+
+
+def test_ledger_replay_of_thursday_12_24_flags_all_window_bars_on_every_perp():
+    import pathlib
+    p = pathlib.Path(__file__).resolve().parent.parent / "data" / "meta" / "perp_bars.json"
+    if not p.exists():
+        pytest.skip("no synced ledger")
+    bars = json.loads(p.read_text())
+    lo, hi = 1_798_099_200.0, 1_798_104_600.0                       # 2026-12-24 08:00Z .. 09:30Z
+    checked = 0
+    for t, rows in bars.items():
+        if t.startswith("_") or not any(r[0] == lo for r in rows):
+            continue
+        for r, (op, st) in zip(rows, bar_flags(rows)):
+            if lo <= r[0] <= hi and op:
+                assert st == 1, (t, r)
+                checked += 1
+    assert checked >= 40

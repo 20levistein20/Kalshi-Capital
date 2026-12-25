@@ -1,4 +1,0 @@
-# ENG request (remaining item 1): candles-mode backtest cannot test a basis bot (from P3 quant, 2026-12-22)
-
-Item 2 (stale-open bars) is done: `ctx.perp_hist(..., res="bars")` now carries `open` and `stale`, and `open_only=True` drops both (Engineering 2026-12-25, tests/test_perp_history.py).
-Item 1 open: `scripts/backtest.py` `candle_snaps` quotes every perp with `ref = mark = last = close`, so the basis `(mid - ref)/ref` is 0 on all candle steps and funding is 0; a basis bot (P3-02 and m1) reports "0 fills" whatever its logic. Ask: carry a real index series into the candle quotes, or print "basis not testable in candles mode" for any bot that reads `field='basis'` or `q.ref`. Test: a planted constant 30 bp premium in the candle ref must give a nonzero funding charge to a held position. Related: P2-candle-backtest-seeding.md, P6-backtest-candle-cache.md.

@@ -258,9 +258,18 @@
     "equity_every_s": 600
   },
   "recorder": {
-    "max_markets": 160,
+    "max_markets": 180,
     "levels": 5,
-    "compact_weekly": true
+    "compact_weekly": true,
+    "reserve_series": "auto",
+    "reserve_pods": ["P1", "P3", "P4", "P6", "P7", "P8"],
+    "reserve_extra": ["KXPAGAS", "KXNDKOIL", "KXMARCELLUSGAS"],
+    "reserve_exclude_prefixes": ["KXHORMUZ", "KXMAXSHIPSHORMUZ"],
+    "reserve_max": 150,
+    "reserve_min_mid": 0.03,
+    "deprioritise_prefixes": ["KXHORMUZ", "KXAAAGASCD"],
+    "trade_deadline_s": 85,
+    "_doc": "Slow-tick recorder slots (engine/fetch.py plan_recorder): held/resting/watched markets first and never displaced; then every active two-sided non-stale rung (mid inside reserve_min_mid..1-reserve_min_mid) of the reserved series whatever its vol24 (reserve_series 'auto' = union of reserve_pods' universe.series_by_pod plus reserve_extra, minus reserve_exclude_prefixes; or an explicit list), at most reserve_max, shared round-robin across series nearest the money first; the rest by vol24 with deprioritise_prefixes (dead KXHORMUZ*, state CD ladders) last. Each target is at least one per-market trade GET. Measured 2026-12-25 (data/ticks.jsonl, last 38 slow ticks, 160 targets): slow tick 95 s mean / 110 s max inside the 120 s fast step; about 146 sequential series GETs + 24 depth/perps GETs + 1.1 per target = ~346 GETs, ~0.27 s each, latency bound at ~3.7 req/s (universe.rate_per_s 12 is not the limit). 160 -> 180 targets add ~6 s (max ~116 s); trade_deadline_s stops recorder-only fetches 85 s into live_snapshot (held ones are first, never skipped) and stats.recorder_slots.deadline_skipped counts what it cut. stats.recorder = {series: [seen, recorded, dropped]}; stats.prefix_series = prefix_series cap accounting."
   },
   "admission": {
     "smoke_ticks": 160,

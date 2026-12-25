@@ -36,8 +36,8 @@ def record_step(st, cfg, snap, accounts, carry, now, is_slow):
     for a in accounts.values():
         first += [t[:-2] for t in a.get("pos", {})] + [o["inst"][:-2] for o in a.get("orders", [])] + list(a.get("watch") or [])
     first = [m for m in dict.fromkeys(first) if m in by_id]
-    rest = [m["id"] for m in sorted(markets, key=lambda m: -(m.get("vol24") or 0)) if m["id"] not in set(first)]
-    chosen = (first + rest)[: rc.get("max_markets", 150)]
+    from .fetch import recorder_targets     # same plan as the trade-print targets: held first, then reserved ladder rungs
+    chosen = recorder_targets(markets, cfg, first)       # (ops/requests/P8-recorder-ladder-slots.md), then vol24
     base = st.data / "episodes" / day(now)
     base.mkdir(parents=True, exist_ok=True)
     meta_p = base / "metadata.json"

@@ -30,11 +30,138 @@ def _cached(path, now, every, fn, default):
     return (c or {}).get("v", default)
 
 
-def live_snapshot(cfg, now, data, carry, held=(), watch=(), resting=(), is_slow=True, http=http_json):
+# ---------------------------------------------------------------------------------------------------------
+# Recorder slot plan (pure: no network, no clock). On slow ticks every recorder target costs at least one
+# per-market trade-print GET, and the same ranking feeds the episode recorder (engine/recorder.py).
+#
+#   targets = held/resting/watched (never displaced)
+#           + reserved ladder rungs (every active, two-sided, non-stale rung of a reserved series with a mid
+#             inside [reserve_min_mid, 1 - reserve_min_mid], whatever its vol24; at most reserve_max, shared
+#             out round-robin across series nearest-the-money first, so one deep ladder cannot starve the rest)
+#           + the rest by vol24, series in recorder.deprioritise_prefixes (dead KXHORMUZ*, state CD ladders) last.
+#
+# Request cost (see config recorder._doc): per slow tick about 146 sequential series-page GETs (86 mandate
+# series + up to 60 prefix series) + ~24 depth/perps GETs + ~1.1 GET per recorder target. Measured on the data
+# branch (data/ticks.jsonl, last 38 slow ticks at 160 targets): 95 s mean, 110 s max inside the 120 s fast step
+# (scripts/loop.py sleeps step - elapsed), i.e. about 0.27 s per GET wall-clock, latency bound at ~3.7 req/s.
+# engine/http.py BUCKET (universe.rate_per_s 12/s) is not the limit; the 120 s step is. 180 targets add about
+# 20 x 1.1 x 0.27 = 6 s (max ~116 s), so recorder.trade_deadline_s stops recorder-only fetches (never the
+# held ones, which come first) once the tick is that old, and stats.recorder_slots says how many it skipped.
+# ---------------------------------------------------------------------------------------------------------
+DEFAULT_RESERVE_PODS = ("P1", "P3", "P4", "P6", "P7", "P8")
+
+
+def reserved_series(cfg):
+    """The set of series whose rungs get recorder slots regardless of vol24 (empty: reservation off)."""
+    rc = cfg.get("recorder") or {}
+    spec = rc.get("reserve_series")
+    if not spec:
+        return set()
+    if spec == "auto":
+        sbp = (cfg.get("universe") or {}).get("series_by_pod") or {}
+        out = {s for p in rc.get("reserve_pods", DEFAULT_RESERVE_PODS) for s in sbp.get(p, [])}
+    else:
+        out = set(spec)
+    out |= set(rc.get("reserve_extra") or [])
+    excl = tuple(rc.get("reserve_exclude_prefixes") or ())
+    return {s for s in out if not (excl and s.startswith(excl))}
+
+
+def _series_rank(cfg):
+    """Series in pod-priority order (the order engine/adapters/kalshi.py scans them)."""
+    u = cfg.get("universe") or {}
+    sbp = u.get("series_by_pod") or {}
+    rank = {}
+    for pod in u.get("pod_priority") or sorted(sbp):
+        for s in sbp.get(pod, []):
+            rank.setdefault(s, len(rank))
+    return rank
+
+
+def rung_ok(m, cfg):
+    """An active, non-stale, two-sided rung with a mid inside the band: the rungs worth a reserved slot."""
+    if m.get("stale") or m.get("status", "active") != "active":
+        return False
+    yb, ya = m.get("yb"), m.get("ya")
+    if yb is None or ya is None:
+        return False
+    lo = float((cfg.get("recorder") or {}).get("reserve_min_mid", 0.03))
+    return lo <= (yb + ya) / 2.0 <= 1.0 - lo
+
+
+def plan_recorder(markets, cfg, held=()):
+    """(ordered target ids, info) for the recorder on a slow tick. Pure and deterministic.
+
+    held: ids that must come first and are never displaced (held, resting, watched), in priority order;
+    ids not among `markets` are ignored. info: counts per tier and how many eligible rungs the cap shut out."""
+    rc = cfg.get("recorder") or {}
+    mx_n = int(rc.get("max_markets", 150))
+    by_id = {m["id"]: m for m in markets}
+    first = [h for h in dict.fromkeys(held) if h in by_id]
+    taken = set(first)
+    limit = max(mx_n, len(first))
+    res_set = reserved_series(cfg)
+    elig = [m for m in markets if m.get("series") in res_set and m["id"] not in taken and rung_ok(m, cfg)]
+    cap = min(int(rc.get("reserve_max", limit)), max(0, limit - len(first)))
+    rank = _series_rank(cfg)
+    by_series = {}
+    for m in elig:
+        by_series.setdefault(m["series"], []).append(m)
+    queues = []
+    for sr in sorted(by_series, key=lambda x: (rank.get(x, 10 ** 6), x)):
+        queues.append(sorted(by_series[sr], key=lambda m: (abs((m["yb"] + m["ya"]) / 2.0 - 0.5), m.get("close") or 0, m["id"])))
+    reserved = []
+    for i in range(max((len(q) for q in queues), default=0)):
+        for q in queues:
+            if i < len(q) and len(reserved) < cap:
+                reserved.append(q[i]["id"])
+    taken |= set(reserved)
+    dead = tuple(rc.get("deprioritise_prefixes") or ())
+    rest = sorted((m for m in markets if m["id"] not in taken and not m.get("stale")),
+                  key=lambda m: (bool(dead) and (m.get("series") or "").startswith(dead), -(m.get("vol24") or 0), m["id"]))
+    room = max(0, limit - len(first) - len(reserved))
+    ids = first + reserved + [m["id"] for m in rest[:room]]
+    return ids, {"max": mx_n, "held": len(first), "reserved": len(reserved), "reserve_cap": cap,
+                 "reserve_eligible": len(elig), "reserve_cap_dropped": len(elig) - len(reserved), "rest": len(ids) - len(first) - len(reserved)}
+
+
+def recorder_targets(markets, cfg, held=()):
+    """Ordered recorder target ids (see plan_recorder)."""
+    return plan_recorder(markets, cfg, held)[0]
+
+
+def ladder_coverage(markets, cfg, recorded_ids):
+    """{series: [seen, recorded, dropped]} over the reserved series that have a live two-sided rung: `seen`
+    is the active two-sided in-band rungs, `recorded` those among recorded_ids, `dropped` the rest."""
+    res_set, rec = reserved_series(cfg), set(recorded_ids)
+    out = {}
+    for m in markets:
+        if m.get("series") in res_set and rung_ok(m, cfg):
+            c = out.setdefault(m["series"], [0, 0, 0])
+            c[0] += 1
+            c[1 if m["id"] in rec else 2] += 1
+    return dict(sorted(out.items()))
+
+
+def prefix_scan_stats(u, series_meta, mx):
+    """What kalshi.prefix_series took against the max_prefix_series cap on a full scan, without touching the
+    adapter: the uncapped list is the capped one plus its tail (round-robin order does not depend on the cap)."""
+    cap = int(u.get("max_prefix_series", 40))
+    order = []
+    for pod in u.get("pod_priority") or sorted(u.get("series_by_pod", {})):
+        for s in u.get("series_by_pod", {}).get(pod, []):
+            if s not in order:
+                order.append(s)
+    allc = kalshi.prefix_series(dict(u, max_prefix_series=10 ** 6), series_meta, mx, taken=set(order))
+    return {"cap": cap, "candidates": len(allc), "taken": min(cap, len(allc)), "dropped_n": max(0, len(allc) - cap),
+            "dropped": allc[cap:][:30]}
+
+
+def live_snapshot(cfg, now, data, carry, held=(), watch=(), resting=(), is_slow=True, http=http_json, clock=time.time):
     u = cfg["universe"]
     BUCKET.rate = BUCKET.cap = float(u.get("rate_per_s", 8))
     n0 = BUCKET.n
-    t0 = time.time()
+    t0 = clock()
     cache = data / "cache"
     series_meta = _cached(cache / "kalshi_series.json", now, 86400, lambda: kalshi.fetch_series_meta(cfg, http), {})
     all_series = {s for v in u.get("series_by_pod", {}).values() for s in v}
@@ -50,7 +177,8 @@ def live_snapshot(cfg, now, data, carry, held=(), watch=(), resting=(), is_slow=
                       lambda: kalshi.discover_far(cfg, now, http), {}).get("tickers", [])
     must = set(held) | set(resting) | set(watch)
     uni = carry.get("universe")
-    if is_slow or uni is None or now - carry.get("full_ts", 0) >= u.get("full_scan_every_s", 900):
+    full_scan = bool(is_slow or uni is None or now - carry.get("full_ts", 0) >= u.get("full_scan_every_s", 900))
+    if full_scan:
         k = kalshi.fetch(cfg, now, must, series_meta, http, far, mx)
         if k.get("ok"):
             carry["universe"], carry["full_ts"] = k["markets"], now
@@ -73,14 +201,21 @@ def live_snapshot(cfg, now, data, carry, held=(), watch=(), resting=(), is_slow=
     #      truncates: Kalshi prints well over 10,000 trades in a few minutes.
     tape_ts = carry.setdefault("tape_ts", {})
     targets = [mid for mid in order if mid in by_id][: u.get("trades_max_markets", 150)]
+    n_must, plan_info, rec_ids = len(targets), None, []
     if is_slow:
-        rec = [m["id"] for m in sorted(by_id.values(), key=lambda m: -(m.get("vol24") or 0)) if not m.get("stale")]
-        targets += [mid for mid in rec[: cfg.get("recorder", {}).get("max_markets", 150)] if mid not in set(targets)]
+        # held/resting/watched first, then the reserved ladder rungs, then the rest by vol24 (plan_recorder)
+        rec_ids, plan_info = plan_recorder(list(by_id.values()), cfg, [mid for mid in order if mid in by_id])
+        have = set(targets)
+        targets += [mid for mid in rec_ids if mid not in have]
     fresh, tstats = [], {"markets": 0, "pages": 0, "errors": 0}
     seen = carry.setdefault("seen_ids", [])
     seen_set = set(seen)
+    fetched, deadline = [], (cfg.get("recorder") or {}).get("trade_deadline_s")
     if k.get("ok"):
-        for mid in targets:
+        for i, mid in enumerate(targets):
+            if i >= n_must and deadline and clock() - t0 > float(deadline):
+                break              # recorder-only targets wait; the held ones (first) were already fetched
+            fetched.append(mid)
             since = tape_ts.get(mid) or (now - 2 * cfg["tick"]["fast_seconds"])
             prints, st_ = kalshi.fetch_trades(cfg, since, http, tickers=[mid[2:]])
             tstats["markets"] += 1
@@ -127,7 +262,19 @@ def live_snapshot(cfg, now, data, carry, held=(), watch=(), resting=(), is_slow=
     stats = dict(k.get("stats") or {})
     stats.update({"depth": len(books), "depth_err": berr, "tape": len(fresh), "tape_stats": tstats,
                   "perps": pstats, "requests": BUCKET.n - n0})
+    # additive stats only (health.json readers ignore keys they do not know)
+    if is_slow and plan_info is not None:
+        got = set(fetched) if k.get("ok") else set()
+        if reserved_series(cfg):
+            stats["recorder"] = ladder_coverage(list(by_id.values()), cfg, got)     # {series: [seen, recorded, dropped]}
+        stats["recorder_slots"] = dict(plan_info, targets=len(targets), fetched=len(fetched),
+                                       deadline_skipped=len(targets) - len(fetched) if k.get("ok") else 0)
+    if full_scan and k.get("ok") and (u.get("series_prefixes_by_pod") or {}):
+        try:
+            stats["prefix_series"] = prefix_scan_stats(u, series_meta, mx)
+        except Exception:          # a stats probe must never cost the tick
+            pass
     return {"ts": now, "ok": bool(k.get("ok")), "err": k.get("err"), "markets": k.get("markets", []),
             "resolved": k.get("resolved", {}), "rules": k.get("rules", {}), "trades": trades,
             "ext": ext_mod.view(ext_cache), "ext_health": ext_health, "stats": stats, "perps": perps,
-            "ms": int((time.time() - t0) * 1000)}
+            "ms": int((clock() - t0) * 1000)}

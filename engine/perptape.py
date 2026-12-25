@@ -82,22 +82,44 @@ def backfill(data, cfg, now, http):
     return out
 
 
+WIDE_K = 8.0          # a bar whose spread exceeds WIDE_K x the median of the ticker's earlier usable spreads is unusable
+WIDE_MIN_HIST = 8     # earlier usable open spreads needed before the test applies
+WIDE_LOOKBACK = 96    # the median is over the last 96 usable open spreads (two days of 30-min bars)
+
+
 def bar_flags(rows):
     """[(open, stale)] for each stored bar row [ts, mid, ref, spread, open], computed at read time only.
 
     open   the stored flag (row[4]); a row without one (pre-flag data) counts as open, as it always has.
-    stale  1 only for an OPEN bar whose quote (mid, ref, spread) is identical to the previous stored bar's:
-           the quote did not move across the slot, so the bar carries no new information (Henry Hub rows
-           flagged open=1 while the book was frozen, ops/requests/P3-candles-basis-and-stale-open.md). The first
-           bar that carries a quote is never stale, so a run of identical bars is stale from its second bar on.
+    stale  1 for an OPEN bar that carries no usable information, either
+           (a) frozen: its quote (mid, ref, spread) is identical to the previous stored bar's (Henry Hub rows
+               flagged open=1 while the book was frozen, ops/requests/P3-candles-basis-and-stale-open.md). The
+               first bar that carries a quote is never stale, so a run of identical bars is stale from its
+               second bar on; or
+           (b) wide: its spread is more than WIDE_K x the median spread of the ticker's earlier usable open bars
+               (at least WIDE_MIN_HIST of them, last WIDE_LOOKBACK). During the weekly Thursday maintenance window
+               (12-24 08:00-09:30Z) every perp keeps open = 1 while its book is a frozen wide template (spread 8x-950x
+               the median, RBOB mid 314 bp off ref) and `ref` keeps ticking, so test (a) calls the bars fresh and
+               the RBOB crack OU fit turned valid on that artefact (ops/requests/P2-open-only-thursday-freeze-bars.md,
+               research/notes/p2-open-filter-audit-2026-12-25.md). Wide bars never enter the median, so a run of
+               them cannot widen the test; all 44 window bars are caught, the post-weekend reopen bars (median 1.8x)
+               are not.
            A closed bar is never stale (it is simply closed). Nothing is stored: old and new rows give the same
            answer, and a bar is judged only against bars before it (no look-ahead).
     """
-    out, prev = [], None
+    out, prev, hist = [], None, []
     for row in rows:
         op = 1 if (len(row) < 5 or row[4] is None) else int(bool(row[4]))
         key = (row[1], row[2], row[3] if len(row) > 3 else None)
-        out.append((op, 1 if (op and prev is not None and key == prev) else 0))
+        stale = 1 if (op and prev is not None and key == prev) else 0
+        sp = row[3] if len(row) > 3 else None
+        if op and sp:
+            recent = hist[-WIDE_LOOKBACK:]
+            if len(recent) >= WIDE_MIN_HIST and sp > WIDE_K * sorted(recent)[len(recent) // 2]:
+                stale = 1                                   # wide: unusable, and kept out of the median
+            elif not stale:
+                hist.append(sp)
+        out.append((op, stale))
         prev = key
     return out
 
