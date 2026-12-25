@@ -49,3 +49,6 @@ Pick the highest expected-value item:
 1. Append 3–6 lines to `pods/<POD>/NOTES.md`: what you built or measured, the numbers, what is next.
 2. `python3 scripts/validate.py --strict`
 3. `python3 ops/dispatch.py done --notes "<one line>"`, then commit (trailer `Role: Quant <POD>`) and push.
+   If every open test on your desk is waiting on a known time (a settle, a reopen) AND you built something else
+   this shift, add `--defer-hours H` (max 8): the dispatcher sends the bells to other desks until then. A shift
+   that ends "nothing built" is a wasted bell: while the desk has fewer than 6 bots, build the next model.

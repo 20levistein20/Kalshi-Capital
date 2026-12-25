@@ -15,8 +15,10 @@ health, strategy errors); `python3 -m pytest -q tests`.
 - **Data quality**: Kalshi request counts and errors (`health.stats`), truncated scans, depth/tape coverage,
   external feeds (`health.ext`). New keyless sources go in `config/fund.json` `ext.feeds` AND `DATA_SOURCES.md`
   with their terms, and must be probed from Actions first.
-- **Requests** from pods in `ops/requests/*.md` (task `eng_requests`): build the SDK feature or fix with tests,
-  then delete the request file and reply in that pod's NOTES.md.
+- **Requests** from pods in `ops/requests/*.md` (task `eng_requests`, a scheduled stream: every 6 h, every 2 h
+  while 10 or more are open): rank them by money first (a measurement bug a live bot trades on, then what blocks
+  a backtest, then recorder coverage, then conveniences), group duplicates (several desks file the same ask),
+  build the top one or two with tests, then delete the request files and reply in those pods' NOTES.md.
 
 ## One substantial job
 Perps first: the paper perps desk (`engine/perps.py`, `engine/adapters/perps.py`, `engine/perptape.py`,

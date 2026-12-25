@@ -13,11 +13,18 @@ Priorities (tested in tests/test_dispatch.py):
   1 rituals       CRO daily report (only if its own 13:03 UTC task failed); CIO weekly allocation
                   (Monday 00:30 UTC); Head of Research bandit + Bazaar review (daily); weekly
                   evolution (Monday, each pod); CRO post-mortems for bots retired by code
-  2 desk shifts   three jobs per desk, stride-scheduled by standing weight (King 4x, ranks 2-3 2x, others
-                  1x, probation 0.5x): TRADER (runs the seated bots; at least every 3 h while the desk has
-                  bots), QUANT (builds and tests models; at least every 6 h, first priority while the desk has
-                  fewer than 3 bots), PM (seats, allocations, retirements; at least every 8 h)
-  3 backlogs      open research ideas, engineering requests (ops/requests/*.md)
+  2 streams       ONE stride queue: urgency = hours since the last shift / period x standing weight (King 4x,
+                  ranks 2-3 2x, others 1x, probation 0.5x); overdue (hours >= period) first, then by urgency.
+                  Per desk: TRADER (runs the seated bots; period 3 h while the desk has bots), QUANT (builds
+                  and tests models; 6 h, 3 h while the desk has fewer than 3 bots), PM (seats, allocations,
+                  retirements; 8 h). Fund-wide: Engineering requests (ops/requests/*.md; 6 h, 2 h while 10+
+                  are open; weight 2) and the research backlog (12 h while fewer than 10 ideas are open).
+                  The same desk job is never offered again within MIN_GAP_H of its last shift, an id that
+                  is done is never offered again, and `done --defer-hours H` parks that desk's job (capped).
+  3               the same streams when not yet due
+Fresh inputs: `next` fetches origin/main, rebases a clean checkout onto it (a bell starts on a detached HEAD
+where a bare `git pull` fails) and plans from origin's ops/sessions.jsonl merged with the local one, so a
+task that is already done upstream is never claimed again from a stale checkout.
 Model: every bell and every subagent runs on Sonnet (owner, 2026-12-19); six bells an hour (A-F).
 Outages cost nothing: missed bells are visible in ops/sessions.jsonl and the next session simply
 takes the highest-priority item.
@@ -26,6 +33,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import pathlib
 import subprocess
 import sys
@@ -49,17 +57,105 @@ def rj(p, default=None):
         return default
 
 
-def read_sessions(path=SESSIONS):
+def parse_sessions(text):
     out = []
-    try:
-        for ln in open(path, encoding="utf-8"):
-            try:
-                out.append(json.loads(ln))
-            except json.JSONDecodeError:
-                continue
-    except FileNotFoundError:
-        pass
+    for ln in (text or "").splitlines():
+        try:
+            rec = json.loads(ln)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(rec, dict) and "ts" in rec:
+            out.append(rec)
     return out
+
+
+def read_sessions(path=SESSIONS):
+    try:
+        return parse_sessions(pathlib.Path(path).read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return []
+
+
+def merge_sessions(local, remote):
+    """Union of two session lists (origin/main's and this checkout's), in time order, without duplicates."""
+    seen, out = set(), []
+    for rec in list(remote or []) + list(local or []):
+        k = json.dumps(rec, sort_keys=True)
+        if k not in seen:
+            seen.add(k)
+            out.append(rec)
+    out.sort(key=lambda r: r.get("ts", 0))
+    return out
+
+
+def sync_checkout(root=ROOT, rebase=True):
+    """Make the plan's inputs fresh. A scheduled bell starts on a detached HEAD where a bare `git pull` fails, and a
+    plan made from a stale ops/sessions.jsonl claims work that is already done upstream. Fetch origin/main, rebase a
+    clean checkout onto it (also on a detached HEAD), and return origin's sessions so the caller plans from them even
+    when the checkout could not be moved. Returns {"remote": [...] | None, "note": str | None, "moved": bool,
+    "self_changed": bool}; never raises."""
+    def g(*args):
+        try:
+            return subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, timeout=120)
+        except (OSError, subprocess.SubprocessError) as e:
+            return subprocess.CompletedProcess(args, 1, "", str(e))
+
+    out = {"remote": None, "note": None, "moved": False, "self_changed": False}
+    if g("fetch", "--quiet", "origin", "main").returncode != 0:
+        out["note"] = "could not fetch origin/main: planned from this checkout's own ops/sessions.jsonl, which may be stale"
+        return out
+    head0 = g("rev-parse", "HEAD").stdout.strip()
+    behind = g("rev-list", "--count", "HEAD..origin/main").stdout.strip()
+    if behind not in ("", "0"):
+        ok = False
+        if rebase and not g("status", "--porcelain", "--untracked-files=no").stdout.strip():
+            ok = g("rebase", "--quiet", "origin/main").returncode == 0
+            if not ok:
+                g("rebase", "--abort")
+        if ok:
+            head1 = g("rev-parse", "HEAD").stdout.strip()
+            out["moved"] = head1 != head0
+            out["self_changed"] = g("diff", "--quiet", head0, head1, "--", "ops/dispatch.py", "fund/risk.py").returncode == 1
+        elif rebase:
+            out["note"] = (f"STALE CHECKOUT: {behind} commit(s) behind origin/main and it could not be rebased (local edits or a "
+                           "conflict). The queue was planned from origin/main's sessions; run `git pull --rebase origin main` "
+                           "(on a detached HEAD: `git rebase origin/main`) before you work.")
+    show = g("show", "origin/main:ops/sessions.jsonl")
+    if show.returncode == 0:
+        out["remote"] = parse_sessions(show.stdout)
+    return out
+
+
+def _claim_file(root=ROOT):
+    return pathlib.Path(root) / ".git" / "kc_dispatch_claim"
+
+
+def remember_claim(iid, root=ROOT):
+    try:
+        _claim_file(root).write_text(iid or "", encoding="utf-8")
+    except OSError:
+        pass                                              # .git is a file (worktree) or read-only: `done` falls back
+
+
+def remembered_claim(root=ROOT):
+    try:
+        return _claim_file(root).read_text(encoding="utf-8").strip() or None
+    except OSError:
+        return None
+
+
+def resolve_claim(sessions, iid=None, remembered=None):
+    """The claim a `done` closes: --id if given, else the id this checkout claimed, else the newest claim that has no
+    `done` after it (after a rebase the newest claim in the file can be another bell's)."""
+    claims = [s for s in sessions if s.get("status") == "claimed"]
+    for want in (iid, remembered):
+        if want:
+            hit = next((s for s in reversed(claims) if s.get("id") == want), None)
+            if hit or want == iid:
+                return hit
+    def closed(c):
+        return any(d.get("status") == "done" and d.get("id") == c.get("id") and d.get("ts", 0) >= c.get("ts", 0) for d in sessions)
+    return next((c for c in reversed(claims) if not closed(c)), None) or (claims[-1] if claims else None)
 
 
 def _utc(ts):
@@ -90,11 +186,31 @@ def _done_since(sessions, kind, since, pod=None):
 
 TRADER_MIN_EVERY_H = 3.0
 QUANT_MIN_EVERY_H = 6.0
-DESK_JOBS = (("trade", "TRADER", TRADER_MIN_EVERY_H), ("quant", "QUANT", QUANT_MIN_EVERY_H))
+DESK_JOBS = (("trade", "TRADER", TRADER_MIN_EVERY_H), ("quant", "QUANT", QUANT_MIN_EVERY_H),
+             ("shift", "PM", float(R.PM_MIN_SHIFT_EVERY_HOURS)))
+SHORT_DESK_BOTS = 3                 # fewer seated bots than this: the desk's quant period is halved
+MIN_GAP_H = 1.0                     # the same desk job is never offered again within an hour of its last shift
+ENG_MIN_EVERY_H = 6.0               # engineering requests: a scheduled stream, not a backlog that never runs
+ENG_BACKLOG_N, ENG_BACKLOG_EVERY_H, ENG_WEIGHT = 10, 2.0, 2.0
+RESEARCH_MIN_EVERY_H = 12.0
+DEFER_CAP_H = {"QUANT": 8.0, "TRADER": 6.0, "PM": 8.0}     # `done --defer-hours` can park a desk job this long at most
+
+
+def _deferred_until(sessions, role, pod):
+    """Latest capped `defer_until` among this desk-role's done records (0 if none)."""
+    cap = DEFER_CAP_H.get(role, 0.0) * 3600.0
+    out = 0.0
+    for s in sessions:
+        if s.get("status") == "done" and s.get("role") == role and s.get("pod") == pod and s.get("defer_until"):
+            try:
+                out = max(out, min(float(s["defer_until"]), s["ts"] + cap))
+            except (TypeError, ValueError):
+                continue
+    return out
 
 
 def plan(now, *, state, health, events, sessions, kings, registry, ideas_open=0, requests=0, rework=None, stale_forecasts=None,
-         seated=None):
+         seated=None, rework_keys=None):
     """Ordered list of items [{id, kind, role, pod, prio, why, subagents}]. Pure function."""
     items = []
     pods = (state or {}).get("pods", {})
@@ -102,9 +218,11 @@ def plan(now, *, state, health, events, sessions, kings, registry, ideas_open=0,
     active_claims = {s["id"] for s in sessions if s.get("status") == "claimed" and s.get("expires", 0) > now
                      and not any(d.get("status") == "done" and d.get("id") == s["id"] for d in sessions)}
 
+    done_ids = {s.get("id") for s in sessions if s.get("status") == "done"}
+
     def add(kind, role, prio, why, pod=None, key=None):
         iid = f"{kind}:{pod or '-'}:{key or ''}"
-        if iid in active_claims:
+        if iid in active_claims or iid in done_ids:       # a finished id is never offered again
             return
         w = R.SHIFT_WEIGHTS[standing(pod, live.get(pod, {}), kings)][1] if pod in live else 3
         items.append({"id": iid, "kind": kind, "role": role, "pod": pod, "prio": prio, "why": why, "subagents": w})
@@ -126,7 +244,8 @@ def plan(now, *, state, health, events, sessions, kings, registry, ideas_open=0,
             add("engine", "ENGINEERING", 0, f"engine silent for {(now - health['ts']) / 60:.0f} min: restore the loop", None, int(health.get("ts", 0)))
     for pid, n in sorted((rework or {}).items()):
         if pid in live and n:
-            add("rework", "PM", 0, f"{n} strategy file(s) failed admission in {pid}: fix or drop", pid, _utc(now).strftime("%Y%m%d"))
+            add("rework", "PM", 0, f"{n} strategy file(s) failed admission in {pid}: fix or drop", pid,
+                (rework_keys or {}).get(pid) or _utc(now).strftime("%Y%m%d"))
     # ---- 1 rituals
     d0 = datetime(_utc(now).year, _utc(now).month, _utc(now).day, tzinfo=timezone.utc).timestamp()
     born = (state or {}).get("born") or now
@@ -149,44 +268,48 @@ def plan(now, *, state, health, events, sessions, kings, registry, ideas_open=0,
     pend = [e for e in retired if last_pm is None or e["ts"] > last_pm]
     if pend:
         add("postmortem", "CRO", 1, f"{len(pend)} bot death(s) need post-mortems in LESSONS.md", None, int(max(e['ts'] for e in pend)))
-    # ---- 2 desk shifts: trader and quant jobs (stride scheduling by standing weight), then PM shifts
+    # ---- 2/3 streams: ONE stride queue for every desk's trader, quant and PM jobs plus the fund-wide backlogs.
+    # urgency = hours since the last shift / period x weight; overdue first. (The old additive "short desk" boost made
+    # a <3-bot desk overdue for ever, and desk jobs inserted ahead of PM shifts starved the PMs and the backlogs.)
     seated = seated or {}
-    jobs = []
+    streams = []
     for pid, p in sorted(live.items()):
         st = standing(pid, p, kings)
         w = R.SHIFT_WEIGHTS[st][0]
         nb = seated.get(pid, 0)
-        for kind, role, min_h in DESK_JOBS:
+        for order, (kind, role, min_h) in enumerate(DESK_JOBS):
             if kind == "trade" and nb == 0:
                 continue                                   # nothing to trade yet: the quants build first
-            last = _last(sessions, lambda s, pid=pid, role=role: s.get("role") == role and s.get("pod") == pid) or p.get("born", now - 86400)
-            hrs = (now - last) / 3600.0
-            if kind == "quant" and nb < 3:
-                hrs += min_h                                 # a desk short of bots gets its quants first
-            overdue = hrs >= min_h
-            jobs.append((0 if overdue else 1, -(hrs * w), pid, st, hrs, kind, role))
-    jobs.sort()
-    for overdue, _, pid, st, hrs, kind, role in jobs:
-        add(kind, role, 2 if overdue == 0 else 3, f"{st} desk, {hrs:.1f} h since its last {role.lower()} shift"
-            + (" (overdue)" if overdue == 0 else "") + (f", {seated.get(pid, 0)} bots seated" if kind == "quant" else ""), pid,
-            _utc(now).strftime("%Y%m%d%H"))
-    shifts = []
-    for pid, p in sorted(live.items()):
-        st = standing(pid, p, kings)
-        w = R.SHIFT_WEIGHTS[st][0]
-        last = _last(sessions, lambda s, pid=pid: s.get("role") == "PM" and s.get("pod") == pid) or p.get("born", now - 86400)
-        hrs = (now - last) / 3600.0
-        overdue = hrs >= R.PM_MIN_SHIFT_EVERY_HOURS
-        shifts.append((0 if overdue else 1, -(hrs * w), pid, st, hrs))
-    shifts.sort()
-    for overdue, _, pid, st, hrs in shifts:
-        add("shift", "PM", 2 if overdue == 0 else 3, f"{st} pod, {hrs:.1f} h since its last PM shift" + (" (overdue)" if overdue == 0 else ""), pid,
-            _utc(now).strftime("%Y%m%d%H"))
-    # ---- 3 backlogs
+            seen = _last(sessions, lambda s, pid=pid, role=role: s.get("role") == role and s.get("pod") == pid)
+            hrs = (now - (seen or p.get("born", now - 86400))) / 3600.0
+            if seen is not None and hrs < MIN_GAP_H:
+                continue                                   # it has just had this shift
+            if now < _deferred_until(sessions, role, pid):
+                continue                                   # the desk said nothing can be done before then
+            short = kind == "quant" and nb < SHORT_DESK_BOTS
+            period = min_h / 2.0 if short else min_h         # a desk short of bots gets its quants twice as often
+            who = "pod" if kind == "shift" else "desk"
+            why = (f"{st} {who}, {hrs:.1f} h since its last {role if role == 'PM' else role.lower()} shift"
+                   + (" (overdue)" if hrs >= period else "") + (f", {nb} bots seated" if kind == "quant" else ""))
+            streams.append((0 if hrs >= period else 1, -(hrs / period * w), order, pid, kind, role, why))
+    born_h = (now - ((state or {}).get("born") or now - 86400)) / 3600.0
+    hkey = _utc(now).strftime("%Y%m%d%H")
     if requests:
-        add("eng_requests", "ENGINEERING", 4, f"{requests} engineering request(s) open in ops/requests/", None, _utc(now).strftime("%Y%m%d%H"))
+        seen = _last(sessions, lambda s: s.get("kind") == "eng_requests")
+        hrs = (now - seen) / 3600.0 if seen is not None else max(born_h, ENG_MIN_EVERY_H)
+        period = ENG_BACKLOG_EVERY_H if requests >= ENG_BACKLOG_N else ENG_MIN_EVERY_H
+        if seen is None or hrs >= MIN_GAP_H:
+            streams.append((0 if hrs >= period else 1, -(hrs / period * ENG_WEIGHT), 9, None, "eng_requests", "ENGINEERING",
+                            f"{requests} engineering request(s) open in ops/requests/" + (" (overdue)" if hrs >= period else "")))
     if ideas_open < 10:
-        add("research", "RESEARCH", 4, f"only {ideas_open} open ideas in the Bazaar: run the research loop", None, _utc(now).strftime("%Y%m%d%H"))
+        seen = _last(sessions, lambda s: s.get("kind") == "research")
+        hrs = (now - seen) / 3600.0 if seen is not None else max(born_h, RESEARCH_MIN_EVERY_H)
+        if seen is None or hrs >= MIN_GAP_H:
+            streams.append((0 if hrs >= RESEARCH_MIN_EVERY_H else 1, -(hrs / RESEARCH_MIN_EVERY_H), 10, None, "research", "RESEARCH",
+                            f"only {ideas_open} open ideas in the Bazaar: run the research loop"))
+    streams.sort(key=lambda x: (x[0], x[1], x[2], x[3] or ""))
+    for late, _, _, pid, kind, role, why in streams:
+        add(kind, role, 2 if late == 0 else 3, why, pid, hkey)
     items.sort(key=lambda x: x["prio"])           # stable: insertion order breaks ties
     return items
 
@@ -209,6 +332,23 @@ def missed_bells(sessions, now, bells=("A", "B", "C", "D", "E", "F")):
     return sorted(out)
 
 
+def pending_rework(root, now):
+    """({pod: n}, {pod: key}) for gate records that failed admission in the last 24 h AND whose strategy file still
+    exists (a dropped file needs no rework). The key is the newest record's check time, so one failed admission is
+    one rework item, not one per bell."""
+    rework, keys = {}, {}
+    gate = pathlib.Path(root) / "research" / "gate"
+    for p in sorted(gate.glob("*.json")) if gate.exists() else []:
+        g = rj(p, {}) or {}
+        if g.get("verdict") != "REWORK" or now - (g.get("checked") or 0) >= 86400 or not g.get("pod"):
+            continue
+        if not g.get("file") or not (pathlib.Path(root) / g["file"]).exists():
+            continue
+        rework[g["pod"]] = rework.get(g["pod"], 0) + 1
+        keys[g["pod"]] = max(keys.get(g["pod"], 0), int(g.get("checked") or 0))
+    return rework, {k: str(v) for k, v in keys.items()}
+
+
 def _context():
     data = ROOT / "data"
     if (ROOT / "scripts" / "sync_data.sh").exists():
@@ -224,12 +364,8 @@ def _context():
         pass
     ideas = sum(1 for p in (ROOT / "research" / "ideas").glob("*.md") if "\nstatus: open" in p.read_text(encoding="utf-8"))
     reqs = len([p for p in (ROOT / "ops" / "requests").glob("*.md")]) if (ROOT / "ops" / "requests").exists() else 0
-    rework = {}
     now = time.time()
-    for p in (ROOT / "research" / "gate").glob("*.json") if (ROOT / "research" / "gate").exists() else []:
-        g = rj(p, {}) or {}
-        if g.get("verdict") == "REWORK" and now - g.get("checked", 0) < 86400 and g.get("pod"):
-            rework[g["pod"]] = rework.get(g["pod"], 0) + 1
+    rework, rework_keys = pending_rework(ROOT, now)
     stale = {}
     for b in [x for x in (rj(ROOT / "fund" / "roster.json", {}) or {}).get("bots", []) if not x.get("v1")]:
         if b.get("species") == "forecaster" and not b.get("retired"):
@@ -249,7 +385,7 @@ def _context():
         seated[b["pod"]] = seated.get(b["pod"], 0) + 1
     return {"stale_forecasts": stale, "seated": seated, "state": rj(data / "fund" / "state.json"), "health": rj(data / "health.json"), "events": events[-3000:],
             "kings": rj(data / "fund" / "kings.json"), "registry": rj(ROOT / "fund" / "pods.json"),
-            "ideas_open": ideas, "requests": reqs, "rework": rework}
+            "ideas_open": ideas, "requests": reqs, "rework": rework, "rework_keys": rework_keys}
 
 
 def _git(*args):
@@ -257,18 +393,28 @@ def _git(*args):
 
 
 def _append_and_push(rec, msg):
+    """Append one record to ops/sessions.jsonl, commit ONLY that file and push. On a refused push (another bell pushed
+    first) undo only that one-file commit and rebase with --autostash: never `reset --hard`, because at `done` the
+    agent's uncommitted shift work (NOTES.md, the desk book, a new strategy) is in this working tree."""
     SESSIONS.parent.mkdir(parents=True, exist_ok=True)
-    for attempt in range(4):
+    line = json.dumps(rec, separators=(",", ":")) + "\n"
+    rel = str(SESSIONS.relative_to(ROOT))
+    for attempt in range(5):
         with open(SESSIONS, "a", encoding="utf-8") as f:
-            f.write(json.dumps(rec, separators=(",", ":")) + "\n")
-        _git("add", str(SESSIONS))
-        _git("commit", "--quiet", "-m", msg)
-        p = _git("push", "--quiet", "origin", "HEAD:main")
-        if p.returncode == 0:
+            f.write(line)
+        _git("add", rel)
+        if _git("commit", "--quiet", "-m", msg, "--", rel).returncode != 0:
+            break                                         # no identity / hook refused: leave the line in the tree
+        if _git("push", "--quiet", "origin", "HEAD:main").returncode == 0:
             return True
-        _git("reset", "--quiet", "--hard", "HEAD~1")
-        _git("pull", "--quiet", "--rebase", "origin", "main")
-        time.sleep(2 + attempt * 3)
+        _git("reset", "--quiet", "--soft", "HEAD~1")       # our commit only; the index and the tree are untouched
+        _git("reset", "--quiet", "HEAD", "--", rel)
+        _git("checkout", "--quiet", "HEAD", "--", rel)     # drop our line: the rebase brings the other bells' lines
+        _git("pull", "--quiet", "--rebase", "--autostash", "origin", "main")
+        time.sleep(1 + attempt * 2)
+    else:
+        with open(SESSIONS, "a", encoding="utf-8") as f:   # could not push: the agent's own commit will carry the record
+            f.write(line)
     return False
 
 
@@ -286,28 +432,42 @@ def main():
     ap.add_argument("--bell", default="A")
     ap.add_argument("--id", default=None)
     ap.add_argument("--notes", default="")
-    ap.add_argument("--no-push", action="store_true")
+    ap.add_argument("--no-push", action="store_true", help="offline: no fetch, no rebase, no push (tests)")
+    ap.add_argument("--defer-hours", type=float, default=0.0,
+                    help="with done: this desk's same job has nothing to do for H hours (every open test is date-gated, "
+                         "the market is shut): do not offer it again before then (capped per role)")
     a = ap.parse_args()
     now = time.time()
     sessions = read_sessions()
     if a.cmd == "done":
-        claimed = next((s for s in reversed(sessions) if s.get("status") == "claimed" and (a.id is None or s["id"] == a.id)), None)
+        claimed = resolve_claim(sessions, a.id, remembered_claim())
         if not claimed:
             sys.exit("nothing claimed to mark done")
         rec = dict(claimed, ts=now, status="done", notes=a.notes[:300])
         rec.pop("expires", None)
+        if a.defer_hours and a.defer_hours > 0 and DEFER_CAP_H.get(claimed.get("role")):
+            rec["defer_until"] = now + min(a.defer_hours, DEFER_CAP_H[claimed["role"]]) * 3600.0
         if a.no_push:
             with open(SESSIONS, "a") as f:
                 f.write(json.dumps(rec, separators=(",", ":")) + "\n")
         else:
             _append_and_push(rec, f"dispatch: done {claimed['id']}")
-        print(f"done: {claimed['id']}")
+        if remembered_claim() == claimed["id"]:
+            remember_claim("")
+        print(f"done: {claimed['id']}" + (f" (not offered again before {_utc(rec['defer_until']):%d %b %H:%M UTC})" if rec.get("defer_until") else ""))
         return
+    sync = {"note": None}
+    if not a.no_push:
+        sync = sync_checkout(rebase=a.cmd == "next")
+        if sync.get("self_changed") and not os.environ.get("KC_DISPATCH_REEXEC"):
+            os.environ["KC_DISPATCH_REEXEC"] = "1"            # the dispatcher itself was stale: let the new one plan
+            os.execv(sys.executable, [sys.executable, *sys.argv])
+        sessions = merge_sessions(read_sessions(), sync.get("remote"))
     ctx = _context()
     items = plan(now, sessions=sessions, **ctx)
     miss = missed_bells(sessions, now)
     if a.cmd == "status":
-        print(json.dumps({"missed_bells_24h": len(miss), "queue": items[:15]}, indent=1))
+        print(json.dumps({"missed_bells_24h": len(miss), "sync": sync.get("note"), "queue": items[:15]}, indent=1))
         return
     if not items:
         print("NOTHING TO DO: clock out")
@@ -320,12 +480,18 @@ def main():
             f.write(json.dumps(rec, separators=(",", ":")) + "\n")
     else:
         ok = _append_and_push(rec, f"dispatch: bell {a.bell} claims {it['id']}")
+    remember_claim(it["id"])
     if not ok:
         print("WARNING: claim could not be pushed (another session raced); proceeding on the claimed item")
     print(f"ROLE: {role_file(it)}")
     print(f"TASK: {it['kind']} — {it['why']}")
     print(f"CLAIM: {it['id']} (expires {_utc(now + CLAIM_S):%H:%M UTC})")
     print(f"MAX SUBAGENTS THIS SHIFT: {it['subagents']}  (model: sonnet)")
+    if sync.get("note"):
+        print(f"NOTE: {sync['note']}")
+    if it["role"] in DEFER_CAP_H:
+        print(f"IF NOTHING CAN BE DONE before a known time (market shut, every open test date-gated): do the next most useful "
+              f"thing for the desk, and clock out with `done --defer-hours H` (max {DEFER_CAP_H[it['role']]:.0f}) so the bells go elsewhere.")
     if miss:
         print(f"NOTE: {len(miss)} bell slot(s) in the last 24 h ran nothing (usage or outage); the queue above already reflects the backlog.")
     if (ctx.get("health") or {}).get("halt"):

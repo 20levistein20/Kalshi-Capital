@@ -42,6 +42,7 @@ subagent's prompt. You check their work; their reports are not facts until check
 **Git.** Commit as you go with a trailer naming your role, e.g. `Role: Quant P2` / `Role: Trader P4` /
 `Role: PM P1` (Engineering uses exactly `Role: Head of Engineering`; CI flags engine/fund edits without it).
 Push with `git pull --rebase origin main && git push origin HEAD:main` (retry on conflict: six bells an hour
-share this repo). Never commit `data/`.
+share this repo). Never commit `data/`. A bell starts on a detached HEAD where a bare `git pull` fails:
+`ops/dispatch.py next` fetches and rebases onto origin/main itself; if it prints STALE CHECKOUT, do what it says.
 
 **Time.** A shift is at most 25 minutes. Leave the repo valid: `python3 scripts/validate.py --strict`.

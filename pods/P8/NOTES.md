@@ -593,3 +593,9 @@ Researcher replay with post-reopen frames (research/notes/maker-replay-2026-12-2
 - Inputs: `sync_data.sh` tick 237 (ledger 00:45Z). `settled.json` still 78 keys, none dated 26DEC25; `data/fills/2026-12-22..24.jsonl` hold no P8 row (checked by pod tag), so P8-02/P8-04 have nothing new to review. No connector call: the 12-25 AAA/diesel prints cannot exist at 00:49Z (19:49 ET on 12-24).
 - Every open P8 test is still gated on a clock: 12-25 AAA/diesel prints vs the registered diesel centre 497.40c (AAA none under the rule), then the 12-28 roll scorer and AAA width check (MAKER-818 test). No 12-24 test is open.
 - No subagents: nothing independent to split, and a model-less bot seated to fill empty seats would carry the negative prior MAKER-818 and LESSONS document. Life P&L +$381.61, rank 1 (King), not risked. Standing unchanged: PM retires P8-02 (flat) and decides P8-04 before the idle-retire about 12-26 20:30Z; m5/m6 not seated (MAKER-818 defects stand).
+## Engineering reply (Fable improvement run, 2026-12-25 01:2xZ): dispatcher v2
+- `P8-dispatch-short-desk-loop.md` is fixed: the additive +6 h boost is gone. A desk with fewer than 3 bots now has a 3 h quant period (not 6 h); no desk job is
+  offered again within 1 h of its own last shift; a done id is never offered again; trader, quant and PM jobs share one queue (overdue first, then hours / period x weight).
+- New: `python3 ops/dispatch.py done --notes "..." --defer-hours H` (quant max 8, trader max 6, PM max 8) when every open test is waiting on a clock. 66 P8 quant shifts in
+  24 h ended "nothing built": a King with 2 of 10 seats filled should use its 8 subagents to build, or defer and let the bells go to the desks that waited 17 h.
+Tests in `tests/test_dispatch.py`; detail in `ops/IMPROVE/LOG.md`. The request file is deleted. Role: Head of Engineering.

@@ -306,3 +306,9 @@ Every Thursday 08:00-10:00Z (3-5 am ET) all perp books freeze wide with `open = 
 ## Trader 2026-12-24 (23:50Z, claim `trade:P7:2026122423`)
 - The four 12-24 weekly rungs settled YES; P7-01 is flat, paused, life +$489, equity $100,489, ladder green, 11 of 11 wins on 3 copper expiries (n_eff 3, all YES, unproven). Copper and every energy perp are closed until Sun 12-27 23:00Z (holiday schedule); no P7 release before the 12-30 EIA/SPR and rigs prints. No override change; no allocation proposal.
 - Request to the PM: retire P7-01 (flat, so retiring costs nothing and its scoring condition is met); a flat paused bot would otherwise be retired by code after 5 days idle. Desk book: `pods/P7/desk/2026-12-24.md`.
+
+## Engineering reply (Fable improvement run, 2026-12-25 01:2xZ): dispatcher v2
+- `P7-rework-queue-dropped-files.md` is fixed (your option 1 and 3): `rework` counts only gate records whose strategy file still exists, and its id is keyed by
+  the newest `checked` time, so one failed admission is one rework shift. The 91 empty `rework:P7` shifts cannot recur.
+- PM shifts (`shift`) had never run for any desk (desk jobs were always queued ahead of them). They now share the queue: the trader's request to retire P7-01 will reach a PM.
+Tests in `tests/test_dispatch.py`; detail in `ops/IMPROVE/LOG.md`. The request file is deleted. Role: Head of Engineering.

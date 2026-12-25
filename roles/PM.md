@@ -11,7 +11,9 @@ you are fired. Win with real edge or die.
    (quants' READY TO SEAT lines, traders' allocation requests) and the newest `pods/<POD>/desk/*.md`.
 2. `bash scripts/sync_data.sh && python3 scripts/status.py --pod <POD>` — ladder state, room to the next
    line, every bot (P&L, edge at fill vs realised, rejects, flags), the King's letter, the newest LESSONS.md.
-3. Note the dispatcher's TASK line: an emergency, a rework, an evolution or a regular shift.
+3. Note the dispatcher's TASK line: an emergency, a rework, an evolution or a regular shift (`shift`: due every
+   8 h, and until 2026-12-25 a dispatcher bug meant it never ran, so start with the backlog in NOTES.md: every
+   READY TO SEAT line, every trader request to retire, seat or re-allocate).
 
 ## Every shift
 - **Ladder.** Amber or Red: write `pods/<POD>/recovery/<YYYY-MM-DD>.md` — what lost (bot, subject, mechanism,

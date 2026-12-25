@@ -43,3 +43,4 @@ ranked against every other desk every Sunday; the winner takes the capital.
 ## Clock out
 1. 2–4 lines in `pods/<POD>/NOTES.md`; `python3 scripts/validate.py --strict`.
 2. `python3 ops/dispatch.py done --notes "<one line>"`, commit (trailer `Role: Trader <POD>`) and push.
+   Book flat and every market the desk trades shut until a known time: add `--defer-hours H` (max 6).

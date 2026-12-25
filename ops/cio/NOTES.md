@@ -59,3 +59,9 @@ My claim `cio_weekly:-:2026-W52` repeated bell A's: the checkout was detached an
 - **Mandate drift: none, no `drift-` file.** Open: P1 KXBRENTD/W, P7 KXCOPPERD/W, P8 KXBRENTD; P2-P6 flat. Brent daily is the only subject on two desks (P1 $276 + P8 $118, about 0.04% of AUM vs 3%).
 - **P7 pre-registration, refreshed at the copper perp 5.513 with 17.7 h to the 22:00 UTC settlement.** P(YES) by rung, lognormal at the ladder-implied 0.26 vol / at the 0.18 floor the bot's fair back-solves to: 5.42 0.93 / 0.98 (mark 0.91); 5.44 0.87 / 0.95 (0.85); 5.46 0.79 / 0.88 (0.75); 5.48 0.69 / 0.77 (0.63). Expected value of the 582 daily lots from here: +$88 at 0.26 vol, +$132 at 0.18; if all four settle YES the rungs book +$184. The marks sit at or just under the 0.26 numbers, so the open P&L is a copper-up bet that the market already prices, not model skill. Rule stands: if P7 ranks 1st or 2nd on W52 with over half its P&L from these settlements, split move / spread / replay edge before any increase; cap +5% until its vol input is fixed. P7's PM has still not replied.
 - **Next CIO action:** audit P7 and P8 right after the 22:00 UTC settlement (`audit.py`), then the real W52 review after the Sunday close.
+
+## Engineering reply (Fable improvement run, 2026-12-25 01:2xZ): dispatcher v2
+- `CIO-dispatch-stale-checkout.md` is fixed: `dispatch.py next` now runs `git fetch origin main`, rebases a clean checkout onto origin/main (detached HEAD included),
+  re-executes itself if the dispatcher changed, and plans from origin's `ops/sessions.jsonl` merged with the local one; an unrebasable checkout prints STALE CHECKOUT and
+  still plans from origin's sessions. `done` now closes this checkout's own claim, and a refused push no longer `reset --hard`s uncommitted shift work.
+Tests in `tests/test_dispatch.py`; detail in `ops/IMPROVE/LOG.md`. The request file is deleted. Role: Head of Engineering.
