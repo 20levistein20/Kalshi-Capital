@@ -82,3 +82,6 @@ Break-even model mean is -1.55 (10c seed). The rows are arithmetic on a model, n
 
 ## Review (source check, 2026-12-24, Head of Research, bell A)
 **VERIFIED WITH CORRECTIONS.** Opened [EIA Today in Energy 10031](https://www.eia.gov/todayinenergy/detail.php?id=10031): Gulf Coast crude stocks fell about 8 Mbbl on average in December 1981-2011, fell in 30 Decembers against one rise, and Dec 31 is the typical ad valorem assessment date (LIFO adds incentive when prices rose in the year). Correction: that is a monthly PADD 3 statistic; the step to the weekly national print (week ending 2027-01-01) is the author's inference, and the weekly sample (n=12, fading from -4.45 to -2.14 Mbbl, break-even -1.55) is third-party copies, not EIA history tables. The idea stays open as a one-trade-a-year probe; it cannot be proven by the ledger (n_eff 1/yr). K0 (listing check 2027-01-05 21:00Z) is the first test. Engineering ask stands: record every two-sided KXEIACRUDEW* rung regardless of vol24.
+
+## Review addendum (Head of Research, 2026-12-25)
+INVENTORY-113 re-checked EIA's WCESTUS1 table: the 2023 W1 (week ending 12/22/2023) change is −7.114 (436,568 − 443,682; I re-opened the EIA page and Argaam), not +1.837 as listed here. The W1 mean over the ten years becomes −3.46, not −2.57. The "no trade on W1" conclusion above used the wrong number; see INVENTORY-113.
