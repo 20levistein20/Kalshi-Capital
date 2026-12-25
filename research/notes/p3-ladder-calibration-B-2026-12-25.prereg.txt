@@ -1,0 +1,66 @@
+PRE-REGISTRATION  p3-ladder-calibration-B  (desk P3, independent researcher "B")
+Written 2026-12-24/25 BEFORE any settle outcome was loaded into code. No settle value has been read into
+the analysis script at the time of writing; the script will contain the outcomes only as a constant block that
+is filled in AFTER this file exists (file mtime is the evidence; no tuning afterwards).
+
+QUESTION
+Is the KXNATGASD ladder's own implied distribution calibrated to the realised settle, at fixed lead times
+before the 22:00Z close, in centre and in width?  Measurement only: no bot, no edge claimed unless forced.
+
+DATA (read-only): data/snaps/<date>/<HHMM>.json.gz, keys ts, ok, markets, perps.  Frame time = the ts field
+(epoch seconds, UTC), not the file name.  Frames with ok != true are dropped.
+Underlying-days: close dates 2026-12-21, -22, -23, -24; events KXNATGASD-26DEC2117/2217/2317/2417;
+close T = 22:00Z of the ticker date.  The settle bracket for each day is taken from the Kalshi connector
+(public get_market / get_event_odds): K1 = highest rung with result yes, K2 = next rung up (result no);
+settled value S is in (K1, K2].  Bracket midpoint m = (K1+K2)/2.  A day whose bracket cannot be verified is
+UNVERIFIED and excluded from all statistics.
+
+LEADS: 24h, 12h, 6h, 3h, 1h before T.  Target time t = T - lead.  Frame = the latest ok frame with
+ts <= t and t - ts <= 25 min, else the (day, lead) is MISSING.  (Cadence is about 30 min, so some misses expected.)
+
+RUNG SELECTION (per frame, event = the day's event only, series KXNATGASD):
+ strike.type == 'greater' and floor not null; yb and ya both non-null, ya >= yb (crossed -> excluded and
+ counted as a defect); spread ya-yb <= 0.10; mid=(yb+ya)/2 with 0.03 < mid < 0.97.  Duplicate strikes: keep the
+ first and count as a defect.  mid = P(S > K).
+ Need >= 4 usable rungs AND the fitted CDF at the lowest usable strike <= 0.25 AND at the highest >= 0.75
+ (rungs span the 25th to 75th percentile), else the frame is MISSING.  No tuning of these filters.
+
+IMPLIED CDF (non-parametric): survival s_i = mid_i at sorted strikes k_i.  Isotonic (non-increasing)
+regression by pool-adjacent-violators, equal weights.  F_i = 1 - fitted s_i.  F is linear in strike between
+rungs.  Tails flat: F(K)=0 for K<k_min and F(K)=1 for K>k_max, so the outer rungs carry atoms F(k_min) at
+k_min and 1-F(k_max) at k_max (F is right-continuous: F(k_min)=fitted value).
+ Quantile q: Q(q) = midpoint of inf and sup of {K : F(K)=q}  (the plain inverse where F is strictly increasing).
+ implied median = Q(0.5); implied sd = (Q(0.75)-Q(0.25))/1.349.
+
+STATISTICS per (day, lead):
+ PIT = 0.5*(F(K1)+F(K2)).
+ z = (m - implied median)/implied sd.
+ z_perp = (m - ref/cs)/implied sd, centre = KXHHGASFUTURE ref/cs (cs=0.1) at the same frame, only if that perp
+ has open==1 and ref non-null at that frame (else n/a).  Same sd as the ladder's.
+ Bracket probability P_ladder = F(K2)-F(K1); P_normal(c, sd) = Phi((K2-c)/sd)-Phi((K1-c)/sd).
+ Log scores (natural log, probabilities floored at 1e-4 in all models; floor hits are counted):
+   L_ladder, L_N125 = normal(median, 1.25*sd), L_N080 = normal(median, 0.80*sd), and as a reference
+   L_N100 = normal(median, 1.00*sd).  "Better" = higher log score.  Width-edge test = L_N125 vs L_N080
+   (and each vs L_ladder), summed over days within lead and over everything; with count of days where each wins.
+
+POOLED per lead (and all leads stacked, labelled non-independent): n, mean z, rms z, mean PIT, count of PIT
+in the outer 20% tails (PIT<0.2 or PIT>0.8) vs 0.4*n expected; same mean/rms for z_perp.  Also an exact
+binomial two-sided p for the tail count vs p=0.4 (descriptive only).
+
+POWER: width error of 20% means true sd of z is r=1.2 (or 0.8).  Using known-mean z with test statistic
+mean(z^2) (H0 mean 1, var 2 per day; H1 mean r^2, var 2 r^4), one-sided alpha 5%, power 80%:
+   n = ( (z_a*sqrt(2) + z_b*sqrt(2)*r^2) / (r^2 - 1) )^2 ,  z_a=1.6449, z_b=0.8416  (independent days).
+ Cross-check by the log-sd approximation  n = ((z_a+z_b)/(sqrt(2)*|ln r|))^2 + 1.  Report both for r=1.2, 0.8.
+ The unit of independence is the DAY, not the (day, lead) cell: leads within a day share one settle.
+
+VERDICT RULE (fixed in advance): with n=4 days, no calibration or width claim is made from a p-value; the
+note states what 4 days can/cannot show.  A (day, lead) with |z|>3 or PIT outside [0.01,0.99] is flagged as a
+miss of the ladder's own stated width but not treated as proof.
+
+EXPLORATORY (labelled, reported separately, NOT part of the verdict):
+ E1: additionally require ybs >= 5 and yas >= 5 contracts on usable rungs (dust-size quotes removed).
+ E2: spread <= 0.05 instead of 0.10.
+ E3: normal-fit alternative is NOT run (different method requested).
+Frame-level defects to be counted: ok false; ts vs file-name mismatch > 10 min; crossed/null quotes; duplicate
+strikes; rungs missing for the event; raw mids violating monotonicity (count and max violation); dust sizes
+(<1 contract) on usable rungs; perp ref null/closed; perp ref unchanged over >3 consecutive frames (stale).

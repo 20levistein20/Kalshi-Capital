@@ -1,0 +1,65 @@
+PRE-REGISTRATION  p3-ladder-calibration-A-2026-12-25   (desk P3 quant; measurement only, no bot, no edge claimed)
+Written BEFORE any settlement outcome was read into a script and BEFORE any z / PIT / rms statistic was computed.
+(What I looked at before writing this: FUND.md s1, roles/_COMMON.md, the wing-NO script, the P8 offset note, and the SHAPE of
+ snapshot / perp_candles / perp_bars / perp_tape files: keys and first rows only.  No ladder fit was run, no settle bracket fetched.)
+
+QUESTION
+ Is the KXNATGASD ladder's own fitted normal distribution calibrated to the realised settle, in centre and in width, at fixed
+ lead times before the 22:00Z settle print?
+
+UNITS: the 4 settled underlying-days  KXNATGASD-26DEC2117, -26DEC2217, -26DEC2317, -26DEC2417  (close = 22:00Z on the ticker date).
+ The independent unit is the DAY (all rungs and all leads of a day share one settle print).  n_days <= 4.
+
+0. SETTLEMENT VERIFICATION (done by me with the connector, public get_market only; protocol fixed now)
+ For each day take the notes' bracket (lo, hi] (12-21 (3.130,3.135]; 12-22 (3.160,3.165]; 12-23 (3.175,3.180]; 12-24 (3.100,3.105]).
+ get_market on rung T<lo> and rung T<hi> of that day's ticker.  VERIFIED iff both calls return status finalized/settled with a result,
+ result(T<lo>) = yes, result(T<hi>) = no, and the strike fields equal lo / hi.  Then bracket = (lo, hi], midpoint = (lo+hi)/2.
+ If the results contradict the note, the CONNECTOR wins; I then bisect with further get_market calls until an adjacent yes/no pair
+ is found and report the MISMATCH.  If a call fails, the market is not finalized, or no adjacent yes/no pair can be found:
+ the day is UNVERIFIED and is EXCLUDED from every pooled statistic (its table row stays, marked UNVERIFIED).
+ The verified brackets are typed into the script AFTER the frame section is printed (frame facts never depend on them).
+
+1. LEAD TIMES  L in {24, 12, 6, 3, 1} hours before close.  Target time = close - L h.  Use the latest snapshot frame with
+ ts <= target and ts >= target - 25 min; if none, the cell is MISSING.  Only that one frame is tried: if it fails any rule below
+ (ok flag false, no rungs, filter fail, fit fail) the cell is MISSING; there is NO fallback to an earlier frame.
+
+2. RUNG FILTER (same as p3-natgas-wing-no-score-2026-12-25.py, unchanged): rungs of that day's KXNATGASD event (market 'event'
+ == 'K:KXNATGASD-<day>') with yb and ya not None, ya-yb <= 0.10 and 0.03 < mid < 0.97, mid=(yb+ya)/2.  Need >= 3 rungs.
+ Fit P(settle > k) = 1 - Phi((k-m)/s) by least squares on rung mids, Nelder-Mead, the three starts of that script (code
+ re-implemented verbatim in stdlib).  Fit rms (sqrt of mean squared residual) must be <= 0.03, else MISSING.  No loosening.
+
+3. STATISTICS per (day, lead) with verified bracket (lo, hi]:
+   z      = ((lo+hi)/2 - m) / s ;  PIT = Phi(z)
+   z_perp = ((lo+hi)/2 - ref/cs) / s with ref, cs of P:KXHHGASFUTURE in the SAME frame, only if that frame's perp 'open' == 1 (else MISSING).
+   Ladder-implied annualised vol  IV = s / (m * sqrt(L/8760)).
+   Realised annualised vol RV (perp bars) over the same L hours: data/cache/perp_candles.json KXHHGASFUTURE hourly candles (ts = candle
+   END, as in the P8 note; close = index 4); r_t = ln(c_t / c_{t-1h}) for candle ends t in (close-L, close]; RV = sqrt(8760 * mean(r_t^2)).
+   Needs all L+1 candles present and >= 3 returns (so L=1 is always 'n<3', reported as missing); if more than half of the r_t are exactly
+   0 the window is marked 'perp stale/closed' and RV is MISSING.  Window end is the actual 22:00Z close (uses candles AFTER the frame time:
+   this is a measurement of what vol was realised, not a forecast, and never enters any z).
+ NOTE: bracket midpoint is within +-0.0025 of the settle, small versus s (expected s of order 0.02-0.15).
+
+4. POOLED PER LEAD (over verified days with a non-missing cell): n, mean z, rms z = sqrt(mean z^2), the same for z_perp; pooled
+   IV (= sqrt(mean IV^2)) vs pooled RV (= sqrt(mean over days of RV^2)) and their ratio IV/RV.
+   Reference values: H0 = ladder calibrated: z ~ N(0,1) (mean 0, rms 1).  rms < 1 means ladder too wide, > 1 too narrow.
+   Exact tests under H0 (sd known = 1): p_low = P(chi2_n <= n*rms^2), p_high = P(chi2_n >= n*rms^2); mean z: z-test, stat = mean*sqrt(n).
+   A calibration (or mis-calibration) CLAIM needs n >= 10 independent days AND p < 0.05 in the stated direction.  With n <= 4 the
+   statement allowed is descriptive only ("the four numbers are/aren't of order 1"), never "calibrated" or "miscalibrated".
+ Per-day PIT / z rows are shown; no pooling across leads (same settle print => leads of one day are NOT independent).
+
+5. POWER / MINIMUM DAYS (z_a = 1.645 one-sided 5%, 80% power), exact chi-square, H0 variance 1, z_i iid N(0, sigma1^2), mean known 0:
+   rms 0.8 (too wide): reject if sum z^2 <= chi2_{n,0.05};   power(n) = P( chi2_n <= chi2_{n,0.05} / 0.64 ) ; smallest n with power >= 0.80.
+   rms 1.25 (too narrow): reject if sum z^2 >= chi2_{n,0.95}; power(n) = P( chi2_n >= chi2_{n,0.95} / 1.5625 ); smallest n with power >= 0.80.
+   (chi2 cdf by regularised incomplete gamma, quantiles by bisection, stdlib; exact only.)   Also for centre: detect |mean z| = 0.5 sd: n = ((1.645+0.84)/0.5)^2.
+
+6. EXPLORATORY (pre-named, reported SEPARATELY and labelled, run regardless of primary results): same as above but spread cap 0.20 and
+   fit rms cap 0.05, still >= 3 rungs.  No other variant will be run or reported as a result.  The primary table is not changed by it.
+
+7. DATA-DEFECT CHECKLIST (facts only, printed from frames): frames with ok false; duplicate / non-increasing ts; gaps > 45 min between
+   consecutive frames; yb > ya (crossed) or yb/ya outside [0,1]; rungs whose mid is non-monotone in strike; market 'close' field not equal to
+   the 22:00Z close of the ticker date; perp ref unchanged while open==0 (stale ref) and open flag by weekday; ref/cs vs bracket gap; frames
+   in the 25-min window failing the filter, with the reason.
+
+8. REUSE/FILES: script research/notes/p3-ladder-calibration-A-2026-12-25.py (stdlib, deterministic, python3 -I from repo root, read-only on data/),
+   output .out.txt, note .md, this prereg.  Nothing under data/, engine/, fund/, config/, scripts/, tests/ or any other desk's file is touched.
+   Nothing is committed.
