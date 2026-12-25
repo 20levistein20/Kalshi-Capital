@@ -4,14 +4,22 @@
   meta/perp_bars.json   one bar per perps.bar_minutes (30 min): [ts, mid, ref, spread, open], last perps.bar_days
                         (ts = slot start; the value is the last tick of the slot, so it is known at the slot's end)
   cache/perp_candles.json  hourly candlesticks from Kalshi, refreshed daily (backfill for models)
+  meta/perp_tape_archive/  the tape kept past 24 h: one file per UTC day, append-only (see "The archive" below)
 
 Strategies read it through ctx.perp_hist(ticker, ...). Only the engine writes these files.
 """
 from __future__ import annotations
 
+import glob
+import gzip
+import json
+import os
 import time
 
 from .store import read_json, write_json
+
+ARCHIVE_DIR = "perp_tape_archive"      # under data/meta/
+ARCHIVE_STATE = "_last.json"           # {ticker: ts of the last archived row}
 
 
 def _mid(q):
@@ -58,6 +66,185 @@ def update(data, perps, now, cfg):
         write_json(tp, tape)
         write_json(bp, bars)
     return tape, bars
+
+
+def archive_tick(data, tape, now, cfg):
+    """Called by the runner on the live ledger only (never in a replay or sandbox). Bookkeeping: never raises."""
+    try:
+        days = float((cfg.get("perps") or {}).get("tape_archive_days", 0) or 0)
+        if days > 0 and tape:
+            return archive_update(data, tape, now, days)
+    except Exception:
+        pass
+    return 0
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# The archive. perp_tape.json is a rolling 24 h window that every tick overwrites, and the `data` branch is
+# squashed every Sunday, so without this nothing older than a day survives (ops/requests/P8-perp-tape-archive.md).
+# Each tick the rows newer than the last archived one are appended, verbatim, to
+#     data/meta/perp_tape_archive/<UTC day>.jsonl         today's file, plain text, one line per tick
+#     data/meta/perp_tape_archive/<UTC day>.jsonl.gz      a finished day (compressed on the first tick of the next day)
+# line = [ts, {ticker: [bid, ask, last, ref]}], the same four numbers as a tape row, only for tickers that have a
+# new row at that ts. A day is about 340 kB plain, 55 kB gzipped. Rows are never edited or re-derived, and nothing
+# reads the archive during a tick, so it cannot change a bot's inputs. Files older than perps.tape_archive_days go.
+# ---------------------------------------------------------------------------------------------------------------
+
+def _day(ts):
+    return time.strftime("%Y-%m-%d", time.gmtime(ts))
+
+
+def _archive_dir(data):
+    return data / "meta" / ARCHIVE_DIR
+
+
+def archive_update(data, tape, now, keep_days):
+    """Append the tape rows not yet archived. Idempotent: calling twice with the same tape writes nothing new.
+    Returns the number of tick lines written."""
+    d = _archive_dir(data)
+    d.mkdir(parents=True, exist_ok=True)
+    sp = d / ARCHIVE_STATE
+    last = read_json(sp, {}) or {}
+    new = {}                                           # ts -> {ticker: [bid, ask, last, ref]}
+    for t, rows in tape.items():
+        if t.startswith("_"):
+            continue
+        floor = last.get(t, 0)
+        for r in rows:
+            if r[0] > floor:
+                new.setdefault(r[0], {})[t] = list(r[1:5])
+    if not new:
+        return 0
+    by_day = {}
+    for ts in sorted(new):
+        by_day.setdefault(_day(ts), []).append([ts, new[ts]])
+    for day, lines in by_day.items():
+        fp = d / f"{day}.jsonl"
+        torn = fp.exists() and fp.stat().st_size > 0 and not fp.read_bytes().endswith(b"\n")
+        with open(fp, "a") as f:
+            if torn:                                   # a killed run left half a line: end it so this one stays whole
+                f.write("\n")
+            f.write("".join(json.dumps(l, separators=(",", ":")) + "\n" for l in lines))
+    for t, rows in tape.items():
+        if not t.startswith("_") and rows:
+            last[t] = max(last.get(t, 0), rows[-1][0])
+    write_json(sp, last)
+    _compress_finished_days(d, _day(now))
+    _prune(d, now, keep_days)
+    return sum(len(v) for v in by_day.values())
+
+
+def _compress_finished_days(d, today):
+    """gzip every plain day file before `today`. A gz member appended to an existing .gz is still a valid gzip."""
+    for pth in sorted(glob.glob(str(d / "*.jsonl"))):
+        day = os.path.basename(pth)[:-len(".jsonl")]
+        if day >= today:
+            continue
+        with open(pth, "rb") as f:
+            raw = f.read()
+        with gzip.open(pth + ".gz", "ab", compresslevel=9) as g:
+            g.write(raw)
+        os.remove(pth)
+
+
+def _prune(d, now, keep_days):
+    cut = _day(now - keep_days * 86400)
+    for pth in glob.glob(str(d / "*.jsonl*")):
+        if os.path.basename(pth)[:10] < cut:
+            os.remove(pth)
+
+
+def _read_lines(pth):
+    op = gzip.open if pth.endswith(".gz") else open
+    try:
+        with op(pth, "rt") as f:
+            for ln in f:
+                ln = ln.strip()
+                if not ln:
+                    continue
+                try:
+                    v = json.loads(ln)
+                    if isinstance(v, list) and len(v) == 2 and isinstance(v[1], dict):
+                        yield v
+                except ValueError:
+                    continue                           # a torn line costs that line only
+    except (EOFError, OSError):                        # a truncated gzip member: keep what was read
+        return
+
+
+def load_archive(data, start=None, end=None, tickers=None, extra=()):
+    """The archived tape as {ticker: [[ts, bid, ask, last, ref], ...]}, oldest first, rows de-duplicated by ts
+    (the first copy wins; all copies are verbatim). `start`/`end` are epoch seconds, inclusive. `data` is the data
+    directory (read-only use); `extra` is a list of further files or directories (for example research/perp_tape/,
+    which holds the stretch recovered from the ledger's git history before this archive existed): *.jsonl,
+    *.jsonl.gz in the archive's line format, and *.json / *.json.gz in the tape's own format {ticker: [rows]}."""
+    out, seen = {}, {}
+
+    def add(t, row):
+        if (tickers and t not in tickers) or (start is not None and row[0] < start) or (end is not None and row[0] > end):
+            return
+        s = seen.setdefault(t, set())
+        if row[0] in s:
+            return
+        s.add(row[0])
+        out.setdefault(t, []).append(row)
+
+    paths = []
+    extra = [extra] if isinstance(extra, (str, os.PathLike)) else extra
+    for src in [str(_archive_dir(data))] + [str(e) for e in extra]:
+        if os.path.isdir(src):
+            paths += sorted(glob.glob(os.path.join(src, "*.jsonl")) + glob.glob(os.path.join(src, "*.jsonl.gz"))
+                            + glob.glob(os.path.join(src, "*.json")) + glob.glob(os.path.join(src, "*.json.gz")))
+        elif os.path.exists(src):
+            paths.append(src)
+    for pth in paths:
+        base = os.path.basename(pth)
+        if base == ARCHIVE_STATE or ".jsonl" not in base and ".json" not in base:
+            continue
+        if ".jsonl" in base:
+            for ts, quotes in _read_lines(pth):
+                for t, q in quotes.items():
+                    add(t, [ts] + list(q))
+        else:
+            op = gzip.open if base.endswith(".gz") else open
+            try:
+                with op(pth, "rt") as f:
+                    blob = json.load(f)
+                items = list(blob.items()) if isinstance(blob, dict) else []
+            except (ValueError, EOFError, OSError):
+                continue                                # not a tape (or damaged): skip the file
+            for t, rows in items:
+                if t.startswith("_") or not isinstance(rows, list):
+                    continue
+                for r in rows:
+                    if isinstance(r, (list, tuple)) and len(r) >= 5 and isinstance(r[0], (int, float)):
+                        add(t, list(r[:5]))
+    for rows in out.values():
+        rows.sort(key=lambda r: r[0])
+    return out
+
+
+def stitch(data, tape=None, **kw):
+    """Archive plus the live 24 h tape (a dict as perp_tape.json), de-duplicated: one continuous series."""
+    arch = load_archive(data, **kw)
+    live = tape if tape is not None else (read_json(data / "meta" / "perp_tape.json", {}) or {})
+    for t, rows in live.items():
+        if t.startswith("_") or (kw.get("tickers") and t not in kw["tickers"]):
+            continue
+        have = {r[0] for r in arch.get(t, [])}
+        s0, e0 = kw.get("start"), kw.get("end")
+        arch.setdefault(t, []).extend(list(r[:5]) for r in rows if r[0] not in have and
+                                      (s0 is None or r[0] >= s0) and (e0 is None or r[0] <= e0))
+        arch[t].sort(key=lambda r: r[0])
+    return arch
+
+
+def coverage(rows, max_gap=600.0):
+    """(first_ts, last_ts, n_rows, [(gap_start, gap_end)]) for one ticker's rows; a gap is a spacing over max_gap s."""
+    if not rows:
+        return None, None, 0, []
+    ts = [r[0] for r in rows]
+    return ts[0], ts[-1], len(ts), [(a, b) for a, b in zip(ts, ts[1:]) if b - a > max_gap]
 
 
 def backfill(data, cfg, now, http):

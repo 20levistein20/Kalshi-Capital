@@ -241,6 +241,8 @@ def run_tick(root, data, now=None, snapshot=None, http=None, build_site=True, re
     view["perps"] = {pid: Obj(q) for pid, q in (snap.get("perps") or {}).items()}
     if live_data or snap.get("perps"):
         p_tape, p_bars = perptape.update(st.data, view["perps"], now, cfg)
+        if live_data:
+            perptape.archive_tick(st.data, p_tape, now, cfg)      # the tape kept past 24 h (live ledger only)
     else:
         p_tape, p_bars = read_json(st.data / "meta" / "perp_tape.json", {}) or {}, read_json(st.data / "meta" / "perp_bars.json", {}) or {}
     p_candles = read_json(st.data / "cache" / "perp_candles.json", {}) or {}
