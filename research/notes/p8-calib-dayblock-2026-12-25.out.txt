@@ -1,0 +1,554 @@
+P8 day-block audit of calibration.py cells -- 2026-12-25 (read-only; stdout only)
+frames 256 (12-19 23:36Z to 12-25 10:06Z); observations 2916; events 320; calibration.py dropped {'one_sided_or_missing_quote': 1416, 'non_binary_outcomes': 0, 'markets_without_pre_close_frame': 0, 'frames_not_ok_or_unreadable': 0}
+latest.json generated_ts frames_read 256 vs 256 now; last_ts 1798193166.7843149 vs 1798193166.7843149
+
+======================================================================================================================
+CELL ALL 2-6h 75-90  (YES side, taker net per contract, cents)
+======================================================================================================================
+replicated from calibration.make_cell: obs 50, events 27, hit 1.00, YES net obs-weighted +13.86, event-weighted +13.89, event-clustered t 16.84, no-losing-event flag True
+  vs research/calibration/latest.json: events 27, YES net/event +13.8905, t 16.84 -> IDENTICAL
+
+(1) COUNTS: events 27; distinct settle days (UTC date of min(close, first settle_ts)) 4: 2026-12-21, 2026-12-22, 2026-12-23, 2026-12-24; distinct underlyings 9 (AAADSL, BRENT, COPPER, EIACRUDE, GOLD, NG, SILVER, TTF, WTI); families 4 (crude, gas, metals, retail); events per day 6.8
+    distinct (underlying, day) pairs 25; distinct (underlying, close, settle print) 25  -> events that merely repeat another event's close and print: 2
+      same close+print: KXCOPPERD-26DEC2413, KXCOPPERW-26DEC2413
+      same close+print: KXGOLDD-26DEC2413, KXGOLDW-26DEC2413
+    distinct days by SCHEDULED close instead: 4 (2026-12-21, 2026-12-22, 2026-12-23, 2026-12-24); events resolved more than 1 h before their scheduled close: 0
+    hours from the decision frame (representative rung) to first settle_ts: min 3.8, median 5.2, max 12.7  (bucket label is hours to SCHEDULED close)
+    events per day: 2026-12-21 6, 2026-12-22 6, 2026-12-23 7, 2026-12-24 8;  per day, distinct underlyings: 2026-12-21 6, 2026-12-22 6, 2026-12-23 7, 2026-12-24 6
+
+(2) NET PER CONTRACT (event-weighted mean of rung nets, as calibration.py): mean +13.89c
+    SE by event (script's)      0.825c  t 16.84
+    SE cluster by (und, day)    0.826c  (25 clusters)  t 16.82  [sensitivity]
+    SE cluster by DAY           0.491c  (4 days)  t 28.27 on 3 df (one-sided p 0.0000); t-based 90% interval +12.73 to +15.05
+    NOTE: no event lost, so every SE/t above measures only the dispersion of the asks paid, not outcome risk; the null SE in (4) is the relevant scale.
+    mean of the 4 day means +13.80c, SE sd/sqrt(G) 0.463c
+    day-block bootstrap (seed 20261225, 20000 resamples of days, pooled event mean): 90% interval +13.18 to +14.61c; 35 distinct resampled day-multisets occurred (of 35 possible with 4 days)
+    lowest single event mean net +3.42c; events with any in-cell rung that lost: 0 of 27
+    per-day means (event-weighted within the day):
+      day         events  mean net(c)  mean rep ask(c)  rep wins/losses  events with an in-cell loser
+      2026-12-21      6      +13.51          85.7         6 / 0        0
+      2026-12-22      6      +12.85          86.5         6 / 0        0
+      2026-12-23      7      +13.78          85.3         7 / 0        0
+      2026-12-24      8      +15.06          85.0         8 / 0        0
+    leave-one-day-out pooled mean (c):
+      without 2026-12-21: +14.00   (events left 21)
+      without 2026-12-22: +14.19   (events left 21)
+      without 2026-12-23: +13.93   (events left 20)
+      without 2026-12-24: +13.40   (events left 19)
+    range of LOO means +13.40 to +14.19
+
+(4) CALIBRATED NULL: one representative rung per event (nearest mid 82.5 in the cell), YES at its own ask
+    events 27, rep wins 27, rep losses 0; mean rep ask 85.6c; expected wins under null 23.10; null sd of wins (independent) 1.81
+    representative-rung mean net +13.59c (the cell mean above uses every in-cell rung)
+    exact Poisson-binomial P(wins >= 27) , events independent (rho 0): 0.0143
+    day-level common shock (Gaussian copula, exact by quadrature; rho is a sensitivity label, NOT estimated):
+      rho    P(wins >= obs)  null sd of wins  null SE pooled mean net(c)  k for 5% test  P(all N win|null)  exact MDE, 80% power (c)
+      0.00         0.0143            1.81                   6.72          27/27            0.0143           13.6  (94% of the all-win ceiling)
+      0.10         0.0235            2.03                   7.51          27/27            0.0235           13.6  (94% of the all-win ceiling)
+      0.25         0.0425            2.35                   8.70          27/27            0.0425           13.6  (94% of the all-win ceiling)
+      0.50         0.0929            2.89                  10.71           none            0.0929          none: 80% power unreachable even at win prob 1
+      0.75         0.1828            3.48                  12.91           none            0.1828          none: 80% power unreachable even at win prob 1
+      1.00         0.4095            4.32                  15.99           none            0.4095          none: 80% power unreachable even at win prob 1
+      (exact MDE = mean rise in the win probability over each event's own ask, in cents of gross edge per contract (a uniform lift capped at 1), that an exact one-sided 5% test on the win count detects with 80% power; 'none' = even all-wins cannot reach 5%.)
+    check: Monte-Carlo (seed 20261226, 20000 draws) P(wins >= obs) at rho 0.5 = 0.0888 vs quadrature 0.0929
+    ceiling: if every event won, the mean gross gain per contract would be 14.44c (before fee); that is the largest edge this cell can show
+    -> at rho 0 the 80%-power MDE is 13.6c against an all-win ceiling of 14.44c
+
+(5) PER DAY: events, rep wins/losses, realised move of the underlying in units of the ladder's own implied sd
+    method: ladder fit at the representative rung's frame (see docstring); z = (settle print - fitted centre c)/fitted w;
+    a calibrated ladder has z ~ N(0,1): mean 0, rms 1.  rms < 1 means the day moved LESS than the ladder priced.
+    fitted 22 of 27 events (no settle print 0, ladder fit failed or < 4 anchors 5)
+      day         events fitted  rep W/L   mean z   rms z    z by event (underlying: z)
+      2026-12-21     6      5        6/0      +0.37    0.75    BRENT:+1.3, COPPER:+0.8, GOLD:+0.1, NG:-0.6, SILVER:+0.2
+      2026-12-22     6      5        6/0      +0.75    1.04    BRENT:+0.6, COPPER:+1.5, GOLD:+0.7, NG:-0.5, SILVER:+1.5
+      2026-12-23     7      5        7/0      +0.71    1.01    BRENT:-0.6, GOLD:+1.1, NG:+0.5, SILVER:+1.1, WTI:+1.5
+      2026-12-24     8      7        8/0      -0.05    0.32    BRENT:-0.3, COPPER:-0.4, COPPER:-0.3, GOLD:+0.2, GOLD:+0.2, NG:-0.2, SILVER:+0.5
+    cushion of the representative rung at settle, (settle print - strike)/w, over fitted events: min +0.33, median +1.34, max +2.55; events with cushion < 0.5 sd: 3 of 22; < 0 (a loss): 0
+    rms z leaving one day out: without 2026-12-21: 0.81 (n 17), without 2026-12-22: 0.71 (n 17), without 2026-12-23: 0.73 (n 17), without 2026-12-24: 0.94 (n 15)
+    pooled over fitted events: mean z +0.40 (day-cluster SE 0.21); rms z 0.80 with day-bootstrap 90% interval 0.54 to 1.02; share of events with |z|<1: 16/22
+    price-only check (no outcome): over the 22 fitted events the ladder's own smooth fit gives the rep rung a win probability of 83.5c vs mean ask 85.1c (fit - ask -1.62c; the fee is 0.88c)
+    fitted-event detail (rep rung K, ladder centre c, width w, settle v, z, win):
+      KXBRENTD-26DEC2117         2026-12-21 frame 12-21 18:11Z K 87.5 c 88.08 w 0.503 v 88.73 z +1.29 ask 89c win 1 (anchors 5, rms 0.9c)
+      KXBRENTD-26DEC2217         2026-12-22 frame 12-22 17:46Z K 90.5 c 91.17 w 0.545 v 91.51 z +0.63 ask 90c win 1 (anchors 7, rms 2.0c)
+      KXBRENTD-26DEC2317         2026-12-23 frame 12-23 17:46Z K 88.0 c 88.57 w 0.524 v 88.28 z -0.56 ask 87c win 1 (anchors 5, rms 0.5c)
+      KXBRENTD-26DEC2417         2026-12-24 frame 12-24 17:47Z K 87.5 c 88 w 0.437 v 87.88 z -0.27 ask 90c win 1 (anchors 4, rms 2.7c)
+      KXCOPPERD-26DEC2117        2026-12-21 frame 12-21 18:11Z K 5.46 c 5.481 w 0.0232 v 5.5 z +0.81 ask 86c win 1 (anchors 6, rms 1.9c)
+      KXCOPPERD-26DEC2217        2026-12-22 frame 12-22 17:46Z K 5.42 c 5.446 w 0.0235 v 5.48 z +1.46 ask 88c win 1 (anchors 6, rms 1.6c)
+      KXCOPPERD-26DEC2413        2026-12-24 frame 12-24 14:43Z K 5.48 c 5.52 w 0.0316 v 5.51 z -0.32 ask 89c win 1 (anchors 7, rms 1.5c)
+      KXCOPPERW-26DEC2413        2026-12-24 frame 12-24 14:43Z K 5.5 c 5.522 w 0.0301 v 5.51 z -0.40 ask 79c win 1 (anchors 4, rms 1.6c)
+      KXGOLDD-26DEC2117          2026-12-21 frame 12-21 18:11Z K 3598.0 c 3616 w 15.1 v 3618.27 z +0.14 ask 89c win 1 (anchors 7, rms 1.2c)
+      KXGOLDD-26DEC2217          2026-12-22 frame 12-22 17:46Z K 3570.0 c 3589 w 15.8 v 3599.44 z +0.69 ask 89c win 1 (anchors 8, rms 1.1c)
+      KXGOLDD-26DEC2317          2026-12-23 frame 12-23 17:46Z K 3599.0 c 3610 w 14.5 v 3625.75 z +1.05 ask 80c win 1 (anchors 7, rms 0.9c)
+      KXGOLDD-26DEC2413          2026-12-24 frame 12-24 14:43Z K 3614.0 c 3634 w 16.9 v 3636.69 z +0.16 ask 88c win 1 (anchors 10, rms 2.0c)
+      KXGOLDW-26DEC2413          2026-12-24 frame 12-24 14:43Z K 3622.99 c 3633 w 13.9 v 3636.69 z +0.23 ask 79c win 1 (anchors 4, rms 2.2c)
+      KXNATGASD-26DEC2117        2026-12-21 frame 12-21 18:11Z K 3.12 c 3.159 w 0.0399 v 3.134 z -0.63 ask 85c win 1 (anchors 23, rms 1.0c)
+      KXNATGASD-26DEC2217        2026-12-22 frame 12-22 17:46Z K 3.14 c 3.19 w 0.0531 v 3.163 z -0.50 ask 85c win 1 (anchors 36, rms 1.1c)
+      KXNATGASD-26DEC2317        2026-12-23 frame 12-23 17:46Z K 3.115 c 3.158 w 0.047 v 3.18 z +0.47 ask 85c win 1 (anchors 39, rms 1.5c)
+      KXNATGASD-26DEC2417        2026-12-24 frame 12-24 17:47Z K 3.065 c 3.115 w 0.0527 v 3.103 z -0.23 ask 85c win 1 (anchors 33, rms 1.2c)
+      KXSILVERD-26DEC2117        2026-12-21 frame 12-21 18:11Z K 41.75 c 42.03 w 0.303 v 42.1 z +0.23 ask 84c win 1 (anchors 5, rms 1.1c)
+      KXSILVERD-26DEC2217        2026-12-22 frame 12-22 17:46Z K 40.75 c 41.09 w 0.327 v 41.58 z +1.48 ask 86c win 1 (anchors 6, rms 1.0c)
+      KXSILVERD-26DEC2317        2026-12-23 frame 12-23 17:46Z K 41.5 c 41.75 w 0.324 v 42.11 z +1.12 ask 79c win 1 (anchors 5, rms 0.9c)
+      KXSILVERD-26DEC2413        2026-12-24 frame 12-24 14:43Z K 42.25 c 42.46 w 0.309 v 42.62 z +0.51 ask 79c win 1 (anchors 7, rms 2.6c)
+      KXWTI-26DEC2318            2026-12-23 frame 12-23 19:18Z K 80.49 c 80.78 w 0.346 v 81.29 z +1.48 ask 82c win 1 (anchors 4, rms 1.3c)
+
+======================================================================================================================
+CELL ALL 2-6h 90-100  (YES side, taker net per contract, cents)
+======================================================================================================================
+replicated from calibration.make_cell: obs 166, events 44, hit 1.00, YES net obs-weighted +2.35, event-weighted +2.36, event-clustered t 11.79, no-losing-event flag True
+  vs research/calibration/latest.json: events 44, YES net/event +2.3626, t 11.79 -> IDENTICAL
+
+(1) COUNTS: events 44; distinct settle days (UTC date of min(close, first settle_ts)) 5: 2026-12-20, 2026-12-21, 2026-12-22, 2026-12-23, 2026-12-24; distinct underlyings 11 (AAADSL, AAAGAS, BRENT, COPPER, EIACRUDE, GOLD, HORMUZ, NG, SILVER, TTF, WTI); families 4 (crude, gas, metals, retail); events per day 8.8
+    distinct (underlying, day) pairs 37; distinct (underlying, close, settle print) 38  -> events that merely repeat another event's close and print: 6
+      same close+print: KXDIESELD-26DEC21, KXDIESELW-26DEC21
+      same close+print: KXBRENTD-26DEC2417, KXBRENTW-26DEC2417
+      same close+print: KXCOPPERD-26DEC2413, KXCOPPERW-26DEC2413
+      same close+print: KXGOLDD-26DEC2413, KXGOLDW-26DEC2413
+      same close+print: KXNATGASD-26DEC2417, KXNATGASW-26DEC2417
+      same close+print: KXSILVERD-26DEC2413, KXSILVERW-26DEC2413
+    distinct days by SCHEDULED close instead: 5 (2026-12-20, 2026-12-21, 2026-12-22, 2026-12-23, 2026-12-24); events resolved more than 1 h before their scheduled close: 0
+    hours from the decision frame (representative rung) to first settle_ts: min 3.8, median 5.5, max 14.5  (bucket label is hours to SCHEDULED close)
+    events per day: 2026-12-20 2, 2026-12-21 9, 2026-12-22 11, 2026-12-23 9, 2026-12-24 13;  per day, distinct underlyings: 2026-12-20 2, 2026-12-21 8, 2026-12-22 10, 2026-12-23 9, 2026-12-24 8
+
+(2) NET PER CONTRACT (event-weighted mean of rung nets, as calibration.py): mean +2.36c
+    SE by event (script's)      0.200c  t 11.79
+    SE cluster by (und, day)    0.228c  (37 clusters)  t 10.35  [sensitivity]
+    SE cluster by DAY           0.232c  (5 days)  t 10.17 on 4 df (one-sided p 0.0003); t-based 90% interval +1.87 to +2.86
+    NOTE: no event lost, so every SE/t above measures only the dispersion of the asks paid, not outcome risk; the null SE in (4) is the relevant scale.
+    mean of the 5 day means +2.55c, SE sd/sqrt(G) 0.357c
+    day-block bootstrap (seed 20261225, 20000 resamples of days, pooled event mean): 90% interval +1.98 to +2.74c; 126 distinct resampled day-multisets occurred (of 126 possible with 5 days)
+    lowest single event mean net +0.93c; events with any in-cell rung that lost: 0 of 44
+    per-day means (event-weighted within the day):
+      day         events  mean net(c)  mean rep ask(c)  rep wins/losses  events with an in-cell loser
+      2026-12-20      2       +3.73          96.0         2 / 0        0
+      2026-12-21      9       +1.58          97.0         9 / 0        0
+      2026-12-22     11       +2.79          96.9        11 / 0        0
+      2026-12-23      9       +2.18          97.3         9 / 0        0
+      2026-12-24     13       +2.46          97.2        13 / 0        0
+    leave-one-day-out pooled mean (c):
+      without 2026-12-20: +2.30   (events left 42)
+      without 2026-12-21: +2.56   (events left 35)
+      without 2026-12-22: +2.22   (events left 33)
+      without 2026-12-23: +2.41   (events left 35)
+      without 2026-12-24: +2.32   (events left 31)
+    range of LOO means +2.22 to +2.56
+
+(4) CALIBRATED NULL: one representative rung per event (nearest mid 95.0 in the cell), YES at its own ask
+    events 44, rep wins 44, rep losses 0; mean rep ask 97.0c; expected wins under null 42.70; null sd of wins (independent) 1.12
+    representative-rung mean net +2.75c (the cell mean above uses every in-cell rung)
+    exact Poisson-binomial P(wins >= 44) , events independent (rho 0): 0.2656
+    day-level common shock (Gaussian copula, exact by quadrature; rho is a sensitivity label, NOT estimated):
+      rho    P(wins >= obs)  null sd of wins  null SE pooled mean net(c)  k for 5% test  P(all N win|null)  exact MDE, 80% power (c)
+      0.00         0.2656            1.12                   2.54           none            0.2656          none: 80% power unreachable even at win prob 1
+      0.10         0.2920            1.20                   2.74           none            0.2920          none: 80% power unreachable even at win prob 1
+      0.25         0.3388            1.37                   3.12           none            0.3388          none: 80% power unreachable even at win prob 1
+      0.50         0.4338            1.75                   3.97           none            0.4338          none: 80% power unreachable even at win prob 1
+      0.75         0.5547            2.25                   5.12           none            0.5547          none: 80% power unreachable even at win prob 1
+      1.00         0.7416            3.03                   6.89           none            0.7416          none: 80% power unreachable even at win prob 1
+      (exact MDE = mean rise in the win probability over each event's own ask, in cents of gross edge per contract (a uniform lift capped at 1), that an exact one-sided 5% test on the win count detects with 80% power; 'none' = even all-wins cannot reach 5%.)
+    check: Monte-Carlo (seed 20261226, 20000 draws) P(wins >= obs) at rho 0.5 = 0.4316 vs quadrature 0.4338
+    ceiling: if every event won, the mean gross gain per contract would be 2.95c (before fee); that is the largest edge this cell can show
+    -> at rho 0 the 80%-power MDE is UNREACHABLE (even 100% wins gives p > 5%) against an all-win ceiling of 2.95c
+
+(5) PER DAY: events, rep wins/losses, realised move of the underlying in units of the ladder's own implied sd
+    method: ladder fit at the representative rung's frame (see docstring); z = (settle print - fitted centre c)/fitted w;
+    a calibrated ladder has z ~ N(0,1): mean 0, rms 1.  rms < 1 means the day moved LESS than the ladder priced.
+    fitted 25 of 44 events (no settle print 0, ladder fit failed or < 4 anchors 19)
+      day         events fitted  rep W/L   mean z   rms z    z by event (underlying: z)
+      2026-12-20     2      0        2/0        n/a     n/a    (no ladder of this day fits)
+      2026-12-21     9      5        9/0      +0.33    0.68    BRENT:+1.1, COPPER:+0.8, GOLD:+0.1, NG:-0.6, SILVER:+0.2
+      2026-12-22    11      7       11/0      +0.66    0.94    BRENT:+0.6, COPPER:+1.5, GOLD:+0.7, HORMUZ:+0.0, NG:-0.5, SILVER:+1.5, WTI:+0.8
+      2026-12-23     9      6        9/0      +1.16    1.52    BRENT:-0.6, COPPER:+1.9, GOLD:+2.5, NG:+0.5, SILVER:+1.1, WTI:+1.5
+      2026-12-24    13      7       13/0      +0.03    0.33    BRENT:-0.3, COPPER:-0.4, COPPER:-0.3, GOLD:+0.2, GOLD:+0.2, NG:+0.3, SILVER:+0.5
+    cushion of the representative rung at settle, (settle print - strike)/w, over fitted events: min +0.98, median +2.59, max +4.43; events with cushion < 0.5 sd: 0 of 25; < 0 (a loss): 0
+    rms z leaving one day out: without 2026-12-21: 1.02 (n 20), without 2026-12-22: 0.97 (n 18), without 2026-12-23: 0.70 (n 19), without 2026-12-24: 1.12 (n 18)
+    pooled over fitted events: mean z +0.54 (day-cluster SE 0.24); rms z 0.96 with day-bootstrap 90% interval 0.55 to 1.24; share of events with |z|<1: 18/25
+    price-only check (no outcome): over the 25 fitted events the ladder's own smooth fit gives the rep rung a win probability of 97.2c vs mean ask 96.6c (fit - ask +0.57c; the fee is 0.23c)
+    fitted-event detail (rep rung K, ladder centre c, width w, settle v, z, win):
+      KXBRENTD-26DEC2117         2026-12-21 frame 12-21 17:10Z K 86.5 c 88.03 w 0.633 v 88.73 z +1.11 ask 98c win 1 (anchors 6, rms 1.4c)
+      KXBRENTD-26DEC2217         2026-12-22 frame 12-22 17:46Z K 90.0 c 91.17 w 0.545 v 91.51 z +0.63 ask 98c win 1 (anchors 7, rms 2.0c)
+      KXBRENTD-26DEC2317         2026-12-23 frame 12-23 17:46Z K 87.5 c 88.57 w 0.524 v 88.28 z -0.56 ask 98c win 1 (anchors 5, rms 0.5c)
+      KXBRENTD-26DEC2417         2026-12-24 frame 12-24 17:47Z K 86.5 c 88 w 0.437 v 87.88 z -0.27 ask 98c win 1 (anchors 4, rms 2.7c)
+      KXCOPPERD-26DEC2117        2026-12-21 frame 12-21 18:11Z K 5.44 c 5.481 w 0.0232 v 5.5 z +0.81 ask 95c win 1 (anchors 6, rms 1.9c)
+      KXCOPPERD-26DEC2217        2026-12-22 frame 12-22 17:46Z K 5.4 c 5.446 w 0.0235 v 5.48 z +1.46 ask 98c win 1 (anchors 6, rms 1.6c)
+      KXCOPPERD-26DEC2317        2026-12-23 frame 12-23 17:16Z K 5.38 c 5.451 w 0.0314 v 5.51 z +1.89 ask 96c win 1 (anchors 6, rms 2.1c)
+      KXCOPPERD-26DEC2413        2026-12-24 frame 12-24 14:43Z K 5.46 c 5.52 w 0.0316 v 5.51 z -0.32 ask 96c win 1 (anchors 7, rms 1.5c)
+      KXCOPPERW-26DEC2413        2026-12-24 frame 12-24 14:43Z K 5.47 c 5.522 w 0.0301 v 5.51 z -0.40 ask 94c win 1 (anchors 4, rms 1.6c)
+      KXGOLDD-26DEC2117          2026-12-21 frame 12-21 18:11Z K 3588.0 c 3616 w 15.1 v 3618.27 z +0.14 ask 96c win 1 (anchors 7, rms 1.2c)
+      KXGOLDD-26DEC2217          2026-12-22 frame 12-22 17:46Z K 3560.0 c 3589 w 15.8 v 3599.44 z +0.69 ask 96c win 1 (anchors 8, rms 1.1c)
+      KXGOLDD-26DEC2317          2026-12-23 frame 12-23 16:45Z K 3559.0 c 3588 w 15.1 v 3625.75 z +2.53 ask 97c win 1 (anchors 7, rms 0.9c)
+      KXGOLDD-26DEC2413          2026-12-24 frame 12-24 14:43Z K 3604.0 c 3634 w 16.9 v 3636.69 z +0.16 ask 95c win 1 (anchors 10, rms 2.0c)
+      KXGOLDW-26DEC2413          2026-12-24 frame 12-24 14:43Z K 3602.99 c 3633 w 13.9 v 3636.69 z +0.23 ask 96c win 1 (anchors 4, rms 2.2c)
+      KXHORMUZWEEKLY-26DEC20     2026-12-22 frame 12-22 11:05Z K 17.0 c 25.81 w 5.55 v 26.0 z +0.03 ask 98c win 1 (anchors 4, rms 2.2c)
+      KXNATGASD-26DEC2117        2026-12-21 frame 12-21 18:11Z K 3.095 c 3.159 w 0.0399 v 3.134 z -0.63 ask 96c win 1 (anchors 23, rms 1.0c)
+      KXNATGASD-26DEC2217        2026-12-22 frame 12-22 17:46Z K 3.095 c 3.19 w 0.0531 v 3.163 z -0.50 ask 96c win 1 (anchors 36, rms 1.1c)
+      KXNATGASD-26DEC2317        2026-12-23 frame 12-23 17:46Z K 3.08 c 3.158 w 0.047 v 3.18 z +0.47 ask 97c win 1 (anchors 39, rms 1.5c)
+      KXNATGASD-26DEC2417        2026-12-24 frame 12-24 16:15Z K 2.955 c 3.085 w 0.057 v 3.103 z +0.32 ask 99c win 1 (anchors 33, rms 1.7c)
+      KXSILVERD-26DEC2117        2026-12-21 frame 12-21 18:11Z K 41.5 c 42.03 w 0.303 v 42.1 z +0.23 ask 95c win 1 (anchors 5, rms 1.1c)
+      KXSILVERD-26DEC2217        2026-12-22 frame 12-22 17:46Z K 40.5 c 41.09 w 0.327 v 41.58 z +1.48 ask 96c win 1 (anchors 6, rms 1.0c)
+      KXSILVERD-26DEC2317        2026-12-23 frame 12-23 17:46Z K 41.25 c 41.75 w 0.324 v 42.11 z +1.12 ask 95c win 1 (anchors 5, rms 0.9c)
+      KXSILVERD-26DEC2413        2026-12-24 frame 12-24 14:43Z K 41.75 c 42.46 w 0.309 v 42.62 z +0.51 ask 96c win 1 (anchors 7, rms 2.6c)
+      KXWTI-26DEC2218            2026-12-22 frame 12-22 19:19Z K 82.99 c 84.02 w 0.386 v 84.34 z +0.84 ask 98c win 1 (anchors 4, rms 1.8c)
+      KXWTI-26DEC2318            2026-12-23 frame 12-23 19:18Z K 79.99 c 80.78 w 0.346 v 81.29 z +1.48 ask 98c win 1 (anchors 4, rms 1.3c)
+
+======================================================================================================================
+CELL ALL 6-24h 90-100  (YES side, taker net per contract, cents)
+======================================================================================================================
+replicated from calibration.make_cell: obs 208, events 41, hit 1.00, YES net obs-weighted +2.67, event-weighted +2.65, event-clustered t 14.49, no-losing-event flag True
+  vs research/calibration/latest.json: events 41, YES net/event +2.6511, t 14.49 -> IDENTICAL
+
+(1) COUNTS: events 41; distinct settle days (UTC date of min(close, first settle_ts)) 4: 2026-12-21, 2026-12-22, 2026-12-23, 2026-12-24; distinct underlyings 10 (AAADSL, AAAGAS, BRENT, COPPER, EIACRUDE, GOLD, HORMUZ, NG, SILVER, WTI); families 4 (crude, gas, metals, retail); events per day 10.2
+    distinct (underlying, day) pairs 33; distinct (underlying, close, settle print) 34  -> events that merely repeat another event's close and print: 7
+      same close+print: KXDIESELD-26DEC21, KXDIESELW-26DEC21
+      same close+print: KXAAAGASD-26DEC21, KXAAAGASW-26DEC21
+      same close+print: KXBRENTD-26DEC2417, KXBRENTW-26DEC2417
+      same close+print: KXCOPPERD-26DEC2413, KXCOPPERW-26DEC2413
+      same close+print: KXGOLDD-26DEC2413, KXGOLDW-26DEC2413
+      same close+print: KXNATGASD-26DEC2417, KXNATGASW-26DEC2417
+      same close+print: KXSILVERD-26DEC2413, KXSILVERW-26DEC2413
+    distinct days by SCHEDULED close instead: 4 (2026-12-21, 2026-12-22, 2026-12-23, 2026-12-24); events resolved more than 1 h before their scheduled close: 0
+    hours from the decision frame (representative rung) to first settle_ts: min 11.7, median 13.2, max 22.6  (bucket label is hours to SCHEDULED close)
+    events per day: 2026-12-21 10, 2026-12-22 10, 2026-12-23 8, 2026-12-24 13;  per day, distinct underlyings: 2026-12-21 8, 2026-12-22 9, 2026-12-23 8, 2026-12-24 8
+
+(2) NET PER CONTRACT (event-weighted mean of rung nets, as calibration.py): mean +2.65c
+    SE by event (script's)      0.183c  t 14.49
+    SE cluster by (und, day)    0.181c  (33 clusters)  t 14.64  [sensitivity]
+    SE cluster by DAY           0.194c  (4 days)  t 13.64 on 3 df (one-sided p 0.0004); t-based 90% interval +2.19 to +3.11
+    NOTE: no event lost, so every SE/t above measures only the dispersion of the asks paid, not outcome risk; the null SE in (4) is the relevant scale.
+    mean of the 4 day means +2.70c, SE sd/sqrt(G) 0.183c
+    day-block bootstrap (seed 20261225, 20000 resamples of days, pooled event mean): 90% interval +2.36 to +2.95c; 35 distinct resampled day-multisets occurred (of 35 possible with 4 days)
+    lowest single event mean net +0.93c; events with any in-cell rung that lost: 0 of 41
+    per-day means (event-weighted within the day):
+      day         events  mean net(c)  mean rep ask(c)  rep wins/losses  events with an in-cell loser
+      2026-12-21     10       +2.85          96.2        10 / 0        0
+      2026-12-22     10       +2.67          96.1        10 / 0        0
+      2026-12-23      8       +3.08          96.1         8 / 0        0
+      2026-12-24     13       +2.22          96.8        13 / 0        0
+    leave-one-day-out pooled mean (c):
+      without 2026-12-21: +2.59   (events left 31)
+      without 2026-12-22: +2.64   (events left 31)
+      without 2026-12-23: +2.55   (events left 33)
+      without 2026-12-24: +2.85   (events left 28)
+    range of LOO means +2.55 to +2.85
+
+(4) CALIBRATED NULL: one representative rung per event (nearest mid 95.0 in the cell), YES at its own ask
+    events 41, rep wins 41, rep losses 0; mean rep ask 96.4c; expected wins under null 39.51; null sd of wins (independent) 1.19
+    representative-rung mean net +3.39c (the cell mean above uses every in-cell rung)
+    exact Poisson-binomial P(wins >= 41) , events independent (rho 0): 0.2182
+    day-level common shock (Gaussian copula, exact by quadrature; rho is a sensitivity label, NOT estimated):
+      rho    P(wins >= obs)  null sd of wins  null SE pooled mean net(c)  k for 5% test  P(all N win|null)  exact MDE, 80% power (c)
+      0.00         0.2182            1.19                   2.91           none            0.2182          none: 80% power unreachable even at win prob 1
+      0.10         0.2481            1.30                   3.18           none            0.2481          none: 80% power unreachable even at win prob 1
+      0.25         0.3006            1.50                   3.67           none            0.3006          none: 80% power unreachable even at win prob 1
+      0.50         0.4078            1.93                   4.72           none            0.4078          none: 80% power unreachable even at win prob 1
+      0.75         0.5472            2.50                   6.09           none            0.5472          none: 80% power unreachable even at win prob 1
+      1.00         0.7890            3.41                   8.32           none            0.7890          none: 80% power unreachable even at win prob 1
+      (exact MDE = mean rise in the win probability over each event's own ask, in cents of gross edge per contract (a uniform lift capped at 1), that an exact one-sided 5% test on the win count detects with 80% power; 'none' = even all-wins cannot reach 5%.)
+    check: Monte-Carlo (seed 20261226, 20000 draws) P(wins >= obs) at rho 0.5 = 0.4117 vs quadrature 0.4078
+    ceiling: if every event won, the mean gross gain per contract would be 3.63c (before fee); that is the largest edge this cell can show
+    -> at rho 0 the 80%-power MDE is UNREACHABLE (even 100% wins gives p > 5%) against an all-win ceiling of 3.63c
+
+(5) PER DAY: events, rep wins/losses, realised move of the underlying in units of the ladder's own implied sd
+    method: ladder fit at the representative rung's frame (see docstring); z = (settle print - fitted centre c)/fitted w;
+    a calibrated ladder has z ~ N(0,1): mean 0, rms 1.  rms < 1 means the day moved LESS than the ladder priced.
+    fitted 28 of 41 events (no settle print 0, ladder fit failed or < 4 anchors 13)
+      day         events fitted  rep W/L   mean z   rms z    z by event (underlying: z)
+      2026-12-21    10      6       10/0      +0.08    0.81    BRENT:+1.1, COPPER:+0.1, GOLD:-1.0, NG:+0.6, SILVER:-1.0, WTI:+0.7
+      2026-12-22    10      7       10/0      +0.72    1.13    BRENT:+2.3, COPPER:+0.8, GOLD:+0.3, HORMUZ:+0.2, NG:-0.6, SILVER:+0.5, WTI:+1.5
+      2026-12-23     8      5        8/0      +0.52    0.71    COPPER:+1.0, GOLD:+0.6, NG:+0.1, SILVER:+1.0, WTI:-0.1
+      2026-12-24    13     10       13/0      -0.07    0.30    BRENT:+0.0, COPPER:-0.4, COPPER:-0.3, GOLD:-0.7, GOLD:+0.4, NG:+0.0, NG:+0.1, SILVER:+0.1, SILVER:+0.2, WTI:-0.2
+    cushion of the representative rung at settle, (settle print - strike)/w, over fitted events: min +0.87, median +2.17, max +4.19; events with cushion < 0.5 sd: 0 of 28; < 0 (a loss): 0
+    rms z leaving one day out: without 2026-12-21: 0.75 (n 22), without 2026-12-22: 0.59 (n 21), without 2026-12-23: 0.78 (n 23), without 2026-12-24: 0.93 (n 18)
+    pooled over fitted events: mean z +0.27 (day-cluster SE 0.20); rms z 0.77 with day-bootstrap 90% interval 0.48 to 1.00; share of events with |z|<1: 22/28
+    price-only check (no outcome): over the 28 fitted events the ladder's own smooth fit gives the rep rung a win probability of 96.7c vs mean ask 96.2c (fit - ask +0.57c; the fee is 0.26c)
+    fitted-event detail (rep rung K, ladder centre c, width w, settle v, z, win):
+      KXBRENTD-26DEC2117         2026-12-21 frame 12-21 10:00Z K 85.5 c 87.44 w 1.19 v 88.73 z +1.09 ask 95c win 1 (anchors 11, rms 1.8c)
+      KXBRENTD-26DEC2217         2026-12-22 frame 12-22 08:02Z K 86.0 c 88.44 w 1.32 v 91.51 z +2.34 ask 97c win 1 (anchors 11, rms 1.0c)
+      KXBRENTD-26DEC2417         2026-12-24 frame 12-24 10:07Z K 86.0 c 87.88 w 1.03 v 87.88 z +0.00 ask 96c win 1 (anchors 9, rms 1.1c)
+      KXCOPPERD-26DEC2117        2026-12-21 frame 12-21 10:00Z K 5.4 c 5.495 w 0.0509 v 5.5 z +0.11 ask 95c win 1 (anchors 9, rms 2.6c)
+      KXCOPPERD-26DEC2217        2026-12-22 frame 12-22 10:04Z K 5.34 c 5.436 w 0.0537 v 5.48 z +0.81 ask 96c win 1 (anchors 13, rms 1.6c)
+      KXCOPPERD-26DEC2317        2026-12-23 frame 12-23 10:07Z K 5.34 c 5.447 w 0.0602 v 5.51 z +1.04 ask 96c win 1 (anchors 8, rms 0.8c)
+      KXCOPPERD-26DEC2413        2026-12-24 frame 12-24 06:33Z K 5.42 c 5.526 w 0.0583 v 5.51 z -0.28 ask 95c win 1 (anchors 10, rms 2.1c)
+      KXCOPPERW-26DEC2413        2026-12-24 frame 12-24 06:33Z K 5.41 c 5.534 w 0.069 v 5.51 z -0.35 ask 97c win 1 (anchors 4, rms 1.0c)
+      KXGOLDD-26DEC2117          2026-12-21 frame 12-21 10:00Z K 3588.0 c 3651 w 34.1 v 3618.27 z -0.95 ask 96c win 1 (anchors 15, rms 0.8c)
+      KXGOLDD-26DEC2217          2026-12-22 frame 12-22 10:04Z K 3530.0 c 3590 w 32 v 3599.44 z +0.30 ask 96c win 1 (anchors 13, rms 1.3c)
+      KXGOLDD-26DEC2317          2026-12-23 frame 12-23 10:07Z K 3539.0 c 3605 w 35.1 v 3625.75 z +0.60 ask 96c win 1 (anchors 16, rms 1.0c)
+      KXGOLDD-26DEC2413          2026-12-24 frame 12-24 06:33Z K 3604.0 c 3656 w 27.7 v 3636.69 z -0.69 ask 96c win 1 (anchors 14, rms 1.9c)
+      KXGOLDW-26DEC2413          2026-12-24 frame 12-24 02:26Z K 3542.99 c 3624 w 33.1 v 3636.69 z +0.39 ask 97c win 1 (anchors 8, rms 1.7c)
+      KXHORMUZWEEKLY-26DEC20     2026-12-22 frame 12-22 02:55Z K 17.0 c 25.02 w 4.94 v 26.0 z +0.20 ask 95c win 1 (anchors 9, rms 2.9c)
+      KXNATGASD-26DEC2117        2026-12-21 frame 12-21 10:00Z K 2.95 c 3.086 w 0.0778 v 3.134 z +0.61 ask 96c win 1 (anchors 32, rms 1.0c)
+      KXNATGASD-26DEC2217        2026-12-22 frame 12-22 11:36Z K 3.04 c 3.229 w 0.114 v 3.163 z -0.58 ask 96c win 1 (anchors 33, rms 0.6c)
+      KXNATGASD-26DEC2317        2026-12-23 frame 12-23 10:07Z K 2.98 c 3.171 w 0.0967 v 3.18 z +0.09 ask 98c win 1 (anchors 23, rms 0.6c)
+      KXNATGASD-26DEC2417        2026-12-24 frame 12-24 10:07Z K 2.88 c 3.097 w 0.0941 v 3.103 z +0.07 ask 99c win 1 (anchors 25, rms 1.1c)
+      KXNATGASW-26DEC2417        2026-12-24 frame 12-24 10:07Z K 2.899 c 3.099 w 0.0991 v 3.103 z +0.04 ask 99c win 1 (anchors 5, rms 1.9c)
+      KXSILVERD-26DEC2117        2026-12-21 frame 12-21 10:00Z K 41.5 c 42.81 w 0.69 v 42.1 z -1.03 ask 96c win 1 (anchors 12, rms 0.9c)
+      KXSILVERD-26DEC2217        2026-12-22 frame 12-22 10:04Z K 40.0 c 41.21 w 0.72 v 41.58 z +0.52 ask 96c win 1 (anchors 13, rms 0.9c)
+      KXSILVERD-26DEC2317        2026-12-23 frame 12-23 10:07Z K 40.0 c 41.37 w 0.728 v 42.11 z +1.01 ask 96c win 1 (anchors 13, rms 1.1c)
+      KXSILVERD-26DEC2413        2026-12-24 frame 12-24 06:33Z K 41.5 c 42.52 w 0.605 v 42.62 z +0.17 ask 95c win 1 (anchors 12, rms 1.7c)
+      KXSILVERW-26DEC2413        2026-12-24 frame 12-24 06:33Z K 40.99 c 42.52 w 0.704 v 42.62 z +0.14 ask 96c win 1 (anchors 4, rms 1.8c)
+      KXWTI-26DEC2118            2026-12-21 frame 12-21 11:32Z K 78.99 c 81 w 1.01 v 81.67 z +0.66 ask 97c win 1 (anchors 10, rms 1.5c)
+      KXWTI-26DEC2218            2026-12-22 frame 12-22 11:36Z K 79.99 c 82.73 w 1.1 v 84.34 z +1.47 ask 97c win 1 (anchors 10, rms 1.5c)
+      KXWTI-26DEC2318            2026-12-23 frame 12-23 11:39Z K 79.49 c 81.47 w 1.27 v 81.29 z -0.14 ask 94c win 1 (anchors 10, rms 0.8c)
+      KXWTI-26DEC2418            2026-12-24 frame 12-24 11:39Z K 79.49 c 81.1 w 0.884 v 80.93 z -0.20 ask 95c win 1 (anchors 7, rms 1.2c)
+
+======================================================================================================================
+CELL ALL 6-24h 75-90  (YES side, taker net per contract, cents)
+======================================================================================================================
+replicated from calibration.make_cell: obs 87, events 34, hit 0.97, YES net obs-weighted +10.64, event-weighted +9.27, event-clustered t 2.82, no-losing-event flag False
+  vs research/calibration/latest.json: events 34, YES net/event +9.2715, t 2.82 -> IDENTICAL
+
+(1) COUNTS: events 34; distinct settle days (UTC date of min(close, first settle_ts)) 4: 2026-12-21, 2026-12-22, 2026-12-23, 2026-12-24; distinct underlyings 10 (AAADSL, AAAGAS, BRENT, COPPER, EIACRUDE, GOLD, HORMUZ, NG, SILVER, WTI); families 4 (crude, gas, metals, retail); events per day 8.5
+    distinct (underlying, day) pairs 29; distinct (underlying, close, settle print) 29  -> events that merely repeat another event's close and print: 5
+      same close+print: KXBRENTD-26DEC2417, KXBRENTW-26DEC2417
+      same close+print: KXCOPPERD-26DEC2413, KXCOPPERW-26DEC2413
+      same close+print: KXGOLDD-26DEC2413, KXGOLDW-26DEC2413
+      same close+print: KXNATGASD-26DEC2417, KXNATGASW-26DEC2417
+      same close+print: KXSILVERD-26DEC2413, KXSILVERW-26DEC2413
+    distinct days by SCHEDULED close instead: 4 (2026-12-21, 2026-12-22, 2026-12-23, 2026-12-24); events resolved more than 1 h before their scheduled close: 0
+    hours from the decision frame (representative rung) to first settle_ts: min 11.4, median 13.0, max 21.5  (bucket label is hours to SCHEDULED close)
+    events per day: 2026-12-21 6, 2026-12-22 8, 2026-12-23 8, 2026-12-24 12;  per day, distinct underlyings: 2026-12-21 6, 2026-12-22 8, 2026-12-23 8, 2026-12-24 7
+
+(2) NET PER CONTRACT (event-weighted mean of rung nets, as calibration.py): mean +9.27c
+    SE by event (script's)      3.293c  t 2.82
+    SE cluster by (und, day)    3.340c  (29 clusters)  t 2.78  [sensitivity]
+    SE cluster by DAY           3.815c  (4 days)  t 2.43 on 3 df (one-sided p 0.0467); t-based 90% interval +0.29 to +18.25
+    mean of the 4 day means +8.21c, SE sd/sqrt(G) 3.958c
+    day-block bootstrap (seed 20261225, 20000 resamples of days, pooled event mean): 90% interval +1.59 to +14.41c; 35 distinct resampled day-multisets occurred (of 35 possible with 4 days)
+    lowest single event mean net -81.12c; events with any in-cell rung that lost: 3 of 34
+    per-day means (event-weighted within the day):
+      day         events  mean net(c)  mean rep ask(c)  rep wins/losses  events with an in-cell loser
+      2026-12-21      6       +1.89          83.3         5 / 1        2
+      2026-12-22      8      +16.00          84.4         8 / 0        0
+      2026-12-23      8       +0.91          85.2         7 / 1        1
+      2026-12-24     12      +14.05          83.9        12 / 0        0
+    leave-one-day-out pooled mean (c):
+      without 2026-12-21: +10.85   (events left 28)
+      without 2026-12-22: +7.20   (events left 26)
+      without 2026-12-23: +11.84   (events left 26)
+      without 2026-12-24: +6.66   (events left 22)
+    range of LOO means +6.66 to +11.84
+
+(4) CALIBRATED NULL: one representative rung per event (nearest mid 82.5 in the cell), YES at its own ask
+    events 34, rep wins 32, rep losses 2; mean rep ask 84.2c; expected wins under null 28.64; null sd of wins (independent) 2.11
+    representative-rung mean net +8.96c (the cell mean above uses every in-cell rung)
+    exact Poisson-binomial P(wins >= 32) , events independent (rho 0): 0.0780
+    day-level common shock (Gaussian copula, exact by quadrature; rho is a sensitivity label, NOT estimated):
+      rho    P(wins >= obs)  null sd of wins  null SE pooled mean net(c)  k for 5% test  P(all N win|null)  exact MDE, 80% power (c)
+      0.00         0.0780            2.11                   6.21          33/34            0.0028           13.3  (85% of the all-win ceiling)
+      0.10         0.1143            2.47                   7.25          33/34            0.0070           13.4  (85% of the all-win ceiling)
+      0.25         0.1681            2.97                   8.73          34/34            0.0183           15.1  (96% of the all-win ceiling)
+      0.50         0.2554            3.77                  11.10           none            0.0566          none: 80% power unreachable even at win prob 1
+      0.75         0.3424            4.63                  13.62           none            0.1391          none: 80% power unreachable even at win prob 1
+      1.00         0.4597            5.89                  17.32           none            0.3843          none: 80% power unreachable even at win prob 1
+      (exact MDE = mean rise in the win probability over each event's own ask, in cents of gross edge per contract (a uniform lift capped at 1), that an exact one-sided 5% test on the win count detects with 80% power; 'none' = even all-wins cannot reach 5%.)
+    check: Monte-Carlo (seed 20261226, 20000 draws) P(wins >= obs) at rho 0.5 = 0.2589 vs quadrature 0.2554
+    ceiling: if every event won, the mean gross gain per contract would be 15.76c (before fee); that is the largest edge this cell can show
+    -> at rho 0 the 80%-power MDE is 13.3c against an all-win ceiling of 15.76c
+
+(5) PER DAY: events, rep wins/losses, realised move of the underlying in units of the ladder's own implied sd
+    method: ladder fit at the representative rung's frame (see docstring); z = (settle print - fitted centre c)/fitted w;
+    a calibrated ladder has z ~ N(0,1): mean 0, rms 1.  rms < 1 means the day moved LESS than the ladder priced.
+    fitted 29 of 34 events (no settle print 0, ladder fit failed or < 4 anchors 5)
+      day         events fitted  rep W/L   mean z   rms z    z by event (underlying: z)
+      2026-12-21     6      6        5/1      +0.08    0.81    BRENT:+1.1, COPPER:+0.1, GOLD:-1.0, NG:+0.6, SILVER:-1.0, WTI:+0.7
+      2026-12-22     8      7        8/0      +0.61    0.93    BRENT:+1.6, COPPER:+0.8, GOLD:+0.3, HORMUZ:+0.2, NG:-0.6, SILVER:+0.5, WTI:+1.5
+      2026-12-23     8      6        7/1      +0.43    0.67    BRENT:-0.1, COPPER:+1.1, GOLD:+0.6, NG:+0.1, SILVER:+1.0, WTI:-0.1
+      2026-12-24    12     10       12/0      -0.18    0.36    BRENT:+0.0, COPPER:-0.4, COPPER:-0.3, GOLD:-0.7, GOLD:-0.7, NG:+0.0, NG:+0.1, SILVER:+0.1, SILVER:+0.2, WTI:-0.2
+    cushion of the representative rung at settle, (settle print - strike)/w, over fitted events: min -0.22, median +1.02, max +2.71; events with cushion < 0.5 sd: 4 of 29; < 0 (a loss): 1
+    rms z leaving one day out: without 2026-12-21: 0.66 (n 23), without 2026-12-22: 0.60 (n 22), without 2026-12-23: 0.70 (n 23), without 2026-12-24: 0.82 (n 19)
+    pooled over fitted events: mean z +0.19 (day-cluster SE 0.20); rms z 0.69 with day-bootstrap 90% interval 0.50 to 0.88; share of events with |z|<1: 23/29
+    price-only check (no outcome): over the 29 fitted events the ladder's own smooth fit gives the rep rung a win probability of 82.7c vs mean ask 84.2c (fit - ask -1.50c; the fee is 0.93c)
+    fitted-event detail (rep rung K, ladder centre c, width w, settle v, z, win):
+      KXBRENTD-26DEC2117         2026-12-21 frame 12-21 10:00Z K 86.5 c 87.44 w 1.19 v 88.73 z +1.09 ask 80c win 1 (anchors 11, rms 1.8c)
+      KXBRENTD-26DEC2217         2026-12-22 frame 12-22 10:04Z K 88.0 c 89.47 w 1.29 v 91.51 z +1.58 ask 87c win 1 (anchors 9, rms 1.4c)
+      KXBRENTD-26DEC2317         2026-12-23 frame 12-23 10:07Z K 87.0 c 88.45 w 1.49 v 88.28 z -0.12 ask 86c win 1 (anchors 11, rms 1.4c)
+      KXBRENTD-26DEC2417         2026-12-24 frame 12-24 10:07Z K 87.0 c 87.88 w 1.03 v 87.88 z +0.00 ask 82c win 1 (anchors 9, rms 1.1c)
+      KXCOPPERD-26DEC2117        2026-12-21 frame 12-21 10:00Z K 5.44 c 5.495 w 0.0509 v 5.5 z +0.11 ask 86c win 1 (anchors 9, rms 2.6c)
+      KXCOPPERD-26DEC2217        2026-12-22 frame 12-22 10:04Z K 5.38 c 5.436 w 0.0537 v 5.48 z +0.81 ask 86c win 1 (anchors 13, rms 1.6c)
+      KXCOPPERD-26DEC2317        2026-12-23 frame 12-23 11:39Z K 5.4 c 5.448 w 0.0561 v 5.51 z +1.11 ask 83c win 1 (anchors 10, rms 1.4c)
+      KXCOPPERD-26DEC2413        2026-12-24 frame 12-24 06:33Z K 5.48 c 5.526 w 0.0583 v 5.51 z -0.28 ask 82c win 1 (anchors 10, rms 2.1c)
+      KXCOPPERW-26DEC2413        2026-12-24 frame 12-24 06:33Z K 5.47 c 5.534 w 0.069 v 5.51 z -0.35 ask 85c win 1 (anchors 4, rms 1.0c)
+      KXGOLDD-26DEC2117          2026-12-21 frame 12-21 10:00Z K 3618.0 c 3651 w 34.1 v 3618.27 z -0.95 ask 84c win 1 (anchors 15, rms 0.8c)
+      KXGOLDD-26DEC2217          2026-12-22 frame 12-22 10:04Z K 3560.0 c 3590 w 32 v 3599.44 z +0.30 ask 83c win 1 (anchors 13, rms 1.3c)
+      KXGOLDD-26DEC2317          2026-12-23 frame 12-23 10:07Z K 3569.0 c 3605 w 35.1 v 3625.75 z +0.60 ask 85c win 1 (anchors 16, rms 1.0c)
+      KXGOLDD-26DEC2413          2026-12-24 frame 12-24 06:33Z K 3634.0 c 3656 w 27.7 v 3636.69 z -0.69 ask 80c win 1 (anchors 14, rms 1.9c)
+      KXGOLDW-26DEC2413          2026-12-24 frame 12-24 06:33Z K 3622.99 c 3656 w 27.1 v 3636.69 z -0.72 ask 89c win 1 (anchors 6, rms 0.6c)
+      KXHORMUZWEEKLY-26DEC20     2026-12-22 frame 12-22 02:55Z K 21.0 c 25.02 w 4.94 v 26.0 z +0.20 ask 88c win 1 (anchors 9, rms 2.9c)
+      KXNATGASD-26DEC2117        2026-12-21 frame 12-21 10:00Z K 3.015 c 3.086 w 0.0778 v 3.134 z +0.61 ask 83c win 1 (anchors 32, rms 1.0c)
+      KXNATGASD-26DEC2217        2026-12-22 frame 12-22 10:04Z K 3.135 c 3.216 w 0.0905 v 3.163 z -0.59 ask 83c win 1 (anchors 26, rms 1.2c)
+      KXNATGASD-26DEC2317        2026-12-23 frame 12-23 10:07Z K 3.085 c 3.171 w 0.0967 v 3.18 z +0.09 ask 83c win 1 (anchors 23, rms 0.6c)
+      KXNATGASD-26DEC2417        2026-12-24 frame 12-24 10:07Z K 3.02 c 3.097 w 0.0941 v 3.103 z +0.07 ask 81c win 1 (anchors 25, rms 1.1c)
+      KXNATGASW-26DEC2417        2026-12-24 frame 12-24 10:07Z K 2.999 c 3.099 w 0.0991 v 3.103 z +0.04 ask 88c win 1 (anchors 5, rms 1.9c)
+      KXSILVERD-26DEC2117        2026-12-21 frame 12-21 10:00Z K 42.25 c 42.81 w 0.69 v 42.1 z -1.03 ask 81c win 0 (anchors 12, rms 0.9c)
+      KXSILVERD-26DEC2217        2026-12-22 frame 12-22 10:04Z K 40.5 c 41.21 w 0.72 v 41.58 z +0.52 ask 85c win 1 (anchors 13, rms 0.9c)
+      KXSILVERD-26DEC2317        2026-12-23 frame 12-23 10:07Z K 40.75 c 41.37 w 0.728 v 42.11 z +1.01 ask 81c win 1 (anchors 13, rms 1.1c)
+      KXSILVERD-26DEC2413        2026-12-24 frame 12-24 06:33Z K 42.0 c 42.52 w 0.605 v 42.62 z +0.17 ask 81c win 1 (anchors 12, rms 1.7c)
+      KXSILVERW-26DEC2413        2026-12-24 frame 12-24 06:33Z K 41.99 c 42.52 w 0.704 v 42.62 z +0.14 ask 79c win 1 (anchors 4, rms 1.8c)
+      KXWTI-26DEC2118            2026-12-21 frame 12-21 11:32Z K 79.99 c 81 w 1.01 v 81.67 z +0.66 ask 86c win 1 (anchors 10, rms 1.5c)
+      KXWTI-26DEC2218            2026-12-22 frame 12-22 11:36Z K 81.49 c 82.73 w 1.1 v 84.34 z +1.47 ask 87c win 1 (anchors 10, rms 1.5c)
+      KXWTI-26DEC2318            2026-12-23 frame 12-23 11:39Z K 79.99 c 81.47 w 1.27 v 81.29 z -0.14 ask 88c win 1 (anchors 10, rms 0.8c)
+      KXWTI-26DEC2418            2026-12-24 frame 12-24 11:39Z K 79.99 c 81.1 w 0.884 v 80.93 z -0.20 ask 89c win 1 (anchors 7, rms 1.2c)
+
+======================================================================================================================
+CELL ALL 72h+ 90-100  (YES side, taker net per contract, cents)
+======================================================================================================================
+replicated from calibration.make_cell: obs 21, events 19, hit 1.00, YES net obs-weighted +2.88, event-weighted +2.65, event-clustered t 9.81, no-losing-event flag True
+  vs research/calibration/latest.json: events 19, YES net/event +2.6458, t 9.81 -> IDENTICAL
+
+(1) COUNTS: events 19; distinct settle days (UTC date of min(close, first settle_ts)) 4: 2026-12-22, 2026-12-23, 2026-12-24, 2026-12-25; distinct underlyings 15 (AAAGAS-STATE:AZ, AAAGAS-STATE:CO, AAAGAS-STATE:IN, AAAGAS-STATE:KY, AAAGAS-STATE:MI, AAAGAS-STATE:MN, AAAGAS-STATE:NM, AAAGAS-STATE:OH, AAAGAS-STATE:OK, AAAGAS-STATE:SC, AAAGAS-STATE:SD, AAAGAS-STATE:UT, BRENT, COPPER, GOLD); families 3 (crude, metals, retail); events per day 4.8
+    distinct (underlying, day) pairs 19; distinct (underlying, close, settle print) 19  -> events that merely repeat another event's close and print: 0
+    distinct days by SCHEDULED close instead: 4 (2026-12-24, 2026-12-29, 2026-12-30, 2027-01-01); events resolved more than 1 h before their scheduled close: 16
+    hours from the decision frame (representative rung) to first settle_ts: min 0.7, median 1.7, max 115.1  (bucket label is hours to SCHEDULED close)
+    events per day: 2026-12-22 11, 2026-12-23 1, 2026-12-24 3, 2026-12-25 4;  per day, distinct underlyings: 2026-12-22 11, 2026-12-23 1, 2026-12-24 3, 2026-12-25 4
+
+(2) NET PER CONTRACT (event-weighted mean of rung nets, as calibration.py): mean +2.65c
+    SE by event (script's)      0.270c  t 9.81
+    SE cluster by (und, day)    0.270c  (19 clusters)  t 9.81  [sensitivity]
+    SE cluster by DAY           0.375c  (4 days)  t 7.06 on 3 df (one-sided p 0.0029); t-based 90% interval +1.76 to +3.53
+    NOTE: no event lost, so every SE/t above measures only the dispersion of the asks paid, not outcome risk; the null SE in (4) is the relevant scale.
+    mean of the 4 day means +2.65c, SE sd/sqrt(G) 0.588c
+    day-block bootstrap (seed 20261225, 20000 resamples of days, pooled event mean): 90% interval +1.86 to +3.58c; 35 distinct resampled day-multisets occurred (of 35 possible with 4 days)
+    lowest single event mean net +0.93c; events with any in-cell rung that lost: 0 of 19
+    per-day means (event-weighted within the day):
+      day         events  mean net(c)  mean rep ask(c)  rep wins/losses  events with an in-cell loser
+      2026-12-22     11       +2.54          97.3        11 / 0        0
+      2026-12-23      1       +1.86          98.0         1 / 0        0
+      2026-12-24      3       +4.35          95.7         3 / 0        0
+      2026-12-25      4       +1.86          98.0         4 / 0        0
+    leave-one-day-out pooled mean (c):
+      without 2026-12-22: +2.80   (events left 8)
+      without 2026-12-23: +2.69   (events left 18)
+      without 2026-12-24: +2.33   (events left 16)
+      without 2026-12-25: +2.85   (events left 15)
+    range of LOO means +2.33 to +2.85
+
+(4) CALIBRATED NULL: one representative rung per event (nearest mid 95.0 in the cell), YES at its own ask
+    events 19, rep wins 19, rep losses 0; mean rep ask 97.2c; expected wins under null 18.47; null sd of wins (independent) 0.72
+    representative-rung mean net +2.60c (the cell mean above uses every in-cell rung)
+    exact Poisson-binomial P(wins >= 19) , events independent (rho 0): 0.5835
+    day-level common shock (Gaussian copula, exact by quadrature; rho is a sensitivity label, NOT estimated):
+      rho    P(wins >= obs)  null sd of wins  null SE pooled mean net(c)  k for 5% test  P(all N win|null)  exact MDE, 80% power (c)
+      0.00         0.5835            0.72                   3.77           none            0.5835          none: 80% power unreachable even at win prob 1
+      0.10         0.6003            0.76                   3.98           none            0.6003          none: 80% power unreachable even at win prob 1
+      0.25         0.6293            0.84                   4.42           none            0.6293          none: 80% power unreachable even at win prob 1
+      0.50         0.6852            1.04                   5.45           none            0.6852          none: 80% power unreachable even at win prob 1
+      0.75         0.7527            1.32                   6.93           none            0.7527          none: 80% power unreachable even at win prob 1
+      1.00         0.8580            1.84                   9.70           none            0.8580          none: 80% power unreachable even at win prob 1
+      (exact MDE = mean rise in the win probability over each event's own ask, in cents of gross edge per contract (a uniform lift capped at 1), that an exact one-sided 5% test on the win count detects with 80% power; 'none' = even all-wins cannot reach 5%.)
+    check: Monte-Carlo (seed 20261226, 20000 draws) P(wins >= obs) at rho 0.5 = 0.6899 vs quadrature 0.6852
+    ceiling: if every event won, the mean gross gain per contract would be 2.79c (before fee); that is the largest edge this cell can show
+    -> at rho 0 the 80%-power MDE is UNREACHABLE (even 100% wins gives p > 5%) against an all-win ceiling of 2.79c
+
+(5) PER DAY: events, rep wins/losses, realised move of the underlying in units of the ladder's own implied sd
+    method: ladder fit at the representative rung's frame (see docstring); z = (settle print - fitted centre c)/fitted w;
+    a calibrated ladder has z ~ N(0,1): mean 0, rms 1.  rms < 1 means the day moved LESS than the ladder priced.
+    fitted 1 of 19 events (no settle print 0, ladder fit failed or < 4 anchors 18)
+      day         events fitted  rep W/L   mean z   rms z    z by event (underlying: z)
+      2026-12-22    11      0       11/0        n/a     n/a    (no ladder of this day fits)
+      2026-12-23     1      0        1/0        n/a     n/a    (no ladder of this day fits)
+      2026-12-24     3      1        3/0      -0.24    0.24    GOLD:-0.2
+      2026-12-25     4      0        4/0        n/a     n/a    (no ladder of this day fits)
+    too few fitted ladders (< 3) for a pooled statement
+
+======================================================================================================================
+CONTROL for (5): realised move of EVERY ladder (not only the cell's favourites) of the same series, fitted at the frame nearest the horizon target
+======================================================================================================================
+
+  lead 4h: events of the cells' series with a settle print 119, fitted 24
+    all fitted: mean z +0.40, rms z 0.78
+    2026-12-21: n  5  mean z  +0.37  rms z  0.75
+    2026-12-22: n  7  mean z  +0.66  rms z  0.94
+    2026-12-23: n  5  mean z  +0.71  rms z  1.01
+    2026-12-24: n  7  mean z  -0.05  rms z  0.32
+    rms z leaving one day out: without 2026-12-21: 0.79, without 2026-12-22: 0.71, without 2026-12-23: 0.71, without 2026-12-24: 0.91
+    day-bootstrap 90% interval of rms z: 0.54 to 0.95 over 4 days (calibrated ladder: rms 1)
+
+  lead 12h: events of the cells' series with a settle print 119, fitted 29
+    all fitted: mean z +0.19, rms z 0.69
+    2026-12-21: n  6  mean z  +0.08  rms z  0.81
+    2026-12-22: n  7  mean z  +0.61  rms z  0.93
+    2026-12-23: n  6  mean z  +0.41  rms z  0.65
+    2026-12-24: n 10  mean z  -0.18  rms z  0.36
+    rms z leaving one day out: without 2026-12-21: 0.65, without 2026-12-22: 0.59, without 2026-12-23: 0.70, without 2026-12-24: 0.81
+    day-bootstrap 90% interval of rms z: 0.49 to 0.87 over 4 days (calibrated ladder: rms 1)
+
+======================================================================================================================
+(6) SELECTION: markets dropped because no two-sided YES quote existed in the horizon bucket
+======================================================================================================================
+    Replicates calibration.build_observations' slot logic (frame counts if ts < close and ts < settle_ts; slot = (market, horizon bucket); kept if any frame of the bucket is two-sided, via calibration.observe).
+    my dropped slots (all series, all horizons): 1416  vs calibration.py info['dropped']['one_sided_or_missing_quote'] 1416 -> MATCH
+
+  horizon 2-6h: series in the cells' events: AAAGASD, BRENTD, BRENTW, COPPERD, COPPERW, DIESELD, DIESELW, EIACRUDEW, GOLDD, GOLDW, HORMUZPEAK, HORMUZWEEKLY, NATGASD, NATGASW, SILVERD, SILVERW, TTFD, WTI
+    market-slots kept (two-sided) 456, dropped 372
+    quote state at the frame nearest the bucket target      resolved NO  resolved YES
+      no ask, bid 75-90                                         0            1
+      no ask, bid>=90                                           0          220
+      no bid, ask<75                                          151            0
+    distinct events with >=1 dropped market in this horizon: 45; of which also in a cell here: 44
+    dropped, no ask and bid >= 75c, resolved NO (a favourite that lost but could not be bought): 0
+
+  horizon 6-24h: series in the cells' events: AAAGASD, AAAGASW, BRENTD, BRENTW, COPPERD, COPPERW, DIESELD, DIESELW, EIACRUDEW, GOLDD, GOLDW, HORMUZPEAK, HORMUZWEEKLY, NATGASD, NATGASW, SILVERD, SILVERW, WTI
+    market-slots kept (two-sided) 664, dropped 118
+    quote state at the frame nearest the bucket target      resolved NO  resolved YES
+      no ask, bid 75-90                                         0            4
+      no ask, bid<75                                            0            1
+      no ask, bid>=90                                           0           75
+      no bid, ask<75                                           38            0
+    distinct events with >=1 dropped market in this horizon: 30; of which also in a cell here: 30
+    dropped, no ask and bid >= 75c, resolved NO (a favourite that lost but could not be bought): 0
+
+  horizon 72h+: series in the cells' events: AAAGASCDAZ, AAAGASCDCO, AAAGASCDIN, AAAGASCDKY, AAAGASCDMI, AAAGASCDMN, AAAGASCDNM, AAAGASCDOH, AAAGASCDOK, AAAGASCDSC, AAAGASCDSD, AAAGASCDUT, BRENTW, COPPERW, GOLDW
+    market-slots kept (two-sided) 330, dropped 52
+    quote state at the frame nearest the bucket target      resolved NO  resolved YES
+      no ask, bid>=90                                           0            1
+      no bid, ask<75                                           50            0
+      no bid, ask>=90                                           1            0
+    distinct events with >=1 dropped market in this horizon: 28; of which also in a cell here: 6
+    dropped, no ask and bid >= 75c, resolved NO (a favourite that lost but could not be bought): 0
+
+  ALL series (the cells are 'ALL'): dropped slots by horizon and quote state / outcome
+    2-6h: kept 468, dropped 397: ask, no bid: 171 NO / 0 YES; bid, no ask: 0 NO / 226 YES
+    6-24h: kept 689, dropped 129: ask, no bid: 47 NO / 0 YES; bid, no ask: 0 NO / 82 YES
+    72h+: kept 1134, dropped 225: ask, no bid: 224 NO / 0 YES; bid, no ask: 0 NO / 1 YES
+
+  WHAT-IF for each cell (price band by ASK, which is an upper bound on the unobservable mid of a market with no bid): every dropped market with no bid, quoted ask inside the cell's band, added as its own event bought at that ask, held to settlement
+    ALL 2-6h 75-90: none (0 markets): the cell is unchanged
+    ALL 2-6h 90-100: none (0 markets): the cell is unchanged
+    ALL 6-24h 90-100: none (0 markets): the cell is unchanged
+    ALL 6-24h 75-90: none (0 markets): the cell is unchanged
+    ALL 72h+ 90-100: 2 market(s), 0 resolved YES / 2 NO; mean net +2.65c over 19 events -> -6.46c over 21 if they counted as events; KXAAAGASCDFL-26DEC21-MC ask 0.9 -> NO, KXAAAGASCDSC-26DEC24-LD ask 0.95 -> NO
+
+  every dropped slot (any horizon above) with a quoted ask >= 75c and no bid, i.e. a YES favourite price with no resting bid:
+      K:KXAAAGASCDFL-26DEC21-MC 72h+ ask 0.9 resolved NO (frame 12-21 08:59Z, close 12-28 15:00Z)
+      K:KXAAAGASCDSC-26DEC24-LD 72h+ ask 0.95 resolved NO (frame 12-24 09:36Z, close 12-31 15:00Z)
+      K:KXGOLDEVENT-23DEC260930-T387500 72h+ ask 0.78 resolved NO (frame 12-19 23:36Z, close 12-23 14:30Z)
+
+  closed recorded markets of the cells' series: 914; without a result in settled.json: 25 (never measured at all)
+    by series: KXAAAGASD 12, KXDIESELD 13
+    of these, listed in data/meta/outcomes_pending.json: 25
+      K:KXAAAGASD-26DEC25-3.3150 close 12-25 04:59Z
+      K:KXAAAGASD-26DEC25-3.3200 close 12-25 04:59Z
+      K:KXAAAGASD-26DEC25-3.3250 close 12-25 04:59Z
+      K:KXAAAGASD-26DEC25-3.3300 close 12-25 04:59Z
+      K:KXAAAGASD-26DEC25-3.3350 close 12-25 04:59Z
+      K:KXAAAGASD-26DEC25-3.3400 close 12-25 04:59Z
+      K:KXAAAGASD-26DEC25-3.3450 close 12-25 04:59Z
+      K:KXAAAGASD-26DEC25-3.3500 close 12-25 04:59Z
+      K:KXAAAGASD-26DEC25-3.3550 close 12-25 04:59Z
+      K:KXAAAGASD-26DEC25-3.3600 close 12-25 04:59Z
+      K:KXAAAGASD-26DEC25-3.3650 close 12-25 04:59Z
+      K:KXAAAGASD-26DEC25-3.3700 close 12-25 04:59Z
+      K:KXDIESELD-26DEC25-T4.940 close 12-25 04:59Z
+      K:KXDIESELD-26DEC25-T4.945 close 12-25 04:59Z
+      K:KXDIESELD-26DEC25-T4.950 close 12-25 04:59Z
+      K:KXDIESELD-26DEC25-T4.955 close 12-25 04:59Z
+      K:KXDIESELD-26DEC25-T4.960 close 12-25 04:59Z
+      K:KXDIESELD-26DEC25-T4.965 close 12-25 04:59Z
+      K:KXDIESELD-26DEC25-T4.970 close 12-25 04:59Z
+      K:KXDIESELD-26DEC25-T4.975 close 12-25 04:59Z
+      K:KXDIESELD-26DEC25-T4.980 close 12-25 04:59Z
+      K:KXDIESELD-26DEC25-T4.985 close 12-25 04:59Z
+      K:KXDIESELD-26DEC25-T4.990 close 12-25 04:59Z
+      K:KXDIESELD-26DEC25-T4.995 close 12-25 04:59Z
+      K:KXDIESELD-26DEC25-T5.000 close 12-25 04:59Z
+
+DONE

@@ -1,6 +1,6 @@
 # Calibration and hold-to-settlement edge scan
 
-Generated 2026-12-25 09:57Z. Frames 255 (2026-12-19 23:36Z to 2026-12-25 09:35Z). Settled markets 2240 (1848 observed). Observations 2916, events 320.
+Generated 2026-12-25 10:38Z. Frames 256 (2026-12-19 23:36Z to 2026-12-25 10:06Z). Settled markets 2240 (1848 observed). Observations 2916, events 320.
 Dropped: one_sided_or_missing_quote 1416, non_binary_outcomes 0, markets_without_pre_close_frame 0, frames_not_ok_or_unreadable 0.
 Outcome coverage: 97% of 948 closed recorded markets have a result.
 Multiple comparisons: m = 62 tests (cells with >= 10 events, totals and ALL rows included, x 2 sides), t threshold 3.35 (Bonferroni, alpha 0.05).
