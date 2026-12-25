@@ -183,3 +183,41 @@ def test_relaunch_archives_the_ledger_once_and_skips_v1_bots():
         assert abs(st["aum"] - 1_000_000.0) < 1e-6 and out["bots"] == 0
         run_tick(root, data, now=w.now + 3600, snapshot=w.step(), build_site=False, record=False)
         assert not (data / "archive" / "v2-test").exists()                 # once only
+
+
+def test_estimated_funding_is_zero_on_a_closed_book():
+    """Request ENG-perp-funding-rule item 1: a closed perp keeps a frozen template book; no premium is read off it."""
+    c = cfg()
+    a = new_account("B1", "P1", 10000.0, NOW)
+    a["perp"] = {"KXWTIFUTURE": {"q": 1000.0, "avg": 0.81, "real": 0.0, "fee": 0.0, "fund": 0.0, "open": NOW, "grp": "CRUDE"}}
+    wide_closed = dict(WTI, bid=0.7000, ask=0.9000, ref=0.7800, open=0)       # +-200 bps-style frozen wide book
+    t0 = 1796126400.0 - 60
+    assert P.funding_rate(wide_closed, c["perps"]) == 0.0
+    assert P.apply_funding(a, {"P:KXWTIFUTURE": wide_closed}, c, t0, t0 + 5 * 3600) == []
+    assert a["cash"] == 10000.0 and a.get("funding", 0.0) == 0.0
+    missing_flag = {k: v for k, v in wide_closed.items() if k != "open"}
+    assert P.funding_rate(missing_flag, c["perps"]) == 0.0                  # no flag counts as closed
+    # the same book open does charge, so the guard is the only difference
+    assert P.funding_rate(dict(wide_closed, open=1), c["perps"]) > 0
+
+
+def test_published_funding_rate_is_honoured_even_when_closed():
+    q = dict(WTI, open=0, fr=0.0003)
+    assert P.funding_rate(q, cfg()["perps"]) == 0.0003
+
+
+def test_estimated_funding_can_favour_the_holder_when_the_perp_trades_below_its_index():
+    c = cfg()
+    a = new_account("B1", "P1", 10000.0, NOW)
+    a["perp"] = {"KXWTIFUTURE": {"q": 1000.0, "avg": 0.81, "real": 0.0, "fee": 0.0, "fund": 0.0, "open": NOW, "grp": "CRUDE"}}
+    cheap = dict(WTI, bid=0.8040, ask=0.8042, ref=0.8100, open=1)
+    t0 = 1796126400.0 - 60
+    paid = P.apply_funding(a, {"P:KXWTIFUTURE": cheap}, c, t0, t0 + 5 * 3600)
+    assert paid and paid[0][1] < 0 and a["cash"] > 10000                     # documented: sign follows the premium
+
+
+def test_tier0_maker_fee_is_5_bps_and_taker_12():
+    c = cfg()
+    assert P.fee(c, 10000.0, maker=True) == 5.0
+    assert P.fee(c, 10000.0) == 12.0
+    assert P.fee({}, 10000.0, maker=True) == 5.0                              # code default matches the schedule

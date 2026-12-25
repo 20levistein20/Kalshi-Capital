@@ -13,7 +13,10 @@ Checks
                episodes (episodes/pmb), through the real broker and maker queue: zero exceptions
   5 churn      fast-vs-slow test: a CADENCE='fast' bot must not just churn (more fees per hour without
                better P&L than the same bot on the slow clock); the verdict sets its clock
-  6 duplicates normalised-AST similarity > 0.9 against any other strategy (unless --parent template)
+  6 duplicates normalised-AST similarity > 0.9 against any other strategy, unless declared with --parent:
+               a bot id (P6-01, resolved through fund/roster.json), a strategy file or a module. A parent on
+               the candidate's desk exempts itself and its roster lineage (ancestors, siblings, descendants);
+               another desk's file only if it is a published King's template. See fund/compliance.py
   7 phantom    Phantom-Edge checks: settlement on Kalshi's result, strike_type read not inferred, fees on
                every fill, no data stamped after the decision, maker fills only on printed trades,
                no 'edge' that exists only in sub-2c levels
@@ -182,10 +185,20 @@ def churn(modname, pod, hours=48):
 
 def admit(path, data=None, parent=None, quick=False):
     path = pathlib.Path(path)
-    out = {"file": str(path), "verdict": "REWORK", "problems": [], "warnings": [], "checked": time.time()}
+    out = {"file": str(path), "verdict": "REWORK", "problems": [], "warnings": [], "notes": [], "checked": time.time()}
     if not path.exists():
         out["problems"].append("file not found")
         return out
+    resolved = None
+    if parent:
+        try:
+            resolved = C.resolve_parent(parent, ROOT)
+        except ValueError as e:
+            out["problems"].append(str(e))
+            return out
+        out["parent"] = resolved
+        out["notes"].append(f"--parent {resolved['given']} resolved to {resolved['module']} "
+                            f"({'bot ' + resolved['bot'] if resolved['bot'] else 'file, not seated'}, desk {resolved['pod']})")
     src = path.read_text(encoding="utf-8")
     out["hash"] = file_hash(path)
     cfg = json.load(open(ROOT / "config" / "fund.json"))
@@ -202,12 +215,11 @@ def admit(path, data=None, parent=None, quick=False):
         return out
     cls = found[0]
     out.update({"module": modname, "name": cls.NAME, "pod": cls.POD, "cadence_declared": cls.CADENCE})
-    allow = set()
-    if parent:
-        allow.add(parent)
-    dups = C.duplicates(path, ROOT, cfg["admission"]["similarity_reject"], allow)
-    if dups:
-        out["problems"].append(f"near-duplicate of {dups[0][0]} (similarity {dups[0][1]}); fork only the King's template with --parent")
+    dups = C.check_duplicates(path, ROOT, cfg["admission"]["similarity_reject"], resolved,
+                              C.king_templates(data or ROOT / "data"))
+    out["notes"] += [f"lineage exemption: {r} is {s} similar but exempt ({why})" for r, s, why in dups["exempted"]]
+    if dups["message"]:
+        out["problems"].append(dups["message"])
     probs, warns = C.phantom_scan(src)
     out["problems"] += probs
     out["warnings"] += warns
@@ -265,7 +277,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("path")
     ap.add_argument("--data", default=None)
-    ap.add_argument("--parent", default=None)
+    ap.add_argument("--parent", default=None, help="what this forks or mutates: a bot id (P6-01), a strategy file or a "
+                    "module. Same desk: its roster lineage may be near-identical; another desk: King's template only")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--quick", action="store_true", help="shorter runs (development only; seating needs a full run)")
     a = ap.parse_args()
@@ -281,6 +294,8 @@ def main():
         print(f"{res['verdict']}: {res['file']}  (clock: {res.get('clock', '-')})")
         for p in res["problems"]:
             print("  problem:", p)
+        for n in res.get("notes", []):
+            print("  note:", n)
         for w in res["warnings"]:
             print("  warning:", w)
         for r in res.get("smoke", []):

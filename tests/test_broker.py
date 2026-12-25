@@ -1,3 +1,5 @@
+import json
+
 from engine.broker import Broker
 from engine.model import Market, new_account
 
@@ -104,3 +106,120 @@ def test_queue_ahead_tolerates_missing_sizes():
     a = new_account("P1-01", "P1", 10000, NOW)
     Broker(cfg(), NOW, 1, book(m)).execute(a, {"inst": m["id"] + ":Y", "side": "buy", "qty": 5, "limit": 0.38, "post_only": True, "fair": 0.5})
     assert a["orders"] and a["orders"][0]["q_ahead"] == 0.0
+
+
+# ---- marks: the no-bid haircut is applied once to a stable reference, never compounded ---------------------------
+def _nobid(last=None):
+    m = mkt("KXSIM-26DEC09-A", yb=0.30, ya=0.42, last=last)
+    m["yb"] = m["nb"] = None                                 # nothing resting on either bid: no bid on either side
+    return m
+
+
+def _held(m, side="Y", q=14.0, avg=0.19, mk=0.30, **extra):
+    a = new_account("P1-01", "P1", 1000, NOW)
+    tok = m["id"] + ":" + side
+    a["pos"][tok] = {"q": q, "avg": avg, "mk": mk, **extra}
+    return a, tok
+
+
+def test_no_bid_last_trade_is_haircut_once_not_per_equity_call():
+    m = _nobid(last=0.02)
+    a, tok = _held(m, mk=0.05)
+    b = Broker(cfg(), NOW, 1, book(m))
+    e1 = b.equity(a)
+    assert abs(a["pos"][tok]["mk"] - 0.018) < 1e-12 and abs(e1 - (a["cash"] + 14 * 0.018)) < 1e-9
+    for _ in range(9):                                       # the runner calls equity() >= 4 times a tick
+        e = b.equity(a)
+    assert abs(a["pos"][tok]["mk"] - 0.018) < 1e-12 and abs(e - e1) < 1e-12
+    for tick in range(2, 8):                                 # and a fresh Broker each tick: no drift between ticks
+        b = Broker(cfg(), NOW + 120 * tick, tick, book(m))
+        for _ in range(4):
+            b.equity(a)
+        assert abs(a["pos"][tok]["mk"] - 0.018) < 1e-12
+
+
+def test_no_bid_no_last_is_haircut_once_from_the_prior_mark_then_stable():
+    # DECISION: a leg with no bid and no last trade is marked at its prior mark x 0.9, ONCE, then held. The first
+    # call keeps what the code always did (RISK.md / broker.py: paper results are a floor, a leg nobody bids for is
+    # not worth the price we last saw), so no first-tick mark changes; the only fix is that the 10% no longer
+    # compounds. Keeping 0.30 instead would mark an unbid leg at a price no one has quoted, above the old behaviour.
+    m = _nobid(last=None)
+    a, tok = _held(m, mk=0.30)
+    b = Broker(cfg(), NOW, 1, book(m))
+    b.equity(a)
+    first = a["pos"][tok]["mk"]
+    assert abs(first - 0.27) < 1e-12
+    for _ in range(10):
+        b.equity(a)
+    assert a["pos"][tok]["mk"] == first
+    b2 = Broker(cfg(), NOW + 120, 2, book(m))                # next tick, same state
+    for _ in range(10):
+        b2.equity(a)
+    assert a["pos"][tok]["mk"] == first
+    assert b2.mark(tok, a["pos"][tok]) == first             # mark() itself is pure and idempotent
+
+
+def test_no_bid_no_last_after_a_bid_haircuts_the_last_bid_once():
+    m = _nobid(last=None)
+    a, tok = _held(m, mk=0.30)
+    quoted = mkt("KXSIM-26DEC09-A", yb=0.40, ya=0.45)
+    Broker(cfg(), NOW, 1, book(quoted)).equity(a)            # a bid is seen: the reference is that bid
+    assert a["pos"][tok]["mk"] == 0.40 and a["pos"][tok]["mk_ref"] == 0.40
+    for t in range(2, 6):
+        for _ in range(4):
+            Broker(cfg(), NOW + 120 * t, t, book(m)).equity(a)
+    assert abs(a["pos"][tok]["mk"] - 0.36) < 1e-12 and a["pos"][tok]["mk_ref"] == 0.40
+
+
+def test_mark_is_the_bid_when_there_is_one():
+    m = mkt("KXSIM-26DEC09-A", yb=0.30, ya=0.42, last=0.35)
+    a, tok = _held(m, mk=0.99)
+    b = Broker(cfg(), NOW, 1, book(m))
+    for _ in range(3):
+        b.equity(a)
+    assert a["pos"][tok]["mk"] == 0.30 and b.mark(tok, a["pos"][tok]) == 0.30
+    aN, tokN = _held(m, side="N", mk=0.99)
+    for _ in range(3):
+        b.equity(aN)
+    assert aN["pos"][tokN]["mk"] == m["nb"] == 0.58          # NO bid is 1 - ya, not haircut
+
+
+def test_no_side_without_a_bid_uses_one_minus_last_times_point_nine():
+    m = _nobid(last=0.20)
+    a, tok = _held(m, side="N", q=10.0, avg=0.7, mk=0.75)
+    b = Broker(cfg(), NOW, 1, book(m))
+    for _ in range(10):
+        b.equity(a)
+    assert abs(a["pos"][tok]["mk"] - 0.72) < 1e-12           # (1 - 0.20) * 0.9
+    assert abs(a["pos"][tok]["mk_ref"] - 0.80) < 1e-12
+
+
+def test_market_missing_from_the_fetch_carries_the_mark_and_keeps_the_reference():
+    m = _nobid(last=0.02)
+    a, tok = _held(m, mk=0.05)
+    Broker(cfg(), NOW, 1, book(m)).equity(a)
+    gone = Broker(cfg(), NOW + 120, 2, {})                   # fetch did not return the market
+    for _ in range(10):
+        gone.equity(a)
+    assert abs(a["pos"][tok]["mk"] - 0.018) < 1e-12 and abs(a["pos"][tok]["mk_ref"] - 0.02) < 1e-12
+    for _ in range(10):                                      # it comes back: still one haircut
+        Broker(cfg(), NOW + 240, 3, book(_nobid(last=None))).equity(a)
+    assert abs(a["pos"][tok]["mk"] - 0.018) < 1e-12
+
+
+def test_old_persisted_positions_without_mk_ref_still_load_and_mark():
+    # positions saved before mk_ref existed carry only q/avg/mk (and a very old one maybe not even mk)
+    m = _nobid(last=None)
+    a, tok = _held(m, mk=0.30)
+    assert "mk_ref" not in a["pos"][tok]
+    a = json.loads(json.dumps(a))                            # accounts are plain JSON on disk
+    b = Broker(cfg(), NOW, 1, book(m))
+    for _ in range(10):
+        b.equity(a)
+    assert abs(a["pos"][tok]["mk"] - 0.27) < 1e-12 and a["pos"][tok]["mk_ref"] == 0.30
+    nomk = new_account("P1-02", "P1", 1000, NOW)
+    nomk["pos"][tok] = {"q": 5.0, "avg": 0.20}
+    for _ in range(10):
+        b.equity(nomk)
+    assert abs(nomk["pos"][tok]["mk"] - 0.18) < 1e-12
+    assert abs(b.mark(tok, {"q": 1.0, "avg": 0.5}) - 0.45) < 1e-12     # mark() on a bare position never raises

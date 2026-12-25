@@ -8,3 +8,5 @@ Evidence: `research/notes/p8-recorder-coverage-2026-12-22.md` (script and output
 3. Log, each slow tick, how many ladder rungs were dropped per series, so a researcher can state coverage without re-deriving it.
 Why now: the pre-registered tests (OVERREACT-813/814, LADDERFAIR-108, the 12-22 settlement run, EIA Wednesday 12-23 about 15:07Z) can only use what the archive holds. P8 did not edit config.
 Role: Quant P8.
+
+Engineering 2026-12-25: not built yet (needs a fetch.py change with a per-tick request-cost check). Also carries the slot reservation asks of P6-metals-recorder.md (2) and the EIA production ladders (KXPAGAS, KXNDKOIL, KXMARCELLUSGAS, now in series_by_pod.P7 but not slot-reserved), and P4-recorder-series.md (2).

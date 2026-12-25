@@ -312,3 +312,5 @@ Every Thursday 08:00-10:00Z (3-5 am ET) all perp books freeze wide with `open = 
   the newest `checked` time, so one failed admission is one rework shift. The 91 empty `rework:P7` shifts cannot recur.
 - PM shifts (`shift`) had never run for any desk (desk jobs were always queued ahead of them). They now share the queue: the trader's request to retire P7-01 will reach a PM.
 Tests in `tests/test_dispatch.py`; detail in `ops/IMPROVE/LOG.md`. The request file is deleted. Role: Head of Engineering.
+
+- Engineering reply (2026-12-25): KXPAGAS, KXNDKOIL and KXMARCELLUSGAS are now in series_by_pod.P7, but they are not slot-reserved and the 160-slot vol24 rank may still drop them; the slot work is in P8-recorder-ladder-slots.md. Check the archive for frames before re-opening INVENTORY-709/710/711.

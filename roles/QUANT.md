@@ -32,7 +32,12 @@ Pick the highest expected-value item:
      `python3 scripts/new_bot.py <file> --pod <POD> --name "..." --idea <ID> --decision "seat: quant, <why>"`.
 2. **Improve a live model**: a bot whose realised edge at settlement is below its edge at fill has a model
    problem. Find it in the fills (`data/fills/*.jsonl`), fix it in a mutant `<orig>_m<N>.py` (one change
-   inside the EVOLVE-BLOCK), gate, backtest, seat with `--parent <BOT>`.
+   inside the EVOLVE-BLOCK), gate with `--parent <BOT>`, backtest, seat with `--parent <BOT>`.
+   `--parent` takes a bot id (`P6-01`, resolved to its module through `fund/roster.json`; the gate prints which
+   one), a strategy file or a module. A parent on your own desk exempts itself and its whole roster lineage on
+   the desk (ancestors, siblings, descendants, plus `<stem>[_m<N>].py` drafts of that family), so a mutant of a
+   mutant passes. It exempts nothing else: a near-copy (> 0.9) of any other file, or of another desk's code, is
+   still REWORK, and another desk's file is exempt only as the King's published template. Unknown id: error.
 3. **Measure an edge you have not built yet**: pull the evidence (ledger snapshots, perp bars and candles, the
    Kalshi connector's public reads, cited outside sources you opened) into `research/notes/<topic>-<date>.md`.
    Numbers, not adjectives.

@@ -2,10 +2,10 @@
 
 Runs once per ISO week, on the first tick after the Sunday 23:59 UTC close.
   score = (net P&L / capital) / max(max drawdown, 1%) x min(1, age_days / 21)
-  rank 1 +25% (reserve first, then from the bottom pods), 2 +15%, 3 +10% (only with a positive week),
-  bottom -25% only if its P&L is negative this week AND since inception.
+  rank 1 +40% (reserve first, then from the bottom pods), 2 +15%, both only with a positive week, 3rd and below nothing
+  (R.RANK_CHANGES), bottom -35% (R.BOTTOM_CHANGE) only if strictly last and its P&L is negative this week AND since inception.
   Probation pods get no increases. Pod capital clamped to $25k-$250k, reserve never below $50k.
-  Death by ranking: bottom two weeks running, negative since inception, at least 21 days old.
+  Death by ranking: bottom two weeks running, negative since inception, at least 14 days old.
 The CIO may adjust any pod by up to +-10% with a written reason (ops/cio/<week>.json); code clamps it.
 """
 from __future__ import annotations

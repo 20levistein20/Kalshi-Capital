@@ -34,6 +34,7 @@ The gate rejects a file without: exactly one `Strategy` subclass, `POD` matching
 of 80+ characters naming the mechanism and containing **"Wrong if ..."**, JSON `PARAMS`, and balanced
 `# EVOLVE-BLOCK-START` / `# EVOLVE-BLOCK-END` markers around the mutable logic and parameters.
 Weekly evolution changes exactly one thing inside the block (`--parent` records the lineage).
+Pass `--parent <bot id | file | module>` to `admit.py` and `new_bot.py`: the gate then exempts the parent's roster lineage on your desk from the duplicate check (see roles/QUANT.md).
 
 ## 2. What `ctx` gives you (and nothing else)
 
@@ -49,9 +50,11 @@ Weekly evolution changes exactly one thing inside the block (`--parent` records 
 | `ctx.rules(id)` | Kalshi's rules text (first 500 chars) when known: station, window, source |
 | `ctx.settled` | `{id: yes_payout}` for markets that have **already** settled |
 | `ctx.ext[name]["data"]` | keyless external feeds (see `DATA_SOURCES.md` and `config/fund.json` ext.feeds): `nws_nyc`, `nws_chi` hourly forecast periods (heating degree days), plus whatever Engineering adds. May be missing: handle it |
-| `ctx.perps` / `ctx.perp(ticker)` | perp quotes: `bid, ask, bs, as, last, ref` (the underlying index), `mark`, `cs` (contract size), `open` (1 while trading), `lv{'bids','asks'}` (top 5), `grp`, `und`, `fr` (funding rate when published). **Dollars per contract**: underlying = price / cs (WTI 0.8116 / 0.01 = $81.16/bbl; gold 3.6596 / 0.001 = $3,659.6/oz; HH gas 0.3247 / 0.1 = $3.247/MMBtu; RBOB and diesel cs 1 = $/gal) |
+| `ctx.perps` / `ctx.perp(ticker)` | perp quotes: `bid, ask, bs, as, last, ref` (the underlying index), `mark`, `cs` (contract size), `open` (1 while trading), `lv{'bids','asks'}` (top 5), `grp`, `und`, `fr` (funding rate when published), plus the schedule: `next_open` (unix s, set while closed), `next_close` (the next scheduled close: it is ALSO the daily 22:00Z pause on ordinary days, so a guard reads "close within X seconds", never "a holiday is coming"; None when none is scheduled), `halt_sources` (a short list, only when non-empty) and `ref_ts` (unix s Kalshi stamped on the `ref` index price; while the perp is closed it is the last REAL index quote, e.g. Thu 18:44:59Z for a 18:45Z holiday close). Fields missing from older snapshots read `None`. **Dollars per contract**: underlying = price / cs (WTI 0.8116 / 0.01 = $81.16/bbl; gold 3.6596 / 0.001 = $3,659.6/oz; HH gas 0.3247 / 0.1 = $3.247/MMBtu; RBOB and diesel cs 1 = $/gal) |
 | `ctx.perp_mid(t, und=False)` | mid per contract (or in underlying units) |
-| `ctx.perp_hist(t, field, res, n, und)` | `res='tape'` every 2-min tick for 24 h (`mid, bid, ask, last, ref, basis`); `'bars'` 30-min bars for 30 days (`mid, ref, basis, spread`); `'hourly'` Kalshi hourly candles (30 days) stitched to the bars. The whole history the engine has seen: nothing after now |
+| `ctx.perp_ref_age(t)` | seconds since `ref_ts` (None without it): the age of the last real index quote, not of the book |
+| `ctx.perp_hist(t, field, res, n, und, open_only=False)` | `res='tape'` every 2-min tick for 24 h (`mid, bid, ask, last, ref, basis, open, stale`); `'bars'` 30-min bars for 30 days (`mid, ref, basis, spread, open, stale`); `'hourly'` Kalshi hourly candles (30 days) stitched to the bars (`mid` = the close (default), `high`, `low`, `open`). The whole history the engine has seen: nothing after now. **`open`** is the bar's open flag (1/0); **`stale`** is 1 for a bar flagged open whose quote (mid, ref, spread) is identical to the previous bar's (frozen book); `open_only=True` drops closed and stale bars before the last `n` are taken (details in section 3, Perps). Defaults return everything, as before. `und=True` divides prices by the contract size, never the `basis`/`open`/`stale` flags |
+| `ctx.perp_realized_vol(t, n=96, und=False, field='mid', gap='time')` | annualised vol from the last `n` usable (open, not stale) 30-min bars; the reopen gap is priced once as a gap, never as a 30-min move (section 3). `None` below 3 returns |
 | `ctx.perp_positions`, `ctx.perp_pos(t)`, `ctx.free_cash` | your perp book (signed contracts) and cash free for new risk |
 | `ctx.positions`, `ctx.pos(tok)`, `ctx.resting`, `ctx.cash`, `ctx.equity` | your book |
 | `ctx.limits` | `market_loss`, `subject_loss`, `fund_subject_loss`, `room`, `size_mult`, `state`, `blocked` |
@@ -106,6 +109,37 @@ ctx.perp_close("KXWTIFUTURE")                              # flatten one perp (r
 * **Every perp order carries `fair`** (your fair price per contract); edge at fill = sign × (fair − px).
 * Perps and event contracts can hedge each other: a ladder book's delta can be offset in the perp.
 
+**History, closed bars and stale quotes** (ops/requests P2/P3/P4 bars-open-flag, P5 hourly hi/lo)
+
+* A bar is `[ts, mid, ref, spread, open]`; `ts` is the slot START and the value is the slot's last tick. The engine
+  keeps writing a bar every 30 minutes while a perp is closed, with the frozen (often wide-book) quote. Nothing in
+  the ledger is rewritten: `open` and `stale` are computed when you read, identically for old and new rows.
+* `stale = 1` marks a bar with `open == 1` whose (mid, ref, spread) equal the previous stored bar's: the quote did
+  not move across the slot (Henry Hub showed three such bars on 12-21 22:00-23:00Z). The first bar carrying a quote
+  is never stale, so a frozen run is stale from its second bar. A genuinely quiet perp can trip it on a lone bar
+  (a few per cent of open bars); it then carries no information, which is why `open_only` drops it. A frozen `ref`
+  with a moving `mid` (silver, aluminium off hours) is NOT stale; test `ref` yourself if you fit on it.
+* `open_only=True` keeps bars with `open == 1 and stale == 0`, applied before `n`. On `res='tape'` the flags come
+  from the row's 30-min slot bar (slot granularity: a perp that reopens mid-slot keeps that slot's earlier ticks;
+  rows with no bar for their slot are kept). On `res='hourly'` it only filters the stitched bars: Kalshi publishes no
+  candle while a perp is closed, so candles are never closed bars.
+* **Vol and z-score fits: never fit on closed or stale bars.** A closed block is a flat line at a different level, so
+  a fit on all bars sees a fake level shift at every close and reopen, and a flat block dilutes the window.
+  Use `open_only=True` for every OU / z-score / mean fit, and `ctx.perp_realized_vol(t, n)` (or
+  `realized_vol_bars(series)`) for vol. After filtering, bars on either side of a closed block are far apart in time:
+  the weekend / holiday / daily-break move is ONE gap return. `gap='time'` (default) counts it over its true elapsed
+  time (the result equals `realized_vol` of the open-only series, so a perfectly flat closed block changes nothing and
+  a wide frozen book never leaks in); `gap='exclude'` drops gap returns for the vol of continuous trading, and
+  `gap_returns(series)` lists them so the overnight risk is sized separately. A gap is a step longer than 2 bar
+  widths. `n` counts usable bars, so a 96-bar window reaches back past a weekend. Never take a z-score with the
+  latest closed-book quote as the current point: when `ctx.perp(t).open == 0` (or `ctx.perp_ref_age(t)` is large) the
+  mid is a stale wide-book number, so do not trade it.
+* **Hourly high / low** (`res='hourly'`): `field='high'`/`'low'`/`'open'` return the candle's high / low / open
+  (`[ts, o, h, l, c, vol]`, ts = period end), `'mid'` the close; any other field name still returns the close. Bars the
+  engine stitches after the last candle are single 30-min snapshots, not an hour's range: `high` = max(mid, ref),
+  `low` = min(mid, ref), `open` = mid. They are a bound on a touch, not the hour's extreme; treat the last stitched
+  points as less reliable than candles. A frame sees only rows stamped at or before its own time (`ts <= now`).
+
 ## 4. Subjects and the risk gate (locked, `fund/risk.py`)
 
 A **subject** is one player, one city-day, one number, one game (`fund/subjects.py`). All strikes of
@@ -134,7 +168,7 @@ while a Brent-WTI spread of $15k per leg fits: **relative value is what the risk
 
 * **Ladder vs perp (ladderfair).** A terminal ladder (KXWTI daily, KXWTIW, KXBRENTD, KXGOLDD, KXNATGASD...)
   is a distribution; the perp gives the underlying's level (`perp_mid(t, und=True)`) and its realised vol
-  (`realized_vol(ctx.perp_hist(t, res='bars', und=True))`). `strike_prob(m, lambda K: prob_above(S, K, T, vol))`
+  (`ctx.perp_realized_vol(t, n=96)`, which skips closed and stale bars; plain `realized_vol(ctx.perp_hist(t, res='bars'))` does not). `strike_prob(m, lambda K: prob_above(S, K, T, vol))`
   prices every rung. Check the settlement source in `ctx.rules(id)` (ICE front-month settle for KXWTI;
   Pyth 1-minute closes for Brent, gold, gas; AAA for retail) and the perp's index (front-month) before
   trusting the level: basis between them is a risk, not an edge. Hedge the ladder's delta in the perp.
@@ -164,7 +198,7 @@ while a Brent-WTI spread of $15k per leg fits: **relative value is what the risk
 
 Policy, shape, three synthetic smoke worlds (zero exceptions, deterministic, ≤400 ms/tick), replay on
 the fund's recorded episodes and the 4 PredictionMarketBench episodes, the fast-vs-slow churn test
-(sets your clock), duplicate detection (>0.9 similarity rejected unless forking the King's template),
+(sets your clock), duplicate detection (>0.9 similarity rejected unless it is a declared fork: `--parent` a bot or file of your own desk exempts that bot's roster lineage, another desk's code only the King's template),
 and the Phantom-Edge checks. Use `--quick` while developing; seating needs a full run, which writes
 `research/gate/<stem>.json` with your file's hash. Any edit after SHIP needs a new run.
 

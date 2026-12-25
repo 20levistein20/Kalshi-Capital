@@ -27,14 +27,37 @@ Status: written at the 2026-12-19 relaunch from Kalshi's docs and help pages and
 - Every 8 h at 12:00 AM, 8:00 AM and 4:00 PM US Eastern; positive rate: longs pay shorts; clamped to ±2% per
   interval; |rate| < 0.01% set to zero (help.kalshi.com "What are Perpetual Futures?", news.kalshi.com
   "funding rate"). The engine uses a published rate field when the API carries one, else the premium of mid
-  over the reference index with the same deadband and cap. UNVERIFIED: the API field name for the rate.
+  over the reference index with the same deadband and cap. UNVERIFIED: the API field name for the rate. An estimated rate is zero while the book is closed.
 
 ## Fees
 - Tiered by 30-day perps + prediction volume (CFTC filings by KalshiEX, 2026; help.kalshi.com "Fees"); base
-  tier 0 taker 12 bps, maker 2 bps of notional; energy and FX perps carry fees since the October 2026 filing.
-  The paper broker charges tier 0: taker 12 bps, maker 2 bps (`config perps.fees`).
+  tier 0 taker 12 bps, maker 5 bps of notional (fee schedule PDF, effective 2026-07-07); energy and FX perps carry fees since the October 2026 filing.
+  The paper broker charges tier 0: taker 12 bps, maker 5 bps (`config perps.fees`).
 
 ## Engine integration
 - Every fast tick: `GET /margin/markets` (one page) + orderbooks for the configured perps (`books_always`).
 - Daily: hourly candlesticks for 30 days → `data/cache/perp_candles.json` (backtest `--mode candles`).
 - Paper broker: taker only (maker needs the trade tape: ops/requests/ENG-perp-maker.md).
+
+## History and quote fields exposed to strategies (2026-12-25)
+- Quote (`engine/adapters/perps.py` `normalise`, kept in `data/snaps` by `runner._compact`): `next_close` =
+  `schedule.next_close_ts` (null when none; it also reports the 22:00Z daily pause on ordinary days), `next_open` =
+  `schedule.next_open_ts`, `ref_ts` = `reference_price.ts_ms / 1000` (checked on the public market read 2026-12-25: a
+  closed HH perp carried the reference stamp of its 2026-12-24 18:44:59Z close, so it is the last real index quote
+  time; the book itself has no timestamp, and `settlement_mark_price.ts_ms` keeps advancing while closed so it is NOT
+  used), `halt_sources` = the market's top-level `halt_sources` list (also read from `schedule` if it ever moves there;
+  carried only when non-empty; its element shape is UNVERIFIED because it was empty when read). Snapshots written
+  before 2026-12-25 lack all four: they read `None`.
+- Bars (`meta/perp_bars.json`, format unchanged: `[ts, mid, ref, spread, open]`): `PerpHistory.series(res='bars')`
+  adds the fields `open` and `stale` and the argument `open_only=True`. `stale` is derived at read time (an open bar
+  whose mid, ref and spread equal the previous stored bar's); it is not stored, so existing rows and new rows behave
+  alike and no migration or write-path change is needed. `bar_flags(rows)` in `engine/perptape.py` is the one definition.
+- Candles (`cache/perp_candles.json`, `[ts, o, h, l, c, vol]`): ts is the period END (the close matches the engine's
+  bar labelled ts - 30 min to ~2-4 bp, against 10-20 bp for the other offsets); there is no candle while a perp is
+  closed (gaps of 2 h to 50 h in the cache). `res='hourly'` accepts `field` mid (close) / high / low / open.
+- No look-ahead: the runner builds `PerpHistory(..., now=frame time)`, which hides every tape row, bar or candle
+  stamped after the frame. `scripts/backtest.py` seeds its sandbox with no candle cache, so `hourly` there holds only
+  the bars the replay itself wrote (ops/requests/P6-backtest-candle-cache.md); if it is seeded later the cut applies.
+- Vol: `engine.sdk.realized_vol_bars`, `gap_returns` and `ctx.perp_realized_vol` skip closed and stale bars and price
+  the reopen gap as one return over its elapsed time (or exclude it). Fit models on `open_only=True` series: a closed
+  block is a flat line at another level and shows as a fake level shift at every close and reopen.

@@ -213,18 +213,44 @@ class Context:
             return None
         return m / (q.get("cs") or 1.0) if und else m
 
-    def perp_hist(self, ticker, field="mid", res="tape", n=None, und=False):
+    def perp_hist(self, ticker, field="mid", res="tape", n=None, und=False, open_only=False):
         """[(ts, value)] oldest first. res='tape' every 2-min tick for 24 h; 'bars' 30-min bars for 30 days;
         'hourly' Kalshi hourly candles (30 days) stitched to the engine's bars. Fields (tape): mid, bid, ask,
-        last, ref, basis ((mid - ref) / ref); (bars): mid, ref, basis, spread. und=True divides by contract size."""
+        last, ref, basis ((mid - ref) / ref), open, stale; (bars): mid, ref, basis, spread, open (1/0), stale (1/0);
+        (hourly): mid (the candle close, default), high, low, open. und=True divides by contract size (not the
+        basis, open or stale flags). open_only=True drops closed bars and stale bars (open but quote identical to
+        the previous bar) BEFORE the last n are taken; the default returns everything, as before. Between two kept
+        bars the time may jump over a closed block: price that gap as a gap, not as a 30-min move
+        (perp_realized_vol, STRATEGY_GUIDE.md). Fully specified in STRATEGY_GUIDE.md and docs/PERPS_SPEC.md."""
         h = self._view.get("perp_hist")
         if h is None:
             return []
-        out = h.series(ticker, field, res, n)
-        if und and field not in ("basis",):
+        out = h.series(ticker, field, res, n, open_only=open_only)
+        flag = res != "hourly" and field in ("open", "stale")        # 0/1 flags: never divided (hourly 'open' is a price)
+        if und and field not in ("basis",) and not flag:
             cs = (self.perps.get(ticker) or {}).get("cs") or 1.0
             out = [(t, v / cs) for t, v in out]
         return out
+
+    def perp_realized_vol(self, ticker, n=96, und=False, field="mid", gap="time", gap_bars=2.0):
+        """Annualised realised vol of a perp from its last n USABLE 30-min bars (open and not stale), or None
+        (fewer than 3 returns). Closed and stale bars never enter, and the reopen gap is NOT a 30-min move:
+        gap='time' (default) charges it once as a single return over its true elapsed time (so the result equals
+        realized_vol of the open-only series); gap='exclude' leaves gap returns out and gives the vol of continuous
+        trading (price the gaps with gap_returns). A gap is a step longer than gap_bars bar widths. field 'mid'
+        (the perp) or 'ref' (the index). `und` is accepted for symmetry with perp_hist and changes nothing: log
+        returns do not depend on the contract size."""
+        s = self.perp_hist(ticker, field, "bars", n, und, open_only=True)
+        bar_s = float((self.cfg.get("perps") or {}).get("bar_minutes", 30)) * 60.0
+        return realized_vol_bars(s, bar_s, gap, gap_bars)
+
+    def perp_ref_age(self, ticker):
+        """Seconds since the perp's reference (index) price was last stamped by Kalshi, or None when the quote has
+        no `ref_ts` (an older snapshot, a candle replay). While a perp is closed this is the age of the last REAL
+        index quote (a Friday-close stamp reads ~2 days on Sunday morning); it is not a book age."""
+        q = self.perps.get(ticker)
+        t = q.get("ref_ts") if q else None
+        return None if t is None else max(0.0, self.now - t)
 
     @property
     def perp_positions(self):
@@ -340,6 +366,44 @@ def realized_vol(series):
     if n < 3 or span <= 0:
         return None
     return math.sqrt(acc / span * YEAR_S)
+
+
+def _steps(series, bar_s, gap_bars):
+    """[(t0, t1, log return, is_gap)] for consecutive points of [(ts, px)]; a step longer than gap_bars bar
+    widths (a closed block, a halt, missing ticks) is a gap."""
+    out = []
+    for (t0, a), (t1, b) in zip(series, series[1:]):
+        if a and b and a > 0 and b > 0 and t1 > t0:
+            out.append((t0, t1, math.log(b / a), (t1 - t0) > gap_bars * bar_s))
+    return out
+
+
+def realized_vol_bars(series, bar_s=1800.0, gap="time", gap_bars=2.0):
+    """Annualised vol of an already-filtered bar series (perp_hist(..., res='bars', open_only=True)) that may
+    hold gaps where closed bars were removed. Same estimator as realized_vol (squared log returns over elapsed
+    time) with an explicit gap rule: a step longer than gap_bars * bar_s is a gap.
+      gap='time'     (default) a gap is ONE return over its true elapsed span, never a 30-min move; the result
+                     equals realized_vol(series).
+      gap='exclude'  gap returns are dropped (vol of continuous trading); price them with gap_returns().
+    None with fewer than 3 usable returns."""
+    if gap not in ("time", "exclude"):
+        raise ValueError("gap must be 'time' or 'exclude'")
+    acc, span, n = 0.0, 0.0, 0
+    for t0, t1, r, is_gap in _steps(series, bar_s, gap_bars):
+        if is_gap and gap == "exclude":
+            continue
+        acc += r * r
+        span += t1 - t0
+        n += 1
+    if n < 3 or span <= 0:
+        return None
+    return math.sqrt(acc / span * YEAR_S)
+
+
+def gap_returns(series, bar_s=1800.0, gap_bars=2.0):
+    """[(t_before, t_after, log return)] for every gap of a filtered bar series: the weekend / holiday /
+    daily-break moves, kept apart from the diffusive vol (realized_vol_bars(gap='exclude'))."""
+    return [(t0, t1, r) for t0, t1, r, g in _steps(series, bar_s, gap_bars) if g]
 
 
 def kelly_binary(p, cost):

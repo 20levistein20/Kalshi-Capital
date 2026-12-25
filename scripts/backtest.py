@@ -125,6 +125,20 @@ def sim_snaps(days, seed, step_s=1800):
     return [w.step() for _ in range(int(days * 86400 / step_s))]
 
 
+def derive_no_sizes(markets):
+    """Recorded snapshot rows (engine/runner._compact) keep ybs/yas but drop nbs/nas, which the live adapter sets
+    (engine/adapters/kalshi.py: nbs = yas, nas = ybs). Without them a NO taker buy sees a zero-size ask and never
+    fills in snaps mode. A NO ask is the YES bid and a NO bid is the YES ask, so when missing: nas = ybs where na
+    is quoted, nbs = yas where nb is quoted. Rows that already carry a size are left alone. Replay-side only: the
+    live fill logic is unchanged."""
+    for m in markets or []:
+        if m.get("nas") is None and m.get("na") is not None and m.get("ybs") is not None:
+            m["nas"] = m["ybs"]
+        if m.get("nbs") is None and m.get("nb") is not None and m.get("yas") is not None:
+            m["nbs"] = m["yas"]
+    return markets
+
+
 def ledger_snaps(data, days):
     data = pathlib.Path(data)
     paths = sorted((data / "snaps").glob("*/*.json.gz"))
@@ -135,6 +149,7 @@ def ledger_snaps(data, days):
             s = json.load(gzip.open(p, "rt"))
         except (OSError, json.JSONDecodeError):
             continue
+        derive_no_sizes(s.get("markets"))
         out.append(s)
     if out:
         t_end = out[-1]["ts"]

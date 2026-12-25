@@ -13,7 +13,9 @@ Positions live in acct["perp"] = {ticker: {q (signed contracts), avg, real, fee,
   * Fees: perps.fees.taker_bps of notional on every fill (docs/PERPS_SPEC.md; conservative default).
   * Funding at 12 AM, 8 AM and 4 PM US Eastern (perps.funding_hours_et): position x mark x rate; longs pay
     a positive rate (help.kalshi.com). Rate = the API's funding rate when published, else the premium of mid over the
-    reference index clamped to the cap, and never in the holder's favour when estimated.
+    reference index clamped to the cap. An ESTIMATED rate follows the sign of the premium (a long can receive
+    funding when the perp trades below its index) and is NEVER charged while the book is closed: a closed perp
+    keeps a frozen quote, and a premium read off it is not a market premium. A published rate is honoured.
   * Every order carries `fair`, the bot's fair price per contract, for edge-at-fill logging.
 
 Risk (fund/sizing.Gate.max_perp) is stress based: each perp belongs to a group (CRUDE, NATGAS, GOLD,
@@ -95,7 +97,7 @@ def gross_notional(acct):
 
 def fee(cfg, notional, maker=False):
     f = ((cfg.get("perps") or {}).get("fees") or {})
-    bps = f.get("maker_bps", 2.0) if maker else f.get("taker_bps", 12.0)
+    bps = f.get("maker_bps", 5.0) if maker else f.get("taker_bps", 12.0)
     return abs(notional) * bps / 1e4
 
 
@@ -254,9 +256,12 @@ def funding_instants(t0, t1, pc):
 def funding_rate(qt, pc):
     """Per-interval funding rate as a fraction of price (positive: longs pay shorts). The API's published
     rate when the quote carries one; else an estimate: the premium of mid over the reference index, zero
-    inside the deadband (0.01%), clamped to the cap (2% per interval)."""
+    inside the deadband (0.01%), clamped to the cap (2% per interval), and zero while the book is closed
+    (`open` falsy or missing)."""
     if qt.get("fr") is not None:
         return float(qt["fr"])
+    if not qt.get("open"):                    # closed book: the template quote is frozen, no premium to read
+        return 0.0
     bid, ask, ref = qt.get("bid"), qt.get("ask"), qt.get("ref")
     if not (bid and ask and ref):
         return 0.0

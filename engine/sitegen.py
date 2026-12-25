@@ -44,6 +44,20 @@ def _front(path):
     return out
 
 
+def _rank_line():
+    """Weekly capital moves, read from fund/risk.py so the site cannot drift from the code."""
+    ups = ", ".join(f"rank {r} +{v:.0%}" for r, v in sorted(R.RANK_CHANGES.items()))
+    return (f"winner takes most: {ups} (positive week required; reserve first, then from the bottom pods; probation pods get "
+            f"no increase), rank {max(R.RANK_CHANGES) + 1} and below nothing; the bottom pod {R.BOTTOM_CHANGE:.0%} "
+            f"if its week and its life P&L are both negative")
+
+
+def _compute_line():
+    w = R.SHIFT_WEIGHTS
+    f = lambda k: f"{w[k][0]:g}x shifts and {w[k][1]} subagent{'s' if w[k][1] != 1 else ''}"
+    return f"{f('king')}; ranks 2-3: {f('top3')}; others: {f('other')}; probation: {f('probation')}"
+
+
 def _rules():
     return {"ladder": [["Green", f"below {R.POD_AMBER:.1%}", "normal limits"],
                        ["Amber", f">= {R.POD_AMBER:.1%}", "new orders at half size; PM files a recovery note"],
@@ -51,7 +65,8 @@ def _rules():
                        ["Black", f">= {R.POD_BLACK:.1%} of HWM capital, or a 2nd Red in {R.SECOND_RED_WINDOW_DAYS} days",
                         "flattened, bots to the graveyard, PM fired"]],
             "bot": [f"-{R.BOT_HALVE:.0%} from HWM: allocation halved, frozen {R.BOT_FREEZE_HOURS} h, PM decides",
-                    f"-{R.BOT_RETIRE:.0%}: retired by the Referee", f"idle: no fills in {R.QUANT_IDLE_DAYS} days (forecasters: {R.FORECASTER_IDLE_BRIEFS} briefs)",
+                    f"-{R.BOT_RETIRE:.0%}: retired by the Referee", f"idle: no fills in {R.QUANT_IDLE_DAYS} days with no open position and no resting orders "
+                    f"(forecasters: {R.FORECASTER_IDLE_BRIEFS} briefs with no fill and no open position)",
                     f"{R.MAX_CONSECUTIVE_ERRORS} consecutive errors: retired", "weekly: worst bot per pod (7+ days, 10+ fills, P&L and Sharpe < 0)",
                     f"forecasters: Brier worse than the market's after {R.BRIER_MIN_RESOLVED} resolved"],
             "sizing": [f"per market: worst-case loss <= {R.MAX_MARKET_LOSS_FRAC:.1%} of pod capital",
@@ -60,9 +75,9 @@ def _rules():
                        f"no averaging down {R.NO_AVERAGE_DOWN_MOVE * 100:.0f}c against you without a fresh fair",
                        f"forecasts expire after {R.FORECAST_TTL_HOURS} h", "ops/HALT stops all new orders"],
             "rewards": [f"score = return / max(max drawdown, {R.MIN_DD_FLOOR:.0%}) x min(1, age/{R.MATURITY_DAYS} d)",
-                        "rank 1 +25%, 2 +15%, 3 +10% (positive week); bottom -25% if negative week and life",
+                        _rank_line(),
                         f"pod capital ${R.POD_CAPITAL_MIN:,.0f}-${R.POD_CAPITAL_MAX:,.0f}; reserve floor ${R.RESERVE_FLOOR:,.0f}",
-                        "King: crown, Hall of Fame, the weekly PM letter, a forkable template, 3x shifts and 6 subagents",
+                        "King: crown, Hall of Fame, the weekly PM letter, a forkable template, " + _compute_line(),
                         f"paper bonus: {R.PAPER_BONUS_RATE:.0%} of P&L above the pod's high-water mark",
                         f"death by ranking: bottom {R.BOTTOM_WEEKS_TO_DIE} weeks running, negative life P&L, {R.MIN_AGE_DAYS_TO_DIE}+ days old"],
             "graduation": [f"{R.GRAD_MIN_DAYS} days live, {R.GRAD_MIN_SETTLED}+ settled trades, Sharpe >= {R.GRAD_MIN_SHARPE}, "

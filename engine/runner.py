@@ -127,7 +127,8 @@ def _compact(snap):
     keep = ("id", "title", "event", "series", "cat", "close", "open", "yb", "ya", "ybs", "yas", "nb", "na", "last",
             "vol", "vol24", "oi", "strike", "und", "mx", "fee", "tick", "status", "exp", "new", "cce")
     pkeep = ("id", "ticker", "kind", "title", "cls", "bid", "ask", "bs", "as", "last", "ref", "mark", "cs", "tick",
-             "minq", "open", "oi", "vol24n", "fr", "und", "grp")
+             "minq", "open", "oi", "vol24n", "fr", "und", "grp",
+             "ref_ts", "next_open", "next_close", "halt_sources")     # schedule + last real index time (None in older snaps)
     out = {"ts": snap["ts"], "ok": snap.get("ok"),
            "markets": [{k: m[k] for k in keep if m.get(k) is not None} for m in snap.get("markets") or [] if not m.get("stale")]}
     if snap.get("perps"):
@@ -237,7 +238,8 @@ def run_tick(root, data, now=None, snapshot=None, http=None, build_site=True, re
             p_candles = perptape.backfill(st.data, cfg, now, http or _hj)
         except Exception:
             pass
-    view["perp_hist"] = perptape.PerpHistory(p_tape, p_bars, p_candles)
+    view["perp_hist"] = perptape.PerpHistory(p_tape, p_bars, p_candles, now=now,
+                                             bar_s=float((cfg.get("perps") or {}).get("bar_minutes", 30)) * 60.0)
     rp = st.data / "meta" / "rules.json"                  # rules text for ctx.rules(), cached by mtime
     try:
         mt = rp.stat().st_mtime

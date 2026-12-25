@@ -57,6 +57,7 @@ def normalise(m, spec):
         "mark": _px(m.get("settlement_mark_price")), "cs": cs,
         "tick": fnum(m.get("tick_size"), 0.0001) or 0.0001, "minq": fnum(m.get("minimum_quantity"), 0.01) or 0.01,
         "open": 1 if is_open else 0, "next_open": (fnum(sched.get("next_open_ts")) or None),
+        "next_close": (fnum(sched.get("next_close_ts")) or None),      # next scheduled close (daily breaks too), None if none
         "oi": fnum(m.get("open_interest"), 0.0), "vol24n": fnum(m.get("volume_24h_notional_value_dollars"), 0.0),
         "fcap": fnum(m.get("funding_cap")), "fdead": fnum(m.get("funding_deadband")),
         "funit": m.get("funding_limit_unit"),
@@ -67,6 +68,11 @@ def normalise(m, spec):
         if v is not None:
             out["fr"] = v
             break
+    halts = m.get("halt_sources")                     # top-level list on the market (empty when nothing halts it)
+    if halts is None:
+        halts = sched.get("halt_sources")
+    if isinstance(halts, (list, tuple)) and halts:
+        out["halt_sources"] = [h if isinstance(h, (str, int, float)) else str(h)[:80] for h in halts][:5]
     if is_open is None:                               # schedule missing: trust status only
         out["open"] = 1 if m.get("status") == "active" else 0
     return out

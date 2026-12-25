@@ -4,7 +4,9 @@ allocator.py; this module decides bot exits.
 
   every tick   faulted: 6 consecutive strategy errors
                bot ladder: -15% from the bot's HWM (the -10% halving is in ladder.bot_step)
-  daily        idle: quant with zero fills in 5 days; forecaster briefed 6+ times with no fill
+  daily        idle: quant at least 5 days old with zero fills in 5 days AND no open position AND no resting orders;
+               forecaster briefed 6+ times since its last fill AND no open position (a bot that is holding or
+               quoting is never idle)
                forecaster skill: 30+ resolved forecasts and Brier worse than the market's
   weekly       per pod, the worst bot if >= 7 days old, >= 10 fills, negative P&L and Sharpe
   any time     PM's voluntary retirement request (ops/retire/<ID>.json)

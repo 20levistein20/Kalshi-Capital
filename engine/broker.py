@@ -6,7 +6,8 @@
     the size displayed at its price (PredictionMarketBench-style maker queue) and fills ONLY when
     printed trades reach it: prints at its price first consume the queue ahead, prints through its
     price fill it directly; each print counts at execution.maker_print_fraction (50%).
-  * Longs are marked at the best bid (no bid: last trade less 10%), never at mid.
+  * Longs are marked at the best bid (no bid: last trade less 10%, once, from a stable reference kept in
+    p['mk_ref'], never compounding), never at mid.
   * Fees on every fill with the series' own multiplier; maker fees only where the series charges them.
   * Settlement pays Kalshi's official `result` / settlement value.
   * Cash-funded, no naked shorts (short YES = buy NO), every buy carries `fair`.
@@ -23,6 +24,7 @@ from .fees import fee as calc_fee
 from .model import split_token
 
 EPS = 1e-9
+HAIRCUT = 0.9                    # no bid: the last trade (or the last known reference) less 10%, applied once
 
 
 class Broker:
@@ -62,22 +64,39 @@ class Broker:
             return []
         return [(float(px), float(sz))]
 
-    def mark(self, tok, p):
+    def _mark_ref(self, tok, p):
+        """(mark, ref) for one position. `ref` is the UN-haircut price the mark derives from, or None when this
+        call learned nothing new (the market is missing from the fetch, so the old mark is carried).
+
+        The documented "no bid: last trade less 10%" haircut is applied ONCE to a stable reference, never to the
+        previous mark: equity() writes the mark back to p["mk"] and the runner calls it several times a tick, so
+        haircutting p["mk"] would compound x0.9 per call. The reference is kept in p["mk_ref"]: the last bid, or the
+        last trade (side-adjusted) when there is no bid. A position persisted before this field existed has none, so
+        its stored mark becomes the reference on first use (one haircut, then stable)."""
         m, side = self.inst_of(tok)
         if m is None:
-            return p.get("mk", p["avg"])
+            return p.get("mk", p["avg"]), None
         b = m.bid(side)
         if b is not None and b > 0:
-            return b
+            return b, b
         last = m.get("last")
         if last is not None:
-            return max(0.0, (last if side == "Y" else 1.0 - last) * 0.9)
-        return p.get("mk", p["avg"]) * 0.9
+            ref = max(0.0, last if side == "Y" else 1.0 - last)
+            return ref * HAIRCUT, ref
+        ref = p.get("mk_ref")
+        if ref is None:
+            ref = p.get("mk", p["avg"])
+        return ref * HAIRCUT, ref
+
+    def mark(self, tok, p):
+        return self._mark_ref(tok, p)[0]
 
     def equity(self, acct):
         eq = acct["cash"]
         for tok, p in acct["pos"].items():
-            p["mk"] = self.mark(tok, p)
+            p["mk"], ref = self._mark_ref(tok, p)
+            if ref is not None:
+                p["mk_ref"] = ref
             eq += p["q"] * p["mk"]
         if acct.get("perp"):
             eq += PERP.unrealised(acct, self.perps)
