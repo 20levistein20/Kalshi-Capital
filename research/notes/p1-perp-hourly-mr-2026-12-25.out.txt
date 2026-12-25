@@ -1,0 +1,245 @@
+P1 perp hourly mean-reversion / momentum study, 2026-12-25 (python3 -I, deterministic, seed 20261225, B=2000)
+files (sha256[:12]): perp_candles.json=989106116649, perp_bars.json=c3b889a64125, perp_tape.json=2ba143f5a633
+contract size from data/snaps/2026-12-19/2336.json.gz : {'KXWTIFUTURE': 0.01, 'KXBRENTFUTURE': 0.01}
+candle cache ts: 12-25 00:57Z err: {}
+split H1/H2 at 2026-12-10 00:00Z
+
+=== 0. DATA AUDIT ===
+WTI: 490 candles 11-25 01:00Z .. 12-24 19:00Z; level last close 80.56; continuous returns 463; gap returns 26 {'daily-break 2h': 16, 'other(3h)': 3, 'other(4h)': 1, 'weekend/long>=24h': 4, 'other(2h)': 2}
+   zero-return continuous hours 5, flat (h==l) candles 1; hourly sd 42.1 bps, max|r| 222.4 bps; H1 cont 231, H2 cont 232; session days H1 11, H2 11
+   perp_bars: 255 bars 12-19 23:30Z..12-25 06:30Z, open 178, usable (open, not stale) 177; spread bps mean 4.04 median 2.46 p10 1.23 p90 3.70 max 69.07
+   COST WALL W = 24 + 4.04 = 28.04 bps per round trip (A1 sensitivity, median spread: 26.46; p90 spread: 27.70; the mean is lifted by a few very wide bars)
+   cross-check perp_tape _spread[WTI] = 0.0003 per contract = 3.72 bps of last candle close
+BRENT: 488 candles 11-25 01:00Z .. 12-24 19:00Z; level last close 88.39; continuous returns 461; gap returns 26 {'daily-break 2h': 16, 'other(3h)': 5, 'other(4h)': 1, 'weekend/long>=24h': 4}
+   zero-return continuous hours 7, flat (h==l) candles 2; hourly sd 41.2 bps, max|r| 179.6 bps; H1 cont 231, H2 cont 230; session days H1 11, H2 11
+   perp_bars: 255 bars 12-19 23:30Z..12-25 06:30Z, open 178, usable (open, not stale) 177; spread bps mean 8.15 median 4.55 p10 3.38 p90 6.75 max 181.29
+   COST WALL W = 24 + 8.15 = 32.15 bps per round trip (A1 sensitivity, median spread: 28.55; p90 spread: 30.75; the mean is lifted by a few very wide bars)
+   cross-check perp_tape _spread[BRENT] = 0.0005 per contract = 5.66 bps of last candle close
+
+Timestamp-convention check (candle close at ts t vs bar mid, open non-stale bars; median |diff| bps; the true alignment should be smallest):
+   WTI   slot t-30m (matches 'ts=END')        n= 84 median    2.48 mean    4.01
+   WTI   slot t (placebo, 30m later)          n= 83 median   17.92 mean   21.94
+   WTI   slot t-90m (placebo, 90m earlier)    n= 84 median   19.55 mean   29.10
+   BRENT slot t-30m (matches 'ts=END')        n= 85 median    3.27 mean    4.14
+   BRENT slot t (placebo, 30m later)          n= 83 median   16.88 mean   20.26
+   BRENT slot t-90m (placebo, 90m earlier)    n= 84 median   21.78 mean   28.55
+
+Funding premium at 05Z/13Z/21Z instants (paper-engine rule on open bars; bps per interval, + = longs pay):
+   WTI   instants with open bar 11, nonzero 7, mean -0.99, mean|.| 2.33, min -14.7, max 2.5  (NOT in net numbers; ~14 instants, ~5 days)
+   BRENT instants with open bar 11, nonzero 10, mean -3.32, mean|.| 4.53, min -10.1, max 2.2  (NOT in net numbers; ~14 instants, ~5 days)
+
+=== T1. AUTOCORRELATION of continuous hourly returns (Pearson over pairs; CI = day-cluster bootstrap) ===
+WTI: break-even rho (linear approx) = W/mean|r| of >1.5sd events = 28.0/80.3 = 0.35
+  WTI   lag1  full: n=436 rho=+0.072 CI[-0.013,+0.157] iid+-0.094 days=22 | H1: n=218 rho=+0.117 CI[-0.017,+0.234] iid+-0.133 days=11 | H2: n=218 rho=+0.021 CI[-0.078,+0.140] iid+-0.133 days=11
+  WTI   lag2  full: n=409 rho=-0.057 CI[-0.169,+0.050] iid+-0.097 days=22 | H1: n=205 rho=-0.057 CI[-0.222,+0.111] iid+-0.137 days=11 | H2: n=204 rho=-0.057 CI[-0.193,+0.077] iid+-0.137 days=11
+  WTI   lag3  full: n=382 rho=+0.125 CI[+0.040,+0.194] iid+-0.100 days=22 | H1: n=192 rho=+0.134 CI[+0.018,+0.249] iid+-0.141 days=11 | H2: n=190 rho=+0.113 CI[-0.013,+0.183] iid+-0.142 days=11
+  WTI   lag4  full: n=355 rho=+0.090 CI[-0.001,+0.151] iid+-0.104 days=22 | H1: n=179 rho=+0.051 CI[-0.036,+0.104] iid+-0.146 days=11 | H2: n=176 rho=+0.133 CI[-0.058,+0.228] iid+-0.148 days=11
+BRENT: break-even rho (linear approx) = W/mean|r| of >1.5sd events = 32.1/81.0 = 0.40
+  BRENT lag1  full: n=434 rho=+0.043 CI[-0.050,+0.128] iid+-0.094 days=22 | H1: n=218 rho=+0.059 CI[-0.087,+0.173] iid+-0.133 days=11 | H2: n=216 rho=+0.024 CI[-0.102,+0.155] iid+-0.133 days=11
+  BRENT lag2  full: n=407 rho=-0.025 CI[-0.105,+0.052] iid+-0.097 days=22 | H1: n=205 rho=-0.027 CI[-0.142,+0.086] iid+-0.137 days=11 | H2: n=202 rho=-0.022 CI[-0.141,+0.076] iid+-0.138 days=11
+  BRENT lag3  full: n=380 rho=+0.093 CI[+0.016,+0.153] iid+-0.101 days=22 | H1: n=192 rho=+0.071 CI[-0.011,+0.134] iid+-0.141 days=11 | H2: n=188 rho=+0.117 CI[-0.032,+0.198] iid+-0.143 days=11
+  BRENT lag4  full: n=353 rho=+0.108 CI[+0.003,+0.194] iid+-0.104 days=22 | H1: n=179 rho=+0.053 CI[-0.040,+0.114] iid+-0.146 days=11 | H2: n=174 rho=+0.167 CI[-0.039,+0.278] iid+-0.149 days=11
+T1 summary: 24 cells, 4 with a 95% CI excluding 0 (expected by chance ~1.2); largest |rho| 0.167 vs break-even rho 0.35
+
+=== T2. EVENT STUDY: signed next-h return after an hourly move beyond k trailing sd (bps) ===
+rev = -sign(r)*f_h (profit of fading), cont = -rev. CI = day-cluster bootstrap of rev. W = wall. hit = share of events with rev>0. n_no = non-overlapping events
+WTI k=1.5 h=1: triggers 61, dropped for forward gap 0, kept 61, mean threshold 58.3 bps, mean|r| 80.3 bps, W=28.0
+    full n= 61 n_no= 61 days=18 | rev mean  -12.90 CI[ -24.96,  -2.84] hit 0.36 | cont mean  +12.90 | n_no rev mean  -12.90 | net(best dir)= -15.14
+    H1   n= 29 n_no= 29 days= 9 | rev mean  -19.42 CI[ -40.03,  -1.68] hit 0.28 | cont mean  +19.42 | n_no rev mean  -19.42 | net(best dir)=  -8.62
+    H2   n= 32 n_no= 32 days= 9 | rev mean   -6.98 CI[ -17.32,  +3.34] hit 0.44 | cont mean   +6.98 | n_no rev mean   -6.98 | net(best dir)= -21.06
+WTI k=1.5 h=4: triggers 61, dropped for forward gap 4, kept 57, mean threshold 57.8 bps, mean|r| 80.1 bps, W=28.0
+    full n= 57 n_no= 35 days=18 | rev mean  -31.12 CI[ -52.29,  -7.58] hit 0.39 | cont mean  +31.12 | n_no rev mean  -48.80 | net(best dir)=  +3.08
+    H1   n= 26 n_no= 17 days= 9 | rev mean  -21.38 CI[ -58.02, +19.00] hit 0.42 | cont mean  +21.38 | n_no rev mean  -46.28 | net(best dir)=  -6.66
+    H2   n= 31 n_no= 18 days= 9 | rev mean  -39.29 CI[ -58.54, -16.75] hit 0.35 | cont mean  +39.29 | n_no rev mean  -51.19 | net(best dir)= +11.25
+WTI k=2.0 h=1: triggers 25, dropped for forward gap 0, kept 25, mean threshold 78.8 bps, mean|r| 101.6 bps, W=28.0
+    full n= 25 n_no= 25 days=14 | rev mean  -11.70 CI[ -28.76,  +3.90] hit 0.32 | cont mean  +11.70 | n_no rev mean  -11.70 | net(best dir)= -16.34
+    H1   n= 12 n_no= 12 days= 7 | rev mean  -19.91 CI[ -45.44,  +7.62] hit 0.25 | cont mean  +19.91 | n_no rev mean  -19.91 | net(best dir)=  -8.13
+    H2   n= 13 n_no= 13 days= 7 | rev mean   -4.11 CI[ -20.87,  +8.09] hit 0.38 | cont mean   +4.11 | n_no rev mean   -4.11 | net(best dir)= -23.92
+WTI k=2.0 h=4: triggers 25, dropped for forward gap 2, kept 23, mean threshold 78.4 bps, mean|r| 103.0 bps, W=28.0
+    full n= 23 n_no= 16 days=12 | rev mean  -14.34 CI[ -34.45,  +6.78] hit 0.39 | cont mean  +14.34 | n_no rev mean  -20.20 | net(best dir)= -13.70
+    H1   n= 10 n_no=  7 days= 5 | rev mean  -15.42 CI[ -48.90, +31.82] hit 0.40 | cont mean  +15.42 | n_no rev mean  -12.24 | net(best dir)= -12.62
+    H2   n= 13 n_no=  9 days= 7 | rev mean  -13.50 CI[ -39.57,  +1.94] hit 0.38 | cont mean  +13.50 | n_no rev mean  -26.39 | net(best dir)= -14.54
+BRENT k=1.5 h=1: triggers 62, dropped for forward gap 0, kept 62, mean threshold 58.3 bps, mean|r| 81.0 bps, W=32.1
+    full n= 62 n_no= 62 days=20 | rev mean   -8.21 CI[ -17.08,  +2.29] hit 0.39 | cont mean   +8.21 | n_no rev mean   -8.21 | net(best dir)= -23.94
+    H1   n= 30 n_no= 30 days=10 | rev mean   -9.00 CI[ -23.57,  +9.81] hit 0.40 | cont mean   +9.00 | n_no rev mean   -9.00 | net(best dir)= -23.15
+    H2   n= 32 n_no= 32 days=10 | rev mean   -7.47 CI[ -17.27,  +2.76] hit 0.38 | cont mean   +7.47 | n_no rev mean   -7.47 | net(best dir)= -24.67
+BRENT k=1.5 h=4: triggers 62, dropped for forward gap 4, kept 58, mean threshold 58.0 bps, mean|r| 81.2 bps, W=32.1
+    full n= 58 n_no= 41 days=20 | rev mean  -23.80 CI[ -38.97,  -4.29] hit 0.43 | cont mean  +23.80 | n_no rev mean  -27.10 | net(best dir)=  -8.35
+    H1   n= 26 n_no= 19 days=10 | rev mean   -7.24 CI[ -21.96, +13.83] hit 0.50 | cont mean   +7.24 | n_no rev mean   -7.76 | net(best dir)= -24.91
+    H2   n= 32 n_no= 22 days=10 | rev mean  -37.26 CI[ -56.66,  -8.79] hit 0.38 | cont mean  +37.26 | n_no rev mean  -43.80 | net(best dir)=  +5.11
+BRENT k=2.0 h=1: triggers 26, dropped for forward gap 0, kept 26, mean threshold 77.9 bps, mean|r| 102.0 bps, W=32.1
+    full n= 26 n_no= 26 days=14 | rev mean   +0.62 CI[ -17.63, +15.39] hit 0.42 | cont mean   -0.62 | n_no rev mean    0.62 | net(best dir)= -31.53
+    H1   n= 11 n_no= 11 days= 6 | rev mean   +0.32 CI[ -24.30, +28.60] hit 0.45 | cont mean   -0.32 | n_no rev mean    0.32 | net(best dir)= -31.83
+    H2   n= 15 n_no= 15 days= 8 | rev mean   +0.85 CI[ -26.62, +16.58] hit 0.40 | cont mean   -0.85 | n_no rev mean    0.85 | net(best dir)= -31.30
+BRENT k=2.0 h=4: triggers 26, dropped for forward gap 2, kept 24, mean threshold 77.1 bps, mean|r| 102.5 bps, W=32.1
+    full n= 24 n_no= 20 days=13 | rev mean  -11.47 CI[ -34.91, +13.25] hit 0.42 | cont mean  +11.47 | n_no rev mean  -20.80 | net(best dir)= -20.68
+    H1   n=  9 n_no=  8 days= 5 | rev mean   +0.09 CI[ -34.02, +70.18] hit 0.44 | cont mean   -0.09 | n_no rev mean    0.37 | net(best dir)= -32.06
+    H2   n= 15 n_no= 12 days= 8 | rev mean  -18.40 CI[ -52.34,  +6.08] hit 0.40 | cont mean  +18.40 | n_no rev mean  -34.90 | net(best dir)= -13.75
+T2 gate per (perp,k,h): both halves |mean| >= W, same direction, CI of NET (|mean|-W side) lower bound > 0 in each half, days >= 10 in each half
+   WTI   k=1.5 h=1: PASS=False  full-sample best-direction CI upper bound +25.0 vs W 28.0 -> wall-beating effect excluded: True
+   WTI   k=1.5 h=4: PASS=False  full-sample best-direction CI upper bound +52.3 vs W 28.0 -> wall-beating effect excluded: False
+   WTI   k=2.0 h=1: PASS=False  full-sample best-direction CI upper bound +28.8 vs W 28.0 -> wall-beating effect excluded: False
+   WTI   k=2.0 h=4: PASS=False  full-sample best-direction CI upper bound +34.4 vs W 28.0 -> wall-beating effect excluded: False
+   BRENT k=1.5 h=1: PASS=False  full-sample best-direction CI upper bound +17.1 vs W 32.1 -> wall-beating effect excluded: True
+   BRENT k=1.5 h=4: PASS=False  full-sample best-direction CI upper bound +39.0 vs W 32.1 -> wall-beating effect excluded: False
+   BRENT k=2.0 h=1: PASS=False  full-sample best-direction CI upper bound +17.6 vs W 32.1 -> wall-beating effect excluded: True
+   BRENT k=2.0 h=4: PASS=False  full-sample best-direction CI upper bound +34.9 vs W 32.1 -> wall-beating effect excluded: False
+T2 summary: 0 of 8 cells pass the gate; 3 of 8 have a full-sample CI that excludes a wall-beating effect
+A2 power (descriptive): per cell, full sample: sd of rev per event, bootstrap se of the mean, MDE80 = 2.8*se, events needed to detect a true NET +5 bps (2.8*sd/5)^2, events per session day, session days needed
+   WTI   k=1.5 h=1: n=61 sd/event   54.2 se   5.6 MDE80  15.8 bps (W=28.0) | events for net +5:     922 =    333 session days at 2.77/day
+   WTI   k=1.5 h=4: n=57 sd/event   93.0 se  11.4 MDE80  31.9 bps (W=28.0) | events for net +5:    2713 =   1047 session days at 2.59/day
+   WTI   k=2.0 h=1: n=25 sd/event   65.6 se   8.3 MDE80  23.3 bps (W=28.0) | events for net +5:    1351 =   1189 session days at 1.14/day
+   WTI   k=2.0 h=4: n=23 sd/event   87.4 se  10.5 MDE80  29.4 bps (W=28.0) | events for net +5:    2396 =   2292 session days at 1.05/day
+   BRENT k=1.5 h=1: n=62 sd/event   47.9 se   4.9 MDE80  13.8 bps (W=32.1) | events for net +5:     721 =    256 session days at 2.82/day
+   BRENT k=1.5 h=4: n=58 sd/event   89.3 se   8.8 MDE80  24.8 bps (W=32.1) | events for net +5:    2499 =    948 session days at 2.64/day
+   BRENT k=2.0 h=1: n=26 sd/event   56.0 se   8.4 MDE80  23.6 bps (W=32.1) | events for net +5:     982 =    831 session days at 1.18/day
+   BRENT k=2.0 h=4: n=24 sd/event   74.6 se  12.3 MDE80  34.4 bps (W=32.1) | events for net +5:    1744 =   1599 session days at 1.09/day
+
+=== T3. REOPEN: first 4 open hours' return y = ln(c[i+3]/o[i]) vs predictors (bps) ===
+WTI: reopens usable: weekend/holiday>=24h n=4, daily-break n=16; other gap types not tested: 6
+  weekend/holiday reopens (bps): closure end | y(first4h) | own gap | other-perp gap | prev session last 4h
+    reopen 11-30 00:00Z (last close 11-27 20:00Z) y=  +20.4 own=  +18.0 other=  -30.8 prev4=  -13.2
+    reopen 12-07 00:00Z (last close 12-04 22:00Z) y= +133.4 own=   +6.1 other=   +0.0 prev4=  +21.8
+    reopen 12-14 00:00Z (last close 12-11 22:00Z) y=  +97.8 own=   -5.2 other=   +0.0 prev4=  -50.9
+    reopen 12-21 00:00Z (last close 12-18 22:00Z) y=   +9.8 own=   +3.7 other=   +0.0 prev4=  +16.0
+  weekend: n=4  [n<10: UNDERPOWERED, descriptive only]
+    y vs other-perp gap        : r= 0.500 slope= 1.946 same-sign 0/4; mean reversal profit   20.38 (no CI, n too small)
+    y vs own gap               : r=-0.449 slope=-2.807 same-sign 3/4; mean reversal profit  -16.47 (no CI, n too small)
+    y vs prev-session last 4h  : r=-0.077 slope=-0.139 same-sign 2/4; mean reversal profit   -6.28 (no CI, n too small)
+  break: n=16
+    y vs other-perp gap        : r= 0.006 CI[-0.392,+0.454] slope= 0.023 same-sign 5/16; mean reversal profit +0.5 CI[-45.5,+44.8] vs W 28.0
+    y vs own gap               : r=-0.572 CI[-0.828,-0.187] slope=-0.781 same-sign 3/16; mean reversal profit +42.8 CI[+1.4,+81.1] vs W 28.0
+    y vs prev-session last 4h  : r= 0.111 CI[-0.539,+0.599] slope= 0.139 same-sign 6/16; mean reversal profit +0.1 CI[-43.9,+42.5] vs W 28.0
+BRENT: reopens usable: weekend/holiday>=24h n=4, daily-break n=16; other gap types not tested: 6
+  weekend/holiday reopens (bps): closure end | y(first4h) | own gap | other-perp gap | prev session last 4h
+    reopen 11-30 00:00Z (last close 11-27 20:00Z) y=  +68.1 own=  -30.8 other=  +18.0 prev4=   +7.7
+    reopen 12-07 00:00Z (last close 12-04 22:00Z) y= +122.3 own=   +0.0 other=   +6.1 prev4=  +14.3
+    reopen 12-14 00:00Z (last close 12-11 22:00Z) y=  +93.8 own=   +0.0 other=   -5.2 prev4=  -80.8
+    reopen 12-21 00:00Z (last close 12-18 22:00Z) y=  -16.8 own=   +0.0 other=   +3.7 prev4=  +34.8
+  weekend: n=4  [n<10: UNDERPOWERED, descriptive only]
+    y vs other-perp gap        : r=-0.054 slope=-0.335 same-sign 2/4; mean reversal profit  -19.93 (no CI, n too small)
+    y vs own gap               : r=-0.014 slope=-0.054 same-sign 0/4; mean reversal profit   68.10 (no CI, n too small)
+    y vs prev-session last 4h  : r=-0.466 slope=-0.546 same-sign 2/4; mean reversal profit  -19.93 (no CI, n too small)
+  break: n=16
+    y vs other-perp gap        : r= 0.085 CI[-0.517,+0.478] slope= 0.096 same-sign 5/16; mean reversal profit +16.6 CI[-13.9,+50.1] vs W 32.1
+    y vs own gap               : r=-0.143 CI[-0.588,+0.264] slope=-0.454 same-sign 5/16; mean reversal profit +8.8 CI[-30.3,+45.0] vs W 32.1
+    y vs prev-session last 4h  : r= 0.072 CI[-0.449,+0.492] slope= 0.076 same-sign 9/16; mean reversal profit -11.4 CI[-42.4,+20.1] vs W 32.1
+Reopen spread in perp_bars (first open bars after a closed run; bps of mid; bars exist only from the 12-19 session):
+   WTI   12-20 22:30Z: 7.4/3.7/4.9; 12-21 23:00Z: 2.4/1.2/1.2; 12-22 23:00Z: 3.6/2.4/2.4; 12-23 22:30Z: 6.2/3.7/3.7
+          open-session usable-bar mean 4.04 bps
+   BRENT 12-20 22:30Z: 5.6/4.5/4.5; 12-21 23:00Z: 4.5/4.5/4.5; 12-22 23:00Z: 4.3/4.4/5.4; 12-23 22:30Z: 30.4/3.4/3.4
+          open-session usable-bar mean 8.15 bps
+A3 diagnostic (post-hoc, descriptive): y2 = ln(c[i+3]/c[i]) in bps (excludes the first open hour; no shared ln(o[i]) term)
+   WTI   weekend n=4 reopens with candle open == previous close exactly: 0; y2~other gap r= 0.116; y2~own gap r= 0.109; y2~prev4 r= 0.306;
+   WTI   break   n=16 reopens with candle open == previous close exactly: 3; y2~other gap r= 0.152 CI[-0.365,+0.580]; y2~own gap r= 0.122 CI[-0.414,+0.530]; y2~prev4 r= 0.044 CI[-0.540,+0.532];
+   BRENT weekend n=4 reopens with candle open == previous close exactly: 3; y2~other gap r= 0.387; y2~own gap r=-0.299; y2~prev4 r=-0.036;
+   BRENT break   n=16 reopens with candle open == previous close exactly: 4; y2~other gap r= 0.040 CI[-0.528,+0.503]; y2~own gap r= 0.123 CI[-0.424,+0.561]; y2~prev4 r= 0.161 CI[-0.337,+0.540];
+
+=== T4. HOUR-OF-DAY and WEEKDAY mean continuous hourly return (bps; naive t) ===
+WTI by UTC end-hour: key | H1 n mean t | H2 n mean t | full n mean t | stable-candidate
+    1 |  10     7.6   1.5 |  11     4.5   0.5 |  21     6.0   1.1 | 
+    2 |  11    12.9   1.2 |  11    -1.9  -0.2 |  22     5.5   0.7 | 
+    3 |  11    -4.3  -0.3 |  11     5.1   0.5 |  22     0.4   0.0 | 
+    4 |  11    22.6   2.8 |  11    -0.1  -0.0 |  22    11.2   1.9 | 
+    5 |  11     2.3   0.6 |  11     2.5   0.4 |  22     2.4   0.7 | 
+    6 |  11     3.3   0.3 |  11   -16.3  -1.9 |  22    -6.5  -1.0 | 
+    7 |  11    -2.3  -0.2 |  11    -4.0  -0.5 |  22    -3.2  -0.5 | 
+    8 |  11     1.6   0.1 |  11   -14.8  -1.6 |  22    -6.6  -0.7 | 
+    9 |   9     6.4   0.3 |  10   -11.4  -1.0 |  19    -3.0  -0.2 | 
+   10 |   9   -10.0  -0.8 |   8   -12.3  -0.7 |  17   -11.1  -1.1 | 
+   11 |   9   -17.3  -1.3 |   8     3.2   0.2 |  17    -7.6  -0.7 | 
+   12 |  11   -10.7  -0.9 |  11    14.8   1.7 |  22     2.0   0.3 | 
+   13 |  11    20.6   1.9 |  11    31.4   2.1 |  22    26.0   2.9 | 
+   14 |  11    12.4   0.8 |  11    17.7   1.0 |  22    15.1   1.4 | 
+   15 |  11     6.3   0.3 |  11   -29.4  -1.2 |  22   -11.6  -0.7 | 
+   16 |  11   -21.0  -1.2 |  11    -2.7  -0.1 |  22   -11.9  -0.9 | 
+   17 |  11   -14.3  -0.8 |  11     3.1   0.2 |  22    -5.6  -0.5 | 
+   18 |  11     0.2   0.0 |  11     2.9   0.4 |  22     1.5   0.2 | 
+   19 |  11    -1.1  -0.1 |  11    -1.5  -0.1 |  22    -1.3  -0.2 | 
+   20 |  11   -14.0  -1.4 |  10    -0.8  -0.1 |  21    -7.7  -1.0 | 
+   21 |   9    13.5   2.3 |  10    -4.1  -0.5 |  19     4.3   0.8 | 
+   22 |   9     4.2   1.0 |  10     0.0   0.0 |  19     2.0   0.5 | 
+   buckets used for H1-H2 comparison 22; Pearson r between H1 and H2 bucket means =  0.135 (null ~0 +-0.22); candidates []; expected by chance ~0.024
+WTI by weekday of end ts (0=Mon): key | H1 n mean t | H2 n mean t | full n mean t | stable-candidate
+    0 |  44    -7.6  -1.2 |  44     1.4   0.3 |  88    -3.1  -0.8 | 
+    1 |  44    13.7   2.1 |  44     4.5   0.7 |  88     9.1   1.9 | 
+    2 |  65     6.9   1.2 |  44    -0.3  -0.1 | 109     4.0   1.0 | 
+    3 |  36    -4.3  -0.6 |  56     1.6   0.4 |  92    -0.7  -0.2 | 
+    4 |  42    -8.5  -1.4 |  44   -10.2  -1.3 |  86    -9.4  -1.9 | 
+   buckets used for H1-H2 comparison 5; Pearson r between H1 and H2 bucket means =  0.582 (null ~0 +-0.50); candidates []; expected by chance ~0.007
+BRENT by UTC end-hour: key | H1 n mean t | H2 n mean t | full n mean t | stable-candidate
+    1 |  10    14.4   3.1 |  11     5.2   0.5 |  21     9.6   1.8 | 
+    2 |  11     9.6   0.9 |  11   -10.1  -0.7 |  22    -0.2  -0.0 | 
+    3 |  11   -11.5  -0.9 |  11     7.8   0.7 |  22    -1.9  -0.2 | 
+    4 |  11    36.3   3.8 |  11     0.6   0.1 |  22    18.4   2.5 | 
+    5 |  11    -8.7  -1.6 |  11     2.7   0.5 |  22    -3.0  -0.8 | 
+    6 |  11    11.8   0.9 |  11   -22.9  -2.3 |  22    -5.6  -0.6 | 
+    7 |  11   -14.6  -1.4 |  11    -3.0  -0.4 |  22    -8.8  -1.3 | 
+    8 |  11     9.1   0.6 |  11   -21.8  -2.9 |  22    -6.3  -0.7 | 
+    9 |   9    -8.5  -0.4 |   8   -11.8  -0.8 |  17   -10.0  -0.7 | 
+   10 |   9    -6.8  -0.6 |   8    -1.0  -0.1 |  17    -4.1  -0.4 | 
+   11 |   9   -13.6  -0.9 |   8    -4.5  -0.2 |  17    -9.3  -0.7 | 
+   12 |  11     0.1   0.0 |  11    12.3   1.3 |  22     6.2   1.0 | 
+   13 |  11    14.8   1.4 |  11    29.5   2.2 |  22    22.2   2.6 | 
+   14 |  11    16.0   1.0 |  11    19.9   1.4 |  22    18.0   1.7 | 
+   15 |  11     5.1   0.3 |  11   -23.0  -1.1 |  22    -9.0  -0.6 | 
+   16 |  11   -20.2  -1.3 |  11    -6.9  -0.3 |  22   -13.5  -1.1 | 
+   17 |  11   -10.7  -0.6 |  11     2.8   0.2 |  22    -3.9  -0.3 | 
+   18 |  11     2.6   0.2 |  11     7.3   0.9 |  22     4.9   0.7 | 
+   19 |  11     6.3   0.7 |  11     3.1   0.3 |  22     4.7   0.7 | 
+   20 |  11   -17.7  -1.5 |  10     4.4   0.5 |  21    -7.2  -0.9 | 
+   21 |   9     9.6   2.0 |  10    -4.0  -0.7 |  19     2.4   0.6 | 
+   22 |   9     6.5   0.7 |  10    -2.4  -0.4 |  19     1.8   0.3 | 
+   buckets used for H1-H2 comparison 22; Pearson r between H1 and H2 bucket means =  0.081 (null ~0 +-0.22); candidates []; expected by chance ~0.024
+BRENT by weekday of end ts (0=Mon): key | H1 n mean t | H2 n mean t | full n mean t | stable-candidate
+    0 |  44    -4.5  -0.7 |  44     0.2   0.0 |  88    -2.2  -0.5 | 
+    1 |  44    11.8   1.7 |  44     3.7   0.6 |  88     7.7   1.6 | 
+    2 |  65     5.0   1.0 |  44     0.5   0.1 | 109     3.2   0.9 | 
+    3 |  36    -0.6  -0.1 |  54     2.8   0.6 |  90     1.5   0.4 | 
+    4 |  42    -6.7  -1.2 |  44   -10.6  -1.4 |  86    -8.7  -1.8 | 
+   buckets used for H1-H2 comparison 5; Pearson r between H1 and H2 bucket means =  0.685 (null ~0 +-0.50); candidates []; expected by chance ~0.007
+A4 near-misses (descriptive): UTC end-hour buckets with full-sample |t| >= 2, by perp (mean bps, t, n), vs W
+   WTI   W=28.0: h13: +26.0 t=2.9 n=22
+   BRENT W=32.1: h4: +18.4 t=2.5 n=22; h13: +22.2 t=2.6 n=22
+
+=== T5. WALK-FORWARD: train on H1, apply once to H2 (net of W = 24 + mean open spread; funding excluded) ===
+variants recorded (the only ones run): V1(k=1.5,h=1), V2(k=2.0,h=1), V3(k=2.0,h=4); directions fade/follow
+WTI W=28.04: variant direction half | trades days | gross mean | net mean CI | hit(net>0) hit(gross>0)
+   V1 fade   H1: trades  29 days  9 | gross  -19.42 | net  -47.46 CI[ -68.07, -29.72] | hit net 0.21 gross 0.28
+   V1 fade   H2: trades  32 days  9 | gross   -6.98 | net  -35.02 CI[ -45.36, -24.70] | hit net 0.25 gross 0.44
+   V1 follow H1: trades  29 days  9 | gross  +19.42 | net   -8.62 CI[ -26.35, +11.99] | hit net 0.41 gross 0.72
+   V1 follow H2: trades  32 days  9 | gross   +6.98 | net  -21.06 CI[ -31.38, -10.71] | hit net 0.34 gross 0.56
+   V2 fade   H1: trades  12 days  7 | gross  -19.91 | net  -47.95 CI[ -73.48, -20.41] | hit net 0.17 gross 0.25
+   V2 fade   H2: trades  13 days  7 | gross   -4.11 | net  -32.15 CI[ -48.91, -19.95] | hit net 0.31 gross 0.38
+   V2 follow H1: trades  12 days  7 | gross  +19.91 | net   -8.13 CI[ -35.66, +17.41] | hit net 0.33 gross 0.75
+   V2 follow H2: trades  13 days  7 | gross   +4.11 | net  -23.92 CI[ -36.13,  -7.17] | hit net 0.31 gross 0.62
+   V3 fade   H1: trades   7 days  5 | gross  -12.24 | net  -40.28 CI[-113.01, +75.69] | hit net 0.29 gross 0.29
+   V3 fade   H2: trades   9 days  7 | gross  -26.39 | net  -54.43 CI[ -94.06, -26.62] | hit net 0.22 gross 0.33
+   V3 follow H1: trades   7 days  5 | gross  +12.24 | net  -15.80 CI[-131.77, +56.93] | hit net 0.57 gross 0.71
+   V3 follow H2: trades   9 days  7 | gross  +26.39 | net   -1.65 CI[ -29.45, +37.98] | hit net 0.67 gross 0.67
+   TRAIN (H1 only): best mean net = -8.13 bps/trade for V2 follow; combos with >=10 H1 trades: 4
+   TRAIN verdict: NO combo has positive H1 net -> walk-forward says NO TRADE (nothing to apply).
+   (information only, NOT a pass) best-by-train combo applied to H2: trades 13 days 7 net -23.92 CI[-36.13,-7.17] gross +4.11 hit net 0.31 hit gross 0.62
+BRENT W=32.15: variant direction half | trades days | gross mean | net mean CI | hit(net>0) hit(gross>0)
+   V1 fade   H1: trades  30 days 10 | gross   -9.00 | net  -41.15 CI[ -55.71, -22.34] | hit net 0.23 gross 0.40
+   V1 fade   H2: trades  32 days 10 | gross   -7.47 | net  -39.62 CI[ -49.42, -29.39] | hit net 0.19 gross 0.38
+   V1 follow H1: trades  30 days 10 | gross   +9.00 | net  -23.15 CI[ -41.96,  -8.58] | hit net 0.37 gross 0.60
+   V1 follow H2: trades  32 days 10 | gross   +7.47 | net  -24.67 CI[ -34.90, -14.88] | hit net 0.38 gross 0.59
+   V2 fade   H1: trades  11 days  6 | gross   +0.32 | net  -31.83 CI[ -56.45,  -3.55] | hit net 0.36 gross 0.45
+   V2 fade   H2: trades  15 days  8 | gross   +0.85 | net  -31.30 CI[ -58.77, -15.57] | hit net 0.33 gross 0.40
+   V2 follow H1: trades  11 days  6 | gross   -0.32 | net  -32.46 CI[ -60.74,  -7.85] | hit net 0.18 gross 0.55
+   V2 follow H2: trades  15 days  8 | gross   -0.85 | net  -32.99 CI[ -48.72,  -5.53] | hit net 0.33 gross 0.53
+   V3 fade   H1: trades   8 days  5 | gross   +0.37 | net  -31.78 CI[ -70.69, +38.03] | hit net 0.25 gross 0.50
+   V3 fade   H2: trades  12 days  8 | gross  -34.90 | net  -67.05 CI[ -89.29, -39.78] | hit net 0.17 gross 0.25
+   V3 follow H1: trades   8 days  5 | gross   -0.37 | net  -32.51 CI[-102.33,  +6.40] | hit net 0.38 gross 0.50
+   V3 follow H2: trades  12 days  8 | gross  +34.90 | net   +2.76 CI[ -24.51, +25.00] | hit net 0.58 gross 0.75
+   TRAIN (H1 only): best mean net = -23.15 bps/trade for V1 follow; combos with >=10 H1 trades: 4
+   TRAIN verdict: NO combo has positive H1 net -> walk-forward says NO TRADE (nothing to apply).
+   (information only, NOT a pass) best-by-train combo applied to H2: trades 32 days 10 net -24.67 CI[-34.90,-14.88] gross +7.47 hit net 0.38 hit gross 0.59
+
+=== SUMMARY OF GATES (computed above, not typed) ===
+T1: 4/24 autocorrelation CIs exclude 0 (chance ~1.2).
+T2: 0/8 cells pass; 3/8 CIs exclude a wall-beating effect (full sample).
+T5 WTI: NO TRADE after training (best H1 net -8.13 bps/trade)
+T5 BRENT: NO TRADE after training (best H1 net -23.15 bps/trade)
+Cells run: T1 24 (2 perps x 4 lags x 3 samples), T2 48 (2x2x2 cells x 3 samples + CI), T3 2 perps x 2 classes x 3 predictors, T4 2 x (23+7) buckets x 3 samples, T5 2 perps x 3 variants x 2 directions x 2 halves.
