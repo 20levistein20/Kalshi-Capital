@@ -1,0 +1,301 @@
+frames 261 span 12-19 23:36 to 12-25 12:38 UTC; median spacing 1837s (30.6 min), max 2797s
+usable (market, frame) rows: LOO-interp 513 | exact-rung 766
+rows per path event, spec A (LOO-interp):
+  K:KXAAAGASMAXM-26DEC31       rows   113 rungs  1 frames 113
+  K:KXAAAGASMINM-26DEC31       rows   118 rungs  2 frames 118
+  K:KXDIESELMINY-26DEC31       rows   282 rungs  2 frames 190
+  path events with >=1 usable row: 3 ; underlyings: 2 ; all one window end 2026-12-31 ; none settled
+rows per path event, spec B (exact rung):
+  K:KXAAAGASMAXM-26DEC31       rows   152 rungs  2 frames 125
+  K:KXAAAGASMIN-26DEC31        rows    86 rungs  1 frames  86
+  K:KXAAAGASMINM-26DEC31       rows   304 rungs  3 frames 222
+  K:KXDIESELMINY-26DEC31       rows   224 rungs  2 frames 195
+  path events with >=1 usable row: 4 ; underlyings: 2 ; all one window end 2026-12-31 ; none settled
+
+== parity relation: P(path) >= P(terminal beyond K); gap < 0 would mean the path book is cheaper than the ladder bound
+spec A LOO-interp: rows 513 mean gap +0.0685 median +0.0106 p10 -0.0098 p90 +0.2524 ; share gap<0 0.357 ; share gap<-0.05 0.000
+spec B exact-rung: rows 766 mean gap +0.0510 median +0.0450 p10 -0.0000 p90 +0.1400 ; share gap<0 0.115 ; share gap<-0.05 0.004
+
+==============================================================================================================
+SPEC A (primary): ladder-implied = LEAVE-ONE-OUT probit interpolation of the terminal-ladder mids
+
+-- h = 1 frame(s) (~31 min) --
+  pairs 466, rungs 5, events 3, underlyings 2, distinct frames 238
+  [rung-level pooled] n=466 sd(gap)=0.098 sd(dL)=0.007 sd(dP)=0.012
+     no FE    dL~gap slope +0.0050 (se 0.0010 t +5.28 p 0.03) | dP~gap slope +0.0032 (se 0.0032 t +1.02 p 0.41) | G=3 events
+     event FE dL~gap slope +0.0056 (se 0.0018 t +3.05 p 0.09) | dP~gap slope +0.0029 (se 0.0029 t +1.02 p 0.42) | G=3 events
+     cluster by underlying (G=2, SE unreliable): dL~gap +0.0050 (se 0.0002) | dP~gap +0.0032 (se 0.0037)
+  [event-frame aggregated (nested rungs = 1 bet)] n=397 sd(gap)=0.083 sd(dL)=0.006 sd(dP)=0.011
+     no FE    dL~gap slope +0.0035 (se 0.0014 t +2.53 p 0.13) | dP~gap slope -0.0014 (se 0.0046 t -0.31 p 0.79) | G=3 events
+     event FE dL~gap slope +0.0045 (se 0.0033 t +1.37 p 0.30) | dP~gap slope -0.0022 (se 0.0044 t -0.49 p 0.67) | G=3 events
+     cluster by underlying (G=2, SE unreliable): dL~gap +0.0035 (se 0.0005) | dP~gap -0.0014 (se 0.0050)
+  per-event slopes (event-frame aggregated, OLS with intercept, unclustered):
+     K:KXAAAGASMAXM-26DEC31     n=108 dL~gap +0.015  dP~gap -0.086  sd(gap)=0.005
+     K:KXAAAGASMINM-26DEC31     n=107 dL~gap +0.032  dP~gap -0.039  sd(gap)=0.037
+     K:KXDIESELMINY-26DEC31     n=182 dL~gap +0.002  dP~gap +0.001  sd(gap)=0.105
+
+-- h = 2 frame(s) (~61 min) --
+  pairs 446, rungs 5, events 3, underlyings 2, distinct frames 235
+  [rung-level pooled] n=446 sd(gap)=0.095 sd(dL)=0.009 sd(dP)=0.017
+     no FE    dL~gap slope +0.0085 (se 0.0010 t +8.37 p 0.01) | dP~gap slope +0.0025 (se 0.0064 t +0.39 p 0.73) | G=3 events
+     event FE dL~gap slope +0.0093 (se 0.0023 t +4.02 p 0.06) | dP~gap slope +0.0021 (se 0.0055 t +0.39 p 0.74) | G=3 events
+     cluster by underlying (G=2, SE unreliable): dL~gap +0.0085 (se 0.0007) | dP~gap +0.0025 (se 0.0073)
+  [event-frame aggregated (nested rungs = 1 bet)] n=386 sd(gap)=0.082 sd(dL)=0.007 sd(dP)=0.015
+     no FE    dL~gap slope +0.0056 (se 0.0015 t +3.75 p 0.06) | dP~gap slope -0.0059 (se 0.0090 t -0.66 p 0.58) | G=3 events
+     event FE dL~gap slope +0.0075 (se 0.0040 t +1.86 p 0.20) | dP~gap slope -0.0069 (se 0.0081 t -0.85 p 0.48) | G=3 events
+     cluster by underlying (G=2, SE unreliable): dL~gap +0.0056 (se 0.0011) | dP~gap -0.0059 (se 0.0097)
+  per-event slopes (event-frame aggregated, OLS with intercept, unclustered):
+     K:KXAAAGASMAXM-26DEC31     n=104 dL~gap +0.026  dP~gap -0.109  sd(gap)=0.005
+     K:KXAAAGASMINM-26DEC31     n=103 dL~gap +0.045  dP~gap -0.080  sd(gap)=0.036
+     K:KXDIESELMINY-26DEC31     n=179 dL~gap +0.005  dP~gap -0.002  sd(gap)=0.105
+
+-- h = 4 frame(s) (~122 min) --
+  pairs 433, rungs 5, events 3, underlyings 2, distinct frames 232
+  [rung-level pooled] n=433 sd(gap)=0.093 sd(dL)=0.014 sd(dP)=0.027
+     no FE    dL~gap slope +0.0180 (se 0.0030 t +5.93 p 0.03) | dP~gap slope -0.0144 (se 0.0064 t -2.25 p 0.15) | G=3 events
+     event FE dL~gap slope +0.0209 (se 0.0073 t +2.86 p 0.10) | dP~gap slope -0.0172 (se 0.0037 t -4.63 p 0.04) | G=3 events
+     cluster by underlying (G=2, SE unreliable): dL~gap +0.0180 (se 0.0006) | dP~gap -0.0144 (se 0.0048)
+  [event-frame aggregated (nested rungs = 1 bet)] n=372 sd(gap)=0.080 sd(dL)=0.011 sd(dP)=0.023
+     no FE    dL~gap slope +0.0087 (se 0.0042 t +2.09 p 0.17) | dP~gap slope -0.0230 (se 0.0100 t -2.31 p 0.15) | G=3 events
+     event FE dL~gap slope +0.0137 (se 0.0131 t +1.04 p 0.41) | dP~gap slope -0.0254 (se 0.0054 t -4.70 p 0.04) | G=3 events
+     cluster by underlying (G=2, SE unreliable): dL~gap +0.0087 (se 0.0005) | dP~gap -0.0230 (se 0.0087)
+  per-event slopes (event-frame aggregated, OLS with intercept, unclustered):
+     K:KXAAAGASMAXM-26DEC31     n= 98 dL~gap +0.051  dP~gap -0.119  sd(gap)=0.005
+     K:KXAAAGASMINM-26DEC31     n= 98 dL~gap +0.141  dP~gap -0.077  sd(gap)=0.034
+     K:KXDIESELMINY-26DEC31     n=176 dL~gap +0.006  dP~gap -0.022  sd(gap)=0.101
+
+-- h = 8 frame(s) (~245 min) --
+  pairs 384, rungs 5, events 3, underlyings 2, distinct frames 216
+  [rung-level pooled] n=384 sd(gap)=0.091 sd(dL)=0.021 sd(dP)=0.034
+     no FE    dL~gap slope +0.0535 (se 0.0067 t +7.94 p 0.02) | dP~gap slope +0.0045 (se 0.0097 t +0.46 p 0.69) | G=3 events
+     event FE dL~gap slope +0.0633 (se 0.0171 t +3.69 p 0.07) | dP~gap slope +0.0078 (se 0.0032 t +2.48 p 0.13) | G=3 events
+     cluster by underlying (G=2, SE unreliable): dL~gap +0.0535 (se 0.0047) | dP~gap +0.0045 (se 0.0110)
+  [event-frame aggregated (nested rungs = 1 bet)] n=340 sd(gap)=0.081 sd(dL)=0.017 sd(dP)=0.024
+     no FE    dL~gap slope +0.0228 (se 0.0079 t +2.88 p 0.10) | dP~gap slope -0.0193 (se 0.0108 t -1.78 p 0.22) | G=3 events
+     event FE dL~gap slope +0.0352 (se 0.0282 t +1.25 p 0.34) | dP~gap slope -0.0123 (se 0.0067 t -1.83 p 0.21) | G=3 events
+     cluster by underlying (G=2, SE unreliable): dL~gap +0.0228 (se 0.0018) | dP~gap -0.0193 (se 0.0128)
+  per-event slopes (event-frame aggregated, OLS with intercept, unclustered):
+     K:KXAAAGASMAXM-26DEC31     n= 86 dL~gap +0.069  dP~gap -0.248  sd(gap)=0.005
+     K:KXAAAGASMINM-26DEC31     n= 90 dL~gap +0.313  dP~gap +0.056  sd(gap)=0.035
+     K:KXDIESELMINY-26DEC31     n=164 dL~gap +0.018  dP~gap -0.016  sd(gap)=0.103
+
+==============================================================================================================
+SPEC B (robustness): ladder rung at exactly K, no interpolation, where it exists
+
+-- h = 1 frame(s) (~31 min) --
+  pairs 698, rungs 8, events 4, underlyings 2, distinct frames 241
+  [rung-level pooled] n=698 sd(gap)=0.055 sd(dL)=0.013 sd(dP)=0.014
+     no FE    dL~gap slope +0.0264 (se 0.0208 t +1.27 p 0.29) | dP~gap slope -0.0418 (se 0.0156 t -2.67 p 0.08) | G=4 events
+     event FE dL~gap slope +0.0261 (se 0.0237 t +1.10 p 0.35) | dP~gap slope -0.0569 (se 0.0136 t -4.19 p 0.02) | G=4 events
+     cluster by underlying (G=2, SE unreliable): dL~gap +0.0264 (se 0.0284) | dP~gap -0.0418 (se 0.0111)
+  [event-frame aggregated (nested rungs = 1 bet)] n=578 sd(gap)=0.053 sd(dL)=0.015 sd(dP)=0.013
+     no FE    dL~gap slope +0.0345 (se 0.0179 t +1.92 p 0.15) | dP~gap slope -0.0372 (se 0.0132 t -2.82 p 0.07) | G=4 events
+     event FE dL~gap slope +0.0358 (se 0.0203 t +1.76 p 0.18) | dP~gap slope -0.0570 (se 0.0172 t -3.32 p 0.04) | G=4 events
+     cluster by underlying (G=2, SE unreliable): dL~gap +0.0345 (se 0.0260) | dP~gap -0.0372 (se 0.0078)
+  per-event slopes (event-frame aggregated, OLS with intercept, unclustered):
+     K:KXAAAGASMAXM-26DEC31     n=122 dL~gap +0.000  dP~gap -0.065  sd(gap)=0.005
+     K:KXAAAGASMIN-26DEC31      n= 82 dL~gap +0.000  dP~gap -0.060  sd(gap)=0.024
+     K:KXAAAGASMINM-26DEC31     n=205 dL~gap -0.021  dP~gap -0.108  sd(gap)=0.034
+     K:KXDIESELMINY-26DEC31     n=169 dL~gap +0.053  dP~gap -0.043  sd(gap)=0.071
+
+-- h = 2 frame(s) (~61 min) --
+  pairs 670, rungs 8, events 4, underlyings 2, distinct frames 235
+  [rung-level pooled] n=670 sd(gap)=0.054 sd(dL)=0.019 sd(dP)=0.019
+     no FE    dL~gap slope +0.0323 (se 0.0283 t +1.14 p 0.34) | dP~gap slope -0.0766 (se 0.0248 t -3.09 p 0.05) | G=4 events
+     event FE dL~gap slope +0.0267 (se 0.0309 t +0.86 p 0.45) | dP~gap slope -0.1094 (se 0.0169 t -6.49 p 0.01) | G=4 events
+     cluster by underlying (G=2, SE unreliable): dL~gap +0.0323 (se 0.0382) | dP~gap -0.0766 (se 0.0129)
+  [event-frame aggregated (nested rungs = 1 bet)] n=560 sd(gap)=0.052 sd(dL)=0.020 sd(dP)=0.019
+     no FE    dL~gap slope +0.0421 (se 0.0248 t +1.70 p 0.19) | dP~gap slope -0.0734 (se 0.0242 t -3.03 p 0.06) | G=4 events
+     event FE dL~gap slope +0.0361 (se 0.0291 t +1.24 p 0.30) | dP~gap slope -0.1187 (se 0.0300 t -3.95 p 0.03) | G=4 events
+     cluster by underlying (G=2, SE unreliable): dL~gap +0.0421 (se 0.0353) | dP~gap -0.0734 (se 0.0103)
+  per-event slopes (event-frame aggregated, OLS with intercept, unclustered):
+     K:KXAAAGASMAXM-26DEC31     n=119 dL~gap +0.000  dP~gap -0.108  sd(gap)=0.005
+     K:KXAAAGASMIN-26DEC31      n= 81 dL~gap +0.000  dP~gap -0.127  sd(gap)=0.023
+     K:KXAAAGASMINM-26DEC31     n=201 dL~gap -0.044  dP~gap -0.205  sd(gap)=0.033
+     K:KXDIESELMINY-26DEC31     n=159 dL~gap +0.061  dP~gap -0.094  sd(gap)=0.071
+
+-- h = 4 frame(s) (~122 min) --
+  pairs 636, rungs 8, events 4, underlyings 2, distinct frames 230
+  [rung-level pooled] n=636 sd(gap)=0.056 sd(dL)=0.025 sd(dP)=0.028
+     no FE    dL~gap slope +0.0351 (se 0.0392 t +0.90 p 0.44) | dP~gap slope -0.1459 (se 0.0311 t -4.70 p 0.02) | G=4 events
+     event FE dL~gap slope +0.0195 (se 0.0420 t +0.46 p 0.67) | dP~gap slope -0.2074 (se 0.0116 t -17.83 p 0.00) | G=4 events
+     cluster by underlying (G=2, SE unreliable): dL~gap +0.0351 (se 0.0503) | dP~gap -0.1459 (se 0.0238)
+  [event-frame aggregated (nested rungs = 1 bet)] n=535 sd(gap)=0.054 sd(dL)=0.027 sd(dP)=0.029
+     no FE    dL~gap slope +0.0434 (se 0.0361 t +1.20 p 0.32) | dP~gap slope -0.1612 (se 0.0379 t -4.25 p 0.02) | G=4 events
+     event FE dL~gap slope +0.0236 (se 0.0450 t +0.52 p 0.64) | dP~gap slope -0.2491 (se 0.0284 t -8.78 p 0.00) | G=4 events
+     cluster by underlying (G=2, SE unreliable): dL~gap +0.0434 (se 0.0476) | dP~gap -0.1612 (se 0.0135)
+  per-event slopes (event-frame aggregated, OLS with intercept, unclustered):
+     K:KXAAAGASMAXM-26DEC31     n=113 dL~gap +0.000  dP~gap -0.195  sd(gap)=0.005
+     K:KXAAAGASMIN-26DEC31      n= 78 dL~gap +0.000  dP~gap -0.279  sd(gap)=0.021
+     K:KXAAAGASMINM-26DEC31     n=193 dL~gap -0.120  dP~gap -0.339  sd(gap)=0.033
+     K:KXDIESELMINY-26DEC31     n=151 dL~gap +0.059  dP~gap -0.226  sd(gap)=0.076
+
+-- h = 8 frame(s) (~245 min) --
+  pairs 572, rungs 8, events 4, underlyings 2, distinct frames 224
+  [rung-level pooled] n=572 sd(gap)=0.055 sd(dL)=0.044 sd(dP)=0.037
+     no FE    dL~gap slope +0.1949 (se 0.1652 t +1.18 p 0.32) | dP~gap slope -0.1133 (se 0.1028 t -1.10 p 0.35) | G=4 events
+     event FE dL~gap slope +0.1978 (se 0.1977 t +1.00 p 0.39) | dP~gap slope -0.1901 (se 0.1234 t -1.54 p 0.22) | G=4 events
+     cluster by underlying (G=2, SE unreliable): dL~gap +0.1949 (se 0.2278) | dP~gap -0.1133 (se 0.1146)
+  [event-frame aggregated (nested rungs = 1 bet)] n=491 sd(gap)=0.054 sd(dL)=0.046 sd(dP)=0.038
+     no FE    dL~gap slope +0.2247 (se 0.1589 t +1.41 p 0.25) | dP~gap slope -0.1062 (se 0.1059 t -1.00 p 0.39) | G=4 events
+     event FE dL~gap slope +0.2339 (se 0.1908 t +1.23 p 0.31) | dP~gap slope -0.2027 (se 0.1564 t -1.30 p 0.29) | G=4 events
+     cluster by underlying (G=2, SE unreliable): dL~gap +0.2247 (se 0.2242) | dP~gap -0.1062 (se 0.1191)
+  per-event slopes (event-frame aggregated, OLS with intercept, unclustered):
+     K:KXAAAGASMAXM-26DEC31     n=101 dL~gap +0.000  dP~gap -0.273  sd(gap)=0.005
+     K:KXAAAGASMIN-26DEC31      n= 74 dL~gap +0.000  dP~gap -0.593  sd(gap)=0.020
+     K:KXAAAGASMINM-26DEC31     n=180 dL~gap -0.365  dP~gap -0.676  sd(gap)=0.033
+     K:KXDIESELMINY-26DEC31     n=136 dL~gap +0.388  dP~gap -0.074  sd(gap)=0.077
+
+==============================================================================================================
+Noise-bias caveat. Error in the interpolated ladder value (prior LOO audit: 6.5c gas, 15.3c diesel) enters gap with a minus sign and the next
+ladder change with a minus sign too (mean reversion), which fakes 'path leads' (dL~gap > 0). Error in the thin path mid (median spread 2.0c) enters
+gap with a plus sign and dP with a minus sign, which fakes 'ladder leads' (dP~gap < 0). Both slopes can therefore be positive/negative by
+construction; spec B (no interpolation) removes the first, not the second.
+
+==============================================================================================================
+FEE WALL. Taker cost per contract = 0.07*p*(1-p) + half spread of the book traded (cents). Rule: signal = gap minus the rung's own PAST median gap
+(only frames < t, >= 8 of them; no look-ahead). Enter at t at mid-with-cost, mark to mid at t+h; entry-side cost only (an exit crossing the spread doubles the spread part).
+path-leads trade = move the ladder in the sign of the signal (trade the ladder rung book); ladder-leads trade = fade the path mid (trade the path book).
+
+##### causal rule, spec A (LOO-interp)
+
+-- h=1 (signal available on 428 pairs)
+  |sig|>=0.03 n=70 events=2 rungs=3 | path-leads/trade ladder: gross -0.01c (cl.se 0.09) wall 1.60c net -1.61c | ladder-leads/trade path: gross +0.29c (cl.se 0.16) wall 3.02c net -2.73c
+  |sig|>=0.05 n=53 events=2 rungs=3 | path-leads/trade ladder: gross +0.16c (cl.se 0.06) wall 1.53c net -1.37c | ladder-leads/trade path: gross +0.21c (cl.se 0.05) wall 2.92c net -2.71c
+  |sig|>=0.10 n=37 events=2 rungs=2 | path-leads/trade ladder: gross +0.18c (cl.se 0.03) wall 1.48c net -1.30c | ladder-leads/trade path: gross +0.34c (cl.se 0.04) wall 3.00c net -2.66c
+
+-- h=2 (signal available on 408 pairs)
+  |sig|>=0.03 n=61 events=2 rungs=3 | path-leads/trade ladder: gross -0.08c (cl.se 0.04) wall 1.59c net -1.68c | ladder-leads/trade path: gross +0.86c (cl.se 0.12) wall 3.09c net -2.23c
+  |sig|>=0.05 n=47 events=2 rungs=3 | path-leads/trade ladder: gross +0.06c (cl.se 0.06) wall 1.54c net -1.47c | ladder-leads/trade path: gross +0.85c (cl.se 0.10) wall 3.07c net -2.22c
+  |sig|>=0.10 n=31 events=2 rungs=2 | path-leads/trade ladder: gross +0.20c (cl.se 0.03) wall 1.44c net -1.24c | ladder-leads/trade path: gross +0.53c (cl.se 0.03) wall 3.08c net -2.55c
+
+-- h=4 (signal available on 394 pairs)
+  |sig|>=0.03 n=58 events=2 rungs=3 | path-leads/trade ladder: gross +0.01c (cl.se 0.10) wall 1.67c net -1.66c | ladder-leads/trade path: gross +2.59c (cl.se 0.40) wall 3.47c net -0.87c
+  |sig|>=0.05 n=44 events=2 rungs=2 | path-leads/trade ladder: gross -0.01c (cl.se 0.18) wall 1.63c net -1.63c | ladder-leads/trade path: gross +2.82c (cl.se 0.17) wall 3.48c net -0.66c
+  |sig|>=0.10 n=29 events=1 rungs=1 | path-leads/trade ladder: gross +0.49c (cl.se nan) wall 1.59c net -1.10c | ladder-leads/trade path: gross +3.19c (cl.se nan) wall 3.55c net -0.36c
+
+-- h=8 (signal available on 348 pairs)
+  |sig|>=0.03 n=50 events=2 rungs=3 | path-leads/trade ladder: gross +0.37c (cl.se 0.27) wall 1.71c net -1.34c | ladder-leads/trade path: gross +3.02c (cl.se 1.09) wall 3.45c net -0.43c
+  |sig|>=0.05 n=35 events=2 rungs=2 | path-leads/trade ladder: gross +0.64c (cl.se 0.22) wall 1.66c net -1.02c | ladder-leads/trade path: gross +3.21c (cl.se 0.24) wall 3.55c net -0.34c
+  |sig|>=0.10 n=27 events=1 rungs=1 | path-leads/trade ladder: gross +1.17c (cl.se nan) wall 1.57c net -0.40c | ladder-leads/trade path: gross +3.17c (cl.se nan) wall 3.55c net -0.39c
+
+##### causal rule, spec B (exact rung)
+
+-- h=1 (signal available on 638 pairs)
+  |sig|>=0.03 n=208 events=3 rungs=4 | path-leads/trade ladder: gross +0.21c (cl.se 0.16) wall 1.62c net -1.41c | ladder-leads/trade path: gross +0.31c (cl.se 0.00) wall 3.06c net -2.75c
+  |sig|>=0.05 n=155 events=3 rungs=4 | path-leads/trade ladder: gross +0.25c (cl.se 0.22) wall 1.56c net -1.31c | ladder-leads/trade path: gross +0.25c (cl.se 0.12) wall 2.96c net -2.71c
+  |sig|>=0.10 n=47 events=2 rungs=2 | path-leads/trade ladder: gross +0.79c (cl.se 0.10) wall 2.00c net -1.22c | ladder-leads/trade path: gross +0.94c (cl.se 0.42) wall 3.22c net -2.28c
+
+-- h=2 (signal available on 613 pairs)
+  |sig|>=0.03 n=194 events=3 rungs=4 | path-leads/trade ladder: gross +0.24c (cl.se 0.12) wall 1.62c net -1.38c | ladder-leads/trade path: gross +0.46c (cl.se 0.24) wall 3.06c net -2.61c
+  |sig|>=0.05 n=150 events=3 rungs=4 | path-leads/trade ladder: gross +0.27c (cl.se 0.12) wall 1.58c net -1.31c | ladder-leads/trade path: gross +0.56c (cl.se 0.27) wall 3.02c net -2.46c
+  |sig|>=0.10 n=43 events=2 rungs=2 | path-leads/trade ladder: gross +1.36c (cl.se 0.05) wall 2.02c net -0.66c | ladder-leads/trade path: gross +1.62c (cl.se 0.60) wall 3.16c net -1.54c
+
+-- h=4 (signal available on 580 pairs)
+  |sig|>=0.03 n=185 events=3 rungs=4 | path-leads/trade ladder: gross +0.29c (cl.se 0.12) wall 1.65c net -1.36c | ladder-leads/trade path: gross +1.13c (cl.se 0.79) wall 3.20c net -2.07c
+  |sig|>=0.05 n=148 events=3 rungs=4 | path-leads/trade ladder: gross +0.39c (cl.se 0.17) wall 1.60c net -1.21c | ladder-leads/trade path: gross +1.32c (cl.se 0.85) wall 3.12c net -1.80c
+  |sig|>=0.10 n=47 events=2 rungs=2 | path-leads/trade ladder: gross +1.68c (cl.se 0.26) wall 2.02c net -0.34c | ladder-leads/trade path: gross +2.89c (cl.se 0.84) wall 3.42c net -0.52c
+
+-- h=8 (signal available on 515 pairs)
+  |sig|>=0.03 n=164 events=3 rungs=4 | path-leads/trade ladder: gross +1.86c (cl.se 1.32) wall 1.63c net +0.24c | ladder-leads/trade path: gross +0.20c (cl.se 0.54) wall 3.14c net -2.94c
+  |sig|>=0.05 n=132 events=3 rungs=3 | path-leads/trade ladder: gross +2.02c (cl.se 1.72) wall 1.57c net +0.45c | ladder-leads/trade path: gross +0.48c (cl.se 0.51) wall 3.08c net -2.60c
+  |sig|>=0.10 n=39 events=2 rungs=2 | path-leads/trade ladder: gross +6.86c (cl.se 0.72) wall 2.02c net +4.84c | ladder-leads/trade path: gross +0.32c (cl.se 0.23) wall 3.33c net -3.01c
+
+Path-book wall over all usable spec-A rows: mean 2.13c median 1.39c p10 0.60c p90 4.44c
+
+Slope x sd(gap) (event-frame aggregated, no FE, event-clustered; 95% interval uses t_5 = 2.57, a stand-in for the few clusters) vs the wall above:
+  spec A h=1 G=3 sd(gap)=8.3c: ladder move +0.03c [-0.00, +0.06] | path move -0.01c [-0.11, +0.09]
+  spec A h=2 G=3 sd(gap)=8.2c: ladder move +0.05c [+0.01, +0.08] | path move -0.05c [-0.24, +0.14]
+  spec A h=4 G=3 sd(gap)=8.0c: ladder move +0.07c [-0.02, +0.16] | path move -0.18c [-0.39, +0.02]
+  spec A h=8 G=3 sd(gap)=8.1c: ladder move +0.18c [+0.02, +0.35] | path move -0.16c [-0.38, +0.07]
+  spec B h=1 G=4 sd(gap)=5.3c: ladder move +0.18c [-0.06, +0.42] | path move -0.20c [-0.37, -0.02]
+  spec B h=2 G=4 sd(gap)=5.2c: ladder move +0.22c [-0.11, +0.55] | path move -0.38c [-0.70, -0.06]
+  spec B h=4 G=4 sd(gap)=5.4c: ladder move +0.24c [-0.27, +0.74] | path move -0.88c [-1.41, -0.35]
+  spec B h=8 G=4 sd(gap)=5.4c: ladder move +1.22c [-1.00, +3.45] | path move -0.58c [-2.06, +0.90]
+
+==============================================================================================================
+SUPPLEMENT cross-lagged 1-frame changes, spec B exact rung (no interpolation). Past = frame t-1 -> t, next = t -> t+1; consecutive frames only.
+path leads <=> dL_next ~ dP_past > 0 ; ladder leads <=> dP_next ~ dL_past > 0. Event-frame aggregated, CR1 by event, no FE. Bid-ask bounce in a thin path mid makes dP_next~dP_past < 0 on its own.
+  spec B exact: n=540 event-frames, events=4, sd(dLp)=0.0132 sd(dPp)=0.0123
+     dL_next ~ dP_past (path leads if >0)             slope +0.003 (se 0.004, t +0.72, G=4)
+     dP_next ~ dL_past (ladder leads if >0)           slope +0.006 (se 0.038, t +0.16, G=4)
+     dP_next ~ dP_past (own-book bounce/momentum)     slope -0.135 (se 0.016, t -8.61, G=4)
+     dL_next ~ dL_past (own-book bounce/momentum)     slope -0.035 (se 0.031, t -1.11, G=4)
+  spec A LOO: n=379 event-frames, events=3, sd(dLp)=0.0059 sd(dPp)=0.0104
+     dL_next ~ dP_past (path leads if >0)             slope +0.023 (se 0.016, t +1.43, G=3)
+     dP_next ~ dL_past (ladder leads if >0)           slope -0.171 (se 0.366, t -0.47, G=3)
+     dP_next ~ dP_past (own-book bounce/momentum)     slope -0.054 (se 0.015, t -3.58, G=3)
+     dL_next ~ dL_past (own-book bounce/momentum)     slope -0.276 (se 0.142, t -1.94, G=3)
+
+==============================================================================================================
+WORKED EXAMPLE: K:KXDIESELMINY-26DEC31-T4.90 (diesel NO buy of 4 @0.10 at 12-24 07:34Z, the losing leg). P(YES) = P(running min <= 4.90).
+Ladder-implied = P(terminal diesel < 4.90) from KXDIESELMON/YE (LOO = interpolated without the 4.90 rung; exact = the 4.90 rung mid).
+UTC        path yb/ya  path mid | ladder LOO  exact | gap LOO  gap exact | next-day-ladder level S
+12-23 12:09  0.60/0.61   0.605  |  0.441  0.395 | +0.164  +0.210 |   -  
+12-23 12:40  0.60/0.61   0.605  |  0.461  0.395 | +0.144  +0.210 |   -  
+12-23 13:11  0.60/0.61   0.605  |  0.543  0.660 | +0.062  -0.055 | 4.9925
+12-23 13:41  0.60/0.61   0.605  |  0.530  0.660 | +0.075  -0.055 | 4.9875
+12-23 14:12  0.62/0.68   0.650  |  0.530  0.665 | +0.120  -0.015 | 4.9875
+12-23 14:42  0.69/0.78   0.735  |    -      -   |   -      -   | 4.9875
+12-23 15:12  0.79/0.80   0.795  |  0.533  0.715 | +0.262  +0.080 | 4.9825
+12-23 15:43  0.79/0.80   0.795  |  0.533  0.725 | +0.262  +0.070 | 4.9825
+12-23 16:14  0.79/0.80   0.795  |  0.533  0.745 | +0.262  +0.050 | 4.9825
+12-23 16:45  0.79/0.80   0.795  |  0.533  0.705 | +0.262  +0.090 | 4.9825
+12-23 17:16  0.79/0.80   0.795  |  0.533  0.705 | +0.262  +0.090 | 4.9825
+12-23 17:46  0.79/0.80   0.795  |  0.523  0.705 | +0.272  +0.090 | 4.9825
+12-23 18:17  0.79/0.80   0.795  |  0.523  0.705 | +0.272  +0.090 | 4.9825
+12-23 18:48  0.79/0.80   0.795  |  0.523  0.705 | +0.272  +0.090 | 4.9825
+12-23 19:18  0.81/0.89   0.850  |  0.537  0.845 | +0.313  +0.005 | 4.9825
+12-23 19:49  0.80/0.89   0.845  |    -      -   |   -      -   | 4.9825
+12-23 20:20  0.80/0.89   0.845  |    -      -   |   -      -   | 4.9825
+12-23 20:50  0.79/0.89   0.840  |    -      -   |   -      -   | 4.9825
+12-23 21:21  0.79/0.89   0.840  |    -      -   |   -      -   | 4.9875
+12-23 21:52  0.80/0.89   0.845  |    -      -   |   -      -   | 4.9875
+12-23 22:23  0.79/0.89   0.840  |    -      -   |   -      -   | 4.9875
+12-23 22:53  0.80/0.89   0.845  |    -      -   |   -      -   | 4.9875
+12-23 23:23  0.79/0.89   0.840  |    -      -   |   -      -   | 4.9875
+12-23 23:54  0.80/0.88   0.840  |  0.553  0.770 | +0.287  +0.070 | 4.9875
+12-24 00:24  0.80/0.88   0.840  |  0.553  0.770 | +0.287  +0.070 | 4.9875
+12-24 00:55  0.83/0.88   0.855  |  0.553  0.785 | +0.302  +0.070 | 4.9875
+12-24 01:26  0.82/0.89   0.855  |  0.553  0.780 | +0.302  +0.075 | 4.9875
+12-24 01:57  0.82/0.89   0.855  |  0.553  0.780 | +0.302  +0.075 | 4.9875
+12-24 02:26  0.82/0.88   0.850  |  0.553  0.750 | +0.297  +0.100 | 4.9875
+12-24 02:58  0.82/0.89   0.855  |  0.553  0.750 | +0.302  +0.105 | 4.9875
+12-24 03:29  0.71/0.77   0.740  |  0.553  0.745 | +0.187  -0.005 | 4.9875
+12-24 04:00  0.71/0.77   0.740  |  0.553  0.750 | +0.187  -0.010 | 4.9875
+12-24 04:30  0.71/0.77   0.740  |  0.553  0.750 | +0.187  -0.010 | 4.9875
+12-24 05:01  0.71/0.77   0.740  |  0.523  0.760 | +0.217  -0.020 |   -  
+12-24 05:32  0.85/0.86   0.855  |  0.537  0.790 | +0.318  +0.065 |   -  
+12-24 06:03  0.85/0.86   0.855  |  0.537  0.790 | +0.318  +0.065 |   -  
+12-24 06:33  0.85/0.86   0.855  |  0.537  0.790 | +0.318  +0.065 |   -  
+12-24 07:04  0.87/0.91   0.890  |  0.553  0.790 | +0.337  +0.100 |   -  
+12-24 07:34  0.90/0.91   0.905  |  0.553  0.785 | +0.352  +0.120 |   -  
+12-24 08:05  0.82/0.92   0.870  |    -      -   |   -      -   |   -  
+12-24 08:36  0.82/0.92   0.870  |    -      -   |   -      -   |   -  
+12-24 09:06  0.82/0.92   0.870  |    -      -   |   -      -   |   -  
+12-24 09:36  0.82/0.92   0.870  |    -      -   |   -      -   |   -  
+12-24 10:07  0.89/0.93   0.910  |  0.563  0.845 | +0.347  +0.065 |   -  
+12-24 10:37  0.87/0.93   0.900  |  0.563  0.845 | +0.337  +0.055 |   -  
+12-24 11:08  0.87/0.92   0.895  |  0.563  0.845 | +0.332  +0.050 |   -  
+12-24 11:39  0.86/0.92   0.890  |  0.563  0.845 | +0.327  +0.045 |   -  
+12-24 12:09  0.87/0.92   0.895  |  0.563  0.850 | +0.332  +0.045 |   -  
+12-24 12:40  0.91/0.92   0.915  |  0.581  0.870 | +0.334  +0.045 |   -  
+12-24 13:11  0.87/0.92   0.895  |  0.581  0.865 | +0.314  +0.030 | 4.9725
+12-24 13:41  0.91/0.92   0.915  |  0.581  0.870 | +0.334  +0.045 | 4.9750
+12-24 14:12  0.91/0.92   0.915  |  0.581  0.885 | +0.334  +0.030 | 4.9750
+12-24 14:43  0.89/0.91   0.900  |  0.581  0.895 | +0.319  +0.005 | 4.9725
+12-24 15:13  0.89/0.91   0.900  |  0.571  0.880 | +0.329  +0.020 | 4.9725
+12-24 15:44  0.87/0.91   0.890  |  0.571    -   | +0.319    -   | 4.9675
+
+after the entry, last frame of each UTC day:
+  12-24 23:54  yb 0.92 ya 0.94 nb 0.06 na 0.08 | LOO - exact 0.940
+  12-25 12:38  yb 0.97 ya 0.98 nb 0.02 na 0.03 | LOO - exact 0.880
+HINDSIGHT (not a signal): AAA diesel daily settle values, KXDIESELD: {'DEC20': 5.0557, 'DEC21': 5.0203, 'DEC22': 5.0186, 'DEC23': 5.0046, 'DEC24': 4.9881}
+settled.json entry for this market: None (None = not settled; the window ends 2026-12-31)
+entry frame: 12-24 07:34
+  + 8 frames (12-24 11:39): path mid -0.015 ; exact ladder +0.060 ; LOO ladder +0.010
+  +16 frames (12-24 15:44): path mid -0.015 ; exact ladder - ; LOO ladder +0.018
+  +32 frames (12-24 23:54): path mid +0.025 ; exact ladder +0.155 ; LOO ladder -
+first frame with path mid >= 0.95: 12-25 06:32
+first frame with exact ladder >= 0.95: None
+first frame with LOO ladder >= 0.95: None
