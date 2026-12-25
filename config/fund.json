@@ -259,8 +259,13 @@
   },
   "recorder": {
     "max_markets": 180,
-    "_raise_doc": "DO NOT raise max_markets (180 -> ~200) or reserve_max (150 -> ~175) until the parallel trade fetch (trade_workers) has been measured live. Raise both together, in one commit, only if over SEVERAL consecutive slow ticks (at least 8, e.g. from data/ticks.jsonl or health.json) stats.recorder_slots.deadline_skipped == 0 AND stats.recorder_slots.errors stays ~0 AND the slow-tick fetch_ms (the tick log field, = snapshot ms) is < ~100000 ms (the fast step is 120 s). Full ladder coverage needs reserve_max ~175 / max_markets ~200 (ops/requests/P8-recorder-ladder-slots.md). Otherwise leave them.",
+    "_raise_doc": "DO NOT raise max_markets (180 -> ~200) or reserve_max (150 -> ~175) until the parallel trade fetch (trade_workers) has been measured live. Raise both together, in one commit, only if over SEVERAL consecutive slow ticks (at least 8, e.g. from data/ticks.jsonl or health.json) stats.recorder_slots.deadline_skipped == 0 AND stats.recorder_slots.errors stays ~0 AND the slow-tick fetch_ms (the tick log field, = snapshot ms) is < ~100000 ms (the fast step is 120 s). Full ladder coverage needs reserve_max ~175 / max_markets ~200 (ops/requests/P8-recorder-ladder-slots.md). Otherwise leave them. The check is code: python3 scripts/recorder_gate.py (exit 0 = PASS) reads the \"rs\" field [targets, fetched, deadline_skipped, errors, fetch_ms] that every slow tick row in data/ticks.jsonl has carried since 2026-12-25 bell D (health.json only holds the latest tick).",
     "trade_workers": 6,
+    "close_frames": {
+      "series": ["KXPLATINUMH", "KXPALLADIUMH"],
+      "offsets_min": [20, 10, 5],
+      "_doc": "Extra recorder steps (engine/recorder.py close_frames) on ANY tick when a market of these hourly metal series is 20, 10 and 5 minutes from its close (tolerance half the fast step, so one fast tick per window): top of book from the light re-quote, no trades, flagged \"frame\" in steps.jsonl.gz and skipped by engine.replay unless frames=True. ops/requests/P6-metals-recorder.md item 3."
+    },
     "levels": 5,
     "compact_weekly": true,
     "reserve_series": "auto",

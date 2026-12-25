@@ -7,8 +7,12 @@ from __future__ import annotations
 from .recorder import read_episode
 
 
-def episode_snapshots(path, every=1):
+def episode_snapshots(path, every=1, frames=False):
+    """Frames (recorder close frames: a few markets, no trades, extra timestamps) are skipped unless frames=True, so
+    the gate's replay set and `every` striding are exactly what they were before frames existed."""
     meta, steps, settlement = read_episode(path)
+    if not frames:
+        steps = [s for s in steps if not s.get("frame")]
     mk = meta.get("markets") or {}
     revealed = set()
     out = []

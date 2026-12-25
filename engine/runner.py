@@ -589,10 +589,12 @@ def run_tick(root, data, now=None, snapshot=None, http=None, build_site=True, re
     write_json(ts_path, ts)
     health["elapsed_ms"] = int((time.time() - t_start) * 1000)
     write_json(st.data / "health.json", health, indent=1)
-    append_lines(st.data / "ticks.jsonl", [json.dumps({
-        "ts": int(now), "n": tick_no, "ok": view["ok"], "slow": bool(is_slow), "fills": health["fills"],
-        "bots": len(accounts), "errs": len(errors), "ms": health["elapsed_ms"], "aum": round(fund_aum, 2)},
-        separators=(",", ":"))])
+    row = {"ts": int(now), "n": tick_no, "ok": view["ok"], "slow": bool(is_slow), "fills": health["fills"],
+           "bots": len(accounts), "errs": len(errors), "ms": health["elapsed_ms"], "aum": round(fund_aum, 2)}
+    rs = ((snap.get("stats") or {}).get("recorder_slots") or {}) if is_slow else {}
+    if rs:          # the recorder-slot raise gate (config recorder._raise_doc) reads these: scripts/recorder_gate.py
+        row["rs"] = [rs.get("targets"), rs.get("fetched"), rs.get("deadline_skipped"), rs.get("errors"), snap.get("ms")]
+    append_lines(st.data / "ticks.jsonl", [json.dumps(row, separators=(",", ":"))])
     site_error = None
     if do_site:
         from . import sitegen

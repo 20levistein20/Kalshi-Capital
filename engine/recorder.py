@@ -13,6 +13,8 @@ import json
 from .store import read_json, write_json
 from .util import day
 
+META_KEYS = ("title", "event", "series", "close", "exp", "strike", "fee", "und", "mx", "cat")
+
 
 def _book(m, levels):
     lv = m.get("lv")
@@ -28,6 +30,11 @@ def record_step(st, cfg, snap, accounts, carry, now, is_slow):
     tape = carry.setdefault("rec_tape", {})
     for mid, prints in (snap.get("trades") or {}).items():
         tape.setdefault(mid, []).extend(prints)
+    if snap.get("ok"):
+        try:
+            close_frames(st, cfg, snap, carry, now)       # ops/requests/P6-metals-recorder.md item 3
+        except Exception:          # a frame must never cost the slow step
+            pass
     if not is_slow or not snap.get("ok"):
         return None
     markets = [m for m in snap.get("markets") or [] if not m.get("stale")]
@@ -48,7 +55,7 @@ def record_step(st, cfg, snap, accounts, carry, now, is_slow):
         m = by_id[mid]
         t = mid[2:]
         if t not in meta["markets"]:
-            meta["markets"][t] = {k: m.get(k) for k in ("title", "event", "series", "close", "exp", "strike", "fee", "und", "mx", "cat")}
+            meta["markets"][t] = {k: m.get(k) for k in META_KEYS}
     meta["end_ts"] = now
     step = {"ts": now, "books": {mid[2:]: _book(by_id[mid], rc.get("levels", 5)) for mid in chosen},
             "trades": [{"t": mid[2:], "ts": p["ts"], "yp": p["yp"], "n": p["n"], "side": p["side"]}
@@ -70,6 +77,61 @@ def record_step(st, cfg, snap, accounts, carry, now, is_slow):
             if changed:
                 write_json(p, s)
     return len(chosen)
+
+
+def due_frames(cfg, markets, now, done):
+    """[(market, offset_min)] due now: a market of a recorder.close_frames series whose close is `offset` minutes
+    away, to within tol_s (default half the fast step, so exactly one fast tick lands in each window), not yet
+    framed (`done` is a set of "ticker|offset")."""
+    cf = (cfg.get("recorder") or {}).get("close_frames") or {}
+    series = set(cf.get("series") or [])
+    offs = [float(o) for o in cf.get("offsets_min") or []]
+    if not series or not offs:
+        return []
+    tol = float(cf.get("tol_s", cfg.get("tick", {}).get("fast_seconds", 120) / 2.0))
+    out = []
+    for m in markets:
+        if m.get("stale") or m.get("series") not in series or not m.get("close") or m.get("status") not in (None, "active"):
+            continue
+        left = m["close"] - now
+        for o in offs:
+            key = f"{m['id'][2:]}|{o:g}"
+            if abs(left - o * 60.0) <= tol and key not in done and left > 0:
+                out.append((m, o))
+                break           # one frame per market per tick (the nearer-offset window is not skipped: it is later)
+    return out
+
+
+def close_frames(st, cfg, snap, carry, now):
+    """Extra recorder steps shortly before an hourly metal close (recorder.close_frames: series, offsets_min such as
+    [20, 10, 5]): on ANY tick, top-of-book of the markets that are exactly that far from their close. A frame is a
+    normal step with `"frame": [offset_min, ...]` and no trades (the prints stay in the tape for the next slow step, so
+    the 'prints since the previous step' rule of docs/EPISODES.md holds for the slow steps). engine.replay skips frames."""
+    rc = cfg.get("recorder") or {}
+    done = carry.setdefault("rec_frames", {})            # {"ticker|offset": close_ts}
+    for k in [k for k, c in done.items() if c < now - 3600]:
+        del done[k]
+    due = due_frames(cfg, [m for m in snap.get("markets") or []], now, set(done))
+    if not due:
+        return 0
+    base = st.data / "episodes" / day(now)
+    base.mkdir(parents=True, exist_ok=True)
+    meta_p = base / "metadata.json"
+    meta = read_json(meta_p, None) or {"name": f"live-{day(now)}", "source": "Kalshi Capital recorder (public Kalshi REST)",
+                                        "license": "data: Kalshi public market data; format: MIT (PredictionMarketBench-style)",
+                                        "step_s": cfg["tick"]["slow_minutes"] * 60, "start_ts": now, "markets": {}}
+    books, frame = {}, {}
+    for m, o in due:
+        t = m["id"][2:]
+        books[t] = _book(m, rc.get("levels", 5))
+        frame[t] = o
+        done[f"{t}|{o:g}"] = m["close"]
+        meta["markets"].setdefault(t, {k: m.get(k) for k in META_KEYS})
+    meta["end_ts"] = now
+    with gzip.open(base / "steps.jsonl.gz", "at", encoding="utf-8") as f:
+        f.write(json.dumps({"ts": now, "books": books, "trades": [], "frame": frame}, separators=(",", ":")) + "\n")
+    write_json(meta_p, meta)
+    return len(due)
 
 
 def read_episode(path):
