@@ -28,7 +28,7 @@ contribution to net paper P&L or to the speed of finding real edges, writes a de
    cheap), monthly ladders, and 1-minute candles for the last two hours before each daily close
    (`period_interval=1`), where the favourites cell lives.
 7. **Perp funding rule** (`ENG-perp-funding-rule`, sources in docs/PERPS_SPEC.md; apply at a week boundary).
-8. **Capital at work**: 5 live bots, no fill since 12-25 02:16Z, 64 shifts in 6 h seated nothing. Measure again once
+8. **Capital at work**: 5 live bots, no fill since 12-25 02:16Z, 34 shifts in 6 h seated nothing. Measure again once
    the perps reopen (12-27 23:00Z) and the history is in; if desks still seat nothing the lever is item 3, not the
    locked sizes.
 9. **Recorder full coverage** (`P8-recorder-ladder-slots`: throughput-bound at about 4 req/s on slow ticks) and
@@ -57,8 +57,8 @@ For the owner (not changeable by this loop):
     · live models 2 · research velocity 5 · honesty of measurement 9 · competitiveness of the desks 3 · on track to a
     real edge 3.
   - Since the last run (5.7 h): engine clean (750 ticks in 24 h, 0 errors; the panel built its six days, outcomes at
-    100% of 948 closed recorded markets). 64 bell jobs claimed, 33 finished and logged (20 PM, 18 trader, 17 quant,
-    8 engineering): nothing seated, nothing retired, no fill since 12-25 02:16Z, AUM $1,000,287. Engineering shipped
+    100% of 948 closed recorded markets). 34 bell jobs finished (10 PM, 10 trader, 9 quant, 4 engineering, the CRO's
+    daily): nothing seated, nothing retired, no fill since 12-25 02:16Z, AUM $1,000,287. Engineering shipped
     the pooled series scan and slow-tick diagnostics (the recorder is throughput-bound, about 4 req/s with 429s).
     Quants are honest and stuck: P1 built an EIA tail model and its own PM refused the seat ("n_eff 1"), P4 "n = 6
     events", P3 "0 candidates, 24 unproven cells", P7 "nothing built". The sample is the constraint, not the people.

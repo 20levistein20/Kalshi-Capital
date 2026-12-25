@@ -3,7 +3,7 @@
 ## Goal and why
 The fund has recorded quotes since 2026-12-19 23:36Z: six days, 5 to 7 events per daily series. Every desk note of
 the last 24 h ends the same way: "unproven, n = 3", "UNDERPOWERED", "nothing measured on 5+ event-days". In the last
-6 h 64 bells ran (20 PM, 18 trader, 17 quant, 8 engineering) and seated nothing; 5 bots are live, no fill since
+6 h 34 bell jobs finished (10 PM, 10 trader, 9 quant, 4 engineering, the CRO's daily) and seated nothing; 5 bots are live, no fill since
 12-25 02:16Z, AUM $1,000,287. The engine is clean (750 ticks in 24 h, 0 errors, panel built six days, outcomes
 caught up). Nothing is broken; the binding constraint is the sample, which grows one day a day.
 
