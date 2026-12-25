@@ -1,0 +1,466 @@
+P4 KXAAAGASCD research. repo data: frames 258 (12-19 23:36Z .. 12-25 11:07Z), settled markets 2240, settle_values events 318
+dates settled: ['12-20', '12-21', '12-22', '12-23', '12-24', '12-25']
+====================================================================================================
+0. WHAT THE CALIBRATION TABLE'S '72h+' CD CELL ACTUALLY MEASURES (scripts/calibration.py, imported read-only)
+calibration.build_observations: observations 1085 events 265 dropped {'one_sided_or_missing_quote': 221, 'non_binary_outcomes': 0, 'markets_without_pre_close_frame': 0, 'frames_not_ok_or_unreadable': 0}
+horizon labels of all CD observations: {'72h+': 1085}
+hours after D 00:00Z of the frame chosen for the '72h+' observation (hour bin: n obs):
+  -10h:3, -9h:2, -8h:5, -6h:3, -5h:3, -4h:5, -3h:2, -2h:14, -1h:8, +0h:13, +1h:197, +2h:28, +3h:13, +4h:9, +5h:12, +6h:10, +7h:10, +8h:613, +9h:135
+  share chosen at or after T=+8h (when AAA's number is being posted and books empty): 748/1085 = 68.9%
+pooled CD '72h+' 0-10c cell: obs 387 state-day events 184 mid 3.27 hit 0.003 YES net -5.35 NO net +0.94 (cents/contract, fee at 100 lots)
+  by date, n obs: {'26DEC20': 36, '26DEC21': 55, '26DEC22': 117, '26DEC23': 85, '26DEC24': 50, '26DEC25': 44}
+  of which chosen frame at or before T=+6h: 304 obs; hit 0.000
+  chosen-frame T (hours after D 00:00Z) in this cell: min -9.4 p25 +1.4 median +1.8 p75 +4.5 max +9.6
+  all CD observations with hit=0: n 820 median chosen-frame T +8.03h, share at T>=+8h 59.3%
+  all CD observations with hit=1: n 265 median chosen-frame T +8.26h, share at T>=+8h 98.9%
+  (the chosen frame is the rung's LAST two-sided frame before settle_ts: a rung whose bid or ask disappears early gets an early frame, and quotes disappear as the answer becomes known, so the frame choice itself depends on the future path of the book)
+  the same 0-10c cell clustered by DATE (NO net, cents): mean +0.84 se 0.34 CI95[-0.02,+1.70] pos/neg dates 5/1 signflip p2 0.062 p1 0.031 (min attainable p2 0.031) | naive state-day t +1.2 over 184 events
+  date means: 12-20:+0.96 12-21:-0.80 12-22:+1.40 12-23:+1.20 12-24:+1.00 12-25:+1.27
+====================================================================================================
+1. STRUCTURE
+1a. Settled events (state-day) by date, and universe of rungs (5 buckets per event).
+settled.json rungs for CD: 1316; settle_values CD events: 265; universe rungs 1325; rungs whose result had to be derived from the print (never seen by the engine): 9; settled.json vs print bucket mismatches: 0 []
+date   events states rungs  frames_with_CD  first CD frame        settle_ts range (UTC)        mean v  sd v   min v   max v
+12-20     45     45   225             19  12-19 23:36Z        12-20 09:09Z..12-20 15:15Z   -1.01  0.61  -2.68  +0.07
+12-21     45     45   225             38  12-20 13:49Z        12-21 09:39Z..12-21 14:35Z   -0.74  0.91  -2.91  +2.64
+12-22     45     45   225             38  12-21 13:35Z        12-22 09:27Z..12-22 14:20Z   +1.64  3.93  -3.11 +16.51
+12-23     45     45   225             38  12-22 13:40Z        12-23 09:10Z..12-23 14:31Z   +0.91  2.86  -3.77  +9.92
+12-24     45     45   225             40  12-23 13:41Z        12-24 10:20Z..12-24 14:19Z   -0.60  1.09  -2.51  +2.60
+12-25     40     40   200             37  12-24 13:41Z        12-25 08:37Z..12-25 09:05Z   -0.90  0.81  -2.94  +0.83
+largest |print| per date (state, cents): 12-20 ID -2.68, UT -2.58, OK -2.23; 12-21 SD -2.91, NM +2.64, AK -2.09; 12-22 OH +16.51, CO +12.52, MI +10.87; 12-23 OH +9.92, NM +8.36, MI +6.95; 12-24 HI +2.60, UT -2.51, OH -2.49; 12-25 IN -2.94, UT -2.89, OH -2.56
+total events 265 on 6 dates (unit of inference: 6 dates)
+ICC of the print v by date (one-way, unbalanced) 0.197; mean cluster size 44.2; design effect 9.5; effective independent state-days of 265: 27.8
+share of total variance of v that is between-date means: 18.6%
+
+1b. Truth: YES hit rate of each bucket, pooled across states, by date (all settled events, no quote needed). Count of states in bucket / states:
+date          LD         SD         MC         SI         LI   national-ish mean v
+12-20    9 20.0%   28 62.2%    8 17.8%    0  0.0%    0  0.0%   -1.01
+12-21    6 13.3%   27 60.0%    9 20.0%    1  2.2%    2  4.4%   -0.74
+12-22    4  8.9%   12 26.7%   10 22.2%    4  8.9%   15 33.3%   +1.64
+12-23    4  8.9%   15 33.3%    8 17.8%    6 13.3%   12 26.7%   +0.91
+12-24    8 17.8%   17 37.8%   13 28.9%    5 11.1%    2  4.4%   -0.60
+12-25    6 15.0%   21 52.5%   11 27.5%    2  5.0%    0  0.0%   -0.90
+pooled  37 14.0%  120 45.3%   59 22.3%   18  6.8%   31 11.7%
+date-mean hit rate LD 0.140 (min 0.09 max 0.20)  SD 0.454 (min 0.27 max 0.62)  MC 0.224 (min 0.18 max 0.29)  SI 0.068 (min 0.00 max 0.13)  LI 0.115 (min 0.00 max 0.33)
+
+1c. Fee: quoted lines and verification.
+  engine/fees.py:13: TAKER = 0.07
+  engine/fees.py:14: MAKER = 0.0175
+  engine/fees.py:17: def kalshi_fee(px, qty, mult=1.0, maker=False, maker_applies=False, cfg=None):
+  engine/fees.py:22: if not maker_applies:
+  engine/fees.py:27: raw = rate * (mult if mult is not None else 1.0) * qty * max(0.0, px * (1.0 - px))
+  engine/fees.py:31: def fee(cfg, market, px, qty, maker=False):
+  engine/fees.py:34: has_maker = bool(f[2]) if len(f) > 2 else False
+  engine/fees.py:35: return kalshi_fee(px, qty, mult, maker, has_maker, cfg)
+  engine/fetch.py:258: maker = set((cfg.get("fees") or {}).get("maker_series") or [])
+  engine/fetch.py:261: m["fee"] = [m["fee"][0], m["fee"][1], 1]
+  config/fund.json:24: "taker": 0.07,
+  config/fund.json:25: "maker": 0.0175
+  config/fund.json:27: "maker_series": [
+  config/fund.json:35: "KXAAAGASM",
+  fee arrays on every CD market record in every frame: {('k', 1.0, 0): 37585}
+  data/cache/kalshi_series.json (GET /series): KXAAAGASCDTX = {'c': 'Economics', 'f': 'quadratic', 'm': 1.0} ; KXAAAGASM = {'c': 'Economics', 'f': 'quadratic_with_maker_fees', 'm': 1.0} ; all 45 CD series share: {('quadratic', 1.0): 50}
+  config fees.maker_series entries starting KXAAAGAS: ['KXAAAGASM'] ; any KXAAAGASCD*: False -> CD markets keep fee[2]=0: maker fee 0
+  engine check: taker fee for 100 lots at 0.50 = $1.75, at 0.97 = $0.21; maker (maker_applies False) = $0.00
+  taker fee, cents per contract, by NO-ask price and fill size (rounding up to the cent per fill):
+  NO price   1 lot   5 lots  10 lots  25 lots  100 lots    (YES bid = 1 - NO price)
+     0.99     1.00     0.20     0.10     0.08     0.07
+     0.98     1.00     0.20     0.20     0.16     0.14
+     0.97     1.00     0.40     0.30     0.24     0.21
+     0.95     1.00     0.40     0.40     0.36     0.34
+     0.93     1.00     0.60     0.50     0.48     0.46
+     0.90     1.00     0.80     0.70     0.64     0.63
+     0.80     2.00     1.20     1.20     1.12     1.12
+     0.50     2.00     1.80     1.80     1.76     1.75
+
+clock frames used (one per date and clock):
+  clock A (T-6h): 12-20: none; 12-21: 12-20 17:55Z; 12-22: 12-21 17:40Z; 12-23: 12-22 17:46Z; 12-24: 12-23 17:46Z; 12-25: 12-24 17:47Z
+  clock B (T+0h): 12-20: 12-19 23:36Z; 12-21: 12-20 23:30Z; 12-22: 12-21 23:50Z; 12-23: 12-22 23:55Z; 12-24: 12-23 23:54Z; 12-25: 12-24 23:54Z
+  clock C (T+6h): 12-20: 12-20 05:41Z; 12-21: 12-21 05:55Z; 12-22: 12-22 05:58Z; 12-23: 12-23 05:32Z; 12-24: 12-24 05:32Z; 12-25: 12-25 05:31Z
+
+1e. Why the clocks are where they are: book state and information by hour T (hours after D 00:00Z), all frames, all dates, recorded CD rungs of settled events.
+T-bin   rung-frames  two-sided share  mean spread(c)  Brier of mid vs outcome (two-sided)   share of rung-frames with no bid
+ -11h         486            98.8%            13.2                       0.1745                                 1.2%
+ -10h        1145            99.1%            10.7                       0.1641                                 0.9%
+  -9h        1247            98.3%             8.3                       0.1586                                 1.7%
+  -8h        1327            97.7%             8.8                       0.1485                                 2.3%
+  -7h        1395            96.5%            10.6                       0.1433                                 3.5%
+  -6h        1450            96.8%            12.4                       0.1362                                 3.2%
+  -5h        1597            96.6%            15.0                       0.1297                                 3.4%
+  -4h        1672            96.2%            15.7                       0.1223                                 3.8%
+  -3h        1705            96.2%            12.4                       0.1128                                 3.8%
+  -2h        1746            95.6%            13.4                       0.1053                                 4.4%
+  -1h        1805            93.2%            13.0                       0.0841                                 6.8%
+  +0h        2145            92.1%            13.7                       0.0788                                 7.9%
+  +1h        2194            86.2%            15.5                       0.0777                                13.8%
+  +2h        2587            61.1%            18.5                       0.0869                                38.9%
+  +3h        1967            58.7%            18.5                       0.0813                                41.3%
+  +4h        2605            58.8%            21.6                       0.0736                                41.2%
+  +5h        2608            58.7%            23.0                       0.0674                                41.3%
+  +6h        2609            58.1%            23.5                       0.0677                                41.9%
+  +7h        2385            57.6%            25.2                       0.0698                                42.3%
+  +8h        1890            47.7%            54.1                       0.1238                                48.7%
+  +9h         440            61.4%            71.0                       0.1600                                38.6%
+(a constant 0.2 forecast has Brier 0.16. Bids vanish for ~40% of rungs from T=+2h (02:00Z, 9pm ET) and spreads/Brier blow up at T=+8h (08:00Z), when settlement prints begin to land. The last healthy two-sided books are around T=-1h..+1h.)
+
+1d. Quotes by bucket at the primary clock B (T0, D 00:00Z), pooled over states and dates. cents; two-sided rungs only for ask/mid/spread.
+frames used (date: clock frame): 12-20: 12-19 23:36Z; 12-21: 12-20 23:30Z; 12-22: 12-21 23:50Z; 12-23: 12-22 23:55Z; 12-24: 12-23 23:54Z; 12-25: 12-24 23:54Z
+bucket n_rungs  two_sided  bid_only  ask_only  unrecorded |  mean_bid  mean_ask  mean_mid  mean_spread  med_spread | mean NO-ask  hit(all rungs)  hit(two-sided)
+LD         265        201         0        17          47 |     14.74     28.39     21.57        13.65        9.00 |       85.26           0.140           0.184
+SD         265        255         0         3           7 |     35.88     53.63     44.76        17.75       13.00 |       64.12           0.453           0.467
+MC         265        233         0        10          22 |     16.18     30.87     23.52        14.69       13.00 |       83.82           0.223           0.249
+SI         265        154         0        20          91 |      5.60     14.39     10.00         8.79        4.00 |       94.40           0.068           0.117
+LI         265        147         0        19          99 |     17.03     23.93     20.48         6.90        4.00 |       82.97           0.117           0.197
+
+per date, two-sided rungs: mean mid (cents) vs hit rate of the bucket among those rungs
+date        LD: mid/hit/n       SD: mid/hit/n       MC: mid/hit/n       SI: mid/hit/n       LI: mid/hit/n
+12-20        27.3/0.27/33        65.9/0.67/42        15.2/0.17/42         3.2/0.00/16         4.6/0.00/15
+12-21        22.9/0.19/31        60.3/0.61/44        22.6/0.24/38         3.6/0.06/17         2.2/0.00/16
+12-22        15.4/0.10/39        29.1/0.27/45        21.9/0.26/38        10.9/0.11/37        34.8/0.38/40
+12-23        12.7/0.11/38        27.4/0.36/42        22.3/0.18/44        11.7/0.15/40        35.6/0.32/37
+12-24        25.5/0.22/37        40.3/0.38/45        27.4/0.33/39        14.1/0.17/29         5.4/0.07/27
+12-25        30.4/0.26/23        46.4/0.54/37        34.3/0.34/32         9.8/0.13/15         4.3/0.00/12
+====================================================================================================
+2. POOLED PRICE-VS-FREQUENCY CALIBRATION PER BUCKET, DATE-CLUSTERED (two-sided rungs; touch fill + taker fee at 100 lots; touch fill = mid +/- half spread)
+cal = hit - mid (cents; + means the bucket happens more than its price: favours buying YES).
+net YES = hit - YES ask - fee ; net NO = (1-hit) - NO ask - fee. Date-mean = equal weight per date.
+
+-- clock A (sensitivity); dates ['12-21', '12-22', '12-23', '12-24', '12-25']
+LD: n 144 mid 21.36 hit 0.188 half-spread 5.47 fee(YES@ask) 0.96 fee(NO@ask) 0.64
+   cal            : mean -2.71 se 3.76 CI95[-13.15,+7.74] pos/neg dates 1/4 signflip p2 0.562 p1 0.750 (min attainable p2 0.062) | naive state-day t -1.0 over 144 events
+   date means cal : 12-21:-1.68 12-22:-4.27 12-23:-3.64 12-24:+9.81 12-25:-13.76
+   yes_net       : mean -9.95 se 3.77 CI95[-20.43,+0.52] pos/neg dates 1/4 signflip p2 0.125 p1 0.969 (min attainable p2 0.062) | naive state-day t -3.4 over 144 events
+   date means yes_net: 12-21:-14.69 12-22:-7.70 12-23:-8.88 12-24:+2.04 12-25:-20.55
+   no_net        : mean -4.22 se 4.34 CI95[-16.28,+7.84] pos/neg dates 2/3 signflip p2 0.375 p1 0.844 (min attainable p2 0.062) | naive state-day t -1.3 over 144 events
+   date means no_net : 12-21:-11.04 12-22:+1.05 12-23:-1.17 12-24:-17.08 12-25:+7.12
+SD: n 179 mid 44.75 hit 0.441 half-spread 6.73 fee(YES@ask) 1.23 fee(NO@ask) 1.24
+   cal            : mean -0.22 se 3.99 CI95[-11.30,+10.85] pos/neg dates 3/2 signflip p2 0.938 p1 0.562 (min attainable p2 0.062) | naive state-day t -0.2 over 179 events
+   date means cal : 12-21:+3.41 12-22:-13.17 12-23:+9.10 12-24:-5.26 12-25:+4.80
+   yes_net       : mean -8.32 se 3.37 CI95[-17.66,+1.03] pos/neg dates 1/4 signflip p2 0.125 p1 0.969 (min attainable p2 0.062) | naive state-day t -2.6 over 179 events
+   date means yes_net: 12-21:-8.74 12-22:-16.56 12-23:+0.68 12-24:-14.70 12-25:-2.24
+   no_net        : mean -7.88 se 4.97 CI95[-21.68,+5.91] pos/neg dates 1/4 signflip p2 0.188 p1 0.938 (min attainable p2 0.062) | naive state-day t -2.1 over 179 events
+   date means no_net : 12-21:-15.67 12-22:+9.82 12-23:-17.33 12-24:-4.20 12-25:-12.05
+MC: n 148 mid 26.46 hit 0.270 half-spread 5.71 fee(YES@ask) 1.22 fee(NO@ask) 0.95
+   cal            : mean +1.65 se 1.99 CI95[-3.89,+7.18] pos/neg dates 3/2 signflip p2 0.438 p1 0.219 (min attainable p2 0.062) | naive state-day t +0.2 over 148 events
+   date means cal : 12-21:+0.73 12-22:-1.68 12-23:-3.20 12-24:+5.00 12-25:+7.38
+   yes_net       : mean -5.61 se 2.20 CI95[-11.71,+0.48] pos/neg dates 1/4 signflip p2 0.125 p1 0.969 (min attainable p2 0.062) | naive state-day t -1.8 over 148 events
+   date means yes_net: 12-21:-9.73 12-22:-5.87 12-23:-10.61 12-24:-3.23 12-25:+1.37
+   no_net        : mean -8.63 se 2.30 CI95[-15.01,-2.26] pos/neg dates 0/5 signflip p2 0.062 p1 1.000 (min attainable p2 0.062) | naive state-day t -2.1 over 148 events
+   date means no_net : 12-21:-10.83 12-22:-2.34 12-23:-3.91 12-24:-12.94 12-25:-13.13
+SI: n 101 mid 10.35 hit 0.119 half-spread 3.92 fee(YES@ask) 0.78 fee(NO@ask) 0.37
+   cal            : mean -0.63 se 2.66 CI95[-8.02,+6.76] pos/neg dates 3/2 signflip p2 0.938 p1 0.562 (min attainable p2 0.062) | naive state-day t +0.5 over 101 events
+   date means cal : 12-21:-11.00 12-22:-0.18 12-23:+3.03 12-24:+1.81 12-25:+3.20
+   yes_net       : mean -6.82 se 3.84 CI95[-17.49,+3.86] pos/neg dates 0/5 signflip p2 0.062 p1 1.000 (min attainable p2 0.062) | naive state-day t -1.0 over 101 events
+   date means yes_net: 12-21:-22.08 12-22:-1.87 12-23:-2.44 12-24:-4.64 12-25:-3.05
+   no_net        : mean -4.99 se 1.99 CI95[-10.52,+0.53] pos/neg dates 1/4 signflip p2 0.125 p1 0.969 (min attainable p2 0.062) | naive state-day t -1.8 over 101 events
+   date means no_net : 12-21:+0.93 12-22:-1.37 12-23:-8.03 12-24:-7.71 12-25:-8.79
+LI: n 108 mid 22.92 hit 0.241 half-spread 3.78 fee(YES@ask) 0.67 fee(NO@ask) 0.45
+   cal            : mean -8.77 se 9.24 CI95[-34.42,+16.88] pos/neg dates 1/4 signflip p2 0.500 p1 0.781 (min attainable p2 0.062) | naive state-day t +0.4 over 108 events
+   date means cal : 12-21:-41.25 12-22:+15.93 12-23:-3.09 12-24:-9.76 12-25:-5.68
+   yes_net       : mean -16.00 se 11.94 CI95[-49.16,+17.16] pos/neg dates 1/4 signflip p2 0.250 p1 0.906 (min attainable p2 0.062) | naive state-day t -1.0 over 108 events
+   date means yes_net: 12-21:-59.21 12-22:+13.53 12-23:-7.26 12-24:-17.11 12-25:-9.96
+   no_net        : mean +1.93 se 6.76 CI95[-16.82,+20.68] pos/neg dates 3/2 signflip p2 0.625 p1 0.312 (min attainable p2 0.062) | naive state-day t -1.8 over 108 events
+   date means no_net : 12-21:+24.09 12-22:-18.39 12-23:-0.87 12-24:+2.95 12-25:+1.86
+
+-- clock B (PRIMARY); dates ['12-20', '12-21', '12-22', '12-23', '12-24', '12-25']
+LD: n 201 mid 21.57 hit 0.184 half-spread 6.83 fee(YES@ask) 0.76 fee(NO@ask) 0.47
+   cal            : mean -3.17 se 0.74 CI95[-5.09,-1.26] pos/neg dates 0/6 signflip p2 0.031 p1 1.000 (min attainable p2 0.031) | naive state-day t -1.9 over 201 events
+   date means cal : 12-20:-0.05 12-21:-3.52 12-22:-5.13 12-23:-2.13 12-24:-3.91 12-25:-4.30
+   yes_net       : mean -10.86 se 0.95 CI95[-13.31,-8.40] pos/neg dates 0/6 signflip p2 0.031 p1 1.000 (min attainable p2 0.031) | naive state-day t -6.2 over 201 events
+   date means yes_net: 12-20:-9.75 12-21:-12.95 12-22:-10.35 12-23:-7.07 12-24:-13.43 12-25:-11.58
+   no_net        : mean -4.23 se 1.36 CI95[-7.72,-0.73] pos/neg dates 1/5 signflip p2 0.062 p1 0.984 (min attainable p2 0.031) | naive state-day t -2.4 over 201 events
+   date means no_net : 12-20:-9.50 12-21:-5.62 12-22:+0.13 12-23:-2.40 12-24:-5.26 12-25:-2.71
+SD: n 255 mid 44.76 hit 0.467 half-spread 8.87 fee(YES@ask) 0.97 fee(NO@ask) 1.00
+   cal            : mean +2.13 se 1.95 CI95[-2.88,+7.15] pos/neg dates 4/2 signflip p2 0.406 p1 0.203 (min attainable p2 0.031) | naive state-day t +0.9 over 255 events
+   date means cal : 12-20:+0.74 12-21:+1.08 12-22:-2.43 12-23:+8.35 12-24:-2.53 12-25:+7.61
+   yes_net       : mean -7.74 se 2.04 CI95[-12.98,-2.49] pos/neg dates 0/6 signflip p2 0.031 p1 1.000 (min attainable p2 0.031) | naive state-day t -3.6 over 255 events
+   date means yes_net: 12-20:-8.61 12-21:-9.50 12-22:-9.63 12-23:-0.32 12-24:-14.58 12-25:-3.78
+   no_net        : mean -12.04 se 2.15 CI95[-17.56,-6.52] pos/neg dates 0/6 signflip p2 0.031 p1 1.000 (min attainable p2 0.031) | naive state-day t -5.3 over 255 events
+   date means no_net : 12-20:-10.18 12-21:-11.72 12-22:-4.71 12-23:-17.02 12-24:-9.52 12-25:-19.09
+MC: n 233 mid 23.52 hit 0.249 half-spread 7.34 fee(YES@ask) 1.06 fee(NO@ask) 0.68
+   cal            : mean +1.46 se 1.44 CI95[-2.24,+5.16] pos/neg dates 5/1 signflip p2 0.281 p1 0.141 (min attainable p2 0.031) | naive state-day t +0.6 over 233 events
+   date means cal : 12-20:+1.45 12-21:+1.04 12-22:+4.39 12-23:-4.15 12-24:+5.94 12-25:+0.08
+   yes_net       : mean -7.02 se 1.97 CI95[-12.10,-1.95] pos/neg dates 0/6 signflip p2 0.031 p1 1.000 (min attainable p2 0.031) | naive state-day t -3.2 over 233 events
+   date means yes_net: 12-20:-4.60 12-21:-6.86 12-22:-0.92 12-23:-14.01 12-24:-4.44 12-25:-11.30
+   no_net        : mean -9.56 se 1.52 CI95[-13.47,-5.64] pos/neg dates 0/6 signflip p2 0.031 p1 1.000 (min attainable p2 0.031) | naive state-day t -4.2 over 233 events
+   date means no_net : 12-20:-7.01 12-21:-8.51 12-22:-9.44 12-23:-5.31 12-24:-16.01 12-25:-11.06
+SI: n 154 mid 10.00 hit 0.117 half-spread 4.39 fee(YES@ask) 0.65 fee(NO@ask) 0.31
+   cal            : mean +1.50 se 1.08 CI95[-1.29,+4.28] pos/neg dates 4/2 signflip p2 0.250 p1 0.125 (min attainable p2 0.031) | naive state-day t +0.8 over 154 events
+   date means cal : 12-20:-3.19 12-21:+2.32 12-22:-0.12 12-23:+3.34 12-24:+3.12 12-25:+3.50
+   yes_net       : mean -3.22 se 0.95 CI95[-5.67,-0.78] pos/neg dates 0/6 signflip p2 0.031 p1 1.000 (min attainable p2 0.031) | naive state-day t -1.7 over 154 events
+   date means yes_net: 12-20:-5.51 12-21:-0.30 12-22:-3.25 12-23:-2.36 12-24:-6.36 12-25:-1.55
+   no_net        : mean -5.88 se 1.94 CI95[-10.87,-0.90] pos/neg dates 1/5 signflip p2 0.062 p1 0.984 (min attainable p2 0.031) | naive state-day t -2.9 over 154 events
+   date means no_net : 12-20:+1.10 12-21:-4.68 12-22:-2.76 12-23:-8.62 12-24:-12.24 12-25:-8.09
+LI: n 147 mid 20.48 hit 0.197 half-spread 3.45 fee(YES@ask) 0.48 fee(NO@ask) 0.30
+   cal            : mean -1.60 se 1.30 CI95[-4.95,+1.76] pos/neg dates 2/4 signflip p2 0.281 p1 0.875 (min attainable p2 0.031) | naive state-day t -0.5 over 147 events
+   date means cal : 12-20:-4.57 12-21:-2.25 12-22:+2.75 12-23:-3.18 12-24:+2.00 12-25:-4.33
+   yes_net       : mean -5.15 se 1.28 CI95[-8.44,-1.87] pos/neg dates 0/6 signflip p2 0.031 p1 1.000 (min attainable p2 0.031) | naive state-day t -2.9 over 147 events
+   date means yes_net: 12-20:-8.11 12-21:-3.34 12-22:-1.78 12-23:-7.99 12-24:-1.89 12-25:-7.80
+   no_net        : mean -1.74 se 1.55 CI95[-5.72,+2.23] pos/neg dates 3/3 signflip p2 0.375 p1 0.828 (min attainable p2 0.031) | naive state-day t -1.7 over 147 events
+   date means no_net : 12-20:+1.36 12-21:+1.28 12-22:-7.21 12-23:-1.62 12-24:-5.51 12-25:+1.24
+
+-- clock C (sensitivity); dates ['12-20', '12-21', '12-22', '12-23', '12-24', '12-25']
+LD: n 145 mid 27.56 hit 0.255 half-spread 10.47 fee(YES@ask) 0.77 fee(NO@ask) 0.42
+   cal            : mean -2.22 se 1.71 CI95[-6.60,+2.17] pos/neg dates 1/5 signflip p2 0.219 p1 0.906 (min attainable p2 0.031) | naive state-day t -1.0 over 145 events
+   date means cal : 12-20:+3.57 12-21:-9.04 12-22:-3.79 12-23:-1.42 12-24:-0.18 12-25:-2.43
+   yes_net       : mean -13.22 se 2.43 CI95[-19.45,-6.98] pos/neg dates 0/6 signflip p2 0.031 p1 1.000 (min attainable p2 0.031) | naive state-day t -6.1 over 145 events
+   date means yes_net: 12-20:-12.45 12-21:-24.93 12-22:-12.69 12-23:-9.02 12-24:-9.28 12-25:-10.93
+   no_net        : mean -8.43 se 2.23 CI95[-14.16,-2.71] pos/neg dates 0/6 signflip p2 0.031 p1 1.000 (min attainable p2 0.031) | naive state-day t -4.0 over 145 events
+   date means no_net : 12-20:-19.26 12-21:-6.52 12-22:-4.86 12-23:-5.65 12-24:-8.61 12-25:-5.71
+SD: n 233 mid 49.00 hit 0.515 half-spread 14.70 fee(YES@ask) 0.76 fee(NO@ask) 0.89
+   cal            : mean +2.78 se 1.30 CI95[-0.57,+6.14] pos/neg dates 4/1 signflip p2 0.125 p1 0.062 (min attainable p2 0.031) | naive state-day t +1.4 over 233 events
+   date means cal : 12-20:+3.33 12-21:+0.59 12-22:+0.00 12-23:+7.78 12-24:-0.06 12-25:+5.07
+   yes_net       : mean -12.51 se 1.68 CI95[-16.83,-8.18] pos/neg dates 0/6 signflip p2 0.031 p1 1.000 (min attainable p2 0.031) | naive state-day t -6.3 over 233 events
+   date means yes_net: 12-20:-15.88 12-21:-17.57 12-22:-10.97 12-23:-7.55 12-24:-14.63 12-25:-8.45
+   no_net        : mean -18.21 se 1.98 CI95[-23.30,-13.11] pos/neg dates 0/6 signflip p2 0.031 p1 1.000 (min attainable p2 0.031) | naive state-day t -9.0 over 233 events
+   date means no_net : 12-20:-22.92 12-21:-18.95 12-22:-10.84 12-23:-23.30 12-24:-14.40 12-25:-18.81
+MC: n 220 mid 26.61 hit 0.268 half-spread 12.33 fee(YES@ask) 0.95 fee(NO@ask) 0.54
+   cal            : mean +0.12 se 1.13 CI95[-2.77,+3.02] pos/neg dates 4/2 signflip p2 0.938 p1 0.469 (min attainable p2 0.031) | naive state-day t +0.1 over 220 events
+   date means cal : 12-20:+1.11 12-21:+3.12 12-22:+0.52 12-23:-3.96 12-24:+2.33 12-25:-2.39
+   yes_net       : mean -13.07 se 1.46 CI95[-16.83,-9.31] pos/neg dates 0/6 signflip p2 0.031 p1 1.000 (min attainable p2 0.031) | naive state-day t -7.1 over 220 events
+   date means yes_net: 12-20:-12.71 12-21:-9.21 12-22:-9.14 12-23:-18.49 12-24:-13.92 12-25:-14.95
+   no_net        : mean -12.92 se 1.45 CI95[-16.66,-9.19] pos/neg dates 0/6 signflip p2 0.031 p1 1.000 (min attainable p2 0.031) | naive state-day t -6.0 over 220 events
+   date means no_net : 12-20:-14.28 12-21:-14.97 12-22:-9.86 12-23:-10.16 12-24:-18.46 12-25:-9.81
+SI: n 99 mid 16.24 hit 0.182 half-spread 7.59 fee(YES@ask) 0.76 fee(NO@ask) 0.40
+   cal            : mean +0.46 se 1.84 CI95[-4.27,+5.18] pos/neg dates 4/2 signflip p2 0.844 p1 0.422 (min attainable p2 0.031) | naive state-day t +0.9 over 99 events
+   date means cal : 12-20:-8.00 12-21:+2.25 12-22:+1.96 12-23:+3.19 12-24:+4.31 12-25:-0.96
+   yes_net       : mean -7.40 se 1.56 CI95[-11.41,-3.39] pos/neg dates 0/6 signflip p2 0.031 p1 1.000 (min attainable p2 0.031) | naive state-day t -3.1 over 99 events
+   date means yes_net: 12-20:-13.50 12-21:-4.74 12-22:-3.12 12-23:-5.96 12-24:-10.22 12-25:-6.88
+   no_net        : mean -7.93 se 2.97 CI95[-15.56,-0.31] pos/neg dates 1/5 signflip p2 0.062 p1 0.984 (min attainable p2 0.031) | naive state-day t -3.6 over 99 events
+   date means no_net : 12-20:+3.00 12-21:-8.76 12-22:-6.65 12-23:-11.99 12-24:-18.62 12-25:-4.55
+LI: n 68 mid 42.38 hit 0.426 half-spread 6.74 fee(YES@ask) 0.58 fee(NO@ask) 0.48
+   cal            : mean -1.89 se 1.95 CI95[-6.91,+3.13] pos/neg dates 2/4 signflip p2 0.406 p1 0.812 (min attainable p2 0.031) | naive state-day t +0.1 over 68 events
+   date means cal : 12-20:-7.88 12-21:-4.25 12-22:+4.63 12-23:-3.95 12-24:+3.09 12-25:-3.00
+   yes_net       : mean -7.96 se 1.72 CI95[-12.39,-3.53] pos/neg dates 0/6 signflip p2 0.031 p1 1.000 (min attainable p2 0.031) | naive state-day t -2.6 over 68 events
+   date means yes_net: 12-20:-14.81 12-21:-7.44 12-22:-3.17 12-23:-10.89 12-24:-6.10 12-25:-5.33
+   no_net        : mean -3.90 se 2.72 CI95[-10.88,+3.08] pos/neg dates 3/3 signflip p2 0.312 p1 0.859 (min attainable p2 0.031) | naive state-day t -2.6 over 68 events
+   date means no_net : 12-20:+1.63 12-21:+1.40 12-22:-12.58 12-23:-2.94 12-24:-11.84 12-25:+0.93
+
+-- price bands (pooled over buckets), primary clock B: NO-buy net vs YES-buy net, date-clustered
+band 0-10   n  447 mid   4.3 hit 0.011 dates 6
+   cal    : mean -2.89 se 0.74 CI95[-4.79,-0.99] pos/neg dates 1/5 signflip p2 0.062 p1 0.984 (min attainable p2 0.031) | naive state-day t -3.4 over 200 events
+   NO net : mean +0.14 se 0.75 CI95[-1.78,+2.06] pos/neg dates 3/3 signflip p2 0.875 p1 0.438 (min attainable p2 0.031) | naive state-day t -0.0 over 200 events
+   YES net: mean -5.96 se 0.88 CI95[-8.22,-3.70] pos/neg dates 0/6 signflip p2 0.031 p1 1.000 (min attainable p2 0.031) | naive state-day t -7.0 over 200 events
+band 10-25  n  198 mid  15.8 hit 0.126 dates 6
+   cal    : mean -3.10 se 2.02 CI95[-8.30,+2.10] pos/neg dates 2/4 signflip p2 0.188 p1 0.922 (min attainable p2 0.031) | naive state-day t -1.2 over 158 events
+   NO net : mean -5.05 se 1.78 CI95[-9.62,-0.47] pos/neg dates 0/6 signflip p2 0.031 p1 1.000 (min attainable p2 0.031) | naive state-day t -2.2 over 158 events
+   YES net: mean -11.96 se 2.44 CI95[-18.22,-5.70] pos/neg dates 0/6 signflip p2 0.031 p1 1.000 (min attainable p2 0.031) | naive state-day t -4.8 over 158 events
+band 25-50  n  126 mid  35.4 hit 0.310 dates 6
+   cal    : mean -3.12 se 5.00 CI95[-15.98,+9.73] pos/neg dates 2/4 signflip p2 0.562 p1 0.734 (min attainable p2 0.031) | naive state-day t -2.1 over 96 events
+   NO net : mean -9.57 se 4.44 CI95[-20.99,+1.85] pos/neg dates 0/6 signflip p2 0.031 p1 1.000 (min attainable p2 0.031) | naive state-day t -1.8 over 96 events
+   YES net: mean -16.24 se 6.02 CI95[-31.72,-0.76] pos/neg dates 1/5 signflip p2 0.062 p1 0.984 (min attainable p2 0.031) | naive state-day t -5.0 over 96 events
+band 50-75  n  112 mid  64.2 hit 0.804 dates 6
+   cal    : mean +15.90 se 3.43 CI95[+7.07,+24.73] pos/neg dates 6/0 signflip p2 0.031 p1 0.016 (min attainable p2 0.031) | naive state-day t +4.3 over 111 events
+   NO net : mean -33.31 se 3.77 CI95[-43.01,-23.62] pos/neg dates 0/6 signflip p2 0.031 p1 1.000 (min attainable p2 0.031) | naive state-day t -8.0 over 111 events
+   YES net: mean -0.93 se 3.45 CI95[-9.81,+7.95] pos/neg dates 3/3 signflip p2 0.875 p1 0.578 (min attainable p2 0.031) | naive state-day t -0.2 over 111 events
+band 75-100 n  107 mid  84.9 hit 0.953 dates 6
+   cal    : mean +9.92 se 2.62 CI95[+3.19,+16.65] pos/neg dates 6/0 signflip p2 0.031 p1 0.016 (min attainable p2 0.031) | naive state-day t +5.1 over 107 events
+   NO net : mean -17.20 se 2.44 CI95[-23.48,-10.93] pos/neg dates 0/6 signflip p2 0.031 p1 1.000 (min attainable p2 0.031) | naive state-day t -8.1 over 107 events
+   YES net: mean +3.20 se 3.13 CI95[-4.86,+11.25] pos/neg dates 4/2 signflip p2 0.344 p1 0.172 (min attainable p2 0.031) | naive state-day t +2.0 over 107 events
+====================================================================================================
+3. 'SELL EVERY RUNG PRICED <= 10c YES (buy NO at the NO ask)': DECOMPOSITION
+
+clock A rule R1 : trades 258 on 5 dates, losses (YES hit) 17, avg bid 1.97c, avg fee 0.14c
+   net/contract: pooled -4.75 | date-clustered mean -2.93 se 1.99 CI95[-8.46,+2.61] pos/neg dates 1/4 signflip p2 0.250 p1 0.906 (min attainable p2 0.062) | naive state-day t -2.8 over 126 events
+   gross/contract (pre-fee): pooled -4.62 date-mean -2.78 CI95[-8.34,+2.77] signflip p1 0.906
+   hits observed 17; expected if each rung is fair at its BID 5.1 (P(hits<=17) 1.000), fair at its MID 13.4 (P 0.874), fair at its ASK 21.7; independence assumed, which flatters the evidence (states share the day)
+
+clock A rule R2 : trades 338 on 5 dates, losses (YES hit) 28, avg bid 2.91c, avg fee 0.20c
+   net/contract: pooled -5.57 | date-clustered mean -6.07 se 2.23 CI95[-12.25,+0.11] pos/neg dates 0/5 signflip p2 0.062 p1 1.000 (min attainable p2 0.062) | naive state-day t -3.3 over 149 events
+   gross/contract (pre-fee): pooled -5.37 date-mean -5.87 CI95[-12.00,+0.26] signflip p1 1.000
+   hits observed 28; expected if each rung is fair at its BID 9.8 (P(hits<=28) 1.000), fair at its MID 26.9 (P 0.643), fair at its ASK 43.9; independence assumed, which flatters the evidence (states share the day)
+
+clock A rule R3 : trades 105 on 5 dates, losses (YES hit) 11, avg bid 2.55c, avg fee 0.23c
+   net/contract: pooled -8.15 | date-clustered mean -6.00 se 3.30 CI95[-15.15,+3.15] pos/neg dates 1/4 signflip p2 0.188 p1 0.938 (min attainable p2 0.062) | naive state-day t -2.6 over 73 events
+   gross/contract (pre-fee): pooled -7.92 date-mean -5.76 CI95[-15.00,+3.49] signflip p1 0.938
+   hits observed 11; expected if each rung is fair at its BID 2.7 (P(hits<=11) 1.000), fair at its MID 6.2 (P 0.979), fair at its ASK 9.8; independence assumed, which flatters the evidence (states share the day)
+
+clock B rule R1 PRIMARY: trades 456 on 6 dates, losses (YES hit) 5, avg bid 1.77c, avg fee 0.12c
+   net/contract: pooled +0.56 | date-clustered mean +0.19 se 0.75 CI95[-1.74,+2.12] pos/neg dates 3/3 signflip p2 0.812 p1 0.406 (min attainable p2 0.031) | naive state-day t +0.1 over 204 events
+   gross/contract (pre-fee): pooled +0.68 date-mean +0.31 CI95[-1.63,+2.25] signflip p1 0.328
+   hits observed 5; expected if each rung is fair at its BID 8.1 (P(hits<=5) 0.179), fair at its MID 20.1 (P 0.000), fair at its ASK 32.0; independence assumed, which flatters the evidence (states share the day)
+
+clock B rule R2 : trades 611 on 6 dates, losses (YES hit) 24, avg bid 2.50c, avg fee 0.17c
+   net/contract: pooled -1.60 | date-clustered mean -1.68 se 0.58 CI95[-3.17,-0.20] pos/neg dates 1/5 signflip p2 0.062 p1 0.984 (min attainable p2 0.031) | naive state-day t -1.7 over 238 events
+   gross/contract (pre-fee): pooled -1.43 date-mean -1.51 CI95[-3.00,-0.02] signflip p1 0.984
+   hits observed 24; expected if each rung is fair at its BID 15.3 (P(hits<=24) 0.988), fair at its MID 48.8 (P 0.000), fair at its ASK 82.2; independence assumed, which flatters the evidence (states share the day)
+
+clock B rule R3 : trades 178 on 6 dates, losses (YES hit) 1, avg bid 1.87c, avg fee 0.18c
+   net/contract: pooled +1.13 | date-clustered mean +1.10 se 0.58 CI95[-0.38,+2.59] pos/neg dates 5/1 signflip p2 0.188 p1 0.094 (min attainable p2 0.031) | naive state-day t +3.3 over 124 events
+   gross/contract (pre-fee): pooled +1.31 date-mean +1.28 CI95[-0.20,+2.76] signflip p1 0.047
+   hits observed 1; expected if each rung is fair at its BID 3.3 (P(hits<=1) 0.151), fair at its MID 9.0 (P 0.001), fair at its ASK 14.7; independence assumed, which flatters the evidence (states share the day)
+
+clock C rule R1 : trades 291 on 6 dates, losses (YES hit) 2, avg bid 1.42c, avg fee 0.10c
+   net/contract: pooled +0.63 | date-clustered mean +0.65 se 0.46 CI95[-0.54,+1.85] pos/neg dates 4/2 signflip p2 0.250 p1 0.125 (min attainable p2 0.031) | naive state-day t +1.1 over 201 events
+   gross/contract (pre-fee): pooled +0.73 date-mean +0.75 CI95[-0.44,+1.95] signflip p1 0.094
+   hits observed 2; expected if each rung is fair at its BID 4.1 (P(hits<=2) 0.216), fair at its MID 17.4 (P 0.000), fair at its ASK 30.7; independence assumed, which flatters the evidence (states share the day)
+
+clock C rule R2 : trades 481 on 6 dates, losses (YES hit) 26, avg bid 2.50c, avg fee 0.17c
+   net/contract: pooled -3.07 | date-clustered mean -3.09 se 1.95 CI95[-8.10,+1.93] pos/neg dates 1/5 signflip p2 0.156 p1 0.938 (min attainable p2 0.031) | naive state-day t -2.3 over 247 events
+   gross/contract (pre-fee): pooled -2.90 date-mean -2.92 CI95[-7.91,+2.08] signflip p1 0.906
+   hits observed 26; expected if each rung is fair at its BID 12.0 (P(hits<=26) 1.000), fair at its MID 64.8 (P 0.000), fair at its ASK 117.6; independence assumed, which flatters the evidence (states share the day)
+
+clock C rule R3 : trades 33 on 6 dates, losses (YES hit) 0, avg bid 1.33c, avg fee 0.13c
+   net/contract: pooled +1.20 | date-clustered mean +1.09 se 0.07 CI95[+0.91,+1.27] pos/neg dates 6/0 signflip p2 0.031 p1 0.016 (min attainable p2 0.031) | naive state-day t +13.5 over 29 events
+   gross/contract (pre-fee): pooled +1.33 date-mean +1.21 CI95[+1.02,+1.41] signflip p1 0.016
+   hits observed 0; expected if each rung is fair at its BID 0.4 (P(hits<=0) 0.642), fair at its MID 1.9 (P 0.134), fair at its ASK 3.4; independence assumed, which flatters the evidence (states share the day)
+
+--- detail: PRIMARY clock B, rule R1 (two-sided, mid <= 10c, fee at 100-lot convention)
+
+rule R1: per date
+date   trades  states  wins  losses  premium_sum  loss_sum  gross_sum  fee_sum  net_sum  net/contract  share_of_total_net  net_if_date_removed(mean/contract)
+12-20      64     33    64       0        137.0       0.0      137.0      9.3    127.7         2.00               50.4% -0.17
+12-21      53     27    51       2         80.0     193.0     -113.0      6.0   -119.0        -2.25              -47.0% +0.67
+12-22     106     43   106       0        230.0       0.0      230.0     15.8    214.2         2.02               84.6% -0.18
+12-23     113     44   113       0        168.0       0.0      168.0     11.7    156.3         1.38               61.7% -0.05
+12-24      79     38    77       2        113.0     194.0      -81.0      8.3    -89.3        -1.13              -35.3% +0.45
+12-25      41     19    40       1         65.0      97.0      -32.0      4.8    -36.7        -0.90              -14.5% +0.40
+TOTAL     456     45   451       5        793.0     484.0      309.0     55.8    253.2         0.56   (cents; /100 = $ per 1 lot per rung; x10 for 10 lots)
+by bucket sold: LD: n 109 hits 2 net/contract -0.14; SD: n 51 hits 0 net/contract +2.03; MC: n 77 hits 0 net/contract +2.12; SI: n 114 hits 1 net/contract +0.58; LI: n 105 hits 2 net/contract -0.60
+the losing trades (YES hit on a rung we sold):
+   12-21 IA LD sold at bid 6c (ask 8c), print v -1.66c, net -94.4c incl. fee
+   12-21 RI SI sold at bid 1c (ask 2c), print v +0.58c, net -99.1c incl. fee
+   12-24 AK LI sold at bid 3c (ask 6c), print v +1.87c, net -97.2c incl. fee
+   12-24 HI LI sold at bid 3c (ask 5c), print v +2.60c, net -97.2c incl. fee
+   12-25 AK LD sold at bid 3c (ask 13c), print v -1.83c, net -97.2c incl. fee
+
+rule R2: per date
+date   trades  states  wins  losses  premium_sum  loss_sum  gross_sum  fee_sum  net_sum  net/contract  share_of_total_net  net_if_date_removed(mean/contract)
+12-20      89     40    87       2        247.0     189.0       58.0     17.4     40.6         0.46               -4.2% -2.11
+12-21      80     36    75       5        179.0     472.0     -293.0     14.0   -307.0        -3.84               31.5% -1.25
+12-22     119     44   115       4        273.0     377.0     -104.0     20.2   -124.2        -1.04               12.7% -1.81
+12-23     143     44   138       5        277.0     477.0     -200.0     20.5   -220.5        -1.54               22.6% -1.71
+12-24     118     44   113       5        279.0     485.0     -206.0     20.0   -226.0        -1.91               23.2% -1.64
+12-25      62     30    59       3        161.0     287.0     -126.0     11.8   -137.8        -2.22               14.1% -1.58
+TOTAL     611     45   587      24       1416.0    2287.0     -871.0    103.9   -974.9        -1.60   (cents; /100 = $ per 1 lot per rung; x10 for 10 lots)
+by bucket sold: LD: n 148 hits 5 net/contract -0.97; SD: n 85 hits 4 net/contract -1.59; MC: n 138 hits 9 net/contract -3.48; SI: n 127 hits 3 net/contract -0.66; LI: n 113 hits 3 net/contract -1.17
+
+rule R3: per date
+date   trades  states  wins  losses  premium_sum  loss_sum  gross_sum  fee_sum  net_sum  net/contract  share_of_total_net  net_if_date_removed(mean/contract)
+12-20      29     20    29       0         46.0       0.0       46.0      4.4     41.6         1.43               20.6% +1.04
+12-21      24     15    24       0         43.0       0.0       43.0      4.1     38.9         1.62               19.3% +1.00
+12-22      47     30    47       0         95.0       0.0       95.0      8.7     86.3         1.84               42.8% +0.96
+12-23      36     25    36       0         70.0       0.0       70.0      6.4     63.6         1.77               31.5% +0.97
+12-24      29     23    28       1         51.0      97.0      -46.0      5.3    -51.3        -1.77              -25.4% +1.68
+12-25      13     11    13       0         25.0       0.0       25.0      2.4     22.6         1.74               11.2% +0.98
+TOTAL     178     45   177       1        330.0      97.0      233.0     31.3    201.7         1.13   (cents; /100 = $ per 1 lot per rung; x10 for 10 lots)
+by bucket sold: LD: n 45 hits 0 net/contract +1.67; SD: n 23 hits 0 net/contract +2.13; MC: n 32 hits 0 net/contract +1.73; SI: n 46 hits 0 net/contract +1.52; LI: n 32 hits 1 net/contract -1.48
+
+--- stress: the SAME positions (clock B) if one date's national move had been large. Every state resolves into one bucket b; trades in bucket b lose (1 - bid) and pay the fee, all other trades win their bid.
+(counterfactual, not an observation; sizes in $ at 10 lots per rung, no depth limit for R1; R3 uses only rungs with >=10 displayed)
+
+rule R1: realised total net at 10 lots/rung = $+25.32 over 6 dates (mean $+4.22 per date)
+date   realised$ |  all-LD$   all-SD$   all-MC$   all-SI$   all-LI$ | worst scenario  worst/realised-total | exposure$ (every rung hits)
+12-20     +12.77 |   -127.23    +12.77   -207.23   -147.23   -107.23 | MC   -207.23   -8.2x |    626.30
+12-21     -11.90 |   -111.90     +8.10    -81.90   -151.90   -151.90 | SI   -151.90   -6.0x |    521.30
+12-22     +21.42 |   -268.58   -168.58    -98.58   -228.58   -188.58 | LD   -268.58   -10.6x |   1037.00
+12-23     +15.63 |   -264.37   -174.37   -174.37   -244.37   -194.37 | LD   -264.37   -10.4x |   1113.20
+12-24      -8.93 |   -148.93    -68.93   -108.93   -188.93   -218.93 | LI   -218.93   -8.6x |    778.10
+12-25      -3.67 |    -93.67    -43.67    -23.68   -103.67   -113.67 | LI   -113.67   -4.5x |    403.20
+worst single-date scenario loss $-268.58 vs realised total $+25.32: 10.6 dates' worth of the whole sample's profit
+replay of realised outcomes (net $ at 10 lots/rung, rule R1): rows = whose POSITIONS, columns = whose OUTCOMES (diagonal = realised; states missing on the outcome date are skipped)
+positions\outcomes     12-20     12-21     12-22     12-23     12-24     12-25
+              12-20    +12.77    -27.23   -127.23    -97.23   -107.23    -57.98
+              12-21    -21.90    -11.90    -61.90    -71.90    -71.90    -33.39
+              12-22   -128.58   -138.58    +21.42    -88.58   -118.58   -131.56
+              12-23   -174.37   -144.37   -114.37    +15.63   -134.37   -126.51
+              12-24    -68.93    -78.93   -148.93   -108.93     -8.93    -30.33
+              12-25    -33.67    -43.67    -83.67    -93.67    -33.67     -3.67
+
+rule R3: realised total net at 10 lots/rung = $+20.17 over 6 dates (mean $+3.36 per date)
+date   realised$ |  all-LD$   all-SD$   all-MC$   all-SI$   all-LI$ | worst scenario  worst/realised-total | exposure$ (every rung hits)
+12-20      +4.16 |    -65.84     +4.16    -95.84    -75.84    -35.84 | MC    -95.84   -4.8x |    285.40
+12-21      +3.89 |    -36.11     +3.89    -46.11    -76.11    -66.11 | SI    -76.11   -3.8x |    235.70
+12-22      +8.63 |    -91.37    -81.37    -51.37   -101.37   -101.37 | SI   -101.37   -5.0x |    460.50
+12-23      +6.36 |    -93.64    -43.64    -43.64    -93.64    -53.64 | LD    -93.64   -4.6x |    353.00
+12-24      -5.13 |   -105.13    -55.13    -35.13    -55.13    -15.13 | LD   -105.13   -5.2x |    284.60
+12-25      +2.26 |    -27.74    -27.74    -17.74    -27.74    -17.74 | LD    -27.74   -1.4x |    127.50
+worst single-date scenario loss $-105.13 vs realised total $+20.17: 5.2 dates' worth of the whole sample's profit
+replay of realised outcomes (net $ at 10 lots/rung, rule R3): rows = whose POSITIONS, columns = whose OUTCOMES (diagonal = realised; states missing on the outcome date are skipped)
+positions\outcomes     12-20     12-21     12-22     12-23     12-24     12-25
+              12-20     +4.16    -15.84    -45.84    -45.84    -75.84    -26.29
+              12-21    -16.11     +3.89    -16.11    -16.11    -26.11    -37.01
+              12-22    -91.37    -81.37     +8.63    -51.37    -81.37    -92.28
+              12-23    -53.64    -33.64    -63.64     +6.36    -33.64    -53.91
+              12-24    -45.13    -55.13    -35.13    -15.13     -5.13    -15.76
+              12-25    -17.74    -37.74    -57.74    -17.74    -17.74     +2.26
+
+ICC of trade P&L by date (R1, clock B) 0.016, mean cluster 74.2: design effect 2.2; effective independent trades 211.3 of 456. CAVEAT: with only 5 losses in 456 trades this ICC cannot see tail co-movement; the scenario table above is the relevant measure of date risk.
+====================================================================================================
+4. LIQUIDITY AND SELECTION
+
+clock A: rungs in dates with a frame 1100; ask_only 26 (2.4%), two_sided 680 (61.8%), unrecorded 394 (35.8%)
+
+clock B: rungs in dates with a frame 1325; ask_only 69 (5.2%), two_sided 990 (74.7%), unrecorded 266 (20.1%)
+
+clock C: rungs in dates with a frame 1325; ask_only 539 (40.7%), two_sided 765 (57.7%), unrecorded 21 (1.6%)
+
+Hit rate of rungs by quote class at clock B (the calibration keeps only two_sided):
+class         n    share   hit rate by bucket (n)  LD / SD / MC / SI / LI    overall hit
+two_sided      990   74.7%   0.18(201) / 0.47(255) / 0.25(233) / 0.12(154) / 0.20(147)    0.264
+ask_only        69    5.2%   0.00(17) / 0.00(3) / 0.00(10) / 0.00(20) / 0.00(19)    0.000
+unrecorded     266   20.1%   0.00(47) / 0.14(7) / 0.05(22) / 0.00(91) / 0.02(99)    0.015
+bucket hit rate: all rungs vs two-sided only (selection effect of dropping one-sided/unrecorded): LD 0.140 vs 0.184; SD 0.453 vs 0.467; MC 0.223 vs 0.249; SI 0.068 vs 0.117; LI 0.117 vs 0.197
+
+Bounds on the calibration if the recorded one-sided rungs were included (their missing side is unknown: ask-only rung -> bid anywhere in [0, ask), mid in [ask/2, ask); bid-only -> ask in (bid, 1], mid in (bid, (bid+1)/2]).
+Unrecorded rungs (no vol24) have no price at all, so they are reported only by hit rate above.
+bucket  recorded(two-sided/ask-only/bid-only)  hit(recorded)  cal two-sided only | cal over all recorded: if prices at the high end .. at the low end
+LD: 218 (201/17/0)  hit 17.0c  cal two-sided -3.2c | -3.4c .. -3.2c
+SD: 258 (255/3/0)  hit 46.1c  cal two-sided +1.9c | +1.8c .. +1.8c
+MC: 243 (233/10/0)  hit 23.9c  cal two-sided +1.4c | +1.1c .. +1.2c
+SI: 174 (154/20/0)  hit 10.3c  cal two-sided +1.7c | +1.0c .. +1.2c
+LI: 166 (147/19/0)  hit 17.5c  cal two-sided -0.7c | -1.2c .. -0.9c
+
+rungs of the 1325 that EVER showed a two-sided quote between D-1 13:00Z and D 06:00Z: 1082 (81.7%); never two-sided: 243, of which hit: 1 (hit rate 0.004 vs 0.244 for the ever-two-sided)
+
+Favourite of each state-day (highest mid among its two-sided rungs at clock B): is the favourite under- or over-priced?
+  all favourites: n 265 mean mid 68.3 hit 0.796 mean spread 21.3; bucket mix LD 36, SD 140, MC 50, SI 8, LI 31
+    cal    : mean +11.29 se 1.72 CI95[+6.86,+15.73] pos/neg dates 6/0 signflip p2 0.031 p1 0.016 (min attainable p2 0.031) | naive state-day t +5.0 over 265 events
+    YES net: mean -0.28 se 0.85 CI95[-2.47,+1.90] pos/neg dates 2/4 signflip p2 0.781 p1 0.625 (min attainable p2 0.031) | naive state-day t -0.1 over 265 events
+  favourites from events with all 5 rungs two-sided: n 124 mean mid 64.3 hit 0.774 mean spread 22.2; bucket mix LD 14, SD 51, MC 32, SI 5, LI 22
+    cal    : mean +14.52 se 4.21 CI95[+3.71,+25.33] pos/neg dates 6/0 signflip p2 0.031 p1 0.016 (min attainable p2 0.031) | naive state-day t +3.9 over 124 events
+    YES net: mean +2.26 se 4.54 CI95[-9.41,+13.94] pos/neg dates 3/3 signflip p2 0.812 p1 0.406 (min attainable p2 0.031) | naive state-day t +0.3 over 124 events
+
+Displayed depth on the sold side = YES bid size at the best bid (ybs), contracts, for trades each rule would do at clock B:
+clock A R1: rungs 258  depth min 1 p25 4 median 4 p75 25 max 292; >=10: 105 (41%); >=25: 100; >=100: 2; total contracts displayed 4371; contracts if capped at 10 per rung 1610
+clock A R2: rungs 338  depth min 1 p25 4 median 7 p75 25 max 292; >=10: 150 (44%); >=25: 136; >=100: 2; total contracts displayed 5757; contracts if capped at 10 per rung 2209
+clock B R1: rungs 456  depth min 1 p25 4 median 4 p75 10 max 267; >=10: 178 (39%); >=25: 19; >=100: 6; total contracts displayed 4916; contracts if capped at 10 per rung 2720
+clock B R2: rungs 611  depth min 0 p25 3 median 4 p75 10 max 267; >=10: 256 (42%); >=25: 27; >=100: 6; total contracts displayed 6103; contracts if capped at 10 per rung 3690
+clock C R1: rungs 291  depth min 0 p25 4 median 4 p75 9 max 19; >=10: 33 (11%); >=25: 0; >=100: 0; total contracts displayed 1649; contracts if capped at 10 per rung 1556
+clock C R2: rungs 481  depth min 0 p25 1 median 4 p75 7 max 19; >=10: 51 (11%); >=25: 0; >=100: 0; total contracts displayed 2318; contracts if capped at 10 per rung 2207
+
+Capacity at clock B, dollars over all 6 dates (displayed best-bid depth only, no deeper levels are recorded):
+  R1: net at full displayed depth $+42.96, net at min(depth,10) $+17.87 (fees at the stated lot convention), premium collected at full depth $72.67, capital posted (NO price x depth) $4843, per date $+7.16 net on $807 posted
+  R3: net at full displayed depth $+44.51, net at min(depth,10) $+20.17 (fees at the stated lot convention), premium collected at full depth $60.27, capital posted (NO price x depth) $3916, per date $+7.42 net on $653 posted
+
+Maker-side diagnostic (NOT a fill model): R1 rungs at clock B, did the rung's cumulative `vol` rise between the clock-B frame and the clock-C frame (D 06:00Z)? Conditions on the future, so it only shows whether any flow existed.
+  rungs with volume after the clock: 385; contracts traded in them 8371; hits 5; mean ask of those rungs 6.2c
+  rungs without volume after the clock (or dropped from the C frame): 71; hits 0; mean ask 11.7c
+  by date: 12-20: flow 54/64 rungs, 487 contracts; 12-21: flow 47/53 rungs, 722 contracts; 12-22: flow 97/106 rungs, 4509 contracts; 12-23: flow 94/113 rungs, 1707 contracts; 12-24: flow 61/79 rungs, 700 contracts; 12-25: flow 32/41 rungs, 246 contracts
+  a fee-free maker selling YES at the ask would earn (ask - hit) on whatever fills; the realised hit rate of the R1 rungs is 0.011 against a mean ask of 0.070 and mean bid 0.018; who would hit that ask, and with what information, is exactly what the snaps cannot show
+
+Depth by state-date for R1 at clock B (how many states per date have >=10 displayed): 
+  12-20: 64 rungs, 29 with >=10, sum displayed 540, median vol24 3, median OI 2
+  12-21: 53 rungs, 24 with >=10, sum displayed 471, median vol24 3, median OI 3
+  12-22: 106 rungs, 47 with >=10, sum displayed 2352, median vol24 61, median OI 54
+  12-23: 113 rungs, 36 with >=10, sum displayed 721, median vol24 13, median OI 13
+  12-24: 79 rungs, 29 with >=10, sum displayed 549, median vol24 10, median OI 10
+  12-25: 41 rungs, 13 with >=10, sum displayed 283, median vol24 6, median OI 6
+
+All frames from D-1 13:00Z to D 06:00Z (rung-frame level), CD rungs recorded (vol24>0 only) vs possible:
+  12-20: frames 13, rung-frames possible 2925, recorded 2553 (87.3%), two-sided 1723 (58.9%)
+  12-21: frames 33, rung-frames possible 7425, recorded 4394 (59.2%), two-sided 3506 (47.2%)
+  12-22: frames 34, rung-frames possible 7650, recorded 6959 (91.0%), two-sided 5908 (77.2%)
+  12-23: frames 33, rung-frames possible 7425, recorded 6706 (90.3%), two-sided 5795 (78.0%)
+  12-24: frames 33, rung-frames possible 7425, recorded 5106 (68.8%), two-sided 4487 (60.4%)
+  12-25: frames 33, rung-frames possible 6600, recorded 4423 (67.0%), two-sided 3667 (55.6%)
+  all: possible 39450, recorded 30141 (76.4%), two-sided 25086 (63.6%)
+====================================================================================================
+5. CELL COUNT AND THE LIMIT OF THE EVIDENCE
+cells tested by this script, by family: {'reproduction': 1, 'calibration bucket x clock': 15, 'calibration net side x clock': 30, 'calibration price band': 10, 'sell-rule x clock': 9, 'favourite': 4, 'liquidity tables': 1}
+total statistical cells: 68; dates at primary clock: 6
+smallest attainable two-sided exact sign-flip p with 6 dates = 0.0312; Bonferroni threshold for the 10 primary calibration cells = 0.0050; for all 68 cells = 0.00074
+with 5 dates all positive: one-sided exact p under a coin-flip date = 0.0312; 95% one-sided lower confidence bound on P(date profitable) = 0.549
+with 6 dates all positive: one-sided exact p under a coin-flip date = 0.0156; 95% one-sided lower confidence bound on P(date profitable) = 0.607
+dates needed so that an all-positive record gives one-sided p < 0.05/10 (10 cells): 8; for p < 0.05: 5
+a date with no losing trade is the expected outcome of selling longshots whatever the edge: P(no hit among k independent sold rungs at 3c each) = k=10: 0.74, k=30: 0.40, k=60: 0.16, k=100: 0.05 (independence is generous: states are correlated)

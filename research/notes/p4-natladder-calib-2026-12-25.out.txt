@@ -1,0 +1,375 @@
+P4 natladder calibration, 2026-12-25 (script research/notes/code/p4_natladder_calib_2026-12-25.py)
+frames read 258 (not ok / unreadable 0), first 12-19 23:36Z, last 12-25 11:07Z
+settled.json entries 2240, settle_values.json entries 318
+
+== 0. EVENT INVENTORY AND DATA CHECKS ==
+event | series | close | frames | first frame lead h | last frame lead h | rungs seen | rungs settled | print | print recorded | rungs ever two-sided pre-close | outcome vs (print > floor) mismatches
+K:KXAAAGASD-26DEC20 | KXAAAGASD | 12-20 04:59Z | 11 | 5.4 | 0.31 | 14 | 14 | 3.3424 | 12-20 15:05Z | 2 | 0
+K:KXAAAGASD-26DEC21 | KXAAAGASD | 12-21 04:59Z | 31 | 15.7 | 0.07 | 12 | 12 | 3.3403 | 12-21 14:20Z | 3 | 0
+K:KXAAAGASD-26DEC22 | KXAAAGASD | 12-22 04:59Z | 32 | 15.9 | 0.03 | 15 | 15 | 3.3506 | 12-22 14:20Z | 9 | 0
+K:KXAAAGASD-26DEC23 | KXAAAGASD | 12-23 04:59Z | 31 | 15.8 | 0.47 | 17 | 17 | 3.3592 | 12-23 14:20Z | 8 | 0
+K:KXAAAGASD-26DEC24 | KXAAAGASD | 12-24 04:59Z | 31 | 15.8 | 0.47 | 14 | 14 | 3.3541 | 12-24 14:20Z | 8 | 0
+K:KXAAAGASD-26DEC25 | KXAAAGASD | 12-25 04:59Z | 31 | 15.8 | 0.47 | 12 | 0 | unsettled | - | 6 | -
+K:KXAAAGASW-26DEC21 | KXAAAGASW | 12-21 04:59Z | 58 | 29.4 | 0.07 | 15 | 15 | 3.3403 | 12-21 13:59Z | 4 | 0
+K:KXAAAGASW-26DEC28 | KXAAAGASW | 12-28 04:59Z | 180 | 157.4 | 65.85 | 23 | 0 | unsettled | - | 16 | -
+K:KXDIESELD-26DEC20 | KXDIESELD | 12-20 04:59Z | 11 | 5.4 | 0.31 | 10 | 10 | 5.0557 | 12-20 15:15Z | 3 | 0
+K:KXDIESELD-26DEC21 | KXDIESELD | 12-21 04:59Z | 31 | 15.7 | 0.07 | 8 | 8 | 5.0203 | 12-21 14:31Z | 5 | 0
+K:KXDIESELD-26DEC22 | KXDIESELD | 12-22 04:59Z | 32 | 15.9 | 0.03 | 14 | 14 | 5.0186 | 12-22 14:05Z | 7 | 0
+K:KXDIESELD-26DEC23 | KXDIESELD | 12-23 04:59Z | 31 | 15.8 | 0.47 | 13 | 13 | 5.0046 | 12-23 14:05Z | 8 | 0
+K:KXDIESELD-26DEC24 | KXDIESELD | 12-24 04:59Z | 31 | 15.8 | 0.47 | 11 | 11 | 4.9881 | 12-24 14:18Z | 6 | 0
+K:KXDIESELD-26DEC25 | KXDIESELD | 12-25 04:59Z | 31 | 15.8 | 0.47 | 13 | 0 | unsettled | - | 7 | -
+K:KXDIESELW-26DEC21 | KXDIESELW | 12-21 04:59Z | 58 | 29.4 | 0.07 | 9 | 9 | 5.0203 | 12-21 14:45Z | 2 | 0
+K:KXDIESELW-26DEC28 | KXDIESELW | 12-28 04:59Z | 185 | 159.9 | 65.85 | 18 | 0 | unsettled | - | 15 | -
+settled events per series: {'KXAAAGASD': 5, 'KXAAAGASW': 1, 'KXDIESELD': 5, 'KXDIESELW': 1}; settled events 12; independent prints (family, close) 10 (gas 5, diesel 5); a D and a W event with the same close share one print
+Unsettled (excluded everywhere): K:KXAAAGASD-26DEC25, K:KXAAAGASW-26DEC28, K:KXDIESELD-26DEC25, K:KXDIESELW-26DEC28
+
+cross-check vs scripts/calibration.py build_observations (series filtered by exact match): my observations 124, theirs 124, same (market, horizon) keys: True, max |diff| of mid/cal/yes_net/no_net: 0.000000000 cents
+
+== 1. CALIBRATION: series x time-to-close x price bucket (EVENT-clustered; cents per contract) ==
+one observation per market per horizon bucket (two-sided frame nearest the bucket target, ts < close, ts < settle ts); mid, hit in 0-1; cal = payout - mid; hs = half-spread; fee = taker fee per contract on a 100 lot at the ask (YES) / NO ask (NO);
+YES net = payout - ask - fee, NO net = (1-payout) - NO ask - fee (both already contain the half-spread); 'ev+/ev-' = events with positive/negative event-mean; t over event means (Student-t p in section 4 for the tested cells).
+label: INSUFFICIENT = fewer than 10 events (descriptive only, nothing may be called edge); NEGATIVE NET = event-mean net <= 0; UNPROVEN = positive mean but no event has lost yet on that side (a lead to keep recording, never edge); NOT SIGNIFICANT = positive but Bonferroni-adjusted p >= 0.05 (not evidence of no edge either); CANDIDATE needs n >= 10, adjusted p < 0.05 and a losing event.
+cells shown: 83 non-empty (incl. horizon/price totals); tested cells (>= 10 events): 9
+series | horizon | price | obs | events (prints) | mid c | hit | cal c (t) | hs c | fee yes/no c | YES net c (t) ev+/ev- | NO net c (t) ev+/ev- | label YES | label NO
+KXAAAGASD | 0-2h | 0-10 | 6 | 4 (4) | 2.9 | 0.17 | +22.44 (+0.88) | 0.58 | 0.24/0.16 | +21.66 (+0.85) 1/3 | -23.14 (-0.91) 3/1 | INSUFFICIENT | INSUFFICIENT
+KXAAAGASD | 0-2h | 10-25 | 1 | 1 (1) | 14.5 | 0.00 | -14.50 (-) | 0.50 | 0.90/0.85 | -15.90 (-) 0/1 | +13.15 (-) 1/0 | INSUFFICIENT | INSUFFICIENT
+KXAAAGASD | 0-2h | 90-100 | 4 | 3 (3) | 95.8 | 1.00 | +3.83 (+3.19) | 0.50 | 0.25/0.31 | +3.11 (+2.77) 3/0 | -4.62 (-3.62) 0/3 | INSUFFICIENT | INSUFFICIENT
+KXAAAGASD | 0-2h | ALL | 11 | 4 (4) | 37.7 | 0.45 | +23.41 (+0.93) | 0.55 | 0.30/0.28 | +22.60 (+0.90) 2/2 | -24.18 (-0.97) 2/2 | INSUFFICIENT | INSUFFICIENT
+KXAAAGASD | 2-6h | 0-10 | 6 | 5 (5) | 2.2 | 0.17 | +17.90 (+0.89) | 0.50 | 0.18/0.12 | +17.22 (+0.85) 1/4 | -18.51 (-0.92) 4/1 | INSUFFICIENT | INSUFFICIENT
+KXAAAGASD | 2-6h | 10-25 | 2 | 2 (2) | 14.0 | 0.00 | -14.00 (-5.60) | 2.50 | 0.96/0.72 | -17.46 (-4.77) 0/2 | +10.78 (+7.62) 2/0 | INSUFFICIENT | INSUFFICIENT
+KXAAAGASD | 2-6h | 50-75 | 1 | 1 (1) | 60.5 | 1.00 | +39.50 (-) | 0.50 | 1.67/1.68 | +37.33 (-) 1/0 | -41.68 (-) 0/1 | INSUFFICIENT | INSUFFICIENT
+KXAAAGASD | 2-6h | 90-100 | 6 | 5 (5) | 98.0 | 1.00 | +2.00 (+8.94) | 0.50 | 0.11/0.18 | +1.40 (+6.71) 5/0 | -2.67 (-11.18) 0/5 | INSUFFICIENT | INSUFFICIENT
+KXAAAGASD | 2-6h | ALL | 15 | 5 (5) | 46.0 | 0.53 | +9.67 (+0.94) | 0.77 | 0.35/0.32 | +8.60 (+0.82) 2/3 | -10.72 (-1.05) 2/3 | INSUFFICIENT | INSUFFICIENT
+KXAAAGASD | 6-24h | 0-10 | 11 | 4 (4) | 2.1 | 0.00 | -1.93 (-7.61) | 0.55 | 0.18/0.11 | -2.62 (-9.34) 0/4 | +1.30 (+5.70) 4/0 | INSUFFICIENT | INSUFFICIENT
+KXAAAGASD | 6-24h | 10-25 | 4 | 4 (4) | 13.6 | 0.50 | +36.38 (+1.28) | 1.13 | 0.88/0.76 | +34.37 (+1.21) 2/2 | -38.26 (-1.35) 2/2 | INSUFFICIENT | INSUFFICIENT
+KXAAAGASD | 6-24h | 25-50 | 3 | 3 (3) | 33.8 | 0.33 | -0.50 (-0.01) | 1.50 | 1.59/1.51 | -3.59 (-0.10) 1/2 | -2.51 (-0.07) 2/1 | INSUFFICIENT | INSUFFICIENT
+KXAAAGASD | 6-24h | 75-90 | 2 | 2 (2) | 77.2 | 0.50 | -27.25 (-0.53) | 0.75 | 1.20/1.27 | -29.20 (-0.56) 1/1 | +25.24 (+0.49) 1/1 | INSUFFICIENT | INSUFFICIENT
+KXAAAGASD | 6-24h | 90-100 | 8 | 4 (4) | 97.6 | 1.00 | +2.81 (+4.77) | 0.50 | 0.13/0.20 | +2.15 (+3.91) 4/0 | -3.54 (-5.63) 0/4 | INSUFFICIENT | INSUFFICIENT
+KXAAAGASD | 6-24h | ALL | 28 | 4 (4) | 39.8 | 0.43 | +6.29 (+0.60) | 0.73 | 0.49/0.46 | +5.09 (+0.49) 2/2 | -7.46 (-0.71) 2/2 | INSUFFICIENT | INSUFFICIENT
+KXAAAGASD | ALL | ALL | 54 | 5 (5) | 41.1 | 0.46 | +8.62 (+0.84) | 0.70 | 0.41/0.38 | +7.62 (+0.74) 2/3 | -9.60 (-0.93) 2/3 | INSUFFICIENT | INSUFFICIENT
+KXAAAGASW | 0-2h | 0-10 | 1 | 1 (1) | 6.5 | 1.00 | +93.50 (-) | 1.50 | 0.52/0.34 | +91.48 (-) 1/0 | -95.34 (-) 0/1 | INSUFFICIENT | INSUFFICIENT
+KXAAAGASW | 0-2h | ALL | 1 | 1 (1) | 6.5 | 1.00 | +93.50 (-) | 1.50 | 0.52/0.34 | +91.48 (-) 1/0 | -95.34 (-) 0/1 | INSUFFICIENT | INSUFFICIENT
+KXAAAGASW | 2-6h | 0-10 | 1 | 1 (1) | 1.5 | 1.00 | +98.50 (-) | 0.50 | 0.14/0.07 | +97.86 (-) 1/0 | -99.07 (-) 0/1 | INSUFFICIENT | INSUFFICIENT
+KXAAAGASW | 2-6h | ALL | 1 | 1 (1) | 1.5 | 1.00 | +98.50 (-) | 0.50 | 0.14/0.07 | +97.86 (-) 1/0 | -99.07 (-) 0/1 | INSUFFICIENT | INSUFFICIENT
+KXAAAGASW | 6-24h | 0-10 | 1 | 1 (1) | 1.5 | 0.00 | -1.50 (-) | 0.50 | 0.14/0.07 | -2.14 (-) 0/1 | +0.93 (-) 1/0 | INSUFFICIENT | INSUFFICIENT
+KXAAAGASW | 6-24h | 10-25 | 1 | 1 (1) | 19.5 | 1.00 | +80.50 (-) | 0.50 | 1.12/1.08 | +78.88 (-) 1/0 | -82.08 (-) 0/1 | INSUFFICIENT | INSUFFICIENT
+KXAAAGASW | 6-24h | 90-100 | 1 | 1 (1) | 98.5 | 1.00 | +1.50 (-) | 0.50 | 0.07/0.14 | +0.93 (-) 1/0 | -2.14 (-) 0/1 | INSUFFICIENT | INSUFFICIENT
+KXAAAGASW | 6-24h | ALL | 3 | 1 (1) | 39.8 | 0.67 | +26.83 (-) | 0.50 | 0.44/0.43 | +25.89 (-) 1/0 | -27.76 (-) 0/1 | INSUFFICIENT | INSUFFICIENT
+KXAAAGASW | 24-72h | 0-10 | 2 | 1 (1) | 1.5 | 0.00 | -1.50 (-) | 0.50 | 0.14/0.07 | -2.14 (-) 0/1 | +0.93 (-) 1/0 | INSUFFICIENT | INSUFFICIENT
+KXAAAGASW | 24-72h | 25-50 | 1 | 1 (1) | 31.5 | 1.00 | +68.50 (-) | 1.50 | 1.55/1.47 | +65.45 (-) 1/0 | -71.47 (-) 0/1 | INSUFFICIENT | INSUFFICIENT
+KXAAAGASW | 24-72h | 90-100 | 1 | 1 (1) | 98.5 | 1.00 | +1.50 (-) | 0.50 | 0.07/0.14 | +0.93 (-) 1/0 | -2.14 (-) 0/1 | INSUFFICIENT | INSUFFICIENT
+KXAAAGASW | 24-72h | ALL | 4 | 1 (1) | 33.2 | 0.50 | +16.75 (-) | 0.75 | 0.48/0.44 | +15.53 (-) 1/0 | -17.94 (-) 0/1 | INSUFFICIENT | INSUFFICIENT
+KXAAAGASW | ALL | ALL | 9 | 1 (1) | 28.9 | 0.67 | +37.72 (-) | 0.72 | 0.43/0.38 | +36.57 (-) 1/0 | -38.83 (-) 0/1 | INSUFFICIENT | INSUFFICIENT
+KXDIESELD | 0-2h | 0-10 | 7 | 5 (5) | 2.6 | 0.00 | -2.55 (-6.53) | 0.71 | 0.23/0.13 | -3.53 (-7.59) 0/5 | +1.68 (+4.80) 5/0 | INSUFFICIENT | INSUFFICIENT
+KXDIESELD | 0-2h | 50-75 | 2 | 2 (2) | 59.7 | 0.50 | -9.75 (-0.21) | 6.25 | 1.56/1.73 | -17.56 (-0.38) 1/1 | +1.77 (+0.04) 1/1 | INSUFFICIENT | INSUFFICIENT
+KXDIESELD | 0-2h | 90-100 | 5 | 5 (5) | 97.5 | 1.00 | +2.50 (+5.98) | 0.70 | 0.13/0.22 | +1.67 (+4.81) 5/0 | -3.42 (-6.55) 0/5 | INSUFFICIENT | INSUFFICIENT
+KXDIESELD | 0-2h | ALL | 14 | 5 (5) | 44.6 | 0.43 | -0.62 (-0.15) | 1.50 | 0.38/0.39 | -2.34 (-0.55) 2/3 | -1.12 (-0.26) 1/4 | INSUFFICIENT | INSUFFICIENT
+KXDIESELD | 2-6h | 0-10 | 7 | 5 (5) | 2.7 | 0.00 | -2.90 (-4.67) | 0.71 | 0.24/0.14 | -3.85 (-5.32) 0/5 | +2.05 (+3.77) 5/0 | INSUFFICIENT | INSUFFICIENT
+KXDIESELD | 2-6h | 25-50 | 1 | 1 (1) | 49.5 | 0.00 | -49.50 (-) | 1.50 | 1.75/1.75 | -52.75 (-) 0/1 | +46.25 (-) 1/0 | INSUFFICIENT | INSUFFICIENT
+KXDIESELD | 2-6h | 75-90 | 1 | 1 (1) | 76.5 | 1.00 | +23.50 (-) | 4.50 | 1.08/1.42 | +17.92 (-) 1/0 | -29.42 (-) 0/1 | INSUFFICIENT | INSUFFICIENT
+KXDIESELD | 2-6h | 90-100 | 6 | 5 (5) | 95.6 | 1.00 | +4.30 (+3.82) | 1.08 | 0.22/0.36 | +2.89 (+2.65) 5/0 | -5.86 (-4.06) 0/5 | INSUFFICIENT | INSUFFICIENT
+KXDIESELD | 2-6h | ALL | 15 | 5 (5) | 47.9 | 0.47 | -0.13 (-0.04) | 1.17 | 0.39/0.42 | -1.65 (-0.48) 3/2 | -1.42 (-0.41) 1/4 | INSUFFICIENT | INSUFFICIENT
+KXDIESELD | 6-24h | 0-10 | 10 | 4 (4) | 2.8 | 0.10 | +9.97 (+0.79) | 0.65 | 0.23/0.14 | +9.09 (+0.72) 1/3 | -10.75 (-0.85) 3/1 | INSUFFICIENT | INSUFFICIENT
+KXDIESELD | 6-24h | 10-25 | 4 | 4 (4) | 16.9 | 0.25 | +8.12 (+0.34) | 3.12 | 1.08/0.82 | +3.92 (+0.18) 1/3 | -12.07 (-0.48) 3/1 | INSUFFICIENT | INSUFFICIENT
+KXDIESELD | 6-24h | 25-50 | 1 | 1 (1) | 28.0 | 1.00 | +72.00 (-) | 2.00 | 1.47/1.35 | +68.53 (-) 1/0 | -75.35 (-) 0/1 | INSUFFICIENT | INSUFFICIENT
+KXDIESELD | 6-24h | 50-75 | 1 | 1 (1) | 62.0 | 1.00 | +38.00 (-) | 2.00 | 1.62/1.68 | +34.38 (-) 1/0 | -41.68 (-) 0/1 | INSUFFICIENT | INSUFFICIENT
+KXDIESELD | 6-24h | 75-90 | 1 | 1 (1) | 88.0 | 1.00 | +12.00 (-) | 2.00 | 0.63/0.85 | +9.37 (-) 1/0 | -14.85 (-) 0/1 | INSUFFICIENT | INSUFFICIENT
+KXDIESELD | 6-24h | 90-100 | 9 | 4 (4) | 96.3 | 1.00 | +3.34 (+5.16) | 0.56 | 0.21/0.28 | +2.62 (+4.39) 4/0 | -4.14 (-5.91) 0/4 | INSUFFICIENT | INSUFFICIENT
+KXDIESELD | 6-24h | ALL | 26 | 4 (4) | 43.8 | 0.54 | +9.31 (+1.38) | 1.15 | 0.47/0.43 | +7.68 (+1.16) 3/1 | -10.89 (-1.58) 1/3 | INSUFFICIENT | INSUFFICIENT
+KXDIESELD | ALL | ALL | 55 | 5 (5) | 45.2 | 0.49 | +3.86 (+0.91) | 1.25 | 0.43/0.42 | +2.31 (+0.56) 3/2 | -5.41 (-1.23) 2/3 | INSUFFICIENT | INSUFFICIENT
+KXDIESELW | 0-2h | 75-90 | 1 | 1 (1) | 85.0 | 1.00 | +15.00 (-) | 3.00 | 0.74/1.04 | +11.26 (-) 1/0 | -19.04 (-) 0/1 | INSUFFICIENT | INSUFFICIENT
+KXDIESELW | 0-2h | ALL | 1 | 1 (1) | 85.0 | 1.00 | +15.00 (-) | 3.00 | 0.74/1.04 | +11.26 (-) 1/0 | -19.04 (-) 0/1 | INSUFFICIENT | INSUFFICIENT
+KXDIESELW | 2-6h | 90-100 | 1 | 1 (1) | 97.5 | 1.00 | +2.50 (-) | 1.50 | 0.07/0.27 | +0.93 (-) 1/0 | -4.27 (-) 0/1 | INSUFFICIENT | INSUFFICIENT
+KXDIESELW | 2-6h | ALL | 1 | 1 (1) | 97.5 | 1.00 | +2.50 (-) | 1.50 | 0.07/0.27 | +0.93 (-) 1/0 | -4.27 (-) 0/1 | INSUFFICIENT | INSUFFICIENT
+KXDIESELW | 6-24h | 0-10 | 1 | 1 (1) | 2.5 | 0.00 | -2.50 (-) | 0.50 | 0.21/0.14 | -3.21 (-) 0/1 | +1.86 (-) 1/0 | INSUFFICIENT | INSUFFICIENT
+KXDIESELW | 6-24h | 90-100 | 1 | 1 (1) | 92.5 | 1.00 | +7.50 (-) | 2.50 | 0.34/0.63 | +4.66 (-) 1/0 | -10.63 (-) 0/1 | INSUFFICIENT | INSUFFICIENT
+KXDIESELW | 6-24h | ALL | 2 | 1 (1) | 47.5 | 0.50 | +2.50 (-) | 1.50 | 0.28/0.39 | +0.73 (-) 1/0 | -4.38 (-) 0/1 | INSUFFICIENT | INSUFFICIENT
+KXDIESELW | 24-72h | 0-10 | 1 | 1 (1) | 1.5 | 0.00 | -1.50 (-) | 0.50 | 0.14/0.07 | -2.14 (-) 0/1 | +0.93 (-) 1/0 | INSUFFICIENT | INSUFFICIENT
+KXDIESELW | 24-72h | 50-75 | 1 | 1 (1) | 73.5 | 1.00 | +26.50 (-) | 1.50 | 1.32/1.42 | +23.68 (-) 1/0 | -29.42 (-) 0/1 | INSUFFICIENT | INSUFFICIENT
+KXDIESELW | 24-72h | ALL | 2 | 1 (1) | 37.5 | 0.50 | +12.50 (-) | 1.00 | 0.73/0.74 | +10.77 (-) 1/0 | -14.25 (-) 0/1 | INSUFFICIENT | INSUFFICIENT
+KXDIESELW | ALL | ALL | 6 | 1 (1) | 58.8 | 0.67 | +7.92 (-) | 1.58 | 0.47/0.59 | +5.86 (-) 1/0 | -10.10 (-) 0/1 | INSUFFICIENT | INSUFFICIENT
+ALL4 | 0-2h | 0-10 | 14 | 10 (9) | 3.0 | 0.14 | +17.05 (+1.29) | 0.71 | 0.25/0.16 | +16.05 (+1.22) 2/8 | -17.95 (-1.36) 8/2 | NOT SIGNIFICANT | NEGATIVE NET
+ALL4 | 0-2h | 10-25 | 1 | 1 (1) | 14.5 | 0.00 | -14.50 (-) | 0.50 | 0.90/0.85 | -15.90 (-) 0/1 | +13.15 (-) 1/0 | INSUFFICIENT | INSUFFICIENT
+ALL4 | 0-2h | 50-75 | 2 | 2 (2) | 59.7 | 0.50 | -9.75 (-0.21) | 6.25 | 1.56/1.73 | -17.56 (-0.38) 1/1 | +1.77 (+0.04) 1/1 | INSUFFICIENT | INSUFFICIENT
+ALL4 | 0-2h | 75-90 | 1 | 1 (1) | 85.0 | 1.00 | +15.00 (-) | 3.00 | 0.74/1.04 | +11.26 (-) 1/0 | -19.04 (-) 0/1 | INSUFFICIENT | INSUFFICIENT
+ALL4 | 0-2h | 90-100 | 9 | 8 (8) | 96.7 | 1.00 | +3.00 (+5.70) | 0.61 | 0.18/0.26 | +2.21 (+4.44) 8/0 | -3.87 (-6.84) 0/8 | INSUFFICIENT | INSUFFICIENT
+ALL4 | 0-2h | ALL | 27 | 11 (9) | 41.9 | 0.48 | +18.09 (+1.53) | 1.17 | 0.37/0.37 | +16.50 (+1.39) 6/5 | -19.70 (-1.67) 3/8 | NOT SIGNIFICANT | NEGATIVE NET
+ALL4 | 2-6h | 0-10 | 14 | 11 (10) | 2.4 | 0.14 | +15.77 (+1.28) | 0.61 | 0.21/0.12 | +14.98 (+1.21) 2/9 | -16.49 (-1.34) 9/2 | NOT SIGNIFICANT | NEGATIVE NET
+ALL4 | 2-6h | 10-25 | 2 | 2 (2) | 14.0 | 0.00 | -14.00 (-5.60) | 2.50 | 0.96/0.72 | -17.46 (-4.77) 0/2 | +10.78 (+7.62) 2/0 | INSUFFICIENT | INSUFFICIENT
+ALL4 | 2-6h | 25-50 | 1 | 1 (1) | 49.5 | 0.00 | -49.50 (-) | 1.50 | 1.75/1.75 | -52.75 (-) 0/1 | +46.25 (-) 1/0 | INSUFFICIENT | INSUFFICIENT
+ALL4 | 2-6h | 50-75 | 1 | 1 (1) | 60.5 | 1.00 | +39.50 (-) | 0.50 | 1.67/1.68 | +37.33 (-) 1/0 | -41.68 (-) 0/1 | INSUFFICIENT | INSUFFICIENT
+ALL4 | 2-6h | 75-90 | 1 | 1 (1) | 76.5 | 1.00 | +23.50 (-) | 4.50 | 1.08/1.42 | +17.92 (-) 1/0 | -29.42 (-) 0/1 | INSUFFICIENT | INSUFFICIENT
+ALL4 | 2-6h | 90-100 | 13 | 11 (10) | 96.8 | 1.00 | +3.09 (+5.13) | 0.85 | 0.16/0.27 | +2.03 (+3.79) 11/0 | -4.27 (-5.42) 0/11 | UNPROVEN (no event lost) | NEGATIVE NET
+ALL4 | 2-6h | ALL | 32 | 12 (10) | 47.1 | 0.53 | +12.39 (+1.38) | 0.97 | 0.35/0.36 | +11.13 (+1.22) 7/5 | -13.67 (-1.53) 3/9 | NOT SIGNIFICANT | NEGATIVE NET
+ALL4 | 6-24h | 0-10 | 23 | 10 (8) | 2.4 | 0.04 | +2.82 (+0.56) | 0.59 | 0.20/0.12 | +2.05 (+0.41) 1/9 | -3.50 (-0.70) 9/1 | NOT SIGNIFICANT | NEGATIVE NET
+ALL4 | 6-24h | 10-25 | 9 | 9 (8) | 15.7 | 0.44 | +28.72 (+1.68) | 1.94 | 0.99/0.82 | +25.78 (+1.52) 4/5 | -31.49 (-1.82) 5/4 | INSUFFICIENT | INSUFFICIENT
+ALL4 | 6-24h | 25-50 | 4 | 4 (4) | 32.4 | 0.50 | +17.62 (+0.57) | 1.62 | 1.56/1.47 | +14.44 (+0.48) 2/2 | -20.72 (-0.66) 2/2 | INSUFFICIENT | INSUFFICIENT
+ALL4 | 6-24h | 50-75 | 1 | 1 (1) | 62.0 | 1.00 | +38.00 (-) | 2.00 | 1.62/1.68 | +34.38 (-) 1/0 | -41.68 (-) 0/1 | INSUFFICIENT | INSUFFICIENT
+ALL4 | 6-24h | 75-90 | 3 | 3 (3) | 80.8 | 0.67 | -14.17 (-0.43) | 1.17 | 1.01/1.13 | -16.34 (-0.50) 2/1 | +11.87 (+0.36) 1/2 | INSUFFICIENT | INSUFFICIENT
+ALL4 | 6-24h | 90-100 | 19 | 10 (8) | 96.8 | 1.00 | +3.36 (+5.73) | 0.63 | 0.18/0.26 | +2.47 (+5.93) 10/0 | -4.35 (-5.43) 0/10 | UNPROVEN (no event lost, nominally significant) | NEGATIVE NET
+ALL4 | 6-24h | ALL | 59 | 10 (8) | 41.8 | 0.49 | +9.17 (+1.83) | 0.93 | 0.47/0.44 | +7.77 (+1.55) 7/3 | -10.56 (-2.10) 3/7 | NOT SIGNIFICANT | NEGATIVE NET
+ALL4 | 24-72h | 0-10 | 3 | 2 (2) | 1.5 | 0.00 | -1.50 (-) | 0.50 | 0.14/0.07 | -2.14 (-) 0/2 | +0.93 (-) 2/0 | INSUFFICIENT | INSUFFICIENT
+ALL4 | 24-72h | 25-50 | 1 | 1 (1) | 31.5 | 1.00 | +68.50 (-) | 1.50 | 1.55/1.47 | +65.45 (-) 1/0 | -71.47 (-) 0/1 | INSUFFICIENT | INSUFFICIENT
+ALL4 | 24-72h | 50-75 | 1 | 1 (1) | 73.5 | 1.00 | +26.50 (-) | 1.50 | 1.32/1.42 | +23.68 (-) 1/0 | -29.42 (-) 0/1 | INSUFFICIENT | INSUFFICIENT
+ALL4 | 24-72h | 90-100 | 1 | 1 (1) | 98.5 | 1.00 | +1.50 (-) | 0.50 | 0.07/0.14 | +0.93 (-) 1/0 | -2.14 (-) 0/1 | INSUFFICIENT | INSUFFICIENT
+ALL4 | 24-72h | ALL | 6 | 2 (2) | 34.7 | 0.50 | +14.62 (+6.88) | 0.83 | 0.56/0.54 | +13.15 (+5.53) 2/0 | -16.09 (-8.72) 0/2 | INSUFFICIENT | INSUFFICIENT
+ALL4 | ALL | ALL | 124 | 12 (10) | 42.9 | 0.50 | +9.01 (+1.76) | 0.99 | 0.42/0.41 | +7.67 (+1.50) 7/5 | -10.33 (-2.02) 4/8 | NOT SIGNIFICANT | NEGATIVE NET
+
+Part 1 tested cells: 9; YES/NO labels CANDIDATE: 0; UNPROVEN: 2
+
+-- Part 1b: any-sign check, per series and per horizon (price buckets pooled), events with positive taker net / events --
+KXAAAGASD 0-2h: events 4, cal +23.41c, hs 0.55c, YES net +22.60c (ev+ 2/4), NO net -24.18c (ev+ 2/4)
+KXAAAGASD 2-6h: events 5, cal +9.67c, hs 0.77c, YES net +8.60c (ev+ 2/5), NO net -10.72c (ev+ 2/5)
+KXAAAGASD 6-24h: events 4, cal +6.29c, hs 0.73c, YES net +5.09c (ev+ 2/4), NO net -7.46c (ev+ 2/4)
+KXAAAGASW 0-2h: events 1, cal +93.50c, hs 1.50c, YES net +91.48c (ev+ 1/1), NO net -95.34c (ev+ 0/1)
+KXAAAGASW 2-6h: events 1, cal +98.50c, hs 0.50c, YES net +97.86c (ev+ 1/1), NO net -99.07c (ev+ 0/1)
+KXAAAGASW 6-24h: events 1, cal +26.83c, hs 0.50c, YES net +25.89c (ev+ 1/1), NO net -27.76c (ev+ 0/1)
+KXAAAGASW 24-72h: events 1, cal +16.75c, hs 0.75c, YES net +15.53c (ev+ 1/1), NO net -17.94c (ev+ 0/1)
+KXDIESELD 0-2h: events 5, cal -0.62c, hs 1.50c, YES net -2.34c (ev+ 2/5), NO net -1.12c (ev+ 1/5)
+KXDIESELD 2-6h: events 5, cal -0.13c, hs 1.17c, YES net -1.65c (ev+ 3/5), NO net -1.42c (ev+ 1/5)
+KXDIESELD 6-24h: events 4, cal +9.31c, hs 1.15c, YES net +7.68c (ev+ 3/4), NO net -10.89c (ev+ 1/4)
+KXDIESELW 0-2h: events 1, cal +15.00c, hs 3.00c, YES net +11.26c (ev+ 1/1), NO net -19.04c (ev+ 0/1)
+KXDIESELW 2-6h: events 1, cal +2.50c, hs 1.50c, YES net +0.93c (ev+ 1/1), NO net -4.27c (ev+ 0/1)
+KXDIESELW 6-24h: events 1, cal +2.50c, hs 1.50c, YES net +0.73c (ev+ 1/1), NO net -4.38c (ev+ 0/1)
+KXDIESELW 24-72h: events 1, cal +12.50c, hs 1.00c, YES net +10.77c (ev+ 1/1), NO net -14.25c (ev+ 0/1)
+ALL4 0-2h: events 11, cal +18.09c, hs 1.17c, YES net +16.50c (ev+ 6/11), NO net -19.70c (ev+ 3/11)
+ALL4 2-6h: events 12, cal +12.39c, hs 0.97c, YES net +11.13c (ev+ 7/12), NO net -13.67c (ev+ 3/12)
+ALL4 6-24h: events 10, cal +9.17c, hs 0.93c, YES net +7.77c (ev+ 7/10), NO net -10.56c (ev+ 3/10)
+ALL4 24-72h: events 2, cal +14.62c, hs 0.83c, YES net +13.15c (ev+ 2/2), NO net -16.09c (ev+ 0/2)
+
+-- Part 1c (POST-RUN): the deep-in-the-money cells that look best (YES at mid 90-100c), what zero losses can and cannot mean --
+null = every quote is calibrated (YES wins with probability = mid). Rungs of one event are positively dependent, so prod(mid) is a LOWER bound on P(no losing rung | null); sum(1-mid) is the expected number of losing rungs; the 95% upper bound on the per-print loss rate after k loss-free prints is 1-0.05^(1/k).
+ALL4 0-2h 90-100: 9 rungs, 8 events, 8 prints, losing rungs 0; expected losing rungs under the null 0.30; P(no loss | null) >= 0.74; 95% upper bound on per-print loss rate 31%; mean YES net +2.21c vs mean (100 - mid) 3.28c; selected sample: one-sided rungs (no ask) are not in the table
+ALL4 2-6h 90-100: 13 rungs, 11 events, 10 prints, losing rungs 0; expected losing rungs under the null 0.41; P(no loss | null) >= 0.66; 95% upper bound on per-print loss rate 26%; mean YES net +2.03c vs mean (100 - mid) 3.15c; selected sample: one-sided rungs (no ask) are not in the table
+ALL4 6-24h 90-100: 19 rungs, 10 events, 8 prints, losing rungs 0; expected losing rungs under the null 0.61; P(no loss | null) >= 0.54; 95% upper bound on per-print loss rate 31%; mean YES net +2.47c vs mean (100 - mid) 3.21c; selected sample: one-sided rungs (no ask) are not in the table
+ALL4 24-72h 90-100: 1 rungs, 1 events, 1 prints, losing rungs 0; expected losing rungs under the null 0.02; P(no loss | null) >= 0.98; 95% upper bound on per-print loss rate 95%; mean YES net +0.93c vs mean (100 - mid) 1.50c; selected sample: one-sided rungs (no ask) are not in the table
+
+== 2. ONE-DAY-AHEAD CENTRE-ERROR LOG (ladder centre vs the settlement print; dollars; error = centre - print) ==
+centre = strike where the two-sided mids cross 0.5, linear between adjacent two-sided rungs, widest allowed strike gap $0.03; last frame in the window with a computable centre; no frame at or after the close or after the print was recorded.
+naive 1 = previous day's print (the D event one day earlier; 'avail' = its record time precedes the frame); naive 2 = the latest print the engine had recorded before the frame (strictly available).
+window | event | frame (lead h) | frames in window | centre | gap | print | err c | prev-day print (avail) | naive1 err c | latest known print | naive2 err c
+A 20-30h | K:KXAAAGASD-26DEC20 | no frame in window
+A' 10-16h | K:KXAAAGASD-26DEC20 | no frame in window
+B 2-6h | K:KXAAAGASD-26DEC20 | 12-20 00:37Z (4.36) | 7 (+4 later frames without centre) | 3.34250 | 0.005  | 3.3424 | +0.01 | - (no) | - | - | -
+A 20-30h | K:KXAAAGASD-26DEC21 | no frame in window
+A' 10-16h | K:KXAAAGASD-26DEC21 | 12-20 18:25Z (10.56) | 12 (+1 later frames without centre) | 3.33777 | 0.005  | 3.3403 | -0.25 | 3.3424 (yes) | +0.21 | 3.3424 | +0.21
+B 2-6h | K:KXAAAGASD-26DEC21 | 12-21 00:01Z (4.96) | 8 (+5 later frames without centre) | 3.33750 | 0.005  | 3.3403 | -0.28 | 3.3424 (yes) | +0.21 | 3.3424 | +0.21
+A 20-30h | K:KXAAAGASD-26DEC22 | no frame in window
+A' 10-16h | K:KXAAAGASD-26DEC22 | 12-21 18:42Z (10.28) | 12 (+0 later frames without centre) | 3.34886 | 0.005  | 3.3506 | -0.17 | 3.3403 (yes) | -1.03 | 3.3403 | -1.03
+B 2-6h | K:KXAAAGASD-26DEC22 | 12-22 02:55Z (2.06) | 8 (+0 later frames without centre) | 3.35173 | 0.005  | 3.3506 | +0.11 | 3.3403 (yes) | -1.03 | 3.3403 | -1.03
+A 20-30h | K:KXAAAGASD-26DEC23 | no frame in window
+A' 10-16h | K:KXAAAGASD-26DEC23 | 12-22 18:48Z (10.17) | 12 (+0 later frames without centre) | 3.36241 | 0.005  | 3.3592 | +0.32 | 3.3506 (yes) | -0.86 | 3.3506 | -0.86
+B 2-6h | K:KXAAAGASD-26DEC23 | 12-23 02:58Z (2.00) | 8 (+0 later frames without centre) | 3.35820 | 0.005  | 3.3592 | -0.10 | 3.3506 (yes) | -0.86 | 3.3506 | -0.86
+A 20-30h | K:KXAAAGASD-26DEC24 | no frame in window
+A' 10-16h | K:KXAAAGASD-26DEC24 | 12-23 18:48Z (10.18) | 12 (+0 later frames without centre) | 3.35282 | 0.005  | 3.3541 | -0.13 | 3.3592 (yes) | +0.51 | 3.3592 | +0.51
+B 2-6h | K:KXAAAGASD-26DEC24 | 12-24 02:58Z (2.01) | 8 (+0 later frames without centre) | 3.35279 | 0.005  | 3.3541 | -0.13 | 3.3592 (yes) | +0.51 | 3.3592 | +0.51
+A 20-30h | K:KXAAAGASW-26DEC21 | 12-20 03:09Z (25.83) | 19 (+11 later frames without centre) | 3.33688 | 0.010  | 3.3403 | -0.34 | 3.3424 (no) | +0.21 | - | -
+A' 10-16h | K:KXAAAGASW-26DEC21 | 12-20 15:21Z (13.63) | 12 (+7 later frames without centre) | 3.33599 | 0.010  | 3.3403 | -0.43 | 3.3424 (yes) | +0.21 | 3.3424 | +0.21
+B 2-6h | K:KXAAAGASW-26DEC21 | no computable centre in 8 frames
+A 20-30h | K:KXDIESELD-26DEC20 | no frame in window
+A' 10-16h | K:KXDIESELD-26DEC20 | no frame in window
+B 2-6h | K:KXDIESELD-26DEC20 | 12-20 02:39Z (2.33) | 7 (+0 later frames without centre) | 5.05742 | 0.005  | 5.0557 | +0.17 | - (no) | - | - | -
+A 20-30h | K:KXDIESELD-26DEC21 | no frame in window
+A' 10-16h | K:KXDIESELD-26DEC21 | 12-20 18:56Z (10.05) | 12 (+0 later frames without centre) | 5.02235 | 0.005  | 5.0203 | +0.21 | 5.0557 (yes) | +3.54 | 5.0557 | +3.54
+B 2-6h | K:KXDIESELD-26DEC21 | 12-21 02:51Z (2.13) | 8 (+0 later frames without centre) | 5.02243 | 0.005  | 5.0203 | +0.21 | 5.0557 (yes) | +3.54 | 5.0557 | +3.54
+A 20-30h | K:KXDIESELD-26DEC22 | no frame in window
+A' 10-16h | K:KXDIESELD-26DEC22 | 12-21 18:42Z (10.28) | 12 (+0 later frames without centre) | 5.00767 | 0.005  | 5.0186 | -1.09 | 5.0203 (yes) | +0.17 | 5.0203 | +0.17
+B 2-6h | K:KXDIESELD-26DEC22 | 12-22 02:55Z (2.06) | 8 (+0 later frames without centre) | 5.01695 | 0.005  | 5.0186 | -0.17 | 5.0203 (yes) | +0.17 | 5.0203 | +0.17
+A 20-30h | K:KXDIESELD-26DEC23 | no frame in window
+A' 10-16h | K:KXDIESELD-26DEC23 | 12-22 18:48Z (10.17) | 12 (+0 later frames without centre) | 5.00215 | 0.005  | 5.0046 | -0.25 | 5.0186 (yes) | +1.40 | 5.0186 | +1.40
+B 2-6h | K:KXDIESELD-26DEC23 | 12-23 02:58Z (2.00) | 8 (+0 later frames without centre) | 5.00679 | 0.005  | 5.0046 | +0.22 | 5.0186 (yes) | +1.40 | 5.0186 | +1.40
+A 20-30h | K:KXDIESELD-26DEC24 | no frame in window
+A' 10-16h | K:KXDIESELD-26DEC24 | 12-23 18:48Z (10.18) | 12 (+0 later frames without centre) | 4.98294 | 0.005  | 4.9881 | -0.52 | 5.0046 (yes) | +1.65 | 5.0046 | +1.65
+B 2-6h | K:KXDIESELD-26DEC24 | 12-24 02:58Z (2.01) | 8 (+0 later frames without centre) | 4.98754 | 0.005  | 4.9881 | -0.06 | 5.0046 (yes) | +1.65 | 5.0046 | +1.65
+A 20-30h | K:KXDIESELW-26DEC21 | 12-20 08:46Z (20.21) | 19 (+0 later frames without centre) | 5.02708 | 0.020  | 5.0203 | +0.68 | 5.0557 (no) | +3.54 | - | -
+A' 10-16h | K:KXDIESELW-26DEC21 | 12-20 14:20Z (14.65) | 12 (+9 later frames without centre) | 5.02973 | 0.020  | 5.0203 | +0.94 | 5.0557 (no) | +3.54 | - | -
+B 2-6h | K:KXDIESELW-26DEC21 | no computable centre in 8 frames
+
+-- Part 2 summary (D series; one row per series x window; events are D events with a computable centre; cents) --
+KXAAAGASD A 20-30h: n = 0 events with a ladder centre
+KXAAAGASD A' 10-16h: LADDER n=4 mean -0.06 sd 0.26 se 0.13 t -0.45 (+1/-3) MAE 0.22 RMSE 0.23
+    minimum detectable bias (two-sided 5%, 80% power, this sd, n=4): 0.54 c   [sd of a single error is 0.26 c; the strike grid is 0.5 c]
+    naive 1 prev-day print (events with D-1 print: 4, strictly available at the frame: 4): n=4 mean -0.29 sd 0.77 se 0.38 t -0.76 (+2/-2) MAE 0.65 RMSE 0.73
+        ladder on those same events: n=4 mean -0.06 sd 0.26 se 0.13 t -0.45 (+1/-3) MAE 0.22 RMSE 0.23
+        |ladder err| - |naive1 err| (negative = ladder better): n=4 mean -0.43 sd 0.37 se 0.19 t -2.32 (+1/-3) MAE 0.45 RMSE 0.54
+    naive 2 latest recorded print before the frame: n=4 mean -0.29 sd 0.77 se 0.38 t -0.76 (+2/-2) MAE 0.65 RMSE 0.73
+        ladder on those same events: n=4 mean -0.06 sd 0.26 se 0.13 t -0.45 (+1/-3) MAE 0.22 RMSE 0.23
+        |ladder err| - |naive2 err|: n=4 mean -0.43 sd 0.37 se 0.19 t -2.32 (+1/-3) MAE 0.45 RMSE 0.54
+KXAAAGASD B 2-6h: LADDER n=5 mean -0.08 sd 0.15 se 0.07 t -1.17 (+2/-3) MAE 0.13 RMSE 0.15
+    minimum detectable bias (two-sided 5%, 80% power, this sd, n=5): 0.25 c   [sd of a single error is 0.15 c; the strike grid is 0.5 c]
+    naive 1 prev-day print (events with D-1 print: 4, strictly available at the frame: 4): n=4 mean -0.29 sd 0.77 se 0.38 t -0.76 (+2/-2) MAE 0.65 RMSE 0.73
+        ladder on those same events: n=4 mean -0.10 sd 0.16 se 0.08 t -1.23 (+1/-3) MAE 0.16 RMSE 0.17
+        |ladder err| - |naive1 err| (negative = ladder better): n=4 mean -0.50 sd 0.44 se 0.22 t -2.26 (+1/-3) MAE 0.53 RMSE 0.63
+    naive 2 latest recorded print before the frame: n=4 mean -0.29 sd 0.77 se 0.38 t -0.76 (+2/-2) MAE 0.65 RMSE 0.73
+        ladder on those same events: n=4 mean -0.10 sd 0.16 se 0.08 t -1.23 (+1/-3) MAE 0.16 RMSE 0.17
+        |ladder err| - |naive2 err|: n=4 mean -0.50 sd 0.44 se 0.22 t -2.26 (+1/-3) MAE 0.53 RMSE 0.63
+KXDIESELD A 20-30h: n = 0 events with a ladder centre
+KXDIESELD A' 10-16h: LADDER n=4 mean -0.41 sd 0.54 se 0.27 t -1.52 (+1/-3) MAE 0.51 RMSE 0.63
+    minimum detectable bias (two-sided 5%, 80% power, this sd, n=4): 1.13 c   [sd of a single error is 0.54 c; the strike grid is 0.5 c]
+    naive 1 prev-day print (events with D-1 print: 4, strictly available at the frame: 4): n=4 mean +1.69 sd 1.39 se 0.70 t +2.43 (+4/-0) MAE 1.69 RMSE 2.08
+        ladder on those same events: n=4 mean -0.41 sd 0.54 se 0.27 t -1.52 (+1/-3) MAE 0.51 RMSE 0.63
+        |ladder err| - |naive1 err| (negative = ladder better): n=4 mean -1.18 sd 1.74 se 0.87 t -1.35 (+1/-3) MAE 1.64 RMSE 1.91
+    naive 2 latest recorded print before the frame: n=4 mean +1.69 sd 1.39 se 0.70 t +2.43 (+4/-0) MAE 1.69 RMSE 2.08
+        ladder on those same events: n=4 mean -0.41 sd 0.54 se 0.27 t -1.52 (+1/-3) MAE 0.51 RMSE 0.63
+        |ladder err| - |naive2 err|: n=4 mean -1.18 sd 1.74 se 0.87 t -1.35 (+1/-3) MAE 1.64 RMSE 1.91
+KXDIESELD B 2-6h: LADDER n=5 mean +0.08 sd 0.18 se 0.08 t +0.97 (+3/-2) MAE 0.17 RMSE 0.18
+    minimum detectable bias (two-sided 5%, 80% power, this sd, n=5): 0.29 c   [sd of a single error is 0.18 c; the strike grid is 0.5 c]
+    naive 1 prev-day print (events with D-1 print: 4, strictly available at the frame: 4): n=4 mean +1.69 sd 1.39 se 0.70 t +2.43 (+4/-0) MAE 1.69 RMSE 2.08
+        ladder on those same events: n=4 mean +0.05 sd 0.19 se 0.10 t +0.55 (+2/-2) MAE 0.16 RMSE 0.18
+        |ladder err| - |naive1 err| (negative = ladder better): n=4 mean -1.53 sd 1.38 se 0.69 t -2.22 (+0/-4) MAE 1.53 RMSE 1.94
+    naive 2 latest recorded print before the frame: n=4 mean +1.69 sd 1.39 se 0.70 t +2.43 (+4/-0) MAE 1.69 RMSE 2.08
+        ladder on those same events: n=4 mean +0.05 sd 0.19 se 0.10 t +0.55 (+2/-2) MAE 0.16 RMSE 0.18
+        |ladder err| - |naive2 err|: n=4 mean -1.53 sd 1.38 se 0.69 t -2.22 (+0/-4) MAE 1.53 RMSE 1.94
+
+pooled gas D + diesel D A' 10-16h (descriptive, not tested; different commodities): n=8 mean -0.24 sd 0.44 (+2/-6) MAE 0.37
+pooled gas D + diesel D B 2-6h (descriptive, not tested; different commodities): n=10 mean -0.00 sd 0.17 (+5/-5) MAE 0.15
+-- weekly (W) events with the same close as a D event are the SAME print; shown in the log above, not tested (n = 1 per series) --
+D events are first listed 15.7-15.9 h before the close (first frame of each D event above), so the 20-30 h window is empty for every D event; the only 20-30 h observations are the two weekly (W) events of 12-21 (one print each).
+
+== 3. LEAVE-ONE-OUT RUNG TEST ==
+for every event frame with >= 5 two-sided rungs: drop one two-sided rung, fit survival curve to the other two-sided rungs' mids (0.03..0.97, >= 3 of them, with at least one mid below and one at or above 0.5), score the dropped rung.
+flag YES: fit - mid > half-spread + fee(ask); flag NO: mid - fit > half-spread + fee(NO ask)  (identical to net edge > 0 at the recorded ask/bid on a 100 lot).  core = dropped mid 0.05..0.95 and strike inside the fitted rungs' span.
+scored (event, frame) pairs per event: KXAAAGASD-26DEC22 18, KXAAAGASD-26DEC23 13, KXAAAGASD-26DEC24 8, KXDIESELD-26DEC22 6, KXDIESELD-26DEC23 11, KXDIESELD-26DEC24 15
+normal CORE: rung-frames 133 over 24 rungs / 6 events; mean residual (mid - fit) -0.86c; |resid| median 7.78c, p90 19.86c, max 27.56c; median wall (hs + fee) 2.85c
+    flagged rung-frames 103 (YES 51, NO 52) = 77.4%; distinct rungs flagged 24 of 24; events with a flag 6; with touch depth >= 10 contracts: 86 rung-frames
+    flagged beyond wall + 1c: 100
+    flagged beyond wall + 2c: 90
+    flagged by lead: 0-2h 0, 2-6h 0, 6-12h 23, 12-24h 80, 24-99h 0
+    touch depth of flagged side (contracts): median 1021.0, min 0.5, max 4093.1
+normal TAIL / extrapolated: rung-frames 206 over 38 rungs / 6 events; mean residual (mid - fit) +0.69c; |resid| median 1.57c, p90 4.97c, max 12.11c; median wall (hs + fee) 0.74c
+    flagged rung-frames 182 (YES 67, NO 115) = 88.3%; distinct rungs flagged 36 of 38; events with a flag 6; with touch depth >= 10 contracts: 179 rung-frames
+    flagged beyond wall + 1c: 90
+    flagged beyond wall + 2c: 52
+    flagged by lead: 0-2h 0, 2-6h 2, 6-12h 57, 12-24h 123, 24-99h 0
+    touch depth of flagged side (contracts): median 2084.0, min 0.5, max 9586.0
+logistic CORE: rung-frames 133 over 24 rungs / 6 events; mean residual (mid - fit) -0.94c; |resid| median 6.74c, p90 19.64c, max 27.06c; median wall (hs + fee) 2.85c
+    flagged rung-frames 99 (YES 52, NO 47) = 74.4%; distinct rungs flagged 22 of 24; events with a flag 6; with touch depth >= 10 contracts: 82 rung-frames
+    flagged beyond wall + 1c: 92
+    flagged beyond wall + 2c: 82
+    flagged by lead: 0-2h 0, 2-6h 0, 6-12h 23, 12-24h 76, 24-99h 0
+    touch depth of flagged side (contracts): median 1021.0, min 0.5, max 4093.1
+logistic TAIL / extrapolated: rung-frames 206 over 38 rungs / 6 events; mean residual (mid - fit) +0.69c; |resid| median 1.44c, p90 4.74c, max 10.99c; median wall (hs + fee) 0.74c
+    flagged rung-frames 169 (YES 58, NO 111) = 82.0%; distinct rungs flagged 35 of 38; events with a flag 6; with touch depth >= 10 contracts: 166 rung-frames
+    flagged beyond wall + 1c: 72
+    flagged beyond wall + 2c: 45
+    flagged by lead: 0-2h 0, 2-6h 2, 6-12h 55, 12-24h 112, 24-99h 0
+    touch depth of flagged side (contracts): median 2084.0, min 0.5, max 8877.9
+
+-- how much information each LOO fit has: informative rungs (two-sided, mid 0.03..0.97) left after dropping one --
+scored rung-frames 339: n_fit min 3, median 4, max 6; share with n_fit <= 4: 0.78; two parameters are fitted, so degrees of freedom = n_fit - 2
+normal CORE with n_fit >= 5 (descriptive sensitivity): rung-frames 34, flagged 27 (79.4%), median |resid| 6.57c
+logistic CORE with n_fit >= 5 (descriptive sensitivity): rung-frames 34, flagged 27 (79.4%), median |resid| 6.08c
+-- placebo (POST-RUN; method noise floor): same frames, same strikes and spreads, mids REPLACED by the full-ladder fit of the same distribution rounded to 1c quote ticks; the flag rate here is the false-flag rate of the method itself --
+normal placebo CORE: rung-frames 52, flagged 0 (0.0%), median |resid| 0.33c, p90 0.71c
+logistic placebo CORE: rung-frames 63, flagged 0 (0.0%), median |resid| 0.36c, p90 0.83c
+-- evidence rule: first flag per rung (core only), taker, held to settlement, net of fee; per-event mean then mean across events --
+normal: trades 24, events 6, mean per event +0.87c, se 8.03, t +0.11; events positive 3, negative 3; trade-level: wins 12 of 24, total +8.0c over the trades
+    K:KXAAAGASD-26DEC22: 6 trades, mean -6.37c
+    K:KXAAAGASD-26DEC23: 4 trades, mean +25.98c
+    K:KXAAAGASD-26DEC24: 4 trades, mean -26.84c
+    K:KXDIESELD-26DEC22: 3 trades, mean +13.26c
+    K:KXDIESELD-26DEC23: 4 trades, mean +12.39c
+    K:KXDIESELD-26DEC24: 3 trades, mean -13.22c
+logistic: trades 22, events 6, mean per event +8.94c, se 9.12, t +0.98; events positive 4, negative 2; trade-level: wins 13 of 22, total +234.3c over the trades
+    K:KXAAAGASD-26DEC22: 6 trades, mean +21.84c
+    K:KXAAAGASD-26DEC23: 4 trades, mean +25.98c
+    K:KXAAAGASD-26DEC24: 3 trades, mean -23.80c
+    K:KXDIESELD-26DEC22: 2 trades, mean +30.44c
+    K:KXDIESELD-26DEC23: 4 trades, mean +12.39c
+    K:KXDIESELD-26DEC24: 3 trades, mean -13.22c
+-- secondary (POST-RUN, descriptive, NOT in the test ledger): same rule but the flag also needs touch depth >= 10 contracts; and how many first flags sit in the first frame of the event --
+normal depth-filtered: trades 24, events 6, mean per event -4.91c, t -0.77, events positive 2, negative 4
+normal: first flags 24, of which with lead >= 15 h (the first hour after listing) 16, touch depth < 10 contracts 3
+logistic depth-filtered: trades 22, events 6, mean per event +0.41c, t +0.05, events positive 3, negative 3
+logistic: first flags 22, of which with lead >= 15 h (the first hour after listing) 12, touch depth < 10 contracts 4
+
+-- maker context (POST-RUN, DESCRIPTIVE ONLY; frames carry no trade tape, so fills and adverse selection cannot be measured; includes the unsettled 12-25 events, quotes only): core two-sided rungs, consecutive frames <= 45 min apart --
+KXAAAGASD: rung-pairs 281 over 5 events; spread median 2.0c, mean half-spread 1.83c; next-frame mid change: mean |d| 5.29c, rms 8.40c (4.6x the mean half-spread)
+KXAAAGASW: rung-pairs 879 over 2 events; spread median 1.0c, mean half-spread 0.81c; next-frame mid change: mean |d| 1.62c, rms 2.95c (3.6x the mean half-spread)
+KXDIESELD: rung-pairs 273 over 6 events; spread median 3.0c, mean half-spread 3.45c; next-frame mid change: mean |d| 6.38c, rms 10.97c (3.2x the mean half-spread)
+KXDIESELW: rung-pairs 907 over 2 events; spread median 2.0c, mean half-spread 1.30c; next-frame mid change: mean |d| 1.61c, rms 3.82c (2.9x the mean half-spread)
+
+-- first-flag trades (core), listing: dist | event | rung | side | frame (lead h) | mid | fit | edge over wall c | depth | outcome | net c --
+logistic | K:KXAAAGASD-26DEC22 | 3.3250 | YES | 12-21 13:35Z (15.4) | 0.870 | 0.972 | +8.49 | 1033 | 1 | +11.26
+logistic | K:KXAAAGASD-26DEC22 | 3.3300 | NO | 12-21 13:35Z (15.4) | 0.825 | 0.639 | +16.05 | 3 | 1 | -20.08
+logistic | K:KXAAAGASD-26DEC22 | 3.3350 | YES | 12-21 13:35Z (15.4) | 0.325 | 0.405 | +4.96 | 1034 | 1 | +64.42
+logistic | K:KXDIESELD-26DEC22 | T5.005 | NO | 12-21 15:37Z (13.4) | 0.820 | 0.596 | +19.30 | 4043 | 1 | -21.12
+logistic | K:KXDIESELD-26DEC22 | T5.010 | YES | 12-21 15:37Z (13.4) | 0.150 | 0.306 | +12.65 | 2188 | 1 | +82.01
+logistic | K:KXAAAGASD-26DEC22 | 3.3400 | YES | 12-21 16:08Z (12.8) | 0.225 | 0.307 | +6.44 | 2 | 1 | +75.76
+logistic | K:KXAAAGASD-26DEC22 | 3.3450 | YES | 12-21 16:39Z (12.3) | 0.180 | 0.376 | +16.52 | 2 | 1 | +78.88
+logistic | K:KXAAAGASD-26DEC22 | 3.3500 | NO | 12-21 17:40Z (11.3) | 0.235 | 0.088 | +11.98 | 2045 | 1 | -79.21
+logistic | K:KXAAAGASD-26DEC23 | 3.3550 | YES | 12-22 13:40Z (15.3) | 0.835 | 0.897 | +3.80 | 1026 | 1 | +14.10
+logistic | K:KXAAAGASD-26DEC23 | 3.3600 | NO | 12-22 13:40Z (15.3) | 0.715 | 0.654 | +2.06 | 0 | 0 | +67.50
+logistic | K:KXDIESELD-26DEC23 | T5.000 | YES | 12-22 13:40Z (15.3) | 0.840 | 0.945 | +0.07 | 25 | 1 | +5.60
+logistic | K:KXDIESELD-26DEC23 | T5.005 | NO | 12-22 13:40Z (15.3) | 0.635 | 0.474 | +4.82 | 25 | 0 | +52.26
+logistic | K:KXDIESELD-26DEC23 | T5.010 | YES | 12-22 13:40Z (15.3) | 0.120 | 0.301 | +15.29 | 1000 | 0 | -14.85
+logistic | K:KXDIESELD-26DEC23 | T5.015 | NO | 12-22 13:40Z (15.3) | 0.080 | 0.029 | +3.61 | 1001 | 0 | +6.54
+logistic | K:KXAAAGASD-26DEC23 | 3.3650 | NO | 12-22 14:11Z (14.8) | 0.445 | 0.384 | +1.87 | 16 | 0 | +40.29
+logistic | K:KXAAAGASD-26DEC23 | 3.3700 | YES | 12-22 14:11Z (14.8) | 0.155 | 0.209 | +2.86 | 1011 | 0 | -17.99
+logistic | K:KXDIESELD-26DEC24 | T4.980 | YES | 12-23 13:41Z (15.3) | 0.810 | 0.977 | +13.69 | 1001 | 1 | +16.01
+logistic | K:KXDIESELD-26DEC24 | T4.985 | NO | 12-23 13:41Z (15.3) | 0.755 | 0.487 | +15.69 | 25 | 1 | -35.58
+logistic | K:KXDIESELD-26DEC24 | T4.990 | YES | 12-23 13:41Z (15.3) | 0.170 | 0.334 | +13.36 | 1000 | 0 | -20.08
+logistic | K:KXAAAGASD-26DEC24 | 3.3600 | YES | 12-23 14:12Z (14.8) | 0.370 | 0.604 | +18.72 | 20 | 0 | -41.68
+logistic | K:KXAAAGASD-26DEC24 | 3.3650 | NO | 12-23 14:12Z (14.8) | 0.215 | 0.043 | +11.74 | 100 | 0 | +16.01
+logistic | K:KXAAAGASD-26DEC24 | 3.3550 | YES | 12-23 16:14Z (12.7) | 0.435 | 0.660 | +20.22 | 1086 | 0 | -45.73
+normal | K:KXAAAGASD-26DEC22 | 3.3250 | YES | 12-21 13:35Z (15.4) | 0.870 | 0.984 | +9.67 | 1033 | 1 | +11.26
+normal | K:KXAAAGASD-26DEC22 | 3.3300 | NO | 12-21 13:35Z (15.4) | 0.825 | 0.624 | +17.49 | 3 | 1 | -20.08
+normal | K:KXAAAGASD-26DEC22 | 3.3350 | YES | 12-21 13:35Z (15.4) | 0.325 | 0.414 | +5.82 | 1034 | 1 | +64.42
+normal | K:KXAAAGASD-26DEC22 | 3.3400 | NO | 12-21 13:35Z (15.4) | 0.085 | 0.059 | +0.67 | 82 | 1 | -93.46
+normal | K:KXDIESELD-26DEC22 | T5.000 | NO | 12-21 13:35Z (15.4) | 0.820 | 0.767 | +2.17 | 1000 | 1 | -21.12
+normal | K:KXDIESELD-26DEC22 | T5.005 | NO | 12-21 15:37Z (13.4) | 0.820 | 0.580 | +20.86 | 4043 | 1 | -21.12
+normal | K:KXDIESELD-26DEC22 | T5.010 | YES | 12-21 15:37Z (13.4) | 0.150 | 0.335 | +15.51 | 2188 | 1 | +82.01
+normal | K:KXAAAGASD-26DEC22 | 3.3450 | YES | 12-21 16:39Z (12.3) | 0.180 | 0.392 | +18.04 | 2 | 1 | +78.88
+normal | K:KXAAAGASD-26DEC22 | 3.3500 | NO | 12-21 17:40Z (11.3) | 0.235 | 0.078 | +13.04 | 2045 | 1 | -79.21
+normal | K:KXAAAGASD-26DEC23 | 3.3550 | YES | 12-22 13:40Z (15.3) | 0.835 | 0.901 | +4.17 | 1026 | 1 | +14.10
+normal | K:KXAAAGASD-26DEC23 | 3.3600 | NO | 12-22 13:40Z (15.3) | 0.715 | 0.641 | +3.38 | 0 | 0 | +67.50
+normal | K:KXDIESELD-26DEC23 | T5.000 | YES | 12-22 13:40Z (15.3) | 0.840 | 0.963 | +1.95 | 25 | 1 | +5.60
+normal | K:KXDIESELD-26DEC23 | T5.005 | NO | 12-22 13:40Z (15.3) | 0.635 | 0.475 | +4.75 | 25 | 0 | +52.26
+normal | K:KXDIESELD-26DEC23 | T5.010 | YES | 12-22 13:40Z (15.3) | 0.120 | 0.317 | +16.80 | 1000 | 0 | -14.85
+normal | K:KXDIESELD-26DEC23 | T5.015 | NO | 12-22 13:40Z (15.3) | 0.080 | 0.019 | +4.68 | 1001 | 0 | +6.54
+normal | K:KXAAAGASD-26DEC23 | 3.3650 | NO | 12-22 14:11Z (14.8) | 0.445 | 0.393 | +1.03 | 16 | 0 | +40.29
+normal | K:KXAAAGASD-26DEC23 | 3.3700 | YES | 12-22 14:11Z (14.8) | 0.155 | 0.216 | +3.59 | 1011 | 0 | -17.99
+normal | K:KXAAAGASD-26DEC24 | 3.3650 | YES | 12-23 13:41Z (15.3) | 0.255 | 0.289 | +0.55 | 1010 | 0 | -28.38
+normal | K:KXAAAGASD-26DEC24 | 3.3700 | NO | 12-23 13:41Z (15.3) | 0.095 | 0.076 | +0.81 | 1169 | 0 | +8.42
+normal | K:KXDIESELD-26DEC24 | T4.980 | YES | 12-23 13:41Z (15.3) | 0.810 | 0.989 | +14.95 | 1001 | 1 | +16.01
+normal | K:KXDIESELD-26DEC24 | T4.985 | NO | 12-23 13:41Z (15.3) | 0.755 | 0.488 | +15.58 | 25 | 1 | -35.58
+normal | K:KXDIESELD-26DEC24 | T4.990 | YES | 12-23 13:41Z (15.3) | 0.170 | 0.346 | +14.49 | 1000 | 0 | -20.08
+normal | K:KXAAAGASD-26DEC24 | 3.3600 | YES | 12-23 14:12Z (14.8) | 0.370 | 0.594 | +17.74 | 20 | 0 | -41.68
+normal | K:KXAAAGASD-26DEC24 | 3.3550 | YES | 12-23 16:14Z (12.7) | 0.435 | 0.632 | +17.50 | 1086 | 0 | -45.73
+
+== 4. TEST LEDGER (every t-test run; Bonferroni over all of them) ==
+m = 28 tests run. Part 1 tested cells have >= 10 events (both sides counted). Student-t two-sided p, df = events - 1; adjusted p = min(1, m * p).
+P1 ALL4 0-2h 0-10 yes_net | n 10 | t +1.22 | p 0.2521 | p_adj 1.0000
+P1 ALL4 0-2h 0-10 no_net | n 10 | t -1.36 | p 0.2074 | p_adj 1.0000
+P1 ALL4 0-2h ALL yes_net | n 11 | t +1.39 | p 0.1947 | p_adj 1.0000
+P1 ALL4 0-2h ALL no_net | n 11 | t -1.67 | p 0.1268 | p_adj 1.0000
+P1 ALL4 2-6h 0-10 yes_net | n 11 | t +1.21 | p 0.2536 | p_adj 1.0000
+P1 ALL4 2-6h 0-10 no_net | n 11 | t -1.34 | p 0.2102 | p_adj 1.0000
+P1 ALL4 2-6h 90-100 yes_net | n 11 | t +3.79 | p 0.0035 | p_adj 0.0986
+P1 ALL4 2-6h 90-100 no_net | n 11 | t -5.42 | p 0.0003 | p_adj 0.0082
+P1 ALL4 2-6h ALL yes_net | n 12 | t +1.22 | p 0.2465 | p_adj 1.0000
+P1 ALL4 2-6h ALL no_net | n 12 | t -1.53 | p 0.1537 | p_adj 1.0000
+P1 ALL4 6-24h 0-10 yes_net | n 10 | t +0.41 | p 0.6894 | p_adj 1.0000
+P1 ALL4 6-24h 0-10 no_net | n 10 | t -0.70 | p 0.5027 | p_adj 1.0000
+P1 ALL4 6-24h 90-100 yes_net | n 10 | t +5.93 | p 0.0002 | p_adj 0.0062
+P1 ALL4 6-24h 90-100 no_net | n 10 | t -5.43 | p 0.0004 | p_adj 0.0117
+P1 ALL4 6-24h ALL yes_net | n 10 | t +1.55 | p 0.1544 | p_adj 1.0000
+P1 ALL4 6-24h ALL no_net | n 10 | t -2.10 | p 0.0649 | p_adj 1.0000
+P1 ALL4 ALL ALL yes_net | n 12 | t +1.50 | p 0.1623 | p_adj 1.0000
+P1 ALL4 ALL ALL no_net | n 12 | t -2.02 | p 0.0680 | p_adj 1.0000
+P2 KXAAAGASD A' 10-16h ladder bias (centre-print = 0) | n 4 | t -0.45 | p 0.6803 | p_adj 1.0000
+P2 KXAAAGASD A' 10-16h |ladder err| - |prev-day-print err| = 0 | n 4 | t -2.32 | p 0.1031 | p_adj 1.0000
+P2 KXAAAGASD B 2-6h ladder bias (centre-print = 0) | n 5 | t -1.17 | p 0.3076 | p_adj 1.0000
+P2 KXAAAGASD B 2-6h |ladder err| - |prev-day-print err| = 0 | n 4 | t -2.26 | p 0.1093 | p_adj 1.0000
+P2 KXDIESELD A' 10-16h ladder bias (centre-print = 0) | n 4 | t -1.52 | p 0.2261 | p_adj 1.0000
+P2 KXDIESELD A' 10-16h |ladder err| - |prev-day-print err| = 0 | n 4 | t -1.35 | p 0.2693 | p_adj 1.0000
+P2 KXDIESELD B 2-6h ladder bias (centre-print = 0) | n 5 | t +0.97 | p 0.3855 | p_adj 1.0000
+P2 KXDIESELD B 2-6h |ladder err| - |prev-day-print err| = 0 | n 4 | t -2.22 | p 0.1131 | p_adj 1.0000
+P3 LOO first-flag core trades, normal fit, per-event mean net | n 6 | t +0.11 | p 0.9183 | p_adj 1.0000
+P3 LOO first-flag core trades, logistic fit, per-event mean net | n 6 | t +0.98 | p 0.3719 | p_adj 1.0000
+tests with p_adj < 0.05: 3; smallest raw p: 0.00022012464474570836
+
+== 5. SELF-TESTS ==
+self-test centre on a synthetic N(3.3500, 0.0100) ladder: 3.35000 (gap 0.004999999999999893, ok); error +0.00 bp-of-dollar x1e-4
+self-test fit normal: mu 3.35000 scale 0.01010 sse 0.000005 (truth mu 3.35000, sigma 0.01000; logistic scale ~ sigma*0.5513)
+self-test fit logistic: mu 3.35000 scale 0.00602 sse 0.000167 (truth mu 3.35000, sigma 0.01000; logistic scale ~ sigma*0.5513)
