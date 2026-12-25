@@ -133,3 +133,62 @@ def test_slow_tick_row_carries_the_recorder_slot_measurements(tmp_path):
     run_tick(root, tmp_path / "data", now=K.NOW, snapshot=snap, build_site=False, record=False)
     rows = [json.loads(ln) for ln in (tmp_path / "data" / "ticks.jsonl").read_text().splitlines()]
     assert rows[-1]["rs"] == [12, 11, 1, 2, 77777] and rows[-1]["slow"]
+
+
+# ---- history-frame keep rule (ops/requests/P5-recorder-path-markets.md) ----------------------------------------------
+def _fk(series="KXCOPPERHIGHM", days=10, **over):
+    c = {"recorder": {"frame_keep_series": [series, "KXWTIMAX"], "frame_keep_days": days}}
+    m = {"id": f"K:{series}-26DEC31-T5", "series": series, "status": "active", "yb": 0.18, "ya": 0.28,
+         "close": NOW + 5 * 86400, "vol24": 0}
+    m.update(over)
+    return c, m
+
+
+def test_frame_keep_rule_keeps_quoted_thin_rungs_near_close():
+    c, m = _fk()
+    assert R.frame_keeps(c, m, NOW)
+    assert R.frame_keeps(c, dict(m, yb=None), NOW)                       # one quote side is enough
+    assert R.frame_keeps(c, dict(m, close=NOW + 10 * 86400), NOW)        # boundary inclusive
+
+
+def test_frame_keep_rule_rejects_the_rest():
+    c, m = _fk()
+    assert not R.frame_keeps(c, dict(m, yb=None, ya=None), NOW)          # no quote at all
+    assert not R.frame_keeps(c, dict(m, close=NOW + 11 * 86400), NOW)    # too far from the close
+    assert not R.frame_keeps(c, dict(m, close=NOW - 60), NOW)            # already closed
+    assert not R.frame_keeps(c, dict(m, close=None), NOW)
+    assert not R.frame_keeps(c, dict(m, status="closed"), NOW)
+    assert not R.frame_keeps(c, dict(m, series="KXOTHER"), NOW)          # not a listed series
+    assert not R.frame_keeps({"recorder": {}}, m, NOW)                   # no config: old behaviour
+    assert not R.frame_keeps(_fk(days=0)[0], m, NOW)
+
+
+def test_frame_keep_config_is_wired():
+    cfg_ = json.loads((pathlib.Path(__file__).resolve().parent.parent / "config" / "fund.json").read_text())
+    rc = cfg_["recorder"]
+    assert len(rc["frame_keep_series"]) == len(set(rc["frame_keep_series"])) == 30 and rc["frame_keep_days"] == 10
+    series = {s for v in cfg_["universe"]["series_by_pod"].values() for s in v}
+    assert set(rc["frame_keep_series"]) <= series                        # every one is fetched by the engine at all
+
+
+def test_history_frame_keeps_the_dark_path_rung_through_a_real_tick(tmp_path, monkeypatch):
+    """End to end: a vol24 == 0 quoted P5 rung and a one-sided one reach data/snaps; an unlisted dark rung and a
+    listed rung with no quote at all do not."""
+    import kc_helpers as K
+    from engine import fetch
+    from engine.runner import run_tick
+    from engine.store import Store
+    dark = K.mkt("KXCOPPERHIGHM-26DEC31-T5P7", yb=0.18, ya=0.28)
+    one_side = dict(K.mkt("KXCOPPERLOWM-26DEC31-T5P8", yb=0.03, ya=0.13), yb=None, nb=None)
+    noquote = dict(K.mkt("KXWTIMAX-26DEC31-T99", yb=0.01, ya=0.02), yb=None, ya=None, nb=None, na=None)
+    unlisted = K.mkt("KXZZZ-26DEC31-T1", yb=0.40, ya=0.42)
+    traded = K.mkt("KXWTIMIN-26DEC31-T2", yb=0.40, ya=0.42)
+    for m in (dark, one_side, noquote, unlisted):
+        m["vol24"] = 0
+    ms = [dark, one_side, noquote, unlisted, traded]
+    monkeypatch.setattr(fetch, "live_snapshot", lambda *a, **k: dict(K.snap(K.NOW, ms), stats={"n": len(ms)}, ms=1000))
+    root = K.make_root(tmp_path, [])
+    run_tick(root, tmp_path / "data", now=K.NOW, http=lambda url: {}, build_site=False, record=True)
+    frame = next((tmp_path / "data" / "snaps").rglob("*.json.gz"))
+    ids = {m["id"] for m in Store.read_snapshot(frame)["markets"]}
+    assert ids == {dark["id"], one_side["id"], traded["id"]}

@@ -266,7 +266,10 @@
       "offsets_min": [20, 10, 5],
       "_doc": "Extra recorder steps (engine/recorder.py close_frames) on ANY tick when a market of these hourly metal series is 20, 10 and 5 minutes from its close (tolerance half the fast step, so one fast tick per window): top of book from the light re-quote, no trades, flagged \"frame\" in steps.jsonl.gz and skipped by engine.replay unless frames=True. ops/requests/P6-metals-recorder.md item 3."
     },
-    "levels": 5,
+    "frame_keep_series": ["KXWTIMAX", "KXWTIMIN", "KXWTIHIGHM", "KXWTILOWM", "KXWHENWTIHIT", "KXWTIHIT", "KXBRENTHIGHM", "KXBRENTLOWM", "KXNATGASHIGHM", "KXNATGASLOWM", "KXGOLDHIGHM", "KXGOLDLOWM", "KXWHENGOLDHIT", "KXGOLDHIT", "KXSILVERHIGHM", "KXSILVERLOWM", "KXSILVERHIT", "KXWHENSILVERHIT", "KXCOPPERHIGHM", "KXCOPPERLOWM", "KXAAAGASMAXM", "KXAAAGASMINM", "KXAAAGASMAX", "KXAAAGASMIN", "KXDIESELMAXY", "KXDIESELMINY", "KXNGASMAX", "KXNGASMIN", "KXWTIDIRY", "KXGOLDDIRY"],
+  "frame_keep_days": 10,
+  "_frame_keep_doc": "engine/recorder.py frame_keeps: the slow-tick history frame (data/snaps) keeps a row if vol24 > 0 or held/resting/watched; this also keeps any ACTIVE market of these series with at least one quote side while it closes within frame_keep_days. Rows are not capped, no recorder slot is used (about +114 rows, +7 KiB a frame). P5 path/touch rungs that never print would otherwise have no pre-close quote to join to their result (ops/requests/P5-recorder-path-markets.md, 2026-12-25).",
+  "levels": 5,
     "compact_weekly": true,
     "reserve_series": "auto",
     "reserve_pods": ["P1", "P3", "P4", "P6", "P7", "P8"],

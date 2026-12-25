@@ -16,6 +16,23 @@ from .util import day
 META_KEYS = ("title", "event", "series", "close", "exp", "strike", "fee", "und", "mx", "cat")
 
 
+def frame_keeps(cfg, m, now):
+    """True when a market's row must stay in the history frame although nothing traded (vol24 == 0).
+
+    ops/requests/P5-recorder-path-markets.md: the frame filter used to keep only traded or ours, so a thin path/touch
+    rung that never printed had no pre-close quote and its result could not be joined to a price. Rule (config
+    recorder.frame_keep_series / frame_keep_days): an active market of a listed series with at least one quote side,
+    closing within frame_keep_days. Rows are not capped and no recorder slot is used."""
+    rc = (cfg.get("recorder") or {})
+    series, days = rc.get("frame_keep_series") or [], float(rc.get("frame_keep_days") or 0)
+    if not series or days <= 0 or m.get("series") not in series or m.get("status") not in (None, "active"):
+        return False
+    if m.get("yb") is None and m.get("ya") is None:
+        return False
+    close = m.get("close")
+    return close is not None and 0 <= float(close) - float(now) <= days * 86400
+
+
 def _book(m, levels):
     lv = m.get("lv")
     if lv:

@@ -556,7 +556,9 @@ def run_tick(root, data, now=None, snapshot=None, http=None, build_site=True, re
         keep_ids = {split_token(t)[0] for a in accounts.values() for t in list(a["pos"]) + [o["inst"] for o in a["orders"]]}
         keep_ids |= {w for a in accounts.values() for w in (a.get("watch") or [])}
         comp = _compact(snap)
-        comp["markets"] = [m for m in comp["markets"] if (m.get("vol24") or 0) > 0 or m["id"] in keep_ids]   # history: traded or ours
+        from .recorder import frame_keeps
+        comp["markets"] = [m for m in comp["markets"] if (m.get("vol24") or 0) > 0 or m["id"] in keep_ids
+                           or frame_keeps(cfg, m, now)]   # history: traded, ours, or a quoted thin path rung near its close
         sp = st.write_snapshot(comp)
         _FRAME_CACHE[str(sp)] = (now, {m["id"]: m for m in comp["markets"]})
         # the permanent panel (engine/panel.py): finished days of frames and new outcomes are filed for good
