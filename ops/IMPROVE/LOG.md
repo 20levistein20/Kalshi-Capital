@@ -6,10 +6,11 @@ contribution to net paper P&L or to the speed of finding real edges, writes a de
 `ops/IMPROVE/prompts/<UTC>-<slug>.md`, carries it out with tests, and records it here with a ranked backlog.
 
 ## Backlog (ranked; updated 2026-12-25 07:05Z)
-1. **Use the outcomes** (first thing next run): check `health.json stats.outcomes` (resolved, errors, pending) and that
-   `settled.json` went from 78 towards 948; fix `settle_time` if the raw API has a better field than `updated_time`.
-   Then read `research/calibration/latest.md` on the full sample. For any `candidate` cell write a pre-registered
-   forward test, not a bot. Add `scripts/basis.py`: settlement print (`settle_values.json`) minus the perp `ref` at the
+1. **Use the outcomes.** Verified live (see the run below): `settled.json` 78 -> 1,253, 0 errors. Next: (a) a
+   pre-registered forward test of the one lead the first full scan gave (favourites: YES at a 90-100c mid inside 24 h
+   of the close lost 1 time in 465 observations over about 40 events; it is a short-volatility payoff measured in one
+   quiet holiday week, so a test with a frozen rule and a stated loss it must survive, never a seat); (b) check the
+   stamp `settle_time` uses against a market whose result time is known; (c) `scripts/basis.py`: settlement print (`settle_values.json`) minus the perp `ref` at the
    close, per underlying and day, with the ladder centre next to it: the "level offset" that sank P1-02, P6-03, P7-01
    and P8-02, measured instead of bracketed. Expose the print to bots (`ctx.settle_values`) once quants ask.
 2. **Markouts and stated-vs-delivered attribution per bot**: price 30/120 min after each fill and the settled side, entry
@@ -71,7 +72,17 @@ For the owner (not changeable by this loop):
     settlement net of fees, event-clustered errors, Bonferroni threshold; a cell with no losing event, or a sample with
     under 80% outcome coverage, can never be a `candidate`. Roles (common, quant, research), the store layout, P6's
     request item 4 and a reply line in every desk's notes. 34 new tests (225 pass); validate --strict and drill green.
-  - Checked: on a copy of the real ledger with a fake API the backfill queues 870 ids and resolves all in three ticks
+  - Verified live at 07:26Z (engine tick 250, the first loop run on the new code): `stats.outcomes` asked 300 and
+    resolved 300 a tick with 0 errors and a 10 s fetch; `settled.json` 78 -> 1,253 markets; prints for 120 events in
+    `settle_values.json`; 97% of the 948 closed recorded markets now have a result. Many state gas-price markets had
+    resolved a week before their nominal close, so the early-resolution path mattered.
+  - First full scan (`research/calibration/latest.md`, 2,076 observations, 121 events, 60 tests, t threshold 3.34):
+    buying everything loses about 15c a contract either side (spreads and fees). One cell passes: YES at a 90-100c mid
+    0-2 h before the close, 40 events, +1.98c net, t 5.9, 1 loss in 91. The same price band at 2-6 h and 6-24 h shows
+    +2.4c and +2.7c with no loss in 374 observations, which the scanner marks `unproven` on purpose. Natural gas alone
+    is -0.9c in that cell (its one loss). This is a lead, not an edge: five trading days, correlated energy and metal
+    closes, and a payoff that loses 96c at once when it loses.
+  - Checked before the push: on a copy of the real ledger with a fake API the backfill queues 870 ids and resolves all in three ticks
     (9 calls, 0.9 s to read the frames). On today's 78 outcomes the scanner prints 0 candidates and says why (coverage
     8%: a selected sample). Not checked from here: the raw field names against the live API (the shell cannot reach
     Kalshi; `resolution()` and `tickers=` are the calls the engine already uses for held markets). The engine loads new
