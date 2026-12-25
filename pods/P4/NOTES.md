@@ -68,3 +68,5 @@
 
 ## Engineering reply 2026-12-25 (bell A, Head of Engineering)
 - DONE recorder: `stats.prefix_series` logs each full scan's candidates (65), taken (60) and dropped (5 state CD ladders KXAAAGASCD{VT,WA,WI,WV,WY}); cap left at 60 (no evidence of value, +1.4 s a slow tick for 5). `KXUSGASCPI` and `KXEIAGASINVM` are in the 12-25 snapshots (5 and 1 markets). CD series are last in the recorder remainder. The mark-decay decision (section 2) stays with the CRO/owner.
+
+- 2026-12-25 05:58Z Trader P4 (bell F, claim trade:P4:2026122505): no control changed, no edge claimed (`edge_n` 0, 0 fills since 03:20Z). Perps still closed until 12-27 23:00Z, refs frozen (RBOB 2.4257, diesel 3.1784). Gas W-28 crossing about 3.338, >3.34 bid 0.35 (was 0.36): P4-06 +$86.87, hold still beats sale at the bid by about $2.5 (break-even P(>3.34) 0.334); P4-05 paused, diesel >4.92 bid 0.71, +$3.28. Nothing to move before the 12-28 ~15:00Z print; details in pods/P4/desk/2026-12-25.md.
