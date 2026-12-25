@@ -294,10 +294,16 @@ def run_tick(root, data, now=None, snapshot=None, http=None, build_site=True, re
     broker = Broker(cfg, now, tick_no, view["by_id"], view["trades"], None, perps=view["perps"],
                     perp_trades=view["perp_trades"])
     resolved = {k: v[0] for k, v in settled.items()}
+    # premium samples (read-only, from data/meta/perp_bars.json) only when a commodity funding rule can apply at all;
+    # with the shipped config (funding_effective_from null, every rule legacy) nothing is read and nothing changes
+    fcfg = cfg.get("perps") or {}
+    fprem = None
+    if fcfg.get("funding_effective_from") is not None and "commodity" in json.dumps(fcfg.get("funding_rule") or {}):
+        fprem = PERP.premium_samples(data, list((fcfg.get("tickers") or {}).keys()))
     for a in accounts.values():
         broker.settle(a, resolved)
         if a.get("perp") and view["perps"]:
-            for t, amt in PERP.apply_funding(a, view["perps"], cfg, ts.get("fund_ts"), now):
+            for t, amt in PERP.apply_funding(a, view["perps"], cfg, ts.get("fund_ts"), now, premiums=fprem):
                 ev("funding", bot=a["bot"], pod=a["pod"], perp=t, paid=round(amt, 4)) if abs(amt) >= 1.0 else None
         a["_eq"] = broker.equity(a)
     if view["perps"]:
@@ -626,6 +632,8 @@ def run_tick(root, data, now=None, snapshot=None, http=None, build_site=True, re
             row["ph"] = snap["stats"]["phase_ms"]
         if (snap.get("stats") or {}).get("phase_req"):     # HTTP attempts per phase, same order as ph (requests/s = pr / ph)
             row["pr"] = snap["stats"]["phase_req"]
+        if (snap.get("stats") or {}).get("phase_429"):     # attempts answered 429 per phase (same order as pr)
+            row["p429"] = snap["stats"]["phase_429"]
         if rs.get("err_kinds"):
             row["ek"] = rs["err_kinds"]
         if rs.get("get_s"):

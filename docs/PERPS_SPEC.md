@@ -123,3 +123,13 @@ data/meta/perp_bars.json, for a long dollar of notional, bp per ET day: gold 9.5
 positive so longs pay). The pure pieces are `engine/perps.py weekday_instants` and `commodity_funding_rate` (tests/
 test_funding_commodity.py); `apply_funding` still uses the old rule until the CRO has noted the switch (ops/requests/
 ENG-perp-funding-rule.md).
+
+## Funding: the switch (Engineering 2026-12-25; built, OFF by default)
+`apply_funding(acct, quotes, cfg, prev_ts, now, premiums=None)` now has an opt-in commodity rule behind `perps.funding_rule`
+(`{"default": "legacy", "METALS": "legacy"}`; lookup: `tickers[<t>]`, `<ticker>`, class METALS/ENERGY from the perp's grp, `default`) and
+`perps.funding_effective_from` (UTC epoch or ISO string; null = never). With "commodity" for METALS, instants before
+`effective_from` still use the legacy 0/8/16 ET charge, then each 10:00 ET weekday charges `q x px x commodity_funding_rate` of the open,
+non-stale premium samples in (previous instant or `effective_from`, instant]; terms in `perps.funding_commodity.METALS`. Energy can never
+be switched: `check_funding_rule` raises, `apply_funding` ignores it with a log note. The engine keeps premium history only on disk
+(`perp_bars.json`, 30 min bars, 30 days): `premium_samples(data, tickers)` builds the samples, and until `engine/runner.py` passes them
+the switch is inert (legacy kept, noted once). Tests: tests/test_funding_wiring.py.

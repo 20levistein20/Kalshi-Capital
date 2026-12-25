@@ -253,7 +253,7 @@ def live_snapshot(cfg, now, data, carry, held=(), watch=(), resting=(), is_slow=
                   perp_rest=()):
     u = cfg["universe"]
     BUCKET.rate = BUCKET.cap = float(u.get("rate_per_s", 8))
-    n0 = BUCKET.n
+    n0, r0 = BUCKET.n, BUCKET.n429
     t0 = clock()
     cache = data / "cache"
     series_meta = _cached(cache / "kalshi_series.json", now, 86400, lambda: kalshi.fetch_series_meta(cfg, http), {})
@@ -269,7 +269,7 @@ def live_snapshot(cfg, now, data, carry, held=(), watch=(), resting=(), is_slow=
         far = _cached(cache / "kalshi_far.json", now, u.get("discovery_every_s", 86400),
                       lambda: kalshi.discover_far(cfg, now, http), {}).get("tickers", [])
     must = set(held) | set(resting) | set(watch)
-    n_cache = BUCKET.n
+    n_cache, r_cache = BUCKET.n, BUCKET.n429
     m_cache = clock()                # phase marks for stats.phase_ms (where a slow tick's seconds go); never read by a decision
     uni = carry.get("universe")
     full_scan = bool(is_slow or uni is None or now - carry.get("full_ts", 0) >= u.get("full_scan_every_s", 900))
@@ -279,7 +279,7 @@ def live_snapshot(cfg, now, data, carry, held=(), watch=(), resting=(), is_slow=
             carry["universe"], carry["full_ts"] = k["markets"], now
     else:
         k = kalshi.fetch_light(cfg, now, uni, must, series_meta, http, mx)
-    n_scan = BUCKET.n
+    n_scan, r_scan = BUCKET.n, BUCKET.n429
     m_scan = clock()
     maker = set((cfg.get("fees") or {}).get("maker_series") or [])
     for m in k.get("markets", []):                 # conservative maker-fee flag (see config fees._maker_doc)
@@ -293,7 +293,7 @@ def live_snapshot(cfg, now, data, carry, held=(), watch=(), resting=(), is_slow=
     for mid, lv in books.items():
         if mid in by_id:
             by_id[mid]["lv"] = lv
-    n_depth = BUCKET.n
+    n_depth, r_depth = BUCKET.n, BUCKET.n429
     m_depth = clock()
     # ---- trade prints, per market: every market a bot holds, rests in or watches (maker fills must never
     #      miss a print), plus the most traded markets on slow ticks for the recorder. A global tape
@@ -343,7 +343,7 @@ def live_snapshot(cfg, now, data, carry, held=(), watch=(), resting=(), is_slow=
         if len(tape_ts) > 3000:
             for key in sorted(tape_ts, key=tape_ts.get)[:1000]:
                 tape_ts.pop(key, None)
-    n_trades = BUCKET.n
+    n_trades, r_trades = BUCKET.n, BUCKET.n429
     m_trades = clock()
     trades = {}
     for p in fresh:
@@ -372,7 +372,7 @@ def live_snapshot(cfg, now, data, carry, held=(), watch=(), resting=(), is_slow=
     stats = dict(k.get("stats") or {})
     stats.update({"depth": len(books), "depth_err": berr, "tape": len(fresh), "tape_stats": tstats,
                   "perps": pstats, "requests": BUCKET.n - n0})
-    n_end = BUCKET.n
+    n_end, r_end = BUCKET.n, BUCKET.n429
     m_end = clock()
     # additive: seconds per phase, in ms: [caches (series meta, event flags, far discovery), scan (series/window GETs),
     # depth (order books), trades (per-market prints), rest (external feeds, perps)]; the five add up to `ms`
@@ -383,6 +383,10 @@ def live_snapshot(cfg, now, data, carry, held=(), watch=(), resting=(), is_slow=
     # bound (they only add 429s and latency; cut requests instead). Additive diagnostics, never read by a decision.
     stats["phase_req"] = [b - a for a, b in ((n0, n_cache), (n_cache, n_scan), (n_scan, n_depth),
                                              (n_depth, n_trades), (n_trades, n_end))]
+    # attempts answered 429 per phase, same order as phase_req: phase_req - phase_429 is what the server accepted, so
+    # accepted/s per phase says whether Kalshi's ceiling (~4/s on the 2026-12-25 ticks) or our own pool is the limit
+    stats["phase_429"] = [b - a for a, b in ((r0, r_cache), (r_cache, r_scan), (r_scan, r_depth),
+                                             (r_depth, r_trades), (r_trades, r_end))]
     # additive stats only (health.json readers ignore keys they do not know)
     if is_slow and plan_info is not None:
         got = set(fetched) if k.get("ok") else set()

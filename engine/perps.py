@@ -191,24 +191,48 @@ def apply_fill(acct, ticker, dq, px, fee_, grp, now):
     return realised
 
 
-def apply_funding(acct, quotes, cfg, prev_ts, now):
-    """Charge funding for every funding instant in (prev_ts, now]. Returns [(ticker, dollars paid)]."""
+def apply_funding(acct, quotes, cfg, prev_ts, now, premiums=None):
+    """Charge funding for every funding instant in (prev_ts, now]. Returns [(ticker, dollars paid)].
+
+    Default (perps.funding_rule absent or all "legacy"): the crypto-style schedule, the rate read off the current
+    quote at each of perps.funding_hours_et. Unchanged, byte for byte.
+    Opt-in (perps.funding_rule "commodity" for a METALS ticker, from perps.funding_effective_from on): Kalshi's
+    commodity rule, ONCE per ET weekday instant at commodity_funding_rate of `premiums`, the observations of the window
+    since the previous instant (see funding_rule_for, commodity_charge). `premiums` is {ticker: [(obs_ts, premium)]}
+    (open, non-stale observations only: premium_samples builds it from data/meta/perp_bars.json) or a callable
+    (ticker, t0, t1) -> [premium]. Without it every ticker stays on the legacy rule (logged once): the switch is
+    inert until the caller supplies the samples."""
     pc = cfg.get("perps") or {}
     if prev_ts is None or now <= prev_ts:
         return []
     instants = funding_instants(prev_ts, now, pc)
-    if not instants:
+    rules = {}                                                    # ticker -> effective_from, commodity tickers only
+    if isinstance(pc.get("funding_rule"), dict):
+        eff = _effective_from(pc)
+        live = [t for t in book_of(acct) if funding_rule_for(t, pc) == "commodity"]
+        if live and eff is not None and now >= eff:
+            if premiums is None:
+                _note_once("no-samples", "perps.funding_rule is commodity but apply_funding got no premium samples: legacy kept")
+            else:
+                rules = {t: eff for t in live}
+    if not instants and not rules:
         return []
     paid = []
     for t, p in list(book_of(acct).items()):
         qt = quotes.get("P:" + t)
         if qt is None:
             continue
-        rate = funding_rate(qt, pc)
         px = qt.get("mark") or qt.get("ref") or qt.get("last") or p["avg"]
         amt = 0.0
-        for _ in instants:
-            amt += p["q"] * px * rate                            # > 0: the position pays
+        if t in rules:
+            eff = rules[t]
+            for _ in [i for i in instants if i < eff]:            # legacy instants before the switch
+                amt += p["q"] * px * funding_rate(qt, pc)
+            amt += commodity_charge(t, p["q"], px, prev_ts, now, eff, pc, premiums)
+        else:
+            rate = funding_rate(qt, pc)
+            for _ in instants:
+                amt += p["q"] * px * rate                        # > 0: the position pays
         if abs(amt) > 0:
             acct["cash"] -= amt
             acct["real"] = acct.get("real", 0.0) - amt
@@ -217,6 +241,143 @@ def apply_funding(acct, quotes, cfg, prev_ts, now):
             acct["funding"] = acct.get("funding", 0.0) + amt
             paid.append((t, amt))
     return paid
+
+
+# ---- the commodity funding rule, opt-in (ops/requests/ENG-perp-funding-rule.md; docs/PERPS_SPEC.md "Funding") ----
+_METAL_GROUPS = ("PRECIOUS", "INDMET")           # gold, silver, platinum, palladium / copper, aluminium
+_RULES = ("legacy", "commodity")
+_NOTED = set()
+COMMODITY_DEFAULTS = {"METALS": {"hour_et": 10, "minute_et": 0, "deadband": 0.00002, "cap": 0.02, "min_obs": 1}}
+
+
+def _note_once(key, msg):
+    """Log a note once per process (apply_funding runs every tick)."""
+    if key not in _NOTED:
+        _NOTED.add(key)
+        import logging
+        logging.getLogger("engine.perps").warning(msg)
+
+
+def funding_class(ticker, cfg_or_pc):
+    """"METALS" for the precious and industrial metal perps (group PRECIOUS / INDMET), else "ENERGY" (crude, products,
+    natural gas). `cfg_or_pc` is the whole config or its perps section."""
+    pc = cfg_or_pc.get("perps", cfg_or_pc) if isinstance(cfg_or_pc, dict) else {}   # the whole config or its perps section
+    grp = ((pc.get("tickers") or {}).get(ticker) or {}).get("grp")
+    return "METALS" if grp in _METAL_GROUPS else "ENERGY"
+
+
+def _rule_lookup(ticker, pc):
+    fr = pc.get("funding_rule") or {}
+    if not isinstance(fr, dict):
+        return "legacy"
+    cls = funding_class(ticker, pc)
+    for key in ((fr.get("tickers") or {}).get(ticker), fr.get(ticker), fr.get(cls), fr.get("default")):
+        if key is not None:
+            return key
+    return "legacy"
+
+
+def funding_rule_for(ticker, pc):
+    """"legacy" or "commodity" for this perp. Resolution: perps.funding_rule["tickers"][ticker], then [ticker], then its
+    class ("METALS" / "ENERGY"), then ["default"], else legacy. Energy (HH, Brent, RBOB, diesel, WTI: their CFTC filings
+    are unread, docs/PERPS_SPEC.md) can never be "commodity": it is forced to legacy with a logged note; check_funding_rule
+    raises on such a config. Unknown rule names are legacy too."""
+    rule = _rule_lookup(ticker, pc)
+    if rule not in _RULES:
+        return "legacy"
+    if rule == "commodity" and funding_class(ticker, pc) != "METALS":
+        _note_once("energy:" + ticker, f"perps.funding_rule: commodity ignored for {ticker} (energy stays on the legacy rule)")
+        return "legacy"
+    return rule
+
+
+def check_funding_rule(pc):
+    """Raise ValueError for a funding_rule that asks for the commodity rule anywhere but the metals, or names an
+    unknown rule. Call it from tests and validation; apply_funding itself never raises (it would stop the engine tick)."""
+    fr = pc.get("funding_rule")
+    if fr is None:
+        return
+    if not isinstance(fr, dict):
+        raise ValueError("perps.funding_rule must be an object like {\"default\": \"legacy\", \"METALS\": \"legacy\"}")
+    tickers = pc.get("tickers") or {}
+    entries = [(k, v) for k, v in fr.items() if k != "tickers"] + list((fr.get("tickers") or {}).items())
+    for key, val in entries:
+        if val not in _RULES:
+            raise ValueError(f"perps.funding_rule[{key!r}] = {val!r}: must be one of {_RULES}")
+        if val != "commodity":
+            continue
+        if key == "default" or key == "ENERGY" or (key in tickers and funding_class(key, pc) != "METALS"):
+            raise ValueError(f"perps.funding_rule[{key!r}] = 'commodity' is refused: energy perps (HH, Brent, RBOB, diesel, WTI) "
+                             "stay on the legacy rule until their CFTC filings are read (docs/PERPS_SPEC.md); use the METALS class")
+        if key != "METALS" and key not in tickers:
+            raise ValueError(f"perps.funding_rule[{key!r}]: not METALS, ENERGY, default or a configured perp ticker")
+
+
+def _effective_from(pc):
+    """perps.funding_effective_from as epoch seconds: a number, or an ISO-8601 string ('2026-12-27T23:59:00Z').
+    Missing or unreadable -> None, and a commodity rule with no effective_from never applies (fail safe)."""
+    v = pc.get("funding_effective_from")
+    if v is None:
+        return None
+    if isinstance(v, (int, float)):
+        return float(v)
+    try:
+        from datetime import datetime, timezone
+        d = datetime.fromisoformat(str(v).replace("Z", "+00:00"))
+        if d.tzinfo is None:
+            d = d.replace(tzinfo=timezone.utc)
+        return d.timestamp()
+    except ValueError:
+        _note_once("eff-bad", f"perps.funding_effective_from {v!r} not understood: the commodity rule stays off")
+        return None
+
+
+def commodity_params(ticker, pc):
+    """Class terms for the commodity rule: COMMODITY_DEFAULTS[class] overridden by perps.funding_commodity[class]."""
+    cls = funding_class(ticker, pc)
+    return dict(COMMODITY_DEFAULTS.get(cls, {}), **((pc.get("funding_commodity") or {}).get(cls) or {}))
+
+
+def commodity_charge(ticker, q, px, prev_ts, now, eff, pc, premiums):
+    """Dollars a position of q contracts at price px pays for the commodity instants in (prev_ts, now] that are at or
+    after `eff`: per instant q * px * commodity_funding_rate(premiums in (max(previous instant, eff), instant]).
+    The previous instant is the weekday instant before it, so Monday's window is the 72 h to Friday (only the open
+    observations count: the metals book is shut for most of the weekend); the first window after the switch starts at
+    `eff`, so nothing observed before the switch is counted. A callable `premiums` is called (ticker, t0, t1)."""
+    prm = commodity_params(ticker, pc)
+    total = 0.0
+    for t in weekday_instants(max(prev_ts, eff - 1.0), now, prm["hour_et"], prm["minute_et"]):
+        if t < eff:
+            continue
+        prev_inst = weekday_instants(t - 6 * DAY, t - 1.0, prm["hour_et"], prm["minute_et"])
+        start = max(prev_inst[-1] if prev_inst else t - DAY, eff)
+        if callable(premiums):
+            obs = premiums(ticker, start, t)
+        else:
+            obs = [p for ts, p in (premiums.get(ticker) or []) if start < ts <= t]
+        rate = commodity_funding_rate(obs, prm["deadband"], prm["cap"], prm["min_obs"])
+        total += q * px * rate
+    return total
+
+
+def premium_samples(data, tickers, bar_s=1800.0):
+    """{ticker: [(obs_ts, premium)]} from data/meta/perp_bars.json (read only): the open, non-stale 30-minute bars
+    (engine.perptape.bar_flags) as (mid - ref) / ref, stamped at the bar's END (bar ts is its slot start; the value is
+    the last tick of the slot, so it is only known then: no look-ahead). This is what the engine already keeps for
+    the perps (30 days of bars; the 24 h tape is too short for Monday's 72 h window). Pass the result as `premiums`."""
+    import json
+    import pathlib
+    from .perptape import bar_flags
+    try:
+        bars = json.loads((pathlib.Path(data) / "meta" / "perp_bars.json").read_text())
+    except (OSError, ValueError):
+        return {}
+    out = {}
+    for tk in tickers:
+        rows = bars.get(tk) or []
+        out[tk] = [(float(r[0]) + bar_s, (r[1] - r[2]) / r[2]) for r, (op, stale) in zip(rows, bar_flags(rows))
+                   if op and not stale and r[1] and r[2]]
+    return out
 
 
 def _et_offset_h(ts):

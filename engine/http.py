@@ -30,6 +30,7 @@ class Bucket:
         self.tokens, self.t = float(burst), time.monotonic()
         self.lock = threading.Lock()
         self.n = 0
+        self.n429 = 0      # attempts answered 429 (diagnostic only: phase_429 in the slow-tick row)
 
     def take(self):
         while True:
@@ -70,6 +71,8 @@ def http_json(url, headers=None, timeout=12, retries=3, backoff=0.7, bucket=None
                 return json.loads(raw.decode("utf-8"))
         except urllib.error.HTTPError as e:
             last = HttpError(url, e.code, e.reason or "")
+            if e.code == 429:
+                b.n429 += 1       # plain int bump from worker threads: a diagnostic, an off-by-one under a race is fine
             if e.code not in (429, 500, 502, 503, 504):
                 raise last
             ra = e.headers.get("Retry-After") if e.headers else None
