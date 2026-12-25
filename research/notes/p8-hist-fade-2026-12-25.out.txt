@@ -1,0 +1,228 @@
+P8 hist-fade, run 2026-12-25 20:43 UTC
+ladder frames: hourly candle closing quotes (sizes unknown); perp candles from 2026-11-25 01:00
+markets with candles in the perp window: 2526 ; (rung,hour) with two-sided quotes at t-1,t and perp at t-1,t: 51437
+dropped (rung,hour) candidates: {'no candle at t-1': 8060, 'not two-sided at t-1 or t': 20973, 'no perp candle at t-1 or t': 13712}
+
+== train fit: dm(c) = beta * 100*p(1-p)*x, per series, OLS through origin, TRAIN (close < 2026-12-01) ==
+KXGOLDD    n= 1069 events= 3 beta= +105.076 R2(origin)=0.700 sd(dm)=11.29c last train t=2026-11-30 21:00
+KXSILVERD  n= 2544 events= 3 beta=  +60.176 R2(origin)=0.741 sd(dm)=6.90c last train t=2026-11-30 21:00
+KXCOPPERD  n= 1183 events= 3 beta=  +85.879 R2(origin)=0.597 sd(dm)=7.47c last train t=2026-11-30 21:00
+KXWTI      n= 2271 events= 3 beta=  +70.553 R2(origin)=0.732 sd(dm)=5.49c last train t=2026-11-30 19:00
+KXBRENTD   n=  765 events= 2 beta=  +71.158 R2(origin)=0.581 sd(dm)=6.32c last train t=2026-11-30 21:00
+KXNATGASD  n= 1035 events= 2 beta=   -0.191 R2(origin)=0.000 sd(dm)=6.79c last train t=2026-11-30 05:00
+
+== (rung,hour) obs and events by series x split ==
+KXGOLDD    TRAIN obs  1069 ( 3 events)   TEST obs 10159 (11 events)
+KXSILVERD  TRAIN obs  2544 ( 3 events)   TEST obs  8625 (11 events)
+KXCOPPERD  TRAIN obs  1183 ( 3 events)   TEST obs  4698 (11 events)
+KXWTI      TRAIN obs  2271 ( 3 events)   TEST obs  7915 (14 events)
+KXBRENTD   TRAIN obs   765 ( 2 events)   TEST obs  4455 (11 events)
+KXNATGASD  TRAIN obs  1035 ( 2 events)   TEST obs  6718 ( 9 events)
+
+== signals ==  (TEST signals dropped because t <= last train obs of the series: {4.0: 46, 6.0: 4} )
+D=4c TRAIN n=1398 events= 15 | sign(r)=sign(dm) 0.79 | spread at t: median 4.0c p90 15.0c | mid_{t-1} median 0.39 | prev-hour quote proxies: no trade in t-1 0.57, quote identical to t-2 0.05, no candle at t-2 0.06
+D=4c TEST  n=5787 events= 65 | sign(r)=sign(dm) 0.90 | spread at t: median 3.0c p90 6.0c | mid_{t-1} median 0.52 | prev-hour quote proxies: no trade in t-1 0.54, quote identical to t-2 0.05, no candle at t-2 0.04
+D=6c TRAIN n= 821 events= 15 | sign(r)=sign(dm) 0.84 | spread at t: median 4.0c p90 16.0c | mid_{t-1} median 0.40 | prev-hour quote proxies: no trade in t-1 0.51, quote identical to t-2 0.05, no candle at t-2 0.05
+D=6c TEST  n=3579 events= 65 | sign(r)=sign(dm) 0.93 | spread at t: median 3.0c p90 7.0c | mid_{t-1} median 0.50 | prev-hour quote proxies: no trade in t-1 0.51, quote identical to t-2 0.04, no candle at t-2 0.05
+
+== RESULTS (cents per contract; t event-clustered). k=0 placebo: gross is zero by construction, net = round-trip cost ==
+---- TEST  D=4c  POOLED over series ----
+  k=0 placebo     n=5787 G= 65 | gross +0.00 (t nan) | net -6.96 (t -18.38) | net_same -6.97 (t -18.58)
+  k=1             n=5251 G= 65 | gross +0.30 (t +0.35) | net -6.30 (t -6.35) | net_same -6.34 (t -6.55)
+                    (close-date clusters: G=14, t_gross +0.31, t_net -5.24)
+  k=2             n=4754 G= 65 | gross -0.91 (t -0.78) | net -7.60 (t -5.59) | net_same -7.97 (t -6.30)
+                    (close-date clusters: G=14, t_gross -0.78, t_net -5.15)
+  k=3             n=4245 G= 65 | gross +0.17 (t +0.13) | net -6.63 (t -4.29) | net_same -7.38 (t -4.94)
+                    (close-date clusters: G=14, t_gross +0.13, t_net -4.20)
+  hold to settle  n=5787 G= 65 | gross -2.17 (t -1.67) | net -5.65 (t -4.11) | net_same -5.65 (t -4.11)
+                    (close-date clusters: G=14, t_gross -1.40, t_net -3.33)
+  [KXGOLDD]
+    k=0 placebo     n= 804 G= 11 | gross +0.00 (t nan) | net -6.46 (t -9.03) | net_same -6.41 (t -9.12)
+    k=1             n= 714 G= 11 | gross +0.40 (t +0.31) | net -5.86 (t -3.41) | net_same -5.78 (t -3.40)
+    k=2             n= 640 G= 11 | gross +1.77 (t +1.70) | net -4.32 (t -3.85) | net_same -5.40 (t -3.94)
+    k=3             n= 576 G= 11 | gross +4.09 (t +2.15) | net -2.11 (t -1.01) | net_same -3.15 (t -1.47)
+    hold to settle  n= 804 G= 11 | gross +2.47 (t +0.79) | net -0.74 (t -0.23) | net_same -0.74 (t -0.23)
+  [KXSILVERD]
+    k=0 placebo     n= 587 G= 11 | gross +0.00 (t nan) | net -6.89 (t -5.41) | net_same -6.83 (t -5.46)
+    k=1             n= 515 G= 11 | gross +2.08 (t +1.64) | net -3.45 (t -2.40) | net_same -3.37 (t -2.46)
+    k=2             n= 481 G= 11 | gross +1.89 (t +2.32) | net -4.12 (t -3.44) | net_same -5.46 (t -3.93)
+    k=3             n= 417 G= 11 | gross +3.86 (t +2.38) | net -2.27 (t -1.47) | net_same -3.96 (t -2.35)
+    hold to settle  n= 587 G= 11 | gross +0.06 (t +0.01) | net -3.36 (t -0.88) | net_same -3.36 (t -0.88)
+  [KXCOPPERD]
+    k=0 placebo     n= 713 G= 11 | gross +0.00 (t nan) | net -7.03 (t -7.10) | net_same -7.06 (t -7.12)
+    k=1             n= 678 G= 11 | gross +0.45 (t +0.38) | net -6.57 (t -3.93) | net_same -6.75 (t -3.68)
+    k=2             n= 630 G= 11 | gross +0.70 (t +0.45) | net -6.56 (t -3.32) | net_same -6.70 (t -3.15)
+    k=3             n= 587 G= 11 | gross +0.56 (t +0.34) | net -6.61 (t -3.13) | net_same -7.07 (t -3.12)
+    hold to settle  n= 713 G= 11 | gross -2.32 (t -0.76) | net -5.85 (t -1.80) | net_same -5.85 (t -1.80)
+  [KXWTI]
+    k=0 placebo     n= 701 G= 14 | gross +0.00 (t nan) | net -6.32 (t -5.30) | net_same -6.30 (t -5.33)
+    k=1             n= 622 G= 14 | gross +1.45 (t +2.04) | net -3.52 (t -6.95) | net_same -3.30 (t -5.60)
+    k=2             n= 571 G= 14 | gross +2.50 (t +1.97) | net -2.42 (t -2.16) | net_same -3.16 (t -2.92)
+    k=3             n= 519 G= 14 | gross +2.73 (t +2.28) | net -3.12 (t -3.16) | net_same -4.66 (t -3.46)
+    hold to settle  n= 701 G= 14 | gross +0.60 (t +0.27) | net -2.55 (t -1.20) | net_same -2.55 (t -1.20)
+  [KXBRENTD]
+    k=0 placebo     n= 620 G= 11 | gross +0.00 (t nan) | net -6.46 (t -4.56) | net_same -6.49 (t -4.60)
+    k=1             n= 587 G= 11 | gross -0.75 (t -0.79) | net -6.58 (t -13.20) | net_same -7.38 (t -8.51)
+    k=2             n= 544 G= 11 | gross -1.20 (t -0.93) | net -7.38 (t -10.18) | net_same -7.99 (t -8.36)
+    k=3             n= 495 G= 11 | gross -1.28 (t -1.09) | net -7.49 (t -8.70) | net_same -8.15 (t -7.03)
+    hold to settle  n= 620 G= 11 | gross -3.78 (t -1.62) | net -7.02 (t -3.56) | net_same -7.02 (t -3.56)
+  [KXNATGASD]
+    k=0 placebo     n=2362 G=  7 | gross +0.00 (t nan) | net -7.45 (t -11.56) | net_same -7.49 (t -11.84)
+    k=1             n=2135 G=  7 | gross -0.27 (t -0.13) | net -7.77 (t -3.24) | net_same -7.71 (t -3.34)
+    k=2             n=1888 G=  7 | gross -4.02 (t -1.44) | net -11.59 (t -3.57) | net_same -11.36 (t -3.76)
+    k=3             n=1651 G=  7 | gross -2.63 (t -0.78) | net -10.17 (t -2.65) | net_same -10.46 (t -2.81)
+    hold to settle  n=2362 G=  7 | gross -4.66 (t -1.84) | net -8.40 (t -3.07) | net_same -8.40 (t -3.07)
+
+---- TEST  D=6c  POOLED over series ----
+  k=0 placebo     n=3579 G= 65 | gross +0.00 (t nan) | net -7.54 (t -15.44) | net_same -7.55 (t -15.70)
+  k=1             n=3175 G= 64 | gross -0.01 (t -0.01) | net -6.92 (t -5.07) | net_same -7.09 (t -5.24)
+                    (close-date clusters: G=14, t_gross -0.01, t_net -4.46)
+  k=2             n=2814 G= 63 | gross -1.65 (t -0.96) | net -8.80 (t -4.62) | net_same -9.45 (t -5.24)
+                    (close-date clusters: G=14, t_gross -0.98, t_net -4.33)
+  k=3             n=2452 G= 63 | gross -0.08 (t -0.04) | net -7.26 (t -3.59) | net_same -8.51 (t -4.13)
+                    (close-date clusters: G=14, t_gross -0.04, t_net -3.27)
+  hold to settle  n=3579 G= 65 | gross -2.49 (t -1.73) | net -6.26 (t -4.16) | net_same -6.26 (t -4.16)
+                    (close-date clusters: G=14, t_gross -1.58, t_net -3.59)
+  [KXGOLDD]
+    k=0 placebo     n= 456 G= 11 | gross +0.00 (t nan) | net -7.38 (t -6.85) | net_same -7.31 (t -6.91)
+    k=1             n= 389 G= 11 | gross +0.32 (t +0.18) | net -6.63 (t -2.65) | net_same -6.50 (t -2.73)
+    k=2             n= 343 G= 10 | gross +2.11 (t +1.10) | net -4.60 (t -2.18) | net_same -6.48 (t -2.56)
+    k=3             n= 305 G= 10 | gross +4.46 (t +1.61) | net -2.36 (t -0.75) | net_same -4.19 (t -1.21)
+    hold to settle  n= 456 G= 11 | gross +2.43 (t +0.61) | net -1.22 (t -0.29) | net_same -1.22 (t -0.29)
+  [KXSILVERD]
+    k=0 placebo     n= 350 G= 11 | gross +0.00 (t nan) | net -8.30 (t -4.27) | net_same -8.21 (t -4.30)
+    k=1             n= 293 G= 10 | gross +0.28 (t +0.23) | net -5.59 (t -3.79) | net_same -5.58 (t -3.97)
+    k=2             n= 275 G= 10 | gross +1.28 (t +0.85) | net -5.54 (t -3.13) | net_same -7.71 (t -3.50)
+    k=3             n= 239 G= 10 | gross +4.19 (t +1.67) | net -2.92 (t -1.17) | net_same -5.48 (t -1.90)
+    hold to settle  n= 350 G= 11 | gross +0.69 (t +0.15) | net -3.41 (t -0.72) | net_same -3.41 (t -0.72)
+  [KXCOPPERD]
+    k=0 placebo     n= 376 G= 11 | gross +0.00 (t nan) | net -7.86 (t -4.72) | net_same -7.90 (t -4.74)
+    k=1             n= 346 G= 11 | gross +0.73 (t +0.36) | net -6.98 (t -2.66) | net_same -7.46 (t -2.60)
+    k=2             n= 309 G= 11 | gross +0.82 (t +0.35) | net -7.23 (t -2.60) | net_same -7.77 (t -2.49)
+    k=3             n= 275 G= 11 | gross -0.12 (t -0.05) | net -7.75 (t -2.85) | net_same -9.22 (t -2.96)
+    hold to settle  n= 376 G= 11 | gross +0.38 (t +0.10) | net -3.57 (t -0.89) | net_same -3.57 (t -0.89)
+  [KXWTI]
+    k=0 placebo     n= 368 G= 14 | gross +0.00 (t nan) | net -7.61 (t -3.82) | net_same -7.57 (t -3.84)
+    k=1             n= 308 G= 14 | gross +1.24 (t +1.04) | net -3.64 (t -3.53) | net_same -3.64 (t -3.51)
+    k=2             n= 270 G= 14 | gross +3.12 (t +1.44) | net -2.16 (t -1.19) | net_same -3.43 (t -1.97)
+    k=3             n= 242 G= 14 | gross +3.31 (t +1.52) | net -3.71 (t -2.28) | net_same -6.50 (t -3.09)
+    hold to settle  n= 368 G= 14 | gross -1.23 (t -0.45) | net -5.02 (t -2.23) | net_same -5.02 (t -2.23)
+  [KXBRENTD]
+    k=0 placebo     n= 343 G= 11 | gross +0.00 (t nan) | net -7.30 (t -3.29) | net_same -7.32 (t -3.32)
+    k=1             n= 314 G= 11 | gross -1.50 (t -0.92) | net -7.83 (t -12.86) | net_same -9.14 (t -8.81)
+    k=2             n= 284 G= 11 | gross -0.66 (t -0.29) | net -7.44 (t -6.12) | net_same -8.58 (t -6.25)
+    k=3             n= 256 G= 11 | gross -0.54 (t -0.25) | net -7.23 (t -3.99) | net_same -8.48 (t -3.96)
+    hold to settle  n= 343 G= 11 | gross -5.90 (t -1.79) | net -9.56 (t -3.75) | net_same -9.56 (t -3.75)
+  [KXNATGASD]
+    k=0 placebo     n=1686 G=  7 | gross +0.00 (t nan) | net -7.40 (t -11.84) | net_same -7.45 (t -12.19)
+    k=1             n=1525 G=  7 | gross -0.26 (t -0.10) | net -7.70 (t -2.67) | net_same -7.71 (t -2.71)
+    k=2             n=1333 G=  7 | gross -4.97 (t -1.38) | net -12.55 (t -3.12) | net_same -12.37 (t -3.23)
+    k=3             n=1135 G=  7 | gross -2.80 (t -0.66) | net -10.13 (t -2.27) | net_same -10.58 (t -2.33)
+    hold to settle  n=1686 G=  7 | gross -4.70 (t -1.86) | net -8.42 (t -3.05) | net_same -8.42 (t -3.05)
+
+---- TRAIN  D=4c  POOLED over series ----
+  k=0 placebo     n=1398 G= 15 | gross +0.00 (t nan) | net -7.94 (t -8.52) | net_same -7.92 (t -8.61)
+  k=1             n=1272 G= 15 | gross +0.56 (t +0.78) | net -6.70 (t -8.21) | net_same -7.07 (t -7.58)
+                    (close-date clusters: G=4, t_gross +1.94, t_net -12.21)
+  k=2             n=1166 G= 15 | gross +0.72 (t +1.07) | net -6.70 (t -7.95) | net_same -7.43 (t -7.12)
+                    (close-date clusters: G=4, t_gross +1.75, t_net -13.28)
+  k=3             n=1064 G= 15 | gross +1.53 (t +1.61) | net -6.22 (t -7.38) | net_same -7.21 (t -6.75)
+                    (close-date clusters: G=4, t_gross +1.42, t_net -5.44)
+  hold to settle  n=1398 G= 15 | gross -0.83 (t -0.60) | net -4.79 (t -3.53) | net_same -4.79 (t -3.53)
+                    (close-date clusters: G=4, t_gross -0.83, t_net -3.54)
+  [KXGOLDD]
+    k=0 placebo     n= 258 G=  3 | gross +0.00 (t nan) | net -7.03 (t -4.15) | net_same -6.99 (t -4.20)
+    k=1             n= 230 G=  3 | gross -1.03 (t -0.79) | net -7.91 (t -18.16) | net_same -8.45 (t -16.93)
+    k=2             n= 201 G=  3 | gross -0.62 (t -0.54) | net -7.35 (t -12.93) | net_same -8.33 (t -12.73)
+    k=3             n= 178 G=  3 | gross +0.24 (t +0.10) | net -6.66 (t -2.04) | net_same -7.91 (t -2.21)
+    hold to settle  n= 258 G=  3 | gross +0.35 (t +0.68) | net -3.14 (t -4.74) | net_same -3.14 (t -4.74)
+  [KXSILVERD]
+    k=0 placebo     n= 237 G=  3 | gross +0.00 (t nan) | net -8.22 (t -3.03) | net_same -8.10 (t -3.08)
+    k=1             n= 202 G=  3 | gross -0.58 (t -0.28) | net -6.07 (t -3.42) | net_same -6.79 (t -3.72)
+    k=2             n= 198 G=  3 | gross +0.78 (t +0.52) | net -6.21 (t -16.56) | net_same -8.13 (t -6.95)
+    k=3             n= 172 G=  3 | gross +0.65 (t +0.43) | net -6.69 (t -24.33) | net_same -8.82 (t -9.05)
+    hold to settle  n= 237 G=  3 | gross -9.38 (t -3.89) | net -13.43 (t -12.26) | net_same -13.43 (t -12.26)
+  [KXCOPPERD]
+    k=0 placebo     n= 227 G=  3 | gross +0.00 (t nan) | net -12.80 (t -4.37) | net_same -12.76 (t -4.42)
+    k=1             n= 210 G=  3 | gross +0.16 (t +0.15) | net -10.89 (t -7.55) | net_same -11.75 (t -5.08)
+    k=2             n= 189 G=  3 | gross -0.42 (t -0.37) | net -11.36 (t -5.33) | net_same -12.61 (t -4.39)
+    k=3             n= 180 G=  3 | gross +2.24 (t +0.52) | net -9.09 (t -4.12) | net_same -11.90 (t -4.91)
+    hold to settle  n= 227 G=  3 | gross +0.44 (t +0.09) | net -5.93 (t -1.49) | net_same -5.93 (t -1.49)
+  [KXWTI]
+    k=0 placebo     n= 180 G=  3 | gross +0.00 (t nan) | net -4.97 (t -8.00) | net_same -4.95 (t -8.22)
+    k=1             n= 168 G=  3 | gross -1.28 (t -21.24) | net -6.91 (t -6.50) | net_same -6.38 (t -9.18)
+    k=2             n= 149 G=  3 | gross -1.02 (t -0.53) | net -6.05 (t -2.36) | net_same -6.03 (t -2.47)
+    k=3             n= 140 G=  3 | gross -0.04 (t -0.01) | net -5.02 (t -1.84) | net_same -5.46 (t -2.05)
+    hold to settle  n= 180 G=  3 | gross -1.71 (t -0.49) | net -4.18 (t -1.27) | net_same -4.18 (t -1.27)
+  [KXBRENTD]
+    k=0 placebo     n= 157 G=  2 | gross +0.00 (t nan) | net -4.83 (t -36.20) | net_same -4.85 (t -34.87)
+    k=1             n= 152 G=  2 | gross +2.67 (t +5.43) | net -2.10 (t -5.23) | net_same -2.19 (t -5.76)
+    k=2             n= 144 G=  2 | gross +2.01 (t +2.90) | net -2.83 (t -3.70) | net_same -2.91 (t -3.32)
+    k=3             n= 134 G=  2 | gross +3.33 (t +5.01) | net -1.48 (t -1.69) | net_same -1.64 (t -1.89)
+    hold to settle  n= 157 G=  2 | gross +5.80 (t +5.10) | net +3.38 (t +3.16) | net_same +3.38 (t +3.16)
+  [KXNATGASD]
+    k=0 placebo     n= 339 G=  1 | gross +0.00 (t nan) | net -8.22 (t nan) | net_same -8.28 (t nan)
+    k=1             n= 310 G=  1 | gross +2.72 (t nan) | net -5.51 (t nan) | net_same -5.81 (t nan)
+    k=2             n= 285 G=  1 | gross +2.65 (t nan) | net -5.80 (t nan) | net_same -5.91 (t nan)
+    k=3             n= 260 G=  1 | gross +2.39 (t nan) | net -6.72 (t nan) | net_same -6.24 (t nan)
+    hold to settle  n= 339 G=  1 | gross +0.79 (t nan) | net -3.35 (t nan) | net_same -3.35 (t nan)
+
+---- TRAIN  D=6c  POOLED over series ----
+  k=0 placebo     n= 821 G= 15 | gross +0.00 (t nan) | net -8.31 (t -6.99) | net_same -8.29 (t -7.14)
+  k=1             n= 721 G= 15 | gross +0.59 (t +0.68) | net -6.75 (t -6.34) | net_same -7.37 (t -5.72)
+                    (close-date clusters: G=4, t_gross +1.41, t_net -11.85)
+  k=2             n= 648 G= 15 | gross +1.38 (t +1.20) | net -6.14 (t -4.14) | net_same -7.34 (t -4.37)
+                    (close-date clusters: G=4, t_gross +1.37, t_net -7.40)
+  k=3             n= 566 G= 15 | gross +2.38 (t +1.93) | net -5.89 (t -7.24) | net_same -7.18 (t -5.08)
+                    (close-date clusters: G=4, t_gross +3.32, t_net -10.12)
+  hold to settle  n= 821 G= 15 | gross -1.32 (t -0.59) | net -5.47 (t -2.62) | net_same -5.47 (t -2.62)
+                    (close-date clusters: G=4, t_gross -1.20, t_net -3.34)
+  [KXGOLDD]
+    k=0 placebo     n= 159 G=  3 | gross +0.00 (t nan) | net -8.00 (t -3.42) | net_same -7.98 (t -3.46)
+    k=1             n= 137 G=  3 | gross +0.51 (t +0.18) | net -6.55 (t -4.55) | net_same -8.14 (t -8.32)
+    k=2             n= 117 G=  3 | gross +3.38 (t +1.32) | net -3.40 (t -2.38) | net_same -5.81 (t -6.43)
+    k=3             n= 101 G=  3 | gross +3.42 (t +2.16) | net -4.14 (t -2.61) | net_same -6.37 (t -3.34)
+    hold to settle  n= 159 G=  3 | gross +3.91 (t +8.04) | net -0.08 (t -0.09) | net_same -0.08 (t -0.09)
+  [KXSILVERD]
+    k=0 placebo     n= 142 G=  3 | gross +0.00 (t nan) | net -9.04 (t -3.00) | net_same -8.88 (t -3.06)
+    k=1             n= 114 G=  3 | gross -0.84 (t -0.30) | net -6.59 (t -2.68) | net_same -7.16 (t -2.85)
+    k=2             n= 117 G=  3 | gross +0.13 (t +0.04) | net -7.15 (t -3.23) | net_same -9.83 (t -5.52)
+    k=3             n= 101 G=  3 | gross +0.55 (t +0.25) | net -7.15 (t -7.28) | net_same -9.91 (t -10.73)
+    hold to settle  n= 142 G=  3 | gross -13.34 (t -12.13) | net -17.78 (t -18.89) | net_same -17.78 (t -18.89)
+  [KXCOPPERD]
+    k=0 placebo     n= 127 G=  3 | gross +0.00 (t nan) | net -14.78 (t -5.21) | net_same -14.73 (t -5.30)
+    k=1             n= 118 G=  3 | gross +0.05 (t +0.04) | net -12.48 (t -8.56) | net_same -13.74 (t -4.92)
+    k=2             n= 100 G=  3 | gross -0.07 (t -0.05) | net -12.60 (t -3.73) | net_same -14.17 (t -3.53)
+    k=3             n=  91 G=  3 | gross +4.84 (t +0.89) | net -8.13 (t -2.75) | net_same -12.67 (t -3.77)
+    hold to settle  n= 127 G=  3 | gross +6.04 (t +0.79) | net -1.33 (t -0.20) | net_same -1.33 (t -0.20)
+  [KXWTI]
+    k=0 placebo     n=  84 G=  3 | gross +0.00 (t nan) | net -4.74 (t -5.65) | net_same -4.72 (t -5.86)
+    k=1             n=  75 G=  3 | gross -1.99 (t -0.89) | net -6.81 (t -2.17) | net_same -6.91 (t -2.25)
+    k=2             n=  63 G=  3 | gross -1.54 (t -0.33) | net -6.95 (t -1.16) | net_same -6.77 (t -1.20)
+    k=3             n=  53 G=  3 | gross -2.61 (t -0.46) | net -7.37 (t -1.30) | net_same -8.03 (t -1.37)
+    hold to settle  n=  84 G=  3 | gross -2.78 (t -0.42) | net -5.14 (t -0.77) | net_same -5.14 (t -0.77)
+  [KXBRENTD]
+    k=0 placebo     n=  83 G=  2 | gross +0.00 (t nan) | net -4.90 (t -35.82) | net_same -4.93 (t -34.51)
+    k=1             n=  79 G=  2 | gross +1.41 (t +2.95) | net -3.50 (t -7.00) | net_same -3.54 (t -8.74)
+    k=2             n=  72 G=  2 | gross -1.12 (t -0.38) | net -6.06 (t -2.06) | net_same -6.16 (t -1.97)
+    k=3             n=  63 G=  2 | gross +1.33 (t +0.37) | net -3.70 (t -0.96) | net_same -3.82 (t -0.99)
+    hold to settle  n=  83 G=  2 | gross -2.63 (t -1.01) | net -5.10 (t -2.00) | net_same -5.10 (t -2.00)
+  [KXNATGASD]
+    k=0 placebo     n= 226 G=  1 | gross +0.00 (t nan) | net -7.01 (t nan) | net_same -7.09 (t nan)
+    k=1             n= 198 G=  1 | gross +2.43 (t nan) | net -4.85 (t nan) | net_same -4.86 (t nan)
+    k=2             n= 179 G=  1 | gross +3.73 (t nan) | net -3.40 (t nan) | net_same -3.57 (t nan)
+    k=3             n= 157 G=  1 | gross +3.58 (t nan) | net -5.28 (t nan) | net_same -3.83 (t nan)
+    hold to settle  n= 226 G=  1 | gross -0.56 (t nan) | net -4.10 (t nan) | net_same -4.10 (t nan)
+
+placebo k=0: max |gross| over every cell = 0.000000000000
+
+COUNT: primary confirmatory tests = 8 (TEST, pooled, net: 2 D x [k=1,2,3, settle]); t-statistics computed in total = 438 (gross, net, net_same for every cell incl. per series, both splits, placebo and close-date clusters). Cells with n=0 or one cluster give no t.
+PRIMARY (TEST pooled net, event-clustered t):
+  D=4c k=1             n=5251 G=65 net -6.30 t -6.35  gross +0.30 t +0.35
+  D=4c k=2             n=4754 G=65 net -7.60 t -5.59  gross -0.91 t -0.78
+  D=4c k=3             n=4245 G=65 net -6.63 t -4.29  gross +0.17 t +0.13
+  D=4c hold to settle  n=5787 G=65 net -5.65 t -4.11  gross -2.17 t -1.67
+  D=6c k=1             n=3175 G=64 net -6.92 t -5.07  gross -0.01 t -0.01
+  D=6c k=2             n=2814 G=63 net -8.80 t -4.62  gross -1.65 t -0.96
+  D=6c k=3             n=2452 G=63 net -7.26 t -3.59  gross -0.08 t -0.04
+  D=6c hold to settle  n=3579 G=65 net -6.26 t -4.16  gross -2.49 t -1.73

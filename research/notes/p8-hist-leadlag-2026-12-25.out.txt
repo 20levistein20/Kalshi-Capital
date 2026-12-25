@@ -1,0 +1,226 @@
+P8 hourly lead-lag: do the daily ladders lag the perps?
+train = events closing before 2026-12-01 00:00Z; test = on/after; centre = normal-CDF fit; units bp unless noted
+
+=== 0. SAMPLE COUNTS (snapshot = event x hour with ladder quotes; fit = usable centre; perp reasons count event-hours)
+gold    snapshots HIST   552 REC  156 | fits HIST  519 REC  135 | no-fit: HIST_few=33, REC_few=21
+        perp HIST: closed=108, flat=2, fresh=438, nocandle=4 | REC: fresh_mid=127, fresh_ref=126, stale_mid=29, stale_ref=30
+silver  snapshots HIST   631 REC  155 | fits HIST  594 REC  127 | no-fit: HIST_few=37, REC_few=28
+        perp HIST: closed=157, flat=1, fresh=469, nocandle=4 | REC: fresh_mid=126, fresh_ref=115, stale_mid=29, stale_ref=40
+copper  snapshots HIST   630 REC  148 | fits HIST  553 REC  121 | no-fit: HIST_bound=6, HIST_few=70, HIST_rms=1, REC_few=27
+        perp HIST: closed=10, fresh=464, nocandle=156 | REC: fresh_mid=111, fresh_ref=107, stale_mid=37, stale_ref=41
+WTI     snapshots HIST  1042 REC  271 | fits HIST  983 REC  213 | no-fit: HIST_few=59, REC_few=58
+        perp HIST: flat=2, fresh=723, nocandle=317 | REC: fresh_mid=164, fresh_ref=160, stale_mid=107, stale_ref=111
+Brent   snapshots HIST   598 REC  156 | fits HIST  556 REC  138 | no-fit: HIST_few=42, REC_few=18
+        perp HIST: flat=2, fresh=432, nocandle=164 | REC: fresh_mid=115, fresh_ref=109, stale_mid=41, stale_ref=47
+natgas  snapshots HIST   546 REC  145 | fits HIST  263 REC  119 | no-fit: HIST_bound=117, HIST_few=166, REC_bound=5, REC_few=21
+        perp HIST: closed=8, fresh=383, nocandle=155 | REC: fresh_mid=104, fresh_ref=101, stale_mid=41, stale_ref=44
+
+=== 0b. candle close vs recorded 30-min bar [ts, mid, ref, spread, open] at identical timestamps, open bars outside closures, bp
+gold    n= 92 close-mid mean    1.62 sd  15.66 | close-ref mean    5.02 sd  15.42
+silver  n= 91 close-mid mean    3.64 sd  29.68 | close-ref mean    4.98 sd  29.76
+copper  n= 86 close-mid mean    1.47 sd  19.36 | close-ref mean    4.27 sd  16.20
+WTI     n= 83 close-mid mean   -3.87 sd  27.42 | close-ref mean   -2.43 sd  27.22
+Brent   n= 83 close-mid mean   -0.98 sd  26.00 | close-ref mean   -4.55 sd  25.11
+natgas  n= 86 close-mid mean   -1.84 sd  38.96 | close-ref mean  -53.42 sd  42.87
+
+=== 1. REGRESSIONS  y = const + b_P P_k + b_g gt_k + b_L L_k  (bp; SE clustered by UTC day, CR1; G = number of days)
+    1h: y = L_{k+1};  2h: y = (c_{k+2}-c_k)/c_k.   P_k perp return in the hour, gt_k centre-to-perp gap minus its train mean, L_k ladder return in the hour
+    b_P > 0 with t > 2 would mean the ladder LAGS the perp.  (HIST hours have ref == mid: the two variants differ only on REC snapshots)
+
+--- perp field = ref, forward horizon = 1h
+und     split    n  G |    b_P     t |    b_g     t |    b_L     t |  const    R2  oosR2 | sd(y) sd(P)
+gold    train   44  3 | -0.350  -0.7 |  1.578   4.3 |  0.200   0.4 |   7.29 0.066        |  57.1  62.5
+gold    test   410 19 | -0.684  -1.4 |  1.316   3.0 |  0.577   1.1 |   3.77 0.025  0.047 |  33.7  33.5
+silver  train   69  4 |  1.073   1.9 |  1.218   0.9 | -1.163  -2.1 |  -2.47 0.027        |  88.5  91.9
+silver  test   399 18 | -0.549  -0.6 |  1.602   1.6 |  0.528   0.6 |   8.17 0.011 -0.037 |  63.1  63.1
+copper  train   48  4 |  0.298   1.1 | -1.027  -3.1 | -0.615  -1.6 |  -7.33 0.181        |  37.0  44.2
+copper  test   367 17 | -0.049  -0.3 |  0.320   1.4 | -0.067  -0.3 |   0.35 0.025 -0.184 |  33.5  34.6
+WTI     train  120  4 |  0.047   0.1 |  0.377   0.9 |  0.000   0.0 |   1.98 0.009        |  45.7  46.2
+WTI     test   602 19 |  0.395   3.2 |  0.222   3.1 | -0.387  -3.0 |   5.72 0.042 -0.003 |  43.9  45.6
+Brent   train   43  3 |  0.451   2.4 |  0.127   0.9 | -0.277  -2.6 |   0.61 0.077        |  44.3  45.5
+Brent   test   388 18 | -0.067  -0.4 |  0.011   0.2 |  0.148   0.7 |   1.27 0.007 -0.072 |  41.1  45.1
+natgas  train   16  1 |  0.072   nan | -0.160   nan | -0.219   nan |   7.37 0.044        |  85.8 175.4
+natgas  test   192 12 | -0.001  -0.0 | -0.020  -1.0 |  0.010   0.0 |  11.80 0.012 -0.836 |  64.2  67.9
+
+--- perp field = ref, forward horizon = 2h
+und     split    n  G |    b_P     t |    b_g     t |    b_L     t |  const    R2  oosR2 | sd(y) sd(P)
+gold    train   40  3 |  0.171   1.3 |  1.062   8.3 |  0.026   0.1 |   9.58 0.065        |  84.2  64.9
+gold    test   390 19 |  0.673   0.7 |  1.506   1.5 | -0.755  -0.7 |   4.92 0.032  0.019 |  44.0  33.7
+silver  train   64  4 |  3.982   3.1 |  0.216   0.1 | -3.851  -2.9 |  -4.99 0.039        | 125.2  90.5
+silver  test   380 18 | -1.082  -0.9 |  2.569   1.3 |  1.094   0.9 |  13.35 0.015 -0.101 |  86.0  63.5
+copper  train   44  4 |  0.195   0.5 | -0.845  -3.8 | -0.461  -1.1 | -14.90 0.096        |  43.4  45.4
+copper  test   348 17 | -0.325  -1.4 |  0.467   1.6 |  0.201   0.8 |  -0.18 0.023 -0.068 |  42.4  35.0
+WTI     train  113  4 | -0.180  -1.7 |  0.905   1.3 |  0.265   0.7 |   4.00 0.016        |  64.9  46.8
+WTI     test   577 19 |  0.249   1.2 |  0.392   2.6 | -0.297  -1.5 |   9.69 0.043 -0.109 |  62.9  45.5
+Brent   train   41  3 |  0.115   0.2 |  0.311   0.9 |  0.027   0.1 |   5.64 0.029        |  66.7  45.1
+Brent   test   367 18 | -0.295  -2.1 |  0.023   0.2 |  0.379   2.0 |   1.83 0.008 -0.084 |  59.4  45.9
+natgas  train   14  1 |  0.215   nan | -0.358   nan | -0.414   nan |  11.75 0.110        | 122.3 174.0
+natgas  test   176 12 |  0.009   0.0 | -0.032  -1.0 |  0.257   1.2 |  19.57 0.064 -2.416 |  86.9  69.2
+
+--- perp field = mid, forward horizon = 1h
+und     split    n  G |    b_P     t |    b_g     t |    b_L     t |  const    R2  oosR2 | sd(y) sd(P)
+gold    train   44  3 | -0.350  -0.7 |  1.578   4.3 |  0.200   0.4 |   7.29 0.066        |  57.1  62.5
+gold    test   410 19 | -0.510  -1.1 |  1.001   3.2 |  0.407   0.8 |   2.19 0.022  0.030 |  33.7  33.5
+silver  train   69  4 |  1.073   1.9 |  1.218   0.9 | -1.163  -2.1 |  -2.47 0.027        |  88.5  91.9
+silver  test   400 18 | -0.565  -0.7 |  1.621   1.7 |  0.544   0.6 |   7.53 0.012 -0.032 |  63.0  63.0
+copper  train   48  4 |  0.298   1.1 | -1.027  -3.1 | -0.615  -1.6 |  -7.33 0.181        |  37.0  44.2
+copper  test   371 17 | -0.056  -0.3 |  0.310   1.4 | -0.062  -0.3 |   0.34 0.025 -0.183 |  33.4  34.5
+WTI     train  120  4 |  0.047   0.1 |  0.377   0.9 |  0.000   0.0 |   1.98 0.009        |  45.7  46.2
+WTI     test   608 19 |  0.366   3.0 |  0.207   2.8 | -0.353  -2.9 |   5.00 0.038 -0.005 |  43.8  45.6
+Brent   train   43  3 |  0.451   2.4 |  0.127   0.9 | -0.277  -2.6 |   0.61 0.077        |  44.3  45.5
+Brent   test   394 18 | -0.033  -0.2 |  0.014   0.3 |  0.110   0.5 |   1.20 0.006 -0.066 |  40.9  44.8
+natgas  train   16  1 |  0.072   nan | -0.160   nan | -0.219   nan |   7.37 0.044        |  85.8 175.4
+natgas  test   194 12 | -0.041  -0.2 | -0.020  -1.0 |  0.036   0.1 |  11.56 0.012 -0.809 |  64.2  68.0
+
+--- perp field = mid, forward horizon = 2h
+und     split    n  G |    b_P     t |    b_g     t |    b_L     t |  const    R2  oosR2 | sd(y) sd(P)
+gold    train   40  3 |  0.171   1.3 |  1.062   8.3 |  0.026   0.1 |   9.58 0.065        |  84.2  64.9
+gold    test   390 19 |  0.858   1.0 |  1.157   1.5 | -0.936  -1.0 |   3.13 0.032  0.013 |  44.0  33.7
+silver  train   64  4 |  3.982   3.1 |  0.216   0.1 | -3.851  -2.9 |  -4.99 0.039        | 125.2  90.5
+silver  test   381 18 | -1.115  -1.1 |  2.688   1.5 |  1.126   1.1 |  12.69 0.018 -0.094 |  85.9  63.4
+copper  train   44  4 |  0.195   0.5 | -0.845  -3.8 | -0.461  -1.1 | -14.90 0.096        |  43.4  45.4
+copper  test   352 17 | -0.328  -1.4 |  0.456   1.5 |  0.201   0.8 |   0.13 0.023 -0.067 |  42.5  34.8
+WTI     train  113  4 | -0.180  -1.7 |  0.905   1.3 |  0.265   0.7 |   4.00 0.016        |  64.9  46.8
+WTI     test   583 19 |  0.257   1.3 |  0.365   2.4 | -0.296  -1.6 |   8.34 0.039 -0.110 |  62.8  45.4
+Brent   train   41  3 |  0.115   0.2 |  0.311   0.9 |  0.027   0.1 |   5.64 0.029        |  66.7  45.1
+Brent   test   373 18 | -0.265  -1.9 |  0.025   0.2 |  0.347   1.7 |   1.47 0.007 -0.080 |  59.1  45.6
+natgas  train   14  1 |  0.215   nan | -0.358   nan | -0.414   nan |  11.75 0.110        | 122.3 174.0
+natgas  test   178 12 |  0.010   0.0 | -0.032  -1.0 |  0.226   1.2 |  20.76 0.054 -2.325 |  87.3  69.2
+
+(train covers UTC days 2026-11-25..2026-11-30 only, so train clustered t-stats rest on about 6 clusters)
+
+=== 1b. DIAGNOSTICS on the regression rows (field = ref): noise in the fitted centre, and what b_P would be worth
+    corr(L_k, L_{k+1}) < 0 and cov(L_k, L_{k+1}) = -var(noise) if the centre carries iid fit noise; b_g near +1 is what pure fit noise produces too
+und     split    n | corr(L_k,L_k+1) | implied noise sd bp | sd(g) bp | sd(L) bp | b_P*2sd(P) (bp, test 1h) vs median round-trip cost bp
+gold    train   44 |          -0.037 |               11.3 |     11.2 |     59.1 | 
+gold    test   410 |          -0.085 |                9.7 |      4.0 |     32.9 |  -45.8 vs  17.5
+silver  train   69 |          -0.096 |               28.3 |      5.4 |     92.3 | 
+silver  test   399 |          -0.004 |                3.9 |      5.2 |     62.5 |  -69.3 vs  40.1
+copper  train   48 |          -0.306 |               21.3 |     12.7 |     39.2 | 
+copper  test   367 |          -0.117 |               11.6 |     11.9 |     34.0 |   -3.4 vs  25.0
+WTI     train  120 |           0.047 |                0.0 |      9.2 |     45.5 | 
+WTI     test   602 |           0.033 |                0.0 |     31.5 |     44.3 |   36.0 vs  34.4
+Brent   train   43 |           0.126 |                0.0 |     30.3 |     45.5 | 
+Brent   test   388 |           0.080 |                0.0 |     53.7 |     41.3 |   -6.0 vs  31.6
+natgas  train   16 |          -0.100 |               28.2 |    128.5 |     86.9 | 
+natgas  test   192 |           0.021 |                0.0 |    340.3 |     65.9 |   -0.2 vs  52.8
+
+=== 1c. TEST sample split by ladder source (field = ref, 1h, same regression): HIST = candle closes, REC = recorded frames with the perp quote of the same frame
+    (a result on HIST candles is a lead to confirm on REC frames; REC here is only 2026-12-19 23:36Z to 2026-12-25 20:17Z)
+und     src     n  G |    b_P     t |    b_g     t |    b_L     t | R2
+gold    HIST  319 14 | -0.518  -0.8 |  1.038   1.9 |  0.406   0.6 | 0.018
+gold    REC    91  5 | -0.987  -1.2 |  1.948   4.8 |  0.939   1.1 | 0.130
+silver  HIST  317 14 |  0.683   0.5 |  0.801   0.4 | -0.706  -0.5 | 0.006
+silver  REC    82  4 | -1.345  -1.4 |  2.515   3.6 |  1.313   1.3 | 0.108
+copper  HIST  298 13 | -0.086  -0.4 |  0.321   1.4 | -0.042  -0.2 | 0.028
+copper  REC    69  4 |  0.819   2.7 |  0.171   0.2 | -0.786  -2.2 | 0.056
+WTI     HIST  503 15 |  0.384   2.6 |  0.224   3.5 | -0.351  -2.5 | 0.046
+WTI     REC    99  4 | -0.424  -1.4 |  1.764   7.4 |  0.298   0.8 | 0.084
+Brent   HIST  306 14 | -0.110  -0.7 |  0.011   0.2 |  0.245   1.1 | 0.020
+Brent   REC    82  4 |  0.396   0.5 |  0.096   0.3 | -0.473  -0.6 | 0.011
+natgas  HIST  124  8 | -0.018  -0.1 | -0.024  -0.9 | -0.009  -0.0 | 0.018
+natgas  REC    68  4 |  0.046   0.1 |  0.068   1.8 |  0.108   0.3 | 0.033
+
+=== 2. ECONOMICS  hours where |gt_k| > 2 x TRAIN median |gt|  (gt = g minus its own train mean, per underlying and variant)
+    toward = sign(gt_k) * (c_{k+j} - c_k)/c_k in bp (j = 1 or 2 snapshots ~ hours); cost = round trip on the rung with mid nearest 0.5: 2*(half-spread + 0.07 p(1-p)),
+    converted to bp of the centre by the density at the centre, delta = 0.39894/s * c * 1e-4 dollars per bp (s the fitted scale, c the centre, both in underlying units)
+    toward SE is clustered by UTC day; hit% = share of signal hours whose centre moved toward the perp; net = toward - cost (bp); all-hours = same statistic on every hour
+
+--- perp field = ref, forward move = 1h
+und     split nsig  G |  toward    se  hit% |   cost medcost     net | all-hrs toward    n | thr   gmean  mean|gt|
+gold    train    5  1 |   45.07   nan 100.0 |   25.9    25.6    19.2 |          10.27   49 |  11.7    2.3    25.2
+gold    test     8  5 |    2.71  10.6  62.5 |   21.5    22.0   -18.8 |           2.40  445 |  11.7    2.3    14.6
+silver  train   11  2 |    3.92  24.2  45.5 |   53.8    54.8   -49.8 |          10.48   76 |   7.9    5.2    10.1
+silver  test    92 16 |    5.80   6.6  50.0 |   37.5    35.8   -31.7 |           3.36  433 |   7.9    5.2    11.6
+copper  train   10  4 |  -26.51   4.5  20.0 |   33.5    31.0   -60.0 |          -5.91   55 |  16.7   12.1    29.1
+copper  test    65 11 |    9.40   5.7  56.9 |   27.1    26.9   -17.6 |           1.71  402 |  16.7   12.1    24.8
+WTI     train   30  4 |    8.55  12.1  63.3 |   40.5    51.5   -32.0 |           4.75  129 |  10.0  -14.3    16.0
+WTI     test   571 19 |    6.44   2.8  57.8 |   30.1    26.2   -23.6 |           4.50  651 |  10.0  -14.3    37.8
+Brent   train    9  2 |   19.30   7.9  66.7 |   26.9    26.8    -7.6 |           5.13   47 |  45.2   35.8    52.1
+Brent   test   217 15 |    2.98   3.1  52.5 |   31.6    31.0   -28.6 |           1.13  425 |  45.2   35.8    65.8
+natgas  train    5  1 |    3.26   nan  40.0 |   80.7    88.0   -77.4 |         -11.72   18 | 175.7  149.8   212.8
+natgas  test   150 10 |    1.60   8.0  50.7 |   44.5    44.2   -42.9 |           1.63  215 | 175.7  149.8   451.3
+
+--- perp field = ref, forward move = 2h
+und     split nsig  G |  toward    se  hit% |   cost medcost     net | all-hrs toward    n | thr   gmean  mean|gt|
+gold    train    5  1 |   57.42   nan 100.0 |   25.9    25.6    31.5 |          12.14   45 |  11.7    2.3    25.2
+gold    test     8  5 |   19.87  11.0  75.0 |   21.5    22.0    -1.7 |           4.08  424 |  11.7    2.3    14.6
+silver  train   11  2 |    4.46  22.0  36.4 |   53.8    54.9   -49.3 |           1.40   72 |   7.9    5.2     9.9
+silver  test    89 16 |   10.23  13.5  56.2 |   38.2    36.7   -28.0 |           6.84  413 |   7.9    5.2    11.5
+copper  train    9  4 |  -37.11   4.1  22.2 |   33.1    28.6   -70.2 |          -6.75   50 |  16.7   12.1    25.7
+copper  test    64 11 |   12.07   6.5  60.9 |   27.1    27.0   -15.0 |           3.72  382 |  16.7   12.1    24.8
+WTI     train   29  4 |   18.56   6.5  69.0 |   41.6    54.4   -23.0 |           7.33  122 |  10.0  -14.3    15.4
+WTI     test   546 19 |   11.81   5.3  54.6 |   30.7    26.5   -18.8 |           8.60  623 |  10.0  -14.3    37.9
+Brent   train    9  2 |   14.45  13.9  55.6 |   26.9    26.8   -12.4 |           8.58   45 |  45.2   35.8    52.1
+Brent   test   205 15 |    5.45   5.8  55.1 |   32.6    32.8   -27.1 |           1.38  404 |  45.2   35.8    66.1
+natgas  train    5  1 |  -32.26   nan  40.0 |   80.7    88.0  -112.9 |         -36.35   17 | 175.7  149.8   212.8
+natgas  test   138 10 |    0.94  16.5  50.7 |   45.7    44.4   -44.8 |           2.60  199 | 175.7  149.8   454.5
+
+--- perp field = mid, forward move = 1h
+und     split nsig  G |  toward    se  hit% |   cost medcost     net | all-hrs toward    n | thr   gmean  mean|gt|
+gold    train    5  1 |   45.07   nan 100.0 |   25.9    25.6    19.2 |          10.27   49 |  11.7    2.3    25.2
+gold    test    13  7 |    7.41   7.3  76.9 |   19.6    18.1   -12.2 |           2.03  445 |  11.7    2.3    13.7
+silver  train   11  2 |    3.92  24.2  45.5 |   53.8    54.8   -49.8 |          10.48   76 |   7.9    5.2    10.1
+silver  test    91 17 |    6.47   6.4  50.5 |   37.6    35.8   -31.2 |           4.55  435 |   7.9    5.2    11.3
+copper  train   10  4 |  -26.51   4.5  20.0 |   33.5    31.0   -60.0 |          -5.91   55 |  16.7   12.1    29.1
+copper  test    65 11 |    9.40   5.7  56.9 |   27.1    26.9   -17.6 |           1.58  404 |  16.7   12.1    24.8
+WTI     train   30  4 |    8.55  12.1  63.3 |   40.5    51.5   -32.0 |           4.75  129 |  10.0  -14.3    16.0
+WTI     test   574 19 |    6.17   2.8  57.3 |   30.1    26.2   -23.9 |           4.35  654 |  10.0  -14.3    37.9
+Brent   train    9  2 |   19.30   7.9  66.7 |   26.9    26.8    -7.6 |           5.13   47 |  45.2   35.8    52.1
+Brent   test   212 15 |    2.87   3.2  51.9 |   31.8    31.7   -28.9 |           1.00  430 |  45.2   35.8    66.2
+natgas  train    5  1 |    3.26   nan  40.0 |   80.7    88.0   -77.4 |         -11.72   18 | 175.7  149.8   212.8
+natgas  test   145  9 |    0.60   8.2  49.7 |   44.7    44.4   -44.1 |           1.29  217 | 175.7  149.8   457.6
+
+--- perp field = mid, forward move = 2h
+und     split nsig  G |  toward    se  hit% |   cost medcost     net | all-hrs toward    n | thr   gmean  mean|gt|
+gold    train    5  1 |   57.42   nan 100.0 |   25.9    25.6    31.5 |          12.14   45 |  11.7    2.3    25.2
+gold    test    13  7 |   22.91   9.3  84.6 |   19.6    18.1     3.3 |           3.80  424 |  11.7    2.3    13.7
+silver  train   11  2 |    4.46  22.0  36.4 |   53.8    54.9   -49.3 |           1.40   72 |   7.9    5.2     9.9
+silver  test    86 16 |   12.31  14.0  57.0 |   38.5    36.3   -26.2 |           7.73  414 |   7.9    5.2    11.3
+copper  train    9  4 |  -37.11   4.1  22.2 |   33.1    28.6   -70.2 |          -6.75   50 |  16.7   12.1    25.7
+copper  test    64 11 |   12.07   6.5  60.9 |   27.1    27.0   -15.0 |           3.41  384 |  16.7   12.1    24.8
+WTI     train   29  4 |   18.56   6.5  69.0 |   41.6    54.4   -23.0 |           7.33  122 |  10.0  -14.3    15.4
+WTI     test   548 19 |   11.39   5.3  54.0 |   30.7    26.6   -19.3 |           8.10  626 |  10.0  -14.3    38.1
+Brent   train    9  2 |   14.45  13.9  55.6 |   26.9    26.8   -12.4 |           8.58   45 |  45.2   35.8    52.1
+Brent   test   200 15 |    5.08   6.0  54.5 |   32.8    32.9   -27.7 |           1.06  409 |  45.2   35.8    66.5
+natgas  train    5  1 |  -32.26   nan  40.0 |   80.7    88.0  -112.9 |         -36.35   17 | 175.7  149.8   212.8
+natgas  test   134  9 |    0.28  17.1  50.0 |   46.0    44.5   -45.7 |           2.09  201 | 175.7  149.8   459.8
+
+=== 3. COST ANATOMY on all fitted snapshots (HIST + REC), one round trip in bp of the centre
+und         n | cost bp p25 median p75 | s/c bp (median) | half-spread c (median) | fee c at p=.5 | rungs used (median)
+gold      654 |    12.6    17.5    24.8 |     136.9 |   1.00 |  1.75 |   18
+silver    721 |    27.4    40.1    51.7 |     263.7 |   1.50 |  1.75 |   16
+copper    674 |    18.5    25.0    33.7 |     142.7 |   2.00 |  1.75 |   12
+WTI      1196 |    22.9    34.4    45.6 |     210.0 |   1.50 |  1.75 |   13
+Brent     694 |    23.8    31.6    38.3 |     186.4 |   2.00 |  1.75 |   12
+natgas    382 |    36.3    52.8    69.3 |     341.4 |   1.50 |  1.75 |   28
+
+=== 4. USABLE HOURS (regression-eligible: fits at k-1, k, k+1 and fresh perp at k-1 and k), by source and split
+-- field ref
+gold    regression rows  454 | HIST-test 319, HIST-train 44, REC-test 91 | days 21 | fitted event-hours 654, distinct clock hours/snapshots with a fit 540 | train snapshots used for gmean/thr 53 | gmean 2.3 thr 11.7 bp
+silver  regression rows  468 | HIST-test 317, HIST-train 69, REC-test 82 | days 21 | fitted event-hours 721, distinct clock hours/snapshots with a fit 606 | train snapshots used for gmean/thr 81 | gmean 5.2 thr 7.9 bp
+copper  regression rows  415 | HIST-test 298, HIST-train 48, REC-test 69 | days 20 | fitted event-hours 674, distinct clock hours/snapshots with a fit 578 | train snapshots used for gmean/thr 62 | gmean 12.1 thr 16.7 bp
+WTI     regression rows  722 | HIST-test 503, HIST-train 120, REC-test 99 | days 22 | fitted event-hours 1196, distinct clock hours/snapshots with a fit 695 | train snapshots used for gmean/thr 134 | gmean -14.3 thr 10.0 bp
+Brent   regression rows  431 | HIST-test 306, HIST-train 43, REC-test 82 | days 20 | fitted event-hours 694, distinct clock hours/snapshots with a fit 588 | train snapshots used for gmean/thr 49 | gmean 35.8 thr 45.2 bp
+natgas  regression rows  208 | HIST-test 124, HIST-train 16, REC-test 68 | days 13 | fitted event-hours 382, distinct clock hours/snapshots with a fit 375 | train snapshots used for gmean/thr 20 | gmean 149.8 thr 175.7 bp
+-- field mid
+gold    regression rows  454 | HIST-test 319, HIST-train 44, REC-test 91 | days 21 | fitted event-hours 654, distinct clock hours/snapshots with a fit 540 | train snapshots used for gmean/thr 53 | gmean 2.3 thr 11.7 bp
+silver  regression rows  469 | HIST-test 317, HIST-train 69, REC-test 83 | days 21 | fitted event-hours 721, distinct clock hours/snapshots with a fit 606 | train snapshots used for gmean/thr 81 | gmean 5.2 thr 7.9 bp
+copper  regression rows  419 | HIST-test 298, HIST-train 48, REC-test 73 | days 20 | fitted event-hours 674, distinct clock hours/snapshots with a fit 578 | train snapshots used for gmean/thr 62 | gmean 12.1 thr 16.7 bp
+WTI     regression rows  728 | HIST-test 503, HIST-train 120, REC-test 105 | days 22 | fitted event-hours 1196, distinct clock hours/snapshots with a fit 695 | train snapshots used for gmean/thr 134 | gmean -14.3 thr 10.0 bp
+Brent   regression rows  437 | HIST-test 306, HIST-train 43, REC-test 88 | days 20 | fitted event-hours 694, distinct clock hours/snapshots with a fit 588 | train snapshots used for gmean/thr 49 | gmean 35.8 thr 45.2 bp
+natgas  regression rows  210 | HIST-test 124, HIST-train 16, REC-test 70 | days 13 | fitted event-hours 382, distinct clock hours/snapshots with a fit 375 | train snapshots used for gmean/thr 20 | gmean 149.8 thr 175.7 bp
+
+=== 5. g level: train mean vs test mean (bp); a drift means train-mean centring does not carry out of sample
+ref gold    train mean      2.3 | test mean      0.3 sd    4.0 n 466
+ref silver  train mean      5.2 | test mean      1.0 sd    5.5 n 453
+ref copper  train mean     12.1 | test mean     12.0 sd   12.2 n 421
+ref WTI     train mean    -14.3 | test mean    -36.6 sd   31.4 n 680
+ref Brent   train mean     35.8 | test mean     39.0 sd   52.9 n 447
+ref natgas  train mean    149.8 | test mean    371.2 sd  338.6 n 232
+mid gold    train mean      2.3 | test mean      1.3 sd    4.6 n 466
+mid silver  train mean      5.2 | test mean      1.5 sd    5.7 n 456
+mid copper  train mean     12.1 | test mean     12.4 sd   12.2 n 424
+mid WTI     train mean    -14.3 | test mean    -36.2 sd   31.7 n 683
+mid Brent   train mean     35.8 | test mean     38.6 sd   52.4 n 452
+mid natgas  train mean    149.8 | test mean    351.0 sd  344.1 n 235
