@@ -1,0 +1,13 @@
+PRE-REGISTRATION (written 2026-12-25 13:15Z, before any number below was computed)
+Question: the engine now has perp MAKER orders (5 bp fee, fill only on public prints). Does the maker cost wall (not the 25-31 bp
+taker wall) make Brent-WTI / crack mean reversion worth a bot? Earlier P2 replays found gross mid-to-mid per trade of -44..+47 bp
+against 58 bp taker cost, so the gross edge itself was never shown; this tests GROSS reversion with far more power than 6 round trips.
+Data: data/cache/perp_candles.json hourly closes (KXBRENTFUTURE, KXWTIFUTURE 11-20..12-18; KXRBOBFUTURE, KXDIESELFUTURE 12-10..12-18).
+Spread s (bp of per-leg notional): Brent-WTI = 1e4*ln(Brent/WTI) ; crack = 1e4*ln(42*prod/ crude) with the contract-size fix as in p2_crack_ou.py.
+Signal at hour t (leak-free, uses bars <= t): dev_t = s_t - mean(s over trailing 168 joint bars incl t); require >= 72 bars.
+Drop: bars whose own step |ds| > 6*MAD (spike), the 3 bars after a spike, any bar within 2h of the Fri-close/Sun-reopen gap, and f windows crossing the gap.
+Outcome: f_t(h)=s_{t+h}-s_t, h in {4,8,24}. Sign-adjusted capture c_t(h) = -sign(dev_t)*f_t(h), for |dev_t| >= k*sd_t, k in {1,1.5,2}.
+Report: mean c, day-clustered SE (cluster = UTC date), n obs, n day-clusters; first-half vs second-half by calendar midpoint; slope of f on dev.
+Cost walls (bp of per-leg notional, round trip, 2 legs): taker 2*2*12=48 + spreads; maker both ways 2*2*5=20; maker-in/taker-out 2*(5+12)=34.
+Decision rule: BUILD a maker bot only if for some (k,h) fixed in advance as k=2,h=8: mean c - 1.28*SE >= 30 bp AND >= 8 day clusters AND both halves positive.
+Otherwise the result is a measured null: no bot. All 9 cells (k x h) are reported; no cell is picked after looking.
