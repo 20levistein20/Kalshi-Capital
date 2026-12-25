@@ -6,7 +6,8 @@ contribution to net paper P&L or to the speed of finding real edges, writes a de
 `ops/IMPROVE/prompts/<UTC>-<slug>.md`, carries it out with tests, and records it here with a ranked backlog.
 
 ## Backlog (ranked; updated 2026-12-25 19:10Z)
-1. **Check the history landed, then use it** (the first job of the next run). `python3 scripts/status.py` prints the
+1. **Check the candles finished, then use the history** (the first job of the next run; markets and prints landed
+   at 19:29Z, 19,686 rungs of candles were still queued). `python3 scripts/status.py` prints the
    counts; `stats.history` in `data/health.json` (fast ticks) says `api` (the listing and candle routes that answered),
    `cutoff`, `todo`, `dropped`, `halt`; `data/meta/panel/history/api_probe.json` holds a cut sample of every first
    answer. If `halt` is set or `markets` stays 0, read the probe and fix `engine/history.py` (parser or request
@@ -81,6 +82,14 @@ For the owner (not changeable by this loop):
   - A bug the tests caught: `run_tick` has a local named `history`, so the first hook raised UnboundLocalError on
     every fast tick (caught by the guard, so harmless, and the module would never have run). The runner-level test
     found it; the import is now `venue_history`.
+  - **Verified live at 19:29Z** (engine tick 274, the first loop run on the new code, three fast ticks in): no error,
+    no halt. Cutoff 2026-11-11; the `settled_ts` listing and the archive pass both answered; **27,713 settled
+    markets on 787 events filed, every one with its settlement print** (daily events per series: WTI 82, Brent 64,
+    gas 64, gold 67, silver 67, copper 67, AAA gasoline 120, diesel 120, against 5 to 7 recorded; weeklies 17
+    each), back to 2026-08-22. 19,686 traded rungs are queued for candles; the batch route answered in the
+    documented shape (first 59 rungs, 2,420 candles, 174 hourly frames from 12-11, 0 crossed quotes). The post-cutoff
+    rungs go a ladder a call; the pre-cutoff ones one call each, so the candles should be complete in under a day.
+    A fast tick now takes about 22 s (was 12 s) while the backfill runs. CI green on `32ae21a1`.
   - Checked on a copy of the real ledger with a fake API of 21,760 settled markets (16 series, 60 days): batch route
     done in 27 fast ticks (about an hour), single route in 682 (about a day); worst tick 0.6 s of CPU; 8.7 MB of
     markets, 28.5 MB of candles (756,480); `history_frames` reads all of it in 8 s in time order; the scan with
