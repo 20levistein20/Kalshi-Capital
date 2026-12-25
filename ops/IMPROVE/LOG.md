@@ -45,7 +45,7 @@ For the owner (not changeable by this loop):
 
 ## Runs
 - **2026-12-25 01:25Z — dispatcher v2: fresh inputs, one fair queue, no loops** (Fable; first run of this loop to ship).
-  Prompt: `ops/IMPROVE/prompts/20261225T0100Z-dispatcher-v2-fresh-fair-no-loops.md`. Commit: "Dispatcher v2" (this one).
+  Prompt: `ops/IMPROVE/prompts/20261225T0100Z-dispatcher-v2-fresh-fair-no-loops.md`. Commit: `8f2c1323`.
   - Audit scores (1-10): engine correctness 6 · data coverage 4 · realism of fills/fees/funding 5 · live models 3 ·
     research velocity 3 · honesty of measurement 7 · competitiveness of the desks 3 · on track to a real edge 3.
   - Ledger at tick 237: AUM $1,000,216 after 6 days; realised +$248 on about $50k traded, fees $354; fills per day
