@@ -6,10 +6,10 @@ contribution to net paper P&L or to the speed of finding real edges, writes a de
 `ops/IMPROVE/prompts/<UTC>-<slug>.md`, carries it out with tests, and records it here with a ranked backlog.
 
 ## Backlog (ranked; updated 2026-12-26 19:00Z)
-1. **Three live checks, then the natgas verdict.** (a) After the first slow tick on this commit `python3
-   scripts/status.py` must print "perp candles ..." with `walking`, `reached` or `empty` per perp, not `not filed
-   yet`; if every perp says `error`, read `data/meta/panel/perp_candles/_state.json` (`err`) and fix the window or the
-   spelling before anything else. (b) After 12-27 23:00Z the near-close frames must show raw frames two minutes apart
+1. **Three live checks, then the natgas verdict.** (a) The candle archive works (seen live 19:20Z: WTI back to
+   10-27). `python3 scripts/status.py` must show every perp `reached` or `empty` by 12-27 12:00Z; a perp on `error`
+   has its reason in `data/meta/panel/perp_candles/_state.json`. Check that the hourly rescan tick is back near
+   105 s (it took 162 s once, right after the first walk-back GETs). (b) After 12-27 23:00Z the near-close frames must show raw frames two minutes apart
    (still 0 rows on a Saturday). (c) P3-03 trades first on 12-28 about 20:45Z, settle 22:00Z: score every forward
    event on the recorded books and say plainly if a kill rule fires.
 2. **Re-run the perp-priced files on the longer history.** Once the archive has walked back (up to 130 days), run the
@@ -89,9 +89,14 @@ For the owner (not changeable by this loop):
     `p1_wti_ladder_perp_m1` +$562.01 on 12 of 16 close days, t 1.57, both halves positive, but 51% of its fills hit
     untraded-hour quotes and its two siblings lose. Gold ladder fair +$205.53, t 1.28, one day 66% of it. Notes left
     for P1, P6 and P7.
-  - NOT verified live: the archive's first write and whether the venue serves candles older than 30 days. No session
-    can reach the venue, so the walk-back was tested only against a stub. If it errors it stops by itself after 5
-    tries a perp and costs nothing else; backlog item 1 says what to check.
+  - Live check (loop run started 19:05:53Z on this commit; CI green): the slow tick at 19:20:10Z filed 5,346 candles on
+    12 perps and its two walk-back GETs added 666 older ones with no error. **The venue does serve candles older than
+    30 days**: WTI now starts 10-27 02:00Z (was 11-26), Brent 11-16 16:00Z (its next chunk says whether that is its
+    listing date). `_state.json`: 12 perps walking, 0 done, 0 tries. The slow tick took 69.0 s (68.5 s the one before).
+    At 2 GETs a slow tick the walk ends in about 12 hours. One thing to watch: the hourly full-rescan tick that
+    followed (19:22Z) took 162 s with 94 rate-limit answers, against 100 to 108 s for the seven before it. One sample,
+    and the walk's GETs were in the tick before, so a link is not shown; if rescans stay over 130 s while perps are
+    still `walking`, set `perps.candle_archive.calls` to 1.
   - Not done here: no bot was seated, changed or retired; no locked value touched.
 - **2026-12-26 13:30Z — near-close frames: the last three hours of every ladder, every two minutes** (Fable).
   Prompt: `ops/IMPROVE/prompts/20261226T1300Z-near-close-frames.md`. Commit `5e06d65a`.

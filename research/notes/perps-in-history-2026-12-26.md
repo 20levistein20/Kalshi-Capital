@@ -67,5 +67,6 @@ chosen before any result was seen as the launch ladder-fair file of each desk an
 ## Not done, not known
 - The size behind every quote is assumed; only a seat on recorded books measures it.
 - No file was changed, seated or retired by this run.
-- If the venue serves perp candles older than 11-26 is not known yet: the engine starts asking at its first slow
-  tick after this commit and records the answer in `data/meta/panel/perp_candles/_state.json`.
+- Added 19:26Z: the venue does serve older perp candles. The engine's first walk-back (19:20Z) took WTI to 10-27 and
+  Brent to 11-16; the rest follow at two requests per slow tick. Re-run this table with `--days 120` once
+  `python3 scripts/status.py` shows the perps `reached` or `empty`: the 16 close days above should become 60 or more.
