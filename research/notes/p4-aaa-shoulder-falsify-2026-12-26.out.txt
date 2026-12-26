@@ -1,0 +1,354 @@
+== P4 AAA shoulder: adversarial re-derivation ==
+non-binary/void results ignored: 0. history rungs in main window: 923; recorded rungs: 29
+history rungs by series: {'KXAAAGASD': 385, 'KXDIESELD': 538} | hours-to-close of the frames used: min 0.983 max 0.983
+frame ts minute-of-hour set: [0] | close minute set: [59] | close hour (UTC) set: [3, 4, 5] | first/last close day: 2026-08-22 2026-12-19
+
+====================================================================================================
+(A) INDEPENDENT NUMBER vs the claim
+====================================================================================================
+integrity: rung result == (settlement print > strike) on 923 of 923 rungs with a print (0 disagree)
+MY CELL  NO, YES mid 10-25c, spread<=5c, 0.5-1.5h, 100-lot fee: 55 close days, 66 events, 68 rungs
+   net/day +8.45c  t 2.79  losing days 3  worst -86.8c  halves +10.15c / +6.80c   (claim: +8.45c, t 2.79, 55 days, 3 losing)
+MIRROR  YES, YES mid in (75,90], spread<=5c: 40 days, -2.37c, t -0.43, lost 8   (claim -2.37c)
+   rung-level: 68 rungs, mean +9.29c, YES hit 0.0441 vs mean mid 15.74c, mean spread 2.37c, mean NO price 85.4c, mean fee 0.86c
+   per-event (no day pooling): n 66 mean +9.12c t 3.60
+   rungs per event in the band: {1: 64, 2: 2}
+      LOSING DAY 2026-10-05 -80.2c  events: KXAAAGASD rungs 1 net -80.2 mid 22.0
+      LOSING DAY 2026-10-24 -81.1c  events: KXDIESELD rungs 1 net -81.1 mid 20.5
+      LOSING DAY 2026-11-05 -86.8c  events: KXAAAGASD rungs 1 net -86.8 mid 14.5
+   fee sensitivity, lot    1: net/day +7.97c t 2.63
+   fee sensitivity, lot   10: net/day +8.40c t 2.78
+   fee sensitivity, lot  100: net/day +8.45c t 2.79
+   fee sensitivity, lot 1000: net/day +8.45c t 2.79
+   convention probes (how far do +8.45c / 55 days move under defensible choices?):
+      spread<=5 (mine)     days  55 events  66 net +8.45c t 2.79 lost 3
+      spread<=4            days  52 events  63 net +8.43c t 2.63 lost 3
+      spread<=3            days  43 events  49 net +6.96c t 1.82 lost 3
+      spread<=10           days  64 events  80 net +4.97c t 1.54 lost 7
+      no spread filter     days  72 events  95 net +5.84c t 2.43 lost 7
+      band closed at 25 (mid<=25): days 56 net +8.73c t 2.93
+   KXAAAGASD: 39 days, +9.10c, t 2.56, lost 2, worst -86.8, halves +13.99/+4.45
+   KXDIESELD: 27 days, +9.16c, t 2.57, lost 1, worst -81.1, halves +13.13/+5.48
+   close days in my pool: 2026-08-24 .. 2026-12-03 (55)
+
+====================================================================================================
+(B) CALIBRATION CURVE, 5c buckets of YES mid, 0.5-1.5 h before the close, history candles
+====================================================================================================
+net = cents per contract after the 100-lot taker fee, day-clustered (event mean -> day mean of events); t on days. 'hit-mid' = YES hit rate (in c of probability)
+minus the mean YES mid, so a NEGATIVE number in a low bucket means YES is overpriced (NO wins more often than the mid says).
+
+-- POOL gas+diesel: series KXAAAGASD,KXDIESELD; spread filter <=5c
+  bucket   rungs events days |  mid  YES hit  hit-mid | NO net(c)   t  | YES net(c)   t  | sell-the-longshot net
+    0-5      213    158  105 |   2.3    0.005     -1.9 |    +0.55   +0.6 |    -2.28   -2.4 | NO  +0.55
+    5-10      61     59   49 |   7.0    0.000     -7.0 |    +5.62  +26.5 |    -8.46  -35.2 | NO  +5.62
+   10-15      36     36   30 |  12.1    0.028     -9.3 |    +6.82   +2.1 |   -10.71   -3.3 | NO  +6.82
+   15-20      13     13   13 |  17.0    0.000    -17.0 |   +15.20  +36.5 |   -18.96  -52.2 | NO  +15.20
+   20-25      19     19   19 |  21.8    0.105    -11.3 |    +8.80   +1.2 |   -13.88   -1.9 | NO  +8.80
+   25-30      13     13   12 |  26.3    0.154    -11.0 |   +10.78   +1.2 |   -17.04   -1.9 | NO  +10.78
+   30-35      12     12   12 |  32.2    0.167    -15.6 |   +12.43   +1.1 |   -18.82   -1.7 | NO  +12.43
+   35-40       7      7    7 |  36.9    0.286     -8.4 |    +4.97   +0.3 |   -11.81   -0.6 | NO  +4.97
+   40-45       7      7    7 |  42.5    0.714    +28.9 |   -31.98   -1.7 |   +25.84   +1.4 | NO  -31.98
+   45-50       4      4    4 |  47.2    0.000    -47.2 |   +44.26  +34.5 |   -50.25  -77.8 | NO  +44.26
+   50-55       7      7    6 |  52.8    0.429     -9.9 |    +8.59   +0.4 |   -14.24   -0.7 | YES -14.24
+   55-60       2      2    2 |  58.2    1.000    +41.8 |   -44.72    n/a |   +38.81    n/a | YES +38.81
+   60-65       7      7    7 |  61.6    0.857    +24.1 |   -27.98   -2.0 |   +20.38   +1.4 | YES +20.38
+   65-70       9      9    9 |  67.3    0.778    +10.4 |   -13.01   -0.9 |    +7.93   +0.5 | YES +7.93
+   70-75      11     11   10 |  73.0    0.818     +8.8 |   -14.72   -1.4 |    +9.26   +0.9 | YES +9.26
+   75-80      13     13   13 |  77.7    0.692     -8.5 |    +5.97   +0.5 |   -10.86   -0.8 | YES -10.86
+   80-85      15     15   13 |  82.4    0.933    +11.0 |   -12.15   -1.5 |    +7.99   +1.0 | YES +7.99
+   85-90      23     23   21 |  87.4    0.826     -4.8 |    +4.30   +0.5 |    -8.49   -1.0 | YES -8.49
+   90-95      41     39   35 |  92.7    0.951     +2.4 |    -4.52   -1.4 |    +1.64   +0.5 | YES +1.64
+   95-100    185    141   96 |  97.5    0.995     +2.0 |    -3.05   -5.8 |    +1.10   +2.1 | YES +1.10
+
+-- POOL gas+diesel: series KXAAAGASD,KXDIESELD; spread filter none
+  bucket   rungs events days |  mid  YES hit  hit-mid | NO net(c)   t  | YES net(c)   t  | sell-the-longshot net
+    0-5      214    158  105 |   2.3    0.005     -1.9 |    +0.55   +0.6 |    -2.28   -2.4 | NO  +0.55
+    5-10      77     74   59 |   7.0    0.013     -5.7 |    +3.26   +1.9 |    -7.54   -4.6 | NO  +3.26
+   10-15      48     48   39 |  12.1    0.021    -10.0 |    +6.41   +2.6 |   -12.75   -4.9 | NO  +6.41
+   15-20      24     23   21 |  17.2    0.125     -4.7 |    +0.94   +0.1 |    -9.95   -1.4 | NO  +0.94
+   20-25      30     30   28 |  22.2    0.100    -12.2 |    +5.09   +0.9 |   -18.37   -2.9 | NO  +5.09
+   25-30      19     19   18 |  26.9    0.158    -11.2 |    +8.36   +1.1 |   -18.05   -2.2 | NO  +8.36
+   30-35      23     22   22 |  32.3    0.130    -19.3 |   +12.53   +1.7 |   -25.04   -3.3 | NO  +12.53
+   35-40      15     15   15 |  37.5    0.267    -10.8 |    -2.28   -0.2 |   -24.34   -1.8 | NO  -2.28
+   40-45      14     14   13 |  42.6    0.571    +14.5 |   -25.03   -1.9 |    -2.83   -0.2 | NO  -25.03
+   45-50      15     14   14 |  47.3    0.067    -40.6 |   +29.61   +4.0 |   -50.52   -6.3 | NO  +29.61
+   50-55      19     18   16 |  52.5    0.368    -15.6 |   +11.21   +0.9 |   -37.71   -3.3 | YES -37.71
+   55-60      13     12   11 |  57.3    0.615     +4.2 |   -23.04   -1.5 |   -28.46   -1.6 | YES -28.46
+   60-65      20     20   20 |  62.0    0.750    +13.0 |   -33.28   -3.3 |    -6.67   -0.6 | YES -6.67
+   65-70      18     18   17 |  67.4    0.556    -11.8 |    -0.92   -0.1 |   -23.32   -1.8 | YES -23.32
+   70-75      22     22   21 |  72.8    0.773     +4.5 |   -18.14   -1.9 |    -5.88   -0.7 | YES -5.88
+   75-80      28     28   25 |  77.3    0.786     +1.3 |   -12.20   -1.4 |    -6.26   -0.8 | YES -6.26
+   80-85      31     29   26 |  82.4    0.935    +11.2 |   -15.14   -2.7 |    +5.07   +1.0 | YES +5.07
+   85-90      35     35   29 |  87.3    0.829     -4.5 |    +3.77   +0.5 |   -11.77   -1.6 | YES -11.77
+   90-95      65     57   45 |  92.5    0.954     +2.8 |    -6.37   -2.5 |    +1.04   +0.4 | YES +1.04
+   95-100    193    145   97 |  97.4    0.990     +1.6 |    -2.70   -3.8 |    +0.57   +0.8 | YES +0.57
+
+-- GAS: series KXAAAGASD; spread filter <=5c
+  bucket   rungs events days |  mid  YES hit  hit-mid | NO net(c)   t  | YES net(c)   t  | sell-the-longshot net
+    0-5      100     80   80 |   2.5    0.000     -2.5 |    +1.64  +17.8 |    -3.36  -25.3 | NO  +1.64
+    5-10      33     32   32 |   6.8    0.000     -6.8 |    +5.51  +21.4 |    -8.32  -26.0 | NO  +5.51
+   10-15      19     19   19 |  12.5    0.053     -7.3 |    +5.45   +1.1 |    -9.20   -1.8 | NO  +5.45
+   15-20      10     10   10 |  16.9    0.000    -16.9 |   +15.05  +35.3 |   -18.93  -47.9 | NO  +15.05
+   20-25      11     11   11 |  22.0    0.091    -12.9 |   +10.48   +1.2 |   -15.44   -1.7 | NO  +10.48
+   25-30       6      6    6 |  26.4    0.333     +6.9 |    -9.81   -0.5 |    +3.92   +0.2 | NO  -9.81
+   30-35      10     10   10 |  32.1    0.100    -22.1 |   +18.82   +1.9 |   -25.47   -2.6 | NO  +18.82
+   35-40       3      3    3 |  37.2    0.000    -37.2 |   +33.73  +51.6 |   -40.67  -40.0 | NO  +33.73
+   40-45       3      3    3 |  42.2    0.667    +24.5 |   -27.03   -0.8 |   +21.95   +0.6 | NO  -27.03
+   45-50       2      2    2 |  48.8    0.000    -48.8 |   +46.25    n/a |   -51.25    n/a | NO  +46.25
+   50-55       5      5    5 |  53.1    0.400    -13.1 |   +10.45   +0.4 |   -15.74   -0.7 | YES -15.74
+   55-60       0
+   60-65       4      4    4 |  62.0    1.000    +38.0 |   -41.68  -35.6 |   +34.38  +32.5 | YES +34.38
+   65-70       4      4    4 |  67.8    0.750     +7.2 |    -9.55   -0.4 |    +4.99   +0.2 | YES +4.99
+   70-75       6      6    6 |  73.4    1.000    +26.6 |   -29.24  -47.2 |   +24.01  +50.2 | YES +24.01
+   75-80       7      7    7 |  77.7    0.571    -20.6 |   +18.17   +0.9 |   -22.88   -1.1 | YES -22.88
+   80-85       8      8    8 |  82.7    0.875     +4.8 |    -6.93   -0.5 |    +2.79   +0.2 | YES +2.79
+   85-90      15     15   15 |  87.3    0.800     -7.3 |    +5.22   +0.5 |    -9.18   -0.9 | YES -9.18
+   90-95      24     23   23 |  92.5    0.917     -0.9 |    -0.37   -0.1 |    -2.71   -0.4 | YES -2.71
+   95-100     79     65   65 |  97.5    1.000     +2.5 |    -3.58  -20.0 |    +1.62  +15.2 | YES +1.62
+
+-- DIESEL: series KXDIESELD; spread filter <=5c
+  bucket   rungs events days |  mid  YES hit  hit-mid | NO net(c)   t  | YES net(c)   t  | sell-the-longshot net
+    0-5      113     78   78 |   2.2    0.009     -1.3 |    +0.08   +0.1 |    -1.81   -1.4 | NO  +0.08
+    5-10      28     27   27 |   7.2    0.000     -7.2 |    +5.91  +18.9 |    -8.60  -29.3 | NO  +5.91
+   10-15      17     17   17 |  11.6    0.000    -11.6 |    +9.59  +34.8 |   -13.67  -28.7 | NO  +9.59
+   15-20       3      3    3 |  17.3    0.000    -17.3 |   +15.69  +12.4 |   -19.04  -18.2 | NO  +15.69
+   20-25       8      8    8 |  21.6    0.125     -9.1 |    +6.50   +0.5 |   -11.74   -0.9 | NO  +6.50
+   25-30       7      7    7 |  26.3    0.000    -26.3 |   +23.13  +56.1 |   -29.56  -71.0 | NO  +23.13
+   30-35       2      2    2 |  33.0    0.500    +17.0 |   -19.52    n/a |   +14.43    n/a | NO  -19.52
+   35-40       4      4    4 |  36.8    0.500    +13.2 |   -16.60   -0.6 |    +9.84   +0.3 | NO  -16.60
+   40-45       4      4    4 |  42.8    0.750    +32.2 |   -35.70   -1.4 |   +28.77   +1.2 | NO  -35.70
+   45-50       2      2    2 |  45.8    0.000    -45.8 |   +42.27    n/a |   -49.25    n/a | NO  +42.27
+   50-55       2      2    2 |  52.0    0.500     -2.0 |    -1.25    n/a |    -5.24    n/a | YES -5.24
+   55-60       2      2    2 |  58.2    1.000    +41.8 |   -44.72    n/a |   +38.81    n/a | YES +38.81
+   60-65       3      3    3 |  61.0    0.667     +5.7 |    -9.70   -0.3 |    +1.70   +0.1 | YES +1.70
+   65-70       5      5    5 |  67.0    0.800    +13.0 |   -15.78   -0.8 |   +10.28   +0.5 | YES +10.28
+   70-75       5      5    5 |  72.5    0.600    -12.5 |    +9.56   +0.4 |   -15.35   -0.6 | YES -15.35
+   75-80       6      6    6 |  77.7    0.833     +5.7 |    -8.27   -0.5 |    +3.17   +0.2 | YES +3.17
+   80-85       7      7    7 |  82.0    1.000    +18.0 |   -20.08  -27.9 |   +16.01  +25.6 | YES +16.01
+   85-90       8      8    8 |  87.8    0.875     -0.2 |    -2.08   -0.2 |    -2.43   -0.2 | YES -2.43
+   90-95      17     16   16 |  92.9    1.000     +7.1 |    -8.32  -22.9 |    +5.90  +16.3 | YES +5.90
+   95-100    106     76   76 |  97.5    0.991     +1.6 |    -2.32   -1.7 |    +0.29   +0.2 | YES +0.29
+
+Neighbour check (pool, spread<=5c, NO net by 5c bucket for mid < 50; buckets in the claim marked *):
+   0-5: +0.5c(n105) | 5-10: +5.6c(n49) | 10-15*: +6.8c(n30) | 15-20*: +15.2c(n13) | 20-25*: +8.8c(n19) | 25-30: +10.8c(n12) | 30-35: +12.4c(n12) | 35-40: +5.0c(n7) | 40-45: -32.0c(n7) | 45-50: +44.3c(n4)
+   in-band(10-25) minus  0-10 NO net on the 52 days both exist: +5.68c  95% CI [-1.18, +11.24]  (flank alone +1.64c over 115 days)
+   in-band(10-25) minus  5-10 NO net on the 24 days both exist: +0.61c  95% CI [-12.30, +9.77]  (flank alone +5.62c over 49 days)
+   in-band(10-25) minus 25-30 NO net on the 7 days both exist: -10.07c  95% CI [-11.90, -8.28]  (flank alone +10.78c over 12 days)
+   in-band(10-25) minus 25-40 NO net on the 14 days both exist: -1.72c  95% CI [-16.03, +17.91]  (flank alone +8.18c over 28 days)
+   in-band(10-25) minus 30-45 NO net on the 13 days both exist: +8.22c  95% CI [-14.51, +32.17]  (flank alone -2.82c over 25 days)
+   in-band(10-25) minus 40-50 NO net on the 4 days both exist: +8.81c  95% CI [-27.12, +46.67]  (flank alone -3.91c over 10 days)
+   logistic: YES hit ~ a + b*logit(mid) over rungs 5<=mid<50 (172 rungs; naive SE, ignores nesting): a +0.266 (se 0.556), b 2.159 (se 0.537); calibrated would be a 0, b 1
+      fitted YES hit at mid  7.5c:   0.6c
+      fitted YES hit at mid 12.5c:   1.9c
+      fitted YES hit at mid 17.5c:   4.4c
+      fitted YES hit at mid 22.5c:   8.3c
+      fitted YES hit at mid 27.5c:  13.9c
+      fitted YES hit at mid   35c:  25.5c
+      fitted YES hit at mid   45c:  45.8c
+
+====================================================================================================
+(C) CONCENTRATION AND ROBUSTNESS (the cell: NO, YES mid 10-25c, spread<=5c, 0.5-1.5 h)
+====================================================================================================
+day series: n 55, mean +8.446c, sd 22.45c, t 2.79, median +12.20c
+block bootstrap by close day (10000 draws, seed 26122601, block 1 day = iid days): mean 95% CI [+1.83, +13.66]c, 99% CI [-0.61, +14.36]c, P(mean<=0) 0.0079
+block bootstrap by close day (10000 draws, seed 26122601, block 3 days circular moving): mean 95% CI [+2.17, +13.71]c, 99% CI [-0.38, +14.52]c, P(mean<=0) 0.0059
+block bootstrap by close day (10000 draws, seed 26122601, block 5 days circular moving): mean 95% CI [+2.79, +13.12]c, 99% CI [+0.96, +14.26]c, P(mean<=0) 0.0018
+losing days: 3 -> ['2026-10-05 -80.2c', '2026-10-24 -81.1c', '2026-11-05 -86.8c']
+leave out the 3 losing days: mean +13.71c over 52 days (by construction positive; shown for scale)
+leave out the best 5 days (they were [np.float64(19.8), np.float64(19.8), np.float64(20.8), np.float64(21.8), np.float64(21.8)]): mean +7.21c over 50 days, t 2.20, losing 3
+leave out best 5 and the 3 worst: mean +12.95c over 47 days
+share of the total net from the best 5 days: 22.4%; best 10: 42.5%
+day values: 52 positive, 0 zero, 3 negative; positive-day mean +13.71c, median positive day +13.28c
+
+by calendar month of the close day:
+   2026-08: days   3 net +14.11c t +8.57 lost 0 worst +11.3
+   2026-09: days  19 net +13.92c t +15.47 lost 0 worst +7.5
+   2026-10: days  19 net +3.46c t +0.51 lost 2 worst -81.1
+   2026-11: days  12 net +5.94c t +0.69 lost 1 worst -86.8
+   2026-12: days   2 net +10.31c t n/a lost 0 worst +9.4
+
+by series (one event a day within a series):
+   KXAAAGASD: days  39 net +9.10c t 2.56 lost 2 worst -86.8 halves +13.99/+4.45
+   KXDIESELD: days  27 net +9.16c t 2.57 lost 1 worst -81.1 halves +13.13/+5.48
+sign-flip permutation of the 55 day values (200000 draws): P(mean >= +8.45c) = 0.00227 one-sided
+Aug-Sep close days: n 22 +13.94c lost 0 | Oct-Dec close days: n 33 +4.78c t 0.97 lost 3 | bootstrap 95% CI of the Oct-Dec mean [-5.80, +13.37]c
+rung level: 68 rungs, YES hits 3, expected hits if the mids were probabilities 10.7; P(<= 3 hits | independent rungs) = 0.0035
+
+first/second half by day index (27/28 days): +10.15c / +6.80c; first half 2026-08-24..2026-10-06, second 2026-10-07..2026-12-03
+   by thirds: +14.10c (n19, lost 0), +8.39c (n18, lost 1), +2.53c (n18, lost 2)
+   by quarters: +13.91c (n14, lost 0), +6.53c (n14, lost 1), +7.65c (n14, lost 1), +5.48c (n13, lost 1)
+target date Mon-Fri: n 42 +9.40c t 2.85 lost 2; Sat/Sun: n 13 +5.35c t 0.73 lost 1
+   by weekday: Mon n9 +4.1c lost1, Tue n8 +15.7c lost0, Wed n5 +14.3c lost0, Thu n11 +3.5c lost1, Fri n9 +13.7c lost0, Sat n7 -1.5c lost1, Sun n6 +13.3c lost0
+
+max-spread filter (cell rule is <=5c):
+   <=2         days  35 rungs  38 net +5.63c t 1.20 lost 3 worst -86.8 mean spread 1.34c
+   <=3         days  43 rungs  51 net +6.96c t 1.82 lost 3 worst -86.8 mean spread 1.76c
+   <=4         days  52 rungs  65 net +8.43c t 2.63 lost 3 worst -86.8 mean spread 2.25c
+   <=5 (cell)  days  55 rungs  68 net +8.45c t 2.79 lost 3 worst -86.8 mean spread 2.37c
+   <=8         days  60 rungs  80 net +5.38c t 1.60 lost 6 worst -87.8 mean spread 3.02c
+   <=10        days  64 rungs  85 net +4.97c t 1.54 lost 7 worst -87.8 mean spread 3.40c
+   none        days  72 rungs 102 net +5.84c t 2.43 lost 7 worst -86.8 mean spread 7.14c
+
+stale-quote probe: the candle's own hourly volume (volh) of the quote taken
+   rungs with volh == 0 (no trade in that hour): 4/68; with volh > 0: 64
+   volh==0  days   4 net +11.50c t 6.14 lost 0; YES hit 0.000 vs mid 13.5c
+   volh>0   days  54 net +8.35c t 2.71 lost 3; YES hit 0.047 vs mid 15.9c
+
+BREAK-EVEN LOSS FREQUENCY (day level, the cell's own day values):
+   mean winning day +13.71c (52 days), mean losing day -82.71c (3 days); observed loss rate 3/55 = 0.0545
+   break-even loss rate p* = w/(w+L) = 0.1421 -> 7.82 losing days in 55 erase the profit (observed 3); each extra losing day (in place of a winning one) costs 1.75c of the mean
+   one-sided 90.0% Clopper-Pearson upper bound on the daily loss rate: 0.1174 (6.5 of 55 days); expected net/day at that loss rate +2.38c
+   one-sided 95.0% Clopper-Pearson upper bound on the daily loss rate: 0.1350 (7.4 of 55 days); expected net/day at that loss rate +0.69c
+   one-sided 97.5% Clopper-Pearson upper bound on the daily loss rate: 0.1512 (8.3 of 55 days); expected net/day at that loss rate -0.88c
+   Wilson one-sided 95% upper bound: 0.1289; net/day at that rate +1.28c
+   if the mids were true probabilities: expected losing events/days = 10.3 in 55 days (observed 3); P(<= 3 losing days) under independent days with those probabilities: 0.0044
+
+REGIME: ladder centre (YES mid = 50c crossing at the last-hour quote) minus the settlement print, by month and series, cents/gal
+   2026-08 KXAAAGASD  n   9 mean(centre - print) +0.01c  sd 0.27c
+   2026-08 KXDIESELD  n  10 mean(centre - print) +0.09c  sd 0.71c
+   2026-09 KXAAAGASD  n  30 mean(centre - print) +0.17c  sd 0.27c
+   2026-09 KXDIESELD  n  22 mean(centre - print) +0.06c  sd 0.74c
+   2026-10 KXAAAGASD  n  27 mean(centre - print) +0.03c  sd 0.13c
+   2026-10 KXDIESELD  n  26 mean(centre - print) +0.08c  sd 0.42c
+   2026-11 KXAAAGASD  n  11 mean(centre - print) -0.01c  sd 0.12c
+   2026-11 KXDIESELD  n  25 mean(centre - print) -0.04c  sd 0.12c
+   2026-12 KXAAAGASD  n   9 mean(centre - print) +0.02c  sd 0.12c
+   2026-12 KXDIESELD  n  11 mean(centre - print) +0.06c  sd 0.13c
+   all: n 180 mean +0.06c sd 0.37c t 2.06 | the centre sat ABOVE the print on 103 of 180 events
+   mean daily change of the settlement print by month (c/gal/day):
+   KXAAAGASD: 2026-08 -0.24 (n9), 2026-09 +1.18 (n30), 2026-10 -0.81 (n31), 2026-11 -2.26 (n30), 2026-12 -0.60 (n26)
+   KXDIESELD: 2026-08 +0.06 (n9), 2026-09 +2.71 (n30), 2026-10 -0.33 (n31), 2026-11 -2.26 (n30), 2026-12 -2.63 (n26)
+
+   the cell by the sign of the PREVIOUS print change (known before entry; change of the print the day before the target vs the day before that):
+      previous change > 0 (rising)             events  24 net +10.01c t 2.47 lost 1
+      previous change <= 0 (falling/flat)      events  42 net +8.62c t 2.63 lost 2
+      (events without a previous-print pair: 0)
+
+====================================================================================================
+(D) MULTIPLE TESTING: the cell inside the family of 5c-band x horizon x side cells on gas+diesel pooled
+====================================================================================================
+family A: 20 bands x 4 horizons x 2 sides = 160 cells; valid (>= 20 close days and non-zero variance): 64 (dropped for variance 0 or < 20 days: 96)
+claim's three 5c components (h=1, NO): 10-15: net +6.82c t 2.11 days 30; 15-20: net +15.20c t nan days 13; 20-25: net +8.80c t nan days 19
+claim cell (10-25 union, my numbers): net +8.45c, t 2.79
+   among all valid cells: 64 cells; with t >= 2.79: 6; claim's rank by t = 7/64; median t -0.25; cells with positive net 31
+   among NO-side cells: 32 cells; with t >= 2.79: 3; claim's rank by t = 4/32; median t +0.25; cells with positive net 18
+   among h=1 cells: 12 cells; with t >= 2.79: 1; claim's rank by t = 2/12; median t -0.24; cells with positive net 6
+   top 12 valid cells by t (horizon, side, band, t, net c/day, days):
+      h3 no  10-15  t +42.25 net +10.39c days 39
+      h2 yes 90-95  t +29.59 net +6.16c days 43
+      h1 no   5-10  t +26.47 net +5.62c days 49
+      h3 yes 85-90  t  +4.92 net +8.86c days 28
+      h3 no   0-5   t  +4.87 net +1.20c days 107
+      h3 yes 90-95  t  +4.62 net +5.11c days 46
+      h2 yes 85-90  t  +2.65 net +6.89c days 27
+      h3 yes 95-100 t  +2.40 net +1.17c days 104
+      h1 no  10-15  t  +2.11 net +6.82c days 30
+      h1 yes 95-100 t  +2.08 net +1.10c days 96
+      h2 yes 95-100 t  +1.84 net +0.96c days 101
+      h2 no   5-10  t  +1.75 net +3.64c days 47
+   cells with t >= 2 ranked by net/day (the economically meaningful ones):
+      h3 no  10-15  t +42.25 net +10.39c days 39
+      h3 yes 85-90  t  +4.92 net +8.86c days 28
+      h2 yes 85-90  t  +2.65 net +6.89c days 27
+      h1 no  10-15  t  +2.11 net +6.82c days 30
+      h2 yes 90-95  t +29.59 net +6.16c days 43
+      h1 no   5-10  t +26.47 net +5.62c days 49
+      h3 yes 90-95  t  +4.62 net +5.11c days 46
+      h3 no   0-5   t  +4.87 net +1.20c days 107
+      h3 yes 95-100 t  +2.40 net +1.17c days 104
+      h1 yes 95-100 t  +2.08 net +1.10c days 96
+
+   family B: every contiguous union of 5c bands, width 10-30c, entirely below 50c, both sides, 4 horizons (the garden the claim was picked from):
+      262 valid cells; with t >= claim t: 12; claim's rank by t 12/262
+      cells with t >= 2: 36 (36 on NO); top 12 by net/day:
+         h2 no  20-30  net +18.32c t +6.01 days 32
+         h3 no  25-35  net +12.88c t +2.08 days 25
+         h2 no  20-35  net +12.63c t +2.77 days 45
+         h6 no  25-35  net +12.43c t +2.01 days 31
+         h1 no  15-25  net +11.27c t +2.55 days 31
+         h2 no  15-30  net +10.63c t +2.70 days 50
+         h1 no  15-35  net +9.91c t +2.25 days 48
+         h1 no  15-30  net +9.84c t +2.20 days 38
+         h2 no  15-25  net +9.78c t +2.33 days 41
+         h1 no  10-20  net +9.19c t +3.77 days 41
+         h1 no  10-25  net +8.45c t +2.79 days 55
+         h2 no  10-30  net +8.11c t +2.74 days 69
+   the claim (10-25 NO) at each horizon (window = centre +- 0.5 h):
+      h1: days 55 net +8.45c t 2.79 lost 3
+      h2: days 62 net +7.40c t 2.54 lost 5
+      h3: days 73 net +5.22c t 1.71 lost 8
+      h6: days 87 net +3.13c t 1.03 lost 14
+
+   RESTRICTED REAL FAMILY (cells need >= 20 close days):
+      >= 0 losing days: 64 cells; with t >= 2.79: 6; the claim would rank 7/65 by t; max t +42.25
+         h3 no  10-15  t +42.25 net +10.39c days 39 losing 0
+         h2 yes 90-95  t +29.59 net +6.16c days 43 losing 0
+         h1 no   5-10  t +26.47 net +5.62c days 49 losing 0
+         h3 yes 85-90  t  +4.92 net +8.86c days 28 losing 1
+         h3 no   0-5   t  +4.87 net +1.20c days 107 losing 1
+         h3 yes 90-95  t  +4.62 net +5.11c days 46 losing 1
+      >= 1 losing days: 61 cells; with t >= 2.79: 3; the claim would rank 4/62 by t; max t +4.92
+         h3 yes 85-90  t  +4.92 net +8.86c days 28 losing 1
+         h3 no   0-5   t  +4.87 net +1.20c days 107 losing 1
+         h3 yes 90-95  t  +4.62 net +5.11c days 46 losing 1
+         h2 yes 85-90  t  +2.65 net +6.89c days 27 losing 2
+         h3 yes 95-100 t  +2.40 net +1.17c days 104 losing 1
+         h1 no  10-15  t  +2.11 net +6.82c days 30 losing 1
+      >= 3 losing days: 43 cells; with t >= 2.79: 0; the claim would rank 1/44 by t; max t +1.20
+         h6 no  10-15  t  +1.20 net +4.01c days 46 losing 4
+         h6 yes 85-90  t  +0.82 net +3.40c days 35 losing 3
+         h6 no  20-25  t  +0.74 net +4.76c days 33 losing 5
+         h6 no  15-20  t  +0.72 net +3.68c days 35 losing 5
+         h2 no  80-85  t  +0.67 net +6.36c days 21 losing 15
+         h3 no  15-20  t  +0.56 net +3.47c days 27 losing 3
+
+   NULLS (2000 draws each, seeded). Statistics: the family's largest t, and the number of cells with t >= the claim's t (2.79).
+   P1 literal within-day shuffle of outcomes among the rungs of one close day (breaks the price-outcome link AND the nesting; the shuffled YES share per day is ~half, so every low-mid NO cell turns hugely negative: not a usable null, shown because it was asked)
+      cells with >= 0 losing day(s): null max-t median +13.45, 95th pct +14.88; real max-t +42.25; P(null max-t >= claim t 2.79) = 1.000 (family-wise p of seeing a cell this good somewhere); cells with t >= 2.79: null mean 26.69 (95th pct 29) vs real 6, P(null count >= real) = 1.000
+      cells with >= 1 losing day(s): null max-t median +13.45, 95th pct +14.88; real max-t +4.92; P(null max-t >= claim t 2.79) = 1.000 (family-wise p of seeing a cell this good somewhere); cells with t >= 2.79: null mean 26.69 (95th pct 29) vs real 3, P(null count >= real) = 1.000
+      cells with >= 3 losing day(s): null max-t median +13.45, 95th pct +14.88; real max-t +1.20; P(null max-t >= claim t 2.79) = 1.000 (family-wise p of seeing a cell this good somewhere); cells with t >= 2.79: null mean 26.69 (95th pct 29) vs real 0, P(null count >= real) = 1.000
+   P2 calibrated nested null (YES iff one uniform per event < the rung's mid), scored NET of spread and fee
+      cells with >= 0 losing day(s): null max-t median +3.08, 95th pct +47.75; real max-t +42.25; P(null max-t >= claim t 2.79) = 0.552 (family-wise p of seeing a cell this good somewhere); cells with t >= 2.79: null mean 0.94 (95th pct 3) vs real 6, P(null count >= real) = 0.004
+      cells with >= 1 losing day(s): null max-t median +2.48, 95th pct +5.92; real max-t +4.92; P(null max-t >= claim t 2.79) = 0.377 (family-wise p of seeing a cell this good somewhere); cells with t >= 2.79: null mean 0.49 (95th pct 2) vs real 3, P(null count >= real) = 0.018
+      cells with >= 3 losing day(s): null max-t median +1.40, 95th pct +2.24; real max-t +1.20; P(null max-t >= claim t 2.79) = 0.007 (family-wise p of seeing a cell this good somewhere); cells with t >= 2.79: null mean 0.01 (95th pct 0) vs real 0, P(null count >= real) = 1.000
+   P2g the same null scored GROSS (priced at the mid, no fee: every cell has null mean 0) -- the fair test of 'is t >= 2.79 unusual somewhere in the family'
+      cells with >= 0 losing day(s): null max-t median +4.09, 95th pct +57.70; real max-t +49.17; P(null max-t >= claim t 2.79) = 0.736 (family-wise p of seeing a cell this good somewhere); cells with t >= 2.79: null mean 1.81 (95th pct 5) vs real 10, P(null count >= real) = 0.001
+      cells with >= 1 losing day(s): null max-t median +3.51, 95th pct +8.17; real max-t +8.07; P(null max-t >= claim t 2.79) = 0.665 (family-wise p of seeing a cell this good somewhere); cells with t >= 2.79: null mean 1.36 (95th pct 4) vs real 7, P(null count >= real) = 0.004
+      cells with >= 3 losing day(s): null max-t median +1.82, 95th pct +2.67; real max-t +1.73; P(null max-t >= claim t 2.79) = 0.042 (family-wise p of seeing a cell this good somewhere); cells with t >= 2.79: null mean 0.04 (95th pct 0) vs real 0, P(null count >= real) = 1.000
+
+   FAMILY B (unions of 5c bands, width 10-30c, < 50c, both sides, 4 horizons; the garden the claim was picked from) under the calibrated nested null, 1000 draws:
+      NET of spread+fee          cells with >= 0 losing days: real 262 cells, real max t +10.21, real count with t >= 2.79: 12; null max-t median +2.17 / 95th pct +4.64; P(null max-t >= 2.79) = 0.250, P(null max-t >= real max t) = 0.006; null count mean 0.66, P(null count >= real count) = 0.007
+      NET of spread+fee          cells with >= 1 losing days: real 262 cells, real max t +10.21, real count with t >= 2.79: 12; null max-t median +2.17 / 95th pct +4.63; P(null max-t >= 2.79) = 0.250, P(null max-t >= real max t) = 0.002; null count mean 0.66, P(null count >= real count) = 0.007
+      NET of spread+fee          cells with >= 3 losing days: real 252 cells, real max t +5.13, real count with t >= 2.79: 8; null max-t median +2.13 / 95th pct +4.07; P(null max-t >= 2.79) = 0.210, P(null max-t >= real max t) = 0.012; null count mean 0.51, P(null count >= real count) = 0.011
+      GROSS (priced at the mid)  cells with >= 0 losing days: real 262 cells, real max t +12.17, real count with t >= 2.79: 34; null max-t median +2.73 / 95th pct +5.75; P(null max-t >= 2.79) = 0.470, P(null max-t >= real max t) = 0.006; null count mean 2.08, P(null count >= real count) = 0.003
+      GROSS (priced at the mid)  cells with >= 1 losing days: real 262 cells, real max t +12.17, real count with t >= 2.79: 34; null max-t median +2.73 / 95th pct +5.75; P(null max-t >= 2.79) = 0.470, P(null max-t >= real max t) = 0.002; null count mean 2.07, P(null count >= real count) = 0.003
+      GROSS (priced at the mid)  cells with >= 3 losing days: real 252 cells, real max t +6.26, real count with t >= 2.79: 26; null max-t median +2.70 / 95th pct +5.01; P(null max-t >= 2.79) = 0.449, P(null max-t >= real max t) = 0.018; null count mean 1.88, P(null count >= real count) = 0.005
+
+   SINGLE-CELL calibrated null for the claim cell itself (5000 draws; the quotes are right, rungs of an event share one outcome draw):
+      null net/day: mean -2.11c, sd 4.65c; real +8.45c -> z +2.3; P(null net >= real) = 0.0072; max null net seen +11.63c; P(null t >= 2.79) = 0.0074
+
+====================================================================================================
+(E) EXTRA: the rungs behind the number
+====================================================================================================
+   mid 10-15: rungs 36, YES hits 1, mean mid 12.1c, mean NO net +7.40c
+   mid 15-20: rungs 13, YES hits 0, mean mid 17.0c, mean NO net +15.20c
+   mid 20-25: rungs 19, YES hits 2, mean mid 21.8c, mean NO net +8.80c
+   YES hits in the band: 3 of 68 rungs; the losing rungs:
+      K:KXAAAGASD-26OCT05-4.3650 mid 22.0 spread 2c yb 0.21 ya 0.23 NO net -80.2c
+      K:KXDIESELD-26OCT24-T6.335 mid 20.5 spread 1c yb 0.2 ya 0.21 NO net -81.1c
+      K:KXAAAGASD-26NOV05-4.1000 mid 14.5 spread 1c yb 0.14 ya 0.15 NO net -86.8c
+   events with 1 rung(s) in the band: n 64, mean +8.95c, losers 3
+   events with 2 rung(s) in the band: n 2, mean +14.60c, losers 0
+   quote-to-close gap 59.0 min; settle ts minus close, hours: median 7.4, min 1.8, max 14.4 (n 4832) -> the print is published after the close
+
+====================================================================================================
+(H) RECORDED FRAMES (the engine's own quotes with displayed size), same cell
+====================================================================================================
+recorded rungs in window 29; in cell 1; events 1; close days 1: net +13.15c, losing 0
+   K:KXAAAGASD-26DEC23 rungs 1 net +13.2c mid 14.5 hit 0.00
+   displayed YES-bid size at the quote taken (what a NO buyer hits): median 1134, min 1134
+   NOT CHECKED: the fine near-close frames (none recorded yet), fills beyond the displayed depth, price impact, any minute other than the hourly candle close.
+
+== cells scored by this script: 615 distinct (series-set x side x band x horizon x spread x lot) cells ==
+   distinct (series-set, side, lo, hi, horizon) ignoring the spread/lot variants: 566
+   of which on the claim's own band 10-25 (variants of the claim, not new cells): 13
