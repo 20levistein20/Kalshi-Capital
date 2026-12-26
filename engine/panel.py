@@ -469,3 +469,43 @@ def prints(data):
     for ev, v in (read_json(Path(data) / "meta" / "settle_values.json", {}) or {}).items():
         out[ev] = v
     return out
+
+
+# ------------------------------------------------------------------------- perp candles (engine/perptape.py)
+def perp_candles(data):
+    """{ticker: [[ts, open, high, low, close, volume], ..]} oldest first: every hourly perp candle the engine holds,
+    the permanent archive (meta/panel/perp_candles, which never rolls off and walks back four months) with the daily
+    cache (cache/perp_candles.json, the last 30 days) on top. ts is the candle's period END. Includes record-only
+    tickers (perps.candles_only). Studies and backtests read this; ctx.perp_hist still reads the cache."""
+    from . import perptape
+    data = Path(data)
+    out = {}
+    d = data.joinpath(*perptape.CANDLE_ARCHIVE)
+    if d.exists():
+        for p in sorted(d.glob("*.json")):
+            if p.name.startswith("_"):
+                continue
+            rows = perptape.archived_candles(data, p.stem)
+            if rows:
+                out[p.stem] = {r[0]: r for r in rows}
+    cache = read_json(data / "cache" / "perp_candles.json", {}) or {}
+    for t, rows in ((cache.get("candles") if isinstance(cache, dict) else None) or {}).items():
+        cur = out.setdefault(t, {})
+        for r in rows or []:
+            if isinstance(r, list) and r and r[0] is not None:
+                cur[r[0]] = r
+    return {t: [v[k] for k in sorted(v)] for t, v in out.items() if v}
+
+
+def perp_candle_coverage(data):
+    """{ticker: {"n", "first", "last", "archived", "deep"}} for status scripts: rows held (archive and cache), their
+    span, rows in the archive alone, and the walk-back state ("reached", "empty", "error", or "walking")."""
+    from . import perptape
+    data = Path(data)
+    state = read_json(data.joinpath(*perptape.CANDLE_ARCHIVE) / perptape.CANDLE_STATE, {}) or {}
+    out = {}
+    for t, rows in perp_candles(data).items():
+        d = (state.get("deep") or {}).get(t) or {}
+        out[t] = {"n": len(rows), "first": rows[0][0], "last": rows[-1][0], "archived": len(perptape.archived_candles(data, t)),
+                  "deep": d.get("why") if d.get("done") else "walking"}
+    return out

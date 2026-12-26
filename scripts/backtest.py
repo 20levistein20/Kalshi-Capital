@@ -27,9 +27,15 @@ Modes
            weekly ladders for the months before the engine existed (data/meta/panel/history, engine/history.py), with
            the real results revealed at the venue's settle time. Quotes are the CLOSING best bid and ask of each hour;
            the size behind them is unknown, so every quoted side is ASSUMED to show --hist-depth contracts (default
-           20; a taker gets the usual 50% of it). Taker fills only, no perps, no ref, no prints. The report gives
-           P&L per independent event and per close day, and how many fills hit a quote of an hour with no trade.
-           It is quotes-only evidence for ladder bots: many events, assumed size. `--series KXNATGASD` makes it fast.
+           20; a taker gets the usual 50% of it). Taker fills only, no prints. PERPS (since 2026-12-26): every hour
+           in which a traded perp has an hourly candle (engine.panel.perp_candles: the permanent archive and the
+           cache) the frame carries that perp, quoted as candles mode quotes it (close -+ half the ledger's median
+           open-book spread, ref = the ledger's index where there is one, else the close), so a ladder bot that
+           prices from a perp `ref` trades here; an hour with no candle has no quote for that perp (it was closed).
+           The report says on how many frames perps were present and from when. `--no-perps` gives the old mode.
+           The report gives P&L per independent event and per close day, and how many fills hit a quote of an hour
+           with no trade. It is quotes-only evidence for ladder bots: many events, assumed size. `--series
+           KXNATGASD` makes it fast.
 Idle rule: both replay modes switch the Referee's idle retirement (fund/risk.py QUANT_IDLE_DAYS) off inside the
 sandbox process only (fund/risk.py is untouched; --keep-idle-rule leaves it on), because a replay starts with no
 fills and would retire any bot on day 5 whatever its logic. The report gives the longest fill-less stretch so a
@@ -273,7 +279,52 @@ def _hist_size(rec, depth):
     return 0
 
 
-def history_replay(data, days=None, depth=HIST_DEPTH, series=None):
+def _candle_quote(t, cl, ref, half, specs):
+    """The perp quote both candle-driven modes build from one hourly close: close -+ half the assumed spread, a
+    one-level book of ASSUMED_DEPTH, mark = last = close, open."""
+    bid, ask = round(cl - half, 6), round(cl + half, 6)
+    return {"id": "P:" + t, "ticker": t, "kind": "perp", "title": t, "bid": bid, "ask": ask,
+            "bs": ASSUMED_DEPTH, "as": ASSUMED_DEPTH, "lv": {"bids": [[bid, ASSUMED_DEPTH]], "asks": [[ask, ASSUMED_DEPTH]]},
+            "last": cl, "ref": ref, "mark": cl, "cs": _cs(t), "minq": 0.01, "open": 1,
+            "grp": (specs.get(t) or {}).get("grp", "OTHER"), "und": (specs.get(t) or {}).get("und")}
+
+
+def hist_perps(data, cfg):
+    """(quotes by ts, info, candles) for history mode: {ts: {"P:<ticker>": quote}} for every hourly candle of every
+    TRADED perp (perps.tickers; a candles_only ticker is history a bot may read, never a quote), built as candles mode
+    builds it. `candles` is the whole candle history ({ticker: rows}, record-only tickers included) for the sandbox
+    seed: the runner cuts it at every frame's own time (engine/perptape.PerpHistory), so no frame sees ahead."""
+    from engine import panel
+    data = pathlib.Path(data)
+    allc = panel.perp_candles(data)
+    specs = (cfg.get("perps") or {}).get("tickers") or {}
+    bars = _read(data / "meta" / "perp_bars.json", {})
+    bar_s = _bar_s(cfg)
+    by_ts, per = {}, {}
+    for t, rows in allc.items():
+        if t not in specs:
+            continue
+        sa = spread_assumption(bars.get(t, []))
+        half_frac = sa["frac"] / 2.0 if sa["frac"] else FALLBACK_FULL_SPREAD_BPS / 2.0 * 1e-4
+        rs = RefSeries(bars.get(t, []), bar_s)
+        n_real = n = 0
+        for r in rows:
+            ts, cl = r[0], r[4]
+            if cl is None:
+                continue
+            real = rs.at(ts)
+            n += 1
+            n_real += 1 if real else 0
+            by_ts.setdefault(ts, {})["P:" + t] = _candle_quote(t, cl, real if real else cl, cl * half_frac, specs)
+        if n:
+            per[t] = {"candles": n, "first": rows[0][0], "last": rows[-1][0], "real_ref": n_real,
+                      "spread_bps": round(half_frac * 2e4, 2), "spread_from_ledger_bars": sa["n_open_bars"] if sa["frac"] else 0}
+    info = {"tickers": per, "first": min(by_ts) if by_ts else None, "last": max(by_ts) if by_ts else None,
+            "frames": 0, "perp_only_frames": 0, "quotes": 0}
+    return by_ts, info, allc
+
+
+def history_replay(data, days=None, depth=HIST_DEPTH, series=None, cfg=None, perps=True):
     """(snapshots, info) for history mode: Kalshi's own hourly candle frames from before the engine existed
     (engine.panel.history_frames: the CLOSING best bid and ask of each hour for every traded rung of the settled
     daily and weekly ladders), streamed in time order, with
@@ -283,7 +334,11 @@ def history_replay(data, days=None, depth=HIST_DEPTH, series=None):
         states it;
       * `resolved`: each result once, in the first frame at or after the venue's settle time, and only for markets
         that were quoted in a replayed frame. A closing frame with no markets reveals what is left;
-      * no perps, no trade prints (resting orders never fill), no depth ladder, no ext feeds.
+      * perps (when `cfg` is given and `perps` is true): the frame's `perps` holds every traded perp with an hourly
+        candle ENDING at the frame's ts (hist_perps); an hour with perp candles and no ladder quote is replayed as a
+        perps-only frame so the engine's own bar history has no holes; info["perps"] counts them and
+        info["seed"] is the candle history for the sandbox (the runner cuts it at each frame's time);
+      * no trade prints (resting orders never fill), no depth ladder, no ext feeds.
 
     `days` keeps the last N days of the history (None: all); `series` keeps series whose name starts with one of the
     given prefixes. `snapshots` is a generator; `info` is filled while it runs (read it after the replay)."""
@@ -299,11 +354,36 @@ def history_replay(data, days=None, depth=HIST_DEPTH, series=None):
     if days:
         start = panel._day_ts(hdays[-1]) + 86400.0 - days * 86400.0
 
+    pq, pinfo = {}, None
+    if cfg is not None and perps:
+        pq, pinfo, allc = hist_perps(data, cfg)
+        info["perps"] = pinfo
+        if allc:
+            info["seed"] = {"candles": {"ts": 0, "candles": allc}, "bars": None, "rules": None}
+    p_stamps = sorted(pq)
+
+    def with_perp_frames(frames):
+        """The history frames in time order, with an empty frame at every hour that has perp candles and no ladder
+        quote (from the first frame on), so the replayed perps have no holes."""
+        i, first = 0, None
+        for fr in frames:
+            if first is None:
+                first = fr["ts"]
+                i = bisect.bisect_left(p_stamps, first)
+            while i < len(p_stamps) and p_stamps[i] < fr["ts"]:
+                yield {"ts": p_stamps[i], "markets": []}
+                i += 1
+            if i < len(p_stamps) and p_stamps[i] == fr["ts"]:
+                i += 1
+            yield fr
+
     def gen():
         settled = panel.outcomes(data)
         seen, events, due = set(), set(), []          # due: (settle ts, id, payout) of seen markets, not yet revealed
         last_ts = None
-        for fr in panel.history_frames(data, start=start):
+        src = panel.history_frames(data, start=start)
+        for fr in (with_perp_frames(src) if p_stamps else src):
+            fp = pq.get(fr["ts"]) or {}
             ms = []
             for m in fr["markets"]:
                 if want and not str(m.get("series") or "").startswith(want):
@@ -318,8 +398,8 @@ def history_replay(data, days=None, depth=HIST_DEPTH, series=None):
                         due.append((r[1], m["id"], r[0]))
                     else:
                         info["unresolved_seen"] += 1
-            if not ms:
-                continue
+            if not ms and not (fp and info["frames"]):
+                continue                                  # no ladder quote: a frame only for perps, after the first one
             ts = fr["ts"]
             res = {mid: pay for t, mid, pay in due if t <= ts}
             if res:
@@ -330,7 +410,13 @@ def history_replay(data, days=None, depth=HIST_DEPTH, series=None):
             info["first"] = ts if info["first"] is None else info["first"]
             info["last"] = last_ts = ts
             info["markets"], info["events"] = len(seen), len(events)
-            yield {"ts": ts, "ok": True, "src": "history", "markets": ms, "resolved": res, "trades": {}, "ext": {}}
+            snap = {"ts": ts, "ok": True, "src": "history", "markets": ms, "resolved": res, "trades": {}, "ext": {}}
+            if fp:
+                snap["perps"] = {k: dict(v) for k, v in fp.items()}
+                pinfo["frames"] += 1
+                pinfo["quotes"] += len(fp)
+                pinfo["perp_only_frames"] += 0 if ms else 1
+            yield snap
         if last_ts is not None and due:
             info["resolved"] += len(due)
             yield {"ts": max(last_ts + 3600.0, max(d[0] for d in due) + 1.0), "ok": True, "src": "history", "markets": [],
@@ -483,7 +569,8 @@ def candle_replay(data, days, cfg, warmup_days=0.0):
     first step is visible."""
     data = pathlib.Path(data)
     src = _read(data / "cache" / "perp_candles.json", {})
-    c = src.get("candles", {}) if isinstance(src, dict) else {}
+    from engine import panel as _panel
+    c = _panel.perp_candles(data)       # the permanent archive with the cache on top (the cache alone rolls at 30 days)
     bars = _read(data / "meta" / "perp_bars.json", {})
     specs = (cfg.get("perps") or {}).get("tickers") or {}
     c_rec = {}
@@ -528,12 +615,7 @@ def candle_replay(data, days, cfg, warmup_days=0.0):
                 ri["last_real_ref_ts"] = ts
             else:
                 ri["close_ref_steps"] += 1
-            bid, ask = round(cl - half, 6), round(cl + half, 6)
-            by_ts.setdefault(ts, {})["P:" + t] = {
-                "id": "P:" + t, "ticker": t, "kind": "perp", "title": t, "bid": bid, "ask": ask,
-                "bs": ASSUMED_DEPTH, "as": ASSUMED_DEPTH, "lv": {"bids": [[bid, ASSUMED_DEPTH]], "asks": [[ask, ASSUMED_DEPTH]]},
-                "last": cl, "ref": ref, "mark": cl, "cs": _cs(t), "minq": 0.01, "open": 1,
-                "grp": (specs.get(t) or {}).get("grp", "OTHER"), "und": (specs.get(t) or {}).get("und")}
+            by_ts.setdefault(ts, {})["P:" + t] = _candle_quote(t, cl, ref, half, specs)
         if sb:
             seed_bars[t] = sb
         if first_ts is not None:
@@ -659,6 +741,26 @@ def history_verdict(ev):
             f"capped Rookie seat on recorded books, which is the test of fills; it is not proof of an edge")
 
 
+def hist_perp_lines(h):
+    """What a history replay had for perps: on how many frames, from when, quoted how."""
+    p = h.get("perps")
+    if p is None:
+        return ["perps: none in this replay (--no-perps): a bot that prices from a perp or a ref cannot trade"]
+    if not p.get("frames"):
+        return [f"perps: no hourly perp candle inside the replayed hours (candles held {_utc(p.get('first'))} to "
+                f"{_utc(p.get('last'))}): a bot that prices from a perp or a ref cannot trade here"]
+    tk = p.get("tickers") or {}
+    real = sum(x["real_ref"] for x in tk.values())
+    tot = sum(x["candles"] for x in tk.values())
+    led = sum(1 for x in tk.values() if x["spread_from_ledger_bars"])
+    return [f"perps: on {p['frames']} of {h['frames']} frames ({p['perp_only_frames']} with no ladder quote), candles "
+            f"{_utc(p['first'])} to {_utc(p['last'])}, {len(tk)} perps. ASSUMED: quoted at the hourly close -+ half the "
+            f"ledger's median open-book spread ({led} of {len(tk)} perps; else {FALLBACK_FULL_SPREAD_BPS:g} bps), {ASSUMED_DEPTH:g} "
+            f"contracts a side; ref = the ledger's index on {real} of {tot} candles, else the close (basis 0: a basis "
+            f"signal is not testable); an hour with no candle has no perp quote",
+            "close days before the first perp candle cannot show a perp-priced bot anything: count only the days it could trade"]
+
+
 def history_lines(rr):
     """The report of a history-mode run: what was replayed, the one assumption, and P&L per independent bet."""
     h, ev = rr.get("history") or {}, rr.get("by_event") or {}
@@ -667,8 +769,9 @@ def history_lines(rr):
         out.append(f"Kalshi history {_utc(h['first'])} to {_utc(h['last'])}: {h['frames']} hourly frames, {h['markets']} rungs on "
                    f"{h['events']} events (series {h['series'] if h['series'] == 'all' else ','.join(h['series'])})")
         out.append(f"ASSUMED: {h['depth']:g} contracts displayed on each quoted side of every hourly CLOSING quote (candles carry no "
-                   f"size); taker fills only (no prints: a resting order never fills); no perps, no ref, no ext feeds; "
+                   f"size); taker fills only (no prints: a resting order never fills); no ext feeds; "
                    f"{h['crossed']} crossed quotes given no size; {h['unresolved_seen']} rungs without a result")
+        out.extend(hist_perp_lines(h))
     if ev:
         out.append(_cl("bets by event (nested rungs of one close are one bet)", ev["events"]))
         out.append(_cl("bets by close day (ladders closing the same day move together)", ev["days"]))
@@ -681,8 +784,11 @@ def history_lines(rr):
             out.append(f"{ev['open_events']} events still open at the end (not counted above)")
         out.append("verdict: " + history_verdict(ev))
         if rr.get("reads_perps") and not n:
-            out.append("this strategy's source reads perps, a ref or ext feeds: history frames carry none, so 0 fills here says "
-                       "nothing about it (judge it on snaps and candles)")
+            pf = ((h.get("perps") or {}).get("frames") or 0) if h else 0
+            out.append("this strategy's source reads perps, a ref or ext feeds: " + (
+                f"perps were present on {pf} of {h['frames']} frames and it still made 0 fills (its entry test never passed "
+                "there, or it needs an ext feed or a perp with no candle in those hours)" if pf else
+                "these history frames carry none, so 0 fills here says nothing about it (judge it on snaps and candles)"))
     ir = rr.get("idle_rule") or {}
     if ir:
         out.append(f"longest stretch without a fill {ir['longest_fill_less_days']} days (idle rule off in this replay)")
@@ -754,6 +860,8 @@ def main():
                     help="history mode: contracts ASSUMED displayed on each quoted side of a candle quote (default %(default)s)")
     ap.add_argument("--series", default=None,
                     help="history mode: comma-separated series prefixes to replay (e.g. KXNATGASD,KXGOLD); default all")
+    ap.add_argument("--no-perps", action="store_true",
+                    help="history mode: leave the perps out of the frames (the mode as it was before 2026-12-26)")
     ap.add_argument("--days", type=float, default=None)
     ap.add_argument("--seeds", type=int, default=2)
     ap.add_argument("--data", default=str(ROOT / "data"))
@@ -792,11 +900,11 @@ def main():
             res["modes"]["candles"] = {"skipped": "no perp candles cached yet"}
     if a.mode == "history":
         series = [x.strip() for x in (a.series or "").split(",") if x.strip()] or None
-        hs, hinfo = history_replay(a.data, a.days, a.hist_depth, series)
+        hs, hinfo = history_replay(a.data, a.days, a.hist_depth, series, cfg=cfg, perps=not a.no_perps)
         if hs is None:
             res["modes"]["history"] = {"skipped": "no Kalshi history yet (data/meta/panel/history; bash scripts/sync_data.sh)"}
         else:
-            r = _run(modname, cls.POD, hs, params, a.split, idle_rule_off=idle_off, keep_fills=True)
+            r = _run(modname, cls.POD, hs, params, a.split, seed=hinfo.pop("seed", None), idle_rule_off=idle_off, keep_fills=True)
             r["by_event"] = history_events(a.data, r.pop("_fills"), r.pop("_open"))
             r["history"] = hinfo
             r["reads_perps"] = bool(re.search(r"perp|\.ref\b|ctx\.ext", pathlib.Path(a.path).read_text()))

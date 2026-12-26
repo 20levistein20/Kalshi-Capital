@@ -15,6 +15,7 @@ def _cfg(only=True):
     c["perps"] = dict(c["perps"], tickers={"KXHHGASFUTURE": {"grp": "NATGAS", "und": "NG", "idio": 0.05}},
                       candles_every_s=86400, candle_days=30)
     c["perps"].pop("candles_only", None)         # the real config carries KXTTFFUTURE: start from none
+    c["perps"]["candle_archive"] = {"enabled": False}   # these tests are about the cache (the archive: test_perp_candle_archive.py)
     if only:
         c["perps"]["candles_only"] = {TTF: {"grp": "NATGAS", "und": "TTF", "idio": 0.05}}
     return c

@@ -60,11 +60,26 @@ ladder-centre bias against the print, calibration by price and horizon, favourit
 **A bot on those months (new 2026-12-26).** `python3 scripts/backtest.py <file> --mode history [--series KXNATGASD]`
 runs a ladder bot through the real engine on every hourly history frame, with the real results shown at the venue's
 settle time. It ASSUMES 20 contracts displayed on each quoted side (`--hist-depth`; the taker gets half), fills takers
-only, and has no perps or `ref`, so it fits bots that price from the ladder, the clock and the outcomes. It prints P&L per
+only, and fits bots that price from the ladder, the clock and the outcomes. It prints P&L per
 event and per close day (nested rungs are one bet), the t of the daily mean, how many fills hit a quote of an hour with
 no trade, and a verdict line. Quote that line whole. It is evidence about quotes and outcomes over dozens of closes;
 it says nothing about the size you would really get, which only a seat on recorded books shows.
 A result found on candles is a lead to confirm on recorded frames, not a seat.
+
+**Perps in that history, and perp candles that no longer roll off (new 2026-12-26 18:50Z).** History mode now puts
+the perps into each hourly frame, so a ladder bot that prices from a perp `ref` (every `*_ladder_fair` and
+`*_ladder_perp` file) trades on Kalshi's history instead of making 0 fills. Each traded perp is quoted from its hourly
+candle ENDING at the frame's time (close -+ half the ledger's median open-book spread, 500 a side; `ref` = the
+ledger's index where it has one, else the close, so a basis signal is NOT testable); an hour with no candle has no
+quote for that perp, as when it is closed. Perps exist in the frames only from the first perp candle held (2026-11-26
+today), so run `--mode history --days 24` (about 25 s) and count only the close days the bot could trade: 16 at most
+today, under the 20 the verdict wants, so every result is a lead or a warning, not a seat. `--no-perps` gives the old
+mode. The engine used to REPLACE the hourly perp candle cache every day with the last 30 days; it now also files every
+candle for good (`data/meta/panel/perp_candles/`) and walks each perp back to 130 days where the venue serves it
+(`python3 scripts/status.py` prints the span per perp). Read them with `from engine import panel;
+panel.perp_candles(data)` ({ticker: [[ts_end, o, h, l, c, vol]]}); `ctx.perp_hist(..., "hourly")` is unchanged (30
+days). `--mode candles --days 90` works once the archive holds 90 days. First results on 14 files:
+`research/notes/perps-in-history-2026-12-26.md`.
 
 **A ladder's last three hours, every two minutes (new 2026-12-26 13:30Z; grows from that tick on).** The engine
 re-quotes the whole universe every 120 s and used to keep one frame in fifteen, so a close was recorded every 30

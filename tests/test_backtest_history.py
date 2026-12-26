@@ -206,7 +206,7 @@ def test_report_lines_state_the_assumption(tmp_path):
                        "untraded_fills": [1, 3], "open_events": 0, "rows": []},
           "idle_rule": {"off_in_replay": True, "longest_fill_less_days": 1.0}}
     text = "\n".join(BT.report_lines("history", rr))
-    assert "ASSUMED: 20 contracts" in text and "taker fills only" in text and "no perps" in text
+    assert "ASSUMED: 20 contracts" in text and "taker fills only" in text and "perps: none in this replay" in text
     assert "did not trade: 1 of 3" in text and "stale-quote risk" in text and "verdict: LOSES" in text
 
 
@@ -217,3 +217,126 @@ def test_a_perp_bot_with_no_fills_is_told_why():
     assert "nothing shown" in text and "history frames carry none" in text
     rr["by_event"]["untraded_fills"] = [0, 2]
     assert "history frames carry none" not in "\n".join(BT.report_lines("history", rr))
+
+
+# ------------------------------------------------------------------ perps in the history frames (2026-12-26)
+PERP = "KXHHGASFUTURE"
+
+
+def _pcfg():
+    from kc_helpers import cfg
+    c = cfg()
+    c["perps"] = dict(c["perps"], tickers={PERP: {"grp": "NATGAS", "und": "NG", "idio": 0.05}})
+    c["perps"].pop("candles_only", None)
+    return c
+
+
+def perp_candles(data, hours, px=0.33, record_only=None):
+    """Hourly candles of the gas perp ENDING at CLOSE - h hours for h in `hours` (in the rolling cache)."""
+    rows = sorted([CLOSE - h * H, px, px, px, px + 0.001 * i, 10.0] for i, h in enumerate(hours))
+    c = {PERP: rows}
+    if record_only:
+        c[record_only] = rows
+    (data / "cache").mkdir(parents=True, exist_ok=True)
+    (data / "cache" / "perp_candles.json").write_text(json.dumps({"ts": CLOSE, "candles": c}))
+
+
+def test_frames_carry_the_perp_of_their_own_hour_and_only_that(tmp_path):
+    two_days(tmp_path)
+    perp_candles(tmp_path, [10, 3, 2, 1, 0], record_only="KXTTFFUTURE")       # none at CLOSE - 4 h; one in an hour with no ladder quote
+    snaps, info = BT.history_replay(tmp_path, cfg=_pcfg())
+    snaps = list(snaps)
+    by_ts = {s["ts"]: s for s in snaps}
+    assert "perps" not in by_ts[CLOSE - 4 * H]                                   # the perp had no candle that hour: no quote
+    q = by_ts[CLOSE - 1 * H]["perps"]["P:" + PERP]
+    assert set(by_ts[CLOSE - 1 * H]["perps"]) == {"P:" + PERP}                   # a record-only ticker is never a quote
+    assert q["bid"] < q["last"] < q["ask"] and q["ref"] == q["last"] and q["open"] == 1 and q["bs"] == BT.ASSUMED_DEPTH
+    assert q["last"] == 0.33 + 0.001 * 3                                         # the candle ENDING at this frame, not a later one
+    assert by_ts[CLOSE - 10 * H]["markets"] == [] and "P:" + PERP in by_ts[CLOSE - 10 * H]["perps"]   # a perps-only frame
+    p = info["perps"]
+    assert p["frames"] == 5 and p["perp_only_frames"] == 1 and p["tickers"][PERP]["candles"] == 5
+    assert "KXTTFFUTURE" in info["seed"]["candles"]["candles"]                   # readable as history, as live
+    assert [s["ts"] for s in snaps] == sorted(s["ts"] for s in snaps)
+
+
+def test_no_perps_flag_and_no_cfg_give_the_old_frames(tmp_path):
+    two_days(tmp_path)
+    old = [dict(s) for s in BT.history_replay(tmp_path)[0]]
+    perp_candles(tmp_path, [3, 2, 1, 0])
+    for kw in ({}, {"cfg": _pcfg(), "perps": False}):
+        snaps, info = BT.history_replay(tmp_path, **kw)
+        assert list(snaps) == old and "perps" not in info and "seed" not in info
+
+
+PERP_BUYER = """
+    from engine.sdk import Strategy
+
+    SEEN = []
+
+    class PerpBuyer(Strategy):
+        NAME = "perp priced buyer"
+        POD = "P3"
+        THESIS = "buys NO on the 3.20 rung one hour before the close when the gas perp ref is under the strike. Wrong if it loses."
+        PARAMS = {}
+        CADENCE = "slow"
+        def on_tick(self, ctx):
+            q = ctx.perp("KXHHGASFUTURE")
+            h = ctx.perp_hist("KXHHGASFUTURE", "mid", "hourly")
+            SEEN.append((ctx.now, h[-1][0] if h else None, bool(q)))
+            if not q:
+                return
+            for m in ctx.markets:
+                hrs = (m.close - ctx.now) / 3600.0
+                if m.id.endswith("T3.20") and 0.5 < hrs < 1.5 and q.ref / q.cs < 3.20 * 1.5 and ctx.pos(m.token("N")) <= 0:
+                    ctx.buy(m.token("N"), 1000, 0.10, limit=round(1 - m.yb, 4), tag="t")
+"""
+
+
+def test_a_perp_priced_bot_trades_on_the_history_and_never_sees_a_later_candle(tmp_path, monkeypatch):
+    two_days(tmp_path)
+    perp_candles(tmp_path, [3, 2, 1, 0, -1])
+    mod = write_strategy(tmp_path, monkeypatch, "bt_hist_perp_buyer", PERP_BUYER)
+    seen = sys.modules[mod].SEEN
+    snaps, info = BT.history_replay(tmp_path, cfg=_pcfg())
+    r = BT._run(mod, "P3", snaps, None, 0.5, seed=info.pop("seed", None), keep_fills=True)
+    assert r["errors"] == []
+    buys = [f for f in r["_fills"] if f["side"] == "buy"]
+    assert len(buys) == 1 and buys[0]["ts"] == CLOSE - H and buys[0]["qty"] == 10.0     # half the assumed 20
+    assert seen and all(last is None or last <= now for now, last, _ in seen), "a frame saw a candle from its future"
+    assert any(last == now for now, last, _ in seen)                                     # and it does see its own hour's
+    assert [has for now, _, has in seen if now == CLOSE - 4 * H] == [False]             # no candle that hour: no quote
+    # without perps the same bot cannot trade, and the report says why
+    del seen[:]
+    snaps, info = BT.history_replay(tmp_path, cfg=_pcfg(), perps=False)
+    r0 = BT._run(mod, "P3", snaps, None, 0.5, keep_fills=True)
+    assert [f for f in r0["_fills"] if f["side"] == "buy"] == []
+
+
+def test_a_ladder_bot_that_reads_no_perp_gets_the_same_fills_either_way(tmp_path, monkeypatch):
+    two_days(tmp_path)
+    perp_candles(tmp_path, [30, 29, 28, 3, 2, 1, 0])
+    mod = write_strategy(tmp_path, monkeypatch, "bt_hist_no_buyer_p", NO_BUYER)
+    out = []
+    for kw in ({}, {"cfg": _pcfg()}):
+        snaps, info = BT.history_replay(tmp_path, **kw)
+        r = BT._run(mod, "P3", snaps, None, 0.5, seed=info.pop("seed", None), keep_fills=True)
+        out.append(([(f["ts"], f["inst"], f["side"], f["qty"], f["px"], f.get("fee")) for f in r["_fills"]], r["all"]["pnl"]))
+    assert out[0] == out[1] and out[0][0]
+
+
+def test_report_says_what_the_perps_were(tmp_path):
+    two_days(tmp_path)
+    perp_candles(tmp_path, [3, 2, 1, 0])
+    snaps, info = BT.history_replay(tmp_path, cfg=_pcfg())
+    list(snaps)
+    info.pop("seed")
+    text = "\n".join(BT.hist_perp_lines(info))
+    assert "perps: on 4 of" in text and "hourly close" in text and "basis 0" in text and "no perp quote" in text
+    json.dumps(info)                                                             # the info is saved with the result
+    snaps, info = BT.history_replay(tmp_path, cfg=_pcfg(), days=0.01)
+    list(snaps)
+    assert "no hourly perp candle inside the replayed hours" in "\n".join(BT.hist_perp_lines(info))
+    rr = {"history": dict(info, frames=7, perps=dict(info["perps"], frames=3)), "reads_perps": True,
+          "by_event": {"events": BT._cluster([]), "days": BT._cluster([]), "series": {}, "untraded_fills": [0, 0], "open_events": 0}}
+    assert "perps were present on 3 of 7 frames" in "\n".join(BT.report_lines("history", rr))
+

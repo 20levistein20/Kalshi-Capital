@@ -48,7 +48,8 @@ def write_json(path, obj, indent=None):
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(path.suffix + ".tmp")
     with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(obj, f, indent=indent, separators=None if indent else (",", ":"), default=str)
+        # dumps, not dump: json.dump streams through the pure-Python encoder (5 to 10 times slower); the text is the same
+        f.write(json.dumps(obj, indent=indent, separators=None if indent else (",", ":"), default=str))
         if indent:
             f.write("\n")
     os.replace(tmp, path)

@@ -5,6 +5,8 @@
                         (ts = slot start; the value is the last tick of the slot, so it is known at the slot's end)
   cache/perp_candles.json  hourly candlesticks from Kalshi, refreshed daily (backfill for models)
   meta/perp_tape_archive/  the tape kept past 24 h: one file per UTC day, append-only (see "The archive" below)
+  meta/panel/perp_candles/ every hourly candle ever fetched, kept for good: one file per ticker, and a walk backwards
+                        to perps.candle_archive.days (see "The candle archive" below). The cache above rolls; this does not.
 
 Strategies read it through ctx.perp_hist(ticker, ...). Only the engine writes these files.
 """
@@ -268,6 +270,7 @@ def backfill(data, cfg, now, http):
         have, errs = c.get("candles") or {}, c.get("err") or {}
         new = [t for t in candle_tickers(pc) if t not in have and t not in errs]
         if not new:
+            _archive_step(data, cfg, now, http, c, refreshed=False)
             return c
         for t in new:                                   # new tickers only; a failure waits for the daily refresh
             try:
@@ -279,6 +282,7 @@ def backfill(data, cfg, now, http):
             time.sleep(0.05)
         c["candles"], c["err"] = have, errs
         write_json(path, c)
+        _archive_step(data, cfg, now, http, c, refreshed=True)
         return c
     out = {"ts": now, "candles": {}, "err": {}}
     for t in candle_tickers(pc):
@@ -293,7 +297,149 @@ def backfill(data, cfg, now, http):
     if not out["candles"] and c.get("candles"):      # keep yesterday's on a failed refresh
         out["candles"] = c["candles"]
     write_json(path, out)
+    _archive_step(data, cfg, now, http, out, refreshed=True)
     return out
+
+
+# ------------------------------------------------------------------------- The candle archive
+# cache/perp_candles.json is REPLACED once a day with the last perps.candle_days (30) days, so it never grows and
+# every day the oldest day of perp history is gone. A backtest of a ladder bot that prices from a perp needs the
+# perp's price at every hour of Kalshi's ladder history (engine/history.py: four months), so every candle the engine
+# ever fetches is also filed here for good, and a few GETs per slow tick walk backwards from the oldest filed candle
+# to perps.candle_archive.days. The walk uses the daily refresh's own request with an older window: no new endpoint.
+# Readers: engine.panel.perp_candles (archive and cache as one history). The cache and ctx.perp_hist are untouched.
+CANDLE_ARCHIVE = ("meta", "panel", "perp_candles")
+CANDLE_STATE = "_state.json"
+DEEP_MAX_TRIES = 5
+
+
+def candle_archive_conf(cfg):
+    c = dict({"enabled": True, "days": 130.0, "chunk_days": 30.0, "calls": 2},
+             **{k: v for k, v in (((cfg.get("perps") or {}).get("candle_archive")) or {}).items() if not str(k).startswith("_")})
+    return c
+
+
+def _cdir(data):
+    from pathlib import Path
+    return Path(data).joinpath(*CANDLE_ARCHIVE)
+
+
+def _good_row(r):
+    return (isinstance(r, (list, tuple)) and len(r) >= 5 and isinstance(r[0], (int, float)) and not isinstance(r[0], bool)
+            and isinstance(r[4], (int, float)) and not isinstance(r[4], bool) and r[4] > 0)
+
+
+def archived_candles(data, ticker):
+    """The rows filed for one ticker, oldest first ([] when none or unreadable)."""
+    j = read_json(_cdir(data) / f"{ticker}.json", None)
+    rows = j.get("rows") if isinstance(j, dict) else None
+    return [r for r in rows if _good_row(r)] if isinstance(rows, list) else []
+
+
+def archive_candles(data, candles):
+    """Union `candles` ({ticker: [[ts, o, h, l, c, v], ..]}) into the archive: one row per ts, a fetched row replaces a
+    filed row of the same ts, rows without a numeric ts and a positive close are dropped. A ticker's file is rewritten
+    only when it changed. Returns {ticker: rows added or replaced}."""
+    out = {}
+    for t, rows in (candles or {}).items():
+        if str(t).startswith("_") or not isinstance(rows, list):
+            continue
+        new = {float(r[0]): list(r[:6]) for r in rows if _good_row(r)}
+        if not new:
+            continue
+        old = {float(r[0]): list(r[:6]) for r in archived_candles(data, t)}
+        changed = sum(1 for ts, r in new.items() if old.get(ts) != r)
+        if not changed:
+            continue
+        old.update(new)
+        write_json(_cdir(data) / f"{t}.json", {"ticker": t, "rows": [old[k] for k in sorted(old)]})
+        out[t] = changed
+    return out
+
+
+def deep_backfill(data, cfg, now, http, state, calls=None):
+    """Walk each candle ticker's archive backwards: at most `calls` GETs (config), one chunk of chunk_days per GET, from
+    its oldest filed candle towards now - days. A ticker is `done` when it reaches the floor, when a chunk comes back
+    with nothing older (the venue has no more: a perp listed later), or after DEEP_MAX_TRIES failed GETs. `state` is the
+    archive's own state dict (state["deep"][ticker]); the caller writes it. Returns stats; never raises."""
+    from .adapters import perps as perps_mod
+    ac = candle_archive_conf(cfg)
+    calls = int(ac["calls"] if calls is None else calls)
+    floor = now - float(ac["days"]) * 86400.0
+    chunk = float(ac["chunk_days"]) * 86400.0
+    deep = state.setdefault("deep", {})
+    st = {"calls": 0, "added": 0, "done": 0, "left": 0}
+    for t in candle_tickers(cfg.get("perps") or {}):
+        d = deep.setdefault(t, {"done": False, "tries": 0})
+        if d.get("done"):
+            st["done"] += 1
+            continue
+        rows = archived_candles(data, t)
+        if not rows:
+            continue                                   # nothing filed yet: the daily refresh comes first
+        lo = rows[0][0]
+        d["lo"] = lo
+        if lo <= floor + 3600.0:
+            d.update(done=True, why="reached")
+            st["done"] += 1
+            continue
+        if st["calls"] >= calls:
+            st["left"] += 1
+            continue
+        start = max(floor, lo - chunk)
+        st["calls"] += 1
+        try:
+            got = perps_mod.fetch_candles(cfg, t, start, lo - 1, 60, http)
+        except Exception as e:
+            d["tries"] = int(d.get("tries", 0)) + 1
+            d["err"] = f"{type(e).__name__}: {e}"[:120]
+            if d["tries"] >= DEEP_MAX_TRIES:
+                d.update(done=True, why="error")
+                st["done"] += 1
+            else:
+                st["left"] += 1
+            continue
+        older = [r for r in got if _good_row(r) and start <= r[0] < lo]
+        if not older:
+            d.update(done=True, why="empty")           # the venue serves nothing before `lo`
+            st["done"] += 1
+            continue
+        st["added"] += sum(archive_candles(data, {t: older}).values())
+        d["lo"] = min(r[0] for r in older)
+        d.pop("err", None)
+        if d["lo"] <= floor + 3600.0:
+            d.update(done=True, why="reached")
+            st["done"] += 1
+        else:
+            st["left"] += 1
+    return st
+
+
+def _archive_step(data, cfg, now, http, cache, refreshed):
+    """The archive's part of backfill(): file the cache once per cache stamp (and after every write), then a few deep
+    GETs on the calls that did not refresh. A failure here never changes the cache, the return value or the tick."""
+    try:
+        ac = candle_archive_conf(cfg)
+        if not ac.get("enabled"):
+            return None
+        sp = _cdir(data) / CANDLE_STATE
+        state = read_json(sp, None)
+        if not isinstance(state, dict):
+            state = {}
+        before = json.dumps(state, sort_keys=True)
+        stamp = [cache.get("ts"), sum(len(v) for v in (cache.get("candles") or {}).values() if isinstance(v, list))]
+        st = {"ts": now}
+        if state.get("seeded") != stamp:
+            st["filed"] = sum(archive_candles(data, cache.get("candles") or {}).values())
+            state["seeded"] = stamp
+        if not refreshed:
+            st.update(deep_backfill(data, cfg, now, http, state))
+        if st.get("filed") or st.get("calls") or json.dumps(state, sort_keys=True) != before:
+            state["last"] = st
+            write_json(sp, state)
+        return st
+    except Exception:
+        return None
 
 
 WIDE_K = 8.0          # a bar whose spread exceeds WIDE_K x the median of the ticker's earlier usable spreads is unusable

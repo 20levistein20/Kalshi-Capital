@@ -5,44 +5,36 @@ ledger, desks, bots, research, schedules' output — picks the ONE improvement w
 contribution to net paper P&L or to the speed of finding real edges, writes a detailed prompt to
 `ops/IMPROVE/prompts/<UTC>-<slug>.md`, carries it out with tests, and records it here with a ranked backlog.
 
-## Backlog (ranked; updated 2026-12-26 13:30Z)
-1. **Follow the natgas lead to a verdict, now with the minute it bought.** P3-03 (seated 07:15Z, Rookie $5,000, slow
-   clock) trades first on 12-28 about 20:45Z; settle 22:00Z. Then: score every forward event on the recorded books
-   (fills, size got against size shown, net by event, P3's pre-registered scorer), read the new entry-time table of
-   `cell.py` (which minute had rungs in the band, at what mid, with what size) and say plainly if a kill rule fires.
-2. **`cell.py` prints a p-value that fits the payoff.** A t of the daily mean is no p-value on a short-tail cell (P3's
-   quant, 12-26). Add the calibrated-price null (one uniform draw per event decides its nested rungs; statistics: the
-   pooled daily mean and the losing-day count), multiply by `--tried`, and let the verdict use it. The case, measured
-   this run (`research/notes/calibrated-null-last-hour-2026-12-26.md`): natgas p 0.002 (0.02 after 12 looks), Brent
-   p 0.08, WTI 0.41, and the null itself sits at about -2c. Also from the desk: `--h` takes the newest frame in the
-   window (so `--h 5-7` is the 5 h candle: offer the frame nearest the centre), and the mirror band is (lo, hi]
-   against [lo, hi) elsewhere.
-3. **A bot on the near-close frames: `backtest.py --mode snaps --fine`.** Needs real frames to test (first ones 12-27
-   23:00Z on). Design worked out this run: complete each fine frame with the rows of the latest full frame that are
-   still open, flagged `stale` (marks kept, offered to no bot); give fine rows their `title` from that frame; drop a
-   fine frame at the time of a full one. Two costs to solve first: `ledger_snaps` builds a full `resolved` dict per
-   frame (30,000 results times thousands of frames) and holds every frame in memory, so stream it and pass only new
-   results, and let `--series` drop fine frames with no rung of the bot's series. Then the gate's churn test can
-   compare the fast and slow clocks on real last hours instead of the sim.
-4. **Perps in history mode.** `backtest.py --mode history` has no perp quotes, so every bot that prices from a perp
-   `ref` makes 0 fills there (P4-05, P4-06, P8-03; P7's quant today: "3 copper bots, 0 fills, perps-dependent,
-   uninformative"). Merge the hourly perp candles into the history frames, cut at each step, take the perp candle
-   cache back 120 days (it starts 11-26), and give the sandbox the earlier frames in replay modes.
-5. **Measured depth, from the near-close frames.** History mode ASSUMES 20 contracts a side. Within a week the fine
-   frames hold the displayed size of every rung by series, band and minutes to close: make the median the default
-   depth per series and report the share of quotes under 10 contracts (P3 measured a bimodal 500 or under 10).
-6. **The last hour of the HISTORY at one-minute resolution** (Kalshi's 1-minute candles for the last two hours of each
-   daily close, natgas and Brent first, in `engine/history.py`). Lower now that forward frames exist, but still the
-   only way to see 110 days of closes finer than an hour. Needs venue calls this session cannot test.
-7. **The gate asks for real-data evidence**: `admit.py` / the PM seat check print the `cell.py` and history verdicts
-   for a ladder bot and refuse READY TO SEAT on "LOSES"; a THESIS kill rule that already fires on the history is
-   flagged at the gate.
-8. **Markouts and stated-vs-delivered attribution per bot** in `status.py` and the weekly report (ledger today: 290
-   fills, $355 of fees against +$257 of fund P&L; 30 maker fills).
-9. **Brent's last hour is NOT a lead yet** (p 0.08 against the calibrated null; P1 and P8 each gated a bot and
-   seated neither: right). Re-run weekly; KXNATGASW (15 closes, same claim) reopens about 2027-01-28.
-10. Perp funding rule (built inert; apply at a week boundary), a basis and ladder-bias tool, a shared ladder fit in
-    the SDK, keyless EIA feeds, dispatcher re-measure (22 of 144 bell slots idle in the last 24 h).
+## Backlog (ranked; updated 2026-12-26 19:00Z)
+1. **Three live checks, then the natgas verdict.** (a) After the first slow tick on this commit `python3
+   scripts/status.py` must print "perp candles ..." with `walking`, `reached` or `empty` per perp, not `not filed
+   yet`; if every perp says `error`, read `data/meta/panel/perp_candles/_state.json` (`err`) and fix the window or the
+   spelling before anything else. (b) After 12-27 23:00Z the near-close frames must show raw frames two minutes apart
+   (still 0 rows on a Saturday). (c) P3-03 trades first on 12-28 about 20:45Z, settle 22:00Z: score every forward
+   event on the recorded books and say plainly if a kill rule fires.
+2. **Re-run the perp-priced files on the longer history.** Once the archive has walked back (up to 130 days), run the
+   14 files of `research/notes/perps-in-history-2026-12-26.md` with `--days 120`, replace the table, and split
+   `p1_wti_ladder_perp_m1` (the one lead: 12 of 16 close days, t 1.57, 51% of fills on untraded-hour quotes) by
+   "rung traded that hour". If the profit sits in the untraded fills it is stale quotes; say so and close it.
+3. **`cell.py` prints a p-value that fits the payoff** (the calibrated-price null, multiplied by `--tried`; the case
+   and the numbers are in `research/notes/calibrated-null-last-hour-2026-12-26.md`: natgas p 0.002, Brent 0.08, WTI
+   0.41). Also `--h` should take the frame nearest the centre of the window, and the mirror band's ends differ.
+4. **The gate asks for real-data evidence.** `admit.py` and the PM seat check print the history verdict (now
+   meaningful for perp-priced bots too) and the `cell.py` verdict, and refuse READY TO SEAT on "LOSES". Two launch
+   bots that later lost would have been stopped by the table in item 2's note.
+5. **History mode is slow with perps** (64 s for one series on 2,535 frames, 37 s without): `perptape.update` reads
+   and writes the tape and the bars every frame. Keep them in memory across a replay (the runner holds the path, so
+   it needs a cache keyed by data dir that the live engine never uses) or write every Nth frame in replays.
+6. **A bot on the near-close frames: `backtest.py --mode snaps --fine`** (needs real frames, first 12-27 23:00Z on).
+   Design in the 13:30Z entry: complete each fine frame with the still-open rows of the latest full frame, flagged
+   `stale`; stream `ledger_snaps` and pass only new results; let `--series` drop fine frames with no rung of the bot.
+7. **Measured depth, from the near-close frames**: history mode assumes 20 contracts a side; make the median
+   displayed size per series, band and minutes to close the default, and report the share of quotes under 10.
+8. **Markouts and stated-vs-delivered attribution per bot** in `status.py` and the weekly report (ledger: 333 fills,
+   $355 of fees against +$199 of fund P&L).
+9. **The last hour of the HISTORY at one-minute resolution** (Kalshi's 1-minute candles, natgas and Brent first).
+10. Perp funding rule (built inert), a basis and ladder-bias tool, a shared ladder fit in the SDK, keyless EIA feeds,
+    dispatcher re-measure, Brent last hour re-run weekly (p 0.08: not a lead), KXNATGASW reopens about 2027-01-28.
 
 For the owner (not changeable by this loop):
 - **22 of 144 bell slots in the last 24 h ran nothing** (17 the day before). Code cannot fix it.
@@ -61,6 +53,47 @@ For the owner (not changeable by this loop):
   does not" is withdrawn.
 
 ## Runs
+- **2026-12-26 19:00Z — perp candles kept for good, and perps in `backtest.py --mode history`** (Fable).
+  Prompt: `ops/IMPROVE/prompts/20261226T1850Z-perp-candles-for-good-and-perps-in-history.md`. Commit: see `git log`
+  ("perp candles kept for good").
+  - Audit scores (1-10): engine correctness 8 · data coverage 7 · realism of fills/fees/funding 6 · live models 3 ·
+    research velocity 7 · honesty of measurement 9 · competitiveness of the desks 3 · on track to a real edge 5.
+  - Since the last run (5.2 h): engine clean (tick 319, 0 errors). 30 bell jobs finished (10 quant, 10 trader, 8 PM, 2
+    engineering), none failed. One seat (P6-05, a gold barrier information seat, 0 fills), nothing retired; P8-05 took
+    3 more maker fills (14); AUM $1,000,199; ledger 333 fills, fees $355. Ten quant shifts, ten "nothing seatable" or
+    "date-gated": the desks are waiting for closes. Engineering recorded TTF candles and fixed the perp idle rule.
+    Near-close frames: 0 rows, as expected on a Saturday (not yet seen live).
+  - What the audit found: `engine/perptape.backfill` REPLACED `cache/perp_candles.json` daily with the last 30 days.
+    Every perp in it started at exactly 11-26 02:00Z, the edge of the request window, so the venue holds more and the
+    engine was dropping a day of perp history every day; the overlap with the ladder history (ends 12-19) was 23 days
+    and shrinking. And history mode had no perps, so every perp-priced ladder bot made 0 fills on 120 close days (old
+    backlog item 4; P7's quant: "3 copper bots, 0 fills, perps-dependent, uninformative").
+  - Changed. Engine: `engine/perptape.py` files every candle the daily refresh fetches into
+    `data/meta/panel/perp_candles/<TICKER>.json` (union by ts, never pruned), files the current cache at the first
+    slow tick (so 11-26 is kept before the 01:25Z refresh drops it), and on slow ticks spends at most 2 GETs walking
+    each perp back to 130 days in 30-day windows: the daily request with an older window, no new endpoint; a perp
+    stops at the floor, on an empty answer, or after 5 failed GETs (`_state.json`). The cache, `ctx.perp_hist` and
+    the return value of `backfill` are unchanged (tested against the archive switched off). `config/fund.json`
+    `perps.candle_archive`. `engine/panel.py`: `perp_candles(data)`, `perp_candle_coverage(data)`; `status.py` prints
+    the span per perp. `engine/store.write_json` now writes `json.dumps` instead of streaming `json.dump` (same text,
+    5 to 10 times faster: it was 58% of a replay tick). Backtester: history frames carry each traded perp's candle
+    ENDING at the frame's hour (quoted as candles mode quotes it), perps-only hours are replayed so the bars have no
+    holes, the sandbox is seeded with the candle history (cut at every frame by `PerpHistory(now=)`, re-tested with a
+    bot that records the newest candle it sees), `--no-perps` gives the old mode, the report says on how many frames
+    perps were present and what is assumed, and candles mode reads archive and cache together. 14 new tests (433
+    pass); validate --strict and drill green.
+  - Acceptance: `p3_natgas_shoulder_sell_m1 --mode history --series KXNATGASD` gives the same 48 fills, +$60.17 and
+    t 3.98 with and without perps. Perp-priced files now trade: 12 of 14 run made fills.
+  - First output (`research/notes/perps-in-history-2026-12-26.md`; 557 frames, 11-25 to 12-19, at most 16 close days,
+    so nothing is evidence yet): 8 of the 12 files that traded LOSE. P7's copper ladder fair, +$489 live on three
+    closes, nets -$240.42 on seven history closes and its `_m1` loses 7 of 7 (-$281.98, t -2.02). One lead:
+    `p1_wti_ladder_perp_m1` +$562.01 on 12 of 16 close days, t 1.57, both halves positive, but 51% of its fills hit
+    untraded-hour quotes and its two siblings lose. Gold ladder fair +$205.53, t 1.28, one day 66% of it. Notes left
+    for P1, P6 and P7.
+  - NOT verified live: the archive's first write and whether the venue serves candles older than 30 days. No session
+    can reach the venue, so the walk-back was tested only against a stub. If it errors it stops by itself after 5
+    tries a perp and costs nothing else; backlog item 1 says what to check.
+  - Not done here: no bot was seated, changed or retired; no locked value touched.
 - **2026-12-26 13:30Z — near-close frames: the last three hours of every ladder, every two minutes** (Fable).
   Prompt: `ops/IMPROVE/prompts/20261226T1300Z-near-close-frames.md`. Commit `5e06d65a`.
   - Audit scores (1-10): engine correctness 8 · data coverage 7 · realism of fills/fees/funding 6 · live models 3 ·
@@ -137,44 +170,14 @@ For the owner (not changeable by this loop):
   - Also: notes for P1 (Brent lead), P6, P7 (no edge on copper; its wing cell now has losses), P8 (which side of
     a shoulder quote loses in the last hour; three orphaned merge-conflict markers removed from its NOTES).
 - **2026-12-26 01:00Z — a bot on Kalshi's own four months: `backtest.py --mode history`** (Fable). Prompt:
-  `ops/IMPROVE/prompts/20261226T0055Z-backtest-on-kalshi-history.md`. Commit `3e2f8739`.
-  - Audit scores (1-10): engine correctness 8 · data coverage 7 · realism of fills/fees/funding 6 · live models 2 ·
-    research velocity 6 · honesty of measurement 9 · competitiveness of the desks 3 · on track to a real edge 4.
-  - Since the last run (5.6 h): engine clean (tick 284, 0 errors). The history landed and is still filling: 27,713
-    settled markets on 787 events, 511,029 candles on 10,486 rungs over 68 close days (10-13 to 12-19), no halt;
-    9,200 older rungs queued at 24 a tick (about 32 h). 29 bell jobs finished (9 trader, 9 quant, 7 PM, 2
-    engineering, CRO, research): one seat (P8-05, a maker, 0 fills, 12 resting orders), no retirement, no fill since
-    12-25 02:16Z, AUM $1,000,252. Engineering shipped adaptive pacing for the HTTP bucket. The desks used the
-    history within hours: P7 two pre-registered nulls on copper, Research three nulls, P3 the fund's first lead.
-  - Backlog item 1, done: `calibration.py --history` reads 27,734 observations on 773 events (was 2,957 on 327;
-    `research/calibration/history.md` refreshed). The old candidate (YES at 90-100c, 0-2 h) is `unproven` series by
-    series (no losing event in most). Two cells now pass Bonferroni WITH losing events: buy NO on KXNATGASD rungs
-    with a YES mid of 10-25c, 0-2 h (31 events, +12.73c net, t 11.1) and 2-6 h (32 events, +9.29c, t 5.1). My read
-    of the candles behind the first: 54 quotes, every one the single candle one hour before the 22:00Z close, every
-    one traded in that hour, mean YES bid 14.2c, mean spread 3.8c, YES hit 1 of 54. It is a real quote on a traded
-    rung, one sample an hour, size unknown.
-  - Why this one (old item 3): P3's quant built and gated a bot for that cell in one shift and could not show it:
-    "snaps: 4 events, no evidence; candles mode: 0 buys". History frames carried size 0 on purpose, so no bot could
-    be replayed on the 60 closes on disk, and its PM held the seat on a leave-one-out test that a width claim cannot
-    pass. Every desk has the same wall (9 quant shifts, 0 seats).
-  - Changed (`scripts/backtest.py` only; nothing in engine/, fund/ or data/): `--mode history [--series ..]
-    [--hist-depth D] [--days N]` streams `panel.history_frames` through the real engine with ONE stated assumption
-    (D = 20 contracts displayed on each quoted side, none on a crossed quote), each result shown once at the first
-    frame at or after the venue's settle time, taker fills only, no perps. It reports P&L per event and per close
-    day from the sandbox's own fills (nested rungs one bet), the t of the daily mean, the best day's share, fills on
-    hours with no trade, and a verdict line that can say LOSES, "not evidence yet" (under 20 days), "not told apart
-    from luck" (t under 2) or "quotes-only evidence ... not proof". `_run` takes any iterable; a single-mode run no
-    longer erases the other modes in `research/backtests/<stem>.json` (kept while the source hash and params are
-    unchanged). `--mode all` is unchanged and prints how to run history. roles/_COMMON, QUANT and PM say how to use
-    it and which test fits which claim. 10 new tests (348 pass); validate --strict and drill green.
-  - Acceptance, P3's gated file unchanged (`p3_natgas_shoulder_sell.py`, 13 s for one series, 32 s for all 16, same
-    P&L either way): 74 fills on 27 close days, 20 won, 7 lost, net +$86.76 (+11.7c a contract), worst −$20.67
-    against a mean of +$3.21, t 1.83: the tool's verdict is "positive but not told apart from luck", where the
-    desk's rung-weighted study said +14.09c [+7.69, +19.86]. Two variants (chosen after the scan, so in-sample):
-    10-25c only 22 of 23 days, +$33.81, t 3.32, both halves positive; 25-50c only t 1.44 with all 7 losing days.
-    Snaps mode on the same file is unchanged (258.15, 13 fills). Three live ladder bots (P4-05, P4-06, P8-03) make
-    0 fills on history because they read perps (item 1). The numbers and the caveats are in pods/P3/NOTES.md.
-  - Not done here: no bot was seated or changed (the P3 seat is its PM's call; a 10-25c mutant is the quant's).
+  `ops/IMPROVE/prompts/20261226T0055Z-backtest-on-kalshi-history.md`. Commit `3e2f8739`. Scores then: engine 8 · data
+  7 · realism 6 · models 2 · velocity 6 · honesty 9 · competitiveness 3 · on track 4. History frames carried size 0,
+  so no bot could be replayed on the 60 closes on disk (9 quant shifts, 0 seats). `--mode history` streams
+  `panel.history_frames` through the real engine with ONE stated assumption (20 contracts displayed a side), results
+  shown at the venue's settle time, taker fills only, P&L per event and per close day, and a verdict line that can say
+  LOSES, "not evidence yet", "not told apart from luck" or "quotes-only evidence". First use: P3's gated natgas file
+  +$86.76 on 27 close days, t 1.83 ("not told apart from luck") where the desk's rung-weighted study said +14c; the
+  10-25c variant t 3.32. `calibration.py --history` reads 27,734 observations on 773 events.
 - **2026-12-25 19:10Z — history from Kalshi itself** (Fable). Prompt: `ops/IMPROVE/prompts/20261225T1850Z-history-from-kalshi.md`.
   Commits `fab3e181`, `32ae21a1`. Scores then: engine 8 · data 5 · realism 6 · models 2 · velocity 5 · honesty 9 ·
   competitiveness 3 · on track 3. Every note ended "n = 3 closes". `engine/history.py` (live fast ticks, at most 24

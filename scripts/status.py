@@ -66,6 +66,16 @@ try:
           + (f" | FINE ERROR: {fs_['err']}" if fs_.get("err") else ""))
 except Exception as e:
     print(f"near-close frames: coverage unavailable ({type(e).__name__})")
+try:
+    pcv = _panel.perp_candle_coverage(DATA)
+    if pcv:
+        _d = lambda t: time.strftime("%m-%d", time.gmtime(t))
+        _nm = lambda t: (t[2:] if t.startswith("KX") else t).removesuffix("FUTURE").removesuffix("PERP")
+        print("perp candles (hourly, archive + cache; the archive never rolls off): "
+              + ", ".join(f"{_nm(t)} {_d(v['first'])}..{_d(v['last'])} {v['n']} "
+                          f"({v['deep'] if v['archived'] else 'not filed yet'})" for t, v in sorted(pcv.items())))
+except Exception as e:
+    print(f"perp candles: coverage unavailable ({type(e).__name__})")
 letter = sorted((ROOT / "research" / "letters").glob("*.md"))[-1:] if (ROOT / "research" / "letters").exists() else []
 if letter:
     print(f"\n== PM letter ({letter[0].stem}) ==\n" + letter[0].read_text()[:2500])

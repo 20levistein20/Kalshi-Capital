@@ -388,6 +388,13 @@
     "bar_minutes": 30,
     "bar_days": 30,
     "candle_days": 30,
+    "candle_archive": {
+      "enabled": true,
+      "days": 130,
+      "chunk_days": 30,
+      "calls": 2,
+      "_doc": "engine/perptape.py, the candle archive (Fable run 2026-12-26 18:50Z): cache/perp_candles.json is replaced daily with the last candle_days days, so it never grows. Every candle fetched is also filed for good in data/meta/panel/perp_candles/<TICKER>.json, and on each slow tick that does not refresh the cache at most `calls` GETs (the daily refresh's own request with an older window, chunk_days each) walk each ticker back to `days` days; a ticker stops when it reaches the floor, when the venue returns nothing older, or after 5 failed GETs (_state.json says which). Readers: engine.panel.perp_candles (archive and cache as one history), scripts/backtest.py --mode history and --mode candles. ctx.perp_hist and the cache are unchanged. Set enabled false to stop it."
+    },
     "candles_every_s": 86400,
     "max_pages": 5,
     "funding_hours_et": [
