@@ -1,0 +1,471 @@
+
+======================================================================================================================
+0. INPUTS AND SAMPLE SIZES
+======================================================================================================================
+script: research/notes/p8-fill-arrival-2026-12-26.py (python3 -I); data ledger last tick 12-26 06:06:56 (tick n=4666)
+frames: 295, 12-19 23:36:20 .. 12-26 06:02:56 UTC; gaps between consecutive frames (min): {31: 215, 30: 72, 32: 6, 47: 1}
+rung-frames recorded (all rungs of the six series): {'KXGOLDD': 5814, 'KXWTI': 6875, 'KXBRENTD': 4041, 'KXSILVERD': 4844, 'KXNATGASD': 7105, 'KXCOPPERD': 2515}
+print tape: 26413 prints on 564 markets after dropping 432 exact duplicates; recorder step books hold 160..180 markets per step (chosen markets only)
+P8-05 fills in the ledger: 10 rows, 59 lots, first 12-26 00:46:39, last 12-26 05:29:30 UTC (seated 12-25 22:02:54)
+NOTE: the request said 6 fills 00:46-03:03Z and none in the next ~3 h; the ledger now holds 10 fills: the 7th-10th are Brent T88 fills at 12-26 05:19:31 .. 12-26 05:29:30 UTC
+perp state by series over all frames: {'KXGOLDD': {'unknown': 8, 'moving': 168, 'flat': 119}, 'KXWTI': {'shut': 122, 'moving': 111, 'flat': 62}, 'KXBRENTD': {'shut': 122, 'moving': 107, 'flat': 66}, 'KXSILVERD': {'unknown': 8, 'moving': 166, 'flat': 121}, 'KXCOPPERD': {'shut': 116, 'moving': 112, 'flat': 67}, 'KXNATGASD': {'shut': 116, 'moving': 103, 'flat': 76}}
+
+======================================================================================================================
+A. LADDER MID STEPS PER HOUR on wide rungs (>= 4 ticks), by series x perp state x window
+======================================================================================================================
+pairs = consecutive frames <= 50 min apart; a rung-pair counts if the rung is eligible at the earlier frame and still quoted at the later one.
+frame pairs: 294 used, 0 skipped (gap > 50 min); rung-pairs where the rung had no quote at the next frame: 71
+
+-- ALL eligible wide rungs --
+series state window                rungpr   rung-h  steps   steps/h  P(step)   step2/h |   evpr evstep  evstep/h | cross
+KXGOLDD   flat    ORDINARY             10      5.2      9     1.745    0.900     1.551 |      7      7     1.938 |     8
+KXGOLDD   flat    BREAK                 2      1.0      2     1.938    1.000     0.000 |      2      2     1.938 |     0
+KXGOLDD   flat    WEEKEND              38     19.2      1     0.052    0.026     0.000 |     11      1     0.179 |     0
+KXGOLDD   flat    HOLIDAY               3      1.5      2     1.297    0.667     0.649 |      3      2     1.297 |     1
+KXGOLDD   moving  ORDINARY             43     21.9     42     1.914    0.977     1.732 |     28     28     1.956 |    34
+KXGOLDD   moving  WEEKEND              23     11.7      7     0.598    0.304     0.427 |      9      2     0.437 |     5
+KXGOLDD   moving  HOLIDAY               7      3.6      6     1.677    0.857     1.677 |      5      4     1.568 |     6
+KXGOLDD   unknown WEEKEND              74     37.5     21     0.560    0.284     0.160 |      8      5     1.233 |    11
+KXWTI     shut    BREAK                13      6.7      5     0.752    0.385     0.752 |      3      1     0.649 |     4
+KXWTI     shut    WEEKEND             436    221.7    112     0.505    0.257     0.068 |     90     48     1.049 |     2
+KXWTI     shut    HOLIDAY             668    341.1    326     0.956    0.488     0.223 |    126    106     1.648 |    25
+KXWTI     flat    ORDINARY            103     54.8     85     1.552    0.825     1.260 |     29     26     1.721 |    51
+KXWTI     moving  ORDINARY            307    157.1    263     1.674    0.857     1.286 |     86     80     1.819 |   164
+KXWTI     moving  WEEKEND              12      6.2     10     1.623    0.833     1.461 |      2      2     1.947 |     3
+KXWTI     reopen  BREAK                17      8.6     15     1.737    0.882     1.274 |      3      3     1.976 |    13
+KXWTI     reopen  WEEKEND               5      2.5      4     1.575    0.800     1.575 |      2      2     1.968 |     0
+KXBRENTD  shut    BREAK                 2      1.0      2     1.938    1.000     0.000 |      2      2     1.938 |     0
+KXBRENTD  shut    WEEKEND              40     20.3     12     0.591    0.300     0.098 |     23      7     0.598 |     2
+KXBRENTD  shut    HOLIDAY              33     16.9     13     0.771    0.394     0.178 |     22     11     0.978 |     1
+KXBRENTD  flat    ORDINARY            106     54.1     76     1.404    0.717     1.182 |     37     35     1.848 |    41
+KXBRENTD  moving  ORDINARY             79     40.6     60     1.478    0.759     1.183 |     44     35     1.551 |    44
+KXBRENTD  moving  WEEKEND               8      4.1      7     1.704    0.875     1.461 |      1      1     1.947 |     5
+KXBRENTD  reopen  BREAK                 4      2.0      3     1.470    0.750     0.980 |      2      1     0.979 |     1
+KXBRENTD  reopen  WEEKEND               1      0.5      1     1.968    1.000     0.000 |      1      1     1.968 |     0
+KXSILVERD flat    ORDINARY             27     13.8     19     1.376    0.704     1.014 |     17     14     1.604 |    13
+KXSILVERD flat    BREAK                 1      0.5      0     0.000    0.000     0.000 |      1      0     0.000 |     0
+KXSILVERD flat    WEEKEND               4      2.0      3     1.466    0.750     0.000 |      4      3     1.466 |     0
+KXSILVERD flat    HOLIDAY              10      5.1      6     1.175    0.600     0.392 |      6      4     1.301 |     1
+KXSILVERD moving  ORDINARY             95     48.6     83     1.707    0.874     1.131 |     48     43     1.747 |    60
+KXSILVERD moving  WEEKEND               6      3.0      3     0.987    0.500     0.658 |      6      3     0.987 |     2
+KXSILVERD moving  HOLIDAY              17      8.6      8     0.927    0.471     0.463 |     11      6     1.069 |     2
+KXSILVERD unknown WEEKEND               9      4.6      1     0.219    0.111     0.000 |      7      1     0.282 |     0
+KXCOPPERD shut    WEEKEND             165     83.9     55     0.655    0.333     0.203 |     45     21     0.918 |     5
+KXCOPPERD shut    HOLIDAY              94     48.2     50     1.036    0.532     0.166 |     25     16     1.248 |     6
+KXCOPPERD flat    ORDINARY             54     27.7     49     1.771    0.907     1.265 |     31     28     1.765 |    33
+KXCOPPERD flat    BREAK                 9      4.6      3     0.657    0.333     0.438 |      4      3     1.470 |     2
+KXCOPPERD moving  ORDINARY             84     43.5     69     1.588    0.821     1.151 |     56     49     1.698 |    43
+KXCOPPERD moving  BREAK                 6      3.1      6     1.961    1.000     0.654 |      2      2     1.962 |     0
+KXCOPPERD moving  WEEKEND               7      3.6      7     1.947    1.000     1.669 |      1      1     1.947 |     0
+KXCOPPERD reopen  WEEKEND               1      0.5      1     1.968    1.000     1.968 |      1      1     1.968 |     0
+KXNATGASD shut    WEEKEND             438    222.7    175     0.786    0.400     0.242 |     45     43     1.879 |    16
+KXNATGASD shut    HOLIDAY             180     92.2     68     0.737    0.378     0.163 |     34     29     1.666 |     0
+KXNATGASD flat    ORDINARY            103     52.7     65     1.234    0.631     0.702 |     41     30     1.430 |    24
+KXNATGASD flat    BREAK                 6      3.1      6     1.955    1.000     1.955 |      1      1     1.955 |     6
+KXNATGASD moving  ORDINARY            150     78.4    118     1.506    0.787     1.047 |     38     33     1.673 |    64
+KXNATGASD moving  WEEKEND              12      6.2     12     1.947    1.000     1.947 |      1      1     1.947 |     6
+KXNATGASD reopen  WEEKEND               9      4.6      9     1.968    1.000     1.968 |      1      1     1.968 |     1
+-- pooled over series, by state x window (ALL) --
+series state window                rungpr   rung-h  steps   steps/h  P(step)   step2/h |   evpr evstep  evstep/h | cross
+ALL shut    BREAK                      15      7.7      7     0.911    0.467     0.651 |      5      3     1.166 |     4
+ALL shut    WEEKEND                  1079    548.7    354     0.645    0.328     0.160 |    203    119     1.153 |    25
+ALL shut    HOLIDAY                   975    498.4    457     0.917    0.469     0.205 |    207    162     1.531 |    32
+ALL flat    ORDINARY                  403    208.2    303     1.455    0.752     1.090 |    162    140     1.682 |   170
+ALL flat    BREAK                      18      9.2     11     1.197    0.611     0.871 |      8      6     1.461 |     8
+ALL flat    WEEKEND                    42     21.3      4     0.188    0.095     0.000 |     15      4     0.524 |     0
+ALL flat    HOLIDAY                    13      6.6      8     1.203    0.615     0.451 |      9      6     1.300 |     2
+ALL moving  ORDINARY                  758    390.0    635     1.628    0.838     1.218 |    300    268     1.740 |   409
+ALL moving  BREAK                       6      3.1      6     1.961    1.000     0.654 |      2      2     1.962 |     0
+ALL moving  WEEKEND                    68     34.8     46     1.323    0.676     1.150 |     20     10     0.982 |    21
+ALL moving  HOLIDAY                    24     12.2     14     1.147    0.583     0.819 |     16     10     1.225 |     8
+ALL unknown WEEKEND                    83     42.1     22     0.523    0.265     0.143 |     15      6     0.789 |    11
+ALL reopen  BREAK                      21     10.7     18     1.686    0.857     1.218 |      5      4     1.575 |    14
+ALL reopen  WEEKEND                    16      8.1     15     1.845    0.938     1.722 |      5      5     1.968 |     1
+-- pooled over series and window, by state (ALL) --
+ALL shut    all-windows              2069   1054.8    818     0.776    0.395     0.185 |    415    284     1.342 |    61
+ALL flat    all-windows               476    245.4    326     1.329    0.685     0.970 |    194    156     1.567 |   180
+ALL moving  all-windows               856    440.1    701     1.593    0.819     1.198 |    338    290     1.672 |   438
+ALL unknown all-windows                83     42.1     22     0.523    0.265     0.143 |     15      6     0.789 |    11
+ALL reopen  all-windows                37     18.8     33     1.755    0.892     1.436 |     10      9     1.772 |    15
+-- shut-or-flat rungs only: energy/copper/natgas vs gold/silver, by window (ALL) --
+WTI/BRENT/NG/COPPER  ORDINARY         366    189.3    275     1.453    0.751     1.083 |    138    119     1.679 |   149
+WTI/BRENT/NG/COPPER  BREAK             30     15.3     16     1.044    0.533     0.849 |     10      7     1.366 |    12
+WTI/BRENT/NG/COPPER  WEEKEND         1079    548.7    354     0.645    0.328     0.160 |    203    119     1.153 |    25
+WTI/BRENT/NG/COPPER  HOLIDAY          975    498.4    457     0.917    0.469     0.205 |    207    162     1.531 |    32
+GOLD/SILVER          ORDINARY          37     19.0     28     1.476    0.757     1.160 |     24     21     1.702 |    21
+GOLD/SILVER          BREAK              3      1.6      2     1.287    0.667     0.000 |      3      2     1.287 |     0
+GOLD/SILVER          WEEKEND           42     21.3      4     0.188    0.095     0.000 |     15      4     0.524 |     0
+GOLD/SILVER          HOLIDAY           13      6.6      8     1.203    0.615     0.451 |      9      6     1.300 |     2
+
+-- NEAREST-2 per event (the set P8-05 quotes) --
+series state window                rungpr   rung-h  steps   steps/h  P(step)   step2/h |   evpr evstep  evstep/h | cross
+KXGOLDD   flat    ORDINARY              9      4.6      8     1.722    0.889     1.507 |      7      7     1.938 |     7
+KXGOLDD   flat    BREAK                 2      1.0      2     1.938    1.000     0.000 |      2      2     1.938 |     0
+KXGOLDD   flat    WEEKEND              18      9.1      1     0.110    0.056     0.000 |     11      1     0.179 |     0
+KXGOLDD   flat    HOLIDAY               3      1.5      2     1.297    0.667     0.649 |      3      2     1.297 |     1
+KXGOLDD   moving  ORDINARY             39     19.9     38     1.907    0.974     1.707 |     28     28     1.956 |    30
+KXGOLDD   moving  WEEKEND              13      6.6      3     0.454    0.231     0.302 |      9      2     0.437 |     2
+KXGOLDD   moving  HOLIDAY               7      3.6      6     1.677    0.857     1.677 |      5      4     1.568 |     6
+KXGOLDD   unknown WEEKEND              16      8.1      3     0.370    0.188     0.247 |      8      2     0.493 |     1
+KXWTI     shut    BREAK                 6      3.1      2     0.649    0.333     0.649 |      3      1     0.649 |     2
+KXWTI     shut    WEEKEND             177     90.0     56     0.622    0.316     0.089 |     90     39     0.852 |     2
+KXWTI     shut    HOLIDAY             249    127.1    146     1.148    0.586     0.323 |    126     92     1.430 |    16
+KXWTI     flat    ORDINARY             52     27.1     44     1.623    0.846     1.328 |     29     25     1.655 |    31
+KXWTI     moving  ORDINARY            150     76.7    130     1.694    0.867     1.434 |     86     77     1.751 |    92
+KXWTI     moving  WEEKEND               4      2.1      3     1.461    0.750     0.974 |      2      2     1.947 |     0
+KXWTI     reopen  BREAK                 6      3.0      6     1.976    1.000     1.317 |      3      3     1.976 |     6
+KXWTI     reopen  WEEKEND               3      1.5      2     1.312    0.667     1.312 |      2      2     1.968 |     0
+KXBRENTD  shut    BREAK                 2      1.0      2     1.938    1.000     0.000 |      2      2     1.938 |     0
+KXBRENTD  shut    WEEKEND              33     16.8      9     0.537    0.273     0.119 |     23      6     0.513 |     2
+KXBRENTD  shut    HOLIDAY              30     15.3     11     0.718    0.367     0.196 |     22     10     0.889 |     1
+KXBRENTD  flat    ORDINARY             60     30.7     46     1.499    0.767     1.271 |     37     31     1.637 |    30
+KXBRENTD  moving  ORDINARY             64     32.8     48     1.462    0.750     1.157 |     44     35     1.551 |    36
+KXBRENTD  moving  WEEKEND               2      1.0      2     1.947    1.000     1.947 |      1      1     1.947 |     2
+KXBRENTD  reopen  BREAK                 3      1.5      2     1.307    0.667     0.653 |      2      1     0.979 |     1
+KXBRENTD  reopen  WEEKEND               1      0.5      1     1.968    1.000     0.000 |      1      1     1.968 |     0
+KXSILVERD flat    ORDINARY             22     11.3     16     1.420    0.727     1.153 |     17     13     1.490 |    12
+KXSILVERD flat    BREAK                 1      0.5      0     0.000    0.000     0.000 |      1      0     0.000 |     0
+KXSILVERD flat    WEEKEND               4      2.0      3     1.466    0.750     0.000 |      4      3     1.466 |     0
+KXSILVERD flat    HOLIDAY               9      4.6      6     1.305    0.667     0.435 |      6      4     1.301 |     1
+KXSILVERD moving  ORDINARY             69     35.4     59     1.668    0.855     1.272 |     48     43     1.747 |    47
+KXSILVERD moving  WEEKEND               6      3.0      3     0.987    0.500     0.658 |      6      3     0.987 |     2
+KXSILVERD moving  HOLIDAY              15      7.6      8     1.049    0.533     0.524 |     11      6     1.069 |     2
+KXSILVERD unknown WEEKEND               9      4.6      1     0.219    0.111     0.000 |      7      1     0.282 |     0
+KXCOPPERD shut    WEEKEND              90     45.8     33     0.721    0.367     0.240 |     45     20     0.874 |     4
+KXCOPPERD shut    HOLIDAY              43     22.0     26     1.180    0.605     0.363 |     25     16     1.248 |     6
+KXCOPPERD flat    ORDINARY             48     24.6     43     1.749    0.896     1.261 |     31     28     1.765 |    29
+KXCOPPERD flat    BREAK                 7      3.6      3     0.840    0.429     0.560 |      4      3     1.470 |     2
+KXCOPPERD moving  ORDINARY             76     39.4     63     1.601    0.829     1.118 |     56     49     1.698 |    37
+KXCOPPERD moving  BREAK                 4      2.0      4     1.962    1.000     0.490 |      2      2     1.962 |     0
+KXCOPPERD moving  WEEKEND               2      1.0      2     1.947    1.000     1.947 |      1      1     1.947 |     0
+KXCOPPERD reopen  WEEKEND               1      0.5      1     1.968    1.000     1.968 |      1      1     1.968 |     0
+KXNATGASD shut    WEEKEND              90     45.8     44     0.962    0.489     0.240 |     45     29     1.267 |     8
+KXNATGASD shut    HOLIDAY              62     31.7     24     0.756    0.387     0.126 |     34     19     1.092 |     0
+KXNATGASD flat    ORDINARY             63     32.2     42     1.303    0.667     0.744 |     41     28     1.335 |    20
+KXNATGASD flat    BREAK                 2      1.0      2     1.955    1.000     1.955 |      1      1     1.955 |     2
+KXNATGASD moving  ORDINARY             67     34.8     55     1.579    0.821     1.148 |     38     32     1.623 |    36
+KXNATGASD moving  WEEKEND               2      1.0      2     1.947    1.000     1.947 |      1      1     1.947 |     2
+KXNATGASD reopen  WEEKEND               2      1.0      2     1.968    1.000     1.968 |      1      1     1.968 |     0
+-- pooled over series, by state x window (NEAR2) --
+series state window                rungpr   rung-h  steps   steps/h  P(step)   step2/h |   evpr evstep  evstep/h | cross
+ALL shut    BREAK                       8      4.1      4     0.972    0.500     0.486 |      5      3     1.166 |     2
+ALL shut    WEEKEND                   390    198.3    142     0.716    0.364     0.161 |    203     94     0.911 |    16
+ALL shut    HOLIDAY                   384    196.2    207     1.055    0.539     0.285 |    207    137     1.295 |    23
+ALL flat    ORDINARY                  254    130.6    199     1.524    0.783     1.149 |    162    132     1.586 |   129
+ALL flat    BREAK                      12      6.1      7     1.139    0.583     0.651 |      8      6     1.461 |     4
+ALL flat    WEEKEND                    22     11.2      4     0.358    0.182     0.000 |     15      4     0.524 |     0
+ALL flat    HOLIDAY                    12      6.1      8     1.303    0.667     0.489 |      9      6     1.300 |     2
+ALL moving  ORDINARY                  465    239.0    393     1.644    0.845     1.301 |    300    264     1.714 |   278
+ALL moving  BREAK                       4      2.0      4     1.962    1.000     0.490 |      2      2     1.962 |     0
+ALL moving  WEEKEND                    29     14.8     15     1.014    0.517     0.812 |     20     10     0.982 |     8
+ALL moving  HOLIDAY                    22     11.2     14     1.249    0.636     0.892 |     16     10     1.225 |     8
+ALL unknown WEEKEND                    25     12.7      4     0.316    0.160     0.158 |     15      3     0.395 |     1
+ALL reopen  BREAK                       9      4.6      8     1.752    0.889     1.095 |      5      4     1.575 |     7
+ALL reopen  WEEKEND                     7      3.6      6     1.687    0.857     1.406 |      5      5     1.968 |     0
+-- pooled over series and window, by state (NEAR2) --
+ALL shut    all-windows               782    398.6    353     0.886    0.451     0.226 |    415    234     1.106 |    41
+ALL flat    all-windows               300    154.0    218     1.415    0.727     1.019 |    194    148     1.486 |   135
+ALL moving  all-windows               520    267.1    426     1.595    0.819     1.251 |    338    286     1.649 |   294
+ALL unknown all-windows                25     12.7      4     0.316    0.160     0.158 |     15      3     0.395 |     1
+ALL reopen  all-windows                16      8.1     14     1.723    0.875     1.231 |     10      9     1.772 |     7
+-- shut-or-flat rungs only: energy/copper/natgas vs gold/silver, by window (NEAR2) --
+WTI/BRENT/NG/COPPER  ORDINARY         223    114.6    175     1.527    0.785     1.134 |    138    112     1.580 |   110
+WTI/BRENT/NG/COPPER  BREAK             17      8.7      9     1.033    0.529     0.689 |     10      7     1.366 |     6
+WTI/BRENT/NG/COPPER  WEEKEND          390    198.3    142     0.716    0.364     0.161 |    203     94     0.911 |    16
+WTI/BRENT/NG/COPPER  HOLIDAY          384    196.2    207     1.055    0.539     0.285 |    207    137     1.295 |    23
+GOLD/SILVER          ORDINARY          31     15.9     24     1.508    0.774     1.256 |     24     20     1.621 |    19
+GOLD/SILVER          BREAK              3      1.6      2     1.287    0.667     0.000 |      3      2     1.287 |     0
+GOLD/SILVER          WEEKEND           22     11.2      4     0.358    0.182     0.000 |     15      4     0.524 |     0
+GOLD/SILVER          HOLIDAY           12      6.1      8     1.303    0.667     0.489 |      9      6     1.300 |     2
+
+Reading: 'steps/h' is steps per rung-hour (nested rungs of one event step together, so the independent unit is the event-pair: 'evstep/h' = event-pairs
+with >= 1 stepped rung per event-hour).  'step2/h' = steps of >= 2 ticks per rung-hour.  'cross' = steps that carried the new book through a quote one tick inside the old bid (not a fill by itself).
+
+======================================================================================================================
+B. EACH P8-05 FILL: did the rung's mid / the print tape move?
+======================================================================================================================
+broker rule (engine/broker.py:426-462, printed from the source file, nothing retyped):
+  broker.py:426:     def _hits(o, bside, pr):
+  broker.py:427:         """(hits, at_level) for one print against one resting order."""
+  broker.py:428:         L, yp, ts = o["limit"], pr["yp"], pr["side"]
+  broker.py:429:         px = yp if bside == "Y" else round(1.0 - yp, 6)        # print price in the order's token
+  broker.py:430:         if o["side"] == "buy":
+  broker.py:431:             # our bid is hit by a taker SELLING our token: taker bought the other side
+  broker.py:432:             if ts != ("no" if bside == "Y" else "yes") or px > L + EPS:
+  broker.py:433:                 return False, False
+  broker.py:434:             return True, abs(px - L) < 1e-6
+  broker.py:435:         if ts != ("yes" if bside == "Y" else "no") or px < L - EPS:
+  broker.py:436:             return False, False
+  broker.py:437:         return True, abs(px - L) < 1e-6
+  broker.py:438: 
+  broker.py:439:     def process_resting(self, acct):
+  broker.py:440:         """Fill or expire resting orders against this tick's prints. Run before the strategy acts."""
+  broker.py:441:         pf = self.ex.get("maker_print_fraction", 0.5)
+  broker.py:442:         keep, fills = [], []
+  broker.py:443:         for o in acct["orders"]:
+  broker.py:444:             if self.tick_no >= o["exp"]:
+  broker.py:445:                 continue
+  broker.py:446:             mid, bside = split_token(o["inst"])
+  broker.py:447:             m = self.book.get(mid)
+  broker.py:448:             prints = [p for p in self.trades.get(mid, []) if p["ts"] > o["ts"]]
+  broker.py:449:             if m is None or not prints:
+  broker.py:450:                 keep.append(o)
+  broker.py:451:                 continue
+  broker.py:452:             got, used = 0.0, []
+  broker.py:453:             all_prints = self.trades.get(mid, [])
+  broker.py:454:             for idx, pr in sorted(((i, p) for i, p in enumerate(all_prints) if p["ts"] > o["ts"]), key=lambda x: x[1]["ts"]):
+  broker.py:455:                 hit, at = self._hits(o, bside, pr)
+  broker.py:456:                 if not hit:
+  broker.py:457:                     continue
+  broker.py:458:                 avail = pf * float(pr["n"])
+  broker.py:459:                 if at:
+  broker.py:460:                     q = o.get("q_ahead", 0.0)
+  broker.py:461:                     if q >= avail:
+  broker.py:462:                         o["q_ahead"] = q - avail
+
+fill 1  12-26 00:46:39  KXBRENTD-26DEC2817-T88.50 Y  2 @ 0.45  (fast tick, 22.8 min after frame 12-26 00:23)
+    frames: Fm 12-25 23:53  F0 12-26 00:23  F1 12-26 00:54 (first frame > fill+150 s)
+    yes mid change in ticks: before the fill (Fm->F0) +0.0 ; across the fill (F0->F1) +0.5 ;  held-token bid/ask at F0 0.44/0.47, at F1 0.44/0.48 ; L - bid(F0) = 1 tick
+    perp state at F0: shut | hit prints within +-150 s of the fill tick (eligible vs L): 1, sum of 0.5n floored = 2 vs filled 2 (consistent: print capacity >= filled)
+      print 12-26 00:47:01  taker no, yes-price 0.44, n 5.19  (+22.0 s vs fill ts)
+    class: print AT the standing bid of frame F0 (through our quote by 1 tick) | mid stepped before=False across=False | F1 token ask <= L (book through our quote)? False
+    markout at F1: mid +1.0 c, bid -1.0 c
+fill 2  12-26 00:54:39  KXWTI-26DEC2818-T81.49 N  10 @ 0.58  (slow tick, 0.0 min after frame 12-26 00:54)
+    frames: Fm 12-26 00:23  F0 12-26 00:54  F1 12-26 01:25 (first frame > fill+150 s)
+    yes mid change in ticks: before the fill (Fm->F0) +0.0 ; across the fill (F0->F1) -2.0 ;  held-token bid/ask at F0 0.57/0.61, at F1 0.59/0.63 ; L - bid(F0) = 1 tick
+    perp state at F0: shut | hit prints within +-150 s of the fill tick (eligible vs L): 2, sum of 0.5n floored = 16 vs filled 10 (consistent: print capacity >= filled)
+      print 12-26 00:54:42  taker yes, yes-price 0.43, n 22.36  (+3.4 s vs fill ts)
+      print 12-26 00:54:48  taker yes, yes-price 0.43, n 11.18  (+9.5 s vs fill ts)
+    class: print AT the standing bid of frame F0 (through our quote by 1 tick) | mid stepped before=False across=True | F1 token ask <= L (book through our quote)? False
+    markout at F1: mid +3.0 c, bid +1.0 c
+fill 3  12-26 01:56:44  KXWTI-26DEC2818-T80.99 N  9 @ 0.48  (slow tick, 0.0 min after frame 12-26 01:56)
+    frames: Fm 12-26 01:25  F0 12-26 01:56  F1 12-26 02:26 (first frame > fill+150 s)
+    yes mid change in ticks: before the fill (Fm->F0) -0.5 ; across the fill (F0->F1) -3.0 ;  held-token bid/ask at F0 0.47/0.51, at F1 0.5/0.54 ; L - bid(F0) = 1 tick
+    perp state at F0: shut | hit prints within +-150 s of the fill tick (eligible vs L): 1, sum of 0.5n floored = 9 vs filled 9 (consistent: print capacity >= filled)
+      print 12-26 01:56:37  taker yes, yes-price 0.53, n 18.26  (-7.7 s vs fill ts)
+    class: print AT the standing bid of frame F0 (through our quote by 1 tick) | mid stepped before=False across=True | F1 token ask <= L (book through our quote)? False
+    markout at F1: mid +4.0 c, bid +2.0 c
+fill 4  12-26 02:47:35  KXWTI-26DEC2818-T80.49 N  7 @ 0.38  (fast tick, 20.8 min after frame 12-26 02:26)
+    frames: Fm 12-26 01:56  F0 12-26 02:26  F1 12-26 02:57 (first frame > fill+150 s)
+    yes mid change in ticks: before the fill (Fm->F0) -3.0 ; across the fill (F0->F1) -1.5 ;  held-token bid/ask at F0 0.38/0.41, at F1 0.39/0.43 ; L - bid(F0) = 0 tick
+    perp state at F0: shut | hit prints within +-150 s of the fill tick (eligible vs L): 1, sum of 0.5n floored = 7 vs filled 7 (consistent: print capacity >= filled)
+      print 12-26 02:48:15  taker yes, yes-price 0.62, n 15.71  (+40.4 s vs fill ts)
+    class: print AT our limit | mid stepped before=True across=True | F1 token ask <= L (book through our quote)? False
+    markout at F1: mid +3.0 c, bid +1.0 c
+fill 5  12-26 03:00:55  KXWTI-26DEC2818-T80.49 N  4 @ 0.40  (fast tick, 3.3 min after frame 12-26 02:57)
+    frames: Fm 12-26 02:26  F0 12-26 02:57  F1 12-26 03:27 (first frame > fill+150 s)
+    yes mid change in ticks: before the fill (Fm->F0) -1.5 ; across the fill (F0->F1) +0.0 ;  held-token bid/ask at F0 0.39/0.43, at F1 0.39/0.43 ; L - bid(F0) = 1 tick
+    perp state at F0: shut | hit prints within +-150 s of the fill tick (eligible vs L): 0, sum of 0.5n floored = 0 vs filled 4 (no print on tape)
+    class: NO RECORDED PRINT (tape gap) | mid stepped before=True across=False | F1 token ask <= L (book through our quote)? False
+    markout at F1: mid +1.0 c, bid -1.0 c
+fill 6  12-26 03:02:55  KXWTI-26DEC2818-T80.49 Y  7 @ 0.58  (fast tick, 5.3 min after frame 12-26 02:57)
+    frames: Fm 12-26 02:26  F0 12-26 02:57  F1 12-26 03:27 (first frame > fill+150 s)
+    yes mid change in ticks: before the fill (Fm->F0) -1.5 ; across the fill (F0->F1) +0.0 ;  held-token bid/ask at F0 0.57/0.61, at F1 0.57/0.61 ; L - bid(F0) = 1 tick
+    perp state at F0: shut | hit prints within +-150 s of the fill tick (eligible vs L): 0, sum of 0.5n floored = 0 vs filled 7 (no print on tape)
+    class: NO RECORDED PRINT (tape gap) | mid stepped before=True across=False | F1 token ask <= L (book through our quote)? False
+    markout at F1: mid +1.0 c, bid -1.0 c
+fill 7  12-26 05:19:31  KXBRENTD-26DEC2817-T88 N  8 @ 0.45  (fast tick, 19.1 min after frame 12-26 05:00)
+    frames: Fm 12-26 04:29  F0 12-26 05:00  F1 12-26 05:31 (first frame > fill+150 s)
+    yes mid change in ticks: before the fill (Fm->F0) +1.5 ; across the fill (F0->F1) +0.0 ;  held-token bid/ask at F0 0.44/0.48, at F1 0.44/0.48 ; L - bid(F0) = 1 tick
+    perp state at F0: shut | hit prints within +-150 s of the fill tick (eligible vs L): 1, sum of 0.5n floored = 8 vs filled 8 (consistent: print capacity >= filled)
+      print 12-26 05:18:47  taker yes, yes-price 0.56, n 17.00  (-43.3 s vs fill ts)
+    class: print AT the standing bid of frame F0 (through our quote by 1 tick) | mid stepped before=True across=False | F1 token ask <= L (book through our quote)? False
+    markout at F1: mid +1.0 c, bid -1.0 c
+fill 8  12-26 05:21:30  KXBRENTD-26DEC2817-T88 Y  5 @ 0.53  (fast tick, 21.1 min after frame 12-26 05:00)
+    frames: Fm 12-26 04:29  F0 12-26 05:00  F1 12-26 05:31 (first frame > fill+150 s)
+    yes mid change in ticks: before the fill (Fm->F0) +1.5 ; across the fill (F0->F1) +0.0 ;  held-token bid/ask at F0 0.52/0.56, at F1 0.52/0.56 ; L - bid(F0) = 1 tick
+    perp state at F0: shut | hit prints within +-150 s of the fill tick (eligible vs L): 1, sum of 0.5n floored = 5 vs filled 5 (consistent: print capacity >= filled)
+      print 12-26 05:21:14  taker no, yes-price 0.52, n 10.00  (-16.0 s vs fill ts)
+    class: print AT the standing bid of frame F0 (through our quote by 1 tick) | mid stepped before=True across=False | F1 token ask <= L (book through our quote)? False
+    markout at F1: mid +1.0 c, bid -1.0 c
+fill 9  12-26 05:27:30  KXBRENTD-26DEC2817-T88 N  2 @ 0.45  (fast tick, 27.1 min after frame 12-26 05:00)
+    frames: Fm 12-26 04:29  F0 12-26 05:00  F1 12-26 05:31 (first frame > fill+150 s)
+    yes mid change in ticks: before the fill (Fm->F0) +1.5 ; across the fill (F0->F1) +0.0 ;  held-token bid/ask at F0 0.44/0.48, at F1 0.44/0.48 ; L - bid(F0) = 1 tick
+    perp state at F0: shut | hit prints within +-150 s of the fill tick (eligible vs L): 3, sum of 0.5n floored = 9 vs filled 2 (consistent: print capacity >= filled)
+      print 12-26 05:27:12  taker yes, yes-price 0.56, n 8.00  (-18.9 s vs fill ts)
+      print 12-26 05:27:56  taker yes, yes-price 0.56, n 0.08  (+25.8 s vs fill ts)
+      print 12-26 05:27:56  taker yes, yes-price 0.56, n 9.92  (+25.8 s vs fill ts)
+    class: print AT the standing bid of frame F0 (through our quote by 1 tick) | mid stepped before=True across=False | F1 token ask <= L (book through our quote)? False
+    markout at F1: mid +1.0 c, bid -1.0 c
+fill 10  12-26 05:29:30  KXBRENTD-26DEC2817-T88 N  5 @ 0.45  (fast tick, 29.1 min after frame 12-26 05:00)
+    frames: Fm 12-26 04:29  F0 12-26 05:00  F1 12-26 06:02 (first frame > fill+150 s)
+    yes mid change in ticks: before the fill (Fm->F0) +1.5 ; across the fill (F0->F1) +0.0 ;  held-token bid/ask at F0 0.44/0.48, at F1 0.44/0.48 ; L - bid(F0) = 1 tick
+    perp state at F0: shut | hit prints within +-150 s of the fill tick (eligible vs L): 3, sum of 0.5n floored = 9 vs filled 5 (consistent: print capacity >= filled)
+      print 12-26 05:27:12  taker yes, yes-price 0.56, n 8.00  (-139.0 s vs fill ts)
+      print 12-26 05:27:56  taker yes, yes-price 0.56, n 0.08  (-94.3 s vs fill ts)
+      print 12-26 05:27:56  taker yes, yes-price 0.56, n 9.92  (-94.3 s vs fill ts)
+    class: print AT the standing bid of frame F0 (through our quote by 1 tick) | mid stepped before=True across=False | F1 token ask <= L (book through our quote)? False
+    markout at F1: mid +1.0 c, bid -1.0 c
+
+-- summary of the 10 fills (59 lots) --
+hit print on the recorded tape: {'print recorded': 8, 'no recorded print': 2}
+  print AT the standing bid of frame F0 (through our quote by 1 tick)                  7 fills
+  print AT our limit                                                                   1 fills
+  NO RECORDED PRINT (tape gap)                                                         2 fills
+yes mid stepped >= 1 tick in the frame interval BEFORE the fill (Fm->F0): 7 of 10 fills
+yes mid stepped >= 1 tick in the interval ACROSS the fill (F0->F1):       3 of 10 fills (F1 exists)
+no mid step in either interval (print-only fills, F1 exists):             1 of 10
+F1 held-token ask <= our limit (the book stepped through our quote):      0 of 10
+fill tick type: slow (30-min) 2, fast (2-min) 8; a slow tick is 1 in 15 ticks => 0.7 of 10 expected if fills ignore the clock
+fill EPISODES (same rung, fills <= 30 min apart): 5 episodes for 10 fills: 12-26 00:46 KXBRENTD-26DEC2817-T88.50 x1; 12-26 00:54 KXWTI-26DEC2818-T81.49 x1; 12-26 01:56 KXWTI-26DEC2818-T80.99 x1; 12-26 02:47 KXWTI-26DEC2818-T80.49 x3; 12-26 05:19 KXBRENTD-26DEC2817-T88 x4
+
+======================================================================================================================
+C. FILLS PER QUOTING HOUR vs POISSON AT THE WEEKDAY PRINT RATE
+======================================================================================================================
+-- C0. tape completeness on the eligible NEAREST-2 rung-pairs: recorded print contracts / venue 'vol' delta between the two frames --
+series     window        rec n vol delta   ratio    pairs not-in-books
+KXBRENTD   HOLIDAY       671.9     675.8    0.99       30         0
+KXBRENTD   ORDINARY      204.2     213.2    0.96       42        87
+KXBRENTD   WEEKEND       185.0     384.4    0.48       21        15
+KXCOPPERD  HOLIDAY         0.0       0.0       -       41         2
+KXCOPPERD  ORDINARY        0.0       0.0       -       33       102
+KXCOPPERD  WEEKEND         0.0       3.6    0.00        2        92
+KXGOLDD    HOLIDAY         0.6       1.5    0.37        4         6
+KXGOLDD    ORDINARY        0.0      15.1    0.00        2        48
+KXGOLDD    WEEKEND        37.2     229.2    0.16       16        31
+KXNATGASD  HOLIDAY         0.0       0.0       -       22        40
+KXNATGASD  ORDINARY        0.0       0.0       -        1       131
+KXNATGASD  WEEKEND         0.0       0.0       -        1        93
+KXSILVERD  HOLIDAY         0.0       6.6    0.00       23         1
+KXSILVERD  ORDINARY        9.9       9.9    1.00        2        90
+KXSILVERD  WEEKEND       113.1     163.8    0.69       12         7
+KXWTI      HOLIDAY       180.5     701.2    0.26      162        87
+KXWTI      ORDINARY       67.0     119.0    0.56       50       166
+KXWTI      WEEKEND       133.4    2063.0    0.06       81       103
+(ratio < 1: the tape misses prints, so the counts below are LOWER bounds on the print rate.  Pairs whose rung is not in the recorder's books at both frames are dropped.)
+
+-- C1. quoted rung-sides reconstructed from the frames (strategy rules re-run at each frame; held inventory from the fills) --
+assumptions: the quote set at a frame lasts until the next frame (the bot re-prices every 2 min; books between frames are unseen); reopen guard 20:00-23:30Z;
+inventory room = 50 - held per series (YES+NO) must be >= 2 x 10 lots; at most 24 quotes; quote prices bid+1 tick on both sides.  'loose' admits 3-tick books too.
+[strict] quoting wall-hours (>= 1 live quote) 6.23 h (one continuous stretch if intervals = 1: 1); rung-side-hours by series: {'KXWTI': 10.5, 'KXCOPPERD': 24.9, 'KXNATGASD': 24.9, 'KXGOLDD': 1.0, 'KXBRENTD': 8.4, 'KXSILVERD': 1.0}; total 70.7
+[loose] quoting wall-hours (>= 1 live quote) 6.23 h (one continuous stretch if intervals = 1: 1); rung-side-hours by series: {'KXGOLDD': 11.5, 'KXWTI': 10.5, 'KXBRENTD': 22.4, 'KXSILVERD': 10.4, 'KXCOPPERD': 24.9, 'KXNATGASD': 23.9}; total 103.5
+per-frame quote sets (strict), seat to now:
+   frame 12-25 23:53: 12 quotes on 6 rungs: KXCOPPERD-2817-T5.50, KXCOPPERD-2817-T5.52, KXNATGASD-2817-T3.015, KXNATGASD-2817-T3.020, KXWTI-2818-T80.49, KXWTI-2818-T80.99
+   frame 12-26 00:23: 12 quotes on 6 rungs: KXCOPPERD-2817-T5.50, KXCOPPERD-2817-T5.52, KXNATGASD-2817-T3.015, KXNATGASD-2817-T3.020, KXWTI-2818-T81.49, KXWTI-2818-T83.49
+   frame 12-26 00:54: 16 quotes on 8 rungs: KXBRENTD-2817-T88.50, KXCOPPERD-2817-T5.50, KXCOPPERD-2817-T5.52, KXGOLDD-2817-T3599, KXNATGASD-2817-T3, KXNATGASD-2817-T3.005, KXWTI-2818-T81.49, KXWTI-2818-T83.49
+   frame 12-26 01:25: 18 quotes on 9 rungs: KXBRENTD-2817-T88, KXBRENTD-2817-T88.50, KXCOPPERD-2817-T5.50, KXCOPPERD-2817-T5.52, KXNATGASD-2817-T3, KXNATGASD-2817-T3.005, KXSILVERD-2817-T42.75, KXWTI-2818-T80.49, KXWTI-2818-T81.49
+   frame 12-26 01:56: 12 quotes on 6 rungs: KXBRENTD-2817-T88, KXCOPPERD-2817-T5.50, KXCOPPERD-2817-T5.52, KXNATGASD-2817-T3.015, KXNATGASD-2817-T3.050, KXWTI-2818-T80.99
+   frame 12-26 02:26: 14 quotes on 6 rungs: KXBRENTD-2817-T88, KXCOPPERD-2817-T5.50, KXCOPPERD-2817-T5.52, KXNATGASD-2817-T3.010, KXNATGASD-2817-T3.015, KXWTI-2818-T80.99
+   frame 12-26 02:57: 12 quotes on 5 rungs: KXCOPPERD-2817-T5.50, KXCOPPERD-2817-T5.52, KXNATGASD-2817-T3.015, KXNATGASD-2817-T3.020, KXWTI-2818-T80.99
+   frame 12-26 03:27: 10 quotes on 5 rungs: KXBRENTD-2817-T88, KXCOPPERD-2817-T5.50, KXCOPPERD-2817-T5.52, KXNATGASD-2817-T3.015, KXNATGASD-2817-T3.020
+   frame 12-26 03:58:  8 quotes on 4 rungs: KXCOPPERD-2817-T5.50, KXCOPPERD-2817-T5.52, KXNATGASD-2817-T3.015, KXNATGASD-2817-T3.020
+   frame 12-26 04:29:  8 quotes on 4 rungs: KXCOPPERD-2817-T5.50, KXCOPPERD-2817-T5.52, KXNATGASD-2817-T3.020, KXNATGASD-2817-T3.025
+   frame 12-26 05:00: 18 quotes on 5 rungs: KXBRENTD-2817-T88, KXCOPPERD-2817-T5.50, KXCOPPERD-2817-T5.52, KXNATGASD-2817-T3.020, KXNATGASD-2817-T3.025
+   frame 12-26 05:31: 10 quotes on 5 rungs: KXBRENTD-2817-T88, KXCOPPERD-2817-T5.50, KXCOPPERD-2817-T5.52, KXNATGASD-2817-T3.030, KXNATGASD-2817-T3.060
+   frame 12-26 06:02: 10 quotes on 5 rungs: KXBRENTD-2817-T88, KXCOPPERD-2817-T5.50, KXCOPPERD-2817-T5.52, KXNATGASD-2817-T3.020, KXNATGASD-2817-T3.025
+held inventory by series at the end (lots, YES+NO): {'KXWTI': 37, 'KXBRENTD': 22}
+WTI inventory reached 37 lots at 12-26 03:02:55 UTC => room 13 < 20: the strategy quotes no more WTI rungs from then on (ladder_cap 50)
+
+-- C2. what the broker rule gives on the recorded tape for those quotes (simulated fill-ticks) vs the real fills --
+[strict] simulated fill-ticks: 5 (rung-side-ticks with a hit print of >= 2 contracts); by series {'KXWTI': 1, 'KXBRENTD': 4}; real fills matched to a simulated tick (+-1 tick, same rung and side): 5 of 10
+      simulated but no real fill: 0
+      real fills with no simulated tick: 5  12-26 00:46 KXBRENTD-26DEC2817-T88.50Y, 12-26 01:56 KXWTI-26DEC2818-T80.99N, 12-26 02:47 KXWTI-26DEC2818-T80.49N, 12-26 03:00 KXWTI-26DEC2818-T80.49N, 12-26 03:02 KXWTI-26DEC2818-T80.49Y
+[loose] simulated fill-ticks: 12 (rung-side-ticks with a hit print of >= 2 contracts); by series {'KXBRENTD': 5, 'KXWTI': 2, 'KXGOLDD': 3, 'KXNATGASD': 2}; real fills matched to a simulated tick (+-1 tick, same rung and side): 7 of 10
+      simulated but no real fill: 5
+        12-26 01:43:42 KXGOLDD-26DEC2817-T3629 N  1.5 lots (0.5 x print)
+        12-26 01:51:55 KXGOLDD-26DEC2817-T3629 N  2.3 lots (0.5 x print)
+        12-26 01:57:33 KXGOLDD-26DEC2817-T3629 Y  2.3 lots (0.5 x print)
+        12-26 02:23:27 KXNATGASD-26DEC2817-T3.065 N  1.7 lots (0.5 x print)
+        12-26 02:24:21 KXNATGASD-26DEC2817-T3.070 N  1.7 lots (0.5 x print)
+      real fills with no simulated tick: 3  12-26 02:47 KXWTI-26DEC2818-T80.49N, 12-26 03:00 KXWTI-26DEC2818-T80.49N, 12-26 03:02 KXWTI-26DEC2818-T80.49Y
+
+-- C3. print flow on the quoted-type rungs: WEEKDAY (Mon-Thu ordinary hours) vs this FREEZE, NEAREST-2 rungs, by series --
+vol = venue 'vol' delta between frames, ALL such rung-pairs (no tape needed); tape = recorder prints on the rung-pairs whose rung is in the recorder's books at both frames ('cov' pairs);
+fill-tick = (rung, side, engine tick) holding >= 1 print the broker rule would fill for a quote at that frame's best bid + 1 tick (hit, 0.5 n >= 1), counted per rung-SIDE-hour.
+series     category                      pairs  rung-h vol/h/rng |   cov cov rng-h  prints/h  tape/vol   ftk    ftk/rs-h
+KXGOLDD    WEEKDAY, any perp state          47    24.1      7.22 |     2     1.0      0.00      0.00     0      0.0000
+KXGOLDD    WEEKDAY, perp shut/flat           9     4.6      0.00 |     0     0.0       nan         -     0           -
+KXGOLDD    FREEZE (weekend+holiday), shut/flat     21    10.7      4.22 |     9     4.6      0.00      0.00     0      0.0000
+KXWTI      WEEKDAY, any perp state         201   103.3      7.67 |    50    26.1      0.04      0.56     0      0.0000
+KXWTI      WEEKDAY, perp shut/flat          51    26.6     14.70 |    12     6.6      0.15      0.56     0      0.0000
+KXWTI      FREEZE (weekend+holiday), shut/flat    429   218.6     14.25 |   239   122.0      0.17      0.11    11      0.0451
+KXBRENTD   WEEKDAY, any perp state         124    63.5      5.34 |    40    20.5      0.39      0.96     1      0.0244
+KXBRENTD   WEEKDAY, perp shut/flat          60    30.7      5.47 |    19     9.8      0.51      0.82     1      0.0512
+KXBRENTD   FREEZE (weekend+holiday), shut/flat     64    32.6     31.34 |    50    25.5      0.43      0.85     6      0.1176
+KXSILVERD  WEEKDAY, any perp state          91    46.6     40.46 |     2     1.0      0.98      1.00     1      0.4877
+KXSILVERD  WEEKDAY, perp shut/flat          22    11.3      0.00 |     1     0.5      0.00         -     0      0.0000
+KXSILVERD  FREEZE (weekend+holiday), shut/flat     13     6.6      1.15 |    13     6.6      0.00      0.00     0      0.0000
+KXCOPPERD  WEEKDAY, any perp state         124    63.9      2.26 |    31    15.8      0.00         -     0      0.0000
+KXCOPPERD  WEEKDAY, perp shut/flat          48    24.6      0.00 |    16     8.2      0.00         -     0      0.0000
+KXCOPPERD  FREEZE (weekend+holiday), shut/flat    134    68.3      1.09 |    41    21.0      0.00         -     0      0.0000
+KXNATGASD  WEEKDAY, any perp state         128    66.0      0.49 |     1     0.5      0.00         -     0      0.0000
+KXNATGASD  WEEKDAY, perp shut/flat          61    31.2      0.00 |     1     0.5      0.00         -     0      0.0000
+KXNATGASD  FREEZE (weekend+holiday), shut/flat    154    78.5      1.10 |    22    11.3      0.00         -     0      0.0000
+(vol/h/rng = contracts per rung-hour from the frames; prints/h = recorder prints per rung-hour on 'cov' pairs; tape/vol = recorded contracts / vol delta on 'cov' pairs;
+ ftk = fill-ticks counted on those pairs; ftk/rs-h per rung-SIDE-hour (2 sides per rung-hour).)
+
+-- C3b. expected fill-ticks if fills were a Poisson process at the WEEKDAY (any perp state) rate, over the reconstructed quoted rung-side-hours --
+rate used per series = weekday-any-state ftk per rung-side-hour on tape-covered pairs; 'corr' divides by that series' weekday tape/vol ratio (an upper sensitivity for the missing prints).
+[strict]
+   KXGOLDD    quoted rung-side-hours    1.0  weekday ftk/rs-h 0.0000 (corr 0.0000)  expected 0.00 (corr 0.00)  observed fills 0   [weekday covered rung-side-hours 2.1, ftk 0]
+   KXWTI      quoted rung-side-hours   10.5  weekday ftk/rs-h 0.0000 (corr 0.0000)  expected 0.00 (corr 0.00)  observed fills 5   [weekday covered rung-side-hours 52.1, ftk 0]
+   KXBRENTD   quoted rung-side-hours    8.4  weekday ftk/rs-h 0.0244 (corr 0.0255)  expected 0.20 (corr 0.21)  observed fills 5   [weekday covered rung-side-hours 41.1, ftk 1]
+   KXSILVERD  quoted rung-side-hours    1.0  weekday ftk/rs-h 0.4877 (corr 0.4877)  expected 0.50 (corr 0.50)  observed fills 0   [weekday covered rung-side-hours 2.1, ftk 1]
+   KXCOPPERD  quoted rung-side-hours   24.9  weekday ftk/rs-h 0.0000 (corr 0.0000)  expected 0.00 (corr 0.00)  observed fills 0   [weekday covered rung-side-hours 31.7, ftk 0]
+   KXNATGASD  quoted rung-side-hours   24.9  weekday ftk/rs-h 0.0000 (corr 0.0000)  expected 0.00 (corr 0.00)  observed fills 0   [weekday covered rung-side-hours 1.0, ftk 0]
+   TOTAL      quoted rung-side-hours   70.7  expected fill-ticks 0.70 (corr 0.71); observed 10 fills in 10 distinct ticks, 5 episodes
+   WTI+Brent only, weekday rate at its exact 95% UPPER limit (WTI 0 of 52.1 rs-h, Brent 1 of 41.1 rs-h): expected 1.57 fill-ticks; P(X >= 5 episodes) = 0.0219, P(X >= 10 fills) = 6e-06
+   Poisson mu 0.70: P(X >= 10 fills) = 4.38e-09 ; with mu 0.71 (corr): 4.96e-09
+   Poisson mu 0.70: P(X >= 5 episodes) = 0.000808 ; with mu 0.71 (corr): 0.000857
+   per quoting wall-hour (6.23 h): observed 1.60 fills/h, 0.80 episodes/h ; expected 0.11 fill-ticks/h (corr 0.11)
+   realized simulated fill-ticks on the reconstructed quoted rungs (this freeze, tape) = 5 ; real fill-ticks 10
+[loose]
+   KXGOLDD    quoted rung-side-hours   11.5  weekday ftk/rs-h 0.0000 (corr 0.0000)  expected 0.00 (corr 0.00)  observed fills 0   [weekday covered rung-side-hours 2.1, ftk 0]
+   KXWTI      quoted rung-side-hours   10.5  weekday ftk/rs-h 0.0000 (corr 0.0000)  expected 0.00 (corr 0.00)  observed fills 5   [weekday covered rung-side-hours 52.1, ftk 0]
+   KXBRENTD   quoted rung-side-hours   22.4  weekday ftk/rs-h 0.0244 (corr 0.0255)  expected 0.55 (corr 0.57)  observed fills 5   [weekday covered rung-side-hours 41.1, ftk 1]
+   KXSILVERD  quoted rung-side-hours   10.4  weekday ftk/rs-h 0.4877 (corr 0.4877)  expected 5.07 (corr 5.07)  observed fills 0   [weekday covered rung-side-hours 2.1, ftk 1]
+   KXCOPPERD  quoted rung-side-hours   24.9  weekday ftk/rs-h 0.0000 (corr 0.0000)  expected 0.00 (corr 0.00)  observed fills 0   [weekday covered rung-side-hours 31.7, ftk 0]
+   KXNATGASD  quoted rung-side-hours   23.9  weekday ftk/rs-h 0.0000 (corr 0.0000)  expected 0.00 (corr 0.00)  observed fills 0   [weekday covered rung-side-hours 1.0, ftk 0]
+   TOTAL      quoted rung-side-hours  103.5  expected fill-ticks 5.61 (corr 5.64); observed 10 fills in 10 distinct ticks, 5 episodes
+   WTI+Brent only, weekday rate at its exact 95% UPPER limit (WTI 0 of 52.1 rs-h, Brent 1 of 41.1 rs-h): expected 3.19 fill-ticks; P(X >= 5 episodes) = 0.217, P(X >= 10 fills) = 0.00171
+   Poisson mu 5.61: P(X >= 10 fills) = 0.0599 ; with mu 5.64 (corr): 0.0613
+   Poisson mu 5.61: P(X >= 5 episodes) = 0.66 ; with mu 5.64 (corr): 0.664
+   per quoting wall-hour (6.23 h): observed 1.60 fills/h, 0.80 episodes/h ; expected 0.90 fill-ticks/h (corr 0.90)
+   realized simulated fill-ticks on the reconstructed quoted rungs (this freeze, tape) = 12 ; real fill-ticks 10
+
+-- C4. is fill-capable print flow tied to a mid step?  (NEAREST-2 rung-sides, perp shut or flat, tape-covered pairs) --
+window     mid stepped?       rs-pairs   fill-ticks   ticks/pair
+FREEZE     no step                 406           13       0.0320
+FREEZE     STEP                    342            4       0.0117
+ORDINARY   no step                  12            0       0.0000
+ORDINARY   STEP                     94            2       0.0213
+   ORDINARY: 0 of 2 fill-ticks (0%) sit in a frame interval where the rung's mid did not move >= 1 tick; those intervals are 11% of the rung-side-pairs
+   FREEZE: 13 of 17 fill-ticks (76%) sit in a frame interval where the rung's mid did not move >= 1 tick; those intervals are 54% of the rung-side-pairs
+
+-- C6. the quiet spell after the last WTI fill (03:03:00Z to 05:18:00Z; the Brent fill at 05:19:31Z rests on a print at 05:18:47Z): what was quoted, what traded --
+window 2.25 h.  strict-reconstructed quotes whose frame interval overlaps it, with ALL recorded prints on the rung in the window and those the broker rule would fill:
+   KXBRENTD-26DEC2817-T88             N  quoted 0.81 h  prints   0 (0 contracts)  broker-fillable prints 0
+   KXBRENTD-26DEC2817-T88             Y  quoted 0.81 h  prints   0 (0 contracts)  broker-fillable prints 0
+   KXCOPPERD-26DEC2817-T5.50          N  quoted 2.25 h  prints   0 (0 contracts)  broker-fillable prints 0
+   KXCOPPERD-26DEC2817-T5.50          Y  quoted 2.25 h  prints   0 (0 contracts)  broker-fillable prints 0
+   KXCOPPERD-26DEC2817-T5.52          N  quoted 2.25 h  prints   0 (0 contracts)  broker-fillable prints 0
+   KXCOPPERD-26DEC2817-T5.52          Y  quoted 2.25 h  prints   0 (0 contracts)  broker-fillable prints 0
+   KXNATGASD-26DEC2817-T3.015         N  quoted 1.44 h  prints   0 (0 contracts)  broker-fillable prints 0
+   KXNATGASD-26DEC2817-T3.015         Y  quoted 1.44 h  prints   0 (0 contracts)  broker-fillable prints 0
+   KXNATGASD-26DEC2817-T3.020         N  quoted 2.25 h  prints   0 (0 contracts)  broker-fillable prints 0
+   KXNATGASD-26DEC2817-T3.020         Y  quoted 2.25 h  prints   0 (0 contracts)  broker-fillable prints 0
+   KXNATGASD-26DEC2817-T3.025         N  quoted 0.81 h  prints   0 (0 contracts)  broker-fillable prints 0
+   KXNATGASD-26DEC2817-T3.025         Y  quoted 0.81 h  prints   0 (0 contracts)  broker-fillable prints 0
+   -> rung-sides quoted in the window: 12 on 3 series; with at least one broker-fillable print: 0
+   unconditional check: episode rate over the whole quoting time = 0.80/h, so P(no episode in 2.25 h) = exp(-rate x h) = 0.16 if the rate were constant (it was not: WTI left the quote set at 03:03Z)
+
+-- C5. real fills per UTC hour since the seat (dispersion) --
+   12-25 22:00Z  fills 0   quoting hours (strict) 0.00
+   12-25 23:00Z  fills 0   quoting hours (strict) 0.12
+   12-26 00:00Z  fills 2   quoting hours (strict) 1.00
+   12-26 01:00Z  fills 1   quoting hours (strict) 1.00
+   12-26 02:00Z  fills 1   quoting hours (strict) 1.00
+   12-26 03:00Z  fills 2   quoting hours (strict) 1.00
+   12-26 04:00Z  fills 0   quoting hours (strict) 1.00
+   12-26 05:00Z  fills 4   quoting hours (strict) 1.00
+   12-26 06:00Z  fills 0   quoting hours (strict) 0.12
+   hours with >= 0.5 quoting hours: 6; mean fills 1.67, variance 1.87, variance/mean 1.12 (Poisson = 1; n = 6 hours: a weak read)
+
+======================================================================================================================
+D. WHAT THIS DOES NOT SAY
+======================================================================================================================
+1. n: 10 fills, 5 episodes, 5 rungs; the shut-perp frame sample is 2 freeze windows (12-19/20, 12-24 18:30Z..now) and one ordinary stretch (12-21..12-24).
+2. Frames are 30 minutes apart; the bot ticks every 2.  Books between frames are unseen, so 'quoted hours' and 'wide' are frame-based estimates (strict vs loose bracket them).
+3. The tape is the recorder's: only chosen markets, with a known gap on WTI T80.49 02:57-03:27Z (p8-05-fill-audit-2026-12-26.md).  See C0 for the coverage ratio.
+4. The print tape is the world without our quote: a 'simulated fill' is what the paper rule does, not what a real queue would do.
+5. Gold/silver perp state uses the strategy rule on the 2-minute tape at frame time; what the bot saw on each tick between frames is not observable.

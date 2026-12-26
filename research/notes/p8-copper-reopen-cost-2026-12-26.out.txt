@@ -1,0 +1,801 @@
+# P8 research: what a resting copper (and gold, silver, natgas) ladder quote costs through the Sunday 23:00Z CME reopen (2026-12-26)
+
+Paper money, read only on data/.  Every number is printed by research/notes/p8-copper-reopen-cost-2026-12-26.py.  stdlib only.
+
+## Header: frames, the three differences between history and recorded frames, and checks
+frames used: 2191 history frames (hourly, ts = END of hour, closing bid/ask of that hour, sizes 0, no perps) Fri 09-18 22:00 .. Sat 12-19 04:00; 295 recorded frames Sat 12-19 23:36 .. Sat 12-26 06:02.
+Differences, which apply to every number below that uses a history frame: (1) yb/ya in a history frame are the CLOSING best bid and ask of that hour, one quote an hour and only for markets that traded in the hour, not a snapshot of the book at the frame time; (2) sizes are 0 (depth unknown), so no fill or queue statement is possible; (3) history frames carry no perps (the perp side comes from data/cache/perp_candles.json and, for the recorded weekend, data/meta/perp_bars.json).
+cs per perp (recorded records): {'KXCOPPERPERP': [1.0], 'KXGOLDPERP': [0.001], 'KXHHGASFUTURE': [0.1], 'KXSILVERPERP': [0.1]}
+markets of the 8 series with a 'greater' strike: 8089; with at least one valid two-sided quote: 7742
+gaps between frames > 2 h: Sat 12-19 04:00 -> Sat 12-19 23:36 (19.6 h)
+
+## T0 weekends and frame choice (frame ts; src hist/rec; copper rungs quoted in the frame)
+| weekend (Fri) | kind | FRI | SUN20 | SUN22 | SUN23 | P2330 | P0030 |
+|---|---|---|---|---|---|---|---|
+| 2026-09-18 | ordinary | none | Sun 09-20 19:00 hist (34) | Sun 09-20 21:00 hist (25) | Sun 09-20 22:00 hist (19) | Sun 09-20 23:00 hist (36) | Mon 09-21 00:00 hist (36) |
+| 2026-09-25 | ordinary | Fri 09-25 21:00 hist (27) | Sun 09-27 19:00 hist (10) | Sun 09-27 21:00 hist (20) | Sun 09-27 22:00 hist (28) | Sun 09-27 23:00 hist (56) | Mon 09-28 00:00 hist (57) |
+| 2026-10-02 | ordinary | Fri 10-02 21:00 hist (25) | Sun 10-04 19:00 hist (37) | Sun 10-04 21:00 hist (46) | Sun 10-04 22:00 hist (32) | Sun 10-04 23:00 hist (49) | Mon 10-05 00:00 hist (50) |
+| 2026-10-09 | ordinary (Mon 10-12 is Columbus Day; CME metals schedule not verified here) | Fri 10-09 21:00 hist (22) | Sun 10-11 19:00 hist (26) | Sun 10-11 21:00 hist (15) | Sun 10-11 22:00 hist (31) | Sun 10-11 23:00 hist (44) | Mon 10-12 00:00 hist (43) |
+| 2026-10-16 | ordinary | Fri 10-16 21:00 hist (10) | Sun 10-18 19:00 hist (11) | Sun 10-18 21:00 hist (14) | Sun 10-18 22:00 hist (27) | Sun 10-18 23:00 hist (30) | Mon 10-19 00:00 hist (31) |
+| 2026-10-23 | ordinary | Fri 10-23 21:00 hist (21) | Sun 10-25 19:00 hist (31) | Sun 10-25 21:00 hist (28) | Sun 10-25 22:00 hist (29) | Sun 10-25 23:00 hist (44) | Mon 10-26 00:00 hist (36) |
+| 2026-10-30 | ordinary | Fri 10-30 21:00 hist (22) | Sun 11-01 20:00 hist (29) | Sun 11-01 22:00 hist (27) | Sun 11-01 23:00 hist (24) | Mon 11-02 00:00 hist (36) | Mon 11-02 01:00 hist (32) |
+| 2026-11-06 | ordinary | Fri 11-06 22:00 hist (13) | Sun 11-08 20:00 hist (25) | Sun 11-08 22:00 hist (39) | Sun 11-08 23:00 hist (37) | Mon 11-09 00:00 hist (42) | Mon 11-09 01:00 hist (38) |
+| 2026-11-13 | ordinary | Fri 11-13 22:00 hist (28) | Sun 11-15 20:00 hist (40) | Sun 11-15 22:00 hist (31) | Sun 11-15 23:00 hist (43) | Mon 11-16 00:00 hist (50) | Mon 11-16 01:00 hist (45) |
+| 2026-11-20 | ordinary | Fri 11-20 22:00 hist (20) | Sun 11-22 20:00 hist (23) | Sun 11-22 22:00 hist (29) | Sun 11-22 23:00 hist (39) | Mon 11-23 00:00 hist (43) | Mon 11-23 01:00 hist (44) |
+| 2026-11-27 | HOLIDAY (Thanksgiving Friday early close) | Fri 11-27 22:00 hist (11) | Sun 11-29 20:00 hist (11) | Sun 11-29 22:00 hist (43) | Sun 11-29 23:00 hist (28) | Mon 11-30 00:00 hist (50) | Mon 11-30 01:00 hist (47) |
+| 2026-12-04 | ordinary | Fri 12-04 22:00 hist (12) | Sun 12-06 20:00 hist (11) | Sun 12-06 22:00 hist (23) | Sun 12-06 23:00 hist (31) | Mon 12-07 00:00 hist (31) | Mon 12-07 01:00 hist (31) |
+| 2026-12-11 | ordinary | Fri 12-11 22:00 hist (3) | Sun 12-13 20:00 hist (16) | Sun 12-13 22:00 hist (24) | Sun 12-13 23:00 hist (24) | Mon 12-14 00:00 hist (24) | Mon 12-14 01:00 hist (24) |
+| 2026-12-18 | ordinary | Fri 12-18 22:00 hist (0) | Sun 12-20 19:56 rec (8) | Sun 12-20 21:58 rec (8) | Sun 12-20 22:59 rec (16) | Sun 12-20 23:30 rec (18) | Mon 12-21 00:32 rec (16) |
+| 2026-12-25 | HOLIDAY (Dec 24 early close, Dec 25 closed): NO POST YET, not scored | Fri 12-25 21:50 rec (5) | none | none | none | none (not yet) | none (not yet) |
+Note: US daylight time lasted to Sun 11-01 02:00 local, so the Friday close C is 21:00Z for Fridays up to 10-30 and 22:00Z after, and the Sunday reopen R is 22:00Z on the six weekends of Sep 18 .. Oct 23 and 23:00Z from the Oct 30 weekend on (the label SUN22/SUN23/P2330 is relative to R: R-1h, R, R+30min).  The first history frame is Fri 09-18 22:00Z, so the 09-18 weekend has no FRI frame (C = 21:00Z, no frame within 3 h before it).
+History frame labelled R is the closing quote of the hour BEFORE R; the number of markets quoted jumps at that frame on every weekend (e.g. 273 -> 384 on 11-01, 143 vs 106 on 09-20), so part of the ladder's reopen repricing is already in the SUN23 frame; SUN22 -> P2330 contains it, SUN23 -> P2330 does not.
+
+## T0b rungs entering each variant (copper D+W / all four groups), and why rungs were dropped
+| PRE | POST | mode | copper rungs | copper weekends | copper events | all-group rungs | drops (all 8 series, summed over weekends) |
+|---|---|---|---|---|---|---|---|
+| FRI | P2330 | STRICT | 200 | 12 | 12 | 978 | {'not quoted at PRE frame': 1251} |
+| FRI | P0030 | STRICT | 194 | 12 | 12 | 956 | {'not quoted at PRE frame': 1193} |
+| SUN20 | P2330 | STRICT | 305 | 14 | 26 | 1632 | {'not quoted at PRE frame': 679} |
+| SUN20 | P0030 | STRICT | 300 | 14 | 26 | 1577 | {'not quoted at PRE frame': 651} |
+| SUN22 | P2330 | STRICT | 364 | 14 | 27 | 1717 | {'not quoted at PRE frame': 594} |
+| SUN22 | P0030 | STRICT | 356 | 14 | 27 | 1660 | {'not quoted at PRE frame': 568} |
+| SUN23 | P2330 | STRICT | 404 | 14 | 27 | 1930 | {'not quoted at PRE frame': 381} |
+| SUN23 | P0030 | STRICT | 395 | 14 | 27 | 1864 | {'not quoted at PRE frame': 364} |
+| FRI | P2330 | ASOF | 239 | 12 | 12 | 1086 | {'no valid quote within 6 h before PRE': 1251} |
+| FRI | P0030 | ASOF | 238 | 12 | 12 | 1076 | {'no valid quote within 6 h before PRE': 1252} |
+| SUN20 | P2330 | ASOF | 533 | 14 | 27 | 2202 | {'no valid quote within 6 h before PRE': 217} |
+| SUN20 | P0030 | ASOF | 533 | 14 | 27 | 2177 | {'no valid quote within 6 h before PRE': 232} |
+| SUN22 | P2330 | ASOF | 505 | 14 | 27 | 2152 | {'no valid quote within 6 h before PRE': 267} |
+| SUN22 | P0030 | ASOF | 505 | 14 | 27 | 2129 | {'no valid quote within 6 h before PRE': 280} |
+| SUN23 | P2330 | ASOF | 504 | 14 | 27 | 2181 | {'no valid quote within 6 h before PRE': 238} |
+| SUN23 | P0030 | ASOF | 501 | 14 | 27 | 2152 | {'no valid quote within 6 h before PRE': 257} |
+
+## T0c reconciliation with research/notes/p8-reopen-gap-2026-12-26.md T1 (the prior study's 8 weekends 10-30..12-18 only; SUN22 = PRE Sun 22:00Z, POST first frame >= Mon 00:30Z, STRICT, the prior buckets 0.40-0.60 / 0.15-0.40,0.60-0.85 / 0.03-0.15,0.85-0.97)
+| series | bucket | prior: weekends, rungs, mean abs c | this script: weekends, rungs, mean abs c | match |
+|---|---|---|---|---|
+| KXCOPPERD | near | 8, 20, 11.00 | 8, 20, 11.00 | yes |
+| KXCOPPERD | shoulder | 8, 59, 6.98 | 8, 59, 6.98 | yes |
+| KXCOPPERD | wing | 8, 43, 1.86 | 8, 43, 1.86 | yes |
+| KXCOPPERW | near | 7, 21, 4.38 | 7, 21, 4.38 | yes |
+| KXCOPPERW | shoulder | 8, 52, 4.07 | 8, 52, 4.07 | yes |
+| KXCOPPERW | wing | 5, 19, 1.82 | 5, 19, 1.82 | yes |
+RECONCILE with the prior study's copper rows: all 6 rows match
+
+# PART 1: the YES-mid change over the reopen, copper (T1-series) then the other groups
+
+### COPPER, SUN22 -> P2330, STRICT (HEADLINE reopen-only), all 14 scorable weekends: YES-mid change in cents (signed = POST - PRE; class from the PRE mid)
+| cell | weekends | events | rungs | mean signed YES-mid change, c [weekend-cluster 95% CI] | mean abs change, c [weekend-cluster 95% CI] | median abs | SD abs (rungs) | SD of weekend means of abs | abs CI, (weekend,event) clusters | max abs | flag |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXCOPPERD near | 13 | 13 | 44 | 6.40 [-1.38, 13.29] | 11.26 [6.29, 16.47] | 8.25 | 10.08 | 10.17 | [6.19, 16.50] | 41.50 |  |
+| KXCOPPERD shoulder | 13 | 13 | 69 | 3.41 [-1.34, 7.80] | 7.17 [4.10, 10.68] | 4.50 | 7.50 | 7.65 | [4.19, 10.83] | 31.00 |  |
+| KXCOPPERD wing | 12 | 12 | 74 | 0.61 [-0.13, 1.48] | 2.10 [1.42, 2.93] | 1.00 | 2.27 | 2.14 | [1.41, 2.95] | 10.00 |  |
+| KXCOPPERD all | 13 | 13 | 187 | 3.01 [-0.75, 7.02] | 6.13 [3.54, 9.60] | 3.50 | 7.69 | 8.19 | [3.61, 9.74] | 41.50 |  |
+| KXCOPPERW near | 14 | 14 | 55 | 3.85 [0.48, 7.86] | 5.72 [3.09, 9.26] | 3.50 | 6.56 | 7.27 | [3.10, 9.41] | 32.00 |  |
+| KXCOPPERW shoulder | 13 | 13 | 67 | 1.21 [-1.72, 4.33] | 4.36 [2.88, 5.98] | 4.00 | 3.46 | 4.93 | [2.87, 5.92] | 18.50 |  |
+| KXCOPPERW wing | 11 | 11 | 55 | 0.90 [-0.21, 1.73] | 1.55 [1.09, 2.20] | 1.00 | 1.63 | 1.61 | [1.09, 2.20] | 7.00 |  |
+| KXCOPPERW all | 14 | 14 | 177 | 1.93 [-0.41, 4.47] | 3.91 [2.59, 5.69] | 2.50 | 4.62 | 5.48 | [2.61, 5.76] | 32.00 |  |
+| COPPER (D+W) near | 14 | 27 | 99 | 4.98 [-0.09, 10.36] | 8.18 [4.47, 12.56] | 4.00 | 8.71 | 8.51 | [5.38, 11.60] | 41.50 |  |
+| COPPER (D+W) shoulder | 14 | 26 | 136 | 2.33 [-1.28, 6.01] | 5.78 [3.66, 8.32] | 4.00 | 6.02 | 5.96 | [4.04, 7.91] | 31.00 |  |
+| COPPER (D+W) wing | 14 | 23 | 129 | 0.74 [0.07, 1.51] | 1.87 [1.44, 2.42] | 1.00 | 2.03 | 1.51 | [1.41, 2.42] | 10.00 |  |
+| COPPER (D+W) all | 14 | 27 | 364 | 2.48 [-0.42, 5.67] | 5.05 [3.12, 7.54] | 3.00 | 6.47 | 6.56 | [3.57, 7.03] | 41.50 |  |
+
+### COPPER, SUN20 -> P2330, STRICT (P8-05 pull-time counterfactual), all 14 scorable weekends: YES-mid change in cents (signed = POST - PRE; class from the PRE mid)
+| cell | weekends | events | rungs | mean signed YES-mid change, c [weekend-cluster 95% CI] | mean abs change, c [weekend-cluster 95% CI] | median abs | SD abs (rungs) | SD of weekend means of abs | abs CI, (weekend,event) clusters | max abs | flag |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXCOPPERD near | 13 | 13 | 42 | 7.46 [-1.04, 14.55] | 11.08 [4.56, 17.01] | 5.00 | 11.21 | 10.61 | [4.71, 17.15] | 35.50 |  |
+| KXCOPPERD shoulder | 13 | 13 | 52 | 3.74 [-1.01, 8.86] | 6.43 [2.96, 10.57] | 3.50 | 7.17 | 7.80 | [3.02, 10.65] | 25.50 |  |
+| KXCOPPERD wing | 13 | 13 | 71 | 0.20 [-1.56, 1.63] | 2.53 [1.39, 4.00] | 1.50 | 3.38 | 3.19 | [1.40, 3.96] | 21.50 |  |
+| KXCOPPERD all | 13 | 13 | 165 | 3.17 [-0.88, 7.37] | 5.94 [2.93, 9.47] | 2.50 | 8.01 | 7.16 | [2.96, 9.54] | 35.50 |  |
+| KXCOPPERW near | 13 | 13 | 39 | 4.32 [0.64, 7.85] | 5.86 [2.87, 9.05] | 3.00 | 5.67 | 7.26 | [2.91, 8.98] | 25.50 |  |
+| KXCOPPERW shoulder | 11 | 11 | 53 | 2.92 [0.06, 5.48] | 4.17 [2.12, 6.16] | 3.00 | 3.36 | 3.26 | [2.20, 6.14] | 11.50 |  |
+| KXCOPPERW wing | 10 | 10 | 48 | 0.97 [-0.08, 1.57] | 1.26 [0.44, 1.87] | 0.75 | 1.63 | 1.48 | [0.41, 1.88] | 7.00 |  |
+| KXCOPPERW all | 13 | 13 | 140 | 2.64 [0.40, 4.92] | 3.64 [1.97, 5.69] | 2.00 | 4.17 | 6.99 | [1.97, 5.78] | 25.50 |  |
+| COPPER (D+W) near | 14 | 26 | 81 | 5.95 [0.03, 11.32] | 8.57 [3.89, 13.18] | 4.00 | 9.30 | 8.54 | [4.82, 12.59] | 35.50 |  |
+| COPPER (D+W) shoulder | 14 | 24 | 105 | 3.33 [-0.14, 7.03] | 5.29 [2.80, 8.23] | 3.00 | 5.67 | 5.48 | [3.19, 7.72] | 25.50 |  |
+| COPPER (D+W) wing | 14 | 23 | 119 | 0.51 [-0.82, 1.54] | 2.02 [1.29, 3.03] | 1.00 | 2.87 | 2.60 | [1.27, 3.00] | 21.50 |  |
+| COPPER (D+W) all | 14 | 26 | 305 | 2.93 [-0.07, 6.04] | 4.88 [2.58, 7.59] | 2.00 | 6.62 | 6.44 | [3.03, 7.14] | 35.50 |  |
+
+### COPPER, FRI -> P2330, STRICT (literal spec: Friday close to the first frame after the reopen), all 14 scorable weekends: YES-mid change in cents (signed = POST - PRE; class from the PRE mid)
+| cell | weekends | events | rungs | mean signed YES-mid change, c [weekend-cluster 95% CI] | mean abs change, c [weekend-cluster 95% CI] | median abs | SD abs (rungs) | SD of weekend means of abs | abs CI, (weekend,event) clusters | max abs | flag |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXCOPPERD near | 11 | 11 | 34 | 6.44 [-1.84, 14.83] | 10.32 [4.45, 16.99] | 8.25 | 10.22 | 9.01 | [4.47, 17.35] | 34.50 |  |
+| KXCOPPERD shoulder | 12 | 12 | 63 | 4.48 [-1.89, 11.47] | 8.20 [4.15, 13.49] | 7.00 | 8.44 | 7.40 | [4.11, 13.67] | 36.50 |  |
+| KXCOPPERD wing | 12 | 12 | 103 | 0.30 [-1.08, 1.86] | 2.88 [1.99, 4.07] | 2.00 | 3.12 | 2.33 | [2.00, 4.10] | 20.00 |  |
+| KXCOPPERD all | 12 | 12 | 200 | 2.66 [-1.40, 7.62] | 5.82 [3.18, 9.51] | 3.00 | 7.37 | 5.12 | [3.15, 9.51] | 36.50 |  |
+| KXCOPPERW near | 0 | 0 | 0 | - | - | - | - | - | - | - | no data |
+| KXCOPPERW shoulder | 0 | 0 | 0 | - | - | - | - | - | - | - | no data |
+| KXCOPPERW wing | 0 | 0 | 0 | - | - | - | - | - | - | - | no data |
+| KXCOPPERW all | 0 | 0 | 0 | - | - | - | - | - | - | - | no data |
+| COPPER (D+W) near | 11 | 11 | 34 | 6.44 [-1.84, 14.83] | 10.32 [4.45, 16.99] | 8.25 | 10.22 | 9.01 | [4.47, 17.35] | 34.50 |  |
+| COPPER (D+W) shoulder | 12 | 12 | 63 | 4.48 [-1.89, 11.47] | 8.20 [4.15, 13.49] | 7.00 | 8.44 | 7.40 | [4.11, 13.67] | 36.50 |  |
+| COPPER (D+W) wing | 12 | 12 | 103 | 0.30 [-1.08, 1.86] | 2.88 [1.99, 4.07] | 2.00 | 3.12 | 2.33 | [2.00, 4.10] | 20.00 |  |
+| COPPER (D+W) all | 12 | 12 | 200 | 2.66 [-1.40, 7.62] | 5.82 [3.18, 9.51] | 3.00 | 7.37 | 5.12 | [3.15, 9.51] | 36.50 |  |
+
+### COPPER, SUN23 -> P2330, STRICT (after the reopen instant only), all 14 scorable weekends: YES-mid change in cents (signed = POST - PRE; class from the PRE mid)
+| cell | weekends | events | rungs | mean signed YES-mid change, c [weekend-cluster 95% CI] | mean abs change, c [weekend-cluster 95% CI] | median abs | SD abs (rungs) | SD of weekend means of abs | abs CI, (weekend,event) clusters | max abs | flag |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXCOPPERD near | 13 | 13 | 52 | 12.22 [4.03, 19.06] | 16.95 [12.34, 21.62] | 16.00 | 10.55 | 9.80 | [12.37, 21.76] | 36.50 |  |
+| KXCOPPERD shoulder | 13 | 13 | 89 | 7.35 [1.24, 12.44] | 12.55 [9.20, 15.55] | 12.50 | 8.89 | 6.41 | [9.26, 15.57] | 38.00 |  |
+| KXCOPPERD wing | 9 | 9 | 24 | -0.73 [-2.55, 1.16] | 2.60 [1.55, 4.25] | 2.00 | 2.40 | 2.48 | [1.57, 4.21] | 10.00 | **uninformative** (<10 weekends) |
+| KXCOPPERD all | 13 | 13 | 165 | 7.71 [1.90, 13.00] | 12.49 [8.94, 16.09] | 10.50 | 9.92 | 7.20 | [8.91, 16.07] | 38.00 |  |
+| KXCOPPERW near | 14 | 14 | 66 | 7.39 [2.82, 11.94] | 9.30 [5.73, 13.17] | 8.50 | 7.79 | 7.03 | [5.86, 13.12] | 30.00 |  |
+| KXCOPPERW shoulder | 13 | 13 | 99 | 3.20 [-1.34, 7.98] | 7.53 [5.35, 9.82] | 6.50 | 5.73 | 5.04 | [5.49, 9.88] | 27.50 |  |
+| KXCOPPERW wing | 13 | 13 | 74 | 1.43 [-0.56, 2.75] | 3.16 [2.09, 4.63] | 2.25 | 3.33 | 2.40 | [2.06, 4.67] | 16.50 |  |
+| KXCOPPERW all | 14 | 14 | 239 | 3.81 [0.34, 7.18] | 6.67 [4.63, 9.04] | 4.50 | 6.29 | 4.51 | [4.74, 9.08] | 30.00 |  |
+| COPPER (D+W) near | 14 | 27 | 118 | 9.52 [3.86, 14.72] | 12.67 [8.89, 16.46] | 9.50 | 9.84 | 7.88 | [9.63, 16.00] | 36.50 |  |
+| COPPER (D+W) shoulder | 14 | 26 | 188 | 5.16 [0.02, 9.74] | 9.91 [7.51, 12.15] | 8.00 | 7.79 | 5.34 | [7.70, 12.10] | 38.00 |  |
+| COPPER (D+W) wing | 14 | 22 | 98 | 0.90 [-0.78, 2.24] | 3.03 [2.10, 4.25] | 2.00 | 3.12 | 1.98 | [2.15, 4.17] | 16.50 |  |
+| COPPER (D+W) all | 14 | 27 | 404 | 5.40 [1.23, 9.16] | 9.04 [6.72, 11.39] | 6.50 | 8.46 | 5.02 | [6.96, 11.41] | 38.00 |  |
+
+### COPPER, SUN22 -> P0030, STRICT (prior study's frames), all 14 scorable weekends: YES-mid change in cents (signed = POST - PRE; class from the PRE mid)
+| cell | weekends | events | rungs | mean signed YES-mid change, c [weekend-cluster 95% CI] | mean abs change, c [weekend-cluster 95% CI] | median abs | SD abs (rungs) | SD of weekend means of abs | abs CI, (weekend,event) clusters | max abs | flag |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXCOPPERD near | 13 | 13 | 44 | 4.34 [-4.55, 12.04] | 13.48 [9.07, 18.52] | 12.00 | 9.58 | 9.91 | [9.04, 18.58] | 43.00 |  |
+| KXCOPPERD shoulder | 13 | 13 | 69 | 2.61 [-3.08, 8.27] | 9.00 [5.76, 13.43] | 7.00 | 8.63 | 8.78 | [5.76, 13.50] | 40.00 |  |
+| KXCOPPERD wing | 12 | 12 | 69 | 0.17 [-0.87, 1.38] | 2.12 [1.59, 2.74] | 1.00 | 2.56 | 2.07 | [1.59, 2.73] | 10.00 |  |
+| KXCOPPERD all | 13 | 13 | 182 | 2.10 [-2.41, 6.96] | 7.48 [4.92, 11.21] | 4.50 | 8.53 | 9.20 | [4.93, 11.32] | 43.00 |  |
+| KXCOPPERW near | 14 | 14 | 54 | 2.79 [-0.36, 6.48] | 5.88 [3.77, 8.70] | 5.00 | 5.66 | 7.23 | [3.78, 8.79] | 33.00 |  |
+| KXCOPPERW shoulder | 13 | 13 | 67 | 0.82 [-2.29, 4.07] | 4.91 [3.66, 6.16] | 5.00 | 3.52 | 5.51 | [3.70, 6.16] | 22.50 |  |
+| KXCOPPERW wing | 11 | 11 | 53 | 0.89 [-0.52, 1.89] | 1.74 [1.31, 2.38] | 1.00 | 1.78 | 2.44 | [1.31, 2.36] | 9.00 |  |
+| KXCOPPERW all | 14 | 14 | 174 | 1.45 [-0.97, 4.01] | 4.24 [3.19, 5.69] | 4.00 | 4.29 | 5.46 | [3.22, 5.69] | 33.00 |  |
+| COPPER (D+W) near | 14 | 27 | 98 | 3.48 [-1.85, 9.13] | 9.29 [6.15, 13.14] | 7.00 | 8.52 | 8.31 | [6.64, 12.76] | 43.00 |  |
+| COPPER (D+W) shoulder | 14 | 26 | 136 | 1.73 [-2.36, 6.11] | 6.99 [4.87, 9.70] | 5.50 | 6.91 | 7.27 | [5.16, 9.48] | 40.00 |  |
+| COPPER (D+W) wing | 14 | 23 | 122 | 0.48 [-0.45, 1.55] | 1.95 [1.62, 2.37] | 1.00 | 2.25 | 2.09 | [1.60, 2.38] | 10.00 |  |
+| COPPER (D+W) all | 14 | 27 | 356 | 1.78 [-1.47, 5.44] | 5.90 [4.17, 8.30] | 4.00 | 6.98 | 7.36 | [4.39, 8.03] | 43.00 |  |
+
+### COPPER, SUN22 -> P2330, ASOF (ASOF sensitivity), all 14 scorable weekends: YES-mid change in cents (signed = POST - PRE; class from the PRE mid)
+| cell | weekends | events | rungs | mean signed YES-mid change, c [weekend-cluster 95% CI] | mean abs change, c [weekend-cluster 95% CI] | median abs | SD abs (rungs) | SD of weekend means of abs | abs CI, (weekend,event) clusters | max abs | flag |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXCOPPERD near | 13 | 13 | 44 | 6.40 [-1.38, 13.29] | 11.26 [6.29, 16.47] | 8.25 | 10.08 | 10.17 | [6.19, 16.50] | 41.50 |  |
+| KXCOPPERD shoulder | 13 | 13 | 71 | 3.06 [-1.89, 7.71] | 7.23 [4.12, 10.58] | 4.50 | 7.41 | 6.89 | [4.21, 10.73] | 31.00 |  |
+| KXCOPPERD wing | 13 | 13 | 119 | 0.03 [-1.67, 1.36] | 2.37 [1.56, 3.28] | 1.00 | 3.25 | 1.30 | [1.59, 3.24] | 21.50 |  |
+| KXCOPPERD all | 13 | 13 | 234 | 2.15 [-1.44, 5.72] | 5.51 [3.43, 7.74] | 2.75 | 7.26 | 4.79 | [3.47, 7.84] | 41.50 |  |
+| KXCOPPERW near | 14 | 14 | 65 | 4.38 [0.04, 9.37] | 6.59 [3.25, 10.78] | 3.50 | 7.42 | 7.36 | [3.29, 10.99] | 32.00 |  |
+| KXCOPPERW shoulder | 13 | 13 | 100 | 2.67 [-1.03, 6.69] | 5.54 [3.04, 8.34] | 4.25 | 5.36 | 5.56 | [3.16, 8.40] | 26.50 |  |
+| KXCOPPERW wing | 13 | 13 | 106 | 0.57 [-0.41, 1.39] | 1.58 [1.18, 2.00] | 1.00 | 1.64 | 0.88 | [1.17, 2.02] | 10.00 |  |
+| KXCOPPERW all | 14 | 14 | 271 | 2.26 [-0.43, 5.24] | 4.24 [2.47, 6.44] | 2.50 | 5.42 | 4.06 | [2.48, 6.53] | 32.00 |  |
+| COPPER (D+W) near | 14 | 27 | 109 | 5.19 [-0.23, 10.83] | 8.48 [4.48, 12.97] | 4.50 | 8.85 | 8.24 | [5.53, 12.00] | 41.50 |  |
+| COPPER (D+W) shoulder | 14 | 26 | 171 | 2.83 [-1.26, 7.05] | 6.24 [3.62, 9.17] | 4.50 | 6.33 | 5.65 | [4.33, 8.56] | 31.00 |  |
+| COPPER (D+W) wing | 14 | 26 | 225 | 0.28 [-0.92, 1.31] | 2.00 [1.52, 2.55] | 1.00 | 2.64 | 0.87 | [1.54, 2.56] | 21.50 |  |
+| COPPER (D+W) all | 14 | 27 | 505 | 2.21 [-0.76, 5.38] | 4.83 [2.98, 6.92] | 2.50 | 6.36 | 4.22 | [3.47, 6.43] | 41.50 |  |
+
+### COPPER, FRI -> P2330, ASOF (FRI ASOF sensitivity), all 14 scorable weekends: YES-mid change in cents (signed = POST - PRE; class from the PRE mid)
+| cell | weekends | events | rungs | mean signed YES-mid change, c [weekend-cluster 95% CI] | mean abs change, c [weekend-cluster 95% CI] | median abs | SD abs (rungs) | SD of weekend means of abs | abs CI, (weekend,event) clusters | max abs | flag |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXCOPPERD near | 11 | 11 | 37 | 6.00 [-1.64, 14.20] | 9.57 [4.11, 16.56] | 7.50 | 10.12 | 9.13 | [4.09, 16.76] | 34.50 |  |
+| KXCOPPERD shoulder | 12 | 12 | 67 | 4.10 [-1.90, 10.86] | 7.83 [4.01, 13.24] | 6.00 | 8.32 | 7.44 | [3.96, 13.19] | 36.50 |  |
+| KXCOPPERD wing | 12 | 12 | 135 | 0.41 [-0.85, 1.80] | 2.66 [1.91, 3.58] | 2.00 | 3.03 | 1.51 | [1.92, 3.58] | 20.00 |  |
+| KXCOPPERD all | 12 | 12 | 239 | 2.31 [-1.20, 6.40] | 5.18 [2.93, 8.32] | 3.00 | 6.96 | 4.28 | [2.89, 8.33] | 36.50 |  |
+| KXCOPPERW near | 0 | 0 | 0 | - | - | - | - | - | - | - | no data |
+| KXCOPPERW shoulder | 0 | 0 | 0 | - | - | - | - | - | - | - | no data |
+| KXCOPPERW wing | 0 | 0 | 0 | - | - | - | - | - | - | - | no data |
+| KXCOPPERW all | 0 | 0 | 0 | - | - | - | - | - | - | - | no data |
+| COPPER (D+W) near | 11 | 11 | 37 | 6.00 [-1.64, 14.20] | 9.57 [4.11, 16.56] | 7.50 | 10.12 | 9.13 | [4.09, 16.76] | 34.50 |  |
+| COPPER (D+W) shoulder | 12 | 12 | 67 | 4.10 [-1.90, 10.86] | 7.83 [4.01, 13.24] | 6.00 | 8.32 | 7.44 | [3.96, 13.19] | 36.50 |  |
+| COPPER (D+W) wing | 12 | 12 | 135 | 0.41 [-0.85, 1.80] | 2.66 [1.91, 3.58] | 2.00 | 3.03 | 1.51 | [1.92, 3.58] | 20.00 |  |
+| COPPER (D+W) all | 12 | 12 | 239 | 2.31 [-1.20, 6.40] | 5.18 [2.93, 8.32] | 3.00 | 6.96 | 4.28 | [2.89, 8.33] | 36.50 |  |
+
+## T1j leave-one-weekend-out range (SUN22 -> P2330 STRICT, copper D+W): mean abs change and P(abs change >= 3c) when each one weekend is dropped in turn
+| class | weekends | mean abs c: min .. max | P(abs d >= 3c) %: min .. max |
+|---|---|---|---|
+| near | 14 | 6.71 .. 8.84 | 62.2 .. 69.9 |
+| shoulder | 14 | 5.13 .. 6.22 | 59.8 .. 67.7 |
+| wing | 14 | 1.74 .. 2.00 | 22.8 .. 28.3 |
+| all | 14 | 4.35 .. 5.39 | 47.8 .. 54.6 |
+
+## T2 ordinary weekends versus the holiday weekend (Thanksgiving 11-27; the 12-24/25 holiday weekend has no POST yet)
+
+### COPPER ORDINARY weekends only (13), SUN22 -> P2330 STRICT: YES-mid change in cents (signed = POST - PRE; class from the PRE mid)
+| cell | weekends | events | rungs | mean signed YES-mid change, c [weekend-cluster 95% CI] | mean abs change, c [weekend-cluster 95% CI] | median abs | SD abs (rungs) | SD of weekend means of abs | abs CI, (weekend,event) clusters | max abs | flag |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXCOPPERD near | 12 | 12 | 39 | 6.55 [-2.26, 14.09] | 12.04 [6.41, 17.45] | 9.50 | 10.44 | 10.48 | [6.24, 17.58] | 41.50 |  |
+| KXCOPPERD shoulder | 12 | 12 | 61 | 3.39 [-2.07, 8.20] | 7.63 [4.30, 11.43] | 4.50 | 7.84 | 7.88 | [4.25, 11.47] | 31.00 |  |
+| KXCOPPERD wing | 11 | 11 | 60 | 0.41 [-0.34, 1.51] | 2.24 [1.40, 3.17] | 1.00 | 2.39 | 2.21 | [1.37, 3.17] | 10.00 |  |
+| KXCOPPERD all | 12 | 12 | 160 | 3.04 [-1.37, 7.55] | 6.68 [3.82, 10.39] | 3.50 | 8.13 | 8.41 | [3.73, 10.53] | 41.50 |  |
+| KXCOPPERW near | 13 | 13 | 49 | 3.95 [0.15, 8.45] | 6.05 [3.10, 10.06] | 3.50 | 6.87 | 7.50 | [3.04, 10.12] | 32.00 |  |
+| KXCOPPERW shoulder | 12 | 12 | 57 | 1.03 [-2.24, 4.80] | 4.71 [2.99, 6.41] | 4.00 | 3.58 | 5.08 | [3.02, 6.38] | 18.50 |  |
+| KXCOPPERW wing | 11 | 11 | 55 | 0.90 [-0.21, 1.73] | 1.55 [1.09, 2.20] | 1.00 | 1.63 | 1.61 | [1.09, 2.20] | 7.00 |  |
+| KXCOPPERW all | 13 | 13 | 161 | 1.87 [-0.75, 4.73] | 4.04 [2.58, 6.06] | 2.50 | 4.80 | 5.68 | [2.60, 6.20] | 32.00 |  |
+| COPPER (D+W) near | 13 | 25 | 88 | 5.10 [-0.57, 10.90] | 8.70 [4.57, 13.49] | 4.75 | 9.09 | 8.76 | [5.40, 12.43] | 41.50 |  |
+| COPPER (D+W) shoulder | 13 | 24 | 118 | 2.25 [-1.83, 6.45] | 6.22 [3.77, 8.92] | 4.50 | 6.31 | 6.12 | [4.26, 8.49] | 31.00 |  |
+| COPPER (D+W) wing | 13 | 22 | 115 | 0.64 [-0.09, 1.47] | 1.91 [1.43, 2.55] | 1.00 | 2.08 | 1.56 | [1.41, 2.51] | 10.00 |  |
+| COPPER (D+W) all | 13 | 25 | 321 | 2.45 [-0.76, 6.07] | 5.36 [3.20, 8.14] | 3.00 | 6.79 | 6.76 | [3.63, 7.52] | 41.50 |  |
+
+### COPPER HOLIDAY weekend 2026-11-27 alone (1 cluster), SUN22 -> P2330 STRICT: YES-mid change in cents (signed = POST - PRE; class from the PRE mid)
+| cell | weekends | events | rungs | mean signed YES-mid change, c [weekend-cluster 95% CI] | mean abs change, c [weekend-cluster 95% CI] | median abs | SD abs (rungs) | SD of weekend means of abs | abs CI, (weekend,event) clusters | max abs | flag |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXCOPPERD near | 1 | 1 | 5 | 5.20 [5.20, 5.20] | 5.20 [5.20, 5.20] | 5.00 | 1.92 | - | [5.20, 5.20] | 8.00 | **uninformative** (<10 weekends) |
+| KXCOPPERD shoulder | 1 | 1 | 8 | 3.62 [3.62, 3.62] | 3.62 [3.62, 3.62] | 3.00 | 2.10 | - | [3.62, 3.62] | 6.50 | **uninformative** (<10 weekends) |
+| KXCOPPERD wing | 1 | 1 | 14 | 1.50 [1.50, 1.50] | 1.50 [1.50, 1.50] | 1.00 | 1.65 | - | [1.50, 1.50] | 5.00 | **uninformative** (<10 weekends) |
+| KXCOPPERD all | 1 | 1 | 27 | 2.81 [2.81, 2.81] | 2.81 [2.81, 2.81] | 2.00 | 2.31 | - | [2.81, 2.81] | 8.00 | **uninformative** (<10 weekends) |
+| KXCOPPERW near | 1 | 1 | 6 | 3.00 [3.00, 3.00] | 3.00 [3.00, 3.00] | 3.00 | 0.95 | - | [3.00, 3.00] | 4.00 | **uninformative** (<10 weekends) |
+| KXCOPPERW shoulder | 1 | 1 | 10 | 2.25 [2.25, 2.25] | 2.35 [2.35, 2.35] | 3.25 | 1.75 | - | [2.35, 2.35] | 4.00 | **uninformative** (<10 weekends) |
+| KXCOPPERW wing | 0 | 0 | 0 | - | - | - | - | - | - | - | no data |
+| KXCOPPERW all | 1 | 1 | 16 | 2.53 [2.53, 2.53] | 2.59 [2.59, 2.59] | 3.00 | 1.50 | - | [2.59, 2.59] | 4.00 | **uninformative** (<10 weekends) |
+| COPPER (D+W) near | 1 | 2 | 11 | 4.00 [4.00, 4.00] | 4.00 [4.00, 4.00] | 4.00 | 1.80 | - | [3.00, 5.20] | 8.00 | **uninformative** (<10 weekends) |
+| COPPER (D+W) shoulder | 1 | 2 | 18 | 2.86 [2.86, 2.86] | 2.92 [2.92, 2.92] | 3.00 | 1.96 | - | [2.35, 3.62] | 6.50 | **uninformative** (<10 weekends) |
+| COPPER (D+W) wing | 1 | 1 | 14 | 1.50 [1.50, 1.50] | 1.50 [1.50, 1.50] | 1.00 | 1.65 | - | [1.50, 1.50] | 5.00 | **uninformative** (<10 weekends) |
+| COPPER (D+W) all | 1 | 2 | 43 | 2.71 [2.71, 2.71] | 2.73 [2.73, 2.73] | 3.00 | 2.03 | - | [2.59, 2.81] | 8.00 | **uninformative** (<10 weekends) |
+
+### COPPER ORDINARY weekends only (13), FRI -> P2330 STRICT: YES-mid change in cents (signed = POST - PRE; class from the PRE mid)
+| cell | weekends | events | rungs | mean signed YES-mid change, c [weekend-cluster 95% CI] | mean abs change, c [weekend-cluster 95% CI] | median abs | SD abs (rungs) | SD of weekend means of abs | abs CI, (weekend,event) clusters | max abs | flag |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXCOPPERD near | 10 | 10 | 31 | 6.48 [-2.73, 15.63] | 10.74 [4.26, 18.11] | 9.00 | 10.61 | 9.44 | [4.32, 18.24] | 34.50 |  |
+| KXCOPPERD shoulder | 11 | 11 | 58 | 4.39 [-2.37, 11.88] | 8.35 [3.90, 14.05] | 6.25 | 8.76 | 7.76 | [3.97, 14.27] | 36.50 |  |
+| KXCOPPERD wing | 11 | 11 | 100 | 0.26 [-1.14, 1.86] | 2.90 [1.98, 4.10] | 2.00 | 3.14 | 2.42 | [2.00, 4.19] | 20.00 |  |
+| KXCOPPERD all | 11 | 11 | 189 | 2.55 [-1.70, 7.69] | 5.86 [3.10, 9.68] | 3.00 | 7.55 | 5.37 | [3.12, 9.97] | 36.50 |  |
+| KXCOPPERW near | 0 | 0 | 0 | - | - | - | - | - | - | - | no data |
+| KXCOPPERW shoulder | 0 | 0 | 0 | - | - | - | - | - | - | - | no data |
+| KXCOPPERW wing | 0 | 0 | 0 | - | - | - | - | - | - | - | no data |
+| KXCOPPERW all | 0 | 0 | 0 | - | - | - | - | - | - | - | no data |
+| COPPER (D+W) near | 10 | 10 | 31 | 6.48 [-2.73, 15.63] | 10.74 [4.26, 18.11] | 9.00 | 10.61 | 9.44 | [4.32, 18.24] | 34.50 |  |
+| COPPER (D+W) shoulder | 11 | 11 | 58 | 4.39 [-2.37, 11.88] | 8.35 [3.90, 14.05] | 6.25 | 8.76 | 7.76 | [3.97, 14.27] | 36.50 |  |
+| COPPER (D+W) wing | 11 | 11 | 100 | 0.26 [-1.14, 1.86] | 2.90 [1.98, 4.10] | 2.00 | 3.14 | 2.42 | [2.00, 4.19] | 20.00 |  |
+| COPPER (D+W) all | 11 | 11 | 189 | 2.55 [-1.70, 7.69] | 5.86 [3.10, 9.68] | 3.00 | 7.55 | 5.37 | [3.12, 9.97] | 36.50 |  |
+
+### COPPER HOLIDAY weekend 2026-11-27 alone (1 cluster), FRI -> P2330 STRICT: YES-mid change in cents (signed = POST - PRE; class from the PRE mid)
+| cell | weekends | events | rungs | mean signed YES-mid change, c [weekend-cluster 95% CI] | mean abs change, c [weekend-cluster 95% CI] | median abs | SD abs (rungs) | SD of weekend means of abs | abs CI, (weekend,event) clusters | max abs | flag |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXCOPPERD near | 1 | 1 | 3 | 6.00 [6.00, 6.00] | 6.00 [6.00, 6.00] | 6.00 | 2.00 | - | [6.00, 6.00] | 8.00 | **uninformative** (<10 weekends) |
+| KXCOPPERD shoulder | 1 | 1 | 5 | 5.60 [5.60, 5.60] | 6.40 [6.40, 6.40] | 7.00 | 2.53 | - | [6.40, 6.40] | 8.50 | **uninformative** (<10 weekends) |
+| KXCOPPERD wing | 1 | 1 | 3 | 1.50 [1.50, 1.50] | 2.17 [2.17, 2.17] | 1.00 | 2.93 | - | [2.17, 2.17] | 5.50 | **uninformative** (<10 weekends) |
+| KXCOPPERD all | 1 | 1 | 11 | 4.59 [4.59, 4.59] | 5.14 [5.14, 5.14] | 6.00 | 2.96 | - | [5.14, 5.14] | 8.50 | **uninformative** (<10 weekends) |
+| KXCOPPERW near | 0 | 0 | 0 | - | - | - | - | - | - | - | no data |
+| KXCOPPERW shoulder | 0 | 0 | 0 | - | - | - | - | - | - | - | no data |
+| KXCOPPERW wing | 0 | 0 | 0 | - | - | - | - | - | - | - | no data |
+| KXCOPPERW all | 0 | 0 | 0 | - | - | - | - | - | - | - | no data |
+| COPPER (D+W) near | 1 | 1 | 3 | 6.00 [6.00, 6.00] | 6.00 [6.00, 6.00] | 6.00 | 2.00 | - | [6.00, 6.00] | 8.00 | **uninformative** (<10 weekends) |
+| COPPER (D+W) shoulder | 1 | 1 | 5 | 5.60 [5.60, 5.60] | 6.40 [6.40, 6.40] | 7.00 | 2.53 | - | [6.40, 6.40] | 8.50 | **uninformative** (<10 weekends) |
+| COPPER (D+W) wing | 1 | 1 | 3 | 1.50 [1.50, 1.50] | 2.17 [2.17, 2.17] | 1.00 | 2.93 | - | [2.17, 2.17] | 5.50 | **uninformative** (<10 weekends) |
+| COPPER (D+W) all | 1 | 1 | 11 | 4.59 [4.59, 4.59] | 5.14 [5.14, 5.14] | 6.00 | 2.96 | - | [5.14, 5.14] | 8.50 | **uninformative** (<10 weekends) |
+
+## T3 the second table: gold, silver, natgas (SUN22 -> P2330 STRICT, FRI -> P2330 STRICT, SUN22 -> P2330 ASOF)
+
+### GOLD / SILVER / NATGAS, SUN22 -> P2330 STRICT, all 14 scorable weekends: YES-mid change in cents (signed = POST - PRE; class from the PRE mid)
+| cell | weekends | events | rungs | mean signed YES-mid change, c [weekend-cluster 95% CI] | mean abs change, c [weekend-cluster 95% CI] | median abs | SD abs (rungs) | SD of weekend means of abs | abs CI, (weekend,event) clusters | max abs | flag |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXGOLDD near | 12 | 12 | 47 | 7.57 [0.55, 14.36] | 11.19 [6.77, 16.52] | 8.50 | 8.69 | 8.03 | [6.65, 16.45] | 34.50 |  |
+| KXGOLDD shoulder | 12 | 12 | 83 | 5.66 [-0.23, 10.45] | 9.16 [5.96, 12.96] | 7.50 | 7.17 | 6.26 | [5.83, 13.01] | 31.50 |  |
+| KXGOLDD wing | 12 | 12 | 134 | 1.27 [-1.07, 3.48] | 3.52 [2.17, 5.22] | 2.00 | 4.42 | 3.03 | [2.16, 5.13] | 23.50 |  |
+| KXGOLDD all | 12 | 12 | 264 | 3.77 [-0.45, 7.78] | 6.66 [4.27, 9.68] | 4.25 | 7.06 | 5.08 | [4.19, 9.64] | 34.50 |  |
+| KXGOLDW near | 14 | 14 | 55 | 4.53 [1.43, 7.83] | 6.20 [3.87, 8.92] | 5.00 | 4.86 | 4.93 | [3.92, 8.92] | 19.50 |  |
+| KXGOLDW shoulder | 14 | 14 | 75 | 4.36 [1.93, 6.89] | 5.00 [2.79, 7.45] | 4.00 | 4.23 | 3.92 | [2.85, 7.40] | 18.50 |  |
+| KXGOLDW wing | 14 | 14 | 124 | 1.29 [0.50, 2.28] | 1.59 [0.89, 2.50] | 1.00 | 2.03 | 1.36 | [0.89, 2.49] | 12.00 |  |
+| KXGOLDW all | 14 | 14 | 254 | 2.90 [1.16, 4.83] | 3.60 [2.09, 5.35] | 2.00 | 4.04 | 2.86 | [2.12, 5.36] | 19.50 |  |
+| GOLD (D+W) near | 14 | 26 | 102 | 5.93 [1.39, 10.75] | 8.50 [5.16, 12.47] | 7.00 | 7.30 | 6.48 | [5.83, 11.55] | 34.50 |  |
+| GOLD (D+W) shoulder | 14 | 26 | 158 | 5.04 [1.29, 8.55] | 7.18 [4.49, 10.21] | 6.00 | 6.29 | 5.32 | [4.96, 9.65] | 31.50 |  |
+| GOLD (D+W) wing | 14 | 26 | 258 | 1.28 [-0.15, 2.79] | 2.59 [1.58, 3.84] | 1.00 | 3.61 | 2.14 | [1.73, 3.64] | 23.50 |  |
+| GOLD (D+W) all | 14 | 26 | 518 | 3.34 [0.60, 6.18] | 5.16 [3.18, 7.50] | 3.00 | 5.97 | 3.96 | [3.55, 7.06] | 34.50 |  |
+| KXSILVERD near | 13 | 13 | 48 | 9.72 [3.03, 15.71] | 13.53 [9.41, 17.78] | 14.00 | 7.80 | 7.78 | [9.41, 17.77] | 28.50 |  |
+| KXSILVERD shoulder | 13 | 13 | 82 | 7.96 [3.44, 12.02] | 10.32 [7.55, 13.41] | 9.75 | 6.37 | 5.82 | [7.60, 13.39] | 29.00 |  |
+| KXSILVERD wing | 13 | 13 | 106 | 1.91 [0.39, 3.61] | 3.31 [2.40, 4.53] | 2.50 | 3.26 | 2.30 | [2.42, 4.52] | 19.50 |  |
+| KXSILVERD all | 13 | 13 | 236 | 5.60 [1.93, 9.22] | 7.82 [5.65, 10.36] | 5.50 | 6.99 | 4.72 | [5.71, 10.35] | 29.00 |  |
+| KXSILVERW near | 11 | 11 | 21 | 4.98 [2.21, 7.81] | 5.69 [3.26, 8.31] | 5.50 | 4.32 | 4.32 | [3.30, 8.20] | 14.50 |  |
+| KXSILVERW shoulder | 13 | 13 | 35 | 4.34 [2.53, 6.28] | 4.60 [2.89, 6.51] | 3.50 | 3.43 | 3.17 | [2.93, 6.47] | 12.50 |  |
+| KXSILVERW wing | 13 | 13 | 62 | 1.27 [0.42, 2.27] | 1.70 [1.01, 2.55] | 1.00 | 2.22 | 1.93 | [1.02, 2.59] | 13.00 |  |
+| KXSILVERW all | 14 | 14 | 118 | 2.84 [1.47, 4.30] | 3.27 [2.05, 4.61] | 1.75 | 3.47 | 2.64 | [2.07, 4.67] | 14.50 |  |
+| SILVER (D+W) near | 14 | 24 | 69 | 8.28 [3.10, 13.12] | 11.14 [7.44, 14.78] | 11.00 | 7.80 | 6.75 | [7.97, 14.34] | 28.50 |  |
+| SILVER (D+W) shoulder | 14 | 26 | 117 | 6.88 [3.38, 10.21] | 8.61 [6.05, 11.14] | 7.50 | 6.22 | 5.15 | [6.34, 11.00] | 29.00 |  |
+| SILVER (D+W) wing | 14 | 26 | 168 | 1.67 [0.51, 3.03] | 2.72 [1.96, 3.77] | 1.50 | 3.02 | 2.19 | [2.00, 3.59] | 19.50 |  |
+| SILVER (D+W) all | 14 | 27 | 354 | 4.68 [1.97, 7.43] | 6.31 [4.44, 8.38] | 4.50 | 6.42 | 4.13 | [4.59, 8.20] | 29.00 |  |
+| KXNATGASD near | 11 | 11 | 143 | -16.55 [-25.09, -7.93] | 18.97 [12.58, 26.08] | 14.50 | 11.84 | 11.87 | [12.64, 26.11] | 50.50 |  |
+| KXNATGASD shoulder | 10 | 10 | 166 | -13.55 [-24.11, -3.97] | 15.24 [7.08, 25.13] | 9.00 | 14.25 | 12.54 | [7.08, 24.29] | 53.50 |  |
+| KXNATGASD wing | 10 | 10 | 83 | -2.61 [-7.32, 0.72] | 4.81 [2.61, 8.98] | 3.00 | 5.95 | 5.30 | [2.67, 9.04] | 26.00 |  |
+| KXNATGASD all | 11 | 11 | 392 | -12.32 [-21.14, -4.86] | 14.39 [8.32, 22.30] | 10.50 | 13.10 | 10.81 | [8.21, 22.40] | 53.50 |  |
+| KXNATGASW near | 9 | 9 | 19 | -7.71 [-11.12, -4.25] | 8.03 [4.90, 11.34] | 7.00 | 5.55 | 5.81 | [4.86, 11.47] | 22.00 | **uninformative** (<10 weekends) |
+| KXNATGASW shoulder | 12 | 12 | 27 | -5.28 [-8.14, -2.75] | 5.61 [3.42, 8.31] | 4.50 | 4.63 | 3.49 | [3.37, 8.17] | 22.00 |  |
+| KXNATGASW wing | 12 | 12 | 43 | -1.97 [-3.52, -0.84] | 2.20 [1.25, 3.61] | 1.00 | 3.39 | 2.77 | [1.27, 3.58] | 19.00 |  |
+| KXNATGASW all | 13 | 13 | 89 | -4.20 [-6.69, -2.22] | 4.48 [2.66, 6.88] | 3.00 | 4.88 | 3.67 | [2.64, 6.98] | 22.00 |  |
+| NATGAS (D+W) near | 13 | 20 | 162 | -15.51 [-23.97, -7.23] | 17.69 [11.52, 24.76] | 13.50 | 11.82 | 11.15 | [11.81, 24.25] | 50.50 |  |
+| NATGAS (D+W) shoulder | 14 | 22 | 193 | -12.39 [-21.52, -3.79] | 13.89 [6.41, 22.25] | 8.00 | 13.74 | 11.15 | [6.56, 21.90] | 53.50 |  |
+| NATGAS (D+W) wing | 14 | 22 | 126 | -2.39 [-5.63, -0.10] | 3.92 [2.29, 6.76] | 2.00 | 5.35 | 4.15 | [2.38, 6.53] | 26.00 |  |
+| NATGAS (D+W) all | 14 | 24 | 481 | -10.82 [-18.35, -4.24] | 12.56 [7.16, 19.32] | 8.00 | 12.61 | 9.74 | [7.11, 19.05] | 53.50 |  |
+
+### GOLD / SILVER / NATGAS, FRI -> P2330 STRICT, all 14 scorable weekends: YES-mid change in cents (signed = POST - PRE; class from the PRE mid)
+| cell | weekends | events | rungs | mean signed YES-mid change, c [weekend-cluster 95% CI] | mean abs change, c [weekend-cluster 95% CI] | median abs | SD abs (rungs) | SD of weekend means of abs | abs CI, (weekend,event) clusters | max abs | flag |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXGOLDD near | 11 | 11 | 51 | 5.87 [-1.17, 12.04] | 10.79 [7.35, 14.52] | 9.50 | 6.13 | 5.78 | [7.29, 14.70] | 23.50 |  |
+| KXGOLDD shoulder | 11 | 11 | 80 | 4.36 [-1.23, 9.11] | 8.63 [6.21, 11.24] | 8.00 | 5.27 | 4.13 | [6.18, 11.33] | 25.00 |  |
+| KXGOLDD wing | 11 | 11 | 139 | 0.72 [-1.40, 2.75] | 3.33 [2.28, 4.55] | 2.50 | 3.55 | 1.88 | [2.27, 4.61] | 23.00 |  |
+| KXGOLDD all | 11 | 11 | 270 | 2.77 [-1.26, 6.45] | 6.31 [4.49, 8.44] | 5.00 | 5.62 | 3.21 | [4.44, 8.53] | 25.00 |  |
+| KXGOLDW near | 0 | 0 | 0 | - | - | - | - | - | - | - | no data |
+| KXGOLDW shoulder | 0 | 0 | 0 | - | - | - | - | - | - | - | no data |
+| KXGOLDW wing | 0 | 0 | 0 | - | - | - | - | - | - | - | no data |
+| KXGOLDW all | 0 | 0 | 0 | - | - | - | - | - | - | - | no data |
+| GOLD (D+W) near | 11 | 11 | 51 | 5.87 [-1.17, 12.04] | 10.79 [7.35, 14.52] | 9.50 | 6.13 | 5.78 | [7.29, 14.70] | 23.50 |  |
+| GOLD (D+W) shoulder | 11 | 11 | 80 | 4.36 [-1.23, 9.11] | 8.63 [6.21, 11.24] | 8.00 | 5.27 | 4.13 | [6.18, 11.33] | 25.00 |  |
+| GOLD (D+W) wing | 11 | 11 | 139 | 0.72 [-1.40, 2.75] | 3.33 [2.28, 4.55] | 2.50 | 3.55 | 1.88 | [2.27, 4.61] | 23.00 |  |
+| GOLD (D+W) all | 11 | 11 | 270 | 2.77 [-1.26, 6.45] | 6.31 [4.49, 8.44] | 5.00 | 5.62 | 3.21 | [4.44, 8.53] | 25.00 |  |
+| KXSILVERD near | 12 | 12 | 47 | 9.06 [0.73, 15.95] | 14.79 [11.02, 18.39] | 15.50 | 6.88 | 6.98 | [10.96, 18.31] | 25.50 |  |
+| KXSILVERD shoulder | 12 | 12 | 85 | 6.18 [0.43, 10.90] | 10.09 [7.35, 12.89] | 10.50 | 6.11 | 4.44 | [7.26, 12.87] | 27.00 |  |
+| KXSILVERD wing | 12 | 12 | 118 | 1.83 [0.20, 3.40] | 3.43 [2.63, 4.33] | 2.75 | 2.85 | 1.21 | [2.62, 4.33] | 12.00 |  |
+| KXSILVERD all | 12 | 12 | 250 | 4.67 [0.44, 8.17] | 7.83 [6.03, 9.55] | 6.00 | 6.72 | 2.79 | [5.98, 9.48] | 27.00 |  |
+| KXSILVERW near | 0 | 0 | 0 | - | - | - | - | - | - | - | no data |
+| KXSILVERW shoulder | 0 | 0 | 0 | - | - | - | - | - | - | - | no data |
+| KXSILVERW wing | 0 | 0 | 0 | - | - | - | - | - | - | - | no data |
+| KXSILVERW all | 0 | 0 | 0 | - | - | - | - | - | - | - | no data |
+| SILVER (D+W) near | 12 | 12 | 47 | 9.06 [0.73, 15.95] | 14.79 [11.02, 18.39] | 15.50 | 6.88 | 6.98 | [10.96, 18.31] | 25.50 |  |
+| SILVER (D+W) shoulder | 12 | 12 | 85 | 6.18 [0.43, 10.90] | 10.09 [7.35, 12.89] | 10.50 | 6.11 | 4.44 | [7.26, 12.87] | 27.00 |  |
+| SILVER (D+W) wing | 12 | 12 | 118 | 1.83 [0.20, 3.40] | 3.43 [2.63, 4.33] | 2.75 | 2.85 | 1.21 | [2.62, 4.33] | 12.00 |  |
+| SILVER (D+W) all | 12 | 12 | 250 | 4.67 [0.44, 8.17] | 7.83 [6.03, 9.55] | 6.00 | 6.72 | 2.79 | [5.98, 9.48] | 27.00 |  |
+| KXNATGASD near | 6 | 6 | 103 | -16.79 [-30.65, -0.77] | 23.13 [14.33, 32.63] | 22.50 | 12.40 | 12.78 | [14.15, 32.75] | 54.50 | **uninformative** (<10 weekends) |
+| KXNATGASD shoulder | 8 | 8 | 129 | -9.15 [-26.65, 4.65] | 16.80 [8.24, 29.49] | 12.00 | 15.94 | 14.23 | [8.25, 29.37] | 56.50 | **uninformative** (<10 weekends) |
+| KXNATGASD wing | 6 | 6 | 26 | -7.10 [-17.02, 2.63] | 10.13 [3.09, 18.56] | 3.25 | 12.04 | 8.01 | [3.13, 18.58] | 36.50 | **uninformative** (<10 weekends) |
+| KXNATGASD all | 10 | 10 | 258 | -11.99 [-26.45, 1.87] | 18.66 [10.91, 28.76] | 16.00 | 14.79 | 12.39 | [10.97, 28.31] | 56.50 |  |
+| KXNATGASW near | 0 | 0 | 0 | - | - | - | - | - | - | - | no data |
+| KXNATGASW shoulder | 0 | 0 | 0 | - | - | - | - | - | - | - | no data |
+| KXNATGASW wing | 0 | 0 | 0 | - | - | - | - | - | - | - | no data |
+| KXNATGASW all | 0 | 0 | 0 | - | - | - | - | - | - | - | no data |
+| NATGAS (D+W) near | 6 | 6 | 103 | -16.79 [-30.65, -0.77] | 23.13 [14.33, 32.63] | 22.50 | 12.40 | 12.78 | [14.15, 32.75] | 54.50 | **uninformative** (<10 weekends) |
+| NATGAS (D+W) shoulder | 8 | 8 | 129 | -9.15 [-26.65, 4.65] | 16.80 [8.24, 29.49] | 12.00 | 15.94 | 14.23 | [8.25, 29.37] | 56.50 | **uninformative** (<10 weekends) |
+| NATGAS (D+W) wing | 6 | 6 | 26 | -7.10 [-17.02, 2.63] | 10.13 [3.09, 18.56] | 3.25 | 12.04 | 8.01 | [3.13, 18.58] | 36.50 | **uninformative** (<10 weekends) |
+| NATGAS (D+W) all | 10 | 10 | 258 | -11.99 [-26.45, 1.87] | 18.66 [10.91, 28.76] | 16.00 | 14.79 | 12.39 | [10.97, 28.31] | 56.50 |  |
+
+### GOLD / SILVER / NATGAS, SUN22 -> P2330 ASOF, all 14 scorable weekends: YES-mid change in cents (signed = POST - PRE; class from the PRE mid)
+| cell | weekends | events | rungs | mean signed YES-mid change, c [weekend-cluster 95% CI] | mean abs change, c [weekend-cluster 95% CI] | median abs | SD abs (rungs) | SD of weekend means of abs | abs CI, (weekend,event) clusters | max abs | flag |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXGOLDD near | 12 | 12 | 47 | 7.57 [0.55, 14.36] | 11.19 [6.77, 16.52] | 8.50 | 8.69 | 8.03 | [6.65, 16.45] | 34.50 |  |
+| KXGOLDD shoulder | 12 | 12 | 88 | 5.95 [-0.01, 10.69] | 9.35 [6.17, 12.93] | 7.50 | 7.17 | 6.22 | [6.06, 12.93] | 31.50 |  |
+| KXGOLDD wing | 12 | 12 | 168 | 1.22 [-0.86, 3.11] | 3.17 [2.01, 4.49] | 1.50 | 4.07 | 2.29 | [1.99, 4.48] | 23.50 |  |
+| KXGOLDD all | 12 | 12 | 303 | 3.58 [-0.33, 7.15] | 6.21 [4.00, 8.83] | 3.50 | 6.88 | 4.46 | [3.93, 8.80] | 34.50 |  |
+| KXGOLDW near | 14 | 14 | 57 | 4.45 [1.45, 7.72] | 6.06 [3.74, 8.80] | 4.50 | 4.85 | 4.95 | [3.83, 8.75] | 19.50 |  |
+| KXGOLDW shoulder | 14 | 14 | 96 | 3.09 [0.41, 5.88] | 4.86 [2.98, 6.93] | 4.00 | 3.97 | 3.74 | [3.06, 6.95] | 18.50 |  |
+| KXGOLDW wing | 14 | 14 | 178 | 0.90 [0.09, 1.86] | 1.52 [0.92, 2.23] | 1.00 | 1.89 | 1.16 | [0.95, 2.21] | 12.00 |  |
+| KXGOLDW all | 14 | 14 | 331 | 2.15 [0.41, 4.06] | 3.27 [1.99, 4.73] | 1.50 | 3.76 | 2.52 | [2.06, 4.69] | 19.50 |  |
+| GOLD (D+W) near | 14 | 26 | 104 | 5.86 [1.36, 10.59] | 8.38 [5.09, 12.35] | 7.00 | 7.29 | 6.50 | [5.79, 11.45] | 34.50 |  |
+| GOLD (D+W) shoulder | 14 | 26 | 184 | 4.46 [0.59, 8.19] | 7.01 [4.46, 9.72] | 6.00 | 6.14 | 4.87 | [4.96, 9.26] | 31.50 |  |
+| GOLD (D+W) wing | 14 | 26 | 346 | 1.06 [-0.25, 2.43] | 2.32 [1.48, 3.27] | 1.00 | 3.25 | 1.64 | [1.60, 3.13] | 23.50 |  |
+| GOLD (D+W) all | 14 | 26 | 634 | 2.83 [0.28, 5.53] | 4.67 [2.92, 6.63] | 2.50 | 5.67 | 3.42 | [3.30, 6.26] | 34.50 |  |
+| KXSILVERD near | 13 | 13 | 48 | 9.72 [3.03, 15.71] | 13.53 [9.41, 17.78] | 14.00 | 7.80 | 7.78 | [9.41, 17.77] | 28.50 |  |
+| KXSILVERD shoulder | 13 | 13 | 90 | 7.48 [2.88, 11.53] | 10.10 [7.40, 13.07] | 9.50 | 6.27 | 5.78 | [7.48, 13.06] | 29.00 |  |
+| KXSILVERD wing | 13 | 13 | 143 | 1.79 [0.48, 3.09] | 3.11 [2.36, 3.96] | 2.00 | 3.05 | 1.64 | [2.37, 3.97] | 19.50 |  |
+| KXSILVERD all | 13 | 13 | 281 | 4.97 [1.69, 8.12] | 7.13 [5.23, 9.29] | 5.00 | 6.75 | 4.10 | [5.27, 9.28] | 29.00 |  |
+| KXSILVERW near | 13 | 13 | 25 | 4.62 [2.02, 7.04] | 5.62 [3.54, 7.85] | 5.50 | 3.98 | 3.95 | [3.61, 7.85] | 14.50 |  |
+| KXSILVERW shoulder | 14 | 14 | 46 | 3.13 [1.06, 5.37] | 4.37 [2.99, 5.89] | 4.00 | 3.24 | 3.13 | [3.01, 5.91] | 12.50 |  |
+| KXSILVERW wing | 13 | 13 | 96 | 1.14 [0.42, 1.92] | 1.53 [0.99, 2.17] | 1.00 | 1.96 | 1.18 | [0.99, 2.18] | 13.00 |  |
+| KXSILVERW all | 14 | 14 | 167 | 2.21 [0.91, 3.55] | 2.93 [1.98, 3.95] | 1.50 | 3.18 | 2.15 | [2.01, 3.97] | 14.50 |  |
+| SILVER (D+W) near | 14 | 26 | 73 | 7.97 [2.96, 12.70] | 10.82 [7.32, 14.24] | 9.00 | 7.70 | 6.63 | [7.66, 13.93] | 28.50 |  |
+| SILVER (D+W) shoulder | 14 | 27 | 136 | 6.01 [2.37, 9.55] | 8.16 [5.83, 10.55] | 7.00 | 6.07 | 5.04 | [6.04, 10.33] | 29.00 |  |
+| SILVER (D+W) wing | 14 | 26 | 239 | 1.53 [0.55, 2.58] | 2.47 [1.84, 3.21] | 1.50 | 2.77 | 1.62 | [1.88, 3.10] | 19.50 |  |
+| SILVER (D+W) all | 14 | 27 | 448 | 3.94 [1.49, 6.38] | 5.56 [4.00, 7.22] | 3.50 | 6.04 | 3.54 | [4.13, 7.11] | 29.00 |  |
+| KXNATGASD near | 11 | 11 | 144 | -16.66 [-25.24, -8.00] | 19.07 [12.68, 26.16] | 15.00 | 11.85 | 11.89 | [12.68, 26.18] | 50.50 |  |
+| KXNATGASD shoulder | 11 | 11 | 175 | -14.13 [-23.77, -5.03] | 15.74 [7.76, 24.89] | 11.00 | 14.15 | 11.59 | [7.55, 24.81] | 53.50 |  |
+| KXNATGASD wing | 10 | 10 | 101 | -3.07 [-8.81, 0.67] | 5.00 [2.33, 10.22] | 2.50 | 6.70 | 5.78 | [2.36, 10.23] | 27.00 |  |
+| KXNATGASD all | 11 | 11 | 420 | -12.34 [-20.89, -5.03] | 14.30 [8.12, 22.10] | 10.50 | 13.09 | 10.89 | [8.09, 22.30] | 53.50 |  |
+| KXNATGASW near | 13 | 13 | 26 | -8.48 [-11.78, -5.06] | 8.94 [5.96, 11.94] | 7.75 | 5.77 | 5.72 | [5.98, 11.98] | 22.00 |  |
+| KXNATGASW shoulder | 14 | 14 | 40 | -5.74 [-7.87, -3.75] | 5.96 [4.12, 8.01] | 5.00 | 4.40 | 3.78 | [4.10, 8.18] | 22.00 |  |
+| KXNATGASW wing | 14 | 14 | 79 | -1.91 [-2.97, -0.95] | 2.17 [1.37, 3.16] | 1.00 | 3.13 | 1.93 | [1.35, 3.27] | 19.00 |  |
+| KXNATGASW all | 14 | 14 | 145 | -4.14 [-5.91, -2.50] | 4.43 [2.94, 6.08] | 3.00 | 4.84 | 3.33 | [2.93, 6.30] | 22.00 |  |
+| NATGAS (D+W) near | 14 | 24 | 170 | -15.41 [-22.89, -7.28] | 17.52 [11.68, 23.66] | 13.50 | 11.71 | 10.63 | [11.84, 23.63] | 50.50 |  |
+| NATGAS (D+W) shoulder | 14 | 25 | 215 | -12.57 [-20.89, -4.47] | 13.92 [6.73, 21.48] | 8.00 | 13.45 | 10.13 | [6.74, 21.52] | 53.50 |  |
+| NATGAS (D+W) wing | 14 | 24 | 180 | -2.56 [-5.80, -0.27] | 3.76 [1.99, 6.64] | 2.00 | 5.59 | 3.74 | [2.14, 6.40] | 27.00 |  |
+| NATGAS (D+W) all | 14 | 25 | 565 | -10.24 [-16.89, -4.11] | 11.76 [6.72, 17.68] | 7.00 | 12.32 | 9.03 | [6.67, 17.90] | 53.50 |  |
+
+# PART 3: the maker's cost (symmetric YES and NO quotes, half-spread 2 ticks, held through the reopen)
+
+### COPPER, SUN22 -> P2330, STRICT (HEADLINE reopen-only): symmetric YES/NO quotes at PRE mid -/+ 2c held to the first post-reopen mid (unit = one rung = one YES bid + one NO bid)
+| cell | weekends | events | rungs (both quotes placeable / all) | P(quote reached: abs d >= 2c) | P(beyond by >= 1 tick: abs d >= 3c) [weekend-cluster 95% CI] | of which YES bid beaten (d <= -3c) | of which NO bid beaten (d >= +3c) | mean loss given reached, c/lot | mean loss given beyond, c/lot | E[pick-off loss] per rung = mean max(0, abs d - 2c), c [CI] | in half-spreads (2c) | flag |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXCOPPERD near | 13 | 13 | 44 / 44 | 84.1% | 79.5% [57.1, 95.7] | 20.5% | 59.1% | 11.22 | 11.83 | 9.43 [4.53, 14.61] | 4.72 |  |
+| KXCOPPERD shoulder | 13 | 13 | 69 / 69 | 75.4% | 65.2% [45.7, 82.9] | 17.4% | 47.8% | 7.24 | 8.37 | 5.46 [2.52, 8.88] | 2.73 |  |
+| KXCOPPERD wing | 12 | 12 | 70 / 74 | 44.3% | 32.9% [17.1, 50.0] | 8.6% | 24.3% | 2.26 | 2.96 | 1.00 [0.52, 1.69] | 0.50 |  |
+| KXCOPPERD all | 13 | 13 | 183 / 187 | 65.6% | 56.3% [40.1, 72.5] | 14.8% | 41.5% | 7.18 | 8.33 | 4.71 [2.22, 8.07] | 2.35 |  |
+| KXCOPPERW near | 14 | 14 | 55 / 55 | 70.9% | 54.5% [30.9, 78.8] | 9.1% | 45.5% | 5.72 | 7.38 | 4.05 [1.54, 7.53] | 2.03 |  |
+| KXCOPPERW shoulder | 13 | 13 | 67 / 67 | 74.6% | 61.2% [38.3, 80.3] | 22.4% | 38.8% | 3.63 | 4.37 | 2.71 [1.40, 4.19] | 1.35 |  |
+| KXCOPPERW wing | 11 | 11 | 45 / 55 | 46.7% | 22.2% [12.0, 36.0] | 6.7% | 15.6% | 1.19 | 2.35 | 0.56 [0.24, 1.05] | 0.28 |  |
+| KXCOPPERW all | 14 | 14 | 167 / 177 | 65.9% | 48.5% [31.0, 63.6] | 13.8% | 34.7% | 3.90 | 5.23 | 2.57 [1.29, 4.33] | 1.29 |  |
+| COPPER (D+W) near | 14 | 27 | 99 / 99 | 76.8% | 65.7% [45.7, 85.0] | 14.1% | 51.5% | 8.39 | 9.78 | 6.44 [2.85, 10.68] | 3.22 |  |
+| COPPER (D+W) shoulder | 14 | 26 | 136 / 136 | 75.0% | 63.2% [43.9, 80.6] | 19.9% | 43.4% | 5.47 | 6.46 | 4.10 [2.14, 6.52] | 2.05 |  |
+| COPPER (D+W) wing | 14 | 23 | 115 / 129 | 45.2% | 28.7% [18.0, 40.5] | 7.8% | 20.9% | 1.83 | 2.77 | 0.83 [0.47, 1.29] | 0.41 |  |
+| COPPER (D+W) all | 14 | 27 | 350 / 364 | 65.7% | 52.6% [38.1, 66.2] | 14.3% | 38.3% | 5.61 | 6.97 | 3.69 [1.82, 6.12] | 1.84 |  |
+
+### COPPER, SUN20 -> P2330, STRICT (P8-05 pull-time counterfactual): symmetric YES/NO quotes at PRE mid -/+ 2c held to the first post-reopen mid (unit = one rung = one YES bid + one NO bid)
+| cell | weekends | events | rungs (both quotes placeable / all) | P(quote reached: abs d >= 2c) | P(beyond by >= 1 tick: abs d >= 3c) [weekend-cluster 95% CI] | of which YES bid beaten (d <= -3c) | of which NO bid beaten (d >= +3c) | mean loss given reached, c/lot | mean loss given beyond, c/lot | E[pick-off loss] per rung = mean max(0, abs d - 2c), c [CI] | in half-spreads (2c) | flag |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXCOPPERD near | 13 | 13 | 42 / 42 | 71.4% | 61.9% [35.0, 84.6] | 14.3% | 47.6% | 13.08 | 15.08 | 9.35 [2.99, 15.13] | 4.67 |  |
+| KXCOPPERD shoulder | 13 | 13 | 52 / 52 | 67.3% | 59.6% [32.8, 82.4] | 17.3% | 42.3% | 7.16 | 8.06 | 4.82 [1.56, 8.80] | 2.41 |  |
+| KXCOPPERD wing | 13 | 13 | 68 / 71 | 50.0% | 36.8% [15.8, 57.3] | 14.7% | 22.1% | 2.78 | 3.72 | 1.39 [0.54, 2.72] | 0.69 |  |
+| KXCOPPERD all | 13 | 13 | 162 / 165 | 61.1% | 50.6% [31.5, 68.8] | 15.4% | 35.2% | 7.45 | 8.96 | 4.55 [1.67, 7.91] | 2.28 |  |
+| KXCOPPERW near | 13 | 13 | 39 / 39 | 69.2% | 53.8% [24.2, 81.8] | 7.7% | 46.2% | 6.19 | 7.88 | 4.28 [1.59, 7.24] | 2.14 |  |
+| KXCOPPERW shoulder | 11 | 11 | 53 / 53 | 69.8% | 50.9% [21.1, 76.8] | 7.5% | 43.4% | 3.62 | 4.89 | 2.53 [0.69, 4.38] | 1.26 |  |
+| KXCOPPERW wing | 10 | 10 | 37 / 48 | 35.1% | 21.6% [0.0, 33.3] | 2.7% | 18.9% | 1.46 | 2.31 | 0.51 [0.00, 1.18] | 0.26 |  |
+| KXCOPPERW all | 13 | 13 | 129 / 140 | 59.7% | 43.4% [20.5, 63.2] | 6.2% | 37.2% | 4.16 | 5.64 | 2.48 [0.94, 4.37] | 1.24 |  |
+| COPPER (D+W) near | 14 | 26 | 81 / 81 | 70.4% | 58.0% [32.4, 81.1] | 11.1% | 46.9% | 9.82 | 11.86 | 6.91 [2.39, 11.38] | 3.45 |  |
+| COPPER (D+W) shoulder | 14 | 24 | 105 / 105 | 68.6% | 55.2% [32.9, 77.3] | 12.4% | 42.9% | 5.34 | 6.59 | 3.66 [1.34, 6.45] | 1.83 |  |
+| COPPER (D+W) wing | 14 | 23 | 105 / 119 | 44.8% | 31.4% [16.8, 45.6] | 10.5% | 21.0% | 2.41 | 3.38 | 1.08 [0.44, 2.04] | 0.54 |  |
+| COPPER (D+W) all | 14 | 26 | 291 / 305 | 60.5% | 47.4% [30.0, 64.1] | 11.3% | 36.1% | 6.01 | 7.62 | 3.63 [1.40, 6.24] | 1.82 |  |
+
+### COPPER, FRI -> P2330, STRICT (literal spec): symmetric YES/NO quotes at PRE mid -/+ 2c held to the first post-reopen mid (unit = one rung = one YES bid + one NO bid)
+| cell | weekends | events | rungs (both quotes placeable / all) | P(quote reached: abs d >= 2c) | P(beyond by >= 1 tick: abs d >= 3c) [weekend-cluster 95% CI] | of which YES bid beaten (d <= -3c) | of which NO bid beaten (d >= +3c) | mean loss given reached, c/lot | mean loss given beyond, c/lot | E[pick-off loss] per rung = mean max(0, abs d - 2c), c [CI] | in half-spreads (2c) | flag |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXCOPPERD near | 11 | 11 | 34 / 34 | 79.4% | 70.6% [45.5, 93.3] | 11.8% | 58.8% | 10.80 | 12.10 | 8.57 [2.89, 15.17] | 4.29 |  |
+| KXCOPPERD shoulder | 12 | 12 | 63 / 63 | 84.1% | 66.7% [48.3, 82.0] | 15.9% | 50.8% | 7.58 | 9.55 | 6.38 [2.46, 11.58] | 3.19 |  |
+| KXCOPPERD wing | 12 | 12 | 94 / 103 | 60.6% | 46.8% [29.6, 65.4] | 23.4% | 23.4% | 2.64 | 3.41 | 1.60 [0.73, 2.69] | 0.80 |  |
+| KXCOPPERD all | 12 | 12 | 191 / 200 | 71.7% | 57.6% [40.5, 72.3] | 18.8% | 38.7% | 6.16 | 7.65 | 4.42 [1.74, 8.05] | 2.21 |  |
+| KXCOPPERW near | 0 | 0 | 0 / 0 | - | - | - | - | - | - | - | - | no data |
+| KXCOPPERW shoulder | 0 | 0 | 0 / 0 | - | - | - | - | - | - | - | - | no data |
+| KXCOPPERW wing | 0 | 0 | 0 / 0 | - | - | - | - | - | - | - | - | no data |
+| KXCOPPERW all | 0 | 0 | 0 / 0 | - | - | - | - | - | - | - | - | no data |
+| COPPER (D+W) near | 11 | 11 | 34 / 34 | 79.4% | 70.6% [45.5, 93.3] | 11.8% | 58.8% | 10.80 | 12.10 | 8.57 [2.89, 15.17] | 4.29 |  |
+| COPPER (D+W) shoulder | 12 | 12 | 63 / 63 | 84.1% | 66.7% [48.3, 82.0] | 15.9% | 50.8% | 7.58 | 9.55 | 6.38 [2.46, 11.58] | 3.19 |  |
+| COPPER (D+W) wing | 12 | 12 | 94 / 103 | 60.6% | 46.8% [29.6, 65.4] | 23.4% | 23.4% | 2.64 | 3.41 | 1.60 [0.73, 2.69] | 0.80 |  |
+| COPPER (D+W) all | 12 | 12 | 191 / 200 | 71.7% | 57.6% [40.5, 72.3] | 18.8% | 38.7% | 6.16 | 7.65 | 4.42 [1.74, 8.05] | 2.21 |  |
+
+### COPPER, SUN23 -> P2330, STRICT (after the reopen instant only): symmetric YES/NO quotes at PRE mid -/+ 2c held to the first post-reopen mid (unit = one rung = one YES bid + one NO bid)
+| cell | weekends | events | rungs (both quotes placeable / all) | P(quote reached: abs d >= 2c) | P(beyond by >= 1 tick: abs d >= 3c) [weekend-cluster 95% CI] | of which YES bid beaten (d <= -3c) | of which NO bid beaten (d >= +3c) | mean loss given reached, c/lot | mean loss given beyond, c/lot | E[pick-off loss] per rung = mean max(0, abs d - 2c), c [CI] | in half-spreads (2c) | flag |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXCOPPERD near | 13 | 13 | 52 / 52 | 98.1% | 94.2% [85.7, 100.0] | 17.3% | 76.9% | 15.25 | 15.87 | 14.96 [10.35, 19.63] | 7.48 |  |
+| KXCOPPERD shoulder | 13 | 13 | 89 / 89 | 91.0% | 85.4% [75.0, 93.8] | 23.6% | 61.8% | 11.67 | 12.42 | 10.62 [7.28, 13.58] | 5.31 |  |
+| KXCOPPERD wing | 9 | 9 | 24 / 24 | 62.5% | 29.2% [6.5, 64.3] | 20.8% | 8.3% | 1.77 | 3.64 | 1.10 [0.27, 2.50] | 0.55 | **uninformative** (<10 weekends) |
+| KXCOPPERD all | 13 | 13 | 165 / 165 | 89.1% | 80.0% [67.6, 91.7] | 21.2% | 58.8% | 11.90 | 13.23 | 10.61 [7.11, 14.16] | 5.30 |  |
+| KXCOPPERW near | 14 | 14 | 66 / 66 | 84.8% | 72.7% [53.5, 89.2] | 10.6% | 62.1% | 8.79 | 10.21 | 7.45 [4.00, 11.27] | 3.73 |  |
+| KXCOPPERW shoulder | 13 | 13 | 99 / 99 | 87.9% | 75.8% [61.5, 87.2] | 21.2% | 54.5% | 6.43 | 7.42 | 5.65 [3.55, 7.89] | 2.83 |  |
+| KXCOPPERW wing | 13 | 13 | 74 / 74 | 56.8% | 45.9% [27.3, 68.6] | 9.5% | 36.5% | 2.98 | 3.63 | 1.69 [0.77, 2.96] | 0.84 |  |
+| KXCOPPERW all | 14 | 14 | 239 / 239 | 77.4% | 65.7% [53.0, 77.7] | 14.6% | 51.0% | 6.36 | 7.45 | 4.92 [2.98, 7.21] | 2.46 |  |
+| COPPER (D+W) near | 14 | 27 | 118 / 118 | 90.7% | 82.2% [67.4, 93.5] | 13.6% | 68.6% | 11.87 | 13.07 | 10.76 [7.06, 14.53] | 5.38 |  |
+| COPPER (D+W) shoulder | 14 | 26 | 188 / 188 | 89.4% | 80.3% [69.8, 88.6] | 22.3% | 58.0% | 8.96 | 9.94 | 8.01 [5.64, 10.20] | 4.00 |  |
+| COPPER (D+W) wing | 14 | 22 | 98 / 98 | 58.2% | 41.8% [24.7, 62.2] | 12.2% | 29.6% | 2.66 | 3.63 | 1.55 [0.77, 2.59] | 0.77 |  |
+| COPPER (D+W) all | 14 | 27 | 404 / 404 | 82.2% | 71.5% [61.1, 81.2] | 17.3% | 54.2% | 8.81 | 10.09 | 7.24 [4.98, 9.52] | 3.62 |  |
+
+### COPPER, SUN22 -> P2330, ASOF (ASOF sensitivity): symmetric YES/NO quotes at PRE mid -/+ 2c held to the first post-reopen mid (unit = one rung = one YES bid + one NO bid)
+| cell | weekends | events | rungs (both quotes placeable / all) | P(quote reached: abs d >= 2c) | P(beyond by >= 1 tick: abs d >= 3c) [weekend-cluster 95% CI] | of which YES bid beaten (d <= -3c) | of which NO bid beaten (d >= +3c) | mean loss given reached, c/lot | mean loss given beyond, c/lot | E[pick-off loss] per rung = mean max(0, abs d - 2c), c [CI] | in half-spreads (2c) | flag |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXCOPPERD near | 13 | 13 | 44 / 44 | 84.1% | 79.5% [57.1, 95.7] | 20.5% | 59.1% | 11.22 | 11.83 | 9.43 [4.53, 14.61] | 4.72 |  |
+| KXCOPPERD shoulder | 13 | 13 | 71 / 71 | 76.1% | 66.2% [46.7, 83.3] | 19.7% | 46.5% | 7.24 | 8.32 | 5.51 [2.56, 8.77] | 2.75 |  |
+| KXCOPPERD wing | 13 | 13 | 114 / 119 | 42.1% | 30.7% [19.8, 40.2] | 11.4% | 19.3% | 3.02 | 4.07 | 1.27 [0.60, 2.06] | 0.64 |  |
+| KXCOPPERD all | 13 | 13 | 229 / 234 | 60.7% | 51.1% [39.1, 61.2] | 15.7% | 35.4% | 6.84 | 8.10 | 4.15 [2.13, 6.28] | 2.08 |  |
+| KXCOPPERW near | 14 | 14 | 65 / 65 | 70.8% | 56.9% [33.3, 80.9] | 10.8% | 46.2% | 6.95 | 8.59 | 4.92 [1.72, 9.00] | 2.46 |  |
+| KXCOPPERW shoulder | 13 | 13 | 100 / 100 | 75.0% | 64.0% [40.2, 83.5] | 19.0% | 45.0% | 5.17 | 6.01 | 3.88 [1.59, 6.59] | 1.94 |  |
+| KXCOPPERW wing | 13 | 13 | 95 / 106 | 40.0% | 20.0% [11.0, 27.4] | 5.3% | 14.7% | 1.25 | 2.32 | 0.50 [0.22, 0.80] | 0.25 |  |
+| KXCOPPERW all | 14 | 14 | 260 / 271 | 61.2% | 46.2% [29.1, 60.9] | 11.9% | 34.2% | 4.75 | 6.22 | 2.90 [1.21, 5.02] | 1.45 |  |
+| COPPER (D+W) near | 14 | 27 | 109 / 109 | 76.1% | 66.1% [45.1, 85.6] | 14.7% | 51.4% | 8.85 | 10.17 | 6.74 [2.86, 11.15] | 3.37 |  |
+| COPPER (D+W) shoulder | 14 | 26 | 171 / 171 | 75.4% | 64.9% [43.7, 82.8] | 19.3% | 45.6% | 6.03 | 6.99 | 4.55 [2.12, 7.34] | 2.28 |  |
+| COPPER (D+W) wing | 14 | 26 | 209 / 225 | 41.1% | 25.8% [18.9, 31.2] | 8.6% | 17.2% | 2.24 | 3.45 | 0.92 [0.52, 1.38] | 0.46 |  |
+| COPPER (D+W) all | 14 | 27 | 489 / 505 | 60.9% | 48.5% [35.3, 59.6] | 13.7% | 34.8% | 5.72 | 7.15 | 3.49 [1.67, 5.53] | 1.74 |  |
+
+### COPPER, SUN20 -> P2330, ASOF (SUN20 ASOF sensitivity): symmetric YES/NO quotes at PRE mid -/+ 2c held to the first post-reopen mid (unit = one rung = one YES bid + one NO bid)
+| cell | weekends | events | rungs (both quotes placeable / all) | P(quote reached: abs d >= 2c) | P(beyond by >= 1 tick: abs d >= 3c) [weekend-cluster 95% CI] | of which YES bid beaten (d <= -3c) | of which NO bid beaten (d >= +3c) | mean loss given reached, c/lot | mean loss given beyond, c/lot | E[pick-off loss] per rung = mean max(0, abs d - 2c), c [CI] | in half-spreads (2c) | flag |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXCOPPERD near | 13 | 13 | 45 / 45 | 68.9% | 60.0% [32.6, 84.1] | 15.6% | 44.4% | 12.94 | 14.83 | 8.91 [2.77, 14.63] | 4.46 |  |
+| KXCOPPERD shoulder | 13 | 13 | 68 / 68 | 67.6% | 61.8% [37.7, 82.1] | 22.1% | 39.7% | 7.02 | 7.68 | 4.75 [1.59, 8.36] | 2.38 |  |
+| KXCOPPERD wing | 13 | 13 | 129 / 133 | 43.4% | 31.8% [20.6, 42.9] | 14.0% | 17.8% | 2.70 | 3.65 | 1.17 [0.54, 1.90] | 0.59 |  |
+| KXCOPPERD all | 13 | 13 | 242 / 246 | 55.0% | 45.5% [32.0, 57.7] | 16.5% | 28.9% | 6.58 | 7.93 | 3.62 [1.49, 5.84] | 1.81 |  |
+| KXCOPPERW near | 14 | 14 | 64 / 64 | 64.1% | 48.4% [22.5, 73.4] | 12.5% | 35.9% | 7.54 | 9.90 | 4.83 [1.53, 8.71] | 2.41 |  |
+| KXCOPPERW shoulder | 13 | 13 | 101 / 101 | 71.3% | 51.5% [26.0, 75.0] | 13.9% | 37.6% | 4.80 | 6.57 | 3.42 [1.21, 5.94] | 1.71 |  |
+| KXCOPPERW wing | 14 | 14 | 108 / 122 | 34.3% | 18.5% [9.1, 26.5] | 3.7% | 14.8% | 1.34 | 2.27 | 0.46 [0.20, 0.74] | 0.23 |  |
+| KXCOPPERW all | 14 | 14 | 273 / 287 | 54.9% | 37.7% [19.9, 54.2] | 9.5% | 28.2% | 4.69 | 6.74 | 2.58 [0.93, 4.57] | 1.29 |  |
+| COPPER (D+W) near | 14 | 27 | 109 / 109 | 66.1% | 53.2% [28.3, 76.5] | 13.8% | 39.4% | 9.86 | 12.20 | 6.51 [2.05, 11.12] | 3.26 |  |
+| COPPER (D+W) shoulder | 14 | 26 | 169 / 169 | 69.8% | 55.6% [34.2, 75.8] | 17.2% | 38.5% | 5.67 | 7.06 | 3.96 [1.58, 6.55] | 1.98 |  |
+| COPPER (D+W) wing | 14 | 27 | 237 / 255 | 39.2% | 25.7% [18.7, 31.4] | 9.3% | 16.5% | 2.16 | 3.20 | 0.85 [0.45, 1.29] | 0.42 |  |
+| COPPER (D+W) all | 14 | 27 | 515 / 533 | 55.0% | 41.4% [27.4, 54.2] | 12.8% | 28.5% | 5.58 | 7.35 | 3.07 [1.23, 5.02] | 1.53 |  |
+
+### COPPER ORDINARY weekends only, SUN22 -> P2330 STRICT: symmetric YES/NO quotes at PRE mid -/+ 2c held to the first post-reopen mid (unit = one rung = one YES bid + one NO bid)
+| cell | weekends | events | rungs (both quotes placeable / all) | P(quote reached: abs d >= 2c) | P(beyond by >= 1 tick: abs d >= 3c) [weekend-cluster 95% CI] | of which YES bid beaten (d <= -3c) | of which NO bid beaten (d >= +3c) | mean loss given reached, c/lot | mean loss given beyond, c/lot | E[pick-off loss] per rung = mean max(0, abs d - 2c), c [CI] | in half-spreads (2c) | flag |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXCOPPERD near | 12 | 12 | 39 / 39 | 82.1% | 76.9% [51.4, 95.1] | 23.1% | 53.8% | 12.47 | 13.27 | 10.23 [4.74, 15.53] | 5.12 |  |
+| KXCOPPERD shoulder | 12 | 12 | 61 / 61 | 75.4% | 65.6% [43.1, 85.5] | 19.7% | 45.9% | 7.88 | 9.06 | 5.94 [2.77, 9.64] | 2.97 |  |
+| KXCOPPERD wing | 11 | 11 | 56 / 60 | 48.2% | 35.7% [16.3, 54.2] | 10.7% | 25.0% | 2.33 | 3.05 | 1.12 [0.52, 1.95] | 0.56 |  |
+| KXCOPPERD all | 12 | 12 | 156 / 160 | 67.3% | 57.7% [38.9, 75.8] | 17.3% | 40.4% | 7.85 | 9.13 | 5.29 [2.46, 8.86] | 2.64 |  |
+| KXCOPPERW near | 13 | 13 | 49 / 49 | 69.4% | 53.1% [27.3, 80.5] | 10.2% | 42.9% | 6.37 | 8.29 | 4.42 [1.61, 8.25] | 2.21 |  |
+| KXCOPPERW shoulder | 12 | 12 | 57 / 57 | 77.2% | 61.4% [33.3, 83.3] | 26.3% | 35.1% | 3.90 | 4.83 | 3.01 [1.52, 4.56] | 1.50 |  |
+| KXCOPPERW wing | 11 | 11 | 45 / 55 | 46.7% | 22.2% [12.0, 36.0] | 6.7% | 15.6% | 1.19 | 2.35 | 0.56 [0.24, 1.05] | 0.28 |  |
+| KXCOPPERW all | 13 | 13 | 151 / 161 | 65.6% | 47.0% [28.2, 63.9] | 15.2% | 31.8% | 4.17 | 5.75 | 2.74 [1.27, 4.65] | 1.37 |  |
+| COPPER (D+W) near | 13 | 25 | 88 / 88 | 75.0% | 63.6% [41.0, 85.4] | 15.9% | 47.7% | 9.33 | 10.96 | 6.99 [3.01, 11.64] | 3.50 |  |
+| COPPER (D+W) shoulder | 13 | 24 | 118 / 118 | 76.3% | 63.6% [41.2, 83.5] | 22.9% | 40.7% | 5.93 | 7.09 | 4.53 [2.26, 7.09] | 2.26 |  |
+| COPPER (D+W) wing | 13 | 22 | 101 / 115 | 47.5% | 29.7% [17.6, 43.3] | 8.9% | 20.8% | 1.83 | 2.82 | 0.87 [0.45, 1.39] | 0.44 |  |
+| COPPER (D+W) all | 13 | 25 | 307 / 321 | 66.4% | 52.4% [36.1, 68.5] | 16.3% | 36.2% | 6.07 | 7.64 | 4.03 [1.90, 6.70] | 2.02 |  |
+
+### COPPER HOLIDAY weekend 2026-11-27 alone, SUN22 -> P2330 STRICT: symmetric YES/NO quotes at PRE mid -/+ 2c held to the first post-reopen mid (unit = one rung = one YES bid + one NO bid)
+| cell | weekends | events | rungs (both quotes placeable / all) | P(quote reached: abs d >= 2c) | P(beyond by >= 1 tick: abs d >= 3c) [weekend-cluster 95% CI] | of which YES bid beaten (d <= -3c) | of which NO bid beaten (d >= +3c) | mean loss given reached, c/lot | mean loss given beyond, c/lot | E[pick-off loss] per rung = mean max(0, abs d - 2c), c [CI] | in half-spreads (2c) | flag |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXCOPPERD near | 1 | 1 | 5 / 5 | 100.0% | 100.0% [100.0, 100.0] | 0.0% | 100.0% | 3.20 | 3.20 | 3.20 [3.20, 3.20] | 1.60 | **uninformative** (<10 weekends) |
+| KXCOPPERD shoulder | 1 | 1 | 8 / 8 | 75.0% | 62.5% [62.5, 62.5] | 0.0% | 62.5% | 2.33 | 2.80 | 1.75 [1.75, 1.75] | 0.87 | **uninformative** (<10 weekends) |
+| KXCOPPERD wing | 1 | 1 | 14 / 14 | 28.6% | 21.4% [21.4, 21.4] | 0.0% | 21.4% | 1.75 | 2.33 | 0.50 [0.50, 0.50] | 0.25 | **uninformative** (<10 weekends) |
+| KXCOPPERD all | 1 | 1 | 27 / 27 | 55.6% | 48.1% [48.1, 48.1] | 0.0% | 48.1% | 2.47 | 2.85 | 1.37 [1.37, 1.37] | 0.69 | **uninformative** (<10 weekends) |
+| KXCOPPERW near | 1 | 1 | 6 / 6 | 83.3% | 66.7% [66.7, 66.7] | 0.0% | 66.7% | 1.30 | 1.50 | 1.08 [1.08, 1.08] | 0.54 | **uninformative** (<10 weekends) |
+| KXCOPPERW shoulder | 1 | 1 | 10 / 10 | 60.0% | 60.0% [60.0, 60.0] | 0.0% | 60.0% | 1.67 | 1.67 | 1.00 [1.00, 1.00] | 0.50 | **uninformative** (<10 weekends) |
+| KXCOPPERW wing | 0 | 0 | 0 / 0 | - | - | - | - | - | - | - | - | no data |
+| KXCOPPERW all | 1 | 1 | 16 / 16 | 68.8% | 62.5% [62.5, 62.5] | 0.0% | 62.5% | 1.50 | 1.60 | 1.03 [1.03, 1.03] | 0.52 | **uninformative** (<10 weekends) |
+| COPPER (D+W) near | 1 | 2 | 11 / 11 | 90.9% | 81.8% [81.8, 81.8] | 0.0% | 81.8% | 2.25 | 2.44 | 2.05 [2.05, 2.05] | 1.02 | **uninformative** (<10 weekends) |
+| COPPER (D+W) shoulder | 1 | 2 | 18 / 18 | 66.7% | 61.1% [61.1, 61.1] | 0.0% | 61.1% | 2.00 | 2.18 | 1.33 [1.33, 1.33] | 0.67 | **uninformative** (<10 weekends) |
+| COPPER (D+W) wing | 1 | 1 | 14 / 14 | 28.6% | 21.4% [21.4, 21.4] | 0.0% | 21.4% | 1.75 | 2.33 | 0.50 [0.50, 0.50] | 0.25 | **uninformative** (<10 weekends) |
+| COPPER (D+W) all | 1 | 2 | 43 / 43 | 60.5% | 53.5% [53.5, 53.5] | 0.0% | 53.5% | 2.06 | 2.30 | 1.24 [1.24, 1.24] | 0.62 | **uninformative** (<10 weekends) |
+
+### COPPER ORDINARY weekends only, SUN20 -> P2330 STRICT: symmetric YES/NO quotes at PRE mid -/+ 2c held to the first post-reopen mid (unit = one rung = one YES bid + one NO bid)
+| cell | weekends | events | rungs (both quotes placeable / all) | P(quote reached: abs d >= 2c) | P(beyond by >= 1 tick: abs d >= 3c) [weekend-cluster 95% CI] | of which YES bid beaten (d <= -3c) | of which NO bid beaten (d >= +3c) | mean loss given reached, c/lot | mean loss given beyond, c/lot | E[pick-off loss] per rung = mean max(0, abs d - 2c), c [CI] | in half-spreads (2c) | flag |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXCOPPERD near | 12 | 12 | 39 / 39 | 74.4% | 66.7% [40.0, 88.6] | 15.4% | 51.3% | 13.53 | 15.08 | 10.06 [3.50, 16.04] | 5.03 |  |
+| KXCOPPERD shoulder | 12 | 12 | 50 / 50 | 66.0% | 58.0% [31.1, 81.7] | 18.0% | 40.0% | 7.47 | 8.48 | 4.93 [1.63, 8.95] | 2.46 |  |
+| KXCOPPERD wing | 12 | 12 | 62 / 65 | 54.8% | 40.3% [17.9, 60.6] | 16.1% | 24.2% | 2.78 | 3.72 | 1.52 [0.60, 3.05] | 0.76 |  |
+| KXCOPPERD all | 12 | 12 | 151 / 154 | 63.6% | 53.0% [33.8, 72.6] | 16.6% | 36.4% | 7.64 | 9.14 | 4.86 [1.94, 8.44] | 2.43 |  |
+| KXCOPPERW near | 13 | 13 | 39 / 39 | 69.2% | 53.8% [24.2, 81.8] | 7.7% | 46.2% | 6.19 | 7.88 | 4.28 [1.59, 7.24] | 2.14 |  |
+| KXCOPPERW shoulder | 11 | 11 | 53 / 53 | 69.8% | 50.9% [21.1, 76.8] | 7.5% | 43.4% | 3.62 | 4.89 | 2.53 [0.69, 4.38] | 1.26 |  |
+| KXCOPPERW wing | 10 | 10 | 37 / 48 | 35.1% | 21.6% [0.0, 33.3] | 2.7% | 18.9% | 1.46 | 2.31 | 0.51 [0.00, 1.18] | 0.26 |  |
+| KXCOPPERW all | 13 | 13 | 129 / 140 | 59.7% | 43.4% [20.5, 63.2] | 6.2% | 37.2% | 4.16 | 5.64 | 2.48 [0.94, 4.37] | 1.24 |  |
+| COPPER (D+W) near | 13 | 25 | 78 / 78 | 71.8% | 60.3% [34.2, 83.5] | 11.5% | 48.7% | 9.99 | 11.86 | 7.17 [2.54, 11.76] | 3.59 |  |
+| COPPER (D+W) shoulder | 13 | 23 | 103 / 103 | 68.0% | 54.4% [30.4, 76.6] | 12.6% | 41.7% | 5.44 | 6.75 | 3.69 [1.31, 6.63] | 1.85 |  |
+| COPPER (D+W) wing | 13 | 22 | 99 / 113 | 47.5% | 33.3% [18.6, 48.1] | 11.1% | 22.2% | 2.41 | 3.38 | 1.15 [0.47, 2.22] | 0.57 |  |
+| COPPER (D+W) all | 13 | 25 | 280 / 294 | 61.8% | 48.6% [30.6, 66.5] | 11.8% | 36.8% | 6.09 | 7.70 | 3.76 [1.44, 6.53] | 1.88 |  |
+
+### COPPER HOLIDAY weekend 2026-11-27 alone, SUN20 -> P2330 STRICT: symmetric YES/NO quotes at PRE mid -/+ 2c held to the first post-reopen mid (unit = one rung = one YES bid + one NO bid)
+| cell | weekends | events | rungs (both quotes placeable / all) | P(quote reached: abs d >= 2c) | P(beyond by >= 1 tick: abs d >= 3c) [weekend-cluster 95% CI] | of which YES bid beaten (d <= -3c) | of which NO bid beaten (d >= +3c) | mean loss given reached, c/lot | mean loss given beyond, c/lot | E[pick-off loss] per rung = mean max(0, abs d - 2c), c [CI] | in half-spreads (2c) | flag |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXCOPPERD near | 1 | 1 | 3 / 3 | 33.3% | 0.0% [0.0, 0.0] | 0.0% | 0.0% | 0.00 | - | 0.00 [0.00, 0.00] | 0.00 | **uninformative** (<10 weekends) |
+| KXCOPPERD shoulder | 1 | 1 | 2 / 2 | 100.0% | 100.0% [100.0, 100.0] | 0.0% | 100.0% | 2.00 | 2.00 | 2.00 [2.00, 2.00] | 1.00 | **uninformative** (<10 weekends) |
+| KXCOPPERD wing | 1 | 1 | 6 / 6 | 0.0% | 0.0% [0.0, 0.0] | 0.0% | 0.0% | - | - | 0.00 [0.00, 0.00] | 0.00 | **uninformative** (<10 weekends) |
+| KXCOPPERD all | 1 | 1 | 11 / 11 | 27.3% | 18.2% [18.2, 18.2] | 0.0% | 18.2% | 1.33 | 2.00 | 0.36 [0.36, 0.36] | 0.18 | **uninformative** (<10 weekends) |
+| KXCOPPERW near | 0 | 0 | 0 / 0 | - | - | - | - | - | - | - | - | no data |
+| KXCOPPERW shoulder | 0 | 0 | 0 / 0 | - | - | - | - | - | - | - | - | no data |
+| KXCOPPERW wing | 0 | 0 | 0 / 0 | - | - | - | - | - | - | - | - | no data |
+| KXCOPPERW all | 0 | 0 | 0 / 0 | - | - | - | - | - | - | - | - | no data |
+| COPPER (D+W) near | 1 | 1 | 3 / 3 | 33.3% | 0.0% [0.0, 0.0] | 0.0% | 0.0% | 0.00 | - | 0.00 [0.00, 0.00] | 0.00 | **uninformative** (<10 weekends) |
+| COPPER (D+W) shoulder | 1 | 1 | 2 / 2 | 100.0% | 100.0% [100.0, 100.0] | 0.0% | 100.0% | 2.00 | 2.00 | 2.00 [2.00, 2.00] | 1.00 | **uninformative** (<10 weekends) |
+| COPPER (D+W) wing | 1 | 1 | 6 / 6 | 0.0% | 0.0% [0.0, 0.0] | 0.0% | 0.0% | - | - | 0.00 [0.00, 0.00] | 0.00 | **uninformative** (<10 weekends) |
+| COPPER (D+W) all | 1 | 1 | 11 / 11 | 27.3% | 18.2% [18.2, 18.2] | 0.0% | 18.2% | 1.33 | 2.00 | 0.36 [0.36, 0.36] | 0.18 | **uninformative** (<10 weekends) |
+
+### GOLD / SILVER / NATGAS, SUN22 -> P2330 STRICT: symmetric YES/NO quotes at PRE mid -/+ 2c held to the first post-reopen mid (unit = one rung = one YES bid + one NO bid)
+| cell | weekends | events | rungs (both quotes placeable / all) | P(quote reached: abs d >= 2c) | P(beyond by >= 1 tick: abs d >= 3c) [weekend-cluster 95% CI] | of which YES bid beaten (d <= -3c) | of which NO bid beaten (d >= +3c) | mean loss given reached, c/lot | mean loss given beyond, c/lot | E[pick-off loss] per rung = mean max(0, abs d - 2c), c [CI] | in half-spreads (2c) | flag |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXGOLDD near | 12 | 12 | 47 / 47 | 93.6% | 87.2% [66.7, 100.0] | 12.8% | 74.5% | 9.92 | 10.65 | 9.29 [4.95, 14.60] | 4.64 |  |
+| KXGOLDD shoulder | 12 | 12 | 83 / 83 | 90.4% | 80.7% [67.5, 92.9] | 12.0% | 68.7% | 8.03 | 8.98 | 7.26 [4.09, 11.03] | 3.63 |  |
+| KXGOLDD wing | 12 | 12 | 127 / 134 | 53.5% | 44.1% [28.0, 60.3] | 9.4% | 34.6% | 4.21 | 5.07 | 2.26 [1.00, 3.80] | 1.13 |  |
+| KXGOLDD all | 12 | 12 | 257 / 264 | 72.8% | 63.8% [49.1, 77.3] | 10.9% | 52.9% | 7.09 | 8.06 | 5.16 [2.84, 8.06] | 2.58 |  |
+| KXGOLDW near | 14 | 14 | 55 / 55 | 80.0% | 70.9% [46.0, 91.5] | 10.9% | 60.0% | 5.52 | 6.19 | 4.42 [2.23, 7.02] | 2.21 |  |
+| KXGOLDW shoulder | 14 | 14 | 75 / 75 | 68.0% | 62.7% [34.9, 86.4] | 4.0% | 58.7% | 4.85 | 5.24 | 3.30 [1.30, 5.61] | 1.65 |  |
+| KXGOLDW wing | 14 | 14 | 117 / 124 | 29.9% | 18.8% [6.2, 34.1] | 1.7% | 17.1% | 2.06 | 3.16 | 0.62 [0.14, 1.29] | 0.31 |  |
+| KXGOLDW all | 14 | 14 | 247 / 254 | 52.6% | 43.7% [25.0, 61.4] | 4.5% | 39.3% | 4.33 | 5.16 | 2.28 [0.95, 3.88] | 1.14 |  |
+| GOLD (D+W) near | 14 | 26 | 102 / 102 | 86.3% | 78.4% [58.0, 94.0] | 11.8% | 66.7% | 7.72 | 8.47 | 6.66 [3.44, 10.54] | 3.33 |  |
+| GOLD (D+W) shoulder | 14 | 26 | 158 / 158 | 79.7% | 72.2% [51.9, 89.4] | 8.2% | 63.9% | 6.75 | 7.44 | 5.38 [2.81, 8.35] | 2.69 |  |
+| GOLD (D+W) wing | 14 | 26 | 244 / 258 | 42.2% | 32.0% [18.4, 45.9] | 5.7% | 26.2% | 3.48 | 4.53 | 1.47 [0.61, 2.56] | 0.73 |  |
+| GOLD (D+W) all | 14 | 26 | 504 / 518 | 62.9% | 54.0% [37.1, 68.8] | 7.7% | 46.2% | 5.96 | 6.91 | 3.75 [1.88, 5.97] | 1.87 |  |
+| KXSILVERD near | 13 | 13 | 48 / 48 | 95.8% | 93.8% [80.4, 100.0] | 12.5% | 81.2% | 12.08 | 12.33 | 11.57 [7.50, 15.79] | 5.79 |  |
+| KXSILVERD shoulder | 13 | 13 | 82 / 82 | 95.1% | 87.8% [78.9, 95.7] | 12.2% | 75.6% | 8.81 | 9.51 | 8.38 [5.65, 11.46] | 4.19 |  |
+| KXSILVERD wing | 13 | 13 | 99 / 106 | 60.6% | 47.5% [31.2, 63.7] | 11.1% | 36.4% | 3.17 | 3.98 | 1.92 [1.13, 3.05] | 0.96 |  |
+| KXSILVERD all | 13 | 13 | 229 / 236 | 80.3% | 71.6% [61.4, 81.4] | 11.8% | 59.8% | 7.79 | 8.70 | 6.26 [4.11, 8.71] | 3.13 |  |
+| KXSILVERW near | 11 | 11 | 21 / 21 | 76.2% | 61.9% [30.0, 90.5] | 4.8% | 57.1% | 5.19 | 6.38 | 3.95 [1.75, 6.41] | 1.98 |  |
+| KXSILVERW shoulder | 13 | 13 | 35 / 35 | 71.4% | 57.1% [29.4, 84.8] | 2.9% | 54.3% | 4.00 | 4.93 | 2.86 [1.31, 4.61] | 1.43 |  |
+| KXSILVERW wing | 13 | 13 | 55 / 62 | 32.7% | 27.3% [12.5, 43.8] | 3.6% | 23.6% | 2.33 | 2.77 | 0.76 [0.25, 1.44] | 0.38 |  |
+| KXSILVERW all | 14 | 14 | 111 / 118 | 53.2% | 43.2% [23.4, 62.9] | 3.6% | 39.6% | 3.81 | 4.65 | 2.03 [0.90, 3.26] | 1.01 |  |
+| SILVER (D+W) near | 14 | 24 | 69 / 69 | 89.9% | 84.1% [68.2, 96.9] | 10.1% | 73.9% | 10.30 | 11.00 | 9.25 [5.66, 12.83] | 4.63 |  |
+| SILVER (D+W) shoulder | 14 | 26 | 117 / 117 | 88.0% | 78.6% [63.2, 91.9] | 9.4% | 69.2% | 7.64 | 8.52 | 6.73 [4.26, 9.19] | 3.36 |  |
+| SILVER (D+W) wing | 14 | 26 | 154 / 168 | 50.6% | 40.3% [27.9, 53.3] | 8.4% | 31.8% | 2.97 | 3.69 | 1.51 [0.89, 2.43] | 0.75 |  |
+| SILVER (D+W) all | 14 | 27 | 340 / 354 | 71.5% | 62.4% [49.9, 74.1] | 9.1% | 53.2% | 6.82 | 7.78 | 4.88 [3.05, 6.86] | 2.44 |  |
+| KXNATGASD near | 11 | 11 | 143 / 143 | 95.8% | 93.0% [76.7, 100.0] | 83.9% | 9.1% | 17.76 | 18.29 | 17.01 [10.66, 24.11] | 8.51 |  |
+| KXNATGASD shoulder | 10 | 10 | 166 / 166 | 92.8% | 88.0% [71.7, 98.3] | 76.5% | 11.4% | 14.37 | 15.15 | 13.33 [5.25, 23.14] | 6.66 |  |
+| KXNATGASD wing | 10 | 10 | 81 / 83 | 70.4% | 53.1% [38.0, 78.6] | 35.8% | 17.3% | 4.69 | 6.19 | 3.30 [1.17, 7.27] | 1.65 |  |
+| KXNATGASD all | 11 | 11 | 390 / 392 | 89.2% | 82.6% [69.2, 93.7] | 70.8% | 11.8% | 14.12 | 15.25 | 12.60 [6.57, 20.43] | 6.30 |  |
+| KXNATGASW near | 9 | 9 | 19 / 19 | 94.7% | 84.2% [66.7, 95.7] | 84.2% | 0.0% | 6.42 | 7.22 | 6.08 [2.97, 9.37] | 3.04 | **uninformative** (<10 weekends) |
+| KXNATGASW shoulder | 12 | 12 | 27 / 27 | 85.2% | 77.8% [60.7, 95.2] | 74.1% | 3.7% | 4.50 | 4.90 | 3.83 [1.75, 6.45] | 1.92 |  |
+| KXNATGASW wing | 12 | 12 | 36 / 43 | 38.9% | 30.6% [15.6, 48.4] | 30.6% | 0.0% | 3.18 | 4.05 | 1.24 [0.38, 2.50] | 0.62 |  |
+| KXNATGASW all | 13 | 13 | 82 / 89 | 67.1% | 58.5% [44.2, 74.2] | 57.3% | 1.2% | 4.79 | 5.48 | 3.21 [1.44, 5.55] | 1.61 |  |
+| NATGAS (D+W) near | 13 | 20 | 162 / 162 | 95.7% | 92.0% [75.5, 100.0] | 84.0% | 8.0% | 16.44 | 17.10 | 15.73 [9.57, 22.79] | 7.86 |  |
+| NATGAS (D+W) shoulder | 14 | 22 | 193 / 193 | 91.7% | 86.5% [70.7, 96.4] | 76.2% | 10.4% | 13.08 | 13.86 | 12.00 [4.60, 20.32] | 6.00 |  |
+| NATGAS (D+W) wing | 14 | 22 | 117 / 126 | 60.7% | 46.2% [33.3, 66.7] | 34.2% | 12.0% | 4.39 | 5.75 | 2.67 [1.04, 5.46] | 1.33 |  |
+| NATGAS (D+W) all | 14 | 24 | 472 / 481 | 85.4% | 78.4% [66.3, 89.4] | 68.4% | 10.0% | 12.84 | 13.98 | 10.97 [5.56, 17.69] | 5.48 |  |
+
+## T4 copper per weekend: rungs, mean abs and signed change by class, SUN22 -> P2330 STRICT and FRI -> P2330 STRICT
+| weekend | kind | variant | near: n, signed, abs | shoulder: n, signed, abs | wing: n, signed, abs | events | PRE frame -> POST frame |
+|---|---|---|---|---|---|---|---|
+| 2026-09-18 | ordinary | SUN22 | 4, 9.38, 9.38 | 5, 7.20, 7.20 | 16, 1.31, 1.50 | 1 | Sun 09-20 21:00 -> Sun 09-20 23:00 |
+| 2026-09-18 | ordinary | FRI | 0, -, - | 0, -, - | 0, -, - | 0 | - -> Sun 09-20 23:00 |
+| 2026-09-25 | ordinary | SUN22 | 6, -15.75, 15.75 | 10, -12.30, 12.30 | 4, -4.25, 4.25 | 2 | Sun 09-27 21:00 -> Sun 09-27 23:00 |
+| 2026-09-25 | ordinary | FRI | 3, -18.83, 18.83 | 7, -11.93, 11.93 | 17, -2.56, 2.56 | 1 | Fri 09-25 21:00 -> Sun 09-27 23:00 |
+| 2026-10-02 | ordinary | SUN22 | 7, -4.64, 4.64 | 14, -5.57, 5.57 | 22, -0.27, 1.59 | 2 | Sun 10-04 21:00 -> Sun 10-04 23:00 |
+| 2026-10-02 | ordinary | FRI | 2, 9.75, 9.75 | 6, 7.00, 7.67 | 13, -0.00, 2.69 | 1 | Fri 10-02 21:00 -> Sun 10-04 23:00 |
+| 2026-10-09 | ordinary | SUN22 | 5, 1.20, 1.20 | 8, 2.44, 2.44 | 2, 1.00, 1.00 | 2 | Sun 10-11 21:00 -> Sun 10-11 23:00 |
+| 2026-10-09 | ordinary | FRI | 3, -1.33, 1.33 | 5, 1.40, 1.80 | 13, 0.50, 1.12 | 1 | Fri 10-09 21:00 -> Sun 10-11 23:00 |
+| 2026-10-16 | ordinary | SUN22 | 6, 31.00, 31.00 | 5, 22.90, 22.90 | 1, 6.00, 6.00 | 2 | Sun 10-18 21:00 -> Sun 10-18 23:00 |
+| 2026-10-16 | ordinary | FRI | 3, 1.17, 1.50 | 3, -5.50, 5.50 | 2, -8.25, 8.25 | 1 | Fri 10-16 21:00 -> Sun 10-18 23:00 |
+| 2026-10-23 | ordinary | SUN22 | 6, -0.25, 0.92 | 7, 0.07, 1.36 | 15, 0.47, 2.60 | 2 | Sun 10-25 21:00 -> Sun 10-25 23:00 |
+| 2026-10-23 | ordinary | FRI | 3, 1.67, 1.67 | 6, 1.17, 1.50 | 12, 0.42, 2.25 | 1 | Fri 10-23 21:00 -> Sun 10-25 23:00 |
+| 2026-10-30 | ordinary | SUN22 | 6, -0.25, 1.25 | 9, -0.06, 0.72 | 12, -0.29, 0.54 | 2 | Sun 11-01 22:00 -> Mon 11-02 00:00 |
+| 2026-10-30 | ordinary | FRI | 3, 8.33, 8.33 | 6, 5.08, 5.08 | 12, 0.88, 1.71 | 1 | Fri 10-30 21:00 -> Mon 11-02 00:00 |
+| 2026-11-06 | ordinary | SUN22 | 8, 6.44, 6.44 | 13, 4.96, 4.96 | 16, 0.75, 1.25 | 2 | Sun 11-08 22:00 -> Mon 11-09 00:00 |
+| 2026-11-06 | ordinary | FRI | 3, -1.67, 1.67 | 4, -1.38, 1.38 | 6, -1.42, 1.58 | 1 | Fri 11-06 22:00 -> Mon 11-09 00:00 |
+| 2026-11-13 | ordinary | SUN22 | 9, 14.11, 14.11 | 11, 10.68, 10.68 | 10, 3.40, 3.40 | 2 | Sun 11-15 22:00 -> Mon 11-16 00:00 |
+| 2026-11-13 | ordinary | FRI | 3, 10.83, 10.83 | 8, 5.94, 6.44 | 11, 1.50, 5.41 | 1 | Fri 11-13 22:00 -> Mon 11-16 00:00 |
+| 2026-11-20 | ordinary | SUN22 | 9, 16.67, 16.67 | 13, 8.77, 8.77 | 7, 2.00, 2.57 | 2 | Sun 11-22 22:00 -> Mon 11-23 00:00 |
+| 2026-11-20 | ordinary | FRI | 5, 30.90, 30.90 | 7, 28.57, 28.57 | 8, 6.50, 6.75 | 1 | Fri 11-20 22:00 -> Mon 11-23 00:00 |
+| 2026-11-27 | HOLIDAY (Thanksgiving Friday early close) | SUN22 | 11, 4.00, 4.00 | 18, 2.86, 2.92 | 14, 1.50, 1.50 | 2 | Sun 11-29 22:00 -> Mon 11-30 00:00 |
+| 2026-11-27 | HOLIDAY (Thanksgiving Friday early close) | FRI | 3, 6.00, 6.00 | 5, 5.60, 6.40 | 3, 1.50, 2.17 | 1 | Fri 11-27 22:00 -> Mon 11-30 00:00 |
+| 2026-12-04 | ordinary | SUN22 | 8, 2.12, 2.12 | 10, 1.35, 1.65 | 5, 0.20, 2.40 | 2 | Sun 12-06 22:00 -> Mon 12-07 00:00 |
+| 2026-12-04 | ordinary | FRI | 3, 8.83, 8.83 | 5, 5.80, 6.00 | 4, 1.75, 1.75 | 1 | Fri 12-04 22:00 -> Mon 12-07 00:00 |
+| 2026-12-11 | ordinary | SUN22 | 10, -2.35, 2.35 | 11, -2.18, 2.18 | 3, -0.50, 0.50 | 2 | Sun 12-13 22:00 -> Mon 12-14 00:00 |
+| 2026-12-11 | ordinary | FRI | 0, -, - | 1, -3.00, 3.00 | 2, -1.50, 1.50 | 1 | Fri 12-11 22:00 -> Mon 12-14 00:00 |
+| 2026-12-18 | ordinary | SUN22 | 4, 6.87, 6.87 | 2, 5.25, 5.25 | 2, 2.50, 2.50 | 2 | Sun 12-20 21:58 -> Sun 12-20 23:30 |
+| 2026-12-18 | ordinary | FRI | 0, -, - | 0, -, - | 0, -, - | 0 | Fri 12-18 22:00 -> Sun 12-20 23:30 |
+
+## T10 control: the same change and the same maker numbers over 2-hour windows with NO reopen (futures shut): Sat 12:00->14:00, Sat 16:00->18:00, Sun 10:00->12:00 UTC (STRICT, pooled; cluster = weekend)
+| cell | weekends | events | rungs | mean signed c [weekend-cluster 95% CI] | mean abs c [CI] | median abs | P(abs d >= 3c) % [CI] (rungs with both quotes placeable) | E[pick-off loss] per rung, c | reopen SUN22->P2330 for comparison: mean abs c / P(abs d >= 3c) % (E loss) |
+|---|---|---|---|---|---|---|---|---|---|
+| COPPER (D+W) near | 14 | 72 | 242 | 0.95 [0.21, 1.73] | 1.75 [1.16, 2.39] | 1.00 | 22.7 [11.0, 35.7] | 0.65 | 8.18 / 65.7 (E loss 6.44) |
+| COPPER (D+W) shoulder | 14 | 66 | 333 | 0.68 [0.15, 1.24] | 2.00 [1.04, 3.20] | 1.00 | 22.5 [8.0, 38.2] | 0.86 | 5.78 / 63.2 (E loss 4.10) |
+| COPPER (D+W) wing | 14 | 61 | 286 | 0.29 [0.10, 0.54] | 0.47 [0.27, 0.73] | 0.00 | 0.8 [0.0, 2.1] | 0.01 | 1.87 / 28.7 (E loss 0.83) |
+| COPPER (D+W) all | 14 | 75 | 861 | 0.62 [0.17, 1.13] | 1.42 [0.81, 2.23] | 1.00 | 16.2 [6.7, 27.5] | 0.55 | 5.05 / 52.6 (E loss 3.69) |
+
+## T11 repricing still to come after the 23:30Z repost: PRE = first frame at or after R+30min (history: R+1h frame), POST = first frame at or after R+90min (history: R+2h frame), STRICT, copper D+W; cluster = weekend
+| cell | weekends | events | rungs | mean signed c [weekend-cluster 95% CI] | mean abs c [CI] | median abs | P(abs d >= 3c) % (both quotes placeable) | E[pick-off loss] per rung c | compare: SUN22->P2330 mean abs / P(>=3c) |
+|---|---|---|---|---|---|---|---|---|---|
+| COPPER (D+W) near | 14 | 27 | 105 | -0.65 [-2.81, 1.33] | 3.23 [1.95, 4.57] | 2.00 | 38.1 | 1.77 | 8.18 / 65.7 |
+| COPPER (D+W) shoulder | 14 | 27 | 163 | -1.17 [-2.87, 0.44] | 2.72 [1.67, 3.85] | 1.50 | 35.6 | 1.37 | 5.78 / 63.2 |
+| COPPER (D+W) wing | 14 | 27 | 254 | -0.07 [-0.45, 0.35] | 0.91 [0.63, 1.31] | 0.50 | 9.6 | 0.24 | 1.87 / 28.7 |
+| COPPER (D+W) all | 14 | 27 | 522 | -0.53 [-1.70, 0.55] | 1.94 [1.24, 2.77] | 1.00 | 24.2 | 0.94 | 5.05 / 52.6 |
+
+# PART 2: the perp's own reopen gap and how much of the ladder's mid change it explains
+perp_candles.json written Sat 12-26 01:25; field: candle row [ts_end, open, high, low, close, volume] (a candle's ts is its period END), price in dollars per contract; $/unit = price / cs with cs { KXCOPPERPERP: [1.0], KXGOLDPERP: [0.001], KXSILVERPERP: [0.1], KXHHGASFUTURE: [0.1] } (copper cs 1.0: the price IS $/lb; gold $/oz; silver $/oz; HH $/MMBtu).  bp = 1e4 x (price_post / price_pre - 1) on the candle close (or open where stated).
+Perp candles exist from Thu 11-26 02:00 only, so the weekends of Sep 18 .. Nov 20 have no perp comparison: 4 weekends (Nov 27, Dec 4, Dec 11, Dec 18).
+
+## T5 perp gap per weekend: PRE = last candle ending at or before the Friday close C (the last print before the shut for copper and natgas), POST = the first candle ending after the Sunday reopen R (the Mon 00:00 candle = the first hour traded after 23:00Z); gold and silver trade through the weekend, so for them a 'weekend' gap includes the weekend's own moves and the reopen-hour return is shown separately
+| weekend | kind | perp | PRE candle end | PRE close ($/unit) | candles between PRE and POST | POST candle end | POST open ($/unit) | POST close ($/unit) | gap to OPEN bp | gap to CLOSE (1 h) bp | to 2nd candle close bp | close of candle ending R vs POST close: reopen-hour bp | candle ending R exists |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2026-11-27 | HOLIDAY (Thanksgiving Friday early close) | KXCOPPERPERP | Fri 11-27 20:00 | 5.6108 | 0 | Mon 11-30 00:00 | 5.6094 | 5.6375 | -2.5 | 47.6 | 55.1 | n/a | no |
+| 2026-12-04 | ordinary | KXCOPPERPERP | Fri 12-04 22:00 | 5.6766 | 0 | Mon 12-07 00:00 | 5.6557 | 5.7003 | -36.8 | 41.8 | -6.2 | n/a | no |
+| 2026-12-11 | ordinary | KXCOPPERPERP | Fri 12-11 22:00 | 5.4886 | 0 | Mon 12-14 00:00 | 5.4886 | 5.4909 | 0.0 | 4.2 | 7.1 | n/a | no |
+| 2026-12-18 | ordinary | KXCOPPERPERP | Fri 12-18 22:00 | 5.4698 | 0 | Mon 12-21 00:00 | 5.4058 | 5.4894 | -117.0 | 35.8 | 40.2 | n/a | no |
+| 2026-11-27 | HOLIDAY (Thanksgiving Friday early close) | KXGOLDPERP | Fri 11-27 22:00 | 3657.0000 | 49 | Mon 11-30 00:00 | 3660.5000 | 3698.4000 | 9.6 | 113.2 | 106.9 | 101.9 | yes |
+| 2026-12-04 | ordinary | KXGOLDPERP | Fri 12-04 22:00 | 3796.8000 | 49 | Mon 12-07 00:00 | 3798.5000 | 3811.7000 | 4.5 | 39.2 | -4.2 | 35.8 | yes |
+| 2026-12-11 | ordinary | KXGOLDPERP | Fri 12-11 22:00 | 3730.3000 | 49 | Mon 12-14 00:00 | 3729.7000 | 3738.7000 | -1.6 | 22.5 | 9.9 | 22.0 | yes |
+| 2026-12-18 | ordinary | KXGOLDPERP | Fri 12-18 22:00 | 3660.2000 | 49 | Mon 12-21 00:00 | 3657.3000 | 3675.9000 | -7.9 | 42.9 | 73.5 | 52.0 | yes |
+| 2026-11-27 | HOLIDAY (Thanksgiving Friday early close) | KXSILVERPERP | Fri 11-27 22:00 | 43.7490 | 49 | Mon 11-30 00:00 | 43.8920 | 44.3890 | 32.7 | 146.3 | 190.9 | 119.0 | yes |
+| 2026-12-04 | ordinary | KXSILVERPERP | Fri 12-04 22:00 | 46.3740 | 49 | Mon 12-07 00:00 | 46.3900 | 46.9120 | 3.5 | 116.0 | 60.4 | 127.8 | yes |
+| 2026-12-11 | ordinary | KXSILVERPERP | Fri 12-11 22:00 | 43.8130 | 49 | Mon 12-14 00:00 | 43.8520 | 43.9390 | 8.9 | 28.8 | 40.4 | 20.5 | yes |
+| 2026-12-18 | ordinary | KXSILVERPERP | Fri 12-18 22:00 | 42.9150 | 49 | Mon 12-21 00:00 | 42.8820 | 43.3370 | -7.7 | 98.3 | 128.2 | 105.2 | yes |
+| 2026-11-27 | HOLIDAY (Thanksgiving Friday early close) | KXHHGASFUTURE | Fri 11-27 20:00 | 3.4970 | 0 | Mon 11-30 00:00 | 3.4700 | 3.4080 | -77.2 | -254.5 | -314.6 | n/a | no |
+| 2026-12-04 | ordinary | KXHHGASFUTURE | Fri 12-04 22:00 | 3.4590 | 0 | Mon 12-07 00:00 | 3.4330 | 3.3960 | -75.2 | -182.1 | -199.5 | n/a | no |
+| 2026-12-11 | ordinary | KXHHGASFUTURE | Fri 12-11 22:00 | 3.7250 | 0 | Mon 12-14 00:00 | 3.6600 | 3.6350 | -174.5 | -241.6 | -265.8 | n/a | no |
+| 2026-12-18 | ordinary | KXHHGASFUTURE | Fri 12-18 22:00 | 3.2470 | 0 | Mon 12-21 00:00 | 3.2470 | 3.1790 | 0.0 | -209.4 | -197.1 | n/a | no |
+
+### T5s perp gap summary over the weekends with candles (cluster = weekend): signed and absolute, bp of the candle close (first traded hour after R) and of the first print (candle open)
+| perp | weekends | gap to CLOSE bp: values | mean signed | mean abs | SD | gap to OPEN bp: values | mean signed | mean abs | $/unit of the close gap: values |
+|---|---|---|---|---|---|---|---|---|---|
+| KXCOPPERPERP | 4 | 47.6, 41.8, 4.2, 35.8 | 32.3 | 32.3 | 19.4 | -2.5, -36.8, 0.0, -117.0 | -39.1 | 39.1 | 0.0267, 0.0237, 0.0023, 0.0196 |
+| KXGOLDPERP | 4 | 113.2, 39.2, 22.5, 42.9 | 54.5 | 54.5 | 40.2 | 9.6, 4.5, -1.6, -7.9 | 1.1 | 5.9 | 41.4000, 14.9000, 8.4000, 15.7000 |
+| KXSILVERPERP | 4 | 146.3, 116.0, 28.8, 98.3 | 97.3 | 97.3 | 49.8 | 32.7, 3.5, 8.9, -7.7 | 9.3 | 13.2 | 0.6400, 0.5380, 0.1260, 0.4220 |
+| KXHHGASFUTURE | 4 | -254.5, -182.1, -241.6, -209.4 | -221.9 | 221.9 | 32.6 | -77.2, -75.2, -174.5, 0.0 | -81.7 | 81.7 | -0.0890, -0.0630, -0.0900, -0.0680 |
+
+Copper perp: last candle end before each weekend shut (holiday evidence): 2026-11-27: Fri 11-27 20:00; 2026-12-04: Fri 12-04 22:00; 2026-12-11: Fri 12-11 22:00; 2026-12-18: Fri 12-18 22:00
+Holiday weekend 12-24/25: last copper perp candle ends Thu 12-24 19:00, close 5.5137 $/lb; the candle file ends there, so the 12-27 gap is not in the data.
+
+## T6 copper perp 30-min bars (data/meta/perp_bars.json rows [ts, mid, ref, spread, open]; mid, ref and spread in $/lb since cs = 1) around the 12-20 reopen, and the frozen state now
+| bar ts | mid $/lb | ref $/lb | spread $/lb | open |
+|---|---|---|---|---|
+| Sun 12-20 21:00 | 5.5196 | 5.4665 | 0.2276 | 0 |
+| Sun 12-20 21:30 | 5.5196 | 5.4665 | 0.2276 | 0 |
+| Sun 12-20 22:00 | 5.5196 | 5.4665 | 0.2276 | 0 |
+| Sun 12-20 22:30 | 5.4802 | 5.4761 | 0.0033 | 1 |
+| Sun 12-20 23:00 | 5.4876 | 5.4890 | 0.0008 | 1 |
+| Sun 12-20 23:30 | 5.4893 | 5.4915 | 0.0002 | 1 |
+| Mon 12-21 00:00 | 5.4928 | 5.4950 | 0.0007 | 1 |
+| Mon 12-21 00:30 | 5.4916 | 5.4950 | 0.0022 | 1 |
+| Mon 12-21 01:00 | 5.5045 | 5.5060 | 0.0011 | 1 |
+| Mon 12-21 01:30 | 5.5240 | 5.5252 | 0.0014 | 1 |
+| Mon 12-21 02:00 | 5.5228 | 5.5222 | 0.0017 | 1 |
+bars: last shut bar Sun 12-20 22:00 mid 5.5196 ref 5.4665; first open bar at or after 23:30Z Sun 12-20 23:30 mid 5.4893 ref 5.4915: mid change -54.9 bp, ref change 45.7 bp; the Mon 12-21 00:00 candle close vs the Fri 12-18 22:00 candle close: 35.8 bp, its open -117.0 bp.
+frozen state now: last bar Sat 12-26 06:00 mid 5.4972 ref 5.5125 spread 0.2725 open 0 ($/lb); last candle close 5.5137 $/lb at Thu 12-24 19:00.
+
+## T7 how much of the ladder's mid change the perp gap explains
+Pair = (weekend, event): actual = mean change of the event's rungs of the class (c); implied = mean over the same rungs of  ladder slope(-d mid/d strike, per $) x perp gap ($/unit) x 100 (c).  Perp gap = POST candle close - PRE candle close (candle ending at or before the PRE frame ts and not before that Friday; candle ending at or after the POST frame ts), $/unit = price/cs.  b = least-squares slope of actual on implied through the origin (1 = the ladder moved exactly as the perp gap implies); unit-slope R2 = 1 - sum(actual-implied)^2 / sum(actual^2) (negative = worse than predicting 0); corr = Pearson.  'by weekend' rows first average the pairs of one weekend (cluster = weekend).  Weekends with perp candles: Nov 27, Dec 4, Dec 11, Dec 18 (4 clusters at most): every row is uninformative under the 10-cluster rule.
+| group | variant | class | level | weekends | pairs | rungs | mean abs actual c | mean abs implied c | mean signed actual c | mean signed implied c | corr | b through origin | unit-slope R2 | same sign | flag |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| COPPER | SUN22->P2330 STRICT | near | event | 4 | 7 | 32 | 3.66 | 6.13 | 2.16 | 6.13 | 0.81 | 0.45 | -0.30 | 5/7 | uninformative (<10 clusters) |
+| COPPER | SUN22->P2330 STRICT | near | weekend | 4 | 4 | 32 | 4.14 | 6.69 | 2.83 | 6.69 | 0.90 | 0.53 | 0.18 | 3/4 | uninformative (<10 clusters) |
+| COPPER | SUN22->P2330 STRICT | shoulder | event | 4 | 7 | 41 | 2.52 | 4.53 | 1.43 | 4.53 | 0.84 | 0.44 | -0.46 | 5/7 | uninformative (<10 clusters) |
+| COPPER | SUN22->P2330 STRICT | shoulder | weekend | 4 | 4 | 41 | 2.86 | 5.01 | 1.91 | 5.01 | 0.90 | 0.49 | -0.08 | 3/4 | uninformative (<10 clusters) |
+| COPPER | SUN23->P2330 STRICT | near | event | 4 | 8 | 39 | 5.74 | 4.76 | 5.02 | 4.76 | 0.35 | 0.82 | 0.50 | 7/8 | uninformative (<10 clusters) |
+| COPPER | SUN23->P2330 STRICT | near | weekend | 4 | 4 | 39 | 5.58 | 4.76 | 5.02 | 4.76 | 0.38 | 0.92 | 0.58 | 3/4 | uninformative (<10 clusters) |
+| COPPER | SUN23->P2330 STRICT | shoulder | event | 4 | 7 | 37 | 4.55 | 5.29 | 3.13 | 1.65 | -0.59 | -0.30 | -2.20 | 4/7 | uninformative (<10 clusters) |
+| COPPER | SUN23->P2330 STRICT | shoulder | weekend | 4 | 4 | 37 | 4.22 | 4.82 | 2.98 | 2.54 | -0.39 | -0.01 | -1.33 | 2/4 | uninformative (<10 clusters) |
+| COPPER | FRI->P2330 STRICT | near | event | 2 | 2 | 6 | 7.42 | 9.58 | 7.42 | 9.58 | - | 0.77 | 0.91 | 2/2 | uninformative (<10 clusters) |
+| COPPER | FRI->P2330 STRICT | near | weekend | 2 | 2 | 6 | 7.42 | 9.58 | 7.42 | 9.58 | - | 0.77 | 0.91 | 2/2 | uninformative (<10 clusters) |
+| COPPER | FRI->P2330 STRICT | shoulder | event | 3 | 3 | 11 | 4.80 | 5.19 | 2.80 | 5.19 | 0.91 | 0.70 | 0.66 | 2/3 | uninformative (<10 clusters) |
+| COPPER | FRI->P2330 STRICT | shoulder | weekend | 3 | 3 | 11 | 4.80 | 5.19 | 2.80 | 5.19 | 0.91 | 0.70 | 0.66 | 2/3 | uninformative (<10 clusters) |
+| COPPER | SUN20->P2330 STRICT | near | event | 4 | 5 | 13 | 2.73 | 6.44 | -0.60 | 6.44 | 0.89 | 0.15 | -4.65 | 3/5 | uninformative (<10 clusters) |
+| COPPER | SUN20->P2330 STRICT | near | weekend | 4 | 4 | 13 | 2.38 | 7.87 | 0.29 | 7.87 | 0.88 | 0.16 | -7.54 | 3/4 | uninformative (<10 clusters) |
+| COPPER | SUN20->P2330 STRICT | shoulder | event | 4 | 5 | 16 | 2.39 | 5.41 | 0.16 | 5.41 | 0.74 | 0.21 | -3.31 | 3/5 | uninformative (<10 clusters) |
+| COPPER | SUN20->P2330 STRICT | shoulder | weekend | 4 | 4 | 16 | 2.29 | 6.63 | 0.90 | 6.63 | 0.73 | 0.22 | -4.90 | 3/4 | uninformative (<10 clusters) |
+| GOLD | SUN22->P2330 STRICT | near | event | 4 | 7 | 30 | 6.30 | 8.06 | 6.30 | 8.06 | 0.82 | 0.74 | 0.81 | 7/7 | uninformative (<10 clusters) |
+| GOLD | SUN22->P2330 STRICT | near | weekend | 4 | 4 | 30 | 6.80 | 8.58 | 6.80 | 8.58 | 0.82 | 0.77 | 0.87 | 4/4 | uninformative (<10 clusters) |
+| GOLD | SUN22->P2330 STRICT | shoulder | event | 4 | 7 | 43 | 4.52 | 5.76 | 4.52 | 5.76 | 0.70 | 0.75 | 0.79 | 7/7 | uninformative (<10 clusters) |
+| GOLD | SUN22->P2330 STRICT | shoulder | weekend | 4 | 4 | 43 | 4.89 | 6.09 | 4.89 | 6.09 | 0.63 | 0.77 | 0.83 | 4/4 | uninformative (<10 clusters) |
+| GOLD | SUN23->P2330 STRICT | near | event | 4 | 7 | 31 | 5.57 | 7.98 | 5.57 | 7.98 | 0.89 | 0.71 | 0.78 | 7/7 | uninformative (<10 clusters) |
+| GOLD | SUN23->P2330 STRICT | near | weekend | 4 | 4 | 31 | 6.36 | 8.48 | 6.36 | 8.48 | 0.91 | 0.78 | 0.87 | 4/4 | uninformative (<10 clusters) |
+| GOLD | SUN23->P2330 STRICT | shoulder | event | 4 | 7 | 52 | 3.98 | 5.40 | 3.98 | 5.40 | 0.75 | 0.71 | 0.74 | 7/7 | uninformative (<10 clusters) |
+| GOLD | SUN23->P2330 STRICT | shoulder | weekend | 4 | 4 | 52 | 4.51 | 5.57 | 4.51 | 5.57 | 0.73 | 0.82 | 0.85 | 4/4 | uninformative (<10 clusters) |
+| GOLD | FRI->P2330 STRICT | near | event | 2 | 2 | 11 | 8.17 | 6.26 | 8.17 | 6.26 | - | 1.32 | 0.93 | 2/2 | uninformative (<10 clusters) |
+| GOLD | FRI->P2330 STRICT | near | weekend | 2 | 2 | 11 | 8.17 | 6.26 | 8.17 | 6.26 | - | 1.32 | 0.93 | 2/2 | uninformative (<10 clusters) |
+| GOLD | FRI->P2330 STRICT | shoulder | event | 2 | 2 | 14 | 7.24 | 5.23 | 7.24 | 5.23 | - | 1.44 | 0.88 | 2/2 | uninformative (<10 clusters) |
+| GOLD | FRI->P2330 STRICT | shoulder | weekend | 2 | 2 | 14 | 7.24 | 5.23 | 7.24 | 5.23 | - | 1.44 | 0.88 | 2/2 | uninformative (<10 clusters) |
+| GOLD | SUN20->P2330 STRICT | near | event | 4 | 7 | 32 | 4.48 | 5.95 | 4.48 | 5.95 | 0.89 | 0.62 | 0.55 | 7/7 | uninformative (<10 clusters) |
+| GOLD | SUN20->P2330 STRICT | near | weekend | 4 | 4 | 32 | 4.68 | 6.11 | 4.68 | 6.11 | 0.88 | 0.65 | 0.65 | 4/4 | uninformative (<10 clusters) |
+| GOLD | SUN20->P2330 STRICT | shoulder | event | 4 | 7 | 40 | 3.23 | 4.19 | 3.23 | 4.19 | 0.73 | 0.61 | 0.48 | 7/7 | uninformative (<10 clusters) |
+| GOLD | SUN20->P2330 STRICT | shoulder | weekend | 4 | 4 | 40 | 3.43 | 4.32 | 3.43 | 4.32 | 0.70 | 0.63 | 0.55 | 4/4 | uninformative (<10 clusters) |
+| SILVER | SUN22->P2330 STRICT | near | event | 4 | 6 | 19 | 9.70 | 11.35 | 9.70 | 11.35 | 0.99 | 0.81 | 0.94 | 6/6 | uninformative (<10 clusters) |
+| SILVER | SUN22->P2330 STRICT | near | weekend | 4 | 4 | 19 | 11.29 | 13.50 | 11.29 | 13.50 | 0.99 | 0.80 | 0.93 | 4/4 | uninformative (<10 clusters) |
+| SILVER | SUN22->P2330 STRICT | shoulder | event | 4 | 7 | 32 | 6.91 | 7.12 | 6.91 | 7.12 | 0.97 | 0.94 | 0.98 | 7/7 | uninformative (<10 clusters) |
+| SILVER | SUN22->P2330 STRICT | shoulder | weekend | 4 | 4 | 32 | 7.64 | 8.04 | 7.64 | 8.04 | 0.98 | 0.92 | 0.98 | 4/4 | uninformative (<10 clusters) |
+| SILVER | SUN23->P2330 STRICT | near | event | 4 | 7 | 23 | 8.51 | 10.36 | 8.51 | 10.36 | 0.98 | 0.81 | 0.93 | 7/7 | uninformative (<10 clusters) |
+| SILVER | SUN23->P2330 STRICT | near | weekend | 4 | 4 | 23 | 9.73 | 11.61 | 9.73 | 11.61 | 0.98 | 0.84 | 0.96 | 4/4 | uninformative (<10 clusters) |
+| SILVER | SUN23->P2330 STRICT | shoulder | event | 4 | 7 | 40 | 7.30 | 7.64 | 7.30 | 7.64 | 0.95 | 0.93 | 0.96 | 7/7 | uninformative (<10 clusters) |
+| SILVER | SUN23->P2330 STRICT | shoulder | weekend | 4 | 4 | 40 | 8.43 | 8.65 | 8.43 | 8.65 | 0.97 | 0.97 | 0.98 | 4/4 | uninformative (<10 clusters) |
+| SILVER | FRI->P2330 STRICT | near | event | 3 | 3 | 13 | 12.88 | 10.57 | 12.88 | 10.57 | 0.94 | 1.15 | 0.96 | 3/3 | uninformative (<10 clusters) |
+| SILVER | FRI->P2330 STRICT | near | weekend | 3 | 3 | 13 | 12.88 | 10.57 | 12.88 | 10.57 | 0.94 | 1.15 | 0.96 | 3/3 | uninformative (<10 clusters) |
+| SILVER | FRI->P2330 STRICT | shoulder | event | 3 | 3 | 20 | 8.42 | 8.68 | 8.42 | 8.68 | 0.97 | 0.95 | 0.99 | 3/3 | uninformative (<10 clusters) |
+| SILVER | FRI->P2330 STRICT | shoulder | weekend | 3 | 3 | 20 | 8.42 | 8.68 | 8.42 | 8.68 | 0.97 | 0.95 | 0.99 | 3/3 | uninformative (<10 clusters) |
+| SILVER | SUN20->P2330 STRICT | near | event | 4 | 7 | 18 | 5.87 | 7.20 | 5.87 | 7.20 | 0.97 | 0.79 | 0.90 | 7/7 | uninformative (<10 clusters) |
+| SILVER | SUN20->P2330 STRICT | near | weekend | 4 | 4 | 18 | 7.09 | 8.89 | 7.09 | 8.89 | 0.98 | 0.77 | 0.90 | 4/4 | uninformative (<10 clusters) |
+| SILVER | SUN20->P2330 STRICT | shoulder | event | 4 | 7 | 36 | 3.97 | 4.51 | 3.97 | 4.51 | 0.95 | 0.91 | 0.94 | 7/7 | uninformative (<10 clusters) |
+| SILVER | SUN20->P2330 STRICT | shoulder | weekend | 4 | 4 | 36 | 4.88 | 5.53 | 4.88 | 5.53 | 0.97 | 0.91 | 0.97 | 4/4 | uninformative (<10 clusters) |
+| NATGAS | SUN22->P2330 STRICT | near | event | 4 | 6 | 48 | 8.12 | 17.44 | -8.12 | -17.44 | 0.82 | 0.49 | -0.10 | 6/6 | uninformative (<10 clusters) |
+| NATGAS | SUN22->P2330 STRICT | near | weekend | 4 | 4 | 48 | 9.01 | 17.54 | -9.01 | -17.54 | 0.87 | 0.54 | 0.25 | 4/4 | uninformative (<10 clusters) |
+| NATGAS | SUN22->P2330 STRICT | shoulder | event | 3 | 5 | 45 | 4.20 | 12.37 | -4.20 | -12.37 | 0.80 | 0.35 | -2.34 | 5/5 | uninformative (<10 clusters) |
+| NATGAS | SUN22->P2330 STRICT | shoulder | weekend | 3 | 3 | 45 | 4.16 | 12.38 | -4.16 | -12.38 | 0.99 | 0.34 | -2.69 | 3/3 | uninformative (<10 clusters) |
+| NATGAS | SUN23->P2330 STRICT | near | event | 4 | 7 | 57 | 5.91 | 13.77 | -5.25 | -13.77 | 0.29 | 0.38 | -0.93 | 6/7 | uninformative (<10 clusters) |
+| NATGAS | SUN23->P2330 STRICT | near | weekend | 4 | 4 | 57 | 5.78 | 13.71 | -5.78 | -13.71 | 0.21 | 0.42 | -0.56 | 4/4 | uninformative (<10 clusters) |
+| NATGAS | SUN23->P2330 STRICT | shoulder | event | 4 | 7 | 53 | 6.01 | 9.44 | -2.29 | -9.44 | 0.34 | 0.28 | -0.99 | 5/7 | uninformative (<10 clusters) |
+| NATGAS | SUN23->P2330 STRICT | shoulder | weekend | 4 | 4 | 53 | 2.76 | 9.44 | -2.76 | -9.44 | 0.19 | 0.29 | -3.10 | 4/4 | uninformative (<10 clusters) |
+| NATGAS | FRI->P2330 STRICT | near | - | 0 | 0 | 0 | - | - | - | - | - | - | - | - | no pairs |
+| NATGAS | FRI->P2330 STRICT | shoulder | - | 0 | 0 | 0 | - | - | - | - | - | - | - | - | no pairs |
+| NATGAS | SUN20->P2330 STRICT | near | event | 4 | 5 | 42 | 8.09 | 18.70 | -7.89 | -18.70 | 0.75 | 0.44 | -0.55 | 4/5 | uninformative (<10 clusters) |
+| NATGAS | SUN20->P2330 STRICT | near | weekend | 4 | 4 | 42 | 8.88 | 19.27 | -8.88 | -19.27 | 0.56 | 0.46 | -0.34 | 4/4 | uninformative (<10 clusters) |
+| NATGAS | SUN20->P2330 STRICT | shoulder | event | 3 | 5 | 35 | 4.53 | 10.26 | -4.53 | -10.26 | 0.87 | 0.46 | -0.40 | 5/5 | uninformative (<10 clusters) |
+| NATGAS | SUN20->P2330 STRICT | shoulder | weekend | 3 | 3 | 35 | 4.77 | 10.27 | -4.77 | -10.27 | 0.58 | 0.46 | -0.35 | 3/3 | uninformative (<10 clusters) |
+
+### T7b the pairs behind the copper rows (near money; perp gap in bp and $/lb; slope in probability per $; actual and implied in cents)
+| PRE variant | weekend | event | near rungs | actual c | implied c | perp gap bp | perp gap $/lb | mean slope per $ |
+|---|---|---|---|---|---|---|---|---|
+| SUN22 | 2026-11-27 | K:KXCOPPERD-26NOV3017 | 5 | 5.20 | 8.68 | 47.6 | 0.0267 | 3.250 |
+| SUN22 | 2026-11-27 | K:KXCOPPERW-26DEC0417 | 6 | 3.00 | 4.30 | 47.6 | 0.0267 | 1.611 |
+| SUN22 | 2026-12-04 | K:KXCOPPERD-26DEC0717 | 3 | 3.17 | 12.94 | 41.8 | 0.0237 | 5.458 |
+| SUN22 | 2026-12-04 | K:KXCOPPERW-26DEC1117 | 5 | 1.50 | 5.02 | 41.8 | 0.0237 | 2.117 |
+| SUN22 | 2026-12-11 | K:KXCOPPERD-26DEC1417 | 4 | -4.00 | 0.92 | 4.2 | 0.0023 | 4.000 |
+| SUN22 | 2026-12-11 | K:KXCOPPERW-26DEC1817 | 6 | -1.25 | 0.43 | 4.2 | 0.0023 | 1.861 |
+| SUN22 | 2026-12-18 | K:KXCOPPERD-26DEC2117 | 3 | 7.50 | 10.62 | 35.8 | 0.0196 | 5.417 |
+| FRI | 2026-11-27 | K:KXCOPPERD-26NOV3017 | 3 | 6.00 | 7.71 | 47.6 | 0.0267 | 2.889 |
+| FRI | 2026-12-04 | K:KXCOPPERD-26DEC0717 | 3 | 8.83 | 11.46 | 41.8 | 0.0237 | 4.833 |
+
+## T8 copper: per weekend, the perp gap next to the ladder's mean signed change by class (SUN22 -> P2330 STRICT; gap = Fri last candle close to the Mon 00:00 candle close)
+| weekend | kind | perp gap bp | perp gap $/lb | ladder near mean abs c | near mean signed c | shoulder mean signed c | wing mean signed c | rungs near/shoulder/wing |
+|---|---|---|---|---|---|---|---|---|
+| 2026-09-18 | ordinary | no candles | - | 9.38 | 9.38 | 7.20 | 1.31 | 4/5/16 |
+| 2026-09-25 | ordinary | no candles | - | 15.75 | -15.75 | -12.30 | -4.25 | 6/10/4 |
+| 2026-10-02 | ordinary | no candles | - | 4.64 | -4.64 | -5.57 | -0.27 | 7/14/22 |
+| 2026-10-09 | ordinary | no candles | - | 1.20 | 1.20 | 2.44 | 1.00 | 5/8/2 |
+| 2026-10-16 | ordinary | no candles | - | 31.00 | 31.00 | 22.90 | 6.00 | 6/5/1 |
+| 2026-10-23 | ordinary | no candles | - | 0.92 | -0.25 | 0.07 | 0.47 | 6/7/15 |
+| 2026-10-30 | ordinary | no candles | - | 1.25 | -0.25 | -0.06 | -0.29 | 6/9/12 |
+| 2026-11-06 | ordinary | no candles | - | 6.44 | 6.44 | 4.96 | 0.75 | 8/13/16 |
+| 2026-11-13 | ordinary | no candles | - | 14.11 | 14.11 | 10.68 | 3.40 | 9/11/10 |
+| 2026-11-20 | ordinary | no candles | - | 16.67 | 16.67 | 8.77 | 2.00 | 9/13/7 |
+| 2026-11-27 | HOLIDAY (Thanksgiving Friday early close) | 47.6 | 0.0267 | 4.00 | 4.00 | 2.86 | 1.50 | 11/18/14 |
+| 2026-12-04 | ordinary | 41.8 | 0.0237 | 2.12 | 2.12 | 1.35 | 0.20 | 8/10/5 |
+| 2026-12-11 | ordinary | 4.2 | 0.0023 | 2.35 | -2.35 | -2.18 | -0.50 | 10/11/3 |
+| 2026-12-18 | ordinary | 35.8 | 0.0196 | 6.87 | 6.87 | 5.25 | 2.50 | 4/2/2 |
+
+# PART 4: the live copper rungs for the 12-27 23:00Z reopen (newest recorded frame; the pre-registered read)
+newest recorded frame Sat 12-26 06:02 (every perp but gold and silver shut).  Class from the mid (near |mid-0.5|<=0.15, shoulder <=0.35, wing beyond).
+| event | closes | strike | yb | ya | mid | class | spread c | slope per $ | $ gap that moves this rung 3c | bp of 5.50 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| K:KXCOPPERD-26DEC2817 | Mon 12-28 22:00 | 5.48 | 0.66 | 0.70 | 0.680 | shoulder | 4 | 6.000 | 0.005 | 9 |
+| K:KXCOPPERD-26DEC2817 | Mon 12-28 22:00 | 5.5 | 0.54 | 0.58 | 0.560 | near | 4 | 6.000 | 0.005 | 9 |
+| K:KXCOPPERD-26DEC2817 | Mon 12-28 22:00 | 5.52 | 0.42 | 0.46 | 0.440 | near | 4 | 5.750 | 0.005 | 9 |
+| K:KXCOPPERD-26DEC2817 | Mon 12-28 22:00 | 5.54 | 0.31 | 0.35 | 0.330 | shoulder | 4 | 5.250 | 0.006 | 10 |
+| K:KXCOPPERD-26DEC2817 | Mon 12-28 22:00 | 5.56 | 0.21 | 0.25 | 0.230 | shoulder | 4 | 3.667 | 0.008 | 15 |
+| K:KXCOPPERD-26DEC2817 | Mon 12-28 22:00 | 5.6 | 0.09 | 0.13 | 0.110 | wing | 4 | 3.000 | 0.010 | 18 |
+| K:KXCOPPERW-26DEC3117 | Thu 12-31 22:00 | 5.51 | 0.47 | 0.51 | 0.490 | near | 4 | - | - | - |
+
+(P8-05 quotes T5.50 and T5.52 of KXCOPPERD-26DEC2817, the Monday 12-28 daily.)
+ladder centre (YES mid = 0.50) of K:KXCOPPERD-26DEC2817: 5.510 $/lb
+ladder centre (YES mid = 0.50) of K:KXCOPPERW-26DEC3117: none $/lb
+Frozen copper perp: see T6 (bars mid/ref) and the last candle close above; the ladder centre minus the frozen perp price is the part of the reopen the ladder already carries.
+Ladder centre of the 12-28 daily minus the last perp candle close (5.5137 $/lb at Thu 12-24 19:00): see above; centre 5.510 -> -6.7 bp.
+
+## T9 what the observed copper perp reopen gaps would do to the two P8-05 rungs at today's ladder slope (slope per $ from the newest frame; implied change = slope x gap $ x 100; no ladder pre-pricing assumed)
+| gap | bp | $/lb | T5.50 implied c | T5.52 implied c | >= 3c on either (beyond a 2-tick quote by a tick) |
+|---|---|---|---|---|---|
+| Nov 27 (holiday) close | 47.6 | 0.0267 | 16.0 | 15.4 | yes |
+| Dec 4 close | 41.8 | 0.0237 | 14.2 | 13.6 | yes |
+| Dec 11 close | 4.2 | 0.0023 | 1.4 | 1.3 | no |
+| Dec 18 close | 35.8 | 0.0196 | 11.8 | 11.3 | yes |
+slope per $ today: T5.50 6.00, T5.52 5.75; a perp gap of 6.1 bp (0.0033 $/lb) moves T5.50 by 2c (the half-spread) and 9.1 bp (0.0050 $/lb) by 3c (beyond the quote by one tick).
+
+## END

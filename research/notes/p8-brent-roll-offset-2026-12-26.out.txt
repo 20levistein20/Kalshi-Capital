@@ -1,0 +1,479 @@
+P8 / Brent roll offset, 2026-12-26 (paper money, read-only)
+====================================================================================================
+panel coverage: {'first_day': '2026-12-19', 'last_day': '2026-12-26', 'days': 8, 'raw_days': 8, 'panel_days': 7, 'panel_only_days': 0, 'outcomes': 30003, 'history_markets': 27713, 'history_events': 787, 'history_candle_days': 88, 'history_first_day': '2026-09-23', 'history_last_day': '2026-12-19'}
+Brent D/W events known: 88  (history 81, recorded-only 7); with a print: 86
+ladder frames (event x frame): history 4406 (hourly closing quotes, sizes 0, no perps), recorded 579
+perp hourly candles: 464, end-of-hour stamps 2026-11-26 02:00Z .. 2026-12-24 19:00Z; tape rows (stitched, ref present) 4666, 2026-12-19 23:36Z .. 2026-12-26 06:06Z; recorded frames (with the perp record) from 2026-12-19 23:36Z
+
+1. ICE BRENT EXPIRY CALENDAR (derived from the rule: last business day of the second month before delivery; ICE ends it one business day earlier when it is the day before Christmas/New Year's Day)
+contract      delivery  plain rule date     last trade used
+Oct26 (V26)   2026-10    2026-08-31 Mon      2026-08-31 Mon
+Nov26 (X26)   2026-11    2026-09-30 Wed      2026-09-30 Wed
+Dec26 (Z26)   2026-12    2026-10-30 Fri      2026-10-30 Fri
+Jan27 (F27)   2027-01    2026-11-30 Mon      2026-11-30 Mon
+Feb27 (G27)   2027-02    2026-12-31 Thu      2026-12-30 Wed   <- one business day earlier (the plain date is the business day before New Year's Day)
+Mar27 (H27)   2027-03    2027-01-29 Fri      2027-01-29 Fri
+Apr27 (J27)   2027-04    2027-02-26 Fri      2027-02-26 Fri
+Sample (events from 08-24) crosses four expiries: V26 08-31, X26 09-30, Z26 10-30, F27 11-30; the next, G27, is 12-30 (2 days after the 12-28 close).
+12-28 DTE (calendar days to the next expiry) = 2; business days 12-29, 12-30 = 2 (whether ICE Brent trades on Mon 12-28, a UK substitute bank holiday, is not verified).
+
+2. PERP FIELDS AND THE CANDLE BRIDGE (unit: price / contract_size 0.01 = $/bbl)
+candle close minus tape field, with the candle stamp shifted by `shift` seconds (stamps are END of hour if shift 0 matches best):
+  shift -3600s vs tape last: n=87  mean=-0.008 sd=0.346 mean|d|=0.259
+  shift -3600s vs tape ref : n=87  mean=-0.032 sd=0.347 mean|d|=0.260
+  shift    +0s vs tape last: n=87  mean=+0.002 sd=0.039 mean|d|=0.016
+  shift    +0s vs tape ref : n=87  mean=-0.030 sd=0.062 mean|d|=0.053
+  shift +3600s vs tape last: n=87  mean=+0.011 sd=0.344 mean|d|=0.255
+  shift +3600s vs tape ref : n=87  mean=-0.021 sd=0.341 mean|d|=0.253
+  => stamp = end of the hour; candle close = the tape's last trade at that instant. Bridge from candle close (history) to the recorded fields:
+  candle close - ref ($/bbl)         n=87  mean=-0.030 med=-0.030 sd=0.062 se=0.007 min=-0.220 max=+0.150
+  candle close - (bid+ask)/2         n=87  mean=-0.017 med=+0.000 sd=0.093 se=0.010 min=-0.600 max=+0.160
+  recorded perp records: 270 frames; mark == last in 117 of 270 frames
+  recorded mark - ref ($/bbl)        n=270 mean=-0.059 med=-0.060 sd=0.069 se=0.004 min=-0.740 max=+0.080
+  recorded last - ref ($/bbl)        n=270 mean=-0.055 med=-0.070 sd=0.057 se=0.003 min=-0.330 max=+0.110
+  recorded mid - ref, open frames    n=173 mean=-0.040 med=-0.025 sd=0.094 se=0.007 min=-0.735 max=+0.065
+  contract_size values in the recorded perp records: [0.01]
+
+3. CENTRE ESTIMATION: METHOD AND ERROR (all event-frames)
+event-frames with a fit centre: 4618 of 4985; with an interpolated 0.5 crossing: 4768
+  no fit centre: {'rms': 43, 'few': 309, 's': 2, 'c': 13}  (few = fewer than 4 two-sided rungs in [0.03,0.97]; rms/s/c = failed the validity gate rms <= 0.05, 0.1 <= s <= 12.0, centre within one $ of the fitted strikes)
+  gate removed 58 frames = 1.2% of event-frames; the gate was added after reading 5 junk frames (flat 0.43-0.55 mids; a 4-rung non-monotone frame fitted to 236)
+  interp - fit centre ($/bbl)        n=4536 mean=-0.017 med=-0.008 sd=0.101 se=0.001 min=-0.788 max=+0.739
+  mean |interp - fit| 0.067, median 0.043, 95th pct 0.216
+  strike spacing 0.5: n=2355 mean |interp - fit| 0.042 median 0.031 max 0.260
+  strike spacing 2.0: n=2144 mean |interp - fit| 0.094 median 0.063 max 0.788
+  quote band: ya-crossing - yb-crossing n=4514 mean=+0.235 med=+0.200 sd=0.190 se=0.003 min=+0.009 max=+3.818
+  quote band, spacing 0.5: n=2343 median 0.162 mean 0.176
+  quote band, spacing 2.0: n=2134 median 0.250 mean 0.299
+  jackknife sd of the fit (leave one rung out) n=4413 mean=+0.064 med=+0.041 sd=0.085 se=0.001 min=+0.004 max=+2.433
+synthetic check of linear-interpolation bias: true N(c, s), rungs every d, c at 25/50/75% between rungs (interp - c, $/bbl):
+  d=0.5 s=0.5: +0.0076 +0.0000 -0.0076  (max |.| 0.0076)
+  d=0.5 s=1.0: +0.0019 +0.0000 -0.0019  (max |.| 0.0019)
+  d=0.5 s=2.0: +0.0005 +0.0000 -0.0005  (max |.| 0.0005)
+  d=2.0 s=0.5: +0.3127 +0.0000 -0.3127  (max |.| 0.3127)
+  d=2.0 s=1.0: +0.1130 +0.0000 -0.1130  (max |.| 0.1130)
+  d=2.0 s=2.0: +0.0306 +0.0000 -0.0306  (max |.| 0.0306)
+
+independent grid-zoom fit vs the LM fit on the 265 horizon frames used below: max |c_grid - c_LM| = 0.0000 $/bbl
+
+4. EVENT TABLE (one row per independent close, daily preferred; centre = normal-CDF fit; perp = ref (recorded) or candle close (history); $/bbl)
+close (UTC)  wd  ser    DTE   print  ctr@4h  prp@4h  c-p@4h perp@cl prt-prp  ctr24h  prp24h  c-p24h  notes
+08-24 21:00  Mon D        7   90.38     n/a     n/a     n/a     n/a     n/a     n/a     n/a     n/a  
+08-25 21:00  Tue D        6   85.87     n/a     n/a     n/a     n/a     n/a     n/a     n/a     n/a  
+08-26 21:00  Wed D        5   86.55     n/a     n/a     n/a     n/a     n/a     n/a     n/a     n/a  
+08-27 21:00  Thu D        4   88.57     n/a     n/a     n/a     n/a     n/a     n/a     n/a     n/a  
+08-28 21:00  Fri W        3   88.28     n/a     n/a     n/a     n/a     n/a     n/a     n/a     n/a  
+08-31 21:00  Mon D        0   90.75     n/a     n/a     n/a     n/a     n/a     n/a     n/a     n/a  
+09-01 21:00  Tue D       29   95.17     n/a     n/a     n/a     n/a     n/a     n/a     n/a     n/a  
+09-02 21:00  Wed D       28   95.21     n/a     n/a     n/a     n/a     n/a     n/a     n/a     n/a  
+09-03 21:00  Thu D       27   95.79     n/a     n/a     n/a     n/a     n/a     n/a     n/a     n/a  
+09-04 21:00  Fri W       26   95.80     n/a     n/a     n/a     n/a     n/a     n/a     n/a     n/a  
+09-08 21:00  Tue D       22   99.13     n/a     n/a     n/a     n/a     n/a     n/a     n/a     n/a  
+09-09 21:00  Wed D       21  100.54     n/a     n/a     n/a     n/a     n/a     n/a     n/a     n/a  
+09-10 21:00  Thu D       20  106.64     n/a     n/a     n/a     n/a     n/a     n/a     n/a     n/a  
+09-11 21:00  Fri W       19  101.31     n/a     n/a     n/a     n/a     n/a     n/a     n/a     n/a  
+09-14 21:00  Mon D       16  101.99     n/a     n/a     n/a     n/a     n/a     n/a     n/a     n/a  
+09-15 21:00  Tue D       15  103.08     n/a     n/a     n/a     n/a     n/a     n/a     n/a     n/a  
+09-16 21:00  Wed D       14  100.72     n/a     n/a     n/a     n/a     n/a     n/a     n/a     n/a  
+09-17 21:00  Thu D       13   99.40     n/a     n/a     n/a     n/a     n/a     n/a     n/a     n/a  
+09-18 21:00  Fri W       12   98.78     n/a     n/a     n/a     n/a     n/a     n/a     n/a     n/a  
+09-21 21:00  Mon D        9   96.00     n/a     n/a     n/a     n/a     n/a     n/a     n/a     n/a  
+09-22 21:00  Tue D        8   94.81     n/a     n/a     n/a     n/a     n/a     n/a     n/a     n/a  
+09-23 21:00  Wed D        7   98.41   97.75     n/a     n/a     n/a     n/a     n/a     n/a     n/a  
+09-24 21:00  Thu D        6  100.48   99.95     n/a     n/a     n/a     n/a     n/a     n/a     n/a  
+09-25 21:00  Fri W        5   97.43   97.10     n/a     n/a     n/a     n/a  100.57     n/a     n/a  
+09-28 21:00  Mon D        2   98.59   98.03     n/a     n/a     n/a     n/a   98.77     n/a     n/a  
+09-29 21:00  Tue D        1   95.64   96.97     n/a     n/a     n/a     n/a   98.60     n/a     n/a  
+09-30 21:00  Wed D        0   97.92   98.39     n/a     n/a     n/a     n/a   95.81     n/a     n/a  
+10-01 21:00  Thu D       29  102.25  101.31     n/a     n/a     n/a     n/a   97.93     n/a     n/a  
+10-02 21:00  Fri W       28  102.74     n/a     n/a     n/a     n/a     n/a  102.09     n/a     n/a  
+10-05 21:00  Mon D       25  100.31  100.99     n/a     n/a     n/a     n/a  102.84     n/a     n/a  
+10-06 21:00  Tue D       24  101.10  100.09     n/a     n/a     n/a     n/a  100.30     n/a     n/a  
+10-07 21:00  Wed D       23  100.81  100.65     n/a     n/a     n/a     n/a  101.11     n/a     n/a  
+10-08 21:00  Thu D       22  103.09  102.74     n/a     n/a     n/a     n/a  100.78     n/a     n/a  
+10-09 21:00  Fri W       21  102.91     n/a     n/a     n/a     n/a     n/a  102.83     n/a     n/a  
+10-13 21:00  Tue D       17  103.94  103.81     n/a     n/a     n/a     n/a  103.51     n/a     n/a  
+10-14 21:00  Wed D       16  103.47  103.99     n/a     n/a     n/a     n/a  103.33     n/a     n/a  
+10-15 21:00  Thu D       15  103.02  103.50     n/a     n/a     n/a     n/a  103.56     n/a     n/a  
+10-16 21:00  Fri W       14  106.58     n/a     n/a     n/a     n/a     n/a  102.99     n/a     n/a  
+10-19 21:00  Mon D       11  105.93  106.44     n/a     n/a     n/a     n/a  107.03     n/a     n/a  
+10-20 21:00  Tue D       10  105.39  105.32     n/a     n/a     n/a     n/a  105.88     n/a     n/a  
+10-21 21:00  Wed D        9  105.78  104.65     n/a     n/a     n/a     n/a  105.40     n/a     n/a  
+10-22 21:00  Thu D        8  108.48  108.02     n/a     n/a     n/a     n/a  105.73     n/a     n/a  
+10-23 21:00  Fri W        7  111.60  111.56     n/a     n/a     n/a     n/a  108.41     n/a     n/a  
+10-26 21:00  Mon D        4  110.22  111.49     n/a     n/a     n/a     n/a  110.40     n/a     n/a  
+10-27 21:00  Tue D        3  109.75  109.54     n/a     n/a     n/a     n/a  110.17     n/a     n/a  
+10-28 21:00  Wed D        2  110.44  112.01     n/a     n/a     n/a     n/a     n/a     n/a     n/a  
+10-29 21:00  Thu D        1  111.55  110.14     n/a     n/a     n/a     n/a     n/a     n/a     n/a  
+10-30 21:00  Fri W        0  112.35  114.16     n/a     n/a     n/a     n/a  111.50     n/a     n/a  
+11-02 22:00  Mon D       28  104.23  104.20     n/a     n/a     n/a     n/a  112.03     n/a     n/a  
+11-03 22:00  Tue D       27  104.40  103.58     n/a     n/a     n/a     n/a  104.36     n/a     n/a  
+11-04 22:00  Wed D       26   94.62   94.56     n/a     n/a     n/a     n/a  104.39     n/a     n/a  
+11-05 22:00  Thu D       25   99.14   97.34     n/a     n/a     n/a     n/a     n/a     n/a     n/a  
+11-06 22:00  Fri W       24   97.66   97.42     n/a     n/a     n/a     n/a   99.13     n/a     n/a  
+11-09 22:00  Mon D       21   91.67   93.27     n/a     n/a     n/a     n/a   96.37     n/a     n/a  
+11-10 22:00  Tue D       20   91.12   91.00     n/a     n/a     n/a     n/a   91.18     n/a     n/a  
+11-12 22:00  Thu D       18   93.87   93.03     n/a     n/a     n/a     n/a   90.84     n/a     n/a  
+11-13 22:00  Fri W       17   93.33     n/a     n/a     n/a     n/a     n/a   93.55     n/a     n/a  
+11-16 22:00  Mon D       14   89.47   90.55     n/a     n/a     n/a     n/a   93.37     n/a     n/a  
+11-17 22:00  Tue D       13   90.40   90.55     n/a     n/a     n/a     n/a     n/a     n/a     n/a  
+11-18 22:00  Wed D       12   88.67   88.26     n/a     n/a     n/a     n/a     n/a     n/a     n/a  
+11-19 22:00  Thu D       11   90.13   90.17     n/a     n/a     n/a     n/a   88.65     n/a     n/a  
+11-20 22:00  Fri W       10   89.95     n/a     n/a     n/a     n/a     n/a   90.10     n/a     n/a  
+11-23 22:00  Mon D        7   86.73   87.34     n/a     n/a     n/a     n/a   89.98     n/a     n/a  
+11-24 22:00  Tue D        6   88.55   87.89     n/a     n/a     n/a     n/a     n/a     n/a     n/a  
+11-25 22:00  Wed D        5   90.84   90.28     n/a     n/a     n/a     n/a   88.56     n/a     n/a  
+11-27 22:00  Fri W        3   90.74     n/a   90.55     n/a     n/a     n/a   91.54   92.43   -0.89  perp24 stale
+11-30 22:00  Mon D        0   90.66   91.25   91.59   -0.34   90.71   -0.05   90.54   91.01   -0.47  perp24 stale
+12-01 22:00  Tue D       29   94.65   94.36   94.07   +0.29   94.45   +0.20   90.62   90.71   -0.09  
+12-02 22:00  Wed D       28   95.78   95.19   95.08   +0.11   95.69   +0.09   94.59   94.45   +0.14  
+12-03 22:00  Thu D       27   92.85   93.81   93.40   +0.41   92.58   +0.27   95.77   95.69   +0.08  
+12-04 22:00  Fri W       26   91.43     n/a   90.88     n/a   91.01   +0.42   92.96   92.58   +0.38  
+12-07 22:00  Mon D       23   89.38   90.43   89.91   +0.52   88.91   +0.47   91.91   91.01   +0.90  perp24 stale
+12-08 22:00  Tue D       22   90.14   89.67   89.47   +0.20   90.01   +0.13   88.95   88.91   +0.04  
+12-09 22:00  Wed D       21   89.24   89.10   89.20   -0.10   89.46   -0.22   89.70   90.01   -0.31  
+12-10 22:00  Thu D       20   88.32   88.65   89.21   -0.56   88.84   -0.52     n/a   89.46     n/a  
+12-11 22:00  Fri W       19   83.04     n/a   84.48     n/a   83.80   -0.76   87.93   88.84   -0.91  
+12-14 22:00  Mon D       16   83.04   83.45   84.39   -0.94   83.94   -0.90   83.10   83.80   -0.70  perp24 stale
+12-15 22:00  Tue D       15   81.90   81.72   82.51   -0.79   82.60   -0.70   83.07   83.94   -0.87  
+12-16 22:00  Wed D       14   84.91   84.60   85.35   -0.75   85.63   -0.72   81.97   82.60   -0.63  
+12-17 22:00  Thu D       13   87.45   87.37   88.18   -0.81   88.32   -0.87   84.91   85.63   -0.72  
+12-18 22:00  Fri W       12   88.24     n/a   88.80     n/a   89.11   -0.87   87.41   88.32   -0.91  
+12-21 22:00  Mon D        9   88.73   88.11   88.65   -0.54   89.32   -0.59   87.86   89.19   -1.33  
+12-22 22:00  Tue D        8   91.51   91.17   91.75   -0.58   92.16   -0.65   88.76   89.40   -0.64  
+12-23 22:00  Wed D        7   88.28   88.57   89.16   -0.59   88.75   -0.47   91.47   92.15   -0.68  
+12-24 22:00  Thu D        6   87.88   88.00   88.42   -0.42   88.50   -0.62   88.39   88.73   -0.34  
+12-28 22:00  Mon D        2     n/a     n/a     n/a     n/a     n/a     n/a     n/a     n/a     n/a  unsettled 
+12-31 22:00  Thu W       29     n/a     n/a     n/a     n/a     n/a     n/a     n/a     n/a     n/a  unsettled 
+
+5. PRINT AND PERP AROUND EACH EXPIRY (does the PRINT series itself step at the roll?)
+expiry last print on/before    first print after         dprint   dperp dprt-dprp
+08-31  08-31 21:00   90.75     09-01 21:00   95.17      +4.42     n/a       n/a
+09-30  09-30 21:00   97.92     10-01 21:00  102.25      +4.33     n/a       n/a
+10-30  10-30 21:00  112.35     11-02 22:00  104.23      -8.12     n/a       n/a
+11-30  11-30 22:00   90.66     12-01 22:00   94.65      +3.99   +3.74     +0.25
+  all consecutive print changes (gap < 5 days): n=84, mean |d| 2.00, median 1.40, sd of d 2.72
+  (a print-to-print step across an expiry includes the market move; only 11-30 has a perp column, so only that row separates a roll step from a move.)
+
+6. CENTRE MINUS PERP (ladder centre - perp level at the same time) and PRINT MINUS PERP, by days to ICE expiry and by weekday. n = independent closes.
+   Perp levels exist only from 11-26 (candles from 11-26 02:00Z, tape/recorded from 12-19): the 08-31, 09-30 and 10-30 expiries have a ladder and a print but NO perp.
+-- h = 2 h before the close; perp = candle close (history) or ref (recorded); only frames whose perp value is at most 1 h old
+   centre-perp, DTE 0 (expiry day)    n=1   mean=-0.05 med=-0.05 sd=n/a se=n/a min=-0.05 max=-0.05  neg 1/1
+   centre-perp, DTE 11-20             n=2   mean=-0.63 med=-0.63 sd=0.13 se=0.09 min=-0.73 max=-0.54  neg 2/2
+   centre-perp, DTE 21-31             n=6   mean=+0.21 med=+0.18 sd=0.21 se=0.08 min=-0.07 max=+0.54  neg 1/6
+   centre-perp, DTE 0-5 pooled        n=1   mean=-0.05 med=-0.05 sd=n/a se=n/a min=-0.05 max=-0.05  neg 1/1
+   centre-perp, DTE 0-10 pooled       n=1   mean=-0.05 med=-0.05 sd=n/a se=n/a min=-0.05 max=-0.05  neg 1/1
+   centre-perp, all                   n=9   mean=-0.00 med=+0.13 sd=0.40 se=0.13 min=-0.73 max=+0.54  neg 4/9
+   centre-perp, weekday Mon           n=2   mean=+0.25 med=+0.25 sd=0.42 se=0.29 min=-0.05 max=+0.54
+   centre-perp, weekday Tue           n=3   mean=-0.12 med=+0.14 sd=0.52 se=0.30 min=-0.73 max=+0.21
+   centre-perp, weekday Wed           n=2   mean=+0.03 med=+0.03 sd=0.14 se=0.10 min=-0.07 max=+0.13
+   centre-perp, weekday Thu           n=2   mean=-0.11 med=-0.11 sd=0.62 se=0.44 min=-0.54 max=+0.33
+-- h = 4 h before the close; perp = candle close (history) or ref (recorded); only frames whose perp value is at most 1 h old
+   centre-perp, DTE 0 (expiry day)    n=1   mean=-0.34 med=-0.34 sd=n/a se=n/a min=-0.34 max=-0.34  neg 1/1
+   centre-perp, DTE 6-10              n=4   mean=-0.53 med=-0.56 sd=0.08 se=0.04 min=-0.59 max=-0.42  neg 4/4
+   centre-perp, DTE 11-20             n=5   mean=-0.77 med=-0.79 sd=0.14 se=0.06 min=-0.94 max=-0.56  neg 5/5
+   centre-perp, DTE 21-31             n=6   mean=+0.24 med=+0.24 sd=0.22 se=0.09 min=-0.10 max=+0.52  neg 1/6
+   centre-perp, DTE 0-5 pooled        n=1   mean=-0.34 med=-0.34 sd=n/a se=n/a min=-0.34 max=-0.34  neg 1/1
+   centre-perp, DTE 0-10 pooled       n=5   mean=-0.50 med=-0.54 sd=0.11 se=0.05 min=-0.59 max=-0.34  neg 5/5
+   centre-perp, all                   n=16  mean=-0.31 med=-0.48 sd=0.48 se=0.12 min=-0.94 max=+0.52  neg 11/16
+   centre-perp, weekday Mon           n=4   mean=-0.32 med=-0.44 sd=0.62 se=0.31 min=-0.94 max=+0.52
+   centre-perp, weekday Tue           n=4   mean=-0.22 med=-0.19 sd=0.54 se=0.27 min=-0.79 max=+0.29
+   centre-perp, weekday Wed           n=4   mean=-0.33 med=-0.34 sd=0.40 se=0.20 min=-0.75 max=+0.11
+   centre-perp, weekday Thu           n=4   mean=-0.35 med=-0.49 sd=0.53 se=0.26 min=-0.81 max=+0.41
+-- h = 8 h before the close; perp = candle close (history) or ref (recorded); only frames whose perp value is at most 1 h old
+   centre-perp, DTE 0 (expiry day)    n=1   mean=+0.09 med=+0.09 sd=n/a se=n/a min=+0.09 max=+0.09  neg 0/1
+   centre-perp, DTE 6-10              n=4   mean=-0.59 med=-0.63 sd=0.12 se=0.06 min=-0.66 max=-0.41  neg 4/4
+   centre-perp, DTE 11-20             n=6   mean=-0.74 med=-0.78 sd=0.14 se=0.06 min=-0.90 max=-0.55  neg 6/6
+   centre-perp, DTE 21-31             n=7   mean=+0.17 med=+0.14 sd=0.26 se=0.10 min=-0.31 max=+0.52  neg 1/7
+   centre-perp, DTE 0-5 pooled        n=1   mean=+0.09 med=+0.09 sd=n/a se=n/a min=+0.09 max=+0.09  neg 0/1
+   centre-perp, DTE 0-10 pooled       n=5   mean=-0.45 med=-0.63 sd=0.32 se=0.14 min=-0.66 max=+0.09  neg 4/5
+   centre-perp, all                   n=18  mean=-0.31 med=-0.48 sd=0.47 se=0.11 min=-0.90 max=+0.52  neg 11/18
+   centre-perp, weekday Mon           n=4   mean=-0.24 med=-0.29 sd=0.66 se=0.33 min=-0.90 max=+0.52
+   centre-perp, weekday Tue           n=4   mean=-0.25 med=-0.25 sd=0.42 se=0.21 min=-0.63 max=+0.14
+   centre-perp, weekday Wed           n=4   mean=-0.41 med=-0.48 sd=0.37 se=0.18 min=-0.76 max=+0.06
+   centre-perp, weekday Thu           n=4   mean=-0.37 med=-0.48 sd=0.51 se=0.25 min=-0.86 max=+0.34
+   centre-perp, weekday Fri           n=2   mean=-0.24 med=-0.24 sd=0.78 se=0.55 min=-0.79 max=+0.31
+-- h = 24 h before the close; perp = candle close (history) or ref (recorded); only frames whose perp value is at most 1 h old
+   centre-perp, DTE 6-10              n=3   mean=-0.55 med=-0.64 sd=0.18 se=0.11 min=-0.68 max=-0.34  neg 3/3
+   centre-perp, DTE 11-20             n=5   mean=-0.81 med=-0.87 sd=0.13 se=0.06 min=-0.91 max=-0.63  neg 5/5
+   centre-perp, DTE 21-31             n=6   mean=+0.04 med=+0.06 sd=0.23 se=0.09 min=-0.31 max=+0.38  neg 2/6
+   centre-perp, DTE 0-10 pooled       n=3   mean=-0.55 med=-0.64 sd=0.18 se=0.11 min=-0.68 max=-0.34  neg 3/3
+   centre-perp, all                   n=14  mean=-0.39 med=-0.48 sd=0.43 se=0.12 min=-0.91 max=+0.38  neg 10/14
+   centre-perp, weekday Tue           n=4   mean=-0.39 med=-0.37 sd=0.43 se=0.22 min=-0.87 max=+0.04
+   centre-perp, weekday Wed           n=4   mean=-0.37 med=-0.47 sd=0.37 se=0.19 min=-0.68 max=+0.14
+   centre-perp, weekday Thu           n=3   mean=-0.33 med=-0.34 sd=0.40 se=0.23 min=-0.72 max=+0.08
+   centre-perp, weekday Fri           n=3   mean=-0.48 med=-0.91 sd=0.74 se=0.43 min=-0.91 max=+0.38
+
+-- PRINT minus perp at the close (perp = candle ending at the close or tape ref at the close)
+   print-perp, DTE 0 (expiry day)     n=1   mean=-0.05 med=-0.05 sd=n/a se=n/a min=-0.05 max=-0.05  neg 1/1
+   print-perp, DTE 6-10               n=4   mean=-0.58 med=-0.60 sd=0.08 se=0.04 min=-0.65 max=-0.47  neg 4/4
+   print-perp, DTE 11-20              n=7   mean=-0.76 med=-0.76 sd=0.13 se=0.05 min=-0.90 max=-0.52  neg 7/7
+   print-perp, DTE 21-31              n=7   mean=+0.19 med=+0.20 sd=0.23 se=0.09 min=-0.22 max=+0.47  neg 1/7
+   print-perp, DTE 0-5 pooled         n=1   mean=-0.05 med=-0.05 sd=n/a se=n/a min=-0.05 max=-0.05  neg 1/1
+   print-perp, DTE 0-10 pooled        n=5   mean=-0.48 med=-0.59 sd=0.25 se=0.11 min=-0.65 max=-0.05  neg 5/5
+   print-perp, all                    n=19  mean=-0.33 med=-0.52 sd=0.47 se=0.11 min=-0.90 max=+0.47  neg 13/19
+   print-perp, weekday Mon            n=4   mean=-0.27 med=-0.32 sd=0.60 se=0.30 min=-0.90 max=+0.47
+   print-perp, weekday Tue            n=4   mean=-0.25 med=-0.26 sd=0.49 se=0.24 min=-0.70 max=+0.20
+   print-perp, weekday Wed            n=4   mean=-0.33 med=-0.34 sd=0.35 se=0.17 min=-0.72 max=+0.09
+   print-perp, weekday Thu            n=4   mean=-0.44 med=-0.57 sd=0.49 se=0.25 min=-0.87 max=+0.27
+   print-perp, weekday Fri            n=3   mean=-0.40 med=-0.76 sd=0.72 se=0.41 min=-0.87 max=+0.42
+   recorded closes (perp = tape ref at the close): 12-21 -0.59 (DTE 9); 12-22 -0.65 (DTE 8); 12-23 -0.47 (DTE 7); 12-24 -0.62 (DTE 6)
+   unit check: print / perp in $/bbl, median 0.9941, range 0.989..1.005
+
+   path of the basis by day (closes with a perp level): print - perp at the close; centre@4h - perp@4h; (1-w) of H_CM
+   11-30 Mon DTE  0 (1-w)=0.000  print-perp -0.05  ctr@4h-perp@4h -0.34
+   12-01 Tue DTE 29 (1-w)=0.967  print-perp +0.20  ctr@4h-perp@4h +0.29
+   12-02 Wed DTE 28 (1-w)=0.933  print-perp +0.09  ctr@4h-perp@4h +0.11
+   12-03 Thu DTE 27 (1-w)=0.900  print-perp +0.27  ctr@4h-perp@4h +0.41
+   12-04 Fri DTE 26 (1-w)=0.867  print-perp +0.42  ctr@4h-perp@4h n/a
+   12-07 Mon DTE 23 (1-w)=0.767  print-perp +0.47  ctr@4h-perp@4h +0.52
+   12-08 Tue DTE 22 (1-w)=0.733  print-perp +0.13  ctr@4h-perp@4h +0.20
+   12-09 Wed DTE 21 (1-w)=0.700  print-perp -0.22  ctr@4h-perp@4h -0.10
+   12-10 Thu DTE 20 (1-w)=0.667  print-perp -0.52  ctr@4h-perp@4h -0.56
+   12-11 Fri DTE 19 (1-w)=0.633  print-perp -0.76  ctr@4h-perp@4h n/a
+   12-14 Mon DTE 16 (1-w)=0.533  print-perp -0.90  ctr@4h-perp@4h -0.94
+   12-15 Tue DTE 15 (1-w)=0.500  print-perp -0.70  ctr@4h-perp@4h -0.79
+   12-16 Wed DTE 14 (1-w)=0.467  print-perp -0.72  ctr@4h-perp@4h -0.75
+   12-17 Thu DTE 13 (1-w)=0.433  print-perp -0.87  ctr@4h-perp@4h -0.81
+   12-18 Fri DTE 12 (1-w)=0.400  print-perp -0.87  ctr@4h-perp@4h n/a
+   12-21 Mon DTE  9 (1-w)=0.300  print-perp -0.59  ctr@4h-perp@4h -0.54
+   12-22 Tue DTE  8 (1-w)=0.267  print-perp -0.65  ctr@4h-perp@4h -0.58
+   12-23 Wed DTE  7 (1-w)=0.233  print-perp -0.47  ctr@4h-perp@4h -0.59
+   12-24 Thu DTE  6 (1-w)=0.200  print-perp -0.62  ctr@4h-perp@4h -0.42
+
+7. WHO IS CLOSER TO THE REALISED PRINT, THE LADDER CENTRE OR THE PERP?  error = print - predictor; n = independent closes with both
+-- h=1h: no close with a two-sided centre and a live perp
+-- h=2h: n=9  centre err mean +0.07 MAE 0.19 RMSE 0.24 | perp err mean +0.07 MAE 0.41 RMSE 0.48 | centre closer in 7 of 9
+     DTE 0 (expiry day)  n=1   centre err mean +0.08 MAE 0.08 | perp err mean +0.03 MAE 0.03 | centre closer 0/1
+     DTE 11-20           n=2   centre err mean -0.14 MAE 0.23 | perp err mean -0.78 MAE 0.78 | centre closer 2/2
+     DTE 21-31           n=6   centre err mean +0.15 MAE 0.20 | perp err mean +0.36 MAE 0.36 | centre closer 5/6
+     DTE 0-5 pooled      n=1   centre err mean +0.08 MAE 0.08 | perp err mean +0.03 MAE 0.03 | centre closer 0/1
+     DTE 6-20 pooled     n=2   centre err mean -0.14 MAE 0.23 | perp err mean -0.78 MAE 0.78 | centre closer 2/2
+-- h=4h: n=16  centre err mean -0.05 MAE 0.42 RMSE 0.50 | perp err mean -0.35 MAE 0.61 RMSE 0.69 | centre closer in 11 of 16
+     DTE 0 (expiry day)  n=1   centre err mean -0.59 MAE 0.59 | perp err mean -0.93 MAE 0.93 | centre closer 1/1
+     DTE 6-10            n=4   centre err mean +0.14 MAE 0.34 | perp err mean -0.39 MAE 0.44 | centre closer 2/4
+     DTE 11-20           n=5   centre err mean -0.04 MAE 0.26 | perp err mean -0.80 MAE 0.80 | centre closer 5/5
+     DTE 21-31           n=6   centre err mean -0.09 MAE 0.59 | perp err mean +0.15 MAE 0.51 | centre closer 3/6
+     DTE 0-5 pooled      n=1   centre err mean -0.59 MAE 0.59 | perp err mean -0.93 MAE 0.93 | centre closer 1/1
+     DTE 6-20 pooled     n=9   centre err mean +0.04 MAE 0.30 | perp err mean -0.62 MAE 0.64 | centre closer 7/9
+-- h=8h: n=18  centre err mean -0.31 MAE 0.77 RMSE 0.98 | perp err mean -0.62 MAE 0.93 RMSE 1.13 | centre closer in 12 of 18
+     DTE 0 (expiry day)  n=1   centre err mean -1.23 MAE 1.23 | perp err mean -1.14 MAE 1.14 | centre closer 0/1
+     DTE 6-10            n=4   centre err mean -0.06 MAE 0.28 | perp err mean -0.64 MAE 0.64 | centre closer 4/4
+     DTE 11-20           n=6   centre err mean -0.28 MAE 0.83 | perp err mean -1.02 MAE 1.13 | centre closer 4/6
+     DTE 21-31           n=7   centre err mean -0.34 MAE 0.94 | perp err mean -0.17 MAE 0.90 | centre closer 4/7
+     DTE 0-5 pooled      n=1   centre err mean -1.23 MAE 1.23 | perp err mean -1.14 MAE 1.14 | centre closer 0/1
+     DTE 6-20 pooled     n=10  centre err mean -0.19 MAE 0.61 | perp err mean -0.87 MAE 0.93 | centre closer 8/10
+-- h=24h: n=14  centre err mean +0.06 MAE 2.15 RMSE 2.53 | perp err mean -0.33 MAE 2.15 RMSE 2.61 | centre closer in 7 of 14
+     DTE 6-10            n=3   centre err mean -0.32 MAE 2.15 | perp err mean -0.87 MAE 2.28 | centre closer 2/3
+     DTE 11-20           n=5   centre err mean +0.05 MAE 2.47 | perp err mean -0.76 MAE 2.41 | centre closer 2/5
+     DTE 21-31           n=6   centre err mean +0.25 MAE 1.89 | perp err mean +0.29 MAE 1.88 | centre closer 3/6
+     DTE 6-20 pooled     n=8   centre err mean -0.09 MAE 2.35 | perp err mean -0.80 MAE 2.36 | centre closer 4/8
+
+   Ladder centre vs print on ALL events with frames (no perp needed; every expiry cycle since 09-23): error = print - centre
+-- h=2h: print - centre                     n=44  mean=+0.04 med=+0.09 sd=0.44 se=0.07 min=-1.24 max=+0.85  MAE 0.35
+   DTE 0 (expiry day)                 n=2   mean=-0.08 med=-0.08 sd=0.22 se=0.15 min=-0.23 max=+0.08  MAE 0.15  centre above print in 1/2
+   DTE 1-2                            n=4   mean=-0.09 med=+0.07 sd=0.98 se=0.49 min=-1.24 max=+0.74  MAE 0.81  centre above print in 2/4
+   DTE 3-5                            n=3   mean=-0.10 med=+0.25 sd=0.65 se=0.38 min=-0.85 max=+0.31  MAE 0.47  centre above print in 1/3
+   DTE 6-10                           n=7   mean=+0.06 med=+0.17 sd=0.28 se=0.11 min=-0.41 max=+0.41  MAE 0.24  centre above print in 2/7
+   DTE 11-20                          n=12  mean=+0.01 med=+0.02 sd=0.35 se=0.10 min=-0.58 max=+0.53  MAE 0.28  centre above print in 6/12
+   DTE 21-31                          n=16  mean=+0.14 med=+0.23 sd=0.40 se=0.10 min=-0.53 max=+0.85  MAE 0.35  centre above print in 6/16
+   DTE 0-2 pooled                     n=6   mean=-0.09 med=-0.08 sd=0.76 se=0.31 min=-1.24 max=+0.74  MAE 0.59  centre above print in 3/6
+   DTE 0-5 pooled                     n=9   mean=-0.09 med=+0.08 sd=0.68 se=0.23 min=-1.24 max=+0.74  MAE 0.55  centre above print in 4/9
+-- h=4h: print - centre                     n=55  mean=+0.01 med=+0.13 sd=0.76 se=0.10 min=-1.81 max=+1.80  MAE 0.59
+   DTE 0 (expiry day)                 n=3   mean=-0.96 med=-0.59 sd=0.74 se=0.43 min=-1.81 max=-0.47  MAE 0.96  centre above print in 3/3
+   DTE 1-2                            n=4   mean=-0.23 med=-0.38 sd=1.45 se=0.73 min=-1.57 max=+1.41  MAE 1.22  centre above print in 2/4
+   DTE 3-5                            n=4   mean=-0.04 med=+0.27 sd=0.83 se=0.42 min=-1.27 max=+0.56  MAE 0.59  centre above print in 1/4
+   DTE 6-10                           n=12  mean=+0.29 med=+0.40 sd=0.49 se=0.14 min=-0.61 max=+1.13  MAE 0.46  centre above print in 3/12
+   DTE 11-20                          n=15  mean=-0.10 med=-0.04 sd=0.47 se=0.12 min=-1.08 max=+0.84  MAE 0.37  centre above print in 8/15
+   DTE 21-31                          n=17  mean=+0.15 med=+0.24 sd=0.84 se=0.20 min=-1.60 max=+1.80  MAE 0.66  centre above print in 4/17
+   DTE 0-2 pooled                     n=7   mean=-0.54 med=-0.59 sd=1.18 se=0.45 min=-1.81 max=+1.41  MAE 1.11  centre above print in 5/7
+   DTE 0-5 pooled                     n=11  mean=-0.36 med=-0.47 sd=1.05 se=0.32 min=-1.81 max=+1.41  MAE 0.92  centre above print in 6/11
+-- h=8h: print - centre                     n=62  mean=+0.08 med=+0.06 sd=1.65 se=0.21 min=-5.93 max=+3.78  MAE 1.26
+   DTE 0 (expiry day)                 n=3   mean=-0.55 med=-0.65 sd=0.73 se=0.42 min=-1.23 max=+0.22  MAE 0.70  centre above print in 2/3
+   DTE 1-2                            n=4   mean=-0.20 med=-0.55 sd=0.94 se=0.47 min=-0.88 max=+1.19  MAE 0.79  centre above print in 3/4
+   DTE 3-5                            n=4   mean=+0.05 med=-0.20 sd=1.10 se=0.55 min=-1.00 max=+1.59  MAE 0.75  centre above print in 3/4
+   DTE 6-10                           n=13  mean=+0.34 med=+0.50 sd=0.97 se=0.27 min=-1.32 max=+2.01  MAE 0.84  centre above print in 3/13
+   DTE 11-20                          n=18  mean=+0.27 med=+0.15 sd=1.53 se=0.36 min=-2.27 max=+3.58  MAE 1.24  centre above print in 8/18
+   DTE 21-31                          n=20  mean=-0.09 med=-0.37 sd=2.34 se=0.52 min=-5.93 max=+3.78  MAE 1.82  centre above print in 11/20
+   DTE 0-2 pooled                     n=7   mean=-0.35 med=-0.65 sd=0.81 se=0.31 min=-1.23 max=+1.19  MAE 0.75  centre above print in 5/7
+   DTE 0-5 pooled                     n=11  mean=-0.21 med=-0.43 sd=0.89 se=0.27 min=-1.23 max=+1.59  MAE 0.75  centre above print in 8/11
+-- h=24h: print - centre                     n=55  mean=-0.30 med=-0.06 sd=2.73 se=0.37 min=-9.77 max=+4.32  MAE 1.93
+   DTE 0 (expiry day)                 n=3   mean=+1.03 med=+0.85 sd=1.01 se=0.58 min=+0.12 max=+2.11  MAE 1.03  centre above print in 0/3
+   DTE 1-2                            n=2   mean=-1.57 med=-1.57 sd=1.96 se=1.39 min=-2.96 max=-0.18  MAE 1.57  centre above print in 2/2
+   DTE 3-5                            n=5   mean=-0.45 med=-0.42 sd=1.93 se=0.86 min=-3.14 max=+2.28  MAE 1.36  centre above print in 4/5
+   DTE 6-10                           n=10  mean=+0.23 med=+0.11 sd=2.28 se=0.72 min=-3.25 max=+3.19  MAE 1.75  centre above print in 5/10
+   DTE 11-20                          n=16  mean=+0.19 med=+0.04 sd=2.33 se=0.58 min=-4.89 max=+3.59  MAE 1.68  centre above print in 8/16
+   DTE 21-31                          n=19  mean=-1.02 med=-0.30 sd=3.57 se=0.82 min=-9.77 max=+4.32  MAE 2.56  centre above print in 10/19
+   DTE 0-2 pooled                     n=5   mean=-0.01 med=+0.12 sd=1.87 se=0.84 min=-2.96 max=+2.11  MAE 1.24  centre above print in 2/5
+   DTE 0-5 pooled                     n=10  mean=-0.23 med=-0.18 sd=1.80 se=0.57 min=-3.14 max=+2.28  MAE 1.30  centre above print in 6/10
+   by expiry cycle, h=4h (error = print - centre; DTE<=5 = the last 5 days before that expiry):
+   cycle ending 2026-08-31            n=0   mean=n/a med=n/a sd=n/a se=n/a min=n/a max=n/a   | DTE<=5: n=0   mean=n/a med=n/a sd=n/a se=n/a min=n/a max=n/a
+   cycle ending 2026-09-30            n=6   mean=+0.05 med=+0.43 sd=0.79 se=0.32 min=-1.33 max=+0.66   | DTE<=5: n=4   mean=-0.23 med=-0.07 sd=0.86 se=0.43 min=-1.33 max=+0.56
+   cycle ending 2026-10-30            n=18  mean=-0.05 med=+0.10 sd=0.91 se=0.21 min=-1.81 max=+1.41   | DTE<=5: n=5   mean=-0.61 med=-1.27 sd=1.37 se=0.61 min=-1.81 max=+1.41
+   cycle ending 2026-11-30            n=16  mean=+0.09 med=+0.09 sd=0.81 se=0.20 min=-1.60 max=+1.80   | DTE<=5: n=2   mean=-0.01 med=-0.01 sd=0.82 se=0.58 min=-0.59 max=+0.56
+
+8. H_CM (OVERREACT-812): centre - perp = -(1-w) S.  S fitted by least squares through the origin on closes that have a perp level (S = F1 - F2 in $/bbl).
+-- cycle ending 11-30 (F27 expiry), closes 11-26..11-30, h=4: n=1 (too few)
+-- cycle ending 11-30 (F27 expiry), closes 11-26..11-30, h=24: n=0 (too few)
+-- cycle ending 12-30 (G27 expiry), closes 12-01..12-24, h=4: n=15; through-origin S = 0.219 +- 0.234 (resid sd 0.566); free OLS offset = -1.112 +1.410*(1-w)   [(1-w) 0.200..0.967]
+      12-01 Tue DTE 29 (1-w) 0.967  offset +0.29  H_CM(S) -0.21  resid +0.50
+      12-02 Wed DTE 28 (1-w) 0.933  offset +0.11  H_CM(S) -0.20  resid +0.32
+      12-03 Thu DTE 27 (1-w) 0.900  offset +0.41  H_CM(S) -0.20  resid +0.60
+      12-07 Mon DTE 23 (1-w) 0.767  offset +0.52  H_CM(S) -0.17  resid +0.69
+      12-08 Tue DTE 22 (1-w) 0.733  offset +0.20  H_CM(S) -0.16  resid +0.36
+      12-09 Wed DTE 21 (1-w) 0.700  offset -0.10  H_CM(S) -0.15  resid +0.05
+      12-10 Thu DTE 20 (1-w) 0.667  offset -0.56  H_CM(S) -0.15  resid -0.41
+      12-14 Mon DTE 16 (1-w) 0.533  offset -0.94  H_CM(S) -0.12  resid -0.82
+      12-15 Tue DTE 15 (1-w) 0.500  offset -0.79  H_CM(S) -0.11  resid -0.68
+      12-16 Wed DTE 14 (1-w) 0.467  offset -0.75  H_CM(S) -0.10  resid -0.64
+      12-17 Thu DTE 13 (1-w) 0.433  offset -0.81  H_CM(S) -0.09  resid -0.71
+      12-21 Mon DTE  9 (1-w) 0.300  offset -0.54  H_CM(S) -0.07  resid -0.48
+      12-22 Tue DTE  8 (1-w) 0.267  offset -0.58  H_CM(S) -0.06  resid -0.53
+      12-23 Wed DTE  7 (1-w) 0.233  offset -0.59  H_CM(S) -0.05  resid -0.54
+      12-24 Thu DTE  6 (1-w) 0.200  offset -0.42  H_CM(S) -0.04  resid -0.38
+-- cycle ending 12-30 (G27 expiry), closes 12-01..12-24, h=24: n=14; through-origin S = 0.368 +- 0.224 (resid sd 0.539); free OLS offset = -1.071 +1.158*(1-w)   [(1-w) 0.200..0.967]
+      12-01 Tue DTE 29 (1-w) 0.967  offset -0.09  H_CM(S) -0.36  resid +0.26
+      12-02 Wed DTE 28 (1-w) 0.933  offset +0.14  H_CM(S) -0.34  resid +0.48
+      12-03 Thu DTE 27 (1-w) 0.900  offset +0.08  H_CM(S) -0.33  resid +0.41
+      12-04 Fri DTE 26 (1-w) 0.867  offset +0.38  H_CM(S) -0.32  resid +0.70
+      12-08 Tue DTE 22 (1-w) 0.733  offset +0.04  H_CM(S) -0.27  resid +0.31
+      12-09 Wed DTE 21 (1-w) 0.700  offset -0.31  H_CM(S) -0.26  resid -0.05
+      12-11 Fri DTE 19 (1-w) 0.633  offset -0.91  H_CM(S) -0.23  resid -0.67
+      12-15 Tue DTE 15 (1-w) 0.500  offset -0.87  H_CM(S) -0.18  resid -0.69
+      12-16 Wed DTE 14 (1-w) 0.467  offset -0.63  H_CM(S) -0.17  resid -0.45
+      12-17 Thu DTE 13 (1-w) 0.433  offset -0.72  H_CM(S) -0.16  resid -0.56
+      12-18 Fri DTE 12 (1-w) 0.400  offset -0.91  H_CM(S) -0.15  resid -0.76
+      12-22 Tue DTE  8 (1-w) 0.267  offset -0.64  H_CM(S) -0.10  resid -0.54
+      12-23 Wed DTE  7 (1-w) 0.233  offset -0.68  H_CM(S) -0.09  resid -0.59
+      12-24 Thu DTE  6 (1-w) 0.200  offset -0.34  H_CM(S) -0.07  resid -0.27
+
+9. THE 12-28 CLOSE (KXBRENTD-26DEC2817): the ladder centre against every perp field, every recorded frame
+close 2026-12-28 22:00Z, DTE 2, (1-w) 0.067; recorded frames: 38
+frame (UTC)   rungs  ctr fit  ctr int  bnd lo  bnd hi     s     ref    mark    last     mid open   c-ref  c-mark   c-mid
+12-25 11:07       8    88.00    88.02   87.96   88.08  1.58   88.50   88.38   88.39   88.99    0   -0.50   -0.38   -0.99
+12-25 11:38       8    88.01    88.02   87.96   88.08  1.60   88.50   88.38   88.39   88.99    0   -0.49   -0.37   -0.98
+12-25 12:08       8    88.03    88.04   87.96   88.12  1.59   88.50   88.38   88.39   88.99    0   -0.47   -0.35   -0.96
+12-25 12:38       8    88.06    88.08   88.00   88.15  1.56   88.50   88.38   88.39   88.99    0   -0.44   -0.32   -0.93
+12-25 13:08       8    88.07    88.08   88.00   88.15  1.57   88.50   88.38   88.39   88.99    0   -0.43   -0.31   -0.92
+12-25 13:39       8    88.14    88.16   88.08   88.23  1.55   88.50   88.38   88.39   88.99    0   -0.36   -0.24   -0.85
+12-25 14:09       8    88.17    88.17   88.12   88.23  1.59   88.50   88.38   88.39   88.99    0   -0.33   -0.21   -0.82
+12-25 14:41       8    88.20    88.21   88.15   88.27  1.57   88.50   88.38   88.39   88.99    0   -0.30   -0.18   -0.79
+12-25 15:11       8    88.12    88.13   88.08   88.19  1.58   88.50   88.38   88.39   88.99    0   -0.38   -0.26   -0.87
+12-25 15:42       8    88.16    88.17   88.11   88.23  1.54   88.50   88.38   88.39   87.95    0   -0.34   -0.22   +0.21
+12-25 16:13       8    88.16    88.17   88.12   88.23  1.55   88.50   88.38   88.39   87.95    0   -0.34   -0.22   +0.22
+12-25 16:43       8    88.16    88.16   88.08   88.23  1.55   88.50   88.38   88.39   87.95    0   -0.34   -0.22   +0.22
+12-25 17:14       8    88.18    88.19   88.12   88.27  1.55   88.50   88.38   88.39   87.95    0   -0.32   -0.20   +0.24
+12-25 17:44       8    88.20    88.20   88.12   88.27  1.56   88.50   88.38   88.39   87.95    0   -0.30   -0.18   +0.25
+12-25 18:16       8    88.20    88.21   88.15   88.27  1.55   88.50   88.38   88.39   87.95    0   -0.30   -0.18   +0.25
+12-25 18:46       8    88.16    88.15   88.08   88.21  1.55   88.50   88.38   88.39   87.95    0   -0.34   -0.22   +0.22
+12-25 19:16       8    88.16    88.17   88.12   88.23  1.54   88.50   88.38   88.39   87.95    0   -0.34   -0.22   +0.22
+12-25 19:47       8    88.19    88.22   88.19   88.25  1.52   88.50   88.38   88.39   87.95    0   -0.31   -0.19   +0.25
+12-25 20:17       8    88.30    88.31   88.25   88.38  1.49   88.50   88.38   88.39   87.95    0   -0.20   -0.08   +0.36
+12-25 20:48       8    88.28    88.30   88.25   88.35  1.49   88.50   88.38   88.39   87.95    0   -0.22   -0.10   +0.34
+12-25 21:18       8    88.29    88.30   88.25   88.36  1.50   88.50   88.38   88.39   87.95    0   -0.21   -0.09   +0.34
+12-25 21:50       9    88.32    88.33   88.29   88.38  1.51   88.50   88.38   88.39   87.95    0   -0.18   -0.06   +0.37
+12-25 22:20       9    88.30    88.30   88.25   88.36  1.54   88.50   88.38   88.39   87.95    0   -0.20   -0.08   +0.35
+12-25 22:51       9    88.32    88.35   88.29   88.42  1.53   88.50   88.38   88.39   87.95    0   -0.18   -0.06   +0.37
+12-25 23:22       9    88.30    88.31   88.25   88.38  1.55   88.50   88.38   88.39   87.95    0   -0.20   -0.08   +0.36
+12-25 23:53       9    88.32    88.33   88.29   88.38  1.54   88.50   88.38   88.39   87.95    0   -0.18   -0.06   +0.37
+12-26 00:23       9    88.35    88.34   88.29   88.39  1.59   88.50   88.38   88.39   87.95    0   -0.15   -0.03   +0.41
+12-26 00:54       9    88.35    88.35   88.29   88.42  1.58   88.50   88.38   88.39   87.95    0   -0.15   -0.03   +0.41
+12-26 01:25       9    88.32    88.32   88.25   88.39  1.50   88.50   88.38   88.39   87.95    0   -0.18   -0.06   +0.38
+12-26 01:56       9    88.30    88.30   88.23   88.36  1.50   88.50   88.38   88.39   87.95    0   -0.20   -0.08   +0.36
+12-26 02:26      10    88.20    88.18   88.12   88.23  1.48   88.50   88.38   88.39   87.95    0   -0.30   -0.18   +0.25
+12-26 02:57      10    88.18    88.14   88.08   88.19  1.48   88.50   88.38   88.39   87.95    0   -0.32   -0.20   +0.24
+12-26 03:27      10    88.15    88.14   88.08   88.20  1.49   88.50   88.38   88.39   87.95    0   -0.35   -0.23   +0.20
+12-26 03:58      10    88.14    88.12   88.08   88.15  1.49   88.50   88.38   88.39   87.95    0   -0.36   -0.24   +0.19
+12-26 04:29       9    88.10    88.09   88.04   88.14  1.49   88.50   88.38   88.39   87.95    0   -0.40   -0.28   +0.16
+12-26 05:00       9    88.12    88.14   88.08   88.20  1.48   88.50   88.38   88.39   87.95    0   -0.38   -0.26   +0.18
+12-26 05:31      11    88.15    88.15   88.08   88.21  1.52   88.50   88.38   88.39   87.95    0   -0.35   -0.23   +0.20
+12-26 06:02      11    88.14    88.14   88.08   88.20  1.52   88.50   88.38   88.39   87.95    0   -0.36   -0.24   +0.20
+
+perp ref now 88.50; the tape shows it unchanged since 2026-12-24 19:00Z (the tape's last row 2026-12-26 06:06Z, i.e. frozen 35.1 h); ICE halts 12-24 19:00Z (OVERREACT-812); every one of the 38 recorded 12-28 frames lies inside the freeze.
+   frames since the freeze: ctr - ref n=38  mean=-0.31 med=-0.33 sd=0.10 se=0.02 min=-0.50 max=-0.15
+   frames since the freeze: ctr - mark n=38  mean=-0.19 med=-0.21 sd=0.10 se=0.02 min=-0.38 max=-0.03
+   frames since the freeze: ctr - mid n=38  mean=+0.00 med=+0.22 sd=0.51 se=0.08 min=-0.99 max=+0.41
+   frames since the freeze: ctr(interp) - ref n=38  mean=-0.30 med=-0.33 sd=0.10 se=0.02 min=-0.48 max=-0.15
+
+   DECOMPOSITION: 12-24 print 87.88; frozen ref 88.50; mark 88.38; 12-28 centre (median of the last 12 frames) 88.17
+   centre - frozen ref = -0.33  =  (centre - 12-24 print) +0.29  +  (12-24 print - frozen ref) -0.62
+   (12-24 print - ref) = the print source's basis to the perp at the last live close, DTE 6; (centre - 12-24 print) = how far the ladder prices the next close from the last print.
+
+   H_CM projection for the 12-28 close: offset = -(1-w) S, (1-w) = 0.067, S fitted on the 12-01..12-24 closes:
+     h=4 (n=15): S = 0.219 -> projected centre - live ref at 12-28 = -0.015; observed centre - frozen ref -0.33, centre - mark -0.21
+        share of the observed gap explained by the projected roll offset: vs ref 4%, vs mark 7%
+        ref's own roll drift between the freeze day (2026-12-24, w 0.800) and 12-28 (w 0.933): -0.029 (a live ref would have moved by this with no market move)
+     h=24 (n=14): S = 0.368 -> projected centre - live ref at 12-28 = -0.025; observed centre - frozen ref -0.33, centre - mark -0.21
+        share of the observed gap explained by the projected roll offset: vs ref 7%, vs mark 11%
+        ref's own roll drift between the freeze day (2026-12-24, w 0.800) and 12-28 (w 0.933): -0.049 (a live ref would have moved by this with no market move)
+   implied calendar spread S_t = -(print - perp at close)/(1-w) per close of the 12-30 cycle (what H_CM needs the F1-F2 spread to be; the 12-20 chart copy in OVERREACT-812 says 2.22):
+      12-01:-0.21  12-02:-0.10  12-03:-0.30  12-04:-0.48  12-07:-0.61  12-08:-0.18  12-09:+0.31  12-10:+0.78  12-11:+1.20  12-14:+1.69  12-15:+1.40  12-16:+1.54  12-17:+2.01  12-18:+2.18  12-21:+1.97  12-22:+2.44  12-23:+2.01  12-24:+3.10
+   mean of the last four closes (12-21..12-24): S = 2.38;  mean of all 18: 1.04  (sd of the last four 0.52)
+   H_CM with S = 2.38: (a) offset of the ladder to a LIVE ref at the 12-28 close = -(1-w28) S = -0.16  [(1-w28) = 0.067]; (b) roll-down the ref would have made between 12-24 (w 0.800) and 12-28 (w 0.933) = -0.32;  (a)+(b) = -0.48 expected centre - FROZEN ref with no news
+   observed: centre - frozen ref -0.33, centre - mark -0.21  ->  (a) alone explains 47% of the ref gap and 74% of the mark gap;  (a)+(b) explains 142% of the ref gap (the remainder +0.14 would be news/risk premium)
+   model-free: 12-24 print - frozen ref = -0.62 = 185% of the ref gap; centre - 12-24 print = +0.29 (section 11: normal size for a Monday ladder)
+
+10. SHUT-PERP FRAMES: ladder centre at 24 h / 48 h before a close that follows a gap (perp value older than 6 h at the frame) vs the stale perp and vs the print
+close        wd    h     ctr perp last  age h  c-perp   print prt-ctr prt-prp
+11-30 22:00  Mon  24   90.54     91.01   50.0   -0.47   90.66   +0.12   -0.35
+11-30 22:00  Mon  48   90.40     91.01   26.0   -0.61   90.66   +0.26   -0.35
+12-07 22:00  Mon  24   91.91     91.01   48.0   +0.90   89.38   -2.53   -1.63
+12-07 22:00  Mon  48   91.30     91.01   24.0   +0.29   89.38   -1.92   -1.63
+12-14 22:00  Mon  24   83.10     83.80   48.0   -0.70   83.04   -0.06   -0.76
+12-14 22:00  Mon  48   83.03     83.80   24.0   -0.77   83.04   +0.01   -0.76
+
+11. SHUT-MARKET DRIFT BASELINE: on every Monday close, the ladder centre 66 h before it (Sat 04:00Z, the same clock as the 12-26 03:58Z read; perp shut) minus the previous close's print
+    (frame = latest at or before close-66h and at most 3 h older; previous close = the closes list's preceding event with a print; 12-28's previous close is Thu 12-24 because 12-25 has no ladder)
+close          ctr@66h prev print ctr-prev print-prev (print-ctr)
+09-28 21:00      99.44      97.43    +2.01      +1.16       -0.85
+10-05 21:00     101.93     102.74    -0.81      -2.43       -1.62
+10-19 21:00     107.14     106.58    +0.56      -0.65       -1.21
+10-26 21:00     111.34     111.60    -0.26      -1.38       -1.12
+11-02 22:00     112.89     112.35    +0.54      -8.12       -8.66
+11-09 22:00      96.43      97.66    -1.23      -5.99       -4.76
+11-16 22:00      93.13      93.33    -0.20      -3.86       -3.66
+11-23 22:00      89.61      89.95    -0.34      -3.22       -2.88
+11-30 22:00      90.62      90.74    -0.12      -0.08       +0.04
+12-07 22:00      91.02      91.43    -0.41      -2.05       -1.64
+12-14 22:00      83.03      83.04    -0.01      +0.00       +0.01
+12-28 22:00      88.14      87.88    +0.26        n/a         n/a
+   settled Mondays: ctr@66h - prev print n=11  mean=-0.02 med=-0.20 sd=0.85 se=0.26 min=-1.23 max=+2.01  neg 8/11
+   settled Mondays: |ctr@66h - prev print| n=11  mean=+0.59 med=+0.41 sd=0.58 se=0.18 min=+0.01 max=+2.01
+   settled Mondays: print - prev print (the weekend move) n=11  mean=-2.42 med=-2.05 sd=2.76 se=0.83 min=-8.12 max=+1.16
+   12-28: ctr@66h 88.14 minus the 12-24 print 87.88 = +0.26
+
+12. WALK-FORWARD: perp + mean of the last 3 earlier closes' (print - perp at close) versus the ladder centre, same frame, error vs the print (no look-ahead: only prints of earlier closes)
+-- h=2h n=6: MAE centre 0.19 | raw perp 0.48 | perp + trailing-3 basis 0.27 | centre beats perp+basis in 3 of 6; perp+basis beats raw perp in 5 of 6
+-- h=4h n=13: MAE centre 0.41 | raw perp 0.58 | perp + trailing-3 basis 0.46 | centre beats perp+basis in 6 of 13; perp+basis beats raw perp in 7 of 13
+-- h=8h n=15: MAE centre 0.74 | raw perp 0.93 | perp + trailing-3 basis 0.90 | centre beats perp+basis in 10 of 15; perp+basis beats raw perp in 7 of 15
+
+13. EMPIRICAL PATH OF print - perp(close) IN THE 12-30 CYCLE (closes with DTE <= 20, n closes; consecutive days are strongly autocorrelated, so the effective n is smaller than shown)
+   n=12 closes, DTE 0..20: print - perp = -0.341 -0.0261 * DTE   (slope se 0.0096, resid sd 0.184)
+   extrapolated to DTE 2 (12-28): -0.39 +- 0.21 (1 sd prediction); H_CM says -(1-w)S = about 0 to -0.16 there; persistence of the last 4 closes (12-21..12-24) says -0.58
+   (trend over DTE 16 -> 6 on the recorded/candle closes: [(20, -0.52), (19, -0.76), (16, -0.9), (15, -0.7), (14, -0.72), (13, -0.87), (12, -0.87), (9, -0.59), (8, -0.65), (7, -0.47), (6, -0.62), (0, -0.05)])
+
+14. LADDER TERM STRUCTURE: do the 12-28 daily, the 12-31 weekly and the 12-31 monthly (all after/before the 12-30 G27 expiry) share one centre?  (recorded frames)
+frame          D 12-28  W 12-31 MON 12-31    W-D  MON-D  (fit centre; MON/W rungs are $2 apart, so +-0.1 to 0.3 interpolation error; rungs two-sided: D/W/MON)
+12-25 11:07      88.00      n/a     87.99    n/a  -0.01  8/0/9
+12-25 12:38      88.06      n/a     87.98    n/a  -0.08  8/0/8
+12-25 14:09      88.17      n/a     88.00    n/a  -0.16  8/0/8
+12-25 15:42      88.16      n/a     88.00    n/a  -0.16  8/0/8
+12-25 17:14      88.18      n/a     88.01    n/a  -0.17  8/0/8
+12-25 18:46      88.16      n/a     87.95    n/a  -0.21  8/0/9
+12-25 20:17      88.30      n/a     88.01    n/a  -0.29  8/0/9
+12-25 21:50      88.32      n/a     88.02    n/a  -0.29  9/0/9
+12-25 23:22      88.30      n/a     88.29    n/a  -0.01  9/1/9
+12-26 00:54      88.35      n/a     88.33    n/a  -0.02  9/1/9
+12-26 02:26      88.20      n/a     88.20    n/a  +0.01  10/1/8
+12-26 03:58      88.14      n/a     88.16    n/a  +0.02  10/1/8
+12-26 05:31      88.15      n/a     88.19    n/a  +0.04  11/1/8
+   MON(12-31) - D(12-28), all frames  n=38  mean=-0.09 med=-0.07 sd=0.11 se=0.02 min=-0.29 max=+0.06
+   W(12-31) - D(12-28), all frames    n=0   mean=n/a med=n/a sd=n/a se=n/a min=n/a max=n/a
+   (second-listed theory: after G27 expires 12-30 the ladder sits on J27 and should step DOWN by the Mar-Apr spread, about 2 on the 12-20 chart copy (87.80 vs 85.73); one fixed contract: difference ~ 0)
+   12-24 daily vs weekly (same close, same print), fit centre at h hours before the close:
+     h=48: D n/a  W 91.49  W-D n/a
+     h=24: D 88.39  W 88.43  W-D +0.04
+     h= 8: D 87.78  W n/a  W-D n/a
+     h= 4: D 88.00  W n/a  W-D n/a
+     h= 2: D n/a  W n/a  W-D n/a
+done

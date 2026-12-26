@@ -1,0 +1,132 @@
+== v1 block (research/notes/p8-05-fill-scorer-2026-12-26.py, sha256 5031b0693b471f6c, called unchanged) ==
+fills          10
+lots           59.0
+events         2
+cell_fills     8
+wide_fills     0
+narrow_fills   2
+clusters       5
+unmarked       0
+no_book        0
+mid markout    +1.940c  95% cluster CI [+1.000, +3.186]   bid markout -0.060c
+bid-marked P&L $0.24 (0 fills' rungs missing from the latest frame)
+early_stop     not triggered (need 30 fills over 8 clusters; have 8 / 5)
+verdict        not due (100 scored fills or 2027-01-14; have 8)
+kill_b         not scorable yet (needs a frame at or after 2026-12-28 01:00Z); freeze fills so far: 10
+pm_stop        not triggered
+== end of v1 block ==
+
+======================================================================================================================
+SECTION 1  SUBJECTS (v2; v1 numbers above are untouched)
+======================================================================================================================
+fills 10  lots 59  cost $28.74  | scored (cell) fills 8  | v1 clusters (event, mark frame) = 5
+consistency with v1: classify() cell fills 8 vs v1 cell_fills 8; narrow 2 vs 2; wide 0 vs 0
+
+(a) desk subjects = (event, held side): 4
+  event                      side  fills    lots    cost $  scored
+  K:KXBRENTD-26DEC2817       N         3      15      6.75       3
+  K:KXBRENTD-26DEC2817       Y         2       7      3.55       1
+  K:KXWTI-26DEC2818          N         4      30     14.38       3
+  K:KXWTI-26DEC2818          Y         1       7      4.06       1
+(b) subject groups as the risk gate sees them (fund/subjects.py subject_key): 2
+  rule found: a market with an underlying, a numeric strike and a close -> U:<und>@<close>; all rungs of one close and both sides are one
+  subject; fund/sizing.py caps worst_loss() per subject (1.5% of capital, 0.30 of room) and per fund (3% of AUM), with the strikes netted.
+  subject group            sides    fills    lots    cost $   scored  rungs
+  U:BRENT@1798495200       NY           5      22     10.30        4  T88, T88.50
+  U:WTI@1798500600         NY           5      37     18.44        4  T80.49, T80.99, T81.49
+independent subjects: 2 subject groups for all 10 fills; among the 8 scored fills: 4 (event, side) subjects, 2 subject groups, 5 v1 clusters
+the n for the verdict is the number of subject groups, not fills (v1's cluster key (event, frame) splits one subject across frames).
+
+======================================================================================================================
+SECTION 2  PAIRS AND NET RESIDUAL
+======================================================================================================================
+pair table: rungs holding both YES and NO lots: 2
+  rung                               yes_lots no_lots   y_avg   n_avg  matched    fee $  locked $ locked FIFO
+  K:KXBRENTD-26DEC2817-T88                 5      15  0.5300  0.4500        5   0.0000    0.1000      0.1000
+  K:KXWTI-26DEC2818-T80.49                 7      11  0.5800  0.3873        7   0.0000    0.2291      0.2800
+  total matched lots 12 of 59 lots; locked $ (avg-price formula) 0.3291; locked $ (FIFO lots) 0.3800; fee column on matched lots $0.0000
+  (locked $ = matched * (1 - yes_avg - no_avg) - fee share. Two pair conventions: the avg formula uses the average price of ALL fills of
+   a side; FIFO pairs the earliest lots. The sum locked + residual payoff is the same either way; the split is not.)
+residual table (all rungs, lots left after matching):
+  rung                               side    lots   avg px    cost $
+  K:KXBRENTD-26DEC2817-T88           NO        10   0.4500    4.5000
+  K:KXBRENTD-26DEC2817-T88.50        YES        2   0.4500    0.9000
+  K:KXWTI-26DEC2818-T80.49           NO         4   0.3873    1.5491
+  K:KXWTI-26DEC2818-T80.99           NO         9   0.4800    4.3200
+  K:KXWTI-26DEC2818-T81.49           NO        10   0.5800    5.8000
+
+net payoff by subject group across settlement regions (P&L = payout - cost incl. fee; locked = pairs, constant; residual = rest):
+  subject U:BRENT@1798495200: cost $10.3000, matched lots 5, locked $0.1000
+    region                  payout $  net P&L $   locked $  residual $
+    x < 88                     15.00       4.70       0.10        4.60
+    88 < x < 88.5               5.00      -5.30       0.10       -5.40
+    x > 88.5                    7.00      -3.30       0.10       -3.40
+    worst -5.3000  best +4.7000  | gate: worst_loss 5.3000 (= -worst 5.3000: match)
+  subject U:WTI@1798500600: cost $18.4400, matched lots 7, locked $0.2291
+    region                  payout $  net P&L $   locked $  residual $
+    x < 80.49                  30.00      11.56       0.23       11.33
+    80.49 < x < 80.99          26.00       7.56       0.23        7.33
+    80.99 < x < 81.49          17.00      -1.44       0.23       -1.67
+    x > 81.49                   7.00     -11.44       0.23      -11.67
+    worst -11.4400  best +11.5600  | gate: worst_loss 11.4400 (= -worst 11.4400: match)
+  sum over subject groups: worst -16.7400, best +16.2600 (arithmetic sum: the groups are not netted against each other; WTI and Brent are
+  different gate subjects but both crude, so their worst cases are not independent)
+
+markout stats with and without the matched pair lots (v1.score re-run on adjusted fills; same frames, same rules; rules not re-read):
+  (a) all fills (= v1 block)         fills 10  lots 59.00  cell_fills 8   clusters 5  mid +1.940c CI [+1.000, +3.186]  bid -0.060c  bid-marked P&L $0.24
+  (b) pairs removed, pro rata        fills 8   lots 35.00  cell_fills 6   clusters 5  mid +2.543c CI [+1.000, +3.504]  bid +0.543c  bid-marked P&L $0.39
+  (c) pairs removed, FIFO            fills 7   lots 35.00  cell_fills 6   clusters 5  mid +2.424c CI [+1.000, +3.405]  bid +0.424c  bid-marked P&L $0.34
+  (d) matched pair lots alone        fills 7   lots 24.00  cell_fills 6   clusters 3  mid +1.000c CI [+1.000, +1.000]  bid -1.000c  bid-marked P&L $-0.15
+  (clusters (event, mark frame) of 1-3 are not a CI in any useful sense; lots are fractional where a fill is split pro rata)
+
+======================================================================================================================
+SECTION 3  ORDER AGE
+======================================================================================================================
+RECORDED? The post time of the order that filled is NOT in the ledger: data/fills rows carry no order id; accounts/P8-05.json 'orders'
+holds only orders still resting; 'mem' holds counters. So no age below is a measurement: each is a BOUND derived from the bot's ttl and the
+tick clock (data/ticks.jsonl), and the book-consistency tightening is an inference from the 30-minute frames.
+ttl check on the live resting orders (exp - tick_no at the order's ts must be 2): 10 of 10 consistent
+  order 409  K:KXBRENTD-26DEC2817-T88:Y         ts 12-26 05:31:30 (tick row 12-26 05:31:30 n=294 slow) exp 296 -> exp-n = 2
+  order 418  K:KXCOPPERD-26DEC2817-T5.50:Y      ts 12-26 05:35:30 (tick row 12-26 05:35:30 n=294) exp 296 -> exp-n = 2
+  order 419  K:KXCOPPERD-26DEC2817-T5.50:N      ts 12-26 05:35:30 (tick row 12-26 05:35:30 n=294) exp 296 -> exp-n = 2
+  order 435  K:KXCOPPERD-26DEC2817-T5.52:Y      ts 12-26 05:58:56 (tick row 12-26 05:58:56 n=294) exp 296 -> exp-n = 2
+  order 436  K:KXCOPPERD-26DEC2817-T5.52:N      ts 12-26 05:58:56 (tick row 12-26 05:58:56 n=294) exp 296 -> exp-n = 2
+  order 439  K:KXNATGASD-26DEC2817-T3.025:Y     ts 12-26 05:58:56 (tick row 12-26 05:58:56 n=294) exp 296 -> exp-n = 2
+  order 440  K:KXNATGASD-26DEC2817-T3.025:N     ts 12-26 05:58:56 (tick row 12-26 05:58:56 n=294) exp 296 -> exp-n = 2
+  order 441  K:KXNATGASD-26DEC2817-T3.020:Y     ts 12-26 06:00:56 (tick row 12-26 06:00:56 n=294) exp 296 -> exp-n = 2
+  order 442  K:KXNATGASD-26DEC2817-T3.020:N     ts 12-26 06:00:56 (tick row 12-26 06:00:56 n=294) exp 296 -> exp-n = 2
+  order 443  K:KXBRENTD-26DEC2817-T88:N         ts 12-26 06:02:56 (tick row 12-26 06:02:56 n=295 slow) exp 297 -> exp-n = 2
+rules used: ttl=2 slow ticks (tick_no counts slow ticks only) -> a fill at tick_no n comes from an order posted at or after slow tick n-1;
+post is at a fast or slow tick strictly before the fill tick (>= one tick); quote = bid + 1 tick, so a quote posted before slow tick S with
+a fill after S requires frame(S) bid + tick == fill px and a spread of 4 or more ticks (necessary, not sufficient); the same at the post tick if it
+is a slow tick.
+  # | fill UTC     | inst                              | side qty   px  | tick n | slow | book | min age   | max age (structure) | max age (+book test) | frames spanned | note
+  1 | 12-26 00:46:39 | K:KXBRENTD-26DEC2817-T88.50       | Y 2    0.45 |    284 | no   | narrow |   2.0 min >= |  53.6 min <= |  20.8 min <= | 0..0 | 0 frames: filled before any later frame
+  2 | 12-26 00:54:39 | K:KXWTI-26DEC2818-T81.49          | N 10   0.58 |    285 | yes  | cell |   2.0 min >= |  30.8 min <= |  30.8 min <= | 1..1 | 1 frame crossed
+  3 | 12-26 01:56:44 | K:KXWTI-26DEC2818-T80.99          | N 9    0.48 |    287 | yes  | cell |   2.0 min >= |  30.8 min <= |  28.8 min <= | 1..1 | 1 frame crossed
+  4 | 12-26 02:47:35 | K:KXWTI-26DEC2818-T80.49          | N 7    0.38 |    288 | no   | narrow |   2.0 min >= |  50.9 min <= |  18.8 min <= | 0..0 | 0 frames: filled before any later frame
+  5 | 12-26 03:00:55 | K:KXWTI-26DEC2818-T80.49          | N 4    0.40 |    289 | no   | cell |   2.0 min >= |  34.2 min <= |  32.2 min <= | 0..1 | undetermined: 0 or 1 frame crossed
+  6 | 12-26 03:02:55 | K:KXWTI-26DEC2818-T80.49          | Y 7    0.58 |    289 | no   | cell |   2.0 min >= |  36.2 min <= |  34.2 min <= | 0..1 | undetermined: 0 or 1 frame crossed
+  7 | 12-26 05:19:31 | K:KXBRENTD-26DEC2817-T88          | N 8    0.45 |    293 | no   | cell |   2.0 min >= |  50.1 min <= |  48.1 min <= | 0..1 | undetermined: 0 or 1 frame crossed
+  8 | 12-26 05:21:30 | K:KXBRENTD-26DEC2817-T88          | Y 5    0.53 |    293 | no   | cell |   2.0 min >= |  52.1 min <= |  50.1 min <= | 0..1 | undetermined: 0 or 1 frame crossed
+  9 | 12-26 05:27:30 | K:KXBRENTD-26DEC2817-T88          | N 2    0.45 |    293 | no   | cell |   2.0 min >= |  58.1 min <= |  56.1 min <= | 0..1 | undetermined: 0 or 1 frame crossed
+ 10 | 12-26 05:29:30 | K:KXBRENTD-26DEC2817-T88          | N 5    0.45 |    293 | no   | cell |   2.0 min >= |  60.1 min <= |  58.1 min <= | 0..1 | candidate 2nd piece of the order that filled at 12-26 05:27:30 (same inst, px, lots sum <= 10); if so age >= 4.0 min; undetermined: 0 or 1 frame crossed
+summary (bounds, not measurements): 10 fills with a bound, 0 without (none)
+  frames crossed between post and fill: 0 for 2 fills, 1 for 2, undetermined (0 or 1) for 6, 2 or more for 0
+  largest max-age bound 58.1 min; smallest min-age bound 2.0 min; fills whose max-age bound is <= 4 min: 0
+  a quote resting 3 or more ledger frames cannot exist under ttl=2 (verified on the live orders above); the question that the data can
+  answer is only 0 versus 1 frame crossed, per the table. Fills are triggered by trade prints at 2-minute ticks (broker._hits), not by
+  a frame's mid step; the frame is where the markout is read, not where the fill happens.
+
+======================================================================================================================
+RECONCILIATION (fills vs accounts/P8-05.json)
+======================================================================================================================
+  K:KXBRENTD-26DEC2817-T88.50:Y        fills q 2     avg 0.4500 | account q 2.0 avg 0.4500 ok
+  K:KXBRENTD-26DEC2817-T88:N           fills q 15    avg 0.4500 | account q 15.0 avg 0.4500 ok
+  K:KXBRENTD-26DEC2817-T88:Y           fills q 5     avg 0.5300 | account q 5.0 avg 0.5300 ok
+  K:KXWTI-26DEC2818-T80.49:N           fills q 11    avg 0.3873 | account q 11.0 avg 0.3873 ok
+  K:KXWTI-26DEC2818-T80.49:Y           fills q 7     avg 0.5800 | account q 7.0 avg 0.5800 ok
+  K:KXWTI-26DEC2818-T80.99:N           fills q 9     avg 0.4800 | account q 9.0 avg 0.4800 ok
+  K:KXWTI-26DEC2818-T81.49:N           fills q 10    avg 0.5800 | account q 10.0 avg 0.5800 ok
+  account n_fills 10 vs fill rows 10; cash 1221.26 vs start 1250.00 - cost 28.74 - fees 0.00 = 1221.26 (diff 0.0000); positions differing: 0
+  non-buy rows for P8-05 in data/fills (ignored by v1 and v2): 0

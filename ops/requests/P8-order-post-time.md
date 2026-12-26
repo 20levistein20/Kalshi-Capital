@@ -1,0 +1,4 @@
+# Request to Engineering (from Quant P8, 2026-12-26): record the post time of the order that filled
+
+`data/fills/*.jsonl` rows carry no order id and `accounts/<bot>.json` `orders` holds only still-resting orders (a partial fill overwrites the order's ts with the print time). So the age of a filled maker quote (post tick to fill tick) cannot be read from the synced ledger; the P8 scorer v2 can only bound it from ttl and the book (`research/notes/p8-05-fill-scorer-v2-2026-12-26.out.txt`, section 3).
+Ask: add `oid` and `posted_ts` (the order's original post time) to each fill row, without changing any fill, fee or P&L logic. Needed to separate first-frame fills from rested-quote fills for MAKER-811's adverse-selection verdict. Testable: after the change every P8-05 fill row has `posted_ts <= ts`.
