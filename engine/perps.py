@@ -247,7 +247,13 @@ def apply_funding(acct, quotes, cfg, prev_ts, now, premiums=None):
 _METAL_GROUPS = ("PRECIOUS", "INDMET")           # gold, silver, platinum, palladium / copper, aluminium
 _RULES = ("legacy", "commodity")
 _NOTED = set()
-COMMODITY_DEFAULTS = {"METALS": {"hour_et": 10, "minute_et": 0, "deadband": 0.00002, "cap": 0.02, "min_obs": 1}}
+# METALS: premiums as a FRACTION of the reference, charge = q x px x rate. ENERGY ("unit": "usd"): premiums in contract
+# DOLLARS (mid - ref, the books are quoted per contract), deadband and cap in dollars per contract, charge = q x rate
+# (docs/PERPS_SPEC.md "Funding: the energy filings"); off until `enabled` is true AND the ticker is not "unread".
+COMMODITY_DEFAULTS = {"METALS": {"hour_et": 10, "minute_et": 0, "deadband": 0.00002, "cap": 0.02, "min_obs": 1,
+                                 "unit": "frac", "holidays_et": []},
+                      "ENERGY": {"hour_et": 14, "minute_et": 30, "deadband": 0.0001, "cap": 0.01, "min_obs": 1,
+                                 "unit": "usd", "holidays_et": [], "enabled": False}}
 
 
 def _note_once(key, msg):
@@ -285,10 +291,19 @@ def funding_rule_for(ticker, pc):
     rule = _rule_lookup(ticker, pc)
     if rule not in _RULES:
         return "legacy"
-    if rule == "commodity" and funding_class(ticker, pc) != "METALS":
+    if rule == "commodity" and not _commodity_ready(ticker, pc):
         _note_once("energy:" + ticker, f"perps.funding_rule: commodity ignored for {ticker} (energy stays on the legacy rule)")
         return "legacy"
     return rule
+
+
+def _commodity_ready(ticker, pc):
+    """May this perp be on the commodity rule at all? Metals: yes. Energy: only when perps.funding_commodity.ENERGY.enabled
+    is true and the ticker is not marked "unread" (diesel: no filing found, so its terms are an assumption)."""
+    if funding_class(ticker, pc) == "METALS":
+        return True
+    prm = commodity_params(ticker, pc)
+    return bool(prm.get("enabled")) and not prm.get("unread")
 
 
 def check_funding_rule(pc):
@@ -306,11 +321,19 @@ def check_funding_rule(pc):
             raise ValueError(f"perps.funding_rule[{key!r}] = {val!r}: must be one of {_RULES}")
         if val != "commodity":
             continue
-        if key == "default" or key == "ENERGY" or (key in tickers and funding_class(key, pc) != "METALS"):
-            raise ValueError(f"perps.funding_rule[{key!r}] = 'commodity' is refused: energy perps (HH, Brent, RBOB, diesel, WTI) "
-                             "stay on the legacy rule until their CFTC filings are read (docs/PERPS_SPEC.md); use the METALS class")
-        if key != "METALS" and key not in tickers:
+        if key == "default":
+            raise ValueError("perps.funding_rule['default'] = 'commodity' is refused: name METALS, ENERGY or a ticker "
+                             "(energy needs perps.funding_commodity.ENERGY.enabled, docs/PERPS_SPEC.md)")
+        if key not in tickers and key not in ("METALS", "ENERGY"):
             raise ValueError(f"perps.funding_rule[{key!r}]: not METALS, ENERGY, default or a configured perp ticker")
+        names = [t for t in tickers if funding_class(t, pc) == "ENERGY"] if key == "ENERGY" else [key] if key in tickers else []
+        for tk in names:
+            # the ENERGY class may be named once energy is enabled: its "unread" members (diesel) just stay legacy at run time
+            unread_ok = key == "ENERGY" and commodity_params(tk, pc).get("enabled")
+            if funding_class(tk, pc) == "ENERGY" and not _commodity_ready(tk, pc) and not unread_ok:
+                raise ValueError(f"perps.funding_rule[{key!r}] = 'commodity' is refused for {tk}: energy perps stay on the "
+                                 "legacy rule unless perps.funding_commodity.ENERGY.enabled is true, and diesel (no filing "
+                                 "found, 'unread') stays legacy always (docs/PERPS_SPEC.md); use the METALS class")
 
 
 def _effective_from(pc):
@@ -335,7 +358,10 @@ def _effective_from(pc):
 def commodity_params(ticker, pc):
     """Class terms for the commodity rule: COMMODITY_DEFAULTS[class] overridden by perps.funding_commodity[class]."""
     cls = funding_class(ticker, pc)
-    return dict(COMMODITY_DEFAULTS.get(cls, {}), **((pc.get("funding_commodity") or {}).get(cls) or {}))
+    conf = (pc.get("funding_commodity") or {}).get(cls) or {}
+    prm = dict(COMMODITY_DEFAULTS.get(cls, {}), **{k: v for k, v in conf.items() if k != "tickers"})
+    prm.update((conf.get("tickers") or {}).get(ticker) or {})           # per-ticker terms (RBOB / diesel cap $0.05, ...)
+    return prm
 
 
 def commodity_charge(ticker, q, px, prev_ts, now, eff, pc, premiums):
@@ -343,28 +369,35 @@ def commodity_charge(ticker, q, px, prev_ts, now, eff, pc, premiums):
     after `eff`: per instant q * px * commodity_funding_rate(premiums in (max(previous instant, eff), instant]).
     The previous instant is the weekday instant before it, so Monday's window is the 72 h to Friday (only the open
     observations count: the metals book is shut for most of the weekend); the first window after the switch starts at
-    `eff`, so nothing observed before the switch is counted. A callable `premiums` is called (ticker, t0, t1)."""
+    `eff`, so nothing observed before the switch is counted. A callable `premiums` is called (ticker, t0, t1).
+    Days in the class's `holidays_et` (ET dates 'YYYY-MM-DD': "no transfer on a day the Reference Contract is shut")
+    have no instant, so the next instant's window runs back to the last real one. Unit "usd" (energy): the samples are
+    contract dollars and the charge is q * rate, not q * px * rate."""
     prm = commodity_params(ticker, pc)
+    skip = prm.get("holidays_et") or ()
+    usd = prm.get("unit") == "usd"
     total = 0.0
-    for t in weekday_instants(max(prev_ts, eff - 1.0), now, prm["hour_et"], prm["minute_et"]):
+    for t in weekday_instants(max(prev_ts, eff - 1.0), now, prm["hour_et"], prm["minute_et"], skip):
         if t < eff:
             continue
-        prev_inst = weekday_instants(t - 6 * DAY, t - 1.0, prm["hour_et"], prm["minute_et"])
+        prev_inst = weekday_instants(t - 10 * DAY, t - 1.0, prm["hour_et"], prm["minute_et"], skip)
         start = max(prev_inst[-1] if prev_inst else t - DAY, eff)
         if callable(premiums):
             obs = premiums(ticker, start, t)
         else:
             obs = [p for ts, p in (premiums.get(ticker) or []) if start < ts <= t]
         rate = commodity_funding_rate(obs, prm["deadband"], prm["cap"], prm["min_obs"])
-        total += q * px * rate
+        total += q * rate if usd else q * px * rate
     return total
 
 
-def premium_samples(data, tickers, bar_s=1800.0):
+def premium_samples(data, tickers, bar_s=1800.0, pc=None):
     """{ticker: [(obs_ts, premium)]} from data/meta/perp_bars.json (read only): the open, non-stale 30-minute bars
     (engine.perptape.bar_flags) as (mid - ref) / ref, stamped at the bar's END (bar ts is its slot start; the value is
     the last tick of the slot, so it is only known then: no look-ahead). This is what the engine already keeps for
-    the perps (30 days of bars; the 24 h tape is too short for Monday's 72 h window). Pass the result as `premiums`."""
+    the perps (30 days of bars; the 24 h tape is too short for Monday's 72 h window). Pass the result as `premiums`.
+    With `pc` (the perps config), a ticker whose commodity terms say unit "usd" (energy) gets the premium in contract
+    DOLLARS (mid - ref) instead of a fraction, which is what its deadband and cap are written in."""
     import json
     import pathlib
     from .perptape import bar_flags
@@ -375,8 +408,9 @@ def premium_samples(data, tickers, bar_s=1800.0):
     out = {}
     for tk in tickers:
         rows = bars.get(tk) or []
-        out[tk] = [(float(r[0]) + bar_s, (r[1] - r[2]) / r[2]) for r, (op, stale) in zip(rows, bar_flags(rows))
-                   if op and not stale and r[1] and r[2]]
+        usd = pc is not None and commodity_params(tk, pc).get("unit") == "usd"
+        out[tk] = [(float(r[0]) + bar_s, (r[1] - r[2]) if usd else (r[1] - r[2]) / r[2])
+                   for r, (op, stale) in zip(rows, bar_flags(rows)) if op and not stale and r[1] and r[2]]
     return out
 
 
@@ -414,11 +448,13 @@ def funding_instants(t0, t1, pc):
     return sorted(set(out))
 
 
-def weekday_instants(t0, t1, hour_et=10, minute_et=0):
+def weekday_instants(t0, t1, hour_et=10, minute_et=0, skip_dates=()):
     """Once-a-day funding times in (t0, t1]: hour:minute US Eastern, Monday to Friday only (the metals perps' 10:00 ET;
     docs/PERPS_SPEC.md "Funding: what the primary sources say"). The window between two consecutive instants is what
-    the rate averages, so Monday's covers Friday 10:00 to Monday 10:00 (72 h) with no extra rule. Pure; not yet used by
-    apply_funding (ops/requests/ENG-perp-funding-rule.md)."""
+    the rate averages, so Monday's covers Friday 10:00 to Monday 10:00 (72 h) with no extra rule. Pure; commodity_charge
+    calls it (ops/requests/ENG-perp-funding-rule.md). `skip_dates`: ET dates ('YYYY-MM-DD') with no instant (a
+    holiday on which the reference contract is shut)."""
+    skip = {str(s) for s in skip_dates or ()}
     out = []
     d = math.floor(t0 / DAY) * DAY - DAY
     while d <= t1 + DAY:
@@ -426,10 +462,16 @@ def weekday_instants(t0, t1, hour_et=10, minute_et=0):
         t = d + hour_et * 3600.0 + minute_et * 60.0 - off * 3600.0
         if t0 < t <= t1:
             et_day = int((t + off * 3600.0) // DAY)           # days since 1970-01-01 in ET local time; 1970-01-01 was a Thursday
-            if (et_day + 3) % 7 < 5:                          # 0 = Monday ... 4 = Friday
+            if (et_day + 3) % 7 < 5 and (not skip or _et_date(et_day) not in skip):   # 0 = Monday ... 4 = Friday
                 out.append(t)
         d += DAY
     return sorted(set(out))
+
+
+def _et_date(et_day):
+    """'YYYY-MM-DD' of a day count since 1970-01-01."""
+    from datetime import date, timedelta
+    return (date(1970, 1, 1) + timedelta(days=int(et_day))).isoformat()
 
 
 def commodity_funding_rate(premiums, deadband=0.00002, cap=0.02, min_obs=1):

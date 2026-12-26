@@ -299,7 +299,7 @@ def run_tick(root, data, now=None, snapshot=None, http=None, build_site=True, re
     fcfg = cfg.get("perps") or {}
     fprem = None
     if fcfg.get("funding_effective_from") is not None and "commodity" in json.dumps(fcfg.get("funding_rule") or {}):
-        fprem = PERP.premium_samples(data, list((fcfg.get("tickers") or {}).keys()))
+        fprem = PERP.premium_samples(data, list((fcfg.get("tickers") or {}).keys()), pc=fcfg)
     for a in accounts.values():
         broker.settle(a, resolved)
         if a.get("perp") and view["perps"]:
