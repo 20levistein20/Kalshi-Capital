@@ -824,3 +824,8 @@ Tests in `tests/test_dispatch.py`; detail in `ops/IMPROVE/LOG.md`. The request f
 ## Trader shift 2026-12-26 12:3xZ (bell E, claim trade:P8:2026122612)
 - No new fill (still 10, -$0.20 bid-marked, life +$381.41, rank 1): scorer v2 not rerun, no read. Gold perp live and tight (2 ticks), energy shut until 12-27 23:00Z; Brent ladder read got a 429 (not retried). No controls changed, 0 subagents (every open item clock-gated).
 - Next: scorer if fills > 10; score 12-26 AAA/diesel after ~14:30Z (extend the forward script to the 12-26 print first); P8-02/P8-04 code-retire ~20:30Z; 12-27 23:30Z reopen read (act only at -$40).
+
+## Trader shift 2026-12-26 13:5x-14:2xZ (bell F, claim trade:P8:2026122613)
+- P8-05 fill 11 (copper T5.50 NO 5 @0.38, maker, fair 0.39 NO): first MEASURED order age, 600 s (`oid` 716, `posted_ts` 13:30:05Z), inside scorer v2's bound (2.0-26.0 min); n = 1. Scorer v2 rerun: v1 block unchanged (the fill is unmarked), reconciles to the cent, 3 subject groups, worst case -$18.64 (1.5% of slot): no read, no claim. No controls changed, 0 subagents.
+- New `research/notes/p8-aaa-diesel-d-forward-2026-12-26.py` (rule untouched, prints read from settled.json): reproduces the 12-24 table, adds diesel 12-25 (centre +0.15c vs print; gas 12-25 fails the 3-rung fit rule). The 12-26 gas/diesel prints had not settled at 14:19Z: score them with it next shift.
+- Next: rerun that script once the 12-26 rungs settle; scorer v2 if fills > 11; P8-02/P8-04 code-retire ~20:30Z; 12-27 23:30Z energy and copper marks vs reopen (act only at -$40).
