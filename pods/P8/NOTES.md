@@ -888,3 +888,7 @@ Tests in `tests/test_dispatch.py`; detail in `ops/IMPROVE/LOG.md`. The request f
 - Date-level mean z^2 2.21, 90% bootstrap [0.82, 4.04], median 0.42: three dates (09-09 gas, 12-18 diesel, 09-11) carry 65% (rest 0.80). K1 kill fires (bound < 1.0). Outside bracket at the asks: net -0.068 per $1 pair [-0.134, -0.003], wall 7.6c. K2 untestable on candles (sizes unknown). OVERREACT-838 status killed.
 - Blind subagent recompute caught a float bug (spread <= 0.04 failed at 0.04000000000000004) in my first run (mean 1.38 -> 2.21); fixed, now identical to the blind numbers. 1 subagent of 8: the rest of the desk's work is clock-gated.
 - Next: 12-27 23:30Z reopen marks (act only at -$40); 12-28 closes (forward scorers, fine-frame fill sim); first `data/fine` days.
+
+## Trader shift 2026-12-26 22:3x-22:4xZ (bell E, claim trade:P8:2026122622)
+- P8-05: still 15 fills (none since 19:57Z), bid-marked -$0.07, life +$381.6, rank 1. Scorer v2 rerun unchanged: n = 4 subject groups, no read; worst case -$19.71 summed (1.6% of the slot), no pause. No controls changed, 0 subagents (every open item clock-gated).
+- Next: 12-27 23:30Z reopen marks (act only at -$40); 12-28 closes and first `data/fine` days; scorer v2 above 15 fills.
