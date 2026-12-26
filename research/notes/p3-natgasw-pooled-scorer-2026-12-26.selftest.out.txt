@@ -1,0 +1,94 @@
+== fee arithmetic ==
+PASS  fee at 0.50 = 0.0175 (hand)   [got 0.017500]
+PASS  fee at 0.86 = 0.0085 (hand)   [got 0.008500]
+PASS  fee at 0.89 = 0.0069 (hand)   [got 0.006900]
+PASS  fee at 0.81 = 0.0108 (hand)   [got 0.010800]
+PASS  fee at 0.85 = 0.0090 (hand)   [got 0.009000]
+PASS  fee at 0.90 = 0.0063 (hand)   [got 0.006300]
+PASS  fee at 0.75 = 0.0132 (hand)   [got 0.013200]
+PASS  fee at 0.20 = 0.0112 (hand)   [got 0.011200]
+PASS  fee at 0.10 = 0.0063 (hand)   [got 0.006300]
+PASS  fee at 0.95 = 0.0034 (hand)   [got 0.003400]
+PASS  fee equals scripts/cell.py fee_per_contract on 18 prices (mult 1)
+PASS  fee equals scripts/cell.py with fee multipliers 0.5 and 2.0
+PASS  S.LOT equals cell.LOT
+== nested rungs ==
+PASS  one event, scored, 3 rungs, 3 lots
+PASS  rung nets 10.31 / 13.15 / 17.92 (hand)   [sum 41.380]
+PASS  event net per contract = mean of rungs (13.79c), not the sum   [13.793]
+PASS  nested rungs are ONE close day
+PASS  a rung that hits makes the event mean (10.31+13.15-82.08)/3 = -19.54c, one losing event
+PASS  two events of one close day are one day (mean of event nets)   [-36.528]
+== sources ==
+PASS  event in both sources appears once
+PASS  the shared event is taken from RECORDED
+PASS  the candle-only event stays candle
+PASS  shared event scored on the RECORDED quote (px .81, 17.92c), not the candle (13.15c)   [17.920]
+PASS  the pool counts 2 days, not 3
+PASS  day source labels recorded/candle
+PASS  source follows frame presence: recorded kept, cell empty -> 'norung', never falls back to the candle
+== window / look-ahead ==
+PASS  the newest frame INSIDE the window is the observation (h 23.75)
+PASS  a frame after the window's end (h 23.4) is never read
+PASS  window edges 23.5 and 24.5 are inclusive
+PASS  23.49 h and 24.51 h are outside
+PASS  only the newest frame's rungs (R1 alone)
+PASS  a one-sided or crossed rung is not a rung
+PASS  a non-'greater' strike is not a rung
+PASS  a frame at or after the close is skipped
+== spread filter and band edges ==
+PASS  spread 5.0c (yb .13 ya .18, mid 15.5) is IN
+PASS  spread 5.01c is OUT
+PASS  spread 6c is OUT
+PASS  mid 10.0 (yb .09 ya .11) is IN (lower inclusive)
+PASS  mid 9.5 is OUT
+PASS  mid 24.5 (yb .24 ya .25) is IN
+PASS  mid 25.0 (yb .24 ya .26) is OUT (upper exclusive)
+PASS  mirror YES: mid 75.0 (yb .74 ya .76) is OUT
+PASS  mirror YES: mid 75.5 (yb .75 ya .76) is IN
+PASS  mirror YES: mid 90.0 (yb .89 ya .91) is IN (the reflected band is upper-inclusive, as cell.py)
+PASS  mirror YES: mid 90.5 is OUT
+PASS  mirror YES at the ask .86, YES pays: +13.15c; if it fails -86.85c
+PASS  cell NO at 1 - yb = .86: +13.15c if NO wins, -86.85c if YES pays
+PASS  a rung with no result makes the event PENDING (in no statistic)
+PASS  a non-binary result (0.5) is dropped by binary() so the event is pending
+== agreement with scripts/cell.py (synthetic fixture) ==
+PASS  same events scored as cell.py   [6 vs 6]
+PASS  same event net (mean of rungs) as cell.py on every event
+PASS  same rung counts as cell.py
+PASS  same MIRROR event nets as cell.py
+PASS  same pooled mean and losing-day count as cell.py pooled()
+== Clopper-Pearson and the decision rule ==
+PASS  CP95 upper, k=0, n=20 = 1 - 0.05^(1/20) = 0.13911   [0.13911]
+PASS  CP95 upper, k=0, n=19 = 1 - 0.05^(1/19) = 0.14606
+PASS  CP95 upper, k=1, n=20 = 0.2169 (textbook 0.2168)   [0.2161]
+PASS  CP95 upper, k=n is 1; n=0 is None
+PASS  20 winning days: q* = 14/(14+85) = 0.1414 (Lbar from the entry cost, flagged)
+PASS  20 days, no loser, bound .1391 < q* .1414, mirror flat: SUPPORTS   [Verdict: SUPPORTS a capped Rookie probe: 20 close days, +14.00c a cont]
+PASS  19 days, no loser: refuses a verdict ('not evidence yet: 19 close days, 20 needed')
+PASS  one losing day (-80c) in 20: bound .2169 > q* .1489 -> does NOT support, failed C (and B? mean +9.7c passes B)   [Verdict: does NOT support a capped Rookie probe: failed C: C CP95 upper bound 0.216 is not below bre]
+PASS  with a loser the break-even uses the OBSERVED loss (Lbar 80, not assumed)
+PASS  40 days, 2 small losers (-10c): U(2,40)=0.153 < q* = 14/24 = .583 and mean +12.8c: SUPPORTS   [U 0.149 q* 0.583]
+PASS  mean exactly +3.00c fails B (above, not at)
+PASS  mean +3.01c passes B
+PASS  a mirror as positive as the cell (10 >= 7) fails D: 'does NOT support ... failed D'   [Verdict: does NOT support a capped Rookie probe: failed D: D mirror +10.00c is not below 0.5 x the cell's +14.]
+PASS  a mirror with 9 days is unreadable and fails D
+PASS  a mirror at exactly half the cell's mean fails D (must be BELOW half)
+PASS  no winning day: C fails, B fails; the line names them
+PASS  --tried 49 refuses: no verdict line, a REFUSED message
+PASS  no --tried refuses
+PASS  --tried 50 allows a verdict
+PASS  LOOKS_SPENT is 50
+== bootstrap, empty sources, rendering ==
+PASS  bootstrap is reproducible (fixed seed)
+PASS  bootstrap of a constant pool has zero SE
+PASS  bootstrap percentiles bracket the mean
+PASS  bootstrap of under 2 days is None
+PASS  both sources EMPTY: runs without error
+PASS  both sources empty: prints the looks declaration and 'not evidence yet: 0 close days'
+PASS  candle-only and recorded-only studies run; counts 2 and 1   [2 1]
+PASS  render without --tried prints REFUSED and no 'Verdict:' line
+PASS  render with --tried 49 refuses too
+PASS  placebo is scored apart and never enters the cell's pool
+
+SELFTEST: 84 PASS, 0 FAIL, 84 checks

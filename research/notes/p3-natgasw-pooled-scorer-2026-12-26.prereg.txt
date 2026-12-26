@@ -1,0 +1,114 @@
+PRE-REGISTRATION  p3-natgasw-pooled-scorer-2026-12-26   (desk P3 quant; a measurement tool; it makes NO claim of edge)
+Written 2026-12-26 17:3xZ, repo HEAD 92fa1d29, BEFORE the scorer script exists and before any outcome-dependent number of this cell was
+computed by me. If a rule proves unworkable the script says so and the rule is NOT loosened: a different rule is a new, labelled addendum below.
+
+0. DISCLOSURE: WHAT I HAD SEEN BEFORE WRITING THIS
+ - Read in full: roles/_COMMON.md, roles/QUANT.md, FUND.md s1, research/notes/p3-second-mechanism-2026-12-26.md (all of it) and its
+   .natgasw-24h.cell.md, scripts/cell.py, engine/fees.py, engine/panel.py (frames, outcomes, history_markets, history_frames, prints), and
+   research/notes/p3-03-scorer-2026-12-26.{prereg.txt,py} (house style, Clopper-Pearson by bisection).
+ - So I KNOW the colleague's numbers: 9 candle close days, +14.32c, 0 losing, worst +8.4c, mirror (YES 75-90c) -3.34c over 6 days with one -90.6c
+   day, recorded 12-24 +14.1c with 500 displayed. The cell is NOT blind to me. Nothing below was tuned to those numbers: the band, window, side,
+   spread filter and the horizon are the colleague's, copied; the thresholds (20 days, +3c, 95% bound, mirror) are the PM's brief.
+ - STRUCTURE ONLY, run by me before this file: series/event/close-time lists of KXNATGASW, KXWTI, KXWTIW in panel.history_markets and
+   panel.frames (no price, no outcome printed). Facts it gave, which fix the schedule below:
+   * KXNATGASW has 17 history events (closes 2026-08-28 .. 2026-12-18, 40-59 rungs each) and 2 recorded events (K:KXNATGASW-26DEC2417 and
+     K:KXNATGASW-26DEC3117; 13 and 4 rungs seen in recorded frames).
+   * Close times: 21:00Z until 2026-10-30 (17:00 EDT), 22:00Z from 2026-11-06 (17:00 EST). Holiday weeks close on THURSDAY: the 12-24 and the 12-31
+     events close Thu 22:00Z (Fri 12-25 and Fri 01-01 are exchange holidays). The colleague's note lists 12-31, 01-07, 01-14, 01-21, 01-28; the
+     ordinary Friday closes after 12-31 will be 01-08, 01-15, 01-22, 01-29 (01-07 etc. are Thursdays). The scorer never uses a date list: it finds
+     events by series and close time, and prints what it found.
+   * KXWTI is the daily WTI ladder (close 18:30Z/19:30Z/23:30Z by day), KXWTIW the weekly one (Fri 18:30Z/19:30Z); both exist in history and recorded.
+
+1. THE CELL (fixed; copied from the colleague's grid cell, with cell.py's definitions)
+ - Series KXNATGASW. Side NO: buy NO at 1 - YES bid (the NO ask), hold to settlement, no exit fee.
+ - A rung is a market with strike.type == "greater", both sides quoted, 0 < yb < ya < 1 (cell.py collect()).
+ - Band on the YES MID, mid = (yb + ya)/2 in cents: 10 <= mid < 25 (lower-inclusive, upper-exclusive, with cell.py's 1e-9 slack).
+ - Spread filter: (ya - yb) in cents <= 5.0 (cell.py's 1e-9 slack). Rungs failing it are not entered.
+ - Observation window: hours to the market's close h = (close - frame ts)/3600 in [23.5, 24.5] inclusive. For each EVENT the observation frame is the NEWEST
+   frame inside the window that carries at least one qualifying rung of that event (same as cell.py). Only frames at or before close - 23.5 h are used,
+   so nothing later than the window's end enters the quote. One observation per rung: the rung's own row in THAT frame (a rung absent from that frame is not
+   entered from an earlier one). Frame choice never looks at an outcome; outcomes only attach afterwards.
+ - Entry price px = 1 - yb. Taker fee EXACTLY as cell.py/engine: fee per contract = engine.fees.kalshi_fee(px, 100, M)/100 with M the market's fee multiplier
+   (market["fee"][1], default 1.0): ceil_to_the_cent(M*0.07*100*px*(1-px))/100. It is the 100-lot average (cell.py's convention), not a 1-lot ceiling. The
+   self-test asserts equality with scripts/cell.py's fee_per_contract on at least 10 prices.
+ - Net per rung in cents = (payout_NO - px - fee)*100, payout_NO = 1 - YES result; YES result must be exactly 0.0 or 1.0 (binary) or the event is not scored.
+ - EVENT = one (series, event id). Nested rungs of an event are ONE bet. The event's net per contract = the MEAN of its entered rungs' nets (cell.py's
+   convention; equal to the sum of one lot per rung divided by the rung count). The scorer prints both the sum (cents for one lot per rung) and the mean.
+   The sign of the two is the same, so win/lose of the event is the same; every pooled statistic below uses the per-contract MEAN (that is what cell.py reports
+   and the PM's "+3c net per contract" is in that unit).
+ - CLOSE DAY = UTC date of the event's close; events sharing a close day are averaged into one day (cell.py by_day). For KXNATGASW that is one event a day.
+ - An event is SCORED when every entered rung has a binary result. An event with an entered rung without a result is PENDING (listed, in no statistic).
+   An event with a frame in the window but no rung passing band and spread is listed as "no rung in the cell" and is not a day.
+ - MIRROR: YES at the YES ask on rungs whose YES mid is in 75 < mid <= 90 (the band reflected through 50c, exactly as cell.py mirror=True: key = 100 - mid in [10, 25)),
+   same window, same spread filter, same sources and same pooling. YES net = (result - ya - fee(ya))*100.
+ - PLACEBO, reported beside the cell and never pooled with it: KXWTI (daily WTI) and KXWTIW (weekly WTI), same band, side, window, filter, sources, pooling rules.
+
+2. SOURCES AND THE ONE-SOURCE RULE
+ - CANDLE: panel.history_frames(data): hourly CLOSING best bid/ask, one quote an hour, sizes 0 (depth unknown), no perps. RECORDED: panel.frames(data) (no fine=True: a
+   24 h window is outside the near-close frames), real displayed size (ybs).
+ - Each event is taken from EXACTLY ONE source. If the event has an observation frame in the window in the RECORDED source it is taken from there, and its candle
+   observation (if any) is discarded; otherwise from the candles. Presence is decided on frames only (before band, spread or any outcome), so the source never
+   depends on whether the cell fires. An event can never be counted twice; the scorer prints, per event found in both, which was kept.
+ - Provenance is printed for every event; candle days (the 9+ days on which the lead was found) are the IN-SAMPLE days, recorded days from 2026-12-24 on are the
+   FORWARD days (the colleague's scan used candles only; 12-24 recorded was not in the 48 looks). The scorer prints the forward-only count, mean and losers as an
+   information line that is NOT part of the decision rule below (the rule is the PM's brief, as given).
+
+3. STATISTICS PRINTED (all in cents per contract after the fee unless stated)
+ Events found per source; per-event table (event id, close ts, source, rungs entered, lots = 1 per rung, sum for one lot per rung, mean per contract, win/lose,
+ displayed size at the quote taken for recorded rungs); pooled by close day: n days, mean, t of the mean (information), losing days (net < 0), worst day, wins, win/loss
+ averages; an EVENT-LEVEL (here day-level, one event a day) percentile bootstrap of the mean: 10000 resamples with replacement, random.Random(20261226), standard
+ error and 5th-95th percentile; the Clopper-Pearson one-sided 95% upper bound on the losing-day rate; the break-even loss rate (formula in section 4); the mirror pool
+ and the placebo pools in the same columns; the forward-only line; the power note (days still needed, rate of days with a cell rung per event so far, the CP table
+ for k = 0, 1, 2 losing days at n = 19 .. 30).
+
+4. THE DECISION RULE (fixed text; this is the only verdict the script may print)
+ Let d_1..d_n be the close-day nets of the cell (section 1, pooled as in section 2), k the number of days with d < 0, n_events_total all scored events.
+ "The pool SUPPORTS a capped Rookie probe only if ALL of:
+   (A) n >= 20 pooled close days;
+   (B) mean net per contract of the cell > +3.00c;
+   (C) the Clopper-Pearson one-sided 95% upper bound U on the losing-day rate k/n is below the break-even loss rate q*, where
+         U : the p with P(Binomial(n, p) <= k) = 0.05 (U = 1 if k = n), bisection;
+         q* = Wbar / (Wbar + Lbar), Wbar = mean of the winning days' nets (cents), Lbar = mean of |net| of the losing days (cents)
+         (q* is the loss rate at which (1-q)*Wbar - q*Lbar = 0);
+         if NO day lost, Lbar is not observed: it is then set to the mean entry cost, 100*(px + fee) averaged over all scored rungs of the pool (what a rung loses
+         if its YES hits), and the line says "Lbar ASSUMED from entry cost, no loser observed". If no day won, (C) fails.
+   (D) the MIRROR is not as positive as the cell: the mirror pool (same sources and pooling) has at least 10 close days and a mean below HALF of the cell's mean.
+       A mirror with fewer than 10 days is unreadable and (D) is then NOT met (a width error is a different claim: it must be excluded, not assumed away).
+ The printed lines, nothing else:
+   - "VERDICT REFUSED: --tried N is below the 50 looks this cell has already cost" if --tried < 50 (no verdict text at all);
+   - "Verdict: not evidence yet: n close days, 20 needed" if n < 20;
+   - "Verdict: SUPPORTS a capped Rookie probe: ..." if A, B, C, D all hold;
+   - "Verdict: does NOT support a capped Rookie probe: failed <letters>: ..." otherwise.
+ "Supports" means "worth a capped Rookie probe", never "an edge is proven": the 9 candle days are the days the lead was found on.
+
+5. LOOKS ALREADY SPENT ON THIS CELL: 50
+ 48 (6 YES-mid bands x 2 sides x 4 windows on KXNATGASW, p3-second-mechanism grid) + 2 reruns (cell.py with --tried 48 on the 0.5-1.5 h shoulder = the 49th; cell.py
+ with --tried 49 on the 23.5-24.5 h window = the 50th, the file says "tried before this one: 49"). The scorer prints this declaration and REFUSES to print any verdict unless run with
+ --tried N, N >= 50. The same note's own tally is 67 looks for the whole W-and-other-mechanisms question (it adds the four other-series cell.py runs, centre bias, weekend gap and
+ monotonicity); that figure belongs to the question, 50 belongs to this cell. Every future band, window, side or filter variant of this cell must add one to --tried. This
+ scorer's pre-registered run is the confirmatory test of look 50 and is not counted as a 51st look; a re-run on later data is not a new look.
+
+6. WHAT I WILL NOT DO
+ Re-tune the band, window, side, spread bound, 3c, 20 days, 10-day mirror minimum, 0.5 mirror ratio or the seed after seeing outcomes. Add a source. Count an event twice. Read data other than
+ through engine.panel. Edit data/, engine/, fund/, config/, scripts/, tests/. Any change becomes an ADDENDUM at the foot of this file, saying what I had seen when I wrote it.
+
+7. WHAT THE SCORER CANNOT SHOW
+ Whether a real book would give size (candles carry none; recorded W books so far show up to 500 contracts at the quote on one event); whether the hourly CLOSING quote is the
+ quote one could have hit at the minute (the last quote of an hour is not a trade); more than one regime (Aug-Dec 2026, a gas market that moved from summer to a winter spike); that the cell
+ is not a scan artefact (it was the best of 48 looks); a second kind of edge (the mechanism is P3-03's: upper rungs of a 17:00 ET ladder 10-25c are overpriced, so a positive
+ W cell corroborates P3-03 and is correlated with it through the quoter and the gas regime rather than diversifying it).
+
+ADDENDA (none yet)
+
+ADDENDUM A1 (written 2026-12-26 ~17:50Z, AFTER the first run on today's data; it records what I had seen; no rule above was changed)
+ - First run, `--tried 50`: 12 pooled close days (11 candle + 1 recorded), mean +13.40c, 0 losing, worst +7.48c; mirror 6 days -3.34c; verdict "not evidence yet: 12 close days, 20 needed".
+ - The colleague's note says 9 candle days and +14.32c. Today's data and scripts/cell.py itself (re-run 17:35Z, same arguments) give 11 candle days and +13.33c; my candle-only pool equals
+   cell.py's on those 11 (+13.33c, worst +7.5c). The two extra days are the two EARLIEST events, K:KXNATGASW-26AUG2817 (+7.48c) and -26SEP0417 (+10.31c): 9 days x 14.32c + 17.79c = 11 days x 13.33c.
+   The colleague's own grid output says "history events with a frame ... 23.5-24.5 14"; today the history has 16 events with a frame in that window. So the candle history was filled in further after
+   the scan (the _COMMON text says it fills in over about a day). The two extra days were NOT among the 48 looks' days; both pay. This is a data change, not a scorer choice, and I did nothing to
+   reproduce 9: a count of 9 is not reproducible on today's data. The script still labels every candle day "in-sample"; I do not relabel two of them after seeing their outcomes.
+ - Mirror (6 days, -3.34c, one -90.6c day) and the 12 h / 6 h / 3 h / 1 h cell.py horizons reproduce the note's figures except the 3 h cell (4 days now, +10.31c; the note had 2, +11.73c): same cause.
+ - Placebo: KXWTI 82 pooled days (79 candle + 4 recorded events, two sharing a day), mean -8.17c, 22 losing; KXWTIW has no scoreable event (2 events with a window frame, none with a rung in the band): the weekly WTI placebo is empty.
+ - Only post-run edit to the script: the free-text lines of the power note were replaced by a computed line (smallest n at which the CP bound falls below today's q*). Rules, thresholds, seed and cell untouched.
+ - Structure seen in the recorded frames while diagnosing power: recorded KXNATGASW events carry only a SUBSET of the ladder (13 rungs for 12-24, 4 rungs for 12-31, against 40-59 rungs in the candle history), so
+   the recorded source gives the cell fewer chances to find a 10-25c rung. Reported, not corrected.
