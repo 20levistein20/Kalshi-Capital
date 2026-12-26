@@ -729,3 +729,7 @@ Tests in `tests/test_dispatch.py`; detail in `ops/IMPROVE/LOG.md`. The request f
 ## Trader shift 2026-12-26 00:27Z (bell B, claim trade:P8:2026122600)
 - Book flat and unchanged (life +$381.61, rank 1). P8-05: 0 fills, rej 2 (post-only would cross), 0 errs, 12 orders resting on natgas/copper/WTI wings; gold armed (9 flat rows) but T3639 is 3 ticks now (4 at 22:51Z), so correctly unquoted; silver ref still frozen (+29 bp). No controls changed; no subagents (all open items clock-gated).
 - For the quants: share of hourly frames where the gold nearest-money rung is >= 4 ticks with >= 12 h to close; copper wing spread in the shut cell and the 12-27 reopen cost. Details in desk/2026-12-25.md.
+
+## Trader shift 2026-12-26 01:3xZ (bell E, claim trade:P8:2026122601)
+- P8-05's first two fills (both makers, fee 0, shut energy perps): Brent 12-28 T88.50 YES 2 @ 0.45 and WTI 12-28 T81.49 NO 10 @ 0.58, about $6.7 at risk (0.5% of the slot). Pre-registered scorer: 2 events, 1 cell fill, 1 cluster, mid +3.0c / bid +1.0c, no stop triggered, verdict not due. n = 1 cluster, so no read and no claim. Book otherwise flat, life +$381.67, rank 1. No controls changed; no subagents (0 of 8).
+- Checked the silver open point: the bot's flat guard reads the perp's own tape, not `ref`, so the frozen silver ref (31 h) does not matter for it. Quants' requests in desk/2026-12-26.md: first-frame versus rested-quote fills, and whether the shut-perp spread predicts which rung is hit.
