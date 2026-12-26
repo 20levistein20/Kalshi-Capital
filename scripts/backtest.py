@@ -6,6 +6,7 @@ perps desk, stress gate, fees) over history, and report what it would have made.
   python3 scripts/backtest.py <file> --mode sim --days 14 --seeds 3         # synthetic world (plumbing only)
   python3 scripts/backtest.py <file> --mode snaps --days 7                  # the ledger's own 30-min snapshots
   python3 scripts/backtest.py <file> --mode candles --days 30               # perps only: Kalshi hourly candles
+  python3 scripts/backtest.py <file> --mode history --series KXNATGASD      # ladders: Kalshi's own months of hourly quotes
   python3 scripts/backtest.py <file> --params '{"z_in": 2.0}' --json        # a parameter variant
 
 Modes
@@ -22,6 +23,13 @@ Modes
            ref is the ledger bars' real index where there is one (as of the step, never later); elsewhere ref = close,
            the basis is 0 and funding is 0: the report says "basis not testable in candles mode".
            Perps strategies only.
+  history  (by name only: `--mode history`) Kalshi's OWN hourly candles of every traded rung of the settled daily and
+           weekly ladders for the months before the engine existed (data/meta/panel/history, engine/history.py), with
+           the real results revealed at the venue's settle time. Quotes are the CLOSING best bid and ask of each hour;
+           the size behind them is unknown, so every quoted side is ASSUMED to show --hist-depth contracts (default
+           20; a taker gets the usual 50% of it). Taker fills only, no perps, no ref, no prints. The report gives
+           P&L per independent event and per close day, and how many fills hit a quote of an hour with no trade.
+           It is quotes-only evidence for ladder bots: many events, assumed size. `--series KXNATGASD` makes it fast.
 Idle rule: both replay modes switch the Referee's idle retirement (fund/risk.py QUANT_IDLE_DAYS) off inside the
 sandbox process only (fund/risk.py is untouched; --keep-idle-rule leaves it on), because a replay starts with no
 fills and would retire any bot on day 5 whatever its logic. The report gives the longest fill-less stretch so a
@@ -161,14 +169,20 @@ def _fill_gap_days(trades, t0, t1):
     return round(max(b - a for a, b in zip(ts, ts[1:])) / 86400.0, 2) if t1 > t0 else 0.0
 
 
-def _run(modname, pod, snaps, params, split, seed=None, idle_rule_off=True):
+def _run(modname, pod, snaps, params, split, seed=None, idle_rule_off=True, keep_fills=False):
+    """Replay `snaps` (a list or any iterable of snapshots in time order: history mode streams them) through the real
+    engine in a sandbox. keep_fills=True adds the bot's own fill rows (buys, sells, settlements) under "_fills"."""
     from engine.runner import run_tick
     tmp = _sandbox(modname, pod, params)
     try:
         seed_sandbox(tmp, seed)
         curve, errors = [], []
+        n, t0, t1 = 0, None, None
         with replay_idle_rule(idle_rule_off):
             for snap in snaps:
+                n += 1
+                t0 = snap["ts"] if t0 is None else t0
+                t1 = snap["ts"]
                 s = run_tick(tmp / "root", tmp / "data", now=snap["ts"], snapshot=snap, build_site=False, record=False)
                 errors.extend(e["err"] for e in s["errors"] if e.get("bot") == "BT-1")
                 a = json.load(open(tmp / "data" / "accounts" / "BT-1.json")) if (tmp / "data" / "accounts" / "BT-1.json").exists() else None
@@ -178,19 +192,22 @@ def _run(modname, pod, snaps, params, split, seed=None, idle_rule_off=True):
                     # net of capital flows (rookie top-up, capital pulled back, retirement): a constant $10,000 base
                     curve.append((snap["ts"], 10000.0 + eq - a.get("flows", a.get("start", 0.0))))
         t_split = None
-        if split and snaps:
-            t_split = snaps[0]["ts"] + split * (snaps[-1]["ts"] - snaps[0]["ts"])
+        if split and n:
+            t_split = t0 + split * (t1 - t0)
         out = _summary(tmp, curve, t_split)
         out["errors"] = errors[:5]
-        out["steps"] = len(snaps)
+        out["steps"] = n
         acct = json.load(open(tmp / "data" / "accounts" / "BT-1.json")) if (tmp / "data" / "accounts" / "BT-1.json").exists() else {}
         from engine.store import read_lines
         fl = [f for p in sorted((tmp / "data" / "fills").glob("*.jsonl")) for f in read_lines(p)] if (tmp / "data" / "fills").exists() else []
         trades = [f for f in fl if f.get("bot") == "BT-1" and f.get("side") in ("buy", "sell")]
         out["funding"] = round(acct.get("funding", 0.0), 4)
-        if snaps:
+        if n:
             out["idle_rule"] = {"off_in_replay": bool(idle_rule_off),
-                                "longest_fill_less_days": _fill_gap_days(trades, snaps[0]["ts"], snaps[-1]["ts"])}
+                                "longest_fill_less_days": _fill_gap_days(trades, t0, t1)}
+        if keep_fills:
+            out["_fills"] = [f for f in fl if f.get("bot") == "BT-1"]
+            out["_open"] = {tok: p.get("q") for tok, p in (acct.get("pos") or {}).items() if p.get("q")}
         return out
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -238,6 +255,162 @@ def ledger_snaps(data, days):
 FALLBACK_FULL_SPREAD_BPS = 5.0           # candles mode when the ledger has no open-book spread for a perp
 DEFAULT_WARMUP_DAYS = 5.0                # candles mode: history held back from the replay to seed perp_bars.json
 ASSUMED_DEPTH = 500.0                    # contracts at the touch on every candle quote (bs / as, as before)
+
+
+HIST_DEPTH = 20.0                        # history mode: contracts ASSUMED displayed on each quoted side of a candle
+
+
+def _hist_size(rec, depth):
+    """Give a candle record (sizes 0 by panel's contract) the assumed displayed size on each quoted side. A crossed or
+    locked record gets none (a quote nobody could have left standing). Returns 1 when the record was crossed."""
+    yb, ya = rec.get("yb"), rec.get("ya")
+    if yb is not None and ya is not None and yb >= ya:
+        return 1
+    if yb is not None:
+        rec["ybs"] = rec["nas"] = depth
+    if ya is not None:
+        rec["yas"] = rec["nbs"] = depth
+    return 0
+
+
+def history_replay(data, days=None, depth=HIST_DEPTH, series=None):
+    """(snapshots, info) for history mode: Kalshi's own hourly candle frames from before the engine existed
+    (engine.panel.history_frames: the CLOSING best bid and ask of each hour for every traded rung of the settled
+    daily and weekly ladders), streamed in time order, with
+
+      * an ASSUMED displayed size `depth` on every quoted side (candles carry no size; the broker then lets a taker
+        have fill_fraction of it per rung and tick). This is the one invented number of the mode and every report
+        states it;
+      * `resolved`: each result once, in the first frame at or after the venue's settle time, and only for markets
+        that were quoted in a replayed frame. A closing frame with no markets reveals what is left;
+      * no perps, no trade prints (resting orders never fill), no depth ladder, no ext feeds.
+
+    `days` keeps the last N days of the history (None: all); `series` keeps series whose name starts with one of the
+    given prefixes. `snapshots` is a generator; `info` is filled while it runs (read it after the replay)."""
+    data = pathlib.Path(data)
+    from engine import panel
+    info = {"depth": depth, "frames": 0, "quotes": 0, "crossed": 0, "markets": 0, "events": 0, "first": None, "last": None,
+            "series": sorted(series) if series else "all", "resolved": 0, "unresolved_seen": 0, "source": "kalshi hourly candles"}
+    hdays = panel.history_days(data)
+    if not hdays:
+        return None, info
+    want = tuple(series) if series else None
+    start = None
+    if days:
+        start = panel._day_ts(hdays[-1]) + 86400.0 - days * 86400.0
+
+    def gen():
+        settled = panel.outcomes(data)
+        seen, events, due = set(), set(), []          # due: (settle ts, id, payout) of seen markets, not yet revealed
+        last_ts = None
+        for fr in panel.history_frames(data, start=start):
+            ms = []
+            for m in fr["markets"]:
+                if want and not str(m.get("series") or "").startswith(want):
+                    continue
+                info["crossed"] += _hist_size(m, depth)
+                ms.append(m)
+                if m["id"] not in seen:
+                    seen.add(m["id"])
+                    events.add(m.get("event"))
+                    r = settled.get(m["id"])
+                    if r is not None:
+                        due.append((r[1], m["id"], r[0]))
+                    else:
+                        info["unresolved_seen"] += 1
+            if not ms:
+                continue
+            ts = fr["ts"]
+            res = {mid: pay for t, mid, pay in due if t <= ts}
+            if res:
+                due = [d for d in due if d[0] > ts]
+            info["frames"] += 1
+            info["quotes"] += len(ms)
+            info["resolved"] += len(res)
+            info["first"] = ts if info["first"] is None else info["first"]
+            info["last"] = last_ts = ts
+            info["markets"], info["events"] = len(seen), len(events)
+            yield {"ts": ts, "ok": True, "src": "history", "markets": ms, "resolved": res, "trades": {}, "ext": {}}
+        if last_ts is not None and due:
+            info["resolved"] += len(due)
+            yield {"ts": max(last_ts + 3600.0, max(d[0] for d in due) + 1.0), "ok": True, "src": "history", "markets": [],
+                   "resolved": {mid: pay for _, mid, pay in due}, "trades": {}, "ext": {}}
+
+    return gen(), info
+
+
+def _tstat(xs):
+    n = len(xs)
+    if n < 2:
+        return None
+    m = sum(xs) / n
+    sd = math.sqrt(sum((x - m) ** 2 for x in xs) / (n - 1))
+    return round(m / (sd / math.sqrt(n)), 2) if sd > 0 else None
+
+
+def _cluster(nets):
+    """Summary of a list of independent-bet P&Ls."""
+    if not nets:
+        return {"n": 0}
+    tot, best = sum(nets), max(nets)
+    return {"n": len(nets), "won": sum(1 for x in nets if x > 0), "lost": sum(1 for x in nets if x < 0),
+            "net": round(tot, 2), "mean": round(tot / len(nets), 2), "worst": round(min(nets), 2), "best": round(best, 2),
+            "t": _tstat(nets), "best_share": round(best / tot, 3) if tot > 0 else None}
+
+
+def history_events(data, fills, open_pos=None):
+    """Per-event P&L of a history replay from the sandbox's own fill rows. Nested rungs of one close are ONE bet, and
+    the daily and weekly ladders of one underlying that close on one UTC day are not independent either, so the
+    summary is given per event and per close day. Also counts the taker fills that landed on a quote of an hour in
+    which that rung did not trade (`untraded_fills`: the quote may have been stale or one lot deep)."""
+    from engine import panel
+    hm = panel.history_markets(data)
+    ev_net, ev_meta, tok_cash = {}, {}, {}
+    want = {}                                           # market id -> [fill ts]: looked up in the candle files below
+    n_trades = 0
+    for f in fills:
+        inst = f.get("inst") or ""
+        if f.get("perp") or inst.count(":") < 2:
+            continue
+        mid = inst.rsplit(":", 1)[0]
+        cash = f["qty"] * f["px"] * (-1.0 if f["side"] == "buy" else 1.0) - (f.get("fee") or 0.0)
+        tok_cash[inst] = tok_cash.get(inst, 0.0) + cash
+        if f["side"] in ("buy", "sell"):
+            n_trades += 1
+            want.setdefault(mid, []).append(f["ts"])
+    still_open = set(open_pos or {})
+    for tok, cash in tok_cash.items():
+        mid = tok.rsplit(":", 1)[0]
+        m = (hm.get(mid) or {}).get("m") or {}
+        ev = m.get("event") or mid
+        ev_net[ev] = ev_net.get(ev, 0.0) + cash
+        e = ev_meta.setdefault(ev, {"series": m.get("series"), "close": m.get("close"), "rungs": 0, "open": 0})
+        e["rungs"] += 1
+        e["open"] += 1 if tok in still_open else 0
+    untraded = 0
+    if want:
+        for day in panel.history_days(data):
+            for ln in panel._jsonl(panel._root(data) / "history" / "candles" / f"{day}.jsonl"):
+                tss = want.pop(ln.get("id"), None)
+                if tss is None:
+                    continue
+                volh = {row[0]: (row[4] if len(row) > 4 else None) for row in ln.get("c") or [] if isinstance(row, list) and row}
+                untraded += sum(1 for t in tss if not volh.get(t))
+            if not want:
+                break
+    closed = {ev: v for ev, v in ev_net.items() if not ev_meta[ev]["open"]}
+    by_day, by_series = {}, {}
+    for ev, v in closed.items():
+        c = ev_meta[ev]["close"]
+        day = time.strftime("%Y-%m-%d", time.gmtime(c)) if c else ev
+        by_day[day] = by_day.get(day, 0.0) + v
+        by_series.setdefault(ev_meta[ev]["series"] or "?", []).append(v)
+    rows = sorted(({"event": ev, "series": ev_meta[ev]["series"], "close": ev_meta[ev]["close"], "rungs": ev_meta[ev]["rungs"],
+                    "net": round(v, 2)} for ev, v in closed.items()), key=lambda r: (r["close"] or 0, r["event"]))
+    return {"events": _cluster([r["net"] for r in rows]), "days": _cluster(list(by_day.values())),
+            "series": {s: _cluster(v) for s, v in sorted(by_series.items())},
+            "open_events": sum(1 for ev in ev_net if ev_meta[ev]["open"]),
+            "untraded_fills": [untraded, n_trades], "rows": rows}
 
 
 def _bar_s(cfg):
@@ -446,10 +619,75 @@ def _reads_basis(path):
         return False
 
 
+def _utc(ts):
+    return time.strftime("%Y-%m-%d %H:%MZ", time.gmtime(ts)) if ts else "?"
+
+
+def _cl(label, c):
+    if not c.get("n"):
+        return f"{label}: none"
+    return (f"{label}: {c['n']} ({c['won']} won, {c['lost']} lost), net {c['net']}, mean {c['mean']}, worst {c['worst']}, best "
+            f"{c['best']}, t {c['t']}" + (f", best is {c['best_share']:.0%} of the profit" if c.get("best_share") is not None else ""))
+
+
+HIST_MIN_BETS, HIST_MIN_T = 20, 2.0      # history verdict: independent close days wanted, and the t of their mean
+
+
+def history_verdict(ev):
+    """One line on what a history replay shows, judged on close DAYS (the stricter clustering)."""
+    d = ev["days"]
+    n = d.get("n", 0)
+    if not n:
+        return "no closed bet: nothing shown"
+    if d["net"] <= 0:
+        return f"LOSES on Kalshi's history: {d['net']} over {n} close days (mean {d['mean']} a day)"
+    if n < HIST_MIN_BETS:
+        return f"positive on only {n} independent close days: not evidence yet ({HIST_MIN_BETS}+ wanted)"
+    if d["t"] is None or d["t"] < HIST_MIN_T:
+        return (f"positive but not told apart from luck: t {d['t']} on {n} close days ({HIST_MIN_T:g}+ wanted); "
+                f"{d['lost']} losing days, worst {d['worst']} against a mean of {d['mean']}")
+    if (d.get("best_share") or 0) > 0.5:
+        return f"positive, t {d['t']} on {n} close days, but one day is {d['best_share']:.0%} of the profit: not evidence"
+    return (f"quotes-only evidence: t {d['t']} on {n} close days. The size behind the quotes is ASSUMED, so this supports a "
+            f"capped Rookie seat on recorded books, which is the test of fills; it is not proof of an edge")
+
+
+def history_lines(rr):
+    """The report of a history-mode run: what was replayed, the one assumption, and P&L per independent bet."""
+    h, ev = rr.get("history") or {}, rr.get("by_event") or {}
+    out = []
+    if h:
+        out.append(f"Kalshi history {_utc(h['first'])} to {_utc(h['last'])}: {h['frames']} hourly frames, {h['markets']} rungs on "
+                   f"{h['events']} events (series {h['series'] if h['series'] == 'all' else ','.join(h['series'])})")
+        out.append(f"ASSUMED: {h['depth']:g} contracts displayed on each quoted side of every hourly CLOSING quote (candles carry no "
+                   f"size); taker fills only (no prints: a resting order never fills); no perps, no ref, no ext feeds; "
+                   f"{h['crossed']} crossed quotes given no size; {h['unresolved_seen']} rungs without a result")
+    if ev:
+        out.append(_cl("bets by event (nested rungs of one close are one bet)", ev["events"]))
+        out.append(_cl("bets by close day (ladders closing the same day move together)", ev["days"]))
+        for sname, c in ev["series"].items():
+            out.append(_cl(f"  {sname}", c))
+        u, n = ev["untraded_fills"]
+        out.append(f"fills on a quote of an hour in which the rung did not trade: {u} of {n}"
+                   + ("  (stale-quote risk: read these as unproven)" if n and u / n > 0.25 else ""))
+        if ev.get("open_events"):
+            out.append(f"{ev['open_events']} events still open at the end (not counted above)")
+        out.append("verdict: " + history_verdict(ev))
+        if rr.get("reads_perps") and not n:
+            out.append("this strategy's source reads perps, a ref or ext feeds: history frames carry none, so 0 fills here says "
+                       "nothing about it (judge it on snaps and candles)")
+    ir = rr.get("idle_rule") or {}
+    if ir:
+        out.append(f"longest stretch without a fill {ir['longest_fill_less_days']} days (idle rule off in this replay)")
+    return out
+
+
 def report_lines(mode, rr):
     """The human-readable lines about a mode's seeding and assumptions (also useful to tests)."""
     sd = rr.get("seeding") or {}
     out = []
+    if mode == "history":
+        return history_lines(rr)
     if not sd:
         return out
     ir = rr.get("idle_rule") or {}
@@ -480,10 +718,35 @@ def report_lines(mode, rr):
     return out
 
 
+def merge_result(prev, res):
+    """A single-mode run must not erase the other modes' last results in research/backtests/<stem>.json: when the file
+    on disk is for the same strategy file and the same params, its other modes are kept (each stamped with the time
+    it ran) when the strategy source (`src`, a hash) is unchanged; otherwise the new result replaces it."""
+    for r in res["modes"].values():
+        for rr in (r if isinstance(r, list) else [r]):
+            if isinstance(rr, dict):
+                rr.setdefault("ran", res["ran"])
+    if (not isinstance(prev, dict) or prev.get("file") != res["file"] or prev.get("src", res.get("src")) != res.get("src")
+            or (prev.get("params") or {}) != (res.get("params") or {})):
+        return res                                        # (a file from before `src` existed is taken as unchanged)
+    for mode, r in (prev.get("modes") or {}).items():
+        if mode not in res["modes"]:
+            for rr in (r if isinstance(r, list) else [r]):
+                if isinstance(rr, dict):
+                    rr.setdefault("ran", prev.get("ran"))
+            res["modes"][mode] = r
+    return res
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("path")
-    ap.add_argument("--mode", choices=["all", "sim", "snaps", "candles"], default="all")
+    ap.add_argument("--mode", choices=["all", "sim", "snaps", "candles", "history"], default="all",
+                    help="all = sim, snaps and candles; history (Kalshi's own months of hourly ladder quotes) is run by name")
+    ap.add_argument("--hist-depth", type=float, default=HIST_DEPTH,
+                    help="history mode: contracts ASSUMED displayed on each quoted side of a candle quote (default %(default)s)")
+    ap.add_argument("--series", default=None,
+                    help="history mode: comma-separated series prefixes to replay (e.g. KXNATGASD,KXGOLD); default all")
     ap.add_argument("--days", type=float, default=None)
     ap.add_argument("--seeds", type=int, default=2)
     ap.add_argument("--data", default=str(ROOT / "data"))
@@ -498,7 +761,9 @@ def main():
     cfg = json.load(open(ROOT / "config" / "fund.json"))
     modname, cls = _load(a.path)
     params = json.loads(a.params) if a.params else None
-    res = {"file": a.path, "name": cls.NAME, "pod": cls.POD, "params": params or {}, "ran": time.time(), "modes": {}}
+    import hashlib
+    res = {"file": a.path, "name": cls.NAME, "pod": cls.POD, "params": params or {}, "ran": time.time(), "modes": {},
+           "src": hashlib.sha256(pathlib.Path(a.path).read_bytes()).hexdigest()[:16]}
     if a.mode in ("all", "sim"):
         res["modes"]["sim"] = [_run(modname, cls.POD, sim_snaps(a.days or 10, 31 + i), params, a.split) for i in range(a.seeds)]
     reads_basis = _reads_basis(a.path)
@@ -518,14 +783,34 @@ def main():
             res["modes"]["candles"]["seeding"] = dict(info, strategy_reads_basis_or_ref=reads_basis)
         else:
             res["modes"]["candles"] = {"skipped": "no perp candles cached yet"}
+    if a.mode == "history":
+        series = [x.strip() for x in (a.series or "").split(",") if x.strip()] or None
+        hs, hinfo = history_replay(a.data, a.days, a.hist_depth, series)
+        if hs is None:
+            res["modes"]["history"] = {"skipped": "no Kalshi history yet (data/meta/panel/history; bash scripts/sync_data.sh)"}
+        else:
+            r = _run(modname, cls.POD, hs, params, a.split, idle_rule_off=idle_off, keep_fills=True)
+            r["by_event"] = history_events(a.data, r.pop("_fills"), r.pop("_open"))
+            r["history"] = hinfo
+            r["reads_perps"] = bool(re.search(r"perp|\.ref\b|ctx\.ext", pathlib.Path(a.path).read_text()))
+            res["modes"]["history"] = r
+    elif a.mode == "all":
+        from engine import panel as _panel
+        if _panel.history_days(a.data):
+            res["history_hint"] = (f"python3 scripts/backtest.py {a.path} --mode history   # Kalshi's own months of hourly "
+                                   "ladder quotes (ladder bots; a minute or two)")
     out_dir = ROOT / "research" / "backtests"
     out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / f"{pathlib.Path(a.path).stem}.json").write_text(json.dumps(res, indent=1, default=str) + "\n")
+    out_path = out_dir / f"{pathlib.Path(a.path).stem}.json"
+    ran_now = list(res["modes"])
+    res = merge_result(_read(out_path, None), res)
+    out_path.write_text(json.dumps(res, indent=1, default=str) + "\n")
     if a.json:
         print(json.dumps(res, indent=1, default=str))
         return
     print(f"{cls.NAME} ({cls.POD})  params={params or {}}")
-    for mode, r in res["modes"].items():
+    for mode in ran_now:
+        r = res["modes"][mode]
         for i, rr in enumerate(r if isinstance(r, list) else [r]):
             if "skipped" in rr:
                 print(f"  {mode}: skipped ({rr['skipped']})")
@@ -542,7 +827,9 @@ def main():
                 print("      " + ln)
             if rr["errors"]:
                 print("      errors:", " | ".join(rr["errors"][:2]))
-    print("  (sim P&L is plumbing only; judge on snaps/candles out-of-sample)")
+    if res.get("history_hint"):
+        print("  also: " + res["history_hint"])
+    print("  (sim P&L is plumbing only; judge on snaps/candles/history out-of-sample)")
 
 
 if __name__ == "__main__":

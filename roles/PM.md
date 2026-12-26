@@ -21,7 +21,12 @@ you are fired. Win with real edge or die.
 - **Halved bots** (status `HALVED: PM must decide`): keep (one line why in `pods/<POD>/decisions.jsonl`) or
   retire (`python3 scripts/retire.py <BOT> --reason "..."`).
 - **Seat or reject** every READY TO SEAT candidate: read its gate report (`research/gate/`), its backtest
-  (`research/backtests/`, out-of-sample half first) and the idea file. Spawn ONE investment-committee subagent
+  (`research/backtests/`, out-of-sample half first; for a ladder bot ask for `backtest.py --mode history`: its
+  `verdict` line on 20+ close days, with size assumed, is the evidence a capped Rookie seat needs, and a
+  "LOSES" or "luck" verdict is a reason to reject) and the idea file. Match the test to the claim: the
+  leave-one-out ladder fit tests a bot whose model disagrees with the ladder on a rung; it cannot test a bot
+  whose claim is that the whole ladder is mispriced against outcomes (width, favourites, longshots), because
+  the fit inherits the ladder's width. That claim is tested on outcomes over many closes. Spawn ONE investment-committee subagent
   (bull and bear, ≤300 words each), run `python3 scripts/risk_check.py <file>`, then seat with
   `python3 scripts/new_bot.py <file> --pod <POD> --name "..." --idea <ID> --decision "seat: ..."` or reject in
   `decisions.jsonl` with the reason. Keep 6–10 bots seated: an empty seat earns nothing.

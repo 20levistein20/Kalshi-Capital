@@ -5,37 +5,32 @@ ledger, desks, bots, research, schedules' output — picks the ONE improvement w
 contribution to net paper P&L or to the speed of finding real edges, writes a detailed prompt to
 `ops/IMPROVE/prompts/<UTC>-<slug>.md`, carries it out with tests, and records it here with a ranked backlog.
 
-## Backlog (ranked; updated 2026-12-25 19:10Z)
-1. **Check the candles finished, then use the history** (the first job of the next run; markets and prints landed
-   at 19:29Z, 19,686 rungs of candles were still queued). `python3 scripts/status.py` prints the
-   counts; `stats.history` in `data/health.json` (fast ticks) says `api` (the listing and candle routes that answered),
-   `cutoff`, `todo`, `dropped`, `halt`; `data/meta/panel/history/api_probe.json` holds a cut sample of every first
-   answer. If `halt` is set or `markets` stays 0, read the probe and fix `engine/history.py` (parser or request
-   variant; the tests in `tests/test_history.py` show how). Then run `python3 scripts/calibration.py --history` and
-   write up what four months say about the one `candidate` cell (YES at 90-100c, 0-2 h) and the per-series totals.
-2. **A basis and ladder-bias study tool** on the new prints: `scripts/basis.py` (settlement print minus the hourly
-   perp candle at the close and minus the ladder's own centre an hour, six hours and a day before, per underlying
-   and day, from `panel.prints`, `panel.history_frames` and `cache/perp_candles.json`). Every desk has asked this by
-   hand on n = 3 to 6.
-3. **A quotes-only backtest on candle frames** (`backtest.py --mode candles`): taker at the hourly closing ask, a
-   stated size cap, held to settlement or exited at a later hourly bid; labelled as such. Lets a mutant show 60+
-   event-days before a seat. With it, **the gate can ask for real-data evidence** (old item 4: `admit.py`/the PM seat
-   check require a non-`no edge` result on real quotes and the vol-not-under-the-ladder check).
-4. **A shared ladder fit in the SDK** (`ladder_fit(event)`: leave-one-out centre and vol), scored on four months of
-   candle ladders against the prints: required by the CRO's rules, written four times, used by no active bot.
-5. **Markouts and stated-vs-delivered attribution per bot** in `status.py` and the weekly report (stated $2,499
-   against realised $253 over all fills; the CRO does the split by hand for every post-mortem).
-6. **More history**: hourly metals (`KXPLATINUMH`, `KXPALLADIUMH`), path series (MAX/MIN/HIT: outcomes only are
-   cheap), monthly ladders, and 1-minute candles for the last two hours before each daily close
-   (`period_interval=1`), where the favourites cell lives.
-7. **Perp funding rule** (`ENG-perp-funding-rule`, sources in docs/PERPS_SPEC.md; apply at a week boundary).
-8. **Capital at work**: 5 live bots, no fill since 12-25 02:16Z, 34 shifts in 6 h seated nothing. Measure again once
-   the perps reopen (12-27 23:00Z) and the history is in; if desks still seat nothing the lever is item 3, not the
-   locked sizes.
-9. **Recorder full coverage** (`P8-recorder-ladder-slots`: throughput-bound at about 4 req/s on slow ticks) and
-   **commodity feeds** (`ext` still carries only the v1 NWS feeds; keyless EIA weekly petroleum and gas storage).
-10. Panel follow-ups: a `--from/--to` window for `backtest.py --mode snaps`; episodes and recorder prints are still
-    pruned with their own rules. Dispatcher re-measure at 48 h.
+## Backlog (ranked; updated 2026-12-26 01:00Z)
+1. **Perps in history mode.** `backtest.py --mode history` has no perp quotes, so every bot that prices from a perp
+   `ref` makes 0 fills there (P4-05, P4-06 and P8-03 were run: 0 fills each, and the report says why). Merge the
+   hourly perp candles into the history frames (reuse `candle_replay`'s quote and seed, cut at each step) and take
+   the perp candle cache back 120 days (`engine/perptape.backfill`), so the ladder-fair bots of P1, P3, P6 and P7
+   can show dozens of closes too. Also give the sandbox the earlier frames (`ctx.history`) in replay modes.
+2. **How much size sits behind a candle quote.** History mode ASSUMES 20 contracts a side. Let `engine/history.py`
+   also fetch candles for a few RECORDED days (its window ends at the first frame today) and compare each hourly
+   closing bid/ask with the recorded book at the same minute: the median displayed size by series, price band and
+   hours to the close becomes the default depth, and the share of candle quotes that match a recorded book says
+   whether a closing quote is executable. This turns the mode's one invented number into a measured one.
+3. **The gate asks for real-data evidence**: `admit.py` / the PM seat check print the history verdict for a ladder
+   bot (and refuse READY TO SEAT on "LOSES"); the vol-not-under-the-ladder check for model-fair bots.
+4. **The last-hour shoulder, across series** (P3's hint; the scan shows the same sign on Brent, gold, silver, copper):
+   one pre-registered study by the Head of Research with `--mode history` on a generic shoulder seller, per series,
+   10-25c and 25-50c apart, close days as the unit. If it holds on 3+ series it is the fund's first shared edge.
+5. **A basis and ladder-bias study tool** (`scripts/basis.py`: print minus perp candle at the close, minus the
+   ladder's own centre 1, 6 and 24 h before, per underlying and day).
+6. **A shared ladder fit in the SDK** (`ladder_fit(event)`: leave-one-out centre and vol), scored on the candle
+   ladders against the prints.
+7. **Markouts and stated-vs-delivered attribution per bot** in `status.py` and the weekly report.
+8. **More history**: 1-minute candles for the last two hours before each daily close (where both candidates
+   live: every natgas shoulder quote in the scan is the single 21:00Z candle), hourly metals, path series, monthlies.
+9. **Perp funding rule** (`ENG-perp-funding-rule`; apply at a week boundary). **Capital at work**: re-measure after
+   the perps reopen (12-27 23:00Z); 6 live bots, no fill since 12-25 02:16Z.
+10. Recorder full coverage, keyless EIA feeds, a `--from/--to` window for snaps, dispatcher re-measure.
 
 For the owner (not changeable by this loop):
 - **31 of 144 bell slots in the last 24 h ran nothing** (usage or outage; 45 to 50 on earlier days). Code cannot fix it.
@@ -52,6 +47,45 @@ For the owner (not changeable by this loop):
   That is a locked value: the case is in LESSONS.md, the decision is yours.
 
 ## Runs
+- **2026-12-26 01:00Z — a bot on Kalshi's own four months: `backtest.py --mode history`** (Fable). Prompt:
+  `ops/IMPROVE/prompts/20261226T0055Z-backtest-on-kalshi-history.md`.
+  - Audit scores (1-10): engine correctness 8 · data coverage 7 · realism of fills/fees/funding 6 · live models 2 ·
+    research velocity 6 · honesty of measurement 9 · competitiveness of the desks 3 · on track to a real edge 4.
+  - Since the last run (5.6 h): engine clean (tick 284, 0 errors). The history landed and is still filling: 27,713
+    settled markets on 787 events, 511,029 candles on 10,486 rungs over 68 close days (10-13 to 12-19), no halt;
+    9,200 older rungs queued at 24 a tick (about 32 h). 29 bell jobs finished (9 trader, 9 quant, 7 PM, 2
+    engineering, CRO, research): one seat (P8-05, a maker, 0 fills, 12 resting orders), no retirement, no fill since
+    12-25 02:16Z, AUM $1,000,252. Engineering shipped adaptive pacing for the HTTP bucket. The desks used the
+    history within hours: P7 two pre-registered nulls on copper, Research three nulls, P3 the fund's first lead.
+  - Backlog item 1, done: `calibration.py --history` reads 27,734 observations on 773 events (was 2,957 on 327;
+    `research/calibration/history.md` refreshed). The old candidate (YES at 90-100c, 0-2 h) is `unproven` series by
+    series (no losing event in most). Two cells now pass Bonferroni WITH losing events: buy NO on KXNATGASD rungs
+    with a YES mid of 10-25c, 0-2 h (31 events, +12.73c net, t 11.1) and 2-6 h (32 events, +9.29c, t 5.1). My read
+    of the candles behind the first: 54 quotes, every one the single candle one hour before the 22:00Z close, every
+    one traded in that hour, mean YES bid 14.2c, mean spread 3.8c, YES hit 1 of 54. It is a real quote on a traded
+    rung, one sample an hour, size unknown.
+  - Why this one (old item 3): P3's quant built and gated a bot for that cell in one shift and could not show it:
+    "snaps: 4 events, no evidence; candles mode: 0 buys". History frames carried size 0 on purpose, so no bot could
+    be replayed on the 60 closes on disk, and its PM held the seat on a leave-one-out test that a width claim cannot
+    pass. Every desk has the same wall (9 quant shifts, 0 seats).
+  - Changed (`scripts/backtest.py` only; nothing in engine/, fund/ or data/): `--mode history [--series ..]
+    [--hist-depth D] [--days N]` streams `panel.history_frames` through the real engine with ONE stated assumption
+    (D = 20 contracts displayed on each quoted side, none on a crossed quote), each result shown once at the first
+    frame at or after the venue's settle time, taker fills only, no perps. It reports P&L per event and per close
+    day from the sandbox's own fills (nested rungs one bet), the t of the daily mean, the best day's share, fills on
+    hours with no trade, and a verdict line that can say LOSES, "not evidence yet" (under 20 days), "not told apart
+    from luck" (t under 2) or "quotes-only evidence ... not proof". `_run` takes any iterable; a single-mode run no
+    longer erases the other modes in `research/backtests/<stem>.json` (kept while the source hash and params are
+    unchanged). `--mode all` is unchanged and prints how to run history. roles/_COMMON, QUANT and PM say how to use
+    it and which test fits which claim. 10 new tests (348 pass); validate --strict and drill green.
+  - Acceptance, P3's gated file unchanged (`p3_natgas_shoulder_sell.py`, 13 s for one series, 32 s for all 16, same
+    P&L either way): 74 fills on 27 close days, 20 won, 7 lost, net +$86.76 (+11.7c a contract), worst −$20.67
+    against a mean of +$3.21, t 1.83: the tool's verdict is "positive but not told apart from luck", where the
+    desk's rung-weighted study said +14.09c [+7.69, +19.86]. Two variants (chosen after the scan, so in-sample):
+    10-25c only 22 of 23 days, +$33.81, t 3.32, both halves positive; 25-50c only t 1.44 with all 7 losing days.
+    Snaps mode on the same file is unchanged (258.15, 13 fills). Three live ladder bots (P4-05, P4-06, P8-03) make
+    0 fills on history because they read perps (item 1). The numbers and the caveats are in pods/P3/NOTES.md.
+  - Not done here: no bot was seated or changed (the P3 seat is its PM's call; a 10-25c mutant is the quant's).
 - **2026-12-25 19:10Z — history from Kalshi itself: four months of settled ladders, prints and hourly quotes**
   (Fable). Prompt: `ops/IMPROVE/prompts/20261225T1850Z-history-from-kalshi.md`. Commits `fab3e181`, `32ae21a1`.
   - Audit scores (1-10): engine correctness 8 · data coverage 5 (8 once this lands) · realism of fills/fees/funding 6
@@ -123,45 +157,14 @@ For the owner (not changeable by this loop):
     should read `stats.panel` in `data/health.json`: `built` six days on the first slow tick, then `missing` 0 and no
     `prune_held`.
 - **2026-12-25 07:05Z — outcomes for every recorded market, the settlement print, a calibration scanner** (Fable).
-  Prompt: `ops/IMPROVE/prompts/20261225T0650Z-outcomes-for-every-recorded-market.md`. Commits: `f0c2a3ea` and the
-  follow-up "Engineering: outcomes of markets that resolve before their close".
-  - Audit scores (1-10): engine correctness 7 · data coverage 4 (5 once the backfill lands) · realism of fills/fees/
-    funding 6 · live models 2 · research velocity 4 · honesty of measurement 8 · competitiveness of the desks 4 · on
-    track to a real edge 3.
-  - Since the last run (5.3 h): the fair queue works. First PM shifts ever (8) retired 9 bots on the CRO's post-mortems
-    (Batches 6 to 9); Engineering ran twice and closed about 20 requests (perp open/stale bars, closed-book funding,
-    mark haircut, gate lineage, NO-side sizes, candle seeding, settled-only bandit, recorder slots, maker fee 5 bps).
-    Ledger at tick 249: AUM $1,000,228, engine clean (0 errors), 5 live bots, stated edge $2,499 against realised $253
-    on fees of $355; the only profits are unproven by the CRO's own audits (P7-01: the vol floor and three outcomes).
-  - Why this one: the fund recorded quotes for 2,799 markets and 948 had closed, but the ledger held the result of 78
-    (8%), because only held, resting or watched markets were resolved. So snaps backtests could not settle a market no
-    bot held ("0 backtest fills"), P8 re-read `settled.json` every bell for a night and sent six subagents to the
-    connector for boundary rungs, P4-01/02 were blind by construction, and quants calibrated on 3 or 4 closes with 222
-    closed KXNATGASD rungs on disk. The connector also never returns the settlement print; the raw public API does.
-  - Changed: `engine/outcomes.py` (new) and one guarded call in `engine/runner.py`: a queue of every market seen,
-    backfilled once from the frames; public `GET /markets?tickers=` 100 a call, at most 300 ids a tick, backoff by age,
-    give up after 14 days; a market that leaves the open universe with its close still ahead (touch and barrier
-    markets resolve early) is asked 30 minutes later; `settled[id] = [payout, venue settle time]` by setdefault (held entries win, shape
-    unchanged); `data/meta/settle_values.json` holds `expiration_value` per event. `scripts/calibration.py` (new, built
-    by a Sonnet subagent, reviewed and tightened): one observation per market and horizon bucket, taker YES/NO held to
-    settlement net of fees, event-clustered errors, Bonferroni threshold; a cell with no losing event, or a sample with
-    under 80% outcome coverage, can never be a `candidate`. Roles (common, quant, research), the store layout, P6's
-    request item 4 and a reply line in every desk's notes. 34 new tests (225 pass); validate --strict and drill green.
-  - Verified live at 07:26Z (engine tick 250, the first loop run on the new code): `stats.outcomes` asked 300 and
-    resolved 300 a tick with 0 errors and a 10 s fetch; `settled.json` 78 -> 1,253 markets; prints for 120 events in
-    `settle_values.json`; 97% of the 948 closed recorded markets now have a result. Many state gas-price markets had
-    resolved a week before their nominal close, so the early-resolution path mattered.
-  - First full scan (`research/calibration/latest.md`, 2,076 observations, 121 events, 60 tests, t threshold 3.34):
-    buying everything loses about 15c a contract either side (spreads and fees). One cell passes: YES at a 90-100c mid
-    0-2 h before the close, 40 events, +1.98c net, t 5.9, 1 loss in 91. The same price band at 2-6 h and 6-24 h shows
-    +2.4c and +2.7c with no loss in 374 observations, which the scanner marks `unproven` on purpose. Natural gas alone
-    is -0.9c in that cell (its one loss). This is a lead, not an edge: five trading days, correlated energy and metal
-    closes, and a payoff that loses 96c at once when it loses.
-  - Checked before the push: on a copy of the real ledger with a fake API the backfill queues 870 ids and resolves all in three ticks
-    (9 calls, 0.9 s to read the frames). On today's 78 outcomes the scanner prints 0 candidates and says why (coverage
-    8%: a selected sample). Not checked from here: the raw field names against the live API (the shell cannot reach
-    Kalshi; `resolution()` and `tickers=` are the calls the engine already uses for held markets). The engine loads new
-    code when its next loop run starts (within about 30 minutes of the push).
+  Prompt: `ops/IMPROVE/prompts/20261225T0650Z-outcomes-for-every-recorded-market.md`. Commit `f0c2a3ea` and a
+  follow-up. Scores then: engine 7 · data 4 · realism 6 · models 2 · velocity 4 · honesty 8 · competitiveness 4 · on
+  track 3. The ledger held results for 78 of 948 closed recorded markets (only held or watched ones), so no backtest
+  could settle a market nobody held and quants calibrated on 3 closes. `engine/outcomes.py` asks the public API for
+  every market seen (300 ids a tick, early resolutions 30 minutes after they leave the universe) and keeps the
+  settlement print per event; `scripts/calibration.py` scores every quote against its result, net of the taker fee,
+  clustered by event, Bonferroni, never a `candidate` without a losing event. Verified live: 78 -> 1,253 results,
+  97% coverage. First scan: buying everything loses about 15c a side; one cell passed (YES at 90-100c, 0-2 h).
 - **2026-12-25 01:25Z — dispatcher v2: fresh inputs, one fair queue, no loops** (Fable). Prompt:
   `ops/IMPROVE/prompts/20261225T0100Z-dispatcher-v2-fresh-fair-no-loops.md`. Commit `8f2c1323`. Scores then: engine 6 ·
   data 4 · realism 5 · models 3 · velocity 3 · honesty 7 · competitiveness 3 · on track 3. Two thirds of 346 sessions

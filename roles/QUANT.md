@@ -30,7 +30,10 @@ Pick the highest expected-value item:
      bot on it. `unproven` means no event in the cell has lost yet: keep recording, do not seat. The settlement
      print per event is in `data/meta/settle_values.json` (print minus perp `ref` at the close is the basis).
    - Backtest: `python3 scripts/backtest.py <file>` (sim proves plumbing only; judge the **snaps** and
-     **candles** modes, and the out-of-sample half). Try at most 3 parameter variants with `--params` and
+     **candles** modes, and the out-of-sample half). A ladder bot also runs on Kalshi's own months of hourly
+     quotes: `python3 scripts/backtest.py <file> --mode history --series <KX...>` (about 15 s a series; dozens
+     of closes instead of 4; size is ASSUMED, see _COMMON). Put its `bets by close day` and `verdict` lines
+     in the READY TO SEAT note. Try at most 3 parameter variants with `--params` and
      record all of them in the idea file: a researcher who tests 40 variants and reports the best is lying.
    - Hand it to your PM: append to `pods/<POD>/NOTES.md` "READY TO SEAT: <file> — <one line>, backtest <numbers>".
      If the PM's shift is not coming soon and your desk has empty seats, you may seat it yourself with

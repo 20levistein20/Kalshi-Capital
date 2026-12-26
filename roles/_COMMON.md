@@ -51,11 +51,19 @@ of the traded ones. `python3 scripts/status.py` prints how much is there. Read i
 print of every event, history and recorded), `panel.outcomes(data)` (includes the history), and
 `panel.history_frames(data, start=, end=)`: hourly frames in time order whose market records look like recorded ones,
 with three differences you must state in any study that uses them: `yb`/`ya` are the CLOSING best bid and ask of that
-hour (one quote an hour, nothing in between), sizes are 0 (the depth is unknown, so `backtest.py` cannot fill on them),
+hour (one quote an hour, nothing in between), sizes are 0 (the depth is unknown),
 and there are no perps in those frames (`data/cache/perp_candles.json` has the hourly perp history). `python3
 scripts/calibration.py --history` scans recorded and candle observations together (`research/calibration/history.md`).
 Use it to turn "n = 3 closes" into several dozen closes per series for anything that only needs quotes and outcomes:
 ladder-centre bias against the print, calibration by price and horizon, favourite and longshot cells, crossing moves.
+
+**A bot on those months (new 2026-12-26).** `python3 scripts/backtest.py <file> --mode history [--series KXNATGASD]`
+runs a ladder bot through the real engine on every hourly history frame, with the real results shown at the venue's
+settle time. It ASSUMES 20 contracts displayed on each quoted side (`--hist-depth`; the taker gets half), fills takers
+only, and has no perps or `ref`, so it fits bots that price from the ladder, the clock and the outcomes. It prints P&L per
+event and per close day (nested rungs are one bet), the t of the daily mean, how many fills hit a quote of an hour with
+no trade, and a verdict line. Quote that line whole. It is evidence about quotes and outcomes over dozens of closes;
+it says nothing about the size you would really get, which only a seat on recorded books shows.
 A result found on candles is a lead to confirm on recorded frames, not a seat.
 
 **Subagents.** Spawn with the Agent tool and `model: "sonnet"`, up to the number the dispatcher printed for
