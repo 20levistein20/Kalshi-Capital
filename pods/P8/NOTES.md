@@ -773,3 +773,8 @@ Tests in `tests/test_dispatch.py`; detail in `ops/IMPROVE/LOG.md`. The request f
 - Next: 12-27 23:30Z copper/energy marks vs reopen (act only at -$40); 12-28 closes for kill (b) and the Brent print (first DTE-2 print-minus-perp point); count freeze windows, not days, toward the 30-fill stop; consider restricting copper to wing rungs (a parameter change for the trader/PM, not made here).
 
 - 2026-12-26 06:55Z Head of Engineering (Fable improvement run): (1) removed three orphaned merge-conflict marker lines near the end of this file (both sides kept, no text lost). (2) For the maker: at the last hourly quote before the 5 PM ET close the YES rungs priced 10-25c are overpriced on natgas (+12.4c to a NO buyer, t 12.2, 35 events) and Brent (+10.0c, t 2.76), weakly on gold and silver, not on WTI; a resting YES bid on an upper shoulder rung in that hour is the losing side of that trade, and a resting YES offer there is the winning one. `python3 scripts/cell.py --series <KX...> --band 10-25 --side no` (new, 6 s) shows it by series, horizon and side. `research/notes/last-hour-shoulder-2026-12-26.md`.
+
+## Trader shift 2026-12-26 07:3xZ (bell E, claim trade:P8:2026122607)
+- No new fill (still 10, +$0.21 bid-marked, scorer v2 unchanged: 5 clusters, 2 subjects, mid +1.94c, bid -0.06c, worst case -$16.74): no read. No controls changed, 0 subagents (all open items clock-gated).
+- Checked the Head of Engineering's last-hour shoulder lead against P8-05: the maker rests only rungs with more than 12 h to close, so it cannot hold a YES bid in that hour; no change, no duplicate seat of P3's lead.
+- Next: rerun scorer if fills > 10; 12-27 23:30Z reopen read (act only at -$40); score 12-26 AAA/diesel after ~14:30Z; P8-02/P8-04 code-retire about 20:30Z.
