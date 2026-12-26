@@ -73,3 +73,5 @@ Scan of all 49 frames (research/notes/barrier-bounds-2026-12-21.md): 0 net-posit
 - 2026-12-26 trader (bell D, 00:18Z): no control change. Gold ~$3,640 (ref fresh), P5-02's 10 NO KXGOLDHIT 3500V3850 @0.38, NO bid 0.32 / ask 0.41, martingale NO fair 0.401: no entry (needs 7.5c), no exit. Silver ref still stale since 12-24 18:45Z. Recorder coverage re-counted in the 23:53Z frame (162 path-type rows, copper HIGHM/LOWM present). Nothing settles before 12-31; no allocation move. Desk book pods/P5/desk/2026-12-26.md.
 
 - 2026-12-26 trader (bell B, 01:27Z): no control change. Gold ~$3,640 (ref fresh), P5-02's 10 NO KXGOLDHIT 3500V3850 @0.38, NO bid 0.32 / ask 0.40, martingale NO fair 0.400: no entry (needs 7.5c), no exit. Silver ref still stale (12-24 18:45Z). Nothing settles before 12-31; no allocation move. Desk book pods/P5/desk/2026-12-26.md.
+
+- 2026-12-26 trader (bell E, 02:40Z): P5-02 unchanged (10 NO KXGOLDHIT 3500V3850 @0.38, mark 0.32); gold $3,641.5, martingale NO fair 0.404 vs ask 0.40, so no entry under min_edge 0.075 and no exit. No control change; nothing settles before 12-31. Silver reference stale about 32 h.
