@@ -737,3 +737,7 @@ Tests in `tests/test_dispatch.py`; detail in `ops/IMPROVE/LOG.md`. The request f
 ## Trader shift 2026-12-26 02:5xZ (bell C, claim trade:P8:2026122602)
 - Book flat but for P8-05's 3 maker fills (Brent T88.50 YES 2, WTI T81.49 NO 10, WTI T80.99 NO 9; cost about $11.0, 0.9% of the slot); life +$382.28, rank 1. Scorer: 2 clusters, mid +3.47c, bid +1.47c, no stop, no verdict (needs 30 fills over 8 clusters). Both WTI fills are one subject (12-28 close), held through the 12-27 23:00Z reopen. No controls changed, no subagents (0 of 8).
 - Request to the quants: report subjects (event x side) beside clusters in the P8-05 scorer; details in desk/2026-12-26.md.
+
+## Trader shift 2026-12-26 03:5xZ (bell F, claim trade:P8:2026122603)
+- Book flat but for P8-05: 6 maker fills, fee 0, life +$382.24, rank 1, account +$0.63. New: WTI T80.49 YES 7 @ 0.58 closed against NO 7 @ 0.38, the first matched pair (+$0.28 locked, legs 15 min apart, not evidence); WTI worst case about $12.3 on all four rungs (one subject), 1.0% of the slot. Scorer: 3 clusters, 2 subjects, no read, no stop. No controls changed, no subagents (0 of 8).
+- Brent 12-28 ladder 50% crossing about 88.2 vs perp settlement mark 88.38 and frozen ref 88.50, so the Brent YES 2 @ 0.45 is 6c under water (2 lots); request to the quants in desk/2026-12-26.md (pairs and subjects in the scorer, Brent roll offset).
