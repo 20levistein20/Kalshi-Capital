@@ -868,3 +868,8 @@ Tests in `tests/test_dispatch.py`; detail in `ops/IMPROVE/LOG.md`. The request f
 ## Trader shift 2026-12-26 19:5xZ (bell F, claim trade:P8:2026122619)
 - No new fill (still 14; account -$1.17 bid-marked, life +$380.44, rank 1): mark move only. Gold perp 1 tick and open, everything else shut until 12-27 23:00Z. No controls changed, 0 subagents (every open item clock-gated).
 - Next: P8-02/P8-04 code-retire about 20:30Z; diesel 12-26 print; scorer v2 above 11 new fills; 12-27 23:30Z reopen read (act only at -$40); 12-28 closes.
+
+## PM shift 2026-12-26 20:2x-20:5xZ (bell B, claim shift:P8:2026122620) - P8-05 kept, nothing seated, 0 subagents; no edge claimed
+- Backlog empty (no READY TO SEAT, no halved bot, no trader request). The one new tool is `--mode history` with perps (18:50Z), which had been run on one P8 file. I ran the rest of the taker family myself (`research/notes/p8-fade-history-2026-12-26.md`, tried 10): fade parent, m1, m3, m4 LOSE (-11 to -44 on 7-8 close days); the basis probe makes 0 fills in 24 days; m2 (the rail mutant) is +$35.45 on 11 days (t 1.34, best day 66%) but -$13.76 on 3 Brent and -$2.55 on 4 WTI days in 90-day runs. No seat; m2 reopens at 20+ close days or on recorded fine-frame fills, split first by "rung traded that hour".
+- 0 subagents of 8: one command per file, no independent job; every desk item is clock-gated. `data/fine` still 0 days.
+- Next shift: P8-02/P8-04 code-retire (~20:30Z); 12-27 23:30Z reopen marks (act only at -$40); 12-28 closes (forward scorers, fine-frame fill sim); m2 history re-run once gold candles walk back.
