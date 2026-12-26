@@ -1,0 +1,164 @@
+
+====================================================================================================
+DATA: AAA gasoline daily prints (panel.prints, series KXAAAGASD)
+====================================================================================================
+prints 126  2026-08-22 .. 2026-12-25   contiguous calendar days: yes
+sources: {'history': 120, 'engine': 6}
+daily changes n=125  mean -0.603c  sd 1.822c  min -3.59  max +7.31  share<0 0.688  share==0 0.008
+prints whose Kalshi settle time is after 13:00Z of their own day: 25 of 126 (treated as known at 13:00Z on D-1 per the task; AAA's own publication is earlier)
+fixture cross-check (UNVERIFIED provenance, not used as input): 66 dates overlap the Kalshi prints, 65 agree within 0.05c; disagreements: [('2026-12-18', np.float64(3.3662), [3.3597])]
+
+====================================================================================================
+SAMPLE
+====================================================================================================
+usable close days n=120: 2026-08-28 .. 2026-12-25 (first 5 changes are lost to the lag-5 features)
+initial training n0=60 days (2026-08-28 .. 2026-10-26); OOS days 60: 2026-10-27 .. 2026-12-25
+
+====================================================================================================
+LADDER BASELINE availability
+====================================================================================================
+13Z frames used: 72; offset from 13:00Z in minutes: before-or-at 23, after 49 (median offset of the 'after' ones 60 min, max 120 min)
+days with a 13:00Z-on-D-1 baseline: 69 of 120;  close-1h baseline: 75 of 120
+drop reasons: {'no frames': 45, '13Z: no frame within 2h': 3, '13Z: no crossing / no two-sided rungs': 3}
+ladder 13Z: n=69 mean error (actual-forecast) +0.008c, RMSE 0.479c; zero-change RMSE on the same days 1.887c
+ladder close-1h: n=75 mean error (actual-forecast) +0.033c, RMSE 0.161c; zero-change RMSE on the same days 1.833c
+
+====================================================================================================
+RBOB perp hourly candles (data/cache/perp_candles.json, KXRBOBFUTURE)
+====================================================================================================
+candles 238  2026-12-10 16:00Z .. 2026-12-24 19:00Z  = 14.1 days (NOT 69).  gaps >3h: [('12-11 22', 50), ('12-18 22', 50)]
+candle ts treated as the hour's OPEN; its close is known at ts+1h (conservative if ts is the close).
+days with the RBOB window available: 1d: 13, 3d: 11, 5d: 9, 7d: 7, 10d: 4
+days with ALL five windows: 4  (2026-12-22 .. 2026-12-25)
+
+====================================================================================================
+MODEL (a): AR on the last 1-5 daily print changes, expanding-window walk-forward
+====================================================================================================
+chosen order by BIC over OOS steps: {1: 60}
+in-sample full-sample AR(5) (descriptive only): intercept -0.121  lags1-5 [ 0.842 -0.338  0.286 -0.124  0.139]  R2 0.577
+ACF of daily changes lags 1..7: [0.733 0.487 0.425 0.38  0.363 0.46  0.616]   (+-2/sqrt(n) = +-0.179)
+
+====================================================================================================
+RESULT 1: OOS vs ladder at 13:00Z on D-1 (same information set)
+====================================================================================================
+common OOS days n=54  2026-10-27 .. 2026-12-25
+  zero-change : RMSE 2.051c
+  AR (a)        : RMSE 1.026c   R2 vs zero +0.750   sign acc 0.906 (nonzero days 53; base rate y<0 = 0.907)
+  ladder 13Z    : RMSE 0.405c   R2 vs zero +0.961   sign acc 0.962 (nonzero days 53; base rate y<0 = 0.907)
+  R2 of AR vs ladder (1-SSE_a/SSE_L): -5.410
+  paired squared-error test AR minus ladder: mean +0.8892 c^2/day  t=+5.72  p=0.000  Wilcoxon p=0.000  AR better on 9/54 days
+  paired squared-error test AR minus zero  : mean -3.1525 c^2/day  t=-5.89  p=0.000  Wilcoxon p=0.000  AR better on 45/54 days
+  paired squared-error test ladder minus zero: mean -4.0416 c^2/day  t=-7.41  p=0.000  Wilcoxon p=0.000  ladder better on 47/54 days
+
+====================================================================================================
+RESULT 2: OOS vs ladder at close-1h (market 'ceiling', more information than the models have)
+====================================================================================================
+common OOS days n=60  2026-10-27 .. 2026-12-25
+  zero-change : RMSE 1.972c
+  AR (a)        : RMSE 1.043c   R2 vs zero +0.720   sign acc 0.864 (nonzero days 59; base rate y<0 = 0.867)
+  ladder close-1h: RMSE 0.164c   R2 vs zero +0.993   sign acc 0.983 (nonzero days 59; base rate y<0 = 0.867)
+  R2 of AR vs ladder (1-SSE_a/SSE_L): -39.656
+  paired squared-error test AR minus ladder: mean +1.0612 c^2/day  t=+6.63  p=0.000  Wilcoxon p=0.000  AR better on 4/60 days
+  paired squared-error test AR minus zero  : mean -2.8013 c^2/day  t=-5.58  p=0.000  Wilcoxon p=0.000  AR better on 47/60 days
+  paired squared-error test ladder minus zero: mean -3.8626 c^2/day  t=-7.76  p=0.000  Wilcoxon p=0.000  ladder better on 56/60 days
+
+====================================================================================================
+ROBUSTNESS 1: 13Z baseline only where the frame is at or before 13:10Z (summer-time / recorded frames; no extra market hour)
+====================================================================================================
+n=6 OOS days: RMSE AR 0.993c, ladder 0.500c, zero 1.915c
+paired squared-error AR minus ladder: mean +0.7365 c^2/day t=+1.40 p=0.220 Wilcoxon p=0.062; AR better on 1/6
+
+====================================================================================================
+RESULT 3: AR (a) on ALL OOS days (no ladder required)
+====================================================================================================
+n=60  AR RMSE 1.043c  zero-change RMSE 1.972c  OOS R2 vs zero +0.720  sign acc 0.864
+paired AR minus zero: mean -2.8013 c^2/day t=-5.58 p=0.000 Wilcoxon p=0.000; AR better on 47/60
+
+====================================================================================================
+MODELS (b) RBOB and (c) AR+RBOB: feasibility rule from the pre-declaration
+====================================================================================================
+days with all five RBOB windows (1,3,5,7,10 d): 4; rule requires >= 30 for an OOS score -> NOT SCORED OUT OF SAMPLE (n far too small for a 50% walk-forward with 6 coefficients)
+Descriptive only: correlation of y(D) with the RBOB log change over each window ending 13:00Z on D-1, on the days where it exists.
+  (a 'pass-through' sign would be positive; r is Pearson; p two-sided; these are NOT forecasts and NOT out of sample)
+  window  1d: n=13 (2026-12-13..2026-12-25)  r=+0.26 p=0.39   sd of RBOB move 1.87%
+  window  3d: n=11 (2026-12-15..2026-12-25)  r=-0.03 p=0.94   sd of RBOB move 2.46%
+  window  5d: n= 9 (2026-12-17..2026-12-25)  r=+0.22 p=0.56   sd of RBOB move 2.82%
+  window  7d: n= 7 (2026-12-19..2026-12-25)  r=+0.43 p=0.33   sd of RBOB move 2.21%
+  window 10d: n= 4 (2026-12-22..2026-12-25)  r=+0.10 p=0.90   sd of RBOB move 1.38%
+  Lag scan on the overlap (y(D) vs RBOB 1-day log change ending 13:00Z of D-1-L; L=0 is the declared (b) window 1; others are descriptive, n small):
+    L=0: n=13 r=+0.26 p=0.39
+    L=1: n=12 r=-0.19 p=0.55
+    L=2: n=11 r=-0.06 p=0.85
+    L=3: n=10 r=+0.46 p=0.18
+    L=4: n= 9 r=+0.48 p=0.19
+    L=5: n= 8 r=+0.42 p=0.30
+    L=6: n= 7 r=-0.02 p=0.96
+    L=7: n= 6 r=-0.30 p=0.57
+
+====================================================================================================
+DAY-OF-WEEK effect on the print change y(D) (weekday of the print date D; whole sample, descriptive)
+====================================================================================================
+wd     n   mean y     sd  t(vs 0)  mean excess      t
+Mon   18   -0.336  0.486    -2.93       +0.302  +1.11
+Tue   18   -1.086  1.436    -3.21       -0.567  -2.57
+Wed   18   -0.254  2.721    -0.40       +0.402  +1.01
+Thu   18   -0.083  2.789    -0.13       +0.592  +1.47
+Fri   18   -0.511  1.866    -1.16       +0.086  +0.33
+Sat   17   -1.238  1.352    -3.78       -0.713  -5.05
+Sun   18   -0.746  0.608    -5.20       -0.184  -0.82
+raw y   : one-way ANOVA F=1.00 p=0.429;  Kruskal-Wallis H=6.26 p=0.394
+excess y: one-way ANOVA F=2.89 p=0.011;  Kruskal-Wallis H=18.44 p=0.005   (excess = y minus mean of the other days within +-3; uses future days: DESCRIPTIVE ONLY)
+holiday print dates (US federal, in sample): y and excess
+  2026-09-07 Mon Labor Day     y +0.32c  excess -1.85c
+  2026-09-08 Tue day after Labor Day     y +0.09c  excess -2.36c
+  2026-10-12 Mon Columbus Day  y -0.29c  excess +0.11c
+  2026-10-13 Tue day after Columbus Day  y -1.43c  excess -0.92c
+  2026-11-11 Wed Veterans Day  y -3.59c  excess -0.91c
+  2026-11-12 Thu day after Veterans Day  y -3.48c  excess -0.79c
+  2026-11-26 Thu Thanksgiving  y -3.12c  excess -1.52c
+  2026-11-27 Fri day after Thanksgiving  y -0.78c  excess +1.26c
+  2026-12-25 Fri Christmas     y -0.49c  excess -0.95c
+holiday days pooled n=5: mean excess -1.024c (sd 0.746); all other days mean excess +0.036c
+in-sample nested F-test, Sunday+Monday dummies added to AR(5) (n=120): F(2,112)=1.45 p=0.239; Sun coef +0.550c, Mon coef +0.318c;  R2 gain +0.0107
+Diagnostic only; 7 weekdays x several tests = multiple comparisons, read p-values accordingly.
+
+====================================================================================================
+Ladder 13:00Z error (actual - ladder) by weekday of D: descriptive
+====================================================================================================
+  Mon: n=11 mean +0.079c  sd 0.215c
+  Tue: n= 9 mean -0.116c  sd 0.408c
+  Wed: n=10 mean +0.008c  sd 0.613c
+  Thu: n=10 mean +0.105c  sd 0.693c
+  Fri: n=11 mean +0.136c  sd 0.632c
+  Sat: n=10 mean -0.139c  sd 0.312c
+  Sun: n= 8 mean -0.065c  sd 0.325c
+
+====================================================================================================
+WALL ARITHMETIC: would any gain survive the 2.1-2.8c taker wall on near-money rungs?
+====================================================================================================
+
+ladder 13Z: local slope dP/d(cent of print) at the median: crossing-pair median 0.845 (IQR 0.581-1.243); regression over rungs within +-1c median 0.634  (n=54)
+  measured RMSE: AR 1.026c, ladder 0.405c => AR gain over ladder -0.621c of print (negative = AR worse)
+  wall 2.1c per contract needs a centre shift of 2.1/(100 x 0.845) = 0.025c of print to break even
+  wall 2.8c per contract needs a centre shift of 2.8/(100 x 0.845) = 0.033c of print to break even
+  edge bound from the measured gain: 100 x 0.845 x (-0.621) = -52.5c per contract before the wall -> BELOW (nothing to net the wall from) the 2.1c wall
+  forecast-combination check y-L = lambda (AR-L) + u (lambda fitted on these same OOS days, so in sample):
+    lambda=-0.055 (HC0 se 0.048, t=-1.14).  Benchmark: two independent unbiased forecasts with these error variances would get lambda = var(e_L)/(var(e_L)+var(e_AR)) = 0.150 - i.e. lambda is what ANY noisy unbiased forecast earns.
+    in-sample MSE reduction of the ladder from adding lambda x gap: 1.5%  (RMSE 0.405 -> 0.402c)
+    mean |gap| 0.733c, 90th pct 1.510c; implied shift lambda x mean|gap| = -0.0404c -> -3.41c per contract at mean |gap|, -7.03c at the 90th pct  (wall 2.1-2.8c)
+  DIRECT check (diagnostic; rule = sign of AR-ladder gap, no fitted parameter): buy YES if AR>ladder else sell, at the MID of two-sided rungs with mid 0.2-0.8, settled on the real result; day-averaged (nested rungs are one bet): n=45 days, mean -10.40c per contract GROSS of fee and spread (se 6.71, t=-1.55); wall 2.1-2.8c -> net -13.20 to -12.50c
+
+ladder close-1h: local slope dP/d(cent of print) at the median: crossing-pair median 1.840 (IQR 1.710-1.913); regression over rungs within +-1c median 0.775  (n=60)
+  measured RMSE: AR 1.043c, ladder 0.164c => AR gain over ladder -0.879c of print (negative = AR worse)
+  wall 2.1c per contract needs a centre shift of 2.1/(100 x 1.840) = 0.011c of print to break even
+  wall 2.8c per contract needs a centre shift of 2.8/(100 x 1.840) = 0.015c of print to break even
+  edge bound from the measured gain: 100 x 1.840 x (-0.879) = -161.8c per contract before the wall -> BELOW (nothing to net the wall from) the 2.1c wall
+  forecast-combination check y-L = lambda (AR-L) + u (lambda fitted on these same OOS days, so in sample):
+    lambda=+0.027 (HC0 se 0.014, t=+1.85).  Benchmark: two independent unbiased forecasts with these error variances would get lambda = var(e_L)/(var(e_L)+var(e_AR)) = 0.024 - i.e. lambda is what ANY noisy unbiased forecast earns.
+    in-sample MSE reduction of the ladder from adding lambda x gap: 3.0%  (RMSE 0.164 -> 0.161c)
+    mean |gap| 0.871c, 90th pct 1.737c; implied shift lambda x mean|gap| = 0.0232c -> +4.26c per contract at mean |gap|, +8.49c at the 90th pct  (wall 2.1-2.8c)
+  DIRECT check (diagnostic; rule = sign of AR-ladder gap, no fitted parameter): buy YES if AR>ladder else sell, at the MID of two-sided rungs with mid 0.2-0.8, settled on the real result; day-averaged (nested rungs are one bet): n=8 days, mean -8.75c per contract GROSS of fee and spread (se 17.39, t=-0.50); wall 2.1-2.8c -> net -11.55 to -10.85c
+
+====================================================================================================
+DONE. Variants scored: (a) AR(<=5, BIC) only.  (b) RBOB and (c) AR+RBOB were pre-declared and not scored OOS (feasibility rule).
+====================================================================================================
