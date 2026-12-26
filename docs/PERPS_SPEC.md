@@ -137,8 +137,7 @@ RBOB 0.0001 / 0.05 (size 1.0 = $0.0001 and $0.05 per gal), WTI 0.0001 / 0.01. Di
 funding time. Resolved: the equal-weight vs "time-weighted" conflict for ENERGY: every energy filing says each observation is weighted equally (the docs'
 "time-weighted" is a per-second equal-weight mean). Still unresolved: HH's Section I says per-interval prices are volume-weighted while its Appendix A says
 equal-weighted per-second observations; the WTI minimum (60 vs 3,600); diesel's whole schedule.
-`python3 scripts/funding_whatif.py --energy` (read-only, 14:30 ET weekdays, dollar premiums per contract, min_obs 1 because 30-minute bars cannot carry a
-3,600-second floor, diesel's terms ASSUMED = RBOB's): on the 3 days of open non-stale bars in data/meta/perp_bars.json, long side bp of notional per ET day,
+`python3 scripts/funding_whatif.py --energy` (read-only, 14:30 ET weekdays, dollar premiums per contract, the 3,600-second floor of Brent and HH applied as 2 open 30-minute bars (`engine.perps.min_obs_for`, config `min_open_s`; WTI none until its 60 vs 3,600 conflict is settled), bars stamped at their END since 2026-12-26 so no window looks past its instant, diesel's terms ASSUMED = RBOB's): on the 3 days of open non-stale bars in data/meta/perp_bars.json, long side bp of notional per ET day,
 legacy 0/8/16 ET rule vs the filing rule: WTI +2.24 vs 0.00, Brent -13.43 vs -1.05, HH -171.93 vs -36.00 (4.8x; the HH long is PAID under both: the premium is
 negative), RBOB +1.23 vs 0.00, diesel +0.46 vs +1.28. One short regime, 3 days: the size of the change, not a forecast. Energy stays on the legacy rule
 (`check_funding_rule` still refuses it) until diesel's filing is read, the min-obs/volume-weighted conflicts are settled against the PDFs and the CRO has noted it.
@@ -164,7 +163,7 @@ the switch is inert (legacy kept, noted once). Tests: tests/test_funding_wiring.
 
 ## Funding: the energy rule in code (Engineering 2026-12-26 bell B; built, OFF)
 `engine/perps.py` now carries the energy terms next to the metals': `perps.funding_commodity.ENERGY` (config/fund.json) = 14:30 ET, `unit: "usd"`,
-deadband $0.0001 and cap $0.01 per contract (RBOB and diesel cap $0.05), `min_obs` 1, `holidays_et` ["2026-12-25", "2027-01-01"], `enabled: false`.
+deadband $0.0001 and cap $0.01 per contract (RBOB and diesel cap $0.05), `min_obs` 1 plus `min_open_s` 3600 on Brent and HH (2 open 30-minute bars; WTI none, RBOB none), `holidays_et` ["2026-12-25", "2027-01-01"], `enabled: false`.
 Units: the perp books are quoted per contract (WTI/Brent 0.01 bbl, HH 0.1 MMBtu, RBOB/diesel 1 gal), so the filings' dollars-per-unit terms are
 the contract dollars above and the charge is `q x clamp(mean(mid - ref))`, NOT `q x px x rate` (`commodity_charge`; `premium_samples(..., pc=)` hands
 energy tickers dollar premiums and metals fractions). `weekday_instants(..., skip_dates)` drops holiday dates, so the next instant's window runs back to
@@ -172,6 +171,6 @@ the last real one (Thursday 12-24 14:30 ET -> Monday 12-28 14:30 ET). Gates, in 
 "commodity" unless `ENERGY.enabled` is true, `default` always, and a diesel ticker always (`unread: true`: no filing found, its cap is RBOB's by assumption);
 naming the ENERGY class leaves diesel on legacy at run time. `apply_funding` ignores a slipped config with a log note. Default behaviour is byte-identical
 (tests/test_funding_wiring.py, tests/test_funding_energy.py). Before `enabled` can be true: the PDFs diffed against the WebFetch paraphrase, the WTI
-minimum-observation (60 vs 3,600) and HH volume- vs equal-weight conflicts settled, the 3,600-second floor either representable or consciously dropped
-(30-minute bars cannot hold it), the NYMEX holiday list checked, diesel's filing, the CRO's note, then ONE commit at a Sunday 23:59 UTC boundary.
-Sanity check on the real bars (WTI +2.1, Brent -11.5, HH -220, RBOB -0.5 bp of the reference over 4 instants) agrees in sign and order of magnitude with `funding_whatif.py --energy`.
+minimum-observation (60 vs 3,600) and HH volume- vs equal-weight conflicts settled, the 3,600-second floor accepted as the 2-open-bar approximation (a bar open at its last tick is not 1,800 open seconds)
+for Brent and HH, the NYMEX holiday list checked, diesel's filing, the CRO's note, then ONE commit at a Sunday 23:59 UTC boundary.
+Sanity check (2026-12-26 bell B, start-stamped bars, no floor) on the real bars (WTI +2.1, Brent -11.5, HH -220, RBOB -0.5 bp of the reference over 4 instants; the what-if now reads WTI +0.85 vs 0.0, Brent -9.0 vs -1.0, HH -162 vs -36 bp/day with end-stamped bars and the floor) agrees in sign and order of magnitude with `funding_whatif.py --energy`.

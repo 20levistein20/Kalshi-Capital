@@ -364,6 +364,20 @@ def commodity_params(ticker, pc):
     return prm
 
 
+def min_obs_for(prm, sample_s=1800.0):
+    """Observations a window needs, from the class terms: the larger of `min_obs` (a count of samples) and `min_open_s`
+    (the filings' floor in per-SECOND observations, 3,600 for Brent and HH; WTI's 60 vs 3,600 conflict is unsettled, so WTI has
+    none) divided by `sample_s`, the length of one sample (default 1800 s: the engine's samples are 30-minute bars,
+    engine.perps.premium_samples bar_s, so 3,600 s = 2 open bars, rounded up). A bar flagged open means
+    the book was open at its last tick, not for all 1,800 s, so this is an approximation of the floor, not the floor.
+    `min_open_s` absent or 0: just `min_obs` (today's behaviour, byte for byte)."""
+    n = int(prm.get("min_obs") or 1)
+    secs = float(prm.get("min_open_s") or 0.0)
+    if secs > 0:
+        n = max(n, int(math.ceil(secs / float(sample_s) - 1e-9)))
+    return max(1, n)
+
+
 def commodity_charge(ticker, q, px, prev_ts, now, eff, pc, premiums):
     """Dollars a position of q contracts at price px pays for the commodity instants in (prev_ts, now] that are at or
     after `eff`: per instant q * px * commodity_funding_rate(premiums in (max(previous instant, eff), instant]).
@@ -386,7 +400,7 @@ def commodity_charge(ticker, q, px, prev_ts, now, eff, pc, premiums):
             obs = premiums(ticker, start, t)
         else:
             obs = [p for ts, p in (premiums.get(ticker) or []) if start < ts <= t]
-        rate = commodity_funding_rate(obs, prm["deadband"], prm["cap"], prm["min_obs"])
+        rate = commodity_funding_rate(obs, prm["deadband"], prm["cap"], min_obs_for(prm))
         total += q * rate if usd else q * px * rate
     return total
 

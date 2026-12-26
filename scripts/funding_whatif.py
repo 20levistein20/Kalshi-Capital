@@ -39,28 +39,40 @@ METALS = ["KXGOLDPERP", "KXSILVERPERP", "KXPLATINUMPERP", "KXPALLADIUMPERP", "KX
 #   HH    $0.001, $0.10 /MMBtu   -> 0.0001, 0.01                (CFTC HHGASFUTURE ptc11122652305; metadata agrees)
 #   RBOB  $0.0001, $0.05 /gal    -> 0.0001, 0.05                (CFTC RBOBFUTURE ptc12092666588; metadata agrees)
 #   diesel: NO FILING FOUND; the public perps metadata (0.0001, 0.05) is used as an ASSUMPTION.
-# The filings' observation floors (3,600 per-second observations for WTI perp, Brent and HH; none for RBOB) cannot be applied
-# to 30-minute bars, so min_obs is 1 here. Read through WebFetch (paraphrased, not diffed against the PDFs): docs/PERPS_SPEC.md.
+# The filings' observation floors (3,600 per-second observations for Brent and HH; none for RBOB; WTI's 60 vs 3,600 is unsettled so none) are
+# applied as 2 open 30-minute bars (energy_min_obs, from the config; an approximation, a bar open at its last tick is not 1,800 open seconds). Read through WebFetch (paraphrased, not diffed against the PDFs): docs/PERPS_SPEC.md.
 ENERGY = {"KXWTIFUTURE": (0.0001, 0.01), "KXBRENTFUTURE": (0.0001, 0.01), "KXHHGASFUTURE": (0.0001, 0.01),
           "KXRBOBFUTURE": (0.0001, 0.05), "KXDIESELFUTURE": (0.0001, 0.05)}
 ENERGY_HOUR_ET, ENERGY_MIN_ET = 14, 30
 
 
+def energy_min_obs(tk, pc):
+    """Open bars a window needs, read from the live config terms (perps.funding_commodity.ENERGY, engine.perps.min_obs_for):
+    Brent and HH 2 (3,600 s on 30-minute bars), WTI none (60 vs 3,600 unsettled), RBOB none, diesel assumed like RBOB."""
+    return P.min_obs_for(P.commodity_params(tk, pc))
+
+
+BAR_S = 1800.0          # the bars are 30-minute slots stamped at their START; the value is the slot's last tick
+
+
 def usable_bars(rows):
-    """[(ts, premium)] for the open, non-stale bars with a mid and a reference."""
+    """[(ts, premium)] for the open, non-stale bars with a mid and a reference, stamped at the bar's END like
+    engine.perps.premium_samples: a bar's value is the last tick of its slot, so it is only known then (stamping at the slot
+    start, as this script did until 2026-12-26, let a window reach up to 30 minutes past its instant)."""
     out = []
     for row, (op, stale) in zip(rows, bar_flags(rows)):
         if op and not stale and row[1] and row[2]:
-            out.append((float(row[0]), (row[1] - row[2]) / row[2]))
+            out.append((float(row[0]) + BAR_S, (row[1] - row[2]) / row[2]))
     return out
 
 
 def usable_bars_abs(rows):
-    """[(ts, premium in contract dollars, ref)] for the open, non-stale bars with a mid and a reference."""
+    """[(ts, premium in contract dollars, ref)] for the open, non-stale bars with a mid and a reference (stamped at the
+    bar's END, see usable_bars)."""
     out = []
     for row, (op, stale) in zip(rows, bar_flags(rows)):
         if op and not stale and row[1] and row[2]:
-            out.append((float(row[0]), float(row[1]) - float(row[2]), float(row[2])))
+            out.append((float(row[0]) + BAR_S, float(row[1]) - float(row[2]), float(row[2])))
     return out
 
 
@@ -74,7 +86,7 @@ def old_rule(bars, t0, t1, pc):
     out = {}
     for t in P.funding_instants(t0, t1, pc):
         prior = [b for b in bars if b[0] <= t]
-        if not prior or t - prior[-1][0] > 3600.0:                # no usable bar within the hour: the book was closed or stale
+        if not prior or t - prior[-1][0] > BAR_S:                 # no usable bar ended within the last 30 min: the book was closed or stale
             continue
         q = {"bid": 1.0, "ask": 1.0, "ref": 1.0 / (1.0 + prior[-1][1]), "open": 1}      # mid 1, so (mid - ref) / ref = premium
         r = P.funding_rate(q, pc)
@@ -94,16 +106,17 @@ def new_rule(bars, t0, t1, hour_et=10, deadband=0.00002, cap=0.02):
     return out
 
 
-def new_rule_energy(bars_abs, t0, t1, deadband, cap, hour_et=ENERGY_HOUR_ET, minute_et=ENERGY_MIN_ET):
+def new_rule_energy(bars_abs, t0, t1, deadband, cap, hour_et=ENERGY_HOUR_ET, minute_et=ENERGY_MIN_ET, min_obs=1):
     """{ET date: long rate as a FRACTION of the reference} of the once-a-day weekday energy rule in (t0, t1]: the equal-weight
     mean of the dollar premiums since the previous instant, zero inside `deadband` dollars, clamped to +-`cap` dollars,
-    divided by the reference at the last bar before the instant (so it is comparable with the legacy fractional rule)."""
+    divided by the reference at the last bar before the instant (so it is comparable with the legacy fractional rule). A window
+    with fewer than `min_obs` open bars charges nothing (the filings' 3,600-second floor, 2 bars)."""
     out, prev = {}, None
     for t in P.weekday_instants(t0 - 5 * 86400.0, t1, hour_et, minute_et):
         if prev is not None and t > t0:
             window = [b for b in bars_abs if prev < b[0] <= t]
             if window:
-                out[et_date(t)] = P.commodity_funding_rate([b[1] for b in window], deadband, cap) / window[-1][2]
+                out[et_date(t)] = P.commodity_funding_rate([b[1] for b in window], deadband, cap, min_obs) / window[-1][2]
             else:
                 out[et_date(t)] = 0.0
         prev = t
@@ -134,7 +147,7 @@ def main(argv=None):
         t0 = max(ub[0][0] + 86400.0, t1 - a.days * 86400.0)
         if tk in ENERGY and a.energy:
             ua = usable_bars_abs(bars.get(tk) or [])
-            old, new = old_rule(ub, t0, t1, pc), new_rule_energy(ua, t0, t1, *ENERGY[tk])
+            old, new = old_rule(ub, t0, t1, pc), new_rule_energy(ua, t0, t1, *ENERGY[tk], min_obs=energy_min_obs(tk, pc))
         else:
             old, new = old_rule(ub, t0, t1, pc), new_rule(ub, t0, t1)
         days = sorted(set(old) | set(new))
