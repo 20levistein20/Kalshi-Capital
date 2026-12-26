@@ -43,6 +43,7 @@ class Broker:
         self.ex = cfg["execution"]
         self.taken = {}                 # (market, token side, 'ask'|'bid', px) -> contracts taken this tick, fund-wide
         self.print_left = {}            # (market, print index) -> contracts of that print still unallocated, fund-wide
+        self._ctx = None                # {"oid", "posted_ts"} of the resting order a maker fill belongs to (rows only)
 
     # ------------------------------------------------------------------ quotes
     def inst_of(self, tok):
@@ -132,6 +133,8 @@ class Broker:
             f["edge"] = round(fs - px, 4)
         if extra:
             f.update(extra)
+        if self._ctx:                    # which order filled and when it was posted: descriptive, no logic reads it
+            f.update(self._ctx)
         self.fills.append(f)
         return f
 
@@ -415,7 +418,7 @@ class Broker:
         ttl = max(1, min(ttl, self.ex["max_order_ttl_ticks"]))
         acct["oid"] = acct.get("oid", 0) + 1
         o = {"id": acct["oid"], "inst": tok, "side": side, "qty": qty, "limit": limit, "exp": self.tick_no + ttl,
-             "ts": self.now, "tag": (order.get("tag") or "")[:40], "mm": market_meta(m), "subj": subject_key(m),
+             "ts": self.now, "posted_ts": self.now, "tag": (order.get("tag") or "")[:40], "mm": market_meta(m), "subj": subject_key(m),
              "q_ahead": self._queue_ahead(m, bside, side, limit), "fee_est": fee_est}
         if order.get("fair") is not None:
             o["fair"] = float(order["fair"])
@@ -477,6 +480,7 @@ class Broker:
                 spent -= x
             if take >= 1:
                 L = o["limit"]
+                self._ctx = {"oid": o["id"], **({"posted_ts": o["posted_ts"]} if o.get("posted_ts") is not None else {})}
                 if o["side"] == "buy":
                     fee = calc_fee(self.cfg, m, L, take, True)
                     o["qty"] -= take                     # release the reservation before booking
@@ -492,6 +496,7 @@ class Broker:
                         fee = calc_fee(self.cfg, m, L, take, True)
                         o["qty"] -= take
                         fills.append(self._apply(acct, o["inst"], m, -take, L, fee, True, o.get("tag")))
+            self._ctx = None
             o["ts"] = max(p["ts"] for p in prints)       # prints are consumed once
             if o["qty"] >= 1:
                 keep.append(o)

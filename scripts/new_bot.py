@@ -75,6 +75,9 @@ def main():
             sys.exit("this exact strategy is in the graveyard; change it (and declare --parent) before reseating")
         entry.update({"species": "quant", "module": gate["module"], "hash": h, "cadence": gate.get("clock", "slow")})
     if a.parent:
+        if a.parent not in {b["id"] for b in ros["bots"]}:      # lineage walks bot ids (tests/test_admit_lineage.py)
+            sys.exit(f"--parent must be a roster bot id (e.g. P3-01), not {a.parent!r}: a strategy file that was never seated "
+                     "has no bot id, so name it in --decision instead")
         entry["parent"] = a.parent
     if a.params:
         try:

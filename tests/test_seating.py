@@ -60,3 +60,18 @@ def test_quant_seating_requires_a_ship_report(tmp_path):
     (r / "strategies" / "p1_tail" / "p1_x.py").write_text("x = 1\n")
     p = _seat(r, "strategies/p1_tail/p1_x.py", "--pod", "P1", "--name", "x", "--decision", "seat")
     assert p.returncode != 0 and "SHIP" in (p.stdout + p.stderr)
+
+
+def test_seating_refuses_a_parent_that_is_not_a_roster_bot_id(tmp_path):
+    """2026-12-26: P3-03 was written with parent = a strategy FILE path; tests/test_admit_lineage.py went red.
+    The lineage walk follows bot ids, so --parent must name a bot in the roster."""
+    r = _repo(tmp_path)
+    p = _seat(r, "--forecaster", "--pod", "P7", "--name", "Kid", "--beat", "b", "--decision", "seat",
+              "--parent", "strategies/p7_x/p7_x.py")
+    assert p.returncode != 0 and "roster bot id" in (p.stdout + p.stderr)
+    assert json.load(open(r / "fund" / "roster.json"))["bots"] == []
+    ok = _seat(r, "--forecaster", "--pod", "P7", "--name", "Parent", "--beat", "b", "--decision", "seat")
+    assert ok.returncode == 0, ok.stdout + ok.stderr
+    kid = _seat(r, "--forecaster", "--pod", "P7", "--name", "Kid", "--beat", "b", "--decision", "seat", "--parent", "P7-01")
+    assert kid.returncode == 0, kid.stdout + kid.stderr
+    assert json.load(open(r / "fund" / "roster.json"))["bots"][1]["parent"] == "P7-01"

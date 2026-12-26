@@ -268,6 +268,37 @@ def want_full_scan(u, is_slow, uni, now, full_ts):
     return bool(age >= u.get("full_scan_every_s", 900))
 
 
+UNIVERSE_IDS = "universe_ids.json"
+
+
+def seed_universe(cache, now, carry, u):
+    """Restart-safe scan clock (universe.persist_universe). scripts/loop.py is a NEW process every loop.run_minutes
+    (27), so `carry` starts empty and the first tick of every run did a full ~200-GET scan (76-103 s) even when
+    a fast tick had scanned minutes before; when that first tick was a SLOW tick it ate the recorder's trade
+    deadline (recorder_gate: deadline_skipped 81 at 08:03Z with the slow-tick re-quote already live). The ids and the
+    time of the last full scan are filed after every successful scan and restored here. Only ids are needed:
+    fetch_light reads nothing else from the universe. The age rule in want_full_scan still decides whether to scan."""
+    if carry.get("universe") is not None or not u.get("persist_universe"):
+        return
+    c = read_json(cache / UNIVERSE_IDS, None)
+    try:
+        ts, ids = float(c["ts"]), [i for i in c["ids"] if isinstance(i, str) and i.startswith("K:")]
+    except (TypeError, KeyError, ValueError):
+        return
+    if ids and 0 < ts <= now + 60:           # a clock that ran ahead of us would make a stale universe look young
+        carry["universe"], carry["full_ts"] = [{"id": i} for i in ids], ts
+
+
+def save_universe(cache, u, carry):
+    if not u.get("persist_universe") or not carry.get("universe"):
+        return
+    try:
+        write_json(cache / UNIVERSE_IDS, {"ts": carry.get("full_ts", 0),
+                                          "ids": [m["id"] for m in carry["universe"] if not m.get("stale") and m.get("id")]})
+    except OSError:
+        pass            # a failed write only costs the next restart one full scan
+
+
 def live_snapshot(cfg, now, data, carry, held=(), watch=(), resting=(), is_slow=True, http=http_json, clock=time.time,
                   perp_rest=()):
     u = cfg["universe"]
@@ -290,6 +321,7 @@ def live_snapshot(cfg, now, data, carry, held=(), watch=(), resting=(), is_slow=
     must = set(held) | set(resting) | set(watch)
     n_cache, r_cache = BUCKET.n, BUCKET.n429
     m_cache = clock()                # phase marks for stats.phase_ms (where a slow tick's seconds go); never read by a decision
+    seed_universe(cache, now, carry, u)
     uni = carry.get("universe")
     full_scan = want_full_scan(u, is_slow, uni, now, carry.get("full_ts", 0))
     if not full_scan:
@@ -300,6 +332,7 @@ def live_snapshot(cfg, now, data, carry, held=(), watch=(), resting=(), is_slow=
         k = kalshi.fetch(cfg, now, must, series_meta, http, far, mx)
         if k.get("ok"):
             carry["universe"], carry["full_ts"] = k["markets"], now
+            save_universe(cache, u, carry)
     n_scan, r_scan = BUCKET.n, BUCKET.n429
     m_scan = clock()
     maker = set((cfg.get("fees") or {}).get("maker_series") or [])
