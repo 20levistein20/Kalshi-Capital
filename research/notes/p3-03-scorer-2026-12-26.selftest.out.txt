@@ -1,0 +1,251 @@
+
+--- Clopper-Pearson, scorer function vs scipy and closed form ---
+PASS CP upper bound matches scipy beta.ppf(0.95, k+1, n-k) to 1e-9 over 54 (k, n) pairs
+PASS CP k = 0, n = 20 equals 1 - 0.05^(1/20) = 0.139109 (closed form)
+PASS CP 1 loss in 36 -> 12.51% one-sided 95% (scipy; the 'about 12.5%' of the seat memo)
+PASS events needed with 0 losses = 23 (closed form ln0.05/ln0.875, rounded up)
+PASS events needed: monotone in k and k=1 needs >= 37 (1 loss in 36 does not clear it)
+
+--- fixture A: 3 settled events (W, L, W), 1 open event, 1 unexpected sell, other-bot noise, frames for 3 of 4 fill times ---
+P3-03 per-event scorer (pre-registered: p3-03-scorer-2026-12-26.prereg.txt); bot P3-03; data /tmp/claude-0/-home-claude-kalshi-capital/3e4bdbde-55d7-5b37-9268-54e3d7ea6565/scratchpad/tmppxn177pz
+script sha256 c5b404ecf53738fb688b79f9003949ae35c655eba43eb06a4ec7d80f87addac6
+fill files read 4 (unparsable lines 0); records of P3-03: 11; scored buys of NO on KXNATGASD: 6
+!!! UNEXPECTED P3-03 records (sell / YES token / other series / maker): 1. They are NOT scored, so the score below is INCOMPLETE:
+    2026-11-05 20:55Z sell K:KXNATGASD-26NOV0517-T3.300:N qty 2 px 0.81 maker False
+
+== EVENTS (one KXNATGASD event id = one bet; ordered by settle time, open events last) ==
+event                     day         rungs fills contracts  cost$(incl fee)  payout$      net$  net c/ct  W/L   status    settle_ts
+K:KXNATGASD-26NOV0217     2026-11-02     2     2        30           25.30    30.00     +4.70    +15.67   W    settled   2026-11-02 22:05Z
+K:KXNATGASD-26NOV0317     2026-11-03     1     2        50           41.62     0.00    -41.62    -83.24   L    settled   2026-11-03 22:05Z
+K:KXNATGASD-26NOV0417     2026-11-04     1     1         5            3.97     5.00     +1.03    +20.60   W    settled   2026-11-04 22:05Z
+K:KXNATGASD-26NOV0517     2026-11-05     1     1         8            6.49      n/a       n/a       n/a   -    open      n/a
+settled events 3; open events 1; open cost at risk $6.49
+
+== PER FILL (price, displayed size at the quote, edge at fill) ==
+size = nas if the frame has it, else ybs (the YES bid size is the NO ask size). edge = ledger (1-fair)-price; fair = the bot's P(YES) = 0.55 x the rung's own mid,
+so edge at fill is a function of the price, NOT a measurement. 'edge-fee' subtracts fee/qty. frameNOask = 1 - YES bid in the frame the bot saw.
+fill ts           strike   qty  price  frameNOask  fee$   refee$  dispsize  share    h    yesmid  spr   edge  edge-fee  yes  net c/ct
+2026-11-02 20:45Z  3.100     10  0.80        0.80   0.12    0.12       500   0.020  1.25   0.210 0.02  +0.080   +0.068    0    +18.80
+2026-11-02 20:45Z  3.150     20  0.85        0.85   0.18    0.18       120   0.167  1.25   0.160 0.02  +0.030   +0.021    0    +14.10
+2026-11-03 20:45Z  3.200     40  0.82        0.82   0.42    0.42        60   0.667  1.25   0.190 0.02  +0.060   +0.050    1    -83.05
+2026-11-03 20:45Z  3.200     10  0.83        0.82   0.10    0.10        60   0.167  1.25   0.190 0.02  +0.050   +0.040    1    -84.00
+2026-11-04 20:45Z  3.050      5  0.78         n/a   0.07    0.07       n/a     n/a   n/a     n/a  n/a  +0.100   +0.086    0    +20.60
+2026-11-05 20:45Z  3.300      8  0.80        0.80   0.09    0.09        33   0.242  1.25   0.220 0.04  +0.080   +0.069  n/a       n/a
+displayed size at the quote: fills with a frame 5 of 6; min 33, median 60, max 500; fills above 50% of the displayed size: 1
+
+== KILL CONDITIONS (the bot's THESIS, evaluated exactly as the pre-registration says) ==
+settled events n = 3; losing events k = 1
+pooled net per contract, all 3 settled events (contract-weighted, after fees): -42.22 c;  equal-weight mean of event net per contract: -15.66 c
+Kill (a) NOT YET EVALUABLE: 3 settled events of the 20 needed (running pooled value above is information only)
+Kill (b) NOT YET EVALUABLE: 3 settled events of the 10 needed; losses so far 1 (information only, not the rule)
+Kill (c) NOT YET EVALUABLE: 3 settled events of the 10 needed; running contracts per rung 21.25 (information only)
+
+== BINOMIAL LOSS COUNT versus the 1-in-8 break-even (descriptive; a loss = an event with net $ < 0 after fees) ==
+1 losing events in 3: observed loss rate 33.33%; Clopper-Pearson upper bound 86.46% (one-sided 95%), 80.42% (one-sided 90%)
+break-even loss rate given by the desk: 12.5%
+-> upper bound 86.46% >= 12.5%: a loss rate of 12.5% or worse is NOT ruled out at 95%
+realised dollars: average winning event +$2.87 (2), average losing event -$41.62 (1); break-even loss share from those averages 6.44% against the observed 33.33% (descriptive; the averages are themselves noisy)
+total net over the settled events $-35.89 on 85 contracts
+Loss-count power table (data-independent): smallest number of settled events n for which the Clopper-Pearson ONE-SIDED 95% upper bound
+on the loss rate is below the 12.5% break-even, given k losses (k losses are assumed to happen inside those n events):
+  k = 0 losses: n >= 23
+  k = 1 losses: n >= 37
+  k = 2 losses: n >= 49
+  k = 3 losses: n >= 60
+
+== CROSS-CHECKS ==
+ledger fee vs engine.fees.kalshi_fee recomputed: 0 of 6 fills differ (max abs diff $0.0000)
+computed net $ per rung vs the ledger's own settle record pnl: compared 4 rung(s) of 5; max abs diff $0.0000 (4 settle records of the bot)
+settled.json vs panel.outcomes: 0 ids disagree
+fills whose frame was not found: 1 of 6 (displayed size 'n/a'); fills whose frame 'event' differs from the id-derived event: 0
+
+NOT TESTED: whether a real market would give these fills in this size or at this price; any edge (this is a count, not a test of one); the bot's loss rate beyond the events listed.
+
+PASS A exit 0
+PASS A records of bot = 6 buys + 1 sell + 4 settles = 11; scored 6
+PASS A UNEXPECTED sell flagged and score called incomplete
+PASS A event 1: cost 25.30, payout 30.00, net +4.70, +15.67 c/ct, W
+PASS A event 2: cost 41.62, net -41.62, -83.24 c/ct, L, 2 fills 1 rung
+PASS A event 3: cost 3.97, net +1.03, +20.60 c/ct, W
+PASS A event 4 open, cost 6.49 at risk (8*0.80 + 0.09)
+PASS A pooled -42.22 c/ct and equal-weight mean -15.66
+PASS A all three kills NOT YET EVALUABLE at n = 3
+PASS A running contracts per rung 21.25
+PASS A CP upper bound 1/3 = 86.46% (scipy)
+PASS A loss count line: 1 losing events in 3
+PASS A descriptive break-even 6.44% (2.865/(2.865+41.62))
+PASS A fill row E1 T3.100 (disp 500, share 0.020, h 1.25, edge +0.080, edge-fee +0.068, net +18.80)
+PASS A fill row E2 deeper level (price .83, frame NO ask .82, disp 60, share 0.167, net -84.00)
+PASS A fill without a frame prints n/a size (E3)
+PASS A cross-checks: fees all agree, settle pnl agrees on 4 rungs, no_frame 1
+PASS A the other bot's records never enter
+
+--- fixture B: 22 settled events, 6 contracts a rung at 0.80, losses at events [3, 8, 15, 21] ---
+== KILL CONDITIONS (the bot's THESIS, evaluated exactly as the pre-registration says) ==
+settled events n = 22; losing events k = 4
+pooled net per contract, all 22 settled events (contract-weighted, after fees): +0.65 c;  equal-weight mean of event net per contract: +0.65 c
+Kill (a) does not fire: pooled net per contract on all 22 settled events +0.65 c (rule: fires if <= 0); on the first 20: +3.83 c
+Kill (b) does not fire: 13 windows of 10 consecutive settled events; most losses in any window 2 (rule: fires at 3+)
+Kill (c) does not fire: contracts per rung on all 22 settled events 6.00 (rule: fires if < 5); on the first 10: 6.00; contracts per fill record 6.00 (information)
+
+== BINOMIAL LOSS COUNT versus the 1-in-8 break-even (descriptive; a loss = an event with net $ < 0 after fees) ==
+4 losing events in 22: observed loss rate 18.18%; Clopper-Pearson upper bound 36.91% (one-sided 95%), 33.10% (one-sided 90%)
+break-even loss rate given by the desk: 12.5%
+-> upper bound 36.91% >= 12.5%: a loss rate of 12.5% or worse is NOT ruled out at 95%
+realised dollars: average winning event +$1.13 (18), average losing event -$4.87 (4); break-even loss share from those averages 18.83% against the observed 18.18% (descriptive; the averages are themselves noisy)
+total net over the settled events $+0.86 on 132 contracts
+Loss-count power table (data-independent): smallest number of settled events n for which the Clopper-Pearson ONE-SIDED 95% upper bound
+on the loss rate is below the 12.5% break-even, given k losses (k losses are assumed to happen inside those n events):
+  k = 0 losses: n >= 23
+  k = 1 losses: n >= 37
+  k = 2 losses: n >= 49
+  k = 3 losses: n >= 60
+
+
+PASS B exit 0
+PASS B settled events 22, losing 4
+PASS B pooled net per contract +0.65 c
+PASS B kill (a): does not fire
+PASS B kill (b): does not fire; most losses in a window 2
+PASS B kill (c): does not fire, 6.00 per rung
+PASS B CP upper 36.91% for 4/22 (scipy)
+
+--- fixture C: 22 settled events, 6 contracts a rung at 0.80, losses at events [5, 6, 9] ---
+== KILL CONDITIONS (the bot's THESIS, evaluated exactly as the pre-registration says) ==
+settled events n = 22; losing events k = 3
+pooled net per contract, all 22 settled events (contract-weighted, after fees): +5.20 c;  equal-weight mean of event net per contract: +5.20 c
+Kill (a) does not fire: pooled net per contract on all 22 settled events +5.20 c (rule: fires if <= 0); on the first 20: +3.83 c
+Kill (b) FIRES: 13 windows of 10 consecutive settled events; most losses in any window 3 (rule: fires at 3+); first firing window starts at settled event #1 (K:KXNATGASD-26OCT0217)
+Kill (c) does not fire: contracts per rung on all 22 settled events 6.00 (rule: fires if < 5); on the first 10: 6.00; contracts per fill record 6.00 (information)
+
+== BINOMIAL LOSS COUNT versus the 1-in-8 break-even (descriptive; a loss = an event with net $ < 0 after fees) ==
+3 losing events in 22: observed loss rate 13.64%; Clopper-Pearson upper bound 31.59% (one-sided 95%), 27.89% (one-sided 90%)
+break-even loss rate given by the desk: 12.5%
+-> upper bound 31.59% >= 12.5%: a loss rate of 12.5% or worse is NOT ruled out at 95%
+realised dollars: average winning event +$1.13 (19), average losing event -$4.87 (3); break-even loss share from those averages 18.83% against the observed 13.64% (descriptive; the averages are themselves noisy)
+total net over the settled events $+6.86 on 132 contracts
+Loss-count power table (data-independent): smallest number of settled events n for which the Clopper-Pearson ONE-SIDED 95% upper bound
+on the loss rate is below the 12.5% break-even, given k losses (k losses are assumed to happen inside those n events):
+  k = 0 losses: n >= 23
+  k = 1 losses: n >= 37
+  k = 2 losses: n >= 49
+  k = 3 losses: n >= 60
+
+
+PASS C exit 0
+PASS C settled events 22, losing 3
+PASS C pooled net per contract +5.20 c
+PASS C kill (a): does not fire
+PASS C kill (b): FIRES; most losses in a window 3
+PASS C kill (c): does not fire, 6.00 per rung
+PASS C CP upper 31.59% for 3/22 (scipy)
+
+--- fixture D: 22 settled events, 4 contracts a rung at 0.80, losses at events [1, 5, 11, 16, 21] ---
+== KILL CONDITIONS (the bot's THESIS, evaluated exactly as the pre-registration says) ==
+settled events n = 22; losing events k = 5
+pooled net per contract, all 22 settled events (contract-weighted, after fees): -3.98 c;  equal-weight mean of event net per contract: -3.98 c
+Kill (a) FIRES: pooled net per contract on all 22 settled events -3.98 c (rule: fires if <= 0); on the first 20: -1.25 c
+Kill (b) does not fire: 13 windows of 10 consecutive settled events; most losses in any window 2 (rule: fires at 3+)
+Kill (c) FIRES: contracts per rung on all 22 settled events 4.00 (rule: fires if < 5); on the first 10: 4.00; contracts per fill record 4.00 (information)
+
+== BINOMIAL LOSS COUNT versus the 1-in-8 break-even (descriptive; a loss = an event with net $ < 0 after fees) ==
+5 losing events in 22: observed loss rate 22.73%; Clopper-Pearson upper bound 41.98% (one-sided 95%), 38.12% (one-sided 90%)
+break-even loss rate given by the desk: 12.5%
+-> upper bound 41.98% >= 12.5%: a loss rate of 12.5% or worse is NOT ruled out at 95%
+realised dollars: average winning event +$0.75 (17), average losing event -$3.25 (5); break-even loss share from those averages 18.75% against the observed 22.73% (descriptive; the averages are themselves noisy)
+total net over the settled events $-3.50 on 88 contracts
+Loss-count power table (data-independent): smallest number of settled events n for which the Clopper-Pearson ONE-SIDED 95% upper bound
+on the loss rate is below the 12.5% break-even, given k losses (k losses are assumed to happen inside those n events):
+  k = 0 losses: n >= 23
+  k = 1 losses: n >= 37
+  k = 2 losses: n >= 49
+  k = 3 losses: n >= 60
+
+
+PASS D exit 0
+PASS D settled events 22, losing 5
+PASS D pooled net per contract -3.98 c
+PASS D kill (a): FIRES
+PASS D kill (b): does not fire; most losses in a window 2
+PASS D kill (c): FIRES, 4.00 per rung
+PASS D CP upper 41.98% for 5/22 (scipy)
+
+--- fixture E: a wrong recorded fee, a wrong settle pnl, a non-binary result, an open event ---
+P3-03 per-event scorer (pre-registered: p3-03-scorer-2026-12-26.prereg.txt); bot P3-03; data /tmp/claude-0/-home-claude-kalshi-capital/3e4bdbde-55d7-5b37-9268-54e3d7ea6565/scratchpad/tmpnjev15l4
+script sha256 c5b404ecf53738fb688b79f9003949ae35c655eba43eb06a4ec7d80f87addac6
+fill files read 3 (unparsable lines 0); records of P3-03: 4; scored buys of NO on KXNATGASD: 3
+
+== EVENTS (one KXNATGASD event id = one bet; ordered by settle time, open events last) ==
+event                     day         rungs fills contracts  cost$(incl fee)  payout$      net$  net c/ct  W/L   status    settle_ts
+K:KXNATGASD-26NOV1017     2026-11-10     1     1        10            8.10    10.00     +1.90    +19.00   W    settled   2026-11-10 22:05Z
+K:KXNATGASD-26NOV1117     2026-11-11     1     1        10            8.12      n/a       n/a       n/a   -    nonbinary n/a
+K:KXNATGASD-26NOV1217     2026-11-12     1     1        10            8.12      n/a       n/a       n/a   -    open      n/a
+!!! 1 event(s) have a rung whose result is not exactly 0 or 1: excluded from every statistic: ['K:KXNATGASD-26NOV1117']
+settled events 1; open events 1; open cost at risk $8.12
+
+== PER FILL (price, displayed size at the quote, edge at fill) ==
+size = nas if the frame has it, else ybs (the YES bid size is the NO ask size). edge = ledger (1-fair)-price; fair = the bot's P(YES) = 0.55 x the rung's own mid,
+so edge at fill is a function of the price, NOT a measurement. 'edge-fee' subtracts fee/qty. frameNOask = 1 - YES bid in the frame the bot saw.
+fill ts           strike   qty  price  frameNOask  fee$   refee$  dispsize  share    h    yesmid  spr   edge  edge-fee  yes  net c/ct
+2026-11-10 20:45Z  3.100     10  0.80         n/a   0.10    0.12       n/a     n/a   n/a     n/a  n/a  +0.080   +0.070    0    +19.00
+2026-11-11 20:45Z  3.100     10  0.80         n/a   0.12    0.12       n/a     n/a   n/a     n/a  n/a  +0.080   +0.068    0       n/a
+2026-11-12 20:45Z  3.100     10  0.80         n/a   0.12    0.12       n/a     n/a   n/a     n/a  n/a  +0.080   +0.068  n/a       n/a
+
+== KILL CONDITIONS (the bot's THESIS, evaluated exactly as the pre-registration says) ==
+settled events n = 1; losing events k = 0
+pooled net per contract, all 1 settled events (contract-weighted, after fees): +19.00 c;  equal-weight mean of event net per contract: +19.00 c
+Kill (a) NOT YET EVALUABLE: 1 settled events of the 20 needed (running pooled value above is information only)
+Kill (b) NOT YET EVALUABLE: 1 settled events of the 10 needed; losses so far 0 (information only, not the rule)
+Kill (c) NOT YET EVALUABLE: 1 settled events of the 10 needed; running contracts per rung 10.00 (information only)
+
+== BINOMIAL LOSS COUNT versus the 1-in-8 break-even (descriptive; a loss = an event with net $ < 0 after fees) ==
+0 losing events in 1: observed loss rate 0.00%; Clopper-Pearson upper bound 95.00% (one-sided 95%), 90.00% (one-sided 90%)
+break-even loss rate given by the desk: 12.5%
+-> upper bound 95.00% >= 12.5%: a loss rate of 12.5% or worse is NOT ruled out at 95%
+realised-dollar break-even: n/a (needs at least one winning and one losing event)
+total net over the settled events $+1.90 on 10 contracts
+Loss-count power table (data-independent): smallest number of settled events n for which the Clopper-Pearson ONE-SIDED 95% upper bound
+on the loss rate is below the 12.5% break-even, given k losses (k losses are assumed to happen inside those n events):
+  k = 0 losses: n >= 23
+  k = 1 losses: n >= 37
+  k = 2 losses: n >= 49
+  k = 3 losses: n >= 60
+
+== CROSS-CHECKS ==
+ledger fee vs engine.fees.kalshi_fee recomputed: 1 of 3 fills differ (max abs diff $0.0200)   !!! CHECK
+computed net $ per rung vs the ledger's own settle record pnl: compared 1 rung(s) of 3; max abs diff $0.1000   !!! CHECK (1 settle records of the bot)
+settled.json vs panel.outcomes: 0 ids disagree
+fills whose frame was not found: 3 of 3 (displayed size 'n/a'); fills whose frame 'event' differs from the id-derived event: 0
+
+NOT TESTED: whether a real market would give these fills in this size or at this price; any edge (this is a count, not a test of one); the bot's loss rate beyond the events listed.
+
+PASS E exit 0
+PASS E scored with the LEDGER fee: event 1 cost 8.10, net +1.90, +19.00 c/ct
+PASS E fee mismatch flagged: 1 of 3 fills, max diff 0.02
+PASS E settle pnl mismatch flagged: max diff 0.10
+PASS E non-binary event excluded and flagged
+
+--- zero fills: an empty fixture, and the real repo data ---
+P3-03 per-event scorer (pre-registered: p3-03-scorer-2026-12-26.prereg.txt); bot P3-03; data /tmp/claude-0/-home-claude-kalshi-capital/3e4bdbde-55d7-5b37-9268-54e3d7ea6565/scratchpad/tmpn3nt7gxr
+script sha256 c5b404ecf53738fb688b79f9003949ae35c655eba43eb06a4ec7d80f87addac6
+fill files read 0 (unparsable lines 0); records of P3-03: 0; scored buys of NO on KXNATGASD: 0
+
+no fills yet
+Kill (a) after 20 settled events net per contract not above 0 : NOT YET EVALUABLE (0 settled events)
+Kill (b) 3 of any 10 consecutive settled events lose          : NOT YET EVALUABLE (0 settled events)
+Kill (c) after 10 settled events under 5 contracts per rung   : NOT YET EVALUABLE (0 settled events)
+
+Loss-count power table (data-independent): smallest number of settled events n for which the Clopper-Pearson ONE-SIDED 95% upper bound
+on the loss rate is below the 12.5% break-even, given k losses (k losses are assumed to happen inside those n events):
+  k = 0 losses: n >= 23
+  k = 1 losses: n >= 37
+  k = 2 losses: n >= 49
+  k = 3 losses: n >= 60
+
+PASS empty fixture: exit 0 and 'no fills yet'
+PASS completely empty data dir: exit 0 and 'no fills yet'
+PASS real data/: exit 0 and 'no fills yet' (P3-03 has none today)
+PASS real data/ with --bot P3-01 (buys YES, never NO on KXNATGASD): exit 0, its records listed UNEXPECTED, nothing scored
+
+53 of 53 checks passed
+These are SYNTHETIC fixtures in a temp dir. No real P3-03 fill exists; nothing here says anything about the bot.

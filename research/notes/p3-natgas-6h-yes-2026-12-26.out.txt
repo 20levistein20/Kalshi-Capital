@@ -1,0 +1,432 @@
+
+======================================================================================================================
+0. DATA AND TOOL FINGERPRINT
+======================================================================================================================
+history candle frames: 2359 hourly frames, 2026-09-11 22:00Z .. 2026-12-19 04:00Z (ts = END of the hour)
+history candle files: 93 (2026-09-18.jsonl .. 2026-12-19.jsonl); binary outcomes known: 30003; prints known: 1112
+sha256[:12] settle_values.json b073b68687f0   scripts/cell.py 99aed2c6271c
+python 3.13.18, scipy 1.18.1; permutations 10000, seed 20261226
+DST end used for ET clock labels: 2026-11-01 06:00Z (2026-11-01 02:00 EDT)
+QUOTED, not computed here (research/notes/last-hour-shoulder-2026-12-26.md, 'seen in passing'): natgas at 6 h, YES on the 75-90c rungs, +10.36c, t 3.45 over 35 days.
+QUOTED from the brief: cell.py --h 5.5-6.5 gave +11.19c, t 3.74, 2 losing of 36 close days; --h 5-7 gave +0.99c, t 0.20, 7 losing events; the lead had spent 14 looks.
+
+Series close times checked in the data (events with a candle frame, by UTC close time of day):
+  KXNATGASD  events  48  21:00Z x23, 22:00Z x25
+  KXBRENTD   events  49  21:00Z x23, 22:00Z x26
+  KXGOLDD    events  52  19:30Z x1, 21:00Z x24, 22:00Z x27
+  KXSILVERD  events  52  19:30Z x1, 21:00Z x24, 22:00Z x27
+  KXCOPPERD  events  52  19:30Z x1, 21:00Z x24, 22:00Z x27
+  KXWTI      events  63  18:30Z x29, 19:30Z x33, 23:30Z x1
+  KXAAAGASD  events  92  03:59Z x43, 04:59Z x49
+  KXDIESELD  events  92  03:59Z x15, 04:59Z x48, 05:59Z x29
+  KXNATGASD closes by regime: 21:00Z (EDT) x23, 22:00Z (EST) x25
+  KXNATGASD events per close day: max 1 (so event = close day), weekdays present: Mon x12, Tue x12, Wed x12, Thu x12
+KXNATGASD events in history_markets (settled, from Kalshi's history): 64, on weekdays Mon 15, Tue 17, Wed 16, Thu 16; with candle frames: 48; without candle frames yet: 16 (first and last close without frames: 2026-08-24 .. 2026-12-08)
+candle queue (history/state.json 'todo', all series): 5120 markets still queued
+
+======================================================================================================================
+1. THE LEAD'S CELL AS cell.py PRINTS IT (reproduction; both calls are among the lead's 14 looks, --tried 14)
+======================================================================================================================
+Equivalent command: python3 scripts/cell.py --series KXNATGASD --placebo KXWTI --band 75-90 --side yes --h 5.5-6.5 --tried 14 --no-write
+# Cell drill-down: buy YES on rungs with a YES mid of 75-90c, 5.5-6.5 h before the close
+
+
+Money is cents per contract, net of the taker entry fee on a 100 lot, held to settlement. One observation per rung at the newest frame inside the window; nested rungs of an event are one bet; events closing on one UTC day are one day. The first tables are HOURLY CANDLE CLOSES from Kalshi's history (the quote was there, the size behind it is unknown).
+
+**Verdict (pool by close day): holds on candle quotes: +11.19c a contract, t 3.74, 2 losing of 36 close days, worst -69.1c, halves +11.15c / +11.22c. A lead to confirm on recorded books, not a seat on its own.**
+
+## Per series, by event (candle closes)
+
+| series | events | rungs | mean mid | YES hit | net / event | t | losing events | worst event | first half | second half |
+|---|---|---|---|---|---|---|---|---|---|---|
+| KXNATGASD | 36 | 181 | 81.9c | 0.95 | +11.19c | 3.74 | 2 | -69.1c | +11.15c | +11.22c |
+| KXWTI (placebo) | 63 | 114 | 83.2c | 0.82 | -3.28c | -0.74 | 16 | -87.8c | +1.73c | -8.14c |
+
+## The pool by close day, and the other side of the ladder
+
+| pool | close days | events | net / day | t | losing days | worst day | first half | second half |
+|---|---|---|---|---|---|---|---|---|
+| this cell (YES 75-90c) | 36 | 36 | +11.19c | 3.74 | 2 | -69.1c | +11.15c | +11.22c |
+| mirror (NO 10-25c) | 36 | 36 | -2.19c | -0.36 | 8 | -85.4c | +1.66c | -6.03c |
+
+A width error (the ladder too wide for the move that is left) pays on both rows. A one-sided result is a centre bias or a longshot premium on one side, and a different claim.
+
+## The same pool at other horizons (window = centre +/- 0.5 h)
+
+| hours to close | cell days | cell net / day | cell t | mirror days | mirror net / day | mirror t |
+|---|---|---|---|---|---|---|
+| 1 | 37 | +2.31c | 0.43 | 36 | +12.28c | 9.03 |
+| 2 | 41 | +5.02c | 1.18 | 39 | +2.25c | 0.49 |
+| 3 | 39 | +1.39c | 0.28 | 38 | -5.09c | -0.91 |
+| 6 | 36 | +11.19c | 3.74 | 36 | -2.19c | -0.36 |
+
+## Recorded books (the engine's own frames: real quotes with displayed size)
+
+4 events on 4 close days, 24 rungs: net +14.99c a day, 0 losing days, worst +14.0c. Displayed size at the quote taken: median 500, 10th percentile 500 contracts (the paper engine fills half of what is displayed; history mode assumes 20).
+This sample is days, not months: it says whether the quote and its size exist, never whether the cell pays.
+
+Events: K:KXNATGASD-26DEC2117 +14.3c x6; K:KXNATGASD-26DEC2217 +14.0c x8; K:KXNATGASD-26DEC2317 +14.4c x7; K:KXNATGASD-26DEC2417 +17.3c x3.
+
+
+Equivalent command: python3 scripts/cell.py --series KXNATGASD --placebo KXWTI --band 75-90 --side yes --h 5-7 --tried 14 --no-write
+**Verdict (pool by close day): positive but not told apart from luck: +0.99c over 36 close days, t 0.2 (bar 2.0).**
+--h 5-7 pool: 36 close days, 36 events, net/day +0.99c, t 0.20, losing days 7, halves -0.42c / +2.41c
+--h 5-7 per series (by event): n 36, rungs 191, net/event +0.99c, t 0.20, losing events 7
+
+CHECK 1: own collector (exact candle at close - 6 h) reproduces cell.py's C0 pool exactly: n 36, mean +11.19c, t 3.74, losing 2  -> identical
+CHECK 2 (pre-registered prediction): cell.py `--h 5-7` equals the exact 5 h candle cell of this study: n 36, mean +0.99c, t 0.20, losing days 7 -> identical (cell.collect keeps the NEWEST frame in the window, so a 2 h window is the 5 h candle, not a widened 6 h cell)
+
+======================================================================================================================
+2. INDEPENDENT COMPUTATION OF THE HEADLINE (raw history files only; no engine.panel, no cell.py, own fee rounding)
+======================================================================================================================
+independent: days 36, mean +11.1851c, t 3.7390, losing days 2
+cell.py    : days 36, mean +11.1851c, t 3.7390, losing days 2
+same set of days: True; max |per-day difference| 0.000000c; |mean difference| 0.000000c
+independent computation agrees to 0.005c: True
+
+======================================================================================================================
+3. C0 PER DAY (KXNATGASD, YES 75-90c, 6 h before the close, spread <= 5c)  [descriptive, not looks]
+======================================================================================================================
+date        wd  close   quote   ET quote  rungs  mean mid  YES hit    net/event   note
+2026-09-21  Mon  21:00Z  15:00Z  11:00 ET      4     83.1c    1.00     +14.83c   
+2026-09-22  Tue  21:00Z  15:00Z  11:00 ET      4     82.6c    1.00     +15.30c   
+2026-09-23  Wed  21:00Z  15:00Z  11:00 ET      5     83.3c    1.00     +13.92c   
+2026-09-24  Thu  21:00Z  15:00Z  11:00 ET      7     83.3c    1.00     +13.85c   
+2026-09-28  Mon  21:00Z  15:00Z  11:00 ET      6     82.7c    1.00     +14.43c   
+2026-09-29  Tue  21:00Z  15:00Z  11:00 ET      5     81.7c    1.00     +15.44c   
+2026-09-30  Wed  21:00Z  15:00Z  11:00 ET      4     84.1c    1.00     +13.40c   
+2026-10-01  Thu  21:00Z  15:00Z  11:00 ET      5     83.3c    1.00     +13.92c   
+2026-10-06  Tue  21:00Z  15:00Z  11:00 ET      4     82.8c    1.00     +15.06c   
+2026-10-07  Wed  21:00Z  15:00Z  11:00 ET      4     84.5c    1.00     +13.39c   
+2026-10-08  Thu  21:00Z  15:00Z  11:00 ET      5     83.5c    1.00     +13.92c   
+2026-10-13  Tue  21:00Z  15:00Z  11:00 ET      6     82.5c    1.00     +14.75c   
+2026-10-15  Thu  21:00Z  15:00Z  11:00 ET      1     76.0c    1.00     +20.79c   
+2026-10-19  Mon  21:00Z  15:00Z  11:00 ET      5     81.8c    1.00     +15.26c   
+2026-10-20  Tue  21:00Z  15:00Z  11:00 ET      5     82.2c    1.00     +15.26c   
+2026-10-21  Wed  21:00Z  15:00Z  11:00 ET      5     82.7c    1.00     +14.69c   
+2026-10-22  Thu  21:00Z  15:00Z  11:00 ET      6     83.0c    0.33     -52.55c   
+2026-10-26  Mon  21:00Z  15:00Z  11:00 ET      6     82.0c    1.00     +15.07c   
+2026-10-27  Tue  21:00Z  15:00Z  11:00 ET      6     81.5c    1.00     +15.55c   
+2026-10-28  Wed  21:00Z  15:00Z  11:00 ET      5     82.8c    1.00     +14.30c   
+2026-10-29  Thu  21:00Z  15:00Z  11:00 ET      6     83.0c    1.00     +14.12c   
+2026-11-02  Mon  22:00Z  16:00Z  11:00 ET      6     83.1c    0.17     -69.05c   
+2026-11-04  Wed  22:00Z  16:00Z  11:00 ET      5     82.2c    1.00     +14.88c   
+2026-11-05  Thu  22:00Z  16:00Z  11:00 ET      6     83.5c    1.00     +13.64c   
+2026-11-09  Mon  22:00Z  16:00Z  11:00 ET      8     84.2c    1.00     +13.40c   
+2026-11-10  Tue  22:00Z  16:00Z  11:00 ET      5     81.6c    1.00     +15.45c   
+2026-11-12  Thu  22:00Z  16:00Z  11:00 ET      1     76.0c    1.00     +20.79c   Thu: EIA release reportedly moved to Fri 11-13 (Veterans Day week; secondary, unverified)
+2026-11-16  Mon  22:00Z  16:00Z  11:00 ET      5     80.2c    1.00     +16.78c   
+2026-11-18  Wed  22:00Z  16:00Z  11:00 ET      4     79.0c    1.00     +17.92c   
+2026-11-23  Mon  22:00Z  16:00Z  11:00 ET      1     76.0c    1.00     +20.79c   
+2026-12-03  Thu  22:00Z  16:00Z  11:00 ET      5     80.7c    1.00     +16.40c   
+2026-12-10  Thu  22:00Z  16:00Z  11:00 ET     10     82.5c    1.00     +14.59c   
+2026-12-14  Mon  22:00Z  16:00Z  11:00 ET      3     77.2c    1.00     +19.84c   
+2026-12-15  Tue  22:00Z  16:00Z  11:00 ET      7     87.1c    1.00     +11.41c   
+2026-12-16  Wed  22:00Z  16:00Z  11:00 ET      8     83.1c    1.00     +14.47c   
+2026-12-17  Thu  22:00Z  16:00Z  11:00 ET      3     80.7c    1.00     +16.67c   
+
+C0 (as cell.py, by close day)      n  36  mean   +11.19c  sd    17.95c  t   3.74  p2 0.0007  losing  2  worst   -69.1c
+halves (time order): +11.15c / +11.22c
+best 3 days sum +62.4c of total +402.7c = 15.49%; mean without the best 3 days +10.31c (n 33); median day +14.79c; days with net >= +5c: 34 of 36
+day bootstrap (10000, seed 20261226) 90% interval of the mean: [+5.97c, +15.50c]
+rung level (181 rungs): YES hit 0.9503 vs mean mid 0.8254 vs mean ask 0.8431; gross (hit - ask) +10.72c; hit - mid +12.48c; mean half-spread 1.77c
+integrity: rungs of the C0 events whose settled result disagrees with the settlement print (res 1 iff print > floor): 0
+losing days: [('2026-10-22', 'Thu', -52.55), ('2026-11-02', 'Mon', -69.05)]
+  rungs of the cell on losing day 2026-10-22 (strike floor, bid, ask, spread, traded in the hour, YES result):
+    3.140  bid 0.87  ask 0.91  spread 4c  volume in the hour 33  result 1
+    3.145  bid 0.85  ask 0.89  spread 4c  volume in the hour 40  result 1
+    3.150  bid 0.83  ask 0.87  spread 4c  volume in the hour 16  result 0
+    3.155  bid 0.80  ask 0.84  spread 4c  volume in the hour 65.88  result 0
+    3.160  bid 0.77  ask 0.81  spread 4c  volume in the hour 1038.06  result 0
+    3.165  bid 0.74  ask 0.78  spread 4c  volume in the hour 1087.23  result 0
+  rungs of the cell on losing day 2026-11-02 (strike floor, bid, ask, spread, traded in the hour, YES result):
+    2.860  bid 0.87  ask 0.88  spread 1c  volume in the hour 32.39  result 1
+    2.865  bid 0.86  ask 0.90  spread 4c  volume in the hour 16.86  result 0
+    2.870  bid 0.84  ask 0.88  spread 4c  volume in the hour 10.86  result 0
+    2.875  bid 0.81  ask 0.85  spread 4c  volume in the hour 2  result 0
+    2.880  bid 0.77  ask 0.81  spread 4c  volume in the hour 0  result 0
+    2.885  bid 0.73  ask 0.77  spread 4c  volume in the hour 0  result 0
+days left by the 3c cap: 20 of 36
+  losing day 2026-10-22 under the 3c cap: removed (no rung of the cell has a spread of 3c or less)
+  losing day 2026-11-02 under the 3c cap: kept with 1 rung(s), net +11.26c
+
+P2 (post-hoc, descriptive) break-even arithmetic of the short tail:
+  C0 (spread <= 5c): 36 days, 2 losing (5.6%); mean winning day +15.42c, mean losing day -60.80c; break-even losing share 20.2%; Clopper-Pearson upper limit of the losing share: 90% one-sided 14.1%, 95% one-sided 16.5%
+  the 34 winning days range +11.41c to +20.79c; the single-rung days (one rung in the band) are worth +20.79c (3 days)
+
+======================================================================================================================
+4. (a) CLOCK-HOUR ARTEFACT: weekday split, Thursday vs the rest, DST regime, neighbours
+======================================================================================================================
+a1. C0 days by weekday (n is small: say so; t shown only for n >= 3 and not used for n < 8):
+  Mon    n   9  mean    +6.82c  sd    28.56c  t   0.72  p2 0.4944  losing  1  worst   -69.1c
+  Tue    n   8  mean   +14.78c  sd     1.38c  t  30.20  p2 0.0000  losing  0  worst   +11.4c
+  Wed    n   8  mean   +14.62c  sd     1.44c  t  28.66  p2 0.0000  losing  0  worst   +13.4c
+  Thu    n  11  mean    +9.65c  sd    20.80c  t   1.54  p2 0.1550  losing  1  worst   -52.6c
+  Thursday (EIA 10:30 ET print)  n  11  mean    +9.65c  sd    20.80c  t   1.54  p2 0.1550  losing  1  worst   -52.6c
+  not Thursday (Mon/Tue/Wed)     n  25  mean   +11.86c  sd    16.97c  t   3.49  p2 0.0019  losing  1  worst   -69.1c
+  Thursday minus non-Thursday -2.21c; one-sided permutation p 0.5351 (10000 label shuffles over the 36 days, seed 20261226)
+  pre-registered a1 reading: kill (i) non-Thursday alone mean >= +5c and t >= 2: True; kill (ii) Thursday not above non-Thursday (p > 0.10): True; supports Thursday/EIA (p <= 0.10 and non-Thursday t < 2): False
+  Thursdays excl. 2026-11-12 (info) n  10  mean    +8.53c  sd    21.58c  t   1.25  p2 0.2426  losing  1  worst   -52.6c   [sensitivity, not part of a rule]
+
+a2. DST regime of the same cell (same ET clock hour 11:00 ET; different UTC hour):
+  closes 21:00Z (EDT), quote 15:00Z    n  21  mean   +11.65c  sd    14.79c  t   3.61  p2 0.0017  losing  1  worst   -52.6c
+  closes 22:00Z (EST), quote 16:00Z    n  15  mean   +10.53c  sd    22.19c  t   1.84  p2 0.0873  losing  1  worst   -69.1c
+  pre-registered a2 reading: '16:00Z days only' (EDT n >= 5 and EDT mean <= +2c): False; 'rests on outliers' (best 3 days > half of the sum): False (share 15.49%)
+
+a3. Neighbours: the same cell at other hours before the close, same method (also in d3). UTC reading on 22:00Z-close days in brackets:
+  H = 4 h before close (18:00Z on EST days) n  37  mean    +5.57c  sd    24.81c  t   1.37  p2 0.1803  losing  5  worst   -84.5c  halves +7.36c / +3.88c
+  H = 5 h before close (17:00Z on EST days) n  36  mean    +0.99c  sd    29.36c  t   0.20  p2 0.8403  losing  7  worst   -85.3c  halves -0.42c / +2.41c
+  H = 7 h before close (15:00Z on EST days) n  32  mean    +4.58c  sd    26.57c  t   0.98  p2 0.3368  losing  7  worst   -85.7c  halves +3.09c / +6.08c
+  H = 8 h before close (14:00Z on EST days) n  34  mean    +2.96c  sd    31.27c  t   0.55  p2 0.5848  losing  5  worst   -85.7c  halves -2.13c / +8.05c
+
+a3b. The same neighbours on C0's own 36 days only, and the lead's literal UTC hours on those days:
+  H = 4 on C0's days             n  33  mean    +4.39c  sd    26.05c  t   0.97  p2 0.3402  losing  5  worst   -84.5c  halves +6.53c / +2.37c
+  H = 5 on C0's days             n  34  mean    +0.34c  sd    30.10c  t   0.07  p2 0.9478  losing  7  worst   -85.3c  halves -1.16c / +1.85c
+  H = 7 on C0's days             n  32  mean    +4.58c  sd    26.57c  t   0.98  p2 0.3368  losing  7  worst   -85.7c  halves +3.09c / +6.08c
+  H = 8 on C0's days             n  32  mean    +2.12c  sd    32.07c  t   0.37  p2 0.7109  losing  5  worst   -85.7c  halves -3.20c / +7.44c
+  literal 15:00Z on C0's days    n  33  mean   +10.12c  sd    20.85c  t   2.79  p2 0.0088  losing  2  worst   -85.2c  hours before close: 6 x21, 7 x15
+  literal 16:00Z on C0's days    n  35  mean    +1.24c  sd    30.30c  t   0.24  p2 0.8106  losing  7  worst   -85.3c  hours before close: 5 x21, 6 x15
+  literal 17:00Z on C0's days    n  34  mean    +4.14c  sd    27.73c  t   0.87  p2 0.3903  losing  5  worst   -84.5c  hours before close: 4 x21, 5 x15
+  literal 18:00Z on C0's days    n  34  mean    -2.26c  sd    33.48c  t  -0.39  p2 0.6960  losing  8  worst   -85.6c  hours before close: 3 x21, 4 x15
+
+======================================================================================================================
+5. (b) STALE OR WIDE CANDLE CLOSE
+======================================================================================================================
+b1. census at H = 6 over all 47 KXNATGASD events with a frame (not only C0's days):
+  rungs                                                          2247
+  two-sided (0<yb<ya<1)                                          1659
+  two-sided in 75-90 band                                         219
+  one-sided: bid only, no ask                                     335
+    of which price/last in 70-95c: bid only, no ask               110
+  one-sided: no bid, ask only                                     253
+    of which price/last in 70-95c: no bid, ask only                 0
+  locked/crossed                                                    0
+  one-sided: no quote at all/edge                                   0
+  spread of the two-sided rungs in the 75-90 band (cents; each rung in one bucket): 1c or less 16, 2c 4, 3c 29, 4c 132, 5c 0, over 5c 38
+  trade in the candle hour for those rungs: no trade in the hour 89, traded in the hour 130
+
+b2. C0 with a spread cap (cell.py --max-spread):
+  max spread 2c            n  11  mean   +15.30c  sd     3.20c  t  15.85  p2 0.0000  losing  0  worst   +11.3c  rungs 20  halves +15.06c / +15.49c
+  max spread 3c            n  20  mean   +14.51c  sd     2.91c  t  22.27  p2 0.0000  losing  0  worst    +9.4c  rungs 49  halves +14.21c / +14.82c
+  max spread 5c            n  36  mean   +11.19c  sd    17.95c  t   3.74  p2 0.0007  losing  2  worst   -69.1c  rungs 181  halves +11.15c / +11.22c
+  max spread 8c            n  36  mean   +11.21c  sd    17.95c  t   3.75  p2 0.0006  losing  2  worst   -69.1c  rungs 182  halves +11.15c / +11.26c
+  max spread 100c          n  37  mean    +9.73c  sd    17.60c  t   3.36  p2 0.0018  losing  2  worst   -69.1c  rungs 219  halves +9.46c / +9.99c
+  P2 spread cap 2c: 0 losing of 11; Clopper-Pearson upper limit of the losing share 90% 18.9%, 95% 23.8%; break-even share if a losing day costs the 5c cell's mean loss -60.80c: 20.1%; if it costs the worst single-rung loss -85c: 15.3%
+  P2 spread cap 3c: 0 losing of 20; Clopper-Pearson upper limit of the losing share 90% 10.9%, 95% 13.9%; break-even share if a losing day costs the 5c cell's mean loss -60.80c: 19.3%; if it costs the worst single-rung loss -85c: 14.6%
+
+b2'. the same 3c cap through cell.py itself (study, --max-spread 3), verdict line whole:
+**Verdict (pool by close day): unproven: no losing day in 20 (a short-tail book has shown nothing until it has lost).**
+
+b3. C0 by whether the rung traded in its candle hour (volh > 0) vs not:
+  rungs traded in the hour           n  32  mean   +10.88c  sd    18.34c  t   3.36  p2 0.0021  losing  2  worst   -63.5c  rungs 111
+  rungs with no trade in the hour    n  23  mean   +10.98c  sd    20.12c  t   2.62  p2 0.0157  losing  1  worst   -80.2c  rungs 70
+pre-registered b reading: quote artefact CONFIRMED (3c mean < +3c or t < 1.5, or traded subset < +3c): False; artefact KILLED (3c mean >= +8c and t >= 2 and traded subset >= +8c): True
+
+b4. (descriptive, one look) rungs at H = 6 with a bid of 70-95c and NO ask (not buyable): YES hit rate vs mean bid:
+  104 rungs on 20 events: mean bid 0.8109, YES hit 1.0000; events where at least one such rung lost: 0
+  (gross, before fee) a buyer filled at the bid would have made +19.38c per contract per event on those rungs; not buyable at the bid, shown only to see whether the unbuyable neighbours were also cheap
+
+======================================================================================================================
+6. (c) THE MIRROR AND THE NEIGHBOURING BANDS (natgas, H = 6, spread <= 5c): the 12-cell grid
+======================================================================================================================
+side YES-mid band n days      mean       sd      t      p2 losing     worst  halves
+yes  0-10c            27    -0.97c    21.4c  -0.23  0.8167     24    -11.2c  -0.40c / -1.49c
+yes  10-25c           36    -2.56c    36.5c  -0.42  0.6766     29    -25.8c  -6.23c / +1.11c
+yes  25-50c           38    +3.29c    45.5c   0.45  0.6582     20    -48.1c  -2.85c / +9.43c
+yes  50-75c           41    +3.26c    41.3c   0.50  0.6164     15    -67.4c  -3.49c / +9.69c
+yes  75-90c           36   +11.19c    17.9c   3.74  0.0007      2    -69.1c  +11.15c / +11.22c  <- C0
+yes  90-100c          32    +4.08c     1.7c  13.70  0.0000      0     +1.8c  +3.93c / +4.24c
+no   0-10c            27    -3.21c    21.5c  -0.78  0.4445      3    -94.1c  -3.73c / -2.72c
+no   10-25c           36    -2.72c    36.6c  -0.45  0.6576      8    -85.7c  +1.30c / -6.75c  <- the mirror in cell.py
+no   25-50c           38    -9.73c    45.4c  -1.32  0.1947     19    -68.3c  -3.38c / -16.08c
+no   50-75c           41    -9.86c    41.3c  -1.53  0.1340     26    -45.7c  -2.80c / -16.59c
+no   75-90c           36   -16.78c    18.0c  -5.59  0.0000     34    -27.4c  -16.59c / -16.97c
+no   90-100c          32    -8.56c     2.1c -23.49  0.0000     32    -12.7c  -8.34c / -8.78c
+cells with n >= 10: 12 of 12; C0 ranks 2 by t; cells with |t| >= 2 (n >= 10): yes 75-90c t +3.74, yes 90-100c t +13.70, no 75-90c t -5.59, no 90-100c t -23.49
+pre-registered patterns (cells with n >= 10 only): centre-low False; width error (YES 75-90 > 0 and NO 10-25 > 0) False; favourite-longshot (width and YES 10-25 < 0) False
+another cell with n >= 10 and |t| >= 2 with the sign the fitting pattern predicts: False; (c) pattern fits and C0 is not alone: False
+
+======================================================================================================================
+7. (d) PLACEBOS BY CLOCK AND THE MULTIPLE-COMPARISON NULL
+======================================================================================================================
+d1. Same-clock siblings, YES 75-90c, H = 6 by cell.py's own collector (newest frame in 5.5-6.5 h), spread <= 5c, by event:
+  KXBRENTD     n  49  mean    -3.14c  sd    36.20c  t  -0.61  p2 0.5463  losing 11  worst   -90.6c  halves -0.40c / -5.78c  closes 21:00Z x23, 22:00Z x26
+  KXGOLDD      n  50  mean    +3.29c  sd    32.83c  t   0.71  p2 0.4819  losing  6  worst   -85.9c  halves +11.19c / -4.61c  closes 19:30Z x1, 21:00Z x23, 22:00Z x26
+  KXSILVERD    n  52  mean    +5.14c  sd    29.76c  t   1.24  p2 0.2191  losing  5  worst   -86.8c  halves +7.12c / +3.15c  closes 19:30Z x1, 21:00Z x24, 22:00Z x27
+  KXCOPPERD    n  49  mean    -0.82c  sd    35.31c  t  -0.16  p2 0.8710  losing  8  worst   -89.7c  halves +6.56c / -7.91c  closes 19:30Z x1, 21:00Z x23, 22:00Z x25
+  four siblings pooled by close day  n  52  mean    +1.18c  sd    20.36c  t   0.42  p2 0.6776  losing 18  worst   -59.9c  halves +6.47c / -4.10c
+**Verdict (pool by close day): positive but not told apart from luck: +1.18c over 52 close days, t 0.42 (bar 2.0).**
+siblings turn this into a fund-wide 11:00 ET fact (mean >= +5c and t >= 2): False
+
+d2. Other clocks (apart, never pooled), YES 75-90c, spread <= 5c, by event. (i) quote at 11:00 ET of the close's ET calendar day, (ii) the literal 16:00Z candle:
+  KXWTI (i) 11:00 ET             n  62  mean    -8.74c  sd    42.00c  t  -1.64  p2 0.1065  losing 15  worst   -89.7c  halves -11.26c / -6.21c  hours before close: 3.5 x62, 7.5 x1
+  KXWTI (ii) 16:00Z              n  62  mean   -10.63c  sd    42.30c  t  -1.98  p2 0.0523  losing 17  worst   -89.7c  halves -15.06c / -6.21c  hours before close: 2.5 x29, 3.5 x33, 7.5 x1
+     KXWTI closes: 18:30Z x29, 19:30Z x33, 23:30Z x1
+  KXAAAGASD (i) 11:00 ET         n  43  mean    -0.89c  sd    35.88c  t  -0.16  p2 0.8717  losing  7  worst   -87.8c  halves +1.78c / -3.44c  hours before close: 12.98 x90
+  KXAAAGASD (ii) 16:00Z          n  44  mean    -1.11c  sd    35.43c  t  -0.21  p2 0.8364  losing  7  worst   -87.8c  halves +5.76c / -7.98c  hours before close: 11.98 x43, 12.98 x47
+     KXAAAGASD closes: 03:59Z x43, 04:59Z x49
+  KXDIESELD (i) 11:00 ET         n  32  mean    +8.67c  sd    25.23c  t   1.94  p2 0.0610  losing  2  worst   -90.6c  halves +9.47c / +7.87c  hours before close: 12.98 x60
+  KXDIESELD (ii) 16:00Z          n  27  mean   +11.16c  sd    20.84c  t   2.78  p2 0.0099  losing  1  worst   -90.6c  halves +15.14c / +7.45c  hours before close: 11.98 x13, 12.98 x47
+     KXDIESELD closes: 03:59Z x15, 04:59Z x48, 05:59Z x29
+  (KXAAAGASD and KXDIESELD are price-index ladders, a different mechanism, shown for completeness; KXWTI settles 2:30 PM ET.)
+
+d3. Natgas YES 75-90c, spread <= 5c, by hours before the close (H = 1..12), ET clock of the quote beside it:
+  (every hour's cell below equals cell.py's own collector for the window H +/- 0.5: checked by assertion)
+  H  1  quote 17:00 ET - 1 h  n  37  mean    +2.31c  sd    32.6c  t   0.43  p2 0.6690  losing  5  worst    -88.3c
+  H  2  quote 17:00 ET - 2 h  n  41  mean    +5.02c  sd    27.3c  t   1.18  p2 0.2466  losing  5  worst    -85.4c
+  H  3  quote 17:00 ET - 3 h  n  39  mean    +1.39c  sd    31.4c  t   0.28  p2 0.7828  losing  7  worst    -85.6c
+  H  4  quote 17:00 ET - 4 h  n  37  mean    +5.57c  sd    24.8c  t   1.37  p2 0.1803  losing  5  worst    -84.5c
+  H  5  quote 17:00 ET - 5 h  n  36  mean    +0.99c  sd    29.4c  t   0.20  p2 0.8403  losing  7  worst    -85.3c
+  H  6  quote 17:00 ET - 6 h  n  36  mean   +11.19c  sd    17.9c  t   3.74  p2 0.0007  losing  2  worst    -69.1c   <- 6 h
+  H  7  quote 17:00 ET - 7 h  n  32  mean    +4.58c  sd    26.6c  t   0.98  p2 0.3368  losing  7  worst    -85.7c
+  H  8  quote 17:00 ET - 8 h  n  34  mean    +2.96c  sd    31.3c  t   0.55  p2 0.5848  losing  5  worst    -85.7c
+  H  9  quote 17:00 ET - 9 h  n  31  mean    +3.28c  sd    33.8c  t   0.54  p2 0.5938  losing  4  worst    -85.1c
+  H 10  quote 17:00 ET - 10 h n  30  mean    -2.89c  sd    38.9c  t  -0.41  p2 0.6871  losing  6  worst    -86.1c
+  H 11  quote 17:00 ET - 11 h n  30  mean    -7.09c  sd    41.4c  t  -0.94  p2 0.3558  losing  8  worst    -86.1c
+  H 12  quote 17:00 ET - 12 h n  20  mean    +1.15c  sd    32.2c  t   0.16  p2 0.8751  losing  4  worst    -85.7c
+  rank of H = 6 by t among the 12 hours: 1 of 12 (t order [6, 4, 2, 7, 8, 9, 1, 3, 5, 12, 10, 11]); by mean: 1 of 12 (mean order [6, 4, 2, 7, 9, 8, 1, 3, 12, 5, 10, 11])
+  hours with t >= 2: [6]; hours with t <= -2: []
+  permutation null (10000 within-day shuffles of the hourly nets across hour labels, seed 20261226; 41 days with any hour):
+    max over 12 hours of t under the null: median 2.60, 90th pct 5.20, 95th pct 9.31, 99th pct 35.65
+    family-wise p that the best of 12 hours reaches t(6 h) = 3.74: 0.2253; reaches the observed best t = 3.74: 0.2253
+    Bonferroni over 12 hours of the two-sided t p at 6 h (0.00066 x 12): 0.0079
+  P3 (post-hoc, same shuffles, statistic = mean net): max over 12 hours of the mean under the null: median +9.57c, 90th pct +12.47c, 95th pct +13.43c, 99th pct +15.23c; family-wise p that the best of 12 reaches the observed 6 h mean +11.19c: 0.2198
+    pre-registered d3: 6 h special (p <= 0.05 and |t| < 2 at 5 h and 7 h): False   [5 h t 0.20, 7 h t 0.98]
+
+P1 (post-hoc) calibrated-null simulation: if the ladder were exactly calibrated at the mid, one uniform U per day gives all nested rungs' outcomes
+  (YES wins on rung j iff U < mid_j); day net as scored (ask + fee); 10000 draws of the whole set of days, seed 20261226. Observed vs null:
+  H  1  days  37  observed mean    +2.31c  null mean    -2.44c (sd 5.88c)  P(null mean >= observed) 0.2403  losing days observed  5 vs null mean 7.2, P(null <= observed) 0.2496
+  H  2  days  41  observed mean    +5.02c  null mean    -2.33c (sd 5.46c)  P(null mean >= observed) 0.0887  losing days observed  5 vs null mean 8.4, P(null <= observed) 0.1325
+  H  3  days  39  observed mean    +1.39c  null mean    -2.69c (sd 5.56c)  P(null mean >= observed) 0.2425  losing days observed  7 vs null mean 8.7, P(null <= observed) 0.3276
+  H  4  days  37  observed mean    +5.57c  null mean    -2.66c (sd 5.68c)  P(null mean >= observed) 0.0691  losing days observed  5 vs null mean 8.4, P(null <= observed) 0.1307
+  H  5  days  36  observed mean    +0.99c  null mean    -2.55c (sd 5.75c)  P(null mean >= observed) 0.2827  losing days observed  7 vs null mean 8.2, P(null <= observed) 0.4142
+  H  6  days  36  observed mean   +11.19c  null mean    -2.77c (sd 5.98c)  P(null mean >= observed) 0.0045  losing days observed  2 vs null mean 8.4, P(null <= observed) 0.0057   <- 6 h
+  H  7  days  32  observed mean    +4.58c  null mean    -2.71c (sd 6.21c)  P(null mean >= observed) 0.1180  losing days observed  7 vs null mean 7.5, P(null <= observed) 0.5152
+  H  8  days  34  observed mean    +2.96c  null mean    -2.68c (sd 6.13c)  P(null mean >= observed) 0.1858  losing days observed  5 vs null mean 7.9, P(null <= observed) 0.1691
+  H  9  days  31  observed mean    +3.28c  null mean    -2.58c (sd 6.57c)  P(null mean >= observed) 0.1905  losing days observed  4 vs null mean 7.2, P(null <= observed) 0.1253
+  H 10  days  30  observed mean    -2.89c  null mean    -2.72c (sd 6.63c)  P(null mean >= observed) 0.5295  losing days observed  6 vs null mean 6.8, P(null <= observed) 0.4690
+  H 11  days  30  observed mean    -7.09c  null mean    -2.75c (sd 6.76c)  P(null mean >= observed) 0.7469  losing days observed  8 vs null mean 7.0, P(null <= observed) 0.7477
+  H 12  days  20  observed mean    +1.15c  null mean    -2.56c (sd 8.14c)  P(null mean >= observed) 0.3364  losing days observed  4 vs null mean 4.5, P(null <= observed) 0.5087
+  H = 6: simulated p 0.0045; Bonferroni x12 hours 0.0540 (the final-tally multiple is in section 9)
+  excess over the calibrated null (observed minus null mean) by hour: H1 +4.75c, H2 +7.35c, H3 +4.08c, H4 +8.24c, H5 +3.54c, H6 +13.96c, H7 +7.29c, H8 +5.64c, H9 +5.86c, H10 -0.17c, H11 -4.33c, H12 +3.71c
+  hours 1-9 other than 6: 8 of 8 above their null, mean excess +5.84c (range +3.54c..+8.24c); 6 h excess +13.96c; hours 10-12: -0.17c, -4.33c, +3.71c
+  recorded-book check: the 4 recorded events 12-21..12-24 all won; chance of 4 wins in 4 at the observed losing share 5.6%: 0.796; at the calibrated-null losing share 23.3% (null mean 8.4 of 36): 0.347
+
+P1b (post-hoc) the same calibrated-null simulation on the 12 grid cells of (c) at H = 6 and on the 2c/3c spread-cap cells:
+side band      days   observed  null mean    excess  null sd  P(null>=obs)  P(null<=obs)
+yes  0-10c       27     -0.97c     -2.16c    +1.19c    4.06c        0.3595        0.6453
+yes  10-25c      36     -2.56c     -2.75c    +0.20c    5.86c        0.4694        0.5325
+yes  25-50c      38     +3.29c     -3.17c    +6.46c    7.11c        0.1810        0.8191
+yes  50-75c      41     +3.26c     -3.23c    +6.49c    6.87c        0.1734        0.8267
+yes  75-90c      36    +11.19c     -2.70c   +13.89c    5.95c        0.0043        0.9962   <- C0
+yes  90-100c     32     +4.08c     -2.12c    +6.20c    3.87c        0.0445        1.0000
+no   0-10c       27     -3.21c     -2.02c    -1.19c    4.06c        0.6453        0.3595
+no   10-25c      36     -2.72c     -2.53c    -0.20c    5.86c        0.5325        0.4694
+no   25-50c      38     -9.73c     -3.27c    -6.46c    7.11c        0.8191        0.1810
+no   50-75c      41     -9.86c     -3.37c    -6.49c    6.87c        0.8267        0.1734
+no   75-90c      36    -16.78c     -2.89c   -13.89c    5.95c        0.9962        0.0043
+no   90-100c     32     -8.56c     -2.35c    -6.20c    3.87c        1.0000        0.0445
+yes  75-90c cap 2c: days 11, observed +15.30c, null mean -1.47c, null sd 10.91c, P(null >= observed) 0.1009
+yes  75-90c cap 3c: days 20, observed +14.51c, null mean -2.01c, null sd 8.01c, P(null >= observed) 0.0153
+  smallest simulated p over the 12 hours: H 6 at 0.0045; hours with p <= 0.05: [6]
+
+======================================================================================================================
+8. (e) THE SETTLEMENT PRINT VS THE LADDER CENTRE
+======================================================================================================================
+Method: rungs 'greater', two-sided, 0 < yb < ya < 1, spread <= 10c, sorted by strike K; mid = (yb + ya) / 2 = P(settle > K).
+  linear: first adjacent pair (K1 < K2) with mid1 >= 0.5 > mid2: m = K1 + (mid1 - 0.5) / (mid1 - mid2) * (K2 - K1).
+  logit : m = K1 + logit(mid1) / (logit(mid1) - logit(mid2)) * (K2 - K1).  No bracketing pair = MISSING (no extrapolation).
+  d = print - m in cents of the underlying; print = panel.prints(data)[event]['v'] (the venue's expiration value).
+
+e1. H = 6:
+  [linear] events with print and frame 47, MISSING (no bracketing pair) 9 ['2026-09-24', '2026-10-07', '2026-10-14', '2026-11-17', '2026-11-24', '2026-11-30', '2026-12-01', '2026-12-09', '2026-12-10']; non-monotone adjacent pairs 54
+    d = print - median (all days with print + frame) n  38  mean    +1.60c  sd     4.80c  t   2.05  p2 0.0472  losing 17  worst    -7.5c  median +1.23c  d>0 on 21 of 38
+    d = print - median (C0's days)               n  33  mean    +1.83c  sd     4.88c  t   2.15  p2 0.0392  losing 15  worst    -5.1c  median +1.00c  d>0 on 18 of 33
+  [logit] events with print and frame 47, MISSING (no bracketing pair) 9 ['2026-09-24', '2026-10-07', '2026-10-14', '2026-11-17', '2026-11-24', '2026-11-30', '2026-12-01', '2026-12-09', '2026-12-10']; non-monotone adjacent pairs 54
+    d = print - median (all days with print + frame) n  38  mean    +1.60c  sd     4.80c  t   2.05  p2 0.0473  losing 17  worst    -7.5c  median +1.22c  d>0 on 21 of 38
+    d = print - median (C0's days)               n  33  mean    +1.83c  sd     4.88c  t   2.15  p2 0.0392  losing 15  worst    -5.1c  median +1.00c  d>0 on 18 of 33
+
+e1b. per day at H = 6 (linear): ladder median, print, d, and that day's C0 net:
+  2026-09-21 Mon  median 2.9965  print 2.987  d  -0.95c  C0 net +14.83c
+  2026-09-22 Tue  median 3.0850  print 3.162  d  +7.70c  C0 net +15.30c
+  2026-09-23 Wed  median 3.1393  print 3.173  d  +3.37c  C0 net +13.92c
+  2026-09-28 Mon  median 3.1275  print 3.142  d  +1.45c  C0 net +14.43c
+  2026-09-29 Tue  median 3.0368  print 3.015  d  -2.18c  C0 net +15.44c
+  2026-09-30 Wed  median 3.0100  print 3.012  d  +0.20c  C0 net +13.40c
+  2026-10-01 Thu  median 2.9772  print 2.950  d  -2.72c  C0 net +13.92c
+  2026-10-05 Mon  median 3.0600  print 3.080  d  +2.00c  C0 net not in C0
+  2026-10-06 Tue  median 3.1090  print 3.119  d  +1.00c  C0 net +15.06c
+  2026-10-08 Thu  median 3.2405  print 3.213  d  -2.75c  C0 net +13.92c
+  2026-10-13 Tue  median 3.5050  print 3.584  d  +7.90c  C0 net +14.75c
+  2026-10-15 Thu  median 3.5475  print 3.519  d  -2.85c  C0 net +20.79c
+  2026-10-19 Mon  median 3.3479  print 3.325  d  -2.29c  C0 net +15.26c
+  2026-10-20 Tue  median 3.2850  print 3.324  d  +3.90c  C0 net +15.26c
+  2026-10-21 Wed  median 3.2035  print 3.167  d  -3.65c  C0 net +14.69c
+  2026-10-22 Thu  median 3.2000  print 3.149  d  -5.10c  C0 net -52.55c
+  2026-10-26 Mon  median 3.0191  print 3.038  d  +1.89c  C0 net +15.07c
+  2026-10-27 Tue  median 3.0050  print 3.065  d  +6.00c  C0 net +15.55c
+  2026-10-28 Wed  median 3.0450  print 3.030  d  -1.50c  C0 net +14.30c
+  2026-10-29 Thu  median 2.9337  print 2.905  d  -2.88c  C0 net +14.12c
+  2026-11-02 Mon  median 2.9092  print 2.864  d  -4.52c  C0 net -69.05c
+  2026-11-03 Tue  median 2.8738  print 2.905  d  +3.12c  C0 net not in C0
+  2026-11-04 Wed  median 2.9255  print 2.951  d  +2.55c  C0 net +14.88c
+  2026-11-05 Thu  median 2.9850  print 2.959  d  -2.60c  C0 net +13.64c
+  2026-11-09 Mon  median 3.2433  print 3.306  d  +6.27c  C0 net +13.40c
+  2026-11-10 Tue  median 3.3717  print 3.449  d  +7.73c  C0 net +15.45c
+  2026-11-12 Thu  median 3.6050  print 3.684  d  +7.90c  C0 net +20.79c
+  2026-11-16 Mon  median 3.5062  print 3.499  d  -0.72c  C0 net +16.78c
+  2026-11-18 Wed  median 3.6617  print 3.777  d +11.53c  C0 net +17.92c
+  2026-11-19 Thu  median 3.7400  print 3.665  d  -7.50c  C0 net not in C0
+  2026-11-23 Mon  median 3.4650  print 3.536  d  +7.10c  C0 net +20.79c
+  2026-11-25 Wed  median 3.6450  print 3.675  d  +3.00c  C0 net not in C0
+  2026-12-03 Thu  median 3.5475  print 3.682  d +13.45c  C0 net +16.40c
+  2026-12-07 Mon  median 3.4843  print 3.483  d  -0.13c  C0 net not in C0
+  2026-12-14 Mon  median 3.3090  print 3.339  d  +3.00c  C0 net +19.84c
+  2026-12-15 Tue  median 3.3563  print 3.355  d  -0.13c  C0 net +11.41c
+  2026-12-16 Wed  median 3.3513  print 3.326  d  -2.53c  C0 net +14.47c
+  2026-12-17 Thu  median 3.1100  print 3.157  d  +4.70c  C0 net +16.67c
+
+e2. The same bias at every hour (linear method; all days with print + frame), for the 'specific to 6 h' question:
+  H  1  d  n  40  mean    -0.16c  sd     1.08c  t  -0.96  p2 0.3452  losing 21  worst    -4.2c  missing 8
+  H  2  d  n  41  mean    +0.24c  sd     2.00c  t   0.76  p2 0.4508  losing 19  worst    -6.0c  missing 6
+  H  3  d  n  40  mean    +0.37c  sd     2.74c  t   0.85  p2 0.4027  losing 21  worst    -4.4c  missing 7
+  H  4  d  n  41  mean    +0.66c  sd     2.94c  t   1.43  p2 0.1598  losing 17  worst    -5.4c  missing 7
+  H  5  d  n  41  mean    +0.91c  sd     3.76c  t   1.54  p2 0.1306  losing 16  worst    -5.3c  missing 5
+  H  6  d  n  38  mean    +1.60c  sd     4.80c  t   2.05  p2 0.0472  losing 17  worst    -7.5c  missing 9
+  H  7  d  n  38  mean    +1.94c  sd     6.17c  t   1.94  p2 0.0598  losing 16  worst    -9.2c  missing 9
+  H  8  d  n  39  mean    +1.64c  sd     7.13c  t   1.44  p2 0.1578  losing 16  worst   -12.4c  missing 7
+  H  9  d  n  37  mean    +1.50c  sd     8.08c  t   1.13  p2 0.2669  losing 17  worst   -12.5c  missing 9
+  H 10  d  n  38  mean    +2.19c  sd     9.44c  t   1.43  p2 0.1611  losing 16  worst   -12.5c  missing 8
+  H 11  d  n  39  mean    +2.69c  sd    10.06c  t   1.67  p2 0.1033  losing 18  worst   -14.8c  missing 7
+  H 12  d  n  27  mean    +2.88c  sd     8.05c  t   1.86  p2 0.0745  losing  9  worst    -9.5c  missing 19
+  hours with t >= 2: [6]; rank of 6 h by t: 1 of 12
+
+e3. Thursday vs the rest at H = 6 (linear, all days with print + frame):
+  d, Thursday                    n  10  mean    -0.03c  sd     6.55c  t  -0.02  p2 0.9872  losing  7  worst    -7.5c
+  d, not Thursday                n  28  mean    +2.18c  sd     4.00c  t   2.89  p2 0.0076  losing 10  worst    -4.5c
+
+e4. Scale check: would the mean d explain the gross gain of C0's rungs?
+  mean d on C0 days +1.827c of underlying; rungs skipped (no two neighbours in the frame) 5
+  predicted gross gain per contract from that shift (slope x mean d): +9.13c; observed gross gain (payout - ask) of the same rungs: +11.30c over 33 events; ratio predicted/observed 0.81
+  Pearson r between a C0 day's net and that day's d (n 33): r +0.383, p 0.0279
+
+e4b/e5 (post-hoc P5): smooth density from the ladder's own inter-quartile width at H = 6.
+  days with median and both quartiles: 32 (C0 days among them 31); sigma_iqr median 4.96c, range 2.89c..9.70c
+  z = (print - median) / sigma_iqr, all days: n 32, mean +0.252, sd 0.862, t 1.65, rms 0.885 (below 1 = the ladder is wider than what happened)
+  z = (print - median) / sigma_iqr, C0's days: n 31, mean +0.247, sd 0.876, t 1.57, rms 0.897 (below 1 = the ladder is wider than what happened)
+  mean d on those C0 days +1.747c; predicted gross gain per contract from the shift with the smooth density: +8.91c; observed gross gain of the same rungs +11.80c over 31 events; ratio 0.76
+  pre-registered e reading: centre bias t >= 2 on C0's days True; scale >= half True; (e) holds as written, or Thursday/EIA supported: True
+
+======================================================================================================================
+9. THE VERDICT BY THE PRE-REGISTERED RULE, AND THE TALLY
+======================================================================================================================
+rule 1 'artefact': b-confirmed False; independent computation failed False; 16:00Z-days-only and rests on outliers False  -> False
+rule 2 'mechanism supported, needs recorded books': d3 False, b survives True, c pattern and not alone False, e or Thursday/EIA True  -> False
+VERDICT BY RULE: one-clock-hour pocket not told apart from luck
+
+C0 t 3.74 on 36 days: two-sided p 0.00066; x 12 hours 0.0079; x 14 (the lead's looks) 0.0092; x 91 (final tally) 0.0600
+calibrated-null simulation p at 6 h 0.0045 (P1, one-sided, 10000 draws): x12 hours 0.0540; x14 0.0630; x91 (final tally) 0.4095
+
+LOOK LEDGER: the lead's 14 + my distinct cells/windows/bands/pools 77 = FINAL TALLY 91
+  mine by section: a1 7, a2 2, a3 4, a3b 8, b2 4, b3 2, b4 1, c 11, d1 5, d2 6, d3 7, e1 4, e2 11, e3 2, e4 2, e5 1
+  (C0, its cell.py reproduction and the --h 5-7 reproduction are inside the lead's 14; the 5 h cell is counted again as a neighbour, so the tally may double count.)

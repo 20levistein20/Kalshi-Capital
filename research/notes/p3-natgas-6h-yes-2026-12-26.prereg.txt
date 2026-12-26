@@ -1,0 +1,187 @@
+PRE-REGISTRATION  p3-natgas-6h-yes-2026-12-26   (desk P3 quant helper; measurement only, no bot, no edge claimed)
+Question: what is the "KXNATGASD, buy YES on rungs with a YES mid of 75-90c, the hourly candle 6 h before the close" cell
+(`python3 scripts/cell.py --series KXNATGASD --placebo KXWTI --band 75-90 --side yes --h 5.5-6.5 --no-write`: +11.19c a
+contract net of the taker fee, t 3.74, 2 losing of 36 close days)? Edge, one-clock-hour artefact, or something with a mechanism?
+Written 2026-12-26 BEFORE any outcome statistic of this study was computed. Nothing below is changed after the script runs: a rule
+that proves unworkable is reported as unworkable, not loosened; a different rule would be a new, labelled note.
+
+0. WHAT I KNEW BEFORE WRITING THIS (disclosure)
+ - From the brief and the notes I had read (research/notes/last-hour-shoulder-2026-12-26.md, LADDERFAIR-320/321, pods/P3/NOTES.md):
+   the lead's own numbers: 6 h cell +11.19c, t 3.74, 2 of 36 days lost; the same command with --h 5-7: +0.99c, t 0.20, 7 losing
+   events; the note's "+10.36c, t 3.45 over 35 days" (an earlier cut of the data); the 1 h cell NO 10-25c (+12.39c, t 12.2) and its
+   mirror YES 75-90c at 1 h (+1.58c, t 0.30); "NO 10-25c at 6 h loses (-3.19c)". The lead has already spent 14 looks.
+ - Coverage facts only, no outcome statistics: from panel.history_markets the KXNATGASD close time is 21:00Z for closes through
+   2026-10-29 (US daylight time) and 22:00Z from 2026-11-02 (standard time); events exist on Mon-Thu only (no Friday event in the
+   history); 48 KXNATGASD events have candle frames. Brent, gold, silver, copper close at 21:00Z/22:00Z like natgas (a few gold/silver/
+   copper markets at 19:30Z/19:45Z); KXWTI closes at 18:30Z/19:30Z (2:30 PM ET); KXAAAGASD and KXDIESELD close 03:59-05:59Z.
+   Candle frame ts = END of the hour (engine/history.py docstring), on the hour (all 2359 frames ts mod 3600 = 0).
+ - From reading scripts/cell.py (code, not results): collect() keeps, for each window, the NEWEST frame whose time to close is inside
+   the window. With hourly frames, `--h 5.5-6.5` is the single candle at exactly 6.0 h, and `--h 5-7` is the candle at exactly 5.0 h
+   (the newest of 5, 6, 7), NOT a widened or averaged 6 h cell. PREDICTION registered here: the `--h 5-7` output equals the
+   H = 5 h cell of this study exactly. If so, the "vanishes when the window widens" observation is a neighbour (5 h) result.
+ - No outcome statistic, hit rate, t, spread census or weekday split of this cell was looked at beyond the lead's numbers above.
+
+1. DEFINITIONS (fixed)
+ Data: engine.panel.history_frames (hourly candle closes; yb/ya are the CLOSING best bid/ask of the hour, sizes unknown = 0),
+ panel.outcomes (binary results), panel.prints (settlement print per event). scripts/cell.py functions are imported unchanged
+ (collect, events_of, stats, by_day, pooled, verdict, study, markdown); cell.py is not edited.
+ Hour H = hours before the market's own close. History frames are on the hour and so are the closes, so H is an integer and "window
+ H +/- 0.5" selects exactly one candle. ET clock hour of the quote = 17:00 ET minus H (close is 5 PM ET all year): H = 6 is
+ the 11:00 ET quote. In UTC that is 16:00Z from 2026-11-02 and 15:00Z through 2026-10-29. "16:00Z" is therefore NOT one clock:
+ the lead's UTC wording is tested both ways (section a).
+ C0 (the cell) = KXNATGASD, buy YES at the YES ask, YES mid in [75,90), H = 6, spread <= 5c, net of taker fee on a 100 lot,
+ one observation per rung, nested rungs one bet (event mean), one KXNATGASD event per close day (verified in the output).
+ Day statistic = mean over days of the event net; t = mean / (sd / sqrt(n)), n >= 3; "losing" = day net < 0.
+ Looks: every distinct (series set, side, band, hour selector, spread cap, day subset, method) whose result I read is one look,
+ registered in a ledger inside the script (a set, so the same cell counted twice counts once). cell.py is called with
+ --tried = 14 + (looks registered so far). The lead's 14 are not enumerated to me, so my ledger may double count some of them
+ (conservative). C0 and its reproduction are in the lead's 14 and not counted again. The final tally = 14 + my ledger size.
+ Looks I make only to check tools (reproducing C0, the independent recomputation, the --h 5-7 prediction) are not counted
+ unless they read a new cell; the `--h 5-7` run is the 5 h cell and is counted once as H = 5.
+ Randomness: random.Random(20261226) for every permutation/bootstrap, 10000 draws; output byte-identical on re-run.
+
+2. THE TESTS, EACH WITH ITS KILL RULE (applied as written)
+ (a) CLOCK-HOUR / WEEKDAY (candidate: first candle after the Thursday EIA print, 10:30 ET; storage prints on Wednesday 12-23 at 12:00 ET)
+   a1. C0's days split by weekday (Mon, Tue, Wed, Thu) and Thursday vs not-Thursday: n, mean, sd, t (n >= 3), losing days; a
+       permutation p for "Thursday mean minus non-Thursday mean >= observed" (one-sided, labels shuffled across the C0 days).
+       n per weekday will be 6-12: stated, and t on n < 8 is shown but not used. Per-day listing of C0 is printed.
+       The release exceptions (2026-11-12 Thu, 2026-11-25 Wed per pods/P3/NOTES.md, secondary and unverified by me) are flagged in the
+       listing, not removed.
+       KILLS the Thursday/EIA candidate: (i) non-Thursday days alone have mean >= +5c and t >= 2; or (ii) Thursday mean is not
+       above the non-Thursday mean (one-sided permutation p > 0.10). SUPPORTS it only if Thursday > non-Thursday with p <= 0.10 AND
+       the non-Thursday days show t < 2. Also reported: any other single weekday carrying it (same descriptive columns, no test).
+       The release time cannot be tested beyond the weekday: the print's size and sign are not in the data (stated, not worked around).
+   a2. DST regime: C0 for closes at 21:00Z (quote 15:00Z) vs 22:00Z (quote 16:00Z). Same ET clock (11:00 ET), different UTC hour.
+       KILLS "a UTC 16:00Z clock artefact" if the 15:00Z (EDT) days earn the same sign with a comparable size; if only the 16:00Z days
+       carry it the cell is one regime (and the halves of cell.py are this split, noted).
+   a3. Neighbours as the same cell on the same hours-before-close, reported as neighbours not discoveries: H = 4, 5, 7, 8. In UTC,
+       on 22:00Z-close days H = 7, 5, 4 are 15:00Z, 17:00Z, 18:00Z (the lead's three) and H = 8 is 14:00Z; on 21:00Z-close days
+       the same H are one hour earlier (the literal-UTC reading differs there; only the relative H is tested, and I say so).
+       No kill rule of its own: these are the same cells as d3's hours 4, 5, 7, 8 and are read there.
+ (b) STALE / WIDE CANDLE CLOSE
+   b1. Census (descriptive, not looks): at H = 6 for every KXNATGASD event with a frame, the count of 'greater' rungs, rungs one-sided
+       (a missing bid or ask), locked/crossed, two-sided; for the two-sided rungs in the 75-90 band the spread histogram (<=1,2,3,4,5,
+       >5c) and the share with a trade in that hour (volh > 0) vs none; for one-sided rungs the quote present and `last`.
+   b2. C0 with max spread 2, 3, 8c and no cap (100c), via cell.py's cap (--max-spread): n, mean, t, losing days.
+   b3. C0 split by whether the rung traded in the candle hour (volh > 0) vs not: event nets over each subset.
+       KILLS "wide/stale quote artefact" if max-spread-3c keeps mean >= +8c and t >= 2 AND the traded-rung subset keeps mean >= +8c.
+       CONFIRMS "quote artefact" if max-spread-3c gives mean < +3c or t < 1.5, or if the untraded-rung subset carries the mean
+       (traded subset mean < +3c).
+ (c) THE MIRROR AND THE NEIGHBOURING BANDS (H = 6, natgas, spread <= 5c)
+   The full 12-cell grid: side in {yes, no} x YES-mid band in {0-10, 10-25, 25-50, 50-75, 75-90, 90-100}: n days, mean, t, losing days,
+   the rank of C0 among the 12 by t. Pre-registered readings (what each mechanism predicts across the grid):
+     - centre of the ladder LOW against the print (shift d > 0): every YES cell > 0 and every NO cell < 0, the YES gain largest near
+       the centre (50-75 >= 75-90 in size, by the density argument) and the NO 10-25c mirror NEGATIVE.
+     - ladder too wide (width error): YES gains on the upper rungs and NO gains on the lower rungs (the mirror positive).
+     - favourite-longshot bias at the top: YES 75-90 > 0 and NO 10-25 > 0 and YES 10-25 < 0.
+   KILLS a mechanism claim: C0 is the only one of the 12 cells with |t| >= 2, or the signs fit none of the three patterns
+   ("a one-sided pocket in one band at one clock hour"). Cells with n < 10 are shown, not used.
+ (d) PLACEBOS BY CLOCK AND THE MULTIPLE-COMPARISON NULL
+   d1. Same-clock siblings: KXBRENTD, KXGOLDD, KXSILVERD, KXCOPPERD (close times checked in the output, not assumed) at H = 6, YES
+       75-90, spread <= 5c: each by event, and the four pooled by close day (natgas excluded).
+   d2. Other clocks, same band and side: KXWTI (closes 2:30 PM ET), KXAAAGASD, KXDIESELD (price-index ladders, a different mechanism,
+       flagged) at (i) the same ET quote hour (11:00 ET) and (ii) the literal 16:00Z candle, each as its own cell, apart, never pooled.
+       Natgas at other hours is d3.
+   d3. Natgas, YES 75-90, spread <= 5c, H = 1, 2, ..., 12: n days, mean, t, losing days; the RANK of H = 6 by t and by mean among the 12.
+       Null: within each day shuffle the day's observed hourly nets across the hour labels (labels of hours with observations only,
+       same number of values per day), recompute t of each hour, record max over the 12 hours; 10000 shuffles. Report the family-wise
+       p = share of shuffles with max t >= t(H = 6) observed, and the share with max t >= max t observed. The null destroys the
+       serial correlation between adjacent hours, which makes the max wider, i.e. conservative against finding an effect; the
+       Bonferroni two-sided p x 12 on the t distribution with n - 1 d.f. is shown beside it. Also the same Bonferroni with the
+       total looks tally.
+   KILLS "6 h is special" if the family-wise p (best of 12 hours) > 0.05. SUPPORTS it only if p <= 0.05 and the hours 5 and 7 are
+   not themselves comparable (|t| < 2 both), which is what a one-hour cell would look like.
+   Sibling pool (d1) with mean >= +5c and t >= 2 turns the claim into a fund-wide 11:00 ET fact (a different note), not a natgas one;
+   siblings with the opposite sign or nothing leave the natgas cell alone.
+ (e) THE SETTLEMENT PRINT VS THE LADDER CENTRE
+   Method (fixed): for each KXNATGASD event with a print (panel.prints, v) and a frame at H, keep rungs 'greater', two-sided,
+   0 < yb < ya < 1, spread <= 10c; sort by strike K; mid = (yb + ya) / 2 = P(settle > K). Take the FIRST adjacent pair (K1 < K2) with
+   mid1 >= 0.5 > mid2 and interpolate the median linearly in strike: m = K1 + (mid1 - 0.5) / (mid1 - mid2) * (K2 - K1). Days with
+   no bracketing pair are MISSING and listed (no extrapolation). Sensitivity (reported, secondary): interpolation linear in
+   logit(mid): m = K1 + logit(mid1) / (logit(mid1) - logit(mid2)) * (K2 - K1). Non-monotone mids are counted, not dropped.
+   d = print - m, in cents of the underlying (100 * dollars). Report n, mean, sd, t of the mean (n - 1 d.f.), median, days d > 0.
+   e1. H = 6 (primary), C0's days and all days with a print and a frame (two rows).
+   e2. The same at H = 1..12 (profile; the bias is "specific to 6 h" only if t(6) stands out among the twelve).
+   e3. Thursday vs non-Thursday at H = 6, same statistics.
+   e4. Scale check (descriptive): the share of C0's gross edge a shift of mean d would explain: for each C0 rung, local density slope
+       s = (mid(K-) - mid(K+)) / (K+ - K-) from the adjacent two-sided rungs of the same frame (rungs without both neighbours are
+       skipped and counted); predicted gross gain per contract = s * mean(d) in dollars; compare with the observed gross gain
+       (payout - ask, before fee) of the same rungs; plus Pearson r between each C0 day's net and that day's d (n of the C0 days).
+   READS: the centre-bias explanation holds if e1 mean d > 0 with t >= 2 on C0's days AND e4 explains at least half of the gross gain;
+   if mean d has t < 2 it is not supported. "Stable amount" = |mean| >= 2 sd / sqrt(n) and sd < 2 x |mean| (stated, informal).
+
+3. INDEPENDENT COMPUTATION OF THE HEADLINE
+   A second implementation that reads data/meta/panel/history/markets.jsonl and candles/*.jsonl DIRECTLY (not engine.panel, not
+   cell.py, its own fee rounding) computes C0's per-day net, mean and t. Must agree with cell.py to 0.005c; a disagreement is a
+   tool finding, reported in place of the verdict.
+
+4. THE VERDICT (one line among three; fixed order)
+   1. 'artefact' if (b) confirms a quote artefact (b2/b3 rule above), or if (a2) shows the cell exists on the 16:00Z days only AND its
+      per-day listing rests on the outliers named in the output (reported), or the independent computation fails.
+   2. 'mechanism supported, needs recorded books' only if ALL hold: (d3) family-wise p <= 0.05 with 5 h and 7 h not comparable; (b)
+      survives (kill of the quote artefact above); (c) the 12-cell grid fits one of the three declared patterns with C0 not alone;
+      and either (e1) centre bias t >= 2 with e4 explaining >= half, or (a1) supports Thursday/EIA.
+   3. otherwise 'one-clock-hour pocket not told apart from luck'.
+   Definitions used by the rules (added before any run): "rests on outliers" = the 3 best days supply more than half of the sum of
+   the C0 day nets; "16:00Z days only" = the 21:00Z-close (15:00Z quote) days number >= 5 and their mean is <= +2c; "pattern fits"
+   (rule 2, section c) = at least one declared pattern's sign conditions hold on the cells with n >= 10 AND at least one cell other than
+   C0 with n >= 10 and |t| >= 2 has the sign that pattern predicts; "5 h and 7 h not comparable" = |t| < 2 for both.
+   Where my reading of the numbers departs from the rule I say so beside the label, but the rule's label is the verdict.
+   The final tally of looks = 14 + the script's ledger size, printed at the end of the out file.
+
+5. WHAT CANNOT BE TESTED WITH THE DATA PRESENT (stated now)
+   - Quote size/depth in history frames (sizes 0): fillability is not testable; recorded frames exist for 12-21..12-24 only.
+   - The EIA print's size or sign and the release time on 11-12 and 11-25 (not in the data).
+   - Whether Pyth NATGAS at the 5 PM minute is the settlement on every history day: only the print the venue filed is used.
+   - A Friday: no Friday event in the history, so weekday splits have no Friday.
+
+6. OUTPUT
+   research/notes/p3-natgas-6h-yes-2026-12-26.{py,out.txt,md}; cell.py's verdict lines quoted whole in the note; every number in the
+   note appears in the out file. No idea file, no commit, no push, nothing under data/ engine/ fund/ config/ scripts/ tests/ edited.
+
+ADDENDUM (written AFTER the first run of the script, BEFORE reading its output past section 4's weekday table; labelled post-hoc)
+ What I had seen when I wrote this: sections 0-3 (tool reproduction, independent recomputation, the 36-day listing) and the weekday
+ table of a1. In the listing 34 of 36 days earn +11c to +21c (the cell buys a ~83c favourite that almost always wins) and 2 days lose
+ -52.6c and -69.1c: this is a short-tail book, where a t statistic on the day nets is dominated by two points and is not the right
+ yardstick. Two additions, both descriptive/post-hoc, added to the SAME script, not changing any rule of section 4 above:
+ P1. Calibrated-null simulation (counts 1 look per hour it is applied to; the hours are already in the ledger from d3, so no new
+     look): for each C0 day take the cell's own rungs (mids m_j, asks, fees, as scored); if the ladder were exactly calibrated at the
+     mid, one uniform U per day gives all nested rungs' outcomes (YES wins on rung j iff U < m_j, rungs ordered by m_j); day net as scored;
+     10000 draws of the 36 days (seed 20261226); report the null mean of the 36-day mean, its sd, the share of draws with a mean >= the
+     observed, the null mean number of losing days and the share with <= the observed number. Applied to C0 and to H = 1..12 of d3
+     (a p per hour that does not lean on the t statistic of a skewed sample), Bonferroni x12 shown. This does NOT change rule 2's d3 test
+     (permutation of t); it is shown beside it and I say where the two disagree.
+ P2. Break-even loss frequency: mean winning-day net W and mean losing-day net L of C0; break-even share of losing days = W / (W - L);
+     exact Clopper-Pearson 90% and 95% upper limits of the losing-day share given the observed count.
+
+ADDENDUM 2 (written after reading the whole first-run output; labelled post-hoc; none of it changes a rule of section 4)
+ What the first run showed that prompts these additions (so the reader can discount them): (i) the permutation null of d3 on the t
+ statistic has a very heavy tail (95th percentile of the best-of-12 t about 9) because a shuffle can build an hour label whose days all
+ won (sd near 0, t huge): t is the wrong statistic for a short-tail book, so I also report the same shuffle on the MEAN (P3); (ii) the
+ centre bias of (e) is positive at 11 of 12 hours (1-3c), not only at 6 h, while the YES 75-90c cell pays at 6 h only; (iii) the e4
+ scale check uses finite-difference slopes of noisy mids (54 non-monotone adjacent pairs): P5 repeats it with a smooth density from the
+ ladder's own inter-quartile width, and gives the realised width (z) at 6 h.
+ P3. Same within-day label shuffle as d3, statistic = the mean of the hour's day nets: share of shuffles whose best-of-12 mean >= the
+     observed 6 h mean. (Added after seeing d3's t-based p of 0.2253.)
+ P5. e4b/e5: sigma_iqr = (Q75 - Q25) / 1.349 with Q75 the strike where P(settle > K) = 0.25 and Q25 where it = 0.75 (same linear
+     interpolation, no extrapolation); z = (print - m) / sigma_iqr; report mean z, rms z (below 1 = the ladder wider than realised) on
+     all days and on C0's days; predicted gross gain per C0 rung = phi((K - m) / sigma_iqr) / sigma_iqr x mean d, against the observed.
+ P2 also reports the same break-even arithmetic for the 2c/3c spread-cap cells (0 losing days: Clopper-Pearson limit only).
+ These are 2 more looks (P5 at 6 h, P3 none: same hours). The tally script counts them.
+
+ADDENDUM 3 (after the second run; labelled post-hoc; no new cells, only a second yardstick for cells already in the ledger)
+ P1b. The calibrated-null simulation of P1 (one uniform per day, YES wins on rung j iff U < mid_j; NO wins iff U >= mid_j; priced at the
+      ask/NO ask plus fee) applied also to the 12 grid cells of (c) at H = 6 and to the 2c and 3c spread-cap cells of (b2). Reported
+      next to each cell's t because t is not a usable yardstick for a book whose day nets are +15c wins and -50..-70c losses (a cell with no
+      losing day gets a t of 13-22). Printed: observed mean, null mean, null sd, P(null mean >= observed), P(null mean <= observed).
+ Also relabelled (cosmetic): the spread buckets of b1 are now exact cent buckets, and the census prints in a fixed order.
+
+ADDENDUM 4 (after the third run; additions that the brief asked for and my first implementation omitted, plus two descriptive extras)
+ a3b. (in the brief, omitted from the first implementation) the neighbours H = 4, 5, 7, 8 restricted to C0's 36 days ("the same cell on the
+      same days"), and the lead's LITERAL UTC hours 15:00Z, 16:00Z, 17:00Z, 18:00Z on those same days (on 21:00Z-close days these are
+      H = 6, 5, 4, 3; on 22:00Z-close days H = 7, 6, 5, 4). 8 more cells, registered as looks.
+ b4.  (extra, descriptive) the rungs the cell cannot buy: at H = 6, rungs with a bid in 70-95c and NO ask (one-sided): their YES hit rate
+      against their mean bid. One look. It says whether the unbuyable neighbours of the cell were also mispriced (they would be if the
+      whole upper shoulder were underpriced) or priced right (then only the buyable asks are cheap).
+ e1b. (extra, descriptive) the per-day table behind e1: day, ladder median, print, d, the C0 net of that day, so the two losing days can
+      be seen against the print.

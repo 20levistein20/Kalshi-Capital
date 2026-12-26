@@ -1,0 +1,209 @@
+p3-03-h-drift-2026-12-26: rung-mid drift from the bot's first possible entry (about 1.25 h before the close) to the cell study's quote (about 1.0 h before).
+A SIZING of the entry-timing difference on a handful of events. It proves nothing about edge. Read-only; every number below is from this run.
+coverage: {'first_day': '2026-12-19', 'last_day': '2026-12-26', 'days': 8, 'raw_days': 8, 'panel_days': 7, 'panel_only_days': 0, 'outcomes': 30003, 'history_markets': 27713, 'history_events': 787, 'history_candle_days': 93, 'history_first_day': '2026-09-18', 'history_last_day': '2026-12-19'}
+
+frame inventory, RECORDED frames (engine, ~30 min apart, real displayed size, with perps): hours to the close of every frame between 0.4 and 1.6 h
+   K:KXNATGASD-26DEC2117: [1.252, 0.732]
+   K:KXNATGASD-26DEC2217: [1.139, 0.628]
+   K:KXNATGASD-26DEC2317: [1.15, 0.64]
+   K:KXNATGASD-26DEC2417: [1.144, 0.633]
+   frame spacing (minutes, gaps under 4 h): median 30.6, min 29.7, max 46.6, n 296
+
+======================================================================================================================================================
+TABLE 1  RECORDED frames, windows AS ASKED (A = last frame in 1.15-1.35 h, B = last frame in 0.9-1.1 h)
+source: panel.frames (the engine's own frames: real displayed size, best bid/ask at the moment of the tick)
+A-frame window 1.15-1.35 h ('A'), B-frame window 0.9-1.1 h ('B'); rung rule at A: YES mid in [10c, 25c), spread <= 5c, 'greater' strike, binary result
+events with an A-frame: 2; with a B-frame: 0; with both: 0
+-> NOTHING TO COMPUTE for the questions as asked: no event has a frame in both windows.
+   K:KXNATGASD-26DEC2117: A-frame 2026-12-21 20:44Z (h 1.252); B-frame none in the window
+   K:KXNATGASD-26DEC2317: A-frame 2026-12-23 20:50Z (h 1.150); B-frame none in the window
+
+======================================================================================================================================================
+TABLE 2  RECORDED frames, FALLBACK windows (A' = last frame in 1.10-1.35 h, B' = last frame in 0.60-0.90 h): about a HALF-hour step, not the 0.25 h asked
+source: panel.frames. DEVIATION from the question, declared in the header: no recorded frame lies in 0.9-1.1 h, so B' is the last tick before the 0.6 h end of the bot's window.
+A-frame window 1.1-1.35 h ('A2'), B-frame window 0.6-0.9 h ('B2'); rung rule at A: YES mid in [10c, 25c), spread <= 5c, 'greater' strike, binary result
+events with an A-frame: 4; with a B-frame: 4; with both: 4
+events used 4; rungs in the band at A 8
+
+(i) Where did the A-band rungs go by the B-frame (rung counts)
+event                         A h    B h  gap h  rungs          stayed in band    in band, spread > 5c    left UP (mid >= 25c)   left DOWN (mid < 10c)      no two-sided quote  no market in the later
+K:KXNATGASD-26DEC2117        1.25   0.73   0.52      2                       0                       0                       0                       1                       1                       0
+K:KXNATGASD-26DEC2217        1.14   0.63   0.51      2                       0                       0                       0                       2                       0                       0
+K:KXNATGASD-26DEC2317        1.15   0.64   0.51      2                       0                       0                       1                       1                       0                       0
+K:KXNATGASD-26DEC2417        1.14   0.63   0.51      2                       0                       0                       0                       2                       0                       0
+ALL rungs                                            8                       0                       0                       1                       6                       1                       0
+left the 10-25c mid band by the B-frame: 7 of 8 rungs (UP 1, DOWN 6); still in band 0; no two-sided quote or no market 1
+events with at least one rung leaving the band: 4 of 4
+
+(ii) The SAME rungs priced at A and at B (rungs with a two-sided quote at B: 7 of 8; the 1 others cannot be bought at B)
+event                      rungs YESmid A YESmid B NOask A NOask B cost A c cost B c  B-A c  net A c  net B c YEShits
+K:KXNATGASD-26DEC2117          1    0.225    0.070   0.790   0.940    80.17    94.40 +14.23   +19.83    +5.60       0
+K:KXNATGASD-26DEC2217          2    0.193    0.038   0.815   0.975    82.54    97.67 +15.13   +17.45    +2.33       0
+K:KXNATGASD-26DEC2317          2    0.193    0.203   0.820   0.820    83.02    82.92  -0.10   +16.98   +17.08       0
+K:KXNATGASD-26DEC2417          2    0.163    0.065   0.845   0.940    85.41    94.39  +8.98   +14.59    +5.60       0
+MEAN OF EVENTS                 4    0.193    0.094   0.818   0.919    82.79    92.35  +9.56   +17.21    +7.65
+RUNG-POOLED MEAN               7    0.189    0.097   0.821   0.916    83.16    92.05  +8.89   +16.84    +7.95       0
+cost = NO ask + taker fee per contract (100-lot convention), cents; net = (1 - YES payout) - cost, cents, held to settlement; YEShits = rungs whose YES paid.
+change in YES mid A->B per rung (cents): mean -9.14, min -18.50, max +7.50; rungs with mid down 6, unchanged 0, up 1
+
+(iii) Displayed size at the NO ask (= the YES bid size, ybs) of the A-band rungs
+   at A, all 8 band rungs: min 500, median 500, max 500, mean 500
+   at B, the 7 same rungs with a two-sided quote: min 0.25, median 500, max 500, mean 358
+   rungs whose displayed NO-ask size is below 10 contracts: at A 0 of 8, at B 2 of 7
+   per rung (A size -> B size): 3.145: 500->0.25; 3.195: 500->500; 3.200: 500->500; 3.195: 500->500; 3.200: 500->6.00; 3.115: 500->500; 3.120: 500->500
+
+(iv) The bot's band rule applied separately at each time (rungs may differ; the rule at B can add rungs that were outside the band at A). Population: the 4 events with a frame in both windows
+   entering at A: events 4, rungs 8, YES hits 0; mean cost 83.74 c, mean net +16.26 c per contract (mean of events); rung-pooled net +16.26 c; losing events 0
+   entering at B: events 2, rungs 3, YES hits 0; mean cost 83.26 c, mean net +16.74 c per contract (mean of events); rung-pooled net +16.03 c; losing events 0
+   rungs in the band at B that were NOT in the band at A: 3 of 3 (YES hits among them: 0)
+
+
+frame inventory, HOURLY CANDLE frames (Kalshi history: ONE closing bid/ask an hour, size 0, no perps): hours to the close of every frame between 0.4 and 3.1 h
+   K:KXNATGASD-26OCT2217: [3.0, 2.0, 1.0]
+   K:KXNATGASD-26OCT2617: [3.0, 2.0, 1.0]
+   K:KXNATGASD-26OCT2717: [3.0, 2.0, 1.0]
+   K:KXNATGASD-26OCT2817: [3.0, 2.0, 1.0]
+   K:KXNATGASD-26OCT2917: [3.0, 2.0, 1.0]
+   K:KXNATGASD-26SEP2117: [3.0, 2.0, 1.0]
+   K:KXNATGASD-26SEP2217: [3.0, 2.0, 1.0]
+   K:KXNATGASD-26SEP2317: [3.0, 2.0, 1.0]
+   K:KXNATGASD-26SEP2417: [3.0, 2.0, 1.0]
+   K:KXNATGASD-26SEP2817: [3.0, 2.0, 1.0]
+   K:KXNATGASD-26SEP2917: [3.0, 2.0, 1.0]
+   K:KXNATGASD-26SEP3017: [3.0, 2.0, 1.0]
+   frame spacing (minutes, gaps under 4 h): median 60.0, min 60.0, max 60.0, n 2358
+
+======================================================================================================================================================
+TABLE 3  HOURLY CANDLE CLOSES (Kalshi history frames), windows AS ASKED (A = 1.15-1.35 h, B = 0.9-1.1 h)
+source: panel.history_frames. DIFFERENCES from recorded frames: yb/ya are the CLOSING best bid and ask of that hour (one quote an hour, nothing in between), sizes are 0 (depth unknown), no perps.
+A-frame window 1.15-1.35 h ('A'), B-frame window 0.9-1.1 h ('B'); rung rule at A: YES mid in [10c, 25c), spread <= 5c, 'greater' strike, binary result
+events with an A-frame: 0; with a B-frame: 48; with both: 0
+-> NOTHING TO COMPUTE for the questions as asked: no event has a frame in both windows.
+
+======================================================================================================================================================
+TABLE 4  HOURLY CANDLE CLOSES, SUBSTITUTE (A'' = the candle at 2.0 h, window 1.9-2.1 h; B = the candle at 1.0 h): a ONE-HOUR step, four times the 0.25 h asked
+source: panel.history_frames (same three differences as table 3). The cell study's quote is the 1.0 h candle (B); the bot enters earlier. Hourly candles have no 1.25 h point, so the earlier point is 2.0 h.
+A-frame window 1.9-2.1 h ('A2'), B-frame window 0.9-1.1 h ('B'); rung rule at A: YES mid in [10c, 25c), spread <= 5c, 'greater' strike, binary result
+events with an A-frame: 47; with a B-frame: 48; with both: 47
+events used 39; rungs in the band at A 107
+
+(i) Where did the A-band rungs go by the B-frame (rung counts)
+event                         A h    B h  gap h  rungs          stayed in band    in band, spread > 5c    left UP (mid >= 25c)   left DOWN (mid < 10c)      no two-sided quote  no market in the later
+K:KXNATGASD-26SEP2117        2.00   1.00   1.00      2                       1                       0                       0                       1                       0                       0
+K:KXNATGASD-26SEP2317        2.00   1.00   1.00      2                       0                       1                       1                       0                       0                       0
+K:KXNATGASD-26SEP2817        2.00   1.00   1.00      2                       0                       0                       2                       0                       0                       0
+K:KXNATGASD-26SEP2917        2.00   1.00   1.00      4                       2                       0                       0                       2                       0                       0
+K:KXNATGASD-26SEP3017        2.00   1.00   1.00      2                       0                       0                       0                       2                       0                       0
+K:KXNATGASD-26OCT0117        2.00   1.00   1.00      2                       0                       0                       1                       1                       0                       0
+K:KXNATGASD-26OCT0517        2.00   1.00   1.00      2                       0                       1                       1                       0                       0                       0
+K:KXNATGASD-26OCT0617        2.00   1.00   1.00      2                       2                       0                       0                       0                       0                       0
+K:KXNATGASD-26OCT0717        2.00   1.00   1.00      3                       2                       0                       0                       1                       0                       0
+K:KXNATGASD-26OCT0817        2.00   1.00   1.00      3                       0                       0                       0                       0                       3                       0
+K:KXNATGASD-26OCT1317        2.00   1.00   1.00      1                       1                       0                       0                       0                       0                       0
+K:KXNATGASD-26OCT1517        2.00   1.00   1.00      4                       2                       0                       1                       1                       0                       0
+K:KXNATGASD-26OCT1917        2.00   1.00   1.00      2                       2                       0                       0                       0                       0                       0
+K:KXNATGASD-26OCT2017        2.00   1.00   1.00      2                       0                       0                       2                       0                       0                       0
+K:KXNATGASD-26OCT2117        2.00   1.00   1.00      4                       0                       0                       0                       3                       1                       0
+K:KXNATGASD-26OCT2217        2.00   1.00   1.00      2                       0                       0                       0                       2                       0                       0
+K:KXNATGASD-26OCT2617        2.00   1.00   1.00      3                       0                       0                       3                       0                       0                       0
+K:KXNATGASD-26OCT2717        2.00   1.00   1.00      3                       0                       0                       1                       0                       2                       0
+K:KXNATGASD-26OCT2817        2.00   1.00   1.00      3                       1                       0                       0                       2                       0                       0
+K:KXNATGASD-26OCT2917        2.00   1.00   1.00      2                       0                       0                       0                       1                       1                       0
+K:KXNATGASD-26NOV0217        2.00   1.00   1.00      2                       1                       0                       0                       1                       0                       0
+K:KXNATGASD-26NOV0317        2.00   1.00   1.00      3                       0                       0                       0                       3                       0                       0
+K:KXNATGASD-26NOV0417        2.00   1.00   1.00      2                       0                       0                       0                       2                       0                       0
+K:KXNATGASD-26NOV0517        2.00   1.00   1.00      2                       0                       0                       0                       2                       0                       0
+K:KXNATGASD-26NOV0917        2.00   1.00   1.00      3                       1                       0                       0                       2                       0                       0
+K:KXNATGASD-26NOV1017        2.00   1.00   1.00      3                       0                       0                       0                       3                       0                       0
+K:KXNATGASD-26NOV1217        2.00   1.00   1.00      3                       0                       0                       0                       3                       0                       0
+K:KXNATGASD-26NOV1617        2.00   1.00   1.00      3                       0                       0                       0                       3                       0                       0
+K:KXNATGASD-26NOV1817        2.00   1.00   1.00      4                       1                       0                       0                       3                       0                       0
+K:KXNATGASD-26NOV1917        2.00   1.00   1.00      4                       0                       0                       0                       3                       1                       0
+K:KXNATGASD-26NOV2317        2.00   1.00   1.00      6                       3                       0                       2                       1                       0                       0
+K:KXNATGASD-26NOV2517        2.00   1.00   1.00      4                       2                       0                       2                       0                       0                       0
+K:KXNATGASD-26DEC0317        2.00   1.00   1.00      3                       1                       0                       2                       0                       0                       0
+K:KXNATGASD-26DEC0717        2.00   1.00   1.00      3                       1                       0                       0                       2                       0                       0
+K:KXNATGASD-26DEC1017        2.00   1.00   1.00      1                       0                       0                       1                       0                       0                       0
+K:KXNATGASD-26DEC1417        2.00   1.00   1.00      3                       0                       0                       0                       3                       0                       0
+K:KXNATGASD-26DEC1517        2.00   1.00   1.00      3                       2                       0                       1                       0                       0                       0
+K:KXNATGASD-26DEC1617        2.00   1.00   1.00      3                       0                       1                       0                       2                       0                       0
+K:KXNATGASD-26DEC1717        2.00   1.00   1.00      2                       1                       0                       1                       0                       0                       0
+ALL rungs                                          107                      26                       3                      21                      49                       8                       0
+left the 10-25c mid band by the B-frame: 70 of 107 rungs (UP 21, DOWN 49); still in band 29; no two-sided quote or no market 8
+events with at least one rung leaving the band: 35 of 39
+
+(ii) The SAME rungs priced at A and at B (rungs with a two-sided quote at B: 99 of 107; the 8 others cannot be bought at B)
+event                      rungs YESmid A YESmid B NOask A NOask B cost A c cost B c  B-A c  net A c  net B c YEShits
+K:KXNATGASD-26SEP2117          2    0.142    0.090   0.875   0.930    88.27    93.45  +5.18   +11.73    +6.55       0
+K:KXNATGASD-26SEP2317          2    0.162    0.275   0.850   0.820    85.90    83.03  -2.87   -85.90   -83.03       2
+K:KXNATGASD-26SEP2817          2    0.150    0.568   0.865   0.505    87.32    52.25 -35.07   -87.32   -52.25       2
+K:KXNATGASD-26SEP2917          4    0.174    0.092   0.835   0.922    84.45    92.73  +8.29   +15.55    +7.27       0
+K:KXNATGASD-26SEP3017          2    0.163    0.035   0.850   0.985    85.89    98.61 +12.72   +14.11    +1.40       0
+K:KXNATGASD-26OCT0117          2    0.152    0.177   0.860   0.930    86.83    93.46  +6.63   +13.17    +6.54       0
+K:KXNATGASD-26OCT0517          2    0.180    0.300   0.830   0.745    83.97    75.67  -8.30   -33.96   -25.67       1
+K:KXNATGASD-26OCT0617          2    0.168    0.110   0.850   0.900    85.89    90.63  +4.73   +14.11    +9.37       0
+K:KXNATGASD-26OCT0717          3    0.143    0.103   0.867   0.910    87.47    91.56  +4.09   +12.53    +8.44       0
+K:KXNATGASD-26OCT0817          0   (no rung of this event has a two-sided quote at B)
+K:KXNATGASD-26OCT1317          1    0.180    0.140   0.840   0.880    84.95    88.74  +3.79   +15.05   +11.26       0
+K:KXNATGASD-26OCT1517          4    0.154    0.160   0.860   0.853    86.83    86.10  -0.73   +13.17   +13.90       0
+K:KXNATGASD-26OCT1917          2    0.170    0.123   0.845   0.890    85.42    89.69  +4.27   +14.58   +10.31       0
+K:KXNATGASD-26OCT2017          2    0.168    0.435   0.845   0.585    85.41    60.15 -25.26   +14.59   +39.85       0
+K:KXNATGASD-26OCT2117          3    0.168    0.032   0.837   0.987    84.63    98.76 +14.13   +15.37    +1.24       0
+K:KXNATGASD-26OCT2217          2    0.160    0.045   0.860   0.975    86.84    97.67 +10.83   +13.16    +2.33       0
+K:KXNATGASD-26OCT2617          3    0.147    0.370   0.873   0.650    88.10    66.52 -21.58   +11.90   +33.48       0
+K:KXNATGASD-26OCT2717          1    0.100    0.970   0.920   0.050    92.52     5.34 -87.18   -92.52    -5.34       1
+K:KXNATGASD-26OCT2817          3    0.153    0.095   0.863   0.923    87.15    92.82  +5.67   +12.85    +7.18       0
+K:KXNATGASD-26OCT2917          1    0.130    0.030   0.880   0.990    88.74    99.07 +10.33   +11.26    +0.93       0
+K:KXNATGASD-26NOV0217          2    0.165    0.100   0.850   0.920    85.89    92.51  +6.62   +14.11    +7.49       0
+K:KXNATGASD-26NOV0317          3    0.170    0.040   0.847   0.980    85.57    98.14 +12.57   +14.43    +1.86       0
+K:KXNATGASD-26NOV0417          2    0.155    0.037   0.860   0.980    86.84    98.14 +11.30   +13.16    +1.86       0
+K:KXNATGASD-26NOV0517          2    0.138    0.040   0.880   0.980    88.74    98.14  +9.40   +11.26    +1.86       0
+K:KXNATGASD-26NOV0917          3    0.170    0.095   0.850   0.923    85.88    92.82  +6.94   +14.12    +7.18       0
+K:KXNATGASD-26NOV1017          3    0.157    0.053   0.863   0.967    87.15    96.89  +9.74   +12.85    +3.11       0
+K:KXNATGASD-26NOV1217          3    0.150    0.030   0.870   0.990    87.79    99.07 +11.28   +12.21    +0.93       0
+K:KXNATGASD-26NOV1617          3    0.147    0.037   0.873   0.983    88.10    98.45 +10.35   +11.90    +1.55       0
+K:KXNATGASD-26NOV1817          4    0.143    0.073   0.878   0.948    88.50    95.09  +6.60   +11.50    +4.91       0
+K:KXNATGASD-26NOV1917          3    0.188    0.030   0.830   0.990    83.99    99.07 +15.08   +16.01    +0.93       0
+K:KXNATGASD-26NOV2317          6    0.160    0.192   0.852   0.828    86.04    83.78  -2.27   -19.38   -17.11       2
+K:KXNATGASD-26NOV2517          4    0.152    0.290   0.858   0.730    86.60    74.28 -12.32   +13.40   +25.72       0
+K:KXNATGASD-26DEC0317          3    0.157    0.320   0.860   0.690    86.84    70.45 -16.39   -20.18    -3.78       1
+K:KXNATGASD-26DEC0717          3    0.150    0.100   0.870   0.913    87.79    91.88  +4.09   +12.21    +8.12       0
+K:KXNATGASD-26DEC1017          1    0.210    0.385   0.800   0.620    81.12    63.65 -17.47   +18.88   +36.35       0
+K:KXNATGASD-26DEC1417          3    0.162    0.060   0.843   0.953    85.25    95.64 +10.39   +14.75    +4.36       0
+K:KXNATGASD-26DEC1517          3    0.143    0.203   0.877   0.817    88.42    82.68  -5.74   -21.75   -16.01       1
+K:KXNATGASD-26DEC1617          3    0.160    0.133   0.853   0.910    86.20    91.56  +5.36   +13.80    +8.44       0
+K:KXNATGASD-26DEC1717          2    0.170    0.258   0.845   0.755    85.41    76.77  -8.64   +14.59   +23.23       0
+MEAN OF EVENTS                38    0.158    0.174   0.857   0.850    86.54    85.67  -0.88    +1.61    +2.49
+RUNG-POOLED MEAN              99    0.158    0.156   0.857   0.867    86.54    87.39  +0.85    +3.36    +2.51      10
+cost = NO ask + taker fee per contract (100-lot convention), cents; net = (1 - YES payout) - cost, cents, held to settlement; YEShits = rungs whose YES paid.
+change in YES mid A->B per rung (cents): mean -0.23, min -19.50, max +87.00; rungs with mid down 65, unchanged 1, up 33
+
+(iii) Displayed size at the NO ask (= the YES bid size, ybs) of the A-band rungs
+   at A, all 107 band rungs: size unknown (candle frames carry 0)
+   at B, the 99 same rungs with a two-sided quote: size unknown (candle frames carry 0)
+
+(iv) The bot's band rule applied separately at each time (rungs may differ; the rule at B can add rungs that were outside the band at A). Population: the 47 events with a frame in both windows
+   entering at A: events 39, rungs 107, YES hits 12; mean cost 86.51 c, mean net +1.95 c per contract (mean of events); rung-pooled net +2.17 c; losing events 7
+   entering at B: events 36, rungs 71, YES hits 1; mean cost 86.77 c, mean net +12.30 c per contract (mean of events); rung-pooled net +11.89 c; losing events 1
+   rungs in the band at B that were NOT in the band at A: 45 of 71 (YES hits among them: 1)
+
+======================================================================================================================================================
+TABLE 5  RECORDED frames: an APPROXIMATE replay of P3-03's own selection and size at its FIRST eligible tick (0.6 <= h <= 1.25), the entry time the bot really gets
+rule per the bot: YES mid in [10c, 25c), spread <= 5c, edge = (1 - 0.55 x mid) - NO ask - fee >= 0.04, NO ask <= 0.92, best 3 by edge, the $150 cap split equally,
+qty = floor(share / (NO ask + fee)) capped at half the displayed YES-bid size. APPROXIMATIONS: the fee used for the edge is the 100-lot fee per contract; the fee charged is
+kalshi_fee on the actual lot. Frames are the engine's own, so this is what the paper bot would have seen at those ticks (no look-ahead: the result is used only to score).
+event                     tick (UTC)              h  rungs in band / pass edge+cap / bought   qty  cost$   net$  net c/ct  YEShit  size at NO ask
+K:KXNATGASD-26DEC2117     2026-12-21 21:16Z   0.732       0 /   0 /   0               0    0.00   +0.00     +0.00       0  []
+K:KXNATGASD-26DEC2217     2026-12-22 20:51Z   1.139       2 /   2 /   2             181  149.02  +31.98    +17.67       0  [500.0, 500.0]
+K:KXNATGASD-26DEC2317     2026-12-23 20:50Z   1.150       2 /   2 /   2             180  148.96  +31.04    +17.24       0  [500.0, 500.0]
+K:KXNATGASD-26DEC2417     2026-12-24 20:51Z   1.144       2 /   2 /   2             175  149.25  +25.75    +14.71       0  [500.01, 500.0]
+TOTAL over 4 events: 6 rung orders, 536 contracts, cost $447.23, net $+88.77 (+16.56 c per contract).
+Compare: pods/P3/NOTES.md and LADDERFAIR-321 quote the snaps backtest of this bot (m1) as 8 fills, +$89.73 on 4 events (quoted, NOT re-run here). This table has fewer rung orders because on
+12-21 the first eligible tick (h <= 1.25) is the 0.732 h frame, where no rung was in the band; the 1.252 h frame is just outside the bot's window. The difference to the backtest is NOT explained.
+
+SIZE DIAGNOSTIC (recorded frames, every two-sided KXNATGASD rung quote 0.4-1.6 h before the close, all rungs, any price)
+   quotes 124; YES-bid size (= NO-ask size) >= 500: 59, exactly 500.0: 47, < 10: 59; YES-ask size >= 500: 63; both sides >= 500: 10; largest YES-bid size 516.5
+   YES-bid sizes from 10 up to under 500: 6 of 124. Sizes are bimodal (500 or more, or under 10). A round 500 on one side only looks like a cap or one resting order; it is displayed size, and this run does not say which.
+
+NOT TESTED / NOT CLAIMED: no edge; no significance (a handful of events in tables 1-2, a few dozen in 3-4, one season, one regime); displayed size is not proven fillable; the candle table's
+closing quotes are not tradable quotes; the live bot's ticks fall wherever the 30-min tick phase puts them, which can be neither 1.25 h nor 1.0 h before a given close.

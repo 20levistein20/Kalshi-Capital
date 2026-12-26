@@ -1,0 +1,75 @@
+PRE-REGISTRATION  p3-03-scorer-2026-12-26   (desk P3 quant helper; measurement tool; makes NO claim of edge)
+Written 2026-12-26 BEFORE the scorer script was run on anything (no real data, no fixture). Repo HEAD 4185de01.
+Fixed here. If a rule proves unworkable the output says so and the rule is NOT loosened: a different rule is a new, labelled file.
+The scorer can show that a kill condition has fired or has not fired yet. It cannot show an edge.
+
+0. WHAT I LOOKED AT BEFORE WRITING (disclosure)
+ - Read: roles/_COMMON.md, roles/QUANT.md, FUND.md s1+s5+s6, pods/P3/NOTES.md (recent entries), the bot strategies/p3_natgas/p3_natgas_shoulder_sell_m1.py (THESIS, PARAMS, on_tick),
+   research/ideas/LADDERFAIR-321.md, research/notes/last-hour-shoulder-2026-12-26.md, research/notes/p3-shoulder-sell-history-2026-12-25.{py,prereg.txt},
+   scripts/cell.py, engine/panel.py, engine/fees.py, engine/broker.py (_record, _apply, _taker, settle).
+ - Structure facts only: data/fills/*.jsonl field names; data/accounts/P3-03.json shows n_fills 0, pos {} (so ZERO P3-03 fills exist today);
+   the ids in data/meta/settled.json and panel.outcomes carry the "K:" prefix; a fill's ts equals the ts of the frame the bot saw (checked on one P3-01 fill).
+ - No outcome-dependent statistic of P3-03 exists, because there are no P3-03 fills.
+
+1. INPUTS (read only; the script writes nothing)
+ - data/fills/*.jsonl  (every fill and settlement of every bot; one JSON per line).
+ - data/meta/settled.json  {market id: [yes_payout, settle_ts]}  and engine.panel.outcomes(data) (history + panel + settled.json on top).
+   The payout used is panel.outcomes(data)[market id]; settled.json is read as well and the number of ids where the two disagree is printed (a check, not a choice).
+ - engine.panel.frames(data) for ONLY the frames whose ts equals a fill's ts (the frame the bot saw): displayed size at the quote, YES mid, spread, the market's close, the fee multiplier.
+ - Options: --data DIR (default repo data/), --bot ID (default P3-03). Nothing else is tunable.
+
+2. WHICH FILLS ARE P3-03's
+ Record with  bot == "P3-03"  (the ledger's own field; the pod is "P3").  Scored: side == "buy", inst == "K:KXNATGASD-<yyDDMMhh>-T<strike>:N" (a NO token on the series KXNATGASD), maker == false.
+ side == "settle" records are NOT scored; they are used only for the cross-check in section 8.
+ Any P3-03 record that is a sell, a Y token, another series, or maker=true is listed under UNEXPECTED and NOT scored (the bot's code never sends them; if any appears the score is
+ incomplete and the output says so on its first line).
+ Zero scored fills -> print "no fills yet" (and the data-independent table of section 7c), exit 0.
+
+3. THE UNIT IS THE EVENT
+ One event = one KXNATGASD event id = the market id with its "-T<strike>" suffix removed: "K:KXNATGASD-26DEC2817-T3.130" -> "K:KXNATGASD-26DEC2817" (the same string as the market record's "event" field;
+ the count of fills where the two differ in a frame is printed). All rungs bought on one close are ONE bet. A "rung" is one market id with at least one scored fill.
+ An event is SETTLED when every rung with a scored fill has panel.outcomes payout exactly 0.0 or 1.0. An event with a rung that has a result which is not 0 or 1, or with some rungs unresolved, is
+ OPEN (or listed as NON-BINARY) and is in no statistic below. Settled events are ordered by settle_ts (the largest over its rungs), ties by event id; "consecutive" means this order.
+
+4. NET PER CONTRACT (the ledger's convention, net of the taker fee)
+ Per scored fill i (qty q_i, price p_i = the NO price paid, fee f_i = the fee field of the fill record, dollars for that fill):
+   cost_i = q_i * p_i + f_i ;  payout_i = q_i * (1 - yes_payout) ;  net_i = payout_i - cost_i.
+ Kalshi taker fee = ceil(0.07 * M * q * p * (1-p) to the cent); the ledger charges it per FILL RECORD (one order can fill at several price levels, one record each), rounded UP at each.
+ The script recomputes it with engine.fees.kalshi_fee(p_i, q_i, M) (M = the fee multiplier of the market in the frame, default 1.0 if the frame is missing) and prints how many fills differ; the
+ LEDGER's fee field is what is scored. Event net $ = sum net_i over the event's fills. Event net per contract = event net $ / event contracts (contract-weighted over its rungs).
+ An event LOSES when its net $ < 0 (fees included). An event with net $ == 0 is not a loss.
+ Pooled net per contract = sum of event net $ / sum of contracts over the settled events, in cents (contract-weighted). The equal-weight mean of event net per contract is printed too, as a secondary line.
+
+5. THE THREE KILL CONDITIONS (verbatim from the bot's THESIS: "Wrong if after 20 settled events the realised net per contract after fees is not above 0, OR 3 of any 10 consecutive settled
+   events lose, OR after 10 settled events the fills average under 5 contracts a rung")
+ (a) Evaluated once n_settled >= 20, on ALL settled events so far (the value on the first 20 is printed too). FIRES if pooled net per contract <= 0 ("not above 0"). Before n = 20: NOT YET EVALUABLE
+     (the running value is printed as information only).
+ (b) Evaluated on every window of exactly 10 consecutive settled events (in the order of section 3); FIRES if any window has >= 3 losing events. Fewer than 10 settled events: NOT YET EVALUABLE; the
+     running loss count is printed as information, and a printed "3 losses already" before event 10 is information only, it is not the rule firing.
+ (c) Evaluated once n_settled >= 10, on all settled events so far (the first 10 printed too). Contracts per rung = (sum of qty over scored fills of the settled events) / (number of distinct rungs with a
+     scored fill in those events). FIRES if that is < 5.0. Contracts per fill record is printed as information (the bot's rule talks about rungs).
+ The output prints for each: FIRES / does not fire / NOT YET EVALUABLE, with the numbers. It never says the bot is "working".
+
+6. BINOMIAL LOSS COUNT (descriptive; the thesis' break-even loss rate is 1 in 8 = 12.5%, given by the desk)
+ n = settled events, k = losing events (section 4). Observed rate k/n. Clopper-Pearson (exact) upper bound on the loss rate, ONE-SIDED 95% (the same number as the upper end of a two-sided 90%
+ interval), by bisection on the binomial cdf: the p with P(X <= k | n, p) = 0.05 (upper = 1 when k = n). The one-sided 90% bound is printed too. Compared with 0.125:
+   "upper bound < 12.5%: the loss rate is below break-even at 95%" or "upper bound >= 12.5%: a loss rate of 12.5% or worse is NOT ruled out".
+ Descriptive break-even from the realised dollars: average winning event net $ / (average winning + average |losing| event net $) (needs >= 1 win and >= 1 loss, else n/a), against the observed loss share.
+ Also a data-independent table: the smallest n for which the CP 95% upper bound is below 12.5% with k = 0, 1, 2, 3 losses (so the desk knows what the first 20-30 events can and cannot show).
+ With 1 loss in 36 the upper bound is about 12.5%: that is the history number the seat memo quotes; no forward event has been scored yet.
+
+7. TABLES PRINTED
+ 7a. Per settled/open event: close day, rungs, contracts, cost incl. fees $, payout $, net $, net cents per contract, W / L, settle time.
+ 7b. Per fill: ts, event, strike, qty, price, fee (ledger), fee (recomputed), displayed size at the quote (the YES bid size ybs = the NO ask size; recorded frames carry no nas, the field is read if present),
+     fill share of the displayed size, hours to the close at the fill, YES mid and spread at the fill, ledger edge (= (1 - fair) - price; fair is the bot's P(YES) = 0.55 x the rung's own mid, so this
+     "edge at fill" is a function of the price, not a measurement; LESSONS "Measuring edge"), edge after fee per contract (ledger edge - fee/qty), YES payout, net cents per contract.
+ 7c. The data-independent table of section 6.
+ No claim is made from any column. "Displayed size" is what the frame showed, not proof that the order would have filled in that size in a real market.
+
+8. CROSS-CHECKS (printed; a failure prints a loud line, the scoring is not altered)
+ - ledger fee vs recomputed fee (count, max abs diff);  - computed event/rung net $ vs the ledger's own settle record pnl for the same token (the broker's pnl is net of fees: max abs diff);
+ - settled.json vs panel.outcomes disagreement count;  - frames not found for a fill's ts (displayed size 'n/a').
+
+9. WHAT IS NOT TESTED
+ Whether a real market would fill the same size; whether the loss rate is below 12.5% (the scorer only counts); the price paid versus the NO ask a human would get; any edge; any other bot. The scorer
+ treats a paper fill as a fill. It was tested only on a SYNTHETIC fixture (research/notes/p3-03-scorer-2026-12-26.selftest.py, a temp dir, hand-computed expected numbers); there are no real P3-03 fills.
