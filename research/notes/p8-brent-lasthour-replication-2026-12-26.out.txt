@@ -1,0 +1,584 @@
+Blind replication: Brent last-hour shoulder cell (deterministic; data = repo data/ via engine.panel)
+Fee: engine.fees.kalshi_fee(px,100,1.0)/100 on the traded price. Frames sample: history = hourly candle CLOSING quotes (sizes 0), recorded = real quotes.
+
+======================================================================================================================
+DATA CHECKS
+======================================================================================================================
+KXBRENTD: history events 64, rungs 1470, strike types {'greater': 1470}, results {0.0: 727, 1.0: 743}
+   close time-of-day UTC: {'22:00': 640, '21:00': 830}  first 2026-08-24 21:00 last 2026-12-17 22:00
+   close time-of-day changes between consecutive events: [('2026-11-02', '21:00', '22:00')]
+   events closing on the same UTC day: []
+   weekday of closes: {'Mon': 15, 'Thu': 16, 'Tue': 17, 'Wed': 16}
+   rungs per event (min/median/max): 20/20.0/40
+   rungs without a binary outcome: 0; settle before close: 0
+KXWTI: history events 82, rungs 2615, strike types {'greater': 2615}, results {0.0: 1246, 1.0: 1369}
+   close time-of-day UTC: {'23:30': 30, '19:30': 1075, '18:30': 1510}  first 2026-08-24 18:30 last 2026-12-18 23:30
+   close time-of-day changes between consecutive events: [('2026-11-02', '18:30', '19:30'), ('2026-12-18', '19:30', '23:30')]
+   events closing on the same UTC day: ['2026-11-03']
+   weekday of closes: {'Fri': 17, 'Mon': 15, 'Thu': 16, 'Tue': 18, 'Wed': 16}
+   rungs per event (min/median/max): 30/30.0/75
+   rungs without a binary outcome: 0; settle before close: 0
+history frames: {'hist_frames': 2359, 'hist_recs_KXWTI': 109599, 'hist_one_sided_KXWTI': 17960, 'hist_recs_KXBRENTD': 42189, 'hist_one_sided_KXBRENTD': 5632}
+   timestamp sanity (two-sided frames at h=0 and h=1: does mid>0.5 agree with the result?): {('KXBRENTD', 0.0, 'agree'): 2, ('KXBRENTD', 1.0, 'agree'): 229, ('KXBRENTD', 1.0, 'disagree'): 17}
+   smallest h among frames per Brent event (distribution): {0.0: 49}
+   smallest h among frames per WTI event (distribution): {0.5: 64}
+recorded frames: {'rec_frames': 298, 'ok_True': 298, 'rec_recs_KXWTI': 6935, 'rec_recs_KXBRENTD': 4076, 'rec_one_sided_KXWTI': 2255, 'rec_one_sided_KXBRENTD': 897}; ids shared between recorded and history frames: 0
+collect stats: history {} recorded {}
+
+======================================================================================================================
+HISTORY FRAMES | KXBRENTD
+======================================================================================================================
+rung observations (any quote state) by window: {'A': 901, 'B': 829, 'C': 918, 'D': 966}
+  window A [0.5,1.5]h: obs 901  one-sided/dropped 653  h values seen [(1.0, 901)]
+  window B [1.5,2.5]h: obs 829  one-sided/dropped 454  h values seen [(2.0, 829)]
+  window C [2.5,3.5]h: obs 918  one-sided/dropped 464  h values seen [(3.0, 918)]
+  window D [5.5,6.5]h: obs 966  one-sided/dropped 321  h values seen [(6.0, 966)]
+
+## PRIMARY: buy NO, YES mid in [0.10,0.25), spread<=0.05, window A (0.5-1.5h before close)
+--- NO cell, window A
+    events=29 rungs=30 close_days=29   (rungs/event mean 1.03)
+    YES hit rate vs mean YES mid: rung-pooled 3.33% vs 15.67% | event-averaged 3.45% vs 15.64%   (avg price paid 85.27c, avg fee 0.87c)
+    mean net c/contract: by event +10.37 | by close day +10.37 | rung-pooled +10.53
+    exact test (rungs independent, p=own YES mid): YES hits 1, expected 4.70; P(X<=1) = 0.0387
+    daily: sd 18.92c  t=+2.95 (n=29)   losing days 1/29   losing events 1/29   best day +22.7c worst day -85.9c
+    first half : 2026-09-21..2026-10-22 days=14 mean +14.19c t=+11.36 losing 0
+    second half: 2026-10-26..2026-12-14 days=15 mean +6.81c t=+1.02 losing 1
+    LOSING EVENTS (event mean net < 0):
+      2026-11-05 22:00 K:KXBRENTD-26NOV0517: event net -85.90c, 1 rungs, YES hit 100%
+         strike    99.0 yb 0.15 ya 0.18 h=1.00 ts=2026-11-05 21:00 res 1 net -85.9c
+    per event (date UTC close | rungs | mean YES mid | YES hit | net c):
+      2026-09-21 21:00 KXBRENTD-26SEP2117     n= 1 mid  23.5 hit   0.0 net  +21.76
+      2026-09-23 21:00 KXBRENTD-26SEP2317     n= 1 mid  13.0 hit   0.0 net  +11.26
+      2026-09-24 21:00 KXBRENTD-26SEP2417     n= 1 mid  13.5 hit   0.0 net  +11.26
+      2026-09-28 21:00 KXBRENTD-26SEP2817     n= 1 mid  15.0 hit   0.0 net  +13.15
+      2026-09-29 21:00 KXBRENTD-26SEP2917     n= 1 mid  10.5 hit   0.0 net   +9.37
+      2026-09-30 21:00 KXBRENTD-26SEP3017     n= 1 mid  17.5 hit   0.0 net  +16.01
+      2026-10-01 21:00 KXBRENTD-26OCT0117     n= 1 mid  20.5 hit   0.0 net  +18.88
+      2026-10-05 21:00 KXBRENTD-26OCT0517     n= 1 mid  24.5 hit   0.0 net  +22.72
+      2026-10-06 21:00 KXBRENTD-26OCT0617     n= 1 mid  13.5 hit   0.0 net  +12.20
+      2026-10-08 21:00 KXBRENTD-26OCT0817     n= 1 mid  16.5 hit   0.0 net  +15.05
+      2026-10-15 21:00 KXBRENTD-26OCT1517     n= 1 mid  10.0 hit   0.0 net   +7.48
+      2026-10-19 21:00 KXBRENTD-26OCT1917     n= 1 mid  12.0 hit   0.0 net  +10.31
+      2026-10-20 21:00 KXBRENTD-26OCT2017     n= 1 mid  12.5 hit   0.0 net  +11.26
+      2026-10-22 21:00 KXBRENTD-26OCT2217     n= 1 mid  20.5 hit   0.0 net  +17.92
+      2026-10-26 21:00 KXBRENTD-26OCT2617     n= 1 mid  14.5 hit   0.0 net  +13.15
+      2026-10-27 21:00 KXBRENTD-26OCT2717     n= 1 mid  23.0 hit   0.0 net  +19.83
+      2026-10-28 21:00 KXBRENTD-26OCT2817     n= 2 mid  16.5 hit   0.0 net  +15.07
+      2026-10-29 21:00 KXBRENTD-26OCT2917     n= 1 mid  12.5 hit   0.0 net  +11.26
+      2026-11-02 22:00 KXBRENTD-26NOV0217     n= 1 mid  19.0 hit   0.0 net  +16.01
+      2026-11-05 22:00 KXBRENTD-26NOV0517     n= 1 mid  16.5 hit 100.0 net  -85.90
+      2026-11-10 22:00 KXBRENTD-26NOV1017     n= 1 mid  10.5 hit   0.0 net   +8.42
+      2026-11-12 22:00 KXBRENTD-26NOV1217     n= 1 mid  19.0 hit   0.0 net  +16.96
+      2026-11-17 22:00 KXBRENTD-26NOV1717     n= 1 mid  12.5 hit   0.0 net  +11.26
+      2026-11-23 22:00 KXBRENTD-26NOV2317     n= 1 mid  12.0 hit   0.0 net   +9.37
+      2026-11-25 22:00 KXBRENTD-26NOV2517     n= 1 mid  13.5 hit   0.0 net  +12.20
+      2026-11-30 22:00 KXBRENTD-26NOV3017     n= 1 mid  17.5 hit   0.0 net  +16.01
+      2026-12-01 22:00 KXBRENTD-26DEC0117     n= 1 mid  12.5 hit   0.0 net  +11.26
+      2026-12-02 22:00 KXBRENTD-26DEC0217     n= 1 mid  14.5 hit   0.0 net  +12.20
+      2026-12-14 22:00 KXBRENTD-26DEC1417     n= 1 mid  16.5 hit   0.0 net  +15.05
+    quotes taken from an hour with no trade (volh 0/None): 0/30
+
+## MIRROR: buy YES at ya, YES mid in [0.75,0.90), spread<=0.05, window A
+--- MIRROR cell, window A
+    events=19 rungs=19 close_days=19   (rungs/event mean 1.00)
+    YES hit rate vs mean YES mid: rung-pooled 89.47% vs 83.53% | event-averaged 89.47% vs 83.53%   (avg price paid 84.58c, avg fee 0.91c)
+    mean net c/contract: by event +3.99 | by close day +3.99 | rung-pooled +3.99
+    exact test (rungs independent, p=own YES mid): YES hits 17, expected 15.87; P(X>=17) = 0.3713
+    daily: sd 31.11c  t=+0.56 (n=19)   losing days 2/19   losing events 2/19   best day +21.8c worst day -86.8c
+    first half : 2026-09-22..2026-10-20 days=9 mean +3.22c t=+0.28 losing 1
+    second half: 2026-10-26..2026-12-14 days=10 mean +4.69c t=+0.49 losing 1
+    LOSING EVENTS (event mean net < 0):
+      2026-09-24 21:00 K:KXBRENTD-26SEP2417: event net -86.85c, 1 rungs, YES hit 0%
+         strike   100.5 yb 0.85 ya 0.86 h=1.00 ts=2026-09-24 20:00 res 0 net -86.8c
+      2026-11-09 22:00 K:KXBRENTD-26NOV0917: event net -80.17c, 1 rungs, YES hit 0%
+         strike    92.0 yb 0.75 ya 0.79 h=1.00 ts=2026-11-09 21:00 res 0 net -80.2c
+    per event (date UTC close | rungs | mean YES mid | YES hit | net c):
+      2026-09-22 21:00 KXBRENTD-26SEP2217     n= 1 mid  84.5 hit 100.0 net  +13.15
+      2026-09-23 21:00 KXBRENTD-26SEP2317     n= 1 mid  87.5 hit 100.0 net  +11.26
+      2026-09-24 21:00 KXBRENTD-26SEP2417     n= 1 mid  85.5 hit   0.0 net  -86.85
+      2026-09-29 21:00 KXBRENTD-26SEP2917     n= 1 mid  76.5 hit 100.0 net  +21.76
+      2026-10-06 21:00 KXBRENTD-26OCT0617     n= 1 mid  83.5 hit 100.0 net  +15.05
+      2026-10-07 21:00 KXBRENTD-26OCT0717     n= 1 mid  77.5 hit 100.0 net  +20.79
+      2026-10-08 21:00 KXBRENTD-26OCT0817     n= 1 mid  89.0 hit 100.0 net   +8.42
+      2026-10-14 21:00 KXBRENTD-26OCT1417     n= 1 mid  88.0 hit 100.0 net  +10.31
+      2026-10-20 21:00 KXBRENTD-26OCT2017     n= 1 mid  83.5 hit 100.0 net  +15.05
+      2026-10-26 21:00 KXBRENTD-26OCT2617     n= 1 mid  87.0 hit 100.0 net  +10.31
+      2026-10-29 21:00 KXBRENTD-26OCT2917     n= 1 mid  87.5 hit 100.0 net  +11.26
+      2026-11-02 22:00 KXBRENTD-26NOV0217     n= 1 mid  81.0 hit 100.0 net  +16.01
+      2026-11-05 22:00 KXBRENTD-26NOV0517     n= 1 mid  83.5 hit 100.0 net  +14.10
+      2026-11-09 22:00 KXBRENTD-26NOV0917     n= 1 mid  77.0 hit   0.0 net  -80.17
+      2026-11-18 22:00 KXBRENTD-26NOV1817     n= 1 mid  82.5 hit 100.0 net  +16.01
+      2026-11-24 22:00 KXBRENTD-26NOV2417     n= 1 mid  81.5 hit 100.0 net  +16.01
+      2026-11-25 22:00 KXBRENTD-26NOV2517     n= 1 mid  76.5 hit 100.0 net  +21.76
+      2026-12-03 22:00 KXBRENTD-26DEC0317     n= 1 mid  85.5 hit 100.0 net  +13.15
+      2026-12-14 22:00 KXBRENTD-26DEC1417     n= 1 mid  89.5 hit 100.0 net   +8.42
+
+## Other horizons (NO cell, same band/spread) and mirror, compact lines
+    NO   0.5-1.5h                      ev= 29 rungs= 30 days= 29 hit   3.3% mid  15.7% | net/event +10.37 net/day +10.37 t=+2.95 lose 1/29 | halves +14.19/ +6.81
+    MIR  0.5-1.5h                      ev= 19 rungs= 19 days= 19 hit  89.5% mid  83.5% | net/event  +3.99 net/day  +3.99 t=+0.56 lose 2/19 | halves  +3.22/ +4.69
+    NO   1.5-2.5h                      ev= 41 rungs= 41 days= 41 hit   7.3% mid  15.8% | net/event  +6.56 net/day  +6.56 t=+1.62 lose 3/41 | halves  +8.92/ +4.32
+    MIR  1.5-2.5h                      ev= 40 rungs= 40 days= 40 hit  90.0% mid  83.7% | net/event  +4.40 net/day  +4.40 t=+0.93 lose 4/40 | halves  -0.13/ +8.92
+    NO   2.5-3.5h                      ev= 42 rungs= 51 days= 42 hit   9.8% mid  15.6% | net/event  +5.24 net/day  +5.24 t=+1.27 lose 4/42 | halves  +6.90/ +3.57
+    MIR  2.5-3.5h                      ev= 42 rungs= 46 days= 42 hit  89.1% mid  83.8% | net/event  +3.13 net/day  +3.13 t=+0.68 lose 5/42 | halves  +6.43/ -0.17
+    NO   5.5-6.5h                      ev= 46 rungs= 78 days= 46 hit  16.7% mid  16.8% | net/event  -1.87 net/day  -1.87 t=-0.36 lose 9/46 | halves  +1.06/ -4.79
+    MIR  5.5-6.5h                      ev= 49 rungs= 85 days= 49 hit  82.4% mid  83.6% | net/event  -3.14 net/day  -3.14 t=-0.61 lose 11/49 | halves  -0.40/ -5.78
+
+## Sensitivity of the primary cell to the observation rule (NO cell / mirror, window A)
+    NO  newest frame (primary)         ev= 29 rungs= 30 days= 29 hit   3.3% mid  15.7% | net/event +10.37 net/day +10.37 t=+2.95 lose 1/29 | halves +14.19/ +6.81
+    MIR newest frame (primary)         ev= 19 rungs= 19 days= 19 hit  89.5% mid  83.5% | net/event  +3.99 net/day  +3.99 t=+0.56 lose 2/19 | halves  +3.22/ +4.69
+    NO  newest TWO-SIDED frame         ev= 29 rungs= 30 days= 29 hit   3.3% mid  15.7% | net/event +10.37 net/day +10.37 t=+2.95 lose 1/29 | halves +14.19/ +6.81
+    MIR newest TWO-SIDED frame         ev= 19 rungs= 19 days= 19 hit  89.5% mid  83.5% | net/event  +3.99 net/day  +3.99 t=+0.56 lose 2/19 | halves  +3.22/ +4.69
+    NO  lower-open window (0.5,1.5]    ev= 29 rungs= 30 days= 29 hit   3.3% mid  15.7% | net/event +10.37 net/day +10.37 t=+2.95 lose 1/29 | halves +14.19/ +6.81
+    MIR lower-open window (0.5,1.5]    ev= 19 rungs= 19 days= 19 hit  89.5% mid  83.5% | net/event  +3.99 net/day  +3.99 t=+0.56 lose 2/19 | halves  +3.22/ +4.69
+
+## Sensitivity to the band edges / spread rule (window A)
+    NO  band (lo,hi] instead of [lo,hi) ev= 29 rungs= 30 days= 29 hit   6.7% mid  16.2% | net/event  +7.42 net/day  +7.42 t=+1.59 lose 2/29 | halves +14.59/ +0.72
+    MIR band (lo,hi] instead of [lo,hi) ev= 19 rungs= 19 days= 19 hit  89.5% mid  83.5% | net/event  +3.99 net/day  +3.99 t=+0.56 lose 2/19 | halves  +3.22/ +4.69
+    NO  spread < 5c strictly           ev= 29 rungs= 30 days= 29 hit   3.3% mid  15.7% | net/event +10.37 net/day +10.37 t=+2.95 lose 1/29 | halves +14.19/ +6.81
+    MIR spread < 5c strictly           ev= 19 rungs= 19 days= 19 hit  89.5% mid  83.5% | net/event  +3.99 net/day  +3.99 t=+0.56 lose 2/19 | halves  +3.22/ +4.69
+
+## Drift of the YES mid into the close (late frame = window A, early frame = window B), cents
+--- rungs in band [0.10,0.25) & spread<=0.05 at the EARLY (1.5-2.5h) frame (no look-ahead)
+    early-frame rungs in band: 41; with no late frame 0, late frame one-sided 3 (these cannot be measured)
+    events=38 pairs=38 | mean over events: mean -0.41c median-of-event-medians -4.50c | pooled rungs: mean -0.41c median -4.50c | events with mean<0: 24/38
+      2026-09-21 21:00 KXBRENTD-26SEP2117     n= 1 mean -12.00c median -12.00c
+      2026-09-23 21:00 KXBRENTD-26SEP2317     n= 1 mean  -0.50c median  -0.50c
+      2026-09-24 21:00 KXBRENTD-26SEP2417     n= 1 mean +35.00c median +35.00c
+      2026-09-28 21:00 KXBRENTD-26SEP2817     n= 1 mean +23.00c median +23.00c
+      2026-09-29 21:00 KXBRENTD-26SEP2917     n= 1 mean  -4.00c median  -4.00c
+      2026-09-30 21:00 KXBRENTD-26SEP3017     n= 1 mean  -8.00c median  -8.00c
+      2026-10-01 21:00 KXBRENTD-26OCT0117     n= 1 mean  +2.00c median  +2.00c
+      2026-10-05 21:00 KXBRENTD-26OCT0517     n= 1 mean  +8.00c median  +8.00c
+      2026-10-06 21:00 KXBRENTD-26OCT0617     n= 1 mean  +2.00c median  +2.00c
+      2026-10-07 21:00 KXBRENTD-26OCT0717     n= 1 mean +19.50c median +19.50c
+      2026-10-08 21:00 KXBRENTD-26OCT0817     n= 1 mean -20.00c median -20.00c
+      2026-10-13 21:00 KXBRENTD-26OCT1317     n= 1 mean +15.00c median +15.00c
+      2026-10-14 21:00 KXBRENTD-26OCT1417     n= 1 mean -10.50c median -10.50c
+      2026-10-15 21:00 KXBRENTD-26OCT1517     n= 1 mean -14.50c median -14.50c
+      2026-10-19 21:00 KXBRENTD-26OCT1917     n= 1 mean  -4.50c median  -4.50c
+      2026-10-20 21:00 KXBRENTD-26OCT2017     n= 1 mean  -0.50c median  -0.50c
+      2026-10-22 21:00 KXBRENTD-26OCT2217     n= 1 mean  -9.50c median  -9.50c
+      2026-10-27 21:00 KXBRENTD-26OCT2717     n= 1 mean  +2.50c median  +2.50c
+      2026-10-28 21:00 KXBRENTD-26OCT2817     n= 1 mean  -8.00c median  -8.00c
+      2026-10-29 21:00 KXBRENTD-26OCT2917     n= 1 mean +36.50c median +36.50c
+      2026-11-02 22:00 KXBRENTD-26NOV0217     n= 1 mean -18.50c median -18.50c
+      2026-11-03 22:00 KXBRENTD-26NOV0317     n= 1 mean  -7.50c median  -7.50c
+      2026-11-04 22:00 KXBRENTD-26NOV0417     n= 1 mean  -4.50c median  -4.50c
+      2026-11-05 22:00 KXBRENTD-26NOV0517     n= 1 mean  -2.00c median  -2.00c
+      2026-11-09 22:00 KXBRENTD-26NOV0917     n= 1 mean +59.50c median +59.50c
+      2026-11-10 22:00 KXBRENTD-26NOV1017     n= 1 mean  -8.00c median  -8.00c
+      2026-11-12 22:00 KXBRENTD-26NOV1217     n= 1 mean  +1.00c median  +1.00c
+      2026-11-16 22:00 KXBRENTD-26NOV1617     n= 1 mean -13.00c median -13.00c
+      2026-11-17 22:00 KXBRENTD-26NOV1717     n= 1 mean  +0.00c median  +0.00c
+      2026-11-18 22:00 KXBRENTD-26NOV1817     n= 1 mean -14.00c median -14.00c
+      2026-11-23 22:00 KXBRENTD-26NOV2317     n= 1 mean -10.50c median -10.50c
+      2026-11-24 22:00 KXBRENTD-26NOV2417     n= 1 mean -11.50c median -11.50c
+      2026-11-25 22:00 KXBRENTD-26NOV2517     n= 1 mean  +0.50c median  +0.50c
+      2026-11-30 22:00 KXBRENTD-26NOV3017     n= 1 mean  +0.00c median  +0.00c
+      2026-12-01 22:00 KXBRENTD-26DEC0117     n= 1 mean  -6.50c median  -6.50c
+      2026-12-07 22:00 KXBRENTD-26DEC0717     n= 1 mean  -9.50c median  -9.50c
+      2026-12-09 22:00 KXBRENTD-26DEC0917     n= 1 mean  -5.50c median  -5.50c
+      2026-12-10 22:00 KXBRENTD-26DEC1017     n= 1 mean -17.00c median -17.00c
+--- rungs in the CELL at the LATE (0.5-1.5h) frame (selected on the late value: biased toward 'no drift' by construction)
+    events=29 pairs=30 | mean over events: mean -9.53c median-of-event-medians -2.00c | pooled rungs: mean -11.03c median -3.25c | events with mean<0: 17/29
+      2026-09-21 21:00 KXBRENTD-26SEP2117     n= 1 mean -21.50c median -21.50c
+      2026-09-23 21:00 KXBRENTD-26SEP2317     n= 1 mean  -0.50c median  -0.50c
+      2026-09-24 21:00 KXBRENTD-26SEP2417     n= 1 mean  +8.50c median  +8.50c
+      2026-09-28 21:00 KXBRENTD-26SEP2817     n= 1 mean  +6.50c median  +6.50c
+      2026-09-29 21:00 KXBRENTD-26SEP2917     n= 1 mean -22.00c median -22.00c
+      2026-09-30 21:00 KXBRENTD-26SEP3017     n= 1 mean -10.00c median -10.00c
+      2026-10-01 21:00 KXBRENTD-26OCT0117     n= 1 mean  +2.00c median  +2.00c
+      2026-10-05 21:00 KXBRENTD-26OCT0517     n= 1 mean  +8.00c median  +8.00c
+      2026-10-06 21:00 KXBRENTD-26OCT0617     n= 1 mean  +2.00c median  +2.00c
+      2026-10-08 21:00 KXBRENTD-26OCT0817     n= 1 mean -35.50c median -35.50c
+      2026-10-15 21:00 KXBRENTD-26OCT1517     n= 1 mean -14.50c median -14.50c
+      2026-10-19 21:00 KXBRENTD-26OCT1917     n= 1 mean  -4.50c median  -4.50c
+      2026-10-20 21:00 KXBRENTD-26OCT2017     n= 1 mean  -0.50c median  -0.50c
+      2026-10-22 21:00 KXBRENTD-26OCT2217     n= 1 mean -14.50c median -14.50c
+      2026-10-26 21:00 KXBRENTD-26OCT2617     n= 1 mean -41.00c median -41.00c
+      2026-10-27 21:00 KXBRENTD-26OCT2717     n= 1 mean  +2.50c median  +2.50c
+      2026-10-28 21:00 KXBRENTD-26OCT2817     n= 2 mean -54.75c median -54.75c
+      2026-10-29 21:00 KXBRENTD-26OCT2917     n= 1 mean  +8.00c median  +8.00c
+      2026-11-02 22:00 KXBRENTD-26NOV0217     n= 1 mean -43.00c median -43.00c
+      2026-11-05 22:00 KXBRENTD-26NOV0517     n= 1 mean  -2.00c median  -2.00c
+      2026-11-10 22:00 KXBRENTD-26NOV1017     n= 1 mean  -8.00c median  -8.00c
+      2026-11-12 22:00 KXBRENTD-26NOV1217     n= 1 mean  +1.00c median  +1.00c
+      2026-11-17 22:00 KXBRENTD-26NOV1717     n= 1 mean  +0.00c median  +0.00c
+      2026-11-23 22:00 KXBRENTD-26NOV2317     n= 1 mean -10.50c median -10.50c
+      2026-11-25 22:00 KXBRENTD-26NOV2517     n= 1 mean  +0.50c median  +0.50c
+      2026-11-30 22:00 KXBRENTD-26NOV3017     n= 1 mean  +0.00c median  +0.00c
+      2026-12-01 22:00 KXBRENTD-26DEC0117     n= 1 mean  -6.50c median  -6.50c
+      2026-12-02 22:00 KXBRENTD-26DEC0217     n= 1 mean  +6.00c median  +6.00c
+      2026-12-14 22:00 KXBRENTD-26DEC1417     n= 1 mean -32.00c median -32.00c
+
+======================================================================================================================
+RECORDED FRAMES | KXBRENTD
+======================================================================================================================
+rung observations (any quote state) by window: {'A': 61, 'B': 61, 'C': 61, 'D': 61}
+  window A [0.5,1.5]h: obs 61  one-sided/dropped 52  h values seen [(0.63, 29), (0.64, 15), (0.73, 17)]
+  window B [1.5,2.5]h: obs 61  one-sided/dropped 48  h values seen [(1.65, 18), (1.66, 15), (1.67, 11), (1.76, 17)]
+  window C [2.5,3.5]h: obs 61  one-sided/dropped 41  h values seen [(2.68, 29), (2.7, 15), (2.79, 17)]
+  window D [5.5,6.5]h: obs 61  one-sided/dropped 28  h values seen [(5.75, 44), (5.86, 17)]
+
+## PRIMARY: buy NO, YES mid in [0.10,0.25), spread<=0.05, window A (0.5-1.5h before close)
+--- NO cell, window A
+    no rungs
+
+## MIRROR: buy YES at ya, YES mid in [0.75,0.90), spread<=0.05, window A
+--- MIRROR cell, window A
+    no rungs
+
+## Other horizons (NO cell, same band/spread) and mirror, compact lines
+    NO   0.5-1.5h                      no rungs
+    MIR  0.5-1.5h                      no rungs
+    NO   1.5-2.5h                      no rungs
+    MIR  1.5-2.5h                      ev=  1 rungs=  1 days=  1 hit 100.0% mid  83.0% | net/event +15.05 net/day +15.05 t= +nan lose 0/1 | halves   +nan/+15.05
+    NO   2.5-3.5h                      ev=  3 rungs=  3 days=  3 hit  33.3% mid  14.0% | net/event -20.80 net/day -20.80 t=-0.61 lose 1/3 | halves  +9.37/-35.89
+    MIR  2.5-3.5h                      ev=  2 rungs=  2 days=  2 hit 100.0% mid  88.0% | net/event  +9.84 net/day  +9.84 t=+6.93 lose 0/2 | halves +11.26/ +8.42
+    NO   5.5-6.5h                      ev=  3 rungs=  3 days=  3 hit   0.0% mid  15.5% | net/event +13.48 net/day +13.48 t=+5.33 lose 0/3 | halves +16.01/+12.22
+    MIR  5.5-6.5h                      ev=  4 rungs=  4 days=  4 hit 100.0% mid  83.4% | net/event +14.82 net/day +14.82 t=+7.73 lose 0/4 | halves +11.73/+17.92
+
+## Sensitivity of the primary cell to the observation rule (NO cell / mirror, window A)
+    NO  newest frame (primary)         no rungs
+    MIR newest frame (primary)         no rungs
+    NO  newest TWO-SIDED frame         no rungs
+    MIR newest TWO-SIDED frame         no rungs
+    NO  lower-open window (0.5,1.5]    no rungs
+    MIR lower-open window (0.5,1.5]    no rungs
+
+## Sensitivity to the band edges / spread rule (window A)
+    NO  band (lo,hi] instead of [lo,hi) no rungs
+    MIR band (lo,hi] instead of [lo,hi) no rungs
+    NO  spread < 5c strictly           no rungs
+    MIR spread < 5c strictly           no rungs
+
+## Drift of the YES mid into the close (late frame = window A, early frame = window B), cents
+--- rungs in band [0.10,0.25) & spread<=0.05 at the EARLY (1.5-2.5h) frame (no look-ahead)
+    no pairs
+--- rungs in the CELL at the LATE (0.5-1.5h) frame (selected on the late value: biased toward 'no drift' by construction)
+    no pairs
+
+======================================================================================================================
+HISTORY FRAMES | KXWTI
+======================================================================================================================
+rung observations (any quote state) by window: {'A': 1850, 'B': 1852, 'C': 1835, 'D': 1794}
+  window A [0.5,1.5]h: obs 1850  one-sided/dropped 1521  h values seen [(0.5, 1781), (1.5, 69)]
+  window B [1.5,2.5]h: obs 1852  one-sided/dropped 1351  h values seen [(1.5, 1816), (2.5, 36)]
+  window C [2.5,3.5]h: obs 1835  one-sided/dropped 1210  h values seen [(2.5, 1742), (3.5, 93)]
+  window D [5.5,6.5]h: obs 1794  one-sided/dropped 809  h values seen [(5.5, 1715), (6.5, 79)]
+
+## PRIMARY: buy NO, YES mid in [0.10,0.25), spread<=0.05, window A (0.5-1.5h before close)
+--- NO cell, window A
+    events=25 rungs=25 close_days=25   (rungs/event mean 1.00)
+    YES hit rate vs mean YES mid: rung-pooled 16.00% vs 16.68% | event-averaged 16.00% vs 16.68%   (avg price paid 84.12c, avg fee 0.93c)
+    mean net c/contract: by event -1.05 | by close day -1.05 | rung-pooled -1.05
+    exact test (rungs independent, p=own YES mid): YES hits 4, expected 4.17; P(X<=4) = 0.5930
+    daily: sd 36.01c  t=-0.15 (n=25)   losing days 4/25   losing events 4/25   best day +20.8c worst day -85.9c
+    first half : 2026-09-18..2026-10-13 days=12 mean +6.42c t=+0.80 losing 1
+    second half: 2026-10-14..2026-12-15 days=13 mean -7.93c t=-0.68 losing 3
+    LOSING EVENTS (event mean net < 0):
+      2026-09-23 18:30 K:KXWTI-26SEP2314: event net -81.12c, 1 rungs, YES hit 100%
+         strike   91.99 yb 0.20 ya 0.22 h=0.50 ts=2026-09-23 18:00 res 1 net -81.1c
+      2026-10-16 18:30 K:KXWTI-26OCT1614: event net -81.12c, 1 rungs, YES hit 100%
+         strike   98.99 yb 0.20 ya 0.21 h=0.50 ts=2026-10-16 18:00 res 1 net -81.1c
+      2026-11-05 19:30 K:KXWTI-26NOV0514: event net -85.90c, 1 rungs, YES hit 100%
+         strike   90.49 yb 0.15 ya 0.16 h=0.50 ts=2026-11-05 19:00 res 1 net -85.9c
+      2026-12-15 19:30 K:KXWTI-26DEC1514: event net -77.28c, 1 rungs, YES hit 100%
+         strike   75.99 yb 0.24 ya 0.25 h=0.50 ts=2026-12-15 19:00 res 1 net -77.3c
+    per event (date UTC close | rungs | mean YES mid | YES hit | net c):
+      2026-09-18 18:30 KXWTI-26SEP1814        n= 1 mid  12.0 hit   0.0 net  +10.31
+      2026-09-21 18:30 KXWTI-26SEP2114        n= 1 mid  22.5 hit   0.0 net  +19.83
+      2026-09-23 18:30 KXWTI-26SEP2314        n= 1 mid  21.0 hit 100.0 net  -81.12
+      2026-09-24 18:30 KXWTI-26SEP2414        n= 1 mid  12.5 hit   0.0 net  +11.26
+      2026-09-25 18:30 KXWTI-26SEP2514        n= 1 mid  20.5 hit   0.0 net  +18.88
+      2026-09-28 18:30 KXWTI-26SEP2814        n= 1 mid  11.5 hit   0.0 net  +10.31
+      2026-09-29 18:30 KXWTI-26SEP2914        n= 1 mid  18.5 hit   0.0 net  +16.01
+      2026-09-30 18:30 KXWTI-26SEP3014        n= 1 mid  22.5 hit   0.0 net  +20.79
+      2026-10-01 18:30 KXWTI-26OCT0114        n= 1 mid  15.5 hit   0.0 net  +14.10
+      2026-10-05 18:30 KXWTI-26OCT0514        n= 1 mid  10.0 hit   0.0 net   +7.48
+      2026-10-08 18:30 KXWTI-26OCT0814        n= 1 mid  15.5 hit   0.0 net  +13.15
+      2026-10-13 18:30 KXWTI-26OCT1314        n= 1 mid  17.5 hit   0.0 net  +16.01
+      2026-10-14 18:30 KXWTI-26OCT1414        n= 1 mid  11.0 hit   0.0 net   +9.37
+      2026-10-16 18:30 KXWTI-26OCT1614        n= 1 mid  20.5 hit 100.0 net  -81.12
+      2026-10-28 18:30 KXWTI-26OCT2814        n= 1 mid  18.5 hit   0.0 net  +16.96
+      2026-10-29 18:30 KXWTI-26OCT2914        n= 1 mid  10.0 hit   0.0 net   +8.42
+      2026-11-03 19:30 KXWTI-26NOV0314        n= 1 mid  16.0 hit   0.0 net  +14.10
+      2026-11-04 19:30 KXWTI-26NOV0414        n= 1 mid  21.5 hit   0.0 net  +19.83
+      2026-11-05 19:30 KXWTI-26NOV0514        n= 1 mid  15.5 hit 100.0 net  -85.90
+      2026-11-06 19:30 KXWTI-26NOV0614        n= 1 mid  11.0 hit   0.0 net   +9.37
+      2026-11-09 19:30 KXWTI-26NOV0914        n= 1 mid  18.5 hit   0.0 net  +16.96
+      2026-11-10 19:30 KXWTI-26NOV1014        n= 1 mid  15.5 hit   0.0 net  +14.10
+      2026-11-13 19:30 KXWTI-26NOV1314        n= 1 mid  22.5 hit   0.0 net  +20.79
+      2026-11-20 19:30 KXWTI-26NOV2014        n= 1 mid  12.5 hit   0.0 net  +11.26
+      2026-12-15 19:30 KXWTI-26DEC1514        n= 1 mid  24.5 hit 100.0 net  -77.28
+    quotes taken from an hour with no trade (volh 0/None): 0/25
+
+## MIRROR: buy YES at ya, YES mid in [0.75,0.90), spread<=0.05, window A
+--- MIRROR cell, window A
+    events=25 rungs=25 close_days=25   (rungs/event mean 1.00)
+    YES hit rate vs mean YES mid: rung-pooled 84.00% vs 83.26% | event-averaged 84.00% vs 83.26%   (avg price paid 84.04c, avg fee 0.93c)
+    mean net c/contract: by event -0.97 | by close day -0.97 | rung-pooled -0.97
+    exact test (rungs independent, p=own YES mid): YES hits 21, expected 20.82; P(X>=21) = 0.5898
+    daily: sd 36.43c  t=-0.13 (n=25)   losing days 4/25   losing events 4/25   best day +20.8c worst day -86.8c
+    first half : 2026-09-22..2026-10-23 days=12 mean -9.54c t=-0.74 losing 3
+    second half: 2026-10-26..2026-12-17 days=13 mean +6.93c t=+0.97 losing 1
+    LOSING EVENTS (event mean net < 0):
+      2026-10-01 18:30 K:KXWTI-26OCT0114: event net -86.85c, 1 rungs, YES hit 0%
+         strike   92.99 yb 0.85 ya 0.86 h=0.50 ts=2026-10-01 18:00 res 0 net -86.8c
+      2026-10-19 18:30 K:KXWTI-26OCT1914: event net -83.99c, 1 rungs, YES hit 0%
+         strike   98.99 yb 0.82 ya 0.83 h=0.50 ts=2026-10-19 18:00 res 0 net -84.0c
+      2026-10-22 18:30 K:KXWTI-26OCT2214: event net -80.17c, 1 rungs, YES hit 0%
+         strike   99.49 yb 0.78 ya 0.79 h=0.50 ts=2026-10-22 18:00 res 0 net -80.2c
+      2026-11-17 19:30 K:KXWTI-26NOV1714: event net -78.24c, 1 rungs, YES hit 0%
+         strike   84.99 yb 0.74 ya 0.77 h=0.50 ts=2026-11-17 19:00 res 0 net -78.2c
+    per event (date UTC close | rungs | mean YES mid | YES hit | net c):
+      2026-09-22 18:30 KXWTI-26SEP2214        n= 1 mid  89.5 hit 100.0 net   +9.37
+      2026-10-01 18:30 KXWTI-26OCT0114        n= 1 mid  85.5 hit   0.0 net  -86.85
+      2026-10-02 18:30 KXWTI-26OCT0214        n= 1 mid  86.5 hit 100.0 net  +12.20
+      2026-10-06 18:30 KXWTI-26OCT0614        n= 1 mid  89.5 hit 100.0 net   +9.37
+      2026-10-07 18:30 KXWTI-26OCT0714        n= 1 mid  78.5 hit 100.0 net  +18.88
+      2026-10-09 18:30 KXWTI-26OCT0914        n= 1 mid  84.5 hit 100.0 net  +14.10
+      2026-10-13 18:30 KXWTI-26OCT1314        n= 1 mid  76.5 hit 100.0 net  +20.79
+      2026-10-19 18:30 KXWTI-26OCT1914        n= 1 mid  82.5 hit   0.0 net  -83.99
+      2026-10-20 18:30 KXWTI-26OCT2014        n= 1 mid  77.5 hit 100.0 net  +19.83
+      2026-10-21 18:30 KXWTI-26OCT2114        n= 1 mid  86.5 hit 100.0 net  +12.20
+      2026-10-22 18:30 KXWTI-26OCT2214        n= 1 mid  78.5 hit   0.0 net  -80.17
+      2026-10-23 18:30 KXWTI-26OCT2314        n= 1 mid  78.5 hit 100.0 net  +19.83
+      2026-10-26 18:30 KXWTI-26OCT2614        n= 1 mid  84.0 hit 100.0 net  +14.10
+      2026-10-27 18:30 KXWTI-26OCT2714        n= 1 mid  85.5 hit 100.0 net  +13.15
+      2026-10-29 18:30 KXWTI-26OCT2914        n= 1 mid  86.5 hit 100.0 net  +12.20
+      2026-10-30 18:30 KXWTI-26OCT3014        n= 1 mid  78.5 hit 100.0 net  +19.83
+      2026-11-03 19:30 KXWTI-26NOV0314        n= 1 mid  82.0 hit 100.0 net  +16.01
+      2026-11-04 19:30 KXWTI-26NOV0414        n= 1 mid  86.5 hit 100.0 net  +12.20
+      2026-11-05 19:30 KXWTI-26NOV0514        n= 1 mid  86.5 hit 100.0 net  +12.20
+      2026-11-06 19:30 KXWTI-26NOV0614        n= 1 mid  88.5 hit 100.0 net  +10.31
+      2026-11-13 19:30 KXWTI-26NOV1314        n= 1 mid  83.5 hit 100.0 net  +14.10
+      2026-11-17 19:30 KXWTI-26NOV1714        n= 1 mid  75.5 hit   0.0 net  -78.24
+      2026-12-01 19:30 KXWTI-26DEC0114        n= 1 mid  85.5 hit 100.0 net  +13.15
+      2026-12-04 19:30 KXWTI-26DEC0414        n= 1 mid  88.0 hit 100.0 net  +10.31
+      2026-12-17 19:30 KXWTI-26DEC1714        n= 1 mid  77.0 hit 100.0 net  +20.79
+
+## Other horizons (NO cell, same band/spread) and mirror, compact lines
+    NO   0.5-1.5h                      ev= 25 rungs= 25 days= 25 hit  16.0% mid  16.7% | net/event  -1.05 net/day  -1.05 t=-0.15 lose 4/25 | halves  +6.42/ -7.93
+    MIR  0.5-1.5h                      ev= 25 rungs= 25 days= 25 hit  84.0% mid  83.3% | net/event  -0.97 net/day  -0.97 t=-0.13 lose 4/25 | halves  -9.54/ +6.93
+    NO   1.5-2.5h                      ev= 46 rungs= 46 days= 45 hit  15.2% mid  16.6% | net/event  -0.27 net/day  -0.46 t=-0.09 lose 7/45 | halves  +5.68/ -6.34
+    MIR  1.5-2.5h                      ev= 50 rungs= 54 days= 50 hit  85.2% mid  82.8% | net/event  -0.31 net/day  -0.31 t=-0.06 lose 8/50 | halves  -0.23/ -0.39
+    NO   2.5-3.5h                      ev= 61 rungs= 67 days= 60 hit  10.4% mid  16.1% | net/event  +2.99 net/day  +2.81 t=+0.69 lose 7/60 | halves  +7.00/ -1.38
+    MIR  2.5-3.5h                      ev= 57 rungs= 64 days= 56 hit  78.1% mid  83.2% | net/event  -6.72 net/day  -7.06 t=-1.34 lose 14/56 | halves -14.85/ +0.73
+    NO   5.5-6.5h                      ev= 64 rungs=116 days= 63 hit  16.4% mid  16.5% | net/event  -1.21 net/day  -1.40 t=-0.31 lose 12/63 | halves  -4.81/ +1.91
+    MIR  5.5-6.5h                      ev= 64 rungs=115 days= 63 hit  81.7% mid  83.2% | net/event  -3.00 net/day  -3.28 t=-0.74 lose 16/63 | halves  +1.76/ -8.17
+
+## Sensitivity of the primary cell to the observation rule (NO cell / mirror, window A)
+    NO  newest frame (primary)         ev= 25 rungs= 25 days= 25 hit  16.0% mid  16.7% | net/event  -1.05 net/day  -1.05 t=-0.15 lose 4/25 | halves  +6.42/ -7.93
+    MIR newest frame (primary)         ev= 25 rungs= 25 days= 25 hit  84.0% mid  83.3% | net/event  -0.97 net/day  -0.97 t=-0.13 lose 4/25 | halves  -9.54/ +6.93
+    NO  newest TWO-SIDED frame         ev= 27 rungs= 28 days= 27 hit  14.3% mid  16.4% | net/event  -0.05 net/day  -0.05 t=-0.01 lose 4/27 | halves  +7.30/ -6.87
+    MIR newest TWO-SIDED frame         ev= 26 rungs= 26 days= 26 hit  84.6% mid  83.5% | net/event  -0.58 net/day  -0.58 t=-0.08 lose 4/26 | halves  -7.72/ +6.57
+    NO  lower-open window (0.5,1.5]    ev= 46 rungs= 46 days= 45 hit  15.2% mid  16.6% | net/event  -0.27 net/day  -0.46 t=-0.09 lose 7/45 | halves  +5.68/ -6.34
+    MIR lower-open window (0.5,1.5]    ev= 50 rungs= 54 days= 50 hit  85.2% mid  82.8% | net/event  -0.31 net/day  -0.31 t=-0.06 lose 8/50 | halves  -0.23/ -0.39
+
+## Sensitivity to the band edges / spread rule (window A)
+    NO  band (lo,hi] instead of [lo,hi) ev= 23 rungs= 23 days= 23 hit  17.4% mid  17.3% | net/event  -1.83 net/day  -1.83 t=-0.23 lose 4/23 | halves  +6.32/ -9.30
+    MIR band (lo,hi] instead of [lo,hi) ev= 25 rungs= 25 days= 25 hit  84.0% mid  83.3% | net/event  -0.97 net/day  -0.97 t=-0.13 lose 4/25 | halves  -9.54/ +6.93
+    NO  spread < 5c strictly           ev= 25 rungs= 25 days= 25 hit  16.0% mid  16.7% | net/event  -1.05 net/day  -1.05 t=-0.15 lose 4/25 | halves  +6.42/ -7.93
+    MIR spread < 5c strictly           ev= 25 rungs= 25 days= 25 hit  84.0% mid  83.3% | net/event  -0.97 net/day  -0.97 t=-0.13 lose 4/25 | halves  -9.54/ +6.93
+
+## Drift of the YES mid into the close (late frame = window A, early frame = window B), cents
+--- rungs in band [0.10,0.25) & spread<=0.05 at the EARLY (1.5-2.5h) frame (no look-ahead)
+    early-frame rungs in band: 46; with no late frame 0, late frame one-sided 3 (these cannot be measured)
+    events=43 pairs=43 | mean over events: mean -0.17c median-of-event-medians -8.50c | pooled rungs: mean -0.17c median -8.50c | events with mean<0: 31/43
+      2026-09-18 18:30 KXWTI-26SEP1814        n= 1 mean -10.50c median -10.50c
+      2026-09-21 18:30 KXWTI-26SEP2114        n= 1 mean +50.00c median +50.00c
+      2026-09-24 18:30 KXWTI-26SEP2414        n= 1 mean +24.00c median +24.00c
+      2026-09-25 18:30 KXWTI-26SEP2514        n= 1 mean -15.50c median -15.50c
+      2026-09-28 18:30 KXWTI-26SEP2814        n= 1 mean -11.50c median -11.50c
+      2026-09-29 18:30 KXWTI-26SEP2914        n= 1 mean  -9.00c median  -9.00c
+      2026-09-30 18:30 KXWTI-26SEP3014        n= 1 mean -19.50c median -19.50c
+      2026-10-02 18:30 KXWTI-26OCT0214        n= 1 mean  -8.00c median  -8.00c
+      2026-10-05 18:30 KXWTI-26OCT0514        n= 1 mean -11.00c median -11.00c
+      2026-10-06 18:30 KXWTI-26OCT0614        n= 1 mean -11.00c median -11.00c
+      2026-10-07 18:30 KXWTI-26OCT0714        n= 1 mean -10.00c median -10.00c
+      2026-10-08 18:30 KXWTI-26OCT0814        n= 1 mean +36.50c median +36.50c
+      2026-10-09 18:30 KXWTI-26OCT0914        n= 1 mean +27.00c median +27.00c
+      2026-10-13 18:30 KXWTI-26OCT1314        n= 1 mean -20.50c median -20.50c
+      2026-10-14 18:30 KXWTI-26OCT1414        n= 1 mean  -8.00c median  -8.00c
+      2026-10-15 18:30 KXWTI-26OCT1514        n= 1 mean -17.50c median -17.50c
+      2026-10-16 18:30 KXWTI-26OCT1614        n= 1 mean  -1.50c median  -1.50c
+      2026-10-19 18:30 KXWTI-26OCT1914        n= 1 mean +17.00c median +17.00c
+      2026-10-20 18:30 KXWTI-26OCT2014        n= 1 mean -13.00c median -13.00c
+      2026-10-21 18:30 KXWTI-26OCT2114        n= 1 mean  -4.00c median  -4.00c
+      2026-10-22 18:30 KXWTI-26OCT2214        n= 1 mean +18.00c median +18.00c
+      2026-10-23 18:30 KXWTI-26OCT2314        n= 1 mean  -8.00c median  -8.00c
+      2026-10-26 18:30 KXWTI-26OCT2614        n= 1 mean -20.00c median -20.00c
+      2026-10-29 18:30 KXWTI-26OCT2914        n= 1 mean +29.00c median +29.00c
+      2026-10-30 18:30 KXWTI-26OCT3014        n= 1 mean -14.00c median -14.00c
+      2026-11-02 19:30 KXWTI-26NOV0214        n= 1 mean  -4.00c median  -4.00c
+      2026-11-03 19:30 KXWTI-26NOV03          n= 1 mean  -7.00c median  -7.00c
+      2026-11-03 19:30 KXWTI-26NOV0314        n= 1 mean  -8.50c median  -8.50c
+      2026-11-04 19:30 KXWTI-26NOV0414        n= 1 mean -11.50c median -11.50c
+      2026-11-05 19:30 KXWTI-26NOV0514        n= 1 mean -11.00c median -11.00c
+      2026-11-06 19:30 KXWTI-26NOV0614        n= 1 mean +27.00c median +27.00c
+      2026-11-09 19:30 KXWTI-26NOV0914        n= 1 mean  -9.00c median  -9.00c
+      2026-11-10 19:30 KXWTI-26NOV1014        n= 1 mean -15.00c median -15.00c
+      2026-11-12 19:30 KXWTI-26NOV1214        n= 1 mean  +3.00c median  +3.00c
+      2026-11-13 19:30 KXWTI-26NOV1314        n= 1 mean  -2.00c median  -2.00c
+      2026-11-16 19:30 KXWTI-26NOV1614        n= 1 mean -20.00c median -20.00c
+      2026-11-18 19:30 KXWTI-26NOV1814        n= 1 mean +20.00c median +20.00c
+      2026-11-19 19:30 KXWTI-26NOV1914        n= 1 mean  -9.00c median  -9.00c
+      2026-11-23 19:30 KXWTI-26NOV2314        n= 1 mean -20.00c median -20.00c
+      2026-11-25 19:30 KXWTI-26NOV2514        n= 1 mean -10.00c median -10.00c
+      2026-12-01 19:30 KXWTI-26DEC0114        n= 1 mean +17.50c median +17.50c
+      2026-12-04 19:30 KXWTI-26DEC0414        n= 1 mean +70.50c median +70.50c
+      2026-12-07 19:30 KXWTI-26DEC0714        n= 1 mean  -7.50c median  -7.50c
+--- rungs in the CELL at the LATE (0.5-1.5h) frame (selected on the late value: biased toward 'no drift' by construction)
+    events=25 pairs=25 | mean over events: mean -12.14c median-of-event-medians -13.00c | pooled rungs: mean -12.14c median -13.00c | events with mean<0: 18/25
+      2026-09-18 18:30 KXWTI-26SEP1814        n= 1 mean -10.50c median -10.50c
+      2026-09-21 18:30 KXWTI-26SEP2114        n= 1 mean +16.50c median +16.50c
+      2026-09-23 18:30 KXWTI-26SEP2314        n= 1 mean  -5.00c median  -5.00c
+      2026-09-24 18:30 KXWTI-26SEP2414        n= 1 mean  +8.00c median  +8.00c
+      2026-09-25 18:30 KXWTI-26SEP2514        n= 1 mean -19.00c median -19.00c
+      2026-09-28 18:30 KXWTI-26SEP2814        n= 1 mean -21.00c median -21.00c
+      2026-09-29 18:30 KXWTI-26SEP2914        n= 1 mean -40.50c median -40.50c
+      2026-09-30 18:30 KXWTI-26SEP3014        n= 1 mean -27.00c median -27.00c
+      2026-10-01 18:30 KXWTI-26OCT0114        n= 1 mean +14.00c median +14.00c
+      2026-10-05 18:30 KXWTI-26OCT0514        n= 1 mean -26.00c median -26.00c
+      2026-10-08 18:30 KXWTI-26OCT0814        n= 1 mean  +7.00c median  +7.00c
+      2026-10-13 18:30 KXWTI-26OCT1314        n= 1 mean -40.00c median -40.00c
+      2026-10-14 18:30 KXWTI-26OCT1414        n= 1 mean -27.00c median -27.00c
+      2026-10-16 18:30 KXWTI-26OCT1614        n= 1 mean  -1.50c median  -1.50c
+      2026-10-28 18:30 KXWTI-26OCT2814        n= 1 mean -33.00c median -33.00c
+      2026-10-29 18:30 KXWTI-26OCT2914        n= 1 mean  +6.50c median  +6.50c
+      2026-11-03 19:30 KXWTI-26NOV0314        n= 1 mean -13.00c median -13.00c
+      2026-11-04 19:30 KXWTI-26NOV0414        n= 1 mean -11.00c median -11.00c
+      2026-11-05 19:30 KXWTI-26NOV0514        n= 1 mean -22.00c median -22.00c
+      2026-11-06 19:30 KXWTI-26NOV0614        n= 1 mean  +4.50c median  +4.50c
+      2026-11-09 19:30 KXWTI-26NOV0914        n= 1 mean -15.00c median -15.00c
+      2026-11-10 19:30 KXWTI-26NOV1014        n= 1 mean -29.00c median -29.00c
+      2026-11-13 19:30 KXWTI-26NOV1314        n= 1 mean  -2.00c median  -2.00c
+      2026-11-20 19:30 KXWTI-26NOV2014        n= 1 mean  +4.00c median  +4.00c
+      2026-12-15 19:30 KXWTI-26DEC1514        n= 1 mean -21.50c median -21.50c
+
+======================================================================================================================
+RECORDED FRAMES | KXWTI
+======================================================================================================================
+rung observations (any quote state) by window: {'A': 80, 'B': 85, 'C': 85, 'D': 80}
+  window A [0.5,1.5]h: obs 80  one-sided/dropped 80  h values seen [(0.59, 22), (0.6, 19), (0.61, 18), (0.68, 21)]
+  window B [1.5,2.5]h: obs 85  one-sided/dropped 84  h values seen [(1.62, 40), (1.63, 16), (1.71, 21), (2.13, 8)]
+  window C [2.5,3.5]h: obs 85  one-sided/dropped 83  h values seen [(2.64, 48), (2.65, 16), (2.75, 21)]
+  window D [5.5,6.5]h: obs 80  one-sided/dropped 56  h values seen [(5.71, 18), (5.72, 46), (5.82, 16)]
+
+## PRIMARY: buy NO, YES mid in [0.10,0.25), spread<=0.05, window A (0.5-1.5h before close)
+--- NO cell, window A
+    no rungs
+
+## MIRROR: buy YES at ya, YES mid in [0.75,0.90), spread<=0.05, window A
+--- MIRROR cell, window A
+    no rungs
+
+## Other horizons (NO cell, same band/spread) and mirror, compact lines
+    NO   0.5-1.5h                      no rungs
+    MIR  0.5-1.5h                      no rungs
+    NO   1.5-2.5h                      no rungs
+    MIR  1.5-2.5h                      no rungs
+    NO   2.5-3.5h                      no rungs
+    MIR  2.5-3.5h                      no rungs
+    NO   5.5-6.5h                      ev=  3 rungs=  3 days=  3 hit   0.0% mid  12.5% | net/event +11.26 net/day +11.26 t=+7.79 lose 0/3 | halves +10.31/+11.73
+    MIR  5.5-6.5h                      ev=  1 rungs=  1 days=  1 hit 100.0% mid  83.5% | net/event +15.05 net/day +15.05 t= +nan lose 0/1 | halves   +nan/+15.05
+
+## Sensitivity of the primary cell to the observation rule (NO cell / mirror, window A)
+    NO  newest frame (primary)         no rungs
+    MIR newest frame (primary)         no rungs
+    NO  newest TWO-SIDED frame         no rungs
+    MIR newest TWO-SIDED frame         no rungs
+    NO  lower-open window (0.5,1.5]    no rungs
+    MIR lower-open window (0.5,1.5]    no rungs
+
+## Sensitivity to the band edges / spread rule (window A)
+    NO  band (lo,hi] instead of [lo,hi) no rungs
+    MIR band (lo,hi] instead of [lo,hi) no rungs
+    NO  spread < 5c strictly           no rungs
+    MIR spread < 5c strictly           no rungs
+
+## Drift of the YES mid into the close (late frame = window A, early frame = window B), cents
+--- rungs in band [0.10,0.25) & spread<=0.05 at the EARLY (1.5-2.5h) frame (no look-ahead)
+    no pairs
+--- rungs in the CELL at the LATE (0.5-1.5h) frame (selected on the late value: biased toward 'no drift' by construction)
+    no pairs
+
+======================================================================================================================
+RECORDED BOOKS: the most recent Brent events, rungs ever in the NO band (mid in [0.10,0.25), spread<=0.05, two-sided) inside the 0.5-1.5h window
+======================================================================================================================
+K:KXBRENTD-26DEC2117 close 2026-12-21 22:00 UTC: rungs ever quoted 19, frames in window 2, first frame at 2026-12-19 23:36 last 2026-12-21 21:47
+    rungs ever in the cell inside the window: 0 | in the cell at the newest window frame: 0 | two-sided in band at newest frame ignoring spread: 0
+    ladder at newest window frame 2026-12-21 21:16 (h=0.73):
+         strike   83.5 yb 0.99 ya None ybs 115.0 yas 0.0 res 1.0
+         strike   84.0 yb 0.99 ya None ybs 100.0 yas 0.0 res 1.0
+         strike   84.5 yb 0.99 ya None ybs 100.0 yas 0.0 res 1.0
+         strike   85.0 yb 0.99 ya None ybs 55.0 yas 0.0 res 1.0
+         strike   85.5 yb 0.99 ya None ybs 20.0 yas 0.0 res 1.0
+         strike   86.0 yb 0.99 ya None ybs 20.0 yas 0.0 res 1.0
+         strike   86.5 yb 0.97 ya None ybs 89.48 yas 0.0 res 1.0
+         strike   87.0 yb 0.98 ya None ybs 43.98 yas 0.0 res 1.0
+         strike   87.5 yb 0.97 ya None ybs 43.48 yas 0.0 res 1.0
+         strike   88.0 yb 0.97 ya None ybs 34.46 yas 0.0 res 1.0
+         strike   88.5 yb 0.9 ya 0.94 ybs 1.0 yas 0.01 res 1.0
+         strike   89.0 yb 0.03 ya 0.05 ybs 500.0 yas 17.01 res 0.0
+         strike   89.5 yb None ya 0.03 ybs 0.0 yas 106.8 res 0.0
+         strike   90.0 yb None ya 0.02 ybs 0.0 yas 48.0 res 0.0
+         strike   90.5 yb None ya 0.02 ybs 0.0 yas 239.0 res 0.0
+         strike   91.0 yb None ya 0.01 ybs 0.0 yas 20.0 res 0.0
+         strike   91.5 yb None ya 0.01 ybs 0.0 yas 20.0 res 0.0
+K:KXBRENTD-26DEC2217 close 2026-12-22 22:00 UTC: rungs ever quoted 18, frames in window 2, first frame at 2026-12-21 10:31 last 2026-12-22 21:52
+    rungs ever in the cell inside the window: 0 | in the cell at the newest window frame: 0 | two-sided in band at newest frame ignoring spread: 0
+    ladder at newest window frame 2026-12-22 21:22 (h=0.63):
+         strike   85.0 yb 0.98 ya None ybs 10.0 yas 0.0 res 1.0
+         strike   85.5 yb 0.98 ya None ybs 10.0 yas 0.0 res 1.0
+         strike   86.0 yb 0.99 ya None ybs 15.0 yas 0.0 res 1.0
+         strike   86.5 yb 0.98 ya None ybs 9.0 yas 0.0 res 1.0
+         strike   87.0 yb 0.98 ya None ybs 9.0 yas 0.0 res 1.0
+         strike   87.5 yb 0.98 ya None ybs 8.0 yas 0.0 res 1.0
+         strike   88.0 yb 0.99 ya None ybs 12.77 yas 0.0 res 1.0
+         strike   88.5 yb 0.99 ya None ybs 5.77 yas 0.0 res 1.0
+         strike   89.0 yb 0.99 ya None ybs 21.0 yas 0.0 res 1.0
+         strike   89.5 yb 0.97 ya None ybs 235.45 yas 0.0 res 1.0
+         strike   90.0 yb 0.97 ya None ybs 47.48 yas 0.0 res 1.0
+         strike   90.5 yb 0.97 ya None ybs 42.48 yas 0.0 res 1.0
+         strike   91.0 yb 0.98 ya 0.99 ybs 100.0 yas 500.01 res 1.0
+         strike   91.5 yb 0.3 ya 0.31 ybs 515.0 yas 7.21 res 1.0
+         strike   92.0 yb 0.01 ya 0.03 ybs 500.0 yas 109.6 res 0.0
+         strike   92.5 yb None ya 0.03 ybs 0.0 yas 104.78 res 0.0
+         strike   93.0 yb None ya 0.03 ybs 0.0 yas 99.52 res 0.0
+         strike   93.5 yb None ya 0.03 ybs 0.0 yas 105.7 res 0.0
+K:KXBRENTD-26DEC2317 close 2026-12-23 22:00 UTC: rungs ever quoted 15, frames in window 2, first frame at 2026-12-22 10:35 last 2026-12-23 21:52
+    rungs ever in the cell inside the window: 0 | in the cell at the newest window frame: 0 | two-sided in band at newest frame ignoring spread: 0
+    ladder at newest window frame 2026-12-23 21:21 (h=0.64):
+         strike   86.5 yb 0.97 ya None ybs 48.5 yas 0.0 res 1.0
+         strike   87.0 yb 0.99 ya None ybs 1.0 yas 0.0 res 1.0
+         strike   87.5 yb 0.98 ya None ybs 1.0 yas 0.0 res 1.0
+         strike   88.0 yb 0.97 ya 0.99 ybs 1.01 yas 500.01 res 1.0
+         strike   88.5 yb 0.26 ya 0.27 ybs 8.0 yas 521.0 res 0.0
+         strike   89.0 yb None ya 0.03 ybs 0.0 yas 31.29 res 0.0
+         strike   89.5 yb None ya 0.03 ybs 0.0 yas 124.6 res 0.0
+         strike   90.0 yb None ya 0.03 ybs 0.0 yas 233.59 res 0.0
+         strike   90.5 yb None ya 0.03 ybs 0.0 yas 134.5 res 0.0
+         strike   91.0 yb None ya 0.01 ybs 0.0 yas 17.0 res 0.0
+         strike   91.5 yb None ya 0.01 ybs 0.0 yas 18.0 res 0.0
+         strike   92.0 yb None ya 0.01 ybs 0.0 yas 33.0 res 0.0
+         strike   92.5 yb None ya 0.01 ybs 0.0 yas 63.0 res 0.0
+         strike   93.0 yb None ya 0.01 ybs 0.0 yas 61.0 res 0.0
+         strike   93.5 yb None ya 0.01 ybs 0.0 yas 54.0 res 0.0
+K:KXBRENTD-26DEC2417 close 2026-12-24 22:00 UTC: rungs ever quoted 11, frames in window 2, first frame at 2026-12-23 14:42 last 2026-12-24 21:52
+    rungs ever in the cell inside the window: 0 | in the cell at the newest window frame: 0 | two-sided in band at newest frame ignoring spread: 0
+    ladder at newest window frame 2026-12-24 21:22 (h=0.63):
+         strike   86.0 yb 0.98 ya None ybs 1.0 yas 0.0 res 1.0
+         strike   86.5 yb 0.98 ya None ybs 1.0 yas 0.0 res 1.0
+         strike   87.0 yb 0.99 ya None ybs 5.65 yas 0.0 res 1.0
+         strike   87.5 yb 0.98 ya 0.99 ybs 14.0 yas 512.01 res 1.0
+         strike   88.0 yb 0.27 ya 0.29 ybs 500.0 yas 3.5 res 0.0
+         strike   88.5 yb None ya 0.03 ybs 0.0 yas 106.58 res 0.0
+         strike   89.0 yb None ya 0.02 ybs 0.0 yas 15.0 res 0.0
+         strike   89.5 yb None ya 0.02 ybs 0.0 yas 16.0 res 0.0
+         strike   90.0 yb None ya 0.03 ybs 0.0 yas 205.72 res 0.0
+         strike   91.0 yb None ya 0.03 ybs 0.0 yas 56.5 res 0.0
+         strike   92.5 yb None ya 0.01 ybs 0.0 yas 19.0 res 0.0
+K:KXBRENTD-26DEC2817 close 2026-12-28 22:00 UTC: rungs ever quoted 13, frames in window 0, first frame at 2026-12-25 11:07 last 2026-12-26 07:33
+    (the 0.5-1.5h window has not been reached by any recorded frame yet)

@@ -1,0 +1,321 @@
+
+======================================================================================================================
+0. REPRODUCTION (own code) of the claim, and a cross-check against scripts/cell.py
+======================================================================================================================
+Brent events with a frame 0.5-1.5 h before the close: 49 (of 49 events with any two-sided candle quote and result)
+cell NO 10-25c: 29 events / 29 close days / 30 rungs; mean mid 15.6c; YES hit 0.033 per rung (1 of 30 rungs)
+  Brent cell (by close day)          n= 29  mean=  +10.37c  t=  2.95  losing= 1  worst=  -85.9c 
+  Brent mirror (YES 75-90c)          n= 19  mean=   +3.99c  t=  0.56  losing= 2  worst=  -86.8c 
+  WTI placebo (window 0.5-1.5h)      n= 25  mean=   -1.05c  t= -0.15  losing= 4  worst=  -85.9c 
+  halves: first +14.19c (14 days) / second +6.81c (15 days)
+  cross-check vs scripts/cell.py (events_of, all 6 series, 154 cell events): identical event sets, max |net difference| 0.00e+00c
+
+======================================================================================================================
+1. TIMESTAMP ALIGNMENT, DAYLIGHT SAVING, HOLIDAYS
+======================================================================================================================
+history: 1470 KXBRENTD markets in 64 events; engine-recorded events are added in section 5
+close time of all history events (ET clock, UTC clock): 17:00 EDT / 21:00Z: 38 events; 17:00 EST / 22:00Z: 26 events
+US daylight saving ended (zoneinfo): 2026-11-01 -> close moves from 21:00Z (EDT) to 22:00Z (EST); the 5 PM ET wall clock is constant
+Brent markets with candles: 1035 of 1470
+  last candle stamp minus market close (hours), count: [(0.0, 961), (-1.0, 53), (-5.0, 8), (-2.0, 5), (-4.0, 4)]
+  first candle stamp minus market open (hours), count: [(1.0, 809), (0.98, 93), (0.17, 30), (0.67, 28), (0.88, 20)]
+  candle stamped AT the close: 961 markets, two-sided 2, with mid in 10-90c 1  -> the stamp is the END of the hour (that candle is the settled book)
+  perp candle stamp test (recorded perp ref within 2.5 min of an hour mark vs candle close): stamp=END mean |diff| $0.062 (n=16); stamp=START $0.223 (n=15)  -> perp stamps are END too; candle columns are [ts, open, high, low, close, vol]
+  result vs print: yes payout == (print > strike) on 1470 of 1470 Brent rungs (0 mismatches)
+  frame offsets of ALL 49 Brent events with a frame in the window: min 1.000 h, max 1.000 h (every frame is the candle stamped close-1h = the 4:00 PM ET book); cell events: [1.0]
+  examples: -26SEP2117: close 09-21 21:00Z = 17:00 EDT, frame 09-21 20:00Z = 16:00 EDT; -26DEC1417: close 12-14 22:00Z = 17:00 EST, frame 12-14 21:00Z = 16:00 EST
+
+  cell events, by daylight-saving regime (all frames are 16:00 local, closes 17:00 local):
+  EDT (close 21:00Z, before 2026-11-01) n= 18  mean=  +14.33c  t=   n/m  losing= 0  worst=   +7.5c  YES hits 0/19  mean mid 16.1c
+  EST (close 22:00Z, from 2026-11-02) n= 11  mean=   +3.89c  t=  0.43  losing= 1  worst=  -85.9c  YES hits 1/11  mean mid 14.9c
+  (the losing event(s): ['2026-11-05']; EDT half losses 0, EST half losses 1)
+
+  weekday of the Brent daily events (history + recorded): {'Mon': 17, 'Tue': 18, 'Wed': 17, 'Thu': 17}  -> the daily ladder is listed Mon-Thu only (no Friday event)
+  Mon-Thu days 2026-08-24..2026-12-28 without a Brent daily event: 4: 2026-09-07 (Labor Day), 2026-10-12 (Columbus Day (CME open, banks shut)), 2026-11-11 (Veterans Day), 2026-11-26 (Thanksgiving)
+  cell days on a listed holiday / early-close day: none
+  half-session check on the recorded days (close time ET of every event in the six series that closes on 2026-12-24 UTC):
+     KXBRENTD   17:00 EST
+     KXGOLDD    13:45 EST
+     KXSILVERD  13:45 EST
+     KXCOPPERD  13:45 EST
+     KXNATGASD  17:00 EST
+     KXWTI      18:30 EST
+  history events with no usable candle quote or result (in no cell): 15, closes 2026-08-24 .. 2026-09-17 (candle history starts 2026-09-18)
+  activity at the cell rungs in the sampled hour (candle volume of the 15:00-16:00 ET hour): rungs with no trade 0/30, median contracts traded 853; open interest median 2596, min 798  (quote sizes are unknown in candles)
+
+======================================================================================================================
+2. THE RUNGS: strikes vs print and perp, fitted ladder centre and width, basis, roll
+======================================================================================================================
+perp candles (KXBRENTFUTURE, BRENT1M index perp) exist only from 2026-11-26 02:00Z to 2026-12-24 19:00Z: events before that have NO perp reference at the sample time
+
+cell rungs: 30 in 29 events; distinct strike values 23; distinct (event, strike) 30
+event            K    yb    ya   mid    print  K-print YES   mu_hat sig_hat (K-mu)/sig  perp@-1h  K-perp     net
+-26SEP2117   96.50  0.23  0.24  23.5    96.00    +0.50   0    96.20   0.433       0.70       nan    +nan   +21.8
+-26SEP2317   99.00  0.12  0.14  13.0    98.41    +0.59   0    98.50   0.458       1.10       nan    +nan   +11.3
+-26SEP2417  101.50  0.12  0.15  13.5   100.48    +1.02   0   100.97   0.472       1.13       nan    +nan   +11.3
+-26SEP2817   99.00  0.14  0.16  15.0    98.59    +0.41   0    98.39   0.625       0.98       nan    +nan   +13.2
+-26SEP2917   96.50  0.10  0.11  10.5    95.64    +0.86   0    95.84   0.519       1.27       nan    +nan    +9.4
+-26SEP3017   98.50  0.17  0.18  17.5    97.92    +0.58   0    98.09   0.452       0.90       nan    +nan   +16.0
+-26OCT0117  103.00  0.20  0.21  20.5   102.25    +0.75   0   102.58   0.491       0.85       nan    +nan   +18.9
+-26OCT0517  100.50  0.24  0.25  24.5   100.31    +0.19   0   100.22   0.432       0.64       nan    +nan   +22.7
+-26OCT0617  101.50  0.13  0.14  13.5   101.10    +0.40   0   100.95   0.495       1.11       nan    +nan   +12.2
+-26OCT0817  103.50  0.16  0.17  16.5   103.09    +0.41   0   103.03   0.468       1.01       nan    +nan   +15.1
+-26OCT1517  103.50  0.08  0.12  10.0   103.02    +0.48   0   103.06   0.362       1.23       nan    +nan    +7.5
+-26OCT1917  106.50  0.11  0.13  12.0   105.93    +0.57   0   106.03   0.405       1.15       nan    +nan   +10.3
+-26OCT2017  106.00  0.12  0.13  12.5   105.39    +0.61   0   105.46   0.479       1.13       nan    +nan   +11.3
+-26OCT2217  109.00  0.19  0.22  20.5   108.48    +0.52   0   108.66   0.431       0.80       nan    +nan   +17.9
+-26OCT2617  111.00  0.14  0.15  14.5   110.22    +0.78   0   110.51   0.466       1.06       nan    +nan   +13.2
+-26OCT2717  110.00  0.21  0.25  23.0   109.75    +0.25   0   109.66   0.466       0.72       nan    +nan   +19.8
+-26OCT2817  111.00  0.21  0.22  21.5   110.44    +0.56   0   110.65   0.494       0.72       nan    +nan   +19.8
+-26OCT2817  111.50  0.11  0.12  11.5   110.44    +1.06   0   110.65   0.494       1.73       nan    +nan   +10.3
+-26OCT2917  112.00  0.12  0.13  12.5   111.55    +0.45   0   111.51   0.441       1.10       nan    +nan   +11.3
+-26NOV0217  104.50  0.17  0.21  19.0   104.23    +0.27   0   103.99   0.583       0.87       nan    +nan   +16.0
+-26NOV0517   99.00  0.15  0.18  16.5    99.14    -0.14   1    98.50   0.526       0.95       nan    +nan   -85.9
+-26NOV1017   91.50  0.09  0.12  10.5    91.12    +0.38   0    91.04   0.371       1.23       nan    +nan    +8.4
+-26NOV1217   94.50  0.18  0.20  19.0    93.87    +0.63   0    94.21   0.335       0.86       nan    +nan   +17.0
+-26NOV1717   90.50  0.12  0.13  12.5    90.40    +0.10   0    90.11   0.370       1.06       nan    +nan   +11.3
+-26NOV2317   87.00  0.10  0.14  12.0    86.73    +0.27   0    86.58   0.358       1.16       nan    +nan    +9.4
+-26NOV2517   91.00  0.13  0.14  13.5    90.84    +0.16   0      nan     nan        nan       nan    +nan   +12.2
+-26NOV3017   91.00  0.17  0.18  17.5    90.66    +0.34   0    90.67   0.354       0.93     90.92   +0.08   +16.0
+-26DEC0117   95.00  0.12  0.13  12.5    94.65    +0.35   0    94.62   0.333       1.15     94.42   +0.58   +11.3
+-26DEC0217   96.00  0.13  0.16  14.5    95.78    +0.22   0    95.67   0.317       1.06     95.17   +0.83   +12.2
+-26DEC1417   83.50  0.16  0.17  16.5    83.04    +0.46   0    83.28   0.225       0.97     84.06   -0.56   +15.1
+
+K - print over the 30 cell rungs: mean +0.468 $, median +0.455, min -0.14, max +1.06; rungs whose strike is within $0.50 of the print: 18; above the print (strike > print): 29
+(K - fitted centre)/fitted sigma over cell rungs: mean 1.02, min 0.64, max 1.73 (a 10-25c mid on a normal ladder sits 0.67-1.28 sigma above the centre, so the cell is the first rung or two above the money)
+K - perp ref at the sample time: available for 4 cell rungs only (OV3017 +0.08, EC0117 +0.58, EC0217 +0.83, EC1417 -0.56)
+
+2b. Fitted ladder (normal CDF fitted to the YES mids of the rungs of ONE event at the SAME frame, rungs with spread <= 5c, >= 3 rungs)
+    events with a fit: 47; cell events with a fit: 28
+  all events                           n=47  mean(print-mu) -0.030 $ (t -0.82, sd 0.248)  mean sigma_hat 0.410  mean z -0.07 (t -0.82)  rms z 0.60 [95% 0.50-0.75]  P(sum z^2 <= observed | rms 1) 1.6e-05
+  cell events                          n=28  mean(print-mu) -0.028 $ (t -0.64, sd 0.233)  mean sigma_hat 0.434  mean z -0.09 (t -0.87)  rms z 0.53 [95% 0.42-0.72]  P(sum z^2 <= observed | rms 1) 7.6e-05
+  events NOT in the cell               n=19  mean(print-mu) -0.032 $ (t -0.51, sd 0.274)  mean sigma_hat 0.374  mean z -0.05 (t -0.29)  rms z 0.69 [95% 0.52-1.00]  P(sum z^2 <= observed | rms 1) 2.6e-02
+  EDT (before 2026-11-01)              n=23  mean(print-mu) -0.056 $ (t -1.47, sd 0.182)  mean sigma_hat 0.468  mean z -0.13 (t -1.63)  rms z 0.39 [95% 0.30-0.55]  P(sum z^2 <= observed | rms 1) 9.1e-07
+  EST (from 2026-11-02)                n=24  mean(print-mu) -0.004 $ (t -0.07, sd 0.299)  mean sigma_hat 0.354  mean z -0.02 (t -0.12)  rms z 0.75 [95% 0.58-1.04]  P(sum z^2 <= observed | rms 1) 4.2e-02
+  close month 2026-09                  n= 7  mean(print-mu) -0.102 $ (t -1.09, sd 0.249)  mean sigma_hat 0.510  mean z -0.25 (t -1.37)  rms z 0.51 [95% 0.34-1.04]  P(sum z^2 <= observed | rms 1) 3.2e-02
+  close month 2026-10                  n=16  mean(print-mu) -0.036 $ (t -0.95, sd 0.150)  mean sigma_hat 0.449  mean z -0.07 (t -0.92)  rms z 0.32 [95% 0.24-0.49]  P(sum z^2 <= observed | rms 1) 2.6e-06
+  close month 2026-11                  n=14  mean(print-mu) -0.022 $ (t -0.22, sd 0.376)  mean sigma_hat 0.405  mean z -0.07 (t -0.31)  rms z 0.85 [95% 0.62-1.34]  P(sum z^2 <= observed | rms 1) 2.4e-01
+  close month 2026-12                  n=10  mean(print-mu) +0.020 $ (t +0.42, sd 0.152)  mean sigma_hat 0.284  mean z +0.06 (t +0.30)  rms z 0.58 [95% 0.41-1.02]  P(sum z^2 <= observed | rms 1) 3.0e-02
+  (print - mu): mean over events is the 'centre bias' ($); rms z is realised dispersion / implied sigma (1.0 = ladder width right, 0.6 = ladder 1.67x too wide)
+
+   robustness of the fit specification (all events):
+    A  all rungs, spread<=5c, >=3 (used above)               n=47 mean(print-mu) -0.030 (t -0.82)  rms z 0.60
+    B  mids in 5-95c only, >=3                               n=29 mean(print-mu) -0.035 (t -0.69)  rms z 0.57
+    C  mids in 5-95c only, >=2 (exactly identified at 2)     n=41 mean(print-mu) -0.033 (t -0.81)  rms z 0.63
+    D  spread<=3c, >=3                                       n=39 mean(print-mu) -0.061 (t -1.50)  rms z 0.61
+    E  mids in 10-90c only, >=2                              n=37 mean(print-mu) -0.033 (t -0.78)  rms z 0.60
+
+   estimator check (seeded simulation, $0.50 strikes, quotes = true probability +-1c or +-1.5c, only two-sided rungs with bid>=1c and ask<=99c, same fit): rms z when the ladder width is exactly right
+      true sigma 0.25, quote spread 2c: 239 simulated ladders, rms z 0.988, mean z -0.022
+      true sigma 0.25, quote spread 3c: 88 simulated ladders, rms z 0.971, mean z -0.182
+      true sigma 0.35, quote spread 2c: 1500 simulated ladders, rms z 0.978, mean z -0.035
+      true sigma 0.35, quote spread 3c: 1302 simulated ladders, rms z 0.978, mean z +0.030
+      true sigma 0.45, quote spread 2c: 1500 simulated ladders, rms z 0.995, mean z +0.006
+      true sigma 0.45, quote spread 3c: 1500 simulated ladders, rms z 0.985, mean z +0.058
+
+2c. Every two-sided rung (spread <= 5c) at the same frames, by YES mid, no model (nested rungs of an event are NOT independent)
+    mid band    rungs events  mean mid  YES hit  hit-mid  NO net/rung  YES net/rung
+      0-3         25     19      2.2c    0.000    -2.2c       +1.04c        -3.42c
+      3-10        38     33      4.7c    0.000    -4.7c       +3.31c        -6.31c
+     10-25        30     29     15.7c    0.033   -12.3c      +10.53c       -14.23c
+     25-50        21     21     36.4c    0.190   -17.3c      +14.45c       -20.26c
+     50-75        29     29     62.0c    0.655    +3.5c       -6.31c        +0.76c
+     75-90        19     19     83.5c    0.895    +5.9c       -8.01c        +3.99c
+     90-97        32     28     93.7c    0.969    +3.2c       -4.73c        +1.72c
+     97-100       50     39     97.5c    1.000    +2.5c       -3.89c        +1.17c
+
+2d. What a pure WIDTH error predicts (descriptive, scale s fitted on these same events): expected net of the cell and of the mirror when true sigma = s * ladder sigma_hat
+    s=1.00: model cell -2.14c (28 events)   model mirror -2.86c (18 events)
+    s=0.80: model cell +2.95c (28 events)   model mirror +2.32c (18 events)
+    s=0.60: model cell +8.49c (28 events)   model mirror +8.12c (18 events)
+    s=0.50: model cell +10.97c (28 events)   model mirror +10.82c (18 events)
+    realised: cell +10.37c (t 2.95), mirror +3.99c (t 0.56, 19 days, 2 losing days)  -- s used = realised rms z = 0.60
+    mirror standard error 7.14c: the mirror's +4.0c is compatible with the model value above (it is a low-power test: 19 days, 2 losses of -86c)
+
+2e. Index/Pyth basis: print minus the BRENT1M perp (perp candle close at the stamp = close, $/bbl), and the ladder centre minus the perp at the sample time
+    event        print perp@close print-perp  perp@-1h  mu_hat  mu-perp  perp chg -1h->close
+    -26NOV3017   90.66      90.71      -0.05     90.92   90.67    -0.25                -0.21
+    -26DEC0117   94.65      94.45      +0.20     94.42   94.62    +0.20                +0.03
+    -26DEC0217   95.78      95.69      +0.09     95.17   95.67    +0.50                +0.52
+    -26DEC0317   92.85      92.58      +0.27     92.50   92.81    +0.31                +0.08
+    -26DEC0717   89.38      88.91      +0.47     88.91   89.44    +0.53                +0.00
+    -26DEC0817   90.14      90.01      +0.13     89.97     nan     +nan                +0.04
+    -26DEC0917   89.24      89.46      -0.22     89.11   89.01    -0.10                +0.35
+    -26DEC1017   88.32      88.84      -0.52     88.99   88.36    -0.63                -0.15
+    -26DEC1417   83.04      83.94      -0.90     84.06   83.28    -0.78                -0.12
+    -26DEC1517   81.90      82.60      -0.70     82.33   81.65    -0.68                +0.27
+    -26DEC1617   84.91      85.63      -0.72     85.81   85.03    -0.78                -0.18
+    -26DEC1717   87.45      88.32      -0.87     88.28   87.45    -0.83                +0.04
+    -26DEC2117   88.73      89.35      -0.62     89.27     nan     +nan                +0.08
+    -26DEC2217   91.51      92.13      -0.62     91.97     nan     +nan                +0.16
+    -26DEC2317   88.28      88.66      -0.38     88.95     nan     +nan                -0.29
+    print - perp@close: n=15 mean -0.296 $ sd 0.452  t(mean=0) -2.54; first half +0.127, second half -0.666
+    mu_hat - perp@-1h: n=11 mean -0.228 $ sd 0.540  (ladder centre vs perp one hour before the close: the basis the ladder prices in)
+    print - mu_hat on those 11 events: mean +0.017 $ (t +0.40)
+    data/meta/settle_values.json holds 4 KXBRENTD events (the engine's own, from 2026-12-21); the 29 cell events come from the history (panel.prints):
+      -26DEC2117: print 88.73; last recorded perp ref before the close 89.40 at 12-21 21:47Z (13 min before) -> print - perp ref -0.67 $
+      -26DEC2217: print 91.51; last recorded perp ref before the close 92.15 at 12-22 21:52Z (7 min before) -> print - perp ref -0.64 $
+      -26DEC2317: print 88.28; last recorded perp ref before the close 88.73 at 12-23 21:52Z (8 min before) -> print - perp ref -0.45 $
+      -26DEC2417: print 87.88; last recorded perp ref before the close 88.50 at 12-24 21:52Z (7 min before) -> print - perp ref -0.62 $
+
+    Roll check (ICE Brent futures expire on the last business day of the 2nd month before delivery: ASSUMED 2026-08-31, 09-30, 10-30, 11-30; not in the data):
+      within 3 days of an assumed expiry   n=12 mean(print-mu) -0.014 $ t -0.28  cell events among them 11
+      other events                         n=35 mean(print-mu) -0.035 $ t -0.76  cell events among them 17
+      the ladder already prices a roll gap by 4 PM (centre vs previous print is not tested here); only a roll INSIDE the last hour could bias print - mu
+
+    Realised hourly dispersion (perp candle closes, weekdays by ET clock) vs the ladder's implied sigma:
+      KXBRENTFUTURE  hour ending 17:00 ET: sd  23.5 bp (n=18), all weekday hours  40.8 bp (n=422), ratio 0.58
+      KXWTIFUTURE    hour ending 17:00 ET: sd  18.5 bp (n=18), all weekday hours  41.3 bp (n=424), ratio 0.45
+      KXHHGASFUTURE  hour ending 17:00 ET: sd  33.0 bp (n=18), all weekday hours  64.2 bp (n=452), ratio 0.51
+      KXGOLDPERP     hour ending 17:00 ET: sd  18.8 bp (n=22), all weekday hours  30.7 bp (n=516), ratio 0.61
+      KXSILVERPERP   hour ending 17:00 ET: sd  30.7 bp (n=22), all weekday hours  58.7 bp (n=516), ratio 0.52
+      Brent, the same 11 days: sd of the perp's $ move in the last hour 0.224 $ vs mean ladder sigma_hat 0.290 $ (ratio 0.77); sd of print - mu_hat on them 0.137 $
+
+======================================================================================================================
+3. CONCENTRATION AND EXACT BOUNDS
+======================================================================================================================
+by close month:
+  2026-09                            n=  6  mean=  +13.80c  t=   n/m  losing= 0  worst=   +9.4c 
+  2026-10                            n= 12  mean=  +14.59c  t=   n/m  losing= 0  worst=   +7.5c 
+  2026-11                            n=  8  mean=   +0.54c  t=  0.04  losing= 1  worst=  -85.9c 
+  2026-12                            n=  3  mean=  +12.84c  t=   n/m  losing= 0  worst=  +11.3c 
+by weekday of the close (ET):
+  Mon                                n=  9  mean=  +15.28c  t=   n/m  losing= 0  worst=   +9.4c 
+  Tue                                n=  7  mean=  +11.94c  t=   n/m  losing= 0  worst=   +8.4c 
+  Wed                                n=  5  mean=  +13.35c  t=   n/m  losing= 0  worst=  +11.3c 
+  Thu                                n=  8  mean=   +1.61c  t=  0.13  losing= 1  worst=  -85.9c 
+
+LOSING EVENT K:KXBRENTD-26NOV0517: close 11-05 22:00Z, frame 11-05 21:00Z; rungs in the cell: K 99.00 bid 0.15 ask 0.18 mid 16.5c; print 99.14
+   rung beaten by $0.14; fitted centre 98.50, sigma 0.526, z of the print +1.22
+   full ladder at that frame: 97.0:0.96/0.98, 97.5:0.94/0.98, 98.0:0.82/0.85, 98.5:0.48/0.52, 99.0:0.15/0.18, 99.5:0.02/0.05
+   perp reference at the sample time: not available (perp candles start 2026-11-26). Previous event (11-04) printed 94.62; this ladder's centre was +3.88 $ above it and the print +4.52 $
+
+break-even for a NO buy (cell rungs): mean price paid 0.853, mean taker fee 0.87c -> break-even YES hit rate q* = 1 - price - fee = 0.1386 (rungs range 0.075-0.227); at exactly 0.85: 0.1410
+  average winning rung +13.85c (29), losing rung -85.90c (1)
+Clopper-Pearson, 1 loss in 29 close days: point 0.0345; two-sided 95% upper 0.1776; one-sided 95% upper 0.1534; vs break-even 0.1386
+     EV per contract if the true loss rate were 0.1776: -3.87c
+     EV per contract if the true loss rate were 0.1386: +0.03c
+Clopper-Pearson, 1 loss in 30 rungs: point 0.0333; two-sided 95% upper 0.1722; one-sided 95% upper 0.1486; vs break-even 0.1386
+     EV per contract if the true loss rate were 0.1722: -3.32c
+     EV per contract if the true loss rate were 0.1386: +0.03c
+exact P(<= 1 YES hits in 30 rungs): if each rung's hit probability is its break-even q* (no edge): 0.0650;  if each hit probability equals its YES mid: 0.0387
+  for scale: the t statistic 2.95 would be a one-sided p of 0.0032 (t, 28 df); the loss is -86c vs wins of +10..+23c, so the normal approximation is poor
+  cells looked at before this one (caller's --tried): 14 -> Bonferroni-style p 0.910 for 'no edge' on the exact test
+  expected YES hits at the YES mids: 4.70; at the break-even q*: 4.16; observed 1
+  drop-one-month mean (cents/day): without 2026-09: +9.48, without 2026-10: +7.39, without 2026-11: +14.12, without 2026-12: +10.09
+  if the single loss had been one more win at the typical +12c: mean would be +13.81c; if one more win had been a loss (two losses in 29 days): +6.93c
+
+======================================================================================================================
+4. SAME CELL, OTHER SERIES (own code; band 10-25c NO, spread<=5c; horizon windows of +-0.1 h around the stated hours before the close)
+======================================================================================================================
+close time of day per series (ET) of the events that enter the 0.5-1.5 h window:
+  KXBRENTD   closes {'17:00': 49}  hours-before-close of the picked frame {1.0: 49}
+  KXGOLDD    closes {'17:00': 51, '14:30': 1}  hours-before-close of the picked frame {1.0: 51, 0.5: 1}
+  KXSILVERD  closes {'17:00': 51, '14:30': 1}  hours-before-close of the picked frame {1.0: 51, 0.5: 1}
+  KXCOPPERD  closes {'17:00': 51, '14:30': 1}  hours-before-close of the picked frame {1.0: 51, 0.5: 1}
+  KXNATGASD  closes {'17:00': 41}  hours-before-close of the picked frame {1.0: 41}
+  KXWTI      closes {'14:30': 63, '18:30': 1}  hours-before-close of the picked frame {0.5: 64}
+  KXWTI closes not at 14:30 ET in the history: ['2026-12-18 18:30']; recorded KXWTI events close at: 12-21 18:30, 12-22 18:30, 12-23 18:30, 12-24 18:30, 12-28 18:30, 12-29 18:30 (ET)
+  -> KXWTI settles at 14:30 ET, so its 0.5-1.5 h window picks the frame 30 MINUTES before the close (not 60): the placebo is a different horizon from Brent's. Matched horizons below.
+
+series        h events rungs    mid  YES hit   net/day      t lose    worst | mirror n mirror net      t |  rms z  mean z
+KXBRENTD    1.0     29    30  15.6c    0.033   +10.37c   2.95    1   -85.9c |       19     +3.99c   0.56 |   0.60   -0.07
+KXBRENTD    2.0     41    41  15.8c    0.073    +6.56c   1.62    3   -86.8c |       40     +4.40c   0.93 |   0.68   +0.02
+KXBRENTD    3.0     42    51  15.5c    0.098    +5.24c   1.27    4   -88.7c |       43     +2.86c   0.63 |   0.77   -0.04
+KXGOLDD     1.0     24    24  16.7c    0.083    +6.61c   1.19    2   -84.0c |       21     +0.51c   0.07 |   0.97   -0.14
+KXGOLDD     2.0     36    38  17.4c    0.184    -0.11c  -0.02    6   -90.6c |       38     -2.49c  -0.41 |   1.15   -0.04
+KXGOLDD     3.0     46    51  16.4c    0.196    -3.88c  -0.71   10   -90.6c |       46     +0.95c   0.19 |   1.18   +0.06
+KXSILVERD   1.0     22    22  16.9c    0.091    +5.88c   0.94    2   -86.8c |       18     -1.81c  -0.20 |   1.31   -0.14
+KXSILVERD   2.0     32    32  15.6c    0.188    -4.75c  -0.68    6   -89.7c |       27     -4.37c  -0.58 |   1.30   -0.06
+KXSILVERD   3.0     39    41  16.5c    0.195    -4.21c  -0.70    8   -89.7c |       41     +4.92c   1.08 |   1.21   +0.07
+KXCOPPERD   1.0     17    17  15.8c    0.118    +1.68c   0.20    2   -89.7c |       14     +0.65c   0.07 |   1.03   +0.44
+KXCOPPERD   2.0     30    30  17.5c    0.133    +1.61c   0.26    4   -87.8c |       26     +2.64c   0.42 |   1.03   +0.22
+KXCOPPERD   3.0     40    41  15.0c    0.098    +2.77c   0.60    4   -88.7c |       38     -3.75c  -0.60 |   1.23   +0.24
+KXNATGASD   1.0     36    71  15.8c    0.014   +12.30c  12.44    1   -19.8c |       38     +2.01c   0.39 |   0.65   -0.10
+KXNATGASD   2.0     39   107  15.8c    0.112    +1.95c   0.43    7   -87.3c |       41     +4.66c   1.12 |   0.89   +0.12
+KXNATGASD   3.0     38   177  16.3c    0.169    -4.31c  -0.82   11   -87.2c |       39     +1.89c   0.42 |   0.85   +0.11
+KXWTI       0.5     25    25  16.7c    0.160    -1.05c  -0.15    4   -85.9c |       25     -0.97c  -0.13 |   0.93   -0.15
+KXWTI       1.5     46    46  16.6c    0.152    -0.46c  -0.09    7   -86.8c |       49     +1.26c   0.25 |   0.94   -0.12
+(rms z = realised (print - fitted centre)/fitted sigma, all events with >=3 rungs in that frame; 1.00 = ladder width right)
+
+  gold+silver+copper pooled by day, h=1 n= 41  mean=   +3.72c  t=  0.78  losing= 5  worst=  -87.8c 
+  ... plus natgas, h=1               n= 48  mean=   +8.08c  t=  3.38  losing= 6  worst=  -48.4c 
+  gold+silver pooled by day, h=1     n= 33  mean=   +6.05c  t=  1.20  losing= 3  worst=  -86.8c 
+
+KXNATGASD h=1: 36 events, 71 rungs (2.0 rungs per event: strikes are $0.005 apart per the universe note, so the 10-25c band can hold nested rungs that win or lose together); YES hits 1 of 71 rungs, events with any hit 1; net per event: min -19.84, max +18.88
+   P(0 events with a hit in 36 | per-event hit prob = event's mean mid) = 2.03e-03 (nested rungs treated as one trial, a rough scale only)
+
+WTI (settles 14:30 ET) at its own horizons: h=0.5: -1.05c t -0.15 (25 days); h=1.5: -0.46c t -0.09 (45 days)
+   Brent at its horizons: h=1.0: +10.37c t 2.95 (29 days); h=2.0: +6.56c t 1.62 (41 days); h=3.0: +5.24c t 1.27 (42 days)
+
+======================================================================================================================
+5. THE ENGINE'S RECORDED FRAMES (panel.frames): any KXBRENTD rung in the band inside the window?
+======================================================================================================================
+recorded frames 298 from 2026-12-19 23:36Z to 2026-12-26 07:33Z; median gap between frames 30.6 min
+
+-26DEC2117  close 12-21 22:00Z = Mon 17:00 EST; frames 91 (12-19 23:36Z .. 12-21 21:47Z); rungs listed 19; frames in the 0.5-1.5 h window: 2; print 88.73
+   12-21 20:44Z h=1.25: rungs listed 17, two-sided 3, one-sided 14 (typically no YES bid and an ask of 1-3c); two-sided: 88.0: 0.97/0.99 (mid 98.0c, spr 2c, bid size 9.01, settled YES) | 88.5: 0.75/0.76 (mid 75.5c, spr 1c, bid size 6.01, settled YES) | 89.0: 0.05/0.08 (mid 6.5c, spr 3c, bid size 195.01, settled NO)
+   12-21 21:16Z h=0.73: rungs listed 17, two-sided 2, one-sided 15 (typically no YES bid and an ask of 1-3c); two-sided: 88.5: 0.90/0.94 (mid 92.0c, spr 4c, bid size 1.0, settled YES) | 89.0: 0.03/0.05 (mid 4.0c, spr 2c, bid size 500.0, settled NO)
+
+-26DEC2217  close 12-22 22:00Z = Tue 17:00 EST; frames 70 (12-21 10:31Z .. 12-22 21:52Z); rungs listed 18; frames in the 0.5-1.5 h window: 2; print 91.51
+   12-22 20:51Z h=1.14: rungs listed 18, two-sided 3, one-sided 15 (typically no YES bid and an ask of 1-3c); two-sided: 91.0: 0.93/0.95 (mid 94.0c, spr 2c, bid size 15.0, settled YES) | 91.5: 0.34/0.36 (mid 35.0c, spr 2c, bid size 500.0, settled YES) | 92.0: 0.01/0.04 (mid 2.5c, spr 3c, bid size 514.0, settled NO)
+   12-22 21:22Z h=0.63: rungs listed 18, two-sided 3, one-sided 15 (typically no YES bid and an ask of 1-3c); two-sided: 91.0: 0.98/0.99 (mid 98.5c, spr 1c, bid size 100.0, settled YES) | 91.5: 0.30/0.31 (mid 30.5c, spr 1c, bid size 515.0, settled YES) | 92.0: 0.01/0.03 (mid 2.0c, spr 2c, bid size 500.0, settled NO)
+
+-26DEC2317  close 12-23 22:00Z = Wed 17:00 EST; frames 70 (12-22 10:35Z .. 12-23 21:52Z); rungs listed 15; frames in the 0.5-1.5 h window: 2; print 88.28
+   12-23 20:50Z h=1.15: rungs listed 15, two-sided 3, one-sided 12 (typically no YES bid and an ask of 1-3c); two-sided: 88.0: 0.96/0.99 (mid 97.5c, spr 3c, bid size 47.03, settled YES) | 88.5: 0.55/0.56 (mid 55.5c, spr 1c, bid size 4.0, settled NO) | 89.0: 0.02/0.03 (mid 2.5c, spr 1c, bid size 8.01, settled NO)
+   12-23 21:21Z h=0.64: rungs listed 15, two-sided 2, one-sided 13 (typically no YES bid and an ask of 1-3c); two-sided: 88.0: 0.97/0.99 (mid 98.0c, spr 2c, bid size 1.01, settled YES) | 88.5: 0.26/0.27 (mid 26.5c, spr 1c, bid size 8.0, settled NO)
+
+-26DEC2417  close 12-24 22:00Z = Thu 17:00 EST; frames 62 (12-23 14:42Z .. 12-24 21:52Z); rungs listed 11; frames in the 0.5-1.5 h window: 2; print 87.88
+   12-24 20:51Z h=1.14: rungs listed 11, two-sided 2, one-sided 9 (typically no YES bid and an ask of 1-3c); two-sided: 87.5: 0.97/0.98 (mid 97.5c, spr 1c, bid size 50.83, settled YES) | 88.0: 0.25/0.26 (mid 25.5c, spr 1c, bid size 500.0, settled NO)
+   12-24 21:22Z h=0.63: rungs listed 11, two-sided 2, one-sided 9 (typically no YES bid and an ask of 1-3c); two-sided: 87.5: 0.98/0.99 (mid 98.5c, spr 1c, bid size 14.0, settled YES) | 88.0: 0.27/0.29 (mid 28.0c, spr 2c, bid size 500.0, settled NO)
+
+-26DEC2817  close 12-28 22:00Z = Mon 17:00 EST; frames 41 (12-25 11:07Z .. 12-26 07:33Z); rungs listed 13; frames in the 0.5-1.5 h window: 0; print None
+
+recorded Brent events whose window holds frames: 4
+in-band rungs (mid 10-25c, spread <= 5c, two-sided) in recorded frames at ANY time <= 6 h before a close: 19 (frame, rung) observations
+    -26DEC2117 12-21 16:08Z h=5.86 K 89.0 0.17/0.20 bid size 25.01
+    -26DEC2117 12-21 16:39Z h=5.34 K 88.5 0.19/0.21 bid size 529.0
+    -26DEC2117 12-21 17:10Z h=4.82 K 88.5 0.22/0.23 bid size 1.0
+    -26DEC2117 12-21 17:40Z h=4.32 K 88.5 0.22/0.24 bid size 9.01
+    -26DEC2117 12-21 18:11Z h=3.81 K 88.5 0.19/0.20 bid size 7.99
+    -26DEC2117 12-21 18:42Z h=3.30 K 89.0 0.09/0.11 bid size 500.0
+    -26DEC2117 12-21 19:12Z h=2.79 K 89.0 0.10/0.11 bid size 0.01
+    -26DEC2117 12-21 19:43Z h=2.28 K 89.0 0.09/0.12 bid size 500.0
+    -26DEC2217 12-22 16:14Z h=5.75 K 92.0 0.17/0.18 bid size 7.99
+    -26DEC2217 12-22 17:16Z h=4.72 K 91.5 0.21/0.22 bid size 8.0
+    -26DEC2217 12-22 18:48Z h=3.19 K 91.5 0.14/0.15 bid size 7.0
+    -26DEC2217 12-22 19:19Z h=2.68 K 91.5 0.12/0.14 bid size 8.01
+
+recorded ladders as a small out-of-sample width check (first frame of the window, i.e. h about 1.1-1.25; fit as in 2b, >= 2 two-sided rungs allowed because the recorded ladders are thin):
+    -26DEC2117: 3 two-sided rungs, centre 88.66 sigma 0.228; print 88.73; print - centre +0.07 $, z +0.32
+    -26DEC2217: 3 two-sided rungs, centre 91.40 sigma 0.262; print 91.51; print - centre +0.11 $, z +0.42
+    -26DEC2317: 3 two-sided rungs, centre 88.53 sigma 0.249; print 88.28; print - centre -0.25 $, z -1.02
+    -26DEC2417: 2 two-sided rungs, centre 87.87 sigma 0.191; print 87.88; print - centre +0.01 $, z +0.03
+    rms z over 4 recorded events: 0.57 (sample far too small to test anything; 2-rung fits are exactly identified)
+history incidence: 29 of 49 events had a cell rung at h=1 -> P(none in 4 recorded events) = 0.028
+nearest two-sided rung to the band in each recorded window frame (mid): see lists above; the first rung below ~30c and above ~5c sits either just inside or just outside the band
+candle history, December events: two-sided rungs per ladder at h=1: [3, 3, 4, 3, 2, 3, 3, 3, 3, 3, 3] (median 3); Sep-Oct: median 6
+  why a recorded ladder has no in-band rung: strike spacing $0.50 (median), December fitted sigma $0.28 (range 0.22-0.33), so only 2-3 strikes carry a two-sided quote at 1 h; the first rung above the money lands either above 25c or below 10c depending on where the centre falls between strikes; every deeper strike has no YES bid (ask 1-3c: a NO buyer cannot trade it).
+cell days by month: {'2026-09': 6, '2026-10': 12, '2026-11': 8, '2026-12': 3}; events in the window by month: {'2026-09': 7, '2026-10': 16, '2026-11': 15, '2026-12': 11}
+recorded event closes: Mon 2026-12-21 22:00Z, Tue 2026-12-22 22:00Z, Wed 2026-12-23 22:00Z, Thu 2026-12-24 22:00Z, Mon 2026-12-28 22:00Z; no event listed for Fri 2026-12-25 (holiday) or Sat 2026-12-26; the not-yet-open window of the next event is 12-28 20:30Z to 21:30Z
+
+======================================================================================================================
+6. SIZE OF A FORWARD TEST
+======================================================================================================================
+H0: loss (YES hit) rate on the cell rungs = break-even q* = 0.1386. One-sided exact binomial test at 5%, power 80%. Qualifying days arrive at 0.59 per Brent day (history incidence).
+   true loss rate 0.033: 44 qualifying rungs, reject H0 if <= 2 YES hits  (~74 Brent trading days at 0.59/day, ~104 calendar days)
+   true loss rate 0.050: 74 qualifying rungs, reject H0 if <= 5 YES hits  (~125 Brent trading days at 0.59/day, ~175 calendar days)
+   true loss rate 0.070: 128 qualifying rungs, reject H0 if <= 11 YES hits  (~216 Brent trading days at 0.59/day, ~303 calendar days)
+   true loss rate 0.100: 442 qualifying rungs, reject H0 if <= 49 YES hits  (~747 Brent trading days at 0.59/day, ~1046 calendar days)
+   WIDTH test (sum z^2 below the 5% chi-square point of H0 'rms z = 1'), true rms z 0.6: 14 events (~20 calendar days) at power 80%
+   WIDTH test (sum z^2 below the 5% chi-square point of H0 'rms z = 1'), true rms z 0.8: 66 events (~92 calendar days) at power 80%
+   WIDTH test with n=10 events: reject 'rms z = 1' at 5% when rms z <= 0.628
+   WIDTH test with n=14 events: reject 'rms z = 1' at 5% when rms z <= 0.685
+   WIDTH test with n=20 events: reject 'rms z = 1' at 5% when rms z <= 0.737
+
+======================================================================================================================
+KEY NUMBERS (all printed above)
+======================================================================================================================
+EDT half 18 days +14.33c (no loss); EST half 11 days +3.89c t 0.43 (the loss is here)
+cell: 29 days, +10.37c, t 2.95, losing 1, worst -85.9c; exact P(<=1 hit | break-even) 0.065; CP 95% upper loss rate (1/29) 0.178 vs break-even 0.139
+ladder: mean(print - fitted centre) -0.030 $ over 47 events; rms z 0.60
