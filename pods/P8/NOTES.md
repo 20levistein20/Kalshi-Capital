@@ -864,3 +864,7 @@ Tests in `tests/test_dispatch.py`; detail in `ops/IMPROVE/LOG.md`. The request f
 ## Trader shift 2026-12-26 18:3x-18:5xZ (bell E, claim trade:P8:2026122618)
 - P8-05: 14 fills (3 new: gold T3629 YES 10 @ 0.63 + NO 10 @ 0.35 inside one tick = locked +$0.20 on a flat perp, a bid-ask bounce; copper T5.52 NO 1), account -$0.72, life +$380.89, rank 1. Scorer v2 unchanged verdict: not due, n = 4 subject groups (BRENT, COPPER, GOLD, WTI), no read; worst case -$18.96 summed (crude pair not independent) on a $1,250 slot.
 - No controls changed, 0 subagents of 8 (all open items clock-gated, a study on 14 fills / 4 subjects is padding). Next: P8-02/P8-04 code-retire ~20:30Z; 12-27 23:30Z reopen marks (act only at -$40); 12-28 closes and first `data/fine` days.
+
+## Trader shift 2026-12-26 19:5xZ (bell F, claim trade:P8:2026122619)
+- No new fill (still 14; account -$1.17 bid-marked, life +$380.44, rank 1): mark move only. Gold perp 1 tick and open, everything else shut until 12-27 23:00Z. No controls changed, 0 subagents (every open item clock-gated).
+- Next: P8-02/P8-04 code-retire about 20:30Z; diesel 12-26 print; scorer v2 above 11 new fills; 12-27 23:30Z reopen read (act only at -$40); 12-28 closes.
