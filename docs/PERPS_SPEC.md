@@ -115,6 +115,34 @@ So the paper engine's 3 instantaneous charges a day (0/8/16 ET on the mid-ref pr
 They stay for now because they are the dearer of the two and the change moves every desk's measured P&L: see
 ops/requests/ENG-perp-funding-rule.md for what remains to be done before it is switched.
 
+## Funding: the energy filings (Engineering 2026-12-26 bell D; read, NOT applied)
+Three subagents read 22 CFTC filings found by search through WebFetch. WebFetch summarises each PDF with a small model, so every
+number below is a PARAPHRASE that has NOT been diffed against the PDFs (the shell cannot reach cftc.gov: 403 from the proxy); confirm
+before hard-coding. What the filings are: the energy products are listed as cash-settled FUTURES with a 10-year expiry and a daily
+funding transfer ("The Contract is not a perpetual contract"), not as perpetuals; the engine's tickers (KX*FUTURE) match.
+| product (filing) | funding time | observations | min obs | deadband | clamp | size |
+|---|---|---|---|---|---|---|
+| Brent (ptc11132652394, Nov 12) | 2:30 PM ET, days the Reference Contract (ICE Europe) is open | equal-weight per-second premiums | 3,600 | $0.01/bbl | +-$1.00/bbl | 100 bbl |
+| WTI perp (ptc10202635057, Oct 20) | 2:30 PM ET, NYMEX days | equal-weight per-second | 3,600 | $0.01/bbl | +-$1.00/bbl | 100 bbl |
+| WTI future (ptc10072632195, Oct 7) | same | same | 60 qualifying seconds (one reader; the other says 3,600: CONFLICT) | $0.01/bbl | $1.00/bbl | 100 bbl |
+| Henry Hub (HHGASFUTURE, ptc11122652305, Nov 12) | 2:30 PM ET, NYMEX days | equal-weight per-second | 3,600 | $0.001/MMBtu | +-$0.10/MMBtu | 1,000 MMBtu |
+| RBOB (RBOBFUTURE, ptc12092666588, Dec 9) | 2:30 PM ET, NYMEX days | equal-weight per-second | none (zero if n = 0) | $0.0001/gal | $0.05/gal | 10,000 gal |
+| TTF (TTFFUTURE, ptc12202672083, Dec 20; not in the fund's universe) | 2:30 PM ET every day | equal-weight per-second | not stated | $0.01/MWh | +-$1.00/MWh | 100 MWh |
+| diesel / ULSD | NO FILING FOUND | | | | | |
+Common: positive rate, longs pay shorts; no interest term; impact notional $1,000; per-second premium
+PI = max(0, IBP - UPI) - max(0, UPI - IAP); no transfer on a day the Reference Contract is shut, an early close moves the window end.
+Cross-check that does NOT depend on the paraphrase: the public perps metadata (search_perps_markets, read 2026-12-25) gives the same
+per-contract deadband and cap: Brent 0.0001 / 0.01 (size 0.01 bbl = $0.01 and $1.00 per bbl), HH 0.0001 / 0.01 (size 0.1 = $0.001 and $0.10 per MMBtu),
+RBOB 0.0001 / 0.05 (size 1.0 = $0.0001 and $0.05 per gal), WTI 0.0001 / 0.01. Diesel's metadata is 0.0001 / 0.05 like RBOB, which is NOT a source for its
+funding time. Resolved: the equal-weight vs "time-weighted" conflict for ENERGY: every energy filing says each observation is weighted equally (the docs'
+"time-weighted" is a per-second equal-weight mean). Still unresolved: HH's Section I says per-interval prices are volume-weighted while its Appendix A says
+equal-weighted per-second observations; the WTI minimum (60 vs 3,600); diesel's whole schedule.
+`python3 scripts/funding_whatif.py --energy` (read-only, 14:30 ET weekdays, dollar premiums per contract, min_obs 1 because 30-minute bars cannot carry a
+3,600-second floor, diesel's terms ASSUMED = RBOB's): on the 3 days of open non-stale bars in data/meta/perp_bars.json, long side bp of notional per ET day,
+legacy 0/8/16 ET rule vs the filing rule: WTI +2.24 vs 0.00, Brent -13.43 vs -1.05, HH -171.93 vs -36.00 (4.8x; the HH long is PAID under both: the premium is
+negative), RBOB +1.23 vs 0.00, diesel +0.46 vs +1.28. One short regime, 3 days: the size of the change, not a forecast. Energy stays on the legacy rule
+(`check_funding_rule` still refuses it) until diesel's filing is read, the min-obs/volume-weighted conflicts are settled against the PDFs and the CRO has noted it.
+
 ## Funding: the size of the change (Engineering 2026-12-25 bell B; measured, not applied)
 `python3 scripts/funding_whatif.py` (read-only) replays the engine's 0/8/16 ET instantaneous rule against the once-a-day
 10:00 ET Mon-Fri equal-weight rule (deadband 0.002%, clamp 2%) on the open, non-stale 30-minute bars in

@@ -31,6 +31,20 @@ from engine.perptape import bar_flags              # noqa: E402
 
 METALS = ["KXGOLDPERP", "KXSILVERPERP", "KXPLATINUMPERP", "KXPALLADIUMPERP", "KXCOPPERPERP", "KXALUMINUMPERP"]
 
+# ENERGY (--energy), terms per CONTRACT dollar (the bars are quoted per contract: WTI and Brent 0.01 bbl, HH 0.1 MMBtu,
+# RBOB and diesel 1 gal), once a day at 14:30 ET on weekdays (the filings say "days the Reference Contract is open": no
+# holiday calendar here), equal-weight mean of the premiums in dollars, deadband and clamp in dollars:
+#   WTI   $0.01/bbl, $1.00/bbl   -> 0.0001, 0.01 per contract   (CFTC WTIPERP, WTIFUTURE; metadata agrees)
+#   Brent $0.01/bbl, $1.00/bbl   -> 0.0001, 0.01                (CFTC Brent future ptc11132652394; metadata agrees)
+#   HH    $0.001, $0.10 /MMBtu   -> 0.0001, 0.01                (CFTC HHGASFUTURE ptc11122652305; metadata agrees)
+#   RBOB  $0.0001, $0.05 /gal    -> 0.0001, 0.05                (CFTC RBOBFUTURE ptc12092666588; metadata agrees)
+#   diesel: NO FILING FOUND; the public perps metadata (0.0001, 0.05) is used as an ASSUMPTION.
+# The filings' observation floors (3,600 per-second observations for WTI perp, Brent and HH; none for RBOB) cannot be applied
+# to 30-minute bars, so min_obs is 1 here. Read through WebFetch (paraphrased, not diffed against the PDFs): docs/PERPS_SPEC.md.
+ENERGY = {"KXWTIFUTURE": (0.0001, 0.01), "KXBRENTFUTURE": (0.0001, 0.01), "KXHHGASFUTURE": (0.0001, 0.01),
+          "KXRBOBFUTURE": (0.0001, 0.05), "KXDIESELFUTURE": (0.0001, 0.05)}
+ENERGY_HOUR_ET, ENERGY_MIN_ET = 14, 30
+
 
 def usable_bars(rows):
     """[(ts, premium)] for the open, non-stale bars with a mid and a reference."""
@@ -38,6 +52,15 @@ def usable_bars(rows):
     for row, (op, stale) in zip(rows, bar_flags(rows)):
         if op and not stale and row[1] and row[2]:
             out.append((float(row[0]), (row[1] - row[2]) / row[2]))
+    return out
+
+
+def usable_bars_abs(rows):
+    """[(ts, premium in contract dollars, ref)] for the open, non-stale bars with a mid and a reference."""
+    out = []
+    for row, (op, stale) in zip(rows, bar_flags(rows)):
+        if op and not stale and row[1] and row[2]:
+            out.append((float(row[0]), float(row[1]) - float(row[2]), float(row[2])))
     return out
 
 
@@ -71,12 +94,31 @@ def new_rule(bars, t0, t1, hour_et=10, deadband=0.00002, cap=0.02):
     return out
 
 
+def new_rule_energy(bars_abs, t0, t1, deadband, cap, hour_et=ENERGY_HOUR_ET, minute_et=ENERGY_MIN_ET):
+    """{ET date: long rate as a FRACTION of the reference} of the once-a-day weekday energy rule in (t0, t1]: the equal-weight
+    mean of the dollar premiums since the previous instant, zero inside `deadband` dollars, clamped to +-`cap` dollars,
+    divided by the reference at the last bar before the instant (so it is comparable with the legacy fractional rule)."""
+    out, prev = {}, None
+    for t in P.weekday_instants(t0 - 5 * 86400.0, t1, hour_et, minute_et):
+        if prev is not None and t > t0:
+            window = [b for b in bars_abs if prev < b[0] <= t]
+            if window:
+                out[et_date(t)] = P.commodity_funding_rate([b[1] for b in window], deadband, cap) / window[-1][2]
+            else:
+                out[et_date(t)] = 0.0
+        prev = t
+    return out
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--data", default="data")
     ap.add_argument("--tickers", default=",".join(METALS))
     ap.add_argument("--days", type=float, default=5.0)
+    ap.add_argument("--energy", action="store_true", help="the five energy perps on the 14:30 ET rule (diesel's terms are assumed)")
     a = ap.parse_args(argv)
+    if a.energy and a.tickers == ",".join(METALS):
+        a.tickers = ",".join(ENERGY)
     d = pathlib.Path(a.data)
     bars = json.loads((d / "meta" / "perp_bars.json").read_text())
     cfg = json.loads((ROOT / "config" / "fund.json").read_text())
@@ -90,7 +132,11 @@ def main(argv=None):
             continue
         t1 = ub[-1][0]
         t0 = max(ub[0][0] + 86400.0, t1 - a.days * 86400.0)
-        old, new = old_rule(ub, t0, t1, pc), new_rule(ub, t0, t1)
+        if tk in ENERGY and a.energy:
+            ua = usable_bars_abs(bars.get(tk) or [])
+            old, new = old_rule(ub, t0, t1, pc), new_rule_energy(ua, t0, t1, *ENERGY[tk])
+        else:
+            old, new = old_rule(ub, t0, t1, pc), new_rule(ub, t0, t1)
         days = sorted(set(old) | set(new))
         o = sum(old.get(x, 0.0) for x in days) * 1e4 / max(1, len(days))
         n = sum(new.get(x, 0.0) for x in days) * 1e4 / max(1, len(days))
