@@ -1,0 +1,241 @@
+OVERREACT-826 gamma score (paper money; read-only; no look-ahead).  Model: (y - c) = -gamma (c - A) + e; x = c - A, z = y - c in cents.
+gamma > 0 = the drift away from the last print is an OVERREACTION (print lands between A and c); gamma < 0 = UNDER-reaction.
+Rule text: see the docstring of this script (fixed before any y - c was computed).
+data: 252 exact prints; perp_candles.json file ts 12-26 01:25Z; first recorded frame with an AAA/diesel D rung 12-19 23:36Z
+
+==============================================================================================================
+SERIES KXAAAGASD (gas); wholesale perp for the open/closed split: KXRBOBFUTURE
+==============================================================================================================
+events with a print: 126 (2026-08-22 .. 2026-12-25); events seen in any frame: 104; recorded events 7, history events 97, in both 0
+events with frames but no print yet (cannot be scored): ['26DEC26']
+
+COVERAGE / DROPS (primary rule): why each of the 126 priced events is or is not scored
+  scored events: 65  (recorded decision frame 4, history decision frame 61)
+  dropped  26  source=his  reason=lt2_two_sided
+  dropped  10  source=his  reason=no_bracket_of_0.5
+  dropped  23  source=none reason=no_frames_in_source
+  dropped   2  source=rec  reason=lt2_two_sided
+  check: scored 65 + dropped 61 = 126 of 126 events with prints
+  recorded: decision-frame minutes before close: min 32 median 59 max 59; two-sided rungs in it: min 2 median 2 max 3; decision frames more than 3 h before the cut-off: 0
+  history: decision-frame minutes before close: min 59 median 59 max 59; two-sided rungs in it: min 2 median 3 max 7; decision frames more than 3 h before the cut-off: 0
+
+PER-EVENT (cents; c-A = drift from last print, y-c = ladder error, y-A = naive error, AR1err = y minus the AR(1) forecast; perp = wholesale perp at the decision time)
+  date        dow src  perp(src)    lead_min n2  c        A        y        c-A     y-c     y-A    AR1err
+  2026-09-14  Mon his  open  (cal)      59   3  4.3159  4.3130  4.3163   +0.29   +0.04   +0.33     nan
+  2026-09-16  Wed his  open  (cal)      59   6  4.3696  4.3289  4.3672   +4.07   -0.24   +3.83     nan
+  2026-09-19  Sat his  closed(cal)      59   5  4.4753  4.4687  4.4759   +0.66   +0.06   +0.72     nan
+  2026-09-20  Sun his  closed(cal)      59   4  4.4785  4.4759  4.4761   +0.26   -0.24   +0.02     nan
+  2026-09-21  Mon his  open  (cal)      59   5  4.4782  4.4761  4.4786   +0.21   +0.04   +0.25     nan
+  2026-09-22  Tue his  open  (cal)      59   6  4.4786  4.4786  4.4750   -0.00   -0.36   -0.36     nan
+  2026-09-23  Wed his  open  (cal)      59   5  4.4803  4.4750  4.4744   +0.53   -0.59   -0.06   -0.44
+  2026-09-24  Thu his  open  (cal)      59   6  4.4804  4.4744  4.4825   +0.60   +0.21   +0.81    0.29
+  2026-09-25  Fri his  open  (cal)      59   5  4.4927  4.4825  4.4918   +1.02   -0.09   +0.93   -0.08
+  2026-09-26  Sat his  closed(cal)      59   5  4.4880  4.4918  4.4874   -0.38   -0.06   -0.44   -1.51
+  2026-09-27  Sun his  closed(cal)      59   4  4.4825  4.4874  4.4798   -0.49   -0.27   -0.76   -1.03
+  2026-09-28  Mon his  open  (cal)      59   5  4.4764  4.4798  4.4768   -0.34   +0.04   -0.30   -0.35
+  2026-09-29  Tue his  open  (cal)      59   5  4.4588  4.4768  4.4558   -1.80   -0.30   -2.10   -2.39
+  2026-09-30  Wed his  open  (cal)      59   7  4.4351  4.4558  4.4343   -2.07   -0.08   -2.15   -1.29
+  2026-10-01  Thu his  open  (cal)      59   5  4.4124  4.4343  4.4137   -2.19   +0.13   -2.06   -1.06
+  2026-10-02  Fri his  open  (cal)      59   6  4.3970  4.4137  4.3961   -1.67   -0.09   -1.76   -0.73
+  2026-10-03  Sat his  closed(cal)      59   5  4.3820  4.3961  4.3807   -1.41   -0.13   -1.54   -0.65
+  2026-10-04  Sun his  closed(cal)      59   5  4.3699  4.3807  4.3697   -1.08   -0.02   -1.10   -0.31
+  2026-10-05  Mon his  open  (cal)      59   6  4.3629  4.3697  4.3653   -0.68   +0.24   -0.44    0.07
+  2026-10-06  Tue his  open  (cal)      59   4  4.3688  4.3653  4.3685   +0.35   -0.03   +0.32    0.40
+  2026-10-07  Wed his  open  (cal)      59   2  4.3673  4.3685  4.3667   -0.12   -0.06   -0.18   -0.61
+  2026-10-08  Thu his  open  (cal)      59   3  4.3616  4.3667  4.3612   -0.51   -0.04   -0.55   -0.64
+  2026-10-09  Fri his  open  (cal)      59   3  4.3718  4.3612  4.3718   +1.06   -0.00   +1.06    1.23
+  2026-10-10  Sat his  closed(cal)      59   3  4.3676  4.3718  4.3669   -0.42   -0.07   -0.49   -1.40
+  2026-10-11  Sun his  closed(cal)      59   3  4.3588  4.3669  4.3585   -0.81   -0.03   -0.84   -0.72
+  2026-10-12  Mon his  open  (cal)      59   4  4.3536  4.3585  4.3556   -0.49   +0.20   -0.29    0.08
+  2026-10-13  Tue his  open  (cal)      59   5  4.3442  4.3556  4.3413   -1.14   -0.29   -1.43   -1.42
+  2026-10-14  Wed his  open  (cal)      59   3  4.3329  4.3413  4.3333   -0.84   +0.04   -0.80   -0.01
+  2026-10-15  Thu his  open  (cal)      59   5  4.3328  4.3333  4.3344   -0.05   +0.16   +0.11    0.48
+  2026-10-16  Fri his  open  (cal)      59   4  4.3281  4.3344  4.3271   -0.63   -0.10   -0.73   -0.96
+  2026-10-17  Sat his  closed(cal)      59   5  4.3083  4.3271  4.3085   -1.88   +0.02   -1.86   -1.52
+  2026-10-19  Mon his  open  (cal)      59   2  4.2962  4.2988  4.2953   -0.26   -0.09   -0.35    0.18
+  2026-10-20  Tue his  open  (cal)      59   4  4.2782  4.2953  4.2786   -1.71   +0.04   -1.67   -1.56
+  2026-10-21  Wed his  open  (cal)      59   2  4.2627  4.2786  4.2644   -1.59   +0.17   -1.42   -0.40
+  2026-10-22  Thu his  open  (cal)      59   2  4.2729  4.2644  4.2701   +0.85   -0.28   +0.57    1.44
+  2026-10-23  Fri his  open  (cal)      59   3  4.2928  4.2701  4.2926   +2.27   -0.02   +2.25    1.77
+  2026-10-24  Sat his  closed(cal)      59   3  4.2973  4.2926  4.2957   +0.47   -0.16   +0.31   -1.31
+  2026-10-25  Sun his  closed(cal)      59   2  4.2905  4.2957  4.2892   -0.52   -0.13   -0.65   -0.97
+  2026-10-26  Mon his  open  (cal)      59   3  4.2861  4.2892  4.2858   -0.31   -0.03   -0.34   -0.02
+  2026-10-27  Tue his  open  (cal)      59   2  4.2673  4.2858  4.2661   -1.85   -0.12   -1.97   -1.85
+  2026-10-28  Wed his  open  (cal)      59   2  4.2476  4.2661  4.2471   -1.85   -0.05   -1.90   -0.69
+  2026-11-02  Mon his  open  (cal)      59   2  4.1676  4.1732  4.1694   -0.56   +0.18   -0.38    0.31
+  2026-11-07  Sat his  closed(cal)      59   2  4.0375  4.0688  4.0371   -3.13   -0.04   -3.17   -0.89
+  2026-11-12  Thu his  open  (cal)      59   2  3.9075  3.9429  3.9081   -3.54   +0.06   -3.48   -0.76
+  2026-11-14  Sat his  closed(cal)      59   2  3.8415  3.8724  3.8406   -3.09   -0.09   -3.18   -0.40
+  2026-11-15  Sun his  closed(cal)      59   2  3.8226  3.8406  3.8242   -1.80   +0.16   -1.64    0.86
+  2026-11-17  Tue his  open  (cal)      59   2  3.7825  3.8118  3.7818   -2.93   -0.07   -3.00   -1.98
+  2026-11-22  Sun his  closed(cal)      59   2  3.6431  3.6594  3.6448   -1.63   +0.17   -1.46    1.02
+  2026-11-27  Fri his  open  (cal)      59   2  3.5474  3.5554  3.5476   -0.80   +0.02   -0.78    1.79
+  2026-11-28  Sat his  closed(cal)      59   2  3.5322  3.5476  3.5305   -1.54   -0.17   -1.71   -0.98
+  2026-11-29  Sun his  closed(cal)      59   2  3.5175  3.5305  3.5174   -1.30   -0.01   -1.31    0.14
+  2026-11-30  Mon his  open  (cal)      59   2  3.5074  3.5174  3.5065   -1.00   -0.09   -1.09    0.06
+  2026-12-01  Tue his  open  (cal)      59   3  3.4878  3.5065  3.4889   -1.87   +0.11   -1.76   -0.78
+  2026-12-02  Wed his  open  (cal)      59   2  3.4974  3.4889  3.4961   +0.85   -0.13   +0.72    2.22
+  2026-12-03  Thu his  open  (cal)      59   2  3.5025  3.4961  3.5028   +0.64   +0.03   +0.67    0.26
+  2026-12-04  Fri his  open  (cal)      59   2  3.4973  3.5028  3.4956   -0.55   -0.17   -0.72   -1.09
+  2026-12-07  Mon his  open  (cal)      59   2  3.4775  3.4796  3.4789   -0.21   +0.14   -0.07    0.07
+  2026-12-11  Fri his  open  (can)      59   2  3.4526  3.4631  3.4514   -1.05   -0.12   -1.17   -1.19
+  2026-12-12  Sat his  closed(can)      59   3  3.4325  3.4514  3.4339   -1.89   +0.14   -1.75   -0.73
+  2026-12-14  Mon his  open  (can)      59   2  3.4176  3.4228  3.4171   -0.52   -0.05   -0.57    0.41
+  2026-12-17  Thu his  open  (can)      59   2  3.3674  3.3793  3.3662   -1.19   -0.12   -1.31    0.15
+  2026-12-22  Tue rec  open  (can)      32   3  3.3525  3.3403  3.3506   +1.22   -0.19   +1.03    1.35
+  2026-12-23  Wed rec  open  (can)      59   2  3.3578  3.3506  3.3592   +0.72   +0.14   +0.86    0.26
+  2026-12-24  Thu rec  open  (can)      59   3  3.3526  3.3592  3.3541   -0.66   +0.15   -0.51   -0.99
+  2026-12-25  Fri rec  closed(can)      58   2  3.3477  3.3541  3.3492   -0.64   +0.15   -0.49    0.05
+
+PRIMARY MODEL (through the origin, jackknife SE) -- verdict rule applied literally
+  gas pooled                                     n=65  gamma_hat   0.007  jackknife SE  0.012  (classical SE 0.014)  t 0.57  g-1.645SE  -0.013  g+1.645SE   0.027  noise-floor gamma 0.012  MDE 0.031  rule: KILL
+  gas recorded-only                              n=4   gamma_hat   0.114  jackknife SE  0.075  (classical SE 0.086)  t 1.53  g-1.645SE  -0.009  g+1.645SE   0.237  noise-floor gamma 0.035  MDE 0.186  rule: INCONCLUSIVE
+  gas history-only                               n=61  gamma_hat   0.005  jackknife SE  0.013  (classical SE 0.014)  t 0.37  g-1.645SE  -0.016  g+1.645SE   0.026  noise-floor gamma 0.012  MDE 0.031  rule: KILL
+  HEADLINE gas pooled: n=65 gamma_hat=0.007 jackknife SE=0.012  literal rule -> KILL; MDE (2.486 SE) = 0.031; registration needs n >= 14: met.
+  (the registration's own dates: KILL/SUPPORT only at n >= 14, KILL on 2027-01-19 if still inconclusive; this scoring does not move a status.)
+
+TRIGGERED SUBSET |c - A| >= 0.8c (shown, NOT used for the verdict)
+  gas triggered, pooled                          n=34  gamma_hat   0.005  jackknife SE  0.013  (classical SE 0.012)  t 0.42  g-1.645SE  -0.015  g+1.645SE   0.026  noise-floor gamma 0.005
+      c above A: n=7 mean y-c -0.134c   mean c-A +1.619c
+      c below A: n=27 mean y-c -0.029c   mean c-A -1.772c
+  gas triggered, recorded-only                   n=1   (too few to fit)
+  gas triggered, history-only                    n=33  gamma_hat   0.003  jackknife SE  0.013  (classical SE 0.012)  t 0.27  g-1.645SE  -0.018  g+1.645SE   0.025  noise-floor gamma 0.005
+
+WHOLESALE PERP CLOSED vs OPEN AT THE DECISION TIME (pooled sample)
+  label source: candles 8 events, weekday calendar 57 events; where candles exist the calendar agrees on 8 of 8
+  closed days: 19 ([('Fri', 1), ('Sat', 10), ('Sun', 8)]), open days: 46
+  gas perp CLOSED                                n=19  gamma_hat  -0.002  jackknife SE  0.017  (classical SE 0.021)  t -0.10  g-1.645SE  -0.030  g+1.645SE   0.027  noise-floor gamma 0.008  MDE 0.043  rule: KILL
+  gas perp OPEN                                  n=46  gamma_hat   0.011  jackknife SE  0.016  (classical SE 0.018)  t 0.69  g-1.645SE  -0.016  g+1.645SE   0.038  noise-floor gamma 0.014  MDE 0.041  rule: KILL
+  gamma_closed - gamma_open = -0.013  jackknife SE 0.024  t -0.54  (descriptive, not a pre-registered test)
+  closed: mean y-c -0.037c (SE 0.030), RMSE y-c 0.134c, sd of c-A 1.049c, triggered 11
+  open: mean y-c -0.036c (SE 0.024), RMSE y-c 0.168c, sd of c-A 1.340c, triggered 23
+
+LADDER-CENTRE BIAS (y - c) vs NAIVE (y - A) vs AR(1) of the 12-26 note (cents)
+  pooled         n=65  ladder mean -0.036 (SE 0.019) RMSE 0.159 | naive mean -0.666 RMSE 1.424 | common set with AR(1): n=59 ladder RMSE 0.154, naive 1.404, AR(1) 1.020 (AR mean -0.319); ladder |err| < AR(1) |err| on 50/59 days, < naive on 56/59
+  recorded-only  n=4   ladder mean +0.062 (SE 0.084) RMSE 0.158 | naive mean +0.223 RMSE 0.758 | common set with AR(1): n=4 ladder RMSE 0.158, naive 0.758, AR(1) 0.848 (AR mean +0.166); ladder |err| < AR(1) |err| on 3/4 days, < naive on 4/4
+  history-only   n=61  ladder mean -0.043 (SE 0.020) RMSE 0.159 | naive mean -0.724 RMSE 1.457 | common set with AR(1): n=55 ladder RMSE 0.153, naive 1.440, AR(1) 1.032 (AR mean -0.355); ladder |err| < AR(1) |err| on 47/55 days, < naive on 52/55
+
+SENSITIVITY VARIANTS (pooled; each counted in tried; none changes the headline)
+  gas V1 carry-back <= 3h                        n=87  gamma_hat   0.029  jackknife SE  0.014  (classical SE 0.011)  t 2.11  g-1.645SE   0.006  g+1.645SE   0.051  noise-floor gamma 0.010  MDE 0.034  rule: KILL
+      scored 87, dropped 39 of 126 events under this variant
+  gas V2 >= 3 two-sided rungs                    n=38  gamma_hat   0.018  jackknife SE  0.021  (classical SE 0.022)  t 0.87  g-1.645SE  -0.016  g+1.645SE   0.053  noise-floor gamma 0.019  MDE 0.052  rule: KILL
+      scored 38, dropped 88 of 126 events under this variant
+  gas V3 decision frame <= 3h stale              n=65  gamma_hat   0.007  jackknife SE  0.012  (classical SE 0.014)  t 0.57  g-1.645SE  -0.013  g+1.645SE   0.027  noise-floor gamma 0.012  MDE 0.031  rule: KILL
+      scored 65, dropped 61 of 126 events under this variant
+  gas V4 with intercept (slope of z on x = -gamma) n=65  gamma_hat   0.023  jackknife SE  0.013  (classical SE nan)  t 1.76  g-1.645SE   0.002  g+1.645SE   0.044  noise-floor gamma nan
+
+==============================================================================================================
+SERIES KXDIESELD (diesel); wholesale perp for the open/closed split: KXDIESELFUTURE
+==============================================================================================================
+events with a print: 126 (2026-08-22 .. 2026-12-25); events seen in any frame: 104; recorded events 7, history events 97, in both 0
+events with frames but no print yet (cannot be scored): ['26DEC26']
+
+COVERAGE / DROPS (primary rule): why each of the 126 priced events is or is not scored
+  scored events: 55  (recorded decision frame 3, history decision frame 52)
+  dropped  24  source=his  reason=lt2_two_sided
+  dropped  21  source=his  reason=no_bracket_of_0.5
+  dropped  23  source=none reason=no_frames_in_source
+  dropped   3  source=rec  reason=lt2_two_sided
+  check: scored 55 + dropped 71 = 126 of 126 events with prints
+  recorded: decision-frame minutes before close: min 49 median 59 max 59; two-sided rungs in it: min 2 median 3 max 3; decision frames more than 3 h before the cut-off: 0
+  history: decision-frame minutes before close: min 59 median 59 max 59; two-sided rungs in it: min 2 median 3 max 10; decision frames more than 3 h before the cut-off: 0
+
+PER-EVENT (cents; c-A = drift from last print, y-c = ladder error, y-A = naive error, AR1err = y minus the AR(1) forecast; perp = wholesale perp at the decision time)
+  date        dow src  perp(src)    lead_min n2  c        A        y        c-A     y-c     y-A    AR1err
+  2026-09-21  Mon his  open  (cal)      59   9  6.5223  6.5050  6.5107   +1.73   -1.16   +0.57     nan
+  2026-09-22  Tue his  open  (cal)      59   7  6.5308  6.5107  6.5276   +2.01   -0.32   +1.69     nan
+  2026-09-23  Wed his  open  (cal)      59   7  6.5200  6.5276  6.5217   -0.76   +0.17   -0.59   -2.73
+  2026-09-25  Fri his  open  (cal)      59   7  6.5016  6.5141  6.5019   -1.25   +0.03   -1.22   -1.47
+  2026-09-26  Sat his  closed(cal)      59   8  6.4820  6.5019  6.4839   -1.99   +0.19   -1.80   -1.62
+  2026-09-27  Sun his  closed(cal)      59   6  6.4687  6.4839  6.4709   -1.52   +0.22   -1.30   -0.57
+  2026-09-29  Tue his  open  (cal)      59   7  6.4372  6.4531  6.4391   -1.59   +0.19   -1.40   -0.54
+  2026-09-30  Wed his  open  (cal)      59  10  6.4120  6.4391  6.4139   -2.71   +0.19   -2.52   -1.91
+  2026-10-04  Sun his  closed(cal)      59   4  6.3388  6.3554  6.3434   -1.67   +0.46   -1.20   -0.13
+  2026-10-07  Wed his  open  (cal)      59   6  6.3031  6.3151  6.3015   -1.20   -0.16   -1.36   -1.19
+  2026-10-08  Thu his  open  (cal)      59   4  6.2853  6.3015  6.2847   -1.62   -0.06   -1.68   -0.83
+  2026-10-20  Tue his  open  (cal)      59   5  6.3212  6.3187  6.3199   +0.25   -0.13   +0.12    0.20
+  2026-10-21  Wed his  open  (cal)      59   4  6.3171  6.3199  6.3174   -0.28   +0.03   -0.25   -0.57
+  2026-10-22  Thu his  open  (cal)      59   3  6.3134  6.3174  6.3090   -0.40   -0.44   -0.84   -0.85
+  2026-10-24  Sat his  closed(cal)      59   3  6.3330  6.3172  6.3374   +1.58   +0.44   +2.02    1.14
+  2026-10-25  Sun his  closed(cal)      59   4  6.3469  6.3374  6.3474   +0.95   +0.05   +1.00   -0.86
+  2026-10-26  Mon his  open  (cal)      59   3  6.3480  6.3474  6.3492   +0.06   +0.12   +0.18   -0.85
+  2026-10-27  Tue his  open  (cal)      59   4  6.3545  6.3492  6.3521   +0.53   -0.24   +0.29   -0.07
+  2026-10-29  Thu his  open  (cal)      59   3  6.3370  6.3499  6.3347   -1.29   -0.23   -1.52   -1.55
+  2026-10-30  Fri his  open  (cal)      59   4  6.3208  6.3347  6.3204   -1.39   -0.04   -1.43   -0.38
+  2026-10-31  Sat his  closed(cal)      59   5  6.3085  6.3204  6.3101   -1.19   +0.16   -1.03   -0.04
+  2026-11-01  Sun his  closed(cal)      59   4  6.3029  6.3101  6.3039   -0.72   +0.10   -0.62    0.05
+  2026-11-02  Mon his  open  (cal)      59   4  6.2943  6.3039  6.2921   -0.96   -0.22   -1.18   -0.85
+  2026-11-03  Tue his  open  (cal)      59   4  6.2870  6.2921  6.2875   -0.51   +0.05   -0.46    0.34
+  2026-11-04  Wed his  open  (cal)      59   5  6.2747  6.2875  6.2748   -1.28   +0.01   -1.27   -1.06
+  2026-11-05  Thu his  open  (cal)      59   4  6.2571  6.2748  6.2564   -1.77   -0.07   -1.84   -0.95
+  2026-11-06  Fri his  open  (cal)      59   4  6.2288  6.2564  6.2305   -2.76   +0.17   -2.59   -1.21
+  2026-11-07  Sat his  closed(cal)      59   5  6.2077  6.2305  6.2075   -2.28   -0.02   -2.30   -0.28
+  2026-11-08  Sun his  closed(cal)      59   3  6.1949  6.2075  6.1929   -1.26   -0.20   -1.46    0.34
+  2026-11-09  Mon his  open  (cal)      59   3  6.1752  6.1929  6.1723   -1.77   -0.29   -2.06   -0.97
+  2026-11-10  Tue his  open  (cal)      59   4  6.1576  6.1723  6.1572   -1.47   -0.04   -1.51    0.10
+  2026-11-12  Thu his  open  (cal)      59   3  6.0951  6.1306  6.0977   -3.55   +0.26   -3.29   -1.15
+  2026-11-13  Fri his  open  (cal)      59   2  6.0650  6.0977  6.0640   -3.27   -0.10   -3.37   -0.67
+  2026-11-16  Mon his  open  (cal)      59   3  5.9981  6.0198  5.9989   -2.17   +0.08   -2.09   -0.73
+  2026-11-17  Tue his  open  (cal)      59   2  5.9832  5.9989  5.9848   -1.57   +0.16   -1.41    0.30
+  2026-11-18  Wed his  open  (cal)      59   3  5.9583  5.9848  5.9594   -2.65   +0.11   -2.54   -1.40
+  2026-11-21  Sat his  closed(cal)      59   2  5.8650  5.8982  5.8649   -3.32   -0.01   -3.33   -0.65
+  2026-11-22  Sun his  closed(cal)      59   2  5.8426  5.8649  5.8445   -2.23   +0.19   -2.04    0.80
+  2026-11-25  Wed his  open  (cal)      59   2  5.7625  5.7982  5.7645   -3.57   +0.20   -3.37   -1.67
+  2026-11-26  Thu his  open  (cal)      59   2  5.7226  5.7645  5.7246   -4.19   +0.20   -3.99   -1.09
+  2026-11-27  Fri his  open  (cal)      59   3  5.7051  5.7246  5.7048   -1.95   -0.03   -1.98    1.48
+  2026-11-28  Sat his  closed(cal)      59   2  5.6672  5.7048  5.6664   -3.76   -0.08   -3.84   -2.14
+  2026-11-29  Sun his  closed(cal)      59   2  5.6574  5.6664  5.6571   -0.90   -0.03   -0.93    2.40
+  2026-11-30  Mon his  open  (cal)      59   2  5.6324  5.6571  5.6323   -2.47   -0.01   -2.48   -1.68
+  2026-12-01  Tue his  open  (cal)      59   2  5.6150  5.6323  5.6155   -1.73   +0.05   -1.68    0.45
+  2026-12-03  Thu his  open  (cal)      59   3  5.5678  5.5961  5.5693   -2.83   +0.15   -2.68   -1.01
+  2026-12-06  Sun his  closed(cal)      59   2  5.4925  5.5139  5.4939   -2.14   +0.14   -2.00    0.49
+  2026-12-07  Mon his  open  (cal)      59   2  5.4623  5.4939  5.4609   -3.16   -0.14   -3.30   -1.55
+  2026-12-08  Tue his  open  (cal)      59   2  5.4425  5.4609  5.4413   -1.84   -0.12   -1.96    0.92
+  2026-12-10  Thu his  open  (cal)      59   2  5.3749  5.4111  5.3750   -3.62   +0.01   -3.61   -0.97
+  2026-12-11  Fri his  open  (can)      59   2  5.3375  5.3750  5.3377   -3.75   +0.02   -3.73   -0.56
+  2026-12-14  Mon his  open  (can)      59   2  5.2425  5.2756  5.2403   -3.31   -0.22   -3.53   -1.15
+  2026-12-20  Sun rec  closed(can)      49   3  5.0575  5.0785  5.0557   -2.10   -0.18   -2.28    3.65
+  2026-12-23  Wed rec  open  (can)      59   3  5.0051  5.0186  5.0046   -1.35   -0.05   -1.40   -1.16
+  2026-12-24  Thu rec  open  (can)      59   2  4.9875  5.0046  4.9881   -1.71   +0.06   -1.65   -0.40
+
+PRIMARY MODEL (through the origin, jackknife SE) -- verdict rule applied literally
+  diesel pooled                                  n=55  gamma_hat   0.021  jackknife SE  0.013  (classical SE 0.015)  t 1.66  g-1.645SE   0.000  g+1.645SE   0.042  noise-floor gamma 0.012  MDE 0.032  rule: KILL
+  diesel recorded-only                           n=3   gamma_hat  -0.038  jackknife SE    nan  (classical SE 0.037)  t nan  g-1.645SE     nan  g+1.645SE     nan  noise-floor gamma 0.004  MDE nan  rule: NOT COMPUTABLE
+  diesel history-only                            n=52  gamma_hat   0.024  jackknife SE  0.013  (classical SE 0.015)  t 1.78  g-1.645SE   0.002  g+1.645SE   0.045  noise-floor gamma 0.013  MDE 0.033  rule: KILL
+  HEADLINE diesel pooled: n=55 gamma_hat=0.021 jackknife SE=0.013  literal rule -> KILL; MDE (2.486 SE) = 0.032; registration needs n >= 14: met.
+  (the registration's own dates: KILL/SUPPORT only at n >= 14, KILL on 2027-01-19 if still inconclusive; this scoring does not move a status.)
+
+TRIGGERED SUBSET |c - A| >= 0.8c (shown, NOT used for the verdict)
+  diesel triggered, pooled                       n=47  gamma_hat   0.021  jackknife SE  0.013  (classical SE 0.015)  t 1.60  g-1.645SE  -0.001  g+1.645SE   0.042  noise-floor gamma 0.011
+      c above A: n=4 mean y-c -0.251c   mean c-A +1.571c
+      c below A: n=43 mean y-c +0.023c   mean c-A -2.189c
+  diesel triggered, recorded-only                n=3   gamma_hat  -0.038  jackknife SE    nan  (classical SE 0.037)  t nan  g-1.645SE     nan  g+1.645SE     nan  noise-floor gamma 0.004
+  diesel triggered, history-only                 n=44  gamma_hat   0.023  jackknife SE  0.013  (classical SE 0.016)  t 1.73  g-1.645SE   0.001  g+1.645SE   0.045  noise-floor gamma 0.011
+
+WHOLESALE PERP CLOSED vs OPEN AT THE DECISION TIME (pooled sample)
+  label source: candles 5 events, weekday calendar 50 events; where candles exist the calendar agrees on 5 of 5
+  closed days: 15 ([('Sat', 6), ('Sun', 9)]), open days: 40
+  diesel perp CLOSED                             n=15  gamma_hat   0.011  jackknife SE  0.024  (classical SE 0.028)  t 0.47  g-1.645SE  -0.029  g+1.645SE   0.052  noise-floor gamma 0.011  MDE 0.061  rule: KILL
+  diesel perp OPEN                               n=40  gamma_hat   0.024  jackknife SE  0.015  (classical SE 0.018)  t 1.62  g-1.645SE  -0.000  g+1.645SE   0.049  noise-floor gamma 0.013  MDE 0.037  rule: KILL
+  gamma_closed - gamma_open = -0.013  jackknife SE 0.029  t -0.45  (descriptive, not a pre-registered test)
+  closed: mean y-c +0.095c (SE 0.050), RMSE y-c 0.210c, sd of c-A 1.395c, triggered 14
+  open: mean y-c -0.045c (SE 0.039), RMSE y-c 0.246c, sd of c-A 1.419c, triggered 33
+
+LADDER-CENTRE BIAS (y - c) vs NAIVE (y - A) vs AR(1) of the 12-26 note (cents)
+  pooled         n=55  ladder mean -0.007 (SE 0.032) RMSE 0.237 | naive mean -1.637 RMSE 2.109 | common set with AR(1): n=53 ladder RMSE 0.175, naive 2.134, AR(1) 1.208 (AR mean -0.505); ladder |err| < AR(1) |err| on 49/53 days, < naive on 52/53
+  recorded-only  n=3   ladder mean -0.057 (SE 0.068) RMSE 0.112 | naive mean -1.777 RMSE 1.815 | common set with AR(1): n=3 ladder RMSE 0.112, naive 1.815, AR(1) 2.221 (AR mean +0.696); ladder |err| < AR(1) |err| on 3/3 days, < naive on 3/3
+  history-only   n=52  ladder mean -0.004 (SE 0.034) RMSE 0.242 | naive mean -1.629 RMSE 2.125 | common set with AR(1): n=50 ladder RMSE 0.178, naive 2.152, AR(1) 1.119 (AR mean -0.578); ladder |err| < AR(1) |err| on 46/50 days, < naive on 49/50
+
+SENSITIVITY VARIANTS (pooled; each counted in tried; none changes the headline)
+  diesel V1 carry-back <= 3h                     n=85  gamma_hat   0.059  jackknife SE  0.030  (classical SE 0.020)  t 2.00  g-1.645SE   0.011  g+1.645SE   0.108  noise-floor gamma 0.038  MDE 0.073  rule: KILL
+      scored 85, dropped 41 of 126 events under this variant
+  diesel V2 >= 3 two-sided rungs                 n=38  gamma_hat   0.043  jackknife SE  0.024  (classical SE 0.025)  t 1.77  g-1.645SE   0.003  g+1.645SE   0.082  noise-floor gamma 0.026  MDE 0.060  rule: KILL
+      scored 38, dropped 88 of 126 events under this variant
+  diesel V3 decision frame <= 3h stale           n=55  gamma_hat   0.021  jackknife SE  0.013  (classical SE 0.015)  t 1.66  g-1.645SE   0.000  g+1.645SE   0.042  noise-floor gamma 0.012  MDE 0.032  rule: KILL
+      scored 55, dropped 71 of 126 events under this variant
+  diesel V4 with intercept (slope of z on x = -gamma) n=55  gamma_hat   0.056  jackknife SE  0.043  (classical SE nan)  t 1.31  g-1.645SE  -0.014  g+1.645SE   0.127  noise-floor gamma nan
+
+==============================================================================================================
+TRIED
+==============================================================================================================
+tried = 23  (every gamma fit this script computed and printed, both series: primary x3 samples, triggered x3, closed/open x2, variants V1-V4; the closed-minus-open difference and descriptive statistics are not counted as fits)

@@ -1,0 +1,239 @@
+P4 rung premium vs LOO normal-CDF fit, 2026-12-26. Data cut: frames up to 2026-12-26 09:06:24 Z.
+Spec: eligible rung = two-sided, spread <= 5c, mid in [0.03, 0.97]; block >= 4 adjacent eligible rungs; targets = interior rungs; fit = WLS probit (weights phi(z)^2) on the 2 nearest neighbours each side; trade threshold |resid| >= 5c; decision frame = newest qualifying frame with time to close in [h, h+1] h, h = 3 declared; 1, 6, 24, 48 sensitivity.
+Candle frames (history) carry the CLOSING best bid/ask of an hour and size 0: the quote existed at the hour's close, the depth behind it is unknown. Recorded frames carry real bid/ask and displayed sizes.
+
+=== 1. Stage 1 (quotes only, no outcome read) ===
+frames scanned: candle 2464, recorded 301; frames with >=1 qualifying block: candle 1541, recorded 150; interior-rung observations in all frames: 16498
+coverage at the newest frame inside each window (events listed; with >=1 two-sided rung; with an eligible block >= 4):
+  h3   gas D 104/103/17; gas W 15/13/1; diesel D 104/102/17; diesel W 15/13/0
+  h1   gas D 104/100/13; gas W 15/13/1; diesel D 104/103/14; diesel W 15/12/0
+  h6   gas D 103/103/20; gas W 15/14/2; diesel D 100/100/28; diesel W 15/13/0
+  h24  gas D 0/0/0; gas W 15/15/2; diesel D 0/0/0; diesel W 15/14/2
+  h48  gas D 0/0/0; gas W 15/15/2; diesel D 0/0/0; diesel W 15/15/5
+window h3 (3-4 h before close): events with a decision frame 35, rungs 106; by series gas D 17, gas W 1, diesel D 17, diesel W 0; by source candle 35, recorded 0
+window h1 (1-2 h before close): events with a decision frame 28, rungs 79; by series gas D 13, gas W 1, diesel D 14, diesel W 0; by source candle 28, recorded 0
+window h6 (6-7 h before close): events with a decision frame 50, rungs 168; by series gas D 20, gas W 2, diesel D 28, diesel W 0; by source candle 50, recorded 0
+window h24 (24-25 h before close): events with a decision frame 4, rungs 13; by series gas D 0, gas W 2, diesel D 0, diesel W 2; by source candle 4, recorded 0
+window h48 (48-49 h before close): events with a decision frame 7, rungs 31; by series gas D 0, gas W 2, diesel D 0, diesel W 5; by source candle 7, recorded 0
+resid distribution at the h3 decision frames (cents): n 106  p5 -17.2  p25 -3.9  median -0.4  p75 +2.8  p95 +14.1  share |resid| >= 5c: 44.3%
+
+=== 2. Stage 2: outcomes joined to the frozen observations ===
+window h3: rungs scored 106, rungs without a binary result (open or void) dropped 0
+window h1: rungs scored 79, rungs without a binary result (open or void) dropped 0
+window h6: rungs scored 168, rungs without a binary result (open or void) dropped 0
+window h24: rungs scored 13, rungs without a binary result (open or void) dropped 0
+window h48: rungs scored 31, rungs without a binary result (open or void) dropped 0
+
+=== 3. Does the sign/size of resid predict the outcome? ===
+Cells: buy the cheap side of a rung with |resid| >= 5c at the ask (YES) or at 1 - bid (NO), taker fee included, held to settlement. Pooled rows are by close day (events of one UTC close day = one day, nested rungs = one event). MDE80 = 2.8 x sd / sqrt(n) of the day (or event) nets: the smallest true mean this sample would detect with 80% power at 5% two-sided.
+
+--- window h3 (3-4 h before close): DECLARED ---
+  cheap side (the trade)           events  24  days  22  net -5.25c/day  t -0.93  lost days 15 (events 17)  worst day -32.5c  halves -8.98c / -1.52c  MDE80 15.78c
+                                     gross-vs-mid -3.07c, half-spread paid 0.97c, fee 1.21c  (per contract, mean of days)
+  MIRROR (rich side, same rungs)   events  24  days  22  net +0.95c/day  t 0.17  lost days 7 (events 7)  worst day -70.5c  halves +4.86c / -2.95c  MDE80 15.67c
+                                     gross-vs-mid +3.07c, half-spread paid 0.97c, fee 1.15c  (per contract, mean of days)
+  trade: rich rungs -> buy NO      events  21  days  20  net -1.95c/day  t -0.23  lost days 13 (events 14)  worst day -44.7c  halves +2.64c / -6.54c  MDE80 23.85c
+                                     gross-vs-mid +0.16c, half-spread paid 0.94c, fee 1.17c  (per contract, mean of days)
+  trade: cheap rungs -> buy YES    events  21  days  20  net -12.85c/day  t -1.86  lost days 17 (events 18)  worst day -40.7c  halves -21.49c / -4.22c  MDE80 19.37c
+                                     gross-vs-mid -10.57c, half-spread paid 1.02c, fee 1.25c  (per contract, mean of days)
+  MIRROR of rich -> buy YES        events  21  days  20  net -2.22c/day  t -0.26  lost days 7 (events 7)  worst day -84.0c  halves -6.98c / +2.53c  MDE80 23.74c
+                                     gross-vs-mid -0.16c, half-spread paid 0.94c, fee 1.12c  (per contract, mean of days)
+  MIRROR of cheap -> buy NO        events  21  days  20  net +8.37c/day  t 1.23  lost days 4 (events 4)  worst day -72.4c  halves +17.37c / -0.64c  MDE80 19.12c
+                                     gross-vs-mid +10.57c, half-spread paid 1.02c, fee 1.18c  (per contract, mean of days)
+  POWER of the declared cell: sd of the daily net 26.4c over 22 days; true mean detectable at 80% power = 15.8c; close days needed to detect +3c (about one fee) at this sd: 610; +5c: 220.
+  by sample (candle closes vs recorded frames; never the same event):
+  trade, candle only               events  24  days  22  net -5.25c/day  t -0.93  lost days 15 (events 17)  worst day -32.5c  halves -8.98c / -1.52c  MDE80 15.78c
+                                     gross-vs-mid -3.07c, half-spread paid 0.97c, fee 1.21c  (per contract, mean of days)
+  trade, recorded only             events   0  days   0  net n/a/day  t n/a  lost days 0 (events 0)  worst day n/a  halves n/a / n/a  MDE80 n/a
+                                     gross-vs-mid n/a, half-spread paid n/a, fee n/a  (per contract, mean of days)
+  by series (the trade, by event, then its mirror):
+    gas D             events  16  rungs   33  net -5.66c/event  t -0.84  lost events 12  worst -32.5c  halves -7.04c / -4.27c  MDE80 18.97c
+    gas W             events   1  rungs    2  net -24.23c/event  t n/a  lost events 1  worst -24.2c  halves n/a / -24.23c  MDE80 n/a
+    diesel D          events   7  rungs   12  net -8.12c/event  t -0.77  lost events 4  worst -44.7c  halves -20.53c / +1.19c  MDE80 29.45c
+    diesel W          events   0  rungs    0  net n/a/event  t n/a  lost events 0  worst n/a  halves n/a / n/a  MDE80 n/a
+    gas D MIRROR      events  16  rungs   33  net +1.62c/event  t 0.24  lost events 4  worst -70.5c  halves +3.02c / +0.22c  MDE80 18.86c
+    gas W MIRROR      events   1  rungs    2  net +19.84c/event  t n/a  lost events 0  worst +19.8c  halves n/a / +19.84c  MDE80 n/a
+    diesel D MIRROR   events   7  rungs   12  net +3.04c/event  t 0.30  lost events 3  worst -33.4c  halves +15.04c / -5.96c  MDE80 28.75c
+    diesel W MIRROR   events   0  rungs    0  net n/a/event  t n/a  lost events 0  worst n/a  halves n/a / n/a  MDE80 n/a
+  recorded-frame trades: displayed size at the quote taken, n 0 rungs, median n/a lots
+  regression of (pay - mid) c on resid c, all rungs, one per rung at the decision frame: slope +0.317 (se 0.389, t 0.81; se only with >= 10 close days) over 106 rungs, 35 events, 23 close days. 0 = rung priced right; -1 = rung reverts fully to the neighbours' fit.
+    gas D     slope +0.279 (se 0.518, t 0.54) rungs 46, events 17, close days 17
+    gas W     slope +0.755 (se n/a, t n/a) rungs 5, events 1, close days 1
+    diesel D  slope +0.276 (se 0.563, t 0.49) rungs 55, events 17, close days 17
+  descriptive bins of resid (all rungs at the decision frame; rungs are correlated within an event, so no test):
+    resid <= -5c         rungs   24 events  21  mean resid -13.40 c  mean (pay - mid) -9.77 c
+    -5c < resid <= -2c   rungs   12 events  10  mean resid -2.95 c  mean (pay - mid) +3.79 c
+    -2c < resid < +2c    rungs   38 events  19  mean resid -0.07 c  mean (pay - mid) +9.20 c
+    +2c <= resid < +5c   rungs    9 events   9  mean resid +2.94 c  mean (pay - mid) +0.94 c
+    resid >= +5c         rungs   23 events  21  mean resid +11.64 c  mean (pay - mid) +0.57 c
+
+--- window h1 (1-2 h before close): sensitivity (not declared) ---
+  cheap side (the trade)           events  18  days  13  net -9.13c/day  t -1.09  lost days 10 (events 12)  worst day -33.5c  halves -0.36c / -16.64c  MDE80 23.52c
+                                     gross-vs-mid -6.47c, half-spread paid 1.34c, fee 1.32c  (per contract, mean of days)
+  MIRROR (rich side, same rungs)   events  18  days  13  net +3.90c/day  t 0.46  lost days 4 (events 6)  worst day -85.9c  halves -5.47c / +11.94c  MDE80 23.91c
+                                     gross-vs-mid +6.47c, half-spread paid 1.34c, fee 1.23c  (per contract, mean of days)
+  regression of (pay - mid) c on resid c, all rungs, one per rung at the decision frame: slope +0.628 (se 0.324, t 1.94; se only with >= 10 close days) over 79 rungs, 28 events, 20 close days. 0 = rung priced right; -1 = rung reverts fully to the neighbours' fit.
+
+--- window h6 (6-7 h before close): sensitivity (not declared) ---
+  cheap side (the trade)           events  41  days  34  net -1.32c/day  t -0.21  lost days 21 (events 26)  worst day -48.8c  halves -3.97c / +1.34c  MDE80 17.52c
+                                     gross-vs-mid +1.27c, half-spread paid 1.22c, fee 1.37c  (per contract, mean of days)
+  MIRROR (rich side, same rungs)   events  41  days  34  net -3.80c/day  t -0.60  lost days 14 (events 15)  worst day -85.9c  halves -1.20c / -6.40c  MDE80 17.72c
+                                     gross-vs-mid -1.27c, half-spread paid 1.22c, fee 1.31c  (per contract, mean of days)
+  regression of (pay - mid) c on resid c, all rungs, one per rung at the decision frame: slope +0.216 (se 0.480, t 0.45; se only with >= 10 close days) over 168 rungs, 50 events, 36 close days. 0 = rung priced right; -1 = rung reverts fully to the neighbours' fit.
+
+--- window h24 (24-25 h before close): sensitivity (not declared) ---
+  cheap side (the trade)           events   2  days   1  net +54.20c/day  t n/a  lost days 0 (events 0)  worst day +54.2c  halves n/a / +54.20c  MDE80 n/a
+                                     gross-vs-mid +56.75c, half-spread paid 1.25c, fee 1.30c  (per contract, mean of days)
+  MIRROR (rich side, same rungs)   events   2  days   1  net -59.33c/day  t n/a  lost days 1 (events 2)  worst day -59.3c  halves n/a / -59.33c  MDE80 n/a
+                                     gross-vs-mid -56.75c, half-spread paid 1.25c, fee 1.33c  (per contract, mean of days)
+    gas D             events   0  rungs    0  net n/a/event  t n/a  lost events 0  worst n/a  halves n/a / n/a  MDE80 n/a
+    gas W             events   1  rungs    1  net +78.88c/event  t n/a  lost events 0  worst +78.9c  halves n/a / +78.88c  MDE80 n/a
+    diesel D          events   0  rungs    0  net n/a/event  t n/a  lost events 0  worst n/a  halves n/a / n/a  MDE80 n/a
+    diesel W          events   1  rungs    2  net +29.52c/event  t n/a  lost events 0  worst +29.5c  halves n/a / +29.52c  MDE80 n/a
+  regression of (pay - mid) c on resid c, all rungs, one per rung at the decision frame: slope -4.670 (se n/a, t n/a; se only with >= 10 close days) over 13 rungs, 4 events, 3 close days. 0 = rung priced right; -1 = rung reverts fully to the neighbours' fit.
+
+--- window h48 (48-49 h before close): sensitivity (not declared) ---
+  cheap side (the trade)           events   4  days   4  net -11.57c/day  t -0.83  lost days 3 (events 3)  worst day -38.4c  halves +4.01c / -27.14c  MDE80 39.15c
+                                     gross-vs-mid -8.67c, half-spread paid 1.75c, fee 1.15c  (per contract, mean of days)
+  MIRROR (rich side, same rungs)   events   4  days   4  net +5.88c/day  t 0.43  lost days 1 (events 1)  worst day -32.6c  halves -9.24c / +20.99c  MDE80 38.21c
+                                     gross-vs-mid +8.67c, half-spread paid 1.75c, fee 1.04c  (per contract, mean of days)
+    gas D             events   0  rungs    0  net n/a/event  t n/a  lost events 0  worst n/a  halves n/a / n/a  MDE80 n/a
+    gas W             events   2  rungs    4  net +5.90c/event  t n/a  lost events 1  worst -15.9c  halves +27.71c / -15.90c  MDE80 61.05c
+    diesel D          events   0  rungs    0  net n/a/event  t n/a  lost events 0  worst n/a  halves n/a / n/a  MDE80 n/a
+    diesel W          events   2  rungs    5  net -29.04c/event  t n/a  lost events 2  worst -38.4c  halves -19.70c / -38.39c  MDE80 26.16c
+  regression of (pay - mid) c on resid c, all rungs, one per rung at the decision frame: slope +0.647 (se n/a, t n/a; se only with >= 10 close days) over 31 rungs, 7 events, 6 close days. 0 = rung priced right; -1 = rung reverts fully to the neighbours' fit.
+
+=== 4. W-28 gas >3.34 (K:KXAAAGASW-26DEC28) LOO gap path, recorded frames since 2026-12-24 00:00Z (no outcome used) ===
+main   = frozen spec (WLS probit on the 2+2 nearest eligible neighbours; needs a >=4-rung eligible block that holds the target)
+3rung  = the 12-25 note's interpolation (z of 3.33 and 3.35 averaged; needs 3.33, 3.34, 3.35 two-sided, mids in (0.01, 0.99))
+askvar = the trader's wording: WLS on the 3.33 and 3.35 mids plus 3.36 as an ask-only rung valued at ask/2 (a variant, counted in tried)
+columns: UTC frame | 3.33 bid/ask | 3.34 bid/ask (bid lots) | 3.35 bid/ask | 3.36 bid/ask | longest eligible block | main resid c | 3rung resid c | askvar resid c
+12-24 00:24 | 0.55/0.59 | 0.31/0.32 (4) | 0.13/0.15 | 0.07/0.08 | 6 | -3.1 | -1.1 | n/a
+12-24 00:55 | 0.55/0.59 | 0.29/0.32 (1049) | 0.13/0.15 | 0.06/0.07 | 6 | -3.4 | -2.1 | n/a
+12-24 01:26 | 0.61/0.62 | 0.30/0.32 (1020) | 0.13/0.15 | 0.06/0.07 | 6 | -5.0 | -3.7 | n/a
+12-24 01:57 | 0.56/0.67 | 0.30/0.32 (1032) | 0.13/0.15 | 0.06/0.07 | 3 | n/a | -3.7 | n/a
+12-24 02:26 | 0.60/0.61 | 0.32/0.33 (1228) | 0.10/0.11 | 0.03/0.04 | 6 | +0.8 | +1.4 | n/a
+12-24 02:58 | 0.60/0.61 | 0.32/0.33 (1227) | 0.10/0.11 | 0.03/0.04 | 6 | +0.8 | +1.4 | n/a
+12-24 03:29 | 0.60/0.63 | 0.31/0.32 (180) | 0.10/0.11 | 0.03/0.04 | 6 | -0.7 | -0.0 | n/a
+12-24 04:00 | 0.59/0.63 | 0.28/0.29 (198) | 0.09/0.10 | 0.03/0.04 | 6 | -2.9 | -1.8 | n/a
+12-24 04:30 | 0.59/0.62 | 0.25/0.27 (12) | 0.09/0.10 | 0.03/0.04 | 6 | -5.2 | -4.1 | n/a
+12-24 05:01 | 0.59/0.62 | 0.26/0.27 (18) | 0.09/0.10 | 0.03/0.04 | 6 | -4.7 | -3.6 | n/a
+12-24 05:32 | 0.59/0.61 | 0.26/0.27 (19) | 0.09/0.10 | 0.03/0.04 | 6 | -4.4 | -3.4 | n/a
+12-24 06:03 | 0.60/0.61 | 0.25/0.26 (25) | 0.09/0.10 | 0.04/0.05 | 6 | -6.4 | -4.6 | n/a
+12-24 06:33 | 0.60/0.61 | 0.25/0.27 (18) | 0.09/0.10 | 0.04/0.05 | 6 | -5.8 | -4.1 | n/a
+12-24 07:04 | 0.61/0.73 | 0.25/0.27 (19) | 0.09/0.10 | 0.05/0.06 | 3 | n/a | -7.2 | n/a
+12-24 07:34 | 0.62/0.66 | 0.25/0.27 (2047) | 0.09/0.10 | 0.05/0.06 | 6 | -8.2 | -5.7 | n/a
+12-24 08:05 | 0.62/0.66 | 0.26/0.30 (2000) | 0.09/0.10 | 0.05/0.06 | 6 | -6.3 | -3.7 | n/a
+12-24 08:36 | 0.62/0.66 | 0.26/0.30 (2000) | 0.09/0.13 | 0.05/0.06 | 6 | -6.8 | -5.2 | n/a
+12-24 09:06 | 0.62/0.66 | 0.26/0.30 (2000) | 0.09/0.13 | 0.05/0.06 | 6 | -6.8 | -5.2 | n/a
+12-24 09:36 | 0.62/0.66 | 0.26/0.30 (2000) | 0.09/0.13 | 0.05/0.06 | 6 | -6.8 | -5.2 | n/a
+12-24 10:07 | 0.67/0.69 | 0.22/0.23 (1029) | 0.07/0.08 | 0.03/0.04 | 6 | -11.9 | -8.9 | n/a
+12-24 10:37 | 0.54/0.57 | 0.22/0.23 (1006) | 0.07/0.08 | 0.03/0.04 | 6 | -4.6 | -3.3 | n/a
+12-24 11:08 | 0.53/0.56 | 0.20/0.23 (1045) | 0.07/0.08 | 0.03/0.04 | 6 | -5.0 | -3.9 | n/a
+12-24 11:39 | 0.53/0.56 | 0.21/0.22 (1) | 0.07/0.08 | 0.03/0.04 | 6 | -5.0 | -3.9 | n/a
+12-24 12:09 | 0.54/0.55 | 0.20/0.21 (1105) | 0.07/0.08 | 0.03/0.04 | 6 | -6.2 | -4.9 | n/a
+12-24 12:40 | 0.61/0.64 | 0.19/0.20 (1128) | 0.07/0.08 | 0.03/0.04 | 6 | -11.9 | -9.3 | n/a
+12-24 13:11 | 0.71/0.72 | 0.20/0.21 (3023) | 0.07/0.08 | 0.03/0.04 | 5 | -15.7 | -12.7 | n/a
+12-24 13:41 | 0.70/0.71 | 0.22/0.24 (1015) | 0.02/0.03 | --/0.02 | 3 | n/a | -0.9 | n/a
+12-24 14:12 | 0.64/0.67 | 0.10/0.13 (1024) | 0.04/0.05 | --/0.02 | 4 | -18.6 | -14.3 | -15.0
+12-24 14:43 | 0.69/0.72 | 0.17/0.19 (1028) | 0.03/0.04 | --/0.02 | 4 | -16.0 | -8.2 | -9.7
+12-24 15:13 | 0.67/0.70 | 0.17/0.18 (1038) | 0.03/0.04 | --/0.02 | 4 | -13.8 | -7.8 | -9.2
+12-24 15:44 | 0.55/0.58 | 0.17/0.18 (1342) | 0.04/0.05 | --/0.02 | 4 | -4.1 | -4.7 | -5.1
+12-24 16:15 | 0.54/0.56 | 0.15/0.16 (2055) | 0.04/0.05 | --/0.02 | 5 | -5.4 | -6.1 | -6.5
+12-24 16:45 | 0.52/0.54 | 0.13/0.15 (1031) | 0.02/0.03 | --/0.02 | 4 | n/a | -3.3 | n/a
+12-24 17:17 | 0.53/0.57 | 0.13/0.15 (1008) | 0.02/0.03 | --/0.02 | 4 | n/a | -4.0 | n/a
+12-24 17:47 | 0.51/0.59 | 0.13/0.15 (1019) | 0.02/0.03 | --/0.02 | 1 | n/a | -4.0 | n/a
+12-24 18:17 | 0.51/0.56 | 0.14/0.15 (1254) | 0.02/0.03 | --/0.02 | 3 | n/a | -3.0 | n/a
+12-24 18:48 | 0.52/0.54 | 0.17/0.18 (1430) | 0.01/0.02 | --/0.02 | 3 | n/a | +2.8 | n/a
+12-24 19:18 | 0.54/0.55 | 0.16/0.17 (344) | 0.01/0.02 | --/0.02 | 3 | n/a | +1.3 | n/a
+12-24 19:49 | 0.54/0.58 | 0.21/0.22 (1041) | 0.01/0.02 | --/0.02 | 3 | n/a | +5.9 | n/a
+12-24 20:19 | 0.56/0.59 | 0.20/0.21 (1004) | 0.01/0.02 | 0.01/0.02 | 3 | n/a | +4.4 | n/a
+12-24 20:51 | 0.63/0.65 | 0.20/0.21 (2047) | 0.01/0.02 | 0.01/0.02 | 3 | n/a | +2.2 | n/a
+12-24 21:22 | 0.64/0.67 | 0.21/0.22 (1034) | 0.01/0.02 | --/0.02 | 3 | n/a | +2.7 | n/a
+12-24 21:52 | 0.66/0.67 | 0.21/0.22 (2074) | 0.01/0.02 | --/0.02 | 3 | n/a | +2.3 | n/a
+12-24 22:23 | 0.65/0.67 | 0.21/0.22 (4349) | 0.01/0.02 | --/0.02 | 3 | n/a | +2.5 | n/a
+12-24 22:53 | 0.64/0.67 | 0.21/0.22 (4092) | 0.03/0.04 | --/0.02 | 4 | -1.0 | -2.5 | -3.8
+12-24 23:24 | 0.65/0.67 | 0.24/0.25 (3074) | 0.03/0.04 | --/0.02 | 4 | +1.7 | +0.3 | -1.0
+12-24 23:54 | 0.70/0.81 | 0.23/0.24 (2099) | 0.02/0.03 | --/0.02 | 1 | n/a | -2.8 | n/a
+12-25 00:26 | 0.79/0.81 | 0.32/0.33 (1024) | 0.03/0.04 | --/0.01 | 3 | n/a | +1.1 | +0.6
+12-25 00:57 | 0.78/0.79 | 0.32/0.33 (1032) | 0.03/0.04 | 0.01/0.02 | 3 | n/a | +2.0 | n/a
+12-25 01:27 | 0.80/0.84 | 0.35/0.36 (1045) | 0.04/0.05 | --/0.02 | 3 | n/a | +0.7 | -0.5
+12-25 01:58 | 0.84/0.85 | 0.34/0.35 (1107) | 0.04/0.05 | --/0.02 | 3 | n/a | -2.2 | -3.5
+12-25 02:28 | 0.87/0.88 | 0.35/0.36 (1078) | 0.04/0.05 | --/0.02 | 3 | n/a | -3.8 | -5.2
+12-25 02:59 | 0.89/0.90 | 0.36/0.37 (1063) | 0.04/0.05 | --/0.02 | 3 | n/a | -4.8 | -6.3
+12-25 03:29 | 0.87/0.88 | 0.38/0.39 (1037) | 0.05/0.06 | --/0.02 | 3 | n/a | -2.6 | -3.5
+12-25 04:00 | 0.88/0.89 | 0.35/0.37 (1048) | 0.05/0.06 | --/0.02 | 3 | n/a | -6.1 | -7.0
+12-25 04:30 | 0.92/0.93 | 0.35/0.37 (44) | 0.05/0.06 | --/0.02 | 3 | n/a | -10.8 | -11.8
+12-25 05:00 | 0.92/0.93 | 0.35/0.36 (44) | 0.05/0.06 | --/0.02 | 3 | n/a | -11.3 | -12.3
+12-25 05:31 | 0.92/0.93 | 0.32/0.35 (33) | 0.05/0.06 | --/0.01 | 3 | n/a | -13.3 | -13.5
+12-25 06:01 | 0.79/0.87 | 0.35/0.36 (2000) | 0.02/0.03 | --/0.01 | 1 | n/a | +4.7 | n/a
+12-25 06:32 | 0.79/0.83 | 0.35/0.36 (2002) | 0.02/0.03 | --/0.01 | 2 | n/a | +6.1 | n/a
+12-25 07:02 | 0.83/0.84 | 0.45/0.46 (3020) | 0.02/0.03 | --/0.01 | 2 | n/a | +14.4 | n/a
+12-25 07:34 | 0.82/0.85 | 0.45/0.46 (3020) | 0.02/0.03 | --/0.01 | 2 | n/a | +14.4 | n/a
+12-25 08:04 | 0.84/0.86 | 0.48/0.51 (3033) | 0.02/0.03 | --/0.01 | 2 | n/a | +17.3 | n/a
+12-25 08:35 | 0.63/0.64 | 0.47/0.50 (2000) | 0.02/0.03 | --/0.01 | 2 | n/a | +27.5 | n/a
+12-25 09:05 | 0.72/0.75 | 0.39/0.42 (2025) | 0.05/0.06 | --/0.02 | 3 | n/a | +9.1 | +8.6
+12-25 09:35 | 0.72/0.74 | 0.42/0.43 (2000) | 0.04/0.05 | --/0.02 | 3 | n/a | +13.1 | +12.2
+12-25 10:06 | 0.65/0.70 | 0.40/0.41 (2003) | 0.05/0.06 | --/0.02 | 3 | n/a | +12.1 | +11.8
+12-25 10:36 | 0.72/0.79 | 0.39/0.42 (2023) | 0.05/0.06 | --/0.02 | 2 | n/a | +8.0 | +7.5
+12-25 11:07 | 0.72/0.76 | 0.41/0.42 (2002) | 0.05/0.06 | 0.01/0.02 | 3 | n/a | +9.8 | n/a
+12-25 11:38 | 0.81/0.85 | 0.42/0.43 (2002) | 0.04/0.05 | --/0.02 | 3 | n/a | +7.0 | +5.7
+12-25 12:08 | 0.81/0.82 | 0.42/0.43 (2077) | 0.04/0.05 | --/0.02 | 3 | n/a | +8.0 | +6.8
+12-25 12:38 | 0.81/0.82 | 0.45/0.48 (2070) | 0.04/0.05 | --/0.02 | 3 | n/a | +12.0 | +10.8
+12-25 13:08 | 0.86/0.87 | 0.48/0.51 (3097) | 0.05/0.06 | --/0.02 | 3 | n/a | +9.3 | +8.4
+12-25 13:39 | 0.87/0.88 | 0.48/0.50 (1090) | 0.05/0.06 | --/0.02 | 3 | n/a | +7.9 | +7.0
+12-25 14:09 | 0.94/0.95 | 0.61/0.62 (3044) | 0.09/0.10 | --/0.02 | 3 | n/a | +5.8 | +5.7
+12-25 14:41 | 0.94/0.95 | 0.61/0.62 (3) | 0.09/0.10 | --/0.02 | 3 | n/a | +5.8 | +5.7
+12-25 15:11 | 0.85/0.86 | 0.66/0.67 (2000) | 0.04/0.05 | --/0.02 | 3 | n/a | +29.0 | +27.7
+12-25 15:42 | 0.85/0.86 | 0.66/0.67 (2000) | 0.07/0.08 | --/0.02 | 3 | n/a | +24.1 | +23.8
+12-25 16:13 | 0.98/-- | 0.81/0.86 (38) | 0.18/0.25 | --/0.02 | 1 | n/a | n/a | n/a
+12-25 16:43 | 0.99/-- | 0.82/0.85 (3040) | 0.20/0.21 | --/0.02 | 2 | n/a | n/a | n/a
+12-25 17:14 | 0.98/-- | 0.85/0.88 (1064) | 0.19/0.27 | --/0.02 | 1 | n/a | n/a | n/a
+12-25 17:44 | 0.98/0.99 | 0.86/0.87 (24) | 0.21/0.25 | --/0.02 | 2 | n/a | +10.2 | n/a
+12-25 18:16 | 0.98/0.99 | 0.84/0.88 (3024) | 0.23/0.26 | --/0.02 | 2 | n/a | +9.0 | n/a
+12-25 18:46 | 0.98/0.99 | 0.86/0.87 (2000) | 0.25/0.27 | --/0.02 | 2 | n/a | +8.8 | n/a
+12-25 19:16 | 0.94/0.95 | 0.75/0.76 (2001) | 0.07/0.08 | --/0.02 | 3 | n/a | +22.3 | +22.1
+12-25 19:47 | 0.92/0.94 | 0.72/0.76 (1015) | 0.06/0.18 | --/0.02 | 2 | n/a | +18.0 | +18.0
+12-25 20:17 | 0.97/0.98 | 0.75/0.76 (2006) | 0.17/0.18 | --/0.02 | 2 | n/a | +5.9 | n/a
+12-25 20:48 | 0.96/0.97 | 0.75/0.76 (2000) | 0.16/0.17 | --/0.02 | 3 | n/a | +9.3 | +9.3
+12-25 21:18 | 0.91/0.92 | 0.51/0.54 (2005) | 0.09/0.10 | --/0.02 | 3 | n/a | +1.3 | +1.1
+12-25 21:50 | 0.91/0.92 | 0.53/0.55 (1039) | 0.16/0.17 | --/0.02 | 3 | n/a | -3.9 | -3.9
+12-25 22:20 | 0.92/0.93 | 0.61/0.62 (2000) | 0.10/0.12 | --/0.02 | 3 | n/a | +7.3 | +7.2
+12-25 22:51 | 0.92/0.93 | 0.58/0.61 (1033) | 0.10/0.13 | --/0.01 | 3 | n/a | +4.7 | +4.7
+12-25 23:22 | 0.96/0.97 | 0.54/0.59 (0) | 0.12/0.15 | --/0.02 | 3 | n/a | -7.3 | -7.2
+12-25 23:53 | 0.96/0.97 | 0.58/0.61 (1037) | 0.13/0.14 | --/0.02 | 3 | n/a | -4.3 | -4.2
+12-26 00:23 | 0.94/0.95 | 0.58/0.61 (1027) | 0.11/0.14 | --/0.02 | 3 | n/a | +0.6 | +0.7
+12-26 00:54 | 0.93/0.94 | 0.58/0.62 (0) | 0.13/0.14 | --/0.02 | 3 | n/a | +1.9 | +1.9
+12-26 01:25 | 0.93/0.94 | 0.64/0.65 (2055) | 0.12/0.15 | --/0.02 | 3 | n/a | +6.4 | +6.4
+12-26 01:56 | 0.97/0.98 | 0.66/0.68 (1045) | 0.12/0.15 | --/0.02 | 2 | n/a | +0.4 | n/a
+12-26 02:26 | 0.93/0.94 | 0.66/0.67 (6) | 0.14/0.15 | 0.01/0.02 | 3 | n/a | +7.5 | n/a
+12-26 02:57 | 0.93/0.95 | 0.64/0.66 (2091) | 0.14/0.15 | 0.01/0.02 | 3 | n/a | +5.2 | n/a
+12-26 03:27 | 0.92/0.93 | 0.59/0.62 (1007) | 0.13/0.14 | 0.01/0.02 | 3 | n/a | +3.8 | n/a
+12-26 03:58 | 0.94/0.95 | 0.62/0.64 (1033) | 0.12/0.15 | --/0.02 | 3 | n/a | +3.2 | +3.2
+12-26 04:29 | 0.94/0.95 | 0.61/0.63 (2050) | 0.11/0.13 | --/0.02 | 3 | n/a | +3.6 | +3.6
+12-26 05:00 | 0.94/0.95 | 0.61/0.63 (2001) | 0.11/0.13 | --/0.02 | 3 | n/a | +3.6 | +3.6
+12-26 05:31 | 0.94/0.95 | 0.61/0.63 (2000) | 0.10/0.13 | --/0.02 | 3 | n/a | +4.1 | +4.1
+12-26 06:02 | 0.94/0.95 | 0.61/0.63 (3006) | 0.12/0.14 | --/0.02 | 3 | n/a | +2.7 | +2.7
+12-26 06:33 | 0.94/0.95 | 0.61/0.64 (3043) | 0.12/0.14 | --/0.02 | 3 | n/a | +3.2 | +3.2
+12-26 07:03 | 0.94/0.96 | 0.61/0.63 (2000) | 0.12/0.13 | --/0.02 | 3 | n/a | +2.2 | +2.3
+12-26 07:33 | 0.96/0.97 | 0.65/0.67 (26) | 0.11/0.13 | --/0.02 | 3 | n/a | +3.5 | +3.7
+12-26 08:04 | 0.97/0.98 | 0.67/0.74 (0) | 0.11/0.14 | --/0.02 | 1 | n/a | +4.8 | n/a
+12-26 08:35 | 0.97/0.98 | 0.66/0.78 (2) | 0.11/0.14 | --/0.02 | 1 | n/a | +6.3 | n/a
+12-26 09:06 | 0.97/0.98 | 0.64/0.70 (0) | 0.16/0.19 | --/0.02 | 1 | n/a | -2.6 | n/a
+
+summary (frames are 30 min apart and strongly autocorrelated: one open event is ONE observation of the gap, not 112):
+  main    frames  31 of 112  mean -6.2c  median -5.2c  min -18.6c  max +1.7c  frames >= +5c: 0  frames <= -5c: 18  lag-1 autocorr 0.72
+          by UTC day: 2026-12-24 -6.2c (n 31)
+          first half of frames -4.1 c, second half -8.2 c
+  3rung   frames 109 of 112  mean +1.8c  median +1.3c  min -14.3c  max +29.0c  frames >= +5c: 32  frames <= -5c: 17  lag-1 autocorr 0.76
+          by UTC day: 2026-12-24 -3.1c (n 47); 2026-12-25 +6.3c (n 44); 2026-12-26 +3.4c (n 18)
+          first half of frames -2.9 c, second half +6.3 c
+  askvar  frames  50 of 112  mean +2.2c  median +2.9c  min -15.0c  max +27.7c  frames >= +5c: 18  frames <= -5c: 12  lag-1 autocorr 0.76
+          by UTC day: 2026-12-24 -7.2c (n 7); 2026-12-25 +3.9c (n 32); 2026-12-26 +3.2c (n 11)
+          first half of frames -1.7 c, second half +6.1 c
+  convergence on this one event (descriptive; frames overlap, no test): change in the 3.34 mid over the next ~3 h on the 3rung gap: slope +0.06 over 103 frame pairs (-1 = the gap closes fully by moving the 3.34 mid; 0 = it does not)
+  last frame in the cut: 12-26 09:06  3.34 mid 0.670  main n/a c  3rung -2.6 c  askvar n/a c
+
+=== 5. Count of what was looked at ===
+32 printed cells (horizon x side x slice, pooled or per series, each with its t) + 10 regressions + 1 spec variant (the trader's ask-only W-28 fit, path only). Threshold: one (5c). Windows: five (3 h declared; 1 h, 6 h, 24 h, 48 h sensitivity; 24 h and 48 h were added after stage 1 coverage counts, before any outcome). Fit specifications: one (frozen); nothing was tuned after stage 2.
+tried = 43
