@@ -485,7 +485,8 @@ class Broker:
                     fee = calc_fee(self.cfg, m, L, take, True)
                     o["qty"] -= take                     # release the reservation before booking
                     o["fee_est"] = calc_fee(self.cfg, m, L, o["qty"], True) if o["qty"] >= 1 else 0.0
-                    while take >= 1 and take * L + fee > acct["cash"] + 1e-9:
+                    cash_ok = acct["cash"] - (PERP.locked(acct, self.perps) if acct.get("perp") else 0.0)   # perp collateral is not spendable
+                    while take >= 1 and take * L + fee > cash_ok + 1e-9:
                         take -= 1
                         fee = calc_fee(self.cfg, m, L, take, True)
                     if take >= 1:

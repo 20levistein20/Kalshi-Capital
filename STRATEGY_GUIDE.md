@@ -83,7 +83,7 @@ ctx.close(tok); ctx.cancel(order_id); ctx.cancel_all(id)
 * Marks are the **bid**, never the mid. Settlement pays Kalshi's `result`.
 * `ttl` on a resting order counts **slow ticks (30 min)**, whatever your clock: re-post before it lapses.
 * `ctx.series("KXCPI")` matches by PREFIX (it also returns KXCPICORE...): compare `m.series` exactly when it matters.
-* **Idle rule (locked)**: a quant bot with no fills for 5 days and nothing open is retired. Event-driven bots
+* **Idle rule (locked)**: a quant bot with no fills for 5 days and nothing open is retired (an open perp position or a resting perp quote is open). Event-driven bots
   must keep a resting quote or earn a fill inside 5 days.
 * Docstrings are scanned too: never write a dated ticker anywhere in a strategy file.
 

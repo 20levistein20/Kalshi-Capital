@@ -21,7 +21,7 @@ All numbers are in `fund/risk.py` (locked). The engine evaluates on every fast t
 ## Bot ladder
 −10% from the bot's HWM: allocation halved (owed to the pod), no new entries for 24 h, PM decides keep/retire.
 −15%: retired. 6 consecutive strategy errors: retired. Idle: a quant (5+ days old) with no fill in 5 days AND no
-open position AND no resting orders, or a forecaster with 6 briefs since its last fill AND no open position: retired.
+open position AND no resting orders (an open perp counts as a position, a resting perp quote as an order), or a forecaster with 6 briefs since its last fill AND no open position: retired.
 Weekly cull: the worst bot per pod with 7+ days, 10+ fills, P&L < 0 and Sharpe < 0.
 Forecasters with 30+ resolved forecasts and a Brier worse than the market's: retired.
 
@@ -65,4 +65,4 @@ otherwise one event (`E:<event>`).
 - **Liquidation** (retirement, Black, Red cut short of cash): perps close first at their marks with taker fees.
 - **Trader controls** (`pods/<P>/overrides.json`): params clamped to the strategy's BANDS; `pause` stops new risk
   (resting buys cancelled); `flatten` liquidates a bot once per stamp. A paused bot still dies idle after 5 days,
-  but only if it also holds no position and has no resting orders.
+  but only if it also holds no position (event or perp) and has no resting orders (event or perp quotes).

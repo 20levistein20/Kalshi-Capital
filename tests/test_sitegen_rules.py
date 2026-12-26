@@ -23,7 +23,7 @@ def test_idle_rule_text_says_no_position_and_no_resting_orders():
     doc = referee.__doc__
     assert "no open position" in doc and "no resting orders" in doc
     src = inspect.getsource(referee.daily_exits)                 # the code the text describes
-    assert 'not a.get("pos")' in src and 'not a.get("orders")' in src
+    assert "not holds_position(a)" in src and "not has_resting(a)" in src
 
 
 def test_referee_idle_requires_no_position_and_no_resting_orders():
@@ -38,3 +38,19 @@ def test_referee_idle_requires_no_position_and_no_resting_orders():
     f = lambda **kw: {"B": {"born": now - 10 * day, "species": "forecaster", "fc_n": 6, "fc_at_fill": 0, "pos": {}, **kw}}
     assert [x[1] for x in referee.daily_exits(f(), now)] == ["idle"]
     assert referee.daily_exits(f(pos={"K:X:Y": {"q": 1.0}}), now) == []
+
+
+def test_referee_idle_counts_perp_positions_and_perp_quotes():
+    """A bot holding a perp or quoting one is 'holding or quoting', so it is never retired as idle (found 2026-12-26)."""
+    now, day = 1_800_000_000.0, 86400.0
+    def acct(**kw):
+        a = {"born": now - 10 * day, "last_fill": now - 6 * day, "pos": {}, "orders": []}
+        a.update(kw)
+        return {"B": a}
+    perp = {"KXWTIPERP": {"q": 3.0, "avg": 70.0, "real": 0.0, "fee": 0.0, "fund": 0.0, "open": now - 7 * day}}
+    assert referee.daily_exits(acct(perp=perp), now) == []                       # open perp: not idle
+    assert referee.daily_exits(acct(perp_orders=[{"id": 1, "perp": 1}]), now) == []   # resting perp quote: not idle
+    assert referee.daily_exits(acct(perp={"KXWTIPERP": {"q": 0.0}}), now)[0][1] == "idle"   # a flat entry is not a position
+    assert [x[1] for x in referee.daily_exits(acct(perp={}, perp_orders=[]), now)] == ["idle"]   # empty books: still idle
+    f = lambda **kw: {"B": {"born": now - 10 * day, "species": "forecaster", "fc_n": 6, "fc_at_fill": 0, "pos": {}, **kw}}
+    assert referee.daily_exits(f(perp=perp), now) == []

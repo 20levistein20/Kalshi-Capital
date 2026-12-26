@@ -4,7 +4,8 @@ allocator.py; this module decides bot exits.
 
   every tick   faulted: 6 consecutive strategy errors
                bot ladder: -15% from the bot's HWM (the -10% halving is in ladder.bot_step)
-  daily        idle: quant at least 5 days old with zero fills in 5 days AND no open position AND no resting orders;
+  daily        idle: quant at least 5 days old with zero fills in 5 days AND no open position AND no resting orders
+               (a perp position counts as an open position and a resting perp quote as a resting order);
                forecaster briefed 6+ times since its last fill AND no open position (a bot that is holding or
                quoting is never idle)
                forecaster skill: 30+ resolved forecasts and Brier worse than the market's
@@ -17,6 +18,16 @@ from . import risk as R
 from .perf import brier
 
 DAY = 86400.0
+
+
+def holds_position(a):
+    """An open position of any kind: an event-contract position or an open perp (acct["perp"], closed ones are deleted)."""
+    return bool(a.get("pos")) or any(abs(p.get("q") or 0.0) > 1e-9 for p in (a.get("perp") or {}).values())
+
+
+def has_resting(a):
+    """A resting order of any kind: event-contract orders or perp maker quotes (acct["perp_orders"])."""
+    return bool(a.get("orders")) or bool(a.get("perp_orders"))
 
 
 def tick_exits(acct, ladder_action):
@@ -34,7 +45,7 @@ def daily_exits(accounts, now):
         age = (now - a["born"]) / DAY
         if a.get("species") == "forecaster":
             briefs = a.get("fc_n", 0) - a.get("fc_at_fill", 0)
-            if briefs >= R.FORECASTER_IDLE_BRIEFS and not a.get("pos"):
+            if briefs >= R.FORECASTER_IDLE_BRIEFS and not holds_position(a):
                 out.append((bid, "idle", f"briefed {briefs} times since its last fill without trading"))
                 continue
             res = a.get("fc_res") or []
@@ -46,7 +57,7 @@ def daily_exits(accounts, now):
                     continue
         else:
             last = a.get("last_fill") or a["born"]
-            if age >= R.QUANT_IDLE_DAYS and now - last >= R.QUANT_IDLE_DAYS * DAY and not a.get("pos") and not a.get("orders"):
+            if age >= R.QUANT_IDLE_DAYS and now - last >= R.QUANT_IDLE_DAYS * DAY and not holds_position(a) and not has_resting(a):
                 out.append((bid, "idle", f"no fills for {(now - last) / DAY:.1f} days"))
     return out
 

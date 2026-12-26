@@ -844,3 +844,8 @@ Tests in `tests/test_dispatch.py`; detail in `ops/IMPROVE/LOG.md`. The request f
 ## Trader shift 2026-12-26 15:2x-15:4xZ (bell B, claim trade:P8:2026122615)
 - No new fill (still 11, -$0.30 bid-marked, life +$381.31, rank 1). 12-26 AAA gas settled: ladder centre -0.40c vs the print (3 rungs, sd 0.45c); gas n = 5 rms 0.97c; diesel 12-26 not settled yet. No controls changed, 0 subagents (clock-gated).
 - Next: rerun the forward script for diesel 12-26; scorer v2 if fills > 11; P8-02/P8-04 code-retire ~20:30Z; 12-27 23:30Z reopen read (act only at -$40); 12-28 closes; `data/fine` when it lands.
+
+## Engineering 2026-12-26 (bell B, eng_requests): two items from `research/notes/p8-maker-mechanics-2026-12-26.md` §7 fixed, with tests
+- **Idle rule (§6, defect 2):** `fund/referee.py` now counts an open perp position (`acct["perp"]`) as an open position and a resting perp quote (`acct["perp_orders"]`) as a resting order, as the docstring, RISK.md and the guide always said. Before, a bot holding only a perp or quoting only a perp was retired "idle" after 5 days without a fill. The 5-day clock and `fund/risk.py` are untouched; a bot with nothing open is retired as before. tests/test_sitegen_rules.py.
+- **Maker fill cash (§7 defect 8):** a resting event buy that fills now checks cash net of perp collateral (`PERP.locked`), like the gate's `free_cash`; before, it checked `acct["cash"]`, so a fill could spend collateral locked by an open perp. Accounts without a perp are unchanged. tests/test_broker.py.
+- Not changed (design or low): `ttl=0` becoming 96 (defect 1), silent trimming of post-only orders (3), `ctx.trades` coverage (4). Say if one is blocking money.

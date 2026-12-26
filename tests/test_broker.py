@@ -223,3 +223,18 @@ def test_old_persisted_positions_without_mk_ref_still_load_and_mark():
         b.equity(nomk)
     assert abs(nomk["pos"][tok]["mk"] - 0.18) < 1e-12
     assert abs(b.mark(tok, {"q": 1.0, "avg": 0.5}) - 0.45) < 1e-12     # mark() on a bare position never raises
+
+
+def test_a_maker_fill_cannot_spend_perp_collateral():
+    """The resting-buy fill check used acct["cash"], so collateral locked by an open perp could be spent (found 2026-12-26)."""
+    m, a = _rest(qty=20, ybs=0)
+    prints = {m["id"]: [{"ts": NOW + 60, "yp": 0.40, "n": 400, "side": "no"}]}
+    a2 = json.loads(json.dumps(a))
+    # no perp: the whole order fills, as before
+    Broker(cfg(), NOW + 120, 2, book(m), prints).process_resting(a)
+    assert a["pos"][m["id"] + ":Y"]["q"] == 20
+    # a perp locks all but $5 of the $10,000 (1 contract at 9,995): 20 lots (~$8.1) are not affordable, 12 are
+    a2["perp"] = {"KXWTIPERP": {"q": 1.0, "avg": 9995.0, "real": 0.0, "fee": 0.0, "fund": 0.0, "open": NOW}}
+    Broker(cfg(), NOW + 120, 2, book(m), prints).process_resting(a2)
+    q = (a2["pos"].get(m["id"] + ":Y") or {}).get("q", 0)
+    assert 0 < q < 20 and q * 0.40 + 0.18 <= 5.0 + 1e-6 and a2["cash"] >= 9995.0 - 1e-6
