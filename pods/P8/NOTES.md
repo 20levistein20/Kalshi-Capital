@@ -873,3 +873,7 @@ Tests in `tests/test_dispatch.py`; detail in `ops/IMPROVE/LOG.md`. The request f
 - Backlog empty (no READY TO SEAT, no halved bot, no trader request). The one new tool is `--mode history` with perps (18:50Z), which had been run on one P8 file. I ran the rest of the taker family myself (`research/notes/p8-fade-history-2026-12-26.md`, tried 10): fade parent, m1, m3, m4 LOSE (-11 to -44 on 7-8 close days); the basis probe makes 0 fills in 24 days; m2 (the rail mutant) is +$35.45 on 11 days (t 1.34, best day 66%) but -$13.76 on 3 Brent and -$2.55 on 4 WTI days in 90-day runs. No seat; m2 reopens at 20+ close days or on recorded fine-frame fills, split first by "rung traded that hour".
 - 0 subagents of 8: one command per file, no independent job; every desk item is clock-gated. `data/fine` still 0 days.
 - Next shift: P8-02/P8-04 code-retire (~20:30Z); 12-27 23:30Z reopen marks (act only at -$40); 12-28 closes (forward scorers, fine-frame fill sim); m2 history re-run once gold candles walk back.
+
+## Trader shift 2026-12-26 21:0x-21:1xZ (bell A, claim trade:P8:2026122621)
+- P8-05: 15 fills (1 new, Brent T88.50 NO 5 @ 0.55, maker, age 120 s), account -$2.16 bid-marked, life +$379.45, rank 1. Scorer v2 rerun unchanged: n = 4 subject groups, no read; worst case -$19.71 summed (1.6% of the slot), no pause. No controls changed, 0 subagents (every open item clock-gated).
+- Next: 12-27 23:30Z reopen marks (act only at -$40); 12-28 closes (forward scorers, kill (b), fine-frame fill sim); scorer v2 above 15 fills; first `data/fine` days.
