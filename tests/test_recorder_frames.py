@@ -203,3 +203,23 @@ def test_history_frame_keeps_the_dark_path_rung_through_a_real_tick(tmp_path, mo
     frame = next((tmp_path / "data" / "snaps").rglob("*.json.gz"))
     ids = {m["id"] for m in Store.read_snapshot(frame)["markets"]}
     assert ids == {dark["id"], one_side["id"], traded["id"]}
+
+
+def test_frame_keeps_per_series_horizon():
+    """ops/requests/P7-recorder-kxndkoil.md: an annual ladder 62 days out with vol24 == 0 is kept by its own horizon."""
+    m = {"id": "K:KXNDKOIL-27FEB26-T421.101", "series": "KXNDKOIL", "status": "active", "yb": 0.03, "ya": 0.04,
+         "close": NOW + 62 * 86400, "vol24": 0}
+    c = {"recorder": {"frame_keep_series": ["KXWTIMAX"], "frame_keep_days": 10,
+                      "frame_keep_days_by_series": {"KXNDKOIL": 120}}}
+    assert R.frame_keeps(c, m, NOW)
+    assert R.frame_keeps(c, dict(m, close=NOW + 120 * 86400), NOW)            # boundary inclusive
+    assert not R.frame_keeps(c, dict(m, close=NOW + 121 * 86400), NOW)
+    assert not R.frame_keeps(c, dict(m, yb=None, ya=None), NOW)               # no quote at all
+    assert not R.frame_keeps(c, dict(m, status="closed"), NOW)
+    assert not R.frame_keeps(c, dict(m, close=NOW - 60), NOW)
+    assert not R.frame_keeps(c, dict(m, series="KXOTHER"), NOW)               # not listed
+    assert not R.frame_keeps({"recorder": {"frame_keep_series": ["KXNDKOIL"], "frame_keep_days": 10}}, m, NOW)   # old rule: too far
+    assert not R.frame_keeps({"recorder": {"frame_keep_days_by_series": {"KXNDKOIL": 0}}}, m, NOW)
+    # a series in both lists uses its own horizon
+    both = {"recorder": {"frame_keep_series": ["KXNDKOIL"], "frame_keep_days": 10, "frame_keep_days_by_series": {"KXNDKOIL": 120}}}
+    assert R.frame_keeps(both, m, NOW)

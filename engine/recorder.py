@@ -22,12 +22,24 @@ def frame_keeps(cfg, m, now):
     ops/requests/P5-recorder-path-markets.md: the frame filter used to keep only traded or ours, so a thin path/touch
     rung that never printed had no pre-close quote and its result could not be joined to a price. Rule (config
     recorder.frame_keep_series / frame_keep_days): an active market of a listed series with at least one quote side,
-    closing within frame_keep_days. Rows are not capped and no recorder slot is used."""
+    closing within frame_keep_days. recorder.frame_keep_days_by_series {series: days} does the same for a series
+    with its own horizon, which also overrides frame_keep_days for it (ops/requests/P7-recorder-kxndkoil.md: an
+    annual EIA ladder that closes months out and prints rarely was recorded in the episodes but never in the frames).
+    Rows are not capped and no recorder slot is used."""
     rc = (cfg.get("recorder") or {})
-    series, days = rc.get("frame_keep_series") or [], float(rc.get("frame_keep_days") or 0)
-    if not series or days <= 0 or m.get("series") not in series or m.get("status") not in (None, "active"):
+    if m.get("status") not in (None, "active"):
         return False
     if m.get("yb") is None and m.get("ya") is None:
+        return False
+    series = m.get("series")
+    own = (rc.get("frame_keep_days_by_series") or {}).get(series)
+    if own is not None:
+        days = float(own)
+    elif series in (rc.get("frame_keep_series") or []):
+        days = float(rc.get("frame_keep_days") or 0)
+    else:
+        return False
+    if days <= 0:
         return False
     close = m.get("close")
     return close is not None and 0 <= float(close) - float(now) <= days * 86400
