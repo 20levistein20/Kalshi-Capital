@@ -5,7 +5,7 @@ family: barrier
 desk: P6
 mandate: P6
 author: "quant P6 (bell B, 2026-12-25)"
-status: open
+status: seated
 claimed_by: null
 created: 2026-12-25
 ---
