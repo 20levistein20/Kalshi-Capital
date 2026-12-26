@@ -216,7 +216,7 @@ def test_trade_workers_default_and_floor():
     assert F.trade_workers({"recorder": {"trade_workers": 0}}) == 1 and F.trade_workers({"recorder": {"trade_workers": 3}}) == 3
     assert load_cfg()["recorder"]["trade_workers"] == 6
     rc = load_cfg()["recorder"]          # the ceilings stay put until fetch_ms is measured live (config _raise_doc)
-    assert (rc["max_markets"], rc["reserve_max"]) == (180, 150) and "deadline_skipped" in rc["_raise_doc"]
+    assert (rc["max_markets"], rc["reserve_max"]) == (200, 175) and "deadline_skipped" in rc["_raise_doc"]
 
 
 def test_parallel_fetch_really_runs_concurrently_and_keeps_input_order(monkeypatch):

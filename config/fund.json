@@ -266,7 +266,8 @@
     "equity_every_s": 600
   },
   "recorder": {
-    "max_markets": 180,
+    "max_markets": 200,
+    "_raised_2026_12_26": "Engineering bell D 12:3xZ: scripts/recorder_gate.py read PASS (8 slow ticks 04:28-11:57Z: deadline_skipped 0, errors 0, worst fetch_ms 61345), so max_markets 180 -> 200, reserve_max 150 -> 175 and P5's 18 non-reserved path/touch series were added to reserve_extra in one commit (ops/requests/P8-recorder-ladder-slots.md, P5-recorder-path-markets.md). Read the first two slow ticks after the engine picks it up: rs fetch_ms should stay near 65-70 s (+20 targets ~ +5 s) and deadline_skipped 0; if not, put 180/150 back and drop the 18 series.",
     "_raise_doc": "DO NOT raise max_markets (180 -> ~200) or reserve_max (150 -> ~175) until the parallel trade fetch (trade_workers) has been measured live. Raise both together, in one commit, only if over SEVERAL consecutive slow ticks (at least 8, e.g. from data/ticks.jsonl or health.json) stats.recorder_slots.deadline_skipped == 0 AND stats.recorder_slots.errors stays ~0 AND the slow-tick fetch_ms (the tick log field, = snapshot ms) is < ~100000 ms (the fast step is 120 s). Full ladder coverage needs reserve_max ~175 / max_markets ~200 (ops/requests/P8-recorder-ladder-slots.md). Otherwise leave them. The check is code: python3 scripts/recorder_gate.py (exit 0 = PASS) reads the \"rs\" field [targets, fetched, deadline_skipped, errors, fetch_ms] that every slow tick row in data/ticks.jsonl has carried since 2026-12-25 bell D (health.json only holds the latest tick).",
     "trade_workers": 6,
     "close_frames": {
@@ -282,9 +283,9 @@
     "compact_weekly": true,
     "reserve_series": "auto",
     "reserve_pods": ["P1", "P3", "P4", "P6", "P7", "P8"],
-    "reserve_extra": ["KXPAGAS", "KXNDKOIL", "KXMARCELLUSGAS"],
+    "reserve_extra": ["KXPAGAS", "KXNDKOIL", "KXMARCELLUSGAS", "KXWTIMAX", "KXWTIMIN", "KXWTIHIGHM", "KXWTILOWM", "KXWHENWTIHIT", "KXWTIHIT", "KXBRENTHIGHM", "KXBRENTLOWM", "KXGOLDHIGHM", "KXGOLDLOWM", "KXWHENGOLDHIT", "KXGOLDHIT", "KXSILVERHIGHM", "KXSILVERLOWM", "KXSILVERHIT", "KXWHENSILVERHIT", "KXCOPPERHIGHM", "KXCOPPERLOWM"],
     "reserve_exclude_prefixes": ["KXHORMUZ", "KXMAXSHIPSHORMUZ"],
-    "reserve_max": 150,
+    "reserve_max": 175,
     "reserve_min_mid": 0.03,
     "deprioritise_prefixes": ["KXHORMUZ", "KXAAAGASCD"],
     "trade_deadline_s": 85,
