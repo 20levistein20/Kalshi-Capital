@@ -1,0 +1,119 @@
+frames read: recorded 283, candles 1687; markets with a frame in 0-30 h: 11073; binary outcomes 30003
+
+=== PRIMARY: YES taker, frame nearest 1.0 h (+-0.5 h), any quote state, ask in [0.90, 0.99] ===
+ALL sources                                                rungs  621 events  353 | ask  97.1c fee 0.19c | losers rungs 15 events 15 (expected at ask 17.8; P(<=obs) 0.296) | gross  -0.28c net/event  -0.47c se  0.86 t  -0.55 | by close-DAY (70 days):  +0.33c t  +0.35
+RECORDED (discovery sample, 12-19..12-25)                  rungs   76 events   37 | ask  96.8c fee 0.21c | losers rungs 2 events 2 (expected at ask  2.4; P(<=obs) 0.559) | gross  +0.12c net/event  -0.10c se  2.59 t  -0.04 | by close-DAY (6 days):  +0.83c t  +1.27
+HISTORY (Kalshi candles, dates before 12-19: disjoint)     rungs  545 events  316 | ask  97.2c fee 0.19c | losers rungs 13 events 13 (expected at ask 15.4; P(<=obs) 0.322) | gross  -0.33c net/event  -0.51c se  0.91 t  -0.56 | by close-DAY (64 days):  +0.29c t  +0.28
+  same, quote two-sided only [recorded]                    rungs   75 events   36 | ask  96.9c fee 0.21c | losers rungs 1 events 1 (expected at ask  2.3; P(<=obs) 0.313) | gross  +2.65c net/event  +2.44c se  0.54 t  +4.54 | by close-DAY (6 days):  +1.62c t  +2.75
+  same, quote two-sided only [candles]                     rungs  544 events  315 | ask  97.2c fee 0.19c | losers rungs 12 events 12 (expected at ask 15.4; P(<=obs) 0.232) | gross  -0.01c net/event  -0.20c se  0.86 t  -0.24 | by close-DAY (64 days):  +1.07c t  +1.56
+  same, bid missing (one-sided ask) [recorded]             rungs    1 events    1 | ask  91.0c fee 0.58c | losers rungs 1 events 1 (expected at ask  0.1; P(<=obs) 1.000) | gross -91.00c net/event -91.58c se   nan t   +nan | by close-DAY (1 days): -91.58c t   +nan
+  same, bid missing (one-sided ask) [candles]              rungs    1 events    1 | ask  98.0c fee 0.14c | losers rungs 1 events 1 (expected at ask  0.0; P(<=obs) 1.000) | gross -98.00c net/event -98.14c se   nan t   +nan | by close-DAY (1 days): -98.14c t   +nan
+
+=== CHECK A: calibration.py definition (two-sided, mid >= 90, nearest 1 h in 0-2 h) ===
+A recorded (ask is the buy price; mid bucket >= 90)        rungs   92 events   41 | ask  97.7c fee 0.16c | losers rungs 1 events 1 (expected at ask  2.1; P(<=obs) 0.373) | gross  +2.11c net/event  +1.95c se  0.33 t  +5.96 | by close-DAY (6 days):  +1.28c t  +2.62
+A history candles (ask is the buy price; mid bucket >= 90) rungs  607 events  329 | ask  97.6c fee 0.16c | losers rungs 11 events 11 (expected at ask 14.7; P(<=obs) 0.201) | gross  -0.22c net/event  -0.38c se  0.82 t  -0.46 | by close-DAY (63 days):  +0.70c t  +1.12
+A all                                                      rungs  699 events  370 | ask  97.6c fee 0.16c | losers rungs 12 events 12 (expected at ask 16.8; P(<=obs) 0.141) | gross  +0.04c net/event  -0.12c se  0.73 t  -0.17 | by close-DAY (69 days):  +0.75c t  +1.32
+
+=== CENSUS at the 1-h frame: every rung whose BID is >= 0.90 or ASK is 0.90-0.99 or both (bid-or-ask favourite) ===
+  candles   ask only, no bid (buyable)           rungs     1  settled YES     0  NO    1
+  candles   bid only, no ask (cannot buy YES)    rungs  3248  settled YES  3244  NO    4
+  candles   two-sided (buyable)                  rungs   544  settled YES   532  NO   12
+  recorded  ask only, no bid (buyable)           rungs     1  settled YES     0  NO    1
+  recorded  bid only, no ask (cannot buy YES)    rungs   394  settled YES   394  NO    0
+  recorded  two-sided (buyable)                  rungs    75  settled YES    74  NO    1
+
+=== CHECK B: rungs with ask 0.90-0.99 at ~4 h: where are they at ~1 h and how did they settle? ===
+  candles   ask 0.90-0.99 at 1 h (in cell)       rungs   202 YES   196 NO    6
+  candles   ask fell below 0.90                  rungs    37 YES    17 NO   20
+  candles   ask gone at 1 h                      rungs   839 YES   838 NO    1
+  candles   no frame within +-0.5 h of 1 h       rungs    35 YES    33 NO    2
+  recorded  ask 0.90-0.99 at 1 h (in cell)       rungs    28 YES    28 NO    0
+  recorded  ask gone at 1 h                      rungs    95 YES    95 NO    0
+
+  Hold-from-4h taker (intention to treat: buy at the 4-h ask, no condition on the later quote):
+  ITT 4h ask 0.90-0.99 [recorded]                          rungs  123 events   43 | ask  96.6c fee 0.23c | losers rungs 0 events 0 (expected at ask  4.2; P(<=obs) 0.013) | gross  +3.31c net/event  +3.08c se  0.25 t +12.17 | by close-DAY (6 days):  +3.35c t  +4.48
+  ITT 4h ask 0.90-0.99 [candles]                           rungs 1113 events  358 | ask  96.7c fee 0.22c | losers rungs 29 events 17 (expected at ask 36.9; P(<=obs) 0.102) | gross  +0.61c net/event  +0.39c se  0.75 t  +0.51 | by close-DAY (61 days):  +1.11c t  +1.88
+
+=== every losing rung of the PRIMARY cell (ask 0.90-0.99 at ~1 h, settled NO) ===
+  2026-10-17 05:00Z K:KXDIESELD-26OCT17-T6.345 src candles bid None ask 0.98 h 0.98 state nobid
+  2026-10-20 20:00Z K:KXNATGASD-26OCT2017-T3.325 src candles bid 0.88 ask 0.91 h 1.00 state two
+  2026-10-22 03:00Z K:KXDIESELD-26OCT22-T6.310 src candles bid 0.98 ask 0.99 h 0.98 state two
+  2026-10-28 20:00Z K:KXSILVERD-26OCT2817-T54 src candles bid 0.91 ask 0.92 h 1.00 state two
+  2026-10-29 20:00Z K:KXNATGASD-26OCT2917-T2.905 src candles bid 0.89 ask 0.93 h 1.00 state two
+  2026-11-09 19:00Z K:KXWTI-26NOV0914-T86.99 src candles bid 0.94 ask 0.95 h 0.50 state two
+  2026-11-16 21:00Z K:KXBRENTD-26NOV1617-T89.50 src candles bid 0.9 ask 0.91 h 1.00 state two
+  2026-11-19 19:00Z K:KXWTI-26NOV1914-T82.49 src candles bid 0.9 ask 0.92 h 0.50 state two
+  2026-11-19 21:00Z K:KXGOLDD-26NOV1917-T3642 src candles bid 0.98 ask 0.99 h 1.00 state two
+  2026-11-19 21:00Z K:KXSILVERD-26NOV1917-T43.50 src candles bid 0.98 ask 0.99 h 1.00 state two
+  2026-11-30 19:00Z K:KXWTI-26NOV3014-T82.49 src candles bid 0.91 ask 0.92 h 0.50 state two
+  2026-12-03 21:00Z K:KXGOLDD-26DEC0317-T3734 src candles bid 0.9 ask 0.91 h 1.00 state two
+  2026-12-10 21:00Z K:KXSILVERD-26DEC1017-T43.25 src candles bid 0.95 ask 0.97 h 1.00 state two
+  2026-12-22 20:51Z K:KXNATGASD-26DEC2217-T3.165 src recorded bid 0.89 ask 0.92 h 1.14 state two
+  2026-12-23 17:16Z K:KXGOLDEVENT-23DEC261330-T370000 src recorded bid None ask 0.91 h 1.23 state nobid
+
+=== exploratory cuts of the PRIMARY cell (each cut is one more test; m counts them) ===
+  [candles] KXAAAGASD                                      rungs   31 events   30 | ask  97.2c fee 0.19c | losers rungs 0 events 0 (expected at ask  0.9; P(<=obs) 0.405) | gross  +2.77c net/event  +2.58c se  0.41 t  +6.32 | by close-DAY (30 days):  +2.58c t  +6.32
+  [candles] KXBRENTD                                       rungs   55 events   34 | ask  97.3c fee 0.18c | losers rungs 1 events 1 (expected at ask  1.5; P(<=obs) 0.550) | gross  -0.25c net/event  -0.43c se  2.77 t  -0.16 | by close-DAY (34 days):  -0.43c t  -0.16
+  [candles] KXCOPPERD                                      rungs   60 events   30 | ask  97.4c fee 0.18c | losers rungs 0 events 0 (expected at ask  1.6; P(<=obs) 0.202) | gross  +2.44c net/event  +2.28c se  0.25 t  +9.13 | by close-DAY (30 days):  +2.28c t  +9.13
+  [candles] KXCOPPERW                                      rungs    9 events    8 | ask  97.4c fee 0.18c | losers rungs 0 events 0 (expected at ask  0.2; P(<=obs) 0.791) | gross  +2.44c net/event  +2.27c se  0.37 t  +6.16 | by close-DAY (8 days):  +2.27c t  +6.16
+  [candles] KXDIESELD                                      rungs   63 events   52 | ask  97.6c fee 0.17c | losers rungs 2 events 2 (expected at ask  1.5; P(<=obs) 0.802) | gross  -1.32c net/event  -1.49c se  2.74 t  -0.54 | by close-DAY (52 days):  -1.49c t  -0.54
+  [candles] KXGOLDD                                        rungs   49 events   36 | ask  97.1c fee 0.19c | losers rungs 2 events 2 (expected at ask  1.4; P(<=obs) 0.835) | gross  -1.45c net/event  -1.63c se  3.09 t  -0.53 | by close-DAY (36 days):  -1.63c t  -0.53
+  [candles] KXGOLDW                                        rungs    8 events    8 | ask  97.2c fee 0.18c | losers rungs 0 events 0 (expected at ask  0.2; P(<=obs) 0.797) | gross  +2.75c net/event  +2.57c se  1.03 t  +2.49 | by close-DAY (8 days):  +2.57c t  +2.49
+  [candles] KXNATGASD                                      rungs  137 events   27 | ask  97.0c fee 0.20c | losers rungs 2 events 2 (expected at ask  4.1; P(<=obs) 0.219) | gross  +1.45c net/event  +1.24c se  1.15 t  +1.08 | by close-DAY (27 days):  +1.24c t  +1.08
+  [candles] KXSILVERD                                      rungs   42 events   31 | ask  97.2c fee 0.19c | losers rungs 3 events 3 (expected at ask  1.2; P(<=obs) 0.972) | gross  -6.87c net/event  -7.06c se  5.34 t  -1.32 | by close-DAY (31 days):  -7.06c t  -1.32
+  [candles] KXWTI                                          rungs   74 events   43 | ask  96.9c fee 0.21c | losers rungs 3 events 3 (expected at ask  2.3; P(<=obs) 0.805) | gross  -1.05c net/event  -1.27c se  2.58 t  -0.49 | by close-DAY (42 days):  -1.34c t  -0.51
+  (cuts attempted incl. those below the 8-event print floor: 31 series cells plus the 7 headline rows)
+  [candles] weekday Fri                                    rungs   56 events   48 | ask  97.2c fee 0.19c | losers rungs 0 events 0 (expected at ask  1.6; P(<=obs) 0.198) | gross  +2.83c net/event  +2.64c se  0.31 t  +8.56 | by close-DAY (10 days):  +2.64c t  +9.26
+  [candles] weekday Mon                                    rungs  121 events   69 | ask  97.0c fee 0.20c | losers rungs 3 events 3 (expected at ask  3.6; P(<=obs) 0.514) | gross  -0.57c net/event  -0.78c se  2.05 t  -0.38 | by close-DAY (9 days):  -0.14c t  -0.09
+  [candles] weekday Sat                                    rungs   15 events   12 | ask  97.3c fee 0.18c | losers rungs 1 events 1 (expected at ask  0.4; P(<=obs) 0.940) | gross  -5.42c net/event  -5.61c se  8.44 t  -0.66 | by close-DAY (9 days):  -2.45c t  -0.43
+  [candles] weekday Sun                                    rungs   11 events   10 | ask  97.2c fee 0.19c | losers rungs 0 events 0 (expected at ask  0.3; P(<=obs) 0.727) | gross  +2.70c net/event  +2.52c se  0.84 t  +3.00 | by close-DAY (8 days):  +2.69c t  +2.65
+  [candles] weekday Thu                                    rungs  127 events   64 | ask  97.4c fee 0.18c | losers rungs 7 events 7 (expected at ask  3.3; P(<=obs) 0.983) | gross  -5.53c net/event  -5.69c se  3.17 t  -1.79 | by close-DAY (10 days):  -4.08c t  -1.14
+  [candles] weekday Tue                                    rungs  108 events   60 | ask  97.1c fee 0.19c | losers rungs 1 events 1 (expected at ask  3.1; P(<=obs) 0.177) | gross  +2.37c net/event  +2.19c se  0.38 t  +5.79 | by close-DAY (9 days):  +1.96c t  +2.91
+  [candles] weekday Wed                                    rungs  107 events   53 | ask  97.1c fee 0.20c | losers rungs 1 events 1 (expected at ask  3.1; P(<=obs) 0.177) | gross  +0.95c net/event  +0.76c se  1.81 t  +0.42 | by close-DAY (9 days):  +1.87c t  +2.45
+  [recorded] weekday Thu                                   rungs   18 events   11 | ask  97.1c fee 0.19c | losers rungs 0 events 0 (expected at ask  0.5; P(<=obs) 0.586) | gross  +3.10c net/event  +2.89c se  0.68 t  +4.24 | by close-DAY (1 days):  +2.69c t   +nan
+  [recorded] weekday Tue                                   rungs   23 events    8 | ask  96.2c fee 0.25c | losers rungs 1 events 1 (expected at ask  0.9; P(<=obs) 0.782) | gross  +1.98c net/event  +1.73c se  2.10 t  +0.82 | by close-DAY (1 days):  -0.78c t   +nan
+  [recorded] weekday Wed                                   rungs   20 events    9 | ask  96.2c fee 0.25c | losers rungs 1 events 1 (expected at ask  0.8; P(<=obs) 0.823) | gross  -6.83c net/event  -7.12c se 10.59 t  -0.67 | by close-DAY (1 days):  -1.40c t   +nan
+
+=== price sub-buckets of the PRIMARY cell, ALL sources ===
+  ask in [0.90, 0.950)                                     rungs  101 events   97 | ask  92.1c fee 0.52c | losers rungs 9 events 9 (expected at ask  8.0; P(<=obs) 0.720) | gross  -0.87c net/event  -1.38c se  2.83 t  -0.49 | by close-DAY (45 days):  -1.59c t  -0.51
+  ask in [0.95, 0.980)                                     rungs  120 events  116 | ask  96.1c fee 0.26c | losers rungs 2 events 2 (expected at ask  4.6; P(<=obs) 0.154) | gross  +2.13c net/event  +1.86c se  1.21 t  +1.53 | by close-DAY (51 days):  +2.52c t  +3.36
+  ask in [0.98, 0.995)                                     rungs  400 events  273 | ask  98.7c fee 0.09c | losers rungs 4 events 4 (expected at ask  5.2; P(<=obs) 0.411) | gross  -0.15c net/event  -0.25c se  0.73 t  -0.34 | by close-DAY (66 days):  -1.03c t  -0.64
+
+RECORDED ask size at the 1-h frame in the cell: n 76, median 500, p25 155, p75 530 contracts; zero or missing 0
+
+=== SECONDARY GRID: buy the 0.90-0.99 favourite on either side, frame nearest the target horizon ===
+    (YES = buy at ya; NO = buy at na, or 1-yb if na is absent; one frame per market per horizon; m = 32 cells)
+  ANY   candles  NO  at    1 h (med spread  2.0c)          rungs  604 events  356 | ask  97.0c fee 0.20c | losers rungs 4 events 4 (expected at ask 18.1; P(<=obs) 0.000) | gross  +2.03c net/event  +1.83c se  0.51 t  +3.61 | by close-DAY (66 days):  +2.04c t  +4.17
+  ANY   candles  NO  at    4 h (med spread  2.0c)          rungs 1175 events  391 | ask  96.6c fee 0.23c | losers rungs 34 events 23 (expected at ask 39.7; P(<=obs) 0.199) | gross  -0.00c net/event  -0.24c se  0.79 t  -0.30 | by close-DAY (65 days):  +0.17c t  +0.19
+  ANY   candles  NO  at   12 h (med spread  2.0c)          rungs 1582 events  384 | ask  96.4c fee 0.24c | losers rungs 100 events 40 (expected at ask 56.6; P(<=obs) 1.000) | gross  -1.48c net/event  -1.73c se  0.93 t  -1.86 | by close-DAY (65 days):  -2.50c t  -1.69
+  ANY   candles  NO  at   24 h (med spread  4.0c)          rungs 1420 events  270 | ask  96.3c fee 0.25c | losers rungs 86 events 36 (expected at ask 52.9; P(<=obs) 1.000) | gross  -1.88c net/event  -2.14c se  1.15 t  -1.87 | by close-DAY (47 days):  -2.15c t  -1.88
+  ANY   candles  YES at    1 h (med spread  2.0c)          rungs  545 events  316 | ask  97.2c fee 0.19c | losers rungs 13 events 13 (expected at ask 15.4; P(<=obs) 0.322) | gross  -0.33c net/event  -0.51c se  0.91 t  -0.56 | by close-DAY (64 days):  +0.29c t  +0.28
+  ANY   candles  YES at    4 h (med spread  2.0c)          rungs 1105 events  358 | ask  96.7c fee 0.22c | losers rungs 28 events 17 (expected at ask 36.6; P(<=obs) 0.079) | gross  +0.44c net/event  +0.21c se  0.79 t  +0.27 | by close-DAY (61 days):  +1.16c t  +1.98
+  ANY   candles  YES at   12 h (med spread  2.0c)          rungs 1392 events  372 | ask  96.4c fee 0.24c | losers rungs 120 events 44 (expected at ask 50.6; P(<=obs) 1.000) | gross  -3.40c net/event  -3.66c se  1.18 t  -3.09 | by close-DAY (64 days):  -4.45c t  -2.69
+  ANY   candles  YES at   24 h (med spread  4.0c)          rungs 1486 events  258 | ask  96.4c fee 0.24c | losers rungs 181 events 51 (expected at ask 53.7; P(<=obs) 1.000) | gross  -7.12c net/event  -7.39c se  1.67 t  -4.43 | by close-DAY (47 days):  -8.73c t  -3.93
+  ANY   recorded NO  at    1 h (med spread  2.0c)          rungs   66 events   35 | ask  97.2c fee 0.19c | losers rungs 3 events 2 (expected at ask  1.9; P(<=obs) 0.886) | gross  -2.96c net/event  -3.15c se  3.98 t  -0.79 | by close-DAY (6 days):  -1.57c t  -0.38
+  ANY   recorded NO  at    4 h (med spread  2.0c)          rungs   97 events   44 | ask  96.0c fee 0.27c | losers rungs 3 events 3 (expected at ask  3.9; P(<=obs) 0.454) | gross  -0.58c net/event  -0.85c se  2.78 t  -0.30 | by close-DAY (6 days):  +0.30c t  +0.24
+  ANY   recorded NO  at   12 h (med spread  1.0c)          rungs  101 events   38 | ask  96.1c fee 0.26c | losers rungs 4 events 3 (expected at ask  4.0; P(<=obs) 0.639) | gross  -2.00c net/event  -2.27c se  3.73 t  -0.61 | by close-DAY (5 days):  +0.67c t  +0.26
+  ANY   recorded NO  at   24 h (med spread  2.0c)          rungs   73 events   27 | ask  95.6c fee 0.29c | losers rungs 3 events 2 (expected at ask  3.2; P(<=obs) 0.597) | gross  -1.23c net/event  -1.52c se  4.01 t  -0.38 | by close-DAY (4 days):  +1.06c t  +0.30
+  ANY   recorded YES at    1 h (med spread  3.0c)          rungs   76 events   37 | ask  96.8c fee 0.21c | losers rungs 2 events 2 (expected at ask  2.4; P(<=obs) 0.559) | gross  +0.12c net/event  -0.10c se  2.59 t  -0.04 | by close-DAY (6 days):  +0.83c t  +1.27
+  ANY   recorded YES at    4 h (med spread  2.0c)          rungs  122 events   43 | ask  96.6c fee 0.23c | losers rungs 0 events 0 (expected at ask  4.1; P(<=obs) 0.014) | gross  +3.32c net/event  +3.09c se  0.26 t +11.97 | by close-DAY (6 days):  +3.33c t  +4.46
+  ANY   recorded YES at   12 h (med spread  2.0c)          rungs  141 events   42 | ask  96.1c fee 0.26c | losers rungs 0 events 0 (expected at ask  5.5; P(<=obs) 0.004) | gross  +3.90c net/event  +3.64c se  0.25 t +14.69 | by close-DAY (5 days):  +3.16c t  +5.04
+  ANY   recorded YES at   24 h (med spread  2.0c)          rungs   89 events   30 | ask  95.5c fee 0.30c | losers rungs 6 events 2 (expected at ask  4.0; P(<=obs) 0.897) | gross  +0.90c net/event  +0.60c se  2.60 t  +0.23 | by close-DAY (4 days):  -2.99c t  -0.42
+  TIGHT candles  NO  at    1 h (med spread  2.0c)          rungs  585 events  349 | ask  97.1c fee 0.20c | losers rungs 3 events 3 (expected at ask 17.2; P(<=obs) 0.000) | gross  +2.11c net/event  +1.91c se  0.50 t  +3.82 | by close-DAY (66 days):  +2.01c t  +3.60
+  TIGHT candles  NO  at    4 h (med spread  2.0c)          rungs 1128 events  387 | ask  96.6c fee 0.23c | losers rungs 33 events 22 (expected at ask 38.1; P(<=obs) 0.226) | gross  -0.00c net/event  -0.23c se  0.80 t  -0.29 | by close-DAY (65 days):  -0.16c t  -0.16
+  TIGHT candles  NO  at   12 h (med spread  2.0c)          rungs 1248 events  342 | ask  96.3c fee 0.24c | losers rungs 47 events 28 (expected at ask 45.6; P(<=obs) 0.620) | gross  -0.48c net/event  -0.73c se  0.89 t  -0.81 | by close-DAY (65 days):  -1.11c t  -0.83
+  TIGHT candles  NO  at   24 h (med spread  4.0c)          rungs 1288 events  256 | ask  96.2c fee 0.25c | losers rungs 55 events 27 (expected at ask 49.2; P(<=obs) 0.825) | gross  +0.66c net/event  +0.40c se  0.78 t  +0.51 | by close-DAY (47 days):  -0.43c t  -0.40
+  TIGHT candles  YES at    1 h (med spread  2.0c)          rungs  534 events  309 | ask  97.2c fee 0.19c | losers rungs 12 events 12 (expected at ask 14.8; P(<=obs) 0.275) | gross  -0.12c net/event  -0.30c se  0.88 t  -0.35 | by close-DAY (62 days):  +0.93c t  +1.33
+  TIGHT candles  YES at    4 h (med spread  2.0c)          rungs 1079 events  356 | ask  96.7c fee 0.22c | losers rungs 27 events 16 (expected at ask 35.8; P(<=obs) 0.073) | gross  +0.69c net/event  +0.46c se  0.75 t  +0.62 | by close-DAY (61 days):  +1.20c t  +2.04
+  TIGHT candles  YES at   12 h (med spread  2.0c)          rungs 1189 events  330 | ask  96.4c fee 0.24c | losers rungs 44 events 23 (expected at ask 42.8; P(<=obs) 0.613) | gross  +0.11c net/event  -0.14c se  0.87 t  -0.16 | by close-DAY (64 days):  -0.38c t  -0.41
+  TIGHT candles  YES at   24 h (med spread  4.0c)          rungs 1352 events  244 | ask  96.4c fee 0.24c | losers rungs 135 events 40 (expected at ask 49.0; P(<=obs) 1.000) | gross  -4.82c net/event  -5.08c se  1.51 t  -3.36 | by close-DAY (47 days):  -6.48c t  -3.06
+  TIGHT recorded NO  at    1 h (med spread  2.0c)          rungs   55 events   32 | ask  97.3c fee 0.18c | losers rungs 1 events 1 (expected at ask  1.5; P(<=obs) 0.554) | gross  -0.44c net/event  -0.63c se  3.15 t  -0.20 | by close-DAY (6 days):  +0.87c t  +0.51
+  TIGHT recorded NO  at    4 h (med spread  1.0c)          rungs   87 events   40 | ask  96.2c fee 0.26c | losers rungs 3 events 3 (expected at ask  3.3; P(<=obs) 0.569) | gross  -1.20c net/event  -1.45c se  3.04 t  -0.48 | by close-DAY (6 days):  -0.04c t  -0.03
+  TIGHT recorded NO  at   12 h (med spread  1.0c)          rungs   97 events   36 | ask  96.1c fee 0.26c | losers rungs 4 events 3 (expected at ask  3.8; P(<=obs) 0.671) | gross  -2.33c net/event  -2.61c se  3.94 t  -0.66 | by close-DAY (5 days):  +0.69c t  +0.26
+  TIGHT recorded NO  at   24 h (med spread  2.0c)          rungs   71 events   27 | ask  95.6c fee 0.29c | losers rungs 3 events 2 (expected at ask  3.1; P(<=obs) 0.617) | gross  -1.15c net/event  -1.45c se  4.02 t  -0.36 | by close-DAY (4 days):  +1.08c t  +0.30
+  TIGHT recorded YES at    1 h (med spread  2.0c)          rungs   63 events   35 | ask  97.3c fee 0.18c | losers rungs 1 events 1 (expected at ask  1.7; P(<=obs) 0.481) | gross  +2.49c net/event  +2.29c se  0.53 t  +4.29 | by close-DAY (6 days):  +1.12c t  +1.18
+  TIGHT recorded YES at    4 h (med spread  2.0c)          rungs  114 events   40 | ask  96.6c fee 0.23c | losers rungs 0 events 0 (expected at ask  3.8; P(<=obs) 0.019) | gross  +3.15c net/event  +2.93c se  0.24 t +12.30 | by close-DAY (6 days):  +3.31c t  +4.45
+  TIGHT recorded YES at   12 h (med spread  2.0c)          rungs  135 events   42 | ask  96.1c fee 0.26c | losers rungs 0 events 0 (expected at ask  5.3; P(<=obs) 0.004) | gross  +3.93c net/event  +3.67c se  0.25 t +14.44 | by close-DAY (5 days):  +3.20c t  +5.07
+  TIGHT recorded YES at   24 h (med spread  2.0c)          rungs   83 events   30 | ask  95.3c fee 0.31c | losers rungs 6 events 2 (expected at ask  3.9; P(<=obs) 0.906) | gross  +1.04c net/event  +0.73c se  2.61 t  +0.28 | by close-DAY (4 days):  -2.79c t  -0.39
+
+runtime 6s
