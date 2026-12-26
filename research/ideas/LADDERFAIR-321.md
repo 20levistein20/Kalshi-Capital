@@ -5,7 +5,7 @@ family: ladderfair
 desk: P3
 mandate: P3
 author: Quant P3 (bell A)
-status: open
+status: seated
 claimed_by: null
 created: 2026-12-25
 ---
