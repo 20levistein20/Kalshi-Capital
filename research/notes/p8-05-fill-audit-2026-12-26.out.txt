@@ -1,0 +1,492 @@
+
+==============================================================================================================
+S1  THE ENGINE'S MAKER-FILL RULE, quoted from source (file:line)
+==============================================================================================================
+-- engine/broker.py: module docstring (the design statement)
+engine/broker.py:5:   * Maker orders are post-only: rejected if they would cross. A resting order joins the queue behind
+engine/broker.py:6:     the size displayed at its price (PredictionMarketBench-style maker queue) and fills ONLY when
+engine/broker.py:7:     printed trades reach it: prints at its price first consume the queue ahead, prints through its
+engine/broker.py:8:     price fill it directly; each print counts at execution.maker_print_fraction (50%).
+-- engine/broker.py: _queue_ahead (what q_ahead is, set once when the order is posted)
+engine/broker.py:362:     def _queue_ahead(self, m, bside, side, limit):
+engine/broker.py:363:         """Size displayed at our price on our side of the book, ahead of us."""
+engine/broker.py:364:         if side == "buy":
+engine/broker.py:365:             book_side, px = ("yes" if bside == "Y" else "no"), limit
+engine/broker.py:366:         else:                          # selling YES at L rests as a NO bid at 1 - L
+engine/broker.py:367:             book_side, px = ("no" if bside == "Y" else "yes"), round(1.0 - limit, 6)
+engine/broker.py:368:         lv = (m.get("lv") or {}).get(book_side)
+engine/broker.py:369:         if lv is None:
+engine/broker.py:370:             b = m.get("yb") if book_side == "yes" else m.get("nb")
+engine/broker.py:371:             s = m.get("ybs") if book_side == "yes" else m.get("nbs")
+engine/broker.py:372:             lv = [[b, s]] if b else []
+engine/broker.py:373:         best = lv[0][0] if lv else None
+engine/broker.py:374:         for p, s in lv:
+engine/broker.py:375:             if p is not None and abs(p - px) < 1e-6:
+engine/broker.py:376:                 return float(s or 0.0)
+engine/broker.py:377:         if best is not None and px > best + 1e-9:
+engine/broker.py:378:             return 0.0                 # improving the best bid: first in line
+engine/broker.py:379:         return float(lv[-1][1] or 0.0) if lv else 0.0     # deeper than we can see: assume a full level ahead
+-- engine/broker.py: _rest (post-only checks, sizing, ttl, the order record incl. q_ahead and fee_est)
+engine/broker.py:381:     def _rest(self, acct, tok, m, bside, side, qty, limit, order):
+engine/broker.py:382:         if len(acct["orders"]) >= self.ex["max_resting_orders"]:
+engine/broker.py:383:             return self._reject(acct, "too many resting orders")
+engine/broker.py:384:         tick = m.get("tick") or 0.01
+engine/broker.py:385:         limit = round(round(limit / tick) * tick, 6)
+engine/broker.py:386:         if not (0.0 < limit < 1.0):
+engine/broker.py:387:             return self._reject(acct, "limit out of range")
+engine/broker.py:388:         if side == "buy":
+engine/broker.py:389:             ask = (self.levels(m, bside, "ask") or [(None, 0)])[0][0]
+engine/broker.py:390:             if ask is not None and ask <= limit + EPS:
+engine/broker.py:391:                 return self._reject(acct, "post_only buy would cross the ask")
+engine/broker.py:392:             if tok not in acct["pos"] and len(acct["pos"]) >= self.ex.get("max_positions", 60):
+engine/broker.py:393:                 return self._reject(acct, "max positions")
+engine/broker.py:394:             if self.gate is not None:
+engine/broker.py:395:                 qty, why = self.gate.max_buy(acct, m, bside, limit, qty, maker=True)
+engine/broker.py:396:                 if qty < 1:
+engine/broker.py:397:                     return self._reject(acct, why or "sizing")
+engine/broker.py:398:             fee_est = calc_fee(self.cfg, m, limit, qty, True)
+engine/broker.py:399:             cash = self.free_cash(acct)
+engine/broker.py:400:             while qty >= 1 and qty * limit + fee_est > cash + 1e-9:
+engine/broker.py:401:                 qty -= 1
+engine/broker.py:402:                 fee_est = calc_fee(self.cfg, m, limit, qty, True)
+engine/broker.py:403:             if qty < 1:
+engine/broker.py:404:                 return self._reject(acct, "insufficient cash")
+engine/broker.py:405:         else:
+engine/broker.py:406:             bid = (self.levels(m, bside, "bid") or [(None, 0)])[0][0]
+engine/broker.py:407:             if bid is not None and bid >= limit - EPS:
+engine/broker.py:408:                 return self._reject(acct, "post_only sell would cross the bid")
+engine/broker.py:409:             held = (acct["pos"].get(tok) or {}).get("q", 0.0) - self.resting_sell_qty(acct, tok)
+engine/broker.py:410:             qty = min(qty, math.floor(held + 1e-9))
+engine/broker.py:411:             fee_est = 0.0
+engine/broker.py:412:             if qty < 1:
+engine/broker.py:413:                 return self._reject(acct, "nothing to sell")
+engine/broker.py:414:         ttl = int(order.get("ttl") or self.ex["max_order_ttl_ticks"])
+engine/broker.py:415:         ttl = max(1, min(ttl, self.ex["max_order_ttl_ticks"]))
+engine/broker.py:416:         acct["oid"] = acct.get("oid", 0) + 1
+engine/broker.py:417:         o = {"id": acct["oid"], "inst": tok, "side": side, "qty": qty, "limit": limit, "exp": self.tick_no + ttl,
+engine/broker.py:418:              "ts": self.now, "tag": (order.get("tag") or "")[:40], "mm": market_meta(m), "subj": subject_key(m),
+engine/broker.py:419:              "q_ahead": self._queue_ahead(m, bside, side, limit), "fee_est": fee_est}
+engine/broker.py:420:         if order.get("fair") is not None:
+engine/broker.py:421:             o["fair"] = float(order["fair"])
+engine/broker.py:422:         acct["orders"].append(o)
+engine/broker.py:423:         return []
+-- engine/broker.py: _hits (which print can touch which resting order)
+engine/broker.py:425:     @staticmethod
+engine/broker.py:426:     def _hits(o, bside, pr):
+engine/broker.py:427:         """(hits, at_level) for one print against one resting order."""
+engine/broker.py:428:         L, yp, ts = o["limit"], pr["yp"], pr["side"]
+engine/broker.py:429:         px = yp if bside == "Y" else round(1.0 - yp, 6)        # print price in the order's token
+engine/broker.py:430:         if o["side"] == "buy":
+engine/broker.py:431:             # our bid is hit by a taker SELLING our token: taker bought the other side
+engine/broker.py:432:             if ts != ("no" if bside == "Y" else "yes") or px > L + EPS:
+engine/broker.py:433:                 return False, False
+engine/broker.py:434:             return True, abs(px - L) < 1e-6
+engine/broker.py:435:         if ts != ("yes" if bside == "Y" else "no") or px < L - EPS:
+engine/broker.py:436:             return False, False
+engine/broker.py:437:         return True, abs(px - L) < 1e-6
+-- engine/broker.py: process_resting (the only place a resting event-contract order is filled)
+engine/broker.py:439:     def process_resting(self, acct):
+engine/broker.py:440:         """Fill or expire resting orders against this tick's prints. Run before the strategy acts."""
+engine/broker.py:441:         pf = self.ex.get("maker_print_fraction", 0.5)
+engine/broker.py:442:         keep, fills = [], []
+engine/broker.py:443:         for o in acct["orders"]:
+engine/broker.py:444:             if self.tick_no >= o["exp"]:
+engine/broker.py:445:                 continue
+engine/broker.py:446:             mid, bside = split_token(o["inst"])
+engine/broker.py:447:             m = self.book.get(mid)
+engine/broker.py:448:             prints = [p for p in self.trades.get(mid, []) if p["ts"] > o["ts"]]
+engine/broker.py:449:             if m is None or not prints:
+engine/broker.py:450:                 keep.append(o)
+engine/broker.py:451:                 continue
+engine/broker.py:452:             got, used = 0.0, []
+engine/broker.py:453:             all_prints = self.trades.get(mid, [])
+engine/broker.py:454:             for idx, pr in sorted(((i, p) for i, p in enumerate(all_prints) if p["ts"] > o["ts"]), key=lambda x: x[1]["ts"]):
+engine/broker.py:455:                 hit, at = self._hits(o, bside, pr)
+engine/broker.py:456:                 if not hit:
+engine/broker.py:457:                     continue
+engine/broker.py:458:                 avail = pf * float(pr["n"])
+engine/broker.py:459:                 if at:
+engine/broker.py:460:                     q = o.get("q_ahead", 0.0)
+engine/broker.py:461:                     if q >= avail:
+engine/broker.py:462:                         o["q_ahead"] = q - avail
+engine/broker.py:463:                         continue
+engine/broker.py:464:                     avail -= q
+engine/broker.py:465:                     o["q_ahead"] = 0.0
+engine/broker.py:466:                 key = (mid, idx)
+engine/broker.py:467:                 left = self.print_left.get(key, avail)      # a print fills the fund's orders once, in time priority
+engine/broker.py:468:                 share = min(left, max(0.0, o["qty"] - got))
+engine/broker.py:469:                 if share > 0:
+engine/broker.py:470:                     got += share
+engine/broker.py:471:                     used.append((key, left, share))
+engine/broker.py:472:             take = math.floor(min(o["qty"], got) + 1e-9)
+engine/broker.py:473:             spent = float(take)
+engine/broker.py:474:             for key, left, share in used:                    # book only what was actually taken
+engine/broker.py:475:                 x = min(share, spent)
+engine/broker.py:476:                 self.print_left[key] = left - x
+engine/broker.py:477:                 spent -= x
+engine/broker.py:478:             if take >= 1:
+engine/broker.py:479:                 L = o["limit"]
+engine/broker.py:480:                 if o["side"] == "buy":
+engine/broker.py:481:                     fee = calc_fee(self.cfg, m, L, take, True)
+engine/broker.py:482:                     o["qty"] -= take                     # release the reservation before booking
+engine/broker.py:483:                     o["fee_est"] = calc_fee(self.cfg, m, L, o["qty"], True) if o["qty"] >= 1 else 0.0
+engine/broker.py:484:                     while take >= 1 and take * L + fee > acct["cash"] + 1e-9:
+engine/broker.py:485:                         take -= 1
+engine/broker.py:486:                         fee = calc_fee(self.cfg, m, L, take, True)
+engine/broker.py:487:                     if take >= 1:
+engine/broker.py:488:                         fills.append(self._apply(acct, o["inst"], m, take, L, fee, True, o.get("tag"), o.get("fair")))
+engine/broker.py:489:                 else:
+engine/broker.py:490:                     take = min(take, math.floor((acct["pos"].get(o["inst"]) or {}).get("q", 0.0) + 1e-9))
+engine/broker.py:491:                     if take >= 1:
+engine/broker.py:492:                         fee = calc_fee(self.cfg, m, L, take, True)
+engine/broker.py:493:                         o["qty"] -= take
+engine/broker.py:494:                         fills.append(self._apply(acct, o["inst"], m, -take, L, fee, True, o.get("tag")))
+engine/broker.py:495:             o["ts"] = max(p["ts"] for p in prints)       # prints are consumed once
+engine/broker.py:496:             if o["qty"] >= 1:
+engine/broker.py:497:                 keep.append(o)
+engine/broker.py:498:         acct["orders"] = keep
+engine/broker.py:499:         fills += perpmaker.process(self, acct)
+engine/broker.py:500:         return fills
+-- engine/broker.py: execute() guards that apply when an order is PLACED (not while it rests)
+engine/broker.py:205:         m, bside = self.inst_of(tok)
+engine/broker.py:206:         if m is None or bside is None:
+engine/broker.py:207:             return self._reject(acct, f"unknown token {tok} (use 'K:<ticker>:Y' or ':N')")
+engine/broker.py:208:         if m.get("stale") or (m.get("close") and m["close"] <= self.now) or (m.get("status") not in (None, "active")):
+engine/broker.py:209:             return self._reject(acct, f"{tok} is not open for trading")
+engine/broker.py:210:         if self.gate is not None and self.gate.halt:
+engine/broker.py:211:             return self._reject(acct, "HALT: fund-wide stop on new orders")
+-- engine/runner.py: when process_resting runs (before the strategy, only if the snapshot is ok)
+engine/runner.py:444:     # ---- maker fills, then strategies ----------------------------------------------------------
+engine/runner.py:445:     errors = []
+engine/runner.py:446:     if view["ok"]:                                       # maker fills first, oldest resting order first, fund-wide
+engine/runner.py:447:         for a in sorted(accounts.values(), key=lambda x: min([o["ts"] for o in x["orders"] + (x.get("perp_orders") or [])] or [now])):
+engine/runner.py:448:             broker.process_resting(a)
+engine/runner.py:449:             a["_eq"] = broker.equity(a)
+-- engine/runner.py: build_view: the prints the broker sees are exactly snap['trades']
+engine/runner.py:121:         m = Market(d)
+engine/runner.py:122:         by_id[m["id"]] = m
+engine/runner.py:123:         if not m.get("stale"):
+engine/runner.py:124:             markets.append(m)
+engine/runner.py:125:     return {"markets": markets, "by_id": by_id, "trades": snap.get("trades") or {}, "ext": snap.get("ext") or {},
+engine/runner.py:126:             "settled": settled, "ok": bool(snap.get("ok")), "perp_trades": snap.get("perp_trades") or {}}
+-- engine/fetch.py: how snap['trades'] is built (per market, new prints since a cursor, deduped by trade id)
+engine/fetch.py:319:     # ---- trade prints, per market: every market a bot holds, rests in or watches (maker fills must never
+engine/fetch.py:320:     #      miss a print), plus the most traded markets on slow ticks for the recorder. A global tape
+engine/fetch.py:321:     #      truncates: Kalshi prints well over 10,000 trades in a few minutes.
+engine/fetch.py:322:     tape_ts = carry.setdefault("tape_ts", {})
+engine/fetch.py:323:     targets = [mid for mid in order if mid in by_id][: u.get("trades_max_markets", 150)]
+engine/fetch.py:340:             if res is None:
+engine/fetch.py:341:                 continue           # recorder-only target cut by the deadline: never started
+engine/fetch.py:342:             fetched.append(mid)
+engine/fetch.py:343:             since = since_of[mid]
+engine/fetch.py:344:             prints, st_ = res
+engine/fetch.py:345:             tstats["markets"] += 1
+engine/fetch.py:346:             tstats["pages"] += st_.get("pages", 0)
+engine/fetch.py:347:             tstats["errors"] += 1 if st_.get("err") else 0
+engine/fetch.py:348:             nerr += 1 if st_.get("err") else 0
+engine/fetch.py:349:             if st_.get("err"):
+engine/fetch.py:350:                 kd = err_kind(st_["err"])
+engine/fetch.py:351:                 ekinds[kd] = ekinds.get(kd, 0) + 1
+engine/fetch.py:352:             for p in prints:
+engine/fetch.py:353:                 if p.get("id") and p["id"] in seen_set:
+engine/fetch.py:354:                     continue
+engine/fetch.py:355:                 fresh.append(p)
+engine/fetch.py:356:                 if p.get("id"):
+engine/fetch.py:357:                     seen.append(p["id"])
+engine/fetch.py:358:                     seen_set.add(p["id"])
+engine/fetch.py:359:             if prints:
+engine/fetch.py:360:                 tape_ts[mid] = max(p["ts"] for p in prints) - 1.0     # 1 s overlap, deduped by trade id
+engine/fetch.py:361:             elif not st_.get("err"):
+engine/fetch.py:362:                 tape_ts[mid] = max(since, now - 600)
+engine/fetch.py:363:         del seen[:-50000]
+engine/fetch.py:364:         if len(tape_ts) > 3000:
+engine/fetch.py:365:             for key in sorted(tape_ts, key=tape_ts.get)[:1000]:
+engine/fetch.py:377:     perps, pstats = {}, {}
+engine/fetch.py:378:     pc = cfg.get("perps") or {}
+engine/fetch.py:379:     if pc.get("tickers"):
+engine/fetch.py:380:         try:
+-- engine/adapters/kalshi.py: parse_trade (the `side` field = the venue's taker side)
+engine/adapters/kalshi.py:514: def parse_trade(tr):
+engine/adapters/kalshi.py:515:     t = tr.get("ticker")
+engine/adapters/kalshi.py:516:     yp = fnum(tr.get("yes_price_dollars"))
+engine/adapters/kalshi.py:517:     if yp is None:
+engine/adapters/kalshi.py:518:         c = fnum(tr.get("yes_price"))
+engine/adapters/kalshi.py:519:         yp = c / 100.0 if c is not None else None
+engine/adapters/kalshi.py:520:     n = fnum(tr.get("count_fp"), None)
+engine/adapters/kalshi.py:521:     if n is None:
+engine/adapters/kalshi.py:522:         n = fnum(tr.get("count"), 0.0)
+engine/adapters/kalshi.py:523:     ts = parse_iso(tr.get("created_time")) or fnum(tr.get("ts"))
+engine/adapters/kalshi.py:524:     side = tr.get("taker_outcome_side") or tr.get("taker_side")     # taker_side is deprecated (2026)
+engine/adapters/kalshi.py:525:     if not t or yp is None or not n or ts is None or side not in ("yes", "no"):
+engine/adapters/kalshi.py:526:         return None
+engine/adapters/kalshi.py:527:     return {"t": "K:" + t, "id": tr.get("trade_id"), "ts": ts, "yp": round(yp, 6), "n": n, "side": side}
+-- engine/fees.py: maker fee
+engine/fees.py:17: def kalshi_fee(px, qty, mult=1.0, maker=False, maker_applies=False, cfg=None):
+engine/fees.py:18:     if qty <= 0 or px is None:
+engine/fees.py:19:         return 0.0
+engine/fees.py:20:     rates = (cfg or {}).get("fees", {}).get("kalshi", {})
+engine/fees.py:21:     if maker:
+engine/fees.py:22:         if not maker_applies:
+engine/fees.py:23:             return 0.0
+engine/fees.py:24:         rate = rates.get("maker", MAKER)
+engine/fees.py:25:     else:
+engine/fees.py:26:         rate = rates.get("taker", TAKER)
+engine/fees.py:27:     raw = rate * (mult if mult is not None else 1.0) * qty * max(0.0, px * (1.0 - px))
+engine/fees.py:28:     return math.ceil(raw * 100.0 - 1e-9) / 100.0 if raw > 0 else 0.0
+engine/fees.py:29: 
+engine/fees.py:30: 
+engine/fees.py:31: def fee(cfg, market, px, qty, maker=False):
+engine/fees.py:32:     f = (market or {}).get("fee") or ["k", 1.0, 0]
+engine/fees.py:33:     mult = f[1] if len(f) > 1 and f[1] is not None else 1.0
+engine/fees.py:34:     has_maker = bool(f[2]) if len(f) > 2 else False
+engine/fees.py:35:     return kalshi_fee(px, qty, mult, maker, has_maker, cfg)
+-- engine/sdk.py: ctx.cancel is immediate; ctx.buy only queues an order that runner executes after on_tick
+engine/sdk.py:172:     def buy(self, tok, qty, fair, limit=None, post_only=False, ttl=None, tag=""):
+engine/sdk.py:173:         """Buy qty contracts of a token. fair = your P(YES) for the market (required).
+engine/sdk.py:174:         limit=None takes the displayed asks. post_only=True rests a maker order at `limit`
+engine/sdk.py:175:         (rejected if it would cross); it fills only when printed trades reach it."""
+engine/sdk.py:176:         self.orders.append({"inst": tok, "side": "buy", "qty": qty, "limit": limit, "post_only": bool(post_only),
+engine/sdk.py:177:                             "ttl": ttl, "tag": tag, "fair": fair})
+engine/sdk.py:189:     def cancel(self, order_id):
+engine/sdk.py:190:         self._acct["orders"] = [o for o in self._acct["orders"] if o["id"] != order_id]
+engine/sdk.py:191:         self._acct["perp_orders"] = [o for o in self._acct.get("perp_orders") or [] if o["id"] != order_id]
+-- engine/perpmaker.py: the PERP maker counterpart requires the perp to be open at fill time
+engine/perpmaker.py:149:         spent = take
+engine/perpmaker.py:150:         for key, left, share in used:                           # book only what was actually taken
+engine/perpmaker.py:151:             x = min(share, spent)
+engine/perpmaker.py:152:             b.perp_left[key] = left - x
+engine/perpmaker.py:153:             spent -= x
+engine/perpmaker.py:154:         if take >= minq and qt.get("open"):
+-- engine/broker.py: perp taker orders are refused while the perp is shut; post_only perp orders go to perpmaker
+engine/broker.py:238:         if not qt.get("open"):
+engine/broker.py:239:             return self._reject(acct, f"{t} is closed (perps trade only while the exchange schedule is open)")
+engine/broker.py:240:         if order.get("post_only"):
+engine/broker.py:241:             return perpmaker.rest(self, acct, order)        # maker: fills only on public prints (engine/perpmaker.py)
+
+==============================================================================================================
+S2  config that enters the rule
+==============================================================================================================
+config/fund.json execution = {"fill_fraction": 0.5, "maker_print_fraction": 0.5, "max_resting_orders": 30, "max_order_ttl_ticks": 96, "max_watch_per_bot": 20, "max_positions": 60}
+config/fund.json fees.kalshi = {"taker": 0.07, "maker": 0.0175}  maker_series = ['KXCPI', 'KXCPIYOY', 'KXFED', 'KXFEDDECISION', 'KXGDP', 'KXPAYROLLS', 'KXU3', 'KXAAAGASM', 'KXNFLGAME', 'KXMLBGAME', 'KXNCAAFGAME', 'KXWNBAGAME', 'KXINXY', 'KXNASDAQ100Y', 'KXNBAGAME', 'KXNHLGAME']
+tick = {"slow_minutes": 30, "fast_seconds": 120, "history_ticks": 48, "snapshot_retention_days": 14, "strategy_cpu_s": 2.0, "max_orders_per_tick": 25}
+market fee field [kind, multiplier, maker_flag] in the latest frame, per P8-05 series: {'KXGOLDD': ['k', 1.0, 0], 'KXWTI': ['k', 1.0, 0], 'KXBRENTD': ['k', 1.0, 0], 'KXSILVERD': ['k', 1.0, 0], 'KXNATGASD': ['k', 1.0, 0], 'KXCOPPERD': ['k', 1.0, 0]}
+P8-05 account: alloc 1250.00 cash 1230.66 fees 0.0000 n_fills 6 oid 337 rej 2 last_reject 'post_only buy would cross the ask' hash d4b1a94fb1a059f2
+resting orders now: 10 (ids [320, 321, 322, 323, 328, 329, 334, 335, 336, 337]); q_ahead of each: [0.0]
+filled orders are NOT in the account (only resting ones are kept) and the fill rows carry no order id: ids of the six filled orders are not recoverable from data/.
+data/ is a single-commit checkout (git -C data log has 1 commit), so no earlier account snapshot exists to read their ids from.
+
+==============================================================================================================
+S3  validate: post-time book inferred from (limit, fair) vs the frame recorded AT the order's own post ts
+==============================================================================================================
+Inference: strategy posts limit = bid + tick and fair = (yb+ya)/2 of the quote it saw. Y side: yb=limit-tick, ya=2*fair-yb. N side: nb=limit-tick, ya=1-nb, yb=2*fair-ya.
+order 320 K:KXCOPPERD-26DEC2817-T5.52:Y lim 0.43 fair 0.4400 ts 1798253855.3 -> inferred 0.42/0.46 ; frame at same ts 0.42/0.46  MATCH ; engine q_ahead stored 0.0
+order 321 K:KXCOPPERD-26DEC2817-T5.52:N lim 0.55 fair 0.4400 ts 1798253855.3 -> inferred 0.42/0.46 ; frame at same ts 0.42/0.46  MATCH ; engine q_ahead stored 0.0
+order 322 K:KXNATGASD-26DEC2817-T3.015:Y lim 0.64 fair 0.6500 ts 1798253855.3 -> inferred 0.63/0.67 ; frame at same ts 0.63/0.67  MATCH ; engine q_ahead stored 0.0
+order 323 K:KXNATGASD-26DEC2817-T3.015:N lim 0.34 fair 0.6500 ts 1798253855.3 -> inferred 0.63/0.67 ; frame at same ts 0.63/0.67  MATCH ; engine q_ahead stored 0.0
+order 328 K:KXBRENTD-26DEC2817-T88:Y lim 0.53 fair 0.5400 ts 1798255302.1 -> inferred yb/ya 0.52/0.56 (no frame at this ts: fast tick)
+order 329 K:KXBRENTD-26DEC2817-T88:N lim 0.45 fair 0.5400 ts 1798255302.1 -> inferred yb/ya 0.52/0.56 (no frame at this ts: fast tick)
+order 334 K:KXNATGASD-26DEC2817-T3.020:Y lim 0.63 fair 0.6400 ts 1798255666.4 -> inferred 0.62/0.66 ; frame at same ts 0.62/0.66  MATCH ; engine q_ahead stored 0.0
+order 335 K:KXNATGASD-26DEC2817-T3.020:N lim 0.35 fair 0.6400 ts 1798255666.4 -> inferred 0.62/0.66 ; frame at same ts 0.62/0.66  MATCH ; engine q_ahead stored 0.0
+order 336 K:KXCOPPERD-26DEC2817-T5.50:Y lim 0.56 fair 0.5700 ts 1798256146.2 -> inferred yb/ya 0.55/0.59 (no frame at this ts: fast tick)
+order 337 K:KXCOPPERD-26DEC2817-T5.50:N lim 0.42 fair 0.5700 ts 1798256146.2 -> inferred yb/ya 0.55/0.59 (no frame at this ts: fast tick)
+inference matches the same-ts frame on 6 of 6 resting orders that were posted on a frame tick
+
+==============================================================================================================
+S4  is print `side` the taker side? (recorded prints within 90 s of a step vs that step's own top of book)
+==============================================================================================================
+taker side=yes prints  110 ; on the correct side of the opposite quote: 96 (87.3%) ; at-or-through the touch: 82 (74.5%)
+taker side=no  prints   58 ; on the correct side of the opposite quote: 55 (94.8%) ; at-or-through the touch: 51 (87.9%)
+(a book 0-90 s away from the print: the 30-minute step book is fetched at tick start, prints at +0..+90 s; a rough direction test, not an exact one)
+
+==============================================================================================================
+S5  THE SIX FILLS
+==============================================================================================================
+
+--- FILL 1  K:KXBRENTD-26DEC2817-T88.50:Y  qty 2 @ 0.45  fee 0.00  maker=True  fair 0.4600 edge 0.0100
+  fill ts 1798245999.301 = 2026-12-26 00:46:39Z  (the engine stamps `now` = tick start)  tick n=284  fast (2-min) tick
+  age: process_resting runs BEFORE the strategy in a tick (runner.py:446-449 process_resting, then runner.py:485 strat.on_tick and runner.py:489 broker.execute of the new orders) and only counts prints with ts > o.ts (broker.py:448), so a filled order is at least ONE tick old: previous tick at 1798245879.0 (120 s earlier). First-frame-after-post (age < 1 tick) is impossible by construction.
+  ttl bound: strategy posts ttl=2 -> exp = tick_no+2 (broker.py:414-417); alive at the fill tick n=284 needs n_post >= 283 -> earliest possible post = 1798242782.0 (first tick of block n=283) -> max age 3217 s (27 ticks)
+  post-time book inferred from (limit 0.45, fair 0.4600): yes bid/ask 0.44 / 0.48  (4 ticks wide)
+  frame at/before fill (<= fill ts)                            ts 1798244630.7 yes 0.44/0.47 (3 tk, ybs 505.0 yas 3.0) held-side bid 0.44 ask 0.47 | quote-bid +1c ask-quote +2c | mid 0.455 | same book as inferred-post: False | perp open=0
+  frame BEFORE fill (strictly earlier)                         ts 1798244630.7 yes 0.44/0.47 (3 tk, ybs 505.0 yas 3.0) held-side bid 0.44 ask 0.47 | quote-bid +1c ask-quote +2c | mid 0.455 | same book as inferred-post: False | perp open=0
+  next frame after fill (ts > fill+150s, the scorer's mark frame) ts 1798246479.3 yes 0.44/0.48 (4 tk, ybs 515.0 yas 515.08) held-side bid 0.44 ask 0.48 | quote-bid +1c ask-quote +3c | mid 0.460 | same book as inferred-post: True | perp open=0
+  MARK 1 frame later (+480 s): held-side mid 0.460 -> mid markout +1.00c ; held-side best bid 0.44 -> bid markout -1.00c (per contract; x qty 2)
+  recorded prints on this rung within -1800..+300 s of the fill tick: 1
+    print dt=   +22.0s yp=0.44 n=  5.19 taker=no  -> token px 0.44  hit=True  at_level=False  in fill-tick fetch window(-190..+80s)=True  avail=2.595
+  ENGINE REPRODUCTION: sum(pf=0.5 x n of hit prints in window) = 2.595 ; q_ahead stored for an improving quote = 0.0 (broker.py:377-378) ; take = floor(min(qty_posted<=10, 2.595)) = 2 ; actual fill qty = 2  -> MATCH
+  hit kind: ['THROUGH L by 1c'] ; fill price = order limit 0.45 (broker.py:479-488), print token price(s) [0.44]
+
+--- FILL 2  K:KXWTI-26DEC2818-T81.49:N  qty 10 @ 0.58  fee 0.00  maker=True  fair 0.4100 edge 0.0100
+  fill ts 1798246479.315 = 2026-12-26 00:54:39Z  (the engine stamps `now` = tick start)  tick n=285  SLOW (30-min frame exists at this ts) tick
+  age: process_resting runs BEFORE the strategy in a tick (runner.py:446-449 process_resting, then runner.py:485 strat.on_tick and runner.py:489 broker.execute of the new orders) and only counts prints with ts > o.ts (broker.py:448), so a filled order is at least ONE tick old: previous tick at 1798246359.0 (120 s earlier). First-frame-after-post (age < 1 tick) is impossible by construction.
+  ttl bound: strategy posts ttl=2 -> exp = tick_no+2 (broker.py:414-417); alive at the fill tick n=285 needs n_post >= 284 -> earliest possible post = 1798244630.0 (first tick of block n=284) -> max age 1849 s (15 ticks)
+  post-time book inferred from (limit 0.58, fair 0.4100): yes bid/ask 0.39 / 0.43  (4 ticks wide)
+  frame at/before fill (<= fill ts)                            ts 1798246479.3 yes 0.39/0.43 (4 tk, ybs 503.0 yas 547.38) held-side bid 0.57 ask 0.61 | quote-bid +1c ask-quote +3c | mid 0.590 | same book as inferred-post: True | perp open=0
+  frame BEFORE fill (strictly earlier)                         ts 1798244630.7 yes 0.39/0.43 (4 tk, ybs 503.0 yas 548.0) held-side bid 0.57 ask 0.61 | quote-bid +1c ask-quote +3c | mid 0.590 | same book as inferred-post: True | perp open=0
+  next frame after fill (ts > fill+150s, the scorer's mark frame) ts 1798248356.8 yes 0.37/0.41 (4 tk, ybs 503.0 yas 503.0) held-side bid 0.59 ask 0.63 | quote-bid -1c ask-quote +5c | mid 0.610 | same book as inferred-post: False | perp open=0
+  MARK 1 frame later (+1877 s): held-side mid 0.610 -> mid markout +3.00c ; held-side best bid 0.59 -> bid markout +1.00c (per contract; x qty 10)
+  recorded prints on this rung within -1800..+300 s of the fill tick: 3
+    print dt=  -507.3s yp=0.43 n=  0.62 taker=yes -> token px 0.57  hit=True  at_level=False  in fill-tick fetch window(-190..+80s)=False  avail=0.310
+    print dt=    +3.4s yp=0.43 n= 22.36 taker=yes -> token px 0.57  hit=True  at_level=False  in fill-tick fetch window(-190..+80s)=True  avail=11.180
+    print dt=    +9.5s yp=0.43 n= 11.18 taker=yes -> token px 0.57  hit=True  at_level=False  in fill-tick fetch window(-190..+80s)=True  avail=5.590
+  ENGINE REPRODUCTION: sum(pf=0.5 x n of hit prints in window) = 16.770 ; q_ahead stored for an improving quote = 0.0 (broker.py:377-378) ; take = floor(min(qty_posted<=10, 16.770)) = 10 ; actual fill qty = 10  -> MATCH
+  hit kind: ['THROUGH L by 1c', 'THROUGH L by 1c'] ; fill price = order limit 0.58 (broker.py:479-488), print token price(s) [0.57, 0.57]
+
+--- FILL 3  K:KXWTI-26DEC2818-T80.99:N  qty 9 @ 0.48  fee 0.00  maker=True  fair 0.5100 edge 0.0100
+  fill ts 1798250204.857 = 2026-12-26 01:56:44Z  (the engine stamps `now` = tick start)  tick n=287  SLOW (30-min frame exists at this ts) tick
+  age: process_resting runs BEFORE the strategy in a tick (runner.py:446-449 process_resting, then runner.py:485 strat.on_tick and runner.py:489 broker.execute of the new orders) and only counts prints with ts > o.ts (broker.py:448), so a filled order is at least ONE tick old: previous tick at 1798250084.0 (121 s earlier). First-frame-after-post (age < 1 tick) is impossible by construction.
+  ttl bound: strategy posts ttl=2 -> exp = tick_no+2 (broker.py:414-417); alive at the fill tick n=287 needs n_post >= 286 -> earliest possible post = 1798248356.0 (first tick of block n=286) -> max age 1849 s (15 ticks)
+  post-time book inferred from (limit 0.48, fair 0.5100): yes bid/ask 0.49 / 0.53  (4 ticks wide)
+  frame at/before fill (<= fill ts)                            ts 1798250204.9 yes 0.49/0.53 (4 tk, ybs 503.0 yas 503.0) held-side bid 0.47 ask 0.51 | quote-bid +1c ask-quote +3c | mid 0.490 | same book as inferred-post: True | perp open=0
+  frame BEFORE fill (strictly earlier)                         ts 1798248356.8 yes 0.50/0.53 (3 tk, ybs 503.0 yas 8.0) held-side bid 0.47 ask 0.50 | quote-bid +1c ask-quote +2c | mid 0.485 | same book as inferred-post: False | perp open=0
+  next frame after fill (ts > fill+150s, the scorer's mark frame) ts 1798252006.7 yes 0.46/0.50 (4 tk, ybs 503.0 yas 503.0) held-side bid 0.50 ask 0.54 | quote-bid -2c ask-quote +6c | mid 0.520 | same book as inferred-post: False | perp open=0
+  MARK 1 frame later (+1802 s): held-side mid 0.520 -> mid markout +4.00c ; held-side best bid 0.50 -> bid markout +2.00c (per contract; x qty 9)
+  recorded prints on this rung within -1800..+300 s of the fill tick: 1
+    print dt=    -7.7s yp=0.53 n= 18.26 taker=yes -> token px 0.47  hit=True  at_level=False  in fill-tick fetch window(-190..+80s)=True  avail=9.130
+  ENGINE REPRODUCTION: sum(pf=0.5 x n of hit prints in window) = 9.130 ; q_ahead stored for an improving quote = 0.0 (broker.py:377-378) ; take = floor(min(qty_posted<=10, 9.130)) = 9 ; actual fill qty = 9  -> MATCH
+  hit kind: ['THROUGH L by 1c'] ; fill price = order limit 0.48 (broker.py:479-488), print token price(s) [0.47]
+
+--- FILL 4  K:KXWTI-26DEC2818-T80.49:N  qty 7 @ 0.38  fee 0.00  maker=True  fair 0.6100 edge 0.0100
+  fill ts 1798253255.290 = 2026-12-26 02:47:35Z  (the engine stamps `now` = tick start)  tick n=288  fast (2-min) tick
+  age: process_resting runs BEFORE the strategy in a tick (runner.py:446-449 process_resting, then runner.py:485 strat.on_tick and runner.py:489 broker.execute of the new orders) and only counts prints with ts > o.ts (broker.py:448), so a filled order is at least ONE tick old: previous tick at 1798253135.0 (120 s earlier). First-frame-after-post (age < 1 tick) is impossible by construction.
+  ttl bound: strategy posts ttl=2 -> exp = tick_no+2 (broker.py:414-417); alive at the fill tick n=288 needs n_post >= 287 -> earliest possible post = 1798250204.0 (first tick of block n=287) -> max age 3051 s (25 ticks)
+  post-time book inferred from (limit 0.38, fair 0.6100): yes bid/ask 0.59 / 0.63  (4 ticks wide)
+  frame at/before fill (<= fill ts)                            ts 1798252006.7 yes 0.59/0.62 (3 tk, ybs 503.0 yas 8.0) held-side bid 0.38 ask 0.41 | quote-bid +0c ask-quote +3c | mid 0.395 | same book as inferred-post: False | perp open=0
+  frame BEFORE fill (strictly earlier)                         ts 1798252006.7 yes 0.59/0.62 (3 tk, ybs 503.0 yas 8.0) held-side bid 0.38 ask 0.41 | quote-bid +0c ask-quote +3c | mid 0.395 | same book as inferred-post: False | perp open=0
+  next frame after fill (ts > fill+150s, the scorer's mark frame) ts 1798253855.3 yes 0.57/0.61 (4 tk, ybs 503.0 yas 503.0) held-side bid 0.39 ask 0.43 | quote-bid -1c ask-quote +5c | mid 0.410 | same book as inferred-post: False | perp open=0
+  MARK 1 frame later (+600 s): held-side mid 0.410 -> mid markout +3.00c ; held-side best bid 0.39 -> bid markout +1.00c (per contract; x qty 7)
+  recorded prints on this rung within -1800..+300 s of the fill tick: 1
+    print dt=   +40.4s yp=0.62 n= 15.71 taker=yes -> token px 0.38  hit=True  at_level=True   in fill-tick fetch window(-190..+80s)=True  avail=7.855
+  ENGINE REPRODUCTION: sum(pf=0.5 x n of hit prints in window) = 7.855 ; q_ahead stored for an improving quote = 0.0 (broker.py:377-378) ; take = floor(min(qty_posted<=10, 7.855)) = 7 ; actual fill qty = 7  -> MATCH
+  hit kind: ['AT L'] ; fill price = order limit 0.38 (broker.py:479-488), print token price(s) [0.38]
+
+--- FILL 5  K:KXWTI-26DEC2818-T80.49:N  qty 4 @ 0.40  fee 0.00  maker=True  fair 0.5900 edge 0.0100
+  fill ts 1798254055.586 = 2026-12-26 03:00:55Z  (the engine stamps `now` = tick start)  tick n=289  fast (2-min) tick
+  age: process_resting runs BEFORE the strategy in a tick (runner.py:446-449 process_resting, then runner.py:485 strat.on_tick and runner.py:489 broker.execute of the new orders) and only counts prints with ts > o.ts (broker.py:448), so a filled order is at least ONE tick old: previous tick at 1798253935.0 (121 s earlier). First-frame-after-post (age < 1 tick) is impossible by construction.
+  ttl bound: strategy posts ttl=2 -> exp = tick_no+2 (broker.py:414-417); alive at the fill tick n=289 needs n_post >= 288 -> earliest possible post = 1798252006.0 (first tick of block n=288) -> max age 2050 s (17 ticks)
+  post-time book inferred from (limit 0.40, fair 0.5900): yes bid/ask 0.57 / 0.61  (4 ticks wide)
+  frame at/before fill (<= fill ts)                            ts 1798253855.3 yes 0.57/0.61 (4 tk, ybs 503.0 yas 503.0) held-side bid 0.39 ask 0.43 | quote-bid +1c ask-quote +3c | mid 0.410 | same book as inferred-post: True | perp open=0
+  frame BEFORE fill (strictly earlier)                         ts 1798253855.3 yes 0.57/0.61 (4 tk, ybs 503.0 yas 503.0) held-side bid 0.39 ask 0.43 | quote-bid +1c ask-quote +3c | mid 0.410 | same book as inferred-post: True | perp open=0
+  next frame after fill (ts > fill+150s, the scorer's mark frame) ts 1798255666.4 yes 0.57/0.61 (4 tk, ybs 503.0 yas 503.0) held-side bid 0.39 ask 0.43 | quote-bid +1c ask-quote +3c | mid 0.410 | same book as inferred-post: True | perp open=0
+  MARK 1 frame later (+1611 s): held-side mid 0.410 -> mid markout +1.00c ; held-side best bid 0.39 -> bid markout -1.00c (per contract; x qty 4)
+  recorded prints on this rung within -1800..+300 s of the fill tick: 1
+    print dt=  -759.9s yp=0.62 n= 15.71 taker=yes -> token px 0.38  hit=True  at_level=False  in fill-tick fetch window(-190..+80s)=False  avail=7.855
+  ENGINE REPRODUCTION: NO recorded print in the fill tick's window hits this order. Tape gap or unrecorded prints: see S7. UNVERIFIED.
+
+--- FILL 6  K:KXWTI-26DEC2818-T80.49:Y  qty 7 @ 0.58  fee 0.00  maker=True  fair 0.5900 edge 0.0100
+  fill ts 1798254175.554 = 2026-12-26 03:02:55Z  (the engine stamps `now` = tick start)  tick n=289  fast (2-min) tick
+  age: process_resting runs BEFORE the strategy in a tick (runner.py:446-449 process_resting, then runner.py:485 strat.on_tick and runner.py:489 broker.execute of the new orders) and only counts prints with ts > o.ts (broker.py:448), so a filled order is at least ONE tick old: previous tick at 1798254055.0 (121 s earlier). First-frame-after-post (age < 1 tick) is impossible by construction.
+  ttl bound: strategy posts ttl=2 -> exp = tick_no+2 (broker.py:414-417); alive at the fill tick n=289 needs n_post >= 288 -> earliest possible post = 1798252006.0 (first tick of block n=288) -> max age 2170 s (18 ticks)
+  post-time book inferred from (limit 0.58, fair 0.5900): yes bid/ask 0.57 / 0.61  (4 ticks wide)
+  frame at/before fill (<= fill ts)                            ts 1798253855.3 yes 0.57/0.61 (4 tk, ybs 503.0 yas 503.0) held-side bid 0.57 ask 0.61 | quote-bid +1c ask-quote +3c | mid 0.590 | same book as inferred-post: True | perp open=0
+  frame BEFORE fill (strictly earlier)                         ts 1798253855.3 yes 0.57/0.61 (4 tk, ybs 503.0 yas 503.0) held-side bid 0.57 ask 0.61 | quote-bid +1c ask-quote +3c | mid 0.590 | same book as inferred-post: True | perp open=0
+  next frame after fill (ts > fill+150s, the scorer's mark frame) ts 1798255666.4 yes 0.57/0.61 (4 tk, ybs 503.0 yas 503.0) held-side bid 0.57 ask 0.61 | quote-bid +1c ask-quote +3c | mid 0.590 | same book as inferred-post: True | perp open=0
+  MARK 1 frame later (+1491 s): held-side mid 0.590 -> mid markout +1.00c ; held-side best bid 0.57 -> bid markout -1.00c (per contract; x qty 7)
+  recorded prints on this rung within -1800..+300 s of the fill tick: 1
+    print dt=  -879.9s yp=0.62 n= 15.71 taker=yes -> token px 0.62  hit=False at_level=False  in fill-tick fetch window(-190..+80s)=False
+  ENGINE REPRODUCTION: NO recorded print in the fill tick's window hits this order. Tape gap or unrecorded prints: see S7. UNVERIFIED.
+
+==============================================================================================================
+S6  queue sensitivity: which fills survive which queue model
+==============================================================================================================
+Models (all use the recorded tape, so only fills 1-4 can be tested; fills 5-6 have no recorded hit print):
+  E   engine as coded: q_ahead 0 at an improving price, pf=0.5, through-prints always fill, at-level prints consume q_ahead first
+  F1  FIFO, pf=1.0 (full print size), q_ahead = 0 (we improved the bid, we are first at L)
+  Q   FIFO with the displayed size at L in the nearest frames counted AHEAD of us (worst of the frame before and the frame after), pf=0.5; applies to AT-level prints only (a through print clears the whole level)
+  Q1  same as Q with pf=1.0
+fill inst                                qty kind     print n   displayed size at L (fr<,fr>) E         F1        Q         Q1       
+1    KXBRENTD-26DEC2817-T88.50:Y           2 THROUGH  5.19      0.0 / 0.0 (used 0.00)    2         5         2         5        
+2    KXWTI-26DEC2818-T81.49:N             10 THROUGH  33.54     0.0 / 0.0 (used 0.00)    10        10        10        10       
+3    KXWTI-26DEC2818-T80.99:N              9 THROUGH  18.26     0.0 / 0.0 (used 0.00)    9         10        9         10       
+4    KXWTI-26DEC2818-T80.49:N              7 AT       15.71     8.0 / 0.0 (used 8.00)    7         10        0         7        
+5    KXWTI-26DEC2818-T80.49:N              4 ?        ?         ?                        no print  no print  no print  no print 
+6    KXWTI-26DEC2818-T80.49:Y              7 ?        ?         ?                        no print  no print  no print  no print 
+(entries are contracts the model would have filled from the recorded hit prints; 0 = NOT filled)
+Frame-displayed size at L in a 30-minute frame can be someone who joined AFTER us (behind us) or before; frames cannot say which: Q is a worst case, not a measurement.
+
+What q_ahead the ENGINE'S OWN _queue_ahead (broker.py:362-379) returns if each fill's order had been posted into the recorded frame book just before / just after it
+(frame books lack depth `lv`, so the top-of-book fallback broker.py:369-372 applies; NO-bid size is taken from yas = size at the YES ask, which is the same resting NO bids)
+fill inst                                   L frame before: yb/ya -> q_ahead frame after: yb/ya -> q_ahead
+1    KXBRENTD-26DEC2817-T88.50:Y         0.45 0.44/0.47 -> 0.00          0.44/0.48 -> 0.00         
+2    KXWTI-26DEC2818-T81.49:N            0.58 0.39/0.43 -> 0.00          0.37/0.41 -> 503.00       
+3    KXWTI-26DEC2818-T80.99:N            0.48 0.50/0.53 -> 0.00          0.46/0.50 -> 503.00       
+4    KXWTI-26DEC2818-T80.49:N            0.38 0.59/0.62 -> 8.00          0.57/0.61 -> 503.00       
+5    KXWTI-26DEC2818-T80.49:N            0.40 0.57/0.61 -> 0.00          0.57/0.61 -> 0.00         
+6    KXWTI-26DEC2818-T80.49:Y            0.58 0.57/0.61 -> 0.00          0.57/0.61 -> 0.00         
+Fill 4 deduction: its fill qty 7 = floor(0.5 x 15.71 - q_ahead) needs q_ahead <= 0.855 (0.5 x 15.71 = 7.855). Posted into the frame-before book the engine would have set q_ahead = 8.0 (table above) and filled 0. So that order was NOT posted into that book: it was posted when the NO .38 level was empty (inferred post book yes 0.59/0.63).
+
+==============================================================================================================
+S7  is the recorder's print tape complete? (frame `vol` delta of each rung vs recorded print sizes with ts in the same frame window)
+==============================================================================================================
+`vol` = the venue's cumulative contracts in the market record fetched at tick start; the recorder tape = every print the broker was given. Windows are (frame k ts, frame k+1 ts] by PRINT ts; the venue's vol can lag the trade API by seconds, so only gaps of several contracts are meaningful.
+K:KXBRENTD-26DEC2817-T88.50
+  window (1798242783, 1798244631] venue vol delta   0.00  recorded print size   0.00  rung in this step's books: True
+  window (1798244631, 1798246479] venue vol delta   5.19  recorded print size   5.19  rung in this step's books: True
+  window (1798246479, 1798248357] venue vol delta   0.00  recorded print size   0.00  rung in this step's books: True
+  window (1798248357, 1798250205] venue vol delta   0.00  recorded print size   0.00  rung in this step's books: True
+  window (1798250205, 1798252007] venue vol delta   0.00  recorded print size   0.00  rung in this step's books: True
+  window (1798252007, 1798253855] venue vol delta   0.00  recorded print size   0.00  rung in this step's books: True
+  window (1798253855, 1798255666] venue vol delta   0.00  recorded print size   0.00  rung in this step's books: True
+  total since 1798244631: venue vol delta 5.19, recorded print size 5.19
+K:KXWTI-26DEC2818-T80.49
+  window (1798242783, 1798244631] venue vol delta   2.65  recorded print size   0.00  rung in this step's books: True  <-- cumulative venue-minus-recorded = +2.65
+  window (1798244631, 1798246479] venue vol delta   0.00  recorded print size   0.00  rung in this step's books: True  <-- cumulative venue-minus-recorded = +2.65
+  window (1798246479, 1798248357] venue vol delta   0.00  recorded print size   0.00  rung in this step's books: True  <-- cumulative venue-minus-recorded = +2.65
+  window (1798248357, 1798250205] venue vol delta   0.00  recorded print size   0.00  rung in this step's books: True  <-- cumulative venue-minus-recorded = +2.65
+  window (1798250205, 1798252007] venue vol delta   1.00  recorded print size   1.00  rung in this step's books: True  <-- cumulative venue-minus-recorded = +2.65
+  window (1798252007, 1798253855] venue vol delta  15.71  recorded print size  15.71  rung in this step's books: True  <-- cumulative venue-minus-recorded = +2.65
+  window (1798253855, 1798255666] venue vol delta  29.28  recorded print size   4.00  rung in this step's books: True  <-- cumulative venue-minus-recorded = +27.93
+  total since 1798244631: venue vol delta 48.64, recorded print size 20.71
+K:KXWTI-26DEC2818-T80.99
+  window (1798242783, 1798244631] venue vol delta   1.00  recorded print size   0.00  rung in this step's books: True  <-- cumulative venue-minus-recorded = +1.00
+  window (1798244631, 1798246479] venue vol delta   0.00  recorded print size   0.00  rung in this step's books: True  <-- cumulative venue-minus-recorded = +1.00
+  window (1798246479, 1798248357] venue vol delta   0.00  recorded print size   0.00  rung in this step's books: True  <-- cumulative venue-minus-recorded = +1.00
+  window (1798248357, 1798250205] venue vol delta   0.00  recorded print size  18.26  rung in this step's books: True  <-- cumulative venue-minus-recorded = -17.26
+  window (1798250205, 1798252007] venue vol delta  18.26  recorded print size   0.00  rung in this step's books: True
+  window (1798252007, 1798253855] venue vol delta   0.00  recorded print size   0.00  rung in this step's books: True
+  window (1798253855, 1798255666] venue vol delta   6.93  recorded print size   2.05  rung in this step's books: True  <-- cumulative venue-minus-recorded = +5.88
+  total since 1798244631: venue vol delta 26.19, recorded print size 20.31
+K:KXWTI-26DEC2818-T81.49
+  window (1798242783, 1798244631] venue vol delta   0.00  recorded print size   0.00  rung in this step's books: True
+  window (1798244631, 1798246479] venue vol delta   0.62  recorded print size   0.62  rung in this step's books: True
+  window (1798246479, 1798248357] venue vol delta  33.54  recorded print size  33.54  rung in this step's books: True
+  window (1798248357, 1798250205] venue vol delta   0.00  recorded print size   0.00  rung in this step's books: True
+  window (1798250205, 1798252007] venue vol delta   0.00  recorded print size   0.00  rung in this step's books: True
+  window (1798252007, 1798253855] venue vol delta   0.00  recorded print size   0.00  rung in this step's books: True
+  window (1798253855, 1798255666] venue vol delta   0.00  recorded print size   0.00  rung in this step's books: True
+  total since 1798244631: venue vol delta 34.16, recorded print size 34.16
+
+Per-step span of the recorded tape (age of the OLDEST recorded print vs the step ts; a gap shows as a short span):
+  step 1798237255 prints 157  oldest 1308 s before the step, newest +70 s
+  step 1798239091 prints 142  oldest 1558 s before the step, newest +58 s
+  step 1798240929 prints 163  oldest 1762 s before the step, newest +63 s
+  step 1798242783 prints  34  oldest 352 s before the step, newest +57 s
+  step 1798244631 prints  47  oldest 600 s before the step, newest +40 s
+  step 1798246479 prints  53  oldest 832 s before the step, newest +55 s
+  step 1798248357 prints  59  oldest 987 s before the step, newest +6 s
+  step 1798250205 prints  53  oldest 1179 s before the step, newest +57 s
+  step 1798252007 prints  90  oldest 1546 s before the step, newest +37 s
+  step 1798253855 prints  63  oldest 1761 s before the step, newest -12 s
+  step 1798255666 prints  34  oldest 355 s before the step, newest +19 s
+steps are written once per slow tick (30 min = 1800 s) and should span ~1800 s back; step 1798255666 spans only ~355 s, i.e. the recorder tape holds NO print of any market from about 1798253843 to 1798255311, the window that contains fills 5 and 6 (1798254055.6, 1798254175.6).
+
+==============================================================================================================
+S8  how wide and how stable were the four rungs' books in the recorded frames (competition check: does anyone penny inside the spread?)
+==============================================================================================================
+K:KXBRENTD-26DEC2817-T88.50 width in ticks per frame: [3, 4, 4, 3, 3, 4, 4, 3, 2, 2, 2] | frames with width >= 4: 4 of 11
+K:KXWTI-26DEC2818-T80.49 width in ticks per frame: [3, 3, 3, 4, 3, 2, 4, 3, 3, 4, 4] | frames with width >= 4: 4 of 11
+K:KXWTI-26DEC2818-T80.99 width in ticks per frame: [3, 2, 3, 4, 2, 2, 3, 4, 4, 4, 4] | frames with width >= 4: 5 of 11
+K:KXWTI-26DEC2818-T81.49 width in ticks per frame: [4, 4, 4, 3, 4, 4, 4, 4, 3, 4, 4] | frames with width >= 4: 9 of 11
+(a frame sees the book only every 30 minutes; a maker that improved inside the spread between frames and left again is invisible here)
+
+==============================================================================================================
+SUMMARY TABLE (cents are per contract; mark = first frame with ts > fill ts + 150 s)
+==============================================================================================================
+#   inst                               qty    px fill ts UTC         n     slow   inferred post book yb/ya   mid mk (c)    bid mk (c)   
+1   KXBRENTD-26DEC2817-T88.50:Y          2  0.45 12-26 00:46:39      284   False  0.44/0.48                  +1.00         -1.00        
+2   KXWTI-26DEC2818-T81.49:N            10  0.58 12-26 00:54:39      285   True   0.39/0.43                  +3.00         +1.00        
+3   KXWTI-26DEC2818-T80.99:N             9  0.48 12-26 01:56:44      287   True   0.49/0.53                  +4.00         +2.00        
+4   KXWTI-26DEC2818-T80.49:N             7  0.38 12-26 02:47:35      288   False  0.59/0.63                  +3.00         +1.00        
+5   KXWTI-26DEC2818-T80.49:N             4  0.40 12-26 03:00:55      289   False  0.57/0.61                  +1.00         -1.00        
+6   KXWTI-26DEC2818-T80.49:Y             7  0.58 12-26 03:02:55      289   False  0.57/0.61                  +1.00         -1.00        
+lot-weighted over 39 lots: mid markout +2.564c, bid markout +0.564c (frames that exist so far)
