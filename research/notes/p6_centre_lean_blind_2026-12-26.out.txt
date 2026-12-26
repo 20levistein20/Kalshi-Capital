@@ -1,0 +1,403 @@
+# P6 centre-lean blind test, run 2026-12-26 21:34Z
+fee check vs engine.fees (99 prices): 0 mismatches
+KXGOLDD: 71 close days with a ladder and a print 2026-08-24..2026-12-24; days with >1 event: []
+   perp KXGOLDPERP: 1430 hourly candles 2026-10-27..2026-12-26
+KXSILVERD: 71 close days with a ladder and a print 2026-08-24..2026-12-24; days with >1 event: []
+   perp KXSILVERPERP: 714 hourly candles 2026-11-26..2026-12-26
+KXWTI: 86 close days with a ladder and a print 2026-08-24..2026-12-24; days with >1 event: ['2026-11-03']
+   perp KXWTIFUTURE: 1155 hourly candles 2026-10-14..2026-12-24
+KXCOPPERD: 71 close days with a ladder and a print 2026-08-24..2026-12-24; days with >1 event: []
+   perp KXCOPPERPERP: 479 hourly candles 2026-11-26..2026-12-24
+Quote caveat: ladder quotes are hourly CLOSING bid/ask (candles) to 2026-12-19, 30-min recorded after; sizes unknown for the candle part; a taker fill at the touch is an ASSUMPTION.
+
+## 0. Perp units and basis at the close: ln(print / perp-at-close x scale), bp (level basis, NOT removed)
+  KXGOLDD ln(print/perp@close)                               n=35   mean=    -3.25 bp sd=    4.38 se=   0.74 t= -4.39
+  KXSILVERD ln(print/perp@close)                             n=17   mean=    -1.24 bp sd=   10.19 se=   2.47 t= -0.50
+  KXWTI ln(print/perp@close)                                 n=46   mean=   +34.68 bp sd=   54.39 se=   8.02 t= +4.32
+  KXCOPPERD ln(print/perp@close)                             n=17   mean=    -3.12 bp sd=    9.97 se=   2.42 t= -1.29
+
+## 1. Model-free drift test. Y = ln(print/ref) in bp; negative = reference above the print
+   refs: LAD-INTERP = ladder interpolated median; LAD-LN = lognormal-fit median; PERP = hourly perp close;
+   MOVE = ln(perp@close / perp@ref) (the metal's own move, no basis); LEAN = ln(LAD-INTERP/PERP) (what the ladder prices vs spot)
+
+### KXGOLDD
+  KXGOLDD 24h print-to-print ln(print_t/print_t-1d), whole sample n=51   mean=   -24.79 bp sd=  158.79 se=  22.23 t= -1.11
+  -- horizon 8 h (ladder frame at close-8h, newest frame within 60 min before; median gap 0.00 h)
+  KXGOLDD h=8 Y vs LAD-INTERP median (all days)              n=70   mean=   -18.19 bp sd=   90.44 se=  10.81 t= -1.68
+  KXGOLDD h=8 Y vs LAD-LN median (all days)                  n=70   mean=   -16.65 bp sd=   89.52 se=  10.70 t= -1.56
+     lognormal-fit sigma (ln units) median 0.0086 (a 8-h sd of 86 bp)
+     perp available on 33 of 70 days
+  KXGOLDD h=8 Y vs LAD-INTERP, perp-days only                n=33   mean=   -18.31 bp sd=  112.05 se=  19.50 t= -0.94
+  KXGOLDD h=8 Y vs PERP (incl. basis)                        n=33   mean=   -20.30 bp sd=  112.63 se=  19.61 t= -1.04
+  KXGOLDD h=8 MOVE perp@close/perp@ref (no basis)            n=33   mean=   -16.59 bp sd=  112.83 se=  19.64 t= -0.84
+  KXGOLDD h=8 LEAN ln(LAD-INTERP/PERP)                       n=33   mean=    -1.99 bp sd=    7.84 se=   1.36 t= -1.46
+  KXGOLDD h=8 ALL-HOURS mean 8h perp return (windows 1352, clusters=start date) n=58   mean=    -6.99 bp sd=   48.87 se=   6.42 t= -1.09
+  KXGOLDD h=8 INTRA-WEEK (Mon-Thu both ends) mean 8h perp return (windows 712) n=34   mean=   -12.54 bp sd=   56.46 se=   9.68 t= -1.30
+     close-day move minus ALL-HOURS mean =    -9.60 bp  (se 20.66, t -0.46; conservative: ignores overlap)
+     close-day move minus INTRA-WEEK mean =    -4.05 bp  (se 21.90, t -0.18; conservative: ignores overlap)
+     SUMMARY h=8: ladder lean (centre above print, + = above) on perp-days +18.3 bp; a zero-drift centre would sit +7.0 bp above the print on average over ALL-HOURS windows (+12.5 intra-week); excess lean = +11.3 bp (all-hours) / +5.8 bp (intra-week)
+  -- horizon 24 h (ladder frame at close-24h, newest frame within 60 min before; median gap 0.00 h)
+  KXGOLDD h=24 Y vs LAD-INTERP median (all days)             n=69   mean=   -24.95 bp sd=  155.56 se=  18.73 t= -1.33
+  KXGOLDD h=24 Y vs LAD-LN median (all days)                 n=69   mean=   -20.42 bp sd=  156.58 se=  18.85 t= -1.08
+     lognormal-fit sigma (ln units) median 0.0120 (a 24-h sd of 120 bp)
+     perp available on 33 of 69 days
+  KXGOLDD h=24 Y vs LAD-INTERP, perp-days only               n=33   mean=   -21.23 bp sd=  178.09 se=  31.00 t= -0.68
+  KXGOLDD h=24 Y vs PERP (incl. basis)                       n=33   mean=   -20.08 bp sd=  177.64 se=  30.92 t= -0.65
+  KXGOLDD h=24 MOVE perp@close/perp@ref (no basis)           n=33   mean=   -16.84 bp sd=  177.53 se=  30.90 t= -0.55
+  KXGOLDD h=24 LEAN ln(LAD-INTERP/PERP)                      n=33   mean=    +1.15 bp sd=    9.18 se=   1.60 t= +0.72
+  KXGOLDD h=24 ALL-HOURS mean 24h perp return (windows 1347, clusters=start date) n=58   mean=   -18.26 bp sd=  126.63 se=  16.63 t= -1.10
+  KXGOLDD h=24 INTRA-WEEK (Mon-Thu both ends) mean 24h perp return (windows 588) n=26   mean=   -19.35 bp sd=  131.88 se=  25.86 t= -0.75
+     close-day move minus ALL-HOURS mean =    +1.42 bp  (se 35.09, t +0.04; conservative: ignores overlap)
+     close-day move minus INTRA-WEEK mean =    +2.51 bp  (se 40.30, t +0.06; conservative: ignores overlap)
+     SUMMARY h=24: ladder lean (centre above print, + = above) on perp-days +21.2 bp; a zero-drift centre would sit +18.3 bp above the print on average over ALL-HOURS windows (+19.4 intra-week); excess lean = +3.0 bp (all-hours) / +1.9 bp (intra-week)
+  KXGOLDD h=24 same days: ln(print_t/print_t-1d)             n=50   mean=   -25.58 bp sd=  160.30 se=  22.67 t= -1.13
+  KXGOLDD h=24 same days: ln(LAD-INTERP@24h / print_t-1d) (drift the ladder prices) n=50   mean=    +1.73 bp sd=    6.36 se=   0.90 t= +1.93
+  KXGOLDD h=24 same days: Y vs LAD-INTERP                    n=50   mean=   -27.31 bp sd=  159.48 se=  22.55 t= -1.21
+
+### KXSILVERD
+  KXSILVERD 24h print-to-print ln(print_t/print_t-1d), whole sample n=51   mean=   -59.51 bp sd=  299.77 se=  41.98 t= -1.42
+  -- horizon 8 h (ladder frame at close-8h, newest frame within 60 min before; median gap 0.00 h)
+  KXSILVERD h=8 Y vs LAD-INTERP median (all days)            n=71   mean=   -23.65 bp sd=  165.72 se=  19.67 t= -1.20
+  KXSILVERD h=8 Y vs LAD-LN median (all days)                n=71   mean=   -21.71 bp sd=  165.89 se=  19.69 t= -1.10
+     lognormal-fit sigma (ln units) median 0.0148 (a 8-h sd of 148 bp)
+     perp available on 16 of 71 days
+  KXSILVERD h=8 Y vs LAD-INTERP, perp-days only              n=16   mean=   -13.14 bp sd=  196.40 se=  49.10 t= -0.27
+  KXSILVERD h=8 Y vs PERP (incl. basis)                      n=16   mean=   -19.95 bp sd=  192.74 se=  48.18 t= -0.41
+  KXSILVERD h=8 MOVE perp@close/perp@ref (no basis)          n=16   mean=   -16.51 bp sd=  193.39 se=  48.35 t= -0.34
+  KXSILVERD h=8 LEAN ln(LAD-INTERP/PERP)                     n=16   mean=    -6.81 bp sd=   24.48 se=   6.12 t= -1.11
+  KXSILVERD h=8 ALL-HOURS mean 8h perp return (windows 646, clusters=start date) n=28   mean=    +2.76 bp sd=   85.23 se=  16.11 t= +0.17
+  KXSILVERD h=8 INTRA-WEEK (Mon-Thu both ends) mean 8h perp return (windows 326) n=16   mean=   -10.52 bp sd=   95.55 se=  23.89 t= -0.44
+     close-day move minus ALL-HOURS mean =   -19.27 bp  (se 50.96, t -0.38; conservative: ignores overlap)
+     close-day move minus INTRA-WEEK mean =    -5.99 bp  (se 53.93, t -0.11; conservative: ignores overlap)
+     SUMMARY h=8: ladder lean (centre above print, + = above) on perp-days +13.1 bp; a zero-drift centre would sit -2.8 bp above the print on average over ALL-HOURS windows (+10.5 intra-week); excess lean = +15.9 bp (all-hours) / +2.6 bp (intra-week)
+  -- horizon 24 h (ladder frame at close-24h, newest frame within 60 min before; median gap 0.00 h)
+  KXSILVERD h=24 Y vs LAD-INTERP median (all days)           n=70   mean=   -53.85 bp sd=  286.77 se=  34.28 t= -1.57
+  KXSILVERD h=24 Y vs LAD-LN median (all days)               n=70   mean=   -46.46 bp sd=  288.80 se=  34.52 t= -1.35
+     lognormal-fit sigma (ln units) median 0.0214 (a 24-h sd of 214 bp)
+     perp available on 16 of 70 days
+  KXSILVERD h=24 Y vs LAD-INTERP, perp-days only             n=16   mean=   -22.02 bp sd=  325.98 se=  81.49 t= -0.27
+  KXSILVERD h=24 Y vs PERP (incl. basis)                     n=16   mean=   -18.78 bp sd=  325.19 se=  81.30 t= -0.23
+  KXSILVERD h=24 MOVE perp@close/perp@ref (no basis)         n=16   mean=   -18.46 bp sd=  323.37 se=  80.84 t= -0.23
+  KXSILVERD h=24 LEAN ln(LAD-INTERP/PERP)                    n=16   mean=    +3.24 bp sd=   10.61 se=   2.65 t= +1.22
+  KXSILVERD h=24 ALL-HOURS mean 24h perp return (windows 565, clusters=start date) n=25   mean=   -18.54 bp sd=  182.73 se=  36.55 t= -0.51
+  KXSILVERD h=24 INTRA-WEEK (Mon-Thu both ends) mean 24h perp return (windows 278) n=12   mean=   +32.63 bp sd=  194.13 se=  56.04 t= +0.58
+     close-day move minus ALL-HOURS mean =    +0.08 bp  (se 88.72, t +0.00; conservative: ignores overlap)
+     close-day move minus INTRA-WEEK mean =   -51.08 bp  (se 98.37, t -0.52; conservative: ignores overlap)
+     SUMMARY h=24: ladder lean (centre above print, + = above) on perp-days +22.0 bp; a zero-drift centre would sit +18.5 bp above the print on average over ALL-HOURS windows (-32.6 intra-week); excess lean = +3.5 bp (all-hours) / +54.6 bp (intra-week)
+  KXSILVERD h=24 same days: ln(print_t/print_t-1d)           n=50   mean=   -59.82 bp sd=  302.80 se=  42.82 t= -1.40
+  KXSILVERD h=24 same days: ln(LAD-INTERP@24h / print_t-1d) (drift the ladder prices) n=50   mean=    +1.45 bp sd=    7.04 se=   1.00 t= +1.45
+  KXSILVERD h=24 same days: Y vs LAD-INTERP                  n=50   mean=   -61.27 bp sd=  302.77 se=  42.82 t= -1.43
+
+### KXWTI
+  KXWTI 24h print-to-print ln(print_t/print_t-1d), whole sample n=64   mean=   +19.86 bp sd=  275.83 se=  34.48 t= +0.58
+  -- horizon 8 h (ladder frame at close-8h, newest frame within 60 min before; median gap 0.50 h)
+  KXWTI h=8 Y vs LAD-INTERP median (all days)                n=85   mean=    -0.72 bp sd=  201.63 se=  21.87 t= -0.03
+  KXWTI h=8 Y vs LAD-LN median (all days)                    n=86   mean=    +1.30 bp sd=  200.05 se=  21.57 t= +0.06
+     lognormal-fit sigma (ln units) median 0.0186 (a 8-h sd of 186 bp)
+     perp available on 45 of 86 days
+  KXWTI h=8 Y vs LAD-INTERP, perp-days only                  n=45   mean=   -23.14 bp sd=  227.77 se=  33.95 t= -0.68
+  KXWTI h=8 Y vs PERP (incl. basis)                          n=45   mean=   +12.80 bp sd=  220.89 se=  32.93 t= +0.39
+  KXWTI h=8 MOVE perp@close/perp@ref (no basis)              n=45   mean=   -21.23 bp sd=  222.22 se=  33.13 t= -0.64
+  KXWTI h=8 LEAN ln(LAD-INTERP/PERP)                         n=45   mean=   +35.94 bp sd=   40.49 se=   6.04 t= +5.95
+  KXWTI h=8 ALL-HOURS mean 8h perp return (windows 892, clusters=start date) n=48   mean=   -13.47 bp sd=  102.68 se=  14.82 t= -0.91
+  KXWTI h=8 INTRA-WEEK (Mon-Thu both ends) mean 8h perp return (windows 699) n=37   mean=    -0.48 bp sd=  109.20 se=  17.95 t= -0.03
+     close-day move minus ALL-HOURS mean =    -7.76 bp  (se 36.29, t -0.21; conservative: ignores overlap)
+     close-day move minus INTRA-WEEK mean =   -20.75 bp  (se 37.68, t -0.55; conservative: ignores overlap)
+     SUMMARY h=8: ladder lean (centre above print, + = above) on perp-days +23.1 bp; a zero-drift centre would sit +13.5 bp above the print on average over ALL-HOURS windows (+0.5 intra-week); excess lean = +9.7 bp (all-hours) / +22.7 bp (intra-week)
+  -- horizon 24 h (ladder frame at close-24h, newest frame within 60 min before; median gap 0.50 h)
+  KXWTI h=24 Y vs LAD-INTERP median (all days)               n=86   mean=   -14.60 bp sd=  274.19 se=  29.57 t= -0.49
+  KXWTI h=24 Y vs LAD-LN median (all days)                   n=86   mean=   -13.15 bp sd=  276.33 se=  29.80 t= -0.44
+     lognormal-fit sigma (ln units) median 0.0235 (a 24-h sd of 235 bp)
+     perp available on 36 of 86 days
+  KXWTI h=24 Y vs LAD-INTERP, perp-days only                 n=36   mean=   +14.25 bp sd=  269.27 se=  44.88 t= +0.32
+  KXWTI h=24 Y vs PERP (incl. basis)                         n=36   mean=   +44.74 bp sd=  263.05 se=  43.84 t= +1.02
+  KXWTI h=24 MOVE perp@close/perp@ref (no basis)             n=36   mean=    +5.56 bp sd=  269.36 se=  44.89 t= +0.12
+  KXWTI h=24 LEAN ln(LAD-INTERP/PERP)                        n=36   mean=   +30.50 bp sd=   39.16 se=   6.53 t= +4.67
+  KXWTI h=24 ALL-HOURS mean 24h perp return (windows 794, clusters=start date) n=39   mean=   -11.32 bp sd=  217.89 se=  34.89 t= -0.32
+  KXWTI h=24 INTRA-WEEK (Mon-Thu both ends) mean 24h perp return (windows 606) n=28   mean=   -26.16 bp sd=  212.63 se=  40.18 t= -0.65
+     close-day move minus ALL-HOURS mean =   +16.88 bp  (se 56.86, t +0.30; conservative: ignores overlap)
+     close-day move minus INTRA-WEEK mean =   +31.72 bp  (se 60.25, t +0.53; conservative: ignores overlap)
+     SUMMARY h=24: ladder lean (centre above print, + = above) on perp-days -14.2 bp; a zero-drift centre would sit +11.3 bp above the print on average over ALL-HOURS windows (+26.2 intra-week); excess lean = -25.6 bp (all-hours) / -40.4 bp (intra-week)
+  KXWTI h=24 same days: ln(print_t/print_t-1d)               n=65   mean=   +18.96 bp sd=  273.76 se=  33.96 t= +0.56
+  KXWTI h=24 same days: ln(LAD-INTERP@24h / print_t-1d) (drift the ladder prices) n=65   mean=    -5.48 bp sd=   65.94 se=   8.18 t= -0.67
+  KXWTI h=24 same days: Y vs LAD-INTERP                      n=65   mean=   +24.45 bp sd=  272.98 se=  33.86 t= +0.72
+
+### KXCOPPERD
+  KXCOPPERD 24h print-to-print ln(print_t/print_t-1d), whole sample n=51   mean=   -41.29 bp sd=  176.04 se=  24.65 t= -1.68
+  -- horizon 8 h (ladder frame at close-8h, newest frame within 60 min before; median gap 0.00 h)
+  KXCOPPERD h=8 Y vs LAD-INTERP median (all days)            n=70   mean=    +6.76 bp sd=   86.16 se=  10.30 t= +0.66
+  KXCOPPERD h=8 Y vs LAD-LN median (all days)                n=70   mean=    +8.47 bp sd=   85.46 se=  10.21 t= +0.83
+     lognormal-fit sigma (ln units) median 0.0088 (a 8-h sd of 88 bp)
+     perp available on 16 of 71 days
+  KXCOPPERD h=8 Y vs LAD-INTERP, perp-days only              n=16   mean=   +23.03 bp sd=   89.86 se=  22.47 t= +1.02
+  KXCOPPERD h=8 Y vs PERP (incl. basis)                      n=16   mean=   +10.92 bp sd=   84.32 se=  21.08 t= +0.52
+  KXCOPPERD h=8 MOVE perp@close/perp@ref (no basis)          n=16   mean=   +14.53 bp sd=   84.24 se=  21.06 t= +0.69
+  KXCOPPERD h=8 LEAN ln(LAD-INTERP/PERP)                     n=16   mean=   -12.11 bp sd=   16.09 se=   4.02 t= -3.01
+  KXCOPPERD h=8 ALL-HOURS mean 8h perp return (windows 404, clusters=start date) n=20   mean=    +1.09 bp sd=   49.15 se=  10.99 t= +0.10
+  KXCOPPERD h=8 INTRA-WEEK (Mon-Thu both ends) mean 8h perp return (windows 317) n=16   mean=    -4.22 bp sd=   45.69 se=  11.42 t= -0.37
+     close-day move minus ALL-HOURS mean =   +13.44 bp  (se 23.75, t +0.57; conservative: ignores overlap)
+     close-day move minus INTRA-WEEK mean =   +18.75 bp  (se 23.96, t +0.78; conservative: ignores overlap)
+     SUMMARY h=8: ladder lean (centre above print, + = above) on perp-days -23.0 bp; a zero-drift centre would sit -1.1 bp above the print on average over ALL-HOURS windows (+4.2 intra-week); excess lean = -21.9 bp (all-hours) / -27.2 bp (intra-week)
+  -- horizon 24 h (ladder frame at close-24h, newest frame within 60 min before; median gap 0.00 h)
+  KXCOPPERD h=24 Y vs LAD-INTERP median (all days)           n=59   mean=   -31.40 bp sd=  178.96 se=  23.30 t= -1.35
+  KXCOPPERD h=24 Y vs LAD-LN median (all days)               n=70   mean=   -21.21 bp sd=  176.16 se=  21.05 t= -1.01
+     lognormal-fit sigma (ln units) median 0.0133 (a 24-h sd of 133 bp)
+     perp available on 12 of 70 days
+  KXCOPPERD h=24 Y vs LAD-INTERP, perp-days only             n=8    mean=   +48.94 bp sd=  169.03 se=  59.76 t= +0.82
+  KXCOPPERD h=24 Y vs PERP (incl. basis)                     n=12   mean=   +44.53 bp sd=  141.94 se=  40.97 t= +1.09
+  KXCOPPERD h=24 MOVE perp@close/perp@ref (no basis)         n=12   mean=   +48.08 bp sd=  142.41 se=  41.11 t= +1.17
+  KXCOPPERD h=24 LEAN ln(LAD-INTERP/PERP)                    n=8    mean=   -14.43 bp sd=    6.35 se=   2.25 t= -6.42
+  KXCOPPERD h=24 ALL-HOURS mean 24h perp return (windows 316, clusters=start date) n=15   mean=    +9.22 bp sd=  106.69 se=  27.55 t= +0.33
+  KXCOPPERD h=24 INTRA-WEEK (Mon-Thu both ends) mean 24h perp return (windows 253) n=12   mean=   +33.35 bp sd=   96.35 se=  27.81 t= +1.20
+     close-day move minus ALL-HOURS mean =   +38.86 bp  (se 49.49, t +0.79; conservative: ignores overlap)
+     close-day move minus INTRA-WEEK mean =   +14.73 bp  (se 49.64, t +0.30; conservative: ignores overlap)
+     SUMMARY h=24: ladder lean (centre above print, + = above) on perp-days -48.9 bp; a zero-drift centre would sit -9.2 bp above the print on average over ALL-HOURS windows (-33.4 intra-week); excess lean = -39.7 bp (all-hours) / -15.6 bp (intra-week)
+  KXCOPPERD h=24 same days: ln(print_t/print_t-1d)           n=40   mean=   -66.76 bp sd=  183.94 se=  29.08 t= -2.30
+  KXCOPPERD h=24 same days: ln(LAD-INTERP@24h / print_t-1d) (drift the ladder prices) n=40   mean=   -14.22 bp sd=   11.43 se=   1.81 t= -7.87
+  KXCOPPERD h=24 same days: Y vs LAD-INTERP                  n=40   mean=   -52.54 bp sd=  184.46 se=  29.17 t= -1.80
+
+### GOLD+SILVER pooled (day-clustered: the two metals of a day averaged), Y vs LAD-INTERP, bp
+  GOLD+SILVER h=8 Y vs LAD-INTERP                            n=71   mean=   -21.14 bp sd=  124.70 se=  14.80 t= -1.43
+  GOLD+SILVER h=8 Y vs LAD-LN                                n=71   mean=   -19.38 bp sd=  124.35 se=  14.76 t= -1.31
+  GOLD+SILVER h=24 Y vs LAD-INTERP                           n=70   mean=   -40.73 bp sd=  216.57 se=  25.89 t= -1.57
+  GOLD+SILVER h=24 Y vs LAD-LN                               n=70   mean=   -34.65 bp sd=  217.91 se=  26.05 t= -1.33
+
+## 2. NO on YES-mid 10-25c, held to settlement; taker fee ceil(0.07*100*p(1-p)) per 100-lot at NO ask = 1 - YES bid
+   one observation per rung at the NEWEST frame within +-30 min of the horizon; rungs -> event -> close day
+
+### 2a. headline cell (NO, YES-mid 10-25c) at 6, 7, 8 h: per metal and pooled (metals pooled: events of a day averaged)
+
+-- h = 6
+  KXGOLDD NO10-25 h=6 net c/contract, close-day clusters     n=70   mean=    +6.57c sd=   25.63 se=   3.06 t= +2.15
+      losing days 8/70; gross (pre-fee) +7.51c; fee 0.94c; mean price paid 83.9c; hit 0.914; rungs/event 1.5; lag-1 autocorr of the daily series +0.01
+      halves: first n=35 mean +10.77c t +3.44 | second n=35 mean +2.37c t +0.45
+  KXSILVERD NO10-25 h=6 net c/contract, close-day clusters   n=71   mean=    +5.58c sd=   28.30 se=   3.36 t= +1.66
+      losing days 7/71; gross (pre-fee) +6.50c; fee 0.92c; mean price paid 84.3c; hit 0.908; rungs/event 1.5; lag-1 autocorr of the daily series -0.12
+      halves: first n=35 mean +7.11c t +1.70 | second n=36 mean +4.10c t +0.78
+  GOLD+SILVER NO10-25 h=6 net c/contract, close-day clusters n=71   mean=    +6.12c sd=   25.34 se=   3.01 t= +2.03
+      losing days 10/71; gross (pre-fee) +7.04c; fee 0.93c; mean price paid 84.2c; hit 0.912; rungs/event 1.5; lag-1 autocorr of the daily series -0.07
+      halves: first n=35 mean +8.94c t +2.75 | second n=36 mean +3.37c t +0.67
+      frame source of the events: {'hist': 133, 'rec': 8}
+
+-- h = 7
+  KXGOLDD NO10-25 h=7 net c/contract, close-day clusters     n=70   mean=    +3.08c sd=   30.49 se=   3.64 t= +0.85
+      losing days 10/70; gross (pre-fee) +4.02c; fee 0.93c; mean price paid 84.1c; hit 0.881; rungs/event 1.8; lag-1 autocorr of the daily series -0.13
+      halves: first n=35 mean +2.72c t +0.50 | second n=35 mean +3.45c t +0.69
+  KXSILVERD NO10-25 h=7 net c/contract, close-day clusters   n=71   mean=    +5.03c sd=   28.66 se=   3.40 t= +1.48
+      losing days 8/71; gross (pre-fee) +5.95c; fee 0.93c; mean price paid 84.2c; hit 0.901; rungs/event 1.8; lag-1 autocorr of the daily series -0.12
+      halves: first n=35 mean +3.20c t +0.59 | second n=36 mean +6.81c t +1.63
+  GOLD+SILVER NO10-25 h=7 net c/contract, close-day clusters n=71   mean=    +4.16c sd=   27.13 se=   3.22 t= +1.29
+      losing days 13/71; gross (pre-fee) +5.09c; fee 0.93c; mean price paid 84.1c; hit 0.892; rungs/event 1.8; lag-1 autocorr of the daily series -0.12
+      halves: first n=35 mean +2.96c t +0.59 | second n=36 mean +5.34c t +1.30
+      frame source of the events: {'hist': 133, 'rec': 8}
+
+-- h = 8
+  KXGOLDD NO10-25 h=8 net c/contract, close-day clusters     n=69   mean=    +6.44c sd=   25.58 se=   3.08 t= +2.09
+      losing days 8/69; gross (pre-fee) +7.37c; fee 0.94c; mean price paid 83.9c; hit 0.913; rungs/event 2.1; lag-1 autocorr of the daily series -0.12
+      halves: first n=34 mean +9.25c t +2.65 | second n=35 mean +3.70c t +0.73
+  KXSILVERD NO10-25 h=8 net c/contract, close-day clusters   n=71   mean=    +0.68c sd=   33.06 se=   3.92 t= +0.17
+      losing days 12/71; gross (pre-fee) +1.59c; fee 0.92c; mean price paid 84.3c; hit 0.859; rungs/event 2.1; lag-1 autocorr of the daily series -0.05
+      halves: first n=35 mean -2.54c t -0.41 | second n=36 mean +3.80c t +0.78
+  GOLD+SILVER NO10-25 h=8 net c/contract, close-day clusters n=71   mean=    +3.65c sd=   26.29 se=   3.12 t= +1.17
+      losing days 13/71; gross (pre-fee) +4.57c; fee 0.92c; mean price paid 84.2c; hit 0.887; rungs/event 2.1; lag-1 autocorr of the daily series -0.08
+      halves: first n=35 mean +3.41c t +0.80 | second n=36 mean +3.88c t +0.85
+      frame source of the events: {'hist': 132, 'rec': 8}
+
+### 2b. profile of the same cell at other horizons (gold+silver pooled), for stability only
+  GOLD+SILVER NO10-25 h=4 net c/contract, close-day clusters n=71   mean=    -2.21c sd=   35.52 se=   4.22 t= -0.52
+  GOLD+SILVER NO10-25 h=5 net c/contract, close-day clusters n=71   mean=    +1.40c sd=   30.60 se=   3.63 t= +0.39
+
+### 2c. mirror cell: YES at the ask on YES-mid 75-90c (a width error pays on both sides)
+  GOLD+SILVER YES75-90 h=6 net c/contract, close-day clusters n=71   mean=    +3.14c sd=   27.69 se=   3.29 t= +0.96
+      losing days 12/71; gross (pre-fee) +4.04c; fee 0.90c; mean price paid 84.7c; hit 0.887; rungs/event 1.6; lag-1 autocorr of the daily series +0.02
+      halves: first n=35 mean +1.32c t +0.26 | second n=36 mean +4.91c t +1.14
+  GOLD+SILVER YES75-90 h=7 net c/contract, close-day clusters n=71   mean=    -1.55c sd=   31.09 se=   3.69 t= -0.42
+      losing days 20/71; gross (pre-fee) -0.65c; fee 0.91c; mean price paid 84.6c; hit 0.839; rungs/event 1.8; lag-1 autocorr of the daily series -0.11
+      halves: first n=35 mean -1.50c t -0.30 | second n=36 mean -1.61c t -0.29
+  GOLD+SILVER YES75-90 h=8 net c/contract, close-day clusters n=71   mean=    -3.10c sd=   35.00 se=   4.15 t= -0.75
+      losing days 16/71; gross (pre-fee) -2.19c; fee 0.91c; mean price paid 84.4c; hit 0.822; rungs/event 2.1; lag-1 autocorr of the daily series -0.06
+      halves: first n=35 mean -1.36c t -0.25 | second n=36 mean -4.80c t -0.76
+
+## 3. Does the cell only pay on down days?  Day P&L against the metal's move
+   move proxies (each in bp, one per metal-day): P8 = ln(print/perp@close-8h) [perp-days only];
+   PP24 = ln(print_t/print_t-1d) [full sample, exact 24 h, no basis]; SURP = ln(print/ladder-median at the cell horizon) [full sample;
+   MECHANICAL: it is the outcome relative to the very ladder that set the strikes, so its split and its intercept prove nothing; shown only for completeness]
+
+-- metals pooled, h = 6
+  GOLD+SILVER h=6 move=P8: 49 metal-days; median move per series KXGOLDD -10bp, KXSILVERD +6bp
+       above median                                          n=16   mean=   -11.74c sd=   40.27 se=  10.07 t= -1.17
+       below median                                          n=19   mean=   +15.63c sd=    2.12 se=   0.49 t=+32.17
+       move >= 0 (up or flat)                                n=15   mean=   -11.73c sd=   40.48 se=  10.45 t= -1.12
+       move < 0                                              n=20   mean=   +15.53c sd=    2.09 se=   0.47 t=+33.18
+     OLS net = a + b*move(bp): a (net at zero move) = +0.21c (t +0.03); b = -8.87c per 100 bp (t -2.06); day-clustered SE
+  GOLD+SILVER h=6 move=PP24: 102 metal-days; median move per series KXGOLDD -18bp, KXSILVERD -44bp
+       above median                                          n=29   mean=    +0.60c sd=   31.83 se=   5.91 t= +0.10
+       below median                                          n=30   mean=   +10.24c sd=   20.10 se=   3.67 t= +2.79
+       move >= 0 (up or flat)                                n=29   mean=    +0.61c sd=   31.84 se=   5.91 t= +0.10
+       move < 0                                              n=32   mean=   +10.42c sd=   19.46 se=   3.44 t= +3.03
+     OLS net = a + b*move(bp): a (net at zero move) = +3.92c (t +0.95); b = -1.56c per 100 bp (t -1.60); day-clustered SE
+  GOLD+SILVER h=6 move=SURP: 141 metal-days; median move per series KXGOLDD -8bp, KXSILVERD -1bp
+       above median                                          n=41   mean=    -0.35c sd=   31.95 se=   4.99 t= -0.07
+       below median                                          n=42   mean=   +15.12c sd=    1.76 se=   0.27 t=+55.60
+       move >= 0 (up or flat)                                n=41   mean=    -0.42c sd=   31.93 se=   4.99 t= -0.08
+       move < 0                                              n=44   mean=   +15.14c sd=    1.73 se=   0.26 t=+58.17
+     OLS net = a + b*move(bp): a (net at zero move) = +6.28c (t +2.80); b = -15.30c per 100 bp (t -5.13); day-clustered SE
+
+-- metals pooled, h = 7
+  GOLD+SILVER h=7 move=P8: 49 metal-days; median move per series KXGOLDD -10bp, KXSILVERD +6bp
+       above median                                          n=16   mean=   -10.23c sd=   39.84 se=   9.96 t= -1.03
+       below median                                          n=19   mean=   +15.44c sd=    1.59 se=   0.36 t=+42.30
+       move >= 0 (up or flat)                                n=15   mean=   -10.11c sd=   40.21 se=  10.38 t= -0.97
+       move < 0                                              n=20   mean=   +15.32c sd=    1.66 se=   0.37 t=+41.35
+     OLS net = a + b*move(bp): a (net at zero move) = +3.21c (t +0.62); b = -8.43c per 100 bp (t -1.99); day-clustered SE
+  GOLD+SILVER h=7 move=PP24: 102 metal-days; median move per series KXGOLDD -18bp, KXSILVERD -44bp
+       above median                                          n=29   mean=    -8.81c sd=   38.43 se=   7.14 t= -1.23
+       below median                                          n=30   mean=   +11.10c sd=   18.45 se=   3.37 t= +3.29
+       move >= 0 (up or flat)                                n=29   mean=    -8.75c sd=   38.47 se=   7.14 t= -1.22
+       move < 0                                              n=32   mean=   +11.30c sd=   17.87 se=   3.16 t= +3.58
+     OLS net = a + b*move(bp): a (net at zero move) = -0.47c (t -0.10); b = -3.63c per 100 bp (t -3.12); day-clustered SE
+  GOLD+SILVER h=7 move=SURP: 141 metal-days; median move per series KXGOLDD -7bp, KXSILVERD -21bp
+       above median                                          n=41   mean=    -4.00c sd=   33.55 se=   5.24 t= -0.76
+       below median                                          n=42   mean=   +15.11c sd=    1.50 se=   0.23 t=+65.41
+       move >= 0 (up or flat)                                n=35   mean=    -7.04c sd=   35.48 se=   6.00 t= -1.17
+       move < 0                                              n=48   mean=   +14.86c sd=    1.57 se=   0.23 t=+65.42
+     OLS net = a + b*move(bp): a (net at zero move) = +2.01c (t +0.72); b = -13.60c per 100 bp (t -4.07); day-clustered SE
+
+-- metals pooled, h = 8
+  GOLD+SILVER h=8 move=P8: 49 metal-days; median move per series KXGOLDD -10bp, KXSILVERD +6bp
+       above median                                          n=16   mean=   -11.30c sd=   39.92 se=   9.98 t= -1.13
+       below median                                          n=19   mean=   +15.11c sd=    1.59 se=   0.36 t=+41.46
+       move >= 0 (up or flat)                                n=15   mean=   -13.09c sd=   40.65 se=  10.50 t= -1.25
+       move < 0                                              n=20   mean=   +14.99c sd=    1.64 se=   0.37 t=+40.91
+     OLS net = a + b*move(bp): a (net at zero move) = -0.58c (t -0.12); b = -12.57c per 100 bp (t -2.83); day-clustered SE
+  GOLD+SILVER h=8 move=PP24: 101 metal-days; median move per series KXGOLDD -22bp, KXSILVERD -44bp
+       above median                                          n=29   mean=   -12.98c sd=   37.72 se=   7.00 t= -1.85
+       below median                                          n=29   mean=   +13.58c sd=    9.52 se=   1.77 t= +7.68
+       move >= 0 (up or flat)                                n=29   mean=   -13.05c sd=   37.67 se=   7.00 t= -1.87
+       move < 0                                              n=32   mean=   +13.69c sd=    9.06 se=   1.60 t= +8.54
+     OLS net = a + b*move(bp): a (net at zero move) = -3.17c (t -0.73); b = -5.14c per 100 bp (t -3.64); day-clustered SE
+  GOLD+SILVER h=8 move=SURP: 140 metal-days; median move per series KXGOLDD -8bp, KXSILVERD -14bp
+       above median                                          n=40   mean=    -5.39c sd=   32.35 se=   5.11 t= -1.05
+       below median                                          n=41   mean=   +15.13c sd=    1.68 se=   0.26 t=+57.52
+       move >= 0 (up or flat)                                n=37   mean=    -6.95c sd=   33.16 se=   5.45 t= -1.27
+       move < 0                                              n=45   mean=   +15.04c sd=    1.83 se=   0.27 t=+55.15
+     OLS net = a + b*move(bp): a (net at zero move) = +0.75c (t +0.28); b = -13.32c per 100 bp (t -4.68); day-clustered SE
+
+-- quartiles of the day's perp 8 h move (gold+silver, h=6): mean cell net by quartile (metal-days)
+     Q1: n= 12 move    -200 bp  mean net  +15.38c
+     Q2: n= 12 move     -42 bp  mean net  +15.66c
+     Q3: n= 12 move     +23 bp  mean net   +2.65c
+     Q4: n= 13 move    +126 bp  mean net  -23.56c
+
+## 4. Placebo: the same code on KXWTI (settles 2:30 PM ET) and KXCOPPERD
+
+### 4a. centre lean (section 1 numbers, repeated above per series) and the cell:
+
+-- h = 6
+  KXWTI NO10-25 h=6 net c/contract, close-day clusters       n=83   mean=    -5.03c sd=   38.42 se=   4.22 t= -1.19
+      losing days 19/83; gross (pre-fee) -4.10c; fee 0.93c; mean price paid 84.0c; hit 0.799; rungs/event 1.8; lag-1 autocorr of the daily series +0.02
+      halves: first n=41 mean -12.84c t -1.87 | second n=42 mean +2.59c t +0.55
+  KXCOPPERD NO10-25 h=6 net c/contract, close-day clusters   n=68   mean=    -0.95c sd=   33.37 se=   4.05 t= -0.23
+      losing days 12/68; gross (pre-fee) -0.11c; fee 0.84c; mean price paid 85.9c; hit 0.858; rungs/event 1.8; lag-1 autocorr of the daily series +0.06
+      halves: first n=34 mean -3.53c t -0.62 | second n=34 mean +1.63c t +0.28
+  WTI+COPPER NO10-25 h=6 net c/contract, close-day clusters  n=88   mean=    -3.48c sd=   31.09 se=   3.31 t= -1.05
+      losing days 27/88; gross (pre-fee) -2.58c; fee 0.89c; mean price paid 84.8c; hit 0.822; rungs/event 1.8; lag-1 autocorr of the daily series +0.10
+      halves: first n=44 mean -11.26c t -2.08 | second n=44 mean +4.31c t +1.22
+
+-- h = 7
+  KXWTI NO10-25 h=7 net c/contract, close-day clusters       n=84   mean=    -3.89c sd=   36.87 se=   4.02 t= -0.97
+      losing days 18/84; gross (pre-fee) -2.99c; fee 0.91c; mean price paid 84.5c; hit 0.815; rungs/event 2.0; lag-1 autocorr of the daily series +0.00
+      halves: first n=42 mean -13.83c t -2.11 | second n=42 mean +6.05c t +1.44
+  KXCOPPERD NO10-25 h=7 net c/contract, close-day clusters   n=70   mean=    +0.30c sd=   28.30 se=   3.38 t= +0.09
+      losing days 17/70; gross (pre-fee) +1.18c; fee 0.88c; mean price paid 85.0c; hit 0.862; rungs/event 1.9; lag-1 autocorr of the daily series -0.13
+      halves: first n=35 mean +0.22c t +0.05 | second n=35 mean +0.38c t +0.08
+  WTI+COPPER NO10-25 h=7 net c/contract, close-day clusters  n=88   mean=    -1.96c sd=   25.23 se=   2.69 t= -0.73
+      losing days 29/88; gross (pre-fee) -1.07c; fee 0.90c; mean price paid 84.8c; hit 0.837; rungs/event 2.0; lag-1 autocorr of the daily series -0.01
+      halves: first n=44 mean -8.19c t -1.87 | second n=44 mean +4.27c t +1.48
+
+-- h = 8
+  KXWTI NO10-25 h=8 net c/contract, close-day clusters       n=84   mean=    -4.18c sd=   37.97 se=   4.14 t= -1.01
+      losing days 19/84; gross (pre-fee) -3.26c; fee 0.93c; mean price paid 84.2c; hit 0.810; rungs/event 2.0; lag-1 autocorr of the daily series +0.05
+      halves: first n=42 mean -11.33c t -1.77 | second n=42 mean +2.97c t +0.58
+  KXCOPPERD NO10-25 h=8 net c/contract, close-day clusters   n=67   mean=    +1.98c sd=   25.19 se=   3.08 t= +0.64
+      losing days 15/67; gross (pre-fee) +2.87c; fee 0.90c; mean price paid 84.7c; hit 0.876; rungs/event 2.3; lag-1 autocorr of the daily series -0.13
+      halves: first n=33 mean +2.98c t +0.71 | second n=34 mean +1.01c t +0.22
+  WTI+COPPER NO10-25 h=8 net c/contract, close-day clusters  n=88   mean=    -0.76c sd=   24.82 se=   2.65 t= -0.29
+      losing days 31/88; gross (pre-fee) +0.16c; fee 0.91c; mean price paid 84.4c; hit 0.846; rungs/event 2.1; lag-1 autocorr of the daily series +0.10
+      halves: first n=44 mean -4.68c t -1.11 | second n=44 mean +3.17c t +1.01
+
+### 4b. placebo mirror cell (YES 75-90)
+  WTI+COPPER YES75-90 h=6 net c/contract, close-day clusters n=88   mean=    -0.15c sd=   26.29 se=   2.80 t= -0.05
+  WTI+COPPER YES75-90 h=7 net c/contract, close-day clusters n=88   mean=    -1.90c sd=   26.72 se=   2.85 t= -0.67
+  WTI+COPPER YES75-90 h=8 net c/contract, close-day clusters n=88   mean=    +0.04c sd=   25.79 se=   2.75 t= +0.01
+
+### 4c. placebo conditioning on the move
+
+-- placebo pooled, h = 6
+  WTI+COPPER h=6 move=P8: 65 metal-days; median move per series KXWTI +31bp, KXCOPPERD +23bp
+       above median                                          n=28   mean=   -13.93c sd=   43.48 se=   8.22 t= -1.70
+       below median                                          n=28   mean=   +14.54c sd=    2.19 se=   0.41 t=+35.20
+       move >= 0 (up or flat)                                n=32   mean=    -8.73c sd=   39.70 se=   7.02 t= -1.24
+       move < 0                                              n=24   mean=   +14.54c sd=    2.24 se=   0.46 t=+31.78
+     OLS net = a + b*move(bp): a (net at zero move) = +3.16c (t +0.96); b = -8.82c per 100 bp (t -3.39); day-clustered SE
+  WTI+COPPER h=6 move=PP24: 111 metal-days; median move per series KXWTI +16bp, KXCOPPERD -7bp
+       above median                                          n=46   mean=   -13.48c sd=   43.09 se=   6.35 t= -2.12
+       below median                                          n=46   mean=    +2.35c sd=   29.82 se=   4.40 t= +0.53
+       move >= 0 (up or flat)                                n=47   mean=   -13.98c sd=   42.73 se=   6.23 t= -2.24
+       move < 0                                              n=45   mean=    +4.33c sd=   26.96 se=   4.02 t= +1.08
+     OLS net = a + b*move(bp): a (net at zero move) = -5.16c (t -1.30); b = -3.42c per 100 bp (t -2.23); day-clustered SE
+  WTI+COPPER h=6 move=SURP: 152 metal-days; median move per series KXWTI -8bp, KXCOPPERD +22bp
+       above median                                          n=58   mean=   -19.83c sd=   41.81 se=   5.49 t= -3.61
+       below median                                          n=55   mean=   +14.10c sd=    2.28 se=   0.31 t=+45.88
+       move >= 0 (up or flat)                                n=64   mean=   -16.86c sd=   40.85 se=   5.11 t= -3.30
+       move < 0                                              n=55   mean=   +14.27c sd=    2.40 se=   0.32 t=+44.10
+     OLS net = a + b*move(bp): a (net at zero move) = -2.22c (t -0.95); b = -15.00c per 100 bp (t -5.13); day-clustered SE
+
+-- placebo pooled, h = 7
+  WTI+COPPER h=7 move=P8: 66 metal-days; median move per series KXWTI +35bp, KXCOPPERD +23bp
+       above median                                          n=29   mean=   -12.27c sd=   43.53 se=   8.08 t= -1.52
+       below median                                          n=28   mean=   +14.43c sd=    1.80 se=   0.34 t=+42.32
+       move >= 0 (up or flat)                                n=33   mean=    -7.49c sd=   39.77 se=   6.92 t= -1.08
+       move < 0                                              n=24   mean=   +14.15c sd=    1.70 se=   0.35 t=+40.70
+     OLS net = a + b*move(bp): a (net at zero move) = +3.51c (t +1.14); b = -9.30c per 100 bp (t -3.30); day-clustered SE
+  WTI+COPPER h=7 move=PP24: 114 metal-days; median move per series KXWTI +8bp, KXCOPPERD -7bp
+       above median                                          n=47   mean=   -18.17c sd=   42.00 se=   6.13 t= -2.97
+       below median                                          n=47   mean=    +7.96c sd=   19.22 se=   2.80 t= +2.84
+       move >= 0 (up or flat)                                n=47   mean=   -18.74c sd=   42.37 se=   6.18 t= -3.03
+       move < 0                                              n=46   mean=    +9.98c sd=   13.48 se=   1.99 t= +5.02
+     OLS net = a + b*move(bp): a (net at zero move) = -4.75c (t -1.47); b = -6.05c per 100 bp (t -4.30); day-clustered SE
+  WTI+COPPER h=7 move=SURP: 155 metal-days; median move per series KXWTI -2bp, KXCOPPERD +7bp
+       above median                                          n=59   mean=   -19.91c sd=   39.21 se=   5.10 t= -3.90
+       below median                                          n=58   mean=   +14.46c sd=    1.79 se=   0.24 t=+61.51
+       move >= 0 (up or flat)                                n=65   mean=   -16.06c sd=   37.69 se=   4.68 t= -3.44
+       move < 0                                              n=55   mean=   +14.51c sd=    1.75 se=   0.24 t=+61.41
+     OLS net = a + b*move(bp): a (net at zero move) = -1.68c (t -0.83); b = -13.28c per 100 bp (t -5.61); day-clustered SE
+
+-- placebo pooled, h = 8
+  WTI+COPPER h=8 move=P8: 66 metal-days; median move per series KXWTI +35bp, KXCOPPERD +23bp
+       above median                                          n=29   mean=   -17.98c sd=   42.58 se=   7.91 t= -2.27
+       below median                                          n=28   mean=   +14.81c sd=    2.06 se=   0.39 t=+38.09
+       move >= 0 (up or flat)                                n=33   mean=   -12.61c sd=   39.48 se=   6.87 t= -1.83
+       move < 0                                              n=24   mean=   +14.97c sd=    2.18 se=   0.45 t=+33.58
+     OLS net = a + b*move(bp): a (net at zero move) = +0.19c (t +0.06); b = -10.89c per 100 bp (t -3.74); day-clustered SE
+  WTI+COPPER h=8 move=PP24: 112 metal-days; median move per series KXWTI +8bp, KXCOPPERD +0bp
+       above median                                          n=46   mean=   -20.36c sd=   40.15 se=   5.92 t= -3.44
+       below median                                          n=49   mean=    +9.01c sd=   16.24 se=   2.32 t= +3.88
+       move >= 0 (up or flat)                                n=47   mean=   -19.43c sd=   39.53 se=   5.77 t= -3.37
+       move < 0                                              n=45   mean=   +11.34c sd=   11.36 se=   1.69 t= +6.69
+     OLS net = a + b*move(bp): a (net at zero move) = -5.05c (t -1.67); b = -7.02c per 100 bp (t -5.60); day-clustered SE
+  WTI+COPPER h=8 move=SURP: 152 metal-days; median move per series KXWTI +16bp, KXCOPPERD +19bp
+       above median                                          n=59   mean=   -17.77c sd=   37.85 se=   4.93 t= -3.61
+       below median                                          n=59   mean=   +14.90c sd=    1.92 se=   0.25 t=+59.58
+       move >= 0 (up or flat)                                n=66   mean=   -13.70c sd=   36.06 se=   4.44 t= -3.09
+       move < 0                                              n=53   mean=   +15.00c sd=    1.99 se=   0.27 t=+54.90
+     OLS net = a + b*move(bp): a (net at zero move) = -0.96c (t -0.51); b = -13.03c per 100 bp (t -5.51); day-clustered SE
+
+consistency check on every rung scored above: 3629 rung-observations, result != (print > strike) on 0
+
+## 5. Variations looked at
+statistics shown (stat() lines, OLS lines, quartile lines): 208
+design choices fixed before looking (not tuned): band 10-25 and horizons 6/7/8 from the claim; drift horizons 8/24;
+  median by interpolation AND lognormal fit (2 centre definitions, both shown); perp scale = power of ten; fee = ceil(0.07 q p (1-p)); frame = newest within +-30 min; no spread filter; mirror band 75-90 (reflection of 10-25 shifted by the claim's 'about 75-90');
+  horizon profile 4,5 added for stability only (context for the note's 4 h -1.94c and 5 h +2.77c).
+  3 conditioning proxies (P8, PP24, SURP) x 2 sign/median splits x 3 horizons, plus OLS; all shown above.

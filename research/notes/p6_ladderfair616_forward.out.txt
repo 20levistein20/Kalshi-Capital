@@ -1,0 +1,87 @@
+# P6 forward test of LADDERFAIR-616 (script p6_ladderfair616_forward.py)
+
+Pre-registered in the 'Kill condition' of research/ideas/LADDERFAIR-616.md. Read-only, deterministic. Fit and z = research/notes/code/p6_hist_pit_v2.py (IMPORTED: fit_ladder, filt, two_sided, cstats, clusters, halves; z = (ln print - ln L)/sd as in v2.per_event).
+Data: RECORDED frames with depth, `panel.frames(data, fine=True)` (30-minute frames + near-close frames; NOT history_frames); settlement print `panel.prints(data)`. Frame rule: the frame closest to close - h (h = 8, 24 h), tie -> earlier, window +-15 min, else skipped. Rungs: v2.filt (two-sided, spread <= 0.10, mid in [0.02, 0.98]), >= 5.
+Near-close (fine) frames only cover the last 3 h before a close, so at 8 h and 24 h every frame used is a 30-minute frame; fine frames are read but cannot be picked.
+
+### Self-test: ladder_z against p6_hist_pit_v2.per_event on 3 KXGOLDD history closes (panel.history_frames)
+
+Method: v2.load() reads panel.history_markets / prints / history_frames; for each of the 3 latest KXGOLDD closes with a print and frames, v2.per_event(...) gives its z, fit L and sd at h = 8 and 24 (its frame rule: last hourly frame <= close - h). ladder_z() is then called on THE SAME frame's market records (v2.pick_frame) and the print. Pass = |dz|, |dL|/L, |dsd|/sd all <= 1e-9.
+
+| event | h | v2 frame | v2 z | ladder_z z | |dz| | |dL|/L | |dsd|/sd | pass |
+|---|---|---|---|---|---|---|---|---|
+| K:KXGOLDD-26DEC1517 | 8 | 2026-12-15 14:00Z | +0.829982695 | +0.829982695 | 0.0e+00 | 0.0e+00 | 0.0e+00 | PASS |
+| K:KXGOLDD-26DEC1517 | 24 | 2026-12-14 22:00Z | +0.679368230 | +0.679368230 | 0.0e+00 | 0.0e+00 | 0.0e+00 | PASS |
+| K:KXGOLDD-26DEC1617 | 8 | 2026-12-16 14:00Z | +0.369012223 | +0.369012223 | 0.0e+00 | 0.0e+00 | 0.0e+00 | PASS |
+| K:KXGOLDD-26DEC1617 | 24 | 2026-12-15 22:00Z | -0.968252143 | -0.968252143 | 0.0e+00 | 0.0e+00 | 0.0e+00 | PASS |
+| K:KXGOLDD-26DEC1717 | 8 | 2026-12-17 14:00Z | +0.600784581 | +0.600784581 | 0.0e+00 | 0.0e+00 | 0.0e+00 | PASS |
+| K:KXGOLDD-26DEC1717 | 24 | 2026-12-16 22:00Z | +0.729233492 | +0.729233492 | 0.0e+00 | 0.0e+00 | 0.0e+00 | PASS |
+
+Self-test result: PASS (6 comparisons; tolerance 1e-9).
+
+## 0. Data actually available
+
+- frames read: 325 (0 near-close fine frames), from 2026-12-19 23:36Z to 2026-12-26 21:23Z.
+- KXGOLDD: 5 recorded events (4 with a settlement print); closes: 12-21 22:00Z, 12-22 22:00Z, 12-23 22:00Z, 12-24 18:45Z, 12-28 22:00Z (unsettled)
+- KXSILVERD: 5 recorded events (4 with a settlement print); closes: 12-21 22:00Z, 12-22 22:00Z, 12-23 22:00Z, 12-24 18:45Z, 12-28 22:00Z (unsettled)
+- KXWTI: 6 recorded events (4 with a settlement print); closes: 12-21 23:30Z, 12-22 23:30Z, 12-23 23:30Z, 12-24 23:30Z, 12-28 23:30Z (unsettled), 12-29 23:30Z (unsettled)
+- recorded gold+silver daily CLOSE DAYS with a settlement print: 4 (2026-12-21, 2026-12-22, 2026-12-23, 2026-12-24).
+
+## 1. Per event (frame used, fit, z, depth at the rung nearest the money)
+
+`off` = minutes of the frame after (+) or before (-) close - h. `NM` = rung nearest 0.5 mid: strike, mid, YES bid / ask, ybs = YES bid size (= NO ask size: the side a NO buyer takes, the lean's side), yas = YES ask size. `>=20` is on ybs.
+
+| series | close (UTC) | h | status | frame used (ts, kind, off min) | rungs all/two/flt | L | sd | print | z | gap bp | NM strike | NM mid | NM yb/ya | ybs | yas | ybs>=20 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXGOLDD | 2026-12-21 22:00Z | 8 | ok | 2026-12-21 14:05Z 30m +5 | 27/16/15 | 3628.28 | 0.00831 | 3618.27 | -0.33 | +27.7 | 3628.00 | 0.505 | 0.50/0.51 | 525.0 | 0.0 | yes |
+| KXGOLDD | 2026-12-21 22:00Z | 24 | ok | 2026-12-20 21:58Z 30m -1 | 22/21/21 | 3657.46 | 0.01276 | 3618.27 | -0.84 | +108.3 | 3658.00 | 0.525 | 0.52/0.53 | 1.3 | 500.0 | NO |
+| KXSILVERD | 2026-12-21 22:00Z | 8 | ok | 2026-12-21 14:05Z 30m +5 | 23/12/12 | 42.39 | 0.01426 | 42.10 | -0.49 | +69.7 | 42.50 | 0.430 | 0.42/0.44 | 40.0 | 1071.0 | yes |
+| KXSILVERD | 2026-12-21 22:00Z | 24 | ok | 2026-12-20 21:58Z 30m -1 | 10/9/9 | 42.91 | 0.02085 | 42.10 | -0.92 | +193.0 | 43.00 | 0.445 | 0.44/0.45 | 3.0 | 2.0 | NO |
+| KXWTI | 2026-12-21 23:30Z | 8 | ok | 2026-12-21 15:37Z 30m +8 | 16/8/8 | 81.65 | 0.00911 | 81.67 | +0.03 | -2.4 | 81.49 | 0.590 | 0.58/0.60 | 2.0 | 504.0 | NO |
+| KXWTI | 2026-12-21 23:30Z | 24 | ok | 2026-12-20 23:30Z 30m +0 | 11/11/11 | 81.06 | 0.01716 | 81.67 | +0.44 | -74.9 | 80.99 | 0.525 | 0.52/0.53 | 0.0 | 5.0 | NO |
+| KXGOLDD | 2026-12-22 22:00Z | 8 | ok | 2026-12-22 14:11Z 30m +11 | 26/15/14 | 3590.36 | 0.00829 | 3599.44 | +0.30 | -25.2 | 3590.00 | 0.510 | 0.50/0.52 | 35.0 | 99.0 | yes |
+| KXGOLDD | 2026-12-22 22:00Z | 24 | ok | 2026-12-21 21:47Z 30m -13 | 12/9/9 | 3616.42 | 0.01221 | 3599.44 | -0.39 | +47.2 | 3640.00 | 0.290 | 0.28/0.30 | 136.0 | 20.0 | yes |
+| KXSILVERD | 2026-12-22 22:00Z | 8 | ok | 2026-12-22 14:11Z 30m +11 | 23/12/12 | 40.91 | 0.01544 | 41.58 | +1.06 | -161.8 | 41.00 | 0.450 | 0.44/0.46 | 40.0 | 1025.0 | yes |
+| KXSILVERD | 2026-12-22 22:00Z | 24 | ok | 2026-12-21 21:47Z 30m -13 | 18/15/15 | 42.05 | 0.02486 | 41.58 | -0.45 | +111.8 | 41.75 | 0.640 | 0.62/0.66 | 500.0 | 506.0 | yes |
+| KXWTI | 2026-12-22 23:30Z | 8 | ok | 2026-12-22 15:44Z 30m +14 | 30/13/10 | 84.61 | 0.01101 | 84.34 | -0.29 | +32.5 | 84.49 | 0.555 | 0.55/0.56 | 100.0 | 98.0 | yes |
+| KXWTI | 2026-12-22 23:30Z | 24 | ok | 2026-12-21 23:20Z 30m -10 | 20/11/10 | 81.77 | 0.01516 | 84.34 | +2.04 | -304.9 | 81.99 | 0.425 | 0.42/0.43 | 94.0 | 85.0 | yes |
+| KXGOLDD | 2026-12-23 22:00Z | 8 | ok | 2026-12-23 14:12Z 30m +13 | 20/17/14 | 3587.07 | 0.00779 | 3625.75 | +1.38 | -106.7 | 3589.00 | 0.475 | 0.47/0.48 | 36.0 | 154.0 | yes |
+| KXGOLDD | 2026-12-23 22:00Z | 24 | ok | 2026-12-22 21:52Z 30m -7 | 12/12/12 | 3599.62 | 0.01306 | 3625.75 | +0.55 | -72.1 | 3589.00 | 0.605 | 0.60/0.61 | 33.0 | 200.0 | yes |
+| KXSILVERD | 2026-12-23 22:00Z | 8 | ok | 2026-12-23 14:12Z 30m +13 | 19/13/13 | 40.94 | 0.01553 | 42.11 | +1.81 | -276.9 | 41.00 | 0.465 | 0.46/0.47 | 40.0 | 0.1 | yes |
+| KXSILVERD | 2026-12-23 22:00Z | 24 | ok | 2026-12-22 21:52Z 30m -7 | 12/12/12 | 41.53 | 0.02493 | 42.11 | +0.55 | -137.4 | 41.25 | 0.620 | 0.60/0.64 | 500.0 | 500.0 | yes |
+| KXWTI | 2026-12-23 23:30Z | 8 | ok | 2026-12-23 15:43Z 30m +13 | 16/8/8 | 81.14 | 0.00986 | 81.29 | +0.19 | -18.6 | 80.99 | 0.585 | 0.58/0.59 | 5.0 | 266.0 | NO |
+| KXWTI | 2026-12-23 23:30Z | 24 | ok | 2026-12-22 23:25Z 30m -5 | 12/12/12 | 84.25 | 0.01767 | 81.29 | -2.02 | +363.8 | 84.49 | 0.430 | 0.41/0.45 | 515.0 | 515.0 | yes |
+| KXGOLDD | 2026-12-24 18:45Z | 8 | ok | 2026-12-24 10:37Z 30m -7 | 22/15/14 | 3644.69 | 0.00725 | 3636.69 | -0.30 | +22.0 | 3644.00 | 0.515 | 0.51/0.52 | 500.0 | 6.0 | yes |
+| KXGOLDD | 2026-12-24 18:45Z | 24 | ok | 2026-12-23 18:48Z 30m +3 | 12/11/11 | 3606.13 | 0.01038 | 3636.69 | +0.81 | -84.0 | 3594.00 | 0.640 | 0.63/0.65 | 500.0 | 269.1 | yes |
+| KXSILVERD | 2026-12-24 18:45Z | 8 | ok | 2026-12-24 10:37Z 30m -7 | 19/10/10 | 42.49 | 0.01210 | 42.62 | +0.25 | -30.3 | 42.50 | 0.490 | 0.48/0.50 | 500.0 | 3.7 | yes |
+| KXSILVERD | 2026-12-24 18:45Z | 24 | ok | 2026-12-23 18:48Z 30m +3 | 15/14/14 | 41.62 | 0.01879 | 42.62 | +1.26 | -233.6 | 41.75 | 0.450 | 0.43/0.47 | 500.1 | 550.0 | yes |
+| KXWTI | 2026-12-24 23:30Z | 8 | ok | 2026-12-24 15:44Z 30m +15 | 18/7/6 | 80.86 | 0.00816 | 80.93 | +0.11 | -8.8 | 80.99 | 0.415 | 0.41/0.42 | 100.0 | 32.0 | yes |
+| KXWTI | 2026-12-24 23:30Z | 24 | ok | 2026-12-23 23:23Z 30m -6 | 16/11/11 | 81.23 | 0.01325 | 80.93 | -0.28 | +37.6 | 81.49 | 0.415 | 0.41/0.42 | 106.0 | 100.0 | yes |
+| KXGOLDD | 2026-12-28 22:00Z | 8 | SKIP: no print (unsettled) | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| KXGOLDD | 2026-12-28 22:00Z | 24 | SKIP: no print (unsettled) | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| KXSILVERD | 2026-12-28 22:00Z | 8 | SKIP: no print (unsettled) | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| KXSILVERD | 2026-12-28 22:00Z | 24 | SKIP: no print (unsettled) | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| KXWTI | 2026-12-28 23:30Z | 8 | SKIP: no print (unsettled) | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| KXWTI | 2026-12-28 23:30Z | 24 | SKIP: no print (unsettled) | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| KXWTI | 2026-12-29 23:30Z | 8 | SKIP: no print (unsettled) | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| KXWTI | 2026-12-29 23:30Z | 24 | SKIP: no print (unsettled) | - | - | - | - | - | - | - | - | - | - | - | - | - |
+
+Skipped (and counted): KXGOLDD h8 no print (unsettled): 1; KXGOLDD h24 no print (unsettled): 1; KXSILVERD h8 no print (unsettled): 1; KXSILVERD h24 no print (unsettled): 1; KXWTI h8 no print (unsettled): 2; KXWTI h24 no print (unsettled): 2.
+
+## 2. Per horizon: close days, mean z, t on close-day clusters, halves, placebo, depth  (NOT EVIDENCE below 30 days)
+
+| h | metal close days n | mean z | t | first half mean z (n) | second half mean z (n) | placebo WTI days n | placebo mean z | placebo t | metal events with depth | median ybs | share ybs >= 20 | median yas |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 8 | 4 | +0.46 | +1.04 | +0.14 (2) | +0.78 (2) | 4 | +0.01 | +0.07 | 12 | 40.0 | 0.83 | 98.5 |
+| 24 | 4 | +0.07 | +0.17 | -0.65 (2) | +0.79 (2) | 4 | +0.04 | +0.05 | 12 | 121.005 | 0.75 | 234.525 |
+
+Clusters per horizon (gold+silver mean z per UTC close day): h8: 2026-12-21 -0.41, 2026-12-22 +0.68, 2026-12-23 +1.59, 2026-12-24 -0.03; h24: 2026-12-21 -0.88, 2026-12-22 -0.42, 2026-12-23 +0.55, 2026-12-24 +1.04
+Placebo clusters (KXWTI): h8: 2026-12-21 +0.03, 2026-12-22 -0.29, 2026-12-23 +0.19, 2026-12-24 +0.11; h24: 2026-12-21 +0.44, 2026-12-22 +2.04, 2026-12-23 -2.02, 2026-12-24 -0.28
+
+## 3. Pre-registered verdict
+
+close days with a valid z (smaller over the two horizons): 4; recorded close days with a print: 4; threshold 30.
+- fewer than 30 close days: every number above is a small-n description of 4 days and is NOT evidence; no pass/fail on the other conditions is formed.
+- self-test vs p6_hist_pit_v2: PASS.
+
+VERDICT: NOT ENOUGH DAYS: 4 of 30
