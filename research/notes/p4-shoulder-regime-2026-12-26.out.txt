@@ -1,0 +1,138 @@
+# p4-shoulder-regime-2026-12-26: regime split of the P4-07 cell (own code, engine.panel, history frames only)
+history frames read: 2968; results binary: 30266; scored event windows: 233
+
+## 1. Reproduction of the pooled cell (cell.py: KXAAAGASD,KXDIESELD  band 10-25  side no  h 0.5-1.5  spread<=5c)
+events 66 (gas 39, diesel 27); rungs 68; close days 55; net +8.45c/day; sd 22.45; t 2.79; losing days 3; worst day -86.8c
+halves (days in time order): +10.15c / +6.80c; first close day 2026-08-24, last 2026-12-03
+cell.py reference (PASSTHROUGH-420): +8.45c, t 2.79, 3 losing of 55 close days, worst -86.8c, halves +10.15c / +6.80c
+  KXAAAGASD: events 39 rungs 40 mean mid 16.2c YES hit 2/40 net/event +9.10c t 2.56 losing 2 worst -86.8c
+  KXDIESELD: events 27 rungs 28 mean mid 15.0c YES hit 1/28 net/event +9.16c t 2.57 losing 1 worst -81.1c
+cross-check: 68 band rungs found in panel.history_markets, results disagreeing with panel.outcomes: 0
+entry frame: hours to close min 0.98 max 0.98 (candle ending ~23:00 ET)
+losing days: 2026-10-05 -80.2c; 2026-10-24 -81.1c; 2026-11-05 -86.8c
+losing events: KXAAAGASD 2026-10-05 -80.2c (rungs 1, hit 1); KXDIESELD 2026-10-24 -81.1c (rungs 1, hit 1); KXAAAGASD 2026-11-05 -86.8c (rungs 1, hit 1)
+rungs with a YES hit (pooled cell): 3 of 68 band rungs; events with a hit: 3 of 66
+
+## 2. Pooled cell by close month (days of a month pooled; not a cut of the regime study)
+| month | close days | events | rungs | rungs with YES hit | net c/day | t | losing days | worst day |
+|---|---|---|---|---|---|---|---|---|
+| 2026-08 | 3 | 3 | 3 | 0 | +14.11 | 8.57 | 0 | +11.3 |
+| 2026-09 | 19 | 27 | 29 | 0 | +13.92 | 15.47 | 0 | +7.5 |
+| 2026-10 | 19 | 22 | 22 | 2 | +3.46 | 0.51 | 2 | -81.1 |
+| 2026-11 | 12 | 12 | 12 | 1 | +5.94 | 0.69 | 1 | -86.8 |
+| 2026-12 | 2 | 2 | 2 | 0 | +10.31 | 10.92 | 0 | +9.4 |
+Oct-Dec together: 33 days, +4.78c/day, t 0.97, losing 3 (the blind check quoted +4.78c, t 0.97)
+
+## 3. Regime labels (all from panel.prints of the event's own series, settle time strictly before the entry frame)
+label checks: events with >=1 knowable print 66; newest knowable print IS the previous day's event for 66; smallest gap between that print's settle time and the entry frame 12.9 h (must be > 0); 6-print windows that are not 24h-consecutive: 0
+median of the trailing 5-day sd of print changes, per series (cut 2 threshold, over scored events with 6 prints): KXAAAGASD 0.0088, KXDIESELD 0.0079
+cut 1: events labelled 66 of 66, close days labelled 55 of 55
+cut 2: events labelled 65 of 66, close days labelled 54 of 55
+cut 3: events labelled 65 of 66, close days labelled 54 of 55
+Pooled cell on the days the 6-print cuts can label (cuts 2 and 3 lose the first days of the sample): +8.39c/day over 54 days
+
+### Cut 1: sign of the previous settled daily print change (v1 - v2)
+| regime | close days | events | net c/day | sd of days | t | losing days | worst day | MDE@t2 (own sd) | MDE@t2 (pooled-cell sd) |
+|---|---|---|---|---|---|---|---|---|---|
+| up | 22 | 24 | +9.77 | 20.72 | 2.21 | 1 | -81.1 | 8.8 | 9.6 |
+| down | 36 | 42 | +7.97 | 22.86 | 2.09 | 2 | -86.8 | 7.6 | 7.5 |
+| flat | 0 | 0 | n/a | n/a | n/a | 0 | n/a | n/a | n/a |
+| all labelled | 55 | 66 | +8.45 | 22.45 | 2.79 | 3 | -86.8 | 6.1 | 6.1 |
+Contrast up - down: diff +1.79c/day, Welch t 0.31, permutation p 0.654 (20000 shuffles of days), losing days 1/22 vs 2/36 (Fisher p 1.000); smallest difference detectable at t 2 with the pooled-cell sd: 12.1c/day.
+Days that sit in more than one label of this cut (gas and diesel closed the same day in different regimes): 3.
+
+### Cut 2: trailing 5-day sd of print changes, split at the per-series median
+| regime | close days | events | net c/day | sd of days | t | losing days | worst day | MDE@t2 (own sd) | MDE@t2 (pooled-cell sd) |
+|---|---|---|---|---|---|---|---|---|---|
+| low | 29 | 32 | +7.73 | 24.73 | 1.68 | 2 | -81.1 | 9.2 | 8.4 |
+| high | 30 | 33 | +9.82 | 18.77 | 2.87 | 1 | -86.8 | 6.9 | 8.3 |
+| all labelled | 54 | 65 | +8.39 | 22.65 | 2.72 | 3 | -86.8 | 6.2 | 6.2 |
+Contrast high - low: diff +2.09c/day, Welch t 0.36, permutation p 0.892 (20000 shuffles of days), losing days 1/30 vs 2/29 (Fisher p 0.612); smallest difference detectable at t 2 with the pooled-cell sd: 11.8c/day.
+Days that sit in more than one label of this cut (gas and diesel closed the same day in different regimes): 5.
+
+### Cut 3: sign of the 5-day cumulative print change (v1 - v6)
+| regime | close days | events | net c/day | sd of days | t | losing days | worst day | MDE@t2 (own sd) | MDE@t2 (pooled-cell sd) |
+|---|---|---|---|---|---|---|---|---|---|
+| up | 22 | 26 | +13.82 | 4.12 | 15.74 | 0 | +7.5 | 1.8 | 9.7 |
+| down | 35 | 39 | +5.32 | 27.63 | 1.14 | 3 | -86.8 | 9.3 | 7.7 |
+| flat | 0 | 0 | n/a | n/a | n/a | 0 | n/a | n/a | n/a |
+| all labelled | 54 | 65 | +8.39 | 22.65 | 2.72 | 3 | -86.8 | 6.2 | 6.2 |
+Contrast up - down: diff +8.50c/day, Welch t 1.79, permutation p 0.153 (20000 shuffles of days), losing days 0/22 vs 3/35 (Fisher p 0.276); smallest difference detectable at t 2 with the pooled-cell sd: 12.3c/day.
+Days that sit in more than one label of this cut (gas and diesel closed the same day in different regimes): 3.
+
+(The three cut tables were printed above; MDE columns: smallest true net c/day a cell's mean could show at t 2, = 2 x sd/sqrt(days). 'own sd' uses the cell's sample sd, which collapses to a few cents in a cell with no losing day; 'pooled-cell sd' uses the pooled cell's sd, which contains the losses, and is the honest one for a book whose risk is a rare -85c day. 80% power needs about 1.4x either figure.)
+
+## 4. Sensitivity: cut 2 with an expanding median (threshold knowable too; first 8 events of a series unlabelled)
+
+### Cut 2 (expanding median), COUNTED AS TRIED
+| regime | close days | events | net c/day | sd of days | t | losing days | worst day | MDE@t2 (own sd) | MDE@t2 (pooled-cell sd) |
+|---|---|---|---|---|---|---|---|---|---|
+| low | 30 | 37 | +7.67 | 24.32 | 1.73 | 2 | -81.1 | 8.9 | 9.3 |
+| high | 12 | 12 | +4.04 | 28.91 | 0.48 | 1 | -86.8 | 16.7 | 14.7 |
+| all labelled | 42 | 49 | +6.63 | 25.40 | 1.69 | 3 | -86.8 | 7.8 | 7.8 |
+Contrast high - low: diff -3.63c/day, Welch t -0.38, permutation p 0.577 (20000 shuffles of days), losing days 1/12 vs 2/30 (Fisher p 1.000); smallest difference detectable at t 2 with the pooled-cell sd: 17.4c/day.
+Days that sit in more than one label of this cut (gas and diesel closed the same day in different regimes): 0.
+
+## 5. The losing days against their labels (descriptive)
+| day | series | net | rungs | hit | d1 (c) | reg1 | sd5 (c) | reg2 | c5 (c) | reg3 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 2026-10-05 | KXAAAGASD | -80.2 | 1 | 1 | -1.10 | down | 0.42 | low | -8.61 | down |
+| 2026-10-24 | KXDIESELD | -81.1 | 1 | 1 | +0.82 | up | 0.62 | low | -0.52 | down |
+| 2026-11-05 | KXAAAGASD | -86.8 | 1 | 1 | -2.54 | down | 0.88 | high | -8.07 | down |
+Share of scored events whose previous print change was up: 24/66
+
+## 6. What the day counts can say about the LOSS rate (the book's real risk)
+pooled: 3 losing days of 55 = 0.055; exact 95% interval (Clopper-Pearson) [0.011, 0.151]
+  reg1 up: 1 losing of 22 days; 95% interval [0.001, 0.228]; P(no losing day in 22 days | pooled loss rate) = 0.29
+  reg1 down: 2 losing of 36 days; 95% interval [0.007, 0.187]; P(no losing day in 36 days | pooled loss rate) = 0.13
+  reg2 low: 2 losing of 29 days; 95% interval [0.008, 0.228]; P(no losing day in 29 days | pooled loss rate) = 0.20
+  reg2 high: 1 losing of 30 days; 95% interval [0.001, 0.172]; P(no losing day in 30 days | pooled loss rate) = 0.19
+  reg3 up: 0 losing of 22 days; 95% interval [0.000, 0.154]; P(no losing day in 22 days | pooled loss rate) = 0.29
+  reg3 down: 3 losing of 35 days; 95% interval [0.018, 0.231]; P(no losing day in 35 days | pooled loss rate) = 0.14
+
+## 6b. Is a regime label just the calendar? Period x label (descriptive, COUNTED AS TRIED)
+Aug-Sep = close days before 2026-10-01 (22 days, no YES hit), Oct-Dec = 2026-10-01 on.
+| cut | label | period | close days | net c/day | losing days |
+|---|---|---|---|---|---|
+| reg1 | up | Aug-Sep | 15 | +14.34 | 0 |
+| reg1 | up | Oct-Dec | 7 | -0.04 | 1 |
+| reg1 | down | Aug-Sep | 10 | +12.90 | 0 |
+| reg1 | down | Oct-Dec | 26 | +6.08 | 2 |
+| reg2 | low | Aug-Sep | 8 | +15.78 | 0 |
+| reg2 | low | Oct-Dec | 21 | +4.66 | 2 |
+| reg2 | high | Aug-Sep | 17 | +12.97 | 0 |
+| reg2 | high | Oct-Dec | 13 | +5.70 | 1 |
+| reg3 | up | Aug-Sep | 18 | +14.38 | 0 |
+| reg3 | up | Oct-Dec | 4 | +11.26 | 0 |
+| reg3 | down | Aug-Sep | 6 | +12.25 | 0 |
+| reg3 | down | Oct-Dec | 29 | +3.89 | 3 |
+period Aug-Sep: 22 days, +13.94c/day, t 17.51, losing 0
+period Oct-Dec: 33 days, +4.78c/day, t 0.97, losing 3
+Aug-Sep minus Oct-Dec: +9.16c/day, Welch t 1.83, permutation p 0.135
+
+## 6c. The retire rule against the measured loss frequency
+events in time order: 66; losing events at positions [37, 49, 55] (gaps [12, 6] events)
+rule 2 losses in any 10 consecutive settled events: fires on the real sequence at event 55
+rule 3 losses in any 10 consecutive settled events: fires on the real sequence at event never
+at that event (2026-11-05) the book had made +454c per contract summed over 55 events (+8.3c per event); the 11 later events made +148c with 0 losses
+mean win +13.50c (63 events), mean loss -82.71c (3 events); break-even loss rate W/(W+L) = 0.140; measured 3/66 = 0.045 (day basis 3/55 = 0.055)
+at the $100 event cap (qty = floor(100 / (NO ask + fee)), first band rung of each event): mean qty 116; average win $+15.5, average loss $-99.7; two average losses plus eight average wins = $-75
+events per calendar day in the sample: 0.65 -> 10 settled events take about 15 calendar days
+Monte Carlo, i.i.d. event losses with probability p, 100000 paths: share of paths retired by event N
+| p (loss per event) | rule | N=10 | N=20 | N=40 | N=66 |
+|---|---|---|---|---|---|
+| 0.045 | 2 in 10 | 0.07 | 0.18 | 0.35 | 0.52 |
+| 0.045 | 3 in 10 | 0.01 | 0.03 | 0.07 | 0.12 |
+| 0.045 | 3 in 20 | 0.01 | 0.06 | 0.17 | 0.29 |
+| 0.080 | 2 in 10 | 0.19 | 0.41 | 0.68 | 0.86 |
+| 0.080 | 3 in 10 | 0.04 | 0.12 | 0.26 | 0.41 |
+| 0.080 | 3 in 20 | 0.04 | 0.21 | 0.48 | 0.69 |
+| 0.150 | 2 in 10 | 0.45 | 0.76 | 0.95 | 0.99 |
+| 0.150 | 3 in 10 | 0.18 | 0.42 | 0.71 | 0.88 |
+| 0.150 | 3 in 20 | 0.18 | 0.59 | 0.89 | 0.98 |
+| 0.200 | 2 in 10 | 0.63 | 0.89 | 0.99 | 1.00 |
+| 0.200 | 3 in 10 | 0.32 | 0.64 | 0.90 | 0.98 |
+| 0.200 | 3 in 20 | 0.32 | 0.79 | 0.97 | 1.00 |
+
+## 7. Tried in this note
+3 pre-registered cuts (7 sub-cells: cut 1 up/down/flat, cut 2 low/high, cut 3 up/down/flat) + 3 contrasts; 1 month table (5 months + Oct-Dec); 1 sensitivity (cut 2 expanding median); 1 period x label cross-tab (Aug-Sep vs Oct-Dec, 6 cells); the retire-rule simulation is a policy calculation, not a cell. Count of looks = 3 cuts + 1 sensitivity + 1 month split + 1 cross-tab = 6 on top of the pooled cell, which is itself one of at least ~170 cells (about 500 counting PASSTHROUGH-416) tried on these ladders before, per research/notes/p4-aaa-shoulder-mechanism-2026-12-26.md.
