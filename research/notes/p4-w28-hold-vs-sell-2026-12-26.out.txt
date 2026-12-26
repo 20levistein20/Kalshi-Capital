@@ -1,0 +1,269 @@
+
+====================================================================================================
+0. PROVENANCE
+====================================================================================================
+repo HEAD 8cb16655 | run at 2026-12-26 14:43:20 UTC | numpy 2.5.3 | seed 20261226 | B 10000 | block 7
+
+====================================================================================================
+1. THE DAILY SERIES  [PRINTS]  panel.prints('data'), series KXAAAGASD
+====================================================================================================
+days 126: 2026-08-22 .. 2026-12-25   (history 120, recorded 6)
+calendar gaps: none (every day present, so 'distance h days' = h rows apart)
+last 8 prints: 12-18 3.3662, 12-19 3.3491, 12-20 3.3424, 12-21 3.3403, 12-22 3.3506, 12-23 3.3592, 12-24 3.3541, 12-25 3.3492
+print precision: 4 decimals; YES iff print > strike strictly (task brief), so print == 3.3400 is NO.
+1-day changes n=125: mean -0.00603  sd 0.01822   (full sample, includes the Sep-Nov trends)
+
+====================================================================================================
+2. (a) EMPIRICAL: change over h days, origin t -> t+h, for every origin t that also has a previous-day change
+====================================================================================================
+distribution of the change in the print (all origins, full sample); q = quantiles of the change, in cents
+  h=1: n=124  mean -0.604c  sd 1.830c  q05/25/50/75/95 = -3.15/-1.75/-0.70/+0.16/+2.32c  share(change==0) 0.01
+  h=2: n=123  mean -1.215c  sd 3.419c  q05/25/50/75/95 = -6.15/-3.07/-1.43/+0.28/+4.73c  share(change==0) 0.00
+  h=3: n=122  mean -1.830c  sd 4.846c  q05/25/50/75/95 = -8.67/-5.05/-2.35/+0.30/+7.65c  share(change==0) 0.00
+
+conditional on the sign of the PREVIOUS 1-day change (p[t]-p[t-1]); mean and sd of the h-day change in cents
+  h  window            prev    n   mean(c)   sd(c)
+  1  all (08-23..)     all    124   -0.604   1.830
+  1  all (08-23..)     neg     85   -1.322   1.179
+  1  all (08-23..)     pos     38   +1.031   2.003
+  1  all (08-23..)     zero     1   (too few)
+  1  since 11-26 (30d) all     29   -0.711   0.913
+  1  since 11-26 (30d) neg     21   -0.866   0.893
+  1  since 11-26 (30d) pos      7   -0.103   0.743
+  1  since 11-26 (30d) zero     1   (too few)
+  1  since 12-12 (14d) all     13   -0.652   0.943
+  1  since 12-12 (14d) neg     10   -0.711   0.894
+  1  since 12-12 (14d) pos      2   +0.175   0.969
+  1  since 12-12 (14d) zero     1   (too few)
+  2  all (08-23..)     all    123   -1.215   3.419
+  2  all (08-23..)     neg     84   -2.500   2.322
+  2  all (08-23..)     pos     38   +1.656   3.769
+  2  all (08-23..)     zero     1   (too few)
+  2  since 11-26 (30d) all     28   -1.428   1.463
+  2  since 11-26 (30d) neg     20   -1.434   1.590
+  2  since 11-26 (30d) pos      7   -1.271   1.202
+  2  since 11-26 (30d) zero     1   (too few)
+  2  since 12-12 (14d) all     12   -1.278   1.653
+  2  since 12-12 (14d) neg      9   -1.368   1.804
+  2  since 12-12 (14d) pos      2   -0.325   0.955
+  2  since 12-12 (14d) zero     1   (too few)
+
+lag-1 autocorrelation of 1-day changes (origins 124): +0.733;  same-sign share among nonzero pairs: 0.787 (n=122)
+(the Sep-Nov decline is a trend, so persistence of sign is expected there and says little about the current flat regime; compare windows)
+
+====================================================================================================
+3. (a) P(print on 12-28 > K) = share of historical changes with level + change > K,  with bootstrap SE
+====================================================================================================
+level: the starting point the change is applied to.  3.3405 = D-27 ladder centre [USER-D] (a market estimate of the 12-27 print, NOT an observed print);
+       3.3365 = alternative level [task brief]; 3.3492 = the last print actually on file (12-25), 3 days before 12-28 (h=3).
+h: days of change applied.  The brief treats 3.3405 as the 12-27 level + 1 day to 12-28 (h=1) and asks for h=2 as the 'level is itself uncertain' case.
+cond: sign of the previous 1-day change; for a model level the previous change is not observed - 'neg' is the applicable one (last observed 12-24->12-25 was -0.49c; 12-25 print -> 3.3405 is -0.87c).
+dm: 'y' = change sample re-centred to mean 0 (removes the Aug-Nov trend drift); 'n' = raw empirical distribution.
+SE_iid = bootstrap over origins; SE_blk7 = moving-block bootstrap, 7-day blocks (respects serial dependence); both B=10000, origins resampled BEFORE the conditioning filter is applied.
+Normal = 1-Phi((K-level-mean)/sd) with the sample mean and sd of the same subset, as a smoothness check on the step-function estimate.
+
+ K     level   h  window            cond  dm   n_org n_sub   P_hat  SE_iid  SE_blk7  Normal   (empty resamples iid,blk)
+ 3.34  3.3405  1  all (08-23..)     all   n    124   124   0.315   0.042   0.075    0.381   (0,0)
+ 3.34  3.3405  1  all (08-23..)     all   y    124   124   0.492   0.035   0.035    0.511   (0,0)
+ 3.34  3.3405  1  all (08-23..)     neg   n    124    85   0.165   0.040   0.042    0.140   (0,0)
+ 3.34  3.3405  1  all (08-23..)     pos   n    124    38   0.658   0.078   0.105    0.705   (0,0)
+ 3.34  3.3405  1  since 11-26 (30d) all   n     29    29   0.276   0.083   0.063    0.235   (0,0)
+ 3.34  3.3405  1  since 11-26 (30d) all   y     29    29   0.517   0.058   0.056    0.522   (0,0)
+ 3.34  3.3405  1  since 11-26 (30d) neg   n     29    21   0.238   0.094   0.080    0.180   (0,0)
+ 3.34  3.3405  1  since 11-26 (30d) pos   n     29     7   0.429   0.200   0.100    0.472   (8,13)
+ 3.34  3.3405  1  since 12-12 (14d) all   n     13    13   0.231   0.117   0.085    0.262   (0,0)
+ 3.34  3.3405  1  since 12-12 (14d) all   y     13    13   0.615   0.103   0.073    0.521   (0,0)
+ 3.34  3.3405  1  since 12-12 (14d) neg   n     13    10   0.200   0.130   0.085    0.230   (0,0)
+ 3.34  3.3405  1  since 12-12 (14d) pos   n     13     2   n_sub < 5, not estimated
+ 3.34  3.3405  2  all (08-23..)     all   n    123   123   0.301   0.042   0.084    0.367   (0,0)
+ 3.34  3.3405  2  all (08-23..)     all   y    123   123   0.472   0.037   0.039    0.506   (0,0)
+ 3.34  3.3405  2  all (08-23..)     neg   n    123    84   0.167   0.040   0.052    0.146   (0,0)
+ 3.34  3.3405  2  all (08-23..)     pos   n    123    38   0.605   0.080   0.142    0.675   (0,0)
+ 3.34  3.3405  2  since 11-26 (30d) all   n     28    28   0.179   0.072   0.057    0.173   (0,0)
+ 3.34  3.3405  2  since 11-26 (30d) all   y     28    28   0.429   0.059   0.046    0.514   (0,0)
+ 3.34  3.3405  2  since 11-26 (30d) neg   n     28    20   0.200   0.089   0.068    0.192   (0,0)
+ 3.34  3.3405  2  since 11-26 (30d) pos   n     28     7   0.143   0.142   0.116    0.155   (3,24)
+ 3.34  3.3405  2  since 12-12 (14d) all   n     12    12   0.250   0.125   0.123    0.229   (0,0)
+ 3.34  3.3405  2  since 12-12 (14d) all   y     12    12   0.500   0.097   0.069    0.512   (0,0)
+ 3.34  3.3405  2  since 12-12 (14d) neg   n     12     9   0.222   0.140   0.131    0.233   (0,0)
+ 3.34  3.3405  2  since 12-12 (14d) pos   n     12     2   n_sub < 5, not estimated
+ 3.34  3.3365  1  all (08-23..)     all   n    124   124   0.185   0.035   0.053    0.301   (0,0)
+ 3.34  3.3365  1  all (08-23..)     all   y    124   124   0.379   0.036   0.037    0.424   (0,0)
+ 3.34  3.3365  1  all (08-23..)     neg   n    124    85   0.071   0.028   0.024    0.078   (0,0)
+ 3.34  3.3365  1  all (08-23..)     pos   n    124    38   0.447   0.082   0.090    0.633   (0,0)
+ 3.34  3.3365  1  since 11-26 (30d) all   n     29    29   0.138   0.064   0.065    0.123   (0,0)
+ 3.34  3.3365  1  since 11-26 (30d) all   y     29    29   0.345   0.061   0.062    0.351   (0,0)
+ 3.34  3.3365  1  since 11-26 (30d) neg   n     29    21   0.095   0.065   0.052    0.087   (0,0)
+ 3.34  3.3365  1  since 11-26 (30d) pos   n     29     7   0.286   0.183   0.162    0.271   (4,17)
+ 3.34  3.3365  1  since 12-12 (14d) all   n     13    13   0.154   0.101   0.099    0.144   (0,0)
+ 3.34  3.3365  1  since 12-12 (14d) all   y     13    13   0.308   0.092   0.054    0.355   (0,0)
+ 3.34  3.3365  1  since 12-12 (14d) neg   n     13    10   0.100   0.095   0.083    0.118   (0,0)
+ 3.34  3.3365  1  since 12-12 (14d) pos   n     13     2   n_sub < 5, not estimated
+ 3.34  3.3365  2  all (08-23..)     all   n    123   123   0.228   0.038   0.073    0.324   (0,0)
+ 3.34  3.3365  2  all (08-23..)     all   y    123   123   0.390   0.035   0.037    0.459   (0,0)
+ 3.34  3.3365  2  all (08-23..)     neg   n    123    84   0.119   0.036   0.041    0.110   (0,0)
+ 3.34  3.3365  2  all (08-23..)     pos   n    123    38   0.474   0.082   0.136    0.635   (0,0)
+ 3.34  3.3365  2  since 11-26 (30d) all   n     28    28   0.107   0.059   0.052    0.112   (0,0)
+ 3.34  3.3365  2  since 11-26 (30d) all   y     28    28   0.393   0.058   0.039    0.405   (0,0)
+ 3.34  3.3365  2  since 11-26 (30d) neg   n     28    20   0.150   0.082   0.073    0.131   (0,0)
+ 3.34  3.3365  2  since 11-26 (30d) pos   n     28     7   0.000   0.000   0.000    0.089   (4,31)
+ 3.34  3.3365  2  since 12-12 (14d) all   n     12    12   0.167   0.107   0.099    0.162   (0,0)
+ 3.34  3.3365  2  since 12-12 (14d) all   y     12    12   0.333   0.093   0.074    0.416   (0,0)
+ 3.34  3.3365  2  since 12-12 (14d) neg   n     12     9   0.222   0.141   0.133    0.171   (0,0)
+ 3.34  3.3365  2  since 12-12 (14d) pos   n     12     2   n_sub < 5, not estimated
+ 3.34  3.3492  3  all (08-23..)     all   n    122   122   0.385   0.045   0.092    0.426   (0,0)
+ 3.34  3.3492  3  all (08-23..)     all   y    122   122   0.557   0.037   0.055    0.575   (0,0)
+ 3.34  3.3492  3  all (08-23..)     neg   n    122    84   0.238   0.047   0.067    0.202   (0,0)
+ 3.34  3.3492  3  since 11-26 (30d) all   n     27    27   0.259   0.085   0.071    0.253   (0,0)
+ 3.34  3.3492  3  since 11-26 (30d) all   y     27    27   0.667   0.064   0.071    0.696   (0,0)
+ 3.34  3.3492  3  since 11-26 (30d) neg   n     27    20   0.300   0.104   0.092    0.279   (0,0)
+ 3.34  3.3492  3  since 12-12 (14d) all   n     11    11   0.364   0.146   0.135    0.333   (0,0)
+ 3.34  3.3492  3  since 12-12 (14d) all   y     11    11   0.545   0.116   0.146    0.654   (0,0)
+ 3.34  3.3492  3  since 12-12 (14d) neg   n     11     9   0.333   0.158   0.141    0.326   (0,0)
+ 3.36  3.3405  1  all (08-23..)     all   n    124   124   0.065   0.022   0.030    0.081   (0,0)
+ 3.36  3.3405  1  all (08-23..)     all   y    124   124   0.089   0.021   0.027    0.143   (0,0)
+ 3.36  3.3405  1  all (08-23..)     neg   n    124    85   0.000   0.000   0.000    0.003   (0,0)
+ 3.36  3.3405  2  all (08-23..)     all   n    123   123   0.106   0.027   0.046    0.177   (0,0)
+ 3.36  3.3405  2  all (08-23..)     all   y    123   123   0.179   0.029   0.034    0.284   (0,0)
+ 3.36  3.3405  2  all (08-23..)     neg   n    123    84   0.012   0.012   0.012    0.028   (0,0)
+
+====================================================================================================
+4. (b) LADDER: probit-linear fit  z = Phi^-1(P(YES)) = a + b*K,  centre c = -a/b, sd s = -1/b
+====================================================================================================
+W-28 rungs [USER-W]: 3.31 bid 0.98 only; 3.33 0.90/0.91; 3.34 bid 0.18 / ask 0.27 (mid 0.225; the brief rounds it to 0.22); 3.35 ask 0.02 only
+one-sided rungs (3.31 bid, 3.35 ask) are bounds, not mids; they enter only the 4-point variant B, flagged.
+
+  A  two-sided mids only (3.33, 3.34): exact line through 2 pts centre 3.33634  sd 0.484c  P(>3.34) 0.225  P(>3.36) 0.00000  resid(P) +0.000 +0.000
+  B  4 pts incl. 3.31 bid and 3.35 ask as if mids (OLS)        centre 3.33383  sd 0.961c  P(>3.34) 0.260  P(>3.36) 0.00322  resid(P) -0.013 +0.250 -0.035 -0.026
+  C1 3.34 at its bid 0.18                                      centre 3.33589  sd 0.449c  P(>3.34) 0.180  P(>3.36) 0.00000  resid(P) +0.000 +0.000
+  C2 3.34 at its ask 0.27                                      centre 3.33681  sd 0.520c  P(>3.34) 0.270  P(>3.36) 0.00000  resid(P) +0.000 +0.000
+  C3 flattest corner (3.33 bid, 3.34 ask)                      centre 3.33677  sd 0.528c  P(>3.34) 0.270  P(>3.36) 0.00001  resid(P) +0.000 +0.000
+  C4 steepest corner (3.33 ask, 3.34 bid)                      centre 3.33594  sd 0.443c  P(>3.34) 0.180  P(>3.36) 0.00000  resid(P) -0.000 +0.000
+
+D-27 daily ladder [USER-D] (3.335 0.86/0.89, 3.34 0.44/0.52, 3.345 0.12/0.13, 3.35 0.01/0.02):
+  D  four two-sided mids (OLS)                                 centre 3.33999  sd 0.452c  P(>3.34) 0.499  P(>3.36) 0.00000  resid(P) +0.010 -0.019 -0.009 +0.002
+  D2 two mids bracketing the 0.5 crossing (3.34, 3.345)        centre 3.33977  sd 0.454c  P(>3.34) 0.480  P(>3.36) 0.00000  resid(P) +0.000 +0.000
+
+ledger cross-check, latest recorded frame [FRAME]:
+  frame ts 2026-12-26 14:13:20 UTC (the brief's ladder is stamped 14:38Z, i.e. newer)
+   W-28 3.3100 {'yb': 0.98, 'ybs': 5067.0, 'ya': None, 'yas': 0.0, 'last': 0.99}
+   W-28 3.3300 {'yb': 0.9, 'ybs': 1047.0, 'ya': 0.91, 'yas': 3042.0, 'last': 0.9}
+   W-28 3.3400 {'yb': 0.23, 'ybs': 1037.0, 'ya': 0.26, 'yas': 1053.0, 'last': 0.26}
+   W-28 3.3500 {'yb': None, 'ybs': 0.0, 'ya': 0.02, 'yas': 5672.21, 'last': 0.01}
+   W-28 3.3600 {'yb': None, 'ybs': 0.0, 'ya': 0.01, 'yas': 1566.0, 'last': 0.02}
+   D-27 3.3350 {'yb': 0.89, 'ybs': 5.0, 'ya': 0.9, 'yas': 2047.0, 'last': 0.9}
+   D-27 3.3400 {'yb': 0.36, 'ybs': 2.0, 'ya': 0.42, 'yas': 2.0, 'last': 0.39}
+   D-27 3.3450 {'yb': 0.19, 'ybs': 0.01, 'ya': 0.44, 'yas': 1.0, 'last': 0.37}
+   D-27 3.3500 {'yb': None, 'ybs': 0.0, 'ya': 0.02, 'yas': 4564.0, 'last': 0.02}
+  F  two mids from the 14:13Z frame (3.33, 3.34)               centre 3.33655  sd 0.500c  P(>3.34) 0.245  P(>3.36) 0.00000  resid(P) +0.000 +0.000
+
+The ladder sd is the market's implied sd of the 12-28 print around its centre; compare with the sd of the empirical 1- and 2-day changes in section 2.
+There is no sampling SE for a fit through two quoted mids; the sensitivity to the quotes (C1-C4) is the honest band, and it is a quote-width band, not a confidence interval.
+The 3.31 bid 0.98 and 3.35 ask 0.02 imply tails fatter than a normal (residuals in B), so a normal fit through the middle rungs is not a model of the tails.
+
+====================================================================================================
+5. SELLING NOW: walk the YES bids for the 118 lots on 3.34
+====================================================================================================
+
+USER-BOOK 14:38Z (task brief)
+  fills (price x lots, fee): 0.18x1 f=0.02; 0.17x10 f=0.10; 0.12x48 f=0.36; 0.11x59 f=0.41 | unfilled: 0
+  gross 14.13  fee 0.89 (per-fill, engine convention)  NET 13.24  avg gross px 0.1197  avg net/lot 0.1122
+  (if one fee were charged at the VWAP instead: 0.88 -> net 13.25; the per-fill figure is the one used)
+  marginal net proceeds per lot by level (price*lots - fee)/lots: 0.18:0.160, 0.17:0.160, 0.12:0.112, 0.11:0.103
+
+LIVE connector book (fetched during the session, untimed)
+  fills (price x lots, fee): 0.17x10 f=0.10; 0.12x7 f=0.06; 0.11x78 f=0.54; 0.10x23 f=0.15 | unfilled: 0
+  gross 13.42  fee 0.85 (per-fill, engine convention)  NET 12.57  avg gross px 0.1137  avg net/lot 0.1065
+  (if one fee were charged at the VWAP instead: 0.84 -> net 12.58; the per-fill figure is the one used)
+  marginal net proceeds per lot by level (price*lots - fee)/lots: 0.17:0.160, 0.12:0.111, 0.11:0.103, 0.10:0.093
+
+FRAME 14:13Z top of book only (older; depth below the top not recorded)
+  fills (price x lots, fee): 0.23x118 f=1.47 | unfilled: 0
+  gross 27.14  fee 1.47 (per-fill, engine convention)  NET 25.67  avg gross px 0.2300  avg net/lot 0.2175
+  (if one fee were charged at the VWAP instead: 1.47 -> net 25.67; the per-fill figure is the one used)
+  marginal net proceeds per lot by level (price*lots - fee)/lots: 0.23:0.218
+
+The 14 lots on 3.36: the brief gives no YES bid for 3.36; the 14:13Z frame has yb=None; the LIVE book has yes_dollars=[] (no YES bids at all).
+-> they cannot be sold to a bid; the hold-vs-sell choice exists only for the 118 lots; the 14 lots are held either way.
+
+====================================================================================================
+6. HOLD EV vs SELL NET, with estimation error (hold pays $1/lot if print > strike else 0; no settlement fee; entry price and entry fee are sunk and cancel)
+====================================================================================================
+sell net (USER-BOOK, all 118 lots) = 13.24  ->  breakeven P* = 0.1122: hold has the higher expected payoff iff P(print > 3.34) > P*.
+   USER-BOOK 14:38Z (task brief): net 13.24, unfilled 0, breakeven P* 0.1122
+   LIVE connector book (fetched during the session, untimed): net 12.57, unfilled 0, breakeven P* 0.1065
+   FRAME 14:13Z top of book only (older; depth below the top not recorded): net 25.67, unfilled 0, breakeven P* 0.2175
+
+Estimator rows: P, SE (blk7 bootstrap; ladder rows have no sampling SE), 118*P - sell net, and that over 118*SE
+estimator                                                                             P_hat    SE   hold-sell($)  /(118*SE)  hold payoff sd($)
+ladder: W-28 3.34 mid 0.225 (fit A, no SE)                                            0.225  0.000     +13.31       +nan      49.3
+ladder: W-28 3.34 at its BID 0.18 (fit C1, no SE)                                     0.180  0.000      +8.00       +nan      45.3
+ladder: W-28 3.34 at its ASK 0.27 (fit C2, no SE)                                     0.270  0.000     +18.62       +nan      52.4
+emp h=1 lvl 3.3365 cond=all dm=n n=124 (all (08-23..))                                0.185  0.053      +8.65       +1.4      45.9
+emp h=1 lvl 3.3365 cond=all dm=y n=124 (all (08-23..))                                0.379  0.037     +31.49       +7.2      57.2
+emp h=1 lvl 3.3365 cond=neg dm=n n=85 (all (08-23..))                                 0.071  0.024      -4.91       -1.7      30.2
+emp h=1 lvl 3.3365 cond=pos dm=n n=38 (all (08-23..))                                 0.447  0.090     +39.55       +3.7      58.7
+emp h=1 lvl 3.3365 cond=all dm=n n=29 (since 11-26 (30d))                             0.138  0.065      +3.04       +0.4      40.7
+emp h=1 lvl 3.3365 cond=all dm=y n=29 (since 11-26 (30d))                             0.345  0.062     +27.45       +3.7      56.1
+emp h=1 lvl 3.3365 cond=neg dm=n n=21 (since 11-26 (30d))                             0.095  0.052      -2.00       -0.3      34.6
+emp h=1 lvl 3.3365 cond=pos dm=n n=7 (since 11-26 (30d))                              0.286  0.162     +20.47       +1.1      53.3
+emp h=1 lvl 3.3365 cond=all dm=n n=13 (since 12-12 (14d))                             0.154  0.099      +4.91       +0.4      42.6
+emp h=1 lvl 3.3365 cond=all dm=y n=13 (since 12-12 (14d))                             0.308  0.054     +23.07       +3.6      54.5
+emp h=1 lvl 3.3365 cond=neg dm=n n=10 (since 12-12 (14d))                             0.100  0.083      -1.44       -0.1      35.4
+emp h=2 lvl 3.3365 cond=all dm=n n=123 (all (08-23..))                                0.228  0.073     +13.62       +1.6      49.5
+emp h=2 lvl 3.3365 cond=all dm=y n=123 (all (08-23..))                                0.390  0.037     +32.81       +7.5      57.6
+emp h=2 lvl 3.3365 cond=neg dm=n n=84 (all (08-23..))                                 0.119  0.041      +0.81       +0.2      38.2
+emp h=2 lvl 3.3365 cond=pos dm=n n=38 (all (08-23..))                                 0.474  0.136     +42.65       +2.7      58.9
+emp h=2 lvl 3.3365 cond=all dm=n n=28 (since 11-26 (30d))                             0.107  0.052      -0.60       -0.1      36.5
+emp h=2 lvl 3.3365 cond=all dm=y n=28 (since 11-26 (30d))                             0.393  0.039     +33.12       +7.2      57.6
+emp h=2 lvl 3.3365 cond=neg dm=n n=20 (since 11-26 (30d))                             0.150  0.073      +4.46       +0.5      42.1
+emp h=2 lvl 3.3365 cond=pos dm=n n=7 (since 11-26 (30d))                              0.000  0.000     -13.24       +nan       0.0
+emp h=2 lvl 3.3365 cond=all dm=n n=12 (since 12-12 (14d))                             0.167  0.099      +6.43       +0.6      44.0
+emp h=2 lvl 3.3365 cond=all dm=y n=12 (since 12-12 (14d))                             0.333  0.074     +26.09       +3.0      55.6
+emp h=2 lvl 3.3365 cond=neg dm=n n=9 (since 12-12 (14d))                              0.222  0.133     +12.98       +0.8      49.1
+emp h=1 lvl 3.3405 cond=all dm=n n=124 (all (08-23..))                                0.315  0.075     +23.87       +2.7      54.8
+emp h=1 lvl 3.3405 cond=all dm=y n=124 (all (08-23..))                                0.492  0.035     +44.81      +11.0      59.0
+emp h=1 lvl 3.3405 cond=neg dm=n n=85 (all (08-23..))                                 0.165  0.042      +6.20       +1.2      43.8
+emp h=1 lvl 3.3405 cond=pos dm=n n=38 (all (08-23..))                                 0.658  0.105     +64.39       +5.2      56.0
+emp h=1 lvl 3.3405 cond=all dm=n n=29 (since 11-26 (30d))                             0.276  0.063     +19.31       +2.6      52.7
+emp h=1 lvl 3.3405 cond=all dm=y n=29 (since 11-26 (30d))                             0.517  0.056     +47.79       +7.3      59.0
+emp h=1 lvl 3.3405 cond=neg dm=n n=21 (since 11-26 (30d))                             0.238  0.080     +14.86       +1.6      50.3
+emp h=1 lvl 3.3405 cond=pos dm=n n=7 (since 11-26 (30d))                              0.429  0.100     +37.33       +3.2      58.4
+emp h=1 lvl 3.3405 cond=all dm=n n=13 (since 12-12 (14d))                             0.231  0.085     +13.99       +1.4      49.7
+emp h=1 lvl 3.3405 cond=all dm=y n=13 (since 12-12 (14d))                             0.615  0.073     +59.38       +6.9      57.4
+emp h=1 lvl 3.3405 cond=neg dm=n n=10 (since 12-12 (14d))                             0.200  0.085     +10.36       +1.0      47.2
+emp h=2 lvl 3.3405 cond=all dm=n n=123 (all (08-23..))                                0.301  0.084     +22.26       +2.2      54.1
+emp h=2 lvl 3.3405 cond=all dm=y n=123 (all (08-23..))                                0.472  0.039     +42.40       +9.2      58.9
+emp h=2 lvl 3.3405 cond=neg dm=n n=84 (all (08-23..))                                 0.167  0.052      +6.43       +1.0      44.0
+emp h=2 lvl 3.3405 cond=pos dm=n n=38 (all (08-23..))                                 0.605  0.142     +58.18       +3.5      57.7
+emp h=2 lvl 3.3405 cond=all dm=n n=28 (since 11-26 (30d))                             0.179  0.057      +7.83       +1.2      45.2
+emp h=2 lvl 3.3405 cond=all dm=y n=28 (since 11-26 (30d))                             0.429  0.046     +37.33       +6.9      58.4
+emp h=2 lvl 3.3405 cond=neg dm=n n=20 (since 11-26 (30d))                             0.200  0.068     +10.36       +1.3      47.2
+emp h=2 lvl 3.3405 cond=pos dm=n n=7 (since 11-26 (30d))                              0.143  0.116      +3.62       +0.3      41.3
+emp h=2 lvl 3.3405 cond=all dm=n n=12 (since 12-12 (14d))                             0.250  0.123     +16.26       +1.1      51.1
+emp h=2 lvl 3.3405 cond=all dm=y n=12 (since 12-12 (14d))                             0.500  0.069     +45.76       +5.6      59.0
+emp h=2 lvl 3.3405 cond=neg dm=n n=9 (since 12-12 (14d))                              0.222  0.131     +12.98       +0.8      49.1
+emp h=3 lvl 3.3492 cond=all dm=n n=122 (all (08-23..))                                0.385  0.092     +32.22       +3.0      57.4
+emp h=3 lvl 3.3492 cond=all dm=y n=122 (all (08-23..))                                0.557  0.055     +52.53       +8.0      58.6
+emp h=3 lvl 3.3492 cond=neg dm=n n=84 (all (08-23..))                                 0.238  0.067     +14.86       +1.9      50.3
+emp h=3 lvl 3.3492 cond=all dm=n n=27 (since 11-26 (30d))                             0.259  0.071     +17.35       +2.1      51.7
+emp h=3 lvl 3.3492 cond=all dm=y n=27 (since 11-26 (30d))                             0.667  0.071     +65.43       +7.8      55.6
+emp h=3 lvl 3.3492 cond=neg dm=n n=20 (since 11-26 (30d))                             0.300  0.092     +22.16       +2.0      54.1
+emp h=3 lvl 3.3492 cond=all dm=n n=11 (since 12-12 (14d))                             0.364  0.135     +29.67       +1.9      56.8
+emp h=3 lvl 3.3492 cond=all dm=y n=11 (since 12-12 (14d))                             0.545  0.146     +51.12       +3.0      58.8
+emp h=3 lvl 3.3492 cond=neg dm=n n=9 (since 12-12 (14d))                              0.333  0.141     +26.09       +1.6      55.6
+
+14 lots on 3.36 (held either way):
+   empirical h=1 level 3.3405 cond=all dm=n n=124: P(print > 3.36) = 0.065 (SE blk7 0.030) -> 14-lot EV $0.90
+   empirical h=1 level 3.3405 cond=all dm=y n=124: P(print > 3.36) = 0.089 (SE blk7 0.027) -> 14-lot EV $1.24
+   empirical h=1 level 3.3405 cond=neg dm=n n=85: P(print > 3.36) = 0.000 (SE blk7 0.000) -> 14-lot EV $0.00
+   empirical h=2 level 3.3405 cond=all dm=n n=123: P(print > 3.36) = 0.106 (SE blk7 0.046) -> 14-lot EV $1.48
+   empirical h=2 level 3.3405 cond=all dm=y n=123: P(print > 3.36) = 0.179 (SE blk7 0.034) -> 14-lot EV $2.50
+   empirical h=2 level 3.3405 cond=neg dm=n n=84: P(print > 3.36) = 0.012 (SE blk7 0.012) -> 14-lot EV $0.17
+   ladder: W-28 3.36 YES ask 0.01 (the tick floor), no bids -> 14-lot market value at most about $0.14; fit A normal tail ~ 0.
+
+RANGE OF THE ESTIMATES (model error, not sampling error):
+   P(print > 3.34) across all rows above: min 0.000  max 0.667; hold-minus-sell ranges $-13.24 .. $+65.43 against breakeven P* = 0.112
+   the table's SEs are the sampling error of the empirical step function only; they do NOT include (i) the uncertainty of the 12-27 level (3.3405 is a quote-based centre,
+   not a print), (ii) the choice of level 3.3405 / 3.3365 / 3.3492, (iii) the choice of window or regime, (iv) the book moving before an actual sale.
+   NOT done: the error of the D-ladder centre against the realised print (the way to put (i) in a number) was not measured here.
