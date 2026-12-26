@@ -1,0 +1,249 @@
+# P6 history PIT / width / centre calibration and leave-one-out ladder entries (script p6_hist_pit.py)
+
+Design: research/notes/p6-hist-pit-2026-12-25.prereg.txt (written before any outcome statistic). Read-only, deterministic.
+CAVEATS: `yb`/`ya` are the CLOSING best bid / ask of that hour (one quote an hour); sizes are 0 so depth is unknown and a taker fill at the touch is an ASSUMPTION; no perps in these frames; a rung with no candle in the hour is absent from the frame (not carried forward).
+
+fee self-check: 0 of 99 prices differ between the scorer's formula and engine.fees.kalshi_fee(p, 100)/100 (0 expected).
+history frames read: 2968 (first 2026-08-17 13:00Z, last 2026-12-19 04:00Z); frames with ts off the hour: 0; duplicate market records inside a frame: 0.
+confirmatory cells = 5 rows x 4 horizons x 4 statistics = 80; fund bar t >= 3.34; two-sided normal Bonferroni bar for 80 cells at 5% = 3.42; bar applied = 3.42.
+
+## 0. Data hygiene
+
+| series | events in history | with print | with >= 1 frame | rungs/event min-median-max | print vs rung result: disagree (print > K) / ties (print == K) | rungs without res | events whose rungs disagree on print or close | first close | last close (events with frames) |
+|---|---|---|---|---|---|---|---|---|---|
+| KXWTI | 82 | 82 | 82 | 30-30-75 | 0 / 2 | 0 | 0 | 2026-08-24 | 2026-12-18 |
+| KXBRENTD | 64 | 64 | 64 | 20-20-40 | 0 / 1 | 0 | 0 | 2026-08-24 | 2026-12-17 |
+| KXCOPPERD | 67 | 67 | 67 | 40-50-60 | 0 / 32 | 0 | 0 | 2026-08-24 | 2026-12-17 |
+| KXNATGASD | 64 | 64 | 63 | 60-80-180 | 0 / 16 | 0 | 0 | 2026-08-24 | 2026-12-17 |
+
+- print equal to a strike (tie): KXBRENTD-26SEP2117 print 96.0 = strike 96.0 res 0.0; KXCOPPERD-26AUG2617 print 6.6 = strike 6.6 res 0.0; KXCOPPERD-26DEC0217 print 5.66 = strike 5.66 res 0.0; KXCOPPERD-26DEC0317 print 5.68 = strike 5.68 res 0.0; KXCOPPERD-26DEC0717 print 5.58 = strike 5.58 res 0.0; KXCOPPERD-26DEC0817 print 5.58 = strike 5.58 res 0.0; KXCOPPERD-26DEC1417 print 5.3 = strike 5.3 res 0.0; KXCOPPERD-26DEC1617 print 5.34 = strike 5.34 res 0.0; KXCOPPERD-26NOV0217 print 6.62 = strike 6.62 res 0.0; KXCOPPERD-26NOV0417 print 6.52 = strike 6.52 res 0.0; KXCOPPERD-26NOV0517 print 6.28 = strike 6.28 res 0.0; KXCOPPERD-26NOV1017 print 6.36 = strike 6.36 res 0.0; KXCOPPERD-26NOV1117 print 6.36 = strike 6.36 res 0.0; KXCOPPERD-26NOV1617 print 6.08 = strike 6.08 res 0.0; KXCOPPERD-26NOV1917 print 5.68 = strike 5.68 res 0.0; KXCOPPERD-26NOV2417 print 5.48 = strike 5.48 res 0.0; KXCOPPERD-26NOV2517 print 5.48 = strike 5.48 res 0.0; KXCOPPERD-26OCT0117 print 6.58 = strike 6.58 res 0.0; KXCOPPERD-26OCT0617 print 6.66 = strike 6.66 res 0.0; KXCOPPERD-26OCT0717 print 6.64 = strike 6.64 res 0.0; KXCOPPERD-26OCT1317 print 6.8 = strike 6.8 res 0.0; KXCOPPERD-26OCT2217 print 6.48 = strike 6.48 res 0.0; KXCOPPERD-26OCT2717 print 6.74 = strike 6.74 res 0.0; KXCOPPERD-26OCT2817 print 6.76 = strike 6.76 res 0.0; KXCOPPERD-26OCT2917 print 6.68 = strike 6.68 res 0.0; KXCOPPERD-26SEP0817 print 6.78 = strike 6.78 res 0.0; KXCOPPERD-26SEP1417 print 6.4 = strike 6.4 res 0.0; KXCOPPERD-26SEP1517 print 6.46 = strike 6.46 res 0.0; KXCOPPERD-26SEP1617 print 6.44 = strike 6.44 res 0.0; KXCOPPERD-26SEP1717 print 6.62 = strike 6.62 res 0.0; KXCOPPERD-26SEP2217 print 6.9 = strike 6.9 res 0.0; KXCOPPERD-26SEP2917 print 6.66 = strike 6.66 res 0.0; KXCOPPERD-26SEP3017 print 6.64 = strike 6.64 res 0.0; KXNATGASD-26AUG2517 print 2.845 = strike 2.845 res 0.0; KXNATGASD-26AUG2717 print 2.905 = strike 2.905 res 0.0; KXNATGASD-26AUG3117 print 2.93 = strike 2.93 res 0.0; KXNATGASD-26DEC1517 print 3.355 = strike 3.355 res 0.0; KXNATGASD-26NOV0317 print 2.905 = strike 2.905 res 0.0; KXNATGASD-26NOV1917 print 3.665 = strike 3.665 res 0.0; KXNATGASD-26NOV2517 print 3.675 = strike 3.675 res 0.0; KXNATGASD-26OCT0117 print 2.95 = strike 2.95 res 0.0; KXNATGASD-26OCT0517 print 3.08 = strike 3.08 res 0.0; KXNATGASD-26OCT1917 print 3.325 = strike 3.325 res 0.0; KXNATGASD-26OCT2717 print 3.065 = strike 3.065 res 0.0; KXNATGASD-26OCT2817 print 3.03 = strike 3.03 res 0.0; KXNATGASD-26OCT2917 print 2.905 = strike 2.905 res 0.0; KXNATGASD-26SEP0217 print 3.0 = strike 3.0 res 0.0; KXNATGASD-26SEP0317 print 2.925 = strike 2.925 res 0.0; KXNATGASD-26SEP2917 print 3.015 = strike 3.015 res 0.0; KXWTI-26DEC0214 print 86.99 = strike 86.99 res 0.0; KXWTI-26OCT0814 print 91.49 = strike 91.49 res 0.0. A rung is YES iff print > K strictly in every other case (0 disagreements above).
+- events with a print and rungs but no frame (not scorable): per series KXWTI 0, KXBRENTD 0, KXCOPPERD 0, KXNATGASD 1; earliest close without a frame 2026-12-08, latest 2026-12-08.
+- scorable events skipped at a horizon (no frame at or before close - h, or older than 90 min beyond): KXBRENTD-26AUG2517 h24 (none), KXCOPPERD-26AUG2517 h24 (none), KXNATGASD-26AUG2517 h24 (none), KXNATGASD-26DEC0217 h8 (gap), KXNATGASD-26OCT1417 h8 (gap), KXNATGASD-26OCT1417 h24 (gap).
+- rung records in frames of the four series: 371797; one-sided (no yb or no ya): 71009 (19.1%); crossed (ya < yb): 0; frames of an event stamped after its close: 0.
+- staleness: of 275279 rung records whose previous hourly frame also quotes it two-sided, 54992 (20.0%) have yb and ya both unchanged from the previous hour.
+
+| series | h | events | frame none | frame > 90 min away | frame used | mean frame age beyond h (min) | two-sided rungs med [min,max] | filtered rungs med [min,max] | >= 5 filtered | >= 5 two-sided | monotonicity violations / adjacent pairs (events with >= 1) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXWTI | 2 | 82 | 0 | 0 | 82 | 30 | 10 [4,17] | 8 [3,16] | 80 | 80 | 6 / 734 (6) |
+| KXWTI | 4 | 82 | 0 | 0 | 82 | 30 | 14 [7,22] | 11 [5,20] | 82 | 82 | 15 / 1083 (14) |
+| KXWTI | 8 | 82 | 0 | 0 | 82 | 30 | 19 [10,28] | 16 [7,27] | 82 | 82 | 36 / 1457 (22) |
+| KXWTI | 24 | 82 | 0 | 0 | 82 | 30 | 23 [12,31] | 22 [7,30] | 82 | 82 | 64 / 1781 (42) |
+| KXBRENTD | 2 | 64 | 0 | 0 | 64 | 0 | 8 [4,15] | 7 [4,15] | 59 | 60 | 10 / 445 (10) |
+| KXBRENTD | 4 | 64 | 0 | 0 | 64 | 0 | 10 [6,17] | 10 [6,17] | 64 | 64 | 12 / 631 (11) |
+| KXBRENTD | 8 | 64 | 0 | 0 | 64 | 0 | 15 [10,26] | 15 [9,26] | 64 | 64 | 19 / 902 (18) |
+| KXBRENTD | 24 | 64 | 1 | 0 | 63 | 0 | 16 [4,27] | 16 [0,27] | 51 | 62 | 55 / 975 (18) |
+| KXCOPPERD | 2 | 67 | 0 | 0 | 67 | 0 | 6 [5,14] | 6 [4,14] | 64 | 67 | 23 / 403 (21) |
+| KXCOPPERD | 4 | 67 | 0 | 0 | 67 | 0 | 9 [6,17] | 9 [6,17] | 67 | 67 | 32 / 586 (23) |
+| KXCOPPERD | 8 | 67 | 0 | 0 | 67 | 0 | 17 [4,32] | 16 [4,32] | 66 | 66 | 40 / 1056 (25) |
+| KXCOPPERD | 24 | 67 | 1 | 0 | 66 | 0 | 14 [5,32] | 14 [1,32] | 65 | 66 | 15 / 933 (12) |
+| KXNATGASD | 2 | 63 | 0 | 0 | 63 | 1 | 20 [0,32] | 20 [0,32] | 55 | 56 | 64 / 1122 (32) |
+| KXNATGASD | 4 | 63 | 0 | 0 | 63 | 0 | 32 [0,59] | 29 [0,51] | 55 | 56 | 118 / 1832 (43) |
+| KXNATGASD | 8 | 63 | 0 | 2 | 61 | 0 | 37 [0,70] | 31 [0,70] | 56 | 56 | 245 / 2177 (51) |
+| KXNATGASD | 24 | 63 | 1 | 1 | 61 | 0 | 28 [0,78] | 25 [0,73] | 52 | 52 | 124 / 1560 (32) |
+
+| series | h | PIT fits | at a bound (excluded) | where | 4-start beat the 0.003 start | median implied sd (log, to close) | median implied annualised vol |
+|---|---|---|---|---|---|---|---|
+| KXWTI | 2 | 80 | 0 | - | 0 | 0.00904 | 0.535 |
+| KXWTI | 4 | 82 | 0 | - | 0 | 0.01286 | 0.567 |
+| KXWTI | 8 | 82 | 0 | - | 0 | 0.01846 | 0.593 |
+| KXWTI | 24 | 82 | 0 | - | 0 | 0.02354 | 0.445 |
+| KXBRENTD | 2 | 59 | 0 | - | 0 | 0.00645 | 0.427 |
+| KXBRENTD | 4 | 64 | 0 | - | 0 | 0.00952 | 0.446 |
+| KXBRENTD | 8 | 64 | 0 | - | 0 | 0.01717 | 0.568 |
+| KXBRENTD | 24 | 51 | 0 | - | 0 | 0.02230 | 0.426 |
+| KXCOPPERD | 2 | 64 | 0 | - | 0 | 0.00239 | 0.158 |
+| KXCOPPERD | 4 | 67 | 0 | - | 0 | 0.00366 | 0.171 |
+| KXCOPPERD | 8 | 66 | 0 | - | 0 | 0.00840 | 0.278 |
+| KXCOPPERD | 24 | 65 | 0 | - | 0 | 0.01240 | 0.237 |
+| KXNATGASD | 2 | 55 | 0 | - | 0 | 0.00611 | 0.404 |
+| KXNATGASD | 4 | 55 | 0 | - | 0 | 0.01174 | 0.549 |
+| KXNATGASD | 8 | 56 | 0 | - | 0 | 0.01946 | 0.644 |
+| KXNATGASD | 24 | 52 | 4 | KXNATGASD-26DEC0317 (L 3.08, sd 0.1221), KXNATGASD-26DEC1617 (L 3.774, sd 0.1114), KXNATGASD-26NOV1017 (L 3.834, sd 0.1134), KXNATGASD-26OCT2117 (L 3.774, sd 0.1056) | 0 | 0.02841 | 0.543 |
+
+## 1. PIT: width and centre of the ladder-implied lognormal
+
+z = (ln print - ln L) / sd. mean z > 0: the print is above the ladder centre. std z = 1 means the width is right; > 1: the ladder is too narrow (tails underpriced). t is over independent clusters (daily rows: UTC day, so gold and silver daily share one cluster; weekly rows: the weekly close). Cluster = event on the single-series rows. Coverage nominal 0.68 / 0.90. Verdict per the pre-registered rule (bar 3.42; `candidate` needs >= 30 clusters).
+
+| row | h | events | clusters | mean z | t | p | std z [95% CI] | mean z^2 (t vs 1) | cov 68% | cov 90% | verdict |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXWTI | 2 | 80 | 80 | +0.02 | +0.13 | 0.898 | 1.07 [0.92, 1.26] | 1.12 (+0.57) | 0.70 | 0.89 | no edge |
+| KXWTI | 4 | 82 | 82 | +0.02 | +0.18 | 0.857 | 1.12 [0.97, 1.32] | 1.23 (+1.01) | 0.63 | 0.89 | no edge |
+| KXWTI | 8 | 82 | 82 | +0.02 | +0.12 | 0.901 | 1.10 [0.96, 1.31] | 1.21 (+1.07) | 0.61 | 0.84 | no edge |
+| KXWTI | 24 | 82 | 82 | -0.03 | -0.19 | 0.847 | 1.19 [1.04, 1.41] | 1.41 (+1.69) | 0.62 | 0.85 | no edge |
+| KXBRENTD | 2 | 59 | 59 | -0.01 | -0.09 | 0.930 | 0.75 [0.64, 0.92] | 0.56 (-4.02) | 0.81 | 0.97 | no edge |
+| KXBRENTD | 4 | 64 | 64 | +0.04 | +0.39 | 0.701 | 0.87 [0.74, 1.05] | 0.74 (-2.37) | 0.72 | 0.98 | no edge |
+| KXBRENTD | 8 | 64 | 64 | +0.04 | +0.31 | 0.757 | 0.94 [0.80, 1.14] | 0.87 (-0.81) | 0.75 | 0.94 | no edge |
+| KXBRENTD | 24 | 51 | 51 | +0.07 | +0.35 | 0.726 | 1.34 [1.12, 1.66] | 1.75 (+2.04) | 0.59 | 0.78 | no edge |
+| KXCOPPERD | 2 | 64 | 64 | +0.20 | +1.63 | 0.108 | 1.00 [0.85, 1.21] | 1.03 (+0.13) | 0.70 | 0.92 | unproven |
+| KXCOPPERD | 4 | 67 | 67 | +0.11 | +0.72 | 0.476 | 1.28 [1.10, 1.54] | 1.63 (+1.33) | 0.64 | 0.84 | no edge |
+| KXCOPPERD | 8 | 66 | 66 | +0.02 | +0.17 | 0.866 | 1.01 [0.86, 1.22] | 1.00 (+0.01) | 0.73 | 0.92 | no edge |
+| KXCOPPERD | 24 | 65 | 65 | -0.19 | -1.03 | 0.308 | 1.52 [1.29, 1.83] | 2.30 (+2.17) | 0.52 | 0.75 | unproven |
+| KXNATGASD | 2 | 55 | 55 | +0.11 | +0.88 | 0.385 | 0.91 [0.76, 1.11] | 0.82 (-0.88) | 0.75 | 0.95 | no edge |
+| KXNATGASD | 4 | 55 | 55 | +0.16 | +1.40 | 0.167 | 0.83 [0.70, 1.03] | 0.71 (-2.23) | 0.78 | 0.95 | unproven |
+| KXNATGASD | 8 | 56 | 56 | +0.32 | +2.01 | 0.049 | 1.18 [0.99, 1.45] | 1.47 (+1.40) | 0.66 | 0.82 | unproven |
+| KXNATGASD | 24 | 48 | 48 | +0.14 | +0.98 | 0.330 | 0.99 [0.83, 1.25] | 0.99 (-0.05) | 0.71 | 0.94 | no edge |
+| DAILY | 2 | 258 | 82 | +0.13 | +2.00 | 0.049 | 0.95 [0.88, 1.04] | 0.89 (-0.89) | 0.74 | 0.93 | unproven |
+| DAILY | 4 | 268 | 84 | +0.11 | +1.39 | 0.170 | 1.05 [0.97, 1.15] | 1.18 (+0.97) | 0.69 | 0.91 | unproven |
+| DAILY | 8 | 268 | 84 | +0.10 | +1.38 | 0.170 | 1.06 [0.98, 1.16] | 1.04 (+0.30) | 0.68 | 0.88 | unproven |
+| DAILY | 24 | 246 | 84 | -0.05 | -0.54 | 0.590 | 1.28 [1.18, 1.41] | 1.53 (+2.27) | 0.61 | 0.83 | no edge |
+
+### 1b. Signed centre gap L - print and split-half by date (first floor(n/2) clusters by close vs the rest)
+
+| row | h | clusters | mean gap $ (t) | sd $ | mean gap bp of print (t) | z first half (n) | z second half (n) | gap bp first half | gap bp second half |
+|---|---|---|---|---|---|---|---|---|---|
+| KXWTI | 2 | 80 | +0.00 (+0.04) | 0.84 | +0.8 (+0.08) | -0.02 (40) | +0.05 (40) | +6.2 | -4.6 |
+| KXWTI | 4 | 82 | -0.04 (-0.25) | 1.35 | -1.5 (-0.09) | +0.31 (41) | -0.27 (41) | -34.2 | +31.2 |
+| KXWTI | 8 | 82 | +0.01 (+0.04) | 1.87 | +2.6 (+0.11) | +0.17 (41) | -0.14 (41) | -26.9 | +32.0 |
+| KXWTI | 24 | 82 | +0.11 (+0.41) | 2.53 | +17.8 (+0.58) | +0.14 (41) | -0.19 (41) | -13.9 | +49.5 |
+| KXBRENTD | 2 | 59 | -0.00 (-0.08) | 0.50 | +0.0 (+0.00) | +0.04 (29) | -0.05 (30) | -2.5 | +2.5 |
+| KXBRENTD | 4 | 64 | -0.06 (-0.59) | 0.82 | -5.0 (-0.47) | +0.08 (32) | +0.00 (32) | -7.9 | -2.1 |
+| KXBRENTD | 8 | 64 | -0.07 (-0.34) | 1.69 | -4.7 (-0.21) | +0.22 (32) | -0.15 (32) | -32.7 | +23.4 |
+| KXBRENTD | 24 | 51 | -0.12 (-0.28) | 3.11 | -10.6 (-0.23) | +0.25 (25) | -0.11 (26) | -48.4 | +25.8 |
+| KXCOPPERD | 2 | 64 | -0.00 (-1.92) | 0.02 | -6.1 (-1.80) | +0.31 (32) | +0.10 (32) | -7.2 | -5.0 |
+| KXCOPPERD | 4 | 67 | -0.00 (-0.97) | 0.03 | -5.5 (-0.98) | +0.10 (33) | +0.12 (34) | -4.4 | -6.6 |
+| KXCOPPERD | 8 | 66 | -0.01 (-0.67) | 0.06 | -8.7 (-0.66) | +0.04 (33) | -0.00 (33) | -6.1 | -11.2 |
+| KXCOPPERD | 24 | 65 | +0.02 (+1.20) | 0.11 | +29.3 (+1.29) | -0.02 (32) | -0.37 (33) | +2.7 | +55.1 |
+| KXNATGASD | 2 | 55 | -0.00 (-0.72) | 0.02 | -5.5 (-0.69) | +0.11 (27) | +0.10 (28) | -3.9 | -6.9 |
+| KXNATGASD | 4 | 55 | -0.01 (-1.59) | 0.03 | -18.0 (-1.44) | +0.28 (27) | +0.04 (28) | -25.4 | -10.9 |
+| KXNATGASD | 8 | 56 | -0.02 (-2.06) | 0.07 | -56.2 (-1.96) | +0.47 (28) | +0.16 (28) | -64.8 | -47.6 |
+| KXNATGASD | 24 | 48 | -0.01 (-0.79) | 0.10 | -29.6 (-0.71) | +0.13 (24) | +0.15 (24) | -27.7 | -31.5 |
+| DAILY | 2 | 82 | n/a (mixed metals) | - | -7.9 (-1.57) | +0.13 (41) | +0.14 (41) | -4.7 | -11.1 |
+| DAILY | 4 | 84 | n/a (mixed metals) | - | -13.2 (-1.47) | +0.28 (42) | -0.05 (42) | -27.9 | +1.6 |
+| DAILY | 8 | 84 | n/a (mixed metals) | - | -19.0 (-1.49) | +0.23 (42) | -0.02 (42) | -34.9 | -3.0 |
+| DAILY | 24 | 84 | n/a (mixed metals) | - | +12.4 (+0.65) | +0.07 (42) | -0.16 (42) | -2.9 | +27.7 |
+
+### 1c. Gold-silver daily z on the same day (descriptive: why the two are pooled by day)
+
+| h | days with both | Pearson r | mean z gold | mean z silver |
+|---|---|---|---|---|
+| 2 | 0 | - | - | - |
+| 4 | 0 | - | - | - |
+| 8 | 0 | - | - | - |
+| 24 | 0 | - | - | - |
+
+## 2. The scorer's calibration bias on the history (mean over two-sided rungs of res - mid, cents; >= 3 rungs; mean over clusters)
+
+The 9-event note found +14.4c at 120 min (t +3.39, gold daily, silver daily and gold weekly). Here the same statistic on the history frame at h = 2 and the other horizons.
+
+| row | h | events | clusters | mean bias c | sd | t | p | first half (n) | second half (n) | verdict |
+|---|---|---|---|---|---|---|---|---|---|---|
+| KXWTI | 2 | 82 | 82 | +0.1 | 17.3 | +0.03 | 0.973 | -0.4 (41) | +0.5 (41) | no edge |
+| KXWTI | 4 | 82 | 82 | +0.7 | 18.3 | +0.33 | 0.741 | +5.1 (41) | -3.8 (41) | no edge |
+| KXWTI | 8 | 82 | 82 | +0.9 | 19.0 | +0.44 | 0.663 | +3.7 (41) | -1.9 (41) | no edge |
+| KXWTI | 24 | 82 | 82 | -0.8 | 21.2 | -0.35 | 0.727 | +1.4 (41) | -3.1 (41) | no edge |
+| KXBRENTD | 2 | 64 | 64 | -0.0 | 12.7 | -0.01 | 0.991 | +0.1 (32) | -0.1 (32) | no edge |
+| KXBRENTD | 4 | 64 | 64 | -0.0 | 16.6 | -0.01 | 0.992 | +0.5 (32) | -0.6 (32) | no edge |
+| KXBRENTD | 8 | 64 | 64 | +0.8 | 19.6 | +0.33 | 0.741 | +3.7 (32) | -2.1 (32) | no edge |
+| KXBRENTD | 24 | 63 | 63 | +3.6 | 27.6 | +1.05 | 0.300 | +7.1 (31) | +0.3 (32) | unproven |
+| KXCOPPERD | 2 | 67 | 67 | -0.4 | 13.1 | -0.23 | 0.817 | +1.4 (33) | -2.1 (34) | no edge |
+| KXCOPPERD | 4 | 67 | 67 | -0.3 | 14.9 | -0.18 | 0.856 | +0.7 (33) | -1.3 (34) | no edge |
+| KXCOPPERD | 8 | 67 | 67 | -0.6 | 14.9 | -0.35 | 0.728 | -0.7 (33) | -0.6 (34) | no edge |
+| KXCOPPERD | 24 | 66 | 66 | -3.6 | 26.6 | -1.10 | 0.277 | -0.6 (33) | -6.6 (33) | unproven |
+| KXNATGASD | 2 | 56 | 56 | +1.4 | 17.0 | +0.60 | 0.548 | +2.0 (28) | +0.8 (28) | no edge |
+| KXNATGASD | 4 | 56 | 56 | +1.7 | 17.5 | +0.74 | 0.463 | +3.6 (28) | -0.1 (28) | no edge |
+| KXNATGASD | 8 | 56 | 56 | +3.4 | 28.9 | +0.88 | 0.384 | +6.0 (28) | +0.8 (28) | no edge |
+| KXNATGASD | 24 | 55 | 55 | +0.9 | 24.8 | +0.28 | 0.779 | +4.7 (27) | -2.7 (28) | no edge |
+| DAILY | 2 | 269 | 84 | +1.2 | 10.1 | +1.11 | 0.269 | +1.2 (42) | +1.3 (42) | unproven |
+| DAILY | 4 | 269 | 84 | +1.4 | 12.8 | +0.99 | 0.324 | +4.0 (42) | -1.2 (42) | no edge |
+| DAILY | 8 | 269 | 84 | +1.5 | 13.2 | +1.05 | 0.296 | +3.5 (42) | -0.5 (42) | unproven |
+| DAILY | 24 | 266 | 84 | -0.1 | 15.7 | -0.07 | 0.945 | +1.8 (42) | -2.0 (42) | no edge |
+
+## 3. Leave-one-out ladder entries, LOO-S (scorer rung set: every two-sided rung, >= 5), margin 0.05
+
+Taker entry on the held-out rung at the touch (assumed fill): YES if fair - ask - fee >= margin, NO if (1 - fair) - na - fee >= margin; P&L per contract = payoff - cost - fee, held to settlement, cents. Cluster P&L = mean over all entries in the cluster; mean / sd / t over clusters with entries. `eligible` = clusters with a frame holding >= 5 rungs.
+
+| row | h | eligible clusters | held-out rungs evaluated | entries at >= 1c | entries at 5c | NO share | clusters with entries | mean P&L c / contract | sd (clusters) | t | p | first half (n) | second half (n) | verdict |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXWTI | 2 | 80 | 808 | 154 | 2 | 1.00 | 2 | +79.93 | 5.9 | +19.17 | 0.033 | +84.10 (1) | +75.76 (1) | unproven |
+| KXWTI | 4 | 82 | 1165 | 161 | 1 | 0.00 | 1 | -23.21 | - | - | - | - (0) | -23.21 (1) | unproven |
+| KXWTI | 8 | 82 | 1539 | 201 | 4 | 0.25 | 4 | -11.37 | 50.4 | -0.45 | 0.683 | -34.47 (2) | +11.73 (2) | unproven |
+| KXWTI | 24 | 82 | 1863 | 119 | 8 | 0.25 | 6 | +2.18 | 28.4 | +0.19 | 0.858 | -7.08 (3) | +11.45 (3) | unproven |
+| KXBRENTD | 2 | 60 | 493 | 131 | 2 | 0.50 | 2 | -12.74 | 0.0 | -inf | 0.000 | -12.74 (1) | -12.74 (1) | unproven |
+| KXBRENTD | 4 | 64 | 695 | 127 | 3 | 0.67 | 3 | +44.78 | 33.1 | +2.34 | 0.144 | +7.48 (1) | +63.44 (2) | unproven |
+| KXBRENTD | 8 | 64 | 966 | 121 | 1 | 0.00 | 1 | -21.12 | - | - | - | - (0) | -21.12 (1) | unproven |
+| KXBRENTD | 24 | 62 | 1034 | 63 | 26 | 0.58 | 8 | +4.65 | 38.9 | +0.34 | 0.745 | +2.03 (4) | +7.27 (4) | unproven |
+| KXCOPPERD | 2 | 67 | 470 | 266 | 100 | 0.40 | 50 | +1.46 | 23.2 | +0.45 | 0.657 | +1.78 (25) | +1.15 (25) | no edge |
+| KXCOPPERD | 4 | 67 | 653 | 307 | 50 | 0.52 | 26 | -1.49 | 26.5 | -0.29 | 0.777 | +3.75 (13) | -6.73 (13) | no edge |
+| KXCOPPERD | 8 | 66 | 1119 | 373 | 58 | 0.48 | 26 | -2.89 | 27.4 | -0.54 | 0.596 | -10.12 (13) | +4.35 (13) | no edge |
+| KXCOPPERD | 24 | 66 | 999 | 96 | 5 | 0.60 | 5 | -4.74 | 41.8 | -0.25 | 0.812 | +16.59 (2) | -18.97 (3) | unproven |
+| KXNATGASD | 2 | 56 | 1178 | 155 | 23 | 0.52 | 15 | +0.92 | 27.9 | +0.13 | 0.900 | -0.39 (7) | +2.08 (8) | no edge |
+| KXNATGASD | 4 | 56 | 1888 | 140 | 24 | 0.54 | 7 | +5.74 | 22.9 | +0.66 | 0.532 | -6.55 (3) | +14.96 (4) | unproven |
+| KXNATGASD | 8 | 56 | 2233 | 393 | 70 | 0.59 | 16 | -21.71 | 32.2 | -2.70 | 0.017 | -31.35 (8) | -12.07 (8) | no edge |
+| KXNATGASD | 24 | 52 | 1605 | 379 | 231 | 0.55 | 20 | -0.05 | 28.9 | -0.01 | 0.993 | -5.54 (10) | +5.43 (10) | no edge |
+| DAILY | 2 | 83 | 2949 | 706 | 127 | 0.43 | 56 | +3.76 | 26.5 | +1.06 | 0.294 | +2.40 (28) | +5.12 (28) | unproven |
+| DAILY | 4 | 84 | 4401 | 735 | 78 | 0.53 | 33 | +0.34 | 25.7 | +0.08 | 0.940 | +1.70 (16) | -0.94 (17) | no edge |
+| DAILY | 8 | 84 | 5857 | 1088 | 133 | 0.53 | 39 | -7.11 | 26.9 | -1.65 | 0.107 | -11.40 (19) | -3.03 (20) | no edge |
+| DAILY | 24 | 84 | 5501 | 657 | 270 | 0.54 | 29 | +0.89 | 25.0 | +0.19 | 0.849 | -2.66 (14) | +4.21 (15) | no edge |
+
+## 4. Leave-one-out ladder entries, LOO-F (rungs with spread <= 0.10 and mid in [0.02, 0.98], >= 5), margin 0.05
+
+Taker entry on the held-out rung at the touch (assumed fill): YES if fair - ask - fee >= margin, NO if (1 - fair) - na - fee >= margin; P&L per contract = payoff - cost - fee, held to settlement, cents. Cluster P&L = mean over all entries in the cluster; mean / sd / t over clusters with entries. `eligible` = clusters with a frame holding >= 5 rungs.
+
+| row | h | eligible clusters | held-out rungs evaluated | entries at >= 1c | entries at 5c | NO share | clusters with entries | mean P&L c / contract | sd (clusters) | t | p | first half (n) | second half (n) | verdict |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXWTI | 2 | 80 | 690 | 152 | 4 | 0.50 | 3 | +45.50 | 37.4 | +2.11 | 0.170 | +9.37 (1) | +63.57 (2) | unproven |
+| KXWTI | 4 | 82 | 975 | 162 | 0 | - | 0 | - | - | - | - | - (0) | - (0) | unproven |
+| KXWTI | 8 | 82 | 1340 | 201 | 4 | 0.25 | 4 | -11.37 | 50.4 | -0.45 | 0.683 | -34.47 (2) | +11.73 (2) | unproven |
+| KXWTI | 24 | 82 | 1725 | 116 | 7 | 0.29 | 6 | -9.95 | 44.0 | -0.55 | 0.604 | -31.35 (3) | +11.45 (3) | unproven |
+| KXBRENTD | 2 | 59 | 458 | 130 | 4 | 0.50 | 3 | -12.39 | 0.6 | -35.23 | 0.001 | -12.74 (1) | -12.21 (2) | unproven |
+| KXBRENTD | 4 | 64 | 678 | 127 | 3 | 0.67 | 3 | +44.78 | 33.1 | +2.34 | 0.144 | +7.48 (1) | +63.44 (2) | unproven |
+| KXBRENTD | 8 | 64 | 945 | 121 | 1 | 0.00 | 1 | -21.12 | - | - | - | - (0) | -21.12 (1) | unproven |
+| KXBRENTD | 24 | 51 | 831 | 24 | 4 | 0.50 | 3 | +29.14 | 45.5 | +1.11 | 0.382 | +21.76 (1) | +32.83 (2) | unproven |
+| KXCOPPERD | 2 | 64 | 435 | 252 | 89 | 0.42 | 46 | +2.12 | 24.5 | +0.59 | 0.559 | +3.04 (23) | +1.20 (23) | no edge |
+| KXCOPPERD | 4 | 67 | 625 | 289 | 40 | 0.50 | 23 | -1.24 | 30.4 | -0.20 | 0.846 | -0.78 (11) | -1.67 (12) | no edge |
+| KXCOPPERD | 8 | 66 | 1090 | 373 | 55 | 0.51 | 26 | -10.75 | 26.2 | -2.09 | 0.047 | -10.06 (13) | -11.45 (13) | no edge |
+| KXCOPPERD | 24 | 65 | 984 | 96 | 5 | 0.60 | 5 | -4.74 | 41.8 | -0.25 | 0.812 | +16.59 (2) | -18.97 (3) | unproven |
+| KXNATGASD | 2 | 55 | 1115 | 135 | 14 | 0.36 | 10 | +4.55 | 31.4 | +0.46 | 0.657 | +13.93 (5) | -4.84 (5) | no edge |
+| KXNATGASD | 4 | 55 | 1761 | 106 | 8 | 0.25 | 5 | +22.22 | 25.1 | +1.98 | 0.119 | +23.20 (2) | +21.56 (3) | unproven |
+| KXNATGASD | 8 | 56 | 1877 | 137 | 17 | 0.35 | 7 | -14.72 | 38.6 | -1.01 | 0.352 | -20.66 (3) | -10.26 (4) | unproven |
+| KXNATGASD | 24 | 52 | 1288 | 36 | 13 | 0.54 | 3 | -32.53 | 18.7 | -3.01 | 0.095 | -14.37 (1) | -41.61 (2) | unproven |
+| DAILY | 2 | 82 | 2698 | 669 | 111 | 0.41 | 53 | +4.04 | 27.9 | +1.05 | 0.296 | +4.72 (26) | +3.37 (27) | unproven |
+| DAILY | 4 | 84 | 4039 | 684 | 51 | 0.47 | 28 | +5.48 | 31.2 | +0.93 | 0.361 | +1.75 (14) | +9.21 (14) | no edge |
+| DAILY | 8 | 84 | 5252 | 832 | 77 | 0.45 | 34 | -11.03 | 27.4 | -2.35 | 0.025 | -12.57 (17) | -9.50 (17) | no edge |
+| DAILY | 24 | 84 | 4828 | 272 | 29 | 0.48 | 15 | -6.31 | 37.8 | -0.65 | 0.528 | -19.85 (7) | +5.54 (8) | no edge |
+
+## 5. Margin sensitivity, LOO-S (descriptive only, no verdict): entries / clusters with entries / mean P&L c (t)
+
+| row | h | 1c | 3c | 5c |
+|---|---|---|---|---|
+| KXWTI | 2 | 154 / 65 / +1.22 (+1.08) | 23 / 18 / +1.23 (+0.25) | 2 / 2 / +79.93 (+19.17) |
+| KXWTI | 4 | 161 / 62 / -1.62 (-0.59) | 8 / 8 / -5.52 (-0.93) | 1 / 1 / -23.21 (-) |
+| KXWTI | 8 | 201 / 69 / -0.18 (-0.07) | 21 / 14 / +2.82 (+0.37) | 4 / 4 / -11.37 (-0.45) |
+| KXWTI | 24 | 119 / 48 / +1.49 (+0.55) | 21 / 12 / -7.22 (-0.84) | 8 / 6 / +2.18 (+0.19) |
+| KXBRENTD | 2 | 131 / 52 / -1.94 (-1.10) | 20 / 13 / -1.57 (-0.35) | 2 / 2 / -12.74 (-inf) |
+| KXBRENTD | 4 | 127 / 52 / +0.23 (+0.15) | 14 / 8 / +12.63 (+1.39) | 3 / 3 / +44.78 (+2.34) |
+| KXBRENTD | 8 | 121 / 47 / +1.00 (+0.33) | 13 / 10 / +1.17 (+0.29) | 1 / 1 / -21.12 (-) |
+| KXBRENTD | 24 | 63 / 20 / -2.41 (-0.38) | 39 / 10 / +2.81 (+0.25) | 26 / 8 / +4.65 (+0.34) |
+| KXCOPPERD | 2 | 266 / 66 / +1.40 (+0.83) | 155 / 59 / -0.41 (-0.16) | 100 / 50 / +1.46 (+0.45) |
+| KXCOPPERD | 4 | 307 / 66 / -2.41 (-1.43) | 118 / 49 / -3.93 (-1.46) | 50 / 26 / -1.49 (-0.29) |
+| KXCOPPERD | 8 | 373 / 60 / +1.45 (+0.80) | 138 / 33 / -0.66 (-0.21) | 58 / 26 / -2.89 (-0.54) |
+| KXCOPPERD | 24 | 96 / 22 / -0.86 (-0.13) | 24 / 11 / -10.32 (-1.15) | 5 / 5 / -4.74 (-0.25) |
+| KXNATGASD | 2 | 155 / 43 / -2.80 (-0.86) | 56 / 25 / -1.00 (-0.23) | 23 / 15 / +0.92 (+0.13) |
+| KXNATGASD | 4 | 140 / 30 / -6.09 (-1.61) | 50 / 13 / -2.54 (-0.47) | 24 / 7 / +5.74 (+0.66) |
+| KXNATGASD | 8 | 393 / 38 / -4.11 (-0.86) | 137 / 24 / -11.57 (-1.78) | 70 / 16 / -21.71 (-2.70) |
+| KXNATGASD | 24 | 379 / 26 / +0.35 (+0.08) | 295 / 22 / -2.56 (-0.51) | 231 / 20 / -0.05 (-0.01) |
+| DAILY | 2 | 706 / 82 / -0.30 (-0.31) | 254 / 68 / +0.10 (+0.04) | 127 / 56 / +3.76 (+1.06) |
+| DAILY | 4 | 735 / 80 / -1.31 (-1.01) | 190 / 55 / -2.36 (-0.95) | 78 / 33 / +0.34 (+0.08) |
+| DAILY | 8 | 1088 / 83 / -0.26 (-0.16) | 309 / 55 / -0.10 (-0.04) | 133 / 39 / -7.11 (-1.65) |
+| DAILY | 24 | 657 / 66 / +0.88 (+0.39) | 379 / 37 / -3.31 (-0.84) | 270 / 29 / +0.89 (+0.19) |
+
+## 6. Verdict census over the confirmatory cells
+
+| statistic | candidate | unproven | no edge |
+|---|---|---|---|
+| mean z | 0 | 7 | 13 |
+| bias | 0 | 4 | 16 |
+| loo_S | 0 | 11 | 9 |
+| loo_F | 0 | 13 | 7 |
+
+Largest |t| over the confirmatory cells (bar 3.42; clusters needed >= 30):
+
+- loo_S KXBRENTD h2 (n=2): t -inf
+- loo_F KXBRENTD h2 (n=3): t -35.23
+- loo_S KXWTI h2 (n=2): t +19.17
+- loo_F KXNATGASD h24 (n=3): t -3.01
+- loo_S KXNATGASD h8 (n=16): t -2.70
+- loo_F DAILY h8 (n=34): t -2.35
+- loo_S KXBRENTD h4 (n=3): t +2.34
+- loo_F KXBRENTD h4 (n=3): t +2.34
+
