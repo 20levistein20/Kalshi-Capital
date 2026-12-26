@@ -1,0 +1,93 @@
+P7 PRE-REGISTRATION: copper ladders (KXCOPPERD, KXCOPPERW) on Kalshi's own history: PIT / width / centre calibration, leave-one-out ladder entries, and the copper-perp drift split
+Desk P7 (industrials and fundamentals), quant researcher, 2026-12-25. Written BEFORE any z, bias, centre gap, perp move or P&L was computed; not changed afterwards.
+Script that will run it: research/notes/code/p7_hist_pit_copper.py = a DECLARED FORK of research/notes/code/p6_hist_pit.py (desk P6, gold/silver). Read-only, numpy + scipy, deterministic.
+Its exact stdout goes to research/notes/p7_hist_pit_copper.out.txt. The note is research/notes/p7-hist-pit-copper-2026-12-25.md.
+Same study as P6's, run on copper, which no desk has run on this history. Earlier P7 copper work (n_eff 4 to 6 closes: pods/P7/NOTES.md, p7-coppermon-ladder-study, p7-ladder-vol-horizon,
+p7-settle-basis-corrected) is not repeated; nothing here uses the recorded copper ladders except as the labelled second sample below.
+
+WHAT I LOOKED AT BEFORE WRITING THIS (structure and counts only; no z, bias, gap, move or P&L)
+ - panel.history_markets: KXCOPPERD 67 events (40-60 rungs, 3178 rungs), KXCOPPERW 17 events (40-50 rungs, 740 rungs), all strike type "greater"; every event has a print in panel.prints (src history).
+   Closes at 21:00Z (to the 2026-10-31 close, US summer time) and 22:00Z, plus two half-session closes: KXCOPPERD-26NOV2614 (19:30Z) and KXCOPPERW-26NOV2714 (19:45Z).
+ - Daily and weekly closes in the history never fall on the same minute (0 shared closes): the dailies are Mon-Thu closes, the weeklies Fri. They DO share a close in the recorded sample (12-24 18:45Z).
+ - Hourly candle frames exist for 47 of the 84 events (37 daily, 10 weekly; closes 2026-10-15 to 2026-12-18), i.e. MORE than the brief's ~29 + ~8: the backfill has extended the candle files back to 2026-10-15.
+   (`scripts/status.py`: candle days 66, 2026-10-15 to 2026-12-19.) The other 30 daily and 7 weekly events (closes 2026-08-24 to 2026-10-14) have prints and rung results but no quotes and cannot be scored.
+ - data/cache/perp_candles.json key KXCOPPERPERP: 504 hourly candles [ts_open, o, h, l, c, vol], ts_open from 2026-11-25 01:00Z to 2026-12-24 19:00Z (hourly except 5 gaps of 3 h, 1 of 4 h and 4 weekend/holiday
+   gaps of about 2 days). Prices are about 5.4 to 5.5, i.e. USD/lb, the same unit as the strikes (4.79-7.13 and 5.3-5.6 in the earlier notes). So perp stats exist only for closes after 2026-11-25.
+ - Recorded frames (panel.frames from 2026-12-19): copper events D21, D22, D23, D24, W24 with prints (settle_values.json); D28 and W31 are open (no print). 11-16 rungs per event (not 40). Outcomes missing for 6 of
+   the 75 listed rungs. D24 and W24 share the 12-24 18:45Z (half-session) close.
+ DISCLOSURE: before writing this I read the earlier P7 notes, which contain the recorded copper closes' results (prints 5.50 / 5.48 / 5.51 / 5.51 / 5.51), the ladder-centre offsets measured on them (a few bp) and vol fits.
+ That is why the recorded sample is labelled out-of-sample and DESCRIPTIVE ONLY here (4 clusters, no verdict, not counted in the multiplicity family). I have seen nothing about the 47 history events beyond the counts above.
+
+SAMPLE A (primary, history)
+ Events = every event of KXCOPPERD and KXCOPPERW in panel.history_markets('data') with a print in panel.prints('data') (src history) and >= 1 hourly frame in panel.history_frames('data').
+ Nothing is selected on an outcome. Outcome of a rung = history_markets res. Settlement print = panel.prints event v (2-dp: the settle is quoted to the cent).
+ The number of events and clusters is whatever data/ holds at run time and is printed in the output header; the note quotes only that file.
+SAMPLE B (second sample, labelled OUT OF SAMPLE, descriptive only)
+ Events of the two series NOT in the history, with a print in panel.prints, scored from panel.frames(DATA, start=2026-12-19 00:00Z) quotes (yb, ya), same code. Results from panel.outcomes; a rung with no result is kept for the
+ fit and excluded from scoring (counted). Expected 4 clusters. Printed per cluster; no verdicts, no t-based statements in the note beyond what the table shows.
+
+FRAME AND CLOCKS (as P6)
+ For horizon h in {2, 4, 8, 24} hours: frame = the last frame with ts <= close - 3600 h, skipped if none or if close - 3600 h - ts > 5400 s (90 min). Look-ahead guard: assert ts <= close - 3600 h.
+ History frame ts = end of the candle hour, quotes are CLOSING best bid / ask of that hour, sizes 0 (depth unknown: a taker fill at the touch is an ASSUMPTION), no perps in the frames, an unquoted rung is absent.
+ Cluster = UTC date of the close, for EVERY row (so a daily and a weekly sharing a close are ONE cluster, and nested rungs of one close are one bet).
+
+ROWS (3) and STATISTICS (6) and HORIZONS (4)
+ Rows: DAILY (KXCOPPERD), WEEKLY (KXCOPPERW), ALL (both series merged by close date). Horizons 2, 4, 8, 24 h.
+ CONFIRMATORY CELLS = 3 rows x 4 horizons x 6 statistics = 72, counted whether or not the cell has events:
+  S1 centre: mean z (t over clusters, two-sided)
+  S2 width: mean z^2 minus 1 (t over cluster means of z^2 against 1, two-sided; crude, heavy tailed; the std z with its chi-square interval is printed beside it as descriptive)
+  S3 scorer bias: mean over two-sided rungs (>= 3) of (res - mid), cents, mean over clusters, t
+  S4 LOO-S taker P&L at margin 0.05 (one-sided favourable)
+  S5 LOO-F taker P&L at margin 0.05 (one-sided favourable)
+  S6 centre error net of the perp's own move: mean over clusters of 1e4 * (ln print - ln L - M) in bp, t over clusters (M defined below; needs the perp candles, so only closes after 2026-11-25)
+ DESCRIPTIVE (not tested, not in the family): std z and 95% interval, coverage 68/90%, the dollar and bp centre gap, split halves, LOO margins 1c and 3c (5c = S4), the decomposition and regression below,
+  half-session split, the K-raw sensitivity of mean z, lag-1 autocorrelation of daily cluster z, the sample B tables.
+
+QUESTION 1: PIT (centre and width)
+ Rung filter: yb and ya present, ya >= yb, spread ya - yb <= 0.10, mid in [0.02, 0.98]; >= 5 such rungs.
+ COPPER ADAPTATION (the one change to the P6 model, declared): the settle is a 2-dp value and a rung is YES iff the 2-dp print is strictly above K, i.e. S >= K + 0.005 (P7's established rule: p7-p701-d22-scored,
+ p7-settle-basis-corrected; the data show it only through ties: a print equal to a strike must resolve NO, checked below). So the PRIMARY fit uses the effective strike K_eff = K + 0.005:
+  P(YES) = Phi(ln(L / K_eff) / sd), least squares on the mids, L in [0.8 Kmin_eff, 1.2 Kmax_eff], sd in [0.0005, 0.2] (absolute log-sd to the close), L0 = the strike whose mid is nearest 0.5,
+  sd starts {0.001, 0.003, 0.01, 0.03}, lowest sum of squares wins (ties first). A fit at a bound is counted, listed and EXCLUDED from z (the decision depends on the fit, not on the outcome).
+  z = (ln print - ln L) / sd; e = ln print - ln L (log centre error). z > 0: print above the ladder centre. std z = 1: width right; > 1: ladder too narrow (tails underpriced).
+ DESCRIPTIVE sensitivity: the same fit on raw K (the P6 convention) for mean z and std z only, to show how much the 0.5c rounding term moves them (about 9 bp at 5.5).
+ LOO uses the scorer's loo_fair VERBATIM on raw K (the rounding shift is absorbed by the fitted L: second-order in the fair), like P6.
+ Per cell: events, clusters, mean, t = mean/(sd_clusters/sqrt(clusters)) with two-sided Student p, split-half by date (first floor(n/2) clusters by close date vs the rest).
+
+QUESTION 2: LEAVE-ONE-OUT ENTRIES (the P6 / scorer definitions)
+ LOO-S: every two-sided rung (no spread/mid filter), >= 5. LOO-F: only rungs passing the Q1 filter, >= 5, held-out rung must pass it too.
+ Fair for rung k = loo_fair of the OTHER rungs (start sd 0.003, L0 = strike with mid nearest 0.5, bounds as above). Entry at the touch: YES if 0.02 <= ya <= 0.98 and fair - ya - fee(ya) >= margin;
+ NO if 0.02 <= na <= 0.98 and (1 - fair) - na - fee(na) >= margin, na = 1 - yb. fee(p) = ceil(7 p (1-p) 100 - 1e-9)/10000 dollars per contract, checked at all 99 prices against engine.fees.kalshi_fee(p, 100)/100.
+ P&L per contract = payoff - cost - fee, held to settlement, cents. Only held-out rungs with a result are scored. Cluster P&L = mean over all entries in the cluster; summary = unweighted mean of cluster P&Ls, sd, t, df = clusters - 1.
+ PRIMARY margin 0.05 (S4, S5). Margins 1c and 3c: descriptive table, no verdict. Also: share of NO entries, entry counts.
+
+QUESTION 3: horizon split and halves
+ All of the above are computed at each of the 4 horizons separately (the 2, 4, 8, 24 h cells), and each carries first-half / second-half (by cluster close date) means. These are descriptive splits of the confirmatory cells, not new cells.
+
+QUESTION 4: COPPER-SPECIFIC
+ (a) Drift vs mispricing. Perp price P(t) = close of the last KXCOPPERPERP candle with ts_open + 3600 <= t, used only if t - (ts_open + 3600) <= 5400 s, else missing.
+  P_f = P(frame ts), P_c = P(close). M = ln(P_c / P_f) (the perp's own move over the window frame -> close); O = ln(P_f / L) (ladder centre vs the perp at the frame: the mispricing / premium term);
+  B = ln(print / P_c) (settle-minus-perp basis). Identity e = O + M + B (checked and printed; exact by construction).
+  S6 = 1e4 (e - M) = 1e4 (O + B): the centre error after removing the perp's move. Descriptive decomposition: cluster means of 1e4 e, 1e4 O, 1e4 M, 1e4 B with t each, per row and horizon, on the clusters that have the perp
+  at both ends; OLS slope of e on M across clusters (ALL row) with se and r, and the same for the daily row. Unit check printed: median of P_f / L (should be about 1.00 if the perp is in USD/lb like the strikes).
+  Reading fixed in advance: if mean e is nonzero but mean M carries it and S6 is near 0, the centre error is drift in the sample (not a mispricing); if S6 keeps the sign and size of mean e, it is a centre offset that the perp's move does not explain.
+ (b) Half-session closes: a close whose UTC time of day is not 21:00 or 22:00 (history: 2026-11-26 19:30Z daily, 2026-11-27 19:45Z weekly; recorded: 2026-12-24 18:45Z). Printed per horizon: mean z^2 and the z of each
+  half-session cluster against the mean z^2 of the full-session clusters. NO test is run: there are 2 half-session clusters in the history (1 more in sample B), too few for any inference. A perp window that ends before an off-hour
+  close is truncated (its last candle ends at the whole hour <= close): flagged, not corrected.
+
+MULTIPLE TESTING AND VERDICT RULE (P6's, unchanged)
+ The fund bar is t >= 3.34 (research/calibration/latest.md); the script also prints the two-sided normal Bonferroni bar for the 72 cells at 5% (about 3.39); the stricter is the bar applied.
+ candidate = clusters >= 30, direction favourable (P&L mean > 0 for S4/S5; for S1, S2, S3, S6 any sign, |t| >= bar), t >= bar.
+ no edge   = clusters >= 10 and t < 1.0 (|t| < 1.0 for S1, S2, S3, S6).
+ unproven  = every other cell. Sample B cells carry no verdict.
+ What the sample can and cannot do (stated now): there are at most 37 daily clusters (47 ALL), so 30 clusters is reachable for DAILY and ALL at h = 8 and 24 (and probably 2, 4) but not for WEEKLY (<= 10) and not for S6
+ (perp history starts 2026-11-25: about 15 daily clusters). At 37 clusters t = 3.4 needs an effect of about 0.56 cluster-standard deviations: only a large effect can clear the bar; a 'no edge' or 'unproven' result is the expected outcome and
+ is not evidence of absence. A cell that clears the bar is a lead for the recorded-frame test, not a seat.
+ Nothing may be added after seeing output: anything extra is labelled descriptive in the note. The note names every cell computed, not only the best.
+
+DATA HYGIENE CHECKS PRINTED (descriptive)
+ events per series with / without frames; rung counts per event; print vs rung result agreement (strict print > K) and ties (print == K, must be NO); rungs without a result; events whose rungs disagree on print or close;
+ shared closes between the two series; duplicate market records inside a frame; frames off the hour; crossed quotes; frames stamped after the close; one-sided share of rung records; share of two-sided records repeating the
+ previous hour's quote (staleness); mid-monotonicity violations in the chosen frames; fits at a bound; 4-start vs single-start fit; frame availability per row and horizon; the perp candle coverage (clusters with the perp at both ends);
+ fit-centre-to-perp unit check; how many rungs the filter keeps (median) per horizon.
+ Run twice; the two outputs must be byte-identical. Numbers in the note are pasted from the output file.

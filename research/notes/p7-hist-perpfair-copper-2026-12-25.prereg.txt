@@ -1,0 +1,75 @@
+P7 PRE-REGISTRATION (written 2026-12-25 ~23:55Z, before any Brier, log-loss, P&L, realised-vol or vol-ratio number was computed). Quant P7 (copper), desk P7.
+DECLARED FORK of research/notes/p1-hist-perpfair-2026-12-25.prereg.txt (desk P1, Brent/WTI). Same design, same statistics, copper constants.
+Question: on Kalshi's own history, does a copper fair built OUTSIDE the ladder (KXCOPPERPERP hourly candle close as spot + trading-time realised vol
+from the same candles + an expanding settlement-basis correction) price the KXCOPPERD / KXCOPPERW ladders better than the ladder's own mid (B) or the
+ladder's own leave-one-out lognormal fit (C), and does acting on its disagreements make money net of the taker fee ceil(7*p*(1-p)*100)/100 cents?
+This is the out-of-sample test of the idea behind P7-01 (LESSONS Batch 9: its fair was a lognormal around the perp ref with a vol FLOOR 0.18 under the ladder's 0.23-0.27).
+
+WHAT I LOOKED AT BEFORE WRITING THIS (disclosure; no score, Brier, P&L, realised vol or ladder-fit vol was computed):
+  - the perp candle file's structure, first/last candle, hour-of-week coverage and gaps; the list of copper events, closes and settlement prints (a listing, to count the overlap);
+  - the desk notes named in the brief (P7 NOTES, LESSONS Batch 9, p7-ladder-vol-horizon, p7-settle-basis-corrected), which state that the ladder's fitted vol was about 0.23-0.27 and the desk's 7-day
+    trading-hour vols 0.295-0.331 on 12-21..12-24. So I know the floor below sits under those numbers (as it does in P1's design); the floor was NOT chosen from copper candle returns.
+  - UNITS: copper perp candles are USD/lb (closes 5.4-5.6 in late November, same scale as the strikes 5.40.. and the prints 5.43..5.69): NO /100 as for Brent. Checked again in the output (section 1).
+  - OVERLAP: the first copper candle opens 1795568400 = Wed 2026-11-25 01:00Z (ends 02:00). Ladder history frames exist from before that, but the model needs a perp candle, so the scoreable window starts
+    2026-11-25. By count that is about 14 daily + 4 weekly history events, NOT ~29 + 8; the first daily (11-25) lacks 24 returns at h = 2 and drops out of the universe. Expect ~17 history clusters, ~8 per half.
+    The 'candidate' bar (>= 30 clusters) is therefore unreachable in this window; 'unproven' is the expected and legitimate verdict. I say so now so it cannot be read as a finding later.
+
+DATA: engine.panel.history_markets / history_frames / prints / outcomes; engine.panel.frames(start 2026-12-19) for the labelled second sample; data/cache/perp_candles.json KXCOPPERPERP
+  ([ts_open, o, h, l, c, vol]; the candle at ts covers [ts, ts+1h)). Series pooled: KXCOPPERD + KXCOPPERW ('COPPER'); D and W sub-splits are descriptive.
+  History frames: hourly, ts on the hour, yb/ya are the CLOSING best bid/ask of the hour, sizes 0 (a fill at the touch is an assumption), no perps in them.
+CLUSTER = one distinct ladder close timestamp. Nested rungs of one close are ONE bet; events that share a close (the 12-24 daily and weekly, 18:45Z; both in the recorded sample) are MERGED into one cluster
+  (their rungs pooled for the cluster's score, their entries pooled for the cluster's mean).
+
+TRADING HOURS (measured, not assumed; fixed here from the candle file's coverage, never from outcomes): an hour-of-week slot (UTC weekday, hour) is OPEN iff a candle opens in it on >= 75% of the weekday-matched UTC
+  dates 2026-11-30..2026-12-23. Observed at registration: Mon-Wed all 24 hours, Thu 22 (09:00 and 10:00Z missing), Fri 23 (00:00-22:00Z; 23:00Z missing), Sat and Sun none. So the copper perp is ~24 h on weekdays
+  with no daily break and a Thursday 09-11Z maintenance gap, unlike Brent. The observed schedule alone is used (the repo's Fri 22:00 - Sun 23:00 closure rule is NOT intersected: the perp trades the Friday 22:00 hour
+  and has no Sunday 23:00 candle). T = open hours between the frame ts and the close (fractional first hour). H = open slots per week * 365.25 / 7. Half-day closes (11-26 19:30Z, 11-27 19:45Z, 12-24 18:45Z) are used as listed.
+
+FAIR A (model M0, frozen, no tuning):
+  frame ts t (frame = closing quote of the hour ending at t). Spot S = close of the last candle whose END (open + 1 h) is <= t (never a candle that ends after t). If t - (that candle's end) > 3 h the cell has NO fair
+  (stale spot: the perp is shut or it is the weekend; a bot would refuse; the number of such cells is printed). T as above (T > 0 needed).
+  sigma_hour = zero-mean RMS of the hourly log returns of consecutive candle closes (a gap in the candle sequence is NEVER a return) over the 7 most recent UTC dates that have candles ending <= t; at least 24 returns, else no fair.
+  sigma = sigma_hour * sqrt(H) (annualised on the open-hour basis), floored at 0.15.
+  HOW THE FLOOR WAS CHOSEN: 0.15 is inherited unchanged from the P1 prereg (the declared fork); it is a sanity bound against a degenerate near-zero estimate, not an estimate of copper vol; I chose it before computing any copper
+  return and did not adjust it afterwards. It sits under the ladder's 0.23-0.27 (see disclosure), which is exactly P7-01's configuration, so: (i) the number of cells where the floor binds is printed per horizon and sample
+  (train half = floor sanity); (ii) the model-vol-over-ladder-vol diagnostic below is printed per event; (iii) if the floor binds in more than 10% of the evaluated cells at a horizon, that horizon's model is reported as
+  FLOOR-DRIVEN and cannot count towards the pass bar.
+  basis b (expanding, no look-ahead): b_e = print / (close of the candle that ENDS exactly at the event close) - 1, one value per distinct close (events with no candle ending at the close are excluded from b but still scored).
+  b_t = mean of b_e over closes < t whose settlement print time (panel.prints ts) is <= t (a print not yet public at t is not used: stricter than P1, which only counted it); b = 0 while fewer than 3 such closes.
+  S' = S * (1 + b). Effective strike K_eff = K + 0.005 (a 2-dp settlement print is strictly above K iff the true level is >= K + 0.005; the repo's own convention in strategies and notes). Declared, not tuned.
+  P(YES at K) = 1 - Phi( (ln K_eff - ln S') / (sigma * sqrt(T/H)) ), zero drift, Phi = normal CDF.
+
+ALTERNATIVES: (A) the model fair above. (B) ladder mid = (yb + ya)/2 of the rung. (C) the ladder's leave-one-out lognormal fit: the scorer's loo_fair (research/notes/code/p6_ladder_event_scorer.py, copied verbatim, mids of ALL two-sided
+  uncrossed rungs of the frame, at least 5, fit (L, sd) to all but the rung, read at the rung; strike K as listed).
+HORIZONS h = 2, 4, 8, 24 hours before the close: frame = the last frame with ts <= close - h, rejected if older than target - 90 min.
+RUNG FILTER: two-sided (yb and ya present), not crossed (ya >= yb), spread <= 0.10, mid in [0.03, 0.97], an outcome known (panel.outcomes). One-sided rungs are never scored.
+SCORES per cluster (mean over the cluster's scored rungs; clusters equally weighted): Brier and log-loss (clip 1e-4) of A, B, C. Differences A - B (negative = model better). Cluster statistics: n, mean, sd, t = mean/(sd/sqrt(n)),
+  bootstrap 95% CI of the mean over clusters (10,000 resamples, seed 20261225).
+ENTRY P&L (cents per contract, net of the taker fee, held to settlement, fill at the quoted touch): YES at the ask if A - ask - fee >= m; else NO at the NO ask (na; 1 - yb if absent) if (1 - A) - na - fee >= m;
+  m in {3c, 5c} only. fee = engine.fees.kalshi_fee(p, 1) = ceil(0.07 p (1-p) 100)/100 for one contract (checked against an independent formula at every price; the 100-lot average is a descriptive column only).
+  Cluster value = mean P&L over the cluster's entries; statistics over clusters as above.
+SPLIT: universe = clusters with a valid model fair at h = 2, in close order; first n//2 = TRAIN (used only for b and floor sanity, nothing is fitted), the rest = TEST. Both halves and ALL are reported; the pass bar uses TEST.
+
+PARAMETER VARIANTS (the only ones; three models in total including M0; all reported in full; none is selected):
+  M0 = the frozen fair above (PRIMARY).
+  V1 = M0 with the basis switched off (b = 0): does the expanding basis help or hurt (P1 found basis noise as large as the 2 h diffusion).
+  V2 = vol-matched control: M0's centre S' and K_eff, but sigma*sqrt(T/H) replaced by the ladder's OWN leave-one-out fitted sd for that rung (from the C fit; defined only where C exists; scored on that common set).
+  V2 isolates the centre (perp spot + basis) from the vol: if M0 earns only where its sd is under the ladder's, V2 will not earn it (the P7-01 failure).
+  Nothing else is run as a variant. Everything else printed is labelled DESCRIPTIVE.
+
+VOL-RATIO DIAGNOSTIC (frozen): for every (cluster, horizon) cell: model sd = sigma_hour * sqrt(T) (the log-sd of M0 to the close, floor included) over the ladder's own fitted sd (the same least-squares lognormal fit as C, on ALL two-sided
+  uncrossed rungs of the frame, >= 5 rungs, no rung left out). Ratio R = model sd / ladder sd. Printed per cluster and horizon, with the annualised equivalents (open-hour basis), the median R per horizon, the count of cells with R < 1 and with R < 0.9.
+  Declared reading: a horizon is 'UNDER' if its median R < 0.9. A positive P&L cell at an UNDER horizon is not a lead unless V2 (vol-matched) also earns there (same sign, same margin). Also printed (descriptive): the share of M0's entries that V2 also takes on the same side.
+
+TESTS AND VERDICT RULE: candidate = >= 30 clusters, favourable mean, t >= max(3.3, Bonferroni z over ALL reported cells); the reported cells are 3 models x 4 horizons x 3 metrics (Brier A-B, P&L 3c, P&L 5c) = 36 per sample, so z = norm.isf(0.05/72) (printed).
+  no edge = >= 10 clusters and |t| < 1 (printed with the warning that bootstrap CIs are tens of cents wide); else unproven. For Brier the favourable direction is NEGATIVE A - B.
+BAR TO BUILD A BOT (test half): model beats ladder mid on Brier on TEST with the cluster bootstrap CI wholly below 0, AND >= 10 test entries on >= 8 clusters with positive mean at 5c. Checked for every (model, horizon) = 12 combinations and
+  all 12 are printed; a pass in a single combination with no neighbouring horizon of the same model also passing is reported as 'single-cell pass, not a bot' (12 looks); a FLOOR-DRIVEN horizon cannot pass.
+SECOND SAMPLE (DESCRIPTIVE, clearly labelled): the RECORDED frames from 2026-12-19 (about 30-minute snapshots, not hour closes; sizes ignored), same M0 from the same candles, closes 12-21, 12-22, 12-23, 12-24 (D and W merged). n = 4 clusters:
+  nothing is tested there. The perp ref / bid / ask carried by those frames is printed only to compare with the candle spot; no model uses it.
+OTHER DESCRIPTIVE (declared now so they are not 'found'): D / W sub-splits; side lean of the entries; the basis table and basis noise against the model's own sd per horizon (as P1 section 9d); model-free B vs C over ALL history events
+  with frames (from the first frame, before the candles exist); count of cells dropped by each rule.
+DATA HYGIENE printed first: duplicates, crossed quotes, ties (print == strike), result vs (print > K) disagreements, print vs candle at the close (units), staleness, gaps.
+VERIFICATION: one model fair and one P&L cell recomputed in a second code path (own schedule, vol, basis, normal CDF via math.erf, fee), differences printed.
+DETERMINISM: read-only, writes nothing, run twice with `python3 -I`, outputs byte-identical (diff / sha256 printed in the note).
+No other variant is run. A best-of-many cell is never reported as a result.
