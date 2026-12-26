@@ -64,6 +64,10 @@ try:
           f"of their close): {fc['days']} days ({fc['first']} to {fc['last']}), {fc['raw_frames']} raw frames, "
           f"{fc['filed_days']} filed days; last tick {fs_.get('rows', 0)} rows"
           + (f" | FINE ERROR: {fs_['err']}" if fs_.get("err") else ""))
+    if fs_.get("next_close") and not fs_.get("rows"):
+        _z = lambda t: time.strftime("%a %m-%d %H:%MZ", time.gmtime(t))
+        print(f"  no market is within {_fine.conf(rj(ROOT / 'config' / 'fund.json') or {})['hours']:g} h of its close right now (a weekend or "
+              f"holiday gap is normal): the next close is {_z(fs_['next_close'])}, so frames start at {_z(fs_['next_window'])}")
 except Exception as e:
     print(f"near-close frames: coverage unavailable ({type(e).__name__})")
 try:

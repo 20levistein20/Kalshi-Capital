@@ -43,7 +43,10 @@ def test_select_keeps_active_quoted_markets_inside_the_horizon_nearest_first_wit
 def test_step_writes_one_frame_a_tick_none_when_nothing_is_near_and_respects_the_gap(tmp_path):
     carry = {}
     far = snap(NOW, [K.mkt("KXFAR-1")])                                # closes in 5 days
-    assert F.step({}, tmp_path, far, NOW, False, carry) == {"rows": 0, "wrote": 0}
+    st0 = F.step({}, tmp_path, far, NOW, False, carry)
+    assert (st0["rows"], st0["wrote"]) == (0, 0)
+    assert st0["next_close"] == far["markets"][0]["close"]                # says when the window opens (3 h before)
+    assert st0["next_window"] == st0["next_close"] - 3 * 3600.0
     assert not (tmp_path / "fine").exists()
     perps = {"P:KXHHGASFUTURE": {"id": "P:KXHHGASFUTURE", "bid": 0.31, "ask": 0.32, "ref": 0.317, "title": "x", "lv": {}}}
     near = snap(NOW, [rung("A", 60), rung("B", 61), K.mkt("KXFAR-1")], perps)
@@ -57,6 +60,19 @@ def test_step_writes_one_frame_a_tick_none_when_nothing_is_near_and_respects_the
     assert [fr["ts"] for fr in got] == [NOW, NOW + 120] and all(fr["fine"] == 1 for fr in got)
     assert {m["id"] for m in got[0]["markets"]} == {"K:A", "K:B"}
     assert got[0]["perps"] == {"P:KXHHGASFUTURE": {"id": "P:KXHHGASFUTURE", "bid": 0.31, "ask": 0.32, "ref": 0.317}}
+
+
+def test_nearest_close_skips_closed_stale_unquoted_and_inactive_markets_and_is_none_when_empty():
+    c = F.conf({})
+    assert F.nearest_close(c, [], NOW) is None and F.nearest_close(c, None, NOW) is None
+    stale = dict(rung("STALE", 600), stale=True)
+    ms = [rung("PAST", -5), stale, dict(rung("OFF", 700), status="closed"),
+          dict(rung("NOQ", 800), yb=None, ya=None), rung("NEXT", 900), rung("LATER", 1000)]
+    assert F.nearest_close(c, ms, NOW) == NOW + 900 * 60.0
+    assert F.nearest_close(dict(c, exclude_prefixes=["KXNATGASD"]), ms, NOW) is None
+    # a frame that writes carries no next_close: it is only reported when the horizon is empty
+    st = F.step({}, Path("/nonexistent-never-written"), snap(NOW, []), NOW, False, {})
+    assert st == {"rows": 0, "wrote": 0}
 
 
 def _three_days(data):

@@ -81,6 +81,25 @@ def select(c, markets, now):
     return [r[2] for r in rows[: int(c["max_rows"])]]
 
 
+def nearest_close(c, markets, now):
+    """Unix time of the next close of an active, quoted market (or None). When nothing is inside the horizon this says
+    when the recorder will have something to write: a weekend or a holiday has no market within `hours` of its close,
+    and an empty frame is then right, not a fault."""
+    skip = tuple(c.get("exclude_prefixes") or ())
+    best = None
+    for m in markets or []:
+        close = m.get("close")
+        if m.get("stale") or close is None or m.get("status") not in (None, "active"):
+            continue
+        if float(close) <= float(now) or (m.get("yb") is None and m.get("ya") is None):
+            continue
+        if skip and str(m.get("series") or "").startswith(skip):
+            continue
+        if best is None or float(close) < best:
+            best = float(close)
+    return best
+
+
 def build_frame(c, snap, now):
     rows = select(c, snap.get("markets"), now)
     if not rows:
@@ -164,6 +183,11 @@ def step(cfg, data, snap, now, is_slow, carry=None):
             write_frame(data, fr)
             carry["fine_ts"] = now
             stats.update(rows=len(fr["markets"]), wrote=1, events=len({m.get("event") for m in fr["markets"]}))
+        else:
+            nc = nearest_close(c, snap.get("markets"), now)
+            if nc is not None:       # nothing within the horizon: say when the next window opens
+                stats["next_close"] = nc
+                stats["next_window"] = nc - float(c["hours"]) * 3600.0
     if is_slow:
         stats.update(file_and_prune(c, data, now))
     return stats

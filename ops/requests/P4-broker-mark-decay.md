@@ -8,3 +8,5 @@ tests/test_broker.py `test_closed_haircut_absent_is_byte_identical_to_the_old_ma
 instead of last x 0.9; any value in (0,1] works, and a market still trading keeps the 0.9 (tests: `test_closed_haircut_*`). One edit to config/fund.json `execution` applies it; it is NOT set, because it
 moves every desk's marks (up) and changes the week's ranking, so it wants the CRO's note and a Sunday 23:59 UTC boundary like the funding switch. Option (iii) (score only ticks with no closed-unsettled
 leg) is scoring code and is not built. Still a decision for the CRO/owner: (i) leave, (ii) set `closed_haircut` 1.0, (iii) scoring filter.
+
+Engineering 2026-12-26 (bell C, ~23:0xZ): unchanged, still a decision for the CRO/owner ((i) leave, (ii) set `execution.closed_haircut` 1.0 at a Sunday 23:59 UTC boundary, (iii) a scoring filter). Nothing buildable.

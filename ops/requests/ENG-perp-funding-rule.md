@@ -45,3 +45,5 @@ filing, but Kalshi's help page says it). Good Friday 2027-03-26 added to `holida
 (ptc11132652394) PDFs and Kalshi's own DIESELFUTURE.pdf (kalshi-public-docs.s3.amazonaws.com/regulatory/product-certifications/DIESELFUTURE.pdf, certification dated Dec 9, 10,000
 gal, 2:30 PM ET inferred only), so HH volume vs equal weight, Brent's 3,600 and diesel's terms remain unread. A session whose WebFetch is permitted for those three URLs (or a
 human who opens them) closes the file-reading gate; then the CRO's note and a Sunday 23:59 UTC boundary. `ENERGY.enabled` stays false, METALS stays legacy.
+
+Engineering 2026-12-26 (bell C, ~23:0xZ): no change to the funding rule; the gate items are the same (diesel/ULSD, HH weighting and Brent's 3,600 PDFs refused by WebFetch, diff against the PDFs, CRO's note, Sunday 23:59 UTC boundary). This shift took the P6 near-close-frame request instead (not a fault: a weekend, no close within 3 h; `stats.fine.next_close` now says so). `ENERGY.enabled` stays false, METALS stays legacy.
