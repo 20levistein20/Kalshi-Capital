@@ -2,3 +2,9 @@
 
 Sections 1 (compounding no-bid haircut, now applied once from `p["mk_ref"]`, tests in tests/test_broker.py) and 3 (idle-rule and rewards text) were done by Engineering 2026-12-25.
 Section 2 is a decision, not a defect: closed-but-unresolved markets keep the "last x 0.9" mark until Kalshi posts the result. P7-01 was marked 0.891 vs payout 1.00 for ~24 min on 12-24 (-$70.24, -11.1% equity swing). Options: (i) leave as is (conservative, matches RISK.md); (ii) mark closed legs at last with no haircut; (iii) hold weekly scoring to ticks with no closed-unsettled legs. Fund-wide no-bid premium for scale: max +$31.76 vs a W51 1st-2nd gap of $27.24.
+
+Engineering 2026-12-26 (bell C, ~19:0xZ): option (ii) is now a SWITCH, not a decision made: `execution.closed_haircut` in config (absent = today's behaviour, byte-identical, proven by
+tests/test_broker.py `test_closed_haircut_absent_is_byte_identical_to_the_old_mark`). Set it to 1.0 and a no-bid leg of a market already PAST ITS CLOSE is marked at the last trade (side-adjusted)
+instead of last x 0.9; any value in (0,1] works, and a market still trading keeps the 0.9 (tests: `test_closed_haircut_*`). One edit to config/fund.json `execution` applies it; it is NOT set, because it
+moves every desk's marks (up) and changes the week's ranking, so it wants the CRO's note and a Sunday 23:59 UTC boundary like the funding switch. Option (iii) (score only ticks with no closed-unsettled
+leg) is scoring code and is not built. Still a decision for the CRO/owner: (i) leave, (ii) set `closed_haircut` 1.0, (iii) scoring filter.

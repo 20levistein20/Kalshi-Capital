@@ -83,14 +83,26 @@ class Broker:
         b = m.bid(side)
         if b is not None and b > 0:
             return b, b
+        hc = self._haircut(m)
         last = m.get("last")
         if last is not None:
             ref = max(0.0, last if side == "Y" else 1.0 - last)
-            return ref * HAIRCUT, ref
+            return ref * hc, ref
         ref = p.get("mk_ref")
         if ref is None:
             ref = p.get("mk", p["avg"])
-        return ref * HAIRCUT, ref
+        return ref * hc, ref
+
+    def _haircut(self, m):
+        """The no-bid haircut for market `m`. HAIRCUT (0.9) unless config `execution.closed_haircut` is set AND the
+        market is past its close (closed, result not posted yet): then that factor (1.0 = mark at the last trade).
+        The key is absent by default, so nothing changes until the CRO/owner decides (ops/requests, P4 section 2:
+        P7-01 was marked 0.891 against a payout of 1.00 for ~24 min on 2026-12-24)."""
+        ch = self.ex.get("closed_haircut")
+        if ch is None:
+            return HAIRCUT
+        close = m.get("close")
+        return float(ch) if close is not None and float(close) <= float(self.now) else HAIRCUT
 
     def mark(self, tok, p):
         return self._mark_ref(tok, p)[0]

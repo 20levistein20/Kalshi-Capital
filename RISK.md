@@ -4,6 +4,8 @@ All numbers are in `fund/risk.py` (locked). The engine evaluates on every fast t
 
 ## Measurement
 - Equity = cash + positions marked at the **bid** (no bid: last trade −10%). Settled markets pay Kalshi's `result`.
+  Option, OFF by default and decided only by the CRO/owner: config `execution.closed_haircut` (e.g. 1.0) replaces the −10% for a
+  market already past its close and not yet resolved (it stays −10% while the market is still trading). Absent = unchanged.
 - Capital sent back (Red cut, allocator, PM allocation cut) is booked in `wd` and is never a loss:
   `loss = HWM − (equity + wd)`, `loss_frac = loss / HWM`. So after a Red cut the Black line stays at 7.5% of the
   capital at the ORIGINAL HWM.

@@ -238,3 +238,44 @@ def test_a_maker_fill_cannot_spend_perp_collateral():
     Broker(cfg(), NOW + 120, 2, book(m), prints).process_resting(a2)
     q = (a2["pos"].get(m["id"] + ":Y") or {}).get("q", 0)
     assert 0 < q < 20 and q * 0.40 + 0.18 <= 5.0 + 1e-6 and a2["cash"] >= 9995.0 - 1e-6
+
+
+# ---- execution.closed_haircut: the CRO/owner's switch for closed-but-unresolved legs (inert unless set)
+def _closed_nobid(last, closed):
+    m = _nobid(last=last)
+    m["close"] = NOW - 60 if closed else NOW + 3600
+    return m
+
+
+def _cfg_ch(v):
+    c = cfg()
+    c["execution"] = dict(c["execution"], closed_haircut=v)
+    return c
+
+
+def test_closed_haircut_absent_is_byte_identical_to_the_old_mark():
+    for closed in (False, True):
+        a, tok = _held(_closed_nobid(0.99, closed), mk=0.9)
+        for _ in range(3):
+            Broker(cfg(), NOW, 1, book(_closed_nobid(0.99, closed))).equity(a)
+        assert abs(a["pos"][tok]["mk"] - 0.891) < 1e-12 and a["pos"][tok]["mk_ref"] == 0.99
+    assert "closed_haircut" not in cfg()["execution"]
+
+
+def test_closed_haircut_one_marks_a_closed_leg_at_the_last_trade_only_after_close():
+    a, tok = _held(_closed_nobid(0.99, True), mk=0.9)
+    for _ in range(3):
+        Broker(_cfg_ch(1.0), NOW, 1, book(_closed_nobid(0.99, True))).equity(a)
+    assert a["pos"][tok]["mk"] == 0.99
+    a2, tok2 = _held(_closed_nobid(0.99, False), mk=0.9)          # still open for trading: the haircut stays
+    Broker(_cfg_ch(1.0), NOW, 1, book(_closed_nobid(0.99, False))).equity(a2)
+    assert abs(a2["pos"][tok2]["mk"] - 0.891) < 1e-12
+
+
+def test_closed_haircut_applies_to_no_side_and_to_the_carried_reference():
+    a, tok = _held(_closed_nobid(0.20, True), side="N", q=10.0, avg=0.7, mk=0.75)
+    Broker(_cfg_ch(1.0), NOW, 1, book(_closed_nobid(0.20, True))).equity(a)
+    assert abs(a["pos"][tok]["mk"] - 0.80) < 1e-12
+    b, tokb = _held(_closed_nobid(None, True), mk=0.30)           # no last: the carried reference, factor 0.95
+    Broker(_cfg_ch(0.95), NOW, 1, book(_closed_nobid(None, True))).equity(b)
+    assert abs(b["pos"][tokb]["mk"] - 0.285) < 1e-12
