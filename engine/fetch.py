@@ -249,6 +249,25 @@ def fetch_perp_prints(cfg, perps, perp_rest, carry, now, http, pstats):
     return out
 
 
+def want_full_scan(u, is_slow, uni, now, full_ts):
+    """Full series scan, or a light re-quote (100 tickers a call) of the last universe?
+
+    Legacy rule (no `slow_full_scan_max_age_s`): every slow tick scans, and so does any tick 900 s after the last scan.
+    With `universe.slow_full_scan_max_age_s` a SLOW tick re-quotes the known universe instead whenever the last full scan
+    is younger than that many seconds: the fast ticks (every `full_scan_every_s`) keep discovering new rungs, and the
+    slow tick, whose seconds the recorder's per-market trade GETs need, spends ~17 GETs instead of ~200 on the scan.
+    A slow tick with no universe, or an old one, still scans."""
+    if uni is None:
+        return True
+    age = now - (full_ts or 0)
+    if is_slow:
+        mx_age = u.get("slow_full_scan_max_age_s")
+        if mx_age is None:
+            return True
+        return bool(age >= float(mx_age))
+    return bool(age >= u.get("full_scan_every_s", 900))
+
+
 def live_snapshot(cfg, now, data, carry, held=(), watch=(), resting=(), is_slow=True, http=http_json, clock=time.time,
                   perp_rest=()):
     u = cfg["universe"]
@@ -272,13 +291,15 @@ def live_snapshot(cfg, now, data, carry, held=(), watch=(), resting=(), is_slow=
     n_cache, r_cache = BUCKET.n, BUCKET.n429
     m_cache = clock()                # phase marks for stats.phase_ms (where a slow tick's seconds go); never read by a decision
     uni = carry.get("universe")
-    full_scan = bool(is_slow or uni is None or now - carry.get("full_ts", 0) >= u.get("full_scan_every_s", 900))
+    full_scan = want_full_scan(u, is_slow, uni, now, carry.get("full_ts", 0))
+    if not full_scan:
+        k = kalshi.fetch_light(cfg, now, uni, must, series_meta, http, mx)
+        if not k.get("ok") and is_slow:
+            full_scan = True         # a slow tick that skipped the scan must not be left without a universe
     if full_scan:
         k = kalshi.fetch(cfg, now, must, series_meta, http, far, mx)
         if k.get("ok"):
             carry["universe"], carry["full_ts"] = k["markets"], now
-    else:
-        k = kalshi.fetch_light(cfg, now, uni, must, series_meta, http, mx)
     n_scan, r_scan = BUCKET.n, BUCKET.n429
     m_scan = clock()
     maker = set((cfg.get("fees") or {}).get("maker_series") or [])
