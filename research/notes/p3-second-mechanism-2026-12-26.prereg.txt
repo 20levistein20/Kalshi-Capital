@@ -1,0 +1,58 @@
+PRE-REGISTRATION  p3-second-mechanism-2026-12-26   (written 2026-12-26 ~11:05Z, BEFORE any outcome of the cells below was read)
+Desk P3 quant. Goal: a second mechanism on natgas/TTF that is independent of P3-03 (NO on KXNATGASD rungs, last ~1.25 h).
+
+WHAT I HAD ALREADY READ (settled work, not repeated): last-hour-shoulder-2026-12-26.md, p3-natgas-6h-yes-2026-12-26.md,
+p3-calibration-allseries, p3-natgas-wing-history-B, p3-shoulder-sell-history, LADDERFAIR-318/320/321/322, STORAGE-318.
+I have read NO outcome of KXNATGASW, KXTTF*, KXNATGASMON, and no weekday or monotonicity statistic.
+Facts looked at before writing this (structure only, no quotes or results): history holds KXNATGASD 64 events and KXNATGASW 17
+events (Friday 21:00Z/22:00Z close, 40-59 'greater' rungs of 0.1 step); NO history for KXTTFD/TTFW/TTFMON/NATGASMON/
+NATGASHIGHM/LOWM/NGASMAX/MIN. Recorded frames (12-19..12-26): TTFD 4 events (12-21..12-24), TTFW 1, NATGASW 2 (12-24, 12-31),
+NATGASMON 1 and TTFMON 1 (both close 12-31, unsettled). cell.py's pool uses history frames only and demands 20 close days.
+So I EXPECT, before running: no cell on TTF/MON can reach a verdict; KXNATGASW has at most 15-17 closes (<20), so cell.py
+will print "not evidence yet" for every W cell. That is a pre-declared finding, not a surprise to be reinterpreted.
+
+DATA / METHOD: engine.panel (history_frames = hourly closing quotes, sizes 0, no perps; frames = recorded, real size),
+panel.outcomes, panel.prints. Net of taker fee ceil(0.07 C P (1-P)) on a 100 lot (cell.py's own fee_per_contract), held to
+settlement, spread <= 5c, nested rungs one bet per event, events of one close day one day. I import cell.py's collect /
+events_of / pooled / verdict (read-only) for grids; the formal verdict lines come from `python3 scripts/cell.py` itself.
+
+PART 1  OTHER LADDERS, close-clock / favourite-longshot / centre / width cells
+ 1a  KXNATGASW GRID (48 looks): YES-mid band in {0-10, 10-25, 25-50, 50-75, 75-90, 90-100} x side {yes, no} x window
+     {0.5-1.5, 2.5-3.5, 5.5-6.5, 23.5-24.5} h. Descriptive: every cell reported, none dropped. Pre-named PRIMARY cell:
+     NO on 10-25c at 0.5-1.5 h (the shoulder transferred to another 17:00 ET close, Friday). Everything else is a scan.
+     Each cell is also scored on the mirror cell and halves; Bonferroni bar for the scan = two-sided t-quantile at 0.05/48.
+ 1b  cell.py, one run each, on the pre-named primary cell, to get the code's own verdict line and the recorded section:
+     KXNATGASW; KXTTFD; KXTTFW; KXNATGASMON; KXTTFMON  (5 looks; the last three have no settled event so cannot score).
+     Placebo for NATGASW runs: KXWTI.
+ 1c  Series I will NOT test, and why: KXNATGASHIGHM/LOWM, KXNGASMAX/MIN (one unsettled event each, close 12-31/01-01).
+PART 2  DIFFERENT MECHANISMS ON THE HISTORY PANEL (all on days other than P3-03's? D Mon-Thu closes: NOT disjoint; W Friday: disjoint)
+ 2a  CENTRE BIAS (print minus the ladder's own interpolated 50% strike), horizons 1, 3, 6, 24 h, on KXNATGASW (Friday closes:
+     the first sample of days disjoint from the 6h-YES pocket's) and, for reference, KXNATGASD. 8 looks. Prediction from
+     p3-natgas-6h-yes: positive (print above the median). Pre-declared kill: W mean <= 0 or t < 1 at 6 h and 24 h -> the
+     centre-bias is a D-only fact. Needs >= 5 two-sided rungs spanning 0.5. Statistic: mean of (print - median) in cents of the
+     underlying and in ladder sd units; t over events.
+ 2b  WEEKEND GAP (the Monday daily is quoted from Sunday while the futures market is shut until 23:00Z Sunday): KXNATGASD Monday
+     events vs Tuesday-Thursday events, ladder calibration z = (print - median)/ladder sd, rms z at 24 h before the close; 2 looks.
+     Pre-declared: this is a variance-ratio question with n ~ 12-15 Mondays; LADDERFAIR-318's power arithmetic says
+     ~60 days to resolve rms z 0.8 vs 1; I expect it to be unreadable and will say so. No trade claim unless the Monday rms z
+     is outside [0.6, 1.5] with a bootstrap 90% interval excluding 1 AND the other weekdays are inside it.
+ 2c  LADDER MONOTONICITY ARBITRAGE (outcome-free): in each frame and event, for every rung pair K_i < K_j with both two-sided,
+     buying YES_i at the ask and NO_j at 1 - bid_j pays at least 1 for sure; the cost is ya_i + (1 - yb_j) plus two taker
+     fees. Count (event, frame) pairs where the sure payoff exceeds cost + both fees, on RECORDED frames of every natgas/TTF
+     ladder (synchronous quotes, real depth) and, only as a caveat-laden check, on history candle closes. 1-2 looks.
+     Pre-declared: an arbitrage "exists" only if >= 10 distinct (event, frame) cases clear 0.5c net after both fees on
+     recorded frames with displayed size >= 10 on both legs. Otherwise: none.
+ 2d  Thursday EIA release-day: NOT re-run. STORAGE-318 (VR 1.35, p 0.22, ~200 Thursdays needed) and p3-natgas-6h-yes a1 (Thursday
+     not different, perm p 0.54) settled it. Counted as 0 looks, stated as dropped.
+
+TALLY: 1a 48 + 1b 5 + 2a 8 + 2b 2 + 2c 2 = 65 looks of mine; plus the 91 inherited on the NATGASD cells => 156 for any NATGASD claim.
+For --tried I pass the running cumulative count of looks of MINE at the moment of each cell.py call (and say so), never fewer.
+Looks added after this file is written (anything I think of while reading results) are labelled ADDENDUM in the note with what I had seen.
+
+DECISION RULE for "candidate worth a Rookie probe" (all required):
+ (i) cell.py verdict starts "holds on candle quotes" (>= 20 close days, t >= 2, both halves > 0, at least one losing day);
+ (ii) net >= +3c a contract after fee, mirror cell not equally positive or the claim is stated two-sided;
+ (iii) placebo (KXWTI) not positive; (iv) survives the scan's Bonferroni bar for the number of cells in its own scan;
+ (v) its close days are not the P3-03 days (a different series/closing day) or it is explicitly pooled with P3-03 as one day;
+ (vi) recorded books show >= 20 displayed at the quote taken.
+Otherwise: "no second mechanism found", with what data would be needed (a number of closes and a date).
