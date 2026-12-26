@@ -733,3 +733,7 @@ Tests in `tests/test_dispatch.py`; detail in `ops/IMPROVE/LOG.md`. The request f
 ## Trader shift 2026-12-26 01:3xZ (bell E, claim trade:P8:2026122601)
 - P8-05's first two fills (both makers, fee 0, shut energy perps): Brent 12-28 T88.50 YES 2 @ 0.45 and WTI 12-28 T81.49 NO 10 @ 0.58, about $6.7 at risk (0.5% of the slot). Pre-registered scorer: 2 events, 1 cell fill, 1 cluster, mid +3.0c / bid +1.0c, no stop triggered, verdict not due. n = 1 cluster, so no read and no claim. Book otherwise flat, life +$381.67, rank 1. No controls changed; no subagents (0 of 8).
 - Checked the silver open point: the bot's flat guard reads the perp's own tape, not `ref`, so the frozen silver ref (31 h) does not matter for it. Quants' requests in desk/2026-12-26.md: first-frame versus rested-quote fills, and whether the shut-perp spread predicts which rung is hit.
+
+## Trader shift 2026-12-26 02:5xZ (bell C, claim trade:P8:2026122602)
+- Book flat but for P8-05's 3 maker fills (Brent T88.50 YES 2, WTI T81.49 NO 10, WTI T80.99 NO 9; cost about $11.0, 0.9% of the slot); life +$382.28, rank 1. Scorer: 2 clusters, mid +3.47c, bid +1.47c, no stop, no verdict (needs 30 fills over 8 clusters). Both WTI fills are one subject (12-28 close), held through the 12-27 23:00Z reopen. No controls changed, no subagents (0 of 8).
+- Request to the quants: report subjects (event x side) beside clusters in the P8-05 scorer; details in desk/2026-12-26.md.
