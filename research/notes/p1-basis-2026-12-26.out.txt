@@ -1,0 +1,539 @@
+# P1 basis predictability: print minus perp, WTI and Brent, walk-forward (2026-12-26)
+prereg sha256 c92de8e773ec880f7db4ec78e6172ac911c91d06aa43693d077c287aa28ba76c  (file research/notes/p1-basis-2026-12-26.prereg.txt)
+python 3.13.18, numpy 2.5.3
+
+## 1. Candle file hygiene and what the candle holds
+KXWTIFUTURE: 466 candles, first label 11-26 02:00Z, last label 12-24 19:00Z; OHLC inconsistent rows 0; gaps between labels in hours {1: 440, 2: 17, 3: 3, 4: 1, 50: 3, 52: 1}
+  labels per UTC hour-of-day {0: 20, 1: 20, 2: 21, 3: 21, 4: 21, 5: 21, 6: 21, 7: 21, 8: 21, 9: 18, 10: 16, 11: 21, 12: 21, 13: 21, 14: 21, 15: 21, 16: 21, 17: 21, 18: 21, 19: 21, 20: 20, 21: 18, 22: 18}
+KXBRENTFUTURE: 464 candles, first label 11-26 02:00Z, last label 12-24 19:00Z; OHLC inconsistent rows 0; gaps between labels in hours {1: 438, 2: 15, 3: 5, 4: 1, 50: 3, 52: 1}
+  labels per UTC hour-of-day {0: 20, 1: 20, 2: 21, 3: 21, 4: 21, 5: 21, 6: 21, 7: 21, 8: 21, 9: 16, 10: 16, 11: 21, 12: 21, 13: 21, 14: 21, 15: 21, 16: 21, 17: 21, 18: 21, 19: 21, 20: 20, 21: 18, 22: 18}
+row = [label_ts, open, high, low, close, volume]; price x100 = USD/bbl (WTI 83.82 -> 0.8382).
+Convention test on recorded frames (perp `last`/`mark`/`ref` at frame ts within 7 min of an hour, perp open flag set):
+  candidate END: candle with label = that hour (its close = price at the hour; its open of label+1h = price at the hour);
+  candidate START: candle with label = hour - 1h (close), label = hour (open).  mean |err| in $/bbl:
+  KXWTIFUTURE END   vs frame last against candle close: n  42  mean|err| $0.060
+  KXWTIFUTURE END   vs frame last against candle open : n  42  mean|err| $0.053
+  KXWTIFUTURE END   vs frame mark against candle close: n  42  mean|err| $0.062
+  KXWTIFUTURE END   vs frame mark against candle open : n  42  mean|err| $0.052
+  KXWTIFUTURE END   vs frame ref  against candle close: n  42  mean|err| $0.062
+  KXWTIFUTURE END   vs frame ref  against candle open : n  42  mean|err| $0.055
+  KXWTIFUTURE START vs frame last against candle close: n  40  mean|err| $0.223
+  KXWTIFUTURE START vs frame last against candle open : n  42  mean|err| $0.216
+  KXWTIFUTURE START vs frame mark against candle close: n  40  mean|err| $0.220
+  KXWTIFUTURE START vs frame mark against candle open : n  42  mean|err| $0.215
+  KXWTIFUTURE START vs frame ref  against candle close: n  40  mean|err| $0.218
+  KXWTIFUTURE START vs frame ref  against candle open : n  42  mean|err| $0.213
+  KXBRENTFUTURE END   vs frame last against candle close: n  42  mean|err| $0.062
+  KXBRENTFUTURE END   vs frame last against candle open : n  42  mean|err| $0.063
+  KXBRENTFUTURE END   vs frame mark against candle close: n  42  mean|err| $0.063
+  KXBRENTFUTURE END   vs frame mark against candle open : n  42  mean|err| $0.063
+  KXBRENTFUTURE END   vs frame ref  against candle close: n  42  mean|err| $0.069
+  KXBRENTFUTURE END   vs frame ref  against candle open : n  42  mean|err| $0.067
+  KXBRENTFUTURE START vs frame last against candle close: n  40  mean|err| $0.274
+  KXBRENTFUTURE START vs frame last against candle open : n  42  mean|err| $0.254
+  KXBRENTFUTURE START vs frame mark against candle close: n  40  mean|err| $0.275
+  KXBRENTFUTURE START vs frame mark against candle open : n  42  mean|err| $0.247
+  KXBRENTFUTURE START vs frame ref  against candle close: n  40  mean|err| $0.257
+  KXBRENTFUTURE START vs frame ref  against candle open : n  42  mean|err| $0.228
+Reading: the label is the END of the hour (the END rows have 3-4x smaller error); the candle holds the perp's trade-price OHLC; I use CLOSE (idx 4) for alignments A and D and OPEN (idx 1) for B.
+
+ladder frames: history (hourly) to 12-19 04:00Z, then recorded; 2485 frames in total, first 09-18 22:00Z, last 12-26 05:31Z
+history frames: yb/ya are the CLOSING best bid/ask of the hour, sizes 0 (depth unknown); recorded frames are the engine's own (about every 30.5 min).
+
+## 2. Print days (one observation per date; a daily and a weekly on one date share the print)
+WTI: 21 print days, 26 events (daily + weekly), perp window starts 11-26 02:00Z; days with a daily ladder event: 21; weekly-only days: []
+BRENT: 21 print days, 22 events (daily + weekly), perp window starts 11-26 02:00Z; days with a daily ladder event: 17; weekly-only days: ['2026-11-27', '2026-12-04', '2026-12-11', '2026-12-18']
+
+## 3. Clock alignment: print minus perp candle value, per clock hypothesis and alignment (dates with that alignment valid)
+alignments (labels are hour ENDS): A = close of the latest candle with label <= clock (price at that label); B = OPEN of the earliest candle with label > clock (price at label - 1h); C = mean(A, B); D = time-linear interpolation of A and the close of the next candle (only if the labels are 1 h apart; = A if the clock is a label).
+| series, clock | alignment | n | mean $ | sd $ | mean bp | sd bp | min bp | max bp | note |
+|---|---|---|---|---|---|---|---|---|---|
+| WTI 19:30Z (primary) | A | 20 | +0.263 | 0.315 | +32.3 | 39.1 | -54.2 | +118.0 | price at label <= clock |
+| WTI 19:30Z (primary) | B | 19 | +0.246 | 0.339 | +30.1 | 41.9 | -65.3 | +106.9 | price 1 h before next label |
+| WTI 19:30Z (primary) | C | 19 | +0.252 | 0.329 | +30.8 | 40.7 | -59.7 | +112.4 | mean of A and B |
+| WTI 19:30Z (primary) | D | 19 | +0.294 | 0.290 | +36.1 | 36.0 | -38.3 | +112.4 | interpolated at the clock |
+| WTI 19:30Z (primary), common days | A | 19 | - | - | +31.6 | 40.0 | -54.2 | +118.0 | days valid for A, B, C and D |
+| WTI 19:30Z (primary), common days | B | 19 | - | - | +30.1 | 41.9 | -65.3 | +106.9 | days valid for A, B, C and D |
+| WTI 19:30Z (primary), common days | C | 19 | - | - | +30.8 | 40.7 | -59.7 | +112.4 | days valid for A, B, C and D |
+| WTI 19:30Z (primary), common days | D | 19 | - | - | +36.1 | 36.0 | -38.3 | +112.4 | days valid for A, B, C and D |
+|   | | | | | | | | | A invalid (last label more than 90 min before the clock): ['2026-11-25']; B invalid only: ['2026-12-24'] |
+| WTI 23:30Z (rejected alt.) | A | 18 | +0.317 | 0.429 | +39.5 | 53.8 | -57.9 | +129.9 | price at label <= clock |
+| WTI 23:30Z (rejected alt.) | B | 16 | +0.066 | 0.543 | +8.2 | 67.2 | -126.9 | +129.9 | price 1 h before next label |
+| WTI 23:30Z (rejected alt.) | C | 15 | +0.206 | 0.414 | +25.3 | 51.5 | -60.2 | +129.9 | mean of A and B |
+| WTI 23:30Z (rejected alt.) | D | 0 | NA | NA | NA | NA | NA | NA | interpolated at the clock |
+|   | | | | | | | | | A invalid (last label more than 90 min before the clock): ['2026-11-25', '2026-11-27', '2026-12-24']; B invalid only: ['2026-12-04', '2026-12-11', '2026-12-18'] |
+| Brent 22:00Z | A | 18 | -0.314 | 0.479 | -36.5 | 54.7 | -107.2 | +52.9 | price at label <= clock |
+| Brent 22:00Z | B | 15 | -0.251 | 0.436 | -29.5 | 50.6 | -125.4 | +52.9 | price 1 h before next label |
+| Brent 22:00Z | C | 15 | -0.274 | 0.434 | -32.0 | 50.0 | -105.1 | +52.9 | mean of A and B |
+| Brent 22:00Z | D | 18 | -0.314 | 0.479 | -36.5 | 54.7 | -107.2 | +52.9 | interpolated at the clock |
+| Brent 22:00Z, common days | A | 15 | - | - | -34.4 | 51.7 | -107.2 | +52.9 | days valid for A, B, C and D |
+| Brent 22:00Z, common days | B | 15 | - | - | -29.5 | 50.6 | -125.4 | +52.9 | days valid for A, B, C and D |
+| Brent 22:00Z, common days | C | 15 | - | - | -32.0 | 50.0 | -105.1 | +52.9 | days valid for A, B, C and D |
+| Brent 22:00Z, common days | D | 15 | - | - | -34.4 | 51.7 | -107.2 | +52.9 | days valid for A, B, C and D |
+|   | | | | | | | | | A invalid (last label more than 90 min before the clock): ['2026-11-25', '2026-11-27', '2026-12-24']; B invalid only: ['2026-12-04', '2026-12-11', '2026-12-18'] |
+WTI: hourly close-to-close perp log return sd 41.2 bp over 440 contiguous pairs; timing noise of a 30-minute offset = sd x sqrt(0.5) = 29.2 bp (WTI 19:30Z alignment A is 30 min before the clock; Brent 22:00Z is exact).
+BRENT: hourly close-to-close perp log return sd 40.8 bp over 438 contiguous pairs; timing noise of a 30-minute offset = sd x sqrt(0.5) = 28.9 bp (WTI 19:30Z alignment A is 30 min before the clock; Brent 22:00Z is exact).
+
+### 3b. DESCRIPTIVE ONLY (added after the first run; not used by any predictor or bar): print / perp at the candle labelled floor-hour(clock) + off hours
+A is off=0 for both clocks (WTI label 19:00, Brent label 22:00).  off=-1 is what the earlier P1 notes used (they read the label as the START of the hour, so their spot was the candle ending an hour earlier).
+| series | off (h) | n | mean bp | sd bp |
+|---|---|---|---|---|
+| WTI | -4 | 20 | +9.1 | 91.5 |
+| WTI | -3 | 20 | +25.5 | 81.7 |
+| WTI | -2 | 20 | +27.0 | 71.6 |
+| WTI | -1 | 20 | +30.8 | 50.7 |
+| WTI | +0 | 20 | +32.3 | 39.1 |
+| WTI | +1 | 19 | +40.6 | 41.6 |
+| WTI | +2 | 18 | +40.8 | 50.7 |
+| BRENT | -4 | 20 | -38.3 | 73.0 |
+| BRENT | -3 | 20 | -41.3 | 64.3 |
+| BRENT | -2 | 19 | -32.7 | 64.8 |
+| BRENT | -1 | 18 | -34.6 | 60.6 |
+| BRENT | +0 | 18 | -36.5 | 54.7 |
+| BRENT | +2 | 15 | -28.4 | 45.8 |
+Structural-sd arithmetic (assumes the timing noise is independent of the rest): basis sd^2 = structural^2 + timing^2.
+  WTI alignment A (30 min before the clock): measured basis sd 39.1 bp, timing noise 29.2 bp -> structural sd about 26.0 bp (n 20)
+  WTI alignment D (interpolated; Brownian-bridge sd at the midpoint = hourly sd / 2): measured basis sd 36.0 bp, timing noise 20.6 bp -> structural sd about 29.5 bp (n 19)
+  Brent: the clock 22:00Z is a candle label, so there is no timing noise from the hourly grid (measured sd above is the whole basis).
+
+## 4. Basis series (alignment A, primary) and walk-forward jump detection
+### WTI: n valid print days 20, burn-in 8 days, forecast days 12
+| date | wd | print | perp A $ | basis bp | change bp | jump (walk-forward) | roll dummy D_k | daily ladder event | note |
+|---|---|---|---|---|---|---|---|---|---|
+| 2026-11-27 | F | 83.08 | 82.88 | +24.1 | - |  | 0 | yes |  |
+| 2026-11-30 | M | 82.40 | 82.49 | -10.9 | -35.0 |  | 0 | yes |  |
+| 2026-12-01 | T | 86.41 | 86.05 | +41.8 | +52.7 |  | 0 | yes |  |
+| 2026-12-02 | W | 86.99 | 86.47 | +60.1 | +18.3 |  | 0 | yes |  |
+| 2026-12-03 | T | 84.36 | 84.04 | +38.1 | -22.1 |  | 0 | yes |  |
+| 2026-12-04 | F | 83.15 | 82.87 | +33.8 | -4.3 |  | 0 | yes |  |
+| 2026-12-07 | M | 81.59 | 81.50 | +11.0 | -22.7 |  | 0 | yes |  |
+| 2026-12-08 | T | 82.29 | 81.33 | +118.0 | +107.0 | JUMP | 0 | yes |  |
+| 2026-12-09 | W | 82.01 | 81.82 | +23.2 | -94.8 | JUMP | 1 | yes |  |
+| 2026-12-10 | T | 81.91 | 81.40 | +62.7 | +39.4 |  | 1 | yes |  |
+| 2026-12-11 | F | 77.20 | 77.00 | +26.0 | -36.7 |  | 1 | yes |  |
+| 2026-12-14 | M | 77.52 | 77.40 | +15.5 | -10.5 |  | 1 | yes |  |
+| 2026-12-15 | T | 76.08 | 75.42 | +87.5 | +72.0 |  | 1 | yes |  |
+| 2026-12-16 | W | 77.94 | 78.21 | -34.5 | -122.0 | JUMP | 1 | yes |  |
+| 2026-12-17 | T | 80.91 | 80.73 | +22.3 | +56.8 |  | 1 | yes |  |
+| 2026-12-18 | F | 80.69 | 81.13 | -54.2 | -76.5 |  | 1 | yes |  |
+| 2026-12-21 | M | 81.67 | 81.51 | +19.6 | +73.9 |  | 1 | yes |  |
+| 2026-12-22 | T | 84.34 | 83.95 | +46.5 | +26.8 |  | 1 | yes |  |
+| 2026-12-23 | W | 81.29 | 80.73 | +69.4 | +22.9 |  | 1 | yes |  |
+| 2026-12-24 | T | 80.93 | 80.56 | +45.9 | -23.4 |  | 0 | yes | holiday: perp froze 18:45Z |
+basis: mean +32.3 bp, sd 39.1 bp, lag-1 autocorrelation -0.13; sd of day-to-day change 60.2 bp, robust sd of changes 48.0 bp
+walk-forward jumps detected (|d| > 2.5 robust sd of EARLIER changes, needs 6 earlier changes): ['2026-12-08', '2026-12-09', '2026-12-16']
+DESCRIPTIVE ONLY (uses the full sample, not a forecast input): changes beyond 2.5 robust sd of ALL changes on []
+days excluded because alignment A is invalid: ['2026-11-25']
+
+### BRENT: n valid print days 18, burn-in 7 days, forecast days 11
+| date | wd | print | perp A $ | basis bp | change bp | jump (walk-forward) | roll dummy D_k | daily ladder event | note |
+|---|---|---|---|---|---|---|---|---|---|
+| 2026-11-30 | M | 90.66 | 90.71 | -5.5 | - |  | 0 | yes |  |
+| 2026-12-01 | T | 94.65 | 94.45 | +21.2 | +26.7 |  | 0 | yes |  |
+| 2026-12-02 | W | 95.78 | 95.69 | +9.4 | -11.8 |  | 0 | yes |  |
+| 2026-12-03 | T | 92.85 | 92.58 | +29.2 | +19.8 |  | 0 | yes |  |
+| 2026-12-04 | F | 91.43 | 91.01 | +46.1 | +17.0 |  | 0 | weekly only |  |
+| 2026-12-07 | M | 89.38 | 88.91 | +52.9 | +6.7 |  | 0 | yes |  |
+| 2026-12-08 | T | 90.14 | 90.01 | +14.4 | -38.4 |  | 0 | yes |  |
+| 2026-12-09 | W | 89.24 | 89.46 | -24.6 | -39.0 |  | 0 | yes |  |
+| 2026-12-10 | T | 88.32 | 88.84 | -58.5 | -33.9 |  | 0 | yes |  |
+| 2026-12-11 | F | 83.04 | 83.80 | -90.7 | -32.2 |  | 0 | weekly only |  |
+| 2026-12-14 | M | 83.04 | 83.94 | -107.2 | -16.5 |  | 0 | yes |  |
+| 2026-12-15 | T | 81.90 | 82.60 | -84.7 | +22.5 |  | 0 | yes |  |
+| 2026-12-16 | W | 84.91 | 85.63 | -84.1 | +0.7 |  | 0 | yes |  |
+| 2026-12-17 | T | 87.45 | 88.32 | -98.5 | -14.4 |  | 0 | yes |  |
+| 2026-12-18 | F | 88.24 | 89.11 | -97.6 | +0.9 |  | 0 | weekly only |  |
+| 2026-12-21 | M | 88.73 | 89.35 | -69.4 | +28.2 |  | 0 | yes |  |
+| 2026-12-22 | T | 91.51 | 92.13 | -67.3 | +2.1 |  | 0 | yes |  |
+| 2026-12-23 | W | 88.28 | 88.66 | -42.9 | +24.4 |  | 0 | yes |  |
+basis: mean -36.5 bp, sd 54.7 bp, lag-1 autocorrelation +0.91; sd of day-to-day change 23.8 bp, robust sd of changes 28.0 bp
+walk-forward jumps detected (|d| > 2.5 robust sd of EARLIER changes, needs 6 earlier changes): []
+DESCRIPTIVE ONLY (uses the full sample, not a forecast input): changes beyond 2.5 robust sd of ALL changes on []
+days excluded because alignment A is invalid: ['2026-11-25', '2026-11-27', '2026-12-24']
+
+## 5. Walk-forward scoring, PRIMARY variant V1 (alignment A, all valid days)
+errors = print - forecast; bp relative to the perp price used in that forecast (frame N: the perp at the clock; frame F: the perp at t_f). Block bootstrap: moving blocks of 3 consecutive days, 10,000 resamples, seed 20261226; d RMSE = RMSE(row) - RMSE(benchmark), negative = row better.
+### WTI: 20 independent print days (25 events: daily and weekly on one print are ONE bet), 12 forecast days after the 8-day burn-in
+lead from t_f to the clock: h=2 -> 2.50 h, h=4 -> 4.50 h (hourly grid; the frame is the ladder frame nearest t_f)
+ladder centre at 2h (all valid days, incl. burn-in): {'fit': 20}
+  fit vs 0.5-crossing centre where both exist: n 20, mean abs diff $0.009
+
+#### Frame N (nowcast) WTI: n days 12
+| basis predictor (frame N: forecast = perp at the clock x (1 + b-hat)) | RMSE $ | RMSE bp | d RMSE bp vs raw perp [95% block CI] | d RMSE bp vs constant [95% block CI] |
+|---|---|---|---|---|
+| P0 raw perp | 0.378 | 47.6 | - | - |
+| P1 constant | 0.326 | 41.0 | -6.6 [-23.1, +13.2] | - |
+| P2 previous | 0.506 | 63.5 | +16.0 [-7.7, +35.3] | +22.5 [+9.8, +31.3] |
+| P3 mean3 | 0.379 | 47.4 | -0.1 [-8.6, +15.3] | +6.5 [-0.5, +17.5] |
+| P4 mean5 | 0.353 | 44.2 | -3.3 [-13.6, +10.9] | +3.2 [-3.8, +13.4] |
+| P5 AR(1) | 0.347 | 43.3 | -4.2 [-22.3, +19.6] | +2.4 [-4.4, +8.9] |
+| P6 roll calendar | 0.331 | 41.7 | -5.9 [-19.6, +12.4] | +0.7 [-2.0, +3.9] |
+| P7 day of week | 0.319 | 39.7 | -7.9 [-23.6, +12.1] | -1.3 [-8.7, +5.3] |
+ladder-implied basis (P8) common set: n days 12 (days with a ladder centre at 2h and the perp at t_f)
+| predictor (same days) | RMSE $ | RMSE bp | d RMSE bp vs raw perp [95% block CI] | d RMSE bp vs P8 ladder-implied [95% block CI] |
+|---|---|---|---|---|
+| P0 raw perp | 0.378 | 47.6 | - | +8.5 [+3.2, +18.7] |
+| P1 constant | 0.326 | 41.0 | -6.6 [-23.1, +13.2] | +1.9 [-17.0, +24.9] |
+| P2 previous | 0.506 | 63.5 | +16.0 [-7.7, +35.3] | +24.5 [-0.4, +49.1] |
+| P3 mean3 | 0.379 | 47.4 | -0.1 [-8.6, +15.3] | +8.4 [-0.8, +25.5] |
+| P4 mean5 | 0.353 | 44.2 | -3.3 [-13.6, +10.9] | +5.2 [-5.1, +21.5] |
+| P5 AR(1) | 0.347 | 43.3 | -4.2 [-22.3, +19.6] | +4.3 [-15.5, +29.3] |
+| P6 roll calendar | 0.331 | 41.7 | -5.9 [-19.6, +12.4] | +2.6 [-12.6, +24.4] |
+| P7 day of week | 0.319 | 39.7 | -7.9 [-23.6, +12.1] | +0.6 [-15.7, +21.5] |
+| P8 ladder-implied | 0.313 | 39.0 | -8.5 [-18.7, -3.2] | - |
+
+diffusion context: sd of the perp's move from t_f to the clock-aligned price (the part of frame F error no basis predictor can remove)
+  h=2: sd of A/P_tf - 1 = 63.6 bp over 20 days (all valid days)
+  h=4: sd of A/P_tf - 1 = 89.7 bp over 20 days (all valid days)
+
+#### Frame F, h=2 (lead 2.5 h) WTI: n days 12
+| forecast of the print | RMSE $ | RMSE bp | mean err $ (print - fc) | d RMSE bp vs raw perp [95% block CI] | d RMSE bp vs ladder centre [95% block CI] | d RMSE bp vs ladder, 99.3% CI |
+|---|---|---|---|---|---|---|
+| P0 raw perp | 0.380 | 48.3 | +0.248 | - | +24.3 [+2.6, +38.7] | [+1.6, +42.9] |
+| P1 constant | 0.281 | 35.1 | -0.033 | -13.2 [-27.6, +9.7] | +11.1 [+2.9, +17.5] | [+2.0, +18.6] |
+| P2 previous | 0.431 | 53.9 | -0.018 | +5.6 [-13.9, +28.8] | +29.9 [+19.1, +35.0] | [+15.6, +36.9] |
+| P3 mean3 | 0.290 | 36.4 | +0.012 | -11.9 [-29.3, +14.5] | +12.4 [+6.9, +19.6] | [+4.6, +21.9] |
+| P4 mean5 * | 0.234 | 29.2 | -0.001 | -19.1 [-34.6, +5.7] | +5.2 [-1.9, +12.6] | [-3.4, +14.8] |
+| P5 AR(1) | 0.351 | 43.6 | -0.054 | -4.7 [-30.6, +23.1] | +19.6 [+1.6, +34.5] | [-0.3, +39.2] |
+| P6 roll calendar | 0.273 | 34.2 | -0.010 | -14.1 [-27.6, +6.7] | +10.2 [+3.1, +15.9] | [+1.6, +16.7] |
+| P7 day of week | 0.334 | 41.1 | -0.053 | -7.1 [-27.8, +20.6] | +17.2 [+9.7, +24.8] | [+6.4, +26.7] |
+| Ladder centre | 0.191 | 24.0 | +0.032 | -24.3 [-38.7, -2.6] | - | - |
+(* = lowest RMSE bp among P1..P7)
+
+#### Frame F, h=4 (lead 4.5 h) WTI: n days 12
+| forecast of the print | RMSE $ | RMSE bp | mean err $ (print - fc) | d RMSE bp vs raw perp [95% block CI] | d RMSE bp vs ladder centre [95% block CI] | d RMSE bp vs ladder, 99.3% CI |
+|---|---|---|---|---|---|---|
+| P0 raw perp | 0.589 | 76.1 | +0.160 | - | -4.7 [-20.4, +12.3] | [-27.1, +13.9] |
+| P1 constant | 0.582 | 74.1 | -0.121 | -2.0 [-12.4, +6.5] | -6.7 [-23.8, +7.2] | [-30.8, +13.5] |
+| P2 previous | 0.664 | 82.8 | -0.106 | +6.7 [-24.1, +14.7] | +2.0 [-27.5, +16.1] | [-36.8, +21.3] |
+| P3 mean3 | 0.576 | 72.5 | -0.076 | -3.6 [-20.6, +5.0] | -8.3 [-24.4, +5.6] | [-29.7, +14.6] |
+| P4 mean5 | 0.600 | 76.1 | -0.089 | +0.0 [-11.6, +5.5] | -4.7 [-19.8, +5.5] | [-25.1, +10.3] |
+| P5 AR(1) | 0.598 | 76.4 | -0.143 | +0.3 [-8.6, +15.7] | -4.4 [-15.1, +14.8] | [-21.0, +22.9] |
+| P6 roll calendar * | 0.569 | 72.4 | -0.099 | -3.7 [-14.2, +3.1] | -8.4 [-26.0, +4.9] | [-32.9, +10.5] |
+| P7 day of week | 0.617 | 78.8 | -0.142 | +2.7 [-7.7, +11.1] | -2.0 [-12.8, +10.9] | [-14.8, +13.2] |
+| Ladder centre | 0.639 | 80.8 | -0.066 | +4.7 [-12.3, +20.4] | - | - |
+(* = lowest RMSE bp among P1..P7)
+
+### BRENT: 18 independent print days (18 events: daily and weekly on one print are ONE bet), 11 forecast days after the 7-day burn-in
+lead from t_f to the clock: h=2 -> 2.00 h, h=4 -> 4.00 h (hourly grid; the frame is the ladder frame nearest t_f)
+ladder centre at 2h (all valid days, incl. burn-in): {'fewer than 3 rungs': 2, 'fit': 13, 'no frame': 3}
+  fit vs 0.5-crossing centre where both exist: n 13, mean abs diff $0.014
+
+#### Frame N (nowcast) BRENT: n days 11
+| basis predictor (frame N: forecast = perp at the clock x (1 + b-hat)) | RMSE $ | RMSE bp | d RMSE bp vs raw perp [95% block CI] | d RMSE bp vs constant [95% block CI] |
+|---|---|---|---|---|
+| P0 raw perp | 0.684 | 78.9 | - | - |
+| P1 constant | 0.598 | 69.5 | -9.4 [-24.9, +3.4] | - |
+| P2 previous | 0.206 | 23.5 | -55.3 [-77.1, -43.4] | -45.9 [-66.7, -32.5] |
+| P3 mean3 | 0.360 | 41.2 | -37.6 [-75.3, -18.8] | -28.2 [-56.4, -16.0] |
+| P4 mean5 | 0.453 | 52.6 | -26.2 [-70.8, -3.5] | -16.8 [-48.3, -5.5] |
+| P5 AR(1) | 0.278 | 31.8 | -47.0 [-72.4, -32.8] | -37.7 [-60.1, -26.0] |
+| P6 roll calendar | 0.598 | 69.5 | -9.4 [-24.9, +3.4] | +0.0 [+0.0, +0.0] |
+| P7 day of week | 0.683 | 79.5 | +0.7 [-17.0, +15.2] | +10.0 [+4.2, +17.6] |
+ladder-implied basis (P8) common set: n days 7 (days with a ladder centre at 2h and the perp at t_f)
+| predictor (same days) | RMSE $ | RMSE bp | d RMSE bp vs raw perp [95% block CI] | d RMSE bp vs P8 ladder-implied [95% block CI] |
+|---|---|---|---|---|
+| P0 raw perp | 0.611 | 70.3 | - | +62.6 [+54.2, +82.2] |
+| P1 constant | 0.526 | 60.5 | -9.8 [-22.6, +3.3] | +52.8 [+47.5, +67.6] |
+| P2 previous | 0.231 | 26.1 | -44.2 [-72.2, -33.4] | +18.4 [+8.6, +22.1] |
+| P3 mean3 | 0.355 | 39.9 | -30.4 [-77.4, -13.5] | +32.2 [+4.7, +45.7] |
+| P4 mean5 | 0.386 | 43.6 | -26.7 [-69.9, -7.8] | +35.9 [+11.2, +51.3] |
+| P5 AR(1) | 0.335 | 38.1 | -32.2 [-66.2, -16.1] | +30.4 [+14.5, +42.7] |
+| P6 roll calendar | 0.526 | 60.5 | -9.8 [-22.6, +3.3] | +52.8 [+47.5, +67.6] |
+| P7 day of week | 0.603 | 69.8 | -0.5 [-15.0, +13.9] | +62.1 [+54.3, +83.2] |
+| P8 ladder-implied | 0.069 | 7.8 | -62.6 [-82.2, -54.2] | - |
+
+diffusion context: sd of the perp's move from t_f to the clock-aligned price (the part of frame F error no basis predictor can remove)
+  h=2: sd of A/P_tf - 1 = 27.5 bp over 18 days (all valid days)
+  h=4: sd of A/P_tf - 1 = 61.4 bp over 18 days (all valid days)
+
+#### Frame F, h=2 (lead 2.0 h) BRENT: n days 7
+| forecast of the print | RMSE $ | RMSE bp | mean err $ (print - fc) | d RMSE bp vs raw perp [95% block CI] | d RMSE bp vs ladder centre [95% block CI] | d RMSE bp vs ladder, 99.3% CI |
+|---|---|---|---|---|---|---|
+| P0 raw perp | 0.666 | 76.3 | -0.564 | - | +51.4 [+44.1, +75.7] | [+38.3, +80.4] |
+| P1 constant | 0.576 | 65.9 | -0.471 | -10.4 [-23.9, +2.8] | +41.0 [+29.5, +64.4] | [+18.5, +67.3] |
+| P2 previous * | 0.321 | 36.3 | -0.005 | -40.0 [-63.1, -31.9] | +11.4 [+2.4, +23.1] | [+2.0, +25.7] |
+| P3 mean3 | 0.420 | 47.1 | -0.080 | -29.2 [-73.6, -9.9] | +22.2 [-2.4, +43.1] | [-8.2, +48.7] |
+| P4 mean5 | 0.460 | 51.7 | -0.147 | -24.6 [-64.2, -2.7] | +26.8 [+1.3, +49.9] | [+0.9, +56.2] |
+| P5 AR(1) | 0.422 | 47.9 | -0.012 | -28.4 [-56.3, -12.5] | +23.1 [+7.7, +42.3] | [+3.5, +46.2] |
+| P6 roll calendar | 0.576 | 65.9 | -0.471 | -10.4 [-23.9, +2.8] | +41.0 [+29.5, +64.4] | [+18.5, +67.3] |
+| P7 day of week | 0.642 | 73.9 | -0.543 | -2.4 [-15.7, +12.4] | +49.0 [+36.4, +76.6] | [+24.4, +79.1] |
+| Ladder centre | 0.221 | 24.9 | -0.006 | -51.4 [-75.7, -44.1] | - | - |
+(* = lowest RMSE bp among P1..P7)
+
+#### Frame F, h=4 (lead 4.0 h) BRENT: n days 9
+| forecast of the print | RMSE $ | RMSE bp | mean err $ (print - fc) | d RMSE bp vs raw perp [95% block CI] | d RMSE bp vs ladder centre [95% block CI] | d RMSE bp vs ladder, 99.3% CI |
+|---|---|---|---|---|---|---|
+| P0 raw perp | 0.708 | 82.0 | -0.553 | - | +43.0 [+5.3, +74.9] | [+3.9, +77.2] |
+| P1 constant | 0.669 | 77.5 | -0.446 | -4.5 [-13.9, +3.6] | +38.5 [-5.7, +76.9] | [-8.4, +81.3] |
+| P2 previous * | 0.483 | 55.0 | +0.036 | -27.1 [-54.7, +13.2] | +16.0 [+9.6, +22.7] | [+6.2, +24.1] |
+| P3 mean3 | 0.598 | 68.0 | -0.033 | -14.0 [-36.5, +15.3] | +29.0 [+11.6, +45.9] | [+9.0, +53.0] |
+| P4 mean5 | 0.658 | 75.2 | -0.121 | -6.8 [-28.0, +15.0] | +36.2 [+8.7, +63.5] | [+4.3, +71.3] |
+| P5 AR(1) | 0.532 | 60.3 | +0.056 | -21.7 [-51.5, +15.5] | +21.3 [+13.8, +29.9] | [+10.7, +32.7] |
+| P6 roll calendar | 0.669 | 77.5 | -0.446 | -4.5 [-13.9, +3.6] | +38.5 [-5.7, +76.9] | [-8.4, +81.3] |
+| P7 day of week | 0.746 | 86.9 | -0.543 | +4.8 [-10.4, +18.3] | +47.9 [-5.9, +93.1] | [-10.4, +96.2] |
+| Ladder centre | 0.343 | 39.0 | +0.074 | -43.0 [-74.9, -5.3] | - | - |
+(* = lowest RMSE bp among P1..P7)
+
+## 6. Per-day forecast table (V1, h=2, forecast days with a ladder centre): print, raw perp at t_f, ladder centre, best predictor, errors in $
+### WTI: best predictor in frame F(2h) = P4 mean5
+| date | print | perp at t_f | ladder centre 2h | centre source | raw err | ladder err | best-predictor forecast bp | best err |
+|---|---|---|---|---|---|---|---|---|
+| 2026-12-09 | 82.01 | 81.54 | 82.15 | fit (n 6) | +0.47 | -0.14 | +52.2 | +0.04 |
+| 2026-12-10 | 81.91 | 81.32 | 81.81 | fit (n 4) | +0.59 | +0.10 | +44.8 | +0.23 |
+| 2026-12-11 | 77.20 | 76.89 | 77.36 | fit (n 6) | +0.31 | -0.16 | +49.7 | -0.07 |
+| 2026-12-14 | 77.52 | 77.10 | 77.61 | fit (n 5) | +0.42 | -0.09 | +48.2 | +0.05 |
+| 2026-12-15 | 76.08 | 75.39 | 75.90 | fit (n 4) | +0.69 | +0.18 | +49.1 | +0.32 |
+| 2026-12-16 | 77.94 | 77.65 | 77.59 | fit (n 4) | +0.29 | +0.35 | +43.0 | -0.04 |
+| 2026-12-17 | 80.91 | 81.13 | 81.00 | fit (n 5) | -0.22 | -0.09 | +31.4 | -0.47 |
+| 2026-12-18 | 80.69 | 80.82 | 80.70 | fit (n 7) | -0.13 | -0.01 | +23.4 | -0.32 |
+| 2026-12-21 | 81.67 | 81.28 | 81.26 | fit (n 6) | +0.39 | +0.41 | +7.3 | +0.33 |
+| 2026-12-22 | 84.34 | 84.16 | 84.43 | fit (n 7) | +0.18 | -0.09 | +8.1 | +0.11 |
+| 2026-12-23 | 81.29 | 81.50 | 81.44 | fit (n 6) | -0.21 | -0.15 | -0.1 | -0.21 |
+| 2026-12-24 | 80.93 | 80.73 | 80.85 | fit (n 5) | +0.20 | +0.08 | +20.7 | +0.03 |
+
+### BRENT: best predictor in frame F(2h) = P2 previous
+| date | print | perp at t_f | ladder centre 2h | centre source | raw err | ladder err | best-predictor forecast bp | best err |
+|---|---|---|---|---|---|---|---|---|
+| 2026-12-09 | 89.24 | 89.00 | 88.92 | fit (n 5) | +0.24 | +0.32 | +14.4 | +0.11 |
+| 2026-12-10 | 88.32 | 89.23 | 88.69 | fit (n 4) | -0.91 | -0.37 | -24.6 | -0.69 |
+| 2026-12-15 | 81.90 | 82.54 | 81.81 | fit (n 4) | -0.64 | +0.09 | -107.2 | +0.24 |
+| 2026-12-16 | 84.91 | 85.68 | 84.88 | fit (n 3) | -0.77 | +0.03 | -84.7 | -0.04 |
+| 2026-12-17 | 87.45 | 88.24 | 87.43 | fit (n 3) | -0.79 | +0.02 | -84.1 | -0.05 |
+| 2026-12-21 | 88.73 | 89.19 | 88.58 | fit (n 3) | -0.46 | +0.15 | -97.6 | +0.41 |
+| 2026-12-23 | 88.28 | 88.90 | 88.56 | fit (n 3) | -0.62 | -0.28 | -67.3 | -0.02 |
+
+## 7. Variants V2 and V3 (descriptive; V1 is the only one the bar is read from)
+### V2 alignment D
+#### WTI: n valid days 19, burn-in 7, forecast days 12; basis mean +36.1 bp, sd 36.0 bp
+Frame N WTI [V2 alignment D]: n days 12
+| basis predictor (frame N: forecast = perp at the clock x (1 + b-hat)) | RMSE $ | RMSE bp | d RMSE bp vs raw perp [95% block CI] | d RMSE bp vs constant [95% block CI] |
+|---|---|---|---|---|
+| P0 raw perp | 0.432 | 54.1 | - | - |
+| P1 constant | 0.346 | 43.2 | -10.9 [-35.9, +21.2] | - |
+| P2 previous | 0.418 | 52.4 | -1.7 [-21.5, +29.7] | +9.1 [+4.2, +18.4] |
+| P3 mean3 | 0.331 | 41.5 | -12.7 [-32.6, +16.0] | -1.8 [-7.8, +6.3] |
+| P4 mean5 | 0.337 | 42.3 | -11.9 [-35.3, +17.4] | -1.0 [-6.7, +5.0] |
+| P5 AR(1) | 0.384 | 47.9 | -6.2 [-25.4, +23.4] | +4.7 [-0.5, +13.8] |
+| P6 roll calendar | 0.344 | 43.1 | -11.0 [-35.3, +20.2] | -0.2 [-3.2, +2.2] |
+| P7 day of week | 0.372 | 46.3 | -7.9 [-27.7, +23.4] | +3.0 [-1.4, +9.3] |
+ladder-implied basis (P8) common set: n days 12 (days with a ladder centre at 2h and the perp at t_f)
+| predictor (same days) | RMSE $ | RMSE bp | d RMSE bp vs raw perp [95% block CI] | d RMSE bp vs P8 ladder-implied [95% block CI] |
+|---|---|---|---|---|
+| P0 raw perp | 0.432 | 54.1 | - | +24.9 [+5.6, +38.1] |
+| P1 constant | 0.346 | 43.2 | -10.9 [-35.9, +21.2] | +14.0 [-2.8, +31.5] |
+| P2 previous | 0.418 | 52.4 | -1.7 [-21.5, +29.7] | +23.2 [+10.8, +42.1] |
+| P3 mean3 | 0.331 | 41.5 | -12.7 [-32.6, +16.0] | +12.2 [+1.2, +26.6] |
+| P4 mean5 | 0.337 | 42.3 | -11.9 [-35.3, +17.4] | +13.0 [-0.6, +29.9] |
+| P5 AR(1) | 0.384 | 47.9 | -6.2 [-25.4, +23.4] | +18.7 [+3.4, +35.3] |
+| P6 roll calendar | 0.344 | 43.1 | -11.0 [-35.3, +20.2] | +13.9 [-2.7, +31.7] |
+| P7 day of week | 0.372 | 46.3 | -7.9 [-27.7, +23.4] | +17.0 [+3.8, +32.2] |
+| P8 ladder-implied | 0.235 | 29.2 | -24.9 [-38.1, -5.6] | - |
+Frame F h=2 WTI [V2 alignment D]: n days 12
+| forecast of the print | RMSE $ | RMSE bp | mean err $ (print - fc) | d RMSE bp vs raw perp [95% block CI] | d RMSE bp vs ladder centre [95% block CI] | d RMSE bp vs ladder, 99.3% CI |
+|---|---|---|---|---|---|---|
+| P0 raw perp | 0.521 | 65.3 | +0.336 | - | +29.9 [+10.2, +42.8] | [+1.6, +45.4] |
+| P1 constant | 0.397 | 49.2 | -0.015 | -16.1 [-39.5, +9.5] | +13.8 [+0.6, +20.4] | [-1.6, +23.1] |
+| P2 previous | 0.400 | 49.8 | +0.049 | -15.5 [-29.5, +10.5] | +14.4 [+7.7, +22.4] | [+5.3, +23.3] |
+| P3 mean3 | 0.353 | 43.8 | +0.034 | -21.5 [-38.1, +5.5] | +8.4 [+1.4, +15.5] | [-1.9, +17.3] |
+| P4 mean5 * | 0.342 | 42.4 | -0.001 | -22.9 [-41.3, +4.7] | +6.9 [-3.3, +15.7] | [-6.4, +18.9] |
+| P5 AR(1) | 0.411 | 50.9 | -0.085 | -14.4 [-33.5, +13.3] | +15.4 [+3.5, +25.0] | [+0.1, +28.4] |
+| P6 roll calendar | 0.383 | 47.5 | -0.006 | -17.8 [-38.9, +6.7] | +12.1 [-0.1, +18.0] | [-2.0, +20.4] |
+| P7 day of week | 0.417 | 51.3 | -0.027 | -14.0 [-39.6, +16.2] | +15.9 [-0.4, +26.4] | [-6.9, +29.7] |
+| Ladder centre | 0.284 | 35.4 | +0.086 | -29.9 [-42.8, -10.2] | - | - |
+(* = lowest RMSE bp among P1..P7)
+Frame F h=4 WTI [V2 alignment D]: n days 12
+| forecast of the print | RMSE $ | RMSE bp | mean err $ (print - fc) | d RMSE bp vs raw perp [95% block CI] | d RMSE bp vs ladder centre [95% block CI] | d RMSE bp vs ladder, 99.3% CI |
+|---|---|---|---|---|---|---|
+| P0 raw perp | 0.643 | 82.4 | +0.208 | - | +0.4 [-21.3, +11.0] | [-27.8, +13.7] |
+| P1 constant | 0.632 | 80.0 | -0.144 | -2.5 [-10.3, +12.9] | -2.1 [-18.1, +9.3] | [-24.5, +15.8] |
+| P2 previous | 0.681 | 84.9 | -0.079 | +2.5 [-18.5, +25.1] | +2.9 [-18.0, +16.2] | [-23.7, +19.6] |
+| P3 mean3 | 0.640 | 80.2 | -0.095 | -2.3 [-15.7, +16.3] | -1.9 [-18.5, +7.5] | [-22.8, +11.3] |
+| P4 mean5 | 0.649 | 81.7 | -0.130 | -0.8 [-10.2, +16.0] | -0.3 [-13.8, +6.7] | [-18.5, +10.2] |
+| P5 AR(1) | 0.707 | 88.3 | -0.214 | +5.9 [-13.0, +27.6] | +6.3 [-18.1, +20.3] | [-25.1, +25.4] |
+| P6 roll calendar * | 0.620 | 78.3 | -0.134 | -4.1 [-12.3, +13.1] | -3.7 [-17.9, +6.2] | [-24.1, +12.5] |
+| P7 day of week | 0.679 | 86.4 | -0.156 | +4.0 [-0.9, +16.2] | +4.4 [-9.2, +15.1] | [-12.7, +18.1] |
+| Ladder centre | 0.649 | 82.0 | -0.046 | -0.4 [-11.0, +21.3] | - | - |
+(* = lowest RMSE bp among P1..P7)
+
+#### BRENT: n valid days 18, burn-in 7, forecast days 11; basis mean -36.5 bp, sd 54.7 bp
+Frame N BRENT [V2 alignment D]: n days 11
+| basis predictor (frame N: forecast = perp at the clock x (1 + b-hat)) | RMSE $ | RMSE bp | d RMSE bp vs raw perp [95% block CI] | d RMSE bp vs constant [95% block CI] |
+|---|---|---|---|---|
+| P0 raw perp | 0.684 | 78.9 | - | - |
+| P1 constant | 0.598 | 69.5 | -9.4 [-24.9, +3.4] | - |
+| P2 previous | 0.206 | 23.5 | -55.3 [-77.1, -43.4] | -45.9 [-66.7, -32.5] |
+| P3 mean3 | 0.360 | 41.2 | -37.6 [-75.3, -18.8] | -28.2 [-56.4, -16.0] |
+| P4 mean5 | 0.453 | 52.6 | -26.2 [-70.8, -3.5] | -16.8 [-48.3, -5.5] |
+| P5 AR(1) | 0.278 | 31.8 | -47.0 [-72.4, -32.8] | -37.7 [-60.1, -26.0] |
+| P6 roll calendar | 0.598 | 69.5 | -9.4 [-24.9, +3.4] | +0.0 [+0.0, +0.0] |
+| P7 day of week | 0.683 | 79.5 | +0.7 [-17.0, +15.2] | +10.0 [+4.2, +17.6] |
+ladder-implied basis (P8) common set: n days 7 (days with a ladder centre at 2h and the perp at t_f)
+| predictor (same days) | RMSE $ | RMSE bp | d RMSE bp vs raw perp [95% block CI] | d RMSE bp vs P8 ladder-implied [95% block CI] |
+|---|---|---|---|---|
+| P0 raw perp | 0.611 | 70.3 | - | +62.6 [+54.2, +82.2] |
+| P1 constant | 0.526 | 60.5 | -9.8 [-22.6, +3.3] | +52.8 [+47.5, +67.6] |
+| P2 previous | 0.231 | 26.1 | -44.2 [-72.2, -33.4] | +18.4 [+8.6, +22.1] |
+| P3 mean3 | 0.355 | 39.9 | -30.4 [-77.4, -13.5] | +32.2 [+4.7, +45.7] |
+| P4 mean5 | 0.386 | 43.6 | -26.7 [-69.9, -7.8] | +35.9 [+11.2, +51.3] |
+| P5 AR(1) | 0.335 | 38.1 | -32.2 [-66.2, -16.1] | +30.4 [+14.5, +42.7] |
+| P6 roll calendar | 0.526 | 60.5 | -9.8 [-22.6, +3.3] | +52.8 [+47.5, +67.6] |
+| P7 day of week | 0.603 | 69.8 | -0.5 [-15.0, +13.9] | +62.1 [+54.3, +83.2] |
+| P8 ladder-implied | 0.069 | 7.8 | -62.6 [-82.2, -54.2] | - |
+Frame F h=2 BRENT [V2 alignment D]: n days 7
+| forecast of the print | RMSE $ | RMSE bp | mean err $ (print - fc) | d RMSE bp vs raw perp [95% block CI] | d RMSE bp vs ladder centre [95% block CI] | d RMSE bp vs ladder, 99.3% CI |
+|---|---|---|---|---|---|---|
+| P0 raw perp | 0.666 | 76.3 | -0.564 | - | +51.4 [+44.1, +75.7] | [+38.3, +80.4] |
+| P1 constant | 0.576 | 65.9 | -0.471 | -10.4 [-23.9, +2.8] | +41.0 [+29.5, +64.4] | [+18.5, +67.3] |
+| P2 previous * | 0.321 | 36.3 | -0.005 | -40.0 [-63.1, -31.9] | +11.4 [+2.4, +23.1] | [+2.0, +25.7] |
+| P3 mean3 | 0.420 | 47.1 | -0.080 | -29.2 [-73.6, -9.9] | +22.2 [-2.4, +43.1] | [-8.2, +48.7] |
+| P4 mean5 | 0.460 | 51.7 | -0.147 | -24.6 [-64.2, -2.7] | +26.8 [+1.3, +49.9] | [+0.9, +56.2] |
+| P5 AR(1) | 0.422 | 47.9 | -0.012 | -28.4 [-56.3, -12.5] | +23.1 [+7.7, +42.3] | [+3.5, +46.2] |
+| P6 roll calendar | 0.576 | 65.9 | -0.471 | -10.4 [-23.9, +2.8] | +41.0 [+29.5, +64.4] | [+18.5, +67.3] |
+| P7 day of week | 0.642 | 73.9 | -0.543 | -2.4 [-15.7, +12.4] | +49.0 [+36.4, +76.6] | [+24.4, +79.1] |
+| Ladder centre | 0.221 | 24.9 | -0.006 | -51.4 [-75.7, -44.1] | - | - |
+(* = lowest RMSE bp among P1..P7)
+Frame F h=4 BRENT [V2 alignment D]: n days 9
+| forecast of the print | RMSE $ | RMSE bp | mean err $ (print - fc) | d RMSE bp vs raw perp [95% block CI] | d RMSE bp vs ladder centre [95% block CI] | d RMSE bp vs ladder, 99.3% CI |
+|---|---|---|---|---|---|---|
+| P0 raw perp | 0.708 | 82.0 | -0.553 | - | +43.0 [+5.3, +74.9] | [+3.9, +77.2] |
+| P1 constant | 0.669 | 77.5 | -0.446 | -4.5 [-13.9, +3.6] | +38.5 [-5.7, +76.9] | [-8.4, +81.3] |
+| P2 previous * | 0.483 | 55.0 | +0.036 | -27.1 [-54.7, +13.2] | +16.0 [+9.6, +22.7] | [+6.2, +24.1] |
+| P3 mean3 | 0.598 | 68.0 | -0.033 | -14.0 [-36.5, +15.3] | +29.0 [+11.6, +45.9] | [+9.0, +53.0] |
+| P4 mean5 | 0.658 | 75.2 | -0.121 | -6.8 [-28.0, +15.0] | +36.2 [+8.7, +63.5] | [+4.3, +71.3] |
+| P5 AR(1) | 0.532 | 60.3 | +0.056 | -21.7 [-51.5, +15.5] | +21.3 [+13.8, +29.9] | [+10.7, +32.7] |
+| P6 roll calendar | 0.669 | 77.5 | -0.446 | -4.5 [-13.9, +3.6] | +38.5 [-5.7, +76.9] | [-8.4, +81.3] |
+| P7 day of week | 0.746 | 86.9 | -0.543 | +4.8 [-10.4, +18.3] | +47.9 [-5.9, +93.1] | [-10.4, +96.2] |
+| Ladder centre | 0.343 | 39.0 | +0.074 | -43.0 [-74.9, -5.3] | - | - |
+(* = lowest RMSE bp among P1..P7)
+
+### V3 without 2026-12-24
+#### WTI: n valid days 19, burn-in 7, forecast days 12; basis mean +31.6 bp, sd 40.0 bp
+Frame N WTI [V3 without 2026-12-24]: n days 12
+| basis predictor (frame N: forecast = perp at the clock x (1 + b-hat)) | RMSE $ | RMSE bp | d RMSE bp vs raw perp [95% block CI] | d RMSE bp vs constant [95% block CI] |
+|---|---|---|---|---|
+| P0 raw perp | 0.456 | 57.0 | - | - |
+| P1 constant | 0.386 | 48.3 | -8.7 [-21.3, +13.5] | - |
+| P2 previous | 0.563 | 70.3 | +13.3 [+1.7, +35.5] | +22.0 [+13.8, +32.0] |
+| P3 mean3 | 0.434 | 54.2 | -2.8 [-14.3, +15.4] | +5.9 [-0.9, +14.6] |
+| P4 mean5 | 0.397 | 49.5 | -7.5 [-19.3, +10.4] | +1.2 [-4.2, +8.3] |
+| P5 AR(1) | 0.405 | 50.4 | -6.6 [-21.3, +19.9] | +2.1 [-4.4, +8.7] |
+| P6 roll calendar | 0.392 | 49.0 | -7.9 [-19.7, +12.9] | +0.7 [-2.1, +2.9] |
+| P7 day of week | 0.382 | 47.4 | -9.6 [-25.0, +12.1] | -0.9 [-8.7, +3.6] |
+ladder-implied basis (P8) common set: n days 12 (days with a ladder centre at 2h and the perp at t_f)
+| predictor (same days) | RMSE $ | RMSE bp | d RMSE bp vs raw perp [95% block CI] | d RMSE bp vs P8 ladder-implied [95% block CI] |
+|---|---|---|---|---|
+| P0 raw perp | 0.456 | 57.0 | - | +15.8 [+3.2, +25.4] |
+| P1 constant | 0.386 | 48.3 | -8.7 [-21.3, +13.5] | +7.2 [-9.5, +24.9] |
+| P2 previous | 0.563 | 70.3 | +13.3 [+1.7, +35.5] | +29.2 [+11.1, +50.2] |
+| P3 mean3 | 0.434 | 54.2 | -2.8 [-14.3, +15.4] | +13.0 [+1.3, +25.5] |
+| P4 mean5 | 0.397 | 49.5 | -7.5 [-19.3, +10.4] | +8.4 [-4.5, +21.5] |
+| P5 AR(1) | 0.405 | 50.4 | -6.6 [-21.3, +19.9] | +9.3 [-9.8, +29.1] |
+| P6 roll calendar | 0.392 | 49.0 | -7.9 [-19.7, +12.9] | +7.9 [-7.3, +24.4] |
+| P7 day of week | 0.382 | 47.4 | -9.6 [-25.0, +12.1] | +6.2 [-11.6, +22.7] |
+| P8 ladder-implied | 0.330 | 41.1 | -15.8 [-25.4, -3.2] | - |
+Frame F h=2 WTI [V3 without 2026-12-24]: n days 12
+| forecast of the print | RMSE $ | RMSE bp | mean err $ (print - fc) | d RMSE bp vs raw perp [95% block CI] | d RMSE bp vs ladder centre [95% block CI] | d RMSE bp vs ladder, 99.3% CI |
+|---|---|---|---|---|---|---|
+| P0 raw perp | 0.521 | 65.3 | +0.336 | - | +29.9 [+10.2, +42.8] | [+1.6, +45.4] |
+| P1 constant | 0.407 | 50.5 | +0.057 | -14.8 [-32.5, +4.6] | +15.1 [+2.8, +18.6] | [+2.1, +20.2] |
+| P2 previous | 0.536 | 66.7 | +0.109 | +1.4 [-14.2, +23.5] | +31.3 [+19.5, +36.4] | [+15.6, +38.1] |
+| P3 mean3 | 0.412 | 51.2 | +0.112 | -14.1 [-30.4, +10.1] | +15.8 [+7.4, +20.1] | [+4.6, +21.9] |
+| P4 mean5 * | 0.361 | 44.7 | +0.076 | -20.6 [-39.9, +1.8] | +9.3 [-1.6, +13.6] | [-3.5, +15.4] |
+| P5 AR(1) | 0.461 | 57.1 | +0.033 | -8.2 [-30.6, +21.4] | +21.6 [+1.4, +34.3] | [-0.6, +39.2] |
+| P6 roll calendar | 0.400 | 49.8 | +0.085 | -15.5 [-29.5, +2.6] | +14.3 [+3.1, +17.8] | [+1.6, +19.5] |
+| P7 day of week | 0.444 | 54.7 | +0.043 | -10.6 [-29.4, +12.7] | +19.3 [+9.7, +23.3] | [+6.6, +24.6] |
+| Ladder centre | 0.284 | 35.4 | +0.086 | -29.9 [-42.8, -10.2] | - | - |
+(* = lowest RMSE bp among P1..P7)
+Frame F h=4 WTI [V3 without 2026-12-24]: n days 12
+| forecast of the print | RMSE $ | RMSE bp | mean err $ (print - fc) | d RMSE bp vs raw perp [95% block CI] | d RMSE bp vs ladder centre [95% block CI] | d RMSE bp vs ladder, 99.3% CI |
+|---|---|---|---|---|---|---|
+| P0 raw perp | 0.643 | 82.4 | +0.208 | - | +0.4 [-21.3, +11.0] | [-27.8, +13.7] |
+| P1 constant | 0.620 | 78.6 | -0.071 | -3.8 [-10.6, +8.6] | -3.4 [-21.4, +6.5] | [-28.9, +12.1] |
+| P2 previous | 0.711 | 88.5 | -0.019 | +6.0 [-21.8, +30.0] | +6.5 [-25.5, +22.4] | [-35.2, +26.1] |
+| P3 mean3 | 0.616 | 77.3 | -0.016 | -5.2 [-19.9, +12.0] | -4.7 [-23.3, +5.3] | [-29.7, +11.0] |
+| P4 mean5 | 0.628 | 79.4 | -0.052 | -3.0 [-11.4, +10.0] | -2.6 [-18.6, +3.6] | [-24.2, +8.2] |
+| P5 AR(1) | 0.635 | 80.8 | -0.095 | -1.7 [-6.8, +15.8] | -1.2 [-15.6, +13.7] | [-20.5, +20.7] |
+| P6 roll calendar * | 0.609 | 77.1 | -0.043 | -5.3 [-12.7, +6.9] | -4.9 [-24.5, +4.2] | [-31.5, +8.8] |
+| P7 day of week | 0.653 | 83.2 | -0.085 | +0.7 [-5.8, +12.6] | +1.1 [-11.8, +10.2] | [-15.2, +13.1] |
+| Ladder centre | 0.649 | 82.0 | -0.046 | -0.4 [-11.0, +21.3] | - | - |
+(* = lowest RMSE bp among P1..P7)
+
+#### BRENT: n valid days 18, burn-in 7, forecast days 11; basis mean -36.5 bp, sd 54.7 bp
+Frame N BRENT [V3 without 2026-12-24]: n days 11
+| basis predictor (frame N: forecast = perp at the clock x (1 + b-hat)) | RMSE $ | RMSE bp | d RMSE bp vs raw perp [95% block CI] | d RMSE bp vs constant [95% block CI] |
+|---|---|---|---|---|
+| P0 raw perp | 0.684 | 78.9 | - | - |
+| P1 constant | 0.598 | 69.5 | -9.4 [-24.9, +3.4] | - |
+| P2 previous | 0.206 | 23.5 | -55.3 [-77.1, -43.4] | -45.9 [-66.7, -32.5] |
+| P3 mean3 | 0.360 | 41.2 | -37.6 [-75.3, -18.8] | -28.2 [-56.4, -16.0] |
+| P4 mean5 | 0.453 | 52.6 | -26.2 [-70.8, -3.5] | -16.8 [-48.3, -5.5] |
+| P5 AR(1) | 0.278 | 31.8 | -47.0 [-72.4, -32.8] | -37.7 [-60.1, -26.0] |
+| P6 roll calendar | 0.598 | 69.5 | -9.4 [-24.9, +3.4] | +0.0 [+0.0, +0.0] |
+| P7 day of week | 0.683 | 79.5 | +0.7 [-17.0, +15.2] | +10.0 [+4.2, +17.6] |
+ladder-implied basis (P8) common set: n days 7 (days with a ladder centre at 2h and the perp at t_f)
+| predictor (same days) | RMSE $ | RMSE bp | d RMSE bp vs raw perp [95% block CI] | d RMSE bp vs P8 ladder-implied [95% block CI] |
+|---|---|---|---|---|
+| P0 raw perp | 0.611 | 70.3 | - | +62.6 [+54.2, +82.2] |
+| P1 constant | 0.526 | 60.5 | -9.8 [-22.6, +3.3] | +52.8 [+47.5, +67.6] |
+| P2 previous | 0.231 | 26.1 | -44.2 [-72.2, -33.4] | +18.4 [+8.6, +22.1] |
+| P3 mean3 | 0.355 | 39.9 | -30.4 [-77.4, -13.5] | +32.2 [+4.7, +45.7] |
+| P4 mean5 | 0.386 | 43.6 | -26.7 [-69.9, -7.8] | +35.9 [+11.2, +51.3] |
+| P5 AR(1) | 0.335 | 38.1 | -32.2 [-66.2, -16.1] | +30.4 [+14.5, +42.7] |
+| P6 roll calendar | 0.526 | 60.5 | -9.8 [-22.6, +3.3] | +52.8 [+47.5, +67.6] |
+| P7 day of week | 0.603 | 69.8 | -0.5 [-15.0, +13.9] | +62.1 [+54.3, +83.2] |
+| P8 ladder-implied | 0.069 | 7.8 | -62.6 [-82.2, -54.2] | - |
+Frame F h=2 BRENT [V3 without 2026-12-24]: n days 7
+| forecast of the print | RMSE $ | RMSE bp | mean err $ (print - fc) | d RMSE bp vs raw perp [95% block CI] | d RMSE bp vs ladder centre [95% block CI] | d RMSE bp vs ladder, 99.3% CI |
+|---|---|---|---|---|---|---|
+| P0 raw perp | 0.666 | 76.3 | -0.564 | - | +51.4 [+44.1, +75.7] | [+38.3, +80.4] |
+| P1 constant | 0.576 | 65.9 | -0.471 | -10.4 [-23.9, +2.8] | +41.0 [+29.5, +64.4] | [+18.5, +67.3] |
+| P2 previous * | 0.321 | 36.3 | -0.005 | -40.0 [-63.1, -31.9] | +11.4 [+2.4, +23.1] | [+2.0, +25.7] |
+| P3 mean3 | 0.420 | 47.1 | -0.080 | -29.2 [-73.6, -9.9] | +22.2 [-2.4, +43.1] | [-8.2, +48.7] |
+| P4 mean5 | 0.460 | 51.7 | -0.147 | -24.6 [-64.2, -2.7] | +26.8 [+1.3, +49.9] | [+0.9, +56.2] |
+| P5 AR(1) | 0.422 | 47.9 | -0.012 | -28.4 [-56.3, -12.5] | +23.1 [+7.7, +42.3] | [+3.5, +46.2] |
+| P6 roll calendar | 0.576 | 65.9 | -0.471 | -10.4 [-23.9, +2.8] | +41.0 [+29.5, +64.4] | [+18.5, +67.3] |
+| P7 day of week | 0.642 | 73.9 | -0.543 | -2.4 [-15.7, +12.4] | +49.0 [+36.4, +76.6] | [+24.4, +79.1] |
+| Ladder centre | 0.221 | 24.9 | -0.006 | -51.4 [-75.7, -44.1] | - | - |
+(* = lowest RMSE bp among P1..P7)
+Frame F h=4 BRENT [V3 without 2026-12-24]: n days 9
+| forecast of the print | RMSE $ | RMSE bp | mean err $ (print - fc) | d RMSE bp vs raw perp [95% block CI] | d RMSE bp vs ladder centre [95% block CI] | d RMSE bp vs ladder, 99.3% CI |
+|---|---|---|---|---|---|---|
+| P0 raw perp | 0.708 | 82.0 | -0.553 | - | +43.0 [+5.3, +74.9] | [+3.9, +77.2] |
+| P1 constant | 0.669 | 77.5 | -0.446 | -4.5 [-13.9, +3.6] | +38.5 [-5.7, +76.9] | [-8.4, +81.3] |
+| P2 previous * | 0.483 | 55.0 | +0.036 | -27.1 [-54.7, +13.2] | +16.0 [+9.6, +22.7] | [+6.2, +24.1] |
+| P3 mean3 | 0.598 | 68.0 | -0.033 | -14.0 [-36.5, +15.3] | +29.0 [+11.6, +45.9] | [+9.0, +53.0] |
+| P4 mean5 | 0.658 | 75.2 | -0.121 | -6.8 [-28.0, +15.0] | +36.2 [+8.7, +63.5] | [+4.3, +71.3] |
+| P5 AR(1) | 0.532 | 60.3 | +0.056 | -21.7 [-51.5, +15.5] | +21.3 [+13.8, +29.9] | [+10.7, +32.7] |
+| P6 roll calendar | 0.669 | 77.5 | -0.446 | -4.5 [-13.9, +3.6] | +38.5 [-5.7, +76.9] | [-8.4, +81.3] |
+| P7 day of week | 0.746 | 86.9 | -0.543 | +4.8 [-10.4, +18.3] | +47.9 [-5.9, +93.1] | [-10.4, +96.2] |
+| Ladder centre | 0.343 | 39.0 | +0.074 | -43.0 [-74.9, -5.3] | - | - |
+(* = lowest RMSE bp among P1..P7)
+
+V2 and Brent: Brent's clock 22:00Z is a candle label, so alignment D equals A and V2 repeats V1 for Brent.
+
+## 8. Pre-registered bar (primary V1) and verdict
+WTI: best predictor P4 mean5: RMSE 29.2 bp vs ladder centre 2h 24.0 bp vs raw perp 48.3 bp, n common days 12
+   d RMSE (best - ladder) = +5.2 bp, 95% block CI [-1.9, +12.6], 99.3% CI [-3.4, +14.8]
+   sensitivity, iid days (block 1): 95% CI [-8.1, +19.2]
+   (a) >= 10 common days at 2h: yes; (b) best RMSE < ladder RMSE: NO; (c) CI upper end < 0: NO; (d) best - ladder at 4h < 0: yes (-4.7 bp, n 12)
+   all seven vs ladder centre at 2h (d RMSE bp [95% CI]): P1 constant: +11.1 [+2.9, +17.5]; P2 previous: +29.9 [+19.1, +35.0]; P3 mean3: +12.4 [+6.9, +19.6]; P4 mean5: +5.2 [-1.9, +12.6]; P5 AR(1): +19.6 [+1.6, +34.5]; P6 roll calendar: +10.2 [+3.1, +15.9]; P7 day of week: +17.2 [+9.7, +24.8]
+   => WTI: NULL
+BRENT: best predictor P2 previous: RMSE 36.3 bp vs ladder centre 2h 24.9 bp vs raw perp 76.3 bp, n common days 7
+   d RMSE (best - ladder) = +11.4 bp, 95% block CI [+2.4, +23.1], 99.3% CI [+2.0, +25.7]
+   sensitivity, iid days (block 1): 95% CI [-12.1, +25.4]
+   (a) >= 10 common days at 2h: NO; (b) best RMSE < ladder RMSE: NO; (c) CI upper end < 0: NO; (d) best - ladder at 4h < 0: NO (+16.0 bp, n 9)
+   all seven vs ladder centre at 2h (d RMSE bp [95% CI]): P1 constant: +41.0 [+29.5, +64.4]; P2 previous: +11.4 [+2.4, +23.1]; P3 mean3: +22.2 [-2.4, +43.1]; P4 mean5: +26.8 [+1.3, +49.9]; P5 AR(1): +23.1 [+7.7, +42.3]; P6 roll calendar: +41.0 [+29.5, +64.4]; P7 day of week: +49.0 [+36.4, +76.6]
+   => BRENT: NULL
+OVERALL VERDICT (pre-registered): NULL   (WTI NULL, Brent NULL)
+
+## 9. Self-checks
+look-ahead audit: 70 (day, horizon) frames, ladder frame later than clock - h + 15 min or at/after the clock: 0
+future-poison test: forecasts that change when every basis from day k on is replaced by 1e6 (except through b_k itself, which no predictor reads): 0
+hand check WTI 2026-12-09: print 82.01; label 12-09 19:00Z close 0.8182 -> $81.82; basis = (82.01 / 81.82 - 1) x 1e4 = +23.22 bp (table +23.22)
+  first forecast day 2026-12-09: constant = mean of the 8 earlier bases = +39.52 bp (code +39.52); previous = +118.04 (code +118.04)
+  RMSE of the ladder centre at 2h, WTI, by hand: sqrt(mean(e^2)) with n 12 = 0.1906 $ (table 0.191)
+
+## 10. What was NOT done
+- no predictor, window, alignment or parameter beyond the pre-registered ones; V2 and V3 are the only extra runs and are descriptive.
+- the 23:30Z WTI clock appears in section 3 only.

@@ -1,0 +1,82 @@
+P1 PRE-REGISTRATION: is the settlement-print-minus-perp "basis" predictable before the close?  Written 2026-12-26 ~05:50Z.
+Quant researcher, desk P1 (crude).  Paper only, read-only: nothing under data/ engine/ fund/ config/ scripts/ tests/ is touched, no Kalshi tool is called.
+Script (written AFTER this file, executed as frozen): research/notes/p1-basis-2026-12-26.py ; raw output: .out.txt ; report: .md
+
+WHAT WAS LOOKED AT BEFORE THIS FILE (disclosure).  Only (a) the shape of the data files and the engine.panel API; (b) a test of what the candle
+timestamp means (recorded-frame perp `last` vs the candle close at label L and at label L-1h; mean |err| WTI 0.0006 vs 0.0022 (x100 = $0.06 vs
+$0.22), Brent 0.0006 vs 0.0028: the label is the END of the hour; the script repeats the test); (c) counts of two-sided ladder rungs per event at
+2 h and 4 h, and the list of print dates.  NO print-minus-perp value, basis, forecast or error was computed before this file was written.
+FLAG: the earlier note p1-hist-perpfair-wti-2026-12-25.py (decision D3) treated the candle label as the START of the hour (spot = last candle
+with label+1h <= t), i.e. its spot was one hour stale if the label is the END.  That is not re-run here; it is reported as an open item.
+
+DATA.  Candles data/cache/perp_candles.json KXWTIFUTURE / KXBRENTFUTURE: rows [label_ts, open, high, low, close, volume], price/100 = USD/bbl x 0.01
+(x100 for $).  label_ts = END of the hour (the candle covers [label-1h, label)); open = first trade price of that hour, close = last trade price.
+Prints: engine.panel.prints (history + recorded).  Print DAY = event date parsed from the event id (YYMONDD); a daily and a weekly on the same
+date carry the same print and are ONE observation (a check asserts equal prints).  WTI series KXWTI, KXWTIW; Brent KXBRENTD, KXBRENTW.
+Ladder: threshold ('greater') rungs of the DAILY event of that date (KXWTI, KXBRENTD) in engine.panel.history_frames (hourly, ts = end of hour,
+yb/ya = closing best bid/ask of the hour, sizes 0) up to its last frame, then engine.panel.frames (recorded, about every 30.5 min).  Weekly-only
+dates (Brent Fridays) have no usable ladder centre (1-2 rungs): they stay in the basis series, not in ladder comparisons.
+
+(1) CLOCK ALIGNMENT (descriptive, no selection among them used later except as stated).  Clock hypotheses: WTI 19:30Z (primary, P1 notes),
+WTI 23:30Z (rejected alternative, reported only here), Brent 22:00Z.  Clock = event date + hour.  Alignments, literal on LABELS:
+  A  close of the latest candle with label <= clock (price AT the label; needs clock-label <= 90 min)
+  B  open of the earliest candle with label > clock (price at label-1h; needs label-clock <= 150 min)
+  C  mean of A and B
+  D  (extra, physical) A + (close of that next candle - A) x (clock-labelA)/(labelNext-labelA), only if the two labels are 1 h apart, or = A if clock = labelA
+Report mean, sd (ddof 1), n of (print - perp) in $ and in bp of the perp (bp = (print/(100 x perp) - 1) x 1e4), per clock x alignment, all dates
+with that alignment valid; plus the same on the common set of dates valid for A-D.  State: candle holds open/high/low/close of the perp trade price,
+label = END; I use the CLOSE (index 4) for A and D, the OPEN (index 1) for B.
+PRIMARY alignment for parts 2-4 = A with clock WTI 19:30Z, Brent 22:00Z (fixed now; it is the earlier P1 definition and uses no price after the clock).
+
+(2) BASIS b_k (bp) = (print_k/(100 x P_k) - 1) x 1e4, P_k = alignment-A perp price, one observation per print day, days in date order, a day is
+valid iff A is valid.  Brent 12-24 is expected invalid (perp froze 18:45Z, 3.25 h before 22:00Z); WTI 12-24 stays in (perp froze 18:45Z, label 19:00
+exists) and is flagged.  Walk-forward: n valid days, burn-in = floor(0.4 n) first days, then for every later day k forecast b_k from days < k only.
+Predictors (all fixed, no parameters tuned):
+  P0 raw perp: b-hat = 0
+  P1 constant: expanding mean of b_0..b_{k-1}
+  P2 previous: b_{k-1}
+  P3 mean3: mean of the last 3;  P4 mean5: mean of the last 5
+  P5 AR(1): OLS b_i = c + phi b_{i-1} on all pairs i<=k-1 (needs >= 5 pairs, else P1); forecast c + phi b_{k-1}
+  P6 roll calendar: jump rule at day j (needs >= 6 earlier changes): d_j = b_j - b_{j-1}; jump iff |d_j| > 2.5 x 1.4826 x median|d_i - median(d)| over
+     earlier changes i<j.  D_k = 1 if a jump was detected at some j<k with k-j <= 5 (trading-day index), else 0.  Forecast = mean of b_i (i<k) over the
+     past days with the same D value (D_i computed by the same rule), needs >= 2 such days, else P1.  Roll dates are DETECTED this way, none hard-coded;
+     the jump day itself cannot be flagged before it is observed.  A full-sample list of dates exceeding the same rule on all changes is printed as
+     DESCRIPTIVE only.
+  P7 day of week: mean of b_i (i<k) over past days with the same weekday (event date), needs >= 2, else P1
+  P8 ladder-implied basis (nowcast frame only): centre_2h / P_{t_f} - 1 in bp, centre = ladder centre at the frame about 2 h before the clock
+  Ladder centre (2h or 4h): rungs 'greater', two-sided (yb, ya present, ya >= yb), spread <= 0.10, mid in [0.03, 0.97], need >= 3 rungs and
+  min mid <= 0.5 <= max mid.  Centre L = the scorer's lognormal least-squares fit P(S>K) = Phi(ln(L/K)/sd) on rung mids (L bounds [0.8 Kmin, 1.2 Kmax],
+  sd bounds [5e-4, 0.2], starts sd 0.003/0.01/0.03, lowest cost) ; if the fit ends on a bound or fails, the 0.5-crossing of rung mids by linear
+  interpolation between the two rungs that straddle 0.5.  Both are reported; the fit is the primary.
+  Forecast time t_f(h) = floor to the hour of (clock - h hours); WTI therefore leads by 2.5 h and 4.5 h, Brent by 2 h and 4 h (stated in the output).
+  Frame = the ladder frame nearest t_f with ts in [t_f - 35 min, t_f + 15 min]; perp P_{t_f} = close of the candle labelled t_f (else the latest label
+  <= t_f within 60 min).  Nothing later than the frame ts (+15 min) enters a forecast of the print.
+
+(3) SCORING.  Print k forecast two ways, both walk-forward on the same days:
+  Frame N (nowcast, basis only): forecast = P_k (1 + b-hat/1e4); error = print - forecast.  Tests whether the basis is predictable at all.
+  Frame F(h), h = 2 and 4 (decision frame): forecast = P_{t_f(h)} (1 + b-hat/1e4); benchmarks: raw perp P_{t_f} (zero offset) and the ladder centre at h.
+  RMSE of the error in $ and in bp (bp = error / P_{t_f} x 1e4; in frame N bp of P_k).  Common set = days after burn-in with every compared forecast
+  available (ladder centre valid for F; ladder-implied basis valid for P8 in N).  Block bootstrap by event: moving blocks of 3 consecutive days
+  (wrap-around not used), 10,000 resamples, numpy default_rng seed 20261226, statistic = RMSE_a - RMSE_b on the resampled days, 95% percentile CI
+  (also 99.3% = 1 - 0.05/7, the Bonferroni level for 7 candidate predictors, descriptive).  Block length 1 (iid) CI is printed as a sensitivity.
+  Report n of print days, n of days after burn-in, n of events (daily + weekly); daily and weekly events on the same print are ONE bet; WTI and Brent
+  prints are two different underlyings but their errors are not independent of each other (same oil market), and neighbouring days share regimes.
+
+(4) DECISION AND PASS BAR (per series, from the PRIMARY variant V1 only).  Best predictor p* = lowest RMSE_bp in Frame F(2h) among P1..P7 on the
+common set.  PASS iff ALL of: (a) common set at 2h has >= 10 days; (b) RMSE_bp(p*) < RMSE_bp(ladder centre 2h); (c) the 95% block-bootstrap CI of
+RMSE_bp(p*) - RMSE_bp(ladder 2h) has an upper end < 0; (d) the point difference p* minus ladder centre is also < 0 at 4 h.  Otherwise NULL.
+Overall: PASS only if WTI and Brent both PASS; PARTIAL if exactly one; NULL if none.  If PASS, say whether it also survives the 99.3% interval.
+A null is a valid result; a point estimate better than the ladder with a CI that includes 0 is NULL, not 'promising'.
+
+VARIANTS (at most 3 in total; every one logged, including failures; none selected on results):
+  V1 primary (above).
+  V2 target alignment D instead of A (WTI physical interpolation at 19:30Z; Brent unchanged because its clock is a label).  Descriptive.
+  V3 V1 without the holiday day 2026-12-24 (WTI; Brent already excluded by staleness).  Descriptive.
+No other predictor, parameter, window or alignment is run as a result.  The 23:30Z WTI clock appears only in part (1).
+Determinism: python3 -I from the repo root, no network, sorted iteration, fixed seed; a second run must give an identical file.
+
+ADDENDUM (written 2026-12-26 after the FIRST run of the frozen script; nothing frozen above was changed).  The first run showed a WTI basis sd of 39 bp
+(alignment A) against 52-59 bp in the earlier notes, so a DESCRIPTIVE section 3b was added to the script: the same print/perp ratio at the candle labelled
+floor-hour(clock)+off, off = -4..+2 h (off = -1 reproduces the earlier notes' one-hour-stale spot), and a structural-sd arithmetic line (sd^2 - timing^2).
+Section 3b feeds no predictor, no pass bar and no variant; it is not one of the three variants.  The first run's bar results were NULL for both series
+and are unchanged by the addendum.

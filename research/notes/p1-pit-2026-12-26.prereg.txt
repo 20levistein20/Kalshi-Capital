@@ -1,0 +1,89 @@
+P1 PRE-REGISTRATION: is the crude ladder's whole implied distribution biased in a way a calendar feature known in advance predicts?
+Quant P1 (crude desk), written 2026-12-26 BEFORE any u (probability integral transform), mean, variance, p-value or P&L was computed.
+Paper only. Reads data/ through engine.panel and engine.fees only. Writes only research/notes/p1-pit-2026-12-26.*.
+
+WHAT I HAD SEEN BEFORE WRITING THIS (disclosure, so nobody has to guess):
+ (a) structure only, no outcome: the listed events (series, close date and time, weekday, rung count), strike types and spacing, and the
+     number of two-sided rungs per frame at 24/8/4 h (to know a ladder usually has >= 5 rungs). I did NOT read a print, a res or compute any u.
+ (b) I read the P8 notes' headline tables. p8-hist-blindfit (parametric normal fit, 2/4/24 h, no calendar split) already shows for Brent at 2 h
+     a sd of z about 0.65 (ladder wider than the realised spread) and mean z near 0 for WTI and Brent. So the OVERALL width of the Brent ladder at 4 h
+     and 24 h is not a fresh question; the calendar cells and the non-parametric PIT are new.
+
+DATA (frozen)
+ - Source: panel.history_markets / panel.history_frames / panel.prints (Kalshi's own hourly candles). yb/ya are the CLOSING best bid and ask of
+   the hour that ends at the frame ts, sizes unknown (0), and a rung is in a frame only if it traded that hour. No recorded frame (panel.frames) is used:
+   the last history event closes 2026-12-18, the first recorded frame is 2026-12-19.
+ - Series. PRIMARY: KXWTI (daily) and KXBRENTD (daily). CHECK ONLY: KXWTIW and KXBRENTW (weeklies; never pooled, never in a Holm family;
+   a KXWTIW Friday and the KXWTI Friday daily share one print = ONE bet, so the weekly table is labelled as such).
+ - Event = event id. Duplicates (same series and same close timestamp) keep the event with more history frames carrying it. Needs a print in panel.prints.
+ - Event date = UTC date of the close (WTI closes 18:30/19:30/23:30Z, Brent 21:00/22:00Z; the UTC date equals the New York date for all of them).
+ - Horizons h = 24, 8, 4 hours. No other horizon is tried. Frame = the last history frame with ts <= close - h*3600, and ts >= close - h*3600 - 5400 s
+   (so a frame is at most 90 minutes older than the target; else that event-horizon is "no frame"). No look-ahead: the frame ts is the end of the
+   hour whose closing quote it carries; the print is used only as the outcome.
+ - Rungs in the frame: strike type 'greater', floor not null, yb and ya both present, yb <= ya, ya - yb <= 0.10 ("two-sided and tight"), mid = (yb+ya)/2.
+   Several records of one strike cannot occur in one frame; distinct strikes required.
+ - USABLE ladder = >= 5 such rungs. (Reported per series and horizon: events listed, with a frame, usable.)
+ - PIT-ELIGIBLE = usable AND the isotonic S at the lowest strike >= 0.75 AND at the highest strike <= 0.25, i.e. the lower quartile, median and
+   upper quartile of the implied distribution all lie inside the strike range. Only PIT-eligible events enter any test. The count of usable but
+   not eligible events is reported. (The selection uses the ladder only, never the outcome.)
+
+FIT (primary, V1)
+ - S(K) = P(print > K) at each strike K = mid of that rung. Pool-adjacent-violators isotonic regression, S non-increasing in K, equal weights, clipped to [0,1].
+ - S between strikes: linear interpolation in K. Outside the strike range: S rises linearly to 1 at K_1 - D and falls linearly to 0 at K_n + D, where D = median
+   gap between consecutive strikes of that ladder. F(x) = 1 - S(x).
+ - implied median = F^-1(0.5), Q1 = F^-1(0.25), Q3 = F^-1(0.75) (smallest x with F >= q, linear inside a segment); width sigma_IQR = (Q3 - Q1)/1.349.
+ - PIT u = F(print). (Count of events whose print falls outside [K_1, K_n], where the tail convention is used, is reported.)
+ FIT variants (sensitivity only, max 3 including V1; the verdict is decided on V1 and these can only add a caveat):
+   V2 = same isotonic S, monotone cubic (PCHIP) interpolation inside the strike range instead of linear.
+   V3 = V1 but WITHOUT the 0.10 spread cap (all two-sided rungs).
+ No other fit or parameter variant is run. If V2 or V3 is run it is logged in the output whatever happens.
+
+STATISTICS PER CELL
+ - n events, n independent days (distinct close dates), mean(u), var(u) (ddof 1).
+ - Interval: percentile bootstrap 95% (10000 draws, seed 20261226) resampling close DAYS (a day-block bootstrap; for a single series one event = one day,
+   so it is an event bootstrap). Printed for every cell including n < 5, where it is meaningless and marked.
+ - P-values (the tests that enter Holm), per SINGLE-SERIES cell, exact under H0 "u_1..u_n iid U(0,1)" (Monte Carlo of the exact null, 200000 draws per n,
+   seed 20261226, p = (1+count)/(1+draws)):
+     centre:  two-sided on |mean(u) - 0.5|;       width: 2*min(P(var <= obs), P(var >= obs)), capped at 1, on var(u) (ddof 1) vs 1/12.
+   Cells with n < 5 are not tested: p = 1 and they COUNT in the family. As a descriptive extra the exact two-sided binomial sign test of #(u > 0.5) is printed.
+ - Pooled (WTI + Brent) cells use the day-block bootstrap interval only and a descriptive p ignoring same-day dependence (flagged); they are NOT in the Holm family.
+
+CALENDAR CELLS (all known before the day; all multiple comparisons)
+ Trading calendar: Monday to Friday except US federal holidays 2026-09-07, 2026-10-12, 2026-11-11, 2026-11-26, 2026-12-25 (Kalshi lists no daily on them).
+ 1. Weekday: Mon, Tue, Wed, Thu, Fri. (Wednesday IS the EIA-release-day cell; it is not counted twice. Pre-stated prior, not a one-sided test: on Wednesday the
+    4 h and 8 h ladders predate the 10:30 ET EIA release, so var(u) > 1/12 would be the natural direction.) Brent has no Friday daily: 4 weekday cells.
+ 2. LAST3 = the event date is one of the last 3 trading days of its calendar month on the calendar above.
+ 3. AFTERGAP = the previous trading day is >= 2 calendar days before the event date (Monday, and the first day after a holiday).
+ 4. POSTROLL (Brent only) = the event date is one of the 5 trading days after a Brent front-month roll, the roll date taken as the last weekday of the month
+    (ICE Brent futures stop trading on the last business day of the second month before delivery): rolls 2026-09-30, 2026-10-30, 2026-11-30.
+    (That the Kalshi Brent print follows ICE's front month is an assumption, listed as Unverified.)
+ Cells per series: WTI 5 weekdays + LAST3 + AFTERGAP = 7; Brent 4 weekdays + LAST3 + AFTERGAP + POSTROLL = 7. Cells overlap (a Monday is also AFTERGAP).
+
+HOLM FAMILY (frozen)
+ PRIMARY FAMILY = 14 cells x 2 statistics (centre, width) x 3 horizons = 84 p-values, single-series cells, V1 fit. Holm step-down over all 84 at 0.05
+ (not per horizon, because the horizons are the same ladder and same outcome and splitting would hide the multiplicity). Cells with n < 5 sit in it with p = 1.
+ A SECOND, separate family of 12 = {WTI, Brent} x 3 horizons x 2 statistics for the unsplit overall cells (Holm over 12). It tests the headline "is the
+ ladder biased at all", independent of any calendar feature.
+ A known consequence, stated now: with the exact null, the smallest possible two-sided p for the mean of n uniforms is of order 2/n! and for n of 8 to 15 events
+ per cell the 84-test Holm threshold (0.05/84 = 6.0e-4) can be passed only by a very large effect. A NULL here means "no cell is that big", not "no calendar effect exists".
+
+PASS BAR (all must hold; otherwise the verdict is NULL and step (3) is not run)
+ A cell is a SURVIVOR iff, at V1:  (i) Holm-adjusted p < 0.05 in the family of 84;  (ii) n >= 12 events; (iii) its 95% day-block bootstrap interval of the statistic
+ excludes the null (0.5 for the mean, 1/12 for the variance);  (iv) STABLE: split in time, first half = event closes before 2026-11-07, second half = on or after;
+ each half has n >= 4, the deviation from the null has the SAME SIGN in both halves, and each half's |deviation| >= 0.5 x the full-sample |deviation|.
+ V2 and V3 results are shown next to every survivor; a survivor that does not keep its sign under V2 and V3 is downgraded to "fragile".
+
+STEP (3), only if there is a survivor. Rule, frozen now, one rule per surviving (cell, statistic, horizon), traded only on the events of that cell, taker, at the frame used for the PIT:
+ - centre survivor with mean(u) > 0.5 (print above the implied median): buy YES at the ask of the usable rung whose mid is closest to 0.50; mean(u) < 0.5: buy NO at 1 - yb on it.
+ - width survivor with var(u) > 1/12 (tails under-priced): buy YES on the rung with mid closest to 0.10 and NO on the rung with mid closest to 0.90; var(u) < 1/12 (tails
+   over-priced): buy NO on the 0.10 rung and YES on the 0.90 rung. A leg is skipped if the closest mid is more than 0.05 from its target (tie: lower strike).
+ - Size 20 contracts per leg (backtest.py --mode history HIST_DEPTH = 20 per displayed side; no half-fill haircut applied, stated). Fee per order =
+   engine.fees.kalshi_fee(price, 20) = ceil(0.07*20*p*(1-p)*100)/100; paid at entry, none at settlement. Hold to the settlement print (res from panel.outcomes / print > floor).
+ - Report: net cents per event = (sum over legs of per-contract net, cents), the train half (closes before 2026-11-07) and test half separately, with a 95% cluster-bootstrap
+   interval (cluster = close day, 10000 draws). The rule PASSES iff the test-half interval lies wholly above 0 and the train-half mean is > 0. Because the cell was found on
+   the full sample, the halves are a stability check, not a clean out-of-sample test; say so.
+ If nothing survives: report NULL. Do not search further cells, features, horizons or fits.
+
+LOG OF TRIED VARIANTS: the script prints "VARIANTS TRIED" listing V1, V2, V3 (and nothing else). Failures and nulls are listed with the rest.
+Overlap with earlier notes (to be stated in the report): p8-hist-blindfit (centre and width of WTI and Brent at 4 h and 24 h, parametric normal, no calendar cells);
+p8-hist-recal / volprem (rung-level Brier and variance premium, 1-24 h); p8-hist-fade, leadlag, dwcross (not overlapping); p1-hist-perpfair (perp fair vs mid; not overlapping).
