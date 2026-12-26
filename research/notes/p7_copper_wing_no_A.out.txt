@@ -1,0 +1,179 @@
+# P7 copper wing NO (sell the far-OTM YES wing as a taker) - run output
+
+fee check vs engine.fees (cents/contract, 99 prices): mismatches = 0
+fee examples (cents per contract, 100-lot): NO 0.90: 0.63, NO 0.93: 0.46, NO 0.95: 0.34, NO 0.96: 0.27, NO 0.97: 0.21, NO 0.98: 0.14, NO 0.99: 0.07
+Bonferroni bar over 9 cells (two-sided 5%): z = 2.773; fund bar 3.34; bar used = 3.34
+history frames read: 1855; recorded frames read: 286; recorded copper records belonging to history events (skipped): 0
+recorded rungs whose `na` differs from 1 - yb: 0
+copper events: 91 (history 84, recorded-only 7); series: KXCOPPERD 72, KXCOPPERW 19
+distinct close timestamps: 90; closes shared by a daily and a weekly: 1 (2026-12-24 18:45Z)
+first / last history candle frame carrying a copper rung: 2026-10-02 22:00Z / 2026-12-18 22:00Z; events with no frame at or before the horizon are dropped (no quote to trade)
+first / last event close: 2026-08-24 21:00Z / 2026-12-31 22:00Z
+drops (reason, H, source): count -> no candidate rung H=2 hist: 8; no candidate rung H=24 hist: 14; no candidate rung H=24 rec: 5; no candidate rung H=8 hist: 1; no candidate rung H=8 rec: 1; none H=2 hist: 32; none H=24 hist: 32; none H=8 hist: 32; unsettled event H=None rec: 2
+
+## Table 1. The 9 cells (cluster = one close; mean/SE/t over cluster means, cents per contract net of the taker fee)
+
+| H | group | clusters | rungs | YES hits rungs | hit rate rungs | clusters with a hit | hit rate clusters | mean net c | SE | t | losing clusters | worst rung c | worst cluster c | CP95 upper (rungs) | CP95 upper (clusters) | avg NO price | avg fee c | break-even YES rate | verdict |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 24h | DAILY | 27 | 68 | 0 | 0.00% | 0 | 0.00% | +4.92 | 0.212 | +23.2 | 0 | +1.86 | +3.42 | 4.31% | 10.50% | 0.9473 | 0.351 | 4.92% | unproven |
+| 24h | WEEKLY | 11 | 27 | 4 | 14.81% | 2 | 18.18% | -11.11 | 10.343 | -1.1 | 2 | -97.21 | -95.81 | 30.76% | 47.01% | 0.9567 | 0.292 | 4.04% | unproven |
+| 24h | POOLED (PRIMARY) | 38 | 95 | 4 | 4.21% | 2 | 5.26% | +0.28 | 3.134 | +0.1 | 2 | -97.21 | -95.81 | 9.38% | 15.66% | 0.9500 | 0.334 | 4.66% | no edge |
+| 8h | DAILY | 44 | 131 | 0 | 0.00% | 0 | 0.00% | +3.68 | 0.098 | +37.5 | 0 | +1.86 | +2.33 | 2.26% | 6.58% | 0.9605 | 0.268 | 3.68% | unproven |
+| 8h | WEEKLY | 11 | 21 | 0 | 0.00% | 0 | 0.00% | +3.73 | 0.227 | +16.4 | 0 | +1.86 | +2.33 | 13.29% | 23.84% | 0.9600 | 0.272 | 3.73% | unproven |
+| 8h | POOLED | 55 | 152 | 0 | 0.00% | 0 | 0.00% | +3.69 | 0.090 | +41.1 | 0 | +1.86 | +2.33 | 1.95% | 5.30% | 0.9604 | 0.268 | 3.69% | unproven |
+| 2h | DAILY | 40 | 59 | 2 | 3.39% | 2 | 5.00% | -0.26 | 2.811 | -0.1 | 2 | -98.14 | -98.14 | 10.29% | 14.92% | 0.9626 | 0.254 | 3.49% | no edge |
+| 2h | WEEKLY | 9 | 9 | 0 | 0.00% | 0 | 0.00% | +3.21 | 0.586 | +5.5 | 0 | +1.86 | +1.86 | 28.31% | 28.31% | 0.9656 | 0.234 | 3.21% | unproven |
+| 2h | POOLED | 48 | 68 | 2 | 2.94% | 2 | 4.17% | +0.33 | 2.348 | +0.1 | 2 | -98.14 | -98.14 | 8.97% | 12.54% | 0.9629 | 0.252 | 3.46% | no edge |
+
+Verdict reasons:
+- 24h DAILY: unproven (27 clusters < 30; no losing cluster observed)
+- 24h WEEKLY: unproven (11 clusters < 30; mean not favourable; t -1.07 < bar 3.34)
+- 24h POOLED: no edge (n>=10 and |t|<1)
+- 8h DAILY: unproven (no losing cluster observed)
+- 8h WEEKLY: unproven (11 clusters < 30; no losing cluster observed)
+- 8h POOLED: unproven (no losing cluster observed)
+- 2h DAILY: no edge (n>=10 and |t|<1)
+- 2h WEEKLY: unproven (9 clusters < 30; no losing cluster observed)
+- 2h POOLED: no edge (n>=10 and |t|<1)
+
+## Table 2. Primary cell (24 h, DAILY+WEEKLY pooled): the market's own pricing vs the outcome
+
+- clusters 38, rungs 95, YES hits 4 rungs / 2 clusters; losing clusters 2
+- average YES mid of the candidate rungs (cluster-weighted) = 6.75%; sum of the rung mids = 6.21 expected rung-hits if the ladder were calibrated and rungs independent (observed 4)
+- average NO price paid: cluster-weighted 95.00c, rung-weighted 95.21c; average fee 0.334c per contract; cost incl. fee 95.34c
+- break-even YES hit rate (1 - cost) = 4.66%; absorbable YES-hit clusters at 38 clusters = 1; absorbable hit rungs at 95 rungs = 4
+- average win per rung 4.43c; loss if one rung hits = -95.54c (one hit repays 21.6 average wins)
+- worst single rung -97.21c (a YES hit); worst cluster mean -95.81c; best rung +8.42c
+- 95% CI of the cluster mean (t, df 37): -6.07 .. +6.63 c per contract; one-sided 95% lower bound -5.01 c
+- simple rung-weighted mean +0.26c per contract (for reference; clusters are the unit)
+
+### Primary-cell clusters (24 h)
+
+| close | series | weekday of the observation | obs frame | frame age vs target (min) | src | rungs | strikes (YES bid c) | YES hits | mean net c |
+|---|---|---|---|---|---|---|---|---|---|
+| 2026-10-08 21:00Z | D | Wed | 2026-10-07 21:00Z | 0 | hist | 3 | 6.70(8) 6.72(5) 6.74(2) | 0 | +4.67 |
+| 2026-10-09 21:00Z | W | Thu | 2026-10-08 21:00Z | 0 | hist | 2 | 6.66(6) 6.69(3) | 2 | -95.81 |
+| 2026-10-13 21:00Z | D | Mon | 2026-10-12 21:00Z | 0 | hist | 3 | 6.90(8) 6.92(5) 6.94(2) | 0 | +4.67 |
+| 2026-10-14 21:00Z | D | Tue | 2026-10-13 21:00Z | 0 | hist | 2 | 6.88(8) 6.90(5) | 0 | +6.07 |
+| 2026-10-15 21:00Z | D | Wed | 2026-10-14 21:00Z | 0 | hist | 2 | 6.80(6) 6.82(3) | 0 | +4.20 |
+| 2026-10-16 21:00Z | W | Thu | 2026-10-15 21:00Z | 0 | hist | 1 | 6.81(3) | 0 | +2.79 |
+| 2026-10-20 21:00Z | D | Mon | 2026-10-19 21:00Z | 0 | hist | 2 | 6.74(8) 6.76(4) | 0 | +5.61 |
+| 2026-10-21 21:00Z | D | Tue | 2026-10-20 21:00Z | 0 | hist | 2 | 6.78(7) 6.80(4) | 0 | +5.13 |
+| 2026-10-23 21:00Z | W | Thu | 2026-10-22 21:00Z | 0 | hist | 2 | 6.60(6) 6.63(3) | 0 | +4.20 |
+| 2026-10-26 21:00Z | D | Sun | 2026-10-25 21:00Z | 0 | hist | 3 | 6.68(8) 6.70(5) 6.72(2) | 0 | +4.67 |
+| 2026-10-27 21:00Z | D | Mon | 2026-10-26 21:00Z | 0 | hist | 1 | 6.74(6) | 0 | +5.60 |
+| 2026-10-28 21:00Z | D | Tue | 2026-10-27 21:00Z | 0 | hist | 3 | 6.84(7) 6.86(4) 6.88(2) | 0 | +4.04 |
+| 2026-10-29 21:00Z | D | Wed | 2026-10-28 21:00Z | 0 | hist | 2 | 6.86(8) 6.88(5) | 0 | +6.07 |
+| 2026-10-30 21:00Z | W | Thu | 2026-10-29 21:00Z | 0 | hist | 2 | 6.77(7) 6.80(3) | 0 | +4.66 |
+| 2026-11-02 22:00Z | D | Sun | 2026-11-01 22:00Z | 0 | hist | 2 | 6.72(6) 6.74(4) | 0 | +4.67 |
+| 2026-11-03 22:00Z | D | Mon | 2026-11-02 22:00Z | 0 | hist | 2 | 6.72(7) 6.76(2) | 0 | +4.20 |
+| 2026-11-05 22:00Z | D | Wed | 2026-11-04 22:00Z | 0 | hist | 2 | 6.62(8) 6.64(6) | 0 | +6.54 |
+| 2026-11-06 22:00Z | W | Thu | 2026-11-05 22:00Z | 0 | hist | 3 | 6.42(7) 6.45(5) 6.48(2) | 0 | +4.35 |
+| 2026-11-13 22:00Z | W | Thu | 2026-11-12 22:00Z | 0 | hist | 3 | 6.41(6) 6.44(3) 6.50(2) | 0 | +3.42 |
+| 2026-11-18 22:00Z | D | Tue | 2026-11-17 22:00Z | 0 | hist | 1 | 6.20(6) | 0 | +5.60 |
+| 2026-11-19 22:00Z | D | Wed | 2026-11-18 22:00Z | 0 | hist | 4 | 5.88(8) 5.90(5) 5.92(3) 5.94(2) | 0 | +4.20 |
+| 2026-11-20 22:00Z | W | Thu | 2026-11-19 22:00Z | 0 | hist | 3 | 5.81(7) 5.84(3) 5.87(2) | 0 | +3.73 |
+| 2026-11-23 22:00Z | D | Sun | 2026-11-22 22:00Z | 0 | hist | 2 | 5.78(6) 5.82(3) | 0 | +4.20 |
+| 2026-11-24 22:00Z | D | Mon | 2026-11-23 22:00Z | 0 | hist | 3 | 5.82(8) 5.84(6) 5.86(4) | 0 | +5.60 |
+| 2026-11-25 22:00Z | D | Tue | 2026-11-24 22:00Z | 0 | hist | 3 | 5.62(8) 5.64(5) 5.66(3) | 0 | +4.98 |
+| 2026-11-27 19:45Z | W | Thu | 2026-11-26 19:00Z | 45 | hist | 3 | 5.57(9) 5.60(5) 5.63(2) | 2 | -61.69 |
+| 2026-11-30 22:00Z | D | Sun | 2026-11-29 22:00Z | 0 | hist | 5 | 5.78(7) 5.80(5) 5.82(4) 5.84(3) 5.86(2) | 0 | +3.92 |
+| 2026-12-01 22:00Z | D | Mon | 2026-11-30 22:00Z | 0 | hist | 5 | 5.68(7) 5.70(5) 5.72(4) 5.74(2) 5.80(2) | 0 | +3.73 |
+| 2026-12-02 22:00Z | D | Tue | 2026-12-01 22:00Z | 0 | hist | 3 | 5.70(8) 5.72(4) 5.74(3) | 0 | +4.67 |
+| 2026-12-03 22:00Z | D | Wed | 2026-12-02 22:00Z | 0 | hist | 3 | 5.78(6) 5.80(4) 5.82(2) | 0 | +3.73 |
+| 2026-12-04 22:00Z | W | Thu | 2026-12-03 22:00Z | 0 | hist | 2 | 5.83(6) 5.86(3) | 0 | +4.20 |
+| 2026-12-07 22:00Z | D | Sun | 2026-12-06 22:00Z | 0 | hist | 2 | 5.78(7) 5.80(4) | 0 | +5.13 |
+| 2026-12-08 22:00Z | D | Mon | 2026-12-07 22:00Z | 0 | hist | 3 | 5.68(6) 5.70(3) 5.72(2) | 0 | +3.42 |
+| 2026-12-09 22:00Z | D | Tue | 2026-12-08 22:00Z | 0 | hist | 3 | 5.70(6) 5.72(3) 5.74(2) | 0 | +3.42 |
+| 2026-12-10 22:00Z | D | Wed | 2026-12-09 22:00Z | 0 | hist | 1 | 5.84(6) | 0 | +5.60 |
+| 2026-12-11 22:00Z | W | Thu | 2026-12-10 22:00Z | 0 | hist | 4 | 5.66(6) 5.69(3) 5.72(3) 5.75(2) | 0 | +3.26 |
+| 2026-12-14 22:00Z | D | Sun | 2026-12-13 22:00Z | 0 | hist | 1 | 5.62(9) | 0 | +8.42 |
+| 2026-12-18 22:00Z | W | Thu | 2026-12-17 22:00Z | 0 | hist | 2 | 5.60(8) 5.66(2) | 0 | +4.67 |
+
+## Table 3. Primary cell: first half vs second half by close date, and the 1c adverse entry shift
+
+| variant | clusters | rungs | hits (rungs) | losing clusters | mean net c | SE | t | avg NO price | break-even YES rate | CP95 upper (rungs) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| full | 38 | 95 | 4 | 2 | +0.28 | 3.134 | +0.1 | 0.9500 | 4.66% | 9.38% |
+| first half (2026-10-08..2026-11-13) | 19 | 42 | 2 | 1 | -0.54 | 5.297 | -0.1 | 0.9494 | 4.72% | 14.24% |
+| second half (2026-11-18..2026-12-18) | 19 | 53 | 2 | 1 | +1.09 | 3.499 | +0.3 | 0.9507 | 4.60% | 11.41% |
+| full, NO ask +1c | 38 | 95 | 4 | 2 | -0.66 | 3.134 | -0.2 | 0.9600 | 3.73% | 9.38% |
+
+Primary cell with the entry shifted 1c adversely, also in the other cells (mean net c / t):
+- 24h DAILY: +3.98 / t +18.8, break-even YES rate 3.98%
+- 24h WEEKLY: -12.04 / t -1.2, break-even YES rate 3.11%
+- 24h POOLED: -0.66 / t -0.2, break-even YES rate 3.73%
+- 8h DAILY: +2.75 / t +28.1, break-even YES rate 2.75%
+- 8h WEEKLY: +2.80 / t +12.3, break-even YES rate 2.80%
+- 8h POOLED: +2.76 / t +30.8, break-even YES rate 2.76%
+- 2h DAILY: -1.20 / t -0.4, break-even YES rate 2.55%
+- 2h WEEKLY: +2.28 / t +3.9, break-even YES rate 2.28%
+- 2h POOLED: -0.60 / t -0.3, break-even YES rate 2.52%
+
+## Table 4. The fee wall (primary cell): NO price paid and the taker fee
+
+| NO price bucket | rungs | avg NO price c | fee c per contract (100-lot) | fee as % of the gross win (1-p) | gross win c | net win c |
+|---|---|---|---|---|---|---|
+| 0.90-0.93 | 14 | 91.86 | 0.529 | 6.5% | 8.14 | 7.61 |
+| 0.93-0.95 | 25 | 93.64 | 0.422 | 6.6% | 6.36 | 5.94 |
+| 0.95-0.97 | 21 | 95.48 | 0.307 | 6.8% | 4.52 | 4.22 |
+| 0.97-0.99 | 35 | 97.51 | 0.174 | 7.0% | 2.49 | 2.31 |
+| all | 95 | 95.21 | 0.321 | 6.7% | 4.79 | 4.47 |
+
+NO ask range in the primary cell: 91c: 2, 92c: 12, 93c: 9, 94c: 16, 95c: 11, 96c: 10, 97c: 17, 98c: 18
+
+## Table 5. Expected net cents per contract if the true YES hit rate were q (primary cell cost: cluster-weighted NO price + fee)
+
+| q | EV net c / contract (as quoted) | EV net c (entry +1c) | EV per $ risked (as quoted) |
+|---|---|---|---|
+| 0.00% | +4.66 | +3.73 | +0.049 |
+| 1.00% | +3.66 | +2.73 | +0.038 |
+| 2.00% | +2.66 | +1.73 | +0.028 |
+| 3.00% | +1.66 | +0.73 | +0.017 |
+| 4.00% | +0.66 | -0.27 | +0.007 |
+| 4.66% (break-even) | +0.00 | -0.94 | +0.000 |
+| 5.00% | -0.34 | -1.27 | -0.004 |
+| 6.00% | -1.34 | -2.27 | -0.014 |
+| 8.00% | -3.34 | -4.27 | -0.035 |
+(break-even with the entry shifted 1c: 3.73%)
+
+## Table 6. Rule-of-three arithmetic: closes with zero hits needed for the 95% upper bound to fall under the break-even rate
+
+| basis | break-even q | zero-hit n needed (1-0.05^(1/n) < q*) | n observed | further n needed with zero hits | 95% bound now (0 hits) |
+|---|---|---|---|---|---|
+| closes (clusters), as quoted | 4.66% | 63 | 38 | n/a (hits seen) | 15.66% |
+| closes (clusters), entry +1c | 3.73% | 79 | 38 | n/a (hits seen) | 15.66% |
+| rungs (if they were independent; they are not), as quoted | 4.66% | 63 | 95 | n/a (hits seen) | 9.38% |
+| rungs (if they were independent; they are not), entry +1c | 3.73% | 79 | 95 | n/a (hits seen) | 9.38% |
+
+Same arithmetic for every cell that has ZERO YES hits (clusters are the independent unit):
+
+| cell | clusters | break-even q* | zero-hit n needed | further closes with zero hits needed | 95% bound now (clusters) | rule of three 3/n |
+|---|---|---|---|---|---|---|
+| 24h DAILY | 27 | 4.92% | 60 | 33 | 10.50% | 11.11% |
+| 8h DAILY | 44 | 3.68% | 80 | 36 | 6.58% | 6.82% |
+| 8h POOLED | 55 | 3.69% | 80 | 25 | 5.30% | 5.45% |
+| 8h WEEKLY | 11 | 3.73% | 79 | 68 | 23.84% | 27.27% |
+| 2h WEEKLY | 9 | 3.21% | 92 | 83 | 28.31% | 33.33% |
+
+rule of three (for reference; it applies only to a cell with ZERO hits, and the primary cell has 2 hit clusters): 3/n = 7.89% at n = 38 clusters; closes needed with zero hits about 3/q* = 64.
+Closes arrive at about one per trading day (daily) plus the weekly; the closes needed here are in addition to those listed.
+
+## Table 7. Caveat counters
+
+| H | group | clusters | observation on Sat/Sun UTC | observation on Sun, close on Mon | recorded-source clusters | rungs whose (yb, ya) repeat the previous frame (hist only) | max frame age vs target (min) | median frame age (min) |
+|---|---|---|---|---|---|---|---|---|
+| 24h | DAILY | 27 | 6 | 6 | 0 | 19/68 (28%) | 0 | 0 |
+| 24h | WEEKLY | 11 | 0 | 0 | 0 | 8/27 (30%) | 45 | 0 |
+| 24h | POOLED | 38 | 6 | 6 | 0 | 27/95 (28%) | 45 | 0 |
+| 8h | DAILY | 44 | 0 | 0 | 4 | 9/122 (7%) | 30 | 0 |
+| 8h | WEEKLY | 11 | 0 | 0 | 0 | 5/21 (24%) | 45 | 0 |
+| 8h | POOLED | 55 | 0 | 0 | 4 | 14/143 (10%) | 45 | 0 |
+| 2h | DAILY | 40 | 0 | 0 | 4 | 6/55 (11%) | 30 | 0 |
+| 2h | WEEKLY | 9 | 0 | 0 | 1 | 0/8 (0%) | 45 | 0 |
+| 2h | POOLED | 48 | 0 | 0 | 4 | 6/63 (10%) | 45 | 0 |
+
+primary-cell clusters by close weekday: Fri 11, Mon 6, Thu 7, Tue 7, Wed 7
+primary-cell clusters by close time UTC: 19:45 1, 21:00 14, 22:00 23
+
+Every history quote is the CLOSING best bid/ask of an hour (depth unknown, sizes 0); a taker fill at the touch of 1 contract is an ASSUMPTION, not an observation.
