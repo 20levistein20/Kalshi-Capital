@@ -48,7 +48,7 @@ For the owner (not changeable by this loop):
 
 ## Runs
 - **2026-12-26 01:00Z — a bot on Kalshi's own four months: `backtest.py --mode history`** (Fable). Prompt:
-  `ops/IMPROVE/prompts/20261226T0055Z-backtest-on-kalshi-history.md`.
+  `ops/IMPROVE/prompts/20261226T0055Z-backtest-on-kalshi-history.md`. Commit `3e2f8739`.
   - Audit scores (1-10): engine correctness 8 · data coverage 7 · realism of fills/fees/funding 6 · live models 2 ·
     research velocity 6 · honesty of measurement 9 · competitiveness of the desks 3 · on track to a real edge 4.
   - Since the last run (5.6 h): engine clean (tick 284, 0 errors). The history landed and is still filling: 27,713
