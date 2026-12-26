@@ -56,6 +56,16 @@ try:
           + (f" | HISTORY HALTED: {hs['halt']}" if hs.get("halt") else ""))
 except Exception as e:      # a briefing must print whatever the ledger looks like
     print(f"panel: coverage unavailable ({type(e).__name__})")
+try:
+    from engine import fine as _fine
+    fc = _fine.coverage(DATA)
+    fs_ = (h.get("stats") or {}).get("fine") or {}
+    print(f"near-close frames (every live tick, markets within {_fine.conf(rj(ROOT / 'config' / 'fund.json') or {})['hours']:g} h "
+          f"of their close): {fc['days']} days ({fc['first']} to {fc['last']}), {fc['raw_frames']} raw frames, "
+          f"{fc['filed_days']} filed days; last tick {fs_.get('rows', 0)} rows"
+          + (f" | FINE ERROR: {fs_['err']}" if fs_.get("err") else ""))
+except Exception as e:
+    print(f"near-close frames: coverage unavailable ({type(e).__name__})")
 letter = sorted((ROOT / "research" / "letters").glob("*.md"))[-1:] if (ROOT / "research" / "letters").exists() else []
 if letter:
     print(f"\n== PM letter ({letter[0].stem}) ==\n" + letter[0].read_text()[:2500])

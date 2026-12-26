@@ -114,7 +114,7 @@ def test_study_end_to_end_on_a_tiny_ledger(tmp_path, monkeypatch):
     rec = [frame(0.9, [mkt("R", event="E2", close=CLOSE + DAY, yb=0.12, ya=0.14, ybs=500.0)], close=CLOSE + DAY)]
     monkeypatch.setattr(cell.panel, "outcomes", lambda data: {"A": [0.0, 1], "P": [1.0, 1], "R": [0.0, 1]})
     monkeypatch.setattr(cell.panel, "history_frames", lambda data: iter(hist))
-    monkeypatch.setattr(cell.panel, "frames", lambda data: iter(rec))
+    monkeypatch.setattr(cell.panel, "frames", lambda data, **kw: iter(rec))
     res = cell.study(tmp_path, ["KXA"], (10, 25), "no", (0.5, 1.5), placebo=["KXP"], horizons=(1.0, 2.0))
     assert res["pool"]["events"] == 1 and res["pool"]["n"] == 1           # the placebo is never pooled
     assert res["placebo_rows"][0]["series"] == "KXP" and res["placebo_rows"][0]["mean"] < 0

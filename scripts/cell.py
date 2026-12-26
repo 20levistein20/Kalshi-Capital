@@ -237,7 +237,31 @@ def study(data, series, band, side, window, max_spread=5.0, horizons=(1.0, 2.0, 
     out["recorded"].update(rungs=len(sizes), size_median=statistics.median(sizes) if sizes else None,
                            size_p10=sizes[int(0.1 * (len(sizes) - 1))] if sizes else None,
                            list=[(e["event"], round(e["net"], 2), e["rungs"]) for e in r_ev])
+    out["entry_times"] = entry_times(data, results, series, band, side, max_spread)
     return out
+
+
+ENTRY_MARKS = (120, 90, 75, 60, 45, 30, 20, 10)     # minutes before the close
+ENTRY_TOL = 5.0                                     # each mark is the newest frame within +-5 minutes of it
+
+
+def entry_times(data, results, series, band, side, max_spread, marks=ENTRY_MARKS, tol=ENTRY_TOL):
+    """The cell on the engine's own books at fixed minutes before the close: full frames merged with the near-close
+    frames of engine/fine.py (every live tick, about two minutes apart, real displayed size). One row per mark:
+    close days, net a day, losing days, rungs in the band, their mean YES mid and displayed size. It answers WHEN the
+    quote exists and what it costs; with days, not months, of frames it never says whether the cell pays."""
+    wins = {f"m{c:g}": ((c - tol) / 60.0, (c + tol) / 60.0) for c in marks}
+    got = collect(panel.frames(data, fine=True), results, list(series), wins)
+    rows = []
+    for c in marks:
+        ev = [e for e in events_of(got[f"m{c:g}"], band, side, max_spread) if e["series"] in series]
+        sizes = sorted(x for e in ev for x in e["sizes"])
+        st = pooled(ev)
+        st.update(minutes=c, rungs=len(sizes), mid=statistics.fmean([e["mid"] for e in ev]) if ev else None,
+                  size_median=statistics.median(sizes) if sizes else None,
+                  size_p10=sizes[int(0.1 * (len(sizes) - 1))] if sizes else None)
+        rows.append(st)
+    return rows
 
 
 def markdown(res):
@@ -290,6 +314,17 @@ def markdown(res):
     if r.get("list"):
         L.append("Events: " + "; ".join(f"{ev} {net:+.1f}c x{n}" for ev, net, n in r["list"]) + ".")
         L.append("")
+    et = res.get("entry_times") or []
+    L += ["## Entry time on recorded books (full frames plus the near-close frames, one every two minutes)", "",
+          f"The same cell at fixed minutes before the close (the newest frame within {ENTRY_TOL:g} minutes of each "
+          "mark). A row with no days means no frame fell there: near-close frames exist only from 2026-12-26 on.",
+          "It shows when the quote is in the band, what it costs and how much is displayed, not whether it pays.", "",
+          "| min to close | days | net/day | lost | rungs | mean YES mid | size median | size p10 |",
+          "|---|---|---|---|---|---|---|---|"]
+    for x in et:
+        L.append(f"| {x['minutes']:g} | {x['n']} | {_c(x['mean'])} | {x['lost']} | {x['rungs']} | "
+                 f"{_c(x['mid'], '{:.1f}c')} | {_c(x['size_median'], '{:.0f}')} | {_c(x['size_p10'], '{:.0f}')} |")
+    L.append("")
     return "\n".join(L)
 
 

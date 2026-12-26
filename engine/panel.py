@@ -30,6 +30,7 @@ day of raw frames only when `safe_to_prune` says its panel file exists, so a fau
 from __future__ import annotations
 
 import gzip
+import heapq
 import json
 import os
 import time
@@ -275,10 +276,21 @@ def step(cfg, data, settled, now):
 
 
 # ------------------------------------------------------------------------------------ readers
-def frames(data, start=None, end=None, with_source=False):
+def frames(data, start=None, end=None, with_source=False, fine=False):
     """Every recorded frame in time order: raw `snaps/` files where they still exist, the panel for older days.
     `start`/`end` are unix times (inclusive). Unreadable raw files are skipped. With `with_source` yields
-    (frame, "raw" | "panel")."""
+    (frame, "raw" | "panel").
+
+    `fine=True` merges in the near-close frames of engine/fine.py (every live tick, about two minutes apart, only the
+    markets within a few hours of their close, flagged `fine: 1`; source "fine"). A fine frame is PARTIAL: a market
+    absent from it is simply not near its close. On equal times the full frame comes first. The default is unchanged."""
+    if fine:
+        from . import fine as fine_mod
+        full = frames(data, start, end, with_source=True)
+        near = ((fr, "fine") for fr in fine_mod.frames(data, start, end))
+        for fr, src in heapq.merge(full, near, key=lambda x: (x[0].get("ts") or 0.0, 1 if x[1] == "fine" else 0)):
+            yield (fr, src) if with_source else fr
+        return
     data = Path(data)
     raw, pan = set(raw_days(data)), set(panel_days(data))
     d0 = _day(start) if start is not None else None

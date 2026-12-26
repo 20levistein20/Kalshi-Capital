@@ -66,6 +66,20 @@ no trade, and a verdict line. Quote that line whole. It is evidence about quotes
 it says nothing about the size you would really get, which only a seat on recorded books shows.
 A result found on candles is a lead to confirm on recorded frames, not a seat.
 
+**A ladder's last three hours, every two minutes (new 2026-12-26 13:30Z; grows from that tick on).** The engine
+re-quotes the whole universe every 120 s and used to keep one frame in fifteen, so a close was recorded every 30
+minutes and no study or bot could name the minute it bought. It now also keeps, on EVERY live tick, the top of book
+with displayed size of every active market within 3 h of its close, and the perps of that tick (`engine/fine.py`,
+`data/fine/`, filed for good under `data/meta/panel/fine/`). Read it with `from engine import panel`:
+`panel.frames(data, fine=True)` yields the full 30-minute frames and the near-close frames in one time-ordered stream
+(a near-close frame carries `fine: 1`). State in any study that uses them: a fine frame is PARTIAL (only markets near
+their close; an absent market is not delisted), rows have no `title`, and they exist only from 2026-12-26 on, so for
+weeks this is a sample of days. `panel.frames(data)` without `fine=True` is unchanged, and so is every backtest mode.
+`scripts/cell.py` prints a table from them, "Entry time on recorded books": the cell at 120, 90, 75, 60, 45, 30, 20
+and 10 minutes before the close with the rungs in the band, their mean mid and the size displayed. Use it to answer
+"when is this quote there, what does it cost, how much is shown" before you argue about an entry window; it does not
+say whether a cell pays. `python3 scripts/status.py` prints how many days and frames are there.
+
 **One cell, checked properly, in one command (new 2026-12-26).** When the scan or a note names a cell (a series, a
 price band, a side, a horizon), do not write another script: `python3 scripts/cell.py --series KXNATGASD --band 10-25
 --side no --h 0.5-1.5 [--placebo KXWTI] [--tried N] [--out research/notes/<name>.md]` (6 s). It scores one

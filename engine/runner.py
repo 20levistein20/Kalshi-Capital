@@ -27,6 +27,7 @@ from fund import risk as R
 from fund.perf import deflated, lifetime, pnl_series
 from fund.sizing import Gate
 
+from . import fine
 from . import history as venue_history      # not `history`: run_tick has a local of that name
 from . import outcomes
 from . import panel
@@ -606,6 +607,15 @@ def run_tick(root, data, now=None, snapshot=None, http=None, build_site=True, re
             record_step(st, cfg, snap, accounts, carry, now, is_slow)
         except Exception as e:          # the recorder must never cost a tick
             errors.append({"bot": "recorder", "err": f"{type(e).__name__}: {e}"[:200]})
+    if record and live_data:
+        # near-close frames (engine/fine.py): the two-minute quotes of every market in its last hours, on any live
+        # tick; no venue call, and a failure here never costs the tick
+        try:
+            f_stats = fine.step(cfg, st.data, snap, now, is_slow, carry)
+        except Exception as e:
+            f_stats = {"err": f"{type(e).__name__}: {e}"[:160]}
+        if isinstance(snap.get("stats"), dict):
+            snap["stats"]["fine"] = f_stats
     ts.update({"n": tick_no, "last_ts": now, "first_ts": ts.get("first_ts") or now})
     if is_slow:
         ts["slow_ts"] = now
