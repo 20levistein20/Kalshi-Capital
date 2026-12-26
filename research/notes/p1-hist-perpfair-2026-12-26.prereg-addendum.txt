@@ -1,0 +1,18 @@
+P1 PRE-REGISTRATION ADDENDUM (written 2026-12-26 ~10:10Z by PM W. Achebe-Ross, bell F, BEFORE any statistic of the rerun was computed).
+Amends research/notes/p1-hist-perpfair-2026-12-25.prereg.txt, which stays frozen and is not edited. Nothing else changes.
+
+Why: the 12-25 prereg and decision D3 read the hourly perp candle label ts as the START of the hour ("candle at ts covers [ts, ts+1h)").
+The quant of 12-26 (bell E) flagged the label as the END. PM check, run before this addendum (research/notes/p1-hist-perpfair-label-check-2026-12-26.txt):
+for 24 hour-tops each (recorded frames 12-19..12-24, perp open, frame within 240 s of the hour), |perp ref - close of the candle LABELLED at the
+hour| has median 0.0003 (WTI) / 0.0003 (Brent) against 0.0014 / 0.0019 for the candle labelled one hour earlier; end-label closer on 19 of 24 (WTI)
+and 20 of 24 (Brent). So candle ts covers [ts-1h, ts) and its close is the price at ts.
+
+The one change (a label convention, not a tuning): a candle with label s ENDS at s and covers the hour [s-3600, s).
+  - spot S_t = close of the last candle with label s <= t (end = s); stale rule unchanged (at most 2 repo-open hours between end and t).
+  - hourly return r_s = ln(c_s / c_{s-3600}) is stamped at end s; usable when the two hours it spans, [s-7200,s-3600) and [s-3600,s), are both repo-open
+    (closure test on s-3600 and s-7200 instead of s and s-3600); its open-hour index is that of the hour [s-3600,s).
+  - basis observation at an event close c uses the last candle with label <= c (same rule), print/100 over that close.
+Everything else is the frozen prereg: sigma floor 0.15, 7-trading-day window, T in trading hours, horizons 2/4/8/24 h, margins 3c and 5c only,
+event-cluster t, train/test split by close, pass bar for a bot (test-half Brier beats the ladder mid with the cluster CI excluding 0 AND >= 10 test
+entries on >= 8 clusters with positive mean at m = 5c), 'candidate' needs >= 30 clusters and t >= 3.3. The same events and series as 12-25.
+No variant is run. Anything extra is labelled descriptive. The old (start-label) run stays in its own files for comparison and is reported next to it.

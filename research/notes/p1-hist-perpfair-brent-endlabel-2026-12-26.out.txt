@@ -1,0 +1,474 @@
+P1 PERP-FAIR ON BRENT HISTORY  (paper only, read-only; prereg research/notes/p1-hist-perpfair-2026-12-25.prereg.txt)
+run date 2026-12-25; numpy 2.5.3 scipy 1.18.1; bootstrap 10000 resamples seed 20261225
+
+==============================================================================================================
+0. FEE
+fee used: engine.fees.kalshi_fee(p, 1) = ceil(0.07 p (1-p) 100 - 1e-9)/100 dollars for ONE contract (series fee multiplier 1, taker); an independent formula differs from the module on 0 of 99 prices
+examples (1 contract / 100-lot average, cents): p=0.50 2.00 / 1.7500 ; p=0.20 2.00 / 1.1200 ; p=0.90 1.00 / 0.6300
+
+==============================================================================================================
+1. DATA HYGIENE
+history markets.jsonl lines for KXBRENTD/KXBRENTW: 1820, distinct ids 1820, ids with more than one line: 0 (history_markets keeps the first)
+events with two market ids at the same strike: 0
+history events 81 (D 64, W 17); recorded-only events 7
+history frames read from the first candle end (Thu 11-26 02:00): 555 (off-the-hour ts: 0); duplicate market ids inside one frame: 0; recorded frames from 2026-12-19: 302
+rung-quote observations in HISTORY Brent frames (from the first candle): 14284; two-sided 11543; bid only 1461; ask only 1280; neither 0; crossed (ya < yb, among two-sided) 0
+history rungs without print or result: 0; rungs with print == strike (ties): 1; rungs whose result differs from (print > strike): 0
+  ties (event, strike, print, result): [('KXBRENTD-26SEP2117', 96.0, 96.0, 0.0)] ; close of the latest tie: Mon 09-21 21:00 (the candle window starts 2026-11-25, so no tie is in the overlap)
+  ladder closes at 21:00Z (EDT, before the clocks changed): 48, Mon 08-24 21:00 .. Fri 10-30 21:00; all other closes are 22:00Z
+panel.outcomes vs history result disagreements: 0
+history events whose print equals the previous event's print exactly: 1 [('Fri 12-11 22:00', 83.04)]
+
+==============================================================================================================
+2. PERP KXBRENTFUTURE CANDLES AND HOURS
+candles 464, first covered-hour start Thu 11-26 01:00, last covered-hour start Thu 12-24 18:00 (END-LABEL: a candle labelled s covers [s-1h, s), ends at s; first label Thu 11-26 02:00, last label Thu 12-24 19:00); duplicate labels 0
+candles failing high >= max(o,c) / low <= min(o,c): 0; zero-volume candles: 0; close range 0.8224..0.9609 (x100 = USD)
+gaps between consecutive candle opens (hours step: count): {2: 15, 3: 5, 4: 1, 50: 3, 52: 1}
+gaps over 4 h: [('Fri 11-27 19:00', 'Sun 11-29 23:00', 52.0), ('Fri 12-04 21:00', 'Sun 12-06 23:00', 50.0), ('Fri 12-11 21:00', 'Sun 12-13 23:00', 50.0), ('Fri 12-18 21:00', 'Sun 12-20 23:00', 50.0)]
+observed weekly schedule: hour slots counted open (>= 75% of weekday-matched dates 2026-11-30..12-23): 113 per week; H = 5896.2 open hours/year; repo-rule H = 6209.2
+  Mon open slots 23, closed hour-starts (Z): [22]
+  Tue open slots 23, closed hour-starts (Z): [22]
+  Wed open slots 23, closed hour-starts (Z): [22]
+  Thu open slots 21, closed hour-starts (Z): [8, 9, 22]
+  Fri open slots 22, closed hour-starts (Z): [22, 23]
+  Sat open slots 0, closed hour-starts (Z): all
+  Sun open slots 1, closed hour-starts (Z): [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]
+  slots with a candle on some but not all of those dates: []
+repo closure (Fri 22:00-Sun 23:00Z) vs observed: [the 12-25 text here described start-label candles; under END-LABEL the schedule slots above are covered-hour starts = label - 1 h, so read the slot lists above, not the 12-25 sentence]
+ladder settlement time (market close) hours seen: ['21:00', '22:00'] (22:00Z = 5pm EST); weekdays of closes: D ['Mon', 'Thu', 'Tue', 'Wed'], W ['Fri', 'Thu']
+
+==============================================================================================================
+3. BASIS  b_e = (print/100) / (perp close of the candle ending at the event close) - 1   (prereg: expanding mean over events closed before t)
+close            series     print   perp_cl     b_e %    d_b pp  settle_h note
+Mon 11-30 22:00  D          90.66    0.9071    -0.055                1.19 
+Tue 12-01 22:00  D          94.65    0.9445     0.212    +0.267      1.02 
+Wed 12-02 22:00  D          95.78    0.9569     0.094    -0.118      1.17 
+Thu 12-03 22:00  D          92.85    0.9258     0.292    +0.198      1.18 
+Fri 12-04 22:00  W          91.43    0.9101     0.461    +0.170      1.01 
+Mon 12-07 22:00  D          89.38    0.8891     0.529    +0.067      1.18 
+Tue 12-08 22:00  D          90.14    0.9001     0.144    -0.384      3.02 
+Wed 12-09 22:00  D          89.24    0.8946    -0.246    -0.390      2.01 
+Thu 12-10 22:00  D          88.32    0.8884    -0.585    -0.339      1.34 
+Fri 12-11 22:00  W          83.04    0.8380    -0.907    -0.322      2.02 
+Mon 12-14 22:00  D          83.04    0.8394    -1.072    -0.165      1.51 
+Tue 12-15 22:00  D          81.90    0.8260    -0.847    +0.225      1.03 
+Wed 12-16 22:00  D          84.91    0.8563    -0.841    +0.007      1.34 
+Thu 12-17 22:00  D          87.45    0.8832    -0.985    -0.144      1.34 
+Fri 12-18 22:00  W          88.24    0.8911    -0.976    +0.009      1.18 
+Mon 12-21 22:00  D          88.73    0.8935    -0.694    +0.282      1.02 
+Tue 12-22 22:00  D          91.51    0.9213    -0.673    +0.021      1.02 
+Wed 12-23 22:00  D          88.28    0.8866    -0.429    +0.244      1.02 
+events in the candle period with a print but no candle ending at the close (excluded from the basis, still scored): [('Fri 11-27 22:00', 'KXBRENTW'), ('Thu 12-24 22:00', 'KXBRENTW'), ('Thu 12-24 22:00', 'KXBRENTD')]
+basis over 18 events: mean -0.365%, sd 0.547%, min -1.072%, max 0.529%; consecutive-change jumps >= 0.5pp (descriptive threshold, set before running): []
+(Brent futures roll monthly; the January contract expired 2026-11-30.  Look at the rows around 11-30 / 12-01 above.)
+
+==============================================================================================================
+4. OVERLAP: events and rungs actually available (history frames x perp candles)
+universe (history events with a valid model fair at h = 2): 16 events -> train 8 (closes Fri 11-27 22:00 .. Tue 12-08 22:00), test 8 (closes Wed 12-09 22:00 .. Fri 12-18 22:00)
+  BRENT   universe events 16
+  BRENTD  universe events 12
+  BRENTW  universe events 4   <-- FEWER THAN 10: descriptive only
+history events with no model fair at h = 2 (not in the candle window or fewer than 24 returns): 65 of 81
+reasons a (event, h) cell is not evaluated, over ALL history events (key (h, reason): count): {(2, 'no_frame'): 65, (4, 'no_frame'): 65, (8, 'no_frame'): 65, (24, 'few_returns'): 1, (24, 'no_frame'): 65}
+
+per group x horizon: events with a model fair; events with >= 1 scored rung; frame rungs; two-sided; crossed; one-sided; scored (spread<=0.10 & mid in [0.03,0.97]); scored with loo (C); entries at 3c / 5c
+group     h events   ev_scr    rungs two-sided  crossed one-sided   scored   with_C    ent3c    ent5c
+BRENT     2     16       16      233        71        0       162       50       34       33       32
+BRENT     4     16       16      222       111        0       111       91       84       53       43
+BRENT     8     16       16      233       174        0        59      156      146       89       66
+BRENT    24     15       14      205       177        0        28      150      138       63       49
+BRENTD    2     12       12      198        65        0       133       45       34       29       28
+BRENTD    4     12       12      191       102        0        89       84       84       49       39
+BRENTD    8     12       12      192       158        0        34      142      142       82       62
+BRENTD   24     12       11      175       165        0        10      138      138       57       45
+BRENTW    2      4        4       35         6        0        29        5        0        4        4
+BRENTW    4      4        4       31         9        0        22        7        0        4        4
+BRENTW    8      4        4       41        16        0        25       14        4        7        4
+BRENTW   24      3        3       30        12        0        18       12        0        6        4
+model inputs over 63 evaluated cells: max staleness of the spot candle vs the frame ts 50.0 h; cells with spot older than 3 h: 3 (weekend / holiday frames carry the last close)
+realised vol (annualised, before the floor) over evaluated cells: min 0.280 median 0.325 max 0.360; below the 0.15 floor in 0 of 63 cells
+  train cells 31: realised vol min 0.280 median 0.320 max 0.335, floor binds in 0; basis b used: min 0.000% median 0.000% max 0.255%
+  test cells 32: realised vol min 0.309 median 0.330 max 0.360, floor binds in 0; basis b used: min -0.272% median -0.006% max 0.255%
+look-ahead check: evaluated cells whose basis uses an event closed before the frame but not yet settled at the frame ts: 0
+NO-LOOK-AHEAD PROOF (END-LABEL): model_inputs asserted spot candle end (= label) <= frame ts in 64 evaluations (all historical cells and every later evaluation incl. recorded / repo-only reruns, up to this point); audit over the 63 evaluated historical cells: 0 with a spot candle ending after the frame ts, a later candle also ending <= ts, or a frame later than close - h; largest frame-ts minus spot-candle-end 50.00 h
+
+==============================================================================================================
+5. DETAIL per (event, horizon): frame, inputs, rungs, Brier A / B / C (event mean over scored rungs; C over the rungs where it exists), entries
+event                split   h frame_ts        S_usd     b%    sig    T_h  nret stale  two  scr   wC     brA     brB     brC   e3   e5
+KXBRENTW-26NOV2717   train   2 Fri 11-27 20:00  91.01   0.00  0.290   2.00    35   0.0    2    2    0  0.0004  0.0074     nan    1    1
+KXBRENTW-26NOV2717   train   4 Fri 11-27 18:00  90.55   0.00  0.295   4.00    33   0.0    3    2    0  0.0221  0.0972     nan    1    1
+KXBRENTW-26NOV2717   train   8 Fri 11-27 14:00  91.86   0.00  0.280   8.00    29   0.0    3    3    0  0.0664  0.0508     nan    2    0
+KXBRENTW-26NOV2717   train  24 not evaluated: few_returns
+KXBRENTD-26NOV3017   train   2 Mon 11-30 20:00  90.63   0.00  0.298   2.00    55   0.0    6    4    4  0.0555  0.0562  0.0568    0    0
+KXBRENTD-26NOV3017   train   4 Mon 11-30 18:00  91.59   0.00  0.293   4.00    53   0.0   11    8    8  0.1297  0.0745  0.0749    4    4
+KXBRENTD-26NOV3017   train   8 Mon 11-30 14:00  91.80   0.00  0.298   8.00    49   0.0   16   15   15  0.0844  0.0909  0.0901    9    5
+KXBRENTD-26NOV3017   train  24 Sun 11-29 22:00  91.01   0.00  0.290  23.00    35  50.0   16   13   13  0.0610  0.0561  0.0589    6    5
+KXBRENTD-26DEC0117   train   2 Tue 12-01 20:00  94.39   0.00  0.330   2.00    77   0.0    5    4    4  0.1037  0.0546  0.0625    2    2
+KXBRENTD-26DEC0117   train   4 Tue 12-01 18:00  94.07   0.00  0.332   4.00    75   0.0   13    9    9  0.0882  0.0564  0.0600    4    2
+KXBRENTD-26DEC0117   train   8 Tue 12-01 14:00  93.37   0.00  0.324   8.00    71   0.0   16   13   13  0.1325  0.1174  0.1177    8    5
+KXBRENTD-26DEC0117   train  24 Mon 11-30 22:00  90.71   0.00  0.296  23.00    57   0.0   14   13   13  0.4004  0.4179  0.4192    0    0
+KXBRENTD-26DEC0217   train   2 Wed 12-02 20:00  95.24   0.00  0.312   2.00    99   0.0    6    4    4  0.1473  0.1114  0.1029    2    1
+KXBRENTD-26DEC0217   train   4 Wed 12-02 18:00  95.08   0.00  0.315   4.00    97   0.0    9    7    7  0.1117  0.0934  0.0930    0    0
+KXBRENTD-26DEC0217   train   8 Wed 12-02 14:00  95.37   0.00  0.313   8.00    93   0.0   17   15   15  0.0402  0.0508  0.0532    7    3
+KXBRENTD-26DEC0217   train  24 Tue 12-01 22:00  94.45   0.00  0.326  23.00    79   0.0   15   12   12  0.1237  0.1116  0.1108    0    0
+KXBRENTD-26DEC0317   train   2 Thu 12-03 20:00  92.53   0.08  0.325   2.00   118   0.0    6    4    4  0.0645  0.0466  0.0530    3    3
+KXBRENTD-26DEC0317   train   4 Thu 12-03 18:00  93.40   0.08  0.324   4.00   116   0.0    8    7    7  0.1223  0.2002  0.1972    5    3
+KXBRENTD-26DEC0317   train   8 Thu 12-03 14:00  93.11   0.08  0.310   8.00   112   0.0   13   11   11  0.0568  0.0838  0.0840    6    5
+KXBRENTD-26DEC0317   train  24 Wed 12-02 22:00  95.69   0.00  0.312  21.00   101   0.0   15   14   14  0.2881  0.3032  0.3024    0    0
+KXBRENTW-26DEC0417   train   2 Fri 12-04 20:00  91.10   0.14  0.318   2.00   140   0.0    2    1    0  0.0059  0.0380     nan    1    1
+KXBRENTW-26DEC0417   train   4 Fri 12-04 18:00  90.88   0.14  0.320   4.00   138   0.0    3    2    0  0.0088  0.0087     nan    0    0
+KXBRENTW-26DEC0417   train   8 Fri 12-04 14:00  90.56   0.14  0.321   8.00   134   0.0    5    4    4  0.0198  0.0324  0.0002    1    1
+KXBRENTW-26DEC0417   train  24 Thu 12-03 22:00  92.58   0.08  0.322  23.00   120   0.0    4    4    0  0.1185  0.1416     nan    0    0
+KXBRENTD-26DEC0717   train   2 Mon 12-07 20:00  88.98   0.20  0.330   2.00   147   0.0    7    4    4  0.0555  0.0780  0.0749    3    3
+KXBRENTD-26DEC0717   train   4 Mon 12-07 18:00  89.91   0.20  0.326   4.00   145   0.0   10    7    7  0.1454  0.2371  0.2349    4    3
+KXBRENTD-26DEC0717   train   8 Mon 12-07 14:00  91.69   0.20  0.321   8.00   141   0.0   13   12   12  0.3369  0.3588  0.3623    7    6
+KXBRENTD-26DEC0717   train  24 Sun 12-06 22:00  91.01   0.20  0.317  23.00   142  48.0   17   16   16  0.1481  0.2305  0.2291    9    7
+KXBRENTD-26DEC0817   train   2 Tue 12-08 20:00  89.75   0.26  0.334   2.00   149   0.0    4    4    0  0.0835  0.1022     nan    2    2
+KXBRENTD-26DEC0817   train   4 Tue 12-08 18:00  89.47   0.26  0.335   4.00   147   0.0    7    7    7  0.0924  0.0993  0.0954    2    0
+KXBRENTD-26DEC0817   train   8 Tue 12-08 14:00  90.14   0.26  0.335   8.00   143   0.0   11   11   11  0.0469  0.0541  0.0564    1    0
+KXBRENTD-26DEC0817   train  24 Mon 12-07 22:00  88.91   0.20  0.328  23.00   149   0.0   11   10   10  0.1353  0.1507  0.1500    3    1
+KXBRENTD-26DEC0917   test    2 Wed 12-09 20:00  89.00   0.24  0.330   2.00   149   0.0    6    5    5  0.0449  0.0682  0.0840    3    3
+KXBRENTD-26DEC0917   test    4 Wed 12-09 18:00  89.20   0.24  0.332   4.00   147   0.0    9    8    8  0.0459  0.0475  0.0491    5    4
+KXBRENTD-26DEC0917   test    8 Wed 12-09 14:00  90.44   0.24  0.329   8.00   143   0.0   13   11   11  0.1618  0.0963  0.0950    7    5
+KXBRENTD-26DEC0917   test   24 Tue 12-08 22:00  90.01   0.26  0.332  23.00   151   0.0   13   12   12  0.1059  0.0682  0.0692    8    6
+KXBRENTD-26DEC1017   test    2 Thu 12-10 20:00  89.23   0.18  0.317   2.00   146   0.0    6    4    4  0.4214  0.1321  0.1249    3    3
+KXBRENTD-26DEC1017   test    4 Thu 12-10 18:00  89.21   0.18  0.319   4.00   144   0.0    7    6    6  0.2463  0.0776  0.0768    5    5
+KXBRENTD-26DEC1017   test    8 Thu 12-10 14:00  89.66   0.18  0.309   8.00   140   0.0   12   12   12  0.1749  0.0838  0.0847    8    6
+KXBRENTD-26DEC1017   test   24 Wed 12-09 22:00  89.46   0.24  0.329  21.00   151   0.0   14    0    0     nan     nan     nan    0    0
+KXBRENTW-26DEC1117   test    2 Fri 12-11 20:00  83.94   0.09  0.359   2.00   146   0.0    1    1    0  0.0010  0.1056     nan    1    1
+KXBRENTW-26DEC1117   test    4 Fri 12-11 18:00  84.48   0.09  0.360   4.00   144   0.0    2    2    0  0.0435  0.0130     nan    2    2
+KXBRENTW-26DEC1117   test    8 Fri 12-11 14:00  84.85   0.09  0.337   8.00   140   0.0    4    4    0  0.0574  0.0238     nan    2    2
+KXBRENTW-26DEC1117   test   24 Thu 12-10 22:00  88.84   0.18  0.316  23.00   148   0.0    4    4    0  0.5046  0.3804     nan    3    2
+KXBRENTD-26DEC1417   test    2 Mon 12-14 20:00  84.37  -0.01  0.346   2.00   149   0.0    6    2    2  0.2828  0.0095  0.0117    2    2
+KXBRENTD-26DEC1417   test    4 Mon 12-14 18:00  84.39  -0.01  0.348   4.00   147   0.0    7    5    5  0.2892  0.0590  0.0668    5    4
+KXBRENTD-26DEC1417   test    8 Mon 12-14 14:00  84.83  -0.01  0.348   8.00   143   0.0   13    9    9  0.2268  0.0909  0.0910    7    7
+KXBRENTD-26DEC1417   test   24 Sun 12-13 22:00  83.80  -0.01  0.357  23.00   148  48.0   10    9    9  0.0704  0.0592  0.0619    6    5
+KXBRENTD-26DEC1517   test    2 Tue 12-15 20:00  82.54  -0.10  0.343   2.00   149   0.0    4    4    0  0.2183  0.0348     nan    3    3
+KXBRENTD-26DEC1517   test    4 Tue 12-15 18:00  82.51  -0.10  0.344   4.00   147   0.0    7    7    7  0.1123  0.0343  0.0402    5    5
+KXBRENTD-26DEC1517   test    8 Tue 12-15 14:00  83.13  -0.10  0.342   8.00   143   0.0   12   11   11  0.1475  0.0867  0.0837    7    6
+KXBRENTD-26DEC1517   test   24 Mon 12-14 22:00  83.94  -0.01  0.344  23.00   151   0.0   16   15   15  0.1818  0.1071  0.1032   11   10
+KXBRENTD-26DEC1617   test    2 Wed 12-16 20:00  85.68  -0.17  0.327   2.00   149   0.0    4    3    0  0.3362  0.0489     nan    3    3
+KXBRENTD-26DEC1617   test    4 Wed 12-16 18:00  85.35  -0.17  0.328   4.00   147   0.0    6    6    6  0.0906  0.0430  0.0485    5    5
+KXBRENTD-26DEC1617   test    8 Wed 12-16 14:00  84.60  -0.17  0.330   8.00   143   0.0   11   11   11  0.0481  0.0987  0.0977    7    7
+KXBRENTD-26DEC1617   test   24 Tue 12-15 22:00  82.60  -0.10  0.341  23.00   151   0.0   15   15   15  0.1871  0.2559  0.2533    9    6
+KXBRENTD-26DEC1717   test    2 Thu 12-17 20:00  88.24  -0.22  0.323   2.00   146   0.0    5    3    3  0.3390  0.0727  0.0603    3    3
+KXBRENTD-26DEC1717   test    4 Thu 12-17 18:00  88.18  -0.22  0.325   4.00   144   0.0    8    7    7  0.1252  0.0364  0.0383    5    4
+KXBRENTD-26DEC1717   test    8 Thu 12-17 14:00  87.73  -0.22  0.327   8.00   140   0.0   11   11   11  0.0490  0.0545  0.0548    8    7
+KXBRENTD-26DEC1717   test   24 Wed 12-16 22:00  85.63  -0.17  0.325  21.00   151   0.0    9    9    9  0.1602  0.2601  0.2592    5    5
+KXBRENTW-26DEC1817   test    2 Fri 12-18 20:00  88.89  -0.27  0.314   2.00   146   0.0    1    1    0  0.0097  0.2550     nan    1    1
+KXBRENTW-26DEC1817   test    4 Fri 12-18 18:00  88.80  -0.27  0.316   4.00   144   0.0    1    1    0  0.0471  0.2450     nan    1    1
+KXBRENTW-26DEC1817   test    8 Fri 12-18 14:00  88.66  -0.27  0.317   8.00   140   0.0    4    3    0  0.0397  0.0937     nan    2    1
+KXBRENTW-26DEC1817   test   24 Thu 12-17 22:00  88.32  -0.22  0.321  23.00   148   0.0    4    4    0  0.0635  0.1140     nan    3    2
+
+==============================================================================================================
+6. BRIER AND LOG-LOSS  (event = cluster; rung set = two-sided, spread <= 0.10, mid in [0.03, 0.97]; lower is better; differences A - B negative = model better)
+   Bonferroni over the 12 primary cells per sample (4 horizons x 2 margins P&L + 4 Brier A-B): z = 2.865; bar used for 'candidate' = max(3.3, z) = 3.300
+
+--- BRENT (PRIMARY (prereg series)) ---
+[ALL h= 2] A vs B, every scored rung: events 16 rungs 50 | Brier A 0.1356 B 0.0763 | A-B n=16 mean +0.0592 sd 0.1564 t +1.52 CI[-0.0145,+0.1335] -> unproven
+     log-loss A 0.4098 B 0.2690 | A-B n=16 mean +0.1409 sd 0.4063 t +1.39 CI[-0.0478,+0.3346] | DESCRIPTIVE bias o-A -0.0854 o-B +0.0419, mean(A-mid) +0.1273
+     common set with C (>= 5 two-sided rungs): events 9 rungs 34 | Brier A 0.1683 B 0.0699 C 0.0701 | A-B n=9 mean +0.0983 sd 0.1357 t +2.17 CI[+0.0217,+0.1855] | A-C n=9 mean +0.0982 sd 0.1405 t +2.10 CI[+0.0181,+0.1890] | B-C n=9 mean -0.0002 sd 0.0090 t -0.06 CI[-0.0058,+0.0053]
+     common set log-loss: A 0.5058 B 0.2477 C 0.2478
+[ALL h= 4] A vs B, every scored rung: events 16 rungs 91 | Brier A 0.1075 B 0.0889 | A-B n=16 mean +0.0186 sd 0.1022 t +0.73 CI[-0.0311,+0.0662] -> no edge
+     log-loss A 0.3334 B 0.2940 | A-B n=16 mean +0.0394 sd 0.2458 t +0.64 CI[-0.0792,+0.1551] | DESCRIPTIVE bias o-A -0.0829 o-B +0.0131, mean(A-mid) +0.0961
+     common set with C (>= 5 two-sided rungs): events 12 rungs 84 | Brier A 0.1333 B 0.0882 C 0.0896 | A-B n=12 mean +0.0450 sd 0.0916 t +1.70 CI[-0.0027,+0.0962] | A-C n=12 mean +0.0437 sd 0.0893 t +1.69 CI[-0.0029,+0.0937] | B-C n=12 mean -0.0014 sd 0.0037 t -1.30 CI[-0.0034,+0.0006]
+     common set log-loss: A 0.3898 B 0.2930 C 0.2905
+[ALL h= 8] A vs B, every scored rung: events 16 rungs 156 | Brier A 0.1056 B 0.0917 | A-B n=16 mean +0.0139 sd 0.0519 t +1.07 CI[-0.0093,+0.0394] -> unproven
+     log-loss A 0.3332 B 0.3062 | A-B n=16 mean +0.0270 sd 0.1275 t +0.85 CI[-0.0299,+0.0912] | DESCRIPTIVE bias o-A -0.1017 o-B -0.0518, mean(A-mid) +0.0499
+     common set with C (>= 5 two-sided rungs): events 13 rungs 146 | Brier A 0.1174 B 0.0999 C 0.0977 | A-B n=13 mean +0.0174 sd 0.0542 t +1.16 CI[-0.0091,+0.0471] | A-C n=13 mean +0.0196 sd 0.0539 t +1.31 CI[-0.0073,+0.0488] | B-C n=13 mean +0.0022 sd 0.0092 t +0.86 CI[-0.0010,+0.0076]
+     common set log-loss: A 0.3678 B 0.3289 C 0.3189
+[ALL h=24] A vs B, every scored rung: events 14 rungs 150 | Brier A 0.1820 B 0.1898 | A-B n=14 mean -0.0077 sd 0.0603 t -0.48 CI[-0.0375,+0.0236] -> no edge
+     log-loss A 0.5788 B 0.5817 | A-B n=14 mean -0.0029 sd 0.2238 t -0.05 CI[-0.1034,+0.1218] | DESCRIPTIVE bias o-A -0.0228 o-B +0.0228, mean(A-mid) +0.0456
+     common set with C (>= 5 two-sided rungs): events 11 rungs 138 | Brier A 0.1693 B 0.1837 C 0.1834 | A-B n=11 mean -0.0144 sd 0.0522 t -0.91 CI[-0.0441,+0.0135] | A-C n=11 mean -0.0141 sd 0.0521 t -0.90 CI[-0.0434,+0.0139] | B-C n=11 mean +0.0003 sd 0.0021 t +0.49 CI[-0.0009,+0.0015]
+     common set log-loss: A 0.5118 B 0.5590 C 0.5577
+[train h= 2] A vs B, every scored rung: events 8 rungs 27 | Brier A 0.0645 B 0.0618 | A-B n=8 mean +0.0027 sd 0.0290 t +0.27 CI[-0.0148,+0.0220] -> unproven
+     log-loss A 0.2320 B 0.2314 | A-B n=8 mean +0.0005 sd 0.0836 t +0.02 CI[-0.0536,+0.0533] | DESCRIPTIVE bias o-A +0.0771 o-B +0.0211, mean(A-mid) -0.0560
+     common set with C (>= 5 two-sided rungs): events 5 rungs 20 | Brier A 0.0853 B 0.0694 C 0.0700 | A-B n=5 mean +0.0159 sd 0.0286 t +1.25 CI[-0.0065,+0.0376] | A-C n=5 mean +0.0153 sd 0.0274 t +1.25 CI[-0.0060,+0.0365] | B-C n=5 mean -0.0007 sd 0.0068 t -0.22 CI[-0.0058,+0.0045]
+     common set log-loss: A 0.2929 B 0.2498 C 0.2504
+[train h= 4] A vs B, every scored rung: events 8 rungs 49 | Brier A 0.0901 B 0.1083 | A-B n=8 mean -0.0183 sd 0.0559 t -0.92 CI[-0.0547,+0.0173] -> unproven
+     log-loss A 0.2838 B 0.3397 | A-B n=8 mean -0.0560 sd 0.1439 t -1.10 CI[-0.1514,+0.0329] | DESCRIPTIVE bias o-A -0.0097 o-B -0.0218, mean(A-mid) -0.0121
+     common set with C (>= 5 two-sided rungs): events 6 rungs 45 | Brier A 0.1149 B 0.1268 C 0.1259 | A-B n=6 mean -0.0119 sd 0.0601 t -0.48 CI[-0.0569,+0.0291] | A-C n=6 mean -0.0110 sd 0.0584 t -0.46 CI[-0.0547,+0.0294] | B-C n=6 mean +0.0009 sd 0.0027 t +0.79 CI[-0.0012,+0.0027]
+     common set log-loss: A 0.3407 B 0.3867 C 0.3791
+[train h= 8] A vs B, every scored rung: events 8 rungs 84 | Brier A 0.0980 B 0.1049 | A-B n=8 mean -0.0069 sd 0.0154 t -1.26 CI[-0.0166,+0.0035] -> unproven
+     log-loss A 0.3275 B 0.3499 | A-B n=8 mean -0.0224 sd 0.0521 t -1.22 CI[-0.0540,+0.0130] | DESCRIPTIVE bias o-A -0.0663 o-B -0.0807, mean(A-mid) -0.0143
+     common set with C (>= 5 two-sided rungs): events 7 rungs 81 | Brier A 0.1025 B 0.1126 C 0.1091 | A-B n=7 mean -0.0101 sd 0.0135 t -1.98 CI[-0.0188,-0.0004] | A-C n=7 mean -0.0066 sd 0.0181 t -0.96 CI[-0.0185,+0.0058] | B-C n=7 mean +0.0035 sd 0.0128 t +0.72 CI[-0.0021,+0.0134]
+     common set log-loss: A 0.3444 B 0.3712 C 0.3582
+[train h=24] A vs B, every scored rung: events 7 rungs 82 | Brier A 0.1822 B 0.2017 | A-B n=7 mean -0.0195 sd 0.0305 t -1.69 CI[-0.0423,-0.0017] -> unproven
+     log-loss A 0.5518 B 0.6099 | A-B n=7 mean -0.0582 sd 0.0912 t -1.69 CI[-0.1274,-0.0060] | DESCRIPTIVE bias o-A +0.0093 o-B +0.0044, mean(A-mid) -0.0050
+     common set with C (>= 5 two-sided rungs): events 6 rungs 78 | Brier A 0.1928 B 0.2117 C 0.2117 | A-B n=6 mean -0.0189 sd 0.0334 t -1.39 CI[-0.0458,+0.0014] | A-C n=6 mean -0.0190 sd 0.0327 t -1.42 CI[-0.0457,+0.0012] | B-C n=6 mean -0.0000 sd 0.0016 t -0.07 CI[-0.0013,+0.0010]
+     common set log-loss: A 0.5849 B 0.6438 C 0.6472
+[test h= 2] A vs B, every scored rung: events 8 rungs 23 | Brier A 0.2066 B 0.0909 | A-B n=8 mean +0.1158 sd 0.2104 t +1.56 CI[-0.0287,+0.2409] -> unproven
+     log-loss A 0.5876 B 0.3065 | A-B n=8 mean +0.2812 sd 0.5494 t +1.45 CI[-0.0911,+0.6197] | DESCRIPTIVE bias o-A -0.2479 o-B +0.0627, mean(A-mid) +0.3106
+     common set with C (>= 5 two-sided rungs): events 4 rungs 14 | Brier A 0.2720 B 0.0707 C 0.0702 | A-B n=4 mean +0.2013 sd 0.1501 t +2.68 CI[+0.0508,+0.2835] | A-C n=4 mean +0.2018 sd 0.1610 t +2.51 CI[+0.0403,+0.2901] | B-C n=4 mean +0.0004 sd 0.0124 t +0.07 CI[-0.0100,+0.0099]
+     common set log-loss: A 0.7719 B 0.2449 C 0.2445
+[test h= 4] A vs B, every scored rung: events 8 rungs 42 | Brier A 0.1250 B 0.0695 | A-B n=8 mean +0.0555 sd 0.1271 t +1.24 CI[-0.0320,+0.1332] -> unproven
+     log-loss A 0.3829 B 0.2482 | A-B n=8 mean +0.1347 sd 0.2966 t +1.28 CI[-0.0655,+0.3197] | DESCRIPTIVE bias o-A -0.1562 o-B +0.0481, mean(A-mid) +0.2043
+     common set with C (>= 5 two-sided rungs): events 6 rungs 39 | Brier A 0.1516 B 0.0496 C 0.0533 | A-B n=6 mean +0.1020 sd 0.0840 t +2.97 CI[+0.0445,+0.1659] | A-C n=6 mean +0.0983 sd 0.0834 t +2.89 CI[+0.0407,+0.1621] | B-C n=6 mean -0.0037 sd 0.0033 t -2.75 CI[-0.0061,-0.0013]
+     common set log-loss: A 0.4389 B 0.1993 C 0.2019
+[test h= 8] A vs B, every scored rung: events 8 rungs 72 | Brier A 0.1131 B 0.0786 | A-B n=8 mean +0.0346 sd 0.0674 t +1.45 CI[-0.0086,+0.0772] -> unproven
+     log-loss A 0.3389 B 0.2625 | A-B n=8 mean +0.0764 sd 0.1628 t +1.33 CI[-0.0249,+0.1800] | DESCRIPTIVE bias o-A -0.1370 o-B -0.0230, mean(A-mid) +0.1141
+     common set with C (>= 5 two-sided rungs): events 6 rungs 65 | Brier A 0.1347 B 0.0851 C 0.0845 | A-B n=6 mean +0.0495 sd 0.0673 t +1.80 CI[-0.0009,+0.0967] | A-C n=6 mean +0.0502 sd 0.0671 t +1.83 CI[+0.0002,+0.0971] | B-C n=6 mean +0.0007 sd 0.0014 t +1.19 CI[-0.0003,+0.0018]
+     common set log-loss: A 0.3952 B 0.2795 C 0.2732
+[test h=24] A vs B, every scored rung: events 7 rungs 68 | Brier A 0.1819 B 0.1778 | A-B n=7 mean +0.0041 sd 0.0813 t +0.13 CI[-0.0500,+0.0599] -> unproven
+     log-loss A 0.6059 B 0.5534 | A-B n=7 mean +0.0524 sd 0.3050 t +0.45 CI[-0.1325,+0.2802] | DESCRIPTIVE bias o-A -0.0550 o-B +0.0412, mean(A-mid) +0.0962
+     common set with C (>= 5 two-sided rungs): events 5 rungs 60 | Brier A 0.1411 B 0.1501 C 0.1494 | A-B n=5 mean -0.0090 sd 0.0732 t -0.27 CI[-0.0662,+0.0472] | A-C n=5 mean -0.0083 sd 0.0732 t -0.25 CI[-0.0653,+0.0478] | B-C n=5 mean +0.0007 sd 0.0027 t +0.61 CI[-0.0013,+0.0028]
+     common set log-loss: A 0.4240 B 0.4573 C 0.4502
+
+--- BRENTD (DESCRIPTIVE sub-split) ---
+[ALL h= 2] A vs B, every scored rung: events 12 rungs 45 | Brier A 0.1794 B 0.0680 | A-B n=12 mean +0.1114 sd 0.1355 t +2.85 CI[+0.0405,+0.1852] -> unproven
+     log-loss A 0.5268 B 0.2424 | A-B n=12 mean +0.2844 sd 0.3453 t +2.85 CI[+0.1064,+0.4743] | DESCRIPTIVE bias o-A -0.1181 o-B -0.0002, mean(A-mid) +0.1179
+     common set with C (>= 5 two-sided rungs): events 9 rungs 34 | Brier A 0.1683 B 0.0699 C 0.0701 | A-B n=9 mean +0.0983 sd 0.1357 t +2.17 CI[+0.0217,+0.1855] | A-C n=9 mean +0.0982 sd 0.1405 t +2.10 CI[+0.0181,+0.1890] | B-C n=9 mean -0.0002 sd 0.0090 t -0.06 CI[-0.0058,+0.0053]
+     common set log-loss: A 0.5058 B 0.2477 C 0.2478
+[ALL h= 4] A vs B, every scored rung: events 12 rungs 84 | Brier A 0.1333 B 0.0882 | A-B n=12 mean +0.0450 sd 0.0916 t +1.70 CI[-0.0027,+0.0962] -> unproven
+     log-loss A 0.3898 B 0.2930 | A-B n=12 mean +0.0968 sd 0.2313 t +1.45 CI[-0.0247,+0.2255] | DESCRIPTIVE bias o-A -0.1249 o-B -0.0427, mean(A-mid) +0.0823
+     common set with C (>= 5 two-sided rungs): events 12 rungs 84 | Brier A 0.1333 B 0.0882 C 0.0896 | A-B n=12 mean +0.0450 sd 0.0916 t +1.70 CI[-0.0027,+0.0962] | A-C n=12 mean +0.0437 sd 0.0893 t +1.69 CI[-0.0029,+0.0937] | B-C n=12 mean -0.0014 sd 0.0037 t -1.30 CI[-0.0034,+0.0006]
+     common set log-loss: A 0.3898 B 0.2930 C 0.2905
+[ALL h= 8] A vs B, every scored rung: events 12 rungs 142 | Brier A 0.1255 B 0.1056 | A-B n=12 mean +0.0199 sd 0.0558 t +1.24 CI[-0.0085,+0.0511] -> unproven
+     log-loss A 0.3896 B 0.3426 | A-B n=12 mean +0.0471 sd 0.1379 t +1.18 CI[-0.0240,+0.1241] | DESCRIPTIVE bias o-A -0.1246 o-B -0.0748, mean(A-mid) +0.0498
+     common set with C (>= 5 two-sided rungs): events 12 rungs 142 | Brier A 0.1255 B 0.1056 C 0.1059 | A-B n=12 mean +0.0199 sd 0.0558 t +1.24 CI[-0.0085,+0.0511] | A-C n=12 mean +0.0196 sd 0.0563 t +1.21 CI[-0.0091,+0.0510] | B-C n=12 mean -0.0003 sd 0.0018 t -0.62 CI[-0.0013,+0.0006]
+     common set log-loss: A 0.3896 B 0.3426 C 0.3450
+[ALL h=24] A vs B, every scored rung: events 11 rungs 138 | Brier A 0.1693 B 0.1837 | A-B n=11 mean -0.0144 sd 0.0522 t -0.91 CI[-0.0441,+0.0135] -> no edge
+     log-loss A 0.5118 B 0.5590 | A-B n=11 mean -0.0473 sd 0.1424 t -1.10 CI[-0.1295,+0.0284] | DESCRIPTIVE bias o-A +0.0370 o-B +0.0796, mean(A-mid) +0.0426
+     common set with C (>= 5 two-sided rungs): events 11 rungs 138 | Brier A 0.1693 B 0.1837 C 0.1834 | A-B n=11 mean -0.0144 sd 0.0522 t -0.91 CI[-0.0441,+0.0135] | A-C n=11 mean -0.0141 sd 0.0521 t -0.90 CI[-0.0434,+0.0139] | B-C n=11 mean +0.0003 sd 0.0021 t +0.49 CI[-0.0009,+0.0015]
+     common set log-loss: A 0.5118 B 0.5590 C 0.5577
+[train h= 2] A vs B, every scored rung: events 6 rungs 24 | Brier A 0.0850 B 0.0748 | A-B n=6 mean +0.0102 sd 0.0292 t +0.85 CI[-0.0109,+0.0312] -> unproven
+     log-loss A 0.2926 B 0.2589 | A-B n=6 mean +0.0338 sd 0.0626 t +1.32 CI[-0.0106,+0.0782] | DESCRIPTIVE bias o-A +0.1161 o-B +0.0544, mean(A-mid) -0.0617
+     common set with C (>= 5 two-sided rungs): events 5 rungs 20 | Brier A 0.0853 B 0.0694 C 0.0700 | A-B n=5 mean +0.0159 sd 0.0286 t +1.25 CI[-0.0065,+0.0376] | A-C n=5 mean +0.0153 sd 0.0274 t +1.25 CI[-0.0060,+0.0365] | B-C n=5 mean -0.0007 sd 0.0068 t -0.22 CI[-0.0058,+0.0045]
+     common set log-loss: A 0.2929 B 0.2498 C 0.2504
+[train h= 4] A vs B, every scored rung: events 6 rungs 45 | Brier A 0.1149 B 0.1268 | A-B n=6 mean -0.0119 sd 0.0601 t -0.48 CI[-0.0569,+0.0291] -> unproven
+     log-loss A 0.3407 B 0.3867 | A-B n=6 mean -0.0460 sd 0.1586 t -0.71 CI[-0.1648,+0.0613] | DESCRIPTIVE bias o-A -0.0281 o-B -0.0578, mean(A-mid) -0.0298
+     common set with C (>= 5 two-sided rungs): events 6 rungs 45 | Brier A 0.1149 B 0.1268 C 0.1259 | A-B n=6 mean -0.0119 sd 0.0601 t -0.48 CI[-0.0569,+0.0291] | A-C n=6 mean -0.0110 sd 0.0584 t -0.46 CI[-0.0547,+0.0294] | B-C n=6 mean +0.0009 sd 0.0027 t +0.79 CI[-0.0012,+0.0027]
+     common set log-loss: A 0.3407 B 0.3867 C 0.3791
+[train h= 8] A vs B, every scored rung: events 6 rungs 77 | Brier A 0.1163 B 0.1260 | A-B n=6 mean -0.0097 sd 0.0147 t -1.61 CI[-0.0198,+0.0011] -> unproven
+     log-loss A 0.3841 B 0.4057 | A-B n=6 mean -0.0215 sd 0.0580 t -0.91 CI[-0.0605,+0.0233] | DESCRIPTIVE bias o-A -0.0705 o-B -0.0908, mean(A-mid) -0.0203
+     common set with C (>= 5 two-sided rungs): events 6 rungs 77 | Brier A 0.1163 B 0.1260 C 0.1273 | A-B n=6 mean -0.0097 sd 0.0147 t -1.61 CI[-0.0198,+0.0011] | A-C n=6 mean -0.0110 sd 0.0153 t -1.76 CI[-0.0213,+0.0005] | B-C n=6 mean -0.0013 sd 0.0017 t -1.95 CI[-0.0026,-0.0001]
+     common set log-loss: A 0.3841 B 0.4057 C 0.4167
+[train h=24] A vs B, every scored rung: events 6 rungs 78 | Brier A 0.1928 B 0.2117 | A-B n=6 mean -0.0189 sd 0.0334 t -1.39 CI[-0.0458,+0.0014] -> unproven
+     log-loss A 0.5849 B 0.6438 | A-B n=6 mean -0.0589 sd 0.0999 t -1.44 CI[-0.1408,+0.0009] | DESCRIPTIVE bias o-A +0.0461 o-B +0.0468, mean(A-mid) +0.0006
+     common set with C (>= 5 two-sided rungs): events 6 rungs 78 | Brier A 0.1928 B 0.2117 C 0.2117 | A-B n=6 mean -0.0189 sd 0.0334 t -1.39 CI[-0.0458,+0.0014] | A-C n=6 mean -0.0190 sd 0.0327 t -1.42 CI[-0.0457,+0.0012] | B-C n=6 mean -0.0000 sd 0.0016 t -0.07 CI[-0.0013,+0.0010]
+     common set log-loss: A 0.5849 B 0.6438 C 0.6472
+[test h= 2] A vs B, every scored rung: events 6 rungs 21 | Brier A 0.2737 B 0.0611 | A-B n=6 mean +0.2127 sd 0.1221 t +4.27 CI[+0.1126,+0.2817] -> unproven
+     log-loss A 0.7609 B 0.2259 | A-B n=6 mean +0.5350 sd 0.3281 t +3.99 CI[+0.2893,+0.7492] | DESCRIPTIVE bias o-A -0.3522 o-B -0.0547, mean(A-mid) +0.2974
+     common set with C (>= 5 two-sided rungs): events 4 rungs 14 | Brier A 0.2720 B 0.0707 C 0.0702 | A-B n=4 mean +0.2013 sd 0.1501 t +2.68 CI[+0.0508,+0.2835] | A-C n=4 mean +0.2018 sd 0.1610 t +2.51 CI[+0.0403,+0.2901] | B-C n=4 mean +0.0004 sd 0.0124 t +0.07 CI[-0.0100,+0.0099]
+     common set log-loss: A 0.7719 B 0.2449 C 0.2445
+[test h= 4] A vs B, every scored rung: events 6 rungs 39 | Brier A 0.1516 B 0.0496 | A-B n=6 mean +0.1020 sd 0.0840 t +2.97 CI[+0.0445,+0.1659] -> unproven
+     log-loss A 0.4389 B 0.1993 | A-B n=6 mean +0.2396 sd 0.2087 t +2.81 CI[+0.0977,+0.3965] | DESCRIPTIVE bias o-A -0.2218 o-B -0.0275, mean(A-mid) +0.1943
+     common set with C (>= 5 two-sided rungs): events 6 rungs 39 | Brier A 0.1516 B 0.0496 C 0.0533 | A-B n=6 mean +0.1020 sd 0.0840 t +2.97 CI[+0.0445,+0.1659] | A-C n=6 mean +0.0983 sd 0.0834 t +2.89 CI[+0.0407,+0.1621] | B-C n=6 mean -0.0037 sd 0.0033 t -2.75 CI[-0.0061,-0.0013]
+     common set log-loss: A 0.4389 B 0.1993 C 0.2019
+[test h= 8] A vs B, every scored rung: events 6 rungs 65 | Brier A 0.1347 B 0.0851 | A-B n=6 mean +0.0495 sd 0.0673 t +1.80 CI[-0.0009,+0.0967] -> unproven
+     log-loss A 0.3952 B 0.2795 | A-B n=6 mean +0.1157 sd 0.1649 t +1.72 CI[-0.0052,+0.2328] | DESCRIPTIVE bias o-A -0.1787 o-B -0.0588, mean(A-mid) +0.1198
+     common set with C (>= 5 two-sided rungs): events 6 rungs 65 | Brier A 0.1347 B 0.0851 C 0.0845 | A-B n=6 mean +0.0495 sd 0.0673 t +1.80 CI[-0.0009,+0.0967] | A-C n=6 mean +0.0502 sd 0.0671 t +1.83 CI[+0.0002,+0.0971] | B-C n=6 mean +0.0007 sd 0.0014 t +1.19 CI[-0.0003,+0.0018]
+     common set log-loss: A 0.3952 B 0.2795 C 0.2732
+[test h=24] A vs B, every scored rung: events 5 rungs 60 | Brier A 0.1411 B 0.1501 | A-B n=5 mean -0.0090 sd 0.0732 t -0.27 CI[-0.0662,+0.0472] -> unproven
+     log-loss A 0.4240 B 0.4573 | A-B n=5 mean -0.0333 sd 0.1943 t -0.38 CI[-0.1828,+0.1162] | DESCRIPTIVE bias o-A +0.0261 o-B +0.1190, mean(A-mid) +0.0929
+     common set with C (>= 5 two-sided rungs): events 5 rungs 60 | Brier A 0.1411 B 0.1501 C 0.1494 | A-B n=5 mean -0.0090 sd 0.0732 t -0.27 CI[-0.0662,+0.0472] | A-C n=5 mean -0.0083 sd 0.0732 t -0.25 CI[-0.0653,+0.0478] | B-C n=5 mean +0.0007 sd 0.0027 t +0.61 CI[-0.0013,+0.0028]
+     common set log-loss: A 0.4240 B 0.4573 C 0.4502
+
+--- BRENTW (DESCRIPTIVE sub-split) ---
+[ALL h= 2] A vs B, every scored rung: events 4 rungs 5 | Brier A 0.0043 B 0.1015 | A-B n=4 mean -0.0973 sd 0.1070 t -1.82 CI[-0.1920,-0.0196] -> unproven
+     log-loss A 0.0589 B 0.3487 | A-B n=4 mean -0.2897 sd 0.2425 t -2.39 CI[-0.4837,-0.0992] | DESCRIPTIVE bias o-A +0.0127 o-B +0.1681, mean(A-mid) +0.1555
+     common set with C: no event with >= 5 two-sided rungs and a loo fit
+[ALL h= 4] A vs B, every scored rung: events 4 rungs 7 | Brier A 0.0304 B 0.0910 | A-B n=4 mean -0.0606 sd 0.1017 t -1.19 CI[-0.1485,+0.0152] -> unproven
+     log-loss A 0.1640 B 0.2969 | A-B n=4 mean -0.1330 sd 0.2305 t -1.15 CI[-0.3275,+0.0422] | DESCRIPTIVE bias o-A +0.0430 o-B +0.1806, mean(A-mid) +0.1376
+     common set with C: no event with >= 5 two-sided rungs and a loo fit
+[ALL h= 8] A vs B, every scored rung: events 4 rungs 14 | Brier A 0.0458 B 0.0502 | A-B n=4 mean -0.0044 sd 0.0382 t -0.23 CI[-0.0366,+0.0246] -> unproven
+     log-loss A 0.1639 B 0.1971 | A-B n=4 mean -0.0332 sd 0.0709 t -0.94 CI[-0.0895,+0.0231] | DESCRIPTIVE bias o-A -0.0330 o-B +0.0171, mean(A-mid) +0.0501
+     common set with C (>= 5 two-sided rungs): events 1 rungs 4 | Brier A 0.0198 B 0.0324 C 0.0002 | A-B n=1 mean -0.0125 sd n/a t n/a CI[n/a,n/a] | A-C n=1 mean +0.0197 sd n/a t n/a CI[n/a,n/a] | B-C n=1 mean +0.0322 sd n/a t n/a CI[n/a,n/a]
+     common set log-loss: A 0.1062 B 0.1645 C 0.0067
+[ALL h=24] A vs B, every scored rung: events 3 rungs 12 | Brier A 0.2289 B 0.2120 | A-B n=3 mean +0.0168 sd 0.0939 t +0.31 CI[-0.0505,+0.1242] -> unproven
+     log-loss A 0.8247 B 0.6647 | A-B n=3 mean +0.1599 sd 0.4165 t +0.67 CI[-0.1063,+0.6398] | DESCRIPTIVE bias o-A -0.2422 o-B -0.1854, mean(A-mid) +0.0568
+     common set with C: no event with >= 5 two-sided rungs and a loo fit
+[train h= 2] A vs B, every scored rung: events 2 rungs 3 | Brier A 0.0032 B 0.0227 | A-B n=2 mean -0.0196 sd 0.0178 t -1.56 CI[-0.0321,-0.0070] -> unproven
+     log-loss A 0.0500 B 0.1492 | A-B n=2 mean -0.0992 sd 0.0535 t -2.62 CI[-0.1370,-0.0613] | DESCRIPTIVE bias o-A -0.0397 o-B -0.0788, mean(A-mid) -0.0391
+     common set with C: no event with >= 5 two-sided rungs and a loo fit
+[train h= 4] A vs B, every scored rung: events 2 rungs 4 | Brier A 0.0154 B 0.0530 | A-B n=2 mean -0.0375 sd 0.0531 t -1.00 CI[-0.0751,+0.0000] -> unproven
+     log-loss A 0.1129 B 0.1987 | A-B n=2 mean -0.0858 sd 0.1297 t -0.94 CI[-0.1775,+0.0059] | DESCRIPTIVE bias o-A +0.0453 o-B +0.0862, mean(A-mid) +0.0409
+     common set with C: no event with >= 5 two-sided rungs and a loo fit
+[train h= 8] A vs B, every scored rung: events 2 rungs 7 | Brier A 0.0431 B 0.0416 | A-B n=2 mean +0.0015 sd 0.0199 t +0.11 CI[-0.0125,+0.0156] -> unproven
+     log-loss A 0.1575 B 0.1826 | A-B n=2 mean -0.0251 sd 0.0470 t -0.76 CI[-0.0583,+0.0081] | DESCRIPTIVE bias o-A -0.0539 o-B -0.0504, mean(A-mid) +0.0035
+     common set with C (>= 5 two-sided rungs): events 1 rungs 4 | Brier A 0.0198 B 0.0324 C 0.0002 | A-B n=1 mean -0.0125 sd n/a t n/a CI[n/a,n/a] | A-C n=1 mean +0.0197 sd n/a t n/a CI[n/a,n/a] | B-C n=1 mean +0.0322 sd n/a t n/a CI[n/a,n/a]
+     common set log-loss: A 0.1062 B 0.1645 C 0.0067
+[train h=24] A vs B, every scored rung: events 1 rungs 4 | Brier A 0.1185 B 0.1416 | A-B n=1 mean -0.0231 sd n/a t n/a CI[n/a,n/a] -> unproven
+     log-loss A 0.3530 B 0.4067 | A-B n=1 mean -0.0538 sd n/a t n/a CI[n/a,n/a] | DESCRIPTIVE bias o-A -0.2114 o-B -0.2500, mean(A-mid) -0.0386
+     common set with C: no event with >= 5 two-sided rungs and a loo fit
+[test h= 2] A vs B, every scored rung: events 2 rungs 2 | Brier A 0.0054 B 0.1803 | A-B n=2 mean -0.1750 sd 0.0995 t -2.49 CI[-0.2453,-0.1046] -> unproven
+     log-loss A 0.0679 B 0.5481 | A-B n=2 mean -0.4803 sd 0.1684 t -4.03 CI[-0.5993,-0.3612] | DESCRIPTIVE bias o-A +0.0650 o-B +0.4150, mean(A-mid) +0.3500
+     common set with C: no event with >= 5 two-sided rungs and a loo fit
+[test h= 4] A vs B, every scored rung: events 2 rungs 3 | Brier A 0.0453 B 0.1290 | A-B n=2 mean -0.0838 sd 0.1615 t -0.73 CI[-0.1980,+0.0305] -> unproven
+     log-loss A 0.2151 B 0.3952 | A-B n=2 mean -0.1801 sd 0.3656 t -0.70 CI[-0.4387,+0.0784] | DESCRIPTIVE bias o-A +0.0407 o-B +0.2750, mean(A-mid) +0.2343
+     common set with C: no event with >= 5 two-sided rungs and a loo fit
+[test h= 8] A vs B, every scored rung: events 2 rungs 7 | Brier A 0.0485 B 0.0588 | A-B n=2 mean -0.0102 sd 0.0619 t -0.23 CI[-0.0540,+0.0335] -> unproven
+     log-loss A 0.1702 B 0.2115 | A-B n=2 mean -0.0413 sd 0.1123 t -0.52 CI[-0.1207,+0.0380] | DESCRIPTIVE bias o-A -0.0122 o-B +0.0846, mean(A-mid) +0.0968
+     common set with C: no event with >= 5 two-sided rungs and a loo fit
+[test h=24] A vs B, every scored rung: events 2 rungs 8 | Brier A 0.2840 B 0.2472 | A-B n=2 mean +0.0368 sd 0.1235 t +0.42 CI[-0.0505,+0.1242] -> unproven
+     log-loss A 1.0605 B 0.7937 | A-B n=2 mean +0.2668 sd 0.5276 t +0.71 CI[-0.1063,+0.6398] | DESCRIPTIVE bias o-A -0.2576 o-B -0.1531, mean(A-mid) +0.1045
+     common set with C: no event with >= 5 two-sided rungs and a loo fit
+
+==============================================================================================================
+7. ENTRY P&L (cents per contract, net of the taker fee, held to settlement, fill at the quoted touch; event = cluster, cluster value = mean over its entries)
+   enter YES if A - ask - fee >= m; NO if (1-A) - noask - fee >= m.  verdict rule: candidate >= 30 clusters and t >= 3.300; no edge >= 10 clusters and |t| < 1; else unproven.
+
+--- BRENT (PRIMARY (prereg series)) ---
+sample  h    m |   ent  clus events   mean_c      sd       t   win%          boot95 CI | verdict   | DESCRIPTIVE cluster mean at 100-lot fee
+ALL     2   3c |    33    15     16    +3.34   22.59   +0.57  42.4%     [-7.64,+14.51] | no edge   | +3.82
+ALL     2   5c |    32    15     16    +2.78   23.14   +0.46  43.8%     [-8.46,+14.26] | no edge   | +3.26
+ALL     4   3c |    53    14     16    +8.61   27.67   +1.16  47.2%     [-5.08,+22.99] | unproven  | +9.03
+ALL     4   5c |    43    13     16    +7.72   35.48   +0.78  44.2%    [-10.28,+26.75] | no edge   | +8.12
+ALL     8   3c |    89    16     16    +2.53   21.10   +0.48  65.2%     [-7.50,+12.37] | no edge   | +2.98
+ALL     8   5c |    66    14     16    +3.17   25.91   +0.46  60.6%     [-9.72,+16.26] | no edge   | +3.63
+ALL    24   3c |    63    10     15   +14.13   37.04   +1.21  52.4%     [-7.00,+35.70] | unproven  | +14.60
+ALL    24   5c |    49    10     15    +7.60   43.45   +0.55  46.9%    [-17.08,+33.29] | no edge   | +8.02
+train   2   3c |    14     7      8    +3.86   18.70   +0.55  42.9%     [-9.90,+15.52] | unproven  | +4.37
+train   2   5c |    13     7      8    +2.64   20.23   +0.35  46.2%    [-11.71,+15.45] | unproven  | +3.16
+train   4   3c |    20     6      8   +18.31   35.19   +1.27  60.0%     [-6.57,+42.45] | unproven  | +18.69
+train   4   5c |    13     5      8   +19.08   52.81   +0.81  61.5%    [-21.70,+59.87] | unproven  | +19.42
+train   8   3c |    41     8      8   +11.12   16.76   +1.88  90.2%     [-0.17,+21.25] | unproven  | +11.55
+train   8   5c |    25     6      8   +15.21   10.65   +3.50  96.0%     [+6.51,+21.60] | unproven  | +15.70
+train  24   3c |    18     3      7   +29.17   29.91   +1.69  66.7%     [-4.50,+52.67] | unproven  | +29.61
+train  24   5c |    13     3      7   +15.44   44.15   +0.61  69.2%    [-17.00,+65.71] | unproven  | +15.78
+test    2   3c |    19     8      8    +2.90   26.83   +0.31  42.1%    [-14.15,+20.75] | unproven  | +3.34
+test    2   5c |    19     8      8    +2.90   26.83   +0.31  42.1%    [-14.15,+20.75] | unproven  | +3.34
+test    4   3c |    33     8      8    +1.34   19.90   +0.19  39.4%     [-9.64,+16.04] | unproven  | +1.79
+test    4   5c |    30     8      8    +0.61   20.35   +0.09  36.7%    [-10.76,+15.79] | unproven  | +1.05
+test    8   3c |    48     8      8    -6.06   22.46   -0.76  43.8%     [-19.99,+9.11] | unproven  | -5.58
+test    8   5c |    41     8      8    -5.86   30.79   -0.54  39.0%    [-24.44,+15.32] | unproven  | -5.41
+test   24   3c |    45     7      8    +7.69   39.98   +0.51  46.7%    [-18.73,+35.10] | unproven  | +8.16
+test   24   5c |    36     7      8    +4.24   46.25   +0.24  38.9%    [-26.70,+35.18] | unproven  | +4.70
+
+--- BRENTD (DESCRIPTIVE sub-split) ---
+sample  h    m |   ent  clus events   mean_c      sd       t   win%          boot95 CI | verdict   | DESCRIPTIVE cluster mean at 100-lot fee
+ALL     2   3c |    29    11     12    -4.89   18.84   -0.86  34.5%     [-15.06,+5.64] | no edge   | -4.42
+ALL     2   5c |    28    11     12    -5.67   19.39   -0.97  35.7%     [-16.15,+5.24] | no edge   | -5.19
+ALL     4   3c |    49    11     12    +2.82   26.78   +0.35  44.9%    [-10.88,+18.90] | no edge   | +3.28
+ALL     4   5c |    39    10     12    +1.08   36.72   +0.09  41.0%    [-18.42,+24.15] | no edge   | +1.51
+ALL     8   3c |    82    12     12    +1.33   21.95   +0.21  64.6%    [-10.34,+13.17] | no edge   | +1.73
+ALL     8   5c |    62    11     12    -1.87   24.29   -0.26  59.7%    [-15.63,+11.61] | no edge   | -1.45
+ALL    24   3c |    57     8     12   +19.58   36.49   +1.52  54.4%     [-4.22,+43.12] | unproven  | +20.01
+ALL    24   5c |    45     8     12   +12.75   42.91   +0.84  48.9%    [-13.92,+42.17] | unproven  | +13.14
+train   2   3c |    12     5      6    -0.00   21.29   -0.00  33.3%    [-16.37,+16.33] | unproven  | +0.47
+train   2   5c |    11     5      6    -1.70   22.92   -0.17  36.4%    [-19.73,+16.33] | unproven  | -1.22
+train   4   3c |    19     5      6   +13.97   37.50   +0.83  57.9%    [-15.00,+42.94] | unproven  | +14.37
+train   4   5c |    12     4      6   +13.85   59.46   +0.47  58.3%    [-37.12,+64.83] | unproven  | +14.20
+train   8   3c |    38     6      6   +14.41   14.17   +2.49  92.1%     [+4.11,+24.22] | unproven  | +14.78
+train   8   5c |    24     5      6   +14.25   11.61   +2.74  95.8%     [+4.40,+21.92] | unproven  | +14.68
+train  24   3c |    18     3      6   +29.17   29.91   +1.69  66.7%     [-4.50,+52.67] | unproven  | +29.61
+train  24   5c |    13     3      6   +15.44   44.15   +0.61  69.2%    [-17.00,+65.71] | unproven  | +15.78
+test    2   3c |    17     6      6    -8.97   17.41   -1.26  35.3%     [-21.69,+3.64] | unproven  | -8.50
+test    2   5c |    17     6      6    -8.97   17.41   -1.26  35.3%     [-21.69,+3.64] | unproven  | -8.50
+test    4   3c |    30     6      6    -6.47    9.03   -1.75  36.7%     [-13.37,-0.23] | unproven  | -5.97
+test    4   5c |    27     6      6    -7.43    9.41   -1.93  33.3%     [-14.37,-0.80] | unproven  | -6.95
+test    8   3c |    44     6      6   -11.75   21.18   -1.36  40.9%     [-25.45,+4.47] | unproven  | -11.32
+test    8   5c |    38     6      6   -15.31   24.41   -1.54  36.8%     [-31.91,+3.48] | unproven  | -14.89
+test   24   3c |    39     5      6   +13.83   42.11   +0.73  48.7%    [-19.26,+46.92] | unproven  | +14.26
+test   24   5c |    32     5      6   +11.14   47.32   +0.53  40.6%    [-26.05,+48.33] | unproven  | +11.56
+
+--- BRENTW (DESCRIPTIVE sub-split) ---
+sample  h    m |   ent  clus events   mean_c      sd       t   win%          boot95 CI | verdict   | DESCRIPTIVE cluster mean at 100-lot fee
+ALL     2   3c |     4     4      4   +26.00   16.27   +3.20 100.0%    [+13.50,+39.50] | unproven  | +26.49
+ALL     2   5c |     4     4      4   +26.00   16.27   +3.20 100.0%    [+13.50,+39.50] | unproven  | +26.49
+ALL     4   3c |     4     3      4   +29.83   23.00   +2.25  75.0%     [+3.50,+46.00] | unproven  | +30.13
+ALL     4   5c |     4     3      4   +29.83   23.00   +2.25  75.0%     [+3.50,+46.00] | unproven  | +30.13
+ALL     8   3c |     7     4      4    +6.12   20.90   +0.59  71.4%    [-11.25,+23.50] | unproven  | +6.74
+ALL     8   5c |     4     3      4   +21.67   27.54   +1.36  75.0%     [-5.00,+50.00] | unproven  | +22.28
+ALL    24   3c |     6     2      3    -7.67   42.90   -0.25  33.3%    [-38.00,+22.67] | unproven  | -7.08
+ALL    24   5c |     4     2      3   -13.00   55.15   -0.33  25.0%    [-52.00,+26.00] | unproven  | -12.46
+train   2   3c |     2     2      2   +13.50    4.95   +3.86 100.0%    [+10.00,+17.00] | unproven  | +14.11
+train   2   5c |     2     2      2   +13.50    4.95   +3.86 100.0%    [+10.00,+17.00] | unproven  | +14.11
+train   4   3c |     1     1      2   +40.00     n/a     n/a 100.0%                n/a | unproven  | +40.29
+train   4   5c |     1     1      2   +40.00     n/a     n/a 100.0%                n/a | unproven  | +40.29
+train   8   3c |     3     2      2    +1.25   26.52   +0.07  66.7%    [-17.50,+20.00] | unproven  | +1.86
+train   8   5c |     1     1      2   +20.00     n/a     n/a 100.0%                n/a | unproven  | +20.79
+train  24   3c |     0     0      1      n/a     n/a     n/a   nan%                n/a | unproven  | n/a
+train  24   5c |     0     0      1      n/a     n/a     n/a   nan%                n/a | unproven  | n/a
+test    2   3c |     2     2      2   +38.50   12.02   +4.53 100.0%    [+30.00,+47.00] | unproven  | +38.86
+test    2   5c |     2     2      2   +38.50   12.02   +4.53 100.0%    [+30.00,+47.00] | unproven  | +38.86
+test    4   3c |     3     2      2   +24.75   30.05   +1.16  66.7%     [+3.50,+46.00] | unproven  | +25.05
+test    4   5c |     3     2      2   +24.75   30.05   +1.16  66.7%     [+3.50,+46.00] | unproven  | +25.05
+test    8   3c |     4     2      2   +11.00   22.63   +0.69  75.0%     [-5.00,+27.00] | unproven  | +11.63
+test    8   5c |     3     2      2   +22.50   38.89   +0.82  66.7%     [-5.00,+50.00] | unproven  | +23.03
+test   24   3c |     6     2      2    -7.67   42.90   -0.25  33.3%    [-38.00,+22.67] | unproven  | -7.08
+test   24   5c |     4     2      2   -13.00   55.15   -0.33  25.0%    [-52.00,+26.00] | unproven  | -12.46
+
+==============================================================================================================
+8. VERDICT PER THE PREREG
+clusters in the Brent universe: 16 (D 12, W 4); prereg stop rule (< 10 events per series): NOT triggered for the Brent series (>= 10 events)
+test-half clusters: 8 (below 10: no 'no edge' call is possible on the test half)
+the 'candidate' bar needs >= 30 clusters: the largest cluster count in any BRENT cell is 16, so no cell can be a candidate.
+
+pass bar to build a bot (test half): model beats ladder mid on Brier with the event-cluster bootstrap CI wholly below 0,
+AND >= 10 test entries on >= 8 clusters with positive mean at m = 5c.  By horizon (BRENT, test):
+  h= 2  Brier A-B mean +0.1158 CI[-0.0287,+0.2409] wholly below 0: no | 5c: entries 19 clusters 8 mean +2.90 positive: yes | PASS: no
+  h= 4  Brier A-B mean +0.0555 CI[-0.0320,+0.1332] wholly below 0: no | 5c: entries 30 clusters 8 mean +0.61 positive: yes | PASS: no
+  h= 8  Brier A-B mean +0.0346 CI[-0.0086,+0.0772] wholly below 0: no | 5c: entries 41 clusters 8 mean -5.86 positive: no | PASS: no
+  h=24  Brier A-B mean +0.0041 CI[-0.0500,+0.0599] wholly below 0: no | 5c: entries 36 clusters 7 mean +4.24 positive: yes | PASS: no
+PASS BAR MET AT ANY HORIZON: NO
+
+cell verdicts, BRENT, ALL:
+  h= 2  Brier A-B: unproven | P&L 3c: no edge | P&L 5c: no edge
+  h= 4  Brier A-B: no edge | P&L 3c: unproven | P&L 5c: no edge
+  h= 8  Brier A-B: unproven | P&L 3c: no edge | P&L 5c: no edge
+  h=24  Brier A-B: no edge | P&L 3c: unproven | P&L 5c: no edge
+cell verdicts, BRENT, test:
+  h= 2  Brier A-B: unproven | P&L 3c: unproven | P&L 5c: unproven
+  h= 4  Brier A-B: unproven | P&L 3c: unproven | P&L 5c: unproven
+  h= 8  Brier A-B: unproven | P&L 3c: unproven | P&L 5c: unproven
+  h=24  Brier A-B: unproven | P&L 3c: unproven | P&L 5c: unproven
+
+==============================================================================================================
+9. DESCRIPTIVE (not pre-registered)
+9a. SECOND SAMPLE: recorded frames (2026-12-19 on; ~30-minute cadence, sizes ignored), same model and rules, settled events only.  Frame ts is a snapshot time, not an hour close.
+recorded events with a print: 5 [('Mon 12-21 22:00', 'KXBRENTD-26DEC2117'), ('Tue 12-22 22:00', 'KXBRENTD-26DEC2217'), ('Wed 12-23 22:00', 'KXBRENTD-26DEC2317'), ('Thu 12-24 22:00', 'KXBRENTD-26DEC2417'), ('Thu 12-24 22:00', 'KXBRENTW-26DEC2417')]
+event                  h frame_ts        S_usd     b%    sig    T_h   two   scr |     brA     brB     brC |   e3   e5 | mean P&L at 5c
+KXBRENTD-26DEC2117     2 Mon 12-21 19:43  89.01  -0.32  0.305   2.28     4     3 |  0.0707  0.0737     nan |    2    2 | +15.00
+KXBRENTD-26DEC2117     4 Mon 12-21 17:40  88.63  -0.32  0.306   4.32     6     5 |  0.0982  0.1587  0.1516 |    3    3 | +34.67
+KXBRENTD-26DEC2117     8 Mon 12-21 13:35  88.90  -0.32  0.308   8.40    11    10 |  0.0479  0.0530  0.0555 |    3    1 | -29.00
+KXBRENTD-26DEC2117    24 Sun 12-20 21:58  89.11  -0.32  0.312  23.00     9     9 |  0.0733  0.1189  0.1186 |    8    7 | +19.14
+KXBRENTD-26DEC2217     2 Tue 12-22 19:50  91.77  -0.34  0.279   2.17     4     2 |  0.1589  0.2996     nan |    1    1 | +71.00
+KXBRENTD-26DEC2217     4 Tue 12-22 17:46  91.67  -0.34  0.281   4.22     7     7 |  0.0679  0.1018  0.0956 |    2    2 | +31.00
+KXBRENTD-26DEC2217     8 Tue 12-22 13:40  91.21  -0.34  0.266   8.33    12    10 |  0.1006  0.0603  0.0646 |    6    6 | -9.17
+KXBRENTD-26DEC2217    24 Mon 12-21 21:47  89.27  -0.32  0.304  23.21    12    12 |  0.2399  0.2910  0.2909 |    5    3 | +78.33
+KXBRENTD-26DEC2317     2 Wed 12-23 19:49  88.58  -0.36  0.283   2.18     4     3 |  0.0619  0.1133     nan |    2    2 | +24.00
+KXBRENTD-26DEC2317     4 Wed 12-23 17:46  89.24  -0.36  0.282   4.22    10     5 |  0.1572  0.0742  0.0748 |    4    3 | -29.00
+KXBRENTD-26DEC2317     8 Wed 12-23 13:41  89.48  -0.36  0.279   8.30    11     9 |  0.1199  0.0976  0.0941 |    5    3 | -14.33
+KXBRENTD-26DEC2317    24 Tue 12-22 21:52  91.97  -0.34  0.277  23.12    14    12 |  0.4220  0.3851  0.3853 |    0    0 | -
+KXBRENTD-26DEC2417     2 Thu 12-24 19:49  88.39  -0.37  0.276   2.18     5     3 |  0.1181  0.0448  0.0671 |    2    2 | -21.50
+KXBRENTD-26DEC2417     4 Thu 12-24 17:47  88.51  -0.37  0.277   4.21     7     4 |  0.1269  0.0657  0.0815 |    3    2 | -33.00
+KXBRENTD-26DEC2417     8 Thu 12-24 13:41  88.52  -0.37  0.278   8.30     9     9 |  0.0648  0.0493  0.0555 |    7    6 | -2.83
+KXBRENTD-26DEC2417    24 Wed 12-23 21:52  88.95  -0.36  0.282  21.13     4     4 |  0.0553  0.0398     nan |    1    1 | -34.00
+KXBRENTW-26DEC2417     2 Thu 12-24 19:49  88.39  -0.37  0.276   2.18     1     1 |  0.0006  0.0025     nan |    0    0 | -
+KXBRENTW-26DEC2417     4 Thu 12-24 17:47  88.51  -0.37  0.277   4.21     2     1 |  0.0121  0.0020     nan |    1    0 | -
+KXBRENTW-26DEC2417     8 Thu 12-24 13:41  88.52  -0.37  0.278   8.30     4     2 |  0.0234  0.0356     nan |    2    1 | +20.00
+KXBRENTW-26DEC2417    24 Wed 12-23 21:52  88.95  -0.36  0.282  21.13     5     4 |  0.0464  0.0332  0.0113 |    1    0 | -
+second-sample cluster stats (Brier A - B; 5c P&L); n is tiny, descriptive only:
+  h= 2 Brier A-B n=5 mean -0.0247 sd 0.0787 t -0.70 CI[-0.0871,+0.0333] | 5c P&L n=4 mean +22.12 sd 38.0622 t +1.16 CI[-10.12,+57.00]
+  h= 4 Brier A-B n=5 mean +0.0120 sd 0.0609 t +0.44 CI[-0.0357,+0.0597] | 5c P&L n=4 mean +0.92 sd 36.9207 t +0.05 CI[-31.00,+32.83]
+  h= 8 Brier A-B n=5 mean +0.0122 sd 0.0212 t +1.28 CI[-0.0039,+0.0281] | 5c P&L n=5 mean -7.07 sd 17.9500 t -0.88 CI[-20.20,+8.33]
+  h=24 Brier A-B n=5 mean -0.0062 sd 0.0396 t -0.35 CI[-0.0367,+0.0236] | 5c P&L n=3 mean +21.16 sd 56.1938 t +0.65 CI[-34.00,+78.33]
+
+9b. T and H from the repo closure rule only (Fri 22:00-Sun 23:00Z, no daily / Thursday gaps, H = 119 h/week), otherwise identical; BRENT ALL
+  h= 2 Brier A-B n=16 mean +0.0592 sd 0.1564 t +1.52 CI[-0.0145,+0.1335] | 5c P&L n=15 mean +2.78 sd 23.1393 t +0.46 CI[-8.46,+14.26]
+  h= 4 Brier A-B n=16 mean +0.0186 sd 0.1022 t +0.73 CI[-0.0311,+0.0662] | 5c P&L n=13 mean +7.72 sd 35.4765 t +0.78 CI[-10.28,+26.75]
+  h= 8 Brier A-B n=16 mean +0.0139 sd 0.0519 t +1.07 CI[-0.0093,+0.0394] | 5c P&L n=14 mean +3.17 sd 25.9061 t +0.46 CI[-9.72,+16.26]
+  h=24 Brier A-B n=14 mean -0.0086 sd 0.0600 t -0.53 CI[-0.0382,+0.0226] | 5c P&L n=10 mean +7.94 sd 43.1302 t +0.58 CI[-16.74,+33.51]
+
+9c. which side the model leans (BRENT, ALL, m = 5c): rung-level entries by side (NOT clustered)
+  h= 2 YES entries 22 mean -1.05 | NO entries 10 mean -1.00
+  h= 4 YES entries 35 mean -6.17 | NO entries 8 mean +36.88
+  h= 8 YES entries 45 mean -9.24 | NO entries 21 mean +15.19
+  h=24 YES entries 42 mean +1.64 | NO entries 7 mean +65.71
+
+9d. is the basis noise the same size as the model's own diffusion?  (model sd of ln S over the horizon = sigma*sqrt(T/H), % of price; basis b_e is the print/100 over perp-close gap at each close)
+  basis b_e: sd across the 18 events 0.547%; mean of b_e for events closed up to Wed 12-09 22:00: 0.179% (n=8), from Thu 12-10 22:00 on: -0.801% (n=10)  [split chosen after looking at section 3: post-hoc]
+  h= 2 model sd of the move to the close: median 0.600% (min 0.534%, max 0.662%); basis sd / median model sd = 0.91
+  h= 4 model sd of the move to the close: median 0.847% (min 0.764%, max 0.938%); basis sd / median model sd = 0.65
+  h= 8 model sd of the move to the close: median 1.188% (min 1.033%, max 1.283%); basis sd / median model sd = 0.46
+  h=24 model sd of the move to the close: median 2.003% (min 1.811%, max 2.230%); basis sd / median model sd = 0.27
+
+==============================================================================================================
+10. VERIFICATION: two numbers recomputed in a second code path (pure python, math.erf, own weekday / schedule / basis / sigma / fee code)
+V1 model fair of KXBRENTD-26DEC0917 strike 89.50, h=4 frame Wed 12-09 18:00: main path A = 0.4555129353 ; second path = 0.4555129353 ; abs diff 0.00e+00
+   second-path inputs: S 0.8920 T 4.000 sigma 0.33153 b 0.00240 nret 147 | main-path inputs: S 0.8920 T 4.000 sigma 0.33153 b 0.00240 nret 147
+V2 BRENT ALL h=4 m=5c: main path entries 43 clusters 13 mean 7.716667 t 0.784261 ; second path entries 43 clusters 13 mean 7.716667 t 0.784261
+   abs diff of cluster mean 0.00e+00, of t 3.33e-16
+
+END

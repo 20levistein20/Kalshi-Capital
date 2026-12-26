@@ -1,0 +1,455 @@
+# P1 prereg measurement: does a perp + trading-time-vol fair price the WTI ladders better than the ladder mid? END-LABEL RERUN (2026-12-26 addendum)
+script: scratchpad p1-hist-perpfair-wti-endlabel-2026-12-26.py (copy of research/notes/p1-hist-perpfair-wti-2026-12-25.py, candle label = END of its hour)   prereg: research/notes/p1-hist-perpfair-2026-12-25.prereg.txt
+addendum sha256: 89e4309148c1f785986419ae99fb722c7a0a196b1c210b958f097643a9468439
+prereg sha256: 9a24eba1dbe9f35db22be0a8de5519b97b75943f7fb51d1ca5540f535fb2b474
+frozen parameters: horizons (2, 4, 8, 24) h, margins (0.03, 0.05), sigma floor 0.15, window 167 repo-open hours, min 24 returns, H = 6188, scored rungs spread <= 0.10 and mid in [0.03, 0.97], bootstrap 10000 x events seed 20261225, bars: candidate >= 30 clusters and t >= 3.3; no edge >= 10 clusters and |t| < 1
+implementation decisions D1-D11: see the script docstring (none tuned).
+
+## 0. Fee
+fee per contract used = engine.fees.kalshi_fee(p, 100) / 100 (the module exists).  Against the scorer's ceil(7 p (1-p) 100 - 1e-9) / 10000 on all 99 prices: 0 differences.  fee(0.50) = 0.0175, fee(0.10) = 0.0063, fee(0.90) = 0.0063 dollars per contract.
+(the task text wrote /100; that is dollars per 100 contracts: 1.75 dollars on 100 contracts at 0.50 = 1.75 cents each.)
+
+## 1. Data hygiene
+
+### 1a. Candle file (KXWTIFUTURE)
+candles: 466, first label 11-26 02:00Z (END label: covers from 11-26 01:00Z), last label 12-24 19:00Z (ends 12-24 19:00Z); duplicate labels: 0; not on the hour: 0; sorted: True
+OHLC inconsistent candles: 0; zero-volume candles: 0; hourly close-to-close |log return| max 0.0222, p99 0.0111, sd 0.00412
+repo-open hours (covered-hour starts) with NO candle: 28, of which hour 23:00Z (daily break, every day): 0, other: 28 ['11-26 08:00Z', '11-26 09:00Z', '11-26 20:00Z', '11-26 21:00Z', '11-26 22:00Z', '11-27 20:00Z', '11-27 21:00Z', '11-30 22:00Z', '12-01 22:00Z', '12-02 22:00Z', '12-03 08:00Z', '12-03 09:00Z', '12-03 22:00Z', '12-07 22:00Z', '12-08 22:00Z', '12-09 22:00Z', '12-10 09:00Z', '12-10 22:00Z', '12-14 22:00Z', '12-15 22:00Z', '12-16 22:00Z', '12-17 09:00Z', '12-17 22:00Z', '12-21 22:00Z', '12-22 22:00Z', '12-23 22:00Z', '12-24 08:00Z', '12-24 09:00Z']
+candles INSIDE the repo closure window: 0 [] (all Friday 22:00Z; the perp trades to 23:00Z on those Fridays; treated as closed for returns, usable as a last price)  [END-LABEL: hours listed are covered-hour STARTS, candle label = start + 1 h]
+candles whose COVERED hour starts at 23:00Z (label 00:00Z): 20 (END-LABEL: the daily break is the covered hour 22:00Z, which has no candle but which the repo calendar counts as open, so T over-counts it by 1 h when a span contains it: decision D4)
+candles labelled 23:00Z in the file (covered hour 22:00Z): 0
+closure rule vs scripts/backtest.in_weekend_closure over the candle span: 0 disagreeing hours
+returns used by the vol estimator: 440 of 465 consecutive-hour pairs
+
+### 1b. Market and frame records
+history/markets.jsonl: 27713 lines, 27713 distinct ids; WTI-series ids appearing more than once: 0 (first line wins); conflicting duplicates (res or print differ): 0
+history WTI markets: 3074 (KXWTI 2615, KXWTIW 459); events 99 (KXWTI 82, KXWTIW 17); strike types {'greater': 2632, 'less': 17, 'between': 425}
+events with more than one close among their rungs: 0; events without a print: 0; events whose rungs carry different prints: 0; rungs without a result: 0
+result vs (print, strike) recomputed with greater: print > floor, less: print < cap, between: floor <= print <= cap: 0 mismatches over 3074 rungs; rungs with print == strike boundary: 2 [('K:KXWTI-26DEC0214-T86.99', 86.99, 'greater', 86.99, None, 0.0), ('K:KXWTI-26OCT0814-T91.49', 91.49, 'greater', 91.49, None, 0.0)]
+hourly frames from the candle start: 615 (ts 11-23 14:00Z .. 12-19 04:00Z; duplicate frame ts: 0; not on the hour: 0; markets repeated inside a frame, dropped: 0)
+WTI rung-frame records of events closing on/after the first candle: {'crossed (ya<yb)': 0, 'no quote': 0, 'zero spread': 0, 'records': 27805, 'one-sided': 6495, 'two-sided': 21310, 'scored-set eligible': 18987, 'spread > 0.10': 241, 'mid outside [.03,.97]': 2082}
+quotes: yb/ya are the CLOSING best bid/ask of the hour; sizes are 0 (depth unknown: a taker fill at the touch is an assumption); na = 1 - yb, nb = 1 - ya (history frames); a rung with no candle that hour is absent from that frame.
+
+### 1c. Event calendar in the overlap (candle window), print and close
+| event | series | src | close (UTC) | print | rungs | frames | note |
+|---|---|---|---|---|---|---|---|
+| K:KXWTI-26NOV2714 | KXWTI | hist | 11-27 19:30Z | 83.08 | 30 | 67 |  |
+| K:KXWTIW-26NOV2714 | KXWTIW | hist | 11-27 19:30Z | 83.08 | 27 | 102 |  |
+| K:KXWTI-26NOV3014 | KXWTI | hist | 11-30 19:30Z | 82.40 | 30 | 115 |  |
+| K:KXWTI-26DEC0114 | KXWTI | hist | 12-01 19:30Z | 86.41 | 30 | 90 |  |
+| K:KXWTI-26DEC0214 | KXWTI | hist | 12-02 19:30Z | 86.99 | 30 | 43 |  |
+| K:KXWTI-26DEC0314 | KXWTI | hist | 12-03 19:30Z | 84.36 | 30 | 43 |  |
+| K:KXWTI-26DEC0414 | KXWTI | hist | 12-04 19:30Z | 83.15 | 30 | 42 |  |
+| K:KXWTIW-26DEC0414 | KXWTIW | hist | 12-04 19:30Z | 83.15 | 27 | 153 |  |
+| K:KXWTI-26DEC0714 | KXWTI | hist | 12-07 19:30Z | 81.59 | 30 | 91 |  |
+| K:KXWTI-26DEC0814 | KXWTI | hist | 12-08 19:30Z | 82.29 | 30 | 91 |  |
+| K:KXWTI-26DEC0914 | KXWTI | hist | 12-09 19:30Z | 82.01 | 30 | 43 |  |
+| K:KXWTI-26DEC1014 | KXWTI | hist | 12-10 19:30Z | 81.91 | 30 | 43 |  |
+| K:KXWTI-26DEC1114 | KXWTI | hist | 12-11 19:30Z | 77.20 | 30 | 42 |  |
+| K:KXWTIW-26DEC1114 | KXWTIW | hist | 12-11 19:30Z | 77.20 | 27 | 163 |  |
+| K:KXWTI-26DEC1414 | KXWTI | hist | 12-14 19:30Z | 77.52 | 30 | 91 |  |
+| K:KXWTI-26DEC1514 | KXWTI | hist | 12-15 19:30Z | 76.08 | 30 | 90 |  |
+| K:KXWTI-26DEC1614 | KXWTI | hist | 12-16 19:30Z | 77.94 | 30 | 43 |  |
+| K:KXWTI-26DEC1714 | KXWTI | hist | 12-17 19:30Z | 80.91 | 30 | 43 |  |
+| K:KXWTIW-26DEC1814 | KXWTIW | hist | 12-18 19:30Z | 80.69 | 27 | 152 |  |
+| K:KXWTI-26DEC1818 | KXWTI | hist | 12-18 23:30Z | 80.69 | 30 | 46 | close 23:30Z, 4 h after the 19:30Z settlement clock of the other events (print = same-date weekly's? yes); close inside the repo closure |
+| K:KXWTI-26DEC2118 | KXWTI | rec | 12-21 23:30Z | 81.67 | 23 | 94 | close 23:30Z, 4 h after the 19:30Z settlement clock of the other events (print = same-date weekly's? n/a) |
+| K:KXWTI-26DEC2218 | KXWTI | rec | 12-22 23:30Z | 84.34 | 30 | 141 | close 23:30Z, 4 h after the 19:30Z settlement clock of the other events (print = same-date weekly's? n/a) |
+| K:KXWTI-26DEC2318 | KXWTI | rec | 12-23 23:30Z | 81.29 | 19 | 91 | close 23:30Z, 4 h after the 19:30Z settlement clock of the other events (print = same-date weekly's? n/a) |
+| K:KXWTIW-26DEC2414 | KXWTIW | rec | 12-24 19:30Z | 80.93 | 12 | 227 |  |
+| K:KXWTI-26DEC2418 | KXWTI | rec | 12-24 23:30Z | 80.93 | 21 | 91 | close 23:30Z, 4 h after the 19:30Z settlement clock of the other events (print = same-date weekly's? yes) |
+| K:KXWTI-26DEC2818 | KXWTI | rec | 12-28 23:30Z | n/a | 18 | 111 | close 23:30Z, 4 h after the 19:30Z settlement clock of the other events (print = same-date weekly's? n/a) |
+| K:KXWTI-26DEC2918 | KXWTI | rec | 12-29 23:30Z | n/a | 10 | 65 | close 23:30Z, 4 h after the 19:30Z settlement clock of the other events (print = same-date weekly's? n/a) |
+
+### 1d. Basis: (print/100) / perp close at the event close - 1   (one observation per distinct close; this is b's input)
+| close | print | perp close | candle end used | basis (bp) | ids |
+|---|---|---|---|---|---|
+| 11-27 19:30Z | 83.08 | 0.8288 | 11-27 19:00Z | +24.1 | KXWTI-26NOV2714, KXWTIW-26NOV2714 |
+| 11-30 19:30Z | 82.40 | 0.8249 | 11-30 19:00Z | -10.9 | KXWTI-26NOV3014 |
+| 12-01 19:30Z | 86.41 | 0.8605 | 12-01 19:00Z | +41.8 | KXWTI-26DEC0114 |
+| 12-02 19:30Z | 86.99 | 0.8647 | 12-02 19:00Z | +60.1 | KXWTI-26DEC0214 |
+| 12-03 19:30Z | 84.36 | 0.8404 | 12-03 19:00Z | +38.1 | KXWTI-26DEC0314 |
+| 12-04 19:30Z | 83.15 | 0.8287 | 12-04 19:00Z | +33.8 | KXWTI-26DEC0414, KXWTIW-26DEC0414 |
+| 12-07 19:30Z | 81.59 | 0.8150 | 12-07 19:00Z | +11.0 | KXWTI-26DEC0714 |
+| 12-08 19:30Z | 82.29 | 0.8133 | 12-08 19:00Z | +118.0 | KXWTI-26DEC0814 |
+| 12-09 19:30Z | 82.01 | 0.8182 | 12-09 19:00Z | +23.2 | KXWTI-26DEC0914 |
+| 12-10 19:30Z | 81.91 | 0.8140 | 12-10 19:00Z | +62.7 | KXWTI-26DEC1014 |
+| 12-11 19:30Z | 77.20 | 0.7700 | 12-11 19:00Z | +26.0 | KXWTI-26DEC1114, KXWTIW-26DEC1114 |
+| 12-14 19:30Z | 77.52 | 0.7740 | 12-14 19:00Z | +15.5 | KXWTI-26DEC1414 |
+| 12-15 19:30Z | 76.08 | 0.7542 | 12-15 19:00Z | +87.5 | KXWTI-26DEC1514 |
+| 12-16 19:30Z | 77.94 | 0.7821 | 12-16 19:00Z | -34.5 | KXWTI-26DEC1614 |
+| 12-17 19:30Z | 80.91 | 0.8073 | 12-17 19:00Z | +22.3 | KXWTI-26DEC1714 |
+| 12-18 19:30Z | 80.69 | 0.8113 | 12-18 19:00Z | -54.2 | KXWTIW-26DEC1814 |
+| 12-18 23:30Z | 80.69 | 0.8116 | 12-18 22:00Z | -57.9 | KXWTI-26DEC1818 |
+| 12-21 23:30Z | 81.67 | 0.8161 | 12-21 22:00Z | +7.4 | KXWTI-26DEC2118 |
+| 12-22 23:30Z | 84.34 | 0.8451 | 12-22 22:00Z | -20.1 | KXWTI-26DEC2218 |
+| 12-23 23:30Z | 81.29 | 0.8111 | 12-23 22:00Z | +22.2 | KXWTI-26DEC2318 |
+| 12-24 19:30Z | 80.93 | 0.8056 | 12-24 19:00Z | +45.9 | KXWTIW-26DEC2414 |
+basis over 21 closes: mean +22.0 bp, sd 42.8 bp, min -57.9, max +118.0; sd of the mean 9.3 bp; first-half mean +40.2, second-half mean +5.5; mean |change| between consecutive closes 46.7 bp.  A 1 bp basis moves a rung's fair by about (0.01 x density) = typically 0.1-0.4c near the money; a 100 bp basis moves S by about $0.80.
+timing noise alone: the print is the 14:30 ET settlement (19:30Z) but the last perp candle ends 19:00Z (END-LABEL: label 19:00Z), so half an hour of perp diffusion is in every basis observation: expected sd = hourly return sd x sqrt(0.5) = 29.2 bp (hourly sd 41.2 bp)
+trend of the basis across closes: slope -2.20 bp per close (p = 0.158)
+
+## 2. Overlap: events and rungs per cell
+events whose close is inside the candle window: KXWTI 16, KXWTIW 4, pooled WTI 20 (hist frames end 12-19).  Events with at least one valid cell: KXWTI 16, KXWTIW 4, pooled 20.
+
+| series | h | events with a valid cell | scored rungs | rungs with a C fit | skipped: reasons |
+|---|---|---|---|---|---|
+| KXWTI | 2 | 16 | 83 | 80 | - |
+| KXWTI | 4 | 16 | 129 | 129 | - |
+| KXWTI | 8 | 16 | 185 | 185 | - |
+| KXWTI | 24 | 15 | 209 | 209 | {'vol history < 24 returns': 1} |
+| KXWTIW | 2 | 4 | 16 | 8 | - |
+| KXWTIW | 4 | 4 | 20 | 20 | - |
+| KXWTIW | 8 | 4 | 27 | 27 | - |
+| KXWTIW | 24 | 3 | 21 | 21 | {'vol history < 24 returns': 1} |
+| POOLED | 2 | 20 | 99 | 88 | - |
+| POOLED | 4 | 20 | 149 | 149 | - |
+| POOLED | 8 | 20 | 212 | 212 | - |
+| POOLED | 24 | 18 | 230 | 230 | {'vol history < 24 returns': 2} |
+
+Split (D11): 20 valid events sorted by (close, id): first 10 = train (closes 11-27 19:30Z .. 12-08 19:30Z), last 10 = test (closes 12-09 19:30Z .. 12-18 23:30Z).
+
+### 2a. Train-half sanity (b and the sigma floor; nothing was tuned on it)
+train: 38 cells; sigma floored (realised < 0.15) in 0 cells; realised annualised vol: min 0.266, median 0.335, max 0.357; modelled sigma used: median 0.335; b used: min +0.0000, median +0.0023, max +0.0031; cells with b = 0 (fewer than 3 prior closes): 15
+test: 40 cells; sigma floored (realised < 0.15) in 0 cells; realised annualised vol: min 0.304, median 0.343, max 0.365; modelled sigma used: median 0.343; b used: min +0.0028, median +0.0038, max +0.0041; cells with b = 0 (fewer than 3 prior closes): 0
+
+## 3. Brier and log-loss: model fair A vs ladder mid B vs ladder leave-one-out fit C (pooled WTI = KXWTI + KXWTIW; cluster = event)
+Negative A-B = the model is closer to the outcome than the mid.  Means over events of per-event means over the event's scored rungs; C columns use only rungs where the leave-one-out fit exists (>= 5 two-sided rungs in the frame).  p_bonf = event-cluster t p-value x 36 reported cells.
+
+| split | h | events | rungs | Brier A (model) | Brier B (mid) | Brier A-B event mean [boot 95% CI] t p_bonf | LogLoss A | LogLoss B | LogLoss A-B [CI] t | C common set | Brier A / B / C on the common set | Brier A-C | Brier B-C | LogLoss A / B / C common |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| all | 2 | 20 | 99 | 0.1401 | 0.1106 | +0.0295 [+0.0018, +0.0568] t +2.02 p_b 1.00 | 0.4180 | 0.3644 | +0.0536 [-0.0207, +0.1242] t +1.39 | 17 ev / 88 r | 0.1316 / 0.1147 / 0.1162 | +0.0154 t +1.13 | -0.0015 t -0.81 | 0.403 / 0.380 / 0.385 |
+| all | 4 | 20 | 149 | 0.1265 | 0.1228 | +0.0037 [-0.0153, +0.0249] t +0.35 p_b 1.00 | 0.3865 | 0.3781 | +0.0084 [-0.0438, +0.0669] t +0.29 | 20 ev / 149 r | 0.1265 / 0.1228 / 0.1223 | +0.0042 t +0.41 | +0.0005 t +0.40 | 0.387 / 0.378 / 0.372 |
+| all | 8 | 20 | 212 | 0.1151 | 0.1231 | -0.0080 [-0.0199, +0.0049] t -1.23 p_b 1.00 | 0.3840 | 0.3919 | -0.0079 [-0.0632, +0.0778] t -0.20 | 20 ev / 212 r | 0.1151 / 0.1231 / 0.1244 | -0.0093 t -1.44 | -0.0013 t -0.91 | 0.384 / 0.392 / 0.391 |
+| all | 24 | 18 | 230 | 0.1349 | 0.1445 | -0.0096 [-0.0269, +0.0066] t -1.09 p_b 1.00 | 0.4323 | 0.4564 | -0.0241 [-0.0841, +0.0368] t -0.76 | 18 ev / 230 r | 0.1349 / 0.1445 / 0.1447 | -0.0098 t -1.15 | -0.0002 t -0.37 | 0.432 / 0.456 / 0.467 |
+| train | 2 | 10 | 54 | 0.1738 | 0.1670 | +0.0068 [-0.0361, +0.0454] t +0.31 p_b 1.00 | 0.5073 | 0.5108 | -0.0035 [-0.1242, +0.1046] t -0.06 | 9 ev / 50 r | 0.1667 / 0.1640 / 0.1610 | +0.0057 t +0.24 | +0.0030 t +1.24 | 0.495 / 0.510 / 0.509 |
+| train | 4 | 10 | 82 | 0.1250 | 0.1298 | -0.0048 [-0.0284, +0.0225] t -0.35 p_b 1.00 | 0.3801 | 0.3974 | -0.0173 [-0.0834, +0.0584] t -0.45 | 10 ev / 82 r | 0.1250 / 0.1298 / 0.1288 | -0.0038 t -0.27 | +0.0010 t +1.01 | 0.380 / 0.397 / 0.390 |
+| train | 8 | 10 | 111 | 0.1628 | 0.1588 | +0.0040 [-0.0093, +0.0227] t +0.46 p_b 1.00 | 0.5418 | 0.4884 | +0.0534 [-0.0335, +0.2034] t +0.75 | 10 ev / 111 r | 0.1628 / 0.1588 / 0.1584 | +0.0045 t +0.52 | +0.0005 t +0.70 | 0.542 / 0.488 / 0.485 |
+| train | 24 | 8 | 107 | 0.1389 | 0.1452 | -0.0063 [-0.0333, +0.0233] t -0.42 p_b 1.00 | 0.4464 | 0.4446 | +0.0018 [-0.0856, +0.1181] t +0.03 | 8 ev / 107 r | 0.1389 / 0.1452 / 0.1461 | -0.0072 t -0.49 | -0.0008 t -1.02 | 0.446 / 0.445 / 0.453 |
+| test | 2 | 10 | 45 | 0.1064 | 0.0542 | +0.0522 [+0.0222, +0.0857] t +3.02 p_b 0.52 | 0.3286 | 0.2179 | +0.1107 [+0.0400, +0.1922] t +2.66 | 8 ev / 38 r | 0.0922 / 0.0592 / 0.0658 | +0.0263 t +2.04 | -0.0066 t -4.19 | 0.300 / 0.234 / 0.246 |
+| test | 4 | 10 | 67 | 0.1279 | 0.1158 | +0.0121 [-0.0167, +0.0437] t +0.75 p_b 1.00 | 0.3930 | 0.3588 | +0.0342 [-0.0456, +0.1156] t +0.78 | 10 ev / 67 r | 0.1279 / 0.1158 / 0.1157 | +0.0122 t +0.79 | +0.0001 t +0.03 | 0.393 / 0.359 / 0.355 |
+| test | 8 | 10 | 101 | 0.0674 | 0.0873 | -0.0199 [-0.0350, -0.0045] t -2.41 p_b 1.00 | 0.2262 | 0.2954 | -0.0692 [-0.1068, -0.0305] t -3.39 | 10 ev / 101 r | 0.0674 / 0.0873 / 0.0905 | -0.0231 t -3.01 | -0.0032 t -1.11 | 0.226 / 0.295 / 0.298 |
+| test | 24 | 10 | 123 | 0.1317 | 0.1439 | -0.0122 [-0.0337, +0.0065] t -1.12 p_b 1.00 | 0.4211 | 0.4658 | -0.0447 [-0.1202, +0.0178] t -1.18 | 10 ev / 123 r | 0.1317 / 0.1439 / 0.1437 | -0.0120 t -1.12 | +0.0003 t +0.31 | 0.421 / 0.466 / 0.478 |
+
+## 4. Entry P&L of the model fair A (taker at the quoted touch, net of fee, held to settlement; cents per contract; cluster = event)
+Entry rule (prereg): YES if A - ask - fee >= m, NO if (1 - A) - noask - fee >= m, on the scored rungs.  The cluster value is the mean over the event's entries.
+
+| split | h | margin | events scored | clusters with entries | entries | per-entry mean c | cluster mean c | sd | [boot 95% CI] | t | p | p_bonf | clusters > 0 | verdict (prereg bars) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| all | 2 | 3c | 20 | 20 | 67 | -4.99 | -7.91 | 25.01 [-18.36, +2.87] | -1.41 | 0.173 | 1.00 | 30% | unproven |
+| all | 2 | 5c | 20 | 20 | 56 | -5.90 | -13.06 | 31.40 [-26.56, +0.20] | -1.86 | 0.078 | 1.00 | 30% | unproven |
+| all | 4 | 3c | 20 | 20 | 94 | +6.83 | +5.76 | 27.49 [-6.28, +16.80] | +0.94 | 0.360 | 1.00 | 65% | no edge |
+| all | 4 | 5c | 20 | 20 | 73 | +5.28 | +3.95 | 34.11 [-11.23, +17.55] | +0.52 | 0.611 | 1.00 | 65% | no edge |
+| all | 8 | 3c | 20 | 20 | 131 | +8.25 | +6.42 | 20.94 [-3.36, +14.49] | +1.37 | 0.186 | 1.00 | 55% | unproven |
+| all | 8 | 5c | 20 | 19 | 91 | +13.61 | +10.73 | 27.61 [-2.42, +21.76] | +1.69 | 0.107 | 1.00 | 74% | unproven |
+| all | 24 | 3c | 18 | 15 | 73 | +8.91 | +16.11 | 48.03 [-6.37, +40.46] | +1.30 | 0.215 | 1.00 | 53% | unproven |
+| all | 24 | 5c | 18 | 9 | 39 | +6.91 | +7.46 | 44.97 [-18.47, +36.22] | +0.50 | 0.632 | 1.00 | 44% | unproven |
+| train | 2 | 3c | 10 | 10 | 34 | -3.12 | -8.39 | 34.52 [-27.79, +12.36] | -0.77 | 0.462 | 1.00 | 30% | no edge |
+| train | 2 | 5c | 10 | 10 | 28 | -2.17 | -14.16 | 42.80 [-38.69, +11.24] | -1.05 | 0.323 | 1.00 | 30% | unproven |
+| train | 4 | 3c | 10 | 10 | 49 | +11.75 | +11.77 | 27.55 [-5.43, +26.83] | +1.35 | 0.210 | 1.00 | 70% | unproven |
+| train | 4 | 5c | 10 | 10 | 39 | +9.95 | +9.07 | 33.37 [-11.90, +27.01] | +0.86 | 0.413 | 1.00 | 70% | no edge |
+| train | 8 | 3c | 10 | 10 | 62 | -0.60 | -2.23 | 23.74 [-18.28, +9.35] | -0.30 | 0.773 | 1.00 | 40% | no edge |
+| train | 8 | 5c | 10 | 10 | 43 | +3.46 | -0.22 | 31.20 [-20.98, +15.93] | -0.02 | 0.983 | 1.00 | 60% | no edge |
+| train | 24 | 3c | 8 | 7 | 33 | -6.88 | -0.16 | 45.89 [-29.75, +32.46] | -0.01 | 0.993 | 1.00 | 43% | unproven |
+| train | 24 | 5c | 8 | 3 | 17 | +1.13 | -8.48 | 40.53 [-44.48, +35.42] | -0.36 | 0.752 | 1.00 | 33% | unproven |
+| test | 2 | 3c | 10 | 10 | 33 | -6.92 | -7.43 | 11.35 [-14.18, -0.71] | -2.07 | 0.068 | 1.00 | 30% | unproven |
+| test | 2 | 5c | 10 | 10 | 28 | -9.63 | -11.96 | 15.70 [-21.41, -3.07] | -2.41 | 0.039 | 1.00 | 30% | unproven |
+| test | 4 | 3c | 10 | 10 | 45 | +1.47 | -0.24 | 27.51 [-16.97, +15.38] | -0.03 | 0.979 | 1.00 | 60% | no edge |
+| test | 4 | 5c | 10 | 10 | 34 | -0.08 | -1.17 | 35.84 [-23.10, +18.78] | -0.10 | 0.920 | 1.00 | 60% | no edge |
+| test | 8 | 3c | 10 | 10 | 69 | +16.21 | +15.07 | 13.99 [+6.44, +22.85] | +3.41 | 0.008 | 0.28 | 70% | unproven |
+| test | 8 | 5c | 10 | 9 | 48 | +22.70 | +22.90 | 17.42 [+11.57, +32.92] | +3.94 | 0.004 | 0.15 | 89% | unproven |
+| test | 24 | 3c | 10 | 8 | 40 | +21.94 | +30.35 | 48.08 [-0.19, +61.16] | +1.79 | 0.117 | 1.00 | 62% | unproven |
+| test | 24 | 5c | 10 | 6 | 22 | +11.38 | +15.43 | 48.48 [-17.97, +50.27] | +0.78 | 0.471 | 1.00 | 50% | unproven |
+
+## 5. Pass bar to build a bot (prereg): Brier A beats B on the TEST half with the event-cluster bootstrap CI excluding 0, AND >= 10 test entries on >= 8 clusters with positive mean at m = 5c
+| h | test events | Brier A-B mean | CI | CI excludes 0 and A better | entries at 5c | clusters at 5c | cluster mean at 5c | positive | pass |
+|---|---|---|---|---|---|---|---|---|---|
+| 2 | 10 | +0.0522 | [+0.0222, +0.0857] | no | 28 | 10 | -11.96 | no | fail |
+| 4 | 10 | +0.0121 | [-0.0167, +0.0437] | no | 34 | 10 | -1.17 | no | fail |
+| 8 | 10 | -0.0199 | [-0.0350, -0.0045] | yes | 48 | 9 | +22.90 | yes | PASS |
+| 24 | 10 | -0.0122 | [-0.0337, +0.0065] | no | 22 | 6 | +15.43 | yes | fail |
+PASS BAR MET AT ANY HORIZON: YES
+
+## 6. DESCRIPTIVE: by series (not part of the frozen headline; KXWTIW has too few events to test)
+
+### KXWTI: 16 events with a valid cell (enough to read, still descriptive)
+| split | h | events | rungs | Brier A (model) | Brier B (mid) | Brier A-B event mean [boot 95% CI] t p_bonf | LogLoss A | LogLoss B | LogLoss A-B [CI] t | C common set | Brier A / B / C on the common set | Brier A-C | Brier B-C | LogLoss A / B / C common |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| all | 2 | 16 | 83 | 0.1316 | 0.1087 | +0.0229 [-0.0103, +0.0555] t +1.31 p_b 1.00 | 0.4048 | 0.3654 | +0.0394 [-0.0494, +0.1262] t +0.84 | 15 ev / 80 r | 0.1293 / 0.1155 / 0.1172 | +0.0121 t +0.81 | -0.0017 t -0.82 | 0.401 / 0.385 / 0.391 |
+| all | 4 | 16 | 129 | 0.1135 | 0.1190 | -0.0055 [-0.0233, +0.0150] t -0.54 p_b 1.00 | 0.3490 | 0.3687 | -0.0197 [-0.0677, +0.0366] t -0.70 | 16 ev / 129 r | 0.1135 / 0.1190 / 0.1173 | -0.0038 t -0.36 | +0.0017 t +2.27 | 0.349 / 0.369 / 0.360 |
+| all | 8 | 16 | 185 | 0.1155 | 0.1253 | -0.0098 [-0.0236, +0.0058] t -1.24 p_b 1.00 | 0.3915 | 0.3967 | -0.0052 [-0.0726, +0.0988] t -0.11 | 16 ev / 185 r | 0.1155 / 0.1253 / 0.1254 | -0.0099 t -1.29 | -0.0002 t -0.25 | 0.391 / 0.397 / 0.394 |
+| all | 24 | 15 | 209 | 0.1462 | 0.1577 | -0.0115 [-0.0321, +0.0078] t -1.08 p_b 1.00 | 0.4637 | 0.4929 | -0.0292 [-0.1017, +0.0440] t -0.76 | 15 ev / 209 r | 0.1462 / 0.1577 / 0.1578 | -0.0116 t -1.13 | -0.0002 t -0.21 | 0.464 / 0.493 / 0.505 |
+
+| split | h | margin | events scored | clusters with entries | entries | per-entry mean c | cluster mean c | sd | [boot 95% CI] | t | p | p_bonf | clusters > 0 | verdict (prereg bars) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| all | 2 | 3c | 16 | 16 | 58 | -1.51 | -2.28 | 23.33 [-13.09, +8.68] | -0.39 | 0.702 | 1.00 | 38% | no edge |
+| all | 2 | 5c | 16 | 16 | 49 | -1.39 | -6.21 | 30.58 [-20.94, +7.53] | -0.81 | 0.429 | 1.00 | 38% | no edge |
+| all | 4 | 3c | 16 | 16 | 82 | +10.79 | +11.04 | 23.93 [-0.74, +21.54] | +1.85 | 0.085 | 1.00 | 75% | unproven |
+| all | 4 | 5c | 16 | 16 | 63 | +10.10 | +11.30 | 28.43 [-3.04, +23.86] | +1.59 | 0.133 | 1.00 | 75% | unproven |
+| all | 8 | 3c | 16 | 16 | 120 | +8.74 | +7.91 | 22.88 [-3.98, +17.27] | +1.38 | 0.187 | 1.00 | 62% | unproven |
+| all | 8 | 5c | 16 | 16 | 85 | +14.41 | +13.77 | 27.94 [-0.91, +25.16] | +1.97 | 0.067 | 1.00 | 81% | unproven |
+| all | 24 | 3c | 15 | 14 | 72 | +9.17 | +17.95 | 49.30 [-6.62, +43.08] | +1.36 | 0.196 | 1.00 | 57% | unproven |
+| all | 24 | 5c | 15 | 9 | 39 | +6.91 | +7.46 | 44.97 [-18.47, +36.22] | +0.50 | 0.632 | 1.00 | 44% | unproven |
+
+### KXWTIW: 4 events with a valid cell (FEWER THAN 10: descriptive table only, no verdict)
+| split | h | events | rungs | Brier A (model) | Brier B (mid) | Brier A-B event mean [boot 95% CI] t p_bonf | LogLoss A | LogLoss B | LogLoss A-B [CI] t | C common set | Brier A / B / C on the common set | Brier A-C | Brier B-C | LogLoss A / B / C common |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| all | 2 | 4 | 16 | 0.1740 | 0.1182 | +0.0558 [+0.0247, +0.0854] t +2.90 p_b 1.00 | 0.4707 | 0.3604 | +0.1103 [+0.0421, +0.1697] t +2.80 | 2 ev / 8 r | 0.1494 / 0.1090 / 0.1089 | +0.0405 t +1.23 | +0.0001 t +0.08 | 0.417 / 0.341 / 0.342 |
+| all | 4 | 4 | 20 | 0.1784 | 0.1380 | +0.0404 [-0.0150, +0.0803] t +1.43 p_b 1.00 | 0.5368 | 0.4157 | +0.1210 [-0.0265, +0.1975] t +1.64 | 4 ev / 20 r | 0.1784 / 0.1380 / 0.1420 | +0.0364 t +1.36 | -0.0041 t -0.65 | 0.537 / 0.416 / 0.421 |
+| all | 8 | 4 | 27 | 0.1135 | 0.1142 | -0.0008 [-0.0149, +0.0119] t -0.09 p_b 1.00 | 0.3541 | 0.3729 | -0.0188 [-0.0549, +0.0104] t -0.92 | 4 ev / 27 r | 0.1135 / 0.1142 / 0.1203 | -0.0069 t -0.59 | -0.0061 t -0.84 | 0.354 / 0.373 / 0.381 |
+| all | 24 | 3 | 21 | 0.0784 | 0.0788 | -0.0003 [-0.0067, +0.0090] t -0.07 p_b 1.00 | 0.2754 | 0.2739 | +0.0014 [-0.0173, +0.0287] t +0.10 | 3 ev / 21 r | 0.0784 / 0.0788 / 0.0793 | -0.0009 t -0.19 | -0.0006 t -2.03 | 0.275 / 0.274 / 0.277 |
+
+| split | h | margin | events scored | clusters with entries | entries | per-entry mean c | cluster mean c | sd | [boot 95% CI] | t | p | p_bonf | clusters > 0 | verdict (prereg bars) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| all | 2 | 3c | 4 | 4 | 9 | -27.47 | -30.44 | 19.83 [-46.53, -15.22] | -3.07 | 0.055 | 1.00 | 0% | unproven |
+| all | 2 | 5c | 4 | 4 | 7 | -37.46 | -40.43 | 17.88 [-55.73, -25.13] | -4.52 | 0.020 | 0.73 | 0% | unproven |
+| all | 4 | 3c | 4 | 4 | 12 | -20.27 | -15.36 | 34.36 [-36.57, +17.68] | -0.89 | 0.437 | 1.00 | 25% | unproven |
+| all | 4 | 5c | 4 | 4 | 10 | -25.08 | -25.44 | 43.44 [-56.72, +12.81] | -1.17 | 0.326 | 1.00 | 25% | unproven |
+| all | 8 | 3c | 4 | 4 | 11 | +2.93 | +0.44 | 10.01 [-5.89, +9.93] | +0.09 | 0.935 | 1.00 | 25% | unproven |
+| all | 8 | 5c | 4 | 3 | 6 | +2.25 | -5.48 | 23.20 [-28.38, +18.00] | -0.41 | 0.722 | 1.00 | 33% | unproven |
+| all | 24 | 3c | 3 | 1 | 1 | -9.58 | -9.58 | n/a [n/a, n/a] | n/a | n/a | n/a | n/a | unproven (n<2) |
+| all | 24 | 5c | 3 | 0 | 0 | n/a | n/a | n/a [n/a, n/a] | n/a | n/a | n/a | n/a | unproven (n<2) |
+
+## 7. DESCRIPTIVE sensitivities (extras beyond the prereg; labelled, not variants of the headline)
+(i) exclude the event(s) whose close (23:30Z) is 4 h after the settlement clock of the print: ['K:KXWTI-26DEC1818']
+| split | h | events | rungs | Brier A (model) | Brier B (mid) | Brier A-B event mean [boot 95% CI] t p_bonf | LogLoss A | LogLoss B | LogLoss A-B [CI] t | C common set | Brier A / B / C on the common set | Brier A-C | Brier B-C | LogLoss A / B / C common |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| all ex-23:30 | 2 | 19 | 96 | 0.1387 | 0.1160 | +0.0227 [-0.0042, +0.0476] t +1.66 p_b 1.00 | 0.4160 | 0.3798 | +0.0362 [-0.0349, +0.1020] t +1.00 | 17 ev / 88 r | 0.1316 / 0.1147 / 0.1162 | +0.0154 t +1.13 | -0.0015 t -0.81 | 0.403 / 0.380 / 0.385 |
+| all ex-23:30 | 4 | 19 | 145 | 0.1224 | 0.1225 | -0.0001 [-0.0187, +0.0203] t -0.01 p_b 1.00 | 0.3770 | 0.3783 | -0.0013 [-0.0525, +0.0549] t -0.05 | 19 ev / 145 r | 0.1224 / 0.1225 / 0.1224 | +0.0001 t +0.01 | +0.0001 t +0.11 | 0.377 / 0.378 / 0.373 |
+| all ex-23:30 | 8 | 19 | 202 | 0.1171 | 0.1270 | -0.0099 [-0.0219, +0.0034] t -1.52 p_b 1.00 | 0.3913 | 0.4023 | -0.0110 [-0.0689, +0.0793] t -0.27 | 19 ev / 202 r | 0.1171 / 0.1270 / 0.1283 | -0.0112 t -1.72 | -0.0013 t -0.83 | 0.391 / 0.402 / 0.402 |
+| all ex-23:30 | 24 | 17 | 216 | 0.1395 | 0.1501 | -0.0106 [-0.0290, +0.0067] t -1.14 p_b 1.00 | 0.4443 | 0.4714 | -0.0271 [-0.0910, +0.0379] t -0.81 | 17 ev / 216 r | 0.1395 / 0.1501 / 0.1503 | -0.0108 t -1.20 | -0.0002 t -0.29 | 0.444 / 0.471 / 0.482 |
+| test ex-23:30 | 2 | 9 | 42 | 0.0997 | 0.0594 | +0.0403 [+0.0155, +0.0680] t +2.87 p_b 0.75 | 0.3146 | 0.2343 | +0.0803 [+0.0244, +0.1428] t +2.53 | 8 ev / 38 r | 0.0922 / 0.0592 / 0.0658 | +0.0263 t +2.04 | -0.0066 t -4.19 | 0.300 / 0.234 / 0.246 |
+| test ex-23:30 | 4 | 9 | 63 | 0.1196 | 0.1144 | +0.0052 [-0.0214, +0.0377] t +0.32 p_b 1.00 | 0.3736 | 0.3572 | +0.0164 [-0.0557, +0.1058] t +0.37 | 9 ev / 63 r | 0.1196 / 0.1144 / 0.1152 | +0.0043 t +0.29 | -0.0008 t -0.30 | 0.374 / 0.357 / 0.355 |
+| test ex-23:30 | 8 | 9 | 91 | 0.0664 | 0.0917 | -0.0253 [-0.0387, -0.0132] t -3.64 p_b 0.24 | 0.2241 | 0.3065 | -0.0824 [-0.1156, -0.0518] t -4.73 | 9 ev / 91 r | 0.0664 / 0.0917 / 0.0950 | -0.0286 t -4.82 | -0.0033 t -1.03 | 0.224 / 0.307 / 0.309 |
+| test ex-23:30 | 24 | 9 | 109 | 0.1400 | 0.1545 | -0.0145 [-0.0380, +0.0057] t -1.21 p_b 1.00 | 0.4425 | 0.4952 | -0.0527 [-0.1362, +0.0157] t -1.27 | 9 ev / 109 r | 0.1400 / 0.1545 / 0.1541 | -0.0141 t -1.20 | +0.0004 t +0.42 | 0.442 / 0.495 / 0.509 |
+
+| split | h | margin | events scored | clusters with entries | entries | per-entry mean c | cluster mean c | sd | [boot 95% CI] | t | p | p_bonf | clusters > 0 | verdict (prereg bars) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| all ex-23:30 | 2 | 3c | 19 | 19 | 65 | -4.79 | -7.71 | 25.68 [-18.94, +3.65] | -1.31 | 0.207 | 1.00 | 32% | unproven |
+| all ex-23:30 | 2 | 5c | 19 | 19 | 54 | -5.68 | -13.13 | 32.25 [-27.50, +1.05] | -1.77 | 0.093 | 1.00 | 32% | unproven |
+| all ex-23:30 | 4 | 3c | 19 | 19 | 91 | +8.16 | +7.84 | 26.58 [-4.21, +18.75] | +1.29 | 0.215 | 1.00 | 68% | unproven |
+| all ex-23:30 | 4 | 5c | 19 | 19 | 70 | +6.95 | +5.93 | 33.84 [-9.42, +19.65] | +0.76 | 0.455 | 1.00 | 68% | no edge |
+| all ex-23:30 | 8 | 3c | 19 | 19 | 123 | +9.31 | +7.18 | 21.23 [-3.40, +15.48] | +1.47 | 0.158 | 1.00 | 58% | unproven |
+| all ex-23:30 | 8 | 5c | 19 | 18 | 85 | +15.27 | +11.88 | 27.94 [-2.43, +23.03] | +1.80 | 0.089 | 1.00 | 78% | unproven |
+| all ex-23:30 | 24 | 3c | 17 | 14 | 66 | +10.21 | +17.50 | 49.53 [-7.05, +42.69] | +1.32 | 0.209 | 1.00 | 57% | unproven |
+| all ex-23:30 | 24 | 5c | 17 | 8 | 34 | +9.35 | +9.61 | 47.58 [-19.09, +41.96] | +0.57 | 0.586 | 1.00 | 50% | unproven |
+| test ex-23:30 | 2 | 3c | 9 | 9 | 31 | -6.61 | -6.96 | 11.93 [-14.48, +0.32] | -1.75 | 0.118 | 1.00 | 33% | unproven |
+| test ex-23:30 | 2 | 5c | 9 | 9 | 26 | -9.47 | -11.99 | 16.65 [-22.77, -1.94] | -2.16 | 0.063 | 1.00 | 33% | unproven |
+| test ex-23:30 | 4 | 3c | 9 | 9 | 42 | +3.99 | +3.48 | 26.37 [-13.69, +18.54] | +0.40 | 0.702 | 1.00 | 67% | unproven |
+| test ex-23:30 | 4 | 5c | 9 | 9 | 31 | +3.18 | +2.45 | 36.02 [-21.13, +22.83] | +0.20 | 0.843 | 1.00 | 67% | unproven |
+| test ex-23:30 | 8 | 3c | 9 | 9 | 61 | +19.39 | +17.64 | 12.08 [+10.02, +24.65] | +4.38 | 0.002 | 0.08 | 78% | unproven |
+| test ex-23:30 | 8 | 5c | 9 | 8 | 42 | +27.37 | +27.01 | 13.16 [+18.37, +35.43] | +5.80 | 0.001 | 0.02 | 100% | unproven |
+| test ex-23:30 | 24 | 3c | 9 | 7 | 33 | +27.30 | +35.16 | 49.81 [+0.71, +65.69] | +1.87 | 0.111 | 1.00 | 71% | unproven |
+| test ex-23:30 | 24 | 5c | 9 | 5 | 17 | +17.57 | +20.45 | 52.42 [-20.57, +61.48] | +0.87 | 0.432 | 1.00 | 60% | unproven |
+
+(ii) cluster by CLOSE instead of by event id (a daily and a weekly with the same close share one print; merged by averaging the two event values)
+| split | h | events | rungs | Brier A (model) | Brier B (mid) | Brier A-B event mean [boot 95% CI] t p_bonf | LogLoss A | LogLoss B | LogLoss A-B [CI] t | C common set | Brier A / B / C on the common set | Brier A-C | Brier B-C | LogLoss A / B / C common |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| all by close | 2 | 17 | 99 | 0.1401 | 0.1106 | +0.0296 [-0.0026, +0.0609] t +1.74 p_b 1.00 | 0.4180 | 0.3644 | +0.0536 [-0.0323, +0.1361] t +1.19 | 17 ev / 88 r | 0.1316 / 0.1147 / 0.1162 | +0.0144 t +0.95 | -0.0014 t -0.68 | 0.403 / 0.380 / 0.385 |
+| all by close | 4 | 17 | 149 | 0.1265 | 0.1228 | -0.0007 [-0.0204, +0.0217] t -0.06 p_b 1.00 | 0.3865 | 0.3781 | -0.0065 [-0.0596, +0.0523] t -0.22 | 20 ev / 149 r | 0.1265 / 0.1228 / 0.1223 | -0.0004 t -0.04 | +0.0003 t +0.16 | 0.387 / 0.378 / 0.372 |
+| all by close | 8 | 17 | 212 | 0.1151 | 0.1231 | -0.0087 [-0.0222, +0.0063] t -1.17 p_b 1.00 | 0.3840 | 0.3919 | -0.0056 [-0.0699, +0.0936] t -0.12 | 20 ev / 212 r | 0.1151 / 0.1231 / 0.1244 | -0.0103 t -1.40 | -0.0017 t -0.97 | 0.384 / 0.392 / 0.391 |
+| all by close | 24 | 16 | 230 | 0.1349 | 0.1445 | -0.0090 [-0.0279, +0.0090] t -0.92 p_b 1.00 | 0.4323 | 0.4564 | -0.0213 [-0.0868, +0.0462] t -0.60 | 18 ev / 230 r | 0.1349 / 0.1445 / 0.1447 | -0.0091 t -0.96 | -0.0001 t -0.15 | 0.432 / 0.456 / 0.467 |
+| test by close | 2 | 9 | 45 | 0.1064 | 0.0542 | +0.0578 [+0.0258, +0.0934] t +3.16 p_b 0.48 | 0.3286 | 0.2179 | +0.1239 [+0.0483, +0.2102] t +2.82 | 8 ev / 38 r | 0.0922 / 0.0592 / 0.0658 | +0.0305 t +2.19 | -0.0069 t -4.18 | 0.300 / 0.234 / 0.246 |
+| test by close | 4 | 9 | 67 | 0.1279 | 0.1158 | +0.0070 [-0.0232, +0.0408] t +0.41 p_b 1.00 | 0.3930 | 0.3588 | +0.0164 [-0.0627, +0.1053] t +0.37 | 10 ev / 67 r | 0.1279 / 0.1158 / 0.1157 | +0.0068 t +0.42 | -0.0003 t -0.10 | 0.393 / 0.359 / 0.355 |
+| test by close | 8 | 9 | 101 | 0.0674 | 0.0873 | -0.0194 [-0.0355, -0.0019] t -2.11 p_b 1.00 | 0.2262 | 0.2954 | -0.0669 [-0.1066, -0.0238] t -2.96 | 10 ev / 101 r | 0.0674 / 0.0873 / 0.0905 | -0.0228 t -2.67 | -0.0034 t -1.07 | 0.226 / 0.295 / 0.298 |
+| test by close | 24 | 9 | 123 | 0.1317 | 0.1439 | -0.0113 [-0.0347, +0.0085] t -0.95 p_b 1.00 | 0.4211 | 0.4658 | -0.0412 [-0.1231, +0.0241] t -1.01 | 10 ev / 123 r | 0.1317 / 0.1439 / 0.1437 | -0.0107 t -0.94 | +0.0006 t +0.72 | 0.421 / 0.466 / 0.478 |
+
+| split | h | margin | events scored | clusters with entries | entries | per-entry mean c | cluster mean c | sd | [boot 95% CI] | t | p | p_bonf | clusters > 0 | verdict (prereg bars) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| all by close | 2 | 3c | 20 | 17 | 67 | -4.99 | -4.98 | 24.30 [-15.79, +6.18] | -0.85 | 0.411 | 1.00 | 29% | no edge |
+| all by close | 2 | 5c | 20 | 17 | 56 | -5.90 | -8.79 | 29.58 [-22.11, +4.95] | -1.23 | 0.238 | 1.00 | 29% | unproven |
+| all by close | 4 | 3c | 20 | 17 | 94 | +6.83 | +8.62 | 25.56 [-3.72, +19.85] | +1.39 | 0.183 | 1.00 | 71% | unproven |
+| all by close | 4 | 5c | 20 | 17 | 73 | +5.28 | +8.49 | 30.78 [-6.37, +21.93] | +1.14 | 0.272 | 1.00 | 71% | unproven |
+| all by close | 8 | 3c | 20 | 17 | 131 | +8.25 | +7.11 | 22.36 [-4.32, +16.23] | +1.31 | 0.208 | 1.00 | 59% | unproven |
+| all by close | 8 | 5c | 20 | 16 | 91 | +13.61 | +12.21 | 28.04 [-2.51, +23.70] | +1.74 | 0.102 | 1.00 | 75% | unproven |
+| all by close | 24 | 3c | 18 | 14 | 73 | +8.91 | +17.13 | 49.47 [-7.52, +42.46] | +1.30 | 0.218 | 1.00 | 57% | unproven |
+| all by close | 24 | 5c | 18 | 9 | 39 | +6.91 | +7.46 | 44.97 [-18.47, +36.22] | +0.50 | 0.632 | 1.00 | 44% | unproven |
+| test by close | 2 | 3c | 10 | 9 | 33 | -6.92 | -8.25 | 10.93 [-14.99, -1.68] | -2.26 | 0.054 | 1.00 | 22% | unproven |
+| test by close | 2 | 5c | 10 | 9 | 28 | -9.63 | -12.17 | 13.87 [-20.83, -4.28] | -2.63 | 0.030 | 1.00 | 22% | unproven |
+| test by close | 4 | 3c | 10 | 9 | 45 | +1.47 | +3.47 | 26.31 [-13.54, +18.67] | +0.40 | 0.703 | 1.00 | 67% | unproven |
+| test by close | 4 | 5c | 10 | 9 | 34 | -0.08 | +4.55 | 32.68 [-16.58, +23.18] | +0.42 | 0.687 | 1.00 | 67% | unproven |
+| test by close | 8 | 3c | 10 | 9 | 69 | +16.21 | +15.00 | 14.84 [+5.60, +23.57] | +3.03 | 0.016 | 0.58 | 67% | unproven |
+| test by close | 8 | 5c | 10 | 8 | 48 | +22.70 | +23.45 | 18.54 [+10.68, +34.58] | +3.58 | 0.009 | 0.32 | 88% | unproven |
+| test by close | 24 | 3c | 10 | 8 | 40 | +21.94 | +30.35 | 48.08 [-0.19, +61.16] | +1.79 | 0.117 | 1.00 | 62% | unproven |
+| test by close | 24 | 5c | 10 | 6 | 22 | +11.38 | +15.43 | 48.48 [-17.97, +50.27] | +0.78 | 0.471 | 1.00 | 50% | unproven |
+
+(iii) per-event detail, all valid cells
+| event | h | frame | hours to close | T open h | S perp | S used $ | b bp | sigma real | sigma used | rungs | BrierA | BrierB | entries 3c | P&L 3c | entries 5c | P&L 5c |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXWTI-26NOV2714 | 2 | 11-27 17:00Z | 2.5 | 2.50 | 0.8275 | 82.75 | +0 | 0.298 | 0.298 | 6 | 0.0947 | 0.0677 | 3 | -23.95 | 2 | -23.28 |
+| KXWTI-26NOV2714 | 4 | 11-27 15:00Z | 4.5 | 4.50 | 0.8381 | 83.81 | +0 | 0.282 | 0.282 | 7 | 0.0947 | 0.1311 | 5 | +31.72 | 3 | +27.41 |
+| KXWTI-26NOV2714 | 8 | 11-27 11:00Z | 8.5 | 8.50 | 0.8512 | 85.12 | +0 | 0.266 | 0.266 | 12 | 0.2360 | 0.2433 | 5 | -0.43 | 4 | +23.07 |
+| KXWTI-26NOV2714 | 24 | skipped: vol history < 24 returns |
+| KXWTIW-26NOV2714 | 2 | 11-27 17:00Z | 2.5 | 2.50 | 0.8275 | 82.75 | +0 | 0.298 | 0.298 | 4 | 0.2197 | 0.1480 | 3 | -36.56 | 2 | -56.70 |
+| KXWTIW-26NOV2714 | 4 | 11-27 15:00Z | 4.5 | 4.50 | 0.8381 | 83.81 | +0 | 0.282 | 0.282 | 5 | 0.0745 | 0.1150 | 2 | +35.33 | 2 | +35.33 |
+| KXWTIW-26NOV2714 | 8 | 11-27 11:00Z | 8.5 | 8.50 | 0.8512 | 85.12 | +0 | 0.266 | 0.266 | 6 | 0.1910 | 0.1795 | 2 | -5.71 | 1 | -28.38 |
+| KXWTIW-26NOV2714 | 24 | skipped: vol history < 24 returns |
+| KXWTI-26NOV3014 | 2 | 11-30 17:00Z | 2.5 | 2.50 | 0.8336 | 83.36 | +0 | 0.301 | 0.301 | 6 | 0.2800 | 0.3988 | 4 | +50.63 | 4 | +50.63 |
+| KXWTI-26NOV3014 | 4 | 11-30 15:00Z | 4.5 | 4.50 | 0.8367 | 83.67 | +0 | 0.305 | 0.305 | 9 | 0.2338 | 0.2681 | 5 | +32.78 | 5 | +32.78 |
+| KXWTI-26NOV3014 | 8 | 11-30 11:00Z | 8.5 | 8.50 | 0.8368 | 83.68 | +0 | 0.296 | 0.296 | 13 | 0.1489 | 0.1508 | 10 | -2.46 | 7 | +5.65 |
+| KXWTI-26NOV3014 | 24 | 11-29 19:00Z | 24.5 | 20.50 | 0.8316 | 83.16 | +0 | 0.293 | 0.293 | 13 | 0.0855 | 0.1037 | 0 | n/a | 0 | n/a |
+| KXWTI-26DEC0114 | 2 | 12-01 17:00Z | 2.5 | 2.50 | 0.8589 | 85.89 | +0 | 0.353 | 0.353 | 7 | 0.0596 | 0.0528 | 5 | -1.17 | 5 | -1.17 |
+| KXWTI-26DEC0114 | 4 | 12-01 15:00Z | 4.5 | 4.50 | 0.8608 | 86.08 | +0 | 0.357 | 0.357 | 12 | 0.0327 | 0.0468 | 7 | +10.38 | 6 | +11.34 |
+| KXWTI-26DEC0114 | 8 | 12-01 11:00Z | 8.5 | 8.50 | 0.8318 | 83.18 | +0 | 0.308 | 0.308 | 12 | 0.4198 | 0.3444 | 6 | -63.18 | 4 | -73.05 |
+| KXWTI-26DEC0114 | 24 | 11-30 19:00Z | 24.5 | 24.50 | 0.8249 | 82.49 | +0 | 0.308 | 0.308 | 15 | 0.3792 | 0.3066 | 11 | -58.46 | 6 | -44.48 |
+| KXWTI-26DEC0214 | 2 | 12-02 17:00Z | 2.5 | 2.50 | 0.8614 | 86.30 | +18 | 0.336 | 0.336 | 6 | 0.0843 | 0.0485 | 4 | -5.18 | 4 | -5.18 |
+| KXWTI-26DEC0214 | 4 | 12-02 15:00Z | 4.5 | 4.50 | 0.8737 | 87.53 | +18 | 0.329 | 0.329 | 9 | 0.1048 | 0.1306 | 6 | +24.56 | 5 | +28.35 |
+| KXWTI-26DEC0214 | 8 | 12-02 11:00Z | 8.5 | 8.50 | 0.8722 | 87.38 | +18 | 0.327 | 0.327 | 11 | 0.0710 | 0.0945 | 9 | +20.84 | 5 | +20.47 |
+| KXWTI-26DEC0214 | 24 | 12-01 19:00Z | 24.5 | 24.50 | 0.8605 | 86.05 | +0 | 0.352 | 0.352 | 15 | 0.0718 | 0.0606 | 2 | -35.50 | 0 | n/a |
+| KXWTI-26DEC0314 | 2 | 12-03 17:00Z | 2.5 | 2.50 | 0.8566 | 85.91 | +29 | 0.333 | 0.333 | 6 | 0.2838 | 0.3047 | 3 | +25.85 | 2 | +35.50 |
+| KXWTI-26DEC0314 | 4 | 12-03 15:00Z | 4.5 | 4.50 | 0.8425 | 84.49 | +29 | 0.325 | 0.325 | 8 | 0.0491 | 0.0720 | 4 | +28.55 | 3 | +36.20 |
+| KXWTI-26DEC0314 | 8 | 12-03 11:00Z | 8.5 | 8.50 | 0.8546 | 85.71 | +29 | 0.324 | 0.324 | 12 | 0.1595 | 0.1701 | 5 | +20.94 | 4 | +24.78 |
+| KXWTI-26DEC0314 | 24 | 12-02 19:00Z | 24.5 | 24.50 | 0.8647 | 86.63 | +18 | 0.333 | 0.333 | 15 | 0.2038 | 0.2380 | 3 | +76.83 | 0 | n/a |
+| KXWTI-26DEC0414 | 2 | 12-04 17:00Z | 2.5 | 2.50 | 0.8238 | 82.63 | +31 | 0.338 | 0.338 | 5 | 0.1446 | 0.1161 | 3 | -31.61 | 1 | -68.55 |
+| KXWTI-26DEC0414 | 4 | 12-04 15:00Z | 4.5 | 4.50 | 0.8181 | 82.06 | +31 | 0.335 | 0.335 | 9 | 0.1758 | 0.1078 | 6 | -27.25 | 5 | -33.63 |
+| KXWTI-26DEC0414 | 8 | 12-04 11:00Z | 8.5 | 8.50 | 0.8216 | 82.41 | +31 | 0.338 | 0.338 | 13 | 0.0748 | 0.0666 | 8 | -4.15 | 6 | -8.50 |
+| KXWTI-26DEC0414 | 24 | 12-03 19:00Z | 24.5 | 24.50 | 0.8404 | 84.28 | +29 | 0.345 | 0.345 | 16 | 0.0819 | 0.0920 | 3 | +13.28 | 0 | n/a |
+| KXWTIW-26DEC0414 | 2 | 12-04 17:00Z | 2.5 | 2.50 | 0.8238 | 82.63 | +31 | 0.338 | 0.338 | 4 | 0.2373 | 0.1937 | 1 | -54.75 | 1 | -54.75 |
+| KXWTIW-26DEC0414 | 4 | 12-04 15:00Z | 4.5 | 4.50 | 0.8181 | 82.06 | +31 | 0.335 | 0.335 | 5 | 0.2296 | 0.1681 | 3 | -35.26 | 2 | -54.75 |
+| KXWTIW-26DEC0414 | 8 | 12-04 11:00Z | 8.5 | 8.50 | 0.8216 | 82.41 | +31 | 0.338 | 0.338 | 8 | 0.1022 | 0.0899 | 2 | -6.06 | 2 | -6.06 |
+| KXWTIW-26DEC0414 | 24 | 12-03 19:00Z | 24.5 | 24.50 | 0.8404 | 84.28 | +29 | 0.345 | 0.345 | 7 | 0.1079 | 0.1147 | 1 | -9.58 | 0 | n/a |
+| KXWTI-26DEC0714 | 2 | 12-07 17:00Z | 2.5 | 2.50 | 0.8174 | 81.99 | +31 | 0.340 | 0.340 | 5 | 0.0649 | 0.1675 | 4 | +29.85 | 4 | +29.85 |
+| KXWTI-26DEC0714 | 4 | 12-07 15:00Z | 4.5 | 4.50 | 0.8263 | 82.89 | +31 | 0.339 | 0.339 | 10 | 0.1522 | 0.1951 | 6 | +33.21 | 4 | +29.98 |
+| KXWTI-26DEC0714 | 8 | 12-07 11:00Z | 8.5 | 8.50 | 0.8313 | 83.39 | +31 | 0.339 | 0.339 | 12 | 0.1852 | 0.1991 | 8 | +7.76 | 5 | +27.74 |
+| KXWTI-26DEC0714 | 24 | 12-06 19:00Z | 24.5 | 20.50 | 0.8259 | 82.85 | +31 | 0.335 | 0.335 | 11 | 0.1203 | 0.1984 | 9 | +35.42 | 9 | +35.42 |
+| KXWTI-26DEC0814 | 2 | 12-08 17:00Z | 2.5 | 2.50 | 0.8104 | 81.27 | +28 | 0.338 | 0.338 | 5 | 0.2689 | 0.1721 | 4 | -37.00 | 3 | -47.90 |
+| KXWTI-26DEC0814 | 4 | 12-08 15:00Z | 4.5 | 4.50 | 0.8131 | 81.54 | +28 | 0.341 | 0.341 | 8 | 0.1027 | 0.0635 | 5 | -16.39 | 4 | -22.36 |
+| KXWTI-26DEC0814 | 8 | 12-08 11:00Z | 8.5 | 8.50 | 0.8191 | 82.14 | +28 | 0.342 | 0.342 | 12 | 0.0398 | 0.0500 | 7 | +10.11 | 5 | +12.10 |
+| KXWTI-26DEC0814 | 24 | 12-07 19:00Z | 24.5 | 24.50 | 0.8150 | 81.75 | +31 | 0.338 | 0.338 | 15 | 0.0607 | 0.0480 | 4 | -23.11 | 2 | -16.37 |
+| KXWTI-26DEC0914 | 2 | 12-09 17:00Z | 2.5 | 2.50 | 0.8154 | 81.86 | +40 | 0.341 | 0.341 | 6 | 0.0723 | 0.0479 | 5 | -3.77 | 4 | -5.65 |
+| KXWTI-26DEC0914 | 4 | 12-09 15:00Z | 4.5 | 4.50 | 0.8262 | 82.95 | +40 | 0.334 | 0.334 | 8 | 0.1041 | 0.1273 | 4 | +26.79 | 3 | +18.63 |
+| KXWTI-26DEC0914 | 8 | 12-09 11:00Z | 8.5 | 8.50 | 0.8149 | 81.81 | +40 | 0.337 | 0.337 | 10 | 0.0603 | 0.0609 | 7 | -0.26 | 5 | +5.23 |
+| KXWTI-26DEC0914 | 24 | 12-08 19:00Z | 24.5 | 24.50 | 0.8133 | 81.56 | +28 | 0.338 | 0.338 | 14 | 0.0721 | 0.0514 | 6 | -27.32 | 4 | -24.94 |
+| KXWTI-26DEC1014 | 2 | 12-10 17:00Z | 2.5 | 2.50 | 0.8132 | 81.63 | +38 | 0.318 | 0.318 | 4 | 0.0578 | 0.0532 | 3 | +5.15 | 2 | +3.52 |
+| KXWTI-26DEC1014 | 4 | 12-10 15:00Z | 4.5 | 4.50 | 0.8223 | 82.54 | +38 | 0.304 | 0.304 | 8 | 0.1230 | 0.1544 | 4 | +29.31 | 3 | +37.21 |
+| KXWTI-26DEC1014 | 8 | 12-10 11:00Z | 8.5 | 8.50 | 0.8159 | 81.90 | +38 | 0.332 | 0.332 | 11 | 0.0431 | 0.0579 | 6 | +21.64 | 3 | +22.80 |
+| KXWTI-26DEC1014 | 24 | 12-09 19:00Z | 24.5 | 24.50 | 0.8182 | 82.14 | +40 | 0.337 | 0.337 | 13 | 0.0675 | 0.0710 | 6 | +7.55 | 4 | +1.61 |
+| KXWTI-26DEC1114 | 2 | 12-11 17:00Z | 2.5 | 2.50 | 0.7689 | 77.20 | +40 | 0.362 | 0.362 | 6 | 0.0391 | 0.0443 | 3 | +8.36 | 3 | +8.36 |
+| KXWTI-26DEC1114 | 4 | 12-11 15:00Z | 4.5 | 4.50 | 0.7560 | 75.90 | +40 | 0.356 | 0.356 | 8 | 0.2349 | 0.1695 | 6 | -29.29 | 4 | -46.50 |
+| KXWTI-26DEC1114 | 8 | 12-11 11:00Z | 8.5 | 8.50 | 0.7685 | 77.16 | +40 | 0.329 | 0.329 | 13 | 0.0329 | 0.0582 | 11 | +16.29 | 9 | +19.08 |
+| KXWTI-26DEC1114 | 24 | 12-10 19:00Z | 24.5 | 24.50 | 0.8140 | 81.71 | +38 | 0.316 | 0.316 | 14 | 0.3688 | 0.4066 | 4 | +76.10 | 1 | +72.65 |
+| KXWTIW-26DEC1114 | 2 | 12-11 17:00Z | 2.5 | 2.50 | 0.7689 | 77.20 | +40 | 0.362 | 0.362 | 4 | 0.0791 | 0.0700 | 2 | -8.56 | 1 | -28.38 |
+| KXWTIW-26DEC1114 | 4 | 12-11 15:00Z | 4.5 | 4.50 | 0.7560 | 75.90 | +40 | 0.356 | 0.356 | 6 | 0.2035 | 0.1529 | 3 | -37.88 | 2 | -58.69 |
+| KXWTIW-26DEC1114 | 8 | 12-11 11:00Z | 8.5 | 8.50 | 0.7685 | 77.16 | +40 | 0.329 | 0.329 | 6 | 0.0877 | 0.1114 | 4 | +15.14 | 3 | +18.00 |
+| KXWTIW-26DEC1114 | 24 | 12-10 19:00Z | 24.5 | 24.50 | 0.8140 | 81.71 | +38 | 0.316 | 0.316 | 7 | 0.0238 | 0.0270 | 0 | n/a | 0 | n/a |
+| KXWTI-26DEC1414 | 2 | 12-14 17:00Z | 2.5 | 2.50 | 0.7710 | 77.40 | +39 | 0.361 | 0.361 | 5 | 0.0793 | 0.0492 | 4 | -7.08 | 3 | -11.93 |
+| KXWTI-26DEC1414 | 4 | 12-14 15:00Z | 4.5 | 4.50 | 0.7759 | 77.89 | +39 | 0.365 | 0.365 | 7 | 0.0515 | 0.0745 | 5 | +15.83 | 3 | +32.63 |
+| KXWTI-26DEC1414 | 8 | 12-14 11:00Z | 8.5 | 8.50 | 0.7769 | 77.99 | +39 | 0.364 | 0.364 | 12 | 0.0437 | 0.0599 | 6 | +24.40 | 4 | +33.33 |
+| KXWTI-26DEC1414 | 24 | 12-13 19:00Z | 24.5 | 20.50 | 0.7637 | 76.67 | +39 | 0.362 | 0.362 | 11 | 0.1170 | 0.0896 | 5 | -29.24 | 3 | -27.29 |
+| KXWTI-26DEC1514 | 2 | 12-15 17:00Z | 2.5 | 2.50 | 0.7539 | 75.67 | +37 | 0.353 | 0.353 | 4 | 0.1692 | 0.0929 | 3 | -23.87 | 2 | -40.96 |
+| KXWTI-26DEC1514 | 4 | 12-15 15:00Z | 4.5 | 4.50 | 0.7633 | 76.61 | +37 | 0.349 | 0.349 | 8 | 0.0584 | 0.0878 | 4 | +26.75 | 3 | +30.33 |
+| KXWTI-26DEC1514 | 8 | 12-15 11:00Z | 8.5 | 8.50 | 0.7634 | 76.62 | +37 | 0.346 | 0.346 | 11 | 0.0510 | 0.0791 | 7 | +20.33 | 4 | +38.08 |
+| KXWTI-26DEC1514 | 24 | 12-14 19:00Z | 24.5 | 24.50 | 0.7740 | 77.70 | +39 | 0.350 | 0.350 | 15 | 0.1158 | 0.1427 | 3 | +69.94 | 0 | n/a |
+| KXWTI-26DEC1614 | 2 | 12-16 17:00Z | 2.5 | 2.50 | 0.7765 | 77.97 | +41 | 0.344 | 0.344 | 4 | 0.0743 | 0.0556 | 4 | +5.28 | 4 | +5.28 |
+| KXWTI-26DEC1614 | 4 | 12-16 15:00Z | 4.5 | 4.50 | 0.7732 | 77.64 | +41 | 0.347 | 0.347 | 7 | 0.0469 | 0.0793 | 6 | +13.15 | 4 | +20.46 |
+| KXWTI-26DEC1614 | 8 | 12-16 11:00Z | 8.5 | 8.50 | 0.7664 | 76.95 | +41 | 0.344 | 0.344 | 11 | 0.0839 | 0.1376 | 9 | +28.27 | 8 | +33.14 |
+| KXWTI-26DEC1614 | 24 | 12-15 19:00Z | 24.5 | 24.50 | 0.7542 | 75.70 | +37 | 0.348 | 0.348 | 16 | 0.1588 | 0.1855 | 3 | +81.00 | 0 | n/a |
+| KXWTI-26DEC1714 | 2 | 12-17 17:00Z | 2.5 | 2.50 | 0.8113 | 81.42 | +35 | 0.344 | 0.344 | 5 | 0.1664 | 0.0607 | 4 | -16.27 | 4 | -16.27 |
+| KXWTI-26DEC1714 | 4 | 12-17 15:00Z | 4.5 | 4.50 | 0.8054 | 80.83 | +35 | 0.344 | 0.344 | 7 | 0.0480 | 0.0681 | 6 | +10.31 | 5 | +11.62 |
+| KXWTI-26DEC1714 | 8 | 12-17 11:00Z | 8.5 | 8.50 | 0.7944 | 79.72 | +35 | 0.341 | 0.341 | 10 | 0.1216 | 0.1840 | 8 | +34.58 | 6 | +46.42 |
+| KXWTI-26DEC1714 | 24 | 12-16 19:00Z | 24.5 | 24.50 | 0.7821 | 78.53 | +41 | 0.345 | 0.345 | 12 | 0.2325 | 0.3220 | 6 | +68.11 | 5 | +80.24 |
+| KXWTIW-26DEC1814 | 2 | 12-18 17:00Z | 2.5 | 2.50 | 0.8082 | 81.10 | +35 | 0.327 | 0.327 | 4 | 0.1599 | 0.0609 | 3 | -21.89 | 3 | -21.89 |
+| KXWTIW-26DEC1814 | 4 | 12-18 15:00Z | 4.5 | 4.50 | 0.8111 | 81.39 | +35 | 0.333 | 0.333 | 4 | 0.2061 | 0.1159 | 4 | -23.64 | 4 | -23.64 |
+| KXWTIW-26DEC1814 | 8 | 12-18 11:00Z | 8.5 | 8.50 | 0.8009 | 80.37 | +35 | 0.333 | 0.333 | 7 | 0.0729 | 0.0762 | 3 | -1.60 | 0 | n/a |
+| KXWTIW-26DEC1814 | 24 | 12-17 19:00Z | 24.5 | 24.50 | 0.8073 | 81.02 | +35 | 0.343 | 0.343 | 7 | 0.1036 | 0.0946 | 0 | n/a | 0 | n/a |
+| KXWTI-26DEC1818 | 2 | 12-18 21:00Z | 2.5 | 1.00 | 0.8092 | 81.15 | +29 | 0.327 | 0.327 | 3 | 0.1665 | 0.0068 | 2 | -11.65 | 2 | -11.65 |
+| KXWTI-26DEC1818 | 4 | 12-18 19:00Z | 4.5 | 3.00 | 0.8113 | 81.41 | +35 | 0.327 | 0.327 | 4 | 0.2031 | 0.1283 | 3 | -33.72 | 3 | -33.72 |
+| KXWTI-26DEC1818 | 8 | 12-18 15:00Z | 8.5 | 7.00 | 0.8111 | 81.39 | +35 | 0.333 | 0.333 | 10 | 0.0768 | 0.0479 | 8 | -8.07 | 6 | -9.96 |
+| KXWTI-26DEC1818 | 24 | 12-17 23:00Z | 24.5 | 23.00 | 0.8068 | 80.96 | +35 | 0.342 | 0.342 | 14 | 0.0573 | 0.0491 | 7 | -3.35 | 5 | -9.68 |
+(* = sigma floored)
+
+## 8. Second sample: recorded frames from 2026-12-19 (DESCRIPTIVE, labelled; the prereg uses it only as a second sample)
+skipped K:KXWTI-26DEC2818: print none, rungs without result 18 (unsettled or no print: excluded)
+skipped K:KXWTI-26DEC2918: print none, rungs without result 10 (unsettled or no print: excluded)
+events: 5 settled WTI events from the recorded frames; frames are the engine's own (sizes exist, perps exist but are NOT used: fair uses the candle file as above); frame = last recorded frame with ts <= close - h (D7), so a frame is older than the target by up to the recording cadence.  Of these, closes at 23:30Z: 4 (their print is the 14:30 ET settlement, 4 h before the close, so T to the close over-counts 4 h of diffusion that never happens).
+| event | h | frame | hours to close | rungs | BrierA | BrierB | BrierC (common) | entries 3c | P&L 3c | entries 5c | P&L 5c |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXWTI-26DEC2118 | 2 | 12-21 21:16Z | 2.2 | 2 | 0.0952 | 0.0018 | n/a | 2 | -5.87 | 2 | -5.87 |
+| KXWTI-26DEC2118 | 4 | 12-21 19:12Z | 4.3 | 3 | 0.0921 | 0.0856 | 0.0792 | 3 | +6.94 | 2 | +15.72 |
+| KXWTI-26DEC2118 | 8 | 12-21 15:07Z | 8.4 | 8 | 0.0579 | 0.0441 | 0.0481 | 2 | -15.34 | 0 | n/a |
+| KXWTI-26DEC2118 | 24 | 12-20 22:59Z | 24.5 | 6 | 0.0847 | 0.0843 | 0.0796 | 4 | +11.40 | 3 | +3.74 |
+| KXWTI-26DEC2218 | 2 | skipped: no scored rung |
+| KXWTI-26DEC2218 | 4 | 12-22 19:19Z | 4.2 | 4 | 0.0657 | 0.0579 | 0.0719 | 1 | -10.63 | 1 | -10.63 |
+| KXWTI-26DEC2218 | 8 | 12-22 15:13Z | 8.3 | 9 | 0.0501 | 0.0465 | 0.0502 | 0 | n/a | 0 | n/a |
+| KXWTI-26DEC2218 | 24 | 12-21 23:20Z | 24.2 | 9 | 0.1848 | 0.2012 | 0.2010 | 5 | +20.16 | 1 | +71.62 |
+| KXWTI-26DEC2318 | 2 | skipped: no scored rung |
+| KXWTI-26DEC2318 | 4 | 12-23 19:18Z | 4.2 | 4 | 0.1028 | 0.1451 | 0.1329 | 3 | +15.06 | 2 | +33.67 |
+| KXWTI-26DEC2318 | 8 | 12-23 15:12Z | 8.3 | 7 | 0.0545 | 0.0659 | 0.0691 | 6 | +8.55 | 4 | +14.88 |
+| KXWTI-26DEC2318 | 24 | 12-22 23:25Z | 24.1 | 11 | 0.4818 | 0.3973 | 0.3994 | 8 | -53.13 | 6 | -53.27 |
+| KXWTIW-26DEC2414 | 2 | 12-24 17:17Z | 2.2 | 3 | 0.1158 | 0.2328 | n/a | 2 | +56.80 | 2 | +56.80 |
+| KXWTIW-26DEC2414 | 4 | 12-24 15:13Z | 4.3 | 4 | 0.0733 | 0.0890 | 0.0836 | 1 | +49.25 | 1 | +49.25 |
+| KXWTIW-26DEC2414 | 8 | 12-24 11:08Z | 8.4 | 5 | 0.1270 | 0.1249 | 0.1162 | 0 | n/a | 0 | n/a |
+| KXWTIW-26DEC2414 | 24 | 12-23 19:18Z | 24.2 | 6 | 0.1125 | 0.1060 | 0.0928 | 2 | +11.64 | 0 | n/a |
+| KXWTI-26DEC2418 | 2 | skipped: perp candle file ends before the frame |
+| KXWTI-26DEC2418 | 4 | skipped: perp candle file ends before the frame |
+| KXWTI-26DEC2418 | 8 | 12-24 15:13Z | 8.3 | 6 | 0.0627 | 0.0492 | 0.0528 | 3 | -22.10 | 0 | n/a |
+| KXWTI-26DEC2418 | 24 | 12-23 23:23Z | 24.1 | 10 | 0.0832 | 0.0675 | 0.0667 | 5 | -16.49 | 4 | -14.29 |
+
+| h | events | Brier A | Brier B | A-B event mean (t) | P&L 3c cluster mean (clusters) | P&L 5c cluster mean (clusters) |
+|---|---|---|---|---|---|---|
+| 2 | 2 | 0.1055 | 0.1173 | -0.0118 (t -0.11) | +25.46 (2) | +25.46 (2) |
+| 4 | 4 | 0.0835 | 0.0944 | -0.0109 (t -0.93) | +15.15 (4) | +22.00 (4) |
+| 8 | 5 | 0.0704 | 0.0661 | +0.0043 (t +0.93) | -9.63 (3) | +14.88 (1) |
+| 24 | 5 | 0.1894 | 0.1713 | +0.0181 (t +1.04) | -5.28 (5) | +1.95 (4) |
+fewer than 10 events: no t-test is a verdict here.
+
+## 9. Self-check: a second code path (pure python, math.erf, independent candle / vol / basis / fair arithmetic)
+(a) loo_gen(starts=(0.003,)) vs the verbatim loo_fair on K:KXWTI-26DEC0114 h=4 (15 two-sided rungs): max abs difference 5.46e-07 (the multi-start version differs only if a start finds a lower cost)
+(b) K:KXWTI-26DEC0114 h=4 frame 12-01 15:00Z: main path S 0.8608 sigma(real) 0.357201 T 4.5000 b +0.000000 | second path S 0.8608 sigma(real) 0.357201 T 4.5000 b +0.000000
+    max |A_main - A_second| over the event's 12 scored rungs: 1.11e-16
+    hand number 1: rung KXWTI-26DEC0114-T86.49 (K 86.49): S' = 0.8608 x 100 x (1 +0.000000) = 86.0800; s = 0.357201 x sqrt(4.5000 / 6188) = 0.009633; A = 1 - Phi((ln 86.49 - ln 86.0800) / 0.009633) = 0.310903 (main path 0.310903)
+    hand number 2: event Brier A 0.032688 (main 0.032688), Brier B 0.046833 (main 0.046833); 5c entries 6 (main 6), mean P&L +11.3367 c (main +11.3367 c)
+    hand number 3: first 5c entry in the table, K:KXWTI-26DEC0114 h=2 N side on KXWTI-26DEC0114-T85.49: ask 0.84 (yes) / 0.18 (no), outcome 1, fee-inclusive P&L by hand -19.0400 c vs main -19.0400 c
+look-ahead audit over all valid cells: 0 cells with a spot candle ending after the frame ts or a frame later than close - h
+NO-LOOK-AHEAD PROOF (END-LABEL): run_cell asserted spot candle end (= label) <= frame ts in 98 cells (all historical and recorded cells reaching the spot step; 78 valid historical cells audited again above); largest frame-ts minus spot-candle-end = 48.99 h; the vol window asserts every return end <= t; basis observations use closes < t only
+basis input audit: cells whose basis used a close at or after the frame ts: 0 by construction (o['close'] < t); inconsistencies counted: 0
+(c) cluster t, test h=8 m=5c: n 9, statistics.mean 22.903222 vs 22.903222, hand t 3.944531 vs cstat 3.944531 vs scipy ttest_1samp 3.944531
+(c) cluster t, test h=4 m=3c: n 10, statistics.mean -0.239500 vs -0.239500, hand t -0.027533 vs cstat -0.027533 vs scipy ttest_1samp -0.027533
+
+## 10. SUMMARY BLOCK (the note pastes this verbatim)
+OVERLAP: 20 WTI events with a valid cell (KXWTI 16, KXWTIW 4); train 10, test 10; pooled WTI >= 10: yes; KXWTIW alone >= 10: NO
+BASIS: 21 distinct closes, mean +22.0 bp, sd 42.8 bp
+TEST half (second 10 events by close), Brier A - B (negative = model better), event-cluster mean [boot CI], t, p_bonf(N=36):
+  h= 2  events 10  rungs  45  A 0.1064  B 0.0542  A-B +0.0522 [+0.0222, +0.0857]  t +3.02  p_bonf 0.52
+  h= 4  events 10  rungs  67  A 0.1279  B 0.1158  A-B +0.0121 [-0.0167, +0.0437]  t +0.75  p_bonf 1.00
+  h= 8  events 10  rungs 101  A 0.0674  B 0.0873  A-B -0.0199 [-0.0350, -0.0045]  t -2.41  p_bonf 1.00
+  h=24  events 10  rungs 123  A 0.1317  B 0.1439  A-B -0.0122 [-0.0337, +0.0065]  t -1.12  p_bonf 1.00
+TRAIN half (first 10 events by close), Brier A - B (negative = model better), event-cluster mean [boot CI], t, p_bonf(N=36):
+  h= 2  events 10  rungs  54  A 0.1738  B 0.1670  A-B +0.0068 [-0.0361, +0.0454]  t +0.31  p_bonf 1.00
+  h= 4  events 10  rungs  82  A 0.1250  B 0.1298  A-B -0.0048 [-0.0284, +0.0225]  t -0.35  p_bonf 1.00
+  h= 8  events 10  rungs 111  A 0.1628  B 0.1588  A-B +0.0040 [-0.0093, +0.0227]  t +0.46  p_bonf 1.00
+  h=24  events  8  rungs 107  A 0.1389  B 0.1452  A-B -0.0063 [-0.0333, +0.0233]  t -0.42  p_bonf 1.00
+ALL 20 events, Brier A - B (negative = model better), event-cluster mean [boot CI], t, p_bonf(N=36):
+  h= 2  events 20  rungs  99  A 0.1401  B 0.1106  A-B +0.0295 [+0.0018, +0.0568]  t +2.02  p_bonf 1.00
+  h= 4  events 20  rungs 149  A 0.1265  B 0.1228  A-B +0.0037 [-0.0153, +0.0249]  t +0.35  p_bonf 1.00
+  h= 8  events 20  rungs 212  A 0.1151  B 0.1231  A-B -0.0080 [-0.0199, +0.0049]  t -1.23  p_bonf 1.00
+  h=24  events 18  rungs 230  A 0.1349  B 0.1445  A-B -0.0096 [-0.0269, +0.0066]  t -1.09  p_bonf 1.00
+TEST half (second 10 events by close), entry P&L of A, cents/contract, cluster mean [boot CI], t, p_bonf, clusters, entries, verdict:
+  h= 2 m=3c  events scored 10  clusters 10  entries  33  mean -7.43 [-14.18, -0.71]  t -2.07  p_bonf 1.00  unproven
+  h= 2 m=5c  events scored 10  clusters 10  entries  28  mean -11.96 [-21.41, -3.07]  t -2.41  p_bonf 1.00  unproven
+  h= 4 m=3c  events scored 10  clusters 10  entries  45  mean -0.24 [-16.97, +15.38]  t -0.03  p_bonf 1.00  no edge
+  h= 4 m=5c  events scored 10  clusters 10  entries  34  mean -1.17 [-23.10, +18.78]  t -0.10  p_bonf 1.00  no edge
+  h= 8 m=3c  events scored 10  clusters 10  entries  69  mean +15.07 [+6.44, +22.85]  t +3.41  p_bonf 0.28  unproven
+  h= 8 m=5c  events scored 10  clusters  9  entries  48  mean +22.90 [+11.57, +32.92]  t +3.94  p_bonf 0.15  unproven
+  h=24 m=3c  events scored 10  clusters  8  entries  40  mean +30.35 [-0.19, +61.16]  t +1.79  p_bonf 1.00  unproven
+  h=24 m=5c  events scored 10  clusters  6  entries  22  mean +15.43 [-17.97, +50.27]  t +0.78  p_bonf 1.00  unproven
+TRAIN half (first 10 events by close), entry P&L of A, cents/contract, cluster mean [boot CI], t, p_bonf, clusters, entries, verdict:
+  h= 2 m=3c  events scored 10  clusters 10  entries  34  mean -8.39 [-27.79, +12.36]  t -0.77  p_bonf 1.00  no edge
+  h= 2 m=5c  events scored 10  clusters 10  entries  28  mean -14.16 [-38.69, +11.24]  t -1.05  p_bonf 1.00  unproven
+  h= 4 m=3c  events scored 10  clusters 10  entries  49  mean +11.77 [-5.43, +26.83]  t +1.35  p_bonf 1.00  unproven
+  h= 4 m=5c  events scored 10  clusters 10  entries  39  mean +9.07 [-11.90, +27.01]  t +0.86  p_bonf 1.00  no edge
+  h= 8 m=3c  events scored 10  clusters 10  entries  62  mean -2.23 [-18.28, +9.35]  t -0.30  p_bonf 1.00  no edge
+  h= 8 m=5c  events scored 10  clusters 10  entries  43  mean -0.22 [-20.98, +15.93]  t -0.02  p_bonf 1.00  no edge
+  h=24 m=3c  events scored  8  clusters  7  entries  33  mean -0.16 [-29.75, +32.46]  t -0.01  p_bonf 1.00  unproven
+  h=24 m=5c  events scored  8  clusters  3  entries  17  mean -8.48 [-44.48, +35.42]  t -0.36  p_bonf 1.00  unproven
+ALL 20 events, entry P&L of A, cents/contract, cluster mean [boot CI], t, p_bonf, clusters, entries, verdict:
+  h= 2 m=3c  events scored 20  clusters 20  entries  67  mean -7.91 [-18.36, +2.87]  t -1.41  p_bonf 1.00  unproven
+  h= 2 m=5c  events scored 20  clusters 20  entries  56  mean -13.06 [-26.56, +0.20]  t -1.86  p_bonf 1.00  unproven
+  h= 4 m=3c  events scored 20  clusters 20  entries  94  mean +5.76 [-6.28, +16.80]  t +0.94  p_bonf 1.00  no edge
+  h= 4 m=5c  events scored 20  clusters 20  entries  73  mean +3.95 [-11.23, +17.55]  t +0.52  p_bonf 1.00  no edge
+  h= 8 m=3c  events scored 20  clusters 20  entries 131  mean +6.42 [-3.36, +14.49]  t +1.37  p_bonf 1.00  unproven
+  h= 8 m=5c  events scored 20  clusters 19  entries  91  mean +10.73 [-2.42, +21.76]  t +1.69  p_bonf 1.00  unproven
+  h=24 m=3c  events scored 18  clusters 15  entries  73  mean +16.11 [-6.37, +40.46]  t +1.30  p_bonf 1.00  unproven
+  h=24 m=5c  events scored 18  clusters  9  entries  39  mean +7.46 [-18.47, +36.22]  t +0.50  p_bonf 1.00  unproven
+VERDICT COUNTS over the 8 P&L cells per split (prereg bars: candidate needs >= 30 clusters; no edge needs >= 10 clusters and |t| < 1): {'all:no edge': 2, 'all:unproven': 6, 'test:no edge': 2, 'test:unproven': 6, 'train:no edge': 4, 'train:unproven': 4}
+PASS BAR TO BUILD A BOT MET (formal, test half, any horizon): YES
