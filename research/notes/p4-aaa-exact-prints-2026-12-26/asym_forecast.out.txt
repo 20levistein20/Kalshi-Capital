@@ -1,0 +1,198 @@
+P4 asymmetric momentum test on exact AAA prints: 126 prints 2026-08-22..2026-12-25, 125 changes
+Rows whose gas_src/diesel_src is not "history" (empty in the CSV; last rows, 2026-12-20..2026-12-25): 6, all used as given.
+No RNG is used; output is deterministic.
+
+########## TEST 1: descriptive ##########
+--- gas ---
+  first part (Aug 23..Oct 5)   changes= 44  up= 24 flat=  1 down= 19
+      up-day   (c): n=24 mean +1.765 median +0.870 max +7.31
+      down-day (c): n=19 mean -0.847 median -0.440 min -2.15
+  second part (Oct 6..Dec 25)  changes= 81  up= 12 flat=  2 down= 67
+      up-day   (c): n=12 mean +0.688 median +0.620 max +2.25
+      down-day (c): n=67 mean -1.640 median -1.640 min -3.59
+  all                          changes=125  up= 36 flat=  3 down= 86
+      up-day   (c): n=36 mean +1.406 median +0.720 max +7.31
+      down-day (c): n=86 mean -1.465 median -1.365 min -3.59
+  7-day window ending in first part  biggest rise +17.75 c (2026-09-08..2026-09-15)  biggest fall -11.15 c (2026-09-28..2026-10-05)  [38 windows]
+  7-day window ending in second part biggest rise -0.95 c (2026-10-19..2026-10-26)  biggest fall -19.75 c (2026-11-09..2026-11-16)  [81 windows]
+  7-day window ending in all         biggest rise +17.75 c (2026-09-08..2026-09-15)  biggest fall -19.75 c (2026-11-09..2026-11-16)  [119 windows]
+  lag-1 autocorr of daily changes, all pairs: 0.733 (n=124)
+     all pairs, first part  (dP(t) dated in part): 0.655 (n=44)
+     all pairs, second part (dP(t) dated in part): 0.635 (n=80)
+     regime UP  (w>0): lag-1 autocorr 0.514 (n=26)
+     regime DOWN(w<0): lag-1 autocorr 0.665 (n=92)
+     (w==0 ties excluded from regime stats: 0)
+
+--- diesel ---
+  first part (Aug 23..Oct 5)   changes= 44  up= 25 flat=  1 down= 18
+      up-day   (c): n=25 mean +3.824 median +3.490 max +10.46
+      down-day (c): n=18 mean -1.276 median -1.260 min -2.52
+  second part (Oct 6..Dec 25)  changes= 81  up= 12 flat=  1 down= 68
+      up-day   (c): n=12 mean +0.911 median +0.850 max +2.10
+      down-day (c): n=68 mean -2.143 median -2.020 min -6.83
+  all                          changes=125  up= 37 flat=  2 down= 86
+      up-day   (c): n=37 mean +2.879 median +1.840 max +10.46
+      down-day (c): n=86 mean -1.962 median -1.820 min -6.83
+  7-day window ending in first part  biggest rise +41.83 c (2026-09-10..2026-09-17)  biggest fall -13.24 c (2026-09-28..2026-10-05)  [38 windows]
+  7-day window ending in second part biggest rise +5.22 c (2026-10-12..2026-10-19)  biggest fall -22.82 c (2026-12-10..2026-12-17)  [81 windows]
+  7-day window ending in all         biggest rise +41.83 c (2026-09-10..2026-09-17)  biggest fall -22.82 c (2026-12-10..2026-12-17)  [119 windows]
+  lag-1 autocorr of daily changes, all pairs: 0.821 (n=124)
+     all pairs, first part  (dP(t) dated in part): 0.800 (n=44)
+     all pairs, second part (dP(t) dated in part): 0.595 (n=80)
+     regime UP  (w>0): lag-1 autocorr 0.770 (n=40)
+     regime DOWN(w<0): lag-1 autocorr 0.478 (n=78)
+     (w==0 ties excluded from regime stats: 0)
+
+########## TEST 2: rockets & feathers speed ##########
+--- gas ---   dP(t+1)=a+b*dP(t), in cents, t>=7
+  regime UP   n= 26  a=+0.605 (se 0.462)  b=+0.518 (se 0.176, HC1 se 0.156)  resid sd 1.942 c  half-life 1.05 d  [b-1se: 0.65 d ; b+1se: 1.90 d]   <-- SMALL n
+  regime DOWN n= 92  a=-0.337 (se 0.143)  b=+0.695 (se 0.082, HC1 se 0.084)  resid sd 0.979 c  half-life 1.91 d  [b-1se: 1.42 d ; b+1se: 2.75 d]
+  up - down persistence b        = -0.177  se 0.195  t = -0.91
+  up - down intercept a (c/day)  = +0.942  se 0.483  t = +1.95
+
+--- diesel ---   dP(t+1)=a+b*dP(t), in cents, t>=7
+  regime UP   n= 40  a=+0.200 (se 0.412)  b=+0.801 (se 0.108, HC1 se 0.137)  resid sd 2.087 c  half-life 3.13 d  [b-1se: 1.90 d ; b+1se: 7.28 d]
+  regime DOWN n= 78  a=-0.755 (se 0.280)  b=+0.558 (se 0.117, HC1 se 0.169)  resid sd 1.390 c  half-life 1.19 d  [b-1se: 0.84 d ; b+1se: 1.76 d]
+  up - down persistence b        = +0.244  se 0.159  t = +1.53
+  up - down intercept a (c/day)  = +0.955  se 0.498  t = +1.92
+
+########## TEST 3: walk-forward contest ##########
+##### TEST 3 (primary, min training 42 days)  (min origin idx 42 = 2026-10-03; last origin depends on h; lambdas in c-per-c, errors in cents)
+=== gas ===
+  h=1  lambdas at first origin: M 0.810 | A up 0.779 (n_pairs 26) down 1.502 (n 9) | D 0.857 ;  at last origin: M 0.868 | A up 0.779 (26) down 0.901 (91) | D 0.949
+    first (origins<=Oct3)  n_origins=  1  RMSE(c): R 1.100  M 0.134  A 1.190  D 0.044
+       M vs R: non-overlap n=  1 mean(e_M^2-e_R^2)=-1.192 c^2  t=n/a | all-origin mean diff -1.192 c^2 (n=1)  <-- n<3, no test
+       A vs M: non-overlap n=  1 mean(e_A^2-e_M^2)=+1.398 c^2  t=n/a | all-origin mean diff +1.398 c^2 (n=1)  <-- n<3, no test
+       D vs R: non-overlap n=  1 mean(e_D^2-e_R^2)=-1.208 c^2  t=n/a | all-origin mean diff -1.208 c^2 (n=1)  <-- n<3, no test
+    later (origins>=Oct4)  n_origins= 82  RMSE(c): R 1.762  M 1.072  A 1.090  D 1.028
+       M vs R: non-overlap n= 82 mean(e_M^2-e_R^2)=-1.958 c^2  t=-4.85 | all-origin mean diff -1.958 c^2 (n=82)
+       A vs M: non-overlap n= 82 mean(e_A^2-e_M^2)=+0.039 c^2  t=+1.11 | all-origin mean diff +0.039 c^2 (n=82)
+       D vs R: non-overlap n= 82 mean(e_D^2-e_R^2)=-2.050 c^2  t=-5.31 | all-origin mean diff -2.050 c^2 (n=82)
+    all origins            n_origins= 83  RMSE(c): R 1.756  M 1.065  A 1.091  D 1.022
+       M vs R: non-overlap n= 83 mean(e_M^2-e_R^2)=-1.948 c^2  t=-4.88 | all-origin mean diff -1.948 c^2 (n=83)
+       A vs M: non-overlap n= 83 mean(e_A^2-e_M^2)=+0.055 c^2  t=+1.44 | all-origin mean diff +0.055 c^2 (n=83)
+       D vs R: non-overlap n= 83 mean(e_D^2-e_R^2)=-2.039 c^2  t=-5.35 | all-origin mean diff -2.039 c^2 (n=83)
+  h=3  lambdas at first origin: M 0.762 | A up 0.762 (n_pairs 26) down 0.763 (n 7) | D 0.621 ;  at last origin: M 0.852 | A up 0.762 (26) down 0.885 (87) | D 0.919
+    first (origins<=Oct3)  n_origins=  1  RMSE(c): R 1.220  M 2.264  A 2.268  D 0.646
+       M vs R: non-overlap n=  1 mean(e_M^2-e_R^2)=+3.636 c^2  t=n/a  t over 3 block offsets in [n/a, n/a] | all-origin mean diff +3.636 c^2 (n=1)  <-- n<3, no test
+       A vs M: non-overlap n=  1 mean(e_A^2-e_M^2)=+0.020 c^2  t=n/a  t over 3 block offsets in [n/a, n/a] | all-origin mean diff +0.020 c^2 (n=1)  <-- n<3, no test
+       D vs R: non-overlap n=  1 mean(e_D^2-e_R^2)=-1.071 c^2  t=n/a  t over 3 block offsets in [n/a, n/a] | all-origin mean diff -1.071 c^2 (n=1)  <-- n<3, no test
+    later (origins>=Oct4)  n_origins= 80  RMSE(c): R 4.932  M 2.711  A 2.893  D 3.221
+       M vs R: non-overlap n= 27 mean(e_M^2-e_R^2)=-16.515 c^2  t=-3.08  t over 3 block offsets in [-3.16, -3.08] | all-origin mean diff -16.978 c^2 (n=80)
+       A vs M: non-overlap n= 27 mean(e_A^2-e_M^2)=+1.243 c^2  t=+1.56  t over 3 block offsets in [+1.35, +1.93] | all-origin mean diff +1.023 c^2 (n=80)
+       D vs R: non-overlap n= 27 mean(e_D^2-e_R^2)=-14.430 c^2  t=-3.81  t over 3 block offsets in [-3.81, -3.08] | all-origin mean diff -13.952 c^2 (n=80)
+    all origins            n_origins= 81  RMSE(c): R 4.903  M 2.706  A 2.886  D 3.202
+       M vs R: non-overlap n= 27 mean(e_M^2-e_R^2)=-16.869 c^2  t=-3.10  t over 3 block offsets in [-3.16, -3.08] | all-origin mean diff -16.724 c^2 (n=81)
+       A vs M: non-overlap n= 27 mean(e_A^2-e_M^2)=+0.741 c^2  t=+1.35  t over 3 block offsets in [+1.35, +1.93] | all-origin mean diff +1.011 c^2 (n=81)
+       D vs R: non-overlap n= 27 mean(e_D^2-e_R^2)=-13.211 c^2  t=-3.07  t over 3 block offsets in [-3.81, -3.07] | all-origin mean diff -13.793 c^2 (n=81)
+  h=7  lambdas at first origin: M 0.631 | A up 0.644 (n_pairs 25) down 0.631 (n 4) | D 0.717 ;  at last origin: M 0.798 | A up 0.643 (26) down 0.858 (79) | D 1.229
+    first (origins<=Oct3)  n_origins=  1  RMSE(c): R 1.380  M 5.357  A 5.357  D 2.109
+       M vs R: non-overlap n=  1 mean(e_M^2-e_R^2)=+26.790 c^2  t=n/a  t over 7 block offsets in [n/a, n/a] | all-origin mean diff +26.790 c^2 (n=1)  <-- n<3, no test
+       A vs M: non-overlap n=  1 mean(e_A^2-e_M^2)=+0.000 c^2  t=n/a  t over 7 block offsets in [n/a, n/a] | all-origin mean diff +0.000 c^2 (n=1)  <-- n<3, no test
+       D vs R: non-overlap n=  1 mean(e_D^2-e_R^2)=+2.543 c^2  t=n/a  t over 7 block offsets in [n/a, n/a] | all-origin mean diff +2.543 c^2 (n=1)  <-- n<3, no test
+    later (origins>=Oct4)  n_origins= 76  RMSE(c): R 11.223  M 6.151  A 8.198  D 7.643
+       M vs R: non-overlap n= 11 mean(e_M^2-e_R^2)=-86.669 c^2  t=-2.27  t over 7 block offsets in [-2.57, -2.08] | all-origin mean diff -88.120 c^2 (n=76)
+       A vs M: non-overlap n= 11 mean(e_A^2-e_M^2)=+6.981 c^2  t=+1.42  t over 7 block offsets in [+1.06, +2.57] | all-origin mean diff +29.375 c^2 (n=76)
+       D vs R: non-overlap n= 11 mean(e_D^2-e_R^2)=-54.907 c^2  t=-2.99  t over 7 block offsets in [-2.99, -1.84] | all-origin mean diff -67.547 c^2 (n=76)
+    all origins            n_origins= 77  RMSE(c): R 11.151  M 6.142  A 8.168  D 7.597
+       M vs R: non-overlap n= 11 mean(e_M^2-e_R^2)=-87.958 c^2  t=-2.39  t over 7 block offsets in [-2.45, -2.08] | all-origin mean diff -86.627 c^2 (n=77)
+       A vs M: non-overlap n= 11 mean(e_A^2-e_M^2)=+8.121 c^2  t=+1.78  t over 7 block offsets in [+1.06, +2.57] | all-origin mean diff +28.994 c^2 (n=77)
+       D vs R: non-overlap n= 11 mean(e_D^2-e_R^2)=-80.602 c^2  t=-2.58  t over 7 block offsets in [-2.99, -1.84] | all-origin mean diff -66.637 c^2 (n=77)
+
+=== diesel ===
+  h=1  lambdas at first origin: M 0.816 | A up 0.802 (n_pairs 26) down 1.270 (n 9) | D 1.050 ;  at last origin: M 0.882 | A up 0.791 (40) down 0.977 (77) | D 1.032
+    first (origins<=Oct3)  n_origins=  1  RMSE(c): R 1.200  M 0.297  A 1.131  D 0.245
+       M vs R: non-overlap n=  1 mean(e_M^2-e_R^2)=-1.352 c^2  t=n/a | all-origin mean diff -1.352 c^2 (n=1)  <-- n<3, no test
+       A vs M: non-overlap n=  1 mean(e_A^2-e_M^2)=+1.190 c^2  t=n/a | all-origin mean diff +1.190 c^2 (n=1)  <-- n<3, no test
+       D vs R: non-overlap n=  1 mean(e_D^2-e_R^2)=-1.380 c^2  t=n/a | all-origin mean diff -1.380 c^2 (n=1)  <-- n<3, no test
+    later (origins>=Oct4)  n_origins= 82  RMSE(c): R 2.291  M 1.170  A 1.158  D 1.361
+       M vs R: non-overlap n= 82 mean(e_M^2-e_R^2)=-3.879 c^2  t=-6.63 | all-origin mean diff -3.879 c^2 (n=82)
+       A vs M: non-overlap n= 82 mean(e_A^2-e_M^2)=-0.026 c^2  t=-0.33 | all-origin mean diff -0.026 c^2 (n=82)
+       D vs R: non-overlap n= 82 mean(e_D^2-e_R^2)=-3.395 c^2  t=-6.29 | all-origin mean diff -3.395 c^2 (n=82)
+    all origins            n_origins= 83  RMSE(c): R 2.281  M 1.163  A 1.158  D 1.353
+       M vs R: non-overlap n= 83 mean(e_M^2-e_R^2)=-3.849 c^2  t=-6.65 | all-origin mean diff -3.849 c^2 (n=83)
+       A vs M: non-overlap n= 83 mean(e_A^2-e_M^2)=-0.012 c^2  t=-0.15 | all-origin mean diff -0.012 c^2 (n=83)
+       D vs R: non-overlap n= 83 mean(e_D^2-e_R^2)=-3.371 c^2  t=-6.31 | all-origin mean diff -3.371 c^2 (n=83)
+  h=3  lambdas at first origin: M 0.744 | A up 0.735 (n_pairs 26) down 1.467 (n 7) | D 1.027 ;  at last origin: M 0.856 | A up 0.723 (40) down 1.011 (73) | D 1.123
+    first (origins<=Oct3)  n_origins=  1  RMSE(c): R 4.030  M 0.068  A 4.051  D 0.583
+       M vs R: non-overlap n=  1 mean(e_M^2-e_R^2)=-16.236 c^2  t=n/a  t over 3 block offsets in [n/a, n/a] | all-origin mean diff -16.236 c^2 (n=1)  <-- n<3, no test
+       A vs M: non-overlap n=  1 mean(e_A^2-e_M^2)=+16.405 c^2  t=n/a  t over 3 block offsets in [n/a, n/a] | all-origin mean diff +16.405 c^2 (n=1)  <-- n<3, no test
+       D vs R: non-overlap n=  1 mean(e_D^2-e_R^2)=-15.902 c^2  t=n/a  t over 3 block offsets in [n/a, n/a] | all-origin mean diff -15.902 c^2 (n=1)  <-- n<3, no test
+    later (origins>=Oct4)  n_origins= 80  RMSE(c): R 6.481  M 2.879  A 2.809  D 3.426
+       M vs R: non-overlap n= 27 mean(e_M^2-e_R^2)=-33.072 c^2  t=-4.62  t over 3 block offsets in [-5.09, -4.62] | all-origin mean diff -33.714 c^2 (n=80)
+       A vs M: non-overlap n= 27 mean(e_A^2-e_M^2)=-0.353 c^2  t=-0.31  t over 3 block offsets in [-0.76, -0.18] | all-origin mean diff -0.395 c^2 (n=80)
+       D vs R: non-overlap n= 27 mean(e_D^2-e_R^2)=-28.328 c^2  t=-4.85  t over 3 block offsets in [-4.90, -4.30] | all-origin mean diff -30.263 c^2 (n=80)
+    all origins            n_origins= 81  RMSE(c): R 6.456  M 2.861  A 2.828  D 3.406
+       M vs R: non-overlap n= 27 mean(e_M^2-e_R^2)=-33.784 c^2  t=-5.16  t over 3 block offsets in [-5.16, -4.62] | all-origin mean diff -33.498 c^2 (n=81)
+       A vs M: non-overlap n= 27 mean(e_A^2-e_M^2)=-0.041 c^2  t=-0.04  t over 3 block offsets in [-0.31, -0.04] | all-origin mean diff -0.188 c^2 (n=81)
+       D vs R: non-overlap n= 27 mean(e_D^2-e_R^2)=-31.660 c^2  t=-4.98  t over 3 block offsets in [-4.98, -4.30] | all-origin mean diff -30.086 c^2 (n=81)
+  h=7  lambdas at first origin: M 0.621 | A up 0.623 (n_pairs 26) down 0.621 (n 3) | D 1.172 ;  at last origin: M 0.770 | A up 0.615 (40) down 1.007 (65) | D 1.440
+    first (origins<=Oct3)  n_origins=  1  RMSE(c): R 7.300  M 0.676  A 0.676  D 0.929
+       M vs R: non-overlap n=  1 mean(e_M^2-e_R^2)=-52.833 c^2  t=n/a  t over 7 block offsets in [n/a, n/a] | all-origin mean diff -52.833 c^2 (n=1)  <-- n<3, no test
+       A vs M: non-overlap n=  1 mean(e_A^2-e_M^2)=+0.000 c^2  t=n/a  t over 7 block offsets in [n/a, n/a] | all-origin mean diff +0.000 c^2 (n=1)  <-- n<3, no test
+       D vs R: non-overlap n=  1 mean(e_D^2-e_R^2)=-52.426 c^2  t=n/a  t over 7 block offsets in [n/a, n/a] | all-origin mean diff -52.426 c^2 (n=1)  <-- n<3, no test
+    later (origins>=Oct4)  n_origins= 76  RMSE(c): R 14.878  M 7.135  A 7.310  D 8.008
+       M vs R: non-overlap n= 11 mean(e_M^2-e_R^2)=-169.103 c^2  t=-3.26  t over 7 block offsets in [-3.40, -3.12] | all-origin mean diff -170.455 c^2 (n=76)
+       A vs M: non-overlap n= 11 mean(e_A^2-e_M^2)=-7.228 c^2  t=-0.80  t over 7 block offsets in [-0.80, +0.47] | all-origin mean diff +2.529 c^2 (n=76)
+       D vs R: non-overlap n= 11 mean(e_D^2-e_R^2)=-124.536 c^2  t=-2.94  t over 7 block offsets in [-3.49, -2.94] | all-origin mean diff -157.235 c^2 (n=76)
+    all origins            n_origins= 77  RMSE(c): R 14.805  M 7.089  A 7.263  D 7.956
+       M vs R: non-overlap n= 11 mean(e_M^2-e_R^2)=-162.684 c^2  t=-3.16  t over 7 block offsets in [-3.40, -3.13] | all-origin mean diff -168.928 c^2 (n=77)
+       A vs M: non-overlap n= 11 mean(e_A^2-e_M^2)=-5.335 c^2  t=-0.52  t over 7 block offsets in [-0.80, +0.47] | all-origin mean diff +2.497 c^2 (n=77)
+       D vs R: non-overlap n= 11 mean(e_D^2-e_R^2)=-172.178 c^2  t=-3.23  t over 7 block offsets in [-3.49, -2.94] | all-origin mean diff -155.874 c^2 (n=77)
+
+##### TEST 3 SENSITIVITY (min training 21 days; part first only)  (min origin idx 21 = 2026-09-12; last origin depends on h; lambdas in c-per-c, errors in cents)
+=== gas ===
+  h=1  lambdas at first origin: M 1.400 | A up 1.452 (n_pairs 10) down 1.400 (n 4) | D 0.781 ;  at last origin: M 0.868 | A up 0.779 (26) down 0.901 (91) | D 0.949
+    first (origins<=Oct3)  n_origins= 22  RMSE(c): R 2.127  M 1.955  A 2.022  D 1.497
+       M vs R: non-overlap n= 22 mean(e_M^2-e_R^2)=-0.703 c^2  t=-0.48 | all-origin mean diff -0.703 c^2 (n=22)
+       A vs M: non-overlap n= 22 mean(e_A^2-e_M^2)=+0.267 c^2  t=+1.72 | all-origin mean diff +0.267 c^2 (n=22)
+       D vs R: non-overlap n= 22 mean(e_D^2-e_R^2)=-2.282 c^2  t=-1.69 | all-origin mean diff -2.282 c^2 (n=22)
+  h=3  lambdas at first origin: M 2.019 | A up 2.257 (n_pairs 8) down 2.019 (n 4) | D 0.613 ;  at last origin: M 0.852 | A up 0.762 (26) down 0.885 (87) | D 0.919
+    first (origins<=Oct3)  n_origins= 22  RMSE(c): R 5.573  M 5.655  A 7.258  D 4.758
+       M vs R: non-overlap n=  8 mean(e_M^2-e_R^2)=+12.949 c^2  t=+0.44  t over 3 block offsets in [-0.48, +0.44] | all-origin mean diff +0.917 c^2 (n=22)  <-- n<10, very thin
+       A vs M: non-overlap n=  8 mean(e_A^2-e_M^2)=+5.602 c^2  t=+0.99  t over 3 block offsets in [+0.99, +1.06] | all-origin mean diff +20.701 c^2 (n=22)  <-- n<10, very thin
+       D vs R: non-overlap n=  8 mean(e_D^2-e_R^2)=-7.389 c^2  t=-1.51  t over 3 block offsets in [-1.68, -1.22] | all-origin mean diff -8.421 c^2 (n=22)  <-- n<10, very thin
+  h=7  lambdas at first origin: M 2.078 | A up 2.078 (n_pairs 4) down 2.078 (n 4) | D 1.123 ;  at last origin: M 0.798 | A up 0.643 (26) down 0.858 (79) | D 1.229
+    first (origins<=Oct3)  n_origins= 22  RMSE(c): R 9.128  M 16.848  A 18.614  D 8.157
+       M vs R: non-overlap n=  4 mean(e_M^2-e_R^2)=+148.563 c^2  t=+1.24  t over 7 block offsets in [+1.13, +1.80] | all-origin mean diff +200.517 c^2 (n=22)  <-- n<10, very thin
+       A vs M: non-overlap n=  4 mean(e_A^2-e_M^2)=+11.244 c^2  t=+1.01  t over 7 block offsets in [+1.01, +1.14] | all-origin mean diff +62.652 c^2 (n=22)  <-- n<10, very thin
+       D vs R: non-overlap n=  4 mean(e_D^2-e_R^2)=-42.413 c^2  t=-1.16  t over 7 block offsets in [-1.98, +1.70] | all-origin mean diff -16.782 c^2 (n=22)  <-- n<10, very thin
+
+=== diesel ===
+  h=1  lambdas at first origin: M 1.090 | A up 1.095 (n_pairs 12) down 1.090 (n 2) | D 1.260 ;  at last origin: M 0.882 | A up 0.791 (40) down 0.977 (77) | D 1.032
+    first (origins<=Oct3)  n_origins= 22  RMSE(c): R 3.103  M 2.061  A 2.071  D 1.989
+       M vs R: non-overlap n= 22 mean(e_M^2-e_R^2)=-5.379 c^2  t=-1.59 | all-origin mean diff -5.379 c^2 (n=22)
+       A vs M: non-overlap n= 22 mean(e_A^2-e_M^2)=+0.040 c^2  t=+0.26 | all-origin mean diff +0.040 c^2 (n=22)
+       D vs R: non-overlap n= 22 mean(e_D^2-e_R^2)=-5.669 c^2  t=-2.19 | all-origin mean diff -5.669 c^2 (n=22)
+  h=3  lambdas at first origin: M 0.887 | A up 0.900 (n_pairs 10) down 0.887 (n 2) | D 1.025 ;  at last origin: M 0.856 | A up 0.723 (40) down 1.011 (73) | D 1.123
+    first (origins<=Oct3)  n_origins= 22  RMSE(c): R 8.563  M 6.964  A 7.137  D 5.196
+       M vs R: non-overlap n=  8 mean(e_M^2-e_R^2)=-27.920 c^2  t=-0.57  t over 3 block offsets in [-0.57, -0.40] | all-origin mean diff -24.817 c^2 (n=22)  <-- n<10, very thin
+       A vs M: non-overlap n=  8 mean(e_A^2-e_M^2)=+2.530 c^2  t=+1.26  t over 3 block offsets in [+1.26, +1.41] | all-origin mean diff +2.434 c^2 (n=22)  <-- n<10, very thin
+       D vs R: non-overlap n=  8 mean(e_D^2-e_R^2)=-41.390 c^2  t=-1.69  t over 3 block offsets in [-2.12, -1.65] | all-origin mean diff -46.317 c^2 (n=22)  <-- n<10, very thin
+  h=7  lambdas at first origin: M 1.059 | A up 1.091 (n_pairs 6) down 1.059 (n 2) | D 0.970 ;  at last origin: M 0.770 | A up 0.615 (40) down 1.007 (65) | D 1.440
+    first (origins<=Oct3)  n_origins= 22  RMSE(c): R 16.010  M 24.379  A 24.548  D 11.411
+       M vs R: non-overlap n=  4 mean(e_M^2-e_R^2)=+157.557 c^2  t=+0.27  t over 7 block offsets in [+0.27, +1.28] | all-origin mean diff +338.008 c^2 (n=22)  <-- n<10, very thin
+       A vs M: non-overlap n=  4 mean(e_A^2-e_M^2)=+4.543 c^2  t=+0.73  t over 7 block offsets in [+0.73, +1.93] | all-origin mean diff +8.284 c^2 (n=22)  <-- n<10, very thin
+       D vs R: non-overlap n=  4 mean(e_D^2-e_R^2)=-246.804 c^2  t=-0.87  t over 7 block offsets in [-1.75, +0.51] | all-origin mean diff -126.104 c^2 (n=22)  <-- n<10, very thin
+
+########## VERDICT (written by hand after reading the numbers above; no P&L or edge claim) ##########
+The exact daily history supports a trend-following (momentum) fit, but not a tradable ASYMMETRIC one. (1) Rockets vs
+feathers: the up-regime persistence is not reliably different from the down-regime one and the sign flips between series
+(gas b_up-b_down -0.177, t -0.91; diesel +0.244, t +1.53; n_up = 26 gas / 40 diesel, all from ONE rising episode, Aug
+27-Sep 24, so effectively n=1 episode with serially dependent observations and SEs that are only indicative). Both
+series show an up-minus-down intercept of about +0.94/+0.96 c/day (t about 1.9), which is largely the drift of the
+regime that defines the split, not a speed effect. (2) Walk-forward: with the declared 42-day minimum training window
+the entire rise sits inside the training sample, so the rising part has ONE forecast origin per h and says nothing; the
+21-day sensitivity has 22 origins (4-8 non-overlapping blocks at h=3/7) and M is not better than the random walk there
+(gas h=7 RMSE 16.85 vs 9.13, diesel 24.38 vs 16.01, none significant). In the later falling part a single-lambda 7-day
+momentum M beats the random walk (h=7: gas RMSE 6.15 vs 11.22, t -2.27, n=11; diesel 7.14 vs 14.88, t -3.26, n=11), but
+the asymmetric A does NOT beat M (h=7 gas A 8.20 vs M 6.15, A-M t +1.42; diesel A 7.31 vs M 7.14, A-M t -0.80 non-
+overlap but +2.5 c^2 worse over all origins), so the asymmetry adds nothing out of sample. That M gain is one long
+decline being extrapolated (lambda about 0.8-0.9), i.e. a regime fit, and it is untested on any other falling or rising
+episode. At h=1 the best models have RMSE about 1.0-1.2c (gas M 1.07, D 1.03; diesel M 1.17), more than twice the 0.41c
+the national ladders achieved (PASSTHROUGH-414), so nothing here can beat the ladder at short lead. At h=7 the model
+RMSE in the falling regime is 6.15c (gas) and 7.14c (diesel) with n=11 non-overlapping forecasts each; that is a number
+for another agent to compare to a 7-day ladder, not a conclusion about ladder mispricing. Not supported: asymmetric
+momentum as a model. Supported only as description: the Sep rise was fast (largest 7-day rise gas +17.75c, diesel
++41.83c) and the autumn fall slow (gas down-day mean -1.64c in Oct-Dec), from a single up-episode and a single down-
+episode.

@@ -1,0 +1,249 @@
+PASSTHROUGH-409 Monday-effect out-of-sample test. Data aaa_exact_prints.csv: 126 contiguous prints 2026-08-22..2026-12-25 (gas, diesel). Units: cents.
+Dates are the print date the change goes INTO. Monday change = Sunday print -> Monday print.
+
+====================================================================================================
+GAS
+====================================================================================================
+X1 eligible Mondays: 17 (2026-08-24 .. 2026-12-14); X2 eligible Mondays: 17 (2026-08-31 .. 2026-12-21)
+X1 uses, for Monday M, the changes into M (Mon) minus mean of changes into M+1..M+6 (Tue..Sun, same ISO week).
+X2 uses, for Monday M, the changes into M minus mean of changes into M-6..M-1 (Tue..Sun of the week before).
+
+gas X1 (a) ORIGINAL: n=7 mean=+1.0998c sd=0.9366 se=0.3540 t=+3.107 positive=6/7 p=0.031250 [exact (2^7)]
+    2026-11-02  X1  +2.1050c   (other-six mean  -2.4850c)
+    2026-11-09  X1  +1.9850c   (other-six mean  -3.0850c)
+    2026-11-16  X1  +1.5433c   (other-six mean  -2.7833c)
+    2026-11-23  X1  +1.1667c   (other-six mean  -1.9867c)
+    2026-11-30  X1  -0.6417c   (other-six mean  -0.4483c)
+    2026-12-07  X1  +0.8650c   (other-six mean  -0.9350c)
+    2026-12-14  X1  +0.6750c   (other-six mean  -1.2450c)
+
+gas X1 (b) OUT-OF-SAMPLE (<= 2026-10-26): n=10 mean=-0.1908c sd=1.3737 se=0.4344 t=-0.439 positive=5/10 p=0.671875 [exact (2^10)]
+    2026-08-24  X1  +0.3900c   (other-six mean  -0.3400c)
+    2026-08-31  X1  -0.9100c   (other-six mean  +1.1100c)
+    2026-09-07  X1  -2.3883c   (other-six mean  +2.7083c)
+    2026-09-14  X1  -2.3333c   (other-six mean  +2.6633c)
+    2026-09-21  X1  +0.2300c   (other-six mean  +0.0200c)
+    2026-09-28  X1  +1.4850c   (other-six mean  -1.7850c)
+    2026-10-05  X1  -0.3267c   (other-six mean  -0.1133c)
+    2026-10-12  X1  +0.6567c   (other-six mean  -0.9467c)
+    2026-10-19  X1  -0.2483c   (other-six mean  -0.1017c)
+    2026-10-26  X1  +1.5367c   (other-six mean  -1.8767c)
+
+gas X1 (c) ALL: n=17 mean=+0.3406c sd=1.3487 se=0.3271 t=+1.041 positive=11/17 p=0.308548 [exact (2^17)]
+    2026-08-24  X1  +0.3900c   (other-six mean  -0.3400c)
+    2026-08-31  X1  -0.9100c   (other-six mean  +1.1100c)
+    2026-09-07  X1  -2.3883c   (other-six mean  +2.7083c)
+    2026-09-14  X1  -2.3333c   (other-six mean  +2.6633c)
+    2026-09-21  X1  +0.2300c   (other-six mean  +0.0200c)
+    2026-09-28  X1  +1.4850c   (other-six mean  -1.7850c)
+    2026-10-05  X1  -0.3267c   (other-six mean  -0.1133c)
+    2026-10-12  X1  +0.6567c   (other-six mean  -0.9467c)
+    2026-10-19  X1  -0.2483c   (other-six mean  -0.1017c)
+    2026-10-26  X1  +1.5367c   (other-six mean  -1.8767c)
+    2026-11-02  X1  +2.1050c   (other-six mean  -2.4850c)
+    2026-11-09  X1  +1.9850c   (other-six mean  -3.0850c)
+    2026-11-16  X1  +1.5433c   (other-six mean  -2.7833c)
+    2026-11-23  X1  +1.1667c   (other-six mean  -1.9867c)
+    2026-11-30  X1  -0.6417c   (other-six mean  -0.4483c)
+    2026-12-07  X1  +0.8650c   (other-six mean  -0.9350c)
+    2026-12-14  X1  +0.6750c   (other-six mean  -1.2450c)
+
+gas X2 (a) ORIGINAL: n=8 mean=+1.1706c sd=0.6101 se=0.2157 t=+5.427 positive=8/8 p=0.007812 [exact (2^8)]
+    2026-11-02  X2  +1.4967c   (trailing-six mean  -1.8767c; trailing days 2026-10-27..2026-11-01)
+    2026-11-09  X2  +1.3850c   (trailing-six mean  -2.4850c; trailing days 2026-11-03..2026-11-08)
+    2026-11-16  X2  +1.8450c   (trailing-six mean  -3.0850c; trailing days 2026-11-10..2026-11-15)
+    2026-11-23  X2  +1.9633c   (trailing-six mean  -2.7833c; trailing days 2026-11-17..2026-11-22)
+    2026-11-30  X2  +0.8967c   (trailing-six mean  -1.9867c; trailing days 2026-11-24..2026-11-29)
+    2026-12-07  X2  +0.3783c   (trailing-six mean  -0.4483c; trailing days 2026-12-01..2026-12-06)
+    2026-12-14  X2  +0.3650c   (trailing-six mean  -0.9350c; trailing days 2026-12-08..2026-12-13)
+    2026-12-21  X2  +1.0350c   (trailing-six mean  -1.2450c; trailing days 2026-12-15..2026-12-20)
+
+gas X2 (b) OUT-OF-SAMPLE (<= 2026-10-26): n=9 mean=-0.4261c sd=1.2805 se=0.4268 t=-0.998 positive=3/9 p=0.351562 [exact (2^9)]
+    2026-08-31  X2  +0.5400c   (trailing-six mean  -0.3400c; trailing days 2026-08-25..2026-08-30)
+    2026-09-07  X2  -0.7900c   (trailing-six mean  +1.1100c; trailing days 2026-09-01..2026-09-06)
+    2026-09-14  X2  -2.3783c   (trailing-six mean  +2.7083c; trailing days 2026-09-08..2026-09-13)
+    2026-09-21  X2  -2.4133c   (trailing-six mean  +2.6633c; trailing days 2026-09-15..2026-09-20)
+    2026-09-28  X2  -0.3200c   (trailing-six mean  +0.0200c; trailing days 2026-09-22..2026-09-27)
+    2026-10-05  X2  +1.3450c   (trailing-six mean  -1.7850c; trailing days 2026-09-29..2026-10-04)
+    2026-10-12  X2  -0.1767c   (trailing-six mean  -0.1133c; trailing days 2026-10-06..2026-10-11)
+    2026-10-19  X2  +0.5967c   (trailing-six mean  -0.9467c; trailing days 2026-10-13..2026-10-18)
+    2026-10-26  X2  -0.2383c   (trailing-six mean  -0.1017c; trailing days 2026-10-20..2026-10-25)
+
+gas X2 (c) ALL: n=17 mean=+0.3253c sd=1.2875 se=0.3123 t=+1.042 positive=11/17 p=0.310135 [exact (2^17)]
+    2026-08-31  X2  +0.5400c   (trailing-six mean  -0.3400c; trailing days 2026-08-25..2026-08-30)
+    2026-09-07  X2  -0.7900c   (trailing-six mean  +1.1100c; trailing days 2026-09-01..2026-09-06)
+    2026-09-14  X2  -2.3783c   (trailing-six mean  +2.7083c; trailing days 2026-09-08..2026-09-13)
+    2026-09-21  X2  -2.4133c   (trailing-six mean  +2.6633c; trailing days 2026-09-15..2026-09-20)
+    2026-09-28  X2  -0.3200c   (trailing-six mean  +0.0200c; trailing days 2026-09-22..2026-09-27)
+    2026-10-05  X2  +1.3450c   (trailing-six mean  -1.7850c; trailing days 2026-09-29..2026-10-04)
+    2026-10-12  X2  -0.1767c   (trailing-six mean  -0.1133c; trailing days 2026-10-06..2026-10-11)
+    2026-10-19  X2  +0.5967c   (trailing-six mean  -0.9467c; trailing days 2026-10-13..2026-10-18)
+    2026-10-26  X2  -0.2383c   (trailing-six mean  -0.1017c; trailing days 2026-10-20..2026-10-25)
+    2026-11-02  X2  +1.4967c   (trailing-six mean  -1.8767c; trailing days 2026-10-27..2026-11-01)
+    2026-11-09  X2  +1.3850c   (trailing-six mean  -2.4850c; trailing days 2026-11-03..2026-11-08)
+    2026-11-16  X2  +1.8450c   (trailing-six mean  -3.0850c; trailing days 2026-11-10..2026-11-15)
+    2026-11-23  X2  +1.9633c   (trailing-six mean  -2.7833c; trailing days 2026-11-17..2026-11-22)
+    2026-11-30  X2  +0.8967c   (trailing-six mean  -1.9867c; trailing days 2026-11-24..2026-11-29)
+    2026-12-07  X2  +0.3783c   (trailing-six mean  -0.4483c; trailing days 2026-12-01..2026-12-06)
+    2026-12-14  X2  +0.3650c   (trailing-six mean  -0.9350c; trailing days 2026-12-08..2026-12-13)
+    2026-12-21  X2  +1.0350c   (trailing-six mean  -1.2450c; trailing days 2026-12-15..2026-12-20)
+
+REPRODUCTION of 409 (X1, original weeks 45-51 = Mondays 2026-11-02..2026-12-14; the 12-21 Monday has no complete week and 409 did not use it either):
+  409 reported mean +1.10, positive 6 of 7.
+  exact prints: mean +1.0998, positive 6 of 7
+  per-week exact vs 409 (2-dec mids): 2026-11-02 +2.1050 vs +1.92 (diff +0.1850), 2026-11-09 +1.9850 vs +1.58 (diff +0.4050), 2026-11-16 +1.5433 vs +1.83 (diff -0.2867), 2026-11-23 +1.1667 vs +1.50 (diff -0.3333), 2026-11-30 -0.6417 vs -0.50 (diff -0.1417), 2026-12-07 +0.8650 vs +0.92 (diff -0.0550), 2026-12-14 +0.6750 vs +0.46 (diff +0.2150)
+  exact sign-flip p: exact prints 0.031250 vs 409 0.0469 (409 used 2-decimal mids; its per-week values differ from the 4-decimal prints by up to 0.4c)
+  REPRODUCED at the 409 precision: YES
+
+====================================================================================================
+DIESEL
+====================================================================================================
+X1 eligible Mondays: 17 (2026-08-24 .. 2026-12-14); X2 eligible Mondays: 17 (2026-08-31 .. 2026-12-21)
+X1 uses, for Monday M, the changes into M (Mon) minus mean of changes into M+1..M+6 (Tue..Sun, same ISO week).
+X2 uses, for Monday M, the changes into M minus mean of changes into M-6..M-1 (Tue..Sun of the week before).
+
+diesel X1 (a) ORIGINAL: n=7 mean=+0.0936c sd=0.3898 se=0.1473 t=+0.635 positive=4/7 p=0.515625 [exact (2^7)]
+    2026-11-02  X1  +0.4733c   (other-six mean  -1.6533c)
+    2026-11-09  X1  +0.4817c   (other-six mean  -2.5417c)
+    2026-11-16  X1  +0.4833c   (other-six mean  -2.5733c)
+    2026-11-23  X1  +0.0550c   (other-six mean  -2.6850c)
+    2026-11-30  X1  -0.1733c   (other-six mean  -2.3067c)
+    2026-12-07  X1  -0.2117c   (other-six mean  -3.0883c)
+    2026-12-14  X1  -0.4533c   (other-six mean  -3.0767c)
+
+diesel X1 (b) OUT-OF-SAMPLE (<= 2026-10-26): n=10 mean=-1.3242c sd=2.2443 se=0.7097 t=-1.866 positive=4/10 p=0.105469 [exact (2^10)]
+    2026-08-24  X1  +0.7650c   (other-six mean  -0.1650c)
+    2026-08-31  X1  -5.2767c   (other-six mean  +4.9467c)
+    2026-09-07  X1  -4.5917c   (other-six mean  +5.0417c)
+    2026-09-14  X1  -1.9717c   (other-six mean  +4.5817c)
+    2026-09-21  X1  +1.2333c   (other-six mean  -0.6633c)
+    2026-09-28  X1  +0.0483c   (other-six mean  -1.8283c)
+    2026-10-05  X1  -1.5433c   (other-six mean  -0.7267c)
+    2026-10-12  X1  -1.9917c   (other-six mean  +0.9317c)
+    2026-10-19  X1  -0.8483c   (other-six mean  +0.4783c)
+    2026-10-26  X1  +0.9350c   (other-six mean  -0.7550c)
+
+diesel X1 (c) ALL: n=17 mean=-0.7404c sd=1.8459 se=0.4477 t=-1.654 positive=8/17 p=0.125107 [exact (2^17)]
+    2026-08-24  X1  +0.7650c   (other-six mean  -0.1650c)
+    2026-08-31  X1  -5.2767c   (other-six mean  +4.9467c)
+    2026-09-07  X1  -4.5917c   (other-six mean  +5.0417c)
+    2026-09-14  X1  -1.9717c   (other-six mean  +4.5817c)
+    2026-09-21  X1  +1.2333c   (other-six mean  -0.6633c)
+    2026-09-28  X1  +0.0483c   (other-six mean  -1.8283c)
+    2026-10-05  X1  -1.5433c   (other-six mean  -0.7267c)
+    2026-10-12  X1  -1.9917c   (other-six mean  +0.9317c)
+    2026-10-19  X1  -0.8483c   (other-six mean  +0.4783c)
+    2026-10-26  X1  +0.9350c   (other-six mean  -0.7550c)
+    2026-11-02  X1  +0.4733c   (other-six mean  -1.6533c)
+    2026-11-09  X1  +0.4817c   (other-six mean  -2.5417c)
+    2026-11-16  X1  +0.4833c   (other-six mean  -2.5733c)
+    2026-11-23  X1  +0.0550c   (other-six mean  -2.6850c)
+    2026-11-30  X1  -0.1733c   (other-six mean  -2.3067c)
+    2026-12-07  X1  -0.2117c   (other-six mean  -3.0883c)
+    2026-12-14  X1  -0.4533c   (other-six mean  -3.0767c)
+
+diesel X2 (a) ORIGINAL: n=8 mean=-0.2662c sd=0.4511 se=0.1595 t=-1.669 positive=2/8 p=0.140625 [exact (2^8)]
+    2026-11-02  X2  -0.4250c   (trailing-six mean  -0.7550c; trailing days 2026-10-27..2026-11-01)
+    2026-11-09  X2  -0.4067c   (trailing-six mean  -1.6533c; trailing days 2026-11-03..2026-11-08)
+    2026-11-16  X2  +0.4517c   (trailing-six mean  -2.5417c; trailing days 2026-11-10..2026-11-15)
+    2026-11-23  X2  -0.0567c   (trailing-six mean  -2.5733c; trailing days 2026-11-17..2026-11-22)
+    2026-11-30  X2  +0.2050c   (trailing-six mean  -2.6850c; trailing days 2026-11-24..2026-11-29)
+    2026-12-07  X2  -0.9933c   (trailing-six mean  -2.3067c; trailing days 2026-12-01..2026-12-06)
+    2026-12-14  X2  -0.4417c   (trailing-six mean  -3.0883c; trailing days 2026-12-08..2026-12-13)
+    2026-12-21  X2  -0.4633c   (trailing-six mean  -3.0767c; trailing days 2026-12-15..2026-12-20)
+
+diesel X2 (b) OUT-OF-SAMPLE (<= 2026-10-26): n=9 mean=-1.6219c sd=1.6552 se=0.5517 t=-2.940 positive=0/9 p=0.003906 [exact (2^9)]
+    2026-08-31  X2  -0.1650c   (trailing-six mean  -0.1650c; trailing days 2026-08-25..2026-08-30)
+    2026-09-07  X2  -4.4967c   (trailing-six mean  +4.9467c; trailing days 2026-09-01..2026-09-06)
+    2026-09-14  X2  -2.4317c   (trailing-six mean  +5.0417c; trailing days 2026-09-08..2026-09-13)
+    2026-09-21  X2  -4.0117c   (trailing-six mean  +4.5817c; trailing days 2026-09-15..2026-09-20)
+    2026-09-28  X2  -1.1167c   (trailing-six mean  -0.6633c; trailing days 2026-09-22..2026-09-27)
+    2026-10-05  X2  -0.4417c   (trailing-six mean  -1.8283c; trailing days 2026-09-29..2026-10-04)
+    2026-10-12  X2  -0.3333c   (trailing-six mean  -0.7267c; trailing days 2026-10-06..2026-10-11)
+    2026-10-19  X2  -1.3017c   (trailing-six mean  +0.9317c; trailing days 2026-10-13..2026-10-18)
+    2026-10-26  X2  -0.2983c   (trailing-six mean  +0.4783c; trailing days 2026-10-20..2026-10-25)
+
+diesel X2 (c) ALL: n=17 mean=-0.9839c sd=1.3947 se=0.3383 t=-2.909 positive=2/17 p=0.000702 [exact (2^17)]
+    2026-08-31  X2  -0.1650c   (trailing-six mean  -0.1650c; trailing days 2026-08-25..2026-08-30)
+    2026-09-07  X2  -4.4967c   (trailing-six mean  +4.9467c; trailing days 2026-09-01..2026-09-06)
+    2026-09-14  X2  -2.4317c   (trailing-six mean  +5.0417c; trailing days 2026-09-08..2026-09-13)
+    2026-09-21  X2  -4.0117c   (trailing-six mean  +4.5817c; trailing days 2026-09-15..2026-09-20)
+    2026-09-28  X2  -1.1167c   (trailing-six mean  -0.6633c; trailing days 2026-09-22..2026-09-27)
+    2026-10-05  X2  -0.4417c   (trailing-six mean  -1.8283c; trailing days 2026-09-29..2026-10-04)
+    2026-10-12  X2  -0.3333c   (trailing-six mean  -0.7267c; trailing days 2026-10-06..2026-10-11)
+    2026-10-19  X2  -1.3017c   (trailing-six mean  +0.9317c; trailing days 2026-10-13..2026-10-18)
+    2026-10-26  X2  -0.2983c   (trailing-six mean  +0.4783c; trailing days 2026-10-20..2026-10-25)
+    2026-11-02  X2  -0.4250c   (trailing-six mean  -0.7550c; trailing days 2026-10-27..2026-11-01)
+    2026-11-09  X2  -0.4067c   (trailing-six mean  -1.6533c; trailing days 2026-11-03..2026-11-08)
+    2026-11-16  X2  +0.4517c   (trailing-six mean  -2.5417c; trailing days 2026-11-10..2026-11-15)
+    2026-11-23  X2  -0.0567c   (trailing-six mean  -2.5733c; trailing days 2026-11-17..2026-11-22)
+    2026-11-30  X2  +0.2050c   (trailing-six mean  -2.6850c; trailing days 2026-11-24..2026-11-29)
+    2026-12-07  X2  -0.9933c   (trailing-six mean  -2.3067c; trailing days 2026-12-01..2026-12-06)
+    2026-12-14  X2  -0.4417c   (trailing-six mean  -3.0883c; trailing days 2026-12-08..2026-12-13)
+    2026-12-21  X2  -0.4633c   (trailing-six mean  -3.0767c; trailing days 2026-12-15..2026-12-20)
+
+REPRODUCTION of 409 (X1, original weeks 45-51 = Mondays 2026-11-02..2026-12-14; the 12-21 Monday has no complete week and 409 did not use it either):
+  409 reported mean +0.21, positive 5 of 7.
+  exact prints: mean +0.0936, positive 4 of 7
+  per-week exact vs 409 (2-dec mids): 2026-11-02 +0.4733 vs +0.67 (diff -0.1967), 2026-11-09 +0.4817 vs +0.58 (diff -0.0983), 2026-11-16 +0.4833 vs +0.58 (diff -0.0967), 2026-11-23 +0.0550 vs +0.17 (diff -0.1150), 2026-11-30 -0.1733 vs -0.17 (diff -0.0033), 2026-12-07 -0.2117 vs +0.08 (diff -0.2917), 2026-12-14 -0.4533 vs -0.42 (diff -0.0333)
+  exact sign-flip p: exact prints 0.515625 vs 409 0.2188 (409 used 2-decimal mids; its per-week values differ from the 4-decimal prints by up to 0.4c)
+  REPRODUCED at the 409 precision: NO
+
+====================================================================================================
+ITEM 4: X1-style contrast for every weekday (day-d change minus mean of other six changes of the same ISO week), all complete weeks
+====================================================================================================
+Bonferroni threshold for 14 tests (7 weekdays x 2 fuels): 0.05/14 = 0.003571
+gas    Mon: n=17 mean=+0.3406c sd=1.3487 se=0.3271 t=+1.041 positive=11/17 p=0.308548 [exact (2^17)]
+gas    Tue: n=17 mean=-0.6703c sd=0.8434 se=0.2046 t=-3.277 positive=4/17 p=0.003571 [exact (2^17)]   <= Bonferroni
+gas    Wed: n=17 mean=+0.3680c sd=1.7209 se=0.4174 t=+0.882 positive=7/17 p=0.454071 [exact (2^17)]
+gas    Thu: n=17 mean=+0.6741c sd=1.7272 se=0.4189 t=+1.609 positive=9/17 p=0.125946 [exact (2^17)]
+gas    Fri: n=17 mean=+0.1443c sd=1.0921 se=0.2649 t=+0.545 positive=7/17 p=0.601959 [exact (2^17)]
+gas    Sat: n=17 mean=-0.7032c sd=0.5964 se=0.1447 t=-4.861 positive=3/17 p=0.000397 [exact (2^17)]   <= Bonferroni
+gas    Sun: n=17 mean=-0.1535c sd=1.1624 se=0.2819 t=-0.545 positive=9/17 p=0.596680 [exact (2^17)]
+diesel Mon: n=17 mean=-0.7404c sd=1.8459 se=0.4477 t=-1.654 positive=8/17 p=0.125107 [exact (2^17)]
+diesel Tue: n=17 mean=+0.3865c sd=1.6419 se=0.3982 t=+0.970 positive=13/17 p=0.380875 [exact (2^17)]
+diesel Wed: n=17 mean=+0.0907c sd=0.7189 se=0.1744 t=+0.520 positive=8/17 p=0.612976 [exact (2^17)]
+diesel Thu: n=17 mean=+0.0763c sd=2.1732 se=0.5271 t=+0.145 positive=3/17 p=0.868134 [exact (2^17)]
+diesel Fri: n=17 mean=+0.4146c sd=1.6477 se=0.3996 t=+1.037 positive=9/17 p=0.316620 [exact (2^17)]
+diesel Sat: n=17 mean=-0.1763c sd=2.2840 se=0.5540 t=-0.318 positive=4/17 p=0.768448 [exact (2^17)]
+diesel Sun: n=17 mean=-0.0514c sd=1.3418 se=0.3254 t=-0.158 positive=11/17 p=0.878937 [exact (2^17)]
+Looks at weekday contrasts in THIS task: 14 (7 weekdays x 2 fuels), all reported above; plus the Monday-specific X1/X2 across 3 samples (declared).
+Looks in the whole history of this pattern: 409 saw the 7-weekday gas table post hoc before declaring Monday (7 looks) and also a Welch Monday-vs-rest comparison; so the weekday family is at least 7 gas looks there + 14 here.
+Tests below the Bonferroni(14) threshold: 2. Monday is "the declared test" only because 409 named it after seeing the table.
+
+====================================================================================================
+ITEM 5: trend-artefact check (X1 Mondays)
+====================================================================================================
+Regression X1 = intercept + slope*m6, m6 = mean change of the other six days of that week (cents). Note X1 = c(Mon) - m6, so slope = (b - 1) where b is the slope of c(Mon) on m6;
+slope -1 = Monday change unrelated to the week trend; slope 0 = Monday tracks the trend one-for-one; the intercept is the Monday X1 at a flat (m6 = 0) week.
+
+gas ALL: slope -0.7762 (se 0.0502, t -15.452), intercept -0.1904c (se 0.0890, t -2.138), n=17; corr(m6, X1) = -0.9700
+  m6 median -0.9350c. FLATTER/RISING half (m6 > median): n=8, mean X1 -0.7785c, positive 2/8. STEEPER-FALL half (m6 < median): n=8, mean X1 +1.3942c, positive 8/8. Excluded at median: ['2026-12-07']
+  per week: 2026-08-24 m6 -0.340 X1 +0.390; 2026-08-31 m6 +1.110 X1 -0.910; 2026-09-07 m6 +2.708 X1 -2.388; 2026-09-14 m6 +2.663 X1 -2.333; 2026-09-21 m6 +0.020 X1 +0.230; 2026-09-28 m6 -1.785 X1 +1.485; 2026-10-05 m6 -0.113 X1 -0.327; 2026-10-12 m6 -0.947 X1 +0.657; 2026-10-19 m6 -0.102 X1 -0.248; 2026-10-26 m6 -1.877 X1 +1.537; 2026-11-02 m6 -2.485 X1 +2.105; 2026-11-09 m6 -3.085 X1 +1.985; 2026-11-16 m6 -2.783 X1 +1.543; 2026-11-23 m6 -1.987 X1 +1.167; 2026-11-30 m6 -0.448 X1 -0.642; 2026-12-07 m6 -0.935 X1 +0.865; 2026-12-14 m6 -1.245 X1 +0.675
+
+gas OOS: slope -0.8465 (se 0.0429, t -19.722), intercept -0.0775c (se 0.0657, t -1.181), n=10; corr(m6, X1) = -0.9899
+  m6 median -0.1075c. FLATTER/RISING half (m6 > median): n=5, mean X1 -1.1300c, positive 1/5. STEEPER-FALL half (m6 < median): n=5, mean X1 +0.7483c, positive 4/5. Excluded at median: none
+
+gas ORIG: slope -0.8465 (se 0.1804, t -4.693), intercept -0.4685c (se 0.3735, t -1.255), n=7; corr(m6, X1) = -0.9028
+  m6 median -1.9867c. FLATTER/RISING half (m6 > median): n=3, mean X1 +0.2994c, positive 2/3. STEEPER-FALL half (m6 < median): n=3, mean X1 +1.8778c, positive 3/3. Excluded at median: ['2026-11-23']
+
+diesel ALL: slope -0.5458 (se 0.0996, t -5.480), intercept -0.9357c (se 0.2692, t -3.475), n=17; corr(m6, X1) = -0.8166
+  m6 median -0.7550c. FLATTER/RISING half (m6 > median): n=8, mean X1 -1.7781c, positive 2/8. STEEPER-FALL half (m6 < median): n=8, mean X1 +0.0879c, positive 5/8. Excluded at median: ['2026-10-26']
+  per week: 2026-08-24 m6 -0.165 X1 +0.765; 2026-08-31 m6 +4.947 X1 -5.277; 2026-09-07 m6 +5.042 X1 -4.592; 2026-09-14 m6 +4.582 X1 -1.972; 2026-09-21 m6 -0.663 X1 +1.233; 2026-09-28 m6 -1.828 X1 +0.048; 2026-10-05 m6 -0.727 X1 -1.543; 2026-10-12 m6 +0.932 X1 -1.992; 2026-10-19 m6 +0.478 X1 -0.848; 2026-10-26 m6 -0.755 X1 +0.935; 2026-11-02 m6 -1.653 X1 +0.473; 2026-11-09 m6 -2.542 X1 +0.482; 2026-11-16 m6 -2.573 X1 +0.483; 2026-11-23 m6 -2.685 X1 +0.055; 2026-11-30 m6 -2.307 X1 -0.173; 2026-12-07 m6 -3.088 X1 -0.212; 2026-12-14 m6 -3.077 X1 -0.453
+
+diesel OOS: slope -0.7235 (se 0.1572, t -4.604), intercept -0.4674c (se 0.4358, t -1.072), n=10; corr(m6, X1) = -0.8520
+  m6 median +0.1567c. FLATTER/RISING half (m6 > median): n=5, mean X1 -2.9360c, positive 0/5. STEEPER-FALL half (m6 < median): n=5, mean X1 +0.2877c, positive 4/5. Excluded at median: none
+
+diesel ORIG: slope +0.5021 (se 0.2747, t +1.828), intercept +1.3793c (se 0.7145, t +1.931), n=7; corr(m6, X1) = +0.6329
+  m6 median -2.5733c. FLATTER/RISING half (m6 > median): n=3, mean X1 +0.2606c, positive 2/3. STEEPER-FALL half (m6 < median): n=3, mean X1 -0.2033c, positive 1/3. Excluded at median: ['2026-11-16']
+
+====================================================================================================
+ITEM 6: VERDICT (rule declared in the header)
+====================================================================================================
+gas X1 OOS: mean -0.1908c (>=+0.5: False), positive 5/10 (>=2/3: False), exact p 0.671875 (<0.05: False), trend check [whole-sample flatter-half mean X1 -0.7785c, intercept -0.1904c -> not explained by trend: False]  =>  NOT SUPPORTED
+gas X2 OOS: mean -0.4261c (>=+0.5: False), positive 3/9 (>=2/3: False), exact p 0.351562 (<0.05: False), trend check [whole-sample flatter-half mean X1 -0.7785c, intercept -0.1904c -> not explained by trend: False]  =>  NOT SUPPORTED
+diesel X1 OOS: mean -1.3242c (>=+0.5: False), positive 4/10 (>=2/3: False), exact p 0.105469 (<0.05: False), trend check [whole-sample flatter-half mean X1 -1.7781c, intercept -0.9357c -> not explained by trend: False]  =>  NOT SUPPORTED
+
+VERDICT (gas, X1, out-of-sample): NOT SUPPORTED
+Caveats: 9-10 out-of-sample Mondays in one regime (the fall from the Aug-Oct level), print-process measurement only, no edge or P&L claim. The cost wall on the national AAA ladders is about
+2.1-2.8c per contract on near-money rungs (PASSTHROUGH-407/408), so even a real 1.1c print shift only matters if a ladder ignored it, which this task does not test.

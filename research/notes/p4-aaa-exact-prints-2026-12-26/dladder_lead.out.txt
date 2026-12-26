@@ -1,0 +1,59 @@
+dladder_lead.out: multi-day centre error of the daily AAA ladders (paper money; no look-ahead; re-runnable)
+events with any frame: 156 (history candle frames: 142 events; recorded frames add the rest)
+
+COVERAGE: hours before close at which an event is first quoted (any rung, any frame)
+  gas: events 78, first-quote lead min 5.4h median 15.0h max 16.0h; with a frame at >= 96h: 0, with a frame at >= 72h: 0, with a frame at >= 48h: 0, with a frame at >= 24h: 0, with a frame at >= 12h: 76
+  diesel: events 78, first-quote lead min 5.4h median 15.0h max 17.0h; with a frame at >= 96h: 0, with a frame at >= 72h: 0, with a frame at >= 48h: 0, with a frame at >= 24h: 0, with a frame at >= 12h: 75
+  listing window of every settled daily rung in history_markets (close - open, hours): 2h x10, 3h x20, 4h x12, 6h x14, 7h x31, 8h x17, 9h x10, 10h x22, 11h x16, 13h x30, 14h x66, 15h x68, 16h x3282, 17h x37, 18h x1197
+
+=== LEAD 96h (declared) ===
+fuel      n   bias_c      se      t    RMSE RMSE_last RMSE_trend   skipped
+gas       0        -       -      -       -         -          -   no_frame 77, no_print 1
+diesel    0        -       -      -       -         -          -   no_frame 77, no_print 1
+  [gas] no events: (a) (b) (c) not computable
+  [diesel] no events: (a) (b) (c) not computable
+
+=== LEAD 72h (declared) ===
+fuel      n   bias_c      se      t    RMSE RMSE_last RMSE_trend   skipped
+gas       0        -       -      -       -         -          -   no_frame 77, no_print 1
+diesel    0        -       -      -       -         -          -   no_frame 77, no_print 1
+  [gas] no events: (a) (b) (c) not computable
+  [diesel] no events: (a) (b) (c) not computable
+
+=== LEAD 48h (declared) ===
+fuel      n   bias_c      se      t    RMSE RMSE_last RMSE_trend   skipped
+gas       0        -       -      -       -         -          -   no_frame 77, no_print 1
+diesel    0        -       -      -       -         -          -   no_frame 77, no_print 1
+  [gas] no events: (a) (b) (c) not computable
+  [diesel] no events: (a) (b) (c) not computable
+
+=== LEAD 24h (declared) ===
+fuel      n   bias_c      se      t    RMSE RMSE_last RMSE_trend   skipped
+gas       0        -       -      -       -         -          -   no_frame 77, no_print 1
+diesel    0        -       -      -       -         -          -   no_frame 77, no_print 1
+  [gas] no events: (a) (b) (c) not computable
+  [diesel] no events: (a) (b) (c) not computable
+
+=== LEAD 12h (DIAGNOSTIC, added after finding no declared-lead frames; not in the verdict) ===
+fuel      n   bias_c      se      t    RMSE RMSE_last RMSE_trend   skipped
+gas      48   -0.025   0.070  -0.36   0.478     3.039      3.222   no_frame 2, no_print 1, thin 27
+diesel   63    0.170   0.087   1.96   0.704     4.439      3.920   no_frame 3, no_print 1, nocross 1, thin 10
+  [gas] rung counts per event: min 4 max 10; actual lead h: 12.2-13.0
+  [gas] (a) e on trailing-7d change (c): slope -0.017 se 0.013 t -1.33 n 48
+  [gas] (b) Monday mean 0.097 (n 4) vs other -0.036 (n 44): diff 0.133 se 0.104
+  [gas] (c) special dates: 2026-12-01 (1st of month) e 0.356; 2026-12-24 (Dec24) e -0.011
+  [diesel] rung counts per event: min 4 max 14; actual lead h: 12.2-13.0
+  [diesel] (a) e on trailing-7d change (c): slope -0.018 se 0.010 t -1.77 n 63
+  [diesel] (b) Monday mean -0.200 (n 9) vs other 0.232 (n 54): diff -0.432 se 0.123
+  [diesel] (c) special dates: 2026-11-01 (1st of month) e 0.061; 2026-11-26 (Thanksgiving) e 0.254; 2026-12-01 (1st of month) e -0.043; 2026-12-24 (Dec24) e 0.493; 2026-12-25 (Dec25) e 0.626
+
+=== WALL AND POWER (step 4) ===
+wall = 1.75c fee + 0.5c half spread = 2.3c (as briefed, 2.25 rounded). sigma and sd(e) from the DIAGNOSTIC 12h lead (the only lead measured).
+  gas: RMSE 0.478c, sd(e) 0.482c -> density 83.5 pp per cent of centre; wall-clearing centre bias 0.028c (at the briefed 22.5 pp/c: 0.102c). Measured 12h bias -0.025c, se 0.070c, n 48.
+      events for 2 SE detection: of 0.028c -> 1226; of 0.102c -> 89; of the 0.3c verdict bias -> 11
+  diesel: RMSE 0.704c, sd(e) 0.688c -> density 56.7 pp per cent of centre; wall-clearing centre bias 0.041c (at the briefed 22.5 pp/c: 0.102c). Measured 12h bias 0.170c, se 0.087c, n 63.
+      events for 2 SE detection: of 0.041c -> 1151; of 0.102c -> 182; of the 0.3c verdict bias -> 22
+  at declared leads 96/72/48/24h: n = 0 events per lead and fuel (see COVERAGE).
+
+=== VERDICT ===
+UNDERPOWERED: events per declared lead (96/72/48/24h) gas [0, 0, 0, 0] diesel [0, 0, 0, 0]; the daily rungs are listed only 5.4-17.0h before close, so no multi-day ladder exists to measure. No edge or P&L claim.
