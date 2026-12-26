@@ -247,21 +247,48 @@ def coverage(rows, max_gap=600.0):
     return ts[0], ts[-1], len(ts), [(a, b) for a, b in zip(ts, ts[1:]) if b - a > max_gap]
 
 
+def candle_tickers(pc):
+    """Every ticker whose hourly candles the engine files: the traded `tickers` plus `candles_only` (record-only: candles
+    and nothing else, so no desk is offered the perp, no stress limit moves, no live GET is added)."""
+    out = list(pc.get("tickers") or {})
+    out += [t for t in (pc.get("candles_only") or {}) if t not in out and not str(t).startswith("_")]
+    return out
+
+
 def backfill(data, cfg, now, http):
-    """Hourly candles for every configured perp, refreshed once a day (cache/perp_candles.json)."""
+    """Hourly candles for every configured perp (and every `candles_only` one), refreshed once a day
+    (cache/perp_candles.json). A ticker added to the config since the last refresh (no entry in the cache, no recorded
+    error) is fetched on the next call instead of waiting for tomorrow, and the daily stamp is left alone."""
     from .adapters import perps as perps_mod
     pc = cfg.get("perps") or {}
     path = data / "cache" / "perp_candles.json"
     c = read_json(path, {}) or {}
+    days = float(pc.get("candle_days", 30))
     if now - c.get("ts", 0) < float(pc.get("candles_every_s", 86400)):
+        have, errs = c.get("candles") or {}, c.get("err") or {}
+        new = [t for t in candle_tickers(pc) if t not in have and t not in errs]
+        if not new:
+            return c
+        for t in new:                                   # new tickers only; a failure waits for the daily refresh
+            try:
+                have[t] = perps_mod.fetch_candles(cfg, t, now - days * 86400, now, 60, http)
+            except Exception as e:
+                if not isinstance(errs, dict):
+                    errs = {}
+                errs[t] = f"{type(e).__name__}: {e}"[:120]
+            time.sleep(0.05)
+        c["candles"], c["err"] = have, errs
+        write_json(path, c)
         return c
     out = {"ts": now, "candles": {}, "err": {}}
-    days = float(pc.get("candle_days", 30))
-    for t in pc.get("tickers") or {}:
+    for t in candle_tickers(pc):
         try:
             out["candles"][t] = perps_mod.fetch_candles(cfg, t, now - days * 86400, now, 60, http)
         except Exception as e:      # backfill is a nicety; never costs a tick
             out["err"][t] = f"{type(e).__name__}: {e}"[:120]
+            old = (c.get("candles") or {}).get(t)
+            if old:                 # keep THIS ticker's yesterday copy: one failed GET must not empty its history for a day
+                out["candles"][t] = old
         time.sleep(0.05)
     if not out["candles"] and c.get("candles"):      # keep yesterday's on a failed refresh
         out["candles"] = c["candles"]
@@ -320,7 +347,8 @@ class PerpHistory:
     even if its data directory was seeded with a longer history. Without it (tests, offline analysis) no cut.
     """
 
-    def __init__(self, tape, bars, candles=None, now=None, bar_s=1800.0):
+    def __init__(self, tape, bars, candles=None, now=None, bar_s=1800.0, cs=None):
+        self.cs = dict(cs or {})                        # {ticker: contract size} of candles_only perps (no live quote carries it)
         self.bar_s = float(bar_s or 1800.0)             # perps.bar_minutes * 60: the slot width of the bars
         self.tape = tape or {}
         self.bars = bars or {}

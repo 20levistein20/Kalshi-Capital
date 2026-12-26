@@ -258,14 +258,16 @@ def run_tick(root, data, now=None, snapshot=None, http=None, build_site=True, re
     else:
         p_tape, p_bars = read_json(st.data / "meta" / "perp_tape.json", {}) or {}, read_json(st.data / "meta" / "perp_bars.json", {}) or {}
     p_candles = read_json(st.data / "cache" / "perp_candles.json", {}) or {}
-    if live_data and (cfg.get("perps") or {}).get("tickers") and is_slow:
+    if live_data and ((cfg.get("perps") or {}).get("tickers") or (cfg.get("perps") or {}).get("candles_only")) and is_slow:
         try:
             from .http import http_json as _hj
             p_candles = perptape.backfill(st.data, cfg, now, http or _hj)
         except Exception:
             pass
     view["perp_hist"] = perptape.PerpHistory(p_tape, p_bars, p_candles, now=now,
-                                             bar_s=float((cfg.get("perps") or {}).get("bar_minutes", 30)) * 60.0)
+                                             bar_s=float((cfg.get("perps") or {}).get("bar_minutes", 30)) * 60.0,
+                                             cs={k: v["cs"] for k, v in ((cfg.get("perps") or {}).get("candles_only") or {}).items()
+                                                 if isinstance(v, dict) and v.get("cs")})
     rp = st.data / "meta" / "rules.json"                  # rules text for ctx.rules(), cached by mtime
     try:
         mt = rp.stat().st_mtime

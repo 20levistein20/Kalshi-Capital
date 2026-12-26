@@ -127,7 +127,7 @@ funding transfer ("The Contract is not a perpetual contract"), not as perpetuals
 | WTI future (ptc10072632195, Oct 7) | same | same | 60 qualifying seconds (one reader; the other says 3,600: CONFLICT) | $0.01/bbl | $1.00/bbl | 100 bbl |
 | Henry Hub (HHGASFUTURE, ptc11122652305, Nov 12) | 2:30 PM ET, NYMEX days | equal-weight per-second | 3,600 | $0.001/MMBtu | +-$0.10/MMBtu | 1,000 MMBtu |
 | RBOB (RBOBFUTURE, ptc12092666588, Dec 9) | 2:30 PM ET, NYMEX days | equal-weight per-second | none (zero if n = 0) | $0.0001/gal | $0.05/gal | 10,000 gal |
-| TTF (TTFFUTURE, ptc12202672083, Dec 20; not in the fund's universe) | 2:30 PM ET every day | equal-weight per-second | not stated | $0.01/MWh | +-$1.00/MWh | 100 MWh |
+| TTF (TTFFUTURE, ptc12202672083, Dec 20; RECORD-ONLY since 2026-12-26: `perps.candles_only`, candles and nothing else) | 2:30 PM ET every day | equal-weight per-second | not stated | $0.01/MWh | +-$1.00/MWh | 100 MWh |
 | diesel / ULSD | NO FILING FOUND | | | | | |
 Common: positive rate, longs pay shorts; no interest term; impact notional $1,000; per-second premium
 PI = max(0, IBP - UPI) - max(0, UPI - IAP); no transfer on a day the Reference Contract is shut, an early close moves the window end.
@@ -174,3 +174,15 @@ naming the ENERGY class leaves diesel on legacy at run time. `apply_funding` ign
 minimum-observation (60 vs 3,600) and HH volume- vs equal-weight conflicts settled, the 3,600-second floor accepted as the 2-open-bar approximation (a bar open at its last tick is not 1,800 open seconds)
 for Brent and HH, the NYMEX holiday list checked, diesel's filing, the CRO's note, then ONE commit at a Sunday 23:59 UTC boundary.
 Sanity check (2026-12-26 bell B, start-stamped bars, no floor) on the real bars (WTI +2.1, Brent -11.5, HH -220, RBOB -0.5 bp of the reference over 4 instants; the what-if now reads WTI +0.85 vs 0.0, Brent -9.0 vs -1.0, HH -162 vs -36 bp/day with end-stamped bars and the floor) agrees in sign and order of magnitude with `funding_whatif.py --energy`.
+
+
+## Record-only perps: `perps.candles_only` (2026-12-26)
+`KXTTFFUTURE` (Dutch TTF 1M future, contract size 0.01, listed about 2026-12-16) is in `perps.candles_only`, not in `perps.tickers`. The engine
+files its hourly candles in `cache/perp_candles.json` (`engine.perptape.backfill`, one candle GET a day) and does nothing else with it: no live
+quote, book, tape, bar, funding charge, stress limit or order, so no desk can trade it and the slow tick gains no GET. A ticker added to the
+config is fetched on the next slow tick (not tomorrow) without moving the daily stamp; a failed early fetch waits for the daily refresh, and a
+failed daily fetch keeps that ticker's previous copy. `ctx.perp_hist("KXTTFFUTURE", "mid", "hourly")` reads it (`und=True` divides by the entry's `cs`).
+`scripts/backtest.py --mode candles` offers it no step but seeds its candles (cut at the first step) as history. The backfill cannot reach before the
+listing: about 8 calendar days at the start. To trade a record-only perp a desk files an idea with a measured edge and Engineering moves the entry into
+`tickers` (its `grp`/`idio` are already there); until then do not size TTF carry from the ledger (energy funding is still the legacy schedule).
+Tests: tests/test_candles_only.py.

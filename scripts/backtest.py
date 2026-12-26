@@ -486,6 +486,10 @@ def candle_replay(data, days, cfg, warmup_days=0.0):
     c = src.get("candles", {}) if isinstance(src, dict) else {}
     bars = _read(data / "meta" / "perp_bars.json", {})
     specs = (cfg.get("perps") or {}).get("tickers") or {}
+    c_rec = {}
+    if specs:                       # a candles_only (record-only) ticker is data, never a perp (or a step) the replay offers
+        c_rec = {t: rows for t, rows in c.items() if t not in specs}
+        c = {t: rows for t, rows in c.items() if t in specs}
     bar_s = _bar_s(cfg)
     stamps_all = sorted({r[0] for rows in c.values() for r in rows if r[4] is not None})
     stamps = list(stamps_all)
@@ -533,6 +537,9 @@ def candle_replay(data, days, cfg, warmup_days=0.0):
         if sb:
             seed_bars[t] = sb
         if first_ts is not None:
+            seed_candles[t] = [r for r in rows if r[0] <= first_ts]
+    if first_ts is not None:        # record-only candles stay readable as history (ctx.perp_hist hourly), cut at the first step: no look-ahead
+        for t, rows in c_rec.items():
             seed_candles[t] = [r for r in rows if r[0] <= first_ts]
     snaps = [{"ts": ts, "ok": True, "markets": [], "trades": {}, "ext": {}, "resolved": {}, "perps": by_ts[ts]} for ts in stamps]
     n_close = sum(r["close_ref_steps"] for r in ref_info.values())

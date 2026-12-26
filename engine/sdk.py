@@ -230,7 +230,7 @@ class Context:
         out = h.series(ticker, field, res, n, open_only=open_only)
         flag = res != "hourly" and field in ("open", "stale")        # 0/1 flags: never divided (hourly 'open' is a price)
         if und and field not in ("basis",) and not flag:
-            cs = (self.perps.get(ticker) or {}).get("cs") or 1.0
+            cs = (self.perps.get(ticker) or {}).get("cs") or (getattr(h, "cs", None) or {}).get(ticker) or 1.0
             out = [(t, v / cs) for t, v in out]
         return out
 
