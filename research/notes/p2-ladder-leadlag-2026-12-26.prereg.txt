@@ -1,0 +1,26 @@
+PRE-REGISTRATION, written 2026-12-26 before any number was computed. Desk P2 quant (Sabine Okafor-Lindqvist's desk).
+Question: do the daily WTI and Brent LADDERS (event contracts, fee 0.07*p*(1-p) taker) price each other's news with a lag
+that a one-rung hold-to-settlement taker bet can harvest after fees? Perp cost wall (25-31 bp) is bypassed: only event fees.
+Data (read-only): engine.panel.history_frames(data, start=<epoch>, end=<epoch>) = hourly CLOSING bid/ask of every KXWTI and
+KXBRENTD rung (ts = END of the hour, yb/ya are YES bid/ask, sizes unknown = 0), engine.panel.history_markets(data) (static
+fields: event, strike floor, close, v = settlement print, res), engine.panel.prints(data), engine.panel.outcomes(data); recorded
+frames (engine.panel.frames) for 2026-12-19 on are also allowed and must be reported separately. Use ONLY series KXWTI and KXBRENTD.
+Ladder centre c(E,t): for event E at frame t take rungs with both sides quoted, mid=(yb+ya)/2, require >= 4 rungs, make mid
+non-increasing in strike by pool-adjacent-violators, c = strike where mid crosses 0.5 by linear interpolation (no extrapolation;
+if 0.5 is not bracketed, drop the observation). Settlement print P(E) = v of the event.
+Pairs: one WTI event W and one Brent event B per calendar day (UTC date of the venue close) -> one pair per day, day = cluster.
+Timing facts (WTI settles 14:30 ET = 19:30Z; Brent 17:00 ET = 22:00Z in December): the agent MUST measure from history_markets
+`ts`/`exp`/`close` fields what each event's real settle clock is and report it; if the clock cannot be established for a day, drop the day.
+PRIMARY TEST T1 (Brent -> WTI): decision frame t1 = the last frame with ts <= W_settle - 2h. x1 = ln(c_B(t1)/c_B(t1-1h)) - ln(c_W(t1)/c_W(t1-1h)).
+ y1 = ln(P_W / c_W(t1)) - ln(c_W(t1)/c_W(t1-1h)) is NOT used; use y1 = ln(P_W / c_W(t1)). Regress y1 on x1, OLS through the origin and with
+ intercept, t clustered by day (one obs per day, so plain HC1). Report slope, t, n days, R2, and the same for x1 defined on 2h and 3h lags (reporting grid, not alternatives).
+PRIMARY TEST T2 (WTI surprise -> Brent): decision frame t2 = the first frame with ts >= W_settle + 30min (WTI print is public by then) and ts <= B_settle - 60min.
+ x2 = ln(P_W / c_W(t_last)) where t_last = the last WTI frame at or before W_settle - 1h (the WTI surprise vs its own ladder).
+ y2 = ln(P_B / c_B(t2)) - this uses only the Brent ladder visible at t2. Same regression and reporting as T1.
+Bonferroni: two primary tests, so the line for "signal" is |t| >= 2.5 AND the sign is the same in both halves of the sample (split by date at the median day) AND n >= 40 days.
+TRADE TEST (only if a primary test shows signal): at the decision frame, if |x| >= its 80th percentile (computed from the PRECEDING days only, expanding window, min 15 days), buy the single rung
+ nearest the ladder centre on the side of sign(x) (YES at ya if x>0 for 'higher print', NO at 1-yb otherwise), taker fee ceil-to-cent 0.07*C*p*(1-p) on C=100, hold to the real result (res). One bet per day.
+ Report mean net cents per contract, t over days, hit rate, n, and the same with a 1c extra slippage. Decision rule: seat-worthy only if mean net >= 2c after slippage, t >= 2.5, n bets >= 15, both halves positive.
+NO other variants. No threshold tuning. Anything else computed is labelled EXPLORATORY and cannot support a seat.
+Limits to state in the note: closing quotes once an hour, sizes unknown (depth assumed), no perps in these frames, nested rungs of one event are one bet.
+Null result is a valid, useful outcome; report it plainly.
