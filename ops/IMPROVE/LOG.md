@@ -57,7 +57,7 @@ For the owner (not changeable by this loop):
 ## Runs
 - **2026-12-26 07:00Z — one cell, checked properly: `scripts/cell.py`, the last-hour shoulder series by series,
   and a seatable natgas bot** (Fable). Prompt: `ops/IMPROVE/prompts/20261226T0650Z-cell-drilldown-and-last-hour-shoulder.md`.
-  Commit: see `git log --grep "cell.py"` (the hash is not known when this line is written).
+  Commit `7ff73748`.
   - Audit scores (1-10): engine correctness 8 · data coverage 7 · realism of fills/fees/funding 6 · live models 2 ·
     research velocity 7 · honesty of measurement 9 · competitiveness of the desks 3 · on track to a real edge 5.
   - Since the last run (5.7 h): engine clean (tick 296, 0 errors; history 14,110 of 19,686 rungs candled, 696,150
