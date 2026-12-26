@@ -1,0 +1,69 @@
+PRE-REGISTRATION  p1-brent-shoulder-2026-12-26  (written 2026-12-26 BEFORE any outcome-bearing number of this study was computed)
+Author: blind validator for desk P1. Measurement only: no bot, no seat, nothing under data/, engine/, fund/, config/, scripts/, tests/.
+Before writing this file I read only: FUND.md s1, roles/_COMMON.md, engine/panel.py, scripts/cell.py, the two prior notes
+(last-hour-shoulder-2026-12-26.md, p3-shoulder-sell-history-2026-12-25.md), and looked at the STRUCTURE of the data (field names,
+close-hour counts of the history markets, recorded-frame spacing). I had NOT computed a price, a P&L, a hit rate or a fit.
+
+DATA
+  history frames: panel.history_frames(data) hourly candle frames (ts = end_period_ts of the hour; yb/ya = closing best bid/ask;
+  sizes 0; no perps; per-market volh = that hour's volume, last = last trade price of the hour, null if none).
+  recorded frames: panel.frames(data) (about every 30 min, real sizes; 2026-12-19 on).
+  results: panel.outcomes(data), binary 0.0/1.0 only. prints: panel.prints(data) (settlement print per event).
+
+SAMPLE (the universe)
+  Every KXBRENTD event that has, at a frame with ts in [close-1.5h, close-0.5h] (close = the market's own `close` field, 21:00Z in
+  EDT and 22:00Z in EST; I use the field, not a fixed 22:00Z), at least one two-sided strike-type "greater" rung (0 < yb < ya < 1)
+  with a binary result.  Two source pools, NEVER mixed in a headline:
+    CANDLE pool  = events observed on a history (candle) frame.  This is the primary pool, as in scripts/cell.py.
+    RECORDED pool = events with no candle observation but a recorded frame in the window (and events observed on recorded
+                    frames are also listed separately for the size question).  Reported as its own rows; n is too small for inference.
+  Placebo: KXWTI, same code, same rules, reported apart, never pooled.
+
+OBSERVATION RULE
+  Per event, the NEWEST frame in the window above (largest ts with h = (close-ts)/3600 in [0.5, 1.5]) among frames that hold at
+  least one eligible rung of that event.  ONE observation per rung at that frame.  Qualifying rung: type greater, two-sided,
+  binary result, YES mid = (yb+ya)/2 in [10c, 25c) (low inclusive, high exclusive), spread (ya-yb) <= 5c.
+  Trade: buy NO at the NO ask = 1 - yb, hold to settlement.  Net cents per contract = (NO payout - (1-yb) - fee) * 100,
+  fee = ceil(0.07 * mult * 100 * p * (1-p) - 1e-9 rounded up to the cent) / 100 per contract, p = 1-yb, mult = market fee[1] (1.0).
+  Nested rungs of an event are ONE bet (the event's mean over its qualifying rungs).  Events sharing a close day are ONE day
+  (mean of that day's event means).  Headline mean = mean over close days; t = mean/(sd/sqrt(n)) over close days.
+
+TESTS AND PASS BARS (frozen)
+  T1 REPRODUCE (own code, no import of scripts/cell.py).  Report events, rungs, mean net per event, mean net by close day, t by
+     close day, losing events/days, worst event, first/second half by time.  Pass bar for "reproduces": event count, rung count
+     and mean net by close day equal the figures of scripts/cell.py run read-only AFTERWARDS on the same data (net within 0.01c);
+     if not, say so and show the reconciliation.  Pass bar for "the cell pays": >= 20 close days, mean by close day > 0, t >= 2.0.
+  T2 LOO LADDER FIT.  At the same observation frame, ladder = all "greater" rungs of that event with a two-sided quote (no spread
+     cap, no price filter, no result needed), x = YES mid.  For each qualifying rung: drop it, fit (mu, sigma) of
+        P(YES at K) = 1 - Phi((K - mu)/sigma)                       [PRIMARY: normal]
+     to the remaining rungs' mids by unweighted least squares (deterministic zoomed grid search, sigma > 0), require >= 4 remaining
+     rungs else skip and count the skip, read p_fit at the dropped K.  edge_loo = (1 - p_fit) - (1 - yb) - fee, in cents, the same
+     fee.  Event value = mean over the event's scored rungs; headline = mean over close days of the day mean of event values.
+     SECONDARY (reported alongside, not selected from): the same with lognormal, 1 - Phi((ln K - mu)/sigma).
+     Report: mean, 90% event bootstrap interval (10,000 resamples of events, numpy default_rng seed 20261226, 5th/95th percentile,
+     statistic = mean of event values), the same by close-day resampling, fraction of events with edge_loo > 0, n skipped.
+     PASS ("LOO supports") iff headline mean edge_loo > 0 AND lower end of the 90% event bootstrap interval > 0 AND fraction of
+     events with edge_loo > 0 >= 0.5.  Anything else = "LOO does not support".  The verdict line of the report is this rule, on the
+     normal fit, on the CANDLE pool.  Decomposition printed for the same rungs (as P3 did): realised net, (NO outcome - p_fit NO),
+     (NO outcome - market 1-mid).
+     WIDTH CHECK.  For each event with a fit on the full ladder (all rungs, nothing dropped, >= 4 rungs): mu, sigma; z = |print - mu|/sigma
+     with print = panel.prints(data)[event]["v"] (the settlement print, used ONLY after the fact as the realised value).  Report per event,
+     mean z, RMS z, median z.  Calibrated normal: mean z 0.798, RMS 1.0, median 0.674; the user's "ratio" = RMS z.  Width error flagged
+     if RMS z < 0.8 (the lead's hypothesis is about 0.6); calibrated if 0.8 <= RMS z <= 1.25; too narrow if > 1.25.  90% event bootstrap on RMS z.
+  T3 ANATOMY.  (a) every event with a YES hit on a qualifying rung, OR with |print - K|/K < 1% for any qualifying rung's strike:
+     date, rung K, mid, NO ask, print, fitted centre mu at the observation frame (full-ladder fit), sigma, move (print-mu)/sigma.
+     (b) STALE QUOTES: on candle observations, for each qualifying rung, flag A = that rung's candle hour had volh == 0 (no trade in
+     the observation hour), flag B = its (yb, ya) are identical to that market's previous candle.  Count per rung and per event
+     (event is "stale" if every qualifying rung has flag A).  If the field does not exist say so.  Pass bar for "quotes are takeable":
+     <= 20% of events are stale.  (c) SIZE on recorded frames: every recorded KXBRENTD event (2026-12-19 on): at the observation
+     frame (rule above on recorded frames) and, as a second look, at the frame nearest 1.0 h before the close, for rungs with mid in
+     [10,25): YES bid size (= the size a NO taker takes, shown as NO ask size), YES ask size, spread.  Pass bar for "size is there":
+     median displayed NO-ask size >= 100 contracts on in-band rungs.
+  PLACEBO KXWTI: identical T1 and T2 (candle pool); state whether its LOO is also negative (mean edge_loo < 0).
+  MIRROR (descriptive, because the lead's own warning sign is a two-sided gain): same T1 cell on YES mid [75,90), buy YES at the ask.
+  TIMESTAMP SANITY: median |mid - 0.5| of Brent candle rungs at h = 0, 1, 2, 3 hours (a start-stamped candle would look settled at h=1).
+
+DEVIATION RULE
+  Nothing above is changed after numbers are seen.  Any deviation (a bug fix, a changed definition) is written in the report under
+  DEVIATIONS with the reason and the number before and after.  Every look (every table or statistic computed from the data,
+  including ones I drop) is counted in the report.
