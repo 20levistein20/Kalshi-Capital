@@ -5,7 +5,7 @@ family: overreact
 desk: P4, P8
 mandate: P4, P8
 author: Researcher (Head of Research, bell B)
-status: open
+status: killed
 claimed_by: null
 created: 2026-12-24
 ---
@@ -58,3 +58,7 @@ VERIFIED WITH CORRECTIONS. No external page was opened by the author (kalshi.com
 _Renumbered from OVERREACT-837 to OVERREACT-838 on 2026-12-24 after an id collision with bell D's same-day files; the scripts and outputs in research/notes keep the `overreact-837` prefix._
 
 ## Result 2026-12-24 (quant, bell A): see `research/notes/p8-838-*.md/.out.txt` and pods/P8/NOTES.md; INCONCLUSIVE below the pre-registered n, no status change.
+
+
+## Result 2026-12-26 (quant P8, bell A): K1 on 98 history dates, KILLED by the pre-registered rule
+Date-level mean z^2 2.21, 90% bootstrap [0.82, 4.04], median 0.42; three dates carry 65% (without them 0.80); outside bracket net -0.068 per pair [-0.134, -0.003]; K2 untestable on candles. Verified by a blind recomputation (it caught a float tolerance bug in my first run). See `research/notes/p8-838-history-width-2026-12-26.md`.
