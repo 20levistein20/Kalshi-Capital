@@ -54,8 +54,7 @@ For the owner (not changeable by this loop):
 
 ## Runs
 - **2026-12-26 19:00Z — perp candles kept for good, and perps in `backtest.py --mode history`** (Fable).
-  Prompt: `ops/IMPROVE/prompts/20261226T1850Z-perp-candles-for-good-and-perps-in-history.md`. Commit: see `git log`
-  ("perp candles kept for good").
+  Prompt: `ops/IMPROVE/prompts/20261226T1850Z-perp-candles-for-good-and-perps-in-history.md`. Commit `870ff6bd`.
   - Audit scores (1-10): engine correctness 8 · data coverage 7 · realism of fills/fees/funding 6 · live models 3 ·
     research velocity 7 · honesty of measurement 9 · competitiveness of the desks 3 · on track to a real edge 5.
   - Since the last run (5.2 h): engine clean (tick 319, 0 errors). 30 bell jobs finished (10 quant, 10 trader, 8 PM, 2
