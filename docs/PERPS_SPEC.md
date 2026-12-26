@@ -186,3 +186,46 @@ failed daily fetch keeps that ticker's previous copy. `ctx.perp_hist("KXTTFFUTUR
 listing: about 8 calendar days at the start. To trade a record-only perp a desk files an idea with a measured edge and Engineering moves the entry into
 `tickers` (its `grp`/`idio` are already there); until then do not size TTF carry from the ledger (energy funding is still the legacy schedule).
 Tests: tests/test_candles_only.py.
+
+## Funding: what bell E read (Engineering 2026-12-26 ~21:0xZ; 3 subagents, WebFetch/WebSearch, NOT applied)
+WebFetch summarises each PDF with a small model and limits quotes to about 125 characters, so "verbatim" below means a sentence the fetch returned
+under a verbatim prompt; the rest is paraphrase. Two fetches were refused by the tool (`PROVENANCE_REQUIRED`: no permission answer, do not retry), so
+**Henry Hub (ptc11122652305) and Brent (ptc11132652394) were NOT read this shift** and every HH/Brent number above stays a paraphrase from bell D.
+- **WTI 60 vs 3,600: settled as two products.** WTIFUTURE (ptc10072632195, Oct 7), Appendix A, Funding Rate: "If N is less than the Minimum Qualifying
+  Intervals of sixty (60), the Funding Rate shall be zero." (twice, two wordings; a search for 3,600 found nothing in its first 100,000 characters; its
+  other "60"s are the settlement window). WTIPERP (ptc10202635057, Oct 20): "If n is less than the Minimum Qualifying Observations of three thousand
+  six hundred (3,600), the Funding Rate shall be zero." (twice). Both: arithmetic / equally weighted mean of per-second premiums, 2:30 PM ET each day the
+  Reference Contract is open, $0.01 and $1.00 per bbl, 100 bbl (those three are paraphrase for the perp). The engine's KXWTIFUTURE is the future
+  (inferred from the name; Kalshi's help page "Energy futures perpetuals" lists WTIFUTURE.pdf, BRENTFUTURE.pdf, HHGASFUTURE.pdf, RBOBFUTURE.pdf,
+  DIESELFUTURE.pdf under kalshi-public-docs.s3.amazonaws.com/regulatory/product-certifications/), so it carries `min_open_s` 60 = one bar = no floor in
+  practice (config + test, behaviour unchanged). Open sub-point: the future's Concise Explanation was paraphrased as "a one-tick deadband and a $1.00
+  clamp"; check that sentence against "$0.01".
+- **RBOB (ptc12092666588) read in full (112,954 chars), mostly confirmed.** Verbatim: "The Periodic Transfer Time is 2:30:00 PM ET every day (once
+  per day)"; "every computed Premium Index observation receives the same weight irrespective of its chronological position"; "If n is zero, the Funding
+  Rate shall be zero."; deadband "$0.0001 per gallon", clamp "$0.05 per gallon"; "an amount equal to the Funding Rate multiplied by the Trading Unit
+  (10,000 gallons)"; "Impact Notional (IN) is $1,000"; "Each Funding Period runs from the immediately preceding Periodic Transfer Time to the current
+  Periodic Transfer Time."; "Premium Index observations are computed only during the one-second intervals in which the Reference Contract is open". No
+  minimum count found. Two corrections to the table above (paraphrase, medium confidence): (1) an EARLY CLOSE does not move the 2:30 PM ET transfer time,
+  the contract just stops producing observations (verbatim only "On a day on which the Reference Contract closes early, the Contract closes at the
+  same time;"); (2) the filing says "every day" and handles a shut Reference Contract through n = 0 (rate zero), not through a "no transfer" sentence;
+  "no interest term" was NOT found in the RBOB text (it IS stated on Kalshi's help page 19008083: "no interest-rate component"). The rate is dollars per
+  gallon, not divided by the index; an undefined IBP/IAP term counts as zero, so a one-sided book still yields an observation (paraphrase: check before
+  coding the sample rule).
+- **Diesel / ULSD: still unread, but located.** Kalshi's help page lists its certification as dated "Dec 9, 2026", rulebook name DIESELFUTURE, 10,000
+  gallons, tracks "Pyth's index of NYMEX NY Harbor ULSD futures" (blend of two delivery months, rolling in five steps), trading Sun 6pm to Fri 5pm ET,
+  funding limits "set in dollar amounts". The Kalshi-hosted PDF (URL above, DIESELFUTURE.pdf) is the fastest route to its terms; the tool refused it
+  and cftc.gov neighbours of ptc12092666588 (Dec 9 filings run at least ptc12092666569 to ptc12092666816). Generic Kalshi Energy terms (help 19008083,
+  summariser quotes): one funding event a day at 2:30pm ET, equal weighting, impact notional $1,000, no interest term, seconds counted only while the
+  underlying market is open; diesel at 2:30 PM ET is INFERRED, not read. The perps API has `GET /margin/funding_schedule?asset_class=Energy`
+  (docs.kalshi.com get-funding-schedule), a public way to confirm the time.
+- **Holidays (energy and metals), 2026-12-26 to 2027-03-31.** Kalshi's own help page (trading hours, summariser quotes) lists for WTI, Brent, HH, RBOB and
+  diesel: Dec 24 closes 1:45pm; Dec 25 closed; Dec 31 closes 5pm; Jan 1 closed; MLK and Presidents' Day "pause 2:30pm to 6pm" (the funding minute falls
+  INSIDE the pause); Good Friday "closed from 5pm Thursday". Exchanges: CME "No trading for Friday March 26th trade date in observance of Good Friday"
+  (verbatim) and ICE Europe Good Friday "UK and US Holiday Closed"; Dec 25 and Jan 1 closed at both (ICE verbatim; CME inferred). CME settles nothing
+  Jan 1, Jan 18 (MLK) and Feb 15 (Presidents' Day) ("will not derive or disseminate settlement prices"); whether Brent trades on MLK and Presidents' Day was
+  not retrieved (ICE key A exception list). ICE Dec 24 early close about 14:00 ET (before the funding minute), Dec 31 about 15:00 ET (after it): column
+  meaning inferred. Done in config: `holidays_et` now also holds 2027-03-26 for METALS and ENERGY (test_funding_floor.py). NOT added: MLK/Presidents' Day
+  (the pause reading says the funding minute is inside a pause, so the day yields observations only before 2:30pm; the day-level rule needs the filing
+  text on pauses) and Dec 24/31 (open sessions).
+Still gating `ENERGY.enabled`: HH and Brent read from the PDFs (volume vs equal weight, 3,600), the diesel filing, the pause/early-close rule, the CRO's
+note, a Sunday 23:59 UTC boundary.

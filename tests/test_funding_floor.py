@@ -33,7 +33,8 @@ def test_config_floors_are_brent_hh_wti_only_and_energy_stays_off():
     en = cfg["funding_commodity"]["ENERGY"]
     assert en["enabled"] is False
     assert "min_open_s" not in cfg["funding_commodity"]["METALS"]
-    # WTI: the filings conflict (60 vs 3,600), so no floor until settled; Brent and HH 3,600 s = 2 bars; RBOB none
+    # WTI: the conflict is two products (2026-12-26 bell E: WTIFUTURE 60 qualifying seconds, WTIPERP 3,600); the engine's
+    # KXWTIFUTURE is the future, 60 s rounds up to 1 bar = no floor; Brent and HH 3,600 s = 2 bars; RBOB none
     for tk, want in {"KXWTIFUTURE": 1, "KXBRENTFUTURE": 2, "KXHHGASFUTURE": 2, "KXRBOBFUTURE": 1, "KXDIESELFUTURE": 1}.items():
         assert P.min_obs_for(P.commodity_params(tk, cfg)) == want, tk
         assert W.energy_min_obs(tk, cfg) == want, tk
@@ -87,3 +88,15 @@ def test_whatif_old_rule_uses_only_bars_that_ended_by_the_instant():
     assert W.old_rule(ended, t - 1.0, t + 1.0, pc)
     assert not W.old_rule([(t - 1801.0, 0.01)], t - 1.0, t + 1.0, pc)   # ended more than 30 min before: stale
     assert not W.old_rule([(t + 600.0, 0.01)], t - 1.0, t + 1.0, pc)    # ends after the instant: not known yet
+
+
+def test_wti_future_floor_is_sixty_seconds_which_is_one_bar_and_good_friday_2027_is_a_holiday():
+    """The WTI 60-vs-3,600 conflict is two filings for two products (ptc10072632195 WTIFUTURE: 60; ptc10202635057 WTIPERP:
+    3,600); KXWTIFUTURE carries the future's 60 s, which is one 30-minute bar: byte-for-byte the old behaviour. Good Friday
+    2027-03-26 (CME: 'No trading for Friday March 26th trade date'; ICE Europe: closed) is a no-transfer day for both classes."""
+    cfg = json.loads((ROOT / "config" / "fund.json").read_text())["perps"]
+    prm = P.commodity_params("KXWTIFUTURE", cfg)
+    assert prm["min_open_s"] == 60 and P.min_obs_for(prm) == 1
+    fc = cfg["funding_commodity"]
+    assert "2027-03-26" in fc["ENERGY"]["holidays_et"] and "2027-03-26" in fc["METALS"]["holidays_et"]
+    assert fc["ENERGY"]["enabled"] is False
