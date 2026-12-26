@@ -66,6 +66,18 @@ no trade, and a verdict line. Quote that line whole. It is evidence about quotes
 it says nothing about the size you would really get, which only a seat on recorded books shows.
 A result found on candles is a lead to confirm on recorded frames, not a seat.
 
+**One cell, checked properly, in one command (new 2026-12-26).** When the scan or a note names a cell (a series, a
+price band, a side, a horizon), do not write another script: `python3 scripts/cell.py --series KXNATGASD --band 10-25
+--side no --h 0.5-1.5 [--placebo KXWTI] [--tried N] [--out research/notes/<name>.md]` (6 s). It scores one
+observation per rung at the last frame in the window, net of the taker fee, nested rungs as one bet and events of one
+close day as one day, and prints what tells an edge from an artefact: the cell series by series with both halves of
+the sample, the pool by close day, the MIRROR cell on the other side of the ladder (a width error pays on both
+sides; a one-sided result is a different claim), the same pool 1, 2, 3 and 6 h out, placebo series apart, the
+recorded books with the size displayed at the quote taken, and a verdict fixed in code. Quote the verdict whole and
+pass `--tried` honestly (every band, window or pool you looked at). First use: `research/notes/
+last-hour-shoulder-2026-12-26.md` (natgas holds in the last hour only and on the upper side only; Brent is a lead;
+gold, silver and copper are not told apart from luck; WTI, which settles at 2:30 PM ET, shows nothing).
+
 **Subagents.** Spawn with the Agent tool and `model: "sonnet"`, up to the number the dispatcher printed for
 this shift, in parallel when their work is independent (that is what the cap is for: use it). Give each a
 complete brief (what to read, what to produce, the rules above). Never put a time limit or a shortcut in a

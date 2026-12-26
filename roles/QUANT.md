@@ -29,6 +29,9 @@ Pick the highest expected-value item:
      fee, clustered by event. A cell marked `no edge` with 10+ events is a measured null: do not build a taker
      bot on it. `unproven` means no event in the cell has lost yet: keep recording, do not seat. The settlement
      print per event is in `data/meta/settle_values.json` (print minus perp `ref` at the close is the basis).
+     A cell that looks like a lead goes through `python3 scripts/cell.py --series ... --band lo-hi --side yes|no`
+     BEFORE any build (see _COMMON): if its verdict is not "holds on candle quotes", or it holds at one horizon on
+     one series only, say so in the idea file and size the claim to that.
    - Backtest: `python3 scripts/backtest.py <file>` (sim proves plumbing only; judge the **snaps** and
      **candles** modes, and the out-of-sample half). A ladder bot also runs on Kalshi's own months of hourly
      quotes: `python3 scripts/backtest.py <file> --mode history --series <KX...>` (about 15 s a series; dozens
