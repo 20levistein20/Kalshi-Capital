@@ -1,0 +1,647 @@
+p4-wd-anchor: does the nearest daily (D) ladder predict the weekly (W) print better than the W ladder?  PAPER MONEY, no look-ahead
+bot module md5 5c9a45409774875535501d8062421bb4 | prints csv md5 9548814d257c52348feb89b72a217b79
+FRAMES: history frames = hourly CLOSING bid/ask, size 0, no perps (2795 frames with a gas/diesel W or D market); recorded frames = ~30 min with sizes (302 frames, from 2026-12-19 23:36Z).  Bulk of the sample is the history.
+W events seen: 38 (gas 19, diesel 19); resolved (print on file): 36; unresolved: K:KXAAAGASW-26DEC28, K:KXDIESELW-26DEC28
+check: W event panel print vs csv print for the W date: 36 events checked, max |diff| 0.000000; 0 resolved W events have no panel print
+pre-declared primary: c_D vs c_W, L = 3 d, gas, RMSE (clock T, frame-only F).  Verdict rule: see script header.
+
+== COVERAGE (clock T, frame-only F): resolved weekly events at each lead; coverage only, no errors ==
+fuel   L  events no_print no_W_frame(<=3h) W_frame  cW_cross cW_ols  cD(open+stale)  open stale  both(cW&cD)
+gas    1     19        1          0        18        16      7        18           15     3         16
+gas    2     19        1          1        17        13     10        17           16     1         13
+gas    3     19        1          1        17         5     14        16           14     2          5
+gas    4     19        1          1        17         6     16        16           13     3          6
+gas    5     19        1          1        17         6     17        16           13     3          6
+gas    6     19        1          1        17        13     17        16           15     1         13
+diesel 1     19        1          0        18        14      9        17           12     5         14
+diesel 2     19        1          1        17        16     13        17           11     6         16
+diesel 3     19        1          1        17        16     15        16            9     7         15
+diesel 4     19        1          1        17        16     17        16           11     5         16
+diesel 5     19        1          1        17        16     17        16           15     1         15
+diesel 6     19        1          1        17        16     17        16           14     2         16
+(W_frame counts resolved events that have a W quote frame at that lead.  Gas weeks with history candle frames: 17, closing 2026-08-24 .. 2026-12-14; all other weeks have no candles on file.  Recorded frames add the 12-21 week from 2026-12-19 23:36Z only.)
+first W quote before close (h), gas: n 19, min 29.4, median 157.0, max 160.0; events first quoted >= 144h: 18, >= 120h: 18, >= 72h: 18, >= 24h: 19
+first W quote before close (h), diesel: n 19, min 29.4, median 160.0, max 161.0; events first quoted >= 144h: 18, >= 120h: 18, >= 72h: 18, >= 24h: 19
+W events with any quote frame: gas=19, diesel=19
+
+== RAW per event (cents; e = print - forecast).  lab = D anchor label (open/stale, age h) ==
+fuel   L  event                 age_h nrung  print   cW     cWols  cD     lab(age)     cD1    cD2    last   trend  trend+
+gas    1  KXAAAGASW-26AUG24      1.0   11   409.9  409.6  409.7  409.9 stale(1)     410.4    n/a  410.2    n/a    n/a
+gas    1  KXAAAGASW-26AUG31      1.0   20   408.1  407.5  407.5  407.8 open(0)      407.8  409.3  408.1  407.7  407.4
+gas    1  KXAAAGASW-26SEP07      1.0   11   415.1  414.9  415.1  414.8 open(0)      414.7  415.3  414.6  415.9  417.2
+gas    1  KXAAAGASW-26SEP14      1.0   18   431.6  432.3  432.3  431.8 open(0)      431.1  430.0  431.0  434.2  437.4
+gas    1  KXAAAGASW-26SEP21      1.0    8   447.9  448.6  448.7  447.9 open(0)      447.5  447.4  447.6  450.8  454.0
+gas    1  KXAAAGASW-26SEP28      1.0   15   447.7  448.0  448.0  448.3 open(0)      448.8  449.3  448.7  448.9  449.1
+gas    1  KXAAAGASW-26OCT05      1.0    6   436.5  437.0    n/a  437.0 open(0)      438.2  439.7  438.1  436.1  434.2
+gas    1  KXAAAGASW-26OCT12      1.0   12   435.6  435.7    n/a  435.9 open(0)      436.8  437.2  436.7  436.7  436.8
+gas    1  KXAAAGASW-26OCT19      1.0    9   429.5  429.6    n/a  429.9 open(0)      430.9  432.8  430.9  429.9  429.0
+gas    1  KXAAAGASW-26OCT26      1.0   12   428.6    n/a    n/a  429.0 open(0)      429.7  429.3  429.6  429.6  429.6
+gas    1  KXAAAGASW-26NOV02      1.0    6   416.9  416.7    n/a  417.3 open(0)      418.3  420.3  418.4  416.3  414.3
+gas    1  KXAAAGASW-26NOV09      1.0    5   400.9  401.1  401.1  402.1 stale(1)     403.7  406.8  403.7  401.1  398.4
+gas    1  KXAAAGASW-26NOV16      1.0    7   381.2  381.4    n/a  382.3 open(0)      384.1  387.2  384.1  380.7  377.3
+gas    1  KXAAAGASW-26NOV23      1.0    9   363.7  363.4    n/a  364.4 open(0)      365.8  368.8  365.9  362.9  359.8
+gas    1  KXAAAGASW-26NOV30      1.0    2   350.6    n/a    n/a  351.8 open(0)      353.2  354.7  353.1  350.9  348.8
+gas    1  KXAAAGASW-26DEC07      1.0   11   347.9  347.6    n/a  347.8 open(0)      347.8  349.7  347.9  347.4  346.9
+gas    1  KXAAAGASW-26DEC14      1.0    5   341.7  341.3    n/a  342.2 open(0)      343.3  345.3  343.4  342.5  341.6
+gas    1  KXAAAGASW-26DEC21      0.3    5   334.0  333.8    n/a  334.2 stale(3)     334.8  335.9  334.9  333.6  332.2
+gas    2  KXAAAGASW-26AUG24      1.0    4   409.9    n/a  409.9  410.4 open(0)        n/a    n/a    n/a    n/a    n/a
+gas    2  KXAAAGASW-26AUG31      1.0   14   408.1  407.0  407.0  407.8 open(0)      409.3  410.1  409.0  408.6  408.5
+gas    2  KXAAAGASW-26SEP07      1.0    4   415.1    n/a    n/a  414.7 open(0)      415.3  414.3  414.7  417.5  418.9
+gas    2  KXAAAGASW-26SEP14      1.0   27   431.6  432.0  432.2  431.1 open(0)      430.0  428.6  429.5  435.4  438.4
+gas    2  KXAAAGASW-26SEP21      1.0    8   447.9  449.0  448.6  447.5 open(0)      447.4  444.2  446.9  453.1  456.2
+gas    2  KXAAAGASW-26SEP28      1.0   24   447.7  448.4  448.4  448.8 open(0)      449.3  448.0  449.2  449.8  450.1
+gas    2  KXAAAGASW-26OCT05      1.0    5   436.5  437.6  437.7  438.2 open(0)      439.7  441.2  439.6  436.3  434.6
+gas    2  KXAAAGASW-26OCT12      1.0   14   435.6  436.2  436.2  436.8 open(0)      437.2  436.1  437.2  437.3  437.3
+gas    2  KXAAAGASW-26OCT19      1.0   10   429.5  429.7  429.8  430.9 open(0)      432.8  433.3  432.7  431.5  430.8
+gas    2  KXAAAGASW-26OCT26      1.0   12   428.6    n/a  429.8  429.7 open(0)      429.3  427.3  429.3  429.0  428.9
+gas    2  KXAAAGASW-26NOV02      1.0    7   416.9  417.0    n/a  418.3 stale(1)     420.3  422.6  420.5  417.1  415.4
+gas    2  KXAAAGASW-26NOV09      1.0    3   400.9    n/a    n/a  403.7 open(0)      406.8  409.8  406.9  402.7  400.6
+gas    2  KXAAAGASW-26NOV16      1.0    5   381.2  380.8    n/a  384.1 open(0)      387.2  390.8  387.2  381.3  378.4
+gas    2  KXAAAGASW-26NOV23      1.0    9   363.7  363.1  363.0  365.8 open(0)      368.8  372.3  369.0  363.6  360.9
+gas    2  KXAAAGASW-26NOV30      1.0    7   350.6  351.2    n/a  353.2 open(0)      354.7  355.7  354.8  350.9  348.9
+gas    2  KXAAAGASW-26DEC07      1.0    7   347.9  347.5    n/a  347.8 open(0)      349.7  350.2  349.6  348.7  348.3
+gas    2  KXAAAGASW-26DEC14      1.0    3   341.7  341.8    n/a  343.3 open(0)      345.3  346.3  345.1  344.0  343.4
+gas    3  KXAAAGASW-26AUG24      1.0    6   409.9    n/a  410.3    n/a none           n/a    n/a    n/a    n/a    n/a
+gas    3  KXAAAGASW-26AUG31      1.0    4   408.1    n/a  407.6  409.3 open(0)      410.1  409.9  410.0  409.8  409.8
+gas    3  KXAAAGASW-26SEP07      1.0   16   415.1    n/a  415.2  415.3 open(0)      414.3  411.9  414.4  418.1  419.4
+gas    3  KXAAAGASW-26SEP14      1.0   10   431.6    n/a  433.2  430.0 open(0)      428.6  422.3  427.7  435.6  438.2
+gas    3  KXAAAGASW-26SEP21      1.0    9   447.9    n/a  451.7  447.4 open(0)      444.2  436.9  443.9  451.6  454.1
+gas    3  KXAAAGASW-26SEP28      1.0    6   447.7    n/a  448.7  449.3 open(0)      448.0  448.0  448.2  448.6  448.8
+gas    3  KXAAAGASW-26OCT05      1.0    7   436.5  437.7  438.2  439.7 open(0)      441.2  443.5  441.4  436.9  435.5
+gas    3  KXAAAGASW-26OCT12      1.0   17   435.6    n/a  437.2  437.2 open(0)      436.1  436.7  436.1  434.9  434.6
+gas    3  KXAAAGASW-26OCT19      1.0   11   429.5  429.8  429.9  432.8 open(0)      433.3  433.3  433.4  431.5  430.8
+gas    3  KXAAAGASW-26OCT26      1.0   17   428.6    n/a  430.2  429.3 open(0)      427.3  426.3  427.0  424.7  423.9
+gas    3  KXAAAGASW-26NOV02      1.0    6   416.9    n/a    n/a  420.3 stale(1)     422.6  424.8  422.6  418.4  417.0
+gas    3  KXAAAGASW-26NOV09      1.0    3   400.9    n/a  400.9  406.8 open(0)      409.8  412.3  410.0  405.0  403.4
+gas    3  KXAAAGASW-26NOV16      1.0    8   381.2  380.2  380.3  387.2 stale(5)     390.8  394.3  390.8  383.1  380.5
+gas    3  KXAAAGASW-26NOV23      1.0    8   363.7    n/a    n/a  368.8 open(0)      372.3  374.9  372.1  365.0  362.6
+gas    3  KXAAAGASW-26NOV30      1.0    4   350.6  350.6    n/a  354.7 open(0)      355.7  358.7  355.5  349.3  347.2
+gas    3  KXAAAGASW-26DEC07      1.0    3   347.9    n/a  347.9  349.7 open(0)      350.2  349.7  350.3  348.6  348.1
+gas    3  KXAAAGASW-26DEC14      1.0    8   341.7  342.4  342.5  345.3 open(0)      346.3  345.9  346.3  345.3  345.0
+gas    4  KXAAAGASW-26AUG24      1.0    6   409.9    n/a  410.1    n/a none           n/a    n/a    n/a    n/a    n/a
+gas    4  KXAAAGASW-26AUG31      1.0    6   408.1    n/a  407.5  410.1 open(0)      409.9  410.1  410.1    n/a    n/a
+gas    4  KXAAAGASW-26SEP07      1.0   15   415.1    n/a  413.1  414.3 open(0)      411.9  409.4  412.0  414.5  415.1
+gas    4  KXAAAGASW-26SEP14      1.0   11   431.6  429.3  431.4  428.6 open(0)      422.3  415.3  422.4  428.6  430.2
+gas    4  KXAAAGASW-26SEP21      1.0   21   447.9    n/a  451.2  444.2 open(0)      436.9  433.3  436.7  442.5  443.9
+gas    4  KXAAAGASW-26SEP28      1.0   11   447.7    n/a  447.0  448.0 open(0)      448.0  447.9  447.4  447.9  448.0
+gas    4  KXAAAGASW-26OCT05      1.0   10   436.5  437.8  438.5  441.2 open(0)      443.5  445.9  443.4  438.8  437.7
+gas    4  KXAAAGASW-26OCT12      1.0   10   435.6  432.8  432.9  436.1 open(0)      436.7  436.9  436.7  434.3  433.7
+gas    4  KXAAAGASW-26OCT19      1.0   12   429.5    n/a  430.9  433.3 open(0)      433.3  434.4  433.3  430.2  429.5
+gas    4  KXAAAGASW-26OCT26      1.0   21   428.6  423.5  423.5  427.3 open(0)      426.3  427.9  426.4  421.4  420.2
+gas    4  KXAAAGASW-26NOV02      1.0   15   416.9    n/a  419.1  422.6 stale(2)     424.8  426.7  424.7  421.1  420.2
+gas    4  KXAAAGASW-26NOV09      1.0    5   400.9    n/a  402.4  409.8 open(0)      412.3  414.8  412.4  405.9  404.3
+gas    4  KXAAAGASW-26NOV16      1.0    5   381.2    n/a  380.0  390.8 open(0)      394.3  397.8  394.3  384.2  381.7
+gas    4  KXAAAGASW-26NOV23      1.0    6   363.7    n/a  363.2  372.3 stale(1)     374.9  378.2  375.0  365.2  362.8
+gas    4  KXAAAGASW-26NOV30      1.0    6   350.6  349.7    n/a  355.7 stale(2)     358.7  361.4  358.7  350.4  348.3
+gas    4  KXAAAGASW-26DEC07      1.0    6   347.9    n/a  350.6  350.2 open(0)      349.7  348.8  349.6  345.5  344.5
+gas    4  KXAAAGASW-26DEC14      1.0   10   341.7  344.1  343.8  346.3 open(0)      345.9  346.0  346.1  343.3  342.6
+gas    5  KXAAAGASW-26AUG24      1.0   13   409.9    n/a  411.9    n/a none           n/a    n/a    n/a    n/a    n/a
+gas    5  KXAAAGASW-26AUG31      1.0    8   408.1  408.1  408.4  409.9 open(0)      410.1  409.8  409.7    n/a    n/a
+gas    5  KXAAAGASW-26SEP07      1.0   12   415.1  411.5  411.7  411.9 open(0)      409.4  407.8  409.5  409.1  409.0
+gas    5  KXAAAGASW-26SEP14      1.0   14   431.6  425.4  426.2  422.3 open(0)      415.3  415.0  415.1  415.9  416.1
+gas    5  KXAAAGASW-26SEP21      1.0   18   447.9  444.3  445.1  436.9 open(0)      433.3  431.6  432.9  438.1  439.1
+gas    5  KXAAAGASW-26SEP28      1.0   13   447.7    n/a  446.4  448.0 open(0)      447.9  447.8  447.5  451.1  451.9
+gas    5  KXAAAGASW-26OCT05      1.0    7   436.5    n/a  436.4  443.5 open(0)      445.9  447.6  445.6  442.9  442.4
+gas    5  KXAAAGASW-26OCT12      1.0    9   435.6    n/a  434.8  436.7 open(0)      436.9  436.3  436.9  432.3  431.4
+gas    5  KXAAAGASW-26OCT19      1.0   12   429.5    n/a  430.5  433.3 open(0)      434.4  435.4  434.1  432.1  431.7
+gas    5  KXAAAGASW-26OCT26      1.0   21   428.6  420.0  420.3  426.3 open(0)      427.9  429.6  427.9  422.3  421.2
+gas    5  KXAAAGASW-26NOV02      1.0   21   416.9    n/a  420.0  424.8 stale(1)     426.7  428.6  426.6  426.2  426.1
+gas    5  KXAAAGASW-26NOV09      1.0   16   400.9    n/a  404.0  412.3 open(0)      414.8  416.8  414.9  407.3  405.8
+gas    5  KXAAAGASW-26NOV16      1.0    6   381.2    n/a  381.2  394.3 open(0)      397.8  400.8  397.9  385.7  383.3
+gas    5  KXAAAGASW-26NOV23      1.0    5   363.7    n/a  363.3  374.9 open(0)      378.2  381.2  378.2  365.6  363.0
+gas    5  KXAAAGASW-26NOV30      1.0    5   350.6  350.0  350.1  358.7 stale(3)     361.4  363.6  361.5  350.9  348.7
+gas    5  KXAAAGASW-26DEC07      1.0    8   347.9    n/a  350.2  349.7 open(0)      348.8  350.7  348.9  342.2  340.9
+gas    5  KXAAAGASW-26DEC14      1.0   10   341.7    n/a  344.3  345.9 stale(1)     346.0  347.8  346.0  341.6  340.8
+gas    6  KXAAAGASW-26AUG24      1.0   15   409.9    n/a  410.4    n/a none           n/a    n/a    n/a    n/a    n/a
+gas    6  KXAAAGASW-26AUG31      1.0   11   408.1  411.9  411.6  410.1 open(0)      409.8  409.9  409.9    n/a    n/a
+gas    6  KXAAAGASW-26SEP07      1.0   18   415.1  411.4  411.2  409.4 open(0)      407.8  407.8  408.1  405.6  405.2
+gas    6  KXAAAGASW-26SEP14      1.0   13   431.6  416.6  416.6  415.3 open(0)      415.0  414.8  415.1  418.7  419.3
+gas    6  KXAAAGASW-26SEP21      1.0   17   447.9  442.3  441.5  433.3 open(0)      431.6  431.8  431.6  442.6  444.5
+gas    6  KXAAAGASW-26SEP28      1.0   20   447.7    n/a  448.9  447.9 open(0)      447.8  447.9  447.9  461.2  463.5
+gas    6  KXAAAGASW-26OCT05      1.0   11   436.5  441.1  441.2  445.9 open(0)      447.6  448.3  447.7  448.0  448.0
+gas    6  KXAAAGASW-26OCT12      1.0   17   435.6    n/a  435.5  436.9 open(0)      436.3  437.0  436.5  428.3  426.9
+gas    6  KXAAAGASW-26OCT19      1.0   13   429.5  434.1  434.3  434.4 open(0)      435.4  435.9  435.6  434.2  434.0
+gas    6  KXAAAGASW-26OCT26      1.0   13   428.6  424.5  424.0  427.9 open(0)      429.6  429.9  429.5  425.0  424.2
+gas    6  KXAAAGASW-26NOV02      1.0   18   416.9  421.7  422.3  426.7 stale(1)     428.6  429.0  428.6  431.1  431.6
+gas    6  KXAAAGASW-26NOV09      1.0   16   400.9  404.4  403.4  414.8 open(0)      416.8  417.3  416.9  407.6  406.1
+gas    6  KXAAAGASW-26NOV16      1.0    6   381.2  383.0  383.1  397.8 open(0)      400.8  402.1  400.9  387.2  384.9
+gas    6  KXAAAGASW-26NOV23      1.0    8   363.7    n/a  362.7  378.2 open(0)      381.2  382.3  381.2  365.4  362.8
+gas    6  KXAAAGASW-26NOV30      1.0    8   350.6  351.1  351.2  361.4 open(0)      363.6  364.4  363.7  350.0  347.8
+gas    6  KXAAAGASW-26DEC07      1.0    9   347.9  342.4  343.0  348.8 open(0)      350.7  351.8  350.6  341.0  339.4
+gas    6  KXAAAGASW-26DEC14      1.0    9   341.7  338.5  338.5  346.0 open(0)      347.8  347.8  347.9  345.8  345.5
+diesel 1  KXDIESELW-26AUG24      1.0   12   561.3    n/a  710.4  563.0 stale(1)     559.8    n/a  559.5    n/a    n/a
+diesel 1  KXDIESELW-26AUG31      1.0    8   560.0  559.3  558.3  560.3 open(0)      560.6  561.2  560.5  560.3  560.1
+diesel 1  KXDIESELW-26SEP07      1.0    7   590.2  592.6  594.0  589.2 stale(28)    589.2  586.1  588.2  593.8  599.5
+diesel 1  KXDIESELW-26SEP14      1.0   12   623.0    n/a  631.5    n/a none         610.9  602.3  616.0  621.2  626.4
+diesel 1  KXDIESELW-26SEP21      1.0    8   651.1  651.3  651.3  650.5 open(0)      648.1  644.9  648.7  653.8  658.9
+diesel 1  KXDIESELW-26SEP28      1.0    9   645.3  645.3  645.2  646.9 open(0)      648.2  650.2  648.4  647.9  647.3
+diesel 1  KXDIESELW-26OCT05      1.0    6   632.1  632.9  632.6  633.9 open(0)      635.6  637.2  635.5  633.6  631.6
+diesel 1  KXDIESELW-26OCT12      1.0    5   626.6  628.5  627.7  627.9 stale(1)     629.2  627.6  628.2  627.5  626.7
+diesel 1  KXDIESELW-26OCT19      1.0   13   631.9  632.5  631.2  633.3 stale(2)     629.9  632.7  632.8  634.0  635.2
+diesel 1  KXDIESELW-26OCT26      1.0    1   634.9    n/a    n/a  634.7 open(0)      633.3  631.4  633.7  634.1  634.5
+diesel 1  KXDIESELW-26NOV02      1.0    6   629.2  629.5    n/a  630.3 stale(1)     630.9  632.1  631.0  630.2  629.4
+diesel 1  KXDIESELW-26NOV09      1.0    6   617.2  617.5    n/a  619.3 open(0)      620.8  622.9  620.8  619.1  617.4
+diesel 1  KXDIESELW-26NOV16      1.0    2   599.9  599.9    n/a  602.0 open(0)      603.7  606.3  603.7  600.9  598.2
+diesel 1  KXDIESELW-26NOV23      1.0    5   581.8    n/a    n/a  584.3 open(0)      586.6  589.7  586.5  583.8  581.1
+diesel 1  KXDIESELW-26NOV30      1.0   13   563.2  564.5    n/a  565.7 open(0)      566.7  570.3  566.6  563.6  560.6
+diesel 1  KXDIESELW-26DEC07      1.0    3   546.1  546.7    n/a  549.2 open(0)      551.2  554.3  551.4  549.0  546.7
+diesel 1  KXDIESELW-26DEC14      1.0    2   524.0  524.6    n/a  527.7 open(0)      530.1  533.8  530.2  527.1  523.9
+diesel 1  KXDIESELW-26DEC21      0.3    3   502.0  502.5    n/a  505.7 open(0)      507.8  510.8  507.9  504.6  501.4
+diesel 2  KXDIESELW-26AUG24      1.0   16   561.3  558.7  560.2  559.8 open(0)        n/a    n/a    n/a    n/a    n/a
+diesel 2  KXDIESELW-26AUG31      1.0   11   560.0  559.0  558.6  560.6 open(0)      561.2  562.0  561.0  561.2  561.2
+diesel 2  KXDIESELW-26SEP07      1.0   24   590.2    n/a  594.0  589.2 stale(4)     586.1  574.9  585.0  594.9  599.8
+diesel 2  KXDIESELW-26SEP14      1.0   28   623.0  627.2  629.0  610.9 stale(8)     602.3  598.5  605.6  611.9  615.1
+diesel 2  KXDIESELW-26SEP21      1.0   11   651.1  651.6  651.9  648.1 open(0)      644.9  640.1  644.8  654.5  659.4
+diesel 2  KXDIESELW-26SEP28      1.0   10   645.3  645.1  645.1  648.2 open(0)      650.2  651.2  650.2  650.1  650.0
+diesel 2  KXDIESELW-26OCT05      1.0   15   632.1  633.3  633.8  635.6 open(0)      637.2  638.9  637.3  633.3  631.4
+diesel 2  KXDIESELW-26OCT12      1.0   10   626.6  627.0  626.9  629.2 open(0)      627.6  628.4  627.9  625.3  624.0
+diesel 2  KXDIESELW-26OCT19      1.0   14   631.9  632.3  632.7  629.9 stale(12)    632.7  631.8  632.6  634.6  635.6
+diesel 2  KXDIESELW-26OCT26      1.0   14   634.9  635.2  635.3  633.3 open(0)      631.4  631.4  631.7  631.5  631.4
+diesel 2  KXDIESELW-26NOV02      1.0    6   629.2  629.1  629.2  630.9 stale(1)     632.1  633.7  632.0  631.0  630.4
+diesel 2  KXDIESELW-26NOV09      1.0    6   617.2  616.4  616.5  620.8 open(0)      622.9  625.7  623.1  620.1  618.6
+diesel 2  KXDIESELW-26NOV16      1.0    3   599.9  599.2    n/a  603.7 open(0)      606.3  609.6  606.4  601.2  598.7
+diesel 2  KXDIESELW-26NOV23      1.0   12   581.8  581.2    n/a  586.6 open(0)      589.7  592.8  589.8  585.0  582.5
+diesel 2  KXDIESELW-26NOV30      1.0    2   563.2  561.5    n/a  566.7 open(0)      570.3  572.3  570.5  564.9  562.1
+diesel 2  KXDIESELW-26DEC07      1.0    4   546.1  546.5  546.1  551.2 stale(2)     554.3  556.8  554.2  549.7  547.4
+diesel 2  KXDIESELW-26DEC14      1.0    3   524.0  525.1    n/a  530.1 stale(2)     533.8  537.4  533.8  527.5  524.4
+diesel 3  KXDIESELW-26AUG24      1.0    7   561.3  555.5  553.2    n/a none           n/a    n/a    n/a    n/a    n/a
+diesel 3  KXDIESELW-26AUG31      1.0   10   560.0  558.8  559.3  561.2 open(0)      562.0  562.5  561.8  563.2  563.7
+diesel 3  KXDIESELW-26SEP07      1.0   20   590.2  589.6  592.4  586.1 stale(1)     574.9  567.9  578.3  589.0  592.6
+diesel 3  KXDIESELW-26SEP14      1.0   17   623.0  615.6  615.1  602.3 stale(7)     598.5  594.3  597.7  603.5  605.4
+diesel 3  KXDIESELW-26SEP21      1.0   14   651.1  651.7  652.0  644.9 open(0)      640.1  631.8  639.6  653.7  658.4
+diesel 3  KXDIESELW-26SEP28      1.0   17   645.3  644.8  644.7  650.2 open(0)      651.2  652.0  651.4  653.1  653.6
+diesel 3  KXDIESELW-26OCT05      1.0   19   632.1  633.8  636.3  637.2 stale(1)     638.9  641.2  639.0  633.3  631.4
+diesel 3  KXDIESELW-26OCT12      1.0   17   626.6  627.9  628.5  627.6 open(0)      628.4  630.1  628.5  624.2  622.8
+diesel 3  KXDIESELW-26OCT19      1.0   19   631.9  633.0  634.4  632.7 stale(2)     631.8  629.7  631.7  633.8  634.5
+diesel 3  KXDIESELW-26OCT26      1.0   15   634.9  633.1  633.3  631.4 open(0)      631.4  631.7  630.9  629.8  629.4
+diesel 3  KXDIESELW-26NOV02      1.0    9   629.2  628.2  628.7  632.1 stale(1)     633.7  634.9  633.5  633.3  633.3
+diesel 3  KXDIESELW-26NOV09      1.0   10   617.2  617.3  617.3  622.9 open(0)      625.7  627.5  625.6  622.4  621.3
+diesel 3  KXDIESELW-26NOV16      1.0    4   599.9  599.1  599.1  606.3 open(0)      609.6  613.0  609.8  603.2  601.0
+diesel 3  KXDIESELW-26NOV23      1.0    3   581.8    n/a    n/a  589.7 stale(1)     592.8  595.9  593.0  586.6  584.4
+diesel 3  KXDIESELW-26NOV30      1.0    7   563.2  560.0  560.5  570.3 open(0)      572.3  576.2  572.5  564.0  561.2
+diesel 3  KXDIESELW-26DEC07      1.0    3   546.1  546.0  546.0  554.3 stale(1)     556.8  559.7  556.9  551.1  549.2
+diesel 3  KXDIESELW-26DEC14      1.0    6   524.0  524.5    n/a  533.8 open(0)      537.4  541.2  537.5  529.2  526.4
+diesel 4  KXDIESELW-26AUG24      1.0   19   561.3    n/a  551.7    n/a none           n/a    n/a    n/a    n/a    n/a
+diesel 4  KXDIESELW-26AUG31      1.0   16   560.0  562.2  561.6  562.0 open(0)      562.5  563.3  562.3    n/a    n/a
+diesel 4  KXDIESELW-26SEP07      1.0   14   590.2  581.5  581.1  574.9 stale(6)     567.9  561.4  568.8  575.0  576.5
+diesel 4  KXDIESELW-26SEP14      1.0   16   623.0  606.6  615.8  598.5 stale(1)     594.3  592.0  594.2  601.6  603.5
+diesel 4  KXDIESELW-26SEP21      1.0   28   651.1  659.3  659.1  640.1 open(0)      631.8  627.4  631.0  651.4  656.5
+diesel 4  KXDIESELW-26SEP28      1.0   17   645.3  645.2  645.7  651.2 open(0)      652.0  653.1  652.2  658.1  659.6
+diesel 4  KXDIESELW-26OCT05      1.0   12   632.1  638.8  639.5  638.9 stale(1)     641.2  643.7  641.4  634.4  632.6
+diesel 4  KXDIESELW-26OCT12      1.0   19   626.6  624.1  625.8  628.4 open(0)      630.1  631.3  630.1  624.5  623.0
+diesel 4  KXDIESELW-26OCT19      1.0   21   631.9  635.9  635.7  631.8 open(0)      629.7  628.0  630.0  631.7  632.1
+diesel 4  KXDIESELW-26OCT26      1.0   15   634.9  628.2  628.9  631.4 open(0)      631.7  632.1  631.7  631.0  630.9
+diesel 4  KXDIESELW-26NOV02      1.0   10   629.2  631.2  631.4  633.7 stale(1)     634.9  635.5  635.0  637.6  638.3
+diesel 4  KXDIESELW-26NOV09      1.0   11   617.2  614.8  614.7  625.7 open(0)      627.5  628.7  627.5  623.8  622.9
+diesel 4  KXDIESELW-26NOV16      1.0    8   599.9  600.4  600.6  609.6 open(0)      613.0  615.8  613.1  605.1  603.1
+diesel 4  KXDIESELW-26NOV23      1.0   17   581.8  581.1  580.9  592.8 open(0)      595.9  598.4  595.9  587.6  585.5
+diesel 4  KXDIESELW-26NOV30      1.0   17   563.2  559.8  559.9  572.3 open(0)      576.2  579.8  576.5  565.8  563.1
+diesel 4  KXDIESELW-26DEC07      1.0   10   546.1  547.5  548.7  556.8 open(0)      559.7  561.6  559.6  550.9  548.7
+diesel 4  KXDIESELW-26DEC14      1.0   11   524.0  525.0  524.8  537.4 stale(1)     541.2  544.3  541.1  530.6  528.0
+diesel 5  KXDIESELW-26AUG24      1.0   21   561.3  550.2  553.8    n/a none           n/a    n/a    n/a    n/a    n/a
+diesel 5  KXDIESELW-26AUG31      1.0   19   560.0  561.8  564.9  562.5 open(0)      563.3  561.4  562.0    n/a    n/a
+diesel 5  KXDIESELW-26SEP07      1.0   18   590.2  576.6  576.8  567.9 open(0)      561.4  560.2  563.2  564.7  565.0
+diesel 5  KXDIESELW-26SEP14      1.0   19   623.0  600.5  598.5  594.3 open(0)      592.0  590.1  590.1  601.9  604.3
+diesel 5  KXDIESELW-26SEP21      1.0   27   651.1  652.3  651.7  631.8 open(0)      627.4  622.7  626.9  656.2  662.0
+diesel 5  KXDIESELW-26SEP28      1.0   21   645.3  645.8  646.4  652.0 open(0)      653.1  652.2  652.8  666.0  668.6
+diesel 5  KXDIESELW-26OCT05      1.0   19   632.1  635.6  636.2  641.2 open(0)      643.7  645.7  643.9  636.4  634.9
+diesel 5  KXDIESELW-26OCT12      1.0   20   626.6  620.8  620.7  630.1 open(0)      631.3  632.7  631.5  624.1  622.6
+diesel 5  KXDIESELW-26OCT19      1.0   21   631.9  637.6  640.0  629.7 open(0)      628.0  627.5  627.9  627.3  627.1
+diesel 5  KXDIESELW-26OCT26      1.0   14   634.9  633.1  634.1  631.7 open(0)      632.1  631.5  632.0  632.2  632.3
+diesel 5  KXDIESELW-26NOV02      1.0   12   629.2  631.3  631.9  634.9 stale(1)     635.5  634.8  635.2  639.5  640.4
+diesel 5  KXDIESELW-26NOV09      1.0   14   617.2  621.3  621.7  627.5 open(0)      628.7  629.5  628.8  624.0  623.1
+diesel 5  KXDIESELW-26NOV16      1.0    8   599.9  602.3  602.3  613.0 open(0)      615.8  617.4  615.7  605.8  603.8
+diesel 5  KXDIESELW-26NOV23      1.0    8   581.8    n/a  583.8  595.9 open(0)      598.4  599.9  598.5  587.2  584.9
+diesel 5  KXDIESELW-26NOV30      1.0    6   563.2  560.7  560.7  576.2 open(0)      579.8  581.8  579.8  566.7  564.0
+diesel 5  KXDIESELW-26DEC07      1.0   11   546.1  550.6  551.5  559.7 open(0)      561.6  563.2  561.5  550.6  548.5
+diesel 5  KXDIESELW-26DEC14      1.0    8   524.0  527.1  527.9  541.2 open(0)      544.3  546.2  544.1  531.3  528.8
+diesel 6  KXDIESELW-26AUG24      1.0   17   561.3    n/a  552.1    n/a none           n/a    n/a    n/a    n/a    n/a
+diesel 6  KXDIESELW-26AUG31      1.0   21   560.0  563.5  569.2  563.3 open(0)      561.4  563.0  561.3    n/a    n/a
+diesel 6  KXDIESELW-26SEP07      1.0   21   590.2  563.2  563.7  561.4 open(0)      560.2  560.3  560.0  557.3  556.8
+diesel 6  KXDIESELW-26SEP14      1.0   19   623.0  602.5  600.2  592.0 open(0)      590.1  589.2  590.2  615.8  620.1
+diesel 6  KXDIESELW-26SEP21      1.0   21   651.1  641.6  644.3  627.4 stale(3)     622.7    n/a  623.0  657.5  663.3
+diesel 6  KXDIESELW-26SEP28      1.0   21   645.3  648.7  650.2  653.1 open(0)      652.2  650.5  651.1  675.1  679.1
+diesel 6  KXDIESELW-26OCT05      1.0   21   632.1  635.5  635.8  643.7 open(0)      645.7  646.9  645.3  637.1  635.7
+diesel 6  KXDIESELW-26OCT12      1.0   21   626.6  623.7  625.0  631.3 open(0)      632.7  633.9  632.1  620.9  619.0
+diesel 6  KXDIESELW-26OCT19      1.0   19   631.9  625.2  624.9  628.0 open(0)      627.5  627.9  626.6  622.5  621.7
+diesel 6  KXDIESELW-26OCT26      1.0   13   634.9  640.0  639.8  632.1 open(0)      631.5  633.3  631.9  634.1  634.5
+diesel 6  KXDIESELW-26NOV02      1.0   15   629.2  638.0  638.3  635.5 stale(1)     634.8  634.7  634.9  638.7  639.4
+diesel 6  KXDIESELW-26NOV09      1.0   11   617.2  617.4  617.4  628.7 open(0)      629.5  630.3  629.2  622.3  621.1
+diesel 6  KXDIESELW-26NOV16      1.0   10   599.9  601.4  601.4  615.8 open(0)      617.4  619.3  617.2  604.9  602.9
+diesel 6  KXDIESELW-26NOV23      1.0    8   581.8  581.3  580.6  598.4 open(0)      599.9  602.0  599.9  584.1  581.5
+diesel 6  KXDIESELW-26NOV30      1.0   16   563.2  561.3  561.3  579.8 open(0)      581.8  584.3  581.8  564.9  562.1
+diesel 6  KXDIESELW-26DEC07      1.0    7   546.1  546.1  546.2  561.6 open(0)      563.2  565.7  563.2  547.4  544.7
+diesel 6  KXDIESELW-26DEC14      1.0    7   524.0  526.2  526.6  544.3 open(0)      546.2  549.2  546.1  529.9  527.2
+
+== A. SCORES on the common set (events where c_W cross, c_D, last and trend all exist), error cents.  RMSE | MAE ==
+fuel   L   n   cW(cross)        cD               last             trend            trend+(L+1)
+gas    1  15    0.38 |  0.33    0.54 |  0.43    1.51 |  1.23    1.20 |  0.91    2.97 |  2.40
+gas    2  13    0.66 |  0.56    1.56 |  1.31    3.28 |  2.89    2.13 |  1.48    3.44 |  2.60
+gas    3   5    0.77 |  0.64    4.16 |  4.03    5.94 |  5.57    2.12 |  1.85    2.28 |  1.95
+gas    4   6    2.83 |  2.49    3.64 |  3.20    6.07 |  5.29    3.41 |  2.59    3.74 |  2.68
+gas    5   5    5.28 |  4.53    7.57 |  6.75   11.35 |  9.71    9.14 |  7.59    9.09 |  7.93
+gas    6  12    5.81 |  4.71   10.49 |  8.98   12.06 | 10.61    8.15 |  7.16    8.07 |  7.04
+diesel 1  14    0.98 |  0.73    2.15 |  1.88    3.55 |  3.12    2.16 |  1.89    3.53 |  2.08
+diesel 2  15    1.33 |  0.91    4.59 |  3.77    7.17 |  5.89    3.94 |  3.14    3.63 |  2.67
+diesel 3  15    2.29 |  1.45    7.49 |  5.82   10.29 |  8.37    6.35 |  4.57    6.11 |  4.58
+diesel 4  15    6.06 |  4.33   10.75 |  9.04   14.16 | 12.14    8.65 |  6.54    8.12 |  5.97
+diesel 5  14    7.73 |  5.24   14.15 | 11.98   16.84 | 14.32   11.57 |  8.91   11.66 |  8.66
+diesel 6  15    9.75 |  6.24   16.75 | 14.44   18.22 | 15.64   12.64 |  8.53   13.48 |  8.48
+
+== B. PAIRED comparisons by event (A vs B; d = RMSE_A - RMSE_B in cents, negative = A better; 95% bootstrap CI by event; sign test on |e|) ==
+[gas, L=1 d]
+  cD vs cW                           n=16 RMSE   0.53 vs   0.38  d= +0.15 [ -0.10, +0.39]  mean(|eA|-|eB|)= +0.08  A better  7 / B better  9 / tie 0  sign p=0.804
+  cD1 vs cW                          n=16 RMSE   1.46 vs   0.38  d= +1.08 [ +0.58, +1.55]  mean(|eA|-|eB|)= +0.86  A better  4 / B better 12 / tie 0  sign p=0.077
+  cD2 vs cW                          n=15 RMSE   3.25 vs   0.38  d= +2.87 [ +1.84, +3.79]  mean(|eA|-|eB|)= +2.39  A better  1 / B better 14 / tie 0  sign p=0.001
+  cD vs cWo                          n= 7 RMSE   0.51 vs   0.51  d= +0.01 [ -0.48, +0.48]  mean(|eA|-|eB|)= -0.07  A better  4 / B better  3 / tie 0  sign p=1.000
+  cD vs last                         n=18 RMSE   0.57 vs   1.51  d= -0.94 [ -1.16, -0.68]  mean(|eA|-|eB|)= -0.78  A better 16 / B better  2 / tie 0  sign p=0.001
+  cD vs trend                        n=17 RMSE   0.59 vs   1.16  d= -0.57 [ -1.12, +0.02]  mean(|eA|-|eB|)= -0.40  A better 13 / B better  4 / tie 0  sign p=0.049
+  cW vs last                         n=16 RMSE   0.38 vs   1.46  d= -1.08 [ -1.55, -0.58]  mean(|eA|-|eB|)= -0.85  A better 12 / B better  4 / tie 0  sign p=0.077
+  cW vs trend                        n=15 RMSE   0.38 vs   1.20  d= -0.82 [ -1.22, -0.31]  mean(|eA|-|eB|)= -0.58  A better 12 / B better  3 / tie 0  sign p=0.035
+  cD vs trendp                       n=17 RMSE   0.59 vs   2.84  d= -2.25 [ -3.17, -1.27]  mean(|eA|-|eB|)= -1.81  A better 16 / B better  1 / tie 0  sign p=0.000
+  cW vs trendp                       n=15 RMSE   0.38 vs   2.97  d= -2.59 [ -3.42, -1.59]  mean(|eA|-|eB|)= -2.08  A better 14 / B better  1 / tie 0  sign p=0.001
+  cD vs cD2                          n=17 RMSE   0.59 vs   3.22  d= -2.63 [ -3.30, -1.89]  mean(|eA|-|eB|)= -2.21  A better 16 / B better  1 / tie 0  sign p=0.000
+  cD vs cD1                          n=18 RMSE   0.57 vs   1.52  d= -0.95 [ -1.18, -0.70]  mean(|eA|-|eB|)= -0.81  A better 16 / B better  2 / tie 0  sign p=0.001
+  cDT vs cW                          n=15 RMSE   1.71 vs   0.38  d= +1.33 [ +0.83, +1.74]  mean(|eA|-|eB|)= +1.10  A better  1 / B better 14 / tie 0  sign p=0.001
+  cDT vs trend                       n=17 RMSE   1.63 vs   1.16  d= +0.48 [ +0.19, +0.80]  mean(|eA|-|eB|)= +0.47  A better  4 / B better 13 / tie 0  sign p=0.049
+  cDT vs cD                          n=17 RMSE   1.63 vs   0.59  d= +1.04 [ +0.51, +1.58]  mean(|eA|-|eB|)= +0.87  A better  2 / B better 15 / tie 0  sign p=0.002
+[gas, L=2 d]
+  cD vs cW                           n=13 RMSE   1.56 vs   0.66  d= +0.89 [ +0.34, +1.41]  mean(|eA|-|eB|)= +0.75  A better  3 / B better 10 / tie 0  sign p=0.092
+  cD1 vs cW                          n=13 RMSE   3.25 vs   0.66  d= +2.58 [ +1.59, +3.50]  mean(|eA|-|eB|)= +2.28  A better  1 / B better 12 / tie 0  sign p=0.003
+  cD2 vs cW                          n=13 RMSE   4.91 vs   0.66  d= +4.24 [ +2.63, +5.73]  mean(|eA|-|eB|)= +3.59  A better  2 / B better 11 / tie 0  sign p=0.022
+  cD vs cWo                          n=10 RMSE   1.18 vs   0.80  d= +0.38 [ -0.02, +0.76]  mean(|eA|-|eB|)= +0.30  A better  4 / B better  6 / tie 0  sign p=0.754
+  cD vs last                         n=16 RMSE   1.60 vs   3.31  d= -1.71 [ -2.19, -1.17]  mean(|eA|-|eB|)= -1.45  A better 14 / B better  2 / tie 0  sign p=0.004
+  cD vs trend                        n=16 RMSE   1.60 vs   2.07  d= -0.47 [ -1.52, +0.61]  mean(|eA|-|eB|)= -0.16  A better  9 / B better  7 / tie 0  sign p=0.804
+  cW vs last                         n=13 RMSE   0.66 vs   3.28  d= -2.61 [ -3.54, -1.61]  mean(|eA|-|eB|)= -2.33  A better 11 / B better  2 / tie 0  sign p=0.022
+  cW vs trend                        n=13 RMSE   0.66 vs   2.13  d= -1.47 [ -2.29, -0.40]  mean(|eA|-|eB|)= -0.92  A better  8 / B better  5 / tie 0  sign p=0.581
+  cD vs trendp                       n=16 RMSE   1.60 vs   3.24  d= -1.64 [ -3.18, -0.00]  mean(|eA|-|eB|)= -1.06  A better 11 / B better  5 / tie 0  sign p=0.210
+  cW vs trendp                       n=13 RMSE   0.66 vs   3.44  d= -2.77 [ -4.15, -1.07]  mean(|eA|-|eB|)= -2.04  A better 11 / B better  2 / tie 0  sign p=0.022
+  cD vs cD2                          n=16 RMSE   1.60 vs   4.96  d= -3.37 [ -4.38, -2.21]  mean(|eA|-|eB|)= -2.72  A better 14 / B better  2 / tie 0  sign p=0.004
+  cD vs cD1                          n=16 RMSE   1.60 vs   3.28  d= -1.68 [ -2.14, -1.15]  mean(|eA|-|eB|)= -1.40  A better 14 / B better  2 / tie 0  sign p=0.004
+  cDT vs cW                          n=13 RMSE   2.74 vs   0.66  d= +2.08 [ +0.90, +3.02]  mean(|eA|-|eB|)= +1.57  A better  2 / B better 11 / tie 0  sign p=0.022
+  cDT vs trend                       n=16 RMSE   2.58 vs   2.07  d= +0.51 [ -0.00, +0.99]  mean(|eA|-|eB|)= +0.53  A better  6 / B better 10 / tie 0  sign p=0.454
+  cDT vs cD                          n=16 RMSE   2.58 vs   1.60  d= +0.98 [ -0.12, +2.10]  mean(|eA|-|eB|)= +0.69  A better  5 / B better 11 / tie 0  sign p=0.210
+[gas, L=3 d]   <-- PRIMARY pair is cD vs cW at gas L=3
+  cD vs cW                           n= 5 RMSE   4.16 vs   0.77  d= +3.40 [ +2.46, +4.33]  mean(|eA|-|eB|)= +3.39  A better  0 / B better  5 / tie 0  sign p=0.062
+  cD1 vs cW                          n= 5 RMSE   5.90 vs   0.77  d= +5.13 [ +3.52, +7.09]  mean(|eA|-|eB|)= +4.89  A better  0 / B better  5 / tie 0  sign p=0.062
+  cD2 vs cW                          n= 5 RMSE   7.97 vs   0.77  d= +7.21 [ +4.06,+10.10]  mean(|eA|-|eB|)= +6.60  A better  0 / B better  5 / tie 0  sign p=0.062
+  cD vs cWo                          n=13 RMSE   3.01 vs   1.47  d= +1.55 [ +0.01, +2.94]  mean(|eA|-|eB|)= +1.32  A better  3 / B better 10 / tie 0  sign p=0.092
+  cD vs last                         n=16 RMSE   3.28 vs   5.04  d= -1.76 [ -2.33, -1.07]  mean(|eA|-|eB|)= -1.43  A better 14 / B better  2 / tie 0  sign p=0.004
+  cD vs trend                        n=16 RMSE   3.28 vs   2.52  d= +0.77 [ -0.36, +1.78]  mean(|eA|-|eB|)= +0.57  A better  6 / B better 10 / tie 0  sign p=0.454
+  cW vs last                         n= 5 RMSE   0.77 vs   5.94  d= -5.17 [ -7.13, -3.64]  mean(|eA|-|eB|)= -4.94  A better  5 / B better  0 / tie 0  sign p=0.062
+  cW vs trend                        n= 5 RMSE   0.77 vs   2.12  d= -1.35 [ -2.36, -0.22]  mean(|eA|-|eB|)= -1.21  A better  4 / B better  1 / tie 0  sign p=0.375
+  cD vs trendp                       n=16 RMSE   3.28 vs   3.17  d= +0.12 [ -1.50, +1.72]  mean(|eA|-|eB|)= +0.29  A better  5 / B better 11 / tie 0  sign p=0.210
+  cW vs trendp                       n= 5 RMSE   0.77 vs   2.28  d= -1.51 [ -2.62, +0.00]  mean(|eA|-|eB|)= -1.32  A better  3 / B better  2 / tie 0  sign p=1.000
+  cD vs cD2                          n=16 RMSE   3.28 vs   7.35  d= -4.07 [ -5.32, -2.63]  mean(|eA|-|eB|)= -3.36  A better 14 / B better  2 / tie 0  sign p=0.004
+  cD vs cD1                          n=16 RMSE   3.28 vs   4.96  d= -1.68 [ -2.26, -0.98]  mean(|eA|-|eB|)= -1.32  A better 14 / B better  2 / tie 0  sign p=0.004
+  cDT vs cW                          n= 5 RMSE   1.88 vs   0.77  d= +1.11 [ +0.48, +1.77]  mean(|eA|-|eB|)= +1.17  A better  0 / B better  5 / tie 0  sign p=0.062
+  cDT vs trend                       n=16 RMSE   2.94 vs   2.52  d= +0.42 [ -0.71, +1.36]  mean(|eA|-|eB|)= +0.05  A better  9 / B better  7 / tie 0  sign p=0.804
+  cDT vs cD                          n=16 RMSE   2.94 vs   3.28  d= -0.34 [ -2.09, +1.38]  mean(|eA|-|eB|)= -0.52  A better 11 / B better  5 / tie 0  sign p=0.210
+[gas, L=4 d]
+  cD vs cW                           n= 6 RMSE   3.64 vs   2.83  d= +0.82 [ -1.48, +2.87]  mean(|eA|-|eB|)= +0.71  A better  2 / B better  4 / tie 0  sign p=0.688
+  cD1 vs cW                          n= 6 RMSE   6.13 vs   2.83  d= +3.31 [ +0.07, +6.02]  mean(|eA|-|eB|)= +2.86  A better  2 / B better  4 / tie 0  sign p=0.688
+  cD2 vs cW                          n= 6 RMSE   9.02 vs   2.83  d= +6.20 [ +0.50,+10.61]  mean(|eA|-|eB|)= +4.63  A better  2 / B better  4 / tie 0  sign p=0.688
+  cD vs cWo                          n=15 RMSE   4.96 vs   2.24  d= +2.72 [ +0.75, +4.57]  mean(|eA|-|eB|)= +2.12  A better  5 / B better 10 / tie 0  sign p=0.302
+  cD vs last                         n=16 RMSE   4.96 vs   7.37  d= -2.40 [ -3.43, -1.42]  mean(|eA|-|eB|)= -2.03  A better 13 / B better  3 / tie 0  sign p=0.021
+  cD vs trend                        n=15 RMSE   5.10 vs   3.26  d= +1.84 [ -0.03, +3.55]  mean(|eA|-|eB|)= +1.61  A better  4 / B better 11 / tie 0  sign p=0.118
+  cW vs last                         n= 6 RMSE   2.83 vs   6.07  d= -3.24 [ -5.93, -0.02]  mean(|eA|-|eB|)= -2.80  A better  4 / B better  2 / tie 0  sign p=0.688
+  cW vs trend                        n= 6 RMSE   2.83 vs   3.41  d= -0.58 [ -1.40, +0.80]  mean(|eA|-|eB|)= -0.10  A better  3 / B better  3 / tie 0  sign p=1.000
+  cD vs trendp                       n=15 RMSE   5.10 vs   2.99  d= +2.11 [ -0.22, +4.32]  mean(|eA|-|eB|)= +2.06  A better  4 / B better 11 / tie 0  sign p=0.118
+  cW vs trendp                       n= 6 RMSE   2.83 vs   3.74  d= -0.91 [ -2.20, +0.99]  mean(|eA|-|eB|)= -0.19  A better  2 / B better  4 / tie 0  sign p=0.688
+  cD vs cD2                          n=16 RMSE   4.96 vs   9.81  d= -4.84 [ -6.68, -3.01]  mean(|eA|-|eB|)= -3.82  A better 12 / B better  4 / tie 0  sign p=0.077
+  cD vs cD1                          n=16 RMSE   4.96 vs   7.35  d= -2.38 [ -3.41, -1.41]  mean(|eA|-|eB|)= -2.04  A better 12 / B better  4 / tie 0  sign p=0.077
+  cDT vs cW                          n= 6 RMSE   3.31 vs   2.83  d= +0.48 [ -0.47, +1.12]  mean(|eA|-|eB|)= +0.21  A better  3 / B better  3 / tie 0  sign p=1.000
+  cDT vs trend                       n=15 RMSE   2.43 vs   3.26  d= -0.83 [ -1.56, -0.09]  mean(|eA|-|eB|)= -0.61  A better  9 / B better  6 / tie 0  sign p=0.607
+  cDT vs cD                          n=15 RMSE   2.43 vs   5.10  d= -2.67 [ -4.56, -0.63]  mean(|eA|-|eB|)= -2.23  A better 10 / B better  5 / tie 0  sign p=0.302
+[gas, L=5 d]
+  cD vs cW                           n= 6 RMSE   6.96 vs   4.82  d= +2.14 [ -2.11, +5.65]  mean(|eA|-|eB|)= +2.16  A better  2 / B better  4 / tie 0  sign p=0.688
+  cD1 vs cW                          n= 6 RMSE  10.25 vs   4.82  d= +5.43 [ -0.13, +9.45]  mean(|eA|-|eB|)= +4.56  A better  1 / B better  5 / tie 0  sign p=0.219
+  cD2 vs cW                          n= 6 RMSE  11.31 vs   4.82  d= +6.49 [ +0.49,+10.79]  mean(|eA|-|eB|)= +5.53  A better  1 / B better  5 / tie 0  sign p=0.219
+  cD vs cWo                          n=16 RMSE   7.35 vs   3.08  d= +4.27 [ +1.76, +6.57]  mean(|eA|-|eB|)= +3.89  A better  4 / B better 12 / tie 0  sign p=0.077
+  cD vs last                         n=16 RMSE   7.35 vs   9.84  d= -2.49 [ -3.50, -1.51]  mean(|eA|-|eB|)= -1.74  A better 12 / B better  4 / tie 0  sign p=0.077
+  cD vs trend                        n=15 RMSE   7.58 vs   6.68  d= +0.89 [ -1.60, +3.55]  mean(|eA|-|eB|)= +0.95  A better  7 / B better  8 / tie 0  sign p=1.000
+  cW vs last                         n= 6 RMSE   4.82 vs  10.38  d= -5.57 [ -9.71, +0.12]  mean(|eA|-|eB|)= -4.58  A better  5 / B better  1 / tie 0  sign p=0.219
+  cW vs trend                        n= 5 RMSE   5.28 vs   9.14  d= -3.86 [ -7.55, +0.90]  mean(|eA|-|eB|)= -3.06  A better  3 / B better  2 / tie 0  sign p=1.000
+  cD vs trendp                       n=15 RMSE   7.58 vs   6.58  d= +1.00 [ -1.65, +3.92]  mean(|eA|-|eB|)= +0.99  A better  7 / B better  8 / tie 0  sign p=1.000
+  cW vs trendp                       n= 5 RMSE   5.28 vs   9.09  d= -3.82 [ -7.31, +0.15]  mean(|eA|-|eB|)= -3.40  A better  4 / B better  1 / tie 0  sign p=0.375
+  cD vs cD2                          n=16 RMSE   7.35 vs  11.32  d= -3.97 [ -4.92, -2.85]  mean(|eA|-|eB|)= -3.11  A better 12 / B better  4 / tie 0  sign p=0.077
+  cD vs cD1                          n=16 RMSE   7.35 vs   9.81  d= -2.46 [ -3.41, -1.53]  mean(|eA|-|eB|)= -1.78  A better 13 / B better  3 / tie 0  sign p=0.021
+  cDT vs cW                          n= 5 RMSE   6.11 vs   5.28  d= +0.84 [ -0.33, +2.05]  mean(|eA|-|eB|)= +1.12  A better  2 / B better  3 / tie 0  sign p=1.000
+  cDT vs trend                       n=15 RMSE   4.70 vs   6.68  d= -1.98 [ -3.38, -0.46]  mean(|eA|-|eB|)= -1.42  A better 10 / B better  5 / tie 0  sign p=0.302
+  cDT vs cD                          n=15 RMSE   4.70 vs   7.58  d= -2.88 [ -5.21, -0.56]  mean(|eA|-|eB|)= -2.37  A better 10 / B better  5 / tie 0  sign p=0.302
+[gas, L=6 d]
+  cD vs cW                           n=13 RMSE  10.09 vs   5.69  d= +4.40 [ +1.74, +7.43]  mean(|eA|-|eB|)= +3.80  A better  3 / B better 10 / tie 0  sign p=0.092
+  cD1 vs cW                          n=13 RMSE  11.57 vs   5.69  d= +5.88 [ +2.74, +9.34]  mean(|eA|-|eB|)= +5.26  A better  3 / B better 10 / tie 0  sign p=0.092
+  cD2 vs cW                          n=13 RMSE  11.98 vs   5.69  d= +6.29 [ +3.03, +9.92]  mean(|eA|-|eB|)= +5.68  A better  3 / B better 10 / tie 0  sign p=0.092
+  cD vs cWo                          n=16 RMSE   9.81 vs   5.20  d= +4.61 [ +2.12, +7.36]  mean(|eA|-|eB|)= +3.91  A better  4 / B better 12 / tie 0  sign p=0.077
+  cD vs last                         n=16 RMSE   9.81 vs  11.34  d= -1.53 [ -2.01, -0.99]  mean(|eA|-|eB|)= -1.37  A better 13 / B better  3 / tie 0  sign p=0.021
+  cD vs trend                        n=15 RMSE  10.12 vs   8.32  d= +1.80 [ -1.56, +5.06]  mean(|eA|-|eB|)= +1.02  A better  7 / B better  8 / tie 0  sign p=1.000
+  cW vs last                         n=13 RMSE   5.69 vs  11.60  d= -5.91 [ -9.38, -2.75]  mean(|eA|-|eB|)= -5.28  A better 10 / B better  3 / tie 0  sign p=0.092
+  cW vs trend                        n=12 RMSE   5.81 vs   8.15  d= -2.34 [ -5.01, -0.11]  mean(|eA|-|eB|)= -2.44  A better  9 / B better  3 / tie 0  sign p=0.146
+  cD vs trendp                       n=15 RMSE  10.12 vs   8.59  d= +1.53 [ -2.29, +5.28]  mean(|eA|-|eB|)= +0.93  A better  7 / B better  8 / tie 0  sign p=1.000
+  cW vs trendp                       n=12 RMSE   5.81 vs   8.07  d= -2.25 [ -5.12, +0.21]  mean(|eA|-|eB|)= -2.33  A better  9 / B better  3 / tie 0  sign p=0.146
+  cD vs cD2                          n=16 RMSE   9.81 vs  11.77  d= -1.96 [ -2.64, -1.25]  mean(|eA|-|eB|)= -1.79  A better 14 / B better  2 / tie 0  sign p=0.004
+  cD vs cD1                          n=16 RMSE   9.81 vs  11.32  d= -1.51 [ -1.97, -1.00]  mean(|eA|-|eB|)= -1.33  A better 13 / B better  3 / tie 0  sign p=0.021
+  cDT vs cW                          n=12 RMSE   7.32 vs   5.81  d= +1.51 [ -0.40, +3.84]  mean(|eA|-|eB|)= +1.66  A better  4 / B better  8 / tie 0  sign p=0.388
+  cDT vs trend                       n=15 RMSE   7.65 vs   8.32  d= -0.67 [ -1.26, -0.05]  mean(|eA|-|eB|)= -0.69  A better 11 / B better  4 / tie 0  sign p=0.118
+  cDT vs cD                          n=15 RMSE   7.65 vs  10.12  d= -2.47 [ -5.89, +1.04]  mean(|eA|-|eB|)= -1.72  A better  8 / B better  7 / tie 0  sign p=1.000
+[diesel, L=1 d]
+  cD vs cW                           n=14 RMSE   2.15 vs   0.98  d= +1.16 [ +0.36, +1.95]  mean(|eA|-|eB|)= +1.15  A better  3 / B better 11 / tie 0  sign p=0.057
+  cD1 vs cW                          n=14 RMSE   3.57 vs   0.98  d= +2.58 [ +1.52, +3.62]  mean(|eA|-|eB|)= +2.47  A better  2 / B better 12 / tie 0  sign p=0.013
+  cD2 vs cW                          n=14 RMSE   5.84 vs   0.98  d= +4.85 [ +3.32, +6.28]  mean(|eA|-|eB|)= +4.40  A better  1 / B better 13 / tie 0  sign p=0.002
+  cD vs cWo                          n= 8 RMSE   1.31 vs  52.73  d=-51.42 [-89.99, +0.64]  mean(|eA|-|eB|)=-18.45  A better  3 / B better  5 / tie 0  sign p=0.727
+  cD vs last                         n=17 RMSE   2.08 vs   3.46  d= -1.38 [ -1.72, -0.99]  mean(|eA|-|eB|)= -1.22  A better 16 / B better  1 / tie 0  sign p=0.000
+  cD vs trend                        n=16 RMSE   2.10 vs   2.09  d= +0.01 [ -0.59, +0.52]  mean(|eA|-|eB|)= -0.02  A better  5 / B better 11 / tie 0  sign p=0.210
+  cW vs last                         n=14 RMSE   0.98 vs   3.55  d= -2.57 [ -3.66, -1.44]  mean(|eA|-|eB|)= -2.39  A better 11 / B better  3 / tie 0  sign p=0.057
+  cW vs trend                        n=14 RMSE   0.98 vs   2.16  d= -1.17 [ -1.71, -0.63]  mean(|eA|-|eB|)= -1.17  A better 11 / B better  3 / tie 0  sign p=0.057
+  cD vs trendp                       n=16 RMSE   2.10 vs   3.31  d= -1.21 [ -3.16, +1.18]  mean(|eA|-|eB|)= -0.08  A better  6 / B better 10 / tie 0  sign p=0.454
+  cW vs trendp                       n=14 RMSE   0.98 vs   3.53  d= -2.54 [ -4.07, -0.37]  mean(|eA|-|eB|)= -1.35  A better  7 / B better  7 / tie 0  sign p=1.000
+  cD vs cD2                          n=16 RMSE   2.10 vs   5.87  d= -3.77 [ -4.46, -2.96]  mean(|eA|-|eB|)= -3.38  A better 14 / B better  2 / tie 0  sign p=0.004
+  cD vs cD1                          n=17 RMSE   2.08 vs   3.48  d= -1.40 [ -1.70, -1.06]  mean(|eA|-|eB|)= -1.29  A better 15 / B better  1 / tie 1  sign p=0.001
+  cDT vs cW                          n=14 RMSE   3.15 vs   0.98  d= +2.16 [ -0.16, +3.80]  mean(|eA|-|eB|)= +0.92  A better  5 / B better  9 / tie 0  sign p=0.424
+  cDT vs trend                       n=16 RMSE   2.94 vs   2.09  d= +0.86 [ -1.28, +2.47]  mean(|eA|-|eB|)= -0.37  A better 12 / B better  4 / tie 0  sign p=0.077
+  cDT vs cD                          n=16 RMSE   2.94 vs   2.10  d= +0.84 [ -1.70, +2.97]  mean(|eA|-|eB|)= -0.35  A better 13 / B better  3 / tie 0  sign p=0.021
+[diesel, L=2 d]
+  cD vs cW                           n=16 RMSE   4.46 vs   1.45  d= +3.00 [ +1.66, +4.24]  mean(|eA|-|eB|)= +2.61  A better  2 / B better 14 / tie 0  sign p=0.004
+  cD1 vs cW                          n=15 RMSE   7.69 vs   1.33  d= +6.36 [ +4.00, +8.79]  mean(|eA|-|eB|)= +5.16  A better  0 / B better 15 / tie 0  sign p=0.000
+  cD2 vs cW                          n=15 RMSE  10.02 vs   1.33  d= +8.69 [ +5.88,+11.45]  mean(|eA|-|eB|)= +7.25  A better  1 / B better 14 / tie 0  sign p=0.001
+  cD vs cWo                          n=13 RMSE   4.23 vs   2.13  d= +2.10 [ +0.45, +3.35]  mean(|eA|-|eB|)= +1.81  A better  2 / B better 11 / tie 0  sign p=0.022
+  cD vs last                         n=16 RMSE   4.45 vs   7.06  d= -2.61 [ -3.25, -1.89]  mean(|eA|-|eB|)= -2.25  A better 14 / B better  2 / tie 0  sign p=0.004
+  cD vs trend                        n=16 RMSE   4.45 vs   3.99  d= +0.46 [ -0.32, +1.11]  mean(|eA|-|eB|)= +0.35  A better  7 / B better  9 / tie 0  sign p=0.804
+  cW vs last                         n=15 RMSE   1.33 vs   7.17  d= -5.84 [ -7.61, -4.03]  mean(|eA|-|eB|)= -4.98  A better 15 / B better  0 / tie 0  sign p=0.000
+  cW vs trend                        n=15 RMSE   1.33 vs   3.94  d= -2.60 [ -3.68, -1.45]  mean(|eA|-|eB|)= -2.23  A better 13 / B better  2 / tie 0  sign p=0.007
+  cD vs trendp                       n=16 RMSE   4.45 vs   4.26  d= +0.19 [ -2.04, +2.10]  mean(|eA|-|eB|)= +0.48  A better  7 / B better  9 / tie 0  sign p=0.804
+  cW vs trendp                       n=15 RMSE   1.33 vs   3.63  d= -2.30 [ -3.61, -0.99]  mean(|eA|-|eB|)= -1.76  A better 12 / B better  3 / tie 0  sign p=0.035
+  cD vs cD2                          n=16 RMSE   4.45 vs  10.42  d= -5.98 [ -7.74, -4.09]  mean(|eA|-|eB|)= -5.01  A better 14 / B better  2 / tie 0  sign p=0.004
+  cD vs cD1                          n=16 RMSE   4.45 vs   7.52  d= -3.07 [ -4.38, -1.80]  mean(|eA|-|eB|)= -2.36  A better 14 / B better  2 / tie 0  sign p=0.004
+  cDT vs cW                          n=15 RMSE   2.55 vs   1.33  d= +1.22 [ +0.13, +2.45]  mean(|eA|-|eB|)= +0.67  A better  7 / B better  8 / tie 0  sign p=1.000
+  cDT vs trend                       n=16 RMSE   3.33 vs   3.99  d= -0.65 [ -2.41, +1.15]  mean(|eA|-|eB|)= -1.19  A better 13 / B better  3 / tie 0  sign p=0.021
+  cDT vs cD                          n=16 RMSE   3.33 vs   4.45  d= -1.11 [ -3.19, +1.23]  mean(|eA|-|eB|)= -1.55  A better 12 / B better  4 / tie 0  sign p=0.077
+[diesel, L=3 d]
+  cD vs cW                           n=15 RMSE   7.49 vs   2.29  d= +5.20 [ +3.12, +7.22]  mean(|eA|-|eB|)= +4.37  A better  3 / B better 12 / tie 0  sign p=0.035
+  cD1 vs cW                          n=15 RMSE  10.38 vs   2.29  d= +8.09 [ +5.52,+10.42]  mean(|eA|-|eB|)= +6.99  A better  1 / B better 14 / tie 0  sign p=0.001
+  cD2 vs cW                          n=15 RMSE  13.69 vs   2.29  d=+11.40 [ +7.98,+14.44]  mean(|eA|-|eB|)= +9.90  A better  0 / B better 15 / tie 0  sign p=0.000
+  cD vs cWo                          n=14 RMSE   7.31 vs   2.77  d= +4.53 [ +2.09, +6.74]  mean(|eA|-|eB|)= +3.62  A better  2 / B better 12 / tie 0  sign p=0.013
+  cD vs last                         n=16 RMSE   7.52 vs  10.35  d= -2.84 [ -3.67, -2.07]  mean(|eA|-|eB|)= -2.59  A better 15 / B better  1 / tie 0  sign p=0.001
+  cD vs trend                        n=16 RMSE   7.52 vs   6.26  d= +1.25 [ +0.33, +2.53]  mean(|eA|-|eB|)= +1.37  A better  6 / B better 10 / tie 0  sign p=0.454
+  cW vs last                         n=15 RMSE   2.29 vs  10.29  d= -8.01 [-10.45, -5.44]  mean(|eA|-|eB|)= -6.91  A better 14 / B better  1 / tie 0  sign p=0.001
+  cW vs trend                        n=15 RMSE   2.29 vs   6.35  d= -4.06 [ -6.17, -1.72]  mean(|eA|-|eB|)= -3.12  A better 13 / B better  2 / tie 0  sign p=0.007
+  cD vs trendp                       n=16 RMSE   7.52 vs   5.95  d= +1.56 [ +0.12, +2.95]  mean(|eA|-|eB|)= +1.48  A better  7 / B better  9 / tie 0  sign p=0.804
+  cW vs trendp                       n=15 RMSE   2.29 vs   6.11  d= -3.82 [ -5.50, -1.82]  mean(|eA|-|eB|)= -3.13  A better 13 / B better  2 / tie 0  sign p=0.007
+  cD vs cD2                          n=16 RMSE   7.52 vs  13.71  d= -6.20 [ -8.63, -4.20]  mean(|eA|-|eB|)= -5.58  A better 15 / B better  1 / tie 0  sign p=0.001
+  cD vs cD1                          n=16 RMSE   7.52 vs  10.42  d= -2.91 [ -4.36, -1.91]  mean(|eA|-|eB|)= -2.66  A better 15 / B better  1 / tie 0  sign p=0.001
+  cDT vs cW                          n=15 RMSE   5.45 vs   2.29  d= +3.16 [ +1.52, +4.45]  mean(|eA|-|eB|)= +2.58  A better  3 / B better 12 / tie 0  sign p=0.035
+  cDT vs trend                       n=16 RMSE   5.29 vs   6.26  d= -0.97 [ -2.14, +0.92]  mean(|eA|-|eB|)= -0.71  A better 11 / B better  5 / tie 0  sign p=0.210
+  cDT vs cD                          n=16 RMSE   5.29 vs   7.52  d= -2.23 [ -3.68, -0.41]  mean(|eA|-|eB|)= -2.08  A better  9 / B better  7 / tie 0  sign p=0.804
+[diesel, L=4 d]
+  cD vs cW                           n=16 RMSE  10.42 vs   5.89  d= +4.53 [ +2.73, +6.19]  mean(|eA|-|eB|)= +4.41  A better  4 / B better 12 / tie 0  sign p=0.077
+  cD1 vs cW                          n=16 RMSE  13.71 vs   5.89  d= +7.82 [ +5.47, +9.90]  mean(|eA|-|eB|)= +7.33  A better  2 / B better 14 / tie 0  sign p=0.004
+  cD2 vs cW                          n=16 RMSE  16.24 vs   5.89  d=+10.35 [ +7.33,+13.13]  mean(|eA|-|eB|)= +9.55  A better  2 / B better 14 / tie 0  sign p=0.004
+  cD vs cWo                          n=16 RMSE  10.42 vs   4.61  d= +5.81 [ +2.87, +8.75]  mean(|eA|-|eB|)= +5.00  A better  3 / B better 13 / tie 0  sign p=0.021
+  cD vs last                         n=16 RMSE  10.42 vs  13.72  d= -3.30 [ -4.48, -2.23]  mean(|eA|-|eB|)= -2.92  A better 15 / B better  1 / tie 0  sign p=0.001
+  cD vs trend                        n=15 RMSE  10.75 vs   8.65  d= +2.10 [ +0.22, +4.07]  mean(|eA|-|eB|)= +2.50  A better  5 / B better 10 / tie 0  sign p=0.302
+  cW vs last                         n=16 RMSE   5.89 vs  13.72  d= -7.83 [ -9.86, -5.50]  mean(|eA|-|eB|)= -7.33  A better 14 / B better  2 / tie 0  sign p=0.004
+  cW vs trend                        n=15 RMSE   6.06 vs   8.65  d= -2.60 [ -4.57, -0.29]  mean(|eA|-|eB|)= -2.21  A better  9 / B better  6 / tie 0  sign p=0.607
+  cD vs trendp                       n=15 RMSE  10.75 vs   8.12  d= +2.63 [ +0.20, +4.87]  mean(|eA|-|eB|)= +3.07  A better  5 / B better 10 / tie 0  sign p=0.302
+  cW vs trendp                       n=15 RMSE   6.06 vs   8.12  d= -2.07 [ -4.29, +0.14]  mean(|eA|-|eB|)= -1.65  A better 10 / B better  5 / tie 0  sign p=0.302
+  cD vs cD2                          n=16 RMSE  10.42 vs  16.24  d= -5.81 [ -7.83, -3.94]  mean(|eA|-|eB|)= -5.14  A better 15 / B better  1 / tie 0  sign p=0.001
+  cD vs cD1                          n=16 RMSE  10.42 vs  13.71  d= -3.29 [ -4.43, -2.21]  mean(|eA|-|eB|)= -2.92  A better 15 / B better  1 / tie 0  sign p=0.001
+  cDT vs cW                          n=15 RMSE   7.02 vs   6.06  d= +0.96 [ -0.47, +2.84]  mean(|eA|-|eB|)= +1.03  A better  4 / B better 11 / tie 0  sign p=0.118
+  cDT vs trend                       n=15 RMSE   7.02 vs   8.65  d= -1.63 [ -2.97, +0.16]  mean(|eA|-|eB|)= -1.18  A better 11 / B better  4 / tie 0  sign p=0.118
+  cDT vs cD                          n=15 RMSE   7.02 vs  10.75  d= -3.73 [ -5.69, -1.37]  mean(|eA|-|eB|)= -3.69  A better 10 / B better  5 / tie 0  sign p=0.302
+[diesel, L=5 d]
+  cD vs cW                           n=15 RMSE  13.69 vs   7.48  d= +6.21 [ +4.12, +9.15]  mean(|eA|-|eB|)= +6.34  A better  2 / B better 13 / tie 0  sign p=0.007
+  cD1 vs cW                          n=15 RMSE  16.21 vs   7.48  d= +8.73 [ +5.92,+12.21]  mean(|eA|-|eB|)= +8.54  A better  2 / B better 13 / tie 0  sign p=0.007
+  cD2 vs cW                          n=15 RMSE  17.71 vs   7.48  d=+10.22 [ +6.95,+14.28]  mean(|eA|-|eB|)= +9.67  A better  2 / B better 13 / tie 0  sign p=0.007
+  cD vs cWo                          n=16 RMSE  13.71 vs   7.96  d= +5.75 [ +3.54, +8.86]  mean(|eA|-|eB|)= +6.08  A better  3 / B better 13 / tie 0  sign p=0.021
+  cD vs last                         n=16 RMSE  13.71 vs  16.30  d= -2.59 [ -3.24, -1.83]  mean(|eA|-|eB|)= -2.17  A better 14 / B better  2 / tie 0  sign p=0.004
+  cD vs trend                        n=15 RMSE  14.15 vs  11.26  d= +2.89 [ -0.98, +6.79]  mean(|eA|-|eB|)= +3.45  A better  4 / B better 11 / tie 0  sign p=0.118
+  cW vs last                         n=15 RMSE   7.48 vs  16.27  d= -8.79 [-12.11, -6.15]  mean(|eA|-|eB|)= -8.49  A better 13 / B better  2 / tie 0  sign p=0.007
+  cW vs trend                        n=14 RMSE   7.73 vs  11.57  d= -3.84 [ -7.90, -0.22]  mean(|eA|-|eB|)= -3.67  A better 11 / B better  3 / tie 0  sign p=0.057
+  cD vs trendp                       n=15 RMSE  14.15 vs  11.30  d= +2.85 [ -1.57, +7.29]  mean(|eA|-|eB|)= +3.83  A better  5 / B better 10 / tie 0  sign p=0.302
+  cW vs trendp                       n=14 RMSE   7.73 vs  11.66  d= -3.93 [ -8.75, +0.45]  mean(|eA|-|eB|)= -3.42  A better  8 / B better  6 / tie 0  sign p=0.791
+  cD vs cD2                          n=16 RMSE  13.71 vs  17.73  d= -4.02 [ -5.29, -2.74]  mean(|eA|-|eB|)= -3.37  A better 14 / B better  2 / tie 0  sign p=0.004
+  cD vs cD1                          n=16 RMSE  13.71 vs  16.24  d= -2.52 [ -3.45, -1.68]  mean(|eA|-|eB|)= -2.22  A better 15 / B better  1 / tie 0  sign p=0.001
+  cDT vs cW                          n=14 RMSE  10.06 vs   7.73  d= +2.33 [ -1.36, +6.72]  mean(|eA|-|eB|)= +2.25  A better  6 / B better  8 / tie 0  sign p=0.791
+  cDT vs trend                       n=15 RMSE   9.74 vs  11.26  d= -1.52 [ -2.59, -0.14]  mean(|eA|-|eB|)= -1.50  A better 12 / B better  3 / tie 0  sign p=0.035
+  cDT vs cD                          n=15 RMSE   9.74 vs  14.15  d= -4.40 [ -8.09, -0.42]  mean(|eA|-|eB|)= -4.95  A better 11 / B better  4 / tie 0  sign p=0.118
+[diesel, L=6 d]
+  cD vs cW                           n=16 RMSE  16.24 vs   9.48  d= +6.75 [ +3.84,+10.36]  mean(|eA|-|eB|)= +7.66  A better  4 / B better 12 / tie 0  sign p=0.077
+  cD1 vs cW                          n=16 RMSE  17.73 vs   9.48  d= +8.25 [ +4.87,+12.25]  mean(|eA|-|eB|)= +8.81  A better  4 / B better 12 / tie 0  sign p=0.077
+  cD2 vs cW                          n=15 RMSE  17.89 vs   9.48  d= +8.41 [ +4.71,+13.06]  mean(|eA|-|eB|)= +9.04  A better  4 / B better 11 / tie 0  sign p=0.118
+  cD vs cWo                          n=16 RMSE  16.24 vs   9.86  d= +6.37 [ +3.51,+10.21]  mean(|eA|-|eB|)= +7.25  A better  4 / B better 12 / tie 0  sign p=0.077
+  cD vs last                         n=16 RMSE  16.24 vs  17.64  d= -1.41 [ -2.06, -0.80]  mean(|eA|-|eB|)= -1.01  A better 13 / B better  3 / tie 0  sign p=0.021
+  cD vs trend                        n=15 RMSE  16.75 vs  12.64  d= +4.11 [ -2.25,+11.87]  mean(|eA|-|eB|)= +5.91  A better  5 / B better 10 / tie 0  sign p=0.302
+  cW vs last                         n=16 RMSE   9.48 vs  17.64  d= -8.16 [-12.11, -4.85]  mean(|eA|-|eB|)= -8.67  A better 12 / B better  4 / tie 0  sign p=0.077
+  cW vs trend                        n=15 RMSE   9.75 vs  12.64  d= -2.89 [ -8.46, +2.86]  mean(|eA|-|eB|)= -2.29  A better 11 / B better  4 / tie 0  sign p=0.118
+  cD vs trendp                       n=15 RMSE  16.75 vs  13.48  d= +3.27 [ -3.74,+11.75]  mean(|eA|-|eB|)= +5.96  A better  5 / B better 10 / tie 0  sign p=0.302
+  cW vs trendp                       n=15 RMSE   9.75 vs  13.48  d= -3.73 [-10.03, +2.77]  mean(|eA|-|eB|)= -2.23  A better 11 / B better  4 / tie 0  sign p=0.118
+  cD vs cD2                          n=15 RMSE  15.62 vs  17.89  d= -2.28 [ -3.19, -1.35]  mean(|eA|-|eB|)= -1.81  A better 11 / B better  4 / tie 0  sign p=0.118
+  cD vs cD1                          n=16 RMSE  16.24 vs  17.73  d= -1.49 [ -2.20, -0.89]  mean(|eA|-|eB|)= -1.15  A better 13 / B better  3 / tie 0  sign p=0.021
+  cDT vs cW                          n=15 RMSE  12.70 vs   9.75  d= +2.95 [ -3.02, +8.98]  mean(|eA|-|eB|)= +1.88  A better  4 / B better 11 / tie 0  sign p=0.118
+  cDT vs trend                       n=15 RMSE  12.70 vs  12.64  d= +0.06 [ -0.81, +0.96]  mean(|eA|-|eB|)= -0.41  A better 11 / B better  4 / tie 0  sign p=0.118
+  cDT vs cD                          n=15 RMSE  12.70 vs  16.75  d= -4.05 [-11.98, +2.64]  mean(|eA|-|eB|)= -6.32  A better 10 / B better  5 / tie 0  sign p=0.302
+
+== C. P4-06-style SHIFT = c_D - c_W: does sign(shift) predict sign(print - c_W)?  (exact two-sided binomial; MDE = smallest true hit rate with 80% power at that n) ==
+fuel   L  n_used  hits  hit%   p       MDE_hit  mean|shift| c   slope(P-cW on shift) [se]  n_slope
+gas    1     16    10    62  0.454   0.855        0.48        0.45 [ 0.17]  16
+gas    2     13     6    46  1.000   0.880        1.32        0.27 [ 0.13]  13
+gas    3      5     2    40  1.000   n/a(n<6)     3.82        0.41 [ 0.06]  5
+gas    4      6     3    50  1.000   0.965        3.24        0.04 [ 0.62]  6
+gas    5      6     3    50  1.000   0.965        4.62       -0.06 [ 0.28]  6
+gas    6     13     4    31  0.267   0.880        5.93       -0.32 [ 0.25]  13
+diesel 1     14     5    36  0.424   0.890        1.72        0.28 [ 0.11]  14
+diesel 2     16    12    75  0.077   0.855        4.07        0.20 [ 0.05]  16
+diesel 3     15     9    60  0.607   0.845        5.44       -0.14 [ 0.09]  15
+diesel 4     16     9    56  0.804   0.855        7.52        0.02 [ 0.18]  16
+diesel 5     15     4    27  0.118   0.845        8.38       -0.22 [ 0.21]  15
+diesel 6     16     8    50  1.000   0.855        9.68       -0.34 [ 0.22]  16
+
+== D. ANCHOR DECAY (placebo): RMSE vs the W print, cents, on events where cD, cD1 (1 d earlier), cD2 (2 d earlier) and cW all exist ==
+fuel   L   n    cD     cD1    cD2    cW   | cD2 label stale share
+gas    1  15   0.54   1.50   3.25   0.38 | 2/15
+gas    2  13   1.56   3.25   4.91   0.66 | 3/13
+gas    3   5   4.16   5.90   7.97   0.77 | 2/5
+gas    4   6   3.64   6.13   9.02   2.83 | 0/6
+gas    5   6   6.96  10.25  11.31   4.82 | 1/6
+gas    6  13  10.09  11.57  11.98   5.69 | 3/13
+diesel 1  14   2.15   3.57   5.84   0.98 | 5/14
+diesel 2  15   4.59   7.69  10.02   1.33 | 4/15
+diesel 3  15   7.49  10.38  13.69   2.29 | 1/15
+diesel 4  16  10.42  13.71  16.24   5.89 | 2/16
+diesel 5  15  13.69  16.21  17.71   7.48 | 1/15
+diesel 6  15  15.62  16.77  17.89   9.48 | 5/15
+
+== E. SECONDARY: c_D open-only (stale anchors dropped), cD vs cW ==
+[gas L=1]   cD(open) vs cW                     n=13 RMSE   0.48 vs   0.40  d= +0.08 [ -0.17, +0.31]  mean(|eA|-|eB|)= +0.05  A better  5 / B better  8 / tie 0  sign p=0.581
+[gas L=2]   cD(open) vs cW                     n=12 RMSE   1.57 vs   0.69  d= +0.88 [ +0.29, +1.43]  mean(|eA|-|eB|)= +0.71  A better  3 / B better  9 / tie 0  sign p=0.146
+[gas L=3]   cD(open) vs cW                     n= 4 RMSE   3.55 vs   0.70  d= +2.85 [ +2.18, +3.62]  mean(|eA|-|eB|)= +2.98  A better  0 / B better  4 / tie 0  sign p=0.125
+[gas L=4]   cD(open) vs cW                     n= 5 RMSE   3.29 vs   3.06  d= +0.23 [ -2.19, +2.32]  mean(|eA|-|eB|)= +0.04  A better  2 / B better  3 / tie 0  sign p=1.000
+[gas L=5]   cD(open) vs cW                     n= 5 RMSE   6.71 vs   5.27  d= +1.44 [ -3.34, +5.28]  mean(|eA|-|eB|)= +1.09  A better  2 / B better  3 / tie 0  sign p=1.000
+[gas L=6]   cD(open) vs cW                     n=12 RMSE  10.12 vs   5.76  d= +4.36 [ +1.50, +7.66]  mean(|eA|-|eB|)= +3.69  A better  3 / B better  9 / tie 0  sign p=0.146
+[diesel L=1]   cD(open) vs cW                     n=10 RMSE   2.42 vs   0.62  d= +1.80 [ +1.11, +2.42]  mean(|eA|-|eB|)= +1.66  A better  1 / B better  9 / tie 0  sign p=0.021
+[diesel L=2]   cD(open) vs cW                     n=11 RMSE   3.06 vs   1.17  d= +1.89 [ +0.97, +2.75]  mean(|eA|-|eB|)= +1.90  A better  2 / B better  9 / tie 0  sign p=0.065
+[diesel L=3]   cD(open) vs cW                     n= 9 RMSE   5.71 vs   1.43  d= +4.28 [ +2.63, +6.07]  mean(|eA|-|eB|)= +3.94  A better  2 / B better  7 / tie 0  sign p=0.180
+[diesel L=4]   cD(open) vs cW                     n=11 RMSE   7.74 vs   3.83  d= +3.91 [ +1.42, +6.39]  mean(|eA|-|eB|)= +3.71  A better  4 / B better  7 / tie 0  sign p=0.549
+[diesel L=5]   cD(open) vs cW                     n=14 RMSE  14.09 vs   7.72  d= +6.36 [ +4.13, +9.45]  mean(|eA|-|eB|)= +6.54  A better  2 / B better 12 / tie 0  sign p=0.013
+[diesel L=6]   cD(open) vs cW                     n=14 RMSE  16.08 vs   9.53  d= +6.55 [ +3.68,+10.77]  mean(|eA|-|eB|)= +7.93  A better  3 / B better 11 / tie 0  sign p=0.057
+
+== P. POST-HOC (added AFTER the first full run showed that the bot-strict crossing is missing at many leads, e.g. gas L=3 n=5; NOT part of the verdict) ==
+lenient crossing = probit-linear between the first usable rung < 0.5 and the previous USABLE rung, even if unusable rungs lie between; used for BOTH c_W and c_D
+cDT = c_D carried to the print date with the RETAIL-print trend (c_D + days(anchor date -> W date) x mean daily change of the 5 prints before the frame): a proxy for the bot's drift leg, which itself cannot be tested (the RBOB candles on file start 2026-12-10 and the bot lags RBOB by 6 d)
+coverage lenient (events with c_W / c_D lenient):  gas L1 17/18; gas L2 17/17; gas L3 17/16; gas L4 17/16; gas L5 17/16; gas L6 17/16; diesel L1 15/18; diesel L2 17/17; diesel L3 16/16; diesel L4 17/16; diesel L5 17/16; diesel L6 17/16
+[gas, L=1 d]
+  cDL vs cWL                         n=17 RMSE   0.52 vs   0.38  d= +0.14 [ -0.09, +0.37]  mean(|eA|-|eB|)= +0.08  A better  7 / B better 10 / tie 0  sign p=0.629
+  cDL vs trend                       n=17 RMSE   0.59 vs   1.16  d= -0.57 [ -1.12, +0.02]  mean(|eA|-|eB|)= -0.40  A better 13 / B better  4 / tie 0  sign p=0.049
+  cWL vs trend                       n=16 RMSE   0.39 vs   1.19  d= -0.80 [ -1.18, -0.34]  mean(|eA|-|eB|)= -0.58  A better 13 / B better  3 / tie 0  sign p=0.021
+  cWL vs last                        n=17 RMSE   0.38 vs   1.44  d= -1.05 [ -1.50, -0.58]  mean(|eA|-|eB|)= -0.83  A better 13 / B better  4 / tie 0  sign p=0.049
+  cDL vs last                        n=18 RMSE   0.57 vs   1.51  d= -0.94 [ -1.16, -0.68]  mean(|eA|-|eB|)= -0.78  A better 16 / B better  2 / tie 0  sign p=0.001
+[gas, L=2 d]
+  cDL vs cWL                         n=17 RMSE   1.56 vs   0.67  d= +0.89 [ +0.38, +1.38]  mean(|eA|-|eB|)= +0.73  A better  4 / B better 13 / tie 0  sign p=0.049
+  cDL vs trend                       n=16 RMSE   1.60 vs   2.07  d= -0.47 [ -1.52, +0.61]  mean(|eA|-|eB|)= -0.16  A better  9 / B better  7 / tie 0  sign p=0.804
+  cWL vs trend                       n=16 RMSE   0.69 vs   2.07  d= -1.38 [ -2.11, -0.52]  mean(|eA|-|eB|)= -0.92  A better 10 / B better  6 / tie 0  sign p=0.454
+  cWL vs last                        n=16 RMSE   0.69 vs   3.31  d= -2.63 [ -3.54, -1.59]  mean(|eA|-|eB|)= -2.20  A better 12 / B better  4 / tie 0  sign p=0.077
+  cDL vs last                        n=16 RMSE   1.60 vs   3.31  d= -1.71 [ -2.19, -1.17]  mean(|eA|-|eB|)= -1.45  A better 14 / B better  2 / tie 0  sign p=0.004
+[gas, L=3 d]
+  cDL vs cWL                         n=16 RMSE   3.28 vs   1.01  d= +2.27 [ +1.12, +3.29]  mean(|eA|-|eB|)= +1.99  A better  3 / B better 13 / tie 0  sign p=0.021
+  cDL vs trend                       n=16 RMSE   3.28 vs   2.52  d= +0.77 [ -0.36, +1.78]  mean(|eA|-|eB|)= +0.57  A better  6 / B better 10 / tie 0  sign p=0.454
+  cWL vs trend                       n=16 RMSE   1.01 vs   2.52  d= -1.51 [ -2.16, -0.87]  mean(|eA|-|eB|)= -1.42  A better 14 / B better  2 / tie 0  sign p=0.004
+  cWL vs last                        n=16 RMSE   1.01 vs   5.04  d= -4.03 [ -5.49, -2.46]  mean(|eA|-|eB|)= -3.42  A better 14 / B better  2 / tie 0  sign p=0.004
+  cDL vs last                        n=16 RMSE   3.28 vs   5.04  d= -1.76 [ -2.33, -1.07]  mean(|eA|-|eB|)= -1.43  A better 14 / B better  2 / tie 0  sign p=0.004
+[gas, L=4 d]
+  cDL vs cWL                         n=16 RMSE   4.96 vs   2.34  d= +2.63 [ +0.80, +4.34]  mean(|eA|-|eB|)= +2.08  A better  6 / B better 10 / tie 0  sign p=0.454
+  cDL vs trend                       n=15 RMSE   5.10 vs   3.26  d= +1.84 [ -0.03, +3.55]  mean(|eA|-|eB|)= +1.61  A better  4 / B better 11 / tie 0  sign p=0.118
+  cWL vs trend                       n=15 RMSE   2.41 vs   3.26  d= -0.85 [ -1.45, -0.12]  mean(|eA|-|eB|)= -0.51  A better  8 / B better  7 / tie 0  sign p=1.000
+  cWL vs last                        n=16 RMSE   2.34 vs   7.37  d= -5.03 [ -6.95, -2.85]  mean(|eA|-|eB|)= -4.11  A better 12 / B better  4 / tie 0  sign p=0.077
+  cDL vs last                        n=16 RMSE   4.96 vs   7.37  d= -2.40 [ -3.43, -1.42]  mean(|eA|-|eB|)= -2.03  A better 13 / B better  3 / tie 0  sign p=0.021
+[gas, L=5 d]
+  cDL vs cWL                         n=16 RMSE   7.35 vs   3.23  d= +4.12 [ +1.59, +6.45]  mean(|eA|-|eB|)= +3.82  A better  4 / B better 12 / tie 0  sign p=0.077
+  cDL vs trend                       n=15 RMSE   7.58 vs   6.68  d= +0.89 [ -1.60, +3.55]  mean(|eA|-|eB|)= +0.95  A better  7 / B better  8 / tie 0  sign p=1.000
+  cWL vs trend                       n=15 RMSE   3.34 vs   6.68  d= -3.34 [ -5.20, -1.17]  mean(|eA|-|eB|)= -3.01  A better 12 / B better  3 / tie 0  sign p=0.035
+  cWL vs last                        n=16 RMSE   3.23 vs   9.84  d= -6.61 [ -9.27, -3.46]  mean(|eA|-|eB|)= -5.57  A better 13 / B better  3 / tie 0  sign p=0.021
+  cDL vs last                        n=16 RMSE   7.35 vs   9.84  d= -2.49 [ -3.50, -1.51]  mean(|eA|-|eB|)= -1.74  A better 12 / B better  4 / tie 0  sign p=0.077
+[gas, L=6 d]
+  cDL vs cWL                         n=16 RMSE   9.81 vs   5.17  d= +4.64 [ +2.13, +7.44]  mean(|eA|-|eB|)= +3.84  A better  4 / B better 12 / tie 0  sign p=0.077
+  cDL vs trend                       n=15 RMSE  10.12 vs   8.32  d= +1.80 [ -1.56, +5.06]  mean(|eA|-|eB|)= +1.02  A better  7 / B better  8 / tie 0  sign p=1.000
+  cWL vs trend                       n=15 RMSE   5.24 vs   8.32  d= -3.07 [ -5.71, -0.83]  mean(|eA|-|eB|)= -3.19  A better 12 / B better  3 / tie 0  sign p=0.035
+  cWL vs last                        n=16 RMSE   5.17 vs  11.34  d= -6.17 [ -9.40, -3.16]  mean(|eA|-|eB|)= -5.21  A better 12 / B better  4 / tie 0  sign p=0.077
+  cDL vs last                        n=16 RMSE   9.81 vs  11.34  d= -1.53 [ -2.01, -0.99]  mean(|eA|-|eB|)= -1.37  A better 13 / B better  3 / tie 0  sign p=0.021
+[diesel, L=1 d]
+  cDL vs cWL                         n=15 RMSE   2.23 vs   0.95  d= +1.28 [ +0.62, +1.97]  mean(|eA|-|eB|)= +1.31  A better  3 / B better 12 / tie 0  sign p=0.035
+  cDL vs trend                       n=17 RMSE   2.24 vs   2.07  d= +0.17 [ -0.33, +0.63]  mean(|eA|-|eB|)= +0.15  A better  5 / B better 12 / tie 0  sign p=0.143
+  cWL vs trend                       n=15 RMSE   0.95 vs   2.15  d= -1.19 [ -1.72, -0.68]  mean(|eA|-|eB|)= -1.21  A better 12 / B better  3 / tie 0  sign p=0.035
+  cWL vs last                        n=15 RMSE   0.95 vs   3.64  d= -2.69 [ -3.72, -1.62]  mean(|eA|-|eB|)= -2.54  A better 12 / B better  3 / tie 0  sign p=0.035
+  cDL vs last                        n=18 RMSE   2.19 vs   3.74  d= -1.56 [ -2.02, -1.06]  mean(|eA|-|eB|)= -1.34  A better 16 / B better  2 / tie 0  sign p=0.001
+[diesel, L=2 d]
+  cDL vs cWL                         n=17 RMSE   4.33 vs   1.49  d= +2.84 [ +1.46, +4.08]  mean(|eA|-|eB|)= +2.39  A better  3 / B better 14 / tie 0  sign p=0.013
+  cDL vs trend                       n=16 RMSE   4.45 vs   3.99  d= +0.46 [ -0.32, +1.11]  mean(|eA|-|eB|)= +0.35  A better  7 / B better  9 / tie 0  sign p=0.804
+  cWL vs trend                       n=16 RMSE   1.39 vs   3.99  d= -2.60 [ -3.65, -1.54]  mean(|eA|-|eB|)= -2.25  A better 14 / B better  2 / tie 0  sign p=0.004
+  cWL vs last                        n=16 RMSE   1.39 vs   7.06  d= -5.67 [ -7.47, -3.88]  mean(|eA|-|eB|)= -4.86  A better 16 / B better  0 / tie 0  sign p=0.000
+  cDL vs last                        n=16 RMSE   4.45 vs   7.06  d= -2.61 [ -3.25, -1.89]  mean(|eA|-|eB|)= -2.25  A better 14 / B better  2 / tie 0  sign p=0.004
+[diesel, L=3 d]
+  cDL vs cWL                         n=15 RMSE   7.50 vs   2.29  d= +5.22 [ +3.15, +7.22]  mean(|eA|-|eB|)= +4.38  A better  3 / B better 12 / tie 0  sign p=0.035
+  cDL vs trend                       n=16 RMSE   7.53 vs   6.26  d= +1.26 [ +0.35, +2.54]  mean(|eA|-|eB|)= +1.38  A better  6 / B better 10 / tie 0  sign p=0.454
+  cWL vs trend                       n=15 RMSE   2.29 vs   6.35  d= -4.06 [ -6.17, -1.72]  mean(|eA|-|eB|)= -3.12  A better 13 / B better  2 / tie 0  sign p=0.007
+  cWL vs last                        n=15 RMSE   2.29 vs  10.29  d= -8.01 [-10.45, -5.44]  mean(|eA|-|eB|)= -6.91  A better 14 / B better  1 / tie 0  sign p=0.001
+  cDL vs last                        n=16 RMSE   7.53 vs  10.35  d= -2.82 [ -3.66, -2.06]  mean(|eA|-|eB|)= -2.58  A better 15 / B better  1 / tie 0  sign p=0.001
+[diesel, L=4 d]
+  cDL vs cWL                         n=16 RMSE  10.39 vs   5.89  d= +4.50 [ +2.70, +6.17]  mean(|eA|-|eB|)= +4.38  A better  5 / B better 11 / tie 0  sign p=0.210
+  cDL vs trend                       n=15 RMSE  10.72 vs   8.65  d= +2.07 [ +0.20, +4.05]  mean(|eA|-|eB|)= +2.47  A better  5 / B better 10 / tie 0  sign p=0.302
+  cWL vs trend                       n=15 RMSE   6.06 vs   8.65  d= -2.60 [ -4.57, -0.29]  mean(|eA|-|eB|)= -2.21  A better  9 / B better  6 / tie 0  sign p=0.607
+  cWL vs last                        n=16 RMSE   5.89 vs  13.72  d= -7.83 [ -9.86, -5.50]  mean(|eA|-|eB|)= -7.33  A better 14 / B better  2 / tie 0  sign p=0.004
+  cDL vs last                        n=16 RMSE  10.39 vs  13.72  d= -3.33 [ -4.50, -2.26]  mean(|eA|-|eB|)= -2.95  A better 15 / B better  1 / tie 0  sign p=0.001
+[diesel, L=5 d]
+  cDL vs cWL                         n=16 RMSE  13.71 vs   7.25  d= +6.46 [ +4.49, +9.34]  mean(|eA|-|eB|)= +6.73  A better  2 / B better 14 / tie 0  sign p=0.004
+  cDL vs trend                       n=15 RMSE  14.15 vs  11.26  d= +2.89 [ -0.98, +6.79]  mean(|eA|-|eB|)= +3.45  A better  4 / B better 11 / tie 0  sign p=0.118
+  cWL vs trend                       n=15 RMSE   7.48 vs  11.26  d= -3.78 [ -7.73, -0.36]  mean(|eA|-|eB|)= -3.69  A better 12 / B better  3 / tie 0  sign p=0.035
+  cWL vs last                        n=16 RMSE   7.25 vs  16.30  d= -9.05 [-12.20, -6.57]  mean(|eA|-|eB|)= -8.91  A better 14 / B better  2 / tie 0  sign p=0.004
+  cDL vs last                        n=16 RMSE  13.71 vs  16.30  d= -2.59 [ -3.24, -1.83]  mean(|eA|-|eB|)= -2.17  A better 14 / B better  2 / tie 0  sign p=0.004
+[diesel, L=6 d]
+  cDL vs cWL                         n=16 RMSE  16.24 vs   9.48  d= +6.75 [ +3.84,+10.36]  mean(|eA|-|eB|)= +7.66  A better  4 / B better 12 / tie 0  sign p=0.077
+  cDL vs trend                       n=15 RMSE  16.75 vs  12.64  d= +4.11 [ -2.25,+11.87]  mean(|eA|-|eB|)= +5.91  A better  5 / B better 10 / tie 0  sign p=0.302
+  cWL vs trend                       n=15 RMSE   9.75 vs  12.64  d= -2.89 [ -8.46, +2.86]  mean(|eA|-|eB|)= -2.29  A better 11 / B better  4 / tie 0  sign p=0.118
+  cWL vs last                        n=16 RMSE   9.48 vs  17.64  d= -8.16 [-12.11, -4.85]  mean(|eA|-|eB|)= -8.67  A better 12 / B better  4 / tie 0  sign p=0.077
+  cDL vs last                        n=16 RMSE  16.24 vs  17.64  d= -1.41 [ -2.06, -0.80]  mean(|eA|-|eB|)= -1.01  A better 13 / B better  3 / tie 0  sign p=0.021
+-- POST-HOC lenient shift (c_DL - c_WL) vs sign(print - c_WL)
+fuel   L  n_used  hits  hit%   p       MDE_hit  mean|shift| c   slope(P-cW on shift) [se]  n_slope
+gas    1     17    10    59  0.629   0.815        0.45        0.47 [ 0.16]  17
+gas    2     17     8    47  1.000   0.815        1.26        0.24 [ 0.13]  17
+gas    3     16    10    62  0.454   0.855        2.84        0.26 [ 0.05]  16
+gas    4     16    10    62  0.454   0.855        4.08        0.21 [ 0.14]  16
+gas    5     16     8    50  1.000   0.855        5.18       -0.17 [ 0.15]  16
+gas    6     16     7    44  0.804   0.855        6.05       -0.21 [ 0.20]  16
+diesel 1     15     6    40  0.607   0.845        1.57        0.27 [ 0.16]  15
+diesel 2     17    13    76  0.049   0.815        4.01        0.21 [ 0.05]  17
+diesel 3     15     9    60  0.607   0.845        5.46       -0.14 [ 0.09]  15
+diesel 4     16    10    62  0.454   0.855        7.53        0.02 [ 0.18]  16
+diesel 5     16     4    25  0.077   0.855        8.65       -0.23 [ 0.19]  16
+diesel 6     16     8    50  1.000   0.855        9.68       -0.34 [ 0.22]  16
+-- POST-HOC lenient c_W/c_D scores on the common set (RMSE | MAE, cents): events where cWL, cDL, last, trend, cDT exist
+fuel   L   n   cWL              cDL              cDT              last             trend
+gas    1  16    0.39 |  0.33    0.54 |  0.44    1.66 |  1.37    1.48 |  1.21    1.19 |  0.91
+gas    2  16    0.69 |  0.57    1.60 |  1.33    2.58 |  2.02    3.31 |  2.78    2.07 |  1.49
+gas    3  16    1.01 |  0.75    3.28 |  2.74    2.94 |  2.22    5.04 |  4.17    2.52 |  2.17
+gas    4  15    2.41 |  2.06    5.10 |  4.19    2.43 |  1.96    7.59 |  6.36    3.26 |  2.57
+gas    5  15    3.34 |  2.42    7.58 |  6.37    4.70 |  4.01   10.16 |  8.25    6.68 |  5.43
+gas    6  15    5.24 |  4.04   10.12 |  8.26    7.65 |  6.54   11.70 |  9.73    8.32 |  7.23
+diesel 1  15    0.95 |  0.69    2.23 |  2.00    3.04 |  1.55    3.64 |  3.22    2.15 |  1.90
+diesel 2  16    1.39 |  0.98    4.45 |  3.59    3.33 |  2.04    7.06 |  5.84    3.99 |  3.24
+diesel 3  15    2.29 |  1.45    7.50 |  5.84    5.45 |  4.03   10.29 |  8.37    6.35 |  4.57
+diesel 4  15    6.06 |  4.33   10.72 |  9.01    7.02 |  5.35   14.16 | 12.14    8.65 |  6.54
+diesel 5  15    7.48 |  4.99   14.15 | 12.12    9.74 |  7.17   16.83 | 14.48   11.26 |  8.68
+diesel 6  15    9.75 |  6.24   16.75 | 14.44   12.70 |  8.12   18.22 | 15.64   12.64 |  8.53
+
+== F. PRIMARY RESULT (pre-declared): c_D vs c_W, L = 3 d, gas, RMSE ==
+  cD vs cW                           n= 5 RMSE   4.16 vs   0.77  d= +3.40 [ +2.46, +4.33]  mean(|eA|-|eB|)= +3.39  A better  0 / B better  5 / tie 0  sign p=0.062
+robustness (moving block of 3 consecutive weeks, adjacent weeks = one regime): CI [+2.47, +4.19]
+VERDICT (rule fixed in the header): UNDERPOWERED -- n = 5 < 10 paired events
+minimum detectable RMSE difference at this n (2.8 x bootstrap se): 1.33 cents (RMSE of c_W is 0.77)
+
+== G. ROBUSTNESS (secondary): same pair cD vs cW and the shift test under (i) composite C6 ladders, (ii) clock M (t*-12h, horizon L+0.5 d) ==
+-- C6 composite, clock T
+[gas L=1] W_frame 18 cW 16 | cD vs cW                           n=16 RMSE   0.53 vs   0.38  d= +0.15 [ -0.10, +0.39]  mean(|eA|-|eB|)= +0.08  A better  7 / B better  9 / tie 0  sign p=0.804 | shift hits 10/16 p=0.454
+[gas L=2] W_frame 17 cW 13 | cD vs cW                           n=13 RMSE   1.56 vs   0.66  d= +0.89 [ +0.34, +1.41]  mean(|eA|-|eB|)= +0.75  A better  3 / B better 10 / tie 0  sign p=0.092 | shift hits 6/13 p=1.000
+[gas L=3] W_frame 17 cW  5 | cD vs cW                           n= 5 RMSE   4.16 vs   0.77  d= +3.40 [ +2.46, +4.33]  mean(|eA|-|eB|)= +3.39  A better  0 / B better  5 / tie 0  sign p=0.062 | shift hits 2/5 p=1.000
+[gas L=4] W_frame 17 cW  6 | cD vs cW                           n= 6 RMSE   3.64 vs   2.83  d= +0.82 [ -1.48, +2.87]  mean(|eA|-|eB|)= +0.71  A better  2 / B better  4 / tie 0  sign p=0.688 | shift hits 3/6 p=1.000
+[gas L=5] W_frame 17 cW  7 | cD vs cW                           n= 7 RMSE   6.96 vs   4.47  d= +2.49 [ -1.18, +5.64]  mean(|eA|-|eB|)= +2.71  A better  2 / B better  5 / tie 0  sign p=0.453 | shift hits 4/7 p=1.000
+[gas L=6] W_frame 17 cW 13 | cD vs cW                           n=13 RMSE  10.09 vs   5.69  d= +4.40 [ +1.74, +7.43]  mean(|eA|-|eB|)= +3.80  A better  3 / B better 10 / tie 0  sign p=0.092 | shift hits 4/13 p=0.267
+[diesel L=1] W_frame 18 cW 17 | cD vs cW                           n=17 RMSE   2.08 vs   0.91  d= +1.16 [ +0.46, +1.85]  mean(|eA|-|eB|)= +1.14  A better  4 / B better 13 / tie 0  sign p=0.049 | shift hits 6/17 p=0.332
+[diesel L=2] W_frame 17 cW 17 | cD vs cW                           n=17 RMSE   4.33 vs   1.42  d= +2.91 [ +1.59, +4.11]  mean(|eA|-|eB|)= +2.47  A better  2 / B better 15 / tie 0  sign p=0.002 | shift hits 13/17 p=0.049
+[diesel L=3] W_frame 17 cW 17 | cD vs cW                           n=16 RMSE   7.52 vs   2.22  d= +5.29 [ +3.40, +7.19]  mean(|eA|-|eB|)= +4.55  A better  3 / B better 13 / tie 0  sign p=0.021 | shift hits 10/16 p=0.454
+[diesel L=4] W_frame 17 cW 17 | cD vs cW                           n=16 RMSE  10.42 vs   5.89  d= +4.53 [ +2.73, +6.19]  mean(|eA|-|eB|)= +4.41  A better  4 / B better 12 / tie 0  sign p=0.077 | shift hits 9/16 p=0.804
+[diesel L=5] W_frame 17 cW 17 | cD vs cW                           n=16 RMSE  13.71 vs   7.26  d= +6.45 [ +4.49, +9.33]  mean(|eA|-|eB|)= +6.71  A better  2 / B better 14 / tie 0  sign p=0.004 | shift hits 4/16 p=0.077
+[diesel L=6] W_frame 17 cW 17 | cD vs cW                           n=16 RMSE  16.24 vs   9.48  d= +6.75 [ +3.84,+10.36]  mean(|eA|-|eB|)= +7.66  A better  4 / B better 12 / tie 0  sign p=0.077 | shift hits 8/16 p=1.000
+-- F frame-only, clock M (-12h)
+[gas L=1] W_frame 17 cW 16 | cD vs cW                           n=16 RMSE   0.65 vs   0.42  d= +0.22 [ -0.01, +0.43]  mean(|eA|-|eB|)= +0.17  A better  6 / B better 10 / tie 0  sign p=0.454 | shift hits 9/16 p=0.804
+[gas L=2] W_frame 17 cW  9 | cD vs cW                           n= 9 RMSE   1.84 vs   0.93  d= +0.90 [ +0.20, +1.55]  mean(|eA|-|eB|)= +0.91  A better  2 / B better  7 / tie 0  sign p=0.180 | shift hits 5/9 p=1.000
+[gas L=3] W_frame 17 cW  4 | cD vs cW                           n= 3 RMSE   2.68 vs   1.42  d= +1.27 [ -0.46, +3.19]  mean(|eA|-|eB|)= +1.22  A better  1 / B better  2 / tie 0  sign p=1.000 | shift hits 2/3 p=1.000
+[gas L=4] W_frame 17 cW  4 | cD vs cW                           n= 4 RMSE   4.45 vs   4.06  d= +0.39 [ -3.38, +3.47]  mean(|eA|-|eB|)= +1.02  A better  1 / B better  3 / tie 0  sign p=0.625 | shift hits 2/4 p=1.000
+[gas L=5] W_frame 17 cW 10 | cD vs cW                           n=10 RMSE   7.87 vs   5.86  d= +2.01 [ -0.24, +4.42]  mean(|eA|-|eB|)= +2.12  A better  4 / B better  6 / tie 0  sign p=0.754 | shift hits 6/10 p=0.754
+[gas L=6] W_frame 17 cW 14 | cD vs cW                           n=14 RMSE   9.75 vs   9.71  d= +0.04 [ -3.50, +4.13]  mean(|eA|-|eB|)= +0.27  A better  7 / B better  7 / tie 0  sign p=1.000 | shift hits 7/14 p=1.000
+[diesel L=1] W_frame 17 cW 15 | cD vs cW                           n=15 RMSE   2.15 vs   1.72  d= +0.43 [ -1.00, +1.90]  mean(|eA|-|eB|)= +0.65  A better  4 / B better 11 / tie 0  sign p=0.118 | shift hits 11/15 p=0.118
+[diesel L=2] W_frame 17 cW 17 | cD vs cW                           n=17 RMSE   5.96 vs   2.15  d= +3.81 [ +0.38, +7.14]  mean(|eA|-|eB|)= +2.55  A better  3 / B better 14 / tie 0  sign p=0.013 | shift hits 12/17 p=0.143
+[diesel L=3] W_frame 17 cW 15 | cD vs cW                           n=15 RMSE   8.39 vs   3.60  d= +4.78 [ +2.86, +6.45]  mean(|eA|-|eB|)= +3.96  A better  3 / B better 12 / tie 0  sign p=0.035 | shift hits 9/15 p=0.607
+[diesel L=4] W_frame 17 cW 16 | cD vs cW                           n=15 RMSE  11.06 vs   6.99  d= +4.07 [ +2.03, +6.08]  mean(|eA|-|eB|)= +4.25  A better  4 / B better 11 / tie 0  sign p=0.118 | shift hits 8/15 p=1.000
+[diesel L=5] W_frame 17 cW 16 | cD vs cW                           n=15 RMSE  14.65 vs   8.70  d= +5.95 [ +3.98, +9.32]  mean(|eA|-|eB|)= +6.94  A better  1 / B better 14 / tie 0  sign p=0.001 | shift hits 3/15 p=0.035
+[diesel L=6] W_frame 17 cW 16 | cD vs cW                           n=16 RMSE  16.45 vs  12.80  d= +3.65 [ +1.05, +7.92]  mean(|eA|-|eB|)= +5.44  A better  4 / B better 12 / tie 0  sign p=0.077 | shift hits 6/16 p=0.454
+-- C6 composite, clock M (-12h)
+[gas L=1] W_frame 17 cW 16 | cD vs cW                           n=16 RMSE   0.65 vs   0.42  d= +0.22 [ -0.01, +0.43]  mean(|eA|-|eB|)= +0.17  A better  6 / B better 10 / tie 0  sign p=0.454 | shift hits 9/16 p=0.804
+[gas L=2] W_frame 17 cW  9 | cD vs cW                           n= 9 RMSE   1.84 vs   0.93  d= +0.90 [ +0.20, +1.55]  mean(|eA|-|eB|)= +0.91  A better  2 / B better  7 / tie 0  sign p=0.180 | shift hits 5/9 p=1.000
+[gas L=3] W_frame 17 cW  4 | cD vs cW                           n= 3 RMSE   2.68 vs   1.42  d= +1.27 [ -0.46, +3.19]  mean(|eA|-|eB|)= +1.22  A better  1 / B better  2 / tie 0  sign p=1.000 | shift hits 2/3 p=1.000
+[gas L=4] W_frame 17 cW  4 | cD vs cW                           n= 4 RMSE   4.45 vs   4.06  d= +0.39 [ -3.38, +3.47]  mean(|eA|-|eB|)= +1.02  A better  1 / B better  3 / tie 0  sign p=0.625 | shift hits 2/4 p=1.000
+[gas L=5] W_frame 17 cW 10 | cD vs cW                           n=10 RMSE   7.87 vs   5.86  d= +2.01 [ -0.24, +4.42]  mean(|eA|-|eB|)= +2.12  A better  4 / B better  6 / tie 0  sign p=0.754 | shift hits 6/10 p=0.754
+[gas L=6] W_frame 17 cW 14 | cD vs cW                           n=14 RMSE   9.75 vs   9.71  d= +0.04 [ -3.50, +4.13]  mean(|eA|-|eB|)= +0.27  A better  7 / B better  7 / tie 0  sign p=1.000 | shift hits 7/14 p=1.000
+[diesel L=1] W_frame 17 cW 16 | cD vs cW                           n=16 RMSE   2.09 vs   1.68  d= +0.42 [ -0.96, +1.84]  mean(|eA|-|eB|)= +0.61  A better  4 / B better 12 / tie 0  sign p=0.077 | shift hits 12/16 p=0.077
+[diesel L=2] W_frame 17 cW 17 | cD vs cW                           n=17 RMSE   5.96 vs   2.15  d= +3.81 [ +0.38, +7.14]  mean(|eA|-|eB|)= +2.55  A better  3 / B better 14 / tie 0  sign p=0.013 | shift hits 12/17 p=0.143
+[diesel L=3] W_frame 17 cW 16 | cD vs cW                           n=16 RMSE   8.31 vs   3.51  d= +4.80 [ +3.01, +6.42]  mean(|eA|-|eB|)= +4.05  A better  3 / B better 13 / tie 0  sign p=0.021 | shift hits 9/16 p=0.804
+[diesel L=4] W_frame 17 cW 17 | cD vs cW                           n=16 RMSE  10.73 vs   6.83  d= +3.90 [ +1.95, +5.92]  mean(|eA|-|eB|)= +3.92  A better  5 / B better 11 / tie 0  sign p=0.210 | shift hits 9/16 p=0.804
+[diesel L=5] W_frame 17 cW 17 | cD vs cW                           n=16 RMSE  14.19 vs   8.48  d= +5.71 [ +3.77, +8.89]  mean(|eA|-|eB|)= +6.34  A better  2 / B better 14 / tie 0  sign p=0.004 | shift hits 4/16 p=0.077
+[diesel L=6] W_frame 17 cW 16 | cD vs cW                           n=16 RMSE  16.45 vs  12.80  d= +3.65 [ +1.05, +7.92]  mean(|eA|-|eB|)= +5.44  A better  4 / B better 12 / tie 0  sign p=0.077 | shift hits 6/16 p=0.454
+
+== H. LIVE (unscored) reading of the unresolved event(s) at the newest frame; no print exists, nothing is scored ==
+K:KXAAAGASW-26DEC28 newest frame age 0.0 h, lead 1.49 d: c_W 333.2, c_D 333.5 (open KXAAAGASD-26DEC27), shift 0.27, last print on file 334.9 (2026-12-25)
+K:KXDIESELW-26DEC28 newest frame age 0.0 h, lead 1.49 d: c_W 490.8, c_D 492.1 (open KXDIESELD-26DEC27), shift 1.31, last print on file 497.3 (2026-12-25)
+
+== N TRIED ==
+tests/comparisons computed and printed (each pair x lead x fuel x variant, each shift test, each slope): 373  {'open_only': 12, 'pair': 179, 'posthoc_pair': 60, 'posthoc_shift': 12, 'posthoc_slope': 12, 'primary': 1, 'primary_block': 1, 'robust_pair': 36, 'shift': 48, 'slope': 12}
+1 of them is the pre-declared primary; all others are secondary.  At alpha 0.05 about 14 of the sign tests alone would be 'significant' by luck.
