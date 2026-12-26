@@ -1,0 +1,387 @@
+
+====================================================================================================
+0. HEADLINE reproduced with the fund's own cell code (scripts/cell.py), then with this script's picker
+====================================================================================================
+[LOOK 1] headline cell NO 10-25c, 0.5-1.6 h, spread<=5c, KXNATGASD
+cell.py: 37 close days, 37 events, net/day +12.33c, t 12.81, losing 1, worst -19.8c, halves +12.21/+12.44
+this script's picker reproduces cell.py event by event: OK
+
+====================================================================================================
+1. TIMESTAMP / ALIGNMENT / DST (explanation 1)
+====================================================================================================
+[LOOK 2] close clock of every KXNATGASD event, in New York time
+54 KXNATGASD events with a ladder (candle or recorded): close clock {'17:00 EDT': 24, '17:00 EST': 30}
+history markets: close == exp for 5680 of 5680 rungs
+candle frames stamped AFTER an event's close (any series in this study): 0; smallest/largest hours-to-close seen for natgas: 0.0 / 84.0; non-integer offsets: []
+frame chosen by the cell, hours to close: {1.0: 49}
+
+[LOOK 3] does the frame stamped t carry the quote at t (end of period) or t+1h? KXNATGASD, by horizon
+If stamps were period STARTS the frame at close would be a post-close quote. Tests: (a) the frame at ts == close is resolved (quotes at 0/1 on the right side); (b) |mid - result| shrinks smoothly with hours to close; (c) ladder centre moves with the perp at lag 0.
+ h   rungs  mean|mid-res|  Brier   share decided(mid<.05 or >.95)  of which right
+ 0       7       0.303    0.124       0.29      1.000
+ 1     646       0.184    0.074       0.35      1.000
+ 2     911       0.209    0.096       0.33      0.983
+ 3    1331       0.210    0.094       0.29      1.000
+ 4    1536       0.217    0.090       0.23      1.000
+ 6    1689       0.262    0.118       0.15      1.000
+
+[LOOK 4] candle history vs recorded frames: any market in both?
+market ids in candle frames 9756, in recorded frames 247, in both 0  -> no overlap: the candle stamp cannot be checked against a real clock directly
+
+[LOOK 5] lead-lag of the ladder centre against the perp (candles end_period_ts = end), KXNATGASD Nov 26 - Dec 17
+ k = shift of the perp change in hours (change of perp over [ts+k-1h, ts+k]) against change of ladder centre over [ts-1h, ts]
+ k=-2  pairs  140  corr +0.267
+ k=-1  pairs  145  corr -0.062
+ k=+0  pairs  150  corr +0.899
+ k=+1  pairs  150  corr +0.029
+ k=+2  pairs  147  corr +0.245
+
+[LOOK 6] DST split of the cell: EDT closes (21Z) vs EST closes (22Z)
+ EDT (close 21:00Z, Sep 22 - Oct 29)    events  20  net +12.28c  t +27.32  losing 0  worst +9.4c
+ EST (close 22:00Z, Nov 2 - Dec 17)     events  17  net +12.38c  t +6.00  losing 1  worst -19.8c
+
+====================================================================================================
+2. SETTLEMENT SOURCE AND WHEN IT IS PUBLIC (explanation 2)
+====================================================================================================
+[LOOK 7] rule text and titles
+rule text on file (K:KXNATGASD-26DEC2817-T3.145):
+  If the close price of the 1-minute candlestick for natural gas on December 28, 2026 at 5:00 PM EST is above 3.145 USD/MMBtu, then the market resolves to Yes.
+title, earliest history rung: Will the natural gas close price be above 2.750 USD/MMBtu on August 24, 2026 at 5:00 PM EDT? [Above $2.750]
+title, latest history rung:   Will the natural gas close price be above 3.345 USD/MMBtu on December 17, 2026 at 5:00 PM EST? [Above $3.345]
+The rule names the CLOSE PRICE OF THE 1-MINUTE CANDLE at 5:00 PM New York time: not Henry Hub spot, not the NYMEX 2:30 PM settlement. The text says 'EST' all year; close_time is 17:00 America/New_York in every event (table above), so the DST clock is followed.
+settle time minus close, minutes: n 68, min 61, median 71, p90 101, max 4201 (the venue's settle row; not the time the price existed)
+
+[LOOK 8] size of the last hour in the perp (KXHHGASFUTURE hourly candles, Nov 26 - Dec 24, all EST), mean |log return| in bp
+ hour ending (UTC) -> ET(EST) | mean |ret| bp | n
+    0Z -> 19:00 ET          19.3    15
+    1Z -> 20:00 ET          28.7    20
+    2Z -> 21:00 ET          38.5    20
+    3Z -> 22:00 ET          24.6    21
+    4Z -> 23:00 ET          24.4    21
+    5Z ->  0:00 ET          25.9    21
+    6Z ->  1:00 ET          39.4    21
+    7Z ->  2:00 ET          52.9    21
+    8Z ->  3:00 ET          44.2    21
+    9Z ->  4:00 ET          41.6    16
+   10Z ->  5:00 ET          27.6    16
+   11Z ->  6:00 ET          34.5    16
+   12Z ->  7:00 ET          58.2    21
+   13Z ->  8:00 ET          81.1    21
+   14Z ->  9:00 ET          80.7    21
+   15Z -> 10:00 ET          83.4    21
+   16Z -> 11:00 ET          51.3    21
+   17Z -> 12:00 ET          51.1    21
+   18Z -> 13:00 ET          48.1    21
+   19Z -> 14:00 ET          56.1    21
+   20Z -> 15:00 ET          52.7    20
+   21Z -> 16:00 ET          28.0    18   <- 3-4 PM ET
+   22Z -> 17:00 ET          27.9    18   <- hour ending at the 5:00 PM close (4-5 PM ET)
+   23Z -> 18:00 ET           8.7    15
+mean over hours ending 13Z-20Z (8-3 PM ET): 63.1bp; hour ending 22Z: 27.9bp (ratio 0.44); hour ending 21Z: 28.0bp (ratio 0.44)
+
+[LOOK 9] print vs perp: is the perp a usable anchor for the strikes? (print - 10*perp close), 11 candle events
+  26NOV3017 print 3.408  perp@h1 3.3670  perp@close 3.3860  print-perp@h1 +0.0410  perp move in last hour +0.0190
+  26DEC0117 print 3.512  perp@h1 3.4710  perp@close 3.4690  print-perp@h1 +0.0410  perp move in last hour -0.0020
+  26DEC0217 print 3.511  perp@h1 3.4730  perp@close 3.4650  print-perp@h1 +0.0380  perp move in last hour -0.0080
+  26DEC0317 print 3.682  perp@h1 3.5920  perp@close 3.5940  print-perp@h1 +0.0900  perp move in last hour +0.0020
+  26DEC0717 print 3.483  perp@h1 3.3800  perp@close 3.3810  print-perp@h1 +0.1030  perp move in last hour +0.0010
+  26DEC0917 print 3.467  perp@h1 3.5050  perp@close 3.4930  print-perp@h1 -0.0380  perp move in last hour -0.0120
+  26DEC1017 print 3.638  perp@h1 3.7810  perp@close 3.7780  print-perp@h1 -0.1430  perp move in last hour -0.0030
+  26DEC1417 print 3.339  perp@h1 3.5930  perp@close 3.5800  print-perp@h1 -0.2540  perp move in last hour -0.0130
+  26DEC1517 print 3.355  perp@h1 3.5620  perp@close 3.5730  print-perp@h1 -0.2070  perp move in last hour +0.0110
+  26DEC1617 print 3.326  perp@h1 3.5460  perp@close 3.5620  print-perp@h1 -0.2200  perp move in last hour +0.0160
+  26DEC1717 print 3.157  perp@h1 3.3260  perp@close 3.3130  print-perp@h1 -0.1690  perp move in last hour -0.0130
+  print - perp@h1: mean -0.065, sd 0.135, range -0.254..+0.103; |perp move in the last hour| median 0.0110
+  (the ladder's own sigma one hour out is about 0.015 per the table in section 3: the perp-to-print basis wanders 10x more than that, so the perp's raw distance to a strike says nothing about the rung; only its CHANGE does)
+
+[LOOK 10] recorded books, three events: perp ref*10 vs ladder centre vs print at the last frame before the close
+  26DEC2217 frame 12-22 20:51Z (1.14 h to close): ladder centre 3.185 (sigma 0.015), perp ref*10 3.261, print 3.163
+  26DEC2317 frame 12-23 20:50Z (1.15 h to close): ladder centre 3.186 (sigma 0.013), perp ref*10 3.251, print 3.180
+  26DEC2417 frame 12-24 20:51Z (1.14 h to close): ladder centre 3.102 (sigma 0.016), perp ref*10 3.170, print 3.103
+
+====================================================================================================
+3. LADDER WIDTH vs THE MOVE THAT FOLLOWED (explanations 3 and 5 groundwork)
+====================================================================================================
+[LOOK 11] natgas: z = (print - ladder centre)/ladder sigma by hours to close (probit fit on mids 10-90c, spread<=5c, >=4 rungs)
+If the ladder were calibrated z ~ N(0,1): sd(z) = 1. sd(z) < 1 = ladder too wide for the move that followed.
+ h  events  mean z   sd z   median sigma($)  median|print-mu|($)  implied hourly sigma  realised hourly sigma  chi2 p(sum z^2 so low)
+ 1     38  -0.15  0.62        0.0141           0.0052         0.0141               0.0077   4.76e-04
+ 2     41  +0.05  0.90        0.0202           0.0127         0.0145               0.0171   1.97e-01
+ 3     42  +0.06  0.89        0.0302           0.0221         0.0224               0.0268   1.73e-01
+ 4     41  +0.08  0.76        0.0385           0.0207                                       1.49e-02
+ 6     42  +0.23  0.82        0.0519           0.0295                                       8.96e-02
+12     29  +0.34  1.01        0.0767           0.0444                                       7.11e-01
+(hourly sigma columns: the increment in variance between consecutive horizons h-1 -> h, for h = 1, 2, 3 only; realised sigma = median|print - mu| / 0.6745)
+
+[LOOK 12] robustness of the width reading: loose fit (mid 3-97c, spread<=8c) and the same on events in the cell only
+ h=1: loose fit events 42 sd z 0.57; the 37 cell events only: 37 events sd z 0.55
+ h=2: loose fit events 42 sd z 0.78
+ h=3: loose fit events 42 sd z 0.77
+
+[LOOK 13] sign of the miss at h=1,2,3 (natgas): share of events with z>+1, z<-1, and the cell's upper/lower side
+ h=1: n 38  z>+1: 0  z<-1: 4  z>+0.67: 3  z<-0.67: 5  (calibrated expectation: z>+1 6.0, z<-1 6.0, |z|>0.67 each side 9.5)
+ h=2: n 41  z>+1: 5  z<-1: 4  z>+0.67: 9  z<-0.67: 8  (calibrated expectation: z>+1 6.5, z<-1 6.5, |z|>0.67 each side 10.3)
+ h=3: n 42  z>+1: 8  z<-1: 5  z>+0.67: 13  z<-0.67: 9  (calibrated expectation: z>+1 6.7, z<-1 6.7, |z|>0.67 each side 10.5)
+ h=6: n 42  z>+1: 8  z<-1: 2  z>+0.67: 13  z<-0.67: 5  (calibrated expectation: z>+1 6.7, z<-1 6.7, |z|>0.67 each side 10.5)
+ h=1, z>+1 events: observed 0 of 38; P(<= that | calibrated ladder, p=0.159) = 0.0014; P(<= that | ladder shrunk to sd z 0.62, p=0.054) = 0.123; z<-1 events: observed 4 (expected 6.0 calibrated, 2.0 shrunk)
+
+[LOOK 14] walk-forward: rung probability if the ladder's sigma is shrunk by the sd(z) of PRIOR events only (>=10, settled before the frame)
+P_wf(rung) = 1 - Phi(z_rung / k), z_rung = probit(1-mid), k = sd of z over earlier events whose print was filed before this frame.
+ h   events scored  rungs   observed YES hits   sum of ladder mids   sum of P_wf   observed net   net if ladder fair   net if P_wf fair   median k
+ h  side               events rungs  adverse   sum of ladder  sum of    observed   net if ladder  net if P_wf  median k
+                                      outcomes  adverse probs  P_wf      net        were fair      were fair
+ 1  cell NO 10-25        27     53         1         8.49       3.33     +12.19c       -2.71c       +7.19c   0.63
+ 1  mirror YES 75-90     29     52         6         8.53       3.35      +1.84c       -2.51c       +7.48c   0.63
+ 2  cell NO 10-25        31     89         7        13.89      12.97      +6.92c       -2.40c       -1.43c   0.95
+ 2  mirror YES 75-90     31     84         7        13.43      12.42      +4.90c       -2.49c       -1.53c   0.95
+ 3  cell NO 10-25        29    147        16        23.97      24.33      +2.90c       -2.52c       -2.92c   1.03
+ 3  mirror YES 75-90     31    130        11        20.88      21.27      +4.67c       -2.67c       -3.06c   1.03
+'adverse outcome' = YES won on a rung we sold (cell) or YES lost on a rung we bought (mirror). 'net if ladder were fair' = what a calibrated ladder pays (spread and fee only); 'net if P_wf were fair' = what the walk-forward width model predicts from earlier events only (a pure width error predicts a gain on BOTH rows). Only events with >=10 earlier prints are scored, so the cell rows differ from the headline tables.
+
+[LOOK 15] last hour of the print against the perp's own last hour, candle events with a perp (ladder centre at h=1, loose fit)
+ event        ladder mu(h=1)  print   print-mu     perp move 4-5PM
+ 26DEC0317    3.6784     3.682   +0.0036      +0.0020
+ 26DEC0717    3.4810     3.483   +0.0020      +0.0010
+ 26DEC1017    3.6389     3.638   -0.0009      -0.0030
+ 26DEC1417    3.3487     3.339   -0.0097      -0.0130
+ 26DEC1517    3.3432     3.355   +0.0118      +0.0110
+ 26DEC1617    3.3230     3.326   +0.0030      +0.0160
+ 26DEC1717    3.1583     3.157   -0.0013      -0.0130
+ n 7; median |print - mu| 0.0030, median |perp move| 0.0110; corr(print-mu, perp move) +0.77
+
+[LOOK 16] is the ladder wide on purpose? quoted spread and missing bids on the 10-25c rungs by hours to close (natgas candles)
+ h   rungs with a quote and mid 10-25c   median spread   share with spread<=5c   | rungs with ask 10-30c   share with NO bid
+ 1             83                        4.0c          0.88                 |      301                0.63
+ 2            111                        4.0c          0.98                 |      330                0.53
+ 3            196                        4.0c          0.91                 |      402                0.35
+ 6            331                        4.0c          0.73                 |      491                0.14
+ YES hit rate of the rungs asked at 10-30c, with a YES bid (tradable by a NO taker) and without one (not tradable), by hours to close:
+  h=1: with bid 112 rungs, YES hit 0.036, mean ask 0.181  | no bid 189 rungs, YES hit 0.000, mean ask 0.181
+  h=2: with bid 154 rungs, YES hit 0.123, mean ask 0.186  | no bid 176 rungs, YES hit 0.000, mean ask 0.201
+  h=3: with bid 260 rungs, YES hit 0.154, mean ask 0.185  | no bid 142 rungs, YES hit 0.000, mean ask 0.222
+  h=6: with bid 422 rungs, YES hit 0.159, mean ask 0.198  | no bid  69 rungs, YES hit 0.000, mean ask 0.215
+
+====================================================================================================
+4. FAVOURITE / LONGSHOT PREMIUM UNRELATED TO TIMING (explanation 4)
+====================================================================================================
+[LOOK 17] natgas calibration by YES-mid bucket x horizon (rung level; net = the fade side: NO below 50c, YES above) 24 cells
+ h   bucket     rungs  events  mean mid   YES hit   hit-mid    net of the fade side (c, taker, per rung)
+ 1    0-10      144     39      4.3c    0.000     -4.3c      +2.32
+ 1   10-25       73     37     15.8c    0.014    -14.4c     +11.93
+ 1   25-50       72     38     36.8c    0.208    -16.0c     +12.85
+ 1   50-75       70     40     63.7c    0.600     -3.7c      -6.77
+ 1   75-90       66     38     83.2c    0.864     +3.2c      +0.68
+ 1   90-100     176     41     95.7c    0.983     +2.6c      +0.75
+ 2    0-10      197     36      4.4c    0.030     -1.3c      -0.53
+ 2   10-25      109     40     15.7c    0.110     -4.7c      +2.41
+ 2   25-50      117     41     35.6c    0.333     -2.3c      -0.84
+ 2   50-75      110     41     62.7c    0.618     -0.9c      -4.08
+ 2   75-90      104     42     83.2c    0.865     +3.3c      +0.93
+ 2   90-100     251     40     95.5c    0.984     +2.9c      +1.02
+ 3    0-10      276     35      4.7c    0.000     -4.7c      +2.76
+ 3   10-25      179     39     16.2c    0.168     +0.5c      -2.97
+ 3   25-50      158     41     36.6c    0.348     -1.8c      -1.47
+ 3   50-75      157     40     62.8c    0.682     +5.4c      +2.13
+ 3   75-90      150     40     82.9c    0.880     +5.1c      +2.48
+ 3   90-100     339     39     95.2c    0.982     +3.0c      +0.98
+ 6    0-10      208     28      4.9c    0.034     -1.6c      -0.32
+ 6   10-25      240     37     16.9c    0.146     -2.3c      -0.21
+ 6   25-50      292     39     36.5c    0.438     +7.3c     -10.61
+ 6   50-75      301     42     62.4c    0.701     +7.7c      +4.47
+ 6   75-90      185     37     82.6c    0.941    +11.5c      +8.82
+ 6   90-100     243     33     94.9c    1.000     +5.1c      +3.14
+[LOOK 18] the same for the four other 5 PM daily ladders pooled (Brent, gold, silver, copper) 24 cells
+ h   bucket     rungs  events  mean mid   YES hit   hit-mid    net of the fade side
+ 1    0-10      276    183      3.4c    0.007     -2.6c      +1.50
+ 1   10-25       97     96     16.2c    0.072     -9.0c      +7.09
+ 1   25-50       75     74     37.0c    0.267    -10.4c      +7.77
+ 1   50-75       87     87     62.1c    0.586     -3.5c      -6.18
+ 1   75-90       76     76     83.3c    0.868     +3.6c      +1.66
+ 1   90-100     298    191     96.4c    0.980     +1.5c      +0.39
+ 2    0-10      462    209      3.8c    0.017     -2.1c      +0.91
+ 2   10-25      148    145     16.6c    0.135     -3.1c      +1.14
+ 2   25-50      129    126     36.1c    0.388     +2.7c      -5.36
+ 2   50-75      147    140     62.9c    0.619     -1.0c      -3.61
+ 2   75-90      141    134     84.1c    0.872     +3.2c      +1.36
+ 2   90-100     449    208     96.1c    0.969     +0.8c      -0.29
+ 3    0-10      566    210      3.8c    0.030     -0.8c      -0.31
+ 3   10-25      193    174     15.9c    0.140     -1.9c      +0.03
+ 3   25-50      184    171     36.5c    0.353     -1.2c      -1.50
+ 3   50-75      177    163     63.8c    0.650     +1.2c      -1.46
+ 3   75-90      181    165     83.4c    0.873     +3.9c      +2.03
+ 3   90-100     556    210     95.9c    0.968     +0.9c      -0.26
+ 6    0-10      795    205      4.0c    0.025     -1.5c      +0.30
+ 6   10-25      307    203     16.5c    0.104     -6.1c      +4.21
+ 6   25-50      297    201     36.3c    0.347     -1.6c      -1.12
+ 6   50-75      331    205     62.9c    0.640     +1.1c      -1.71
+ 6   75-90      305    205     83.4c    0.869     +3.5c      +1.65
+ 6   90-100     680    196     95.6c    0.974     +1.8c      +0.53
+
+[LOOK 19] natgas NO 10-25c net by exact hours to close, h = 1..12 (one frame per rung, spread<=5c, by event) 12 cells
+ h   events  rungs   net/event    t    losing   YES hit   mean mid
+ 1      37     73     +12.33c  +12.81      1    0.009     15.8c
+ 2      40    109      +2.28c   +0.51      7    0.113     15.9c
+ 3      39    179      -3.95c   -0.77     11    0.177     16.2c
+ 4      38    211      +6.09c   +1.75      5    0.079     16.4c
+ 5      38    213      +2.83c   +0.58      5    0.118     17.2c
+ 6      37    240      -2.30c   -0.39      8    0.170     17.2c
+ 7      33    203      -6.89c   -1.04      8    0.218     17.4c
+ 8      33    230      +3.45c   +0.64      5    0.117     17.6c
+ 9      31    198      -2.00c   -0.31      7    0.181     18.7c
+10      30    167      -4.18c   -0.58      7    0.206     19.1c
+11      29    179      -3.93c   -0.54      7    0.207     19.4c
+12      19    131      +4.12c   +0.55      3    0.123     18.9c
+[LOOK 20] paired difference, same events, h=1 minus h=2 (natgas NO 10-25c)
+ events in both 35: mean diff +4.55c, t +1.32 (the 'confined to the last hour' reading rests on this difference)
+[LOOK 21] h=1 against the scatter of the other eleven hourly cells (h = 2..12)
+ the eleven other hourly cells: mean -0.41c, sd 4.27c, range -6.89..+6.09c; h=1 is 3.0 sd above their mean (cells share events, so the sd is only indicative)
+
+====================================================================================================
+5. HOW MANY INDEPENDENT BETS? (explanation 5)
+====================================================================================================
+[LOOK 22] the 37 cell events: rungs, YES hits, net, month, weekday
+ event                     close(ET)         rungs  mids           yes-hits   net(c)
+ 26SEP1717              Thu 09-17 17:00       2  21.5,10.0           0     +13.18
+ 26SEP2117              Mon 09-21 17:00       1  12.0                0      +9.37
+ 26SEP2217              Tue 09-22 17:00       1  17.0                0     +15.05
+ 26SEP2417              Thu 09-24 17:00       4  23.5,18.5,14.5,13.5      0     +16.02
+ 26SEP2917              Tue 09-29 17:00       2  17.5,10.0           0     +11.73
+ 26SEP3017              Wed 09-30 17:00       2  21.5,14.5           0     +16.01
+ 26OCT0117              Thu 10-01 17:00       1  14.0                0     +11.26
+ 26OCT0617              Tue 10-06 17:00       2  11.5,10.5           0      +9.37
+ 26OCT0717              Wed 10-07 17:00       2  14.0,13.5           0     +11.73
+ 26OCT0817              Thu 10-08 17:00       3  20.5,13.0,12.5      0     +13.16
+ 26OCT1317              Tue 10-13 17:00       1  14.0                0     +11.26
+ 26OCT1517              Thu 10-15 17:00       2  17.0,13.0           0     +12.68
+ 26OCT1917              Mon 10-19 17:00       2  14.0,10.5           0     +10.31
+ 26OCT2017              Tue 10-20 17:00       1  13.0                0     +10.31
+ 26OCT2117              Wed 10-21 17:00       3  20.5,11.0,10.5      0     +12.22
+ 26OCT2217              Thu 10-22 17:00       2  17.0,11.0           0     +11.26
+ 26OCT2617              Mon 10-26 17:00       2  16.0,10.0           0     +10.31
+ 26OCT2717              Tue 10-27 17:00       2  22.0,13.0           0     +14.59
+ 26OCT2817              Wed 10-28 17:00       1  15.0                0     +12.20
+ 26OCT2917              Thu 10-29 17:00       2  21.0,12.0           0     +13.64
+ 26NOV0217              Mon 11-02 17:00       2  22.0,13.0           0     +14.59
+ 26NOV0317              Tue 11-03 17:00       2  18.0,10.5           0     +11.73
+ 26NOV0417              Wed 11-04 17:00       2  22.5,14.0           0     +15.54
+ 26NOV0517              Thu 11-05 17:00       1  16.0                0     +13.15
+ 26NOV0917              Mon 11-09 17:00       2  23.0,15.0           0     +16.02
+ 26NOV1017              Tue 11-10 17:00       2  21.0,13.0           0     +14.11
+ 26NOV1217              Thu 11-12 17:00       3  24.0,15.0,10.0      1     -19.84
+ 26NOV1617              Mon 11-16 17:00       2  20.5,13.0           0     +14.11
+ 26NOV1817              Wed 11-18 17:00       3  24.5,17.0,12.0      0     +15.08
+ 26NOV1917              Thu 11-19 17:00       3  20.0,14.0,10.0      0     +11.90
+ 26NOV2317              Mon 11-23 17:00       3  20.0,15.0,11.0      0     +12.53
+ 26NOV2517              Wed 11-25 17:00       2  22.0,14.0           0     +15.07
+ 26DEC0317              Thu 12-03 17:00       3  21.5,16.0,11.0      0     +13.80
+ 26DEC0717              Mon 12-07 17:00       1  17.0                0     +14.10
+ 26DEC1417              Mon 12-14 17:00       1  22.0                0     +18.88
+ 26DEC1517              Tue 12-15 17:00       2  19.0,12.0           0     +12.69
+ 26DEC1717              Thu 12-17 17:00       1  20.0                0     +16.96
+events 37, distinct UTC close days 37 (one natgas event per day: no same-day clustering inside the series), rungs 73, rungs per event: {2: 19, 1: 10, 4: 1, 3: 7}
+nested rungs: rung hits 1, events with any hit 1: one event is the whole loss column
+
+[LOOK 23] by month and by weekday (regime / weekend effect)
+  month 2026-09                events   6  net +13.56c  losing 0
+  month 2026-10                events  14  net +11.74c  losing 0
+  month 2026-11                events  12  net +11.17c  losing 1
+  month 2026-12                events   5  net +15.29c  losing 0
+  weekday Mon (after a weekend)  events   9  net +13.36c  losing 0
+  weekday Tue-Thu                events  28  net +12.00c  losing 1
+
+[LOOK 24] exact reading of '1 losing event in 37': Monte Carlo null with a calibrated ladder, nested rungs coupled by one uniform
+ calibrated-ladder null, 200000 draws of the 37 events: mean net/event -2.55c (sd 5.68), losing events 6.95 on average
+ observed: mean net +12.33c, losing events 1
+ P(mean net >= observed | calibrated ladder) = 0.00084;  P(losing events <= 1) = 0.00434
+ Clopper-Pearson 95% upper bound on the per-event loss rate: 0.122 (observed 1/37 = 0.027). Mean winning event +13.22c; an event whose every rung hits loses about -86.7c (the one observed loss lost only -19.8c because 1 of its 3 rungs hit)
+ break-even loss rate with all rungs of a losing event hitting: 0.132; edge at the upper bound: +1.04c; at the observed rate with all-rung losses: +10.52c
+ ('t 12.8' treats a near-constant payoff as a normal sample; the honest unit is the binomial count above)
+
+[LOOK 25] is the miss clustered in time? lag-1 autocorrelation of z at h=1,2,3 (events ordered by close)
+  h=1: n 38  lag-1 corr of z -0.23  lag-1 corr of |z| -0.08  (+-0.16 is one s.e.)
+  h=2: n 41  lag-1 corr of z +0.01  lag-1 corr of |z| -0.02  (+-0.16 is one s.e.)
+  h=3: n 42  lag-1 corr of z -0.20  lag-1 corr of |z| +0.10  (+-0.15 is one s.e.)
+
+====================================================================================================
+6. THE MIRROR AND THE OTHER SERIES (same code, same frame)
+====================================================================================================
+[LOOK 26] cell NO 10-25c and mirror YES 75-90c, 0.5-1.6 h, per series by event; and horizon 2 and 3 6 series x 3 horizons x 2 sides
+ series      h      cell(NO 10-25): events  net/event    t   lost | mirror(YES 75-90): events  net/event    t   lost
+ KXNATGASD   1          37    +12.33c +12.81     1 |            39     +2.34c  +0.46     5
+ KXNATGASD   2          40     +2.28c  +0.51     7 |            42     +2.50c  +0.54     6
+ KXNATGASD   3          39     -3.95c  -0.77    11 |            40     -0.32c  -0.07     8
+ KXBRENTD    1          30    +10.37c  +3.06     1 |            21     +4.82c  +0.74     2
+ KXBRENTD    2          43     +6.90c  +1.79     3 |            41     +4.66c  +1.01     4
+ KXBRENTD    3          44     +5.64c  +1.43     4 |            45     +3.28c  +0.75     5
+ KXGOLDD     1          24     +6.61c  +1.19     2 |            21     +0.51c  +0.07     3
+ KXGOLDD     2          37     +0.28c  +0.05     6 |            39     -2.07c  -0.35     6
+ KXGOLDD     3          48     -3.25c  -0.62    10 |            48     -0.68c  -0.13     7
+ KXSILVERD   1          23     +6.12c  +1.02     2 |            18     -1.81c  -0.20     3
+ KXSILVERD   2          34     -3.28c  -0.49     6 |            28     -3.91c  -0.54     5
+ KXSILVERD   3          40     -3.90c  -0.66     8 |            42     +5.14c  +1.16     4
+ KXCOPPERD   1          19     +3.29c  +0.44     2 |            16     +2.09c  +0.25     2
+ KXCOPPERD   2          31     +1.98c  +0.33     4 |            28     +3.25c  +0.56     3
+ KXCOPPERD   3          42     +3.38c  +0.76     4 |            39     -3.22c  -0.52     7
+ KXWTI       1          25     -1.05c  -0.15     4 |            26     -0.43c  -0.06     4
+ KXWTI       2          47     +0.05c  +0.01     7 |            50     +1.50c  +0.30     7
+ KXWTI       3          62     +1.68c  +0.40     8 |            58     -4.91c  -1.02    14
+(KXWTI closes at 2:30 PM ET, so its 'h=1' window 0.5-1.6 picks the 0.5 h frame; it is a different clock, not a last-hour test at 4-5 PM)
+
+[LOOK 27] ladder width by series and horizon: sd of z, LOOSE fit (mid 3-97c, spread<=10c, >=4 rungs) so that thin ladders count 6 series x 4 horizons
+ series       h=1            h=2            h=3            h=6
+ KXNATGASD    42 ev  0.57    42 ev  0.78    42 ev  0.77    42 ev  0.75
+ KXBRENTD     29 ev  0.52    48 ev  0.59    51 ev  0.63    51 ev  0.89
+ KXGOLDD       6 ev  0.89    48 ev  1.10    53 ev  1.08    52 ev  0.92
+ KXSILVERD     5 ev  0.99    46 ev  1.25    53 ev  1.08    53 ev  0.90
+ KXCOPPERD     9 ev  0.54    50 ev  0.75    53 ev  0.89    53 ev  0.70
+ KXWTI        31 ev  0.83    56 ev  0.86    64 ev  0.99    65 ev  0.93
+sd z < 1: the ladder is wider than the move that followed. n is small where the ladder has fewer than 4 quoted rungs between 10c and 90c at that frame.
+
+====================================================================================================
+7. WHAT A POST-ONLY NO BID COULD EARN (bounded: candle volume and last price only, recorded sizes for three events)
+====================================================================================================
+[LOOK 28] final-hour trading on the cell's rungs (candle stamped at the close: volume of the last hour, last trade price) and a maker-fill proxy
+ cell rungs 73; final-hour volume (contracts) per rung: min 3, p10 279, median 1872, p90 4732; rungs whose last final-hour trade printed below the YES bid taken at 4 PM: 71 of 73 with a last price; median last trade 0.01 against median bid 0.13
+ A YES price that falls through the last hour is hit by YES SELLERS; a resting NO bid (= a YES ask 1c above the bid) is lifted only by YES BUYERS, i.e. when the YES price rises to it.
+ maker-fill PROXY (the final hour's LAST trade at or above my YES ask = yb + 1c; imprecise: last trade only, no high/low, no queue): proxy-filled 1 of 73 rungs, YES hits among them 1; not filled 72, hits among them 0
+   net per proxy-filled rung at the maker price (no maker fee): -77.00c; taker net on the same rungs: -79.21c; taker net on the others: +13.19c
+
+[LOOK 29] recorded books: YES bid size on the rungs in the band at the frame nearest 1.1 h, three recorded events
+  26DEC2217 frame 12-22 20:51Z h 1.14: K 3.195 bid 0.23 x500 ask 0.24 x6 -> YES lost; K 3.2 bid 0.14 x500 ask 0.16 x6 -> YES lost (print 3.163)
+  26DEC2317 frame 12-23 20:50Z h 1.15: K 3.195 bid 0.23 x500 ask 0.26 x0 -> YES lost; K 3.2 bid 0.13 x500 ask 0.15 x0 -> YES lost (print 3.18)
+  26DEC2417 frame 12-24 20:51Z h 1.14: K 3.115 bid 0.19 x500 ask 0.20 x0 -> YES lost; K 3.12 bid 0.12 x500 ask 0.14 x4 -> YES lost (print 3.103)
+ cell.py on the recorded frames: 2 events, nets [14.6, 18.9]
+
+====================================================================================================
+LOOKS TAKEN IN THIS RUN
+====================================================================================================
+  1. headline cell NO 10-25c, 0.5-1.6 h, spread<=5c, KXNATGASD
+  2. close clock of every KXNATGASD event, in New York time
+  3. does the frame stamped t carry the quote at t (end of period) or t+1h? KXNATGASD, by horizon
+  4. candle history vs recorded frames: any market in both?
+  5. lead-lag of the ladder centre against the perp (candles end_period_ts = end), KXNATGASD Nov 26 - Dec 17
+  6. DST split of the cell: EDT closes (21Z) vs EST closes (22Z)
+  7. rule text and titles
+  8. size of the last hour in the perp (KXHHGASFUTURE hourly candles, Nov 26 - Dec 24, all EST), mean |log return| in bp
+  9. print vs perp: is the perp a usable anchor for the strikes? (print - 10*perp close), 11 candle events
+ 10. recorded books, three events: perp ref*10 vs ladder centre vs print at the last frame before the close
+ 11. natgas: z = (print - ladder centre)/ladder sigma by hours to close (probit fit on mids 10-90c, spread<=5c, >=4 rungs)
+ 12. robustness of the width reading: loose fit (mid 3-97c, spread<=8c) and the same on events in the cell only
+ 13. sign of the miss at h=1,2,3 (natgas): share of events with z>+1, z<-1, and the cell's upper/lower side
+ 14. walk-forward: rung probability if the ladder's sigma is shrunk by the sd(z) of PRIOR events only (>=10, settled before the frame)
+ 15. last hour of the print against the perp's own last hour, candle events with a perp (ladder centre at h=1, loose fit)
+ 16. is the ladder wide on purpose? quoted spread and missing bids on the 10-25c rungs by hours to close (natgas candles)
+ 17. natgas calibration by YES-mid bucket x horizon (rung level; net = the fade side: NO below 50c, YES above)
+ 18. the same for the four other 5 PM daily ladders pooled (Brent, gold, silver, copper)
+ 19. natgas NO 10-25c net by exact hours to close, h = 1..12 (one frame per rung, spread<=5c, by event)
+ 20. paired difference, same events, h=1 minus h=2 (natgas NO 10-25c)
+ 21. h=1 against the scatter of the other eleven hourly cells (h = 2..12)
+ 22. the 37 cell events: rungs, YES hits, net, month, weekday
+ 23. by month and by weekday (regime / weekend effect)
+ 24. exact reading of '1 losing event in 37': Monte Carlo null with a calibrated ladder, nested rungs coupled by one uniform
+ 25. is the miss clustered in time? lag-1 autocorrelation of z at h=1,2,3 (events ordered by close)
+ 26. cell NO 10-25c and mirror YES 75-90c, 0.5-1.6 h, per series by event; and horizon 2 and 3
+ 27. ladder width by series and horizon: sd of z, LOOSE fit (mid 3-97c, spread<=10c, >=4 rungs) so that thin ladders count
+ 28. final-hour trading on the cell's rungs (candle stamped at the close: volume of the last hour, last trade price) and a maker-fill proxy
+ 29. recorded books: YES bid size on the rungs in the band at the frame nearest 1.1 h, three recorded events
+29 tables. Inside them: 48 bucket x horizon cells, 12 hourly cells, 36 series x horizon x side cells, 24 width cells, plus the single-number tests. All of this comes on top of the 652-test scan and the Head of Engineering's 12 variants that produced the cell.

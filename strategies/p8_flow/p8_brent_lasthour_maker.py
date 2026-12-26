@@ -105,7 +105,8 @@ class BrentLastHourMaker(Strategy):
                 break
             held_n, held_cost = self.held_no(ctx, subj)
             n_room = lots * int(p.max_rungs) - held_n          # contracts this event may still add
-            d_room = min(float(p.event_cap), float(lim.get("subject_loss") or 1e9)) - held_cost
+            sl = lim.get("subject_loss")
+            d_room = min(float(p.event_cap), 1e9 if sl is None else float(sl)) - held_cost
             lst.sort(key=lambda t: -t[0])
             for mid, m in lst[: int(p.max_rungs)]:
                 fair = round(float(p.shrink) * mid, 4)
@@ -116,7 +117,7 @@ class BrentLastHourMaker(Strategy):
                 have = ctx.pos(tok)
                 cost = ctx.cost_per(m.id, px, maker=True)      # worst case of a NO buy: what it costs, fee included
                 qty = min(lots - have, n_room, math.floor(d_room / cost + 1e-9))
-                if cap_mkt:
+                if cap_mkt is not None:
                     qty = min(qty, math.floor((float(cap_mkt) - have * cost) / cost + 1e-9))
                 qty = int(qty)
                 if qty < 1:

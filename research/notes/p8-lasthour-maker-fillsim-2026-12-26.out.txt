@@ -1,0 +1,273 @@
+
+======================================================================================================================
+0. INVENTORY
+======================================================================================================================
+selected events (closed before 2026-12-26 00:00 UTC, every rung with a recorded outcome): 8
+  KXBRENTD: n = 4 close days: 26DEC2117 (12-21 22:00 UTC, 19 rungs), 26DEC2217 (12-22 22:00 UTC, 18 rungs), 26DEC2317 (12-23 22:00 UTC, 15 rungs), 26DEC2417 (12-24 22:00 UTC, 11 rungs)
+  KXNATGASD: n = 4 close days: 26DEC2117 (12-21 22:00 UTC, 58 rungs), 26DEC2217 (12-22 22:00 UTC, 47 rungs), 26DEC2317 (12-23 22:00 UTC, 58 rungs), 26DEC2417 (12-24 22:00 UTC, 59 rungs)
+not analysed (open or not settled): KXBRENTD 26DEC2817, KXNATGASD 26DEC2817
+recorded frames in the panel carrying these series up to 2026-12-27: 299; spacing min 30 / median 30.6 / max 47 minutes
+fee tuples seen on these rungs (['k', multiplier, maker flag]): ["k", 1.0, 0]
+engine maker rule: print fraction 0.5, fast tick 120 s; bot params {"event_cap": 20.0, "h_hi": 1.6, "h_lo": 0.5, "improve_ticks": 3, "lots": 10, "max_rungs": 2, "max_spread": 0.05, "mid_hi": 0.25, "mid_lo": 0.1, "min_margin": 0.04, "shrink": 0.5, "ttl": 2}
+
+======================================================================================================================
+(a) FUNNEL: every recorded frame inside the 0.5-1.6 h window
+======================================================================================================================
+rungs = rungs recorded; two = both sides quoted; band = YES mid in [0.10, 0.25); band+sp = and ya - yb <= 0.05; elig = and the bot's
+eligible() (greater-than strike, active, in window); noq = of the top-2 eligible rungs by mid, how many get quote() = None.
+
+--- KXBRENTD
+event      frame UTC    h to close  rungs  two-sided  band  band+sp  elig  noq
+---------  -----------  ----------  -----  ---------  ----  -------  ----  ---
+26DEC2117  12-21 20:44  1.25        17     3          0     0        0     0  
+26DEC2117  12-21 21:16  0.73        17     2          0     0        0     0  
+26DEC2217  12-22 20:51  1.14        18     3          0     0        0     0  
+26DEC2217  12-22 21:22  0.63        18     3          0     0        0     0  
+26DEC2317  12-23 20:50  1.15        15     3          0     0        0     0  
+26DEC2317  12-23 21:21  0.64        15     2          0     0        0     0  
+26DEC2417  12-24 20:51  1.14        11     2          0     0        0     0  
+26DEC2417  12-24 21:22  0.63        11     2          0     0        0     0  
+KXBRENTD: frames in window 8; frames with >= 1 eligible rung 0; events with >= 1 eligible frame 0 of 4
+
+--- KXNATGASD
+event      frame UTC    h to close  rungs  two-sided  band  band+sp  elig  noq
+---------  -----------  ----------  -----  ---------  ----  -------  ----  ---
+26DEC2117  12-21 20:44  1.25        54     17         2     2        2     0  
+26DEC2117  12-21 21:16  0.73        54     12         1     0        0     0  
+26DEC2217  12-22 20:51  1.14        47     19         2     2        2     0  
+26DEC2217  12-22 21:22  0.63        47     14         2     2        2     0  
+26DEC2317  12-23 20:50  1.15        58     15         2     2        2     0  
+26DEC2317  12-23 21:21  0.64        58     11         0     0        0     0  
+26DEC2417  12-24 20:51  1.14        58     21         2     2        2     0  
+26DEC2417  12-24 21:22  0.63        58     15         1     1        1     0  
+KXNATGASD: frames in window 8; frames with >= 1 eligible rung 6; events with >= 1 eligible frame 4 of 4
+
+Why Brent has no eligible rung: every rung of a KXBRENTD event with ANY quote (bid or ask) between 0.05 and 0.40 in the window frames
+(yb/ya shown as bid/ask, '-' = no quote on that side; the bot needs both sides, mid in [0.10, 0.25), spread <= 0.05).
+event      frame UTC    rung    yb    ya    yb size  ya size  vol    
+---------  -----------  ------  ----  ----  -------  -------  -------
+26DEC2117  12-21 20:44  T89     0.05  0.08  195.01   21.01    8107.75
+26DEC2117  12-21 21:16  T89     0.03  0.05  500      17.01    10370.1
+26DEC2217  12-22 20:51  T91.50  0.34  0.36  500      0.01     1606.75
+26DEC2217  12-22 21:22  T91.50  0.30  0.31  515      7.21     2071.52
+26DEC2317  12-23 21:21  T88.50  0.26  0.27  8        521      3740.59
+26DEC2417  12-24 20:51  T88     0.25  0.26  500      4.95     6245.58
+26DEC2417  12-24 21:22  T88     0.27  0.29  500      3.5      6835.51
+
+======================================================================================================================
+V0  THE BOT AS WRITTEN (improve_ticks 3), engine maker rule (0.5 x print, queue ahead, whole lots per 120 s tick)
+======================================================================================================================
+
+--- KXBRENTD: (a)/(b) per event.  elig frames = recorded frames in the window with >= 1 in-band two-sided rung
+event      close UTC    frames in window  elig frames  frames w/ order  rungs quoted  orders  lots posted  fill events  lots filled
+---------  -----------  ----------------  -----------  ---------------  ------------  ------  -----------  -----------  -----------
+26DEC2117  12-21 22:00  2                 0            0                0             0       0            0            0          
+26DEC2217  12-22 22:00  2                 0            0                0             0       0            0            0          
+26DEC2317  12-23 22:00  2                 0            0                0             0       0            0            0          
+26DEC2417  12-24 22:00  2                 0            0                0             0       0            0            0          
+KXBRENTD: events with >= 1 eligible frame 0 of 4; events with >= 1 order posted 0; events with >= 1 simulated fill 0; eligible frames 0 of 8 frames in window; orders 0; lots posted 0; lots filled 0
+
+--- KXNATGASD: (a)/(b) per event.  elig frames = recorded frames in the window with >= 1 in-band two-sided rung
+event      close UTC    frames in window  elig frames  frames w/ order  rungs quoted  orders  lots posted  fill events  lots filled
+---------  -----------  ----------------  -----------  ---------------  ------------  ------  -----------  -----------  -----------
+26DEC2117  12-21 22:00  2                 1            1                2             2       20           0            0          
+26DEC2217  12-22 22:00  2                 2            2                4             4       40           0            0          
+26DEC2317  12-23 22:00  2                 1            1                2             2       20           1            10         
+26DEC2417  12-24 22:00  2                 2            2                3             3       30           0            0          
+KXNATGASD: events with >= 1 eligible frame 4 of 4; events with >= 1 order posted 4; events with >= 1 simulated fill 1; eligible frames 6 of 8 frames in window; orders 11; lots posted 110; lots filled 10
+
+(d) settlement of every simulated fill (fee from engine.fees with the market's own fee tuple, maker=True)
+event      rung    fill UTC     lots  NO limit  YES payout  gross $  fee $  net $
+---------  ------  -----------  ----  --------  ----------  -------  -----  -----
+26DEC2317  T3.195  12-23 21:17  10    0.75      0           +2.50    0.00   +2.50
+fills 1 (lots 10); winners 1; losers 0; net P&L $+2.50
+
+(b) every order the replay posts: the exact price the bot would rest (post-only NO bid), lots, queue ahead at the post
+event      rung    post UTC     h     YES bid/ask  NO bid/ask  kind     NO limit  lots  queue ahead  filled  ended    
+---------  ------  -----------  ----  -----------  ----------  -------  --------  ----  -----------  ------  ---------
+26DEC2117  T3.145  12-21 20:44  1.25  0.21/0.24    0.76/0.79   IMPROVE  0.77      10    0.00         0       cancelled
+26DEC2117  T3.150  12-21 20:44  1.25  0.13/0.14    0.86/0.87   JOIN     0.86      10    6.00         0       cancelled
+26DEC2217  T3.195  12-22 20:51  1.14  0.23/0.24    0.76/0.77   JOIN     0.76      10    6.01         0       cancelled
+26DEC2217  T3.200  12-22 20:51  1.14  0.14/0.16    0.84/0.86   JOIN     0.84      10    6.01         0       cancelled
+26DEC2217  T3.185  12-22 21:22  0.63  0.21/0.22    0.78/0.79   JOIN     0.78      10    6.00         0       cancelled
+26DEC2217  T3.190  12-22 21:22  0.63  0.10/0.13    0.87/0.90   IMPROVE  0.88      10    0.00         0       cancelled
+26DEC2317  T3.195  12-23 20:50  1.15  0.23/0.26    0.74/0.77   IMPROVE  0.75      10    0.00         10      filled   
+26DEC2317  T3.200  12-23 20:50  1.15  0.13/0.15    0.85/0.87   JOIN     0.85      10    0.05         0       cancelled
+26DEC2417  T3.115  12-24 20:51  1.14  0.19/0.20    0.80/0.81   JOIN     0.80      10    0.05         0       cancelled
+26DEC2417  T3.120  12-24 20:51  1.14  0.12/0.14    0.86/0.88   JOIN     0.86      10    4.06         0       cancelled
+26DEC2417  T3.110  12-24 21:22  0.63  0.20/0.21    0.79/0.80   JOIN     0.79      10    2.50         0       cancelled
+
+======================================================================================================================
+(c) THE TAPE DURING EACH V0 ORDER'S LIFE
+======================================================================================================================
+For each order the NOMINAL life = post frame to the earlier of its expiry frame (post + 2 frames, or the last frame) and
+close - 30 min. 'yes-side prints' = prints where a taker BOUGHT YES (the only prints that can hit a NO bid). 'at/through' =
+those with YES price >= 1 - limit (our level or better for the seller); 'of which at' = exactly at our level. 'any prints' =
+every print of the rung in the life. dvol = change of the rung's recorded lifetime volume over the same frames (contracts).
+event      rung    post UTC     NO limit  queue  life min  any prints  yes-side prints  at/through  of which at  dvol    frames last>=Y  frames last>Y
+---------  ------  -----------  --------  -----  --------  ----------  ---------------  ----------  -----------  ------  --------------  -------------
+26DEC2117  T3.145  12-21 20:44  0.77      0.00   45        7.0         0.0              0.0         0.0          1614.5  0               0            
+26DEC2117  T3.150  12-21 20:44  0.86      6.00   45        0.0         0.0              0.0         0.0          340.2   0               0            
+26DEC2217  T3.195  12-22 20:51  0.76      6.01   38        21.0        0.0              0.0         0.0          2398.6  0               0            
+26DEC2217  T3.200  12-22 20:51  0.84      6.01   38        0.0         0.0              0.0         0.0          90.0    0               0            
+26DEC2217  T3.185  12-22 21:22  0.78      6.00   8         0.0         0.0              0.0         0.0          0.0     0               0            
+26DEC2217  T3.190  12-22 21:22  0.88      0.00   8         0.0         0.0              0.0         0.0          0.0     0               0            
+26DEC2317  T3.195  12-23 20:50  0.75      0.00   39        92.0        35.4             35.4        0.0          716.4   1               1            
+26DEC2317  T3.200  12-23 20:50  0.85      0.05   39        73.0        0.0              0.0         0.0          970.3   0               0            
+26DEC2417  T3.115  12-24 20:51  0.80      0.05   39        7.8         0.0              0.0         0.0          1009.7  0               0            
+26DEC2417  T3.120  12-24 20:51  0.86      4.06   39        455.6       0.0              0.0         0.0          1026.0  0               0            
+26DEC2417  T3.110  12-24 21:22  0.79      2.50   8         0.0         0.0              0.0         0.0          0.0     0               0            
+frames last>=Y / last>Y: tape-free check, number of frames in the life (after the post) where the rung's volume rose and its
+recorded last trade price was at or above (resp. strictly above) our YES offer price Y = 1 - limit.
+
+every yes-side print at or through the limit of a V0 order, in its life (this is what the fill rests on):
+event      rung    NO limit  print UTC       yes price  contracts  taker side
+---------  ------  --------  --------------  ---------  ---------  ----------
+26DEC2317  T3.195  0.75      12-23 21:17:46  0.34       8.00       yes       
+26DEC2317  T3.195  0.75      12-23 21:17:46  0.35       0.95       yes       
+26DEC2317  T3.195  0.75      12-23 21:17:46  0.35       1.00       yes       
+26DEC2317  T3.195  0.75      12-23 21:17:46  0.35       3.00       yes       
+26DEC2317  T3.195  0.75      12-23 21:17:46  0.36       7.00       yes       
+26DEC2317  T3.195  0.75      12-23 21:17:46  0.36       7.17       yes       
+26DEC2317  T3.195  0.75      12-23 21:21:35  0.33       1.00       yes       
+26DEC2317  T3.195  0.75      12-23 21:21:35  0.35       7.24       yes       
+
+======================================================================================================================
+TAPE COVERAGE: how much of the traded volume does the recorded tape hold?
+======================================================================================================================
+Traded volume = change of the rung's recorded lifetime `vol` between consecutive frames. Tape = sum of recorded prints (`n`)
+with frame_a < ts <= frame_b, de-duplicated across steps. Intervals between consecutive frames from close - 1.6 h - 30 min to close.
+Prints read for the 8 selected events: 1782 rows, 26 exact duplicates across steps removed.
+
+--- KXBRENTD
+event      dvol all rungs  tape all  cover  dvol band rungs  tape band  cover  rung-intervals dvol>0  of them tape = 0  rung-intervals tape>0
+---------  --------------  --------  -----  ---------------  ---------  -----  ---------------------  ----------------  ---------------------
+26DEC2117  8435            4532      54%    0                0          -      12                     3                 10                   
+26DEC2217  6766            1339      20%    0                0          -      12                     7                 5                    
+26DEC2317  5959            1728      29%    0                0          -      11                     6                 5                    
+26DEC2417  3722            360       10%    0                0          -      14                     8                 6                    
+KXBRENTD total: dvol 24882, tape 7960 (32%); rungs with YES mid in [0.10, 0.25) at the interval start: dvol 0, tape 0 (0%); rung-intervals with volume but no print 24 of 49
+
+--- KXNATGASD
+event      dvol all rungs  tape all  cover  dvol band rungs  tape band  cover  rung-intervals dvol>0  of them tape = 0  rung-intervals tape>0
+---------  --------------  --------  -----  ---------------  ---------  -----  ---------------------  ----------------  ---------------------
+26DEC2117  19100           4462      23%    3213             20         1%     40                     23                17                   
+26DEC2217  33436           2573      8%     4269             1025       24%    44                     29                15                   
+26DEC2317  21739           3185      15%    2282             153        7%     37                     24                13                   
+26DEC2417  54615           11296     21%    11567            3714       32%    54                     22                32                   
+KXNATGASD total: dvol 128890, tape 21516 (17%); rungs with YES mid in [0.10, 0.25) at the interval start: dvol 21331, tape 4912 (23%); rung-intervals with volume but no print 98 of 175
+
+======================================================================================================================
+(e) ADVERSE SELECTION: YES mid of the rung and the perp in the frames before and after each V0 fill
+======================================================================================================================
+sign: the maker is SHORT YES, so a positive dMid (YES mid up after the fill) is adverse; the perp is KXBRENTFUTURE for Brent rungs
+and KXHHGASFUTURE for gas rungs (mid of bid/ask at the frame, % change from the last frame at or before the fill).
+event      rung    fill UTC     NO limit  YES mid before  perp mid before  dMid +1 frame  dPerp +1  dMid +2  dPerp +2  dMid +3  dPerp +3
+---------  ------  -----------  --------  --------------  ---------------  -------------  --------  -------  --------  -------  --------
+26DEC2317  T3.195  12-23 21:17  0.75      0.245           0.3241           +7.5c          -0.08%    -21.0c   -0.56%    (close)  (close) 
+n = 1 simulated fills in 1 events: no read.
+
+Fill-free reference, NOT conditional on a fill: YES mid of every posted rung at the post frame vs the next frames, cents.
+series     event      rung    post UTC     mid at post  +1 frame  +2       +3     
+---------  ---------  ------  -----------  -----------  --------  -------  -------
+KXNATGASD  26DEC2117  T3.145  12-21 20:44  0.225        -15.5c    -17.0c   (close)
+KXNATGASD  26DEC2117  T3.150  12-21 20:44  0.135        -         -11.5c   (close)
+KXNATGASD  26DEC2217  T3.195  12-22 20:51  0.235        -18.5c    -        (close)
+KXNATGASD  26DEC2217  T3.200  12-22 20:51  0.150        -12.5c    -        (close)
+KXNATGASD  26DEC2217  T3.185  12-22 21:22  0.215        -         (close)  (close)
+KXNATGASD  26DEC2217  T3.190  12-22 21:22  0.115        -         (close)  (close)
+KXNATGASD  26DEC2317  T3.195  12-23 20:50  0.245        +7.5c     -21.0c   (close)
+KXNATGASD  26DEC2317  T3.200  12-23 20:50  0.140        -5.5c     -12.0c   (close)
+KXNATGASD  26DEC2417  T3.115  12-24 20:51  0.195        -11.0c    -17.5c   (close)
+KXNATGASD  26DEC2417  T3.120  12-24 20:51  0.130        -8.5c     -        (close)
+KXNATGASD  26DEC2417  T3.110  12-24 21:22  0.205        -11.0c    (close)  (close)
+first-frame drift of the posted rungs: n = 8 orders (nested rungs of one event are one bet, so the events are fewer), mean -9.38c, up 1, down 7, flat 0
+
+======================================================================================================================
+WHAT THE POSTED RUNGS WERE WORTH AT SETTLEMENT (descriptive; ignores whether the order was filled)
+======================================================================================================================
+If an order at NO limit L had filled: pays (1 - YES payout) - L per contract. One row per distinct (rung, limit).
+series     event      rung    NO limit  YES payout  per contract $
+---------  ---------  ------  --------  ----------  --------------
+KXNATGASD  26DEC2117  T3.145  0.77      0           +0.23         
+KXNATGASD  26DEC2117  T3.150  0.86      0           +0.14         
+KXNATGASD  26DEC2217  T3.195  0.76      0           +0.24         
+KXNATGASD  26DEC2217  T3.200  0.84      0           +0.16         
+KXNATGASD  26DEC2217  T3.185  0.78      0           +0.22         
+KXNATGASD  26DEC2217  T3.190  0.88      0           +0.12         
+KXNATGASD  26DEC2317  T3.195  0.75      0           +0.25         
+KXNATGASD  26DEC2317  T3.200  0.85      0           +0.15         
+KXNATGASD  26DEC2417  T3.115  0.80      0           +0.20         
+KXNATGASD  26DEC2417  T3.120  0.86      0           +0.14         
+KXNATGASD  26DEC2417  T3.110  0.79      0           +0.21         
+KXNATGASD: 11 distinct (rung, price) orders over 4 events, mean +0.187 per contract, 0 would have lost
+
+======================================================================================================================
+V1  SENSITIVITY: improve_ticks 2 (the convention of the earlier books note), engine maker rule
+======================================================================================================================
+
+--- KXBRENTD: (a)/(b) per event.  elig frames = recorded frames in the window with >= 1 in-band two-sided rung
+event      close UTC    frames in window  elig frames  frames w/ order  rungs quoted  orders  lots posted  fill events  lots filled
+---------  -----------  ----------------  -----------  ---------------  ------------  ------  -----------  -----------  -----------
+26DEC2117  12-21 22:00  2                 0            0                0             0       0            0            0          
+26DEC2217  12-22 22:00  2                 0            0                0             0       0            0            0          
+26DEC2317  12-23 22:00  2                 0            0                0             0       0            0            0          
+26DEC2417  12-24 22:00  2                 0            0                0             0       0            0            0          
+KXBRENTD: events with >= 1 eligible frame 0 of 4; events with >= 1 order posted 0; events with >= 1 simulated fill 0; eligible frames 0 of 8 frames in window; orders 0; lots posted 0; lots filled 0
+
+--- KXNATGASD: (a)/(b) per event.  elig frames = recorded frames in the window with >= 1 in-band two-sided rung
+event      close UTC    frames in window  elig frames  frames w/ order  rungs quoted  orders  lots posted  fill events  lots filled
+---------  -----------  ----------------  -----------  ---------------  ------------  ------  -----------  -----------  -----------
+26DEC2117  12-21 22:00  2                 1            1                2             2       20           0            0          
+26DEC2217  12-22 22:00  2                 2            2                4             4       40           0            0          
+26DEC2317  12-23 22:00  2                 1            1                2             2       20           1            10         
+26DEC2417  12-24 22:00  2                 2            2                3             3       30           0            0          
+KXNATGASD: events with >= 1 eligible frame 4 of 4; events with >= 1 order posted 4; events with >= 1 simulated fill 1; eligible frames 6 of 8 frames in window; orders 11; lots posted 110; lots filled 10
+
+(d) settlement of every simulated fill (fee from engine.fees with the market's own fee tuple, maker=True)
+event      rung    fill UTC     lots  NO limit  YES payout  gross $  fee $  net $
+---------  ------  -----------  ----  --------  ----------  -------  -----  -----
+26DEC2317  T3.195  12-23 21:17  10    0.75      0           +2.50    0.00   +2.50
+fills 1 (lots 10); winners 1; losers 0; net P&L $+2.50
+
+======================================================================================================================
+V2  UPPER BOUND ON THE TAPE: the bot as written; every yes-side print at or through the limit counts in full, no queue, no 0.5, no floor
+======================================================================================================================
+
+--- KXBRENTD: (a)/(b) per event.  elig frames = recorded frames in the window with >= 1 in-band two-sided rung
+event      close UTC    frames in window  elig frames  frames w/ order  rungs quoted  orders  lots posted  fill events  lots filled
+---------  -----------  ----------------  -----------  ---------------  ------------  ------  -----------  -----------  -----------
+26DEC2117  12-21 22:00  2                 0            0                0             0       0            0            0          
+26DEC2217  12-22 22:00  2                 0            0                0             0       0            0            0          
+26DEC2317  12-23 22:00  2                 0            0                0             0       0            0            0          
+26DEC2417  12-24 22:00  2                 0            0                0             0       0            0            0          
+KXBRENTD: events with >= 1 eligible frame 0 of 4; events with >= 1 order posted 0; events with >= 1 simulated fill 0; eligible frames 0 of 8 frames in window; orders 0; lots posted 0; lots filled 0
+
+--- KXNATGASD: (a)/(b) per event.  elig frames = recorded frames in the window with >= 1 in-band two-sided rung
+event      close UTC    frames in window  elig frames  frames w/ order  rungs quoted  orders  lots posted  fill events  lots filled
+---------  -----------  ----------------  -----------  ---------------  ------------  ------  -----------  -----------  -----------
+26DEC2117  12-21 22:00  2                 1            1                2             2       20           0            0          
+26DEC2217  12-22 22:00  2                 2            2                4             4       40           0            0          
+26DEC2317  12-23 22:00  2                 1            1                2             2       20           1            10         
+26DEC2417  12-24 22:00  2                 2            2                3             3       30           0            0          
+KXNATGASD: events with >= 1 eligible frame 4 of 4; events with >= 1 order posted 4; events with >= 1 simulated fill 1; eligible frames 6 of 8 frames in window; orders 11; lots posted 110; lots filled 10
+
+(d) settlement of every simulated fill (fee from engine.fees with the market's own fee tuple, maker=True)
+event      rung    fill UTC     lots  NO limit  YES payout  gross $  fee $  net $
+---------  ------  -----------  ----  --------  ----------  -------  -----  -----
+26DEC2317  T3.195  12-23 21:17  10    0.75      0           +2.50    0.00   +2.50
+fills 1 (lots 10); winners 1; losers 0; net P&L $+2.50
+
+======================================================================================================================
+SUMMARY TABLE (all variants)
+======================================================================================================================
+variant                          series     events  events quoted  orders  events filled  fill events  lots filled  winners  losers  net $
+-------------------------------  ---------  ------  -------------  ------  -------------  -----------  -----------  -------  ------  -----
+V0 as written, engine rule       KXBRENTD   4       0              0       0              0            0.0          0        0       +0.00
+V0 as written, engine rule       KXNATGASD  4       4              11      1              1            10.0         1        0       +2.50
+V1 improve_ticks 2, engine rule  KXBRENTD   4       0              0       0              0            0.0          0        0       +0.00
+V1 improve_ticks 2, engine rule  KXNATGASD  4       4              11      1              1            10.0         1        0       +2.50
+V2 as written, tape upper bound  KXBRENTD   4       0              0       0              0            0.0          0        0       +0.00
+V2 as written, tape upper bound  KXNATGASD  4       4              11      1              1            10.0         1        0       +2.50
+
+Done. All numbers above come from this script's run over data/ as synced; nothing in data/ was modified.
