@@ -1,0 +1,178 @@
+==============================================================================================================
+0. DATA
+candles: gold 714 rows, silver 714 rows, aligned 713 hours, 2026-11-26 02:00 to 2026-12-26 01:00 UTC (cache fetched 2026-12-26 01:25)
+step counts (s -> n): {3600: 707, 10800: 2, 7200: 3}  span 29.96 days = 4.28 weeks; about 4 non-overlapping 168 h windows
+candles stamped inside the bot's closed window (Fri 22:00 to Sun 23:00): 200 of 713
+data/meta/perp_bars.json (30-min engine bars): gold 326 bars, 2026-12-19 23:30 to 2026-12-26 18:00 UTC; used for nothing below
+longer history: data/meta/panel/history/candles has 120 files (2026-08-22 to 2026-12-19), 19686 distinct market ids, 0 of them perp ids (contain PERP or FUTURE): event-contract candles only.
+  engine.panel.history_frames has no perps (_COMMON.md says so); the only perp history is the 30 days above.
+==============================================================================================================
+1. (a) ROLLING 168-HOUR WINDOWS, stepped 24 h, anchored at the last candle: 24 windows (2026-12-03 01:00 to 2026-12-26 01:00)
+   bot gate: b<0, t <= -1.0, half-life in [3, 300] h. mu shown as the ratio level exp(mu) (gold/silver price per contract).
+
+   step definition A (every 1-hour step: the bot's convention)
+   window end (UTC)  steps    nc  mu ratio   hl (h)        t    sd bps  gate
+   Thu 12-03 01:00     164   166    0.8329     12.0    -2.64        95  PASS
+   Fri 12-04 01:00     165   167    0.8246     22.9    -1.42       135  PASS
+   Sat 12-05 01:00     165   167    0.8267     18.3    -1.67       136  PASS
+   Sun 12-06 01:00     165   167    0.8250     15.5    -1.91       127  PASS
+   Mon 12-07 01:00     165   167    0.8222     16.3    -1.75       132  PASS
+   Tue 12-08 01:00     165   167    0.8230     11.0    -2.36       108  PASS
+   Wed 12-09 01:00     165   167    0.8230     10.9    -2.32       108  PASS
+   Thu 12-10 01:00     165   167    0.8249     12.7    -2.24       105  PASS
+   Fri 12-11 01:00     165   167    0.8331     15.9    -1.52       127  PASS
+   Sat 12-12 01:00     165   167    0.8404     31.0    -1.19       160  PASS
+   Sun 12-13 01:00     165   167    0.8448     32.7    -1.27       160  PASS
+   Mon 12-14 01:00     165   167    0.8462     18.6    -2.14       117  PASS
+   Tue 12-15 01:00     165   167    0.8692     55.4    -0.81       201  fail
+   Wed 12-16 01:00     165   167    0.8590     32.7    -1.35       159  PASS
+   Thu 12-17 01:00     165   167    0.8605     16.8    -2.32       100  PASS
+   Fri 12-18 01:00     165   167    0.8582     16.1    -1.89        93  PASS
+   Sat 12-19 01:00     165   167    0.8589     18.2    -1.79        87  PASS
+   Sun 12-20 01:00     165   167    0.8593     17.4    -1.86        85  PASS
+   Mon 12-21 01:00     165   167    0.8582     19.9    -1.58        90  PASS
+   Tue 12-22 01:00     165   167    0.8564      9.7    -2.99        62  PASS
+   Wed 12-23 01:00     165   167    0.8579     15.5    -2.01        79  PASS
+   Thu 12-24 01:00     165   167    0.8589     19.2    -1.73        88  PASS
+   Fri 12-25 01:00     164   166    0.8587     20.1    -1.64        87  PASS
+   Sat 12-26 01:00     164   166    0.8588     21.4    -1.62        87  PASS
+   counts (def A) of 24 windows: b<0 24 | t<=-1.0 23 | half-life in band 24 | whole gate 23 (96%)
+   mu ratio: n=24  min 0.8222  p10 0.8235  p25 0.8263  p50 0.8513  p75 0.8588  p90 0.8592  max 0.8692
+   half-life h: n=24  min 9.7  p10 11.3  p25 15.5  p50 17.8  p75 20.4  p90 32.2  max 55.4
+   t-stat: n=24  min -2.99  p10 -2.35  p25 -2.17  p50 -1.77  p75 -1.57  p90 -1.30  max -0.81
+   stationary sd bps: n=24  min 62  p10 86  p25 88  p50 106  p75 132  p90 159  max 201
+   gate-passing windows: n=23; half-life max/min = 3.37 (32.7 / 9.7 h)
+   |mu(k+1)-mu(k)| / sd(k): n=23  min 0.00  p10 0.03  p25 0.10  p50 0.19  p75 0.31  p90 0.89  max 2.30  mean 0.36
+   [descriptive, after the fact] largest one-step move of mu: 2.30 sd, window ending Mon 12-14 01:00 (mu ratio 0.8462) -> Tue 12-15 01:00 (0.8692); pairs above 1 sd: 2 of 23
+   mu range across windows: 556 bps of ratio (max-min of log mu) vs median window stationary sd 106 bps
+
+   step definition B (steps touching Fri 22:00-Sun 23:00 dropped)
+   window end (UTC)  steps    nc  mu ratio   hl (h)        t    sd bps  gate
+   Thu 12-03 01:00     114   166    0.8315     12.3    -2.17       113  PASS
+   Fri 12-04 01:00     115   167    0.8217     18.0    -1.41       142  PASS
+   Sat 12-05 01:00     116   167    0.8241     15.2    -1.55       146  PASS
+   Sun 12-06 01:00     116   167    0.8241     15.2    -1.55       146  PASS
+   Mon 12-07 01:00     115   167    0.8224     17.0    -1.37       157  PASS
+   Tue 12-08 01:00     115   167    0.8237     11.2    -1.94       127  PASS
+   Wed 12-09 01:00     115   167    0.8237     11.1    -1.90       127  PASS
+   Thu 12-10 01:00     115   167    0.8265     12.7    -1.89       121  PASS
+   Fri 12-11 01:00     115   167    0.8355     10.2    -1.73       119  PASS
+   Sat 12-12 01:00     116   167    0.8427     18.1    -1.43       141  PASS
+   Sun 12-13 01:00     116   167    0.8427     18.1    -1.43       141  PASS
+   Mon 12-14 01:00     115   167    0.8425     14.9    -1.74       125  PASS
+   Tue 12-15 01:00     115   167    0.8996     87.8    -0.41       300  fail
+   Wed 12-16 01:00     115   167    0.8634     34.1    -1.08       194  PASS
+   Thu 12-17 01:00     115   167    0.8638     14.4    -2.19       110  PASS
+   Fri 12-18 01:00     115   167    0.8612     11.2    -1.93        93  PASS
+   Sat 12-19 01:00     116   167    0.8624     10.6    -2.08        79  PASS
+   Sun 12-20 01:00     116   167    0.8624     10.6    -2.08        79  PASS
+   Mon 12-21 01:00     115   167    0.8612     14.0    -1.58        90  PASS
+   Tue 12-22 01:00     115   167    0.8584      7.9    -2.72        66  PASS
+   Wed 12-23 01:00     115   167    0.8605     12.0    -1.94        82  PASS
+   Thu 12-24 01:00     115   167    0.8617     14.4    -1.72        91  PASS
+   Fri 12-25 01:00     114   166    0.8616     14.1    -1.67        86  PASS
+   Sat 12-26 01:00     115   166    0.8611     17.0    -1.52        92  PASS
+   counts (def B) of 24 windows: b<0 24 | t<=-1.0 23 | half-life in band 24 | whole gate 23 (96%)
+   mu ratio: n=24  min 0.8217  p10 0.8237  p25 0.8259  p50 0.8506  p75 0.8617  p90 0.8631  max 0.8996
+   half-life h: n=24  min 7.9  p10 10.6  p25 11.2  p50 14.3  p75 17.0  p90 18.1  max 87.8
+   t-stat: n=24  min -2.72  p10 -2.14  p25 -1.94  p50 -1.72  p75 -1.50  p90 -1.39  max -0.41
+   stationary sd bps: n=24  min 66  p10 80  p25 90  p50 120  p75 141  p90 154  max 300
+   gate-passing windows: n=23; half-life max/min = 4.29 (34.1 / 7.9 h)
+   |mu(k+1)-mu(k)| / sd(k): n=23  min 0.00  p10 0.00  p25 0.02  p50 0.17  p75 0.36  p90 1.02  max 5.25  mean 0.51
+   [descriptive, after the fact] largest one-step move of mu: 5.25 sd, window ending Mon 12-14 01:00 (mu ratio 0.8425) -> Tue 12-15 01:00 (0.8996); pairs above 1 sd: 3 of 23
+   mu range across windows: 905 bps of ratio (max-min of log mu) vs median window stationary sd 120 bps
+==============================================================================================================
+2. (b) DOES mu FROM WINDOW k PREDICT THE NEXT 24 h / 72 h OF THE LOG RATIO BETTER THAN A RANDOM WALK? (definition A windows)
+   MSE ratio = MSE(model)/MSE(last value). <1: mu helps. Bootstrap: circular moving blocks of 7 windows, 5000 resamples, seed 1, 90%% interval.
+   Effective sample: 4.28 weeks of data = about 4 independent 168 h windows; overlapping windows share 6/7 of their data.
+   OU    h=24  windows 23 (fallback to RW in 0)  RMSE model 133.1 bps  RMSE RW 140.3 bps  MSE ratio 0.901  90% boot [0.769, 1.171]  P(ratio<1) 0.73  model closer in 12/23 windows
+   CONST h=24  windows 23 (fallback to RW in 0)  RMSE model 141.8 bps  RMSE RW 140.3 bps  MSE ratio 1.021  90% boot [0.803, 1.459]  P(ratio<1) 0.42  model closer in 9/23 windows
+   OU    h=72  windows 21 (fallback to RW in 0)  RMSE model 186.9 bps  RMSE RW 168.9 bps  MSE ratio 1.223  90% boot [0.569, 1.518]  P(ratio<1) 0.23  model closer in 12/21 windows
+   CONST h=72  windows 21 (fallback to RW in 0)  RMSE model 189.8 bps  RMSE RW 168.9 bps  MSE ratio 1.262  90% boot [0.552, 1.583]  P(ratio<1) 0.22  model closer in 12/21 windows
+==============================================================================================================
+3. (c) OUT-OF-SAMPLE REPLAY OF THE BOT'S OWN RULE (its fit() and on_tick() through engine.sdk.Context; candles with ts <= now only)
+   fills at the decision hour's close; pair cost 51.4 bps of leg notional per round trip (per leg 2 x 12 bps fees + spread, both legs), hurdle 77.1 bps; no funding, full fills.
+
+   --------------------------------------------------------------------------------------------------------
+   V1 bot as is: n_bars 480, z_in 2.0
+   stateless funnel hours: replayed 713 | history ok 618 | blocked by weekend window 171 | eligible 447 | passes OU gate 447 | entry signal 36 (7 consecutive-hour clusters)
+   consistency: on 580 flat hours on_tick entered exactly when the stateless gates said so, mismatches = 0
+   window fill: entry-signal hours with the full n_bars window available: 0 of 36; first full window at 2026-12-16 05:00
+   with the full window: eligible hours 171 (7.1 days), pass the OU gate 171, entry signals 0
+   round trips: 3
+   -- fill lag 0 h: 3 round trips priced
+      [window 167 h] Thu 12-03 02:00 -> Fri 12-04 03:00 L-gold/S-silver z_in -2.15 hl 16 h exit 'mean reached' z_out -0.19 hold 25 h  gross  +243.1  net  +191.7 bps
+      [window 353 h] Thu 12-10 22:00 -> Fri 12-11 21:00 S-gold/L-silver z_in +2.24 hl 16 h exit 'weekend flat' z_out +2.17 hold 23 h  gross    +8.4  net   -43.0 bps
+      [window 436 h] Mon 12-14 09:00 -> Fri 12-18 00:00 S-gold/L-silver z_in +2.16 hl 29 h exit 'time stop' z_out +1.41 hold 87 h  gross  +116.6  net   +65.2 bps
+      round trips: n=3  gross mean +122.7  net sum +213.9  net mean +71.3  wins 2/3  worst -43.0  mean hold 45.0 h
+      episodes: n=3  net per episode +191.7, -43.0, +65.2  mean +71.3 bps  t-stat 1.05
+   -- fill lag 1 h: 3 round trips priced
+      round trips: n=3  gross mean +142.1  net sum +272.2  net mean +90.7  wins 2/3  worst -28.0  mean hold 45.0 h
+      episodes: n=3  net per episode +248.4, -28.0, +51.8  mean +90.7 bps  t-stat 1.10
+   entry signal hours between seating (2026-12-21 03:37) and +5 days (2026-12-26 03:37; last candle 2026-12-26 01:00): 0
+   round trips entered in that interval: 0
+   eligible (history ok, not weekend-blocked) hours since seating: 107 of 116 candles since seating
+
+   --------------------------------------------------------------------------------------------------------
+   V2 z_in 1.5, n_bars 480
+   stateless funnel hours: replayed 713 | history ok 618 | blocked by weekend window 171 | eligible 447 | passes OU gate 447 | entry signal 93 (9 consecutive-hour clusters)
+   consistency: on 579 flat hours on_tick entered exactly when the stateless gates said so, mismatches = 0
+   window fill: entry-signal hours with the full n_bars window available: 13 of 93; first full window at 2026-12-16 05:00
+   with the full window: eligible hours 171 (7.1 days), pass the OU gate 171, entry signals 13
+   round trips: 4
+   -- fill lag 0 h: 4 round trips priced
+      [window 156 h] Wed 12-02 15:00 -> Thu 12-03 07:00 L-gold/S-silver z_in -1.77 hl 12 h exit 'stop z' z_out -4.16 hold 16 h  gross  -240.0  net  -291.4 bps
+      [window 173 h] Thu 12-03 08:00 -> Fri 12-04 03:00 L-gold/S-silver z_in -1.66 hl 24 h exit 'mean reached' z_out +0.31 hold 19 h  gross  +300.2  net  +248.8 bps
+      [window 352 h] Thu 12-10 21:00 -> Fri 12-11 21:00 S-gold/L-silver z_in +1.79 hl 15 h exit 'weekend flat' z_out +2.27 hold 24 h  gross   -57.2  net  -108.6 bps
+      [window 429 h] Mon 12-14 02:00 -> Thu 12-17 06:00 S-gold/L-silver z_in +1.73 hl 25 h exit 'time stop' z_out +1.77 hold 76 h  gross    -5.7  net   -57.1 bps
+      round trips: n=4  gross mean -0.7  net sum -208.4  net mean -52.1  wins 1/4  worst -291.4  mean hold 33.8 h
+      episodes: n=3  net per episode -42.7, -108.6, -57.1  mean -69.5 bps  t-stat -3.47
+   -- fill lag 1 h: 4 round trips priced
+      round trips: n=4  gross mean +19.6  net sum -127.4  net mean -31.8  wins 1/4  worst -316.7  mean hold 33.8 h
+      episodes: n=3  net per episode -49.2, -30.3, -47.9  mean -42.5 bps  t-stat -6.95
+   entry signal hours between seating (2026-12-21 03:37) and +5 days (2026-12-26 03:37; last candle 2026-12-26 01:00): 0
+   round trips entered in that interval: 0
+   eligible (history ok, not weekend-blocked) hours since seating: 107 of 116 candles since seating
+
+   --------------------------------------------------------------------------------------------------------
+   V3 n_bars 168, z_in 2.0
+   stateless funnel hours: replayed 713 | history ok 618 | blocked by weekend window 171 | eligible 447 | passes OU gate 426 | entry signal 7 (3 consecutive-hour clusters)
+   consistency: on 632 flat hours on_tick entered exactly when the stateless gates said so, mismatches = 0
+   window fill: entry-signal hours with the full n_bars window available: 6 of 7; first full window at 2026-12-03 03:00
+   with the full window: eligible hours 375 (15.6 days), pass the OU gate 354, entry signals 6
+   round trips: 3
+   -- fill lag 0 h: 3 round trips priced
+      [window 167 h] Thu 12-03 02:00 -> Fri 12-04 03:00 L-gold/S-silver z_in -2.15 hl 16 h exit 'mean reached' z_out -0.19 hold 25 h  gross  +243.1  net  +191.7 bps
+      [window 168 h] Thu 12-10 21:00 -> Fri 12-11 21:00 S-gold/L-silver z_in +2.06 hl 11 h exit 'weekend flat' z_out +2.62 hold 24 h  gross   -57.2  net  -108.6 bps
+      [window 168 h] Tue 12-22 12:00 -> Wed 12-23 21:00 S-gold/L-silver z_in +2.07 hl 19 h exit 'mean reached' z_out +0.39 hold 33 h  gross  +150.6  net   +99.2 bps
+      round trips: n=3  gross mean +112.2  net sum +182.4  net mean +60.8  wins 2/3  worst -108.6  mean hold 27.3 h
+      episodes: n=3  net per episode +191.7, -108.6, +99.2  mean +60.8 bps  t-stat 0.68
+   -- fill lag 1 h: 3 round trips priced
+      round trips: n=3  gross mean +164.1  net sum +338.2  net mean +112.7  wins 2/3  worst -30.3  mean hold 27.3 h
+      episodes: n=3  net per episode +248.4, -30.3, +120.0  mean +112.7 bps  t-stat 1.40
+   entry signal hours between seating (2026-12-21 03:37) and +5 days (2026-12-26 03:37; last candle 2026-12-26 01:00): 1
+   round trips entered in that interval: 1
+   eligible (history ok, not weekend-blocked) hours since seating: 107 of 116 candles since seating
+==============================================================================================================
+3b. WRONG-IF W1 (no entry in 5 days): calendar of the bot's own weekend rule and the Referee's daily idle check
+   ledger (read only) data/accounts/P6-04.json: status active, n_fills 0, open pos none, resting orders 0, born 2026-12-21 03:37, last_fill None
+   Referee: fund/referee.py daily_exits retires a quant bot iff age >= 5 d and now - (last_fill or born) >= 5 d and no position and no resting order; engine/runner.py runs it once per UTC day on the first tick of the new day.
+   born + 5 d = 2026-12-26 03:37 UTC. Daily checks: Sat 12-26 00:00 (age 4.85 d, below 5: no retire); Sun 12-27 00:00 (age 5.85 d).
+   Fri 12-25 15:00  2026-12-25 15:00  hours_to_weekend =   7.0 h  -> entry ALLOWED
+   Fri 12-25 16:00  2026-12-25 16:00  hours_to_weekend =   6.0 h  -> entry ALLOWED
+   Sat 12-26 18:00  2026-12-26 18:00  hours_to_weekend =   0.0 h  -> entry BLOCKED (< no_entry_hours 6)
+   Sun 12-27 00:00  2026-12-27 00:00  hours_to_weekend =   0.0 h  -> entry BLOCKED (< no_entry_hours 6)
+   Sun 12-27 22:00  2026-12-27 22:00  hours_to_weekend =   0.0 h  -> entry BLOCKED (< no_entry_hours 6)
+   Sun 12-27 23:00  2026-12-27 23:00  hours_to_weekend = 119.0 h  -> entry ALLOWED
+   Mon 12-28 00:00  2026-12-28 00:00  hours_to_weekend = 118.0 h  -> entry ALLOWED
+==============================================================================================================
+4. SUMMARY OF WHAT WAS RUN
+   (a) step definitions looked at: 2 (A primary, B sensitivity)
+   (b) model x horizon cells looked at: 4 (OU and CONST at 24 h and 72 h; OU primary)
+   (c) variants looked at: 3; P&L evaluations (variant x fill lag): 6; state-machine runs: 3
+   verdict inputs (pre-registered rule):
+     (i)   A windows passing the bot's gate: 23/24 = 96%  (stable needs >= 75%; unstable if < 50%)
+     (ii)  half-life max/min among passing windows: 3.37  (stable needs <= 3)
+     (iii) OU MSE ratio h=24: 0.901, 90% boot upper bound 1.171  (stable needs both < 1)
+     (iii) OU MSE ratio h=72: 1.223, 90% boot upper bound 1.518  (stable needs both < 1)
+     rule output: UNPROVEN

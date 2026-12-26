@@ -1,0 +1,188 @@
+# p6_follow_bid.py output (labels: [DATA] counted, [RULE] broker code re-implemented, [INFER], [ASSUMPTION])
+[DATA] frames since 2026-12-19 00:00Z via panel.frames(DATA, start=): 318, 12-19 23:36Z .. 12-26 17:47Z, median spacing 1838 s, max spacing 2797 s; data/fine exists: False (not used)
+[DATA] rung markets of KXGOLDLOWM/KXGOLDHIGHM/KXSILVERLOWM in those frames: 24 (KXGOLDLOWM 8; KXGOLDHIGHM 8; KXSILVERLOWM 8)
+task scope note: KXSILVERHIGHM is not in the requested list and is not read here.
+[DATA] trade tape data/episodes/*/steps.jsonl.gz: 28331 prints in all markets, 0 on KXGOLDLOWM/KXGOLDHIGHM/KXSILVERLOWM. So no individual print (price, size, side) exists for these rungs: only the cumulative `vol` field.
+
+## Q1. Every volume step (a step = one or more prints between two consecutive frames that both carry the rung)
+[DATA] steps: 29 on 7 rungs; decreases of `vol`: 0. bid/ask columns = best YES bid x displayed size / best YES ask x size (frame before | frame after).
+[INFER] print price = `last` after the step (the venue's last-trade price: exact if the gap held one print, the LAST of several otherwise). Side: `last` equal to a best YES bid before/after => a YES seller (NO taker) hit the bid; equal to a best YES ask => YES taker; else 'other'. dOI = +step means both sides opened; -step both closed. 'ahead' = displayed size at the best bid before the step = what a bot resting AT that price would have in front of it; a bot one cent ABOVE the best bid has 0 ahead. 'left' = ahead - step if the print was at the bid.
+| rung | before | after | gap min | step | dOI | last b->a | book before | book after | print px [INFER] | side [INFER] | bid before | ahead | left after |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXGOLDHIGHM-T3850 | 12-20 03:09Z | 12-20 03:39Z | 30 | 12.29 | +0.00 | 0.29 -> 0.26 | 0.26 x100 / 0.36 x200 | 0.23 x200 / 0.33 x200 | 0.26 | NO-taker | 0.26 | 100 | 87.71 |
+| KXGOLDHIGHM-T3850 | 12-21 03:22Z | 12-21 15:07Z | 704 | 18.46 | +0.00 | 0.26 -> 0.31 | 0.22 x200 / 0.32 x100 | 0.22 x100 / 0.31 x3 | 0.31 | YES-taker | 0.22 | 200 | - |
+| KXGOLDHIGHM-T3850 | 12-21 20:14Z | 12-21 20:44Z | 31 | 62.37 | +62.37 | 0.31 -> 0.21 | 0.21 x200 / 0.30 x3 | 0.17 x200 / 0.27 x200 | 0.21 | NO-taker | 0.21 | 200 | 137.63 |
+| KXGOLDHIGHM-T3850 | 12-22 03:26Z | 12-22 03:56Z | 31 | 58.86 | +58.86 | 0.21 -> 0.16 | 0.16 x200 / 0.26 x100 | 0.12 x200 / 0.22 x200 | 0.16 | NO-taker | 0.16 | 200 | 141.14 |
+| KXGOLDHIGHM-T3850 | 12-23 03:29Z | 12-24 13:11Z | 2022 | 194.56 | +194.56 | 0.16 -> 0.08 | 0.12 x200 / 0.22 x100 | 0.07 x100 / 0.17 x200 | 0.08 | other | 0.12 | 200 | - |
+| KXGOLDHIGHM-T3850 | 12-24 19:18Z | 12-24 19:49Z | 31 | 18.00 | +0.00 | 0.08 -> 0.16 | 0.04 x200 / 0.14 x100 | 0.09 x5 / 0.18 x200 | 0.16 | other | 0.04 | 200 | - |
+| KXGOLDHIGHM-T3850 | 12-24 23:24Z | 12-24 23:54Z | 31 | 132.32 | +0.00 | 0.16 -> 0.18 | 0.09 x5 / 0.17 x18 | 0.11 x10 / 0.19 x10 | 0.18 | other | 0.09 | 5 | - |
+| KXGOLDHIGHM-T3850 | 12-25 04:30Z | 12-25 05:00Z | 30 | 4.95 | +4.95 | 0.18 -> 0.18 | 0.10 x10 / 0.18 x10 | 0.12 x5 / 0.20 x205 | 0.18 | YES-taker | 0.10 | 10 | - |
+| KXGOLDHIGHM-T3900 | 12-20 02:39Z | 12-20 03:09Z | 30 | 0.01 | +0.01 | 0.30 -> 0.30 | 0.20 x100 / 0.30 x219 | 0.19 x200 / 0.29 x100 | 0.30 | YES-taker | 0.20 | 100 | - |
+| KXGOLDHIGHM-T3900 | 12-21 00:01Z | 12-21 00:32Z | 31 | 2.00 | -2.00 | 0.30 -> 0.19 | 0.19 x200 / 0.29 x100 | 0.19 x199 / 0.29 x100 | 0.19 | NO-taker | 0.19 | 200 | 198.00 |
+| KXGOLDHIGHM-T3900 | 12-22 00:21Z | 12-24 01:57Z | 2976 | 23.00 | +23.00 | 0.19 -> 0.11 | 0.07 x200 / 0.17 x100 | 0.04 x200 / 0.13 x3 | 0.11 | other | 0.07 | 200 | - |
+| KXGOLDHIGHM-T3900 | 12-24 04:00Z | 12-24 04:30Z | 31 | 20.21 | +20.21 | 0.11 -> 0.14 | 0.04 x100 / 0.14 x203 | 0.06 x200 / 0.15 x3 | 0.14 | YES-taker | 0.04 | 100 | - |
+| KXGOLDHIGHM-T3900 | 12-24 05:01Z | 12-24 05:32Z | 31 | 20.21 | -20.21 | 0.14 -> 0.06 | 0.06 x200 / 0.15 x3 | 0.03 x100 / 0.13 x200 | 0.06 | NO-taker | 0.06 | 200 | 179.79 |
+| KXGOLDHIGHM-T3900 | 12-26 06:02Z | 12-26 06:33Z | 30 | 10.44 | +10.44 | 0.06 -> 0.09 | - x- / 0.09 x100 | 0.03 x200 / 0.13 x200 | 0.09 | YES-taker | - | - | - |
+| KXGOLDHIGHM-T3950 | 12-24 05:32Z | 12-25 13:08Z | 1896 | 0.01 | +0.00 | 0.08 -> 0.07 | 0.01 x3 / 0.09 x203 | - x- / 0.07 x100 | 0.07 | YES-taker | 0.01 | 3 | - |
+| KXGOLDHIGHM-T3950 | 12-25 18:16Z | 12-25 18:46Z | 30 | 2.14 | +0.00 | 0.07 -> 0.07 | - x- / 0.07 x100 | - x- / 0.09 x200 | 0.07 | YES-taker | - | - | - |
+| KXGOLDLOWM-T3300 | 12-23 23:23Z | 12-25 05:31Z | 1808 | 11.25 | +11.25 | 0.01 -> 0.05 | - x- / 0.06 x204 | - x- / 0.08 x200 | 0.05 | other | - | - | - |
+| KXGOLDLOWM-T3400 | 12-22 08:02Z | 12-22 08:32Z | 31 | 103.09 | -103.09 | 0.20 -> 0.15 | 0.16 x100 / 0.26 x200 | 0.11 x200 / 0.21 x100 | 0.15 | other | 0.16 | 100 | - |
+| KXGOLDLOWM-T3400 | 12-22 21:52Z | 12-22 22:23Z | 31 | 9.96 | +9.96 | 0.15 -> 0.19 | 0.09 x200 / 0.19 x100 | 0.12 x200 / 0.22 x200 | 0.19 | YES-taker | 0.09 | 200 | - |
+| KXGOLDLOWM-T3400 | 12-23 18:48Z | 12-23 19:18Z | 30 | 9.96 | -9.96 | 0.19 -> 0.06 | 0.06 x100 / 0.16 x200 | 0.05 x203 / 0.15 x100 | 0.06 | NO-taker | 0.06 | 100 | 90.04 |
+| KXGOLDLOWM-T3400 | 12-24 19:18Z | 12-25 06:01Z | 643 | 6.26 | +6.26 | 0.06 -> 0.09 | - x- / 0.09 x100 | - x- / 0.11 x200 | 0.09 | YES-taker | - | - | - |
+| KXGOLDLOWM-T3600 | 12-20 22:59Z | 12-21 13:35Z | 876 | 6.39 | -6.39 | 0.77 -> 0.73 | 0.69 x100 / 0.79 x200 | 0.75 x3 / 0.84 x200 | 0.73 | other | 0.69 | 100 | - |
+| KXGOLDLOWM-T3600 | 12-21 14:36Z | 12-21 15:07Z | 31 | 0.50 | +0.50 | 0.73 -> 0.87 | 0.80 x3 / 0.88 x200 | 0.85 x3 / 0.92 x100 | 0.87 | other | 0.80 | 3 | - |
+| KXGOLDLOWM-T3600 | 12-22 12:38Z | 12-22 13:08Z | 31 | 2.00 | +2.00 | 0.87 -> 0.98 | 0.84 x6 / 0.99 x200 | 0.62 x11 / 0.99 x200 | 0.98 | other | 0.84 | 6 | - |
+| KXGOLDLOWM-T3600 | 12-22 14:11Z | 12-22 14:42Z | 31 | 2.00 | +0.00 | 0.98 -> 0.99 | 0.57 x3 / 0.99 x200 | 0.42 x11 / - x- | 0.99 | YES-taker | 0.57 | 3 | - |
+| KXGOLDLOWM-T3600 | 12-23 13:41Z | 12-23 14:12Z | 31 | 1.50 | +1.00 | 0.99 -> 0.94 | 0.45 x39 / - x- | 0.51 x3 / 0.99 x1 | 0.94 | other | 0.45 | 39 | - |
+| KXGOLDLOWM-T3600 | 12-24 07:34Z | 12-24 08:05Z | 31 | 1.00 | +1.00 | 0.94 -> 0.93 | 0.37 x1 / 0.99 x1 | 0.70 x1 / - x- | 0.93 | other | 0.37 | 1 | - |
+| KXGOLDLOWM-T3600 | 12-24 13:41Z | 12-24 14:12Z | 31 | 2.00 | +0.00 | 0.93 -> 0.99 | 0.70 x1 / 0.99 x2 | 0.70 x1 / - x- | 0.99 | YES-taker | 0.70 | 1 | - |
+| KXGOLDLOWM-T3650 | 12-26 10:38Z | 12-26 11:09Z | 31 | 93.76 | +93.76 | 0.95 -> 0.95 | 0.95 x200 / - x- | 0.95 x200 / - x- | 0.95 | NO-taker | 0.95 | 200 | 106.24 |
+
+[DATA] steps with the best YES bid at or above 0.90 before or after (a pinned/triggered-looking rung): 1
+  KXGOLDLOWM-31DEC26-T3650 12-26 10:38Z -> 12-26 11:09Z step 93.76 dOI +93.76 last 0.95->0.95 book 0.95 x200 / - x- | 0.95 x200 / - x- ; print 0.95 NO-taker (last == a best YES bid before/after)
+[DATA] all steps by inferred side: NO-taker 7 (259.45 contracts); YES-taker 11 (76.44 contracts); other 11 (493.61 contracts)
+[DATA] step sizes (contracts), all 29 steps, sorted: 0.01, 0.01, 0.50, 1.00, 1.50, 2.00, 2.00, 2.00, 2.00, 2.14, 4.95, 6.26, 6.39, 9.96, 9.96, 10.44, 11.25, 12.29, 18.00, 18.46, 20.21, 20.21, 23.00, 58.86, 62.37, 93.76, 103.09, 132.32, 194.56
+[DATA] each step's size is an UPPER bound on its largest print and the step count a LOWER bound on prints.
+
+## Q2. How often the best YES bid changes price between frames, and how long a level stays best
+[DATA] pinned rungs (best bid >= 0.95 in more than half of their frames): KXGOLDLOWM-T3650, KXGOLDLOWM-T3700, KXGOLDLOWM-T3750, KXGOLDLOWM-T3800, KXSILVERLOWM-T43, KXSILVERLOWM-T44, KXSILVERLOWM-T45, KXSILVERLOWM-T46, KXSILVERLOWM-T47
+[DATA] contrast, NOT pinned: KXGOLDLOWM T3600 had a best bid >= 0.90 in 2 of 274 frames (it swings between 0.02 and 0.92).
+Pair = two consecutive frames that both carry the rung, <= 2700 s apart (so a 'change' is a change between frames: moves inside a 30-min gap that reverse are invisible).
+| rung | frames | pairs <=45 min with a bid in both | bid changed | share | hours observed (in such pairs) | changes per day | levels seen (frames) |
+|---|---|---|---|---|---|---|---|
+| KXGOLDLOWM-T3500 | 63 | 59 | 10 | 0.169 | 30.2 | 7.95 | 0.14:7, 0.15:15, 0.16:29, 0.17:5, 0.23:1, 0.24:1, 0.26:2, 0.27:1, 0.29:1, 0.32:1 |
+| KXGOLDLOWM-T3600 | 274 | 269 | 116 | 0.431 | 137.4 | 20.27 | 0.02:2, 0.07:3, 0.09:3, 0.11:2, 0.13:6, 0.14:2, 0.15:15, 0.16:10, 0.18:7, 0.20:6, 0.21:2, 0.23:5, 0.25:6, 0.27:2, 0.35:39, 0.36:9, 0.37:10, 0.39:1, 0. |
+| KXGOLDLOWM-T3650 | 103 | 100 | 3 | 0.030 | 51.1 | 1.41 | 0.75:3, 0.95:95, 0.96:5 |
+| KXGOLDLOWM-T3700 | 56 | 54 | 0 | 0.000 | 27.6 | 0.00 | 0.95:56 |
+| KXGOLDLOWM-T3750 | 102 | 99 | 6 | 0.061 | 50.7 | 2.84 | 0.79:9, 0.95:93 |
+| KXGOLDLOWM-T3800 | 100 | 96 | 0 | 0.000 | 49.1 | 0.00 | 0.95:100 |
+| KXSILVERLOWM-T43 | 56 | 54 | 0 | 0.000 | 27.6 | 0.00 | 0.95:56 |
+| KXSILVERLOWM-T44 | 56 | 54 | 0 | 0.000 | 27.6 | 0.00 | 0.95:56 |
+| KXSILVERLOWM-T45 | 56 | 54 | 0 | 0.000 | 27.6 | 0.00 | 0.95:56 |
+| KXSILVERLOWM-T46 | 56 | 54 | 0 | 0.000 | 27.6 | 0.00 | 0.95:56 |
+| KXSILVERLOWM-T47 | 56 | 54 | 0 | 0.000 | 27.6 | 0.00 | 0.95:56 |
+[DATA] pooled over the pinned rungs only (T3600/T3500 excluded): 619 pairs, 9 bid changes, 316.6 hours -> 0.015 changes per pair, 0.68 per rung-day
+
+### Dwell of each best-bid LEVEL on pinned rungs (pairs <= 45 min; a run = consecutive frames with the same level)
+Time at a level = sum of the intervals that START in a frame at that level. Run length 'first->last' is a lower bound (frames are 30 min apart); 'to next change' = first frame of the run to the first frame of the next run when the next frame is contiguous, else censored.
+
+the four P6-05 strikes (KXGOLDLOWM T3650..T3800), whole sample
+| level | hours as best bid | frames | runs | runs ended by a visible change | median to-next-change (min) | longest first->last (min) | displayed size at this level (min / median / max) |
+|---|---|---|---|---|---|---|---|
+| 0.95 | 170.4 | 344 | 16 | 5 | 124 | 1229 | 200 / 200 / 200 |
+| 0.96 | 2.0 | 5 | 1 | 0 | all censored | 123 | 15 / 15 / 15 |
+| 0.97 | 0.0 | 0 | 0 | 0 | - | - | - (this level never appeared as the PUBLIC best bid) |
+| 0.98 | 0.0 | 0 | 0 | 0 | - | - | - (this level never appeared as the PUBLIC best bid) |
+
+all pinned rungs incl. silver LOWM T43..T47
+| level | hours as best bid | frames | runs | runs ended by a visible change | median to-next-change (min) | longest first->last (min) | displayed size at this level (min / median / max) |
+|---|---|---|---|---|---|---|---|
+| 0.95 | 308.4 | 624 | 26 | 5 | 124 | 1229 | 200 / 200 / 200 |
+| 0.96 | 2.0 | 5 | 1 | 0 | all censored | 123 | 15 / 15 / 15 |
+| 0.97 | 0.0 | 0 | 0 | 0 | - | - | - (this level never appeared as the PUBLIC best bid) |
+| 0.98 | 0.0 | 0 | 0 | 0 | - | - | - (this level never appeared as the PUBLIC best bid) |
+
+[DATA] every frame in which a pinned gold LOWM strike (the four) had a best bid other than 0.95:
+  KXGOLDLOWM-T3650 12-24 08:36Z book 0.75 x1 / - x- last 0.95 vol 198.41 oi 102.46
+  KXGOLDLOWM-T3650 12-24 09:06Z book 0.75 x1 / - x- last 0.95 vol 198.41 oi 102.46
+  KXGOLDLOWM-T3650 12-24 09:36Z book 0.75 x1 / - x- last 0.95 vol 198.41 oi 102.46
+  KXGOLDLOWM-T3650 12-26 15:45Z book 0.96 x15 / - x- last 0.95 vol 292.17 oi 196.22
+  KXGOLDLOWM-T3650 12-26 16:15Z book 0.96 x15 / - x- last 0.95 vol 292.17 oi 196.22
+  KXGOLDLOWM-T3650 12-26 16:46Z book 0.96 x15 / - x- last 0.95 vol 292.17 oi 196.22
+  KXGOLDLOWM-T3650 12-26 17:17Z book 0.96 x15 / - x- last 0.95 vol 292.17 oi 196.22
+  KXGOLDLOWM-T3650 12-26 17:47Z book 0.96 x15 / - x- last 0.95 vol 292.17 oi 196.22
+  KXGOLDLOWM-T3750 12-21 16:39Z book 0.79 x8 / - x- last 0.99 vol 216.13 oi 216.13
+  KXGOLDLOWM-T3750 12-21 17:10Z book 0.79 x9 / - x- last 0.99 vol 216.13 oi 216.13
+  KXGOLDLOWM-T3750 12-21 17:40Z book 0.79 x9 / - x- last 0.99 vol 216.13 oi 216.13
+  KXGOLDLOWM-T3750 12-21 18:11Z book 0.79 x5 / - x- last 0.99 vol 216.13 oi 216.13
+  KXGOLDLOWM-T3750 12-21 18:42Z book 0.79 x5 / - x- last 0.99 vol 216.13 oi 216.13
+  KXGOLDLOWM-T3750 12-21 19:12Z book 0.79 x10 / - x- last 0.99 vol 216.13 oi 216.13
+  KXGOLDLOWM-T3750 12-21 19:43Z book 0.79 x10 / - x- last 0.99 vol 216.13 oi 216.13
+  KXGOLDLOWM-T3750 12-21 20:44Z book 0.79 x7 / - x- last 0.99 vol 216.13 oi 216.13
+  KXGOLDLOWM-T3750 12-21 23:20Z book 0.79 x6 / - x- last 0.99 vol 216.13 oi 216.13
+[DATA] the recorded book is the public book: the paper bot's own resting orders are not in it (the PM's note, caveat 8, and the desk log say the same).
+
+## Rate of NO-taker steps on the four P6-05 strikes (the PM's base, recomputed on the frames now in the panel)
+[DATA] strike-days (first to last frame of each rung, gaps included) 11.33; steps 1 (all steps; NO-taker-inferred 1: T3650 12-26 10:38Z->12-26 11:09Z 93.76 at 0.95)
+[DATA] lambda = 1 / 11.33 = 0.0883 per strike-day; exact 95% CI of the count mean 0.0253..5.5716 -> 0.0022..0.4919 per strike-day
+[RULE] The PM's note has 10.90 strike-days (313 frames to 12-26 15:15Z); the panel now has 318 frames to 12-26 17:47Z, so the denominator is 11.33. Same single step.
+[ASSUMPTION] constant rate, independent strikes (they share one underlying and one rule), horizon 5 days (12-26 to the 12-31 22:00Z settle is ~5.2 d) x 4 strikes.
+  point    expected NO-print events on the 4 strikes in 5 d: 1.766 ; P(no event) = 0.171 ; P(>=1) = 0.829 ; P(>=2) = 0.527
+  CI low   expected NO-print events on the 4 strikes in 5 d: 0.045 ; P(no event) = 0.956 ; P(>=1) = 0.044 ; P(>=2) = 0.001
+  CI high  expected NO-print events on the 4 strikes in 5 d: 9.838 ; P(no event) = 0.000 ; P(>=1) = 1.000 ; P(>=2) = 0.999
+[DATA] sensitivity: strike-days with a best bid >= 0.95 over ALL pinned rungs (gold LOWM x4 + silver LOWM x5, pairs <= 45 min): 12.94; NO-taker-inferred steps from a >=0.95 bid: 1 -> 0.0773 per pinned strike-day (CI 0.0020..0.4307)
+
+## Q3. The model: payoff, break-even, fills, expected value, by resting price
+[RULE] fee: engine.fees.fee(None, frame record, px, 30, maker=True); frame fee field ['k', 1.0, 0]
+Algebra: a buy-YES at p, qty 30 pays 30 x (1[YES] - p) - fee. YES: 30(1-p); NO: -30p. EV = 30(1-q-p) - fee at P(NO) = q, so break-even q* = 1-p (fee 0).
+| p | maker fee $ | win if YES $ | loss if NO $ | break-even P(NO) | check: EV at q=1-p | EV/fill q=0 | q=.01 | q=.02 | q=.03 | q=.04 | q=.06 | q=.10 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0.95 | 0.00 | +1.50 | -28.50 | 0.0500 | +0.0000 | +1.50 | +1.20 | +0.90 | +0.60 | +0.30 | -0.30 | -1.50 |
+| 0.96 | 0.00 | +1.20 | -28.80 | 0.0400 | +0.0000 | +1.20 | +0.90 | +0.60 | +0.30 | +0.00 | -0.60 | -1.80 |
+| 0.97 | 0.00 | +0.90 | -29.10 | 0.0300 | +0.0000 | +0.90 | +0.60 | +0.30 | +0.00 | -0.30 | -0.90 | -2.10 |
+| 0.98 | 0.00 | +0.60 | -29.40 | 0.0200 | +0.0000 | +0.60 | +0.30 | +0.00 | -0.30 | -0.60 | -1.20 | -2.40 |
+[DATA/RULE] n of settled KXGOLDLOWM/KXGOLDHIGHM/KXSILVERLOWM markets in panel.outcomes (any month): 0. The YES-always reading of the rule is UNMEASURED; q below is an ASSUMPTION, not an estimate.
+[ASSUMPTION] headline q = 0.02: the midpoint of the IC's inferred 1-3% (committee note, 'IC judgement 1-3% (inferred)'). The full grid above is shown because the ledger cannot choose among them. A fill is also ADVERSELY selected (it happens when someone pays 0.05 for NO), so q at a fill is plausibly above q unconditionally; its size is unmeasured. The four strikes fail together if the Pyth source disagrees with the perp: one tail, not four.
+
+### The cost of one cent of price
+Payoff = 30 x (1[YES] - p): raising p by 0.01 lowers the payoff by exactly $0.30 per filled 30-lot in EVERY state (YES or NO), so the cost of following is $0.30 per cent per fill whatever q is. It buys something only if it raises P(fill). Required: F_follow x (1-q-p-0.01) > F_hold x (1-q-p).
+| hold p | follow p+0.01 | q | EV/fill hold | EV/fill follow | follow must fill at least x as often as hold |
+|---|---|---|---|---|---|
+| 0.96 | 0.97 | 0.00 | +1.20 | +0.90 | 1.33 x |
+| 0.96 | 0.97 | 0.01 | +0.90 | +0.60 | 1.50 x |
+| 0.96 | 0.97 | 0.02 | +0.60 | +0.30 | 2.00 x |
+| 0.96 | 0.97 | 0.03 | +0.30 | +0.00 | never (EV(follow) <= 0) |
+| 0.97 | 0.98 | 0.00 | +0.90 | +0.60 | 1.50 x |
+| 0.97 | 0.98 | 0.01 | +0.60 | +0.30 | 2.00 x |
+| 0.97 | 0.98 | 0.02 | +0.30 | +0.00 | never (EV(follow) <= 0) |
+| 0.97 | 0.98 | 0.03 | +0.00 | -0.30 | never (EV(follow) <= 0) |
+
+### Fill per NO-print event, by resting price (the observed pinned print: T3650, 93.76 contracts at 0.95 [INFER]; book before 0.95 x200 / - x-)
+[RULE] paper broker (engine/broker.py): order at L, print at y=0.95 size 93.76: hit if y <= L; if y == L it first eats q_ahead (set when posted: 0 if the order improves the best bid, else the displayed size at L); avail = 0.5 x size; fill = floor(min(30, avail)); booked at L.
+| p | paper-broker fill of the observed print (contracts) | exchange-like price-time fill, no rival above 0.95 | exchange-like fill, rival best bid 0.96 x15 ahead of a holder |
+|---|---|---|---|
+| 0.95 | 0 | 0.00 | 0.00 |
+| 0.96 | 30 | 30.00 | 30.00 |
+| 0.97 | 30 | 30.00 | 30.00 |
+| 0.98 | 30 | 30.00 | 30.00 |
+[DATA] smallest size displayed at a 0.96 best bid on T3650 in any frame: 15
+Reading: under the paper broker the print at 0.95 is 'through' any L >= 0.96, so 0.96, 0.97 and 0.98 fill alike and following up adds NO fill; only L=0.95 differs (queue 200 ahead, 0.5 x 93.76 < 200, no fill). Under price-time matching with the observed 93.76 print the holder at 0.96 still fills 30 behind a rival of that size, because 93.76 - rival >= 30.
+
+### Bot rule (strategies/p6_metals/p6_triggered_barrier_gold.py, read by eye): px = min(fair - edge = 0.97, best bid + 0.01, ask - 0.01), and no order at all if the best bid is already >= 0.97.
+So the bot's 'follow' is: best bid 0.95 -> rests 0.96; best bid 0.96 -> rests 0.97; best bid >= 0.97 -> cancels. It never rests at 0.98. A 'hold 0.96' bot rests 0.96 whatever the book does.
+p = 0.95 and 0.98 are shown only because the request asked for them.
+
+### Size sensitivity: follow (0.97, nothing ahead) vs hold 0.96 behind a rival bid of A contracts, exchange-like price-time matching [ASSUMPTION: the venue matches the best bid first]
+Step sizes are upper bounds on single prints and come from ALL 29 steps (only 1 is on a pinned rung), so this is a size PROXY, not a measurement of pinned-rung flow. fill = clip(n - ahead, 0, 30).
+| rival ahead of the holder A | steps n>=30 (follower fills 30) all [NO-taker only] | steps n>=30+A (holder fills 30) all [NO-taker only] | mean fill/30 follower, all [NO] | mean fill/30 holder, all [NO] | ratio F_follow/F_hold, all [NO] | q* where follow = hold, all [NO] |
+|---|---|---|---|---|---|---|
+| 15 | 6 [3] | 6 [3] | 0.419 [0.640] | 0.235 [0.453] | 1.78 [1.41] | 0.0172 [0.0057] |
+| 100 | 6 [3] | 2 [0] | 0.419 [0.640] | 0.073 [0.000] | 5.78 [inf] | 0.0279 [follow wins at any q < 0.04] |
+| 200 | 6 [3] | 0 [0] | 0.419 [0.640] | 0.000 [0.000] | inf [inf] | follow wins at any q < 0.04 [follow wins at any q < 0.04] |
+Reading: q* is the P(NO) below which following (0.97) beats holding (0.96) given that fill-ratio; above q* the extra cent costs more than the extra fills earn. The observed book behind T3650 since 15:45Z is A = 15, so the first row is the live case; it rests on step sizes of other rungs.
+
+### Expected fills and expected P&L in 5 days, four orders, by resting price
+[ASSUMPTION] events ~ Poisson(E), E = lambda x 5 d x 4 strikes (point and 95% CI above); each event is the ONE observed print (93.76 at 0.95). fills (30-lots) = E x (fill contracts / 30). For this print the paper broker and price-time matching (with or without the 15-lot rival at 0.96) give the same fill, so one table.
+| p | fill per event, paper [exchange no rival] [exchange rival 0.96 x15, holder] | E[30-lot fills] point / CI low / CI high | P(>=1 fill) point / low / high | EV per fill at q=0.02 $ | E[P&L] over 5 d at q=0.02: point / low / high $ |
+|---|---|---|---|---|---|
+| 0.95 | 0.00 [0.00] [0.00] | 0.000 / 0.000 / 0.000 | 0.000 / 0.000 / 0.000 | +0.90 | +0.000 / +0.000 / +0.000 |
+| 0.96 | 1.00 [1.00] [1.00] | 1.766 / 0.045 / 9.838 | 0.829 / 0.044 / 1.000 | +0.60 | +1.059 / +0.027 / +5.903 |
+| 0.97 | 1.00 [1.00] [1.00] | 1.766 / 0.045 / 9.838 | 0.829 / 0.044 / 1.000 | +0.30 | +0.530 / +0.013 / +2.951 |
+| 0.98 | 1.00 [1.00] [1.00] | 1.766 / 0.045 / 9.838 | 0.829 / 0.044 / 1.000 | +0.00 | +0.000 / +0.000 / +0.000 |
+
+### E[P&L] over 5 days at the POINT rate, by p and by q, paper broker (E[fills] x EV per fill)
+| p | q=0.00 | q=0.01 | q=0.02 | q=0.03 | q=0.04 | q=0.06 | q=0.10 |
+|---|---|---|---|---|---|---|---|
+| 0.95 | +0.000 | +0.000 | +0.000 | +0.000 | +0.000 | -0.000 | -0.000 |
+| 0.96 | +2.119 | +1.589 | +1.059 | +0.530 | +0.000 | -1.059 | -3.178 |
+| 0.97 | +1.589 | +1.059 | +0.530 | +0.000 | -0.530 | -1.589 | -3.708 |
+| 0.98 | +1.059 | +0.530 | +0.000 | -0.530 | -1.059 | -2.119 | -4.238 |
+
+### Loss if the barrier fails on every fill (the shared tail), four strikes x 30 x p, fee 0
+  p=0.95: four fills -> -$114.00 ; one fill -> -$28.50
+  p=0.96: four fills -> -$115.20 ; one fill -> -$28.80
+  p=0.97: four fills -> -$116.40 ; one fill -> -$29.10
+  p=0.98: four fills -> -$117.60 ; one fill -> -$29.40
+
+### Verdict inputs printed above: n(NO-taker steps on the four strikes) = 1; n(pinned-rung steps all) = 1; n(settled barrier months) = 0.
