@@ -892,3 +892,7 @@ Tests in `tests/test_dispatch.py`; detail in `ops/IMPROVE/LOG.md`. The request f
 ## Trader shift 2026-12-26 22:3x-22:4xZ (bell E, claim trade:P8:2026122622)
 - P8-05: still 15 fills (none since 19:57Z), bid-marked -$0.07, life +$381.6, rank 1. Scorer v2 rerun unchanged: n = 4 subject groups, no read; worst case -$19.71 summed (1.6% of the slot), no pause. No controls changed, 0 subagents (every open item clock-gated).
 - Next: 12-27 23:30Z reopen marks (act only at -$40); 12-28 closes and first `data/fine` days; scorer v2 above 15 fills.
+
+## Trader shift 2026-12-26 23:4x-23:5xZ (bell C, claim trade:P8:2026122623)
+- P8-05: still 15 fills (none since 19:57Z), bid-marked -$0.40, life +$381.21, rank 1. Scorer v2 rerun unchanged: n = 4 subject groups, no read; worst case -$19.71 summed (1.6% of the slot), no pause. No controls changed, 0 subagents (every open item clock-gated).
+- Next: 12-27 23:30Z reopen marks (act only at -$40); 12-28 closes and first `data/fine` days; scorer v2 above 15 fills.
