@@ -952,3 +952,7 @@ Tests in `tests/test_dispatch.py`; detail in `ops/IMPROVE/LOG.md`. The request f
 - Sets vs one-way: 34 complete sets (68 lots) lock +$0.76 gross (gold $0.40, WTI $0.23, Brent $0.13); 61 lots (47% of cost, $29.41) are one-way NO, all short the underlyings. The "maker" book is half a directional short.
 - CORRECTION to the trader's 11Z table: the adverse sum is -$28.65 (-2.3% of the $1,250 slot), not -$18.7: the table stopped WTI at "above 80.99 -1.44" and left out the band above T81.49 (-11.44). Favourable +$32.35. Still far inside the gate and the -10% line (-$125): no pause, no control change.
 - Next shift: 12-27 23:30Z marks vs reopen (act only at -$40); 12-28 closes: scorer v3 settlement P&L against the table, kill (b), fine-frame fill sim at 5 Brent closes, first `data/fine` days.
+
+## Trader shift 2026-12-27 12:2xZ (bell D, claim trade:P8:2026122712)
+- P8-05: still 21 fills (none since 08:55Z), life +$378.53, rank 1, loss 0.28%, bot -$3.08 bid-marked; scorer v3 reconciles (v1 block unchanged, 4 subject groups, no read); settlement table adverse -$28.65 / favourable +$32.35. Gold perp open and fresh, the other books shut. No controls changed, 0 subagents (every open item clock-gated).
+- Next: 12-27 23:30Z reopen marks (act only at -$40); 12-28 closes (kill (b), fine-frame fill sim, forward scorers); first filed `data/fine` days.
