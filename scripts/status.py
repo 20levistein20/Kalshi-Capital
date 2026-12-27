@@ -75,9 +75,12 @@ try:
     if pcv:
         _d = lambda t: time.strftime("%m-%d", time.gmtime(t))
         _nm = lambda t: (t[2:] if t.startswith("KX") else t).removesuffix("FUTURE").removesuffix("PERP")
+        # the walk-back's own words, spelled out: "empty" is the normal end (the venue serves nothing older), not a fault
+        _DEEP = {"empty": "complete: venue has nothing older", "reached": "complete: walked back to the floor",
+                 "error": "walk-back FAILED", "walking": "walking back"}
         print("perp candles (hourly, archive + cache; the archive never rolls off): "
               + ", ".join(f"{_nm(t)} {_d(v['first'])}..{_d(v['last'])} {v['n']} "
-                          f"({v['deep'] if v['archived'] else 'not filed yet'})" for t, v in sorted(pcv.items())))
+                          f"({_DEEP.get(v['deep'], v['deep']) if v['archived'] else 'not filed yet'})" for t, v in sorted(pcv.items())))
 except Exception as e:
     print(f"perp candles: coverage unavailable ({type(e).__name__})")
 letter = sorted((ROOT / "research" / "letters").glob("*.md"))[-1:] if (ROOT / "research" / "letters").exists() else []
