@@ -931,3 +931,7 @@ Tests in `tests/test_dispatch.py`; detail in `ops/IMPROVE/LOG.md`. The request f
 - Dry-ran the fine-frame fill sim (`p8-lasthour-maker-fillsim-fine-2026-12-26.py`): `--from-close 2026-12-27` scores 0 events (expected), `--selftest-upsample` runs through (mechanics only, nothing quoted). Wrote the seat / no-seat / unfillable rule into MAKER-820 before any 12-28 frame exists (5 Brent closes with fine frames, >= 3 quoted, >= 2 filled, net > 0, V2 not zero where V0 is; 10 closes with <= 2 filled = rejected unfillable).
 - 0 subagents of 8: nothing independent and unblocked; padding a tenth null on 18 fills would be noise.
 - Next: 12-27 23:30Z reopen marks (act only at -$40); 12-28 closes (kill (b), forward scorers, first fine days); run the pre-registered command at 5 Brent closes.
+
+## Trader shift 2026-12-27 08:2xZ (bell B, claim trade:P8:2026122708)
+- P8-05: still 18 fills (none since 04:37Z), life +$380.42, rank 1, loss 0.28%, account -$1.19 bid-marked; scorer v2 rerun unchanged: 4 subject groups, no read. No controls changed, 0 subagents (every open item clock-gated).
+- Next: 12-27 23:30Z reopen marks (act only at -$40); 12-28 closes (kill (b), fine-frame fill sim, forward scorers); first filed `data/fine` days.
