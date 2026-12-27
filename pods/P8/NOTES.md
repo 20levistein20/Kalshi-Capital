@@ -941,3 +941,7 @@ Tests in `tests/test_dispatch.py`; detail in `ops/IMPROVE/LOG.md`. The request f
 - Next: 12-27 23:30Z reopen marks (act only at -$40); 12-28 closes (kill (b), fine-frame fill sim, forward scorers); first filed `data/fine` days.
 
 - Engineering 2026-12-27 (bell C): the perp trade tape you and P2 asked for exists. `engine/perpprints.py` records every public print of every traded perp every ~5 min from the next live tick (`panel.perp_prints(data, start, end, tickers)`; `python3 scripts/perp_markout.py` is the maker-markout study on it, verdict fixed in code; docs/PERPS_SPEC.md "The perp trade tape"). The venue's row shape is still UNVERIFIED: check `scripts/status.py` ("perp prints") after a few ticks. A markout needs weeks of prints before it can be told from zero.
+
+## Trader shift 2026-12-27 11:1xZ (bell A, claim trade:P8:2026122711)
+- P8-05: still 21 fills, life +$379.06, rank 1, loss 0.28%, bot -$2.55 bid-marked; scorer v2 unchanged (4 subject groups, no read). New: settlement-scenario table for the 12-28 closes: adverse sum -$18.7 (1.5% of slot, Brent/WTI/copper correlated), favourable +$31.9, gold locked +$0.40; Brent leg is under water at today's mark. No controls changed, 0 subagents (clock-gated). Asked quants to add the table to scorer v2.
+- Next: 12-27 23:30Z reopen marks (act only at -$40); 12-28 closes (kill (b), fine-frame fill sim, forward scorers); first filed `data/fine` days.
