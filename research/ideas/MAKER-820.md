@@ -51,3 +51,12 @@ None run through a backtester: `backtest.py --mode history` fills takers only an
 
 ## Update 2026-12-27 (Quant P8, extension on the longer history; no edge claimed)
 Re-scored on all 34 close days the panel now holds (08-26..12-14): +7.98c, t 2.01, 2 losing days (new: 09-08 -78.2c), halves +8.24c / +7.73c; blind recompute agrees to the cent. One hour earlier (50 days): +8.22c, t 2.44, 3 losing. Weaker than the 29-day figure (+10.37c, t 2.95, 1 loss); Clopper-Pearson 95% upper bound on the YES rate 0.174, above break-even 0.139. Still a candle lead; kill unchanged. `research/notes/p8-brent-lasthour-extension-2026-12-27.md`.
+
+## Pre-registered decision rule for the fine-frame read (Quant P8, 2026-12-27 bell B; written BEFORE any 12-28 near-close frame exists)
+Command (run unchanged, no new variants): `python3 research/notes/p8-lasthour-maker-fillsim-fine-2026-12-26.py --fine --from-close 2026-12-28 --to-close <first day not scored>`.
+Dry-run today: `--fine --from-close 2026-12-27` scores 0 events (no Brent or natgas close has fine frames yet, energy reopens 12-27 23:00Z); `--selftest-upsample` runs end to end (mechanics only, interpolated quotes are not data, no number from it is quoted). Counts are by close day, nested rungs one bet.
+- Read nothing before 5 KXBRENTD close days with fine frames exist (earliest around Fri 2027-01-01 at one a weekday from 2026-12-28; later if a close is a holiday gap). Natgas is read alongside as a second series, not pooled into the Brent verdict.
+- SEAT (as a Rookie probe, $1,250 slot, 20 lots a close) only if ALL hold on the V0 engine rule: events with an in-band two-sided rung >= 3 of 5; events with a simulated fill >= 2 of 5; net P&L after maker fee over the filled events > 0; and V2 (tape upper bound) fills are not 0 where V0 fills are 0 (otherwise the fill rule, not the market, is what is being read).
+- DO NOT SEAT, status stays gated: 0 or 1 filled events of the first 5 closes. At 10 closes with <= 2 filled events set status `rejected: unfillable` (the lead is a taker edge only; the taker version is a fee-bearing cell P1/P3 can test, not a P8 maker).
+- Kill after seating is unchanged (2 YES finishes on a held rung in the first 8 filled events, or negative settlement P&L over them).
+- Looks counted so far: 14 (cell.py) + 1 (band edge) + 16 (extension) + 0 from this entry.
