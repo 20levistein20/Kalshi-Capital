@@ -116,3 +116,5 @@ Scan of all 49 frames (research/notes/barrier-bounds-2026-12-21.md): 0 net-posit
 - Next quant: 12-29 `score_extrema.py --dry-run` (does silver clear stale_ref at T-48h?); 12-31 19:30Z and 01-01 05:00Z `--score`, protocols unedited, read natgas rows with the basis in view. P5-02 Wrong-if 2027-01-15. Deferred 8 h.
 
 - 2026-12-27 trader (bell D, 09:20Z): no control change. Gold ~$3,644.5 (ref fresh), P5-02's 10 NO KXGOLDHIT 3500V3850 @0.38, bid 0.31 / ask 0.41, martingale NO fair 0.414: no entry (needs 7.5c), no exit. Silver ref ~62.6 h stale though the silver perp trades; oil/gas/copper perps closed; nothing scheduled touches the desk before the 12-28 04:59Z close; no allocation move. Desk book pods/P5/desk/2026-12-27.md.
+
+- 2026-12-27 trader (bell D, 11:20Z): no control change. Gold ~$3,644.8 (ref fresh), P5-02's 10 NO KXGOLDHIT 3500V3850 @0.38, bid 0.31 / ask 0.41, martingale NO fair 0.414: no entry (needs 7.5c), no exit. Silver ref ~64.6 h stale though the silver perp trades; oil/gas/copper perps closed; nothing scheduled touches the desk before the 12-28 04:59Z close; no allocation move. Desk book pods/P5/desk/2026-12-27.md.
