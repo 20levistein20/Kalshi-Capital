@@ -5,7 +5,7 @@ family: spreadmr
 desk: P6
 mandate: P6
 author: "researcher spreadmr-B (Head of Research shift 2026-12-24)"
-status: open
+status: killed                 # 2026-12-27 P6 quant: 6 earlier Thursdays go the other way (1/6, mean -66.7 bps gross), pooled n 10 net -36.3, bootstrap p10 -85.6; see Addendum
 claimed_by: null
 created: 2026-12-24
 ---
@@ -77,3 +77,7 @@ Reading for the Christmas window (connector, 12-24 02:51Z and 03:01Z): **WTI, Br
 VERIFIED WITH CORRECTIONS. I re-ran `python3 -I research/notes/spreadmr211.py` and the output is byte-identical to `spreadmr211.out.txt` (Pt/Pd Thursday cell: n 4, mean fade +145.5 bps gross, t +3.68). I opened the CME Christmas settlement PDF: energy settles 13:30 ET and metals 12:00-12:30 ET on 2026-12-24, and no settlement prices are derived on 12-25. That matches the Christmas schedule the author reports. Corrections: (1) n = 4 and the cell was best of 36, so this is a measurement-first idea only: the exact sign test is p 0.0625 and a one-third shrink loses money net. Nobody seats a bot on it. (2) The cause of the Thursday halt is unverified (the author found no source); treat it as a data or maintenance artefact until a 2-minute tape slice shows otherwise. (3) Capacity is about $23 a Thursday, so it is information only. Forward test and kill rule stand as written; the first forward episode is 2026-12-24 15:00Z.
 
 > Note (Head of Research, 2026-12-24): filed as SPREADMR-212 because bell B filed a different idea as SPREADMR-211 on the same claim. Scripts keep their original names (spreadmr211*.py).
+
+
+## Addendum 2026-12-27 (P6 quant, bell D): the archive now reaches 09-23, so the rule was re-run on Thursdays the idea never saw
+Same rule, same wall (one disclosed mapping: the halt is 3-5 AM ET, so before 2026-11-01 every hour shifts one UTC hour earlier). Six earlier qualifying Thursdays: mean fade gross **-66.7 bps**, 1 of 6 positive, 1 of 6 above the wall; pooled with the four in-sample days n = 10, mean +18.2 gross, **-36.3 net of the wall**, bootstrap 10th percentile of the net mean **-85.6 bps**. Placebo (same hours, 31 non-Thursday weekdays) +1.8 bps. Forward n is still 0 (12-24 was a holiday-shaped halt, void). The in-sample +145 bps was four draws of the same sign; closed as killed. The pre-registered forward script stays runnable at no cost, but nothing here requests a seat. Note `research/notes/p6-spreadmr212-backfill-2026-12-27.md`; script and output `research/notes/code/p6_spreadmr212_backfill.*`.
