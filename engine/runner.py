@@ -32,6 +32,7 @@ from . import history as venue_history      # not `history`: run_tick has a loca
 from . import outcomes
 from . import panel
 from . import perps as PERP
+from . import powerspp
 from . import perptape
 from .broker import Broker
 from .forecast_trader import ForecastTrader
@@ -239,6 +240,16 @@ def run_tick(root, data, now=None, snapshot=None, http=None, build_site=True, re
             o_stats = {"err": f"{type(e).__name__}: {e}"[:160]}
         if isinstance(snap.get("stats"), dict):
             snap["stats"]["outcomes"] = o_stats
+        if is_slow and http is None:
+            # ERCOT real-time prices, filed for good (engine/powerspp.py): a public page, at most every 30 min, and a
+            # failure here never costs the tick (tests and drills that pass their own `http` never reach it)
+            try:
+                from .http import http_json as _hj
+                pw_stats = powerspp.step(cfg, st.data, now, _hj, is_slow)
+            except Exception as e:
+                pw_stats = {"err": f"{type(e).__name__}: {e}"[:160]}
+            if isinstance(snap.get("stats"), dict):
+                snap["stats"]["powerspp"] = pw_stats
         if not is_slow:
             # settled ladders, prints and hourly candles from before the engine existed (engine/history.py):
             # a few public calls on fast ticks only, and a failure here never costs the tick either

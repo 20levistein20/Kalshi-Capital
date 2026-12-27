@@ -92,12 +92,13 @@ class Bucket:
 BUCKET = Bucket()
 
 
-def http_json(url, headers=None, timeout=12, retries=3, backoff=0.7, bucket=None):
-    """GET JSON. Raises HttpError. Never used for anything but public reads."""
+def http_json(url, headers=None, timeout=12, retries=3, backoff=0.7, bucket=None, text=False):
+    """GET JSON (or, with text=True, the decoded body as a str: public HTML pages such as ERCOT's price display).
+    Raises HttpError. Never used for anything but public reads."""
     low = url.lower()
     if any(p in low for p in FORBIDDEN):
         raise HttpError(url, -2, "forbidden path: the engine never touches account or order endpoints")
-    hdrs = {"User-Agent": UA, "Accept": "application/json", "Accept-Encoding": "gzip"}
+    hdrs = {"User-Agent": UA, "Accept": "text/html,*/*" if text else "application/json", "Accept-Encoding": "gzip"}
     if headers:
         hdrs.update(headers)
     b = bucket or BUCKET
@@ -111,7 +112,7 @@ def http_json(url, headers=None, timeout=12, retries=3, backoff=0.7, bucket=None
                 raw = r.read()
                 if r.headers.get("Content-Encoding") == "gzip":
                     raw = gzip.decompress(raw)
-                out = json.loads(raw.decode("utf-8"))
+                out = raw.decode("utf-8", "replace") if text else json.loads(raw.decode("utf-8"))
             b.on_ok()
             return out
         except urllib.error.HTTPError as e:

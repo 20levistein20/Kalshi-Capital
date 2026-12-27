@@ -251,6 +251,13 @@
     "max_bytes": 60000,
     "_stations": "NWS hourly forecasts for New York and Chicago, the two largest heating-demand cities in the gas pods' weather model (heating degree days)."
   },
+  "powerspp": {
+    "_doc": "ERCOT real-time settlement point prices filed for good to data/meta/power_spp.json (engine/powerspp.py, Engineering 2026-12-27 bell A, ops/requests/P7-power-mtd-capture.md): the live page every 30 min on slow ticks plus up to 4 finished days a tick from the dated pages (YYYYMMDD_real_time_spp.html) back 70 days. Public keyless GETs on ercot.com (DATA_SOURCES.md); NOT probed from Actions before it was written (the shell cannot reach ercot.com), so read stats.powerspp in health.json after the first slow ticks: pages > 0 and errors 0 means the layout parsed; errors > 0 with last_err 'Shape' means the table differs from the one read through WebFetch (header Oper Day, Interval Ending, HB_*, LZ_*; day MM/DD/YYYY, interval HHMM). Set enabled false to stop it.",
+    "enabled": true,
+    "every_s": 1800,
+    "max_backfill": 4,
+    "backfill_days": 70
+  },
   "scoring": {
     "bar_hours": 24,
     "min_bars_sharpe": 5,
