@@ -1,0 +1,15 @@
+# P6: how wrong would the barrier feed have to be? Cushion of every crossed gold and silver LOWM strike vs the measured perp-to-print basis (2026-12-27, quant P6, bell F)
+Script `research/notes/code/p6_barrier_cushion_vs_basis.py`, output `.out.txt` beside it (reads `data/` via `engine.panel`, run `python3 -I`). Connector reads 09:58-09:59Z: `get_market` KXSILVERLOWM T43 and KXGOLDLOWM T3600, order books T45 and T3600.
+
+## Measured
+- Basis: perp hourly close at the settle hour against the KXGOLDD / KXSILVERD print, n = 61 events each. Gold mean +4.7 bp, mean |d| 8.3, p95 18.6, **max 23.0 bp**. Silver mean +5.6, mean |d| 8.6, p95 21.1, **max 43.4 bp**.
+- Cushion of each crossed strike over the lowest hourly perp CLOSE in the window (gold 3,572.70, silver 40.80), as a multiple of that max basis: gold T3650 9.2x, T3700 15x, T3750 20.6x, T3800 26x; silver T43 11.8x, T44 16.7x, T45 21.5x, T46 26x, T47 30x. Gold T3600 is 3.3x (76 bp over the lowest close; 264 bp over the lowest wick 3,505). Silver T41 is 1.1x: not a trigger.
+- Silver strikes T43-T47 all show YES bid 0.95 x 200 with NO ask 0.05 (T43 `open_interest_fp` 0, `volume_fp` 0): a standing bid, no flow. Silver T45 book: YES bids 0.95 x200, 0.50 x200, 0.01-0.04 x52k.
+- **Gold T3600** (rule text identical to T3650, feed 3712): `last_price` 0.99, `volume_fp` 217.5, YES bid **0.16 x 32**, NO ask 0.84, no YES ask. 20 hourly closes sit under 3,600 (12-22 05:00-20:00Z and 12-23 04:00-17:00Z), 9 of them by 25 bp or more (more than the largest gold basis), 3 by 50 bp, the lowest 3,572.70. The 12-22 KXGOLDD T3600 rung finalized NO, so the 5 PM print was at or below 3,600. By rule this strike is as certain as T3650, quoted at 0.16. P6-05 skips it only because `margin_pct` 1.0 asks for a single close 36 points under.
+
+## What this does and does not say
+- It bounds the PERP-to-print gap (same-source ladders), not the barrier feed itself. The silver barrier feed (`Metal.Index.SILVER/USD`, 3154) vs the perp's `Metal.XAG/USD` stays untied (p6-silver-feed-tie-2026-12-26.md); a 5 to 13% cushion makes a feed difference that large implausible, not impossible. Settlement 12-31 22:00Z is the test.
+- The edge per strike is about 3.9c on a 0.96 bid (fair 0.99 less fee 0), 30 lots = $1.2 EV; capacity is the NO flow, which is zero on silver. Dust, not a growth engine.
+
+## Draft, not seated
+`research/notes/code/p6_triggered_barrier_gold_m2.draft.txt` = P6-05's file plus one change in the EVOLVE-BLOCK `triggered()`: also trigger when at least 8 separate hourly closes are 0.25% or more beyond the strike. It triggers gold T3600 (9 closes) and nothing else new. `admit.py --parent P6-05`: **REWORK once**, similarity 0.965 to the unseated sibling `p6_triggered_barrier.py` (same wall as ops/requests/P6-gate-mutant-similarity.md). I did not pad the file to get under the detector, and moved it out of `strategies/` so it cannot be seated by accident. If the PM wants T3600, the cheap route is a `margin_pct` 0.75 PARAMS change by the trader if it were inside BANDS (it is not: the band is 1.0-3.0), so it needs a PM decision or an Engineering gate fix.
