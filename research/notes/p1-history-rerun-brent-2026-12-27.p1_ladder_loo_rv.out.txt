@@ -1,0 +1,17 @@
+Crude ladder leave-one-out RV (P1)  params={}
+  history: 2861 steps, pnl 11.74 (0.00117), dd 0.00863, sharpe 0.27, fills 193 (perp 0), fees 24.66, edge@fill 0.06561, errors 0
+      out-of-sample half: pnl 59.73, sharpe 3.21, fills 82
+      Kalshi history 2026-08-22 00:00Z to 2026-12-19 04:00Z: 2861 hourly frames, 4468 rungs on 180 events (series KXBRENTD,KXBRENTW,KXWTI,KXWTIW)
+      ASSUMED: 20 contracts displayed on each quoted side of every hourly CLOSING quote (candles carry no size); taker fills only (no prints: a resting order never fills); no ext feeds; 0 crossed quotes given no size; 0 rungs without a result
+      perps: on 2376 of 2861 frames (5 with no ladder quote), candles 2026-09-10 15:00Z to 2026-12-26 01:00Z, 11 perps. ASSUMED: quoted at the hourly close -+ half the ledger's median open-book spread (11 of 11 perps; else 5 bps), 500 contracts a side; ref = the ledger's index on 1150 of 12106 candles, else the close (basis 0: a basis signal is not testable); an hour with no candle has no perp quote
+      close days before the first perp candle cannot show a perp-priced bot anything: count only the days it could trade
+      bets by event (nested rungs of one close are one bet): 119 (62 won, 57 lost), net 11.74, mean 0.1, worst -11.71, best 15.04, t 0.21, best is 128% of the profit
+      bets by close day (ladders closing the same day move together): 72 (37 won, 35 lost), net 11.74, mean 0.16, worst -16.65, best 16.54, t 0.2, best is 141% of the profit
+        KXBRENTD: 48 (28 won, 20 lost), net 37.47, mean 0.78, worst -8.5, best 13.08, t 1.03, best is 35% of the profit
+        KXBRENTW: 13 (3 won, 10 lost), net -10.99, mean -0.85, worst -7.42, best 8.93, t -0.57
+        KXWTI: 58 (31 won, 27 lost), net -14.74, mean -0.25, worst -11.71, best 15.04, t -0.37
+      fills on a quote of an hour in which the rung did not trade: 87 of 193  (stale-quote risk: read these as unproven)
+      verdict: positive but not told apart from luck: t 0.2 on 72 close days (2+ wanted); 35 losing days, worst -16.65 against a mean of 0.16
+      longest stretch without a fill 3.62 days (idle rule off in this replay)
+      ranking rules off in this replay (the weekly cull of a desk's worst bot and the death of the bottom desk: a one-bot sandbox is always last, so they would just stop it at its first losing weeks). Live, 'pod-black' would have fired first on 2026-09-14 00:00Z if this bot was the worst on its desk or its desk the worst in the fund (bottom of the ranking 2 weeks running with P&L -13 since inception); 18 such weekly passes in all
+  (sim P&L is plumbing only; judge on snaps/candles/history out-of-sample)

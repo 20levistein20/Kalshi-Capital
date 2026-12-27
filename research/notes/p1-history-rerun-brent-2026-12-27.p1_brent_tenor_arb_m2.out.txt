@@ -1,0 +1,16 @@
+Brent ladders: basis fair, trading vol (P1)  params={}
+  history: 2800 steps, pnl -50.11 (-0.00501), dd 0.02267, sharpe -0.39, fills 893 (perp 90), fees 108.43, edge@fill 0.01353, errors 0
+      out-of-sample half: pnl -50.11, sharpe -0.55, fills 893
+      Kalshi history 2026-08-22 00:00Z to 2026-12-19 04:00Z: 2800 hourly frames, 1641 rungs on 81 events (series KXBRENTD,KXBRENTW)
+      ASSUMED: 20 contracts displayed on each quoted side of every hourly CLOSING quote (candles carry no size); taker fills only (no prints: a resting order never fills); no ext feeds; 0 crossed quotes given no size; 0 rungs without a result
+      perps: on 2376 of 2800 frames (9 with no ladder quote), candles 2026-09-10 15:00Z to 2026-12-26 01:00Z, 11 perps. ASSUMED: quoted at the hourly close -+ half the ledger's median open-book spread (11 of 11 perps; else 5 bps), 500 contracts a side; ref = the ledger's index on 1150 of 12106 candles, else the close (basis 0: a basis signal is not testable); an hour with no candle has no perp quote
+      close days before the first perp candle cannot show a perp-priced bot anything: count only the days it could trade
+      bets by event (nested rungs of one close are one bet): 23 (11 won, 12 lost), net -2.62, mean -0.11, worst -29.25, best 62.65, t -0.03
+      bets by close day (ladders closing the same day move together): 23 (11 won, 12 lost), net -2.62, mean -0.11, worst -29.25, best 62.65, t -0.03
+        KXBRENTD: 18 (9 won, 9 lost), net 19.32, mean 1.07, worst -29.25, best 62.65, t 0.21, best is 324% of the profit
+        KXBRENTW: 5 (2 won, 3 lost), net -21.94, mean -4.39, worst -14.78, best 12.68, t -0.87
+      fills on a quote of an hour in which the rung did not trade: 426 of 803  (stale-quote risk: read these as unproven)
+      verdict: LOSES on Kalshi's history: -2.62 over 23 close days (mean -0.11 a day)
+      longest stretch without a fill 86.92 days (idle rule off in this replay)
+      ranking rules off in this replay (the weekly cull of a desk's worst bot and the death of the bottom desk: a one-bot sandbox is always last, so they would just stop it at its first losing weeks). Live, 'weekly-cull' would have fired first on 2026-11-23 00:00Z if this bot was the worst on its desk or its desk the worst in the fund (worst bot in P1: P&L -14.09, Sharpe -1.47); 6 such weekly passes in all
+  (sim P&L is plumbing only; judge on snaps/candles/history out-of-sample)
