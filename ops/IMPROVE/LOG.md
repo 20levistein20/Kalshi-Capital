@@ -58,7 +58,7 @@ For the owner (not changeable by this loop):
 
 ## Runs
 - **2026-12-27 01:40Z — replays stopped for good at their first losing weeks, and said nothing** (Fable).
-  Prompt: `ops/IMPROVE/prompts/20261227T0125Z-replays-stopped-at-first-losing-week.md`. Commit `d6aad44`.
+  Prompt: `ops/IMPROVE/prompts/20261227T0125Z-replays-stopped-at-first-losing-week.md`. Commit `5c019d5`.
   - Audit scores (1-10): engine correctness 8 · data coverage 8 · realism of fills/fees/funding 6 · live models 3 ·
     research velocity 6 · honesty of measurement 8 (9 was too high: this bug sat in the main tool) · competitiveness
     of the desks 3 · on track to a real edge 4.

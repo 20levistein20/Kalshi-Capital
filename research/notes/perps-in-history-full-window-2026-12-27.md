@@ -1,7 +1,7 @@
 # Perp-priced ladder bots on the full history, after the replay fix (Fable improvement run, 2026-12-27 01:30Z)
 
 **This replaces the table in `perps-in-history-2026-12-26.md`, which was wrong in a way that matters.** Until commit
-`d6aad44` a replay ran the fund's two ranking rules inside its one-bot sandbox: the Referee's weekly cull (worst bot
+`5c019d5` a replay ran the fund's two ranking rules inside its one-bot sandbox: the Referee's weekly cull (worst bot
 of a desk) and death by ranking (bottom desk two weeks running). A lone bot is always last, so every replay stopped
 for good at the first weekly passes it was under water, went on for weeks with no order, and reported only the close
 days before, without a word. In that table every file with 5 to 8 close days (of 16 possible) had been stopped that
