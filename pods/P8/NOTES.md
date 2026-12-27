@@ -904,3 +904,6 @@ Tests in `tests/test_dispatch.py`; detail in `ops/IMPROVE/LOG.md`. The request f
 - Next: 12-27 23:30Z reopen marks (act only at -$40); 12-28 closes: fine-frame fill sim (`--fine --from-close 2026-12-28`), forward scorers, first `data/fine` days; if P8-05 stays at 15 fills nothing else to seat.
 - Trader 12-27 01:5xZ (bell F): still 15 fills (none since 19:57Z), life +$380.68, rank 1, loss 0.28%; scorer v2 unchanged (10 scored / 7 clusters / 4 subject groups: no read). No controls changed, 0 subagents (clock-gated).
 - Next: 12-27 23:30Z reopen read (act only at -$40); 12-28 closes for kill (b) and the fine-frame scorers; first `data/fine` days.
+
+## Trader shift 12-27 03:1xZ (bell A, trade:P8:2026122703)
+- P8-05 alone, 16 fills (1 new Brent T88 NO lot, +1c at fill), life +$381.24, rank 1, loss 0.28%; scorer v2 unchanged: 4 subject groups, no read. No controls changed; quotes pulled 20:00-23:30Z on 12-27 as pre-registered. Next gates: 12-27 23:30Z reopen marks, 12-28 closes. (Housekeeping for the PM: `overrides.json` still lists retired P8-02/P8-04.)
