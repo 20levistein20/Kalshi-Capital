@@ -1,0 +1,113 @@
+PRE-REGISTRATION: P3-03 shoulder internals (Quant P3, 2026-12-27)
+Written BEFORE any settlement outcome was read for this study (no call to engine.panel.outcomes, settled.json,
+settle_values or panel.prints has been made by anything in this study; the selection stage below is written so that
+it cannot make one). Files (all under research/notes/, prefix p3-shoulder-internals-2026-12-27):
+  .select.py  -> .taken.frozen.json + .select.out.txt   (stage 1: QUOTES ONLY; freezes the lists)
+  .score.py   -> .score.out.txt                          (stage 2: reads the frozen file, only then the outcomes)
+  .md         the note.   Both scripts run as: python3 -I research/notes/<file> from the repo root.
+
+QUESTION
+Inside P3-03's own cell (p3_natgas_shoulder_sell_m1.py): (1) which rungs does the live entry rule actually take and do
+they carry the cell's edge? (2) what is the cell worth in dollars under the bot's real caps (capacity-limited or
+rounding error)?
+
+SAMPLE
+Series KXNATGASD only, every event the data hold, two sources kept apart and never mixed in a rate:
+ H = engine.panel.history_frames(data): Kalshi's hourly candles from before the engine existed. CAVEAT stated in every
+     output: yb/ya are the CLOSING best bid and ask of the hour (one quote an hour, nothing in between), the sizes are 0
+     / unknown, so the displayed depth is ASSUMED = 20 contracts on each quoted side (as backtest.py --mode history
+     does, --hist-depth 20; the taker gets half). No perps in those frames.
+ R = engine.panel.frames(data) (no fine=True): the engine's recorded frames, about every 30 min, REAL displayed size
+     (ybs is the size at the NO ask the bot buys at). An event that appears in both H and R would be counted once, in R
+     (the select stage prints the overlap; it is expected to be empty).
+ Frames with ok false or a market flagged `stale` are skipped (as runner.build_view does). A market with no result, or a
+ non-binary result, is excluded from scoring and counted in the output. Events whose close has not happened / that have no
+ result yet are listed and not scored.
+ No look-ahead: a frame is used only for the quote at its own ts; the outcome is read only in stage 2.
+
+THE BOT'S ENTRY FILTER, REPRODUCED EXACTLY (file lines 38-107, params as seated: h_lo 0.6, h_hi 1.25, max_spread 0.05,
+mid_lo 0.10, mid_hi 0.25, shrink 0.55, edge_min 0.04, event_cap_usd 150, max_rungs 3, px_cap 0.92, fill_frac 0.5)
+ For a frame (ts) and an event (all of its rungs in that frame; the rule never reads strike type; the count of
+ non-"greater" rungs taken is printed):
+   h = (close - ts)/3600; the frame is in the window iff 0.6 <= h <= 1.25 (close > ts);
+   a rung is a candidate iff 0 < yb < ya < 1, round(ya-yb,4) <= 0.05+1e-9, mid = 0.5*(yb+ya), 0.10 <= mid < 0.25;
+   na = round(1-yb,4) (the NO ask), p_yes = 0.55*mid, fee = (cost of a 100-lot at na incl. the engine's taker fee, i.e.
+   engine.fees.fee(cfg from config/fund.json, market, na, 100)/100 with the market's own fee multiplier) so fee is per
+   contract on a 100 lot, edge = (1-p_yes) - na - fee;
+   TAKEN iff edge >= 0.04 and na <= 0.92, sorted by edge descending (stable, frame order breaks ties), first 3.
+ A frame is ELIGIBLE iff it is in the window and at least one rung is TAKEN. The primary list takes the LAST eligible
+ frame per event in the window (the user's instruction). For H the window holds exactly one frame per event (h = 1.0).
+ SECONDARY, descriptive, inside Look 1 (not a new look): for R events the FIRST eligible frame too, because the audit
+ (p3-03-code-audit-2026-12-26.md item 3) says the live bot buys on the first tick in the window; it is listed and
+ scored as a labelled variant and never pooled with the primary. Not modelled: the second-tick dribble (audit item 8),
+ per-order cash limits, other bots' positions on the same subject.
+ If an event has no eligible frame, its CELL rungs (for B) are those of the last frame in the window (cell.py's
+ convention); if it has no frame in the window at all it is listed as "no window frame".
+
+CLASSES OF CELL RUNG (at the event's primary frame; cell rung = candidate by band 10-25c and spread <= 5c)
+  TAKEN       in the TAKEN list;
+  REJ_EDGE    edge < 0.04 (the rungs "below the edge_min line"; the comparison group of B);
+  REJ_PX      edge >= 0.04 but na > 0.92;
+  REJ_MAXR    edge >= 0.04, na <= 0.92, but ranked 4th or lower.
+ The select stage freezes, per event, every cell rung with its class, YES bid/ask, mid, NO ask, fee/contract, edge,
+ displayed size, frame ts and h. Nothing after that point is chosen with an outcome in view.
+
+THE STUDY (4 looks in total; each look is one pass of stage 2 on the outcomes; re-running the same code on the same data
+to check it is byte-identical is not a look; if I change the scoring code after seeing a number, that is a 5th look and
+I will say so)
+ LOOK 1 = (A) For every event: the rungs TAKEN with YES mid, NO ask, fee/contract, number of rungs; then, from the frozen
+   list only, the realised result per rung and per event: net cents per contract = (1[YES lost] - na - fee)*100, fee per
+   contract on a 100 lot (cell.py and the bot's edge test use this convention), held to settlement; event result = mean
+   of its taken rungs (nested rungs are one bet); close day = UTC day of the close (events on one UTC day = one day,
+   KXNATGASD lists one event a day, so event and day coincide). Reported: n events, n rungs, YES hits, mean net, t of the
+   mean over close days (only when n >= 3), losing events with rung and loss, first half / second half of close days in
+   time order (first n//2 days vs the rest), H and R apart and H+R as a labelled pool. Plus the variant above.
+ LOOK 2 = (B) TAKEN vs REJ_EDGE (primary), with REJ_PX and REJ_MAXR reported as separate classes and never merged into
+   either side, by mid bucket [10,13), [13,16), [16,20), [20,25) (cents, low inclusive) and for all buckets:
+   rungs, events, independent close days (a day counts for a class/bucket if at least one rung of it sits there), mean mid,
+   YES hits, YES hit rate, expected hits = sum of mids, Wilson 95% upper bound of the hit rate, net cents per rung,
+   net per independent bet (rung mean within event, then event mean within day, then mean over days), t where >= 3 days,
+   losing days, halves. H and R pooled as one table (R rungs are few; each source's counts are printed beside it).
+   The difference TAKEN minus REJ_EDGE is computed per bucket and for all buckets on the day-level means with a Welch t
+   where both sides have >= 3 days.
+   FIXED READING RULE for the verdict line: "better" only if BOTH classes have >= 20 independent close days AND the
+   Welch |t| of the difference >= 2 AND the difference has the same sign in both halves AND TAKEN is the higher; "worse"
+   likewise with TAKEN the lower; anything else prints "unreadable at this n". (With ~2 YES hits expected in ~80 rungs
+   I expect "unreadable".)
+ LOOK 3 = (C) Dollars under the live caps. For each event with a TAKEN list of k rungs (frozen, primary frame):
+   budget per rung = 150/k (cap 150 x size_mult 1; remaining = cap; share = remaining/k as in l.93-96; the cap is
+   reduced to the subject loss limit only if that is below 150 - it is not), cost_per = na + fee/contract (100-lot),
+   qty = min(floor(budget/cost_per), floor(depth*0.5)) for DISPLAYED depth 5, 20 and 100 on each side (qty < 1 = no
+   fill; the bot does not redistribute the unspent budget). H events: the depth given (assumed). R events: the same
+   three depths AND, as an extra descriptive column, the real displayed size ybs at the frozen rung. Dollars per rung:
+   qty*((1[YES lost]) - na) - engine.fees.fee(cfg, market, na, qty) (the per-order fee rounded UP to the cent, as the
+   broker charges it), held to settlement. Reported per depth: events with fills, cost per event, $ per event with fills
+   (mean, worst, best), $ per close day over ALL close days in the sample including days where the filter takes nothing,
+   the TOTAL over H, over R and over H+R, as % of the desk's $100,000 and of P3-03's $2,500 allocation, the number of
+   losing events with rung and dollar loss, and the capacity check (cost / event cap). The worst event is quoted with its
+   rung. The audit says the allocation is $5,000 (Rookie half applies); I print the % of $2,500 as asked and of $5,000
+   beside it.
+ LOOK 4 = (D) Required event_cap_usd for 1% of desk capital ($1,000) over 20 close days:
+   r = (sum of net $) / (sum of cost $) of the TAKEN events at unconstrained size (depth infinite, cap 150, so the
+   result is a rate of return on cost, free of the depth limit); f = (close days on which the filter takes >= 1 rung) /
+   (all settled close days in the sample, H+R); C* = 1000 / (20 * f * r) (expected taken events in 20 days = 20 f; each
+   returns r on its cost, cost = C* up to floor rounding). Also printed: C* at r/2 (a measured net that is half as large)
+   and, as the second reading, the same with the whole CELL (every 10-25c rung at the frame, one contract each, not just
+   the taken ones: r_cell = sum net / sum (na+fee), f_cell = days with >= 1 cell rung / all days). Then against the locked
+   limits in fund/risk.py (read, not edited): MAX_MARKET_LOSS_FRAC 0.005 -> $500 a market; MAX_SUBJECT_LOSS_FRAC 0.015
+   -> $1,500, and 0.30 x room: room is the pod's dollars to its next ladder line, 5% x $100,000 = $5,000 when green with
+   no drawdown (0.30 x 5,000 = $1,500) and 4,610.07 as the live room that scripts/status.py printed for P3 at
+   2026-12-27 10:51Z (0.30 x 4,610.07 = $1,383.02; saved in the output); the nested NO legs on one close are ONE subject
+   (fund/subjects.py: U:NG@close) whose worst loss is the whole cost, so the event's cost + fees must be <= the subject
+   limit, each rung <= $500, and the cash of the bot ($2,500 allocation) bounds the budget too. Displayed size bounds the
+   cost as sum over rungs of floor(0.5*depth)*cost_per: printed for depth 20 (assumed), 100 and the real recorded sizes.
+   Verdict of D in numbers: C* against min(subject limit, 3 x market limit, cash, displayed-size cost); the maximum the
+   cell could contribute at the largest allowed cap (f * r * Cmax * 20 as % of $100,000).
+
+WHAT I WILL NOT DO: recommend seating, retiring or tuning; edit anything under data/, engine/, fund/, config/, scripts/,
+tests/ or another desk's files; call any account tool; use git. Self-test of the scoring code before the real run uses
+SYNTHETIC outcomes only (never reported), so the 4 looks are the first reading of real results.
+WHAT A MUTANT COULD CHANGE (to be listed in the note with the n needed to tell): edge_min (0.03-0.10), mid_lo, shrink
+(0.40-0.80), max_rungs, window (h_lo 0.4-0.8, h_hi 1.0-1.6), max_spread (0.02-0.08), event_cap_usd (0-300), fill_frac.
+n needed is computed in the note from the measured hit rate, by the binomial rule of three / a two-sample proportion
+power calculation, and shown with its inputs.

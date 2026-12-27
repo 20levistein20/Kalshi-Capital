@@ -1,0 +1,102 @@
+PRE-REGISTRATION  p3-quiet-day-2026-12-27   (written 2026-12-27 ~11:00Z, BEFORE any settlement outcome of this study was read)
+Desk P3 quant. Question: does the realised movement of the KXNATGASD ladder's own centre earlier the same day, relative to the
+ladder's quoted width, predict how far the final print lands from the centre in the last hour, and does the P3-03 cell pay more
+on quiet days? One idea, one hypothesis, no scan.
+
+WHAT I HAD READ BEFORE WRITING THIS
+ - roles/_COMMON.md; last-hour-shoulder-2026-12-26.md; p3-second-mechanism-2026-12-26.md (section 2a) and its centre script;
+   strategies/p3_natgas/p3_natgas_shoulder_sell_m1.py; scripts/cell.py (source).
+ - From those notes (not from this study): pooled rms z about 0.70 at 1 h, and the P3-03 cell figures of the last-hour-shoulder
+   note. No outcome of any event was re-read for this study.
+ - STRUCTURE ONLY, run before this file (p3-quiet-day-2026-12-27.structure.py / .structure.out.txt): panel.prints used for KEYS
+   (does a print exist), no rung result, no print value, no Q, centre, sd, z or net printed. It gave only eligibility counts
+   from quotes: 65 KXNATGASD events have a print; 56 have a centre and sd at ~1 h; 48 also have what Q needs; 48 distinct close
+   days; 44 of them have a P3-03 cell rung at the ~1 h frame. I therefore know the sample sizes below, not any outcome.
+
+DATA AND ITS LIMITS (to be repeated in the note)
+ - Sources: engine.panel.history_frames (Kalshi's hourly candles: yb/ya are the CLOSING best bid and ask of that hour, one quote an
+   hour with nothing in between, sizes 0 so the depth is UNKNOWN, no perps) and engine.panel.frames (recorded frames, real sizes,
+   about 30 minutes apart). Settlement print per event: engine.panel.prints(data)[event]["v"] (the same print as
+   data/meta/settle_values.json); rung results: panel.outcomes, binary 0/1 only.
+ - SAMPLE: every KXNATGASD event that (i) has a settlement print, (ii) has a two-sided 'greater' ladder in frames (yb<ya, 0<yb,
+   ya<1, strike type 'greater', strike = the market's strike floor), and (iii) passes the Q and z1 definitions below.
+ - DEDUPE: the unit is the event ticker (one event per close day; the script asserts one event per close date). If an event or a
+   close date has frames in BOTH sources, ONLY the history (hourly candle) frames are used for it, recorded frames are dropped for
+   that event; never a mixture inside one event. (Structure run: 0 events are in both, so this rule should bite on nothing; the
+   script prints the count.)
+
+ESTIMATOR AT A FRAME (the existing centre script's, unchanged)
+ - Keep two-sided rungs with spread (ya-yb) <= 5c; mid = (yb+ya)/2; sort by strike ascending; monotone envelope = running minimum
+   of mids from the lowest strike up; need >= 5 such rungs.
+ - centre c = the strike where the envelope crosses 0.50, by linear interpolation (the first crossing).
+ - ladder sd s = (K25 - K75)/1.349, where K25 and K75 are the interpolated strikes where the envelope crosses 0.75 and 0.25 (that
+   is, the normal-fit sd implied by the interquartile range of the envelope); defined only if both crossings exist. A frame with a
+   centre but no sd can still give a centre change, but can not give s.
+ - Units: dollars per MMBtu (the strike unit).
+
+FRAMES
+ - decision frame D1: the newest frame whose time to the close is in [0.5, 1.5] h (history: the h = 1 hourly candle). z1 and the
+   P3-03 cell both use D1. (The P3-03 bot's own window is 0.6-1.25 h; the cell wording in the brief is 0.5-1.5 h and cell.py uses
+   it; I use it.)
+ - conditioning frames: for each target k in {6, 5, 4, 3, 2} h before the close, the frame with |h - k| <= 0.3 closest to k
+   (history: exactly h = k). Each is strictly earlier than D1 (the script asserts ts < ts(D1)): no look-ahead.
+
+THE CONDITIONING VARIABLE
+ - hourly changes: for consecutive targets (6->5, 5->4, 4->3, 3->2) where BOTH frames have a centre: dc = c(later) - c(earlier),
+   divided by sqrt(dt) with dt the actual hours between the two frames (1.0 on history), so every change is "per sqrt-hour".
+ - N = the sample standard deviation (ddof = 1) of those scaled changes, needing at least 3 of the 4 changes; fewer -> the event
+   is not in the sample. (N is in $ per sqrt-hour, no ladder width in it.)
+ - W2 = s(2 h frame) / sqrt(h2), h2 = the actual hours to the close of the 2 h frame (2.0 on history); the event needs s at 2 h.
+ - Q = N / W2  ("realised hourly movement of the ladder's centre over hours 6 to 2, divided by the ladder's quoted hourly width
+   at 2 h"). Q near 1 would mean the ladder's width matches the day's own centre movement; low Q = a quiet day.
+
+THE OUTCOMES
+ (a) z1 = (print - c(D1)) / s(D1), the print being panel.prints()[event]["v"]. d1 = print - c(D1) in dollars.
+ (b) the P3-03 cell net, cents per contract per event: at D1, buy NO on each rung with YES mid in [10c, 25c) and spread <= 5c,
+     at the NO ask = 1 - yb (taker); net = (1 - rung result) - price - fee, x100. Fee = 0.07 x mult x p x (1-p) per contract with
+     Kalshi's round-up to the cent on a 100-lot, i.e. engine.fees.kalshi_fee exactly as scripts/cell.py's score() (mult from the
+     market's fee field). Nested rungs of one event are ONE bet (the event's mean over its rungs). One bet per event, held to
+     settlement, no exit. An event with no rung in the cell has no bet. The output also prints the same pooled mean with the
+     unrounded fee 0.07 p (1-p) as a check (it is not a look).
+
+THE TESTS  (4 looks in total, none beyond)
+ LOOK 1  Spearman rank correlation rho(Q, |z1|) over the test-1 sample (expected n 48). Direction pre-declared POSITIVE (high Q,
+         a day whose centre has moved more than the ladder allows, should land farther from the centre). p: one-sided
+         permutation (20000 shuffles of |z1| against Q, python random.Random(20261227)); two-sided 95% interval by the Fisher
+         transform with se = sqrt(1.06/(n-3)) (Bonett-Wright). Also printed under this look: the two halves in time order, the
+         sample rms z and rms z by Q tercile (descriptive of the same statistic; the pooled 0.70 of the earlier notes is the
+         comparison), and the power arithmetic (what rho the test could and could not detect).
+ LOOK 2  The cell's net cents per event by Q tercile. Terciles are formed over the events that have BOTH Q and a cell bet
+         (expected 44), ranked by Q ascending, ties broken by close date; tercile i = ranks [i*n//3, (i+1)*n//3). For each
+         tercile: events, mean Q, mean net, t of the mean (None if sd = 0 or n < 3), losing events, worst event, first and second
+         half of that tercile in time order. Also the difference (lowest Q tercile minus highest Q tercile) with a one-sided
+         permutation p (20000 shuffles of the Q-tercile labels, seed 20261227 + 1). Pre-declared: this look is dominated by where
+         one or two losing events fall and is low powered; the script prints the smallest difference it could have detected.
+ LOOK 3  ARTEFACT CONTROL. Q and |z1| both carry a ladder width in the denominator (s at 2 h and s at 1 h) and those two widths
+         are correlated, which by itself would make rho(Q, |z1|) positive with NO relation between movement and miss. So:
+         rho(N, |d1|) in raw dollars (no ladder width in either) with one-sided permutation p (seed 20261227 + 2), and the
+         rho(s(2 h), s(1 h)) between the two widths. Pre-declared reading: the signal in Look 1 counts only if rho(N, |d1|) is also
+         positive.
+ LOOK 4  RESERVED, not a hypothesis. Used only to re-run after a defect in data or code that is found in the output and fixed;
+         the note then reports both runs. If unused the note says "look 4 unused".
+
+VERDICT RULE (fixed now)
+ - "predicts: usable as a filter" requires ALL of: (1) Look 1 rho > 0 with one-sided permutation p <= 0.05; (2) Look 3
+   rho(N, |d1|) > 0; (3) Look 2: lowest-Q tercile mean net > highest-Q tercile mean net, one-sided permutation p <= 0.10, and the
+   lowest tercile's first and second halves both > 0.
+ - "no relation" requires the upper end of the 95% Fisher interval of Look 1's rho to be below +0.30 (an effect of that size or
+   bigger is then excluded). Anything weaker than that cannot say "none".
+ - otherwise "unreadable at this n", and the note says which of (1), (2), (3) held.
+ Look 1 true-positive with Look 2 failing is therefore "unreadable at this n", stated with what held.
+
+STATED IN ADVANCE
+ - n is about 48 events on 48 close days from one season (August to December 2026, mostly one regime), neighbouring days not
+   independent (autocorrelated gas volatility), so the effective n is below 48.
+ - With n = 48 a Spearman test has a standard error near 0.15: it can see rho of about 0.28 or more as significant, and 80%
+   power needs about 0.40. The note must say what it could not detect (rho below about 0.3).
+ - The P3-03 cell has about one losing event in 44 on these quotes, so Look 2 is close to unreadable whatever Q does.
+ - History frames are hourly closing quotes with size unknown; what the cell would fill in size is not tested here.
+ - Nothing here recommends seating or changing a bot. It can only say what a later mutant could test and what n it needs.
+
+FILES: p3-quiet-day-2026-12-27.{prereg.txt, structure.py, structure.out.txt, py, out.txt, md}. Nothing under data/, engine/, fund/,
+config/, scripts/, tests/ is touched; no account tool is called; nothing is committed by me.

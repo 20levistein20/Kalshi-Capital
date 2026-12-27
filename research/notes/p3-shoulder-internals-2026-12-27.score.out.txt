@@ -1,0 +1,264 @@
+P3-03 shoulder internals, stage 2 (score)
+frozen lists: p3-shoulder-internals-2026-12-27.taken.frozen.json sha256 51c4556507787a626a0f1577e94ea696a73a7707ee5e269bbd0706f525d9001a  (written by the select stage from quotes only)
+prereg: p3-shoulder-internals-2026-12-27.prereg.txt sha256 d9e3aacdfa6a876b6b065dd38e1b0bb8f5a016e87fe9435dfc44cb62b2078287
+params replayed: {"edge_min": 0.04, "h_hi": 1.25, "h_lo": 0.6, "max_rungs": 3, "max_spread": 0.05, "mid_hi": 0.25, "mid_lo": 0.1, "px_cap": 0.92, "shrink": 0.55}
+H = Kalshi history candles: yb/ya are the CLOSING bid/ask of the hour (one quote an hour), sizes unknown; displayed depth ASSUMED = 20 per side.
+R = engine recorded frames with real displayed size. Net = cents per contract, taker fee per contract on a 100 lot, held to settlement.
+outcomes read: 30461 binary market results (0 non-binary ignored); looks taken in this file: 4 (A, B, C, D)
+events in the frozen file 68; settled with a window frame (the sample): 67 (H 63, R 4); no result yet: ['2026-12-28']; no frame in the window: [('R', '2026-12-28')]
+close days in the sample: 67 (2026-08-24 to 2026-12-24); KXNATGASD lists one event a close day, so event = day
+Mon-Thu calendar days between the first and last close with no KXNATGASD event in the sample (holidays, unlisted, or no quote in the window): 5: ['2026-09-07', '2026-10-12', '2026-11-11', '2026-11-26', '2026-12-08']
+Friday/weekend closes: 0 in the sample
+cell rungs scored at the primary frames: 96; rungs of settled events with no binary result (excluded): 0 []
+
+==============================================================================================================
+LOOK 1 (A). What the live entry filter takes, per event, and what those rungs realised (primary = LAST eligible frame in the window)
+==============================================================================================================
+day        src  k  rungs: strike  YESmid  NOask  fee/ct   edge  shown | YES hit?  net c/ct   || event net c/ct
+2026-08-24  H   1  T2.830   23.5c  0.77  0.0124  +0.088      0 | no         +21.76  || +21.76
+2026-08-25  H   1  T2.860   17.5c  0.84  0.0095  +0.054      0 | no         +15.05  || +15.05
+2026-08-26  H   1  T2.905   20.0c  0.82  0.0104  +0.060      0 | no         +16.96  || +16.96
+2026-08-27  H   1  T2.910   20.5c  0.80  0.0112  +0.076      0 | no         +18.88  || +18.88
+2026-08-31  H   1  T2.940   22.5c  0.78  0.0121  +0.084      0 | no         +20.79  || +20.79
+2026-09-01  H   0  (nothing taken: no_eligible_frame)
+2026-09-02  H   1  T3.000   14.0c  0.87  0.0080  +0.045      0 | no         +12.20  || +12.20
+2026-09-03  H   1  T2.925   17.0c  0.85  0.0090  +0.047      0 | no         +14.10  || +14.10
+2026-09-08  H   0  (nothing taken: no_eligible_frame)
+2026-09-09  H   1  T2.850   19.5c  0.82  0.0104  +0.062      0 | no         +16.96  || +16.96
+2026-09-10  H   0  (nothing taken: no_eligible_frame)
+2026-09-14  H   1  T3.005   15.0c  0.86  0.0085  +0.049      0 | YES        -86.85  || -86.85
+2026-09-15  H   1  T3.070   23.5c  0.77  0.0124  +0.088      0 | no         +21.76  || +21.76
+2026-09-16  H   1  T3.015   21.5c  0.80  0.0112  +0.071      0 | no         +18.88  || +18.88
+2026-09-17  H   1  T3.010   21.5c  0.80  0.0112  +0.071      0 | no         +18.88  || +18.88
+2026-09-21  H   0  (nothing taken: no_eligible_frame)
+2026-09-22  H   1  T3.165   17.0c  0.84  0.0095  +0.057      0 | no         +15.05  || +15.05
+2026-09-23  H   0  (nothing taken: no_eligible_frame)
+2026-09-24  H   3  T3.375   23.5c  0.77  0.0124  +0.088      0 | no         +21.76  || +17.29
+2026-09-24  H   3  T3.380   18.5c  0.82  0.0104  +0.068      0 | no         +16.96
+2026-09-24  H   3  T3.385   14.5c  0.86  0.0085  +0.052      0 | no         +13.15
+2026-09-28  H   0  (nothing taken: no_eligible_frame)
+2026-09-29  H   1  T3.025   17.5c  0.84  0.0095  +0.054      0 | no         +15.05  || +15.05
+2026-09-30  H   2  T3.025   21.5c  0.80  0.0112  +0.071      0 | no         +18.88  || +16.02
+2026-09-30  H   2  T3.030   14.5c  0.86  0.0085  +0.052      0 | no         +13.15
+2026-10-01  H   0  (nothing taken: no_eligible_frame)
+2026-10-05  H   0  (nothing taken: no_eligible_frame)
+2026-10-06  H   0  (nothing taken: no_eligible_frame)
+2026-10-07  H   1  T3.240   13.5c  0.87  0.0080  +0.048      0 | no         +12.20  || +12.20
+2026-10-08  H   2  T3.230   20.5c  0.81  0.0108  +0.066      0 | no         +17.92  || +14.59
+2026-10-08  H   2  T3.240   12.5c  0.88  0.0074  +0.044      0 | no         +11.26
+2026-10-13  H   0  (nothing taken: no_eligible_frame)
+2026-10-14  H   0  (nothing taken: no_eligible_frame)
+2026-10-15  H   2  T3.555   17.0c  0.85  0.0090  +0.047      0 | no         +14.10  || +12.68
+2026-10-15  H   2  T3.560   13.0c  0.88  0.0074  +0.041      0 | no         +11.26
+2026-10-19  H   0  (nothing taken: no_eligible_frame)
+2026-10-20  H   0  (nothing taken: no_eligible_frame)
+2026-10-21  H   1  T3.180   20.5c  0.80  0.0112  +0.076      0 | no         +18.88  || +18.88
+2026-10-22  H   1  T3.165   17.0c  0.85  0.0090  +0.047      0 | no         +14.10  || +14.10
+2026-10-26  H   1  T3.060   16.0c  0.86  0.0085  +0.044      0 | no         +13.15  || +13.15
+2026-10-27  H   1  T3.075   22.0c  0.80  0.0112  +0.068      0 | no         +18.88  || +18.88
+2026-10-28  H   0  (nothing taken: no_eligible_frame)
+2026-10-29  H   1  T2.930   21.0c  0.81  0.0108  +0.064      0 | no         +17.92  || +17.92
+2026-11-02  H   1  T2.875   22.0c  0.80  0.0112  +0.068      0 | no         +18.88  || +18.88
+2026-11-03  H   1  T2.915   18.0c  0.84  0.0095  +0.052      0 | no         +15.05  || +15.05
+2026-11-04  H   1  T2.960   22.5c  0.79  0.0117  +0.075      0 | no         +19.83  || +19.83
+2026-11-05  H   1  T2.960   16.0c  0.86  0.0085  +0.044      0 | no         +13.15  || +13.15
+2026-11-09  H   1  T3.315   23.0c  0.79  0.0117  +0.072      0 | no         +19.83  || +19.83
+2026-11-10  H   1  T3.475   21.0c  0.81  0.0108  +0.064      0 | no         +17.92  || +17.92
+2026-11-12  H   1  T3.680   24.0c  0.78  0.0121  +0.076      0 | YES        -79.21  || -79.21
+2026-11-16  H   1  T3.520   20.5c  0.81  0.0108  +0.066      0 | no         +17.92  || +17.92
+2026-11-17  H   0  (nothing taken: no_eligible_frame)
+2026-11-18  H   2  T3.800   24.5c  0.77  0.0124  +0.083      0 | no         +21.76  || +17.93
+2026-11-18  H   2  T3.805   17.0c  0.85  0.0090  +0.047      0 | no         +14.10
+2026-11-19  H   1  T3.680   20.0c  0.82  0.0104  +0.060      0 | no         +16.96  || +16.96
+2026-11-23  H   1  T3.540   20.0c  0.82  0.0104  +0.060      0 | no         +16.96  || +16.96
+2026-11-24  H   0  (nothing taken: no_eligible_frame)
+2026-11-25  H   1  T3.685   22.0c  0.80  0.0112  +0.068      0 | no         +18.88  || +18.88
+2026-11-30  H   0  (nothing taken: no_eligible_frame)
+2026-12-01  H   0  (nothing taken: no_eligible_frame)
+2026-12-02  H   0  (nothing taken: no_eligible_frame)
+2026-12-03  H   2  T3.690   21.5c  0.79  0.0117  +0.080      0 | no         +19.83  || +16.49
+2026-12-03  H   2  T3.695   16.0c  0.86  0.0085  +0.044      0 | no         +13.15
+2026-12-07  H   1  T3.495   17.0c  0.85  0.0090  +0.047      0 | no         +14.10  || +14.10
+2026-12-09  H   0  (nothing taken: no_eligible_frame)
+2026-12-10  H   0  (nothing taken: no_eligible_frame)
+2026-12-14  H   1  T3.360   22.0c  0.80  0.0112  +0.068      0 | no         +18.88  || +18.88
+2026-12-15  H   1  T3.355   19.0c  0.83  0.0099  +0.056      0 | no         +16.01  || +16.01
+2026-12-16  H   0  (nothing taken: no_eligible_frame)
+2026-12-17  H   1  T3.170   20.0c  0.82  0.0104  +0.060      0 | no         +16.96  || +16.96
+2026-12-21  R   0  (nothing taken: no_eligible_frame)
+2026-12-22  R   1  T3.185   21.5c  0.79  0.0117  +0.080    500 | no         +19.83  || +19.83
+2026-12-23  R   2  T3.195   24.5c  0.77  0.0124  +0.083    500 | no         +21.76  || +16.98
+2026-12-23  R   2  T3.200   14.0c  0.87  0.0080  +0.045    500 | no         +12.20
+2026-12-24  R   1  T3.110   20.5c  0.80  0.0112  +0.076    500 | no         +18.88  || +18.88
+
+H (history, depth assumed)| rungs  48 | events  41 | days  41 | mid 19.2c | YES hits  2 (rate 0.042, expected 9.22, Wilson95 upper 0.140) | net/rung +12.58c | net/bet +11.99c t 3.50 | lost days 2 | worst -86.8c | halves +11.56c / +12.41c | sample close days 63, days with a take 41
+R (recorded)              | rungs   4 | events   3 | days   3 | mid 20.1c | YES hits  0 (rate 0.000, expected 0.81, Wilson95 upper 0.490) | net/rung +18.17c | net/bet +18.56c t 22.16 | lost days 0 | worst +17.0c | halves +19.83c / +17.93c | sample close days 4, days with a take 3
+H + R pooled (labelled pool)| rungs  52 | events  44 | days  44 | mid 19.3c | YES hits  2 (rate 0.038, expected 10.03, Wilson95 upper 0.130) | net/rung +13.01c | net/bet +12.44c t 3.89 | lost days 2 | worst -86.8c | halves +11.74c / +13.14c | sample close days 67, days with a take 44
+
+events by number of rungs taken (k: events): 1: 37, 2: 6, 3: 1; rungs taken per event with a take: mean 1.18
+
+Losing events (taken list at the primary frame), with rung and result:
+  2026-09-14 [H] event net -86.85c  rungs: T3.005 mid 15.0c NOask 0.86 YES HIT -86.85c
+  2026-11-12 [H] event net -79.21c  rungs: T3.680 mid 24.0c NOask 0.78 YES HIT -79.21c
+YES hits among the taken rungs: 2 of 52; the rungs' own mean YES mid 19.28c; the bot's assumed P(YES) = 0.55 x mid, i.e. 10.60c on average; expected hits at the mid 10.03, at 0.55 x mid 5.51
+
+Variant inside LOOK 1: R events at the FIRST eligible frame (the live bot's first tick in the window), labelled, never pooled
+  2026-12-22 first-tick: T3.195 mid 23.5c NOask 0.77 ok +21.76c; T3.200 mid 15.0c NOask 0.86 ok +13.15c  => event net +17.46c
+  2026-12-23 first-tick: T3.195 mid 24.5c NOask 0.77 ok +21.76c; T3.200 mid 14.0c NOask 0.87 ok +12.20c  => event net +16.98c
+  2026-12-24 first-tick: T3.115 mid 19.5c NOask 0.81 ok +17.92c; T3.120 mid 13.0c NOask 0.88 ok +11.26c  => event net +14.59c
+  R first-tick variant      | rungs   6 | events   3 | days   3 | mid 18.2c | YES hits  0 (rate 0.000, expected 1.09, Wilson95 upper 0.390) | net/rung +16.34c | net/bet +16.34c t 18.43 | lost days 0 | worst +14.6c | halves +17.46c / +15.78c
+
+==============================================================================================================
+LOOK 2 (B). Rungs the filter takes against the cell's rungs it rejects (cell = 10-25c YES mid, spread <= 5c, at the primary frame)
+==============================================================================================================
+classes: TAKEN; REJ_EDGE (edge < 0.04, the comparison group); REJ_PX (edge ok, NO ask > 0.92); REJ_MAXR (edge ok, ranked 4th+). One bet = one event; one day = one close day.
+source counts of rungs (H / R): {'TAKEN': (48, 4), 'REJ_EDGE': (42, 1), 'REJ_PX': (0, 0), 'REJ_MAXR': (1, 0)}
+
+--- mid bucket 10-13c ---
+TAKEN                     | rungs   1 | events   1 | days   1 | mid 12.5c | YES hits  0 (rate 0.000, expected 0.12, Wilson95 upper 0.793) | net/rung +11.26c | net/bet +11.26c t n/a | lost days 0 | worst +11.3c | halves n/a / +11.26c
+REJ_EDGE                  | rungs  26 | events  23 | days  23 | mid 11.0c | YES hits  0 (rate 0.000, expected 2.85, Wilson95 upper 0.129) | net/rung +8.86c | net/bet +8.79c t 49.37 | lost days 0 | worst +7.5c | halves +9.07c / +8.54c
+REJ_PX                    | rungs   0 | events   0 | days   0 | mid n/a | YES hits  0 (rate n/a, expected 0.00, Wilson95 upper n/a) | net/rung n/a | net/bet n/a t n/a | lost days 0 | worst n/a | halves n/a / n/a
+REJ_MAXR                  | rungs   0 | events   0 | days   0 | mid n/a | YES hits  0 (rate n/a, expected 0.00, Wilson95 upper n/a) | net/rung n/a | net/bet n/a t n/a | lost days 0 | worst n/a | halves n/a / n/a
+CELL                      | rungs  27 | events  24 | days  24 | mid 11.0c | YES hits  0 (rate 0.000, expected 2.98, Wilson95 upper 0.125) | net/rung +8.95c | net/bet +8.90c t 44.68 | lost days 0 | worst +7.5c | halves +9.25c / +8.54c
+TAKEN minus REJ_EDGE (net per bet, day level): +2.47c, Welch t n/a (days 1 vs 23)
+
+--- mid bucket 13-16c ---
+TAKEN                     | rungs   7 | events   7 | days   7 | mid 14.1c | YES hits  1 (rate 0.143, expected 0.99, Wilson95 upper 0.513) | net/rung -1.81c | net/bet -1.81c t -0.13 | lost days 1 | worst -86.8c | halves -20.50c / +12.20c
+REJ_EDGE                  | rungs  17 | events  17 | days  17 | mid 13.9c | YES hits  0 (rate 0.000, expected 2.36, Wilson95 upper 0.184) | net/rung +11.15c | net/bet +11.15c t 62.22 | lost days 0 | worst +10.3c | halves +11.02c / +11.26c
+REJ_PX                    | rungs   0 | events   0 | days   0 | mid n/a | YES hits  0 (rate n/a, expected 0.00, Wilson95 upper n/a) | net/rung n/a | net/bet n/a t n/a | lost days 0 | worst n/a | halves n/a / n/a
+REJ_MAXR                  | rungs   1 | events   1 | days   1 | mid 13.5c | YES hits  0 (rate 0.000, expected 0.14, Wilson95 upper 0.793) | net/rung +12.20c | net/bet +12.20c t n/a | lost days 0 | worst +12.2c | halves n/a / +12.20c
+CELL                      | rungs  25 | events  23 | days  23 | mid 13.9c | YES hits  1 (rate 0.040, expected 3.48, Wilson95 upper 0.195) | net/rung +7.56c | net/bet +7.16c t 1.67 | lost days 1 | worst -86.8c | halves +2.60c / +11.33c
+TAKEN minus REJ_EDGE (net per bet, day level): -12.96c, Welch t -0.91 (days 7 vs 17)
+
+--- mid bucket 16-20c ---
+TAKEN                     | rungs  15 | events  15 | days  15 | mid 17.3c | YES hits  0 (rate 0.000, expected 2.60, Wilson95 upper 0.204) | net/rung +14.67c | net/bet +14.67c t 45.94 | lost days 0 | worst +13.2c | halves +15.32c / +14.10c
+REJ_EDGE                  | rungs   0 | events   0 | days   0 | mid n/a | YES hits  0 (rate n/a, expected 0.00, Wilson95 upper n/a) | net/rung n/a | net/bet n/a t n/a | lost days 0 | worst n/a | halves n/a / n/a
+REJ_PX                    | rungs   0 | events   0 | days   0 | mid n/a | YES hits  0 (rate n/a, expected 0.00, Wilson95 upper n/a) | net/rung n/a | net/bet n/a t n/a | lost days 0 | worst n/a | halves n/a / n/a
+REJ_MAXR                  | rungs   0 | events   0 | days   0 | mid n/a | YES hits  0 (rate n/a, expected 0.00, Wilson95 upper n/a) | net/rung n/a | net/bet n/a t n/a | lost days 0 | worst n/a | halves n/a / n/a
+CELL                      | rungs  15 | events  15 | days  15 | mid 17.3c | YES hits  0 (rate 0.000, expected 2.60, Wilson95 upper 0.204) | net/rung +14.67c | net/bet +14.67c t 45.94 | lost days 0 | worst +13.2c | halves +15.32c / +14.10c
+TAKEN minus REJ_EDGE (net per bet, day level): n/a, Welch t n/a (days 15 vs 0)
+
+--- mid bucket 20-25c ---
+TAKEN                     | rungs  29 | events  29 | days  29 | mid 21.8c | YES hits  1 (rate 0.034, expected 6.32, Wilson95 upper 0.172) | net/rung +15.79c | net/bet +15.79c t 4.64 | lost days 1 | worst -79.2c | halves +19.36c / +12.47c
+REJ_EDGE                  | rungs   0 | events   0 | days   0 | mid n/a | YES hits  0 (rate n/a, expected 0.00, Wilson95 upper n/a) | net/rung n/a | net/bet n/a t n/a | lost days 0 | worst n/a | halves n/a / n/a
+REJ_PX                    | rungs   0 | events   0 | days   0 | mid n/a | YES hits  0 (rate n/a, expected 0.00, Wilson95 upper n/a) | net/rung n/a | net/bet n/a t n/a | lost days 0 | worst n/a | halves n/a / n/a
+REJ_MAXR                  | rungs   0 | events   0 | days   0 | mid n/a | YES hits  0 (rate n/a, expected 0.00, Wilson95 upper n/a) | net/rung n/a | net/bet n/a t n/a | lost days 0 | worst n/a | halves n/a / n/a
+CELL                      | rungs  29 | events  29 | days  29 | mid 21.8c | YES hits  1 (rate 0.034, expected 6.32, Wilson95 upper 0.172) | net/rung +15.79c | net/bet +15.79c t 4.64 | lost days 1 | worst -79.2c | halves +19.36c / +12.47c
+TAKEN minus REJ_EDGE (net per bet, day level): n/a, Welch t n/a (days 29 vs 0)
+
+--- mid bucket ALL ---
+TAKEN                     | rungs  52 | events  44 | days  44 | mid 19.3c | YES hits  2 (rate 0.038, expected 10.03, Wilson95 upper 0.130) | net/rung +13.01c | net/bet +12.44c t 3.89 | lost days 2 | worst -86.8c | halves +11.74c / +13.14c
+REJ_EDGE                  | rungs  43 | events  36 | days  36 | mid 12.1c | YES hits  0 (rate 0.000, expected 5.21, Wilson95 upper 0.082) | net/rung +9.76c | net/bet +9.77c t 48.62 | lost days 0 | worst +7.5c | halves +9.58c / +9.97c
+REJ_PX                    | rungs   0 | events   0 | days   0 | mid n/a | YES hits  0 (rate n/a, expected 0.00, Wilson95 upper n/a) | net/rung n/a | net/bet n/a t n/a | lost days 0 | worst n/a | halves n/a / n/a
+REJ_MAXR                  | rungs   1 | events   1 | days   1 | mid 13.5c | YES hits  0 (rate 0.000, expected 0.14, Wilson95 upper 0.793) | net/rung +12.20c | net/bet +12.20c t n/a | lost days 0 | worst +12.2c | halves n/a / +12.20c
+CELL                      | rungs  96 | events  52 | days  52 | mid 16.0c | YES hits  2 (rate 0.021, expected 15.37, Wilson95 upper 0.073) | net/rung +11.55c | net/bet +11.19c t 5.43 | lost days 2 | worst -86.8c | halves +9.49c / +12.89c
+TAKEN minus REJ_EDGE (net per bet, day level): +2.67c, Welch t 0.83 (days 44 vs 36)
+
+Halves of the union of days with either class (52 days; first 26, last 26): TAKEN minus REJ_EDGE +1.48c / +3.57c
+Reading rule (prereg): both classes >= 20 days [44, 36: True], Welch |t| >= 2.0 [0.83: False], same sign in both halves [True]
+VERDICT (B): unreadable at this n. TAKEN +12.44c a bet over 44 close days with 2 YES hit(s) in 52 rungs; REJ_EDGE +9.77c over 36 close days with 0 YES hit(s) in 43 rungs.
+
+Selection counts only (no outcome used): the frozen cell rungs re-filtered at other edge_min values, same top-3 and px_cap rules, at the same primary frames
+  edge_min 0.03: 79 rungs on 50 of 67 close days
+  edge_min 0.04: 52 rungs on 44 of 67 close days
+  edge_min 0.05: 38 rungs on 35 of 67 close days
+  edge_min 0.06: 27 rungs on 26 of 67 close days
+  edge_min 0.08: 8 rungs on 8 of 67 close days
+  edge_min 0.10: 0 rungs on 0 of 67 close days
+
+n needed (close days per arm) to tell a difference of D cents a bet between two classes, two-sided 5%, 80% power, sd = the measured day-level sd of the TAKEN bets:
+  measured day-level sd: TAKEN 21.23c (44 days), REJ_EDGE 1.21c (36 days)
+  D =  1.0c: n = 3551 close days per arm (pooled sd 15.04c)
+  D =  2.0c: n = 888 close days per arm (pooled sd 15.04c)
+  D =  5.0c: n = 143 close days per arm (pooled sd 15.04c)
+  D = 10.0c: n = 36 close days per arm (pooled sd 15.04c)
+  measured difference +2.67c -> n per arm 500
+  TAKEN hit rate 0.0385 (2 of 52) against the break-even YES rate of the rungs taken 0.1686 (1 - NO ask - fee): independent bets to tell them apart at one-sided 5%, 80% power: 36
+  rule of three on the TAKEN hit rate: if the next m rungs hit 0 times the 95% upper bound is 3/m; to bring 3/m below the break-even 0.1686 needs m >= 18 rungs with 0 hits
+
+==============================================================================================================
+LOOK 3 (C). Dollars under the live caps (event cap $150 split over the rungs taken; qty = min(floor(budget/cost), floor(depth x 0.5)); fee per order rounded up to the cent)
+==============================================================================================================
+sample close days 67 (H 63, R 4); events where the filter takes >= 1 rung: 44
+
+-- displayed 5 per side (qty cap 2 a rung) --
+  events with fills 44 of 44 with a taken list; cost per event with fills: mean $1.97 (cap 150: 1.3% used)
+  $ per event with fills: mean +0.30, worst -1.74 (2026-09-14 H; rungs T3.005 x2 YES HIT), best +1.02 (2026-09-24)
+  total H  : $   +11.82 over  63 close days (41 with fills) = $+0.188 a close day; +0.0118% of $100,000 desk capital; +0.47% of $2,500 allocation (+0.24% of the audit's $5,000)
+  total R  : $    +1.43 over   4 close days (3 with fills) = $+0.357 a close day; +0.0014% of $100,000 desk capital; +0.06% of $2,500 allocation (+0.03% of the audit's $5,000)
+  total H+R: $   +13.25 over  67 close days (44 with fills) = $+0.198 a close day; +0.0132% of $100,000 desk capital; +0.53% of $2,500 allocation (+0.26% of the audit's $5,000)
+  losing events: 2
+    2026-09-14 [H] $-1.74: T3.005 x2 @ 0.86 YES HIT
+    2026-11-12 [H] $-1.59: T3.680 x2 @ 0.78 YES HIT
+
+-- displayed 20 per side (qty cap 10 a rung) --
+  events with fills 44 of 44 with a taken list; cost per event with fills: mean $9.83 (cap 150: 6.6% used)
+  $ per event with fills: mean +1.53, worst -8.69 (2026-09-14 H; rungs T3.005 x10 YES HIT), best +5.17 (2026-09-24)
+  total H  : $   +60.17 over  63 close days (41 with fills) = $+0.955 a close day; +0.0602% of $100,000 desk capital; +2.41% of $2,500 allocation (+1.20% of the audit's $5,000)
+  total R  : $    +7.25 over   4 close days (3 with fills) = $+1.812 a close day; +0.0072% of $100,000 desk capital; +0.29% of $2,500 allocation (+0.14% of the audit's $5,000)
+  total H+R: $   +67.42 over  67 close days (44 with fills) = $+1.006 a close day; +0.0674% of $100,000 desk capital; +2.70% of $2,500 allocation (+1.35% of the audit's $5,000)
+  losing events: 2
+    2026-09-14 [H] $-8.69: T3.005 x10 @ 0.86 YES HIT
+    2026-11-12 [H] $-7.93: T3.680 x10 @ 0.78 YES HIT
+
+-- displayed 100 per side (qty cap 50 a rung) --
+  events with fills 44 of 44 with a taken list; cost per event with fills: mean $49.13 (cap 150: 32.8% used)
+  $ per event with fills: mean +7.69, worst -43.43 (2026-09-14 H; rungs T3.005 x50 YES HIT), best +25.93 (2026-09-24)
+  total H  : $  +301.92 over  63 close days (41 with fills) = $+4.792 a close day; +0.3019% of $100,000 desk capital; +12.08% of $2,500 allocation (+6.04% of the audit's $5,000)
+  total R  : $   +36.33 over   4 close days (3 with fills) = $+9.082 a close day; +0.0363% of $100,000 desk capital; +1.45% of $2,500 allocation (+0.73% of the audit's $5,000)
+  total H+R: $  +338.25 over  67 close days (44 with fills) = $+5.049 a close day; +0.3382% of $100,000 desk capital; +13.53% of $2,500 allocation (+6.77% of the audit's $5,000)
+  losing events: 2
+    2026-09-14 [H] $-43.43: T3.005 x50 @ 0.86 YES HIT
+    2026-11-12 [H] $-39.61: T3.680 x50 @ 0.78 YES HIT
+
+-- real displayed size (R events only) --
+  events with fills 3 of 3 with a taken list; cost per event with fills: mean $149.38 (cap 150: 99.6% used)
+  $ per event with fills: mean +34.29, worst +31.04 (2026-12-23 R; rungs T3.195 x95, T3.200 x85), best +37.09 (2026-12-22)
+  total R  : $  +102.86 over   4 close days (3 with fills) = $+25.715 a close day; +0.1029% of $100,000 desk capital; +4.11% of $2,500 allocation (+2.06% of the audit's $5,000)
+  losing events: 0
+
+==============================================================================================================
+LOOK 4 (D). The event cap needed for the cell to contribute 1% of desk capital over 20 close days, and the locked limits
+==============================================================================================================
+target $1,000 = 1% of $100,000 over 20 close days = $50.00 a close day
+TAKEN set, no depth limit, cap $150: sum net $+993.84 on sum cost $6573.16 over 44 events => r = +0.15120 of cost; f = 44 / 67 close days = 0.6567
+  losing event at cap $150, no depth limit: 2026-09-14 [H] $-149.37 on cost $149.37: T3.005 x172 @ 0.86
+  losing event at cap $150, no depth limit: 2026-11-12 [H] $-149.70 on cost $149.70: T3.680 x189 @ 0.78
+  at cap $150, no depth limit: mean $ per event with fills +22.59, best +41.56, worst -149.70; total +993.84 = +0.994% of $100,000 and +39.8% of $2,500 over 67 close days
+C* = 1,000 / (20 x f x r) = $504 an event; at half the measured net (r/2) C* = $1,007
+whole CELL (every 10-25c rung, spread <= 5c, one contract each, at the primary frame): sum net +1108.70c on sum cost 8291.3c => r_cell = +0.13372; f_cell = 52 / 67 = 0.7761
+  C*_cell = $482 an event (r_cell/2: $964)
+
+locked limits (fund/risk.py, read only): MAX_MARKET_LOSS_FRAC 0.005 -> $500.00 a market; MAX_SUBJECT_LOSS_FRAC 0.015 -> $1,500.00; SUBJECT_ROOM_FRAC 0.3 x room; FUND_SUBJECT_LOSS_FRAC 0.03 -> $30,000.00 of AUM per subject across pods
+room: green with no drawdown = POD_RED 0.05 x $100,000 = $5,000.00 -> subject limit $1,500.00; live room from the saved status.py line = $4,610.07 -> subject limit $1,383.02
+  saved line: -- P3 Natural gas gen1 PM Teodor Halvorsen: active/green equity $94,788 life -216.61 week -175.0 loss 0.00143 room 4610.07 rank 6 standing other bonus 0.0
+nested NO legs on one close are ONE subject (fund/subjects.py: U:NG@close); their worst loss is the whole cost, so event cost + fees must fit the subject limit, each rung the market limit; the bot's cash (allocation) bounds the budget too.
+largest event cost the limits allow: min(subject 1,383.02 live / 1,500.00 green, 3 x market 1,500.00, cash 2,500.00) = $1,383.02 (before fees)
+
+bot ladder (fund/risk.py): BOT_HALVE 0.1 x $2,500 allocation = $250.00 (allocation halved, entries frozen 24 h); BOT_RETIRE 0.15 x $2,500 = $375.00 (retired)
+  cap $    150 (no depth limit): worst scored event $-149.70 (2026-11-12); a full loss of the largest event cost $149.91 = 0.150% of $100,000 desk capital, 6.0% of $2,500: below the retire line
+  cap $    550 (no depth limit): worst scored event $-499.76 (2026-11-12); a full loss of the largest event cost $549.49 = 0.549% of $100,000 desk capital, 22.0% of $2,500: above the retire line and above the halve line
+  cap $  1,383 (no depth limit): worst scored event $-499.76 (2026-11-12); a full loss of the largest event cost $1,381.95 = 1.382% of $100,000 desk capital, 55.3% of $2,500: above the retire line and above the halve line
+
+cost the displayed size allows per event (sum over the taken rungs of floor(0.5 x depth) x (NO ask + fee)), events with a taken list:
+  depth 20 assumed    : n 44, mean $9.83, min $7.82, max $24.81
+  depth 100           : n 44, mean $49.13, min $39.12, max $124.06
+  real displayed (R)  : n 3, mean $272.78, min $200.43, max $415.10
+
+What the sample would have earned at other event caps (the bot's own sizing, depth as stated; per-rung budget capped by the $500 market limit and the cash):
+  cap $    150 | depth 20          | events with fills  44 | mean cost/event $9.83 | total $    +67.42 over 67 days | per 20 close days $+20.13 = +0.0201% of capital
+  cap $    150 | depth 100         | events with fills  44 | mean cost/event $49.13 | total $   +338.25 over 67 days | per 20 close days $+100.97 = +0.1010% of capital
+  cap $    150 | real depth (R only)| events with fills   3 | mean cost/event $149.38 | total $   +102.86 over 4 days | per 20 close days $+514.30 = +0.5143% of capital
+  cap $    150 | no depth limit    | events with fills  44 | mean cost/event $149.39 | total $   +993.84 over 67 days | per 20 close days $+296.67 = +0.2967% of capital
+  cap $    550 | depth 20          | events with fills  44 | mean cost/event $9.83 | total $    +67.42 over 67 days | per 20 close days $+20.13 = +0.0201% of capital
+  cap $    550 | depth 100         | events with fills  44 | mean cost/event $49.13 | total $   +338.25 over 67 days | per 20 close days $+100.97 = +0.1010% of capital
+  cap $    550 | real depth (R only)| events with fills   3 | mean cost/event $272.76 | total $   +181.71 over 4 days | per 20 close days $+908.55 = +0.9085% of capital
+  cap $    550 | no depth limit    | events with fills  44 | mean cost/event $507.57 | total $  +3393.77 over 67 days | per 20 close days $+1013.07 = +1.0131% of capital
+  cap $  1,383 | depth 20          | events with fills  44 | mean cost/event $9.83 | total $    +67.42 over 67 days | per 20 close days $+20.13 = +0.0201% of capital
+  cap $  1,383 | depth 100         | events with fills  44 | mean cost/event $49.13 | total $   +338.25 over 67 days | per 20 close days $+100.97 = +0.1010% of capital
+  cap $  1,383 | real depth (R only)| events with fills   3 | mean cost/event $272.76 | total $   +181.71 over 4 days | per 20 close days $+908.55 = +0.9085% of capital
+  cap $  1,383 | no depth limit    | events with fills  44 | mean cost/event $587.87 | total $  +4082.65 over 67 days | per 20 close days $+1218.70 = +1.2187% of capital
+
+C* $504 against the largest cost the limits allow $1,383.02: within the limits; against the displayed-size ceilings above (depth 20 mean $9.83, depth 100 mean $49.13, real mean $272.78): OUTSIDE the real displayed size
+
+looks taken: 4 (A, B, C, D) plus the labelled first-tick variant inside A and the selection-count / n-needed tables (no outcome used / arithmetic on A and B)
