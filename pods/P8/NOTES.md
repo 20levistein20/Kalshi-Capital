@@ -917,3 +917,7 @@ Tests in `tests/test_dispatch.py`; detail in `ops/IMPROVE/LOG.md`. The request f
 ## Trader shift 2026-12-27 04:5x-05:0xZ (bell C, claim trade:P8:2026122704)
 - P8-05: 18 fills (2 new: Brent T88 NO 4, copper T5.52 NO 4, +1c each at fill), life +$381, rank 1, loss 0.28%; scorer v2 rerun: 11 scored fills, 4 subject groups, no read; worst case summed -$23.65 (1.9% of the slot), no pause. No controls changed, 0 subagents (every open item clock-gated).
 - Next: 12-27 23:30Z reopen marks (act only at -$40); 12-28 closes (kill (b), fine-frame fill sim, forward scorers); first filed `data/fine` days.
+
+## Trader shift 2026-12-27 06:1xZ (bell A, claim trade:P8:2026122706)
+- P8-05: still 18 fills (none since 04:37Z), life +$380.85, rank 1, loss 0.28%; scorer v2 rerun unchanged: 4 subject groups, no read. No controls changed, 0 subagents (every open item clock-gated).
+- Next: 12-27 23:30Z reopen marks (act only at -$40); 12-28 closes (kill (b), fine-frame fill sim, forward scorers); first filed `data/fine` days.
