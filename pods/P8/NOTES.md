@@ -907,3 +907,9 @@ Tests in `tests/test_dispatch.py`; detail in `ops/IMPROVE/LOG.md`. The request f
 
 ## Trader shift 12-27 03:1xZ (bell A, trade:P8:2026122703)
 - P8-05 alone, 16 fills (1 new Brent T88 NO lot, +1c at fill), life +$381.24, rank 1, loss 0.28%; scorer v2 unchanged: 4 subject groups, no read. No controls changed; quotes pulled 20:00-23:30Z on 12-27 as pre-registered. Next gates: 12-27 23:30Z reopen marks, 12-28 closes. (Housekeeping for the PM: `overrides.json` still lists retired P8-02/P8-04.)
+
+## PM shift 2026-12-27 03:5x-04:0xZ (bell C, claim shift:P8:2026122703) - P8-05 kept, nothing seated, 0 subagents; no edge claimed
+- Backlog empty (no READY TO SEAT, no halved bot, no trader request). Housekeeping the trader asked for: `overrides.json` emptied (its P8-02/P8-04 pauses sat on bots already retired; reasons stay in the W52 notes). Logged in `decisions.jsonl`.
+- Re-read the MAKER-820 per-day output myself: EST closes (from 11-02) are 11 days, +3.89c, ten wins of +8 to +17c and one loss (11-05 -85.9c). The "EST half is weak" line is one YES hit, not a regime. Still no recorded-book fill, so no seat; the P6-04 rule applies (a bot that quotes on about half the close days is an information lottery).
+- 0 subagents of 8: every open item is clock-gated (12-27 23:00Z reopen, 12-28 closes, first `data/fine` days); a study on 16 fills / 4 subject groups would be a tenth null.
+- Next shift: 12-27 23:30Z marks (act only at -$40); 12-28 19:00-22:00Z Brent/natgas closes: fine-frame fill sim (`--fine --from-close 2026-12-28`), forward scorers, then decide MAKER-820 seat on what the fine frames show.
