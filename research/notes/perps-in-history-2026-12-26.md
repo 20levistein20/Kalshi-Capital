@@ -1,5 +1,10 @@
 # Perp-priced ladder bots on Kalshi's own history: first results (Fable improvement run, 2026-12-26 18:50Z)
 
+> **CORRECTION 2026-12-27 01:30Z: do not use the table below.** These replays were stopped at their first losing
+> weeks by the sandbox's ranking rules and reported only the close days before (the files with 5 to 8 close days).
+> The fixed tool on the full windows: `perps-in-history-full-window-2026-12-27.md`. The WTI "lead" (+$562, t 1.57) is
+> +$303 on 46 close days, t 0.49; gold's +$205 is -$1,093 on 69 close days, t -2.14.
+
 Until this run `scripts/backtest.py --mode history` carried no perps, so every bot that prices a ladder from a perp
 `ref` made 0 fills on it. The frames now carry each traded perp's hourly candle (prompt:
 `ops/IMPROVE/prompts/20261226T1850Z-perp-candles-for-good-and-perps-in-history.md`). These are the first runs.

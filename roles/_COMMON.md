@@ -81,6 +81,12 @@ panel.perp_candles(data)` ({ticker: [[ts_end, o, h, l, c, vol]]}); `ctx.perp_his
 days). `--mode candles --days 90` works once the archive holds 90 days. First results on 14 files:
 `research/notes/perps-in-history-2026-12-26.md`.
 
+**Replays no longer stop at a losing week (2026-12-27).** Until then every replay ran the weekly cull and death by ranking
+inside its one-bot sandbox, stopped for good at the first weekly passes the bot was under water, and reported only the
+close days before. Both are off in replays now (`--keep-cull` to see the old behaviour); the report says when they
+would have fired live and prints `RETIRED IN THIS REPLAY` / `[TRUNCATED ...]` if the bot ladder ends a run. Re-run any
+multi-week result older than this before you quote it. WTI, gold and silver perp candles now allow `--days 120`.
+
 **A ladder's last three hours, every two minutes (new 2026-12-26 13:30Z; grows from that tick on).** The engine
 re-quotes the whole universe every 120 s and used to keep one frame in fifteen, so a close was recorded every 30
 minutes and no study or bot could name the minute it bought. It now also keeps, on EVERY live tick, the top of book
