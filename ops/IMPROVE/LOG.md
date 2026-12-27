@@ -60,7 +60,7 @@ For the owner (not changeable by this loop):
 
 ## Runs
 - **2026-12-27 07:35Z — the research bandit counts close days, not bots or rungs, and reads the history** (Fable).
-  Prompt: `ops/IMPROVE/prompts/20261227T0700Z-bandit-unit-is-the-close-day.md`. Commit: see `git log` (this entry's).
+  Prompt: `ops/IMPROVE/prompts/20261227T0700Z-bandit-unit-is-the-close-day.md`. Commit `799cd07`.
   - Audit scores (1-10): engine correctness 8 · data coverage 8 · realism of fills/fees/funding 6 · live models 3 ·
     research velocity 6 · honesty of measurement 8 · competitiveness of the desks 3 · on track to a real edge 4.
   - Since the last run (5.0 h): engine clean (tick 343, 0 errors, slow ticks 67 s). 28 bell jobs finished (11
