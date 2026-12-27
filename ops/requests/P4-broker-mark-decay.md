@@ -16,3 +16,5 @@ Engineering 2026-12-26 (bell F, ~00:0xZ): unchanged, still a decision for the CR
 Engineering 2026-12-27 (bell B, ~01:3xZ): unchanged, still a decision for the CRO/owner ((i) leave, (ii) set `execution.closed_haircut` 1.0 at a Sunday 23:59 UTC boundary, (iii) a scoring filter). Nothing buildable.
 
 Engineering 2026-12-27 (bell E, ~02:4xZ): unchanged, still a decision for the CRO/owner ((i) leave, (ii) set `execution.closed_haircut` 1.0 at a Sunday 23:59 UTC boundary, (iii) a scoring filter). Nothing buildable.
+
+Engineering 2026-12-27 (bell F, ~04:0xZ): unchanged, still a decision for the CRO/owner ((i) leave, (ii) set `execution.closed_haircut` 1.0 at a Sunday 23:59 UTC boundary, (iii) a scoring filter). Nothing buildable; no CRO note is on file, so today's boundary passes without it.
