@@ -1,0 +1,210 @@
+passthrough-r-20261227-weekday-ladder: AAA daily ladder centre error by print weekday (paper money; read-only)
+daily events with frames: 256 (gas 128, diesel 128); event dates 2026-08-22 .. 2026-12-27
+frame history: candles (closing bid/ask of the hour, sizes 0) to 2026-12-19, recorded frames after; STATE THIS IN ANY USE.
+
+=== COVERAGE (events used per fuel x frame; skipped by reason) ===
+  L12 gas    n 116  dates 2026-08-22..2026-12-26  lead 12.22-12.98 h  skipped: no_frame 2, no_print 1, thin 9
+  L12 diesel n 113  dates 2026-08-24..2026-12-26  lead 12.09-12.98 h  skipped: no_frame 3, no_print 1, nocross 7, thin 4
+  L6  gas    n  88  dates 2026-08-24..2026-12-26  lead 6.07-6.98 h  skipped: no_frame 1, no_print 1, nocross 1, thin 37
+  L6  diesel n 106  dates 2026-08-22..2026-12-26  lead 6.07-6.98 h  skipped: no_frame 2, no_print 1, nocross 6, thin 13
+  L3  gas    n  75  dates 2026-08-22..2026-12-25  lead 3.02-3.98 h  skipped: no_print 1, nocross 1, thin 51
+  L3  diesel n  98  dates 2026-08-22..2026-12-26  lead 3.02-3.98 h  skipped: no_print 1, nocross 6, thin 23
+  L1  gas    n  63  dates 2026-08-22..2026-12-24  lead 0.54-0.98 h  skipped: no_print 1, thin 64
+  L1  diesel n  77  dates 2026-08-22..2026-12-26  lead 0.82-1.01 h  skipped: no_print 1, nocross 6, thin 44
+
+=== WEEKDAY TABLE: mean e (cents) = 100*(print - ladder centre); t = Welch t of that weekday vs the other six ===
+-- L12 gas: n 116, all-day mean e +0.012 (se 0.078), RMSE 0.838c
+     Mon n15 +0.052 | Tue n18 -0.006 | Wed n18 +0.480 | Thu n16 +0.244 | Fri n17 -0.330 | Sat n19 -0.204 | Sun n13 -0.179
+     Mon t+0.45 | Tue t-0.12 | Wed t+1.53 | Thu t+1.33 | Fri t-1.66 | Sat t-1.93 | Sun t-1.72
+-- L12 diesel: n 113, all-day mean e +0.204 (se 0.091), RMSE 0.988c
+     Mon n17 -0.158 | Tue n17 +0.337 | Wed n18 +0.284 | Thu n17 -0.082 | Fri n17 +0.881 | Sat n15 +0.122 | Sun n12 -0.047
+     Mon t-2.71 | Tue t+0.59 | Wed t+0.44 | Thu t-1.43 | Fri t+2.11 | Sat t-0.57 | Sun t-1.03
+-- L6 gas: n 88, all-day mean e +0.022 (se 0.052), RMSE 0.486c
+     Mon n10 +0.159 | Tue n14 -0.160 | Wed n15 +0.278 | Thu n12 -0.039 | Fri n12 -0.141 | Sat n14 +0.079 | Sun n11 -0.046
+     Mon t+2.28 | Tue t-1.96 | Wed t+1.37 | Thu t-0.52 | Fri t-1.22 | Sat t+0.73 | Sun t-0.72
+-- L6 diesel: n 106, all-day mean e -0.041 (se 0.067), RMSE 0.688c
+     Mon n14 -0.226 | Tue n17 -0.113 | Wed n16 +0.147 | Thu n18 +0.045 | Fri n14 +0.015 | Sat n16 +0.078 | Sun n11 -0.352
+     Mon t-1.49 | Tue t-0.37 | Wed t+1.57 | Thu t+0.44 | Fri t+0.52 | Sat t+1.13 | Sun t-1.26
+-- L3 gas: n 75, all-day mean e -0.008 (se 0.038), RMSE 0.325c
+     Mon n 9 +0.150 | Tue n12 -0.056 | Wed n12 +0.146 | Thu n11 -0.032 | Fri n10 -0.176 | Sat n10 -0.016 | Sun n11 -0.066
+     Mon t+3.24 | Tue t-0.55 | Wed t+1.79 | Thu t-0.21 | Fri t-1.32 | Sat t-0.14 | Sun t-0.84
+-- L3 diesel: n 98, all-day mean e -0.037 (se 0.052), RMSE 0.511c
+     Mon n13 -0.302 | Tue n17 +0.010 | Wed n14 +0.050 | Thu n15 -0.110 | Fri n15 +0.006 | Sat n15 +0.071 | Sun n 9 -0.006
+     Mon t-1.97 | Tue t+0.31 | Wed t+0.83 | Thu t-0.77 | Fri t+0.46 | Sat t+1.32 | Sun t+0.12
+-- L1 gas: n 63, all-day mean e -0.085 (se 0.030), RMSE 0.251c
+     Mon n 9 +0.118 | Tue n11 -0.173 | Wed n 7 -0.048 | Thu n 9 -0.077 | Fri n 9 -0.238 | Sat n11 -0.022 | Sun n 7 -0.154
+     Mon t+4.93 | Tue t-1.44 | Wed t+0.37 | Thu t+0.08 | Fri t-2.20 | Sat t+1.42 | Sun t-0.99
+-- L1 diesel: n 77, all-day mean e -0.065 (se 0.054), RMSE 0.472c
+     Mon n12 -0.252 | Tue n12 -0.140 | Wed n12 +0.040 | Thu n12 -0.126 | Fri n 9 +0.024 | Sat n12 -0.013 | Sun n 8 +0.087
+     Mon t-1.61 | Tue t-0.35 | Wed t+0.97 | Thu t-0.60 | Fri t+1.19 | Sat t+0.47 | Sun t+1.94
+
+=== FAMILY-WISE PERMUTATION (weekday labels shuffled over calendar dates, both fuels and all frames move together) ===
+dates in pool 126; permutations 5000; seed 20261227
+observed max |t| over all 56 cells: 4.93 at ('L1', 'gas', 0); family-wise p = 0.0072
+observed max |t| over the 14 cells of L12: 2.71 at ('L12', 'diesel', 0); family-wise p = 0.1178
+the pre-hinted cell alone (L12 diesel Monday): n 17, mean e -0.158c, Monday minus other days -0.426c, Welch t -2.71; single-cell permutation p = 0.0136 (this cell was chosen after seeing the same data: NOT the p that counts)
+
+=== L12 DIESEL MONDAYS IN DETAIL ===
+-- L12 diesel Mondays n 17: 08-24:-0.36 08-31:-0.65 09-07:+1.44 09-14:-0.08 09-21:-0.47 09-28:+0.18 10-05:-0.67 10-12:-0.40 10-19:+0.09 10-26:-0.10 11-02:-0.56 11-09:-0.16 11-16:+0.12 11-30:-0.38 12-07:-0.21 12-14:-0.19 12-21:-0.29
+   first 8: mean -0.126  second 9: mean -0.187; all -0.158 se 0.117; sign negative on 13 of 17
+   leave-one-Monday-out mean range -0.258 .. -0.126
+-- L6 diesel Mondays n 14: 08-24:-0.06 08-31:-0.33 09-07:+0.32 09-14:-0.96 09-21:-0.21 09-28:-0.24 10-05:-0.79 10-12:-0.79 10-19:+0.74 10-26:-0.11 11-02:-0.61 11-09:-0.03 11-16:+0.06 12-07:-0.17
+   first 7: mean -0.323  second 7: mean -0.129; all -0.226 se 0.122; sign negative on 11 of 14
+   leave-one-Monday-out mean range -0.301 .. -0.170
+-- L3 diesel Mondays n 13: 08-24:+0.54 08-31:-0.24 09-07:-0.00 09-14:-1.59 09-21:-0.61 09-28:-0.39 10-05:-0.61 10-12:-0.79 10-26:+0.13 11-02:-0.18 11-09:-0.08 11-16:+0.07 12-07:-0.17
+   first 6: mean -0.381  second 7: mean -0.234; all -0.302 se 0.146; sign negative on 10 of 13
+   leave-one-Monday-out mean range -0.373 .. -0.195
+-- L1 diesel Mondays n 12: 08-24:-0.04 08-31:-0.23 09-07:+0.03 09-14:+0.35 09-21:-1.16 09-28:-0.40 10-05:-0.61 10-12:-0.81 10-26:+0.12 11-02:-0.22 11-09:-0.11 11-16:+0.08
+   first 6: mean -0.244  second 6: mean -0.259; all -0.252 se 0.125; sign negative on 8 of 12
+   leave-one-Monday-out mean range -0.306 .. -0.169
+-- L12 gas Mondays n 15: 08-24:+0.16 08-31:+0.30 09-07:+0.03 09-14:-0.20 09-21:-0.00 09-28:+0.32 10-05:+0.11 10-12:+0.21 10-19:+0.20 10-26:-0.10 11-09:+0.01 11-16:-0.12 11-30:-0.33 12-07:+0.09 12-14:+0.12
+
+Does e on diesel Mondays track the weekend print change? (print(Mon) - print(Fri) in cents vs e), L12
+   n 16: slope of e on the Fri->Sun print change +0.020 (se 0.022); mean Fri->Sun change -0.86c
+
+=== TAKER RULE, HELD TO SETTLEMENT (net of fee; one bet per event; close days) ===
+rungs = two-sided, spread <= 5c, mid 25-75c, mean over the event's rungs; YES at ya, NO at 1-yb; net cents per contract, 100-lot fee (ceil(0.07*C*P*(1-P)), series fee mult from the record).
+-- L12 diesel: events 70; mean rung mid 47.9c
+   weekday   n | YES net/event   t  days | NO net/event    t  losing-days(NO)
+   Mon       7 |   -51.81c  -8.04   7 |   +45.22c  +6.79  0
+   Tue      13 |    +5.89c  +0.48  13 |   -11.75c  -0.96  7
+   Wed      14 |    +3.39c  +0.26  14 |    -9.64c  -0.74  8
+   Thu      10 |   -20.47c  -1.40  10 |   +14.65c  +0.99  3
+   Fri       9 |    +2.87c  +0.19   9 |    -8.75c  -0.59  6
+   Sat      11 |    +7.72c  +0.63  11 |   -13.78c  -1.13  8
+   Sun       6 |   +25.77c  +1.87   6 |   -32.16c  -2.32  5
+   ALL      70 |    -2.54c  -0.47  70 |    -3.54c  -0.66
+-- L12 gas: events 88; mean rung mid 49.4c
+   weekday   n | YES net/event   t  days | NO net/event    t  losing-days(NO)
+   Mon       8 |   +27.16c  +1.64   8 |   -33.19c  -2.06  6
+   Tue      12 |    -6.81c  -0.47  12 |    +1.74c  +0.12  5
+   Wed      15 |   -13.22c  -1.32  15 |    +8.09c  +0.80  7
+   Thu      15 |    +1.80c  +0.14  15 |    -7.02c  -0.54  8
+   Fri      16 |   -16.95c  -1.38  16 |   +11.14c  +0.90  7
+   Sat      15 |   -22.40c  -1.76  15 |   +16.92c  +1.33  5
+   Sun       7 |   -17.59c  -0.95   7 |   +12.23c  +0.66  2
+   ALL      88 |    -8.71c  -1.70  88 |    +3.28c  +0.64
+-- L6 diesel: events 56; mean rung mid 47.7c
+   weekday   n | YES net/event   t  days | NO net/event    t  losing-days(NO)
+   Mon       6 |   -20.12c  -1.25   6 |   +13.65c  +0.84  1
+   Tue      12 |    -8.19c  -0.66  12 |    +2.61c  +0.21  5
+   Wed      10 |    +3.35c  +0.25  10 |    -9.52c  -0.72  6
+   Thu      10 |   -22.84c  -1.71  10 |   +17.25c  +1.31  3
+   Fri       6 |   +16.13c  +1.08   6 |   -21.98c  -1.46  5
+   Sat       7 |    +4.96c  +0.28   7 |   -11.07c  -0.63  4
+   Sun       5 |   +16.02c  +0.83   5 |   -22.25c  -1.13  3
+   ALL      56 |    -3.61c  -0.64  56 |    -2.32c  -0.41
+-- L6 gas: events 58; mean rung mid 45.8c
+   weekday   n | YES net/event   t  days | NO net/event    t  losing-days(NO)
+   Mon       7 |   +42.09c  +2.74   7 |   -47.74c  -3.11  6
+   Tue      12 |   -20.09c  -1.57  12 |   +14.73c  +1.15  4
+   Wed      10 |    +1.17c  +0.09  10 |    -5.86c  -0.45  4
+   Thu       9 |   +17.94c  +1.35   9 |   -22.55c  -1.71  7
+   Fri       9 |    -9.49c  -0.71   9 |    +4.37c  +0.33  4
+   Sat       5 |   +24.61c  +1.65   5 |   -29.58c  -2.00  4
+   Sun       6 |   -14.27c  -0.75   6 |    +8.92c  +0.46  2
+   ALL      58 |    +3.08c  +0.53  58 |    -8.17c  -1.40
+-- L3 diesel: events 51; mean rung mid 48.9c
+   weekday   n | YES net/event   t  days | NO net/event    t  losing-days(NO)
+   Mon       6 |   -16.22c  -1.09   6 |    +9.81c  +0.66  2
+   Tue      11 |    +9.05c  +0.82  11 |   -14.86c  -1.36  7
+   Wed       7 |    -3.30c  -0.21   7 |    -2.69c  -0.17  4
+   Thu      10 |   -28.15c  -2.68  10 |   +21.71c  +2.10  2
+   Fri       5 |   +21.72c  +1.35   5 |   -27.48c  -1.69  4
+   Sat       7 |   +16.39c  +0.88   7 |   -22.75c  -1.24  5
+   Sun       5 |   +16.10c  +0.83   5 |   -21.89c  -1.09  3
+   ALL      51 |    +0.03c  +0.00  51 |    -6.13c  -1.07
+-- L3 gas: events 46; mean rung mid 47.7c
+   weekday   n | YES net/event   t  days | NO net/event    t  losing-days(NO)
+   Mon       6 |   +48.62c  +4.03   6 |   -53.69c  -4.52  5
+   Tue       8 |    -3.99c  -0.20   8 |    -1.50c  -0.08  4
+   Wed      10 |    -1.37c  -0.12  10 |    -3.61c  -0.30  4
+   Thu       7 |   +10.18c  +0.53   7 |   -14.53c  -0.75  5
+   Fri       6 |    -8.34c  -0.30   6 |    +2.81c  +0.10  3
+   Sat       4 |   +19.61c  +0.93   4 |   -24.14c  -1.16  3
+   Sun       5 |   -44.27c -11.16   5 |   +38.76c  +9.36  0
+   ALL      46 |    +2.71c  +0.37  46 |    -7.78c  -1.07
+-- L1 diesel: events 27; mean rung mid 50.7c
+   weekday   n | YES net/event   t  days | NO net/event    t  losing-days(NO)
+   Mon       4 |   -11.17c  -0.45   4 |    +3.88c  +0.16  2
+   Tue       4 |   -43.51c  -2.90   4 |   +37.25c  +2.53  1
+   Wed       7 |    -8.28c  -0.52   7 |    +2.26c  +0.14  4
+   Thu       2 |   -34.53c   +nan   2 |   +28.54c   +nan  0
+   Fri       4 |   +35.49c  +2.94   4 |   -41.75c  -3.51  4
+   Sat       2 |   +31.95c   +nan   2 |   -37.53c   +nan  2
+   Sun       4 |   +25.23c  +1.30   4 |   -32.25c  -1.65  3
+   ALL      27 |    -1.44c  -0.17  27 |    -4.95c  -0.59
+-- L1 gas: events 35; mean rung mid 46.9c
+   weekday   n | YES net/event   t  days | NO net/event    t  losing-days(NO)
+   Mon       4 |   +23.67c  +1.14   4 |   -29.79c  -1.46  3
+   Tue       7 |   -39.61c  -5.18   7 |   +33.85c  +4.25  0
+   Wed       6 |    -1.46c  -0.07   6 |    -4.79c  -0.22  3
+   Thu       4 |    -9.04c  -0.34   4 |    +2.93c  +0.11  2
+   Fri       3 |    +5.62c  +0.30   3 |   -10.36c  -0.59  2
+   Sat       5 |    +8.06c  +0.48   5 |   -13.92c  -0.84  3
+   Sun       6 |   -37.41c -11.84   6 |   +31.16c  +9.21  0
+   ALL      35 |   -11.28c  -1.65  35 |    +5.34c  +0.78
+
+=== MONDAY CELLS BY FRAME AND HALF OF THE SAMPLE (event-mean rule; first/second half = by date) ===
+   diesel Monday NO (hint: print below centre)  L12: n  7 mean  +45.22c t +6.79 | first 3  +41.18c, second 4  +48.25c | losing 0 worst +15.7c | other weekdays same rule  -8.96c (t -1.61, n 63)
+   diesel Monday NO (hint: print below centre)  L6: n  6 mean  +13.65c t +0.84 | first 3   -7.48c, second 3  +34.79c | losing 1 worst -60.7c | other weekdays same rule  -4.24c (t -0.71, n 50)
+   diesel Monday NO (hint: print below centre)  L3: n  6 mean   +9.81c t +0.66 | first 3   -6.96c, second 3  +26.58c | losing 2 worst -36.6c | other weekdays same rule  -8.25c (t -1.34, n 45)
+   diesel Monday NO (hint: print below centre)  L1: n  4 mean   +3.88c t +0.16 | first 2  -38.62c, second 2  +46.38c | losing 2 worst -42.7c | other weekdays same rule  -6.49c (t -0.71, n 23)
+   gas Monday YES (hint: print above centre)    L12: n  8 mean  +27.16c t +1.64 | first 4  +25.59c, second 4  +28.72c | losing 2 worst -45.7c | other weekdays same rule -12.29c (t -2.34, n 80)
+   gas Monday YES (hint: print above centre)    L6: n  7 mean  +42.09c t +2.74 | first 3  +17.72c, second 4  +60.38c | losing 1 worst -45.7c | other weekdays same rule  -2.27c (t -0.38, n 51)
+   gas Monday YES (hint: print above centre)    L3: n  6 mean  +48.62c t +4.03 | first 3  +31.78c, second 3  +65.46c | losing 1 worst -6.5c | other weekdays same rule  -4.18c (t -0.55, n 40)
+   gas Monday YES (hint: print above centre)    L1: n  4 mean  +23.67c t +1.14 | first 2   -1.55c, second 2  +48.89c | losing 1 worst -34.6c | other weekdays same rule -15.79c (t -2.27, n 31)
+   per-Monday e (cents) at L1 and L12, gas:
+   gas L12 Mondays n 15: 08-24:+0.16 08-31:+0.30 09-07:+0.03 09-14:-0.20 09-21:-0.00 09-28:+0.32 10-05:+0.11 10-12:+0.21 10-19:+0.20 10-26:-0.10 11-09:+0.01 11-16:-0.12 11-30:-0.33 12-07:+0.09 12-14:+0.12   (all-day gas L12 mean +0.012)
+   gas L1 Mondays n 9: 08-24:+0.14 08-31:+0.29 09-07:+0.10 09-14:+0.04 09-21:+0.04 09-28:+0.04 10-05:+0.24 10-12:+0.20 10-26:-0.03   (all-day gas L1 mean -0.085)
+
+=== HOLIDAY AND MONTH-START DATES (descriptive, n = 1 each; e in cents) ===
+   gas    L12: Labor Day (Mon) +0.03; Columbus Day (Mon) +0.21; Veterans Day (Wed) -0.10; Black Friday +0.75; Christmas Eve -0.01; day after Christmas -0.09   [all-day sd 0.84]
+   gas    L1: Labor Day (Mon) +0.10; Columbus Day (Mon) +0.20; Christmas Eve +0.15   [all-day sd 0.24]
+   diesel L12: Labor Day (Mon) +1.44; Columbus Day (Mon) -0.40; Veterans Day (Wed) +0.07; Thanksgiving (Thu) +0.25; Black Friday +0.49; Christmas Eve +0.49; Christmas +0.63; day after Christmas -0.70   [all-day sd 0.97]
+   diesel L1: Labor Day (Mon) +0.03; Columbus Day (Mon) -0.81; Black Friday +0.18; day after Christmas +0.23   [all-day sd 0.47]
+
+=== DECOMPOSITION: realised change y-A and ladder-implied change c-A (cents), A = print of the day before the event date ===
+(A is posted the morning before, so it is known at every frame used.)  Monday minus mean of the other six weekdays.
+   L12 gas    Mondays n 15: y-A -0.31 (others -0.59, diff +0.28) | c-A -0.36 (others -0.60, diff +0.24) | e diff +0.04
+   L12 diesel Mondays n 17: y-A -1.15 (others -0.74, diff -0.41) | c-A -0.99 (others -1.01, diff +0.02) | e diff -0.43
+   L1 gas    Mondays n  9: y-A -0.02 (others +0.36, diff -0.38) | c-A -0.14 (others +0.48, diff -0.62) | e diff +0.24
+   L1 diesel Mondays n 12: y-A -0.53 (others -0.25, diff -0.28) | c-A -0.28 (others -0.23, diff -0.05) | e diff -0.23
+
+=== MONDAY DUMMY WITH A TREND CONTROL: e = a + b*(A - print 5 days earlier, cents) + m*Monday  (OLS, HC1 se) ===
+   L12 gas    n 110 Mondays 14: trend coef -0.0174 (se 0.0112); Monday m +0.051c (HC1 se 0.121, t +0.42)
+   L12 diesel n 109 Mondays 16: trend coef +0.0031 (se 0.0109); Monday m -0.425c (HC1 se 0.168, t -2.53)
+   L6 gas    n  84 Mondays  9: trend coef -0.0144 (se 0.0072); Monday m +0.193c (HC1 se 0.078, t +2.47)
+   L6 diesel n 100 Mondays 13: trend coef -0.0156 (se 0.0070); Monday m -0.183c (HC1 se 0.172, t -1.07)
+   L3 gas    n  69 Mondays  8: trend coef -0.0232 (se 0.0054); Monday m +0.242c (HC1 se 0.067, t +3.60)
+   L3 diesel n  93 Mondays 12: trend coef -0.0151 (se 0.0059); Monday m -0.338c (HC1 se 0.132, t -2.56)
+   L1 gas    n  58 Mondays  8: trend coef -0.0166 (se 0.0039); Monday m +0.261c (HC1 se 0.051, t +5.11)
+   L1 diesel n  72 Mondays 11: trend coef -0.0088 (se 0.0059); Monday m -0.236c (HC1 se 0.150, t -1.57)
+
+=== FAMILY-WISE PERMUTATION ON THE TRADE STATISTIC (event-mean NO net, 56 cells; YES is the negative of it up to the fee) ===
+observed max |t| 6.24 at ('L12', 'diesel', 0); family-wise p = 0.1609 (2000 permutations)
+
+=== CAPACITY AND POWER OF THE MONDAY TRADE ===
+   L12 diesel: Mondays with a centre 17, of which with a rung in the 25-75c / spread<=5c band 7 (41%); per-event sd of the net over all weekdays 45.3c; qualifying Mondays for a +3c net at 2 se: 911 (= about 2211 Mondays at this qualifying share)
+   L12 gas: Mondays with a centre 15, of which with a rung in the 25-75c / spread<=5c band 8 (53%); per-event sd of the net over all weekdays 48.1c; qualifying Mondays for a +3c net at 2 se: 1028 (= about 1927 Mondays at this qualifying share)
+   L1 gas: Mondays with a centre 9, of which with a rung in the 25-75c / spread<=5c band 4 (44%); per-event sd of the net over all weekdays 40.3c; qualifying Mondays for a +3c net at 2 se: 723 (= about 1625 Mondays at this qualifying share)
+
+=== THE FORWARD MEASUREMENT (centre error only, no trade): Monday e minus mean e of Tue..Sun of the same ISO week ===
+   L12 gas    weeks 15: mean contrast +0.037c, sd 0.291, se 0.075; Mondays needed for 2 se at the observed mean: 245; at HALF the observed mean: 977
+   L12 diesel weeks 17: mean contrast -0.478c, sd 0.541, se 0.131; Mondays needed for 2 se at the observed mean: 6; at HALF the observed mean: 21
+   L1 gas    weeks  8: mean contrast +0.270c, sd 0.093, se 0.033; Mondays needed for 2 se at the observed mean: 1; at HALF the observed mean: 2
+   L1 diesel weeks 10: mean contrast -0.160c, sd 0.666, se 0.211; Mondays needed for 2 se at the observed mean: 69; at HALF the observed mean: 276
+
+=== MONDAY e BY PERIOD (Aug-Oct vs Nov-Dec), same rows ===
+   L12 gas    Aug-Oct Mondays n 10 +0.101 (other days -0.010) | Nov-Dec Mondays n  5 -0.048 (other days +0.031)
+   L12 diesel Aug-Oct Mondays n 10 -0.102 (other days +0.328) | Nov-Dec Mondays n  7 -0.239 (other days +0.202)
+   L6 gas    Aug-Oct Mondays n  9 +0.154 (other days -0.012) | Nov-Dec Mondays n  1 +0.197 (other days +0.053)
+   L6 diesel Aug-Oct Mondays n 10 -0.242 (other days -0.062) | Nov-Dec Mondays n  4 -0.187 (other days +0.055)
+   L1 gas    Aug-Oct Mondays n  9 +0.118 (other days -0.132) | Nov-Dec Mondays n  0 +nan (other days +0.051)
+   L1 diesel Aug-Oct Mondays n  9 -0.308 (other days -0.056) | Nov-Dec Mondays n  3 -0.083 (other days +0.032)
+
+=== THE PRINT ITSELF: one-day change by weekday of the print date (cents), all dates with two consecutive prints ===
+   gas    mean change / mean |change| / n: Mon -0.34/0.46/18 | Tue -1.09/1.55/18 | Wed -0.25/2.01/18 | Thu -0.08/1.98/18 | Fri -0.51/1.56/18 | Sat -1.16/1.46/18 | Sun -0.75/0.79/18
+   diesel mean change / mean |change| / n: Mon -1.23/1.72/18 | Tue -0.13/1.37/18 | Wed -0.44/2.24/18 | Thu -0.47/3.06/18 | Fri -0.19/2.57/18 | Sat -0.71/2.94/18 | Sun -0.41/1.52/18
+
+=== WALL ARITHMETIC (cents): fee at 50c = 1.75c per contract on 100 lots; half the 5c spread cap = 2.5c; the rule rows already net both ===
