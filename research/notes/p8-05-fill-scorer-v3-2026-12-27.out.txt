@@ -1,0 +1,403 @@
+== v1 block (research/notes/p8-05-fill-scorer-2026-12-26.py, sha256 5031b0693b471f6c, called unchanged) ==
+fills          21
+lots           129.0
+events         4
+cell_fills     13
+wide_fills     0
+narrow_fills   8
+clusters       10
+unmarked       0
+no_book        0
+mid markout    +1.739c  95% cluster CI [+0.980, +2.635]   bid markout -0.254c
+bid-marked P&L $-2.33 (0 fills' rungs missing from the latest frame)
+early_stop     not triggered (need 30 fills over 8 clusters; have 13 / 10)
+verdict        not due (100 scored fills or 2027-01-14; have 13)
+kill_b         not scorable yet (needs a frame at or after 2026-12-28 01:00Z); freeze fills so far: 21
+pm_stop        not triggered
+== end of v1 block ==
+
+======================================================================================================================
+SECTION 1  SUBJECTS (v2; v1 numbers above are untouched)
+======================================================================================================================
+fills 21  lots 129  cost $62.65  | scored (cell) fills 13  | v1 clusters (event, mark frame) = 10
+consistency with v1: classify() cell fills 13 vs v1 cell_fills 13; narrow 8 vs 8; wide 0 vs 0
+
+(a) desk subjects = (event, held side): 7
+  event                      side  fills    lots    cost $  scored
+  K:KXBRENTD-26DEC2817       N         6      25     11.64       4
+  K:KXBRENTD-26DEC2817       Y         2       7      3.55       1
+  K:KXCOPPERD-26DEC2817      N         4      20      9.42       4
+  K:KXGOLDD-26DEC2817        N         2      20      7.80       0
+  K:KXGOLDD-26DEC2817        Y         2      20     11.80       0
+  K:KXWTI-26DEC2818          N         4      30     14.38       3
+  K:KXWTI-26DEC2818          Y         1       7      4.06       1
+(b) subject groups as the risk gate sees them (fund/subjects.py subject_key): 4
+  rule found: a market with an underlying, a numeric strike and a close -> U:<und>@<close>; all rungs of one close and both sides are one
+  subject; fund/sizing.py caps worst_loss() per subject (1.5% of capital, 0.30 of room) and per fund (3% of AUM), with the strikes netted.
+  subject group            sides    fills    lots    cost $   scored  rungs
+  U:BRENT@1798495200       NY           8      32     15.19        5  T88, T88.50
+  U:COPPER@1798495200      N            4      20      9.42        4  T5.50, T5.52, T5.54
+  U:GOLD@1798495200        NY           4      40     19.60        0  T3629, T3639
+  U:WTI@1798500600         NY           5      37     18.44        4  T80.49, T80.99, T81.49
+independent subjects: 4 subject groups for all 21 fills; among the 13 scored fills: 5 (event, side) subjects, 3 subject groups, 10 v1 clusters
+the n for the verdict is the number of subject groups, not fills (v1's cluster key (event, frame) splits one subject across frames).
+
+======================================================================================================================
+SECTION 2  PAIRS AND NET RESIDUAL
+======================================================================================================================
+pair table: rungs holding both YES and NO lots: 5
+  rung                               yes_lots no_lots   y_avg   n_avg  matched    fee $  locked $ locked FIFO
+  K:KXBRENTD-26DEC2817-T88                 5      20  0.5300  0.4445        5   0.0000    0.1275      0.1000
+  K:KXBRENTD-26DEC2817-T88.50              2       5  0.4500  0.5500        2   0.0000    0.0000      0.0000
+  K:KXGOLDD-26DEC2817-T3629               10      10  0.6300  0.3500       10   0.0000    0.2000      0.2000
+  K:KXGOLDD-26DEC2817-T3639               10      10  0.5500  0.4300       10   0.0000    0.2000      0.2000
+  K:KXWTI-26DEC2818-T80.49                 7      11  0.5800  0.3873        7   0.0000    0.2291      0.2800
+  total matched lots 34 of 129 lots; locked $ (avg-price formula) 0.7566; locked $ (FIFO lots) 0.7800; fee column on matched lots $0.0000
+  (locked $ = matched * (1 - yes_avg - no_avg) - fee share. Two pair conventions: the avg formula uses the average price of ALL fills of
+   a side; FIFO pairs the earliest lots. The sum locked + residual payoff is the same either way; the split is not.)
+residual table (all rungs, lots left after matching):
+  rung                               side    lots   avg px    cost $
+  K:KXBRENTD-26DEC2817-T88           NO        15   0.4445    6.6675
+  K:KXBRENTD-26DEC2817-T88.50        NO         3   0.5500    1.6500
+  K:KXCOPPERD-26DEC2817-T5.50        NO         5   0.3800    1.9000
+  K:KXCOPPERD-26DEC2817-T5.52        NO         5   0.4640    2.3200
+  K:KXCOPPERD-26DEC2817-T5.54        NO        10   0.5200    5.2000
+  K:KXWTI-26DEC2818-T80.49           NO         4   0.3873    1.5491
+  K:KXWTI-26DEC2818-T80.99           NO         9   0.4800    4.3200
+  K:KXWTI-26DEC2818-T81.49           NO        10   0.5800    5.8000
+
+net payoff by subject group across settlement regions (P&L = payout - cost incl. fee; locked = pairs, constant; residual = rest):
+  subject U:BRENT@1798495200: cost $15.1900, matched lots 7, locked $0.1275
+    region                  payout $  net P&L $   locked $  residual $
+    x < 88                     25.00       9.81       0.13        9.68
+    88 < x < 88.5              10.00      -5.19       0.13       -5.32
+    x > 88.5                    7.00      -8.19       0.13       -8.32
+    worst -8.1900  best +9.8100  | gate: worst_loss 8.1900 (= -worst 8.1900: match)
+  subject U:COPPER@1798495200: cost $9.4200, matched lots 0, locked $0.0000
+    region                  payout $  net P&L $   locked $  residual $
+    x < 5.5                    20.00      10.58       0.00       10.58
+    5.5 < x < 5.52             15.00       5.58       0.00        5.58
+    5.52 < x < 5.54            10.00       0.58       0.00        0.58
+    x > 5.54                    0.00      -9.42       0.00       -9.42
+    worst -9.4200  best +10.5800  | gate: worst_loss 9.4200 (= -worst 9.4200: match)
+  subject U:GOLD@1798495200: cost $19.6000, matched lots 20, locked $0.4000
+    region                  payout $  net P&L $   locked $  residual $
+    x < 3629                   20.00       0.40       0.40        0.00
+    3629 < x < 3639            20.00       0.40       0.40        0.00
+    x > 3639                   20.00       0.40       0.40        0.00
+    worst +0.4000  best +0.4000  | gate: worst_loss -0.4000 (= -worst -0.4000: match)
+  subject U:WTI@1798500600: cost $18.4400, matched lots 7, locked $0.2291
+    region                  payout $  net P&L $   locked $  residual $
+    x < 80.49                  30.00      11.56       0.23       11.33
+    80.49 < x < 80.99          26.00       7.56       0.23        7.33
+    80.99 < x < 81.49          17.00      -1.44       0.23       -1.67
+    x > 81.49                   7.00     -11.44       0.23      -11.67
+    worst -11.4400  best +11.5600  | gate: worst_loss 11.4400 (= -worst 11.4400: match)
+  sum over subject groups: worst -28.6500, best +32.3500 (arithmetic sum: the groups are not netted against each other; WTI and Brent are
+  different gate subjects but both crude, so their worst cases are not independent)
+
+markout stats with and without the matched pair lots (v1.score re-run on adjusted fills; same frames, same rules; rules not re-read):
+  (a) all fills (= v1 block)         fills 21  lots 129.00 cell_fills 13  clusters 10 mid +1.739c CI [+0.980, +2.635]  bid -0.254c  bid-marked P&L $-2.33
+  (b) pairs removed, pro rata        fills 14  lots 61.00  cell_fills 11  clusters 10 mid +1.998c CI [+0.959, +2.856]  bid +0.006c  bid-marked P&L $-2.34
+  (c) pairs removed, FIFO            fills 13  lots 61.00  cell_fills 11  clusters 10 mid +1.972c CI [+0.962, +2.788]  bid -0.019c  bid-marked P&L $-2.36
+  (d) matched pair lots alone        fills 15  lots 68.00  cell_fills 7   clusters 4  mid +1.007c CI [+1.000, +1.083]  bid -0.987c  bid-marked P&L $0.01
+  (clusters (event, mark frame) of 1-3 are not a CI in any useful sense; lots are fractional where a fill is split pro rata)
+
+======================================================================================================================
+SECTION 3  ORDER AGE
+======================================================================================================================
+RECORDED? The post time of the order that filled is NOT in the ledger: data/fills rows carry no order id; accounts/P8-05.json 'orders'
+holds only orders still resting; 'mem' holds counters. So no age below is a measurement: each is a BOUND derived from the bot's ttl and the
+tick clock (data/ticks.jsonl), and the book-consistency tightening is an inference from the 30-minute frames.
+ttl check on the live resting orders (exp - tick_no at the order's ts must be 2): 6 of 6 consistent
+  order 1494 K:KXCOPPERD-26DEC2817-T5.54:Y      ts 12-27 11:47:12 (tick row 12-27 11:47:12 n=353) exp 355 -> exp-n = 2
+  order 1495 K:KXCOPPERD-26DEC2817-T5.54:N      ts 12-27 11:47:12 (tick row 12-27 11:47:12 n=353) exp 355 -> exp-n = 2
+  order 1504 K:KXNATGASD-26DEC2817-T3.060:Y     ts 12-27 11:53:12 (tick row 12-27 11:53:12 n=353) exp 355 -> exp-n = 2
+  order 1505 K:KXNATGASD-26DEC2817-T3.060:N     ts 12-27 11:53:12 (tick row 12-27 11:53:12 n=353) exp 355 -> exp-n = 2
+  order 1506 K:KXNATGASD-26DEC2817-T3.050:Y     ts 12-27 11:55:12 (tick row 12-27 11:55:12 n=353) exp 355 -> exp-n = 2
+  order 1507 K:KXNATGASD-26DEC2817-T3.050:N     ts 12-27 11:55:12 (tick row 12-27 11:55:12 n=353) exp 355 -> exp-n = 2
+rules used: ttl=2 slow ticks (tick_no counts slow ticks only) -> a fill at tick_no n comes from an order posted at or after slow tick n-1;
+post is at a fast or slow tick strictly before the fill tick (>= one tick); quote = bid + 1 tick, so a quote posted before slow tick S with
+a fill after S requires frame(S) bid + tick == fill px and a spread of 4 or more ticks (necessary, not sufficient); the same at the post tick if it
+is a slow tick.
+  # | fill UTC     | inst                              | side qty   px  | tick n | slow | book | min age   | max age (structure) | max age (+book test) | frames spanned | note
+  1 | 12-26 00:46:39 | K:KXBRENTD-26DEC2817-T88.50       | Y 2    0.45 |    284 | no   | narrow |   2.0 min >= |  53.6 min <= |  20.8 min <= | 0..0 | 0 frames: filled before any later frame
+  2 | 12-26 00:54:39 | K:KXWTI-26DEC2818-T81.49          | N 10   0.58 |    285 | yes  | cell |   2.0 min >= |  30.8 min <= |  30.8 min <= | 1..1 | 1 frame crossed
+  3 | 12-26 01:56:44 | K:KXWTI-26DEC2818-T80.99          | N 9    0.48 |    287 | yes  | cell |   2.0 min >= |  30.8 min <= |  28.8 min <= | 1..1 | 1 frame crossed
+  4 | 12-26 02:47:35 | K:KXWTI-26DEC2818-T80.49          | N 7    0.38 |    288 | no   | narrow |   2.0 min >= |  50.9 min <= |  18.8 min <= | 0..0 | 0 frames: filled before any later frame
+  5 | 12-26 03:00:55 | K:KXWTI-26DEC2818-T80.49          | N 4    0.40 |    289 | no   | cell |   2.0 min >= |  34.2 min <= |  32.2 min <= | 0..1 | undetermined: 0 or 1 frame crossed
+  6 | 12-26 03:02:55 | K:KXWTI-26DEC2818-T80.49          | Y 7    0.58 |    289 | no   | cell |   2.0 min >= |  36.2 min <= |  34.2 min <= | 0..1 | undetermined: 0 or 1 frame crossed
+  7 | 12-26 05:19:31 | K:KXBRENTD-26DEC2817-T88          | N 8    0.45 |    293 | no   | cell |   2.0 min >= |  50.1 min <= |  48.1 min <= | 0..1 | undetermined: 0 or 1 frame crossed
+  8 | 12-26 05:21:30 | K:KXBRENTD-26DEC2817-T88          | Y 5    0.53 |    293 | no   | cell |   2.0 min >= |  52.1 min <= |  50.1 min <= | 0..1 | undetermined: 0 or 1 frame crossed
+  9 | 12-26 05:27:30 | K:KXBRENTD-26DEC2817-T88          | N 2    0.45 |    293 | no   | cell |   2.0 min >= |  58.1 min <= |  56.1 min <= | 0..1 | undetermined: 0 or 1 frame crossed
+ 10 | 12-26 05:29:30 | K:KXBRENTD-26DEC2817-T88          | N 5    0.45 |    293 | no   | cell |   2.0 min >= |  60.1 min <= |  58.1 min <= | 0..1 | candidate 2nd piece of the order that filled at 12-26 05:27:30 (same inst, px, lots sum <= 10); if so age >= 4.0 min; undetermined: 0 or 1 frame crossed
+ 11 | 12-26 13:40:05 | K:KXCOPPERD-26DEC2817-T5.50       | N 5    0.38 |    309 | no   | cell |   2.0 min >= |  58.8 min <= |  26.0 min <= | 0..0 | 0 frames: filled before any later frame
+ 12 | 12-26 18:03:46 | K:KXGOLDD-26DEC2817-T3629         | Y 10   0.63 |    318 | no   | narrow |   2.0 min >= |  46.3 min <= |  14.0 min <= | 0..0 | 0 frames: filled before any later frame
+ 13 | 12-26 18:03:46 | K:KXGOLDD-26DEC2817-T3629         | N 10   0.35 |    318 | no   | narrow |   2.0 min >= |  46.3 min <= |  14.0 min <= | 0..0 | 0 frames: filled before any later frame
+ 14 | 12-26 18:26:35 | K:KXCOPPERD-26DEC2817-T5.52       | N 1    0.52 |    319 | no   | cell |   2.0 min >= |  38.8 min <= |  36.8 min <= | 0..1 | undetermined: 0 or 1 frame crossed
+ 15 | 12-26 19:57:44 | K:KXBRENTD-26DEC2817-T88.50       | N 5    0.55 |    322 | no   | narrow |   2.0 min >= |  37.6 min <= |   4.0 min <= | 0..0 | 0 frames: filled before any later frame
+ 16 | 12-27 02:44:16 | K:KXBRENTD-26DEC2817-T88          | N 1    0.42 |    335 | no   | cell |   2.0 min >= |  42.3 min <= |  40.3 min <= | 0..1 | undetermined: 0 or 1 frame crossed
+ 17 | 12-27 03:27:49 | K:KXBRENTD-26DEC2817-T88          | N 4    0.43 |    336 | no   | narrow |   2.0 min >= |  54.4 min <= |  22.0 min <= | 0..0 | 0 frames: filled before any later frame
+ 18 | 12-27 04:37:22 | K:KXCOPPERD-26DEC2817-T5.52       | N 4    0.45 |    339 | yes  | cell |   2.0 min >= |  30.9 min <= |  30.9 min <= | 1..1 | 1 frame crossed
+ 19 | 12-27 08:51:18 | K:KXCOPPERD-26DEC2817-T5.54       | N 10   0.52 |    347 | no   | cell |   2.0 min >= |  40.8 min <= |  38.8 min <= | 0..1 | undetermined: 0 or 1 frame crossed
+ 20 | 12-27 08:55:00 | K:KXGOLDD-26DEC2817-T3639         | Y 10   0.55 |    347 | no   | narrow |   1.7 min >= |  44.5 min <= |  11.7 min <= | 0..0 | 0 frames: filled before any later frame
+ 21 | 12-27 08:55:00 | K:KXGOLDD-26DEC2817-T3639         | N 10   0.43 |    347 | no   | narrow |   1.7 min >= |  44.5 min <= |  11.7 min <= | 0..0 | 0 frames: filled before any later frame
+summary (bounds, not measurements): 21 fills with a bound, 0 without (none)
+  frames crossed between post and fill: 0 for 9 fills, 1 for 3, undetermined (0 or 1) for 9, 2 or more for 0
+  largest max-age bound 58.1 min; smallest min-age bound 1.7 min; fills whose max-age bound is <= 4 min: 0
+  a quote resting 3 or more ledger frames cannot exist under ttl=2 (verified on the live orders above); the question that the data can
+  answer is only 0 versus 1 frame crossed, per the table. Fills are triggered by trade prints at 2-minute ticks (broker._hits), not by
+  a frame's mid step; the frame is where the markout is read, not where the fill happens.
+
+======================================================================================================================
+RECONCILIATION (fills vs accounts/P8-05.json)
+======================================================================================================================
+  K:KXBRENTD-26DEC2817-T88.50:N        fills q 5     avg 0.5500 | account q 5.0 avg 0.5500 ok
+  K:KXBRENTD-26DEC2817-T88.50:Y        fills q 2     avg 0.4500 | account q 2.0 avg 0.4500 ok
+  K:KXBRENTD-26DEC2817-T88:N           fills q 20    avg 0.4445 | account q 20.0 avg 0.4445 ok
+  K:KXBRENTD-26DEC2817-T88:Y           fills q 5     avg 0.5300 | account q 5.0 avg 0.5300 ok
+  K:KXCOPPERD-26DEC2817-T5.50:N        fills q 5     avg 0.3800 | account q 5.0 avg 0.3800 ok
+  K:KXCOPPERD-26DEC2817-T5.52:N        fills q 5     avg 0.4640 | account q 5.0 avg 0.4640 ok
+  K:KXCOPPERD-26DEC2817-T5.54:N        fills q 10    avg 0.5200 | account q 10.0 avg 0.5200 ok
+  K:KXGOLDD-26DEC2817-T3629:N          fills q 10    avg 0.3500 | account q 10.0 avg 0.3500 ok
+  K:KXGOLDD-26DEC2817-T3629:Y          fills q 10    avg 0.6300 | account q 10.0 avg 0.6300 ok
+  K:KXGOLDD-26DEC2817-T3639:N          fills q 10    avg 0.4300 | account q 10.0 avg 0.4300 ok
+  K:KXGOLDD-26DEC2817-T3639:Y          fills q 10    avg 0.5500 | account q 10.0 avg 0.5500 ok
+  K:KXWTI-26DEC2818-T80.49:N           fills q 11    avg 0.3873 | account q 11.0 avg 0.3873 ok
+  K:KXWTI-26DEC2818-T80.49:Y           fills q 7     avg 0.5800 | account q 7.0 avg 0.5800 ok
+  K:KXWTI-26DEC2818-T80.99:N           fills q 9     avg 0.4800 | account q 9.0 avg 0.4800 ok
+  K:KXWTI-26DEC2818-T81.49:N           fills q 10    avg 0.5800 | account q 10.0 avg 0.5800 ok
+  account n_fills 21 vs fill rows 21; cash 1187.35 vs start 1250.00 - cost 62.65 - fees 0.00 = 1187.35 (diff 0.0000); positions differing: 0
+  non-buy rows for P8-05 in data/fills (ignored by v1 and v2): 0
+
+======================================================================================================================
+== v3 (research/notes/p8-05-fill-scorer-v3-2026-12-27.py): sections 4-7 follow; everything above is v2 / v1, unchanged ==  data as of 12-27 12:15:40 UTC
+== v2 sha256 69e3aaf022a3b0da (called unchanged) ==
+======================================================================================================================
+
+======================================================================================================================
+SECTION 4  SETS vs ONE-WAY (v3; sections 1-3 above are v2's, unchanged)
+======================================================================================================================
+Complete set = 1 YES lot + 1 NO lot of the SAME rung: pays exactly 1.00 whatever the print. locked gross = sets * (1 - yes_avg - no_avg),
+lot-weighted averages of all fills of that side on the rung. One-way = lots left on the rung after the sets (one side only):
+NO pays if print <= strike (short the underlying); YES pays if print > strike (long). A 'maker' book that is mostly one-way is a
+directional position that earned a fill price, not spread capture; the locked gross below is the only part that is spread.
+
+event K:KXBRENTD-26DEC2817  (underlying close 12-28 22:00:00 UTC)
+  rung                           YES lots @ avg    NO lots @ avg      sets  set cost   locked $ | side  lots     avg    cost $  one-way wins
+  T88                            5 @ 0.5300        20 @ 0.4445           5    4.8725     0.1275 | NO      15  0.4445    6.6675  pays if print <= 88
+  T88.50                         2 @ 0.4500        5 @ 0.5500            2    2.0000     0.0000 | NO       3  0.5500    1.6500  pays if print <= 88.5
+  EVENT TOTAL: lots 32 (YES 7, NO 25), cost incl fee $15.1900 | sets 7 (= 14 lots, cost $6.8725 incl fee $0.0000), locked gross $0.1275, net of fee $0.1275
+               ONE-WAY: 18 lots (56.2% of the event's lots), cost $8.3175 (54.8% of the event's cost) | direction: NO 18 lots (short: win if print <= each strike; strikes 88/88.5)
+
+event K:KXCOPPERD-26DEC2817  (underlying close 12-28 22:00:00 UTC)
+  rung                           YES lots @ avg    NO lots @ avg      sets  set cost   locked $ | side  lots     avg    cost $  one-way wins
+  T5.50                          -                 5 @ 0.3800            0    0.0000     0.0000 | NO       5  0.3800    1.9000  pays if print <= 5.5
+  T5.52                          -                 5 @ 0.4640            0    0.0000     0.0000 | NO       5  0.4640    2.3200  pays if print <= 5.52
+  T5.54                          -                 10 @ 0.5200           0    0.0000     0.0000 | NO      10  0.5200    5.2000  pays if print <= 5.54
+  EVENT TOTAL: lots 20 (YES 0, NO 20), cost incl fee $9.4200 | sets 0 (= 0 lots, cost $0.0000 incl fee $0.0000), locked gross $0.0000, net of fee $0.0000
+               ONE-WAY: 20 lots (100.0% of the event's lots), cost $9.4200 (100.0% of the event's cost) | direction: NO 20 lots (short: win if print <= each strike; strikes 5.5/5.52/5.54)
+
+event K:KXGOLDD-26DEC2817  (underlying close 12-28 22:00:00 UTC)
+  rung                           YES lots @ avg    NO lots @ avg      sets  set cost   locked $ | side  lots     avg    cost $  one-way wins
+  T3629                          10 @ 0.6300       10 @ 0.3500          10    9.8000     0.2000 | -        0       -    0.0000  (fully paired)
+  T3639                          10 @ 0.5500       10 @ 0.4300          10    9.8000     0.2000 | -        0       -    0.0000  (fully paired)
+  EVENT TOTAL: lots 40 (YES 20, NO 20), cost incl fee $19.6000 | sets 20 (= 40 lots, cost $19.6000 incl fee $0.0000), locked gross $0.4000, net of fee $0.4000
+               ONE-WAY: 0 lots (0.0% of the event's lots), cost $0.0000 (0.0% of the event's cost) | direction: none (every lot is in a complete set)
+
+event K:KXWTI-26DEC2818  (underlying close 12-28 23:30:00 UTC)
+  rung                           YES lots @ avg    NO lots @ avg      sets  set cost   locked $ | side  lots     avg    cost $  one-way wins
+  T80.49                         7 @ 0.5800        11 @ 0.3873           7    6.7709     0.2291 | NO       4  0.3873    1.5491  pays if print <= 80.49
+  T80.99                         -                 9 @ 0.4800            0    0.0000     0.0000 | NO       9  0.4800    4.3200  pays if print <= 80.99
+  T81.49                         -                 10 @ 0.5800           0    0.0000     0.0000 | NO      10  0.5800    5.8000  pays if print <= 81.49
+  EVENT TOTAL: lots 37 (YES 7, NO 30), cost incl fee $18.4400 | sets 7 (= 14 lots, cost $6.7709 incl fee $0.0000), locked gross $0.2291, net of fee $0.2291
+               ONE-WAY: 23 lots (62.2% of the event's lots), cost $11.6691 (63.3% of the event's cost) | direction: NO 23 lots (short: win if print <= each strike; strikes 80.49/80.99/81.49)
+
+TOTAL, all events: lots 129 (YES 34, NO 95), cost incl fee $62.6500
+  complete sets 34 (= 68 lots, 52.7% of lots; cost $33.2434 incl fee $0.0000): locked gross $0.7566, net of fee $0.7566
+  one-way remainder 61 lots (47.3% of lots; YES 0, NO 61), cost $29.4066 incl fee (46.9% of cost)
+  split check: lots 68 + 61 = 129; cost $33.2434 + $29.4066 = $62.6500 (total cost $62.6500)
+  reading: the sets lock $0.7566 gross; the other $29.4066 of cost is a directional position whose settlement P&L is in section 5.
+
+======================================================================================================================
+SECTION 5  SETTLEMENT-SCENARIO TABLE (closes still open)
+======================================================================================================================
+positions in accounts/P8-05.json: 15 tokens; still open (close after now 12-27 12:15:40 and no result in meta/settled.json): 15; already settled: 0
+settlement convention (data/meta/rules.json, titles '[Above $K]', strike type 'greater'): YES resolves Yes iff the print is ABOVE the strike (print > K).
+An exact print equal to a strike would pay as the band below it (YES No, NO Yes). The table evaluates one print strictly inside each band and never an
+exact-strike tie; bands are open intervals. P&L = lots * (payout - avg px) - fee per position (fee 0 on every maker fill so far).
+
+underlying BRENT  close 12-28 22:00:00  events K:KXBRENTD-26DEC2817
+  rule (T88.50): If the close price of the 1-minute candlestick for brent crude oil on December 28, 2026 at 5:00 PM EST is above 88.50 USD/Bbl, then the market resolves to Yes.
+  held: T88.50 NO 5 @ 0.5500; T88.50 YES 2 @ 0.4500; T88 NO 20 @ 0.4445; T88 YES 5 @ 0.5300
+  settlement print band          book P&L $       sets $    one-way $   per position P&L $
+  print < 88                           9.81       0.1275         9.68   T88.50N +2.25  T88.50Y -0.90  T88N +11.11  T88Y -2.65
+  88 < print < 88.5                   -5.19       0.1275        -5.32   T88.50N +2.25  T88.50Y -0.90  T88N -8.89  T88Y +2.35
+  print > 88.5                        -8.19       0.1275        -8.32   T88.50N -2.75  T88.50Y +1.10  T88N -8.89  T88Y +2.35
+  worst band: print > 88.5  -8.19 | best band: print < 88  +9.81
+
+underlying COPPER  close 12-28 22:00:00  events K:KXCOPPERD-26DEC2817
+  rule (T5.50): If the close price of the 1-minute candlestick for copper on December 28, 2026 at 5:00 PM EST is above 5.50 USD/Lbs, then the market resolves to Yes.
+  held: T5.50 NO 5 @ 0.3800; T5.52 NO 5 @ 0.4640; T5.54 NO 10 @ 0.5200
+  settlement print band          book P&L $       sets $    one-way $   per position P&L $
+  print < 5.5                         10.58       0.0000        10.58   T5.50N +3.10  T5.52N +2.68  T5.54N +4.80
+  5.5 < print < 5.52                   5.58       0.0000         5.58   T5.50N -1.90  T5.52N +2.68  T5.54N +4.80
+  5.52 < print < 5.54                  0.58       0.0000         0.58   T5.50N -1.90  T5.52N -2.32  T5.54N +4.80
+  print > 5.54                        -9.42       0.0000        -9.42   T5.50N -1.90  T5.52N -2.32  T5.54N -5.20
+  worst band: print > 5.54  -9.42 | best band: print < 5.5  +10.58
+
+underlying GOLD  close 12-28 22:00:00  events K:KXGOLDD-26DEC2817
+  rule (T3629): If the close price of the 1-minute candlestick for gold on December 28, 2026 at 5:00 PM EST is above 3629 USD/t.oz, then the market resolves to Yes.
+  held: T3629 NO 10 @ 0.3500; T3629 YES 10 @ 0.6300; T3639 NO 10 @ 0.4300; T3639 YES 10 @ 0.5500
+  settlement print band          book P&L $       sets $    one-way $   per position P&L $
+  print < 3629                         0.40       0.4000         0.00   T3629N +6.50  T3629Y -6.30  T3639N +5.70  T3639Y -5.50
+  3629 < print < 3639                  0.40       0.4000         0.00   T3629N -3.50  T3629Y +3.70  T3639N +5.70  T3639Y -5.50
+  print > 3639                         0.40       0.4000         0.00   T3629N -3.50  T3629Y +3.70  T3639N -4.30  T3639Y +4.50
+  worst band: print < 3629  +0.40 | best band: print < 3629  +0.40  (flat: every band pays the same, the book is only sets)
+
+underlying WTI  close 12-28 23:30:00  events K:KXWTI-26DEC2818
+  rule (T80.49): If the daily settlement price for WTI crude oil(February 2027 contract) on December 28, 2026 is above 80.49 USD/Bbl, then the market resolves to Yes.
+  held: T80.49 NO 11 @ 0.3873; T80.49 YES 7 @ 0.5800; T80.99 NO 9 @ 0.4800; T81.49 NO 10 @ 0.5800
+  settlement print band          book P&L $       sets $    one-way $   per position P&L $
+  print < 80.49                       11.56       0.2291        11.33   T80.49N +6.74  T80.49Y -4.06  T80.99N +4.68  T81.49N +4.20
+  80.49 < print < 80.99                7.56       0.2291         7.33   T80.49N -4.26  T80.49Y +2.94  T80.99N +4.68  T81.49N +4.20
+  80.99 < print < 81.49               -1.44       0.2291        -1.67   T80.49N -4.26  T80.49Y +2.94  T80.99N -4.32  T81.49N +4.20
+  print > 81.49                      -11.44       0.2291       -11.67   T80.49N -4.26  T80.49Y +2.94  T80.99N -4.32  T81.49N -5.80
+  worst band: print > 81.49  -11.44 | best band: print < 80.49  +11.56
+
+ACROSS UNDERLYINGS (Brent, WTI and copper treated as ONE correlated bet; gold and any other held underlying at their own band):
+  underlying ADVERSE band (all together)               P&L $ | FAVOURABLE band (all together)            P&L $
+  BRENT      print > 88.5                              -8.19 | print < 88                                 9.81
+  COPPER     print > 5.54                              -9.42 | print < 5.5                               10.58
+  WTI        print > 81.49                            -11.44 | print < 80.49                             11.56
+  GOLD       (any band: constant)                       0.40 | (any band: constant)                       0.40   <- not in the correlated bet
+  SUM        adverse                                  -28.65 | favourable                                32.35
+  as a share of the bot's allocation $1250: adverse -2.29%, favourable +2.59%
+  correlated bet alone (BRENT+COPPER+WTI): adverse -29.05, favourable +31.95; the rest GOLD: +0.40
+  common-factor reading: every print above its top strike -28.65; every print below its bottom strike +32.35 (the book is short the underlyings: NO lots pay when prints fall)
+  no weights, no probabilities: the adverse sum is every subject at its worst at once, which the risk gate also sums (v2 section 2: -28.65).
+
+======================================================================================================================
+SECTION 6  FILL SIZES (the trader's question: does any fill exceed `lots`; are sizes 1-9 partial fills of a 10-lot order)
+======================================================================================================================
+bot file strategies/p8_flow/p8_fastclock_flat_maker.py sha256[:16] = d4b1a94fb1a059f2 | account hash = d4b1a94fb1a059f2 | trader quoted d4b1a94fb1a059f2 -> ALL EQUAL
+PARAMS lots = 10 (ast of the file), BANDS lots = [0, 10], ladder_cap = 50.0, rungs = 2; pods/P8/overrides.json = {}; P8 pod state = green (size_mult 1.0 unless amber)
+(the ledger cannot show the hash at seat time: 'unchanged since seat' means the file now equals the account's recorded hash; account born 12-25 22:02:54, gen 1)
+
+per fill: 21 fills, qty min 1 max 10, mean 6.14, total 129 lots; non-integer qty: 0
+  qty : fills  1: 2 | 2: 2 | 4: 3 | 5: 4 | 7: 2 | 8: 1 | 9: 1 | 10: 6
+  fills with qty > lots (10): 0  -> none exceeds the parameter
+  fills with qty == 10: 6; first at 12-26 00:54:39 UTC (K:KXWTI-26DEC2818-T81.49:N)
+     12-26 00:54:39  K:KXWTI-26DEC2818-T81.49:N         qty 10 @ 0.58
+     12-26 18:03:46  K:KXGOLDD-26DEC2817-T3629:Y        qty 10 @ 0.63
+     12-26 18:03:46  K:KXGOLDD-26DEC2817-T3629:N        qty 10 @ 0.35
+     12-27 08:51:18  K:KXCOPPERD-26DEC2817-T5.54:N      qty 10 @ 0.52
+     12-27 08:55:00  K:KXGOLDD-26DEC2817-T3639:Y        qty 10 @ 0.55
+     12-27 08:55:00  K:KXGOLDD-26DEC2817-T3639:N        qty 10 @ 0.43
+  fills with qty < 10: 15 (sizes 2, 9, 7, 4, 7, 8, 5, 2, 5, 5, 1, 5, 1, 4, 4)
+
+per timestamp (identical `ts` = one engine tick's fill batch): 19 distinct timestamps for 21 fills; max fills at one ts: 2; max lots at one ts: 20; max lots of ONE inst at one ts: 10
+  12-26 18:03:46 UTC: T3629:Y 10@0.63 + T3629:N 10@0.35  = 20 lots over 2 fills (two tokens of one rung, each its own order)
+  12-27 08:55:00 UTC: T3639:Y 10@0.55 + T3639:N 10@0.43  = 20 lots over 2 fills (two tokens of one rung, each its own order)
+per tick_no (slow-tick counter, an order lives ttl=2 of them) per inst and price: max lots 15; groups above 10 lots: 1
+  tick_no 293 K:KXBRENTD-26DEC2817-T88:N @ 0.45: 8 (05:19:31) + 2 (05:27:30) + 5 (05:29:30) = 15 lots > 10: needs at least 2 separate orders (one order fills at most its own qty <= lots)
+
+order ids: 11 of 21 fills carry `oid` and `posted_ts` (the first at 12-26 13:40:05 UTC; earlier fills carry neither, so v2 section 3's 'post time not recorded' is now true only for the 10 older fills)
+  distinct oids 11; fills per oid: max 1; max lots per oid 10 (<= 10: yes)
+  measured order age at fill (ts - posted_ts): min 102 s, median 600 s, max 1971 s
+  oid    inst                            qty      px     age s
+  716    KXCOPPERD-26DEC2817-T5.50:N       5    0.38       600
+  871    KXGOLDD-26DEC2817-T3629:Y        10    0.63       120
+  872    KXGOLDD-26DEC2817-T3629:N        10    0.35       120
+  882    KXCOPPERD-26DEC2817-T5.52:N       1    0.52      1130
+  952    KXBRENTD-26DEC2817-T88.50:N       5    0.55       120
+  1162   KXBRENTD-26DEC2817-T88:N          1    0.42      1971
+  1220   KXBRENTD-26DEC2817-T88:N          4    0.43       600
+  1248   KXCOPPERD-26DEC2817-T5.52:N       4    0.45       892
+  1358   KXCOPPERD-26DEC2817-T5.54:N      10    0.52      1440
+  1376   KXGOLDD-26DEC2817-T3639:Y        10    0.55       102
+  1377   KXGOLDD-26DEC2817-T3639:N        10    0.43       102
+  of the 11 fills with an oid, 6 are below 10 lots and every one is the ONLY fill of its oid (no oid fills twice)
+
+how a size below `lots` arises (engine/broker.py process_resting, read not run): a resting order of qty q takes floor(min(q, sum over hit prints of 0.5 * print size));
+  the rest stays resting until its ttl, and a sub-contract remainder of a tick is lost, so a print of 5 contracts gives a 2-lot fill whatever the order size. The strategy always posts
+  qty = int(round(lots)) = 10; the gate (fund/sizing.py max_buy) can only floor it lower (size_mult, worst-loss limits) and the cash loop only trims.
+  live orders now: 6 resting, qty [10] (all at the full 10: yes)
+  held per series vs ladder_cap 50.0: KXBRENTD 32, KXCOPPERD 20, KXGOLDD 40, KXWTI 37
+ANSWER: no fill exceeds `lots` (max 10 vs 10; one order never fills more than its own qty and no oid fills past 10). Fills of 1-9 lots are consistent with partial
+  fills of a 10-lot order (print size x 0.5, floored; the remainder expires or fills later) and 6 of 6 live orders are posted at the full 10. NOT proven per fill: the order's original qty
+  is not stored in a fill row and the hit prints are not in the ledger for these ticks (the p8-05-fill-audit note reproduced fills 1-4 only: 2, 10, 9, 7 from floor(0.5 * print)); the alternative
+  (the order was posted smaller, by the gate or cash) cannot be excluded from fills alone, and nothing in the ledger suggests it.
+  per timestamp: 12-26 18:03:46 UTC: 2 fills, oids 871/872, 20 lots = separate orders, one per token (never one fill above lots)
+  per timestamp: 12-27 08:55:00 UTC: 2 fills, oids 1376/1377, 20 lots = separate orders, one per token (never one fill above lots)
+
+======================================================================================================================
+SECTION 7  CHECKS (second, independent way; exact Fractions from raw data/fills lines; strikes parsed from the instrument id)
+======================================================================================================================
+  quantity                                                                          main path      independent
+  fill rows (all sides) vs buys scored by v1                                        21.000000        21.000000  ok
+  total lots                                                                       129.000000       129.000000  ok
+  total cost at px (before fee)                                                     62.650000        62.650000  ok
+  total fee column                                                                   0.000000         0.000000  ok
+  cash: account cash vs start - cost - fee                                        1187.350000      1187.350000  ok
+  account n_fills vs fill rows                                                      21.000000        21.000000  ok
+  positions: account pos vs fills (diff = fills - account)
+  token                                  q fills    q acct    q diff avg fills   avg acct   avg diff  fee diff
+  K:KXBRENTD-26DEC2817-T88.50:N                5         5   +0.0000    0.5500     0.5500  +0.000000   +0.0000 
+  K:KXBRENTD-26DEC2817-T88.50:Y                2         2   +0.0000    0.4500     0.4500  +0.000000   +0.0000 
+  K:KXBRENTD-26DEC2817-T88:N                  20        20   +0.0000    0.4445     0.4445  +0.000000   +0.0000 
+  K:KXBRENTD-26DEC2817-T88:Y                   5         5   +0.0000    0.5300     0.5300  +0.000000   +0.0000 
+  K:KXCOPPERD-26DEC2817-T5.50:N                5         5   +0.0000    0.3800     0.3800  +0.000000   +0.0000 
+  K:KXCOPPERD-26DEC2817-T5.52:N                5         5   +0.0000    0.4640     0.4640  -0.000000   +0.0000 
+  K:KXCOPPERD-26DEC2817-T5.54:N               10        10   +0.0000    0.5200     0.5200  +0.000000   +0.0000 
+  K:KXGOLDD-26DEC2817-T3629:N                 10        10   +0.0000    0.3500     0.3500  +0.000000   +0.0000 
+  K:KXGOLDD-26DEC2817-T3629:Y                 10        10   +0.0000    0.6300     0.6300  +0.000000   +0.0000 
+  K:KXGOLDD-26DEC2817-T3639:N                 10        10   +0.0000    0.4300     0.4300  +0.000000   +0.0000 
+  K:KXGOLDD-26DEC2817-T3639:Y                 10        10   +0.0000    0.5500     0.5500  +0.000000   +0.0000 
+  K:KXWTI-26DEC2818-T80.49:N                  11        11   +0.0000    0.3873     0.3873  +0.000000   +0.0000 
+  K:KXWTI-26DEC2818-T80.49:Y                   7         7   +0.0000    0.5800     0.5800  +0.000000   +0.0000 
+  K:KXWTI-26DEC2818-T80.99:N                   9         9   +0.0000    0.4800     0.4800  -0.000000   +0.0000 
+  K:KXWTI-26DEC2818-T81.49:N                  10        10   +0.0000    0.5800     0.5800  +0.000000   +0.0000 
+  positions differing between fills and account: 0 of 15 tokens
+  sets, all rungs (min(yes,no), lots)                                               34.000000        34.000000  ok
+  locked gross, all rungs ($)                                                        0.756591         0.756591  ok
+  locked gross KXBRENTD-26DEC2817-T88                                                0.127500         0.127500  ok
+  locked gross KXBRENTD-26DEC2817-T88.50                                             0.000000         0.000000  ok
+  locked gross KXGOLDD-26DEC2817-T3629                                               0.200000         0.200000  ok
+  locked gross KXGOLDD-26DEC2817-T3639                                               0.200000         0.200000  ok
+  locked gross KXWTI-26DEC2818-T80.49                                                0.229091         0.229091  ok
+  one-way lots = total lots - 2 * sets                                              61.000000        61.000000  ok
+  one-way cost (incl fee) = total cost + fee - set cost - set fee                   29.406591        29.406591  ok
+  scenario P&L, band by band: positions-based table (section 5) vs fill-by-fill sum
+  KXBRENTD-26DEC2817  print < 88                                                     9.810000         9.810000  ok
+     locked + one-way = total, same band                                             9.810000         9.810000  ok
+  KXBRENTD-26DEC2817  88 < print < 88.5                                             -5.190000        -5.190000  ok
+     locked + one-way = total, same band                                            -5.190000        -5.190000  ok
+  KXBRENTD-26DEC2817  print > 88.5                                                  -8.190000        -8.190000  ok
+     locked + one-way = total, same band                                            -8.190000        -8.190000  ok
+  KXCOPPERD-26DEC2817  print < 5.5                                                  10.580000        10.580000  ok
+     locked + one-way = total, same band                                            10.580000        10.580000  ok
+  KXCOPPERD-26DEC2817  5.5 < print < 5.52                                            5.580000         5.580000  ok
+     locked + one-way = total, same band                                             5.580000         5.580000  ok
+  KXCOPPERD-26DEC2817  5.52 < print < 5.54                                           0.580000         0.580000  ok
+     locked + one-way = total, same band                                             0.580000         0.580000  ok
+  KXCOPPERD-26DEC2817  print > 5.54                                                 -9.420000        -9.420000  ok
+     locked + one-way = total, same band                                            -9.420000        -9.420000  ok
+  KXGOLDD-26DEC2817  print < 3629                                                    0.400000         0.400000  ok
+     locked + one-way = total, same band                                             0.400000         0.400000  ok
+  KXGOLDD-26DEC2817  3629 < print < 3639                                             0.400000         0.400000  ok
+     locked + one-way = total, same band                                             0.400000         0.400000  ok
+  KXGOLDD-26DEC2817  print > 3639                                                    0.400000         0.400000  ok
+     locked + one-way = total, same band                                             0.400000         0.400000  ok
+  KXWTI-26DEC2818  print < 80.49                                                    11.560000        11.560000  ok
+     locked + one-way = total, same band                                            11.560000        11.560000  ok
+  KXWTI-26DEC2818  80.49 < print < 80.99                                             7.560000         7.560000  ok
+     locked + one-way = total, same band                                             7.560000         7.560000  ok
+  KXWTI-26DEC2818  80.99 < print < 81.49                                            -1.440000        -1.440000  ok
+     locked + one-way = total, same band                                            -1.440000        -1.440000  ok
+  KXWTI-26DEC2818  print > 81.49                                                   -11.440000       -11.440000  ok
+     locked + one-way = total, same band                                           -11.440000       -11.440000  ok
+  adverse sum across underlyings (sum of per-event minima)                         -28.650000       -28.650000  ok
+  favourable sum across underlyings (sum of per-event maxima)                       32.350000        32.350000  ok
+  strike parsed from the id equals the account's strike floor (all tokens, 1 = yes)         1.000000         1.000000  ok
+checks: 61 comparisons, 0 mismatches
