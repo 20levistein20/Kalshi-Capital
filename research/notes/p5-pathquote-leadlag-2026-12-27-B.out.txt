@@ -1,0 +1,145 @@
+p5-pathquote-leadlag B - run on recorded frames (engine.panel), paper only
+frames: 347 total, ok true 347, span 12-19 23:36Z to 12-27 08:41Z
+frame gaps (min): min 29.7 median 30.6 max 46.6; gaps outside [20,45]: 1
+candles WTI    KXWTIFUTURE     n=1155  10-14 14:00Z to 12-24 19:00Z
+candles BRENT  KXBRENTFUTURE   n= 632  11-16 16:00Z to 12-24 19:00Z
+candles GOLD   KXGOLDPERP      n=2561  09-10 15:00Z to 12-27 01:00Z
+candles SILVER KXSILVERPERP    n=2562  09-10 15:00Z to 12-27 01:00Z
+candles COPPER KXCOPPERPERP    n=1333  10-06 16:00Z to 12-24 19:00Z
+candles NATGAS KXHHGASFUTURE   n= 654  11-16 17:00Z to 12-24 19:00Z
+path series seen (distinct market ids): KXBRENTHIGHM 5, KXBRENTLOWM 6, KXCOPPERHIGHM 8, KXCOPPERLOWM 8, KXGOLDHIGHM 8, KXGOLDHIT 1, KXGOLDLOWM 8, KXNATGASHIGHM 8, KXNATGASLOWM 8, KXSILVERHIGHM 8, KXSILVERHIT 1, KXSILVERLOWM 8, KXWHENGOLDHIT 2, KXWHENSILVERHIT 2, KXWHENWTIHIT 4, KXWTIHIGHM 7, KXWTIHIT 1, KXWTILOWM 8
+two-sided path rows per frame (modelled series): first frame 10, median 11, last frame 21
+series dropped before any computation: KXGOLDHIT, KXSILVERHIT, KXWTIHIT (double-barrier 'A before B' rungs: the single-barrier touch formula does not price them; KXWTIHIT has no rule text either)
+series with a determinable window start and barrier: KXBRENTHIGHM, KXBRENTLOWM, KXCOPPERHIGHM, KXCOPPERLOWM, KXGOLDHIGHM, KXGOLDLOWM, KXNATGASHIGHM, KXNATGASLOWM, KXSILVERHIGHM, KXSILVERLOWM, KXWHENGOLDHIT, KXWHENSILVERHIT, KXWHENWTIHIT, KXWTIHIGHM, KXWTILOWM; dropped for no window start: none
+  window start KXBRENTHIGHM     12-09 22:20Z
+  window start KXBRENTLOWM      12-09 22:20Z
+  window start KXCOPPERHIGHM    12-09 22:20Z
+  window start KXCOPPERLOWM     12-09 22:20Z
+  window start KXGOLDHIGHM      12-09 22:20Z
+  window start KXGOLDLOWM       12-09 22:20Z
+  window start KXNATGASHIGHM    12-09 22:20Z
+  window start KXNATGASLOWM     12-09 22:20Z
+  window start KXSILVERHIGHM    12-09 22:20Z
+  window start KXSILVERLOWM     12-09 22:20Z
+  window start KXWHENGOLDHIT    12-14 22:00Z
+  window start KXWHENSILVERHIT  12-14 22:00Z
+  window start KXWHENWTIHIT     12-14 22:00Z
+  window start KXWTIHIGHM       12-09 22:20Z
+  window start KXWTILOWM        12-09 22:20Z
+
+ROW FUNNEL (rung rows dropped at each step, counted in this order per trigger x rung)
+  not two-sided/spread>0.08 at t                                   228
+  mid outside [.05,.95] at t                                        25
+  no t-1 or t+1 two-sided mid                                        1
+  no meta (series dropped)                                           0
+  <=24h to close                                                     0
+  already decided (perp record crossed barrier)                      0
+  <100 candles for vol                                               0
+  T/vol invalid                                                      0
+  |d*x|<0.01 (kept for count, excluded from absorbed)                4
+FEASIBILITY COUNT ONLY (not analysed; two-sided, mid in band, trigger x rung): spread<=0.08: 15, <=0.15: 104, <=0.30: 107
+
+TRIGGER FUNNEL (perp ref move >= 0.4% in a 20-45 min frame pair; open at t-1 and t; ref age <= 3 h at t-1 and t; ok true t-1..t+4; frame t+1 present within 45 min; has_row = at least one usable rung row)
+und     gap_ok_pairs  move>=0.4%  open_both  fresh_both  ok_t-1..t+4  t+1_present  has_row
+WTI              345          19         19          19           19           19       13
+BRENT            345          14         14          14           14           14        1
+GOLD             345           1          1           1            1            1        0
+SILVER           345          36         36          36           36           36        0
+COPPER           345           3          3           3            3            3        0
+NATGAS           345          43         41          41           41           41        0
+
+SAMPLE: triggers passing filters 114 (with >=1 usable rung 14), rung rows 14 (|d*x|>=0.01: 10), event clusters (trigger frame x underlying, with a big row) 10, independent clusters (trigger-hours >3 h apart per underlying, greedy from first) 7
+by underlying  triggers/with rows/rows/big rows/clusters/independent: WTI 19/13/13/10/10/7; BRENT 14/1/1/0/0/0; GOLD 1/0/0/0/0/0; SILVER 36/0/0/0/0/0; COPPER 3/0/0/0/0/0; NATGAS 41/0/0/0/0/0
+by series (big rows): KXWHENWTIHIT 6, KXWTIHIGHM 4
+by direction (big rows): up 4, down 6; barrier side hi 10, lo 0
+trigger span 12-22 01:54Z to 12-24 12:40Z; |x| median 0.50%, max 2.13%; |d*x| median 0.027; vol median 0.31; spread at t median 0.065; T median 8.9 days
+
+ROWS ENTERING absorbed (|d*x|>=0.01): trigger time, und, series, rung id tail, side, x%, d, d*x, vol, S, B, T days, spread, mid t-1/t/t+1/t+2/t+4
+  12-22 08:32Z WTI   KXWHENWTIHIT   -14DEC261700-01JAN270000 hi x=+1.12% d=+3.291 dx=+0.037 vol=0.30 S=82.49 B=90.00 T=9.9d sp=0.05 mid 0.065/0.075/0.080/0.090/0.095
+  12-22 13:08Z WTI   KXWHENWTIHIT   -14DEC261700-01JAN270000 hi x=+2.13% d=+7.746 dx=+0.165 vol=0.31 S=84.81 B=90.00 T=9.7d sp=0.03 mid 0.100/0.105/0.105/0.105/0.190
+  12-22 15:13Z WTI   KXWHENWTIHIT   -14DEC261700-01JAN270000 hi x=+0.42% d=+6.441 dx=+0.027 vol=0.31 S=84.16 B=90.00 T=9.6d sp=0.06 mid 0.200/0.190/0.210/0.155/0.165
+  12-22 18:48Z WTI   KXWHENWTIHIT   -14DEC261700-01JAN270000 hi x=-0.51% d=+5.845 dx=-0.030 vol=0.31 S=83.89 B=90.00 T=9.4d sp=0.06 mid 0.165/0.150/0.215/0.235/0.235
+  12-23 07:04Z WTI   KXWHENWTIHIT   -14DEC261700-01JAN270000 hi x=-0.46% d=+4.336 dx=-0.020 vol=0.31 S=83.22 B=90.00 T=8.9d sp=0.04 mid 0.135/0.130/0.105/0.105/0.085
+  12-23 09:37Z WTI   KXWHENWTIHIT   -14DEC261700-01JAN270000 hi x=-0.55% d=+2.206 dx=-0.012 vol=0.31 S=81.74 B=90.00 T=8.8d sp=0.07 mid 0.085/0.065/0.075/0.070/0.065
+  12-23 18:48Z WTI   KXWTIHIGHM     K:KXWTIHIGHM-31DEC26-T86 hi x=-0.51% d=+7.428 dx=-0.038 vol=0.31 S=80.98 B=86.00 T=8.4d sp=0.06 mid 0.230/0.230/0.210/0.230/0.230
+  12-23 19:49Z WTI   KXWTIHIGHM     K:KXWTIHIGHM-31DEC26-T86 hi x=+0.63% d=+8.201 dx=+0.052 vol=0.32 S=81.28 B=86.00 T=8.4d sp=0.08 mid 0.210/0.230/0.240/0.230/0.220
+  12-24 06:03Z WTI   KXWTIHIGHM     K:KXWTIHIGHM-31DEC26-T86 hi x=-0.42% d=+6.210 dx=-0.026 vol=0.32 S=80.53 B=86.00 T=8.0d sp=0.08 mid 0.180/0.180/0.175/0.175/0.185
+  12-24 12:40Z WTI   KXWTIHIGHM     K:KXWTIHIGHM-31DEC26-T86 hi x=-0.54% d=+6.162 dx=-0.034 vol=0.32 S=80.56 B=86.00 T=7.7d sp=0.08 mid 0.195/0.170/0.180/0.170/0.160
+half split at 12-23 08:20Z (median trigger time of 10 distinct trigger frames); H1 rows 5 clusters 5, H2 rows 5 clusters 5
+
+== ALL (rows with |d*x| >= 0.01) ==
+absorbed(0)                n= 10 cl=10  median +0.26 [+0.02,+0.50]  trim-mean +0.27 [+0.07,+0.60]
+absorbed(1)                n= 10 cl=10  median +0.43 [+0.19,+0.58]  trim-mean +0.42 [-0.06,+0.70]
+absorbed(2)                n= 10 cl=10  median +0.29 [+0.00,+0.74]  trim-mean +0.20 [-0.53,+0.75]
+absorbed(4)                n= 10 cl=10  median +0.37 [-0.19,+1.04]  trim-mean +0.34 [-0.41,+1.04]
+
+== underlying WTI ==
+absorbed(0)                n= 10 cl=10  median +0.26 [+0.02,+0.50]  trim-mean +0.27 [+0.07,+0.60]
+absorbed(1)                n= 10 cl=10  median +0.43 [+0.19,+0.58]  trim-mean +0.42 [-0.06,+0.70]
+absorbed(2)                n= 10 cl=10  median +0.29 [+0.00,+0.74]  trim-mean +0.20 [-0.53,+0.75]
+absorbed(4)                n= 10 cl=10  median +0.37 [-0.19,+1.04]  trim-mean +0.34 [-0.41,+1.04]
+
+== direction up ==
+absorbed(0)                n=  4 cl= 4  median +0.15 [-0.17,+0.39]  trim-mean +0.08 [-0.17,+0.30]
+absorbed(1)                n=  4 cl= 4  median +0.39 [+0.03,+0.58]  trim-mean +0.35 [+0.17,+0.49]
+absorbed(2)                n=  4 cl= 4  median +0.21 [-0.82,+0.68]  trim-mean -0.15 [-0.82,+0.52]
+absorbed(4)                n=  4 cl= 4  median +0.37 [-0.56,+0.81]  trim-mean +0.06 [-0.56,+0.66]
+
+== direction down ==
+absorbed(0)                n=  6 cl= 6  median +0.38 [+0.00,+1.08]  trim-mean +0.53 [+0.21,+0.95]
+absorbed(1)                n=  6 cl= 6  median +0.49 [-0.61,+0.98]  trim-mean +0.31 [-0.41,+0.90]
+absorbed(2)                n=  6 cl= 6  median +0.47 [-1.08,+1.24]  trim-mean +0.23 [-0.71,+1.00]
+absorbed(4)                n=  6 cl= 6  median +0.52 [-1.17,+1.65]  trim-mean +0.45 [-0.64,+1.43]
+
+== time half H1 ==
+absorbed(0)                n=  5 cl= 5  median +0.25 [-0.37,+0.50]  trim-mean +0.14 [-0.08,+0.36]
+absorbed(1)                n=  5 cl= 5  median +0.37 [-1.67,+1.52]  trim-mean +0.13 [-0.63,+0.84]
+absorbed(2)                n=  5 cl= 5  median +0.03 [-2.34,+1.52]  trim-mean -0.36 [-1.47,+0.71]
+absorbed(4)                n=  5 cl= 5  median +0.54 [-2.34,+2.53]  trim-mean +0.05 [-1.19,+1.37]
+
+== time half H2 ==
+absorbed(0)                n=  5 cl= 5  median +0.39 [+0.00,+1.65]  trim-mean +0.56 [+0.15,+1.07]
+absorbed(1)                n=  5 cl= 5  median +0.53 [+0.19,+0.83]  trim-mean +0.52 [+0.37,+0.67]
+absorbed(2)                n=  5 cl= 5  median +0.39 [+0.00,+1.24]  trim-mean +0.51 [+0.19,+0.86]
+absorbed(4)                n=  5 cl= 5  median +0.19 [-0.19,+1.65]  trim-mean +0.54 [+0.04,+1.08]
+
+== LAG = absorbed(k) - absorbed(0), paired by row (positive = book still catching up) ==
+ALL lag(1)                 n= 10 cl=10  median +0.16 [-0.30,+0.47]  trim-mean +0.08 [-0.49,+0.46]
+ALL lag(2)                 n= 10 cl=10  median +0.00 [-0.41,+0.19]  trim-mean -0.14 [-0.77,+0.28]
+ALL lag(4)                 n= 10 cl=10  median +0.00 [-0.19,+0.51]  trim-mean +0.00 [-0.65,+0.57]
+H1 lag(1)                  n=  5 cl= 5  median +0.14 [-2.18,+1.27]  trim-mean -0.01 [-0.90,+0.80]
+H1 lag(2)                  n=  5 cl= 5  median +0.00 [-2.84,+1.27]  trim-mean -0.50 [-1.63,+0.51]
+H1 lag(4)                  n=  5 cl= 5  median +0.51 [-2.84,+2.28]  trim-mean -0.09 [-1.41,+1.23]
+H2 lag(1)                  n=  5 cl= 5  median +0.19 [-0.83,+0.53]  trim-mean -0.04 [-0.41,+0.30]
+H2 lag(2)                  n=  5 cl= 5  median +0.00 [-0.41,+0.19]  trim-mean -0.04 [-0.21,+0.08]
+H2 lag(4)                  n=  5 cl= 5  median +0.00 [-0.19,+0.30]  trim-mean -0.02 [-0.15,+0.12]
+WTI lag(2)                 n= 10 cl=10  median +0.00 [-0.41,+0.19]  trim-mean -0.14 [-0.77,+0.28]
+dir up lag(2)              n=  4 cl= 4  median +0.00 [-0.65,+0.41]  trim-mean -0.22 [-0.65,+0.20]
+dir down lag(2)            n=  6 cl= 6  median +0.00 [-1.42,+0.63]  trim-mean -0.30 [-1.21,+0.45]
+
+== SENSITIVITY: rows whose barrier the perp record does NOT cross during t+1..t+4 (0 of 10 rows dropped) ==
+absorbed(0) uncrossed      n= 10 cl=10  median +0.26 [+0.02,+0.50]  trim-mean +0.27 [+0.07,+0.60]
+absorbed(1) uncrossed      n= 10 cl=10  median +0.43 [+0.19,+0.58]  trim-mean +0.42 [-0.06,+0.70]
+absorbed(2) uncrossed      n= 10 cl=10  median +0.29 [+0.00,+0.74]  trim-mean +0.20 [-0.53,+0.75]
+absorbed(4) uncrossed      n= 10 cl=10  median +0.37 [-0.19,+1.04]  trim-mean +0.34 [-0.41,+1.04]
+lag(2) uncrossed           n= 10 cl=10  median +0.00 [-0.41,+0.19]  trim-mean -0.14 [-0.77,+0.28]
+
+== ECONOMICS: mean of sign(d*x)*(mid_t+2 - mid_t), cents per contract, vs round-trip cost = 2 x (half spread at t + 0.07*p*(1-p) at mid_t); rows with |d*x|>=0.01 and a t+2 mid ==
+rows with t+2 mid: 10 of 10
+ALL                n= 10 cl=10  gross mean -0.80 c [-2.40,+0.60]  cost 7.87 c  net -8.67 c  below cost
+WTI                n= 10 cl=10  gross mean -0.80 c [-2.40,+0.60]  cost 7.87 c  net -8.67 c  below cost
+dir up             n=  4 cl= 4  gross mean -0.50 c [-1.75,+0.75]  cost 7.23 c  net -7.73 c  below cost
+dir down           n=  6 cl= 6  gross mean -1.00 c [-3.83,+0.92]  cost 8.29 c  net -9.29 c  below cost
+H1                 n=  5 cl= 5  gross mean -1.60 c [-4.80,+1.10]  cost 6.36 c  net -7.96 c  below cost
+H2                 n=  5 cl= 5  gross mean +0.00 c [-0.20,+0.20]  cost 9.37 c  net -9.37 c  below cost
+cells clearing cost (mean AND 90% lower bound above cost): none
+
+== PRE-REGISTERED VERDICT RULE: lag claim needs the 90% interval of the MEDIAN lag(2) to exclude zero (positive) in BOTH halves AND economics to clear cost ==
+  H1: median lag(2) +0.00 [-2.84,+1.27]
+  H2: median lag(2) +0.00 [-0.41,+0.19]
+  all: median lag(2) +0.00 [-0.41,+0.19]; median absorbed(0) +0.26 [+0.02,+0.50]
+  lag interval excludes zero (positive) in both halves: NO; any economics cell clears cost: NO
+  EDGE CLAIM: NO
+
+tried: 89 bootstrap/summary cells looked at (absorbed tables, lag tables, sensitivity, economics; 4000 resamples each, seed 20261227); no cell chosen after the fact; verdict uses only the rule above
+data spans: frames 12-19 23:36Z to 12-27 08:41Z; triggers fall 12-20 23:30Z to 12-24 17:17Z
