@@ -1,0 +1,296 @@
+# P7 copper: history PIT / width / centre calibration, leave-one-out ladder entries and the copper-perp drift split (script p7_hist_pit_copper.py)
+
+Design: research/notes/p7-hist-pit-copper-2026-12-25.prereg.txt (written before any outcome statistic). A declared fork of research/notes/code/p6_hist_pit.py. Read-only, deterministic.
+CAVEATS (history sample A): `yb`/`ya` are the CLOSING best bid / ask of that hour (one quote an hour); sizes are 0 so depth is unknown and a taker fill at the touch is an ASSUMPTION; no perps in those frames (the perp is the hourly candle file); a rung with no candle in the hour is absent from the frame (not carried forward).
+
+fee self-check: 0 of 99 prices differ between the scorer's formula and engine.fees.kalshi_fee(p, 100)/100 (0 expected).
+history frames read: 2968 (first 2026-08-17 13:00Z, last 2026-12-19 04:00Z); frames with ts off the hour: 0; duplicate market records inside a frame (copper): 0.
+perp candles KXCOPPERPERP: 479 hourly candles, first open 2026-11-26 02:00Z, last open 2026-12-24 19:00Z; price unit USD/lb (see the unit check in section 6).
+confirmatory cells = 3 rows x 4 horizons x 6 statistics = 72; fund bar t >= 3.34; two-sided normal Bonferroni bar for 72 cells at 5% = 3.39; bar applied = 3.39.
+effective strike K_eff = K + 0.005 for the PIT fit (2-dp settle, YES iff print > K strictly); LOO on raw K (scorer verbatim). Clusters are UTC dates of the close in every row.
+
+## 0. Data hygiene (sample A, history)
+
+| series | events in history | with print | with >= 1 frame | rungs/event min-median-max | median strike step (cents) | print vs rung result: disagree (print > K) / ties (print == K) / ties resolved YES | rungs without res | events whose rungs disagree on print or close | first close | last close (events with frames) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| KXCOPPERD | 67 | 67 | 67 | 40-50-60 | 2.00 | 0 / 32 / 0 | 0 | 0 | 2026-08-24 | 2026-12-17 |
+| KXCOPPERW | 17 | 17 | 17 | 40-40-50 | 3.00 | 0 / 2 / 0 | 0 | 0 | 2026-08-28 | 2026-12-18 |
+
+- UTC dates that carry both a daily and a weekly close (history, all events): 0; exact shared close minutes: 0; events with frames 84 on 84 distinct close dates.
+- half-session closes in the history (UTC time of day not 21:00 or 22:00): KXCOPPERD-26NOV2614 2026-11-26 19:30Z (frames), KXCOPPERW-26NOV2714 2026-11-27 19:45Z (frames).
+- weekday of the close (UTC) of events with frames: KXCOPPERD Mon 16, Tue 17, Wed 17, Thu 17, Fri 0, Sat 0, Sun 0; KXCOPPERW Mon 0, Tue 0, Wed 0, Thu 0, Fri 17, Sat 0, Sun 0.
+- print equal to a strike (tie): 34: KXCOPPERD-26AUG2617 print 6.6 = strike 6.6 res 0.0; KXCOPPERD-26DEC0217 print 5.66 = strike 5.66 res 0.0; KXCOPPERD-26DEC0317 print 5.68 = strike 5.68 res 0.0; KXCOPPERD-26DEC0717 print 5.58 = strike 5.58 res 0.0; KXCOPPERD-26DEC0817 print 5.58 = strike 5.58 res 0.0; KXCOPPERD-26DEC1417 print 5.3 = strike 5.3 res 0.0; KXCOPPERD-26DEC1617 print 5.34 = strike 5.34 res 0.0; KXCOPPERD-26NOV0217 print 6.62 = strike 6.62 res 0.0; KXCOPPERD-26NOV0417 print 6.52 = strike 6.52 res 0.0; KXCOPPERD-26NOV0517 print 6.28 = strike 6.28 res 0.0; KXCOPPERD-26NOV1017 print 6.36 = strike 6.36 res 0.0; KXCOPPERD-26NOV1117 print 6.36 = strike 6.36 res 0.0; KXCOPPERD-26NOV1617 print 6.08 = strike 6.08 res 0.0; KXCOPPERD-26NOV1917 print 5.68 = strike 5.68 res 0.0; KXCOPPERD-26NOV2417 print 5.48 = strike 5.48 res 0.0; KXCOPPERD-26NOV2517 print 5.48 = strike 5.48 res 0.0; KXCOPPERD-26OCT0117 print 6.58 = strike 6.58 res 0.0; KXCOPPERD-26OCT0617 print 6.66 = strike 6.66 res 0.0; KXCOPPERD-26OCT0717 print 6.64 = strike 6.64 res 0.0; KXCOPPERD-26OCT1317 print 6.8 = strike 6.8 res 0.0; KXCOPPERD-26OCT2217 print 6.48 = strike 6.48 res 0.0; KXCOPPERD-26OCT2717 print 6.74 = strike 6.74 res 0.0; KXCOPPERD-26OCT2817 print 6.76 = strike 6.76 res 0.0; KXCOPPERD-26OCT2917 print 6.68 = strike 6.68 res 0.0; KXCOPPERD-26SEP0817 print 6.78 = strike 6.78 res 0.0; KXCOPPERD-26SEP1417 print 6.4 = strike 6.4 res 0.0; KXCOPPERD-26SEP1517 print 6.46 = strike 6.46 res 0.0; KXCOPPERD-26SEP1617 print 6.44 = strike 6.44 res 0.0; KXCOPPERD-26SEP1717 print 6.62 = strike 6.62 res 0.0; KXCOPPERD-26SEP2217 print 6.9 = strike 6.9 res 0.0; KXCOPPERD-26SEP2917 print 6.66 = strike 6.66 res 0.0; KXCOPPERD-26SEP3017 print 6.64 = strike 6.64 res 0.0; KXCOPPERW-26DEC0417 print 5.68 = strike 5.68 res 0.0; KXCOPPERW-26SEP2517 print 6.78 = strike 6.78 res 0.0.
+- events with a print and rungs but no frame (not scorable): per series KXCOPPERD 0, KXCOPPERW 0; none (every event has a frame).
+- scorable events skipped at a horizon (no frame at or before close - h, or older than 90 min beyond): KXCOPPERD-26AUG2517 h24 (none), KXCOPPERW-26SEP1117 h24 (none).
+- rung records in frames of the two series: 120592; one-sided (no yb or no ya): 27915 (23.1%); crossed (ya < yb): 0; frames of an event stamped after its close: 0.
+- staleness: of 83386 rung records whose previous hourly frame also quotes it two-sided, 20163 (24.2%) have yb and ya both unchanged from the previous hour.
+
+| series | h | events | frame none | frame > 90 min away | frame used | mean frame age beyond h (min) | two-sided rungs med [min,max] | filtered rungs med [min,max] | >= 5 filtered | >= 5 two-sided | monotonicity violations / adjacent pairs (events with >= 1) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXCOPPERD | 2 | 67 | 0 | 0 | 67 | 0 | 6 [5,14] | 6 [4,14] | 64 | 67 | 23 / 403 (21) |
+| KXCOPPERD | 4 | 67 | 0 | 0 | 67 | 0 | 9 [6,17] | 9 [6,17] | 67 | 67 | 32 / 586 (23) |
+| KXCOPPERD | 8 | 67 | 0 | 0 | 67 | 0 | 17 [4,32] | 16 [4,32] | 66 | 66 | 40 / 1056 (25) |
+| KXCOPPERD | 24 | 67 | 1 | 0 | 66 | 0 | 14 [5,32] | 14 [1,32] | 65 | 66 | 15 / 933 (12) |
+| KXCOPPERW | 2 | 17 | 0 | 0 | 17 | 3 | 4 [3,6] | 4 [3,6] | 8 | 8 | 1 / 59 (1) |
+| KXCOPPERW | 4 | 17 | 0 | 0 | 17 | 3 | 7 [4,11] | 6 [1,11] | 15 | 15 | 2 / 94 (2) |
+| KXCOPPERW | 8 | 17 | 0 | 0 | 17 | 3 | 11 [8,20] | 10 [8,19] | 17 | 17 | 1 / 180 (1) |
+| KXCOPPERW | 24 | 17 | 1 | 0 | 16 | 3 | 14 [9,22] | 14 [9,21] | 16 | 16 | 8 / 232 (4) |
+
+| series | h | PIT fits (K_eff) | at a bound (excluded) | where | 4-start beat the 0.003 start | median implied sd (log, to close) | median implied annualised vol |
+|---|---|---|---|---|---|---|---|
+| KXCOPPERD | 2 | 64 | 0 | - | 0 | 0.00239 | 0.158 |
+| KXCOPPERD | 4 | 67 | 0 | - | 0 | 0.00366 | 0.171 |
+| KXCOPPERD | 8 | 66 | 0 | - | 0 | 0.00839 | 0.278 |
+| KXCOPPERD | 24 | 65 | 0 | - | 0 | 0.01239 | 0.237 |
+| KXCOPPERW | 2 | 8 | 0 | - | 0 | 0.00259 | 0.171 |
+| KXCOPPERW | 4 | 15 | 0 | - | 0 | 0.00395 | 0.185 |
+| KXCOPPERW | 8 | 17 | 0 | - | 0 | 0.00755 | 0.250 |
+| KXCOPPERW | 24 | 16 | 0 | - | 0 | 0.01348 | 0.258 |
+
+Sample B (recorded frames from 2026-12-19 00:00Z): frames read 330; events of the two series not in the history with a print: 5 (KXCOPPERD-26DEC2117, KXCOPPERD-26DEC2217, KXCOPPERD-26DEC2317, KXCOPPERD-26DEC2413, KXCOPPERW-26DEC2413); dropped for no print: KXCOPPERD-26DEC2817, KXCOPPERW-26DEC3117; rungs listed 69, without a result 0; print vs result disagreements 0; ties 2; dates with both series 1; exact shared close minutes 1; events also in the history: 0.
+
+## 1. PIT: width and centre of the ladder-implied lognormal (confirmatory S1 mean z and S2 width)
+
+z = (ln print - ln L) / sd on the K_eff = K + 0.005 fit. mean z > 0: the print is above the ladder centre. std z = 1: the width is right; > 1: the ladder is too narrow (tails underpriced). t is over independent clusters (UTC date of the close). S2 = cluster means of z^2 - 1, t against 0 (i.e. mean z^2 against 1; crude and heavy-tailed). Coverage nominal 0.68 / 0.90. Verdict per the pre-registered rule (bar 3.39; `candidate` needs >= 30 clusters).
+
+| row | h | events | clusters | mean z | t | p | verdict S1 | std z [95% CI, chi-square, independent events] | mean z^2 | S2 t (z^2 vs 1) | verdict S2 | cov 68% | cov 90% |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| DAILY | 2 | 64 | 64 | -0.12 | -0.93 | 0.357 | no edge | 1.01 [0.86, 1.23] | 1.02 | +0.08 | no edge | 0.75 | 0.92 |
+| DAILY | 4 | 67 | 67 | -0.10 | -0.62 | 0.540 | no edge | 1.29 [1.11, 1.56] | 1.66 | +1.23 | unproven | 0.67 | 0.85 |
+| DAILY | 8 | 66 | 66 | -0.07 | -0.59 | 0.554 | no edge | 1.01 [0.86, 1.22] | 1.02 | +0.05 | no edge | 0.77 | 0.91 |
+| DAILY | 24 | 65 | 65 | -0.26 | -1.38 | 0.173 | unproven | 1.52 [1.29, 1.83] | 2.33 | +2.15 | unproven | 0.52 | 0.75 |
+| WEEKLY | 2 | 8 | 8 | +0.49 | +2.46 | 0.044 | unproven | 0.56 [0.37, 1.15] | 0.52 | -2.01 | unproven | 0.75 | 1.00 |
+| WEEKLY | 4 | 15 | 15 | +0.24 | +1.25 | 0.231 | unproven | 0.75 [0.55, 1.19] | 0.59 | -2.90 | unproven | 0.80 | 1.00 |
+| WEEKLY | 8 | 17 | 17 | -0.20 | -0.84 | 0.415 | no edge | 0.99 [0.73, 1.50] | 0.96 | -0.13 | no edge | 0.71 | 0.94 |
+| WEEKLY | 24 | 16 | 16 | +0.14 | +0.52 | 0.609 | no edge | 1.10 [0.81, 1.70] | 1.16 | +0.43 | no edge | 0.56 | 0.81 |
+| ALL | 2 | 72 | 72 | -0.05 | -0.43 | 0.670 | no edge | 0.99 [0.85, 1.18] | 0.97 | -0.15 | no edge | 0.75 | 0.93 |
+| ALL | 4 | 82 | 82 | -0.04 | -0.26 | 0.795 | no edge | 1.22 [1.06, 1.44] | 1.46 | +1.05 | unproven | 0.70 | 0.88 |
+| ALL | 8 | 83 | 83 | -0.10 | -0.91 | 0.367 | no edge | 1.00 [0.87, 1.18] | 1.00 | +0.01 | no edge | 0.76 | 0.92 |
+| ALL | 24 | 81 | 81 | -0.18 | -1.12 | 0.267 | unproven | 1.45 [1.25, 1.71] | 2.10 | +2.19 | unproven | 0.53 | 0.77 |
+
+### 1a. Sensitivity (descriptive): the same fit on raw K (the P6 convention). Mean z, t, std z over events; the rounding term K_eff - K is 0.5 cent, about 9 bp at 5.5
+
+| row | h | events | mean z (raw K) | t | std z (raw K) | mean z (K_eff, primary) | std z (K_eff, primary) |
+|---|---|---|---|---|---|---|---|
+| DAILY | 2 | 64 | +0.20 | +1.63 | 1.00 | -0.12 | 1.01 |
+| DAILY | 4 | 67 | +0.11 | +0.72 | 1.28 | -0.10 | 1.29 |
+| DAILY | 8 | 66 | +0.02 | +0.17 | 1.01 | -0.07 | 1.01 |
+| DAILY | 24 | 65 | -0.19 | -1.03 | 1.52 | -0.26 | 1.52 |
+| WEEKLY | 2 | 8 | +0.80 | +3.84 | 0.59 | +0.49 | 0.56 |
+| WEEKLY | 4 | 15 | +0.44 | +2.29 | 0.74 | +0.24 | 0.75 |
+| WEEKLY | 8 | 17 | -0.10 | -0.41 | 0.98 | -0.20 | 0.99 |
+| WEEKLY | 24 | 16 | +0.20 | +0.74 | 1.10 | +0.14 | 1.10 |
+| ALL | 2 | 72 | +0.27 | +2.34 | 0.98 | -0.05 | 0.99 |
+| ALL | 4 | 82 | +0.17 | +1.29 | 1.20 | -0.04 | 1.22 |
+| ALL | 8 | 83 | -0.00 | -0.03 | 1.00 | -0.10 | 1.00 |
+| ALL | 24 | 81 | -0.11 | -0.71 | 1.45 | -0.18 | 1.45 |
+
+### 1b. Signed centre gap L - print (dollars per lb, and basis points of the print) and split-half by date (first floor(n/2) clusters by close vs the rest)
+
+| row | h | clusters | mean gap $ (t) | sd $ | mean gap bp of print (t) | z first half (n) | z second half (n) | gap bp first half | gap bp second half | lag-1 autocorrelation of cluster z |
+|---|---|---|---|---|---|---|---|---|---|---|
+| DAILY | 2 | 64 | +0.0010 (+0.49) | 0.0166 | +1.9 (+0.55) | -0.03 (32) | -0.20 (32) | +0.3 | +3.5 | +0.01 |
+| DAILY | 4 | 67 | +0.0016 (+0.45) | 0.0288 | +2.4 (+0.43) | -0.12 (33) | -0.07 (34) | +3.1 | +1.8 | -0.03 |
+| DAILY | 8 | 66 | -0.0002 (-0.03) | 0.0632 | -0.7 (-0.05) | -0.06 (33) | -0.09 (33) | +1.4 | -2.8 | -0.23 |
+| DAILY | 24 | 65 | +0.0218 (+1.56) | 0.1122 | +37.3 (+1.64) | -0.09 (32) | -0.42 (33) | +10.2 | +63.5 | -0.09 |
+| WEEKLY | 2 | 8 | -0.0079 (-2.70) | 0.0083 | -12.8 (-2.74) | +0.55 (4) | +0.43 (4) | -11.7 | -13.8 | -0.20 |
+| WEEKLY | 4 | 15 | -0.0075 (-1.52) | 0.0190 | -12.2 (-1.51) | +0.30 (7) | +0.20 (8) | -12.9 | -11.6 | +0.25 |
+| WEEKLY | 8 | 17 | +0.0085 (+0.71) | 0.0493 | +14.9 (+0.74) | +0.03 (8) | -0.40 (9) | -5.2 | +32.7 | +0.04 |
+| WEEKLY | 24 | 16 | -0.0132 (-0.58) | 0.0912 | -18.5 (-0.49) | +0.64 (8) | -0.35 (8) | -75.2 | +38.3 | -0.19 |
+| ALL | 2 | 72 | +0.0000 (+0.01) | 0.0161 | +0.3 (+0.08) | +0.04 (36) | -0.14 (36) | -1.2 | +1.7 | -0.05 |
+| ALL | 4 | 82 | -0.0001 (-0.02) | 0.0274 | -0.2 (-0.05) | -0.06 (41) | -0.01 (41) | +0.7 | -1.2 | +0.02 |
+| ALL | 8 | 83 | +0.0016 (+0.24) | 0.0605 | +2.5 (+0.22) | -0.04 (41) | -0.16 (42) | +0.1 | +4.8 | -0.15 |
+| ALL | 24 | 81 | +0.0148 (+1.23) | 0.1087 | +26.3 (+1.33) | -0.04 (40) | -0.32 (41) | +3.5 | +48.5 | -0.03 |
+
+## 2. S3: the scorer's calibration bias on the history (mean over two-sided rungs of res - mid, cents; >= 3 rungs; mean over clusters)
+
+| row | h | events | clusters | mean bias c | sd | t | p | first half (n) | second half (n) | verdict |
+|---|---|---|---|---|---|---|---|---|---|---|
+| DAILY | 2 | 67 | 67 | -0.4 | 13.1 | -0.23 | 0.817 | +1.4 (33) | -2.1 (34) | no edge |
+| DAILY | 4 | 67 | 67 | -0.3 | 14.9 | -0.18 | 0.856 | +0.7 (33) | -1.3 (34) | no edge |
+| DAILY | 8 | 67 | 67 | -0.6 | 14.9 | -0.35 | 0.728 | -0.7 (33) | -0.6 (34) | no edge |
+| DAILY | 24 | 66 | 66 | -3.6 | 26.6 | -1.10 | 0.277 | -0.6 (33) | -6.6 (33) | unproven |
+| WEEKLY | 2 | 17 | 17 | +6.8 | 9.7 | +2.91 | 0.010 | +5.3 (8) | +8.2 (9) | unproven |
+| WEEKLY | 4 | 17 | 17 | +7.2 | 11.7 | +2.54 | 0.022 | +7.6 (8) | +6.8 (9) | unproven |
+| WEEKLY | 8 | 17 | 17 | -2.2 | 14.8 | -0.62 | 0.544 | -0.7 (8) | -3.6 (9) | no edge |
+| WEEKLY | 24 | 16 | 16 | +3.5 | 21.7 | +0.65 | 0.524 | +11.8 (8) | -4.7 (8) | no edge |
+| ALL | 2 | 84 | 84 | +1.1 | 12.7 | +0.78 | 0.436 | +2.2 (42) | -0.1 (42) | no edge |
+| ALL | 4 | 84 | 84 | +1.2 | 14.5 | +0.75 | 0.454 | +1.8 (42) | +0.5 (42) | no edge |
+| ALL | 8 | 84 | 84 | -1.0 | 14.8 | -0.59 | 0.555 | -0.5 (42) | -1.5 (42) | no edge |
+| ALL | 24 | 82 | 82 | -2.2 | 25.8 | -0.77 | 0.442 | -0.1 (41) | -4.3 (41) | no edge |
+
+## 3. S4: leave-one-out ladder entries, LOO-S (scorer rung set: every two-sided rung, >= 5), margin 0.05
+
+Taker entry on the held-out rung at the touch (assumed fill): YES if fair - ask - fee >= margin, NO if (1 - fair) - na - fee >= margin; P&L per contract = payoff - cost - fee, held to settlement, cents. Cluster P&L = mean over all entries in the cluster; mean / sd / t over clusters with entries. `eligible` = clusters with a frame holding >= 5 rungs.
+
+| row | h | eligible clusters | held-out rungs evaluated | entries at >= 1c | entries at 5c | NO share | clusters with entries | mean P&L c / contract | sd (clusters) | t | p | first half (n) | second half (n) | verdict |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| DAILY | 2 | 67 | 470 | 266 | 100 | 0.40 | 50 | +1.46 | 23.2 | +0.45 | 0.657 | +1.78 (25) | +1.15 (25) | no edge |
+| DAILY | 4 | 67 | 653 | 307 | 50 | 0.52 | 26 | -1.49 | 26.5 | -0.29 | 0.777 | +3.75 (13) | -6.73 (13) | no edge |
+| DAILY | 8 | 66 | 1119 | 373 | 58 | 0.48 | 26 | -2.89 | 27.4 | -0.54 | 0.596 | -10.12 (13) | +4.35 (13) | no edge |
+| DAILY | 24 | 66 | 999 | 96 | 5 | 0.60 | 5 | -4.74 | 41.8 | -0.25 | 0.812 | +16.59 (2) | -18.97 (3) | unproven |
+| WEEKLY | 2 | 8 | 44 | 22 | 10 | 0.50 | 5 | +0.92 | 28.2 | +0.07 | 0.945 | +11.22 (2) | -5.94 (3) | unproven |
+| WEEKLY | 4 | 15 | 103 | 55 | 12 | 0.42 | 8 | -2.74 | 38.6 | -0.20 | 0.846 | +17.13 (4) | -22.61 (4) | unproven |
+| WEEKLY | 8 | 17 | 197 | 96 | 22 | 0.50 | 9 | -3.64 | 15.2 | -0.72 | 0.494 | -8.71 (4) | +0.42 (5) | unproven |
+| WEEKLY | 24 | 16 | 248 | 47 | 14 | 0.50 | 6 | +10.90 | 15.6 | +1.71 | 0.148 | +7.45 (3) | +14.34 (3) | unproven |
+| ALL | 2 | 75 | 514 | 288 | 110 | 0.41 | 55 | +1.42 | 23.4 | +0.45 | 0.656 | +4.37 (27) | -1.44 (28) | no edge |
+| ALL | 4 | 82 | 756 | 362 | 62 | 0.50 | 34 | -1.78 | 29.1 | -0.36 | 0.723 | +6.90 (17) | -10.47 (17) | no edge |
+| ALL | 8 | 83 | 1316 | 469 | 80 | 0.49 | 35 | -3.08 | 24.6 | -0.74 | 0.465 | -9.79 (17) | +3.26 (18) | no edge |
+| ALL | 24 | 82 | 1247 | 143 | 19 | 0.53 | 11 | +3.79 | 29.8 | +0.42 | 0.682 | +8.51 (5) | -0.15 (6) | no edge |
+
+## 4. S5: leave-one-out ladder entries, LOO-F (rungs with spread <= 0.10 and mid in [0.02, 0.98], >= 5), margin 0.05
+
+Taker entry on the held-out rung at the touch (assumed fill): YES if fair - ask - fee >= margin, NO if (1 - fair) - na - fee >= margin; P&L per contract = payoff - cost - fee, held to settlement, cents. Cluster P&L = mean over all entries in the cluster; mean / sd / t over clusters with entries. `eligible` = clusters with a frame holding >= 5 rungs.
+
+| row | h | eligible clusters | held-out rungs evaluated | entries at >= 1c | entries at 5c | NO share | clusters with entries | mean P&L c / contract | sd (clusters) | t | p | first half (n) | second half (n) | verdict |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| DAILY | 2 | 64 | 435 | 252 | 89 | 0.42 | 46 | +2.12 | 24.5 | +0.59 | 0.559 | +3.04 (23) | +1.20 (23) | no edge |
+| DAILY | 4 | 67 | 625 | 289 | 40 | 0.50 | 23 | -1.24 | 30.4 | -0.20 | 0.846 | -0.78 (11) | -1.67 (12) | no edge |
+| DAILY | 8 | 66 | 1090 | 373 | 55 | 0.51 | 26 | -10.75 | 26.2 | -2.09 | 0.047 | -10.06 (13) | -11.45 (13) | no edge |
+| DAILY | 24 | 65 | 984 | 96 | 5 | 0.60 | 5 | -4.74 | 41.8 | -0.25 | 0.812 | +16.59 (2) | -18.97 (3) | unproven |
+| WEEKLY | 2 | 8 | 44 | 22 | 10 | 0.50 | 5 | +0.92 | 28.2 | +0.07 | 0.945 | +11.22 (2) | -5.94 (3) | unproven |
+| WEEKLY | 4 | 15 | 102 | 55 | 12 | 0.42 | 8 | -2.74 | 38.6 | -0.20 | 0.846 | +17.13 (4) | -22.61 (4) | unproven |
+| WEEKLY | 8 | 17 | 195 | 96 | 22 | 0.50 | 9 | -3.64 | 15.2 | -0.72 | 0.494 | -8.71 (4) | +0.42 (5) | unproven |
+| WEEKLY | 24 | 16 | 242 | 47 | 14 | 0.50 | 6 | +10.90 | 15.6 | +1.71 | 0.148 | +7.45 (3) | +14.34 (3) | unproven |
+| ALL | 2 | 72 | 479 | 274 | 99 | 0.42 | 51 | +2.00 | 24.5 | +0.58 | 0.563 | +5.70 (25) | -1.55 (26) | no edge |
+| ALL | 4 | 82 | 727 | 344 | 52 | 0.48 | 31 | -1.63 | 32.0 | -0.28 | 0.779 | +3.99 (15) | -6.91 (16) | no edge |
+| ALL | 8 | 83 | 1285 | 469 | 77 | 0.51 | 35 | -8.92 | 23.9 | -2.21 | 0.034 | -9.74 (17) | -8.15 (18) | no edge |
+| ALL | 24 | 81 | 1226 | 143 | 19 | 0.53 | 11 | +3.79 | 29.8 | +0.42 | 0.682 | +8.51 (5) | -0.15 (6) | no edge |
+
+## 5. Margin sensitivity, LOO-S (descriptive only, no verdict): entries / clusters with entries / mean P&L c (t)
+
+| row | h | 1c | 3c | 5c |
+|---|---|---|---|---|
+| DAILY | 2 | 266 / 66 / +1.40 (+0.83) | 155 / 59 / -0.41 (-0.16) | 100 / 50 / +1.46 (+0.45) |
+| DAILY | 4 | 307 / 66 / -2.41 (-1.43) | 118 / 49 / -3.93 (-1.46) | 50 / 26 / -1.49 (-0.29) |
+| DAILY | 8 | 373 / 60 / +1.45 (+0.80) | 138 / 33 / -0.66 (-0.21) | 58 / 26 / -2.89 (-0.54) |
+| DAILY | 24 | 96 / 22 / -0.86 (-0.13) | 24 / 11 / -10.32 (-1.15) | 5 / 5 / -4.74 (-0.25) |
+| WEEKLY | 2 | 22 / 8 / -1.78 (-0.26) | 11 / 6 / -6.68 (-0.52) | 10 / 5 / +0.92 (+0.07) |
+| WEEKLY | 4 | 55 / 14 / +4.58 (+0.74) | 24 / 10 / +4.48 (+0.46) | 12 / 8 / -2.74 (-0.20) |
+| WEEKLY | 8 | 96 / 15 / -2.24 (-0.71) | 39 / 12 / -2.67 (-0.51) | 22 / 9 / -3.64 (-0.72) |
+| WEEKLY | 24 | 47 / 11 / -0.39 (-0.20) | 23 / 6 / +8.56 (+1.26) | 14 / 6 / +10.90 (+1.71) |
+| ALL | 2 | 288 / 74 / +1.06 (+0.64) | 166 / 65 / -0.99 (-0.38) | 110 / 55 / +1.42 (+0.45) |
+| ALL | 4 | 362 / 80 / -1.19 (-0.67) | 142 / 59 / -2.50 (-0.91) | 62 / 34 / -1.78 (-0.36) |
+| ALL | 8 | 469 / 75 / +0.72 (+0.45) | 177 / 45 / -1.20 (-0.44) | 80 / 35 / -3.08 (-0.74) |
+| ALL | 24 | 143 / 33 / -0.70 (-0.16) | 47 / 17 / -3.66 (-0.56) | 19 / 11 / +3.79 (+0.42) |
+
+## 6. The copper perp: drift versus mispricing (S6 confirmatory, decomposition descriptive)
+
+Unit check: perp candle close at the frame / ladder centre L over 60 event-horizons: median 1.0006, min 0.9931, max 1.0077 (about 1.00 means the perp is in USD/lb like the strikes).
+Identity e = O + M + B (e = ln print - ln L, O = ln(perp at frame / L), M = ln(perp at close / perp at frame), B = ln(print / perp at close)): max |difference| over events = 2.83e-16.
+Closes with the perp at both ends at some horizon: 17 dates (the perp history starts 2026-11-26); event-horizons with a perp move: 60 of 318 with a z.
+
+| row | h | clusters with perp | mean e bp (t) | mean O bp (t) = ladder centre vs perp at frame (sign: perp above L) | mean M bp (t) = perp move frame -> close | mean B bp (t) = print vs perp at close | S6 = mean(e - M) bp | S6 t | S6 p | S6 first half (n) | S6 second half (n) | S6 verdict |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| DAILY | 2 | 13 | -4.2 (-0.41) | -2.8 (-0.45) | +6.9 (+0.90) | -8.2 (-1.84) | -11.0 | -2.00 | 0.069 | -14.6 (6) | -8.0 (7) | unproven |
+| DAILY | 4 | 13 | +2.7 (+0.20) | -2.7 (-0.48) | +13.6 (+1.19) | -8.2 (-1.84) | -10.9 | -1.28 | 0.224 | -19.1 (6) | -3.9 (7) | unproven |
+| DAILY | 8 | 12 | +1.5 (+0.06) | +10.4 (+0.87) | -1.3 (-0.05) | -7.5 (-1.57) | +2.8 | +0.24 | 0.816 | -8.0 (6) | +13.6 (6) | no edge |
+| DAILY | 24 | 9 | +57.6 (+1.02) | +7.6 (+2.35) | +59.9 (+1.14) | -9.9 (-1.70) | -2.3 | -0.31 | 0.767 | -7.7 (4) | +2.0 (5) | unproven |
+| WEEKLY | 2 | 2 | +22.4 (+3.59) | +7.0 (+4.06) | -18.3 (-1.75) | +33.7 (+2.25) | +40.7 | +2.44 | 0.248 | +24.0 (1) | +57.5 (1) | unproven |
+| WEEKLY | 4 | 3 | +45.5 (+18.69) | +32.2 (+1.93) | -18.6 (-1.08) | +31.8 (+3.60) | +64.1 | +4.24 | 0.051 | +82.1 (1) | +55.1 (2) | unproven |
+| WEEKLY | 8 | 4 | +10.0 (+0.18) | -4.7 (-0.22) | -18.5 (-0.31) | +33.2 (+5.18) | +28.6 | +1.50 | 0.232 | -2.5 (2) | +59.6 (2) | unproven |
+| WEEKLY | 24 | 4 | +58.6 (+0.70) | +20.1 (+2.46) | +5.3 (+0.06) | +33.2 (+5.18) | +53.3 | +3.90 | 0.030 | +51.9 (2) | +54.7 (2) | unproven |
+| ALL | 2 | 15 | -0.6 (-0.07) | -1.5 (-0.28) | +3.5 (+0.50) | -2.6 (-0.47) | -4.1 | -0.60 | 0.558 | +0.4 (7) | -8.1 (8) | no edge |
+| ALL | 4 | 16 | +10.7 (+0.93) | +3.8 (+0.61) | +7.6 (+0.75) | -0.7 (-0.12) | +3.2 | +0.30 | 0.768 | +5.5 (8) | +0.8 (8) | no edge |
+| ALL | 8 | 16 | +3.7 (+0.16) | +6.6 (+0.65) | -5.6 (-0.24) | +2.6 (+0.44) | +9.2 | +0.91 | 0.376 | -6.6 (8) | +25.1 (8) | no edge |
+| ALL | 24 | 13 | +57.9 (+1.29) | +11.4 (+3.20) | +43.1 (+0.96) | +3.4 (+0.47) | +14.8 | +1.53 | 0.153 | +12.2 (6) | +17.1 (7) | unproven |
+
+### 6a. Is the centre error e related to the perp's move M? OLS of e (bp) on M (bp) over cluster means (descriptive); slope 1 = the perp's move is passed one-for-one into the print
+
+| row | h | clusters | slope | se | t (slope = 0) | r | intercept bp | corr(e - M, M) |
+|---|---|---|---|---|---|---|---|---|
+| DAILY | 2 | 13 | +1.139 | 0.213 | +5.33 | +0.85 | -12.0 | +0.19 |
+| DAILY | 4 | 13 | +0.898 | 0.222 | +4.04 | +0.77 | -9.5 | -0.14 |
+| DAILY | 8 | 12 | +0.925 | 0.141 | +6.58 | +0.90 | +2.7 | -0.17 |
+| DAILY | 24 | 9 | +1.077 | 0.045 | +24.02 | +0.99 | -6.9 | +0.54 |
+| ALL | 2 | 15 | +0.871 | 0.268 | +3.25 | +0.67 | -3.7 | -0.13 |
+| ALL | 4 | 16 | +0.614 | 0.256 | +2.40 | +0.54 | +6.1 | -0.37 |
+| ALL | 8 | 16 | +0.896 | 0.111 | +8.06 | +0.91 | +8.7 | -0.24 |
+| ALL | 24 | 13 | +0.979 | 0.065 | +15.08 | +0.98 | +15.7 | -0.10 |
+
+## 7. Half-session closes (descriptive; no test: too few clusters)
+
+Half-session = UTC time of day of the close is not 21:00 or 22:00. z is the K_eff PIT z. Full-session mean z^2 is over events (rows ALL).
+
+| h | full-session events | full mean z^2 | full std z | half-session event | close | z | z^2 | sd (log, to close) | perp window ends at close? |
+|---|---|---|---|---|---|---|---|---|---|
+| 2 | 70 | 0.99 | 1.00 | KXCOPPERD-26NOV2614 | 2026-11-26 19:30Z | -0.26 | 0.07 | 0.00556 | no (last whole hour <= close) |
+| 2 | 70 | 0.99 | 1.00 | KXCOPPERW-26NOV2714 | 2026-11-27 19:45Z | +0.29 | 0.08 | 0.00567 | no (last whole hour <= close) |
+| 4 | 80 | 1.49 | 1.23 | KXCOPPERD-26NOV2614 | 2026-11-26 19:30Z | -0.72 | 0.51 | 0.00969 | no (last whole hour <= close) |
+| 4 | 80 | 1.49 | 1.23 | KXCOPPERW-26NOV2714 | 2026-11-27 19:45Z | +0.49 | 0.24 | 0.00835 | no (last whole hour <= close) |
+| 8 | 81 | 1.02 | 1.01 | KXCOPPERD-26NOV2614 | 2026-11-26 19:30Z | -0.20 | 0.04 | 0.01346 | no (last whole hour <= close) |
+| 8 | 81 | 1.02 | 1.01 | KXCOPPERW-26NOV2714 | 2026-11-27 19:45Z | -1.00 | 1.00 | 0.01222 | no (last whole hour <= close) |
+| 24 | 79 | 2.11 | 1.45 | KXCOPPERD-26NOV2614 | 2026-11-26 19:30Z | -0.44 | 0.20 | 0.02398 | no (last whole hour <= close) |
+| 24 | 79 | 2.11 | 1.45 | KXCOPPERW-26NOV2714 | 2026-11-27 19:45Z | +1.65 | 2.71 | 0.01882 | no (last whole hour <= close) |
+
+## 8. Sample B: the recorded frames from 2026-12-19, OUT OF SAMPLE of sample A (descriptive only; no verdicts; not in the confirmatory family)
+
+Clusters = UTC date of the close (the 12-24 daily and weekly share one close and one cluster). Quotes are recorded frames (real time, sizes present), same code, same frame rule (<= close - h, within 90 min). I had read the earlier P7 notes with these closes' results before writing the pre-registration (disclosed there), so this sample is a labelled description, not a test.
+
+| event | close | h | frame ts | two-sided rungs | filtered rungs | print | L (K_eff fit) | sd | z | bias c | LOO-S entries 5c / P&L c | LOO-F entries 5c / P&L c | M bp | O bp | B bp |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXCOPPERD-26DEC2117 | 2026-12-21 22:00Z | 2 | 2026-12-21 19:43Z | 6 | 6 | 5.5 | 5.4890 | 0.00301 | +0.66 | +5.6 | 0 / - | 0 / - | +22.6 | -14.6 | +12.0 |
+| KXCOPPERD-26DEC2117 | 2026-12-21 22:00Z | 4 | 2026-12-21 17:40Z | 7 | 7 | 5.5 | 5.4798 | 0.00459 | +0.80 | +11.4 | 0 / - | 0 / - | +28.3 | -3.5 | +12.0 |
+| KXCOPPERD-26DEC2117 | 2026-12-21 22:00Z | 8 | 2026-12-21 13:35Z | 10 | 10 | 5.5 | 5.4923 | 0.00841 | +0.17 | +1.3 | 0 / - | 0 / - | -24.9 | +26.9 | +12.0 |
+| KXCOPPERD-26DEC2117 | 2026-12-21 22:00Z | 24 | 2026-12-20 21:58Z | 6 | 6 | 5.5 | 5.4725 | 0.01310 | +0.38 | +18.5 | 0 / - | 0 / - | - | - | - |
+| KXCOPPERD-26DEC2217 | 2026-12-22 22:00Z | 2 | 2026-12-22 19:50Z | 7 | 6 | 5.48 | 5.4734 | 0.00269 | +0.45 | +1.0 | 2 / -25.3 | 2 / -25.3 | +47.0 | -38.3 | +3.3 |
+| KXCOPPERD-26DEC2217 | 2026-12-22 22:00Z | 4 | 2026-12-22 17:46Z | 9 | 9 | 5.48 | 5.4508 | 0.00433 | +1.23 | +13.0 | 0 / - | 0 / - | +15.9 | +34.3 | +3.3 |
+| KXCOPPERD-26DEC2217 | 2026-12-22 22:00Z | 8 | 2026-12-22 13:40Z | 14 | 14 | 5.48 | 5.4307 | 0.00801 | +1.13 | +15.2 | 0 / - | 0 / - | +65.6 | +21.6 | +3.3 |
+| KXCOPPERD-26DEC2217 | 2026-12-22 22:00Z | 24 | 2026-12-21 21:47Z | 4 | 4 | 5.48 | - | - | - | +21.4 | 0 / - | 0 / - | - | - | - |
+| KXCOPPERD-26DEC2317 | 2026-12-23 22:00Z | 2 | 2026-12-23 19:49Z | 5 | 5 | 5.51 | 5.4745 | 0.00230 | +2.80 | +41.2 | 2 / +27.8 | 2 / +27.8 | +31.2 | -1.7 | +35.1 |
+| KXCOPPERD-26DEC2317 | 2026-12-23 22:00Z | 4 | 2026-12-23 17:46Z | 7 | 7 | 5.51 | 5.4717 | 0.00436 | +1.60 | +32.1 | 1 / +7.5 | 1 / +7.5 | +115.4 | -80.7 | +35.1 |
+| KXCOPPERD-26DEC2317 | 2026-12-23 22:00Z | 8 | 2026-12-23 13:41Z | 11 | 11 | 5.51 | 5.4371 | 0.00852 | +1.56 | +18.0 | 0 / - | 0 / - | +68.7 | +29.4 | +35.1 |
+| KXCOPPERD-26DEC2317 | 2026-12-23 22:00Z | 24 | 2026-12-22 21:52Z | 4 | 4 | 5.51 | - | - | - | +23.8 | 0 / - | 0 / - | - | - | - |
+| KXCOPPERD-26DEC2413 | 2026-12-24 18:45Z | 2 | 2026-12-24 16:15Z | 7 | 7 | 5.51 | 5.5192 | 0.00353 | -0.48 | -3.4 | 1 / -22.2 | 1 / -22.2 | -28.6 | +17.5 | -5.6 |
+| KXCOPPERD-26DEC2413 | 2026-12-24 18:45Z | 4 | 2026-12-24 14:43Z | 9 | 9 | 5.51 | 5.5251 | 0.00575 | -0.48 | -5.2 | 0 / - | 0 / - | +14.9 | -36.7 | -5.6 |
+| KXCOPPERD-26DEC2413 | 2026-12-24 18:45Z | 8 | 2026-12-24 10:37Z | 12 | 12 | 5.51 | 5.5090 | 0.00841 | +0.02 | +3.3 | 0 / - | 0 / - | - | - | - |
+| KXCOPPERD-26DEC2413 | 2026-12-24 18:45Z | 24 | 2026-12-23 18:17Z | 5 | 5 | 5.51 | 5.4637 | 0.01439 | +0.59 | +0.8 | 0 / - | 0 / - | +117.3 | -27.3 | -5.6 |
+| KXCOPPERW-26DEC2413 | 2026-12-24 18:45Z | 2 | 2026-12-24 16:15Z | 4 | 4 | 5.51 | - | - | - | -0.1 | 0 / - | 0 / - | - | - | - |
+| KXCOPPERW-26DEC2413 | 2026-12-24 18:45Z | 4 | 2026-12-24 14:43Z | 5 | 5 | 5.51 | 5.5270 | 0.00547 | -0.56 | -3.9 | 0 / - | 0 / - | +14.9 | -40.1 | -5.6 |
+| KXCOPPERW-26DEC2413 | 2026-12-24 18:45Z | 8 | 2026-12-24 10:37Z | 6 | 6 | 5.51 | 5.5107 | 0.00861 | -0.01 | +11.6 | 0 / - | 0 / - | - | - | - |
+| KXCOPPERW-26DEC2413 | 2026-12-24 18:45Z | 24 | 2026-12-23 18:17Z | 7 | 7 | 5.51 | 5.4645 | 0.01459 | +0.57 | +31.5 | 0 / - | 0 / - | +117.3 | -28.7 | -5.6 |
+
+| h | clusters with a z | mean z over clusters | mean z^2 | clusters with a bias | mean bias c | clusters with perp | mean (e - M) bp |
+|---|---|---|---|---|---|---|---|
+| 2 | 4 | +0.86 | +2.18 | 4 | +11.50 | 4 | +1.90 |
+| 4 | 4 | +0.78 | +1.25 | 4 | +12.97 | 4 | -10.88 |
+| 8 | 4 | +0.72 | +0.94 | 4 | +10.49 | 3 | +42.74 |
+| 24 | 2 | +0.48 | +0.24 | 4 | +19.94 | 1 | -33.67 |
+
+## 9. Verdict census over the confirmatory cells (sample A)
+
+| statistic | candidate | unproven | no edge |
+|---|---|---|---|
+| S1 mean z | 0 | 4 | 8 |
+| S2 width | 0 | 6 | 6 |
+| S3 bias | 0 | 3 | 9 |
+| S4 LOO-S | 0 | 5 | 7 |
+| S5 LOO-F | 0 | 5 | 7 |
+| S6 net of perp | 0 | 8 | 4 |
+
+Cells counted: 72. Largest |t| over the confirmatory cells (bar 3.39; clusters needed >= 30), all cells with a t listed in the top 12:
+
+- S6 net of perp WEEKLY h4 (n=3): t +4.24 (unproven)
+- S6 net of perp WEEKLY h24 (n=4): t +3.90 (unproven)
+- S3 bias WEEKLY h2 (n=17): t +2.91 (unproven)
+- S2 width WEEKLY h4 (n=15): t -2.90 (unproven)
+- S3 bias WEEKLY h4 (n=17): t +2.54 (unproven)
+- S1 mean z WEEKLY h2 (n=8): t +2.46 (unproven)
+- S6 net of perp WEEKLY h2 (n=2): t +2.44 (unproven)
+- S5 LOO-F ALL h8 (n=35): t -2.21 (no edge)
+- S2 width ALL h24 (n=81): t +2.19 (unproven)
+- S2 width DAILY h24 (n=65): t +2.15 (unproven)
+- S5 LOO-F DAILY h8 (n=26): t -2.09 (no edge)
+- S2 width WEEKLY h2 (n=8): t -2.01 (unproven)
+
+Largest |t| among cells with >= 10 clusters:
+
+- S3 bias WEEKLY h2 (n=17): t +2.91 (unproven)
+- S2 width WEEKLY h4 (n=15): t -2.90 (unproven)
+- S3 bias WEEKLY h4 (n=17): t +2.54 (unproven)
+- S5 LOO-F ALL h8 (n=35): t -2.21 (no edge)
+- S2 width ALL h24 (n=81): t +2.19 (unproven)
+- S2 width DAILY h24 (n=65): t +2.15 (unproven)
+- S5 LOO-F DAILY h8 (n=26): t -2.09 (no edge)
+- S6 net of perp DAILY h2 (n=13): t -2.00 (unproven)
+
