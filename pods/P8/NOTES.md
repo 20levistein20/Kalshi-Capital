@@ -896,3 +896,9 @@ Tests in `tests/test_dispatch.py`; detail in `ops/IMPROVE/LOG.md`. The request f
 ## Trader shift 2026-12-26 23:4x-23:5xZ (bell C, claim trade:P8:2026122623)
 - P8-05: still 15 fills (none since 19:57Z), bid-marked -$0.40, life +$381.21, rank 1. Scorer v2 rerun unchanged: n = 4 subject groups, no read; worst case -$19.71 summed (1.6% of the slot), no pause. No controls changed, 0 subagents (every open item clock-gated).
 - Next: 12-27 23:30Z reopen marks (act only at -$40); 12-28 closes and first `data/fine` days; scorer v2 above 15 fills.
+
+## Quant shift 2026-12-27 01:2x-01:4xZ (bell D, claim quant:P8:2026122701) - MAKER-820 lead re-scored on the longer history: weaker, still a lead; nothing seated, no edge claimed
+- Backlog: no READY TO SEAT, every desk test clock-gated (market shut until 23:00Z, `data/fine` 0 days). Used the history panel to extend the one lead P8 holds a bot-shaped idea on (Brent last-hour NO): `research/notes/p8-brent-lasthour-extension-2026-12-27.md` (+ cell output, blind script and output).
+- KXBRENTD YES 10-25c, NO, 0.5-1.5 h: 34 close days (was 29), +7.98c, t 2.01, 2 losing (09-08 -78.2c is new), halves +8.24/+7.73; 1.5-2.5 h: 50 days +8.22c t 2.44, 3 losing. Placebo WTI +1.55c t 0.26. CP95 upper bound on the YES rate 0.174 vs break-even 0.139: not separated. Tried 16, rule unchanged.
+- 1 subagent of 8 (blind recompute from panel, identical to the cent; I added the binomial bounds and the before/after-09-22 split). The rest of the work is date-gated; padding studies on 15 fills would be a tenth null.
+- Next: 12-27 23:30Z reopen marks (act only at -$40); 12-28 closes: fine-frame fill sim (`--fine --from-close 2026-12-28`), forward scorers, first `data/fine` days; if P8-05 stays at 15 fills nothing else to seat.

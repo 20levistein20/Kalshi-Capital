@@ -48,3 +48,6 @@ None run through a backtester: `backtest.py --mode history` fills takers only an
 - research/notes/p8-brent-bearcase-2026-12-26.{py,out.txt}: timestamps, DST, centre, width, bounds.
 - research/notes/p8-lasthour-recorded-books-2026-12-26.{py,out.txt}: recorded depth and tape.
 - research/notes/p8-maker-mechanics-2026-12-26.md: broker maker fill, ttl, fee, limits with file:line.
+
+## Update 2026-12-27 (Quant P8, extension on the longer history; no edge claimed)
+Re-scored on all 34 close days the panel now holds (08-26..12-14): +7.98c, t 2.01, 2 losing days (new: 09-08 -78.2c), halves +8.24c / +7.73c; blind recompute agrees to the cent. One hour earlier (50 days): +8.22c, t 2.44, 3 losing. Weaker than the 29-day figure (+10.37c, t 2.95, 1 loss); Clopper-Pearson 95% upper bound on the YES rate 0.174, above break-even 0.139. Still a candle lead; kill unchanged. `research/notes/p8-brent-lasthour-extension-2026-12-27.md`.
