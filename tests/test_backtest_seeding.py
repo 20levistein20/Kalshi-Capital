@@ -321,3 +321,88 @@ def test_report_fields_exist_in_both_modes(tmp_path):
     for k in ("weekend_closure_steps", "seeded_candles", "seeded_bars", "rules_seeded", "candles_dropped_after_first_step",
               "perp_quotes_with_lv"):
         assert k in sinfo
+
+
+# ---- the ranking rules: a replay must not end silently at its first losing weeks (Fable run 2026-12-27) ---------------
+
+CHURN = """
+    from engine.sdk import Strategy
+
+    class Churn(Strategy):
+        NAME = "churn"
+        POD = "P6"
+        THESIS = "buys and sells gold every hour, so it only pays fees. Wrong if a replay hides that it was stopped."
+        PARAMS = {"q": 50.0}
+        CADENCE = "slow"
+        def on_tick(self, ctx):
+            q = ctx.perp("KXGOLDPERP")
+            if not (q and q.open):
+                return
+            if ctx.perp_pos("KXGOLDPERP"):
+                ctx.perp_close("KXGOLDPERP")
+            else:
+                ctx.perp_order("KXGOLDPERP", self.p.q, fair=ctx.perp_mid("KXGOLDPERP"), tag="churn")
+"""
+
+
+def churn_run(tmp_path, monkeypatch, **kw):
+    gold_world(tmp_path, n=24 * 30)                                   # thirty days of a bot that loses a little every hour
+    mod = write_strategy(tmp_path, monkeypatch, "bt_churn", CHURN)
+    snaps, info, seed = BT.candle_replay(tmp_path / "data", 30, cfg())
+    return snaps, info, BT._run(mod, "P6", snaps, None, None, seed=seed, **kw)
+
+
+def test_ranking_rules_are_off_in_a_replay_and_what_they_would_have_done_is_reported(tmp_path, monkeypatch):
+    from fund import allocator as ALLOC
+    from fund import referee as REF
+    cull, death = REF.weekly_cull, ALLOC.death_by_ranking
+    snaps, info, out = churn_run(tmp_path, monkeypatch)
+    assert not out["errors"], out["errors"]
+    assert out["all"]["pnl"] < 0 and out["all"]["fills"] > 100         # it loses, and it has far more than the cull's 10 fills
+    assert out["status"] == "active" and out["retired"] is None        # ... and it was still trading at the last frame
+    last_fill_gap = (snaps[-1]["ts"] - max(f["ts"] for f in out_fills(tmp_path, monkeypatch))) / 86400.0
+    assert last_fill_gap < 3.0                                          # (a weekend at most)
+    cr = out["cull_rule"]
+    assert cr["off_in_replay"] is True and cr["would_fire"] >= 1        # the live rule's verdict is recorded, not applied
+    assert cr["first"]["cause"] in ("weekly-cull", "pod-black") and snaps[0]["ts"] < cr["first"]["ts"] <= snaps[-1]["ts"]
+    assert (REF.weekly_cull, ALLOC.death_by_ranking) == (cull, death)   # both functions restored
+    lines = BT.report_lines("candles", {"seeding": info, "idle_rule": out["idle_rule"], "cull_rule": cr, "retired": None})
+    assert any("ranking rules off in this replay" in ln and "would have fired first on" in ln for ln in lines)
+    assert not any("RETIRED IN THIS REPLAY" in ln for ln in lines)
+
+
+def out_fills(tmp_path, monkeypatch):
+    """The churn bot's fills of a second identical run (keep_fills), to see how late it still traded."""
+    snaps, info, seed = BT.candle_replay(tmp_path / "data", 30, cfg())
+    return [f for f in BT._run("bt_churn", "P6", snaps, None, None, seed=seed, keep_fills=True)["_fills"] if f.get("side") in ("buy", "sell")]
+
+
+def test_keep_cull_retires_the_bot_as_live_and_the_report_says_so_in_capitals(tmp_path, monkeypatch):
+    from fund import allocator as ALLOC
+    from fund import referee as REF
+    cull, death = REF.weekly_cull, ALLOC.death_by_ranking
+    snaps, info, on = churn_run(tmp_path, monkeypatch, cull_off=False)
+    assert on["status"] == "retired" and on["cull_rule"]["off_in_replay"] is False
+    rt = on["retired"]
+    assert rt["cause"] in ("weekly-cull", "pod-black") and snaps[0]["ts"] < rt["ts"] < snaps[-1]["ts"]
+    assert rt["days_after"] > 5 and 0.2 < rt["share_after"] < 1.0       # most of the window was never traded
+    assert BT.truncated(on) == rt
+    assert (REF.weekly_cull, ALLOC.death_by_ranking) == (cull, death)
+    lines = BT.report_lines("candles", {"seeding": info, "idle_rule": on["idle_rule"], "cull_rule": on["cull_rule"], "retired": rt})
+    assert any("RETIRED IN THIS REPLAY" in ln and rt["cause"] in ln and "placed no order" in ln for ln in lines)
+    assert any("ranking rules ON in this replay" in ln for ln in lines)
+
+
+def test_history_verdict_is_marked_truncated_when_a_retirement_cut_the_window(tmp_path):
+    d = {"n": 3, "won": 1, "lost": 2, "net": -70.94, "mean": -23.65, "worst": -58.59, "best": 14.2, "t": -1.12, "best_share": None}
+    ev = {"events": dict(d), "series": {}, "untraded_fills": [0, 3], "open_events": 0, "days": d}
+    rr = {"by_event": ev, "retired": {"ts": T0, "cause": "ladder", "detail": "loss of 15%", "days_after": 96.2, "share_after": 0.81},
+          "cull_rule": {"off_in_replay": True, "would_fire": 0, "first": None}}
+    lines = BT.history_lines(rr)
+    v = next(ln for ln in lines if ln.startswith("verdict:"))
+    assert "LOSES" in v and "[TRUNCATED: retired by 'ladder'" in v and "81%" in v
+    rr["retired"]["share_after"] = 0.01                               # retired at the very end: the verdict stands as it is
+    assert "TRUNCATED" not in next(ln for ln in BT.history_lines(rr) if ln.startswith("verdict:"))
+    rr["retired"] = None
+    assert "TRUNCATED" not in next(ln for ln in BT.history_lines(rr) if ln.startswith("verdict:"))
+    assert BT.truncated(rr) is None

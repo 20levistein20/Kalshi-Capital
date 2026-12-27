@@ -40,6 +40,12 @@ Idle rule: both replay modes switch the Referee's idle retirement (fund/risk.py 
 sandbox process only (fund/risk.py is untouched; --keep-idle-rule leaves it on), because a replay starts with no
 fills and would retire any bot on day 5 whatever its logic. The report gives the longest fill-less stretch so a
 bot that live would have been retired as idle is visible.
+Ranking rules: the weekly cull (worst bot of a desk) and death by ranking (bottom desk two weeks running) are off in
+every replay too (--keep-cull leaves them on). A one-bot sandbox is always the worst bot of the worst desk, so they
+would stop the replay for good at the first weekly passes the bot is under water, and the verdict would be "its P&L
+up to its first losing Sundays". The report says when the live rules would have fired. The
+bot ladder (-10% halve, -15% retire) and the fault rule stay ON, and a replay they end says so in capitals
+("RETIRED IN THIS REPLAY", and "[TRUNCATED ...]" on the history verdict) with the share of the window left untested.
 Out-of-sample discipline: pass --split 0.5 to fit on the first half and report the second half separately;
 a model that only works in-sample is not a model. Report: P&L, return on allocation, fills, fees, max
 drawdown, hourly-return Sharpe (annualised), edge at fill, and per-mode verdicts. Sim P&L is never evidence.
@@ -175,7 +181,66 @@ def _fill_gap_days(trades, t0, t1):
     return round(max(b - a for a, b in zip(ts, ts[1:])) / 86400.0, 2) if t1 > t0 else 0.0
 
 
-def _run(modname, pod, snaps, params, split, seed=None, idle_rule_off=True, keep_fills=False):
+@contextlib.contextmanager
+def replay_cull_rule(off=True, seen=None, clock=None):
+    """Switch the two RANKING rules (the Referee's weekly cull of a desk's worst bot, and the allocator's death of the
+    bottom desk) off for the duration of a replay, in this process only, and record what they would have done.
+    `clock` is a one-item list holding the replay's current time (death_by_ranking is not passed one).
+
+    The cull (fund/referee.weekly_cull) retires the worst bot of a desk each week if it is 7+ days old, has 10+ fills
+    and negative P&L and Sharpe. It is a RANKING rule. In a one-bot sandbox the bot is always the worst, so the rule
+    becomes "stop for good at the first weekly pass the bot is under water", which (a) ends every replay at a loss,
+    biasing the verdict toward LOSES, and (b) used to be invisible: the replay went on for months with no orders and
+    the report counted only the close days before. Found 2026-12-27: `--mode history --days 120` gave a gold file 3
+    close days and a WTI file 15, with nothing in the report saying why.
+
+    Every weekly pass at which the live rule would have fired is appended to `seen` ({"ts","cause","detail"}), so the
+    report can say when a live desk would have lost the bot. Nothing on disk and no locked value is touched; the
+    function is restored on exit. The bot ladder (-10% halve, -15% retire) and the fault rule are absolute risk code
+    and stay ON: a replay that trips them is retired exactly as live, and _run reports it."""
+    clock = clock if clock is not None else [None]
+    from fund import allocator as ALLOC
+    from fund import referee as REF
+    old, old_death = REF.weekly_cull, ALLOC.death_by_ranking
+
+    def weekly_cull(accounts, stats, now):
+        out = old(accounts, stats, now)
+        if seen is not None:
+            seen.extend({"ts": now, "cause": c, "detail": d} for b, c, d in out if b == "BT-1")
+        return [] if off else out
+
+    def death_by_ranking(st, ranking):
+        # the other ranking rule: the sandbox desk is ranked against seven empty desks, so one bot a few dollars
+        # under water two Sundays running is "bottom of the ranking" and its desk is shut (pod-black)
+        out = old_death(st, ranking)
+        if seen is not None:
+            seen.extend({"ts": clock[0], "cause": "pod-black", "detail": c} for _pid, c in out)
+        return [] if off else out
+
+    REF.weekly_cull, ALLOC.death_by_ranking = weekly_cull, death_by_ranking
+    try:
+        yield
+    finally:
+        REF.weekly_cull, ALLOC.death_by_ranking = old, old_death
+
+
+def _retirement(tmp, acct, t0, t1):
+    """None, or how the replayed bot was retired: {"ts","cause","detail","days_after","share_after"}. After `ts` the
+    engine holds no account for it, so the rest of the replay places no order."""
+    if (acct or {}).get("status") != "retired":
+        return None
+    gp = tmp / "data" / "fund" / "graveyard.json"
+    g = (json.load(open(gp)) if gp.exists() else {}).get("bots", [])
+    row = next((x for x in reversed(g) if x.get("id") == "BT-1"), {})
+    died = acct.get("died") or row.get("died")
+    out = {"ts": died, "cause": row.get("cause"), "detail": (row.get("detail") or "")[:200], "days_after": None, "share_after": None}
+    if died is not None and t0 is not None and t1 is not None:
+        out["days_after"] = round(max(0.0, t1 - died) / 86400.0, 2)
+        out["share_after"] = round(max(0.0, t1 - died) / (t1 - t0), 3) if t1 > t0 else 0.0
+    return out
+
+
+def _run(modname, pod, snaps, params, split, seed=None, idle_rule_off=True, keep_fills=False, cull_off=True):
     """Replay `snaps` (a list or any iterable of snapshots in time order: history mode streams them) through the real
     engine in a sandbox. keep_fills=True adds the bot's own fill rows (buys, sells, settlements) under "_fills"."""
     from engine.runner import run_tick
@@ -184,9 +249,11 @@ def _run(modname, pod, snaps, params, split, seed=None, idle_rule_off=True, keep
         seed_sandbox(tmp, seed)
         curve, errors = [], []
         n, t0, t1 = 0, None, None
-        with replay_idle_rule(idle_rule_off):
+        culls, clock = [], [None]
+        with replay_idle_rule(idle_rule_off), replay_cull_rule(cull_off, culls, clock):
             for snap in snaps:
                 n += 1
+                clock[0] = snap["ts"]
                 t0 = snap["ts"] if t0 is None else t0
                 t1 = snap["ts"]
                 s = run_tick(tmp / "root", tmp / "data", now=snap["ts"], snapshot=snap, build_site=False, record=False)
@@ -211,6 +278,8 @@ def _run(modname, pod, snaps, params, split, seed=None, idle_rule_off=True, keep
         if n:
             out["idle_rule"] = {"off_in_replay": bool(idle_rule_off),
                                 "longest_fill_less_days": _fill_gap_days(trades, t0, t1)}
+            out["cull_rule"] = {"off_in_replay": bool(cull_off), "would_fire": len(culls), "first": culls[0] if culls else None}
+            out["retired"] = _retirement(tmp, acct, t0, t1)
         if keep_fills:
             out["_fills"] = [f for f in fl if f.get("bot") == "BT-1"]
             out["_open"] = {tok: p.get("q") for tok, p in (acct.get("pos") or {}).items() if p.get("q")}
@@ -782,7 +851,10 @@ def history_lines(rr):
                    + ("  (stale-quote risk: read these as unproven)" if n and u / n > 0.25 else ""))
         if ev.get("open_events"):
             out.append(f"{ev['open_events']} events still open at the end (not counted above)")
-        out.append("verdict: " + history_verdict(ev))
+        rt = truncated(rr)
+        out.append("verdict: " + history_verdict(ev) + (
+            f"  [TRUNCATED: retired by '{rt['cause']}' on {_utc(rt['ts'])} with {rt['share_after']:.0%} of the replay left; "
+            "this is a verdict on the days before it, not on the window]" if rt else ""))
         if rr.get("reads_perps") and not n:
             pf = ((h.get("perps") or {}).get("frames") or 0) if h else 0
             out.append("this strategy's source reads perps, a ref or ext feeds: " + (
@@ -792,7 +864,39 @@ def history_lines(rr):
     ir = rr.get("idle_rule") or {}
     if ir:
         out.append(f"longest stretch without a fill {ir['longest_fill_less_days']} days (idle rule off in this replay)")
+    out.extend(stop_lines(rr))
     return out
+
+
+STOP_MIN_SHARE = 0.05        # a retirement with less than this share of the replay left does not qualify the verdict
+
+
+def stop_lines(rr):
+    """Lines about the rules that can end a replay early: a retirement (always loud) and the weekly cull."""
+    out = []
+    rt, cr = rr.get("retired"), rr.get("cull_rule") or {}
+    if rt:
+        left = "" if rt.get("days_after") is None else (
+            f": it placed no order in the last {rt['days_after']} days ({rt['share_after']:.0%} of the replay). "
+            "Every figure here covers only the time before that")
+        out.append(f"RETIRED IN THIS REPLAY on {_utc(rt.get('ts'))} by the '{rt.get('cause')}' rule ({rt.get('detail')}){left}")
+    if cr:
+        f = cr.get("first")
+        if cr.get("off_in_replay"):
+            out.append("ranking rules off in this replay (the weekly cull of a desk's worst bot and the death of the bottom "
+                       "desk: a one-bot sandbox is always last, so they would just stop it at its first losing weeks)"
+                       + (f". Live, '{f['cause']}' would have fired first on {_utc(f['ts'])} if this bot was the worst on its "
+                          f"desk or its desk the worst in the fund ({f['detail']}); {cr['would_fire']} such weekly passes in "
+                          "all" if f else "; neither would ever have fired"))
+        else:
+            out.append("ranking rules ON in this replay (--keep-cull): a bot under water at a weekly pass can be retired for good")
+    return out
+
+
+def truncated(rr):
+    """The retirement record when it cut a material part of the replay off, else None."""
+    rt = rr.get("retired")
+    return rt if rt and (rt.get("share_after") or 0.0) >= STOP_MIN_SHARE else None
 
 
 def report_lines(mode, rr):
@@ -828,6 +932,7 @@ def report_lines(mode, rr):
         out.append(f"idle rule: {'off in this replay' if ir['off_in_replay'] else 'ON'}; longest stretch without a fill "
                    f"{ir['longest_fill_less_days']} days" + ("  (>= 5: the live Referee would retire this bot as idle)"
                    if ir["longest_fill_less_days"] >= 5 and ir["off_in_replay"] else ""))
+    out.extend(stop_lines(rr))
     return out
 
 
@@ -869,6 +974,9 @@ def main():
     ap.add_argument("--split", type=float, default=0.5)
     ap.add_argument("--warmup-days", type=float, default=DEFAULT_WARMUP_DAYS,
                     help="candles mode: days at the start of the candle cache held back as history (seeds perp_bars.json); 0 = none")
+    ap.add_argument("--keep-cull", action="store_true",
+                    help="leave the two ranking rules (weekly cull, death of the bottom desk) on in the replay (default: off; "
+                         "a one-bot sandbox would stop at its first losing weeks. The report says when they would have fired)")
     ap.add_argument("--keep-idle-rule", action="store_true",
                     help="leave the Referee's idle retirement (QUANT_IDLE_DAYS) on in the replay (default: off, see the docstring)")
     ap.add_argument("--json", action="store_true")
@@ -879,22 +987,24 @@ def main():
     import hashlib
     res = {"file": a.path, "name": cls.NAME, "pod": cls.POD, "params": params or {}, "ran": time.time(), "modes": {},
            "src": hashlib.sha256(pathlib.Path(a.path).read_bytes()).hexdigest()[:16]}
+    cull_off = not a.keep_cull
     if a.mode in ("all", "sim"):
-        res["modes"]["sim"] = [_run(modname, cls.POD, sim_snaps(a.days or 10, 31 + i), params, a.split) for i in range(a.seeds)]
+        res["modes"]["sim"] = [_run(modname, cls.POD, sim_snaps(a.days or 10, 31 + i), params, a.split, cull_off=cull_off) for i in range(a.seeds)]
     reads_basis = _reads_basis(a.path)
     idle_off = not a.keep_idle_rule
+    cull_off = not a.keep_cull
     if a.mode in ("all", "snaps"):
         sn = ledger_snaps(a.data, a.days or 14) if pathlib.Path(a.data, "snaps").exists() else []
         if sn:
             seed, info = snaps_seed(a.data, sn, cfg)
-            res["modes"]["snaps"] = _run(modname, cls.POD, sn, params, a.split, seed=seed, idle_rule_off=idle_off)
+            res["modes"]["snaps"] = _run(modname, cls.POD, sn, params, a.split, seed=seed, idle_rule_off=idle_off, cull_off=cull_off)
             res["modes"]["snaps"]["seeding"] = info
         else:
             res["modes"]["snaps"] = {"skipped": "no ledger snapshots (bash scripts/sync_data.sh)"}
     if a.mode in ("all", "candles"):
         cn, info, seed = candle_replay(a.data, a.days or 30, cfg, a.warmup_days)
         if cn:
-            res["modes"]["candles"] = _run(modname, cls.POD, cn, params, a.split, seed=seed, idle_rule_off=idle_off)
+            res["modes"]["candles"] = _run(modname, cls.POD, cn, params, a.split, seed=seed, idle_rule_off=idle_off, cull_off=cull_off)
             res["modes"]["candles"]["seeding"] = dict(info, strategy_reads_basis_or_ref=reads_basis)
         else:
             res["modes"]["candles"] = {"skipped": "no perp candles cached yet"}
@@ -904,7 +1014,7 @@ def main():
         if hs is None:
             res["modes"]["history"] = {"skipped": "no Kalshi history yet (data/meta/panel/history; bash scripts/sync_data.sh)"}
         else:
-            r = _run(modname, cls.POD, hs, params, a.split, seed=hinfo.pop("seed", None), idle_rule_off=idle_off, keep_fills=True)
+            r = _run(modname, cls.POD, hs, params, a.split, seed=hinfo.pop("seed", None), idle_rule_off=idle_off, keep_fills=True, cull_off=cull_off)
             r["by_event"] = history_events(a.data, r.pop("_fills"), r.pop("_open"))
             r["history"] = hinfo
             r["reads_perps"] = bool(re.search(r"perp|\.ref\b|ctx\.ext", pathlib.Path(a.path).read_text()))
