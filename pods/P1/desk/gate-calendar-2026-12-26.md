@@ -9,6 +9,8 @@ bots). Ledger: equity $99,860, life -$139.64, week -$127.50, ladder green, rank 
 (grep of `RISK.md`, `FUND.md`, `fund/`, `ops/dispatch.py`: none). The ranking score is net P&L over max(drawdown, 1%), so an
 empty desk at -0.14% is not at the bottom; a seat that loses is the only way to fall.
 
+**One command for the dated gates (2026-12-27):** `python3 -I pods/P1/desk/gates.py` prints NOT YET or the pre-registered readout for the reopen gap, each close scoring and the Brent roll.
+
 **Seat bar (unchanged).** A candidate is seated only with a measured edge on at least 5 independent event-days (nested
 rungs of one close are one bet; daily and weekly on the same print are one bet), an out-of-sample half that agrees with the
 train half, a `backtest.py --mode history` verdict that is not LOSES or luck, and a leave-one-out ladder edge above the fee.
