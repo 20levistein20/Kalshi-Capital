@@ -902,3 +902,5 @@ Tests in `tests/test_dispatch.py`; detail in `ops/IMPROVE/LOG.md`. The request f
 - KXBRENTD YES 10-25c, NO, 0.5-1.5 h: 34 close days (was 29), +7.98c, t 2.01, 2 losing (09-08 -78.2c is new), halves +8.24/+7.73; 1.5-2.5 h: 50 days +8.22c t 2.44, 3 losing. Placebo WTI +1.55c t 0.26. CP95 upper bound on the YES rate 0.174 vs break-even 0.139: not separated. Tried 16, rule unchanged.
 - 1 subagent of 8 (blind recompute from panel, identical to the cent; I added the binomial bounds and the before/after-09-22 split). The rest of the work is date-gated; padding studies on 15 fills would be a tenth null.
 - Next: 12-27 23:30Z reopen marks (act only at -$40); 12-28 closes: fine-frame fill sim (`--fine --from-close 2026-12-28`), forward scorers, first `data/fine` days; if P8-05 stays at 15 fills nothing else to seat.
+- Trader 12-27 01:5xZ (bell F): still 15 fills (none since 19:57Z), life +$380.68, rank 1, loss 0.28%; scorer v2 unchanged (10 scored / 7 clusters / 4 subject groups: no read). No controls changed, 0 subagents (clock-gated).
+- Next: 12-27 23:30Z reopen read (act only at -$40); 12-28 closes for kill (b) and the fine-frame scorers; first `data/fine` days.
