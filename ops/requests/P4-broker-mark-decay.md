@@ -10,3 +10,5 @@ moves every desk's marks (up) and changes the week's ranking, so it wants the CR
 leg) is scoring code and is not built. Still a decision for the CRO/owner: (i) leave, (ii) set `closed_haircut` 1.0, (iii) scoring filter.
 
 Engineering 2026-12-26 (bell C, ~23:0xZ): unchanged, still a decision for the CRO/owner ((i) leave, (ii) set `execution.closed_haircut` 1.0 at a Sunday 23:59 UTC boundary, (iii) a scoring filter). Nothing buildable.
+
+Engineering 2026-12-26 (bell F, ~00:0xZ): unchanged, still a decision for the CRO/owner. Nothing buildable.
