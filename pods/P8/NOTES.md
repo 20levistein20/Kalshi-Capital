@@ -935,3 +935,7 @@ Tests in `tests/test_dispatch.py`; detail in `ops/IMPROVE/LOG.md`. The request f
 ## Trader shift 2026-12-27 08:2xZ (bell B, claim trade:P8:2026122708)
 - P8-05: still 18 fills (none since 04:37Z), life +$380.42, rank 1, loss 0.28%, account -$1.19 bid-marked; scorer v2 rerun unchanged: 4 subject groups, no read. No controls changed, 0 subagents (every open item clock-gated).
 - Next: 12-27 23:30Z reopen marks (act only at -$40); 12-28 closes (kill (b), fine-frame fill sim, forward scorers); first filed `data/fine` days.
+
+## Trader shift 2026-12-27 09:3xZ (bell E, claim trade:P8:2026122709)
+- P8-05: 21 fills (3 new, two sizes of 10 lots), life +$380.27, rank 1, loss 0.28%; scorer v2 unchanged (4 subject groups, no read). Decomposed the book: complete sets lock only +$0.76 gross; 61 lots are one-way NO on Brent/WTI/copper (about $29, one correlated bet). No controls changed, 0 subagents (clock-gated). Asked the quants why fill size rose from 1-5 to 10 lots and for a sets-vs-one-way line in the scorer.
+- Next: 12-27 23:30Z reopen marks (act only at -$40); 12-28 closes (kill (b), fine-frame fill sim, forward scorers); first filed `data/fine` days.
