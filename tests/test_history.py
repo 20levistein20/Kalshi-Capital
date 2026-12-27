@@ -394,3 +394,34 @@ def test_window_newer_than_the_cutoff_never_pages_the_archive(tmp_path):
     api = Api({"KXGOLDD": gold_day(T1 - 2 * DAY)}, cutoff=None, archive={"KXGOLDD": gold_day(T1 - 5 * DAY)})
     st = run(cfg(series=["KXGOLDD"], calls_per_tick=20), d2, api)
     assert st["markets"] == 6 and "cutoff" not in st
+
+
+def test_a_series_added_after_the_history_was_done_is_discovered_and_the_old_ones_are_not_listed_again(tmp_path):
+    """2026-12-27: config history.series grew by the monthly high/low and max/min series; a finished state must pick
+    the new ones up on the next tick without paging the series it already has."""
+    first_frame(tmp_path)
+    api = Api({"KXGOLDD": gold_day(T1 - 2 * DAY)})
+    st = run(cfg(series=["KXGOLDD"], calls_per_tick=20), tmp_path, api)
+    assert st["done"] == 1 and st["markets"] == 3
+    n_calls = len(api.calls)
+    again = run(cfg(series=["KXGOLDD"], calls_per_tick=20), tmp_path, api, now=NOW + 600)
+    assert again["done"] == 1 and len(api.calls) == n_calls                       # nothing to do: no call
+    close = T1 - 12 * DAY
+    hi = [raw(f"KXWTIHIGHM-26DEC31-T{k}", close, "yes" if k <= 61 else "no", value="61.5", vol="40.00") for k in (59, 61, 63)]
+    api2 = Api({"KXGOLDD": gold_day(T1 - 2 * DAY), "KXWTIHIGHM": hi})
+    st2 = run(cfg(series=["KXGOLDD", "KXWTIHIGHM"], calls_per_tick=20), tmp_path, api2, now=NOW + 1200)
+    assert st2["markets"] == 6 and st2["series_done"] == 2 and st2["done"] == 1
+    listed = [q["series_ticker"] for p, q in api2.calls if p.endswith("/markets") and "series_ticker" in q]
+    assert set(listed) == {"KXWTIHIGHM"}                                       # KXGOLDD was not paged again
+    hm = panel.history_markets(tmp_path)
+    assert hm["K:KXWTIHIGHM-26DEC31-T61"]["res"] == 1.0 and hm["K:KXWTIHIGHM-26DEC31-T63"]["res"] == 0.0
+    assert panel.prints(tmp_path)["K:KXWTIHIGHM-26DEC31"]["series"] == "KXWTIHIGHM"
+
+
+def test_every_configured_history_series_is_a_series_of_the_universe():
+    """A typo in history.series would page the venue for nothing for ever (and never be 'done' only by luck)."""
+    conf = json.loads((ROOT / "config" / "fund.json").read_text())
+    known = {s for v in conf["universe"]["series_by_pod"].values() for s in v}
+    ser = conf["history"]["series"]
+    assert len(ser) == len(set(ser)), "duplicate history series"
+    assert not [s for s in ser if s not in known], [s for s in ser if s not in known]
