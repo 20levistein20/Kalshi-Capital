@@ -1,0 +1,125 @@
+# P6 shoulder-vs-drift audit, part 2: raw output of p6_shoulder_drift_audit2.py
+
+## (e1) the metal's move in the LAST hour (close-1h -> close) on EVERY gold/silver close, vs every other hour
+
+- KXGOLDD: last-hour move over 60 closes: mean -2.56 bp (se 2.47), sd 19.1 bp, mean/sd -0.134; every consecutive moving hourly candle 2339: mean -0.80 bp, sd 26.5 bp (pro-rata drift per moving hour in last-hour sd units -0.042)
+- KXSILVERD: last-hour move over 61 closes: mean -3.36 bp (se 5.10), sd 39.8 bp, mean/sd -0.085; every consecutive moving hourly candle 2346: mean -1.79 bp, sd 48.1 bp (pro-rata drift per moving hour in last-hour sd units -0.045)
+
+## (e2) drift sensitivity: shift every print by +x last-hour sd (x>0 removes a downward drift) and re-score the same rungs
+
+x = 0 is the realised sample. Pro-rata trend share per hour is ~0.05 sd for both metals (e1); the sample's own last-hour mean drift is in e1.
+
+| x (sd of the last hour) | cell NO 10-25: net/day, t, losing days | mirror YES 75-90 | pair (2 contracts) |
+|---|---|---|---|
+| 0.000 | n=41 +6.17c t 1.46 lost 4 | n=40 -1.54c t -0.27 lost 7 | n=28 +5.79c t 0.74 |
+| 0.020 | n=41 +6.17c t 1.46 lost 4 | n=40 -1.54c t -0.27 lost 7 | n=28 +5.79c t 0.74 |
+| 0.050 | n=41 +4.95c t 1.06 lost 4 | n=40 -1.54c t -0.27 lost 7 | n=28 +4.01c t 0.49 |
+| 0.070 | n=41 +4.95c t 1.06 lost 4 | n=40 -1.54c t -0.27 lost 7 | n=28 +4.01c t 0.49 |
+| 0.100 | n=41 +0.07c t 0.01 lost 6 | n=40 +0.96c t 0.18 lost 6 | n=28 -3.14c t -0.35 |
+| 0.140 | n=41 -2.37c t -0.40 lost 7 | n=40 +0.96c t 0.18 lost 6 | n=28 -3.14c t -0.35 |
+| 0.200 | n=41 -7.25c t -1.16 lost 10 | n=40 +3.46c t 0.71 lost 5 | n=28 -4.92c t -0.56 |
+| 0.300 | n=41 -9.68c t -1.50 lost 11 | n=40 +3.46c t 0.71 lost 5 | n=28 -8.49c t -0.96 |
+
+first x on a 0.01 grid at which the cell's net/day is <= 0: 0.14
+
+shift the other way (x<0 ADDS downward drift):
+
+| x | cell NO 10-25 | mirror YES 75-90 |
+|---|---|---|
+| -0.140 | n=41 +6.17c t 1.46 lost 4 | n=40 -5.29c t -0.87 lost 9 |
+| -0.070 | n=41 +6.17c t 1.46 lost 4 | n=40 -4.04c t -0.67 lost 8 |
+| -0.035 | n=41 +6.17c t 1.46 lost 4 | n=40 -1.54c t -0.27 lost 7 |
+
+## (e3) hit count: YES hits among the cell's rungs vs the number the mids imply
+
+- rungs 57 (one per event); expected YES hits at the mids 9.36 (sd 2.78); observed 5; P(X <= 5) under independence = 0.0756
+- by close day (a day is a hit if any rung hit; p = 1 - prod(1 - mid)): days 41, expected hit days 8.94, observed 4, P(X <= 4) = 0.0360
+
+- KXGOLDD: rungs 29, expected 4.76, observed 3, P(X <= 3) = 0.2744
+- KXSILVERD: rungs 28, expected 4.59, observed 2, P(X <= 2) = 0.1380
+
+Hits in detail (the events that LOSE the NO bet):
+
+| event | entry mid | strike | print | print - strike (bp of strike) | entry->close perp move (bp) | 24h move (bp) | net |
+|---|---|---|---|---|---|---|---|
+| K:KXGOLDD-26SEP1417 | 17.5c | 4290 | 4299.16 | +21.3 | +37.3 | -144.3 | -84.0c |
+| K:KXSILVERD-26OCT0717 | 15.0c | 59.75 | 59.79 | +6.7 | +29.6 | -292.4 | -86.8c |
+| K:KXGOLDD-26NOV0317 | 18.0c | 3928 | 3930.23 | +5.7 | +22.9 | -62.2 | -84.0c |
+| K:KXGOLDD-26NOV2517 | 24.5c | 3583 | 3589.41 | +17.9 | +40.5 | +68.7 | -78.2c |
+| K:KXSILVERD-26NOV2517 | 21.0c | 41.25 | 41.4 | +36.3 | +66.9 | +71.7 | -82.1c |
+
+Near misses (NO wins by less than 5 bp of the strike):
+
+5 of 57 cell rungs: K:KXSILVERD-26SEP1417 K 63.25 print 63.24 (1.6 bp); K:KXGOLDD-26OCT1417 K 4107 print 4105.53 (3.6 bp); K:KXGOLDD-26OCT2117 K 4142 print 4141.21 (1.9 bp); K:KXSILVERD-26OCT2117 K 58 print 57.98 (3.4 bp); K:KXGOLDD-26NOV1617 K 3857 print 3856.39 (1.6 bp)
+
+## (e4) by calendar month of the close (the sample's one down-trend, in pieces)
+
+| month | cell NO 10-25 | mirror YES 75-90 | gold print first -> last close of month | silver print first -> last |
+|---|---|---|---|---|
+| 2026-08 | n=2 +11.03c t n/a lost 0 | n=3 -20.18c t -0.58 lost 1 | 4651.69 -> 4448.11 (-4.5%) | 68.96 -> 66.54 (-3.6%) |
+| 2026-09 | n=10 +9.68c t 1.84 lost 1 | n=11 -3.68c t -0.31 lost 2 | 4328.37 -> 4157.2 (-4.0%) | 64.09 -> 60.41 (-5.9%) |
+| 2026-10 | n=10 +4.54c t 0.44 lost 1 | n=10 -1.03c t -0.10 lost 2 | 4177.41 -> 4021.46 (-3.8%) | 60.99 -> 52.17 (-15.6%) |
+| 2026-11 | n=10 -4.70c t -0.36 lost 2 | n=10 -4.98c t -0.38 lost 2 | 3946.92 -> 3627.12 (-8.4%) | 50.66 -> 42.99 (-16.4%) |
+| 2026-12 | n=9 +15.06c t 11.78 lost 0 | n=6 +16.57c t 11.07 lost 0 | 3607.29 -> 3636.69 (+0.8%) | 43.18 -> 42.62 (-1.3%) |
+
+## (f) ladder PIT at the entry quote on EVERY gold/silver/WTI/copper close (selection-free; width and centre of the ladder vs the print)
+
+Normal-CDF fit of the rung YES mids (mid in 2-98c, spread <= 8c, at least 4 rungs) at the newest hourly quote 0.5-1.5 h before the close; z = (print - fitted centre)/fitted sigma.
+
+| series | closes fitted | mean z | se | sd z | centre vs print (bp) | fitted sigma / realised 1h sd (perp) | share z>+1 | share z<-1 |
+|---|---|---|---|---|---|---|---|---|
+| KXGOLDD | 25 | -0.281 | 0.139 | 0.697 | -5.5 (se 3.4) | 19.8 bp vs 19.1 bp | 0.040 | 0.160 |
+| KXSILVERD | 19 | -0.336 | 0.184 | 0.800 | -9.9 (se 6.8) | 32.2 bp vs 39.8 bp | 0.053 | 0.211 |
+| KXWTI | 54 | -0.007 | 0.125 | 0.917 | +0.1 (se 5.8) | 45.2 bp vs nan bp | 0.111 | 0.167 |
+| KXCOPPERD | 42 | +0.420 | 0.141 | 0.912 | +7.5 (se 2.4) | 17.5 bp vs nan bp | 0.286 | 0.024 |
+
+If the ladder were calibrated: mean z 0, sd z 1, 0.159 on each side of +-1. Mean z < 0 = centre above the print (drift/lean); sd z < 1 = ladder too wide.
+
+## (g) recorded frames (12-19 on): gold/silver/copper/WTI daily closes, which qualify for the cell
+
+recorded close events by series (event close day): KXGOLDD: 2026-12-21,2026-12-22,2026-12-23,2026-12-24,2026-12-28; KXSILVERD: 2026-12-21,2026-12-22,2026-12-23,2026-12-24,2026-12-28; KXWTI: 2026-12-21,2026-12-22,2026-12-23,2026-12-24,2026-12-28,2026-12-29; KXCOPPERD: 2026-12-21,2026-12-22,2026-12-23,2026-12-24,2026-12-28
+settled with a print: KXCOPPERD:2026-12-21, KXCOPPERD:2026-12-22, KXCOPPERD:2026-12-23, KXCOPPERD:2026-12-24, KXGOLDD:2026-12-21, KXGOLDD:2026-12-22, KXGOLDD:2026-12-23, KXGOLDD:2026-12-24, KXSILVERD:2026-12-21, KXSILVERD:2026-12-22, KXSILVERD:2026-12-23, KXSILVERD:2026-12-24, KXWTI:2026-12-21, KXWTI:2026-12-22, KXWTI:2026-12-23, KXWTI:2026-12-24
+
+cell rule as in cell.py (newest recorded frame in 0.5-1.5 h): cell events 0, mirror events 2
+  K:KXSILVERD-26DEC2117 entry 12-21 21:16 h=0.73 net +20.8c
+  K:KXGOLDD-26DEC2317 entry 12-23 21:21 h=0.64 net +18.9c
+
+variant (one more look): recorded frame nearest to 1.0 h before the close within 0.5-1.5 h:
+- cell NO 10-25: K:KXSILVERD-26DEC2217 (frame 12-22 20:51, h=1.14, mid 23.5c, size shown 525, YES hit 1) net -78.2c
+- mirror YES 75-90: K:KXSILVERD-26DEC2217 (frame 12-22 20:51, h=1.14, mid 88.5c, size shown 506.01, YES hit 1) net +10.3c
+
+## (h) decomposition of ln(print / ladder centre) at the entry quote: perp-vs-print basis, last-hour perp drift, ladder centre vs perp
+
+For each gold/silver close with a fitted ladder: lean = ln(print/c) = basis + drift + ladder_vs_perp, with basis = ln(print/(perp close at the close x unit)), drift = ln(perp close at close / perp close at entry), ladder_vs_perp = ln(c / (perp close at entry x unit)). Means in bp.
+
+| series | closes | basis (print vs perp at the close) | last-hour perp drift | ladder centre vs perp at entry | sum = ln(print/c) |
+|---|---|---|---|---|---|
+| KXGOLDD | 16 | -2.5 (se 0.8) | -6.8 (se 5.3) | -3.1 (se 0.9) | -6.2 (se 5.1) |
+| KXSILVERD | 9 | -3.8 (se 0.9) | -13.3 (se 12.1) | -2.9 (se 1.2) | -14.3 (se 13.3) |
+
+Basis on EVERY close (not only fitted ladders), by month: ln(print / (perp close at the close x unit)) in bp:
+
+| month | KXGOLDD mean (se), n | KXSILVERD mean (se), n |
+|---|---|---|
+| 2026-09 | -2.9 (0.9), 12 | -3.4 (0.7), 12 |
+| 2026-10 | -3.6 (0.5), 17 | -5.3 (0.7), 17 |
+| 2026-11 | -5.5 (0.8), 17 | -6.0 (0.8), 17 |
+| 2026-12 | -1.1 (1.2), 15 | +0.1 (2.6), 15 |
+
+Does the ex-ante 24h move predict the LAST-hour move? mean last-hour perp move (bp) by sign of m24 (every close with both):
+
+- KXGOLDD: after a falling 24h: n=33 mean -0.60 bp (se 3.65); after a rising 24h: n=27 mean -4.51 bp (se 3.30)
+- KXSILVERD: after a falling 24h: n=32 mean -8.51 bp (se 8.97); after a rising 24h: n=28 mean +2.80 bp (se 4.43)
+
+## (i) is the overpricing symmetric (width / longshot premium) or one-sided (drift / centre lean)?
+
+u = YES mid minus YES hit rate on the cell's upper-wing rungs (NO 10-25c); d = YES hit rate minus YES mid on the mirror's lower-wing rungs (YES 75-90c): d > 0 means the downside tail is ALSO overpriced. A pure premium gives u = d; a pure down-drift gives u > 0 and d < 0. S = (u + d)/2 is the symmetric part, A = (u - d)/2 the one-sided part (equal weights, an identity not a model). Day-level means, c per contract.
+
+| pool | u (cell) | d (mirror) | S sym | A one-sided | cell net | mirror net |
+|---|---|---|---|---|---|---|
+| gold+silver | +8.04c (se 4.21, n=41) | +0.32c (se 5.66, n=40) | +4.18c (se ~3.53) | +3.86c (se ~3.53) | +6.17c | -1.54c |
+| KXWTI | +3.29c (se 5.88, n=31) | +2.86c (se 5.69, n=36) | +3.08c (se ~4.09) | +0.21c (se ~4.09) | +1.55c | +1.10c |
+| KXCOPPERD | +6.83c (se 6.22, n=23) | +8.73c (se 6.29, n=22) | +7.78c (se ~4.42) | -0.95c (se ~4.42) | +4.59c | +6.50c |
+
+(se of S and A assume the two day-sets are independent; they share days, so the true se differs.)
+

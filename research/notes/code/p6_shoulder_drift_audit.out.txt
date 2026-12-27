@@ -1,0 +1,262 @@
+# P6 shoulder-vs-drift audit: raw output of p6_shoulder_drift_audit.py
+
+data: tick = 2026-12-27 01:00Z (last gold perp candle end)
+
+## (a) reproduction with cell.py's own collect/score, entry ts kept
+
+- MAIN gold+silver: cell 57 events / 41 days, net/day +6.17c t 1.46, lost 4; mirror 50 events / 40 days, -1.54c t -0.27, lost 7; identical to cell.events_of: cell True, mirror True
+- PLACEBO KXWTI: cell 31 events / 31 days, net/day +1.55c t 0.26, lost 4; mirror 36 events / 36 days, +1.10c t 0.19, lost 5; identical to cell.events_of: cell True, mirror True
+- PLACEBO KXCOPPERD: cell 23 events / 23 days, net/day +4.59c t 0.74, lost 2; mirror 22 events / 22 days, +6.50c t 1.04, lost 2; identical to cell.events_of: cell True, mirror True
+
+- gold/silver daily closes with a print: 142 events (history/candle src 134; recorded 8); 71 distinct close days; first 2026-08-24, last 2026-12-24
+- cell events by series: KXGOLDD 29, KXSILVERD 28; entry frame ts range 2026-08-24 .. 2026-12-17
+- hours between entry quote and close across cell events: [1.0]
+
+## unit/basis check: ln(print / (perp close at the entry candle x unit)) over ALL gold/silver closes
+
+- KXGOLDD: n=61 mean -5.9 bp, sd 18.8 bp, median -4.3 bp
+- KXSILVERD: n=61 mean -7.2 bp, sd 40.0 bp, median -2.8 bp
+
+## (b) regime splits, gold + silver pooled by close day
+
+m24 sd per series (bp): KXGOLDD 158, KXSILVERD 288; mpr sd (bp): KXGOLDD 157, KXSILVERD 289
+mean 24h move over every close day with data (bp/day): KXGOLDD -18.9, KXSILVERD -47.5
+day-level m24 available on 60 close days, mpr on 69
+
+**gold+silver: regime = m24 (known at entry), day-level z (mean over the pool's metals), cut +-0.5**
+
+| regime | cell NO 10-25: days, net/day, t, lost | mirror YES 75-90: days, net/day, t, lost | pair (cell+mirror, same day, 2 contracts): days, net/day, t |
+|---|---|---|---|
+| all days with the variable | n=35 +4.97c t 1.01 lost 4 | n=34 -1.35c t -0.22 lost 6 | n=27 +5.00c t 0.62 |
+| m24 < 0 (metal fell over the prior 24h/close) | n=20 +2.92c t 0.40 lost 3 | n=19 -3.81c t -0.44 lost 4 | n=17 +7.05c t 0.70 |
+| m24 >= 0 (metal rose or flat) | n=15 +7.71c t 1.21 lost 1 | n=15 +1.76c t 0.21 lost 2 | n=10 +1.52c t 0.11 |
+| m24 z <= -0.5 | n=14 +4.28c t 0.54 lost 2 | n=12 -6.17c t -0.54 lost 3 | n=11 +3.24c t 0.26 |
+| m24 |z| < 0.5 | n=14 +2.21c t 0.23 lost 2 | n=15 -5.63c t -0.56 lost 3 | n=12 -1.84c t -0.13 |
+| m24 z >= +0.5 | n=7 +11.87c t 14.28 lost 0 | n=7 +16.08c t 20.93 lost 0 | n=4 +30.36c t 19.47 |
+
+cell events with no value of m24: 8 events on 6 days (excluded from the regime rows, included in 'all days' of the cell table above)
+
+**gold+silver: regime = mpr (known at entry), day-level z (mean over the pool's metals), cut +-0.5**
+
+| regime | cell NO 10-25: days, net/day, t, lost | mirror YES 75-90: days, net/day, t, lost | pair (cell+mirror, same day, 2 contracts): days, net/day, t |
+|---|---|---|---|
+| all days with the variable | n=40 +5.98c t 1.38 lost 4 | n=39 +0.72c t 0.13 lost 6 | n=28 +5.79c t 0.74 |
+| mpr < 0 (metal fell over the prior 24h/close) | n=23 +3.82c t 0.62 lost 3 | n=22 -1.04c t -0.14 lost 4 | n=15 -1.93c t -0.17 |
+| mpr >= 0 (metal rose or flat) | n=17 +8.90c t 1.47 lost 1 | n=17 +2.99c t 0.39 lost 2 | n=13 +14.71c t 1.46 |
+| mpr z <= -0.5 | n=15 -0.96c t -0.10 lost 3 | n=12 +6.21c t 0.72 lost 1 | n=9 +4.36c t 0.29 |
+| mpr |z| < 0.5 | n=17 +7.81c t 1.31 lost 1 | n=19 -4.23c t -0.51 lost 4 | n=14 +3.90c t 0.34 |
+| mpr z >= +0.5 | n=8 +15.12c t 12.88 lost 0 | n=8 +4.23c t 0.35 lost 1 | n=5 +13.65c t 0.77 |
+
+cell events with no value of mpr: 2 events on 1 days (excluded from the regime rows, included in 'all days' of the cell table above)
+
+**gold+silver: ex-post split by mcl = metal move entry -> close (z by series sd; NOT known at entry)**
+
+| ex-post move | cell NO 10-25 | share of events | mirror YES 75-90 | share |
+|---|---|---|---|---|
+| all | n=35 +4.97c t 1.01 lost 4 | 49/49 | n=35 -0.92c t -0.16 lost 6 | 45/45 |
+| fell (z<0) | n=15 +14.53c t 14.17 lost 0 | 22/49 | n=17 -16.75c t -1.52 lost 6 | 23/45 |
+| rose/flat (z>=0) | n=20 -2.20c t -0.26 lost 4 | 27/49 | n=19 +14.11c t 19.01 lost 0 | 22/45 |
+| fell by >= 0.5 sd | n=7 +15.33c t 11.83 lost 0 | 11/49 | n=8 -47.08c t -2.71 lost 5 | 10/45 |
+| |move| < 0.5 sd | n=23 +14.90c t 18.96 lost 0 | 29/49 | n=22 +10.09c t 2.34 lost 1 | 27/45 |
+| rose by >= 0.5 sd | n=7 -35.34c t -1.92 lost 4 | 9/49 | n=7 +14.31c t 13.67 lost 0 | 8/45 |
+
+sd of the 1-hour move (bp): KXGOLDD 23.0, KXSILVERD 44.9
+
+**gold+silver: ex-post split by Y = metal move entry -> close (z by series sd; NOT known at entry)**
+
+| ex-post move | cell NO 10-25 | share of events | mirror YES 75-90 | share |
+|---|---|---|---|---|
+| all | n=35 +4.97c t 1.01 lost 4 | 49/49 | n=35 -0.92c t -0.16 lost 6 | 45/45 |
+| fell (z<0) | n=20 +14.76c t 16.32 lost 0 | 27/49 | n=20 -12.89c t -1.35 lost 6 | 26/45 |
+| rose/flat (z>=0) | n=17 -5.30c t -0.55 lost 4 | 22/49 | n=16 +15.06c t 20.53 lost 0 | 19/45 |
+| fell by >= 0.5 sd | n=10 +14.02c t 10.88 lost 0 | 14/49 | n=11 -38.70c t -2.57 lost 6 | 13/45 |
+| |move| < 0.5 sd | n=24 +11.19c t 2.59 lost 1 | 30/49 | n=23 +14.15c t 18.36 lost 0 | 26/45 |
+| rose by >= 0.5 sd | n=3 -67.00c t -4.43 lost 3 | 5/49 | n=5 +14.02c t 11.81 lost 0 | 6/45 |
+
+sd of the 1-hour move (bp): KXGOLDD 22.8, KXSILVERD 45.1
+
+## (c) calibration: what the cell pays if the YES hit rate equals the mid
+
+**gold+silver: calibration of the cell (57 events, 57 rungs, 41 days)**
+
+- mean YES mid 16.41c; YES hit rate 8.77c (so mid - hit = +7.64c, the whole 'longshot premium' in c a contract)
+- mean half-spread paid 0.96c, mean taker fee 0.91c
+- expected net if hit rate == mid (calibrated ladder): -1.87c per rung (= -(half-spread) - fee); day-level n=41 -1.87c t -20.95 lost 41
+- realised net +5.77c per rung = (mid - hit) +7.64 - half-spread 0.96 - fee 0.91 = +5.77 (identity check)
+- day-level (mid - hit): n=41 +8.04c t 1.91 lost 4  <- the calibration gap, its own t
+
+the same by ex-ante regime (m24 day z):
+
+**m24 z < 0: calibration of the cell (29 events, 29 rungs, 20 days)**
+
+- mean YES mid 16.86c; YES hit rate 10.34c (so mid - hit = +6.52c, the whole 'longshot premium' in c a contract)
+- mean half-spread paid 0.79c, mean taker fee 0.94c
+- expected net if hit rate == mid (calibrated ladder): -1.74c per rung (= -(half-spread) - fee); day-level n=20 -1.71c t -21.30 lost 20
+- realised net +4.78c per rung = (mid - hit) +6.52 - half-spread 0.79 - fee 0.94 = +4.78 (identity check)
+- day-level (mid - hit): n=20 +4.62c t 0.64 lost 3  <- the calibration gap, its own t
+
+**m24 z >= 0: calibration of the cell (20 events, 20 rungs, 15 days)**
+
+- mean YES mid 16.23c; YES hit rate 10.00c (so mid - hit = +6.23c, the whole 'longshot premium' in c a contract)
+- mean half-spread paid 0.97c, mean taker fee 0.90c
+- expected net if hit rate == mid (calibrated ladder): -1.87c per rung (= -(half-spread) - fee); day-level n=15 -1.88c t -11.09 lost 15
+- realised net +4.35c per rung = (mid - hit) +6.23 - half-spread 0.97 - fee 0.90 = +4.35 (identity check)
+- day-level (mid - hit): n=15 +9.58c t 1.52 lost 1  <- the calibration gap, its own t
+
+by metal:
+
+**KXGOLDD: calibration of the cell (29 events, 29 rungs, 29 days)**
+
+- mean YES mid 16.41c; YES hit rate 10.34c (so mid - hit = +6.07c, the whole 'longshot premium' in c a contract)
+- mean half-spread paid 0.90c, mean taker fee 0.91c
+- expected net if hit rate == mid (calibrated ladder): -1.81c per rung (= -(half-spread) - fee); day-level n=29 -1.81c t -19.06 lost 29
+- realised net +4.26c per rung = (mid - hit) +6.07 - half-spread 0.90 - fee 0.91 = +4.26 (identity check)
+- day-level (mid - hit): n=29 +6.07c t 1.09 lost 3  <- the calibration gap, its own t
+
+**KXSILVERD: calibration of the cell (28 events, 28 rungs, 28 days)**
+
+- mean YES mid 16.41c; YES hit rate 7.14c (so mid - hit = +9.27c, the whole 'longshot premium' in c a contract)
+- mean half-spread paid 1.02c, mean taker fee 0.91c
+- expected net if hit rate == mid (calibrated ladder): -1.93c per rung (= -(half-spread) - fee); day-level n=28 -1.93c t -15.80 lost 28
+- realised net +7.34c per rung = (mid - hit) +9.27 - half-spread 1.02 - fee 0.91 = +7.34 (identity check)
+- day-level (mid - hit): n=28 +9.27c t 1.88 lost 2  <- the calibration gap, its own t
+
+## (c2) drift counterfactual: re-score the SAME rungs with the sample-mean entry->close drift removed
+
+**gold+silver: drift removed (mcl); mean per series: KXGOLDD -3.22 bp (se 3.35), KXSILVERD -6.14 bp (se 6.69)**
+
+| score | cell NO 10-25 (days) | mirror YES 75-90 (days) |
+|---|---|---|
+| as realised | n=41 +6.17c t 1.46 lost 4 | n=40 -1.54c t -0.27 lost 7 |
+| drift removed (print x exp(-mu)) | n=41 -3.59c t -0.60 lost 8 | n=40 +0.96c t 0.18 lost 6 |
+
+**gold+silver: drift removed (Y); mean per series: KXGOLDD -6.43 bp (se 3.33), KXSILVERD -9.70 bp (se 6.73)**
+
+| score | cell NO 10-25 (days) | mirror YES 75-90 (days) |
+|---|---|---|
+| as realised | n=41 +6.17c t 1.46 lost 4 | n=40 -1.54c t -0.27 lost 7 |
+| drift removed (print x exp(-mu)) | n=41 -12.12c t -1.84 lost 12 | n=40 +3.46c t 0.71 lost 5 |
+
+identity check (mu=0 reproduces realised net, strike from id vs the recorded outcome): max |diff| 0.000000c over 57 events; events whose print/strike result disagrees with the venue's result: 0
+
+## n_eff: independent close days
+
+**gold+silver cell: dependence across close days (n = 41 days, mean +6.17c)**
+
+- lag-1 autocorrelation of the daily net -0.117; n_eff = n(1-rho)/(1+rho) = 51.9
+- Newey-West (lag 5) t of the mean: 2.17 (plain t 1.46)
+- moving-block bootstrap, block 1 day(s), 5000 draws: 95% CI [-2.66, +13.35]c, P(mean <= 0) = 0.084
+- moving-block bootstrap, block 5 day(s), 5000 draws: 95% CI [-0.22, +12.23]c, P(mean <= 0) = 0.030
+- moving-block bootstrap, block 10 day(s), 5000 draws: 95% CI [+1.45, +10.73]c, P(mean <= 0) = 0.005
+- gold and silver both in the cell on 16 close days (of 41); the other 25 days have one metal
+- correlation of gold and silver event nets on those days: +0.68
+- by event (gold and silver counted separately, NOT independent): n=57 +5.77c t 1.56 lost 5
+
+## (d) placebos with the same machinery
+
+### PLACEBO KXWTI
+
+cell n=31 +1.55c t 0.26 lost 4; mirror n=36 +1.10c t 0.19 lost 5; first perp candle 2026-10-14
+
+m24 days 38, mpr days 83
+
+**KXWTI: regime = m24 (known at entry), day-level z (mean over the pool's metals), cut +-0.5**
+
+| regime | cell NO 10-25: days, net/day, t, lost | mirror YES 75-90: days, net/day, t, lost | pair (cell+mirror, same day, 2 contracts): days, net/day, t |
+|---|---|---|---|
+| all days with the variable | n=11 -11.77c t -0.87 lost 3 | n=16 +2.98c t 0.37 lost 2 | n=6 +10.60c t 0.62 |
+| m24 < 0 (metal fell over the prior 24h/close) | n=6 -2.38c t -0.16 lost 1 | n=7 +12.89c t 10.52 lost 0 | n=3 +24.11c t 6.07 |
+| m24 >= 0 (metal rose or flat) | n=5 -23.03c t -0.93 lost 2 | n=9 -4.72c t -0.33 lost 2 | n=3 -2.90c t -0.08 |
+| m24 z <= -0.5 | n=4 -8.73c t -0.38 lost 1 | n=5 +12.01c t 25.91 lost 0 | n=2 +26.32c t n/a |
+| m24 |z| < 0.5 | n=4 +13.88c t 5.55 lost 0 | n=5 -3.60c t -0.19 lost 1 | n=3 +28.23c t 6.29 |
+| m24 z >= +0.5 | n=3 -50.02c t -1.49 lost 2 | n=6 +0.94c t 0.06 lost 1 | n=1 -73.70c t n/a |
+
+cell events with no value of m24: 20 events on 20 days (excluded from the regime rows, included in 'all days' of the cell table above)
+
+**KXWTI: regime = mpr (known at entry), day-level z (mean over the pool's metals), cut +-0.5**
+
+| regime | cell NO 10-25: days, net/day, t, lost | mirror YES 75-90: days, net/day, t, lost | pair (cell+mirror, same day, 2 contracts): days, net/day, t |
+|---|---|---|---|
+| all days with the variable | n=30 +1.10c t 0.18 lost 4 | n=35 +0.72c t 0.12 lost 5 | n=12 +4.02c t 0.31 |
+| mpr < 0 (metal fell over the prior 24h/close) | n=11 -3.64c t -0.30 lost 2 | n=14 -0.10c t -0.01 lost 2 | n=2 -21.79c t n/a |
+| mpr >= 0 (metal rose or flat) | n=19 +3.84c t 0.57 lost 2 | n=21 +1.27c t 0.16 lost 3 | n=10 +9.18c t 0.70 |
+| mpr z <= -0.5 | n=9 -8.11c t -0.57 lost 2 | n=9 +1.53c t 0.15 lost 1 | n=2 -21.79c t n/a |
+| mpr |z| < 0.5 | n=10 +6.78c t 0.72 lost 1 | n=13 -6.62c t -0.55 lost 3 | n=4 -16.78c t -0.57 |
+| mpr z >= +0.5 | n=11 +3.48c t 0.41 lost 1 | n=13 +7.52c t 0.98 lost 1 | n=6 +26.49c t 9.48 |
+
+cell events with no value of mpr: 1 events on 1 days (excluded from the regime rows, included in 'all days' of the cell table above)
+
+**KXWTI: ex-post split by mcl = metal move entry -> close (z by series sd; NOT known at entry)**
+
+| ex-post move | cell NO 10-25 | share of events | mirror YES 75-90 | share |
+|---|---|---|---|---|
+| all | n=0 | 0/0 | n=0 | 0/0 |
+| fell (z<0) | n=0 | 0/0 | n=0 | 0/0 |
+| rose/flat (z>=0) | n=0 | 0/0 | n=0 | 0/0 |
+| fell by >= 0.5 sd | n=0 | 0/0 | n=0 | 0/0 |
+| |move| < 0.5 sd | n=0 | 0/0 | n=0 | 0/0 |
+| rose by >= 0.5 sd | n=0 | 0/0 | n=0 | 0/0 |
+
+sd of the 1-hour move (bp): 
+
+**KXWTI: calibration of the cell (31 events, 31 rungs, 31 days)**
+
+- mean YES mid 16.19c; YES hit rate 12.90c (so mid - hit = +3.29c, the whole 'longshot premium' in c a contract)
+- mean half-spread paid 0.84c, mean taker fee 0.90c
+- expected net if hit rate == mid (calibrated ladder): -1.74c per rung (= -(half-spread) - fee); day-level n=31 -1.74c t -23.31 lost 31
+- realised net +1.55c per rung = (mid - hit) +3.29 - half-spread 0.84 - fee 0.90 = +1.55 (identity check)
+- day-level (mid - hit): n=31 +3.29c t 0.56 lost 4  <- the calibration gap, its own t
+
+### PLACEBO KXCOPPERD
+
+cell n=23 +4.59c t 0.74 lost 2; mirror n=22 +6.50c t 1.04 lost 2; first perp candle 2026-10-27
+
+m24 days 26, mpr days 69
+
+**KXCOPPERD: regime = m24 (known at entry), day-level z (mean over the pool's metals), cut +-0.5**
+
+| regime | cell NO 10-25: days, net/day, t, lost | mirror YES 75-90: days, net/day, t, lost | pair (cell+mirror, same day, 2 contracts): days, net/day, t |
+|---|---|---|---|
+| all days with the variable | n=8 +0.31c t 0.02 lost 1 | n=8 -9.22c t -0.57 lost 2 | n=7 -0.47c t -0.03 |
+| m24 < 0 (metal fell over the prior 24h/close) | n=4 +14.12c t 6.16 lost 0 | n=4 -35.88c t -1.31 lost 2 | n=4 -21.76c t -0.76 |
+| m24 >= 0 (metal rose or flat) | n=4 -13.50c t -0.55 lost 1 | n=4 +17.44c t 10.39 lost 0 | n=3 +27.91c t 13.35 |
+| m24 z <= -0.5 | n=4 +14.12c t 6.16 lost 0 | n=4 -35.88c t -1.31 lost 2 | n=4 -21.76c t -0.76 |
+| m24 |z| < 0.5 | n=4 -13.50c t -0.55 lost 1 | n=3 +16.65c t 7.97 lost 0 | n=3 +27.91c t 13.35 |
+| m24 z >= +0.5 | n=0 | n=1 +19.83c t n/a lost 0 | n=0 n/a t n/a |
+
+cell events with no value of m24: 15 events on 15 days (excluded from the regime rows, included in 'all days' of the cell table above)
+
+**KXCOPPERD: regime = mpr (known at entry), day-level z (mean over the pool's metals), cut +-0.5**
+
+| regime | cell NO 10-25: days, net/day, t, lost | mirror YES 75-90: days, net/day, t, lost | pair (cell+mirror, same day, 2 contracts): days, net/day, t |
+|---|---|---|---|
+| all days with the variable | n=23 +4.59c t 0.74 lost 2 | n=22 +6.50c t 1.04 lost 2 | n=16 +8.59c t 0.85 |
+| mpr < 0 (metal fell over the prior 24h/close) | n=9 +2.27c t 0.20 lost 1 | n=12 +7.13c t 0.81 lost 1 | n=8 +15.62c t 1.23 |
+| mpr >= 0 (metal rose or flat) | n=14 +6.09c t 0.82 lost 1 | n=10 +5.74c t 0.62 lost 1 | n=8 +1.57c t 0.10 |
+| mpr z <= -0.5 | n=7 -0.44c t -0.03 lost 1 | n=8 +2.81c t 0.21 lost 1 | n=6 +11.57c t 0.68 |
+| mpr |z| < 0.5 | n=11 +13.25c t 9.61 lost 0 | n=10 +6.31c t 0.67 lost 1 | n=6 +10.29c t 0.64 |
+| mpr z >= +0.5 | n=5 -7.41c t -0.36 lost 1 | n=4 +14.35c t 5.61 lost 0 | n=4 +1.56c t 0.06 |
+
+cell events with no value of mpr: 0 events on 0 days (excluded from the regime rows, included in 'all days' of the cell table above)
+
+**KXCOPPERD: ex-post split by mcl = metal move entry -> close (z by series sd; NOT known at entry)**
+
+| ex-post move | cell NO 10-25 | share of events | mirror YES 75-90 | share |
+|---|---|---|---|---|
+| all | n=11 +4.67c t 0.50 lost 1 | 11/11 | n=10 -4.74c t -0.36 lost 2 | 10/10 |
+| fell (z<0) | n=4 +13.88c t 6.11 lost 0 | 4/11 | n=5 -23.22c t -0.95 lost 2 | 5/10 |
+| rose/flat (z>=0) | n=7 -0.58c t -0.04 lost 1 | 7/11 | n=5 +13.74c t 6.48 lost 0 | 5/10 |
+| fell by >= 0.5 sd | n=4 +13.88c t 6.11 lost 0 | 4/11 | n=5 -23.22c t -0.95 lost 2 | 5/10 |
+| |move| < 0.5 sd | n=4 +12.21c t 12.88 lost 0 | 4/11 | n=4 +14.83c t 6.33 lost 0 | 4/10 |
+| rose by >= 0.5 sd | n=3 -17.64c t -0.50 lost 1 | 3/11 | n=1 +9.37c t n/a lost 0 | 1/10 |
+
+sd of the 1-hour move (bp): KXCOPPERD 22.9
+
+**KXCOPPERD: calibration of the cell (23 events, 23 rungs, 23 days)**
+
+- mean YES mid 15.52c; YES hit rate 8.70c (so mid - hit = +6.83c, the whole 'longshot premium' in c a contract)
+- mean half-spread paid 1.39c, mean taker fee 0.84c
+- expected net if hit rate == mid (calibrated ladder): -2.23c per rung (= -(half-spread) - fee); day-level n=23 -2.23c t -16.01 lost 23
+- realised net +4.59c per rung = (mid - hit) +6.83 - half-spread 1.39 - fee 0.84 = +4.59 (identity check)
+- day-level (mid - hit): n=23 +6.83c t 1.10 lost 2  <- the calibration gap, its own t
+
