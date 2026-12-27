@@ -5,40 +5,42 @@ ledger, desks, bots, research, schedules' output — picks the ONE improvement w
 contribution to net paper P&L or to the speed of finding real edges, writes a detailed prompt to
 `ops/IMPROVE/prompts/<UTC>-<slug>.md`, carries it out with tests, and records it here with a ranked backlog.
 
-## Backlog (ranked; updated 2026-12-27 01:40Z)
-1. **Live checks, then the natgas verdict.** (a) Near-close frames: `python3 scripts/status.py` must show raw frames
-   about two minutes apart after 12-27 02:00Z (a close at 04:59Z) and for the commodity ladders after 12-27 23:00Z;
-   if `stats.fine` shows `err` or `failed`, fix that first. (b) Perp candle walk: 7 of 12 perps done, 0 errors;
-   platinum, palladium, copper, aluminium and TTF still `walking` at 2 GETs per half-hour slow tick. (c) P3-03 trades
-   first on 12-28 about 20:45Z, settles 22:00Z; P4-07 the same day: score every forward event on the recorded books
-   and say plainly if a kill rule fires.
-2. **The research bandit rewards the family the history says loses.** `research/bandit.json` holds `ladderfair` at
-   Beta(6, 1), its top arm: `scripts/bandit.py` re-marks code-closed positions at settlement and counts five bots as
-   five wins (+$272 per $10k "settled") while the family is -$32 per $10k booked and loses or is flat on 17 to 69
-   close days (`research/notes/perps-in-history-full-window-2026-12-27.md`). Make the unit the independent close day,
-   not the bot or the rung, cap what one bot can add, and let a family's history verdicts move its arm.
-3. **Maker fills in history mode.** Everything a taker tried on the ladders dies on the fee and half the spread; maker
-   fees are 0 on these series, and history mode cannot fill a resting order, so the one cost regime that might pay has
-   no long sample. The candles carry the hour's last trade and volume: a resting bid at p fills only if the next hour
-   traded and its last print is at or under p (through it), at most a stated share of the hour's volume. That misses
-   touch-and-bounce fills, so it errs against the maker. State the rule in the report as an assumption.
+## Backlog (ranked; updated 2026-12-27 07:35Z)
+1. **The natgas verdict, on the recorded books.** P3-03 trades first on 12-28 about 20:45Z, settles 22:00Z; P4-07 the
+   same day. Score every forward event (fills, size got against size shown, net by event, the desk's pre-registered
+   scorer), read `cell.py`'s entry-time table on the near-close frames, and say plainly if a kill rule fires. Near-close
+   frames are live (92 raw frames on 12-27; the first commodity ladders from 12-28 19:00Z): check a filed day exists
+   after the first UTC midnight.
+2. **The gate asks for real-data evidence.** `admit.py` and the PM seat check print the history verdict and the
+   `cell.py` verdict for a ladder bot, and refuse READY TO SEAT on "LOSES" or "TRUNCATED". Four launch bots would have
+   been stopped. Also the cheapest way to make desks re-run the 5 history records the bandit now prints as "run before
+   the replay fix: re-run it" (old item 6: `p1_brent_last_hour_shoulder`, `p3_hh_ladder_fair_m2`,
+   `p4_aaa_lasthour_shoulder`, `p8_ladder_overreaction_fade`, the P8 fade family; copper has only 17 close days).
+3. **Maker fills at two-minute resolution, not hourly.** Measured this run on all 120 days of candles: a bid left at
+   the hour's closing quote and filled only when the next hour's last print is THROUGH it loses 3 to 11c a contract to
+   settlement in every price band (YES bids -4.9c to -11.6c, t -3.1 to -7.6; NO bids -3.0c to -8.3c). That is the
+   cost of a quote one hour stale, counting only the adverse fills, so an hourly maker mode would call every maker a
+   loser and prove nothing: old item 3 is withdrawn. A maker is testable only where it can requote: the recorder's
+   episodes (prints for 200 markets, 30-minute steps) and the near-close frames (120 s, no prints yet). Build
+   `backtest.py --mode snaps --fine` (design in the 12-26 13:30Z entry) and carry the tick's prints for the markets in
+   each fine frame, so a resting order fills on real prints against a book two minutes old.
 4. **`cell.py` prints a p-value that fits the payoff** (the calibrated-price null, multiplied by `--tried`;
    `research/notes/calibrated-null-last-hour-2026-12-26.md`: natgas p 0.002, Brent 0.08, WTI 0.41). Also `--h` should
    take the frame nearest the centre of the window, and the mirror band's ends differ.
-5. **The gate asks for real-data evidence.** `admit.py` and the PM seat check print the history verdict and the
-   `cell.py` verdict, and refuse READY TO SEAT on "LOSES" or "TRUNCATED". The table in item 2's note would have stopped
-   four launch bots.
-6. **Re-run what the replay bug touched**: `p3_hh_ladder_fair_m2`, `p8_ladder_overreaction_fade`, the P8 fade family
-   ("4 of 5 lose", 12-26 20:32Z), `p7_copper_horizon_fair`, and any snaps or candles result over 7 days in a desk's
-   notes. Copper again once its candles have walked back.
-7. **The sandbox allocator still moves capital in a replay** (bottom desk -35% a week), shrinking size caps late in a
+5. **Bandit, second step: booked against settled.** Arms now show both; `ladderfair` is +$1,368 settled and -$211
+   booked on the same four days (code exits re-marked at the result). If the two still disagree in sign after 10
+   close days, drive the arm with the lower of the two rewards. And give ideas a second level: `ladderfair` holds
+   both the dead perp-fair files and the one live lead (last-hour shoulder), which one arm cannot tell apart.
+6. **The sandbox allocator still moves capital in a replay** (bottom desk -35% a week), shrinking size caps late in a
    long losing run. Freeze the desk's capital in replays, or report every move.
-8. **History mode is slow**: 4 to 5 minutes for 120 days and 4,500 fills. `store.read_json` is 41% of a replay tick
-   and `write_json` 17% (profile in this run): cache the sandbox's files in memory for a replay only.
-9. **A bot on the near-close frames: `backtest.py --mode snaps --fine`**; measured depth from those frames; markouts
-   and stated-vs-delivered per bot in `status.py` (ledger: 334 fills, $355 of fees against +$195).
-10. One-minute history of the last hour (natgas, Brent), perp funding rule (built inert), keyless EIA feeds,
-    dispatcher re-measure (12 trader shifts in 6 h on a shut market wrote "no change"), KXNATGASW reopens 2027-01-28.
+7. **History mode is slow**: 4 to 5 minutes for 120 days and 4,500 fills (`store.read_json` 41% of a replay tick,
+   `write_json` 17%): cache the sandbox's files in memory for a replay only.
+8. **Markouts and stated-vs-delivered per bot** in `status.py` and the weekly report (ledger: 337 fills, $355 of fees
+   against +$208; 38 maker fills, all at 0 fee); measured depth per series from the near-close frames.
+9. One-minute history of the last hour (natgas, Brent), perp funding rule (built inert), keyless EIA feeds, monthly
+   power ladders (P7's capture request of 06:39Z), KXNATGASW reopens 2027-01-28.
+10. Dispatcher re-measure: 12 trader shifts in 6 h on a shut market wrote "no change"; give a desk with no open market
+    and no fill since its last shift a quant job instead.
 
 For the owner (not changeable by this loop):
 - **22 of 144 bell slots in the last 24 h ran nothing** (17 the day before). Code cannot fix it.
@@ -57,6 +59,40 @@ For the owner (not changeable by this loop):
   does not" is withdrawn.
 
 ## Runs
+- **2026-12-27 07:35Z — the research bandit counts close days, not bots or rungs, and reads the history** (Fable).
+  Prompt: `ops/IMPROVE/prompts/20261227T0700Z-bandit-unit-is-the-close-day.md`. Commit: see `git log` (this entry's).
+  - Audit scores (1-10): engine correctness 8 · data coverage 8 · realism of fills/fees/funding 6 · live models 3 ·
+    research velocity 6 · honesty of measurement 8 · competitiveness of the desks 3 · on track to a real edge 4.
+  - Since the last run (5.0 h): engine clean (tick 343, 0 errors, slow ticks 67 s). 28 bell jobs finished (11
+    trader, 8 PM, 5 quant, 4 engineering), none failed; nothing seated or retired; 3 maker fills (P8-05, 18 in all);
+    AUM $1,000,208; ledger 337 fills, fees $355. The venue's commodity markets are shut until 12-27 23:00Z, so every
+    desk wrote "date-gated". Live checks of the last two runs pass: 92 near-close frames written on 12-27 at 120 s (the
+    AAA close at 04:59Z), no `err`; all 12 perp candle walks ended "venue has nothing older" (gold and silver back to
+    09-10, WTI 10-14, copper and aluminium 10-06). Engineering recorded the whole KXNATGASW and KXNATGASMON ladders.
+  - What the audit found (old item 2): `ladderfair` stood at Beta(6, 1) and took **35.7% of all Thompson picks** (40,000
+    draws; eleven other arms 5 to 6% each). The rule: a bot with 5 settled trades is one observation, and nested rungs
+    of one close are 5 trades. P3-01's 19 "settled trades" are two close days, all re-marked from code exits (booked
+    -$175, counted +$931). Filed by settle day the family's whole live record is **four close days** (67 positions,
+    +$1,368 settled view, -$211 booked), and its history replays (WTI 46 days t 0.41, gold 69 days t -2.14) never
+    reached the bandit. A third of the fund's daily research directions went to the family with the worst long sample.
+  - Changed (`scripts/bandit.py`, tests, `roles/RESEARCH.md`, `RESEARCH.md`; no engine, fund, data or locked value):
+    every counted position is filed under the UTC day its market settled; a family's bots are pooled per day and a
+    day is ONE observation (P&L over the allocations of the bots that traded it, same clip as before); an arm moves
+    only with 3 close days and the live ledger adds at most 12 observations; each history record made after the replay
+    fix with 20+ close days adds 2 observations at 0.5 + t/8, one per base file, at most 6 an arm; a family with
+    replays and no bot gets an arm. `update` prints `Beta(a, b) = 1 + live + history`, the settled P&L next to the
+    booked one, and every replay that did not count with the reason. 13 bandit tests (7 new or rewritten; 445 pass);
+    validate --strict and drill green.
+  - Result on today's ledger: `ladderfair` Beta(7.34, 4.66) = 1 + live 2.78/1.22 (4 days) + history 3.56/2.44 (WTI,
+    gold and the natgas shoulder count; 8 of 11 replays do not: 5 siblings or under 20 days, 2 "re-run it").
+    `crosstenor` Beta(2.60, 2.40) on 3 days; `maker` and `overreact` (one close day each) back at the prior. Thompson
+    share of `ladderfair` 35.7% -> 2.6%, the ten families with no evidence 9 to 10% each. That is the bandit saying
+    "29 ideas and 120 days say this family is about a coin flip; go and look where nobody has": the one lead inside it
+    (last-hour shoulder) is P3's and P4's seated work and does not need the bandit.
+  - Audit measurement, nothing built: an hourly maker mode would be worthless (backlog item 3 has the numbers), so the
+    old item 3 is withdrawn and replaced by maker fills on the near-close frames.
+  - Not done here: the reward still uses the settled (re-marked) view the Head of Research asked for; both figures are
+    now shown (item 5). No bot was seated, changed or retired.
 - **2026-12-27 01:40Z — replays stopped for good at their first losing weeks, and said nothing** (Fable).
   Prompt: `ops/IMPROVE/prompts/20261227T0125Z-replays-stopped-at-first-losing-week.md`. Commit `5c019d5`.
   - Audit scores (1-10): engine correctness 8 · data coverage 8 · realism of fills/fees/funding 6 · live models 3 ·
@@ -177,23 +213,22 @@ For the owner (not changeable by this loop):
     midnight a filed day; if `stats.fine` shows `err` or `failed`, fix that before anything else.
   - Not done here: no bot was seated or changed; P3-03 stays on the slow clock (the gate's churn test decides clocks);
     `backtest.py` cannot replay the fine frames yet (item 3, with the design).
-- **2026-12-26 07:00Z — one cell, checked properly: `scripts/cell.py`, and a seatable natgas bot** (Fable). Prompt:
+- **2026-12-26 07:00Z — one cell, checked properly: `scripts/cell.py`** (Fable). Prompt:
   `ops/IMPROVE/prompts/20261226T0650Z-cell-drilldown-and-last-hour-shoulder.md`. Commit `7ff73748`. Scores then: engine
-  8 · data 7 · realism 6 · models 2 · velocity 7 · honesty 9 · competitiveness 3 · on track 5. `cell.py` checks any
-  calibration cell in 6 s (one observation per rung, nested rungs one bet, close days the unit, per series with both
-  halves, the mirror cell, 1/2/3/6 h out, placebo series, recorded books, a verdict fixed in code). First output:
-  natgas NO on 10-25c at the last hourly quote +12.39c, t 12.2 on 35 events, last quote only, one-sided; Brent +9.96c
-  (later p 0.08: not a lead); without natgas the pool is t 1.20, so not fund-wide. Built
-  `p3_natgas_shoulder_sell_m1` (SHIP; history t 4.49 then); the PM seated it as P3-03 on 12-26 07:15Z.
+  8 · data 7 · realism 6 · models 2 · velocity 7 · honesty 9 · competitiveness 3 · on track 5. One command scores a
+  cell (series, band, side, horizon) net of the taker fee with nested rungs as one bet and close days as the unit, by
+  series and half, with the mirror cell, other horizons, placebo series, recorded books and a verdict fixed in code.
+  First output (`research/notes/last-hour-shoulder-2026-12-26.md`): natgas NO on 10-25c at the last hourly quote
+  +12.39c, t 12.2, 35 events, 1 loss, one-sided, last quote only; Brent +9.96c (later p 0.08: not a lead); gold,
+  silver, copper not told apart from luck; WTI calibrated. The bot `p3_natgas_shoulder_sell_m1` (SHIP; seated by P3's
+  PM as P3-03 the same day).
 - **2026-12-26 01:00Z — a bot on Kalshi's own four months: `backtest.py --mode history`** (Fable). Prompt:
-  `ops/IMPROVE/prompts/20261226T0055Z-backtest-on-kalshi-history.md`. Commit `3e2f8739`. Scores then: engine 8 · data
-  7 · realism 6 · models 2 · velocity 6 · honesty 9 · competitiveness 3 · on track 4. History frames carried size 0,
-  so no bot could be replayed on the 60 closes on disk (9 quant shifts, 0 seats). `--mode history` streams
-  `panel.history_frames` through the real engine with ONE stated assumption (20 contracts displayed a side), results
-  shown at the venue's settle time, taker fills only, P&L per event and per close day, and a verdict line that can say
-  LOSES, "not evidence yet", "not told apart from luck" or "quotes-only evidence". First use: P3's gated natgas file
-  +$86.76 on 27 close days, t 1.83 ("not told apart from luck") where the desk's rung-weighted study said +14c; the
-  10-25c variant t 3.32. `calibration.py --history` reads 27,734 observations on 773 events.
+  `ops/IMPROVE/prompts/20261226T0055Z-backtest-on-kalshi-history.md`. Commit `3e2f8739`. Scores then: engine 8 · data 7
+  · realism 6 · models 2 · velocity 6 · honesty 9 · competitiveness 3 · on track 4. Streams `panel.history_frames`
+  through the real engine with ONE stated assumption (20 contracts displayed a side), results shown at the venue's
+  settle time, taker fills only; reports P&L per event and close day, the t of the daily mean and a verdict line.
+  `calibration.py --history`: two cells pass Bonferroni with losing events, both natgas NO at 10-25c (0-2 h +12.73c,
+  t 11.1; 2-6 h +9.29c, t 5.1). P3's gated file: 27 close days, t 1.83, "not told apart from luck".
 - **2026-12-25 19:10Z — history from Kalshi itself** (Fable). Prompt: `ops/IMPROVE/prompts/20261225T1850Z-history-from-kalshi.md`.
   Commits `fab3e181`, `32ae21a1`. Scores then: engine 8 · data 5 · realism 6 · models 2 · velocity 5 · honesty 9 ·
   competitiveness 3 · on track 3. Every note ended "n = 3 closes". `engine/history.py` (live fast ticks, at most 24

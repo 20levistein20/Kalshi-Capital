@@ -10,8 +10,9 @@
 - **The gate** (`scripts/admit.py`): sandbox policy, shape, three synthetic smoke worlds, replay on the fund's
   recorded Kalshi episodes and the four PredictionMarketBench episodes through the real maker queue, the
   fast-vs-slow churn test, duplicate detection, and the Phantom-Edge checks.
-- **The bandit** (`research/bandit.json`, `scripts/bandit.py`): arms per idea family; reward = realised net
-  P&L per $10,000 of bots born from the arm; Thompson sampling with a 20% exploration floor picks the next
+- **The bandit** (`research/bandit.json`, `scripts/bandit.py`): arms per idea family; reward = settled net
+  P&L per $10,000 of the family's bots, one observation per independent close day (never per bot or per rung), plus
+  the family's history replays of 20+ close days; Thompson sampling with a 20% exploration floor picks the next
   directions (RD-Agent(Q) loop).
 - **Seed** (2026-12-01): 29 ideas from four Opus researchers, all reviewed (`research/REVIEW-2026-12-01.md`).
   Evidence notes: `research/notes/`. Outside evidence is summarised at the bottom of `LESSONS.md`.
