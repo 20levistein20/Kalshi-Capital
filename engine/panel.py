@@ -509,3 +509,12 @@ def perp_candle_coverage(data):
         out[t] = {"n": len(rows), "first": rows[0][0], "last": rows[-1][0], "archived": len(perptape.archived_candles(data, t)),
                   "deep": d.get("why") if d.get("done") else "walking"}
     return out
+
+
+# ------------------------------------------------------------------------- perp prints (engine/perpprints.py)
+def perp_prints(data, start=None, end=None, tickers=None):
+    """[{"t", "ts", "px", "n", "side", "id"}] oldest first: every public print of every traded perp the engine has
+    recorded (meta/panel/perp_prints, kept for good; side is the TAKER's direction or None). start <= ts < end in epoch
+    seconds. A study states the recorder's start (`perpprints.coverage`) and its cadence (perps.print_record.every_s)."""
+    from . import perpprints
+    return perpprints.read(data, start, end, tickers)

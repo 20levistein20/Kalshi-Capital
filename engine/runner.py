@@ -31,6 +31,7 @@ from . import fine
 from . import history as venue_history      # not `history`: run_tick has a local of that name
 from . import outcomes
 from . import panel
+from . import perpprints
 from . import perps as PERP
 from . import powerspp
 from . import perptape
@@ -629,6 +630,15 @@ def run_tick(root, data, now=None, snapshot=None, http=None, build_site=True, re
             f_stats = {"err": f"{type(e).__name__}: {e}"[:160]}
         if isinstance(snap.get("stats"), dict):
             snap["stats"]["fine"] = f_stats
+        # the perp trade tape (engine/perpprints.py): every public print of every traded perp, filed for good; its own
+        # GETs, never read by a bot or the broker, and a failure here never costs the tick
+        try:
+            from .http import http_json as _hj
+            pp_stats = perpprints.step(cfg, st.data, snap.get("perps") or {}, carry, now, http or _hj)
+        except Exception as e:
+            pp_stats = {"err": f"{type(e).__name__}: {e}"[:160]}
+        if isinstance(snap.get("stats"), dict):
+            snap["stats"]["perp_prints"] = pp_stats
     ts.update({"n": tick_no, "last_ts": now, "first_ts": ts.get("first_ts") or now})
     if is_slow:
         ts["slow_ts"] = now

@@ -83,6 +83,19 @@ try:
                           f"({_DEEP.get(v['deep'], v['deep']) if v['archived'] else 'not filed yet'})" for t, v in sorted(pcv.items())))
 except Exception as e:
     print(f"perp candles: coverage unavailable ({type(e).__name__})")
+try:
+    from engine import perpprints as _pp
+    _cv = _pp.coverage(DATA)
+    _ps = (h.get("stats") or {}).get("perp_prints") or {}
+    if _cv:
+        _z2 = lambda t: time.strftime("%m-%d %H:%MZ", time.gmtime(t))
+        print(f"perp prints (the trade tape, kept for good): {sum(v['n'] for v in _cv.values())} prints on {len(_cv)} perps, "
+              f"{_z2(min(v['first'] for v in _cv.values()))}..{_z2(max(v['last'] for v in _cv.values()))}"
+              + (f" | last pass {_ps}" if _ps else ""))
+    else:
+        print("perp prints: none recorded yet (engine/perpprints.py starts with the next live tick)" + (f" | last pass {_ps}" if _ps else ""))
+except Exception as e:
+    print(f"perp prints: coverage unavailable ({type(e).__name__})")
 letter = sorted((ROOT / "research" / "letters").glob("*.md"))[-1:] if (ROOT / "research" / "letters").exists() else []
 if letter:
     print(f"\n== PM letter ({letter[0].stem}) ==\n" + letter[0].read_text()[:2500])

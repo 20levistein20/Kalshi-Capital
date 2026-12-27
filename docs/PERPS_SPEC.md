@@ -229,3 +229,13 @@ under a verbatim prompt; the rest is paraphrase. Two fetches were refused by the
   text on pauses) and Dec 24/31 (open sessions).
 Still gating `ENERGY.enabled`: HH and Brent read from the PDFs (volume vs equal weight, 3,600), the diesel filing, the pause/early-close rule, the CRO's
 note, a Sunday 23:59 UTC boundary.
+
+
+## The perp trade tape (Engineering 2026-12-27)
+`engine/perpprints.py` records every public print of every traded perp (`GET /margin/trades`, one GET per perp every ~5 min, `perps.print_record` in
+config) in `data/meta/panel/perp_prints/<day>.jsonl[.gz]`, kept for good; read it with `panel.perp_prints(data, start, end, tickers)` ->
+`{t, ts, px, n, side (the TAKER's), id}`. Bookkeeping only: the broker keeps its own fetch for resting orders, nothing here reaches a bot or the
+funding rule. Limits are in the module docstring (paging, 30 s overlap, cadence, UNVERIFIED venue row shape: a row `parse_trade` cannot read is not
+recorded, so check `stats.perp_prints` and the file after the first live ticks). `python3 scripts/perp_markout.py` joins the prints to the quote
+tape (taker-signed markout at 1-60 min, maker edge net of the 5 bp fee, slot-clustered t, a verdict fixed in code); it needs weeks of prints before
+its verdict can leave "NOT TOLD APART FROM ZERO". tests/test_perp_prints.py, tests/test_perp_markout.py.
