@@ -65,8 +65,9 @@ LIMITS = [
     "Recorder: prints exist only from the recorder's first pass (the first pass looks back `first_s`, 3600 s); the cadence "
     "is every_s (300 s), so a print is recorded up to 5 minutes after it happened (its own ts is the venue's); a window "
     "with more than pages x 1000 prints loses some (`truncated` in the recorder's state); a print the parser could not "
-    "read was never recorded. The venue row shape is unverified (adapters/perps.py::parse_trade): prints are assumed to "
-    "be in dollars per contract, the same units as the tape (checked below as a median |print - mid|).",
+    "read was never recorded. The venue row shape was checked on the live file 2026-12-27 (adapters/perps.py::parse_trade, gold and silver, "
+    "2.2 h, 7,815 prints, no repeated id): prices are dollars per contract like the tape (median |print - mid| 0.14 bp gold, 1.4 bp silver), and "
+    "the taker side agrees with print-vs-mid on 91% of prints (the rest is a quote up to 2 minutes old); other perps were shut then, so they are unchecked.",
     "Tape granularity is one row per 2-minute tick. mid0 can be up to 2 minutes (at most 10) older than the print and "
     "mid_h up to 2 minutes older than ts + h; at h = 1 minute most prints see the SAME row at both ends, so the 1-minute "
     "markout is mostly zero by construction (the share is printed). A print 'through the quote' may only be a quote that "

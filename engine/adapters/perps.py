@@ -197,8 +197,8 @@ _SELL = ("sell", "ask", "short", "no", "s", "a")
 
 
 def parse_trade(tr, ticker=None):
-    """One public perp print -> {'id','ts','px','n','side'} or None. Tolerant: the JSON shape of GET /margin/trades is
-    UNVERIFIED (docs/PERPS_SPEC.md). side is the TAKER's direction ('buy' lifted the ask, 'sell' hit the bid) or None
+    """One public perp print -> {'id','ts','px','n','side'} or None. Tolerant: the JSON shape of GET /margin/trades was
+    checked live on the metals perps 2026-12-27 (docs/PERPS_SPEC.md), the energy perps are unchecked. side is the TAKER's direction ('buy' lifted the ask, 'sell' hit the bid) or None
     when the row does not say; the maker queue then fills only on prints strictly THROUGH an order's price."""
     if not isinstance(tr, dict):
         return None

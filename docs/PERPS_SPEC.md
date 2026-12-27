@@ -235,7 +235,16 @@ note, a Sunday 23:59 UTC boundary.
 `engine/perpprints.py` records every public print of every traded perp (`GET /margin/trades`, one GET per perp every ~5 min, `perps.print_record` in
 config) in `data/meta/panel/perp_prints/<day>.jsonl[.gz]`, kept for good; read it with `panel.perp_prints(data, start, end, tickers)` ->
 `{t, ts, px, n, side (the TAKER's), id}`. Bookkeeping only: the broker keeps its own fetch for resting orders, nothing here reaches a bot or the
-funding rule. Limits are in the module docstring (paging, 30 s overlap, cadence, UNVERIFIED venue row shape: a row `parse_trade` cannot read is not
+funding rule. Limits are in the module docstring (paging, 30 s overlap, cadence, venue row shape checked live on gold and silver only, see below: a row `parse_trade` cannot read is not
 recorded, so check `stats.perp_prints` and the file after the first live ticks). `python3 scripts/perp_markout.py` joins the prints to the quote
 tape (taker-signed markout at 1-60 min, maker edge net of the 5 bp fee, slot-clustered t, a verdict fixed in code); it needs weeks of prints before
 its verdict can leave "NOT TOLD APART FROM ZERO". tests/test_perp_prints.py, tests/test_perp_markout.py.
+
+Live check of the print rows (Engineering 2026-12-27 bell B, 09:13Z-11:24Z, a Sunday: only KXGOLDPERP and KXSILVERPERP were open): 7,815 prints recorded
+(6,446 gold, 1,369 silver), 0 repeated trade ids, no gap longer than 1.5 min between prints of a ticker, sides buy 4,381 / sell 3,434. Units: the print price
+is dollars per contract like the quote tape (median |print - mid| 0.14 bp gold, 1.4 bp silver; 72% / 87% of prints sit inside the tape's bid-ask). The
+taker side is consistent with the price: of the prints not exactly at the mid, 91.3% (6,945 of 7,606) are above the mid when the side is "buy" and below
+it when "sell" (the rest is the tape's up-to-2-minute-old quote). So the `/margin/trades` row parsed by `parse_trade` (`price`, `count_fp`, `created_time`,
+`taker_side`, `trade_id`) is confirmed for the two metals perps. The energy perps and the other metals were closed (weekend), so their rows stay unchecked
+until a weekday: re-run this check then (`python3 scripts/perp_markout.py` prints a ticker's prints and the units line). `perp_markout` verdicts are still
+all "NOT TOLD APART FROM ZERO": 2.2 hours of prints is 4 thirty-minute slots, the verdict wants 30.
