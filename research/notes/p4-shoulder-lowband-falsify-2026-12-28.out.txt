@@ -1,0 +1,221 @@
+==============================================================================================================
+0. FRAME INVENTORY  (H = hourly CLOSING quotes, sizes 0; R = recorded 30-min frames; F = recorded ~2-min near-close frames)
+  events seen in the 0.4-1.6 h look-back: 257  | scored from R: 18  from H: 239  no frame in 0.5-1.25 h: 0
+  H frames h range 0.98..0.98; the last H frame in the window sits at h = [0.98]
+  R frames in window: mean h of the last-in-window frame = 0.84 h (30-min grid)
+  first recorded event frame 2026-12-20 03:39Z
+==============================================================================================================
+1. THE 3-10c NO CELL, RE-DERIVED BLIND (KXAAAGASD + KXDIESELD, spread <= 5c, last frame in 0.5-1.25 h)
+  unresolved (rung selected, no outcome yet): 0
+  3-10c NO, all                              n=117 days= 90 W=116 L= 1 mean= +3.63c mid= 5.7c t_ev=+4.12 t_day=+2.88 $/ev@50= +1.91 worst$= -49.10
+  events 117, close days 90, wins 116, losses 1, mean net +3.63c/contract (day-weighted +3.27c), t by event 4.12, t by close day 2.88
+  per event at the $50 cap: mean +1.91$, total +223.17$, worst event -49.10$ (-96.3c/contract), best +8.4c
+  mean mid 5.70c, mean NO ask 95.2c, mean fee 0.32c, mean qty at $50 51.8
+    by series KXAAAGASD                      n= 63 days= 63 W= 63 L= 0 mean= +4.40c mid= 5.6c t_ev=+19.31 t_day=+19.31 $/ev@50= +2.29 worst$=  +0.93
+    by series KXDIESELD                      n= 54 days= 54 W= 53 L= 1 mean= +2.73c mid= 5.8c t_ev=+1.44 t_day=+1.44 $/ev@50= +1.46 worst$= -49.10
+    by source H                              n=108 days= 84 W=107 L= 1 mean= +3.60c mid= 5.8c t_ev=+3.77 t_day=+2.64 $/ev@50= +1.90 worst$= -49.10
+    by source R                              n=  9 days=  6 W=  9 L= 0 mean= +3.94c mid= 4.8c t_ev=+8.52 t_day=+8.41 $/ev@50= +2.02 worst$=  +0.93
+    first half of events (by close)          n= 58 days= 47 W= 58 L= 0 mean= +4.29c mid= 5.7c t_ev=+16.41 t_day=+16.13 $/ev@50= +2.24 worst$=  +0.46
+    second half of events                    n= 59 days= 44 W= 58 L= 1 mean= +2.97c mid= 5.7c t_ev=+1.72 t_day=+1.01 $/ev@50= +1.58 worst$= -49.10
+  the losing events:
+    K:KXDIESELD-26DEC18 src H h 0.98 strike 5.11 bid/ask 4/5c NO ask 96c print 5.1468 net -96.3c nlive 1
+  history bets whose rung had no trade in the quoted hour (volh == 0): 8 of 108
+  outcome vs print (YES iff print > floor) disagreements on the selected rungs: 0 of 117
+  STOCK bot filters (px_cap 0.92, edge_min 0.03, shrink 0.5) on these 117 selected rungs: 15 pass
+    NO ask <= 0.92: 19 of 117 selected rungs
+    NO ask <= 0.95: 55 of 117 selected rungs
+    NO ask <= 0.97: 102 of 117 selected rungs
+  NO ask distribution (c): [(91, 7), (92, 12), (93, 12), (94, 9), (95, 15), (96, 21), (97, 26), (98, 13), (99, 2)]
+    selected rung mid < 5c (3-4.5c)          n= 52 days= 44 W= 51 L= 1 mean= +0.80c mid= 3.8c t_ev=+0.42 t_day=+0.18 $/ev@50= +0.40 worst$= -49.10
+    selected rung mid >= 5c                  n= 65 days= 53 W= 65 L= 0 mean= +5.89c mid= 7.2c t_ev=+30.02 t_day=+28.04 $/ev@50= +3.11 worst$=  +1.42
+  hit rate of YES on the selected rung vs its mean mid: all 0.85% vs 5.70c; from 11-15: 3.45% vs 4.59c
+==============================================================================================================
+2. THE TAIL
+  n 117, losses 1; observed loss rate 0.85%
+  Clopper-Pearson one-sided 95% upper bound on the loss rate: 3.99%   (two-sided 95%: upper 4.67%)
+  mean win +4.49c/contract, mean loss -96.3c (observed), -95.0c (PM's figure)
+  break-even loss rate at win 4.49c / loss 96.3c (observed loss size): 4.45% ; P(true loss rate < break-even | Beta(2,117)) = 0.970
+  break-even loss rate at win 4.49c / loss 95.0c (-95c): 4.51% ; P(true loss rate < break-even | Beta(2,117)) = 0.972
+  one loss more in the same 117: loss rate 1.71% -> break-even 4.45%: still above
+  posterior mean loss rate 1.68%; 90% credible 0.30%..3.96%
+  expected $ per event at the $50 cap (mean qty 51.8, win +2.32$/win, loss -49.84$/loss):
+    loss rate 1%: +1.802$/event (+3.60% of the stake)
+    loss rate 2%: +1.280$/event (+2.56% of the stake)
+    loss rate 4%: +0.237$/event (+0.47% of the stake)
+    loss rate 6%: -0.806$/event (-1.61% of the stake)
+    at the observed 0.85%: +1.878$/event ; at the 95% upper bound 4.0%: +0.242$/event
+  THE SAME TAIL MATH IN THE REGIME THE BOT WOULD TRADE (closes from 11-15; and from 12-01), 3-10c:
+    from 11-15: n 29, losses 1, win 3.70c, loss 96.3c, break-even loss rate 3.70%, observed 3.45%, CP95 upper 15.3%, P(edge>0 | Beta(2,29)) = 0.305, EV/event at $50 = +0.13$ (at the CP95 upper: -6.03$)
+    from 12-01: n 20, losses 1, win 3.68c, loss 96.3c, break-even loss rate 3.68%, observed 5.00%, CP95 upper 21.6%, P(edge>0 | Beta(2,20)) = 0.180, EV/event at $50 = -0.68$ (at the CP95 upper: -9.28$)
+    density <= 3 (all dates): n 68, losses 1, win 4.58c, loss 96.3c, break-even loss rate 4.54%, observed 1.47%, CP95 upper 6.8%, P(edge>0 | Beta(2,68)) = 0.827, EV/event at $50 = +1.60$ (at the CP95 upper: -1.17$)
+    5-10c all: n 65, losses 0, win 5.89c, break-even loss rate at -95c 5.84%, CP95 upper on the loss rate 4.5% -> EV/event at $50 when the loss rate sits at that upper bound: +0.70$
+    5-10c from 11-15: n 8, losses 0, win 5.84c, break-even loss rate at -95c 5.79%, CP95 upper on the loss rate 31.2% -> EV/event at $50 when the loss rate sits at that upper bound: -13.28$
+  Independent tail observations (selected rungs: distance of the print BELOW the strike, in strike steps of that ladder):
+    bets with a print and a step: 117 ; print above strike (losses): 1
+    print 0-0.25 steps below strike: 18
+    print 0.25-0.5 steps below strike: 8
+    print 0.5-1 steps below strike: 31
+    print 1-2 steps below strike: 35
+    print 2-3 steps below strike: 18
+    print 3-5 steps below strike: 6
+    print 5-inf steps below strike: 0
+    NEAR MISSES (print within 1 step below the strike): 57: -26AUG26(4.105 vs 4.1014), -26AUG29(4.085 vs 4.081), -26SEP07(4.155 vs 4.1505), -26SEP19(4.48 vs 4.4759), -26SEP24(4.485 vs 4.4825), -26SEP28(4.48 vs 4.4768), -26OCT03(4.385 vs 4.3807), -26OCT05(4.37 vs 4.3653), -26OCT08(4.365 vs 4.3612), -26OCT09(4.375 vs 4.3718), -26OCT21(4.265 vs 4.2644), -26OCT21(6.32 vs 6.3174), -26OCT24(4.3 vs 4.2957), -26OCT26(4.29 vs 4.2858), -26OCT27(4.27 vs 4.2661), -26OCT28(4.25 vs 4.2471), -26OCT30(4.205 vs 4.2046), -26OCT30(6.325 vs 6.3204), -26OCT31(4.185 vs 4.1837), -26OCT31(6.315 vs 6.3101), -26NOV01(4.175 vs 4.1732), -26NOV02(4.17 vs 4.1694), -26NOV03(4.15 vs 4.1493), -26NOV03(6.29 vs 6.2875), -26NOV04(4.125 vs 4.1239), -26NOV05(6.26 vs 6.2564), -26NOV06(4.07 vs 4.0688), -26NOV06(6.235 vs 6.2305), -26NOV07(6.21 vs 6.2075), -26NOV10(3.98 vs 3.9788), -26NOV10(6.16 vs 6.1572), -26NOV11(6.135 vs 6.1306), -26NOV14(6.04 vs 6.0366), -26NOV15(3.825 vs 3.8242), -26NOV22(5.845 vs 5.8445), -26NOV23(5.82 vs 5.8182), -26NOV24(5.8 vs 5.7982), -26NOV25(5.765 vs 5.7645), -26NOV26(5.725 vs 5.7246), -26NOV27(3.55 vs 3.5476), -26NOV30(5.635 vs 5.6323), -26DEC05(3.48 vs 3.4795), -26DEC06(3.48 vs 3.4796), -26DEC08(5.445 vs 5.4413), -26DEC09(5.415 vs 5.4111), -26DEC11(3.455 vs 3.4514), -26DEC14(3.42 vs 3.4171), -26DEC16(3.38 vs 3.3793), -26DEC19(3.35 vs 3.3491), -26DEC19(5.08 vs 5.0785), -26DEC22(3.355 vs 3.3506), -26DEC22(5.02 vs 5.0186), -26DEC24(3.355 vs 3.3541), -26DEC24(4.99 vs 4.9881), -26DEC25(3.35 vs 3.3492), -26DEC26(4.95 vs 4.9497), -26DEC27(3.345 vs 3.3413)
+    losses: 1 -> independent observations of the tail = losses + near misses = 58
+    their close days: 2026-08-26, 2026-08-29, 2026-09-07, 2026-09-19, 2026-09-24, 2026-09-28, 2026-10-03, 2026-10-05, 2026-10-08, 2026-10-09, 2026-10-21, 2026-10-24, 2026-10-26, 2026-10-27, 2026-10-28, 2026-10-30, 2026-10-31, 2026-11-01, 2026-11-02, 2026-11-03, 2026-11-04, 2026-11-05, 2026-11-06, 2026-11-07, 2026-11-10, 2026-11-11, 2026-11-14, 2026-11-15, 2026-11-22, 2026-11-23, 2026-11-24, 2026-11-25, 2026-11-26, 2026-11-27, 2026-11-30, 2026-12-05, 2026-12-06, 2026-12-08, 2026-12-09, 2026-12-11, 2026-12-14, 2026-12-16, 2026-12-18, 2026-12-19, 2026-12-22, 2026-12-24, 2026-12-25, 2026-12-26, 2026-12-27
+    LOSS TRACE K:KXDIESELD-26DEC18: previous print 5.1468 (2026-12-17), this print 5.1468, strike 5.11; quote volume that hour (volh) 1806.59; frames of the event (H hourly closing quotes) with live rungs (floor yb/ya):
+      h 0.98 live [(5.11, 4.0, 5.0)]  rungs within 3 steps of the strike [(5.11, 4.0, 5.0)]
+  Days on which the PRINT ITSELF did not change from the day before (the one loss is such a day):
+    KXAAAGASD: 129 prints, unchanged-vs-previous-day: 1 [('26DEC17', '26DEC18', 3.3662)]
+    KXDIESELD: 129 prints, unchanged-vs-previous-day: 1 [('26DEC17', '26DEC18', 5.1468)]
+  All events with a ladder centre (any quote set, not only the cell): print minus ladder-implied 50% strike, in steps
+    all: 194 events; print >= 1 step above centre: 4, >= 2 steps: 2, <= -1 step: 14; mean -0.10 steps, sd 0.70
+    since 11-15: 53 events; print >= 1 step above centre: 0, >= 2 steps: 0, <= -1 step: 1; mean -0.01 steps, sd 0.30
+  day-over-day change of the print itself (the national average), in steps of 0.5c (gas) / 1c (diesel):
+    KXAAAGASD: 128 day pairs; up >= 1 step 21, up >= 2 steps 14, up >= 4 steps (2c) 8; since 11-15: 43 pairs, up >= 1 step 4, >= 2 steps 1, >= 4 steps 0
+    KXDIESELD: 128 day pairs; up >= 1 step 30, up >= 2 steps 25, up >= 4 steps (2c) 18; since 11-15: 43 pairs, up >= 1 step 0, >= 2 steps 0, >= 4 steps 0
+==============================================================================================================
+3. REGIME: calendar month and ladder density (live rungs 2-98c at the entry frame)
+ -- band 3-10c
+    month 2026-08                            n=  9 days=  8 W=  9 L= 0 mean= +3.94c mid= 5.6c t_ev=+5.82 t_day=+5.17 $/ev@50= +2.05 worst$=  +0.46
+    month 2026-09                            n= 29 days= 23 W= 29 L= 0 mean= +4.57c mid= 6.1c t_ev=+12.97 t_day=+12.05 $/ev@50= +2.38 worst$=  +0.93
+    month 2026-10                            n= 33 days= 23 W= 33 L= 0 mean= +4.50c mid= 5.6c t_ev=+12.37 t_day=+11.85 $/ev@50= +2.36 worst$=  +0.46
+    month 2026-11                            n= 26 days= 20 W= 26 L= 0 mean= +5.17c mid= 6.3c t_ev=+11.31 t_day=+11.19 $/ev@50= +2.73 worst$=  +0.93
+    month 2026-12                            n= 20 days= 16 W= 19 L= 1 mean= -1.32c mid= 4.5c t_ev=-0.26 t_day=-0.42 $/ev@50= -0.65 worst$= -49.10
+    density <=1 live rung                    n= 21 days= 21 W= 20 L= 1 mean= +0.13c mid= 5.9c t_ev=+0.03 t_day=+0.03 $/ev@50= +0.13 worst$= -49.10
+    density 2-3                              n= 47 days= 42 W= 47 L= 0 mean= +4.43c mid= 5.5c t_ev=+14.27 t_day=+13.54 $/ev@50= +2.32 worst$=  +0.93
+    density >=4                              n= 49 days= 41 W= 49 L= 0 mean= +4.36c mid= 5.8c t_ev=+14.92 t_day=+13.72 $/ev@50= +2.27 worst$=  +0.46
+    closes before 11-15                      n= 88 days= 66 W= 88 L= 0 mean= +4.74c mid= 6.1c t_ev=+20.99 t_day=+19.73 $/ev@50= +2.49 worst$=  +0.46
+    closes from 11-15                        n= 29 days= 24 W= 28 L= 1 mean= +0.25c mid= 4.6c t_ev=+0.07 t_day=-0.10 $/ev@50= +0.15 worst$= -49.10
+    closes from 12-01                        n= 20 days= 16 W= 19 L= 1 mean= -1.32c mid= 4.5c t_ev=-0.26 t_day=-0.42 $/ev@50= -0.65 worst$= -49.10
+ (5-10c: unresolved 0)
+  5-10c all                                  n= 65 days= 53 W= 65 L= 0 mean= +5.89c mid= 7.2c t_ev=+30.02 t_day=+28.04 $/ev@50= +3.11 worst$=  +1.42
+ -- band 5-10c
+    month 2026-08                            n=  6 days=  5 W=  6 L= 0 mean= +4.82c mid= 6.6c t_ev=+6.49 t_day=+5.80 $/ev@50= +2.52 worst$=  +1.42
+    month 2026-09                            n= 19 days= 16 W= 19 L= 0 mean= +5.55c mid= 7.1c t_ev=+15.64 t_day=+13.45 $/ev@50= +2.91 worst$=  +1.42
+    month 2026-10                            n= 18 days= 13 W= 18 L= 0 mean= +5.97c mid= 7.2c t_ev=+15.68 t_day=+14.19 $/ev@50= +3.17 worst$=  +1.90
+    month 2026-11                            n= 18 days= 15 W= 18 L= 0 mean= +6.44c mid= 7.6c t_ev=+17.70 t_day=+17.36 $/ev@50= +3.42 worst$=  +2.42
+    month 2026-12                            n=  4 days=  4 W=  4 L= 0 mean= +6.31c mid= 7.2c t_ev=+26.83 t_day=+26.83 $/ev@50= +3.32 worst$=  +2.91
+    density <=1 live rung                    n= 12 days= 12 W= 12 L= 0 mean= +6.23c mid= 7.4c t_ev=+19.87 t_day=+19.87 $/ev@50= +3.30 worst$=  +2.42
+    density 2-3                              n= 24 days= 22 W= 24 L= 0 mean= +6.11c mid= 7.2c t_ev=+18.54 t_day=+17.91 $/ev@50= +3.24 worst$=  +1.90
+    density >=4                              n= 29 days= 25 W= 29 L= 0 mean= +5.57c mid= 7.2c t_ev=+17.55 t_day=+15.79 $/ev@50= +2.93 worst$=  +1.42
+    closes before 11-15                      n= 57 days= 45 W= 57 L= 0 mean= +5.90c mid= 7.3c t_ev=+26.74 t_day=+24.25 $/ev@50= +3.12 worst$=  +1.42
+    closes from 11-15                        n=  8 days=  8 W=  8 L= 0 mean= +5.84c mid= 6.8c t_ev=+19.81 t_day=+19.81 $/ev@50= +3.06 worst$=  +2.42
+    closes from 12-01                        n=  4 days=  4 W=  4 L= 0 mean= +6.31c mid= 7.2c t_ev=+26.83 t_day=+26.83 $/ev@50= +3.32 worst$=  +2.91
+ -- reference: band 10-25c, same method
+  10-25c all                                 n= 68 days= 57 W= 65 L= 3 mean= +9.71c mid=16.2c t_ev=+3.91 t_day=+3.05 $/ev@50= +5.64 worst$= -49.71
+    10-25c closes before 11-15               n= 57 days= 46 W= 54 L= 3 mean= +8.72c mid=16.1c t_ev=+2.97 t_day=+2.10 $/ev@50= +5.04 worst$= -49.71
+    10-25c closes from 11-15                 n= 11 days= 11 W= 11 L= 0 mean=+14.81c mid=16.6c t_ev=+9.96 t_day=+9.96 $/ev@50= +8.79 worst$=  +5.15
+  density mix of the 3-10c bets: [(1, 21), (2, 26), (3, 21), (4, 18), (5, 9), (6, 9), (7, 4), (8, 4), (9, 3), (10, 1), (14, 1)]  (nlive: count)
+  density mix of the 10-25c bets: [(1, 8), (2, 11), (3, 11), (4, 14), (5, 10), (6, 7), (7, 2), (8, 2), (9, 3)]
+ -- the losses by density and month: [('26DEC18', 1, '2026-12')]
+ -- calibration of the price paid: hits expected if the rung were priced right (sum of YES bid = the YES probability the NO buyer pays for) vs observed, band 3-10c
+  closes before 11-15: n 88, expected YES hits at the bid 4.47, at the mid 5.33, observed 0; Poisson P(X <= 0 | 4.47) = 0.0114; P(X >= 0 | 4.47) = 1.000
+  closes from 11-15: n 29, expected YES hits at the bid 1.15, at the mid 1.33, observed 1; Poisson P(X <= 1 | 1.15) = 0.6808; P(X >= 1 | 1.15) = 0.683
+  closes from 12-01: n 20, expected YES hits at the bid 0.79, at the mid 0.91, observed 1; Poisson P(X <= 1 | 0.79) = 0.8124; P(X >= 1 | 0.79) = 0.546
+ -- mean net by density x (before 11-15 / from 11-15), 3-10c
+    density <=1 x before 11-15               n=  8 days=  8 W=  8 L= 0 mean= +5.49c mid= 6.8c t_ev=+7.42 t_day=+7.42 $/ev@50= +2.91 worst$=  +0.93
+    density <=1 x from 11-15                 n= 13 days= 13 W= 12 L= 1 mean= -3.17c mid= 5.4c t_ev=-0.41 t_day=-0.41 $/ev@50= -1.57 worst$= -49.10
+    density 2-3 x before 11-15               n= 32 days= 29 W= 32 L= 0 mean= +5.11c mid= 6.2c t_ev=+13.39 t_day=+12.75 $/ev@50= +2.69 worst$=  +0.93
+    density 2-3 x from 11-15                 n= 15 days= 13 W= 15 L= 0 mean= +2.98c mid= 3.9c t_ev=+10.23 t_day=+9.27 $/ev@50= +1.52 worst$=  +0.93
+    density >=4 x before 11-15               n= 48 days= 40 W= 48 L= 0 mean= +4.37c mid= 5.8c t_ev=+14.68 t_day=+13.44 $/ev@50= +2.28 worst$=  +0.46
+    density >=4 x from 11-15                 n=  1 days=  1 W=  1 L= 0 mean= +3.73c mid= 4.5c t_ev= +nan t_day= +nan $/ev@50= +1.90 worst$=  +1.90
+==============================================================================================================
+4. RECORDED-BOOK CHECK (events closing 12-19 .. 12-28; R slow frames from 12-19, F near-close frames ~2 min from 12-26)
+   `bot-like` = first R frame (30-min grid) of the 0.5-1.25 h window with a 3-10c rung (spread<=5c): the slow-clock bot's first look.
+   fine = F frames in the window with such a rung. qty = min(floor(50/(ask+fee)), floor(0.4*ybs)); ybs = contracts bid for YES = offered as NO.
+  KXAAAGASD-26DEC20      frames R  1 F   0 | nlive 0..0 | 10-25c rung in any frame: no 
+  KXDIESELD-26DEC20      frames R  1 F   0 | nlive 2..2 | 10-25c rung in any frame: no 
+  KXAAAGASD-26DEC21      frames R  2 F   0 | nlive 0..0 | 10-25c rung in any frame: no 
+  KXDIESELD-26DEC21      frames R  2 F   0 | nlive 0..1 | 10-25c rung in any frame: no 
+  KXAAAGASD-26DEC22      frames R  2 F   0 | nlive 2..3 | 10-25c rung in any frame: no 
+      first R look 12-22 03:56Z h 1.04: strike 3.355 bid/ask 4/6c NO ask 96c ybs 2158 -> qty 51 (cost $49.10) outcome YES=0.0 pnl 1.9 | print 3.3506 = strike minus print +0.44c
+  KXDIESELD-26DEC22      frames R  2 F   0 | nlive 2..2 | 10-25c rung in any frame: no 
+      first R look 12-22 03:56Z h 1.04: strike 5.02 bid/ask 2/4c NO ask 98c ybs 4000 -> qty 50 (cost $49.07) outcome YES=0.0 pnl 0.93 | print 5.0186 = strike minus print +0.14c
+  KXAAAGASD-26DEC23      frames R  1 F   0 | nlive 2..2 | 10-25c rung in any frame: yes
+  KXDIESELD-26DEC23      frames R  1 F   0 | nlive 4..4 | 10-25c rung in any frame: no 
+      first R look 12-23 04:00Z h 0.98: strike 5.01 bid/ask 4/5c NO ask 96c ybs 4000 -> qty 51 (cost $49.10) outcome YES=0.0 pnl 1.9 | print 5.0046 = strike minus print +0.54c
+  KXAAAGASD-26DEC24      frames R  1 F   0 | nlive 1..1 | 10-25c rung in any frame: no 
+      first R look 12-24 04:00Z h 0.98: strike 3.355 bid/ask 6/7c NO ask 94c ybs 1015 -> qty 52 (cost $49.09) outcome YES=0.0 pnl 2.91 | print 3.3541 = strike minus print +0.09c
+  KXDIESELD-26DEC24      frames R  1 F   0 | nlive 2..2 | 10-25c rung in any frame: no 
+      first R look 12-24 04:00Z h 0.98: strike 4.99 bid/ask 2/4c NO ask 98c ybs 4001 -> qty 50 (cost $49.07) outcome YES=0.0 pnl 0.93 | print 4.9881 = strike minus print +0.19c
+  KXAAAGASD-26DEC25      frames R  1 F   0 | nlive 1..1 | 10-25c rung in any frame: no 
+      first R look 12-25 04:00Z h 0.97: strike 3.35 bid/ask 7/8c NO ask 93c ybs 2019 -> qty 53 (cost $49.53) outcome YES=0.0 pnl 3.46 | print 3.3492 = strike minus print +0.08c
+  KXDIESELD-26DEC25      frames R  1 F   0 | nlive 2..2 | 10-25c rung in any frame: no 
+  KXAAAGASD-26DEC26      frames R  1 F   0 | nlive 2..2 | 10-25c rung in any frame: no 
+  KXDIESELD-26DEC26      frames R  1 F   0 | nlive 2..2 | 10-25c rung in any frame: no 
+      first R look 12-26 03:58Z h 1.01: strike 4.95 bid/ask 4/5c NO ask 96c ybs 4000 -> qty 51 (cost $49.10) outcome YES=0.0 pnl 1.9 | print 4.9497 = strike minus print +0.03c
+  KXAAAGASD-26DEC27      frames R  1 F  23 | nlive 1..1 | 10-25c rung in any frame: no 
+      first R look 12-27 04:06Z h 0.88: strike 3.345 bid/ask 4/5c NO ask 96c ybs 103 -> qty 41 (cost $39.47) outcome YES=0.0 pnl 1.52 | print 3.3413 = strike minus print +0.37c
+      fine: 23 of 23 frames qualify; NO ask 92-96c; ybs min/median/max 17/2023/4481; window of availability 03:45-04:27Z
+  KXDIESELD-26DEC27      frames R  1 F  23 | nlive 3..3 | 10-25c rung in any frame: no 
+      first R look 12-27 04:06Z h 0.88: strike 4.92 bid/ask 4/5c NO ask 96c ybs 1189 -> qty 51 (cost $49.10) outcome YES=0.0 pnl 1.9 | print 4.9121 = strike minus print +0.79c
+      fine: 23 of 23 frames qualify; NO ask 96-96c; ybs min/median/max 1055/1189/1295; window of availability 03:45-04:27Z
+  KXAAAGASD-26DEC28      frames R  1 F  23 | nlive 1..1 | 10-25c rung in any frame: no 
+  KXDIESELD-26DEC28      frames R  1 F  23 | nlive 2..3 | 10-25c rung in any frame: no 
+  events closing 12-19..12-28 with a recorded window: 18; with a 3-10c rung (spread<=5c) in some frame: 9; (of which seen in fine frames: 2)
+  $50 at fill_frac 0.4 would have bought: total 450 contracts for $432.62 over 9 events; resolved 9: pnl $+17.35
+  last 12 days (closes 12-17 .. 12-28, recorded + hourly history, last frame in the window): 24 events, 12 with a 3-10c rung (50%), wins 11, losses 1, mean net -4.29c, $/event at $50 -2.17
+  same events, any 10-25c rung (spread<=5c) in any window frame: 1 of 18
+==============================================================================================================
+5. THE DENSITY CLAIM, BY ISO WEEK OF THE CLOSE (events with a frame in the window; no outcome needed)
+   A = this note's frame (last in 0.5-1.25 h). B = the PM's (frame nearest 1.0 h in 0.4-1.6 h).
+ -- frame A
+  week      events mean live median <=1 live any 10-25c any 3-10c  3-25c rungs listed   step
+  2026-W34       4       2.8      2      25%         0%        0%     0%         11.5  0.005
+  2026-W35      14       5.0      4       0%        14%       57%    64%         13.2  0.005
+  2026-W36      14       4.5      4       0%        29%       21%    43%         13.3  0.005
+  2026-W37      13       6.4      6       0%        23%       38%    46%         13.6  0.005
+  2026-W38      14       6.4      6       0%        50%       43%    64%         15.9  0.005
+  2026-W39      14       5.6      5       0%        71%       79%   100%         16.5  0.005
+  2026-W40      14       5.0      4       0%        71%       79%   100%         16.7  0.005
+  2026-W41      14       3.9      4       7%        36%       57%    79%         14.2  0.005
+  2026-W42      14       3.4      3      14%        29%       29%    43%         12.6  0.005
+  2026-W43      14       2.5      2       7%        36%       36%    64%         11.0  0.005
+  2026-W44      14       2.0      2      36%        21%       86%    93%         11.2  0.005
+  2026-W45      14       2.0      2      43%        21%       71%    86%         14.5  0.005
+  2026-W46      14       1.6      2      43%         7%       43%    50%         13.1  0.005
+  2026-W47      14       1.3      1      71%        50%        7%    57%         10.9  0.005
+  2026-W48      14       1.1      1      71%         7%       43%    50%         10.4  0.005
+  2026-W49      14       1.2      1      64%        14%       29%    36%         12.0  0.005
+  2026-W50      14       1.3      1      64%         0%       21%    21%         11.6  0.005
+  2026-W51      14       0.9      1      79%         0%       36%    36%         11.1  0.005
+  2026-W52      14       1.9      2      36%         7%       64%    71%         14.6  0.005
+  2026-W53       2       1.5      2      50%         0%        0%     0%         19.0  0.005
+  pooled since 11-15: 88 events, mean live 1.30, share with a 10-25c rung 12% (11), with a 3-10c rung 33% (29)
+  pooled since 12-01: 56 events, mean live 1.32, share with a 10-25c rung 5% (3), with a 3-10c rung 36% (20)
+  pooled since 12-19 (recorded): 20 events, mean live 1.70, share with a 10-25c rung 5% (1), with a 3-10c rung 55% (11)
+ -- frame B
+  week      events mean live median <=1 live any 10-25c any 3-10c  3-25c rungs listed   step
+  2026-W34       4       2.8      2      25%         0%        0%     0%         11.5  0.005
+  2026-W35      14       5.0      4       0%        14%       57%    64%         13.2  0.005
+  2026-W36      14       4.5      4       0%        29%       21%    43%         13.3  0.005
+  2026-W37      13       6.4      6       0%        23%       38%    46%         13.6  0.005
+  2026-W38      14       6.4      6       0%        50%       43%    64%         15.9  0.005
+  2026-W39      14       5.6      5       0%        71%       79%   100%         16.5  0.005
+  2026-W40      14       5.0      4       0%        71%       79%   100%         16.7  0.005
+  2026-W41      14       3.9      4       7%        36%       57%    79%         14.2  0.005
+  2026-W42      14       3.4      3      14%        29%       29%    43%         12.6  0.005
+  2026-W43      14       2.5      2       7%        36%       36%    64%         11.0  0.005
+  2026-W44      14       2.0      2      36%        21%       86%    93%         11.2  0.005
+  2026-W45      14       2.0      2      43%        21%       71%    86%         14.5  0.005
+  2026-W46      14       1.6      2      43%         7%       43%    50%         13.1  0.005
+  2026-W47      14       1.3      1      71%        50%        7%    57%         10.9  0.005
+  2026-W48      14       1.1      1      71%         7%       43%    50%         10.4  0.005
+  2026-W49      14       1.2      1      64%        14%       29%    36%         12.0  0.005
+  2026-W50      14       1.3      1      64%         0%       21%    21%         11.6  0.005
+  2026-W51      14       0.9      1      79%         0%       36%    36%         11.1  0.005
+  2026-W52      14       1.7      2      36%         7%       64%    71%         14.5  0.005
+  2026-W53       2       1.5      2      50%         0%        0%     0%         19.0  0.005
+  pooled since 11-15: 88 events, mean live 1.27, share with a 10-25c rung 12% (11), with a 3-10c rung 33% (29)
+  pooled since 12-01: 56 events, mean live 1.29, share with a 10-25c rung 5% (3), with a 3-10c rung 36% (20)
+  pooled since 12-19 (recorded): 20 events, mean live 1.60, share with a 10-25c rung 5% (1), with a 3-10c rung 55% (11)
+ -- band-edge check: rungs with mid exactly 10c or 25c (float compare of (yb+ya)/2 in the PM's scripts can drop them)
+    10-25c rungs on the primary frames: 71; classified differently by float compare: 0
+==============================================================================================================
+6. HOW MANY SETTLED EVENTS A FORWARD TEST NEEDS (break-even loss rate 3.70% = from-11-15 win 3.70c vs loss 96.3c; one-sided 95% Clopper-Pearson upper bound below it)
+  0 losses: n = 80 events
+  1 losses: n = 127 events
+  2 losses: n = 168 events
+  pace since 12-01: 20 bets in 28 days = 0.71 a day -> 80 events take 112 days
+==============================================================================================================
+TRIED (every cell printed with a result in this run, sections 1-3): 49
