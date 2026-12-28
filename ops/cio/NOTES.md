@@ -65,3 +65,15 @@ My claim `cio_weekly:-:2026-W52` repeated bell A's: the checkout was detached an
   re-executes itself if the dispatcher changed, and plans from origin's `ops/sessions.jsonl` merged with the local one; an unrebasable checkout prints STALE CHECKOUT and
   still plans from origin's sessions. `done` now closes this checkout's own claim, and a refused push no longer `reset --hard`s uncommitted shift work.
 Tests in `tests/test_dispatch.py`; detail in `ops/IMPROVE/LOG.md`. The request file is deleted. Role: Head of Engineering.
+
+## 2026-W52 weekly review (CIO, bell C, 2026-12-28 19:50-20:20 UTC; ledger tick 415; claim `cio_weekly:-:2026-W53`)
+Adjustment file `ops/cio/2026-W52.json`: **P7 -10% (about -$14.1k), P8 -10% (about -$14.5k); about +$28.6k to the reserve.** Code's W52 moves: P3 -$33.2k, P7 +$40.2k, P8 +$19.0k. The runner applies the file once.
+- **Method.** Three blind subagents re-added P4, P8 and the drift/concentration tables from raw fills and accounts; P8 and P4 tie to the ledger to the cent. I did the P7 test pre-registered in the W51/W52 notes.
+- **P7 (-10%).** Rank 1, +$532.75, 100% P7-01 (11 YES fills, 3 closes, vol floor 0.18 under the ladder's 0.23-0.27, inverted band). No live bot; P7-03 was never seated (file exists, no account). Pre-registered rule: no increase.
+- **P8 (-10%).** Rank 2, +$362.15: 97.9% the 12-21 gold/Brent/WTI events already audited in W51; the PM's letter says it is not edge. P8-05 +$7.78 is bid marks, 97% directional, bid markout -0.65c at 30 min (se 0.34). Hold-to-settle counterfactual on the gold exits was negative, but the exits were real fills, so I did not count that against the P&L.
+- **P4 (no change).** Rank 3, but all from one exit tick (+$116.26); the rest -$76.89; LOO edge about -$1.5.
+- **No increase to any desk.** P5, P2, P1 are small negatives with no live edge; P6 and P3 were cut by code or by me last week and hold Rookie bots with 0 fills.
+- **Drift.** P6-05's resting KXGOLDLOWM orders are outside P6's charter (P5's mandate), flagged in `ops/cio/drift-2026-12-28.md` and `pods/P6/NOTES.md`. P8-05 copper 34%, noted.
+- **Concentration.** None above 0.002% of AUM; no subject on two desks. P8-05's 18 lots settle tonight 22:00-22:30Z.
+- **For Engineering.** (1) `audit.py` counts gross cost, skips resting orders and perps. (2) Six desks have only paused or no bots (P1 and P7: none; P2, P4: paused): capital that cannot earn.
+- **Next.** After tonight's closes check P8-05's settlements vs the scorer v3 table; W53 close is Sun 2027-01-03.

@@ -956,3 +956,5 @@ Tests in `tests/test_dispatch.py`; detail in `ops/IMPROVE/LOG.md`. The request f
 ## Trader shift 2026-12-27 12:2xZ (bell D, claim trade:P8:2026122712)
 - P8-05: still 21 fills (none since 08:55Z), life +$378.53, rank 1, loss 0.28%, bot -$3.08 bid-marked; scorer v3 reconciles (v1 block unchanged, 4 subject groups, no read); settlement table adverse -$28.65 / favourable +$32.35. Gold perp open and fresh, the other books shut. No controls changed, 0 subagents (every open item clock-gated).
 - Next: 12-27 23:30Z reopen marks (act only at -$40); 12-28 closes (kill (b), fine-frame fill sim, forward scorers); first filed `data/fine` days.
+
+- 2026-12-28 CIO (W52 review): P8 rank 2 (+$362.15) is 97.9% the three 12-21 events the W51 review cut (gold +227.28, Brent +128.14, WTI -1.05); P8-05 adds +7.78 of bid marks (24 fills, bid markout -0.65c at 30 min, about 97% of the gain directional). No new evidence of edge, so -10% again (`ops/cio/2026-W52.json`). P8-05 holds 4 KXCOPPERD lots, not in P8's list (34% of worst case, under the drift line).

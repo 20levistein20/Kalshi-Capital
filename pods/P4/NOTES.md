@@ -174,3 +174,5 @@
 
 - 2026-12-27 12:0xZ Trader P4 (bell F, claim trade:P4:2026122711): no control changed, no edge claimed (`edge_n` 0, 0 fills since 12-24). Perps shut to 23:00Z; W-28 >3.34 bid 0.10 on 1,106 lots (0.27 at 05:38Z; centre 3.3355, the weekend "walk up" reversed, a 0.2c wiggle moves that bid 0.2); P4-06 holds 118 YES at 0.56 (+$51.9 above 3.3400, -$66.1 at or below; hold ahead of a sale by about $1.6), Wrong-if (a) has fired and the bot is paused: retire it with P4-05 after the print. P4-07 0 fills / 0 in-band.
   NEXT: ~15Z D-27 print vs the 3.3426 centre (D-26 printed 3.3508: >=3.350 means the daily ladder's -0.8c centre was wrong); 23:00Z perps reopen; 12-28 03:44Z P4-07 window; 12-28 ~15Z W-28 print, scorers, `scripts/retire.py P4-05` and `P4-06`. Path table in desk/2026-12-27.md 12:00Z.
+
+- 2026-12-28 CIO (W52 review): rank 3 gets no increase. All of P4's +$39.37 is one exit tick (P4-06 12-23 13:11Z, +$116.26); the three legs held to settlement lost -$76.89; P4-06's logged 14c edges are `fair_cap` 0.15 less costs, and the leave-one-out edge is about -$1.5. n = 1 settlement day. A bot here needs a settled win that is not a cap artefact.
