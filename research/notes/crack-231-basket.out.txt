@@ -1,0 +1,61 @@
+fees: taker_bps 12.0 | joint hourly bars D,R,W: 232 2026-12-10 16:00Z -> 2026-12-28 01:00Z
+median full quoted spread bps (live tape, open book): {'W': 2.49, 'R': 6.16, 'D': 3.77} | median leg $/bbl: {'W': 80.52, 'R': 102.85, 'D': 138.52}
+
+== 0. round-trip cost per crude-barrel-equivalent, $/bbl (fee 12 bps x 2 fills x legs + each leg's spread once) ==
+DW    cost 0.598 = fee 0.526 + spread 0.072 | gross leg notional 219.0 $/bbl | 27.3 bps of it
+RW    cost 0.523 = fee 0.440 + spread 0.083 | gross leg notional 183.4 $/bbl | 28.5 bps of it
+SW    cost 0.695 = fee 0.579 + spread 0.116 | gross leg notional 241.4 $/bbl | 28.8 bps of it
+S321  cost 0.548 = fee 0.469 + spread 0.080 | gross leg notional 195.3 $/bbl | 28.1 bps of it
+
+consecutive 1h steps 218 | segments >=3 bars 13 | calendar days with a step 12
+
+== 1. hourly step sd and OU on levels (b, t, half-life) with a sign-flip random-walk null for t; stationary sd vs cost ==
+DW    step sd 0.489 | b -0.023 t -1.29 (p vs RW null 0.175) half-life 30.1 h | stationary sd 2.30 $/bbl vs cost 0.60 (ratio 3.85)
+RW    step sd 0.282 | b -0.071 t -2.76 (p vs RW null 0.022) half-life 9.4 h | stationary sd 0.76 $/bbl vs cost 0.52 (ratio 1.45)
+SW    step sd 0.427 | b -0.021 t -1.28 (p vs RW null 0.125) half-life 32.2 h | stationary sd 2.08 $/bbl vs cost 0.69 (ratio 3.00)
+S321  step sd 0.304 | b -0.045 t -2.00 (p vs RW null 0.062) half-life 15.1 h | stationary sd 1.03 $/bbl vs cost 0.55 (ratio 1.88)
+
+== 2. oracle ceiling (perfect foresight, net of cost) vs 1000 sign-flip random-walk draws; $/bbl over 12 days ==
+DW    oracle net 38.02 | null mean 39.07 p95 42.77 | p(null>=real) 0.673 | per day 3.169
+RW    oracle net 15.04 | null mean 15.63 p95 17.86 | p(null>=real) 0.670 | per day 1.253
+SW    oracle net 26.38 | null mean 27.96 p95 32.06 | p(null>=real) 0.753 | per day 2.198
+S321  oracle net 17.28 | null mean 17.84 p95 20.60 | p(null>=real) 0.640 | per day 1.440
+
+== 3. causal walk-forward (trailing 72 bars, enter |z|>=K, exit |z|<0.3 or 24 bars or a >3 h gap; cost per round trip as section 0) ==
+   DESIGN = signals before 2026-12-22 00:00Z ; TEST = from then on. clusters = distinct UTC entry days. DECISION cell = K 2.0 on TEST.
+DW    K 1.5 DESIGN n   4 clusters  3 | gross mean +0.499 net mean -0.099 $/bbl (cost 0.598) | net 95% day-cluster CI [-0.220, +0.236] | win-rate net 0.50 | mean hold 18.0 h | exits {'z': 1, 'time': 2, 'gap': 1, 'end': 0}
+DW    K 1.5 TEST   n   4 clusters  4 | gross mean -1.082 net mean -1.680 $/bbl (cost 0.598) | net 95% day-cluster CI [-3.513, -0.229] | win-rate net 0.25 | mean hold 9.5 h | exits {'z': 1, 'time': 1, 'gap': 1, 'end': 1}
+DW    K 2.0 DESIGN n   2 clusters  2 | gross mean +0.392 net mean -0.206 $/bbl (cost 0.598) | net 95% day-cluster CI [-0.221, -0.191] | win-rate net 0.00 | mean hold 24.0 h | exits {'z': 0, 'time': 2, 'gap': 0, 'end': 0}
+DW    K 2.0 TEST   n   4 clusters  4 | gross mean -0.988 net mean -1.586 $/bbl (cost 0.598) | net 95% day-cluster CI [-3.513, -0.095] | win-rate net 0.25 | mean hold 8.5 h | exits {'z': 1, 'time': 1, 'gap': 1, 'end': 1}
+DW    K 2.5 DESIGN n   2 clusters  2 | gross mean +0.878 net mean +0.280 $/bbl (cost 0.598) | net 95% day-cluster CI [-0.191, +0.751] | win-rate net 0.50 | mean hold 24.0 h | exits {'z': 0, 'time': 2, 'gap': 0, 'end': 0}
+DW    K 2.5 TEST   n   3 clusters  3 | gross mean -1.064 net mean -1.662 $/bbl (cost 0.598) | net 95% day-cluster CI [-2.814, -0.697] | win-rate net 0.00 | mean hold 9.3 h | exits {'z': 0, 'time': 1, 'gap': 1, 'end': 1}
+RW    K 1.5 DESIGN n   4 clusters  3 | gross mean +0.659 net mean +0.136 $/bbl (cost 0.523) | net 95% day-cluster CI [-0.545, +0.552] | win-rate net 0.75 | mean hold 13.2 h | exits {'z': 3, 'time': 1, 'gap': 0, 'end': 0}
+RW    K 1.5 TEST   n   2 clusters  2 | gross mean -0.064 net mean -0.588 $/bbl (cost 0.523) | net 95% day-cluster CI [-1.739, +0.563] | win-rate net 0.50 | mean hold 21.5 h | exits {'z': 1, 'time': 1, 'gap': 0, 'end': 0}
+RW    K 2.0 DESIGN n   2 clusters  2 | gross mean +0.527 net mean +0.004 $/bbl (cost 0.523) | net 95% day-cluster CI [-0.545, +0.552] | win-rate net 0.50 | mean hold 21.5 h | exits {'z': 1, 'time': 1, 'gap': 0, 'end': 0}
+RW    K 2.0 TEST   n   1 clusters  1 | gross mean -0.634 net mean -1.158 $/bbl (cost 0.523) | net 95% day-cluster CI [-1.158, -1.158] | win-rate net 0.00 | mean hold 24.0 h | exits {'z': 0, 'time': 1, 'gap': 0, 'end': 0}
+RW    K 2.5 DESIGN n   2 clusters  2 | gross mean +0.680 net mean +0.156 $/bbl (cost 0.523) | net 95% day-cluster CI [-0.545, +0.857] | win-rate net 0.50 | mean hold 20.5 h | exits {'z': 1, 'time': 1, 'gap': 0, 'end': 0}
+RW    K 2.5 TEST   n   1 clusters  1 | gross mean -0.634 net mean -1.158 $/bbl (cost 0.523) | net 95% day-cluster CI [-1.158, -1.158] | win-rate net 0.00 | mean hold 24.0 h | exits {'z': 0, 'time': 1, 'gap': 0, 'end': 0}
+SW    K 1.5 DESIGN n   3 clusters  3 | gross mean +0.575 net mean -0.119 $/bbl (cost 0.695) | net 95% day-cluster CI [-0.959, +0.868] | win-rate net 0.33 | mean hold 18.7 h | exits {'z': 1, 'time': 2, 'gap': 0, 'end': 0}
+SW    K 1.5 TEST   n   4 clusters  4 | gross mean -0.697 net mean -1.392 $/bbl (cost 0.695) | net 95% day-cluster CI [-3.744, +0.458] | win-rate net 0.25 | mean hold 12.2 h | exits {'z': 0, 'time': 2, 'gap': 1, 'end': 1}
+SW    K 2.0 DESIGN n   3 clusters  3 | gross mean +0.920 net mean +0.225 $/bbl (cost 0.695) | net 95% day-cluster CI [-0.573, +1.514] | win-rate net 0.33 | mean hold 18.3 h | exits {'z': 1, 'time': 2, 'gap': 0, 'end': 0}
+SW    K 2.0 TEST   n   4 clusters  4 | gross mean -0.697 net mean -1.392 $/bbl (cost 0.695) | net 95% day-cluster CI [-3.744, +0.458] | win-rate net 0.25 | mean hold 12.2 h | exits {'z': 0, 'time': 2, 'gap': 1, 'end': 1}
+SW    K 2.5 DESIGN n   2 clusters  2 | gross mean +0.275 net mean -0.420 $/bbl (cost 0.695) | net 95% day-cluster CI [-0.573, -0.266] | win-rate net 0.00 | mean hold 24.0 h | exits {'z': 0, 'time': 2, 'gap': 0, 'end': 0}
+SW    K 2.5 TEST   n   3 clusters  3 | gross mean -0.749 net mean -1.444 $/bbl (cost 0.695) | net 95% day-cluster CI [-4.219, +0.973] | win-rate net 0.33 | mean hold 16.3 h | exits {'z': 0, 'time': 2, 'gap': 0, 'end': 1}
+S321  K 1.5 DESIGN n   3 clusters  3 | gross mean +0.102 net mean -0.446 $/bbl (cost 0.548) | net 95% day-cluster CI [-1.048, +0.137] | win-rate net 0.33 | mean hold 16.7 h | exits {'z': 1, 'time': 2, 'gap': 0, 'end': 0}
+S321  K 1.5 TEST   n   3 clusters  3 | gross mean -0.609 net mean -1.157 $/bbl (cost 0.548) | net 95% day-cluster CI [-1.692, -0.387] | win-rate net 0.00 | mean hold 9.3 h | exits {'z': 0, 'time': 1, 'gap': 1, 'end': 1}
+S321  K 2.0 DESIGN n   2 clusters  2 | gross mean +0.177 net mean -0.371 $/bbl (cost 0.548) | net 95% day-cluster CI [-0.427, -0.316] | win-rate net 0.00 | mean hold 24.0 h | exits {'z': 0, 'time': 2, 'gap': 0, 'end': 0}
+S321  K 2.0 TEST   n   3 clusters  3 | gross mean +0.051 net mean -0.498 $/bbl (cost 0.548) | net 95% day-cluster CI [-0.972, -0.134] | win-rate net 0.00 | mean hold 9.0 h | exits {'z': 1, 'time': 0, 'gap': 1, 'end': 1}
+S321  K 2.5 DESIGN n   1 clusters  1 | gross mean +0.122 net mean -0.427 $/bbl (cost 0.548) | net 95% day-cluster CI [-0.427, -0.427] | win-rate net 0.00 | mean hold 24.0 h | exits {'z': 0, 'time': 1, 'gap': 0, 'end': 0}
+S321  K 2.5 TEST   n   3 clusters  3 | gross mean +0.051 net mean -0.498 $/bbl (cost 0.548) | net 95% day-cluster CI [-0.972, -0.134] | win-rate net 0.00 | mean hold 9.0 h | exits {'z': 1, 'time': 0, 'gap': 1, 'end': 1}
+
+== 4. verdict (rule fixed in the header) ==
+DW    K 2.0 TEST: n 4 clusters 4 net mean -1.586 lower bound -3.513 -> NOT ENOUGH CLUSTERS (<10)
+RW    K 2.0 TEST: n 1 clusters 1 net mean -1.158 lower bound -1.158 -> NOT ENOUGH CLUSTERS (<10)
+SW    K 2.0 TEST: n 4 clusters 4 net mean -1.392 lower bound -3.744 -> NOT ENOUGH CLUSTERS (<10)
+S321  K 2.0 TEST: n 3 clusters 3 net mean -0.498 lower bound -0.972 -> NOT ENOUGH CLUSTERS (<10)
+
+== 5. power at K = 2.0 on the whole archive (no split): how many independent entry-days are needed ==
+DW    trades 6 on 6 entry-days of 12 trading days (0.50 clusters/day) | gross mean -0.528 sd 1.762 | cost 0.598 | to beat cost with a 95% lower bound: need mean gross - 1.96 sd/sqrt(n) > cost -> at n=10 mean >= 1.69, n=30 mean >= 1.23 $/bbl | trading days for 10 clusters ~ 20
+RW    trades 3 on 3 entry-days of 12 trading days (0.25 clusters/day) | gross mean +0.140 sd 0.866 | cost 0.523 | to beat cost with a 95% lower bound: need mean gross - 1.96 sd/sqrt(n) > cost -> at n=10 mean >= 1.06, n=30 mean >= 0.83 $/bbl | trading days for 10 clusters ~ 40
+SW    trades 7 on 7 entry-days of 12 trading days (0.58 clusters/day) | gross mean -0.004 sd 2.022 | cost 0.695 | to beat cost with a 95% lower bound: need mean gross - 1.96 sd/sqrt(n) > cost -> at n=10 mean >= 1.95, n=30 mean >= 1.42 $/bbl | trading days for 10 clusters ~ 17
+S321  trades 5 on 5 entry-days of 12 trading days (0.42 clusters/day) | gross mean +0.101 sd 0.314 | cost 0.548 | to beat cost with a 95% lower bound: need mean gross - 1.96 sd/sqrt(n) > cost -> at n=10 mean >= 0.74, n=30 mean >= 0.66 $/bbl | trading days for 10 clusters ~ 24

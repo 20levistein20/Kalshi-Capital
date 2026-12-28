@@ -1,0 +1,75 @@
+== A. newest frame 12-28 19:36Z (415 frames since 12-19; inventory rungs shown only if the recorder kept them)
+rung                                           bid   ask sprd c fee c@ask hurdle c  vol24
+KXBARRELS-26-14.00                            0.50  0.64   14.0      1.62     8.62  184.92
+KXBARRELS-26-14.10                            0.06  0.11    5.0      0.69     3.19  256.0
+KXBARRELS-26-14.25                            0.04  0.07    3.0      0.46     1.96  532.0
+KXEIACRUDEW-26DEC30-T420                      0.69  0.70    1.0      1.47     1.97  5.0
+KXEIACRUDEW-26DEC30-T421                      0.55  0.63    8.0      1.64     5.64  41.29
+KXEIACRUDEW-26DEC30-T422                      0.45  0.53    8.0      1.75     5.75  14.84
+KXEIACRUDEW-26DEC30-T423                      0.31  0.41   10.0      1.70     6.70  51.44
+KXEIAGASINVM-27JAN29-T195                     0.01  0.04    3.0      0.27     1.77  1.0
+KXERCOTNORTHM-01DEC26-T20                     0.26  0.31    5.0      1.50     4.00  748.82
+KXERCOTNORTHM-01DEC26-T25                     0.02  0.08    6.0      0.52     3.52  11.74
+KXERCOTNORTHM-01DEC26-T30                     0.02  0.03    1.0      0.21     0.71  46.81
+KXMARCELLUSGAS-27MAR31-T10.00                 0.05  0.06    1.0      0.40     0.90  11317.89
+KXMARCELLUSGAS-27MAR31-T10.25                 0.01  0.02    1.0      0.14     0.64  0.0
+KXMARCELLUSGAS-27MAR31-T9.00                  0.98  0.99    1.0      0.07     0.57  0.0
+KXMARCELLUSGAS-27MAR31-T9.25                  0.98  0.99    1.0      0.07     0.57  0.0
+KXMARCELLUSGAS-27MAR31-T9.50                  0.95  0.96    1.0      0.27     0.77  2.04
+KXMARCELLUSGAS-27MAR31-T9.75                  0.54  0.55    1.0      1.74     2.24  0.35
+KXNDKOIL-27FEB26-T421.101                     0.05  0.07    2.0      0.46     1.46  800.98
+KXOILRIGS-26-420                              0.99  None   one-sided (no two-sided quote: nothing to hold-to-settle against)   25.0
+KXOILRIGS-26-480                              0.15  0.16    1.0      0.95     1.45  50.0
+KXPAGAS-27FEB26-T7.675792                     0.89  0.93    4.0      0.46     2.46  0.0
+KXSPRLVL-26DEC30-T256                         None  0.05   one-sided (no two-sided quote: nothing to hold-to-settle against)   832.72
+hurdle = half the spread (vs the mid) + the taker fee at the ask: the edge versus the MID that a take-and-hold must beat before model error
+
+== B. independent settlements available 2027-01-01..2027-06-30 (nested rungs of one release = one bet)
+   26  KXEIACRUDEW (weekly crude, one event per print)                      Wednesdays 2027-01-06..06-30; holiday shifts do not change the count; ASSUMES a new event is listed every week (seen: 12-23, 12-30)
+   26  KXSPRLVL (weekly SPR)                                                same calendar; ASSUMES weekly relisting (seen 12-23, 12-30); rungs mostly one-sided
+    6  KXEIAGASINVM / REFUTILM / CRUDEXPM (monthly EIA first prints)        Jan-29 .. Jun-30 prints, one per month per series; ONLY the Nov-2026 events are listed today, later months are ASSUMED; three series on the same release dates are correlated, not 3x
+    1  KXOILRIGS-26                                                         one settlement (final 2026 print, 12-30)
+    1  KXBARRELS-26                                                         one settlement (October PSM first print, expected 12-31)
+    3  KXPAGAS / KXNDKOIL / KXMARCELLUSGAS (annual state / STEO ladders)    one settlement each (2027-02-26, 02-26, 03-31), different numbers
+    7  KXERCOT*M (monthly power hubs)                                       Dec-2026 .. Jun-2027 months; the three hubs of one month move together (one bet); ASSUMES monthly relisting
+
+events needed for a hold-to-settlement edge delta at entry price p (one contract type per event, one-sided 5%, power 80%): n = (1.645+0.842)^2 p(1-p)/delta^2
+p      d= 3c  d= 5c  d=10c  d=20c  
+0.05     327     118      30       8  
+0.15     876     316      79      20  
+0.30    1443     520     130      33  
+0.50    1718     619     155      39  
+0.85     876     316      79      20  
+minimum edge (cents/contract) detectable with the events above (p = 0.30 and p = 0.50 entry):
+  n= 1: p=0.30: 113.9c  p=0.50: 124.3c
+  n= 3: p=0.30:  65.8c  p=0.50:  71.8c
+  n= 6: p=0.30:  46.5c  p=0.50:  50.8c
+  n= 7: p=0.30:  43.1c  p=0.50:  47.0c
+  n=26: p=0.30:  22.3c  p=0.50:  24.4c
+
+== C. continuous scorer of the weekly crude seed: z = (print - seed centre)/seed sd; if the seed is too narrow, Var(z) = (true sd/seed sd)^2
+seed sd 3.6 (the live fit, see 113/715) against true pre-API sd 5.2-5.4 (113 section 3: weekly change sd 5.19-5.40); variance ratio r^2:
+  true sd 4.4: ratio of variances 1.49: events for 80% power at 5%: 75  (mean(z^2) must exceed 1.28)
+  true sd 5.2: ratio of variances 2.09: events for 80% power at 5%: 22  (mean(z^2) must exceed 1.54)
+  true sd 5.4: ratio of variances 2.25: events for 80% power at 5%: 18  (mean(z^2) must exceed 1.60)
+(the centre is assumed known; a centre bias adds to mean(z^2). 'Print' = the EIA first print, bracketed to 1 Mbbl by the settled rungs.)
+
+== D. dry run on the settled KXEIACRUDEW events in the ledger
+  K:KXEIACRUDEW-26DEC23: settle value in ledger 423.3 ; settled rungs 12: YES up to T423, NO from T424 => print in (423.0, 424.0]
+    last frame >=24 h before close (pre-API seed): frame 12-22 15:13Z (24.3 h before close), 7 rungs, fit centre 421.96 sd 3.14; print 423.3 -> z +0.43, PIT 0.66
+    last frame before close : 12-23 15:12Z too few two-sided rungs (11 rungs)
+
+== E. ledger facts quoted in the idea
+  KXBARRELS-26-14.00 | 12-20 00:06Z mid 0.845 (0.83/0.86) | 12-22 17:16Z mid 0.850 (0.83/0.87) | 12-25 12:00Z no frame within 6 h | 12-28 18:03Z mid 0.570 (0.50/0.64)
+  KXBARRELS-26-14.10 | 12-20 00:06Z mid 0.390 (0.37/0.41) | 12-22 12:07Z mid 0.430 (0.41/0.45) | 12-25 12:08Z mid 0.135 (0.10/0.17) | 12-28 18:03Z mid 0.085 (0.06/0.11)
+  KXOILRIGS-26-480 | 12-20 00:06Z mid 0.255 (0.22/0.29) | 12-25 12:08Z mid 0.205 (0.16/0.25) | 12-28 18:03Z mid 0.155 (0.15/0.16)
+
+== F. KXOILRIGS-26-480 after the 12-23 print (oil rigs 477, +1: boereport 12-23, opened by this author); the last 2026 print needs a change >= +3
+  weekly changes (AOGR series copied from the INVENTORY-706 script, one inconsistent 2025 week dropped): all n=101 mean +0.13 sd 3.85; 2026 n=50 mean +1.28 sd 3.05
+  empirical P(change >= +3): all 20/101 = 0.198; 2026 12/50 = 0.240; last 13 weeks 4/13
+  Dec 20-31 prints in the series: [('12/23/2025', 3), ('12/30/2025', 3)]
+  normal fair P(>= +3) zero drift, 2026 sd               : 0.206
+  normal fair P(>= +3) zero drift, all sd                : 0.258
+  normal fair P(>= +3) 2026 mean drift, 2026 sd          : 0.345
+  normal fair P(>= +3) half of 13-week drift (+0.9/wk)   : 0.302
+  ladder: YES 480 bid 0.15 / ask 0.16; taker fee at the ask 0.95c => break-even fair 0.1695; NO side (hit the 0.15 bid) cost 0.85 + fee 0.90c => break-even P(YES) 0.1410

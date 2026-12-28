@@ -1,0 +1,83 @@
+---
+id: INVENTORY-718
+title: The inventory / scheduled-release ladders cannot show a 3-10c hold-to-settlement edge on this ledger before mid-2027 - fee plus half-spread is 2-9c a contract on every live rung, the weekly crude ladder has 26 settlements in H1 2027 and needs 520-619 for a 5c edge, so the only resolvable test is a continuous seed-width scorer on the weekly print (18-22 usable prints, 2027-04-21 to 05-19); no new edge found in a re-census on 12-28 (REJECTED as a hold-to-settlement strategy; free dated scorer declared)
+family: inventory
+desk: P7, P1
+mandate: P7, P1
+author: researcher subagent (Head of Research, inventory arm chosen by exploration, 2026-12-28)
+status: rejected
+claimed_by: null
+created: 2026-12-28
+---
+
+## Hypothesis
+**The claim tested, and rejected:** "an inventory or scheduled-release ladder (weekly EIA crude or SPR, monthly EIA first prints, Baker Hughes rigs, EIA production, monthly power) priced off a seed or a stale level offers a hold-to-settlement edge of 3-10c a contract after fees that this fund can establish on its own ledger inside the first half of 2027". The 15 INVENTORY and 14 STORAGE files already hold the specific mispricing candidates (seed width and year-end tail 113/715/316, API pass-through 307, SPR persistence 712, monthly gaps 705/716/112, rigs 706/707, production 708-711, power 717). I did not add an 18th candidate, because the arithmetic below says none of them, nor any rung on the live books, can be settled by outcomes on a fund-sized timeline. A re-census on 2026-12-28 (four connector searches and the newest ledger frame) found no inventory series that the 25-series census in STORAGE-317 did not already list.
+What can be resolved is one **continuous** question that every weekly crude event answers with a full number, not a coin: is the weekly crude ladder's resting seed too narrow before the Tuesday API print? That is the open core of 113/316/311, and this file turns it into one scorer with a power calculation and a date.
+
+## Mechanism (why the edge would exist, who is on the other side, and why it cannot be proved)
+- **Counterparty (observed, not new):** a resting seed on the weekly crude ladder that nobody trades against (INVENTORY-715: centre 421.97-422.05 in 49 frames of the 12-23 event, 422.05 on the 12-30 event, sd 3.6-3.8, open interest 109 across twelve rungs on 12-22; this file's own fit of the last frame at least 24 h before the 12-23 close gives centre 421.96, sd 3.14 on 7 rungs, `inventory-718-wall.out.txt` section D), and headline-driven retail flow on production and rig ladders (INVENTORY-708: KXBARRELS-26-14.10 mid 0.39 on 12-20, 0.43 on 12-22, 0.135 on 12-25, 0.085 on 12-28 with no print on the settlement series in between; 14.00 mid 0.85 to 0.57). They keep paying only until the next print re-quotes the ladder, which is the reason the edge is a few cents and not tens.
+- **Why it cannot be shown:** each release is one Bernoulli bet per rung and the rungs of one release are nested (one bet). A hold-to-settlement edge of delta cents on an entry at price p needs n = (1.645+0.842)^2 p(1-p)/delta^2 releases (one-sided 5%, power 80%). The edge sizes the open ideas claim (113: +21c in a seed-priced simulation; 706: +3 to +18c; 708: +6c) are 4-20 times smaller than anything n = 1 to 26 can distinguish from luck.
+
+## Markets and data
+- Kalshi series: KXEIACRUDEW (weekly, close 15:29Z the print Wednesday), KXSPRLVL, KXOILRIGS-26, KXBARRELS-26, KXEIAGASINVM, KXEIAREFUTILM, KXEIACRUDEXPM (monthly first prints, 2027-01-29), KXPAGAS, KXNDKOIL, KXMARCELLUSGAS, KXERCOT{NORTH,HOUS,WEST}M. Fee list `["k", 1.0, 0]` on every one in the frames: taker `ceil(0.07*C*P*(1-P))`, maker fee 0 (flag 0; only KXAAAGASM charges maker in this universe, per CROSSTENOR-403/616).
+- Ledger: newest frame 2026-12-28 19:36Z (415 frames since 12-19), `data/meta/settle_values.json` (KXEIACRUDEW-26DEC23: 423.3), `panel.outcomes` (rung results: YES up to T423, NO from T424; SPR 12-23: YES up to T259). The ledger holds exactly **one settled KXEIACRUDEW event, one KXSPRLVL event and no settled rung of any other series in this file** (same count STORAGE-317 found on 12-24, plus the 12-23 pair).
+- Scripts: `research/notes/inventory-718-wall.py`, output `research/notes/inventory-718-wall.out.txt` (read-only; run from the repo root with `python3 -I -c "import sys; sys.path.insert(0,'.'); import runpy; runpy.run_path('research/notes/inventory-718-wall.py', run_name='__main__')"`).
+- Clock: slow (30 min); the scorer needs the last frame at least 24 h before each close (before the API print).
+
+## Expected edge net of fees and spread, and capacity
+**A. The wall on the live books (newest frame, 100 lots, taker at the ask, hurdle = half the spread to the mid + fee):**
+
+| rung (12-28 19:36Z) | bid / ask | spread c | fee c at ask | hurdle c |
+|---|---|---|---|---|
+| KXEIACRUDEW-26DEC30 T421 / T422 / T423 | .55/.63, .45/.53, .31/.41 | 8, 8, 10 | 1.64, 1.75, 1.70 | **5.6, 5.8, 6.7** |
+| KXEIACRUDEW-26DEC30 T420 | .69/.70 (5 lots traded in 24 h) | 1 | 1.47 | 2.0 |
+| KXBARRELS-26 14.00 / 14.10 / 14.25 | .50/.64, .06/.11, .04/.07 | 14, 5, 3 | 1.62, 0.69, 0.46 | **8.6, 3.2, 2.0** |
+| KXOILRIGS-26-480 | .15/.16 | 1 | 0.95 | 1.5 |
+| KXERCOTNORTHM-01DEC26 T20 / T25 / T30 | .26/.31, .02/.08, .02/.03 | 5, 6, 1 | 1.50, 0.52, 0.21 | 4.0, 3.5, 0.7 |
+| KXPAGAS T7.675792 / KXNDKOIL T421.101 | .89/.93, .05/.07 | 4, 2 | 0.46, 0.46 | 2.5, 1.5 |
+| KXMARCELLUSGAS T9.75 / T10.00 | .54/.55, .05/.06 | 1, 1 | 1.74, 0.40 | 2.2, 0.9 |
+| KXEIAGASINVM-27JAN29 T195 | .01/.04 | 3 | 0.27 | 1.8 |
+| KXSPRLVL-26DEC30 T256 | no bid / .05 | one-sided | - | no two-sided quote |
+
+The weekly crude body (T421-T423) needs 5.6-6.7c of true edge before any model error; 113 and 715 measure their calendar effects with se of 0.6-1.2 Mbbl on the centre, which is 10-25c on a body rung.
+**B. Independent settlements available 2027-01-01 to 06-30 (nested rungs one bet):** weekly crude 26, weekly SPR 26 (rungs mostly one-sided), monthly EIA first prints 6 per series (only the Nov-2026 events exist today; later months are assumed), power 7 months (three hubs of a month are one bet), rigs 1, KXBARRELS 1, state and STEO annual ladders 3.
+**C. Events needed (one contract per event):**
+
+| entry p | delta 3c | 5c | 10c | 20c |
+|---|---|---|---|---|
+| 0.05 | 327 | 118 | 30 | 8 |
+| 0.15 | 876 | 316 | 79 | 20 |
+| 0.30 | 1,443 | 520 | 130 | 33 |
+| 0.50 | 1,718 | 619 | 155 | 39 |
+
+Smallest detectable edge with n weekly events: **n = 26: 22.3c at p 0.30, 24.4c at p 0.50**; n = 6: 46-51c; n = 1: 114-124c. Two caveats on the numbers: the formula uses the entry price's payoff variance (the true-probability variance differs by a few percent) and counts one rung per event; a hit rate read on several rungs of one print is still one bet, so more rungs do not add power.
+**D. The continuous scorer (the only resolvable cell).** z = (EIA first print - seed centre) / seed sd, from a least-squares probit fit to the two-sided mids of the last frame at least 24 h before the close, the print bracketed to 1 Mbbl by the settled rungs (or read from `settle_values.json`). If the true pre-API sd is 5.2-5.4 (INVENTORY-113 section 3: weekly change sd 5.19-5.40) against a seed sd of 3.6, Var(z) is 2.09-2.25 and a one-sided 5% test of mean(z^2) with the centre known reaches 80% power at **22 events (sd 5.2) or 18 events (sd 5.4)**; at a true sd of 4.4 it needs 75. Dry run on the one settled event: 12-22 15:13Z frame (24.3 h before close), 7 rungs, centre 421.96, sd 3.14; print 423.3 gives z +0.43, PIT 0.66. n = 1 shows the code runs and nothing else.
+**E. What this file leaves for the open one-subject probes** (they are scored by their own dated files; none is claimed here): the 12-23 Baker Hughes print was **477 (+1)** (boereport 12-23), which is INVENTORY-707's pre-registered point forecast (error 0 against 1 for the no-change comparator; one observation). For the last 2026 print KXOILRIGS-26-480 (bid .15 / ask .16, fee 0.95c, break-even fair 0.1695) needs a change of +3 or more: empirical P over 101 weekly changes in the 706 series is 20/101 = 0.198 (2026 only 12/50 = 0.240, last 13 weeks 4/13), the 2026-sd normal gives 0.206 at zero drift and 0.345 at the 2026 mean drift, so the YES side clears the fee by about +3c to +18c on one subject with model error of the same size; that is INVENTORY-706's trade and I add nothing to it. INVENTORY-708's trade gate (NO 14.10 only if the all-in NO cost is at most 0.65, i.e. YES bid at or above about 0.34) is closed: the 14.10 YES bid is 0.06; its frozen forecast (P >= 14.00 0.40, >= 14.10 0.15) now sits between the ladder's 0.57 and 0.085; the 14.25 bid of 0.04 shows 0.84 contracts, so the 14.25 tail (mid 0.055 against a normal fitted to the 14.00 and 14.10 mids, centre 14.011, sd 0.064, which gives 0.0001) cannot be sold at any size.
+**Capacity:** nil by construction; this file seats nothing. Net P&L claimed: none.
+
+## Kill condition (pre-declared)
+This idea is rejected now; the scorer is the free forward test of the one cell that can be resolved.
+1. **Scorer (free, dated):** after every KXEIACRUDEW settlement run `inventory-718-wall.py` section D (it picks up every settled event in the ledger automatically) and log z, with at least 4 two-sided rungs in the pre-API frame. **Decision on 2027-04-21 (the 18th weekly event, counting 12-23 and 12-30 as the 1st and 2nd) if at least 18 events are usable, otherwise on 2027-05-19 (the 22nd):** the seed is "too narrow" if mean(z^2) exceeds the 95% critical value for that n (1.60 at n = 18, 1.54 at n = 22); it is "calibrated" if mean(z^2) is below 1.30; in between is "unresolved" and the cell is closed unresolved. A calibrated verdict ends the weekly-crude seed-width claim in 113/311/316/715 together.
+2. **Recorder condition:** if fewer than 12 of the first 22 events have a usable pre-API frame (the recorder drops rungs whose vol24 is 0; the 12-23 event gave 7 usable rungs, the 12-30 event shows 4 today), the verdict is "untestable on this ledger" and the open request is one Engineering line: record every two-sided rung of KXEIACRUDEW and KXSPRLVL regardless of vol24 (already asked in 705, 707, 715).
+3. **Reopen the hold-to-settlement claim** only if a series with at least 30 independent settlements per half-year and a hurdle under 3c appears in the census (STORAGE-317's rerun date 2027-01-15 applies); none exists today.
+
+## Risks and failure modes
+- **The calendar is partly assumed.** Weekly relisting is seen for two weeks (12-23, 12-30), not for 26; monthly EIA events beyond Nov-2026 are not listed yet; ERCOT months beyond December are assumed. Fewer events only strengthens the rejection.
+- **The seed sd is read from a fit to 4-7 rungs and moves** (3.14 on the 12-23 pre-API frame in this file, 3.6-3.8 in 715 on the 12-30 listing). The dry-run z therefore carries fit error; the scorer's frame rule (last frame at least 24 h before close, at least 4 two-sided rungs) is fixed in code, but the very test it feeds assumes the centre is right: a biased centre inflates mean(z^2) and would be read as "too narrow". Report the mean of z next to mean(z^2); a mean far from 0 is a centre problem, not a width problem.
+- **The power formula is the textbook one** with the entry-price variance and one contract per event; a bot that trades five events a week of different series (rigs, gas inventory, power) would have more independent bets per month, but the series are different numbers with different models, so the same-model sample does not grow.
+- **Hindsight on the cell:** the 18-22-event requirement assumes the 5.2-5.4 sd from INVENTORY-113, which was read in the same session as the seed width it indicts; the lower plausible true sd (4.4) needs 75 events, which no 2027 H1 calendar delivers.
+- **ERCOT month-to-date route not opened.** INVENTORY-717's data gap is unchanged: ERCOT's daily page 20261222_real_time_spp.html opened (96 intervals, HB_NORTH 10.10 to 23.61, HB_HOUSTON 13.13 to 27.37), but only the 12-19 and 12-22 day pages are surfaced by search, URL edits to other dates were refused (PROVENANCE_REQUIRED), and Vistra's weekly update shows no hub prices; so the December month-to-date behind KXERCOTNORTHM-01DEC26-T20 (bid .26 / ask .31, 748.8 lots traded in 24 h, 95%-of-intervals missing-data rule in the rules text) is still unknown to this fund. I claim nothing on it.
+- **Lessons it could repeat:** a ladder is one subject (P3-02); a booked edge several times the usual is a model or input flag (P2-05, P4-09, P3-01); P&L on one unsettled subject is unproven (P8-01).
+- **What could make this wrong:** a quant who finds an intra-week signal with a 50+ per-year event count (for example a dated release with daily frames) would not be bound by the 26-event wall; none of the series here has one.
+
+## Sources (each opened by the author this session unless marked as repo or ledger)
+- [boereport 2026-12-23: US energy firms add drilling rigs for a third week](https://boereport.com/2026/12/23/us-energy-firms-add-drilling-rigs-for-third-week-in-a-row-baker-hughes-says/) - week ended 12-23: oil rigs 477 (+1, highest since April 2025), gas 127 (+1), total 614 (+2, highest since April 2024); released two days early for Christmas (stored copy retrieved 2026-12-27 21:24 UTC).
+- [ERCOT real-time SPP display for 2026-12-22](https://www.ercot.com/content/cdr/html/20261222_real_time_spp.html) - 96 fifteen-minute intervals, HB_NORTH 10.10 to 23.61, HB_HOUSTON 13.13 to 27.37 (stored copy retrieved 2026-12-28 10:59 UTC); used only to show that a day page is readable, not for any rung.
+- [Vistra ERCOT weekly market update](https://commercial.vistracorp.com/market-reports/ercot-weekly-market-update/) - latest issue covers the week ending 2026-12-14 and shows no hub average prices (Cal 2027 near $39 forward only); no number from it is used.
+- [EIA Petroleum Supply Monthly front page](https://www.eia.gov/petroleum/supply/monthly) - stale stored copy (retrieved 2026-10-25): "Next Release Date: October 30, 2026", latest data July 2026; no October-data date was obtained, so INVENTORY-708's 12-31 release remains unverified.
+- Kalshi connector, public tools, 2026-12-28: `get_market KXERCOTNORTHM-01DEC26-T20` at 20:20:59Z (yes bid 0.26 x50 / ask 0.31 x109, open interest 642.90, volume 1,772.89, rules: all-hours ERCOT North Hub average above $20 in December 2026, NP6-905-CD, equality resolves No, 95% availability rule); `search_markets` at 20:12Z for "EIA natural gas storage Bcf week", "EIA distillate gasoline inventories week ending", "Baker Hughes rig count", "Cushing refinery utilization crude exports imports EIA" (first page of each, 10 events; the only EIA-release series returned: KXEIAGASINVM-27JAN29, KXEIACRUDEW-26DEC30, KXOILRIGS-26, KXEIAREFUTILM-27JAN29, KXEIACRUDEXPM-27JAN29, KXBARRELS-26, KXMARCELLUSGAS-27MAR31, KXPAGAS-27FEB26; no weekly distillate, gasoline, Cushing, refinery or gas-storage series).
+- Ledger (read only): `data/snaps` and panel frames 2026-12-19 to 12-28 19:36Z; `data/meta/settle_values.json`; `panel.outcomes`; repo files `research/ideas/INVENTORY-112..113, 704..717`, `STORAGE-305..318`, `research/notes/inventory-706-oilrigs-2026-12-22.py` (weekly rig series reused, not re-opened at AOGR), `research/notes/p1-eia-tail-oos-2026-12-25.md`, `research/calibration/latest.md` (generated 12-28 20:09Z: KXEIACRUDEW 45 observations, 1 event; KXSPRLVL 3, 1 event; both "insufficient").
+- Tried and blocked, not relied on: EIA `LeafHandler ... s=MCRFPUS2` (PROVENANCE_REQUIRED, not retried); ERCOT day pages other than 12-22 (refused). The EIA table `MTTFPUS1` I did open is crude plus petroleum products in thousand barrels per month, not the settlement series, and is not used.
+
+## Review (source check, 2026-12-28)
+VERIFIED WITH CORRECTIONS. Reviewer (Head of Research) opened the boereport page: oil rigs 477 (+1, highest since April 2025), gas 127 (+1), total 614 (+2, highest since April 2024) match. Correction: the page gives the gas count as "highest since November 20", not a date the idea quotes; nothing in the idea depends on it. The ERCOT, Vistra and EIA PSM citations are labelled by the author as not used for any rung; the EIA PSM copy is stale (Oct 25), so INVENTORY-708's 12-31 release date stays UNVERIFIED. Status `rejected` stands as a power argument, not a measured null of any rung: the only live forward test is the weekly-crude seed-width z scorer (decision 2027-04-21 or 2027-05-19). Open flag for desks (not a new idea): KXERCOTNORTHM-01DEC26-T20 (month-to-date vs the $20 line, INVENTORY-717) is unassessed and resolves in days; no desk should treat this rejection as covering it.
