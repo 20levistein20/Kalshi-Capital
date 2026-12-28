@@ -15,9 +15,9 @@ def test_locked_risk_values():
                   ROOKIE_ALLOC_MULT=0.5, NEW_PM_MAX_CAPITAL=100_000.0, BOTTOM_CHANGE=-0.35, CIO_ADJUST_MAX=0.10,
                   MATURITY_DAYS=21, MIN_DD_FLOOR=0.01, BOT_MIN_FILLS_TO_RANK=20, KINGS_TRADERS_MIN_FILLS=30,
                   PAPER_BONUS_RATE=0.20, GRAD_MIN_DAYS=30, GRAD_MIN_SETTLED=50, GRAD_MIN_SHARPE=1.5, GRAD_MIN_DSR=0.95,
-                  GRAD_MAX_DD=0.05, PM_MIN_SHIFT_EVERY_HOURS=8)
+                  GRAD_MAX_DD=0.05, PM_MIN_SHIFT_EVERY_HOURS=24)
     for k, v in expect.items():
         assert getattr(R, k) == v, k
     assert R.RANK_CHANGES == {1: 0.40, 2: 0.15}
-    assert R.SHIFT_WEIGHTS == {"king": (4.0, 8), "top3": (2.0, 4), "other": (1.0, 2), "probation": (0.5, 1)}
+    assert R.SHIFT_WEIGHTS == {"king": (4.0, 3), "top3": (2.0, 2), "other": (1.0, 1), "probation": (0.5, 0)}
     assert R.POD_START_CAPITAL * R.N_PODS + R.RESERVE_START == R.FUND_AUM

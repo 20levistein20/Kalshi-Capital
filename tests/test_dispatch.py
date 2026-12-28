@@ -41,13 +41,13 @@ def test_king_gets_more_shifts_and_probation_fewer():
     sessions = [{"ts": NOW - 3 * 3600, "status": "done", "role": "PM", "pod": p, "kind": "shift", "id": p} for p in ("P1", "P2", "P3")]
     shifts = [i for i in _plan(state=st, kings=kings, sessions=sessions) if i["kind"] == "shift"]
     assert [i["pod"] for i in shifts] == ["P1", "P2", "P3"]
-    assert shifts[0]["subagents"] == 8 and shifts[-1]["subagents"] == 1
+    assert shifts[0]["subagents"] == 3 and shifts[-1]["subagents"] == 0   # owner 2026-12-28: fewer subagents
 
 
-def test_every_pm_at_least_every_8_hours():
+def test_every_pm_at_least_every_24_hours():
     kings = {"current": {"pod": "P1"}, "ranking": [["P1", {}]]}
     sessions = [{"ts": NOW - 600, "status": "done", "role": "PM", "pod": "P1", "kind": "shift", "id": "x"},
-                {"ts": NOW - 9 * 3600, "status": "done", "role": "PM", "pod": "P2", "kind": "shift", "id": "y"},
+                {"ts": NOW - 25 * 3600, "status": "done", "role": "PM", "pod": "P2", "kind": "shift", "id": "y"},
                 {"ts": NOW - 600, "status": "done", "role": "PM", "pod": "P3", "kind": "shift", "id": "z"}]
     shifts = [i for i in _plan(kings=kings, sessions=sessions) if i["kind"] == "shift"]
     assert shifts[0]["pod"] == "P2" and "overdue" in shifts[0]["why"]
@@ -74,7 +74,7 @@ def test_black_queues_hire_and_postmortem_until_hired():
 def test_missed_bells_are_detected_only_after_the_first_bell():
     assert dispatch.missed_bells([], NOW) == []
     first = [{"ts": NOW - 23 * 3600, "status": "claimed", "bell": "A", "id": "x"}]
-    assert len(dispatch.missed_bells(first, NOW)) >= 60
+    assert len(dispatch.missed_bells(first, NOW)) >= 20          # two bells, each every two hours
 
 
 def test_no_cio_review_before_a_weekly_close():
@@ -118,9 +118,9 @@ def test_pm_shifts_and_desk_jobs_share_one_queue():
     # before: every trade/quant job was inserted ahead of every PM shift at the same priority, so `shift` never ran
     sessions = []
     for p in ("P1", "P2", "P3"):
-        sessions += [_done("quant", "QUANT", p, 7), _done("trade", "TRADER", p, 4), _done("shift", "PM", p, 30)]
+        sessions += [_done("quant", "QUANT", p, 13), _done("trade", "TRADER", p, 9), _done("shift", "PM", p, 90)]
     items = [i for i in _plan(sessions=sessions, seated={"P1": 4, "P2": 4, "P3": 4}) if i["prio"] == 2]
-    assert items[0]["kind"] == "shift"                        # 30 h / 8 h is the most overdue job on the floor
+    assert items[0]["kind"] == "shift"                        # 90 h / 24 h is the most overdue job on the floor
     assert {i["kind"] for i in items[:3]} == {"shift"} and {i["kind"] for i in items} == {"shift", "quant", "trade"}
 
 
@@ -157,11 +157,11 @@ def test_engineering_requests_are_a_scheduled_stream_not_a_starved_backlog():
     assert items.index(eng) < min(k for k, i in enumerate(items) if i["kind"] in ("quant", "trade", "shift"))
     just = sessions + [{"ts": NOW - 1800, "status": "done", "kind": "eng_requests", "role": "ENGINEERING", "pod": None, "id": "e"}]
     assert not any(i["kind"] == "eng_requests" for i in _plan(sessions=just, seated={"P1": 4}, requests=25))
-    later = NOW + 2 * 3600                                    # 2.5 h later with 25 open (>= 10): due again
+    later = NOW + 6 * 3600                                    # 6.5 h later with 25 open (>= 10): due again
     eng = next(i for i in _plan(now=later, health={"ts": later}, sessions=just, requests=25) if i["kind"] == "eng_requests")
     assert eng["prio"] == 2
     few = next(i for i in _plan(now=later, health={"ts": later}, sessions=just, requests=3) if i["kind"] == "eng_requests")
-    assert few["prio"] == 3                                   # 3 open: every 6 h
+    assert few["prio"] == 3                                   # 3 open: every 12 h
 
 
 def test_defer_hours_parks_a_desk_job_but_is_capped():

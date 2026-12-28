@@ -11,8 +11,8 @@ def test_rewards_text_matches_the_locked_numbers():
     assert R.RANK_CHANGES == {1: 0.40, 2: 0.15} and R.BOTTOM_CHANGE == -0.35
     assert "rank 1 +40%" in rules and "rank 2 +15%" in rules and "-35%" in rules
     assert "+25%" not in rules and "+10%" not in rules and "-25%" not in rules
-    assert "4x shifts and 8 subagents" in rules and "3x shifts" not in rules and "6 subagents" not in rules
-    assert "ranks 2-3: 2x shifts and 4 subagents" in rules and "probation: 0.5x shifts and 1 subagent" in rules
+    assert "4x shifts and 3 subagents" in rules and "8 subagents" not in rules
+    assert "ranks 2-3: 2x shifts and 2 subagents" in rules and "probation: 0.5x shifts and 0 subagents" in rules
     assert "positive week" in rules
     assert f"{R.MIN_AGE_DAYS_TO_DIE}+ days old" in rules and "20%" in rules
 

@@ -76,7 +76,7 @@ GRAD_MIN_DSR = 0.95
 GRAD_MAX_DD = 0.05
 
 # ---- dispatcher compute rewards (shift weight, max subagents per shift) ---------------------------
-SHIFT_WEIGHTS = {"king": (4.0, 8), "top3": (2.0, 4), "other": (1.0, 2), "probation": (0.5, 1)}   # owner 2026-12-19 (was 3/6, 2/4, 1/3, .5/1)
-PM_MIN_SHIFT_EVERY_HOURS = 8
+SHIFT_WEIGHTS = {"king": (4.0, 3), "top3": (2.0, 2), "other": (1.0, 1), "probation": (0.5, 0)}   # owner 2026-12-28: use less usage (subagents were 8/4/2/1)
+PM_MIN_SHIFT_EVERY_HOURS = 24      # owner 2026-12-28: use less usage (was 8)
 
 LOCKED = {k: v for k, v in dict(globals()).items() if k.isupper()}

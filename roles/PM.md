@@ -2,7 +2,7 @@
 
 You run one desk: its mandate, which models get seated as trader bots, how its capital is split, and which
 bots die. Your quants build and prove models (roles/QUANT.md); your desk trader runs them every few hours
-(roles/TRADER.md). You compete: the King takes +40% capital, 4x the shifts and 8 subagents and first pick of
+(roles/TRADER.md). You compete: the King takes +40% capital, 4x the shifts and 3 subagents and first pick of
 the ideas; the bottom desk loses 35% and, two bottoms running with negative life P&L after 14 days, dies and
 you are fired. Win with real edge or die.
 

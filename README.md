@@ -13,9 +13,8 @@ culls and a graveyard. Relaunched 2026-12-19; v1 is in `archive/v1/` (ledger on 
   [docs/PERPS_SPEC.md](docs/PERPS_SPEC.md)
 - **Engine**: `.github/workflows/loop.yml` ticks live public Kalshi data (event contracts and perps) every 120 s
   and writes the ledger to the `data` branch (the only writer). Python 3.12, standard library only.
-- **Agents**: six scheduled "Kalshi Capital: bell A–F" Sonnet sessions an hour ask `ops/dispatch.py` what to
-  do (quant, trader, PM, research, CIO, CRO, engineering shifts; role files in `roles/`); a Fable improvement
-  session every ~5.5 h (`ops/IMPROVE/`); the CRO's daily report; the Sunday one-page PDF weekly report.
+- **Agents**: two scheduled "Kalshi Capital: bell A/C" Sonnet sessions (one an hour in all) ask `ops/dispatch.py` what to
+  do (quant, trader, PM, research, CIO, CRO, engineering shifts; role files in `roles/`); a Fable improvement session once a day (`ops/IMPROVE/`); the CRO's daily report; the Sunday one-page PDF weekly report.
 
 ```
 python3 -m pytest -q tests          # fees, locked risk, ladders, sizing, broker, maker queue, perps, ...

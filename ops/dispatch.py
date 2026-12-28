@@ -184,15 +184,15 @@ def _done_since(sessions, kind, since, pod=None):
                for s in sessions)
 
 
-TRADER_MIN_EVERY_H = 3.0
-QUANT_MIN_EVERY_H = 6.0
+TRADER_MIN_EVERY_H = 8.0           # owner 2026-12-28: use less usage (was 3)
+QUANT_MIN_EVERY_H = 12.0           # owner 2026-12-28 (was 6)
 DESK_JOBS = (("trade", "TRADER", TRADER_MIN_EVERY_H), ("quant", "QUANT", QUANT_MIN_EVERY_H),
              ("shift", "PM", float(R.PM_MIN_SHIFT_EVERY_HOURS)))
 SHORT_DESK_BOTS = 3                 # fewer seated bots than this: the desk's quant period is halved
 MIN_GAP_H = 1.0                     # the same desk job is never offered again within an hour of its last shift
-ENG_MIN_EVERY_H = 6.0               # engineering requests: a scheduled stream, not a backlog that never runs
-ENG_BACKLOG_N, ENG_BACKLOG_EVERY_H, ENG_WEIGHT = 10, 2.0, 2.0
-RESEARCH_MIN_EVERY_H = 12.0
+ENG_MIN_EVERY_H = 12.0              # engineering requests: a scheduled stream, not a backlog that never runs
+ENG_BACKLOG_N, ENG_BACKLOG_EVERY_H, ENG_WEIGHT = 10, 6.0, 2.0
+RESEARCH_MIN_EVERY_H = 24.0        # owner 2026-12-28 (was 12)
 DEFER_CAP_H = {"QUANT": 8.0, "TRADER": 6.0, "PM": 8.0}     # `done --defer-hours` can park a desk job this long at most
 
 
@@ -314,7 +314,12 @@ def plan(now, *, state, health, events, sessions, kings, registry, ideas_open=0,
     return items
 
 
-def missed_bells(sessions, now, bells=("A", "B", "C", "D", "E", "F")):
+# Owner 2026-12-28 ("use less usage"): two bells, each every two hours, so one session an hour in all.
+# A fires at :07 on even UTC hours, C at :47 on odd UTC hours. B, D, E and F are switched off.
+BELL_HOUR_PARITY = {"A": 0, "C": 1}
+
+
+def missed_bells(sessions, now, bells=("A", "C")):
     """Scheduled bell slots in the last 24 h with no claim from that bell near the slot."""
     out = []
     claims = [s for s in sessions if s.get("status") == "claimed"]
@@ -325,6 +330,8 @@ def missed_bells(sessions, now, bells=("A", "B", "C", "D", "E", "F")):
         base = int(now // 3600) * 3600 - h * 3600
         for b in bells:
             slot = base + BELL_MINUTES[b] * 60
+            if b in BELL_HOUR_PARITY and int(slot // 3600) % 2 != BELL_HOUR_PARITY[b]:
+                continue
             if slot > now - 600 or slot < now - 86400 or slot < first:
                 continue
             if not any(c.get("bell") == b and abs(c["ts"] - slot) < 1800 for c in claims):

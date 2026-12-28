@@ -55,8 +55,8 @@ in `archive/v1/` with its ledger on the `data-v1` branch.
   the CIO may adjust ±10% with a reason.
 - **Kings**: King of the Week (top pod, positive week) wears the crown, enters the Hall of Fame, writes the PM
   letter every PM reads, and its champion bot becomes the forkable template. King's Traders: the top 3 bots
-  with 30+ fills and positive P&L. Compute is the reward: King 4× shifts and 8 subagents, ranks 2–3 2× and 4,
-  others 1× and 2, probation 0.5× and 1; first claim on new ideas in rank order.
+  with 30+ fills and positive P&L. Compute is the reward: King 4× shifts and 3 subagents, ranks 2–3 2× and 2,
+  others 1× and 1, probation 0.5× and 0 (owner, 2026-12-28: use less usage); first claim on new ideas in rank order.
 - **Paper comp**: each desk accrues 20% of positive net P&L above its HWM; losses carry forward.
 - **Death by ranking**: bottom two weeks running, negative since inception, at least 14 days old (was 21).
 - **Death**: a tombstone, the CRO's post-mortem in LESSONS.md within 24 h, strategy hashes blacklisted, the PM
@@ -84,7 +84,7 @@ $10,000 (Rookies for 7 days at half allocation), $2,500–$30,000 each.
 | P8 | Flow and market making | maker quotes and overreaction fades on the liquid ladders |
 
 ## The organisation
-Six bells an hour (A–F, Sonnet) ask `ops/dispatch.py` what to do; each runs up to its rank's subagent cap in
+Two bells (A and C, Sonnet; each every two hours, one session an hour in all, owner 2026-12-28) ask `ops/dispatch.py` what to do; each runs up to its rank's subagent cap in
 parallel. Per desk: **quant shifts** (build a model and its bot, gate it, backtest it, hand it over),
 **trader shifts** (run the seated bots: regime, parameters inside declared BANDS, pause/flatten kill switches,
 requests to the quants) and **PM shifts** (seat, allocate, retire). Fund-wide: Head of Research (the idea
