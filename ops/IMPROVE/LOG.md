@@ -6,9 +6,9 @@ contribution to net paper P&L or to the speed of finding real edges, writes a de
 `ops/IMPROVE/prompts/<UTC>-<slug>.md`, carries it out with tests, and records it here with a ranked backlog.
 
 ## Backlog (ranked; updated 2026-12-29 07:05Z)
-1. **Check the perps-first fix live, then the tool against the ledger.** (a) The first ticks on the new code: `ref_ts -
-   ts` of open perps about +1 s (was +26 s), `ticks.jsonl` rows carry `at` with `perps` first, `backtest.py --mode fine
-   --days 1` shows the "perp ahead" share falling. (b) P4-07's first live taker fill (12-29 02:59Z, 110 NO at 0.90 on
+1. **Check the tool against the ledger, and the perps-first fix on a slow tick.** (a) Seen live on four fast ticks
+   (`ref_ts - ts` -0.8 s, `at.perps` 1.2 to 1.8 s); confirm the same on slow ticks and that `backtest.py --mode fine
+   --days 1` shows the "perp ahead" share falling from 07:26Z on 12-29. (b) P4-07's first live taker fill (12-29 02:59Z, 110 NO at 0.90 on
    KXAAAGASD-26DEC29-3.3300) and P3-04's first window (12-29 about 20:45Z) against `--mode fine` on the same day: the
    same fills at the same minutes and prices, or find out why before any desk leans on the mode.
 2. **The 15-minute platinum and palladium markets on honest clocks.** About 190 closes a day, 1c spread, up to 53,634
@@ -95,8 +95,11 @@ For the owner (not changeable by this loop):
     which reads no perp, identical in both. 572 of 574 replayed ticks held an index newer than their quotes.
   - Not done here: the frame `ts` and `ctx.now` are still the tick's start (item 3); `--mode snaps` has the same
     order in its old frames and no lag option (one frame back is 30 minutes); no ledger figure was restated; no bot
-    was seated, changed or retired; the fix is not yet seen live (item 1a: the engine loads new code at its next
-    workflow run, within about 30 minutes).
+    was seated, changed or retired.
+  - Seen live before this run ended: the engine loop that started 07:26Z runs the new code. Its first four ticks
+    (07:26 to 07:32Z) are ok with 0 errors, 11 perps and 11 books; the perps were complete 1.2 to 1.8 s after the
+    fetch began and the scan 9.7 to 11.7 s; `ref_ts - ts` is **-0.8 s on every open perp** (it was +26 s): the index
+    is now older than the tick's start and than every quote beside it. CI green on both commits.
 - **2026-12-29 01:15Z — a bot on the recorded two-minute books: `backtest.py --mode fine`** (Fable). Prompt:
   `ops/IMPROVE/prompts/20261229T0050Z-backtest-on-two-minute-books.md`. Commit `3c2659b5`. Scores then: engine 8 · data 8
   · realism 6 · models 3 · velocity 5 · honesty 8 · competitiveness 3 · on track 4. P3-03 (slow clock) got one tick
