@@ -1,0 +1,72 @@
+PRE-REGISTRATION  p6-15m-postfix-prereg-2026-12-29   (Quant P6, written 2026-12-29 before any P&L, Brier or outcome of a post-fix event was computed)
+Paper money only. Nothing seated, no strategy file touched, no commit.
+
+WHAT IS TESTED
+A taker model on KXPLATINUM15M and KXPALLADIUM15M (each event is ONE market: YES if the print at the close is >= strike.floor, fixed at the
+start of the window). Earlier model (research/notes/p6-15m-ref-model-2026-12-29.md): +14.5c a contract with the same-frame perp ref, -11.4c with
+the previous frame's ref, because before the fix the perp ref_ts was 18-68 s NEWER than the quotes. This is a one-shot re-test on frames
+recorded after the fix, where the perp is fetched first and its ref is OLDER than the event quotes of the same frame.
+
+1. DATA CUT (fixed now)
+ - Frames: panel.frames(data, fine=True, start=CUT_TS). Nothing before CUT_TS is used, not even for volatility.
+ - CUT_TS = 1798529197.79 = 2026-12-29 07:26:37.79Z = ts of the first frame after which EVERY frame has the honest order.
+ - Evidence (from the ledger, before any outcome was read): ref_ts - ts of the open perps (all 11 share one value per frame) was +62.2 s in the
+   07:25:09 frame (the last one, a slow tick, no `at` in ticks.jsonl) and -0.79 s in the 07:26:37 frame (the first one, the first with `at` in
+   ticks.jsonl: perps at +1.15 s, scan +9.7 s). In all 242 frames from 07:26:37 to 14:46:04 no open perp has ref_ts > ts, max age 1.34 s.
+   Frames 07:16-07:25 are all perps-last (+18 to +129 s). The engine commit (616e486c, 07:04Z) is not the cut: the running engine switched at
+   the 07:26:37 tick. No ambiguity between the two candidate frames (07:25:09 is old, 07:26:37 is new); the later one is used. The script asserts
+   max(ref_ts - ts) <= 0 over every frame it uses and stops if not.
+ - Events: an event is in the sample if its first frame is >= CUT_TS (its earlier frames, if any, are never used) and it has a result in
+   panel.outcomes by the time the script runs. Events not yet closed or not yet settled are dropped and COUNTED (a time condition, not an
+   outcome condition). Events are never selected on outcomes; outcomes are read only to score after the decision list is built.
+ - Frame validity: the perp is open, ref and ref_ts are present, frame ts - ref_ts <= 10 s (else the frame is skipped), event has strike.floor, yb and ya are both
+   present, ya > yb is not required.
+
+2. MODEL (frozen)
+ - ref = the perp ref of the frame (PLATINUM: P:KXPLATINUMPERP, PALLADIUM: P:KXPALLADIUMPERP), in the same units as the earlier model:
+   d = ln(ref * 1000 / floor).  left = (close - frame ts) / 60 minutes (frame ts is the instant the tick started; the quote is fetched 10-20 s later:
+   stated limitation, not corrected).
+ - P(YES) = Phi( d / ( sigma * sqrt(left / 525600) ) ), clipped to [0.001, 0.999]; no drift, no basis term.
+ - VOL: realised vol of that perp's own ref, annualised: over the perp's (ref_ts, ref) pairs from frames with CUT_TS <= frame ts <= the decision
+   frame's ts (previous frame's ts for the lag line), de-duplicated by ref_ts, restricted to ref_ts within the trailing 3600 s of the latest pair:
+   sigma_hat = sqrt( sum ln(ref_i/ref_{i-1})^2 / sum dt_i ), dt in years (365 d). Need >= 15 non-zero-dt increments (about 30 min of 2-minute
+   frames), else the frame is skipped (no fallback). sigma = max(sigma_hat, 0.20). (Looked at: trailing sigma_hat of 0.41-0.94 on 20 frames of
+   each metal, from frames only; no outcome.)
+ - Fee per contract: f(p) = 0.07 * p * (1 - p).  Edge (YES) = P - ya - f(ya).  Edge (NO) = (1 - P) - (1 - yb) - f(1 - yb).
+ - Primary P&L uses the raw fee f(p) (the fee of a 100-lot, engine/fees.py `fee_per_contract`). Accounting line also reported, not a variant:
+   the one-contract order rounded up to the cent, ceil(100 f)/100.
+
+3. DECISION RULE (frozen)
+ - Walk an event's frames in time order. At the FIRST frame with left in [LO, HI), both quotes present and a valid model, if max(edge_yes, edge_no)
+   > THR, buy ONE contract of that side at the displayed ask (YES at ya, NO at 1 - yb), hold to settlement. Then stop for that event. One contract per
+   event, at most.
+ - Result payoff: YES side: res - ya - fee; NO side: (1 - res) - (1 - yb) - fee; res from panel.outcomes (yes payout).
+ - Size check: displayed size at the ask taken (YES: yas; NO: ybs) against the 1 contract bought, and for scale the contracts a $50 order would take.
+
+4. PARAMETER SETS (3 in total, all will be reported, nothing else will be run on this sample)
+   A (PRIMARY): LO 5, HI 14 minutes left, THR 0.05, realised vol as above
+   B: LO 5, HI 14, THR 0.10
+   C: LO 3, HI 6, THR 0.05   (the window where the old artefact lived)
+ - Every model run in the report is one of A, B, C, each also with the previous frame's ref (the "lag-1" line below). Nothing else is tried; if the script is
+   changed after outcomes are seen, the report must say so and show the first output too.
+
+5. LAG-1 ROBUSTNESS LINE (same rules, A, B, C)
+ - The decision frame supplies the quote and the clock; the perp ref, ref_ts and the vol come from the PREVIOUS frame of the whole stream (the previous tick,
+   about 120 s older). The previous frame must be >= CUT_TS and within 200 s of the decision frame, else the frame is skipped.
+
+6. STATISTICS (frozen)
+ - Unit of independence: the CLOSE TIME. Per-event net cents are averaged within a close time (platinum and palladium events that close together are
+   one bet, they co-move); t = mean / (sd / sqrt(n)) over close-time means, n = close times with a trade. Also reported: per-event mean and t, and n events.
+ - Brier on the same events: the market's mid (yb+ya)/2 against the model P, (a) at the first valid frame of each event in [LO, HI) of the set (one frame per
+   event, all events in the sample with such a frame, traded or not) and (b) over all valid frames in [LO, HI). Also on the traded events only.
+ - Days needed for t = 2: with observed per-close-time effect d = mean / sd, n_needed = (2/d)^2 close times; days = n_needed / (traded close times per day of
+   frames used). Reported only if mean > 0; otherwise "no number of days gives t = +2 at a negative effect".
+
+7. VERDICT RULE (frozen; the three labels below are the only ones)
+ - "EDGE LEAD, NOT A SEAT": A has mean net > 0 and t >= 2.0 on close times, n >= 20 close times, the model's Brier is below the market's Brier on A's one-
+   frame-per-event sample, AND A's lag-1 line has mean net > 0. Even then nothing is seated: it asks for more days.
+ - "NO EDGE": A's mean net <= 0, or A's t < 1, or the model's Brier is not below the market's.
+ - "INCONCLUSIVE": anything else (including n < 20 close times).
+ - B and C are secondary; with three sets they count only at |t| >= 2.4 (0.05 / 3). The report quotes all three and states n is small.
+ - n is whatever the ledger holds at run time (about 7 h of 2-minute frames, a few dozen events). It will be said whole; no bootstrap, no pooling with
+   pre-fix frames.

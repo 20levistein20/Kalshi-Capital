@@ -1,0 +1,95 @@
+POST-FIX RE-TEST (prereg p6-15m-postfix-prereg-2026-12-29.txt). CUT_TS 1798529197.79 = 12-29 07:26:37Z
+frames used 242: 12-29 07:26:37Z to 12-29 14:46:04Z (0.305 days); max(ref_ts - ts) over every open perp in them = -0.03 s (honest order: <= 0)
+15M market-frames 228, events seen 54, with a frame in the window of A and a valid model: 25
+events in sample (closed and settled): 54; dropped as not yet closed 0, closed but not settled 0 (time conditions, not outcome conditions)
+sample: 54 events at 27 distinct close times (platinum and palladium closing together are one close time)
+
+==============================================================================================================
+SAME-FRAME PERP REF (honest order: ref about 1 s after the tick started, quote 10-20 s later)
+set A (PRIMARY) lag0 window [5,14) min left, thr 0.05: 10 events traded (6 won, mean price 16.2c, mean model edge +8.9c), 9 close times | net/contract after raw fee: per close time +38.94c t +2.16; per event +42.88c t +2.59 | one-contract ceil fee: per close time +38.44c t +2.14
+    fills vs displayed: 1 contract each; displayed at the ask taken: min 2, median 82, max 597; events with displayed < 1: 0; a $50 order would get 36% of its size on average (displayed sizes are the quote's, no queue); sides Counter({'N': 9, 'Y': 1}); series Counter({'KXPLATINUM15M': 6, 'KXPALLADIUM15M': 4})
+    days for t=2 at the observed effect: d = 0.721 per close time, n needed 8 close times, 29.5 traded close times a day of frames -> 0.3 days of frames (have 0.31)
+      12-29 10:15:00Z PALLADIUM N at 17c left 8.3m edge +7.4c displayed 82 won 0 net -18.0c
+      12-29 11:00:00Z PALLADIUM N at 20c left 7.9m edge +7.8c displayed 11 won 1 net +78.9c
+      12-29 11:30:00Z PLATINUM  Y at 3c left 7.2m edge +8.4c displayed 70 won 1 net +96.8c
+      12-29 11:45:00Z PALLADIUM N at 10c left 5.7m edge +13.4c displayed 22 won 0 net -10.6c
+      12-29 13:30:00Z PLATINUM  N at 9c left 7.0m edge +5.5c displayed 597 won 1 net +90.4c
+      12-29 13:45:00Z PALLADIUM N at 17c left 10.0m edge +8.7c displayed 2 won 1 net +82.0c
+      12-29 13:45:00Z PLATINUM  N at 24c left 12.0m edge +5.7c displayed 98 won 1 net +74.7c
+      12-29 14:00:00Z PLATINUM  N at 23c left 10.2m edge +6.2c displayed 28 won 1 net +75.8c
+      12-29 14:15:00Z PLATINUM  N at 16c left 7.7m edge +14.1c displayed 483 won 0 net -16.9c
+      12-29 14:30:00Z PLATINUM  N at 23c left 6.7m edge +11.9c displayed 121 won 0 net -24.2c
+    Brier one frame per event (all events with a valid frame in the window) n 25: model 0.2485 market 0.2622
+    Brier paired difference model - market (one frame per event): mean -0.0137, t -1.14 (negative = model better)
+    Brier same, traded events only n 10: model 0.3980 market 0.4322
+    Brier all valid frames in the window n 71: model 0.2092 market 0.2250
+
+set B lag0 window [5,14) min left, thr 0.10: 3 events traded (0 won, mean price 16.3c, mean model edge +13.1c), 3 close times | net/contract after raw fee: per close time -17.27c t -4.39; per event -17.27c t -4.39 | one-contract ceil fee: per close time -17.67c t -4.36
+    fills vs displayed: 1 contract each; displayed at the ask taken: min 22, median 121, max 483; events with displayed < 1: 0; a $50 order would get 53% of its size on average (displayed sizes are the quote's, no queue); sides Counter({'N': 3}); series Counter({'KXPLATINUM15M': 2, 'KXPALLADIUM15M': 1})
+    days for t=2: effect is not positive, no number of days gives t=+2 at it
+    Brier one frame per event (all events with a valid frame in the window) n 25: model 0.2485 market 0.2622
+    Brier paired difference model - market (one frame per event): mean -0.0137, t -1.14 (negative = model better)
+    Brier same, traded events only n 3: model 0.0948 market 0.0279
+    Brier all valid frames in the window n 71: model 0.2092 market 0.2250
+
+set C lag0 window [3,6) min left, thr 0.05: 9 events traded (3 won, mean price 19.8c, mean model edge +9.6c), 8 close times | net/contract after raw fee: per close time +9.31c t +0.86; per event +12.77c t +1.00 | one-contract ceil fee: per close time +8.88c t +0.82
+    fills vs displayed: 1 contract each; displayed at the ask taken: min 5, median 29, max 5037; events with displayed < 1: 0; a $50 order would get 29% of its size on average (displayed sizes are the quote's, no queue); sides Counter({'N': 5, 'Y': 4}); series Counter({'KXPLATINUM15M': 6, 'KXPALLADIUM15M': 3})
+    days for t=2 at the observed effect: d = 0.303 per close time, n needed 44 close times, 26.2 traded close times a day of frames -> 1.7 days of frames (have 0.31)
+    Brier one frame per event (all events with a valid frame in the window) n 34: model 0.1265 market 0.1343
+    Brier paired difference model - market (one frame per event): mean -0.0078, t -0.79 (negative = model better)
+    Brier same, traded events only n 9: model 0.1243 market 0.1528
+    Brier all valid frames in the window n 47: model 0.1154 market 0.1198
+
+==============================================================================================================
+ROBUSTNESS: PREVIOUS FRAME'S REF AND VOL (about 120 s older than the quote)
+set A (PRIMARY) lag1 window [5,14) min left, thr 0.05: 22 events traded (6 won, mean price 26.8c, mean model edge +16.9c), 14 close times | net/contract after raw fee: per close time +3.30c t +0.27; per event -0.72c t -0.07 | one-contract ceil fee: per close time +2.82c t +0.23
+    fills vs displayed: 1 contract each; displayed at the ask taken: min 2, median 28, max 4804; events with displayed < 1: 0; a $50 order would get 33% of its size on average (displayed sizes are the quote's, no queue); sides Counter({'N': 15, 'Y': 7}); series Counter({'KXPLATINUM15M': 12, 'KXPALLADIUM15M': 10})
+    days for t=2 at the observed effect: d = 0.071 per close time, n needed 788 close times, 45.9 traded close times a day of frames -> 17.2 days of frames (have 0.31)
+      12-29 08:15:00Z PALLADIUM N at 35c left 7.0m edge +5.3c displayed 2 won 0 net -36.6c
+      12-29 08:30:00Z PLATINUM  N at 13c left 7.3m edge +8.9c displayed 135 won 0 net -13.8c
+      12-29 10:15:00Z PALLADIUM N at 26c left 13.1m edge +22.6c displayed 10 won 0 net -27.3c
+      12-29 10:15:00Z PLATINUM  N at 32c left 13.1m edge +17.7c displayed 62 won 0 net -33.5c
+      12-29 10:30:00Z PALLADIUM N at 40c left 9.3m edge +6.6c displayed 10 won 1 net +58.3c
+      12-29 10:30:00Z PLATINUM  N at 41c left 9.3m edge +8.9c displayed 130 won 1 net +57.3c
+      12-29 10:45:00Z PALLADIUM Y at 17c left 10.9m edge +8.4c displayed 16 won 0 net -18.0c
+      12-29 10:45:00Z PLATINUM  Y at 25c left 10.9m edge +17.2c displayed 20 won 0 net -26.3c
+      12-29 11:00:00Z PALLADIUM N at 22c left 9.9m edge +20.1c displayed 91 won 1 net +76.8c
+      12-29 11:00:00Z PLATINUM  Y at 24c left 7.9m edge +28.0c displayed 4524 won 0 net -25.3c
+      12-29 11:15:00Z PLATINUM  Y at 3c left 8.2m edge +13.6c displayed 4804 won 0 net -3.2c
+      12-29 11:30:00Z PLATINUM  Y at 3c left 7.2m edge +8.5c displayed 70 won 1 net +96.8c
+      12-29 11:45:00Z PALLADIUM N at 10c left 5.7m edge +22.4c displayed 22 won 0 net -10.6c
+      12-29 13:30:00Z PALLADIUM N at 27c left 13.0m edge +22.4c displayed 7 won 0 net -28.4c
+      12-29 13:30:00Z PLATINUM  N at 14c left 13.0m edge +35.5c displayed 189 won 1 net +85.2c
+      12-29 13:45:00Z PALLADIUM Y at 38c left 8.0m edge +36.0c displayed 13 won 0 net -39.6c
+      12-29 13:45:00Z PLATINUM  Y at 62c left 10.0m edge +7.0c displayed 17 won 0 net -63.6c
+      12-29 14:00:00Z PLATINUM  N at 23c left 10.2m edge +25.2c displayed 28 won 1 net +75.8c
+      12-29 14:15:00Z PALLADIUM N at 49c left 5.7m edge +17.3c displayed 10 won 0 net -50.7c
+      12-29 14:15:00Z PLATINUM  N at 16c left 7.7m edge +10.5c displayed 483 won 0 net -16.9c
+      12-29 14:30:00Z PALLADIUM N at 46c left 6.7m edge +17.8c displayed 7 won 0 net -47.7c
+      12-29 14:30:00Z PLATINUM  N at 23c left 6.7m edge +11.0c displayed 121 won 0 net -24.2c
+    Brier one frame per event (all events with a valid frame in the window) n 25: model 0.2474 market 0.2622
+    Brier paired difference model - market (one frame per event): mean -0.0148, t -0.43 (negative = model better)
+    Brier same, traded events only n 22: model 0.2624 market 0.2771
+    Brier all valid frames in the window n 69: model 0.2456 market 0.2159
+
+set B lag1 window [5,14) min left, thr 0.10: 20 events traded (4 won, mean price 28.2c, mean model edge +20.3c), 12 close times | net/contract after raw fee: per close time -4.33c t -0.42; per event -9.43c t -1.01 | one-contract ceil fee: per close time -4.88c t -0.47
+    fills vs displayed: 1 contract each; displayed at the ask taken: min 7, median 52, max 4804; events with displayed < 1: 0; a $50 order would get 38% of its size on average (displayed sizes are the quote's, no queue); sides Counter({'N': 11, 'Y': 9}); series Counter({'KXPLATINUM15M': 11, 'KXPALLADIUM15M': 9})
+    days for t=2: effect is not positive, no number of days gives t=+2 at it
+    Brier one frame per event (all events with a valid frame in the window) n 25: model 0.2474 market 0.2622
+    Brier paired difference model - market (one frame per event): mean -0.0148, t -0.43 (negative = model better)
+    Brier same, traded events only n 20: model 0.2453 market 0.2504
+    Brier all valid frames in the window n 69: model 0.2456 market 0.2159
+
+set C lag1 window [3,6) min left, thr 0.05: 17 events traded (3 won, mean price 22.1c, mean model edge +20.7c), 10 close times | net/contract after raw fee: per close time -4.79c t -0.56; per event -5.41c t -0.74 | one-contract ceil fee: per close time -5.30c t -0.62
+    fills vs displayed: 1 contract each; displayed at the ask taken: min 6, median 28, max 5037; events with displayed < 1: 0; a $50 order would get 34% of its size on average (displayed sizes are the quote's, no queue); sides Counter({'Y': 12, 'N': 5}); series Counter({'KXPLATINUM15M': 9, 'KXPALLADIUM15M': 8})
+    days for t=2: effect is not positive, no number of days gives t=+2 at it
+    Brier one frame per event (all events with a valid frame in the window) n 33: model 0.1568 market 0.1185
+    Brier paired difference model - market (one frame per event): mean +0.0383, t +1.68 (negative = model better)
+    Brier same, traded events only n 17: model 0.1619 market 0.0923
+    Brier all valid frames in the window n 44: model 0.1343 market 0.0981
+
+==============================================================================================================
+VERDICT (prereg section 7)
+INCONCLUSIVE: A mean +38.94c per close time, t +2.16, n 9 close times (10 events); Brier model 0.2485 vs market 0.2622 on 25 events (model better: True); lag-1 line mean +3.30c (positive: True). n is SMALL: 9 close times from 0.31 days of frames.
+  secondary B: mean -17.27c, t -4.39, n 3 close times; counts only at |t| >= 2.4: True
+  secondary C: mean +9.31c, t +0.86, n 8 close times; counts only at |t| >= 2.4: False
