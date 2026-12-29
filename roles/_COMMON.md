@@ -101,6 +101,21 @@ and 10 minutes before the close with the rungs in the band, their mean mid and t
 "when is this quote there, what does it cost, how much is shown" before you argue about an entry window; it does not
 say whether a cell pays. `python3 scripts/status.py` prints how many days and frames are there.
 
+**A bot on the two-minute books, on its own clock (new 2026-12-29).** `python3 scripts/backtest.py <file> --mode fine
+[--series KXNATGASD] [--clock fast|slow] [--days N]` runs a bot through the real engine on the ledger's own frames at
+the live engine's two clocks: the 30-minute full frames are slow ticks, the near-close frames between them fast ticks,
+so a CADENCE "slow" bot acts every 30 minutes and a "fast" bot every two, exactly as seated (`--clock` runs the same
+file on the other clock, no mutant needed). Quotes and DISPLAYED sizes are the recorded ones, results appear at their
+settle time, nothing is assumed about size. It prints P&L per event, per close time and per close day, the contracts
+got against the contracts displayed at each fill, and a verdict line: quote it whole. What it cannot do: fill a
+resting order (the frames hold no prints: taker bots only), show a market more than 3 h from its close between the
+30-minute frames, read ext feeds, or model latency. Do not replay near-close frames by hand again. It is the ONLY
+mode that can run a bot on the last hour of a daily ladder at the minute the bot acts, and on the hourly and
+15-minute markets: KXPLATINUM15M and KXPALLADIUM15M close about 190 times a day between them at a 1c spread with up to
+50,000 contracts an event, so 20 independent closes arrive in under three hours (the verdict then counts close times,
+not days). Coverage starts 2026-12-27 and grows every day; about 14 s a recorded day for the whole universe, 6 s with
+`--series`. First use: `research/notes/fine-mode-first-output-2026-12-29.md`.
+
 **One cell, checked properly, in one command (new 2026-12-26).** When the scan or a note names a cell (a series, a
 price band, a side, a horizon), do not write another script: `python3 scripts/cell.py --series KXNATGASD --band 10-25
 --side no --h 0.5-1.5 [--placebo KXWTI] [--tried N] [--out research/notes/<name>.md]` (6 s). It scores one

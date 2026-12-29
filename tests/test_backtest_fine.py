@@ -1,0 +1,281 @@
+"""Fine mode (scripts/backtest.py --mode fine): the ledger's two-minute near-close books replayed through the real
+engine on the live clocks. Full frames are slow ticks, fine-only frames fast ticks; a slow bot acts on the former
+only; sizes are the recorded ones; results appear at their settle time; the table counts independent bets."""
+import gzip
+import json
+import sys
+import textwrap
+from pathlib import Path
+
+import backtest as BT
+import kc_helpers as K
+from engine import fine as F
+
+NOW = K.NOW
+CLOSE = NOW + 2 * 3600.0                 # the natgas event closes two hours after the first full frame
+SETTLE = CLOSE + 300.0
+CFG = K.cfg()
+
+
+def rung(t, yb, ya, now, ybs=40.0, yas=30.0, series="KXNATGASD", event="KXNATGASD-E1", close=CLOSE):
+    m = K.mkt(t, yb=yb, ya=ya, ybs=ybs, yas=yas, close=close, series=series, event=event,
+              strike={"type": "greater", "floor": 3.0})
+    for k in ("nbs", "nas", "min"):                          # recorded rows carry neither (engine/runner._compact)
+        m.pop(k, None)
+    return m
+
+
+def full(data, ts, markets):
+    p = Path(data) / "snaps" / F._day(ts) / (F._hms(ts)[:4] + ".json.gz")
+    p.parent.mkdir(parents=True, exist_ok=True)
+    with gzip.open(p, "wt", encoding="utf-8") as f:
+        json.dump({"ts": ts, "ok": True, "markets": markets}, f)
+
+
+def near(data, ts, markets, perps=None):
+    fr = F.build_frame(F.conf({}), {"ts": ts, "ok": True, "markets": markets, **({"perps": perps} if perps else {})}, ts)
+    assert fr is not None
+    F.write_frame(data, fr)
+
+
+def settled(data, results):
+    p = Path(data) / "meta" / "settled.json"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps({mid: [pay, ts] for mid, (pay, ts) in results.items()}))
+
+
+def ledger(data, quote_at=600.0, gap=False):
+    """Full frames every 30 minutes for 2.5 hours and a fine frame every 120 s for the first hour. The rung A is quoted
+    40/42 everywhere except in ONE fine-only frame (NOW + quote_at), where it is 20/24 with 40 contracts on the bid.
+    A far market sits in the full frames only; B is quoted only near the close (fine frames only). `gap` drops the
+    full frame at NOW + 1800, as a slow tick whose frame is missing from the ledger."""
+    far = K.mkt("KXFAR-1", close=NOW + 30 * 86400.0)
+    for i in range(6):
+        t = NOW + i * 1800.0
+        if gap and i == 1:
+            continue
+        full(data, t, [rung("KXNATGASD-E1-A", 0.40, 0.42, t), far] if t < CLOSE else [far])
+    for j in range(0, 31):
+        t = NOW + j * 120.0
+        a = rung("KXNATGASD-E1-A", 0.20, 0.24, t) if t == NOW + quote_at else rung("KXNATGASD-E1-A", 0.40, 0.42, t)
+        near(data, t, [a, rung("KXNATGASD-E1-B", 0.05, 0.07, t)])
+    settled(data, {"K:KXNATGASD-E1-A": (0.0, SETTLE), "K:KXNATGASD-E1-B": (0.0, SETTLE)})
+
+
+def write_strategy(tmp_path, monkeypatch, name, body):
+    (tmp_path / f"{name}.py").write_text(textwrap.dedent(body))
+    monkeypatch.syspath_prepend(str(tmp_path))
+    sys.modules.pop(name, None)
+    __import__(name)
+    return name
+
+
+BOT = """
+    from engine.sdk import Strategy
+
+    SEEN = []          # (now, ids shown) on every tick the bot acted
+
+    class Probe(Strategy):
+        NAME = "fine probe"
+        POD = "P3"
+        THESIS = "buys NO on a natural gas rung quoted 20/24. Wrong if it loses."
+        PARAMS = {}
+        CADENCE = "%s"
+        def on_tick(self, ctx):
+            SEEN.append((ctx.now, sorted(m.id for m in ctx.markets)))
+            for m in ctx.markets:
+                if m.series == "KXNATGASD" and m.yb == 0.20 and ctx.pos(m.token("N")) <= 0:
+                    ctx.buy(m.token("N"), 1000, 0.10, limit=round(1 - m.yb, 4), tag="t")
+"""
+
+
+def test_no_near_close_frames_is_reported_not_raised(tmp_path):
+    snaps, info = BT.fine_replay(tmp_path, cfg=CFG)
+    assert snaps is None and "no near-close frames" in info["why"]
+    assert "skipped" in BT.run_fine("x", "P3", "fast", tmp_path, CFG)
+    near(tmp_path, NOW, [rung("KXNATGASD-E1-A", 0.4, 0.42, NOW)])            # fine frames but no full frame at all
+    snaps, info = BT.fine_replay(tmp_path, cfg=CFG)
+    assert snaps is None and "no full" in info["why"]
+
+
+def test_one_tick_is_one_snapshot_full_frames_are_slow_and_fine_only_frames_are_partial_and_fast(tmp_path):
+    ledger(tmp_path)
+    near(tmp_path, NOW - 240.0, [rung("KXNATGASD-E1-A", 0.4, 0.42, NOW - 240.0)])     # before the first full frame
+    snaps, info = BT.fine_replay(tmp_path, cfg=CFG)
+    snaps = list(snaps)
+    ts = [s["ts"] for s in snaps]
+    assert ts == sorted(ts) and len(set(ts)) == len(ts) and ts[0] == NOW        # starts on a full frame, one per tick
+    by = {s["ts"]: s for s in snaps}
+    first = by[NOW]
+    assert first["clock"] == "slow"
+    assert sorted(m["id"] for m in first["markets"]) == ["K:KXFAR-1", "K:KXNATGASD-E1-A", "K:KXNATGASD-E1-B"]   # B from the fine frame
+    assert sum(1 for m in first["markets"] if m["id"] == "K:KXNATGASD-E1-A") == 1
+    part = by[NOW + 120.0]
+    assert part["clock"] == "fast" and sorted(m["id"] for m in part["markets"]) == ["K:KXNATGASD-E1-A", "K:KXNATGASD-E1-B"]
+    assert all(m["nas"] == m["ybs"] and m["nbs"] == m["yas"] for m in part["markets"])       # NO sizes derived, none invented
+    assert by[NOW + 1800.0]["clock"] == "slow" and by[NOW + 3600.0]["clock"] == "slow"
+    assert [s["clock"] for s in snaps].count("slow") == 6                        # the six full frames
+    assert info["full_frames"] == 6 and info["fine_frames"] == 28 and info["merged"] == 3
+    assert info["dropped_before_first_full"] == 0                                # it lies before the window's start
+    assert info["markets"] == 3 and info["events"] == 2
+
+
+def test_results_appear_once_and_never_before_the_settle_time(tmp_path):
+    ledger(tmp_path)
+    snaps = list(BT.fine_replay(tmp_path, cfg=CFG)[0])
+    shown = {}
+    for s in snaps:
+        for mid, pay in s["resolved"].items():
+            assert s["ts"] >= SETTLE and mid not in shown
+            shown[mid] = pay
+    assert shown == {"K:KXNATGASD-E1-A": 0.0, "K:KXNATGASD-E1-B": 0.0}
+    assert all(not s["resolved"] for s in snaps if s["ts"] < SETTLE)
+    assert snaps[-1]["markets"] and snaps[-1]["ts"] == NOW + 5 * 1800.0         # a recorded frame showed them: no closing frame
+    # results that settle after the last recorded frame come in a closing frame of their own, a slow tick with no market
+    late = NOW + 5 * 1800.0 + 60.0
+    settled(tmp_path, {"K:KXNATGASD-E1-A": (0.0, late), "K:KXNATGASD-E1-B": (1.0, late)})
+    snaps, info = BT.fine_replay(tmp_path, cfg=CFG)
+    snaps = list(snaps)
+    assert all(not s["resolved"] for s in snaps[:-1]) and snaps[-1]["ts"] > late and snaps[-1]["clock"] == "slow"
+    assert snaps[-1]["markets"] == [] and snaps[-1]["resolved"] == {"K:KXNATGASD-E1-A": 0.0, "K:KXNATGASD-E1-B": 1.0}
+    assert info["resolved"] == 2 and info["unresolved_seen"] == 1               # the far market has no result yet
+
+
+def test_series_filter_skips_empty_fine_frames_and_never_a_full_frame(tmp_path):
+    ledger(tmp_path)
+    snaps, info = BT.fine_replay(tmp_path, series=["KXFAR"], cfg=CFG)
+    snaps = list(snaps)
+    assert [s["clock"] for s in snaps] == ["slow"] * 6 and info["skipped_no_market"] == 28
+    assert all(m["series"] == "KXFAR" for s in snaps for m in s["markets"])
+    snaps, info = BT.fine_replay(tmp_path, days=0.0001, cfg=CFG)                # a window with no full frame in it
+    assert snaps is None and "no full" in info["why"]
+    # a window shorter than the coverage starts on the first full frame inside it and says older days were left out
+    old = NOW - 3 * 86400.0
+    full(tmp_path, old, [K.mkt("KXFAR-1", close=NOW + 30 * 86400.0)])
+    near(tmp_path, old, [rung("KXNATGASD-E0-A", 0.4, 0.42, old, event="KXNATGASD-E0", close=old + 3600.0)])
+    snaps, info = BT.fine_replay(tmp_path, days=1.0, cfg=CFG)
+    assert next(iter(snaps))["ts"] == NOW and info["window_cut"] and info["recorded_days"] == 2
+    snaps, info = BT.fine_replay(tmp_path, days=30.0, cfg=CFG)
+    assert next(iter(snaps))["ts"] == old and not info["window_cut"]
+
+
+def test_a_fast_bot_takes_the_two_minute_quote_at_its_recorded_size_and_a_slow_bot_never_sees_it(tmp_path, monkeypatch):
+    ledger(tmp_path)
+    fast = write_strategy(tmp_path, monkeypatch, "bt_fine_fast", BOT % "fast")
+    r = BT.run_fine(fast, "P3", "fast", tmp_path, CFG)
+    assert not r["errors"], r["errors"]
+    seen = sys.modules[fast].SEEN
+    assert len(seen) == r["steps"] == r["fine"]["bot_ticks"] == 34 and r["fine"]["clock_forced"] == 0
+    assert [ids for now, ids in seen if now == NOW + 120.0] == [["K:KXNATGASD-E1-A", "K:KXNATGASD-E1-B"]]   # partial
+    ev, sz = r["by_event"], r["sizes"]
+    # one NO buy at 1 - 0.20 in the frame at +600 s: half of the 40 contracts on the YES bid, settled NO
+    assert sz == {"fills": 1, "got": 20.0, "shown": 40.0, "no_row": 0, "under_5": 0, "share": 0.5, "median_shown": 40.0}
+    assert ev["trades"] == 1 and ev["events"]["n"] == 1 and ev["events"]["won"] == 1 and ev["open_events"] == 0
+    row = ev["rows"][0]
+    assert row["event"] == "K:KXNATGASD-E1" and row["series"] == "KXNATGASD" and row["close"] == CLOSE
+    assert 0 < row["net"] < 20 * 0.20 and abs(row["net"] - r["all"]["pnl"]) < 0.02      # net of the fee; ties to the curve
+    assert ev["unit"] == "day" and "only 1 independent close day:" in BT.fine_verdict(ev)
+
+    slow = write_strategy(tmp_path, monkeypatch, "bt_fine_slow", BOT % "slow")
+    r = BT.run_fine(slow, "P3", "slow", tmp_path, CFG)
+    seen = sys.modules[slow].SEEN
+    assert [now for now, _ in seen] == [NOW + i * 1800.0 for i in range(6)]     # the full frames, nothing between
+    assert r["fine"]["bot_ticks"] == 6 and r["steps"] == 34 and r["sizes"]["fills"] == 0 and r["by_event"]["trades"] == 0
+    assert all("K:KXFAR-1" in ids for _, ids in seen)                           # never a partial cross-section
+    # the same slow FILE on the fast clock is the fast bot: one flag, no mutant
+    sys.modules[slow].SEEN.clear()
+    r = BT.run_fine(slow, "P3", "slow", tmp_path, CFG, clock="fast")
+    assert r["sizes"]["fills"] == 1 and r["fine"]["cadence"] == "fast" and r["fine"]["cadence_from"] == "--clock"
+    lines = "\n".join(BT.report_lines("fine", r))
+    assert "clock: fast (--clock)" in lines and "NOT THERE: prints" in lines and "20 contracts got of 40 displayed" in lines
+    assert "verdict (unit: close day)" in lines and "proof" not in lines.replace("it is not proof of an edge", "")
+
+
+def test_a_missing_full_frame_never_lets_a_slow_bot_act_on_a_partial_frame(tmp_path, monkeypatch):
+    ledger(tmp_path, gap=True)                 # 60 minutes between two full frames, fine frames all the way through
+    slow = write_strategy(tmp_path, monkeypatch, "bt_fine_gap", BOT % "slow")
+    r = BT.run_fine(slow, "P3", "slow", tmp_path, CFG)
+    seen = sys.modules[slow].SEEN
+    assert all("K:KXFAR-1" in ids for _, ids in seen) and [now for now, _ in seen] == [NOW + i * 1800.0 for i in (0, 2, 3, 4, 5)]
+    assert r["fine"]["clock_forced"] >= 1 and r["sizes"]["fills"] == 0
+    assert "set to the recorded tick kind" in "\n".join(BT.report_lines("fine", r))
+
+
+def test_force_clock_moves_only_the_sandbox_clock_and_only_on_a_disagreement(tmp_path):
+    d = tmp_path / "data"
+    d.mkdir()
+    assert BT.force_clock(tmp_path, {"ts": NOW, "clock": "slow"}, 1800.0) == 0          # no state yet: the engine's first tick is slow
+    p = d / "tick_state.json"
+    p.write_text(json.dumps({"n": 3, "slow_ts": NOW, "week": "w"}))
+    assert BT.force_clock(tmp_path, {"ts": NOW + 120, "clock": "fast"}, 1800.0) == 0     # the engine agrees: fast
+    assert BT.force_clock(tmp_path, {"ts": NOW + 1790, "clock": "slow"}, 1800.0) == 0    # the engine agrees: slow (30 min less 20 s)
+    assert json.loads(p.read_text()) == {"n": 3, "slow_ts": NOW, "week": "w"}
+    n = [0]
+    assert BT.force_clock(tmp_path, {"ts": NOW + 2400, "clock": "fast"}, 1800.0, n) == 1  # engine would say slow: held fast
+    st = json.loads(p.read_text())
+    assert st["n"] == 3 and st["week"] == "w" and NOW + 2400 - st["slow_ts"] < 1780
+    assert BT.force_clock(tmp_path, {"ts": NOW + 2500, "clock": "slow"}, 1800.0, n) == 1  # a full frame is a slow tick
+    assert NOW + 2500 - json.loads(p.read_text())["slow_ts"] >= 1780 and n == [2]
+
+
+def _fill(mid, side, qty, px, fee=0.0, kind="buy"):
+    return {"inst": mid + ":" + side, "side": kind, "qty": qty, "px": px, "fee": fee, "ts": NOW}
+
+
+def test_event_table_units_close_times_for_markets_that_close_many_times_a_day_and_days_otherwise():
+    meta, fills = {}, []
+    for i in range(8):                                      # two metals, four 15-minute closes: the same close times
+        for s in ("KXPLATINUM15M", "KXPALLADIUM15M"):
+            mid = f"K:{s}-E{i}-00"
+            meta[mid] = (f"K:{s}-E{i}", s, NOW + (i // 2) * 900.0)
+            fills += [_fill(mid, "Y", 10, 0.90, 0.07), _fill(mid, "Y", 10, 1.0 if i != 5 else 0.0, kind="settle")]
+    ev = BT.fine_events(fills, {}, meta)
+    assert ev["unit"] == "time" and ev["events"]["n"] == 16 and ev["times"]["n"] == 4 and ev["days"]["n"] == 1
+    assert ev["events"]["lost"] == 2 and ev["times"]["lost"] == 1 and ev["trades"] == 16
+    assert abs(ev["events"]["net"] - (14 * (1.0 - 0.07) + 2 * (-9.0 - 0.07))) < 1e-6
+    assert "close time" in BT.fine_verdict(ev)
+    # a daily ladder: nested rungs are one event, the unit is the close day, an event with an open rung is not counted
+    meta = {"K:KXNATGASD-D1-A": ("K:KXNATGASD-D1", "KXNATGASD", NOW), "K:KXNATGASD-D1-B": ("K:KXNATGASD-D1", "KXNATGASD", NOW),
+            "K:KXNATGASD-D2-A": ("K:KXNATGASD-D2", "KXNATGASD", NOW + 86400.0)}
+    fills = [_fill("K:KXNATGASD-D1-A", "N", 10, 0.8), _fill("K:KXNATGASD-D1-A", "N", 10, 1.0, kind="settle"),
+             _fill("K:KXNATGASD-D1-B", "N", 10, 0.9), _fill("K:KXNATGASD-D1-B", "N", 10, 1.0, kind="settle"),
+             _fill("K:KXNATGASD-D2-A", "N", 10, 0.8)]
+    ev = BT.fine_events(fills, {"K:KXNATGASD-D2-A:N": 10}, meta)
+    assert ev["unit"] == "day" and ev["events"]["n"] == 1 and ev["rows"][0]["rungs"] == 2 and ev["open_events"] == 1
+    assert abs(ev["events"]["net"] - 3.0) < 1e-9
+
+
+def test_verdict_needs_units_and_a_t_and_is_never_proof():
+    def ev(nets, unit="time"):
+        c = BT._cluster(nets)
+        return {"unit": unit, "times": c, "days": c}
+    assert BT.fine_verdict(ev([])) == "no closed bet: nothing shown"
+    assert BT.fine_verdict(ev([1.0, -3.0] * 15)).startswith("LOSES on the recorded books")
+    assert "not evidence yet" in BT.fine_verdict(ev([1.0] * 5, "day"))
+    assert "not told apart from luck" in BT.fine_verdict(ev([5.0, -4.0] * 15))
+    lumpy = {"n": 25, "net": 10.0, "mean": 0.4, "t": 2.5, "lost": 0, "worst": 0.1, "best_share": 0.6}
+    assert "one of them is 60% of the profit: not evidence" in BT.fine_verdict({"unit": "day", "days": lumpy, "times": lumpy})
+    good = BT.fine_verdict(ev([1.0, 1.2, 0.8, 1.1] * 6))
+    assert good.startswith("recorded-books evidence") and "it is not proof of an edge" in good
+
+
+def test_a_bot_that_reads_ext_feeds_and_made_no_fill_is_told_why():
+    rr = {"by_event": BT.fine_events([], {}, {}), "reads_ext": True}
+    assert "ext feeds are not in the recorded frames" in "\n".join(BT.fine_lines(rr))
+    rr["by_event"]["trades"] = 2
+    assert "ext feeds are not" not in "\n".join(BT.fine_lines(rr))
+
+
+def test_the_other_modes_keep_the_slow_roster_and_their_clock(tmp_path):
+    tmp = BT._sandbox("x", "P3")
+    try:
+        assert json.load(open(tmp / "root" / "fund" / "roster.json"))["bots"][0]["cadence"] == "slow"
+    finally:
+        import shutil
+        shutil.rmtree(tmp, ignore_errors=True)
+    tmp = BT._sandbox("x", "P3", cadence="fast")
+    try:
+        assert json.load(open(tmp / "root" / "fund" / "roster.json"))["bots"][0]["cadence"] == "fast"
+    finally:
+        import shutil
+        shutil.rmtree(tmp, ignore_errors=True)

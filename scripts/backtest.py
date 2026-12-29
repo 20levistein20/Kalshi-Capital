@@ -7,6 +7,7 @@ perps desk, stress gate, fees) over history, and report what it would have made.
   python3 scripts/backtest.py <file> --mode snaps --days 7                  # the ledger's own 30-min snapshots
   python3 scripts/backtest.py <file> --mode candles --days 30               # perps only: Kalshi hourly candles
   python3 scripts/backtest.py <file> --mode history --series KXNATGASD      # ladders: Kalshi's own months of hourly quotes
+  python3 scripts/backtest.py <file> --mode fine --series KXNATGASD         # the ledger's two-minute books, live clocks
   python3 scripts/backtest.py <file> --params '{"z_in": 2.0}' --json        # a parameter variant
 
 Modes
@@ -36,6 +37,17 @@ Modes
            The report gives P&L per independent event and per close day, and how many fills hit a quote of an hour
            with no trade. It is quotes-only evidence for ladder bots: many events, assumed size. `--series
            KXNATGASD` makes it fast.
+  fine     (by name only: `--mode fine`) the ledger's OWN books at the live engine's two clocks: the 30-minute full
+           frames merged with the near-close frames of engine/fine.py (every live tick, about 120 s apart: the top of
+           book with its real DISPLAYED size of every quoted market within 3 h of its close, since 2026-12-27). The
+           engine runs with the live loop's fast="auto", so a CADENCE "slow" bot acts on the full frames only and a
+           "fast" bot on every frame, exactly as seated; `--clock fast|slow` runs the same file on the other clock.
+           Results appear at their settle time. Nothing is assumed about size: a taker gets the usual share of what
+           was displayed. Not there: prints (a resting order never fills, so taker bots only), markets more than 3 h
+           from their close between the 30-minute frames, ext feeds, latency. The only mode that can run a bot on the
+           hourly and 15-minute markets (KXPLATINUM15M, KXPALLADIUM15M: about 190 closes a day) and on the last hour
+           of a daily ladder at the minute it acts. Reports P&L per event, per close time and per close day, contracts
+           got against contracts displayed, and a verdict line. `--series KXNATGASD` makes it fast.
 Idle rule: both replay modes switch the Referee's idle retirement (fund/risk.py QUANT_IDLE_DAYS) off inside the
 sandbox process only (fund/risk.py is untouched; --keep-idle-rule leaves it on), because a replay starts with no
 fills and would retire any bot on day 5 whatever its logic. The report gives the longest fill-less stretch so a
@@ -69,13 +81,13 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 
 
-def _sandbox(modname, pod, params=None, alloc=10000.0):
+def _sandbox(modname, pod, params=None, alloc=10000.0, cadence="slow"):
     tmp = pathlib.Path(tempfile.mkdtemp(prefix="bt_"))
     (tmp / "root" / "config").mkdir(parents=True)
     (tmp / "root" / "fund").mkdir(parents=True)
     shutil.copy(ROOT / "config" / "fund.json", tmp / "root" / "config" / "fund.json")
     shutil.copy(ROOT / "fund" / "pods.json", tmp / "root" / "fund" / "pods.json")
-    bot = {"id": "BT-1", "pod": pod, "name": "backtest", "module": modname, "alloc": alloc, "cadence": "slow"}
+    bot = {"id": "BT-1", "pod": pod, "name": "backtest", "module": modname, "alloc": alloc, "cadence": cadence}
     if params:
         bot["params"] = params
     json.dump({"bots": [bot]}, open(tmp / "root" / "fund" / "roster.json", "w"))
@@ -240,11 +252,15 @@ def _retirement(tmp, acct, t0, t1):
     return out
 
 
-def _run(modname, pod, snaps, params, split, seed=None, idle_rule_off=True, keep_fills=False, cull_off=True):
+def _run(modname, pod, snaps, params, split, seed=None, idle_rule_off=True, keep_fills=False, cull_off=True,
+         fast=None, cadence="slow", pre_tick=None):
     """Replay `snaps` (a list or any iterable of snapshots in time order: history mode streams them) through the real
-    engine in a sandbox. keep_fills=True adds the bot's own fill rows (buys, sells, settlements) under "_fills"."""
+    engine in a sandbox. keep_fills=True adds the bot's own fill rows (buys, sells, settlements) under "_fills".
+    `fast`, `cadence` and `pre_tick(tmp, snap)` are fine mode's (the live loop's fast="auto" clock, the bot's clock in
+    the sandbox roster, and a call before every tick); their defaults are every other mode's behaviour: each step a
+    slow tick on which every bot acts."""
     from engine.runner import run_tick
-    tmp = _sandbox(modname, pod, params)
+    tmp = _sandbox(modname, pod, params, cadence=cadence)
     try:
         seed_sandbox(tmp, seed)
         curve, errors = [], []
@@ -256,7 +272,10 @@ def _run(modname, pod, snaps, params, split, seed=None, idle_rule_off=True, keep
                 clock[0] = snap["ts"]
                 t0 = snap["ts"] if t0 is None else t0
                 t1 = snap["ts"]
-                s = run_tick(tmp / "root", tmp / "data", now=snap["ts"], snapshot=snap, build_site=False, record=False)
+                if pre_tick is not None:
+                    pre_tick(tmp, snap)
+                s = run_tick(tmp / "root", tmp / "data", now=snap["ts"], snapshot=snap, build_site=False, record=False,
+                             fast=fast)
                 errors.extend(e["err"] for e in s["errors"] if e.get("bot") == "BT-1")
                 a = json.load(open(tmp / "data" / "accounts" / "BT-1.json")) if (tmp / "data" / "accounts" / "BT-1.json").exists() else None
                 if a is not None:
@@ -566,6 +585,260 @@ def history_events(data, fills, open_pos=None):
             "series": {s: _cluster(v) for s, v in sorted(by_series.items())},
             "open_events": sum(1 for ev in ev_net if ev_meta[ev]["open"]),
             "untraded_fills": [untraded, n_trades], "rows": rows}
+
+
+# ------------------------------------------------------------------------------------ fine mode: the two-minute books
+FINE_DAYS = 30.0                         # fine mode: days of near-close coverage replayed by default
+FINE_MERGE_S = 1.0                       # a full frame and a fine frame this close in time are the same live tick
+
+
+def fine_replay(data, days=FINE_DAYS, series=None, cfg=None):
+    """(snapshots, info) for fine mode: the ledger's own frames at the live engine's two clocks. The full 30-minute
+    frames (`snaps/`, the panel) and the near-close frames of engine/fine.py (every live tick, about 120 s apart: the
+    top of book with its DISPLAYED size of every quoted market within a few hours of its close, and the tick's perps)
+    are streamed in time order, each snapshot flagged `clock`: "slow" for a full frame, "fast" for a fine-only one.
+
+      * the window is the last `days` days of the near-close coverage and starts at its first FULL frame, so the first
+        replayed tick is a real slow tick;
+      * a full frame and the fine frame of the same tick are ONE snapshot: the full frame's markets plus the fine rows
+        of markets it does not hold (the recorder keeps traded and watched markets, the fine frame every quoted market
+        near its close). A fine-only snapshot is PARTIAL: only the markets near their close are in it;
+      * `series` keeps markets whose series starts with one of the prefixes; a fine-only frame left empty is skipped,
+        a full frame never (the engine's clock, day and week passes stay as live);
+      * `resolved`: each result once, in the first frame at or after its settle time, and only for markets seen in a
+        replayed frame; a closing frame reveals what is left;
+      * sizes are the recorded ones (nas/nbs derived as in snaps mode); perps are the frame's own; no prints (a
+        resting order never fills), no ext feeds. info["seed"] is the perp candle history (the runner cuts it at each
+        frame's time), the ledger's 30-minute perp bars cut at the first frame, and rules.json.
+
+    `snapshots` is a generator; `info` is filled while it runs (read it after the replay)."""
+    data = pathlib.Path(data)
+    from engine import fine as fine_mod, panel
+    slow_s = float(((cfg or {}).get("tick") or {}).get("slow_minutes", 30)) * 60.0
+    info = {"frames": 0, "full_frames": 0, "fine_frames": 0, "merged": 0, "dropped_before_first_full": 0,
+            "skipped_no_market": 0, "quotes": 0, "markets": 0, "events": 0, "first": None, "last": None,
+            "series": sorted(series) if series else "all", "resolved": 0, "unresolved_seen": 0, "perp_frames": 0,
+            "slow_s": slow_s, "source": "recorded frames: 30-minute full frames and near-close frames (engine/fine.py)"}
+    cov = fine_mod.coverage(data)
+    if not cov.get("days"):
+        info["why"] = "no near-close frames in the ledger (data/fine, data/meta/panel/fine; bash scripts/sync_data.sh)"
+        return None, info
+    start = panel._day_ts(cov["first"])
+    info["recorded_days"] = cov["days"]
+    if days:
+        cut = panel._day_ts(cov["last"]) + 86400.0 - float(days) * 86400.0
+        info["window_cut"] = bool(cut > start)       # older near-close days exist and were left out (--days)
+        start = max(start, cut)
+    first_full = next((fr["ts"] for fr in panel.frames(data, start=start)), None)
+    if first_full is None:
+        info["why"] = "no full 30-minute frame inside the near-close coverage"
+        return None, info
+    want = tuple(series) if series else None
+    bar_s = _bar_s(cfg or {})
+    bars = _read(data / "meta" / "perp_bars.json", {}) or {}
+    cut_b = {t: [r for r in rows if r[0] + bar_s <= first_full] for t, rows in bars.items()}
+    info["seed"] = {"candles": {"ts": 0, "candles": panel.perp_candles(data)}, "bars": {t: v for t, v in cut_b.items() if v},
+                    "rules": _read(data / "meta" / "rules.json", None)}
+    meta = info["_meta"] = {}                       # market id -> (event, series, close): the event table reads it
+
+    def gen():
+        settled = panel.outcomes(data)
+        state = {"due": [], "last": None}           # due: (settle ts, id, payout) of seen markets, not yet revealed
+        events = set()
+
+        def out(fr, kind):
+            ms = [m for m in fr.get("markets") or []
+                  if isinstance(m, dict) and m.get("id") and not (want and not str(m.get("series") or "").startswith(want))]
+            if kind == "fine" and not ms:
+                info["skipped_no_market"] += 1
+                return None
+            derive_no_sizes(ms)
+            for m in ms:
+                if m["id"] not in meta:
+                    meta[m["id"]] = (m.get("event") or m["id"], m.get("series"), m.get("close"))
+                    events.add(m.get("event"))
+                    r = settled.get(m["id"])
+                    if r is not None:
+                        state["due"].append((r[1], m["id"], r[0]))
+                    else:
+                        info["unresolved_seen"] += 1
+            ts = fr["ts"]
+            res = {mid: pay for t, mid, pay in state["due"] if t <= ts}
+            if res:
+                state["due"] = [d for d in state["due"] if d[0] > ts]
+            info["frames"] += 1
+            info["full_frames" if kind == "full" else "fine_frames"] += 1
+            info["quotes"] += len(ms)
+            info["resolved"] += len(res)
+            info["first"] = ts if info["first"] is None else info["first"]
+            info["last"] = state["last"] = ts
+            info["markets"], info["events"] = len(meta), len(events)
+            snap = {"ts": ts, "ok": fr.get("ok") is not False, "src": "fine", "clock": "slow" if kind == "full" else "fast",
+                    "markets": ms, "resolved": res, "trades": {}, "ext": {}}
+            if fr.get("perps"):
+                snap["perps"] = {k: dict(v) for k, v in fr["perps"].items() if isinstance(v, dict)}
+                info["perp_frames"] += 1
+            return snap
+
+        pending = None                              # a full frame waiting for the fine frame of the same tick
+        for fr, src in panel.frames(data, start=first_full, fine=True, with_source=True):
+            if src == "fine":
+                if pending is not None and abs(fr["ts"] - pending["ts"]) < FINE_MERGE_S:
+                    have = {m.get("id") for m in pending.get("markets") or []}
+                    pending["markets"] = list(pending.get("markets") or []) + [m for m in fr.get("markets") or []
+                                                                               if m.get("id") not in have]
+                    if fr.get("perps") and not pending.get("perps"):
+                        pending["perps"] = fr["perps"]
+                    info["merged"] += 1
+                    continue
+                if pending is None and info["frames"] == 0:
+                    info["dropped_before_first_full"] += 1
+                    continue
+                snaps = [out(pending, "full") if pending is not None else None, out(fr, "fine")]
+                pending = None
+            else:
+                snaps = [out(pending, "full") if pending is not None else None]
+                pending = fr
+            for snap in snaps:
+                if snap is not None:
+                    yield snap
+        if pending is not None:
+            yield out(pending, "full")
+        if state["last"] is not None and state["due"]:
+            info["resolved"] += len(state["due"])
+            yield {"ts": max(state["last"] + slow_s, max(d[0] for d in state["due"]) + 1.0), "ok": True, "src": "fine",
+                   "clock": "slow", "markets": [], "resolved": {mid: pay for _, mid, pay in state["due"]}, "trades": {},
+                   "ext": {}}
+
+    return gen(), info
+
+
+def force_clock(tmp, snap, slow_s, count=None):
+    """Fine mode runs the engine with the live loop's fast="auto", so engine/runner.run_tick itself decides whether a
+    tick is slow (30 minutes since the last slow tick, less 20 s) and which bots act. The recorded frames say what the
+    live tick was: a full frame was a slow tick, a fine-only frame a fast one. Where the engine's rule would decide
+    differently (a full frame missing from the ledger, a restart), this moves `slow_ts` in the SANDBOX's own
+    tick_state.json so the recorded kind wins: a slow bot never acts on a partial frame. Returns 1 when it had to."""
+    p = tmp / "data" / "tick_state.json"
+    ts = _read(p, None)
+    if not isinstance(ts, dict) or ts.get("slow_ts") is None:
+        return 0                                    # the first tick is slow by the engine's own rule
+    want_slow = snap.get("clock") != "fast"
+    if (snap["ts"] - ts["slow_ts"] >= slow_s - 20) == want_slow:
+        return 0
+    ts["slow_ts"] = snap["ts"] - slow_s if want_slow else snap["ts"] - 1.0
+    p.write_text(json.dumps(ts))
+    if count is not None:
+        count[0] += 1
+    return 1
+
+
+def fine_events(fills, open_pos, meta):
+    """Per-event P&L of a fine replay from the sandbox's own fill rows. Three clusterings, loosest first: by event
+    (nested rungs of one close are ONE bet), by close TIME (events that close at the same instant are one bet: the
+    daily and weekly ladder of one underlying, platinum and palladium in the same 15 minutes) and by close DAY.
+    `unit` is the one the verdict is judged on: the close day, or the close time when every series the bot traded
+    closes more than once a day on average (hourly and 15-minute markets)."""
+    tok_cash, n_trades = {}, 0
+    for f in fills:
+        inst = f.get("inst") or ""
+        if f.get("perp") or inst.count(":") < 2:
+            continue
+        cash = f["qty"] * f["px"] * (-1.0 if f["side"] == "buy" else 1.0) - (f.get("fee") or 0.0)
+        tok_cash[inst] = tok_cash.get(inst, 0.0) + cash
+        n_trades += 1 if f["side"] in ("buy", "sell") else 0
+    still_open = set(open_pos or {})
+    ev_net, ev_meta = {}, {}
+    for tok, cash in tok_cash.items():
+        mid = tok.rsplit(":", 1)[0]
+        ev, series, close = meta.get(mid) or (mid, None, None)
+        ev_net[ev] = ev_net.get(ev, 0.0) + cash
+        e = ev_meta.setdefault(ev, {"series": series, "close": close, "rungs": 0, "open": 0})
+        e["rungs"] += 1
+        e["open"] += 1 if tok in still_open else 0
+    closed = {ev: v for ev, v in ev_net.items() if not ev_meta[ev]["open"]}
+    by_time, by_day, by_series, s_times, s_days = {}, {}, {}, {}, {}
+    for ev, v in closed.items():
+        c, sname = ev_meta[ev]["close"], ev_meta[ev]["series"] or "?"
+        day = time.strftime("%Y-%m-%d", time.gmtime(c)) if c else ev
+        tkey = int(c) if c else ev
+        by_time[tkey] = by_time.get(tkey, 0.0) + v
+        by_day[day] = by_day.get(day, 0.0) + v
+        by_series.setdefault(sname, []).append(v)
+        s_times.setdefault(sname, set()).add(tkey)
+        s_days.setdefault(sname, set()).add(day)
+    intraday = bool(by_series) and all(len(s_times[s]) / len(s_days[s]) > 1.5 for s in by_series)
+    rows = sorted(({"event": ev, "series": ev_meta[ev]["series"], "close": ev_meta[ev]["close"], "rungs": ev_meta[ev]["rungs"],
+                    "net": round(v, 2)} for ev, v in closed.items()), key=lambda r: (r["close"] or 0, r["event"]))
+    return {"events": _cluster([r["net"] for r in rows]), "times": _cluster(list(by_time.values())),
+            "days": _cluster(list(by_day.values())), "series": {s: _cluster(v) for s, v in sorted(by_series.items())},
+            "open_events": sum(1 for ev in ev_net if ev_meta[ev]["open"]), "trades": n_trades,
+            "unit": "time" if intraday else "day", "rows": rows}
+
+
+def fill_sizes(data, fills):
+    """What the book showed at each taker fill: {"fills", "got", "shown", "share", "median_shown", "under_5"} from the
+    recorded frame of the fill's own tick (the side taken: a YES buy lifts `yas`, a NO buy lifts `ybs`, a sell hits the
+    other one). Fills whose frame row is not found are counted in "no_row"."""
+    from engine import panel
+    want = {}
+    for f in fills:
+        inst = f.get("inst") or ""
+        if f.get("perp") or f.get("maker") or f.get("side") not in ("buy", "sell") or inst.count(":") < 2:
+            continue
+        mid, side = inst.rsplit(":", 1)
+        lifts_yes_ask = (f["side"] == "buy") == (side == "Y")
+        want.setdefault(round(f["ts"], 3), []).append((mid, "yas" if lifts_yes_ask else "ybs", f["qty"]))
+    out = {"fills": sum(len(v) for v in want.values()), "got": 0.0, "shown": 0.0, "no_row": 0, "under_5": 0}
+    if not want:
+        return out
+    shown, left = [], dict(want)
+    for fr in panel.frames(data, start=min(want) - 1.0, end=max(want) + 1.0, fine=True):
+        key = round(fr["ts"], 3)
+        if key not in want:
+            continue
+        by_id = {m.get("id"): m for m in fr.get("markets") or []}
+        rest = []
+        for mid, k, qty in left.get(key) or []:
+            m = by_id.get(mid)
+            if m is None or not m.get(k):
+                rest.append((mid, k, qty))
+                continue
+            out["got"] += qty
+            out["shown"] += float(m[k])
+            out["under_5"] += 1 if qty < 5 else 0
+            shown.append(float(m[k]))
+        left[key] = rest
+    out["no_row"] = sum(len(v) for v in left.values())
+    out["share"] = round(out["got"] / out["shown"], 3) if out["shown"] else None
+    out["median_shown"] = sorted(shown)[len(shown) // 2] if shown else None
+    out["got"], out["shown"] = round(out["got"], 2), round(out["shown"], 2)
+    return out
+
+
+def run_fine(modname, pod, file_cadence, data, cfg, days=FINE_DAYS, series=None, clock=None, params=None, split=0.5,
+             idle_rule_off=True, cull_off=True):
+    """One fine-mode replay: the result dict of `_run` with `by_event` (fine_events), `sizes` (fill_sizes) and `fine`
+    (what was replayed and on which clock), or {"skipped": why}. `clock` overrides the file's CADENCE."""
+    fs, finfo = fine_replay(data, days, series, cfg=cfg)
+    if fs is None:
+        return {"skipped": finfo.get("why") or "no near-close frames"}
+    cadence = clock or file_cadence or "slow"
+    forced, acted = [0], [0]
+
+    def pre_tick(tmp, snap):
+        force_clock(tmp, snap, finfo["slow_s"], forced)
+        acted[0] += 1 if cadence == "fast" or snap.get("clock") != "fast" else 0
+
+    r = _run(modname, pod, fs, params, split, seed=finfo.pop("seed", None), idle_rule_off=idle_rule_off, keep_fills=True,
+             cull_off=cull_off, fast="auto", cadence=cadence, pre_tick=pre_tick)
+    fills = r.pop("_fills")
+    r["by_event"] = fine_events(fills, r.pop("_open"), finfo.pop("_meta", {}))
+    r["sizes"] = fill_sizes(data, fills)
+    finfo.update(cadence=cadence, cadence_from="--clock" if clock else "the file's CADENCE", clock_forced=forced[0],
+                 bot_ticks=acted[0], frames=r["steps"])
+    r["fine"] = finfo
+    return r
 
 
 def _bar_s(cfg):
@@ -899,12 +1172,86 @@ def truncated(rr):
     return rt if rt and (rt.get("share_after") or 0.0) >= STOP_MIN_SHARE else None
 
 
+def fine_verdict(ev):
+    """One line on what a fine replay shows, judged on the unit `fine_events` chose (close days, or close times for
+    markets that close many times a day)."""
+    by_time = ev.get("unit") == "time"
+    d = ev["times"] if by_time else ev["days"]
+    n = d.get("n", 0)
+    u = ("close time" if by_time else "close day") + ("" if n == 1 else "s")
+    if not n:
+        return "no closed bet: nothing shown"
+    if d["net"] <= 0:
+        return f"LOSES on the recorded books: {d['net']} over {n} {u} (mean {d['mean']} each)"
+    if n < HIST_MIN_BETS:
+        return f"positive on only {n} independent {u}: not evidence yet ({HIST_MIN_BETS}+ wanted)"
+    if d["t"] is None or d["t"] < HIST_MIN_T:
+        return (f"positive but not told apart from luck: t {d['t']} on {n} {u} ({HIST_MIN_T:g}+ wanted); "
+                f"{d['lost']} losing, worst {d['worst']} against a mean of {d['mean']}")
+    if (d.get("best_share") or 0) > 0.5:
+        return f"positive, t {d['t']} on {n} {u}, but one of them is {d['best_share']:.0%} of the profit: not evidence"
+    return (f"recorded-books evidence: t {d['t']} on {n} {u}, at real quotes and a share of the size displayed, filled at "
+            f"the instant of the quote. It supports a capped Rookie seat, which is the test of what the venue fills; "
+            f"it is not proof of an edge")
+
+
+def fine_lines(rr):
+    """The report of a fine-mode run: what was replayed, on which clock, what is real and what is missing, and P&L
+    per independent bet."""
+    h, ev, sz = rr.get("fine") or {}, rr.get("by_event") or {}, rr.get("sizes") or {}
+    out = []
+    if h:
+        out.append(f"recorded books {_utc(h['first'])} to {_utc(h['last'])}: {h['full_frames']} full 30-minute frames and "
+                   f"{h['fine_frames']} near-close frames (about two minutes apart), {h['markets']} markets on {h['events']} "
+                   f"events (series {h['series'] if h['series'] == 'all' else ','.join(h['series'])})"
+                   + (f"; {h['skipped_no_market']} near-close frames held no such market and were skipped"
+                      if h.get("skipped_no_market") else "")
+                   + (f"; older near-close days exist ({h.get('recorded_days')} recorded in all): pass --days for more"
+                      if h.get("window_cut") else ""))
+        out.append(f"clock: {h['cadence']} ({h['cadence_from']}): the bot acted on {h['bot_ticks']} of {h['frames']} replayed "
+                   f"ticks, as the live engine runs it (slow ticks on the full frames, fast ticks between)"
+                   + (f"; the engine's clock was set to the recorded tick kind on {h['clock_forced']} ticks"
+                      if h.get("clock_forced") else ""))
+        out.append("REAL: the top of book and its displayed size at each live tick, the results at their settle time, fees, "
+                   "the taker's share of the displayed size (execution.fill_fraction) per tick. NOT THERE: prints (a resting "
+                   "order never fills: taker bots only), markets more than a few hours from their close between the "
+                   "30-minute frames, ext feeds, latency (the fill is at the quote's own instant; a perp `ref` and a ladder "
+                   "quote of one tick are fetched up to about 20 s apart)")
+    if ev:
+        out.append(_cl("bets by event (nested rungs of one close are one bet)", ev["events"]))
+        out.append(_cl("bets by close time (events closing at the same instant are one bet)", ev["times"]))
+        out.append(_cl("bets by close day", ev["days"]))
+        for sname, c in ev["series"].items():
+            out.append(_cl(f"  {sname}", c))
+        if sz.get("fills"):
+            out.append(f"taker fills {sz['fills']}: {sz['got']:g} contracts got of {sz['shown']:g} displayed at the fill "
+                       f"({sz['share']:.0%})" + (f", median displayed {sz['median_shown']:g}" if sz.get("median_shown") is not None else "")
+                       + f", {sz['under_5']} fills under 5 contracts" + (f", {sz['no_row']} without a frame row" if sz.get("no_row") else "")
+                       if sz.get("share") is not None else f"taker fills {sz['fills']}: no frame row found for them")
+        if ev.get("open_events"):
+            out.append(f"{ev['open_events']} events still open at the end (not counted above)")
+        rt = truncated(rr)
+        out.append(f"verdict (unit: close {ev.get('unit', 'day')}): " + fine_verdict(ev) + (
+            f"  [TRUNCATED: retired by '{rt['cause']}' on {_utc(rt['ts'])} with {rt['share_after']:.0%} of the replay left; "
+            "this is a verdict on the time before it, not on the window]" if rt else ""))
+    if rr.get("reads_ext") and not (ev.get("trades") if ev else 0):
+        out.append("this strategy's source reads ctx.ext: ext feeds are not in the recorded frames, so 0 fills here may "
+                   "mean only that (judge such a bot on its live seat)")
+    ir = rr.get("idle_rule") or {}
+    if ir:
+        out.append(f"longest stretch without a fill {ir['longest_fill_less_days']} days (idle rule off in this replay)")
+    out.extend(stop_lines(rr))
+    return out
+
+
 def report_lines(mode, rr):
     """The human-readable lines about a mode's seeding and assumptions (also useful to tests)."""
     sd = rr.get("seeding") or {}
     out = []
     if mode == "history":
         return history_lines(rr)
+    if mode == "fine":
+        return fine_lines(rr)
     if not sd:
         return out
     ir = rr.get("idle_rule") or {}
@@ -959,12 +1306,16 @@ def merge_result(prev, res):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("path")
-    ap.add_argument("--mode", choices=["all", "sim", "snaps", "candles", "history"], default="all",
-                    help="all = sim, snaps and candles; history (Kalshi's own months of hourly ladder quotes) is run by name")
+    ap.add_argument("--mode", choices=["all", "sim", "snaps", "candles", "history", "fine"], default="all",
+                    help="all = sim, snaps and candles; history (Kalshi's own months of hourly ladder quotes) and fine (the "
+                         "ledger's two-minute near-close books on the live clocks) are run by name")
+    ap.add_argument("--clock", choices=["fast", "slow"], default=None,
+                    help="fine mode: the clock to run the bot on (default: the file's CADENCE), to compare the two clocks "
+                         "on one file without writing a mutant")
     ap.add_argument("--hist-depth", type=float, default=HIST_DEPTH,
                     help="history mode: contracts ASSUMED displayed on each quoted side of a candle quote (default %(default)s)")
     ap.add_argument("--series", default=None,
-                    help="history mode: comma-separated series prefixes to replay (e.g. KXNATGASD,KXGOLD); default all")
+                    help="history and fine modes: comma-separated series prefixes to replay (e.g. KXNATGASD,KXGOLD); default all")
     ap.add_argument("--no-perps", action="store_true",
                     help="history mode: leave the perps out of the frames (the mode as it was before 2026-12-26)")
     ap.add_argument("--days", type=float, default=None)
@@ -1019,11 +1370,21 @@ def main():
             r["history"] = hinfo
             r["reads_perps"] = bool(re.search(r"perp|\.ref\b|ctx\.ext", pathlib.Path(a.path).read_text()))
             res["modes"]["history"] = r
+    elif a.mode == "fine":
+        series = [x.strip() for x in (a.series or "").split(",") if x.strip()] or None
+        res["modes"]["fine"] = run_fine(modname, cls.POD, cls.CADENCE, a.data, cfg, days=a.days or FINE_DAYS, series=series,
+                                        clock=a.clock, params=params, split=a.split, idle_rule_off=idle_off, cull_off=cull_off)
+        if "skipped" not in res["modes"]["fine"]:
+            res["modes"]["fine"]["reads_ext"] = bool(re.search(r"ctx\.ext|\.ext\(", pathlib.Path(a.path).read_text()))
     elif a.mode == "all":
         from engine import panel as _panel
         if _panel.history_days(a.data):
             res["history_hint"] = (f"python3 scripts/backtest.py {a.path} --mode history   # Kalshi's own months of hourly "
                                    "ladder quotes (ladder bots; a minute or two)")
+        from engine import fine as _fine
+        if _fine.coverage(a.data).get("days"):
+            res["fine_hint"] = (f"python3 scripts/backtest.py {a.path} --mode fine --series <PREFIX>   # the ledger's "
+                                "two-minute books of every market in its last hours, on the bot's own clock")
     out_dir = ROOT / "research" / "backtests"
     out_dir.mkdir(parents=True, exist_ok=True)
     out_path = out_dir / f"{pathlib.Path(a.path).stem}.json"
@@ -1054,6 +1415,8 @@ def main():
                 print("      errors:", " | ".join(rr["errors"][:2]))
     if res.get("history_hint"):
         print("  also: " + res["history_hint"])
+    if res.get("fine_hint"):
+        print("  also: " + res["fine_hint"])
     print("  (sim P&L is plumbing only; judge on snaps/candles/history out-of-sample)")
 
 

@@ -36,7 +36,10 @@ Pick the highest expected-value item:
      **candles** modes, and the out-of-sample half). A ladder bot also runs on Kalshi's own months of hourly
      quotes: `python3 scripts/backtest.py <file> --mode history --series <KX...>` (about 15 s a series; dozens
      of closes instead of 4; size is ASSUMED, see _COMMON). Put its `bets by close day` and `verdict` lines
-     in the READY TO SEAT note. Try at most 3 parameter variants with `--params` and
+     in the READY TO SEAT note. A bot that acts inside the last three hours of a market, a fast-clock bot, and any
+     bot on the hourly or 15-minute markets ALSO runs on the recorded two-minute books, on its own clock, at the
+     size really displayed: `python3 scripts/backtest.py <file> --mode fine --series <KX...>` (6 s; `--clock
+     fast|slow` compares the clocks on one file). Put its `taker fills` and `verdict` lines in the note too. Try at most 3 parameter variants with `--params` and
      record all of them in the idea file: a researcher who tests 40 variants and reports the best is lying.
    - Hand it to your PM: append to `pods/<POD>/NOTES.md` "READY TO SEAT: <file> — <one line>, backtest <numbers>".
      If the PM's shift is not coming soon and your desk has empty seats, you may seat it yourself with
