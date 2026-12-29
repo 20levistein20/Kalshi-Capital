@@ -39,7 +39,7 @@ Pick the highest expected-value item:
      in the READY TO SEAT note. A bot that acts inside the last three hours of a market, a fast-clock bot, and any
      bot on the hourly or 15-minute markets ALSO runs on the recorded two-minute books, on its own clock, at the
      size really displayed: `python3 scripts/backtest.py <file> --mode fine --series <KX...>` (6 s; `--clock
-     fast|slow` compares the clocks on one file). Put its `taker fills` and `verdict` lines in the note too. Try at most 3 parameter variants with `--params` and
+     fast|slow` compares the clocks on one file). Put its `taker fills` and `verdict` lines in the note too. A post-only (maker) file fills nothing there unless you add `--prints volume` and then `--prints strict` (resting orders filled from volume steps, see _COMMON): run both, quote both `prints` lines, and claim nothing the strict run does not show. Try at most 3 parameter variants with `--params` and
      record all of them in the idea file: a researcher who tests 40 variants and reports the best is lying.
    - Hand it to your PM: append to `pods/<POD>/NOTES.md` "READY TO SEAT: <file> — <one line>, backtest <numbers>".
      If the PM's shift is not coming soon and your desk has empty seats, you may seat it yourself with

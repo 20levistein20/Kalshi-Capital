@@ -382,3 +382,135 @@ def test_fine_mode_with_no_lag_reports_the_perp_clock_and_trades_as_before(tmp_p
     json.dumps(r0["fine"])
     lines = "\n".join(BT.report_lines("fine", r0))
     assert "perp clock: in 31 of 31" in lines and "UPPER BOUND:" not in lines       # reads_perps not set: no suffix
+
+
+# ------------------------------------------------------------------ resting orders filled from volume steps (--prints)
+def test_a_volume_step_becomes_one_print_on_the_side_the_last_trade_names():
+    prev = (NOW, 1000.0, 0.40, 0.44)                       # previous row: ts, vol, yes bid, yes ask
+    row = lambda vol, last: {"vol": vol, "last": last, "tick": 0.01}
+    # at or under the old bid a taker sold YES (it hits resting YES bids): side "no"; at or over the old ask: "yes"
+    assert BT.volume_print(prev, row(1030.0, 0.40), NOW + 120, "volume") == (
+        {"ts": NOW + 120, "yp": 0.40, "n": 30.0, "side": "no"}, "print")
+    assert BT.volume_print(prev, row(1030.0, 0.45), NOW + 120, "volume")[0]["side"] == "yes"
+    # inside the old spread: the side of the mid it is on; on the mid itself, or with a one-sided old book, no print
+    assert BT.volume_print(prev, row(1030.0, 0.41), NOW + 120, "volume")[0]["side"] == "no"
+    assert BT.volume_print(prev, row(1030.0, 0.43), NOW + 120, "volume")[0]["side"] == "yes"
+    assert BT.volume_print(prev, row(1030.0, 0.42), NOW + 120, "volume") == (None, "ambiguous")
+    assert BT.volume_print((NOW, 1000.0, None, 0.44), row(1030.0, 0.41), NOW + 120, "volume") == (None, "ambiguous")
+    # no step, a restated (falling) volume, no last price: nothing
+    assert BT.volume_print(prev, row(1000.0, 0.40), NOW + 120, "volume") == (None, "none")
+    assert BT.volume_print(prev, row(990.0, 0.40), NOW + 120, "volume") == (None, "none")
+    assert BT.volume_print(prev, {"vol": 1030.0}, NOW + 120, "volume") == (None, "no_last")
+    assert BT.volume_print(prev, {"last": 0.40}, NOW + 120, "volume") == (None, "none")
+
+
+def test_strict_prints_and_old_books_are_trade_through_only():
+    prev = (NOW, 1000.0, 0.40, 0.44)
+    row = lambda last: {"vol": 1030.0, "last": last, "tick": 0.01}
+    # strict: half a tick against the maker, so a bid at 0.40 is hit only by a last trade UNDER 0.40
+    assert BT.volume_print(prev, row(0.40), NOW + 120, "strict")[0]["yp"] == 0.405
+    assert BT.volume_print(prev, row(0.39), NOW + 120, "strict")[0]["yp"] == 0.395
+    assert BT.volume_print(prev, row(0.45), NOW + 120, "strict")[0] == {"ts": NOW + 120, "yp": 0.445, "n": 30.0, "side": "yes"}
+    assert BT.volume_print(prev, row(0.41), NOW + 120, "strict") == (None, "ambiguous")          # inside the old spread
+    # a step between frames more than PRINT_MAX_GAP_S apart is trade-through only even with --prints volume
+    late = NOW + BT.PRINT_MAX_GAP_S + 1.0
+    assert BT.volume_print(prev, row(0.40), late, "volume") == ({"ts": late, "yp": 0.405, "n": 30.0, "side": "no"}, "long")
+    assert BT.volume_print(prev, row(0.41), late, "volume") == (None, "ambiguous")
+    assert BT.volume_print(prev, row(0.40), NOW + BT.PRINT_MAX_GAP_S, "volume")[1] == "print"
+
+
+MAKER = """
+    from engine.sdk import Strategy
+
+    class Probe(Strategy):
+        NAME = "fine maker probe"
+        POD = "P3"
+        THESIS = "rests one post-only YES bid at the best bid of a natural gas rung. Wrong if it loses."
+        PARAMS = {}
+        CADENCE = "fast"
+        def on_tick(self, ctx):
+            for m in ctx.markets:
+                tok = m.token("Y")
+                if m.id == "K:KXNATGASD-E1-A" and ctx.pos(tok) <= 0 and not list(ctx.resting):
+                    ctx.buy(tok, 10, 0.45, limit=0.40, post_only=True, ttl=40, tag="m")
+"""
+
+
+def maker_ledger(data, last, vol_after=1100.0, step_at=600.0):
+    """Rung A quoted 40/42 with 40 contracts on the bid in every frame; its volume is 1000 until NOW + step_at and
+    `vol_after` from then on, the frame of the step carrying `last` as the last trade's price. Settles YES."""
+    for i in range(6):
+        t = NOW + i * 1800.0
+        if t < CLOSE:
+            full(data, t, [dict(rung("KXNATGASD-E1-A", 0.40, 0.42, t), vol=vol_after if t >= NOW + step_at else 1000.0,
+                                last=last if t >= NOW + step_at else 0.41)])
+        else:
+            full(data, t, [K.mkt("KXFAR-1", close=NOW + 30 * 86400.0)])
+    for j in range(0, 31):
+        t = NOW + j * 120.0
+        after = t >= NOW + step_at
+        near(data, t, [dict(rung("KXNATGASD-E1-A", 0.40, 0.42, t), vol=vol_after if after else 1000.0,
+                            last=last if after else 0.41)])
+    settled(data, {"K:KXNATGASD-E1-A": (1.0, SETTLE)})
+
+
+def test_a_resting_order_is_filled_from_a_volume_step_only_when_prints_are_asked_for(tmp_path, monkeypatch):
+    maker_ledger(tmp_path, last=0.40)                 # 100 contracts traded at the bid the order joined
+    bot = write_strategy(tmp_path, monkeypatch, "bt_fine_maker", MAKER)
+    off = BT.run_fine(bot, "P3", "fast", tmp_path, CFG)
+    assert not off["errors"] and off["all"]["fills"] == 0 and "prints" not in off["fine"]
+    lines = "\n".join(BT.report_lines("fine", off))
+    assert "\nprints:" not in "\n" + lines.replace("      ", "") and "--prints volume and --prints strict" in lines
+
+    vol = BT.run_fine(bot, "P3", "fast", tmp_path, CFG, prints="volume")
+    p = vol["fine"]["prints"]
+    # ONE step of 100 contracts at 0.40: the fund's share is half (50), 40 displayed were ahead in the queue, 10 are left
+    assert not vol["errors"], vol["errors"]
+    assert p["mode"] == "volume" and p["n"] == 1 and p["contracts"] == 100.0 and p["long"] == 0 and p["ambiguous"] == 0
+    assert p["maker_fills"] == 1 and p["maker_contracts"] == 10.0 and vol["all"]["fees"] == 0.0
+    assert vol["sizes"]["fills"] == 0                                        # no taker fill: the table of takers is empty
+    row = vol["by_event"]["rows"][0]
+    assert abs(row["net"] - 10 * (1.0 - 0.40)) < 1e-6                        # bought 10 YES at the limit, settled YES
+    json.dumps(vol["fine"])
+    lines = "\n".join(BT.report_lines("fine", vol))
+    assert "prints: --prints volume" in lines and "maker fills 1 (10 contracts" in lines
+    assert "UPPER BOUND ON FILLS: 1 maker fills" in lines and "see the prints line" in lines
+
+    # the same step is not a trade THROUGH 0.40: the strict run fills nothing
+    strict = BT.run_fine(bot, "P3", "fast", tmp_path, CFG, prints="strict")
+    assert strict["fine"]["prints"]["n"] == 1 and strict["fine"]["prints"]["maker_fills"] == 0
+    assert strict["all"]["fills"] == 0 and "UPPER BOUND ON FILLS" not in "\n".join(BT.report_lines("fine", strict))
+
+
+def test_a_trade_through_fills_in_both_modes_and_a_step_under_the_queue_fills_in_neither(tmp_path, monkeypatch):
+    bot = write_strategy(tmp_path, monkeypatch, "bt_fine_maker2", MAKER)
+    through = tmp_path / "through"
+    maker_ledger(through, last=0.39)                  # the last trade went through the resting bid
+    for mode in ("volume", "strict"):
+        r = BT.run_fine(bot, "P3", "fast", through, CFG, prints=mode)
+        assert r["fine"]["prints"]["maker_fills"] == 1 and r["fine"]["prints"]["maker_contracts"] == 10.0, mode
+    note = BT.prints_note(BT.run_fine(bot, "P3", "fast", through, CFG, prints="strict"))
+    assert note.startswith("  [1 maker fills made from volume steps (--prints strict)")
+    small = tmp_path / "small"
+    maker_ledger(small, last=0.40, vol_after=1060.0)  # 60 traded at the bid: the fund's 30 never pass the 40 ahead
+    r = BT.run_fine(bot, "P3", "fast", small, CFG, prints="volume")
+    assert r["fine"]["prints"]["n"] == 1 and r["fine"]["prints"]["maker_fills"] == 0
+    lifted = tmp_path / "lifted"
+    maker_ledger(lifted, last=0.42)                   # a taker BOUGHT yes at the ask: a YES bid is not hit
+    r = BT.run_fine(bot, "P3", "fast", lifted, CFG, prints="volume")
+    assert r["fine"]["prints"]["n"] == 1 and r["fine"]["prints"]["maker_fills"] == 0
+
+
+def test_prints_do_not_change_a_taker_run_and_a_bad_mode_is_refused(tmp_path, monkeypatch):
+    ledger(tmp_path)
+    fast = write_strategy(tmp_path, monkeypatch, "bt_fine_fast_p", BOT % "fast")
+    r0 = BT.run_fine(fast, "P3", "fast", tmp_path, CFG)
+    r1 = BT.run_fine(fast, "P3", "fast", tmp_path, CFG, prints="volume")
+    assert r0["all"] == r1["all"] and r0["sizes"] == r1["sizes"] and r0["by_event"] == r1["by_event"]
+    assert r1["fine"]["prints"]["maker_fills"] == 0 and BT.prints_note(r1) == ""
+    try:
+        BT.fine_replay(tmp_path, prints="guess")
+    except ValueError as e:
+        assert "prints must be one of" in str(e)
+    else:
+        raise AssertionError("a wrong --prints mode must be refused")

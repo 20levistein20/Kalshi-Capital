@@ -108,13 +108,30 @@ so a CADENCE "slow" bot acts every 30 minutes and a "fast" bot every two, exactl
 file on the other clock, no mutant needed). Quotes and DISPLAYED sizes are the recorded ones, results appear at their
 settle time, nothing is assumed about size. It prints P&L per event, per close time and per close day, the contracts
 got against the contracts displayed at each fill, and a verdict line: quote it whole. What it cannot do: fill a
-resting order (the frames hold no prints: taker bots only), show a market more than 3 h from its close between the
+resting order unless you pass `--prints` (next paragraph), show a market more than 3 h from its close between the
 30-minute frames, read ext feeds, or model latency. Do not replay near-close frames by hand again. It is the ONLY
 mode that can run a bot on the last hour of a daily ladder at the minute the bot acts, and on the hourly and
 15-minute markets: KXPLATINUM15M and KXPALLADIUM15M close about 190 times a day between them at a 1c spread with up to
 50,000 contracts an event, so 20 independent closes arrive in under three hours (the verdict then counts close times,
 not days). Coverage starts 2026-12-27 and grows every day; about 14 s a recorded day for the whole universe, 6 s with
 `--series`. First use: `research/notes/fine-mode-first-output-2026-12-29.md`.
+
+**A post-only bot on the two-minute books (new 2026-12-29 13:00Z).** `--mode fine` used to fill takers only, so the
+only test of a maker was a live seat at a few fills a day. The frames keep every market's `vol` and `last`, so
+`--mode fine --prints volume` and `--prints strict` now fill RESTING orders from the volume step between two frames: one
+print per market per tick, on the side the last trade names against the previous book. `volume` puts the whole step at
+the last trade's price (behind the displayed queue, the fund gets `execution.maker_print_fraction`); `strict` fills only
+when the last trade went THROUGH the order's price. Run a post-only file with BOTH and count a result only when they
+agree; quote the `prints` line and the verdict whole. What it is worth, measured against the ledger's real print tape
+on 281 complete intervals (`python3 research/notes/code/synthetic_prints_vs_tape.py`): the volume rule finds 74% (YES)
+and 83% (NO) of the intervals in which a bid really was hit, 3% false; for a bid that JOINS the best bid it counts 115%
+and 162% of the contracts and strict 63% and 89%; for a bid one tick BETTER the two modes are the same. Limits you must
+state: 45% of intervals trade at several prices or on both sides and the replay sees one print; a market more than 3 h
+from its close is seen every 30 minutes and only a trade-through counts there (the live P8-05 made 10 fills in the
+window, the replay 7, two of them the same order to the lot and the cent); your own better bid would have changed the
+flow; a replay starts flat. First outputs (`research/notes/maker-replay-first-output-2026-12-29.md`): a passive bid on
+both sides of the 15-minute platinum and palladium markets LOSES 19c a contract (77 close times, t -8.7, both modes):
+a two-minute quote there is run over, so do not seat a maker on them.
 
 **The perp index was newer than the quotes in every frame until 2026-12-29 (fixed; read this before you price a quote
 from a perp).** A tick used to fetch the event quotes first and the perps last, and a frame's `ts` is the instant the

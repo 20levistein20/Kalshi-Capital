@@ -43,8 +43,12 @@ Modes
            engine runs with the live loop's fast="auto", so a CADENCE "slow" bot acts on the full frames only and a
            "fast" bot on every frame, exactly as seated; `--clock fast|slow` runs the same file on the other clock.
            Results appear at their settle time. Nothing is assumed about size: a taker gets the usual share of what
-           was displayed. Not there: prints (a resting order never fills, so taker bots only), markets more than 3 h
-           from their close between the 30-minute frames, ext feeds, latency. The only mode that can run a bot on the
+           was displayed. Not there: prints, markets more than 3 h from their close between the 30-minute frames, ext
+           feeds, latency. A resting order never fills unless you pass `--prints volume` or `--prints strict`: the
+           frames keep each market's `vol` and `last`, so the step in `vol` between two frames becomes one print for
+           the tick (volume: at the last trade's price, behind the displayed queue, the upper bound on contracts;
+           strict: only when the last trade went THROUGH the order's price, the lower bound). Run a post-only file
+           with both and count a maker result only when they agree. The only mode that can run a bot on the
            hourly and 15-minute markets (KXPLATINUM15M, KXPALLADIUM15M: about 190 closes a day) and on the last hour
            of a daily ladder at the minute it acts. Reports P&L per event, per close time and per close day, contracts
            got against contracts displayed, and a verdict line. `--series KXNATGASD` makes it fast.
@@ -609,7 +613,62 @@ def perp_lead(perps, ts):
     return xs[len(xs) // 2] if xs else None
 
 
-def fine_replay(data, days=FINE_DAYS, series=None, cfg=None, perp_lag=0):
+PRINT_MODES = ("off", "volume", "strict")
+PRINT_MAX_GAP_S = 300.0                  # a volume step between frames further apart than this is trade-through only
+PRINT_EPS = 1e-9
+PRINT_ROWS = 200                         # maker fills listed in the result (ts, token, side, qty, price), first N
+# What the two rules were worth against the ledger's REAL print tape (research/notes/code/synthetic_prints_vs_tape.py,
+# research/notes/maker-replay-first-output-2026-12-29.md). Re-run the script before changing a number here.
+PRINT_CAL = ("checked 2026-12-29 against the ledger's real print tape on 281 complete two-minute intervals: of the "
+             "intervals in which a resting bid really was hit the volume rule finds 74% (YES) and 83% (NO) with 3% false; "
+             "for a bid JOINING the best bid it counts 115% and 162% of the contracts that could hit it and the strict "
+             "rule 63% and 89% (20% and 28% of the intervals); for a bid one tick BETTER than the best the two rules "
+             "are the same rule, 112% and 148% of the contracts")
+
+
+def volume_print(prev, m, ts, mode, max_gap_s=PRINT_MAX_GAP_S):
+    """One print for a market's volume step between two replayed frames, or None: (print, tag).
+
+    The frames hold no prints, but every row keeps `vol` (contracts traded so far) and `last` (the price of the last
+    trade). `prev` is the market's previous replayed observation (ts, vol, yes bid, yes ask); `m` its row now. The
+    step in `vol` is what traded in between; the side is read from `last` against the PREVIOUS book: at or under the
+    old bid a taker SOLD yes (side "no": it hits resting YES bids), at or over the old ask a taker BOUGHT yes (side
+    "yes": it hits resting NO bids), inside the old spread the side of the mid it is on.
+      volume: the whole step as one print at `last`. Too many contracts when the interval traded at several prices or on
+              both sides (45% of intervals do), too few intervals (the other side's prints are not seen).
+      strict: trade-through only. The print is moved half a tick against the maker, so an order is hit only when the
+              last trade went THROUGH its price (price-time priority then says it was filled), and a print inside the
+              old spread is dropped. For an order that IMPROVES the best price the two modes fill alike: any trade
+              at the old best is a trade through the better order.
+    A step between frames more than `max_gap_s` apart (a market outside its last hours, seen every 30 minutes) is
+    trade-through only in both modes: the old book is too old to name a side, but a last trade through a resting
+    price still means the order was hit. Tags: "none" (no step), "no_last", "ambiguous", "print", "long"."""
+    ts0, vol0, yb0, ya0 = prev
+    vol, last = m.get("vol"), m.get("last")
+    if vol is None or float(vol) - float(vol0) <= PRINT_EPS:
+        return None, "none"
+    if last is None:
+        return None, "no_last"
+    last = float(last)
+    long_gap = ts - ts0 > max_gap_s
+    through = mode == "strict" or long_gap
+    if yb0 is not None and last <= yb0 + PRINT_EPS:
+        side = "no"
+    elif ya0 is not None and last >= ya0 - PRINT_EPS:
+        side = "yes"
+    elif through or yb0 is None or ya0 is None or abs(last - (yb0 + ya0) / 2.0) < PRINT_EPS:
+        return None, "ambiguous"
+    else:
+        side = "no" if last < (yb0 + ya0) / 2.0 else "yes"
+    yp = last
+    if through:
+        half = 0.5 * float(m.get("tick") or 0.01)
+        yp = last + half if side == "no" else last - half
+    return ({"ts": ts, "yp": round(yp, 6), "n": round(float(vol) - float(vol0), 4), "side": side},
+            "long" if long_gap else "print")
+
+
+def fine_replay(data, days=FINE_DAYS, series=None, cfg=None, perp_lag=0, prints="off"):
     """(snapshots, info) for fine mode: the ledger's own frames at the live engine's two clocks. The full 30-minute
     frames (`snaps/`, the panel) and the near-close frames of engine/fine.py (every live tick, about 120 s apart: the
     top of book with its DISPLAYED size of every quoted market within a few hours of its close, and the tick's perps)
@@ -642,6 +701,10 @@ def fine_replay(data, days=FINE_DAYS, series=None, cfg=None, perp_lag=0):
             "series": sorted(series) if series else "all", "resolved": 0, "unresolved_seen": 0, "perp_frames": 0,
             "perp_lag": int(perp_lag or 0), "perp_ahead": 0, "perp_lead_med": None, "perp_no_lagged": 0, "_leads": [],
             "slow_s": slow_s, "source": "recorded frames: 30-minute full frames and near-close frames (engine/fine.py)"}
+    if prints not in PRINT_MODES:
+        raise ValueError(f"prints must be one of {PRINT_MODES}, not {prints!r}")
+    if prints != "off":
+        info["prints"] = {"mode": prints, "n": 0, "contracts": 0.0, "long": 0, "ambiguous": 0, "no_last": 0}
     cov = fine_mod.coverage(data)
     if not cov.get("days"):
         info["why"] = "no near-close frames in the ledger (data/fine, data/meta/panel/fine; bash scripts/sync_data.sh)"
@@ -672,6 +735,30 @@ def fine_replay(data, days=FINE_DAYS, series=None, cfg=None, perp_lag=0):
         events = set()
         lag = info["perp_lag"]
         held_perps = collections.deque(maxlen=lag + 1)    # the perps of the last lag + 1 recorded ticks that had any
+        seen_vol = {}                               # market id -> (ts, vol, yb, ya) of its previous replayed row
+
+        def step_prints(ms, ts):
+            """{market id: [print]} for the volume steps of this tick (volume_print); {} with --prints off."""
+            if prints == "off":
+                return {}
+            made, pi = {}, info["prints"]
+            for m in ms:
+                if m.get("vol") is None:
+                    continue
+                prev = seen_vol.get(m["id"])
+                seen_vol[m["id"]] = (ts, float(m["vol"]), m.get("yb"), m.get("ya"))
+                if prev is None:
+                    continue
+                pr, tag = volume_print(prev, m, ts, prints)
+                if tag in ("ambiguous", "no_last"):
+                    pi[tag] += 1
+                if pr is None:
+                    continue
+                made[m["id"]] = [pr]
+                pi["n"] += 1
+                pi["contracts"] = round(pi["contracts"] + pr["n"], 4)
+                pi["long"] += 1 if tag == "long" else 0
+            return made
 
         def out(fr, kind):
             own = fr.get("perps") if isinstance(fr.get("perps"), dict) and fr.get("perps") else None
@@ -707,7 +794,7 @@ def fine_replay(data, days=FINE_DAYS, series=None, cfg=None, perp_lag=0):
             info["last"] = state["last"] = ts
             info["markets"], info["events"] = len(meta), len(events)
             snap = {"ts": ts, "ok": fr.get("ok") is not False, "src": "fine", "clock": "slow" if kind == "full" else "fast",
-                    "markets": ms, "resolved": res, "trades": {}, "ext": {}}
+                    "markets": ms, "resolved": res, "trades": step_prints(ms, ts), "ext": {}}
             if served:
                 snap["perps"] = {k: dict(v) for k, v in served.items() if isinstance(v, dict)}
                 info["perp_frames"] += 1
@@ -856,10 +943,11 @@ def fill_sizes(data, fills):
 
 
 def run_fine(modname, pod, file_cadence, data, cfg, days=FINE_DAYS, series=None, clock=None, params=None, split=0.5,
-             idle_rule_off=True, cull_off=True, perp_lag=0):
+             idle_rule_off=True, cull_off=True, perp_lag=0, prints="off"):
     """One fine-mode replay: the result dict of `_run` with `by_event` (fine_events), `sizes` (fill_sizes) and `fine`
-    (what was replayed and on which clock), or {"skipped": why}. `clock` overrides the file's CADENCE."""
-    fs, finfo = fine_replay(data, days, series, cfg=cfg, perp_lag=perp_lag)
+    (what was replayed and on which clock), or {"skipped": why}. `clock` overrides the file's CADENCE. `prints`
+    "volume" or "strict" fills resting orders from the frames' volume steps (volume_print); "off" never fills one."""
+    fs, finfo = fine_replay(data, days, series, cfg=cfg, perp_lag=perp_lag, prints=prints)
     if fs is None:
         return {"skipped": finfo.get("why") or "no near-close frames"}
     cadence = clock or file_cadence or "slow"
@@ -874,6 +962,10 @@ def run_fine(modname, pod, file_cadence, data, cfg, days=FINE_DAYS, series=None,
     fills = r.pop("_fills")
     r["by_event"] = fine_events(fills, r.pop("_open"), finfo.pop("_meta", {}))
     r["sizes"] = fill_sizes(data, fills)
+    if finfo.get("prints"):
+        mk = [f for f in fills if f.get("maker") and not f.get("perp") and f.get("side") in ("buy", "sell")]
+        finfo["prints"].update(maker_fills=len(mk), maker_contracts=round(sum(f["qty"] for f in mk), 2),
+                               rows=[[round(f["ts"], 1), f["inst"], f["side"], f["qty"], f["px"]] for f in mk[:PRINT_ROWS]])
     leads = sorted(finfo.pop("_leads", []))
     finfo["perp_lead_med"] = round(leads[len(leads) // 2], 1) if leads else None
     finfo.update(cadence=cadence, cadence_from="--clock" if clock else "the file's CADENCE", clock_forced=forced[0],
@@ -1280,6 +1372,39 @@ def upper_bound_note(rr):
             "replayed ticks; re-run with --perp-lag 1 and count the result only if that run is positive too]")
 
 
+def prints_lines(h):
+    """Fine mode with --prints: what the resting orders were filled from, and how far that is from real prints."""
+    p = h.get("prints")
+    if not p:
+        return []
+    rule = ("the whole step as one print at the last trade's price, behind the displayed queue at that price"
+            if p["mode"] == "volume" else
+            "trade-through only: an order is hit only when the last trade went through its price")
+    return [f"prints: --prints {p['mode']}: resting orders were filled from the VOLUME STEPS between frames, not from "
+            f"recorded prints ({rule}). {p['n']} steps became prints ({p['contracts']:g} contracts; {p['long']} between "
+            f"frames more than {PRINT_MAX_GAP_S:.0f} s apart, trade-through only), {p['ambiguous']} dropped with no side"
+            + (f", {p['no_last']} with no last price" if p.get("no_last") else "")
+            + f"; maker fills {p.get('maker_fills', 0)} ({p.get('maker_contracts', 0):g} contracts, the fund's share is "
+            f"execution.maker_print_fraction of a step). For an order that JOINS the best price `volume` is the upper "
+            f"bound on contracts and `strict` the lower; an order that improves it is filled alike by both ({PRINT_CAL}). "
+            "A step also holds the trades of the seconds before the order could have rested, and a market more than 3 h "
+            "from its close is seen every 30 minutes, where only a trade-through is counted. Count a maker result only "
+            "when both runs agree"]
+
+
+def prints_note(rr):
+    """The suffix of a fine verdict that rests on fills made from volume steps."""
+    h, ev = rr.get("fine") or {}, rr.get("by_event") or {}
+    p = h.get("prints") or {}
+    if not p.get("maker_fills"):
+        return ""
+    d = (ev.get("times") if ev.get("unit") == "time" else ev.get("days")) or {}
+    if p["mode"] == "volume" and (d.get("net") or 0) > 0:
+        return (f"  [UPPER BOUND ON FILLS: {p['maker_fills']} maker fills were made from volume steps (--prints volume); "
+                "re-run with --prints strict and count the result only if that run is positive too]")
+    return f"  [{p['maker_fills']} maker fills made from volume steps (--prints {p['mode']}), not from recorded prints]"
+
+
 def fine_lines(rr):
     """The report of a fine-mode run: what was replayed, on which clock, what is real and what is missing, and P&L
     per independent bet."""
@@ -1298,9 +1423,13 @@ def fine_lines(rr):
                    + (f"; the engine's clock was set to the recorded tick kind on {h['clock_forced']} ticks"
                       if h.get("clock_forced") else ""))
         out.append("REAL: the top of book and its displayed size at each live tick, the results at their settle time, fees, "
-                   "the taker's share of the displayed size (execution.fill_fraction) per tick. NOT THERE: prints (a resting "
-                   "order never fills: taker bots only), markets more than a few hours from their close between the "
+                   "the taker's share of the displayed size (execution.fill_fraction) per tick. NOT THERE: prints ("
+                   + ("resting orders are filled from volume steps: see the prints line"
+                      if h.get("prints") else
+                      "a resting order never fills: taker bots only, unless you pass --prints volume and --prints strict")
+                   + "), markets more than a few hours from their close between the "
                    "30-minute frames, ext feeds, latency (the fill is at the quote's own instant)")
+        out.extend(prints_lines(h))
         out.extend(perp_clock_lines(h))
     if ev:
         out.append(_cl("bets by event (nested rungs of one close are one bet)", ev["events"]))
@@ -1316,7 +1445,7 @@ def fine_lines(rr):
         if ev.get("open_events"):
             out.append(f"{ev['open_events']} events still open at the end (not counted above)")
         rt = truncated(rr)
-        out.append(f"verdict (unit: close {ev.get('unit', 'day')}): " + fine_verdict(ev) + upper_bound_note(rr) + (
+        out.append(f"verdict (unit: close {ev.get('unit', 'day')}): " + fine_verdict(ev) + upper_bound_note(rr) + prints_note(rr) + (
             f"  [TRUNCATED: retired by '{rt['cause']}' on {_utc(rt['ts'])} with {rt['share_after']:.0%} of the replay left; "
             "this is a verdict on the time before it, not on the window]" if rt else ""))
     if rr.get("reads_ext") and not (ev.get("trades") if ev else 0):
@@ -1405,6 +1534,11 @@ def main():
                     help="fine mode: serve each tick the perps of the recorded tick N before it (default 0). Ticks recorded "
                          "before 2026-12-29 hold a perp index NEWER than their quotes; 1 gives the honest lower bound for a "
                          "bot that prices from a perp")
+    ap.add_argument("--prints", choices=list(PRINT_MODES), default="off",
+                    help="fine mode: fill RESTING orders from the volume steps between frames (the frames hold no prints). "
+                         "volume = the step as one print at the last trade's price (upper bound on contracts); strict = "
+                         "only when the last trade went through the order's price (lower bound). Run a post-only file "
+                         "with both; off (default) never fills a resting order")
     ap.add_argument("--no-perps", action="store_true",
                     help="history mode: leave the perps out of the frames (the mode as it was before 2026-12-26)")
     ap.add_argument("--days", type=float, default=None)
@@ -1421,6 +1555,8 @@ def main():
                     help="leave the Referee's idle retirement (QUANT_IDLE_DAYS) on in the replay (default: off, see the docstring)")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args()
+    if a.prints != "off" and a.mode != "fine":
+        ap.error("--prints needs --mode fine (the other modes hold no volume steps)")
     cfg = json.load(open(ROOT / "config" / "fund.json"))
     modname, cls = _load(a.path)
     params = json.loads(a.params) if a.params else None
@@ -1463,7 +1599,7 @@ def main():
         series = [x.strip() for x in (a.series or "").split(",") if x.strip()] or None
         res["modes"]["fine"] = run_fine(modname, cls.POD, cls.CADENCE, a.data, cfg, days=a.days or FINE_DAYS, series=series,
                                         clock=a.clock, params=params, split=a.split, idle_rule_off=idle_off, cull_off=cull_off,
-                                        perp_lag=max(0, a.perp_lag))
+                                        perp_lag=max(0, a.perp_lag), prints=a.prints)
         if "skipped" not in res["modes"]["fine"]:
             res["modes"]["fine"]["reads_ext"] = bool(re.search(r"ctx\.ext|\.ext\(", pathlib.Path(a.path).read_text()))
             res["modes"]["fine"]["reads_perps"] = reads_perps(a.path)
