@@ -605,9 +605,14 @@ def test_volume_the_recorder_missed_before_the_step_book_is_a_print_on_the_old_r
 
     slow = tmp_path / "slow"                                             # the step lands on a slow tick (full + fine)
     far_ledger(slow, step_rows=True, step_at=1800.0)
+    fr = next(f for f in F.frames(slow, steps=True) if f["ts"] == NOW + 1800.0)
+    twin = dict(next(m for m in fr["markets"] if m["id"] == FAR_ID), id="K:KXNATGASW-E9-B")   # not in the full frame
+    F.write_frame(slow, dict(fr, markets=fr["markets"] + [twin]))
     snaps, info = BT.fine_replay(slow, cfg=CFG, prints="volume")
     s = {x["ts"]: x for x in snaps}[NOW + 1800.0]
     row = next(m for m in s["markets"] if m["id"] == FAR_ID)
     assert s["clock"] == "slow" and not row.get("stale") and row["pv"][0] == NOW + 1680.0
+    # a step row of a market the full frame does not hold is in the book but hidden from the bots, also on a slow tick
+    assert next(m for m in s["markets"] if m["id"] == "K:KXNATGASW-E9-B")["stale"] is True
     assert s["trades"][FAR_ID] == [{"ts": NOW + 1800.0, "yp": 0.40, "n": 100.0, "side": "no"}]
-    assert (info["prints"]["long"], info["prints"]["pre_book"]) == (0, 1)
+    assert (info["prints"]["long"], info["prints"]["pre_book"]) == (0, 2)             # the rung and its hidden twin

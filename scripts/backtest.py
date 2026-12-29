@@ -852,6 +852,9 @@ def fine_replay(data, days=FINE_DAYS, series=None, cfg=None, perp_lag=0, prints=
                     for m in fr.get("markets") or []:      # the full frame's row wins and takes the step row's `pv`
                         if "pv" in m and m.get("id") in have:
                             have[m["id"]].setdefault("pv", m["pv"])
+                    for m in fr.get("markets") or []:      # a step row the full frame does not hold stays hidden
+                        if "pv" in m and m.get("id") not in have:
+                            m["stale"] = True
                     pending["markets"] = list(pending.get("markets") or []) + [m for m in fr.get("markets") or []
                                                                                if m.get("id") not in have]
                     if fr.get("perps") and not pending.get("perps"):
