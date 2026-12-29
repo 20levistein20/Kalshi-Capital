@@ -63,8 +63,7 @@ For the owner (not changeable by this loop):
 
 ## Runs
 - **2026-12-29 13:10Z — a post-only bot can be replayed: resting orders filled from the frames' volume steps** (Fable).
-  Prompt: `ops/IMPROVE/prompts/20261229T1300Z-maker-replay-on-volume-steps.md`. Commit: see `git log` ("Fable
-  improvement: maker replay").
+  Prompt: `ops/IMPROVE/prompts/20261229T1300Z-maker-replay-on-volume-steps.md`. Commit `48345dbb`.
   - Audit scores (1-10): engine correctness 8 · data coverage 8 · realism of fills/fees/funding 6 · live models 3 ·
     research velocity 6 before this run, 7 after · honesty of measurement 8 · competitiveness of the desks 3 · on track
     to a real edge 4.
