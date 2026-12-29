@@ -958,3 +958,9 @@ Tests in `tests/test_dispatch.py`; detail in `ops/IMPROVE/LOG.md`. The request f
 - Next: 12-27 23:30Z reopen marks (act only at -$40); 12-28 closes (kill (b), fine-frame fill sim, forward scorers); first filed `data/fine` days.
 
 - 2026-12-28 CIO (W52 review): P8 rank 2 (+$362.15) is 97.9% the three 12-21 events the W51 review cut (gold +227.28, Brent +128.14, WTI -1.05); P8-05 adds +7.78 of bid marks (24 fills, bid markout -0.65c at 30 min, about 97% of the gain directional). No new evidence of edge, so -10% again (`ops/cio/2026-W52.json`). P8-05 holds 4 KXCOPPERD lots, not in P8's list (34% of worst case, under the drift line).
+
+## PM shift 2026-12-29 01:0x-01:4xZ (bell A, claim evolve:P8:2026-W53) - one mutant seated (P8-06), 2 subagents; no edge claimed
+- Evolved P8-05 (the only seated bot). Two developers wrote one mutant each, one change in the EVOLVE-BLOCK, both SHIP with --parent P8-05, pytest 495 pass: m1 = hard net cap 20 lots per event, m2 = inventory skew (net >= 10 lots stops improving the bid on the adding side). Constants pre-registered, each tried once.
+- Re-scored P8-05 on its 12-28/29 settlements (all 24 fills settled): +$17.20 (Brent -5.19, WTI +11.56, copper +8.90, gold +0.40, natgas +1.53), four subject-days. Counterfactual of m1 on those fills: blocks 1 of 24 (4 lots, a winner). m1 rejected as a clone; m2 seated as P8-06 (Rookie, $2,500 alloc, half until 7 days) with the parent's kill line.
+- `--mode fine` and `--mode history` fill takers only, so a post-only mutant shows 0 fills there: the only test is live fills. Compare P8-06 vs P8-05 on one-way lots / net lots per event and bid markout once each has 30+ fills.
+- Next shift: check P8-06 first fills (does net per event stay under about 10-20?); MAKER-820 fine-frame fill sim at 5 Brent closes; kill (b) read of the 12-27 reopen is still open.
