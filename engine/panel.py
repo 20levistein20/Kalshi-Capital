@@ -280,18 +280,20 @@ def step(cfg, data, settled, now):
 
 
 # ------------------------------------------------------------------------------------ readers
-def frames(data, start=None, end=None, with_source=False, fine=False):
+def frames(data, start=None, end=None, with_source=False, fine=False, steps=False):
     """Every recorded frame in time order: raw `snaps/` files where they still exist, the panel for older days.
     `start`/`end` are unix times (inclusive). Unreadable raw files are skipped. With `with_source` yields
     (frame, "raw" | "panel").
 
     `fine=True` merges in the near-close frames of engine/fine.py (every live tick, about two minutes apart, only the
     markets within a few hours of their close, flagged `fine: 1`; source "fine"). A fine frame is PARTIAL: a market
-    absent from it is simply not near its close. On equal times the full frame comes first. The default is unchanged."""
+    absent from it is simply not near its close. On equal times the full frame comes first. The default is unchanged.
+    `steps=True` (with `fine`) also keeps the fine frames' volume-step rows: rows with `pv`, of markets OUTSIDE their
+    last hours that traded since the tick before (engine/fine.py); a replay of resting orders reads them."""
     if fine:
         from . import fine as fine_mod
         full = frames(data, start, end, with_source=True)
-        near = ((fr, "fine") for fr in fine_mod.frames(data, start, end))
+        near = ((fr, "fine") for fr in fine_mod.frames(data, start, end, steps=steps))
         for fr, src in heapq.merge(full, near, key=lambda x: (x[0].get("ts") or 0.0, 1 if x[1] == "fine" else 0)):
             yield (fr, src) if with_source else fr
         return

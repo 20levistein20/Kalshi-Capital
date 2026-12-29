@@ -514,3 +514,100 @@ def test_prints_do_not_change_a_taker_run_and_a_bad_mode_is_refused(tmp_path, mo
         assert "prints must be one of" in str(e)
     else:
         raise AssertionError("a wrong --prints mode must be refused")
+
+
+# ------------------------------------------------- volume-step rows: markets outside their last hours (engine/fine.py)
+FAR_ID = "K:KXNATGASW-E9-A"
+FAR_MAKER = """
+    from engine.sdk import Strategy
+
+    SEEN = []
+
+    class Probe(Strategy):
+        NAME = "far maker probe"
+        POD = "P3"
+        THESIS = "rests one post-only YES bid at the best bid of a weekly rung three days from its close. Wrong if it loses."
+        PARAMS = {}
+        CADENCE = "fast"
+        def on_tick(self, ctx):
+            SEEN.append((ctx.now, sorted(m.id for m in ctx.markets)))
+            for m in ctx.markets:
+                tok = m.token("Y")
+                if m.id == "K:KXNATGASW-E9-A" and ctx.pos(tok) <= 0 and not list(ctx.resting):
+                    ctx.buy(tok, 10, 0.45, limit=0.40, post_only=True, ttl=40, tag="m")
+"""
+
+
+def far_ledger(data, step_rows, step_at=600.0, pv_vol=1000.0, pv_last=0.41):
+    """A weekly rung three days from its close, quoted 40/42 with 40 on the bid, in the full frames only; 100
+    contracts trade at the bid (0.40) between NOW + step_at - 120 and NOW + step_at. A daily rung B is near its close, so
+    there is a fine frame every 120 s. With `step_rows` the fine frame of the step holds the weekly rung's row with
+    `pv` (the book of the tick before), as the engine writes it since 2026-12-29."""
+    def far(t):
+        after = t >= NOW + step_at
+        return dict(rung("KXNATGASW-E9-A", 0.40, 0.42, t, series="KXNATGASW", event="KXNATGASW-E9", close=NOW + 3 * 86400.0),
+                    vol=1100.0 if after else 1000.0, last=0.40 if after else 0.41)
+    for i in range(6):
+        t = NOW + i * 1800.0
+        full(data, t, [far(t)])
+    c = F.conf({})
+    for j in range(0, 31):
+        t = NOW + j * 120.0
+        extra = []
+        if step_rows and t == NOW + step_at:
+            row = {k: v for k, v in far(t).items() if k in F.M_KEEP}
+            extra = [dict(row, pv=[t - 120.0, pv_vol, 0.40, 0.42, 40.0, 30.0, pv_last])]
+        F.write_frame(data, F.build_frame(c, {"ts": t, "ok": True, "markets": [rung("KXNATGASD-E1-B", 0.05, 0.07, t)]}, t, extra))
+    settled(data, {FAR_ID: (1.0, NOW + 3 * 86400.0 + 300.0), "K:KXNATGASD-E1-B": (0.0, SETTLE)})
+
+
+def test_a_resting_order_far_from_the_close_is_filled_from_the_two_minute_book_before_the_step(tmp_path, monkeypatch):
+    bot = write_strategy(tmp_path, monkeypatch, "bt_fine_far_maker", FAR_MAKER)
+    old = tmp_path / "old"
+    far_ledger(old, step_rows=False)
+    r0 = BT.run_fine(bot, "P3", "fast", old, CFG, prints="volume")
+    p0 = r0["fine"]["prints"]
+    # 30-minute frames only: the book is too old to name a side, a trade AT the bid is not a trade through it
+    assert not r0["errors"] and (p0["n"], p0["long"], p0["pre_book"], p0["maker_fills"]) == (1, 1, 0, 0)
+    assert r0["fine"]["step_rows"] == 0
+
+    new = tmp_path / "new"
+    far_ledger(new, step_rows=True)
+    sys.modules[bot].SEEN.clear()
+    r1 = BT.run_fine(bot, "P3", "fast", new, CFG, prints="volume")
+    p1 = r1["fine"]["prints"]
+    assert not r1["errors"], r1["errors"]
+    assert (p1["n"], p1["long"], p1["pre_book"]) == (1, 0, 1) and r1["fine"]["step_rows"] == 1
+    assert (p1["maker_fills"], p1["maker_contracts"]) == (1, 10.0)       # half of 100, 40 displayed ahead, 10 left
+    assert "1 of markets outside their last hours on the two-minute book" in "\n".join(BT.report_lines("fine", r1))
+    # the row fills the resting order but is never shown to the bot: no partial ladder on a fast tick
+    seen = dict(sys.modules[bot].SEEN)
+    assert seen[NOW + 600.0] == ["K:KXNATGASD-E1-B"] and FAR_ID in seen[NOW] and FAR_ID in seen[NOW + 1800.0]
+    # the strict rule still wants a trade through the price; with prints off nothing changes at all
+    r2 = BT.run_fine(bot, "P3", "fast", new, CFG, prints="strict")
+    assert r2["fine"]["prints"]["maker_fills"] == 0
+    r3 = BT.run_fine(bot, "P3", "fast", new, CFG)
+    assert r3["all"]["fills"] == 0 and "prints" not in r3["fine"] and r3["fine"]["step_rows"] == 1
+
+
+def test_volume_the_recorder_missed_before_the_step_book_is_a_print_on_the_old_rule_and_a_slow_tick_keeps_pv(tmp_path):
+    far_ledger(tmp_path, step_rows=True, pv_vol=1050.0, pv_last=0.39)    # 50 traded unseen before the book, 50 after
+    snaps, info = BT.fine_replay(tmp_path, cfg=CFG, prints="volume")
+    by_ts = {s["ts"]: s for s in snaps}
+    s = by_ts[NOW + 600.0]
+    row = next(m for m in s["markets"] if m["id"] == FAR_ID)
+    assert row["stale"] is True and s["clock"] == "fast"
+    assert s["trades"][FAR_ID] == [{"ts": NOW + 480.0, "yp": 0.395, "n": 50.0, "side": "no"},     # old book: through only
+                                   {"ts": NOW + 600.0, "yp": 0.40, "n": 50.0, "side": "no"}]
+    p = info["prints"]
+    assert (p["n"], p["long"], p["pre_book"], p["contracts"]) == (2, 1, 1, 100.0)
+    assert BT.step_book([1.0, 2.0, None]) is None and BT.step_book("x") is None
+
+    slow = tmp_path / "slow"                                             # the step lands on a slow tick (full + fine)
+    far_ledger(slow, step_rows=True, step_at=1800.0)
+    snaps, info = BT.fine_replay(slow, cfg=CFG, prints="volume")
+    s = {x["ts"]: x for x in snaps}[NOW + 1800.0]
+    row = next(m for m in s["markets"] if m["id"] == FAR_ID)
+    assert s["clock"] == "slow" and not row.get("stale") and row["pv"][0] == NOW + 1680.0
+    assert s["trades"][FAR_ID] == [{"ts": NOW + 1800.0, "yp": 0.40, "n": 100.0, "side": "no"}]
+    assert (info["prints"]["long"], info["prints"]["pre_book"]) == (0, 1)

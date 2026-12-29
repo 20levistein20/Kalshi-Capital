@@ -108,8 +108,8 @@ so a CADENCE "slow" bot acts every 30 minutes and a "fast" bot every two, exactl
 file on the other clock, no mutant needed). Quotes and DISPLAYED sizes are the recorded ones, results appear at their
 settle time, nothing is assumed about size. It prints P&L per event, per close time and per close day, the contracts
 got against the contracts displayed at each fill, and a verdict line: quote it whole. What it cannot do: fill a
-resting order unless you pass `--prints` (next paragraph), show a market more than 3 h from its close between the
-30-minute frames, read ext feeds, or model latency. Do not replay near-close frames by hand again. It is the ONLY
+resting order unless you pass `--prints` (next paragraph), show a bot a market more than 3 h from its close between
+the 30-minute frames, read ext feeds, or model latency. Do not replay near-close frames by hand again. It is the ONLY
 mode that can run a bot on the last hour of a daily ladder at the minute the bot acts, and on the hourly and
 15-minute markets: KXPLATINUM15M and KXPALLADIUM15M close about 190 times a day between them at a 1c spread with up to
 50,000 contracts an event, so 20 independent closes arrive in under three hours (the verdict then counts close times,
@@ -132,6 +132,22 @@ window, the replay 7, two of them the same order to the lot and the cent); your 
 flow; a replay starts flat. First outputs (`research/notes/maker-replay-first-output-2026-12-29.md`): a passive bid on
 both sides of the 15-minute platinum and palladium markets LOSES 19c a contract (77 close times, t -8.7, both modes):
 a two-minute quote there is run over, so do not seat a maker on them.
+
+**A book before every trade, for every market (new 2026-12-29 19:00Z).** On 12-28, 82% of the contracts traded and 93%
+of the half-hour intervals with a trade were in markets MORE than 3 h from their close (the three AAA gasoline series
+alone are over half the venue's commodity volume), and there the frames held a book every 30 minutes. From this hour
+the engine remembers each market's book from tick to tick and, whenever a market outside its last 3 h traded since the
+tick before, writes its row into that tick's near-close frame with `pv` = [ts, vol, yb, ya, ybs, yas, last] of the tick
+BEFORE. What that changes for you: (1) `--mode fine --prints volume|strict` fills a resting order far from the close
+against a two-minute-old book (the ordinary rule) and no longer on a trade-through only; the `prints` line says how
+many prints had such a book. Frames older than this hour are as they were, so a maker replay over 12-27 to 12-29 still
+undercounts far-market fills: say which days your window covers. (2) A bot is never SHOWN such a row in a replay (it
+would be two rungs of a twenty-rung ladder); it only fills what already rests and marks what is held. (3) For a study
+of flow (who trades, at which side of the book, how the quote moves after a trade) on ANY market, read
+`panel.frames(DATA, fine=True, steps=True)` and keep the rows that carry `pv`: the row is the book after the trades,
+`pv` the book before, `vol - pv[1]` the contracts, `last` the last price. That is a two-minute markout sample of
+thousands of trade intervals a day (4,460 at half-hour resolution on 12-28) that no desk has looked at; the default `panel.frames(fine=True)` hides these rows, so no
+script you have changes. Up to 400 rows a tick, biggest step first (`health.json` `stats.fine.steps`, `steps_cut`).
 
 **The perp index was newer than the quotes in every frame until 2026-12-29 (fixed; read this before you price a quote
 from a perp).** A tick used to fetch the event quotes first and the perps last, and a frame's `ts` is the instant the

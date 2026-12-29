@@ -17,12 +17,23 @@ Reading: `fine.frames(data, start, end)`, or `panel.frames(data, start, end, fin
 frames merged in time order. A fine frame is PARTIAL: it holds the markets near their close and nothing else, so a
 market that is absent from it is not delisted, and a study must not treat it as a full cross-section.
 
+Volume-step rows (since 2026-12-29 19Z). Most of the venue's flow is NOT near a close (2026-12-28: 82% of the
+contracts and 93% of the half-hour intervals with a trade were in markets more than 3 h from theirs), and there a
+replay saw a book every 30 minutes. The engine now remembers each market's book from tick to tick (`carry`, in
+memory; scripts/loop.py hands it to the next process through data/cache/fine_prev.json.gz) and, when a market
+outside the horizon has traded since the last tick, appends its row to the frame with
+`pv`: [ts, vol, yb, ya, ybs, yas, last] of the tick BEFORE, so every volume step has the book it traded against.
+A row that carries `pv` is such a row and nothing else; `frames()` hides them unless asked (`steps=True`), so a
+reader that expects "markets near their close" still gets exactly that. `scripts/backtest.py --mode fine --prints`
+reads them.
+
 Nothing here can cost a tick: the runner wraps `step`.
 """
 from __future__ import annotations
 
 import gzip
 import json
+import os
 import shutil
 import time
 from pathlib import Path
@@ -30,9 +41,12 @@ from pathlib import Path
 from . import panel
 
 DEFAULTS = {"enabled": True, "hours": 3.0, "max_rows": 600, "min_gap_s": 60, "raw_keep_days": 2, "max_days_per_tick": 2,
-            "exclude_prefixes": [], "settle_offset_s": {}, "settle_offset_since": {}}
+            "exclude_prefixes": [], "settle_offset_s": {}, "settle_offset_since": {}, "steps": True, "max_steps": 400,
+            "steps_keep_s": 7200.0}
 M_KEEP = ("id", "event", "series", "cat", "close", "open", "yb", "ya", "ybs", "yas", "nb", "na", "last", "vol", "vol24",
           "oi", "strike", "und", "mx", "fee", "tick", "status", "exp", "new", "cce", "st")
+PV_KEYS = ("ts", "vol", "yb", "ya", "ybs", "yas", "last")      # the layout of a volume-step row's `pv`
+STEP_EPS = 1e-9
 P_KEEP = ("id", "ticker", "kind", "cls", "bid", "ask", "bs", "as", "last", "ref", "mark", "cs", "tick", "minq", "open",
           "oi", "vol24n", "fr", "und", "grp", "ref_ts", "next_open", "next_close", "halt_sources", "stale_ref")
 
@@ -162,8 +176,95 @@ def nearest_close(c, markets, now):
     return best
 
 
-def build_frame(c, snap, now):
-    rows = select(c, snap.get("markets"), now)
+def _book(m, ts):
+    return [ts, float(m["vol"]), m.get("yb"), m.get("ya"), m.get("ybs"), m.get("yas"), m.get("last")]
+
+
+def step_rows(c, markets, prev, near_ids=()):
+    """(rows, cut): one row for every active market outside the near-close rows whose `vol` is above the one
+    remembered in `prev` ({id: [ts, vol, yb, ya, ybs, yas, last]}, the book at the last tick), each with that
+    remembered book as `pv`. Biggest step first, at most `max_steps`; `cut` is how many the cap dropped. A stale
+    market (a quote carried forward, not re-read) is never a step, and a `vol` that fell is not one either."""
+    skip = tuple(c.get("exclude_prefixes") or ())
+    rows = []
+    for m in markets or []:
+        mid, vol = m.get("id"), m.get("vol")
+        if mid is None or vol is None or m.get("stale") or mid in near_ids:
+            continue
+        p = prev.get(mid)
+        if p is None or m.get("status") not in (None, "active"):
+            continue
+        try:
+            d = float(vol) - float(p[1])
+        except (TypeError, ValueError):
+            continue
+        if d <= STEP_EPS or (skip and str(m.get("series") or "").startswith(skip)):
+            continue
+        row = {k: m[k] for k in M_KEEP if m.get(k) is not None}
+        row["pv"] = list(p)
+        rows.append((-d, str(mid), row))
+    rows.sort(key=lambda r: (r[0], r[1]))
+    cap = max(0, int(c.get("max_steps") or 0))
+    return [r[2] for r in rows[:cap]], max(0, len(rows) - cap)
+
+
+def remember(c, prev, markets, now):
+    """Refresh `prev` in place with this tick's book of every non-stale market that has a `vol`; an entry not
+    refreshed (the market is stale or gone) stays as it was and is dropped after `steps_keep_s`."""
+    for m in markets or []:
+        if m.get("id") is None or m.get("vol") is None or m.get("stale"):
+            continue
+        try:
+            prev[m["id"]] = _book(m, now)
+        except (TypeError, ValueError):
+            continue
+    cut = float(now) - float(c.get("steps_keep_s") or 7200.0)
+    for mid in [k for k, v in prev.items() if v[0] < cut]:
+        del prev[mid]
+    return prev
+
+
+MEMORY = ("cache", "fine_prev.json.gz")       # the tick-to-tick memory, handed from one loop process to the next
+
+
+def save_memory(cfg, data, carry):
+    """Write `carry["fine_prev"]` to data/cache when a loop process ends (scripts/loop.py), so the first tick of the
+    next process, about two minutes later, still has the book of the tick before. Returns the number of markets
+    written (0 when there is nothing to write or the step rows are off). Once a process, not once a tick: the file
+    is 40 kB and the ledger is a git branch."""
+    c = conf(cfg)
+    prev = (carry or {}).get("fine_prev") if isinstance(carry, dict) else None
+    if not c["enabled"] or not c.get("steps") or not isinstance(prev, dict) or not prev:
+        return 0
+    p = Path(data).joinpath(*MEMORY)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_suffix(p.suffix + ".tmp")
+    with gzip.open(tmp, "wt", encoding="utf-8", compresslevel=6) as f:
+        json.dump(prev, f, separators=(",", ":"))
+    os.replace(tmp, p)
+    return len(prev)
+
+
+def load_memory(c, data, now):
+    """The memory the last process left, for a process whose carry has none: {id: [ts, vol, yb, ya, ybs, yas, last]}.
+    Entries older than `steps_keep_s`, from the future, or not of that shape are dropped; a missing or unreadable
+    file is an empty memory (the first tick then writes no step row, as before)."""
+    try:
+        with gzip.open(Path(data).joinpath(*MEMORY), "rt", encoding="utf-8") as f:
+            raw = json.load(f)
+    except (OSError, EOFError, ValueError):
+        return {}
+    cut = float(now) - float(c.get("steps_keep_s") or 7200.0)
+    num = (int, float)
+    return {k: list(v) for k, v in (raw.items() if isinstance(raw, dict) else [])
+            if isinstance(v, list) and len(v) == len(PV_KEYS) and isinstance(v[0], num) and isinstance(v[1], num)
+            and not isinstance(v[0], bool) and cut <= v[0] <= float(now) + 60.0}
+
+
+def build_frame(c, snap, now, extra=None, near=None):
+    """The frame of this tick: the near-close rows (`near`, or selected here), then `extra` (the volume-step rows).
+    None when both are empty."""
+    rows = list(select(c, snap.get("markets"), now) if near is None else near) + list(extra or [])
     if not rows:
         return None
     fr = {"ts": now, "ok": True, "fine": 1, "markets": rows}
@@ -233,19 +334,35 @@ def file_and_prune(c, data, now):
 
 
 def step(cfg, data, snap, now, is_slow, carry=None):
-    """Once per live tick. Returns stats for health.json: {"rows", "events", "wrote"} and, on slow ticks, the filing."""
+    """Once per live tick. Returns stats for health.json: {"rows", "events", "wrote"} (`rows` counts the near-close
+    rows), `steps` / `steps_cut` when a market outside the horizon traded since the last tick (its row carries `pv`,
+    the book of the tick before, remembered in `carry["fine_prev"]`), and, on slow ticks, the filing."""
     c = conf(cfg)
     if not c["enabled"]:
         return {"off": 1}
     stats = {"rows": 0, "wrote": 0}
     carry = carry if isinstance(carry, dict) else {}
     if snap.get("ok") and now - float(carry.get("fine_ts") or 0.0) >= float(c["min_gap_s"]):
-        fr = build_frame(c, snap, now)
+        near = select(c, snap.get("markets"), now)
+        extra, cut = [], 0
+        if c.get("steps"):
+            prev = carry.get("fine_prev")
+            if not isinstance(prev, dict):       # a new loop process: take what the last one left (save_memory)
+                prev = carry["fine_prev"] = load_memory(c, data, now)
+            extra, cut = step_rows(c, snap.get("markets"), prev, {m.get("id") for m in near})
+            remember(c, prev, snap.get("markets"), now)
+        fr = build_frame(c, snap, now, extra, near)
         if fr:
             write_frame(data, fr)
             carry["fine_ts"] = now
-            stats.update(rows=len(fr["markets"]), wrote=1, events=len({m.get("event") for m in fr["markets"]}))
-        else:
+            stats["wrote"] = 1
+        if near:
+            stats.update(rows=len(near), events=len({m.get("event") for m in near}))
+        if extra:
+            stats["steps"] = len(extra)      # rows of markets OUTSIDE the horizon that traded since the last tick
+        if cut:
+            stats["steps_cut"] = cut
+        if not near:
             nc = nearest_close(c, snap.get("markets"), now)
             if nc is not None:       # nothing within the horizon: say when the next window opens
                 stats["next_close"] = nc
@@ -256,9 +373,11 @@ def step(cfg, data, snap, now, is_slow, carry=None):
 
 
 # ------------------------------------------------------------------------------------ readers
-def frames(data, start=None, end=None):
+def frames(data, start=None, end=None, steps=False):
     """Every near-close frame in time order (raw files where they exist, the filed day otherwise), each flagged
-    `fine: 1`. `start`/`end` are unix times, inclusive."""
+    `fine: 1`. `start`/`end` are unix times, inclusive. The volume-step rows (rows with `pv`: markets outside the
+    horizon that traded since the tick before) are dropped, and a frame they leave empty with them, unless
+    `steps=True`: by default a frame holds the markets near their close and nothing else, as it always did."""
     raw, filed = set(raw_days(data)), set(filed_days(data))
     d0 = _day(start) if start is not None else None
     d1 = _day(end) if end is not None else None
@@ -272,6 +391,12 @@ def frames(data, start=None, end=None):
             ts = fr.get("ts")
             if ts is None or (start is not None and ts < start) or (end is not None and ts > end):
                 continue
+            if not steps:
+                kept = [m for m in fr.get("markets") or [] if not (isinstance(m, dict) and "pv" in m)]
+                if len(kept) != len(fr.get("markets") or []):
+                    if not kept:
+                        continue
+                    fr["markets"] = kept
             fr["fine"] = 1
             yield fr
 

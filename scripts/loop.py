@@ -87,6 +87,11 @@ if __name__ == "__main__":
         if now + step > end:
             break
         time.sleep(max(1.0, step - (time.time() - t0)))
+    try:        # engine/fine.py: the book of the last tick, so the next process's first tick still has a "tick before"
+        from engine import fine as _fine
+        _fine.save_memory(cfg, a.data, carry)
+    except Exception as e:      # never the reason a loop ends badly
+        print("fine memory not saved:", type(e).__name__, str(e)[:200], flush=True)
     if not a.no_push:
         push_data(a.data)
     print(f"loop done: {n} ticks in {minutes} min", flush=True)

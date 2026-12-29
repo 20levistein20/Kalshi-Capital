@@ -63,6 +63,9 @@ try:
     print(f"near-close frames (every live tick, markets within {_fine.conf(rj(ROOT / 'config' / 'fund.json') or {})['hours']:g} h "
           f"of their close): {fc['days']} days ({fc['first']} to {fc['last']}), {fc['raw_frames']} raw frames, "
           f"{fc['filed_days']} filed days; last tick {fs_.get('rows', 0)} rows"
+          f" + {fs_.get('steps', 0)} volume-step rows (markets outside the horizon that traded since the tick before, "
+          f"each with the book of that tick"
+          + (f"; {fs_['steps_cut']} MORE CUT by fine.max_steps" if fs_.get("steps_cut") else "") + ")"
           + (f" | FINE ERROR: {fs_['err']}" if fs_.get("err") else ""))
     if fs_.get("next_close") and not fs_.get("rows"):
         _z = lambda t: time.strftime("%a %m-%d %H:%MZ", time.gmtime(t))

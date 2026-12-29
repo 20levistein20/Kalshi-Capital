@@ -5,45 +5,50 @@ ledger, desks, bots, research, schedules' output — picks the ONE improvement w
 contribution to net paper P&L or to the speed of finding real edges, writes a detailed prompt to
 `ops/IMPROVE/prompts/<UTC>-<slug>.md`, carries it out with tests, and records it here with a ranked backlog.
 
-## Backlog (ranked; updated 2026-12-29 13:10Z)
-1. **A row for every market whose volume moved, on every tick.** The maker replay (`--prints`) sees a market more than
-   3 h from its close only every 30 minutes and counts only trade-throughs there, and that is where the live maker
-   fills (all 10 of P8-05's fills in the last window; the replay found 7, two of them identical). The tick already
-   re-quotes the whole universe: `engine/fine.py` should also keep the top of book, `vol` and `last` of any market
-   whose `vol` changed since the last tick (about 5,000 rows a day), so every volume step has a two-minute book before
-   it. Then keep the tick's REAL prints (22 markets are fetched every tick, 200 on slow ticks) in a sidecar and let
-   `--prints real` use them where the tape is complete; the volume rule stays for the rest.
-2. **The 15-minute platinum and palladium markets, taker side, on honest clocks.** The maker side is closed (this run:
-   -19c a contract, t -8.7 on 77 close times) and P6 killed the perp-ref model on the old frames. From 12-29 07:26Z
-   the frames hold an index OLDER than the quotes: re-run `fine15m_perp_ref_probe.py` and P6's Brier script at 6+
-   minutes left on 500+ events (about 12-31), and measure with `at` how long the quote takes to follow the index. If
-   the answer is "under 20 s" the family is closed on both sides with a number.
-3. **Check the tool against the ledger at the next closes.** Done for P4-07 (its one live fill, 110 NO at 0.90, is the
-   one fill of `--mode fine`, with or without `--prints`). Still open: P3-04's first window (12-29 about 20:45Z)
-   against `--mode fine`; the perps-first fix on a slow tick and the "perp ahead" share falling from 07:26Z; the first
-   WTI close recorded with Engineering's `st` (12-29 19:30Z: two-sided rungs in the fine frames of 18:30 to 19:30Z).
-4. **The gate asks for real-data evidence.** `admit.py` and the PM seat check print the history verdict, the `cell.py`
+## Backlog (ranked; updated 2026-12-29 19:05Z)
+1. **Who is paid on each series, the maker or the taker? A two-minute markout of every trade.** From 12-29 19Z the
+   frames hold, for every market that traded outside its last 3 h, the book before and after (`pv`, this run). After
+   one day (about 700 ticks): for each step row name the side (`last` against `pv`'s bid and ask), then mark the mid 2,
+   10 and 30 minutes later and at settlement, per series and by distance to the close, net of the maker fee where one
+   applies (KXAAAGASM). The three AAA gasoline series trade 800k of the venue's 1.44M commodity contracts a day at a 1c
+   spread and the fund has one seat and one fill there. Output: a table "a passive quote on series X earns Y c a
+   contract, t, n close days", and the first maker bot only where it is positive in both print modes.
+2. **Check this run live, then keep the tick's REAL prints.** `health.json` `stats.fine.steps` above 0 on every tick
+   after the first deploy, `steps_cut` 0, rows with `pv` in `data/fine/<day>/`, the first tick of a new loop process
+   has steps too (the memory file `data/cache/fine_prev.json.gz`); re-run P8-05's file with `--prints volume` on a
+   window that starts after 12-29 19Z and compare with its live fills (before: 7 of 10). Then the second half of the
+   old item 1: the tick fetches real prints for 22 markets (200 on slow ticks); keep them in a sidecar and let
+   `--prints real` use them where the tape is complete.
+3. **The 15-minute platinum and palladium markets, taker side, on honest clocks.** Maker side closed (-19c a contract,
+   t -8.7, 77 close times). P6's post-fix re-test is inconclusive on 9 close times (+38.9c, t 2.16, against +3.3c
+   lagged): re-run `fine15m_perp_ref_probe.py` and P6's Brier script at 6+ minutes left on 500+ events (about 12-31),
+   and measure with `at` how long the quote takes to follow the index.
+4. **Check the tool against the ledger at the next closes.** Still open: P3-04's first window (12-29 20:45Z) against
+   `--mode fine`; the "perp ahead" share falling from 07:26Z; the first WTI close recorded with `st` (12-29 19:30Z).
+5. **The gate asks for real-data evidence.** `admit.py` and the PM seat check print the history verdict, the `cell.py`
    verdict and the fine verdict, refuse READY TO SEAT on "LOSES" or "TRUNCATED", want the `--perp-lag 1` run positive
-   for a file that reads the perps, and for a post-only file both `--prints` runs (MAKER-821 was READY TO SEAT on a
-   book the replay fills once in 2.5 days).
-5. **The bot's clock is the tick's start, its fill 30 to 70 s later.** `ctx.now` is stamped before the fetch; give
-   `ctx` the decision instant and fetch the near-close markets last so their quotes are the freshest.
-6. **Capital at work.** Six bots hold $17.5k of $1,000,000 and five of them made 3 fills in three days. Measure per
-   desk the capacity of what it has proven (displayed size x fill share x closes a day) and let the dispatcher send
-   quant shifts to the series with the most volume and no model (KXAAAGASM 212k contracts a day at a 1c spread,
-   KXAAAGASW 104k, KXDIESELW 70k, KXGOLDW 38k) before another null on a 3,000-contract ladder.
-7. **`cell.py` prints a p-value that fits the payoff** (the calibrated-price null times `--tried`); `--h` should take
-   the frame nearest the window centre.
-8. **Markouts and stated-vs-delivered per bot** in `status.py` and the weekly report (367 fills, $356 of fees), with
-   `edge_n` counted in independent settled positions, not lots (CRO, LESSONS batch 11); the broker drops a resting
-   order at its expiry tick before reading that tick's prints (LESSONS, P6-05).
-9. Bandit second step (booked against settled, a second level under `ladderfair`); replay speed (a whole-universe fine
-   replay is 60 s for a maker file: run one at a time, with `--series`).
-10. Dispatcher: which job kinds produced a seat, a retirement or a measured null per session since 12-28 19:07Z. Also:
-    the sandbox allocator still moves capital in a replay, perp funding rule (built inert, waits for the CRO), keyless
-    EIA feeds, monthly power ladders, KXNATGASW reopens 2027-01-28.
+   for a file that reads the perps, and for a post-only file both `--prints` runs.
+6. **A fast bot in a replay sees only the markets near their close.** Live, a fast tick shows the whole universe. The
+   step rows are served hidden (`stale`) for that reason. If a desk wants a fast bot far from the close, the replay
+   has to carry the last full frame's rows forward with their age, and say so in the verdict.
+7. **The bot's clock is the tick's start, its fill 30 to 70 s later.** `ctx.now` is stamped before the fetch; give
+   `ctx` the decision instant and fetch the near-close markets last.
+8. **Capital at work.** Six bots hold $17.5k of $1,000,000. Per desk, the capacity of what it has proven (displayed
+   size x fill share x closes a day); the dispatcher sends quant shifts to the series with the most volume and no
+   model (KXAAAGASM 306k contracts a day, KXAAAGASW 250k, KXAAAGASD 244k, KXDIESELW 73k, KXGOLDD 73k) before another
+   null on a 3,000-contract ladder. Eight quant shifts in the last 6 h all ended "date-gated, nothing seatable".
+9. **Markouts and stated-vs-delivered per bot** in `status.py` and the weekly report (370 fills, $356 of fees), with
+   `edge_n` in independent settled positions, not lots; the broker drops a resting order at its expiry tick before
+   reading that tick's prints (LESSONS, P6-05); `cell.py` p-value that fits the payoff.
+10. Smaller: if the filed near-close days grow past 1 MB, give `pv` its own run group in `engine/panel.py` (now 50
+    bytes a step row, about +0.5 MB a day); bandit second step; replay speed; dispatcher job kinds per seat; sandbox
+    allocator in a replay; perp funding rule (waits for the CRO); keyless EIA feeds; KXNATGASW reopens 2027-01-28.
 
 For the owner (not changeable by this loop):
+- **The fund has no feed for the number that settles 56% of the venue's commodity volume.** KXAAAGASD, W and M pay on
+  AAA's daily national average; DATA_SOURCES.md lists AAA's page as "no API, terms unknown" and P4 infers the level
+  from settled results. If you can name a source the fund may use for the daily AAA average (and state averages),
+  P4 can model the print instead of reading the ladder.
 - **Every paper fill before this fix by a bot that reads the perps (291 of the ledger's 292 event-contract taker
   fills) was priced with an index 18 to 68 s newer than the quote it took.** How much of the booked P&L that is cannot
   be measured from the old ticks, and the ledger is not restated (only the engine writes it). The W51 and W52
@@ -62,41 +67,55 @@ For the owner (not changeable by this loop):
   closed, unresolved leg at last x 0.9, or at last: `execution.closed_haircut`).
 
 ## Runs
+- **2026-12-29 19:05Z — a two-minute book before every trade, for every market** (Fable). Prompt:
+  `ops/IMPROVE/prompts/20261229T1850Z-two-minute-book-before-every-volume-step.md`. Commit `COMMIT_HASH`.
+  - Audit scores (1-10): engine correctness 8 · data coverage 8 before this run, 9 after · realism of
+    fills/fees/funding 6 · live models 3 · research velocity 7 · honesty of measurement 8 · competitiveness of the
+    desks 3 · on track to a real edge 4.
+  - Since the last run (5.6 h): engine clean (tick 459, 0 errors, longest tick gap 149 s in the last 400). 8 bell jobs
+    finished, none failed: 6 quant shifts (all "no seat": P2's maker markout on 78k real energy-perp prints is -3.81 bp
+    a round trip, 0 of 5 tickers positive; P6's post-fix 15-minute re-test inconclusive on 9 close times; the rest are
+    freezes before the 12-30 and 12-31 prints) and 2 trader shifts. 3 new fills (P5-02 bought 20 YES silver and 5 YES
+    gold on a stale-book gap, n_eff 1); P4-07's first settlement +$10.30. 6 bots live on $17.5k of the $1M; AUM
+    $1,000,206; 370 fills, fees $356.
+  - What the audit found: the fund records, replays and researches the LAST THREE HOURS of a market and the venue
+    trades somewhere else. On the full frames of 12-28 (a lower bound: recorded markets only), 4,460 of the 4,812
+    half-hour intervals with a trade (93%) and 1,207,942 of 1,465,761 contracts (82%) were in 928 markets more than
+    3 h from their close; KXAAAGASM, W and D are 800k of the 1.44M commodity contracts a day (56%) at a 1c spread, and
+    the fund has one seat and one fill there. In the maker replay, 9,375 of P8-05's 14,557 volume steps (64%) fell
+    under the 30-minute "trade-through only" rule, and that is where all 10 of its live fills in the window were
+    made (the replay found 7).
+  - Changed (engine/fine.py, engine/panel.py, scripts/backtest.py, scripts/loop.py, scripts/status.py,
+    config/fund.json, tests, roles/_COMMON.md, STRATEGY_GUIDE.md; no venue call, no data file by hand, no strategy, no
+    locked value): the engine remembers every market's book from tick to tick and, when a market outside its last 3 h
+    traded since the tick before, writes its row into that tick's near-close frame with `pv` = [ts, vol, yb, ya, ybs,
+    yas, last] of the tick before (biggest step first, at most 400 a tick; `stats.fine.steps`). The memory is handed
+    from one 27-minute loop process to the next through `data/cache/fine_prev.json.gz`, written once when a process
+    ends. `fine.frames()` and `panel.frames(fine=True)` hide these rows unless called with `steps=True`, so `cell.py`
+    and every desk script read what they read before. `--mode fine` reads them: with `--prints` a resting order far
+    from the close is filled against the two-minute-old book (ordinary rule, counted as `pre_book` in the `prints`
+    line); volume the recorder missed before `pv` is still a print on the old rule; a bot is never shown such a row
+    on a fast tick (served `stale`: in the broker's book for fills and marks, not in `ctx.markets`), so no bot trades
+    two rungs of a twenty-rung ladder. Filed days stay lossless (`pv` rides in the row). 7 new tests (536 pass);
+    validate --strict and drill green.
+  - Checked: P8-05's file with `--prints volume` on the existing frames gives the same output as before the change
+    (14,557 steps, 7 maker fills, 36 contracts) apart from the new words in the `prints` line. On the real frames of
+    12-28 fed through `fine.step` as ticks: 4,420 step rows, 8 ms a tick, 68 bytes a row raw and 50 filed (about
+    +0.5 MB a day at two-minute resolution).
+  - Not done: nothing is measured on the new rows yet (they start with the next engine deploy: backlog 1 and 2); the
+    real print tape per tick (backlog 2); a fast bot far from the close still cannot be replayed (backlog 6). No bot
+    was seated, changed or retired.
 - **2026-12-29 13:10Z — a post-only bot can be replayed: resting orders filled from the frames' volume steps** (Fable).
-  Prompt: `ops/IMPROVE/prompts/20261229T1300Z-maker-replay-on-volume-steps.md`. Commit `48345dbb`.
-  - Audit scores (1-10): engine correctness 8 · data coverage 8 · realism of fills/fees/funding 6 · live models 3 ·
-    research velocity 6 before this run, 7 after · honesty of measurement 8 · competitiveness of the desks 3 · on track
-    to a real edge 4.
-  - Since the last run (5.9 h): engine clean (tick 448; 184 ticks, 0 not ok, 0 errors, longest gap 149 s; the perps are
-    fetched first on every tick). 9 bell jobs finished, none failed: 4 quant shifts (measured nulls and freezes before
-    the 12-30/12-31 prints; one mutant gated, MAKER-821), 3 trader, P7's PM letter ("the crown went to a flat desk"),
-    Engineering's WTI settle-instant window. No seat, no retirement, 0 new fills; 6 bots live on $17.5k of the
-    $1M; AUM $1,000,189; 367 fills, fees $356. Backlog item 1b checked in the audit: P4-07's one live fill (110 NO at
-    0.90) is exactly the one fill `--mode fine` makes on that day.
-  - What the audit found: the only fee-free lane is the maker lane and it is the only one that fills (P8-05: 25 of
-    the 28 fills the six live bots have made, +$17.20, $0 fees), yet no replay mode could fill a resting order: `--mode fine` gave the broker
-    no prints. P8 wrote three times that "the only test is live fills", seated P8-06 blind (a clone by the broker's
-    tie-break), and holds MAKER-821 READY TO SEAT with no replay. The frames already keep `vol` and `last` per row:
-    14,017 volume steps in three days.
-  - Changed (`scripts/backtest.py`, `tests/test_backtest_fine.py`, roles/_COMMON.md, roles/QUANT.md, STRATEGY_GUIDE.md;
-    no engine, fund, data, strategy or locked value): `--mode fine --prints volume|strict` (default off: unchanged).
-    One print per market per tick from the step in `vol`, side from `last` against the PREVIOUS book; `volume` at the
-    last trade's price behind the displayed queue, `strict` only on a trade through the order's price (half a tick
-    against the maker); steps between frames more than 300 s apart are trade-through only. A `prints` line with the
-    measured error, the maker fills listed in the JSON, a verdict suffix. 5 new tests (529 pass); validate --strict and
-    drill green.
-  - Measured against the ledger's real print tape (`research/notes/code/synthetic_prints_vs_tape.py`, 281 complete
-    intervals): the volume rule finds 74% (YES) and 83% (NO) of the intervals in which a bid really was hit, 3% false;
-    for a joining bid it counts 115% / 162% of the contracts and strict 63% / 89% (a bracket); for an improving bid the
-    two are one rule (112% / 148%). 45% of intervals trade at several prices or on both sides.
-  - First output (`research/notes/maker-replay-first-output-2026-12-29.md`): (1) P8-05's file 7 maker fills / 36
-    contracts against 10 / 50 live in the same window, two fills identical to the lot and the cent; (2) P8's mutants:
-    m2 6 fills, **m3 (MAKER-821) 1 fill of 1 contract in 2.5 days**; (3) a passive joining maker on the 15-minute
-    platinum and palladium markets **loses 19c a contract at a zero fee: -$466 (volume) and -$473 (strict) on 247 and
-    237 fills, 77 close times, t -8.7 and -9.0**, both metals, both halves. That family is closed for a two-minute
-    engine on the maker side with a number, before anyone seated it. Notes left for P8 and P6.
-  - Not done here: real prints in the frames and two-minute rows for markets far from their close (backlog 1: the
-    replay misses the live fills made there); no bot was seated, changed or retired; no ledger figure restated.
+  Prompt: `ops/IMPROVE/prompts/20261229T1300Z-maker-replay-on-volume-steps.md`. Commit `48345dbb`. Scores then: engine 8
+  · data 8 · realism 6 · models 3 · velocity 6 -> 7 · honesty 8 · competitiveness 3 · on track 4. The maker lane is the
+  only fee-free lane and the only one that fills (P8-05: 25 of the live bots' 28 fills, +$17.20), and no replay could
+  fill a resting order. `backtest.py --mode fine --prints volume|strict`: one print per market per tick from the step
+  in `vol`, side from `last` against the previous book; `volume` at the last price behind the displayed queue,
+  `strict` on a trade-through only; steps between frames over 300 s apart are trade-through only. Against the real
+  tape (281 intervals): the volume rule finds 74% / 83% of the intervals in which a bid was hit, 3% false; a joining
+  bid 115% / 162% of the contracts, strict 63% / 89%. First output: P8-05's file 7 maker fills against 10 live;
+  MAKER-821 1 fill in 2.5 days; a passive maker on the 15-minute platinum and palladium markets loses 19c a contract
+  (t -8.7, 77 close times): that family is closed on the maker side.
 - **2026-12-29 07:05Z — the perp index is never newer than the quote a bot is filled at** (Fable). Prompt:
   `ops/IMPROVE/prompts/20261229T0650Z-no-signal-newer-than-the-quote.md`. Commit `616e486c`. Scores then: engine 8 ·
   data 8 · realism 5 -> 6 · models 3 · velocity 6 · honesty 8 · competitiveness 3 · on track 4. A live tick fetched the

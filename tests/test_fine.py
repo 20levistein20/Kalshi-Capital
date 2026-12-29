@@ -283,3 +283,117 @@ def test_the_runner_stamps_st_into_the_recorded_frame(tmp_path):
     F.stamp(F.offsets(WTI_CFG), ms)
     rows = {m["id"]: m for m in _compact({"ts": NOW, "ok": True, "markets": ms})["markets"]}
     assert rows["K:KXWTI-A"]["st"] == NOW + 2 * 3600.0 and "st" not in rows["K:N"]
+
+
+# ---------------------------------------------------------------- volume-step rows (markets outside the horizon)
+def _far(vol, **kw):
+    return dict(K.mkt("KXFAR-1", **kw), vol=vol)
+
+
+def test_a_market_outside_the_horizon_that_traded_gets_a_row_with_the_book_of_the_tick_before(tmp_path):
+    carry = {}
+    a = rung("A", 60)
+    s0 = F.step({}, tmp_path, snap(NOW, [a, _far(1000.0, last=0.41)]), NOW, False, carry)
+    assert s0 == {"rows": 1, "wrote": 1, "events": 1}                    # the first tick remembers, it has no step
+    # A (near its close) trades too: it is a near-close row already, never a step row
+    t1 = NOW + 120
+    s1 = F.step({}, tmp_path, snap(t1, [dict(a, vol=1300.0), _far(1040.0, yb=0.39, ya=0.42, last=0.40)]), t1, False, carry)
+    assert s1 == {"rows": 1, "wrote": 1, "events": 1, "steps": 1}
+    # unchanged volume, a volume that fell, and a stale quote with a higher volume are not steps
+    t2 = NOW + 240
+    assert "steps" not in F.step({}, tmp_path, snap(t2, [a, _far(1040.0)]), t2, False, carry)
+    t3 = NOW + 360
+    assert "steps" not in F.step({}, tmp_path, snap(t3, [a, _far(1030.0)]), t3, False, carry)
+    t4 = NOW + 480
+    assert "steps" not in F.step({}, tmp_path, snap(t4, [a, dict(_far(2000.0), stale=True)]), t4, False, carry)
+    t5 = NOW + 600                                                       # the stale tick did not move the memory
+    assert F.step({}, tmp_path, snap(t5, [a, _far(1035.0, last=0.42)]), t5, False, carry)["steps"] == 1
+
+    plain = list(F.frames(tmp_path))                                     # the default reader: near-close rows only
+    assert len(plain) == 6 and all([m["id"] for m in fr["markets"]] == ["K:A"] for fr in plain)
+    got = {fr["ts"]: fr for fr in F.frames(tmp_path, steps=True)}
+    row = got[t1]["markets"][1]
+    assert row["id"] == "K:KXFAR-1" and (row["vol"], row["yb"], row["last"]) == (1040.0, 0.39, 0.40) and "title" not in row
+    assert row["pv"] == [NOW, 1000.0, 0.40, 0.42, 500, 500, 0.41]        # ts, vol, yb, ya, ybs, yas, last one tick before
+    assert got[t5]["markets"][1]["pv"][:2] == [t3, 1030.0]
+    assert [len(got[t]["markets"]) for t in (NOW, t2, t3, t4)] == [1, 1, 1, 1]
+    assert F.PV_KEYS == ("ts", "vol", "yb", "ya", "ybs", "yas", "last")
+
+
+def test_step_rows_alone_make_a_frame_the_cap_keeps_the_biggest_and_the_switch_turns_them_off(tmp_path):
+    def two(v1, v2):
+        return [dict(K.mkt("KXFAR-1"), vol=v1), dict(K.mkt("KXFAR-2"), vol=v2)]
+    cfg, carry = {"fine": {"max_steps": 1}}, {}
+    assert F.step(cfg, tmp_path, snap(NOW, two(100.0, 100.0)), NOW, False, carry)["wrote"] == 0
+    st = F.step(cfg, tmp_path, snap(NOW + 120, two(105.0, 150.0)), NOW + 120, False, carry)
+    assert (st["rows"], st["wrote"], st["steps"], st["steps_cut"]) == (0, 1, 1, 1) and "next_close" in st
+    assert list(F.frames(tmp_path)) == []                                # nothing near a close: the default sees no frame
+    (fr,) = list(F.frames(tmp_path, steps=True))
+    assert [m["id"] for m in fr["markets"]] == ["K:KXFAR-2"] and fr["markets"][0]["pv"][1] == 100.0
+    assert [m["id"] for f in P.frames(tmp_path, fine=True, steps=True) for m in f["markets"]] == ["K:KXFAR-2"]
+    assert list(P.frames(tmp_path, fine=True)) == []
+
+    off, c2 = tmp_path / "off", {}
+    for k, v in enumerate((100.0, 150.0, 200.0)):
+        s = F.step({"fine": {"steps": False}}, off, snap(NOW + 120 * k, two(v, v)), NOW + 120 * k, False, c2)
+        assert s["wrote"] == 0 and "steps" not in s
+    assert "fine_prev" not in c2 and not (off / "fine").exists()
+
+
+def test_a_day_with_step_rows_is_filed_lossless_and_old_entries_leave_the_memory(tmp_path):
+    t = NOW - 3 * DAY
+    carry = {}
+    F.step({}, tmp_path, snap(t, [rung("A", 60, now=t), _far(1000.0)]), t, False, carry)
+    F.step({}, tmp_path, snap(t + 120, [rung("A", 60, now=t), _far(1010.0, last=None)]), t + 120, False, carry)
+    raw = list(F.frames(tmp_path, steps=True))
+    assert F.file_day(tmp_path, F._day(t)) == 2
+    import shutil
+    shutil.rmtree(F.raw_root(tmp_path))
+    filed = list(F.frames(tmp_path, steps=True))
+    assert P.same_frames(raw, filed)
+    assert filed[1]["markets"][-1]["pv"] == [t, 1000.0, 0.40, 0.42, 500, 500, None]
+    assert [[m["id"] for m in fr["markets"]] for fr in F.frames(tmp_path)] == [["K:A"], ["K:A"]]
+    # a market that left the universe is forgotten after steps_keep_s
+    F.step({}, tmp_path, snap(t + 3 * 3600, [rung("A", 60, now=t + 3 * 3600)]), t + 3 * 3600, False, carry)
+    assert set(carry["fine_prev"]) == {"K:A"}
+
+
+def test_the_live_runner_carries_the_memory_from_tick_to_tick_and_reports_the_step_rows(tmp_path, monkeypatch):
+    from engine import outcomes
+    from engine import history
+    monkeypatch.setattr(outcomes, "step", lambda *a, **k: {})
+    monkeypatch.setattr(history, "step", lambda *a, **k: {})
+    data, carry = tmp_path / "data", {}
+    _live_tick(tmp_path, monkeypatch, NOW, [rung("A", 90), _far(1000.0)], fast="auto", carry=carry)             # slow
+    assert "steps" not in json.loads((data / "health.json").read_text())["stats"]["fine"]
+    _live_tick(tmp_path, monkeypatch, NOW + 120, [rung("A", 88, now=NOW + 120), _far(1025.0, last=0.40)], fast="auto",
+               carry=carry)                                                                                    # fast
+    health = json.loads((data / "health.json").read_text())
+    assert health["ok"] and not health["errors"] and health["stats"]["fine"] == {"rows": 1, "wrote": 1, "events": 1, "steps": 1}
+    last = list(F.frames(data, steps=True))[-1]
+    assert [m["id"] for m in last["markets"]] == ["K:A", "K:KXFAR-1"] and last["markets"][1]["pv"][:2] == [NOW, 1000.0]
+    assert all("pv" not in m for fr in F.frames(data) for m in fr["markets"])
+    # a new loop process starts with an empty carry: its first tick has no memory, so no step row and no fault
+    _live_tick(tmp_path, monkeypatch, NOW + 240, [rung("A", 86, now=NOW + 240), _far(1090.0)], fast="auto", carry={})
+    assert "steps" not in json.loads((data / "health.json").read_text())["stats"]["fine"]
+
+
+def test_the_memory_is_handed_to_the_next_loop_process_and_a_bad_or_old_file_is_an_empty_memory(tmp_path):
+    carry = {}
+    F.step({}, tmp_path, snap(NOW, [rung("A", 60), _far(1000.0, last=0.41)]), NOW, False, carry)
+    assert F.save_memory({}, tmp_path, carry) == 2 and (tmp_path / "cache" / "fine_prev.json.gz").exists()
+    assert F.save_memory({}, tmp_path, {}) == 0 and F.save_memory({"fine": {"steps": False}}, tmp_path, carry) == 0
+    fresh = {}                                                           # the next process: an empty carry
+    st = F.step({}, tmp_path, snap(NOW + 130, [rung("A", 60), _far(1012.0, last=0.40)]), NOW + 130, False, fresh)
+    assert st["steps"] == 1
+    row = list(F.frames(tmp_path, steps=True))[-1]["markets"][-1]
+    assert row["pv"] == [NOW, 1000.0, 0.40, 0.42, 500, 500, 0.41]
+    # too old (steps_keep_s), from the future, misshapen, unreadable: all an empty memory, never a fault
+    assert F.load_memory(F.conf({}), tmp_path, NOW + 3 * 3600) == {}
+    assert F.load_memory(F.conf({}), tmp_path, NOW - 3600) == {}
+    with gzip.open(tmp_path / "cache" / "fine_prev.json.gz", "wt") as f:
+        json.dump({"K:X": [NOW, "n/a", 0.4, 0.42, 1, 1, 0.4], "K:Y": [NOW, 5.0], "K:Z": "x", "K:OK": [NOW, 5.0, None, None, None, None, None]}, f)
+    assert set(F.load_memory(F.conf({}), tmp_path, NOW + 60)) == {"K:OK"}
+    (tmp_path / "cache" / "fine_prev.json.gz").write_bytes(b"not gzip")
+    assert F.load_memory(F.conf({}), tmp_path, NOW) == {}
+    assert "steps" not in F.step({}, tmp_path, snap(NOW + 400, [rung("A", 60), _far(1500.0)]), NOW + 400, False, {})
