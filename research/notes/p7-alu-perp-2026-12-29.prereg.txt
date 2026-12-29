@@ -1,0 +1,61 @@
+PRE-REGISTRATION  p7-alu-perp-2026-12-29   (desk P7 quant; written BEFORE any return statistic was computed)
+Paper money. Reads data only through engine.panel and json read of data/meta/perp_tape.json, perp_bars.json.
+
+WHAT I LOOKED AT BEFORE WRITING THIS (structure only, no test statistic): the list of gaps between consecutive
+KXALUMINUMPERP candles (weekends ~50 h, holiday 77 h, and a recurring 2-4 h Thursday ~07-11Z gap), the median open-book
+spread in frames (about 7 bp of mid), the hourly sd (about 31 bp) and the mean |open - previous close| (about 9 bp).
+Nothing else. No variance ratio, autocorrelation, cross-correlation, hour-of-day mean or trade P&L had been computed.
+
+DEFINITIONS (fixed)
+ D1 Bar = hourly candle [ts_end, o, h, l, c, vol]. Two bars are CONTIGUOUS if ts_end differs by exactly 3600 s.
+    SEGMENT = maximal run of contiguous bars. A CLOSURE = any gap > 3600 s. LONG closure >= 24 h (weekend, holiday);
+    SHORT break 2-4 h (the Thursday gap). Whether a gap is a venue closure or a recorder outage cannot be told from candles.
+ D2 Hourly return r_i = ln(c_i / c_{i-1}) only if bars i-1, i are contiguous (so no return spans a closure).
+ D3 WALL (bp) = 24 + median open-book spread in bp of mid, aluminium, from every frame of panel.frames(data, fine=True)
+    whose perp has open=1 and bid<ask. Copper wall = 24 + copper's. (12 bp per fill x 2 + spread paid once per round trip.)
+ D4 HALVES: split at the midpoint timestamp of (first candle, last candle); a trade belongs to the half of its SIGNAL bar ts_end.
+ D5 ENTRY MODELS for any rule driven by a signal bar i (signal uses only bars with ts_end <= ts_i):
+      C = fill at the CLOSE of bar i+1 (one hour after the signal bar closed; the conservative, "later" fill),
+      O = fill at the OPEN of bar i+1 (first print after the signal bar closed; assumes zero latency, optimistic).
+    The bar that built the signal is never a fill. Exit = close of the bar H hours after entry (C: i+1+H, O: i+H).
+    Every bar between signal and exit must exist and be contiguous or the trade is skipped.
+    CLOCK rules (hour of day) have no price signal: fill = open of the first bar of the block, exit = close of the last bar.
+    ONE POSITION AT A TIME: a signal while a position is open is skipped, so trades never overlap; n_eff = number of trades taken.
+ D6 Trade net P&L (bp) = direction * ln(exit/entry) * 1e4 - WALL. t = the SMALLER of the iid t and the UTC-day-clustered t of the mean
+    (cluster = UTC date of the entry bar; se = sqrt(sum_g (sum_{i in g}(x_i - xbar))^2)/n).
+ D7 RULE PASSES only if, under entry model C (or the clock fill): mean net > 0 and t >= 3 on the first half AND on the second half,
+    n_eff >= 30 in EACH half (stricter than the brief's n_eff >= 30), and the same sign for the whole sample.
+ D8 VERDICT is fixed in code: any PASS -> "EDGE CANDIDATE (needs confirmation on new data)"; else if some rule has mean net > 0 in BOTH
+    halves -> "UNPROVEN"; else "NO EDGE". The script prints how many rule rows were examined. All rows are printed.
+ D9 Bootstrap seed 20261229, B = 2000. Stationary bootstrap (Politis-Romano), mean block length L, circular.
+
+HYPOTHESES (each <= 3 parameter variants; every variant reported)
+ H1a-VR   Variance ratio VR(q) = Var(q-hour return)/(q Var(1-hour)), overlapping sums, Lo-MacKinlay small-sample correction, q in {2,4,8,24}
+          and first-order autocorrelation rho1. Statistic computed on the concatenation of all within-segment hourly returns (closures
+          removed, "trading time"); also printed: VR using only windows inside one segment. CI by stationary bootstrap of the concatenated
+          returns. Variants = mean block length L in {6, 24, 72}. Structure counts as present only if the CI excludes 1 (0 for rho1).
+ H1a-RULE FOLLOW or FADE the sign of the last q-hour return (ln c_i/c_{i-q}, bars i-q..i contiguous), hold q hours, q in {1, 4, 24}
+          (3 variants) x 2 directions x entry C/O.
+ H1b-GAP  Per closure (LONG, and separately SHORT): G_open = ln(o_F/c_pre), G_close = ln(c_F/c_pre) where pre = last bar before the closure,
+          F = first bar after it. Copper and gold perp move over the same window = ln(c(ts_F)/c(ts_pre)) taken at exactly those ts_end
+          (needs a candle at both). Report n, mean, mean |.|, correlation (bootstrap over events), mean(G_close - copper move).
+          Gold has weekend candles (it trades while aluminium is shut); copper is shut with aluminium.
+          Rules (signal bar = F, entry per D5, hold h in {1,2,4} = 3 variants, FOLLOW/FADE, entry C/O):
+            H1b-CONT  direction = sign(G_close).
+            H1b-REL   direction = sign(G_close - copper move over the window) (the aluminium gap in excess of copper's), LONG closures only
+                      when copper has both candles.
+          n is small (LONG closures about 12, SHORT about 17); the brief's n_eff >= 30 per half cannot be met and the rows will say so.
+ H1c-TOD  Hour of day (UTC, by bar START hour) clock rule: block width w in {1, 4, 8} hours (3 variants), blocks start at multiples of w, LONG or SHORT
+          each bin, hold = the block, all bars must exist. Table per bin: n, mean gross bp, t, first-half and second-half mean and t, net of wall
+          for the better direction. Family-wise check for w = 1: permutation of the hour labels, statistic max over the 24 bins of |t|.
+          The 24 h clock is UTC; US session times move 1 h on 2026-11-01 (EDT -> EST), so US-hours effects are smeared over two adjacent bins.
+ H2-XC    Cross-correlation of hourly returns, copper vs aluminium: corr(alu_t, cu_{t-k}) and corr(cu_t, alu_{t-k}), k = 0..6, pairs only where both
+          returns exist at the exact lag; stationary bootstrap CI, variants L in {6, 24, 72}. 13 x 2 correlations: expect ~1 of 26 to exclude 0 by
+          chance at 95%; the family-wise reading is stated in the note. Also printed: slope beta_k and beta_k * mean|signal| (bp), the predictable move
+          if the lead is real, against the wall.
+ H2-LEAD  Rule: signal bar i return of the LEADER instrument, direction = FOLLOW or FADE its sign, trade the FOLLOWER for 1 hour (entry C/O),
+          only when |signal return| >= m * (std of that instrument's last up to 168 returns up to and including bar i; at least 48 needed),
+          m in {0, 1, 2} (3 variants); both directions of pairing (copper -> aluminium, aluminium -> copper). Walls: each traded instrument's own.
+
+OUT OF SCOPE (not tested): copper/aluminium ratio mean reversion (RATIOMR-703, a measured null). No parameter is tuned on results. If the script
+has a bug fixed after the first run, the note says so.
