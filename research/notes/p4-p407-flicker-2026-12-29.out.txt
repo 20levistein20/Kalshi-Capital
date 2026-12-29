@@ -1,0 +1,162 @@
+P4 / P4-07 flicker study.  Measurement only.  Two-minute QUOTES, not trades.
+near-close frames 1215 from 12-27 01:59:56Z to 12-29 11:43:16Z (last frame); full 30-minute ticks seen 116
+events with close <= last frame (6): K:KXAAAGASD-26DEC27 (close 12-27 04:59:00Z), K:KXAAAGASD-26DEC28 (close 12-28 04:59:00Z), K:KXAAAGASD-26DEC29 (close 12-29 04:59:00Z), K:KXDIESELD-26DEC27 (close 12-27 04:59:00Z), K:KXDIESELD-26DEC28 (close 12-28 04:59:00Z), K:KXDIESELD-26DEC29 (close 12-29 04:59:00Z)
+close days: 3   rungs: 114
+  K:KXAAAGASD-26DEC27: results for 17 of 17 rungs; settle_values print: 3.3413
+  K:KXAAAGASD-26DEC28: results for 17 of 17 rungs; settle_values print: 3.3348
+  K:KXAAAGASD-26DEC29: results for 0 of 17 rungs; settle_values print: PENDING (not recorded yet, never guessed)
+  K:KXDIESELD-26DEC27: results for 21 of 21 rungs; settle_values print: 4.9121
+  K:KXDIESELD-26DEC28: results for 21 of 21 rungs; settle_values print: 4.9074
+  K:KXDIESELD-26DEC29: results for 0 of 21 rungs; settle_values print: PENDING (not recorded yet, never guessed)
+sanity: rungs whose recorded result disagrees with 'print > strike': 0
+
+[cut 1] exposure: rung-frames that could carry a flicker (two-sided, mid <= 35c, 0.25-2.0 h, 5 linked two-sided frames before)
+  event                   rungs  rung-frames   rungs ever two-sided in the window (any history)
+  K:KXAAAGASD-26DEC27         3          107          3
+  K:KXAAAGASD-26DEC28         2           33          2
+  K:KXAAAGASD-26DEC29         1           53          1
+  K:KXDIESELD-26DEC27         2          108          2
+  K:KXDIESELD-26DEC28         2           66          2
+  K:KXDIESELD-26DEC29         1           53          1
+
+[cut 2] flickers, PRIMARY (pre-declared): bid >= 3c above the trailing 5-frame median of the bid
+  discarded (counted): 0
+  med5: n flickers 4, n events with a flicker 3
+  event                  n  reverted@+30  reverted@+10  @+20  ever<=med  d(NO ask)->+30 c  d(NO ask)->close c
+  K:KXAAAGASD-26DEC27     1           0%         100%   100%       100%               2.0                1.0
+  K:KXAAAGASD-26DEC28     1           0%           0%     0%         0%               2.0                4.0
+  K:KXAAAGASD-26DEC29     2          50%           0%    50%       100%               3.0                4.5
+  POOLED over flickers (n=4): reverted@+30 25%  @+10 25%  @+20 50%  ever 75%  mean d(NO ask)->+30 +2.50c  ->close +3.50c
+  MEAN OVER 3 EVENTS: reverted@+30 17%  @+10 33%  @+20 50%  ever 67%  mean d(NO ask)->+30 +2.33c  ->close +3.17c
+  flickers with a full 30 min before the close: 4 of 4 (the rest use the close frame as their +30)
+
+[cut 3] every primary flicker, quotes at flicker, +10, +20, +30 and the close
+  primary: one line per flicker: bid/NO ask (c) at the flicker frame, then at +10, +20, +30 (a = the close frame stands in), the close frame; R = bid <= med5 of the flicker frame
+  rung (event suffix-strike)          time(UTC)   h    bid/ask  sz bid/ask  med5 | +10 bid/NO  | +20 bid/NO  | +30 bid/NO  | close bid/NO
+  KXAAAGASD-26DEC27-3.3450             04:18:29   0.68    8/9      1025/120       4 |   3/97  R |   4/96  R |   6/94  . |   7/93 .
+  KXAAAGASD-26DEC28-3.3350             03:29:17   1.50   30/36        5/1        27 |  33/67  . |  36/64  . |  28/72  . |  26/74 R
+  KXAAAGASD-26DEC29-3.3300             03:30:50   1.47    7/8      1033/3000      4 |   7/93  . |   6/94  . |   4/96  R |   3/97 R
+  KXAAAGASD-26DEC29-3.3300             04:16:32   0.71    8/9      3298/31        4 |  11/89  . |   3/97  R |   5/95  . |   3/97 R
+
+[cut 4] flickers, ALTERNATIVE (one robustness check): bid >= 3c above the previous frame's bid
+  discarded (counted): 0
+  prev: n flickers 2, n events with a flicker 2
+  event                  n  reverted@+30  reverted@+10  @+20  ever<=med  d(NO ask)->+30 c  d(NO ask)->close c
+  K:KXAAAGASD-26DEC27     1           0%         100%   100%       100%               2.0                1.0
+  K:KXAAAGASD-26DEC28     1           0%           0%     0%         0%               2.0                4.0
+  POOLED over flickers (n=2): reverted@+30 0%  @+10 50%  @+20 50%  ever 50%  mean d(NO ask)->+30 +2.00c  ->close +2.50c
+  MEAN OVER 2 EVENTS: reverted@+30 0%  @+10 50%  @+20 50%  ever 50%  mean d(NO ask)->+30 +2.00c  ->close +2.50c
+  flickers with a full 30 min before the close: 2 of 2 (the rest use the close frame as their +30)
+
+[cut 5] every alternative flicker, quotes at flicker, +10, +20, +30 and the close
+  alternative: one line per flicker: bid/NO ask (c) at the flicker frame, then at +10, +20, +30 (a = the close frame stands in), the close frame; R = bid <= med5 of the flicker frame
+  rung (event suffix-strike)          time(UTC)   h    bid/ask  sz bid/ask  med5 | +10 bid/NO  | +20 bid/NO  | +30 bid/NO  | close bid/NO
+  KXAAAGASD-26DEC27-3.3450             04:18:29   0.68    8/9      1025/120       4 |   3/97  R |   4/96  R |   6/94  . |   7/93 .
+  KXAAAGASD-26DEC28-3.3350             03:29:17   1.50   30/36        5/1        27 |  33/67  . |  36/64  . |  28/72  . |  26/74 R
+
+[cut 6] P4-07's entry rule on the recorded frames: the cell (YES mid 10-25c, spread <= 5c, 0.5-1.25 h), event by event
+  event                   frames in cell  rungs  slow ticks in cell  frames passing the bot's edge/px test
+  K:KXAAAGASD-26DEC27                 0      0                   0                                      0
+  K:KXAAAGASD-26DEC28                 0      0                   0                                      0
+  K:KXAAAGASD-26DEC29                 5      1                   1                                      5
+  K:KXDIESELD-26DEC27                 0      0                   0                                      0
+  K:KXDIESELD-26DEC28                 0      0                   0                                      0
+  K:KXDIESELD-26DEC29                 0      0                   0                                      0
+  events with at least one rung in the cell: 1 of 6
+
+[cut 7] every frame that passes the whole rule (fill-eligible): was it part of a flicker (primary / alternative)?
+  S = a slow tick (the bot acts), F1 = inside a primary flicker episode (bid still >= 3c over the frozen median), F2 = inside an alternative one
+  rung                              time(UTC)    h    bid/ask  bid size  edge   S F1 F2
+  KXAAAGASD-26DEC29-3.3300          04:19:30   0.66   10/11       1154  0.041  S F1 . 
+  KXAAAGASD-26DEC29-3.3300          04:21:30   0.62   10/11       1155  0.041  . F1 . 
+  KXAAAGASD-26DEC29-3.3300          04:23:30   0.59   11/12       1182  0.046  . F1 . 
+  KXAAAGASD-26DEC29-3.3300          04:25:30   0.56   11/13       1147  0.043  . F1 . 
+  KXAAAGASD-26DEC29-3.3300          04:27:30   0.52   11/14       1138  0.041  . F1 . 
+  fill-eligible frames 5; on slow ticks 1; inside a primary flicker 5 (of which slow 1); inside an alternative flicker 0
+
+[cut 8] replay of the bot's once-per-event choice on the slow ticks (to compare with the backtest's fills)
+  event                  first slow tick passing   rung                       bid/ask  qty  NO price  part of F1/F2
+  K:KXAAAGASD-26DEC27    none
+  K:KXAAAGASD-26DEC28    none
+  K:KXAAAGASD-26DEC29    04:19:30                 KXAAAGASD-26DEC29-3.3300    10/11   110  0.90      F1/-
+  K:KXDIESELD-26DEC27    none
+  K:KXDIESELD-26DEC28    none
+  K:KXDIESELD-26DEC29    none
+
+[cut 9] the fill's own rung (KXAAAGASD-26DEC29-3.3300), every near-close frame from 03:30Z to the close
+  time(UTC)   h     bid/ask   bid size / ask size   NO ask
+  03:30:50   1.47     7/8          1033 / 3000       93
+  03:32:50   1.44     6/7          4266 / 128        94
+  03:34:50   1.40     6/7          4303 / 125        94
+  03:36:50   1.37     7/8          1020 / 3036       93
+  03:38:50   1.34     7/8          1020 / 3991       93
+  03:40:50   1.30     7/8          2065 / 2956       93
+  03:42:50   1.27     7/8          2065 / 2932       93
+  03:44:50   1.24     7/8          2058 / 2680       93
+  03:46:50   1.20     7/8          2058 / 2615       93
+  03:48:50   1.17     6/7          2100 / 2815       94
+  03:50:32   1.14     6/7          2100 / 2835       94
+  03:52:33   1.11     6/7          2100 / 2159       94
+  03:54:33   1.07     4/5           356 / 2071       96
+  03:56:32   1.04     4/5          2263 / 1267       96
+  03:58:33   1.01     4/5          3287 / 1104       96
+  04:00:32   0.97     4/5          3267 / 1071       96
+  04:02:32   0.94     4/5          3277 / 1016       96
+  04:04:32   0.91     5/6          3047 / 1042       95
+  04:06:32   0.87     5/6          3047 / 1028       95
+  04:08:33   0.84     4/5          3044 / 1037       96
+  04:10:32   0.81     4/5          2019 / 2035       96
+  04:12:32   0.77     4/5          3024 / 1040       96
+  04:14:32   0.74     6/7          3306 / 1043       94
+  04:16:32   0.71     8/9          3298 / 31         92
+  04:19:30   0.66    10/11         1154 / 20         90
+  04:21:30   0.62    10/11         1155 / 18         90
+  04:23:30   0.59    11/12         1182 / 29         89
+  04:25:30   0.56    11/13         1147 / 2028       89
+  04:27:30   0.52    11/14         1138 / 2003       89
+  04:29:30   0.49     8/9          3430 / 1179       92
+  04:31:30   0.46     8/9          3416 / 1061       92
+  04:33:30   0.42     8/9          3410 / 1005       92
+  04:35:30   0.39     8/9          1235 / 3044       92
+  04:37:30   0.36     3/4           735 / 1461       97
+  04:39:30   0.32     5/6          1033 / 1061       95
+  04:41:30   0.29     5/6          2031 / 3125       95
+  04:43:30   0.26     5/6          2019 / 3012       95
+  04:45:30   0.22     5/6          2036 / 2199       95
+  04:46:15   0.21     5/6          2065 / 2199       95
+  04:48:15   0.18     5/6          2106 / 2012       95
+  04:50:15   0.15     5/6          1067 / 3030       95
+  04:52:15   0.11     5/6          1061 / 3016       95
+  04:54:15   0.08     4/5          2070 / 2012       96
+  04:56:15   0.05     4/5          1015 / 3024       96
+  04:58:15   0.01     3/4          1008 / 326        97
+
+[cut 10] settlement of a NO bought at the flicker-frame ask, primary flickers, net of the taker fee (100-lot, rounded up)
+  event                  n   settle print   YES results (of n)   mean net per contract (c)   status
+  K:KXAAAGASD-26DEC27     1         3.3413                    0                         7.48   settled
+  K:KXAAAGASD-26DEC28     1         3.3348                    0                        28.53   settled
+  K:KXAAAGASD-26DEC29     2              -                    -                            -   PENDING (no print yet; not guessed)
+  settled events with flickers: 2; flickers in them: 2; mean net per contract over those flickers +18.01c
+
+[cut 11] settlement of a NO bought at the flicker-frame ask, alternative flickers, net of the taker fee (100-lot, rounded up)
+  event                  n   settle print   YES results (of n)   mean net per contract (c)   status
+  K:KXAAAGASD-26DEC27     1         3.3413                    0                         7.48   settled
+  K:KXAAAGASD-26DEC28     1         3.3348                    0                        28.53   settled
+  settled events with flickers: 2; flickers in them: 2; mean net per contract over those flickers +18.01c
+  pending events (no result recorded): K:KXAAAGASD-26DEC29, K:KXDIESELD-26DEC29
+
+SUMMARY
+  close days 3, events 6, primary flickers 4 in 3 events (discarded 0), alternative flickers 2 in 2 events (discarded 0)
+  independent events with a flicker: 3 < 10: CANNOT TELL (n too small), no test run
+  cuts printed: 11  (the 'looks' number)
+    1. exposure: rung-frames that could carry a flicker (two-sided, mid <= 35c, 0.25-2.0 h, 5 linked two-sided frames before)
+    2. flickers, PRIMARY (pre-declared): bid >= 3c above the trailing 5-frame median of the bid
+    3. every primary flicker, quotes at flicker, +10, +20, +30 and the close
+    4. flickers, ALTERNATIVE (one robustness check): bid >= 3c above the previous frame's bid
+    5. every alternative flicker, quotes at flicker, +10, +20, +30 and the close
+    6. P4-07's entry rule on the recorded frames: the cell (YES mid 10-25c, spread <= 5c, 0.5-1.25 h), event by event
+    7. every frame that passes the whole rule (fill-eligible): was it part of a flicker (primary / alternative)?
+    8. replay of the bot's once-per-event choice on the slow ticks (to compare with the backtest's fills)
+    9. the fill's own rung (KXAAAGASD-26DEC29-3.3300), every near-close frame from 03:30Z to the close
+    10. settlement of a NO bought at the flicker-frame ask, primary flickers, net of the taker fee (100-lot, rounded up)
+    11. settlement of a NO bought at the flicker-frame ask, alternative flickers, net of the taker fee (100-lot, rounded up)

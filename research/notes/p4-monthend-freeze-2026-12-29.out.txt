@@ -1,0 +1,1291 @@
+======================================================================================================================
+P4 MONTH-END FREEZE for the 2026-12-31 AAA print (KXAAAGASM / KXDIESELMON) -- desk P4 quant, PAPER MONEY, read-only
+**n_eff = 1 expiry (2026-12-31). Nothing here can be an edge claim; a settled win or loss proves nothing.**
+======================================================================================================================
+script p4-monthend-freeze-2026-12-29.py   data cutoff (no later frame is read) 2026-12-29T11:45:00Z   age clock 2026-12-29T12:05:00Z   last print used 2026-12-28   target print 2026-12-31   horizon 3 days
+
+NAMED BENCHMARK: B = last-print model (12-28 print + empirical 3-day change), variants Z (zero drift) and T (trailing 10-day mean drift) only.
+  Not named: the market mid (it is what is scored), the ladder leave-one-out fair (circular, 2-4c shape misfit per p4-month-path-2026-12-25).
+  Cost of the choice, stated: B ignores the 12-29/12-30 daily ladders, so it is expected to be WIDER than the market; a gap to the market is not evidence against it.
+
+----------------------------------------------------------------------------------------------------------------------
+KXAAAGASM-26DEC31  [gas]
+----------------------------------------------------------------------------------------------------------------------
+1. QUOTES: frame ts 2026-12-29T11:31:16Z (the newest of 398 frames listing the event since 2026-12-21T00:00:00Z), age at the freeze clock 33.7 min, 15 rungs listed (7 two-sided)
+   every rung below was read from THAT frame (same ts, same age). sizes = contracts displayed at the touch.
+   strike  kind  YESbid      size YESask      size     mid   last two-sided frame (info only, not in the fit)
+   2.50    IMP     0.99    7383.4   none       0.0   0.995   none since 2026-12-21
+   2.90    IMP     0.99   15097.0   none       0.0   0.995   none since 2026-12-21
+   3.00    IMP     0.99    8350.9   none       0.0   0.995   none since 2026-12-21
+   3.20    IMP     0.99   12098.3   none       0.0   0.995   2026-12-23T19:18:03Z 0.98/0.99 (age 8207 min)
+   3.26    IMP     0.99   11531.5   none       0.0   0.995   2026-12-26T17:47:46Z 0.98/0.99 (age 3977 min)
+   3.28    IMP     0.99    5317.4   none       0.0   0.995   2026-12-28T10:21:31Z 0.98/0.99 (age 1543 min)
+   3.30    2S      0.98    7912.0   0.99    3456.0   0.985   
+   3.31    2S      0.95    2240.0   0.96    2047.0   0.955   
+   3.32    2S      0.66    2000.0   0.67    2730.0   0.665   
+   3.33    2S      0.35    2000.0   0.36    2369.0   0.355   
+   3.34    2S      0.12    3022.0   0.13    3100.0   0.125   
+   3.35    2S      0.08    2000.0   0.09    2083.0   0.085   
+   3.36    2S      0.01    1919.1   0.02   12534.9   0.015   
+   3.38    IMP     none       0.0   0.01    2198.0   0.005   2026-12-28T08:50:27Z 0.01/0.02 (age 1635 min)
+   3.40    IMP     none       0.0   0.01   12731.6   0.005   2026-12-26T13:42:05Z 0.01/0.02 (age 4223 min)
+
+2. MARKET-IMPLIED DISTRIBUTION of the 12-31 print (monotone PAVA fit of S = YES mid; F = 1 - S); knots 15 (7 two-sided, 8 imputed), pooled by PAVA: 0
+   mass left of the lowest knot (2.50): 0.0050   mass right of the highest knot (3.40): 0.0050   [EXTRAPOLATED tails: location not identified]
+   pct          fit  flag               model-free bounds from bid/ask alone
+   P05       3.3102  OK                 [3.30, 3.32]
+   P10       3.3119  OK                 [3.31, 3.32]
+   P50       3.3253  OK                 [3.32, 3.33]
+   P90       3.3462  OK                 [3.34, 3.35]
+   P95       3.3550  OK                 [3.35, 3.36]
+   MEDIAN 3.3253   P10 3.3119   P90 3.3462   90% interval [P05, P95] = [3.3102, 3.3550]   80% interval [P10, P90] = [3.3119, 3.3462]
+
+3. BENCHMARK (named, one): last print 2026-12-28 = 3.3348; 3-day changes from the history window
+   window: prints 2026-10-27 .. 2026-12-28 (63 rows: 58 csv bracket mids 2026-10-27..2026-12-23 + 5 ledger exact prints 12-24..12-28); 60 calendar-date pairs (d, d+3), d = 2026-10-27 .. 2026-12-25;
+   overlapping, so effective independent changes ~ 20. 3-day change: mean -4.52 c (subtracted; NOT a variant), sd 3.11 c (sample sd, n-1).
+   variant Z: drift 0.00 c.   variant T: drift = 3 * (3.3348 - 3.3600)/10 = -0.76 c over 3 days (-0.25 c/day).
+                   P05       P10    MEDIAN       P90       P95
+   B(Z)        3.2847    3.2945    3.3350    3.3751    3.3837
+   B(T)        3.2772    3.2869    3.3274    3.3676    3.3761
+   market       3.3102    3.3119    3.3253    3.3462    3.3550   <- market fit
+   MEDIAN: market 3.3253   B(Z) 3.3350   B(T) 3.3274   (market - B(Z) = -0.97 c, market - B(T) = -0.21 c); sd of the benchmark 3.11 c
+
+   rung table: P(print > K): market mid, market fit, B(Z), B(T) (+ = resolution limit 0 or 1 of the benchmark sample); gap = B - mid. Descriptive, NOT a trade list.
+   strike  kind      mid   fit S    B(Z)    B(T)    gapZ c    gapT c
+   2.50    IMP     0.995   0.995  1.000+  1.000+     +0.50     +0.50
+   2.90    IMP     0.995   0.995  1.000+  1.000+     +0.50     +0.50
+   3.00    IMP     0.995   0.995  1.000+  1.000+     +0.50     +0.50
+   3.20    IMP     0.995   0.995  1.000+  1.000+     +0.50     +0.50
+   3.26    IMP     0.995   0.995  1.000+  1.000+     +0.50     +0.50
+   3.28    IMP     0.995   0.995  0.950   0.917      -4.50     -7.83
+   3.30    2S      0.985   0.985  0.783   0.783     -20.17    -20.17
+   3.31    2S      0.955   0.955  0.767   0.700     -18.83    -25.50
+   3.32    2S      0.665   0.665  0.633   0.583      -3.17     -8.17
+   3.33    2S      0.355   0.355  0.550   0.467     +19.50    +11.17
+   3.34    2S      0.125   0.125  0.400   0.350     +27.50    +22.50
+   3.35    2S      0.085   0.085  0.350   0.283     +26.50    +19.83
+   3.36    2S      0.015   0.015  0.217   0.133     +20.17    +11.83
+   3.38    IMP     0.005   0.005  0.067   0.050      +6.17     +4.50
+   3.40    IMP     0.005   0.005  0.000+  0.000+     -0.50     -0.50
+
+4. PRE-DECLARED PACKAGE EDGES, net of the taker fee and the half spread (cents per contract; fee rounded up per lot C = min(100, touch size))
+   CROSSTENOR-616 package = buy M YES>3.30 + buy M NO>3.40 (payoff 1 + 1[3.30 < print <= 3.40]); each leg and the package, both variants:
+   buy YES > 3.30           var Z  price 0.9900  touch   3456.0  C 100  P_B(>K) 0.783  gross-vs-mid   -20.17 c  half-spread    +0.50 c  fee 0.070 c  NET   -20.74 c
+   buy NO  > 3.40           var Z  price 0.9900  touch      0.0  C 100  P_B(>K) 0.000  gross-vs-mid      n/a c  half-spread      n/a c  fee 0.070 c  NET    +0.93 c  ** NOT EXECUTABLE (no quote): AS-IF at the best conceivable price **
+   PACKAGE (var Z): P_B(3.30 < S <= 3.40) = 0.783   cost 0.9900 + 0.9900 = 1.9800   fees 0.140 c   expected payoff 1.7833   NET   -19.81 c per contract   executable: NO (a leg has no quote: AS-IF)
+   buy YES > 3.30           var T  price 0.9900  touch   3456.0  C 100  P_B(>K) 0.783  gross-vs-mid   -20.17 c  half-spread    +0.50 c  fee 0.070 c  NET   -20.74 c
+   buy NO  > 3.40           var T  price 0.9900  touch      0.0  C 100  P_B(>K) 0.000  gross-vs-mid      n/a c  half-spread      n/a c  fee 0.070 c  NET    +0.93 c  ** NOT EXECUTABLE (no quote): AS-IF at the best conceivable price **
+   PACKAGE (var T): P_B(3.30 < S <= 3.40) = 0.783   cost 0.9900 + 0.9900 = 1.9800   fees 0.140 c   expected payoff 1.7833   NET   -19.81 c per contract   executable: NO (a leg has no quote: AS-IF)
+   (taker only; the package is a bracket on (3.30, 3.40]: it pays 2 inside, 1 outside; CROSSTENOR-616 K1 found no executable NO leg in 21 post-12-28 frames.)
+
+----------------------------------------------------------------------------------------------------------------------
+KXDIESELMON-26DEC31  [diesel]
+----------------------------------------------------------------------------------------------------------------------
+1. QUOTES: frame ts 2026-12-29T11:31:16Z (the newest of 396 frames listing the event since 2026-12-21T00:00:00Z), age at the freeze clock 33.7 min, 6 rungs listed (1 two-sided)
+   every rung below was read from THAT frame (same ts, same age). sizes = contracts displayed at the touch.
+   strike  kind  YESbid      size YESask      size     mid   last two-sided frame (info only, not in the fit)
+   4.70    IMP     0.99    1000.0   none       0.0   0.995   none since 2026-12-21
+   4.80    IMP     0.99     448.2   none       0.0   0.995   2026-12-29T03:17:52Z 0.98/0.99 (age 527 min)
+   4.90    2S      0.12    3081.9   0.13    2150.0   0.125   
+   5.00    IMP     none       0.0   0.02    3300.0   0.010   2026-12-28T14:58:14Z 0.01/0.02 (age 1267 min)
+   5.10    IMP     none       0.0   0.01    2809.0   0.005   2026-12-25T20:48:24Z 0.01/0.02 (age 5237 min)
+   6.10    IMP     none       0.0   0.02    3434.9   0.010   none since 2026-12-21
+
+2. MARKET-IMPLIED DISTRIBUTION of the 12-31 print (monotone PAVA fit of S = YES mid; F = 1 - S); knots 6 (1 two-sided, 5 imputed), pooled by PAVA: 2
+   mass left of the lowest knot (4.70): 0.0050   mass right of the highest knot (6.10): 0.0075   [EXTRAPOLATED tails: location not identified]
+   pct          fit  flag               model-free bounds from bid/ask alone
+   P05       4.8052  IMP+WIDE(10c)      [4.80, 4.90]
+   P10       4.8109  IMP+WIDE(10c)      [4.80, 4.90]
+   P50       4.8569  IMP+WIDE(10c)      [4.80, 4.90]
+   P90       4.9217  IMP+WIDE(10c)      [4.90, 5.00]
+   P95       4.9652  IMP+WIDE(10c)      [4.90, 5.00]
+   MEDIAN 4.8569   P10 4.8109   P90 4.9217   90% interval [P05, P95] = [4.8052, 4.9652]   80% interval [P10, P90] = [4.8109, 4.9217]
+
+3. BENCHMARK (named, one): last print 2026-12-28 = 4.9074; 3-day changes from the history window
+   window: prints 2026-10-27 .. 2026-12-28 (63 rows: 58 csv bracket mids 2026-10-27..2026-12-23 + 5 ledger exact prints 12-24..12-28); 60 calendar-date pairs (d, d+3), d = 2026-10-27 .. 2026-12-25;
+   overlapping, so effective independent changes ~ 20. 3-day change: mean -7.11 c (subtracted; NOT a variant), sd 2.29 c (sample sd, n-1).
+   variant Z: drift 0.00 c.   variant T: drift = 3 * (4.9074 - 5.1475)/10 = -7.20 c over 3 days (-2.40 c/day).
+                   P05       P10    MEDIAN       P90       P95
+   B(Z)        4.8732    4.8835    4.9085    4.9435    4.9485
+   B(T)        4.8012    4.8114    4.8364    4.8715    4.8764
+   market       4.8052    4.8109    4.8569    4.9217    4.9652   <- market fit
+   MEDIAN: market 4.8569   B(Z) 4.9085   B(T) 4.8364   (market - B(Z) = -5.16 c, market - B(T) = +2.05 c); sd of the benchmark 2.29 c
+
+   rung table: P(print > K): market mid, market fit, B(Z), B(T) (+ = resolution limit 0 or 1 of the benchmark sample); gap = B - mid. Descriptive, NOT a trade list.
+   strike  kind      mid   fit S    B(Z)    B(T)    gapZ c    gapT c
+   4.70    IMP     0.995   0.995  1.000+  1.000+     +0.50     +0.50
+   4.80    IMP     0.995   0.995  1.000+  0.950      +0.50     -4.50
+   4.90    2S      0.125   0.125  0.583   0.000+    +45.83    -12.50
+   5.00    IMP     0.010   0.010  0.000+  0.000+     -1.00     -1.00
+   5.10    IMP     0.005   0.007  0.000+  0.000+     -0.50     -0.50
+   6.10    IMP     0.010   0.007  0.000+  0.000+     -1.00     -1.00
+
+4. PRE-DECLARED PACKAGE EDGES, net of the taker fee and the half spread (cents per contract; fee rounded up per lot C = min(100, touch size))
+   SPREADMR-215 single residual = sell YES>5.00 on KXDIESELMON-26DEC31 at the bid (== buy NO at 1 - bid):
+   sell YES > 5.00          var Z  price 0.0100  touch      0.0  C 100  P_B(>K) 0.000  gross-vs-mid      n/a c  half-spread      n/a c  fee 0.070 c  NET    +0.93 c  ** NOT EXECUTABLE (no quote): AS-IF at the best conceivable price **
+   sell YES > 5.00          var T  price 0.0100  touch      0.0  C 100  P_B(>K) 0.000  gross-vs-mid      n/a c  half-spread      n/a c  fee 0.070 c  NET    +0.93 c  ** NOT EXECUTABLE (no quote): AS-IF at the best conceivable price **
+   (benchmark P_B(S > 5.00) = 0 is a RESOLUTION LIMIT of the sample, not a measured zero: any tail edge below ~1/n_eff = 5% is unresolved.)
+
+----------------------------------------------------------------------------------------------------------------------
+5. MAXM / MINM TAILS (path markets, same frame as M): fitted only with >= 2 two-sided rungs
+----------------------------------------------------------------------------------------------------------------------
+   KXAAAGASMAXM: 12 rungs listed, 0 two-sided -> NO FIT (fewer than 2 two-sided rungs)
+   KXAAAGASMINM: 11 rungs listed, 1 two-sided -> NO FIT (fewer than 2 two-sided rungs)
+      two-sided: K:KXAAAGASMINM-26DEC31-3.30  YES 0.03/0.05  sizes 17.96/83.39
+   MINM 3.30 ("goes below 3.30 by Dec 31") YES 0.03/0.05 mid 0.040.  Model-free bound from the M ladder: P(min < 3.30) >= P(print < 3.30) ~ 1 - S_M(3.30) = 0.015 -> CONSISTENT
+   No distribution, benchmark or edge is frozen for MAXM / MINM (no two-sided pair to fit); DIESELYE/MINY/MAXY and KXDIESELW-27JAN04 are outside this freeze
+   (KXDIESELW-27JAN04 settles on the Jan 4 print, not the 12-31 print).
+======================================================================================================================
+6. FROZEN TABLE (everything between the markers is hashed; --score reads it back and never recomputes it)
+======================================================================================================================
+=== FROZEN TABLE BEGIN ===
+FROZEN PREDICTION TABLE  p4-monthend-freeze-2026-12-29   (cutoff 2026-12-29T11:45:00Z, age clock 2026-12-29T12:05:00Z)   **n_eff = 1 expiry**
+[KXAAAGASM-26DEC31] frame 2026-12-29T11:31:16Z (age 33.7 min)  last print 2026-12-28 = 3.3348
+   predicted 12-31 print: market median 3.3253 | B(Z) median 3.3350 | B(T) median 3.3274
+   market fit: P05 3.3102 P10 3.3119 P50 3.3253 P90 3.3462 P95 3.3550   90% interval [3.3102, 3.3550]   flags OK,OK,OK,OK,OK
+   model-free bounds: P05 in [3.3, 3.32], P95 in [3.35, 3.36]
+   B(Z): P05 3.2847 P10 3.2945 P50 3.3350 P90 3.3751 P95 3.3837   sd of 3-day change 3.11 c, drift 0.00 c
+   B(T): P05 3.2772 P10 3.2869 P50 3.3274 P90 3.3676 P95 3.3761   sd of 3-day change 3.11 c, drift -0.76 c
+   rung 2.50 IMP bid 0.99  ask None  mid 0.995 fitS 0.995 B(Z) 1.000 B(T) 1.000
+   rung 2.90 IMP bid 0.99  ask None  mid 0.995 fitS 0.995 B(Z) 1.000 B(T) 1.000
+   rung 3.00 IMP bid 0.99  ask None  mid 0.995 fitS 0.995 B(Z) 1.000 B(T) 1.000
+   rung 3.20 IMP bid 0.99  ask None  mid 0.995 fitS 0.995 B(Z) 1.000 B(T) 1.000
+   rung 3.26 IMP bid 0.99  ask None  mid 0.995 fitS 0.995 B(Z) 1.000 B(T) 1.000
+   rung 3.28 IMP bid 0.99  ask None  mid 0.995 fitS 0.995 B(Z) 0.950 B(T) 0.917
+   rung 3.30 2S  bid 0.98  ask 0.99  mid 0.985 fitS 0.985 B(Z) 0.783 B(T) 0.783
+   rung 3.31 2S  bid 0.95  ask 0.96  mid 0.955 fitS 0.955 B(Z) 0.767 B(T) 0.700
+   rung 3.32 2S  bid 0.66  ask 0.67  mid 0.665 fitS 0.665 B(Z) 0.633 B(T) 0.583
+   rung 3.33 2S  bid 0.35  ask 0.36  mid 0.355 fitS 0.355 B(Z) 0.550 B(T) 0.467
+   rung 3.34 2S  bid 0.12  ask 0.13  mid 0.125 fitS 0.125 B(Z) 0.400 B(T) 0.350
+   rung 3.35 2S  bid 0.08  ask 0.09  mid 0.085 fitS 0.085 B(Z) 0.350 B(T) 0.283
+   rung 3.36 2S  bid 0.01  ask 0.02  mid 0.015 fitS 0.015 B(Z) 0.217 B(T) 0.133
+   rung 3.38 IMP bid None  ask 0.01  mid 0.005 fitS 0.005 B(Z) 0.067 B(T) 0.050
+   rung 3.40 IMP bid None  ask 0.01  mid 0.005 fitS 0.005 B(Z) 0.000 B(T) 0.000
+   edge legA var Z: price 0.9900 C 100 net -0.2074 executable True
+   edge legA var T: price 0.9900 C 100 net -0.2074 executable True
+   edge legB var Z: price 0.9900 C 100 net +0.0093 executable False
+   edge legB var T: price 0.9900 C 100 net +0.0093 executable False
+   edge package var Z: P_in 0.7833 cost 1.9800 fee 0.00140 net -0.1981 executable False
+   edge package var T: P_in 0.7833 cost 1.9800 fee 0.00140 net -0.1981 executable False
+[KXDIESELMON-26DEC31] frame 2026-12-29T11:31:16Z (age 33.7 min)  last print 2026-12-28 = 4.9074
+   predicted 12-31 print: market median 4.8569 | B(Z) median 4.9085 | B(T) median 4.8364
+   market fit: P05 4.8052 P10 4.8109 P50 4.8569 P90 4.9217 P95 4.9652   90% interval [4.8052, 4.9652]   flags IMP+WIDE(10c),IMP+WIDE(10c),IMP+WIDE(10c),IMP+WIDE(10c),IMP+WIDE(10c)
+   model-free bounds: P05 in [4.8, 4.9], P95 in [4.9, 5.0]
+   B(Z): P05 4.8732 P10 4.8835 P50 4.9085 P90 4.9435 P95 4.9485   sd of 3-day change 2.29 c, drift 0.00 c
+   B(T): P05 4.8012 P10 4.8114 P50 4.8364 P90 4.8715 P95 4.8764   sd of 3-day change 2.29 c, drift -7.20 c
+   rung 4.70 IMP bid 0.99  ask None  mid 0.995 fitS 0.995 B(Z) 1.000 B(T) 1.000
+   rung 4.80 IMP bid 0.99  ask None  mid 0.995 fitS 0.995 B(Z) 1.000 B(T) 0.950
+   rung 4.90 2S  bid 0.12  ask 0.13  mid 0.125 fitS 0.125 B(Z) 0.583 B(T) 0.000
+   rung 5.00 IMP bid None  ask 0.02  mid 0.010 fitS 0.010 B(Z) 0.000 B(T) 0.000
+   rung 5.10 IMP bid None  ask 0.01  mid 0.005 fitS 0.007 B(Z) 0.000 B(T) 0.000
+   rung 6.10 IMP bid None  ask 0.02  mid 0.010 fitS 0.007 B(Z) 0.000 B(T) 0.000
+   edge sell5 var Z: price 0.0100 C 100 net +0.0093 executable False
+   edge sell5 var T: price 0.0100 C 100 net +0.0093 executable False
+K-A (per series): WRONG if the 12-31 print lands OUTSIDE the frozen 90% interval [P05, P95] of the market fit (strictly below P05 or above P95).
+K-B (per package): the package RETURNS LESS THAN THE FEE if realized gross return per contract (payoff - cost at the frozen touch prices) < the frozen fee per contract.
+Either rule is ONE observation of n_eff = 1. A pass is not evidence of edge; a miss is not a miss rate. Nothing is tuned after the print.
+--- JSON BEGIN ---
+{
+ "cutoff_iso": "2026-12-29T11:45:00Z",
+ "fee_rule": "taker 0.07*p*(1-p) per contract, ceil to the cent per lot of C=min(100, touch size)",
+ "freeze_clock_iso": "2026-12-29T12:05:00Z",
+ "freeze_id": "p4-monthend-freeze-2026-12-29",
+ "horizon_days": 3,
+ "kill_rules": [
+  "K-A (per series): WRONG if the 12-31 print lands OUTSIDE the frozen 90% interval [P05, P95] of the market fit (strictly below P05 or above P95).",
+  "K-B (per package): the package RETURNS LESS THAN THE FEE if realized gross return per contract (payoff - cost at the frozen touch prices) < the frozen fee per contract.",
+  "Either rule is ONE observation of n_eff = 1. A pass is not evidence of edge; a miss is not a miss rate. Nothing is tuned after the print."
+ ],
+ "last_print_date": "2026-12-28",
+ "n_eff": "1 expiry (2026-12-31)",
+ "plevels": [
+  0.05,
+  0.1,
+  0.5,
+  0.9,
+  0.95
+ ],
+ "series": {
+  "diesel": {
+   "age_min": 33.72727,
+   "bench": {
+    "drift_T_c": -7.203,
+    "first_date": "2026-10-27",
+    "last_date": "2026-12-28",
+    "mean3_c": -7.1055,
+    "n_eff": 20,
+    "n_pairs": 60,
+    "n_prints": 63,
+    "q": {
+     "T": {
+      "0.05": 4.801175,
+      "0.10": 4.811425,
+      "0.50": 4.836425,
+      "0.90": 4.871485,
+      "0.95": 4.876425
+     },
+     "Z": {
+      "0.05": 4.873205,
+      "0.10": 4.883455,
+      "0.50": 4.908455,
+      "0.90": 4.943515,
+      "0.95": 4.948455
+     }
+    },
+    "sample_T": [
+     4.781425,
+     4.796425,
+     4.796425,
+     4.801425,
+     4.811425,
+     4.811425,
+     4.811425,
+     4.811425,
+     4.811425,
+     4.811425,
+     4.811425,
+     4.811425,
+     4.811425,
+     4.816425,
+     4.816425,
+     4.816425,
+     4.821425,
+     4.821425,
+     4.821425,
+     4.821425,
+     4.826425,
+     4.826425,
+     4.826425,
+     4.826425,
+     4.826425,
+     4.830425,
+     4.831425,
+     4.831425,
+     4.831425,
+     4.836425,
+     4.836425,
+     4.836425,
+     4.836425,
+     4.841225,
+     4.841425,
+     4.841425,
+     4.841425,
+     4.841425,
+     4.841425,
+     4.841425,
+     4.846425,
+     4.846425,
+     4.846425,
+     4.846425,
+     4.846425,
+     4.851425,
+     4.851425,
+     4.851425,
+     4.853625,
+     4.856425,
+     4.856425,
+     4.861525,
+     4.871425,
+     4.871425,
+     4.872025,
+     4.876425,
+     4.876425,
+     4.876425,
+     4.876425,
+     4.881425
+    ],
+    "sample_Z": [
+     4.853455,
+     4.868455,
+     4.868455,
+     4.873455,
+     4.883455,
+     4.883455,
+     4.883455,
+     4.883455,
+     4.883455,
+     4.883455,
+     4.883455,
+     4.883455,
+     4.883455,
+     4.888455,
+     4.888455,
+     4.888455,
+     4.893455,
+     4.893455,
+     4.893455,
+     4.893455,
+     4.898455,
+     4.898455,
+     4.898455,
+     4.898455,
+     4.898455,
+     4.902455,
+     4.903455,
+     4.903455,
+     4.903455,
+     4.908455,
+     4.908455,
+     4.908455,
+     4.908455,
+     4.913255,
+     4.913455,
+     4.913455,
+     4.913455,
+     4.913455,
+     4.913455,
+     4.913455,
+     4.918455,
+     4.918455,
+     4.918455,
+     4.918455,
+     4.918455,
+     4.923455,
+     4.923455,
+     4.923455,
+     4.925655,
+     4.928455,
+     4.928455,
+     4.933555,
+     4.943455,
+     4.943455,
+     4.944055,
+     4.948455,
+     4.948455,
+     4.948455,
+     4.948455,
+     4.953455
+    ],
+    "sd3_c": 2.289825
+   },
+   "bounds": {
+    "0.05": [
+     4.8,
+     4.9
+    ],
+    "0.10": [
+     4.8,
+     4.9
+    ],
+    "0.50": [
+     4.8,
+     4.9
+    ],
+    "0.90": [
+     4.9,
+     5.0
+    ],
+    "0.95": [
+     4.9,
+     5.0
+    ]
+   },
+   "edges": {
+    "sell5": {
+     "T": {
+      "C": 100,
+      "K": 5.0,
+      "P_gt": 0.0,
+      "executable": false,
+      "fee": 0.0007,
+      "gross_vs_mid": null,
+      "half_spread": null,
+      "name": "sell YES > 5.00",
+      "net": 0.0093,
+      "price": 0.01,
+      "side": "sell_yes",
+      "touch_size": 0.0,
+      "variant": "T"
+     },
+     "Z": {
+      "C": 100,
+      "K": 5.0,
+      "P_gt": 0.0,
+      "executable": false,
+      "fee": 0.0007,
+      "gross_vs_mid": null,
+      "half_spread": null,
+      "name": "sell YES > 5.00",
+      "net": 0.0093,
+      "price": 0.01,
+      "side": "sell_yes",
+      "touch_size": 0.0,
+      "variant": "Z"
+     }
+    }
+   },
+   "fit_q": {
+    "0.05": {
+     "bracket": [
+      4.8,
+      4.9
+     ],
+     "flag": "IMP+WIDE(10c)",
+     "x": 4.805172
+    },
+    "0.10": {
+     "bracket": [
+      4.8,
+      4.9
+     ],
+     "flag": "IMP+WIDE(10c)",
+     "x": 4.81092
+    },
+    "0.50": {
+     "bracket": [
+      4.8,
+      4.9
+     ],
+     "flag": "IMP+WIDE(10c)",
+     "x": 4.856897
+    },
+    "0.90": {
+     "bracket": [
+      4.9,
+      5.0
+     ],
+     "flag": "IMP+WIDE(10c)",
+     "x": 4.921739
+    },
+    "0.95": {
+     "bracket": [
+      4.9,
+      5.0
+     ],
+     "flag": "IMP+WIDE(10c)",
+     "x": 4.965217
+    }
+   },
+   "frame_iso": "2026-12-29T11:31:16Z",
+   "frame_ts": 1798543876.363794,
+   "knots": [
+    [
+     4.7,
+     0.995,
+     "IMP"
+    ],
+    [
+     4.8,
+     0.995,
+     "IMP"
+    ],
+    [
+     4.9,
+     0.125,
+     "2S"
+    ],
+    [
+     5.0,
+     0.01,
+     "IMP"
+    ],
+    [
+     5.1,
+     0.0075,
+     "IMP"
+    ],
+    [
+     6.1,
+     0.0075,
+     "IMP"
+    ]
+   ],
+   "label": "KXDIESELMON-26DEC31",
+   "last_print": {
+    "date": "2026-12-28",
+    "value": 4.9074
+   },
+   "predictions": {
+    "bench_T_median": 4.836425,
+    "bench_Z_median": 4.908455,
+    "id_bounds_p05": [
+     4.8,
+     4.9
+    ],
+    "id_bounds_p95": [
+     4.9,
+     5.0
+    ],
+    "interval80": [
+     4.81092,
+     4.921739
+    ],
+    "interval90": [
+     4.805172,
+     4.965217
+    ],
+    "market_median": 4.856897
+   },
+   "print_keys": [
+    "K:KXDIESELMON-26DEC31",
+    "K:KXDIESELD-26DEC31"
+   ],
+   "rungs": [
+    {
+     "K": 4.7,
+     "fit_S": 0.995,
+     "kind": "IMP",
+     "mid": 0.995,
+     "pT": 1.0,
+     "pZ": 1.0,
+     "resT": true,
+     "resZ": true,
+     "ya": null,
+     "yas": 0.0,
+     "yb": 0.99,
+     "ybs": 1000.0
+    },
+    {
+     "K": 4.8,
+     "fit_S": 0.995,
+     "kind": "IMP",
+     "mid": 0.995,
+     "pT": 0.95,
+     "pZ": 1.0,
+     "resT": false,
+     "resZ": true,
+     "ya": null,
+     "yas": 0.0,
+     "yb": 0.99,
+     "ybs": 448.22
+    },
+    {
+     "K": 4.9,
+     "fit_S": 0.125,
+     "kind": "2S",
+     "mid": 0.125,
+     "pT": 0.0,
+     "pZ": 0.583333,
+     "resT": true,
+     "resZ": false,
+     "ya": 0.13,
+     "yas": 2150.0,
+     "yb": 0.12,
+     "ybs": 3081.93
+    },
+    {
+     "K": 5.0,
+     "fit_S": 0.01,
+     "kind": "IMP",
+     "mid": 0.01,
+     "pT": 0.0,
+     "pZ": 0.0,
+     "resT": true,
+     "resZ": true,
+     "ya": 0.02,
+     "yas": 3300.0,
+     "yb": null,
+     "ybs": 0.0
+    },
+    {
+     "K": 5.1,
+     "fit_S": 0.0075,
+     "kind": "IMP",
+     "mid": 0.005,
+     "pT": 0.0,
+     "pZ": 0.0,
+     "resT": true,
+     "resZ": true,
+     "ya": 0.01,
+     "yas": 2808.99,
+     "yb": null,
+     "ybs": 0.0
+    },
+    {
+     "K": 6.1,
+     "fit_S": 0.0075,
+     "kind": "IMP",
+     "mid": 0.01,
+     "pT": 0.0,
+     "pZ": 0.0,
+     "resT": true,
+     "resZ": true,
+     "ya": 0.02,
+     "yas": 3434.93,
+     "yb": null,
+     "ybs": 0.0
+    }
+   ],
+   "tail_mass": {
+    "left": 0.005,
+    "left_of": 4.7,
+    "right": 0.0075,
+    "right_of": 6.1
+   }
+  },
+  "gas": {
+   "age_min": 33.72727,
+   "bench": {
+    "drift_T_c": -0.756,
+    "first_date": "2026-10-27",
+    "last_date": "2026-12-28",
+    "mean3_c": -4.517667,
+    "n_eff": 20,
+    "n_pairs": 60,
+    "n_prints": 63,
+    "q": {
+     "T": {
+      "0.05": 3.277167,
+      "0.10": 3.286917,
+      "0.50": 3.327417,
+      "0.90": 3.367587,
+      "0.95": 3.376147
+     },
+     "Z": {
+      "0.05": 3.284727,
+      "0.10": 3.294477,
+      "0.50": 3.334977,
+      "0.90": 3.375147,
+      "0.95": 3.383707
+     }
+    },
+    "sample_T": [
+     3.267417,
+     3.272417,
+     3.272417,
+     3.277417,
+     3.277417,
+     3.282417,
+     3.287417,
+     3.287417,
+     3.292417,
+     3.292417,
+     3.292417,
+     3.292417,
+     3.292417,
+     3.302417,
+     3.307417,
+     3.307417,
+     3.309917,
+     3.309917,
+     3.312417,
+     3.312417,
+     3.312417,
+     3.312417,
+     3.317417,
+     3.317417,
+     3.317417,
+     3.322417,
+     3.322417,
+     3.324917,
+     3.327417,
+     3.327417,
+     3.327417,
+     3.329917,
+     3.332417,
+     3.332417,
+     3.332417,
+     3.332417,
+     3.337417,
+     3.337417,
+     3.337417,
+     3.344817,
+     3.344917,
+     3.346517,
+     3.347417,
+     3.352417,
+     3.352417,
+     3.352417,
+     3.352417,
+     3.354917,
+     3.357417,
+     3.358017,
+     3.359617,
+     3.359917,
+     3.365717,
+     3.367417,
+     3.369117,
+     3.369917,
+     3.375817,
+     3.382417,
+     3.384017,
+     3.387517
+    ],
+    "sample_Z": [
+     3.274977,
+     3.279977,
+     3.279977,
+     3.284977,
+     3.284977,
+     3.289977,
+     3.294977,
+     3.294977,
+     3.299977,
+     3.299977,
+     3.299977,
+     3.299977,
+     3.299977,
+     3.309977,
+     3.314977,
+     3.314977,
+     3.317477,
+     3.317477,
+     3.319977,
+     3.319977,
+     3.319977,
+     3.319977,
+     3.324977,
+     3.324977,
+     3.324977,
+     3.329977,
+     3.329977,
+     3.332477,
+     3.334977,
+     3.334977,
+     3.334977,
+     3.337477,
+     3.339977,
+     3.339977,
+     3.339977,
+     3.339977,
+     3.344977,
+     3.344977,
+     3.344977,
+     3.352377,
+     3.352477,
+     3.354077,
+     3.354977,
+     3.359977,
+     3.359977,
+     3.359977,
+     3.359977,
+     3.362477,
+     3.364977,
+     3.365577,
+     3.367177,
+     3.367477,
+     3.373277,
+     3.374977,
+     3.376677,
+     3.377477,
+     3.383377,
+     3.389977,
+     3.391577,
+     3.395077
+    ],
+    "sd3_c": 3.109657
+   },
+   "bounds": {
+    "0.05": [
+     3.3,
+     3.32
+    ],
+    "0.10": [
+     3.31,
+     3.32
+    ],
+    "0.50": [
+     3.32,
+     3.33
+    ],
+    "0.90": [
+     3.34,
+     3.35
+    ],
+    "0.95": [
+     3.35,
+     3.36
+    ]
+   },
+   "edges": {
+    "legA": {
+     "T": {
+      "C": 100,
+      "K": 3.3,
+      "P_gt": 0.783333,
+      "executable": true,
+      "fee": 0.0007,
+      "gross_vs_mid": -0.201667,
+      "half_spread": 0.005,
+      "name": "buy YES > 3.30",
+      "net": -0.207367,
+      "price": 0.99,
+      "side": "buy_yes",
+      "touch_size": 3456.04,
+      "variant": "T"
+     },
+     "Z": {
+      "C": 100,
+      "K": 3.3,
+      "P_gt": 0.783333,
+      "executable": true,
+      "fee": 0.0007,
+      "gross_vs_mid": -0.201667,
+      "half_spread": 0.005,
+      "name": "buy YES > 3.30",
+      "net": -0.207367,
+      "price": 0.99,
+      "side": "buy_yes",
+      "touch_size": 3456.04,
+      "variant": "Z"
+     }
+    },
+    "legB": {
+     "T": {
+      "C": 100,
+      "K": 3.4,
+      "P_gt": 0.0,
+      "executable": false,
+      "fee": 0.0007,
+      "gross_vs_mid": null,
+      "half_spread": null,
+      "name": "buy NO  > 3.40",
+      "net": 0.0093,
+      "price": 0.99,
+      "side": "buy_no",
+      "touch_size": 0.0,
+      "variant": "T"
+     },
+     "Z": {
+      "C": 100,
+      "K": 3.4,
+      "P_gt": 0.0,
+      "executable": false,
+      "fee": 0.0007,
+      "gross_vs_mid": null,
+      "half_spread": null,
+      "name": "buy NO  > 3.40",
+      "net": 0.0093,
+      "price": 0.99,
+      "side": "buy_no",
+      "touch_size": 0.0,
+      "variant": "Z"
+     }
+    },
+    "package": {
+     "T": {
+      "P_in": 0.783333,
+      "cost": 1.98,
+      "executable": false,
+      "fee": 0.0014,
+      "net": -0.198067
+     },
+     "Z": {
+      "P_in": 0.783333,
+      "cost": 1.98,
+      "executable": false,
+      "fee": 0.0014,
+      "net": -0.198067
+     }
+    }
+   },
+   "fit_q": {
+    "0.05": {
+     "bracket": [
+      3.31,
+      3.32
+     ],
+     "flag": "OK",
+     "x": 3.310172
+    },
+    "0.10": {
+     "bracket": [
+      3.31,
+      3.32
+     ],
+     "flag": "OK",
+     "x": 3.311897
+    },
+    "0.50": {
+     "bracket": [
+      3.32,
+      3.33
+     ],
+     "flag": "OK",
+     "x": 3.325323
+    },
+    "0.90": {
+     "bracket": [
+      3.34,
+      3.35
+     ],
+     "flag": "OK",
+     "x": 3.34625
+    },
+    "0.95": {
+     "bracket": [
+      3.35,
+      3.36
+     ],
+     "flag": "OK",
+     "x": 3.355
+    }
+   },
+   "frame_iso": "2026-12-29T11:31:16Z",
+   "frame_ts": 1798543876.363794,
+   "knots": [
+    [
+     2.5,
+     0.995,
+     "IMP"
+    ],
+    [
+     2.9,
+     0.995,
+     "IMP"
+    ],
+    [
+     3.0,
+     0.995,
+     "IMP"
+    ],
+    [
+     3.2,
+     0.995,
+     "IMP"
+    ],
+    [
+     3.26,
+     0.995,
+     "IMP"
+    ],
+    [
+     3.28,
+     0.995,
+     "IMP"
+    ],
+    [
+     3.3,
+     0.985,
+     "2S"
+    ],
+    [
+     3.31,
+     0.955,
+     "2S"
+    ],
+    [
+     3.32,
+     0.665,
+     "2S"
+    ],
+    [
+     3.33,
+     0.355,
+     "2S"
+    ],
+    [
+     3.34,
+     0.125,
+     "2S"
+    ],
+    [
+     3.35,
+     0.085,
+     "2S"
+    ],
+    [
+     3.36,
+     0.015,
+     "2S"
+    ],
+    [
+     3.38,
+     0.005,
+     "IMP"
+    ],
+    [
+     3.4,
+     0.005,
+     "IMP"
+    ]
+   ],
+   "label": "KXAAAGASM-26DEC31",
+   "last_print": {
+    "date": "2026-12-28",
+    "value": 3.3348
+   },
+   "predictions": {
+    "bench_T_median": 3.327417,
+    "bench_Z_median": 3.334977,
+    "id_bounds_p05": [
+     3.3,
+     3.32
+    ],
+    "id_bounds_p95": [
+     3.35,
+     3.36
+    ],
+    "interval80": [
+     3.311897,
+     3.34625
+    ],
+    "interval90": [
+     3.310172,
+     3.355
+    ],
+    "market_median": 3.325323
+   },
+   "print_keys": [
+    "K:KXAAAGASM-26DEC31",
+    "K:KXAAAGASD-26DEC31"
+   ],
+   "rungs": [
+    {
+     "K": 2.5,
+     "fit_S": 0.995,
+     "kind": "IMP",
+     "mid": 0.995,
+     "pT": 1.0,
+     "pZ": 1.0,
+     "resT": true,
+     "resZ": true,
+     "ya": null,
+     "yas": 0.0,
+     "yb": 0.99,
+     "ybs": 7383.37
+    },
+    {
+     "K": 2.9,
+     "fit_S": 0.995,
+     "kind": "IMP",
+     "mid": 0.995,
+     "pT": 1.0,
+     "pZ": 1.0,
+     "resT": true,
+     "resZ": true,
+     "ya": null,
+     "yas": 0.0,
+     "yb": 0.99,
+     "ybs": 15096.95
+    },
+    {
+     "K": 3.0,
+     "fit_S": 0.995,
+     "kind": "IMP",
+     "mid": 0.995,
+     "pT": 1.0,
+     "pZ": 1.0,
+     "resT": true,
+     "resZ": true,
+     "ya": null,
+     "yas": 0.0,
+     "yb": 0.99,
+     "ybs": 8350.93
+    },
+    {
+     "K": 3.2,
+     "fit_S": 0.995,
+     "kind": "IMP",
+     "mid": 0.995,
+     "pT": 1.0,
+     "pZ": 1.0,
+     "resT": true,
+     "resZ": true,
+     "ya": null,
+     "yas": 0.0,
+     "yb": 0.99,
+     "ybs": 12098.34
+    },
+    {
+     "K": 3.26,
+     "fit_S": 0.995,
+     "kind": "IMP",
+     "mid": 0.995,
+     "pT": 1.0,
+     "pZ": 1.0,
+     "resT": true,
+     "resZ": true,
+     "ya": null,
+     "yas": 0.0,
+     "yb": 0.99,
+     "ybs": 11531.46
+    },
+    {
+     "K": 3.28,
+     "fit_S": 0.995,
+     "kind": "IMP",
+     "mid": 0.995,
+     "pT": 0.916667,
+     "pZ": 0.95,
+     "resT": false,
+     "resZ": false,
+     "ya": null,
+     "yas": 0.0,
+     "yb": 0.99,
+     "ybs": 5317.45
+    },
+    {
+     "K": 3.3,
+     "fit_S": 0.985,
+     "kind": "2S",
+     "mid": 0.985,
+     "pT": 0.783333,
+     "pZ": 0.783333,
+     "resT": false,
+     "resZ": false,
+     "ya": 0.99,
+     "yas": 3456.04,
+     "yb": 0.98,
+     "ybs": 7912.0
+    },
+    {
+     "K": 3.31,
+     "fit_S": 0.955,
+     "kind": "2S",
+     "mid": 0.955,
+     "pT": 0.7,
+     "pZ": 0.766667,
+     "resT": false,
+     "resZ": false,
+     "ya": 0.96,
+     "yas": 2047.0,
+     "yb": 0.95,
+     "ybs": 2240.0
+    },
+    {
+     "K": 3.32,
+     "fit_S": 0.665,
+     "kind": "2S",
+     "mid": 0.665,
+     "pT": 0.583333,
+     "pZ": 0.633333,
+     "resT": false,
+     "resZ": false,
+     "ya": 0.67,
+     "yas": 2730.0,
+     "yb": 0.66,
+     "ybs": 2000.0
+    },
+    {
+     "K": 3.33,
+     "fit_S": 0.355,
+     "kind": "2S",
+     "mid": 0.355,
+     "pT": 0.466667,
+     "pZ": 0.55,
+     "resT": false,
+     "resZ": false,
+     "ya": 0.36,
+     "yas": 2369.0,
+     "yb": 0.35,
+     "ybs": 2000.0
+    },
+    {
+     "K": 3.34,
+     "fit_S": 0.125,
+     "kind": "2S",
+     "mid": 0.125,
+     "pT": 0.35,
+     "pZ": 0.4,
+     "resT": false,
+     "resZ": false,
+     "ya": 0.13,
+     "yas": 3100.0,
+     "yb": 0.12,
+     "ybs": 3022.0
+    },
+    {
+     "K": 3.35,
+     "fit_S": 0.085,
+     "kind": "2S",
+     "mid": 0.085,
+     "pT": 0.283333,
+     "pZ": 0.35,
+     "resT": false,
+     "resZ": false,
+     "ya": 0.09,
+     "yas": 2083.0,
+     "yb": 0.08,
+     "ybs": 2000.0
+    },
+    {
+     "K": 3.36,
+     "fit_S": 0.015,
+     "kind": "2S",
+     "mid": 0.015,
+     "pT": 0.133333,
+     "pZ": 0.216667,
+     "resT": false,
+     "resZ": false,
+     "ya": 0.02,
+     "yas": 12534.87,
+     "yb": 0.01,
+     "ybs": 1919.13
+    },
+    {
+     "K": 3.38,
+     "fit_S": 0.005,
+     "kind": "IMP",
+     "mid": 0.005,
+     "pT": 0.05,
+     "pZ": 0.066667,
+     "resT": false,
+     "resZ": false,
+     "ya": 0.01,
+     "yas": 2198.0,
+     "yb": null,
+     "ybs": 0.0
+    },
+    {
+     "K": 3.4,
+     "fit_S": 0.005,
+     "kind": "IMP",
+     "mid": 0.005,
+     "pT": 0.0,
+     "pZ": 0.0,
+     "resT": true,
+     "resZ": true,
+     "ya": 0.01,
+     "yas": 12731.61,
+     "yb": null,
+     "ybs": 0.0
+    }
+   ],
+   "tail_mass": {
+    "left": 0.005,
+    "left_of": 2.5,
+    "right": 0.005,
+    "right_of": 3.4
+   }
+  }
+ },
+ "tails": {
+  "KXAAAGASMAXM": {
+   "n": 12,
+   "n_two_sided": 0,
+   "two_sided": []
+  },
+  "KXAAAGASMINM": {
+   "n": 11,
+   "n_two_sided": 1,
+   "two_sided": [
+    {
+     "cap": 3.3,
+     "floor": null,
+     "id": "K:KXAAAGASMINM-26DEC31-3.30",
+     "ya": 0.05,
+     "yas": 83.39,
+     "yb": 0.03,
+     "ybs": 17.96
+    }
+   ]
+  },
+  "minm_bound": {
+   "bound": 0.015,
+   "consistent": true,
+   "minm_mid": 0.04
+  }
+ },
+ "target_date": "2026-12-31"
+}
+--- JSON END ---
+=== FROZEN TABLE END ===
+FROZEN TABLE MD5: 5aede26c38322d6df552a5673a32b814
+
+KILL RULES (frozen, repeated outside the hash for the reader):
+  - K-A (per series): WRONG if the 12-31 print lands OUTSIDE the frozen 90% interval [P05, P95] of the market fit (strictly below P05 or above P95).
+  - K-B (per package): the package RETURNS LESS THAN THE FEE if realized gross return per contract (payoff - cost at the frozen touch prices) < the frozen fee per contract.
+  - Either rule is ONE observation of n_eff = 1. A pass is not evidence of edge; a miss is not a miss rate. Nothing is tuned after the print.
+
+7. LOOKS PRINTED IN THIS RUN (cells/cuts): 104 total
+   MINM bound check                         1
+   benchmark percentiles                    20
+   edge cells (leg x variant)               6
+   market-fit percentiles                   10
+   package cells (variant)                  2
+   quote cells (rungs read)                 21
+   rung gaps (B(Z), B(T) vs mid)            42
+   tail census (series)                     2
+   cuts of the data chosen: 1 window (all rows), 2 drift variants, 1 horizon (3 days), 2 series, 1 frame each (the newest <= cutoff), 1 fit rule, 1 lot rule; 0 alternatives tried after a print.
+   **n_eff = 1 expiry (2026-12-31); the 104 cells above are one bet seen 104 ways.**
