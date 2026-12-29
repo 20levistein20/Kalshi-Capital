@@ -17,8 +17,12 @@ Layout (`data/meta/panel/`, written only by the engine, every file written once 
 
 Reading (scripts, backtests, quants): `frames(data)` yields the same frame dicts `snaps/` holds, from the raw
 files while they exist and from the panel after that; `outcomes(data)` is the panel's results with settled.json
-on top. Nothing in a frame is later than its own `ts`, and an outcome carries its settle time, so the look-ahead
-rules of the callers are unchanged.
+on top. An outcome carries its settle time, so the look-ahead rules of the callers are unchanged. A frame's `ts` is
+the instant its tick STARTED; its quotes were fetched over the next 30 to 70 s. In frames recorded before the
+perps-first fix of 2026-12-29 (engine/fetch.py) the perps were fetched LAST: a perp's `ref_ts` is 18 to 68 s later than
+`ts` and newer than every event quote of the frame, so a study that prices an event quote from the same frame's perp
+`ref` has look-ahead (`backtest.py --mode fine` counts those frames; `--perp-lag 1` gives the honest lower bound). From
+the fix on, the perps are the first thing fetched: `ref_ts` is within a second or two of `ts` and older than the quotes.
 
 History from before the engine's first frame (engine/history.py files it from Kalshi's public API, under
 `history/`): `history_frames(data)` yields hourly candle frames, `history_markets(data)` the settled markets,

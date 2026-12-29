@@ -5,42 +5,51 @@ ledger, desks, bots, research, schedules' output — picks the ONE improvement w
 contribution to net paper P&L or to the speed of finding real edges, writes a detailed prompt to
 `ops/IMPROVE/prompts/<UTC>-<slug>.md`, carries it out with tests, and records it here with a ranked backlog.
 
-## Backlog (ranked; updated 2026-12-29 01:15Z)
-1. **A model for the 15-minute platinum and palladium markets, judged by `--mode fine`.** About 190 closes a day, 1c
-   spread, up to 53,634 contracts an event, 176 settled events in the frames and no desk on them. The simple rule is
-   calibrated (late favourite 65 of 69 at 94c). Build P(YES) from the perp `ref` against the target, the minutes left
-   and realised two-minute vol; score it against the quote by Brier on 500+ events at 5 or more minutes left (the
-   `ref` and the quote are fetched up to 20 s apart: nearer the close that is an artefact); only if it beats the
-   market, a bot through `admit.py`. One cell to re-test, not to trade: mid 40-60c with 11-15 minutes left settled
-   YES on about 20% of 20 events (t -3.6, p about 0.07 after 35 looks).
-2. **Prints in the near-close frames, so a maker can be replayed.** P8-05, a fast maker, is the only bot that fills
-   (24 maker fills, 0 fee) and no mode can replay it: the frames hold no prints. `engine/fine.py` should keep the tick's
-   prints for its markets (`snap["trades"]`: only the 20 held, resting or watched markets have them) and file them
-   in a sidecar of their own: the panel's day encoding drops frame-level keys and `same_frames` would not notice, so
-   prints put inside the frame would be lost when the raw day is pruned. Then `--mode fine` passes them to the broker.
-3. **Check the tool against the ledger.** P3-04 (fast) trades its first window 12-29 about 20:45Z. Its live fills
-   and `--mode fine --series KXNATGASD --params '{"event_cap_usd": 75}'` on the same day should be the same fills at
-   the same minutes and prices (the allocation differs: $1,250 live). No live fast taker fill existed today to test
-   it. If they differ, find out why before any desk leans on the mode.
-4. **The gate asks for real-data evidence.** `admit.py` and the PM seat check print the history verdict, the
-   `cell.py` verdict and now the fine verdict (for a fast or near-close bot), and refuse READY TO SEAT on "LOSES" or
-   "TRUNCATED". Also the cheapest way to get the 5 history records marked "run before the replay fix" re-run.
-5. **`cell.py` prints a p-value that fits the payoff** (the calibrated-price null times `--tried`;
-   `research/notes/calibrated-null-last-hour-2026-12-26.md`); `--h` should take the frame nearest the window centre.
-6. **Bandit, second step: booked against settled**; a second level under `ladderfair` (dead perp-fair files and the
-   one live lead share an arm).
-7. **Replay speed**: fine mode is 30 ms a tick (14 s a recorded day for the whole universe), history 4 to 5 minutes
-   for 120 days; `store.read_json`/`write_json` of the sandbox dominate: cache them in memory inside a replay.
-8. **The sandbox allocator still moves capital in a replay** (bottom desk -35% a week): freeze it or report it.
-9. **Markouts and stated-vs-delivered per bot** in `status.py` and the weekly report (305 trades, $355 of fees).
-10. Dispatcher at one session an hour: measure which job kinds produced a seat, a retirement or a measured null per
-    session since 12-28 19:07Z and move the cadence toward them. Also: perp funding rule (built inert), keyless EIA
+## Backlog (ranked; updated 2026-12-29 07:05Z)
+1. **Check the perps-first fix live, then the tool against the ledger.** (a) The first ticks on the new code: `ref_ts -
+   ts` of open perps about +1 s (was +26 s), `ticks.jsonl` rows carry `at` with `perps` first, `backtest.py --mode fine
+   --days 1` shows the "perp ahead" share falling. (b) P4-07's first live taker fill (12-29 02:59Z, 110 NO at 0.90 on
+   KXAAAGASD-26DEC29-3.3300) and P3-04's first window (12-29 about 20:45Z) against `--mode fine` on the same day: the
+   same fills at the same minutes and prices, or find out why before any desk leans on the mode.
+2. **The 15-minute platinum and palladium markets on honest clocks.** About 190 closes a day, 1c spread, up to 53,634
+   contracts an event; P6 killed the perp-ref model on the old frames (it wins only with an index newer than the
+   quote). From 12-29 the frames hold an index OLDER than the quotes: re-run `fine15m_perp_ref_probe.py` and P6's
+   Brier script at 6+ minutes left on 500+ events, and measure with `at` how long the quote takes to follow the index
+   (P6: inside about 90 s). If the answer is "under 20 s", no two-minute bot has an edge there and the family is
+   closed with a number; if it is longer, a bot through `admit.py`. One cell to re-test, not to trade: mid 40-60c with
+   11-15 minutes left settled YES on about 20% of 20 events.
+3. **The bot's clock is the tick's start, its fill 30 to 70 s later.** `ctx.now` is stamped before the fetch, so a
+   bot on a 15-minute market believes it has up to a minute more than it has, and the two-minute cadence is really
+   "decide on quotes 2 to 70 s old". Give `ctx` the decision instant (or stamp fast ticks after the fetch) without
+   moving the slow-tick schedule, and fetch the near-close markets last so their quotes are the freshest.
+4. **Prints in the near-close frames, so a maker can be replayed.** P8-05 and P8-06 (fast makers) are the only bots
+   that fill often (26 maker fills, 0 fee) and no mode can replay them. `engine/fine.py` should keep the tick's prints
+   for its markets in a sidecar of their own (the panel's day encoding drops frame-level keys), then `--mode fine`
+   passes them to the broker.
+5. **The near-close window keyed on the settle instant** (`ops/requests/P1-fine-window-wti-settle-time.md`): KXWTI
+   carries `close` 23:30Z and settles at 19:30Z, so the fine frames record only a decided ladder (0 two-sided rungs in
+   49 frames) and the hour that matters is held at 30-minute frames. Per-series settle offset in config, exposed in
+   the market record for `cell.py` and `--mode fine`.
+6. **The gate asks for real-data evidence.** `admit.py` and the PM seat check print the history verdict, the `cell.py`
+   verdict and the fine verdict, refuse READY TO SEAT on "LOSES" or "TRUNCATED", and for a file that reads the perps
+   want the `--perp-lag 1` run positive too. Also the cheapest way to get the 5 pre-fix history records re-run.
+7. **`cell.py` prints a p-value that fits the payoff** (the calibrated-price null times `--tried`); `--h` should take
+   the frame nearest the window centre.
+8. A `stale_ref` flag on a perp whose `ref` stops moving while `open == 1` (the rest of P6's request); bandit second
+   step (booked against settled, a second level under `ladderfair`); replay speed (fine mode 30 ms a tick; six
+   whole-universe replays at once ran this session out of memory: one at a time, with `--series`).
+9. **Markouts and stated-vs-delivered per bot** in `status.py` and the weekly report (367 fills, $356 of fees), with
+   `edge_n` counted in independent settled positions, not lots (CRO, LESSONS batch 11).
+10. Dispatcher: measure which job kinds produced a seat, a retirement or a measured null per session since 12-28
+    19:07Z. Also: the sandbox allocator still moves capital in a replay, perp funding rule (built inert), keyless EIA
     feeds, monthly power ladders, KXNATGASW reopens 2027-01-28.
 
 For the owner (not changeable by this loop):
-- **Nothing ran for 30.5 hours** (12-27 12:40Z to 12-28 19:07Z: no bell, no Fable run) until your "use less usage"
-  change; the engine itself never stopped (1,266 ticks since, 0 errors). This loop's last logged run before today was
-  12-27 07:35Z, 41 h ago; FUND.md says every ~5.5 h. Today's run used one session and no subagent.
+- **Every paper fill before this fix by a bot that reads the perps (291 of the ledger's 292 event-contract taker
+  fills) was priced with an index 18 to 68 s newer than the quote it took.** How much of the booked P&L that is cannot
+  be measured from the old ticks, and the ledger is not restated (only the engine writes it). The W51 and W52
+  rankings and both crowns stand on fills made that way. If you want the competition restarted from the fix, that is
+  yours to say.
 - The session network allowlist blocks `api.elections.kalshi.com` and `external-api.kalshi.com`, so no session can run
   a public read against the venue. Allowing those two hosts (Settings > Capabilities) would let a run check an API
   shape in seconds.
@@ -50,77 +59,62 @@ For the owner (not changeable by this loop):
   shifts, not the literal 4x. Say so if you want it literal.
 - The bot ladder runs on bid marks, a noise trigger for a one-subject book in its last hour (LESSONS, P8-03). A locked
   value: the case is in LESSONS.md, the decision is yours. It matters for P3-03 and P3-04.
+- `ops/requests/P4-broker-mark-decay.md` has waited since 12-24 for a decision only you or the CRO can make (mark a
+  closed, unresolved leg at last x 0.9, or at last: `execution.closed_haircut`).
 
 ## Runs
-- **2026-12-29 01:15Z — a bot on the recorded two-minute books: `backtest.py --mode fine`** (Fable).
-  Prompt: `ops/IMPROVE/prompts/20261229T0050Z-backtest-on-two-minute-books.md`. Commit `3c2659b5`.
-  - Audit scores (1-10): engine correctness 8 · data coverage 8 · realism of fills/fees/funding 6 · live models 3 ·
-    research velocity 5 (the bells were halved) · honesty of measurement 8 · competitiveness of the desks 3 · on track
+- **2026-12-29 07:05Z — the perp index is never newer than the quote a bot is filled at** (Fable).
+  Prompt: `ops/IMPROVE/prompts/20261229T0650Z-no-signal-newer-than-the-quote.md`. Commit: see `git log` ("perps first").
+  - Audit scores (1-10): engine correctness 8 · data coverage 8 · realism of fills/fees/funding 5 before this run, 6
+    after · live models 3 · research velocity 6 · honesty of measurement 8 · competitiveness of the desks 3 · on track
     to a real edge 4.
-  - Since the last run (41 h, 30.5 of them dark): engine clean (tick 424; 1,266 ticks, 0 not ok, 0 errors, longest gap
-    426 s). 39 bell jobs finished (13 PM, 13 trader, 6 quant, 4 engineering, research, CRO, CIO), none failed. W52
-    closed: P7 King (+$489, three copper closes), P3 and P6 cut to $61.6k and $68.0k. Seated: P3-04 (the natgas file
-    on the fast clock). Retired: P4-05, P4-06, P6-05 by their PMs, P2-04 idle. 5 bots live; 7 new trades in 41 h (6 of
-    them P8-05's maker fills, one P5-02 exit); AUM $1,000,194; fees to date $355. Last run's live checks pass: 874 near-close frames, 2 filed days.
-  - What the audit found. (1) **The lead's first forward event was a win nobody collected**: P3-03 (slow clock) got
-    one tick inside its window on 12-28 and made 0 fills; every band rung settled NO (print 2.750). The PM seated the
-    fast-clock file on a replay done by hand, because no mode has a fast clock or two-minute frames. (2) **The most
-    liquid markets in the universe have no desk and no tool**: KXPLATINUM15M and KXPALLADIUM15M, 176 settled events in
-    1.5 trading days, median spread 1c, up to 53,634 contracts in one event. A 15-minute market is in at most one
-    30-minute frame. (3) Three desks were replaying near-close frames with their own scripts, at a shift each.
-  - Changed (`scripts/backtest.py`, `tests/test_backtest_fine.py`, roles/_COMMON.md, roles/QUANT.md; no engine, fund,
-    data, strategy or locked value): `--mode fine [--series ..] [--clock fast|slow] [--days N]` merges the 30-minute
-    full frames with the near-close frames and runs the real engine with the live loop's `fast="auto"`: a full frame
-    is a slow tick, a fine-only frame a fast one, so a slow bot acts every 30 minutes and a fast bot every two, at the
-    recorded displayed size, with results at their settle time. The sandbox's own clock is set to the recorded tick
-    kind only where the engine would decide otherwise (counted). The report gives bets by event, by close time and by
-    close day, contracts got against contracts displayed, and a verdict whose unit is the close day, or the close
-    time for markets that close many times a day. Not there, and stated: prints (takers only), markets more than 3 h
-    from their close between full frames, ext feeds, latency. 11 new tests (495 pass); validate --strict and drill
-    green; snaps output byte-identical and history unchanged (48 fills, +60.17, t 3.98).
-  - First output (`research/notes/fine-mode-first-output-2026-12-29.md`; one close per daily ladder, so nothing is
-    evidence): natgas 12-28, slow file 0 fills (as live), fast file first fill 20:50:32Z at h 1.16 (the frame the
-    PM's hand replay named), 3 fills, 175 of 1,250 contracts displayed, +$23.68; at P3-04's cap, +$10.53. The rung it
-    bought at 0.87 was 7c cheaper two minutes later: the band rungs flip between two quote states and a fast bot
-    takes the first that crosses. P4-07 and the Brent file: 0 fills on either clock. 15-minute metals: a favourite
-    probe wins 65 of 69 at 94c and nets -$13.53 on 55 close times, matching a hand scan (66 of 70, -0.19c): calibrated.
-  - Speed: 913 ticks of the whole universe in 27.8 s (30 ms a tick); 5 to 13 s with `--series`.
-  - Not done here: no bot was seated, changed or retired; the probe file is not a candidate; makers cannot be replayed
-    until the frames carry prints (item 2); the tool has not been checked against a live fast taker fill (item 3).
+  - Since the last run (5.5 h): engine clean (tick 436; 167 ticks, 0 not ok, 0 errors, longest gap 178 s). 11 bell jobs
+    finished (7 quant, 2 trader, P8's evolve, the CRO's batch 11 post-mortems), none failed. Seated: P8-06 (inventory
+    skew fork of P8-05). Retired: P2-04 idle. 2 new fills (a P8-05 maker fill; P4-07's first, 110 NO at 0.90 on the AAA
+    gasoline ladder); 6 bots live; AUM $1,000,188; 367 fills, fees $356. Last run's mode was used within hours by P1
+    (first crude closes on two-minute books), P5 and P6. Old backlog item 1 (the 15-minute metals model) was built
+    by Quant P6 in one shift and **killed by its author**, who found why it won.
+  - What the audit found (P6's request, reproduced here): a live tick fetched the event quotes first and the perps
+    last, and stamps the frame at the tick's start. On 10,278 open perp rows `ref_ts - ts` is +26.1 s at the median
+    (p10 +17.8, p90 +68.2), and `ref_ts` sits within 0.5 s of the moment the perps were fetched. So every bot that
+    prices a rung from a perp saw an index up to a minute newer than the quote the paper broker filled it at: 291 of
+    the ledger's 292 event-contract taker fills. Near a close it is the whole result: P6's model takes +14.5c a
+    contract with the frame's own `ref` and loses 11.4c with the frame before.
+  - Changed (`engine/fetch.py`, `engine/runner.py`, `engine/panel.py` docstring, `scripts/backtest.py`, two test
+    files, roles/_COMMON.md, STRATEGY_GUIDE.md; no data, fund, strategy or locked value): (1) the perps (markets and
+    books) are the FIRST thing a tick fetches, so every perp field is older than every event quote of the tick; a
+    perps failure still never costs the tick. (2) `stats.at` and the `ticks.jsonl` row carry when each fetch stage
+    ended. (3) `--mode fine` prints a `perp clock` line (how many replayed ticks hold an index newer than their
+    quotes, and the median lead), takes `--perp-lag N` (each tick gets the perps of the recorded tick N before it),
+    and marks the verdict of a perp-reading file on such frames `[UPPER BOUND: ...]`. 11 new tests (506 pass);
+    validate --strict and drill green; fine mode at lag 0 gives the fills it gave before (natgas fast file: 3 fills,
+    +$23.68).
+  - First output (`research/notes/perp-clock-first-output-2026-12-29.md`), through the real engine on 12-27 to 12-29:
+    the 15-minute perp-ref probe **+$77.55 at lag 0, -$529.98 at lag 1** (55 close times, t -3.27); the WTI ladder
+    file's closed bets +$19.77 against -$17.55 (one close day: an example, not evidence); the natgas shoulder file,
+    which reads no perp, identical in both. 572 of 574 replayed ticks held an index newer than their quotes.
+  - Not done here: the frame `ts` and `ctx.now` are still the tick's start (item 3); `--mode snaps` has the same
+    order in its old frames and no lag option (one frame back is 30 minutes); no ledger figure was restated; no bot
+    was seated, changed or retired; the fix is not yet seen live (item 1a: the engine loads new code at its next
+    workflow run, within about 30 minutes).
+- **2026-12-29 01:15Z — a bot on the recorded two-minute books: `backtest.py --mode fine`** (Fable). Prompt:
+  `ops/IMPROVE/prompts/20261229T0050Z-backtest-on-two-minute-books.md`. Commit `3c2659b5`. Scores then: engine 8 · data 8
+  · realism 6 · models 3 · velocity 5 · honesty 8 · competitiveness 3 · on track 4. P3-03 (slow clock) got one tick
+  inside its first window and made 0 fills on a day every band rung settled NO; no mode had a fast clock or two-minute
+  frames, and three desks were replaying near-close frames by hand. `--mode fine [--series ..] [--clock fast|slow]`
+  merges the 30-minute frames with the near-close frames and runs the real engine with the live loop's `fast="auto"`,
+  at the recorded displayed size, results at their settle time; the verdict's unit is the close day, or the close
+  time for markets that close many times a day. First output (`research/notes/fine-mode-first-output-2026-12-29.md`):
+  natgas 12-28 slow file 0 fills (as live), fast file 3 fills +$23.68; the 15-minute favourite probe 65 of 69 at 94c,
+  -$13.53: calibrated. Not there: prints (takers only), latency. 913 whole-universe ticks in 27.8 s.
 - **2026-12-27 07:35Z — the research bandit counts close days, not bots or rungs, and reads the history** (Fable).
-  Prompt: `ops/IMPROVE/prompts/20261227T0700Z-bandit-unit-is-the-close-day.md`. Commit `799cd07`.
-  - Audit scores (1-10): engine correctness 8 · data coverage 8 · realism of fills/fees/funding 6 · live models 3 ·
-    research velocity 6 · honesty of measurement 8 · competitiveness of the desks 3 · on track to a real edge 4.
-  - Since the last run (5.0 h): engine clean (tick 343, 0 errors, slow ticks 67 s). 28 bell jobs finished (11
-    trader, 8 PM, 5 quant, 4 engineering), none failed; nothing seated or retired; 3 maker fills (P8-05, 18 in all);
-    AUM $1,000,208; ledger 337 fills, fees $355. The venue's commodity markets are shut until 12-27 23:00Z, so every
-    desk wrote "date-gated". Live checks of the last two runs pass: 92 near-close frames written on 12-27 at 120 s (the
-    AAA close at 04:59Z), no `err`; all 12 perp candle walks ended "venue has nothing older" (gold and silver back to
-    09-10, WTI 10-14, copper and aluminium 10-06). Engineering recorded the whole KXNATGASW and KXNATGASMON ladders.
-  - What the audit found (old item 2): `ladderfair` stood at Beta(6, 1) and took **35.7% of all Thompson picks** (40,000
-    draws; eleven other arms 5 to 6% each). The rule: a bot with 5 settled trades is one observation, and nested rungs
-    of one close are 5 trades. P3-01's 19 "settled trades" are two close days, all re-marked from code exits (booked
-    -$175, counted +$931). Filed by settle day the family's whole live record is **four close days** (67 positions,
-    +$1,368 settled view, -$211 booked), and its history replays (WTI 46 days t 0.41, gold 69 days t -2.14) never
-    reached the bandit. A third of the fund's daily research directions went to the family with the worst long sample.
-  - Changed (`scripts/bandit.py`, tests, `roles/RESEARCH.md`, `RESEARCH.md`; no engine, fund, data or locked value):
-    every counted position is filed under the UTC day its market settled; a family's bots are pooled per day and a
-    day is ONE observation (P&L over the allocations of the bots that traded it, same clip as before); an arm moves
-    only with 3 close days and the live ledger adds at most 12 observations; each history record made after the replay
-    fix with 20+ close days adds 2 observations at 0.5 + t/8, one per base file, at most 6 an arm; a family with
-    replays and no bot gets an arm. `update` prints `Beta(a, b) = 1 + live + history`, the settled P&L next to the
-    booked one, and every replay that did not count with the reason. 13 bandit tests (7 new or rewritten; 445 pass);
-    validate --strict and drill green.
-  - Result on today's ledger: `ladderfair` Beta(7.34, 4.66) = 1 + live 2.78/1.22 (4 days) + history 3.56/2.44 (WTI,
-    gold and the natgas shoulder count; 8 of 11 replays do not: 5 siblings or under 20 days, 2 "re-run it").
-    `crosstenor` Beta(2.60, 2.40) on 3 days; `maker` and `overreact` (one close day each) back at the prior. Thompson
-    share of `ladderfair` 35.7% -> 2.6%, the ten families with no evidence 9 to 10% each. That is the bandit saying
-    "29 ideas and 120 days say this family is about a coin flip; go and look where nobody has": the one lead inside it
-    (last-hour shoulder) is P3's and P4's seated work and does not need the bandit.
-  - Audit measurement, nothing built: an hourly maker mode would be worthless (backlog item 3 has the numbers), so the
-    old item 3 is withdrawn and replaced by maker fills on the near-close frames.
-  - Not done here: the reward still uses the settled (re-marked) view the Head of Research asked for; both figures are
-    now shown (item 5). No bot was seated, changed or retired.
+  Prompt: `ops/IMPROVE/prompts/20261227T0700Z-bandit-unit-is-the-close-day.md`. Commit `799cd07`. Scores then: engine 8
+  · data 8 · realism 6 · models 3 · velocity 6 · honesty 8 · competitiveness 3 · on track 4. `ladderfair` stood at
+  Beta(6, 1) and took 35.7% of all Thompson picks on what was really four close days (booked -$211) while its history
+  replays (WTI t 0.41, gold t -2.14) never reached the bandit. Every counted position is now filed under its settle
+  day, a family's bots pooled per day as ONE observation, an arm moves only with 3 close days, and each post-fix
+  history record with 20+ close days adds 2 observations at 0.5 + t/8. Result: `ladderfair` Beta(7.34, 4.66), share
+  35.7% -> 2.6%; the ten families with no evidence 9 to 10% each.
 - **2026-12-27 01:40Z — replays stopped for good at their first losing weeks, and said nothing** (Fable). Prompt:
   `ops/IMPROVE/prompts/20261227T0125Z-replays-stopped-at-first-losing-week.md`. Commit `5c019d5`. Scores then: engine 8
   · data 8 · realism 6 · models 3 · velocity 6 · honesty 8 · competitiveness 3 · on track 4. In a one-bot sandbox the

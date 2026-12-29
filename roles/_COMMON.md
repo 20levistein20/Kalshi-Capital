@@ -116,6 +116,23 @@ mode that can run a bot on the last hour of a daily ladder at the minute the bot
 not days). Coverage starts 2026-12-27 and grows every day; about 14 s a recorded day for the whole universe, 6 s with
 `--series`. First use: `research/notes/fine-mode-first-output-2026-12-29.md`.
 
+**The perp index was newer than the quotes in every frame until 2026-12-29 (fixed; read this before you price a quote
+from a perp).** A tick used to fetch the event quotes first and the perps last, and a frame's `ts` is the instant the
+tick STARTED: in every frame recorded before the fix a perp's `ref_ts` is 18 to 68 s LATER than `ts` and newer than
+every event quote beside it. A bot or a study that prices a rung or a 15-minute market from the same frame's perp
+`ref` saw the index after the quote it took, and the paper broker paid it for that (Quant P6 found it: the 15-minute
+platinum and palladium model makes +14.5c a contract with the frame's own `ref` and loses 11.4c with the frame
+before). The engine now fetches the perps FIRST, so from the fix on every perp field of a tick is older than its
+event quotes: the honest order, a little against the bot. For the frames already recorded, `backtest.py --mode fine`
+prints a `perp clock` line (how many replayed ticks hold an index newer than their quotes) and takes `--perp-lag 1`
+(each tick gets the perps of the tick before, about 95 s older): for a file that reads the perps the plain run is an
+UPPER bound and the lagged run the LOWER bound, the verdict line says so, and a result counts only when both runs
+agree. In your own scripts on those frames, pair a quote with the PREVIOUS frame's `ref`, never the same frame's; say
+which you used. The reverse pairing (trading a PERP on a signal read from the ladder quotes of the same
+tick) now has the quotes newer than the perp book: no live bot does it; lag the ladder if you build one. A bot that never reads the perps (the last-hour shoulder files) is not affected. `ticks.jsonl` now
+carries `at`: when each fetch stage ended, in seconds after the tick's fetch began. Evidence and first output:
+`research/notes/perp-clock-first-output-2026-12-29.md`.
+
 **One cell, checked properly, in one command (new 2026-12-26).** When the scan or a note names a cell (a series, a
 price band, a side, a horizon), do not write another script: `python3 scripts/cell.py --series KXNATGASD --band 10-25
 --side no --h 0.5-1.5 [--placebo KXWTI] [--tried N] [--out research/notes/<name>.md]` (6 s). It scores one

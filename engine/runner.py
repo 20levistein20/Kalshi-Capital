@@ -658,6 +658,8 @@ def run_tick(root, data, now=None, snapshot=None, http=None, build_site=True, re
     write_json(st.data / "health.json", health, indent=1)
     row = {"ts": int(now), "n": tick_no, "ok": view["ok"], "slow": bool(is_slow), "fills": health["fills"],
            "bots": len(accounts), "errs": len(errors), "ms": health["elapsed_ms"], "aum": round(fund_aum, 2)}
+    if (snap.get("stats") or {}).get("at"):        # every live tick: when each fetch stage ended, s after the fetch began
+        row["at"] = snap["stats"]["at"]            # (perps first: engine/fetch.py). Additive; no decision reads it
     rs = ((snap.get("stats") or {}).get("recorder_slots") or {}) if is_slow else {}
     if rs:          # the recorder-slot raise gate (config recorder._raise_doc) reads these: scripts/recorder_gate.py
         row["rs"] = [rs.get("targets"), rs.get("fetched"), rs.get("deadline_skipped"), rs.get("errors"), snap.get("ms")]

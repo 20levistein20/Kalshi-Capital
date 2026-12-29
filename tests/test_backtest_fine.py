@@ -279,3 +279,106 @@ def test_the_other_modes_keep_the_slow_roster_and_their_clock(tmp_path):
     finally:
         import shutil
         shutil.rmtree(tmp, ignore_errors=True)
+
+
+# ---- the perp clock: an index newer than the quote it prices is look-ahead (engine/fetch.py fetches the perps first
+#      since 2026-12-29; the frames recorded before keep an index 18 to 68 s newer than their quotes) ------------------
+def perp_ledger(data, lead):
+    """The ledger of `ledger`, with a gold perp in every near-close frame whose `ref` names its tick (3.000 + j/1000)
+    and whose `ref_ts` is `lead` seconds after the frame's start."""
+    far = K.mkt("KXFAR-1", close=NOW + 30 * 86400.0)
+    for i in range(6):
+        t = NOW + i * 1800.0
+        full(data, t, [rung("KXNATGASD-E1-A", 0.40, 0.42, t), far] if t < CLOSE else [far])
+    for j in range(0, 31):
+        t = NOW + j * 120.0
+        gold = {"id": "P:KXGOLDPERP", "ticker": "KXGOLDPERP", "kind": "perp", "bid": 3.0, "ask": 3.01, "open": 1,
+                "ref": round(3.0 + j / 1000.0, 3), "ref_ts": t + lead}
+        shut = {"id": "P:KXSILVERPERP", "ticker": "KXSILVERPERP", "kind": "perp", "open": 0, "ref": 4.0,
+                "ref_ts": t - 2 * 86400.0}                               # a closed perp never enters the lead
+        near(data, t, [rung("KXNATGASD-E1-A", 0.40, 0.42, t)], perps={"P:KXGOLDPERP": gold, "P:KXSILVERPERP": shut})
+    settled(data, {"K:KXNATGASD-E1-A": (0.0, SETTLE)})
+
+
+def _tick_of(snap):
+    return round((snap["perps"]["P:KXGOLDPERP"]["ref"] - 3.0) * 1000)
+
+
+def test_frames_recorded_perps_last_are_counted_as_an_index_newer_than_the_quotes(tmp_path):
+    perp_ledger(tmp_path, lead=26.0)
+    snaps, info = BT.fine_replay(tmp_path, cfg=CFG)
+    snaps = list(snaps)
+    with_p = [s for s in snaps if s.get("perps")]
+    assert len(with_p) == 31 == info["perp_frames"] == info["perp_ahead"] and info["perp_no_lagged"] == 0
+    assert all(_tick_of(s) == round((s["ts"] - NOW) / 120.0) for s in with_p)       # lag 0: each tick its own perps
+    assert sorted(info["_leads"])[15] == 26.0                                       # the closed perp's old stamp is not in it
+    line = "\n".join(BT.perp_clock_lines(dict(info, perp_lead_med=26.0)))
+    assert "in 31 of 31 replayed ticks" in line and "NEWER" in line and "+26 s" in line and "--perp-lag 1" in line
+
+
+def test_frames_recorded_perps_first_are_not_flagged(tmp_path):
+    perp_ledger(tmp_path, lead=1.2)
+    snaps, info = BT.fine_replay(tmp_path, cfg=CFG)
+    list(snaps)
+    assert info["perp_frames"] == 31 and info["perp_ahead"] == 0
+    line = "\n".join(BT.perp_clock_lines(dict(info, perp_lead_med=1.2)))
+    assert "no index newer than a quote" in line and "UPPER" not in line
+    assert BT.perp_lead({"a": {"open": 0, "ref_ts": NOW + 99}, "b": {"open": 1}}, NOW) is None
+
+
+def test_perp_lag_serves_the_perps_of_the_tick_before_and_none_on_the_first(tmp_path):
+    perp_ledger(tmp_path, lead=26.0)
+    snaps, info = BT.fine_replay(tmp_path, cfg=CFG, perp_lag=1)
+    snaps = list(snaps)
+    by = {s["ts"]: s for s in snaps}
+    assert "perps" not in by[NOW] and info["perp_no_lagged"] == 1                   # nothing before the first tick
+    for j in range(1, 31):
+        s = by[NOW + j * 120.0]
+        assert _tick_of(s) == j - 1                                                 # the index of the tick before
+        assert s["perps"]["P:KXGOLDPERP"]["ref_ts"] < s["ts"]                       # and older than this tick's start
+    assert info["perp_frames"] == 30 and info["perp_ahead"] == 0
+    assert sorted(info["_leads"])[15] == 26.0 - 120.0
+    line = "\n".join(BT.perp_clock_lines(dict(info, perp_lead_med=-94.0)))
+    assert "--perp-lag 1" in line and "LOWER BOUND" in line and "94 s" in line and "1 ticks had none" in line
+    # two ticks back
+    snaps, info = BT.fine_replay(tmp_path, cfg=CFG, perp_lag=2)
+    by = {s["ts"]: s for s in snaps}
+    assert "perps" not in by[NOW + 120.0] and _tick_of(by[NOW + 240.0]) == 0 and info["perp_no_lagged"] == 2
+
+
+def test_a_tick_skipped_by_the_series_filter_still_counts_for_the_lag(tmp_path):
+    perp_ledger(tmp_path, lead=26.0)
+    snaps, info = BT.fine_replay(tmp_path, series=["KXFAR"], cfg=CFG, perp_lag=1)
+    snaps = list(snaps)
+    assert info["skipped_no_market"] == 28                                          # only the six full frames are replayed
+    by = {s["ts"]: s for s in snaps if s.get("perps")}
+    assert _tick_of(by[NOW + 1800.0]) == 14 and _tick_of(by[NOW + 3600.0]) == 29    # the tick 120 s before, not 30 minutes
+
+
+def test_the_verdict_of_a_perp_reading_file_on_perps_last_frames_is_an_upper_bound(tmp_path):
+    ev = {"unit": "day", "days": {"n": 3, "net": 12.5}, "times": {"n": 9, "net": -4.0}}
+    rr = {"reads_perps": True, "by_event": ev, "fine": {"perp_frames": 10, "perp_ahead": 9, "perp_lag": 0}}
+    assert "UPPER BOUND" in BT.upper_bound_note(rr) and "90%" in BT.upper_bound_note(rr) and "--perp-lag 1" in BT.upper_bound_note(rr)
+    assert BT.upper_bound_note(dict(rr, reads_perps=False)) == ""                   # a bot that never reads the perps
+    assert BT.upper_bound_note(dict(rr, fine=dict(rr["fine"], perp_lag=1))) == ""   # the lagged run is the lower bound
+    assert BT.upper_bound_note(dict(rr, fine=dict(rr["fine"], perp_ahead=4))) == "" # most ticks recorded perps-first
+    assert BT.upper_bound_note(dict(rr, by_event=dict(ev, unit="time"))) == ""      # a loss needs no warning
+    assert BT.upper_bound_note({"reads_perps": True, "by_event": ev, "fine": {"perp_frames": 0}}) == ""
+    reader = tmp_path / "reader.py"
+    reader.write_text("def decide(ctx):\n    q = ctx.perps.get('KXGOLDPERP')\n    return q.ref\n")
+    plain = tmp_path / "plain.py"
+    plain.write_text("def decide(ctx):\n    return [m for m in ctx.markets if m.yb > 0.75]\n")
+    assert BT.reads_perps(reader) and not BT.reads_perps(plain) and not BT.reads_perps(tmp_path / "missing.py")
+
+
+def test_fine_mode_with_no_lag_reports_the_perp_clock_and_trades_as_before(tmp_path, monkeypatch):
+    perp_ledger(tmp_path, lead=26.0)
+    fast = write_strategy(tmp_path, monkeypatch, "bt_fine_perpclock", BOT % "fast")
+    r0 = BT.run_fine(fast, "P3", "fast", tmp_path, CFG)
+    r1 = BT.run_fine(fast, "P3", "fast", tmp_path, CFG, perp_lag=1)
+    assert r0["fine"]["perp_lead_med"] == 26.0 and r1["fine"]["perp_lead_med"] == -94.0
+    assert "_leads" not in r0["fine"] and r0["fine"]["perp_lag"] == 0 and r1["fine"]["perp_lag"] == 1
+    assert r0["all"]["pnl"] == r1["all"]["pnl"] and r0["sizes"] == r1["sizes"]     # this bot never reads the perps
+    json.dumps(r0["fine"])
+    lines = "\n".join(BT.report_lines("fine", r0))
+    assert "perp clock: in 31 of 31" in lines and "UPPER BOUND:" not in lines       # reads_perps not set: no suffix

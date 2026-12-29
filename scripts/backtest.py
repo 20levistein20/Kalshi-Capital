@@ -48,6 +48,11 @@ Modes
            hourly and 15-minute markets (KXPLATINUM15M, KXPALLADIUM15M: about 190 closes a day) and on the last hour
            of a daily ladder at the minute it acts. Reports P&L per event, per close time and per close day, contracts
            got against contracts displayed, and a verdict line. `--series KXNATGASD` makes it fast.
+           The perp clock: until 2026-12-29 the live tick fetched the perps AFTER the event quotes, so in the frames
+           recorded before that the perp index is 18 to 68 s newer than the quote a bot is filled at. The report
+           counts those ticks; `--perp-lag 1` serves each tick the perps of the recorded tick before it. For a file
+           that reads the perps the plain run is an upper bound, the lagged run the lower bound, and only a result
+           both agree on counts.
 Idle rule: both replay modes switch the Referee's idle retirement (fund/risk.py QUANT_IDLE_DAYS) off inside the
 sandbox process only (fund/risk.py is untouched; --keep-idle-rule leaves it on), because a replay starts with no
 fills and would retire any bot on day 5 whatever its logic. The report gives the longest fill-less stretch so a
@@ -64,6 +69,7 @@ drawdown, hourly-return Sharpe (annualised), edge at fill, and per-mode verdicts
 """
 import argparse
 import bisect
+import collections
 import contextlib
 import datetime
 import gzip
@@ -590,9 +596,20 @@ def history_events(data, fills, open_pos=None):
 # ------------------------------------------------------------------------------------ fine mode: the two-minute books
 FINE_DAYS = 30.0                         # fine mode: days of near-close coverage replayed by default
 FINE_MERGE_S = 1.0                       # a full frame and a fine frame this close in time are the same live tick
+PERP_AHEAD_S = 5.0                       # a tick whose open perps' median `ref_ts` is this much later than the frame `ts`
+                                         # had its perps fetched AFTER its quotes (every tick before the perps-first fix)
 
 
-def fine_replay(data, days=FINE_DAYS, series=None, cfg=None):
+def perp_lead(perps, ts):
+    """Median of `ref_ts - ts` over a tick's OPEN perps that carry a `ref_ts` (seconds; positive = the index is newer
+    than the instant the tick started, so newer than its event quotes when it is more than a few seconds), or None.
+    A closed perp's `ref_ts` is its last real index time (days old on a Sunday) and never enters."""
+    xs = sorted(float(q["ref_ts"]) - ts for q in (perps or {}).values()
+                if isinstance(q, dict) and q.get("open") and q.get("ref_ts"))
+    return xs[len(xs) // 2] if xs else None
+
+
+def fine_replay(data, days=FINE_DAYS, series=None, cfg=None, perp_lag=0):
     """(snapshots, info) for fine mode: the ledger's own frames at the live engine's two clocks. The full 30-minute
     frames (`snaps/`, the panel) and the near-close frames of engine/fine.py (every live tick, about 120 s apart: the
     top of book with its DISPLAYED size of every quoted market within a few hours of its close, and the tick's perps)
@@ -607,8 +624,13 @@ def fine_replay(data, days=FINE_DAYS, series=None, cfg=None):
         a full frame never (the engine's clock, day and week passes stay as live);
       * `resolved`: each result once, in the first frame at or after its settle time, and only for markets seen in a
         replayed frame; a closing frame reveals what is left;
-      * sizes are the recorded ones (nas/nbs derived as in snaps mode); perps are the frame's own; no prints (a
-        resting order never fills), no ext feeds. info["seed"] is the perp candle history (the runner cuts it at each
+      * sizes are the recorded ones (nas/nbs derived as in snaps mode); no prints (a resting order never fills), no
+        ext feeds;
+      * perps: the tick's own with `perp_lag` 0. Until the perps-first fix of 2026-12-29 the live tick fetched the
+        perps AFTER the event quotes, so in those frames the perp index is 18 to 68 s newer than the quote a bot is
+        filled at (info counts them: `perp_ahead`, `perp_lead_med`). `perp_lag` N serves each tick the perps of the
+        Nth earlier recorded tick that carried perps (also one skipped by `series`; the first N get none): an index
+        about N ticks older than the quote, the honest LOWER bound for a bot that prices from a perp. info["seed"] is the perp candle history (the runner cuts it at each
         frame's time), the ledger's 30-minute perp bars cut at the first frame, and rules.json.
 
     `snapshots` is a generator; `info` is filled while it runs (read it after the replay)."""
@@ -618,6 +640,7 @@ def fine_replay(data, days=FINE_DAYS, series=None, cfg=None):
     info = {"frames": 0, "full_frames": 0, "fine_frames": 0, "merged": 0, "dropped_before_first_full": 0,
             "skipped_no_market": 0, "quotes": 0, "markets": 0, "events": 0, "first": None, "last": None,
             "series": sorted(series) if series else "all", "resolved": 0, "unresolved_seen": 0, "perp_frames": 0,
+            "perp_lag": int(perp_lag or 0), "perp_ahead": 0, "perp_lead_med": None, "perp_no_lagged": 0, "_leads": [],
             "slow_s": slow_s, "source": "recorded frames: 30-minute full frames and near-close frames (engine/fine.py)"}
     cov = fine_mod.coverage(data)
     if not cov.get("days"):
@@ -645,8 +668,15 @@ def fine_replay(data, days=FINE_DAYS, series=None, cfg=None):
         settled = panel.outcomes(data)
         state = {"due": [], "last": None}           # due: (settle ts, id, payout) of seen markets, not yet revealed
         events = set()
+        lag = info["perp_lag"]
+        held_perps = collections.deque(maxlen=lag + 1)    # the perps of the last lag + 1 recorded ticks that had any
 
         def out(fr, kind):
+            own = fr.get("perps") if isinstance(fr.get("perps"), dict) and fr.get("perps") else None
+            served = own
+            if own is not None and lag:              # every recorded tick counts for the lag, also one skipped below
+                held_perps.append(own)
+                served = held_perps[0] if len(held_perps) == lag + 1 else None
             ms = [m for m in fr.get("markets") or []
                   if isinstance(m, dict) and m.get("id") and not (want and not str(m.get("series") or "").startswith(want))]
             if kind == "fine" and not ms:
@@ -675,9 +705,15 @@ def fine_replay(data, days=FINE_DAYS, series=None, cfg=None):
             info["markets"], info["events"] = len(meta), len(events)
             snap = {"ts": ts, "ok": fr.get("ok") is not False, "src": "fine", "clock": "slow" if kind == "full" else "fast",
                     "markets": ms, "resolved": res, "trades": {}, "ext": {}}
-            if fr.get("perps"):
-                snap["perps"] = {k: dict(v) for k, v in fr["perps"].items() if isinstance(v, dict)}
+            if served:
+                snap["perps"] = {k: dict(v) for k, v in served.items() if isinstance(v, dict)}
                 info["perp_frames"] += 1
+                lead = perp_lead(served, ts)
+                if lead is not None:
+                    info["_leads"].append(lead)
+                    info["perp_ahead"] += 1 if lead > PERP_AHEAD_S else 0
+            elif own is not None:
+                info["perp_no_lagged"] += 1          # --perp-lag: no tick that far back yet
             return snap
 
         pending = None                              # a full frame waiting for the fine frame of the same tick
@@ -817,10 +853,10 @@ def fill_sizes(data, fills):
 
 
 def run_fine(modname, pod, file_cadence, data, cfg, days=FINE_DAYS, series=None, clock=None, params=None, split=0.5,
-             idle_rule_off=True, cull_off=True):
+             idle_rule_off=True, cull_off=True, perp_lag=0):
     """One fine-mode replay: the result dict of `_run` with `by_event` (fine_events), `sizes` (fill_sizes) and `fine`
     (what was replayed and on which clock), or {"skipped": why}. `clock` overrides the file's CADENCE."""
-    fs, finfo = fine_replay(data, days, series, cfg=cfg)
+    fs, finfo = fine_replay(data, days, series, cfg=cfg, perp_lag=perp_lag)
     if fs is None:
         return {"skipped": finfo.get("why") or "no near-close frames"}
     cadence = clock or file_cadence or "slow"
@@ -835,6 +871,8 @@ def run_fine(modname, pod, file_cadence, data, cfg, days=FINE_DAYS, series=None,
     fills = r.pop("_fills")
     r["by_event"] = fine_events(fills, r.pop("_open"), finfo.pop("_meta", {}))
     r["sizes"] = fill_sizes(data, fills)
+    leads = sorted(finfo.pop("_leads", []))
+    finfo["perp_lead_med"] = round(leads[len(leads) // 2], 1) if leads else None
     finfo.update(cadence=cadence, cadence_from="--clock" if clock else "the file's CADENCE", clock_forced=forced[0],
                  bot_ticks=acted[0], frames=r["steps"])
     r["fine"] = finfo
@@ -1041,6 +1079,15 @@ def _cs(t):
 _BASIS_RE = re.compile(r"""basis|\.ref\b|['"]ref['"]|ref_ts|perp_ref_age|\bfunding\b""")
 
 
+def reads_perps(path):
+    """Does the strategy's source read the perps (ctx.perps, ctx.perp(...), perp_hist, a `.ref`)? Such a bot prices
+    an event quote from the index, so the order in which a tick fetched the two matters to its replay."""
+    try:
+        return bool(re.search(r"\bperps?\b|perp_|\.ref\b", pathlib.Path(path).read_text()))
+    except OSError:
+        return False
+
+
 def _reads_basis(path):
     """True when the strategy's source mentions the basis, the ref (index) or funding: its result in candles mode
     is then not testable unless the report says real ref covered every step."""
@@ -1195,6 +1242,41 @@ def fine_verdict(ev):
             f"it is not proof of an edge")
 
 
+def perp_clock_lines(h):
+    """Fine mode: on which side of the quotes the perp index of the replayed ticks sits (engine/fetch.py fetched the
+    perps last until 2026-12-29: the index was newer than the quote a bot was filled at)."""
+    n, lag, med = h.get("perp_frames") or 0, h.get("perp_lag") or 0, h.get("perp_lead_med")
+    if not n and not lag:
+        return []
+    if lag:
+        age = "unknown" if med is None else f"{-med:.0f} s"
+        return [f"perp clock: --perp-lag {lag}: each tick was served the perps of the recorded tick {lag} before it (median age "
+                f"of the index against the tick's start {age}; {h.get('perp_no_lagged', 0)} ticks had none that far back). "
+                "LOWER BOUND for a bot that prices an event quote from a perp: a live bot sees an index a few seconds old, "
+                "this one a tick old"]
+    a = h.get("perp_ahead") or 0
+    if a:
+        return [f"perp clock: in {a} of {n} replayed ticks with perps the perp index is NEWER than the tick's quotes (median "
+                f"{med:+.0f} s against the tick's start; the quotes were fetched before it). Those ticks were recorded before "
+                "the engine fetched the perps first (2026-12-29). A bot that prices an event quote from a perp saw the index "
+                "AFTER the quote it was filled at: for such a bot this run is an UPPER BOUND, `--perp-lag 1` is the lower "
+                "bound, and only a result both runs agree on counts. A bot that never reads the perps is not affected"]
+    return [f"perp clock: the perps of all {n} replayed ticks with perps were fetched before the tick's quotes"
+            + (f" (median {med:+.0f} s against the tick's start)" if med is not None else "") + ": no index newer than a quote"]
+
+
+def upper_bound_note(rr):
+    """The suffix of a fine verdict that rests on an index newer than the quote: a file that reads the perps, no lag,
+    most replayed ticks recorded perps-last, and a positive result."""
+    h, ev = rr.get("fine") or {}, rr.get("by_event") or {}
+    d = (ev.get("times") if ev.get("unit") == "time" else ev.get("days")) or {}
+    n, a = h.get("perp_frames") or 0, h.get("perp_ahead") or 0
+    if not rr.get("reads_perps") or h.get("perp_lag") or not n or a <= 0.5 * n or (d.get("net") or 0) <= 0:
+        return ""
+    return (f"  [UPPER BOUND: this file reads the perps and the perp index is newer than the quotes in {a / n:.0%} of the "
+            "replayed ticks; re-run with --perp-lag 1 and count the result only if that run is positive too]")
+
+
 def fine_lines(rr):
     """The report of a fine-mode run: what was replayed, on which clock, what is real and what is missing, and P&L
     per independent bet."""
@@ -1215,8 +1297,8 @@ def fine_lines(rr):
         out.append("REAL: the top of book and its displayed size at each live tick, the results at their settle time, fees, "
                    "the taker's share of the displayed size (execution.fill_fraction) per tick. NOT THERE: prints (a resting "
                    "order never fills: taker bots only), markets more than a few hours from their close between the "
-                   "30-minute frames, ext feeds, latency (the fill is at the quote's own instant; a perp `ref` and a ladder "
-                   "quote of one tick are fetched up to about 20 s apart)")
+                   "30-minute frames, ext feeds, latency (the fill is at the quote's own instant)")
+        out.extend(perp_clock_lines(h))
     if ev:
         out.append(_cl("bets by event (nested rungs of one close are one bet)", ev["events"]))
         out.append(_cl("bets by close time (events closing at the same instant are one bet)", ev["times"]))
@@ -1231,7 +1313,7 @@ def fine_lines(rr):
         if ev.get("open_events"):
             out.append(f"{ev['open_events']} events still open at the end (not counted above)")
         rt = truncated(rr)
-        out.append(f"verdict (unit: close {ev.get('unit', 'day')}): " + fine_verdict(ev) + (
+        out.append(f"verdict (unit: close {ev.get('unit', 'day')}): " + fine_verdict(ev) + upper_bound_note(rr) + (
             f"  [TRUNCATED: retired by '{rt['cause']}' on {_utc(rt['ts'])} with {rt['share_after']:.0%} of the replay left; "
             "this is a verdict on the time before it, not on the window]" if rt else ""))
     if rr.get("reads_ext") and not (ev.get("trades") if ev else 0):
@@ -1316,6 +1398,10 @@ def main():
                     help="history mode: contracts ASSUMED displayed on each quoted side of a candle quote (default %(default)s)")
     ap.add_argument("--series", default=None,
                     help="history and fine modes: comma-separated series prefixes to replay (e.g. KXNATGASD,KXGOLD); default all")
+    ap.add_argument("--perp-lag", type=int, default=0,
+                    help="fine mode: serve each tick the perps of the recorded tick N before it (default 0). Ticks recorded "
+                         "before 2026-12-29 hold a perp index NEWER than their quotes; 1 gives the honest lower bound for a "
+                         "bot that prices from a perp")
     ap.add_argument("--no-perps", action="store_true",
                     help="history mode: leave the perps out of the frames (the mode as it was before 2026-12-26)")
     ap.add_argument("--days", type=float, default=None)
@@ -1373,9 +1459,11 @@ def main():
     elif a.mode == "fine":
         series = [x.strip() for x in (a.series or "").split(",") if x.strip()] or None
         res["modes"]["fine"] = run_fine(modname, cls.POD, cls.CADENCE, a.data, cfg, days=a.days or FINE_DAYS, series=series,
-                                        clock=a.clock, params=params, split=a.split, idle_rule_off=idle_off, cull_off=cull_off)
+                                        clock=a.clock, params=params, split=a.split, idle_rule_off=idle_off, cull_off=cull_off,
+                                        perp_lag=max(0, a.perp_lag))
         if "skipped" not in res["modes"]["fine"]:
             res["modes"]["fine"]["reads_ext"] = bool(re.search(r"ctx\.ext|\.ext\(", pathlib.Path(a.path).read_text()))
+            res["modes"]["fine"]["reads_perps"] = reads_perps(a.path)
     elif a.mode == "all":
         from engine import panel as _panel
         if _panel.history_days(a.data):

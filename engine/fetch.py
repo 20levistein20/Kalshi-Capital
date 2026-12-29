@@ -306,6 +306,31 @@ def live_snapshot(cfg, now, data, carry, held=(), watch=(), resting=(), is_slow=
     n0, r0 = BUCKET.n, BUCKET.n429
     t0 = clock()
     cache = data / "cache"
+    # ---- perps FIRST: every configured perp each tick (one paged GET), books for all of them (a handful).
+    # The perps are what the ladder and 15-minute bots price FROM; the event quotes fetched below are what the paper
+    # broker fills them AT. Until 2026-12-29 the perps were fetched last, so the index a bot priced with was 18 to
+    # 68 s newer than the quote it took (ref_ts later than the frame ts in 99.5% of rows) and the broker paid for the
+    # difference: +14.5c a contract on the 15-minute metals with the same tick's ref, -11.4c with the tick before.
+    # Fetched first, every perp field of a tick is OLDER than every event quote of that tick: the quote has had time
+    # to see the index. (tests/test_fetch_order.py; never move this below the scan.)
+    order = list(dict.fromkeys(list(resting) + list(held) + list(watch)))
+    perps, pstats = {}, {}
+    pc = cfg.get("perps") or {}
+    if pc.get("tickers"):
+        try:
+            perps, pstats = perps_mod.fetch_markets(cfg, http)
+        except Exception as e:          # perps must never cost the event-contract tick
+            pstats = {"err": f"{type(e).__name__}: {e}"[:160]}
+        want_b = list(perps) if pc.get("books_always", True) else [p for p in order if p in perps]
+        try:
+            pbooks, perr = perps_mod.fetch_books(cfg, want_b, http, int(pc.get("book_levels", 5)))
+        except Exception:
+            pbooks, perr = {}, len(want_b)
+        for pid, lv in pbooks.items():
+            if pid in perps:            # a book for a perp the markets call did not return is dropped, never a KeyError
+                perps[pid]["lv"] = lv
+        pstats["books"], pstats["book_err"] = len(pbooks), perr
+    m_perps = clock()                # the instant the tick's perp data was complete (stats.at)
     series_meta = _cached(cache / "kalshi_series.json", now, 86400, lambda: kalshi.fetch_series_meta(cfg, http), {})
     all_series = {s for v in u.get("series_by_pod", {}).values() for s in v}
     for pres in (u.get("series_prefixes_by_pod") or {}).values():          # prefix-expanded series get event flags too
@@ -341,7 +366,6 @@ def live_snapshot(cfg, now, data, carry, held=(), watch=(), resting=(), is_slow=
             m["fee"] = [m["fee"][0], m["fee"][1], 1]
     # ---- depth for tiers 1 and 2
     by_id = {m["id"]: m for m in k.get("markets", [])}
-    order = list(dict.fromkeys(list(resting) + list(held) + list(watch)))
     want = [mid[2:] for mid in order if mid in by_id and not by_id[mid].get("stale")][: u.get("depth_max_per_tick", 220)]
     books, berr = kalshi.fetch_orderbooks(cfg, want, http) if k.get("ok") else ({}, 0)
     for mid, lv in books.items():
@@ -406,30 +430,15 @@ def live_snapshot(cfg, now, data, carry, held=(), watch=(), resting=(), is_slow=
     ext_cache = read_json(cache / "ext.json", {}) or {}
     ext_health = ext_mod.fetch(cfg, now, ext_cache, http)     # each feed refreshes on its own every_s
     write_json(cache / "ext.json", ext_cache)
-    # ---- perps: every configured perp each tick (one paged GET), books for all of them (a handful)
-    perps, pstats = {}, {}
-    pc = cfg.get("perps") or {}
-    if pc.get("tickers"):
-        try:
-            perps, pstats = perps_mod.fetch_markets(cfg, http)
-        except Exception as e:          # perps must never cost the event-contract tick
-            pstats = {"err": f"{type(e).__name__}: {e}"[:160]}
-        want_b = list(perps) if pc.get("books_always", True) else [p for p in order if p in perps]
-        try:
-            pbooks, perr = perps_mod.fetch_books(cfg, want_b, http, int(pc.get("book_levels", 5)))
-        except Exception:
-            pbooks, perr = {}, len(want_b)
-        for pid, lv in pbooks.items():
-            perps[pid]["lv"] = lv
-        pstats["books"], pstats["book_err"] = len(pbooks), perr
     perp_trades = fetch_perp_prints(cfg, perps, perp_rest, carry, now, http, pstats)
     stats = dict(k.get("stats") or {})
     stats.update({"depth": len(books), "depth_err": berr, "tape": len(fresh), "tape_stats": tstats,
                   "perps": pstats, "requests": BUCKET.n - n0})
     n_end, r_end = BUCKET.n, BUCKET.n429
     m_end = clock()
-    # additive: seconds per phase, in ms: [caches (series meta, event flags, far discovery), scan (series/window GETs),
-    # depth (order books), trades (per-market prints), rest (external feeds, perps)]; the five add up to `ms`
+    # additive: seconds per phase, in ms: [perps and caches (series meta, event flags, far discovery), scan
+    # (series/window GETs), depth (order books), trades (per-market prints), rest (external feeds, perp prints)]; the
+    # five add up to `ms`. Since 2026-12-29 the perps are in phase 0, not phase 4.
     stats["phase_ms"] = [round((b - a) * 1000) for a, b in ((t0, m_cache), (m_cache, m_scan), (m_scan, m_depth),
                                                             (m_depth, m_trades), (m_trades, m_end))]
     # HTTP attempts (retries included: every attempt takes a token) per phase, same order: with phase_ms it gives the
@@ -441,6 +450,11 @@ def live_snapshot(cfg, now, data, carry, held=(), watch=(), resting=(), is_slow=
     # accepted/s per phase says whether Kalshi's ceiling (~4/s on the 2026-12-25 ticks) or our own pool is the limit
     stats["phase_429"] = [b - a for a, b in ((r0, r_cache), (r_cache, r_scan), (r_scan, r_depth),
                                              (r_depth, r_trades), (r_trades, r_end))]
+    # the tick's clocks: seconds after the start of the fetch at which each stage ENDED. `perps` is first by
+    # construction, so no perp field of a frame is newer than an event quote of the same frame; a study that pairs
+    # an index with a quote reads the gap here (ticks.jsonl `at`) instead of assuming one instant.
+    stats["at"] = {key: round(max(0.0, m - t0), 2) for key, m in (("perps", m_perps), ("scan", m_scan), ("depth", m_depth),
+                                                                    ("trades", m_trades), ("end", m_end))}
     stats["bucket_rate"] = round(BUCKET.rate, 2)        # the pacing the scan ended at (adaptive_rate learns it; else rate_per_s)
     # additive stats only (health.json readers ignore keys they do not know)
     if is_slow and plan_info is not None:
