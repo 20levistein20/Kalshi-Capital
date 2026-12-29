@@ -24,3 +24,6 @@ Gap fires when |gap move| > 2 x the sd of the hourly spread changes over the 14 
 
 ## Verdict
 Rejected as untestable, not as disproved. Re-open only at 8 gated weekends. Do not seat.
+
+## Addendum 2026-12-29 (Quant P2, bell C): first new reopen, pre-registered script re-run unchanged
+Note `research/notes/p2-reopen-gap-rerun-2026-12-29.md`; a blind subagent recomputed the gap, thresholds and 4/8/24 h paths from `panel.perp_candles` and matched. The 12-27 23:00Z holiday reopen fired the gate on Brent-WTI (+0.770 vs 0.217) and RBOB crack (-0.764 vs 0.574), not diesel. Gated Brent-WTI n = 2: net -23.3 / -49.0 / -24.0 bp (lo80 -78 / -96 / -166); RBOB n = 1. Pass (n >= 5) not met; still rejected. First-hour prints show the Brent-WTI gap reverted inside the first 60 s (7.63 by 60-300 s against a pre-break 7.83): no 2-minute-clock bot could take it. Closed for P2 unless a reopen gap survives 5 minutes.
