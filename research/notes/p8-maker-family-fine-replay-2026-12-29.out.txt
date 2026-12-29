@@ -1,0 +1,70 @@
+# P8 post-only family on the two-minute books (fine replay, both print modes) - 2026-12-29 bell C
+
+Measurement only. Commands: `python3 scripts/backtest.py strategies/p8_flow/<file>.py --mode fine --prints volume|strict [--perp-lag 1]` (window 2026-12-27..12-29, one close day with settled bets for all of these). Raw output kept in the .out.txt beside this file. MAKER-820's file (p8_brent_lasthour_maker) was NOT run: its pre-registration forbids a read before 5 Brent closes.
+
+```
+### p8_fastclock_flat_maker --prints volume 
+  fine: 1380 steps, pnl 3.07 (0.00031), dd 0.00048, sharpe 5.54, fills 7 (perp 0), fees 0.0, edge@fill 0.01, errors 0
+      bets by close day: 1 (1 won, 0 lost), net 3.07, mean 3.07, worst 3.07, best 3.07, t None, best is 100% of the profit
+      verdict (unit: close day): positive on only 1 independent close day: not evidence yet (20+ wanted)  [UPPER BOUND: this file reads the perps and the perp index is newer than the quotes in 79% of the replayed ticks; re-run with --perp-lag 1 and count the result only if that run is positive too] 
+### p8_fastclock_flat_maker --prints strict 
+  fine: 1380 steps, pnl 3.07 (0.00031), dd 0.00048, sharpe 5.54, fills 7 (perp 0), fees 0.0, edge@fill 0.01, errors 0
+      bets by close day: 1 (1 won, 0 lost), net 3.07, mean 3.07, worst 3.07, best 3.07, t None, best is 100% of the profit
+      verdict (unit: close day): positive on only 1 independent close day: not evidence yet (20+ wanted)  [UPPER BOUND: this file reads the perps and the perp index is newer than the quotes in 79% of the replayed ticks; re-run with --perp-lag 1 and count the result only if that run is positive too] 
+### p8_fastclock_flat_maker_m1 --prints volume 
+  fine: 1380 steps, pnl 3.07 (0.00031), dd 0.00048, sharpe 5.54, fills 7 (perp 0), fees 0.0, edge@fill 0.01, errors 0
+      bets by close day: 1 (1 won, 0 lost), net 3.07, mean 3.07, worst 3.07, best 3.07, t None, best is 100% of the profit
+      verdict (unit: close day): positive on only 1 independent close day: not evidence yet (20+ wanted)  [UPPER BOUND: this file reads the perps and the perp index is newer than the quotes in 79% of the replayed ticks; re-run with --perp-lag 1 and count the result only if that run is positive too] 
+### p8_fastclock_flat_maker_m1 --prints strict 
+  fine: 1380 steps, pnl 3.07 (0.00031), dd 0.00048, sharpe 5.54, fills 7 (perp 0), fees 0.0, edge@fill 0.01, errors 0
+      bets by close day: 1 (1 won, 0 lost), net 3.07, mean 3.07, worst 3.07, best 3.07, t None, best is 100% of the profit
+      verdict (unit: close day): positive on only 1 independent close day: not evidence yet (20+ wanted)  [UPPER BOUND: this file reads the perps and the perp index is newer than the quotes in 79% of the replayed ticks; re-run with --perp-lag 1 and count the result only if that run is positive too] 
+### p8_perp_ladder_maker --prints volume 
+  fine: 1380 steps, pnl 50.02 (0.005), dd 0.00836, sharpe 6.66, fills 20 (perp 0), fees 3.73, edge@fill 0.10648, errors 0
+      bets by close day: 1 (1 won, 0 lost), net 55.93, mean 55.93, worst 55.93, best 55.93, t None, best is 100% of the profit
+      verdict (unit: close day): positive on only 1 independent close day: not evidence yet (20+ wanted)  [UPPER BOUND: this file reads the perps and the perp index is newer than the quotes in 79% of the replayed ticks; re-run with --perp-lag 1 and count the result only if that run is positive too] 
+### p8_perp_ladder_maker --prints volume --perp-lag 1
+  fine: 1380 steps, pnl 56.82 (0.00568), dd 0.00537, sharpe 9.27, fills 24 (perp 0), fees 6.33, edge@fill 0.09796, errors 0
+      bets by close day: 1 (1 won, 0 lost), net 52.62, mean 52.62, worst 52.62, best 52.62, t None, best is 100% of the profit
+      verdict (unit: close day): positive on only 1 independent close day: not evidence yet (20+ wanted)  [UPPER BOUND ON FILLS: 14 maker fills were made from volume steps (--prints volume); re-run with --prints strict and count the result only if that run is positive too]
+### p8_perp_ladder_maker --prints strict 
+  fine: 1380 steps, pnl 50.02 (0.005), dd 0.00836, sharpe 6.66, fills 20 (perp 0), fees 3.73, edge@fill 0.10648, errors 0
+      bets by close day: 1 (1 won, 0 lost), net 55.93, mean 55.93, worst 55.93, best 55.93, t None, best is 100% of the profit
+      verdict (unit: close day): positive on only 1 independent close day: not evidence yet (20+ wanted)  [UPPER BOUND: this file reads the perps and the perp index is newer than the quotes in 79% of the replayed ticks; re-run with --perp-lag 1 and count the result only if that run is positive too] 
+### p8_perp_ladder_maker --prints strict --perp-lag 1
+  fine: 1380 steps, pnl 56.82 (0.00568), dd 0.00537, sharpe 9.27, fills 24 (perp 0), fees 6.33, edge@fill 0.09796, errors 0
+      bets by close day: 1 (1 won, 0 lost), net 52.62, mean 52.62, worst 52.62, best 52.62, t None, best is 100% of the profit
+      verdict (unit: close day): positive on only 1 independent close day: not evidence yet (20+ wanted)  [14 maker fills made from volume steps (--prints strict), not from recorded prints]
+### p8_perp_ladder_maker_m1 --prints volume --perp-lag 1
+  fine: 1380 steps, pnl -34.56 (-0.00346), dd 0.01325, sharpe -5.07, fills 13 (perp 0), fees 5.0, edge@fill 0.09281, errors 0
+      bets by close day: 1 (0 won, 1 lost), net -33.51, mean -33.51, worst -33.51, best -33.51, t None
+      verdict (unit: close day): LOSES on the recorded books: -33.51 over 1 close day (mean -33.51 each)  [7 maker fills made from volume steps (--prints volume), not from recorded prints]
+### p8_perp_ladder_maker_m1 --prints strict --perp-lag 1
+  fine: 1380 steps, pnl -34.56 (-0.00346), dd 0.01325, sharpe -5.07, fills 13 (perp 0), fees 5.0, edge@fill 0.09281, errors 0
+      bets by close day: 1 (0 won, 1 lost), net -33.51, mean -33.51, worst -33.51, best -33.51, t None
+      verdict (unit: close day): LOSES on the recorded books: -33.51 over 1 close day (mean -33.51 each)  [7 maker fills made from volume steps (--prints strict), not from recorded prints]
+### p8_perp_ladder_maker_m2 --prints volume --perp-lag 1
+  fine: 1380 steps, pnl 0.0 (0.0), dd 0.0, sharpe None, fills 0 (perp 0), fees 0, edge@fill 0.0, errors 0
+      bets by close day: none
+      verdict (unit: close day): no closed bet: nothing shown
+### p8_perp_ladder_maker_m2 --prints strict --perp-lag 1
+  fine: 1380 steps, pnl 0.0 (0.0), dd 0.0, sharpe None, fills 0 (perp 0), fees 0, edge@fill 0.0, errors 0
+      bets by close day: none
+      verdict (unit: close day): no closed bet: nothing shown
+### p8_perp_ladder_maker_m3 --prints volume --perp-lag 1
+  fine: 1380 steps, pnl 193.46 (0.01935), dd 0.00591, sharpe 14.97, fills 8 (perp 0), fees 0.12, edge@fill 0.02506, errors 0
+      bets by close day: 1 (1 won, 0 lost), net 176.6, mean 176.6, worst 176.6, best 176.6, t None, best is 100% of the profit
+      verdict (unit: close day): positive on only 1 independent close day: not evidence yet (20+ wanted)  [UPPER BOUND ON FILLS: 7 maker fills were made from volume steps (--prints volume); re-run with --prints strict and count the result only if that run is positive too]
+### p8_perp_ladder_maker_m3 --prints strict --perp-lag 1
+  fine: 1380 steps, pnl 193.46 (0.01935), dd 0.00591, sharpe 14.97, fills 8 (perp 0), fees 0.12, edge@fill 0.02506, errors 0
+      bets by close day: 1 (1 won, 0 lost), net 176.6, mean 176.6, worst 176.6, best 176.6, t None, best is 100% of the profit
+      verdict (unit: close day): positive on only 1 independent close day: not evidence yet (20+ wanted)  [7 maker fills made from volume steps (--prints strict), not from recorded prints]
+### p8_perp_ladder_maker_m6 --prints volume 
+  fine: 1380 steps, pnl -57.03 (-0.0057), dd 0.00658, sharpe -18.65, fills 5 (perp 0), fees 2.22, edge@fill 0.08881, errors 0
+      bets by close day: 1 (0 won, 1 lost), net -57.03, mean -57.03, worst -57.03, best -57.03, t None
+      verdict (unit: close day): LOSES on the recorded books: -57.03 over 1 close day (mean -57.03 each)  [2 maker fills made from volume steps (--prints volume), not from recorded prints]
+### p8_perp_ladder_maker_m6 --prints strict 
+  fine: 1380 steps, pnl -57.03 (-0.0057), dd 0.00658, sharpe -18.65, fills 5 (perp 0), fees 2.22, edge@fill 0.08881, errors 0
+      bets by close day: 1 (0 won, 1 lost), net -57.03, mean -57.03, worst -57.03, best -57.03, t None
+      verdict (unit: close day): LOSES on the recorded books: -57.03 over 1 close day (mean -57.03 each)  [2 maker fills made from volume steps (--prints strict), not from recorded prints]
+```
