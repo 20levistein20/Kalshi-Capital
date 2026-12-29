@@ -13,9 +13,9 @@ contribution to net paper P&L or to the speed of finding real edges, writes a de
    applies (KXAAAGASM). The three AAA gasoline series trade 800k of the venue's 1.44M commodity contracts a day at a 1c
    spread and the fund has one seat and one fill there. Output: a table "a passive quote on series X earns Y c a
    contract, t, n close days", and the first maker bot only where it is positive in both print modes.
-2. **Check this run live, then keep the tick's REAL prints.** `health.json` `stats.fine.steps` above 0 on every tick
-   after the first deploy, `steps_cut` 0, rows with `pv` in `data/fine/<day>/`, the first tick of a new loop process
-   has steps too (the memory file `data/cache/fine_prev.json.gz`); re-run P8-05's file with `--prints volume` on a
+2. **Finish the live check, then keep the tick's REAL prints.** Seen at 19:05 to 19:09Z: 10 to 19 step rows a tick,
+   `pv` 120 s old. Still to see: `data/cache/fine_prev.json.gz` exists after the first process that ends on the new
+   code (about 19:30Z) and the FIRST tick of the process after it has step rows; `steps_cut` stays absent; re-run P8-05's file with `--prints volume` on a
    window that starts after 12-29 19Z and compare with its live fills (before: 7 of 10). Then the second half of the
    old item 1: the tick fetches real prints for 22 markets (200 on slow ticks); keep them in a sidecar and let
    `--prints real` use them where the tape is complete.
@@ -102,7 +102,11 @@ For the owner (not changeable by this loop):
     (14,557 steps, 7 maker fills, 36 contracts) apart from the new words in the `prints` line. On the real frames of
     12-28 fed through `fine.step` as ticks: 4,420 step rows, 8 ms a tick, 68 bytes a row raw and 50 filed (about
     +0.5 MB a day at two-minute resolution).
-  - Not done: nothing is measured on the new rows yet (they start with the next engine deploy: backlog 1 and 2); the
+  - Seen live the same hour: the loop process that started 19:03:35Z runs the new code. Its first tick wrote 0 step
+    rows (no memory yet: the process before it ran the old code), the next three 10, 19 and 17, each `pv` 120 s older
+    than its row, 0 errors, no `steps_cut`; the default reader shows none of them. About 15 rows a tick, so about
+    11,000 a day (gold monthly and weekly, AAA gasoline daily and monthly, EIA crude in the first 46).
+  - Not done: nothing is measured on the new rows yet (backlog 1 and 2); the
     real print tape per tick (backlog 2); a fast bot far from the close still cannot be replayed (backlog 6). No bot
     was seated, changed or retired.
 - **2026-12-29 13:10Z — a post-only bot can be replayed: resting orders filled from the frames' volume steps** (Fable).
