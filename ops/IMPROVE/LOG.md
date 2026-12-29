@@ -68,7 +68,7 @@ For the owner (not changeable by this loop):
 
 ## Runs
 - **2026-12-29 19:05Z — a two-minute book before every trade, for every market** (Fable). Prompt:
-  `ops/IMPROVE/prompts/20261229T1850Z-two-minute-book-before-every-volume-step.md`. Commit `COMMIT_HASH`.
+  `ops/IMPROVE/prompts/20261229T1850Z-two-minute-book-before-every-volume-step.md`. Commit `646a971e`.
   - Audit scores (1-10): engine correctness 8 · data coverage 8 before this run, 9 after · realism of
     fills/fees/funding 6 · live models 3 · research velocity 7 · honesty of measurement 8 · competitiveness of the
     desks 3 · on track to a real edge 4.
