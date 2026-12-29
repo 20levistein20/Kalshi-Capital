@@ -64,7 +64,7 @@ For the owner (not changeable by this loop):
 
 ## Runs
 - **2026-12-29 07:05Z — the perp index is never newer than the quote a bot is filled at** (Fable).
-  Prompt: `ops/IMPROVE/prompts/20261229T0650Z-no-signal-newer-than-the-quote.md`. Commit: see `git log` ("perps first").
+  Prompt: `ops/IMPROVE/prompts/20261229T0650Z-no-signal-newer-than-the-quote.md`. Commit `616e486c`.
   - Audit scores (1-10): engine correctness 8 · data coverage 8 · realism of fills/fees/funding 5 before this run, 6
     after · live models 3 · research velocity 6 · honesty of measurement 8 · competitiveness of the desks 3 · on track
     to a real edge 4.
