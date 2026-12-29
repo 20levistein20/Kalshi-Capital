@@ -26,16 +26,16 @@ contribution to net paper P&L or to the speed of finding real edges, writes a de
    that fill often (26 maker fills, 0 fee) and no mode can replay them. `engine/fine.py` should keep the tick's prints
    for its markets in a sidecar of their own (the panel's day encoding drops frame-level keys), then `--mode fine`
    passes them to the broker.
-5. **The near-close window keyed on the settle instant** (`ops/requests/P1-fine-window-wti-settle-time.md`): KXWTI
-   carries `close` 23:30Z and settles at 19:30Z, so the fine frames record only a decided ladder (0 two-sided rungs in
-   49 frames) and the hour that matters is held at 30-minute frames. Per-series settle offset in config, exposed in
-   the market record for `cell.py` and `--mode fine`.
+5. **Check Engineering's two changes of 12-29 07:2xZ** (commit `eb87de56`, after this run's fix and built on it): the
+   KXWTI near-close window keyed on the settle instant (`st`, `hours_to_settle`) and the perp `stale_ref` flag. On
+   the first WTI close recorded with it (12-29 19:30Z): two-sided rungs in the fine frames of 18:30 to 19:30Z, and
+   `cell.py` / `--mode fine` horizons measured to the settle, not to `close`.
 6. **The gate asks for real-data evidence.** `admit.py` and the PM seat check print the history verdict, the `cell.py`
    verdict and the fine verdict, refuse READY TO SEAT on "LOSES" or "TRUNCATED", and for a file that reads the perps
    want the `--perp-lag 1` run positive too. Also the cheapest way to get the 5 pre-fix history records re-run.
 7. **`cell.py` prints a p-value that fits the payoff** (the calibrated-price null times `--tried`); `--h` should take
    the frame nearest the window centre.
-8. A `stale_ref` flag on a perp whose `ref` stops moving while `open == 1` (the rest of P6's request); bandit second
+8. Bandit second
    step (booked against settled, a second level under `ladderfair`); replay speed (fine mode 30 ms a tick; six
    whole-universe replays at once ran this session out of memory: one at a time, with `--series`).
 9. **Markouts and stated-vs-delivered per bot** in `status.py` and the weekly report (367 fills, $356 of fees), with
