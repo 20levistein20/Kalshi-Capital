@@ -546,6 +546,18 @@ class Broker:
                 br = acct.setdefault("brier", [])
                 br.append([round(fair_side, 4), round(pay, 4), round(p["avg"], 4)])
                 del br[:-400]
+                # Sample size of the edge figures above, in INDEPENDENT bets (additive; edge_n stays lots): one count per
+                # settled position and one per distinct event, because the nested rungs of one close settle together
+                # and are one bet (LESSONS 2026-12-29: "11 of 11" was 3 closes). edge_pos_lots is the lots those
+                # positions carried, so a reader can see how much of edge_n the new counts cover (accounts older than
+                # this change were booked in edge_n only).
+                ev = (self.book.get(mid) or {}).get("event") or mid.rsplit("-", 1)[0]
+                acct["edge_pos"] = acct.get("edge_pos", 0) + 1
+                acct["edge_pos_lots"] = acct.get("edge_pos_lots", 0) + p["bq"]
+                evs = acct.setdefault("edge_evs", [])
+                if ev not in evs:
+                    evs.append(ev)
+                    del evs[:-400]
             m = self.book.get(mid)
             rec = self._record(acct, tok, m, "settle", q, pay, 0.0, False, "settlement",
                                extra={"pnl": round(p["real"], 4), "title": ((m or {}).get("title") or p.get("t") or tok)[:90]})

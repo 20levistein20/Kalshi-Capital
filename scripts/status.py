@@ -40,7 +40,7 @@ for p in site.get("pods", []):
             if b["pod"] == p["id"] and b["status"] == "active":
                 flags = [x for x in ("rookie", "frozen", "graduated") if b.get(x)] + (["HALVED: PM must decide keep/retire"] if b.get("ladder") == "halved" else [])
                 print(f"     {b['id']} {b['name']!s:28} pnl {b['pnl']:+.2f} ({b['pnl_pct'] * 100:+.2f}%) alloc {b['alloc']:.0f} fills {b['fills']} "
-                      f"settled {b['settled']} edge@fill {b['edge_fill']} real {b['edge_real']} sharpe {b['sharpe']} {' '.join(flags)}"
+                      f"settled {b['settled']} edge@fill {b['edge_fill']} real {b['edge_real']} (positions {b.get('edge_pos')}, events {b.get('edge_ev')}, covers {b.get('edge_cover')}) sharpe {b['sharpe']} {' '.join(flags)}"
                       + (f" | last reject: {b['last_reject']}" if b.get("last_reject") else "") + (f" | errs {b['errs']}" if b.get("errs") else "")
                       + (" | PAUSED by trader" if b.get("paused") else ""))
                 if b.get("perps"):

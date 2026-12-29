@@ -134,6 +134,11 @@ def collect(st, cfg, now):
                      "nrest": len(a.get("orders", [])) + len(a.get("perp_orders", [])), "fees": round(a.get("fees", 0.0), 2),
                      "edge_fill": round(a.get("edge_sum", 0.0) / n, 4) if n else None,
                      "edge_real": round(a.get("real_edge_sum", 0.0) / n, 4) if n else None,
+                     # the sample behind those two: independent settled positions and distinct events (nested rungs of one
+                     # close are one bet); edge_cover = share of edge_n (lots) these counts cover, < 1 for older accounts
+                     "edge_pos": a.get("edge_pos") if n else None,
+                     "edge_ev": len(set(a.get("edge_evs") or [])) if n and a.get("edge_evs") is not None else None,
+                     "edge_cover": round(min(1.0, a.get("edge_pos_lots", 0) / n), 3) if n else None,
                      "sharpe": None if s.get("sharpe") is None else round(s["sharpe"], 2),
                      "maxdd": round(s.get("maxdd", 0.0), 4) if s else 0.0, "ladder": a.get("ladder"),
                      "frozen": (a.get("frozen_until") or 0) > now, "rookie": bool(a.get("rookie_until")), "graduated": bool(a.get("graduated")),
