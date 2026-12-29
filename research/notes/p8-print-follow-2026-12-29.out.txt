@@ -1,0 +1,324 @@
+P8 print-follow: does a taker who buys what the aggressor bought net anything?  (frames 1745, 12-26 00:23Z .. 12-29 22:49Z; last frame ts 1798584570.6457758: pass it as --end to reproduce these bytes)
+
+DESIGN (fixed before any P&L was seen; nothing below is tuned)
+ Question  Does a TAKER who buys what the aggressor of a volume step bought, after the print, net anything after crossing the
+           spread and paying the Kalshi taker fee?  (The maker studies say the mid moves toward the aggressor; nobody priced the follower.)
+ Data      panel.frames(DATA, fine=True, steps=True) from 2026-12-26 00:00Z; panel.outcomes(DATA).  Series: KXBRENTD, KXGOLDD, KXNATGASD, KXSILVERD, KXWTI, KXCOPPERD, KXAAAGASD, KXDIESELD.
+ Rows a bot can see: markets within 3 h of their SETTLE instant (`st` where the record carries it, else close minus the config
+           offset, else close: engine.fine.settle_of; KXWTI settles 4 h before its stated close).  Rows that carry `pv` (markets
+           OUTSIDE the horizon that traded since the tick before) are NOT visible to a bot: they are excluded from every headline
+           cell and shown only on one labelled line (SECTION 4).
+ Signal    A volume step = `vol` of one market rises by more than 0.005 between two consecutive frames of that market <= 200 s
+           apart (frames < 30 s apart are one frame); the aggressor is classified by the sibling's rule from the book at t-1
+           and t (ask lifted -> buyer; bid hit -> seller); AMBIGUOUS steps, one-sided books at t-1, and crossed/locked books are
+           dropped and counted.
+ Entry     The taker buys YES at the ASK (aggressor bought YES) or buys NO at the NO ask = 1 - best YES bid (aggressor sold YES), of the
+           frame t that SHOWS the step.  Variant `entry t+1`: the same, at the ask of the next frame of that market (<= 200 s later,
+           not after the settle instant).  No ask -> no entry (counted).
+ Exit      Marked at the best bid of the SAME token (YES: yb; NO: 1 - ya; an empty bid is worth 0) in the frame nearest to
+           entry_ts + h minutes (h = 2, 6, 10, 20; within 50 s; not after the settle instant; none -> censored, counted), minus a
+           taker fee on the sale; and the fifth horizon `close`: hold to settlement, payout from panel.outcomes (binary only), no exit fee.
+           Horizons run from the ENTRY frame in both variants.
+ Fee       engine.fees.fee_per_contract(cfg, market, price, lot=100) x 100 = cents per contract, the market's own fee tuple (taker
+           0.07 x M x P x (1-P), rounded up to the cent over a lot of 100); charged on the entry, and on a sale at the mark.
+ Net       mark exit: 100 x bid_exit - 100 x ask_entry - fee_entry - fee_exit;  hold: 100 x payout - 100 x ask_entry - fee_entry.
+ Unit      ONE observation per (event, aggressor side, horizon, entry variant): among that event's valid steps on that side, the rung
+           whose mean |mid(t-1) - 0.5| is smallest (nearest the money; ties: more contracts, then id), and on that rung its LARGEST step
+           (ties: earliest).  Nested rungs of an event are one bet.  The step is chosen per horizon among steps with a valid entry and
+           a valid exit (so a censored step does not hide the event); this conditions the choice on the book still being quoted at t+h.
+ Clusters  close day = UTC date of the market's close; the mean is the plain mean over observations; the interval is a cluster
+           bootstrap over close days (2000 resamples of whole days, seed 20261230, 2.5%/97.5% order statistics).  With fewer than
+           5 close days the interval is printed `n/a: too few days` and no t statistic is printed anywhere.
+ Capacity  Share of classified steps whose displayed size at the entry ask is below 10 contracts (entry t and entry t+1).
+ Placebo 1 Random aggressor side: every classified step gets a fair-coin side (200 draws, seed 20261229); the whole pipeline (selection,
+           entry, exit, fee) is rerun; p_rand = share of draws whose cell mean is >= the real cell mean.
+ Placebo 2 Cross-series signal: the step keeps its own market, times and prices, but the aggressor side is taken from the largest
+           classified step of a DIFFERENT series at the same frame timestamp; no such step -> the step is dropped from this placebo.
+ Verdict   one fixed cell per series: entry t, h = 10 min (hold-to-close printed beside it).  n_day < 5: UNPROVEN (no interval).
+           n_day >= 5: LEAD only if the interval excludes 0 on the positive side AND both placebos are cleared (p_rand <= 0.05,
+           real mean > cross-series mean); interval entirely negative: MEASURED NEGATIVE; n_day >= 10, interval spanning 0 with half-width
+           <= 2c: MEASURED NULL; anything else UNPROVEN.
+ Survival  a (unit, horizon) pair SURVIVES the placebo screen only if: n_day(entry t) >= 2 and >= 2 close days have a positive day-mean;
+           mean(entry t) > 0 and mean(entry t+1) > 0; p_rand(entry t) <= 0.05; and the cross-series mean (entry t) is below the real mean.
+ Looks     90 real P&L cells (9 units [8 series + pool] x 5 horizons x 2 entry variants) + 4 cells of the labelled pv line
+           = 94 P&L cells printed; each real cell also carries two placebo comparisons (180 placebo cells).  Every one is printed;
+           none is hidden.  The cells are NOT independent (the same steps at five horizons, the pool contains the series).
+
+AMENDMENT (written after the first full run of this script, which printed the headline cells now in SECTION 1 unchanged): nothing in the DESIGN above was changed and no cell was added to the headline.  Two data-quality items were added because the first run showed them: (a) SECTION 3's recorder-cap lines and the `in3h_*` columns of SECTION 4 (pv rows can belong to a market INSIDE its last 3 h, contrary to the data note that says outside); (b) SECTION 6, a drift diagnostic and a cross-check of this script's steps against the sibling study run unchanged, added because the question assumes the sibling's `post_t` is signed toward the aggressor and the sibling's code signs it for the maker.  Full runs of this script before the final one: 2 (the first, and a second after adding (a) and (b); SECTION 1 was identical in both), plus one that failed on a name clash before printing anything.
+
+=== SECTION 0: census (volume steps of markets inside their last 3 h to the SETTLE instant) ===
+    series  steps_all   gap>200s out3h/post   win_2min   onesided   bad_book      ambig     ambig%        buy       sell    classif     events  closeDays   after19Z   noEntT_Y   noEntT_N  noEntT1_Y  noEntT1_N   vol_down
+  KXBRENTD        578        353          0        225         19          0         45       21.8         81         80        161          2          2         61          2          2          4          6          0
+   KXGOLDD       1410       1045          0        365         53          0         23        7.4        149        140        289          2          2        122          5          5          5          8          0
+ KXNATGASD       1305        686          0        619          9          0        186       30.5        243        181        424          2          2        180         12         10          9          9          0
+ KXSILVERD        749        584          0        165         29          0         26       19.1         63         47        110          2          2         35          6          4          9          5          0
+     KXWTI       1134        771         59        304          9          0         54       18.3         90        151        241          1          1         47          3          3          6          6          0
+ KXCOPPERD        281        165          0        116         10          0         23       21.7         39         44         83          2          2         37          5          5          4          5          0
+ KXAAAGASD       1128        507          0        621        157          0        156       33.6        193        115        308          3          3          0          3          9         10         12          0
+ KXDIESELD        702        431          0        271         23          0        134       54.0         58         56        114          3          3          0          2          1          6          3          0
+ALL: steps_all 7287  inside 3 h 2686  classified 1730  ambiguous 647 (27.2% of two-sided in-window steps)  onesided-at-t-1 309  crossed/locked-book steps 0  crossed/locked rows seen 0  volume decreases 0
+AAA/diesel daily series (mostly outside the last 3 h): KXAAAGASD: 1128 vol steps in all, 621 inside 3 h, 308 classified; KXDIESELD: 702 vol steps in all, 271 inside 3 h, 114 classified
+Close days with any classified step: 2026-12-27, 2026-12-28, 2026-12-29   (events 17)
+Aggressor check against the frame's own `last` (diagnostic only, never used to classify): where `last` sat on a touch of the book at t-1 it agreed with the classified side on 681 of 859 steps (79%); `last` elsewhere on 871.
+Classified steps by close day x series (n):
+  2026-12-27: KXAAAGASD=110  KXDIESELD=45
+  2026-12-28: KXBRENTD=100  KXGOLDD=167  KXNATGASD=244  KXSILVERD=75  KXCOPPERD=46  KXAAAGASD=82  KXDIESELD=30
+  2026-12-29: KXBRENTD=61  KXGOLDD=122  KXNATGASD=180  KXSILVERD=35  KXWTI=241  KXCOPPERD=37  KXAAAGASD=116  KXDIESELD=39
+Close instants (UTC) of events with a classified step: KXBRENTD: 12-28 22:00Z,12-29 22:00Z; KXGOLDD: 12-28 22:00Z,12-29 22:00Z; KXNATGASD: 12-28 22:00Z,12-29 22:00Z; KXSILVERD: 12-28 22:00Z,12-29 22:00Z; KXWTI: 12-29 23:30Z; KXCOPPERD: 12-28 22:00Z,12-29 22:00Z; KXAAAGASD: 12-27 04:59Z,12-28 04:59Z,12-29 04:59Z; KXDIESELD: 12-27 04:59Z,12-28 04:59Z,12-29 04:59Z
+KXWTI keyed on the settle instant: 304 in-window steps, 59 volume steps fell after the settle instant or outside 3 h (frames recorded after the WTI settle instant are a decided ladder and are excluded, not measured).
+
+=== SECTION 1: headline, entry at the ask, exit at the bid, taker fee both ways (cents per contract) ===
+Cross-series placebo: 1286 of 1730 classified steps found a different series' step at the same frame timestamp.
+n_obs: one per (event, side); n_evt events; n_day close days; n_aft: observations whose step is at or after 2026-12-29 19:00Z; grp = (event,side) groups with a valid entry, censored = grp - n_obs; gross = mean (exit - entry) before fees; fee = mean total fee; mean = mean net; CI = cluster bootstrap over close days; dpos = close days with a positive day-mean; pl_rand = mean over 200 random-side draws, p_rand = share of draws >= real; x_ser = cross-series placebo mean (n_obs).
+-- KXBRENTD
+     entry          h      n_obs      n_evt      n_day      n_aft   censored      gross        fee       mean CI95(days)       dpos    pl_rand     p_rand      x_ser        x_n
+   entry t          2          4          2          2          2          0      -1.75       1.52      -3.27 n/a: too few days        0/2      -4.33      0.375      -6.80          4
+   entry t          6          4          2          2          2          0      -5.00       1.37      -6.37 n/a: too few days        0/2      -4.43      0.800      -1.06          4
+   entry t         10          4          2          2          2          0      -1.75       1.21      -2.96 n/a: too few days        0/2      -4.01      0.350      -6.02          4
+   entry t         20          4          2          2          2          0      -2.25       1.20      -3.45 n/a: too few days        0/2      -4.29      0.390      -7.25          4
+   entry t      close          4          2          2          2          0      -2.75       0.46      -3.21 n/a: too few days        1/2      -2.63      0.535      +9.76          4
+ entry t+1          2          4          2          2          2          0      -1.50       1.49      -2.99 n/a: too few days        0/2      -3.74      0.375      -3.50          4
+ entry t+1          6          4          2          2          2          0      -4.25       1.31      -5.55 n/a: too few days        0/2      -3.74      0.500      +0.13          4
+ entry t+1         10          4          2          2          2          0      -1.75       0.93      -2.68 n/a: too few days        0/2      -3.80      0.115      -4.06          4
+ entry t+1         20          4          2          2          2          0      -2.75       1.13      -3.88 n/a: too few days        0/2      -3.66      0.680      -1.75          4
+ entry t+1      close          4          2          2          2          0      +2.75       0.72      +2.03 n/a: too few days        1/2      -2.35      0.140      +5.86          4
+-- KXGOLDD
+     entry          h      n_obs      n_evt      n_day      n_aft   censored      gross        fee       mean CI95(days)       dpos    pl_rand     p_rand      x_ser        x_n
+   entry t          2          4          2          2          2          0      -9.00       2.06     -11.06 n/a: too few days        0/2      -3.62      0.815      -9.48          4
+   entry t          6          4          2          2          2          0      -0.50       1.78      -2.29 n/a: too few days        1/2      -3.05      0.435      -3.29          4
+   entry t         10          4          2          2          2          0      -8.50       1.95     -10.45 n/a: too few days        0/2      -3.08      0.970      -8.37          4
+   entry t         20          4          2          2          2          0      +2.50       2.74      -0.24 n/a: too few days        1/2      -3.95      0.380      -1.25          4
+   entry t      close          4          2          2          2          0     -15.25       1.08     -16.33 n/a: too few days        0/2      -2.02      0.985      -9.53          4
+ entry t+1          2          4          2          2          2          0      +6.50       1.84      +4.66 n/a: too few days        1/2      -3.06      0.100      -0.92          4
+ entry t+1          6          4          2          2          2          0     -11.00       1.89     -12.89 n/a: too few days        0/2      -2.38      0.985     -12.35          4
+ entry t+1         10          4          2          2          2          0      -8.75       1.90     -10.65 n/a: too few days        0/2      -3.02      0.875     -11.79          4
+ entry t+1         20          4          2          2          2          0      -6.25       2.35      -8.60 n/a: too few days        0/2      -3.59      0.935      -8.60          4
+ entry t+1      close          4          2          2          2          0      -6.00       0.92      -6.92 n/a: too few days        0/2      -1.54      0.935      -1.42          4
+-- KXNATGASD
+     entry          h      n_obs      n_evt      n_day      n_aft   censored      gross        fee       mean CI95(days)       dpos    pl_rand     p_rand      x_ser        x_n
+   entry t          2          4          2          2          2          0      -5.00       1.92      -6.92 n/a: too few days        0/2      -8.31      0.320      -7.20          4
+   entry t          6          4          2          2          2          0     -11.00       2.01     -13.01 n/a: too few days        0/2      -9.10      0.855      -8.69          4
+   entry t         10          4          2          2          2          0      -2.75       1.92      -4.68 n/a: too few days        0/2      -8.17      0.280      -9.63          4
+   entry t         20          4          2          2          2          0      -1.50       2.11      -3.61 n/a: too few days        1/2      -6.01      0.375      +4.02          4
+   entry t      close          4          2          2          2          0     -21.00       0.97     -21.97 n/a: too few days        0/2      -5.71      0.940      -7.70          4
+ entry t+1          2          4          2          2          2          0      -7.00       1.63      -8.63 n/a: too few days        0/2      -6.99      0.750      -6.25          4
+ entry t+1          6          4          2          2          2          0      -1.75       1.97      -3.72 n/a: too few days        1/2      -6.43      0.225      -4.50          4
+ entry t+1         10          4          2          2          2          0      +0.00       1.88      -1.87 n/a: too few days        1/2      -7.11      0.225     -10.62          4
+ entry t+1         20          4          2          2          2          0      +0.75       2.45      -1.70 n/a: too few days        1/2      -5.95      0.300      -8.83          4
+ entry t+1      close          4          2          2          2          0     -22.75       0.72     -23.47 n/a: too few days        0/2      -4.72      0.955      -7.72          4
+-- KXSILVERD
+     entry          h      n_obs      n_evt      n_day      n_aft   censored      gross        fee       mean CI95(days)       dpos    pl_rand     p_rand      x_ser        x_n
+   entry t          2          4          2          2          2          0      +0.50       1.40      -0.90 n/a: too few days        0/2      -2.66      0.100      -1.59          4
+   entry t          6          4          2          2          2          0      +1.75       1.19      +0.56 n/a: too few days        2/2      -2.78      0.125      +0.02          4
+   entry t         10          4          2          2          2          0      +4.25       1.39      +2.86 n/a: too few days        2/2      -2.52      0.040      -0.01          4
+   entry t         20          4          2          2          2          0      -0.50       1.75      -2.25 n/a: too few days        1/2      -2.46      0.420      -1.68          4
+   entry t      close          4          2          2          2          0      +0.25       0.68      -0.43 n/a: too few days        1/2      -0.53      0.505      -1.11          4
+ entry t+1          2          4          2          2          2          0      +0.75       1.31      -0.56 n/a: too few days        0/2      -2.93      0.010      -2.61          4
+ entry t+1          6          4          2          2          2          0      +0.00       1.36      -1.36 n/a: too few days        0/2      -2.97      0.140      -0.29          4
+ entry t+1         10          4          2          2          2          0      -0.50       0.94      -1.44 n/a: too few days        1/2      -2.89      0.180      -1.85          4
+ entry t+1         20          4          2          2          2          0      -0.50       1.55      -2.05 n/a: too few days        0/2      -2.49      0.450      -3.53          4
+ entry t+1      close          4          2          2          2          0      -1.25       0.68      -1.93 n/a: too few days        1/2      -0.90      0.640      -4.44          4
+-- KXWTI
+     entry          h      n_obs      n_evt      n_day      n_aft   censored      gross        fee       mean CI95(days)       dpos    pl_rand     p_rand      x_ser        x_n
+   entry t          2          2          1          1          1          0      -3.50       3.08      -6.58 n/a: too few days        0/1      -4.94      0.875      -4.46          2
+   entry t          6          2          1          1          1          0      +6.00       2.83      +3.17 n/a: too few days        1/1      -4.73      0.165     -12.33          2
+   entry t         10          2          1          1          1          0      -0.50       3.02      -3.52 n/a: too few days        0/1      -4.30      0.490     -12.48          2
+   entry t         20          2          1          1          1          0      -0.50       3.02      -3.52 n/a: too few days        0/1      -4.21      0.485      -2.66          2
+   entry t      close          0          0          0          0          2        nan        nan        nan n/a: too few days        0/0        nan        nan        nan          0
+ entry t+1          2          2          1          1          1          0      +1.00       3.05      -2.05 n/a: too few days        0/1      -4.06      0.305      -7.01          2
+ entry t+1          6          2          1          1          1          0      +6.50       2.92      +3.58 n/a: too few days        1/1      -4.92      0.265     -12.33          2
+ entry t+1         10          2          1          1          1          0      +3.00       3.02      -0.02 n/a: too few days        0/1      -5.06      0.195     -12.84          2
+ entry t+1         20          2          1          1          1          0      -1.00       3.12      -4.12 n/a: too few days        0/1      -4.33      0.465      -3.21          2
+ entry t+1      close          0          0          0          0          2        nan        nan        nan n/a: too few days        0/0        nan        nan        nan          0
+-- KXCOPPERD
+     entry          h      n_obs      n_evt      n_day      n_aft   censored      gross        fee       mean CI95(days)       dpos    pl_rand     p_rand      x_ser        x_n
+   entry t          2          4          2          2          2          0      -1.75       1.94      -3.69 n/a: too few days        0/2      -4.55      0.325      -2.54          4
+   entry t          6          4          2          2          2          0      -4.50       2.00      -6.50 n/a: too few days        0/2      -5.14      0.620      -8.04          4
+   entry t         10          4          2          2          2          0      +0.00       1.85      -1.85 n/a: too few days        0/2      -4.46      0.200      -1.08          4
+   entry t         20          4          2          2          2          0      +3.00       1.55      +1.45 n/a: too few days        2/2      -4.96      0.155      -5.19          4
+   entry t      close          4          2          2          2          0     +15.75       0.93     +14.82 n/a: too few days        2/2      -0.78      0.130      -3.13          4
+ entry t+1          2          4          2          2          2          0      -8.75       2.00     -10.75 n/a: too few days        0/2      -5.04      0.820     -11.64          4
+ entry t+1          6          4          2          2          2          0      -3.00       1.85      -4.86 n/a: too few days        0/2      -5.00      0.465      -5.67          4
+ entry t+1         10          4          2          2          2          0      -3.50       1.89      -5.39 n/a: too few days        0/2      -4.52      0.610      -5.93          4
+ entry t+1         20          4          2          2          2          0      +2.50       1.53      +0.97 n/a: too few days        1/2      -4.05      0.245      -8.99          4
+ entry t+1      close          4          2          2          2          0     +14.50       0.86     +13.63 n/a: too few days        2/2      -1.79      0.120      -4.59          4
+-- KXAAAGASD
+     entry          h      n_obs      n_evt      n_day      n_aft   censored      gross        fee       mean CI95(days)       dpos    pl_rand     p_rand      x_ser        x_n
+   entry t          2          6          3          3          0          0      -2.83       1.71      -4.54 n/a: too few days        0/3      -4.29      0.605      -5.02          6
+   entry t          6          6          3          3          0          0      -1.83       1.49      -3.33 n/a: too few days        0/3      -4.09      0.225      -4.85          6
+   entry t         10          6          3          3          0          0      -0.67       1.49      -2.16 n/a: too few days        0/3      -3.62      0.110      -5.04          6
+   entry t         20          6          3          3          0          0      -2.17       1.51      -3.68 n/a: too few days        1/3      -4.29      0.285      -3.68          6
+   entry t      close          6          3          3          0          0      -5.67       0.90      -6.57 n/a: too few days        0/3      -1.87      0.995      -0.13          6
+ entry t+1          2          6          3          3          0          0      -1.83       1.53      -3.36 n/a: too few days        0/3      -4.25      0.135      -2.88          6
+ entry t+1          6          6          3          3          0          0      -0.33       1.51      -1.85 n/a: too few days        1/3      -3.92      0.010      -2.91          6
+ entry t+1         10          6          3          3          0          0      -1.67       1.49      -3.16 n/a: too few days        1/3      -3.77      0.345      -3.10          6
+ entry t+1         20          6          3          3          0          0      -2.67       1.56      -4.22 n/a: too few days        1/3      -4.37      0.420      -2.72          6
+ entry t+1      close          6          3          3          0          0      -4.50       0.85      -5.35 n/a: too few days        0/3      -1.49      0.990      +0.72          6
+-- KXDIESELD
+     entry          h      n_obs      n_evt      n_day      n_aft   censored      gross        fee       mean CI95(days)       dpos    pl_rand     p_rand      x_ser        x_n
+   entry t          2          6          3          3          0          0     -15.50       1.93     -17.43 n/a: too few days        0/3     -14.84      0.875     -11.39          6
+   entry t          6          6          3          3          0          0     -16.17       2.12     -18.29 n/a: too few days        0/3     -15.48      0.765     -11.47          6
+   entry t         10          6          3          3          0          0     -16.33       2.04     -18.37 n/a: too few days        0/3     -14.51      0.710     -12.14          6
+   entry t         20          6          3          3          0          0      -6.67       1.93      -8.59 n/a: too few days        0/3     -14.72      0.105     -14.49          6
+   entry t      close          6          3          3          0          0     -10.17       1.02     -11.19 n/a: too few days        0/3      -7.32      0.860      +4.47          6
+ entry t+1          2          6          3          3          0          0     -14.50       2.04     -16.54 n/a: too few days        0/3     -14.62      0.820     -12.47          6
+ entry t+1          6          6          3          3          0          0     -15.33       2.13     -17.46 n/a: too few days        0/3     -15.14      0.670     -15.70          6
+ entry t+1         10          6          3          3          0          0     -18.00       2.23     -20.23 n/a: too few days        0/3     -14.46      0.895     -13.24          6
+ entry t+1         20          6          3          3          0          0     -10.67       1.98     -12.64 n/a: too few days        0/3     -15.28      0.360     -12.87          6
+ entry t+1      close          6          3          3          0          0     -10.17       1.02     -11.19 n/a: too few days        0/3      -7.43      0.860      +2.87          6
+-- POOL
+     entry          h      n_obs      n_evt      n_day      n_aft   censored      gross        fee       mean CI95(days)       dpos    pl_rand     p_rand      x_ser        x_n
+   entry t          2         34         17          3         11          0      -5.44       1.86      -7.30 n/a: too few days        0/3      -6.43      0.760      -6.41         34
+   entry t          6         34         17          3         11          0      -5.09       1.79      -6.88 n/a: too few days        0/3      -6.61      0.565      -6.08         34
+   entry t         10         34         17          3         11          0      -4.06       1.78      -5.84 n/a: too few days        0/3      -6.07      0.460      -6.72         34
+   entry t         20         34         17          3         11          0      -1.44       1.88      -3.33 n/a: too few days        0/3      -6.15      0.050      -4.70         34
+   entry t      close         32         16          3         10          2      -5.84       0.87      -6.72 n/a: too few days        0/3      -3.18      0.925      -0.65         32
+ entry t+1          2         34         17          3         11          0      -4.00       1.78      -5.78 n/a: too few days        0/3      -6.13      0.365      -6.05         34
+ entry t+1          6         34         17          3         11          0      -4.74       1.80      -6.54 n/a: too few days        0/3      -6.06      0.645      -6.68         34
+ entry t+1         10         34         17          3         11          0      -5.00       1.72      -6.72 n/a: too few days        0/3      -6.02      0.670      -7.67         34
+ entry t+1         20         34         17          3         11          0      -3.15       1.87      -5.01 n/a: too few days        0/3      -6.05      0.265      -6.67         34
+ entry t+1      close         32         16          3         10          2      -4.34       0.84      -5.18 n/a: too few days        0/3      -3.08      0.805      -0.87         32
+
+Pool by close day (mean net cents, n obs):
+  entry t   h=2     12-27: -9.47 (n=4)  12-28: -9.61 (n=14)  12-29: -4.75 (n=16)
+  entry t   h=6     12-27: -11.28 (n=4)  12-28: -11.33 (n=14)  12-29: -1.88 (n=16)
+  entry t   h=10    12-27: -10.70 (n=4)  12-28: -6.79 (n=14)  12-29: -3.79 (n=16)
+  entry t   h=20    12-27: -9.28 (n=4)  12-28: -4.46 (n=14)  12-29: -0.85 (n=16)
+  entry t   h=close 12-27: -9.85 (n=4)  12-28: -9.70 (n=14)  12-29: -2.84 (n=14)
+  entry t+1 h=2     12-27: -8.89 (n=4)  12-28: -11.23 (n=14)  12-29: -0.23 (n=16)
+  entry t+1 h=6     12-27: -9.57 (n=4)  12-28: -7.58 (n=14)  12-29: -4.86 (n=16)
+  entry t+1 h=10    12-27: -13.54 (n=4)  12-28: -6.73 (n=14)  12-29: -5.01 (n=16)
+  entry t+1 h=20    12-27: -16.12 (n=4)  12-28: -4.63 (n=14)  12-29: -2.57 (n=16)
+  entry t+1 h=close 12-27: -8.26 (n=4)  12-28: -8.41 (n=14)  12-29: -1.08 (n=14)
+
+=== SECTION 2: capacity: displayed size at the entry ask, and the spread paid (classified steps with an entry) ===
+     series       entry       steps     size<10    share<10   median_sz mean_sprd_c
+   KXBRENTD     entry t         157          40       25.5%       133.1        2.15
+   KXBRENTD   entry t+1         156          35       22.4%       238.5        2.09
+    KXGOLDD     entry t         279          40       14.3%        90.0        1.20
+    KXGOLDD   entry t+1         278          37       13.3%       119.5        1.21
+  KXNATGASD     entry t         402         149       37.1%        50.0        4.61
+  KXNATGASD   entry t+1         409         136       33.3%        82.0        4.15
+  KXSILVERD     entry t         100           9        9.0%       500.0        1.26
+  KXSILVERD   entry t+1         100           7        7.0%       525.0        1.24
+      KXWTI     entry t         235          24       10.2%       200.0        1.71
+      KXWTI   entry t+1         234          14        6.0%       263.0        1.74
+  KXCOPPERD     entry t          73          16       21.9%       500.0        3.00
+  KXCOPPERD   entry t+1          75          11       14.7%       500.0        2.68
+  KXAAAGASD     entry t         296          22        7.4%      2004.0        1.87
+  KXAAAGASD   entry t+1         294          25        8.5%      2000.0        1.86
+  KXDIESELD     entry t         111          22       19.8%       339.4        7.36
+  KXDIESELD   entry t+1         109          17       15.6%       370.4        7.13
+       POOL     entry t        1653         322       19.5%       250.1        2.81
+       POOL   entry t+1        1655         282       17.0%       456.0        2.66
+
+=== SECTION 3: which part of the sample lies after 2026-12-29 19:00Z (when `pv` rows began) ===
+Classified in-window steps: 1730, of which at or after 19:00Z on 12-29: 482 (27.9%).
+  KXBRENTD     161 classified steps,    61 at/after 19:00Z; close days 12-28,12-29; of them with steps after 19:00Z: 12-29
+  KXGOLDD      289 classified steps,   122 at/after 19:00Z; close days 12-28,12-29; of them with steps after 19:00Z: 12-29
+  KXNATGASD    424 classified steps,   180 at/after 19:00Z; close days 12-28,12-29; of them with steps after 19:00Z: 12-29
+  KXSILVERD    110 classified steps,    35 at/after 19:00Z; close days 12-28,12-29; of them with steps after 19:00Z: 12-29
+  KXWTI        241 classified steps,    47 at/after 19:00Z; close days 12-29; of them with steps after 19:00Z: 12-29
+  KXCOPPERD     83 classified steps,    37 at/after 19:00Z; close days 12-28,12-29; of them with steps after 19:00Z: 12-29
+  KXAAAGASD    308 classified steps,     0 at/after 19:00Z; close days 12-27,12-28,12-29; of them with steps after 19:00Z: -
+  KXDIESELD    114 classified steps,     0 at/after 19:00Z; close days 12-27,12-28,12-29; of them with steps after 19:00Z: -
+The in-window frames themselves are the same kind before and after 19:00Z (the `pv` change only ADDED rows for markets outside their last 3 h, which no headline cell uses); the per-series counts above say which closes those are.
+
+Recorder cap on the near-close frames (fine.max_rows = 600 rows a tick, nearest settle first): per UTC day, fine ticks / most near-close rows in one tick / ticks at the cap:
+  2026-12-27: 115 ticks, max 194 rows, 0 ticks at the cap
+  2026-12-28: 737 ticks, max 572 rows, 0 ticks at the cap
+  2026-12-29: 708 ticks, max 600 rows, 53 ticks at the cap
+On a capped tick the farthest-from-settle markets of the window are left out of the frame, so the gap rule drops their steps from the headline (counted in `gap>200s`, which also holds every 30-minute step outside the window); the engine writes them as pv rows (SECTION 4, `in3h_*`).  This thins the headline sample on the capped ticks; it does not add a bias on the side of the print, but whichever busy ticks fall at the cap are over-represented in what is missing.
+Events with a classified step whose market has no binary result in panel.outcomes yet (hold-to-close is censored for them): KXWTI K:KXWTI-26DEC2918
+
+=== SECTION 4: LABELLED LINE, NOT VISIBLE TO A BOT: steps of markets OUTSIDE their last 3 h (rows with `pv`, 2026-12-29 19:05Z on) ===
+`in3h_rows`: pv rows of a market that is INSIDE its last 3 h to the settle instant (the recorder's near-close frame is capped at fine.max_rows and drops the farthest-to-close markets on busy ticks; the engine then writes the step as a pv row).  They are not in the headline (rule: pv rows are excluded), and not in `buy`/`sell` here; `in3h_clsf` counts those that classify cleanly = the in-window steps the headline sample misses; `aftSettle` = pv rows of a market already past its settle instant (decided), dropped.
+The row is the book after the trades, `pv` the book before; marks come only from a frame that happens to exist at entry + h (the 30-minute full frames and other pv rows), so most steps have no exit mark and the ones that do are those where the market traded again: a selected subsample.  Entry t only.  No hold-to-close (closes are > 3 h away).
+    series    pv_rows    no_step   gap>200s   onesided   bad_book      ambig        buy       sell  in3h_rows  in3h_clsf  aftSettle
+  KXBRENTD         34          0          0          0          0          7          0          0         31         27          0
+   KXGOLDD         87          0          0          2          0         18         12          8         59         47          0
+ KXNATGASD         69          0          0          0          0         21          0          0         66         48          0
+ KXSILVERD         88          0          0          6          0         17          8          2         76         55          0
+     KXWTI         89          0          0          3          0         15         18         13          0          0         40
+ KXCOPPERD         13          0          0          0          0          6          0          1         12          6          0
+ KXAAAGASD        144          0          0         18          0         31         59         36          0          0          0
+ KXDIESELD         52          0          0          4          0         24         10         14          0          0          0
+pv steps classified: 181; with an exit mark at h = 2: 55, 6: 52, 10: 45, 20: 44
+     entry          h      n_obs      n_evt      n_day      gross        fee       mean CI95(days)
+   entry t          2          8          5          1      -3.37       2.42      -5.79 n/a: too few days
+   entry t          6          8          5          1      -1.75       2.10      -3.85 n/a: too few days
+   entry t         10          5          3          1      -4.40       2.07      -6.47 n/a: too few days
+   entry t         20          5          3          1      -1.80       2.04      -3.84 n/a: too few days
+
+=== SECTION 5: placebo screen and verdicts ===
+Real cells with observations: 88 of 90.  Cells with a POSITIVE mean net: 10.  Cells with p_rand <= 0.05 (random-side placebo cleared, any sign of mean): 4.
+Cells with a positive mean net: KXBRENTD entry t+1 h=close +2.03c (n_obs 4, n_day 2, p_rand 0.140); KXGOLDD entry t+1 h=2 +4.66c (n_obs 4, n_day 2, p_rand 0.100); KXSILVERD entry t h=6 +0.56c (n_obs 4, n_day 2, p_rand 0.125); KXSILVERD entry t h=10 +2.86c (n_obs 4, n_day 2, p_rand 0.040); KXWTI entry t h=6 +3.17c (n_obs 2, n_day 1, p_rand 0.165); KXWTI entry t+1 h=6 +3.58c (n_obs 2, n_day 1, p_rand 0.265); KXCOPPERD entry t h=20 +1.45c (n_obs 4, n_day 2, p_rand 0.155); KXCOPPERD entry t h=close +14.82c (n_obs 4, n_day 2, p_rand 0.130); KXCOPPERD entry t+1 h=20 +0.97c (n_obs 4, n_day 2, p_rand 0.245); KXCOPPERD entry t+1 h=close +13.63c (n_obs 4, n_day 2, p_rand 0.120)
+Pool, all 10 cells: mean net from -7.30c to -3.33c; every pool cell is below zero: True.
+(unit, horizon) pairs that SURVIVE the placebo screen as defined in the design: 0 of 45.
+
+VERDICT per series (cell: entry t, h = 10 min; hold-to-close and the t+1 entry beside it):
+KXBRENTD: UNPROVEN (point estimate NOT positive; interval n/a: too few days).  n_obs 4, n_evt 2, n_day 2; entry t h=10 mean -2.96c (gross -1.75, fees 1.21), CI n/a: too few days, p_rand 0.350, cross-series -6.02c (n 4); entry t+1 h=10 -2.68c; hold-to-close entry t -3.21c (n_obs 4, n_day 2, p_rand 0.535)
+KXGOLDD: UNPROVEN (point estimate NOT positive; interval n/a: too few days).  n_obs 4, n_evt 2, n_day 2; entry t h=10 mean -10.45c (gross -8.50, fees 1.95), CI n/a: too few days, p_rand 0.970, cross-series -8.37c (n 4); entry t+1 h=10 -10.65c; hold-to-close entry t -16.33c (n_obs 4, n_day 2, p_rand 0.985)
+KXNATGASD: UNPROVEN (point estimate NOT positive; interval n/a: too few days).  n_obs 4, n_evt 2, n_day 2; entry t h=10 mean -4.68c (gross -2.75, fees 1.92), CI n/a: too few days, p_rand 0.280, cross-series -9.63c (n 4); entry t+1 h=10 -1.87c; hold-to-close entry t -21.97c (n_obs 4, n_day 2, p_rand 0.940)
+KXSILVERD: UNPROVEN (point estimate positive; interval n/a: too few days).  n_obs 4, n_evt 2, n_day 2; entry t h=10 mean +2.86c (gross +4.25, fees 1.39), CI n/a: too few days, p_rand 0.040, cross-series -0.01c (n 4); entry t+1 h=10 -1.44c; hold-to-close entry t -0.43c (n_obs 4, n_day 2, p_rand 0.505)
+KXWTI: UNPROVEN (point estimate NOT positive; interval n/a: too few days).  n_obs 2, n_evt 1, n_day 1; entry t h=10 mean -3.52c (gross -0.50, fees 3.02), CI n/a: too few days, p_rand 0.490, cross-series -12.48c (n 2); entry t+1 h=10 -0.02c; hold-to-close entry t n/a (n_obs 0, n_day 0, p_rand nan)
+KXCOPPERD: UNPROVEN (point estimate NOT positive; interval n/a: too few days).  n_obs 4, n_evt 2, n_day 2; entry t h=10 mean -1.85c (gross +0.00, fees 1.85), CI n/a: too few days, p_rand 0.200, cross-series -1.08c (n 4); entry t+1 h=10 -5.39c; hold-to-close entry t +14.82c (n_obs 4, n_day 2, p_rand 0.130)
+KXAAAGASD: UNPROVEN (point estimate NOT positive; interval n/a: too few days).  n_obs 6, n_evt 3, n_day 3; entry t h=10 mean -2.16c (gross -0.67, fees 1.49), CI n/a: too few days, p_rand 0.110, cross-series -5.04c (n 6); entry t+1 h=10 -3.16c; hold-to-close entry t -6.57c (n_obs 6, n_day 3, p_rand 0.995)
+KXDIESELD: UNPROVEN (point estimate NOT positive; interval n/a: too few days).  n_obs 6, n_evt 3, n_day 3; entry t h=10 mean -18.37c (gross -16.33, fees 2.04), CI n/a: too few days, p_rand 0.710, cross-series -12.14c (n 6); entry t+1 h=10 -20.23c; hold-to-close entry t -11.19c (n_obs 6, n_day 3, p_rand 0.860)
+POOL: UNPROVEN (point estimate NOT positive; interval n/a: too few days).  n_obs 34, n_evt 17, n_day 3; entry t h=10 mean -5.84c (gross -4.06, fees 1.78), CI n/a: too few days, p_rand 0.460, cross-series -6.72c (n 34); entry t+1 h=10 -6.72c; hold-to-close entry t -6.72c (n_obs 32, n_day 3, p_rand 0.925)
+
+PLAIN STATEMENT: No (unit, horizon) pair survives the placebo screen.  With 3 independent close days in the pool no cell has an interval, so nothing here is a lead; the cells are UNPROVEN, and none is a measured null (that needs 10+ close days).
+
+=== SECTION 6: PLUMBING CHECK AND DRIFT DIAGNOSTIC (added after the first full run; see AMENDMENT; step-level, NOT clustered, not a test) ===
+drift_toward = mean over classified steps of sign(aggressor) x (mid[t+h] - mid[t]) in cents (+ = the mid kept moving the way the aggressor pushed it, - = it came back), measured from frame t (the frame that shows the print), steps whose book at t and at t+h is two-sided.  sib_post = the SAME quantity as the sibling maker study prints, `post_t`, run unchanged on the same frames; the sibling signs it for the MAKER (maker short after an ask lift: + = mid fell after a buy = it came back), so the identity is drift_toward = - sib_post on the same steps.
+     series           h      n_mine drift_toward       n_sib    sib_post    mine+sib
+   KXBRENTD           2         148       +0.26         148       -0.26       +0.00
+   KXBRENTD           6         135       +0.55         135       -0.55       +0.00
+   KXBRENTD          10         117       +0.79         117       -0.79       +0.00
+   KXBRENTD          20          82       -0.15          82       +0.15       +0.00
+    KXGOLDD           2         269       -0.70         269       +0.70       +0.00
+    KXGOLDD           6         245       -1.01         245       +1.01       +0.00
+    KXGOLDD          10         214       -1.31         214       +1.31       +0.00
+    KXGOLDD          20         144       -1.81         144       +1.81       +0.00
+  KXNATGASD           2         388       -0.41         388       +0.41       +0.00
+  KXNATGASD           6         353       -0.67         353       +0.67       +0.00
+  KXNATGASD          10         313       -0.31         313       +0.31       +0.00
+  KXNATGASD          20         227       +1.09         227       -1.09       +0.00
+  KXSILVERD           2          93       -0.61          93       +0.61       +0.00
+  KXSILVERD           6          84       -0.07          84       +0.07       +0.00
+  KXSILVERD          10          67       -1.80          67       +1.80       +0.00
+  KXSILVERD          20          42       -1.43          42       +1.43       +0.00
+      KXWTI           2         233       +0.25           0         nan         nan
+      KXWTI           6         227       +0.33           0         nan         nan
+      KXWTI          10         217       +0.47           0         nan         nan
+      KXWTI          20         205       +0.83           0         nan         nan
+  KXCOPPERD           2          70       -0.22          70       +0.22       +0.00
+  KXCOPPERD           6          65       -0.68          65       +0.68       +0.00
+  KXCOPPERD          10          60       +0.12          60       -0.12       +0.00
+  KXCOPPERD          20          42       +1.43          42       -1.43       +0.00
+  KXAAAGASD           2         283       +0.12         283       -0.12       +0.00
+  KXAAAGASD           6         252       +0.31         252       -0.31       +0.00
+  KXAAAGASD          10         232       +0.56         232       -0.56       +0.00
+  KXAAAGASD          20         181       +0.98         181       -0.98       +0.00
+  KXDIESELD           2         105       +0.18         105       -0.18       +0.00
+  KXDIESELD           6         101       +0.01         101       -0.01       +0.00
+  KXDIESELD          10          90       -0.38          90       +0.38       +0.00
+  KXDIESELD          20          66       -1.26          66       +1.26       +0.00
+       POOL           2        1589       -0.17        1356       +0.24       +0.07
+       POOL           6        1462       -0.21        1235       +0.31       +0.10
+       POOL          10        1310       -0.16        1093       +0.28       +0.12
+       POOL          20         989       +0.24         784       -0.09       +0.15
+SIGN NOTE: pool h=2: drift_toward -0.17c; pool h=6: drift_toward -0.21c; pool h=10: drift_toward -0.16c; pool h=20: drift_toward +0.24c.  The sibling's `post_t` is signed for the MAKER, so a POSITIVE post_t (its natgas and gold cells) means the mid came back AGAINST the aggressor after the print: good for a maker, bad for a follower (whose gross is that drift toward the aggressor minus the spread paid in and out).  A step's own move from t-1 to t is toward the aggressor by construction (that is how the step is classified), and a follower enters after it.
+Largest |drift_toward + sib_post| over the series other than KXWTI (whose window the sibling keys on the stated close, mine on the settle instant) and the pool: 0.000000 cents (0 = the same steps, the same classification and the same marks).
+
+looks = 130 cells printed in all: 94 P&L cells (90 real: 9 units x 5 horizons x 2 entry variants; 4 on the pv line), each real cell with two placebo comparisons (180); plus 36 drift-diagnostic cells in SECTION 6 (no test run on them); 45 (unit, horizon) pairs screened for survival.
+MULTIPLE COMPARISONS: with 90 real cells at the 0.05 placebo level, about 4.5 cells clear the random-side placebo by chance alone (observed: 4 of 88 non-empty cells, counting both signs).  The cells share steps (five horizons, two entry variants, pool = sum of series) so they are far from independent and the number of independent tests is smaller than 90: a single clearing cell is what chance gives, not evidence.  Nothing was tuned: horizons, entry rule, fee, selection rule, seeds and the screen are the constants in the design.
+
+CAVEATS
+- Close days in the pool: 3 (UTC close dates: 2026-12-27, 2026-12-28, 2026-12-29).  No series has more.  An interval needs 5 close days; none is available, so every cell is a point estimate on a handful of events.
+- Frames are every ~2 minutes: a volume step can hide several prints on both sides; the quote at t is already AFTER the print, so `entry t` buys at the post-print ask (the one a bot acting on that tick could hit), and the aggressor is inferred, not observed (agreement with the frame's own `last`: 681 of 859 where `last` sat on a touch).  A wrong side flips that step's sign.
+- Fills are assumed at the displayed ask in full: no queue, no size limit (see SECTION 2: the displayed size at the entry ask is often small), no latency beyond the one-tick variant, and no price impact of the taker's own order.  The exit is the displayed best bid, also assumed to take the whole size.
+- Marks are conditioned on a frame existing at entry + h (the step is chosen per horizon among steps still quoted then); an empty bid counts as 0.
+- The step is chosen with knowledge of the event's whole set of steps on that side (nearest the money, largest): a bot acting tick by tick would not know the largest step in advance, so this selection flatters the headline relative to a rule that must act on every step.
+- Hold-to-close is the same bet carried to the settle instant: it is dominated by which way one event settled, not by flow information; read it as an outcome, not a signal.
+- The fee is the engine's per-100-lot rounded average (1.75c a side at 50c on a 1.0 multiplier series); a 1-lot order rounds up to 2c a side at 50c.
