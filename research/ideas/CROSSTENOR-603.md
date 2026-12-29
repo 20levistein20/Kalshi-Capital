@@ -5,7 +5,7 @@ family: crosstenor
 desk: P6
 mandate: P6
 author: "researcher (head of research bandit pick)"
-status: open
+status: killed
 claimed_by: null
 created: 2026-12-20
 ---
@@ -86,3 +86,15 @@ Reviewer: Head of Research. **VERIFIED WITH CORRECTIONS** (status stays `open`).
 
 ## Addendum 2026-12-27 (quant P6, bell E): kill test 1 re-run on 340 frames
 `research/notes/p6-zonepair-rescan-2026-12-27.md`. Best $7-zone pair per frame: median net -3.6c, -10.1c, -7.9c on 12-21 to 12-23 (test 1 bar was +3c): **kill test 1 fails as written**. The pair paid +1 to +3c median (best +7 to +10c, 30 lots) from 12-24 on; 61 of 340 frames (18%) clear +3c with 10+ lots on both legs. Expected value at the best frames is about $2.40 on $25 at risk. Status stays open as a measurement only; kill test 2 (one print S fitting both settled ladders) after the 12-31 22:00Z settle decides it. Not a seat.
+
+## Result (2026-12-28)
+**KILLED on the idea's own pre-declared kill test 1** (due 2026-12-24 00:00Z). Evidence from `research/notes/crosstenor-open-results-2026-12-28.py` / `.out.txt` / `.md` (read-only, `python3 -I`, frames to 12-29 00:43Z, taker fee ceil per order, C = min(displayed sizes, 30)):
+- Test window = the weekday frames Mon 12-21 00:00Z to Wed 12-23 24:00Z: **141 frames on 3 close days** (frames are not independent; the independent unit is the close day). The pair is the declared one: MON YES >3606.99 at its ask plus DIRY NO >3600 at 1 - yes bid, net = 1 - cost - fees (the idea's own formula, no zone term).
+- Pooled median net **+1.40c against the +3c bar: FIRED.** By day +7.00c (12-21), -1.52c (12-22), -0.55c (12-23). Deducting the zone-loss term (MON's interpolated zone probability, about 1-2%) the pooled median is -0.87c. Frames with 10+ contracts on both legs only (86): median +1.50c. 49 of 141 frames reach +3c, 37 of them with 10+ contracts.
+- The other two prongs did not fire (share of frames with 10+ contracts on both legs 0.61 against 0.50; median DIRY-minus-MON gap at 3600 5.75c against 3c, but 12.08c / 2.58c / 3.01c by day), so the kill rests on the net-edge prong alone; P6's 12-27 rescan (`p6-zonepair-rescan-2026-12-27.md`, best pair per frame, harsher) reaches the same sign.
+- Not part of the test, recorded for the next reader: the gap re-opened from 12-24 (median pair net +8.7c, +8.5c, +9.0c, +4.4c on 12-24 to 12-27, gap 7-13c) and shut again on 12-28 (-0.53c, gap 2.1c); last frame 12-29 00:43Z: gap 3.4c, pair +1.0c on 2 contracts. A regime of about $2-3 at 30 lots, not a constant.
+- Dec 31 22:00Z has not passed (0 settled MON/DIRY rungs). Kill test 2 (one settled print S fitting both ladders; the DIRY-vs-MON feed basis) remains a free one-observation measurement for 2027-01-01 whatever the status; test 4's recurrence plan is moot.
+- Not verified: no connector read, so the two Pyth symbols are as in the idea; the 603 zone probability uses MON mids, not a model.
+
+## Review (source check, 2026-12-28)
+VERIFIED: kill fired on the idea's own net-edge prong (pooled median +1.40c vs +3c bar on 3 weekday close days); the other two prongs did not fire. Repo data only. Kill test 2 remains a free measurement after 2026-12-31 22:00Z.

@@ -1,0 +1,175 @@
+passthrough-432 (paper money, read-only, deterministic)
+
+=== 0. DATA COVERAGE ===
+AAA gas: 129 prints 2026-08-22 .. 2026-12-28
+AAA diesel: 129 prints 2026-08-22 .. 2026-12-28
+crude WTI: 86 settlement prints 2026-08-24 .. 2026-12-28
+crude BRENT: 69 settlement prints 2026-08-24 .. 2026-12-28
+perp KXRBOBFUTURE: 240 hourly candles, 12 calendar days 2026-12-10 .. 2026-12-28  (a 40-independent-day wholesale-perp test needs 40 days incl. a 3-day look-back: earliest 2027-01-22)
+perp KXDIESELFUTURE: 240 hourly candles, 12 calendar days 2026-12-10 .. 2026-12-28  (a 40-independent-day wholesale-perp test needs 40 days incl. a 3-day look-back: earliest 2027-01-22)
+
+=== A. LAG SCAN  y(D) on y(D-1), y(D-2), x_c(D-k)  (28 cells) ===
+fuel   crude             k=1           k=2           k=3           k=4           k=5           k=6           k=7   n
+gas    WTI     +0.153(+3.33) +0.075(+1.54) -0.014(-0.44) +0.012(+0.32) +0.018(+0.55) +0.019(+0.47) +0.055(+0.76)  120
+gas    BRENT   +0.157(+2.76) +0.036(+0.93) -0.042(-0.82) +0.048(+1.31) +0.055(+1.39) +0.019(+0.42) +0.021(+0.38)  120
+diesel WTI     +0.134(+1.90) +0.247(+2.74) +0.084(+1.98) -0.049(-0.80) -0.020(-0.41) -0.035(-0.79) +0.073(+0.87)  120
+diesel BRENT   +0.079(+1.02) +0.201(+2.89) +0.017(+0.28) -0.020(-0.43) +0.069(+1.04) -0.046(-1.19) +0.096(+1.37)  120
+(g in cents of AAA change per 1% crude move; (t) Newey-West 3 lags). Cells 28; |t| >= 3.0: gas WTI k=1 g +0.153 t +3.33
+
+=== B. PRIMARY: walk-forward OOS, AR2 vs AR2 + S3 (cumulative crude move D-3..D-1) ===
+gas    WTI     OOS n  70 (2026-10-20..2026-12-28)  MSE AR2  1.153  MSE +S3  1.050  ratio 0.911  DM t +1.74
+        full-sample g(S3) = +0.0733 c per 1%  (NW se 0.0219, t +3.34, n 120); AR2 b1 +0.737 b2 -0.078
+gas    BRENT   OOS n  70 (2026-10-20..2026-12-28)  MSE AR2  1.153  MSE +S3  1.102  ratio 0.956  DM t +1.35
+        full-sample g(S3) = +0.0548 c per 1%  (NW se 0.0365, t +1.50, n 120); AR2 b1 +0.770 b2 -0.096
+diesel WTI     OOS n  70 (2026-10-20..2026-12-28)  MSE AR2  2.168  MSE +S3  2.141  ratio 0.987  DM t +0.16
+        full-sample g(S3) = +0.1574 c per 1%  (NW se 0.0462, t +3.41, n 120); AR2 b1 +0.546 b2 +0.258
+diesel BRENT   OOS n  70 (2026-10-20..2026-12-28)  MSE AR2  2.168  MSE +S3  2.060  ratio 0.950  DM t +1.34
+        full-sample g(S3) = +0.1070 c per 1%  (NW se 0.0523, t +2.05, n 120); AR2 b1 +0.599 b2 +0.227
+verdict B gas: NOT SUPPORTED (needs ratio < 0.95 and |DM t| > 2 on both crudes)
+verdict B diesel: NOT SUPPORTED (needs ratio < 0.95 and |DM t| > 2 on both crudes)
+
+Directional threshold cells: OOS AR2 residual sign == sign(S3)  (12 cells)
+  gas    WTI    |S3|>=1%: 35/52 p 0.018   |S3|>=2%: 25/37 p 0.047   |S3|>=3%: 23/32 p 0.020
+  gas    BRENT  |S3|>=1%: 30/52 p 0.332   |S3|>=2%: 24/40 p 0.268   |S3|>=3%: 19/26 p 0.029
+  diesel WTI    |S3|>=1%: 31/52 p 0.212   |S3|>=2%: 20/37 p 0.743   |S3|>=3%: 19/32 p 0.377
+  diesel BRENT  |S3|>=1%: 27/52 p 0.890   |S3|>=2%: 22/40 p 0.636   |S3|>=3%: 15/26 p 0.557
+
+=== C. LADDER CENTRE ERROR AT 12 h vs THE CRUDE MOVE KNOWN AT THE FRAME  /  D. TRADE ===
+events kept per fuel: gas 96, diesel 108; dropped {'no_centre': 49, 'no_frame': 5, 'no_print': 2}
+  gas: centre error mean +0.021c sd 0.918c n 96
+  diesel: centre error mean +0.214c sd 0.995c n 108
+
+C. e (cents) on S3f (% crude move, 3 days to the frame):
+  gas    WTI     slope -0.0162 c per 1% (NW se 0.0178, t -0.91) n 91; sd(S3f) 3.82%
+  gas    BRENT   slope -0.0311 c per 1% (NW se 0.0189, t -1.64) n 91; sd(S3f) 3.66%
+  diesel WTI     slope +0.0669 c per 1% (NW se 0.0234, t +2.86) n 103; sd(S3f) 3.80%
+  diesel BRENT   slope +0.0267 c per 1% (NW se 0.0199, t +1.34) n 103; sd(S3f) 3.82%
+
+D. Trade: S3f >= +th buy YES / <= -th buy NO on the rung nearest 50c, taker, held to the print, net of fee (c per contract, C=100)
+  gas    WTI    th 1%: n  68 mean net   -3.47c se  6.37 t -0.54 wins 34
+  gas    WTI    th 2%: n  49 mean net   -5.92c se  7.75 t -0.76 wins 24
+  gas    WTI    th 3%: n  37 mean net   -0.32c se  9.14 t -0.04 wins 21
+  gas    BRENT  th 1%: n  65 mean net   -9.42c se  6.37 t -1.48 wins 29
+  gas    BRENT  th 2%: n  53 mean net   -6.83c se  7.28 t -0.94 wins 25
+  gas    BRENT  th 3%: n  38 mean net  -15.05c se  8.45 t -1.78 wins 16
+  diesel WTI    th 1%: n  77 mean net   -6.70c se  5.47 t -1.23 wins 41
+  diesel WTI    th 2%: n  53 mean net   -5.58c se  6.41 t -0.87 wins 29
+  diesel WTI    th 3%: n  41 mean net   -2.76c se  7.51 t -0.37 wins 23
+  diesel BRENT  th 1%: n  74 mean net   -9.92c se  5.79 t -1.71 wins 39
+  diesel BRENT  th 2%: n  59 mean net   -8.00c se  6.30 t -1.27 wins 33
+  diesel BRENT  th 3%: n  40 mean net   -7.58c se  7.95 t -0.95 wins 22
+
+fee arithmetic (C=100): P=0.50 -> ceil(0.07*100*0.25)=ceil(1.75)=2 contracts-cents -> 2.00c per contract; P=0.40 -> ceil(1.68)=2c; P=0.10 -> ceil(0.63)=1c. Half-spread at the touch of the nearest-50c rung is in the entry price.
+
+=== E. ADDED AFTER SEEING A (k=1 was the only cell past Bonferroni) - POST-HOC, NOT PART OF THE DECLARED VERDICT ===
+Same ladder test at L = 6, 4, 2 h before the close; signals known at the frame: S3f and x1f (last crude print vs the one before).
+Extra cells: 3 leads x 4 x 2 signals = 24 regressions + 24 trade cells; running total of cells looked at: 60 + 48 = 108.
+--- L = 6 h: events gas 60, diesel 93; dropped {'no_centre': 102, 'no_frame': 3, 'no_print': 2}
+  gas: centre error mean +0.005c sd 0.583c n 60
+    WTI   S3f: slope +0.0041 c per 1% (NW se 0.0109, t +0.38) n 57  (frames whose last crude print is D-1: 45)
+    WTI   x1f: slope +0.0387 c per 1% (NW se 0.0280, t +1.38) n 59  (frames whose last crude print is D-1: 45)
+    BRENT S3f: slope +0.0153 c per 1% (NW se 0.0138, t +1.11) n 57  (frames whose last crude print is D-1: 37)
+    BRENT x1f: slope +0.0373 c per 1% (NW se 0.0276, t +1.35) n 59  (frames whose last crude print is D-1: 37)
+  diesel: centre error mean -0.067c sd 0.731c n 93
+    WTI   S3f: slope +0.0206 c per 1% (NW se 0.0285, t +0.72) n 87  (frames whose last crude print is D-1: 62)
+    WTI   x1f: slope +0.0216 c per 1% (NW se 0.0309, t +0.70) n 89  (frames whose last crude print is D-1: 62)
+    BRENT S3f: slope +0.0202 c per 1% (NW se 0.0253, t +0.80) n 87  (frames whose last crude print is D-1: 51)
+    BRENT x1f: slope +0.0092 c per 1% (NW se 0.0154, t +0.60) n 89  (frames whose last crude print is D-1: 51)
+    trade L6 gas    WTI   S3f th 1%: n  46 mean net   -1.22c se  6.14 t -0.20
+    trade L6 gas    WTI   S3f th 2%: n  33 mean net   -9.55c se  7.21 t -1.32
+    trade L6 gas    WTI   x1f th 1%: n  41 mean net   +0.34c se  6.92 t +0.05
+    trade L6 gas    WTI   x1f th 2%: n  25 mean net   +0.12c se  9.64 t +0.01
+    trade L6 gas    BRENT S3f th 1%: n  45 mean net   -0.09c se  6.59 t -0.01
+    trade L6 gas    BRENT S3f th 2%: n  37 mean net   +0.38c se  7.26 t +0.05
+    trade L6 gas    BRENT x1f th 1%: n  44 mean net   +4.39c se  6.88 t +0.64
+    trade L6 gas    BRENT x1f th 2%: n  34 mean net   +2.65c se  7.86 t +0.34
+    trade L6 diesel WTI   S3f th 1%: n  66 mean net  -12.74c se  5.61 t -2.27
+    trade L6 diesel WTI   S3f th 2%: n  47 mean net  -12.45c se  6.88 t -1.81
+    trade L6 diesel WTI   x1f th 1%: n  54 mean net   -7.57c se  6.35 t -1.19
+    trade L6 diesel WTI   x1f th 2%: n  33 mean net   -8.15c se  8.95 t -0.91
+    trade L6 diesel BRENT S3f th 1%: n  64 mean net   -9.80c se  5.95 t -1.65
+    trade L6 diesel BRENT S3f th 2%: n  50 mean net   -6.12c se  6.78 t -0.90
+    trade L6 diesel BRENT x1f th 1%: n  65 mean net   -8.65c se  6.04 t -1.43
+    trade L6 diesel BRENT x1f th 2%: n  47 mean net   -3.06c se  7.07 t -0.43
+--- L = 4 h: events gas 55, diesel 88; dropped {'no_centre': 115, 'no_print': 2}
+  gas: centre error mean -0.056c sd 0.411c n 55
+    WTI   S3f: slope -0.0033 c per 1% (NW se 0.0167, t -0.20) n 52  (frames whose last crude print is D-1: 42)
+    WTI   x1f: slope +0.0085 c per 1% (NW se 0.0277, t +0.30) n 54  (frames whose last crude print is D-1: 42)
+    BRENT S3f: slope +0.0020 c per 1% (NW se 0.0165, t +0.12) n 52  (frames whose last crude print is D-1: 34)
+    BRENT x1f: slope +0.0156 c per 1% (NW se 0.0195, t +0.80) n 54  (frames whose last crude print is D-1: 34)
+  diesel: centre error mean -0.075c sd 0.579c n 88
+    WTI   S3f: slope -0.0007 c per 1% (NW se 0.0135, t -0.05) n 83  (frames whose last crude print is D-1: 60)
+    WTI   x1f: slope +0.0332 c per 1% (NW se 0.0275, t +1.20) n 85  (frames whose last crude print is D-1: 60)
+    BRENT S3f: slope +0.0106 c per 1% (NW se 0.0121, t +0.87) n 83  (frames whose last crude print is D-1: 48)
+    BRENT x1f: slope +0.0078 c per 1% (NW se 0.0159, t +0.49) n 85  (frames whose last crude print is D-1: 48)
+    trade L4 gas    WTI   S3f th 1%: n  43 mean net   -0.51c se  6.15 t -0.08
+    trade L4 gas    WTI   S3f th 2%: n  30 mean net   +0.80c se  7.58 t +0.11
+    trade L4 gas    WTI   x1f th 1%: n  39 mean net   +6.54c se  6.96 t +0.94
+    trade L4 gas    WTI   x1f th 2%: n  24 mean net   +7.25c se  9.46 t +0.77
+    trade L4 gas    BRENT S3f th 1%: n  42 mean net   +5.43c se  6.26 t +0.87
+    trade L4 gas    BRENT S3f th 2%: n  34 mean net   +6.91c se  7.03 t +0.98
+    trade L4 gas    BRENT x1f th 1%: n  43 mean net   +7.95c se  6.66 t +1.19
+    trade L4 gas    BRENT x1f th 2%: n  33 mean net   +7.06c se  7.60 t +0.93
+    trade L4 diesel WTI   S3f th 1%: n  65 mean net  -10.42c se  5.28 t -1.97
+    trade L4 diesel WTI   S3f th 2%: n  46 mean net   -8.89c se  5.99 t -1.48
+    trade L4 diesel WTI   x1f th 1%: n  51 mean net   -1.49c se  5.99 t -0.25
+    trade L4 diesel WTI   x1f th 2%: n  29 mean net   +0.55c se  8.36 t +0.07
+    trade L4 diesel BRENT S3f th 1%: n  60 mean net   -4.73c se  5.53 t -0.86
+    trade L4 diesel BRENT S3f th 2%: n  48 mean net   -2.06c se  6.09 t -0.34
+    trade L4 diesel BRENT x1f th 1%: n  65 mean net   -8.09c se  5.67 t -1.43
+    trade L4 diesel BRENT x1f th 2%: n  48 mean net   -8.96c se  6.90 t -1.30
+--- L = 2 h: events gas 56, diesel 78; dropped {'no_centre': 124, 'no_print': 2}
+  gas: centre error mean -0.051c sd 0.323c n 56
+    WTI   S3f: slope -0.0041 c per 1% (NW se 0.0161, t -0.26) n 54  (frames whose last crude print is D-1: 41)
+    WTI   x1f: slope +0.0224 c per 1% (NW se 0.0315, t +0.71) n 55  (frames whose last crude print is D-1: 41)
+    BRENT S3f: slope -0.0074 c per 1% (NW se 0.0152, t -0.49) n 54  (frames whose last crude print is D-1: 34)
+    BRENT x1f: slope +0.0170 c per 1% (NW se 0.0198, t +0.86) n 55  (frames whose last crude print is D-1: 34)
+  diesel: centre error mean -0.112c sd 0.591c n 78
+    WTI   S3f: slope -0.0126 c per 1% (NW se 0.0151, t -0.84) n 73  (frames whose last crude print is D-1: 52)
+    WTI   x1f: slope +0.0266 c per 1% (NW se 0.0267, t +0.99) n 75  (frames whose last crude print is D-1: 52)
+    BRENT S3f: slope +0.0013 c per 1% (NW se 0.0117, t +0.11) n 73  (frames whose last crude print is D-1: 44)
+    BRENT x1f: slope -0.0065 c per 1% (NW se 0.0192, t -0.34) n 75  (frames whose last crude print is D-1: 44)
+    trade L2 gas    WTI   S3f th 1%: n  43 mean net   -6.88c se  6.40 t -1.08
+    trade L2 gas    WTI   S3f th 2%: n  31 mean net   -3.45c se  7.76 t -0.44
+    trade L2 gas    WTI   x1f th 1%: n  39 mean net  +10.15c se  6.94 t +1.46
+    trade L2 gas    WTI   x1f th 2%: n  23 mean net  +12.87c se  9.37 t +1.37
+    trade L2 gas    BRENT S3f th 1%: n  39 mean net   +0.54c se  7.37 t +0.07
+    trade L2 gas    BRENT S3f th 2%: n  30 mean net   +2.37c se  8.86 t +0.27
+    trade L2 gas    BRENT x1f th 1%: n  39 mean net  +13.82c se  6.85 t +2.02
+    trade L2 gas    BRENT x1f th 2%: n  28 mean net  +11.07c se  8.43 t +1.31
+    trade L2 diesel WTI   S3f th 1%: n  57 mean net  -19.23c se  5.84 t -3.29
+    trade L2 diesel WTI   S3f th 2%: n  41 mean net  -17.10c se  6.96 t -2.46
+    trade L2 diesel WTI   x1f th 1%: n  46 mean net  -10.85c se  6.98 t -1.55
+    trade L2 diesel WTI   x1f th 2%: n  27 mean net   -9.81c se  9.26 t -1.06
+    trade L2 diesel BRENT S3f th 1%: n  53 mean net  -18.21c se  6.51 t -2.80
+    trade L2 diesel BRENT S3f th 2%: n  42 mean net  -18.14c se  7.18 t -2.53
+    trade L2 diesel BRENT x1f th 1%: n  57 mean net  -17.37c se  6.40 t -2.71
+    trade L2 diesel BRENT x1f th 2%: n  41 mean net  -15.20c se  7.73 t -1.97
+
+=== F. POST-HOC ROBUSTNESS of A (k=1) and POWER ===
+  k=1 gas    WTI   all            g +0.153 (t +3.33) n 120
+  k=1 gas    WTI   08-31..10-19   g +0.109 (t +1.48) n 50
+  k=1 gas    WTI   10-20..12-28   g +0.159 (t +2.99) n 70
+  k=1 gas    WTI   ex Sep rise    g +0.151 (t +3.26) n 89
+  k=1 gas    WTI    days with |x(D-1)| >= 2%: 37 of 120; mean y when x>=+2%: +0.07c (n 21), x<=-2%: -0.61c (n 16), all -0.62c
+  k=1 gas    BRENT all            g +0.157 (t +2.76) n 120
+  k=1 gas    BRENT 08-31..10-19   g +0.141 (t +1.02) n 50
+  k=1 gas    BRENT 10-20..12-28   g +0.150 (t +2.67) n 70
+  k=1 gas    BRENT ex Sep rise    g +0.145 (t +2.83) n 89
+  k=1 gas    BRENT  days with |x(D-1)| >= 2%: 32 of 120; mean y when x>=+2%: +0.01c (n 19), x<=-2%: -0.92c (n 13), all -0.62c
+  k=1 diesel WTI   all            g +0.134 (t +1.90) n 120
+  k=1 diesel WTI   08-31..10-19   g +0.238 (t +2.09) n 50
+  k=1 diesel WTI   10-20..12-28   g +0.070 (t +1.14) n 70
+  k=1 diesel WTI   ex Sep rise    g +0.084 (t +1.56) n 89
+  k=1 diesel WTI    days with |x(D-1)| >= 2%: 37 of 120; mean y when x>=+2%: +0.31c (n 21), x<=-2%: +0.18c (n 16), all -0.58c
+  k=1 diesel BRENT all            g +0.079 (t +1.02) n 120
+  k=1 diesel BRENT 08-31..10-19   g +0.232 (t +1.14) n 50
+  k=1 diesel BRENT 10-20..12-28   g +0.012 (t +0.31) n 70
+  k=1 diesel BRENT ex Sep rise    g +0.018 (t +0.52) n 89
+  k=1 diesel BRENT  days with |x(D-1)| >= 2%: 32 of 120; mean y when x>=+2%: -0.30c (n 19), x<=-2%: -0.33c (n 13), all -0.58c
+power: a lead worth the wall must shift the ladder centre by >= wall/density. Density = 100*0.3989/RMSE(e) pp per cent; wall 2.3c.
+  L=12h gas     sd(e) 0.918c density  43.5 pp/c -> wall-clearing centre miss 0.053c; at sd(S3f) 3.8% that is a slope of 0.0139 c per 1%
+  L=12h diesel  sd(e) 0.995c density  40.1 pp/c -> wall-clearing centre miss 0.057c; at sd(S3f) 3.8% that is a slope of 0.0151 c per 1%
+  L= 2h gas     sd(e) 0.323c density 123.5 pp/c -> wall-clearing centre miss 0.019c; at sd(S3f) 3.8% that is a slope of 0.0049 c per 1%
+  L= 2h diesel  sd(e) 0.591c density  67.5 pp/c -> wall-clearing centre miss 0.034c; at sd(S3f) 3.8% that is a slope of 0.0090 c per 1%
+  minimum detectable slope at 80% power (2.8 x NW se) from section C/E: L=12 gas WTI 2.8*0.0178 = 0.050; L=2 gas WTI 2.8*0.0161 = 0.045 c per 1%.

@@ -1,0 +1,204 @@
+frames (30-min, full): 425, with the near-close fine frames: 1300; first 12-19 23:36Z, last 12-29 00:43Z; outcomes 34580; prints 1503
+
+==============================================================================================================
+## CROSSTENOR-603 (gold year-end DIRY vs month-end MON, zone pair)  [close 2026-12-31 22:00Z NOT passed]
+==============================================================================================================
+Pre-declared kill test 1 (due 2026-12-24 00:00Z, on the weekday frames of Mon 12-21 .. Wed 12-23): kill if the median net edge of the
+3606.99/3600 zone pair (1 - MON YES ask - DIRY NO ask - fees at C = min(sizes, 30)) is below +3c, OR fewer than half the frames show >= 10
+contracts executable on both legs, OR the median DIRY-minus-MON mid gap at 3600 (MON interpolated 3566.99..3606.99) is below 3c.
+
+frames in the test window 12-21 00:00Z .. 12-24 00:00Z: 141 (3 weekday close-days; the frames are not independent)
+day        frames  median net (idea formula)  median net minus zone loss  share with >=10 ct both legs  median gap@3600
+2026-12-21     47         7.0c            6.12c            0.72         12.08c
+2026-12-22     47       -1.52c           -3.37c            0.57          2.58c
+2026-12-23     47       -0.55c           -2.38c            0.53          3.01c
+POOLED (141 frames): median net 1.4c (bar +3c) -> FIRED;  zone-adjusted median -0.87c;  share with >=10 contracts on both legs 0.61 (bar 0.50) -> not fired;  median gap 5.75c (bar 3c) -> not fired
+frames with net >= +3c AND >= 10 contracts: 37 of 141
+
+By UTC day over the whole ledger (NOT part of the test; it shows the regime):
+  2026-12-19  frames   1  median net 11.2c  median net-zone 9.19c  share>=10ct 0.00  median gap@3600 15.49c
+  2026-12-20  frames  47  median net 10.2c  median net-zone 8.02c  share>=10ct 0.09  median gap@3600 14.82c
+  2026-12-21  frames  47  median net 7.0c  median net-zone 6.12c  share>=10ct 0.72  median gap@3600 12.08c
+  2026-12-22  frames  47  median net -1.52c  median net-zone -3.37c  share>=10ct 0.57  median gap@3600 2.58c
+  2026-12-23  frames  47  median net -0.55c  median net-zone -2.38c  share>=10ct 0.53  median gap@3600 3.01c
+  2026-12-24  frames  47  median net 8.7c  median net-zone 6.69c  share>=10ct 0.81  median gap@3600 13.34c
+  2026-12-25  frames  47  median net 8.49c  median net-zone 5.96c  share>=10ct 0.70  median gap@3600 11.29c
+  2026-12-26  frames  47  median net 9.03c  median net-zone 6.94c  share>=10ct 0.79  median gap@3600 11.58c
+  2026-12-27  frames  46  median net 4.44c  median net-zone 2.18c  share>=10ct 0.76  median gap@3600 7.32c
+  2026-12-28  frames  47  median net -0.53c  median net-zone -3.22c  share>=10ct 0.64  median gap@3600 2.12c
+  2026-12-29  frames   2  median net 0.68c  median net-zone -2.33c  share>=10ct 0.50  median gap@3600 3.24c
+last frame 12-29 00:43Z: pair net 1.0c at 2 ct, gap@3600 3.44c
+gold perp ref at the last frame: 3.6032
+settled MON/DIRY rungs in the ledger (kill test 2 needs them): 0 (close 12-31 22:00Z has not passed)
+
+==============================================================================================================
+## CROSSTENOR-605 (WTI weekly bucket vs daily on one ICE print)
+==============================================================================================================
+Pre-declared: K1 weekly result recorded within 15 min of its 19:30Z close (kill if > 120 min on 2 of the first 3 co-listed events, or if the
+daily decidable side is already >= 0.985 before the result is visible); K2 stale side with size >= 100 and net >= 1.5c 10-120 min after the
+weekly result (kill if it fails on 2 of the first 3 events); K3 identity (permanent); K4 closes move (permanent); K5 prevalence of decided-side
+quotes (>= 100 ct, net >= 1c, a frame >= 30 min after the print) on the dailies since 12-22 (a measurement; < 40% of the first 10 dates = one-off).
+
+weekly (KXWTIW) result time vs its own close (19:30Z since the clock change, 18:30Z before), and the same-date daily (KXWTI) close and result time:
+weekly event             close          result          lag   same-date daily event     daily close   daily result   weekly print  daily print  weekly result before daily close?
+K:KXWTIW-26AUG2814       08-28 18:30Z  08-31 05:01Z    3511m  K:KXWTI-26AUG2814        08-28 18:30Z  08-31 05:01Z      83.4      83.4  False
+K:KXWTIW-26SEP0414       09-04 18:30Z  09-07 05:00Z    3511m  K:KXWTI-26SEP0414        09-04 18:30Z  09-07 05:00Z     91.48     91.48  False
+K:KXWTIW-26SEP1114       09-11 18:30Z  09-14 05:01Z    3511m  K:KXWTI-26SEP1114        09-11 18:30Z  09-14 05:01Z    100.05    100.05  False
+K:KXWTIW-26SEP1814       09-18 18:30Z  09-21 05:01Z    3511m  K:KXWTI-26SEP1814        09-18 18:30Z  09-21 05:01Z     96.08     96.08  False
+K:KXWTIW-26SEP2514       09-25 18:30Z  09-28 05:01Z    3511m  K:KXWTI-26SEP2514        09-25 18:30Z  09-27 18:29Z     92.41     92.41  False
+K:KXWTIW-26OCT0214       10-02 18:30Z  10-05 05:01Z    3511m  K:KXWTI-26OCT0214        10-02 18:30Z  10-05 05:01Z     91.11     91.11  False
+K:KXWTIW-26OCT0914       10-09 18:30Z  10-10 03:30Z     540m  K:KXWTI-26OCT0914        10-09 18:30Z  10-10 03:30Z     91.85     91.85  False
+K:KXWTIW-26OCT1614       10-16 18:30Z  10-19 05:01Z    3511m  K:KXWTI-26OCT1614        10-16 18:30Z  10-19 05:00Z     99.02     99.02  False
+K:KXWTIW-26OCT2314       10-23 18:30Z  10-26 05:01Z    3512m  K:KXWTI-26OCT2314        10-23 18:30Z  10-26 05:01Z    103.27    103.27  False
+K:KXWTIW-26OCT3014       10-30 18:30Z  11-02 06:00Z    3571m  K:KXWTI-26OCT3014        10-30 18:30Z  10-30 23:30Z    104.12    104.12  False
+K:KXWTIW-26NOV0614       11-06 19:30Z  11-09 06:00Z    3510m  K:KXWTI-26NOV0614        11-06 19:30Z  11-07 00:31Z     90.83     90.83  False
+K:KXWTIW-26NOV1314       11-13 19:30Z  11-16 06:00Z    3511m  K:KXWTI-26NOV1314        11-13 19:30Z  11-14 00:31Z     88.56     88.56  False
+K:KXWTIW-26NOV2014       11-20 19:30Z  11-21 04:45Z     555m  K:KXWTI-26NOV2014        11-20 19:30Z  11-21 04:45Z     83.41     83.41  False
+K:KXWTIW-26NOV2714       11-27 19:30Z  11-28 03:30Z     481m  K:KXWTI-26NOV2714        11-27 19:30Z  11-28 03:30Z     83.08     83.08  False
+K:KXWTIW-26DEC0414       12-04 19:30Z  12-05 01:15Z     346m  K:KXWTI-26DEC0414        12-04 19:30Z  12-07 19:41Z     83.15     83.15  False
+K:KXWTIW-26DEC1114       12-11 19:30Z  12-14 06:00Z    3511m  K:KXWTI-26DEC1114        12-11 19:30Z  12-12 03:00Z      77.2      77.2  False
+K:KXWTIW-26DEC1814       12-18 19:30Z  12-19 03:00Z     451m  K:KXWTI-26DEC1818        12-18 23:30Z  12-19 00:40Z     80.69     80.69  False
+K:KXWTIW-26DEC2414       12-24 19:30Z  12-25 01:15Z     346m  K:KXWTI-26DEC2418        12-24 23:30Z  12-25 00:39Z     80.93     80.93  False
+-> 18 weeklies: lag min 346 min, median 3511 min, max 3571 min; weeklies resolved within 120 min of close: 0
+weeklies with a same-date daily that closes AFTER them (the 23:30Z daily, since 12-18): 2: K:KXWTIW-26DEC1814 (lag 451 min, result before daily close: False), K:KXWTIW-26DEC2414 (lag 346 min, result before daily close: False)
+IDENTITY (K3): same print on both products of one date:
+   K:KXWTIW-26AUG2814: weekly print 83.4  daily print 83.4  equal: True
+   K:KXWTIW-26SEP0414: weekly print 91.48  daily print 91.48  equal: True
+   K:KXWTIW-26SEP1114: weekly print 100.05  daily print 100.05  equal: True
+   K:KXWTIW-26SEP1814: weekly print 96.08  daily print 96.08  equal: True
+   K:KXWTIW-26SEP2514: weekly print 92.41  daily print 92.41  equal: True
+   K:KXWTIW-26OCT0214: weekly print 91.11  daily print 91.11  equal: True
+   K:KXWTIW-26OCT0914: weekly print 91.85  daily print 91.85  equal: True
+   K:KXWTIW-26OCT1614: weekly print 99.02  daily print 99.02  equal: True
+   K:KXWTIW-26OCT2314: weekly print 103.27  daily print 103.27  equal: True
+   K:KXWTIW-26OCT3014: weekly print 104.12  daily print 104.12  equal: True
+   K:KXWTIW-26NOV0614: weekly print 90.83  daily print 90.83  equal: True
+   K:KXWTIW-26NOV1314: weekly print 88.56  daily print 88.56  equal: True
+   K:KXWTIW-26NOV2014: weekly print 83.41  daily print 83.41  equal: True
+   K:KXWTIW-26NOV2714: weekly print 83.08  daily print 83.08  equal: True
+   K:KXWTIW-26DEC0414: weekly print 83.15  daily print 83.15  equal: True
+   K:KXWTIW-26DEC1114: weekly print 77.2  daily print 77.2  equal: True
+   K:KXWTIW-26DEC1814: weekly print 80.69  daily print 80.69  equal: True
+   K:KXWTIW-26DEC2414: weekly print 80.93  daily print 80.93  equal: True
+
+K5 / K2-style measurement on every settled WTI daily in the ledger. print = daily close - 4 h (the 19:30Z the idea assumes);
+decided side = the side the result paid (buy YES on a YES rung at its ask, buy NO at 1 - yes bid on a NO rung); an "offer" exists only if that side has a displayed ask size > 0;
+executable = size >= 100 and net >= +1c at C = 100; a frame counts if it is >= 30 min after the print and before the daily close.
+event               print  close  frames(post-print)  decided-side offers(rung-frames)  of which size>=100&net>=1c  frames after +30 min with one  best (net c, time, strike, price, size)
+K:KXWTI-26DEC2118   12-21 19:30Z 12-21 23:30Z        8                   12                              2                      1   (1.86, '12-21 20:14Z', 81.49, 0.98, 264)
+K:KXWTI-26DEC2218   12-22 19:30Z 12-22 23:30Z        8                    2                              0                      0   None
+K:KXWTI-26DEC2318   12-23 19:30Z 12-23 23:30Z        8                    0                              0                      0   None
+K:KXWTI-26DEC2418   12-24 19:30Z 12-24 23:30Z        8                    0                              0                      0   None
+K:KXWTI-26DEC2818   12-28 19:30Z 12-28 23:30Z      100                    0                              0                      0   None
+-> dates since the idea was written (12-22, 12-23, 12-24, 12-28): 0 of 4 show a decided-side quote with >= 100 contracts and net >= +1c at >= 30 min after the print; the base day 12-21: True
+
+12-24: weekly result 12-25 01:15Z (346 min after its 19:30Z close); daily closed 23:30Z and resolved 12-25 00:39Z. Frames between "weekly result + 10 min" and the daily close: 0 -> the K2 window is EMPTY on this event.
+WTI events listed in the last 30 frames: ['K:KXWTI-26DEC2818', 'K:KXWTI-26DEC2918', 'K:KXWTIDIRY-26DEC31H1430', 'K:KXWTIW-26DEC3114']
+
+==============================================================================================================
+## CROSSTENOR-615 (WTI weekly bucket vs daily threshold ladder, 3-leg replication)
+==============================================================================================================
+Pre-declared K1: alive only if some frame between 12-24 00:24Z and 19:00Z has a 3-leg set with net >= +1.0c at size >= 20 contracts (else the 12-24 print is a null).
+K2: dated stop 2027-01-16 (the same test on later co-listed prints); K3 identity after the 12-24 results.
+co-listed frames 65 (12-23 09:37Z..12-24 18:17Z); 3-leg sets 642; gross>0 51; net>0 5
+K1 window (12-24 00:24Z..19:00Z): frames 36, sets 316, net>0 4; sets with net >= +1.0c at size >= 20: 0
+best five sets in the K1 window by net (time, leg set, bucket, gross c, net c, size): [('12-24 17:47Z', 'L2', 80.0, 4.0, 0.6, 53), ('12-24 16:45Z', 'L2', 80.0, 4.0, 0.27, 40), ('12-24 04:30Z', 'L2', 83.0, 1.0, 0.0, 5), ('12-24 05:32Z', 'L2', 83.0, 1.0, 0.0, 5), ('12-24 06:03Z', 'L2', 83.0, 1.0, -0.5, 2)]
+best set at size >= 20: ('12-24 17:47Z', 'L2', 80.0, 4.0, 0.6, 53)
+K1 verdict: K1 NOT MET -> the 12-24 print is a null (not a kill by itself; the K2 stop is 2027-01-16)
+K3 identity on 12-24: weekly YES bucket(s): ['B80.50'] ; daily last YES rung 80.49 first NO rung 80.99 ; prints 80.93 80.93
+
+Next co-listing in the ledger: KXWTIW-26DEC3114 (buckets, close 12-31 19:30Z) beside KXWTIDIRY-26DEC31H1430 ($5 grid, same 19:30Z close). No KXWTI daily for 12-30/12-31 is listed.
+frames with both: 110; complete 7-leg strips (5 buckets + 2 DIRY rungs, L1 only): 0; best (net c, time, k1, k2, size, gross c) None  (EXPLORATORY: not a pre-declared test of 615; exact only up to the atoms at the strip edges)
+
+==============================================================================================================
+## CROSSTENOR-616 (AAA weekly-to-month-end bridge)
+==============================================================================================================
+Pre-declared K1 (three checkpoints: first frame after the weekly settles, 12-29 12:00Z, 12-30 12:00Z): recompute the bridge with S(Dec 28) from the settled weekly
+and sig3 = demeaned sd of three-day changes of every AAA print available through Dec 27; kill if the MEDIAN package net edge (C = 30 fees, both legs at the touch)
+across the three checkpoints is below +1.0c, or if the gaps do not keep their signs (3.30 cheap, 3.40 rich). K2 from the first frame of KXAAAGASD-26DEC31 (~12-30 14:42Z).
+S(Dec 28) = 3.3348 (weekly print; daily print 3.3348); weekly result time 12-28 14:10Z
+AAA daily prints available: 129 26AUG22 .. 26DEC28
+3-day changes 11-01..12-27 (the idea's window extended to 12-27): n=54 overlapping, mean -4.54c, demeaned sd 3.22c  (the idea used 2.94c on 11-01..12-21)
+3-day changes over all 129 prints 26AUG22..26DEC27: n=125, mean -1.81c, demeaned sd 4.79c
+
+bridge (mu = 0, sig3 = 3.22c, S28 = 3.3348): P(S31 > 3.30) = 0.860, P(S31 > 3.40) = 0.0214, P(inside) = 0.839
+frames after the weekly result: 21
+time          M3.30 mid  bridge   gap(bridge-mid)   M3.40 mid  bridge  gap     package net (c, C=30 at the touch)   reason if none
+12-28 14:27Z     0.905  0.860     -4.49c          None  0.0214    Nonec       None   NO leg missing (3.40 has no YES bid, so its NO cannot be bought)
+12-28 14:58Z       0.9  0.860     -3.99c          None  0.0214    Nonec       None   NO leg missing (3.40 has no YES bid, so its NO cannot be bought)
+12-28 15:29Z     0.945  0.860     -8.49c          None  0.0214    Nonec       None   NO leg missing (3.40 has no YES bid, so its NO cannot be bought)
+12-28 16:00Z     0.945  0.860     -8.49c          None  0.0214    Nonec       None   NO leg missing (3.40 has no YES bid, so its NO cannot be bought)
+12-28 19:05Z     0.915  0.860     -5.49c          None  0.0214    Nonec       None   NO leg missing (3.40 has no YES bid, so its NO cannot be bought)
+12-28 22:10Z     0.865  0.860     -0.49c          None  0.0214    Nonec       None   NO leg missing (3.40 has no YES bid, so its NO cannot be bought)
+12-29 00:13Z     0.875  0.860     -1.49c          None  0.0214    Nonec       None   NO leg missing (3.40 has no YES bid, so its NO cannot be bought)
+12-29 00:43Z     0.875  0.860     -1.49c          None  0.0214    Nonec       None   NO leg missing (3.40 has no YES bid, so its NO cannot be bought)
+sign check (pre-declared: 3.30 CHEAP = bridge above the month-end mid; 3.40 RICH = month-end mid above the bridge): 3.30 bridge-minus-mid is NEGATIVE (3.30 rich, sign reversed) in 19 of 21 frames after the weekly result; 3.40 has a YES bid in 0 of 21 frames (its YES ask is 0.01-0.02 against a bridge of 0.021, so it is not rich either).
+   sensitivity: sig3 2.00c -> bridge P(S31>3.30) 0.959; frames with 3.30 bridge-minus-mid < 0: 0 of 21
+   sensitivity: sig3 2.94c -> bridge P(S31>3.30) 0.882; frames with 3.30 bridge-minus-mid < 0: 12 of 21
+   sensitivity: sig3 3.22c -> bridge P(S31>3.30) 0.860; frames with 3.30 bridge-minus-mid < 0: 19 of 21
+   sensitivity: sig3 4.00c -> bridge P(S31>3.30) 0.808; frames with 3.30 bridge-minus-mid < 0: 21 of 21
+   sensitivity: sig3 4.79c -> bridge P(S31>3.30) 0.766; frames with 3.30 bridge-minus-mid < 0: 21 of 21
+CHECKPOINT 1 (first frame after the weekly result, 12-28 14:27Z): package net Nonec; reason NO leg missing (3.40 has no YES bid, so its NO cannot be bought)
+frames with an executable package at all: 0 of 21; median net Nonec; frames with net >= +1.0c: 0
+last frame 12-29 00:43Z: M3.30 mid 0.875 vs bridge 0.860; M3.40 yes bid None mid None vs bridge 0.0214
+KXAAAGASD-26DEC29 (next-day print) last-frame mids at 3.315/3.32/3.325/3.33: [None, 0.985, 0.185, 0.025] -> the Dec-29 print is already priced near 3.322 (1.3c under S28)
+Checkpoints 2 and 3 (12-29 12:00Z, 12-30 12:00Z) and K2 (KXAAAGASD-26DEC31 listed ~12-30 14:42Z) are in the future; KXAAAGASD-26DEC31 in the ledger: False
+
+==============================================================================================================
+## CROSSTENOR-607 (Hormuz AVG-A60 vs NORM-B270101 nested-window lock)
+==============================================================================================================
+Pre-declared: K0 entry needs yb(AVG-A60) - ya(NORM-B270101) >= 0.005 with >= 200 displayed on each leg; K1 (the test) = do both legs settle consistently, checked 2027-01-06 and
+through 2027-04-06 (AVG expires 04-05); K2: if by 2026-12-26 the AVG 1c bid is gone or yb - ya < 0.005 in the latest frame and no fill happened -> killed (closed before fill).
+changes of (AVG yes bid, NORM yes ask) from 12-24 on:
+  12-24 07:34Z  AVG yb None x 0.0 | NORM ya 0.003 x 9947.81 | K0 entry available: False
+  12-24 21:52Z  AVG yb None x 0.0 | NORM ya 0.004 x 21528.0 | K0 entry available: False
+  12-25 06:01Z  AVG yb 0.01 x 15368.28 | NORM ya 0.004 x 4512.65 | K0 entry available: True
+  12-25 18:16Z  AVG yb 0.01 x 15294.28 | NORM ya None x None | K0 entry available: False
+  12-25 18:46Z  AVG yb 0.01 x 15294.28 | NORM ya 0.004 x 4052.72 | K0 entry available: True
+  12-25 22:20Z  AVG yb None x None | NORM ya 0.004 x 5056.73 | K0 entry available: False
+  12-25 22:51Z  AVG yb 0.01 x 15294.28 | NORM ya 0.004 x 5056.73 | K0 entry available: True
+  12-25 23:22Z  AVG yb 0.01 x 15294.28 | NORM ya 0.003 x 2550.24 | K0 entry available: True
+  12-26 16:15Z  AVG yb None x None | NORM ya 0.003 x 10465.88 | K0 entry available: False
+  12-26 18:49Z  AVG yb 0.01 x 15093.28 | NORM ya 0.003 x 9268.36 | K0 entry available: True
+  12-27 17:55Z  AVG yb 0.01 x 15093.28 | NORM ya 0.002 x 54709.95 | K0 entry available: True
+  12-27 18:26Z  AVG yb 0.01 x 7593.28 | NORM ya 0.001 x 2002.0 | K0 entry available: True
+  12-27 19:28Z  AVG yb None x 0.0 | NORM ya 0.001 x 1908.94 | K0 entry available: False
+  12-28 07:48Z  AVG yb None x 0.0 | NORM ya 0.002 x 54618.89 | K0 entry available: False
+  12-28 08:50Z  AVG yb None x 0.0 | NORM ya 0.001 x 5514.32 | K0 entry available: False
+  12-28 19:36Z  AVG yb None x None | NORM ya 0.001 x 4439.09 | K0 entry available: False
+frames with the K0 entry condition true: 211 of 303 frames in which AVG-A60 is recorded; first 12-21 13:35Z, last 12-27 18:57Z
+K2 date check: last frame on or before 12-26 23:59Z with AVG recorded = 12-26 23:58Z: AVG yb 0.01 x 15093.28, NORM ya 0.003 -> yb - ya = 0.007 >= 0.005: K2 NOT fired on its date
+AVG-A60 last recorded 12-28 19:05Z; last frame with a YES bid 12-27 18:57Z; hours since then to the last frame: 29.8; the leg that makes the lock (AVG NO at 1 - yes bid) is not offered now
+fills in data/fills on either leg: 0
+outcomes for either market: [] (none: NORM expires 2027-01-01, AVG 2027-04-05)
+
+==============================================================================================================
+## CROSSTENOR-617 (Hormuz weekly trio, Dirichlet clustering) and CROSSTENOR-618 (GASCOMBO partition)
+==============================================================================================================
+617 K1/K2 are evaluated on 2027-02-03 with 12 finalised weeks (kill if the 95% likelihood set of alpha contains the median market-implied alpha). The ledger holds 6 finalised weeks
+(the hand-transcribed table of the idea) + the week Dec 21-27, which prints Tue 2026-12-29 15:00Z. Check of the idea's hand-transcribed table against the ledger/history outcomes:
+  Nov 9-15    PEAK rungs settled  0: M in (None, None] | WEEKLY rungs  0: S in (None, None]
+  Nov 16-22   PEAK rungs settled  0: M in (None, None] | WEEKLY rungs  0: S in (None, None]
+  Nov 23-29   PEAK rungs settled  0: M in (None, None] | WEEKLY rungs  0: S in (None, None]
+  Nov30-Dec6  PEAK rungs settled  0: M in (None, None] | WEEKLY rungs  0: S in (None, None]
+  Dec 7-13    PEAK rungs settled  0: M in (None, None] | WEEKLY rungs  0: S in (None, None]
+  Dec 14-20   PEAK rungs settled  9: M in (6, 7] | WEEKLY rungs 18: S in (25, 27]
+  (idea table: Nov 9-15 S<=20 M>=6; Nov 16-22 S<=20 M<=5; Nov 23-29 S<=15 M<=5; Nov30-Dec6 S 16-20 M=7; Dec 7-13 S 26-27 M>=11; Dec 14-20 S 26-30 M=7)
+  Dec 21-27 settled rungs in the ledger (WEEKLY, PEAK): 0 0 (prints 12-29 15:00Z)
+  last frame 12-29 00:43Z PEAK Dec 21-27: >3:0.86/0.87 >4:0.43/0.44 >5:0.23/0.26 >6:0.11/0.13 >7:0.06/0.08 >8:0.04/0.06 >9:0.04/0.06
+  last frame 12-29 00:43Z WEEKLY Dec 21-27: >5:0.99/None >10:0.98/0.99 >12:0.94/0.96 >13:0.89/0.93 >14:0.74/0.83 >15:0.7/0.73 >16:0.47/0.6 >17:0.4/0.43 >18:0.32/0.35 >19:0.18/0.33 >20:0.19/0.23 >21:0.08/0.16 >22:0.04/0.06 >23:0.03/0.05 >25:0.01/0.03 >27:None/0.01 >30:None/0.01
+
+618: frames by number of GASCOMBO legs recorded: {0: 378, 1: 47} (a lock needs 8 legs + NORM-B270701); last frame with any leg: 12-22 05:27Z; NORM-B270701 recorded in 385 frames.
+618 K0 (recorder keeps all eight legs in >= 90% of frames by 2027-01-07) and K1 (manual pulls 12-31, 01-07, 01-14, 01-21, 01-28) are in the future; nothing in the ledger can test the lock today.
+
+==============================================================================================================
+## 604 re-open scan R1 on the frames so far (same-close weekly vs month-end ladders of Dec 31 22:00Z; no pre-declared status change)
+==============================================================================================================
+BRENT   frames with common strikes 146  common rung-frames   506  same-strike locks evaluated   914  gross>0  12  net>0  0  best (time, strike, gross c, net c, size) ('12-28 01:08Z', 91.99, 1.0, -0.3, 10)
+COPPER  frames with common strikes 144  common rung-frames   358  same-strike locks evaluated   716  gross>0   6  net>0  0  best (time, strike, gross c, net c, size) ('12-28 02:09Z', 5.63, 1.0, -1.08, 13)
+GOLD    frames with common strikes   0  common rung-frames     0  same-strike locks evaluated     0  gross>0   0  net>0  0  best (time, strike, gross c, net c, size) None
+NATGAS  frames with common strikes 146  common rung-frames  3566  same-strike locks evaluated  2779  gross>0  51  net>0  1  best (time, strike, gross c, net c, size) ('12-28 15:29Z', 2.399, 1.0, 0.13, 30)
+SILVER  frames with common strikes 144  common rung-frames   599  same-strike locks evaluated  1184  gross>0  75  net>0  1  best (time, strike, gross c, net c, size) ('12-28 11:23Z', 39.99, 2.0, 0.1, 30)
+(frames are not independent; one close per underlying; GOLD has no common strike between W and MON; 0 settled)
+
+DONE
