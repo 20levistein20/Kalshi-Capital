@@ -1,0 +1,142 @@
+selftest ok
+P4 AAA/diesel flow and two-minute markout (scorekit; a RECORD, not a gate on any bot)
+!!! GATES OVERRIDDEN (--min-days 1 --min-n 1 --smoke: open events counted as closed): CODE-PATH CHECK, THE NUMBERS BELOW ARE NOT A RESULT !!!
+window 12-29 19:00:00Z .. 12-29 23:45:00Z; last frame used 12-29 23:44:03Z; tick 120.0 s; successor window [h*tick-15s, 2*h*tick]
+
+[cut 1] sample: rows read and rows dropped
+  max step rows in a tick                       66
+  pv rows, AAA/diesel                         1185
+  ticks (near-close frames)                    148
+  ticks at the 400-row cap                       0
+  trade intervals kept                        1185
+  row ts - pv ts: min 42 s, median 120 s, max 121 s
+
+[cut 2] independent units, by group (an event's intervals are NOT independent; a close day of a series is the unit)
+  group   intervals  contracts  markets  events  units(series,close day)  close dates  completed close days
+  core         440     148100       50       9            9                 3                0
+  other        745      12643      149      50           50                 3                0
+  all         1185     160743      199      59           59                 4                0
+  maker-fee flag (fee[2]) of the core intervals: KXAAAGASD=none (186), KXAAAGASM=charged (74), KXAAAGASMAX=none (2), KXAAAGASMIN=none (10), KXAAAGASMINM=none (5), KXAAAGASW=none (44), KXDIESELD=none (70), KXDIESELMON=none (17), KXDIESELW=none (32)
+  core, by series (intervals / contracts / markets / events / close dates):
+    KXAAAGASD         186     74257    11    1  ['2026-12-30']
+    KXAAAGASW          44     12064    11    1  ['2027-01-04']
+    KXAAAGASM          74     20693     7    1  ['2026-12-31']
+    KXAAAGASMAX         2       192     1    1  ['2026-12-31']
+    KXAAAGASMIN        10       624     1    1  ['2026-12-31']
+    KXAAAGASMINM        5       173     3    1  ['2026-12-31']
+    KXDIESELD          70     20247     6    1  ['2026-12-30']
+    KXDIESELW          32     12391     7    1  ['2027-01-04']
+    KXDIESELMON        17      7460     3    1  ['2026-12-31']
+  core intervals fall on 1 calendar day(s) of trading ['2026-12-29']; first pv row 12-29 19:05:35Z, last frame 12-29 23:44:03Z: 4.64 h of sample
+  completed core close days so far: 0 []
+
+[cut 3] side the last trade named against the pv book (core): intervals / contracts
+                      n    BUY   SELL  unknown  unk % |  contracts       BUY      SELL   unknown
+  all               440    233    188       19     4% |     148100     74764     69518      3818
+  by pv-mid price bucket (cents):
+                      n    BUY   SELL  unknown  unk % |  contracts       BUY      SELL   unknown
+  <10                75     48     24        3     4% |      35018     17780     16862       376
+  10-25              85     42     38        5     6% |      26278      9423     14792      2063
+  25-75              73     31     35        7    10% |      22476     11168     10952       356
+  75-90              65     39     23        3     5% |       6096      2047      3041      1008
+  >90                80     43     37        0     0% |      38555     26036     12519         0
+  no mid             62     30     31        1     2% |      19677      8310     11352        16
+  by time to close at the row:
+                      n    BUY   SELL  unknown  unk % |  contracts       BUY      SELL   unknown
+  3-6h               53     23     29        1     2% |      29546      9313     19858       375
+  6-12h             203    119     74       10     5% |      64957     39062     24625      1270
+  1-3d              108     56     48        4     4% |      29141     15418     12688      1035
+  >3d                76     35     37        4     5% |      24456     10971     12346      1138
+  by series:
+                      n    BUY   SELL  unknown  unk % |  contracts       BUY      SELL   unknown
+  KXAAAGASD         186    101     77        8     4% |      74257     37416     36258       583
+  KXAAAGASW          44     23     21        0     0% |      12064      6307      5758         0
+  KXAAAGASM          74     34     39        1     1% |      20693     12955      7726        12
+  KXAAAGASMAX         2      2      0        0     0% |        192       192         0         0
+  KXAAAGASMIN        10      8      1        1    10% |        624       523       100         1
+  KXAAAGASMINM        5      4      0        1    20% |        173       157         0        16
+  KXDIESELD          70     41     26        3     4% |      20247     10960      8226      1061
+  KXDIESELW          32     12     16        4    12% |      12391      4664      6589      1138
+  KXDIESELMON        17      8      8        1     6% |       7460      1591      4862      1006
+
+[cut 4] pv spread and where the last price sat against the pv mid (core, intervals with a two-sided pv book)
+  intervals with a two-sided pv book: 378 of 440
+  pv spread in ticks: 1 tick 215, 2 ticks 82, 3-5 ticks 73, >5 ticks 8;  cents: median 1, p90 3
+  BUY      n=  203: last - pv mid (cents) median +0.5  p10 +0.5  p90 +2.5;  in half-spreads median +1.00
+  SELL     n=  157: last - pv mid (cents) median -0.5  p10 -2.0  p90 -0.5;  in half-spreads median -1.00
+  UNKNOWN  n=   18: last - pv mid (cents) median +0.0  p10 -4.5  p90 +1.0;  in half-spreads median +0.00
+  contracts per interval (core): median 46.8, p90 1006, p99 4107, max 5798
+
+[cut 5] successor coverage (core): intervals with a two-sided successor mid at h ticks
+    h    any  signed  signed+2-sided pv mid  median lag s
+    0    377     359                    355             0   of 440 intervals
+    1    155     145                    143           120   of 440 intervals
+    5    279     264                    260           720   of 440 intervals
+   15    321     304                    303          2025   of 440 intervals
+
+[cut 6] (c) concentration of fills (core and all matched), contracts and intervals
+  core        market  n=  50: top1   18% / top5   55% of contracts; top1   16% / top5   50% of intervals; effective number 11.7
+  core        event   n=   9: top1   50% / top5   94% of contracts; top1   42% / top5   92% of intervals; effective number 3.3
+  core        series  n=   9: top1   50% / top5   94% of contracts; top1   42% / top5   92% of intervals; effective number 3.3
+  all matched market  n= 199: top1   16% / top5   51% of contracts; top1    6% / top5   18% of intervals; effective number 13.8
+  all matched event   n=  59: top1   46% / top5   87% of contracts; top1   16% / top5   37% of intervals; effective number 3.8
+  all matched series  n=  59: top1   46% / top5   87% of contracts; top1   16% / top5   37% of intervals; effective number 3.8
+  core, top 5 markets by contracts:
+    K:KXAAAGASD-26DEC30-3.3300               26315  (18%)
+    K:KXAAAGASD-26DEC30-3.3400               24026  (16%)
+    K:KXAAAGASD-26DEC30-3.3450               11919  (8%)
+    K:KXAAAGASM-26DEC31-3.34                 11709  (8%)
+    K:KXAAAGASM-26DEC31-3.33                  7236  (5%)
+
+[cut 7] (a)/(b) markout of the aggressor (signed; BUY/SELL intervals only): printed only through the gate
+  (a) signed markout vs pv mid         + 0 ticks: n=355 in 3 completed close days: mean over days +0.66c  se 0.06  t +10.3  (interval mean +0.64c)
+  (a) signed markout vs pv mid         + 1 ticks: n=143 in 3 completed close days: mean over days +0.54c  se 0.26  t +2.0  (interval mean +0.58c)
+  (a) signed markout vs pv mid         + 5 ticks: n=260 in 3 completed close days: mean over days +0.49c  se 0.26  t +1.9  (interval mean +0.62c)
+  (a) signed markout vs pv mid         +15 ticks: n=303 in 3 completed close days: mean over days +0.64c  se 0.16  t +4.1  (interval mean +0.69c)
+      signed markout vs trade price    + 0 ticks: n=359 in 3 completed close days: mean over days -0.47c  se 0.11  t -4.3  (interval mean -0.55c)
+      signed markout vs trade price    + 1 ticks: n=145 in 3 completed close days: mean over days -0.64c  se 0.33  t -1.9  (interval mean -0.73c)
+      signed markout vs trade price    + 5 ticks: n=264 in 3 completed close days: mean over days -0.70c  se 0.19  t -3.7  (interval mean -0.66c)
+      signed markout vs trade price    +15 ticks: n=304 in 3 completed close days: mean over days -0.55c  se 0.16  t -3.5  (interval mean -0.59c)
+  (b) aggressor net of the taker fee   + 0 ticks: n=359 in 3 completed close days: mean over days -1.34c  se 0.03  t -40.3  (interval mean -1.32c)
+  (b) aggressor net of the taker fee   + 1 ticks: n=145 in 3 completed close days: mean over days -1.57c  se 0.36  t -4.3  (interval mean -1.50c)
+  (b) aggressor net of the taker fee   + 5 ticks: n=264 in 3 completed close days: mean over days -1.61c  se 0.25  t -6.5  (interval mean -1.45c)
+  (b) aggressor net of the taker fee   +15 ticks: n=304 in 3 completed close days: mean over days -1.44c  se 0.21  t -6.9  (interval mean -1.39c)
+
+[cut 8] (b) a passive quote one tick inside the pv book, +5 ticks: printed only through the gate
+  --- core ---
+  intervals 440; two-sided pv book with room (spread >= 2 ticks) 163; 1-tick-wide or one-sided pv book (no quote inside) 277
+  hypothetical fills: bid 65, ask 91, ambiguous (excluded) 5; contracts at the interval size: bid 19807, ask 16178
+  fills with a two-sided mid at + 1 ticks: 71 in 6 events
+  fills with a two-sided mid at + 5 ticks: 130 in 6 events
+  fills with a two-sided mid at +15 ticks: 147 in 6 events
+  earn before fee, vs mid at +5 ticks           : n=130 in 3 completed close days: mean over days -0.26c  se 0.52  t -0.5  (interval mean -0.68c)
+  earn after the series' maker fee              : n=130 in 3 completed close days: mean over days -0.38c  se 0.57  t -0.7  (interval mean -0.75c)
+  earn if the maker fee applied (stress)        : n=130 in 3 completed close days: mean over days -0.57c  se 0.51  t -1.1  (interval mean -0.95c)
+  half-spread captured vs pv mid (no markout)   : n=156 in 3 completed close days: mean over days +0.40c  se 0.09  t +4.7  (interval mean +0.47c)
+
+[cut 9] robustness: the same blocks on 'other' (state series and the rest)
+  (a) signed markout vs pv mid         + 1 ticks: n=152 in 2 completed close days: mean over days +7.44c  se 4.61  t +1.6  (interval mean +11.86c)
+  (a) signed markout vs pv mid         + 5 ticks: n=280 in 2 completed close days: mean over days +5.69c  se 5.19  t +1.1  (interval mean +10.62c)
+  (a) signed markout vs pv mid         +15 ticks: n=384 in 3 completed close days: mean over days +6.66c  se 2.55  t +2.6  (interval mean +10.28c)
+  (b) aggressor net of the taker fee   + 1 ticks: n=159 in 2 completed close days: mean over days -2.72c  se 1.53  t -1.8  (interval mean -4.19c)
+  (b) aggressor net of the taker fee   + 5 ticks: n=291 in 2 completed close days: mean over days -4.33c  se 0.64  t -6.8  (interval mean -4.93c)
+  (b) aggressor net of the taker fee   +15 ticks: n=403 in 3 completed close days: mean over days -4.13c  se 0.77  t -5.4  (interval mean -4.57c)
+  --- other ---
+  intervals 745; two-sided pv book with room (spread >= 2 ticks) 654; 1-tick-wide or one-sided pv book (no quote inside) 91
+  hypothetical fills: bid 224, ask 303, ambiguous (excluded) 0; contracts at the interval size: bid 3231, ask 6209
+  fills with a two-sided mid at + 1 ticks: 158 in 36 events
+  fills with a two-sided mid at + 5 ticks: 295 in 42 events
+  fills with a two-sided mid at +15 ticks: 398 in 45 events
+  earn before fee, vs mid at +5 ticks           : n=295 in 2 completed close days: mean over days -1.23c  se 3.53  t -0.3  (interval mean -4.64c)
+  earn after the series' maker fee              : n=295 in 2 completed close days: mean over days -1.23c  se 3.53  t -0.3  (interval mean -4.64c)
+  earn if the maker fee applied (stress)        : n=295 in 2 completed close days: mean over days -1.51c  se 3.61  t -0.4  (interval mean -5.00c)
+  half-spread captured vs pv mid (no markout)   : n=527 in 3 completed close days: mean over days +5.73c  se 1.94  t +3.0  (interval mean +5.81c)
+
+[cut 10] when does the sample reach 20 completed close days?
+  completed core close days now: 0; sample length 0.193 days
+  (i) observed pace: undefined, 0 close days have completed yet (an event counts only after its close)
+  (ii) structural pace (KXAAAGASD / KXDIESELD close once a calendar day): first core close among the rows 12-30 04:59:00Z -> the 20th completed close day is 2027-01-18 (close 01-18 04:59:00Z); every close is a UTC date, so a weekly or monthly close on a date a daily already closed adds no new day
+  the gate for an average markout is 1 completed close days and 1 intervals in the cell (OVERRIDDEN)
+
+10 cuts printed.
+RECORD, NOT A GATE: 440 core intervals, 9 events, 9 (series, close day) units, 0 completed close days.

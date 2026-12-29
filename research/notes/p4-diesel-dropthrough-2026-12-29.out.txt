@@ -1,0 +1,56 @@
+P4 perp drop -> AAA print.  Pre-registration is in the docstring and the .md; nothing below was tuned.
+panel.outcomes: 40494 results held (prints are the settlement values of events already finalized)
+
+====================================================================================================
+A. DIESEL: perp KXDIESELFUTURE vs KXDIESELD prints
+====================================================================================================
+candles 264, 12-10 16:00Z .. 12-29 01:00Z; prints 130 dates 08-22 .. 12-29; contiguous dates in the last 40: True
+
+--- DROP >= 2% in 24 h ---
+hourly triggers 45; independent episodes (chain <= 72 h) 3; greedy count 3
+  episode 12-11 16:00Z .. 12-11 22:00Z  triggers 7  first move -3.77%  extreme -3.87%
+  episode 12-15 00:00Z .. 12-15 16:00Z  triggers 14  first move -2.56%  extreme -4.01%
+  episode 12-23 10:00Z .. 12-24 19:00Z  triggers 24  first move -2.01%  extreme -4.48%
+KILL RULE: 3 < 5 independent episodes: THE TEST CANNOT BE RUN.  Branch stops; no print change is computed for it.
+
+--- RISE >= 2% in 24 h (mirror) ---
+hourly triggers 44; independent episodes (chain <= 72 h) 2; greedy count 2
+  episode 12-16 16:00Z .. 12-18 07:00Z  triggers 35  first move +2.99%  extreme +7.26%
+  episode 12-22 13:00Z .. 12-22 23:00Z  triggers 9  first move +2.03%  extreme +3.74%
+KILL RULE: 2 < 5 independent episodes: THE TEST CANNOT BE RUN.  Branch stops; no print change is computed for it.
+
+====================================================================================================
+B. RBOB (separate section): perp KXRBOBFUTURE vs KXAAAGASD prints
+====================================================================================================
+candles 264, 12-10 16:00Z .. 12-29 01:00Z; prints 130 dates 08-22 .. 12-29; contiguous dates in the last 40: True
+
+--- DROP >= 2% in 24 h ---
+hourly triggers 20; independent episodes (chain <= 72 h) 3; greedy count 3
+  episode 12-11 16:00Z .. 12-11 22:00Z  triggers 7  first move -3.76%  extreme -5.18%
+  episode 12-15 10:00Z .. 12-15 19:00Z  triggers 7  first move -2.18%  extreme -3.34%
+  episode 12-23 10:00Z .. 12-24 18:00Z  triggers 6  first move -2.17%  extreme -3.68%
+KILL RULE: 3 < 5 independent episodes: THE TEST CANNOT BE RUN.  Branch stops; no print change is computed for it.
+
+--- RISE >= 2% in 24 h (mirror) ---
+hourly triggers 27; independent episodes (chain <= 72 h) 2; greedy count 2
+  episode 12-16 11:00Z .. 12-17 16:00Z  triggers 26  first move +2.26%  extreme +5.14%
+  episode 12-22 14:00Z .. 12-22 14:00Z  triggers 1  first move +2.78%  extreme +2.78%
+KILL RULE: 2 < 5 independent episodes: THE TEST CANNOT BE RUN.  Branch stops; no print change is computed for it.
+
+Cuts looked at: 2 sections x 2 directions x 3 horizons x (primary + sensitivity) x 2 benchmarks; all printed.
+
+====================================================================================================
+PACE AND MINIMUM SAMPLE (arithmetic on the counts above; nothing else is assumed)
+====================================================================================================
+diesel: observed span 17.4 d (12-11 16:00Z .. 12-29 01:00Z); episodes: drops 3, rises 2; last candle 12-29 01:00Z 24 h move +0.76% (the desk's 12-28/29 move is NOT in the candle file: it ends at that candle)
+   sd of the unconditional 3-day print change, all 127 overlapping 3-day windows since 08-22: 7.88c -> minimum detectable mean at 80% power, alpha 0.05 (2.8 sd/sqrt(n)): n=20: 4.93c, n=5: 9.87c
+   drops only: rate 0.173 episodes/day; run (5 episodes): 2 more, expected 2027-01-12 (includes the 3-day wait for the +3d print; episodes arrive in clusters, so +-weeks)
+   drops only: rate 0.173 episodes/day; verdict (20 episodes): 17 more, expected 2027-04-09 (includes the 3-day wait for the +3d print; episodes arrive in clusters, so +-weeks)
+   drops + rises, sign-flipped (a pooling NOT pre-registered for the run above; propose it for the forward count): rate 0.288 episodes/day; run (5 episodes): 0 more, expected 2027-01-01 (includes the 3-day wait for the +3d print; episodes arrive in clusters, so +-weeks)
+   drops + rises, sign-flipped (a pooling NOT pre-registered for the run above; propose it for the forward count): rate 0.288 episodes/day; verdict (20 episodes): 15 more, expected 2027-02-22 (includes the 3-day wait for the +3d print; episodes arrive in clusters, so +-weeks)
+RBOB: observed span 17.4 d (12-11 16:00Z .. 12-29 01:00Z); episodes: drops 3, rises 2; last candle 12-29 01:00Z 24 h move +0.46% (the desk's 12-28/29 move is NOT in the candle file: it ends at that candle)
+   sd of the unconditional 3-day print change, all 127 overlapping 3-day windows since 08-22: 4.75c -> minimum detectable mean at 80% power, alpha 0.05 (2.8 sd/sqrt(n)): n=20: 2.97c, n=5: 5.95c
+   drops only: rate 0.173 episodes/day; run (5 episodes): 2 more, expected 2027-01-12 (includes the 3-day wait for the +3d print; episodes arrive in clusters, so +-weeks)
+   drops only: rate 0.173 episodes/day; verdict (20 episodes): 17 more, expected 2027-04-09 (includes the 3-day wait for the +3d print; episodes arrive in clusters, so +-weeks)
+   drops + rises, sign-flipped (a pooling NOT pre-registered for the run above; propose it for the forward count): rate 0.288 episodes/day; run (5 episodes): 0 more, expected 2027-01-01 (includes the 3-day wait for the +3d print; episodes arrive in clusters, so +-weeks)
+   drops + rises, sign-flipped (a pooling NOT pre-registered for the run above; propose it for the forward count): rate 0.288 episodes/day; verdict (20 episodes): 15 more, expected 2027-02-22 (includes the 3-day wait for the +3d print; episodes arrive in clusters, so +-weeks)
