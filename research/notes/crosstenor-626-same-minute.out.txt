@@ -1,0 +1,69 @@
+frames with a metal row: 1279
+hourly closes with a 15M block and an hourly ladder on the same minute: 42 | per metal {'PD': 21, 'PT': 21} | UTC close days ['2026-12-28', '2026-12-29']
+
+=== S1 gap g = H_interp(K15) - 15M mid, and Brier against the 15M result (window B 4-8 min, probit) ===
+observations 4 days ['2026-12-28'] per metal {'PD': 2, 'PT': 2}
+g (c): mean -0.06 sd 2.54 median -0.34  min -2.8 max 3.3
+  |g| >= 2c in 2 of 4 closes
+  |g| >= 3c in 1 of 4 closes
+  |g| >= 5c in 0 of 4 closes
+Brier 15M mid 0.0130 | H_interp 0.0122 | 15M minus H 0.0008 (t 0.32, n_close 4)
+regression  r - q15 = a + b*g : b 1.27  se 3.53  t 0.36   (b=0: 15M mid is efficient; b=1: the hourly ladder is the better price)
+
+=== S2 bound-violation trades (net of fee, 100-lot fee schedule, held to settlement) ===
+-- window A 8-14min | closes with a pair: 22
+RULE A 8-14min         F1 w=1c  signals 0 of 22 closes
+RULE A 8-14min         F2 w=1c  signals 0 of 22 closes
+RULE A 8-14min         F3 w=1c  signals 0 of 22 closes
+RULE A 8-14min         F4 w=1c  signals 0 of 22 closes
+RULE A 8-14min         F1 w=3c  signals 0 of 22 closes
+RULE A 8-14min         F2 w=3c  signals 0 of 22 closes
+RULE A 8-14min         F3 w=3c  signals 0 of 22 closes
+RULE A 8-14min         F4 w=3c  signals 0 of 22 closes
+-- window B 4-8min | closes with a pair: 32
+RULE B 4-8min          F1 w=1c  signals 0 of 32 closes
+RULE B 4-8min          F2 w=1c  signals 0 of 27 closes
+RULE B 4-8min          F3 w=1c  signals 0 of 27 closes
+RULE B 4-8min          F4 w=1c  signals 0 of 32 closes
+RULE B 4-8min          F1 w=3c  signals 0 of 32 closes
+RULE B 4-8min          F2 w=3c  signals 0 of 27 closes
+RULE B 4-8min          F3 w=3c  signals 0 of 27 closes
+RULE B 4-8min          F4 w=3c  signals 0 of 32 closes
+MIRROR B 4-8min        F1 w=1c  signals 0 of 32 closes
+MIRROR B 4-8min        F2 w=1c  signals 0 of 27 closes
+MIRROR B 4-8min        F3 w=1c  signals 0 of 27 closes
+MIRROR B 4-8min        F4 w=1c  signals 0 of 32 closes
+MIRROR B 4-8min        F1 w=3c  signals 0 of 32 closes
+MIRROR B 4-8min        F2 w=3c  signals 0 of 27 closes
+MIRROR B 4-8min        F3 w=3c  signals 0 of 27 closes
+MIRROR B 4-8min        F4 w=3c  signals 0 of 32 closes
+-- window C 1-4min | closes with a pair: 27
+RULE C 1-4min          F1 w=1c  signals  1 of 25 closes  n_day 1  net   +4.66c  t   nan  wins  1  mean gap +1.2c  displayed size median 50  lost []
+RULE C 1-4min          F2 w=1c  signals 0 of 22 closes
+RULE C 1-4min          F3 w=1c  signals 0 of 22 closes
+RULE C 1-4min          F4 w=1c  signals 0 of 25 closes
+RULE C 1-4min          F1 w=3c  signals 0 of 25 closes
+RULE C 1-4min          F2 w=3c  signals 0 of 22 closes
+RULE C 1-4min          F3 w=3c  signals 0 of 22 closes
+RULE C 1-4min          F4 w=3c  signals 0 of 25 closes
+
+=== S1b exploratory: hourly ladder interpolated at K15 with a WIDE spread cap (45c) vs the 15M mid, Brier on the 15M result ===
+A 8-14min  n_close 22 n_day 1  Brier 15M 0.2027  hourly-interp 0.1866  diff(15M - hourly) +0.0160  t 2.04  mean |g| 3.4c
+B 4-8min   n_close 28 n_day 2  Brier 15M 0.1812  hourly-interp 0.1748  diff(15M - hourly) +0.0064  t 0.35  mean |g| 7.8c
+C 1-4min   n_close 10 n_day 2  Brier 15M 0.2166  hourly-interp 0.1846  diff(15M - hourly) +0.0319  t 1.47  mean |g| 6.5c
+
+=== S3 hard bounds across the two series (every frame inside the last 15 min) ===
+frames checked (15M and hourly ladder in one frame, last 15 min): 180
+Lock A  (15M YES + hourly NO at K >= round2(K15)):  pairs 835, net>0 0, net>0 with >=10 lots on both legs 0, best -0.29c (('PT', 1798466400.0), 9.783241728941599, 1379.49, 0.02, 0.02, 14)
+Lock B  (15M NO + hourly YES at K <= round2(K15)-0.01): pairs 1084, net>0 1, net>0 with >=10 lots on both legs 1, best 0.38c (('PD', 1798419600.0), 1.8920727173487346, 935.49, 0.96, 0.95, 50)
+gross (before fee) > 0: A 1 pairs (best 2.0c), B 2 pairs (best 3.0c)
+distinct (lock, hourly close) clusters with an executable net>0 pair: 1 [('B', 'PD', '28 01:00Z')]
+
+=== S5 settled-result identity: 15M result vs every hourly rung result of the same close ===
+forced pairs checked 1225, violations 0 []
+
+=== S4 the wall: 15M book vs hourly book, last 15 min, newest frame of window B ===
+15M spread median 1.0c (p90 1.0c), displayed size min(bid,ask) median 190
+hourly bracketing rungs: spread median 9.0c, displayed size median 6.0 (n rungs 8)
+
+TRIED (every cell scored above): 6  -> S1 Brier+regression, window B, probit; RULE C 1-4min F1 w=1; S1b A 8-14min; S1b B 4-8min; S1b C 1-4min; S3 locks A,B all strikes all frames

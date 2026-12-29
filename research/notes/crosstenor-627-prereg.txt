@@ -1,0 +1,29 @@
+CROSSTENOR-627 PRE-REGISTRATION (written before any print, payout or outcome was joined to the table).
+Date 2026-12-28. Structure looked at before writing it (no outcome): the table built by crosstenor-627-build.py (13,560
+event-frames, 335 events) and the count of close days per series/horizon with |x| >= thresholds (gold/silver gaps are
+0.02-0.12 sd, copper +0.4 sd at 2-4 h as a standing offset, WTI -0.5 sd at 2 h as a standing offset, weekly ladders have
+at most 8 close days with |x| >= 0.2). No regression on outcomes had been run.
+
+Objects. Event-frame = one hourly (history) frame of one event, ladder fitted by probit-linear OLS (centre c, sd), perp level
+P = hourly candle close ending at the frame time / contract size. x = (P - off - c)/sd where off is the CAUSAL offset: the
+median over the same underlying's DAILY events that closed within the previous 7 days (at least 3 events, each contributing
+the median of (P - c) over its frames with h <= 30) of (P - c). y = (print - c)/sd. h bins: D 2, 4, 8, 24 h; W 8, 24, 48, 72 h
+(nearest frame, |dh| <= 0.75). Pools: M = gold, silver, copper (the perp tracks the settlement index); E = WTI, Brent, natgas
+(index offset by rule; offset removed by `off`). Events whose rung results disagree with (print > K) are dropped (audit).
+
+PRIMARY CELL (one, fixed): pool M, tenor D, h = 4. Claim: lambda in y = a + lambda * x is >= 0.25 (the perp, not the ladder, is the
+better centre of the print by a quarter of the gap), day-clustered t >= 2.0 (the Bonferroni line over the 16 pool x tenor x
+horizon regressions is z 2.73 and is quoted next to every t), at least 20 close days.
+TRADE LAYER (same cell, then all cells as description): selection |x| >= 0.25; the rung with mid nearest 0.5 (two-sided, spread
+<= 0.06, mid in [0.25, 0.75]); buy YES at the ask if x > 0, NO at 1 - bid if x < 0; fee ceil(0.07*100*p*(1-p))/100 per contract on a
+100 lot; hold to settlement; one close day = one observation (events of one close day averaged).
+PASS needs ALL of: lambda test above; trade layer mean net > 0 with day t >= 2.0 and at least 20 close days; the MIRROR (opposite
+side at the same rung) mean net < 0; the sign split (x>0 half, x<0 half) both >= 0; both date halves >= 0; the direction-shuffle
+placebo p <= 0.05; the leave-one-out ladder check: mean net edge of the traded rung against its own leave-one-out fair
+(fit of the other rungs; centre shifted to P - off) must be >= +1c and the shape residual (mid - p_loo) must not carry the result.
+Anything else = REJECTED (a measured null). The recorded frames (2026-12-19 on) are a forward check, never pooled with history.
+Tenor contrast (W minus D lambda) is descriptive: the W sample is 15 closes per metal, 5 for energy, reported with its minimum
+detectable lambda.
+KILL (forward, dated): re-run on frames through 2027-02-15 (>= 20 NEW close days with |x| >= 0.25 in pool M, D tenor, h = 4);
+kill for good unless lambda >= 0.25 and trade-layer t >= 2.0 on those days alone.
+Variants tried so far: 0 outcome looks. Each additional threshold, horizon or pool looked at is counted in --tried.

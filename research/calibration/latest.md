@@ -1,9 +1,9 @@
 # Calibration and hold-to-settlement edge scan
 
-Generated 2026-12-28 20:09Z. Frames 415 [0 from the permanent panel] (2026-12-19 23:36Z to 2026-12-28 19:36Z). Settled markets 5648 (2772 observed). Observations 3928, events 525.
-Dropped: one_sided_or_missing_quote 2171, non_binary_outcomes 0, markets_without_pre_close_frame 0, frames_not_ok_or_unreadable 0.
-Outcome coverage: 100% of 2004 closed recorded markets have a result.
-Multiple comparisons: m = 78 tests (cells with >= 10 events, totals and ALL rows included, x 2 sides), t threshold 3.41 (Bonferroni, alpha 0.05).
+Generated 2026-12-29 00:09Z. Frames 423 [0 from the permanent panel] (2026-12-19 23:36Z to 2026-12-28 23:42Z). Settled markets 6368 (2992 observed). Observations 4431, events 540.
+Dropped: one_sided_or_missing_quote 2456, non_binary_outcomes 0, markets_without_pre_close_frame 0, frames_not_ok_or_unreadable 0.
+Outcome coverage: 100% of 2241 closed recorded markets have a result.
+Multiple comparisons: m = 82 tests (cells with >= 10 events, totals and ALL rows included, x 2 sides), t threshold 3.43 (Bonferroni, alpha 0.05).
 Money is in cents per contract, net of the taker entry fee on a 100 lot; no exit fee.
 
 ## Caveats
@@ -17,56 +17,56 @@ Money is in cents per contract, net of the taker entry fee on a 100 lot; no exit
 - Fills are assumed at the recorded best ask for 100 contracts: no depth, latency or slippage.
 - A candidate is a lead to test out of sample, not a proven edge.
 
-## Top 40 of 703 cells (by the larger YES/NO event-mean net t)
+## Top 40 of 730 cells (by the larger YES/NO event-mean net t)
 
 | series | horizon | price | obs | events | mid | hit | cal (t) | spread | YES net obs / event (t) | NO net obs / event (t) | YES | NO |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| KXCOPPERD | 2-6h | 25-50 | 2 | 2 | 26.2 | 1.00 | +73.75 (+98.33) | 3.5 | +70.58 / +70.58 (+68.20) | -76.80 / -76.80 (-160.00) | insufficient ! | insufficient |
+| KXCOPPERD | 2-6h | 25-50 | 3 | 3 | 26.2 | 1.00 | +73.83 (+167.44) | 3.0 | +70.93 / +70.93 (+102.80) | -76.64 / -76.64 (-239.50) | insufficient ! | insufficient |
 | KXNATGASD | 2-6h | 75-90 | 23 | 4 | 82.5 | 1.00 | +17.50 (+40.99) | 3.0 | +15.07 / +15.03 (+46.78) | -20.07 / -20.08 (-34.78) | insufficient ! | insufficient |
-| KXNATGASD | 0-2h | 25-50 | 7 | 4 | 39.1 | 0.00 | -39.07 (-30.22) | 2.1 | -41.80 / -41.91 (-28.44) | +36.38 / +36.25 (+30.78) | insufficient | insufficient ! |
-| KXNATGASD | 0-2h | 10-25 | 8 | 4 | 18.2 | 0.00 | -18.19 (-25.62) | 1.9 | -20.20 / -20.20 (-25.06) | +16.26 / +16.26 (+25.72) | insufficient | insufficient ! |
-| KXCOPPERD | 2-6h | 10-25 | 3 | 2 | 18.2 | 0.00 | -18.17 (-18.50) | 2.3 | -20.40 / -20.84 (-15.73) | +16.03 / +16.26 (+23.32) | insufficient | insufficient ! |
-| KXNATGASD | 0-2h | 0-10 | 25 | 4 | 3.6 | 0.00 | -3.58 (-25.49) | 2.8 | -5.29 / -5.24 (-16.56) | +2.05 / +2.09 (+21.66) | insufficient | insufficient ! |
-| KXGOLDD | 6-24h | 0-10 | 25 | 4 | 3.6 | 0.00 | -3.60 (-21.89) | 1.5 | -4.65 / -4.77 (-23.80) | +2.65 / +2.71 (+19.44) | insufficient | insufficient ! |
+| KXNATGASD | 0-2h | 25-50 | 8 | 5 | 38.8 | 0.00 | -38.81 (-35.69) | 2.6 | -41.78 / -41.86 (-36.64) | +35.88 / +35.48 (+29.79) | insufficient | insufficient ! |
+| KXGOLDD | 6-24h | 0-10 | 33 | 5 | 3.7 | 0.00 | -3.67 (-27.44) | 1.5 | -4.72 / -4.80 (-30.24) | +2.71 / +2.75 (+23.87) | insufficient | insufficient ! |
 | KXAAAGASCDND | 72h+ | 0-10 | 9 | 6 | 4.2 | 0.00 | -4.17 (-5.99) | 6.1 | -7.69 / -7.98 (-5.27) | +1.03 / +0.98 (+19.00) | insufficient | insufficient ! |
-| KXWTI | 6-24h | 75-90 | 7 | 4 | 82.6 | 1.00 | +17.43 (+22.94) | 1.1 | +15.89 / +15.55 (+18.73) | -19.02 / -18.76 (-28.75) | insufficient ! | insufficient |
-| KXGOLDD | 6-24h | 10-25 | 7 | 4 | 16.4 | 0.00 | -16.43 (-22.90) | 1.1 | -17.98 / -17.68 (-29.32) | +14.93 / +14.55 (+18.44) | insufficient | insufficient ! |
-| ALL | 2-6h | 75-90 | 51 | 28 | 83.4 | 1.00 | +16.65 (+21.35) | 3.9 | +13.84 / +13.86 (+17.44) | -19.64 / -18.96 (-20.49) | unproven ! | no edge |
-| KXNATGASD | 24-72h | 75-90 | 10 | 4 | 83.6 | 1.00 | +16.40 (+16.35) | 3.2 | +13.92 / +14.32 (+16.81) | -19.03 / -19.89 (-15.86) | insufficient ! | insufficient |
-| KXBRENTD | 6-24h | 50-75 | 6 | 4 | 64.2 | 1.00 | +35.75 (+17.28) | 2.5 | +32.94 / +32.57 (+16.21) | -38.60 / -38.23 (-18.37) | insufficient ! | insufficient |
+| ALL | 2-6h | 75-90 | 52 | 29 | 83.4 | 1.00 | +16.59 (+21.81) | 3.8 | +13.81 / +13.81 (+17.94) | -19.54 / -18.82 (-20.81) | unproven ! | no edge |
+| KXGOLDD | 6-24h | 10-25 | 9 | 5 | 17.0 | 0.00 | -17.00 (-20.90) | 1.1 | -18.56 / -18.26 (-24.47) | +15.49 / +15.13 (+17.93) | insufficient | insufficient ! |
+| KXNATGASD | 2-6h | 10-25 | 32 | 5 | 17.1 | 0.00 | -17.09 (-17.82) | 4.5 | -20.43 / -19.78 (-15.41) | +13.97 / +14.13 (+17.33) | insufficient | insufficient ! |
 | KXAAAGASCDNJ | 72h+ | 0-10 | 8 | 5 | 3.0 | 0.00 | -3.00 (-7.46) | 3.8 | -5.20 / -5.09 (-6.06) | +1.05 / +0.99 (+16.00) | insufficient | insufficient ! |
 | KXAAAGASCDUT | 72h+ | 0-10 | 13 | 5 | 3.5 | 0.00 | -3.50 (-6.69) | 4.8 | -6.31 / -6.23 (-5.43) | +1.00 / +0.99 (+16.00) | insufficient | insufficient ! |
 | KXBRENTD | 2-6h | 75-90 | 4 | 4 | 88.2 | 1.00 | +11.75 (+17.76) | 1.5 | +10.31 / +10.31 (+15.46) | -13.27 / -13.27 (-19.50) | insufficient ! | insufficient |
 | KXAAAGASCDHI | 72h+ | 0-10 | 12 | 7 | 5.2 | 0.00 | -5.25 (-10.83) | 8.3 | -10.01 / -9.64 (-9.69) | +1.01 / +1.00 (+15.00) | insufficient | insufficient ! |
 | KXAAAGASCDKS | 72h+ | 0-10 | 15 | 7 | 3.0 | 0.00 | -3.03 (-6.61) | 3.9 | -5.34 / -5.16 (-5.82) | +0.99 / +1.00 (+15.00) | insufficient | insufficient ! |
-| KXNATGASD | 6-24h | 10-25 | 10 | 3 | 20.9 | 0.00 | -20.90 (-16.56) | 3.6 | -23.93 / -25.47 (-18.30) | +18.02 / +19.47 (+14.73) | insufficient | insufficient ! |
+| KXCOPPERD | 6-24h | 75-90 | 11 | 5 | 83.6 | 1.00 | +16.36 (+14.80) | 1.6 | +14.63 / +14.84 (+14.81) | -18.17 / -18.40 (-14.74) | insufficient ! | insufficient |
 | KXAAAGASCDAZ | 72h+ | 50-75 | 7 | 7 | 61.1 | 1.00 | +38.93 (+20.65) | 68.1 | +4.53 / +4.53 (+14.22) | -74.33 / -74.33 (-20.64) | insufficient ! | insufficient |
-| KXGOLDD | 0-2h | 90-100 | 10 | 4 | 96.2 | 1.00 | +3.80 (+16.26) | 1.0 | +3.08 / +3.11 (+14.16) | -4.59 / -4.62 (-18.42) | insufficient ! | insufficient |
-| KXNATGASD | 2-6h | 10-25 | 22 | 4 | 16.9 | 0.00 | -16.89 (-13.89) | 3.4 | -19.64 / -19.19 (-13.05) | +14.29 / +14.35 (+14.15) | insufficient | insufficient ! |
 | KXCOPPERD | 24-72h | 90-100 | 4 | 3 | 93.6 | 1.00 | +6.38 (+9.93) | 3.2 | +4.43 / +4.35 (+14.00) | -8.52 / -8.34 (-8.49) | insufficient ! | insufficient |
+| ALL | 6-24h | 90-100 | 250 | 56 | 96.0 | 1.00 | +4.01 (+16.37) | 2.4 | +2.61 / +2.56 (+13.75) | -5.56 / -5.04 (-15.45) | unproven ! | no edge |
+| KXNATGASD | 0-2h | 10-25 | 9 | 5 | 17.8 | 0.00 | -17.83 (-20.85) | 2.3 | -20.07 / -19.97 (-29.99) | +15.70 / +15.26 (+13.71) | insufficient | insufficient ! |
 | KXPALLADIUM15M | 0-2h | 50-75 | 3 | 3 | 70.5 | 1.00 | +29.50 (+14.17) | 1.0 | +27.56 / +27.56 (+13.65) | -31.47 / -31.47 (-14.69) | insufficient ! | insufficient |
-| KXNATGASD | 6-24h | 75-90 | 35 | 4 | 83.9 | 1.00 | +16.14 (+43.30) | 3.3 | +13.63 / +13.27 (+13.54) | -18.82 / -19.11 (-37.05) | insufficient ! | insufficient |
+| KXSILVERD | 2-6h | 25-50 | 4 | 4 | 39.0 | 1.00 | +61.00 (+13.78) | 1.0 | +58.87 / +58.87 (+13.11) | -63.12 / -63.12 (-14.49) | insufficient ! | insufficient |
+| KXNATGASD | 0-2h | 0-10 | 36 | 5 | 3.3 | 0.00 | -3.29 (-15.60) | 2.6 | -4.89 / -4.99 (-14.16) | +1.86 / +1.96 (+13.09) | insufficient | insufficient ! |
+| KXCOPPERD | 6-24h | 10-25 | 8 | 5 | 14.6 | 0.00 | -14.62 (-13.05) | 2.5 | -16.81 / -16.83 (-13.09) | +12.57 / +12.59 (+13.05) | insufficient | insufficient ! |
 | KXAAAGASCDVA | 72h+ | 50-75 | 3 | 3 | 63.8 | 1.00 | +36.17 (+5.91) | 63.7 | +4.04 / +4.04 (+13.03) | -69.32 / -69.32 (-5.81) | insufficient ! | insufficient |
 | KXAAAGASCDIN | 72h+ | 0-10 | 15 | 6 | 3.2 | 0.00 | -3.23 (-5.83) | 4.3 | -5.75 / -5.52 (-5.16) | +0.99 / +1.01 (+13.00) | insufficient | insufficient ! |
-| ALL | 6-24h | 90-100 | 229 | 52 | 96.0 | 1.00 | +4.03 (+15.20) | 2.5 | +2.60 / +2.53 (+12.69) | -5.62 / -5.05 (-14.40) | unproven ! | no edge |
+| KXGOLDD | 2-6h | 0-10 | 24 | 5 | 3.0 | 0.00 | -3.00 (-19.35) | 1.1 | -3.78 / -3.82 (-26.79) | +2.29 / +2.27 (+12.95) | insufficient | insufficient ! |
 | KXAAAGASCDMD | 72h+ | 0-10 | 14 | 7 | 2.8 | 0.00 | -2.82 (-10.94) | 3.4 | -4.80 / -4.91 (-8.86) | +1.06 / +1.06 (+12.39) | insufficient | insufficient ! |
-| KXCOPPERD | 6-24h | 75-90 | 9 | 4 | 83.4 | 1.00 | +16.56 (+12.01) | 1.8 | +14.75 / +15.03 (+11.82) | -18.44 / -18.76 (-12.17) | insufficient ! | insufficient |
-| KXGOLDD | 2-6h | 90-100 | 14 | 4 | 96.7 | 1.00 | +3.32 (+11.95) | 1.6 | +2.33 / +2.33 (+11.62) | -4.42 / -4.40 (-10.86) | insufficient ! | insufficient |
+| KXBRENTD | 6-24h | 75-90 | 8 | 5 | 83.1 | 1.00 | +16.94 (+12.25) | 1.4 | +15.31 / +15.83 (+12.26) | -18.63 / -19.34 (-12.22) | insufficient ! | insufficient |
 | KXNATGASD | 2-6h | 90-100 | 73 | 4 | 96.1 | 1.00 | +3.88 (+11.26) | 2.9 | +2.26 / +2.37 (+11.61) | -5.70 / -6.01 (-10.80) | insufficient ! | insufficient |
-| KXCOPPERD | 24-72h | 50-75 | 7 | 4 | 60.9 | 1.00 | +39.14 (+12.17) | 3.4 | +35.82 / +37.12 (+11.25) | -42.52 / -43.80 (-13.13) | insufficient ! | insufficient |
-| KXBRENTD | 2-6h | 90-100 | 9 | 4 | 97.3 | 1.00 | +2.67 (+11.19) | 1.8 | +1.65 / +1.71 (+11.00) | -3.80 / -3.87 (-9.71) | insufficient ! | insufficient |
-| KXGOLDD | 2-6h | 0-10 | 20 | 4 | 3.0 | 0.00 | -2.95 (-15.95) | 1.1 | -3.74 / -3.77 (-21.70) | +2.24 / +2.20 (+10.66) | insufficient | insufficient ! |
-| KXCOPPERD | 6-24h | 10-25 | 6 | 4 | 14.2 | 0.00 | -14.17 (-10.36) | 2.3 | -16.24 / -16.42 (-10.46) | +12.21 / +12.33 (+10.28) | insufficient | insufficient ! |
+| KXGOLDD | 2-6h | 90-100 | 17 | 5 | 96.6 | 1.00 | +3.41 (+14.32) | 1.5 | +2.47 / +2.49 (+11.28) | -4.46 / -4.45 (-14.02) | insufficient ! | insufficient |
+| KXCOPPERD | 24-72h | 10-25 | 9 | 5 | 17.0 | 0.00 | -17.00 (-12.63) | 3.6 | -19.84 / -18.35 (-14.05) | +14.33 / +13.11 (+11.14) | insufficient | insufficient ! |
+| KXGOLDD | 6-24h | 90-100 | 38 | 5 | 96.4 | 1.00 | +3.59 (+14.31) | 1.6 | +2.63 / +2.65 (+11.03) | -4.66 / -4.78 (-15.23) | insufficient ! | insufficient |
+| ALL | 0-2h | 90-100 | 182 | 75 | 95.4 | 0.99 | +4.06 (+14.24) | 4.2 | +1.80 / +2.15 (+10.38) | -6.58 / -6.22 (-13.56) | candidate | no edge |
 | KXAAAGASCDGA | 72h+ | 25-50 | 8 | 6 | 40.1 | 0.00 | -40.06 (-16.15) | 76.6 | -79.42 / -80.02 (-16.40) | +1.63 / +1.63 (+10.25) | insufficient | insufficient ! |
-| KXSILVERD | 2-6h | 25-50 | 3 | 3 | 41.2 | 1.00 | +58.83 (+10.78) | 1.0 | +56.67 / +56.67 (+10.23) | -60.98 / -60.98 (-11.36) | insufficient ! | insufficient |
 | KXAAAGASCDMS | 72h+ | 0-10 | 7 | 3 | 3.4 | 0.00 | -3.43 (-10.00) | 4.6 | -6.08 / -5.92 (-10.21) | +1.06 / +1.03 (+10.00) | insufficient | insufficient ! |
+| KXNATGASD | 6-24h | 10-25 | 21 | 4 | 18.3 | 0.00 | -18.33 (-11.15) | 3.6 | -21.26 / -23.81 (-12.35) | +15.57 / +17.94 (+9.99) | insufficient | insufficient ! |
 | KXSILVERD | 2-6h | 75-90 | 4 | 4 | 81.4 | 1.00 | +18.62 (+10.73) | 1.3 | +16.96 / +16.96 (+9.99) | -20.34 / -20.34 (-11.45) | insufficient ! | insufficient |
+| KXAAAGASCDCO | 72h+ | 50-75 | 3 | 3 | 62.7 | 1.00 | +37.33 (+6.46) | 68.0 | +3.10 / +3.10 (+9.90) | -72.59 / -72.59 (-6.48) | insufficient ! | insufficient |
+| ALL | 72h+ | 90-100 | 40 | 26 | 94.7 | 1.00 | +5.34 (+16.12) | 5.8 | +2.28 / +2.28 (+9.76) | -8.74 / -10.37 (-13.67) | unproven ! | no edge |
+| KXSILVERD | 6-24h | 90-100 | 28 | 5 | 96.6 | 1.00 | +3.39 (+10.79) | 1.5 | +2.46 / +2.66 (+9.65) | -4.42 / -4.64 (-11.31) | insufficient ! | insufficient |
+| KXGOLDD | 0-2h | 90-100 | 12 | 5 | 95.9 | 1.00 | +4.08 (+10.96) | 1.0 | +3.34 / +3.42 (+9.60) | -4.89 / -4.98 (-12.32) | insufficient ! | insufficient |
 
 ## Per-series totals (all horizons and prices)
 
 | series | horizon | price | obs | events | mid | hit | cal (t) | spread | YES net obs / event (t) | NO net obs / event (t) | YES | NO |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| ALL | ALL | ALL | 3928 | 525 | 43.7 | 0.43 | -0.33 (-4.72) | 17.9 | -10.00 / -19.00 (-23.91) | -9.23 / -14.20 (-24.52) | no edge | no edge |
+| ALL | ALL | ALL | 4431 | 540 | 43.6 | 0.42 | -2.01 (-4.69) | 16.2 | -10.89 / -18.73 (-23.37) | -6.77 / -13.70 (-22.47) | no edge | no edge |
 | KXAAAGASCDAK | ALL | ALL | 41 | 9 | 28.1 | 0.22 | -6.12 (-3.20) | 44.0 | -29.12 / -30.05 (-6.27) | -16.19 / -16.86 (-6.94) | insufficient | insufficient |
 | KXAAAGASCDAL | ALL | ALL | 31 | 9 | 33.0 | 0.29 | -3.98 (-2.47) | 35.4 | -22.34 / -22.21 (-5.91) | -14.20 / -14.68 (-8.36) | insufficient | insufficient |
 | KXAAAGASCDAR | ALL | ALL | 35 | 9 | 27.7 | 0.26 | -2.01 (+0.17) | 27.9 | -16.72 / -15.12 (-3.87) | -12.52 / -16.26 (-3.36) | insufficient | insufficient |
@@ -115,31 +115,31 @@ Money is in cents per contract, net of the taker entry fee on a 100 lot; no exit
 | KXAAAGASD | ALL | ALL | 97 | 9 | 41.3 | 0.44 | +2.98 (+0.77) | 1.6 | +1.78 / +3.39 (+0.57) | -4.16 / -5.67 (-0.97) | insufficient | insufficient |
 | KXAAAGASW | ALL | ALL | 36 | 2 | 43.4 | 0.47 | +3.82 (+0.67) | 1.3 | +2.71 / +13.99 (+0.62) | -4.91 / -16.22 (-0.72) | insufficient | insufficient |
 | KXAAAGASWNJ | ALL | ALL | 18 | 1 | 66.8 | 0.78 | +11.03 (-) | 26.3 | -2.51 / -2.51 (-) | -24.92 / -24.92 (-) | insufficient | insufficient |
-| KXBRENTD | ALL | ALL | 151 | 4 | 49.3 | 0.56 | +6.28 (+0.53) | 1.9 | +4.57 / +3.44 (+0.35) | -7.99 / -6.82 (-0.70) | insufficient | insufficient |
+| KXBRENTD | ALL | ALL | 201 | 5 | 50.1 | 0.55 | +5.14 (+0.59) | 1.9 | +3.42 / +2.74 (+0.36) | -6.87 / -6.15 (-0.81) | insufficient | insufficient |
 | KXBRENTW | ALL | ALL | 23 | 1 | 50.7 | 0.43 | -7.17 (-) | 3.0 | -9.35 / -9.35 (-) | +4.97 / +4.97 (-) | insufficient | insufficient ! |
-| KXCOPPERD | ALL | ALL | 142 | 4 | 58.2 | 0.67 | +8.70 (+1.70) | 2.4 | +6.76 / +6.66 (+1.31) | -10.67 / -10.56 (-2.11) | insufficient | insufficient |
+| KXCOPPERD | ALL | ALL | 183 | 5 | 53.2 | 0.58 | +4.72 (+0.96) | 2.5 | +2.73 / +3.08 (+0.58) | -6.73 / -7.07 (-1.35) | insufficient | insufficient |
 | KXCOPPERW | ALL | ALL | 36 | 1 | 66.0 | 0.78 | +11.79 (-) | 5.2 | +8.30 / +8.30 (-) | -15.35 / -15.35 (-) | insufficient ! | insufficient |
 | KXDIESELD | ALL | ALL | 121 | 9 | 45.4 | 0.47 | +1.71 (+0.64) | 3.4 | -0.42 / +0.58 (+0.15) | -3.87 / -4.64 (-1.10) | insufficient | insufficient |
 | KXDIESELW | ALL | ALL | 33 | 2 | 46.3 | 0.45 | -0.89 (+0.47) | 2.3 | -2.49 / +0.76 (+0.15) | -0.72 / -4.36 (-0.76) | insufficient | insufficient |
 | KXEIACRUDEW | ALL | ALL | 45 | 1 | 54.6 | 0.62 | +7.62 (-) | 23.5 | -5.05 / -5.05 (-) | -20.27 / -20.27 (-) | insufficient | insufficient |
-| KXGOLDD | ALL | ALL | 219 | 4 | 50.0 | 0.52 | +1.55 (+0.54) | 1.7 | +0.07 / +0.62 (+0.16) | -3.04 / -3.58 (-0.93) | insufficient | insufficient |
+| KXGOLDD | ALL | ALL | 282 | 5 | 50.1 | 0.48 | -1.86 (-0.25) | 1.6 | -3.32 / -2.53 (-0.58) | +0.40 / -0.40 (-0.09) | insufficient | insufficient |
 | KXGOLDW | ALL | ALL | 45 | 1 | 51.1 | 0.51 | -0.00 (-) | 1.8 | -1.70 / -1.70 (-) | -1.70 / -1.70 (-) | insufficient | insufficient |
 | KXHORMUZMAX | ALL | ALL | 24 | 1 | 17.3 | 0.17 | -0.60 (-) | 8.1 | -5.43 / -5.43 (-) | -4.07 / -4.07 (-) | insufficient | insufficient |
 | KXHORMUZPEAK | ALL | ALL | 31 | 1 | 48.7 | 0.48 | -0.35 (-) | 8.5 | -5.56 / -5.56 (-) | -4.79 / -4.79 (-) | insufficient | insufficient |
 | KXHORMUZWEEKLY | ALL | ALL | 55 | 1 | 59.0 | 0.67 | +8.32 (-) | 13.4 | +0.91 / +0.91 (-) | -15.82 / -15.82 (-) | insufficient ! | insufficient |
 | KXHORMUZZERO | ALL | ALL | 2 | 1 | 3.2 | 0.00 | -3.25 (-) | 4.5 | -5.87 / -5.87 (-) | +0.93 / +0.93 (-) | insufficient | insufficient ! |
-| KXNATGASD | ALL | ALL | 476 | 4 | 66.7 | 0.68 | +1.33 (+0.29) | 3.1 | -1.09 / -1.10 (-0.24) | -3.83 / -3.83 (-0.81) | insufficient | insufficient |
+| KXNATGASD | ALL | ALL | 680 | 5 | 57.2 | 0.50 | -6.94 (-0.64) | 3.5 | -9.62 / -6.78 (-1.01) | +4.22 / +1.54 (+0.24) | insufficient | insufficient |
 | KXNATGASW | ALL | ALL | 35 | 1 | 36.6 | 0.40 | +3.36 (-) | 3.5 | +0.83 / +0.83 (-) | -5.84 / -5.84 (-) | insufficient ! | insufficient |
-| KXPALLADIUM15M | ALL | ALL | 12 | 12 | 58.3 | 0.67 | +8.38 (+1.20) | 1.1 | +6.86 / +6.86 (+0.99) | -9.90 / -9.90 (-1.40) | no edge | no edge |
-| KXPALLADIUMH | ALL | ALL | 151 | 13 | 44.4 | 0.39 | -5.29 (-1.39) | 14.6 | -13.60 / -15.87 (-2.89) | -2.99 / -0.73 (-0.14) | no edge | no edge |
-| KXPLATINUM15M | ALL | ALL | 13 | 13 | 49.8 | 0.54 | +4.04 (+0.55) | 1.3 | +2.48 / +2.48 (+0.34) | -5.59 / -5.59 (-0.76) | no edge | no edge |
-| KXPLATINUMH | ALL | ALL | 176 | 16 | 52.7 | 0.51 | -1.54 (+0.19) | 11.4 | -8.03 / -7.51 (-1.21) | -5.02 / -9.99 (-1.45) | no edge | no edge |
-| KXSILVERD | ALL | ALL | 188 | 4 | 49.9 | 0.56 | +6.52 (+0.95) | 1.8 | +4.95 / +4.68 (+0.72) | -8.08 / -7.80 (-1.18) | insufficient | insufficient |
+| KXPALLADIUM15M | ALL | ALL | 14 | 14 | 56.7 | 0.64 | +7.57 (+1.21) | 1.1 | +6.03 / +6.03 (+0.97) | -9.13 / -9.13 (-1.44) | no edge | no edge |
+| KXPALLADIUMH | ALL | ALL | 159 | 15 | 45.1 | 0.38 | -6.76 (-2.11) | 14.3 | -14.92 / -20.42 (-3.51) | -1.37 / +4.63 (+0.76) | no edge | no edge |
+| KXPLATINUM15M | ALL | ALL | 16 | 16 | 50.4 | 0.56 | +5.87 (+0.78) | 1.2 | +4.32 / +4.32 (+0.57) | -7.43 / -7.43 (-0.98) | no edge | no edge |
+| KXPLATINUMH | ALL | ALL | 200 | 18 | 53.0 | 0.54 | +0.48 (+0.35) | 11.7 | -6.14 / -6.36 (-1.14) | -7.20 / -10.46 (-1.69) | no edge | no edge |
+| KXSILVERD | ALL | ALL | 235 | 5 | 48.8 | 0.52 | +3.11 (+0.47) | 1.7 | +1.53 / +1.31 (+0.21) | -4.69 / -4.47 (-0.73) | insufficient | insufficient |
 | KXSILVEREVENT | ALL | ALL | 1 | 1 | 22.0 | 0.00 | -22.00 (-) | 38.0 | -42.70 / -42.70 (-) | +2.79 / +2.79 (-) | insufficient | insufficient ! |
 | KXSILVERW | ALL | ALL | 19 | 1 | 51.0 | 0.58 | +6.87 (-) | 1.4 | +5.47 / +5.47 (-) | -8.26 / -8.26 (-) | insufficient ! | insufficient |
 | KXSPRLVL | ALL | ALL | 3 | 1 | 41.5 | 0.33 | -8.17 (-) | 38.3 | -28.62 / -28.62 (-) | -11.80 / -11.80 (-) | insufficient | insufficient |
 | KXTTFD | ALL | ALL | 22 | 4 | 47.4 | 0.45 | -1.91 (+0.34) | 6.9 | -6.24 / +0.02 (+0.00) | -2.39 / -8.68 (-0.67) | insufficient | insufficient |
 | KXTTFW | ALL | ALL | 2 | 1 | 8.0 | 0.00 | -8.00 (-) | 6.0 | -11.68 / -11.68 (-) | +4.67 / +4.67 (-) | insufficient | insufficient ! |
-| KXWTI | ALL | ALL | 155 | 4 | 47.8 | 0.51 | +3.13 (+0.18) | 2.2 | +1.32 / -0.58 (-0.08) | -4.94 / -3.05 (-0.43) | insufficient | insufficient |
+| KXWTI | ALL | ALL | 216 | 5 | 48.1 | 0.47 | -1.31 (-0.25) | 2.2 | -3.12 / -3.34 (-0.55) | -0.49 / -0.28 (-0.05) | insufficient | insufficient |
 | KXWTIHIT | ALL | ALL | 1 | 1 | 3.0 | 0.00 | -3.00 (-) | 4.0 | -5.34 / -5.34 (-) | +0.93 / +0.93 (-) | insufficient | insufficient ! |
 | KXWTIW | ALL | ALL | 32 | 1 | 14.0 | 0.16 | +1.59 (-) | 2.2 | -0.17 / -0.17 (-) | -3.24 / -3.24 (-) | insufficient | insufficient |
