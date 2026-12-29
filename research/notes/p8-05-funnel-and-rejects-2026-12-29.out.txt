@@ -1,0 +1,188 @@
+== replica check at last tick 12-29 04:08Z | ledger notes: GOL:mo,WTI:fl,BRE:fl,SIL:mo,COP:mo,NAT:mo ; mem fl GOLD 0 WTI 4 BRENT 3 SILVER 0 COPPER 0 NG 0
+   replica: GOL:mo,WTI:fl,BRE:fl,SIL:mo,COP:mo,HHG:mo ; fl {'KXGOLDPERP': 0, 'KXWTIFUTURE': 4, 'KXBRENTFUTURE': 3, 'KXSILVERPERP': 0, 'KXCOPPERPERP': 0, 'KXHHGASFUTURE': 0}
+   ledger mem fl {'KXGOLDPERP': 0, 'KXWTIFUTURE': 4, 'KXBRENTFUTURE': 3, 'KXSILVERPERP': 0, 'KXCOPPERPERP': 0, 'KXHHGASFUTURE': 0} | notes ['perp GOL:mo,WTI:fl,BRE:fl,SIL:mo,COP:mo,NAT:mo q0'] | rej 19 | post_only buy would cross the ask | n_fills 25 | errs 0 | last_error None
+
+== 1. TICK-LEVEL GATE (every 2-min tick; replica of perp_state/near_reopen/flat_hold; 'blocked' risk flag assumed False)
+-- 12-27: 741 ticks (12-27 00:00Z..12-27 23:59Z), pull window 20:00-23:30Z = 108 ticks = 14.6% of ticks
+   series    shut  flat  moving unk | pull  hold(fl<5) | gate-open (quotable) | open-flag source frame/bars
+   KXGOLDD       0   435    306   0 |   12     145   |   278 =  37.5%        | 154/587
+   KXWTI       710    22      9   0 |  100       3   |   629 =  84.9%        | 154/587
+   KXBRENTD    710    26      5   0 |  103       0   |   633 =  85.4%        | 154/587
+   KXSILVERD     0   465    276   0 |   13     121   |   331 =  44.7%        | 154/587
+   KXCOPPERD   710    27      4   0 |  106       2   |   629 =  84.9%        | 154/587
+   KXNATGASD   710    27      4   0 |  105       4   |   628 =  84.8%        | 154/587
+   (pull/hold/moving columns of 'why' are exclusive, in code order: moving|unknown, then pull, then hold; shut perps are quotable outside the pull)
+-- 12-28: 737 ticks (12-28 00:01Z..12-28 23:59Z), pull window 20:00-23:30Z = 107 ticks = 14.5% of ticks
+   series    shut  flat  moving unk | pull  hold(fl<5) | gate-open (quotable) | open-flag source frame/bars
+   KXGOLDD       0   368    369   0 |  100     177   |    91 =  12.3%        | 737/0
+   KXWTI        31   509    197   0 |  103     191   |   246 =  33.4%        | 737/0
+   KXBRENTD     31   513    193   0 |   97     197   |   250 =  33.9%        | 737/0
+   KXSILVERD     0   368    369   0 |  100     195   |    73 =   9.9%        | 737/0
+   KXCOPPERD     0   581    156   0 |   95     190   |   296 =  40.2%        | 737/0
+   KXNATGASD     0   461    276   0 |   89     180   |   192 =  26.1%        | 737/0
+   (pull/hold/moving columns of 'why' are exclusive, in code order: moving|unknown, then pull, then hold; shut perps are quotable outside the pull)
+-- 12-29: 129 ticks (12-29 00:01Z..12-29 04:08Z), pull window 20:00-23:30Z = 0 ticks = 0.0% of ticks
+   series    shut  flat  moving unk | pull  hold(fl<5) | gate-open (quotable) | open-flag source frame/bars
+   KXGOLDD       0    72     57   0 |    0      56   |    16 =  12.4%        | 129/0
+   KXWTI         0   103     26   0 |    0      22   |    81 =  62.8%        | 129/0
+   KXBRENTD      0   100     29   0 |    0      26   |    74 =  57.4%        | 129/0
+   KXSILVERD     0    66     63   0 |    0      56   |    10 =   7.8%        | 129/0
+   KXCOPPERD     0    64     65   0 |    0      42   |    22 =  17.1%        | 129/0
+   KXNATGASD     0   112     17   0 |    0      18   |    94 =  72.9%        | 129/0
+   (pull/hold/moving columns of 'why' are exclusive, in code order: moving|unknown, then pull, then hold; shut perps are quotable outside the pull)
+
+== 1b. LADDER_CAP (50 contracts |YES|+|NO| per series, over open positions; a rung needs 2x10 free): ticks with held > 30 (room < 20 => no quote at all)
+   12-27: KXGOLDD 465/741 (63%; of which gate-open 126) | KXWTI 741/741 (100%; of which gate-open 629) | KXBRENTD 633/741 (85%; of which gate-open 525) | KXSILVERD 0/741 (0%; of which gate-open 0) | KXCOPPERD 0/741 (0%; of which gate-open 0) | KXNATGASD 0/741 (0%; of which gate-open 0)
+   12-28: KXGOLDD 677/737 (92%; of which gate-open 91) | KXWTI 724/737 (98%; of which gate-open 233) | KXBRENTD 677/737 (92%; of which gate-open 234) | KXSILVERD 0/737 (0%; of which gate-open 0) | KXCOPPERD 0/737 (0%; of which gate-open 0) | KXNATGASD 0/737 (0%; of which gate-open 0)
+   12-29: KXGOLDD 0/129 (0%; of which gate-open 0) | KXWTI 0/129 (0%; of which gate-open 0) | KXBRENTD 0/129 (0%; of which gate-open 0) | KXSILVERD 0/129 (0%; of which gate-open 0) | KXCOPPERD 0/129 (0%; of which gate-open 0) | KXNATGASD 0/129 (0%; of which gate-open 0)
+   held timeline per series (hh:mm = ts of the fill/settlement that changed it):
+   KXGOLDD    26 18:03Z:20 27 08:55Z:40 28 22:02Z:0
+   KXWTI      26 00:54Z:10 26 01:56Z:19 26 02:47Z:26 26 03:00Z:30 26 03:02Z:37 28 23:34Z:19 28 23:36Z:0
+   KXBRENTD   26 00:46Z:2 26 05:19Z:10 26 05:21Z:15 26 05:27Z:17 26 05:29Z:22 26 19:57Z:27 27 02:44Z:28 27 03:27Z:32 28 22:02Z:0 29 03:11Z:4
+   KXSILVERD  
+   KXCOPPERD  26 13:40Z:5 26 18:26Z:6 27 04:37Z:10 27 08:51Z:20 27 18:28Z:24 28 22:10Z:0
+   KXNATGASD  28 03:06Z:2 28 03:59Z:3 28 22:10Z:0
+
+== 2. BOOK FUNNEL at the 30-min full frames (exact book the bot saw at that slow tick). Row = sum over frames of rung counts.
+   caveat: frames drop un-traded rungs (vol24==0) that the bot did not watch, so rung counts are a LOWER bound on ctx.markets.
+   cols: fr=frames, rows=series rows in frame, quoted=yb,ya,nb present, win=close>12h (min_hours), spr=spread>=4 ticks (min_spread_ticks), band=mid in .05-.95 (p_lo/p_hi), both=spr&band,
+         ev=events with >=1, pick=top-2 per event (rungs), room=pass ladder_cap room(>=20 free), posts=orders wanted (bid+1 tick, never within 1 tick of other ask)
+   'G' = same, restricted to frames whose tick the perp gate was open for that series
+-- 12-27: 46 full frames
+   series      fr  rows quoted   win   spr  band  both  ev  pick room posts |  G: fr  win  both pick room posts | frames w/ posts all/G | mean held
+   KXGOLDD     46   728    632   632     8   530     8   7     8    3     6 |     18  235     3    3    2     4 |   3/  2             |  32.6
+   KXWTI       46   933    807   807   423   691   366  88   173    0     0 |     40  691   322  151    0     0 |   0/  0             |  37.0
+   KXBRENTD    46   511    467   467    52   366    52  21    31    6    12 |     40  405    48   27    6    12 |   6/  6             |  31.4
+   KXSILVERD   46   452    450   450    23   422    19  14    19   19    38 |     23  219     8    8    8    16 |  14/  5             |   0.0
+   KXCOPPERD   46   374    360   360   330   343   316  45    90   62   124 |     40  308   278   78   56   112 |  45/ 39             |  16.5
+   KXNATGASD   46   788    788   788   410   788   410  46    92   92   184 |     39  632   305   78   78   156 |  46/ 39             |   0.0
+-- 12-28: 47 full frames
+   series      fr  rows quoted   win   spr  band  both  ev  pick room posts |  G: fr  win  both pick room posts | frames w/ posts all/G | mean held
+   KXGOLDD     47  1142    731   503    16   399    16  13    16    1     2 |      3   15     5    5    0     0 |   1/  0             |  36.6
+   KXWTI       47  1421   1034   877   163   648   152  35    67    0     0 |     15  298    61   23    0     0 |   0/  0             |  36.2
+   KXBRENTD    47   774    626   443    31   385    31  23    29    2     4 |     16  138    13   11    1     2 |   2/  1             |  29.3
+   KXSILVERD   47   932    540   363    25   303    25  14    23   23    46 |      3   16     6    6    6    12 |  14/  3             |   0.0
+   KXCOPPERD   47   904    446   287    28   204    25  18    24   18    36 |     20  125     9    8    7    14 |  18/  7             |  22.0
+   KXNATGASD   47  2896   2150  1176   673  1078   622  38    70   70   140 |     10  483   297   20   20    40 |  38/ 10             |   2.3
+-- 12-29: 8 full frames
+   series      fr  rows quoted   win   spr  band  both  ev  pick room posts |  G: fr  win  both pick room posts | frames w/ posts all/G | mean held
+   KXGOLDD      8   183    150   150     0   105     0   0     0    0     0 |      0    0     0    0    0     0 |   0/  0             |   0.0
+   KXWTI        8   151    143   143    39   121    39   6    12   12    24 |      6  103    28    8    8    16 |   6/  4             |   0.0
+   KXBRENTD     8   106     93    93     3    79     3   3     3    3     6 |      6   68     2    2    2     4 |   3/  2             |   1.0
+   KXSILVERD    8   120    110   110     0    72     0   0     0    0     0 |      0    0     0    0    0     0 |   0/  0             |   0.0
+   KXCOPPERD    8    47     41    41    12    20     3   3     3    3     6 |      1    8     1    1    1     2 |   3/  1             |   0.0
+   KXNATGASD    8   174    158   158    64   110    50   8    16   16    32 |      6  119    36   12   12    24 |   8/  6             |   0.0
+
+== 3. LADDERS (events) seen in frames: first/last frame, close, rungs recorded, eligibility window (close-12h)
+   KXBRENTD   KXBRENTD-26DEC2817       close 12-28 22:00Z  listed (market 'open') 12-25 10:00Z  first frame 12-26 12:10Z  last 12-28 21:40Z  eligible until 12-28 10:00Z  rungs recorded first/max 11/14
+   KXCOPPERD  KXCOPPERD-26DEC2817      close 12-28 22:00Z  listed (market 'open') 12-25 10:00Z  first frame 12-26 12:10Z  last 12-28 21:40Z  eligible until 12-28 10:00Z  rungs recorded first/max 6/20
+   KXGOLDD    KXGOLDD-26DEC2817        close 12-28 22:00Z  listed (market 'open') 12-25 10:00Z  first frame 12-26 12:10Z  last 12-28 21:40Z  eligible until 12-28 10:00Z  rungs recorded first/max 12/24
+   KXNATGASD  KXNATGASD-26DEC2817      close 12-28 22:00Z  listed (market 'open') 12-25 10:00Z  first frame 12-26 12:10Z  last 12-28 21:40Z  eligible until 12-28 10:00Z  rungs recorded first/max 20/88
+   KXSILVERD  KXSILVERD-26DEC2817      close 12-28 22:00Z  listed (market 'open') 12-25 10:00Z  first frame 12-26 12:10Z  last 12-28 21:40Z  eligible until 12-28 10:00Z  rungs recorded first/max 9/20
+   KXWTI      KXWTI-26DEC2818          close 12-28 23:30Z  listed (market 'open') 12-24 00:30Z  first frame 12-26 12:10Z  last 12-28 23:12Z  eligible until 12-28 11:30Z  rungs recorded first/max 17/22
+   KXBRENTD   KXBRENTD-26DEC2917       close 12-29 22:00Z  listed (market 'open') 12-28 10:01Z  first frame 12-28 10:21Z  last 12-29 03:48Z  eligible until 12-29 10:00Z  rungs recorded first/max 3/15
+   KXCOPPERD  KXCOPPERD-26DEC2917      close 12-29 22:00Z  listed (market 'open') 12-28 10:01Z  first frame 12-28 10:52Z  last 12-29 03:48Z  eligible until 12-29 10:00Z  rungs recorded first/max 2/10
+   KXGOLDD    KXGOLDD-26DEC2917        close 12-29 22:00Z  listed (market 'open') 12-28 10:01Z  first frame 12-28 10:52Z  last 12-29 03:48Z  eligible until 12-29 10:00Z  rungs recorded first/max 3/23
+   KXNATGASD  KXNATGASD-26DEC2917      close 12-29 22:00Z  listed (market 'open') 12-28 10:01Z  first frame 12-28 10:52Z  last 12-29 03:48Z  eligible until 12-29 10:00Z  rungs recorded first/max 3/24
+   KXSILVERD  KXSILVERD-26DEC2917      close 12-29 22:00Z  listed (market 'open') 12-28 10:01Z  first frame 12-28 11:54Z  last 12-29 03:48Z  eligible until 12-29 10:00Z  rungs recorded first/max 1/17
+   KXWTI      KXWTI-26DEC2918          close 12-29 23:30Z  listed (market 'open') 12-25 00:30Z  first frame 12-26 12:10Z  last 12-29 03:48Z  eligible until 12-29 11:30Z  rungs recorded first/max 3/14
+   KXWTI      KXWTI-26DEC3018          close 12-30 23:30Z  listed (market 'open') 12-29 00:31Z  first frame 12-29 01:14Z  last 12-29 03:48Z  eligible until 12-30 11:30Z  rungs recorded first/max 6/8
+   rungs LISTED per event in data/cache/universe_ids.json (ts 12-29 04:00Z; all listed ids, not just recorded): KXBRENTD-26DEC2917=20, KXCOPPERD-26DEC2917=50, KXGOLDD-26DEC2917=40, KXNATGASD-26DEC2917=80, KXSILVERD-26DEC2917=40, KXWTI-26DEC2918=30, KXWTI-26DEC3018=30
+
+== 4. WANTS PER 2-MIN TICK (book = last full frame <= tick: INFERENCE between frames; perp gate exact)
+   series    day   ticks gate-open  gate&room&book-offers-a-want  mean wants(orders)  | ticks with no rung passing spread+band (ignoring gate) | ticks with NO rung >12h to close (min_hours)
+   KXGOLDD   12-27   741     278            22 ( 3.0% of ticks)         2.0      |  630 (85.0%) |    0 ( 0.0%)
+   KXWTI     12-27   741     629             0 ( 0.0% of ticks)         0.0      |    0 ( 0.0%) |    0 ( 0.0%)
+   KXBRENTD  12-27   741     633           111 (15.0% of ticks)         2.0      |  395 (53.3%) |    0 ( 0.0%)
+   KXSILVERD 12-27   741     331            83 (11.2% of ticks)         3.3      |  503 (67.9%) |    0 ( 0.0%)
+   KXCOPPERD 12-27   741     629           620 (83.7% of ticks)         2.9      |   13 ( 1.8%) |    0 ( 0.0%)
+   KXNATGASD 12-27   741     628           628 (84.8% of ticks)         4.0      |    0 ( 0.0%) |    0 ( 0.0%)
+   KXGOLDD   12-28   737      91             0 ( 0.0% of ticks)         0.0      |  531 (72.0%) |   47 ( 6.4%)
+   KXWTI     12-28   737     246             0 ( 0.0% of ticks)         0.0      |  184 (25.0%) |    0 ( 0.0%)
+   KXBRENTD  12-28   737     250            10 ( 1.4% of ticks)         2.0      |  376 (51.0%) |    0 ( 0.0%)
+   KXSILVERD 12-28   737      73            52 ( 7.1% of ticks)         3.8      |  515 (69.9%) |   93 (12.6%)
+   KXCOPPERD 12-28   737     296           100 (13.6% of ticks)         2.0      |  451 (61.2%) |   45 ( 6.1%)
+   KXNATGASD 12-28   737     192           162 (22.0% of ticks)         4.0      |  143 (19.4%) |   16 ( 2.2%)
+   KXGOLDD   12-29   129      16             0 ( 0.0% of ticks)         0.0      |  129 (100.0%) |    0 ( 0.0%)
+   KXWTI     12-29   129      81            50 (38.8% of ticks)         4.0      |   38 (29.5%) |    0 ( 0.0%)
+   KXBRENTD  12-29   129      74            30 (23.3% of ticks)         2.0      |   80 (62.0%) |    0 ( 0.0%)
+   KXSILVERD 12-29   129      10             0 ( 0.0% of ticks)         0.0      |  129 (100.0%) |    0 ( 0.0%)
+   KXCOPPERD 12-29   129      22            10 ( 7.8% of ticks)         2.0      |   86 (66.7%) |    0 ( 0.0%)
+   KXNATGASD 12-29   129      94            94 (72.9% of ticks)         4.0      |    0 ( 0.0%) |    0 ( 0.0%)
+
+== 5. REPLICA vs ACTUAL BUY FILLS (replica window starts 12-26 12:00Z; earlier fills n/a)
+   gate = replica gate at the tick of posted_ts (when recorded) ; in-want = filled token in replica wants at the full frame before / after the post
+   12-26 00:46Z KXBRENTD-26DEC2817-T88.50:Y        n/a (before replica start)
+   12-26 00:54Z KXWTI-26DEC2818-T81.49:N           n/a (before replica start)
+   12-26 01:56Z KXWTI-26DEC2818-T80.99:N           n/a (before replica start)
+   12-26 02:47Z KXWTI-26DEC2818-T80.49:N           n/a (before replica start)
+   12-26 03:00Z KXWTI-26DEC2818-T80.49:N           n/a (before replica start)
+   12-26 03:02Z KXWTI-26DEC2818-T80.49:Y           n/a (before replica start)
+   12-26 05:19Z KXBRENTD-26DEC2817-T88:N           n/a (before replica start)
+   12-26 05:21Z KXBRENTD-26DEC2817-T88:Y           n/a (before replica start)
+   12-26 05:27Z KXBRENTD-26DEC2817-T88:N           n/a (before replica start)
+   12-26 05:29Z KXBRENTD-26DEC2817-T88:N           n/a (before replica start)
+   12-26 13:40Z oid 716 KXCOPPERD-26DEC2817-T5.50:N          5 @0.38 post 12-26 13:30Z gate=True st=shut fl=0 in-want(frames 13:12,13:42)=[True, True]
+   12-26 18:03Z oid 871 KXGOLDD-26DEC2817-T3629:Y           10 @0.63 post 12-26 18:01Z gate=True st=flat fl=12 in-want(frames 17:47,18:18)=[False, False]
+   12-26 18:03Z oid 872 KXGOLDD-26DEC2817-T3629:N           10 @0.35 post 12-26 18:01Z gate=True st=flat fl=12 in-want(frames 17:47,18:18)=[False, False]
+   12-26 18:26Z oid 882 KXCOPPERD-26DEC2817-T5.52:N          1 @0.52 post 12-26 18:07Z gate=True st=shut fl=0 in-want(frames 17:47,18:18)=[True, True]
+   12-26 19:57Z oid 952 KXBRENTD-26DEC2817-T88.50:N          5 @0.55 post 12-26 19:55Z gate=True st=shut fl=0 in-want(frames 19:51,20:22)=[False, True]
+   12-27 02:44Z oid 1162 KXBRENTD-26DEC2817-T88:N             1 @0.42 post 12-27 02:11Z gate=True st=shut fl=0 in-want(frames 02:01,02:33)=[False, True]
+   12-27 03:27Z oid 1220 KXBRENTD-26DEC2817-T88:N             4 @0.43 post 12-27 03:17Z gate=True st=shut fl=0 in-want(frames 03:04,03:35)=[False, False]
+   12-27 04:37Z oid 1248 KXCOPPERD-26DEC2817-T5.52:N          4 @0.45 post 12-27 04:22Z gate=True st=shut fl=0 in-want(frames 04:06,04:37)=[True, True]
+   12-27 08:51Z oid 1358 KXCOPPERD-26DEC2817-T5.54:N         10 @0.52 post 12-27 08:27Z gate=True st=shut fl=0 in-want(frames 08:10,08:41)=[True, True]
+   12-27 08:55Z oid 1376 KXGOLDD-26DEC2817-T3639:Y           10 @0.55 post 12-27 08:53Z gate=True st=flat fl=7 in-want(frames 08:41,09:11)=[False, False]
+   12-27 08:55Z oid 1377 KXGOLDD-26DEC2817-T3639:N           10 @0.43 post 12-27 08:53Z gate=True st=flat fl=7 in-want(frames 08:41,09:11)=[False, False]
+   12-27 18:28Z oid 1753 KXCOPPERD-26DEC2817-T5.58:Y          4 @0.42 post 12-27 18:05Z gate=True st=shut fl=0 in-want(frames 17:55,18:26)=[False, True]
+   12-28 03:06Z oid 2095 KXNATGASD-26DEC2817-T2.970:N         2 @0.49 post 12-28 03:02Z gate=True st=flat fl=25 in-want(frames 02:40,03:11)=[True, True]
+   12-28 03:59Z oid 2137 KXNATGASD-26DEC2817-T2.955:N         1 @0.49 post 12-28 03:57Z gate=True st=flat fl=8 in-want(frames 03:42,04:12)=[True, False]
+   12-29 03:11Z oid 3032 KXBRENTD-26DEC2917-T89:N             4 @0.52 post 12-29 03:09Z gate=True st=flat fl=8 in-want(frames 02:46,03:17)=[False, False]
+   buy fills in replica window 15; gate open at post tick 15; token in replica wants at a neighbouring full frame 9; both 9
+
+== 6. ORDERS POSTED (ledger: acct['oid'] counts ACCEPTED orders incl. re-posts after a price change or expiry; fills carry oid+posted_ts) and RESTING order-ticks (replica)
+   oid 716 at 12-26 13:30Z; oid 2137 (post 12-28 03:57Z, last fill before the gap, filled 12-28 03:59Z); oid 3032 at 12-29 03:09Z (the one fill since); oid 3158 now (12-29 04:08Z)
+   window A 12-26 13:30Z..12-28 03:59Z = 38.5 h: 1421 orders accepted = 36.9/h ; buy-fill rows 14 (0.009 per order)
+   window B 12-28 03:59Z..12-29 04:08Z = 24.1 h: 1021 orders accepted = 42.3/h ; buy-fill rows 1 (0.000 per order)
+   replica: perp gate exact; book = last full frame (30-min) carried forward (INFERENCE). 'order-ticks' = sum over gate-open 2-min ticks of orders the bot would hold resting.
+   -- window A (1189 ticks)
+      KXGOLDD    gate-open ticks  391 (32.9%)  ticks with a want   35  order-ticks    70  per tick 0.06   buy-fill rows  4
+      KXWTI      gate-open ticks  874 (73.5%)  ticks with a want    0  order-ticks     0  per tick 0.00   buy-fill rows  0
+      KXBRENTD   gate-open ticks  884 (74.3%)  ticks with a want  133  order-ticks   266  per tick 0.22   buy-fill rows  3
+      KXSILVERD  gate-open ticks  500 (42.1%)  ticks with a want   97  order-ticks   322  per tick 0.27   buy-fill rows  0
+      KXCOPPERD  gate-open ticks  899 (75.6%)  ticks with a want  858  order-ticks  2718  per tick 2.29   buy-fill rows  5
+      KXNATGASD  gate-open ticks  934 (78.6%)  ticks with a want  934  order-ticks  3736  per tick 3.14   buy-fill rows  2
+      TOTAL order-ticks 7112  per tick 5.98  fills 14
+   -- window B (743 ticks)
+      KXGOLDD    gate-open ticks  107 (14.4%)  ticks with a want    0  order-ticks     0  per tick 0.00   buy-fill rows  0
+      KXWTI      gate-open ticks  300 (40.4%)  ticks with a want   50  order-ticks   200  per tick 0.27   buy-fill rows  0
+      KXBRENTD   gate-open ticks  291 (39.2%)  ticks with a want   40  order-ticks    80  per tick 0.11   buy-fill rows  1
+      KXSILVERD  gate-open ticks   83 (11.2%)  ticks with a want   52  order-ticks   196  per tick 0.26   buy-fill rows  0
+      KXCOPPERD  gate-open ticks  266 (35.8%)  ticks with a want   90  order-ticks   180  per tick 0.24   buy-fill rows  0
+      KXNATGASD  gate-open ticks  198 (26.6%)  ticks with a want  168  order-ticks   670  per tick 0.90   buy-fill rows  0
+      TOTAL order-ticks 1326  per tick 1.78  fills 1
+   fills expected in B if each series kept its window-A fills per order-tick: 1.59 (series-by-series scaling; INFERENCE, tiny counts); observed 1
+   Poisson P(<= 1 | mean 1.59) = 0.53
+   if instead the fill rate per ACCEPTED order of window A held: expected 10.1 in B, P(<= 1) = 0.0005 (orders are not independent; shown only to bound)
+
+== 7. TAKER PRINTS reaching a bid+1tick quote (episodes: prints on the ~200 recorded markets; a print hits a buy of token X if the taker bought the other side at <= our limit)
+   candidate rung = at the last full frame <= print: close>12h at print time, spread>=4 ticks, mid .05-.95. cols: prints on series' ladders | hit a candidate rung's bid+1 | ... and top-2 of its event and ladder_cap room >= 20 | ... and perp gate open at that tick
+   win series     prints  contracts | cand-hit prints  contracts | top-2 prints contracts | gate-open prints contracts
+   A   KXGOLDD      1017     11052 |       57       1129 |       12       737 |        0         0
+   A   KXWTI         216      6247 |       26       1581 |        0         0 |        0         0
+   A   KXBRENTD       50      1993 |        9        955 |        3        21 |        2        14
+   A   KXSILVERD      99      1880 |        1          3 |        1         3 |        0         0
+   A   KXCOPPERD      27      1162 |        5         43 |        4        34 |        3        31
+   A   KXNATGASD      61      2202 |       20        946 |       11       179 |        1         6
+   B   KXGOLDD       418      6932 |       15        180 |       14       157 |        0         0
+   B   KXWTI         732     22679 |        0          0 |        0         0 |        0         0
+   B   KXBRENTD      314      9512 |        0          0 |        0         0 |        0         0
+   B   KXSILVERD      59      2588 |        0          0 |        0         0 |        0         0
+   B   KXCOPPERD      87      4671 |        2          0 |        2         0 |        0         0
+   B   KXNATGASD      84      5745 |        1          0 |        1         0 |        0         0
+   gate-open top-2 hits (window, ts, token, our limit, print px in token, contracts):
+      A 12-26 13:39Z KXCOPPERD-26DEC2817-T5.50:N L=0.39 px=0.37 n=10.83
+      A 12-27 02:22Z KXBRENTD-26DEC2817-T88.50:N L=0.57 px=0.57 n=11.18
+      A 12-27 02:44Z KXBRENTD-26DEC2817-T88:N L=0.42 px=0.41 n=3.29
+      A 12-27 04:36Z KXCOPPERD-26DEC2817-T5.52:N L=0.45 px=0.44 n=8.66
+      A 12-27 15:32Z KXCOPPERD-26DEC2817-T5.56:N L=0.60 px=0.59 n=11.71
+      A 12-28 03:06Z KXNATGASD-26DEC2817-T2.970:N L=0.49 px=0.49 n=5.68
