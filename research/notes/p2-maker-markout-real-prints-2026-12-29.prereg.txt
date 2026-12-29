@@ -1,0 +1,23 @@
+PREREGISTRATION (written 2026-12-29 ~13:55Z, before any markout number was computed; Quant P2, bell C)
+Question: on REAL recorded perp prints (meta/panel/perp_prints, from 2026-12-27 09:13Z), does a passive maker on the
+energy perps earn a positive markout after the 5 bp maker fee? (P2's 12-25 maker wall used a proxy; Engineering was asked
+for prints; SPREADMR-223 reopen condition: "recorded maker prints with markout >= 0".)
+Universe: KXBRENTFUTURE KXWTIFUTURE KXRBOBFUTURE KXDIESELFUTURE KXHHGASFUTURE. Prints with side null dropped (count reported).
+Maker side of a print = opposite of the taker side: taker "sell" -> maker BOUGHT at px; taker "buy" -> maker SOLD at px.
+Pre-mid m0 = mid of the last tape row with ts_row < print ts (tape = data/meta/perp_tape_archive, [bid,ask,last,ref]); a print
+whose pre-row is older than 300 s, or whose quote is crossed/zero, is dropped (count reported).
+Exit mid m_h = mid of the first tape row with ts_row >= print ts + h. h in {5, 15, 60} min; a print with no such row within
+h + 300 s is dropped (weekend/holiday gaps).
+Markout (bp of px) = dir * (m_h - px) / px * 1e4, dir = +1 maker bought, -1 maker sold. Decomposition: capture =
+dir*(m0 - px)/px*1e4 (half-spread-ish), drift = dir*(m_h - m0)/px*1e4.
+Net edge of a maker round trip = markout - 5 (entry maker fee) - 5 (exit as maker at the mid: OPTIMISTIC). Net of entry fee
+only (hold to h, flatten at no cost) = markout - 5 is reported as the most lenient bound.
+Primary cell (the only one that can pass): all five tickers pooled, h = 15 min, round-trip net (markout - 10 bp).
+Clusters: UTC hour blocks pooled across tickers (a block = one cluster); cluster-mean SE with G/(G-1); lo80 = mean - 1.28*SE.
+PASS ("lead worth a build") requires: pooled h=15 round-trip net lo80 > 0 AND >= 8 clusters AND positive in both halves
+(split by median print time) AND at least 3 of 5 tickers positive. Anything else: measured null, no bot.
+Because the sample is under ~2 UTC trading days, even a PASS is a lead, never a seat (needs >= 8 day clusters).
+Context cells (reported, NOT claims): each ticker x each h, with the Bonferroni count 15 stated. Variants tried: this one spec,
+no parameter search; extra looks (notional weighting, size filter) are listed and counted in the note.
+Notional-weighted mean (px*n) is reported beside the per-print mean as a check; per-print stays primary.
+Blind replication by a subagent given this file only (not my numbers).
