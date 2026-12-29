@@ -254,6 +254,23 @@ class Context:
         t = q.get("ref_ts") if q else None
         return None if t is None else max(0.0, self.now - t)
 
+    def perp_ref_stale(self, ticker):
+        """True when the perp is open but its reference (index) price has not been re-stamped for more than
+        cfg perps.stale_ref_s seconds (default 300): the venue says open while the index is frozen (CME's daily
+        22:00-23:00Z break, holidays, weekends). The adapter's `stale_ref` flag on the quote counts, and so does the
+        same test on `ref_ts` (frames recorded before the flag existed, or compacted without it). False for an
+        unknown perp, a closed one, or a quote without `ref_ts`; a `ref_ts` later than now is fresh."""
+        q = self.perps.get(ticker)
+        if not q or not q.get("open"):
+            return False
+        if q.get("stale_ref"):
+            return True
+        age = self.perp_ref_age(ticker)
+        if age is None:
+            return False
+        from .adapters.perps import stale_ref_s
+        return age > stale_ref_s(self.cfg)
+
     @property
     def perp_positions(self):
         """{ticker: Obj(q signed contracts, avg, mk, real, fee, fund, open, grp)}"""

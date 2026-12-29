@@ -663,6 +663,8 @@ def fine_replay(data, days=FINE_DAYS, series=None, cfg=None, perp_lag=0):
     info["seed"] = {"candles": {"ts": 0, "candles": panel.perp_candles(data)}, "bars": {t: v for t, v in cut_b.items() if v},
                     "rules": _read(data / "meta" / "rules.json", None)}
     meta = info["_meta"] = {}                       # market id -> (event, series, close): the event table reads it
+    from engine import fine as fine_mod
+    settle_offs = fine_mod.offsets(cfg or {})
 
     def gen():
         settled = panel.outcomes(data)
@@ -683,6 +685,7 @@ def fine_replay(data, days=FINE_DAYS, series=None, cfg=None, perp_lag=0):
                 info["skipped_no_market"] += 1
                 return None
             derive_no_sizes(ms)
+            fine_mod.stamp(settle_offs, ms)          # `st` on the series that settle before their close (frames before 2026-12-29 have none)
             for m in ms:
                 if m["id"] not in meta:
                     meta[m["id"]] = (m.get("event") or m["id"], m.get("series"), m.get("close"))

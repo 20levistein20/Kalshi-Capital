@@ -133,6 +133,13 @@ tick) now has the quotes newer than the perp book: no live bot does it; lag the 
 carries `at`: when each fetch stage ended, in seconds after the tick's fetch began. Evidence and first output:
 `research/notes/perp-clock-first-output-2026-12-29.md`.
 
+**A ladder that is decided before its stated close (new 2026-12-29).** The KXWTI daily settles on the ICE print at 19:30Z but
+carries `close` 23:30Z (since 12-18; before that the close WAS 19:30Z): from the print its ladder is one-sided. Config
+`fine.settle_offset_s` names such series (KXWTI: 14400 s); their records carry `st`, the instant the outcome is fixed, the near-close
+recorder counts its 3 h to `st`, `cell.py` and `backtest.py --mode fine` key horizons on it, and a bot reads
+`m.hours_to_settle(now)` (`hours_left` is still the close). A KXWTI window keyed on `close` measures a decided market. Other series
+measured: no offset or not yet measurable (`research/notes/settle-offsets-2026-12-29.md`). Early-session days decide earlier.
+
 **One cell, checked properly, in one command (new 2026-12-26).** When the scan or a note names a cell (a series, a
 price band, a side, a horizon), do not write another script: `python3 scripts/cell.py --series KXNATGASD --band 10-25
 --side no --h 0.5-1.5 [--placebo KXWTI] [--tried N] [--out research/notes/<name>.md]` (6 s). It scores one

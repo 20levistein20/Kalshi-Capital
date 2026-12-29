@@ -30,17 +30,71 @@ from pathlib import Path
 from . import panel
 
 DEFAULTS = {"enabled": True, "hours": 3.0, "max_rows": 600, "min_gap_s": 60, "raw_keep_days": 2, "max_days_per_tick": 2,
-            "exclude_prefixes": []}
+            "exclude_prefixes": [], "settle_offset_s": {}, "settle_offset_since": {}}
 M_KEEP = ("id", "event", "series", "cat", "close", "open", "yb", "ya", "ybs", "yas", "nb", "na", "last", "vol", "vol24",
-          "oi", "strike", "und", "mx", "fee", "tick", "status", "exp", "new", "cce")
+          "oi", "strike", "und", "mx", "fee", "tick", "status", "exp", "new", "cce", "st")
 P_KEEP = ("id", "ticker", "kind", "cls", "bid", "ask", "bs", "as", "last", "ref", "mark", "cs", "tick", "minq", "open",
-          "oi", "vol24n", "fr", "und", "grp", "ref_ts", "next_open", "next_close", "halt_sources")
+          "oi", "vol24n", "fr", "und", "grp", "ref_ts", "next_open", "next_close", "halt_sources", "stale_ref")
 
 
 def conf(cfg):
     c = dict(DEFAULTS)
     c.update({k: v for k, v in ((cfg or {}).get("fine") or {}).items() if not k.startswith("_")})
     return c
+
+
+def offsets(cfg_or_conf):
+    """{series: (seconds, since)} from `fine.settle_offset_s` and `fine.settle_offset_since` (accepts the whole config
+    or the fine conf). `since` is the first close (unix time) the offset holds for: the venue moved the KXWTI close from
+    19:30Z to 23:30Z on 2026-12-18, so an older market has no offset. Only exact series names with a finite positive
+    number count; anything else is ignored, so a typo in the config never costs a tick."""
+    c = cfg_or_conf or {}
+    f = c.get("fine") if isinstance(c.get("fine"), dict) else c
+    raw, since = f.get("settle_offset_s"), f.get("settle_offset_since")
+    out = {}
+    for k, v in (raw.items() if isinstance(raw, dict) else []):
+        try:
+            x = float(v)
+            s0 = float((since or {}).get(k) or 0.0) if isinstance(since, dict) else 0.0
+        except (TypeError, ValueError):
+            continue
+        if isinstance(k, str) and not k.startswith("_") and 0.0 < x < 7 * 86400.0:
+            out[k] = (x, s0)
+    return out
+
+
+def _offset(m, offs):
+    o = (offs or {}).get(m.get("series"))
+    close = m.get("close")
+    if not o or close is None or float(close) < o[1]:
+        return 0.0
+    return o[0]
+
+
+def settle_of(m, offs=None):
+    """The instant the outcome of market `m` is fixed: the record's own `st` when it carries one (stamped by the
+    engine since 2026-12-29), else `close` minus the configured offset of its series, else `close`. None without a close.
+    A KXWTI daily settles on the ICE WTI print at 19:30Z but carries close 23:30Z: from the print on, its ladder is
+    one-sided and there is nothing left to trade, so a window "before the close" measured a decided market."""
+    st = m.get("st")
+    if isinstance(st, (int, float)) and st > 0:
+        return float(st)
+    close = m.get("close")
+    if close is None:
+        return None
+    return float(close) - _offset(m, offs)
+
+
+def stamp(offs, markets):
+    """Put `st` (the settle instant) on every market whose series has an offset; in place, others untouched, a market
+    that already has `st` keeps it. Returns the number stamped."""
+    n = 0
+    for m in markets or []:
+        o = _offset(m, offs)
+        if o and m.get("st") is None:
+            m["st"] = float(m["close"]) - o
+            n += 1
+    return n
 
 
 def _day(ts):
@@ -60,43 +114,51 @@ def filed_root(data):
 
 
 def select(c, markets, now):
-    """The rows to keep now: active, not stale, quoted on at least one side, closing within the horizon (and not
-    yet closed), nearest close first, at most max_rows."""
+    """The rows to keep now: active, not stale, quoted on at least one side, whose outcome is fixed within the horizon
+    (the close, or for a series in `settle_offset_s` the settle instant, close minus its offset) and not yet fixed,
+    nearest first, at most max_rows. A row of such a series carries `st`."""
     horizon = float(c["hours"]) * 3600.0
     skip = tuple(c.get("exclude_prefixes") or ())
+    offs = offsets(c)
     rows = []
     for m in markets or []:
         close = m.get("close")
         if m.get("stale") or close is None or m.get("status") not in (None, "active"):
             continue
-        left = float(close) - float(now)
+        settle = settle_of(m, offs)
+        left = float(settle) - float(now)
         if not 0.0 < left <= horizon:
             continue
         if m.get("yb") is None and m.get("ya") is None:
             continue
         if skip and str(m.get("series") or "").startswith(skip):
             continue
-        rows.append((left, str(m.get("id")), {k: m[k] for k in M_KEEP if m.get(k) is not None}))
+        row = {k: m[k] for k in M_KEEP if m.get(k) is not None}
+        if settle != float(close):
+            row["st"] = settle
+        rows.append((left, str(m.get("id")), row))
     rows.sort(key=lambda r: (r[0], r[1]))
     return [r[2] for r in rows[: int(c["max_rows"])]]
 
 
 def nearest_close(c, markets, now):
-    """Unix time of the next close of an active, quoted market (or None). When nothing is inside the horizon this says
+    """Unix time of the next close (settle instant for a series with an offset) of an active, quoted market (or None). When nothing is inside the horizon this says
     when the recorder will have something to write: a weekend or a holiday has no market within `hours` of its close,
     and an empty frame is then right, not a fault."""
     skip = tuple(c.get("exclude_prefixes") or ())
+    offs = offsets(c)
     best = None
     for m in markets or []:
         close = m.get("close")
         if m.get("stale") or close is None or m.get("status") not in (None, "active"):
             continue
-        if float(close) <= float(now) or (m.get("yb") is None and m.get("ya") is None):
+        settle = float(settle_of(m, offs))
+        if settle <= float(now) or (m.get("yb") is None and m.get("ya") is None):
             continue
         if skip and str(m.get("series") or "").startswith(skip):
             continue
-        if best is None or float(close) < best:
-            best = float(close)
+        if best is None or settle < best:
+            best = settle
     return best
 
 

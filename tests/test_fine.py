@@ -205,3 +205,81 @@ def _empty_res():
     return {"series": ["KXNATGASD"], "placebo": [], "band": [10.0, 25.0], "side": "no", "window": [0.5, 1.5], "max_spread": 5.0,
             "tried": 1, "per_series": [], "placebo_rows": [], "pool": z, "verdict": cell.verdict(z), "horizons": [],
             "mirror_main": z, "recorded": dict(z, rungs=0, size_median=None, size_p10=None, list=[])}
+
+
+# ------------------------------------------------------------------------------ settle offsets (P1 request, 2026-12-29)
+WTI_CFG = {"fine": {"settle_offset_s": {"KXWTI": 14400}, "settle_offset_since": {"KXWTI": NOW - 10 * DAY}}}
+
+
+def wti(t, hours_to_close, **kw):
+    return K.mkt(t, close=NOW + hours_to_close * 3600.0, series="KXWTI", event="KXWTI-E1",
+                 strike={"type": "greater", "floor": 80.0}, **kw)
+
+
+def test_offsets_read_only_exact_positive_series_and_ignore_junk():
+    assert F.offsets({}) == {} and F.offsets(None) == {}
+    got = F.offsets({"fine": {"settle_offset_s": {"KXWTI": 14400, "KXBAD": "x", "KXNEG": -5, "KXHUGE": 9e9, "_doc": 3},
+                              "settle_offset_since": {"KXWTI": 123}}})
+    assert got == {"KXWTI": (14400.0, 123.0)}
+    assert F.offsets({"settle_offset_s": {"KXWTI": 60}}) == {"KXWTI": (60.0, 0.0)}      # the fine conf itself
+
+
+def test_the_window_counts_to_the_settle_instant_not_the_stated_close():
+    c = F.conf(WTI_CFG)
+    # close in 6 h = settle in 2 h: inside the 3 h window although its CLOSE is outside it; close in 3.5 h = settle
+    # 30 min ago: decided, kept out although its close is inside the window; a series without an offset is unchanged
+    rows = F.select(c, [wti("KXWTI-A", 6.0), wti("KXWTI-B", 3.5), rung("N", 60)], NOW)
+    assert [r["id"] for r in rows] == ["K:N", "K:KXWTI-A"] or [r["id"] for r in rows] == ["K:KXWTI-A", "K:N"]
+    a = next(r for r in rows if r["id"] == "K:KXWTI-A")
+    assert a["st"] == NOW + 2 * 3600.0 and a["close"] == NOW + 6 * 3600.0
+    assert "st" not in next(r for r in rows if r["id"] == "K:N")           # no offset, no new key: rows stay as they were
+    assert F.select(F.conf({}), [wti("KXWTI-A", 6.0)], NOW) == []          # default config: the old behaviour, byte for byte
+
+
+def test_the_offset_holds_only_from_its_first_close_and_a_record_st_wins():
+    c = F.conf(WTI_CFG)
+    old = wti("KXWTI-O", 2.0)
+    old["close"] = NOW - 11 * DAY + 2 * 3600.0          # a close before `since`: 19:30Z era, no offset
+    assert F.settle_of(old, F.offsets(c)) == old["close"]
+    assert F.settle_of(wti("KXWTI-N", 6.0), F.offsets(c)) == NOW + 2 * 3600.0
+    assert F.settle_of(dict(wti("KXWTI-N", 6.0), st=NOW + 99.0), F.offsets(c)) == NOW + 99.0
+    assert F.settle_of({"series": "X"}, {}) is None
+
+
+def test_stamp_marks_only_offset_series_and_keeps_an_existing_st():
+    ms = [wti("KXWTI-A", 6.0), rung("N", 60), dict(wti("KXWTI-B", 6.0), st=5.0)]
+    assert F.stamp(F.offsets(WTI_CFG), ms) == 1
+    assert ms[0]["st"] == NOW + 2 * 3600.0 and "st" not in ms[1] and ms[2]["st"] == 5.0
+
+
+def test_next_window_for_an_offset_series_opens_three_hours_before_the_settle():
+    c = F.conf(WTI_CFG)
+    st = F.step(WTI_CFG, "/nonexistent-never-written", snap(NOW, [wti("KXWTI-A", 10.0)]), NOW, False, {})
+    assert st["next_close"] == NOW + 6 * 3600.0 and st["next_window"] == NOW + 3 * 3600.0
+    assert F.nearest_close(c, [wti("KXWTI-A", 10.0)], NOW) == NOW + 6 * 3600.0
+
+
+def test_hours_to_settle_prefers_st_and_hours_left_is_unchanged():
+    from engine.model import Market
+    m = Market(dict(wti("KXWTI-A", 6.0), st=NOW + 2 * 3600.0))
+    assert m.hours_to_settle(NOW) == 2.0 and m.hours_left(NOW) == 6.0
+    assert Market(wti("KXWTI-A", 6.0)).hours_to_settle(NOW) == 6.0
+
+
+def test_cell_collect_keys_the_horizon_on_the_settle_instant():
+    import cell
+    fr = {"ts": NOW, "ok": True, "markets": [wti("KXWTI-A", 6.0, yb=0.30, ya=0.34), wti("KXWTI-B", 3.5)]}
+    wins = {"w": (1.5, 2.5)}
+    res = {"K:KXWTI-A": 0.0, "K:KXWTI-B": 0.0}
+    off = F.offsets(WTI_CFG)
+    got = cell.collect([fr], res, ["KXWTI"], wins, off)["w"]
+    assert list(got) == [("KXWTI", "K:KXWTI-E1")] and [r["id"] for r in next(iter(got.values()))["rows"]] == ["K:KXWTI-A"]
+    assert cell.collect([fr], res, ["KXWTI"], wins, {})["w"] == {}        # keyed on the stated close (6 h) nothing is there
+
+
+def test_the_runner_stamps_st_into_the_recorded_frame(tmp_path):
+    from engine.runner import _compact
+    ms = [wti("KXWTI-A", 6.0), rung("N", 60)]
+    F.stamp(F.offsets(WTI_CFG), ms)
+    rows = {m["id"]: m for m in _compact({"ts": NOW, "ok": True, "markets": ms})["markets"]}
+    assert rows["K:KXWTI-A"]["st"] == NOW + 2 * 3600.0 and "st" not in rows["K:N"]

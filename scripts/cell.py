@@ -8,7 +8,9 @@ that tell an edge from an artefact, for one cell, with the fund's rules built in
       --placebo KXWTI --horizons 1,2,3,6 --out research/notes/<name>.md
 
 - An observation is one rung of one event at ONE frame: the newest frame whose time to the market's close is
-  inside `--h`. The hourly candle closes of Kalshi's history (size unknown) and the engine's recorded frames (real
+  inside `--h`. For a series that settles before its stated close (config fine.settle_offset_s: the KXWTI daily,
+  ICE print 19:30Z, close 23:30Z since 2026-12-18) "the close" here is the SETTLE INSTANT (`st` on a record, else
+  close minus the offset): a window counted to the stated close measured a ladder that was already decided. The hourly candle closes of Kalshi's history (size unknown) and the engine's recorded frames (real
   displayed size) are scored separately and never mixed.
 - `--side no` buys NO at 1 - YES bid, `--side yes` buys YES at the YES ask; net is payout - price - taker fee per
   contract on a 100 lot, in cents, held to settlement (no exit fee).
@@ -27,7 +29,7 @@ import statistics
 import time
 
 from _common import DATA, ROOT
-from engine import panel
+from engine import fine, panel
 from engine.fees import kalshi_fee
 
 LOT = 100
@@ -51,11 +53,21 @@ def binary(outcomes):
     return out
 
 
-def collect(frames, results, series, windows):
+def settle_offsets():
+    """config/fund.json fine.settle_offset_s (+ since), as engine.fine.offsets reads it; {} when absent."""
+    try:
+        import json
+        return fine.offsets(json.loads((ROOT / "config" / "fund.json").read_text(encoding="utf-8")))
+    except Exception:
+        return {}
+
+
+def collect(frames, results, series, windows, offs=None):
     """One pass over `frames`. For each window name -> (h_lo, h_hi) keep, per (series, event), the rows of the
     NEWEST frame whose time to the close is inside the window. A row is a two-sided `greater` rung with a binary
     result. Returns {window: {(series, event): {"ts", "close", "rows": [...]}}}."""
     series = set(series)
+    offs = settle_offsets() if offs is None else offs
     got = {w: {} for w in windows}
     for fr in frames:
         if not fr.get("ok", True) or fr.get("ts") is None:
@@ -66,7 +78,8 @@ def collect(frames, results, series, windows):
             if m.get("series") not in series:
                 continue
             close = m.get("close")
-            if not close or close <= ts:
+            settle = fine.settle_of(m, offs)
+            if not close or settle <= ts:
                 continue
             if ((m.get("strike") or {}).get("type")) != "greater":
                 continue
@@ -77,11 +90,11 @@ def collect(frames, results, series, windows):
             if pay is None:
                 continue
             f = m.get("fee") or []
-            per.setdefault((m["series"], m.get("event"), close), []).append(
+            per.setdefault((m["series"], m.get("event"), close, settle), []).append(
                 {"id": m["id"], "yb": yb, "ya": ya, "pay": pay, "mult": f[1] if len(f) > 1 and f[1] is not None else 1.0,
                  "ybs": m.get("ybs") or 0.0, "yas": m.get("yas") or 0.0})
-        for (s, ev, close), rows in per.items():
-            h = (close - ts) / 3600.0
+        for (s, ev, close, settle), rows in per.items():
+            h = (settle - ts) / 3600.0
             for w, (lo, hi) in windows.items():
                 if lo <= h <= hi:
                     cur = got[w].get((s, ev))

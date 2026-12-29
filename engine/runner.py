@@ -131,10 +131,10 @@ def build_view(snap, settled):
 
 def _compact(snap):
     keep = ("id", "title", "event", "series", "cat", "close", "open", "yb", "ya", "ybs", "yas", "nb", "na", "last",
-            "vol", "vol24", "oi", "strike", "und", "mx", "fee", "tick", "status", "exp", "new", "cce")
+            "vol", "vol24", "oi", "strike", "und", "mx", "fee", "tick", "status", "exp", "new", "cce", "st")
     pkeep = ("id", "ticker", "kind", "title", "cls", "bid", "ask", "bs", "as", "last", "ref", "mark", "cs", "tick",
              "minq", "open", "oi", "vol24n", "fr", "und", "grp",
-             "ref_ts", "next_open", "next_close", "halt_sources")     # schedule + last real index time (None in older snaps)
+             "ref_ts", "next_open", "next_close", "halt_sources", "stale_ref")     # schedule + last real index time (None in older snaps)
     out = {"ts": snap["ts"], "ok": snap.get("ok"),
            "markets": [{k: m[k] for k in keep if m.get(k) is not None} for m in snap.get("markets") or [] if not m.get("stale")]}
     if snap.get("perps"):
@@ -230,6 +230,10 @@ def run_tick(root, data, now=None, snapshot=None, http=None, build_site=True, re
                                  perp_rest=perp_rest)
     snap = snapshot
     snap["ts"] = now
+    try:        # the instant the outcome is fixed, for the series that settle before their stated close (engine/fine.py)
+        fine.stamp(fine.offsets(cfg), snap.get("markets"))
+    except Exception:
+        pass
     for mid, pay in (snap.get("resolved") or {}).items():
         settled.setdefault(mid, [pay, now])
     if live_data and snap.get("ok"):

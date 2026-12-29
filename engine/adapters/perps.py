@@ -14,12 +14,26 @@ contract throughout (notional = qty x price); `und_px = price / contract_size` i
 """
 from __future__ import annotations
 
+import time
 from urllib.parse import urlencode
 
 from ..http import HttpError, http_json
 from ..util import fnum, parse_iso
 
 BIG = 1e9     # the API reports "no ask" as an enormous number
+
+# A perp whose index (`ref`) has not been re-stamped for this long while the schedule says it is open carries
+# `stale_ref: 1` on its record (absent otherwise). Measured on the ledger 2026-12-19..29 (open rows with a ref_ts,
+# age = frame ts - ref_ts, negative = fresh): every healthy run of one ref_ts peaks under 26 s, every frozen run peaks
+# over 3,400 s, none in between, so any threshold from 60 s to 3,000 s flags the same episodes; 300 s keeps the margin
+# on both sides. Override with cfg["perps"]["stale_ref_s"] (seconds, > 0). ops/requests/P6-ref-ts-after-frame-ts.md
+STALE_REF_S = 300.0
+
+
+def stale_ref_s(cfg=None):
+    """The staleness threshold in seconds: cfg["perps"]["stale_ref_s"] when it is a positive number, else STALE_REF_S."""
+    v = fnum(((cfg or {}).get("perps") or {}).get("stale_ref_s"))
+    return v if v is not None and v > 0 else STALE_REF_S
 
 
 def _px(v):
@@ -38,8 +52,12 @@ def _ts(v):
     return None
 
 
-def normalise(m, spec):
-    """Raw perp market -> normalised dict, or None. spec = config perps.tickers[ticker] (grp, und, idio)."""
+def normalise(m, spec, now=None, stale_s=STALE_REF_S):
+    """Raw perp market -> normalised dict, or None. spec = config perps.tickers[ticker] (grp, und, idio).
+
+    now (optional, unix seconds: when the response was received): with it, an OPEN perp whose `ref_ts` is more than
+    `stale_s` older than `now` gets `stale_ref: 1`. No `now`, no `ref_ts`, a closed perp or a ref_ts at or after `now`
+    (the older perps-last frames had it later than the frame ts) add nothing, so a healthy record is unchanged."""
     t = m.get("ticker")
     if not t:
         return None
@@ -76,6 +94,8 @@ def normalise(m, spec):
         out["halt_sources"] = [h if isinstance(h, (str, int, float)) else str(h)[:80] for h in halts][:5]
     if is_open is None:                               # schedule missing: trust status only
         out["open"] = 1 if m.get("status") == "active" else 0
+    if now is not None and out["open"] and out["ref_ts"] is not None and now - out["ref_ts"] > stale_s:
+        out["stale_ref"] = 1                          # open book, index frozen (CME break, holiday, weekend: venue says open)
     return out
 
 
@@ -91,9 +111,11 @@ def _get(pc, path, params, http):
         raise
 
 
-def fetch_markets(cfg, http=http_json):
-    """{perp id: normalised quote} for the configured tickers (one paged GET), plus stats."""
+def fetch_markets(cfg, http=http_json, clock=time.time):
+    """{perp id: normalised quote} for the configured tickers (one paged GET), plus stats.
+    `clock` stamps the moment each response arrives; it is the "now" of the `stale_ref` test (cfg perps.stale_ref_s)."""
     pc = cfg.get("perps") or {}
+    thr = stale_ref_s(cfg)
     want = pc.get("tickers") or {}
     out, stats, cursor = {}, {"pages": 0}, ""
     try:
@@ -102,6 +124,7 @@ def fetch_markets(cfg, http=http_json):
             if cursor:
                 q["cursor"] = cursor
             j = _get(pc, "/margin/markets", q, http)
+            got_at = clock()
             stats["pages"] += 1
             rows = j.get("markets") if isinstance(j, dict) else None
             if rows is None and isinstance(j, dict):
@@ -109,7 +132,7 @@ def fetch_markets(cfg, http=http_json):
             for m in rows or []:
                 t = m.get("ticker")
                 if t in want:
-                    n = normalise(m, want[t])
+                    n = normalise(m, want[t], got_at, thr)
                     if n:
                         out[n["id"]] = n
             cursor = (j.get("cursor") or "") if isinstance(j, dict) else ""
@@ -122,8 +145,9 @@ def fetch_markets(cfg, http=http_json):
         for t in missing[: int(pc.get("max_single", 12))]:
             try:
                 j = _get(pc, f"/margin/markets/{t}", {}, http)
+                got_at = clock()
                 m = j.get("market") if isinstance(j, dict) and "market" in j else j
-                n = normalise(m or {}, want[t])
+                n = normalise(m or {}, want[t], got_at, thr)
                 if n:
                     out[n["id"]] = n
             except HttpError as e:

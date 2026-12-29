@@ -69,6 +69,12 @@ class Market(Obj):
         c = self.get("close")
         return None if c is None else (c - now) / 3600.0
 
+    def hours_to_settle(self, now):
+        """Hours until the outcome is fixed: `st` (stamped for series that settle before their stated close, e.g. the
+        KXWTI daily, ICE print 19:30Z, close 23:30Z) else the close. `hours_left` is unchanged."""
+        c = self.get("st") or self.get("close")
+        return None if c is None else (c - now) / 3600.0
+
 
 def wrap(d):
     return d if isinstance(d, Market) else Market(d)
