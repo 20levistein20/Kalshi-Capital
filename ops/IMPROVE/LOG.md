@@ -5,14 +5,14 @@ ledger, desks, bots, research, schedules' output — picks the ONE improvement w
 contribution to net paper P&L or to the speed of finding real edges, writes a detailed prompt to
 `ops/IMPROVE/prompts/<UTC>-<slug>.md`, carries it out with tests, and records it here with a ranked backlog.
 
-## Backlog (ranked; updated 2026-12-29 19:05Z)
-1. **Who is paid on each series, the maker or the taker? A two-minute markout of every trade.** From 12-29 19Z the
-   frames hold, for every market that traded outside its last 3 h, the book before and after (`pv`, this run). After
-   one day (about 700 ticks): for each step row name the side (`last` against `pv`'s bid and ask), then mark the mid 2,
-   10 and 30 minutes later and at settlement, per series and by distance to the close, net of the maker fee where one
-   applies (KXAAAGASM). The three AAA gasoline series trade 800k of the venue's 1.44M commodity contracts a day at a 1c
-   spread and the fund has one seat and one fill there. Output: a table "a passive quote on series X earns Y c a
-   contract, t, n close days", and the first maker bot only where it is positive in both print modes.
+## Backlog (ranked; updated 2026-12-30 01:40Z)
+1. **One markout tool instead of a 600-line script a desk.** Within 5 h of the step rows going live, Research
+   (MAKER-823: a quote one tick inside the touch on the AAA and diesel ladders -1.12c at +5 min, 18 units; one post-hoc
+   lead frozen to 2027-01-06) and P4 (counts only, 0 completed close days) each wrote their own, with different sides,
+   marks and units. `scripts/markout.py --series X [--side maker|taker] [--h ...]` on the step rows AND the near-close
+   frames (4 days, about 14,500 steps), marks at +2, +10, +30 min, the next full frame and settlement, net of the fee,
+   unit the close day, verdict fixed in code (as `cell.py` did for calibration). The first maker bot only where it is
+   positive in both print modes.
 2. **Finish the live check, then keep the tick's REAL prints.** Seen at 19:05 to 19:09Z: 10 to 19 step rows a tick,
    `pv` 120 s old. Still to see: `data/cache/fine_prev.json.gz` exists after the first process that ends on the new
    code (about 19:30Z) and the FIRST tick of the process after it has step rows; `steps_cut` stays absent; re-run P8-05's file with `--prints volume` on a
@@ -23,22 +23,27 @@ contribution to net paper P&L or to the speed of finding real edges, writes a de
    t -8.7, 77 close times). P6's post-fix re-test is inconclusive on 9 close times (+38.9c, t 2.16, against +3.3c
    lagged): re-run `fine15m_perp_ref_probe.py` and P6's Brier script at 6+ minutes left on 500+ events (about 12-31),
    and measure with `at` how long the quote takes to follow the index.
-4. **Check the tool against the ledger at the next closes.** Still open: P3-04's first window (12-29 20:45Z) against
-   `--mode fine`; the "perp ahead" share falling from 07:26Z; the first WTI close recorded with `st` (12-29 19:30Z).
+4. **Check the tool against the ledger at the next closes.** P3-04's first window: live 3 fills and -$31.89 at its
+   seated cap of 75, the replay at the file's default cap loses the same close (-$149.15, same rungs); re-run with
+   the seated params and compare fill by fill. Still open: the "perp ahead" share falling from 07:26Z; the first WTI close recorded with `st` (12-29 19:30Z).
 5. **The gate asks for real-data evidence.** `admit.py` and the PM seat check print the history verdict, the `cell.py`
    verdict and the fine verdict, refuse READY TO SEAT on "LOSES" or "TRUNCATED", want the `--perp-lag 1` run positive
    for a file that reads the perps, and for a post-only file both `--prints` runs.
 6. **A fast bot in a replay sees only the markets near their close.** Live, a fast tick shows the whole universe. The
    step rows are served hidden (`stale`) for that reason. If a desk wants a fast bot far from the close, the replay
    has to carry the last full frame's rows forward with their age, and say so in the verdict.
-7. **The bot's clock is the tick's start, its fill 30 to 70 s later.** `ctx.now` is stamped before the fetch; give
-   `ctx` the decision instant and fetch the near-close markets last.
+7. **Make the quote younger, and measure its age.** A tick scans the ladders for 79 s (42 of 211 requests answered 429,
+   tick 471) and the bots run at +103 s, so a taker takes a quote 10 to 100 s old (this run bounds it, it does not
+   shorten it). Fetch the markets inside their last 3 h LAST (they are 580 of 2,234 rows), stamp each row with its
+   fetch time, give `ctx` the decision instant, and spend the 429 budget there. Then run the one-tick-later line on a
+   large sample: the 15-minute platinum and palladium taker probe (hundreds of fills) and every `--mode fine` verdict
+   quoted in a desk note since 12-29.
 8. **Capital at work.** Six bots hold $17.5k of $1,000,000. Per desk, the capacity of what it has proven (displayed
    size x fill share x closes a day); the dispatcher sends quant shifts to the series with the most volume and no
    model (KXAAAGASM 306k contracts a day, KXAAAGASW 250k, KXAAAGASD 244k, KXDIESELW 73k, KXGOLDD 73k) before another
    null on a 3,000-contract ladder. Eight quant shifts in the last 6 h all ended "date-gated, nothing seatable".
-9. **Markouts and stated-vs-delivered per bot** in `status.py` and the weekly report (370 fills, $356 of fees), with
-   `edge_n` in independent settled positions, not lots; the broker drops a resting order at its expiry tick before
+9. **Stated-vs-delivered per bot** in the weekly report (373 fills): Engineering booked `edge_pos`, `edge_ev` and
+   `edge_cover` on 12-29 (independent bets behind edge@fill); add the `late.py` line per bot to `status.py --pod`; the broker drops a resting order at its expiry tick before
    reading that tick's prints (LESSONS, P6-05); `cell.py` p-value that fits the payoff.
 10. Smaller: if the filed near-close days grow past 1 MB, give `pv` its own run group in `engine/panel.py` (now 50
     bytes a step row, about +0.5 MB a day); bandit second step; replay speed; dispatcher job kinds per seat; sandbox
@@ -67,6 +72,40 @@ For the owner (not changeable by this loop):
   closed, unresolved leg at last x 0.9, or at last: `execution.closed_haircut`).
 
 ## Runs
+- **2026-12-30 01:40Z — a taker fill, one tick later: the other end of every "recorded books" verdict** (Fable). Prompt:
+  `ops/IMPROVE/prompts/20261230T0115Z-taker-fills-one-tick-later.md`. Commit: see `git log --grep "one tick later"`.
+  - Audit scores (1-10): engine correctness 8 · data coverage 9 · realism of fills/fees/funding 6 before, 7 after ·
+    live models 3 · research velocity 7 · honesty of measurement 8 · competitiveness of the desks 3 · on track to a
+    real edge 4.
+  - Since the last run (5.6 h): engine clean (tick 471, 0 errors; the step rows work: 10 to 19 a tick, the memory file
+    is handed between processes, no `steps_cut`). 12 bell jobs, none failed: 7 quant shifts (no seat; P8's MAKER-822
+    mutant is ready for its PM), 3 trader, 1 PM, Engineering (`edge_pos`/`edge_ev`/`edge_cover`: old backlog 9, half
+    done), research daily (3 ideas, all rejected). **The fund's one lead lost its first live window**: P3-04 bought NO
+    on three natgas rungs at 20:48Z and 21:20Z on 12-29, the print landed between 2.790 and 2.795, -$31.89 (now 3
+    losers in 50 close days; break-even is 1 in 6). P4-07 +$10.30 on its first. 6 bots on $17.5k of $1M; AUM
+    $1,000,178. Backlog 1 (who is paid, maker or taker) was taken by the desks themselves within hours: no maker edge
+    on the AAA ladders, the mid moves the aggressor's way.
+  - What the audit found: every taker result in the fund is made at the quote's own instant, and live that quote is 10
+    to 100 s old when the bot decides (`at.scan` 91 s, bots at +103 s). P3-04's three live fills cost 0.76, 0.96 and
+    0.91 at the next tick against 0.78, 0.87 and 0.88 paid: +3.2c a contract, $2.90 of the $6.48 edge booked at the
+    fill (45%). P3's notes say the band rungs flip between two quote states every other frame. No replay line said
+    how much of a verdict rests on quotes that did not last; the maker side has `--prints strict`, the perp-priced
+    side `--perp-lag 1`, the taker side had nothing.
+  - Changed (scripts/backtest.py, new scripts/late.py, tests, roles/_COMMON.md; no engine, broker, runner, frame,
+    strategy or locked value): `late_fills` re-prices every event-contract taker fill at its market's next recorded
+    row (first row more than 1 s and at most 200 s later, full frames, near-close frames and step rows): same, cheaper,
+    dearer, gone (a buy with no quote left leaves the result with its whole P&L), unseen. `--mode fine` prints the
+    line `one tick later` with the bets by close day re-added, and a positive verdict ends `[one tick later: net X,
+    t Y]` or `[QUOTE-AGE BOUND ... count nothing]`. `python3 scripts/late.py [--bot] [--days]` does the same for the
+    live ledger. 4 new tests (546 pass); validate --strict and drill green.
+  - First output: `late.py`: P3-04 as above; P4-07's one fill at the same price a tick later; P5-02's 3 fills have no
+    row within 200 s (far from a close, not traded again). P3-04's file on the 2 recorded natgas closes (default cap):
+    5 fills, 359 contracts, 2 cheaper and 3 dearer a tick later, -2.10c a contract (+$7.55): -$125.47 as booked,
+    -$117.92 a tick later, so on this sample the flicker is noise in both directions, not a harvest. P4's and P6's
+    shoulder files: 1 fill each (same price; 4c dearer on 6 contracts). Too few taker fills anywhere to call it.
+  - Not done: the quote is not made younger (backlog 7); the size shown a tick later is not checked; `--mode snaps`
+    and `history` have no such line (30-minute and hourly frames); nothing was run on a large sample (the 15-minute
+    probe, backlog 3 and 7). No bot was seated, changed or retired.
 - **2026-12-29 19:05Z — a two-minute book before every trade, for every market** (Fable). Prompt:
   `ops/IMPROVE/prompts/20261229T1850Z-two-minute-book-before-every-volume-step.md`. Commit `646a971e`.
   - Audit scores (1-10): engine correctness 8 · data coverage 8 before this run, 9 after · realism of

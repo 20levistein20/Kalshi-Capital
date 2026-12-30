@@ -986,6 +986,113 @@ def fill_sizes(data, fills):
     return out
 
 
+LATE_MAX_S = 200.0                       # "one tick later": the market's first recorded row within this long of the fill
+
+
+def late_fills(data, fills, meta=None, max_wait_s=LATE_MAX_S):
+    """The same taker orders sent as market orders ONE TICK LATER: the other end of a result made at the quote's own
+    instant. Live, a quote is 10 to 100 s old when a bot decides (a tick scans the ladders for about 90 s and the
+    bots run at its end), so the truth lies between the fill as booked and this.
+
+    For every event-contract taker fill (not maker, not perp) the market's NEXT recorded row is the first one more
+    than 1 s and at most `max_wait_s` after the fill, in the full frames, the near-close frames and the volume-step
+    rows (a row flagged `stale` never). The price of the side taken in it: a YES buy `ya`, a NO buy 1 - `yb`, a YES
+    sell `yb`, a NO sell 1 - `ya`. slip = (that price - the fill's) for a buy and the reverse for a sell: positive
+    means the order costs more a tick later. Counted: `same`, `better`, `worse`, `gone` (no quote on that side: a
+    buy whose token holds only buys and settle rows is taken OUT of the result, any other stays as filled and is
+    counted `gone_kept`), `unseen` (no row in time: stays as filled). `slip_usd` is the sum of slip x qty, `slip_c`
+    its lot-weighted cents a contract, `by_event` the dollars to subtract from each event's net (`meta`: market id ->
+    (event, series, close), as fine_events reads it). The fee is left as booked; the size shown a tick later is not
+    checked."""
+    from engine import panel
+    meta = meta or {}
+    by_tok, pend = {}, {}
+    for f in fills:
+        inst = f.get("inst") or ""
+        if f.get("perp") or inst.count(":") < 2:
+            continue
+        by_tok.setdefault(inst, []).append(f)
+        if not f.get("maker") and f.get("side") in ("buy", "sell"):
+            pend.setdefault(inst.rsplit(":", 1)[0], []).append(f)
+    out = {"fills": sum(len(v) for v in pend.values()), "seen": 0, "unseen": 0, "same": 0, "better": 0, "worse": 0,
+           "gone": 0, "gone_kept": 0, "contracts": 0.0, "slip_usd": 0.0, "slip_c": None, "wait_med": None, "rows": [],
+           "by_event": {}}
+    if not pend:
+        return out
+    takers = [f for v in pend.values() for f in v]
+    nxt = {}
+    for fr in panel.frames(data, start=min(f["ts"] for f in takers), end=max(f["ts"] for f in takers) + max_wait_s + 1.0,
+                           fine=True, steps=True):
+        ts = fr.get("ts")
+        if ts is None or not pend:
+            continue
+        for m in fr.get("markets") or []:
+            q = pend.get(m.get("id")) if isinstance(m, dict) else None
+            if not q or m.get("stale"):
+                continue
+            keep = []
+            for f in q:
+                if ts <= f["ts"] + 1.0:
+                    keep.append(f)
+                elif ts - f["ts"] <= max_wait_s:
+                    nxt[id(f)] = (ts, m.get("yb"), m.get("ya"))
+            if keep:
+                pend[m["id"]] = keep
+            else:
+                del pend[m["id"]]
+    waits = []
+    for f in takers:
+        got = nxt.get(id(f))
+        if got is None:
+            out["unseen"] += 1
+            continue
+        ts, yb, ya = got
+        mid, side = f["inst"].rsplit(":", 1)
+        buy, yes = f["side"] == "buy", side == "Y"
+        q = (ya if yes else yb) if buy else (yb if yes else ya)        # the YES quote the order would have met
+        px2 = None if q is None else (q if yes else round(1.0 - q, 6))
+        ev = (meta.get(mid) or (mid,))[0]
+        out["seen"] += 1
+        waits.append(ts - f["ts"])
+        if px2 is None or not 0.0 < px2 < 1.0:
+            rows = by_tok[f["inst"]]
+            pays = [r["px"] for r in rows if r.get("side") == "settle"]
+            if buy and pays and all(r.get("side") in ("buy", "settle") for r in rows):
+                out["gone"] += 1                    # not filled a tick later: its whole P&L leaves the result
+                out["by_event"][ev] = out["by_event"].get(ev, 0.0) + f["qty"] * (pays[0] - f["px"]) - (f.get("fee") or 0.0)
+            else:
+                out["gone_kept"] += 1
+            out["rows"].append([round(f["ts"], 1), f["inst"], f["side"], f["qty"], f["px"], None, round(ts - f["ts"])])
+            continue
+        slip = (px2 - f["px"]) * (1.0 if buy else -1.0)
+        out["same" if abs(slip) < 1e-9 else "worse" if slip > 0 else "better"] += 1
+        out["contracts"] += f["qty"]
+        out["slip_usd"] += slip * f["qty"]
+        out["by_event"][ev] = out["by_event"].get(ev, 0.0) + slip * f["qty"]
+        out["rows"].append([round(f["ts"], 1), f["inst"], f["side"], f["qty"], f["px"], round(px2, 4), round(ts - f["ts"])])
+    if out["contracts"]:
+        out["slip_c"] = round(100.0 * out["slip_usd"] / out["contracts"], 2)
+    out["wait_med"] = round(sorted(waits)[len(waits) // 2]) if waits else None
+    out["contracts"], out["slip_usd"] = round(out["contracts"], 2), round(out["slip_usd"], 2)
+    out["by_event"] = {k: round(v, 4) for k, v in out["by_event"].items()}
+    out["rows"] = out["rows"][:PRINT_ROWS]
+    return out
+
+
+def late_events(ev, delta):
+    """The clusters of a fine_events table with each closed event's net reduced by `delta[event]` (late_fills):
+    {"events", "times", "days"}, keyed and nested exactly as fine_events does."""
+    by_time, by_day, nets = {}, {}, []
+    for r in ev.get("rows") or []:
+        v = r["net"] - (delta.get(r["event"]) or 0.0)
+        c = r.get("close")
+        nets.append(v)
+        by_time[int(c) if c else r["event"]] = by_time.get(int(c) if c else r["event"], 0.0) + v
+        day = time.strftime("%Y-%m-%d", time.gmtime(c)) if c else r["event"]
+        by_day[day] = by_day.get(day, 0.0) + v
+    return {"events": _cluster(nets), "times": _cluster(list(by_time.values())), "days": _cluster(list(by_day.values()))}
+
+
 def run_fine(modname, pod, file_cadence, data, cfg, days=FINE_DAYS, series=None, clock=None, params=None, split=0.5,
              idle_rule_off=True, cull_off=True, perp_lag=0, prints="off"):
     """One fine-mode replay: the result dict of `_run` with `by_event` (fine_events), `sizes` (fill_sizes) and `fine`
@@ -1004,8 +1111,12 @@ def run_fine(modname, pod, file_cadence, data, cfg, days=FINE_DAYS, series=None,
     r = _run(modname, pod, fs, params, split, seed=finfo.pop("seed", None), idle_rule_off=idle_rule_off, keep_fills=True,
              cull_off=cull_off, fast="auto", cadence=cadence, pre_tick=pre_tick)
     fills = r.pop("_fills")
-    r["by_event"] = fine_events(fills, r.pop("_open"), finfo.pop("_meta", {}))
+    meta = finfo.pop("_meta", {})
+    r["by_event"] = fine_events(fills, r.pop("_open"), meta)
     r["sizes"] = fill_sizes(data, fills)
+    late = late_fills(data, fills, meta)
+    late.update(late_events(r["by_event"], late.pop("by_event")))
+    r["late"] = late
     if finfo.get("prints"):
         mk = [f for f in fills if f.get("maker") and not f.get("perp") and f.get("side") in ("buy", "sell")]
         finfo["prints"].update(maker_fills=len(mk), maker_contracts=round(sum(f["qty"] for f in mk), 2),
@@ -1451,6 +1562,47 @@ def prints_note(rr):
     return f"  [{p['maker_fills']} maker fills made from volume steps (--prints {p['mode']}), not from recorded prints]"
 
 
+def _late_unit(rr):
+    ev, la = rr.get("by_event") or {}, rr.get("late") or {}
+    k = "times" if ev.get("unit") == "time" else "days"
+    return (ev.get(k) or {}), (la.get(k) or {}), ("close time" if k == "times" else "close day")
+
+
+def late_line(rr):
+    """Fine mode: what the same taker orders cost as market orders at each market's next recorded row."""
+    la = rr.get("late") or {}
+    if not la.get("fills"):
+        return []
+    if not la.get("seen"):
+        return [f"one tick later: none of the {la['fills']} taker fills has a recorded row of its market within "
+                f"{LATE_MAX_S:.0f} s after it (markets far from their close that did not trade again): the result has "
+                "no lower bound for the age of the quote"]
+    _, d2, u = _late_unit(rr)
+    slip = (f"{la['slip_c']:+.2f}c a contract over {la['contracts']:g} contracts ({-la['slip_usd']:+.2f} dollars)"
+            if la.get("slip_c") is not None else "no fill could be re-priced")
+    return [f"one tick later (the same {la['fills']} taker orders as market orders at each market's next recorded row, "
+            f"median {la['wait_med']} s after the quote they took): {la['same']} at the same price, {la['better']} "
+            f"cheaper, {la['worse']} dearer, {la['gone']} with no quote left on that side and taken out of the result"
+            + (f", {la['gone_kept']} with no quote left but kept as filled (a sell, or a token also sold)" if la.get("gone_kept") else "")
+            + (f", {la['unseen']} with no row in time and kept as filled" if la.get("unseen") else "")
+            + f"; {slip}. " + _cl(f"Bets by {u} one tick later", d2)
+            + ". Live, a quote is 10 to 100 s old when the bot decides (a tick scans the ladders for about 90 s and "
+            "the bots run at its end), so a real fill lies between the table above and this line. Fees as booked, "
+            "the size shown a tick later not checked"]
+
+
+def late_note(rr):
+    """The suffix of a fine verdict: what is left of a positive result one tick later."""
+    la = rr.get("late") or {}
+    d, d2, u = _late_unit(rr)
+    if not la.get("seen") or (d.get("net") or 0) <= 0 or not d2.get("n"):
+        return ""
+    if d2["net"] <= 0:
+        return (f"  [QUOTE-AGE BOUND: the same orders sent one tick later make {d2['net']} over {d2['n']} {u}"
+                f"{'' if d2['n'] == 1 else 's'}: the result rests on quotes that did not last two minutes; count nothing]")
+    return f"  [one tick later: net {d2['net']}, t {d2['t']} on {d2['n']} {u}{'' if d2['n'] == 1 else 's'}]"
+
+
 def fine_lines(rr):
     """The report of a fine-mode run: what was replayed, on which clock, what is real and what is missing, and P&L
     per independent bet."""
@@ -1474,7 +1626,8 @@ def fine_lines(rr):
                       if h.get("prints") else
                       "a resting order never fills: taker bots only, unless you pass --prints volume and --prints strict")
                    + "), markets more than a few hours from their close between the "
-                   "30-minute frames, ext feeds, latency (the fill is at the quote's own instant)")
+                   "30-minute frames, ext feeds, latency (the fill is at the quote's own instant; the `one tick later` "
+                   "line re-prices the taker fills at the next recorded row)")
         out.extend(prints_lines(h))
         out.extend(perp_clock_lines(h))
     if ev:
@@ -1488,10 +1641,12 @@ def fine_lines(rr):
                        f"({sz['share']:.0%})" + (f", median displayed {sz['median_shown']:g}" if sz.get("median_shown") is not None else "")
                        + f", {sz['under_5']} fills under 5 contracts" + (f", {sz['no_row']} without a frame row" if sz.get("no_row") else "")
                        if sz.get("share") is not None else f"taker fills {sz['fills']}: no frame row found for them")
+        out.extend(late_line(rr))
         if ev.get("open_events"):
             out.append(f"{ev['open_events']} events still open at the end (not counted above)")
         rt = truncated(rr)
-        out.append(f"verdict (unit: close {ev.get('unit', 'day')}): " + fine_verdict(ev) + upper_bound_note(rr) + prints_note(rr) + (
+        out.append(f"verdict (unit: close {ev.get('unit', 'day')}): " + fine_verdict(ev) + upper_bound_note(rr) + prints_note(rr)
+                   + late_note(rr) + (
             f"  [TRUNCATED: retired by '{rt['cause']}' on {_utc(rt['ts'])} with {rt['share_after']:.0%} of the replay left; "
             "this is a verdict on the time before it, not on the window]" if rt else ""))
     if rr.get("reads_ext") and not (ev.get("trades") if ev else 0):

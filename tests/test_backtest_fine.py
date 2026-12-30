@@ -616,3 +616,104 @@ def test_volume_the_recorder_missed_before_the_step_book_is_a_print_on_the_old_r
     assert next(m for m in s["markets"] if m["id"] == "K:KXNATGASW-E9-B")["stale"] is True
     assert s["trades"][FAR_ID] == [{"ts": NOW + 1800.0, "yp": 0.40, "n": 100.0, "side": "no"}]
     assert (info["prints"]["long"], info["prints"]["pre_book"]) == (0, 2)             # the rung and its hidden twin
+
+
+# ------------------------------------------------------------------ taker fills one tick later (late_fills)
+def late_ledger(data, rows_at_720):
+    """Near-close frames at NOW + 600 (the fill's tick) and NOW + 720 (`rows_at_720`), one full frame at NOW."""
+    full(data, NOW, [rung("KXNATGASD-E1-A", 0.20, 0.24, NOW)])
+    near(data, NOW + 600.0, [rung("KXNATGASD-E1-A", 0.20, 0.24, NOW + 600.0), rung("KXNATGASD-E1-B", 0.30, 0.34, NOW + 600.0)])
+    if rows_at_720:
+        near(data, NOW + 720.0, rows_at_720)
+
+
+def _tk(mid, side, qty, px, kind="buy", ts=NOW + 600.0, fee=0.0, **kw):
+    return {"inst": mid + ":" + side, "side": kind, "qty": qty, "px": px, "fee": fee, "ts": ts, **kw}
+
+
+META = {"K:KXNATGASD-E1-A": ("K:KXNATGASD-E1", "KXNATGASD", CLOSE), "K:KXNATGASD-E1-B": ("K:KXNATGASD-E1", "KXNATGASD", CLOSE)}
+
+
+def test_one_tick_later_prices_each_side_from_the_next_row_and_counts_same_better_worse(tmp_path):
+    t = NOW + 720.0
+    late_ledger(tmp_path, [rung("KXNATGASD-E1-A", 0.15, 0.27, t), rung("KXNATGASD-E1-B", 0.30, 0.34, t)])
+    fills = [_tk("K:KXNATGASD-E1-A", "N", 10, 0.80),               # NO buy: 1 - yb, 0.80 -> 0.85: 5c dearer
+             _tk("K:KXNATGASD-E1-A", "Y", 10, 0.24),               # YES buy: ya, 0.24 -> 0.27: 3c dearer
+             _tk("K:KXNATGASD-E1-A", "Y", 4, 0.20, kind="sell"),   # YES sell: yb, 0.20 -> 0.15: 5c worse
+             _tk("K:KXNATGASD-E1-A", "N", 4, 0.76, kind="sell"),   # NO sell: 1 - ya, 0.76 -> 0.73: 3c worse
+             _tk("K:KXNATGASD-E1-B", "N", 10, 0.70),               # same price a tick later
+             _tk("K:KXNATGASD-E1-B", "Y", 10, 0.36),               # the ask is 0.34 now: 2c cheaper
+             _tk("K:KXNATGASD-E1-B", "N", 99, 0.70, maker=True),   # a maker fill is not a taker order
+             {"inst": "P:KXHHGASFUTURE", "perp": True, "side": "buy", "qty": 5, "px": 3.0, "ts": NOW + 600.0}]
+    la = BT.late_fills(tmp_path, fills, META)
+    assert (la["fills"], la["seen"], la["unseen"], la["same"], la["better"], la["worse"], la["gone"]) == (6, 6, 0, 1, 1, 4, 0)
+    want = 10 * 0.05 + 10 * 0.03 + 4 * 0.05 + 4 * 0.03 - 10 * 0.02
+    assert abs(la["slip_usd"] - want) < 1e-9 and la["contracts"] == 48 and la["slip_c"] == round(100 * want / 48, 2)
+    assert la["wait_med"] == 120 and abs(la["by_event"]["K:KXNATGASD-E1"] - want) < 1e-9
+    assert la["rows"][0] == [NOW + 600.0, "K:KXNATGASD-E1-A:N", "buy", 10, 0.80, 0.85, 120]
+
+
+def test_one_tick_later_a_quote_that_is_gone_takes_the_buy_out_and_a_stale_or_late_row_is_no_row(tmp_path):
+    t = NOW + 720.0
+    a = rung("KXNATGASD-E1-A", 0.20, 0.24, t)
+    a["yb"] = None                                                  # nobody bids YES: no NO to buy a tick later
+    b = rung("KXNATGASD-E1-B", 0.50, 0.60, t)
+    b["stale"] = True                                               # a carried-forward quote is not a recorded row
+    late_ledger(tmp_path, [a, b])
+    near(tmp_path, NOW + 1200.0, [rung("KXNATGASD-E1-B", 0.50, 0.60, NOW + 1200.0)])       # 600 s later: too late
+    fills = [_tk("K:KXNATGASD-E1-A", "N", 10, 0.80, fee=0.11), _tk("K:KXNATGASD-E1-A", "N", 10, 1.0, kind="settle", ts=SETTLE),
+             _tk("K:KXNATGASD-E1-B", "N", 10, 0.70)]
+    la = BT.late_fills(tmp_path, fills, META)
+    assert (la["fills"], la["seen"], la["unseen"], la["gone"], la["gone_kept"], la["slip_c"]) == (2, 1, 1, 1, 0, None)
+    assert abs(la["by_event"]["K:KXNATGASD-E1"] - (10 * (1.0 - 0.80) - 0.11)) < 1e-9          # its whole P&L leaves
+    # a token that was also sold cannot be unwound from the rows: kept as filled, and said so
+    fills = [_tk("K:KXNATGASD-E1-A", "N", 10, 0.80), _tk("K:KXNATGASD-E1-A", "N", 10, 0.9, kind="sell", ts=NOW + 4000.0)]
+    la = BT.late_fills(tmp_path, fills, META)
+    assert la["gone"] == 0 and la["gone_kept"] == 1 and la["by_event"] == {}
+    assert BT.late_fills(tmp_path, [], META)["fills"] == 0
+
+
+def test_one_tick_later_reclusters_the_event_table_and_marks_the_verdict(tmp_path):
+    rows = [{"event": f"K:KXNATGASD-D{i}", "series": "KXNATGASD", "close": CLOSE + i * 86400.0, "rungs": 1, "net": 2.0}
+            for i in range(3)]
+    ev = {"unit": "day", "rows": rows, "days": BT._cluster([2.0] * 3), "times": BT._cluster([2.0] * 3),
+          "events": BT._cluster([2.0] * 3), "series": {}, "trades": 3}
+    le = BT.late_events(ev, {"K:KXNATGASD-D0": 1.5, "K:KXNATGASD-D2": 5.0})
+    assert le["days"]["n"] == 3 and abs(le["days"]["net"] - (-0.5)) < 1e-9 and le["days"]["lost"] == 1
+    late = {"fills": 3, "seen": 3, "unseen": 0, "same": 1, "better": 0, "worse": 2, "gone": 0, "gone_kept": 0,
+            "contracts": 30.0, "slip_usd": 6.5, "slip_c": 21.67, "wait_med": 120, **le}
+    rr = {"by_event": ev, "late": late, "fine": {}, "sizes": {}}
+    line = BT.late_line(rr)[0]
+    assert "the same 3 taker orders" in line and "1 at the same price, 0 cheaper, 2 dearer" in line
+    assert "+21.67c a contract over 30 contracts (-6.50 dollars)" in line and "Bets by close day one tick later: 3" in line
+    note = BT.late_note(rr)
+    assert note.startswith("  [QUOTE-AGE BOUND:") and "-0.5 over 3 close days" in note and "count nothing" in note
+    rr["late"] = {**late, **BT.late_events(ev, {"K:KXNATGASD-D0": 0.5})}
+    assert BT.late_note(rr) == "  [one tick later: net 5.5, t " + str(BT._tstat([1.5, 2.0, 2.0])) + " on 3 close days]"
+    rr["late"] = {**late, "seen": 0}
+    assert BT.late_note(rr) == "" and "no lower bound for the age of the quote" in BT.late_line(rr)[0]
+    assert BT.late_line({"late": {"fills": 0}}) == [] and BT.late_note({"by_event": ev}) == ""
+    losing = {**ev, "days": BT._cluster([-2.0] * 3)}
+    assert BT.late_note({"by_event": losing, "late": late}) == ""             # a losing verdict needs no second bound
+
+
+def test_fine_mode_reports_the_flicker_fill_one_tick_later_and_the_live_ledger_script_reads_the_same(tmp_path, monkeypatch):
+    ledger(tmp_path)                    # A is 20/24 in ONE frame (+600 s) and 40/42 in every other: NO 0.80, then 0.60
+    fast = write_strategy(tmp_path, monkeypatch, "bt_fine_late", BOT % "fast")
+    r = BT.run_fine(fast, "P3", "fast", tmp_path, CFG)
+    la = r["late"]
+    assert (la["fills"], la["seen"], la["better"], la["worse"], la["contracts"], la["slip_c"]) == (1, 1, 1, 0, 20.0, -20.0)
+    assert abs(la["days"]["net"] - (r["by_event"]["days"]["net"] + 4.0)) < 1e-6 and "by_event" not in la
+    lines = "\n".join(BT.report_lines("fine", r))
+    assert "one tick later (the same 1 taker orders" in lines and "-20.00c a contract over 20 contracts (+4.00 dollars)" in lines
+    assert "[one tick later: net" in lines
+    import late as L
+    fdir = tmp_path / "fills"
+    fdir.mkdir()
+    (fdir / "2026-12-29.jsonl").write_text(json.dumps({"ts": NOW + 600.0, "bot": "P3-04", "inst": "K:KXNATGASD-E1-A:N",
+                                                       "side": "buy", "qty": 20, "px": 0.80, "fee": 0.2, "maker": False,
+                                                       "edge": 0.05}) + "\n")
+    out = L.lines(tmp_path)
+    assert out[0].startswith("P3-04: 1 taker fills, 1 with a row") and "1 cheaper" in out[0] and "-20.00c a contract" in out[0]
+    assert "booked edge at the fill of all its taker fills +1.00 dollars" in out[0] and "at 0.8 -> 0.6 120 s later" in out[1]
+    assert L.lines(tmp_path, bot="P9-99") == ["no event-contract taker fill in the window"]

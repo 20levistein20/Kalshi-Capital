@@ -185,6 +185,17 @@ pass `--tried` honestly (every band, window or pool you looked at). First use: `
 last-hour-shoulder-2026-12-26.md` (natgas holds in the last hour only and on the upper side only; Brent is a lead;
 gold, silver and copper are not told apart from luck; WTI, which settles at 2:30 PM ET, shows nothing).
 
+**A taker fill, one tick later (new 2026-12-30).** A paper taker fill takes its quote at the quote's own instant; live,
+that quote is 10 to 100 s old when your bot decides (a tick scans the ladders for about 90 s, the bots run at its end).
+`backtest.py --mode fine` now prints a line `one tick later`: the same taker orders as market orders at each market's
+next recorded row (about 120 s on), how many were at the same price, cheaper, dearer or had no quote left (those leave
+the result), the cents a contract, and the bets by close day re-added. A real fill lies between the table and that
+line. A positive verdict ends `[one tick later: net X, t Y ...]`, or `[QUOTE-AGE BOUND ... count nothing]` when the
+later run is not positive: such a result was paid by quotes that did not last two minutes (a flicker), and is not
+evidence. For the LIVE ledger: `python3 scripts/late.py [--bot P3-04] [--days 7]` (read-only; traders, quote its line
+in the desk book after a window: P3-04's first three fills were 3.2c a contract dearer a tick later, 45% of the edge
+booked at the fill). It says nothing where the market has no row within 200 s (far from a close and not traded again).
+
 **Subagents.** Spawn with the Agent tool and `model: "sonnet"`, up to the number the dispatcher printed for
 this shift, in parallel when their work is independent (that is what the cap is for: use it). Give each a
 complete brief (what to read, what to produce, the rules above). Never put a time limit or a shortcut in a
