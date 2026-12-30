@@ -46,7 +46,7 @@ def test_side_is_read_from_last_against_the_book_before():
     assert [(s["s"], s["n"], s["p"]) for s in steps] == [(-1, 30.0, 0.40), (1, 20.0, 0.43)]
     assert steps[0]["q0"] == 50 and steps[1]["q0"] == 30                      # the queue at the touch that was hit
     assert (steps[0]["yb0"], steps[0]["ya0"], steps[0]["yb"], steps[0]["ya"]) == (0.40, 0.44, 0.39, 0.43)
-    assert drops == {"old_book": 1, "no_last": 2, "inside": 1, "one_sided": 0}
+    assert drops == {"old_book": 1, "no_last": 2, "inside": 1, "one_sided": 0, "duplicate": 0}
 
 
 def test_a_step_row_uses_its_own_pv_and_an_old_pv_is_refused():
@@ -72,6 +72,46 @@ def test_the_same_tick_in_a_full_and_a_fine_frame_is_one_step_and_one_sided_book
            fr(T0 + 240, row(vol=30, last=0.995, yb=0.99, ya=None))]
     steps, drops = M.collect(one, horizons=())
     assert [s["s"] for s in steps] == [-1] and drops["one_sided"] == 1
+
+
+def test_a_second_row_of_the_same_tick_is_not_a_second_step():
+    """P8 request 2026-12-30: a far market that traded on two consecutive ticks has a book from the row before, so the
+    full frame gives a step (far=False) and the same tick's fine volume-step row gives it again (far=True)."""
+    pv = [T0 + 1680, 500, 0.60, 0.62, 40, 25, 0.61]
+    first = row(vol=500, yb=0.60, ya=0.62)
+    full = row(vol=520, last=0.62, yb=0.61, ya=0.63)
+    fine = row(vol=520, last=0.62, yb=0.61, ya=0.63, pv=pv)
+    frames = [fr(T0 + 1680, first), fr(T0 + 1800, full), fr(T0 + 1800, fine)]
+    steps, drops = M.collect(frames, horizons=(120,))
+    assert len(steps) == 1 and steps[0]["far"] is False and steps[0]["n"] == 20 and drops["duplicate"] == 1
+    assert len(M.collect(frames, horizons=(120,))[0]) == 1
+    # the fine frame's own timestamp a fraction of a second later is the same tick; two minutes later is not
+    steps, drops = M.collect([fr(T0 + 1680, first), fr(T0 + 1800, full), fr(T0 + 1800.4, fine)], horizons=())
+    assert len(steps) == 1 and drops["duplicate"] == 1
+    later = row(vol=540, last=0.63, yb=0.62, ya=0.64, pv=[T0 + 1800, 520, 0.61, 0.63, 40, 25, 0.62])
+    steps, drops = M.collect(frames + [fr(T0 + 1920, later)], horizons=())
+    assert len(steps) == 2 and drops["duplicate"] == 1 and steps[1]["n"] == 20 and steps[1]["far"] is True
+    # a step is kept once for its marks too: one mark, not two
+    mark = fr(T0 + 1800 + 130, row(vol=520, yb=0.62, ya=0.64))
+    steps, _ = M.collect(frames + [mark], horizons=(120,))
+    assert len(steps) == 1 and list(steps[0]["marks"]) == [120]
+
+
+def test_a_drop_is_counted_once_per_tick_and_a_later_row_can_still_make_the_step():
+    pv = [T0 + 1680, 500, 0.60, 0.62, 40, 25, 0.61]
+    old_first = row(vol=500, yb=0.60, ya=0.62)
+    # the full frame's own book is 1,700 s old (a slow tick before), the fine row carries the tick before's book
+    frames = [fr(T0, old_first), fr(T0 + 1800, row(vol=520, last=0.62, yb=0.61, ya=0.63)),
+              fr(T0 + 1800, row(vol=520, last=0.62, yb=0.61, ya=0.63, pv=pv))]
+    steps, drops = M.collect(frames, horizons=())
+    assert len(steps) == 1 and steps[0]["far"] is True and drops["old_book"] == 0 and drops["duplicate"] == 0
+    # the full row is a drop (old book) and the fine row a different drop (inside): one drop, the exact book's
+    pv_in = [T0 + 1680, 500, 0.60, 0.64, 40, 25, 0.61]
+    frames = [fr(T0, row(vol=500, yb=0.60, ya=0.64)),
+              fr(T0 + 1800, row(vol=520, last=0.62, yb=0.61, ya=0.63)),
+              fr(T0 + 1800, row(vol=520, last=0.62, yb=0.61, ya=0.63, pv=pv_in))]
+    steps, drops = M.collect(frames, horizons=())
+    assert steps == [] and drops["old_book"] == 0 and drops["inside"] == 1 and drops["duplicate"] == 0   # the exact book wins
 
 
 def test_the_six_books_on_one_step_by_hand():

@@ -48,6 +48,7 @@ from engine import fees  # noqa: E402
 
 MAX_GAP_S = 200.0            # the book before a step is at most this much older than the row that shows the step
 MARK_WAIT_S = 1900.0         # a horizon mark is the first row at or after +h, at most this much later
+SAME_TICK_S = 1.0            # two rows of one market this close in time are the same tick (a full and a fine frame)
 HORIZONS = (120, 600, 1800)
 MARK = 600                   # the horizon the verdict is read at
 CAP = 100.0                  # a step weighs min(contracts, CAP): a quote of that size
@@ -78,10 +79,17 @@ def collect(frames, series=None, horizons=HORIZONS, max_gap_s=MAX_GAP_S, wait_s=
 
     A step: {"id", "ts", "n", "p", "s", "yb0", "ya0", "yb", "ya", "tick", "fee", "series", "und", "event", "close",
     "far", "q0" (the size displayed at the touch the taker hit, None when unknown), "marks": {h: (lag_s, yb, ya)}}. `s` is +1 when a taker bought YES and -1 when it sold; `yb0`/`ya0` the
-    book before, `yb`/`ya` the row's own. `drops` counts the volume steps that are not in `steps`, by reason."""
+    book before, `yb`/`ya` the row's own. `drops` counts the volume steps that are not in `steps`, by reason.
+
+    One market's interval at one tick is classified ONCE. A tick can show a market twice (the full frame, then the fine
+    frame's volume-step row, same time): the first row that gives a step is the step, a second row that would give another
+    is counted in `drops["duplicate"]` and not returned (2026-12-30: 89 of 7,668 steps on the 8 metals/energy/fuel daily
+    ladders were such pairs, identical, far=False then far=True). A first row that was only a drop does not stop the
+    second from classifying the interval: that drop is taken back and the later row's verdict (a step, or its own drop)
+    stands, so a tick is never counted twice in `steps` or in `drops`."""
     series = set(series) if series else None
-    prev, pend, steps = {}, {}, []
-    drops = {"old_book": 0, "no_last": 0, "inside": 0, "one_sided": 0}
+    prev, pend, steps, seen = {}, {}, [], {}
+    drops = {"old_book": 0, "no_last": 0, "inside": 0, "one_sided": 0, "duplicate": 0}
     hs = tuple(sorted(float(h) for h in horizons))
     for fr in frames:
         ts = _f(fr.get("ts"))
@@ -118,18 +126,29 @@ def collect(frames, series=None, horizons=HORIZONS, max_gap_s=MAX_GAP_S, wait_s=
             if old is not None and vol is not None and old[1] is not None and vol - old[1] > EPS:
                 last = _f(m.get("last"))
                 ts0, vol0, yb0, ya0, ybs0, yas0 = old
+                s = 0
                 if ts - ts0 > max_gap_s:
-                    drops["old_book"] += 1
+                    why = "old_book"
                 elif last is None or not 0.0 < last < 1.0:
-                    drops["no_last"] += 1
+                    why = "no_last"
                 else:
-                    s = 0
                     if yb0 is not None and last <= yb0 + EPS:
                         s = -1
                     elif ya0 is not None and last >= ya0 - EPS:
                         s = 1
-                    if not s:
-                        drops["inside" if yb0 is not None and ya0 is not None else "one_sided"] += 1
+                    why = None if s else ("inside" if yb0 is not None and ya0 is not None else "one_sided")
+                was = seen.get(mid_)                             # this market's earlier row of the same tick, if any
+                if was is not None and abs(ts - was[0]) < SAME_TICK_S:
+                    if was[1] is None:                           # that row was already a step: the same interval again
+                        if why is None:
+                            drops["duplicate"] += 1
+                        old = None                               # nothing more to classify on this row
+                    else:                                        # that row was a drop: classify the interval once, by this
+                        drops[was[1]] -= 1                       # row (a fine row's `pv` is the exact book before)
+                if old is not None:
+                    seen[mid_] = (ts, why)
+                    if why is not None:
+                        drops[why] += 1
                     else:
                         st = {"id": mid_, "ts": ts, "n": vol - vol0, "p": last, "s": s, "yb0": yb0, "ya0": ya0, "yb": yb,
                               "ya": ya, "tick": _f(m.get("tick")) or 0.01, "fee": m.get("fee"),
@@ -450,7 +469,7 @@ def main(argv=None):
     print(f"markout: {info['steps']} classified volume steps, {iso(info['first'])} to {iso(info['last'])} "
           f"({info['far']} far from a close, the first {iso(info['first_far'])}); dropped: {d['inside']} inside the old "
           f"spread, {d['old_book']} with a book over {MAX_GAP_S:.0f} s old, {d['one_sided']} one-sided, {d['no_last']} "
-          "without a last price")
+          f"without a last price; not counted twice: {d['duplicate']} repeats of a step by a second row of the same tick")
     print(f"cents a contract net of each book's fee: mean of the UTC-day means (positive days/days, t from {MIN_DAYS} days); "
           f"a step weighs min(contracts, {a.cap:g}); a horizon's real median lag is in brackets; verdict at +{mark} s")
     print("aggr = the taker at `last`; mk@touch = a resting order at the old touch, first in line (upper bound); join = "
