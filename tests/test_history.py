@@ -120,6 +120,15 @@ class Api:
         return {"markets": rows[i:nxt], "cursor": str(nxt) if nxt < len(rows) else ""}
 
 
+def day(ts):
+    return time.strftime("%Y-%m-%d", time.gmtime(ts))
+
+
+def parse_close(m):
+    import calendar
+    return float(calendar.timegm(time.strptime(m["close_time"], "%Y-%m-%dT%H:%M:%SZ")))
+
+
 def gold_day(close, strikes=(3600, 3610, 3620), result_above=3611.4):
     return [raw(f"KXGOLDD-{time.strftime('%y%b%d', time.gmtime(close)).upper()}17-T{k}", close,
                 "yes" if result_above > k else "no") for k in strikes]
@@ -463,3 +472,101 @@ def test_history_covers_the_count_data_release_and_month_end_ladders():
             "KXTTFD", "KXTTFW", "KXUSGASCPI", "KXEIAGASINVM"}
     assert not need - ser, sorted(need - ser)
     assert {"KXWTI", "KXBRENTD", "KXNATGASD", "KXGOLDD", "KXAAAGASD", "KXAAAGASW", "KXAAAGASM", "KXWTIW"} <= ser
+
+
+def test_a_longer_window_reopens_the_archive_and_files_only_what_is_older(tmp_path):
+    """2026-12-30: every daily and weekly series' first filed market sat on the edge of the 120-day window, so the
+    venue holds more. Raising `history.days` on a finished state must page the archive again, file the markets that
+    closed in [t1 - days, old start), queue their candles, and neither repeat a market nor read the live listing
+    again when the archive boundary is inside the old window."""
+    first_frame(tmp_path)
+    new, old, older, oldest = T1 - 3 * DAY, T1 - 20 * DAY, T1 - 45 * DAY, T1 - 80 * DAY
+    live = gold_day(new, strikes=(3600,))
+    arch = [m for d in (old, older, oldest) for m in gold_day(d, strikes=(3600, 3610))]      # newest first
+    ac = {m["ticker"]: [candle(parse_close(m) - H, 0.30, 0.34, "skill")] for m in arch}
+    lc = {live[0]["ticker"]: [candle(new - H, 0.40, 0.44)]}
+    api = Api({"KXGOLDD": live}, lc, cutoff=T1 - 10 * DAY, archive={"KXGOLDD": arch}, archive_candles=ac, page=2)
+    st = run(cfg(series=["KXGOLDD"], calls_per_tick=30), tmp_path, api)
+    assert st["done"] == 1 and st["markets"] == 3 and st["from"] == day(T1 - 30 * DAY)
+    n_calls = len(api.calls)
+    assert run(cfg(series=["KXGOLDD"], calls_per_tick=30), tmp_path, api, now=NOW + 600)["done"] == 1
+    assert len(api.calls) == n_calls                                              # same window: no call
+    wide = cfg(series=["KXGOLDD"], calls_per_tick=30, days=60)
+    st2 = run(wide, tmp_path, api, now=NOW + 1200)
+    assert st2["listed"] == 2 and st2["markets"] == 5 and st2["done"] == 1 and st2["from"] == day(T1 - 60 * DAY)
+    later = api.calls[n_calls:]
+    assert not any(p.endswith("/markets") and "/historical" not in p for p, _ in later)    # the live listing is not re-read
+    assert not any(p.endswith("/historical/cutoff") for p, _ in later)
+    hm = panel.history_markets(tmp_path)
+    assert len(hm) == 5 and not any("26SEP" in k for k in hm)                     # 80 days back is still outside
+    lines = (tmp_path / "meta" / "panel" / "history" / "markets.jsonl").read_text().splitlines()
+    assert len(lines) == 5 and len({json.loads(x)["id"] for x in lines}) == 5     # nothing filed twice
+    frames = list(panel.history_frames(tmp_path))
+    assert frames[0]["ts"] == older - H and len(frames) == 3                       # the new days have their quotes
+    state = read_json(tmp_path / "meta" / "panel" / "history" / "state.json")
+    assert state["t0"] == T1 - 60 * DAY and len(state["grown"]) == 1 and state["series"]["KXGOLDD"]["hist"]["n0"] == 2
+    n_calls = len(api.calls)
+    assert run(wide, tmp_path, api, now=NOW + 1800)["done"] == 1 and len(api.calls) == n_calls
+    # a shorter window never un-files or re-lists anything
+    short = run(cfg(series=["KXGOLDD"], calls_per_tick=30, days=10), tmp_path, api, now=NOW + 2400)
+    assert short["done"] == 1 and short["markets"] == 5 and len(api.calls) == n_calls
+    assert read_json(tmp_path / "meta" / "panel" / "history" / "state.json")["t0"] == T1 - 60 * DAY
+
+
+def test_a_longer_window_with_an_unknown_or_older_archive_boundary_reads_the_live_listing_too(tmp_path):
+    first_frame(tmp_path)
+    rows = gold_day(T1 - 3 * DAY, strikes=(3600,)) + gold_day(T1 - 45 * DAY, strikes=(3600,))
+    api = Api({"KXGOLDD": rows}, cutoff=None)                                     # no archive route at all
+    st = run(cfg(series=["KXGOLDD"], calls_per_tick=30), tmp_path, api)
+    assert st["done"] == 1 and st["markets"] == 1
+    st2 = run(cfg(series=["KXGOLDD"], calls_per_tick=30, days=60), tmp_path, api, now=NOW + 600)
+    assert st2["markets"] == 2 and st2["done"] == 1 and st2["listed"] == 1
+    # the boundary older than the old window: the live listing held the whole old window and holds part of the new
+    d2 = tmp_path / "b"
+    first_frame(d2)
+    live = gold_day(T1 - 3 * DAY, strikes=(3600,)) + gold_day(T1 - 40 * DAY, strikes=(3600,))
+    arch = gold_day(T1 - 55 * DAY, strikes=(3600,))
+    api = Api({"KXGOLDD": live}, cutoff=T1 - 50 * DAY, archive={"KXGOLDD": arch})
+    assert run(cfg(series=["KXGOLDD"], calls_per_tick=30), d2, api)["markets"] == 1
+    st3 = run(cfg(series=["KXGOLDD"], calls_per_tick=30, days=60), d2, api, now=NOW + 600)
+    assert st3["markets"] == 3 and st3["done"] == 1
+
+
+def test_a_longer_window_survives_a_skipped_tick_and_an_archive_listed_oldest_first(tmp_path):
+    first_frame(tmp_path)
+    days = (T1 - 80 * DAY, T1 - 45 * DAY, T1 - 20 * DAY)                           # oldest first, one page each
+    arch = [m for d in days for m in gold_day(d, strikes=(3600, 3610))]
+    api = Api({"KXGOLDD": []}, cutoff=T1 - 10 * DAY, archive={"KXGOLDD": arch}, page=2)
+    assert run(cfg(series=["KXGOLDD"], calls_per_tick=30), tmp_path, api)["markets"] == 2
+    wide = cfg(series=["KXGOLDD"], calls_per_tick=30, days=60)
+    busy = run(wide, tmp_path, api, now=NOW + 600, snap={"ms": 10 ** 6})           # a tick past its deadline
+    assert busy["skip"] == "deadline" and busy["from"] == day(T1 - 60 * DAY)
+    assert read_json(tmp_path / "meta" / "panel" / "history" / "state.json")["t0"] == T1 - 60 * DAY
+    st = run(wide, tmp_path, api, now=NOW + 720)
+    assert st["markets"] == 4 and st["done"] == 1                                  # the first, wholly older page did not stop it
+
+
+def test_the_configured_history_window_is_a_year():
+    c = json.loads((ROOT / "config" / "fund.json").read_text())
+    assert c["history"]["days"] == 365
+
+
+def test_a_full_markets_file_stops_the_listing_but_not_the_candles(tmp_path):
+    """markets.jsonl is one file on the data branch (the host refuses a file over 100 MB): past `max_file_mb` no
+    more markets are listed, the candles of those already listed are still fetched, and the state ends done."""
+    first_frame(tmp_path)
+    arch = [m for d in (T1 - 20 * DAY, T1 - 45 * DAY) for m in gold_day(d, strikes=(3600,))]
+    ac = {m["ticker"]: [candle(parse_close(m) - H, 0.30, 0.34, "skill")] for m in arch}
+    down = Api({"KXGOLDD": []}, cutoff=T1 - 10 * DAY, archive={"KXGOLDD": arch}, fail={"/candlesticks": 500})
+    one = run(cfg(series=["KXGOLDD"], calls_per_tick=30), tmp_path, down)         # listed, its candles not served yet
+    assert one["markets"] == 1 and one["todo"] == 1 and "done" not in one
+    api = Api({"KXGOLDD": []}, cutoff=T1 - 10 * DAY, archive={"KXGOLDD": arch}, archive_candles=ac)
+    wide = cfg(series=["KXGOLDD"], calls_per_tick=30, days=60, max_file_mb=0.0001)
+    st = run(wide, tmp_path, api, now=NOW + 600)
+    assert st["full"] == 1 and st["listed"] == 0 and st["markets"] == 1 and st["candled"] == 1 and st["done"] == 1
+    n_calls = len(api.calls)
+    again = run(wide, tmp_path, api, now=NOW + 1200)
+    assert again == {"done": 1, "full": 1, "markets": 1, "candle_markets": 1, "todo": 0, "dropped": 0,
+                     "from": day(T1 - 60 * DAY)} and len(api.calls) == n_calls
+    st2 = run(cfg(series=["KXGOLDD"], calls_per_tick=30, days=60), tmp_path, api, now=NOW + 1800)   # room again
+    assert st2["markets"] == 2 and st2["done"] == 1 and "full" not in st2

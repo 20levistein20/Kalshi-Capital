@@ -5,12 +5,17 @@ ledger, desks, bots, research, schedules' output — picks the ONE improvement w
 contribution to net paper P&L or to the speed of finding real edges, writes a detailed prompt to
 `ops/IMPROVE/prompts/<UTC>-<slug>.md`, carries it out with tests, and records it here with a ranked backlog.
 
-## Backlog (ranked; updated 2026-12-30 13:10Z)
-1. **Read the history that landed at 13:15Z.** Check `stats.history` is `done` with `todo` 0 and no `halt` (1,131 markets
-   were still to candle). Then regenerate `calibration.py --history` (the table on file is of 12-26) and put it in the
-   research daily job, and see that P7 re-reads the Hormuz weekly centre by horizon and the WEEKLY / PEAK clustering on
-   17 weeks (it had 2), EIA crude and SPR on 16 to 17 weeks (mind the print's unit change on 09-16), and that the
-   month-end desks score the 12-31 close against four earlier month-ends.
+## Backlog (ranked; updated 2026-12-30 18:55Z)
+1. **Read the year when it lands, on a hold-out.** Check `stats.history.from` is 2025-12-19, `markets` well above
+   31,055, no `halt`, no `full`, and how far back each series really goes (the first filed day per series; a series
+   that stops at 08-22 again means the archive is ordered or capped in a way the pass does not handle: read
+   `api_probe.json`). When `todo` is 0: regenerate `calibration.py --history` (the table on file is of 12-26, 16
+   series; this run's scan of 55 series had 3 candidates and 61 unproven cells and was not filed because the window is
+   moving) and put it in the research daily job. Then the four cells with a frozen definition, on the months before
+   08-22 only, each quoted whole with its losing days: WEEKFAV (YES 75-90c, weekly ladders, 0.5-2.5 h: 13 days, +14.15c,
+   no loss today), the natgas shoulder (NO 10-25c, last hour), EIA crude weekly favourites (5 days, no loss), the
+   pooled deep favourite (NO 0-10c dailies: t 1.48, 4 losing days). A cell that holds there with losses seen gets its
+   bot through `admit.py` and `backtest.py --mode history` in that run; one that does not is closed in LESSONS.
 2. **Read the markout tool when its days exist, and check its side rule against the real tape.** `markout.py --brief`:
    every cell TOO FEW DAYS until 2027-01-01 (near a close) and 01-04 (far). Watch, without counting: KXCOPPERD, KXDIESELD
    at the touch, KXGOLDD behind the queue. Then the `--brief` table into the research daily job, and score the side rule
@@ -71,36 +76,44 @@ For the owner (not changeable by this loop):
   closed, unresolved leg at last x 0.9, or at last: `execution.closed_haircut`).
 
 ## Runs
-- **2026-12-30 13:10Z — Kalshi's own history for the third of the flow that had none** (Fable). Prompt:
-  `ops/IMPROVE/prompts/20261230T1300Z-history-for-the-flow-with-no-history.md`. Commit: the one that adds this entry.
+- **2026-12-30 18:55Z — a year of Kalshi's own history, not 120 days** (Fable). Prompt:
+  `ops/IMPROVE/prompts/20261230T1840Z-a-year-of-history-not-120-days.md`. Commit: the one that adds this entry.
   - Audit scores (1-10): engine correctness 8 · data coverage 9 · realism of fills/fees/funding 7 · live models 3 ·
-    research velocity 8 · honesty of measurement 8 · competitiveness of the desks 3 · on track to a real edge 4.
-  - Since the last run (6 h): engine clean (tick 495, 0 errors, 11 perps, 0 perp-print errors). 8 bell jobs, none failed:
-    3 quant shifts, all nulls (P5 barrier re-runs; P2 leader-conditioned perp maker -6.3 bp a round trip on 110k real
-    prints; P1 first crude markout, every book negative), 3 trader shifts with no control changed, the P7 PM (no seat),
-    Engineering (`backtest.py` replays a seated bot with its live params). 5 bots; AUM $1,000,185.
-  - What the audit found: the series with no Kalshi history traded 32.5% of the venue's commodity contracts in 24 h
-    (Hormuz family 15.6%, KXGOLDMON 4.5%, KXDIESELMON 3.4%) and had 0 to 2 settled events each on the ledger; P7's own
-    census (12-29) shows its flow is Hormuz (1.64 M contracts against 0.08 M in copper, where its nulls are) and reads
-    that ladder on "n_eff = 2"; the month-end ladders first settle on 12-31 with no earlier month on file.
-  - Changed (config `history.series` 38 -> 55, `tests/test_history.py` +2, roles/_COMMON.md, DATA_SOURCES.md; no engine
-    code, no strategy, no data, no locked value): the Hormuz count ladders (KXHORMUZWEEKLY, KXHORMUZPEAK, KXMAXSHIPSHORMUZ), the weekly EIA
-    crude, SPR and rig-count ladders, the seven month-end ladders, TTF daily and weekly, KXUSGASCPI and KXEIAGASINVM are
-    filed for the 120 days before the first frame (results, prints, hourly candles). The share of the flow with history
-    goes 67.5% -> 90.1%; about 850 markets to candle, under two hours of fast ticks. 566 tests pass; validate --strict
-    and drill green. Not checkable from a session (no venue access): backlog 1 is to see it landed.
-  - Measured first and ruled out (`research/notes/fuel-centre-and-weekly-favourites-2026-12-30.md`): (1) a momentum
-    forecast of the AAA print (daily changes autocorrelated 0.73 / 0.81) loses to the weekly ladder's own centre at every
-    horizon from 2 to 7 days (2 days out: 0.32c against 1.23c rmse, AR closer in 2 of 13 weeks): no level or drift model
-    for 45.5% of the venue's volume; (2) WEEKFAV-701 on `cell.py`: "not evidence yet: 13 close days", no loss, +15.65c,
-    only 1 to 2 h before the close, one-sided, absent on the dailies; (3) PortWatch as a feed: barred by the IMF terms.
-  - Seen live 13:15Z (tick 496, 12 minutes after the push `f947c152`): `stats.history` series 55 of 55 listed, settled
-    markets 28,208 -> 31,055, events 810 -> 936, 0 dropped, no halt, 1,131 markets still to candle (134 a tick).
-    KXHORMUZWEEKLY 17 weeks back to 08-23 (the desks believed the series began in November; prints 12 to 35 calls a
-    week), KXHORMUZPEAK 16, KXEIACRUDEW 16, KXSPRLVL 17, KXTTFD 21 days, four month-ends for each of the seven monthly
-    ladders and KXUSGASCPI. Nothing in the window for KXOILRIGS and KXEIAGASINVM. One trap: KXEIACRUDEW's print is in
-    thousand barrels before 09-16 (424460.0) and million barrels after (423.4).
-  - Not done: KXHORMUZMAX, NORM, ZERO (no desk owns them); the yearly ladders; no bot seated, changed or retired.
+    research velocity 8 · honesty of measurement 9 · competitiveness of the desks 3 · on track to a real edge 4.
+  - Since the last run (5.5 h): engine clean (tick 506, 0 errors, 11 perps; the 13:00Z backfill is `done`, 31,055
+    settled markets, 936 events, 0 dropped, no halt: backlog 1 of the last run is closed). 7 bell jobs, none failed:
+    quants P8 (ledger reconciler), P6 (15-minute Pt/Pd perp-ref, NO EDGE, closed), P3 (TTF untestable at 8c spreads),
+    P4 (two nulls); PMs P1, P2, P3: no seat, "all tests date-gated". 5 bots at $1,250; AUM $1,000,185.
+  - What the audit found: every open verdict is waiting on the calendar (WEEKFAV 13 close days of 20, EIA crude 5,
+    month-ends 4, markout TOO FEW DAYS), and the sample is short by a setting: the first filed market of every
+    long-lived series sits on the edge of the 120-day window (AAA and diesel daily 08-22, the six weekday dailies
+    08-24, the weeklies 08-24 / 08-28, 17 events each). The archive served 81 of those 120 days with 0 dropped.
+  - Changed (`engine/history.py`, `tests/test_history.py` +5, config, roles/_COMMON.md, DATA_SOURCES.md; no strategy,
+    no data, no locked value): `history.days` 120 -> 365. A larger `days` now re-opens a finished state
+    (`history.extend`: the window start moves back, each series' archive pass is paged again from its first page, the
+    live pass only if the archive boundary is unknown or older than the old start; nothing filed twice; a smaller
+    `days` does nothing); `max_file_mb` 70 stops the listing before `markets.jsonl` nears the host's 100 MB a file
+    (`full` in health); `stats.history.from`. `perps.candle_archive.days` 130 -> 380 (asks nothing: every perp walk had
+    ended). 571 tests pass; validate --strict and drill green. Dry run on a copy of the real state with a stub venue:
+    start 2025-12-19, 24 archive calls a tick, the live listing not re-read, a July market filed and queued.
+  - Cost: about 150 list calls, then one call a traded archived market, newest first: about three days of fast ticks at
+    the unchanged budget; the data branch grows by about 120 MB of candle files; history runs take about 3x longer.
+  - Measured first, on today's 120 days (nothing seated): pooled deep favourites, NO on 0-10c rungs of nine daily
+    ladders 0-2 h out: +1.27c a day, t 1.48, 119 close days, 4 losing days (copper two at -98c, diesel -96c): the
+    five "no losing event" lines of that kind in the scan are one fat-tailed bet, not five edges. YES 75-90c on the
+    release and count ladders: -6.34c, 3 losing days of 13 (Hormuz weekly loses, EIA crude 5 of 5): WEEKFAV does not
+    extend to Hormuz. WEEKFAV with AAA, diesel, WTI and TTF weeklies added: still 13 days, +14.15c, no loss.
+  - Not checkable from a session (no venue access): that the archive holds the older months for each series and
+    serves their candles. If it does not, the pass ends on an empty page and nothing changes. Backlog 1.
+- **2026-12-30 13:10Z — Kalshi's own history for the third of the flow that had none** (Fable). Prompt:
+  `ops/IMPROVE/prompts/20261230T1300Z-history-for-the-flow-with-no-history.md`. Commit `f947c152`. Scores then: engine 8 ·
+  data 9 · realism 7 · models 3 · velocity 8 · honesty 8 · competitiveness 3 · on track 4. The series with no history
+  traded 32.5% of the venue's commodity contracts (Hormuz family 15.6%) on 0 to 2 settled events each. `history.series`
+  38 -> 55: the Hormuz count ladders, EIA crude, SPR, rigs, seven month-end ladders, TTF, gas CPI. Landed the same
+  day: 31,055 settled markets on 936 events, KXHORMUZWEEKLY 17 weeks, KXEIACRUDEW 16 (its print is thousand barrels
+  before 09-16, million after), four month-ends a monthly ladder; nothing for KXOILRIGS and KXEIAGASINVM. Ruled out
+  first (`research/notes/fuel-centre-and-weekly-favourites-2026-12-30.md`): a momentum forecast of the AAA print loses
+  to the weekly ladder's own centre at every horizon; PortWatch as a feed is barred by the IMF terms.
 - **2026-12-30 07:00Z — one markout tool: who is paid on each ladder, the queue, the improver, the follower or nobody**
   (Fable). Prompt: `ops/IMPROVE/prompts/20261230T0650Z-one-markout-tool.md`. Commit `79ef5e57`. Scores then: engine 8 ·
   data 9 · realism 7 · models 3 · velocity 7 -> 8 · honesty 8 · competitiveness 3 · on track 4. Five desks had written

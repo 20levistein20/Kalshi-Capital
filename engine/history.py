@@ -47,7 +47,7 @@ DEFAULTS = {
                "KXWTIW", "KXBRENTW", "KXNATGASW", "KXGOLDW", "KXSILVERW", "KXCOPPERW", "KXAAAGASW", "KXDIESELW"],
     "days": 120, "calls_per_tick": 24, "budget_ms": 15000, "max_snap_ms": 60000, "min_volume": 1, "period_min": 60,
     "batch": 40, "max_candles": 4000, "max_pages": 60, "max_tries": 4, "retry_s": 3600, "cool_s": 600,
-    "halt_after": 3, "halt_errs": 20, "halt_retry_s": 21600, "probe_chars": 1500,
+    "halt_after": 3, "halt_errs": 20, "halt_retry_s": 21600, "probe_chars": 1500, "max_file_mb": 70,
 }
 # Two passes per series (docs.kalshi.com, read 2026-12-25): the live listing serves markets settled after the
 # venue's "historical cutoff" (GET /historical/cutoff, market_settled_ts); older ones are only in the archive.
@@ -484,6 +484,35 @@ def new_state(data, c, now):
             "n": {"markets": 0, "candle_markets": 0, "candles": 0, "empty": 0, "dropped": 0}, "cool": 0.0, "done": 0}
 
 
+def extend(st, c, now):
+    """A longer `history.days` re-opens discovery for the part of the window that is new, [t1 - days, old t0).
+
+    The window's start was fixed when the state was born, so until 2026-12-30 a larger `days` changed nothing. Now
+    the start moves back, and each series' passes that can hold older markets are paged again from their first page:
+    always the archive pass; the live pass only when the venue's archive boundary is unknown or older than the old
+    start (when the boundary is inside the old window the live listing was read down to it, and everything older
+    is the archive's). What is filed stays filed (`seen` drops every repeat), so a shorter `days` does nothing.
+    `n` and `pages` of a re-opened pass start again at 0 (`n0` keeps the earlier count): the "wholly older than the
+    window" stop and the page cap must count this pass, whichever way the venue orders its archive.
+    Returns True when the window grew."""
+    want = float(st["t1"]) - float(c["days"]) * DAY
+    old = float(st["t0"])
+    if want > old - DAY:
+        return False
+    st["t0"] = want
+    st.setdefault("grown", []).append([old, now])
+    cut = st.get("cutoff")
+    for e in st["series"].values():
+        for which in ("live", "hist"):
+            p = e.get(which)
+            if not isinstance(p, dict) or (which == "live" and cut is not None and cut >= old):
+                continue
+            p["n0"] = int(p.get("n0") or 0) + int(p.get("n") or 0)
+            p.update(done=0, cursor="", n=0, pages=0, fails=0, tried=0)
+    st["done"] = 0
+    return True
+
+
 def step(cfg, data, snap, now, http, is_slow, clock=time.time):
     """One fast tick of history filing. Returns stats for health.json."""
     c = conf(cfg)
@@ -498,10 +527,17 @@ def step(cfg, data, snap, now, http, is_slow, clock=time.time):
         st = new_state(data, c, now)
         if st is None:
             return {"skip": "no frames"}
+    grew = extend(st, c, now)
     summary = {"markets": st["n"]["markets"], "candle_markets": st["n"]["candle_markets"], "todo": len(st["todo"]),
-               "dropped": st["n"]["dropped"]}
-    if st.get("done") and all(series_done(st, s) for s in c["series"]):
-        return {"done": 1, **summary}
+               "dropped": st["n"]["dropped"], "from": time.strftime("%Y-%m-%d", time.gmtime(st["t0"]))}
+    if grew:
+        write_json(root / "state.json", st)         # the new start survives a tick that is skipped below
+    # markets.jsonl is one file on a branch the host refuses above 100 MB a file: past `max_file_mb` no more
+    # markets are listed (the candles of those already listed are still fetched), and health says `full`
+    mfile = root / "markets.jsonl"
+    full = mfile.exists() and mfile.stat().st_size > float(c["max_file_mb"]) * 1e6
+    if st.get("done") and (full or all(series_done(st, s) for s in c["series"])):
+        return {"done": 1, **summary, **({"full": 1} if full else {})}
     st["done"] = 0
     if ((snap or {}).get("ms") or 0) > c["max_snap_ms"]:
         return {"skip": "deadline", **summary}
@@ -514,9 +550,11 @@ def step(cfg, data, snap, now, http, is_slow, clock=time.time):
     series_meta = (read_json(data / "cache" / "kalshi_series.json", {}) or {}).get("v") or {}
     quick = _quick(http)
     u = cfg["universe"]
-    if discover(c, u, st, data, root, series_meta, now, quick, bud, probe, stats) and bud.ok():
+    if full:
+        stats["full"] = 1
+    if (full or discover(c, u, st, data, root, series_meta, now, quick, bud, probe, stats)) and bud.ok():
         candles(c, u, st, root, now, quick, bud, probe, stats)
-    listed = all(series_done(st, s) for s in c["series"])
+    listed = full or all(series_done(st, s) for s in c["series"])
     if listed and not st["todo"]:
         st["done"] = 1
     write_json(root / "state.json", st)
@@ -527,6 +565,7 @@ def step(cfg, data, snap, now, http, is_slow, clock=time.time):
                  series_done=sum(1 for s in c["series"] if series_done(st, s)),
                  series=len(c["series"]), dropped=st["n"]["dropped"],
                  api=[st["api"].get("list"), st["api"].get("candles")])
+    stats["from"] = summary["from"]
     if st.get("cutoff"):
         stats["cutoff"] = time.strftime("%Y-%m-%d", time.gmtime(st["cutoff"]))
     if st["api"].get("halt"):

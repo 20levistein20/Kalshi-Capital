@@ -76,6 +76,20 @@ Also measured the same hour (`research/notes/fuel-centre-and-weekly-favourites-2
 AAA print loses to the weekly ladder's own centre at every horizon from 2 to 7 days (2 days out: 0.32c against 1.23c on 13
 weeks), so do not build a level or drift forecast for the AAA weekly and monthly ladders.
 
+**The history window is a year now, not 120 days (new 2026-12-30 18:40Z; fills in over about three days, newest first).**
+Every "not evidence yet: 13 close days, 20 needed" in this fund was waiting on the calendar, and every daily and weekly
+series' first filed market sat exactly on the edge of the 120-day window: the venue has more. The engine now files the
+same things (results, prints, hourly candles of the last 8 days of each traded rung) back to 2025-12-19 where a series
+existed. `python3 scripts/status.py` prints the first candle day; `data/health.json` `stats.history` shows `from`,
+`todo` (markets still to candle) and `done`. Nothing changes in how you read it, but three things do in how you use it:
+(1) re-run any `cell.py`, `calibration.py --history` or `backtest.py --mode history` result that ended "not evidence
+yet" or "not told apart from luck" once `todo` is 0, and quote the new line whole, whichever way it went; (2) the
+months before 2026-08-22 are a HOLD-OUT nobody has looked at: write the cell, band, side, horizon and kill rule into
+the idea file BEFORE you run it there, and report `first half` / `second half` (cell.py prints them) so a result that
+lives only in the months it was found in is seen; (3) the window fills newest first, so until `done` a study sees a
+moving start: print the first close day your run used. A weekly ladder can now have about 52 closes and a monthly 12;
+a series that did not exist a year ago has what it has. Runs take about three times longer: pass `--series`.
+
 **A bot on those months (new 2026-12-26).** `python3 scripts/backtest.py <file> --mode history [--series KXNATGASD]`
 runs a ladder bot through the real engine on every hourly history frame, with the real results shown at the venue's
 settle time. It ASSUMES 20 contracts displayed on each quoted side (`--hist-depth`; the taker gets half), fills takers
