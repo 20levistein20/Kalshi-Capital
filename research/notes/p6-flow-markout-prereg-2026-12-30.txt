@@ -1,0 +1,51 @@
+PRE-REGISTRATION  P6 flow markout on metal ladders  (written 2026-12-30 ~05:00Z, before any number is computed)
+Desk P6, Quant shift claim quant:P6:2026123004. Idea family OVERREACT (mean reversion of a ladder quote after a trade).
+
+QUESTION
+After a trade moves a gold or silver ladder quote, does the quote revert (a fade pays) by more than the cost of
+taking the fade, or does it keep moving / stay (no edge)?  Mechanism claimed by nobody yet: a retail taker lifts the
+ask on a 1c-2c-wide ladder, the maker re-quotes around the trade price, the perp has not moved: the new mid carries
+the aggressor's footprint that decays.  Wrong if the post-trade mid, after removing the perp-implied move, does not
+revert by more than the wall below.
+
+DATA (read with engine.panel, never data/ files directly)
+  panel.frames(DATA, fine=True, steps=True).  Rows that carry `pv` = [ts, vol, yb, ya, ybs, yas, last] of the tick BEFORE.
+  Window: every such row from 2026-12-29 19:00Z to the newest frame.  (About 1.2 days: this is a LEAD at best.)
+UNIVERSE (fixed now, not tuned): series KXGOLDD, KXGOLDW, KXGOLDMON, KXGOLDDIRY, KXSILVERD, KXSILVERW, KXSILVERMON,
+  KXSILVERDIRY.  Nothing else (no platinum/palladium, no HIGHM/LOWM: P5's).
+
+UNIT = one trade interval: a market row with `pv`, contracts = vol - pv[1] >= 1, last price between 0.05 and 0.95,
+  pre-trade spread (pv ya - pv yb) <= 0.05.  Aggressor sign s: +1 if last >= pv ya (buyer of YES lifted), -1 if last <= pv yb
+  (seller hit the bid), otherwise EXCLUDED (inside the spread: ambiguous).  Report how many rows each rule drops.
+PRICES: mid0 = (pv yb + pv ya)/2; mid1 = the row's own (yb+ya)/2 (book after the trades); mid2 = mid of the NEXT recorded
+  row of the same market with ts >= row ts + 300 s (any frame type); if none within 3 h: unit dropped (report count).
+  Perp: the PREVIOUS frame's `ref` for the market's underlying at each of the two instants (never the same frame's:
+  see _COMMON, perp clock).  Perp-implied move on the quote = (d mid / d ref) * (ref2 - ref1) where the sensitivity is
+  estimated from the same series' ladder rungs by the ladder's own normal fit at that frame, OR, if that is not
+  available in the frame, drop the adjustment and report the raw markout only (state which was used; do not do both
+  and pick).  Underlying -> perp: gold -> KXGOLDPERP, silver -> KXSILVERPERP.  A frame with `stale_ref: 1` is dropped.
+
+STATISTICS (all computed in code, one script, committed before its output)
+  1. impact   = s * (mid1 - mid0)   (cents): how far the trade moved the quote.
+  2. markout  = s * (mid2 - mid1)   (cents), raw and perp-adjusted if available.  Negative = reversion (a fade pays).
+  3. Cost wall for the fade (taker both legs, fees from the formula 0.07*p*(1-p) per contract, spread from the rows):
+       wall = half-spread at mid1 on entry + half-spread at mid2 on exit + fee(entry) + fee(exit), in cents.
+     A fade is "positive" only if  -markout  >  wall  (mean over units AND median over units).
+  4. Clusters: one cluster = one (event, UTC close day) ; t-stat on cluster means; also report units, clusters, days (about 1-2).
+  5. Splits: by series (gold vs silver), by aggressor side, by impact size tercile, by first/second half of the window.
+  6. PLACEBO: same statistics on KXWTI and KXBRENTD (not P6's, read-only study) and on a random-sign shuffle of s (seed 1).
+
+PRIMARY SET, fixed now: all units of the 8 series above with impact >= 1.0c (a trade that actually moved the quote).
+Variants allowed: at most 3 (impact threshold 0.5c / 2.0c; mid2 horizon 600 s instead of 300 s; hold-to-settlement fade instead
+of mid2).  Every variant that is run is reported, best or not.
+
+KILL / VERDICT RULES (fixed now)
+  - If clusters < 20: verdict "LEAD ONLY, NOT EVIDENCE" whatever the sign; no bot, no seat.
+  - If mean(-markout) <= wall on the primary set: KILLED (no fade after the fee).
+  - If mean(-markout) > wall AND the shuffled-sign placebo and WTI/Brent placebo do not also show it: "LEAD, re-run after 5 days
+    with clusters >= 20 on plain and 1-tick-lagged perp"; still no seat before that.
+  - A result that exists only in one series or one close day is called that.
+
+WHAT THIS CAN NOT SAY: 2-minute rows hold only intervals in which the market traded; the book before is the previous tick's;
+several trades in one interval are one row; the maker's re-quote is not observed between ticks; no latency; fills of a fade would
+be taker fills at the row's quote (the replay's taker one-tick-later haircut applies and is not modelled here).

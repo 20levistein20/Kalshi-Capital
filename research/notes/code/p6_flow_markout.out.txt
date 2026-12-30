@@ -1,0 +1,155 @@
+P6 FLOW MARKOUT (pre-registration p6-flow-markout-prereg-2026-12-30.txt)  paper only, read-only, raw markout (see PERP below)
+window: 2026-12-29 19:00:00Z .. newest frame 2026-12-30 04:45:43Z  (9.76 h = 0.41 days)  frames read 356  rows with pv in the window (every market) 3962, in the 8+2 series studied 1385
+pairing: a perp ref is the PREVIOUS frame's, never the frame's own; used here only for the stale_ref == 1 drop.
+looks: primary set + 3 variants (V1 impact>=0.5c, V2 horizon 600 s, V3 hold-to-settlement) + 3 placebos; the 2.0c variant of the
+       pre-registration was NOT run (it would be a 4th variant; at most 3 were allowed; the three run are the first three listed).
+
+=== 1. PRIMARY SET: 8 series, mid2 >= 300 s, impact >= 1.0 c ===
+  counts at every drop step                          kept  dropped
+  0 rows with pv (all series)                        3962         
+    -> after: in the universe                        1129     2833
+    -> after: contracts >= 1                          989      140
+    -> after: price band 0.05..0.95                   811      178
+    -> after: spread band <= 0.05 (pre-book 2-sided)      802        9
+    -> after: aggressor excluded (inside spread)      731       71
+    -> after: no mid2 / mid1                          723        8
+    -> after: stale or missing ref                    697       26
+    -> after: impact < threshold                      250      447
+  sub-reasons (inside the steps above; rows outside the set are 'not in set'):
+    mid2: no later row within 3 h                              8
+    ref: previous-frame perp row stale_ref == 1                26
+    spread band: pre-spread > 5c                               9
+  units after stale ref and before the impact rule: 697 ; impact distribution (cents) of those: {-5.0: 1, -3.0: 2, -2.0: 9, -1.5: 4, -1.0: 11, -0.5: 38, -0.0: 265, 0.5: 117, 1.0: 99, 1.5: 30, 2.0: 41, 2.5: 8, 3.0: 31, 3.5: 8, 4.0: 12, 4.5: 3, 5.0: 4, 5.5: 2, 6.0: 3, 6.5: 1, 7.0: 2, 7.5: 1, 10.0: 1, 10.5: 2, 12.0: 1, 13.0: 1}
+
+  PRIMARY TABLE
+  PRIMARY (8 series, imp>=1.0c)      units  250 clus  9 days 2 | impact mean +2.25 med +1.50 | markout mean -0.29 med +0.00 | wall mean 4.26 med 4.23 | net(-mo-wall) mean -3.97 med -4.33 | t_net -8.60 t_mo -0.46 | fade>wall mean&median: no
+  mean impact 2.246 c, median 1.500 ; mean markout -0.292 c, median 0.000 (raw) ; wall mean 4.263 median 4.231 ; mean(-markout) - wall = -3.971 (median -4.231)
+  clusters (event, UTC close day) and units: [(('K:KXGOLDD-26DEC2917', '2026-12-29'), 29), (('K:KXGOLDD-26DEC3017', '2026-12-30'), 38), (('K:KXGOLDDIRY-26DEC31H1700', '2026-12-31'), 26), (('K:KXGOLDMON-26DEC3117', '2026-12-31'), 70), (('K:KXGOLDW-26DEC3117', '2026-12-31'), 44), (('K:KXSILVERD-26DEC2917', '2026-12-29'), 33), (('K:KXSILVERD-26DEC3017', '2026-12-30'), 6), (('K:KXSILVERMON-26DEC3117', '2026-12-31'), 2), (('K:KXSILVERW-26DEC3117', '2026-12-31'), 2)]
+  row days (UTC): [('2026-12-29', 174), ('2026-12-30', 76)] ; close days: [('2026-12-29', 62), ('2026-12-30', 44), ('2026-12-31', 144)]
+  contracts per unit: median 26.1, p90 232.8, max 2051.0 ; total 22009
+
+=== 2. PLACEBOS (same statistics) ===
+  SHUFFLED SIGN (seed 1, primary units) units  250 clus  9 days 2 | impact mean -0.35 med +1.00 | markout mean +0.40 med +0.00 | wall mean 4.26 med 4.23 | net(-mo-wall) mean -4.66 med -4.58 | t_net -10.35 t_mo +1.14 | fade>wall mean&median: no
+  KXWTI waterfall                                    kept  dropped
+  0 rows with pv (all series)                        3962         
+    -> after: in the universe                         192     3770
+    -> after: contracts >= 1                          187        5
+    -> after: price band 0.05..0.95                   128       59
+    -> after: spread band <= 0.05 (pre-book 2-sided)      127        1
+    -> after: aggressor excluded (inside spread)      124        3
+    -> after: no mid2 / mid1                          111       13
+    -> after: stale or missing ref                    111        0
+    -> after: impact < threshold                       48       63
+  sub-reasons (inside the steps above; rows outside the set are 'not in set'):
+    mid2: no later row within 3 h                              13
+    spread band: pre-spread > 5c                               1
+  PLACEBO KXWTI                      units   48 clus  2 days 2 | impact mean +1.72 med +1.00 | markout mean +0.35 med -0.00 | wall mean 3.81 med 3.93 | net(-mo-wall) mean -4.17 med -3.59 | t_net -2.39 t_mo +1.09 | fade>wall mean&median: no
+  KXBRENTD waterfall                                 kept  dropped
+  0 rows with pv (all series)                        3962         
+    -> after: in the universe                          64     3898
+    -> after: contracts >= 1                           57        7
+    -> after: price band 0.05..0.95                    48        9
+    -> after: spread band <= 0.05 (pre-book 2-sided)       46        2
+    -> after: aggressor excluded (inside spread)       39        7
+    -> after: no mid2 / mid1                           39        0
+    -> after: stale or missing ref                     27       12
+    -> after: impact < threshold                       15       12
+  sub-reasons (inside the steps above; rows outside the set are 'not in set'):
+    ref: previous-frame perp row stale_ref == 1                12
+    spread band: pre-spread > 5c                               2
+  PLACEBO KXBRENTD                   units   15 clus  2 days 2 | impact mean +2.30 med +2.00 | markout mean -0.63 med -1.00 | wall mean 4.55 med 4.15 | net(-mo-wall) mean -3.92 med -4.06 | t_net -1.58 t_mo +0.51 | fade>wall mean&median: no
+  placebos with mean(-markout) > mean wall: none
+
+=== 3. VERDICT (pre-registered rules, in order) ===
+VERDICT: LEAD ONLY, NOT EVIDENCE (clusters 9 < 20; no bot, no seat; sign: no fade above the wall)
+rule 2/3 status on the primary set: mean(-markout) 0.29 vs mean wall 4.26 -> KILLED (no fade after the fee); median(-markout) 0.00 vs median wall 4.23; placebos that also show it: none
+concentration: series where mean(-markout) > mean wall: [] of ['KXGOLDD', 'KXGOLDDIRY', 'KXGOLDMON', 'KXGOLDW', 'KXSILVERD', 'KXSILVERMON', 'KXSILVERW'] ; close days where it is: [] of ['2026-12-29', '2026-12-30', '2026-12-31']
+
+=== 4. SPLITS of the primary set (raw markout) ===
+  series KXGOLDD                     units   67 clus  2 days 2 | impact mean +2.63 med +2.00 | markout mean -1.03 med -1.00 | wall mean 3.52 med 3.76 | net(-mo-wall) mean -2.49 med -2.83 | t_net -1.80 t_mo -0.47 | fade>wall mean&median: no
+  series KXGOLDW                     units   44 clus  1 days 2 | impact mean +1.64 med +1.00 | markout mean -0.03 med +0.00 | wall mean 4.51 med 4.73 | net(-mo-wall) mean -4.48 med -4.46 | t_net   n/a t_mo   n/a | fade>wall mean&median: no
+  series KXGOLDMON                   units   70 clus  1 days 2 | impact mean +1.58 med +1.50 | markout mean -0.24 med +0.00 | wall mean 4.89 med 4.94 | net(-mo-wall) mean -4.65 med -5.11 | t_net   n/a t_mo   n/a | fade>wall mean&median: no
+  series KXGOLDDIRY                  units   26 clus  1 days 2 | impact mean +2.79 med +1.50 | markout mean -0.56 med +0.00 | wall mean 5.13 med 4.36 | net(-mo-wall) mean -4.58 med -4.55 | t_net   n/a t_mo   n/a | fade>wall mean&median: no
+  series KXSILVERD                   units   39 clus  2 days 2 | impact mean +3.18 med +3.00 | markout mean +0.68 med +2.00 | wall mean 3.52 med 3.15 | net(-mo-wall) mean -4.20 med -4.88 | t_net -18.73 t_mo -0.07 | fade>wall mean&median: no
+  series KXSILVERW                   units    2 clus  1 days 2 | impact mean +1.50 med +1.50 | markout mean +0.25 med +0.25 | wall mean 3.10 med 3.10 | net(-mo-wall) mean -3.35 med -3.35 | t_net   n/a t_mo   n/a | fade>wall mean&median: no
+  series KXSILVERMON                 units    2 clus  1 days 2 | impact mean +1.50 med +1.50 | markout mean +0.75 med +0.75 | wall mean 5.98 med 5.98 | net(-mo-wall) mean -6.73 med -6.73 | t_net   n/a t_mo   n/a | fade>wall mean&median: no
+  metal gold                         units  207 clus  5 days 2 | impact mean +2.08 med +1.50 | markout mean -0.49 med +0.00 | wall mean 4.40 med 4.34 | net(-mo-wall) mean -3.91 med -4.26 | t_net -5.78 t_mo -0.86 | fade>wall mean&median: no
+  metal silver                       units   43 clus  4 days 2 | impact mean +3.02 med +3.00 | markout mean +0.66 med +1.00 | wall mean 3.61 med 3.19 | net(-mo-wall) mean -4.28 med -4.88 | t_net -6.05 t_mo +0.44 | fade>wall mean&median: no
+  side buyer lifted ask (s=+1)       units  128 clus  9 days 2 | impact mean +2.21 med +2.00 | markout mean -0.59 med +0.00 | wall mean 4.39 med 4.28 | net(-mo-wall) mean -3.80 med -4.21 | t_net -4.33 t_mo -1.31 | fade>wall mean&median: no
+  side seller hit bid (s=-1)         units  122 clus  8 days 2 | impact mean +2.29 med +1.50 | markout mean +0.02 med -0.00 | wall mean 4.13 med 4.14 | net(-mo-wall) mean -4.15 med -4.34 | t_net -7.87 t_mo +0.21 | fade>wall mean&median: no
+  impact tercile 1 (smallest)        units   83 clus  8 days 2 | impact mean +1.00 med +1.00 | markout mean +0.27 med -0.00 | wall mean 4.34 med 4.41 | net(-mo-wall) mean -4.60 med -4.69 | t_net -9.63 t_mo +1.13 | fade>wall mean&median: no  [impact 1.0..1.0]
+  impact tercile 2                   units   83 clus  9 days 2 | impact mean +1.63 med +1.50 | markout mean -0.22 med -0.00 | wall mean 4.03 med 4.20 | net(-mo-wall) mean -3.81 med -4.23 | t_net -7.68 t_mo +0.25 | fade>wall mean&median: no  [impact 1.0..2.0]
+  impact tercile 3 (largest)         units   84 clus  7 days 2 | impact mean +4.09 med +3.00 | markout mean -0.92 med -0.50 | wall mean 4.42 med 4.12 | net(-mo-wall) mean -3.50 med -3.36 | t_net -4.46 t_mo -1.66 | fade>wall mean&median: no  [impact 2.0..13.0]
+  window first half (to 2026-12-29 23:52:51Z) units  173 clus  9 days 1 | impact mean +2.26 med +1.50 | markout mean +0.16 med +0.00 | wall mean 4.27 med 4.20 | net(-mo-wall) mean -4.42 med -4.79 | t_net -10.34 t_mo +0.76 | fade>wall mean&median: no
+  window second half                 units   77 clus  7 days 2 | impact mean +2.21 med +2.00 | markout mean -1.30 med -0.50 | wall mean 4.25 med 4.26 | net(-mo-wall) mean -2.95 med -3.61 | t_net -4.70 t_mo -1.06 | fade>wall mean&median: no
+
+=== 5. VARIANTS (all three that were run, reported whatever they show) ===
+ V1 impact >= 0.5 c
+  V1 impact >= 0.5 c waterfall                       kept  dropped
+  0 rows with pv (all series)                        3962         
+    -> after: in the universe                        1129     2833
+    -> after: contracts >= 1                          989      140
+    -> after: price band 0.05..0.95                   811      178
+    -> after: spread band <= 0.05 (pre-book 2-sided)      802        9
+    -> after: aggressor excluded (inside spread)      731       71
+    -> after: no mid2 / mid1                          723        8
+    -> after: stale or missing ref                    697       26
+    -> after: impact < threshold                      367      330
+  sub-reasons (inside the steps above; rows outside the set are 'not in set'):
+    mid2: no later row within 3 h                              8
+    ref: previous-frame perp row stale_ref == 1                26
+    spread band: pre-spread > 5c                               9
+  V1 impact >= 0.5 c                 units  367 clus  9 days 2 | impact mean +1.69 med +1.00 | markout mean -0.25 med -0.00 | wall mean 4.43 med 4.36 | net(-mo-wall) mean -4.18 med -4.28 | t_net -9.71 t_mo -0.91 | fade>wall mean&median: no
+ V2 mid2 horizon 600 s
+  V2 mid2 horizon 600 s waterfall                    kept  dropped
+  0 rows with pv (all series)                        3962         
+    -> after: in the universe                        1129     2833
+    -> after: contracts >= 1                          989      140
+    -> after: price band 0.05..0.95                   811      178
+    -> after: spread band <= 0.05 (pre-book 2-sided)      802        9
+    -> after: aggressor excluded (inside spread)      731       71
+    -> after: no mid2 / mid1                          719       12
+    -> after: stale or missing ref                    693       26
+    -> after: impact < threshold                      250      443
+  sub-reasons (inside the steps above; rows outside the set are 'not in set'):
+    mid2: no later row within 3 h                              12
+    ref: previous-frame perp row stale_ref == 1                26
+    spread band: pre-spread > 5c                               9
+  V2 mid2 horizon 600 s              units  250 clus  9 days 2 | impact mean +2.25 med +1.50 | markout mean -0.35 med +0.00 | wall mean 4.26 med 4.27 | net(-mo-wall) mean -3.91 med -4.28 | t_net -8.35 t_mo -0.48 | fade>wall mean&median: no
+ V3 hold-to-settlement (impact>=1c)
+  V3 hold-to-settlement (impact>=1c) waterfall       kept  dropped
+  0 rows with pv (all series)                        3962         
+    -> after: in the universe                        1129     2833
+    -> after: contracts >= 1                          989      140
+    -> after: price band 0.05..0.95                   811      178
+    -> after: spread band <= 0.05 (pre-book 2-sided)      802        9
+    -> after: aggressor excluded (inside spread)      731       71
+    -> after: no mid2 / mid1                           96      635
+    -> after: stale or missing ref                     96        0
+    -> after: impact < threshold                       62       34
+  sub-reasons (inside the steps above; rows outside the set are 'not in set'):
+    no outcome yet (not settled)                               635
+    spread band: pre-spread > 5c                               9
+  V3 hold-to-settlement (impact>=1c) units   62 clus  2 days 1 | impact mean +3.24 med +3.00 | markout mean -0.05 med -0.50 | wall mean 1.65 med 1.60 | net(-mo-wall) mean -1.61 med -0.39 | t_net -0.74 t_mo -0.09 | fade>wall mean&median: no
+  (V3: markout = s*(settlement payout - mid1) ; wall = entry half-spread + entry fee only, no exit leg, no settlement fee; stale-ref test at the row's frame only; only markets already settled in the ledger can enter)
+
+=== 6. DIAGNOSTICS (descriptive, not used in any verdict) ===
+  age of the pre-book (row ts - pv ts) s: p10 120 p50 120 p90 120 max 120
+  realised mid2 delay (mid2 row ts - row ts) s: p10 360 p50 600 p90 1368 max 2088 ; target 300
+  mid2 row is itself a trade (pv) row                  n  134 mean markout +0.21 mean wall 4.17
+  mid2 row is a full/near-close frame row without pv   n  116 mean markout -0.87 mean wall 4.37
+  perp-implied adjustment: rows of the primary set whose own frame holds >= 3 two-sided rungs of the event (a normal fit needs >= 3): 83 of 250 (33%) ; rungs in the frame: {1: 78, 2: 89, 3: 32, 4: 34, 5: 11, 6: 6}
+  -> the frame does not carry the ladder: adjustment NOT available; RAW markout is the pre-registered fallback for ALL units.
+  perp index move over the interval, aggressor-signed, previous-frame refs (bp; NOT an adjustment): mean +1.96 median +1.69 n 250
+  perp ALUMINUM: stale_ref == 1 in 196 frames, 2026-12-29 19:05:35Z .. 2026-12-30 00:59:17Z
+  perp BRENT: stale_ref == 1 in 64 frames, 2026-12-29 23:05:15Z .. 2026-12-30 00:59:17Z
+  perp COPPER: stale_ref == 1 in 31 frames, 2026-12-29 22:06:00Z .. 2026-12-29 22:59:30Z
+  perp DIESEL: stale_ref == 1 in 31 frames, 2026-12-29 22:06:00Z .. 2026-12-29 22:59:30Z
+  perp NG: stale_ref == 1 in 31 frames, 2026-12-29 22:06:00Z .. 2026-12-29 22:59:30Z
+  perp PALLADIUM: stale_ref == 1 in 31 frames, 2026-12-29 22:06:00Z .. 2026-12-29 22:59:30Z
+  perp PLATINUM: stale_ref == 1 in 31 frames, 2026-12-29 22:06:00Z .. 2026-12-29 22:59:30Z
+  perp RBOB: stale_ref == 1 in 31 frames, 2026-12-29 22:06:00Z .. 2026-12-29 22:59:30Z
+  perp SILVER: stale_ref == 1 in 31 frames, 2026-12-29 22:06:00Z .. 2026-12-29 22:59:30Z
+  fee multipliers seen: [1.0]
+
+END
