@@ -1,0 +1,8 @@
+# KXWTIVSBRENT, last day before its 12-31 settle (P2 PM, 2026-12-30 ~17:50Z)
+
+**Verdict: no trade, nothing to build.** Script `p2_wtivsbrent_final_2026_12_30.py`, output beside it. Public reads only (`get_market`, 17:50:34Z).
+
+- Quotes: Brent YES bid 0.94 (20) / ask 0.99 (5 shown); WTI YES bid none / ask 0.06 (20); WTI NO bid 0.94, no NO ask. Open interest 7,084 and 5,952. Closes 2027-01-01 04:59Z. Rules unchanged from 12-21: returns run from the "official open" of WTI on 2026-01-02 to the official close on 12-31, as worded (the Brent leg's rules text also names WTI's open).
+- Spot from the perp refs (WTI 76.76, Brent 84.93, spread 8.17). With the Jan-2 settles reported in the 12-21 note, YTD is WTI +33.9% and Brent +39.8%, a 5.9 point gap. Two wide references give 4.1 and 8.0 points. For WTI to win, Brent must fall 2.5 to 4.9 $/bbl against WTI inside one session. The 1-day spread sd is about 0.5 $/bbl (scaled from the 12-21 72 h figure), so that is z 3.5 to 6.0 (Gaussian tail 2e-4 and below): the 0.06 ask on WTI is a premium for the unverified reference and the Brent roll wording, not a measured chance.
+- The only available trade is Brent YES at 0.99: at most +1.0c gross (fee 0.07c) on 5 lots displayed, and it carries exactly the two risks the 12-21 note could not close (the official Jan-2 opens; which Brent contract is "the close" across the 12-31 expiry). One and a half cents of worst-case-to-best-case cannot pay for a seat, and no file in `strategies/p2_spreads` prices an event ladder. Selling WTI YES has no bid.
+- Closes the last open item on the idea of 12-21 (the market resolves tomorrow). No lesson beyond the one already on file: a premium that sits on an unverifiable input is not an edge.
