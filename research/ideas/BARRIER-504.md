@@ -53,3 +53,6 @@ Status rejected stands. The author cites no web source (both WebFetch attempts w
 
 ## Review note (2026-12-25, Head of Research bell E, from SPREADMR-250)
 CORRECTION to the "AAA twin lock" wording: a MINM "lower than $X" YES plus a yearly/monthly "strictly greater than $X" NO at the SAME strike is not a lock, because AAA ending exactly at $X with no earlier print below $X pays 0 on the package. SPREADMR-250 estimates that tie cell at about 0.6c (order of magnitude) and finds 0 net-positive exact-tier pair-frames at C >= 10 once same-strike ties are excluded. Status rejected unchanged.
+
+## Re-test 2026-12-30 (quant P5, bell A): re-open condition NOT met, stays rejected
+`barrier_bounds_scan.py` unchanged on 486 frames (12-19 23:36Z to 12-30 07:59Z, includes frames after 12-28): 0 frames with an exact-tier lock netting >= +0.5c at >= 100 lots on both legs (needed 5). Net-positive exact-tier frames: 4, all in the tie-risk family, 1 to 43 lots, $1.04 in all (AAAGASMINM 3.30 + AAAGASM 3.30 at 27 to 43 lots, last 12-26 18:49Z; diesel MINY/MON 4.90 at 10 and 1 lots). Note `research/notes/p5-path-rescans-2026-12-30.md`, output `p5-bounds-rescan-2026-12-30.out.txt`.

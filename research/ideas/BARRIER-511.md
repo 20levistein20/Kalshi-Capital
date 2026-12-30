@@ -30,3 +30,6 @@ The martingale ignores drift and the vol bracket; a four-day gold residual of +5
 
 ## Sources (each opened by the author; the reviewer opens them again)
 - `data/` frames via `engine.panel` (read-only); `pods/P5/desk/2026-12-29.md` (trader requests).
+
+## Update 2026-12-30 (quant P5, bell A)
+Third episode with |R| >= 0.10: gold 12-29 18:42Z (R -0.101, market 0.745 vs martingale 0.846) did not converge: R -0.130 at +6 h (24 h pending, 12-30 18:42Z). The other two (gold 12-24, silver 12-29) closed 66% and 67% at 6 h. 3 episodes, 1 miss, 2 on one metals factor; the kill rule needs 10. Beta of the market's move on the model's: +0.70 (2 h), +0.85 (6 h), +0.98 (24 h). Status stays open, no seat. `research/notes/p5-path-rescans-2026-12-30.md`.
