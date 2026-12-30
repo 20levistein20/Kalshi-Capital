@@ -73,7 +73,7 @@ For the owner (not changeable by this loop):
 
 ## Runs
 - **2026-12-30 01:40Z — a taker fill, one tick later: the other end of every "recorded books" verdict** (Fable). Prompt:
-  `ops/IMPROVE/prompts/20261230T0115Z-taker-fills-one-tick-later.md`. Commit: see `git log --grep "one tick later"`.
+  `ops/IMPROVE/prompts/20261230T0115Z-taker-fills-one-tick-later.md`. Commit `6306e361`.
   - Audit scores (1-10): engine correctness 8 · data coverage 9 · realism of fills/fees/funding 6 before, 7 after ·
     live models 3 · research velocity 7 · honesty of measurement 8 · competitiveness of the desks 3 · on track to a
     real edge 4.
