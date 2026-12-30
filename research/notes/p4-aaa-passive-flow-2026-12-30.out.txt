@@ -1,0 +1,315 @@
+selftest ok
+P4 passive JOIN-the-best-bid on the AAA gasoline / diesel ladders: fills, markout, settlement, pairs, pull rule
+MEASUREMENT ONLY (paper fund; no bot, no order, no account call).  A FIRST LOOK on a very short window.
+window 12-29 19:00:00Z .. 12-30 02:46:06Z; last frame used 12-30 02:46:05Z; tick 120 s
+eligible: pv book two-sided, YES mid 15-85c, spread <= 2c; study series KXAAAGASD, KXDIESELD, KXAAAGASW, KXDIESELW, KXAAAGASM
+quote model: queue rule = max(0, step - displayed queue ahead); optimistic bound = whole step (queue ignored)
+
+[0] sample
+  eligible intervals                                  98
+  not eligible: pv book not two-sided                 61
+  not eligible: pv mid outside 15-85                 369
+  not eligible: pv spread > 2c                        92
+  pv rows, study series                              620
+  intervals with a fill (either side, queue ignored)      91
+  (steps under 1 contract, not fills)                  6
+  pv rows of the study series by eligibility (rows: all / eligible; a fuel's daily ladder sits outside 15-85c or 2c most of the window):
+    KXAAAGASD  eligible   16  of  295 pv rows;  excluded: {'mid outside 15-85': 207, 'one-sided': 33, 'spread>2c': 39}
+    KXDIESELD  eligible    0  of  114 pv rows;  excluded: {'mid outside 15-85': 92, 'spread>2c': 18, 'one-sided': 4}
+    KXAAAGASW  eligible   43  of   64 pv rows;  excluded: {'mid outside 15-85': 11, 'one-sided': 5, 'spread>2c': 5}
+    KXDIESELW  eligible   20  of   43 pv rows;  excluded: {'mid outside 15-85': 12, 'spread>2c': 11}
+    KXAAAGASM  eligible   19  of  104 pv rows;  excluded: {'mid outside 15-85': 47, 'spread>2c': 19, 'one-sided': 19}
+  maker-fee flag (fee[2]) of the pv rows by series: KXAAAGASD=none (295), KXAAAGASM=CHARGED (104), KXAAAGASW=none (64), KXDIESELD=none (114), KXDIESELW=none (43)
+  not studied (pv rows, other KXAAAGAS*/KXDIESEL* series): KXAAAGASCDDE 82, KXAAAGASCDSC 58, KXAAAGASCDLA 43, KXAAAGASCDMN 40, KXAAAGASCDSD 39, KXAAAGASCDUT 37 ... 55 series, 1004 rows
+  first pv row 12-29 19:05:35Z, last frame 12-30 02:46:05Z: 7.67 h of pv coverage, on trading date(s) ['2026-12-29', '2026-12-30']
+  CLOSE days of the eligible rows: KXAAAGASD: ['2026-12-30']; KXDIESELD: []; KXAAAGASW: ['2027-01-04']; KXDIESELW: ['2027-01-04']; KXAAAGASM: ['2026-12-31']
+  COMPLETED close days (event closed by the last frame): 0 []
+  perp KXRBOBFUTURE: ref 2.4301 at 12-29 19:00:50Z -> 2.4196 at 12-30 02:46:05Z (-43 bps in the window); frames with stale_ref 29
+    perp clock: frame ts - ref_ts, seconds: min -0.09 median 0.58 max 3571 (negative = the index is NEWER than the frame; frames where it is newer: 1 of 242); the signal uses the PREVIOUS frame anyway
+  perp KXDIESELFUTURE: ref 3.1070 at 12-29 19:00:50Z -> 3.0805 at 12-30 02:46:05Z (-85 bps in the window); frames with stale_ref 29
+    perp clock: frame ts - ref_ts, seconds: min -0.09 median 0.58 max 3571 (negative = the index is NEWER than the frame; frames where it is newer: 1 of 242); the signal uses the PREVIOUS frame anyway
+  intervals with an unknown queue (pv size missing): 0
+
+[(a)] FILLS: contracts a quote joining the best bid would have got (per side, by series, close day, rung)
+  elig = eligible intervals of the cell (both sides); step ct = contracts of those steps; int fill = intervals whose print was at/through the
+  joined price; opt ct = contracts of those steps (optimistic bound); int>=1 = intervals where the step exceeded the queue by at least 1 contract (a 1-lot join fills);
+  queue ct = sum of max(0, step - queue ahead), split into prints AT the joined price and prints THROUGH it
+
+  all study series:
+                              elig   step ct | int fill    opt ct | int>=1  queue ct     (at)   (thru) | close days
+  all                           98     23794 |       91     23689 |     12      8378      300     8078 |      3 LEAD
+    YES bid (taker sold)        98     23794 |       42     10525 |      5      3656        0     3656 |      3 LEAD
+    NO bid (taker bought)       98     23794 |       49     13164 |      7      4722      300     4422 |      3 LEAD
+
+  by series:
+                              elig   step ct | int fill    opt ct | int>=1  queue ct     (at)   (thru) | close days
+  KXAAAGASD                     16      3288 |       14      3287 |      5       255        0      255 |      1 LEAD
+    YES bid (taker sold)        16      3288 |        5       709 |      2       135        0      135 |      1 LEAD
+    NO bid (taker bought)       16      3288 |        9      2578 |      3       120        0      120 |      1 LEAD
+  KXAAAGASW                     43      5626 |       42      5626 |      2      1174        0     1174 |      1 LEAD
+    YES bid (taker sold)        43      5626 |       19      3516 |      2      1174        0     1174 |      1 LEAD
+    NO bid (taker bought)       43      5626 |       23      2110 |      0         0        0        0 |      1 LEAD
+  KXDIESELW                     20      4154 |       17      4050 |      1        50        0       50 |      1 LEAD
+    YES bid (taker sold)        20      4154 |        8      2452 |      0         0        0        0 |      1 LEAD
+    NO bid (taker bought)       20      4154 |        9      1597 |      1        50        0       50 |      1 LEAD
+  KXAAAGASM                     19     10727 |       18     10726 |      4      6900      300     6600 |      1 LEAD
+    YES bid (taker sold)        19     10727 |       10      3848 |      1      2348        0     2348 |      1 LEAD
+    NO bid (taker bought)       19     10727 |        8      6878 |      3      4552      300     4252 |      1 LEAD
+
+  by fuel:
+                              elig   step ct | int fill    opt ct | int>=1  queue ct     (at)   (thru) | close days
+  gasoline                      78     19640 |       74     19639 |     11      8328      300     8028 |      3 LEAD
+    YES bid (taker sold)        78     19640 |       34      8073 |      5      3656        0     3656 |      3 LEAD
+    NO bid (taker bought)       78     19640 |       40     11566 |      6      4672      300     4372 |      3 LEAD
+  diesel                        20      4154 |       17      4050 |      1        50        0       50 |      1 LEAD
+    YES bid (taker sold)        20      4154 |        8      2452 |      0         0        0        0 |      1 LEAD
+    NO bid (taker bought)       20      4154 |        9      1597 |      1        50        0       50 |      1 LEAD
+
+  by close day x series (an event; the close day is the independent unit):
+                              elig   step ct | int fill    opt ct | int>=1  queue ct     (at)   (thru) | close days
+  2026-12-30 KXAAAGASD          16      3288 |       14      3287 |      5       255        0      255 |      1 LEAD
+    YES bid (taker sold)        16      3288 |        5       709 |      2       135        0      135 |      1 LEAD
+    NO bid (taker bought)       16      3288 |        9      2578 |      3       120        0      120 |      1 LEAD
+  2026-12-31 KXAAAGASM          19     10727 |       18     10726 |      4      6900      300     6600 |      1 LEAD
+    YES bid (taker sold)        19     10727 |       10      3848 |      1      2348        0     2348 |      1 LEAD
+    NO bid (taker bought)       19     10727 |        8      6878 |      3      4552      300     4252 |      1 LEAD
+  2027-01-04 KXAAAGASW          43      5626 |       42      5626 |      2      1174        0     1174 |      1 LEAD
+    YES bid (taker sold)        43      5626 |       19      3516 |      2      1174        0     1174 |      1 LEAD
+    NO bid (taker bought)       43      5626 |       23      2110 |      0         0        0        0 |      1 LEAD
+  2027-01-04 KXDIESELW          20      4154 |       17      4050 |      1        50        0       50 |      1 LEAD
+    YES bid (taker sold)        20      4154 |        8      2452 |      0         0        0        0 |      1 LEAD
+    NO bid (taker bought)       20      4154 |        9      1597 |      1        50        0       50 |      1 LEAD
+
+  by close day (pooled):
+                              elig   step ct | int fill    opt ct | int>=1  queue ct     (at)   (thru) | close days
+  2026-12-30                    16      3288 |       14      3287 |      5       255        0      255 |      1 LEAD
+    YES bid (taker sold)        16      3288 |        5       709 |      2       135        0      135 |      1 LEAD
+    NO bid (taker bought)       16      3288 |        9      2578 |      3       120        0      120 |      1 LEAD
+  2026-12-31                    19     10727 |       18     10726 |      4      6900      300     6600 |      1 LEAD
+    YES bid (taker sold)        19     10727 |       10      3848 |      1      2348        0     2348 |      1 LEAD
+    NO bid (taker bought)       19     10727 |        8      6878 |      3      4552      300     4252 |      1 LEAD
+  2027-01-04                    63      9780 |       59      9675 |      3      1224        0     1224 |      1 LEAD
+    YES bid (taker sold)        63      9780 |       27      5968 |      2      1174        0     1174 |      1 LEAD
+    NO bid (taker bought)       63      9780 |       32      3707 |      1        50        0       50 |      1 LEAD
+
+  by rung (series, strike): eligible rows, step contracts, then optimistic and queue-rule contracts per side, the mean pv mid and the median queue ahead:
+  KXAAAGASD  3.3350   elig  15 step    3287 | opt YES     709 NO    2578 | queue YES     135 NO     120 | mid0  73.8c  q-ahead med YES      50 NO    1134
+  KXAAAGASD  3.3400   elig   1 step       0 | opt YES       0 NO       0 | queue YES       0 NO       0 | mid0  15.0c  q-ahead med YES     nan NO     nan
+  KXAAAGASW  3.3200   elig  10 step    1413 | opt YES     681 NO     732 | queue YES      11 NO       0 | mid0  81.7c  q-ahead med YES    1249 NO     400
+  KXAAAGASW  3.3400   elig  16 step    1268 | opt YES     311 NO     958 | queue YES       0 NO       0 | mid0  57.5c  q-ahead med YES    1034 NO    2375
+  KXAAAGASW  3.3600   elig  17 step    2944 | opt YES    2524 NO     420 | queue YES    1163 NO       0 | mid0  25.1c  q-ahead med YES    1034 NO    1044
+  KXDIESELW  T4.78    elig   1 step     115 | opt YES       0 NO     115 | queue YES       0 NO       0 | mid0  85.0c  q-ahead med YES     nan NO    1022
+  KXDIESELW  T4.80    elig   6 step     589 | opt YES     369 NO     116 | queue YES       0 NO       0 | mid0  74.4c  q-ahead med YES    2000 NO     652
+  KXDIESELW  T4.82    elig   6 step    2309 | opt YES    2000 NO     309 | queue YES       0 NO       0 | mid0  51.7c  q-ahead med YES    2001 NO     201
+  KXDIESELW  T4.84    elig   7 step    1141 | opt YES      84 NO    1057 | queue YES       0 NO      50 | mid0  19.1c  q-ahead med YES    1105 NO     528
+  KXAAAGASM  3.34     elig  19 step   10727 | opt YES    3848 NO    6878 | queue YES    2348 NO    4552 | mid0  52.7c  q-ahead med YES    2060 NO    1150
+
+  by YES mid band of the pv book:
+                              elig   step ct | int fill    opt ct | int>=1  queue ct     (at)   (thru) | close days
+  mid 15-25                     17      1289 |       14      1289 |      1        50        0       50 |      2 LEAD
+    YES bid (taker sold)        17      1289 |        7       154 |      0         0        0        0 |      2 LEAD
+    NO bid (taker bought)       17      1289 |        7      1134 |      1        50        0       50 |      2 LEAD
+  mid 25-35                      8      2796 |        8      2796 |      1      1163        0     1163 |      1 LEAD
+    YES bid (taker sold)         8      2796 |        3      2454 |      1      1163        0     1163 |      1 LEAD
+    NO bid (taker bought)        8      2796 |        5       343 |      0         0        0        0 |      1 LEAD
+  mid 35-45                      5      3347 |        5      3347 |      1       300      300        0 |      1 LEAD
+    YES bid (taker sold)         5      3347 |        4      1047 |      0         0        0        0 |      1 LEAD
+    NO bid (taker bought)        5      3347 |        1      2300 |      1       300      300        0 |      1 LEAD
+  mid 45-55                      9      6845 |        8      6845 |      1      4229        0     4229 |      2 LEAD
+    YES bid (taker sold)         9      6845 |        1      2000 |      0         0        0        0 |      2 LEAD
+    NO bid (taker bought)        9      6845 |        7      4845 |      1      4229        0     4229 |      2 LEAD
+  mid 55-65                     29      6338 |       27      6337 |      3      2399        0     2399 |      3 LEAD
+    YES bid (taker sold)        29      6338 |       14      3111 |      1      2348        0     2348 |      3 LEAD
+    NO bid (taker bought)       29      6338 |       13      3226 |      2        51        0       51 |      3 LEAD
+  mid 65-75                      9       621 |        8       517 |      1       133        0      133 |      2 LEAD
+    YES bid (taker sold)         9       621 |        4       288 |      1       133        0      133 |      2 LEAD
+    NO bid (taker bought)        9       621 |        4       229 |      0         0        0        0 |      2 LEAD
+  mid 75-85                     21      2557 |       21      2557 |      4       105        0      105 |      2 LEAD
+    YES bid (taker sold)        21      2557 |        9      1471 |      2        13        0       13 |      2 LEAD
+    NO bid (taker bought)       21      2557 |       12      1086 |      2        92        0       92 |      2 LEAD
+
+  CONCENTRATION of the queue-rule contracts: 12 fills, 8378 contracts; the biggest fill is 50% of them, the top 3 92%; effective number of fills (1/HHI) 2.8; 11 of 12 are prints THROUGH the joined price
+  EVERY queue-rule fill (ts of the row; px = joined price B or N; q = queue ahead; step = vol - pv vol; last = print; post = book after as yb/ya;
+  mo = markout vs fill price post-trade / +2 min / +~30 min; mv = perp 10-min move in bps (ref, previous frame))
+  ts              series     rung    sd  px       q    step     que last   pv bk    post   hs |    mo0   mo+2  mo+30 |     mv
+  12-29 19:15:35  KXAAAGASD  3.3350  Y   65      50     183     133   62   65/66   58/62  0.5 |   -5.0   -3.0   +4.5 |  -23.5
+  12-29 19:23:35  KXAAAGASW  3.3200  Y   79     100     111      11   78   79/80   78/80  0.5 |   +0.0    n/a   +3.0 |  -18.1
+  12-29 19:29:35  KXAAAGASD  3.3350  N   35    2199    2226      28   66   64/65   67/71  0.5 |   -4.0    n/a   -3.0 |  +12.4
+  12-29 20:03:12  KXAAAGASM  3.34    N   59    2000    2300     300   41   39/41   38/45  1.0 |   -0.5    n/a  -17.5 |   +1.2
+  12-29 20:23:12  KXAAAGASM  3.34    N   51     297    4526    4229   52   48/49   54/59  0.5 |   -7.5   -7.5  -10.5 |   +1.6
+  12-29 20:23:12  KXAAAGASW  3.3600  Y   26    1026    2189    1163   24   26/27   26/27  0.5 |   +0.5    n/a   +2.0 |   +1.6
+  12-29 20:31:58  KXAAAGASD  3.3350  N   20       0      64      64   83   79/80   80/82  0.5 |   -1.0   -2.0   -6.5 |  +14.4
+  12-29 20:37:58  KXAAAGASD  3.3350  Y   81       0       2       2   80   81/83   80/82  1.0 |   +0.0   -0.5   +7.0 |   -6.6
+  12-29 21:36:21  KXAAAGASM  3.34    N   37       7      30      23   64   61/63   61/64  1.0 |   +0.5    n/a   +3.5 |  -11.1
+  12-29 21:40:21  KXDIESELW  T4.84   N   83    1000    1050      50   19   16/17   19/23  0.5 |   -4.0   -8.0   -4.5 |   -7.4
+  12-29 22:45:30  KXAAAGASM  3.34    Y   58     300    2648    2348   57   58/60   53/57  1.0 |   -3.0   -3.5   -4.5 |   +0.0
+  12-29 23:40:03  KXAAAGASD  3.3350  N   14       0      28      28   87   84/86   85/87  1.0 |   +0.0    n/a   -0.5 |  -10.3
+
+[(b)] MARKOUT of the fills against the fill price, cents a contract (+ = the passive side keeps money)
+  half-spr = pv mid - fill price (what the quote keeps if the mid does not move); drift = markout - half-spr (the mid's move after the fill).
+  weights: queue rule = contracts a joiner gets (fills with a positive amount only); optimistic = whole step of every at/through print.
+  cov = fills of the cell with a two-sided later book at that horizon.  The +2 min sample is a SELECTION (a market far from its close is seen
+  again within 2 minutes only if it traded again); the post-trade book and the +30 min book are not.
+
+  QUEUE rule (primary):
+                             fills days contracts  half-spr |                   post-trade                   |                     +2 min                     |                    +~30 min                   
+  both sides                    12    3      8378    +0.66c | -4.70c se n/a t n/a         drift -5.36 cov 12/12 | -5.99c se n/a t n/a         drift -6.66 cov 6/12 | -6.91c se n/a t n/a         drift -7.57 cov 12/12  [LEAD]
+  YES bid                        5    3      3656    +0.82c | -1.95c se n/a t n/a         drift -2.77 cov 5/5 | -3.47c se n/a t n/a         drift -4.44 cov 3/5 | -2.08c se n/a t n/a         drift -2.90 cov 5/5  [LEAD]
+  NO bid                         7    3      4722    +0.54c | -6.83c se n/a t n/a         drift -7.36 cov 7/7 | -7.43c se n/a t n/a         drift -7.93 cov 3/7 | -10.65c se n/a t n/a        drift -11.19 cov 7/7  [LEAD]
+
+  OPTIMISTIC bound (queue ignored):
+                             fills days contracts  half-spr |                   post-trade                   |                     +2 min                     |                    +~30 min                   
+  both sides                    91    3     23689    +0.72c | -2.86c se n/a t n/a         drift -3.58 cov 91/91 | -4.92c se n/a t n/a         drift -5.61 cov 29/91 | -4.34c se n/a t n/a         drift -5.06 cov 86/91  [LEAD]
+  YES bid                       42    3     10525    +0.79c | -1.85c se n/a t n/a         drift -2.64 cov 42/42 | -2.87c se n/a t n/a         drift -3.73 cov 11/42 | -0.05c se n/a t n/a         drift -0.85 cov 42/42  [LEAD]
+  NO bid                        49    3     13164    +0.66c | -3.67c se n/a t n/a         drift -4.34 cov 49/49 | -6.24c se n/a t n/a         drift -6.82 cov 18/49 | -7.83c se n/a t n/a         drift -8.50 cov 44/49  [LEAD]
+
+  by series, queue rule:
+                             fills days contracts  half-spr |                   post-trade                   |                     +2 min                     |                    +~30 min                   
+  KXAAAGASD both                 5    1       255    +0.56c | -3.29c se n/a t n/a         drift -3.85 cov 5/5 | -2.65c se n/a t n/a         drift -3.16 cov 3/5 | +0.40c se n/a t n/a         drift -0.16 cov 5/5  [LEAD]
+  KXAAAGASD YES                  2    1       135    +0.51c | -4.92c se n/a t n/a         drift -5.43 cov 2/2 | -2.96c se n/a t n/a         drift -3.47 cov 2/2 | +4.54c se n/a t n/a         drift +4.03 cov 2/2  [LEAD]
+  KXAAAGASD NO                   3    1       120    +0.62c | -1.46c se n/a t n/a         drift -2.08 cov 3/3 | -2.00c se n/a t n/a         drift -2.50 cov 1/3 | -4.26c se n/a t n/a         drift -4.88 cov 3/3  [LEAD]
+  KXDIESELD both                 0
+  KXDIESELD YES                  0
+  KXDIESELD NO                   0
+  KXAAAGASW both                 2    1      1174    +0.50c | +0.50c se n/a t n/a         drift -0.00 cov 2/2 | n/a                         drift +nan cov 0/2 | +2.01c se n/a t n/a         drift +1.51 cov 2/2  [LEAD]
+  KXAAAGASW YES                  2    1      1174    +0.50c | +0.50c se n/a t n/a         drift -0.00 cov 2/2 | n/a                         drift +nan cov 0/2 | +2.01c se n/a t n/a         drift +1.51 cov 2/2  [LEAD]
+  KXAAAGASW NO                   0
+  KXDIESELW both                 1    1        50    +0.50c | -4.00c se n/a t n/a         drift -4.50 cov 1/1 | -8.00c se n/a t n/a         drift -8.50 cov 1/1 | -4.50c se n/a t n/a         drift -5.00 cov 1/1  [LEAD]
+  KXDIESELW YES                  0
+  KXDIESELW NO                   1    1        50    +0.50c | -4.00c se n/a t n/a         drift -4.50 cov 1/1 | -8.00c se n/a t n/a         drift -8.50 cov 1/1 | -4.50c se n/a t n/a         drift -5.00 cov 1/1  [LEAD]
+  KXAAAGASM both                 4    1      6900    +0.69c | -5.64c se n/a t n/a         drift -6.33 cov 4/4 | -6.07c se n/a t n/a         drift -6.75 cov 2/4 | -8.72c se n/a t n/a         drift -9.41 cov 4/4  [LEAD]
+  KXAAAGASM YES                  1    1      2348    +1.00c | -3.00c se n/a t n/a         drift -4.00 cov 1/1 | -3.50c se n/a t n/a         drift -4.50 cov 1/1 | -4.50c se n/a t n/a         drift -5.50 cov 1/1  [LEAD]
+  KXAAAGASM NO                   3    1      4552    +0.54c | -7.00c se n/a t n/a         drift -7.53 cov 3/3 | -7.50c se n/a t n/a         drift -8.00 cov 1/3 | -10.89c se n/a t n/a        drift -11.42 cov 3/3  [LEAD]
+
+  by close day x series, queue rule (both sides):
+                             fills days contracts  half-spr |                   post-trade                   |                     +2 min                     |                    +~30 min                   
+  2026-12-30 KXAAAGASD           5    1       255    +0.56c | -3.29c se n/a t n/a         drift -3.85 cov 5/5 | -2.65c se n/a t n/a         drift -3.16 cov 3/5 | +0.40c se n/a t n/a         drift -0.16 cov 5/5  [LEAD]
+  2026-12-31 KXAAAGASM           4    1      6900    +0.69c | -5.64c se n/a t n/a         drift -6.33 cov 4/4 | -6.07c se n/a t n/a         drift -6.75 cov 2/4 | -8.72c se n/a t n/a         drift -9.41 cov 4/4  [LEAD]
+  2027-01-04 KXAAAGASW           2    1      1174    +0.50c | +0.50c se n/a t n/a         drift -0.00 cov 2/2 | n/a                         drift +nan cov 0/2 | +2.01c se n/a t n/a         drift +1.51 cov 2/2  [LEAD]
+  2027-01-04 KXDIESELW           1    1        50    +0.50c | -4.00c se n/a t n/a         drift -4.50 cov 1/1 | -8.00c se n/a t n/a         drift -8.50 cov 1/1 | -4.50c se n/a t n/a         drift -5.00 cov 1/1  [LEAD]
+
+  by fuel, queue rule:
+                             fills days contracts  half-spr |                   post-trade                   |                     +2 min                     |                    +~30 min                   
+  gasoline both                 11    3      8328    +0.66c | -4.70c se n/a t n/a         drift -5.36 cov 11/11 | -5.97c se n/a t n/a         drift -6.65 cov 5/11 | -6.93c se n/a t n/a         drift -7.59 cov 11/11  [LEAD]
+  gasoline YES                   5    3      3656    +0.82c | -1.95c se n/a t n/a         drift -2.77 cov 5/5 | -3.47c se n/a t n/a         drift -4.44 cov 3/5 | -2.08c se n/a t n/a         drift -2.90 cov 5/5  [LEAD]
+  gasoline NO                    6    2      4672    +0.54c | -6.86c se n/a t n/a         drift -7.39 cov 6/6 | -7.42c se n/a t n/a         drift -7.92 cov 2/6 | -10.72c se n/a t n/a        drift -11.26 cov 6/6  [LEAD]
+  diesel both                    1    1        50    +0.50c | -4.00c se n/a t n/a         drift -4.50 cov 1/1 | -8.00c se n/a t n/a         drift -8.50 cov 1/1 | -4.50c se n/a t n/a         drift -5.00 cov 1/1  [LEAD]
+  diesel YES                     0
+  diesel NO                      1    1        50    +0.50c | -4.00c se n/a t n/a         drift -4.50 cov 1/1 | -8.00c se n/a t n/a         drift -8.50 cov 1/1 | -4.50c se n/a t n/a         drift -5.00 cov 1/1  [LEAD]
+
+  by kind of print, queue rule (at = last == joined price; through = the price was traded through):
+                             fills days contracts  half-spr |                   post-trade                   |                     +2 min                     |                    +~30 min                   
+  at                             1    1       300    +1.00c | -0.50c se n/a t n/a         drift -1.50 cov 1/1 | n/a                         drift +nan cov 0/1 | -17.50c se n/a t n/a        drift -18.50 cov 1/1  [LEAD]
+  through                       11    3      8078    +0.65c | -4.85c se n/a t n/a         drift -5.50 cov 11/11 | -5.99c se n/a t n/a         drift -6.66 cov 6/11 | -6.52c se n/a t n/a         drift -7.17 cov 11/11  [LEAD]
+
+  OPTIMISTIC-bound fills split by what the queue rule says (contract-weighted by the WHOLE step): prints that do NOT reach a joiner (step <= queue ahead + 1)
+  against prints that do.  Shows what kind of flow is left out of the primary rule.
+                             fills days contracts  half-spr |                   post-trade                   |                     +2 min                     |                    +~30 min                   
+  queue rule: no fill           79    3      8332    +0.83c | -1.42c se n/a t n/a         drift -2.24 cov 79/79 | -1.26c se n/a t n/a         drift -2.05 cov 23/79 | +0.53c se n/a t n/a         drift -0.31 cov 74/79  [LEAD]
+  queue rule: fill              12    3     15357    +0.66c | -3.65c se n/a t n/a         drift -4.31 cov 12/12 | -6.17c se n/a t n/a         drift -6.83 cov 6/12 | -6.89c se n/a t n/a         drift -7.56 cov 12/12  [LEAD]
+  and by size of the step (optimistic bound; contracts of the step):
+                             fills days contracts  half-spr |                   post-trade                   |                     +2 min                     |                    +~30 min                   
+  step 1-10                     31    3       142    +0.67c | +0.26c se n/a t n/a         drift -0.41 cov 31/31 | +0.44c se n/a t n/a         drift -0.16 cov 10/31 | +0.69c se n/a t n/a         drift +0.04 cov 28/31  [LEAD]
+  step 10-100                   29    3       925    +0.72c | +0.14c se n/a t n/a         drift -0.58 cov 29/29 | +0.31c se n/a t n/a         drift -0.33 cov 8/29 | +0.39c se n/a t n/a         drift -0.34 cov 28/29  [LEAD]
+  step 100-1000                 24    3      5683    +0.77c | -0.34c se n/a t n/a         drift -1.11 cov 24/24 | -1.61c se n/a t n/a         drift -2.40 cov 8/24 | +0.86c se n/a t n/a         drift +0.08 cov 23/24  [LEAD]
+  step >= 1000                   7    3     16939    +0.71c | -3.90c se n/a t n/a         drift -4.60 cov 7/7 | -6.28c se n/a t n/a         drift -6.94 cov 3/7 | -6.30c se n/a t n/a         drift -7.00 cov 7/7  [LEAD]
+
+  supplementary: SE clustered by EVENT (series x close day) instead of close day, queue rule, both sides:
+    post-trade  -4.70c se n/a t n/a  events 4
+    +2 min      -5.99c se n/a t n/a  events 3
+    +~30 min    -6.91c se n/a t n/a  events 4
+  the same with an equal weight per fill (queue-rule fills), both sides, close-day clusters:
+    post-trade  -2.00c se n/a t n/a  fills 12  close days 3
+    +2 min      -4.08c se n/a t n/a  fills 6  close days 3
+    +~30 min    -2.25c se n/a t n/a  fills 12  close days 3
+
+[(c)] P&L TO SETTLEMENT of the hypothetical fills (maker fee: the market's own flag, 0 except KXAAAGASM)
+  queue rule: fills 12, of them in a SETTLED market 0, settled close days []
+  optimistic bound: fills 91, of them in a SETTLED market 0, settled close days []
+  NOT SETTLEMENT (labelled): the same fills marked at the best bid of the LAST recorded book of the market at or before the window end
+  (a long YES at the YES bid, a long NO at 100 - YES ask: the fund's marking rule), minus the maker fee; those books are hours before the close:
+    queue rule        both  fills   12 contracts     8378  mark P&L -5.75c se n/a t n/a  close days 3 [LEAD]
+    queue rule        YES   fills    5 contracts     3656  mark P&L -1.34c se n/a t n/a  close days 3 [LEAD]
+    queue rule        NO    fills    7 contracts     4722  mark P&L -9.17c se n/a t n/a  close days 3 [LEAD]
+      2026-12-30 KXAAAGASD     5 fills      255 contracts  mark +7.37c a contract = +18.77 dollars
+      2026-12-31 KXAAAGASM     4 fills     6900 contracts  mark -7.04c a contract = -485.43 dollars
+      2027-01-04 KXAAAGASW     2 fills     1174 contracts  mark -0.97c a contract = -11.42 dollars
+      2027-01-04 KXDIESELW     1 fills       50 contracts  mark -8.00c a contract = -4.00 dollars
+    optimistic bound  both  fills   91 contracts    23689  mark P&L -6.28c se n/a t n/a  close days 3 [LEAD]
+    optimistic bound  YES   fills   42 contracts    10525  mark P&L +2.25c se n/a t n/a  close days 3 [LEAD]
+    optimistic bound  NO    fills   49 contracts    13164  mark P&L -13.10c se n/a t n/a  close days 3 [LEAD]
+      2026-12-30 KXAAAGASD    14 fills     3287 contracts  mark -20.39c a contract = -670.24 dollars
+      2026-12-31 KXAAAGASM    18 fills    10726 contracts  mark -6.60c a contract = -708.18 dollars
+      2027-01-04 KXAAAGASW    42 fills     5626 contracts  mark -1.34c a contract = -75.55 dollars
+      2027-01-04 KXDIESELW    17 fills     4050 contracts  mark -0.83c a contract = -33.54 dollars
+
+[(d)] COMPLETED PAIRS: both sides of the SAME rung filled within 30 minutes (FIFO in contracts)
+  pair P&L per contract = 100 - B - N - maker fees, fixed at the second fill (the outcome does not enter).
+  queue rule: fills 12 (8378 contracts) on 5 rungs; rungs with BOTH sides filled at any time 2; rungs with a completed 30-min pair 1 (20% of rungs with a fill)
+    paired contracts (a pair = 1 YES + 1 NO contract) 30; pair events 2; the 60 leg contracts in pairs are 0.7% of the 8378 contracts filled; naked remainder 8319 contracts
+    pair P&L -0.02 dollars = -0.07c se n/a t n/a a paired contract; close days 1 [LEAD]; 7% of paired contracts have a negative pair P&L
+      KXAAAGASD  paired contracts      30  -0.07c a contract = -0.02 dollars, close days 1
+    censoring: pv rows stop 3 h before the close and the window ends at 12-30 02:46:05Z; restricted to first legs with a full 30 minutes left (12 fills, 8378 contracts): paired contracts with such a first leg 30 = 0.4% of those contracts
+  optimistic bound: fills 91 (23689 contracts) on 9 rungs; rungs with BOTH sides filled at any time 8; rungs with a completed 30-min pair 6 (67% of rungs with a fill)
+    paired contracts (a pair = 1 YES + 1 NO contract) 841; pair events 31; the 1682 leg contracts in pairs are 7.1% of the 23689 contracts filled; naked remainder 22007 contracts
+    pair P&L +1.84 dollars = +0.22c se n/a t n/a a paired contract; close days 3 [LEAD]; 8% of paired contracts have a negative pair P&L
+      KXAAAGASD  paired contracts     327  -0.93c a contract = -3.06 dollars, close days 1
+      KXAAAGASW  paired contracts     314  +0.52c a contract = +1.64 dollars, close days 1
+      KXDIESELW  paired contracts     116  +2.00c a contract = +2.32 dollars, close days 1
+      KXAAAGASM  paired contracts      84  +1.12c a contract = +0.94 dollars, close days 1
+    censoring: pv rows stop 3 h before the close and the window ends at 12-30 02:46:05Z; restricted to first legs with a full 30 minutes left (88 fills, 23479 contracts): paired contracts with such a first leg 841 = 3.6% of those contracts
+
+[(e)] PULL RULE: the perp moved more than 10 bps in the previous 10 minutes (previous frame's `ref`) vs not
+  gasoline -> KXRBOBFUTURE, diesel -> KXDIESELFUTURE.  Signal read at the pv instant from the frame BEFORE the pv book's frame.
+  signal status of the fills: {'ok': 91}
+  fills with a signal 91; pulled 34 (37% of fills); the book-mid version of the signal agrees on 89/91 fills
+
+  QUEUE rule: fills, half-spread kept (hs) and markout (cents a contract; ct-w = weighted by contracts, fill-w = one vote per fill; no SE/t here: <5 close days), by pull state
+    both fuels both sides pull     fills   6 ct     287 days 3 hs +0.59c | post-trade ct-w -2.88 fill-w -1.58 cov   6 | +2 min ct-w -2.68 fill-w -2.50 cov   2 | +~30 min ct-w +0.70 fill-w +0.17 cov   6 [LEAD]
+    both fuels both sides no pull  fills   6 ct    8092 days 3 hs +0.66c | post-trade ct-w -4.76 fill-w -2.42 cov   6 | +2 min ct-w -6.08 fill-w -4.88 cov   4 | +~30 min ct-w -7.18 fill-w -4.67 cov   6 [LEAD]
+    both fuels YES        pull     fills   2 ct     143 days 2 hs +0.50c | post-trade ct-w -4.63 fill-w -2.50 cov   2 | +2 min ct-w -3.00 fill-w -3.00 cov   1 | +~30 min ct-w +4.39 fill-w +3.75 cov   2 [LEAD]
+    both fuels YES        no pull  fills   3 ct    3513 days 3 hs +0.83c | post-trade ct-w -1.84 fill-w -0.83 cov   3 | +2 min ct-w -3.50 fill-w -2.00 cov   2 | +~30 min ct-w -2.34 fill-w +1.50 cov   3 [LEAD]
+    both fuels NO         pull     fills   4 ct     143 days 2 hs +0.68c | post-trade ct-w -1.14 fill-w -1.12 cov   4 | +2 min ct-w -2.00 fill-w -2.00 cov   1 | +~30 min ct-w -2.99 fill-w -1.62 cov   4 [LEAD]
+    both fuels NO         no pull  fills   3 ct    4579 days 2 hs +0.53c | post-trade ct-w -7.00 fill-w -4.00 cov   3 | +2 min ct-w -7.51 fill-w -7.75 cov   2 | +~30 min ct-w -10.89 fill-w -10.83 cov   3 [LEAD]
+    gasoline   both sides pull     fills   6 ct     287 days 3 hs +0.59c | post-trade ct-w -2.88 fill-w -1.58 cov   6 | +2 min ct-w -2.68 fill-w -2.50 cov   2 | +~30 min ct-w +0.70 fill-w +0.17 cov   6 [LEAD]
+    gasoline   both sides no pull  fills   5 ct    8042 days 3 hs +0.66c | post-trade ct-w -4.77 fill-w -2.10 cov   5 | +2 min ct-w -6.07 fill-w -3.83 cov   3 | +~30 min ct-w -7.20 fill-w -4.70 cov   5 [LEAD]
+    gasoline   YES        pull     fills   2 ct     143 days 2 hs +0.50c | post-trade ct-w -4.63 fill-w -2.50 cov   2 | +2 min ct-w -3.00 fill-w -3.00 cov   1 | +~30 min ct-w +4.39 fill-w +3.75 cov   2 [LEAD]
+    gasoline   YES        no pull  fills   3 ct    3513 days 3 hs +0.83c | post-trade ct-w -1.84 fill-w -0.83 cov   3 | +2 min ct-w -3.50 fill-w -2.00 cov   2 | +~30 min ct-w -2.34 fill-w +1.50 cov   3 [LEAD]
+    gasoline   NO         pull     fills   4 ct     143 days 2 hs +0.68c | post-trade ct-w -1.14 fill-w -1.12 cov   4 | +2 min ct-w -2.00 fill-w -2.00 cov   1 | +~30 min ct-w -2.99 fill-w -1.62 cov   4 [LEAD]
+    gasoline   NO         no pull  fills   2 ct    4529 days 1 hs +0.53c | post-trade ct-w -7.04 fill-w -4.00 cov   2 | +2 min ct-w -7.50 fill-w -7.50 cov   1 | +~30 min ct-w -10.96 fill-w -14.00 cov   2 [LEAD]
+    diesel     both sides pull     0 fills
+    diesel     both sides no pull  fills   1 ct      50 days 1 hs +0.50c | post-trade ct-w -4.00 fill-w -4.00 cov   1 | +2 min ct-w -8.00 fill-w -8.00 cov   1 | +~30 min ct-w -4.50 fill-w -4.50 cov   1 [LEAD]
+    diesel     YES        pull     0 fills
+    diesel     YES        no pull  0 fills
+    diesel     NO         pull     0 fills
+    diesel     NO         no pull  fills   1 ct      50 days 1 hs +0.50c | post-trade ct-w -4.00 fill-w -4.00 cov   1 | +2 min ct-w -8.00 fill-w -8.00 cov   1 | +~30 min ct-w -4.50 fill-w -4.50 cov   1 [LEAD]
+
+  OPTIMISTIC bound: fills, half-spread kept (hs) and markout (cents a contract; ct-w = weighted by contracts, fill-w = one vote per fill; no SE/t here: <5 close days), by pull state
+    both fuels both sides pull     fills  34 ct    5597 days 3 hs +0.60c | post-trade ct-w -2.09 fill-w -0.34 cov  34 | +2 min ct-w -3.32 fill-w -1.36 cov   7 | +~30 min ct-w -0.99 fill-w -0.45 cov  32 [LEAD]
+    both fuels both sides no pull  fills  57 ct   18091 days 3 hs +0.76c | post-trade ct-w -3.10 fill-w -0.05 cov  57 | +2 min ct-w -5.11 fill-w -0.57 cov  22 | +~30 min ct-w -5.34 fill-w -0.01 cov  54 [LEAD]
+    both fuels YES        pull     fills  17 ct    2243 days 3 hs +0.61c | post-trade ct-w -1.07 fill-w -0.47 cov  17 | +2 min ct-w -3.41 fill-w -2.88 cov   4 | +~30 min ct-w +0.67 fill-w +0.79 cov  17 [LEAD]
+    both fuels YES        no pull  fills  25 ct    8283 days 3 hs +0.84c | post-trade ct-w -2.06 fill-w +0.06 cov  25 | +2 min ct-w -2.67 fill-w +0.50 cov   7 | +~30 min ct-w -0.25 fill-w +2.34 cov  25 [LEAD]
+    both fuels NO         pull     fills  17 ct    3355 days 3 hs +0.60c | post-trade ct-w -2.77 fill-w -0.21 cov  17 | +2 min ct-w -1.82 fill-w +0.67 cov   3 | +~30 min ct-w -2.17 fill-w -1.87 cov  15 [LEAD]
+    both fuels NO         no pull  fills  32 ct    9809 days 3 hs +0.69c | post-trade ct-w -3.98 fill-w -0.14 cov  32 | +2 min ct-w -6.28 fill-w -1.07 cov  15 | +~30 min ct-w -9.66 fill-w -2.03 cov  29 [LEAD]
+    gasoline   both sides pull     fills  29 ct    5224 days 3 hs +0.61c | post-trade ct-w -2.14 fill-w -0.29 cov  29 | +2 min ct-w -3.32 fill-w -1.36 cov   7 | +~30 min ct-w -0.98 fill-w -0.43 cov  28 [LEAD]
+    gasoline   both sides no pull  fills  45 ct   14415 days 3 hs +0.73c | post-trade ct-w -2.88 fill-w -0.01 cov  45 | +2 min ct-w -4.78 fill-w -0.21 cov  21 | +~30 min ct-w -6.43 fill-w +0.02 cov  42 [LEAD]
+    gasoline   YES        pull     fills  15 ct    2173 days 3 hs +0.61c | post-trade ct-w -1.06 fill-w -0.47 cov  15 | +2 min ct-w -3.41 fill-w -2.88 cov   4 | +~30 min ct-w +0.74 fill-w +1.03 cov  15 [LEAD]
+    gasoline   YES        no pull  fills  19 ct    5900 days 3 hs +0.78c | post-trade ct-w -1.08 fill-w +0.18 cov  19 | +2 min ct-w -2.67 fill-w +0.50 cov   7 | +~30 min ct-w -0.51 fill-w +2.89 cov  19 [LEAD]
+    gasoline   NO         pull     fills  14 ct    3051 days 3 hs +0.61c | post-trade ct-w -2.92 fill-w -0.11 cov  14 | +2 min ct-w -1.82 fill-w +0.67 cov   3 | +~30 min ct-w -2.21 fill-w -2.12 cov  13 [LEAD]
+    gasoline   NO         no pull  fills  26 ct    8515 days 3 hs +0.70c | post-trade ct-w -4.12 fill-w -0.15 cov  26 | +2 min ct-w -5.97 fill-w -0.57 cov  14 | +~30 min ct-w -10.56 fill-w -2.35 cov  23 [LEAD]
+    diesel     both sides pull     fills   5 ct     373 days 1 hs +0.50c | post-trade ct-w -1.34 fill-w -0.60 cov   5 | +2 min ct-w   n/a fill-w   n/a cov   0 | +~30 min ct-w -1.17 fill-w -0.62 cov   4 [LEAD]
+    diesel     both sides no pull  fills  12 ct    3677 days 1 hs +0.85c | post-trade ct-w -3.98 fill-w -0.21 cov  12 | +2 min ct-w -8.00 fill-w -8.00 cov   1 | +~30 min ct-w -1.08 fill-w -0.12 cov  12 [LEAD]
+    diesel     YES        pull     fills   2 ct      69 days 1 hs +0.50c | post-trade ct-w -1.43 fill-w -0.50 cov   2 | +2 min ct-w   n/a fill-w   n/a cov   0 | +~30 min ct-w -1.47 fill-w -1.00 cov   2 [LEAD]
+    diesel     YES        no pull  fills   6 ct    2383 days 1 hs +1.00c | post-trade ct-w -4.48 fill-w -0.33 cov   6 | +2 min ct-w   n/a fill-w   n/a cov   0 | +~30 min ct-w +0.39 fill-w +0.58 cov   6 [LEAD]
+    diesel     NO         pull     fills   3 ct     304 days 1 hs +0.50c | post-trade ct-w -1.32 fill-w -0.67 cov   3 | +2 min ct-w   n/a fill-w   n/a cov   0 | +~30 min ct-w -0.97 fill-w -0.25 cov   2 [LEAD]
+    diesel     NO         no pull  fills   6 ct    1294 days 1 hs +0.59c | post-trade ct-w -3.06 fill-w -0.08 cov   6 | +2 min ct-w -8.00 fill-w -8.00 cov   1 | +~30 min ct-w -3.78 fill-w -0.83 cov   6 [LEAD]
+
+  pairs by the pull state of the FIRST leg (queue rule; both fuels): paired contracts and pair P&L
+    first leg pull    : fill contracts     287 in that state, paired contracts with such a first leg     30 (10.4% of them), pair P&L -0.02 dollars (-0.07c a contract)
+    first leg no pull : fill contracts    8092 in that state, paired contracts with such a first leg      0 (0.0% of them), pair P&L +0.00 dollars
+
+  robustness: the pull split with the perp BOOK MID instead of `ref` (queue rule, both fuels, both sides):
+    pull     fills   6 ct     287 days 3 | post-trade ct-w -2.88c | +2 min ct-w -2.68c | +~30 min ct-w +0.70c [LEAD]
+    no pull  fills   6 ct    8092 days 3 | post-trade ct-w -4.76c | +2 min ct-w -6.08c | +~30 min ct-w -7.18c [LEAD]
+
+END
