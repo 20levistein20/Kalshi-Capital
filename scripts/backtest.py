@@ -9,6 +9,8 @@ perps desk, stress gate, fees) over history, and report what it would have made.
   python3 scripts/backtest.py <file> --mode history --series KXNATGASD      # ladders: Kalshi's own months of hourly quotes
   python3 scripts/backtest.py <file> --mode fine --series KXNATGASD         # the ledger's two-minute books, live clocks
   python3 scripts/backtest.py <file> --params '{"z_in": 2.0}' --json        # a parameter variant
+  (a file that is a seated bot replays with its live params: roster + pods/<POD>/overrides.json clamped to BANDS; the
+   header prints `params source:`; `--no-overrides` runs the file's own defaults; `--params` is applied on top)
 
 Modes
   sim      engine/sim.py: planted mean reversion; proves the code trades and survives. Its P&L means NOTHING.
@@ -104,6 +106,34 @@ def _sandbox(modname, pod, params=None, alloc=10000.0, cadence="slow"):
         bot["params"] = params
     json.dump({"bots": [bot]}, open(tmp / "root" / "fund" / "roster.json", "w"))
     return tmp
+
+
+def seated_params(modname, cls, root=None):
+    """The params the LIVE bot runs with, when `modname` is a seated module: roster params + the desk trader's
+    `pods/<POD>/overrides.json` clamped to BANDS (the same `engine.runner.apply_overrides` the engine calls).
+    Returns (params or None, note). A file that is not seated, or seated by several bots, gets None: defaults."""
+    from engine.runner import apply_overrides
+    root = pathlib.Path(root) if root else ROOT
+    try:
+        roster = json.load(open(root / "fund" / "roster.json")).get("bots", [])
+    except (OSError, ValueError):
+        return None, "defaults (fund/roster.json not readable)"
+    seats = [b for b in roster if b.get("module") == modname and b.get("species") != "forecaster"]
+    if not seats:
+        return None, "defaults (file is not a seated bot)"
+    if len(seats) > 1:
+        return None, "defaults (%s seat this module: pass --params by hand)" % ", ".join(b["id"] for b in seats)
+    bot = seats[0]
+    try:
+        ov = (json.load(open(root / "pods" / bot["pod"] / "overrides.json")) or {}).get(bot["id"]) or {}
+    except (OSError, ValueError):
+        ov = {}
+    params = apply_overrides(cls, bot.get("params"), ov) if ov else dict(bot.get("params") or {})
+    if not params:
+        return None, "defaults (seated as %s; no roster params, no overrides)" % bot["id"]
+    src = ["roster" if bot.get("params") else None, "overrides.json" if (ov.get("params")) else None]
+    return params, "seated %s: %s (the live bot's params; --no-overrides for the file's defaults)" % (
+        bot["id"], " + ".join(x for x in src if x) or "defaults")
 
 
 def _load(path):
@@ -1745,7 +1775,11 @@ def main():
     ap.add_argument("--days", type=float, default=None)
     ap.add_argument("--seeds", type=int, default=2)
     ap.add_argument("--data", default=str(ROOT / "data"))
-    ap.add_argument("--params", default=None)
+    ap.add_argument("--params", default=None,
+                    help="JSON params; they win over the seated bot's live params (see --no-overrides)")
+    ap.add_argument("--no-overrides", action="store_true",
+                    help="run the file's own PARAMS defaults even if the file is a seated bot (default: a seated "
+                         "bot replays with its roster params + pods/<POD>/overrides.json, as live)")
     ap.add_argument("--split", type=float, default=0.5)
     ap.add_argument("--warmup-days", type=float, default=DEFAULT_WARMUP_DAYS,
                     help="candles mode: days at the start of the candle cache held back as history (seeds perp_bars.json); 0 = none")
@@ -1761,8 +1795,17 @@ def main():
     cfg = json.load(open(ROOT / "config" / "fund.json"))
     modname, cls = _load(a.path)
     params = json.loads(a.params) if a.params else None
+    if a.no_overrides:
+        seat_note = "defaults (--no-overrides)"
+    else:
+        live, seat_note = seated_params(modname, cls)
+        if live:
+            params = {**live, **(params or {})}
+            if a.params:
+                seat_note += "; --params applied on top"
     import hashlib
-    res = {"file": a.path, "name": cls.NAME, "pod": cls.POD, "params": params or {}, "ran": time.time(), "modes": {},
+    res = {"file": a.path, "name": cls.NAME, "pod": cls.POD, "params": params or {}, "params_source": seat_note,
+           "ran": time.time(), "modes": {},
            "src": hashlib.sha256(pathlib.Path(a.path).read_bytes()).hexdigest()[:16]}
     cull_off = not a.keep_cull
     if a.mode in ("all", "sim"):
@@ -1823,6 +1866,7 @@ def main():
         print(json.dumps(res, indent=1, default=str))
         return
     print(f"{cls.NAME} ({cls.POD})  params={params or {}}")
+    print(f"  params source: {seat_note}")
     for mode in ran_now:
         r = res["modes"][mode]
         for i, rr in enumerate(r if isinstance(r, list) else [r]):
