@@ -1,0 +1,14 @@
+PRE-REGISTRATION (written 2026-12-30 ~17:05Z, before any z was computed for these series) - Quant P3
+Question: are the TTF ladders (KXTTFD, KXTTFW, KXTTFMON) and the natgas weekly/month-end ladders (KXNATGASW, KXNATGASMON)
+centred on the settlement print and as wide as the print's own scatter? This is the measurement the desk deferred on
+12-29 ("KXTTFD has 5 settled events, nothing testable before mid-January"); the 13:00Z history load gives 20+ daily closes.
+Method (fixed): the shared normal fit of research/notes/storage-319-fit.py (OLS of strike on inverse-normal of the mid; spread <= 4c,
+mid .04-.96, >= 3 rungs) on Kalshi's hourly history frames (closing quotes, size 0, no perps) and recorded frames; z = (print - c)/s.
+Leads (hours before the close, nearest frame within 1 h): 24, 12, 6, 3, 1. Five leads, five series: 25 cells, declared now.
+Claim A (centre): mean z differs from 0. Counts as a lead only if |t| >= 2.5 at two ADJACENT leads on KXTTFD, the same sign in
+both time halves, n >= 15 events. Claim B (width): rms z outside [0.80, 1.25] at two adjacent leads on a series with n >= 15.
+Anything else is "calibrated / not told apart". Weekly and month-end series have n < 15: reported, never a claim.
+Kill/decision: no centre lead and no width lead => TTF has no taker model to build from the ladder alone; write the null.
+A lead => idea file, no seat (needs forward scoring on recorded frames; TTF perp candles exist only from 12-22, 100 hours,
+so a perp-based fair cannot be tested). No variant of the leads, spread rule or fit is tried after the first run.
+Event times: KXTTFD tickers carry an HHMM (e.g. 26DEC261659); lead is taken from the market's own `close`, not the ticker.
