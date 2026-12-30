@@ -12,4 +12,9 @@ Candidates under review (research/notes/energy-data-sources-2026-12-19.md): EIA 
 Baker Hughes, NOAA CPC. A source goes into `config ext.feeds` only after its terms are checked and it is probed
 from Actions. Not used: FRED (terms forbid scraping/AI use), CME (paid), AAA's page (no API, terms unknown:
 P4 infers the published AAA level from settled Kalshi results instead).
+Not used either: the IMF PortWatch daily chokepoint series (the number the KXHORMUZ* ladders settle on). Its ArcGIS item
+names `https://www.imf.org/external/terms.htm` as the licence; the IMF's Copyright and Usage page (read 2026-12-30) says
+"The IMF prohibits bulk download of information by automated technology without explicit permission" and asks for
+permission for commercial reuse. No engine fetch and no script may pull it; the weekly totals and peaks come from Kalshi's own
+settlement prints (`history.series`, 2026-12-30). Only the owner can ask the IMF (copyright@imf.org).
 The engine settles every event contract on Kalshi's own `result`; perps never settle (marks and funding only).

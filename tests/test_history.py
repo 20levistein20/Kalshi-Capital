@@ -425,3 +425,41 @@ def test_every_configured_history_series_is_a_series_of_the_universe():
     ser = conf["history"]["series"]
     assert len(ser) == len(set(ser)), "duplicate history series"
     assert not [s for s in ser if s not in known], [s for s in ser if s not in known]
+
+
+def test_a_count_ladder_of_a_non_commodity_category_is_filed_with_its_integer_print(tmp_path):
+    """2026-12-30: the Hormuz transit-count ladders (category 'Politics' at the venue, print = a count of calls) and
+    the data-release ladders joined history.series. They must be filed like a price ladder: result, print, candles."""
+    first_frame(tmp_path)
+    (tmp_path / "cache").mkdir(parents=True, exist_ok=True)
+    (tmp_path / "cache" / "kalshi_series.json").write_text(json.dumps(
+        {"v": {"KXHORMUZWEEKLY": {"c": "Politics", "f": "quadratic", "m": 1.0}}}))
+    close = T1 - 6 * DAY
+    wk = [raw(f"KXHORMUZWEEKLY-26DEC13-T{k}", close, "yes" if 26 > k else "no", value="26", vol="900.00",
+              title="More than %d transit calls?" % k, opened=close - 9 * DAY) for k in (20, 25, 27, 30)]
+    lc = {m["ticker"]: [candle(close - 5 * H, 0.10, 0.13), candle(close - H, 0.02, 0.04)] for m in wk}
+    lc[wk[1]["ticker"]] = [candle(close - 5 * H, 0.55, 0.58), candle(close - H, 0.93, 0.95)]
+    api = Api({"KXHORMUZWEEKLY": wk}, lc)
+    st = run(cfg(series=["KXHORMUZWEEKLY"], calls_per_tick=20), tmp_path, api)
+    assert st["markets"] == 4 and st["candle_markets"] == 4 and st["done"] == 1 and st["dropped"] == 0
+    pr = panel.prints(tmp_path)["K:KXHORMUZWEEKLY-26DEC13"]
+    assert pr["v"] == 26.0 and pr["n"] == 4 and pr["series"] == "KXHORMUZWEEKLY"
+    out = panel.outcomes(tmp_path)
+    assert out["K:KXHORMUZWEEKLY-26DEC13-T25"][0] == 1.0 and out["K:KXHORMUZWEEKLY-26DEC13-T27"][0] == 0.0
+    hm = panel.history_markets(tmp_path)["K:KXHORMUZWEEKLY-26DEC13-T25"]
+    assert hm["m"]["strike"] == {"type": "greater", "floor": 25.0, "cap": None} and hm["m"]["series"] == "KXHORMUZWEEKLY"
+    quotes = [(f["ts"], m["yb"], m["ya"]) for f in panel.history_frames(tmp_path) for m in f["markets"]
+              if m["id"] == "K:KXHORMUZWEEKLY-26DEC13-T25"]
+    assert quotes == [(close - 5 * H, 0.55, 0.58), (close - H, 0.93, 0.95)]
+
+
+def test_history_covers_the_count_data_release_and_month_end_ladders():
+    """On 2026-12-30 the series with no Kalshi history on file traded 32.5% of the venue's commodity contracts and had
+    0 to 2 settled events each on the ledger. Every weekly or monthly ladder a desk owns that settles on a count, a
+    data release or a month-end print is in history.series, and the daily and weekly price ladders stay in it."""
+    ser = set(json.loads((ROOT / "config" / "fund.json").read_text())["history"]["series"])
+    need = {"KXHORMUZWEEKLY", "KXHORMUZPEAK", "KXMAXSHIPSHORMUZ", "KXEIACRUDEW", "KXSPRLVL", "KXOILRIGS",
+            "KXGOLDMON", "KXSILVERMON", "KXCOPPERMON", "KXBRENTMON", "KXNATGASMON", "KXTTFMON", "KXDIESELMON",
+            "KXTTFD", "KXTTFW", "KXUSGASCPI", "KXEIAGASINVM"}
+    assert not need - ser, sorted(need - ser)
+    assert {"KXWTI", "KXBRENTD", "KXNATGASD", "KXGOLDD", "KXAAAGASD", "KXAAAGASW", "KXAAAGASM", "KXWTIW"} <= ser

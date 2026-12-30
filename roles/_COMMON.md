@@ -57,6 +57,22 @@ scripts/calibration.py --history` scans recorded and candle observations togethe
 Use it to turn "n = 3 closes" into several dozen closes per series for anything that only needs quotes and outcomes:
 ladder-centre bias against the print, calibration by price and horizon, favourite and longshot cells, crossing moves.
 
+**History for the count, data-release and month-end ladders (new 2026-12-30 13:00Z; fills in over a few hours).** The
+series with no Kalshi history on file traded a third of the venue's commodity contracts and had 0 to 2 settled events each
+on the ledger. The engine now also files the same four months for KXHORMUZWEEKLY, KXHORMUZPEAK, KXMAXSHIPSHORMUZ (the
+print is the PortWatch count Kalshi settled on), KXEIACRUDEW, KXSPRLVL, KXOILRIGS, the month-end ladders (KXGOLDMON,
+KXSILVERMON, KXCOPPERMON, KXBRENTMON, KXNATGASMON, KXTTFMON, KXDIESELMON), KXTTFD, KXTTFW, KXUSGASCPI and KXEIAGASINVM:
+every settled rung with its result and print, hourly candles of the traded ones (the last 8 days of each market). Nothing
+changes in how you read it: `panel.prints`, `panel.history_frames`, `scripts/calibration.py --history`, `scripts/cell.py
+--series KXHORMUZWEEKLY ...`, `backtest.py --mode history --series ...`; `python3 scripts/status.py` prints how much is there.
+A count ladder's print is an integer and its rungs are 'more than K'. P7: the weekly Hormuz centre and the WEEKLY / PEAK
+relation can now be read on every settled week instead of two; the month-end desks have the earlier month-ends before 12-31.
+The PortWatch daily series itself is NOT a feed and must not be fetched by a script: its licence is the IMF terms, which
+forbid automated bulk download without permission (DATA_SOURCES.md). KXHORMUZMAX, NORM and ZERO are in no desk's list.
+Also measured the same hour (`research/notes/fuel-centre-and-weekly-favourites-2026-12-30.md`): a momentum forecast of the
+AAA print loses to the weekly ladder's own centre at every horizon from 2 to 7 days (2 days out: 0.32c against 1.23c on 13
+weeks), so do not build a level or drift forecast for the AAA weekly and monthly ladders.
+
 **A bot on those months (new 2026-12-26).** `python3 scripts/backtest.py <file> --mode history [--series KXNATGASD]`
 runs a ladder bot through the real engine on every hourly history frame, with the real results shown at the venue's
 settle time. It ASSUMES 20 contracts displayed on each quoted side (`--hist-depth`; the taker gets half), fills takers
