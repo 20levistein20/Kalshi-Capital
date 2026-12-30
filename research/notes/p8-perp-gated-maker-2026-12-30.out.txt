@@ -1,0 +1,284 @@
+P8 perp-gated maker: is the adverse move into the print the perp having moved first?  (measurement; paper; no bot, no edge claim)
+prereg file research/notes/p8-perp-gated-maker-2026-12-30.prereg.txt sha256 7a19bd6710feba379ebb425e446960f771db30bebfdc0a6363a0ffa688dc4e48
+ledger window 12-27 00:00Z .. 12-30 21:46Z pinned; 2451 frames at 2308 distinct times, first 12-27 00:29Z, last 12-30 21:45Z; 83729 outcomes known; mark = 300 s; unit = UTC day; step weight min(contracts, 100)
+looks = 11 rows x 4 buckets x 3 books = 132; Bonferroni bar |t| 3.55 (markout.bar, never under 3.0); nothing counts under 6 UTC days
+
+=== 0. X: one third of the median absolute perp tick move of each series' perp (bp of ref), from the perps alone, fixed in the prereg
+   KXGOLDD    perp KXGOLDPERP     : 2265 live ticks, median |move| 2.2199 bp, X = 0.7400 bp
+   KXSILVERD  perp KXSILVERPERP   : 2113 live ticks, median |move| 4.6347 bp, X = 1.5449 bp
+   KXWTI      perp KXWTIFUTURE    : 2110 live ticks, median |move| 3.7791 bp, X = 1.2597 bp
+   KXBRENTD   perp KXBRENTFUTURE  : 1988 live ticks, median |move| 3.5184 bp, X = 1.1728 bp
+   KXNATGASD  perp KXHHGASFUTURE  : 2113 live ticks, median |move| 3.7120 bp, X = 1.2373 bp
+   KXAAAGASD  perp KXRBOBFUTURE    (wholesale PROXY: no perp of the AAA series): 2113 live ticks, median |move| 3.7123 bp, X = 1.2374 bp
+   KXDIESELD  perp KXDIESELFUTURE  (wholesale PROXY: no perp of the AAA series): 2113 live ticks, median |move| 4.5368 bp, X = 1.5123 bp
+   KXCOPPERD  perp KXCOPPERPERP    (EXTRA, P7): 2113 live ticks, median |move| 2.7375 bp, X = 0.9125 bp
+
+=== 1. step census (steps are markout.collect's, one series at a time, marks at 300 s)
+   series       collect steps | dropped by collect: inside(ambiguous side) one-sided no-last old-book | duplicates | decided(st) | strike dir unknown | perp not live | scored (far from a close) | paired ref newer than its quote | old book not the previous frame
+   KXGOLDD      1729 |     72     17      0    993 |  26 |     0 |   0 |     1 |   1702 (1154) |    193 |  57
+              perp not live: ref not advancing 1
+   KXSILVERD     755 |     30     12      0    546 |  13 |     0 |   0 |    12 |    730 (560) |    100 |  27
+              perp not live: ref not advancing 1, ref stale 11
+   KXWTI        1245 |     64      9      0    661 |  17 |    72 |   0 |    32 |   1124 (751) |     32 |  25
+              perp not live: perp closed 32
+   KXBRENTD      606 |     53      1      0    326 |   3 |     0 |   0 |    18 |    585 (300) |    116 |  22
+              perp not live: perp closed 4, ref not advancing 2, ref stale 12
+   KXNATGASD    1059 |    194      9      0    645 |   9 |     0 |   0 |     3 |   1047 (346) |    269 |   9
+              perp not live: ref stale 3
+   KXAAAGASD    1316 |     66     12      0    357 |  14 |     0 |   0 |   239 |   1063 (580) |    388 |  25
+              perp not live: perp closed 202, ref not advancing 4, ref stale 33
+   KXDIESELD     529 |     17      0      0    261 |   2 |     0 |   0 |   110 |    417 (198) |    168 |   8
+              perp not live: perp closed 92, ref stale 18
+   KXCOPPERD     235 |     27      6      0    156 |   0 |     0 |   0 |     1 |    234 (95) |     58 |   6
+              perp not live: ref stale 1
+   seven ladders: collect 7239, ambiguous side dropped (inside the old spread) 496, one-sided 60, no last 0, old book over 200 s 3789, duplicates 84, decided 72, perp not live 415, scored 6668
+   tie-out with markout.run (same window, by series): KXGOLDD 1729 vs 1729, KXSILVERD 755 vs 755, KXWTI 1245 vs 1245, KXBRENTD 606 vs 606, KXNATGASD 1059 vs 1059, KXAAAGASD 1316 vs 1316, KXDIESELD 529 vs 529, KXCOPPERD 235 vs 235  [identical]
+
+   scored steps per UTC day (seven ladders): 2026-12-28 963, 2026-12-29 1673, 2026-12-30 4032;  far-from-close steps exist from 12-29 19:05Z
+   steps per UTC day that collect found (seven ladders, duplicates removed): 2026-12-27 294, 2026-12-28 990, 2026-12-29 1800, 2026-12-30 4071  (the difference to the scored count is the steps of days with the perp closed, decided steps and unusable perp ticks)
+
+=== 2. the tables: cents a contract net of fee at +300 s; n = steps in the book (join: only steps that cleared the displayed queue; mk+1: only old spread 2+ ticks);
+       mean of the UTC-day means (positive days/days; t of the daily mean, in [brackets] when under 6 days = information, NOT counted); pool = the weight-pooled mean over all steps
+       AGAINST = the perp moved against the quote that was hit by more than X over the previous tick; WITH = the same size in its favour; QUIET = within X; ALL = the three together
+
+== KXGOLDD  (perp KXGOLDPERP, X 0.7400 bp)
+   AGAINST  steps   851 marked   781 contracts   108,798 days 3 lag 419s
+      mk@touch  n=781    -0.41 (1/3d t[-0.8]) pool -0.90   | held to the result: +0.05 (1/2 close days)
+      join      n=274    +0.13 (1/3d t[+0.1]) pool -0.67   | held to the result: +3.72 (2/2 close days)
+      mk+1      n=78     +1.55 (1/3d t[+0.5]) pool +0.39   | held to the result: +0.28 (1/2 close days)
+   QUIET    steps   311 marked   280 contracts    42,638 days 3 lag 360s
+      mk@touch  n=280    -1.18 (0/3d t[-1.9]) pool -1.48   | held to the result: -0.33 (1/2 close days)
+      join      n=87     -1.20 (2/3d t[-0.8]) pool -2.25   | held to the result: +2.78 (1/2 close days)
+      mk+1      n=32     -0.97 (2/3d t[-0.5]) pool -0.94   | held to the result: +0.21 (1/2 close days)
+   WITH     steps   540 marked   494 contracts    92,893 days 3 lag 408s
+      mk@touch  n=494    -1.34 (0/3d t[-2.9]) pool -1.26   | held to the result: +0.12 (1/2 close days)
+      join      n=145    -1.66 (1/3d t[-1.0]) pool -1.94   | held to the result: +1.15 (2/2 close days)
+      mk+1      n=72     -6.40 (0/3d t[-1.4]) pool -2.31   | held to the result: -11.67 (0/2 close days)
+   ALL      steps  1702 marked  1555 contracts   244,329 days 3 lag 408s
+      mk@touch  n=1555   -0.88 (0/3d t[-3.6]) pool -1.13   | held to the result: -0.17 (1/2 close days)
+      join      n=506    -0.74 (1/3d t[-1.3]) pool -1.34   | held to the result: +2.53 (2/2 close days)
+      mk+1      n=182    -1.36 (0/3d t[-2.1]) pool -0.96   | held to the result: -3.96 (1/2 close days)
+== KXSILVERD  (perp KXSILVERPERP, X 1.5449 bp)
+   AGAINST  steps   390 marked   346 contracts    27,830 days 3 lag 480s
+      mk@touch  n=346    -1.65 (0/3d t[-2.9]) pool -1.87   | held to the result: +0.58 (1/2 close days)
+      join      n=112    -2.37 (0/3d t[-2.4]) pool -2.71   | held to the result: -3.59 (0/2 close days)
+      mk+1      n=61     -0.32 (1/3d t[-0.2]) pool -1.31   | held to the result: +10.08 (1/2 close days)
+   QUIET    steps   160 marked   133 contracts    19,207 days 3 lag 407s
+      mk@touch  n=133    -2.84 (0/3d t[-2.6]) pool -3.45   | held to the result: -1.14 (1/2 close days)
+      join      n=35     -2.54 (0/3d t[-1.3]) pool -4.29   | held to the result: -1.23 (0/2 close days)
+      mk+1      n=20     -2.86 (1/3d t[-1.0]) pool -5.28   | held to the result: -14.55 (0/2 close days)
+   WITH     steps   180 marked   153 contracts    16,405 days 3 lag 480s
+      mk@touch  n=153    -0.48 (1/3d t[-0.5]) pool -1.22   | held to the result: -3.39 (0/2 close days)
+      join      n=15     -1.14 (1/3d t[-0.5]) pool -1.00   | held to the result: -13.40 (0/2 close days)
+      mk+1      n=32     -3.02 (1/3d t[-1.0]) pool -6.24   | held to the result: -4.11 (1/2 close days)
+   ALL      steps   730 marked   632 contracts    63,442 days 3 lag 480s
+      mk@touch  n=632    -1.67 (0/3d t[-3.6]) pool -2.05   | held to the result: -0.86 (1/2 close days)
+      join      n=162    -1.99 (0/3d t[-2.3]) pool -2.83   | held to the result: -5.16 (0/2 close days)
+      mk+1      n=113    -2.34 (1/3d t[-1.2]) pool -3.77   | held to the result: +0.03 (1/2 close days)
+== KXWTI  (perp KXWTIFUTURE, X 1.2597 bp)
+   AGAINST  steps   629 marked   583 contracts    87,621 days 3 lag 448s
+      mk@touch  n=583    -0.98 (0/2d t[-9.5]) pool -1.02   | held to the result: -3.11 (1/2 close days)
+      join      n=199    -1.22 (0/2d t[-4.4]) pool -1.32   | held to the result: -6.60 (0/1 close days)
+      mk+1      n=137    -0.77 (1/2d t[-0.6]) pool -1.17   | held to the result: -4.55 (0/1 close days)
+   QUIET    steps    91 marked    71 contracts    12,679 days 3 lag 480s
+      mk@touch  n=71     -2.06 (0/2d t[-2.2]) pool -2.25   | held to the result: +1.39 (2/2 close days)
+      join      n=12     -4.15 (0/2d t[-5.2]) pool -4.08   | held to the result: -0.01 (1/2 close days)
+      mk+1      n=13     -0.19 (1/2d t[-0.3]) pool -0.86   | held to the result: -2.00 (0/1 close days)
+   WITH     steps   404 marked   355 contracts    54,991 days 3 lag 406s
+      mk@touch  n=355    -0.31 (0/2d t[-2.1]) pool -0.27   | held to the result: +0.16 (1/2 close days)
+      join      n=89     -0.68 (0/2d t[-3.1]) pool -0.76   | held to the result: +10.21 (1/1 close days)
+      mk+1      n=90     -0.46 (1/2d t[-0.7]) pool -0.66   | held to the result: -5.42 (0/1 close days)
+   ALL      steps  1124 marked  1009 contracts   155,291 days 3 lag 416s
+      mk@touch  n=1009   -0.81 (0/2d t[-11.4]) pool -0.83   | held to the result: -1.54 (1/2 close days)
+      join      n=300    -1.21 (0/2d t[-7.2]) pool -1.27   | held to the result: +0.37 (1/2 close days)
+      mk+1      n=240    -0.63 (1/2d t[-0.6]) pool -0.96   | held to the result: -4.93 (0/1 close days)
+== KXBRENTD  (perp KXBRENTFUTURE, X 1.1728 bp)
+   AGAINST  steps   281 marked   261 contracts    22,484 days 3 lag 360s
+      mk@touch  n=261    -2.84 (0/3d t[-4.7]) pool -3.29   | held to the result: -3.09 (0/2 close days)
+      join      n=111    -3.17 (0/3d t[-2.7]) pool -4.08   | held to the result: -0.70 (1/2 close days)
+      mk+1      n=103    -2.61 (0/3d t[-4.2]) pool -2.51   | held to the result: -6.61 (0/2 close days)
+   QUIET    steps   144 marked   116 contracts    16,832 days 3 lag 360s
+      mk@touch  n=116    +0.15 (1/3d t[+0.3]) pool +0.06   | held to the result: -2.58 (0/2 close days)
+      join      n=38     +0.92 (3/3d t[+7.3]) pool +0.99   | held to the result: +1.27 (1/2 close days)
+      mk+1      n=68     -1.65 (0/3d t[-2.3]) pool -1.89   | held to the result: -8.21 (0/2 close days)
+   WITH     steps   160 marked   145 contracts    15,131 days 3 lag 407s
+      mk@touch  n=145    +0.28 (1/3d t[+0.5]) pool -0.00   | held to the result: -8.09 (0/2 close days)
+      join      n=34     +1.48 (3/3d t[+2.9]) pool +1.70   | held to the result: +1.86 (1/2 close days)
+      mk+1      n=60     +0.07 (1/3d t[+0.1]) pool -0.77   | held to the result: -20.10 (0/2 close days)
+   ALL      steps   585 marked   522 contracts    54,448 days 3 lag 360s
+      mk@touch  n=522    -1.29 (0/3d t[-2.4]) pool -1.66   | held to the result: -3.92 (0/2 close days)
+      join      n=183    -1.61 (1/3d t[-1.8]) pool -1.99   | held to the result: -1.00 (1/2 close days)
+      mk+1      n=231    -1.75 (0/3d t[-6.9]) pool -1.88   | held to the result: -9.57 (0/2 close days)
+== KXNATGASD  (perp KXHHGASFUTURE, X 1.2373 bp)
+   AGAINST  steps   558 marked   519 contracts    47,137 days 3 lag 360s
+      mk@touch  n=519    -3.37 (0/3d t[-27.2]) pool -3.38   | held to the result: -0.03 (1/2 close days)
+      join      n=139    -7.94 (0/3d t[-3.3]) pool -6.18   | held to the result: +0.42 (1/2 close days)
+      mk+1      n=375    -3.59 (0/3d t[-9.2]) pool -3.73   | held to the result: +1.40 (1/2 close days)
+   QUIET    steps   203 marked   177 contracts    23,035 days 3 lag 360s
+      mk@touch  n=177    -1.28 (1/3d t[-0.7]) pool -0.42   | held to the result: -4.76 (0/2 close days)
+      join      n=45     -5.00 (0/3d t[-2.3]) pool -3.97   | held to the result: -8.64 (1/2 close days)
+      mk+1      n=142    -1.68 (1/3d t[-0.9]) pool -1.08   | held to the result: -6.45 (0/2 close days)
+   WITH     steps   286 marked   263 contracts    29,720 days 3 lag 360s
+      mk@touch  n=263    -2.96 (0/3d t[-2.2]) pool -2.67   | held to the result: -0.35 (1/2 close days)
+      join      n=59     -2.89 (0/3d t[-2.0]) pool -2.73   | held to the result: +5.26 (2/2 close days)
+      mk+1      n=182    -3.05 (0/3d t[-2.0]) pool -2.78   | held to the result: +0.47 (2/2 close days)
+   ALL      steps  1047 marked   959 contracts    99,892 days 3 lag 360s
+      mk@touch  n=959    -2.54 (0/3d t[-10.2]) pool -2.53   | held to the result: -1.21 (1/2 close days)
+      join      n=243    -4.94 (0/3d t[-6.3]) pool -4.63   | held to the result: -0.45 (1/2 close days)
+      mk+1      n=699    -2.85 (0/3d t[-20.0]) pool -2.85   | held to the result: -1.11 (1/2 close days)
+== KXAAAGASD  (perp KXRBOBFUTURE, X 1.2374 bp)  [wholesale proxy]
+   AGAINST  steps   385 marked   314 contracts   146,461 days 3 lag 360s
+      mk@touch  n=314    -0.04 (1/3d t[-0.1]) pool -0.13   | held to the result: +0.56 (2/3 close days)
+      join      n=75     -0.95 (1/3d t[-1.1]) pool -1.08   | held to the result: -2.68 (2/3 close days)
+      mk+1      n=94     -0.72 (1/3d t[-0.8]) pool -0.95   | held to the result: -15.73 (1/3 close days)
+   QUIET    steps   293 marked   226 contracts   149,860 days 3 lag 360s
+      mk@touch  n=226    +0.30 (2/3d t[+0.5]) pool -0.14   | held to the result: +0.94 (2/3 close days)
+      join      n=49     +0.11 (1/3d t[+0.1]) pool -0.53   | held to the result: -3.17 (1/3 close days)
+      mk+1      n=48     +0.31 (2/3d t[+0.4]) pool +0.05   | held to the result: -1.24 (2/3 close days)
+   WITH     steps   385 marked   287 contracts   197,873 days 3 lag 360s
+      mk@touch  n=287    +0.26 (2/3d t[+0.7]) pool +0.08   | held to the result: +0.99 (3/3 close days)
+      join      n=56     -1.60 (0/3d t[-1.3]) pool -1.84   | held to the result: -1.28 (1/3 close days)
+      mk+1      n=74     -0.16 (1/3d t[-0.3]) pool -0.34   | held to the result: -4.39 (1/2 close days)
+   ALL      steps  1063 marked   827 contracts   494,195 days 3 lag 360s
+      mk@touch  n=827    +0.15 (2/3d t[+0.3]) pool -0.06   | held to the result: +0.84 (2/3 close days)
+      join      n=180    -0.89 (1/3d t[-0.8]) pool -1.18   | held to the result: -2.33 (1/3 close days)
+      mk+1      n=216    -0.33 (1/3d t[-0.4]) pool -0.52   | held to the result: -10.33 (1/3 close days)
+== KXDIESELD  (perp KXDIESELFUTURE, X 1.5123 bp)  [wholesale proxy]
+   AGAINST  steps   177 marked   160 contracts    36,892 days 3 lag 360s
+      mk@touch  n=160    -0.14 (2/3d t[-0.3]) pool -0.41   | held to the result: +0.15 (2/3 close days)
+      join      n=20     -2.63 (1/3d t[-1.2]) pool -4.63   | held to the result: +0.44 (2/3 close days)
+      mk+1      n=59     -1.06 (1/3d t[-0.8]) pool -2.48   | held to the result: -9.01 (0/3 close days)
+   QUIET    steps    91 marked    81 contracts    14,461 days 3 lag 360s
+      mk@touch  n=81     -0.06 (1/3d t[-0.1]) pool -0.41   | held to the result: +0.19 (1/3 close days)
+      join      n=7      -3.78 (1/3d t[-0.4]) pool -8.28   | held to the result: -2.29 (2/3 close days)
+      mk+1      n=22     -1.00 (1/3d t[-0.4]) pool -3.16   | held to the result: +4.05 (2/3 close days)
+   WITH     steps   149 marked   127 contracts    30,062 days 3 lag 396s
+      mk@touch  n=127    -0.23 (1/3d t[-0.4]) pool -0.62   | held to the result: -0.76 (0/3 close days)
+      join      n=14     -3.40 (1/3d t[-0.8]) pool -4.59   | held to the result: -18.74 (0/3 close days)
+      mk+1      n=39     -2.41 (1/3d t[-1.2]) pool -3.35   | held to the result: -9.46 (0/3 close days)
+   ALL      steps   417 marked   368 contracts    81,415 days 3 lag 360s
+      mk@touch  n=368    -0.17 (1/3d t[-0.3]) pool -0.48   | held to the result: -0.16 (1/3 close days)
+      join      n=41     -3.08 (1/3d t[-1.0]) pool -5.17   | held to the result: -6.42 (0/3 close days)
+      mk+1      n=120    -1.53 (1/3d t[-0.9]) pool -2.90   | held to the result: -6.63 (0/3 close days)
+
+== POOL7: the seven ladders pooled (units: UTC days of the pooled steps)
+   AGAINST  steps  3271 marked  2964 contracts   477,224 days 3 lag 404s
+      mk@touch  n=2964   -1.27 (0/3d t[-5.5]) pool -1.33   | held to the result: -0.34 (2/3 close days)
+      join      n=930    -1.97 (0/3d t[-4.3]) pool -2.16   | held to the result: +1.34 (2/3 close days)
+      mk+1      n=907    -1.84 (0/3d t[-3.4]) pool -2.04   | held to the result: -1.00 (1/3 close days)
+      verdict AGAINST: TOO FEW DAYS (3 of 6): count nothing
+   QUIET    steps  1293 marked  1084 contracts   278,711 days 3 lag 360s
+      mk@touch  n=1084   -0.83 (0/3d t[-2.0]) pool -0.93   | held to the result: -0.36 (2/3 close days)
+      join      n=273    -1.70 (0/3d t[-1.8]) pool -2.06   | held to the result: -1.69 (1/3 close days)
+      mk+1      n=345    -1.38 (0/3d t[-6.8]) pool -1.41   | held to the result: -2.42 (1/3 close days)
+      verdict QUIET: TOO FEW DAYS (3 of 6): count nothing
+   WITH     steps  2104 marked  1824 contracts   437,076 days 3 lag 360s
+      mk@touch  n=1824   -0.71 (0/3d t[-2.5]) pool -0.76   | held to the result: -0.20 (1/3 close days)
+      join      n=412    -1.36 (1/3d t[-1.3]) pool -1.56   | held to the result: -0.35 (2/3 close days)
+      mk+1      n=549    -1.91 (0/3d t[-2.4]) pool -1.95   | held to the result: -5.29 (0/3 close days)
+      verdict WITH: TOO FEW DAYS (3 of 6): count nothing
+   ALL      steps  6668 marked  5872 contracts 1,193,011 days 3 lag 360s
+      mk@touch  n=5872   -0.98 (0/3d t[-8.1]) pool -1.07   | held to the result: -0.26 (2/3 close days)
+      join      n=1615   -1.77 (0/3d t[-6.5]) pool -1.97   | held to the result: -0.05 (1/3 close days)
+      mk+1      n=1801   -1.75 (0/3d t[-7.8]) pool -1.89   | held to the result: -2.71 (1/3 close days)
+      verdict ALL: TOO FEW DAYS (3 of 6): count nothing
+
+== KXCOPPERD  EXTRA (P7's; not in the pool; perp KXCOPPERPERP, X 0.9125 bp)
+   AGAINST  steps   105 marked    90 contracts     3,908 days 3 lag 360s
+      mk@touch  n=90     -0.36 (1/3d t[-0.6]) pool -0.26   | held to the result: +0.14 (1/2 close days)
+      join      n=29     +0.54 (2/3d t[+1.0]) pool +0.83   | held to the result: +5.49 (1/2 close days)
+      mk+1      n=72     -1.56 (0/3d t[-2.1]) pool -1.32   | held to the result: -2.01 (1/2 close days)
+   QUIET    steps    73 marked    59 contracts     5,114 days 3 lag 360s
+      mk@touch  n=59     -1.05 (2/3d t[-0.4]) pool -0.75   | held to the result: +4.95 (2/2 close days)
+      join      n=11     -3.29 (0/2d t[-1.3]) pool -1.38   | held to the result: +13.23 (2/2 close days)
+      mk+1      n=47     -1.38 (1/3d t[-0.6]) pool -0.92   | held to the result: +5.73 (2/2 close days)
+   WITH     steps    56 marked    49 contracts     1,850 days 3 lag 408s
+      mk@touch  n=49     +0.16 (1/3d t[+0.1]) pool +0.85   | held to the result: -4.15 (0/2 close days)
+      join      n=7      +3.04 (1/2d t[+0.6]) pool +4.15   | held to the result: -8.00 (1/2 close days)
+      mk+1      n=37     -1.27 (1/3d t[-0.9]) pool -0.11   | held to the result: -8.96 (0/2 close days)
+   ALL      steps   234 marked   198 contracts    10,872 days 3 lag 360s
+      mk@touch  n=198    -0.24 (1/3d t[-0.3]) pool -0.27   | held to the result: +2.29 (2/2 close days)
+      join      n=47     +0.88 (2/3d t[+0.9]) pool +0.78   | held to the result: +8.97 (2/2 close days)
+      mk+1      n=156    -0.96 (1/3d t[-1.4]) pool -0.96   | held to the result: +2.31 (2/2 close days)
+
+=== 3. secondary views, pooled seven, pre-registered and counted in the looks
+== POOL7, rungs traded between 15c and 85c only (the deep rungs have almost no perp delta)
+   AGAINST  steps  1439 marked  1421 contracts   167,204 days 3 lag 407s
+      mk@touch  n=1421   -2.59 (0/3d t[-11.0]) pool -2.79   | held to the result: -3.51 (1/3 close days)
+      join      n=537    -2.94 (0/3d t[-7.3]) pool -3.27   | held to the result: +1.04 (2/3 close days)
+      mk+1      n=444    -2.57 (0/3d t[-2.7]) pool -3.21   | held to the result: -1.53 (1/3 close days)
+      verdict AGAINST: TOO FEW DAYS (3 of 6): count nothing
+   QUIET    steps   467 marked   455 contracts    51,258 days 3 lag 360s
+      mk@touch  n=455    -2.29 (0/3d t[-2.7]) pool -2.64   | held to the result: -1.24 (2/3 close days)
+      join      n=139    -2.92 (1/3d t[-1.7]) pool -3.76   | held to the result: -9.73 (1/3 close days)
+      mk+1      n=161    -2.86 (0/3d t[-6.7]) pool -2.88   | held to the result: -3.18 (2/3 close days)
+      verdict QUIET: TOO FEW DAYS (3 of 6): count nothing
+   WITH     steps   894 marked   882 contracts   117,180 days 3 lag 405s
+      mk@touch  n=882    -1.25 (1/3d t[-1.2]) pool -1.39   | held to the result: -6.42 (1/3 close days)
+      join      n=229    -1.34 (1/3d t[-0.6]) pool -1.62   | held to the result: -7.43 (1/3 close days)
+      mk+1      n=287    -2.48 (1/3d t[-1.6]) pool -2.63   | held to the result: -11.92 (1/3 close days)
+      verdict WITH: TOO FEW DAYS (3 of 6): count nothing
+   ALL      steps  2800 marked  2758 contracts   335,643 days 3 lag 403s
+      mk@touch  n=2758   -2.09 (0/3d t[-6.3]) pool -2.31   | held to the result: -3.24 (1/3 close days)
+      join      n=905    -2.54 (0/3d t[-3.3]) pool -2.90   | held to the result: -4.35 (1/3 close days)
+      mk+1      n=892    -2.64 (0/3d t[-3.9]) pool -2.95   | held to the result: -4.77 (1/3 close days)
+      verdict ALL: TOO FEW DAYS (3 of 6): count nothing
+
+== POOL7, perp move taken one tick EARLIER still (frames k-2 and k-3: the lower bound of the perp clock, the index can never be newer than the quote)
+   AGAINST  steps  2894 marked  2569 contracts   475,639 days 3 lag 403s
+      mk@touch  n=2569   -0.80 (0/3d t[-2.6]) pool -1.08   | held to the result: +0.44 (2/3 close days)
+      join      n=726    -1.90 (0/3d t[-5.3]) pool -2.24   | held to the result: +0.70 (1/3 close days)
+      mk+1      n=809    -0.99 (0/3d t[-1.6]) pool -1.52   | held to the result: -1.12 (1/3 close days)
+      verdict AGAINST: TOO FEW DAYS (3 of 6): count nothing
+   QUIET    steps  1323 marked  1120 contracts   289,709 days 3 lag 360s
+      mk@touch  n=1120   -0.85 (0/3d t[-3.2]) pool -0.71   | held to the result: -0.14 (2/3 close days)
+      join      n=312    -1.37 (0/3d t[-2.7]) pool -1.18   | held to the result: +0.98 (1/3 close days)
+      mk+1      n=353    -1.86 (0/3d t[-5.9]) pool -1.79   | held to the result: -2.45 (1/3 close days)
+      verdict QUIET: TOO FEW DAYS (3 of 6): count nothing
+   WITH     steps  2445 marked  2179 contracts   422,823 days 3 lag 360s
+      mk@touch  n=2179   -1.22 (0/3d t[-27.0]) pool -1.25   | held to the result: -1.18 (1/3 close days)
+      join      n=574    -1.68 (0/3d t[-2.6]) pool -2.07   | held to the result: -1.75 (1/3 close days)
+      mk+1      n=639    -2.47 (0/3d t[-8.2]) pool -2.39   | held to the result: -4.76 (0/3 close days)
+      verdict WITH: TOO FEW DAYS (3 of 6): count nothing
+   ALL      steps  6662 marked  5868 contracts 1,188,171 days 3 lag 360s
+      mk@touch  n=5868   -0.98 (0/3d t[-8.1]) pool -1.07   | held to the result: -0.27 (2/3 close days)
+      join      n=1612   -1.77 (0/3d t[-6.5]) pool -1.97   | held to the result: -0.02 (1/3 close days)
+      mk+1      n=1801   -1.75 (0/3d t[-7.8]) pool -1.89   | held to the result: -2.71 (1/3 close days)
+      verdict ALL: TOO FEW DAYS (3 of 6): count nothing
+
+=== 4. how much of the flow each bucket is (POOL7, steps / contracts)
+   AGAINST   3271 steps (49.1%),    477,224 contracts
+   QUIET     1293 steps (19.4%),    278,711 contracts
+   WITH      2104 steps (31.6%),    437,076 contracts
+   descriptive differences of the pooled day-means at +300 s (cents; not looks, no t):
+   seven ladders            mk@touch  AGAINST  -1.27  QUIET  -0.83  WITH  -0.71   AGAINST-QUIET  -0.44  WITH-QUIET  +0.12
+   seven ladders            join      AGAINST  -1.97  QUIET  -1.70  WITH  -1.36   AGAINST-QUIET  -0.27  WITH-QUIET  +0.34
+   seven ladders            mk+1      AGAINST  -1.84  QUIET  -1.38  WITH  -1.91   AGAINST-QUIET  -0.45  WITH-QUIET  -0.52
+   seven ladders, 15-85c    mk@touch  AGAINST  -2.59  QUIET  -2.29  WITH  -1.25   AGAINST-QUIET  -0.30  WITH-QUIET  +1.04
+   seven ladders, 15-85c    join      AGAINST  -2.94  QUIET  -2.92  WITH  -1.34   AGAINST-QUIET  -0.02  WITH-QUIET  +1.59
+   seven ladders, 15-85c    mk+1      AGAINST  -2.57  QUIET  -2.86  WITH  -2.48   AGAINST-QUIET  +0.29  WITH-QUIET  +0.38
+
+=== 5. verdict lines (markout's logic, three books; the bar covers every cell printed above)
+   seven ladders              AGAINST : TOO FEW DAYS (3 of 6): count nothing
+   seven ladders              QUIET   : TOO FEW DAYS (3 of 6): count nothing
+   seven ladders              WITH    : TOO FEW DAYS (3 of 6): count nothing
+   seven ladders              ALL     : TOO FEW DAYS (3 of 6): count nothing
+   seven ladders, 15-85c      AGAINST : TOO FEW DAYS (3 of 6): count nothing
+   seven ladders, 15-85c      QUIET   : TOO FEW DAYS (3 of 6): count nothing
+   seven ladders, 15-85c      WITH    : TOO FEW DAYS (3 of 6): count nothing
+   seven ladders, 15-85c      ALL     : TOO FEW DAYS (3 of 6): count nothing
+   seven ladders, lag-2 perp  AGAINST : TOO FEW DAYS (3 of 6): count nothing
+   seven ladders, lag-2 perp  QUIET   : TOO FEW DAYS (3 of 6): count nothing
+   seven ladders, lag-2 perp  WITH    : TOO FEW DAYS (3 of 6): count nothing
+   seven ladders, lag-2 perp  ALL     : TOO FEW DAYS (3 of 6): count nothing
+   per series (same rule): KXGOLDD TOO FEW DAYS/TOO FEW DAYS/TOO FEW DAYS; KXSILVERD TOO FEW DAYS/TOO FEW DAYS/TOO FEW DAYS; KXWTI TOO FEW DAYS/TOO FEW DAYS/TOO FEW DAYS; KXBRENTD TOO FEW DAYS/TOO FEW DAYS/TOO FEW DAYS; KXNATGASD TOO FEW DAYS/TOO FEW DAYS/TOO FEW DAYS; KXAAAGASD TOO FEW DAYS/TOO FEW DAYS/TOO FEW DAYS; KXDIESELD TOO FEW DAYS/TOO FEW DAYS/TOO FEW DAYS; KXCOPPERD TOO FEW DAYS/TOO FEW DAYS/TOO FEW DAYS
+
+=== 6. caveats
+   - DAYS: the near-close frames exist from 2026-12-27, the `pv` rows (far from a close) from 2026-12-29 19Z; this window has 3 UTC days with scored steps (2026-12-28, 2026-12-29, 2026-12-30; 2026-12-30 is partial, to 21:45Z; 2026-12-27 is a Sunday: its steps are almost all AAA gas and diesel with the energy perps closed, none scored). Nothing counts under 6 days: every t above is information only, and a t of two or three day-means says nothing. Steps of one tick and nested rungs of one event share one perp move: the effective sample is the number of perp moves and days, far below the step counts.
+   - PERP CLOCK: each step row (frame k) is paired with the PREVIOUS frame's ref (frame k-1) against the one before it (k-2): the quote read at k-1, the tick before the step; never the row's own frame. Frames recorded before 2026-12-29 07:26Z carry a ref 18 to 68 s NEWER than their own quotes, so a step in the first half of its interval can be paired with an index that already contains it; 'paired ref newer than its quote' above counts those steps. Section 3 'LAG2' reruns the pooled cells with the perp one tick older (the bound that cannot flatter).
+   - mk@touch is first in line: an UPPER bound on a resting order's markout (the incumbent). join is behind the displayed queue; mk+1 exists only where the old spread was 2+ ticks. The fill of a resting order is not modelled beyond that.
+   - AMBIGUOUS side: a step whose last price lies inside the old spread is dropped by markout.collect (counted above as `inside`), as are one-sided old books, steps without a last price, and old books over 200 s; decided KXWTI steps (after the ICE print) and steps with no live perp are dropped here and counted.
+   - KXAAAGASD and KXDIESELD have no perp of their own (retail prints, one a day): their perp is the wholesale RBOB / diesel perp, P4's pairing, a proxy with a lag of days; KXCOPPERD is P7's and printed apart.
+   - A far-from-close mark is the market's next recorded row at or after +300 s (a volume-step row, or the next 30-minute frame, at most 1,900 s later): the real lag is printed per cell.
+   - Deep rungs (under 15c, over 85c) have almost no delta to the perp; section 3 'MID' restricts the pool to rungs traded at 15-85c.
+   - LOOKS: 132 cells (the 11 rows listed, 4 buckets, 3 books); bar |t| 3.55.

@@ -1,0 +1,83 @@
+PRE-REGISTRATION  p8-perp-gated-maker-2026-12-30   (desk P8, quant researcher; paper money; measurement only; no bot, no edge claim)
+Written 2026-12-30 before the analysis script was run. sha256sum of this file is printed in the analysis output.
+
+WHAT HAD BEEN LOOKED AT BEFORE THIS FILE: field names of frames and perps, frame times and gaps, the perp `ref`/`ref_ts`/`open`
+fields, and the perps' own tick moves (needed for X). NO markout, no bucket, no P&L figure of this question has been computed.
+The desk's earlier unbucketed markout notes (p8-ladder-printmarkout-*, p8-print-follow-*, p8-quote-state-flicker-*) are known.
+
+QUESTION. Hypothesis H: the adverse move of the mid INTO a print on the liquid commodity ladders is largely the PERP having moved
+first (the quote was stale against the perp); a maker that pulls/skips quotes when the matching perp has just moved against that
+quote avoids the adverse fills, and the remaining (perp-quiet) fills have a markout that is not negative.
+
+DATA. panel.frames(data, start=2026-12-27T00:00Z, end=2026-12-30T21:46:00Z, fine=True, steps=True): the recorded ledger, pinned
+at the last frame present when this was written (21:45:31Z), so a re-run reads the same frames. Near-close frames exist from
+2026-12-27, `pv` (far-from-close) rows from 2026-12-29 19Z. Read-only; no network.
+
+STEPS. scripts/markout.py `collect` (not edited, imported), one series at a time, horizon 300 s only, exactly its side rule
+(last against the old book; inside the old spread = ambiguous = dropped and counted), 200 s old-book limit, mark = the market's
+first row at or after +300 s (at most 1,900 s later). Series: KXGOLDD, KXSILVERD, KXWTI, KXBRENTD, KXNATGASD, KXAAAGASD,
+KXDIESELD; KXCOPPERD only as a labelled EXTRA (P7's), printed apart and NOT in the pool.
+Extra exclusions, each counted in the output: (1) exact duplicate steps (same market, same row time); (2) steps at or after a
+market's `st` (the instant the outcome is fixed; KXWTI settles on the ICE print at 19:30Z); (3) a strike type that is neither
+'greater(_or_equal)' nor 'less(_or_equal)' (direction unknown); (4) steps with no live perp tick (below).
+
+PERP FOR EACH SERIES (the `ref` index of the perp; P4's PERP_OF and the desk's ladderfair pairing):
+KXGOLDD-KXGOLDPERP, KXSILVERD-KXSILVERPERP, KXWTI-KXWTIFUTURE, KXBRENTD-KXBRENTFUTURE, KXNATGASD-KXHHGASFUTURE,
+KXCOPPERD-KXCOPPERPERP; KXAAAGASD-KXRBOBFUTURE and KXDIESELD-KXDIESELFUTURE are WHOLESALE PROXIES (the AAA retail ladders have no
+perp of their own; their underlying is a daily retail print that lags wholesale by days).
+
+PERP MOVE AND THE CLOCK. A step is at row time ts, the row's frame is k (frames = distinct frame times; a full frame and a
+near-close frame of one tick share their ts and their perps). The perp move is the PREVIOUS frame's ref against the one before it:
+move_bp = 1e4 * (ref[k-1] - ref[k-2]) / ref[k-2]. Never frame k's own ref. (Frames before 2026-12-29 07:26Z carry a ref 18 to
+68 s newer than their own quotes; the number of steps whose paired ref is newer than its quote by more than 5 s is printed.)
+A perp tick is LIVE when both frames hold the perp row with open == 1, a ref > 0, no stale_ref flag, ref_ts advancing from one
+frame to the other, and the two frames are at most 200 s apart; a step with no live tick is excluded from the buckets and counted
+by reason ("perp not live"). Sensitivity LAG2 (pooled only): the same with frames k-2 and k-3 (the perp one tick older still).
+
+SIGN. The resting quote that is hit is the maker's: after a taker bought YES (s = +1) the maker is short YES (= a bid on NO), after a
+taker sold YES (s = -1) the maker is long YES (a bid on YES). A 'greater' rung (strike.type greater, YES pays when the value is above
+the strike) has g = +1: a rising perp raises YES; a 'less' rung has g = -1. The move that hurts the resting bid on the hit token is
+  adverse_bp = s * g * move_bp        (positive = against the quote)
+(s=+1, greater: perp up hurts a short-YES; s=-1, greater: perp down hurts a long-YES; 'less' reverses). Every rung of the seven
+series on this ledger is 'greater'; 'less' is handled by code (g = -1), 'between' and unknown are dropped and counted.
+
+BUCKETS, with X per series fixed ONCE: X = (median over the perp's every consecutive live pair of frames in the window of
+|move_bp|) / 3, from the perps alone. Computed (bp of ref):
+  KXGOLDD   0.7400   (perp median |move| 2.2199 bp over 2265 ticks)
+  KXSILVERD 1.5449   (4.6347 bp, 2113 ticks)
+  KXWTI     1.2597   (3.7791 bp, 2110 ticks)
+  KXBRENTD  1.1728   (3.5184 bp, 1988 ticks)
+  KXNATGASD 1.2373   (3.7120 bp, 2113 ticks)
+  KXAAAGASD 1.2374   (RBOB perp 3.7123 bp, 2113 ticks)
+  KXDIESELD 1.5123   (4.5368 bp, 2113 ticks)
+  KXCOPPERD 0.9125   (extra; 2.7375 bp, 2113 ticks)
+  AGAINST: adverse_bp >  X        QUIET: |adverse_bp| <= X        WITH: adverse_bp < -X        ALL: the three together
+(the same X for LAG2). Not changed after the results are seen.
+
+BOOKS (markout.py's, cents a contract net of each book's own fee, `pnl` at the mark +300): mk@touch (a resting order at the old
+touch, FIRST in its queue: an UPPER bound, the incumbent), join (the same behind the displayed queue; it gets only what the step
+leaves), mk+1 (post-only, one tick inside the old touch, old spread 2+ ticks). Step weight min(contracts, 100); join min(contracts -
+queue, 100). Also held to the result ('settle', by close day) for the verdict rule.
+
+UNIT AND STATISTICS. UTC day (trade day for the +300 mark, close day for settle), the mean of the day means, positive days / days,
+t of the daily mean (markout.tstat). The weight-pooled mean over all steps is printed as information. Nothing counts under 6 days
+(markout.MIN_DAYS): t is printed in [brackets] when under 6 days and no verdict is drawn from it.
+
+VERDICT (markout.verdict's logic, copied with its JUDGED books replaced by mk@touch/join/mk+1): CLOSED = t at or under -bar;
+a LEAD needs t >= bar, mean > 0, 80% of days positive and a positive mean held to the result on 3+ close days; otherwise
+"not told apart from zero". bar = markout.bar(looks) = max(3.0, z(1 - 0.025/looks)).
+
+ROWS AND LOOKS. Rows: the 7 series, POOL7 (the seven pooled; also the verdict rows), KXCOPPERD (extra), and two secondary pooled
+rows: MID (POOL7 restricted to steps at 15c-85c by markout.split_of 'band', where the rungs have perp delta) and LAG2 (POOL7 with the
+perp one tick older). 11 rows x 4 buckets (AGAINST, QUIET, WITH, ALL) x 3 books = 132 looks; Bonferroni bar |t| z(1-0.025/132) = 3.55.
+Descriptive only, not looks: POOL7 AGAINST minus QUIET minus WITH differences of the day means, per book, and the bucket shares.
+
+HOW H IS READ (fixed now). H holds on this ledger only if, in POOL7 (and MID), the QUIET cell of join and mk+1 is not CLOSED and
+its mean is not negative, AND the AGAINST cell is worse than QUIET and WITH, each judged by the rule above. With under 6 UTC days
+nothing counts, and the result is reported as "not testable on this ledger yet: descriptive numbers only", with the sign of each
+mean quoted, never as support or rejection. The prior is negative: a null is reported as a null, and the bucket (if any) that is not
+negative is named with its days and t.
+
+CAVEATS to be printed: days available; perp-clock pairing used (previous frame's ref); mk@touch first-in-line upper bound; ambiguous
+side steps dropped (counts); AAA gas and diesel proxy perps; steps of one tick and nested rungs share one perp move; far-from-close
+marks are the next recorded row.
