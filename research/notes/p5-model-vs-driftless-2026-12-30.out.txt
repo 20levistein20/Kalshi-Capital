@@ -1,0 +1,116 @@
+bot P5-02 module strategies.p5_path.p5_touch_race hash 6ce0174edc26fd95 (roster hash 6ce0174edc26fd95: EQUAL)
+params: roster None + overrides {'min_edge': 0.075} -> min_edge 0.075 vol_mult 1.1 vol_w 0.3 vol_unc 0.25 vol_floor 0.12 band_buf 0.01 take_gap 0.01 stop_gap 0.15 n_bars 336 min_bars 48
+
+P5-02 fills in data/fills: 5 (4 buys, 1 sells)
+ 12-24 06:33Z buy   10 K:KXGOLDHIT-30DEC272359-3500V3850-YES:N          @ 0.38 fee 0.17  recorded fair 0.541 edge 0.079
+ 12-28 15:29Z sell  10 K:KXGOLDHIT-30DEC272359-3500V3850-YES:N          @ 0.28 fee 0.15  (exit edge gone/stop)
+ 12-29 15:37Z buy   20 K:KXSILVERHIT-30DEC272359-40V45-YES:Y            @ 0.53 fee 0.35  recorded fair 0.6328 edge 0.1028
+ 12-29 17:41Z buy    5 K:KXGOLDHIT-30DEC272359-3500V3850-YES:Y          @ 0.75 fee 0.07  recorded fair 0.8414 edge 0.0914
+ 12-30 10:03Z buy   41 K:KXWTIHIT-31DEC272359-76V83-YES:Y               @ 0.71 fee 0.60  recorded fair 0.8457 edge 0.1357
+
+MODEL FAIR vs DRIFTLESS FAIR AT EACH BUY (YES-probabilities; lo/hi = the vol band vol*(1 -/+ vol_unc); the bot enters YES on lo, NO on 1-hi, exits on the mid)
+
+ 12-24 06:33Z  KXGOLDHIT-30DEC272359-3500V3850 N  10 @ 0.38 (fee 0.0170/ct)  quote at the frame 0.62/0.63, YES
+   perp ref 3656.5000 (this frame; age vs frame ts n/a (no ref_ts then) s), previous frame ref 3650.2000; bars used 207; open 1; T = 371.93 days to close
+   vol0 0.1956 -> shrink w 0.30 to prior 0.17, x vol_mult 1.10, floor 0.12 -> vol_eff 0.2067; band 0.1550 .. 0.2584; P(leave the band before the close) 1.000000
+   model lo 0.5410 mid 0.5410 hi 0.5410 | recorded fair 0.5410 (REPRODUCED) | driftless F(same ref) 0.5410, F(previous frame ref) 0.5591
+   mid - F(same ref) -0.0000 ; lo - F -0.0000 ; hi - F +0.0000   [YES-probability points; negative = the model sits below the driftless fair]
+   edge per contract on side N: booked (fill record) +0.0790 | tag 0.062 | driftless gross at same ref +0.0790, net of fee +0.0620 | driftless gross at previous-frame ref +0.0609, net +0.0439
+
+ 12-29 15:37Z  KXSILVERHIT-30DEC272359-40V45 Y  20 @ 0.53 (fee 0.0175/ct)  quote at the frame 0.52/0.53, YES
+   perp ref 41.7680 (this frame; age vs frame ts 1 s), previous frame ref 42.0440; bars used 336; open 1; T = 366.56 days to close
+   vol0 0.3064 -> shrink w 0.30 to prior 0.33, x vol_mult 1.10, floor 0.12 -> vol_eff 0.3448; band 0.2586 .. 0.4310; P(leave the band before the close) 1.000000
+   model lo 0.6328 mid 0.6328 hi 0.6328 | recorded fair 0.6328 (REPRODUCED) | driftless F(same ref) 0.6328, F(previous frame ref) 0.5769
+   mid - F(same ref) -0.0000 ; lo - F -0.0000 ; hi - F +0.0000   [YES-probability points; negative = the model sits below the driftless fair]
+   edge per contract on side Y: booked (fill record) +0.1028 | tag 0.085 | driftless gross at same ref +0.1028, net of fee +0.0853 | driftless gross at previous-frame ref +0.0469, net +0.0294
+
+ 12-29 17:41Z  KXGOLDHIT-30DEC272359-3500V3850 Y  5 @ 0.75 (fee 0.0140/ct)  quote at the frame 0.74/0.75, YES
+   perp ref 3553.3000 (this frame; age vs frame ts 112 s), previous frame ref 3556.5000; bars used 336; open 1; T = 366.47 days to close
+   vol0 0.1562 -> shrink w 0.30 to prior 0.17, x vol_mult 1.10, floor 0.12 -> vol_eff 0.1763; band 0.1323 .. 0.2204; P(leave the band before the close) 1.000000
+   model lo 0.8414 mid 0.8414 hi 0.8414 | recorded fair 0.8414 (REPRODUCED) | driftless F(same ref) 0.8414, F(previous frame ref) 0.8320
+   mid - F(same ref) -0.0000 ; lo - F -0.0000 ; hi - F -0.0000   [YES-probability points; negative = the model sits below the driftless fair]
+   edge per contract on side Y: booked (fill record) +0.0914 | tag 0.078 | driftless gross at same ref +0.0914, net of fee +0.0774 | driftless gross at previous-frame ref +0.0820, net +0.0680
+
+ 12-30 10:03Z  KXWTIHIT-31DEC272359-76V83 Y  41 @ 0.71 (fee 0.0146/ct)  quote at the frame 0.7/0.71, YES
+   perp ref 77.0400 (this frame; age vs frame ts 1 s), previous frame ref 77.5400; bars used 336; open 1; T = 366.79 days to close
+   vol0 0.2794 -> shrink w 0.30 to prior 0.35, x vol_mult 1.10, floor 0.12 -> vol_eff 0.3306; band 0.2480 .. 0.4133; P(leave the band before the close) 1.000000
+   model lo 0.8457 mid 0.8457 hi 0.8457 | recorded fair 0.8457 (REPRODUCED) | driftless F(same ref) 0.8457, F(previous frame ref) 0.7723
+   mid - F(same ref) -0.0000 ; lo - F -0.0000 ; hi - F -0.0000   [YES-probability points; negative = the model sits below the driftless fair]
+   edge per contract on side Y: booked (fill record) +0.1357 | tag 0.121 | driftless gross at same ref +0.1357, net of fee +0.1211 | driftless gross at previous-frame ref +0.0623, net +0.0477
+
+SUMMARY OF THE BUYS (cents per contract; the bot sits at the lower end of its band for a YES entry)
+ fill         rung                               side |   mid-F    lo-F |  booked drift@same  drift@prev
+ 12-24 06:33Z KXGOLDHIT-30DEC272359-3500V3850-YE N    |  -0.00c  -0.00c |  +7.90c    +7.90c      +6.09c
+ 12-29 15:37Z KXSILVERHIT-30DEC272359-40V45-YES  Y    |  -0.00c  -0.00c | +10.28c   +10.28c      +4.69c
+ 12-29 17:41Z KXGOLDHIT-30DEC272359-3500V3850-YE Y    |  -0.00c  -0.00c |  +9.14c    +9.14c      +8.20c
+ 12-30 10:03Z KXWTIHIT-31DEC272359-76V83-YES     Y    |  -0.00c  -0.00c | +13.57c   +13.57c      +6.23c
+
+THE TRADER'S 09:50Z (last frame at or before it): 12-30 09:32Z (ts 1798623144): every race rung, model against driftless (S = this frame's ref, what the bot reads; F_prev = previous frame's ref)
+ rung                                     S    yb    ya |  T_days     lo    mid     hi |      F F_prev | mid-F   lo-F   P(exit by close)
+ KXGOLDHIT-30DEC272359-3500V3850    3550.90  0.81  0.86 |  365.81 0.8485 0.8485 0.8485 | 0.8485 0.8382 | -0.0000 -0.0000 1.000000
+ KXGOLDHIT-31DEC272359-3525V3675    3550.90   0.8  0.83 | model() None: S 3550.90 is inside band_buf 1% of a barrier (L*(1+buf) = 3560.25, U*(1-buf) = 3638.25): model() returns None | driftless F 0.8243, F_prev 0.8007
+ KXGOLDHIT-31DEC272359-3560V3640    3550.90   0.1  0.97 | model() None: S 3550.90 is inside band_buf 1% of a barrier (L*(1+buf) = 3595.60, U*(1-buf) = 3603.60): model() returns None | driftless F n/a, F_prev n/a
+ KXSILVERHIT-30DEC272359-40V45        41.13  0.72  0.78 |  365.81 0.7629 0.7629 0.7629 | 0.7629 0.7420 | -0.0000 -0.0000 1.000000
+ KXSILVERHIT-31DEC272359-41V42D75   parse_race('KXSILVERHIT-31DEC272359-41V42D75-YES') is None: the bot cannot price this rung (a decimal barrier is written with D); yb 0.01 ya 0.89
+ KXWTIHIT-31DEC272359-76V83           77.54  0.68  0.71 |  366.81 0.7723 0.7723 0.7723 | 0.7723 0.7241 | -0.0000 -0.0000 1.000000
+ KXWTIHIT-31DEC272359-77V82           77.54  0.78  0.83 | model() None: S 77.54 is inside band_buf 1% of a barrier (L*(1+buf) = 77.77, U*(1-buf) = 81.18): model() returns None | driftless F 0.8889, F_prev 0.8214
+ KXWTIHIT-31DEC272359-78D5V80D5     parse_race('KXWTIHIT-31DEC272359-78D5V80D5-YES') is None: the bot cannot price this rung (a decimal barrier is written with D); yb 0.02 ya 0.91
+
+NEXT FRAME AFTER 09:50Z: 12-30 10:03Z (ts 1798624988): every race rung, model against driftless (S = this frame's ref, what the bot reads; F_prev = previous frame's ref)
+ rung                                     S    yb    ya |  T_days     lo    mid     hi |      F F_prev | mid-F   lo-F   P(exit by close)
+ KXGOLDHIT-30DEC272359-3500V3850    3548.40  0.82  0.86 |  365.79 0.8559 0.8559 0.8559 | 0.8559 0.8485 | -0.0000 -0.0000 1.000000
+ KXGOLDHIT-31DEC272359-3525V3675    3548.40  0.81  0.85 | model() None: S 3548.40 is inside band_buf 1% of a barrier (L*(1+buf) = 3560.25, U*(1-buf) = 3638.25): model() returns None | driftless F 0.8412, F_prev 0.8243
+ KXGOLDHIT-31DEC272359-3560V3640    3548.40   0.1  0.97 | model() None: S 3548.40 is inside band_buf 1% of a barrier (L*(1+buf) = 3595.60, U*(1-buf) = 3603.60): model() returns None | driftless F n/a, F_prev n/a
+ KXSILVERHIT-30DEC272359-40V45        41.08  0.73  0.79 |  365.79 0.7734 0.7734 0.7734 | 0.7734 0.7629 | -0.0000 -0.0000 1.000000
+ KXSILVERHIT-31DEC272359-41V42D75   parse_race('KXSILVERHIT-31DEC272359-41V42D75-YES') is None: the bot cannot price this rung (a decimal barrier is written with D); yb 0.01 ya 0.89
+ KXWTIHIT-31DEC272359-76V83           77.04   0.7  0.71 |  366.79 0.8457 0.8457 0.8457 | 0.8457 0.7723 | -0.0000 -0.0000 1.000000
+ KXWTIHIT-31DEC272359-77V82           77.04  0.86   0.9 | model() None: S 77.04 is inside band_buf 1% of a barrier (L*(1+buf) = 77.77, U*(1-buf) = 81.18): model() returns None | driftless F 0.9917, F_prev 0.8889
+ KXWTIHIT-31DEC272359-78D5V80D5     parse_race('KXWTIHIT-31DEC272359-78D5V80D5-YES') is None: the bot cannot price this rung (a decimal barrier is written with D); yb 0.02 ya 0.91
+
+LATEST FRAME 12-30 18:46Z (ts 1798656400): every race rung, model against driftless (S = this frame's ref, what the bot reads; F_prev = previous frame's ref)
+ rung                                     S    yb    ya |  T_days     lo    mid     hi |      F F_prev | mid-F   lo-F   P(exit by close)
+ KXGOLDHIT-30DEC272359-3500V3850    3527.00  0.86  0.94 | model() None: S 3527.00 is inside band_buf 1% of a barrier (L*(1+buf) = 3535.00, U*(1-buf) = 3811.50): model() returns None | driftless F 0.9194, F_prev 0.9417
+ KXGOLDHIT-31DEC272359-3490V3700    3527.00  0.78  0.83 |  366.43 0.8195 0.8195 0.8195 | 0.8195 0.8559 | -0.0000 -0.0000 1.000000
+ KXGOLDHIT-31DEC272359-3525V3675    3527.00  0.15  0.97 | model() None: S 3527.00 is inside band_buf 1% of a barrier (L*(1+buf) = 3560.25, U*(1-buf) = 3638.25): model() returns None | driftless F 0.9864, F_prev n/a
+ KXGOLDHIT-31DEC272359-3560V3640    3527.00  0.19  0.97 | model() None: S 3527.00 is inside band_buf 1% of a barrier (L*(1+buf) = 3595.60, U*(1-buf) = 3603.60): model() returns None | driftless F n/a, F_prev n/a
+ KXSILVERHIT-30DEC272359-40V45        40.51  0.84  0.91 |  365.43 0.8914 0.8914 0.8914 | 0.8914 0.9252 | -0.0000 -0.0000 1.000000
+ KXSILVERHIT-31DEC272359-39D5V44D25 parse_race('KXSILVERHIT-31DEC272359-39D5V44D25-YES') is None: the bot cannot price this rung (a decimal barrier is written with D); yb 0.75 ya 0.78
+ KXSILVERHIT-31DEC272359-40D25V43D5 parse_race('KXSILVERHIT-31DEC272359-40D25V43D5-YES') is None: the bot cannot price this rung (a decimal barrier is written with D); yb 0.15 ya 0.91
+ KXSILVERHIT-31DEC272359-41V42D75   parse_race('KXSILVERHIT-31DEC272359-41V42D75-YES') is None: the bot cannot price this rung (a decimal barrier is written with D); yb 0.02 ya 0.86
+ KXWTIHIT-31DEC272359-76V83           76.65  0.79  0.87 | model() None: S 76.65 is inside band_buf 1% of a barrier (L*(1+buf) = 76.76, U*(1-buf) = 82.17): model() returns None | driftless F 0.9033, F_prev 0.9004
+ KXWTIHIT-31DEC272359-77V82           76.65  0.12  0.97 | model() None: S 76.65 is inside band_buf 1% of a barrier (L*(1+buf) = 77.77, U*(1-buf) = 81.18): model() returns None | driftless F n/a, F_prev n/a
+ KXWTIHIT-31DEC272359-78D5V80D5     parse_race('KXWTIHIT-31DEC272359-78D5V80D5-YES') is None: the bot cannot price this rung (a decimal barrier is written with D); yb 0.03 ya 0.9
+
+ENTRY TEST at the latest frame (taker cost = ask + fee per contract, engine.fees.fee_per_contract; min_edge 0.075): edge on the bot's fair (YES: lo, NO: 1-hi) and on the driftless F
+ KXGOLDHIT-31DEC272359-3490V3700    YES: bot -0.0204 driftless -0.0204 | NO: bot -0.0516 driftless -0.0516 | ask 0.83 / NO ask 0.22 | enters: no
+ KXSILVERHIT-30DEC272359-40V45      YES: bot -0.0244 driftless -0.0244 | NO: bot -0.0609 driftless -0.0609 | ask 0.91 / NO ask 0.16 | enters: no
+
+EXIT TEST on the open positions at the latest frame (bot rule: sell if fair < bid - take_gap 0.01 or fair < avg - stop_gap 0.15; fair = side probability from the mid of the band)
+ KXGOLDHIT-30DEC272359-3500V3850    Y x5 avg 0.750 bid 0.86 | model() is None (S 3527.00 is inside band_buf 1% of a barrier (L*(1+buf) = 3535.00, U*(1-buf) = 3811.50): model() returns None): on_tick `continue`s, so the exit rule is NOT evaluated for this position; on the driftless F (0.9194) it would read side fair 0.9194 -> does not fire
+ KXSILVERHIT-30DEC272359-40V45      Y x20 avg 0.530 bid 0.84 | model mid   side fair 0.8914 -> exit rule does not fire
+ KXSILVERHIT-30DEC272359-40V45      Y x20 avg 0.530 bid 0.84 | driftless F side fair 0.8914 -> exit rule does not fire
+ KXWTIHIT-31DEC272359-76V83         Y x41 avg 0.710 bid 0.79 | model() is None (S 76.65 is inside band_buf 1% of a barrier (L*(1+buf) = 76.76, U*(1-buf) = 82.17): model() returns None): on_tick `continue`s, so the exit rule is NOT evaluated for this position; on the driftless F (0.9033) it would read side fair 0.9033 -> does not fire
+
+ILLUSTRATION (the formula, not data): model mid - F against time to the close, at the S and vol_eff of the fills; the vol band changes nothing until the close is a few months away
+ gold 3500V3850 at the 12-29 17:41Z fill (S 3553.30, vol_eff 0.1763, F 0.8414):
+   366 days: lo 0.8414 mid 0.8414 hi 0.8414 | band mid - F -0.0000 lo - F -0.0000
+   240 days: lo 0.8408 mid 0.8411 hi 0.8414 | band mid - F -0.0003 lo - F -0.0006
+   180 days: lo 0.8386 mid 0.8400 hi 0.8414 | band mid - F -0.0014 lo - F -0.0028
+   120 days: lo 0.8280 mid 0.8347 hi 0.8414 | band mid - F -0.0067 lo - F -0.0134
+    90 days: lo 0.8122 mid 0.8266 hi 0.8410 | band mid - F -0.0149 lo - F -0.0293
+    60 days: lo 0.7771 mid 0.8073 hi 0.8374 | band mid - F -0.0342 lo - F -0.0644
+    30 days: lo 0.6901 mid 0.7484 hi 0.8066 | band mid - F -0.0931 lo - F -0.1513
+    14 days: lo 0.5595 mid 0.6428 hi 0.7262 | band mid - F -0.1986 lo - F -0.2820
+     7 days: lo 0.4092 mid 0.5148 hi 0.6204 | band mid - F -0.3266 lo - F -0.4323
+     2 days: lo 0.1226 mid 0.2384 hi 0.3542 | band mid - F -0.6031 lo - F -0.7189
+ silver 40V45 at the 12-29 15:37Z fill (S 41.77, vol_eff 0.3448, F 0.6328):
+   366 days: lo 0.6328 mid 0.6328 hi 0.6328 | band mid - F -0.0000 lo - F -0.0000
+   240 days: lo 0.6328 mid 0.6328 hi 0.6328 | band mid - F -0.0000 lo - F -0.0000
+   180 days: lo 0.6328 mid 0.6328 hi 0.6328 | band mid - F -0.0000 lo - F -0.0000
+   120 days: lo 0.6326 mid 0.6327 hi 0.6328 | band mid - F -0.0001 lo - F -0.0002
+    90 days: lo 0.6311 mid 0.6320 hi 0.6328 | band mid - F -0.0008 lo - F -0.0017
+    60 days: lo 0.6211 mid 0.6270 hi 0.6328 | band mid - F -0.0058 lo - F -0.0117
+    30 days: lo 0.5503 mid 0.5903 hi 0.6302 | band mid - F -0.0425 lo - F -0.0825
+    14 days: lo 0.3930 mid 0.4898 hi 0.5866 | band mid - F -0.1430 lo - F -0.2398
+     7 days: lo 0.2272 mid 0.3473 hi 0.4674 | band mid - F -0.2855 lo - F -0.4056
+     2 days: lo 0.0239 mid 0.0995 hi 0.1752 | band mid - F -0.5333 lo - F -0.6089
