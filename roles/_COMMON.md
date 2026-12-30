@@ -65,6 +65,9 @@ KXSILVERMON, KXCOPPERMON, KXBRENTMON, KXNATGASMON, KXTTFMON, KXDIESELMON), KXTTF
 every settled rung with its result and print, hourly candles of the traded ones (the last 8 days of each market). Nothing
 changes in how you read it: `panel.prints`, `panel.history_frames`, `scripts/calibration.py --history`, `scripts/cell.py
 --series KXHORMUZWEEKLY ...`, `backtest.py --mode history --series ...`; `python3 scripts/status.py` prints how much is there.
+Seen at 13:15Z: 2,847 more settled markets on 126 more events; KXHORMUZWEEKLY has 17 settled weeks back to 08-23 (12 to 35
+calls a week), KXHORMUZPEAK 16, KXEIACRUDEW 16, KXSPRLVL 17, KXTTFD 21 days, four month-ends a monthly ladder; KXOILRIGS and
+KXEIAGASINVM have nothing in the window. KXEIACRUDEW's print is in thousand barrels before 09-16 and million barrels after.
 A count ladder's print is an integer and its rungs are 'more than K'. P7: the weekly Hormuz centre and the WEEKLY / PEAK
 relation can now be read on every settled week instead of two; the month-end desks have the earlier month-ends before 12-31.
 The PortWatch daily series itself is NOT a feed and must not be fetched by a script: its licence is the IMF terms, which

@@ -6,11 +6,11 @@ contribution to net paper P&L or to the speed of finding real edges, writes a de
 `ops/IMPROVE/prompts/<UTC>-<slug>.md`, carries it out with tests, and records it here with a ranked backlog.
 
 ## Backlog (ranked; updated 2026-12-30 13:10Z)
-1. **Check the 13:00Z backfill landed, then read it.** `health.json` `stats.history`: `series` 55, `todo` 0, `done` 1, no
-   `halt`; `status.py` above 28,208 settled markets / 810 events; `panel.prints` about 8 KXHORMUZWEEKLY weeks, about 18
-   KXEIACRUDEW weeks, 4 month-ends a monthly ladder. Then regenerate `calibration.py --history` (the table on file is of
-   12-26) and put it in the research daily job, and see that P7 re-reads the Hormuz weekly centre by horizon and the
-   WEEKLY / PEAK clustering on every week (it had 2 events), and its EIA / rigs / SPR scorekits on about 18 weeks.
+1. **Read the history that landed at 13:15Z.** Check `stats.history` is `done` with `todo` 0 and no `halt` (1,131 markets
+   were still to candle). Then regenerate `calibration.py --history` (the table on file is of 12-26) and put it in the
+   research daily job, and see that P7 re-reads the Hormuz weekly centre by horizon and the WEEKLY / PEAK clustering on
+   17 weeks (it had 2), EIA crude and SPR on 16 to 17 weeks (mind the print's unit change on 09-16), and that the
+   month-end desks score the 12-31 close against four earlier month-ends.
 2. **Read the markout tool when its days exist, and check its side rule against the real tape.** `markout.py --brief`:
    every cell TOO FEW DAYS until 2027-01-01 (near a close) and 01-04 (far). Watch, without counting: KXCOPPERD, KXDIESELD
    at the touch, KXGOLDD behind the queue. Then the `--brief` table into the research daily job, and score the side rule
@@ -94,6 +94,12 @@ For the owner (not changeable by this loop):
     horizon from 2 to 7 days (2 days out: 0.32c against 1.23c rmse, AR closer in 2 of 13 weeks): no level or drift model
     for 45.5% of the venue's volume; (2) WEEKFAV-701 on `cell.py`: "not evidence yet: 13 close days", no loss, +15.65c,
     only 1 to 2 h before the close, one-sided, absent on the dailies; (3) PortWatch as a feed: barred by the IMF terms.
+  - Seen live 13:15Z (tick 496, 12 minutes after the push `f947c152`): `stats.history` series 55 of 55 listed, settled
+    markets 28,208 -> 31,055, events 810 -> 936, 0 dropped, no halt, 1,131 markets still to candle (134 a tick).
+    KXHORMUZWEEKLY 17 weeks back to 08-23 (the desks believed the series began in November; prints 12 to 35 calls a
+    week), KXHORMUZPEAK 16, KXEIACRUDEW 16, KXSPRLVL 17, KXTTFD 21 days, four month-ends for each of the seven monthly
+    ladders and KXUSGASCPI. Nothing in the window for KXOILRIGS and KXEIAGASINVM. One trap: KXEIACRUDEW's print is in
+    thousand barrels before 09-16 (424460.0) and million barrels after (423.4).
   - Not done: KXHORMUZMAX, NORM, ZERO (no desk owns them); the yearly ladders; no bot seated, changed or retired.
 - **2026-12-30 07:00Z — one markout tool: who is paid on each ladder, the queue, the improver, the follower or nobody**
   (Fable). Prompt: `ops/IMPROVE/prompts/20261230T0650Z-one-markout-tool.md`. Commit `79ef5e57`. Scores then: engine 8 ·
