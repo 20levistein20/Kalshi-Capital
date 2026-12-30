@@ -1,0 +1,36 @@
+PRE-REGISTRATION  p6-15m-fresh-prereg-2026-12-30   (Quant P6, bell A, written 2026-12-30 ~16:30Z before any P&L, Brier or outcome of a frame in this sample was computed)
+Paper money only. Nothing seated, no strategy file touched.
+
+WHY
+The first post-fix one-shot (research/notes/p6-15m-postfix-prereg-2026-12-29.txt, result p6-15m-postfix-retest-2026-12-29.md) gave set A +38.94c a contract after fee,
+t +2.16 on 9 close times, INCONCLUSIVE (prereg floor 20 close times), with the previous-frame line +3.30c (t +0.27). It named the next step: a fresh, separately
+pre-registered run on frames recorded after 2026-12-29 14:46:04Z. This is that run.
+
+WHAT IS FROZEN (nothing changes from the first prereg except the sample)
+ - Model, vol estimator, fee, frame validity, decision rule, parameter sets A (5-14 min, thr 0.05; PRIMARY), B (5-14, 0.10), C (3-6, 0.05), the lag-1 line, the
+   statistics (unit = close time), and the verdict rule (section 7 of the first prereg) are exactly those of research/notes/code/p6_15m_postfix_retest.py. The new
+   script research/notes/code/p6_15m_fresh_retest.py differs from it ONLY in two constants: CUT_TS and END_FIXED (diff it).
+ - SAMPLE: frames with CUT_TS <= ts <= END_FIXED, CUT_TS = 1798555564.2 (strictly after the last frame of the spent sample, 12-29 14:46:04Z), END_FIXED =
+   1798646581.1307788 (the last frame on the ledger when this file was written, 12-30 ~16:03Z). Nothing before CUT_TS is used, not even for volatility
+   (so decisions start about 30-60 min after the cut). Events not closed or not settled by run time are dropped and counted.
+ - The first-sample result is NOT pooled into this run's verdict. A pooled number is reported on a separate line for information only (first sample is spent;
+   pooling does not change the label).
+ - ONE run. Three parameter sets, all reported. If the script is changed after the first output, the report shows the first output too.
+
+VERDICT RULE (unchanged): "EDGE LEAD, NOT A SEAT" needs A mean net > 0, t >= 2.0 on close times, n >= 20 close times, the model's Brier below the market's on A's
+one-frame-per-event sample AND A's lag-1 line mean net > 0. "NO EDGE": A mean <= 0, or t < 1, or model Brier not below the market's. Else "INCONCLUSIVE".
+B and C count only at |t| >= 2.4.
+
+ADDITIONAL PRE-DECLARED GUARDS (new, so a lead cannot be a one-day artefact)
+ 1. Split A's close times into the two UTC days of the sample (12-29 14:46Z+ and 12-30). A lead needs a positive mean on BOTH halves.
+ 2. Leave-out: A's mean with the three largest single-close-time wins removed must stay > 0.
+ 3. Size: report displayed contracts at the ask taken and the P&L of a 20-contract order capped at the displayed size (the unit result is still the headline).
+ 4. SEAT RULE (pre-declared): even an "EDGE LEAD" is only seated by a quote-age-honest bot when (i) the lead holds, (ii) `backtest.py --mode fine` on a written
+    bot file with the lag-1 ref (`--perp-lag 1`) is positive on both runs, and (iii) the PM agrees. Otherwise it is a lead, not a seat.
+
+KILL: if A is "NO EDGE" here, PERP15M-601 stays killed and the family is closed (no third look without a mechanism that explains why a 10-20 s old perp index beats a 15-minute binary's quote).
+
+AMENDMENT 1 (written before ANY outcome, P&L or Brier of this sample was computed; the first run stopped on the script's own assertion before reading outcomes)
+ The assert `max(ref_ts - ts) <= 0` (carried over from the first prereg) fired: 2 frames of this sample (12-30 01:01:17Z, all 11 perps) have ref_ts 0.09 s AFTER the
+ frame's ts (the tick's start). The perps are fetched in the first ~1.2 s of a tick and the event quotes at about +10 s (ticks.jsonl `at`), so such a ref is still
+ older than the quotes it is paired with: the honest order holds. The tolerance is changed to `<= 5.0` s. Nothing else changes; the two frames stay in the sample.
