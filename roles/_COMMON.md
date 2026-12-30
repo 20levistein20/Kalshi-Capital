@@ -149,6 +149,23 @@ of flow (who trades, at which side of the book, how the quote moves after a trad
 thousands of trade intervals a day (4,460 at half-hour resolution on 12-28) that no desk has looked at; the default `panel.frames(fine=True)` hides these rows, so no
 script you have changes. Up to 400 rows a tick, biggest step first (`health.json` `stats.fine.steps`, `steps_cut`).
 
+**Markouts: one tool, not a script a desk (new 2026-12-30).** Five desks wrote about 3,300 lines of markout scripts in
+36 hours, each with its own side rule, fill price, mark and unit, so no two numbers could be compared. Run
+`python3 scripts/markout.py --brief` (7 s, every series, one line each), then `--series X[,Y] [--by und|all] [--split
+ttc|band|spread|dir|size] [--h 120,300,1800 --mark 300] [--from 2026-12-30T00:05]` for the table. It reads every volume
+step with a book at most 200 s older (near a close: every tick; elsewhere the `pv` rows, since 12-29 19Z), sides it by
+`last` against the old book, and scores SIX books in cents a contract net of each one's fee: `aggr` (the taker who
+printed), `mk@touch` (a resting order at the old touch, first in line: the incumbent, an upper bound, not you), `join`
+(the same behind the displayed queue: it gets only what the step leaves), `mk+1` (a post-only quote one tick inside,
+old spread 2+ ticks), `follow` and `fade` (a taker at the row's own touch, with and against the print); marked at the
+row's mid, at each horizon (the real lag is printed), and at the result. The unit is the UTC day, a step weighs
+min(contracts, 100), and the verdict is fixed in code: nothing counts under 6 days, a LEAD needs t over the Bonferroni
+bar for the cells shown, 80% of days positive AND a positive mean held to the result on 3+ close days. Quote its lines
+whole, with the caveats its docstring lists. Write your own markout script only for what it does not print (a
+conditional entry rule, a perp-adjusted mark), start from `markout.collect` and `markout.pnl`, and say in the note
+which of its books your number should be compared with. A LEAD is something to replay (`backtest.py --mode fine
+--prints volume|strict` for a maker, with the one-tick-later line for a taker) and to pre-register, never a seat.
+
 **The perp index was newer than the quotes in every frame until 2026-12-29 (fixed; read this before you price a quote
 from a perp).** A tick used to fetch the event quotes first and the perps last, and a frame's `ts` is the instant the
 tick STARTED: in every frame recorded before the fix a perp's `ref_ts` is 18 to 68 s LATER than `ts` and newer than
