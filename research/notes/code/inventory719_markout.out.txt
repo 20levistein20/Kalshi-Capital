@@ -1,0 +1,179 @@
+== frames: one pass over panel.frames(fine=True, steps=True) ==
+frames 2069  first 12-19 23:36:20Z  last 12-30 00:04:52Z  (ledger starts 12-19 23:36Z: the 12-17 EIA print and the 12-18/12-19 rig prints are NOT in it)
+
+== A. CLOSE vs PUBLICATION (the stale-quote-after-print mechanism needs a market still open after the number is public) ==
+KXEIACRUDEW  close 12-23 15:29:00Z  rungs 12  print EIA WPSR Wed 10:30 ET = 15:30Z  print - close = +1 min  -> close is BEFORE the print
+KXEIACRUDEW  close 12-30 15:29:00Z  rungs 12  print EIA WPSR Wed 10:30 ET = 15:30Z  print - close = +1 min  -> close is BEFORE the print
+KXOILRIGS    close 12-30 17:59:00Z  rungs 12  print Baker Hughes 1:00 PM EST = 18:00Z (dateline of the 2025-12-30 holiday-week release; 2026-12-23 release 'two days early')  print - close = +1 min  -> close is BEFORE the print
+KXOILRIGS    close 01-01 04:59:00Z  rungs 12  print Baker Hughes 1:00 PM EST = 18:00Z (dateline of the 2025-12-30 holiday-week release; 2026-12-23 release 'two days early')  print - close = -2099 min  -> close is AFTER the print
+KXSPRLVL     close 12-23 15:29:00Z  rungs  5  print EIA WPSR Wed 10:30 ET = 15:30Z  print - close = +1 min  -> close is BEFORE the print
+KXSPRLVL     close 12-30 15:29:00Z  rungs  2  print EIA WPSR Wed 10:30 ET = 15:30Z  print - close = +1 min  -> close is BEFORE the print
+event K:KXEIACRUDEW-26DEC23: last recorded row 12-23 15:12:31Z, close 12-23 15:29:00Z, quoted rows recorded AFTER the close: 0
+event K:KXEIACRUDEW-26DEC30: last recorded row 12-30 00:00:52Z, close 12-30 15:29:00Z, quoted rows recorded AFTER the close: 0
+
+== B. REPRICING AFTER THE API NUMBER (the number is public at T; EIA's own print is 15:30Z the next day) ==
+
+-- 12-22 API / event 26DEC23 (30-minute frames only; no near-close frames exist before 12-27): API +2.484 M bbl, public at ~12-22 21:30:00Z by convention (convention 4:30 pm ET Tuesday; the only stamp I opened is the oilprice article, 4:00 PM CST = 22:00Z, which is AFTER the convention time); model sd 3.9
+pre-API centre (last frame at or before T): 12-22 21:22:18Z mu 422.25
+frame (UTC)    min after T  n  mu     mu-pre  share of API  med spread  med touch size  near-close
+12-22 20:20:46       -69   6  422.24  -0.01     -0.00       0.02           1167       0
+12-22 20:51:37       -38   6  422.24  -0.01     -0.00       0.02           1167       0
+12-22 21:22:18        -8   6  422.25  +0.00     +0.00       0.02            822       0
+12-22 21:52:58        23   7  422.60  +0.35     +0.14       0.21              2       0
+12-22 22:23:57        54   7  422.46  +0.21     +0.08       0.18              2       0
+12-22 22:54:32        85   8  422.18  -0.07     -0.03       0.20              2       0
+12-22 23:25:07       115   8  422.58  +0.33     +0.13       0.24              2       0
+12-22 23:55:43       146   8  422.64  +0.39     +0.16       0.21              2       0
+12-23 00:26:17       176   8  423.00  +0.75     +0.30       0.24              2       0
+12-23 00:56:03       206   8  422.63  +0.38     +0.15       0.30              3       0
+12-23 01:26:39       237   8  422.59  +0.34     +0.14       0.27              2       0
+12-23 01:57:49       268   8  422.32  +0.07     +0.03       0.29              2       0
+12-23 02:28:23       298   8  422.53  +0.28     +0.11       0.20              3       0
+12-23 02:58:59       329   8  422.51  +0.26     +0.10       0.20              2       0
+12-23 03:29:32       360   8  422.43  +0.18     +0.07       0.31              3       0
+12-23 04:00:23       390   8  422.44  +0.19     +0.08       0.31              3       0
+12-23 04:31:00       421   8  422.62  +0.37     +0.15       0.22              2       0
+12-23 05:01:34       452   9  422.51  +0.26     +0.10       0.33              2       0
+12-23 05:32:49       483   9  422.83  +0.58     +0.23       0.30              3       0
+12-23 06:03:22       513   9  423.57  +1.32     +0.53       0.26              2       0
+12-23 06:33:58       544  11  423.34  +1.09     +0.44       0.23              3       0
+12-23 07:04:33       575  11  423.32  +1.07     +0.43       0.22              3       0
+12-23 07:35:02       605  11  423.27  +1.02     +0.41       0.23              3       0
+12-23 08:04:55       635  11  423.24  +0.99     +0.40       0.23              2       0
+12-23 08:35:35       666  11  423.21  +0.96     +0.39       0.23              3       0
+12-23 09:06:39       697  11  423.18  +0.93     +0.37       0.22              3       0
+12-23 09:37:14       727  11  424.23  +1.98     +0.80       0.27              1       0
+12-23 10:07:46       758  11  424.23  +1.98     +0.80       0.29              1       0
+12-23 10:38:33       789  11  424.07  +1.82     +0.73       0.30              1       0
+12-23 11:08:38       819  11  423.96  +1.71     +0.69       0.27              1       0
+12-23 11:39:16       849  11  423.63  +1.38     +0.56       0.27              2       0
+12-23 12:09:49       880  11  424.08  +1.83     +0.74       0.27              4       0
+12-23 12:40:41       911  11  424.08  +1.83     +0.74       0.27              1       0
+12-23 13:11:19       941  11  423.94  +1.69     +0.68       0.26              1       0
+12-23 13:41:57       972  11  423.75  +1.50     +0.60       0.27              1       0
+12-23 14:12:32      1003  11  423.63  +1.38     +0.56       0.26              1       0
+12-23 14:42:42      1033   7  422.79  +0.54     +0.22       0.22              1       0
+12-23 15:12:31      1063   6  422.85  +0.60     +0.24       0.35              3       0
+volume-step rows 12-22 21:30:00..12-23 15:29:00: 0 rows, 0 contracts (a floor: several trades in one 2-minute step are one row)
+
+-- 12-29 API / event 26DEC30: API +8.508 M bbl, public at ~12-29 21:30:00Z by convention (convention 4:30 pm ET Tuesday; the earliest stamp I opened is 21:42:02Z); model sd 3.9
+pre-API centre (last frame at or before T): 12-29 21:16:46Z mu 422.11
+frame (UTC)    min after T  n  mu     mu-pre  share of API  med spread  med touch size  near-close
+12-29 20:15:12       -75   8  422.08  -0.03     -0.00       0.08            400       0
+12-29 20:45:58       -44   8  422.08  -0.03     -0.00       0.08             86       0
+12-29 21:16:46       -13  10  422.11  +0.00     +0.00       0.07              1       0
+12-29 21:48:00        18  12  424.83  +2.72     +0.32       0.46              0       0
+12-29 22:18:48        49  12  426.35  +4.24     +0.50       0.32              1       0
+12-29 22:49:30        80  12  426.12  +4.01     +0.47       0.29              1       0
+12-29 23:19:15       109  12  426.42  +4.31     +0.51       0.25              1       0
+12-29 23:50:03       140  12  426.23  +4.12     +0.48       0.23              1       0
+volume-step rows 12-29 21:30:00..12-30 00:00:00: 60 rows, 5682 contracts (a floor: several trades in one 2-minute step are one row)
+  12-29 21:38:21 T429 step    780.3 last 0.03 book before 0.01/0.03 after 0.01/0.03 aggressor~buy
+  12-29 21:38:21 T426 step     74.8 last 0.7 book before 0.06/0.35 after 0.12/0.67 aggressor~buy
+  12-29 21:40:21 T426 step      2.0 last 0.65 book before 0.12/0.67 after 0.23/0.63 aggressor~mid
+  12-29 21:40:21 T418 step      2.0 last 0.89 book before 0.63/0.89 after 0.64/0.89 aggressor~buy
+  12-29 21:40:21 T421 step      1.0 last 0.74 book before 0.27/0.63 after 0.34/0.74 aggressor~buy
+  12-29 21:40:21 T423 step      1.0 last 0.66 book before 0.19/0.65 after 0.33/0.69 aggressor~buy
+  12-29 21:40:21 T419 step      1.0 last 0.86 book before 0.37/0.86 after 0.37/0.88 aggressor~buy
+  12-29 21:40:21 T420 step      1.0 last 0.83 book before 0.31/0.83 after 0.38/0.83 aggressor~buy
+  12-29 21:40:21 T424 step      1.0 last 0.7 book before 0.2/0.7 after 0.23/0.7 aggressor~buy
+  12-29 21:40:21 T425 step      0.0 last 0.7 book before 0.17/0.7 after 0.18/0.67 aggressor~buy
+  12-29 21:40:21 T422 step      0.0 last 0.73 book before 0.22/0.73 after 0.38/0.74 aggressor~buy
+  12-29 21:42:21 T422 step    158.0 last 0.75 book before 0.38/0.74 after 0.45/0.74 aggressor~buy
+  12-29 21:42:21 T424 step     11.0 last 0.69 book before 0.23/0.7 after 0.28/0.69 aggressor~mid
+  12-29 21:42:21 T425 step      9.0 last 0.68 book before 0.18/0.67 after 0.31/0.68 aggressor~buy
+  12-29 21:42:21 T426 step      3.0 last 0.62 book before 0.23/0.63 after 0.32/0.61 aggressor~mid
+  12-29 21:42:21 T418 step      1.0 last 0.88 book before 0.64/0.89 after 0.63/0.91 aggressor~mid
+  12-29 21:42:21 T421 step      1.0 last 0.74 book before 0.34/0.74 after 0.35/0.75 aggressor~buy
+  12-29 21:44:00 T422 step     22.0 last 0.78 book before 0.45/0.74 after 0.56/0.79 aggressor~buy
+  12-29 21:44:00 T421 step      6.1 last 0.75 book before 0.35/0.75 after 0.33/0.84 aggressor~buy
+  12-29 21:46:00 T428 step    139.0 last 0.48 book before 0.02/0.05 after 0.2/0.47 aggressor~buy
+  12-29 21:46:00 T429 step    119.0 last 0.05 book before 0.01/0.03 after 0.01/0.34 aggressor~buy
+  12-29 21:48:00 T428 step   1076.0 last 0.49 book before 0.2/0.47 after 0.05/0.69 aggressor~buy
+  12-29 21:48:00 T425 step    141.8 last 0.76 book before 0.31/0.68 after 0.36/0.83 aggressor~buy
+  12-29 21:48:00 T426 step     83.6 last 0.75 book before 0.32/0.61 after 0.36/0.79 aggressor~buy
+  12-29 21:48:00 T424 step     75.0 last 0.79 book before 0.27/0.69 after 0.33/0.81 aggressor~buy
+  12-29 21:48:00 T427 step     25.0 last 0.68 book before 0.11/0.6 after 0.19/0.65 aggressor~buy
+  12-29 21:48:00 T423 step      6.2 last 0.75 book before 0.39/0.7 after 0.44/0.77 aggressor~buy
+  12-29 21:50:00 T421 step    946.8 last 0.92 book before 0.46/0.83 after 0.87/0.91 aggressor~buy
+  12-29 21:50:00 T423 step    268.0 last 0.9 book before 0.44/0.77 after 0.6/0.9 aggressor~buy
+  12-29 21:50:00 T420 step     31.0 last 0.92 book before 0.32/0.83 after 0.88/0.94 aggressor~buy
+  12-29 21:50:00 T422 step     23.0 last 0.92 book before 0.58/0.79 after 0.7/0.92 aggressor~buy
+  12-29 21:50:00 T424 step      4.0 last 0.89 book before 0.33/0.81 after 0.52/0.92 aggressor~buy
+  12-29 21:50:00 T425 step      3.0 last 0.89 book before 0.36/0.83 after 0.47/0.91 aggressor~buy
+  12-29 21:50:00 T426 step      2.0 last 0.89 book before 0.36/0.79 after 0.46/0.89 aggressor~buy
+  12-29 21:50:00 T419 step      2.0 last 0.92 book before 0.39/0.86 after 0.63/0.94 aggressor~buy
+  12-29 21:50:00 T418 step      1.0 last 0.92 book before 0.69/0.91 after 0.88/0.94 aggressor~buy
+  12-29 21:52:00 T421 step    475.0 last 0.92 book before 0.87/0.91 after 0.93/0.95 aggressor~buy
+  12-29 21:52:00 T419 step      0.0 last 0.94 book before 0.63/0.94 after 0.85/0.95 aggressor~buy
+  12-29 21:54:00 T418 step     67.5 last 0.97 book before 0.85/0.94 after 0.86/0.98 aggressor~buy
+  12-29 21:54:00 T421 step      1.0 last 0.95 book before 0.93/0.95 after 0.94/0.97 aggressor~buy
+  12-29 21:56:00 T423 step    230.0 last 0.9 book before 0.71/0.9 after 0.8/0.89 aggressor~buy
+  12-29 21:56:00 T420 step      1.0 last 0.95 book before 0.92/0.95 after 0.88/0.96 aggressor~buy
+  12-29 21:56:00 T421 step      1.0 last 0.96 book before 0.94/0.97 after 0.64/0.94 aggressor~mid
+  12-29 21:58:00 T422 step      1.0 last 0.95 book before 0.81/0.95 after 0.56/0.93 aggressor~buy
+  12-29 21:58:00 T419 step      0.0 last 0.95 book before 0.86/0.94 after 0.93/0.95 aggressor~buy
+  12-29 22:00:00 T423 step    340.0 last 0.9 book before 0.69/0.9 after 0.72/0.9 aggressor~buy
+  12-29 22:00:00 T419 step    170.4 last 0.97 book before 0.93/0.95 after 0.97/0.98 aggressor~buy
+  12-29 22:00:00 T422 step     61.0 last 0.94 book before 0.56/0.93 after 0.71/0.95 aggressor~buy
+  12-29 22:02:00 T423 step     12.0 last 0.9 book before 0.72/0.9 after 0.69/0.9 aggressor~buy
+  12-29 22:06:00 T423 step      1.0 last 0.9 book before 0.89/0.9 after 0.48/0.88 aggressor~buy
+  12-29 22:06:00 T424 step      1.0 last 0.9 book before 0.89/0.9 after 0.47/0.88 aggressor~buy
+  12-29 22:14:48 T421 step     14.3 last 0.84 book before 0.85/0.98 after 0.7/0.98 aggressor~sell
+  12-29 22:14:48 T427 step      7.0 last 0.66 book before 0.23/0.64 after 0.28/0.66 aggressor~buy
+  12-29 22:14:48 T420 step      1.0 last 0.88 book before 0.89/0.97 after 0.88/0.97 aggressor~sell
+  12-29 22:14:48 T422 step      1.0 last 0.95 book before 0.74/0.95 after 0.58/0.94 aggressor~buy
+  12-29 22:20:48 T423 step    260.0 last 0.9 book before 0.69/0.81 after 0.6/0.87 aggressor~buy
+  12-29 22:20:48 T425 step      0.0 last 0.81 book before 0.43/0.81 after 0.44/0.88 aggressor~buy
+  12-29 22:32:48 T424 step      1.0 last 0.73 book before 0.49/0.76 after 0.5/0.88 aggressor~mid
+  12-29 22:41:30 T422 step      9.1 last 0.38 book before 0.64/0.95 after 0.46/0.78 aggressor~sell
+  12-29 22:41:30 T423 step      5.0 last 0.67 book before 0.68/0.9 after 0.56/0.82 aggressor~sell
+markout of the buy-side steps (n >= 1 contract) to the mid of the last full frame 12-29 23:50:03Z: 5634 contracts, contract-weighted -5.0c a contract (gross of fee; the step's own last price is the entry; steps are floors on flow)
+pass-through of the API number into the ladder centre, 12-22, at the first frame >= N min after T: 30 min +0.08, 60 min -0.03, 120 min +0.16, 240 min +0.03
+pass-through of the API number into the ladder centre, 12-29, at the first frame >= N min after T: 30 min +0.50, 60 min +0.47, 120 min +0.48, 240 min n/a
+
+== C. RIGS LADDER (KXOILRIGS-26, closes 17:59Z) AROUND THE 2026-12-23 BAKER HUGHES PRINT (oil rigs 477, +1; time by convention 18:00Z) ==
+frames in the window that hold any KXOILRIGS row: 16
+rows of KXOILRIGS between 12-23 12:00Z and 12-24 12:00Z: 32; rungs present: [490.0]; two-sided rows: 0
+=> the recorder holds NO two-sided rig quote across the 12-23 print: the rigs ladder's repricing at the print cannot be measured; n = 0 rig releases
+
+== E. CROSS-RUNG NO-ARBITRAGE (stale-rung test, model-free): P(>K1) >= P(>K2) for K1<K2, so a bid on K2 above the ask on K1 is a free lock ==
+event-frames with >=2 two-sided rungs scanned: 1797; crossed pairs found: 0; largest cross 0c (series: EIA crude weekly, SPR, rigs, KXBARRELS, ERCOT monthly; includes the 12-29 post-API frames)
+
+== D. FROZEN SCORER, KXEIACRUDEW-26DEC30 (written 2026-12-30 ~00:40Z; the print is 15:30Z, the market closes 15:29Z) ==
+F* = frame 12-29 23:50:03Z, 12 two-sided rungs, ladder centre (sd 3.9 fixed) 426.23; API +8.508; base 423.309 -> ladder-implied change +2.92 = +0.34 of API
+M0(b) mean = base + b*API, sd 3.9 (b 0.4/0.486/0.76: p7-eia1230-freeze note; 0.787: p7_api_eia_pairs.out.txt ALL 42, se 0.101)
+  b=0.400                mean  426.71
+  b=0.486                mean  427.44
+  b=0.760                mean  429.78
+  b=0.787 (42-wk OLS)    mean  430.00
+RULE R (frozen): 1 lot per rung at F*, taker. Buy YES at ask if fair - ask - fee >= 0.05; buy NO at 1-bid if bid - fair - fee >= 0.05; fee = ceil(0.07*C*P*(1-P)) at C=100. One event = ONE bet; rungs are nested.
+rung  bid/ask  size b/a   ladder-fit P   fair b=0.400   fair b=0.486   fair b=0.760   fair b=0.787
+T418  0.88/0.98       25/1       0.983        0.987   0.992   0.999   0.999
+T419  0.87/0.98       11/1       0.968        0.976   0.985   0.997   0.998
+T420  0.88/0.97       27/34      0.945        0.957   0.972   0.994   0.995
+T421  0.72/0.95        2/2       0.910        0.928   0.951   0.988   0.990
+T422  0.67/0.95        0/0       0.861        0.887   0.919   0.977   0.980
+T423  0.69/0.88        2/2       0.796        0.829   0.873   0.959   0.964
+T424  0.66/0.83        1/0       0.716        0.757   0.811   0.931   0.938
+T425  0.46/0.73        2/1       0.624        0.670   0.735   0.890   0.900
+T426  0.30/0.75        0/1       0.524        0.572   0.644   0.833   0.848
+T427  0.31/0.65        1/1       0.422        0.471   0.545   0.762   0.779
+T428  0.26/0.65        2/1       0.325        0.371   0.443   0.675   0.696
+T429  0.01/0.24     2950/6       0.239        0.279   0.345   0.579   0.602
+b=0.400                legs: none (no rung clears fee + 5c)
+b=0.486                legs: T429 YES@0.24 edge +9.2c size 6
+b=0.760                legs: T423 YES@0.88 edge +7.1c size 2, T424 YES@0.83 edge +9.1c size 0, T425 YES@0.73 edge +14.6c size 1, T426 YES@0.75 edge +7.0c size 1, T427 YES@0.65 edge +9.6c size 1, T429 YES@0.24 edge +32.6c size 6
+b=0.787 (42-wk OLS)    legs: T423 YES@0.88 edge +7.6c size 2, T424 YES@0.83 edge +9.8c size 0, T425 YES@0.73 edge +15.7c size 1, T426 YES@0.75 edge +8.5c size 1, T427 YES@0.65 edge +11.3c size 1, T429 YES@0.24 edge +34.9c size 6
+hurdle on the ladder at F*: median half-spread 11.5c, median taker fee 1.0c a contract
+
+-- settlement status --
+NOT YET SETTLED: no rung of KXEIACRUDEW-26DEC30 has a result in the ledger (expected ~16:20Z 12-30; rerun then and after). Nothing below this line is scored.
+
+-- pre-declared reading (fixed 2026-12-30 00:40Z, before the print) --
+ K1  this event is ONE bet: no verdict on b from it. It is logged as d = (L - ladder centre at F*) * sign(API) = (L - 426.23) * +1.
+ K2  the forward scorer (continuous, not binary): d_t = (L_t - c_t) * sign(API_t) for each weekly event with |API| >= 3 and >= 4 two-sided rungs at
+     F*_t (the last frame >= 1 h after API and <= 3 h before close). H0: mean d <= 0 (ladder pass-through is right or too high). The idea is KILLED
+     if after 12 usable events mean d < +0.5 M bbl; it is CONFIRMED only if after 20 usable events mean d >= +1.0 and the one-sided t >= 1.65.
+     Events with |API| >= 3 arrive at about 55% of weeks: 12 events about 2027-06-02, 20 about 2027-09-22; a cell with 0 losers is unproven.
+

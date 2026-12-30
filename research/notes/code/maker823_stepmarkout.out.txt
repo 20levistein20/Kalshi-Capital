@@ -1,0 +1,289 @@
+MAKER-823 volume-step markout.  frames 169 (2026-12-29 19:00Z .. 2026-12-30 00:04Z, 5.07 h)  step rows 2507  classified two-sided hit/lift 2009
+WINDOW: only frames from 2026-12-29 19:00Z carry step rows; ONE UTC day; 10 full 30-minute frames; a cluster = one series.
+Marks: nearest observation to t+h (tol {2: 60, 5: 60, 15: 120, 30: 300} s); h=1 is below the 2-minute grid. `nf` = next full frame >= 2 min later.
+This script reads no perp (perp-clock rule: pair a quote with the PREVIOUS frame's ref, never the same frame's).
+
+=== SECTION 0: census (rows -> usable) ===
+group                        rows  contracts    hit    lift inside  1side confirm%   spr>=2%
+AAA monthly (maker fee)        78      20703     32      32      1     13      64%       38%
+AAA state change              753      11221    214     303    162     74      93%       98%
+AAA/diesel national D,W       351     121055    126     177     16     32      73%       40%
+gold/silver                   722      58658    316     333     60     13      77%       61%
+oil/gas ladders               419      72009    173     163     30     53      80%       76%
+other commodity               184      41576     69      71     12     32      83%       51%
+coverage of a mark among classified steps: h2 44%  h5 31%  h15 42%  h30 56%  nf 93%
+step size (contracts) quantiles 10/50/90/99%: [1.0, 16.4, 233.9, 2357.5] ; spread ticks of the pre-book 10/50/90%: [1, 3, 16]
+maker fee applies in 64 of 2009 classified steps (series: ['KXAAAGASM'])
+
+=== SECTION 0b: how the mid moves after a print (descriptive, rows; cents; + = further in the aggressor's direction) ===
+move = mark mid - mid BEFORE the trade (includes the print's own impact); drift = mark mid - mid AFTER the trade (what a quote placed on seeing the print faces).
+Marks exist only where something was recorded later (see coverage), so h2..h30 are SELECTED; nf is not.
+series (>=25 rows)     side  | h2                                   | h5                                   | h15                                  | h30                                  | nf                                  
+KXAAAGASCDDE           hit   | n    7 move +10.36 drift  -4.64      | n    5 move +11.00 drift  -2.60      | n    4 move  +8.12 drift  +5.75      | n   11 move +12.50 drift  +5.50      | n   16 move  +9.00 drift  +0.78     
+KXAAAGASCDDE           lift  | n    7 move +10.64 drift  -7.29      | n    5 move +15.10 drift  -1.10      | n   11 move  +2.09 drift  -7.68      | n   12 move  +0.58 drift -13.92      | n   16 move  +5.37 drift  -7.47     
+KXAAAGASCDMN           hit   | n    7 move  +5.43 drift  -0.86      | n    1 move  +8.50 drift  +1.50      | n    4 move  +8.12 drift  +6.12      | n    4 move +17.75 drift +10.62      | n   10 move  +7.90 drift  +2.40     
+KXAAAGASCDMN           lift  | n    5 move +13.60 drift  -0.30      | n    1 move +13.50 drift  -1.00      | n    5 move  +6.90 drift  -0.90      | n    8 move  +9.31 drift  +1.50      | n   15 move  +6.23 drift  -2.80     
+KXAAAGASCDSC           hit   | n   11 move +12.41 drift  -0.00      | n    5 move +16.20 drift  +3.00      | n    8 move +13.25 drift  +3.56      | n    8 move  +4.06 drift  -5.62      | n   16 move  +7.47 drift  -1.72     
+KXAAAGASCDSC           lift  | n    9 move +11.06 drift  -1.61      | n    2 move  +2.75 drift  -0.50      | n    6 move +11.92 drift  +1.50      | n    6 move  +7.25 drift  -5.75      | n   18 move  +3.19 drift  -5.81     
+KXAAAGASD              hit   | n   40 move  +0.54 drift  -0.12      | n   35 move  +0.91 drift  +0.20      | n   47 move  -0.15 drift  -0.73      | n   49 move  +0.08 drift  -0.54      | n   59 move  +0.02 drift  -0.53     
+KXAAAGASD              lift  | n   66 move  +0.48 drift  -0.02      | n   56 move  +0.71 drift  +0.06      | n   81 move  +0.60 drift  +0.02      | n   88 move  +0.94 drift  +0.38      | n   96 move  +0.80 drift  +0.27     
+KXAAAGASM              hit   | n   13 move  +0.65 drift  +0.04      | n   13 move  +0.31 drift  +0.15      | n   10 move  +0.30 drift  -0.15      | n   21 move  -1.55 drift  -2.00      | n   31 move  +0.02 drift  -0.35     
+KXAAAGASM              lift  | n   13 move  +0.92 drift  -0.04      | n   10 move  +0.45 drift  +0.20      | n   16 move  +0.50 drift  +0.19      | n   23 move  +1.80 drift  +1.61      | n   31 move  +1.68 drift  +1.00     
+KXAAAGASW              hit   | n    3 move  +0.00 drift  -1.17      | n    3 move  +1.50 drift  +0.17      | n    3 move  -2.00 drift  -2.50      | n    9 move  +0.72 drift  -0.39      | n   17 move  +0.35 drift  -0.32     
+KXAAAGASW              lift  | n    6 move  -0.17 drift  -0.25      | n    6 move  -0.25 drift  -0.75      | n    5 move  -1.00 drift  -1.30      | n   11 move  -0.36 drift  -0.77      | n   21 move  -0.36 drift  -0.81     
+KXBRENTD               hit   | n   12 move  -0.21 drift  -0.79      | n   11 move  +0.77 drift  -0.45      | n   15 move  +0.80 drift  +0.10      | n   18 move  +2.06 drift  +1.28      | n   23 move  -0.35 drift  -1.04     
+KXBRENTD               lift  | n    3 move  +0.33 drift  -0.50      | n    7 move  +1.21 drift  +0.07      | n   10 move  -2.25 drift  -3.50      | n    9 move  -2.83 drift  -4.33      | n   11 move  -1.59 drift  -2.77     
+KXDIESELD              hit   | n    7 move  +1.29 drift  -0.07      | n    8 move  +1.63 drift  +0.00      | n   11 move  +2.59 drift  +0.55      | n   18 move  +2.50 drift  +1.03      | n   26 move  +1.79 drift  +0.63     
+KXDIESELD              lift  | n   14 move  +0.25 drift  -0.07      | n    5 move  +0.50 drift  +0.20      | n   20 move  -0.27 drift  -1.05      | n   22 move  -0.84 drift  -1.20      | n   36 move  -0.00 drift  -0.57     
+KXDIESELW              hit   | n    2 move  -0.25 drift  -2.00      | n    2 move  +1.25 drift  -0.50      | n    8 move  +0.25 drift  -1.31      | n    7 move  -0.21 drift  -0.79      | n   17 move  +0.24 drift  -0.94     
+KXDIESELW              lift  | n    3 move  +2.50 drift  +1.33      | n    3 move  +0.83 drift  -0.33      | n    4 move  -0.00 drift  +0.00      | n    2 move  +4.25 drift  +2.75      | n   12 move  +1.25 drift  +0.37     
+KXEIACRUDEW            hit   |    n 0                               |    n 0                               | n    4 move  -0.12 drift  -0.25      | n    2 move  +4.00 drift  +0.00      | n    8 move  +4.38 drift  -0.12     
+KXEIACRUDEW            lift  | n   24 move +11.38 drift  +4.04      | n   20 move +11.55 drift  +3.72      | n   20 move +16.22 drift +13.30      | n   36 move +14.68 drift  +7.54      | n   56 move  +7.52 drift  +2.32     
+KXGOLDD                hit   | n   36 move  +1.83 drift  +0.32      | n   33 move  +3.02 drift  +0.98      | n   33 move  +3.15 drift  +1.48      | n   38 move  -0.61 drift  -2.18      | n   63 move  +1.67 drift  +0.33     
+KXGOLDD                lift  | n   28 move  +1.16 drift  -0.14      | n   25 move  -0.46 drift  -1.56      | n   28 move  +0.16 drift  -1.02      | n   30 move  +1.58 drift  +0.42      | n   47 move  +0.31 drift  -0.67     
+KXGOLDDIRY             hit   | n   25 move  +0.10 drift  -0.50      | n   27 move  +0.59 drift  +0.15      | n   26 move  +0.54 drift  -0.04      | n   35 move  +0.70 drift  -0.26      | n   42 move  +0.93 drift  +0.10     
+KXGOLDDIRY             lift  | n   45 move  +0.18 drift  -0.34      | n   33 move  +0.15 drift  -0.06      | n   41 move  +0.33 drift  +0.09      | n   49 move  -0.55 drift  -1.02      | n   67 move  +0.40 drift  -0.09     
+KXGOLDMON              hit   | n   51 move  +0.54 drift  -0.18      | n   41 move  +0.41 drift  -0.13      | n   34 move  +0.37 drift  -0.19      | n   58 move  +0.36 drift  -0.15      | n   84 move  +0.45 drift  -0.12     
+KXGOLDMON              lift  | n   64 move  +0.25 drift  -0.26      | n   42 move  +0.04 drift  -0.44      | n   38 move  +0.39 drift  -0.13      | n   54 move  +0.09 drift  -0.53      | n   82 move  +0.21 drift  -0.35     
+KXGOLDW                hit   | n   34 move  +0.34 drift  -0.04      | n   25 move  +0.32 drift  -0.12      | n   24 move  +0.31 drift  -0.15      | n   36 move  +0.29 drift  +0.01      | n   58 move  +0.36 drift  -0.02     
+KXGOLDW                lift  | n   43 move  +0.26 drift  +0.01      | n   21 move  +0.33 drift  +0.17      | n   23 move  +0.26 drift  -0.04      | n   40 move  -0.30 drift  -0.56      | n   61 move  +0.16 drift  -0.09     
+KXHORMUZPEAK           hit   | n    5 move  +2.50 drift  +0.10      | n    1 move  +0.00 drift  +0.00      | n    4 move  +5.88 drift  +0.63      | n   13 move  +5.65 drift  +3.58      | n   18 move  +4.72 drift  +2.42     
+KXHORMUZPEAK           lift  | n    6 move  +0.17 drift  -0.00      | n    4 move  -0.75 drift  -0.25      | n    3 move  -1.50 drift  -0.50      | n    8 move  -0.94 drift  -1.19      | n   16 move  -0.47 drift  -0.59     
+KXNATGASD              hit   | n   26 move  +0.73 drift  -0.42      | n   20 move  +0.30 drift  -0.75      | n   35 move  -4.54 drift  -5.69      | n   41 move  -8.37 drift  -9.38      | n   44 move  -4.33 drift  -5.30     
+KXNATGASD              lift  | n   13 move  +2.38 drift  +0.46      | n   15 move  +3.27 drift  +1.53      | n   15 move +11.47 drift  +9.33      | n   15 move +17.07 drift +14.80      | n   16 move +11.09 drift  +8.97     
+KXSILVERD              hit   | n   27 move  +1.11 drift  -0.22      | n   26 move  +1.77 drift  +0.60      | n   28 move  +2.48 drift  +1.20      | n   34 move  +1.07 drift  -0.31      | n   40 move  +1.85 drift  +0.41     
+KXSILVERD              lift  | n   20 move  +1.95 drift  -0.00      | n   16 move  +0.66 drift  -0.97      | n   26 move  +2.33 drift  +0.98      | n   38 move  +4.33 drift  +2.91      | n   49 move  +3.47 drift  +2.23     
+KXWTI                  hit   | n    7 move  +0.36 drift  -0.00      | n    6 move  +0.42 drift  +0.08      | n    1 move  +5.00 drift  +1.50      | n   11 move  -1.32 drift  -1.59      | n   17 move  -0.41 drift  -0.88     
+KXWTI                  lift  | n    9 move  +0.50 drift  -0.06      | n    3 move  +1.33 drift  +1.33      | n    4 move  -0.50 drift  -0.87      | n   11 move  -1.09 drift  -1.18      | n   31 move  +0.19 drift  -0.06     
+KXWTIDIRY              hit   | n   29 move  +0.22 drift  -0.36      | n   22 move  +0.18 drift  -0.45      | n   18 move  +0.33 drift  -0.39      | n   19 move  +0.16 drift  -0.61      | n   38 move  -0.05 drift  -0.70     
+KXWTIDIRY              lift  | n   15 move  +0.53 drift  -0.60      | n   11 move  +0.59 drift  -0.23      | n   13 move  +1.15 drift  -0.27      | n   12 move  +2.08 drift  +0.67      | n   24 move  +1.79 drift  +0.29     
+by step size, all classified steps (zero-fee and fee series), sides pooled by direction:
+size <=10              both  | n  294 move  +2.33 drift  +0.05      | n  221 move  +2.24 drift  +0.59      | n  317 move  +2.46 drift  +0.22      | n  438 move  +1.89 drift  -0.33      | n  752 move  +2.48 drift  -0.12     
+size 11-100            both  | n  383 move  +4.35 drift  +0.07      | n  261 move  +2.68 drift  -0.39      | n  357 move  +4.00 drift  -0.15      | n  449 move  +3.94 drift  -0.25      | n  745 move  +4.63 drift  -0.34     
+size >100              both  | n  202 move  +1.49 drift  -0.04      | n  148 move  +1.37 drift  +0.09      | n  169 move  +1.29 drift  -0.31      | n  222 move  +1.78 drift  +0.11      | n  342 move  +1.47 drift  -0.12     
+
+=== SECTION 1: PRE-DECLARED PRIMARY CELL P1 (zero-fee AAA/diesel national ladders, pre-spread >= 3 ticks, improved quote) ===
+P1 both sides pooled                         m5    rows   22 units   18 clus  3 hrs 5 | capture  +0.85 adverse   -1.97 fee  0.00  net   -1.12  t_series  n/a t_hour -2.11 | exit-at-touch net -2.50
+P1 both sides pooled                         m2    rows   29 units   21 clus  3 hrs 5 | capture  +0.79 adverse   -0.80 fee  0.00  net   -0.01  t_series  n/a t_hour -0.02 | exit-at-touch net -1.38
+P1 both sides pooled                         m15   rows   39 units   28 clus  3 hrs 5 | capture  +0.88 adverse   -1.95 fee  0.00  net   -1.06  t_series  n/a t_hour -1.04 | exit-at-touch net -2.71
+P1 both sides pooled                         m30   rows   45 units   31 clus  3 hrs 5 | capture  +1.02 adverse   -1.07 fee  0.00  net   -0.05  t_series  n/a t_hour -0.05 | exit-at-touch net -1.45
+P1 both sides pooled                         mnf   rows   54 units   37 clus  4 hrs 5 | capture  +0.98 adverse   -1.57 fee  0.00  net   -0.59  t_series -2.78 t_hour -0.90 | exit-at-touch net -1.98
+P1 side=hit (bid fills)                      m5    rows    9 units    9 clus  2 hrs 5 | capture  +0.78 adverse   -1.67 fee  0.00  net   -0.89  t_series  n/a t_hour -0.84 | exit-at-touch net -2.11
+P1 side=lift (ask fills)                     m5    rows   13 units    9 clus  2 hrs 3 | capture  +0.92 adverse   -2.27 fee  0.00  net   -1.35  t_series  n/a t_hour  n/a | exit-at-touch net -2.89
+P1 confirmed steps only                      m5    rows   18 units   16 clus  3 hrs 5 | capture  +0.89 adverse   -2.09 fee  0.00  net   -1.20  t_series  n/a t_hour -2.03 | exit-at-touch net -2.69
+P1 series KXAAAGASD                          m5    rows   18 units   14 clus  1 hrs 5 | capture  +0.84 adverse   -1.78 fee  0.00  net   -0.94  t_series  n/a t_hour -1.28 | exit-at-touch net -2.14
+P1 series KXAAAGASW                          m5    n_rows 0
+P1 series KXDIESELD                          m5    rows    3 units    3 clus  1 hrs 3 | capture  +0.83 adverse   -2.50 fee  0.00  net   -1.67  t_series  n/a t_hour  n/a | exit-at-touch net -3.67
+P1 series KXDIESELW                          m5    rows    1 units    1 clus  1 hrs 1 | capture  +1.00 adverse   -3.00 fee  0.00  net   -2.00  t_series  n/a t_hour  n/a | exit-at-touch net -4.00
+P1 VERDICT (rule: units>=30, clusters>=4, t>=2, net>=+0.50c, both sides >= 0): units 18, clusters 3, net -1.12, t n/a -> NOT A LEAD
+
+=== SECTION 2: every series x side, improved quote, all spreads >= 2 ticks (exploratory) ===
+KXAAAGASM hit                                m5    rows    4 units    4 clus  1 hrs 4 | capture  +0.38 adverse   +0.00 fee  0.50  net   -0.12  t_series  n/a t_hour -0.29 | exit-at-touch net -2.00
+KXAAAGASM hit                                mnf   rows   13 units    8 clus  1 hrs 5 | capture  +0.38 adverse   +0.50 fee  0.45  net   +0.43  t_series  n/a t_hour +0.36 | exit-at-touch net -0.64
+KXAAAGASM lift                               m5    rows    5 units    5 clus  1 hrs 3 | capture  +0.30 adverse   -0.40 fee  0.50  net   -0.60  t_series  n/a t_hour  n/a | exit-at-touch net -1.90
+KXAAAGASM lift                               mnf   rows   11 units    8 clus  1 hrs 4 | capture  +0.45 adverse   -2.32 fee  0.47  net   -2.35  t_series  n/a t_hour -1.24 | exit-at-touch net -3.43
+KXAAAGASCDDE hit                             m5    rows    5 units    3 clus  1 hrs 2 | capture  +6.89 adverse   -7.33 fee  0.00  net   -0.44  t_series  n/a t_hour  n/a | exit-at-touch net -11.78
+KXAAAGASCDDE hit                             mnf   rows   16 units    7 clus  1 hrs 4 | capture  +5.77 adverse   -9.32 fee  0.00  net   -3.55  t_series  n/a t_hour -2.57 | exit-at-touch net -10.14
+KXAAAGASCDDE lift                            m5    rows    5 units    3 clus  1 hrs 3 | capture  +3.58 adverse  -16.67 fee  0.00  net  -13.08  t_series  n/a t_hour  n/a | exit-at-touch net -23.67
+KXAAAGASCDDE lift                            mnf   rows   17 units   13 clus  1 hrs 5 | capture  +4.02 adverse   -5.81 fee  0.00  net   -1.79  t_series  n/a t_hour -0.50 | exit-at-touch net -8.81
+KXAAAGASCDMN hit                             m5    rows    1 units    1 clus  1 hrs 1 | capture  +3.00 adverse   -8.50 fee  0.00  net   -5.50  t_series  n/a t_hour  n/a | exit-at-touch net -14.00
+KXAAAGASCDMN hit                             mnf   rows   10 units    7 clus  1 hrs 4 | capture  +8.23 adverse   -7.49 fee  0.00  net   +0.74  t_series  n/a t_hour +0.35 | exit-at-touch net -6.83
+KXAAAGASCDMN lift                            m5    rows    1 units    1 clus  1 hrs 1 | capture  +4.00 adverse  -13.50 fee  0.00  net   -9.50  t_series  n/a t_hour  n/a | exit-at-touch net -14.00
+KXAAAGASCDMN lift                            mnf   rows   15 units   12 clus  1 hrs 5 | capture  +4.31 adverse   -6.51 fee  0.00  net   -2.21  t_series  n/a t_hour -0.46 | exit-at-touch net -9.63
+KXAAAGASCDSC hit                             m5    rows    5 units    3 clus  1 hrs 3 | capture +11.67 adverse  -17.78 fee  0.00  net   -6.11  t_series  n/a t_hour  n/a | exit-at-touch net -12.67
+KXAAAGASCDSC hit                             mnf   rows   17 units    8 clus  1 hrs 3 | capture  +7.52 adverse   -3.14 fee  0.00  net   +4.38  t_series  n/a t_hour  n/a | exit-at-touch net -1.19
+KXAAAGASCDSC lift                            m5    rows    2 units    2 clus  1 hrs 2 | capture  +4.25 adverse   -2.75 fee  0.00  net   +1.50  t_series  n/a t_hour  n/a | exit-at-touch net -6.50
+KXAAAGASCDSC lift                            mnf   rows   18 units    9 clus  1 hrs 5 | capture  +5.36 adverse   -4.15 fee  0.00  net   +1.21  t_series  n/a t_hour +0.31 | exit-at-touch net -6.78
+KXAAAGASD hit                                m5    rows   13 units    8 clus  1 hrs 5 | capture  +0.48 adverse   -1.23 fee  0.00  net   -0.75  t_series  n/a t_hour -0.59 | exit-at-touch net -1.69
+KXAAAGASD hit                                mnf   rows   24 units   12 clus  1 hrs 5 | capture  +0.34 adverse   -0.10 fee  0.00  net   +0.24  t_series  n/a t_hour +0.32 | exit-at-touch net -0.72
+KXAAAGASD lift                               m5    rows   28 units   13 clus  1 hrs 5 | capture  +0.47 adverse   -1.54 fee  0.00  net   -1.07  t_series  n/a t_hour -1.83 | exit-at-touch net -2.37
+KXAAAGASD lift                               mnf   rows   53 units   15 clus  1 hrs 5 | capture  +0.36 adverse   -1.52 fee  0.00  net   -1.15  t_series  n/a t_hour -1.29 | exit-at-touch net -2.17
+KXAAAGASW hit                                m5    n_rows 0
+KXAAAGASW hit                                mnf   rows    2 units    2 clus  1 hrs 1 | capture  +0.00 adverse   +0.00 fee  0.00  net   +0.00  t_series  n/a t_hour  n/a | exit-at-touch net -1.00
+KXAAAGASW lift                               m5    rows    2 units    2 clus  1 hrs 2 | capture  +0.00 adverse   +0.25 fee  0.00  net   +0.25  t_series  n/a t_hour  n/a | exit-at-touch net -0.50
+KXAAAGASW lift                               mnf   rows    6 units    4 clus  1 hrs 4 | capture  +0.04 adverse   +0.79 fee  0.00  net   +0.83  t_series  n/a t_hour +2.13 | exit-at-touch net +0.08
+KXDIESELD hit                                m5    rows    3 units    3 clus  1 hrs 3 | capture  +0.83 adverse   -2.50 fee  0.00  net   -1.67  t_series  n/a t_hour  n/a | exit-at-touch net -3.67
+KXDIESELD hit                                mnf   rows    9 units    7 clus  1 hrs 5 | capture  +1.21 adverse   -4.00 fee  0.00  net   -2.79  t_series  n/a t_hour -1.79 | exit-at-touch net -4.29
+KXDIESELD lift                               m5    n_rows 0
+KXDIESELD lift                               mnf   rows    9 units    7 clus  1 hrs 4 | capture  +1.33 adverse   +0.45 fee  0.00  net   +1.79  t_series  n/a t_hour +2.32 | exit-at-touch net -0.29
+KXDIESELW hit                                m5    rows    2 units    2 clus  1 hrs 2 | capture  +0.00 adverse   -1.25 fee  0.00  net   -1.25  t_series  n/a t_hour  n/a | exit-at-touch net -2.00
+KXDIESELW hit                                mnf   rows    9 units    6 clus  1 hrs 4 | capture  +0.24 adverse   -0.53 fee  0.00  net   -0.29  t_series  n/a t_hour -0.94 | exit-at-touch net -1.39
+KXDIESELW lift                               m5    rows    1 units    1 clus  1 hrs 1 | capture  +1.00 adverse   -3.00 fee  0.00  net   -2.00  t_series  n/a t_hour  n/a | exit-at-touch net -4.00
+KXDIESELW lift                               mnf   rows    8 units    6 clus  1 hrs 5 | capture  +0.22 adverse   -0.44 fee  0.00  net   -0.22  t_series  n/a t_hour -0.95 | exit-at-touch net -1.28
+KXGOLDD hit                                  m5    rows    4 units    3 clus  1 hrs 2 | capture  +0.75 adverse   -1.33 fee  0.00  net   -0.58  t_series  n/a t_hour  n/a | exit-at-touch net -1.33
+KXGOLDD hit                                  mnf   rows    9 units    7 clus  1 hrs 4 | capture  +0.60 adverse   -0.36 fee  0.00  net   +0.24  t_series  n/a t_hour +0.25 | exit-at-touch net -0.43
+KXGOLDD lift                                 m5    rows    4 units    4 clus  1 hrs 2 | capture  +0.25 adverse   -0.13 fee  0.00  net   +0.13  t_series  n/a t_hour  n/a | exit-at-touch net -1.25
+KXGOLDD lift                                 mnf   rows   10 units    6 clus  1 hrs 4 | capture  +0.23 adverse   -0.27 fee  0.00  net   -0.04  t_series  n/a t_hour -0.07 | exit-at-touch net -1.21
+KXGOLDDIRY hit                               m5    rows   24 units   11 clus  1 hrs 5 | capture  +0.50 adverse   -0.42 fee  0.00  net   +0.07  t_series  n/a t_hour +0.23 | exit-at-touch net -1.59
+KXGOLDDIRY hit                               mnf   rows   36 units   17 clus  1 hrs 5 | capture  +0.60 adverse   -0.83 fee  0.00  net   -0.24  t_series  n/a t_hour -0.88 | exit-at-touch net -1.49
+KXGOLDDIRY lift                              m5    rows   27 units   14 clus  1 hrs 5 | capture  +0.33 adverse   +0.13 fee  0.00  net   +0.46  t_series  n/a t_hour +3.14 | exit-at-touch net -0.90
+KXGOLDDIRY lift                              mnf   rows   52 units   17 clus  1 hrs 5 | capture  +0.30 adverse   +0.07 fee  0.00  net   +0.37  t_series  n/a t_hour +1.62 | exit-at-touch net -0.89
+KXGOLDMON hit                                m5    rows   34 units   16 clus  1 hrs 5 | capture  +0.44 adverse   -0.24 fee  0.00  net   +0.20  t_series  n/a t_hour +0.78 | exit-at-touch net -1.20
+KXGOLDMON hit                                mnf   rows   73 units   19 clus  1 hrs 5 | capture  +0.39 adverse   -0.18 fee  0.00  net   +0.21  t_series  n/a t_hour +0.66 | exit-at-touch net -1.09
+KXGOLDMON lift                               m5    rows   39 units   16 clus  1 hrs 5 | capture  +0.35 adverse   +0.14 fee  0.00  net   +0.48  t_series  n/a t_hour +3.16 | exit-at-touch net -0.87
+KXGOLDMON lift                               mnf   rows   73 units   17 clus  1 hrs 5 | capture  +0.42 adverse   -0.11 fee  0.00  net   +0.30  t_series  n/a t_hour +1.09 | exit-at-touch net -0.91
+KXGOLDW hit                                  m5    rows   18 units   12 clus  1 hrs 4 | capture  +0.17 adverse   -0.28 fee  0.00  net   -0.10  t_series  n/a t_hour -0.69 | exit-at-touch net -1.17
+KXGOLDW hit                                  mnf   rows   46 units   16 clus  1 hrs 5 | capture  +0.16 adverse   -0.14 fee  0.00  net   +0.03  t_series  n/a t_hour +0.08 | exit-at-touch net -1.08
+KXGOLDW lift                                 m5    rows   17 units    9 clus  1 hrs 4 | capture  +0.25 adverse   -0.23 fee  0.00  net   +0.01  t_series  n/a t_hour +0.04 | exit-at-touch net -1.16
+KXGOLDW lift                                 mnf   rows   42 units   13 clus  1 hrs 5 | capture  +0.21 adverse   -0.10 fee  0.00  net   +0.11  t_series  n/a t_hour +0.79 | exit-at-touch net -0.98
+KXSILVERD hit                                m5    rows    3 units    3 clus  1 hrs 3 | capture  +0.50 adverse   -0.17 fee  0.00  net   +0.33  t_series  n/a t_hour  n/a | exit-at-touch net -0.67
+KXSILVERD hit                                mnf   rows    8 units    7 clus  1 hrs 4 | capture  +0.43 adverse   -2.29 fee  0.00  net   -1.86  t_series  n/a t_hour -2.47 | exit-at-touch net -2.57
+KXSILVERD lift                               m5    rows    2 units    2 clus  1 hrs 2 | capture  +0.00 adverse   +3.00 fee  0.00  net   +3.00  t_series  n/a t_hour  n/a | exit-at-touch net +2.50
+KXSILVERD lift                               mnf   rows   10 units    7 clus  1 hrs 4 | capture  +0.32 adverse   +3.00 fee  0.00  net   +3.32  t_series  n/a t_hour +1.85 | exit-at-touch net +2.57
+KXBRENTD hit                                 m5    rows    7 units    3 clus  1 hrs 2 | capture  +0.37 adverse   -4.53 fee  0.00  net   -4.17  t_series  n/a t_hour  n/a | exit-at-touch net -6.27
+KXBRENTD hit                                 mnf   rows   16 units    7 clus  1 hrs 3 | capture  +0.32 adverse   -0.09 fee  0.00  net   +0.23  t_series  n/a t_hour  n/a | exit-at-touch net -1.09
+KXBRENTD lift                                m5    rows    2 units    2 clus  1 hrs 1 | capture  +0.25 adverse   -4.25 fee  0.00  net   -4.00  t_series  n/a t_hour  n/a | exit-at-touch net -4.50
+KXBRENTD lift                                mnf   rows    4 units    3 clus  1 hrs 2 | capture  +0.25 adverse   -1.92 fee  0.00  net   -1.67  t_series  n/a t_hour  n/a | exit-at-touch net -2.50
+KXEIACRUDEW hit                              m5    n_rows 0
+KXEIACRUDEW hit                              mnf   rows    7 units    3 clus  1 hrs 2 | capture  +6.06 adverse   -5.81 fee  0.00  net   +0.25  t_series  n/a t_hour  n/a | exit-at-touch net -8.89
+KXEIACRUDEW lift                             m5    rows   19 units    4 clus  1 hrs 3 | capture +10.89 adverse   -4.41 fee  0.00  net   +6.48  t_series  n/a t_hour  n/a | exit-at-touch net -4.28
+KXEIACRUDEW lift                             mnf   rows   53 units    8 clus  1 hrs 4 | capture  +7.68 adverse   -2.49 fee  0.00  net   +5.19  t_series  n/a t_hour +1.88 | exit-at-touch net -3.70
+KXNATGASD hit                                m5    rows   18 units    3 clus  1 hrs 1 | capture  +0.31 adverse   -1.93 fee  0.00  net   -1.63  t_series  n/a t_hour  n/a | exit-at-touch net -2.79
+KXNATGASD hit                                mnf   rows   38 units    5 clus  1 hrs 3 | capture  +0.41 adverse   +1.06 fee  0.00  net   +1.47  t_series  n/a t_hour  n/a | exit-at-touch net +0.16
+KXNATGASD lift                               m5    rows   12 units    2 clus  1 hrs 1 | capture  +0.55 adverse   -4.36 fee  0.00  net   -3.82  t_series  n/a t_hour  n/a | exit-at-touch net -5.68
+KXNATGASD lift                               mnf   rows   13 units    3 clus  1 hrs 1 | capture  +0.33 adverse   +3.44 fee  0.00  net   +3.77  t_series  n/a t_hour  n/a | exit-at-touch net +1.94
+KXWTI hit                                    m5    rows    5 units    2 clus  1 hrs 1 | capture  +0.50 adverse   -0.17 fee  0.00  net   +0.33  t_series  n/a t_hour  n/a | exit-at-touch net -0.42
+KXWTI hit                                    mnf   rows    9 units    4 clus  1 hrs 3 | capture  +0.44 adverse   +1.00 fee  0.00  net   +1.44  t_series  n/a t_hour  n/a | exit-at-touch net +0.60
+KXWTI lift                                   m5    n_rows 0
+KXWTI lift                                   mnf   rows    7 units    5 clus  1 hrs 3 | capture  +0.10 adverse   +0.25 fee  0.00  net   +0.35  t_series  n/a t_hour  n/a | exit-at-touch net -0.60
+KXWTIDIRY hit                                m5    rows   22 units    9 clus  1 hrs 5 | capture  +1.01 adverse   -0.03 fee  0.00  net   +0.98  t_series  n/a t_hour +7.78 | exit-at-touch net -0.88
+KXWTIDIRY hit                                mnf   rows   38 units   16 clus  1 hrs 5 | capture  +1.19 adverse   -0.14 fee  0.00  net   +1.06  t_series  n/a t_hour +4.81 | exit-at-touch net -1.07
+KXWTIDIRY lift                               m5    rows   11 units    7 clus  1 hrs 4 | capture  +0.71 adverse   -0.52 fee  0.00  net   +0.19  t_series  n/a t_hour +1.96 | exit-at-touch net -1.60
+KXWTIDIRY lift                               mnf   rows   24 units   10 clus  1 hrs 5 | capture  +0.87 adverse   -1.73 fee  0.00  net   -0.86  t_series  n/a t_hour -2.14 | exit-at-touch net -3.08
+KXHORMUZPEAK hit                             m5    rows    1 units    1 clus  1 hrs 1 | capture  +0.50 adverse   +0.00 fee  0.00  net   +0.50  t_series  n/a t_hour  n/a | exit-at-touch net -1.00
+KXHORMUZPEAK hit                             mnf   rows    8 units    6 clus  1 hrs 3 | capture  +0.75 adverse   -4.54 fee  0.00  net   -3.79  t_series  n/a t_hour  n/a | exit-at-touch net -5.67
+KXHORMUZPEAK lift                            m5    rows    3 units    2 clus  1 hrs 1 | capture  +1.00 adverse   +0.25 fee  0.00  net   +1.25  t_series  n/a t_hour  n/a | exit-at-touch net -0.50
+KXHORMUZPEAK lift                            mnf   rows   10 units    5 clus  1 hrs 3 | capture  +1.29 adverse   +0.23 fee  0.00  net   +1.52  t_series  n/a t_hour  n/a | exit-at-touch net -0.68
+
+=== SECTION 3: groups x horizon, improved quote, the two sides pooled; fee as charged ===
+AAA monthly (maker fee)                      m2    rows    7 units    7 clus  1 hrs 3 | capture  +0.36 adverse   -0.57 fee  0.50  net   -0.71  t_series  n/a t_hour  n/a | exit-at-touch net -2.36
+AAA monthly (maker fee)                      m5    rows    9 units    9 clus  1 hrs 5 | capture  +0.33 adverse   -0.22 fee  0.50  net   -0.39  t_series  n/a t_hour -1.03 | exit-at-touch net -1.94
+AAA monthly (maker fee)                      m15   rows   11 units    9 clus  1 hrs 4 | capture  +0.42 adverse   -0.53 fee  0.47  net   -0.58  t_series  n/a t_hour -0.67 | exit-at-touch net -2.24
+AAA monthly (maker fee)                      m30   rows   19 units   14 clus  1 hrs 4 | capture  +0.34 adverse   -0.46 fee  0.46  net   -0.58  t_series  n/a t_hour -0.41 | exit-at-touch net -1.89
+AAA monthly (maker fee)                      mnf   rows   24 units   16 clus  1 hrs 5 | capture  +0.41 adverse   -0.91 fee  0.46  net   -0.96  t_series  n/a t_hour -1.40 | exit-at-touch net -2.03
+AAA state change                             m2    rows  155 units  119 clus 35 hrs 5 | capture  +5.85 adverse  -12.50 fee  0.00  net   -6.65  t_series -7.54 t_hour -21.40 | exit-at-touch net -17.31
+AAA state change                             m5    rows   69 units   57 clus 28 hrs 5 | capture  +5.95 adverse  -10.35 fee  0.00  net   -4.41  t_series -4.39 t_hour -5.20 | exit-at-touch net -14.15
+AAA state change                             m15   rows  151 units  123 clus 38 hrs 5 | capture  +6.29 adverse  -10.16 fee  0.00  net   -3.87  t_series -3.70 t_hour -4.40 | exit-at-touch net -13.40
+AAA state change                             m30   rows  197 units  148 clus 40 hrs 5 | capture  +5.76 adverse  -10.81 fee  0.00  net   -5.04  t_series -3.53 t_hour -2.46 | exit-at-touch net -15.41
+AAA state change                             mnf   rows  456 units  308 clus 42 hrs 5 | capture  +5.83 adverse   -9.94 fee  0.00  net   -4.11  t_series -5.60 t_hour -6.45 | exit-at-touch net -14.36
+AAA/diesel national D,W                      m2    rows   64 units   32 clus  4 hrs 5 | capture  +0.44 adverse   -0.50 fee  0.00  net   -0.06  t_series -0.34 t_hour -0.31 | exit-at-touch net -1.30
+AAA/diesel national D,W                      m5    rows   49 units   29 clus  4 hrs 5 | capture  +0.47 adverse   -1.46 fee  0.00  net   -1.00  t_series -6.80 t_hour -5.00 | exit-at-touch net -2.22
+AAA/diesel national D,W                      m15   rows   86 units   43 clus  4 hrs 5 | capture  +0.49 adverse   -1.09 fee  0.00  net   -0.60  t_series -2.11 t_hour -1.02 | exit-at-touch net -1.88
+AAA/diesel national D,W                      m30   rows   95 units   42 clus  4 hrs 5 | capture  +0.65 adverse   -1.05 fee  0.00  net   -0.41  t_series -1.25 t_hour -0.53 | exit-at-touch net -1.63
+AAA/diesel national D,W                      mnf   rows  120 units   59 clus  4 hrs 5 | capture  +0.51 adverse   -0.87 fee  0.00  net   -0.36  t_series -2.41 t_hour -0.92 | exit-at-touch net -1.54
+gold/silver                                  m2    rows  241 units   99 clus  8 hrs 5 | capture  +0.68 adverse   -0.39 fee  0.00  net   +0.30  t_series +1.24 t_hour +4.08 | exit-at-touch net -1.54
+gold/silver                                  m5    rows  172 units   90 clus  5 hrs 5 | capture  +0.35 adverse   -0.10 fee  0.00  net   +0.25  t_series +2.12 t_hour +3.00 | exit-at-touch net -1.04
+gold/silver                                  m15   rows  180 units   95 clus  8 hrs 5 | capture  +0.35 adverse   -0.32 fee  0.00  net   +0.03  t_series +0.25 t_hour +0.22 | exit-at-touch net -1.10
+gold/silver                                  m30   rows  253 units  109 clus  9 hrs 5 | capture  +1.50 adverse   -0.36 fee  0.00  net   +1.15  t_series +1.66 t_hour +3.58 | exit-at-touch net -1.16
+gold/silver                                  mnf   rows  385 units  147 clus  9 hrs 5 | capture  +1.22 adverse   -0.61 fee  0.00  net   +0.61  t_series +1.62 t_hour +1.37 | exit-at-touch net -1.41
+oil/gas ladders                              m2    rows  123 units   40 clus  8 hrs 5 | capture  +1.69 adverse   -1.24 fee  0.00  net   +0.44  t_series +1.06 t_hour +1.03 | exit-at-touch net -2.10
+oil/gas ladders                              m5    rows  101 units   37 clus  8 hrs 5 | capture  +1.88 adverse   -1.70 fee  0.00  net   +0.18  t_series +0.17 t_hour +0.15 | exit-at-touch net -2.56
+oil/gas ladders                              m15   rows  121 units   43 clus  9 hrs 5 | capture  +2.05 adverse   -1.69 fee  0.00  net   +0.36  t_series +1.61 t_hour +0.72 | exit-at-touch net -2.19
+oil/gas ladders                              m30   rows  150 units   49 clus  9 hrs 5 | capture  +2.60 adverse   -2.80 fee  0.00  net   -0.19  t_series -0.26 t_hour -0.17 | exit-at-touch net -3.24
+oil/gas ladders                              mnf   rows  242 units   90 clus 12 hrs 5 | capture  +1.97 adverse   -1.05 fee  0.00  net   +0.93  t_series +1.99 t_hour +2.84 | exit-at-touch net -1.77
+other commodity                              m2    rows   16 units   12 clus  5 hrs 5 | capture  +1.19 adverse   -1.62 fee  0.00  net   -0.43  t_series -0.47 t_hour -0.29 | exit-at-touch net -2.56
+other commodity                              m5    rows    8 units    7 clus  5 hrs 5 | capture  +1.00 adverse   -0.86 fee  0.00  net   +0.14  t_series +0.14 t_hour +0.13 | exit-at-touch net -1.71
+other commodity                              m15   rows   16 units   13 clus  9 hrs 4 | capture  +1.25 adverse   -1.32 fee  0.00  net   -0.07  t_series -0.07 t_hour -0.04 | exit-at-touch net -2.59
+other commodity                              m30   rows   30 units   22 clus  7 hrs 4 | capture  +1.69 adverse   -2.60 fee  0.00  net   -0.92  t_series -0.97 t_hour -0.45 | exit-at-touch net -3.58
+other commodity                              mnf   rows   59 units   46 clus 13 hrs 5 | capture  +1.55 adverse   -2.02 fee  0.00  net   -0.47  t_series -0.77 t_hour -0.36 | exit-at-touch net -2.97
+
+=== SECTION 4: zero-fee pool by pre-spread x step size (improved quote, mark m5 and nf; exploratory) ===
+spread 2 x size <=2                          m5    rows   20 units   17 clus  9 hrs 5 | capture  -0.00 adverse   -0.13 fee  0.00  net   -0.13  t_series -0.21 t_hour -0.21 | exit-at-touch net -1.57
+spread 2 x size <=2                          mnf   rows   62 units   52 clus 21 hrs 5 | capture  -0.00 adverse   +0.15 fee  0.00  net   +0.15  t_series +0.33 t_hour +0.58 | exit-at-touch net -1.25
+spread 2 x size 3-10                         m5    rows   26 units   21 clus  7 hrs 5 | capture  -0.00 adverse   -0.06 fee  0.00  net   -0.06  t_series -0.16 t_hour -0.20 | exit-at-touch net -1.17
+spread 2 x size 3-10                         mnf   rows   61 units   51 clus 16 hrs 5 | capture  -0.00 adverse   +0.32 fee  0.00  net   +0.32  t_series +1.05 t_hour +1.22 | exit-at-touch net -0.76
+spread 2 x size 11-50                        m5    rows   36 units   33 clus  8 hrs 5 | capture  -0.00 adverse   -0.53 fee  0.00  net   -0.53  t_series -2.35 t_hour -3.14 | exit-at-touch net -1.67
+spread 2 x size 11-50                        mnf   rows   84 units   70 clus 16 hrs 5 | capture  -0.00 adverse   -0.95 fee  0.00  net   -0.95  t_series -1.54 t_hour -1.88 | exit-at-touch net -2.45
+spread 2 x size >50                          m5    rows   46 units   39 clus 13 hrs 5 | capture  -0.00 adverse   -0.66 fee  0.00  net   -0.66  t_series -1.83 t_hour -3.02 | exit-at-touch net -1.71
+spread 2 x size >50                          mnf   rows  105 units   85 clus 22 hrs 5 | capture  -0.00 adverse   -1.50 fee  0.00  net   -1.50  t_series -2.46 t_hour -2.66 | exit-at-touch net -2.91
+spread 3 x size <=2                          m5    rows   17 units   17 clus 10 hrs 5 | capture  +0.50 adverse   -0.79 fee  0.00  net   -0.29  t_series -0.37 t_hour -0.68 | exit-at-touch net -1.71
+spread 3 x size <=2                          mnf   rows   42 units   38 clus 18 hrs 5 | capture  +0.50 adverse   -0.77 fee  0.00  net   -0.27  t_series -0.59 t_hour -0.63 | exit-at-touch net -2.20
+spread 3 x size 3-10                         m5    rows   28 units   22 clus  6 hrs 5 | capture  +0.50 adverse   -0.02 fee  0.00  net   +0.48  t_series +2.63 t_hour +4.11 | exit-at-touch net -0.92
+spread 3 x size 3-10                         mnf   rows   59 units   46 clus 14 hrs 5 | capture  +0.50 adverse   -0.57 fee  0.00  net   -0.07  t_series -0.10 t_hour -0.10 | exit-at-touch net -1.59
+spread 3 x size 11-50                        m5    rows   41 units   39 clus  8 hrs 5 | capture  +0.50 adverse   -0.39 fee  0.00  net   +0.11  t_series +0.41 t_hour +0.46 | exit-at-touch net -1.24
+spread 3 x size 11-50                        mnf   rows  100 units   80 clus 24 hrs 5 | capture  +0.50 adverse   -0.81 fee  0.00  net   -0.31  t_series -0.63 t_hour -0.60 | exit-at-touch net -1.99
+spread 3 x size >50                          m5    rows   34 units   32 clus 11 hrs 5 | capture  +0.50 adverse   -0.82 fee  0.00  net   -0.32  t_series -0.91 t_hour -1.84 | exit-at-touch net -1.80
+spread 3 x size >50                          mnf   rows   76 units   66 clus 19 hrs 5 | capture  +0.50 adverse   -1.09 fee  0.00  net   -0.59  t_series -0.87 t_hour -1.17 | exit-at-touch net -2.61
+spread 4-6 x size <=2                        m5    rows    5 units    5 clus  5 hrs 4 | capture  +1.10 adverse   -1.50 fee  0.00  net   -0.40  t_series -0.33 t_hour -0.44 | exit-at-touch net -3.80
+spread 4-6 x size <=2                        mnf   rows   35 units   33 clus 26 hrs 5 | capture  +1.26 adverse   -2.34 fee  0.00  net   -1.08  t_series -1.24 t_hour -3.38 | exit-at-touch net -4.79
+spread 4-6 x size 3-10                       m5    rows   10 units    9 clus  5 hrs 3 | capture  +1.22 adverse   -0.00 fee  0.00  net   +1.22  t_series +1.02 t_hour  n/a | exit-at-touch net -0.78
+spread 4-6 x size 3-10                       mnf   rows   38 units   34 clus 19 hrs 5 | capture  +1.35 adverse   -2.25 fee  0.00  net   -0.90  t_series -0.89 t_hour -1.02 | exit-at-touch net -3.69
+spread 4-6 x size 11-50                      m5    rows   23 units   17 clus  8 hrs 4 | capture  +1.16 adverse   -0.40 fee  0.00  net   +0.76  t_series +1.52 t_hour +2.27 | exit-at-touch net -1.91
+spread 4-6 x size 11-50                      mnf   rows   70 units   60 clus 32 hrs 5 | capture  +1.32 adverse   -5.43 fee  0.00  net   -4.10  t_series -2.38 t_hour -2.59 | exit-at-touch net -9.41
+spread 4-6 x size >50                        m5    rows   29 units   23 clus 11 hrs 5 | capture  +1.22 adverse   -1.91 fee  0.00  net   -0.69  t_series -1.08 t_hour -1.01 | exit-at-touch net -2.67
+spread 4-6 x size >50                        mnf   rows   50 units   41 clus 18 hrs 5 | capture  +1.27 adverse   -2.57 fee  0.00  net   -1.30  t_series -1.74 t_hour -2.40 | exit-at-touch net -3.85
+spread 7+ x size <=2                         m5    rows   23 units   18 clus 14 hrs 4 | capture  +7.24 adverse   -9.50 fee  0.00  net   -2.26  t_series -0.63 t_hour -1.37 | exit-at-touch net -11.74
+spread 7+ x size <=2                         mnf   rows  132 units  106 clus 37 hrs 5 | capture  +6.76 adverse   -5.77 fee  0.00  net   +0.99  t_series +0.91 t_hour +1.11 | exit-at-touch net -7.98
+spread 7+ x size 3-10                        m5    rows   19 units   18 clus 12 hrs 5 | capture +10.65 adverse  -10.68 fee  0.00  net   -0.03  t_series -0.02 t_hour -0.02 | exit-at-touch net -10.94
+spread 7+ x size 3-10                        mnf   rows  118 units  105 clus 38 hrs 5 | capture  +7.88 adverse   -7.37 fee  0.00  net   +0.50  t_series +0.31 t_hour +0.36 | exit-at-touch net -8.88
+spread 7+ x size 11-50                       m5    rows   34 units   29 clus 20 hrs 5 | capture  +6.19 adverse  -13.54 fee  0.00  net   -7.36  t_series -4.43 t_hour -4.91 | exit-at-touch net -17.41
+spread 7+ x size 11-50                       mnf   rows  191 units  163 clus 47 hrs 5 | capture  +6.27 adverse  -11.77 fee  0.00  net   -5.50  t_series -5.60 t_hour -3.93 | exit-at-touch net -15.79
+spread 7+ x size >50                         m5    rows    8 units    6 clus  4 hrs 3 | capture  +8.47 adverse  -11.33 fee  0.00  net   -2.86  t_series -0.33 t_hour  n/a | exit-at-touch net -12.44
+spread 7+ x size >50                         mnf   rows   39 units   30 clus 19 hrs 5 | capture  +7.94 adverse  -13.82 fee  0.00  net   -5.87  t_series -1.64 t_hour -1.38 | exit-at-touch net -18.20
+
+=== SECTION 5: touch depth on the quoted side (ex-ante) x spread, zero-fee pool, improved quote ===
+touch<=10 x spr 2-3                          m5    rows   77 units   51 clus 14 hrs 5 | capture  +0.25 adverse   -0.74 fee  0.00  net   -0.49  t_series -1.29 t_hour -1.82 | exit-at-touch net -1.85
+touch<=10 x spr 2-3                          mnf   rows  180 units  108 clus 25 hrs 5 | capture  +0.22 adverse   -0.50 fee  0.00  net   -0.28  t_series -1.00 t_hour -1.40 | exit-at-touch net -2.02
+touch<=10 x spr 4+                           m5    rows   71 units   53 clus 27 hrs 5 | capture  +5.38 adverse  -10.14 fee  0.00  net   -4.76  t_series -3.50 t_hour -2.47 | exit-at-touch net -11.40
+touch<=10 x spr 4+                           mnf   rows  350 units  259 clus 55 hrs 5 | capture  +5.96 adverse   -8.91 fee  0.00  net   -2.95  t_series -3.75 t_hour -3.40 | exit-at-touch net -12.01
+touch 11-100 x spr 2-3                       m5    rows   57 units   45 clus 12 hrs 5 | capture  +0.19 adverse   -0.73 fee  0.00  net   -0.54  t_series -1.76 t_hour -2.12 | exit-at-touch net -1.74
+touch 11-100 x spr 2-3                       mnf   rows  133 units  100 clus 24 hrs 5 | capture  +0.21 adverse   -1.85 fee  0.00  net   -1.64  t_series -2.09 t_hour -2.33 | exit-at-touch net -3.49
+touch 11-100 x spr 4+                        m5    rows   43 units   37 clus 27 hrs 5 | capture  +4.55 adverse   -5.24 fee  0.00  net   -0.69  t_series -0.48 t_hour -1.56 | exit-at-touch net -9.36
+touch 11-100 x spr 4+                        mnf   rows  220 units  170 clus 51 hrs 5 | capture  +5.01 adverse   -7.20 fee  0.00  net   -2.18  t_series -2.00 t_hour -1.62 | exit-at-touch net -11.15
+touch>100 x spr 2-3                          m5    rows  114 units   77 clus 14 hrs 5 | capture  +0.30 adverse   -0.41 fee  0.00  net   -0.11  t_series -0.36 t_hour -0.37 | exit-at-touch net -1.40
+touch>100 x spr 2-3                          mnf   rows  276 units  161 clus 29 hrs 5 | capture  +0.24 adverse   -0.44 fee  0.00  net   -0.20  t_series -0.75 t_hour -0.77 | exit-at-touch net -1.55
+touch>100 x spr 4+                           m5    rows   37 units   25 clus 10 hrs 5 | capture  +1.77 adverse   +0.05 fee  0.00  net   +1.82  t_series +1.43 t_hour +2.00 | exit-at-touch net -1.02
+touch>100 x spr 4+                           mnf   rows  103 units   76 clus 24 hrs 5 | capture  +2.77 adverse   -0.99 fee  0.00  net   +1.78  t_series +2.00 t_hour +1.71 | exit-at-touch net -1.33
+
+=== SECTION 6: JOIN the touch (filled only when the step exceeds the queue ahead), zero-fee pool ===
+join AAA monthly (maker fee)                 m5    n_rows 0
+join AAA monthly (maker fee)                 mnf   n_rows 0
+join AAA state change                        m5    rows   41 units   35 clus 20 hrs 5 | capture  +7.92 adverse  -14.71 fee  0.00  net   -6.79  t_series -3.66 t_hour -4.13 | exit-at-touch net -16.18
+join AAA state change                        mnf   rows  238 units  195 clus 41 hrs 5 | capture  +7.09 adverse  -12.76 fee  0.00  net   -5.67  t_series -5.80 t_hour -5.17 | exit-at-touch net -15.93
+join AAA/diesel national D,W                 m5    rows   22 units   16 clus  3 hrs 5 | capture  +1.12 adverse   -3.24 fee  0.00  net   -2.13  t_series  n/a t_hour -1.75 | exit-at-touch net -3.26
+join AAA/diesel national D,W                 mnf   rows   49 units   32 clus  4 hrs 5 | capture  +1.29 adverse   -1.80 fee  0.00  net   -0.50  t_series -1.13 t_hour -0.71 | exit-at-touch net -1.64
+join gold/silver                             m5    rows  105 units   62 clus  5 hrs 5 | capture  +1.03 adverse   -1.00 fee  0.00  net   +0.03  t_series +0.05 t_hour +0.14 | exit-at-touch net -1.01
+join gold/silver                             mnf   rows  212 units  109 clus  8 hrs 5 | capture  +1.28 adverse   -1.31 fee  0.00  net   -0.03  t_series -0.09 t_hour -0.14 | exit-at-touch net -1.50
+join oil/gas ladders                         m5    rows   54 units   24 clus  6 hrs 5 | capture  +3.12 adverse   -2.05 fee  0.00  net   +1.07  t_series +8.83 t_hour +4.35 | exit-at-touch net -1.42
+join oil/gas ladders                         mnf   rows  137 units   58 clus  7 hrs 5 | capture  +3.22 adverse   -1.71 fee  0.00  net   +1.51  t_series +2.95 t_hour +3.69 | exit-at-touch net -1.58
+join other commodity                         m5    rows    3 units    3 clus  3 hrs 3 | capture  +1.67 adverse   -2.00 fee  0.00  net   -0.33  t_series  n/a t_hour  n/a | exit-at-touch net -2.00
+join other commodity                         mnf   rows   32 units   29 clus  8 hrs 5 | capture  +1.97 adverse   -2.88 fee  0.00  net   -0.91  t_series -1.08 t_hour -0.78 | exit-at-touch net -3.12
+join all zero-fee                            m5    rows  225 units  140 clus 37 hrs 5 | capture  +3.13 adverse   -4.89 fee  0.00  net   -1.75  t_series -2.08 t_hour -2.17 | exit-at-touch net -5.15
+join all zero-fee                            mnf   rows  668 units  423 clus 68 hrs 5 | capture  +4.27 adverse   -6.79 fee  0.00  net   -2.51  t_series -3.78 t_hour -2.94 | exit-at-touch net -8.29
+
+=== SECTION 7: the same pool if the maker fee were charged on every series (fee_if), improved quote, m5 ===
+mean maker fee if charged: 0.30 c per contract (10-lot, ceil to the cent); zero-fee net -1.14 c -> -1.43 c
+
+=== SECTION 9: P2 (post-hoc lead): zero-fee, quoted-side touch > 100 contracts, pre-spread >= 4 ticks, improved quote ===
+P2 both sides                                m2    rows   44 units   29 clus 10 hrs 4 | capture  +1.80 adverse   -0.48 fee  0.00  net   +1.32  t_series +2.31 t_hour +2.43 | exit-at-touch net -1.26
+P2 both sides                                m5    rows   37 units   25 clus 10 hrs 5 | capture  +1.77 adverse   +0.05 fee  0.00  net   +1.82  t_series +1.43 t_hour +2.00 | exit-at-touch net -1.02
+P2 both sides                                m15   rows   40 units   30 clus 16 hrs 5 | capture  +2.02 adverse   -0.24 fee  0.00  net   +1.77  t_series +1.85 t_hour +2.99 | exit-at-touch net -0.87
+P2 both sides                                m30   rows   57 units   42 clus 15 hrs 5 | capture  +3.54 adverse   -0.95 fee  0.00  net   +2.60  t_series +1.66 t_hour +1.39 | exit-at-touch net -1.24
+P2 both sides                                mnf   rows  103 units   76 clus 24 hrs 5 | capture  +2.77 adverse   -0.99 fee  0.00  net   +1.78  t_series +2.00 t_hour +1.71 | exit-at-touch net -1.33
+P2 side=hit                                  mnf   rows   52 units   38 clus 15 hrs 5 | capture  +2.57 adverse   -1.12 fee  0.00  net   +1.45  t_series +1.98 t_hour +2.83 | exit-at-touch net -1.25
+P2 side=lift                                 mnf   rows   51 units   38 clus 22 hrs 5 | capture  +2.97 adverse   -0.86 fee  0.00  net   +2.12  t_series +1.37 t_hour +1.04 | exit-at-touch net -1.41
+P2 confirmed steps only                      mnf   rows   71 units   56 clus 19 hrs 5 | capture  +2.35 adverse   -1.56 fee  0.00  net   +0.79  t_series +1.00 t_hour +0.70 | exit-at-touch net -1.87
+P2 AAA/diesel national D,W                   mnf   rows   15 units   12 clus  3 hrs 5 | capture  +1.02 adverse   -2.10 fee  0.00  net   -1.08  t_series  n/a t_hour -1.29 | exit-at-touch net -2.38
+P2 gold/silver                               mnf   rows   28 units   21 clus  6 hrs 5 | capture  +5.48 adverse   -1.19 fee  0.00  net   +4.29  t_series +1.61 t_hour +2.04 | exit-at-touch net -0.81
+P2 oil/gas ladders                           mnf   rows   52 units   35 clus 10 hrs 5 | capture  +2.05 adverse   -0.39 fee  0.00  net   +1.66  t_series +1.39 t_hour +1.46 | exit-at-touch net -1.25
+P2 other commodity                           mnf   rows    8 units    8 clus  5 hrs 5 | capture  +1.50 adverse   -1.44 fee  0.00  net   +0.06  t_series +0.06 t_hour +0.04 | exit-at-touch net -1.50
+P2 hour 2026-12-29 19:00Z                    mnf   rows   20 units   14 clus  9 hrs 1 | capture  +1.32 adverse   -3.15 fee  0.00  net   -1.83  t_series -1.93 t_hour  n/a | exit-at-touch net -3.66
+P2 hour 2026-12-29 20:00Z                    mnf   rows   24 units   19 clus  9 hrs 1 | capture  +3.52 adverse   -1.57 fee  0.00  net   +1.95  t_series +1.43 t_hour  n/a | exit-at-touch net -1.67
+P2 hour 2026-12-29 21:00Z                    mnf   rows   17 units   12 clus  8 hrs 1 | capture  +5.96 adverse   -0.17 fee  0.00  net   +5.79  t_series +1.55 t_hour  n/a | exit-at-touch net -0.75
+P2 hour 2026-12-29 22:00Z                    mnf   rows   36 units   25 clus 17 hrs 1 | capture  +1.76 adverse   +0.37 fee  0.00  net   +2.13  t_series +3.44 t_hour  n/a | exit-at-touch net -0.01
+P2 hour 2026-12-29 23:00Z                    mnf   rows    6 units    6 clus  4 hrs 1 | capture  +1.67 adverse   -1.42 fee  0.00  net   +0.25  t_series +0.26 t_hour  n/a | exit-at-touch net -1.50
+P2 without KXWTIDIRY                         mnf   rows   87 units   66 clus 23 hrs 5 | capture  +2.98 adverse   -0.95 fee  0.00  net   +2.04  t_series +2.04 t_hour +1.85 | exit-at-touch net -1.18
+P2 at a 10-lot: 749 contracts filled over 5.1 h at the nf mark, net $13.28 (1.77 c a contract, contract-weighted); a day of 24 h would be ~$62.90 if the evening were typical (it is not: US evening only)
+selection test, mark m5: best cell of the 22-cell family (>= 20 units) = touch>100 x spr 4+, mean net +1.82 c; permuting the mid moves within series x side, 1 of 150 shuffles give a best cell at least that high (p ~ 0.01)
+selection test, mark mnf: best cell of the 22-cell family (>= 20 units) = touch>100 x spr 4+, mean net +1.78 c; permuting the mid moves within series x side, 28 of 150 shuffles give a best cell at least that high (p ~ 0.19)
+
+=== SECTION 8: sample size honesty ===
+AAA monthly (maker fee)    improvable steps with an m5 mark    9 -> independent units    9, series-day clusters  1
+AAA state change           improvable steps with an m5 mark   69 -> independent units   57, series-day clusters 28
+AAA/diesel national D,W    improvable steps with an m5 mark   49 -> independent units   29, series-day clusters  4
+gold/silver                improvable steps with an m5 mark  172 -> independent units   90, series-day clusters  5
+oil/gas ladders            improvable steps with an m5 mark  101 -> independent units   37, series-day clusters  8
+other commodity            improvable steps with an m5 mark    8 -> independent units    7, series-day clusters  5
+
+looks = 176 cells printed in sections 1-6 (mostly overlapping: the same steps at several marks and cuts).
+Exploratory cells need |t| >= 3 with >= 10 clusters: the window has ONE UTC day, so none can count.
