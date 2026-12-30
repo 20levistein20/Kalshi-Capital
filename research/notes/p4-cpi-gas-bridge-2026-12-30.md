@@ -1,0 +1,14 @@
+# KXUSGASCPI: does the AAA monthly mean (known at month-end) beat the ladder's centre? (P4 Quant, 2026-12-30)
+
+Paper only, read-only. Script `p4-cpi-gas-bridge-2026-12-30.py`, output `.out.txt`; independent replication by a subagent that was not shown my numbers: `p4-cpi-bridge-replication-2026-12-30.{py,out.txt}`.
+
+**Why look.** P4 owns KXUSGASCPI (BLS gasoline all types, NSA index, 9 settled monthly events on file Mar-Nov 2026, 15-27 rungs of 2 points). Its outcome is built from pump prices, and the AAA daily print (our own KXAAAGASD, prints back to 03-26; earlier days interpolated from weekly/month-end prints, 22-25 days in March) is complete 10-14 days before the release. Rule fixed before the numbers: V1 f_m = CPI_{m-1} x AAAmean_m / AAAmean_{m-1}; V2 = mean k of the two previous months x AAAmean_m. 2 variants, both reported.
+
+**Result: MEASURED NULL as a taker signal.**
+- Bridge V1 RMSE 10.82 points (3.1%, n 8; replication 11.10); V2 11.25 (n 7); no-change 24.06. Monthly % changes: r 0.93, slope 0.75 (se 0.12, n 8). So the AAA mean explains most of the move (the bridge halves the naive error) but the ratio k = CPI/AAAmean drifts 84.0 to 92.2 (3.3% sd), so a bridge is good to ~3%, i.e. about 5 rungs.
+- The ladder is far tighter: centre vs print at T-6d 1.32 pts (n 2), T-4d 3.00 (n 3), T-2d 0.56 (n 1), T-1d 1.75 (n 2); only Aug-Nov have candles in the window (4 events; the candle window is the last 8 days, ~half empty). On the same events the bridge is 8.21 vs ladder 3.00 at T-4d. Where they disagree, the ladder is right (n 3-4: no slope claim).
+- Reading: people who trade this ladder already map the AAA average (and CPI's own seasonal and weighting quirks) better than a ratio bridge. Do not build a bridge bot. Power: 8 months; a 2-point edge over a 1.5-point-accurate ladder cannot be seen or exploited.
+
+**Forward observation, frozen 2026-12-30 22:13Z (not a trade).** December CPI releases 2027-01-13 (KXUSGASCPI-27JAN13, listed rungs 326/328/330 only, bids 0.62/0.18/0.04, top-of-book 1-20 contracts). AAA Dec mean (30 days known, last print held) 3.4037 vs Nov 3.8258 (-11.0%). V1 forecast 309.4; the live ladder centre is ~326.8 (0.5 crossing, 21:53Z frame), i.e. 17 points (1.6 sigma of the bridge's own error) ABOVE the bridge. A fitted slope of 0.75 would give ~319, still below the ladder. Score on 01-13: if the print is nearer the ladder's last centre than 309.4 (very likely), the bridge is dead for good; if nearer 309-319 the ladder is overpricing the December index (December's AAA fall is a record -11% m/m) and the 326+ wing rungs deserve a NO look in the next month-end cycle, never before a second month agrees. Kill rule: bridge needs to beat the T-1d ladder centre on 4 of the next 4 events (Jan-Apr prints) to be reopened.
+
+Limits: 8 pairs, March mean partly interpolated (the biggest miss, April +25, uses it), no recorded books for any of the 9 events, ladder 1-20 lots deep.
