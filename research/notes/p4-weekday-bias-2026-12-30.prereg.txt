@@ -1,0 +1,76 @@
+P4 PRE-REGISTRATION: signed error of the AAA DAILY ladder's centre against the print, by weekday and by previous-day regime
+Desk P4 (retail fuel), quant researcher, 2026-12-30. Written BEFORE any error e, centre, bias, t or P&L was computed; not changed afterwards.
+Script that runs it: research/notes/p4-weekday-bias-2026-12-30.py (read-only, python stdlib + repo engine, deterministic). Its exact stdout is research/notes/p4-weekday-bias-2026-12-30.out.txt.
+Note: research/notes/p4-weekday-bias-2026-12-30.md.
+
+WHAT I LOOKED AT BEFORE WRITING THIS (structure only; no print, error or outcome statistic among it)
+ - panel.prints holds 130 KXAAAGASD and 130 KXDIESELD events, 2026-08-22 .. 2026-12-29, consecutive dates, none missing. 120 of each are in panel.history_markets (history sample),
+   10 of each (12-20 .. 12-29) are not (recorded sample); the two samples are disjoint by event.
+ - The D event's rungs OPEN at 12:00Z (summer) or 13:00Z (winter) on D-1 and close at 03:59Z (summer) / 04:59Z (winter) on D, i.e. 23:59 US Eastern on D-1. The task text says "lists about 11Z";
+   the filed `open` field says 12:00/13:00Z, so the longest possible lead is about 16 h. Consequence: the 18 h lead (close - 18 h = 10:59Z in winter, 09:59Z in summer, before the listing) has NO frame holding the event
+   in the history sample (0 of 120 events with >= 4 two-sided rungs in either series). I keep the 18 h cells in the 40 as instructed; they will print "n too small" (0 clusters). I did not
+   change the 18 h lead to another number inside the 40. I add one EXPLORATORY lead (12 h), declared below, that cannot change the verdict.
+ - Events with a history frame at the last hour <= close - H holding >= 4 two-sided rungs (any mid), history sample: H = 12: gas 92 / 120, diesel 108 / 120; H = 6: gas 60 / 120, diesel 93 / 120. So at 6 h a
+   weekday cell has about 8 to 13 events (gas about 8.6): several cells will fall under 8 clusters and print "n too small". That is by construction, not a finding.
+ - Strike grid of the ladders: steps of 0.005 (0.5 c); settle time of the prints is 1.8 to 14.4 h after the close (median 7.5 h).
+ I computed no e, no centre, no bias, no t, no P&L.
+
+QUESTION
+ Is the daily ladder's implied mean for the next AAA print biased on particular weekdays or after particular previous-day regimes, enough for a taker to profit after fee?
+
+UNIT, CLUSTER, SAMPLES
+ Unit = one daily event (KXAAAGASD or KXDIESELD, one close date). Cluster = the UTC date of the close (gas and diesel of one date share a cluster whenever a pooled row is formed; a per-series cell has
+ one event per cluster). The events' close is 03:59Z or 04:59Z of the named date D, so the UTC date of the close is D.
+ HISTORY sample = events in panel.history_markets, quotes from panel.history_frames (hourly CLOSING best bid / ask, one quote an hour, sizes 0 = depth unknown, no perps).
+ RECORDED sample = the other events, quotes from panel.frames(DATA, fine=True) (the book at the frame instant, displayed sizes, full frames every 30 min). Different quote types: reported SEPARATELY, never pooled.
+ The weekday and regime TESTS (the 40 cells) are on the history sample only. The recorded sample (10 events a series) is unconditional and per-event descriptive only; it cannot reach 8 clusters in any weekday or regime cell.
+
+DECISION FRAME
+ Leads H in {18 h, 6 h} (the 40 cells); H = 12 h is EXPLORATORY (below). Target = close - 3600 H. Frame = the last frame with ts <= target that holds at least one market of the event, kept only if
+ target - ts <= 5400 s (90 min); otherwise the event is dropped ("no frame" / "stale"). Frame ts is the end of the candle hour, so nothing in it is later than ts. A rung absent from that frame (no candle that hour) is not
+ carried forward from an earlier frame. Duplicate market ids in a frame: the first is used.
+ Rung: two-sided = yb and ya both present and ya >= yb. Interior = two-sided with mid (yb+ya)/2 in [0.02, 0.98]. Require >= 4 interior rungs, else dropped ("<4 interior rungs").
+ Ladder centre = the 0.5 crossing of the YES mids (YES on a rung = print above its strike; mids fall as strike rises): among ALL two-sided rungs sorted by strike take the FIRST (lowest-strike) adjacent pair with
+ mid_i >= 0.5 > mid_{i+1}; centre = K_i + (mid_i - 0.5) / (mid_i - mid_{i+1}) * (K_{i+1} - K_i), linear in the strike. If no such pair: dropped ("no 0.5 crossing"). If the pair's strike gap exceeds
+ 1.0 c (more than two 0.5 c steps, a missing rung): dropped ("crossing gap > 1 c"). Events with more than one such pair (non-monotone mids) are COUNTED and kept on the first pair.
+ Error e = (print - centre) in cents; print = panel.prints v (the settlement print). Centre bracket = (K_i, K_{i+1}]: "print inside the bracket" iff K_i < print <= K_{i+1}.
+
+WEEKDAY
+ The event is named for D and its print is the AAA price of D; its close is 23:59 US Eastern on D-1. weekday = the US Eastern weekday of (close timestamp + 60 s), i.e. the weekday of D (python zoneinfo America/New_York,
+ which handles the 03:59Z / 04:59Z summer / winter close). The LITERAL Eastern weekday of the close timestamp is the day before (23:59 of D-1); I label by D because the print is for D. A Tuesday cell is the D = Tuesday
+ event, decided on Monday afternoon / evening (D-1). The script checks that the weekday agrees with the ticker date for every event. selftest: 2026-12-29 (Tuesday) and 2026-08-22 (Saturday).
+
+REGIMES (previous day's print change, no look-ahead)
+ At the decision frame time T, known prints = prints of the same series with settle time (panel.prints ts) <= T and date < D. The previous change is (print of the latest known date L) - (print of date L-1), in cents,
+ required both known and L-1 present. If D-1's print was not yet settled at T (the settle time is 1.8 to 14.4 h after the close, so this happens at 12 h and 18 h leads), the latest known date is D-2 and the change is D-2 minus D-3;
+ the script counts how many events use the D-1 pair and how many the lagged pair. NEVER use print(D) - print(D-1) (it contains the outcome).
+ Sign regime: up if change >= +0.1 c, down if <= -0.1 c, flat otherwise (|change| < 0.1 c).
+ Size flag: big if |change| >= the series' median |one-day change| over all 129 consecutive-date print changes in its 130 prints, else small. This median is a whole-sample statistic (a mild look-ahead for a trade;
+ it is used only to label a descriptive split).
+
+CELLS AND MULTIPLE TESTING (stated before any result)
+ CONFIRMATORY, the 40 cells the verdict rests on: weekday 7 x series 2 x lead {18 h, 6 h} 2 = 28; sign regime {up, flat, down} 3 x series 2 x lead 2 = 12. Total 40 cells tried.
+ Bar: t >= 3.0 in absolute value (two-sided; either sign of bias) on the cluster-robust mean of e; the Bonferroni bar for 40 two-sided tests at 5% is z = 3.02, so 3.0 is the fixed bar.
+ A cell needs >= 8 clusters to be scored at all; otherwise it prints 'n too small' and no statistic.
+ EXPLORATORY (named in advance, can never change the verdict; listed so the tried-count is honest): lead 12 h with the same 14 weekday + 6 sign-regime cells = 20; the size split (big / small) x series 2 x lead {6 h, 12 h} 2 = 8;
+ unconditional rows per series and lead {18, 12, 6} = 6, and pooled gas+diesel per lead (cluster = date) = 3. Total tried = 40 + 20 + 8 + 6 + 3 = 77. The bar for an exploratory cell is the Bonferroni bar for 77 two-sided tests
+ at 5% (printed by the script); an exploratory cell that clears it AND the executable test is called "EXPLORATORY LEAD", outside the verdict.
+ t = mean over clusters of the cluster mean e divided by (sample sd across clusters (ddof 1) / sqrt(number of clusters)). No p-values from a t table are used for the verdict.
+
+EXECUTABLE TEST (only for a cell with |mean e| > 0.5 c AND |t| >= 3.0 AND >= 8 clusters; the "0.5 c" is on the cell's mean SIGNED error)
+ Let ebar = the cell's mean e (cents, in-sample, so optimistic: the cell's own bias is used for every event of the cell). If ebar > 0 (print above centre): per event buy YES at the ask ya on every rung whose strike K
+ satisfies centre < K <= centre + ebar/100; pays 1 if print > K. If ebar < 0: buy NO at the ask (1 - yb) on every rung with centre + ebar/100 <= K < centre; pays 1 if print <= K. Rungs must be two-sided in the decision
+ frame and the ask in [0.01, 0.99]. Events with no rung in the interval do not trade (counted). Net per contract = payoff - ask - taker fee at the price paid
+ (engine.fees.fee_per_contract with the market's own fee field, a 100-lot, ceil to the cent). Event value = mean net over its rungs (nested rungs are one bet); cell value = mean over clusters, t as above, in cents.
+ "Positive executable net" = the cell mean net > 0 with >= 8 traded clusters. Size and depth are NOT tested (history sizes are 0).
+ For information the script ALSO prints the executable net of every cell with |t| >= 3.0 even when |ebar| <= 0.5 c; the verdict uses only the rule above.
+
+KILL RULE, written in advance, quoted whole:
+ "no cell clears t >= 3.0 with >= 8 clusters and a positive executable net -> measured null."
+ Applied to the 40 confirmatory cells. If it holds the note says "measured null" plainly. If a confirmatory cell clears, the note says "LEAD, replay on recorded frames before any seat". No bot, no seat either way.
+
+DESCRIPTIVE (no verdict): unconditional mean, rmse, mean |e|, median spacing of the strike grid and of the crossing pair, share of events with the print inside the centre bracket / below / above,
+ by sample, series and lead (18, 12, 6); event counts with a usable frame and the drops by reason; recorded-sample per-event lines; hand-check sample lines.
+
+DATA HYGIENE PRINTED (descriptive): history rung results vs (print > strike) disagreements, duplicate market ids in a frame, crossed quotes, events with several 0.5 crossings, weekday vs ticker-date mismatches, median settle lag.
+ Run once for the output; a second run is diffed byte for byte. Numbers in the note come only from that output.

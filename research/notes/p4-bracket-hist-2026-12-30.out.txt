@@ -1,0 +1,278 @@
+P4 centre-bracket measurement, KXAAAGASD and KXDIESELD dailies. Pre-registration: research/notes/p4-bracket-hist-2026-12-30.prereg.txt
+SELFTEST
+  selftest centre found, K1 < centre <= K2                                ok (K1 1.010 centre 1.01230 K2 1.015)
+  selftest implied P(outside) = Phi((K1-mu)/sd) + 1 - Phi((K2-mu)/sd)     ok (0.821833 vs 0.821833)
+  selftest implied P(inside) + implied P(outside) = 1                     ok 
+  selftest E[OUT] under the generating normal = implied (quadrature)      ok (0.82183 vs 0.82183)
+  selftest print below K1  pair pays OUT (1) and mirror pays 1 + inside   ok 
+  selftest print equal K1  pair pays OUT (1) and mirror pays 1 + inside   ok 
+  selftest print inside    pair pays OUT (0) and mirror pays 1 + inside   ok 
+  selftest print equal K2  pair pays OUT (0) and mirror pays 1 + inside   ok 
+  selftest print above K2  pair pays OUT (1) and mirror pays 1 + inside   ok 
+  selftest fee of a 50c leg on 100 contracts = 1.75                       ok 
+  selftest fee per contract rounds up (p=0.30, 100 lots: 0.07*21 = 1.47 -> 1.47) ok 
+  selftest cluster SE with one event per cluster = sd/sqrt(N)             ok 
+  selftest cluster SE of [1,1,3,3] in clusters a,a,b,b = 1.0              ok 
+
+SAMPLES. HISTORY = Kalshi's hourly candle frames (closing best bid/ask of each hour, one quote an hour, sizes 0 = depth unknown, no trades between).
+RECORDED = the engine's own frames (30-minute full frames and two-minute near-close frames, top of book with displayed size). They are different quote types and are never pooled.
+history KXAAAGASD events 120, close dates 2026-08-22 .. 2026-12-19 (120 distinct)
+history KXDIESELD events 120, close dates 2026-08-22 .. 2026-12-19 (120 distinct)
+recorded KXAAAGASD events seen 12, with every rung resolved and a print 10: DEC20 DEC21 DEC22 DEC23 DEC24 DEC25 DEC26 DEC27 DEC28 DEC29
+recorded KXDIESELD events seen 12, with every rung resolved and a print 10: DEC20 DEC21 DEC22 DEC23 DEC24 DEC25 DEC26 DEC27 DEC28 DEC29
+recorded events not yet resolved (excluded, no outcome): KXAAAGASD-26DEC30 KXAAAGASD-26DEC31 KXDIESELD-26DEC30 KXDIESELD-26DEC31
+cross-check history: rung results vs (print > strike): 3812 rungs checked, 0 disagreements, 5 with print == strike; []
+cross-check recorded: rung results vs (print > strike): 305 rungs checked, 0 disagreements, 0 with print == strike; []
+
+== counting, HISTORY sample (hourly closing quotes) (events per series, usable at each horizon, drops by reason) ==
+GAS H= 3h: events 120 usable  38 lead(h) min 3.98 med 3.98 max 3.98 | drops noframe 0 stale 0 fewrungs 82 nocross 0 nooutcome 0 | >1 crossing pair 0 | legs in a zero-volume hour (hist only) 0
+GAS H= 6h: events 120 usable  47 lead(h) min 6.98 med 6.98 max 6.98 | drops noframe 0 stale 0 fewrungs 73 nocross 0 nooutcome 0 | >1 crossing pair 0 | legs in a zero-volume hour (hist only) 1
+GAS H=12h: events 120 usable  76 lead(h) min 12.98 med 12.98 max 12.98 | drops noframe 1 stale 0 fewrungs 43 nocross 0 nooutcome 0 | >1 crossing pair 0 | legs in a zero-volume hour (hist only) 0
+GAS H=18h: events 120 usable   0 lead(h) n/a | drops noframe 120 stale 0 fewrungs 0 nocross 0 nooutcome 0 | >1 crossing pair 0 | legs in a zero-volume hour (hist only) n/a
+GAS H=24h: events 120 usable   0 lead(h) n/a | drops noframe 120 stale 0 fewrungs 0 nocross 0 nooutcome 0 | >1 crossing pair 0 | legs in a zero-volume hour (hist only) n/a
+DSL H= 3h: events 120 usable  45 lead(h) min 3.98 med 3.98 max 3.98 | drops noframe 0 stale 0 fewrungs 74 nocross 1 nooutcome 0 | >1 crossing pair 0 | legs in a zero-volume hour (hist only) 3
+DSL H= 6h: events 120 usable  56 lead(h) min 6.98 med 6.98 max 6.98 | drops noframe 1 stale 2 fewrungs 60 nocross 1 nooutcome 0 | >1 crossing pair 1 | legs in a zero-volume hour (hist only) 14
+DSL H=12h: events 120 usable  70 lead(h) min 12.98 med 12.98 max 12.98 | drops noframe 2 stale 1 fewrungs 44 nocross 3 nooutcome 0 | >1 crossing pair 0 | legs in a zero-volume hour (hist only) 21
+DSL H=18h: events 120 usable   0 lead(h) n/a | drops noframe 120 stale 0 fewrungs 0 nocross 0 nooutcome 0 | >1 crossing pair 0 | legs in a zero-volume hour (hist only) n/a
+DSL H=24h: events 120 usable   0 lead(h) n/a | drops noframe 120 stale 0 fewrungs 0 nocross 0 nooutcome 0 | >1 crossing pair 0 | legs in a zero-volume hour (hist only) n/a
+
+== MAIN TABLE, HISTORY sample. Hourly CLOSING quotes, depth unknown, ask may be stale. THIS SAMPLE DECIDES THE KILL RULE. ==
+probabilities are P(print outside (K1,K2]); d = realised - implied; net = executable per pair at the asks net of taker fee, cents (100-lot fills);
+mirror = the "inside" pair YES@K1 + NO@K2 at the asks; t = cluster-robust (clusters = UTC close dates); class = pre-registered kill rule (Bonferroni bar t >= 2.8 over 10 cells)
+series   H   n  clus | implied realised     d   t(d) | net c/pair    t(net) | mirror net c  t(mirror) | class
+GAS      3  38    38 |   0.539    0.447 -0.091  -1.11 |    -14.18     -1.73 |       4.22       0.51 | DEAD
+GAS      6  47    47 |   0.570    0.447 -0.123  -1.75 |    -17.51     -2.51 |       7.21       1.02 | DEAD
+GAS     12  76    76 |   0.631    0.671  0.040   0.71 |     -2.12     -0.37 |     -10.00      -1.76 | DEAD
+GAS     18   0     0 |      -        -      -      - |        -         - |         -          - | EMPTY
+GAS     24   0     0 |      -        -      -      - |        -         - |         -          - | EMPTY
+DSL      3  45    45 |   0.578    0.422 -0.156  -2.40 |    -22.12     -3.40 |       9.30       1.43 | DEAD
+DSL      6  56    56 |   0.578    0.554 -0.024  -0.40 |     -8.63     -1.41 |      -3.60      -0.59 | DEAD
+DSL     12  70    70 |   0.578    0.614  0.036   0.66 |     -2.61     -0.48 |      -9.65      -1.77 | DEAD
+DSL     18   0     0 |      -        -      -      - |        -         - |         -          - | EMPTY
+DSL     24   0     0 |      -        -      -      - |        -         - |         -          - | EMPTY
+BOTH     3  83    55 |   0.560    0.434 -0.126  -2.28 |    -18.48     -3.33 |       6.97       1.26 | DEAD*
+BOTH     6 103    70 |   0.574    0.505 -0.069  -1.45 |    -12.68     -2.68 |       1.33       0.28 | DEAD*
+BOTH    12 146    96 |   0.606    0.644  0.038   0.93 |     -2.36     -0.57 |      -9.83      -2.39 | DEAD*
+BOTH    18   0     0 |      -        -      -      - |        -         - |         -          - | EMPTY
+BOTH    24   0     0 |      -        -      -      - |        -         - |         -          - | EMPTY
+(* BOTH rows are descriptive and do not enter the kill rule; the 10 cells are the GAS and DSL rows.)
+
+== INSIDE-THE-CENTRE-BRACKET RATE by horizon and gap class, HISTORY sample (implied = mid(K1) - mid(K2), realised = 1 - OUT; descriptive) ==
+series   H class    n  clus | implied-in realised-in | net c/pair (outside pair)  t
+GAS      3 all     38    38 |      0.461       0.553 |       -14.18    -1.73
+GAS      3 0.5c    37    37 |      0.461       0.541 |       -13.01    -1.56
+GAS      3 wider    1     1 |      0.460       1.000 |       -57.62      n/a
+GAS      6 all     47    47 |      0.430       0.553 |       -17.51    -2.51
+GAS      6 0.5c    45    45 |      0.430       0.578 |       -19.84    -2.80
+GAS      6 wider    2     2 |      0.440       0.000 |        35.02     3.18
+GAS     12 all     76    76 |      0.369       0.329 |        -2.12    -0.37
+GAS     12 0.5c    74    74 |      0.369       0.338 |        -2.94    -0.51
+GAS     12 wider    2     2 |      0.390       0.000 |        28.37    18.07
+GAS     18 all      0     0 |          -           - |  -
+GAS     24 all      0     0 |          -           - |  -
+DSL      3 all     45    45 |      0.422       0.578 |       -22.12    -3.40
+DSL      3 0.5c    39    39 |      0.390       0.513 |       -18.91    -2.64
+DSL      3 wider    6     6 |      0.630       1.000 |       -42.96    -3.44
+DSL      6 all     56    56 |      0.422       0.446 |        -8.63    -1.41
+DSL      6 0.5c    47    47 |      0.383       0.426 |       -10.52    -1.54
+DSL      6 wider    9     9 |      0.626       0.556 |         1.24     0.09
+DSL     12 all     70    70 |      0.422       0.386 |        -2.61    -0.48
+DSL     12 0.5c    56    56 |      0.374       0.375 |        -6.20    -1.03
+DSL     12 wider   14    14 |      0.615       0.429 |        11.75     0.92
+DSL     18 all      0     0 |          -           - |  -
+DSL     24 all      0     0 |          -           - |  -
+BOTH     3 all     83    55 |      0.440       0.566 |       -18.48    -3.33
+BOTH     3 0.5c    76    53 |      0.425       0.526 |       -16.03    -2.80
+BOTH     3 wider    7     6 |      0.606       1.000 |       -45.06    -3.77
+BOTH     6 all    103    70 |      0.426       0.495 |       -12.68    -2.68
+BOTH     6 0.5c    92    68 |      0.406       0.500 |       -15.08    -2.99
+BOTH     6 wider   11    11 |      0.592       0.455 |         7.39     0.63
+BOTH    12 all    146    96 |      0.394       0.356 |        -2.36    -0.57
+BOTH    12 0.5c   130    94 |      0.371       0.354 |        -4.35    -0.97
+BOTH    12 wider   16    15 |      0.587       0.375 |        13.83     1.21
+BOTH    18 all      0     0 |          -           - |  -
+BOTH    24 all      0     0 |          -           - |  -
+
+== THREE WORKED EVENTS, HISTORY sample: KXAAAGASD at H = 6 h (first, middle, last usable event in time order) ==
+K:KXAAAGASD-26AUG25 close 2026-08-25 03:59Z frame 2026-08-24 21:00Z (lead 6.98h, 4 interior rungs)
+   K1 4.100 yb 0.92 ya 0.93 mid 0.925 | K2 4.105 yb 0.15 ya 0.18 mid 0.165 | centre 4.10280 gap 5c/1000 0.5c
+   implied P(outside) = 1 - 0.925 + 0.165 = 0.2400
+   print v = 4.0969 ; res(K1) = 0.0, res(K2) = 0.0 -> OUT = 1 (print <= K1 or print > K2) ; d = 1 - 0.2400 = +0.7600
+   outside pair: NO@K1 ask = 1 - 0.92 = 0.08 + YES@K2 ask 0.18 = cost 0.26 ; fees 0.0052 + 0.0104 ; payoff 1 ; net +0.7244 = +72.44 c per pair
+K:KXAAAGASD-26SEP21 close 2026-09-21 03:59Z frame 2026-09-20 21:00Z (lead 6.98h, 5 interior rungs)
+   K1 4.475 yb 0.76 ya 0.79 mid 0.775 | K2 4.480 yb 0.42 ya 0.44 mid 0.430 | centre 4.47899 gap 5c/1000 0.5c
+   implied P(outside) = 1 - 0.775 + 0.430 = 0.6550
+   print v = 4.4786 ; res(K1) = 1.0, res(K2) = 0.0 -> OUT = 0 (print <= K1 or print > K2) ; d = 0 - 0.6550 = -0.6550
+   outside pair: NO@K1 ask = 1 - 0.76 = 0.24 + YES@K2 ask 0.44 = cost 0.68 ; fees 0.0128 + 0.0173 ; payoff 0 ; net -0.7101 = -71.01 c per pair
+K:KXAAAGASD-26DEC02 close 2026-12-02 04:59Z frame 2026-12-01 22:00Z (lead 6.98h, 4 interior rungs)
+   K1 3.495 yb 0.78 ya 0.79 mid 0.785 | K2 3.500 yb 0.22 ya 0.24 mid 0.230 | centre 3.49757 gap 5c/1000 0.5c
+   implied P(outside) = 1 - 0.785 + 0.230 = 0.4450
+   print v = 3.4961 ; res(K1) = 1.0, res(K2) = 0.0 -> OUT = 0 (print <= K1 or print > K2) ; d = 0 - 0.4450 = -0.4450
+   outside pair: NO@K1 ask = 1 - 0.78 = 0.22 + YES@K2 ask 0.24 = cost 0.46 ; fees 0.0121 + 0.0128 ; payoff 0 ; net -0.4849 = -48.49 c per pair
+
+== counting, RECORDED sample (engine frames since 2026-12-19) (events per series, usable at each horizon, drops by reason) ==
+GAS H= 3h: events  10 usable   0 lead(h) n/a | drops noframe 0 stale 0 fewrungs 10 nocross 0 nooutcome 0 | >1 crossing pair 0 | legs in a zero-volume hour (hist only) n/a
+GAS H= 6h: events  10 usable   0 lead(h) n/a | drops noframe 1 stale 0 fewrungs 9 nocross 0 nooutcome 0 | >1 crossing pair 0 | legs in a zero-volume hour (hist only) n/a
+GAS H=12h: events  10 usable   3 lead(h) min 12.22 med 12.23 max 12.32 | drops noframe 1 stale 0 fewrungs 6 nocross 0 nooutcome 0 | >1 crossing pair 0 | legs in a zero-volume hour (hist only) n/a
+GAS H=18h: events  10 usable   0 lead(h) n/a | drops noframe 10 stale 0 fewrungs 0 nocross 0 nooutcome 0 | >1 crossing pair 0 | legs in a zero-volume hour (hist only) n/a
+GAS H=24h: events  10 usable   0 lead(h) n/a | drops noframe 10 stale 0 fewrungs 0 nocross 0 nooutcome 0 | >1 crossing pair 0 | legs in a zero-volume hour (hist only) n/a
+DSL H= 3h: events  10 usable   2 lead(h) min 3.02 med 3.24 max 3.46 | drops noframe 0 stale 0 fewrungs 8 nocross 0 nooutcome 0 | >1 crossing pair 0 | legs in a zero-volume hour (hist only) n/a
+DSL H= 6h: events  10 usable   2 lead(h) min 6.04 med 6.08 max 6.12 | drops noframe 1 stale 0 fewrungs 7 nocross 0 nooutcome 0 | >1 crossing pair 0 | legs in a zero-volume hour (hist only) n/a
+DSL H=12h: events  10 usable   6 lead(h) min 12.09 med 12.22 max 12.49 | drops noframe 1 stale 0 fewrungs 3 nocross 0 nooutcome 0 | >1 crossing pair 0 | legs in a zero-volume hour (hist only) n/a
+DSL H=18h: events  10 usable   0 lead(h) n/a | drops noframe 10 stale 0 fewrungs 0 nocross 0 nooutcome 0 | >1 crossing pair 0 | legs in a zero-volume hour (hist only) n/a
+DSL H=24h: events  10 usable   0 lead(h) n/a | drops noframe 10 stale 0 fewrungs 0 nocross 0 nooutcome 0 | >1 crossing pair 0 | legs in a zero-volume hour (hist only) n/a
+
+== MAIN TABLE, RECORDED sample. Engine frames (30-min and two-minute near-close), about 10 close dates (12-20 .. 12-29): below 20 clusters, UNPROVEN by rule, descriptive only. ==
+probabilities are P(print outside (K1,K2]); d = realised - implied; net = executable per pair at the asks net of taker fee, cents (100-lot fills);
+mirror = the "inside" pair YES@K1 + NO@K2 at the asks; t = cluster-robust (clusters = UTC close dates); class = pre-registered kill rule (Bonferroni bar t >= 2.8 over 10 cells)
+series   H   n  clus | implied realised     d   t(d) | net c/pair    t(net) | mirror net c  t(mirror) | class
+GAS      3   0     0 |      -        -      -      - |        -         - |         -          - | EMPTY
+GAS      6   0     0 |      -        -      -      - |        -         - |         -          - | EMPTY
+GAS     12   3     3 |   0.453    0.667  0.213   0.63 |     17.31      0.52 |     -25.22      -0.74 | UNPROVEN
+GAS     18   0     0 |      -        -      -      - |        -         - |         -          - | EMPTY
+GAS     24   0     0 |      -        -      -      - |        -         - |         -          - | EMPTY
+DSL      3   2     2 |   0.228    1.000  0.772   9.97 |     74.09      9.49 |     -80.21     -10.48 | UNPROVEN
+DSL      6   2     2 |   0.195    0.500  0.305   0.66 |     25.05      0.57 |     -35.49      -0.73 | UNPROVEN
+DSL     12   6     6 |   0.411    0.667  0.256   1.07 |     19.97      0.83 |     -30.95      -1.31 | UNPROVEN
+DSL     18   0     0 |      -        -      -      - |        -         - |         -          - | EMPTY
+DSL     24   0     0 |      -        -      -      - |        -         - |         -          - | EMPTY
+BOTH     3   2     2 |   0.228    1.000  0.772   9.97 |     74.09      9.49 |     -80.21     -10.48 | UNPROVEN*
+BOTH     6   2     2 |   0.195    0.500  0.305   0.66 |     25.05      0.57 |     -35.49      -0.73 | UNPROVEN*
+BOTH    12   9     7 |   0.425    0.667  0.242   1.63 |     19.08      1.27 |     -29.04      -1.98 | UNPROVEN*
+BOTH    18   0     0 |      -        -      -      - |        -         - |         -          - | EMPTY
+BOTH    24   0     0 |      -        -      -      - |        -         - |         -          - | EMPTY
+(* BOTH rows are descriptive and do not enter the kill rule; the 10 cells are the GAS and DSL rows.)
+
+== INSIDE-THE-CENTRE-BRACKET RATE by horizon and gap class, RECORDED sample (implied = mid(K1) - mid(K2), realised = 1 - OUT; descriptive) ==
+series   H class    n  clus | implied-in realised-in | net c/pair (outside pair)  t
+GAS      3 all      0     0 |          -           - |  -
+GAS      6 all      0     0 |          -           - |  -
+GAS     12 all      3     3 |      0.547       0.333 |        17.31     0.52
+GAS     12 0.5c     3     3 |      0.547       0.333 |        17.31     0.52
+GAS     18 all      0     0 |          -           - |  -
+GAS     24 all      0     0 |          -           - |  -
+DSL      3 all      2     2 |      0.772       0.000 |        74.09     9.49
+DSL      3 0.5c     2     2 |      0.772       0.000 |        74.09     9.49
+DSL      6 all      2     2 |      0.805       0.500 |        25.05     0.57
+DSL      6 0.5c     1     1 |      0.770       0.000 |        69.25      n/a
+DSL      6 wider    1     1 |      0.840       1.000 |       -19.14      n/a
+DSL     12 all      6     6 |      0.589       0.333 |        19.97     0.83
+DSL     12 0.5c     3     3 |      0.523       0.333 |        13.24     0.39
+DSL     12 wider    3     3 |      0.655       0.333 |        26.69     0.64
+DSL     18 all      0     0 |          -           - |  -
+DSL     24 all      0     0 |          -           - |  -
+BOTH     3 all      2     2 |      0.772       0.000 |        74.09     9.49
+BOTH     3 0.5c     2     2 |      0.772       0.000 |        74.09     9.49
+BOTH     6 all      2     2 |      0.805       0.500 |        25.05     0.57
+BOTH     6 0.5c     1     1 |      0.770       0.000 |        69.25      n/a
+BOTH     6 wider    1     1 |      0.840       1.000 |       -19.14      n/a
+BOTH    12 all      9     7 |      0.575       0.333 |        19.08     1.27
+BOTH    12 0.5c     6     4 |      0.535       0.333 |        15.28     1.18
+BOTH    12 wider    3     3 |      0.655       0.333 |        26.69     0.64
+BOTH    18 all      0     0 |          -           - |  -
+BOTH    24 all      0     0 |          -           - |  -
+
+RECORDED sample: min displayed size on the two ask legs (NO@K1 ask = YES bid size at K1; YES@K2 ask size), contracts, by horizon
+  H= 3h: n 2 min 10.0 median 23.4 max 36.8 ; events with < 100 contracts on one leg: 2
+  H= 6h: n 2 min 1.0 median 1000.8 max 2000.5 ; events with < 100 contracts on one leg: 1
+  H=12h: n 9 min 2.0 median 1000.0 max 2000.0 ; events with < 100 contracts on one leg: 4
+
+== THREE WORKED EVENTS, RECORDED sample: KXAAAGASD at H = 12 h (first, middle, last usable event in time order) ==
+K:KXAAAGASD-26DEC22 close 2026-12-22 04:59Z frame 2026-12-21 16:39Z (lead 12.32h, 4 interior rungs)
+   K1 3.340 yb 0.78 ya 0.79 mid 0.785 | K2 3.345 yb 0.16 ya 0.20 mid 0.180 | centre 3.34236 gap 5c/1000 0.5c
+   implied P(outside) = 1 - 0.785 + 0.180 = 0.3950
+   print v = 3.3506 ; res(K1) = 1.0, res(K2) = 1.0 -> OUT = 1 (print <= K1 or print > K2) ; d = 1 - 0.3950 = +0.6050
+   outside pair: NO@K1 ask = 1 - 0.78 = 0.22 + YES@K2 ask 0.20 = cost 0.42 ; fees 0.0121 + 0.0112 ; payoff 1 ; net +0.5567 = +55.67 c per pair
+K:KXAAAGASD-26DEC23 close 2026-12-23 04:59Z frame 2026-12-22 16:45Z (lead 12.22h, 5 interior rungs)
+   K1 3.360 yb 0.78 ya 0.80 mid 0.790 | K2 3.365 yb 0.29 ya 0.30 mid 0.295 | centre 3.36293 gap 5c/1000 0.5c
+   implied P(outside) = 1 - 0.790 + 0.295 = 0.5050
+   print v = 3.3592 ; res(K1) = 0.0, res(K2) = 0.0 -> OUT = 1 (print <= K1 or print > K2) ; d = 1 - 0.5050 = +0.4950
+   outside pair: NO@K1 ask = 1 - 0.78 = 0.22 + YES@K2 ask 0.30 = cost 0.52 ; fees 0.0121 + 0.0147 ; payoff 1 ; net +0.4532 = +45.32 c per pair
+K:KXAAAGASD-26DEC24 close 2026-12-24 04:59Z frame 2026-12-23 16:45Z (lead 12.23h, 4 interior rungs)
+   K1 3.350 yb 0.95 ya 0.96 mid 0.955 | K2 3.355 yb 0.41 ya 0.42 mid 0.415 | centre 3.35421 gap 5c/1000 0.5c
+   implied P(outside) = 1 - 0.955 + 0.415 = 0.4600
+   print v = 3.3541 ; res(K1) = 1.0, res(K2) = 0.0 -> OUT = 0 (print <= K1 or print > K2) ; d = 0 - 0.4600 = -0.4600
+   outside pair: NO@K1 ask = 1 - 0.95 = 0.05 + YES@K2 ask 0.42 = cost 0.47 ; fees 0.0034 + 0.0171 ; payoff 0 ; net -0.4905 = -49.05 c per pair
+
+== Q3 (desk trader): single-bracket book at the last frame before the close ==
+
+-- Q3 on RECORDED D events from 2026-12-27 on (two-minute near-close frames; last frame with ts <= close) --
+  KXAAAGASD-26DEC27 GAS       last frame 2026-12-27 04:57Z lead 0.029h: 0 rungs with mid in (0.10,0.90) -> not single
+  KXAAAGASD-26DEC28 GAS       SINGLE lead 0.030h, no two-sided crossing pair; interior rung 3.335 mid 0.290 (quotes yb 0.26 ya 0.32); print 3.3348 ; post-hoc bracket (3.330, 3.335] miss +0.230c = +0.46 of width
+  KXAAAGASD-26DEC29 GAS       last frame 2026-12-29 04:58Z lead 0.012h: 0 rungs with mid in (0.10,0.90) -> not single
+  KXDIESELD-26DEC27 DSL       last frame 2026-12-27 04:57Z lead 0.029h: 0 rungs with mid in (0.10,0.90) -> not single [ambiguous one-sided rung]
+  KXDIESELD-26DEC28 DSL       last frame 2026-12-28 04:57Z lead 0.030h: 0 rungs with mid in (0.10,0.90) -> not single [ambiguous one-sided rung]
+  KXDIESELD-26DEC29 DSL       last frame 2026-12-29 04:58Z lead 0.012h: 0 rungs with mid in (0.10,0.90) -> not single
+  events with a print and a last frame (ts <= close): 6 (GAS 3, DSL 3); no print: 0
+  lead of the last frame (hours): min 0.012 median 0.029 max 0.030
+  SINGLE-BRACKET books: 1 of 6 (16.7%) (GAS 1 of 3, DSL 0 of 3); of those ambiguous (a one-sided or wide quote inside 0.10..0.90 exists): 0; single with no crossing pair: 1
+  landing, PRE-REGISTERED bracket = the consecutive two-sided centre pair (K1,K2)
+  n = 0
+  landing, POST-HOC variant (NOT pre-registered; one extra look): bracket = the listed 0.5c interval on the side of the single interior rung where the mass is (mid > 0.5: (K*, K*+0.005]; else (K*-0.005, K*])
+  n = 1 single-bracket events whose neighbour rung is listed:
+    signed miss from the bracket centre (print - (K1+K2)/2): mean +0.230 c, median +0.230 c ; |miss|: mean 0.230 c, median 0.230 c
+    as a fraction of the bracket width: signed mean +0.460 median +0.460 ; |.|: mean 0.460 median 0.460
+    |miss|/width <= 0.5 (print inside the bracket): 1 ; 0.5 < . <= 1.5: 0 ; > 1.5: 0 ; print in (K1, K2]: 1 of 1
+    P(print in that interval) implied by the single rung, UPPER bound max(mid, 1 - mid) (neighbour mids taken as 1 and 0): mean 0.710 ; realised 1.000 (1 of 1)
+    signed miss from the INTERPOLATED centre: mean +0.230 c, median +0.230 c ; bracket widths seen (c): [0.5]
+
+-- Q3 on HISTORY events (the last HOURLY frame with ts <= close, a closing quote of an hour; lead about 1 h, not the same instant as a two-minute last frame) --
+  events with a print and a last frame (ts <= close): 240 (GAS 120, DSL 120); no print: 0
+  lead of the last frame (hours): min 0.983 median 0.983 max 1.983
+  SINGLE-BRACKET books: 78 of 240 (32.5%) (GAS 48 of 120, DSL 30 of 120); of those ambiguous (a one-sided or wide quote inside 0.10..0.90 exists): 5; single with no crossing pair: 18
+  landing, PRE-REGISTERED bracket = the consecutive two-sided centre pair (K1,K2)
+  n = 60 events with a crossing pair:
+    signed miss from the bracket centre (print - (K1+K2)/2): mean -0.011 c, median -0.025 c ; |miss|: mean 0.191 c, median 0.180 c
+    as a fraction of the bracket width: signed mean -0.023 median -0.042 ; |.|: mean 0.345 median 0.340
+    |miss|/width <= 0.5 (print inside the bracket): 47 ; 0.5 < . <= 1.5: 13 ; > 1.5: 0 ; print in (K1, K2]: 46 of 60
+    signed miss from the INTERPOLATED centre: mean -0.017 c, median -0.030 c ; bracket widths seen (c): [0.5, 1.0, 1.5, 2.0, 3.0]
+  landing, POST-HOC variant (NOT pre-registered; one extra look): bracket = the listed 0.5c interval on the side of the single interior rung where the mass is (mid > 0.5: (K*, K*+0.005]; else (K*-0.005, K*])
+  n = 78 single-bracket events whose neighbour rung is listed:
+    signed miss from the bracket centre (print - (K1+K2)/2): mean +0.001 c, median -0.005 c ; |miss|: mean 0.218 c, median 0.190 c
+    as a fraction of the bracket width: signed mean +0.002 median -0.010 ; |.|: mean 0.435 median 0.380
+    |miss|/width <= 0.5 (print inside the bracket): 57 ; 0.5 < . <= 1.5: 19 ; > 1.5: 2 ; print in (K1, K2]: 56 of 78
+    P(print in that interval) implied by the single rung, UPPER bound max(mid, 1 - mid) (neighbour mids taken as 1 and 0): mean 0.752 ; realised 0.718 (56 of 78)
+    signed miss from the INTERPOLATED centre: mean +0.001 c, median -0.005 c ; bracket widths seen (c): [0.5]
+
+-- Q3 on HISTORY KXAAAGASD only --
+  events with a print and a last frame (ts <= close): 120 (GAS 120, DSL 0); no print: 0
+  lead of the last frame (hours): min 0.983 median 0.983 max 0.983
+  SINGLE-BRACKET books: 48 of 120 (40.0%) (GAS 48 of 120, DSL 0 of 0); of those ambiguous (a one-sided or wide quote inside 0.10..0.90 exists): 0; single with no crossing pair: 14
+  landing, PRE-REGISTERED bracket = the consecutive two-sided centre pair (K1,K2)
+  n = 34 events with a crossing pair:
+    signed miss from the bracket centre (print - (K1+K2)/2): mean -0.031 c, median -0.050 c ; |miss|: mean 0.180 c, median 0.175 c
+    as a fraction of the bracket width: signed mean -0.062 median -0.100 ; |.|: mean 0.361 median 0.350
+    |miss|/width <= 0.5 (print inside the bracket): 26 ; 0.5 < . <= 1.5: 8 ; > 1.5: 0 ; print in (K1, K2]: 25 of 34
+    signed miss from the INTERPOLATED centre: mean -0.034 c, median -0.030 c ; bracket widths seen (c): [0.5]
+  landing, POST-HOC variant (NOT pre-registered; one extra look): bracket = the listed 0.5c interval on the side of the single interior rung where the mass is (mid > 0.5: (K*, K*+0.005]; else (K*-0.005, K*])
+  n = 48 single-bracket events whose neighbour rung is listed:
+    signed miss from the bracket centre (print - (K1+K2)/2): mean +0.015 c, median -0.005 c ; |miss|: mean 0.200 c, median 0.185 c
+    as a fraction of the bracket width: signed mean +0.029 median -0.010 ; |.|: mean 0.399 median 0.370
+    |miss|/width <= 0.5 (print inside the bracket): 37 ; 0.5 < . <= 1.5: 10 ; > 1.5: 1 ; print in (K1, K2]: 36 of 48
+    P(print in that interval) implied by the single rung, UPPER bound max(mid, 1 - mid) (neighbour mids taken as 1 and 0): mean 0.750 ; realised 0.750 (36 of 48)
+    signed miss from the INTERPOLATED centre: mean +0.015 c, median -0.005 c ; bracket widths seen (c): [0.5]
+
+-- Q3 on HISTORY KXDIESELD only --
+  events with a print and a last frame (ts <= close): 120 (GAS 0, DSL 120); no print: 0
+  lead of the last frame (hours): min 0.983 median 0.983 max 1.983
+  SINGLE-BRACKET books: 30 of 120 (25.0%) (GAS 0 of 0, DSL 30 of 120); of those ambiguous (a one-sided or wide quote inside 0.10..0.90 exists): 5; single with no crossing pair: 4
+  landing, PRE-REGISTERED bracket = the consecutive two-sided centre pair (K1,K2)
+  n = 26 events with a crossing pair:
+    signed miss from the bracket centre (print - (K1+K2)/2): mean +0.014 c, median -0.005 c ; |miss|: mean 0.206 c, median 0.185 c
+    as a fraction of the bracket width: signed mean +0.028 median -0.010 ; |.|: mean 0.325 median 0.330
+    |miss|/width <= 0.5 (print inside the bracket): 21 ; 0.5 < . <= 1.5: 5 ; > 1.5: 0 ; print in (K1, K2]: 21 of 26
+    signed miss from the INTERPOLATED centre: mean +0.005 c, median -0.003 c ; bracket widths seen (c): [0.5, 1.0, 1.5, 2.0, 3.0]
+  landing, POST-HOC variant (NOT pre-registered; one extra look): bracket = the listed 0.5c interval on the side of the single interior rung where the mass is (mid > 0.5: (K*, K*+0.005]; else (K*-0.005, K*])
+  n = 30 single-bracket events whose neighbour rung is listed:
+    signed miss from the bracket centre (print - (K1+K2)/2): mean -0.021 c, median -0.005 c ; |miss|: mean 0.246 c, median 0.200 c
+    as a fraction of the bracket width: signed mean -0.042 median -0.010 ; |.|: mean 0.493 median 0.400
+    |miss|/width <= 0.5 (print inside the bracket): 20 ; 0.5 < . <= 1.5: 9 ; > 1.5: 1 ; print in (K1, K2]: 20 of 30
+    P(print in that interval) implied by the single rung, UPPER bound max(mid, 1 - mid) (neighbour mids taken as 1 and 0): mean 0.755 ; realised 0.667 (20 of 30)
+    signed miss from the INTERPOLATED centre: mean -0.021 c, median -0.005 c ; bracket widths seen (c): [0.5]
+
+ANSWER: recorded sample has 1 single-bracket events of 6 events (0 with a crossing pair): kill-only, n too small. The history sample above (n = 78 single-bracket events of 240) is the larger read.
+
+== VERDICT against the pre-registered kill rule (history sample, 10 cells: GAS and DSL x H = 3, 6, 12, 18, 24) ==
+GAS: H3=DEAD H6=DEAD H12=DEAD H18=EMPTY H24=EMPTY
+DSL: H3=DEAD H6=DEAD H12=DEAD H18=EMPTY H24=EMPTY
+VERDICT: MEASURED NULL: every cell with >= 20 clusters is DEAD; the empty cells cannot prove anything

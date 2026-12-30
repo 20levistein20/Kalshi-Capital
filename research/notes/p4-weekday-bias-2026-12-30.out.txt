@@ -1,0 +1,219 @@
+SELFTEST
+  selftest hand case mids .62/.38 -> centre 3.3425                    ok centre=3.342500
+  selftest linear ladder, known centre 3.35                           ok centre=3.35000000 ncross=1
+  selftest normal ladder (1c ticks), known centre 3.3425 within 0.3c  ok centre=3.34250
+  selftest fewer than 4 interior rungs is dropped                     ok 
+  selftest no crossing is dropped                                     ok 
+  selftest crossing gap > 1c (missing rungs) is dropped               ok 
+  selftest weekday 2026-12-29 close 04:59Z -> Tuesday                 ok Tuesday
+  selftest weekday 2026-08-22 close 03:59Z (EDT) -> Saturday          ok Saturday
+  selftest ticker date agrees (12-29 / 08-22)                         ok 
+  selftest UTC date of the close = D                                  ok 
+  selftest cluster t of 1..8 = 5.196                                  ok t=5.196152
+  selftest cluster means (gas+diesel of a date are one cluster)       ok n_cl=3 mean=3.000
+  selftest taker fee 100 @ 0.50 = $1.75                               ok 
+  selftest T before D-1 settles -> lagged pair (D-2)-(D-3) = +10c, lag 1 ok 
+  selftest T after D-1 settles -> pair D-1 minus D-2 = +10c, lag 0    ok 
+  selftest sign regime cut at 0.1c                                    ok 
+  selftest executable YES on the one rung in (centre, centre+0.6c]    ok net=58.3200c (hand: 1-0.40-fee(0.40)=58.3200c)
+  selftest executable NO on the one rung in [centre-0.6c, centre)     ok net=58.3200c
+  selftest overall: PASS
+
+PREREG md5 10cc08c12c14467966bfa2367984404c  (p4-weekday-bias-2026-12-30.prereg.txt)
+DATA: 260 prints for KXAAAGASD+KXDIESELD; last close date 2026-12-29; history sample 240 events, recorded sample 20 events
+CONFIGURATION: leads confirmatory (18, 6) h, exploratory (12,) h; stale cap 5400 s; >= 4 interior rungs; >= 8 clusters; bar t >= 3.0; flat < 0.1c; Bonferroni z for 40 tests = 3.227; exploratory bar for 77 tests = 3.410
+HYGIENE history rungs: 4832 with a result; result disagrees with (print > strike): 0
+HYGIENE weekday (Eastern, close+60s) vs ticker date weekday mismatches: 0 of 260 events
+HYGIENE settle lag after close (h): min 1.77 median 7.53 max 14.36
+HYGIENE close time UTC (hh:mm) counts: {'03:59': 86, '04:59': 117, '05:59': 57}
+FRAMES: history events with any frame 240, recorded events with any frame 20
+PRINT CHANGES (descriptive): consecutive-date one-day |change| count / median (c): KXAAAGASD 129 / 1.050, KXDIESELD 129 / 1.800
+HYGIENE duplicate market ids in chosen frames: 0; crossed quotes (ya < yb) in chosen frames: 0; events with several 0.5 crossings (first pair used): 2
+
+=== 1. EVENT COUNTS: events with a usable decision frame, and drops by reason (history = hourly CLOSING quotes; recorded = book at the frame instant) ===
+  history  KXAAAGASD lead 18 h: events 120  usable   0  dropped 120  [no frame holding the event (not yet listed): 120]
+  history  KXAAAGASD lead 12 h: events 120  usable  77  dropped  43  [<4 interior rungs: 42; no frame holding the event (not yet listed): 1]
+  history  KXAAAGASD lead  6 h: events 120  usable  47  dropped  73  [<4 interior rungs: 73]
+  history  KXDIESELD lead 18 h: events 120  usable   0  dropped 120  [no frame holding the event (not yet listed): 120]
+  history  KXDIESELD lead 12 h: events 120  usable  82  dropped  38  [<4 interior rungs: 24; crossing gap > 1 c: 4; last frame older than 90 min: 1; no 0.5 crossing: 7; no frame holding the event (not yet listed): 2]
+  history  KXDIESELD lead  6 h: events 120  usable  66  dropped  54  [<4 interior rungs: 44; crossing gap > 1 c: 3; last frame older than 90 min: 2; no 0.5 crossing: 4; no frame holding the event (not yet listed): 1]
+  recorded KXAAAGASD lead 18 h: events  10  usable   0  dropped  10  [no frame holding the event (not yet listed): 10]
+  recorded KXAAAGASD lead 12 h: events  10  usable   3  dropped   7  [<4 interior rungs: 6; no frame holding the event (not yet listed): 1]
+  recorded KXAAAGASD lead  6 h: events  10  usable   0  dropped  10  [<4 interior rungs: 9; no frame holding the event (not yet listed): 1]
+  recorded KXDIESELD lead 18 h: events  10  usable   0  dropped  10  [no frame holding the event (not yet listed): 10]
+  recorded KXDIESELD lead 12 h: events  10  usable   7  dropped   3  [<4 interior rungs: 2; no frame holding the event (not yet listed): 1]
+  recorded KXDIESELD lead  6 h: events  10  usable   3  dropped   7  [<4 interior rungs: 6; no frame holding the event (not yet listed): 1]
+  previous-change source among usable history events: KXAAAGASD lead 6: D-1 pair 47; KXAAAGASD lead 12: D-1 pair 76; KXAAAGASD lead 12: none 1; KXDIESELD lead 6: D-1 pair 64; KXDIESELD lead 6: none 2; KXDIESELD lead 12: D-1 pair 82
+
+=== 2. UNCONDITIONAL e = print - centre (cents), by sample, series and lead (descriptive; the typical miss next to the 0.005 strike step and the 1c quote tick) ===
+  history  KXAAAGASD lead 18 h: no usable event
+  history  KXAAAGASD lead 12 h: n  77  mean e  +0.015c  rmse  1.004c  mean|e|  0.581c  median e  -0.014c  t   0.13 SE 0.115  | strike step median 0.50c, crossing gap median 0.50c | print inside centre bracket 32.5% (25/77), below 30, above 22 | spread of the two crossing rungs (ya-yb): mean 3.34c median 2.50c
+  history  KXAAAGASD lead  6 h: n  47  mean e  +0.026c  rmse  0.633c  mean|e|  0.338c  median e  +0.041c  t   0.28 SE 0.093  | strike step median 0.50c, crossing gap median 0.50c | print inside centre bracket 55.3% (26/47), below 9, above 12 | spread of the two crossing rungs (ya-yb): mean 2.67c median 2.00c
+  history  KXDIESELD lead 18 h: no usable event
+  history  KXDIESELD lead 12 h: n  82  mean e  +0.209c  rmse  1.109c  mean|e|  0.686c  median e  +0.051c  t   1.72 SE 0.121  | strike step median 0.50c, crossing gap median 0.50c | print inside centre bracket 31.7% (26/82), below 25, above 31 | spread of the two crossing rungs (ya-yb): mean 15.49c median 4.00c
+  history  KXDIESELD lead  6 h: n  66  mean e  -0.065c  rmse  0.806c  mean|e|  0.531c  median e  -0.043c  t  -0.66 SE 0.100  | strike step median 0.50c, crossing gap median 0.50c | print inside centre bracket 37.9% (25/66), below 22, above 19 | spread of the two crossing rungs (ya-yb): mean 13.97c median 4.00c
+  recorded KXAAAGASD lead 18 h: no usable event
+  recorded KXAAAGASD lead 12 h: n   3  mean e  +0.147c  rmse  0.522c  mean|e|  0.403c  median e  -0.011c  n too small for t  | strike step median 0.50c, crossing gap median 0.50c | print inside centre bracket 33.3% (1/3), below 1, above 1 | spread of the two crossing rungs (ya-yb): mean 1.67c median 1.50c
+  recorded KXAAAGASD lead  6 h: no usable event
+  recorded KXDIESELD lead 18 h: no usable event
+  recorded KXDIESELD lead 12 h: n   7  mean e  +0.233c  rmse  0.669c  mean|e|  0.634c  median e  +0.466c  n too small for t  | strike step median 0.50c, crossing gap median 0.50c | print inside centre bracket 14.3% (1/7), below 2, above 4 | spread of the two crossing rungs (ya-yb): mean 7.57c median 8.50c
+  recorded KXDIESELD lead  6 h: n   3  mean e  +0.147c  rmse  0.515c  mean|e|  0.513c  median e  +0.458c  n too small for t  | strike step median 0.50c, crossing gap median 0.50c | print inside centre bracket 0.0% (0/3), below 1, above 2 | spread of the two crossing rungs (ya-yb): mean 11.67c median 7.00c
+  pooled gas+diesel per lead, history (cluster = UTC close date, cluster value = mean e of the date's events):
+    lead 18 h: no usable event
+    lead 12 h: n_ev 159  n_cl  99  mean e  +0.073c  t   0.83 SE 0.088
+    lead  6 h: n_ev 113  n_cl  74  mean e  -0.054c  t  -0.81 SE 0.067
+
+=== 3. WEEKDAY CELLS, history sample, KXAAAGASD, lead 18 h (confirmatory; weekday = Eastern weekday of the event date D, close 23:59 ET on D-1) ===
+  Mon AAA 18h                        n_ev   0  n_cl   0   n too small
+  Tue AAA 18h                        n_ev   0  n_cl   0   n too small
+  Wed AAA 18h                        n_ev   0  n_cl   0   n too small
+  Thu AAA 18h                        n_ev   0  n_cl   0   n too small
+  Fri AAA 18h                        n_ev   0  n_cl   0   n too small
+  Sat AAA 18h                        n_ev   0  n_cl   0   n too small
+  Sun AAA 18h                        n_ev   0  n_cl   0   n too small
+
+=== 3. WEEKDAY CELLS, history sample, KXDIESELD, lead 18 h (confirmatory; weekday = Eastern weekday of the event date D, close 23:59 ET on D-1) ===
+  Mon DIE 18h                        n_ev   0  n_cl   0   n too small
+  Tue DIE 18h                        n_ev   0  n_cl   0   n too small
+  Wed DIE 18h                        n_ev   0  n_cl   0   n too small
+  Thu DIE 18h                        n_ev   0  n_cl   0   n too small
+  Fri DIE 18h                        n_ev   0  n_cl   0   n too small
+  Sat DIE 18h                        n_ev   0  n_cl   0   n too small
+  Sun DIE 18h                        n_ev   0  n_cl   0   n too small
+
+=== 3. WEEKDAY CELLS, history sample, KXAAAGASD, lead 6 h (confirmatory; weekday = Eastern weekday of the event date D, close 23:59 ET on D-1) ===
+  Mon AAA 6h                         n_ev   4  n_cl   4   n too small
+  Tue AAA 6h                         n_ev   9  n_cl   9  mean e   -0.254c  SE  0.130  t   -1.96  mean|e|  0.40c
+  Wed AAA 6h                         n_ev  10  n_cl  10  mean e    0.406c  SE  0.327  t    1.24  mean|e|  0.49c
+  Thu AAA 6h                         n_ev   8  n_cl   8  mean e   -0.079c  SE  0.189  t   -0.42  mean|e|  0.29c
+  Fri AAA 6h                         n_ev   7  n_cl   7   n too small
+  Sat AAA 6h                         n_ev   6  n_cl   6   n too small
+  Sun AAA 6h                         n_ev   3  n_cl   3   n too small
+
+=== 3. WEEKDAY CELLS, history sample, KXDIESELD, lead 6 h (confirmatory; weekday = Eastern weekday of the event date D, close 23:59 ET on D-1) ===
+  Mon DIE 6h                         n_ev  11  n_cl  11  mean e   -0.345c  SE  0.119  t   -2.91  mean|e|  0.40c
+  Tue DIE 6h                         n_ev  11  n_cl  11  mean e   -0.117c  SE  0.348  t   -0.33  mean|e|  0.84c
+  Wed DIE 6h                         n_ev  10  n_cl  10  mean e    0.212c  SE  0.188  t    1.13  mean|e|  0.47c
+  Thu DIE 6h                         n_ev   9  n_cl   9  mean e    0.118c  SE  0.460  t    0.26  mean|e|  0.78c
+  Fri DIE 6h                         n_ev  10  n_cl  10  mean e   -0.073c  SE  0.118  t   -0.62  mean|e|  0.24c
+  Sat DIE 6h                         n_ev   9  n_cl   9  mean e   -0.016c  SE  0.148  t   -0.11  mean|e|  0.35c
+  Sun DIE 6h                         n_ev   6  n_cl   6   n too small
+
+=== 4. SIGN-REGIME CELLS, history sample, KXAAAGASD, lead 18 h (confirmatory; previous change known at the decision frame) ===
+  prev up AAA 18h                    n_ev   0  n_cl   0   n too small
+  prev flat AAA 18h                  n_ev   0  n_cl   0   n too small
+  prev down AAA 18h                  n_ev   0  n_cl   0   n too small
+
+=== 4. SIGN-REGIME CELLS, history sample, KXDIESELD, lead 18 h (confirmatory; previous change known at the decision frame) ===
+  prev up DIE 18h                    n_ev   0  n_cl   0   n too small
+  prev flat DIE 18h                  n_ev   0  n_cl   0   n too small
+  prev down DIE 18h                  n_ev   0  n_cl   0   n too small
+
+=== 4. SIGN-REGIME CELLS, history sample, KXAAAGASD, lead 6 h (confirmatory; previous change known at the decision frame) ===
+  prev up AAA 6h                     n_ev  23  n_cl  23  mean e   -0.117c  SE  0.108  t   -1.09  mean|e|  0.33c
+  prev flat AAA 6h                   n_ev   4  n_cl   4   n too small
+  prev down AAA 6h                   n_ev  20  n_cl  20  mean e    0.053c  SE  0.059  t    0.90  mean|e|  0.20c
+
+=== 4. SIGN-REGIME CELLS, history sample, KXDIESELD, lead 6 h (confirmatory; previous change known at the decision frame) ===
+  prev up DIE 6h                     n_ev  25  n_cl  25  mean e   -0.257c  SE  0.221  t   -1.16  mean|e|  0.80c
+  prev flat DIE 6h                   n_ev   1  n_cl   1   n too small
+  prev down DIE 6h                   n_ev  38  n_cl  38  mean e    0.076c  SE  0.082  t    0.93  mean|e|  0.34c
+
+=== 5a. EXPLORATORY weekday cells, history sample, KXAAAGASD, lead 12 h ===
+  Mon AAA 12h                        n_ev   7  n_cl   7   n too small
+  Tue AAA 12h                        n_ev  14  n_cl  14  mean e   -0.089c  SE  0.187  t   -0.48  mean|e|  0.57c
+  Wed AAA 12h                        n_ev  12  n_cl  12  mean e    0.786c  SE  0.515  t    1.53  mean|e|  0.97c
+  Thu AAA 12h                        n_ev  13  n_cl  13  mean e    0.261c  SE  0.226  t    1.15  mean|e|  0.54c
+  Fri AAA 12h                        n_ev  12  n_cl  12  mean e   -0.467c  SE  0.309  t   -1.51  mean|e|  0.84c
+  Sat AAA 12h                        n_ev  12  n_cl  12  mean e   -0.301c  SE  0.125  t   -2.41  mean|e|  0.42c
+  Sun AAA 12h                        n_ev   7  n_cl   7   n too small
+
+=== 5b. EXPLORATORY sign-regime cells, history sample, KXAAAGASD, lead 12 h ===
+  prev up AAA 12h                    n_ev  30  n_cl  30  mean e   -0.229c  SE  0.176  t   -1.30  mean|e|  0.69c
+  prev flat AAA 12h                  n_ev   6  n_cl   6   n too small
+  prev down AAA 12h                  n_ev  40  n_cl  40  mean e    0.068c  SE  0.084  t    0.82  mean|e|  0.39c
+
+=== 5a. EXPLORATORY weekday cells, history sample, KXDIESELD, lead 12 h ===
+  Mon DIE 12h                        n_ev  12  n_cl  12  mean e   -0.127c  SE  0.166  t   -0.76  mean|e|  0.43c
+  Tue DIE 12h                        n_ev  14  n_cl  14  mean e    0.238c  SE  0.278  t    0.85  mean|e|  0.65c
+  Wed DIE 12h                        n_ev  15  n_cl  15  mean e    0.309c  SE  0.230  t    1.34  mean|e|  0.65c
+  Thu DIE 12h                        n_ev  11  n_cl  11  mean e   -0.177c  SE  0.318  t   -0.56  mean|e|  0.75c
+  Fri DIE 12h                        n_ev  13  n_cl  13  mean e    0.997c  SE  0.473  t    2.11  mean|e|  1.15c
+  Sat DIE 12h                        n_ev  10  n_cl  10  mean e    0.097c  SE  0.141  t    0.69  mean|e|  0.35c
+  Sun DIE 12h                        n_ev   7  n_cl   7   n too small
+
+=== 5b. EXPLORATORY sign-regime cells, history sample, KXDIESELD, lead 12 h ===
+  prev up DIE 12h                    n_ev  24  n_cl  24  mean e    0.192c  SE  0.327  t    0.59  mean|e|  1.14c
+  prev flat DIE 12h                  n_ev   2  n_cl   2   n too small
+  prev down DIE 12h                  n_ev  56  n_cl  56  mean e    0.173c  SE  0.104  t    1.66  mean|e|  0.47c
+
+=== 5c. EXPLORATORY size split (|previous change| >= series median 1.050c = big), history sample, KXAAAGASD, lead 6 h ===
+  prev big AAA 6h                    n_ev  19  n_cl  19  mean e   -0.106c  SE  0.120  t   -0.89  mean|e|  0.30c
+  prev small AAA 6h                  n_ev  28  n_cl  28  mean e    0.116c  SE  0.133  t    0.88  mean|e|  0.36c
+
+=== 5c. EXPLORATORY size split (|previous change| >= series median 1.800c = big), history sample, KXDIESELD, lead 6 h ===
+  prev big DIE 6h                    n_ev  25  n_cl  25  mean e   -0.048c  SE  0.198  t   -0.24  mean|e|  0.64c
+  prev small DIE 6h                  n_ev  39  n_cl  39  mean e   -0.041c  SE  0.109  t   -0.37  mean|e|  0.45c
+
+=== 5c. EXPLORATORY size split (|previous change| >= series median 1.050c = big), history sample, KXAAAGASD, lead 12 h ===
+  prev big AAA 12h                   n_ev  33  n_cl  33  mean e   -0.049c  SE  0.166  t   -0.30  mean|e|  0.63c
+  prev small AAA 12h                 n_ev  43  n_cl  43  mean e    0.075c  SE  0.163  t    0.46  mean|e|  0.54c
+
+=== 5c. EXPLORATORY size split (|previous change| >= series median 1.800c = big), history sample, KXDIESELD, lead 12 h ===
+  prev big DIE 12h                   n_ev  39  n_cl  39  mean e    0.302c  SE  0.211  t    1.43  mean|e|  0.79c
+  prev small DIE 12h                 n_ev  43  n_cl  43  mean e    0.124c  SE  0.131  t    0.95  mean|e|  0.59c
+
+=== 6. EXECUTABLE TEST, every cell with |t| >= its bar and >= 8 clusters (taker at the ask, net of taker fee, cents a contract; ebar is the cell's own mean e: in-sample, optimistic) ===
+  no cell (confirmatory or exploratory) reaches its bar with >= 8 clusters: nothing to test
+
+=== 7. RECORDED SAMPLE, per event (book at the frame instant; 10 events a series; descriptive only, no weekday or regime cell reaches 8 clusters) ===
+  KXAAAGASD lead 12 h: usable 3 of 10
+    2026-12-22 Tue frame 12-21 16:39 UTC  centre 3.3424 print 3.3506 e  +0.824c  bracket (3.340,3.345] above  rungs two-sided 6 interior 4
+    2026-12-23 Wed frame 12-22 16:45 UTC  centre 3.3629 print 3.3592 e  -0.373c  bracket (3.360,3.365] below  rungs two-sided 5 interior 5
+    2026-12-24 Thu frame 12-23 16:45 UTC  centre 3.3542 print 3.3541 e  -0.011c  bracket (3.350,3.355] inside  rungs two-sided 5 interior 4
+  KXAAAGASD lead 6 h: usable 0 of 10
+  KXDIESELD lead 12 h: usable 7 of 10
+    2026-12-22 Tue frame 12-21 16:39 UTC  centre 5.0081 print 5.0186 e  +1.052c  bracket (5.005,5.010] above  rungs two-sided 5 interior 4
+    2026-12-23 Wed frame 12-22 16:45 UTC  centre 5.0012 print 5.0046 e  +0.342c  bracket (5.000,5.005] inside  rungs two-sided 5 interior 5
+    2026-12-24 Thu frame 12-23 16:45 UTC  centre 4.9832 print 4.9881 e  +0.493c  bracket (4.980,4.985] above  rungs two-sided 6 interior 4
+    2026-12-26 Sat frame 12-25 16:43 UTC  centre 4.9567 print 4.9497 e  -0.695c  bracket (4.955,4.960] below  rungs two-sided 7 interior 7
+    2026-12-27 Sun frame 12-26 16:46 UTC  centre 4.9192 print 4.9121 e  -0.708c  bracket (4.915,4.920] below  rungs two-sided 8 interior 7
+    2026-12-28 Mon frame 12-27 16:53 UTC  centre 4.9006 print 4.9074 e  +0.681c  bracket (4.900,4.905] above  rungs two-sided 8 interior 7
+    2026-12-29 Tue frame 12-28 16:29 UTC  centre 4.9078 print 4.9125 e  +0.466c  bracket (4.905,4.910] above  rungs two-sided 7 interior 7
+  KXDIESELD lead 6 h: usable 3 of 10
+    2026-12-25 Fri frame 12-24 22:53 UTC  centre 4.9680 print 4.9726 e  +0.458c  bracket (4.965,4.970] above  rungs two-sided 4 interior 4
+    2026-12-26 Sat frame 12-25 22:51 UTC  centre 4.9444 print 4.9497 e  +0.533c  bracket (4.940,4.945] above  rungs two-sided 5 interior 5
+    2026-12-27 Sun frame 12-26 22:56 UTC  centre 4.9176 print 4.9121 e  -0.550c  bracket (4.915,4.920] below  rungs two-sided 4 interior 4
+
+=== 8. SAMPLE LINES TO CHECK BY HAND (history, lead 6 h): the rungs around the 0.5 crossing, the interpolation, the print ===
+  KXAAAGASD 26AUG25 (Tuesday) close 08-25 03:59 UTC  frame 08-24 21:00 UTC (lead target 21:59)
+    rungs (strike yb ya mid): 4.095 0.96 0.97 0.965 | 4.100 0.92 0.93 0.925 | 4.105 0.15 0.18 0.165 | 4.110 0.01 0.03 0.020
+    pair K_lo 4.100 (mid 0.925) K_hi 4.105 (mid 0.165): centre = 4.100 + (0.925 - 0.5)/(0.925 - 0.165) * 0.005 = 4.10280; print 4.0969; e = (print - centre) * 100 = -0.590c; print below the bracket
+    previous change known at the frame: +0.05c (lag 0) -> sign flat, size small; cluster (UTC close date) 2026-08-25
+  KXAAAGASD 26SEP21 (Monday) close 09-21 03:59 UTC  frame 09-20 21:00 UTC (lead target 21:59)
+    rungs (strike yb ya mid): 4.470 0.97 0.98 0.975 | 4.475 0.76 0.79 0.775 | 4.480 0.42 0.44 0.430 | 4.485 0.12 0.15 0.135 | 4.490 0.06 0.08 0.070
+    pair K_lo 4.475 (mid 0.775) K_hi 4.480 (mid 0.430): centre = 4.475 + (0.775 - 0.5)/(0.775 - 0.430) * 0.005 = 4.47899; print 4.4786; e = (print - centre) * 100 = -0.039c; print inside the bracket
+    previous change known at the frame: +0.02c (lag 0) -> sign flat, size small; cluster (UTC close date) 2026-09-21
+  KXAAAGASD 26DEC02 (Wednesday) close 12-02 04:59 UTC  frame 12-01 22:00 UTC (lead target 22:59)
+    rungs (strike yb ya mid): 3.490 0.94 0.96 0.950 | 3.495 0.78 0.79 0.785 | 3.500 0.22 0.24 0.230 | 3.505 0.07 0.08 0.075 | 3.510 0.01 0.02 0.015
+    pair K_lo 3.495 (mid 0.785) K_hi 3.500 (mid 0.230): centre = 3.495 + (0.785 - 0.5)/(0.785 - 0.230) * 0.005 = 3.49757; print 3.4961; e = (print - centre) * 100 = -0.147c; print inside the bracket
+    previous change known at the frame: -1.76c (lag 0) -> sign down, size big; cluster (UTC close date) 2026-12-02
+  KXDIESELD 26AUG22 (Saturday) close 08-22 05:59 UTC  frame 08-21 23:00 UTC (lead target 23:59)
+    rungs (strike yb ya mid): 5.580 0.71 0.97 0.840 | 5.590 0.52 0.97 0.745 | 5.595 0.15 0.92 0.535 | 5.600 0.06 0.87 0.465
+    pair K_lo 5.595 (mid 0.535) K_hi 5.600 (mid 0.465): centre = 5.595 + (0.535 - 0.5)/(0.535 - 0.465) * 0.005 = 5.59750; print 5.5947; e = (print - centre) * 100 = -0.280c; print below the bracket
+    previous change known at the frame: n/a -> sign None, size None; cluster (UTC close date) 2026-08-22
+  KXDIESELD 26SEP30 (Wednesday) close 09-30 05:59 UTC  frame 09-29 23:00 UTC (lead target 23:59)
+    rungs (strike yb ya mid): 6.405 0.78 0.82 0.800 | 6.410 0.35 0.38 0.365 | 6.415 0.12 0.16 0.140 | 6.420 0.06 0.08 0.070
+    pair K_lo 6.405 (mid 0.800) K_hi 6.410 (mid 0.365): centre = 6.405 + (0.800 - 0.5)/(0.800 - 0.365) * 0.005 = 6.40845; print 6.4139; e = (print - centre) * 100 = +0.545c; print above the bracket
+    previous change known at the frame: -1.40c (lag 0) -> sign down, size small; cluster (UTC close date) 2026-09-30
+  KXDIESELD 26DEC09 (Wednesday) close 12-09 04:59 UTC  frame 12-08 22:00 UTC (lead target 22:59)
+    rungs (strike yb ya mid): 5.405 0.95 0.96 0.955 | 5.410 0.79 0.81 0.800 | 5.415 0.09 0.11 0.100 | 5.420 0.02 0.03 0.025
+    pair K_lo 5.410 (mid 0.800) K_hi 5.415 (mid 0.100): centre = 5.410 + (0.800 - 0.5)/(0.800 - 0.100) * 0.005 = 5.41214; print 5.4111; e = (print - centre) * 100 = -0.104c; print inside the bracket
+    previous change known at the frame: -1.96c (lag 0) -> sign down, size big; cluster (UTC close date) 2026-12-09
+
+=== 9. VERDICT against the pre-registered kill rule ===
+  KILL RULE (quoted whole): "no cell clears t >= 3.0 with >= 8 clusters and a positive executable net -> measured null."
+  confirmatory cells tried: 40; scored (>= 8 clusters): 13; 'n too small': 27; clearing |t| >= 3.0: 0
+  largest |t| among the scored confirmatory cells: Mon DIE 6h |t| 2.91 (mean e -0.345c, 11 clusters); Tue AAA 6h |t| 1.96 (mean e -0.254c, 9 clusters); Wed AAA 6h |t| 1.24 (mean e +0.406c, 10 clusters)
+  VERDICT: measured null (no confirmatory cell clears t >= 3.0 with >= 8 clusters and a positive executable net).
+  exploratory cells (12 h lead, size split, unconditional): none clears the 77-test bar 3.41 with a positive executable net.

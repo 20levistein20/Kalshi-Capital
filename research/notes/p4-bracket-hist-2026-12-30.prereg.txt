@@ -1,0 +1,83 @@
+P4 PRE-REGISTRATION: is the centre bracket of the AAA daily ladders (KXAAAGASD, KXDIESELD) mispriced? Quant, desk P4 (retail fuel), 2026-12-30.
+Written BEFORE any realised indicator, implied-minus-realised difference, net P&L or print-landing statistic was computed; not changed afterwards (md5 in the report).
+Script that runs it: research/notes/p4-bracket-hist-2026-12-30.py (read-only, stdlib, deterministic). Its exact stdout goes to research/notes/p4-bracket-hist-2026-12-30.out.txt.
+Note: research/notes/p4-bracket-hist-2026-12-30.md. Paper money only; data/ is read, never written; no Kalshi account tool; calibration.py is not run.
+
+WHAT I LOOKED AT BEFORE WRITING THIS (structure and availability only; no outcome, no print, no result of any rung was read)
+ - panel.history_markets: 120 gas and 120 diesel daily events (close days 2026-08-22 .. 2026-12-19, 120 distinct UTC close dates); every rung is strike type "greater" (YES = print > floor);
+   the LISTED strike grid is 0.005 dollars (0.5c) on 4,588 of the 4,592 adjacent listed pairs (2,014 of 2,018 gas pairs, 2,574 of 2,574 diesel pairs); 4 gas pairs are 0.002 or 0.003 apart.
+   So a "wider" centre gap arises almost only when the rung between K1 and K2 has no two-sided quote in the frame; the split exists but the "wider" class may be sizeable.
+ - the markets open about 16 h before the close, so hourly history frames exist only for leads of about 1 h to 15-17 h. HORIZONS 18 h AND 24 h HAVE NO FRAME (0 of 240 events): those two horizons are
+   STRUCTURALLY EMPTY. They stay in the family of 10 cells for the Bonferroni count (conservative) and will be reported as n = 0.
+ - the number of events with a frame inside 90 minutes of each horizon, and with >= 4 two-sided interior rungs, was counted once to see how big the sample is: 3 h about 100 of 240, 6 h about 120, 12 h about 170 (counted without the spread cap R3, so the final counts are smaller).
+   The 4-rung rule drops a third of events at 3 h (the ladder has collapsed onto few rungs). That selection depends only on the quotes, never on a print.
+ - the distribution of spreads of two-sided interior rungs (many 0.5-0.98 wide stub quotes exist: their mid is not a probability). Hence rule R3 below (spread cap) was added BEFORE any outcome was read.
+ - recorded events (panel.frames fine=True, series in the two): close days 2026-12-20 .. 2026-12-31, the 12-31 event has not closed. No outcome was read.
+
+DATA AND CLOCKS
+ History sample (PRIMARY): panel.history_frames('data'), events of the two series that are in panel.history_markets. A frame's ts is the END of the candle hour; yb/ya are the CLOSING best bid and ask of that hour;
+ sizes are 0 (DEPTH UNKNOWN); the frames carry one quote an hour and a rung with no candle in the hour is absent (not carried forward). A closing ask can be stale (no trade in the hour; `volh` = 0 is counted).
+ Recorded sample (SECONDARY, a different quote type): panel.frames('data', fine=True): 30-minute full frames plus two-minute near-close frames (partial, only markets within 3 h of the close), top of book with displayed size.
+ Events of the recorded sample = events in the two series that are NOT in panel.history_markets, whose rungs all have a result in panel.outcomes. Neither sample is pooled with the other.
+ Result of rung K: res from panel.outcomes (1.0 = YES, i.e. print > K). Cross-check: panel.prints(...)[event]['v']: a disagreement (res != (v > K)) is counted and listed, never used to drop an event.
+ Unit = the event (one daily ladder, one close). Cluster = the UTC date of the close; the gas and the diesel event of one date are ONE cluster in any t-statistic that pools them.
+ In the per-series cells each date has one event, so the cluster is the event; a pooled "BOTH" row (descriptive) uses date clusters.
+
+DEFINITIONS (fixed)
+ H in {3, 6, 12, 18, 24} hours before the close. Frame for (event, H): the LAST frame (any frame of the stream in which the event has at least one market record) with ts <= close - 3600 H.
+   It is dropped as 'stale' if close - 3600 H - ts > 5400 s, 'noframe' if there is none. There is no fallback to an earlier frame.
+ R1 valid rung: yb and ya both present, 0 < yb <= ya < 1 (crossed or empty quotes are invalid and counted).
+ R3 two-sided rung for a mid: valid AND ya - yb <= 0.10. mid = (yb + ya)/2 = the rung's P(print > K).
+ R2 interior rung: two-sided and 0.02 <= mid <= 0.98. A frame is skipped ('fewrungs') if it has fewer than 4 interior rungs. The frame is NOT replaced by an earlier one.
+ CENTRE: sort the two-sided rungs of the frame by strike. K1 < K2 are the FIRST (lowest strike) CONSECUTIVE pair in that list with mid(K1) > 0.5 >= mid(K2); if there is none the event is dropped ('nocross').
+   centre = K1 + (mid(K1) - 0.5) / (mid(K1) - mid(K2)) * (K2 - K1), linear interpolation of the 0.5 crossing, so K1 < centre <= K2. Events with more than one such pair (non-monotone mids) are counted.
+   gap = K2 - K1: "0.5c" if round(1000 gap) = 5, "wider" otherwise (two-sided rungs missing between K1 and K2, or a wider listed grid).
+ ALGEBRA. YES on rung K pays 1 iff print > K, so mid(K) estimates P(print > K). For K1 < K2:
+   P(K1 < print <= K2) = P(print > K1) - P(print > K2) = mid(K1) - mid(K2)
+   IMPLIED P(outside (K1,K2]) = 1 - mid(K1) + mid(K2) = (1 - mid(K1)) + mid(K2) = P(print <= K1) + P(print > K2).
+   REALISED OUT = 1 if res(K1) = 0 or res(K2) = 1 (print <= K1 or print > K2) else 0. res(K1) = 0 and res(K2) = 1 together cannot happen if K1 < K2.
+   TEST STATISTIC d = OUT - IMPLIED. d > 0: the market's implied P(outside) was too LOW (the bracket is hit less often than priced, the 'outside' pair was cheap). d < 0: too HIGH.
+   Mean d by horizon and series, cluster-robust SE: with x_e = d of event e, xbar the mean over N events, U_g = sum over events e of cluster g of (x_e - xbar), G clusters,
+   SE = sqrt( G/(G-1) * sum_g U_g^2 ) / N, t = xbar / SE (G - 1 degrees of freedom; no p-value is used, only the fixed bars below).
+ EXECUTABLE VERSION (the one the kill rule judges): buy the 'outside' pair = NO on K1 (pays iff print <= K1) + YES on K2 (pays iff print > K2); the two legs are disjoint, so the pair pays exactly OUT in {0, 1}.
+   Prices: NO ask on K1 = 1 - yb(K1); YES ask on K2 = ya(K2) (history frames: the closing ask of the hour, DEPTH UNKNOWN, the ask may be stale; the paper broker's size is not tested).
+   Taker fee per leg = engine.fees.kalshi_fee(p, 100) / 100 dollars per contract (0.07 p (1-p) per contract, rounded UP to the cent on a 100-contract fill, as the module does).
+   net per pair = OUT - (1 - yb(K1)) - ya(K2) - fee(NO K1) - fee(YES K2), in cents. Mean by horizon and series with the same cluster-robust t.
+ MIRROR (descriptive only, NOT in the 10 cells): the 'inside' pair = YES on K1 + NO on K2, pays 1 + (1 - OUT) = 2 if inside, 1 if outside; cost (ya(K1)) + (1 - yb(K2)) + fees. Reported so the reader sees the reverse side.
+   If the mirror ever looked like a lead the bar would be Bonferroni over 20 cells (t >= 3.0) and it would still only be a LEAD.
+ Realised and implied rate of 'print INSIDE the centre bracket' by horizon (1 - OUT and mid(K1) - mid(K2)), and the same split by gap class (0.5c vs wider): descriptive.
+
+CELLS AND MULTIPLICITY
+ Cells tried = 10 = 2 series (KXAAAGASD, KXDIESELD) x 5 horizons (3, 6, 12, 18, 24 h), on the history sample. Cells with 0 events (18 h, 24 h) are reported and counted in the 10.
+ Everything else (BOTH-series rows, mirror, gap split, recorded sample, Q3 below, selftest) is descriptive and is not a test. I tried no other spread cap, interior band, horizon or frame rule.
+ The Bonferroni bar over 10 cells at 5% two-sided is z = 2.807, written as t >= 2.8 (a conservative reading, df = clusters - 1 is large here).
+
+KILL RULE (quoted whole in the note)
+ A cell is DEAD if it has at least 20 clusters and (its mean executable net per pair is <= 0 OR its cluster t < 2.0).
+ A cell is a LEAD only if it has at least 20 clusters AND mean executable net > 0 AND cluster t >= 2.8 (Bonferroni over the 10 cells).
+ A cell with fewer than 20 clusters is UNPROVEN (it can neither die nor lead); a cell with >= 20 clusters, net > 0 and 2.0 <= t < 2.8 is WEAK (not a lead under Bonferroni, not dead on the first condition alone).
+ The structure is dead (MEASURED NULL) if at EVERY horizon, for BOTH series, every cell with >= 20 clusters is DEAD (the empty 18 h and 24 h cells cannot kill or prove). If any cell is a LEAD the answer is
+ 'LEAD, replay on recorded two-minute frames before any seat' (python3 scripts/backtest.py <file> --mode fine) and never a seat; otherwise (some WEAK or UNPROVEN cell and no LEAD) the answer is 'unproven, not a lead'.
+ The recorded-frame sample (about 11 close dates) cannot rescue a dead cell and cannot kill a LEAD: it is below 20 clusters and is reported as UNPROVEN whatever its mean.
+ The statistic d (implied vs realised, no spread or fee) is reported with its t for every cell with the same bar but decides nothing: only the executable net decides.
+
+Q3 (the desk trader's request): last frame before the close, recorded D events from 12-27 on
+ Events: recorded sample events (defined above) whose date label is >= 2026-12-27 and which have a result for every rung and a print in panel.prints.
+ Frame: the last frame with ts <= close (the two-minute near-close frame). Valid and two-sided rungs as R1 and R3.
+ SINGLE-BRACKET BOOK: exactly one two-sided rung with mid strictly between 0.10 and 0.90 (the ladder collapsed onto one bracket). Frames where a rung that is not two-sided has a quoted bid or ask strictly inside (0.10, 0.90) are counted as 'ambiguous'
+ and are still classified by the rule above.
+ BRACKET of such a book: the CENTRE pair (K1, K2) as defined (first consecutive two-sided pair with mid(K1) > 0.5 >= mid(K2)); if none, 'nocross' (counted, no landing statistic).
+ LANDING: print v = panel.prints()[event]['v']; centre of the bracket = (K1 + K2)/2; signed miss = (v - (K1+K2)/2) in cents, as a fraction of the width (K2 - K1), the absolute value, and whether v is in (K1, K2] (the bracket won);
+ also the miss from the interpolated centre. Report n (events, and single-bracket events), the share of events with a single-bracket book, and mean, median, and a count by |miss|/width <= 0.5 (inside the bracket) / 0.5-1.5 / > 1.5.
+ If the number of single-bracket events is below 8 the answer is 'kill-only, n too small', and the SAME statistic is computed on the hourly-history events whose LAST hourly frame (ts <= close) has the same shape (that sample is much larger, with hourly closing quotes, a different quote type; the lead of the last hourly frame is printed).
+ I compute the history version in every case so the two can be read side by side.
+
+SAMPLE LINES AND SELFTEST
+ The script prints one fully worked line per event for 3 history events (the first, the middle and the last gas event, in time order, that have a usable 6 h frame) so a reader can verify by hand.
+ It prints a selftest first: a synthetic normal ladder (known mu, sd) where mids are the exact normal probabilities, checking (1) implied P(outside) = Phi((K1-mu)/sd) + 1 - Phi((K2-mu)/sd),
+ (2) the pair payoff equals OUT for a print in each region (below K1, equal K1, inside, equal K2, above K2), (3) the centre lies in (K1, K2], (4) the cluster-robust SE equals sd/sqrt(N) when each cluster has one event, (5) the fee of a 50c leg on 100 contracts is 1.75.
+ If the selftest fails the script stops with no result.
+
+COUNTING (printed, per series and horizon, history and recorded separately)
+ events with a frame / dropped 'noframe' / 'stale' / 'fewrungs' / 'nocross' / 'nooutcome'; events with more than one crossing pair; cross-check disagreements; frames where a leg has volh = 0 (history, stale-quote risk);
+ min displayed size on the two ask legs (recorded sample only).
