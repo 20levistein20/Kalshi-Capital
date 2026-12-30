@@ -1,0 +1,59 @@
+PRE-REGISTRATION  p7-hormuz-history-2026-12-30   (desk P7 quant; written BEFORE any bias, calibration, return or cell statistic was computed)
+Paper money. Series: KXHORMUZWEEKLY (W, weekly count of transit calls), KXHORMUZPEAK (P, the week's highest single-day count),
+KXMAXSHIPSHORMUZ (M, the month's highest daily count; monthly, 5 candled months). Reads data only through engine.panel and scripts/cell.py.
+Scripts: research/notes/code/p7_hormuz_hist_{common,implied,calib,wpeak,cells}.py; outputs beside them (.out.txt).
+
+WHAT I LOOKED AT BEFORE WRITING THIS (structure only, no quote-derived or outcome-derived statistic):
+ - which settled Hormuz events the history holds, their closes, rung counts and prints (62 events; 3 weekly ladders, 3 PEAK and the M ladders have print None);
+ - which of them have hourly candle frames (candle days start 2026-08-24: 17 weekly, 16 PEAK, 5 M candled events; 2 more weeks, 26DEC20 and 26DEC27,
+   are on recorded frames); health.json stats.history todo = 27215 candled markets still to file, so older weeks may appear later;
+ - the flow facts: recorded 12-19..12-29 flow is KXHORMUZWEEKLY 750k, KXHORMUZPEAK 186k; the 206k "MAX" of the census is KXHORMUZMAX (in no
+   desk's list), KXMAXSHIPSHORMUZ recorded 232 contracts; lifetime volume on file: W 10.3M, P 2.2M, M 0.84M;
+ - the previous note's implied-mean code (p7_hormuz_weekly_implied.py) and scripts/cell.py's selection rules. I had read its two-week result
+   (a ladder centre within 1.8 calls on 26DEC20/26DEC27); nothing below is tuned on it.
+
+DATA (stated in every output): hourly CANDLE CLOSING best bid/ask (one quote an hour, sizes 0, depth unknown) for every week before 2026-12-19;
+RECORDED 30-minute frames (real displayed size) for 26DEC20, 26DEC27 and later. A candle quote is not an executable fill price at that instant.
+The first close day the run used is printed. Weeks closing before 2026-08-22 are a HOLD-OUT nobody has looked at (none is candled today): the scripts
+split main / hold-out on that date and print both, so the same files re-run when todo = 0 give the hold-out without change.
+
+FRAME RULE (same as scripts/cell.py): for horizon h hours before the close, take the NEWEST frame whose time to the close is in [h-0.5, h+0.5].
+Never a later frame. Price used for a rung: mid = (yb+ya)/2 with yb missing read as 0 when ya <= 0.05 and ya missing read as 1 when yb >= 0.95;
+a rung with any other missing side, or ya <= yb, is not used. A week-frame is used only with >= 4 rungs and at least one rung with mid >= 0.5 and one
+with mid <= 0.5 (the median is bracketed); dropped week-frames are counted in the output.
+
+(1) LADDER MOMENTS. S(K)=P(X>K) from rung mids, forced non-increasing in K (pool-adjacent-violators), linear in K between quoted rungs.
+ Left wing: mass 1-S(lo) spread uniformly on the integers 0..lo. Right wing: mass S(hi) spread uniformly on hi+1 .. hi+ceil((hi-lo)/2).
+ pmf(k)=S(k-1)-S(k); implied mean m and sd s from the pmf. Sensitivity (reported, never the headline): right wing at hi+1 and at hi+(hi-lo).
+ Horizons 168, 120, 72, 48, 24, 6 h. Per series and horizon, over weeks with a print: n, bias = mean(m - print), its t, RMSE, MAE, z=(print-m)/s
+ (mean z, std z), mid-PIT mean, share |z|>1 (0.32 expected) and |z|>2 (0.05). Weeks with print None are excluded and counted.
+ Reading rule: BIASED if |t of bias| >= 3 at two adjacent horizons AND |bias| >= 1 call (W) or 0.5 call (P); TOO NARROW if std z >= 1.5 and TOO WIDE
+ if std z <= 0.6 at three or more of the six horizons with >= 12 weeks. Neither is a claim of edge (no trade is defined); a follow-up trade cell
+ needs its own pre-registration on the hold-out.
+
+(2) CALIBRATION, TWELVE CLAIM CELLS (the number tried for the verdicts is 12; --tried 12 everywhere).
+ cell = series in {KXHORMUZWEEKLY, KXHORMUZPEAK} x side/band in {LS-YES: buy YES at the ask on rungs with YES mid 3-15c; FAV-YES: buy YES at the
+ ask on rungs with YES mid 85-97c} x horizon in {72, 24, 6} h (window +-0.5 h), spread at most 5c, taker, held to the print, fee as the fund's taker fee
+ (the note uses 0.07*p*(1-p) per contract; cell.py rounds up on a 100 lot: both are printed). Unit = the WEEK: the mean over the week's nested rungs in the band
+ is one bet, clustered by week. W and P are separate cells (the same week is one bet per cell, not pooled).
+ Kill rules, per cell, n = weeks with a rung in the band: HOLDS only if n >= 20 AND mean net > 0 AND t >= 3.2 AND both halves (time order) > 0.
+ NULL if mean net <= 0 (any n >= 8) or (n >= 12 and t < 1.0). UNPROVEN otherwise (including every cell with n < 20). For a cell with 0 losing weeks the
+ 95% upper bound on the weekly loss rate, 1-0.05^(1/n), is printed against the break-even loss rate.
+ Not claim cells: the mirror (NO) side that scripts/cell.py prints, KXMAXSHIPSHORMUZ (n <= 6 months: UNPROVEN by construction), the six horizon
+ columns of cell.py, and a DESCRIPTIVE calibration grid (YES-mid bands 1-3, 3-15, 15-35, 35-65, 65-85, 85-97, 97-99 x buy YES / buy NO x 72/24/6 h x
+ W, P: 84 cells) printed with realised frequency against the mid. Any cell found only in that grid is a new idea needing its own pre-registration.
+
+(3) WEEKLY vs PEAK. For each week with both ladders and a frame at h: g = m_P - m_W/7. Logic: PEAK >= weekly count/7 and PEAK <= weekly count, so g >= 0
+ in truth. Report share of week-horizons with g < 0, mean g, and the realised gap print_P - print_W/7 (any realised < 0 is a data fault, listed).
+ Predictive: Pearson r and Spearman rho of g with e_W = print_W - m_W and with e_P = print_P - m_P, per horizon, t = r*sqrt((n-2)/(1-r^2)); flag
+ only if |t| >= 3 at two or more horizons with >= 12 weeks. Also: realised ratio print_P/(print_W/7) against the implied ratio m_P/(m_W/7).
+ Hard bounds on rung quotes (descriptive counts, no claim): P(W>7K) <= P(P>K) <= P(W>K) at the same frame, on mids and on executable quotes
+ (bid of the smaller above ask of the larger).
+
+(4) cell.py: every cell in (2) is also run through scripts/cell.py (--tried 12, --h h-0.5 to h+0.5, --horizons 6,24,72) and its verdict quoted whole;
+ my own script recomputes the same cells independently; differences are explained by fee rounding or reported. First half / second half is cell.py's
+ split (and the script's own: time-ordered weeks). One week is recomputed by hand from raw panel rows (p7_hormuz_hist_handcheck.py).
+
+VERDICT per cell: holds / unproven / null with n close WEEKS and t or the loss-rate bound. No edge is claimed from fewer than 20 independent weeks.
+If a cell holds: research/ideas/HORMUZ-701.md, no strategy file.
+Number tried: 12 claim cells + 84 descriptive grid cells + the cells of (1) and (3), which carry no trade claim.

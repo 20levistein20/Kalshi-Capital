@@ -1,0 +1,326 @@
+====================================================================================================
+P7 SCORE 12-30  (wall clock 2026-12-30 20:21Z, informational only; scoring logic uses the ledger's own clock)
+====================================================================================================
+  ledger (data/health.json) last tick 2026-12-30T19:47:07Z, 34 min before this command  !!! older than 20 min: run `bash scripts/sync_data.sh` first, the settle may already be in the ledger
+  TYPED INPUTS (human-supplied, never defaulted; the source and release time belong in --note):
+    API change (Tue 12-29 ~21:30Z)           NOT SUPPLIED
+    EIA Table 1 crude change (info only)     NOT SUPPLIED
+    SPR level (Table 1)                      NOT SUPPLIED
+    Baker Hughes oil rigs                    NOT SUPPLIED
+    note: no typed inputs supplied: web search this run returned no EIA/Baker Hughes/API page for 12-30 reports
+  MISSING (the run still goes ahead, those rows are skipped): API, SPR level, rigs
+
+####################################################################################################
+# EIA crude KXEIACRUDEW-26DEC30   [p7_scorekit_eia1230.py]  exit 0
+####################################################################################################
+
+====================================================================================================
+P7 SCORE KIT  KXEIACRUDEW-26DEC30  (EIA weekly commercial crude, week ending 2026-12-25)
+====================================================================================================
+FROZEN FORECAST (hard-coded from the note; read-only kit, no value below is recomputed from outcomes)
+  FROZEN SOURCE research/notes/p7-eia1230-freeze-2026-12-26.md
+    sha256 b6d74a4ebf95990e85cb2ca6b1cd7bcff3a274d45188dee4a43b4b2622a3a1e5
+    unchanged since the kit was built (hash recorded 2026-12-29)
+  ladder at freeze 2026-12-26T16:15:53.111057Z: mids T418 0.865 (0.01), T420 0.715 (0.03), T421 0.600 (0.08), T422 0.475 (0.09), T423 0.395 (0.05)
+  fit of the frozen mids -> mean 421.95 sd 3.60 rss 0.0006   (note: mean 421.95 sd 3.6 rss 0.0006)  REPRODUCED
+  frozen: mu0 421.95 (sd 3.6) = ladder-implied change -1.36 from 423.309 (the 12-23 level, a sum of the author's, not a Table 1 read)
+  M0(b) = 423.309 + b x API, b in (0.4, 0.486, 0.76), sd 3.9
+  close 2026-12-30 15:29Z; print 2026-12-30 15:30Z; EXPECTED SETTLE about 16:20Z (the 12-23 event settled 16:18Z, 49 min after its 15:29Z close)
+  LEDGER CHECK: frame 2026-12-26 16:15Z (1798301753.111) holds rungs [418.0, 420.0, 421.0, 422.0, 423.0]; mids IDENTICAL to the note; refit mean 421.95 sd 3.60
+
+SETTLEMENT
+  SETTLED ALL: 12 of 12 known rungs have results (settle ts 2026-12-30 16:00Z); settlement print in settle_values/panel.prints: 428.3
+  RUNGS LISTED at the venue (data/meta/rules.json): 12 (T418, T419, T420, T421, T422, T423, T424, T425, T426, T427, T428, T429); RECORDED in frames: 12; unrecorded rungs get no result in the ledger and cannot be scored
+  DATA READINESS KXEIACRUDEW-26DEC30  (ledger last frame 2026-12-30 19:47Z; close 2026-12-30 15:29Z)
+    26DEC30-T418           frames  220  two-sided  220 (fine  53)  last two-sided 2026-12-30 15:27Z
+    26DEC30-T419           frames   93  two-sided   93 (fine  53)  last two-sided 2026-12-30 15:27Z
+    26DEC30-T420           frames  301  two-sided  301 (fine  53)  last two-sided 2026-12-30 15:27Z
+    26DEC30-T421           frames  306  two-sided  306 (fine  53)  last two-sided 2026-12-30 15:27Z
+    26DEC30-T422           frames  266  two-sided  266 (fine  53)  last two-sided 2026-12-30 15:27Z
+    26DEC30-T423           frames  258  two-sided  258 (fine  53)  last two-sided 2026-12-30 15:27Z
+    26DEC30-T424           frames  134  two-sided  134 (fine  53)  last two-sided 2026-12-30 15:27Z
+    26DEC30-T425           frames   89  two-sided   89 (fine  53)  last two-sided 2026-12-30 15:27Z
+    26DEC30-T426           frames   89  two-sided   89 (fine  53)  last two-sided 2026-12-30 15:27Z
+    26DEC30-T427           frames   99  two-sided   99 (fine  53)  last two-sided 2026-12-30 15:27Z
+    26DEC30-T428           frames  132  two-sided  132 (fine  53)  last two-sided 2026-12-30 15:27Z
+    26DEC30-T429           frames   88  two-sided   88 (fine  53)  last two-sided 2026-12-30 15:27Z
+    frames with >=3 two-sided rungs: 287; with >=5: 181; last frame with >=3: 2026-12-30 15:27Z
+
+  API NOT SUPPLIED (--api): the M0 rows below are skipped; statement 2 cannot be evaluated.
+
+  LADDER FITS (the freeze script's own unfiltered rule: every rung with both sides quoted)
+    A first frame >= 12-29 22:00Z: frame 2026-12-29 22:18Z  rungs [418.0, 419.0, 420.0, 421.0, 422.0, 423.0, 424.0, 425.0, 426.0, 427.0, 428.0, 429.0]  mean 426.50 sd 5.00 rss 0.0412  max spread 0.39
+       alt reading (only rungs with spread <= 0.10, NOT the frozen rule): mean 431.55 sd 8.40
+    B last frame <= close: frame 2026-12-30 15:27Z  rungs [418.0, 419.0, 420.0, 421.0, 422.0, 423.0, 424.0, 425.0, 426.0, 427.0, 428.0, 429.0]  mean 427.95 sd 4.00 rss 0.0583  max spread 0.68
+       alt reading (only rungs with spread <= 0.10, NOT the frozen rule): mean 433.20 sd 8.40
+
+  PRINT L: settle_values 'v' = 428.3  (resolution 0.1); rung bracket: highest YES strike 428.0, lowest NO strike 429.0  => L in (428.0, 429.0]
+  implied change from the author's 12-23 base 423.309: +4.991 M bbl (the base is a sum of the author's, not a Table 1 read)
+
+  STATEMENT 1 (note: 'If L is outside 421.95 +/- 7.2 the ladder centre was wrong by more than its own width'): band [414.75, 429.15], L 428.3 -> INSIDE: not falsified (one print cannot do better)
+
+  STATEMENT 2 (note: if |mu_post - mu0| < 0.2 x |0.486 x API| on |API| >= 2.0 the ladder does NOT price the API quickly; if >= 0.6 x the lag is closed and 'the idea INVENTORY-704' is retired)
+    cannot be evaluated: --api missing
+
+  STATEMENT 3 (note: score |L - mu_post| versus |L - M0(b)| for each b; one print separates nothing, n_eff = 1)
+    |L - mu_post(A)| = 1.80
+    |L - mu_post(B)| = 0.35
+    |L - mu0 (pre-API ladder)| = 6.35
+
+  MARKET BEFORE THE CLOSE (per rung)
+    K 418: last two-sided mid 0.925 spread 0.11 age 1 min (frame 2026-12-30 15:27Z) | last-trade field 0.97 | WIDE SPREAD: mid is not a price
+    K 419: last two-sided mid 0.925 spread 0.13 age 1 min (frame 2026-12-30 15:27Z) | last-trade field 0.98 | WIDE SPREAD: mid is not a price
+    K 420: last two-sided mid 0.925 spread 0.09 age 1 min (frame 2026-12-30 15:27Z) | last-trade field 0.97
+    K 421: last two-sided mid 0.920 spread 0.10 age 1 min (frame 2026-12-30 15:27Z) | last-trade field 0.87
+    K 422: last two-sided mid 0.910 spread 0.08 age 1 min (frame 2026-12-30 15:27Z) | last-trade field 0.38
+    K 423: last two-sided mid 0.915 spread 0.05 age 1 min (frame 2026-12-30 15:27Z) | last-trade field 0.94
+    K 424: last two-sided mid 0.870 spread 0.08 age 1 min (frame 2026-12-30 15:27Z) | last-trade field 0.91
+    K 425: last two-sided mid 0.820 spread 0.10 age 1 min (frame 2026-12-30 15:27Z) | last-trade field 0.87
+    K 426: last two-sided mid 0.795 spread 0.19 age 1 min (frame 2026-12-30 15:27Z) | last-trade field 0.80 | WIDE SPREAD: mid is not a price
+    K 427: last two-sided mid 0.435 spread 0.65 age 1 min (frame 2026-12-30 15:27Z) | last-trade field 0.79 | WIDE SPREAD: mid is not a price
+    K 428: last two-sided mid 0.460 spread 0.66 age 1 min (frame 2026-12-30 15:27Z) | last-trade field 0.70 | WIDE SPREAD: mid is not a price
+    K 429: last two-sided mid 0.450 spread 0.68 age 1 min (frame 2026-12-30 15:27Z) | last-trade field 0.49 | WIDE SPREAD: mid is not a price
+
+  RUNG SCORES (per rung, then event means)
+    K       y      pre-API mu0     ladder fit A     ladder fit B       MARKET mid  MARKET mid<=10c      MARKET last
+    418     1            0.864            0.955            0.994            0.925                -            0.970
+    419     1            0.794            0.933            0.987            0.925                -            0.980
+    420     1            0.706            0.903            0.977            0.925            0.925            0.970
+    421     1            0.604            0.864            0.959            0.920            0.920            0.870
+    422     1            0.494            0.816            0.932            0.910            0.910            0.380
+    423     1            0.385            0.758            0.892            0.915            0.915            0.940
+    424     1            0.285            0.691            0.838            0.870            0.870            0.910
+    425     1            0.198            0.618            0.770            0.820            0.820            0.870
+    426     1            0.130            0.540            0.687            0.795                -            0.800
+    427     1            0.080            0.460            0.594            0.435                -            0.790
+    428     1            0.046            0.382            0.495            0.460                -            0.700
+    429     0            0.025            0.309            0.396            0.450                -            0.490
+    -- set 'all scored rungs' vs benchmark 'MARKET mid': 12 of 12 rungs scored (a value from every forecaster in the comparison; n_eff of the event = 1)
+       ladder fit B     Brier 0.0644   log loss 0.2347
+       MARKET mid       Brier 0.0786   log loss 0.2729
+       ladder fit A     Brier 0.1123   log loss 0.3681
+       pre-API mu0      Brier 0.3837   log loss 1.1181
+    -- set 'all scored rungs' vs benchmark 'MARKET mid<=10c': 6 of 12 rungs scored (a value from every forecaster in the comparison; n_eff of the event = 1)
+       MARKET mid<=10c  Brier 0.0128   log loss 0.1137
+       ladder fit B     Brier 0.0163   log loss 0.1149
+       ladder fit A     Brier 0.0602   log loss 0.2631
+       pre-API mu0      Brier 0.3385   log loss 0.8974
+    -- set 'all scored rungs' vs benchmark 'MARKET last': 12 of 12 rungs scored (a value from every forecaster in the comparison; n_eff of the event = 1)
+       ladder fit B     Brier 0.0644   log loss 0.2347
+       MARKET last      Brier 0.0705   log loss 0.2477
+       ladder fit A     Brier 0.1123   log loss 0.3681
+       pre-API mu0      Brier 0.3837   log loss 1.1181
+    -- set 'bracketing four' vs benchmark 'MARKET mid': 3 of 3 rungs scored (a value from every forecaster in the comparison; n_eff of the event = 1)
+       ladder fit B     Brier 0.1924   log loss 0.5764
+       ladder fit A     Brier 0.2561   log loss 0.7024
+       MARKET mid       Brier 0.2711   log loss 0.7356
+       pre-API mu0      Brier 0.5852   log loss 1.8723
+    -- set 'bracketing four' vs benchmark 'MARKET mid<=10c': 0 of 3 rungs scored (a value from every forecaster in the comparison; n_eff of the event = 1)
+    -- set 'bracketing four' vs benchmark 'MARKET last': 3 of 3 rungs scored (a value from every forecaster in the comparison; n_eff of the event = 1)
+       MARKET last      Brier 0.1247   log loss 0.4219
+       ladder fit B     Brier 0.1924   log loss 0.5764
+       ladder fit A     Brier 0.2561   log loss 0.7024
+       pre-API mu0      Brier 0.5852   log loss 1.8723
+
+  VERDICT (frozen wording): statements 1-3 above. The note pre-registered NO single scalar verdict, no seat and no trade; n_eff = 1: this is 'a data point toward the >= 8 live pairs the 12-23 note asked for, not a verdict'.
+
+####################################################################################################
+# SPR level KXSPRLVL-26DEC30   [p7_scorekit_spr1230.py]  exit 0
+####################################################################################################
+
+====================================================================================================
+P7 SCORE KIT  KXSPRLVL-26DEC30  (SPR level, week ending 2026-12-25; EIA 12-30 15:30Z)
+====================================================================================================
+FROZEN SOURCES
+  FROZEN SOURCE research/notes/p7-eia-spr-scored-2026-12-23.md
+    sha256 895a907acd32bb1fac738beb779b852d38da5196103728f32c986bef70fe2a81
+    unchanged since the kit was built (hash recorded 2026-12-29)
+  FROZEN SOURCE research/notes/p7-spr-draw-series-2026-12-23.md
+    sha256 02250073d4e9a3d63b7e027c9263e2aea3631131dd80983c6381976fdde3de55
+    unchanged since the kit was built (hash recorded 2026-12-29)
+  FROZEN SOURCE research/ideas/INVENTORY-704.md
+    sha256 04ab5a4043383429f49c05bd7340424bb1f644bc2edcd3cf4842e325e4c80104
+    unchanged since the kit was built (hash recorded 2026-12-29)
+  PERSISTENCE CENTRES (last level 259.4 minus the last draw; NOT stored as rung probabilities by any note):
+    A  259.4 - 3.66  (EIA 12-23 print draw): 255.740   leg-1 band [255.440, 256.040]
+    B  259.4 - 3.708 (DOE Monday figure): 255.692   leg-1 band [255.392, 255.992]
+    C  259.4 - 3.7   (12-21 pre-registered draw): 255.700   leg-1 band [255.400, 256.000]
+    D  263.1 - 2 x 3.66 (avoids the rounded 259.4): 255.780   leg-1 band [255.480, 256.080]
+  sd readings: 0.35 (note 7.4: the prior to use), 0.8 (the superseded 12-21 value)
+  CAUTION (not blind vs the market): DOE publishes the SPR level the Monday BEFORE the EIA print (12-28 ~14:40Z; p7-spr-draw-series note section 3), so the ladder's last quotes already contain it.
+  close 2026-12-30 15:29Z; EXPECTED SETTLE about 16:20Z 12-30 (the 12-23 SPR event settled 16:19Z); the venue lists expected expiration 2027-01-06T17:00Z
+
+SETTLEMENT
+  SETTLED ALL: 12 of 12 known rungs have results (settle ts 2026-12-30 16:00Z); settlement print in settle_values/panel.prints: 255.7
+  RUNGS LISTED at the venue (data/meta/rules.json): 12 (T254, T255, T256, T257, T258, T259, T260, T261, T262, T263, T264, T265); RECORDED in frames: 12; unrecorded rungs get no result in the ledger and cannot be scored
+  DATA READINESS KXSPRLVL-26DEC30  (ledger last frame 2026-12-30 19:47Z; close 2026-12-30 15:29Z)
+    26DEC30-T254           frames   57  two-sided    8 (fine   7)  last two-sided 2026-12-30 13:38Z
+    26DEC30-T255           frames  111  two-sided   46 (fine   0)  last two-sided 2026-12-28 00:06Z
+    26DEC30-T256           frames  103  two-sided    5 (fine   0)  last two-sided 2026-12-28 13:56Z
+    26DEC30-T257           frames   53  two-sided    0 (fine   0)  last two-sided n/a
+    26DEC30-T258           frames   53  two-sided    0 (fine   0)  last two-sided n/a
+    26DEC30-T259           frames   53  two-sided    0 (fine   0)  last two-sided n/a
+    26DEC30-T260           frames   53  two-sided    0 (fine   0)  last two-sided n/a
+    26DEC30-T261           frames   53  two-sided    0 (fine   0)  last two-sided n/a
+    26DEC30-T262           frames   53  two-sided    0 (fine   0)  last two-sided n/a
+    26DEC30-T263           frames   53  two-sided    0 (fine   0)  last two-sided n/a
+    26DEC30-T264           frames   53  two-sided    0 (fine   0)  last two-sided n/a
+    26DEC30-T265           frames   53  two-sided    0 (fine   0)  last two-sided n/a
+    frames with >=3 two-sided rungs: 0; with >=5: 0; last frame with >=3: n/a
+    >>> SPARSE: no frame has 3 two-sided rungs; a ladder fit is impossible and any market comparison rests on single stale rungs
+  SPARSE-LADDER WARNING: the recorder keeps only the rungs that trade; 12 rungs T254-T265 are listed, the ledger holds T254, T255, T256, T257, T258, T259, T260, T261, T262, T263, T264, T265. Rung scores below rest on THOSE rungs and on their last two-sided frame, not on a path.
+
+  RUNG BRACKET from results: highest YES strike 255.0, lowest NO strike 256.0  => L in (255.0, 256.0]   (rungs with a result: [254.0, 255.0, 256.0, 257.0, 258.0, 259.0, 260.0, 261.0, 262.0, 263.0, 264.0, 265.0])
+  no --level given: the persistence band can only be judged from the bracket above
+
+  LEG 1 of the INVENTORY-704 persistence clause: 'level within 0.3 of last-draw persistence'
+    centre A 255.740: UNDECIDABLE
+    centre B 255.692: UNDECIDABLE
+    centre C 255.700: UNDECIDABLE
+    centre D 255.780: UNDECIDABLE
+    ALL CENTRE READINGS AGREE: UNDECIDABLE from the rung bracket: rerun with --level
+
+  CLAUSE 2 of INVENTORY-704: 'draws are not persistent (changes of draw > 1.0M in 3 of 6 weeks)'
+    needs --level (the new draw = 259.4 - L)
+
+  MARKET BEFORE THE CLOSE (per rung)
+    K 254: last two-sided mid 0.965 spread 0.05 age 111 min (frame 2026-12-30 13:38Z) | last-trade field 0.99
+    K 255: last two-sided mid 0.910 spread 0.10 age 3803 min (frame 2026-12-28 00:06Z) | last-trade field 0.95
+    K 256: last two-sided mid 0.025 spread 0.03 age 2973 min (frame 2026-12-28 13:56Z) | last-trade field 0.02
+    K 257: last two-sided mid   n/a  (NO two-sided frame before the close) | last-trade field n/a
+    K 258: last two-sided mid   n/a  (NO two-sided frame before the close) | last-trade field n/a
+    K 259: last two-sided mid   n/a  (NO two-sided frame before the close) | last-trade field n/a
+    K 260: last two-sided mid   n/a  (NO two-sided frame before the close) | last-trade field n/a
+    K 261: last two-sided mid   n/a  (NO two-sided frame before the close) | last-trade field n/a
+    K 262: last two-sided mid   n/a  (NO two-sided frame before the close) | last-trade field n/a
+    K 263: last two-sided mid   n/a  (NO two-sided frame before the close) | last-trade field n/a
+    K 264: last two-sided mid   n/a  (NO two-sided frame before the close) | last-trade field n/a
+    K 265: last two-sided mid   n/a  (NO two-sided frame before the close) | last-trade field n/a
+
+  RUNG SCORES (derived persistence probabilities vs market; n_eff = 1 event)
+    K       y         A sd0.35         B sd0.35         C sd0.35         D sd0.35          A sd0.8       MARKET mid  MARKET mid<=10c      MARKET last
+    254     1            1.000            1.000            1.000            1.000            0.985            0.965            0.965            0.990
+    255     1            0.983            0.976            0.977            0.987            0.823            0.910            0.910            0.950
+    256     0            0.229            0.189            0.196            0.265            0.373            0.025            0.025            0.020
+    257     0            0.000            0.000            0.000            0.000            0.058                -                -                -
+    258     0            0.000            0.000            0.000            0.000            0.002                -                -                -
+    259     0            0.000            0.000            0.000            0.000            0.000                -                -                -
+    260     0            0.000            0.000            0.000            0.000            0.000                -                -                -
+    261     0            0.000            0.000            0.000            0.000            0.000                -                -                -
+    262     0            0.000            0.000            0.000            0.000            0.000                -                -                -
+    263     0            0.000            0.000            0.000            0.000            0.000                -                -                -
+    264     0            0.000            0.000            0.000            0.000            0.000                -                -                -
+    265     0            0.000            0.000            0.000            0.000            0.000                -                -                -
+    -- set 'all scored rungs' vs benchmark 'MARKET mid': 3 of 12 rungs scored (a value from every forecaster in the comparison; n_eff of the event = 1)
+       MARKET mid       Brier 0.0033   log loss 0.0518
+       B sd0.35         Brier 0.0122   log loss 0.0815
+       C sd0.35         Brier 0.0129   log loss 0.0836
+       A sd0.35         Brier 0.0175   log loss 0.0957
+       D sd0.35         Brier 0.0234   log loss 0.1102
+       A sd0.8          Brier 0.0568   log loss 0.2255
+    -- set 'all scored rungs' vs benchmark 'MARKET mid<=10c': 3 of 12 rungs scored (a value from every forecaster in the comparison; n_eff of the event = 1)
+       MARKET mid<=10c  Brier 0.0033   log loss 0.0518
+       B sd0.35         Brier 0.0122   log loss 0.0815
+       C sd0.35         Brier 0.0129   log loss 0.0836
+       A sd0.35         Brier 0.0175   log loss 0.0957
+       D sd0.35         Brier 0.0234   log loss 0.1102
+       A sd0.8          Brier 0.0568   log loss 0.2255
+    -- set 'all scored rungs' vs benchmark 'MARKET last': 3 of 12 rungs scored (a value from every forecaster in the comparison; n_eff of the event = 1)
+       MARKET last      Brier 0.0010   log loss 0.0272
+       B sd0.35         Brier 0.0122   log loss 0.0815
+       C sd0.35         Brier 0.0129   log loss 0.0836
+       A sd0.35         Brier 0.0175   log loss 0.0957
+       D sd0.35         Brier 0.0234   log loss 0.1102
+       A sd0.8          Brier 0.0568   log loss 0.2255
+    -- set 'bracketing four' vs benchmark 'MARKET mid': 3 of 4 rungs scored (a value from every forecaster in the comparison; n_eff of the event = 1)
+       MARKET mid       Brier 0.0033   log loss 0.0518
+       B sd0.35         Brier 0.0122   log loss 0.0815
+       C sd0.35         Brier 0.0129   log loss 0.0836
+       A sd0.35         Brier 0.0175   log loss 0.0957
+       D sd0.35         Brier 0.0234   log loss 0.1102
+       A sd0.8          Brier 0.0568   log loss 0.2255
+    -- set 'bracketing four' vs benchmark 'MARKET mid<=10c': 3 of 4 rungs scored (a value from every forecaster in the comparison; n_eff of the event = 1)
+       MARKET mid<=10c  Brier 0.0033   log loss 0.0518
+       B sd0.35         Brier 0.0122   log loss 0.0815
+       C sd0.35         Brier 0.0129   log loss 0.0836
+       A sd0.35         Brier 0.0175   log loss 0.0957
+       D sd0.35         Brier 0.0234   log loss 0.1102
+       A sd0.8          Brier 0.0568   log loss 0.2255
+    -- set 'bracketing four' vs benchmark 'MARKET last': 3 of 4 rungs scored (a value from every forecaster in the comparison; n_eff of the event = 1)
+       MARKET last      Brier 0.0010   log loss 0.0272
+       B sd0.35         Brier 0.0122   log loss 0.0815
+       C sd0.35         Brier 0.0129   log loss 0.0836
+       A sd0.35         Brier 0.0175   log loss 0.0957
+       D sd0.35         Brier 0.0234   log loss 0.1102
+       A sd0.8          Brier 0.0568   log loss 0.2255
+
+  VERDICT STRINGS: the leg-1 line and clause-2 line above. The notes pre-registered NO Brier threshold for this event and NO seat: n_eff = 1.
+
+####################################################################################################
+# Rigs KXOILRIGS-26   [p7_scorekit_rigs1230.py]  exit 0
+####################################################################################################
+
+====================================================================================================
+P7 SCORE KIT  KXOILRIGS-26  (Baker Hughes oil rigs, final 2026 print; INVENTORY-707 K1/K3/K4)
+====================================================================================================
+FROZEN FORECAST (hard-coded from the sources)
+  FROZEN SOURCE research/ideas/INVENTORY-707.md
+    sha256 1f4fa1eeae7e5bf9bb9ac2ebc78599ff9e0ce74660aa2c5c34b82d59ad11232c
+    unchanged since the kit was built (hash recorded 2026-12-29)
+  FROZEN SOURCE research/notes/p7-rigs-scored-2026-12-23.md
+    sha256 ec179d44b20a87f839a9c9e2fccc553becf882e21bcb3aa1c6bfe9a2b63d6e05
+    unchanged since the kit was built (hash recorded 2026-12-29)
+  FROZEN SOURCE research/notes/inventory-weekly-census-2026-12-22.md
+    sha256 1c66c45069934930a21815f48d997379a63c996c56b9f5853ffe75aa7a59b069
+    unchanged since the kit was built (hash recorded 2026-12-29)
+  FROZEN SOURCE research/notes/code/p7_rigs_postprint_fair.py
+    sha256 bc4ebf83e21d17275c498f75121697145e12ad7f3ee837158a9054dc9f7f19c9
+    unchanged since the kit was built (hash recorded 2026-12-29)
+  point forecast 478 (K3); comparators {'last print 477 (no-change from the 12-23 print)': 477, 'census-note comparator 476': 476}; K1 80% interval (472, 481) (stated for the 12/23 print)
+  REPRODUCTION of the frozen fair P(final >= 480 | X = 477) from the embedded noise samples:
+    2026 noise, drift 0 (rule: c_buy)            frozen 0.133  kit 0.133  REPRODUCED
+    2024 noise, drift +1.17 (rule: c_sell)       frozen 0.216  kit 0.216  REPRODUCED
+    2026 noise, drift +1.17 (NOT in the rule)    frozen 0.200  kit 0.200  REPRODUCED
+    2024 noise, drift 0 (NOT in the rule)        frozen 0.157  kit 0.157  REPRODUCED
+  close 2026-12-30 17:59Z; the print: Baker Hughes Wed 2026-12-30 about 18:00Z (13:00 ET; ONE third-party calendar only, finviz, per the 12-23 note; the 2025 table ends 12/30/2025)
+  SETTLEMENT TIMING IS AMBIGUOUS (both readings): (a) the 12-30 print settles it, results appear shortly after 18:00Z; (b) the venue's expected expiration is 2027-01-07T15:00Z and the rules only say 'reported at the end of 2026':
+  the settling row may be a later AOGR row (12/31 or the first 2027 week), in which case the 12-30 print is NOT the settle print (K4: void the probe rule).
+
+SETTLEMENT
+  NOT YET SETTLED  (no rung of KXOILRIGS-26 has a result in the ledger; expected: 12-30 ~18:00Z+ if the 12-30 print settles it; otherwise by 2027-01-07T15:00Z (venue expected expiration); ledger last frame 2026-12-30 19:47Z)
+  RUNGS LISTED at the venue (data/meta/rules.json): 16 (370, 380, 390, 400, 410, 420, 430, 440, 450, 460, 470, 480, 490, 500, 550, 600); RECORDED in frames: 16; unrecorded rungs get no result in the ledger and cannot be scored
+  DATA READINESS KXOILRIGS-26 (all rungs)  (ledger last frame 2026-12-30 19:47Z; close 2026-12-30 17:59Z)
+    26-370                 frames  112  two-sided    0 (fine   0)  last two-sided n/a
+    26-380                 frames  112  two-sided    0 (fine   0)  last two-sided n/a
+    26-390                 frames  144  two-sided    0 (fine   0)  last two-sided n/a
+    26-400                 frames  144  two-sided    0 (fine   0)  last two-sided n/a
+    26-410                 frames  126  two-sided    0 (fine   0)  last two-sided n/a
+    26-420                 frames  191  two-sided    0 (fine   0)  last two-sided n/a
+    26-430                 frames  125  two-sided    0 (fine   0)  last two-sided n/a
+    26-440                 frames  138  two-sided    0 (fine   0)  last two-sided n/a
+    26-450                 frames  111  two-sided    0 (fine   0)  last two-sided n/a
+    26-460                 frames  139  two-sided   47 (fine   0)  last two-sided 2026-12-28 09:20Z
+    26-470                 frames  177  two-sided  169 (fine  58)  last two-sided 2026-12-30 17:42Z
+    26-480                 frames  323  two-sided  323 (fine  65)  last two-sided 2026-12-30 17:57Z
+    26-490                 frames  116  two-sided    4 (fine   0)  last two-sided 2026-12-20 01:07Z
+    26-500                 frames  195  two-sided  130 (fine   0)  last two-sided 2026-12-22 22:23Z
+    26-550                 frames  118  two-sided    0 (fine   0)  last two-sided n/a
+    26-600                 frames   65  two-sided    0 (fine   0)  last two-sided n/a
+    frames with >=3 two-sided rungs: 42; with >=5: 0; last frame with >=3: 2026-12-30 17:14Z
+  NOTE: only rungs that trade are recorded; the 480 rung is the frozen one: RECORDED two-sided
+
+  VERDICT: NOT YET SETTLED
+
+====================================================================================================
+SUMMARY
+====================================================================================================
+  EIA crude KXEIACRUDEW-26DEC30    exit 0
+      SETTLED ALL: 12 of 12 known rungs have results (settle ts 2026-12-30 16:00Z); settlement print in settle_values/panel.prints: 428.3
+      VERDICT (frozen wording): statements 1-3 above. The note pre-registered NO single scalar verdict, no seat and no trade; n_eff = 1: this is 'a data point toward the >= 8 l
+  SPR level KXSPRLVL-26DEC30       exit 0
+      SETTLED ALL: 12 of 12 known rungs have results (settle ts 2026-12-30 16:00Z); settlement print in settle_values/panel.prints: 255.7
+      VERDICT STRINGS: the leg-1 line and clause-2 line above. The notes pre-registered NO Brier threshold for this event and NO seat: n_eff = 1.
+  Rigs KXOILRIGS-26                exit 0
+      NOT YET SETTLED  (no rung of KXOILRIGS-26 has a result in the ledger; expected: 12-30 ~18:00Z+ if the 12-30 print settles it; otherwise by 2027-01-07T15:00Z (venue expect
+      VERDICT: NOT YET SETTLED
+  NEXT: any 'NOT YET SETTLED' above -> sync (`bash scripts/sync_data.sh`) and rerun; EIA/SPR settle about 16:20Z, rigs after the Baker Hughes print (~18:00Z) if the 12-30 row settles it.

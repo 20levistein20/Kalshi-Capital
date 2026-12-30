@@ -1,0 +1,88 @@
+P7 KXEIACRUDEW history study, part 3: close time, last hour, thin book  (pre-registration research/notes/p7-eia-history-2026-12-30.md)
+
+== A. THE REAL CLOSE TIME (market `close` field), the venue's settle time, and the release
+   EIA publishes Wednesdays 10:30 ET = 14:30Z in EDT weeks and 15:30Z in EST weeks (from 2026-11-01). The `close` field is one minute earlier. `exp` in the ledger is the contract's LATEST expiry
+   (7 days later), NOT the release (the pre-registration's remark 'exp = close + 1 min' was wrong; it is corrected here). settle = the venue's settle time of the rungs.
+   event    weekday close field  settle       settle-close  note
+   26SEP02  Wed  09-02 14:29Z 09-02 17:54Z       3.42 h  
+   26SEP09  Thu  09-10 15:55Z 09-10 18:59Z       3.07 h  Thursday close
+   26SEP16  Wed  09-16 14:29Z 09-16 17:47Z       3.31 h  
+   26SEP23  Wed  09-23 14:29Z 09-23 15:23Z       0.90 h  
+   26SEP30  Wed  09-30 14:29Z 09-30 15:14Z       0.75 h  
+   26OCT07  Wed  10-07 14:29Z 10-07 15:11Z       0.72 h  
+   26OCT14  Thu  10-15 14:29Z 10-15 16:41Z       2.21 h  Thursday close
+   26OCT21  Wed  10-21 14:29Z 10-21 15:44Z       1.26 h  
+   26OCT28  Wed  10-28 14:29Z 10-28 15:26Z       0.97 h  
+   26NOV04  Wed  11-04 15:29Z 11-04 16:19Z       0.84 h  
+   26NOV11  Wed  11-11 15:29Z 11-12 17:50Z      26.36 h  DELAYED: ladder closed a day before the release
+   26NOV18  Wed  11-18 15:29Z 11-18 16:36Z       1.13 h  
+   26NOV25  Wed  11-25 15:29Z 11-25 16:10Z       0.69 h  
+   26DEC02  Wed  12-02 15:29Z 12-02 16:10Z       0.69 h  
+   26DEC09  Wed  12-09 15:29Z 12-09 16:12Z       0.73 h  
+   26DEC16  Wed  12-16 15:29Z 12-16 16:12Z       0.73 h  
+   26DEC23  Wed  12-23 15:29Z 12-23 16:18Z       0.82 h  
+   26DEC30  Wed  12-30 15:29Z 12-30 16:00Z       0.53 h  
+
+== B. LAST HOUR ON THE CANDLE FRAMES (hist): the newest frame before the close, its quotes, and the volume
+   usable = both sides quoted and spread <= 12c; 'tight' = spread <= 5c; vol = contracts: last frame's hour (volh), the last 3 frames, and the week (sum over rungs of lifetime volume, history markets file)
+   event    last ttc h rungs two-sided usable tight med spr max spr vol last h  vol 3 h  vol week
+   26SEP09      142.92     1         0      0     0     n/a     n/a          0        2         3
+   26SEP16        0.48     1         1      0     0    0.39    0.39          0        1         1
+   26SEP30        0.48     5         5      4     1    0.09    0.32         32     1041      1873
+   26OCT07        0.48     9         9      9     9    0.01    0.04         54      171      4642
+   26OCT14        0.48    13        13      7     5    0.10    0.56         91      863     18747
+   26OCT21        0.48    12        12      1     0    0.56    0.85         47      114     24047
+   26OCT28        0.48     8         8      0     0    0.98    0.98         33       33        87
+   26NOV04        0.48    13        12      3     1    0.24    0.68        245      275     13682
+   26NOV11        0.48    13        13      9     6    0.10    0.45        345    20873     69658
+   26NOV18        0.48    12         7      3     2    0.13    0.30        381     1321     16270
+   26NOV25        0.48    12        12     12    12    0.04    0.05        199      832      6523
+   26DEC02        0.48    12        12     12     7    0.05    0.10        197      198      9378
+   26DEC09        0.48     9         9      9     2    0.09    0.10          0        0      2776
+   26DEC16        0.48    12        12     12     4    0.07    0.10        157      528      5269
+   (a frame lists only rungs that have a candle row that hour; 'rungs' = rungs present, not rungs listed on the venue.)
+
+== C. THE CENTRE IN THE LAST HOURS (hist weeks): fit at 2 h, 6 h and at `last`, move between them, print
+   event       mu 6h    mu 2h  mu last  |2h-6h| |last-2h|    print  (usable fits only, spread <= 12c, >= 4 rungs)
+   26SEP09       n/a      n/a      n/a      n/a       n/a   424.07
+   26SEP16       n/a      n/a      n/a      n/a       n/a   423.40
+   26SEP30       n/a      n/a   427.00      n/a       n/a   427.30
+   26OCT07    428.80   428.80   428.80     0.00      0.00   424.10
+   26OCT14    418.75   418.65   411.85     0.10      6.80   415.60
+   26OCT21       n/a      n/a      n/a      n/a       n/a   412.50
+   26OCT28       n/a      n/a      n/a      n/a       n/a   410.60
+   26NOV04    408.00   407.85      n/a     0.15       n/a   409.80
+   26NOV11       n/a   416.80   419.20      n/a      2.40   414.40
+   26NOV18    417.90   417.70      n/a     0.20       n/a   417.80
+   26NOV25    418.00   417.95   417.95     0.05      0.00   418.90
+   26DEC02    417.85   417.70   417.75     0.15      0.05   422.20
+   26DEC09    424.00   423.80   424.15     0.20      0.35   424.60
+   26DEC16    424.15   424.30   424.15     0.15      0.15   422.50
+   mean |move| 6h->2h 0.13 (n 8); 2h->last 1.39 (n 7) M bbl
+
+== D. RECORDED BOOKS (DEC23: 30-minute frames; DEC30: also every ~2 minutes): displayed size and two-sided counts at fixed minutes before the close
+   newest recorded frame at or before the mark, accepted if within 45 minutes before it (DEC23 has only the 30-minute frames: 'frame ttc min' shows how stale the frame is); size = displayed contracts at the best bid / best ask of rungs quoted on both sides;
+   'tight' = spread <= 5c; 'deep10' = both displayed sizes >= 10 contracts; 'both>=1' = both displayed sizes >= 1 contract (a displayed size of 0.01 is dust: a rested fraction of a contract); 'mid band' = rungs with YES mid 10-90c
+-- 26DEC23 (close 12-23 15:29Z; recorded frames 161; print 423.3)
+    min frame ttc min rungs two-sided tight deep10 both>=1 mid band med spr  bid size med/p10  ask size med/p10      fit mu (n,sd)
+    120         137.7    11        11     1      3      10        8    0.26            5/1.00            1/1.00                  -
+     60          76.5    11        11     1      3      10       10    0.26           10/1.00            7/1.00                  -
+     30          46.3    11         7     1      1       6        6    0.22            2/0.01            1/1.00                  -
+     10          16.5    11         6     1      1       6        4    0.35            3/2.00            1/1.00                  -
+      3          16.5    11         6     1      1       6        4    0.35            3/2.00            1/1.00                  -
+   newest recorded frame at or before the close: 15:12:31Z = 989 s before the close, 11 rungs listed
+   lifetime volume over the rungs at that frame: 7741 contracts
+   last frame rungs (strike: bid/ask, size bid x ask): 417: 0.97/0.98 1219x640.13; 418: 0.81/0.99 7x1; 419: 0.84/0.99 403.01x1; 420: 0.8/- 201x0; 421: 0.64/0.99 3x4; 422: 0.07/0.92 2.8x10; 423: 0.04/0.74 2x1; 424: -/0.72 0x7; 425: -/0.83 0x10.46; 426: -/0.85 0x23; 428: -/0.28 0x6
+-- 26DEC30 (close 12-30 15:29Z; recorded frames 363; print 428.3)
+    min frame ttc min rungs two-sided tight deep10 both>=1 mid band med spr  bid size med/p10  ask size med/p10      fit mu (n,sd)
+    120         135.5    12        12     3      4       9        7    0.09           20/1.01          592/0.01    429.35 (12,5.0)
+     60          61.7    12        12     3      2       8        6    0.08            3/0.01          190/0.01    429.40 (12,4.9)
+     30          30.7    12        12     2      5       8        6    0.09          200/0.02          190/0.01    429.35 (12,5.0)
+     10          11.0    12        12     1      3       7        6    0.10            4/0.01            2/0.01     432.35 (8,7.9)
+      3           3.0    12        12     1      3       7        6    0.10            1/0.01           26/1.00     432.25 (8,7.8)
+   newest recorded frame at or before the close: 15:27:58Z = 62 s before the close, 12 rungs listed
+   lifetime volume over the rungs at that frame: 15802 contracts
+   last frame rungs (strike: bid/ask, size bid x ask): 418: 0.87/0.98 0.01x1; 419: 0.86/0.99 0.02x1; 420: 0.88/0.97 27x150; 421: 0.87/0.97 150x159; 422: 0.87/0.95 150x0.01; 423: 0.89/0.94 0.01x1; 424: 0.83/0.91 4x0.01; 425: 0.77/0.87 150x150; 426: 0.7/0.89 150x200.98; 427: 0.11/0.76 1x150; 428: 0.13/0.79 0.01x176; 429: 0.11/0.79 1x26
+
+== E. WHAT THESE SAY (read with the numbers above)
+   The history frames are hourly CLOSING quotes with no size: they can show a spread and a mid, never what could be bought. The recorded frames are the only source of displayed size and cover two weeks.

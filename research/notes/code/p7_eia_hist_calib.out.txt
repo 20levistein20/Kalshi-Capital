@@ -1,0 +1,186 @@
+P7 KXEIACRUDEW history study, part 2: calibration by price band net of the taker fee  (pre-registration research/notes/p7-eia-history-2026-12-30.md)
+cell.py machinery: one observation per rung at the NEWEST frame whose time to close is in [h, h+1] hours, both sides quoted, spread <= 10c, band on the YES mid (low inclusive),
+net = payout - price - taker fee (the 100-lot ceil of 0.07*p*(1-p), cell.py's), c per contract, held to settlement; nested rungs of a week = ONE bet (the week's mean).
+hist = hourly CANDLE closing quotes (size unknown), rec = recorded frames (displayed size). Weeks are scored apart per source.
+
+  hist: events with a frame in some window: 12; first close day used 2026-09-30, last 2026-12-16
+  rec: events with a frame in some window: 2; first close day used 2026-12-23, last 2026-12-30
+
+== A. DESCRIPTIVE TABLE: 5 horizons x 5 bands x 2 sides = 50 look-cells (the 10 pre-registered cells are 10 of them; honest --tried = 50). No verdicts here.
+   cell = side/band of the YES mid; weeks = events with a rung in the cell; rungs; mid = mean YES mid; YEShit = share of those rungs that settled YES; net = event-mean c/contract, t over weeks; lost = losing weeks
+-- hist (candle closes)
+      h    band side weeks rungs    mid YEShit   net c      t lost
+     72   3-15  yes      4     6   12.2   0.00 -14.58c -13.44    4
+     72   3-15  no       4     6   12.2   0.00 +11.26c  13.05    0
+     72  15-35  yes     10    24   24.5   0.12  -9.16c  -0.85    7
+     72  15-35  no      10    24   24.5   0.12  +3.53c   0.33    3
+     72  35-65  yes     11    32   49.3   0.34 -10.32c  -0.74    6
+     72  35-65  no      11    32   49.3   0.34  +3.68c   0.27    5
+     72  65-85  yes     11    30   75.5   0.83 +10.23c   1.09    2
+     72  65-85  no      11    30   75.5   0.83 -15.09c  -1.61    9
+     72  85-97  yes     10    16   89.1   0.94  -0.66c  -0.07    1
+     72  85-97  no      10    16   89.1   0.94  -3.65c  -0.37    9
+     24   3-15  yes      3     3   12.0   0.00 -13.44c  -8.78    3
+     24   3-15  no       3     3   12.0   0.00 +10.63c   9.35    0
+     24  15-35  yes      9    21   23.9   0.14  -7.67c  -0.71    6
+     24  15-35  no       9    21   23.9   0.14  +1.77c   0.16    3
+     24  35-65  yes     10    25   49.9   0.56  -0.32c  -0.02    5
+     24  35-65  no      10    25   49.9   0.56  -7.40c  -0.51    6
+     24  65-85  yes      8    22   77.4   0.95 +15.35c   3.88    1
+     24  65-85  no       8    22   77.4   0.95 -19.85c  -5.07    7
+     24  85-97  yes      9    14   89.7   1.00  +9.37c   9.44    0
+     24  85-97  no       9    14   89.7   1.00 -12.50c -11.81    9
+      6   3-15  yes      5    13    7.1   0.15 +11.18c   0.53    4
+      6   3-15  no       5    13    7.1   0.15 -15.66c  -0.76    1
+      6  15-35  yes      7    10   24.6   0.10 -14.99c  -1.09    6
+      6  15-35  no       7    10   24.6   0.10  +8.34c   0.59    1
+      6  35-65  yes      6    12   44.1   0.25 -15.61c  -0.99    4
+      6  35-65  no       6    12   44.1   0.25  +7.14c   0.45    3
+      6  65-85  yes      6     9   77.3   1.00 +20.17c  11.30    0
+      6  65-85  no       6     9   77.3   1.00 -28.00c  -9.35    6
+      6  85-97  yes      7     9   90.9   1.00  +7.56c   4.77    0
+      6  85-97  no       7     9   90.9   1.00 -11.98c -13.12    7
+      2   3-15  yes      5    11    5.7   0.09  +2.55c   0.24    4
+      2   3-15  no       5    11    5.7   0.09  -6.22c  -0.59    1
+      2  15-35  yes      8    13   24.2   0.08 -16.38c  -1.37    7
+      2  15-35  no       8    13   24.2   0.08  +9.00c   0.73    1
+      2  35-65  yes      8    14   48.7   0.36  -3.84c  -0.22    4
+      2  35-65  no       8    14   48.7   0.36  -5.98c  -0.35    4
+      2  65-85  yes      7    12   78.4   0.92 +11.20c   1.69    1
+      2  65-85  no       7    12   78.4   0.92 -18.86c  -3.22    6
+      2  85-97  yes      9    15   91.1   1.00  +6.50c   5.88    0
+      2  85-97  no       9    15   91.1   1.00 -11.56c  -9.02    9
+-- rec (recorded frames)
+      h    band side weeks rungs    mid YEShit   net c      t lost
+     72   3-15  yes      1     2    5.3   0.00  -6.39c    n/a    1
+     72   3-15  no       1     2    5.3   0.00  +4.20c    n/a    0
+     72  15-35  yes      1     1   30.5   1.00 +67.50c    n/a    0
+     72  15-35  no       1     1   30.5   1.00 -71.47c    n/a    1
+     72  35-65  yes      2     3   56.2   1.00 +37.59c    n/a    0
+     72  35-65  no       2     3   56.2   1.00 -47.98c    n/a    2
+     72  65-85  yes      1     1   71.5   1.00 +25.62c    n/a    0
+     72  65-85  no       1     1   71.5   1.00 -31.47c    n/a    1
+     24   3-15  yes      1     1    5.5   1.00 +93.60c    n/a    0
+     24   3-15  no       1     1    5.5   1.00 -95.34c    n/a    1
+     24  15-35  yes      1     1   28.5   0.00 -30.45c    n/a    1
+     24  15-35  no       1     1   28.5   0.00 +26.58c    n/a    0
+     24  35-65  yes      2     4   49.8   1.00 +46.29c    n/a    0
+     24  35-65  no       2     4   49.8   1.00 -54.22c    n/a    2
+     24  65-85  yes      1     2   76.8   1.00 +21.29c    n/a    0
+     24  65-85  no       1     2   76.8   1.00 -25.27c    n/a    1
+     24  85-97  yes      1     2   92.2   1.00  +5.61c    n/a    0
+     24  85-97  no       1     2   92.2   1.00 -10.10c    n/a    1
+      6  35-65  yes      1     2   54.0   0.50 -10.12c    n/a    1
+      6  35-65  no       1     2   54.0   0.50  -2.17c    n/a    1
+      6  65-85  yes      1     3   77.3   1.00 +17.29c    n/a    0
+      6  65-85  no       1     3   77.3   1.00 -28.38c    n/a    1
+      6  85-97  yes      1     7   92.0   1.00  +5.07c    n/a    0
+      6  85-97  no       1     7   92.0   1.00 -11.22c    n/a    1
+      2  35-65  yes      1     1   43.5   0.00 -49.75c    n/a    1
+      2  35-65  no       1     1   43.5   0.00 +37.33c    n/a    0
+      2  65-85  yes      1     4   74.4   1.00 +20.11c    n/a    0
+      2  65-85  no       1     4   74.4   1.00 -31.45c    n/a    1
+      2  85-97  yes      1     7   92.0   1.00  +4.94c    n/a    0
+      2  85-97  no       1     7   92.0   1.00 -11.37c    n/a    1
+
+== B. THE 10 PRE-REGISTERED CELLS (number tried 10; cell.py --tried 50). Verdict rule (fixed before the run): not evidence < 8 weeks; null = mean <= 0 or t < 2.0 (8+ weeks);
+   unproven = 8-19 weeks, mean > 0, t >= 2.0, both halves > 0; holds = >= 20 weeks, mean > 0, t >= 2.8, both halves > 0. NO CELL CAN HOLD: at most 14 candle weeks exist.
+
+C1: h 24-25 h before the close, buy YES on YES mid 3-15c   [cell.events_of cross-check: IDENTICAL]
+   hist rungs 3 in 3 weeks: mean price paid 12.7c + fee 0.78c = break-even win rate 13.4%; observed win rate 0.0% (rung level; rungs of a week are not independent)
+   hist weeks   weeks  3  net -13.44c  t -8.78  losing weeks 3  worst -15.9c  halves -15.90c / -12.21c
+   losing weeks 3 of 3: one-sided 95% upper bound on the losing-week rate 100.0%
+   week-level win rate 0/3: one-sided 95% bounds [0.0%, 63.2%] vs break-even 13.4% -> break-even NOT excluded (cannot tell from fair pricing)
+   weeks: 26NOV18 -15.9c x1; 26NOV25 -10.6c x1; 26DEC09 -13.8c x1
+   rec weeks (recorded frames, size shown): 26DEC30 +93.6c x1 size med 7151
+   MIXED hist+rec weeks  4  net +13.32c  t 0.50  losing weeks 3  worst -15.9c  halves -13.27c / +39.90c   (labelled mixed: NOT the verdict pool)
+   VERDICT C1: NOT EVIDENCE (3 candle weeks, t -8.78, mean -13.44c, halves -15.90c / -12.21c, 3 losing; bound 100.0%)
+
+C2: h 24-25 h before the close, buy NO on YES mid 85-97c   [cell.events_of cross-check: IDENTICAL]
+   hist rungs 14 in 9 weeks: mean price paid 11.4c + fee 0.70c = break-even win rate 12.1%; observed win rate 0.0% (rung level; rungs of a week are not independent)
+   hist weeks   weeks  9  net -12.50c  t -11.81  losing weeks 9  worst -15.9c  halves -10.36c / -14.22c
+   losing weeks 9 of 9: one-sided 95% upper bound on the losing-week rate 100.0%
+   week-level win rate 0/9: one-sided 95% bounds [0.0%, 28.3%] vs break-even 12.1% -> break-even NOT excluded (cannot tell from fair pricing)
+   weeks: 26SEP30 -6.4c x1; 26OCT07 -12.7c x1; 26NOV04 -8.9c x3; 26NOV11 -13.4c x3; 26NOV18 -12.7c x1; 26NOV25 -14.9c x1; 26DEC02 -15.9c x1; 26DEC09 -15.9c x1; 26DEC16 -11.7c x2
+   rec weeks (recorded frames, size shown): 26DEC23 -10.1c x2 size med 950
+   MIXED hist+rec weeks 10  net -12.26c  t -12.55  losing weeks 10  worst -15.9c  halves -10.83c / -13.69c   (labelled mixed: NOT the verdict pool)
+   VERDICT C2: NULL (9 candle weeks, t -11.81, mean -12.50c, halves -10.36c / -14.22c, 9 losing; bound 100.0%)
+
+C3: h 24-25 h before the close, buy YES on YES mid 85-97c   [cell.events_of cross-check: IDENTICAL]
+   hist rungs 14 in 9 weeks: mean price paid 90.7c + fee 0.59c = break-even win rate 91.3%; observed win rate 100.0% (rung level; rungs of a week are not independent)
+   hist weeks   weeks  9  net +9.37c  t 9.44  losing weeks 0  worst +3.7c  halves +7.02c / +11.26c
+   losing weeks 0 of 9: one-sided 95% upper bound on the losing-week rate 28.3% (rule of three form 1 - 0.05^(1/n) = 28.3%)
+   week-level win rate 9/9: one-sided 95% bounds [71.7%, 100.0%] vs break-even 91.3% -> break-even NOT excluded (cannot tell from fair pricing); zero losses would need 33 weeks in a row to clear it
+   weeks: 26SEP30 +3.7c x1; 26OCT07 +10.3c x1; 26NOV04 +6.6c x3; 26NOV11 +7.5c x3; 26NOV18 +10.3c x1; 26NOV25 +12.2c x1; 26DEC02 +11.3c x1; 26DEC09 +13.2c x1; 26DEC16 +9.4c x2
+   rec weeks (recorded frames, size shown): 26DEC23 +5.6c x2 size med 14624
+   MIXED hist+rec weeks 10  net +9.00c  t 9.33  losing weeks 0  worst +3.7c  halves +7.68c / +10.32c   (labelled mixed: NOT the verdict pool)
+   VERDICT C3: UNPROVEN (9 candle weeks, t 9.44, mean +9.37c, halves +7.02c / +11.26c, 0 losing; bound 28.3%)
+
+C4: h 24-25 h before the close, buy NO on YES mid 3-15c   [cell.events_of cross-check: IDENTICAL]
+   hist rungs 3 in 3 weeks: mean price paid 88.7c + fee 0.71c = break-even win rate 89.4%; observed win rate 100.0% (rung level; rungs of a week are not independent)
+   hist weeks   weeks  3  net +10.63c  t 9.35  losing weeks 0  worst +8.4c  halves +12.20c / +9.84c
+   losing weeks 0 of 3: one-sided 95% upper bound on the losing-week rate 63.2% (rule of three form 1 - 0.05^(1/n) = 63.2%)
+   week-level win rate 3/3: one-sided 95% bounds [36.8%, 100.0%] vs break-even 89.4% -> break-even NOT excluded (cannot tell from fair pricing); zero losses would need 27 weeks in a row to clear it
+   weeks: 26NOV18 +12.2c x1; 26NOV25 +8.4c x1; 26DEC09 +11.3c x1
+   rec weeks (recorded frames, size shown): 26DEC30 -95.3c x1 size med 16819
+   MIXED hist+rec weeks  4  net -15.86c  t -0.60  losing weeks 1  worst -95.3c  halves +10.31c / -42.04c   (labelled mixed: NOT the verdict pool)
+   VERDICT C4: NOT EVIDENCE (3 candle weeks, t 9.35, mean +10.63c, halves +12.20c / +9.84c, 0 losing; bound 63.2%)
+
+C5: h 2-3 h before the close, buy YES on YES mid 3-15c   [cell.events_of cross-check: IDENTICAL]
+   hist rungs 11 in 5 weeks: mean price paid 7.3c + fee 0.47c = break-even win rate 7.7%; observed win rate 9.1% (rung level; rungs of a week are not independent)
+   hist weeks   weeks  5  net +2.55c  t 0.24  losing weeks 4  worst -11.7c  halves -5.87c / +8.15c
+   losing weeks 4 of 5: one-sided 95% upper bound on the losing-week rate 99.0%
+   week-level win rate 1/5: one-sided 95% bounds [1.0%, 65.7%] vs break-even 7.7% -> break-even NOT excluded (cannot tell from fair pricing)
+   weeks: 26OCT14 -7.5c x4; 26NOV04 -4.3c x1; 26NOV25 -8.5c x2; 26DEC02 +44.7c x2; 26DEC16 -11.7c x2
+   MIXED hist+rec weeks  5  net +2.55c  t 0.24  losing weeks 4  worst -11.7c  halves -5.87c / +8.15c   (labelled mixed: NOT the verdict pool)
+   VERDICT C5: NOT EVIDENCE (5 candle weeks, t 0.24, mean +2.55c, halves -5.87c / +8.15c, 4 losing; bound 99.0%)
+
+C6: h 2-3 h before the close, buy NO on YES mid 85-97c   [cell.events_of cross-check: IDENTICAL]
+   hist rungs 15 in 9 weeks: mean price paid 11.1c + fee 0.68c = break-even win rate 11.8%; observed win rate 0.0% (rung level; rungs of a week are not independent)
+   hist weeks   weeks  9  net -11.56c  t -9.02  losing weeks 9  worst -19.0c  halves -14.05c / -9.57c
+   losing weeks 9 of 9: one-sided 95% upper bound on the losing-week rate 100.0%
+   week-level win rate 0/9: one-sided 95% bounds [0.0%, 28.3%] vs break-even 11.8% -> break-even NOT excluded (cannot tell from fair pricing)
+   weeks: 26SEP30 -10.6c x1; 26OCT07 -12.7c x1; 26NOV04 -13.8c x1; 26NOV11 -19.0c x3; 26NOV18 -4.8c x2; 26NOV25 -9.6c x2; 26DEC02 -9.6c x2; 26DEC09 -11.2c x2; 26DEC16 -12.7c x1
+   rec weeks (recorded frames, size shown): 26DEC30 -11.4c x7 size med 20
+   MIXED hist+rec weeks 10  net -11.54c  t -10.07  losing weeks 10  worst -19.0c  halves -12.20c / -10.88c   (labelled mixed: NOT the verdict pool)
+   VERDICT C6: NULL (9 candle weeks, t -9.02, mean -11.56c, halves -14.05c / -9.57c, 9 losing; bound 100.0%)
+
+C7: h 2-3 h before the close, buy YES on YES mid 85-97c   [cell.events_of cross-check: IDENTICAL]
+   hist rungs 15 in 9 weeks: mean price paid 93.3c + fee 0.43c = break-even win rate 93.8%; observed win rate 100.0% (rung level; rungs of a week are not independent)
+   hist weeks   weeks  9  net +6.50c  t 5.88  losing weeks 0  worst +1.9c  halves +9.37c / +4.20c
+   losing weeks 0 of 9: one-sided 95% upper bound on the losing-week rate 28.3% (rule of three form 1 - 0.05^(1/n) = 28.3%)
+   week-level win rate 9/9: one-sided 95% bounds [71.7%, 100.0%] vs break-even 93.8% -> break-even NOT excluded (cannot tell from fair pricing); zero losses would need 47 weeks in a row to clear it
+   weeks: 26SEP30 +6.5c x1; 26OCT07 +10.3c x1; 26NOV04 +10.3c x1; 26NOV11 +10.3c x3; 26NOV18 +2.3c x2; 26NOV25 +6.1c x2; 26DEC02 +1.9c x2; 26DEC09 +4.2c x2; 26DEC16 +6.5c x1
+   rec weeks (recorded frames, size shown): 26DEC30 +4.9c x7 size med 1700
+   MIXED hist+rec weeks 10  net +6.34c  t 6.33  losing weeks 0  worst +1.9c  halves +7.96c / +4.72c   (labelled mixed: NOT the verdict pool)
+   VERDICT C7: UNPROVEN (9 candle weeks, t 5.88, mean +6.50c, halves +9.37c / +4.20c, 0 losing; bound 28.3%)
+
+C8: h 2-3 h before the close, buy NO on YES mid 3-15c   [cell.events_of cross-check: IDENTICAL]
+   hist rungs 11 in 5 weeks: mean price paid 95.8c + fee 0.28c = break-even win rate 96.1%; observed win rate 90.9% (rung level; rungs of a week are not independent)
+   hist weeks   weeks  5  net -6.22c  t -0.59  losing weeks 1  worst -48.6c  halves +3.38c / -12.62c
+   losing weeks 1 of 5: one-sided 95% upper bound on the losing-week rate 65.7%
+   week-level win rate 4/5: one-sided 95% bounds [34.3%, 99.0%] vs break-even 96.1% -> break-even NOT excluded (cannot tell from fair pricing)
+   weeks: 26OCT14 +4.0c x4; 26NOV04 +2.8c x1; 26NOV25 +5.6c x2; 26DEC02 -48.6c x2; 26DEC16 +5.1c x2
+   MIXED hist+rec weeks  5  net -6.22c  t -0.59  losing weeks 1  worst -48.6c  halves +3.38c / -12.62c   (labelled mixed: NOT the verdict pool)
+   VERDICT C8: NOT EVIDENCE (5 candle weeks, t -0.59, mean -6.22c, halves +3.38c / -12.62c, 1 losing; bound 65.7%)
+
+C9: h 6-7 h before the close, buy YES on YES mid 3-15c   [cell.events_of cross-check: IDENTICAL]
+   hist rungs 13 in 5 weeks: mean price paid 9.2c + fee 0.58c = break-even win rate 9.8%; observed win rate 15.4% (rung level; rungs of a week are not independent)
+   hist weeks   weeks  5  net +11.18c  t 0.53  losing weeks 4  worst -13.4c  halves -7.88c / +23.88c
+   losing weeks 4 of 5: one-sided 95% upper bound on the losing-week rate 99.0%
+   week-level win rate 1/5: one-sided 95% bounds [1.0%, 65.7%] vs break-even 9.8% -> break-even NOT excluded (cannot tell from fair pricing)
+   weeks: 26OCT14 -10.4c x5; 26NOV04 -5.3c x1; 26NOV25 -10.1c x2; 26DEC02 +95.2c x2; 26DEC16 -13.4c x3
+   MIXED hist+rec weeks  5  net +11.18c  t 0.53  losing weeks 4  worst -13.4c  halves -7.88c / +23.88c   (labelled mixed: NOT the verdict pool)
+   VERDICT C9: NOT EVIDENCE (5 candle weeks, t 0.53, mean +11.18c, halves -7.88c / +23.88c, 4 losing; bound 99.0%)
+
+C10: h 6-7 h before the close, buy NO on YES mid 85-97c   [cell.events_of cross-check: IDENTICAL]
+   hist rungs 9 in 7 weeks: mean price paid 10.8c + fee 0.67c = break-even win rate 11.4%; observed win rate 0.0% (rung level; rungs of a week are not independent)
+   hist weeks   weeks  7  net -11.98c  t -13.12  losing weeks 7  worst -15.9c  halves -13.09c / -11.16c
+   losing weeks 7 of 7: one-sided 95% upper bound on the losing-week rate 100.0%
+   week-level win rate 0/7: one-sided 95% bounds [0.0%, 34.8%] vs break-even 11.4% -> break-even NOT excluded (cannot tell from fair pricing)
+   weeks: 26OCT07 -12.7c x1; 26NOV04 -15.9c x1; 26NOV18 -10.6c x1; 26NOV25 -8.5c x2; 26DEC02 -11.7c x1; 26DEC09 -10.6c x2; 26DEC16 -13.8c x1
+   rec weeks (recorded frames, size shown): 26DEC30 -11.2c x7 size med 14
+   MIXED hist+rec weeks  8  net -11.89c  t -14.92  losing weeks 8  worst -15.9c  halves -11.94c / -11.84c   (labelled mixed: NOT the verdict pool)
+   VERDICT C10: NOT EVIDENCE (7 candle weeks, t -13.12, mean -11.98c, halves -13.09c / -11.16c, 7 losing; bound 100.0%)
+
+== C. SUMMARY OF VERDICTS: C1 not evidence, C2 null, C3 unproven, C4 not evidence, C5 not evidence, C6 null, C7 unproven, C8 not evidence, C9 not evidence, C10 not evidence

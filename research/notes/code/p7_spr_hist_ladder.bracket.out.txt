@@ -1,0 +1,207 @@
+== P7 SPR history, ladder vs persistence and taker test, print fill = bracket ==
+prereg block sha256 43e70e5dfe0d1d6f0c0e02c6cda35736cbd5e7e8909d771e587842e82723c7ff MATCHES the frozen hash
+series: 53 weeks 2025-12-26..2026-12-25; panel prints 19, csv 25, bracket-mid 9
+first quoted close day used: 08-26 14:29Z | weeks 19
+
+-- availability (weeks with a frame <=3 h before the horizon; rungs quoted per frame) ------------------
+  h   weeks  rungs/frame  two-sided/frame  ask-only  bid-only | C_mid  C_ask(prereg)  C_ask_env(added)  fit(sd ident.)  C_brk(added) | recorded(size) frames
+  168     3     8.33        3.33          5.00     0.00   |   0     1              1                0            1   | 0
+   72    14     2.14        0.86          1.14     0.14   |   2     5              5                2            4   | 1
+   24    16     3.56        0.25          1.69     1.62   |   0     0              0                0            6   | 2
+    6    16     3.06        0.12          1.38     1.56   |   0     2              0                0            6   | 1
+
+-- bound bracket (Kb < median <= Ka) coverage: weeks with a lower bound Kb, with an upper bound Ka, both, and the print inside (Kb, Ka] ------
+  h=168: weeks  3; Kb exists  1 (print above Kb in  1); Ka exists  1 (print <= Ka in  1); both  1 (print inside in  1); inconsistent (Ka<=Kb) 0
+  h= 72: weeks 14; Kb exists  8 (print above Kb in  8); Ka exists  9 (print <= Ka in  7); both  4 (print inside in  2); inconsistent (Ka<=Kb) 0
+  h= 24: weeks 16; Kb exists 10 (print above Kb in 10); Ka exists 10 (print <= Ka in 10); both  6 (print inside in  6); inconsistent (Ka<=Kb) 0
+  h=  6: weeks 16; Kb exists 10 (print above Kb in 10); Ka exists 12 (print <= Ka in 12); both  7 (print inside in  7); inconsistent (Ka<=Kb) 0
+
+-- ladder centre vs the print, weeks where the centre exists (error = print - centre) -----------------
+  h  week    k  print   L_hat(R1)  C_mid   C_ask  C_ask_env  C_brk(Kb,Ka)       fit(mu,sd)      rung quotes (K:yb/ya)
+  168 26OCT14 1  282.50   282.20    -   282.81 282.81  282.50(282.0,283.0)  -            276:0.98/0.99 277:0.98/0.99 278:0.98/0.99 279:0.98/0.99 280:0.98/0.99 281:0.98/0.99 282:0.77/0.94 283:0.01/0.40 284:0.01/0.10 285:0.01/0.02 286:0.01/0.02 287:0.01/0.02
+   72 26AUG26 1  289.70   288.30 289.10 289.25 289.25     -  (None,290.0)  (289.10,1.55)  289:0.49/0.56 290:0.25/0.32 291:0.08/0.14
+   72 26SEP16 1  285.00   284.20    -   284.53 284.53  284.50(284.0,285.0)  -            282:0.73/0.97 284:0.57/0.77 285:0.13/0.26
+   72 26SEP23 1  284.60   284.60    -   284.01 284.01  284.00(283.0,285.0)  -            282:0.84/0.98 283:0.85/0.96 285:0.02/0.05
+   72 26OCT21 1  282.50   282.00    -   281.78 281.78  281.50(281.0,282.0)  -            281:0.80/0.88 282:0.04/0.39
+   72 26NOV25 1  273.50   273.22 272.92 272.94 272.94  272.50(272.0,273.0)  (272.92,1.15)  272:0.75/0.83 273:0.47/0.48
+   24 26AUG26 1  289.70   288.30    -      -      -    289.50(289.0,290.0)  -            285:0.97/0.00 287:0.96/0.00 288:0.95/0.00 289:0.96/0.00 290:0.00/0.05 291:0.00/0.05 293:0.00/0.02
+   24 26SEP02 1  286.60   285.90    -      -      -    286.50(286.0,287.0)  -            282:0.98/0.00 283:0.99/0.00 284:0.99/0.00 285:0.99/0.00 286:0.99/0.00 287:0.00/0.09 288:0.00/0.07 291:0.00/0.11 292:0.00/0.18 293:0.00/0.01 294:0.00/0.01 295:0.00/0.01
+   24 26SEP16 1  285.00   284.20    -      -      -    284.50(284.0,285.0)  -            282:0.98/0.00 283:0.98/0.00 284:0.95/0.00 285:0.07/0.18
+   24 26OCT07 1  283.00   283.00    -      -      -    282.00(281.0,283.0)  -            281:0.99/0.00 283:0.06/0.13 286:0.00/0.01
+   24 26NOV11 1  279.50   281.80    -      -      -    279.50(279.0,280.0)  -            278:0.92/0.00 279:0.92/0.00 280:0.00/0.09 281:0.00/0.08 282:0.00/0.07
+   24 26DEC23 1  259.50   259.50    -      -      -    259.50(259.0,260.0)  -            258:0.92/0.00 259:0.91/0.00 260:0.00/0.08 261:0.00/0.02 262:0.00/0.01
+    6 26SEP02 1  286.60   285.90    -      -      -    286.50(286.0,287.0)  -            282:0.98/0.00 283:0.96/0.00 284:0.99/0.00 285:0.99/0.00 286:0.98/0.00 287:0.00/0.09 288:0.00/0.07 291:0.00/0.13 292:0.00/0.01 294:0.00/0.15
+    6 26SEP16 1  285.00   284.20    -      -      -    284.00(283.0,285.0)  -            281:0.91/0.00 282:0.98/0.00 283:0.98/0.00 285:0.07/0.16
+    6 26SEP23 1  284.60   284.60    -   286.71    -       -  (None,285.0)  -            285:0.00/0.18 286:0.00/0.98 287:0.00/0.30 290:0.00/0.02
+    6 26SEP30 1  283.80   284.20    -      -      -    283.50(283.0,284.0)  -            280:0.99/0.00 281:0.99/0.00 282:0.98/0.00 283:0.98/0.00 284:0.00/0.03
+    6 26OCT28 1  282.60   282.50    -      -      -    282.00(281.0,283.0)  -            280:0.96/0.00 281:0.96/0.00 283:0.00/0.03
+    6 26NOV25 1  273.50   273.22    -      -      -    273.50(272.0,275.0)  -            271:0.91/0.00 272:0.91/0.00 275:0.00/0.07
+    6 26DEC02 1  270.50   270.64    -      -      -    269.50(268.0,271.0)  -            267:0.60/0.00 268:0.60/0.00 271:0.00/0.10
+    6 26DEC16 1  263.50   264.50    -   271.36    -       -  (None,264.0)  -            264:0.00/0.07 270:0.00/0.11 271:0.00/0.75 272:0.00/0.05
+
+-- PAIRED comparison: persistence rules vs ladder centre on the same weeks and print ---------------
+ centre = c_mid:
+  h=168: n=0 paired weeks (not measurable)
+  h= 72 ladder  : n=  2 bias +0.588 sd 0.012 RMSE 0.588 MAE 0.588 P(|e|>0.5) 100.0% P(|e|>1.0)  0.0%
+        R1     : n=  2 bias +0.839 sd 0.793 RMSE 1.009 MAE 0.839 P(|e|>0.5) 50.0% P(|e|>1.0) 50.0%
+        R2     : n=  2 bias +1.004 sd 1.337 RMSE 1.379 MAE 1.004 P(|e|>0.5) 50.0% P(|e|>1.0) 50.0%
+        R3     : n=  2 bias -0.326 sd 1.415 RMSE 1.052 MAE 1.001 P(|e|>0.5) 100.0% P(|e|>1.0) 50.0%
+  h= 24: n=0 paired weeks (not measurable)
+  h=  6: n=0 paired weeks (not measurable)
+ centre = c_ask:
+  h=168 ladder  : n=  1 bias -0.315 sd nan RMSE 0.315 MAE 0.315 P(|e|>0.5)  0.0% P(|e|>1.0)  0.0%
+        R1     : n=  1 bias +0.300 sd nan RMSE 0.300 MAE 0.300 P(|e|>0.5)  0.0% P(|e|>1.0)  0.0%
+        R2     : n=  1 bias +0.300 sd nan RMSE 0.300 MAE 0.300 P(|e|>0.5)  0.0% P(|e|>1.0)  0.0%
+        R3     : n=  1 bias +0.100 sd nan RMSE 0.100 MAE 0.100 P(|e|>0.5)  0.0% P(|e|>1.0)  0.0%
+  h= 72 ladder  : n=  5 bias +0.558 sd 0.110 RMSE 0.567 MAE 0.558 P(|e|>0.5) 60.0% P(|e|>1.0)  0.0%
+        R1     : n=  5 bias +0.596 sd 0.537 RMSE 0.765 MAE 0.596 P(|e|>0.5) 40.0% P(|e|>1.0) 20.0%
+        R2     : n=  5 bias +0.962 sd 0.841 RMSE 1.221 MAE 0.962 P(|e|>0.5) 60.0% P(|e|>1.0) 40.0%
+        R3     : n=  5 bias +0.925 sd 1.570 RMSE 1.681 MAE 1.455 P(|e|>0.5) 100.0% P(|e|>1.0) 60.0%
+  h= 24: n=0 paired weeks (not measurable)
+  h=  6 ladder  : n=  2 bias -4.982 sd 4.067 RMSE 5.752 MAE 4.982 P(|e|>0.5) 100.0% P(|e|>1.0) 100.0%
+        R1     : n=  2 bias -0.500 sd 0.707 RMSE 0.707 MAE 0.500 P(|e|>0.5) 50.0% P(|e|>1.0)  0.0%
+        R2     : n=  2 bias -0.300 sd 0.990 RMSE 0.762 MAE 0.700 P(|e|>0.5) 50.0% P(|e|>1.0)  0.0%
+        R3     : n=  2 bias +0.363 sd 1.927 RMSE 1.410 MAE 1.363 P(|e|>0.5) 100.0% P(|e|>1.0) 50.0%
+ centre = c_env:
+  h=168 ladder  : n=  1 bias -0.315 sd nan RMSE 0.315 MAE 0.315 P(|e|>0.5)  0.0% P(|e|>1.0)  0.0%
+        R1     : n=  1 bias +0.300 sd nan RMSE 0.300 MAE 0.300 P(|e|>0.5)  0.0% P(|e|>1.0)  0.0%
+        R2     : n=  1 bias +0.300 sd nan RMSE 0.300 MAE 0.300 P(|e|>0.5)  0.0% P(|e|>1.0)  0.0%
+        R3     : n=  1 bias +0.100 sd nan RMSE 0.100 MAE 0.100 P(|e|>0.5)  0.0% P(|e|>1.0)  0.0%
+  h= 72 ladder  : n=  5 bias +0.558 sd 0.110 RMSE 0.567 MAE 0.558 P(|e|>0.5) 60.0% P(|e|>1.0)  0.0%
+        R1     : n=  5 bias +0.596 sd 0.537 RMSE 0.765 MAE 0.596 P(|e|>0.5) 40.0% P(|e|>1.0) 20.0%
+        R2     : n=  5 bias +0.962 sd 0.841 RMSE 1.221 MAE 0.962 P(|e|>0.5) 60.0% P(|e|>1.0) 40.0%
+        R3     : n=  5 bias +0.925 sd 1.570 RMSE 1.681 MAE 1.455 P(|e|>0.5) 100.0% P(|e|>1.0) 60.0%
+  h= 24: n=0 paired weeks (not measurable)
+  h=  6: n=0 paired weeks (not measurable)
+ centre = c_brk:
+  h=168 ladder  : n=  1 bias +0.000 sd nan RMSE 0.000 MAE 0.000 P(|e|>0.5)  0.0% P(|e|>1.0)  0.0%
+        R1     : n=  1 bias +0.300 sd nan RMSE 0.300 MAE 0.300 P(|e|>0.5)  0.0% P(|e|>1.0)  0.0%
+        R2     : n=  1 bias +0.300 sd nan RMSE 0.300 MAE 0.300 P(|e|>0.5)  0.0% P(|e|>1.0)  0.0%
+        R3     : n=  1 bias +0.100 sd nan RMSE 0.100 MAE 0.100 P(|e|>0.5)  0.0% P(|e|>1.0)  0.0%
+  h= 72 ladder  : n=  4 bias +0.775 sd 0.263 RMSE 0.808 MAE 0.775 P(|e|>0.5) 75.0% P(|e|>1.0)  0.0%
+        R1     : n=  4 bias +0.395 sd 0.339 RMSE 0.492 MAE 0.395 P(|e|>0.5) 25.0% P(|e|>1.0)  0.0%
+        R2     : n=  4 bias +0.715 sd 0.732 RMSE 0.955 MAE 0.715 P(|e|>0.5) 50.0% P(|e|>1.0) 25.0%
+        R3     : n=  4 bias +0.987 sd 1.806 RMSE 1.849 MAE 1.650 P(|e|>0.5) 100.0% P(|e|>1.0) 75.0%
+  h= 24 ladder  : n=  6 bias +0.300 sd 0.390 RMSE 0.465 MAE 0.300 P(|e|>0.5) 16.7% P(|e|>1.0)  0.0%
+        R1     : n=  6 bias +0.100 sd 1.290 RMSE 1.182 MAE 0.867 P(|e|>0.5) 66.7% P(|e|>1.0) 33.3%
+        R2     : n=  6 bias +0.308 sd 1.735 RMSE 1.613 MAE 1.392 P(|e|>0.5) 66.7% P(|e|>1.0) 66.7%
+        R3     : n=  6 bias +0.269 sd 1.866 RMSE 1.725 MAE 1.397 P(|e|>0.5) 83.3% P(|e|>1.0) 50.0%
+  h=  6 ladder  : n=  6 bias +0.500 sd 0.438 RMSE 0.640 MAE 0.500 P(|e|>0.5) 50.0% P(|e|>1.0)  0.0%
+        R1     : n=  6 bias +0.223 sd 0.469 RMSE 0.482 MAE 0.403 P(|e|>0.5) 33.3% P(|e|>1.0)  0.0%
+        R2     : n=  6 bias +0.526 sd 0.854 RMSE 0.941 MAE 0.660 P(|e|>0.5) 33.3% P(|e|>1.0) 33.3%
+        R3     : n=  6 bias +0.562 sd 1.518 RMSE 1.495 MAE 1.246 P(|e|>0.5) 83.3% P(|e|>1.0) 50.0%
+ implied sd where identified (>=2 two-sided rungs in [0.10,0.90]); rule error sd at the same weeks:
+  h=72 26AUG26: fit mu 289.10 sd 1.55 rmse 0.002; print 289.70; R1 L_hat 288.30
+  h=72 26NOV25: fit mu 272.92 sd 1.15 rmse 0.002; print 273.50; R1 L_hat 273.22
+
+-- rung-level Brier, two-sided rungs only (mid is a probability there); model R1/R2/R3 with walk-forward s ---
+  h   n_rungs weeks | Brier mid   R1      R2      R3    | mid-only rungs where mid in (0.05,0.95): n, Brier mid / R1
+  168     10    1  | 0.0005   0.0087  0.0068  0.0076  | 1, 0.0030 / 0.0196
+   72     12    9  | 0.0584   0.0963  0.0958  0.0771  | 9, 0.0773 / 0.0955
+   24      4    2  | 0.0030   0.0797  0.0983  0.1060  | 1, 0.0090 / 0.2500
+    6      2    2  | 0.0087   0.1908  0.1655  0.1382  | 2, 0.0087 / 0.1908
+
+-- hypothetical taker trade: one bet per week = trigger with the largest edge (edge > 2c after fee) -------
+  rule  h   weeks-with-frame  trigger rung-sides | bet-weeks  mean net(c)  sd(c)   t   wins/loss  | half1 / half2 (c)  | verdict
+  R1  168      3                 5         |    1        -2.14       nan    nan    0/1     |      - /   -2.1      | unproven (n=1 weeks < 8)
+  R1   72     14                14         |   11        -8.06     38.16  -0.70    2/9     |  -19.6 /   +1.6      | null (negative, n=11 weeks)
+  R1   24     16                32         |   13        -7.44      5.47  -4.90    0/13    |   -8.0 /   -7.0      | null (negative, n=13 weeks)
+  R1    6     16                25         |   12        -6.65      5.04  -4.57    0/12    |   -7.1 /   -6.2      | null (negative, n=12 weeks)
+  R2  168      3                 3         |    1       -24.24       nan    nan    0/1     |      - /  -24.2      | unproven (n=1 weeks < 8)
+  R2   72     14                15         |   11       -16.95     32.08  -1.75    1/10    |  -23.1 /  -11.8      | null (negative, n=11 weeks)
+  R2   24     16                30         |   12        -7.17      5.62  -4.42    0/12    |   -8.0 /   -6.4      | null (negative, n=12 weeks)
+  R2    6     16                26         |   13        -6.71      4.83  -5.01    0/13    |   -7.1 /   -6.4      | null (negative, n=13 weeks)
+  R3  168      3                 5         |    1        -2.14       nan    nan    0/1     |      - /   -2.1      | unproven (n=1 weeks < 8)
+  R3   72     14                17         |   11       -14.85     29.72  -1.66    1/10    |  -17.0 /  -13.0      | null (negative, n=11 weeks)
+  R3   24     16                30         |   11        -7.63      5.66  -4.47    0/11    |   -9.1 /   -6.4      | null (negative, n=11 weeks)
+  R3    6     16                26         |   12        -5.59      3.33  -5.82    0/12    |   -5.0 /   -6.2      | null (negative, n=12 weeks)
+
+-- descriptive: the selected weekly bets by band x side (cents net per contract; small counts) -----------
+  R1 h=168: 01-10 no n=1 mean -2.1c
+  R1 h= 72: 01-10 no n=1 mean -8.5c; 01-10 yes n=3 mean -3.9c; 10-50 no n=2 mean -12.7c; 10-50 yes n=3 mean +27.4c; 50-90 no n=1 mean -52.7c; 50-90 yes n=1 mean -72.4c
+  R1 h= 24: 01-10 no n=7 mean -5.3c; 01-10 yes n=4 mean -6.1c; 10-50 yes n=2 mean -17.5c
+  R1 h=  6: 01-10 no n=4 mean -4.3c; 01-10 yes n=5 mean -4.3c; 10-50 yes n=3 mean -13.8c
+  R2 h=168: 10-50 no n=1 mean -24.2c
+  R2 h= 72: 01-10 no n=1 mean -8.5c; 01-10 yes n=3 mean -3.9c; 10-50 no n=4 mean -22.8c; 10-50 yes n=1 mean +50.3c; 50-90 no n=1 mean -52.7c; 50-90 yes n=1 mean -72.4c
+  R2 h= 24: 01-10 no n=6 mean -4.4c; 01-10 yes n=4 mean -6.1c; 10-50 yes n=2 mean -17.5c
+  R2 h=  6: 01-10 no n=4 mean -4.3c; 01-10 yes n=6 mean -4.8c; 10-50 yes n=3 mean -13.8c
+  R3 h=168: 01-10 no n=1 mean -2.1c
+  R3 h= 72: 01-10 no n=1 mean -8.5c; 01-10 yes n=2 mean -3.2c; 10-50 no n=5 mean -21.4c; 10-50 yes n=2 mean +15.6c; 50-90 yes n=1 mean -72.4c
+  R3 h= 24: 01-10 no n=6 mean -4.4c; 01-10 yes n=3 mean -7.5c; 10-50 yes n=2 mean -17.5c
+  R3 h=  6: 01-10 no n=5 mean -3.8c; 01-10 yes n=5 mean -5.1c; 10-50 yes n=2 mean -11.2c
+
+-- every selected bet (R1 and R2 at 72 h and 24 h; others in the table above), for audit ------------------
+  R1 h=168 26OCT14 K281 no  px 0.02 P_model 0.236 edge +21.4c win 0 net -2.1c nested triggers 5 src hist size 0.0
+  R1 h= 72 26AUG26 K289 no  px 0.51 P_model 0.621 edge +9.3c win 0 net -52.7c nested triggers 1 src hist size 0.0
+  R1 h= 72 26SEP02 K288 yes px 0.04 P_model 0.179 edge +13.6c win 0 net -4.3c nested triggers 1 src hist size 0.0
+  R1 h= 72 26SEP16 K285 yes px 0.26 P_model 0.363 edge +8.9c win 0 net -27.3c nested triggers 1 src hist size 0.0
+  R1 h= 72 26SEP23 K285 yes px 0.05 P_model 0.430 edge +37.7c win 0 net -5.3c nested triggers 2 src hist size 0.0
+  R1 h= 72 26SEP30 K283 no  px 0.08 P_model 0.282 edge +19.7c win 0 net -8.5c nested triggers 1 src hist size 0.0
+  R1 h= 72 26OCT07 K282 no  px 0.11 P_model 0.311 edge +19.5c win 0 net -11.7c nested triggers 1 src hist size 0.0
+  R1 h= 72 26OCT21 K282 yes px 0.39 P_model 0.500 edge +9.3c win 1 net +59.3c nested triggers 2 src hist size 0.0
+  R1 h= 72 26NOV04 K284 yes px 0.02 P_model 0.172 edge +15.0c win 0 net -2.1c nested triggers 1 src hist size 0.0
+  R1 h= 72 26NOV11 K280 yes px 0.71 P_model 0.994 edge +26.9c win 0 net -72.4c nested triggers 1 src hist size 0.0
+  R1 h= 72 26NOV25 K273 yes px 0.48 P_model 0.588 edge +9.1c win 1 net +50.3c nested triggers 2 src hist size 0.0
+  R1 h= 72 26DEC30 K255 no  px 0.13 P_model 0.255 edge +11.7c win 0 net -13.8c nested triggers 1 src rec size 0.01
+  R1 h= 24 26AUG26 K289 no  px 0.04 P_model 0.621 edge +57.8c win 0 net -4.3c nested triggers 6 src hist size 0.0
+  R1 h= 24 26SEP02 K286 no  px 0.01 P_model 0.517 edge +50.7c win 0 net -1.1c nested triggers 7 src hist size 0.0
+  R1 h= 24 26SEP16 K284 no  px 0.05 P_model 0.465 edge +41.2c win 0 net -5.3c nested triggers 4 src hist size 0.0
+  R1 h= 24 26SEP23 K287 yes px 0.02 P_model 0.144 edge +12.3c win 0 net -2.1c nested triggers 1 src hist size 0.0
+  R1 h= 24 26OCT07 K283 yes px 0.13 P_model 0.500 edge +36.2c win 0 net -13.8c nested triggers 3 src hist size 0.0
+  R1 h= 24 26OCT14 K283 yes px 0.20 P_model 0.315 edge +10.4c win 0 net -21.1c nested triggers 1 src hist size 0.0
+  R1 h= 24 26OCT21 K281 no  px 0.07 P_model 0.241 edge +16.7c win 0 net -7.5c nested triggers 1 src hist size 0.0
+  R1 h= 24 26OCT28 K281 no  px 0.03 P_model 0.140 edge +10.8c win 0 net -3.2c nested triggers 1 src hist size 0.0
+  R1 h= 24 26NOV11 K280 yes px 0.09 P_model 0.994 edge +89.8c win 0 net -9.6c nested triggers 3 src hist size 0.0
+  R1 h= 24 26NOV18 K276 no  px 0.10 P_model 0.224 edge +11.8c win 0 net -10.6c nested triggers 1 src hist size 0.0
+  R1 h= 24 26DEC09 K267 no  px 0.05 P_model 0.261 edge +20.8c win 0 net -5.3c nested triggers 1 src hist size 0.0
+  R1 h= 24 26DEC23 K260 yes px 0.08 P_model 0.254 edge +16.9c win 0 net -8.5c nested triggers 2 src rec size 5.0
+  R1 h= 24 26DEC30 K256 yes px 0.04 P_model 0.255 edge +21.2c win 0 net -4.3c nested triggers 1 src rec size 25.0
+  R1 h=  6 26AUG26 K290 yes px 0.04 P_model 0.227 edge +18.5c win 0 net -4.3c nested triggers 2 src hist size 0.0
+  R1 h=  6 26SEP02 K286 no  px 0.02 P_model 0.517 edge +49.6c win 0 net -2.1c nested triggers 7 src hist size 0.0
+  R1 h=  6 26SEP16 K283 no  px 0.02 P_model 0.299 edge +27.8c win 0 net -2.1c nested triggers 3 src hist size 0.0
+  R1 h=  6 26SEP23 K285 yes px 0.18 P_model 0.430 edge +24.0c win 0 net -19.0c nested triggers 1 src hist size 0.0
+  R1 h=  6 26SEP30 K284 yes px 0.03 P_model 0.538 edge +50.6c win 0 net -3.2c nested triggers 4 src hist size 0.0
+  R1 h=  6 26OCT07 K283 yes px 0.11 P_model 0.500 edge +38.3c win 0 net -11.7c nested triggers 1 src hist size 0.0
+  R1 h=  6 26OCT21 K281 no  px 0.07 P_model 0.241 edge +16.7c win 0 net -7.5c nested triggers 1 src hist size 0.0
+  R1 h=  6 26OCT28 K283 yes px 0.03 P_model 0.359 edge +32.7c win 0 net -3.2c nested triggers 2 src hist size 0.0
+  R1 h=  6 26DEC02 K271 yes px 0.10 P_model 0.356 edge +25.0c win 0 net -10.6c nested triggers 1 src hist size 0.0
+  R1 h=  6 26DEC09 K268 yes px 0.03 P_model 0.261 edge +22.9c win 0 net -3.2c nested triggers 1 src hist size 0.0
+  R1 h=  6 26DEC16 K264 yes px 0.07 P_model 0.755 edge +68.0c win 0 net -7.5c nested triggers 1 src hist size 0.0
+  R1 h=  6 26DEC23 K259 no  px 0.05 P_model 0.254 edge +20.0c win 0 net -5.3c nested triggers 1 src rec size 250.0
+  R2 h=168 26OCT14 K282 no  px 0.23 P_model 0.448 edge +20.6c win 0 net -24.2c nested triggers 3 src hist size 0.0
+  R2 h= 72 26AUG26 K289 no  px 0.51 P_model 0.743 edge +21.6c win 0 net -52.7c nested triggers 3 src hist size 0.0
+  R2 h= 72 26SEP02 K288 yes px 0.04 P_model 0.074 edge +3.2c win 0 net -4.3c nested triggers 1 src hist size 0.0
+  R2 h= 72 26SEP16 K284 no  px 0.43 P_model 0.650 edge +20.3c win 0 net -44.7c nested triggers 1 src hist size 0.0
+  R2 h= 72 26SEP23 K285 yes px 0.05 P_model 0.337 edge +28.3c win 0 net -5.3c nested triggers 2 src hist size 0.0
+  R2 h= 72 26SEP30 K283 no  px 0.08 P_model 0.245 edge +16.0c win 0 net -8.5c nested triggers 1 src hist size 0.0
+  R2 h= 72 26OCT07 K282 no  px 0.11 P_model 0.249 edge +13.2c win 0 net -11.7c nested triggers 1 src hist size 0.0
+  R2 h= 72 26OCT21 K281 no  px 0.20 P_model 0.286 edge +7.5c win 0 net -21.1c nested triggers 2 src hist size 0.0
+  R2 h= 72 26NOV04 K284 yes px 0.02 P_model 0.176 edge +15.5c win 0 net -2.1c nested triggers 1 src hist size 0.0
+  R2 h= 72 26NOV11 K280 yes px 0.71 P_model 0.979 edge +25.5c win 0 net -72.4c nested triggers 1 src hist size 0.0
+  R2 h= 72 26NOV25 K273 yes px 0.48 P_model 0.628 edge +13.1c win 1 net +50.3c nested triggers 1 src hist size 0.0
+  R2 h= 72 26DEC30 K255 no  px 0.13 P_model 0.291 edge +15.3c win 0 net -13.8c nested triggers 1 src rec size 0.01
+  R2 h= 24 26AUG26 K289 no  px 0.04 P_model 0.743 edge +70.1c win 0 net -4.3c nested triggers 5 src hist size 0.0
+  R2 h= 24 26SEP02 K286 no  px 0.01 P_model 0.660 edge +64.9c win 0 net -1.1c nested triggers 6 src hist size 0.0
+  R2 h= 24 26SEP16 K284 no  px 0.05 P_model 0.650 edge +59.7c win 0 net -5.3c nested triggers 3 src hist size 0.0
+  R2 h= 24 26SEP23 K287 yes px 0.02 P_model 0.070 edge +4.9c win 0 net -2.1c nested triggers 1 src hist size 0.0
+  R2 h= 24 26OCT07 K283 yes px 0.13 P_model 0.545 edge +40.7c win 0 net -13.8c nested triggers 3 src hist size 0.0
+  R2 h= 24 26OCT14 K283 yes px 0.20 P_model 0.300 edge +8.9c win 0 net -21.1c nested triggers 1 src hist size 0.0
+  R2 h= 24 26OCT21 K281 no  px 0.07 P_model 0.286 edge +21.1c win 0 net -7.5c nested triggers 1 src hist size 0.0
+  R2 h= 24 26OCT28 K281 no  px 0.03 P_model 0.202 edge +17.0c win 0 net -3.2c nested triggers 1 src hist size 0.0
+  R2 h= 24 26NOV11 K280 yes px 0.09 P_model 0.979 edge +88.3c win 0 net -9.6c nested triggers 3 src hist size 0.0
+  R2 h= 24 26DEC09 K267 no  px 0.05 P_model 0.301 edge +24.7c win 0 net -5.3c nested triggers 2 src hist size 0.0
+  R2 h= 24 26DEC23 K260 yes px 0.08 P_model 0.500 edge +41.5c win 0 net -8.5c nested triggers 3 src rec size 5.0
+  R2 h= 24 26DEC30 K256 yes px 0.04 P_model 0.291 edge +24.8c win 0 net -4.3c nested triggers 1 src rec size 25.0
+  R2 h=  6 26AUG26 K290 yes px 0.04 P_model 0.120 edge +7.7c win 0 net -4.3c nested triggers 1 src hist size 0.0
+  R2 h=  6 26SEP02 K286 no  px 0.02 P_model 0.660 edge +63.9c win 0 net -2.1c nested triggers 6 src hist size 0.0
+  R2 h=  6 26SEP16 K283 no  px 0.02 P_model 0.449 edge +42.8c win 0 net -2.1c nested triggers 3 src hist size 0.0
+  R2 h=  6 26SEP23 K285 yes px 0.18 P_model 0.337 edge +14.6c win 0 net -19.0c nested triggers 1 src hist size 0.0
+  R2 h=  6 26SEP30 K284 yes px 0.03 P_model 0.546 edge +51.4c win 0 net -3.2c nested triggers 4 src hist size 0.0
+  R2 h=  6 26OCT07 K283 yes px 0.11 P_model 0.545 edge +42.8c win 0 net -11.7c nested triggers 1 src hist size 0.0
+  R2 h=  6 26OCT21 K281 no  px 0.07 P_model 0.286 edge +21.1c win 0 net -7.5c nested triggers 1 src hist size 0.0
+  R2 h=  6 26OCT28 K283 yes px 0.03 P_model 0.309 edge +27.7c win 0 net -3.2c nested triggers 3 src hist size 0.0
+  R2 h=  6 26NOV25 K275 yes px 0.07 P_model 0.124 edge +4.9c win 0 net -7.5c nested triggers 2 src hist size 0.0
+  R2 h=  6 26DEC02 K271 yes px 0.10 P_model 0.349 edge +24.3c win 0 net -10.6c nested triggers 1 src hist size 0.0
+  R2 h=  6 26DEC09 K268 yes px 0.03 P_model 0.346 edge +31.4c win 0 net -3.2c nested triggers 1 src hist size 0.0
+  R2 h=  6 26DEC16 K264 yes px 0.07 P_model 0.708 edge +63.3c win 0 net -7.5c nested triggers 1 src hist size 0.0
+  R2 h=  6 26DEC23 K259 no  px 0.05 P_model 0.135 edge +8.2c win 0 net -5.3c nested triggers 1 src rec size 250.0

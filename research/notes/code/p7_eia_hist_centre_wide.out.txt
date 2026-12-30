@@ -1,0 +1,290 @@
+P7 KXEIACRUDEW history study, part 1: ladder centre vs the print  (pre-registration research/notes/p7-eia-history-2026-12-30.md)
+fit filter: spread <= 0.25 (NOT PRE-REGISTERED robustness run), >= 4 rungs
+sources: hist = hourly CANDLE closing bid/ask (sizes 0, one quote an hour); rec = engine recorded frames (displayed sizes). Fit = p7_scorekit_eia1230.fit on rungs with both sides quoted, spread <= 12c, >= 4 rungs.
+
+== A. THE PRINT, NORMALISED (rule: ledger v > 5000 = thousand barrels, /1000), checked against the date rule, the rung bracket and the EIA series file
+event    close (field) exp (latest) settle ts         raw v  print M unit rule   bracket (hi YES, lo NO]   file M   diff set    src   frames
+26SEP02  09-02 14:29Z 09-09 14:30Z 09-02 17:54Z   424460.0  424.460 thousand    (424.0, 425.0]             424.5  -0.04 main   ledger no frames
+26SEP09  09-10 15:55Z 09-16 14:30Z 09-10 18:59Z   424069.0  424.069 thousand    (424.0, 425.0]             424.1  -0.03 main   ledger hist:6
+26SEP16  09-16 14:29Z 09-23 14:30Z 09-16 17:47Z      423.4  423.400 million     (423.0, 424.0]             423.4  +0.00 main   ledger hist:30
+26SEP23  09-23 14:29Z 09-30 14:30Z 09-23 15:23Z      426.4  426.400 million     (426.0, 427.0]             426.4  +0.00 main   ledger no frames
+26SEP30  09-30 14:29Z 10-07 14:30Z 09-30 15:14Z      427.3  427.300 million     (427.0, 428.0]             427.3  +0.00 main   ledger hist:165
+26OCT07  10-07 14:29Z 10-14 14:30Z 10-07 15:11Z      424.1  424.100 million     (424.0, 425.0]             424.1  +0.00 main   ledger hist:164
+26OCT14  10-15 14:29Z 10-21 14:30Z 10-15 16:41Z      415.6  415.600 million     (None, 418.0]              415.6  +0.00 main   ledger hist:178
+26OCT21  10-21 14:29Z 10-28 14:30Z 10-21 15:44Z        n/a  412.500 no print    (412.0, 413.0]             412.5    n/a sens   file   hist:140
+26OCT28  10-28 14:29Z 11-04 14:30Z 10-28 15:26Z      410.6  410.600 million     (410.0, 411.0]             410.6  +0.00 main   ledger hist:163
+26NOV04  11-04 15:29Z 11-11 15:30Z 11-04 16:19Z      409.8  409.800 million     (409.0, 410.0]             409.8  +0.00 main   ledger hist:168
+26NOV11  11-11 15:29Z 11-18 15:30Z 11-12 17:50Z      414.4  414.400 million     (414.0, 415.0]             414.4  +0.00 main   ledger hist:124  DELAYED RELEASE (settle 26 h after close)
+26NOV18  11-18 15:29Z 11-25 15:30Z 11-18 16:36Z      417.8  417.800 million     (417.0, 418.0]             417.8  +0.00 main   ledger hist:124
+26NOV25  11-25 15:29Z 12-02 15:30Z 11-25 16:10Z        n/a  418.900 no print    (418.0, 419.0]             418.9    n/a sens   file   hist:145
+26DEC02  12-02 15:29Z 12-09 15:30Z 12-02 16:10Z      422.2  422.200 million     (422.0, 423.0]             422.2  +0.00 main   ledger hist:138
+26DEC09  12-09 15:29Z 12-16 15:30Z 12-09 16:12Z        n/a  424.600 no print    (424.0, 425.0]             424.6    n/a sens   file   hist:155
+26DEC16  12-16 15:29Z 12-23 15:30Z 12-16 16:12Z        n/a  422.500 no print    (422.0, 423.0]             422.5    n/a sens   file   hist:158
+26DEC23  12-23 15:29Z 12-30 15:30Z 12-23 16:18Z      423.3  423.300 million     (423.0, 424.0]             423.3  +0.00 main   ledger rec:161
+26DEC30  12-30 15:29Z 01-06 15:30Z 12-30 16:00Z      428.3  428.300 million     (428.0, 429.0]               n/a    n/a main   ledger rec:363
+  ledger print vs EIA series file on 13 weeks: max |diff| 0.040 M bbl (the ledger resolves 0.1 after 09-16; file values rounded to 0.1)
+  weeks: 18 events; main set (ledger print) 14; sensitivity set (main + file-filled in the rung bracket) 18
+  close times seen (UTC): ['14:29Z', '15:29Z', '15:55Z']
+
+== B. LADDER FITS per week and horizon  (mu, sd in M bbl; err = print - mu; z = err / sd)
+-- horizon 168h
+   event    src    ttc h rungs med spr       mu    sd     rss    print     err      z
+   26SEP02  -                          missing: no frames
+   26SEP09  -                          missing: no frame in window or < 4 usable rungs
+   26SEP16  -                          missing: no frame in window or < 4 usable rungs
+   26SEP23  -                          missing: no frames
+   26SEP30  -                          missing: no frame in window or < 4 usable rungs
+   26OCT07  -                          missing: no frame in window or < 4 usable rungs
+   26OCT14  -                          missing: no frame in window or < 4 usable rungs
+   26OCT21  -                          missing: no frame in window or < 4 usable rungs
+   26OCT28  -                          missing: no frame in window or < 4 usable rungs
+   26NOV04  -                          missing: no frame in window or < 4 usable rungs
+   26NOV11  -                          missing: no frame in window or < 4 usable rungs
+   26NOV18  -                          missing: no frame in window or < 4 usable rungs
+   26NOV25  -                          missing: no frame in window or < 4 usable rungs
+   26DEC02  -                          missing: no frame in window or < 4 usable rungs
+   26DEC09  -                          missing: no frame in window or < 4 usable rungs
+   26DEC16  -                          missing: no frame in window or < 4 usable rungs
+   26DEC23  -                          missing: no frame in window or < 4 usable rungs
+   26DEC30  -                          missing: no frame in window or < 4 usable rungs
+-- horizon 72h
+   event    src    ttc h rungs med spr       mu    sd     rss    print     err      z
+   26SEP02  -                          missing: no frames
+   26SEP09  -                          missing: no frame in window or < 4 usable rungs
+   26SEP16  -                          missing: no frame in window or < 4 usable rungs
+   26SEP23  -                          missing: no frames
+   26SEP30  hist   72.48     4    0.20   427.65   5.6  0.0003   427.30   -0.35  -0.06
+   26OCT07  hist   72.48     9    0.02   428.80   5.8  0.0017   424.10   -4.70  -0.81
+   26OCT14  hist   72.48    13    0.02   424.80   6.1  0.0015   415.60   -9.20  -1.51
+   26OCT21  hist   72.48    12    0.01   414.10   5.7  0.0085   412.50   -1.60  -0.28  (file print)
+   26OCT28  hist   72.48     7    0.04   412.40   4.7  0.0008   410.60   -1.80  -0.38
+   26NOV04  hist   72.48    13    0.03   410.90   5.0  0.0049   409.80   -1.10  -0.22
+   26NOV11  hist   72.48    13    0.07   410.50   5.0  0.0060   414.40   +3.90  +0.78
+   26NOV18  hist   72.48    12    0.02   414.80   4.7  0.0006   417.80   +3.00  +0.64
+   26NOV25  hist   72.48    12    0.01   417.50   4.7  0.0034   418.90   +1.40  +0.30  (file print)
+   26DEC02  hist   72.48     5    0.01   418.90   4.9  0.0004   422.20   +3.30  +0.67
+   26DEC09  hist   72.48     4    0.01   422.40   3.8  0.0010   424.60   +2.20  +0.58  (file print)
+   26DEC16  hist   72.48    12    0.03   425.15   4.6  0.0013   422.50   -2.65  -0.58  (file print)
+   26DEC23  -                          missing: no frame in window or < 4 usable rungs
+   26DEC30  rec    72.12     4    0.08   422.00   3.8  0.0005   428.30   +6.30  +1.66
+-- horizon 24h
+   event    src    ttc h rungs med spr       mu    sd     rss    print     err      z
+   26SEP02  -                          missing: no frames
+   26SEP09  -                          missing: no frame in window or < 4 usable rungs
+   26SEP16  -                          missing: no frame in window or < 4 usable rungs
+   26SEP23  -                          missing: no frames
+   26SEP30  hist   24.48     4    0.16   427.70   5.0  0.0011   427.30   -0.40  -0.08
+   26OCT07  hist   24.48     9    0.01   428.80   5.8  0.0011   424.10   -4.70  -0.81
+   26OCT14  hist   24.48     4    0.19   424.05   4.6  0.0030   415.60   -8.45  -1.84
+   26OCT21  hist   24.48     8    0.16   412.40   8.4  0.0150   412.50   +0.10  +0.01  (file print)
+   26OCT28  hist   24.48     5    0.16   413.20   7.6  0.0202   410.60   -2.60  -0.34
+   26NOV04  hist   24.48    13    0.03   410.85   5.0  0.0047   409.80   -1.05  -0.21
+   26NOV11  hist   24.48    13    0.06   410.85   5.0  0.0082   414.40   +3.55  +0.71
+   26NOV18  hist   24.48    12    0.02   414.75   4.7  0.0009   417.80   +3.05  +0.65
+   26NOV25  hist   24.48    12    0.01   417.50   4.4  0.0117   418.90   +1.40  +0.32  (file print)
+   26DEC02  hist   24.48     4    0.03   418.95   5.1  0.0004   422.20   +3.25  +0.64
+   26DEC09  hist   24.48     9    0.01   422.50   3.9  0.0020   424.60   +2.10  +0.54  (file print)
+   26DEC16  hist   24.48    11    0.03   425.20   4.6  0.0020   422.50   -2.70  -0.59  (file print)
+   26DEC23  rec    24.26     7    0.02   421.95   3.3  0.0010   423.30   +1.35  +0.41
+   26DEC30  -                          missing: no frame in window or < 4 usable rungs
+-- horizon 6h
+   event    src    ttc h rungs med spr       mu    sd     rss    print     err      z
+   26SEP02  -                          missing: no frames
+   26SEP09  -                          missing: no frame in window or < 4 usable rungs
+   26SEP16  -                          missing: no frame in window or < 4 usable rungs
+   26SEP23  -                          missing: no frames
+   26SEP30  -                          missing: no frame in window or < 4 usable rungs
+   26OCT07  hist    6.48     9    0.01   428.80   5.7  0.0027   424.10   -4.70  -0.82
+   26OCT14  hist    6.48    12    0.09   418.60   5.3  0.0455   415.60   -3.00  -0.57
+   26OCT21  hist    6.48     8    0.17   411.25   5.7  0.0131   412.50   +1.25  +0.22  (file print)
+   26OCT28  hist    6.48     5    0.15   411.60   4.3  0.0074   410.60   -1.00  -0.23
+   26NOV04  hist    6.48     9    0.16   407.20   3.7  0.0171   409.80   +2.60  +0.70
+   26NOV11  hist    6.48     7    0.23   408.25   5.8  0.0073   414.40   +6.15  +1.06
+   26NOV18  hist    6.48     8    0.11   417.90   2.7  0.0030   417.80   -0.10  -0.04
+   26NOV25  hist    6.48    10    0.04   418.00   2.8  0.0046   418.90   +0.90  +0.32  (file print)
+   26DEC02  hist    6.48     6    0.07   417.85   2.1  0.0027   422.20   +4.35  +2.07
+   26DEC09  hist    6.48     6    0.06   424.00   3.1  0.0004   424.60   +0.60  +0.19  (file print)
+   26DEC16  hist    6.48     9    0.05   424.15   3.0  0.0083   422.50   -1.65  -0.55  (file print)
+   26DEC23  rec     6.37     7    0.20   423.05   3.4  0.0144   423.30   +0.25  +0.07
+   26DEC30  rec     6.46    12    0.08   429.30   5.0  0.0187   428.30   -1.00  -0.20
+-- horizon 2h
+   event    src    ttc h rungs med spr       mu    sd     rss    print     err      z
+   26SEP02  -                          missing: no frames
+   26SEP09  -                          missing: no frame in window or < 4 usable rungs
+   26SEP16  -                          missing: no frame in window or < 4 usable rungs
+   26SEP23  -                          missing: no frames
+   26SEP30  hist    2.48     5    0.10   427.30   4.9  0.0050   427.30   +0.00  +0.00
+   26OCT07  hist    2.48     9    0.01   428.80   5.7  0.0027   424.10   -4.70  -0.82
+   26OCT14  hist    2.48    13    0.03   418.65   4.7  0.0441   415.60   -3.05  -0.65
+   26OCT21  hist    2.48    11    0.15   411.15   5.6  0.0357   412.50   +1.35  +0.24  (file print)
+   26OCT28  -                          missing: no frame in window or < 4 usable rungs
+   26NOV04  hist    2.48    10    0.17   407.30   3.7  0.0159   409.80   +2.50  +0.68
+   26NOV11  hist    2.48    11    0.12   417.25   8.4  0.0402   414.40   -2.85  -0.34
+   26NOV18  hist    2.48     7    0.01   417.80   2.8  0.0011   417.80   +0.00  +0.00
+   26NOV25  hist    2.48    10    0.03   417.95   2.7  0.0062   418.90   +0.95  +0.35  (file print)
+   26DEC02  hist    2.48     9    0.04   417.70   2.3  0.0060   422.20   +4.50  +1.96
+   26DEC09  hist    2.48     5    0.06   423.80   2.9  0.0000   424.60   +0.80  +0.28  (file print)
+   26DEC16  hist    2.48    10    0.08   424.30   2.9  0.0058   422.50   -1.80  -0.62  (file print)
+   26DEC23  rec     2.29     5    0.14   424.35   4.1  0.0015   423.30   -1.05  -0.26
+   26DEC30  rec     2.26    12    0.09   429.35   5.0  0.0201   428.30   -1.05  -0.21
+-- horizon last
+   event    src    ttc h rungs med spr       mu    sd     rss    print     err      z
+   26SEP02  -                          missing: no frames
+   26SEP09  -                          missing: no frame in window or < 4 usable rungs
+   26SEP16  -                          missing: no frame in window or < 4 usable rungs
+   26SEP23  -                          missing: no frames
+   26SEP30  hist    0.48     4    0.09   427.00   5.3  0.0006   427.30   +0.30  +0.06
+   26OCT07  hist    0.48     9    0.01   428.80   5.7  0.0027   424.10   -4.70  -0.82
+   26OCT14  hist    0.48     9    0.05   411.85   8.4  0.0007   415.60   +3.75  +0.45
+   26OCT21  -                          missing: no frame in window or < 4 usable rungs
+   26OCT28  -                          missing: no frame in window or < 4 usable rungs
+   26NOV04  hist    0.48     7    0.13   408.05   3.9  0.0126   409.80   +1.75  +0.45
+   26NOV11  hist    0.48     9    0.03   419.20   6.5  0.0011   414.40   -4.80  -0.74
+   26NOV18  hist    0.48     6    0.13   417.65   2.5  0.0054   417.80   +0.15  +0.06
+   26NOV25  hist    0.48    12    0.04   417.95   2.7  0.0036   418.90   +0.95  +0.35  (file print)
+   26DEC02  hist    0.48    12    0.05   417.75   2.1  0.0089   422.20   +4.45  +2.12
+   26DEC09  hist    0.48     9    0.09   424.15   3.2  0.0019   424.60   +0.45  +0.14  (file print)
+   26DEC16  hist    0.48    12    0.07   424.15   3.0  0.0054   422.50   -1.65  -0.55  (file print)
+   26DEC23  -                          missing: no frame in window or < 4 usable rungs
+   26DEC30  rec     0.02     9    0.10   432.95   8.4  0.0037   428.30   -4.65  -0.55
+
+== C. CENTRE ERROR SUMMARY per horizon (err = print - ladder mean; z std > 1 = ladder TOO NARROW, < 1 = too wide; [..] = 95% chi-square interval of z std)
+-- MAIN SET (ledger prints)
+  168h       n=0
+  72h        n= 9 bias -0.07 (t -0.04) RMSE 4.55 mean sd 5.07 RMSE/sd 0.90 | z mean +0.09 z std 0.95 [0.64,1.83] | |z|<1 78% |z|<2 100%
+  24h        n= 9 bias -0.67 (t -0.49) RMSE 3.88 mean sd 5.12 RMSE/sd 0.76 | z mean -0.10 z std 0.84 [0.57,1.60] | |z|<1 89% |z|<2 100%
+  6h         n= 9 bias +0.39 (t +0.34) RMSE 3.28 mean sd 4.22 RMSE/sd 0.78 | z mean +0.23 z std 0.90 [0.61,1.73] | |z|<1 78% |z|<2 89%
+  2h         n= 9 bias -0.63 (t -0.67) RMSE 2.75 mean sd 4.62 RMSE/sd 0.60 | z mean +0.04 z std 0.84 [0.56,1.60] | |z|<1 89% |z|<2 100%
+  last       n= 8 bias -0.47 (t -0.35) RMSE 3.60 mean sd 5.35 RMSE/sd 0.67 | z mean +0.13 z std 0.95 [0.63,1.93] | |z|<1 88% |z|<2 88%
+   by source = hist:
+    24h      n= 8 bias -0.92 (t -0.61) RMSE 4.09 mean sd 5.35 RMSE/sd 0.76 | z mean -0.16 z std 0.87 [0.58,1.77] | |z|<1 88% |z|<2 100%
+    6h       n= 7 bias +0.61 (t +0.41) RMSE 3.70 mean sd 4.23 RMSE/sd 0.87 | z mean +0.31 z std 1.02 [0.66,2.25] | |z|<1 71% |z|<2 86%
+    2h       n= 7 bias -0.51 (t -0.42) RMSE 3.07 mean sd 4.64 RMSE/sd 0.66 | z mean +0.12 z std 0.95 [0.61,2.09] | |z|<1 86% |z|<2 100%
+    last     n= 7 bias +0.13 (t +0.09) RMSE 3.43 mean sd 4.91 RMSE/sd 0.70 | z mean +0.22 z std 0.98 [0.63,2.16] | |z|<1 86% |z|<2 86%
+   by source = rec:
+    24h      n= 1 bias +1.35 (t n/a) RMSE 1.35 mean sd 3.30 RMSE/sd 0.41 | z mean +0.41 z std n/a | |z|<1 100% |z|<2 100%
+    6h       n= 2 bias -0.38 (t n/a) RMSE 0.73 mean sd 4.20 RMSE/sd 0.17 | z mean -0.06 z std 0.19 | |z|<1 100% |z|<2 100%
+    2h       n= 2 bias -1.05 (t n/a) RMSE 1.05 mean sd 4.55 RMSE/sd 0.23 | z mean -0.23 z std 0.03 | |z|<1 100% |z|<2 100%
+    last     n= 1 bias -4.65 (t n/a) RMSE 4.65 mean sd 8.40 RMSE/sd 0.55 | z mean -0.55 z std n/a | |z|<1 100% |z|<2 100%
+-- MAIN SET excluding the delayed-release week (settle > 12 h after the close field; not pre-registered)
+  168h       n=0
+  72h        n= 8 bias -0.57 (t -0.33) RMSE 4.62 mean sd 5.08 RMSE/sd 0.91 | z mean -0.00 z std 0.98 [0.65,2.00] | |z|<1 75% |z|<2 100%
+  24h        n= 8 bias -1.19 (t -0.84) RMSE 3.92 mean sd 5.14 RMSE/sd 0.76 | z mean -0.20 z std 0.83 [0.55,1.70] | |z|<1 88% |z|<2 100%
+  6h         n= 8 bias -0.32 (t -0.32) RMSE 2.71 mean sd 4.03 RMSE/sd 0.67 | z mean +0.12 z std 0.91 [0.60,1.85] | |z|<1 88% |z|<2 88%
+  2h         n= 8 bias -0.36 (t -0.35) RMSE 2.74 mean sd 4.15 RMSE/sd 0.66 | z mean +0.09 z std 0.88 [0.58,1.79] | |z|<1 88% |z|<2 100%
+  last       n= 7 bias +0.15 (t +0.11) RMSE 3.40 mean sd 5.19 RMSE/sd 0.65 | z mean +0.25 z std 0.95 [0.61,2.10] | |z|<1 86% |z|<2 86%
+   by source = hist:
+    24h      n= 7 bias -1.56 (t -0.99) RMSE 4.16 mean sd 5.40 RMSE/sd 0.77 | z mean -0.28 z std 0.86 [0.56,1.90] | |z|<1 86% |z|<2 100%
+    6h       n= 6 bias -0.31 (t -0.22) RMSE 3.10 mean sd 3.97 RMSE/sd 0.78 | z mean +0.19 z std 1.06 [0.66,2.60] | |z|<1 83% |z|<2 83%
+    2h       n= 6 bias -0.12 (t -0.09) RMSE 3.11 mean sd 4.02 RMSE/sd 0.77 | z mean +0.19 z std 1.02 [0.63,2.49] | |z|<1 83% |z|<2 100%
+    last     n= 6 bias +0.95 (t +0.71) RMSE 3.14 mean sd 4.65 RMSE/sd 0.68 | z mean +0.38 z std 0.97 [0.60,2.38] | |z|<1 83% |z|<2 83%
+   by source = rec:
+    24h      n= 1 bias +1.35 (t n/a) RMSE 1.35 mean sd 3.30 RMSE/sd 0.41 | z mean +0.41 z std n/a | |z|<1 100% |z|<2 100%
+    6h       n= 2 bias -0.38 (t n/a) RMSE 0.73 mean sd 4.20 RMSE/sd 0.17 | z mean -0.06 z std 0.19 | |z|<1 100% |z|<2 100%
+    2h       n= 2 bias -1.05 (t n/a) RMSE 1.05 mean sd 4.55 RMSE/sd 0.23 | z mean -0.23 z std 0.03 | |z|<1 100% |z|<2 100%
+    last     n= 1 bias -4.65 (t n/a) RMSE 4.65 mean sd 8.40 RMSE/sd 0.55 | z mean -0.55 z std n/a | |z|<1 100% |z|<2 100%
+-- SENSITIVITY SET (main + 4 file-filled prints)
+  168h       n=0
+  72h        n=13 bias -0.10 (t -0.09) RMSE 3.95 mean sd 4.95 RMSE/sd 0.80 | z mean +0.06 z std 0.82 [0.59,1.36] | |z|<1 85% |z|<2 100%
+  24h        n=13 bias -0.39 (t -0.40) RMSE 3.39 mean sd 5.18 RMSE/sd 0.65 | z mean -0.05 z std 0.73 [0.52,1.21] | |z|<1 92% |z|<2 100%
+  6h         n=13 bias +0.36 (t +0.45) RMSE 2.80 mean sd 4.05 RMSE/sd 0.69 | z mean +0.17 z std 0.77 [0.55,1.27] | |z|<1 85% |z|<2 92%
+  2h         n=13 bias -0.34 (t -0.49) RMSE 2.40 mean sd 4.28 RMSE/sd 0.56 | z mean +0.05 z std 0.72 [0.52,1.19] | |z|<1 92% |z|<2 100%
+  last       n=11 bias -0.36 (t -0.37) RMSE 3.13 mean sd 4.70 RMSE/sd 0.67 | z mean +0.09 z std 0.82 [0.58,1.45] | |z|<1 91% |z|<2 91%
+   by source = hist:
+    24h      n=12 bias -0.54 (t -0.51) RMSE 3.51 mean sd 5.34 RMSE/sd 0.66 | z mean -0.08 z std 0.75 [0.53,1.27] | |z|<1 92% |z|<2 100%
+    6h       n=11 bias +0.49 (t +0.52) RMSE 3.03 mean sd 4.02 RMSE/sd 0.75 | z mean +0.21 z std 0.83 [0.58,1.46] | |z|<1 82% |z|<2 91%
+    2h       n=11 bias -0.21 (t -0.26) RMSE 2.57 mean sd 4.24 RMSE/sd 0.61 | z mean +0.10 z std 0.78 [0.54,1.36] | |z|<1 91% |z|<2 100%
+    last     n=10 bias +0.07 (t +0.07) RMSE 2.93 mean sd 4.33 RMSE/sd 0.68 | z mean +0.15 z std 0.84 [0.58,1.53] | |z|<1 90% |z|<2 90%
+   by source = rec:
+    24h      n= 1 bias +1.35 (t n/a) RMSE 1.35 mean sd 3.30 RMSE/sd 0.41 | z mean +0.41 z std n/a | |z|<1 100% |z|<2 100%
+    6h       n= 2 bias -0.38 (t n/a) RMSE 0.73 mean sd 4.20 RMSE/sd 0.17 | z mean -0.06 z std 0.19 | |z|<1 100% |z|<2 100%
+    2h       n= 2 bias -1.05 (t n/a) RMSE 1.05 mean sd 4.55 RMSE/sd 0.23 | z mean -0.23 z std 0.03 | |z|<1 100% |z|<2 100%
+    last     n= 1 bias -4.65 (t n/a) RMSE 4.65 mean sd 8.40 RMSE/sd 0.55 | z mean -0.55 z std n/a | |z|<1 100% |z|<2 100%
+-- DESCRIPTIVE `open` row: first frame with >= 4 usable rungs (not a pre-registered horizon)
+   26SEP30  first usable frame 09-26 15:00Z ttc   95.5 h rungs 4 mu 427.65 sd 6.1  print 427.30
+   26OCT07  first usable frame 10-01 02:00Z ttc  156.5 h rungs 4 mu 431.05 sd 6.5  print 424.10
+   26OCT14  first usable frame 10-08 15:00Z ttc  167.5 h rungs 4 mu 424.60 sd 8.4  print 415.60
+   26OCT21  first usable frame 10-16 00:00Z ttc  134.5 h rungs 9 mu 415.35 sd 5.9  print n/a
+   26OCT28  first usable frame 10-22 00:00Z ttc  158.5 h rungs 5 mu 412.15 sd 4.6  print 410.60
+   26NOV04  first usable frame 10-28 16:00Z ttc  167.5 h rungs 4 mu 412.60 sd 8.4  print 409.80
+   26NOV11  first usable frame 11-06 22:00Z ttc  113.5 h rungs 4 mu 411.40 sd 7.5  print 414.40
+   26NOV18  first usable frame 11-13 02:00Z ttc  133.5 h rungs 12 mu 414.65 sd 4.5  print 417.80
+   26NOV25  first usable frame 11-18 22:00Z ttc  161.5 h rungs 12 mu 418.30 sd 4.7  print n/a
+   26DEC02  first usable frame 11-25 21:00Z ttc  162.5 h rungs 12 mu 419.50 sd 4.7  print 422.20
+   26DEC09  first usable frame 12-02 22:00Z ttc  161.5 h rungs 9 mu 422.95 sd 3.7  print n/a
+   26DEC16  first usable frame 12-09 19:00Z ttc  164.5 h rungs 12 mu 425.40 sd 4.8  print n/a
+   26DEC23  first usable frame 12-21 20:44Z ttc   42.7 h rungs 5 mu 422.00 sd 3.4  print 423.30
+   26DEC30  first usable frame 12-25 17:14Z ttc  118.2 h rungs 4 mu 422.15 sd 3.7  print 428.30
+  open(main) n=10 bias -0.43 (t -0.29) RMSE 4.53 mean sd 5.78 RMSE/sd 0.78 | z mean +0.09 z std 0.84 [0.58,1.53] | |z|<1 70% |z|<2 100%
+
+== D. WEEKLY CHANGE: is the ladder centre better than the last print (+ mean change)?  D = print - previous print;  c = ladder mu - previous print
+   benchmarks (all known before the week): N0 = last print; N1 = last print + mean of the 52 weekly changes of the EIA series ending the previous week;
+   N2 = last print + mean change of the same calendar week 2016..year-1 of the EIA series (+-3 days). The previous level is the ledger print if there is one, else the series value (flag).
+-- MAIN SET, horizon 24h (HEADLINE) per week
+   event     prev lvl src      print      D ladder mu      c N1 mean chg N2 seas chg | err ladder      N0     N1     N2
+   26SEP30      426.4 ledger  427.30  +0.90    427.70  +1.30       +0.22       +1.32 |      -0.40   +0.90   +0.68   -0.42
+   26OCT07      427.3 ledger  424.10  -3.20    428.80  +1.50       +0.21       +0.87 |      -4.70   -3.20   -3.41   -4.07
+   26OCT14      424.1 ledger  415.60  -8.50    424.05  -0.05       +0.07       +4.15 |      -8.45   -8.50   -8.57  -12.65
+   26OCT28      412.5 file    410.60  -1.90    413.20  +0.70       -0.20       +1.44 |      -2.60   -1.90   -1.70   -3.34
+   26NOV04      410.6 ledger  409.80  -0.80    410.85  +0.25       -0.10       +2.60 |      -1.05   -0.80   -0.70   -3.40
+   26NOV11      409.8 ledger  414.40  +4.60    410.85  +1.05       -0.22       +4.87 |      +3.55   +4.60   +4.82   -0.27
+   26NOV18      414.4 ledger  417.80  +3.40    414.75  +0.35       -0.25       +0.73 |      +3.05   +3.40   +3.65   +2.67
+   26DEC02      418.9 file    422.20  +3.30    418.95  +0.05       -0.15       -3.35 |      +3.25   +3.30   +3.45   +6.66
+   26DEC23      422.5 file    423.30  +0.80    421.95  -0.55       -0.04       -2.19 |      +1.35   +0.80   +0.84   +2.99
+-- MAIN SET, h 24h: n=9  corr(c,D) +0.08  slope of D on c +0.47 (1 = ladder right on average)  sign agreement 5/9  mean D -0.16  mean c +0.51
+   RMSE: ladder 3.88 | N0 3.83 (ladder-sq minus N0-sq mean +0.44, t +0.25) | N1 3.92 (ladder-sq minus N1-sq mean -0.26, t -0.14) | N2 5.37 (ladder-sq minus N2-sq mean -13.79, t -1.34)
+-- MAIN SET, h 72h: n=9  corr(c,D) -0.44  slope of D on c -2.34 (1 = ladder right on average)  sign agreement 4/8  mean D +0.31  mean c +0.38
+   RMSE: ladder 4.55 | N0 4.17 (ladder-sq minus N0-sq mean +3.33, t +1.33) | N1 4.25 (ladder-sq minus N1-sq mean +2.59, t +1.02) | N2 5.99 (ladder-sq minus N2-sq mean -15.17, t -1.64)
+-- MAIN SET, h 6h: n=9  corr(c,D) +0.64  slope of D on c +0.81 (1 = ladder right on average)  sign agreement 6/9  mean D +0.30  mean c -0.09
+   RMSE: ladder 3.28 | N0 4.16 (ladder-sq minus N0-sq mean -6.59, t -0.80) | N1 4.26 (ladder-sq minus N1-sq mean -7.37, t -0.90) | N2 6.07 (ladder-sq minus N2-sq mean -26.08, t -1.43)
+-- MAIN SET, h 2h: n=9  corr(c,D) +0.78  slope of D on c +0.81 (1 = ladder right on average)  sign agreement 7/9  mean D +0.61  mean c +1.24
+   RMSE: ladder 2.75 | N0 4.13 (ladder-sq minus N0-sq mean -9.44, t -1.22) | N1 4.22 (ladder-sq minus N1-sq mean -10.26, t -1.32) | N2 5.97 (ladder-sq minus N2-sq mean -28.02, t -1.62)
+-- MAIN SET, h last: n=8  corr(c,D) +0.86  slope of D on c +0.57 (1 = ladder right on average)  sign agreement 6/8  mean D +0.59  mean c +1.06
+   RMSE: ladder 3.60 | N0 4.37 (ladder-sq minus N0-sq mean -6.09, t -0.78) | N1 4.47 (ladder-sq minus N1-sq mean -7.01, t -0.89) | N2 6.24 (ladder-sq minus N2-sq mean -25.96, t -1.38)
+-- MAIN SET excluding the delayed-release week excl delayed, horizon 24h (HEADLINE) per week
+   event     prev lvl src      print      D ladder mu      c N1 mean chg N2 seas chg | err ladder      N0     N1     N2
+   26SEP30      426.4 ledger  427.30  +0.90    427.70  +1.30       +0.22       +1.32 |      -0.40   +0.90   +0.68   -0.42
+   26OCT07      427.3 ledger  424.10  -3.20    428.80  +1.50       +0.21       +0.87 |      -4.70   -3.20   -3.41   -4.07
+   26OCT14      424.1 ledger  415.60  -8.50    424.05  -0.05       +0.07       +4.15 |      -8.45   -8.50   -8.57  -12.65
+   26OCT28      412.5 file    410.60  -1.90    413.20  +0.70       -0.20       +1.44 |      -2.60   -1.90   -1.70   -3.34
+   26NOV04      410.6 ledger  409.80  -0.80    410.85  +0.25       -0.10       +2.60 |      -1.05   -0.80   -0.70   -3.40
+   26NOV18      414.4 ledger  417.80  +3.40    414.75  +0.35       -0.25       +0.73 |      +3.05   +3.40   +3.65   +2.67
+   26DEC02      418.9 file    422.20  +3.30    418.95  +0.05       -0.15       -3.35 |      +3.25   +3.30   +3.45   +6.66
+   26DEC23      422.5 file    423.30  +0.80    421.95  -0.55       -0.04       -2.19 |      +1.35   +0.80   +0.84   +2.99
+-- MAIN SET excluding the delayed-release week excl delayed, h 24h: n=8  corr(c,D) -0.06  slope of D on c -0.35 (1 = ladder right on average)  sign agreement 4/8  mean D -0.75  mean c +0.44
+   RMSE: ladder 3.92 | N0 3.72 (ladder-sq minus N0-sq mean +1.57, t +1.00) | N1 3.79 (ladder-sq minus N1-sq mean +1.03, t +0.65) | N2 5.70 (ladder-sq minus N2-sq mean -17.08, t -1.54)
+-- MAIN SET excluding the delayed-release week excl delayed, h 72h: n=8  corr(c,D) -0.53  slope of D on c -2.67 (1 = ladder right on average)  sign agreement 3/7  mean D -0.22  mean c +0.34
+   RMSE: ladder 4.62 | N0 4.11 (ladder-sq minus N0-sq mean +4.49, t +1.78) | N1 4.18 (ladder-sq minus N1-sq mean +3.92, t +1.59) | N2 6.35 (ladder-sq minus N2-sq mean -18.96, t -1.98)
+-- MAIN SET excluding the delayed-release week excl delayed, h 6h: n=8  corr(c,D) +0.76  slope of D on c +0.90 (1 = ladder right on average)  sign agreement 6/8  mean D -0.24  mean c +0.09
+   RMSE: ladder 2.71 | N0 4.11 (ladder-sq minus N0-sq mean -9.50, t -1.09) | N1 4.18 (ladder-sq minus N1-sq mean -10.12, t -1.15) | N2 6.43 (ladder-sq minus N2-sq mean -34.05, t -1.83)
+-- MAIN SET excluding the delayed-release week excl delayed, h 2h: n=8  corr(c,D) +0.75  slope of D on c +0.88 (1 = ladder right on average)  sign agreement 6/8  mean D +0.11  mean c +0.47
+   RMSE: ladder 2.74 | N0 4.06 (ladder-sq minus N0-sq mean -8.99, t -1.03) | N1 4.14 (ladder-sq minus N1-sq mean -9.66, t -1.10) | N2 6.33 (ladder-sq minus N2-sq mean -32.52, t -1.72)
+-- MAIN SET excluding the delayed-release week excl delayed, h last: n=7  corr(c,D) +0.85  slope of D on c +0.60 (1 = ladder right on average)  sign agreement 5/7  mean D +0.01  mean c -0.14
+   RMSE: ladder 3.40 | N0 4.33 (ladder-sq minus N0-sq mean -7.23, t -0.81) | N1 4.42 (ladder-sq minus N1-sq mean -7.98, t -0.88) | N2 6.67 (ladder-sq minus N2-sq mean -32.95, t -1.64)
+-- SENSITIVITY SET, horizon 24h (HEADLINE) per week
+   event     prev lvl src      print      D ladder mu      c N1 mean chg N2 seas chg | err ladder      N0     N1     N2
+   26SEP30      426.4 ledger  427.30  +0.90    427.70  +1.30       +0.22       +1.32 |      -0.40   +0.90   +0.68   -0.42
+   26OCT07      427.3 ledger  424.10  -3.20    428.80  +1.50       +0.21       +0.87 |      -4.70   -3.20   -3.41   -4.07
+   26OCT14      424.1 ledger  415.60  -8.50    424.05  -0.05       +0.07       +4.15 |      -8.45   -8.50   -8.57  -12.65
+   26OCT21      415.6 ledger  412.50  -3.10    412.40  -3.20       -0.16       -0.95 |      +0.10   -3.10   -2.94   -2.15
+   26OCT28      412.5 file    410.60  -1.90    413.20  +0.70       -0.20       +1.44 |      -2.60   -1.90   -1.70   -3.34
+   26NOV04      410.6 ledger  409.80  -0.80    410.85  +0.25       -0.10       +2.60 |      -1.05   -0.80   -0.70   -3.40
+   26NOV11      409.8 ledger  414.40  +4.60    410.85  +1.05       -0.22       +4.87 |      +3.55   +4.60   +4.82   -0.27
+   26NOV18      414.4 ledger  417.80  +3.40    414.75  +0.35       -0.25       +0.73 |      +3.05   +3.40   +3.65   +2.67
+   26NOV25      417.8 ledger  418.90  +1.10    417.50  -0.30       -0.12       +0.82 |      +1.40   +1.10   +1.22   +0.28
+   26DEC02      418.9 file    422.20  +3.30    418.95  +0.05       -0.15       -3.35 |      +3.25   +3.30   +3.45   +6.66
+   26DEC09      422.2 ledger  424.60  +2.40    422.50  +0.30       -0.10       -0.65 |      +2.10   +2.40   +2.50   +3.05
+   26DEC16      424.6 file    422.50  -2.10    425.20  +0.60       -0.02       -1.32 |      -2.70   -2.10   -2.08   -0.78
+   26DEC23      422.5 file    423.30  +0.80    421.95  -0.55       -0.04       -2.19 |      +1.35   +0.80   +0.84   +2.99
+-- SENSITIVITY SET, h 24h: n=13  corr(c,D) +0.21  slope of D on c +0.64 (1 = ladder right on average)  sign agreement 7/13  mean D -0.24  mean c +0.15
+   RMSE: ladder 3.39 | N0 3.43 (ladder-sq minus N0-sq mean -0.26, t -0.17) | N1 3.50 (ladder-sq minus N1-sq mean -0.73, t -0.49) | N2 4.60 (ladder-sq minus N2-sq mean -9.62, t -1.32)
+-- SENSITIVITY SET, h 72h: n=13  corr(c,D) -0.20  slope of D on c -0.91 (1 = ladder right on average)  sign agreement 6/12  mean D +0.08  mean c +0.18
+   RMSE: ladder 3.95 | N0 3.69 (ladder-sq minus N0-sq mean +1.95, t +1.03) | N1 3.76 (ladder-sq minus N1-sq mean +1.46, t +0.78) | N2 5.09 (ladder-sq minus N2-sq mean -10.37, t -1.56)
+-- SENSITIVITY SET, h 6h: n=13  corr(c,D) +0.67  slope of D on c +0.82 (1 = ladder right on average)  sign agreement 10/13  mean D +0.08  mean c -0.28
+   RMSE: ladder 2.80 | N0 3.69 (ladder-sq minus N0-sq mean -5.76, t -1.03) | N1 3.76 (ladder-sq minus N1-sq mean -6.28, t -1.12) | N2 5.16 (ladder-sq minus N2-sq mean -18.76, t -1.46)
+-- SENSITIVITY SET, h 2h: n=13  corr(c,D) +0.79  slope of D on c +0.79 (1 = ladder right on average)  sign agreement 11/13  mean D +0.29  mean c +0.63
+   RMSE: ladder 2.40 | N0 3.66 (ladder-sq minus N0-sq mean -7.64, t -1.43) | N1 3.73 (ladder-sq minus N1-sq mean -8.19, t -1.52) | N2 5.08 (ladder-sq minus N2-sq mean -20.01, t -1.63)
+-- SENSITIVITY SET, h last: n=11  corr(c,D) +0.85  slope of D on c +0.58 (1 = ladder right on average)  sign agreement 9/11  mean D +0.55  mean c +0.92
+   RMSE: ladder 3.13 | N0 3.86 (ladder-sq minus N0-sq mean -5.12, t -0.91) | N1 3.95 (ladder-sq minus N1-sq mean -5.85, t -1.03) | N2 5.41 (ladder-sq minus N2-sq mean -19.44, t -1.41)
+
+   (negative 'ladder-sq minus N-sq' = the ladder centre is closer to the print than that benchmark. n is weeks; one week = one bet; nothing under 20 weeks is an edge.)
