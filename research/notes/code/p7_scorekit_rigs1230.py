@@ -65,7 +65,7 @@ def main():
     argv = sys.argv[1:]
     if "--dry" in argv:
         return dry()
-    pr = int(argv[argv.index("--print") + 1]) if "--print" in argv else None
+    pr = C.typed(argv, "--print", "Baker Hughes US oil rig count", 100, 900, kind="int")      # a bad value = NOT SUPPLIED, never a crash
     C.banner("P7 SCORE KIT  KXOILRIGS-26  (Baker Hughes oil rigs, final 2026 print; INVENTORY-707 K1/K3/K4)")
     print("FROZEN FORECAST (hard-coded from the sources)")
     for p, h in SRC.items():

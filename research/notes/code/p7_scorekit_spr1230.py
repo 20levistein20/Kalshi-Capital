@@ -56,9 +56,10 @@ def band_verdict(lo, hi, centre):
 def main():
     argv = sys.argv[1:]
     if "--dry" in argv:
-        return dry(argv[argv.index("--dry") + 1])
+        nxt = argv[argv.index("--dry") + 1] if argv.index("--dry") + 1 < len(argv) else ""
+        return dry(nxt if nxt in DRY else "1223")
     global EVENT
-    level = float(argv[argv.index("--level") + 1]) if "--level" in argv else None
+    level = C.typed(argv, "--level", "SPR level, M bbl (Table 1)", 150.0, 450.0, thousand_above=1000.0)     # a bad value = NOT SUPPLIED, never a crash
     if "--rehearse" in argv:       # exercise the full live code path on the settled 12-23 event (frozen centres are the 12-30 ones: numbers are NOT a score)
         EVENT, level = "KXSPRLVL-26DEC23", 259.4
         print("REHEARSAL: live code path on KXSPRLVL-26DEC23 with level 259.4; the centres/bands below are the 12-30 ones, so verdict lines are mechanics only")

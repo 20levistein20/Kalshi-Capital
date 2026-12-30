@@ -1,0 +1,517 @@
+PRE-REGISTRATION  p7-copper-perp-2026-12-30   (desk P7 quant; written BEFORE any return statistic was computed)
+Paper money. Reads data only through engine.panel and json read of data/meta/perp_tape.json, perp_bars.json.
+Instrument: KXCOPPERPERP. Template: research/notes/p7-alu-perp-2026-12-29.{md,py,prereg.txt} (same family, same pass criteria,
+same definitions D1-D6, D9 unless a line below says otherwise). Script: research/notes/code/p7_copper_perp_study.py.
+
+WHAT I LOOKED AT BEFORE WRITING THIS (structure and cost only, no return statistic):
+ - candle counts and spans per perp (copper 1383 hourly candles 2026-10-06 16:00Z .. 2026-12-30 01:00Z; gold 2633 from 2026-09-10; silver 2634;
+   platinum 1627 and palladium 1628 from 2026-09-23; aluminium 1380), the 25 gaps between consecutive copper candles (Thu ~07-11Z 2-3 h
+   breaks (13 of them incl. a 4 h one on 2026-11-26 20:00Z), Fri 21/22Z -> Sun 23Z closures of 49-52 h (11), one holiday gap 77 h from
+   2026-12-24 19:00Z) and that NO recurring daily 22:00Z gap exists in the hourly candles; the `open` flag of the 30-minute bars by UTC hour
+   (the only closed slots are those of the weekend/holiday closures; no recurring weekday closed hour showed up);
+ - which perps have a candle at both ends of every copper closure and inside it: gold and silver have candles throughout the weekend closures
+   (617 candles inside the 12 long windows: they trade while copper is shut); platinum and palladium have none (29 candles inside);
+   aluminium none; gold has no gap >= 24 h at all;
+ - the bar layout [slot start ts, mid, ref, spread $, open] and tape layout [ts, bid, ask, last, ref]; copper bars 507 from 2026-12-19 23:30Z
+   to 2026-12-30 12:30Z; the first and last bar rows (the first is a closed-book bar with mid 5.54325 vs ref 5.4665; the last is open,
+   mid 5.5023 vs ref 5.502);
+ - the median open-book copper spread from panel.frames(fine=True): 2.73 bp of mid (mean 3.05, p90 4.03; 2168 frames); the aluminium study had
+   already printed 2.73 bp and a copper wall of 26.73 bp. That number is a COST input, not a return statistic.
+ - I have read the aluminium study's results (VR(24) 0.681, best time-of-day long 16-00 UTC, copper moved +39 bp over the aluminium reopen windows).
+   Copper rules are NOT tuned on them: every parameter below was fixed from the aluminium template or from the structure above.
+ Nothing else: no variance ratio, autocorrelation, cross-correlation, hour-of-day mean, basis value distribution, gap size or trade P&L of
+ copper had been computed.
+
+DEFINITIONS (fixed; D1, D2, D4-D6, D9 as in the aluminium prereg with copper in place of aluminium)
+ D1 Bar = hourly candle [ts_end, o, h, l, c, vol]; contiguous = ts_end differs by exactly 3600 s; SEGMENT = maximal contiguous run;
+    CLOSURE = any gap > 3600 s; LONG closure >= 24 h (weekend/holiday), SHORT break < 24 h (the Thursday 2-4 h break). The "daily pause" of
+    the brief is tested as the SHORT stratum because the candles show no recurring 22:00Z gap; if one appears in the gap list it is a SHORT break
+    and is included automatically. Whether a gap is a venue closure or a recorder outage cannot be told from candles.
+ D2 r_i = ln(c_i/c_{i-1}) only when bars i-1, i are contiguous.
+ D3 WALL (bp) = 24 + median open-book spread in bp of mid of the traded perp, from every frame of panel.frames(data, fine=True) with
+    open=1 and bid<ask (12 bp per fill x 2 fills + the spread once per round trip). Copper wall = 24 + copper's. The two-leg ratio rule (e) trades
+    four fills: WALL_PAIR = 48 + copper median spread + gold median spread. Funding (00/08/16 ET) is NOT charged anywhere: that favours every
+    rule, most of all the 24/72 h holds, and is stated in the note.
+ D4 HALVES: split at the midpoint timestamp of (first copper candle, last copper candle) = (1791302400 + 1798592400)//2 = 1794947400 = 2026-11-17 20:30Z;
+    a trade belongs to the half of its SIGNAL bar ts_end. The 30-minute-bar family (a) has its own split: the midpoint of the first and last
+    USABLE bar (D10), because the bars start 2026-12-19.
+ D5 ENTRY MODELS for a rule driven by signal bar i (signal uses only bars with ts_end <= ts_i): C = fill at the CLOSE of bar i+1, exit at the close of
+    bar i+1+H (verdict basis); O = fill at the OPEN of bar i+1, exit at the close of bar i+H (printed, optimistic, not in the verdict). The bar
+    that built the signal is never a fill. Every bar between signal and exit must exist and be contiguous, or the trade is skipped (EXCEPTION: rule
+    family (e) may hold across closures, see E). CLOCK rules: fill = open of the first bar of the block, exit = close of the last. ONE POSITION AT A
+    TIME per rule: a signal while a position is open is skipped; n_eff = number of trades taken (non-overlapping by construction).
+ D6 Trade net bp = direction * ln(exit/entry) * 1e4 - WALL; t = the SMALLER in magnitude of the iid t and the UTC-day-clustered t of the mean
+    (cluster = UTC date of the entry bar).
+ D7 A RULE PASSES only if, under entry model C (or the clock fill, or the bar-mid fill of family (a)): mean net > 0 and t >= 3 on the first half AND on the
+    second half, n_eff >= 30 in EACH half, mean net > 0 on the whole sample, AND (Bonferroni over the family) the whole-sample t >= z_B, where
+    z_B = Phi^-1(1 - 0.05/(2 N)) with N = the number of verdict-basis rule rows counted below. N = 134, so z_B = 3.558. A rule that has t >= 3 on both
+    halves and n_eff >= 30 on both but misses z_B is reported as "passes without Bonferroni" and is NOT a pass.
+ D8 VERDICT, fixed in code: any PASS -> "LEAD (needs confirmation on new data)"; else if some verdict-basis row has mean net > 0 in BOTH halves ->
+    "UNPROVEN"; else "NULL". The script prints the number of rows examined. All rows are printed. If 0 pass: the note says "0 pass" and I stop.
+ D9 Bootstrap seed 20261230, B = 2000, stationary bootstrap (Politis-Romano), circular, mean block lengths L in {6, 24, 72}.
+ D10 USABLE 30-minute bar (family (a)): open == 1 and not stale, where stale = open == 1 and (mid, ref, spread) equal the previous stored bar's.
+ D11 INDEPENDENT EPISODES reported per family: n_eff (trades), the number of UTC days with >= 12 candles, the number of non-overlapping 24 h
+    windows of the gap-free return stream, the number of LONG and of SHORT closures.
+
+HYPOTHESES (each <= 3 parameter variants per axis; every variant is reported; total verdict rows N = 134; the entry-O twin rows are printed only)
+ H1a-VR   VR(q), q in {2,4,8,24}, Lo-MacKinlay small-sample correction, overlapping sums, on the concatenation of all within-segment hourly
+          returns (closures removed); rho1; CI by stationary bootstrap, L in {6,24,72}; VR using only windows inside one segment also printed.
+          Structure counts as present only if the CI excludes 1 (0 for rho1). THIS IS THE (c) FAMILY: VR(4) and VR(24) are the 4 h and 24 h variance
+          ratios of the brief. Not a verdict row.
+ H1a-RULE FOLLOW or FADE the sign of the last q-hour return, hold q hours, q in {1,4,24} x 2 directions x entry C/O. Verdict rows: 6 (C).
+          (c)'s mean reversion rules are q = 4 and q = 24 FADE; q = 1 and FOLLOW are kept for comparability with the aluminium family.
+ H1b-GAP  (b) Per closure (LONG and SHORT separately): G_open = ln(o_F/c_pre), G_close = ln(c_F/c_pre), pre = last candle before, F = first after.
+          Move over the same window of gold, silver, (and descriptive only: platinum, palladium, aluminium where both candles exist) =
+          ln(c(ts_F)/c(ts_pre)) at exactly those ts_end. REFERENCE MOVES: GOLD = gold's move; AUAG = mean of gold's and silver's moves. Reported: n, mean,
+          mean |.|, event-bootstrap correlation of G_close with each reference, mean(G_close - ref). Rules (signal bar = F, hold h in {1,2,4}, FOLLOW/FADE):
+            H1b-CONT  direction = sign(G_close), both strata:                       2 x 3 x 2 = 12 verdict rows.
+            H1b-REL   direction = sign(G_close - REF move) for REF in {GOLD, AUAG}, both strata (events where REF has both candles): 2 x 2 x 3 x 2 = 24 rows.
+          FADE REL is the "reopen gap vs the other metals' move over the closure" fade of the brief. n is small (about 12 LONG, 13 SHORT); the rows
+          cannot reach n_eff >= 30 per half and say so.
+ H1c-TOD  (d) Hour of day (UTC, by bar START hour), block width w in {1,4,8} h, blocks start at multiples of w, LONG or SHORT each bin, fill = open of
+          the first bar, exit = close of the last, all bars must exist. Rows: w=1 24 bins x 2 = 48, w=4 6 x 2 = 12, w=8 3 x 2 = 6: 66 rows (clock).
+          Per bin: n, mean gross, t, both halves. Family-wise check for each w: permutation of the hour labels, statistic max over bins of |t|, B = 2000
+          (descriptive, not a verdict row). The clock is UTC; the US session moves 1 h on 2026-11-01, so US-hours effects are smeared over two bins.
+ H2-LEAD  aluminium leads copper: signal = aluminium's last-bar return at the same ts_end; trade COPPER for 1 hour (D5), FOLLOW or FADE, only when
+          |signal return| >= m * (std of aluminium's last up to 168 returns up to and including bar i; at least 48 needed), m in {0,1,2}: 3 x 2 = 6 rows.
+          Also printed, not rows: the cross-correlation table of hourly returns copper vs aluminium, k = 0..6 both directions, bootstrap CI at the three L.
+          (copper -> aluminium trades aluminium, which is the aluminium study's row; it is not repeated.)
+ (a) BASIS  perp-vs-index basis fade on the ledger's 30-minute bars [slot start ts, mid, ref, spread, open]. basis_j = ln(mid_j / ref_j) * 1e4 bp on
+          usable bars (D10). The signal is read from bar j; the position is OPENED AT THE MID OF BAR j+1 (the next 30-minute slot's last tick, about 30 minutes
+          after the signal tick, so the signal's ref and quote are strictly older than the fill: the perp clock rule "pair a signal with the previous bar,
+          never the same one") and CLOSED at the mid of bar j+1+H, H in {2,4,8} bars (1, 2, 4 hours). Bars j .. j+1+H must be consecutive 30-minute slots with
+          open == 1 (stale allowed only at intermediate bars); entry and exit bars must be usable. FADE only: direction = -sign(deviation).
+          Deviation = basis_j (centre ZERO) or basis_j - mean(basis over the previous up to 48 usable bars, at least 24) (centre MEAN). Threshold:
+          |deviation| >= m * sd(basis over the same previous window), m in {1,2}. Rows: centre {ZERO, MEAN} x m {1,2} x H {2,4,8} = 12 rows
+          (bar-mid fill = the single entry model, counted as C). Wall = copper wall (D3). The bars cover only 2026-12-19 .. 2026-12-30 (about 10 days,
+          one weekend closure and the 77 h holiday gap are inside): n_eff >= 30 per half is reachable only for the loosest rows and the note says
+          how many rows can reach it. Also printed: basis mean, sd, VR-type check not needed; the tape's 2-minute basis (24 h) only as a descriptive cross-check
+          of the bars' basis level.
+ (e) RATIO  copper-vs-gold perp ratio z-score fade. R_i = ln(c_cu,i) - ln(c_au,i) at ts_end where both candles exist (hourly). z_i = (R_i - mean)/sd over
+          the previous 168 such observations (excluding i; at least 120 needed). Signal at bar i (copper bar contiguity rule of D5 does NOT apply across
+          closures): |z_i| >= k, k in {1,2}; direction FADE: z > 0 -> short copper (and, PAIR, long gold); z < 0 the reverse. Hold h in {24, 72} hours:
+          entry C = close of the hour i+1 candle, exit = the close of the candle whose ts_end is exactly entry + h hours in BOTH legs (skip if either leg lacks it;
+          this lets a hold span a weekend closure, which only copper has, so some trades are skipped when entry + h lands in one); entry O = open of
+          i+1, exit at ts_i + h hours. Legs: PAIR (long one, short the other at equal notional, P&L = d * (r_cu - r_au), WALL_PAIR) and CU-ONLY (copper leg only,
+          WALL copper). Rows: k {1,2} x h {24,72} x leg {PAIR, CU-ONLY} = 8 verdict rows. A 72 h hold cannot give n_eff >= 30 per half in a 12-week sample
+          (at most about 14 non-overlapping trades per half) and is counted anyway in N.
+
+OUT OF SCOPE (not tested): any other threshold, window, horizon, instrument or direction; copper/aluminium ratio mean reversion (RATIOMR-703, a measured
+null); funding capture; maker rules; event-ladder contracts. No parameter is tuned on results. If the script has a bug fixed after the first run, the
+note says so. Verdict-row count N = 6 + 12 + 24 + 66 + 6 + 12 + 8 = 134 (the script asserts it).
+
+[sha256 of the pre-registration file as read by this script: d4e2d3f2097e4e192d19909589f4d2665ba973202e1b685eb65ca87ecc8ca130]
+[family size N = 134; Bonferroni z_B = Phi^-1(1 - 0.05/(2*134)) = 3.558]
+
+======================================================================================================================
+0. SAMPLE AND COST WALL
+======================================================================================================================
+KXCOPPERPERP candles: n bars = 1383, first ts_end Tue 2026-10-06 16:00, last ts_end Wed 2026-12-30 01:00 UTC
+halves split at Tue 2026-11-17 20:30 UTC (= 1794947400, midpoint of first and last candle); bars in half 1 = 708, half 2 = 675
+contiguous segments = 26; hourly returns = 1357 (half 1 695, half 2 662)
+closures (gaps > 1 h) = 25: LONG (>= 24 h) = 12, SHORT (< 24 h) = 13
+INDEPENDENT EPISODES: UTC days with >= 12 bars = 59; non-overlapping 24 h windows of the gap-free return stream = 56; LONG closures = 12; SHORT breaks = 13
+hourly return sd = 36.5 bp, mean |r| = 25.0 bp, mean r = -1.796 bp
+|open_i / close_(i-1) - 1| over contiguous bars: median 4.6 bp, mean 6.5 bp (the O and C entry models differ by about this much)
+closures list (pre = last bar before, F = first bar after; closed hours = gap - 1):
+  Thu 2026-10-08 07:00 -> Thu 2026-10-08 10:00  gap   3 h  (SHORT)
+  Fri 2026-10-09 22:00 -> Sun 2026-10-11 23:00  gap  49 h  (LONG)
+  Thu 2026-10-15 07:00 -> Thu 2026-10-15 10:00  gap   3 h  (SHORT)
+  Fri 2026-10-16 21:00 -> Sun 2026-10-18 23:00  gap  50 h  (LONG)
+  Thu 2026-10-22 07:00 -> Thu 2026-10-22 10:00  gap   3 h  (SHORT)
+  Fri 2026-10-23 21:00 -> Sun 2026-10-25 23:00  gap  50 h  (LONG)
+  Thu 2026-10-29 07:00 -> Thu 2026-10-29 10:00  gap   3 h  (SHORT)
+  Fri 2026-10-30 21:00 -> Mon 2026-11-02 00:00  gap  51 h  (LONG)
+  Thu 2026-11-05 09:00 -> Thu 2026-11-05 11:00  gap   2 h  (SHORT)
+  Fri 2026-11-06 22:00 -> Mon 2026-11-09 00:00  gap  50 h  (LONG)
+  Thu 2026-11-12 08:00 -> Thu 2026-11-12 11:00  gap   3 h  (SHORT)
+  Fri 2026-11-13 22:00 -> Mon 2026-11-16 00:00  gap  50 h  (LONG)
+  Thu 2026-11-19 08:00 -> Thu 2026-11-19 11:00  gap   3 h  (SHORT)
+  Fri 2026-11-20 22:00 -> Mon 2026-11-23 00:00  gap  50 h  (LONG)
+  Thu 2026-11-26 08:00 -> Thu 2026-11-26 11:00  gap   3 h  (SHORT)
+  Thu 2026-11-26 20:00 -> Fri 2026-11-27 00:00  gap   4 h  (SHORT)
+  Fri 2026-11-27 20:00 -> Mon 2026-11-30 00:00  gap  52 h  (LONG)
+  Thu 2026-12-03 08:00 -> Thu 2026-12-03 11:00  gap   3 h  (SHORT)
+  Fri 2026-12-04 22:00 -> Mon 2026-12-07 00:00  gap  50 h  (LONG)
+  Thu 2026-12-10 08:00 -> Thu 2026-12-10 11:00  gap   3 h  (SHORT)
+  Fri 2026-12-11 22:00 -> Mon 2026-12-14 00:00  gap  50 h  (LONG)
+  Thu 2026-12-17 08:00 -> Thu 2026-12-17 11:00  gap   3 h  (SHORT)
+  Fri 2026-12-18 22:00 -> Mon 2026-12-21 00:00  gap  50 h  (LONG)
+  Thu 2026-12-24 08:00 -> Thu 2026-12-24 11:00  gap   3 h  (SHORT)
+  Thu 2026-12-24 19:00 -> Mon 2026-12-28 00:00  gap  77 h  (LONG)
+recurring daily 22:00Z pause visible as a candle gap (a gap < 24 h starting at ts_end 22:00Z): 0 instances
+frames (panel.frames fine=True; 2455 frames, 1960 fine): KXCOPPERPERP: open-book samples 2168, spread bp of mid: median 2.73, mean 3.05, p90 4.03
+frames (panel.frames fine=True; 2455 frames, 1960 fine): KXGOLDPERP: open-book samples 2455, spread bp of mid: median 0.84, mean 0.89, p90 1.38
+frames (panel.frames fine=True; 2455 frames, 1960 fine): KXALUMINUMPERP: open-book samples 2168, spread bp of mid: median 5.15, mean 8.04, p90 7.71
+WALL copper = 24 + 2.73 = 26.73 bp (round trip, taker both sides); WALL_PAIR (copper + gold legs, 4 fills) = 48 + 2.73 + 0.84 = 51.57 bp
+cross-check: data/meta/perp_tape.json _spread[KXCOPPERPERP] = 0.0026 $ on last 5.5018 -> 4.73 bp (ledger's last open-book spread)
+cross-check: 24 h tape (744 ticks with bid<ask): median spread 2.74 bp
+gold perp candles since Tue 2026-10-06 16:00: n = 2012, gaps > 1 h = 12, >= 24 h = 0, < 24 h = 12
+silver perp candles since Tue 2026-10-06 16:00: n = 2012, gaps > 1 h = 12, >= 24 h = 0, < 24 h = 12
+platinum perp candles since Tue 2026-10-06 16:00: n = 1415, gaps > 1 h = 24, >= 24 h = 12, < 24 h = 12
+palladium perp candles since Tue 2026-10-06 16:00: n = 1415, gaps > 1 h = 24, >= 24 h = 12, < 24 h = 12
+aluminium perp candles since Tue 2026-10-06 16:00: n = 1379, gaps > 1 h = 28, >= 24 h = 12, < 24 h = 16
+
+======================================================================================================================
+1a. VARIANCE RATIOS AND AUTOCORRELATION (gap-free concatenated hourly returns, closures removed)  [THE (c) FAMILY]
+======================================================================================================================
+T = 1357 returns; mean -1.796 bp; sd 36.51 bp; segments of returns = 26
+stat       point   in-seg only (n win)                CI95 L=6               CI95 L=24               CI95 L=72  excludes null (L=6/24/72)
+VR(2)      0.912          0.917 (1331)       [  0.853,  0.998]       [  0.845,  0.986]       [  0.849,  0.973]  Y/Y/Y
+VR(4)      0.871          0.848 (1279)       [  0.776,  1.013]       [  0.766,  0.993]       [  0.769,  0.975]  N/Y/Y
+VR(8)      0.894          0.827 (1175)       [  0.726,  1.065]       [  0.733,  1.063]       [  0.753,  1.027]  N/N/N
+VR(24)     0.837           0.704 (791)       [  0.627,  1.199]       [  0.620,  1.126]       [  0.644,  1.056]  N/N/N
+rho1      -0.089                     -       [ -0.148, -0.003]       [ -0.155, -0.015]       [ -0.151, -0.027]  Y/Y/Y
+(null: VR = 1, rho1 = 0. rho1 and VR on closure-free returns; trade-price candles carry bid-ask bounce, which pushes rho1 negative without being capturable.)
+iid band for rho1: +-0.053
+VR(24) = 0.837; 95% CI by stationary bootstrap: L=6 [0.627, 1.199]; L=24 [0.620, 1.126]; L=72 [0.644, 1.056]; independent non-overlapping 24 h windows = 56
+VR(4) = 0.871; 95% CI: L=6 [0.776, 1.013]; L=24 [0.766, 0.993]; L=72 [0.769, 0.975]
+
+======================================================================================================================
+1a-RULE. FOLLOW / FADE the sign of the last q-hour return, hold q hours (net of wall 26.7 bp)  [(c) mean-reversion rules: q = 4, 24 FADE]
+======================================================================================================================
+rule                                          E         n   n1   n2   gross     net    net1    net2      t     t1     t2  pass
+H1a q=1h hold 1h FOLLOW                       C      1301  668  633    -0.6   -27.3   -27.4   -27.2 -27.25 -24.42 -16.13  -
+H1a q=1h hold 1h FADE                         C      1301  668  633     0.6   -26.2   -26.0   -26.3 -26.14 -23.20 -15.62  -
+H1a q=1h hold 1h FOLLOW                       O      1327  680  647    -0.9   -27.6   -27.5   -27.7 -28.68 -25.97 -16.99  -
+H1a q=1h hold 1h FADE                         O      1327  680  647     0.9   -25.8   -25.9   -25.7 -26.78 -24.42 -15.74  -
+H1a q=4h hold 4h FOLLOW                       C       292  152  140    -3.8   -30.6   -32.1   -28.9  -7.90  -7.55  -4.37  -
+H1a q=4h hold 4h FADE                         C       292  152  140     3.8   -22.9   -21.4   -24.5  -5.91  -5.04  -3.71  -
+H1a q=4h hold 4h FOLLOW                       O       304  157  147    -1.8   -28.5   -27.6   -29.4  -7.24  -5.72  -4.67  -
+H1a q=4h hold 4h FADE                         O       304  157  147     1.8   -25.0   -25.9   -24.0  -6.35  -5.37  -3.81  -
+H1a q=24h hold 24h FOLLOW                     C        23   11   12   -41.8   -68.5   -32.7  -101.4  -2.05  -0.95  -1.82  -
+H1a q=24h hold 24h FADE                       C        23   11   12    41.8    15.1   -20.8    47.9   0.45  -0.60   0.86  -
+H1a q=24h hold 24h FOLLOW                     O        23   11   12   -45.8   -72.5   -36.0  -106.0  -2.13  -1.04  -1.86  -
+H1a q=24h hold 24h FADE                       O        23   11   12    45.8    19.1   -17.5    52.6   0.56  -0.51   0.92  -
+
+======================================================================================================================
+1b. CLOSURES AND REOPEN GAPS (bp, log). pre = last bar before the closure, F = first bar after  [(b)]
+======================================================================================================================
+G_open = ln(o_F / c_pre); G_close = ln(c_F / c_pre); au/ag/pt/pd/al = that perp's move over the same window (ln c(ts_F)/c(ts_pre), exact candle
+timestamps; nan where it has no candle at an end); auag = mean of au and ag; r1..r4 = ln(c_(F+h)/c_F), descriptive (c_F is NOT a fill).
+
+-- LONG closures: n = 12
+pre ts_end            F ts_end               gap_h   G_open  G_close      au      ag      pt      pd      al      r1      r2      r3      r4
+Fri 2026-10-09 22:00  Sun 2026-10-11 23:00      49    -35.6      0.1   -10.7    10.2     nan     nan     nan   -14.9     7.8    47.7    45.6
+Fri 2026-10-16 21:00  Sun 2026-10-18 23:00      50      0.0      9.3    29.2    57.4    67.0    72.2   -14.0    14.1    45.6    67.8    85.0
+Fri 2026-10-23 21:00  Sun 2026-10-25 23:00      50      0.0     17.1    16.0    38.3    60.3   103.4    -5.9   -41.5   -31.8   -28.6   -44.4
+Fri 2026-10-30 21:00  Mon 2026-11-02 00:00      51     13.8     42.9    58.4   122.5   119.7   127.7     0.0    -9.2   -14.7   -37.1    -9.8
+Fri 2026-11-06 22:00  Mon 2026-11-09 00:00      50     -8.5    -13.5   -35.7   -62.1   -11.7    18.5   -12.7    84.8    99.6   106.6   114.5
+Fri 2026-11-13 22:00  Mon 2026-11-16 00:00      50      0.0     36.8    26.7    53.0    66.8    58.7     0.0     4.4   -81.9  -109.1   -82.1
+Fri 2026-11-20 22:00  Mon 2026-11-23 00:00      50      0.0    180.8   128.8   255.1   179.5   146.1     3.9   -25.9   -73.8  -198.7   -72.0
+Fri 2026-11-27 20:00  Mon 2026-11-30 00:00      52     -2.5     47.5   119.4   152.8   162.3   120.5     4.7     7.4   -66.9   -65.0   -16.7
+Fri 2026-12-04 22:00  Mon 2026-12-07 00:00      50    -36.9     41.7    39.2   115.3    71.6   108.7     0.3   -47.8  -129.1  -142.0  -188.4
+Fri 2026-12-11 22:00  Mon 2026-12-14 00:00      50      0.0      4.2    22.5    28.7    24.4    32.7     0.4     2.9   -60.5   -57.5   -71.3
+Fri 2026-12-18 22:00  Mon 2026-12-21 00:00      50   -117.7     35.8    42.8    97.9   128.9   168.0    -9.8     4.4    66.5    66.8    40.2
+Thu 2026-12-24 19:00  Mon 2026-12-28 00:00      77      4.4     32.2   -40.2   -42.0   -64.4   -23.5     9.3    31.8   -75.9  -107.6   -89.2
+mean G_open -15.2, mean G_close 36.2, mean |G_close| 38.5 bp (wall 26.7); share |G_close| > wall: 0.58; first-bar own move mean (G_close-G_open) 51.5
+  vs au: n = 12, mean move 33.0 bp (mean |.| 47.5), corr(G_close, au) = 0.74 [0.33, 0.96] (event bootstrap), mean(G_close - au) = 3.2 bp, sd 36.6, mean |G_close - au| 25.3
+  vs ag: n = 12, mean move 68.9 bp (mean |.| 86.3), corr(G_close, ag) = 0.84 [0.45, 0.97] (event bootstrap), mean(G_close - ag) = -32.7 bp, sd 53.1, mean |G_close - ag| 53.2
+  vs auag: n = 12, mean move 51.0 bp (mean |.| 66.0), corr(G_close, auag) = 0.81 [0.41, 0.96] (event bootstrap), mean(G_close - auag) = -14.7 bp, sd 41.0, mean |G_close - auag| 32.9
+  vs pt: n = 11, mean move 73.1 bp (mean |.| 87.0), corr(G_close, pt) = 0.63 [0.23, 0.94] (event bootstrap), mean(G_close - pt) = -33.6 bp, sd 56.6, mean |G_close - pt| 51.4
+  vs pd: n = 11, mean move 84.8 bp (mean |.| 89.1), corr(G_close, pd) = 0.51 [0.22, 0.89] (event bootstrap), mean(G_close - pd) = -45.3 bp, sd 54.7, mean |G_close - pd| 61.8
+  vs al: n = 11, mean move -2.2 bp (mean |.| 5.5), corr(G_close, al) = 0.47 [0.16, 0.85] (event bootstrap), mean(G_close - al) = 41.7 bp, sd 47.5, mean |G_close - al| 41.8
+  descriptive follow-through c_F -> c_(F+h) (NOT tradable: c_F built the signal): mean of sign(G_close) * r_h, bp
+    h=1: n = 12, mean -13.3 bp (+ continues, - reverts), t = -1.43, continued in 6/12
+    h=2: n = 12, mean -42.9 bp (+ continues, - reverts), t = -2.51, continued in 3/12
+    h=3: n = 12, mean -55.8 bp (+ continues, - reverts), t = -2.29, continued in 3/12
+    h=4: n = 12, mean -43.1 bp (+ continues, - reverts), t = -1.95, continued in 3/12
+
+-- SHORT closures: n = 13
+pre ts_end            F ts_end               gap_h   G_open  G_close      au      ag      pt      pd      al      r1      r2      r3      r4
+Thu 2026-10-08 07:00  Thu 2026-10-08 10:00       3     10.0    -13.0     3.6   -36.2   -63.4   -23.7   -41.4   -71.8   -70.9   -69.2  -103.4
+Thu 2026-10-15 07:00  Thu 2026-10-15 10:00       3     18.6     38.8    50.4   124.5   102.1   216.4   105.9   -27.3    -1.2   -46.0   -75.2
+Thu 2026-10-22 07:00  Thu 2026-10-22 10:00       3    -96.9    -31.7   -10.5   -51.4   -77.1   -24.5    -2.7    22.9   -27.4   -34.1    15.1
+Thu 2026-10-29 07:00  Thu 2026-10-29 10:00       3    -30.3    -80.2   -12.6   -30.9  -137.8  -103.2   -24.8     3.0    -4.0   -11.8   -68.8
+Thu 2026-11-05 09:00  Thu 2026-11-05 11:00       2     76.9     77.7    23.5    71.5    47.4    15.5     nan    40.6     3.7    85.1   -42.1
+Thu 2026-11-12 08:00  Thu 2026-11-12 11:00       3    367.7    -22.1   -24.7   -31.9  -100.9  -111.5   -43.7   -14.2   -16.5   -44.5   -89.0
+Thu 2026-11-19 08:00  Thu 2026-11-19 11:00       3     21.9     47.4    -4.0   -18.7    64.9     2.1    24.6   -16.3   -37.3   -30.7   -31.8
+Thu 2026-11-26 08:00  Thu 2026-11-26 11:00       3     15.0    -11.4   -15.7     7.7    45.5   -43.3   -56.7    10.5    57.6    25.1    24.7
+Thu 2026-11-26 20:00  Fri 2026-11-27 00:00       4      4.2     13.6    -7.3   -25.7   -12.4   -17.1     6.8     8.8   191.5   373.3   332.7
+Thu 2026-12-03 08:00  Thu 2026-12-03 11:00       3      3.5    -29.1   193.2   173.0    -8.0   114.1   -31.2   -49.0   -32.2   -51.1    -1.9
+Thu 2026-12-10 08:00  Thu 2026-12-10 11:00       3     -0.2      2.5    34.2    70.9    44.2   -83.3    64.6   -54.1   -11.4   -50.6   -64.1
+Thu 2026-12-17 08:00  Thu 2026-12-17 11:00       3     61.7     -7.1    -9.0     9.5    26.6   -18.7    80.4     8.4    14.8   -27.9    -3.5
+Thu 2026-12-24 08:00  Thu 2026-12-24 11:00       3     -1.8     -1.3   -28.7    -7.5   -25.8   -44.4    54.0   -22.9   -23.9    30.2    19.6
+mean G_open 34.7, mean G_close -1.2, mean |G_close| 28.9 bp (wall 26.7); share |G_close| > wall: 0.46; first-bar own move mean (G_close-G_open) -35.9
+  vs au: n = 13, mean move 14.8 bp (mean |.| 32.1), corr(G_close, au) = 0.01 [-0.43, 0.74] (event bootstrap), mean(G_close - au) = -16.0 bp, sd 70.3, mean |G_close - au| 41.1
+  vs ag: n = 13, mean move 19.6 bp (mean |.| 50.7), corr(G_close, ag) = 0.29 [-0.27, 0.80] (event bootstrap), mean(G_close - ag) = -20.8 bp, sd 69.1, mean |G_close - ag| 47.1
+  vs auag: n = 13, mean move 17.2 bp (mean |.| 39.9), corr(G_close, auag) = 0.17 [-0.34, 0.80] (event bootstrap), mean(G_close - auag) = -18.4 bp, sd 67.5, mean |G_close - auag| 40.8
+  vs pt: n = 13, mean move -7.3 bp (mean |.| 58.2), corr(G_close, pt) = 0.78 [0.52, 0.92] (event bootstrap), mean(G_close - pt) = 6.1 bp, sd 47.2, mean |G_close - pt| 42.1
+  vs pd: n = 13, mean move -9.4 bp (mean |.| 62.9), corr(G_close, pd) = 0.43 [-0.11, 0.84] (event bootstrap), mean(G_close - pd) = 8.1 bp, sd 80.2, mean |G_close - pd| 58.6
+  vs al: n = 12, mean move 11.3 bp (mean |.| 44.7), corr(G_close, al) = 0.55 [0.27, 0.80] (event bootstrap), mean(G_close - al) = -19.1 bp, sd 45.2, mean |G_close - al| 40.3
+  descriptive follow-through c_F -> c_(F+h) (NOT tradable: c_F built the signal): mean of sign(G_close) * r_h, bp
+    h=1: n = 13, mean +5.0 bp (+ continues, - reverts), t = 0.52, continued in 6/13
+    h=2: n = 13, mean +19.1 bp (+ continues, - reverts), t = 1.13, continued in 8/13
+    h=3: n = 13, mean +39.6 bp (+ continues, - reverts), t = 1.30, continued in 8/13
+    h=4: n = 13, mean +25.1 bp (+ continues, - reverts), t = 0.84, continued in 6/13
+
+======================================================================================================================
+1b-RULE. Reopen continuation / reversion rules (signal bar = F, entry per D5), net of wall 26.7 bp; n is small by construction
+======================================================================================================================
+rule                                          E         n   n1   n2   gross     net    net1    net2      t     t1     t2  pass
+H1b-CONT LONG h=1 FOLLOW                      C        12    6    6   -29.6   -56.3   -33.8   -78.8  -3.58  -1.95  -3.25  -
+H1b-CONT LONG h=1 FADE                        C        12    6    6    29.6     2.9   -19.6    25.3   0.18  -1.13   1.05  -
+H1b-REL-GOLD LONG h=1 FOLLOW                  C        12    6    6   -18.8   -45.6   -37.6   -53.6  -2.65  -2.22  -1.71  -
+H1b-REL-GOLD LONG h=1 FADE                    C        12    6    6    18.8    -7.9   -15.9     0.1  -0.46  -0.94   0.00  -
+H1b-REL-AUAG LONG h=1 FOLLOW                  C        12    6    6    15.4   -11.3   -12.0   -10.5  -0.65  -0.74  -0.32  -
+H1b-REL-AUAG LONG h=1 FADE                    C        12    6    6   -15.4   -42.2   -41.4   -42.9  -2.41  -2.53  -1.31  -
+H1b-CONT LONG h=1 FOLLOW                      O        12    6    6   -11.2   -38.0   -46.2   -29.8  -4.46  -3.50  -2.73  -
+H1b-CONT LONG h=1 FADE                        O        12    6    6    11.2   -15.5    -7.3   -23.7  -1.82  -0.55  -2.17  -
+H1b-REL-GOLD LONG h=1 FOLLOW                  O        12    6    6    -2.2   -28.9   -22.0   -35.8  -3.16  -1.40  -3.51  -
+H1b-REL-GOLD LONG h=1 FADE                    O        12    6    6     2.2   -24.6   -31.5   -17.6  -2.68  -2.01  -1.72  -
+H1b-REL-AUAG LONG h=1 FOLLOW                  O        12    6    6    14.0   -12.7   -12.2   -13.1  -1.56  -0.85  -1.43  -
+H1b-REL-AUAG LONG h=1 FADE                    O        12    6    6   -14.0   -40.8   -41.2   -40.3  -5.01  -2.86  -4.40  -
+H1b-CONT LONG h=2 FOLLOW                      C        12    6    6   -42.6   -69.3   -32.4  -106.2  -3.00  -1.23  -3.20  -
+H1b-CONT LONG h=2 FADE                        C        12    6    6    42.6    15.8   -21.1    52.7   0.69  -0.80   1.59  -
+H1b-REL-GOLD LONG h=2 FOLLOW                  C        12    6    6   -31.5   -58.2   -33.7   -82.7  -2.36  -1.28  -1.98  -
+H1b-REL-GOLD LONG h=2 FADE                    C        12    6    6    31.5     4.8   -19.7    29.3   0.19  -0.75   0.70  -
+H1b-REL-AUAG LONG h=2 FOLLOW                  C        12    6    6    29.8     3.0    -0.2     6.3   0.12  -0.01   0.14  -
+H1b-REL-AUAG LONG h=2 FADE                    C        12    6    6   -29.8   -56.5   -53.3   -59.7  -2.27  -2.25  -1.29  -
+H1b-CONT LONG h=2 FOLLOW                      O        12    6    6   -40.8   -67.6   -53.3   -81.9  -4.15  -2.67  -3.13  -
+H1b-CONT LONG h=2 FADE                        O        12    6    6    40.8    14.1    -0.2    28.4   0.87  -0.01   1.08  -
+H1b-REL-GOLD LONG h=2 FOLLOW                  O        12    6    6   -21.0   -47.8   -32.8   -62.7  -2.46  -1.43  -1.95  -
+H1b-REL-GOLD LONG h=2 FADE                    O        12    6    6    21.0    -5.7   -20.6     9.2  -0.29  -0.90   0.29  -
+H1b-REL-AUAG LONG h=2 FOLLOW                  O        12    6    6    29.5     2.8     2.5     3.1   0.15   0.13   0.09  -
+H1b-REL-AUAG LONG h=2 FADE                    O        12    6    6   -29.5   -56.2   -55.9   -56.5  -3.06  -2.92  -1.69  -
+H1b-CONT LONG h=4 FOLLOW                      C        12    6    6   -26.2   -52.9   -31.3   -74.6  -2.52  -1.12  -2.40  -
+H1b-CONT LONG h=4 FADE                        C        12    6    6    26.2    -0.5   -22.2    21.1  -0.02  -0.79   0.68  -
+H1b-REL-GOLD LONG h=4 FOLLOW                  C        12    6    6   -24.0   -50.7   -31.7   -69.7  -2.39  -1.14  -2.14  -
+H1b-REL-GOLD LONG h=4 FADE                    C        12    6    6    24.0    -2.8   -21.7    16.2  -0.13  -0.78   0.50  -
+H1b-REL-AUAG LONG h=4 FOLLOW                  C        12    6    6    23.5    -3.2     5.4   -11.8  -0.15   0.22  -0.32  -
+H1b-REL-AUAG LONG h=4 FADE                    C        12    6    6   -23.5   -50.3   -58.8   -41.7  -2.36  -2.45  -1.12  -
+H1b-CONT LONG h=4 FOLLOW                      O        12    6    6   -41.1   -67.8   -44.2   -91.5  -3.18  -1.54  -2.98  -
+H1b-CONT LONG h=4 FADE                        O        12    6    6    41.1    14.4    -9.3    38.0   0.67  -0.32   1.24  -
+H1b-REL-GOLD LONG h=4 FOLLOW                  O        12    6    6   -28.4   -55.1   -33.5   -76.7  -2.39  -1.13  -2.14  -
+H1b-REL-GOLD LONG h=4 FADE                    O        12    6    6    28.4     1.7   -19.9    23.2   0.07  -0.67   0.65  -
+H1b-REL-AUAG LONG h=4 FOLLOW                  O        12    6    6    33.8     7.1     6.0     8.2   0.32   0.23   0.21  -
+H1b-REL-AUAG LONG h=4 FADE                    O        12    6    6   -33.8   -60.6   -59.4   -61.7  -2.70  -2.29  -1.57  -
+H1b-CONT SHORT h=1 FOLLOW                     C        13    6    7    14.1   -12.7   -18.8    -7.4  -0.79  -1.58  -0.25  -
+H1b-CONT SHORT h=1 FADE                       C        13    6    7   -14.1   -40.8   -34.7   -46.0  -2.54  -2.92  -1.58  -
+H1b-REL-GOLD SHORT h=1 FOLLOW                 C        13    6    7    11.2   -15.5   -28.2    -4.6  -0.95  -2.27  -0.16  -
+H1b-REL-GOLD SHORT h=1 FADE                   C        13    6    7   -11.2   -38.0   -25.3   -48.8  -2.34  -2.04  -1.70  -
+H1b-REL-AUAG SHORT h=1 FOLLOW                 C        13    6    7     3.1   -23.6   -27.9   -20.0  -1.43  -2.25  -0.66  -
+H1b-REL-AUAG SHORT h=1 FADE                   C        13    6    7    -3.1   -29.8   -25.6   -33.5  -1.80  -2.06  -1.12  -
+H1b-CONT SHORT h=1 FOLLOW                     O        13    6    7     6.6   -20.1   -13.8   -25.6  -2.25  -1.01  -2.06  -
+H1b-CONT SHORT h=1 FADE                       O        13    6    7    -6.6   -33.3   -39.7   -27.9  -3.73  -2.92  -2.25  -
+H1b-REL-GOLD SHORT h=1 FOLLOW                 O        13    6    7    16.3   -10.4    -8.0   -12.4  -1.33  -0.66  -1.13  -
+H1b-REL-GOLD SHORT h=1 FADE                   O        13    6    7   -16.3   -43.1   -45.4   -41.1  -5.50  -3.73  -3.75  -
+H1b-REL-AUAG SHORT h=1 FOLLOW                 O        13    6    7     6.0   -20.7   -28.8   -13.8  -2.31  -1.95  -1.23  -
+H1b-REL-AUAG SHORT h=1 FADE                   O        13    6    7    -6.0   -32.7   -24.6   -39.6  -3.64  -1.67  -3.52  -
+H1b-CONT SHORT h=2 FOLLOW                     C        13    6    7    34.6     7.9    -5.8    19.6   0.27  -0.50   0.36  -
+H1b-CONT SHORT h=2 FADE                       C        13    6    7   -34.6   -61.3   -47.6   -73.1  -2.14  -4.07  -1.35  -
+H1b-REL-GOLD SHORT h=2 FOLLOW                 C        13    6    7    37.1    10.4    -9.7    27.6   0.36  -0.75   0.52  -
+H1b-REL-GOLD SHORT h=2 FADE                   C        13    6    7   -37.1   -63.8   -43.8   -81.0  -2.24  -3.39  -1.54  -
+H1b-REL-AUAG SHORT h=2 FOLLOW                 C        13    6    7    40.8    14.1    -8.8    33.8   0.50  -0.70   0.65  -
+H1b-REL-AUAG SHORT h=2 FADE                   C        13    6    7   -40.8   -67.6   -44.6   -87.2  -2.41  -3.52  -1.69  -
+H1b-CONT SHORT h=2 FOLLOW                     O        13    6    7    20.7    -6.0    -5.8    -6.3  -0.38  -0.59  -0.21  -
+H1b-CONT SHORT h=2 FADE                       O        13    6    7   -20.7   -47.4   -47.7   -47.2  -2.98  -4.87  -1.60  -
+H1b-REL-GOLD SHORT h=2 FOLLOW                 O        13    6    7    27.6     0.8    -9.5     9.7   0.06  -0.85   0.36  -
+H1b-REL-GOLD SHORT h=2 FADE                   O        13    6    7   -27.6   -54.3   -44.0   -63.1  -3.62  -3.95  -2.35  -
+H1b-REL-AUAG SHORT h=2 FOLLOW                 O        13    6    7     9.1   -17.6   -30.0    -7.0  -1.05  -2.22  -0.24  -
+H1b-REL-AUAG SHORT h=2 FADE                   O        13    6    7    -9.1   -35.8   -23.5   -46.4  -2.13  -1.74  -1.57  -
+H1b-CONT SHORT h=4 FOLLOW                     C        13    6    7     0.5   -26.2   -35.3   -18.5  -0.79  -0.82  -0.35  -
+H1b-CONT SHORT h=4 FADE                       C        13    6    7    -0.5   -27.2   -18.2   -35.0  -0.81  -0.42  -0.66  -
+H1b-REL-GOLD SHORT h=4 FOLLOW                 C        13    6    7     8.9   -17.8   -57.8    16.5  -0.53  -1.41   0.33  -
+H1b-REL-GOLD SHORT h=4 FADE                   C        13    6    7    -8.9   -35.7     4.3   -70.0  -1.07   0.11  -1.40  -
+H1b-REL-AUAG SHORT h=4 FOLLOW                 C        13    6    7     0.2   -26.5   -73.2    13.4  -0.79  -1.92   0.27  -
+H1b-REL-AUAG SHORT h=4 FADE                   C        13    6    7    -0.2   -26.9    19.7   -66.9  -0.81   0.52  -1.33  -
+H1b-CONT SHORT h=4 FOLLOW                     O        13    6    7    26.8     0.0    -4.5     3.9   0.00  -0.15   0.08  -
+H1b-CONT SHORT h=4 FADE                       O        13    6    7   -26.8   -53.5   -48.9   -57.4  -1.82  -1.60  -1.14  -
+H1b-REL-GOLD SHORT h=4 FOLLOW                 O        13    6    7    40.8    14.1    -7.7    32.8   0.50  -0.25   0.71  -
+H1b-REL-GOLD SHORT h=4 FADE                   O        13    6    7   -40.8   -67.5   -45.7   -86.2  -2.41  -1.47  -1.88  -
+H1b-REL-AUAG SHORT h=4 FOLLOW                 O        13    6    7    25.2    -1.5   -39.1    30.7  -0.05  -1.23   0.66  -
+H1b-REL-AUAG SHORT h=4 FADE                   O        13    6    7   -25.2   -51.9   -14.4   -84.1  -1.76  -0.45  -1.81  -
+(REL direction = sign of the copper gap in excess of the reference metals' move over the same window; FOLLOW trades the excess further, FADE trades it back.)
+
+======================================================================================================================
+1c. HOUR OF DAY (UTC, by bar start), clock rule: fill = open of the first bar of the block, exit = close of the last bar  [(d)]
+======================================================================================================================
+gross = mean ln(c_last/o_first) in bp for LONG; net of the better direction = |mean| - wall (26.7 bp). halves split Tue 2026-11-17 20:30.
+
+-- block width w = 1 h
+bin(UTC)      n    mean      sd      t   n1   mean1     t1   n2   mean2     t2  |mean|-wall
+00-01        60    -1.3    27.1  -0.37   30    -2.6  -0.57   30     0.0   0.01        -25.4
+01-02        59    -3.0    64.9  -0.35   30     5.8   0.77   29   -12.0  -0.78        -23.8
+02-03        59     0.9    57.9   0.12   30     3.9   0.68   29    -2.2  -0.16        -25.8
+03-04        59    -2.7    37.7  -0.55   30    -6.7  -1.24   29     1.4   0.17        -24.0
+04-05        59     2.1    21.0   0.78   30     1.6   0.35   29     2.7   0.91        -24.6
+05-06        59    -9.0    35.9  -1.93   30    -7.0  -1.26   29   -11.1  -1.45        -17.7
+06-07        59    -3.3    30.2  -0.85   30    -8.4  -1.98   29     1.9   0.29        -23.4
+07-08        55    -4.4    27.7  -1.18   26    -6.7  -1.18   29    -2.4  -0.48        -22.3
+08-09        48     0.2    39.0   0.03   25     0.0   0.00   23     0.3   0.04        -26.6
+09-10        51    -0.2    34.5  -0.05   28    11.0   1.72   23   -13.9  -2.16        -26.5
+10-11        59   -10.1    55.6  -1.39   30   -14.4  -1.07   29    -5.6  -1.15        -16.6
+11-12        59    -3.1    25.0  -0.94   30     1.6   0.38   29    -7.9  -1.60        -23.7
+12-13        59    -4.6    27.1  -1.30   30    -8.3  -2.15   29    -0.8  -0.14        -22.1
+13-14        59    -4.9    45.5  -0.83   30    -7.8  -1.17   29    -1.9  -0.19        -21.8
+14-15        59     8.9    52.5   1.30   30     3.9   0.61   29    14.0   1.15        -17.8
+15-16        60   -12.0    49.3  -1.89   31    -0.4  -0.05   29   -24.5  -2.35        -14.7
+16-17        60    -0.1    26.8  -0.02   31    -4.3  -1.02   29     4.4   0.80        -26.7
+17-18        60     1.0    28.9   0.27   31    -7.3  -1.85   29     9.9   1.63        -25.7
+18-19        60     1.8    19.6   0.72   31    -2.0  -0.55   29     5.9   1.68        -24.9
+19-20        59     1.8    21.1   0.64   31     0.5   0.14   28     3.2   0.72        -25.0
+20-21        57    -1.1    23.4  -0.37   30    -4.2  -1.19   27     2.2   0.43        -25.6
+21-22        54     4.4    18.6   1.72   27     4.8   1.46   27     3.9   1.00        -22.4
+22-23        50     2.7    14.9   1.26   27     4.9   1.54   23     0.0   0.00        -24.1
+23-00        60     3.2    40.1   0.62   30    -0.0  -0.01   30     6.4   0.66        -23.5
+permutation family check (w=1, pre-registered, labels shuffled, B=2000): observed max|t| over 24 bins = 1.93 at 05h UTC, 1593 of 2000 permutations reached it, p = 0.7966
+
+-- block width w = 4 h
+bin(UTC)      n    mean      sd      t   n1   mean1     t1   n2   mean2     t2  |mean|-wall
+00-04        59    -4.3    94.8  -0.35   30     0.5   0.03   29    -9.2  -0.45        -22.5
+04-08        55    -7.7    67.8  -0.84   26   -12.9  -0.98   29    -3.1  -0.24        -19.0
+08-12        47     0.7    53.0   0.09   24    19.0   2.06   23   -18.3  -1.60        -26.0
+12-16        59   -20.8    80.3  -1.99   30   -15.4  -1.29   29   -26.3  -1.50         -6.0
+16-20        59     3.7    53.8   0.53   31   -11.8  -1.93   28    20.9   1.68        -23.0
+20-00        47    -2.9    36.5  -0.54   24     0.4   0.07   23    -6.3  -0.66        -23.8
+permutation family check (w=4, pre-registered, labels shuffled, B=2000): observed max|t| over 6 bins = 1.99 at 12h UTC, 848 of 2000 permutations reached it, p = 0.4243
+
+-- block width w = 8 h
+bin(UTC)      n    mean      sd      t   n1   mean1     t1   n2   mean2     t2  |mean|-wall
+00-08        55   -11.1   127.5  -0.65   26    -8.7  -0.51   29   -13.3  -0.46        -15.6
+08-16        47   -18.3   104.9  -1.20   24    13.5   1.02   23   -51.6  -1.94         -8.4
+16-00        47     2.1    72.2   0.20   25    -7.1  -0.91   22    12.7   0.61        -24.6
+permutation family check (w=8, pre-registered, labels shuffled, B=2000): observed max|t| over 3 bins = 1.20 at 08h UTC, 1405 of 2000 permutations reached it, p = 0.7026
+
+largest directional gross over 66 TOD rows: H1c TOD w=4 12-16 SHORT  gross 20.8 bp vs wall 26.7 bp (n 59)
+TOD rule rows (net of wall) with net > 0 in the whole sample:
+rule                                          E         n   n1   n2   gross     net    net1    net2      t     t1     t2  pass
+  none
+TOD rule rows: the 5 with the highest mean net (all printed with their t and halves):
+rule                                          E         n   n1   n2   gross     net    net1    net2      t     t1     t2  pass
+H1c TOD w=4 12-16 SHORT                       clock    59   30   29    20.8    -6.0   -11.3    -0.4  -0.57  -0.95  -0.02  -
+H1c TOD w=8 08-16 SHORT                       clock    47   24   23    18.3    -8.4   -40.2    24.8  -0.55  -3.03   0.93  -
+H1c TOD w=1 15-16 SHORT                       clock    60   31   29    12.0   -14.7   -26.4    -2.2  -2.31  -3.72  -0.21  -
+H1c TOD w=8 00-08 SHORT                       clock    55   26   29    11.1   -15.6   -18.0   -13.5  -0.91  -1.06  -0.46  -
+H1c TOD w=1 10-11 SHORT                       clock    59   30   29    10.1   -16.6   -12.3   -21.1  -2.30  -0.91  -4.33  -
+
+======================================================================================================================
+2. CROSS-CORRELATION OF HOURLY RETURNS, COPPER vs ALUMINIUM (pairs at exact lag; stationary bootstrap CI)  [descriptive]
+======================================================================================================================
+aluminium returns 1351, copper returns 1357, common ts 1349
+pair                        k     n    corr  iid band            CI95 L=6           CI95 L=24           CI95 L=72    excl0    beta  beta*E|x| bp
+cu(t-k) -> alu(t)           0  1349   0.476   +-0.053     [ 0.415, 0.535]     [ 0.404, 0.541]     [ 0.405, 0.534]    Y/Y/Y   0.416          10.4
+cu(t-k) -> alu(t)           1  1325  -0.015   +-0.054     [-0.074, 0.046]     [-0.075, 0.042]     [-0.064, 0.032]    N/N/N  -0.014           0.3
+cu(t-k) -> alu(t)           2  1300   0.056   +-0.054     [ 0.003, 0.107]     [ 0.012, 0.102]     [ 0.013, 0.095]    Y/Y/Y   0.047           1.2
+cu(t-k) -> alu(t)           3  1275  -0.011   +-0.055     [-0.073, 0.047]     [-0.071, 0.046]     [-0.065, 0.045]    N/N/N  -0.010           0.2
+cu(t-k) -> alu(t)           4  1260   0.004   +-0.055     [-0.046, 0.055]     [-0.046, 0.058]     [-0.041, 0.050]    N/N/N   0.003           0.1
+cu(t-k) -> alu(t)           5  1247   0.011   +-0.056     [-0.034, 0.055]     [-0.031, 0.053]     [-0.033, 0.048]    N/N/N   0.009           0.2
+cu(t-k) -> alu(t)           6  1235  -0.068   +-0.056     [-0.133,-0.005]     [-0.123,-0.013]     [-0.113,-0.024]    Y/Y/Y  -0.059           1.5
+alu(t-k) -> cu(t)           0  1349   0.476   +-0.053     [ 0.412, 0.534]     [ 0.408, 0.541]     [ 0.409, 0.536]    Y/Y/Y   0.545          11.5
+alu(t-k) -> cu(t)           1  1326  -0.013   +-0.054     [-0.081, 0.050]     [-0.070, 0.045]     [-0.056, 0.033]    N/N/N  -0.015           0.3
+alu(t-k) -> cu(t)           2  1300  -0.008   +-0.054     [-0.057, 0.042]     [-0.053, 0.038]     [-0.051, 0.037]    N/N/N  -0.009           0.2
+alu(t-k) -> cu(t)           3  1275   0.015   +-0.055     [-0.037, 0.072]     [-0.035, 0.074]     [-0.029, 0.072]    N/N/N   0.016           0.4
+alu(t-k) -> cu(t)           4  1261   0.014   +-0.055     [-0.042, 0.067]     [-0.038, 0.065]     [-0.043, 0.062]    N/N/N   0.016           0.3
+alu(t-k) -> cu(t)           5  1249   0.012   +-0.055     [-0.042, 0.069]     [-0.040, 0.061]     [-0.031, 0.053]    N/N/N   0.013           0.3
+alu(t-k) -> cu(t)           6  1237  -0.039   +-0.056     [-0.103, 0.021]     [-0.097, 0.017]     [-0.091, 0.005]    N/N/N  -0.044           0.9
+lags k = 1..6 (12 correlations): excluding 0 at L=6/24/72 respectively: 2/2/2; expected by chance at 95% = 0.6 of 12
+max |corr| over k=1..6: 0.068 (('cu(t-k) -> alu(t)', 6)); Bonferroni (12 tests) |corr| threshold at n~1300 is about 0.080
+
+======================================================================================================================
+2-LEAD. Trade COPPER for 1 h on the sign of aluminium's last-bar return (net of the copper wall 26.7 bp)
+======================================================================================================================
+rule                                          E         n   n1   n2   gross     net    net1    net2      t     t1     t2  pass
+H2 alu->cu m=0 FOLLOW                         C      1226  607  619    -0.9   -27.6   -27.0   -28.3 -26.71 -23.02 -15.46  -
+H2 alu->cu m=0 FADE                           C      1226  607  619     0.9   -25.8   -26.5   -25.1 -24.94 -22.62 -13.73  -
+H2 alu->cu m=0 FOLLOW                         O      1251  618  633    -0.7   -27.4   -27.7   -27.1 -27.26 -22.50 -16.38  -
+H2 alu->cu m=0 FADE                           O      1251  618  633     0.7   -26.1   -25.8   -26.4 -25.96 -20.92 -15.96  -
+H2 alu->cu m=1 FOLLOW                         C       304  171  133    -1.0   -27.7   -25.9   -30.0 -12.55  -9.72  -7.55  -
+H2 alu->cu m=1 FADE                           C       304  171  133     1.0   -25.8   -27.5   -23.5 -11.68 -10.33  -5.92  -
+H2 alu->cu m=1 FOLLOW                         O       306  173  133     0.3   -26.5   -25.9   -27.2 -11.42 -10.55  -6.35  -
+H2 alu->cu m=1 FADE                           O       306  173  133    -0.3   -27.0   -27.5   -26.2 -11.63 -11.21  -6.13  -
+H2 alu->cu m=2 FOLLOW                         C        82   39   43     4.4   -22.3   -20.5   -24.1  -5.59  -3.63  -4.22  -
+H2 alu->cu m=2 FADE                           C        82   39   43    -4.4   -31.1   -33.0   -29.4  -7.79  -5.85  -5.16  -
+H2 alu->cu m=2 FOLLOW                         O        82   39   43     0.6   -26.2   -18.0   -33.6  -4.75  -2.78  -3.89  -
+H2 alu->cu m=2 FADE                           O        82   39   43    -0.6   -27.3   -35.5   -19.9  -4.95  -5.49  -2.30  -
+
+======================================================================================================================
+(a) PERP-vs-INDEX BASIS FADE on data/meta/perp_bars.json (30-minute bars [slot start, mid, ref, spread, open])
+======================================================================================================================
+bars 507 from Sat 2026-12-19 23:30 to Wed 2026-12-30 12:30 (slot starts); open = 308, stale = 0, usable = 308; slot gaps (non-1800 s steps) = 0
+bar-family halves split at Fri 2026-12-25 17:30 (midpoint of first and last usable bar); usable bars half 1 = 184, half 2 = 124
+basis ln(mid/ref) on usable bars: mean +2.93 bp, sd 11.66 bp, median +1.83, p5 -2.48, p95 +5.01; lag-1 autocorr of basis (usable consecutive-in-list) 0.717; median bar spread 2.76 bp of mid
+descriptive cross-check, 2-minute tape (24 h, 744 ticks with bid<ask): basis mean +1.30 bp, sd 2.60 bp (tape columns [ts, bid, ask, last, ref])
+signal bars (usable with >= 24 previous usable bars) = 284
+(the signal is read from bar j; the fill is the MID of bar j+1, one 30-minute slot later; the exit is the mid of bar j+1+H; entry and exit bars must be usable, all bars j..j+1+H consecutive slots with open == 1)
+rule                                          E         n   n1   n2   gross     net    net1    net2      t     t1     t2  pass
+(a) BASIS ZERO m=1 H=2 bars (1 h) FADE        C        66   49   17     0.9   -25.9   -25.7   -26.3  -6.90  -5.87  -3.53  -
+(a) BASIS ZERO m=1 H=4 bars (2 h) FADE        C        41   28   13     5.4   -21.4   -19.9   -24.4  -3.73  -3.05  -2.10  -
+(a) BASIS ZERO m=1 H=8 bars (4 h) FADE        C        25   16    9     6.0   -20.8   -21.6   -19.3  -2.40  -2.12  -1.16  -
+(a) BASIS ZERO m=2 H=2 bars (1 h) FADE        C        12    9    3    15.2   -11.6   -12.7    -8.2  -0.84  -0.68  -2.30  -
+(a) BASIS ZERO m=2 H=4 bars (2 h) FADE        C        11    8    3     4.6   -22.1   -19.3   -29.8  -1.30  -0.82  -2.44  -
+(a) BASIS ZERO m=2 H=8 bars (4 h) FADE        C         8    6    2   -14.6   -41.3   -33.1   -65.9  -2.36  -1.46  -6.22  -
+(a) BASIS MEAN m=1 H=2 bars (1 h) FADE        C        40   29   11     6.4   -20.4   -19.3   -23.3  -4.14  -3.05  -3.40  -
+(a) BASIS MEAN m=1 H=4 bars (2 h) FADE        C        28   20    8    12.3   -14.4   -14.1   -15.3  -1.83  -1.42  -0.89  -
+(a) BASIS MEAN m=1 H=8 bars (4 h) FADE        C        18   13    5     1.4   -25.3   -20.1   -38.8  -2.38  -1.64  -1.75  -
+(a) BASIS MEAN m=2 H=2 bars (1 h) FADE        C         8    6    2    22.4    -4.3    -3.2    -7.5  -0.37  -0.20  -1.24  -
+(a) BASIS MEAN m=2 H=4 bars (2 h) FADE        C         7    5    2    18.5    -8.2    -3.5   -20.0  -0.55  -0.16  -1.57  -
+(a) BASIS MEAN m=2 H=8 bars (4 h) FADE        C         7    5    2     4.6   -22.2    -4.7   -65.9  -0.95  -0.16  -6.22  -
+
+======================================================================================================================
+(e) COPPER / GOLD PERP RATIO z-SCORE FADE (hourly candles; R = ln c_cu - ln c_au where both exist; z vs previous 168 observations)
+======================================================================================================================
+observations with both candles = 1383; with z (>= 120 previous) = 1263; z mean -0.242, sd 1.390; |z| >= 1 in 0.54, >= 2 in 0.148 of observations
+R level: mean 0.4488, sd of hourly changes (both legs contiguous) 32.1 bp
+walls: PAIR 51.57 bp (4 fills), CU-ONLY 26.73 bp. The hold may span a closure; entry + h must be a candle in both legs.
+rule                                          E         n   n1   n2   gross     net    net1    net2      t     t1     t2  pass
+(e) RATIO k=1 h=24h PAIR FADE                 C        36   16   20    13.4   -38.2   -44.5   -33.1  -1.70  -1.25  -1.12  -
+(e) RATIO k=1 h=24h CU-ONLY FADE              C        36   16   20   -28.3   -55.0   -38.6   -68.1  -1.98  -1.25  -1.55  -
+(e) RATIO k=1 h=24h PAIR FADE                 O        36   16   20    16.8   -34.8   -48.6   -23.7  -1.60  -1.37  -0.86  -
+(e) RATIO k=1 h=24h CU-ONLY FADE              O        36   16   20   -23.3   -50.0   -27.3   -68.2  -1.87  -0.85  -1.66  -
+(e) RATIO k=1 h=72h PAIR FADE                 C        18    9    9    65.1    13.5    98.3   -71.2   0.32   1.48  -1.75  -
+(e) RATIO k=1 h=72h CU-ONLY FADE              C        18    9    9    34.4     7.7    18.5    -3.1   0.24   0.47  -0.06  -
+(e) RATIO k=1 h=72h PAIR FADE                 O        18    9    9    49.6    -2.0    82.7   -86.6  -0.04   0.94  -1.87  -
+(e) RATIO k=1 h=72h CU-ONLY FADE              O        18    9    9    20.9    -5.9    13.5   -25.2  -0.16   0.30  -0.43  -
+(e) RATIO k=2 h=24h PAIR FADE                 C        13    5    8   -17.7   -69.3  -110.2   -43.7  -1.69  -1.28  -1.04  -
+(e) RATIO k=2 h=24h CU-ONLY FADE              C        13    5    8   -63.0   -89.7   -44.1  -118.3  -1.79  -0.39  -2.55  -
+(e) RATIO k=2 h=24h PAIR FADE                 O        13    5    8    -8.0   -59.6   -96.2   -36.7  -1.43  -1.08  -0.86  -
+(e) RATIO k=2 h=24h CU-ONLY FADE              O        13    5    8   -53.1   -79.9   -37.5  -106.4  -1.87  -0.40  -2.56  -
+(e) RATIO k=2 h=72h PAIR FADE                 C         8    3    5    17.0   -34.5   -40.3   -31.1  -0.72  -0.75  -0.42  -
+(e) RATIO k=2 h=72h CU-ONLY FADE              C         8    3    5    19.0    -7.8   -48.5    16.7  -0.17  -1.55   0.23  -
+(e) RATIO k=2 h=72h PAIR FADE                 O         8    3    5    29.0   -22.6   -33.6   -16.0  -0.44  -0.65  -0.20  -
+(e) RATIO k=2 h=72h CU-ONLY FADE              O         8    3    5    38.9    12.2   -59.1    54.9   0.28  -1.58   0.92  -
+
+======================================================================================================================
+3. VERDICT (rule fixed in code; see D7, D8 in the pre-registration)
+======================================================================================================================
+rule rows printed: 190 (verdict basis, entry C or clock or bar-mid: 134); by family (verdict basis): H1a-RULE 6, H1b-CONT 12, H1b-REL 24, H1c-TOD 66, H2-LEAD 6, (a)-BASIS 12, (e)-RATIO 8
+other variants tried: VR/rho1 bootstrap block lengths 3; cross-correlation block lengths 3 x 26 correlations; permutation family checks w = 1, 4, 8; no other cell was looked at.
+PASS COUNT: 0 of 134 verdict rules pass D7 (net > 0, t >= 3 on both halves, n_eff >= 30 per half, whole-sample t >= 3.558).
+rows passing the half-sample tests WITHOUT the Bonferroni bar: 0; rows with mean net > 0 in BOTH halves: 0; rows with mean net > 0 whole sample: 10; rows able to reach n_eff >= 30 in both halves at all (n1 >= 30 and n2 >= 30): 14
+largest mean gross over all verdict-basis rows: (e) RATIO k=1 h=72h PAIR FADE 65.1 bp (n 18) vs wall 51.6 bp
+top 8 rows by min(t_half1, t_half2):
+rule                                          E         n   n1   n2   gross     net    net1    net2      t     t1     t2  pass
+H1b-REL-AUAG LONG h=2 FOLLOW                  C        12    6    6    29.8     3.0    -0.2     6.3   0.12  -0.01   0.14  -
+(e) RATIO k=1 h=72h CU-ONLY FADE              C        18    9    9    34.4     7.7    18.5    -3.1   0.24   0.47  -0.06  -
+H1b-REL-AUAG LONG h=4 FOLLOW                  C        12    6    6    23.5    -3.2     5.4   -11.8  -0.15   0.22  -0.32  -
+H1b-CONT SHORT h=2 FOLLOW                     C        13    6    7    34.6     7.9    -5.8    19.6   0.27  -0.50   0.36  -
+H1a q=24h hold 24h FADE                       C        23   11   12    41.8    15.1   -20.8    47.9   0.45  -0.60   0.86  -
+H1b-CONT SHORT h=4 FADE                       C        13    6    7    -0.5   -27.2   -18.2   -35.0  -0.81  -0.42  -0.66  -
+H1b-REL-AUAG SHORT h=2 FOLLOW                 C        13    6    7    40.8    14.1    -8.8    33.8   0.50  -0.70   0.65  -
+H1b-REL-AUAG LONG h=1 FOLLOW                  C        12    6    6    15.4   -11.3   -12.0   -10.5  -0.65  -0.74  -0.32  -
+
+TABLE BY FAMILY (verdict-basis rows; best = the row with the highest mean net; all rows are printed above):
+family       rows reach30 pass nobonf both+  best-net row                                      n   gross     net     t1     t2
+H1a-RULE        6       4    0      0     0  H1a q=24h hold 24h FADE                          23    41.8    15.1  -0.60   0.86
+H1b-CONT       12       0    0      0     0  H1b-CONT LONG h=2 FADE                           12    42.6    15.8  -0.80   1.59
+H1b-REL        24       0    0      0     0  H1b-REL-AUAG SHORT h=2 FOLLOW                    13    40.8    14.1  -0.70   0.65
+H1c-TOD        66       4    0      0     0  H1c TOD w=4 12-16 SHORT                          59    20.8    -6.0  -0.95  -0.02
+H2-LEAD         6       6    0      0     0  H2 alu->cu m=2 FOLLOW                            82     4.4   -22.3  -3.63  -4.22
+(a)-BASIS      12       0    0      0     0  (a) BASIS MEAN m=2 H=2 bars (1 h) FADE            8    22.4    -4.3  -0.20  -1.24
+(e)-RATIO       8       0    0      0     0  (e) RATIO k=1 h=72h PAIR FADE                    18    65.1    13.5   1.48  -1.75
+
+VR(24) = 0.837, 95% CI L=6 [0.627, 1.199]; L=24 [0.620, 1.126]; L=72 [0.644, 1.056]; independent episodes: 56 non-overlapping 24 h windows, 59 UTC days, 12 LONG closures, 13 SHORT breaks
+VERDICT: NULL   (rows examined: 134 verdict rows, 190 printed incl. entry-O twins)
+
+======================================================================================================================
+4. WHAT IT WOULD TAKE (arithmetic; per family the row with the highest mean net, chosen by code)
+======================================================================================================================
+sample span = 12.1 weeks (bars family: 1.5 weeks). Gross needed for t = 3 at n = 30: wall + 3 sd/sqrt(30).
+row                                           E        n per wk   gross      sd   wall    net  net@t=3,n30  gross needed  wks for 30/half
+H1a q=24h hold 24h FADE                       C       23   1.91    41.8   160.4   26.7   15.1         87.8         114.6             31.4
+H1b-CONT LONG h=2 FADE                        C       12   1.00    42.6    79.9   26.7   15.8         43.8          70.5             60.3
+H1b-REL-AUAG SHORT h=2 FOLLOW                 C       13   1.08    40.8   101.0   26.7   14.1         55.3          82.1             55.6
+H1c TOD w=4 12-16 SHORT                       clock   59   4.89    20.8    80.3   26.7   -6.0         44.0          70.7             12.3
+H2 alu->cu m=2 FOLLOW                         C       82   6.80     4.4    36.2   26.7  -22.3         19.8          46.6              8.8
+(a) BASIS MEAN m=2 H=2 bars (1 h) FADE        C        8   5.31    22.4    33.2   26.7   -4.3         18.2          44.9             11.3
+(e) RATIO k=1 h=72h PAIR FADE                 C       18   1.49    65.1   182.3   51.6   13.5         99.9         151.4             40.2

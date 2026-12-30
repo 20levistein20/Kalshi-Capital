@@ -70,10 +70,18 @@ def ladder_at(L, event, ts_sel, close, max_spread=None):
     return t, d
 
 
+EIA_CHANGE = None      # typed --eia-change: INFORMATION ONLY (cross-check of the ledger print L), never used in a score
+
+
 def main():
     argv = sys.argv[1:]
-    dry = argv[argv.index("--dry") + 1] if "--dry" in argv else None
-    api = float(argv[argv.index("--api") + 1]) if "--api" in argv else None
+    dry = None
+    if "--dry" in argv:     # a missing or unknown dry-run key falls back to 1223, the only one defined
+        nxt = argv[argv.index("--dry") + 1] if argv.index("--dry") + 1 < len(argv) else ""
+        dry = nxt if nxt in DRY else "1223"
+    api = C.typed(argv, "--api", "API weekly commercial crude change, M bbl", -30.0, 30.0, thousand_above=50.0)    # a bad value = NOT SUPPLIED, never a crash
+    global EIA_CHANGE
+    EIA_CHANGE = C.typed(argv, "--eia-change", "EIA Table 1 commercial crude (excl. SPR) change, M bbl", -30.0, 30.0, thousand_above=50.0)
     if dry:
         return dry_run(dry)
     if "--rehearse" in argv:      # the full live code path (statements 1-3, fits, rung scores) on the settled 12-23 event
@@ -144,6 +152,14 @@ def run(R, api, rehearsal=False):
     ev = L.settle_value(ev_id)
     hi_yes, lo_no = L.bracket(ev_id)
     print(f"\n  PRINT L: settle_values 'v' = {ev}  (resolution 0.1); rung bracket: highest YES strike {hi_yes}, lowest NO strike {lo_no}  => L in ({hi_yes}, {lo_no}]")
+    if ev is not None:
+        print(f"  implied change from the author's 12-23 base {F['base']}: {ev - F['base']:+.3f} M bbl (the base is a sum of the author's, not a Table 1 read)")
+        if EIA_CHANGE is not None:
+            gap = (ev - F["base"]) - EIA_CHANGE
+            print(f"  CROSS-CHECK (information only, not scored): typed EIA Table 1 change {EIA_CHANGE:+.3f} M bbl vs ledger-implied {ev - F['base']:+.3f}; difference {gap:+.3f} -> "
+                  + ("consistent within 0.15 (the ledger print has 0.1 resolution)" if abs(gap) <= 0.15 else "!!! DIFFERENT by more than 0.15: check that the ledger print and the typed number are the same week and first print (the base 423.309 is the author's sum)"))
+    elif EIA_CHANGE is not None:
+        print(f"  typed EIA Table 1 change {EIA_CHANGE:+.3f} M bbl recorded (information only); the ledger holds no print value (settle_values) to cross-check yet")
     Lv = ev if ev is not None else (None if hi_yes is None or lo_no is None else (hi_yes + lo_no) / 2.0)
     if Lv is None:
         print("  no usable L yet")

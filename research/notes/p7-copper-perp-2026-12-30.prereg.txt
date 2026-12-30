@@ -1,0 +1,101 @@
+PRE-REGISTRATION  p7-copper-perp-2026-12-30   (desk P7 quant; written BEFORE any return statistic was computed)
+Paper money. Reads data only through engine.panel and json read of data/meta/perp_tape.json, perp_bars.json.
+Instrument: KXCOPPERPERP. Template: research/notes/p7-alu-perp-2026-12-29.{md,py,prereg.txt} (same family, same pass criteria,
+same definitions D1-D6, D9 unless a line below says otherwise). Script: research/notes/code/p7_copper_perp_study.py.
+
+WHAT I LOOKED AT BEFORE WRITING THIS (structure and cost only, no return statistic):
+ - candle counts and spans per perp (copper 1383 hourly candles 2026-10-06 16:00Z .. 2026-12-30 01:00Z; gold 2633 from 2026-09-10; silver 2634;
+   platinum 1627 and palladium 1628 from 2026-09-23; aluminium 1380), the 25 gaps between consecutive copper candles (Thu ~07-11Z 2-3 h
+   breaks (13 of them incl. a 4 h one on 2026-11-26 20:00Z), Fri 21/22Z -> Sun 23Z closures of 49-52 h (11), one holiday gap 77 h from
+   2026-12-24 19:00Z) and that NO recurring daily 22:00Z gap exists in the hourly candles; the `open` flag of the 30-minute bars by UTC hour
+   (the only closed slots are those of the weekend/holiday closures; no recurring weekday closed hour showed up);
+ - which perps have a candle at both ends of every copper closure and inside it: gold and silver have candles throughout the weekend closures
+   (617 candles inside the 12 long windows: they trade while copper is shut); platinum and palladium have none (29 candles inside);
+   aluminium none; gold has no gap >= 24 h at all;
+ - the bar layout [slot start ts, mid, ref, spread $, open] and tape layout [ts, bid, ask, last, ref]; copper bars 507 from 2026-12-19 23:30Z
+   to 2026-12-30 12:30Z; the first and last bar rows (the first is a closed-book bar with mid 5.54325 vs ref 5.4665; the last is open,
+   mid 5.5023 vs ref 5.502);
+ - the median open-book copper spread from panel.frames(fine=True): 2.73 bp of mid (mean 3.05, p90 4.03; 2168 frames); the aluminium study had
+   already printed 2.73 bp and a copper wall of 26.73 bp. That number is a COST input, not a return statistic.
+ - I have read the aluminium study's results (VR(24) 0.681, best time-of-day long 16-00 UTC, copper moved +39 bp over the aluminium reopen windows).
+   Copper rules are NOT tuned on them: every parameter below was fixed from the aluminium template or from the structure above.
+ Nothing else: no variance ratio, autocorrelation, cross-correlation, hour-of-day mean, basis value distribution, gap size or trade P&L of
+ copper had been computed.
+
+DEFINITIONS (fixed; D1, D2, D4-D6, D9 as in the aluminium prereg with copper in place of aluminium)
+ D1 Bar = hourly candle [ts_end, o, h, l, c, vol]; contiguous = ts_end differs by exactly 3600 s; SEGMENT = maximal contiguous run;
+    CLOSURE = any gap > 3600 s; LONG closure >= 24 h (weekend/holiday), SHORT break < 24 h (the Thursday 2-4 h break). The "daily pause" of
+    the brief is tested as the SHORT stratum because the candles show no recurring 22:00Z gap; if one appears in the gap list it is a SHORT break
+    and is included automatically. Whether a gap is a venue closure or a recorder outage cannot be told from candles.
+ D2 r_i = ln(c_i/c_{i-1}) only when bars i-1, i are contiguous.
+ D3 WALL (bp) = 24 + median open-book spread in bp of mid of the traded perp, from every frame of panel.frames(data, fine=True) with
+    open=1 and bid<ask (12 bp per fill x 2 fills + the spread once per round trip). Copper wall = 24 + copper's. The two-leg ratio rule (e) trades
+    four fills: WALL_PAIR = 48 + copper median spread + gold median spread. Funding (00/08/16 ET) is NOT charged anywhere: that favours every
+    rule, most of all the 24/72 h holds, and is stated in the note.
+ D4 HALVES: split at the midpoint timestamp of (first copper candle, last copper candle) = (1791302400 + 1798592400)//2 = 1794947400 = 2026-11-17 20:30Z;
+    a trade belongs to the half of its SIGNAL bar ts_end. The 30-minute-bar family (a) has its own split: the midpoint of the first and last
+    USABLE bar (D10), because the bars start 2026-12-19.
+ D5 ENTRY MODELS for a rule driven by signal bar i (signal uses only bars with ts_end <= ts_i): C = fill at the CLOSE of bar i+1, exit at the close of
+    bar i+1+H (verdict basis); O = fill at the OPEN of bar i+1, exit at the close of bar i+H (printed, optimistic, not in the verdict). The bar
+    that built the signal is never a fill. Every bar between signal and exit must exist and be contiguous, or the trade is skipped (EXCEPTION: rule
+    family (e) may hold across closures, see E). CLOCK rules: fill = open of the first bar of the block, exit = close of the last. ONE POSITION AT A
+    TIME per rule: a signal while a position is open is skipped; n_eff = number of trades taken (non-overlapping by construction).
+ D6 Trade net bp = direction * ln(exit/entry) * 1e4 - WALL; t = the SMALLER in magnitude of the iid t and the UTC-day-clustered t of the mean
+    (cluster = UTC date of the entry bar).
+ D7 A RULE PASSES only if, under entry model C (or the clock fill, or the bar-mid fill of family (a)): mean net > 0 and t >= 3 on the first half AND on the
+    second half, n_eff >= 30 in EACH half, mean net > 0 on the whole sample, AND (Bonferroni over the family) the whole-sample t >= z_B, where
+    z_B = Phi^-1(1 - 0.05/(2 N)) with N = the number of verdict-basis rule rows counted below. N = 134, so z_B = 3.558. A rule that has t >= 3 on both
+    halves and n_eff >= 30 on both but misses z_B is reported as "passes without Bonferroni" and is NOT a pass.
+ D8 VERDICT, fixed in code: any PASS -> "LEAD (needs confirmation on new data)"; else if some verdict-basis row has mean net > 0 in BOTH halves ->
+    "UNPROVEN"; else "NULL". The script prints the number of rows examined. All rows are printed. If 0 pass: the note says "0 pass" and I stop.
+ D9 Bootstrap seed 20261230, B = 2000, stationary bootstrap (Politis-Romano), circular, mean block lengths L in {6, 24, 72}.
+ D10 USABLE 30-minute bar (family (a)): open == 1 and not stale, where stale = open == 1 and (mid, ref, spread) equal the previous stored bar's.
+ D11 INDEPENDENT EPISODES reported per family: n_eff (trades), the number of UTC days with >= 12 candles, the number of non-overlapping 24 h
+    windows of the gap-free return stream, the number of LONG and of SHORT closures.
+
+HYPOTHESES (each <= 3 parameter variants per axis; every variant is reported; total verdict rows N = 134; the entry-O twin rows are printed only)
+ H1a-VR   VR(q), q in {2,4,8,24}, Lo-MacKinlay small-sample correction, overlapping sums, on the concatenation of all within-segment hourly
+          returns (closures removed); rho1; CI by stationary bootstrap, L in {6,24,72}; VR using only windows inside one segment also printed.
+          Structure counts as present only if the CI excludes 1 (0 for rho1). THIS IS THE (c) FAMILY: VR(4) and VR(24) are the 4 h and 24 h variance
+          ratios of the brief. Not a verdict row.
+ H1a-RULE FOLLOW or FADE the sign of the last q-hour return, hold q hours, q in {1,4,24} x 2 directions x entry C/O. Verdict rows: 6 (C).
+          (c)'s mean reversion rules are q = 4 and q = 24 FADE; q = 1 and FOLLOW are kept for comparability with the aluminium family.
+ H1b-GAP  (b) Per closure (LONG and SHORT separately): G_open = ln(o_F/c_pre), G_close = ln(c_F/c_pre), pre = last candle before, F = first after.
+          Move over the same window of gold, silver, (and descriptive only: platinum, palladium, aluminium where both candles exist) =
+          ln(c(ts_F)/c(ts_pre)) at exactly those ts_end. REFERENCE MOVES: GOLD = gold's move; AUAG = mean of gold's and silver's moves. Reported: n, mean,
+          mean |.|, event-bootstrap correlation of G_close with each reference, mean(G_close - ref). Rules (signal bar = F, hold h in {1,2,4}, FOLLOW/FADE):
+            H1b-CONT  direction = sign(G_close), both strata:                       2 x 3 x 2 = 12 verdict rows.
+            H1b-REL   direction = sign(G_close - REF move) for REF in {GOLD, AUAG}, both strata (events where REF has both candles): 2 x 2 x 3 x 2 = 24 rows.
+          FADE REL is the "reopen gap vs the other metals' move over the closure" fade of the brief. n is small (about 12 LONG, 13 SHORT); the rows
+          cannot reach n_eff >= 30 per half and say so.
+ H1c-TOD  (d) Hour of day (UTC, by bar START hour), block width w in {1,4,8} h, blocks start at multiples of w, LONG or SHORT each bin, fill = open of
+          the first bar, exit = close of the last, all bars must exist. Rows: w=1 24 bins x 2 = 48, w=4 6 x 2 = 12, w=8 3 x 2 = 6: 66 rows (clock).
+          Per bin: n, mean gross, t, both halves. Family-wise check for each w: permutation of the hour labels, statistic max over bins of |t|, B = 2000
+          (descriptive, not a verdict row). The clock is UTC; the US session moves 1 h on 2026-11-01, so US-hours effects are smeared over two bins.
+ H2-LEAD  aluminium leads copper: signal = aluminium's last-bar return at the same ts_end; trade COPPER for 1 hour (D5), FOLLOW or FADE, only when
+          |signal return| >= m * (std of aluminium's last up to 168 returns up to and including bar i; at least 48 needed), m in {0,1,2}: 3 x 2 = 6 rows.
+          Also printed, not rows: the cross-correlation table of hourly returns copper vs aluminium, k = 0..6 both directions, bootstrap CI at the three L.
+          (copper -> aluminium trades aluminium, which is the aluminium study's row; it is not repeated.)
+ (a) BASIS  perp-vs-index basis fade on the ledger's 30-minute bars [slot start ts, mid, ref, spread, open]. basis_j = ln(mid_j / ref_j) * 1e4 bp on
+          usable bars (D10). The signal is read from bar j; the position is OPENED AT THE MID OF BAR j+1 (the next 30-minute slot's last tick, about 30 minutes
+          after the signal tick, so the signal's ref and quote are strictly older than the fill: the perp clock rule "pair a signal with the previous bar,
+          never the same one") and CLOSED at the mid of bar j+1+H, H in {2,4,8} bars (1, 2, 4 hours). Bars j .. j+1+H must be consecutive 30-minute slots with
+          open == 1 (stale allowed only at intermediate bars); entry and exit bars must be usable. FADE only: direction = -sign(deviation).
+          Deviation = basis_j (centre ZERO) or basis_j - mean(basis over the previous up to 48 usable bars, at least 24) (centre MEAN). Threshold:
+          |deviation| >= m * sd(basis over the same previous window), m in {1,2}. Rows: centre {ZERO, MEAN} x m {1,2} x H {2,4,8} = 12 rows
+          (bar-mid fill = the single entry model, counted as C). Wall = copper wall (D3). The bars cover only 2026-12-19 .. 2026-12-30 (about 10 days,
+          one weekend closure and the 77 h holiday gap are inside): n_eff >= 30 per half is reachable only for the loosest rows and the note says
+          how many rows can reach it. Also printed: basis mean, sd, VR-type check not needed; the tape's 2-minute basis (24 h) only as a descriptive cross-check
+          of the bars' basis level.
+ (e) RATIO  copper-vs-gold perp ratio z-score fade. R_i = ln(c_cu,i) - ln(c_au,i) at ts_end where both candles exist (hourly). z_i = (R_i - mean)/sd over
+          the previous 168 such observations (excluding i; at least 120 needed). Signal at bar i (copper bar contiguity rule of D5 does NOT apply across
+          closures): |z_i| >= k, k in {1,2}; direction FADE: z > 0 -> short copper (and, PAIR, long gold); z < 0 the reverse. Hold h in {24, 72} hours:
+          entry C = close of the hour i+1 candle, exit = the close of the candle whose ts_end is exactly entry + h hours in BOTH legs (skip if either leg lacks it;
+          this lets a hold span a weekend closure, which only copper has, so some trades are skipped when entry + h lands in one); entry O = open of
+          i+1, exit at ts_i + h hours. Legs: PAIR (long one, short the other at equal notional, P&L = d * (r_cu - r_au), WALL_PAIR) and CU-ONLY (copper leg only,
+          WALL copper). Rows: k {1,2} x h {24,72} x leg {PAIR, CU-ONLY} = 8 verdict rows. A 72 h hold cannot give n_eff >= 30 per half in a 12-week sample
+          (at most about 14 non-overlapping trades per half) and is counted anyway in N.
+
+OUT OF SCOPE (not tested): any other threshold, window, horizon, instrument or direction; copper/aluminium ratio mean reversion (RATIOMR-703, a measured
+null); funding capture; maker rules; event-ladder contracts. No parameter is tuned on results. If the script has a bug fixed after the first run, the
+note says so. Verdict-row count N = 6 + 12 + 24 + 66 + 6 + 12 + 8 = 134 (the script asserts it).

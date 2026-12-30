@@ -178,6 +178,51 @@ def readiness(L, event, close, label=None):
     return info
 
 
+def typed(argv, flag, label, lo, hi, kind="float", thousand_above=None):
+    """Parse ONE human-typed input (--api, --level, --print, --eia-change) so that a bad or missing value can never stop a scorer.
+    Returns the value, or None meaning NOT SUPPLIED (and prints the reason).  Accepts '+2.484', '-3.1', a unicode minus, '1,234',
+    '--flag=value', a trailing 'M' / 'mb' / 'rigs', and an int-valued float for kind='int'.  Never reads a default.
+    thousand_above: a magnitude at or above which the value is read as THOUSAND bbl (the WPSR table prints thousand bbl) and divided
+    by 1000 with a printed note; the converted value must still lie in [lo, hi] or it is refused.
+    Out of [lo, hi] -> refused (None) with the plausible range printed: a wrong unit must not become a score."""
+    tok = None
+    for n, a in enumerate(argv):
+        if a == flag:
+            tok = argv[n + 1] if n + 1 < len(argv) and not argv[n + 1].startswith("--") else ""
+            break
+        if a.startswith(flag + "="):
+            tok = a.split("=", 1)[1]
+            break
+    if tok is None:
+        return None
+    raw = tok
+    t = tok.strip().replace("\u2212", "-").replace("\u2013", "-").replace(",", "").replace(" ", "")
+    for suf in ("mbbl", "mb", "rigs", "m"):
+        if t.lower().endswith(suf):
+            t = t[: -len(suf)]
+            break
+    try:
+        v = float(t)
+    except ValueError:
+        print(f"  !!! {flag} '{raw}' is not a number: treated as NOT SUPPLIED ({label}); the scorer continues without it")
+        return None
+    if v != v or v in (float("inf"), float("-inf")):
+        print(f"  !!! {flag} '{raw}' is not finite: treated as NOT SUPPLIED ({label})")
+        return None
+    if thousand_above is not None and abs(v) >= thousand_above:
+        print(f"  UNIT NOTE: {flag} {raw} read as THOUSAND bbl (WPSR table units) -> {v / 1000.0:g} M bbl")
+        v = v / 1000.0
+    if not (lo <= v <= hi):
+        print(f"  !!! {flag} {raw} is outside the plausible range [{lo:g}, {hi:g}] for {label}: treated as NOT SUPPLIED (wrong unit or typo?); nothing is scored from it")
+        return None
+    if kind == "int":
+        if abs(v - round(v)) > 1e-9:
+            print(f"  !!! {flag} {raw} is not a whole number ({label}): treated as NOT SUPPLIED")
+            return None
+        return int(round(v))
+    return v
+
+
 def banner(t):
     print("\n" + "=" * 100 + f"\n{t}\n" + "=" * 100)
 
