@@ -1,0 +1,24 @@
+PREREGISTRATION (written 2026-12-30 ~11:20Z, before any conditional markout number was computed; Quant P2, bell C)
+Idea SPREADMR-227. Question: SPREADMR-226 measured a maker that fills at the touch on ANY print of an energy perp (pooled
+round trip -3.81 bp, 0 of 5 tickers positive). A relative-value desk would not quote blind: it quotes only where the
+related perp has already moved and the quoted one is stale. Does the maker's markout turn positive after the fee when the
+fill is ALIGNED with the leader's recent move?  (Mechanism: crude perps are one factor; a print that hits a resting WTI bid
+just after Brent rose is a seller at the stale price, and the WTI mid then follows Brent. The other side of the same print
+is adverse.)  Not tested before: SPREADMR-217/221/225 are ladder lead-lag, 226 is unconditional.
+Universe: prints of KXBRENTFUTURE KXWTIFUTURE KXRBOBFUTURE KXDIESELFUTURE (HH gas excluded: no crude leader). Print rules,
+maker side, pre-mid m0 (last tape row strictly before the print, <= 300 s old), exit mid m_h (first tape row >= ts+h, within
+300 s), markout and fees: EXACTLY as in p2-maker-markout-real-prints-2026-12-29.prereg.txt (maker fee 5 bp each way, RT = markout - 10).
+Directed pairs (follower <- leader): WTI<-Brent, Brent<-WTI, RBOB<-WTI, DIESEL<-WTI. Fixed a priori, no other pair examined.
+Signal for a print in follower F at time ts with leader L: tape mids of the last row strictly before ts (index i) and the last
+row at or before ts-300 s, for BOTH F and L (each row must be <= 300 s older than its reference time, else the print is dropped
+and counted). ret_X = (mid_X[i] / mid_X[ts-300] - 1) * 1e4 bp.  gap = ret_L - ret_F  (beta fixed at 1, not fitted).
+ALIGNED print: (maker bought and gap >= +5 bp) or (maker sold and gap <= -5 bp). MISALIGNED: the reverse, |gap| >= 5 bp
+(the mirror cell: a real signal must make it WORSE than the unconditional mean, a width/spread artefact makes both better).
+|gap| < 5 bp: neutral, reported only as the unconditional baseline split. Threshold 5 bp and lookback 300 s are the ONLY values; no variants.
+Primary cell (the only one that can pass): the four pairs pooled, ALIGNED prints, h = 15 min, round trip RT = markout - 10 bp.
+Clusters = UTC hour blocks pooled across pairs; cluster-robust SE with G/(G-1); lo80 = mean - 1.28 SE.
+PASS ("lead worth a build") requires: pooled aligned RT mean lo80 > 0 AND >= 8 hour clusters AND positive in both halves
+(split at median print time) AND >= 3 of 4 pairs positive AND the pooled MISALIGNED RT mean below the aligned one by more than
+2 SE of the difference (reported). Anything else: measured null, no bot. Even a PASS is a lead (< 8 UTC day clusters).
+Context cells (not claims; Bonferroni count 12 = 4 pairs x 3 h): every pair x h = 5/15/60, gross and RT, aligned and misaligned, with n.
+Notional-weighted mean beside the per-print mean as a check. Blind replication by a subagent given this file only.
