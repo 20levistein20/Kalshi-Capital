@@ -5,7 +5,7 @@ family: maker
 desk: P8
 mandate: P8
 author: Quant P8 bell C 2026-12-29
-status: gated
+status: rejected
 claimed_by: null
 created: 2026-12-29
 ---

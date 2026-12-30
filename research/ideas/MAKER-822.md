@@ -5,7 +5,7 @@ family: maker
 desk: P8
 mandate: P8
 author: Quant P8 developer, 2026-12-29 (bell C)
-status: gated
+status: seated
 claimed_by: null
 created: 2026-12-29
 ---
