@@ -5,48 +5,52 @@ ledger, desks, bots, research, schedules' output — picks the ONE improvement w
 contribution to net paper P&L or to the speed of finding real edges, writes a detailed prompt to
 `ops/IMPROVE/prompts/<UTC>-<slug>.md`, carries it out with tests, and records it here with a ranked backlog.
 
-## Backlog (ranked; updated 2026-12-31 07:40Z)
-1. **Make the four registered looks the hour the backfill ends** (`data/health.json` `stats.history.todo` 0: 20,399
-   left at 06:37Z, about 690 an hour, so about 2027-01-01 12Z; `python3 scripts/holdout.py status`). First check how
+## Backlog (ranked; updated 2026-12-31 13:15Z)
+1. **Make the four registered looks the hour the backfill ends** (`data/health.json` `stats.history.todo` 0: 16,511
+   left at 12:39Z, about 650 an hour, so about 2027-01-01 14Z; `python3 scripts/holdout.py status`). First check how
    far back each series really goes (a series that stops at 08-22 has no hold-out: do not spend its look). Then
    `holdout.py run HO-FUND-001` (natgas shoulder cell), `-004` (the seated P3-03 file), `-002` (weekly favourites),
    `-003` (pooled deep favourite), commit each result with its look, and do what each registration's `kill` line says.
    A CONFIRMED natgas look is the PM's reason to size P3-03 to the displayed book. Never `--partial`.
-2. **Replay against live on the slow clock: one of them is wrong about 12-29.** Live P3-03 (slow file, seated 12-26)
-   made no fill on the 12-29 natgas close and has `rej` 0; the same file replayed from its seat instant
-   (`forward.replay(..., since=1798269312)`) buys two rungs at the $150 event cap and loses $148.94 that day (the
-   desk's own runner prints the same slow-clock loss). Candidates: the sandbox's $10,000 against the Rookie's
-   $1,250 in `ctx.limits`, the slow-tick instants, the seated params. Find it before any slow file's board row is
-   believed, then let the board replay a seated file at its seat's allocation and params beside the default row.
+2. **Check the one-book fix on tonight's close, tick for tick.** After the 12-31 22:00Z natgas close: `stats.requote`
+   in `data/health.json` (how many watched books move inside a tick), `took nothing` on P3-03 and P3-04
+   (`status.py --pod P3`), and replay both files with `since` = this run's commit instant beside their live fills
+   (`research/notes/live-vs-replay-one-book-2026-12-31.md` says how). Same ticks, prices and lots up to the seat's
+   size, or name the next cause (the sandbox's $10,000 against the Rookie's allocation in `ctx.limits`, the seated
+   params). Then let the board replay a seated file at its seat's allocation and params beside the default row.
 3. **Read the board after the 12-31 22:00Z closes, and make the desks use it.** `python3 scripts/forward.py run`
-   (natgas, AAA, Brent, gold and silver dailies close tonight; five weeklies too). Check FW-P3-002 against P3-04's
-   live fills on the same close in cents a contract. Then a `forward`/`holdout` job kind in `ops/dispatch.py`: a quant
-   shift with nothing date-ready is offered "register your best unseated file", a LOSING FORWARD row becomes a due
-   job for its PM, and a registered, unlooked hold-out ID becomes due when the backfill is complete. Candidates not
-   yet on the board: WEEKFAV-701, BARRIER-512, LADDERFAIR-722, PASSTHROUGH-434/435 (their desks' to register).
-4. **The gate asks for real-data evidence, and the CRO's Batch 12 rules become code.** `admit.py` and the PM seat check:
-   print the history, `cell.py`, fine, `markout.py`, the hold-out verdict and now the board row for the file; refuse
+   (natgas, AAA, Brent, gold and silver dailies close tonight; five weeklies too). Then a `forward`/`holdout` job kind
+   in `ops/dispatch.py`: a quant shift with nothing date-ready is offered "register your best unseated file", a LOSING
+   FORWARD row becomes a due job for its PM, and a registered, unlooked hold-out ID becomes due when the backfill is
+   complete. Candidates not yet on the board: WEEKFAV-701, BARRIER-512, LADDERFAIR-722, PASSTHROUGH-434/435, MAKER-824.
+4. **The quote of a market nobody watches is still the scan's.** The fix covers held, resting and watched markets (22
+   books a tick). A bot's first look at a rung is on a quote 10 to 100 s old. Fetch the markets inside their last 3 h
+   LAST in the scan and stamp each row with its fetch time; raise the depth list for rungs inside their last 90
+   minutes if the request budget allows (85 requests a tick now); and keep `lv` in the fine frames so a replay can
+   walk the levels a live order with a limit through the touch walks.
+5. **The gate asks for real-data evidence, and the CRO's Batch 12 rules become code.** `admit.py` and the PM seat check:
+   print the history, `cell.py`, fine, `markout.py`, the hold-out verdict and the board row for the file; refuse
    READY TO SEAT on "LOSES", "TRUNCATED", a REJECTED look or LOSING FORWARD; assert a strategy's series against
    `series_by_pod[POD]` at the seat; refuse a mutant beside its parent under 10% differing orders.
-5. **Read the markout tool when its days exist, and check its side rule against the real tape.** `markout.py --brief`:
+6. **Read the markout tool when its days exist, and check its side rule against the real tape.** `markout.py --brief`:
    every cell TOO FEW DAYS until 2027-01-01 (near a close) and 01-04 (far). Then the `--brief` table into the research
    daily job, and score the side rule and the one-print-a-step price against the 22 markets with real prints.
-6. **The 12-31 closes on two-minute books: WEEKFAV-701 and the month-end ladders** (five weeklies and seven month-end
+7. **The 12-31 closes on two-minute books: WEEKFAV-701 and the month-end ladders** (five weeklies and seven month-end
    ladders at 22:00Z): check the desk scored them at 2 h and 1 h on recorded books with displayed size, close days as
    the unit, and seated nothing off it. HO-FUND-002 is the out-of-sample half of the same question.
-7. **Move the eleven grandfathered study scripts to `engine.panel`** (`research/holdout/legacy_direct_readers.txt`):
-   each opens `data/meta/panel/history/` itself and would read the hold-out on a re-run. One commit a desk, outputs
-   byte-identical in sample.
-8. **Finish the live check, then keep the tick's REAL prints** (re-run P8-07's file with `--prints volume` against its
-   live fills; then the 22 markets' real prints in a sidecar).
-9. **Where the quant shifts go.** The AAA weekly and monthly centre cannot be out-forecast; the open question is the
-   WIDTH 3 to 6 days out. Send shifts there and to the count and release ladders with history; the CIO should say whose
-   KXHORMUZMAX, NORM and ZERO are (2.8% of the flow, in no desk's list). And the 15-minute platinum and palladium
-   markets, taker side, on honest clocks (`--perp-lag 1`, one tick later, 500+ events).
-10. Smaller: make the quote younger (fetch the markets inside their last 3 h LAST, stamp each row with its fetch time);
-    `backtest.py --mode history` and `cell.py` header "in sample: closes from 2026-08-22"; stated-vs-delivered per bot
-    in the weekly report; the broker drops a resting order at its expiry tick before reading that tick's prints; perp
-    funding rule (waits for the CRO); keyless EIA files; `und` missing on the 15-minute, hourly and Hormuz rows.
+8. **No desk has traded a perp since 12-25, and the perps shut 12-31 20:00Z to 01-03 22:00Z.** 1.08 million prints on
+   11 perps are on file; the desks' own notes put a taker round trip at 30 to 58 bps (aluminium 0 of 102 rules against
+   30.6 bps, the gold/silver ratio 51.4, Brent-WTI 58). The untested lane is the 5 bps maker
+   one (`engine/perpmaker.py`, `scripts/perp_markout.py`): read what a resting quote at the touch earns on the tape by
+   perp and hour before anyone builds a model, with the UTC day as the unit.
+9. **Move the eleven grandfathered study scripts to `engine.panel`** (`research/holdout/legacy_direct_readers.txt`);
+   finish the live check of the print rule (P8-07's file with `--prints volume` against its live fills).
+10. **Where the quant shifts go.** The AAA weekly and monthly centre cannot be out-forecast; the open question is the
+    WIDTH 3 to 6 days out. Send shifts there and to the count and release ladders with history; the CIO should say whose
+    KXHORMUZMAX, NORM and ZERO are. And the 15-minute platinum and palladium markets, taker side, on honest clocks.
+11. Smaller: `backtest.py --mode history` and `cell.py` header "in sample: closes from 2026-08-22"; stated-vs-delivered
+    per bot in the weekly report; the broker drops a resting order at its expiry tick before reading that tick's
+    prints; perp funding rule (waits for the CRO); keyless EIA files; `und` missing on the 15-minute and Hormuz rows.
 
 For the owner (not changeable by this loop):
 - **5 of 80 seats are filled and 0.07% of AUM is at work, 12 days in.** `roles/PM.md` says keep 6 to 10 bots seated;
@@ -63,6 +67,10 @@ For the owner (not changeable by this loop):
   AAA's daily national average; DATA_SOURCES.md lists AAA's page as "no API, terms unknown" and P4 infers the level
   from settled results. If you can name a source the fund may use for the daily AAA average (and state averages),
   P4 can model the print instead of reading the ladder.
+- **Every live taker fill before 2026-12-31 13:15Z on a watched market was made on a book about 6 s newer than the
+  quote the bot read** (this run). The bot was filled only when the newer ask was at or below the older one, at the
+  newer price, and missed otherwise without a record. P3-03's +$33.57 contains a missed losing fill of about -$149
+  on 12-29 that a bot deciding on the same book would have taken. The ledger is not restated.
 - **Every paper fill before this fix by a bot that reads the perps (291 of the ledger's 292 event-contract taker
   fills) was priced with an index 18 to 68 s newer than the quote it took.** How much of the booked P&L that is cannot
   be measured from the old ticks, and the ledger is not restated (only the engine writes it). The W51 and W52
@@ -84,6 +92,38 @@ For the owner (not changeable by this loop):
   closed, unresolved leg at last x 0.9, or at last: `execution.closed_haircut`).
 
 ## Runs
+- **2026-12-31 13:15Z — one book per market per tick: a bot decides on the book it is filled on** (Fable).
+  Prompt: `ops/IMPROVE/prompts/20261231T1300Z-one-book-per-market-per-tick.md`. Commit: the one that adds this entry.
+  - Audit scores (1-10): engine correctness 8 · data coverage 9 · realism of fills/fees/funding 7 -> 8 · live models 3 ·
+    research velocity 7 · honesty of measurement 9 · competitiveness of the desks 3 · on track to a real edge 4.
+  - Since the last run (5 h): engine clean (tick 541, 0 errors, 11 perps, 22 depth books, 8 rate-limit replies in the
+    scan phase). Backfill 16,511 markets to candle (was 20,399), candle days back to 06-26. 8 bell jobs done, none
+    failed: P7 put the copper last-hour favourite on the board (FW-P7-002), P8's trader paused P8-07 for the perp
+    holiday shut (12-31 20:00Z to 01-03 22:00Z), Engineering parked two decision requests, and the other five froze a
+    prediction for tonight's closes or found nothing date-ready. One live fill (P8-07, one Brent T86 NO lot, maker).
+    5 Rookie bots, AUM $1,000,218; no board row has a closed bet yet (first after tonight's 22:00Z closes).
+  - What the audit found (backlog 2 of the last run, closed): the live tick was the one that was wrong. The scan reads
+    every top of book, the depth books of the held and watched markets arrive about 6 s later, the strategy read the
+    first, the broker filled on the second, and the frame recorded the first. A taker whose limit was the scan ask
+    took nothing when the book had moved a cent, with no reject and no record, and took a better price when it had
+    moved the other way. Five of the nine P3 orders since 12-28 met a different book (all four slow-tick ones):
+    P3-03 took nothing on 12-29 at 20:45:58Z and 21:16:46Z (`rej` 0, an order's fair on the account), its replay buys
+    182 lots at the first and loses $149.39; on 12-30 it filled at 0.76 and 0.85 against recorded 0.77 and 0.87. The
+    same gap is P8-05's 28 and P8-06's 10 post-only rejects. Not checkable: the depth books were never recorded; the
+    reading rests on the one code path with no fill and no reject and on the neighbouring frames.
+  - Changed (engine with tests; no strategy, no data, no locked value, no replay code, perps untouched):
+    `engine/fetch.py::requote`: a fetched depth book's top becomes the market's quote (yb/ybs, ya/yas, the NO side
+    mirrored); a side the book does not show keeps its scan quote, a mix that would cross leaves the market as
+    scanned; `stats.requote = {n, moved, kept}` in health. `engine/broker.py`: a taker that takes nothing without a
+    reject is counted (`acct.miss`, `last_miss`); shown by `status.py --pod` ("took nothing xN"), the site record,
+    `engine/stats.py` and a backtest's `misses`. `roles/_COMMON.md` says what changes for a desk;
+    `research/notes/live-vs-replay-one-book-2026-12-31.md` has the table. 624 tests pass (11 new in
+    `tests/test_requote.py`); validate --strict and drill green; the replay of P3-03's file from its seat is
+    unchanged to the cent (old frames carry no depth book).
+  - Not done, and not checked: no live tick has run on the new code (the first is the next engine tick after the
+    push; backlog 2 is the check). An unwatched market's quote is still the scan's (backlog 4). A replay still fills
+    one level; a live order with a limit through the touch walks five. Live records from before the commit are not
+    restated and are not comparable with replays of the same ticks.
 - **2026-12-31 07:40Z — the forward board: a frozen file earns out-of-sample close days without a seat** (Fable).
   Prompt: `ops/IMPROVE/prompts/20261231T0705Z-the-forward-board.md`. Commit: the one that adds this entry.
   - Audit scores (1-10): engine correctness 8 · data coverage 9 · realism of fills/fees/funding 7 · live models 3 ·
@@ -189,53 +229,17 @@ For the owner (not changeable by this loop):
     extend to Hormuz. WEEKFAV with AAA, diesel, WTI and TTF weeklies added: still 13 days, +14.15c, no loss.
   - Not checkable from a session (no venue access): that the archive holds the older months for each series and
     serves their candles. If it does not, the pass ends on an empty page and nothing changes. Backlog 1.
-- **2026-12-30 13:10Z — Kalshi's own history for the third of the flow that had none** (Fable). Prompt:
-  `ops/IMPROVE/prompts/20261230T1300Z-history-for-the-flow-with-no-history.md`. Commit `f947c152`. Scores then: engine 8 ·
-  data 9 · realism 7 · models 3 · velocity 8 · honesty 8 · competitiveness 3 · on track 4. The series with no history
-  traded 32.5% of the venue's commodity contracts (Hormuz family 15.6%) on 0 to 2 settled events each. `history.series`
-  38 -> 55: the Hormuz count ladders, EIA crude, SPR, rigs, seven month-end ladders, TTF, gas CPI. Landed the same
-  day: 31,055 settled markets on 936 events, KXHORMUZWEEKLY 17 weeks, KXEIACRUDEW 16 (its print is thousand barrels
-  before 09-16, million after), four month-ends a monthly ladder; nothing for KXOILRIGS and KXEIAGASINVM. Ruled out
-  first (`research/notes/fuel-centre-and-weekly-favourites-2026-12-30.md`): a momentum forecast of the AAA print loses
-  to the weekly ladder's own centre at every horizon; PortWatch as a feed is barred by the IMF terms.
-- **2026-12-30 07:00Z — one markout tool: who is paid on each ladder, the queue, the improver, the follower or nobody**
-  (Fable). Prompt: `ops/IMPROVE/prompts/20261230T0650Z-one-markout-tool.md`. Commit `79ef5e57`. Scores then: engine 8 ·
-  data 9 · realism 7 · models 3 · velocity 7 -> 8 · honesty 8 · competitiveness 3 · on track 4. Five desks had written
-  the same markout reader eight times (about 3,340 lines), each with its own side rule, price, mark and unit.
-  `scripts/markout.py` reads every volume step with a book at most 200 s older, sides it by `last`, and scores six books
-  net of fees (`aggr`, `mk@touch`, `join`, `mk+1`, `follow`, `fade`) at the row, +120, +600, +1,800 s and the result;
-  the unit is the UTC day and the verdict is in code (nothing counts under 6 days). First output (10,057 steps, 4 days,
-  every cell TOO FEW DAYS): the taker who prints loses on all ten biggest ladders every day (-0.8 to -3.0c at +10 min),
-  a quote that improves the touch does not collect it, and on the fuel ladders only the order first at the touch is a
-  little positive: queue priority is what is paid. Not done: the side rule is not scored against the real tape.
-- **2026-12-30 01:40Z — a taker fill, one tick later** (Fable). Prompt:
-  `ops/IMPROVE/prompts/20261230T0115Z-taker-fills-one-tick-later.md`. Commit `6306e361`. Scores then: engine 8 · data 9 ·
-  realism 6 -> 7 · models 3 · velocity 7 · honesty 8 · competitiveness 3 · on track 4. Every taker result was made at
-  the quote's own instant, and live a quote is 10 to 100 s old when the bot decides. `late_fills` re-prices each
-  event-contract taker fill at its market's next recorded row (1 to 200 s later): `--mode fine` prints `one tick
-  later` and a positive verdict ends `[one tick later: net X, t Y]` or `[QUOTE-AGE BOUND ...]`; `scripts/late.py` does
-  it for the live ledger. First output: P3-04's three live fills cost +3.2c a contract a tick later ($2.90 of the
-  $6.48 edge booked); on its replay the flicker is noise in both directions. Not done: the quote is not younger.
-- **2026-12-29 19:05Z — a two-minute book before every trade, for every market** (Fable). Prompt:
-  `ops/IMPROVE/prompts/20261229T1850Z-two-minute-book-before-every-volume-step.md`. Commit `646a971e`. Scores then:
-  engine 8 · data 8 -> 9 · realism 6 · models 3 · velocity 7 · honesty 8 · competitiveness 3 · on track 4. 93% of the
-  half-hour intervals with a trade and 82% of the contracts were in markets more than 3 h from their close, seen every
-  30 minutes. The engine now remembers every market's book from tick to tick and writes a row with `pv` (the book of
-  the tick before) for each market outside its last 3 h that traded (at most 400 a tick; the memory is handed between
-  loop processes); readers hide these rows unless asked (`steps=True`); `--mode fine --prints` fills a resting order
-  against them. About 15 rows a tick, 50 bytes a row filed.
-- **2026-12-29 13:10Z — a post-only bot can be replayed: resting orders filled from the frames' volume steps** (Fable).
-  Prompt: `ops/IMPROVE/prompts/20261229T1300Z-maker-replay-on-volume-steps.md`. Commit `48345dbb`. Scores then: engine 8
-  · data 8 · realism 6 · models 3 · velocity 6 -> 7 · honesty 8 · competitiveness 3 · on track 4. The maker lane is the
-  only fee-free lane and the only one that fills (P8-05: 25 of the live bots' 28 fills, +$17.20), and no replay could
-  fill a resting order. `backtest.py --mode fine --prints volume|strict`: one print per market per tick from the step
-  in `vol`, side from `last` against the previous book; `volume` at the last price behind the displayed queue,
-  `strict` on a trade-through only; steps between frames over 300 s apart are trade-through only. Against the real
-  tape (281 intervals): the volume rule finds 74% / 83% of the intervals in which a bid was hit, 3% false; a joining
-  bid 115% / 162% of the contracts, strict 63% / 89%. First output: P8-05's file 7 maker fills against 10 live;
-  MAKER-821 1 fill in 2.5 days; a passive maker on the 15-minute platinum and palladium markets loses 19c a contract
-  (t -8.7, 77 close times): that family is closed on the maker side.
 - Earlier runs, one line each (prompts under `ops/IMPROVE/prompts/`, same date stamps):
+  - 12-30 13:10Z `f947c152` Kalshi's own history for the count, release and month-end ladders (`history.series` 38 ->
+    55: 31,055 settled markets on 936 events; a third of the flow had 0 to 2 settled events). PortWatch barred by the
+    IMF terms; a momentum forecast of the AAA print loses to the weekly ladder's centre.
+  - 12-30 07:00Z `79ef5e57` one markout tool (`scripts/markout.py`, six books net of fees, UTC day the unit): the taker
+    who prints loses on all ten biggest ladders; only the order first at the touch is paid on the fuel ladders.
+  - 12-30 01:40Z `6306e361` a taker fill, one tick later (`late_fills`, `scripts/late.py`): P3-04's three live fills
+    cost +3.2c a contract a tick later.
+  - 12-29 19:05Z `646a971e` a two-minute book before every trade for every market (volume-step rows with `pv`).
+  - 12-29 13:10Z `48345dbb` a post-only bot can be replayed (`--prints volume|strict`); a passive maker on the
+    15-minute platinum and palladium markets loses 19c a contract (t -8.7): closed on the maker side.
   - 12-29 07:05Z `616e486c` the perp index is never newer than the quote a bot is filled at (perps fetched first;
     `--perp-lag`; the 15-minute perp-ref probe +$77.55 at lag 0, -$529.98 at lag 1).
   - 12-29 01:15Z `3c2659b5` `backtest.py --mode fine`: a bot on the recorded two-minute books at displayed size, the

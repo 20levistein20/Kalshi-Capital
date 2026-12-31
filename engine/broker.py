@@ -238,9 +238,21 @@ class Broker:
             if limit is None:
                 return self._reject(acct, "post_only needs a limit")
             return self._rest(acct, tok, m, bside, side, qty, limit, order)
-        fills = []
+        fills, rej0 = [], acct.get("rej", 0)
+        held = (acct["pos"].get(tok) or {}).get("q", 0.0) - self.resting_sell_qty(acct, tok) if side == "sell" else 1.0
         self._taker(acct, tok, m, bside, side, qty, limit, order.get("tag"), fair, fills)
+        if not fills and acct.get("rej", 0) == rej0 and held >= 1:
+            self._miss(acct, tok, m, bside, side, limit)
         return fills
+
+    def _miss(self, acct, tok, m, bside, side, limit):
+        """A taker order that took nothing and was not rejected: nothing was displayed at its limit (the book moved,
+        the size is under one contract after the fill fraction, or another bot took it this tick). Counted, so
+        'ordered and got nothing' is a number on the account and not an absence in the fills file."""
+        lv = self.levels(m, bside, "ask" if side == "buy" else "bid")
+        best = f"best {lv[0][0]:.4f} x{lv[0][1]:.0f}" if lv else "no size displayed"
+        acct["miss"] = acct.get("miss", 0) + 1
+        acct["last_miss"] = f"{tok} {side} limit {'none' if limit is None else format(limit, '.4f')}: nothing to take ({best})"[:160]
 
     # --------------------------------------------------------------- perps (engine/perps.py)
     def execute_perp(self, acct, order):

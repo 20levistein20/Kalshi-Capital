@@ -179,6 +179,8 @@ def _summary(tmp, curve, t_split=None):
                      "days": round((rows[-1][0] - rows[0][0]) / 86400.0, 1)}
     out["rejects"] = acct.get("rej", 0)
     out["last_reject"] = acct.get("last_reject")
+    out["misses"] = acct.get("miss", 0)          # taker orders that found nothing to take at their limit
+    out["last_miss"] = acct.get("last_miss")
     out["last_error"] = acct.get("last_error")
     out["status"] = acct.get("status")
     return out

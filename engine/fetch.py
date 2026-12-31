@@ -299,6 +299,45 @@ def save_universe(cache, u, carry):
         pass            # a failed write only costs the next restart one full scan
 
 
+def requote(m, lv):
+    """Re-quote market dict `m` from its depth book `lv` ({'yes': [[px, sz]..], 'no': ..}: resting bids, best first),
+    in place. The scan reads every market's top of book; the depth books of the held, resting and watched markets
+    are fetched several seconds later, and the broker fills, checks post-only crossing and reads the queue from them.
+    Until 2026-12-31 a strategy decided on the scan quote and was filled on the newer book: a taker whose limit was
+    the scan ask found nothing when the book had moved a cent (no reject, no record), and a replay of the recorded
+    frame (which keeps the scan quote, not `lv`) filled where live did not. Now the depth book's top IS the quote.
+
+    A side the book does not show keeps its scan quote (an empty side in a top-5 reply must never wipe a bid that
+    marks a position). If a fresh side and a kept side would cross or lock (yb >= ya), the market is left exactly as
+    scanned. Returns "moved" (yb or ya changed), "same" (applied, nothing changed) or "kept" (left as scanned).
+    Mirrors adapters/kalshi.normalise: na = 1 - yb with nas = ybs, ya = 1 - nb with yas = nbs."""
+    def top(side):
+        for row in (lv or {}).get(side) or []:
+            try:
+                px, sz = float(row[0]), float(row[1])
+            except (TypeError, ValueError, IndexError):
+                continue
+            if 0.0 < px < 1.0 and sz > 0:
+                return round(px, 6), sz
+        return None
+
+    y, n = top("yes"), top("no")
+    if y is None and n is None:
+        return "kept"
+    yb, ybs = y if y is not None else (m.get("yb"), None)
+    nb, nbs = n if n is not None else (None, None)
+    ya, yas = (round(1.0 - nb, 6), nbs) if n is not None else (m.get("ya"), None)
+    if yb is not None and ya is not None and yb >= ya - 1e-9:
+        return "kept"
+    moved = any((a is None) != (b is None) or (a is not None and abs(a - b) > 1e-9)
+                for a, b in ((m.get("yb"), yb), (m.get("ya"), ya)))
+    if y is not None:
+        m.update({"yb": yb, "ybs": ybs, "na": round(1.0 - yb, 6), "nas": ybs})
+    if n is not None:
+        m.update({"nb": nb, "nbs": nbs, "ya": ya, "yas": yas})
+    return "moved" if moved else "same"
+
+
 def live_snapshot(cfg, now, data, carry, held=(), watch=(), resting=(), is_slow=True, http=http_json, clock=time.time,
                   perp_rest=()):
     u = cfg["universe"]
@@ -368,9 +407,13 @@ def live_snapshot(cfg, now, data, carry, held=(), watch=(), resting=(), is_slow=
     by_id = {m["id"]: m for m in k.get("markets", [])}
     want = [mid[2:] for mid in order if mid in by_id and not by_id[mid].get("stale")][: u.get("depth_max_per_tick", 220)]
     books, berr = kalshi.fetch_orderbooks(cfg, want, http) if k.get("ok") else ({}, 0)
+    rq = {"n": 0, "moved": 0, "kept": 0}
     for mid, lv in books.items():
         if mid in by_id:
             by_id[mid]["lv"] = lv
+            how = requote(by_id[mid], lv)       # one book per market per tick: the quote a bot reads is the book it is filled on
+            rq["kept" if how == "kept" else "n"] += 1
+            rq["moved"] += 1 if how == "moved" else 0
     n_depth, r_depth = BUCKET.n, BUCKET.n429
     m_depth = clock()
     # ---- trade prints, per market: every market a bot holds, rests in or watches (maker fills must never
@@ -433,7 +476,7 @@ def live_snapshot(cfg, now, data, carry, held=(), watch=(), resting=(), is_slow=
     perp_trades = fetch_perp_prints(cfg, perps, perp_rest, carry, now, http, pstats)
     stats = dict(k.get("stats") or {})
     stats.update({"depth": len(books), "depth_err": berr, "tape": len(fresh), "tape_stats": tstats,
-                  "perps": pstats, "requests": BUCKET.n - n0})
+                  "perps": pstats, "requests": BUCKET.n - n0, "requote": rq})
     n_end, r_end = BUCKET.n, BUCKET.n429
     m_end = clock()
     # additive: seconds per phase, in ms: [perps and caches (series meta, event flags, far discovery), scan

@@ -41,7 +41,7 @@ for p in site.get("pods", []):
                 flags = [x for x in ("rookie", "frozen", "graduated") if b.get(x)] + (["HALVED: PM must decide keep/retire"] if b.get("ladder") == "halved" else [])
                 print(f"     {b['id']} {b['name']!s:28} pnl {b['pnl']:+.2f} ({b['pnl_pct'] * 100:+.2f}%) alloc {b['alloc']:.0f} fills {b['fills']} "
                       f"settled {b['settled']} edge@fill {b['edge_fill']} real {b['edge_real']} (positions {b.get('edge_pos')}, events {b.get('edge_ev')}, covers {b.get('edge_cover')}) sharpe {b['sharpe']} {' '.join(flags)}"
-                      + (f" | last reject: {b['last_reject']}" if b.get("last_reject") else "") + (f" | errs {b['errs']}" if b.get("errs") else "")
+                      + (f" | last reject: {b['last_reject']}" if b.get("last_reject") else "") + (f" | took nothing x{b['miss']}: {b.get('last_miss')}" if b.get("miss") else "") + (f" | errs {b['errs']}" if b.get("errs") else "")
                       + (" | PAUSED by trader" if b.get("paused") else ""))
                 if b.get("perps"):
                     print("        perps: " + ", ".join(f"{t} q={v[0]} avg={v[1]} mark={v[2]}" for t, v in b["perps"].items())

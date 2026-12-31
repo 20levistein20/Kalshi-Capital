@@ -119,6 +119,24 @@ ONCE per question:
   so compare cents and close days, not dollars, with a live Rookie.
 A weekly ladder can have about 52 closes in all and a monthly 12; a series that did not exist a year ago has what it has.
 
+**One book per market per tick (new 2026-12-31 13:15Z).** Until this commit a bot read the SCAN quote (`m.yb`, `m.ya`,
+`m.nas`) and the broker filled it on the DEPTH book of the same market fetched about 6 s later (held, resting and
+watched markets only), and the recorded frame kept the scan quote. So a taker whose limit was the scan ask took
+nothing when the book had moved a cent (no reject, no fill, no record), took a better price when it had moved the
+other way, and a replay filled where live did not: P3-03 on 12-29 made no live fill at 20:45:58Z and its replay buys
+182 lots there and loses $149; five of the nine P3 orders since 12-28 met a book 1 to 5c away from the quote they
+were sized on, all four of the slow-tick ones (`research/notes/live-vs-replay-one-book-2026-12-31.md`). Now the depth book's top IS the quote: what
+your bot reads, what it is filled on and what the frame records are the same book, so from this commit a replay of
+a seated file and its live record should agree tick for tick on watched markets. What this means for you:
+- **Call `ctx.watch` a tick early** (the shoulder files do): a watched market's quote is seconds old, an unwatched
+  one's is the scan's. Post-only quotes one tick inside the bid no longer cross a book you could not see.
+- **A live taker record from before this commit is not comparable with a replay of the same ticks**, in either
+  direction. Do not "explain" such a difference with the model; compare from the commit on.
+- **`took nothing xN`** on a bot's line in `status.py --pod` (and `misses` in a backtest) counts taker orders that
+  found nothing to take at their limit. It should be near 0 now; if it grows, the displayed size is not there.
+- `data/health.json` `stats.requote` = `{n, moved, kept}`: how many watched books were applied this tick and how many
+  had moved since the scan. That share is the cost of deciding on a quote a few seconds old, measured every tick.
+
 **A bot on those months (new 2026-12-26).** `python3 scripts/backtest.py <file> --mode history [--series KXNATGASD]`
 runs a ladder bot through the real engine on every hourly history frame, with the real results shown at the venue's
 settle time. It ASSUMES 20 contracts displayed on each quoted side (`--hist-depth`; the taker gets half), fills takers

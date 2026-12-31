@@ -143,6 +143,7 @@ def collect(st, cfg, now):
                      "maxdd": round(s.get("maxdd", 0.0), 4) if s else 0.0, "ladder": a.get("ladder"),
                      "frozen": (a.get("frozen_until") or 0) > now, "rookie": bool(a.get("rookie_until")), "graduated": bool(a.get("graduated")),
                      "last_fill": a.get("last_fill"), "born": a.get("born"), "notes": a.get("notes") or [], "last_reject": a.get("last_reject"),
+                     "miss": a.get("miss", 0), "last_miss": a.get("last_miss"),
                      "errs": a.get("errs", 0), "module": a.get("module") or b.get("module"), "idea": b.get("idea"), "clock": b.get("cadence"),
                      "beat": b.get("beat"), "parent": b.get("parent")})
     ideas = []
