@@ -119,6 +119,15 @@ ONCE per question:
   so compare cents and close days, not dollars, with a live Rookie.
 A weekly ladder can have about 52 closes in all and a monthly 12; a series that did not exist a year ago has what it has.
 
+**Evidence becomes work (new 2026-12-31 19Z).** The dispatcher reads the vault and the board. When the backfill is
+complete, a registered look that nobody made is a `look` job (your desk's quant; the Head of Research for
+HO-FUND-...), offered once for each set of unmade looks: ask first whether the look can pass (the job says how); a
+look you decide not to spend stays registered and costs no further bell. A look that reads CONFIRMED or REJECTED, and an open board row that reads
+CONFIRMED FORWARD, LOSING FORWARD or REJECTED FORWARD, is a `verdict` job for the PM of every desk that holds the
+file or one of its series, once, ahead of every routine shift. NOT CONFIRMED and TOO FEW DAYS make no job: they are
+leads and nulls. Every desk job prints the desk's EVIDENCE lines under TASK. So you do not need to poll `holdout.py
+status` at each shift to know whether to act; you need to act when the job arrives.
+
 **One book per market per tick (new 2026-12-31 13:15Z).** Until this commit a bot read the SCAN quote (`m.yb`, `m.ya`,
 `m.nas`) and the broker filled it on the DEPTH book of the same market fetched about 6 s later (held, resting and
 watched markets only), and the recorded frame kept the scan quote. So a taker whose limit was the scan ask took

@@ -46,6 +46,18 @@ Pick the highest expected-value item:
      `python3 scripts/new_bot.py <file> --pod <POD> --name "..." --idea <ID> --decision "seat: quant, <why>"`.
    - Put it on the forward board whether or not you ask for a seat: `python3 scripts/forward.py register <file> --id
      FW-<POD>-<nnn> ...` (`roles/_COMMON.md`), commit `research/forward/`, and quote its board row in later notes.
+   - **A `look` job (new 2026-12-31 19Z)**: the history backfill is complete and your desk has a registered
+     hold-out look that nobody has made. `python3 scripts/holdout.py status`, then for each ID the job names
+     `holdout.py check <ID>` and the power question first: with in-sample t on N close days the look needs about
+     N x (3.02 / t)^2 hold-out close days and a losing day to pass (in-sample t 1.5 on 50 days: about 200 days; a
+     2c favourite with no loss yet: never; `research/notes/p7-favourite-power-2026-12-31.md`). A look is for good
+     and you have four: one that cannot pass may be left unspent (write why; the job does not come back for the
+     same IDs). Then `python3 scripts/holdout.py run <ID>` once for each one you make (never `--partial`; not a
+     registration whose series has no hold-out rungs), commit `research/holdout/results/<ID>.md` with `LOOKS.jsonl`, quote each verdict line
+     whole in `NOTES.md`, and do what the registration's `kill` line says. A CONFIRMED or REJECTED result then
+     reaches your PM as a `verdict` job by itself. Every desk job now also prints EVIDENCE lines under TASK: your
+     registered looks, your board rows and how many of the six board slots are open; an open slot and a gated,
+     unseated file are one command apart.
 2. **Improve a live model**: a bot whose realised edge at settlement is below its edge at fill has a model
    problem. Find it in the fills (`data/fills/*.jsonl`), fix it in a mutant `<orig>_m<N>.py` (one change
    inside the EVOLVE-BLOCK), gate with `--parent <BOT>`, backtest, seat with `--parent <BOT>`.

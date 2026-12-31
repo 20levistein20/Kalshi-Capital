@@ -307,3 +307,193 @@ def test_parked_requests_are_not_open_until_their_date(tmp_path):
     assert dispatch.open_requests(folder, datetime(2027, 1, 4, 0, 0, tzinfo=timezone.utc).timestamp()) == 4   # parked is due
     assert dispatch.open_requests(folder, datetime(2027, 1, 4, 13, 0, tzinfo=timezone.utc).timestamp()) == 5  # timed is due
     assert dispatch.open_requests(tmp_path / "missing", before) == 0
+
+
+# ------------------------------------------------------------------ evidence becomes work (Fable run 2026-12-31 19Z)
+SBP = {"P1": ["KXBRENTD", "KXBRENTW"], "P2": ["KXAAAGASD"], "P3": ["KXNATGASD", "KXNATGASW"], "P4": ["KXAAAGASD"]}
+
+
+def _reg(rid, pod, series, tool="cell"):
+    return {"id": rid, "pod": pod, "tool": tool, "args": {"series": series}, "kill": "..."}
+
+
+def _look(rid, pod, verdict, partial=False):
+    return {"id": rid, "pod": pod, "verdict": verdict, "partial": partial}
+
+
+def _ev(**kw):
+    base = {"complete": False, "regs": [_reg("HO-FUND-001", "FUND", ["KXNATGASD"]), _reg("HO-FUND-002", "FUND", ["KXBRENTW", "KXNATGASW"]),
+                                         _reg("HO-P1-001", "P1", ["KXBRENTD"]), _reg("HO-P9-001", "P9", ["KXX"])],
+            "looks": [], "board": [], "series_by_pod": SBP}
+    base.update(kw)
+    return base
+
+
+LIVE = {"P1", "P2", "P3"}
+
+
+def test_no_look_job_until_the_backfill_is_complete_then_one_per_owner():
+    assert dispatch.evidence_jobs(NOW, _ev(), LIVE) == []
+    jobs = dispatch.evidence_jobs(NOW, _ev(complete=True), LIVE)
+    assert [(j["kind"], j["role"], j["pod"]) for j in jobs] == [("look", "RESEARCH", None), ("look", "QUANT", "P1")]
+    assert "HO-FUND-001, HO-FUND-002" in jobs[0]["why"] and "HO-P1-001" in jobs[1]["why"]
+    assert "HO-P9-001" not in " ".join(j["why"] for j in jobs)            # a dead desk's registration is nobody's job
+    assert "--partial" in jobs[0]["why"] and "3.02" in jobs[0]["why"]
+    assert [j["key"] for j in jobs] == ["HO-FUND-001+HO-FUND-002", "HO-P1-001"]
+    # an ID that has been looked at leaves the list; when all of an owner's are made the job is gone
+    ev = _ev(complete=True, looks=[_look("HO-FUND-001", "FUND", "NOT CONFIRMED: +0.10 a close day"), _look("HO-P1-001", "P1", "TOO FEW DAYS: 3")])
+    jobs = dispatch.evidence_jobs(NOW, ev, LIVE)
+    assert [(j["kind"], j["pod"]) for j in jobs] == [("look", None)] and "HO-FUND-001" not in jobs[0]["why"]
+
+
+def test_backfill_complete_follows_the_vaults_rule():
+    h = lambda **st: {"stats": {"history": st}}                         # noqa: E731
+    assert dispatch.backfill_complete(h(todo=0, series_done=55, series=55))
+    assert not dispatch.backfill_complete(h(todo=12791, series_done=55, series=55))
+    assert not dispatch.backfill_complete(h(todo=0, series_done=54, series=55))
+    assert not dispatch.backfill_complete(h(todo=0, series_done=55, series=55, halt="size cap"))
+    assert not dispatch.backfill_complete({"stats": {}}) and not dispatch.backfill_complete(None)
+
+
+def test_a_look_job_sits_ahead_of_the_streams_and_is_offered_once_per_set_of_unmade_looks():
+    jobs = dispatch.evidence_jobs(NOW, _ev(complete=True), LIVE)
+    items = _plan(evidence=jobs)
+    looks = [i for i in items if i["kind"] == "look"]
+    assert len(looks) == 2 and all(i["prio"] == 1 for i in looks)
+    first_stream = min(n for n, i in enumerate(items) if i["prio"] >= 2)
+    assert max(n for n, i in enumerate(items) if i["kind"] == "look") < first_stream
+    done = [{"ts": NOW, "status": "done", "id": i["id"], "kind": "look", "role": i["role"], "pod": i["pod"]} for i in looks]
+    assert not [i for i in _plan(evidence=jobs, sessions=done) if i["kind"] == "look"]          # closed: not again
+    tomorrow = NOW + 86400
+    again = dispatch.evidence_jobs(tomorrow, _ev(complete=True), LIVE)       # looks left unspent on purpose: no bell a day
+    assert not [i for i in _plan(now=tomorrow, health={"ts": tomorrow}, evidence=again, sessions=done) if i["kind"] == "look"]
+    # one of the fund's two was made: the set changed, so the one left is offered; a new registration is a new job too
+    ev = _ev(complete=True, looks=[_look("HO-FUND-001", "FUND", "NOT CONFIRMED: x")])
+    ev["regs"].append(_reg("HO-P1-002", "P1", ["KXBRENTW"]))
+    left = [i["id"] for i in _plan(evidence=dispatch.evidence_jobs(NOW, ev, LIVE), sessions=done) if i["kind"] == "look"]
+    assert left == ["look:-:HO-FUND-002", "look:P1:HO-P1-001+HO-P1-002"]
+    assert not [i for i in _plan(evidence=None) if i["kind"] in ("look", "verdict")]           # old callers: nothing new
+
+
+def test_a_confirmed_fund_look_is_work_for_every_desk_that_holds_a_series():
+    ev = _ev(complete=True, looks=[_look("HO-FUND-002", "FUND", "CONFIRMED out of sample: +14.00 a close day, t 3.40 on 30 hold-out close days")])
+    v = [j for j in dispatch.evidence_jobs(NOW, ev, LIVE) if j["kind"] == "verdict"]
+    assert [(j["role"], j["pod"], j["key"]) for j in v] == [("PM", "P1", "HO-FUND-002:CONFIRMED"), ("PM", "P3", "HO-FUND-002:CONFIRMED")]
+    assert "seat" in v[0]["why"] and "results/HO-FUND-002.md" in v[0]["why"]
+    items = _plan(evidence=v)
+    assert [i["id"] for i in items if i["kind"] == "verdict"] == ["verdict:P1:HO-FUND-002:CONFIRMED", "verdict:P3:HO-FUND-002:CONFIRMED"]
+    done = [{"ts": NOW, "status": "done", "id": "verdict:P1:HO-FUND-002:CONFIRMED", "kind": "verdict", "role": "PM", "pod": "P1"}]
+    assert [i["pod"] for i in _plan(evidence=v, sessions=done) if i["kind"] == "verdict"] == ["P3"]      # once, for good
+    # a fund look whose series no live desk holds goes to the CIO
+    ev = _ev(regs=[_reg("HO-FUND-009", "FUND", ["KXNOBODY"])], looks=[_look("HO-FUND-009", "FUND", "CONFIRMED out of sample: x")])
+    v = dispatch.evidence_jobs(NOW, ev, LIVE)
+    assert [(j["role"], j["pod"]) for j in v] == [("CIO", None)] and "name the desk" in v[0]["why"]
+    assert [i["id"] for i in _plan(evidence=v) if i["role"] == "CIO"] == ["verdict:-:HO-FUND-009:CONFIRMED"]
+
+
+def test_only_decisive_looks_make_a_job():
+    def kinds(verdict, partial=False, pod="P1", rid="HO-P1-001"):
+        ev = _ev(looks=[_look(rid, pod, verdict, partial)])
+        return [(j["kind"], j["pod"], j["key"]) for j in dispatch.evidence_jobs(NOW, ev, LIVE)]
+    assert kinds("REJECTED: -1.20 a close day over 40 hold-out close days") == [("verdict", "P1", "HO-P1-001:REJECTED")]
+    assert kinds("NOT CONFIRMED: no losing day in 30 (a short-tail book ...)") == []
+    assert kinds("NOT CONFIRMED: +0.40 a close day, t 1.10 on 40 hold-out close days") == []
+    assert kinds("TOO FEW DAYS: 4 close days in the hold-out, 20 needed (the look is spent)") == []
+    assert kinds("CONFIRMED out of sample: +1.00", partial=True) == []          # a look on a moving window is no evidence
+    assert kinds("something new") == [] and kinds(None) == []
+    assert kinds("CONFIRMED out of sample: +1.00", pod="P9", rid="HO-P9-001") == []     # the desk is gone
+
+
+def test_board_rows_become_pm_jobs_once_per_class():
+    def row(verdict, state="open", pod="P3", rid="FW-P3-001"):
+        return {"id": rid, "pod": pod, "file": "strategies/p3_natgas/x.py", "state": state, "verdict": verdict,
+                "settings": {"series": ["KXNATGASD"]}, "unit": "day", "units": {"n": 21}}
+    def keys(*rows):
+        return [(j["role"], j["pod"], j["key"]) for j in dispatch.evidence_jobs(NOW, _ev(board=list(rows)), LIVE)]
+    assert keys(row("CONFIRMED FORWARD: +2.10 a day, t 3.40 on 21 forward days against the bar 3.12")) == [("PM", "P3", "FW-P3-001:CONFIRMED FORWARD")]
+    assert keys(row("LOSING FORWARD: -3.00 a day, t -2.40 on 11 days: close it and write the null")) == [("PM", "P3", "FW-P3-001:LOSING FORWARD")]
+    assert keys(row("REJECTED FORWARD: -0.10 a day over 22 forward days")) == [("PM", "P3", "FW-P3-001:REJECTED FORWARD")]
+    for quiet in ("TOO FEW DAYS: 3 of 20 forward days", "NOT CONFIRMED: +0.50 a day, t 1.00", "NO CLOSED BET since registration",
+                  "VOID (file changed since registration): the record ended"):
+        assert keys(row(quiet)) == []
+    assert keys(row("LOSING FORWARD: x", state="closed")) == []                    # a closed row is finished business
+    assert keys(row("LOSING FORWARD: x", pod="P9")) == []
+    # a FUND row is work for every desk that holds its series
+    assert keys(row("CONFIRMED FORWARD: x", pod="FUND", rid="FW-FUND-001")) == [("PM", "P3", "FW-FUND-001:CONFIRMED FORWARD")]
+    j = dispatch.evidence_jobs(NOW, _ev(board=[row("LOSING FORWARD: -3.00 a day")]), LIVE)[0]
+    assert "forward.py close" in j["why"]
+    # the class change is a new job; the old class's done id does not block it
+    done = [{"ts": NOW, "status": "done", "id": "verdict:P3:FW-P3-001:LOSING FORWARD", "kind": "verdict", "role": "PM", "pod": "P3"}]
+    assert not [i for i in _plan(evidence=[j], sessions=done) if i["kind"] == "verdict"]
+    j2 = dispatch.evidence_jobs(NOW, _ev(board=[row("REJECTED FORWARD: -0.1")]), LIVE)
+    assert [i["id"] for i in _plan(evidence=j2, sessions=done) if i["kind"] == "verdict"] == ["verdict:P3:FW-P3-001:REJECTED FORWARD"]
+
+
+def test_evidence_for_a_pod_that_is_not_live_is_dropped_by_the_plan():
+    j = [{"kind": "verdict", "role": "PM", "pod": "P7", "key": "FW-P7-001:LOSING FORWARD", "why": "x"}]
+    assert not [i for i in _plan(evidence=j) if i["kind"] == "verdict"]
+
+
+def test_desk_evidence_lines_say_what_the_vault_and_the_board_hold():
+    board = [{"id": "FW-P3-001", "pod": "P3", "file": "strategies/p3_natgas/a.py", "state": "open", "verdict": "TOO FEW DAYS: 3 of 20", "unit": "day", "units": {"n": 3}},
+             {"id": "FW-P3-000", "pod": "P3", "file": "b.py", "state": "closed", "verdict": "LOSING FORWARD: x"},
+             {"id": "FW-P1-001", "pod": "P1", "file": "c.py", "state": "open", "verdict": "NO CLOSED BET since registration"}]
+    ev = _ev(board=board, looks=[_look("HO-FUND-001", "FUND", "CONFIRMED out of sample: +10.00")])
+    lines = dispatch.desk_evidence_lines("P3", ev)
+    assert lines[0] == "  hold-out HO-FUND-001 (FUND): CONFIRMED out of sample"
+    assert lines[1] == "  hold-out HO-FUND-002 (FUND): registered, waits for the backfill"
+    assert lines[2] == "  board FW-P3-001 a.py: TOO FEW DAYS (3 days)"
+    assert lines[-1].startswith("  board: 1 of 6 open for P3") and "forward.py register" in lines[-1]
+    assert not any("HO-P1-001" in ln or "FW-P1" in ln or "FW-P3-000" in ln for ln in lines)
+    assert "can be made now" in dispatch.desk_evidence_lines("P1", _ev(complete=True))[0]
+    assert dispatch.desk_evidence_lines("P2", None) == ["  board: 0 of 6 open for P2: a gated file you do not seat goes on it this shift (scripts/forward.py register)"]
+
+
+def test_read_evidence_tolerates_missing_and_broken_files(tmp_path):
+    ev = dispatch.read_evidence(tmp_path, None)                                      # nothing there at all
+    assert ev == {"complete": False, "regs": [], "looks": [], "board": [], "series_by_pod": {}}
+    assert dispatch.evidence_jobs(NOW, ev, LIVE) == []
+    pre = tmp_path / "research" / "holdout" / "prereg"
+    pre.mkdir(parents=True)
+    (pre / "HO-P1-001.json").write_text('{"id": "HO-P1-001", "pod": "P1", "args": {"series": ["KXBRENTD"]}}')
+    (pre / "HO-P1-002.json").write_text("{not json")
+    (pre / "HO-P1-003.json").write_text('{"pod": "P1"}')                             # no id
+    (tmp_path / "research" / "holdout" / "LOOKS.jsonl").write_text('garbage\n{"id": "HO-P1-001", "pod": "P1", "verdict": "REJECTED: -1"}\n[1]\n')
+    (tmp_path / "research" / "forward").mkdir()
+    (tmp_path / "research" / "forward" / "board.json").write_text('{"rows": [{"id": "FW-P1-001", "pod": "P1", "state": "open", "verdict": "LOSING FORWARD: x"}, 7]}')
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config" / "fund.json").write_text('{"universe": {"series_by_pod": {"P1": ["KXBRENTD"]}}}')
+    ev = dispatch.read_evidence(tmp_path, {"stats": {"history": {"todo": 0, "series_done": 2, "series": 2}}})
+    assert ev["complete"] and [r["id"] for r in ev["regs"]] == ["HO-P1-001"] and len(ev["looks"]) == 1 and len(ev["board"]) == 1
+    keys = sorted(j["key"] for j in dispatch.evidence_jobs(NOW, ev, LIVE))
+    assert keys == ["FW-P1-001:LOSING FORWARD", "HO-P1-001:REJECTED"]                 # looked at: no look job, two verdicts
+    (tmp_path / "research" / "forward" / "board.json").write_text("[]")
+    assert dispatch.read_evidence(tmp_path, None)["board"] == []
+
+
+def test_the_repos_own_registrations_become_look_jobs_when_the_backfill_ends():
+    """On the real tree: seven registrations today, none looked at; nothing is offered until `todo` is 0."""
+    ev = dispatch.read_evidence(dispatch.ROOT, {"stats": {"history": {"todo": 5, "series_done": 55, "series": 55}}})
+    assert not [j for j in dispatch.evidence_jobs(NOW, ev, {f"P{n}" for n in range(1, 9)}) if j["kind"] == "look"]
+    ev = dispatch.read_evidence(dispatch.ROOT, {"stats": {"history": {"todo": 0, "series_done": 55, "series": 55}}})
+    looked = {lk.get("id") for lk in ev["looks"]}
+    want = sorted({("FUND" if r["pod"] == "FUND" else r["pod"]) for r in ev["regs"] if r["id"] not in looked})
+    jobs = [j for j in dispatch.evidence_jobs(NOW, ev, {f"P{n}" for n in range(1, 9)}) if j["kind"] == "look"]
+    assert sorted((j["pod"] or "FUND") for j in jobs) == want
+    for j in jobs:
+        assert j["role"] == ("QUANT" if j["pod"] else "RESEARCH")
+
+
+def test_a_fund_look_on_a_desks_own_file_is_that_desks_job_alone():
+    reg = {"id": "HO-FUND-004", "pod": "FUND", "tool": "backtest",
+           "args": {"file": "strategies/p3_natgas/p3_natgas_shoulder_sell_m1.py", "series": ["KXAAAGASD"]}}
+    ev = _ev(regs=[reg], looks=[_look("HO-FUND-004", "FUND", "CONFIRMED out of sample: +1.40 a close day")])
+    assert [(j["role"], j["pod"]) for j in dispatch.evidence_jobs(NOW, ev, LIVE)] == [("PM", "P3")]      # not P2 and P4, which hold the series
+    reg["args"]["file"] = "strategies/p9_gone/x.py"                                                       # the file's desk is dead: by series
+    assert [j["pod"] for j in dispatch.evidence_jobs(NOW, ev, LIVE)] == ["P2"]
+    reg["args"]["file"] = "strategies/p3_natgas/p3_natgas_shoulder_sell_m1.py"
+    assert any("HO-FUND-004" in ln for ln in dispatch.desk_evidence_lines("P3", ev))                       # and in the desk's lines
+    assert not any("HO-FUND-004" in ln for ln in dispatch.desk_evidence_lines("P2", ev))
+    row = {"id": "FW-FUND-002", "pod": "FUND", "file": "strategies/p1_crude/a.py", "state": "open", "verdict": "LOSING FORWARD: x",
+           "settings": {"series": ["KXNATGASD"]}}
+    assert [j["pod"] for j in dispatch.evidence_jobs(NOW, _ev(board=[row]), LIVE)] == ["P1"]

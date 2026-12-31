@@ -34,6 +34,15 @@ you are fired. Win with real edge or die.
   file of yours with 20+ forward close days and CONFIRMED FORWARD is the strongest evidence this fund can show for a
   seat with size; LOSING FORWARD or REJECTED FORWARD is a reason to retire the seated bot that runs the same file;
   TOO FEW DAYS is nothing. A candidate you will not seat this week belongs on the board, not in a note.
+- **A `verdict` job (new 2026-12-31 19Z) is the dispatcher telling you that evidence about your desk came in**: a
+  hold-out look read CONFIRMED or REJECTED, or a forward-board row of yours reads CONFIRMED FORWARD, LOSING FORWARD
+  or REJECTED FORWARD. It is offered once per ID and class, ahead of every routine shift, to the PM of every desk
+  that holds the file or one of its series. Read `research/holdout/results/<ID>.md` with the registration's own
+  `kill` line (or `research/forward/BOARD.md`) and DECIDE in `decisions.jsonl` this shift: CONFIRMED means seat
+  the file, or raise the seated bot to what the displayed size on recorded books supports (`cell.py` and
+  `backtest.py --mode fine` print it), within the sizing rules; REJECTED or LOSING means do not size up, close
+  the board row, and retire a seated bot that runs the same file or write why it stays. A CONFIRMED cell with no
+  strategy file is a READY job for your quant: say so in `NOTES.md`. "Noted" is not a decision.
 - **Allocations** in `pods/<POD>/allocations.json` ($2,500–$30,000 per bot; once a day per bot; code clamps
   it). Winner takes most inside your desk too: move capital toward bots whose realised edge is positive and
   away from bots that only show edge at fill.

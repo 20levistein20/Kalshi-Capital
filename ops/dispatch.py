@@ -13,6 +13,11 @@ Priorities (tested in tests/test_dispatch.py):
   1 rituals       CRO daily report (only if its own 13:03 UTC task failed); CIO weekly allocation
                   (Monday 00:30 UTC); Head of Research bandit + Bazaar review (daily); weekly
                   evolution (Monday, each pod); CRO post-mortems for bots retired by code
+                  evidence becomes work: `look` (the history backfill is complete and a registered hold-out look
+                  has not been made: the desk's QUANT, or the Head of Research for FUND's; one job an owner,
+                  once per set of unmade IDs) and `verdict` (a look came back CONFIRMED or REJECTED, or an open forward-board row reads
+                  CONFIRMED FORWARD, LOSING FORWARD or REJECTED FORWARD: the PM of every desk that holds the
+                  file or one of its series, once per ID and class)
   2 streams       ONE stride queue: urgency = hours since the last shift / period x standing weight (King 4x,
                   ranks 2-3 2x, others 1x, probation 0.5x); overdue (hours >= period) first, then by urgency.
                   Per desk: TRADER (runs the seated bots; period 3 h while the desk has bots), QUANT (builds
@@ -244,7 +249,7 @@ def _deferred_until(sessions, role, pod):
 
 
 def plan(now, *, state, health, events, sessions, kings, registry, ideas_open=0, requests=0, rework=None, stale_forecasts=None,
-         seated=None, rework_keys=None):
+         seated=None, rework_keys=None, evidence=None):
     """Ordered list of items [{id, kind, role, pod, prio, why, subagents}]. Pure function."""
     items = []
     pods = (state or {}).get("pods", {})
@@ -288,6 +293,9 @@ def plan(now, *, state, health, events, sessions, kings, registry, ideas_open=0,
     monday = d0 - _utc(now).weekday() * 86400
     if now >= monday + 1800 and (kings or {}).get("ranking") and not _done_since(sessions, "cio_weekly", monday):
         add("cio_weekly", "CIO", 1, "weekly allocation review: ±10% adjustments with reasons, mandate drift, hires", None, _utc(monday).strftime("%G-W%V"))
+    for j in evidence or []:                                   # evidence becomes work (evidence_jobs below)
+        if j.get("pod") is None or j["pod"] in live:
+            add(j["kind"], j["role"], 1, j["why"], j.get("pod"), j["key"])
     if not _done_since(sessions, "research_daily", d0):
         add("research_daily", "RESEARCH", 1, "bandit update, Bazaar review, new directions", None, _utc(now).strftime("%Y%m%d"))
     for pid in sorted(live):
@@ -390,6 +398,185 @@ def pending_rework(root, now):
     return rework, {k: str(v) for k, v in keys.items()}
 
 
+# ---------------------------------------------------------------------------------------- evidence becomes work
+# Fable improvement 2026-12-31 19Z (ops/IMPROVE/prompts/20261231T1905Z-evidence-becomes-work.md). The hold-out vault
+# (scripts/holdout.py) and the forward board (scripts/forward.py) print verdicts; until this nobody was told. A look
+# that can be made and a verdict that came in are now prio-1 jobs for the role that can act on them.
+LOOK_JOB_CLASSES = ("CONFIRMED", "REJECTED")                                  # NOT CONFIRMED / TOO FEW DAYS: no job
+BOARD_JOB_CLASSES = ("CONFIRMED FORWARD", "LOSING FORWARD", "REJECTED FORWARD")
+LOOK_BAR_T = 3.02                                                              # holdout.py: one bar for all 40 looks
+BOARD_SLOTS = 6                                                                # forward.py: open registrations a desk
+VERDICT_DO = {
+    "CONFIRMED": "out of sample on quotes and outcomes. Do what the registration's own CONFIRMED line says this shift: "
+                 "seat the file, or raise the seated bot to what the displayed size on recorded books supports "
+                 "(scripts/cell.py and backtest.py --mode fine print it), or write in the desk book why not",
+    "REJECTED": "a positive in-sample result that is negative out of sample. Do what the registration's kill line says: "
+                "do not size it up; if a seated bot runs this file or cell, retire it or write the reason it stays",
+    "CONFIRMED FORWARD": "20+ forward units on recorded books at displayed size, the strongest evidence this fund has. "
+                         "Seat it with size or raise the seated bot's allocation this shift, or write why not",
+    "LOSING FORWARD": "close it (`python3 scripts/forward.py close <ID> --why \"LOSING FORWARD\"`), write the null in "
+                      "the idea file, and retire a seated bot that runs the same file",
+    "REJECTED FORWARD": "20+ forward units and no gain: close it, write the null, retire a seated bot on the same file",
+}
+
+
+def _jsonl(path):
+    out = []
+    try:
+        for ln in open(path, encoding="utf-8"):
+            try:
+                x = json.loads(ln)
+            except ValueError:
+                continue
+            if isinstance(x, dict):
+                out.append(x)
+    except OSError:
+        pass
+    return out
+
+
+def backfill_complete(health):
+    """The rule of scripts/holdout.py::backfill: the history filing has nothing left to candle, every series is
+    listed and nothing is halted. Unknown (no stats.history) is NOT complete."""
+    st = ((health or {}).get("stats") or {}).get("history")
+    if not isinstance(st, dict) or "todo" not in st or st.get("halt"):
+        return False
+    return not (st.get("todo") or 0) and st.get("series_done") == st.get("series")
+
+
+def read_evidence(root=ROOT, health=None):
+    """What the vault and the board hold, for evidence_jobs. Never raises: a missing or broken file is empty."""
+    root = pathlib.Path(root)
+    regs = []
+    try:
+        files = sorted((root / "research" / "holdout" / "prereg").glob("HO-*.json"))
+    except OSError:
+        files = []
+    for f in files:
+        r = rj(f)
+        if isinstance(r, dict) and r.get("id") and r.get("pod"):
+            regs.append(r)
+    board = rj(root / "research" / "forward" / "board.json", {})
+    rows = [r for r in (board.get("rows") if isinstance(board, dict) else None) or [] if isinstance(r, dict)]
+    cfg = rj(root / "config" / "fund.json", {})
+    sbp = ((cfg.get("universe") if isinstance(cfg, dict) else None) or {}).get("series_by_pod")
+    return {"complete": backfill_complete(health), "regs": regs,
+            "looks": _jsonl(root / "research" / "holdout" / "LOOKS.jsonl"), "board": rows,
+            "series_by_pod": sbp if isinstance(sbp, dict) else {}}
+
+
+def _class_of(text, classes):
+    """The verdict class a verdict sentence starts with (longest first: CONFIRMED FORWARD before CONFIRMED)."""
+    t = str(text or "").strip()
+    for c in sorted(classes, key=len, reverse=True):
+        if t == c or t.startswith(c + ":") or t.startswith(c + " "):
+            return c
+    return None
+
+
+def _series_of(rec):
+    s = (rec.get("args") or {}).get("series") if isinstance(rec.get("args"), dict) else None
+    if s is None and isinstance(rec.get("settings"), dict):
+        s = rec["settings"].get("series")
+    if isinstance(s, str):
+        s = [x for x in s.split(",") if x]
+    return [str(x) for x in s or []]
+
+
+FILE_POD_RE = re.compile(r"(?:^|/)strategies/p(\d+)_")
+
+
+def _file_of(rec):
+    f = (rec.get("args") or {}).get("file") if isinstance(rec.get("args"), dict) else None
+    return str(f or rec.get("file") or "")
+
+
+def _owners(pod, series, series_by_pod, live, file=""):
+    """The desks a verdict is work for: the registering desk; for pod FUND the desk whose folder holds the strategy
+    file (strategies/p3_natgas/... is P3's), else every live desk that holds one of the series; [None] (the CIO)
+    when no desk does."""
+    if pod != "FUND":
+        return [pod] if pod in live else []
+    m = FILE_POD_RE.search(file or "")
+    if m and f"P{int(m.group(1))}" in live:
+        return [f"P{int(m.group(1))}"]
+    out = [p for p in sorted(live) if set(series) & set((series_by_pod or {}).get(p) or [])]
+    return out or [None]
+
+
+def evidence_jobs(now, ev, live):
+    """[{kind, role, pod, key, why}] from the vault and the board. Pure. `live` is the set of active pod ids."""
+    ev, live, jobs = ev or {}, set(live or ()), []
+    looked = {}
+    for lk in ev.get("looks") or []:
+        looked.setdefault(lk.get("id"), lk)                       # one look per ID; the first line counts
+    regs = {r["id"]: r for r in ev.get("regs") or []}
+    # ---- a look that can be made: one job per owner (a desk's quant, or the Head of Research for FUND's), offered
+    # once for each SET of unmade IDs: a job closed with some looks deliberately unspent does not come back every
+    # day (a look is for good; the desk decides), a new registration or a partly worked set is a new job
+    if ev.get("complete"):
+        todo = {}
+        for rid, r in sorted(regs.items()):
+            if rid not in looked and (r["pod"] == "FUND" or r["pod"] in live):
+                todo.setdefault(r["pod"], []).append(rid)
+        for pod, ids in sorted(todo.items()):
+            fund = pod == "FUND"
+            jobs.append({"kind": "look", "role": "RESEARCH" if fund else "QUANT", "pod": None if fund else pod, "key": "+".join(ids),
+                         "why": f"the history backfill is complete and {len(ids)} registered hold-out look(s) of "
+                                f"{'the fund' if fund else pod} can be made: {', '.join(ids)}. `python3 scripts/holdout.py status`, "
+                                f"then for each ID `python3 scripts/holdout.py check <ID>` (in sample: t on N close days) and ask "
+                                f"whether the look can pass: it needs about N x ({LOOK_BAR_T} / t)^2 hold-out close days and a "
+                                f"losing day, so a cell with in-sample t under 2 or a 2c favourite with no loss yet will not. "
+                                f"`python3 scripts/holdout.py run <ID>` once for each one you make (never --partial; not an ID "
+                                f"whose series has no hold-out rungs), commit research/holdout/results/<ID>.md with LOOKS.jsonl, "
+                                f"quote each verdict line whole in the notes. A look you decide not to spend stays registered: "
+                                f"write why; this job is not offered again for the same IDs"})
+    # ---- a verdict that came in: once per (ID, class), for the PM of every desk it is work for
+    for rid, lk in sorted((k, v) for k, v in looked.items() if k):
+        cls = None if lk.get("partial") else _class_of(lk.get("verdict"), LOOK_JOB_CLASSES)
+        reg = regs.get(rid) or {}
+        if not cls:
+            continue
+        for pod in _owners(lk.get("pod") or reg.get("pod"), _series_of(reg), ev.get("series_by_pod"), live, _file_of(reg)):
+            jobs.append({"kind": "verdict", "role": "PM" if pod else "CIO", "pod": pod, "key": f"{rid}:{cls}",
+                         "why": f"hold-out look {rid} is {cls} ({str(lk.get('verdict'))[:160]}): {VERDICT_DO[cls]}. "
+                                f"Read research/holdout/results/{rid}.md and research/holdout/prereg/{rid}.json"
+                                + ("" if pod else "; no desk holds its series: name the desk")})
+    for row in ev.get("board") or []:
+        cls = _class_of(row.get("verdict"), BOARD_JOB_CLASSES) if row.get("state") == "open" else None
+        if not cls or not row.get("id"):
+            continue
+        for pod in _owners(row.get("pod"), _series_of(row), ev.get("series_by_pod"), live, _file_of(row)):
+            jobs.append({"kind": "verdict", "role": "PM" if pod else "CIO", "pod": pod, "key": f"{row['id']}:{cls}",
+                         "why": f"forward board row {row['id']} ({row.get('file')}) is {cls} "
+                                f"({str(row.get('verdict'))[:160]}): {VERDICT_DO[cls]}. Read research/forward/BOARD.md"})
+    return jobs
+
+
+def desk_evidence_lines(pod, ev, limit=8):
+    """What the vault and the board hold for one desk, printed under a desk job's TASK line."""
+    ev, out = ev or {}, []
+    looked = {lk.get("id"): lk for lk in reversed(ev.get("looks") or [])}
+    for r in sorted(ev.get("regs") or [], key=lambda r: r["id"]):
+        m = FILE_POD_RE.search(_file_of(r))
+        mine = r["pod"] == pod or (r["pod"] == "FUND" and (f"P{int(m.group(1))}" == pod if m else bool(
+            set(_series_of(r)) & set((ev.get("series_by_pod") or {}).get(pod) or []))))
+        if not mine:
+            continue
+        lk = looked.get(r["id"])
+        state = str(lk.get("verdict")).split(":")[0] if lk else ("can be made now" if ev.get("complete") else "registered, waits for the backfill")
+        out.append(f"  hold-out {r['id']} ({r['pod']}): {state}")
+    rows = [r for r in ev.get("board") or [] if r.get("pod") == pod and r.get("state") == "open"]
+    for r in sorted(rows, key=lambda r: str(r.get("id"))):
+        n = (r.get("units") or {}).get("n", 0) if isinstance(r.get("units"), dict) else 0
+        out.append(f"  board {r.get('id')} {pathlib.PurePath(str(r.get('file') or '?')).name}: "
+                   f"{str(r.get('verdict')).split(':')[0]} ({n} {r.get('unit') or 'day'}s)")
+    out = out[:limit]
+    out.append(f"  board: {len(rows)} of {BOARD_SLOTS} open for {pod}"
+               + ("" if len(rows) >= BOARD_SLOTS else ": a gated file you do not seat goes on it this shift (scripts/forward.py register)"))
+    return out
+
+
 def _context():
     data = ROOT / "data"
     if (ROOT / "scripts" / "sync_data.sh").exists():
@@ -424,9 +611,13 @@ def _context():
         if a is not None and a.get("status", "active") != "active":
             continue
         seated[b["pod"]] = seated.get(b["pod"], 0) + 1
-    return {"stale_forecasts": stale, "seated": seated, "state": rj(data / "fund" / "state.json"), "health": rj(data / "health.json"), "events": events[-3000:],
+    state, health = rj(data / "fund" / "state.json"), rj(data / "health.json")
+    ev = read_evidence(ROOT, health)
+    live = {pid for pid, p in ((state or {}).get("pods") or {}).items() if p.get("status") == "active"}
+    return {"stale_forecasts": stale, "seated": seated, "state": state, "health": health, "events": events[-3000:],
             "kings": rj(data / "fund" / "kings.json"), "registry": rj(ROOT / "fund" / "pods.json"),
-            "ideas_open": ideas, "requests": reqs, "rework": rework, "rework_keys": rework_keys}
+            "ideas_open": ideas, "requests": reqs, "rework": rework, "rework_keys": rework_keys,
+            "evidence": evidence_jobs(now, ev, live), "_ev": ev}
 
 
 def _git(*args):
@@ -505,6 +696,7 @@ def main():
             os.execv(sys.executable, [sys.executable, *sys.argv])
         sessions = merge_sessions(read_sessions(), sync.get("remote"))
     ctx = _context()
+    ev = ctx.pop("_ev", None)
     items = plan(now, sessions=sessions, **ctx)
     miss = missed_bells(sessions, now)
     if a.cmd == "status":
@@ -527,6 +719,9 @@ def main():
     print(f"ROLE: {role_file(it)}")
     print(f"TASK: {it['kind']} — {it['why']}")
     print(f"CLAIM: {it['id']} (expires {_utc(now + CLAIM_S):%H:%M UTC})")
+    if it["role"] in DEFER_CAP_H and it.get("pod"):
+        print("EVIDENCE (the vault and the forward board, for this desk):")
+        print("\n".join(desk_evidence_lines(it["pod"], ev)))
     print(f"MAX SUBAGENTS THIS SHIFT: {it['subagents']}  (model: sonnet)")
     if sync.get("note"):
         print(f"NOTE: {sync['note']}")

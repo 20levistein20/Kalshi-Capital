@@ -17,6 +17,12 @@
    information only. An arm near Beta(1, 1) is "nobody knows", not "bad".
 1a. `python3 scripts/forward.py run` and commit `research/forward/` (the forward board: every registered file replayed on
     the books recorded since its registration; about 40 s a file). Name in the bazaar note any row that left TOO FEW DAYS.
+    A `look` job with no desk (new 2026-12-31 19Z) is yours: the backfill is complete and the fund's own registered
+    hold-out looks (HO-FUND-...) have not been made. `python3 scripts/holdout.py status`, then `run <ID>` once each
+    (never `--partial`; a registration whose series has no hold-out rungs is not run, and you say so; the job is
+    offered once per set of unmade looks), commit each
+    `research/holdout/results/<ID>.md` with `LOOKS.jsonl`, and put every verdict line whole in the Bazaar note. The
+    dispatcher then hands each CONFIRMED or REJECTED result to the PMs of the desks concerned as a `verdict` job.
 1b. `python3 scripts/calibration.py` and commit `research/calibration/latest.{json,md}`: the fund-wide table of
    recorded quotes against settled results (taker YES and NO held to settlement, net of fees, clustered by event).
    Point researchers at `candidate` cells first and name the measured nulls in the Bazaar so no desk rebuilds them.
