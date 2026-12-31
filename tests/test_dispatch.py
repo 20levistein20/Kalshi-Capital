@@ -1,4 +1,5 @@
 import dispatch
+from datetime import datetime, timezone
 
 from kc_helpers import NOW
 
@@ -289,3 +290,20 @@ def test_a_refused_push_never_destroys_uncommitted_shift_work(tmp_path, monkeypa
     ids = [(s["id"], s["status"]) for s in dispatch.read_sessions(a / "ops" / "sessions.jsonl")]
     assert ids == [("cio_weekly:-:W52", "claimed"), ("trade:P2:x", "claimed"), ("quant:P1:x", "done")]
     assert _git(a, "show", "--stat", "--format=", "HEAD") .count("|") == 1          # the record's commit carries only sessions.jsonl
+
+
+def test_parked_requests_are_not_open_until_their_date(tmp_path):
+    # a decision/gate request with nothing buildable ("Parked-until:") must not claim an engineering shift every 12 h
+    folder = tmp_path / "requests"
+    folder.mkdir()
+    (folder / ".keep").write_text("")
+    (folder / "live.md").write_text("# a real defect\nbody\n")
+    (folder / "parked.md").write_text("# decision item\nParked-until: 2027-01-04\nbody\n")
+    (folder / "timed.md").write_text("# gate\nParked-until: 2027-01-04T12:30\nbody\n")
+    (folder / "late-line.md").write_text("# x\n" + "\n" * 20 + "Parked-until: 2099-01-01\n")      # beyond line 12: ignored
+    (folder / "bad.md").write_text("# x\nParked-until: 2027-13-45\n")                           # unparsable: stays open
+    before = datetime(2026, 12, 31, 12, 0, tzinfo=timezone.utc).timestamp()
+    assert dispatch.open_requests(folder, before) == 3       # live, late-line, bad; parked and timed are not open
+    assert dispatch.open_requests(folder, datetime(2027, 1, 4, 0, 0, tzinfo=timezone.utc).timestamp()) == 4   # parked is due
+    assert dispatch.open_requests(folder, datetime(2027, 1, 4, 13, 0, tzinfo=timezone.utc).timestamp()) == 5  # timed is due
+    assert dispatch.open_requests(tmp_path / "missing", before) == 0

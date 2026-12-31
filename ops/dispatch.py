@@ -17,7 +17,7 @@ Priorities (tested in tests/test_dispatch.py):
                   ranks 2-3 2x, others 1x, probation 0.5x); overdue (hours >= period) first, then by urgency.
                   Per desk: TRADER (runs the seated bots; period 3 h while the desk has bots), QUANT (builds
                   and tests models; 6 h, 3 h while the desk has fewer than 3 bots), PM (seats, allocations,
-                  retirements; 8 h). Fund-wide: Engineering requests (ops/requests/*.md; 6 h, 2 h while 10+
+                  retirements; 8 h). Fund-wide: Engineering requests (ops/requests/*.md without a future `Parked-until:` line; 6 h, 2 h while 10+
                   are open; weight 2) and the research backlog (12 h while fewer than 10 ideas are open).
                   The same desk job is never offered again within MIN_GAP_H of its last shift, an id that
                   is done is never offered again, and `done --defer-hours H` parks that desk's job (capped).
@@ -35,6 +35,7 @@ import argparse
 import json
 import os
 import pathlib
+import re
 import subprocess
 import sys
 import time
@@ -194,6 +195,39 @@ ENG_MIN_EVERY_H = 12.0              # engineering requests: a scheduled stream, 
 ENG_BACKLOG_N, ENG_BACKLOG_EVERY_H, ENG_WEIGHT = 10, 6.0, 2.0
 RESEARCH_MIN_EVERY_H = 24.0        # owner 2026-12-28 (was 12)
 DEFER_CAP_H = {"QUANT": 8.0, "TRADER": 6.0, "PM": 8.0}     # `done --defer-hours` can park a desk job this long at most
+
+
+PARKED_RE = re.compile(r"^\s*Parked-until:\s*(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}))?", re.M)
+
+
+def parked_until(text):
+    """UTC timestamp of a `Parked-until: YYYY-MM-DD[THH:MM]` line in the first 12 lines of a request, else None."""
+    m = PARKED_RE.search("\n".join(text.splitlines()[:12]))
+    if not m:
+        return None
+    try:
+        return datetime.fromisoformat(f"{m.group(1)}T{m.group(2) or '00:00'}:00+00:00").timestamp()
+    except ValueError:
+        return None
+
+
+def open_requests(folder, now):
+    """How many ops/requests/*.md are open for Engineering. A request that is a decision or a gate with nothing
+    buildable (it waits on the CRO or the owner, a filing, a week boundary) carries `Parked-until: <UTC date>` near
+    its top: it is not counted until then, so it stops claiming an engineering shift every 12 h to write "no change"."""
+    n = 0
+    try:
+        files = sorted(pathlib.Path(folder).glob("*.md"))
+    except OSError:
+        return 0
+    for f in files:
+        try:
+            until = parked_until(f.read_text(encoding="utf-8", errors="replace"))
+        except OSError:
+            until = None
+        if until is None or now >= until:
+            n += 1
+    return n
 
 
 def _deferred_until(sessions, role, pod):
@@ -370,8 +404,8 @@ def _context():
     except FileNotFoundError:
         pass
     ideas = sum(1 for p in (ROOT / "research" / "ideas").glob("*.md") if "\nstatus: open" in p.read_text(encoding="utf-8"))
-    reqs = len([p for p in (ROOT / "ops" / "requests").glob("*.md")]) if (ROOT / "ops" / "requests").exists() else 0
     now = time.time()
+    reqs = open_requests(ROOT / "ops" / "requests", now)
     rework, rework_keys = pending_rework(ROOT, now)
     stale = {}
     for b in [x for x in (rj(ROOT / "fund" / "roster.json", {}) or {}).get("bots", []) if not x.get("v1")]:

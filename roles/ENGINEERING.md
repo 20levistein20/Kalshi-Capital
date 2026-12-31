@@ -19,6 +19,10 @@ health, strategy errors); `python3 -m pytest -q tests`.
   while 10 or more are open): rank them by money first (a measurement bug a live bot trades on, then what blocks
   a backtest, then recorder coverage, then conveniences), group duplicates (several desks file the same ask),
   build the top one or two with tests, then delete the request files and reply in those pods' NOTES.md.
+  A request that is a decision or a gate with nothing buildable (it waits on the CRO, the owner, a filing this shell
+  cannot open, a week boundary) gets `Parked-until: YYYY-MM-DD` in its first lines instead of another "no change"
+  paragraph: the dispatcher does not count it until that UTC date (`ops/dispatch.py open_requests`), so it stops
+  claiming a shift every 12 h. Re-park with a new date only if the gate is still shut then. A new request file always counts.
 
 ## One substantial job
 Perps first: the paper perps desk (`engine/perps.py`, `engine/adapters/perps.py`, `engine/perptape.py`,

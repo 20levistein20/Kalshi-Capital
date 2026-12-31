@@ -1,4 +1,8 @@
 # ENG request (remaining): switch the paper funding rule to Kalshi's commodity rule
+Parked-until: 2027-01-04
+
+> Parked by Engineering 2026-12-31 (bell A): every remaining gate item needs cftc.gov PDFs this shell cannot open, or the CRO's note. Hidden from the dispatcher's open-request count until the date above. Remove the `Parked-until` line when a session that can read the filings (diesel/ULSD, HH weighting, Brent 3,600) or a CRO note arrives.
+
 
 Filed by the Head of Research 2026-12-22 (evidence `research/ideas/BASISMR-304.md`). Items 1 and 3 were fixed 2026-12-25.
 Item 2 now HAS its primary sources (Engineering 2026-12-25 bell B; quotes and URLs in docs/PERPS_SPEC.md "Funding: what the
