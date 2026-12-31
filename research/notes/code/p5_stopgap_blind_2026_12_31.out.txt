@@ -1,0 +1,336 @@
+=================================================================
+RUN: --mode fine --series KXWTIHIT,KXGOLDHIT,KXSILVERHIT
+$ python3 scripts/backtest.py strategies/p5_path/p5_touch_race.py --mode fine --series KXWTIHIT,KXGOLDHIT,KXSILVERHIT
+Touch and first-passage race (P5)  params={'min_edge': 0.075}
+  params source: seated P5-02: overrides.json (the live bot's params; --no-overrides for the file's defaults)
+  fine: 255 steps, pnl -9.78 (-0.00098), dd 0.00226, sharpe -5.03, fills 4 (perp 0), fees 1.74, edge@fill 0.12237, errors 0
+      out-of-sample half: pnl -9.78, sharpe -7.12, fills 4
+      recorded books 2026-12-27 00:29Z to 2026-12-31 11:45Z: 210 full 30-minute frames and 45 near-close frames (about two minutes apart), 11 markets on 11 events (series KXGOLDHIT,KXSILVERHIT,KXWTIHIT); 2428 near-close frames held no such market and were skipped
+      clock: slow (the file's CADENCE): the bot acted on 210 of 255 replayed ticks, as the live engine runs it (slow ticks on the full frames, fast ticks between)
+      REAL: the top of book and its displayed size at each live tick, the results at their settle time, fees, the taker's share of the displayed size (execution.fill_fraction) per tick. NOT THERE: prints (a resting order never fills: taker bots only, unless you pass --prints volume and --prints strict), markets more than a few hours from their close between the 30-minute frames, ext feeds, latency (the fill is at the quote's own instant; the `one tick later` line re-prices the taker fills at the next recorded row)
+      perp clock: in 106 of 255 replayed ticks with perps the perp index is NEWER than the tick's quotes (median -0 s against the tick's start; the quotes were fetched before it). Those ticks were recorded before the engine fetched the perps first (2026-12-29). A bot that prices an event quote from a perp saw the index AFTER the quote it was filled at: for such a bot this run is an UPPER BOUND, `--perp-lag 1` is the lower bound, and only a result both runs agree on counts. A bot that never reads the perps is not affected
+      bets by event (nested rungs of one close are one bet): 1 (0 won, 1 lost), net -9.11, mean -9.11, worst -9.11, best -9.11, t None
+      bets by close time (events closing at the same instant are one bet): 1 (0 won, 1 lost), net -9.11, mean -9.11, worst -9.11, best -9.11, t None
+      bets by close day: 1 (0 won, 1 lost), net -9.11, mean -9.11, worst -9.11, best -9.11, t None
+        KXWTIHIT: 1 (0 won, 1 lost), net -9.11, mean -9.11, worst -9.11, best -9.11, t None
+      taker fills 4: 107 contracts got of 876.04 displayed at the fill (12%), median displayed 374.01, 0 fills under 5 contracts
+      one tick later: none of the 4 taker fills has a recorded row of its market within 200 s after it (markets far from their close that did not trade again): the result has no lower bound for the age of the quote
+      2 events still open at the end (not counted above)
+      verdict (unit: close day): LOSES on the recorded books: -9.11 over 1 close day (mean -9.11 each)
+      longest stretch without a fill 2.63 days (idle rule off in this replay)
+      ranking rules off in this replay (the weekly cull of a desk's worst bot and the death of the bottom desk: a one-bot sandbox is always last, so they would just stop it at its first losing weeks); neither would ever have fired
+  (sim P&L is plumbing only; judge on snaps/candles/history out-of-sample)
+
+EXITS BY CLAUSE (hook on Context.sell; this run):
+  2026-12-31 04:00:01Z sell 41.0 K:KXWTIHIT-31DEC272359-76V83-YES:Y: clause STOP, fair 0.5563, bid 0.52, avg 0.7100; fair < bid - 0.01 is False, fair < avg - 0.15 is True; FILLED
+  filled exits: take_gap clause only 0, stop_gap clause only 1, both true 0; sell orders raised 1, replay sell fills 1
+
+IF HELD (recorded frames to the last one in data/; hold-out excluded):
+  2026-12-31 04:00:01Z K:KXWTIHIT-31DEC272359-76V83-YES:Y qty 41.0 clause STOP: fair 0.5563 bid 0.52 avg 0.7100 (take_gap 0.01, stop_gap 0.15)
+      held-side bid after the exit: first 0.52 (2026-12-31 04:30:54Z), last 0.06 (2026-12-31 11:45:19Z), low 0.06 (2026-12-31 10:12:38Z), high 0.54 (2026-12-31 05:33:27Z); 15 frames
+      value of 41.0 held at the last bid 2.46 against 21.32 at the exit bid and cost basis 29.11 (before fees)
+      market close 2028-01-01 04:59:00Z; result: NOT SETTLED (no result in the ledger yet)
+
+REPLAY FILLS vs LIVE LEDGER (P5-02), this run:
+  replay 2026-12-29 15:37:04Z buy  20 K:KXSILVERHIT-30DEC272359-40V45-YES:Y @ 0.53 fee 0.35 tag 'touch Y edge 0.085'
+  replay 2026-12-29 17:41:00Z buy  5 K:KXGOLDHIT-30DEC272359-3500V3850-YES:Y @ 0.75 fee 0.07 tag 'touch Y edge 0.078'
+  replay 2026-12-30 10:03:07Z buy  41 K:KXWTIHIT-31DEC272359-76V83-YES:Y @ 0.71 fee 0.6 tag 'touch Y edge 0.121'
+  replay 2026-12-31 04:00:01Z sell 41 K:KXWTIHIT-31DEC272359-76V83-YES:Y @ 0.52 fee 0.72 tag 'exit edge gone/stop'
+  live ledger (all bot P5-02 buys/sells):
+  live   2026-12-24 06:33:47Z buy  10 K:KXGOLDHIT-30DEC272359-3500V3850-YES:N @ 0.38 fee 0.17 tag 'touch N edge 0.062'   (before the replay's first fill)
+  live   2026-12-28 15:29:08Z sell 10 K:KXGOLDHIT-30DEC272359-3500V3850-YES:N @ 0.28 fee 0.15 tag 'exit edge gone/stop'   (before the replay's first fill)
+  live   2026-12-29 15:37:04Z buy  20 K:KXSILVERHIT-30DEC272359-40V45-YES:Y @ 0.53 fee 0.35 tag 'touch Y edge 0.085'
+  live   2026-12-29 17:41:00Z buy  5 K:KXGOLDHIT-30DEC272359-3500V3850-YES:Y @ 0.75 fee 0.07 tag 'touch Y edge 0.078'
+  live   2026-12-30 10:03:07Z buy  41 K:KXWTIHIT-31DEC272359-76V83-YES:Y @ 0.71 fee 0.6 tag 'touch Y edge 0.121'
+  live   2026-12-31 04:00:01Z sell 41 K:KXWTIHIT-31DEC272359-76V83-YES:Y @ 0.52 fee 0.72 tag 'exit edge gone/stop'
+[exit code 0]
+=================================================================
+RUN: --mode fine --series KXWTIHIT,KXGOLDHIT,KXSILVERHIT --params {"stop_gap": 0.25}
+$ python3 scripts/backtest.py strategies/p5_path/p5_touch_race.py --mode fine --series KXWTIHIT,KXGOLDHIT,KXSILVERHIT --params {"stop_gap": 0.25}
+Touch and first-passage race (P5)  params={'min_edge': 0.075, 'stop_gap': 0.25}
+  params source: seated P5-02: overrides.json (the live bot's params; --no-overrides for the file's defaults); --params applied on top
+  fine: 255 steps, pnl -20.02 (-0.002), dd 0.00321, sharpe -8.69, fills 5 (perp 0), fees 1.48, edge@fill 0.12237, errors 0
+      out-of-sample half: pnl -20.02, sharpe -12.31, fills 5
+      recorded books 2026-12-27 00:29Z to 2026-12-31 11:45Z: 210 full 30-minute frames and 45 near-close frames (about two minutes apart), 11 markets on 11 events (series KXGOLDHIT,KXSILVERHIT,KXWTIHIT); 2428 near-close frames held no such market and were skipped
+      clock: slow (the file's CADENCE): the bot acted on 210 of 255 replayed ticks, as the live engine runs it (slow ticks on the full frames, fast ticks between)
+      REAL: the top of book and its displayed size at each live tick, the results at their settle time, fees, the taker's share of the displayed size (execution.fill_fraction) per tick. NOT THERE: prints (a resting order never fills: taker bots only, unless you pass --prints volume and --prints strict), markets more than a few hours from their close between the 30-minute frames, ext feeds, latency (the fill is at the quote's own instant; the `one tick later` line re-prices the taker fills at the next recorded row)
+      perp clock: in 106 of 255 replayed ticks with perps the perp index is NEWER than the tick's quotes (median -0 s against the tick's start; the quotes were fetched before it). Those ticks were recorded before the engine fetched the perps first (2026-12-29). A bot that prices an event quote from a perp saw the index AFTER the quote it was filled at: for such a bot this run is an UPPER BOUND, `--perp-lag 1` is the lower bound, and only a result both runs agree on counts. A bot that never reads the perps is not affected
+      bets by event (nested rungs of one close are one bet): 1 (0 won, 1 lost), net -19.35, mean -19.35, worst -19.35, best -19.35, t None
+      bets by close time (events closing at the same instant are one bet): 1 (0 won, 1 lost), net -19.35, mean -19.35, worst -19.35, best -19.35, t None
+      bets by close day: 1 (0 won, 1 lost), net -19.35, mean -19.35, worst -19.35, best -19.35, t None
+        KXWTIHIT: 1 (0 won, 1 lost), net -19.35, mean -19.35, worst -19.35, best -19.35, t None
+      taker fills 5: 107 contracts got of 18419 displayed at the fill (1%), median displayed 45.01, 0 fills under 5 contracts
+      one tick later: none of the 5 taker fills has a recorded row of its market within 200 s after it (markets far from their close that did not trade again): the result has no lower bound for the age of the quote
+      2 events still open at the end (not counted above)
+      verdict (unit: close day): LOSES on the recorded books: -19.35 over 1 close day (mean -19.35 each)
+      longest stretch without a fill 2.63 days (idle rule off in this replay)
+      ranking rules off in this replay (the weekly cull of a desk's worst bot and the death of the bottom desk: a one-bot sandbox is always last, so they would just stop it at its first losing weeks); neither would ever have fired
+  (sim P&L is plumbing only; judge on snaps/candles/history out-of-sample)
+
+EXITS BY CLAUSE (hook on Context.sell; this run):
+  2026-12-31 08:08:23Z sell 41.0 K:KXWTIHIT-31DEC272359-76V83-YES:Y: clause STOP, fair 0.4534, bid 0.44, avg 0.7100; fair < bid - 0.01 is False, fair < avg - 0.25 is True; FILLED
+  2026-12-31 08:39:24Z sell 19.0 K:KXWTIHIT-31DEC272359-76V83-YES:Y: clause BOTH, fair 0.4122, bid 0.44, avg 0.7100; fair < bid - 0.01 is True, fair < avg - 0.25 is True; not filled in the replay
+  2026-12-31 09:10:58Z sell 19.0 K:KXWTIHIT-31DEC272359-76V83-YES:Y: clause BOTH, fair 0.3485, bid 0.44, avg 0.7100; fair < bid - 0.01 is True, fair < avg - 0.25 is True; not filled in the replay
+  2026-12-31 09:41:42Z sell 19.0 K:KXWTIHIT-31DEC272359-76V83-YES:Y: clause BOTH, fair 0.3768, bid 0.44, avg 0.7100; fair < bid - 0.01 is True, fair < avg - 0.25 is True; not filled in the replay
+  2026-12-31 10:12:38Z sell 19.0 K:KXWTIHIT-31DEC272359-76V83-YES:Y: clause STOP, fair 0.3246, bid 0.06, avg 0.7100; fair < bid - 0.01 is False, fair < avg - 0.25 is True; FILLED
+  filled exits: take_gap clause only 0, stop_gap clause only 2, both true 0; sell orders raised 5, replay sell fills 2
+
+IF HELD (recorded frames to the last one in data/; hold-out excluded):
+  2026-12-31 08:08:23Z K:KXWTIHIT-31DEC272359-76V83-YES:Y qty 41.0 clause STOP: fair 0.4534 bid 0.44 avg 0.7100 (take_gap 0.01, stop_gap 0.25)
+      held-side bid after the exit: first 0.44 (2026-12-31 08:39:24Z), last 0.06 (2026-12-31 11:45:19Z), low 0.06 (2026-12-31 10:12:38Z), high 0.44 (2026-12-31 08:39:24Z); 7 frames
+      value of 41.0 held at the last bid 2.46 against 18.04 at the exit bid and cost basis 29.11 (before fees)
+      market close 2028-01-01 04:59:00Z; result: NOT SETTLED (no result in the ledger yet)
+  2026-12-31 08:39:24Z K:KXWTIHIT-31DEC272359-76V83-YES:Y qty 19.0 clause BOTH: fair 0.4122 bid 0.44 avg 0.7100 (take_gap 0.01, stop_gap 0.25)
+      held-side bid after the exit: first 0.44 (2026-12-31 09:10:58Z), last 0.06 (2026-12-31 11:45:19Z), low 0.06 (2026-12-31 10:12:38Z), high 0.44 (2026-12-31 09:10:58Z); 6 frames
+      value of 19.0 held at the last bid 1.14 against 8.36 at the exit bid and cost basis 13.49 (before fees)
+      market close 2028-01-01 04:59:00Z; result: NOT SETTLED (no result in the ledger yet)
+  2026-12-31 09:10:58Z K:KXWTIHIT-31DEC272359-76V83-YES:Y qty 19.0 clause BOTH: fair 0.3485 bid 0.44 avg 0.7100 (take_gap 0.01, stop_gap 0.25)
+      held-side bid after the exit: first 0.44 (2026-12-31 09:41:42Z), last 0.06 (2026-12-31 11:45:19Z), low 0.06 (2026-12-31 10:12:38Z), high 0.44 (2026-12-31 09:41:42Z); 5 frames
+      value of 19.0 held at the last bid 1.14 against 8.36 at the exit bid and cost basis 13.49 (before fees)
+      market close 2028-01-01 04:59:00Z; result: NOT SETTLED (no result in the ledger yet)
+  2026-12-31 09:41:42Z K:KXWTIHIT-31DEC272359-76V83-YES:Y qty 19.0 clause BOTH: fair 0.3768 bid 0.44 avg 0.7100 (take_gap 0.01, stop_gap 0.25)
+      held-side bid after the exit: first 0.06 (2026-12-31 10:12:38Z), last 0.06 (2026-12-31 11:45:19Z), low 0.06 (2026-12-31 10:12:38Z), high 0.06 (2026-12-31 10:12:38Z); 4 frames
+      value of 19.0 held at the last bid 1.14 against 8.36 at the exit bid and cost basis 13.49 (before fees)
+      market close 2028-01-01 04:59:00Z; result: NOT SETTLED (no result in the ledger yet)
+  2026-12-31 10:12:38Z K:KXWTIHIT-31DEC272359-76V83-YES:Y qty 19.0 clause STOP: fair 0.3246 bid 0.06 avg 0.7100 (take_gap 0.01, stop_gap 0.25)
+      held-side bid after the exit: first 0.06 (2026-12-31 10:43:22Z), last 0.06 (2026-12-31 11:45:19Z), low 0.06 (2026-12-31 10:43:22Z), high 0.06 (2026-12-31 10:43:22Z); 3 frames
+      value of 19.0 held at the last bid 1.14 against 1.14 at the exit bid and cost basis 13.49 (before fees)
+      market close 2028-01-01 04:59:00Z; result: NOT SETTLED (no result in the ledger yet)
+
+REPLAY FILLS vs LIVE LEDGER (P5-02), this run:
+  replay 2026-12-29 15:37:04Z buy  20 K:KXSILVERHIT-30DEC272359-40V45-YES:Y @ 0.53 fee 0.35 tag 'touch Y edge 0.085'
+  replay 2026-12-29 17:41:00Z buy  5 K:KXGOLDHIT-30DEC272359-3500V3850-YES:Y @ 0.75 fee 0.07 tag 'touch Y edge 0.078'
+  replay 2026-12-30 10:03:07Z buy  41 K:KXWTIHIT-31DEC272359-76V83-YES:Y @ 0.71 fee 0.6 tag 'touch Y edge 0.121'
+  replay 2026-12-31 08:08:23Z sell 22 K:KXWTIHIT-31DEC272359-76V83-YES:Y @ 0.44 fee 0.38 tag 'exit edge gone/stop'
+  replay 2026-12-31 10:12:38Z sell 19 K:KXWTIHIT-31DEC272359-76V83-YES:Y @ 0.06 fee 0.08 tag 'exit edge gone/stop'
+  live ledger (all bot P5-02 buys/sells):
+  live   2026-12-24 06:33:47Z buy  10 K:KXGOLDHIT-30DEC272359-3500V3850-YES:N @ 0.38 fee 0.17 tag 'touch N edge 0.062'   (before the replay's first fill)
+  live   2026-12-28 15:29:08Z sell 10 K:KXGOLDHIT-30DEC272359-3500V3850-YES:N @ 0.28 fee 0.15 tag 'exit edge gone/stop'   (before the replay's first fill)
+  live   2026-12-29 15:37:04Z buy  20 K:KXSILVERHIT-30DEC272359-40V45-YES:Y @ 0.53 fee 0.35 tag 'touch Y edge 0.085'
+  live   2026-12-29 17:41:00Z buy  5 K:KXGOLDHIT-30DEC272359-3500V3850-YES:Y @ 0.75 fee 0.07 tag 'touch Y edge 0.078'
+  live   2026-12-30 10:03:07Z buy  41 K:KXWTIHIT-31DEC272359-76V83-YES:Y @ 0.71 fee 0.6 tag 'touch Y edge 0.121'
+  live   2026-12-31 04:00:01Z sell 41 K:KXWTIHIT-31DEC272359-76V83-YES:Y @ 0.52 fee 0.72 tag 'exit edge gone/stop'
+[exit code 0]
+=================================================================
+RUN: --mode fine --series KXWTIHIT,KXGOLDHIT,KXSILVERHIT --params {"stop_gap": 1.0}
+$ python3 scripts/backtest.py strategies/p5_path/p5_touch_race.py --mode fine --series KXWTIHIT,KXGOLDHIT,KXSILVERHIT --params {"stop_gap": 1.0}
+Touch and first-passage race (P5)  params={'min_edge': 0.075, 'stop_gap': 1.0}
+  params source: seated P5-02: overrides.json (the live bot's params; --no-overrides for the file's defaults); --params applied on top
+  fine: 255 steps, pnl -27.92 (-0.00279), dd 0.004, sharpe -9.65, fills 3 (perp 0), fees 1.02, edge@fill 0.12237, errors 0
+      out-of-sample half: pnl -27.92, sharpe -13.68, fills 3
+      recorded books 2026-12-27 00:29Z to 2026-12-31 11:45Z: 210 full 30-minute frames and 45 near-close frames (about two minutes apart), 11 markets on 11 events (series KXGOLDHIT,KXSILVERHIT,KXWTIHIT); 2428 near-close frames held no such market and were skipped
+      clock: slow (the file's CADENCE): the bot acted on 210 of 255 replayed ticks, as the live engine runs it (slow ticks on the full frames, fast ticks between)
+      REAL: the top of book and its displayed size at each live tick, the results at their settle time, fees, the taker's share of the displayed size (execution.fill_fraction) per tick. NOT THERE: prints (a resting order never fills: taker bots only, unless you pass --prints volume and --prints strict), markets more than a few hours from their close between the 30-minute frames, ext feeds, latency (the fill is at the quote's own instant; the `one tick later` line re-prices the taker fills at the next recorded row)
+      perp clock: in 106 of 255 replayed ticks with perps the perp index is NEWER than the tick's quotes (median -0 s against the tick's start; the quotes were fetched before it). Those ticks were recorded before the engine fetched the perps first (2026-12-29). A bot that prices an event quote from a perp saw the index AFTER the quote it was filled at: for such a bot this run is an UPPER BOUND, `--perp-lag 1` is the lower bound, and only a result both runs agree on counts. A bot that never reads the perps is not affected
+      bets by event (nested rungs of one close are one bet): none
+      bets by close time (events closing at the same instant are one bet): none
+      bets by close day: none
+      taker fills 3: 66 contracts got of 502.03 displayed at the fill (13%), median displayed 40, 0 fills under 5 contracts
+      one tick later: none of the 3 taker fills has a recorded row of its market within 200 s after it (markets far from their close that did not trade again): the result has no lower bound for the age of the quote
+      3 events still open at the end (not counted above)
+      verdict (unit: close day): no closed bet: nothing shown
+      longest stretch without a fill 2.63 days (idle rule off in this replay)
+      ranking rules off in this replay (the weekly cull of a desk's worst bot and the death of the bottom desk: a one-bot sandbox is always last, so they would just stop it at its first losing weeks); neither would ever have fired
+  (sim P&L is plumbing only; judge on snaps/candles/history out-of-sample)
+
+EXITS BY CLAUSE (hook on Context.sell; this run):
+  2026-12-31 08:39:24Z sell 41.0 K:KXWTIHIT-31DEC272359-76V83-YES:Y: clause TAKE, fair 0.4122, bid 0.44, avg 0.7100; fair < bid - 0.01 is True, fair < avg - 1.0 is False; not filled in the replay
+  2026-12-31 09:10:58Z sell 41.0 K:KXWTIHIT-31DEC272359-76V83-YES:Y: clause TAKE, fair 0.3485, bid 0.44, avg 0.7100; fair < bid - 0.01 is True, fair < avg - 1.0 is False; not filled in the replay
+  2026-12-31 09:41:42Z sell 41.0 K:KXWTIHIT-31DEC272359-76V83-YES:Y: clause TAKE, fair 0.3768, bid 0.44, avg 0.7100; fair < bid - 0.01 is True, fair < avg - 1.0 is False; not filled in the replay
+  filled exits: take_gap clause only 0, stop_gap clause only 0, both true 0; sell orders raised 3, replay sell fills 0
+
+IF HELD (recorded frames to the last one in data/; hold-out excluded):
+  2026-12-31 08:39:24Z K:KXWTIHIT-31DEC272359-76V83-YES:Y qty 41.0 clause TAKE: fair 0.4122 bid 0.44 avg 0.7100 (take_gap 0.01, stop_gap 1.0)
+      held-side bid after the exit: first 0.44 (2026-12-31 09:10:58Z), last 0.06 (2026-12-31 11:45:19Z), low 0.06 (2026-12-31 10:12:38Z), high 0.44 (2026-12-31 09:10:58Z); 6 frames
+      value of 41.0 held at the last bid 2.46 against 18.04 at the exit bid and cost basis 29.11 (before fees)
+      market close 2028-01-01 04:59:00Z; result: NOT SETTLED (no result in the ledger yet)
+  2026-12-31 09:10:58Z K:KXWTIHIT-31DEC272359-76V83-YES:Y qty 41.0 clause TAKE: fair 0.3485 bid 0.44 avg 0.7100 (take_gap 0.01, stop_gap 1.0)
+      held-side bid after the exit: first 0.44 (2026-12-31 09:41:42Z), last 0.06 (2026-12-31 11:45:19Z), low 0.06 (2026-12-31 10:12:38Z), high 0.44 (2026-12-31 09:41:42Z); 5 frames
+      value of 41.0 held at the last bid 2.46 against 18.04 at the exit bid and cost basis 29.11 (before fees)
+      market close 2028-01-01 04:59:00Z; result: NOT SETTLED (no result in the ledger yet)
+  2026-12-31 09:41:42Z K:KXWTIHIT-31DEC272359-76V83-YES:Y qty 41.0 clause TAKE: fair 0.3768 bid 0.44 avg 0.7100 (take_gap 0.01, stop_gap 1.0)
+      held-side bid after the exit: first 0.06 (2026-12-31 10:12:38Z), last 0.06 (2026-12-31 11:45:19Z), low 0.06 (2026-12-31 10:12:38Z), high 0.06 (2026-12-31 10:12:38Z); 4 frames
+      value of 41.0 held at the last bid 2.46 against 18.04 at the exit bid and cost basis 29.11 (before fees)
+      market close 2028-01-01 04:59:00Z; result: NOT SETTLED (no result in the ledger yet)
+
+REPLAY FILLS vs LIVE LEDGER (P5-02), this run:
+  replay 2026-12-29 15:37:04Z buy  20 K:KXSILVERHIT-30DEC272359-40V45-YES:Y @ 0.53 fee 0.35 tag 'touch Y edge 0.085'
+  replay 2026-12-29 17:41:00Z buy  5 K:KXGOLDHIT-30DEC272359-3500V3850-YES:Y @ 0.75 fee 0.07 tag 'touch Y edge 0.078'
+  replay 2026-12-30 10:03:07Z buy  41 K:KXWTIHIT-31DEC272359-76V83-YES:Y @ 0.71 fee 0.6 tag 'touch Y edge 0.121'
+  live ledger (all bot P5-02 buys/sells):
+  live   2026-12-24 06:33:47Z buy  10 K:KXGOLDHIT-30DEC272359-3500V3850-YES:N @ 0.38 fee 0.17 tag 'touch N edge 0.062'   (before the replay's first fill)
+  live   2026-12-28 15:29:08Z sell 10 K:KXGOLDHIT-30DEC272359-3500V3850-YES:N @ 0.28 fee 0.15 tag 'exit edge gone/stop'   (before the replay's first fill)
+  live   2026-12-29 15:37:04Z buy  20 K:KXSILVERHIT-30DEC272359-40V45-YES:Y @ 0.53 fee 0.35 tag 'touch Y edge 0.085'
+  live   2026-12-29 17:41:00Z buy  5 K:KXGOLDHIT-30DEC272359-3500V3850-YES:Y @ 0.75 fee 0.07 tag 'touch Y edge 0.078'
+  live   2026-12-30 10:03:07Z buy  41 K:KXWTIHIT-31DEC272359-76V83-YES:Y @ 0.71 fee 0.6 tag 'touch Y edge 0.121'
+  live   2026-12-31 04:00:01Z sell 41 K:KXWTIHIT-31DEC272359-76V83-YES:Y @ 0.52 fee 0.72 tag 'exit edge gone/stop'
+[exit code 0]
+=================================================================
+RUN: --mode snaps --series KXWTIHIT,KXGOLDHIT,KXSILVERHIT
+$ python3 scripts/backtest.py strategies/p5_path/p5_touch_race.py --mode snaps --series KXWTIHIT,KXGOLDHIT,KXSILVERHIT
+Touch and first-passage race (P5)  params={'min_edge': 0.075}
+  params source: seated P5-02: overrides.json (the live bot's params; --no-overrides for the file's defaults)
+  snaps: 540 steps, pnl -9.78 (-0.00098), dd 0.00226, sharpe -3.31, fills 4 (perp 0), fees 1.74, edge@fill 0.12237, errors 0
+      out-of-sample half: pnl -9.78, sharpe -4.69, fills 4
+      seed: candles 3453 (dropped 2174 after the first snapshot), 30-min bars 0, rules.json 1949 entries
+      snapshots inside the weekend closure (Fri 22:00 to Sun 23:00 UTC): 142 of 540
+      perp quotes with a depth ladder (lv): 0 of 5940  (a bot that reads q.lv sees none)
+      idle rule: off in this replay; longest stretch without a fill 9.67 days  (>= 5: the live Referee would retire this bot as idle)
+      ranking rules off in this replay (the weekly cull of a desk's worst bot and the death of the bottom desk: a one-bot sandbox is always last, so they would just stop it at its first losing weeks); neither would ever have fired
+  (sim P&L is plumbing only; judge on snaps/candles/history out-of-sample)
+
+EXITS BY CLAUSE (hook on Context.sell; this run):
+  2026-12-31 04:00:01Z sell 41.0 K:KXWTIHIT-31DEC272359-76V83-YES:Y: clause STOP, fair 0.5563, bid 0.52, avg 0.7100; fair < bid - 0.01 is False, fair < avg - 0.15 is True; FILLED
+  filled exits: take_gap clause only 0, stop_gap clause only 1, both true 0; sell orders raised 1, replay sell fills 1
+
+IF HELD (recorded frames to the last one in data/; hold-out excluded):
+  2026-12-31 04:00:01Z K:KXWTIHIT-31DEC272359-76V83-YES:Y qty 41.0 clause STOP: fair 0.5563 bid 0.52 avg 0.7100 (take_gap 0.01, stop_gap 0.15)
+      held-side bid after the exit: first 0.52 (2026-12-31 04:30:54Z), last 0.06 (2026-12-31 11:45:19Z), low 0.06 (2026-12-31 10:12:38Z), high 0.54 (2026-12-31 05:33:27Z); 15 frames
+      value of 41.0 held at the last bid 2.46 against 21.32 at the exit bid and cost basis 29.11 (before fees)
+      market close 2028-01-01 04:59:00Z; result: NOT SETTLED (no result in the ledger yet)
+
+REPLAY FILLS vs LIVE LEDGER (P5-02), this run:
+  replay 2026-12-29 15:37:04Z buy  20 K:KXSILVERHIT-30DEC272359-40V45-YES:Y @ 0.53 fee 0.35 tag 'touch Y edge 0.085'
+  replay 2026-12-29 17:41:00Z buy  5 K:KXGOLDHIT-30DEC272359-3500V3850-YES:Y @ 0.75 fee 0.07 tag 'touch Y edge 0.078'
+  replay 2026-12-30 10:03:07Z buy  41 K:KXWTIHIT-31DEC272359-76V83-YES:Y @ 0.71 fee 0.6 tag 'touch Y edge 0.121'
+  replay 2026-12-31 04:00:01Z sell 41 K:KXWTIHIT-31DEC272359-76V83-YES:Y @ 0.52 fee 0.72 tag 'exit edge gone/stop'
+  live ledger (all bot P5-02 buys/sells):
+  live   2026-12-24 06:33:47Z buy  10 K:KXGOLDHIT-30DEC272359-3500V3850-YES:N @ 0.38 fee 0.17 tag 'touch N edge 0.062'   (before the replay's first fill)
+  live   2026-12-28 15:29:08Z sell 10 K:KXGOLDHIT-30DEC272359-3500V3850-YES:N @ 0.28 fee 0.15 tag 'exit edge gone/stop'   (before the replay's first fill)
+  live   2026-12-29 15:37:04Z buy  20 K:KXSILVERHIT-30DEC272359-40V45-YES:Y @ 0.53 fee 0.35 tag 'touch Y edge 0.085'
+  live   2026-12-29 17:41:00Z buy  5 K:KXGOLDHIT-30DEC272359-3500V3850-YES:Y @ 0.75 fee 0.07 tag 'touch Y edge 0.078'
+  live   2026-12-30 10:03:07Z buy  41 K:KXWTIHIT-31DEC272359-76V83-YES:Y @ 0.71 fee 0.6 tag 'touch Y edge 0.121'
+  live   2026-12-31 04:00:01Z sell 41 K:KXWTIHIT-31DEC272359-76V83-YES:Y @ 0.52 fee 0.72 tag 'exit edge gone/stop'
+[exit code 0]
+=================================================================
+RUN: --mode snaps --series KXWTIHIT,KXGOLDHIT,KXSILVERHIT --params {"stop_gap": 0.25}
+$ python3 scripts/backtest.py strategies/p5_path/p5_touch_race.py --mode snaps --series KXWTIHIT,KXGOLDHIT,KXSILVERHIT --params {"stop_gap": 0.25}
+Touch and first-passage race (P5)  params={'min_edge': 0.075, 'stop_gap': 0.25}
+  params source: seated P5-02: overrides.json (the live bot's params; --no-overrides for the file's defaults); --params applied on top
+  snaps: 540 steps, pnl -20.02 (-0.002), dd 0.00321, sharpe -5.63, fills 5 (perp 0), fees 1.48, edge@fill 0.12237, errors 0
+      out-of-sample half: pnl -20.02, sharpe -7.96, fills 5
+      seed: candles 3453 (dropped 2174 after the first snapshot), 30-min bars 0, rules.json 1949 entries
+      snapshots inside the weekend closure (Fri 22:00 to Sun 23:00 UTC): 142 of 540
+      perp quotes with a depth ladder (lv): 0 of 5940  (a bot that reads q.lv sees none)
+      idle rule: off in this replay; longest stretch without a fill 9.67 days  (>= 5: the live Referee would retire this bot as idle)
+      ranking rules off in this replay (the weekly cull of a desk's worst bot and the death of the bottom desk: a one-bot sandbox is always last, so they would just stop it at its first losing weeks); neither would ever have fired
+  (sim P&L is plumbing only; judge on snaps/candles/history out-of-sample)
+
+EXITS BY CLAUSE (hook on Context.sell; this run):
+  2026-12-31 08:08:23Z sell 41.0 K:KXWTIHIT-31DEC272359-76V83-YES:Y: clause STOP, fair 0.4534, bid 0.44, avg 0.7100; fair < bid - 0.01 is False, fair < avg - 0.25 is True; FILLED
+  2026-12-31 08:39:24Z sell 19.0 K:KXWTIHIT-31DEC272359-76V83-YES:Y: clause BOTH, fair 0.4122, bid 0.44, avg 0.7100; fair < bid - 0.01 is True, fair < avg - 0.25 is True; not filled in the replay
+  2026-12-31 09:10:58Z sell 19.0 K:KXWTIHIT-31DEC272359-76V83-YES:Y: clause BOTH, fair 0.3485, bid 0.44, avg 0.7100; fair < bid - 0.01 is True, fair < avg - 0.25 is True; not filled in the replay
+  2026-12-31 09:41:42Z sell 19.0 K:KXWTIHIT-31DEC272359-76V83-YES:Y: clause BOTH, fair 0.3768, bid 0.44, avg 0.7100; fair < bid - 0.01 is True, fair < avg - 0.25 is True; not filled in the replay
+  2026-12-31 10:12:38Z sell 19.0 K:KXWTIHIT-31DEC272359-76V83-YES:Y: clause STOP, fair 0.3246, bid 0.06, avg 0.7100; fair < bid - 0.01 is False, fair < avg - 0.25 is True; FILLED
+  filled exits: take_gap clause only 0, stop_gap clause only 2, both true 0; sell orders raised 5, replay sell fills 2
+
+IF HELD (recorded frames to the last one in data/; hold-out excluded):
+  2026-12-31 08:08:23Z K:KXWTIHIT-31DEC272359-76V83-YES:Y qty 41.0 clause STOP: fair 0.4534 bid 0.44 avg 0.7100 (take_gap 0.01, stop_gap 0.25)
+      held-side bid after the exit: first 0.44 (2026-12-31 08:39:24Z), last 0.06 (2026-12-31 11:45:19Z), low 0.06 (2026-12-31 10:12:38Z), high 0.44 (2026-12-31 08:39:24Z); 7 frames
+      value of 41.0 held at the last bid 2.46 against 18.04 at the exit bid and cost basis 29.11 (before fees)
+      market close 2028-01-01 04:59:00Z; result: NOT SETTLED (no result in the ledger yet)
+  2026-12-31 08:39:24Z K:KXWTIHIT-31DEC272359-76V83-YES:Y qty 19.0 clause BOTH: fair 0.4122 bid 0.44 avg 0.7100 (take_gap 0.01, stop_gap 0.25)
+      held-side bid after the exit: first 0.44 (2026-12-31 09:10:58Z), last 0.06 (2026-12-31 11:45:19Z), low 0.06 (2026-12-31 10:12:38Z), high 0.44 (2026-12-31 09:10:58Z); 6 frames
+      value of 19.0 held at the last bid 1.14 against 8.36 at the exit bid and cost basis 13.49 (before fees)
+      market close 2028-01-01 04:59:00Z; result: NOT SETTLED (no result in the ledger yet)
+  2026-12-31 09:10:58Z K:KXWTIHIT-31DEC272359-76V83-YES:Y qty 19.0 clause BOTH: fair 0.3485 bid 0.44 avg 0.7100 (take_gap 0.01, stop_gap 0.25)
+      held-side bid after the exit: first 0.44 (2026-12-31 09:41:42Z), last 0.06 (2026-12-31 11:45:19Z), low 0.06 (2026-12-31 10:12:38Z), high 0.44 (2026-12-31 09:41:42Z); 5 frames
+      value of 19.0 held at the last bid 1.14 against 8.36 at the exit bid and cost basis 13.49 (before fees)
+      market close 2028-01-01 04:59:00Z; result: NOT SETTLED (no result in the ledger yet)
+  2026-12-31 09:41:42Z K:KXWTIHIT-31DEC272359-76V83-YES:Y qty 19.0 clause BOTH: fair 0.3768 bid 0.44 avg 0.7100 (take_gap 0.01, stop_gap 0.25)
+      held-side bid after the exit: first 0.06 (2026-12-31 10:12:38Z), last 0.06 (2026-12-31 11:45:19Z), low 0.06 (2026-12-31 10:12:38Z), high 0.06 (2026-12-31 10:12:38Z); 4 frames
+      value of 19.0 held at the last bid 1.14 against 8.36 at the exit bid and cost basis 13.49 (before fees)
+      market close 2028-01-01 04:59:00Z; result: NOT SETTLED (no result in the ledger yet)
+  2026-12-31 10:12:38Z K:KXWTIHIT-31DEC272359-76V83-YES:Y qty 19.0 clause STOP: fair 0.3246 bid 0.06 avg 0.7100 (take_gap 0.01, stop_gap 0.25)
+      held-side bid after the exit: first 0.06 (2026-12-31 10:43:22Z), last 0.06 (2026-12-31 11:45:19Z), low 0.06 (2026-12-31 10:43:22Z), high 0.06 (2026-12-31 10:43:22Z); 3 frames
+      value of 19.0 held at the last bid 1.14 against 1.14 at the exit bid and cost basis 13.49 (before fees)
+      market close 2028-01-01 04:59:00Z; result: NOT SETTLED (no result in the ledger yet)
+
+REPLAY FILLS vs LIVE LEDGER (P5-02), this run:
+  replay 2026-12-29 15:37:04Z buy  20 K:KXSILVERHIT-30DEC272359-40V45-YES:Y @ 0.53 fee 0.35 tag 'touch Y edge 0.085'
+  replay 2026-12-29 17:41:00Z buy  5 K:KXGOLDHIT-30DEC272359-3500V3850-YES:Y @ 0.75 fee 0.07 tag 'touch Y edge 0.078'
+  replay 2026-12-30 10:03:07Z buy  41 K:KXWTIHIT-31DEC272359-76V83-YES:Y @ 0.71 fee 0.6 tag 'touch Y edge 0.121'
+  replay 2026-12-31 08:08:23Z sell 22 K:KXWTIHIT-31DEC272359-76V83-YES:Y @ 0.44 fee 0.38 tag 'exit edge gone/stop'
+  replay 2026-12-31 10:12:38Z sell 19 K:KXWTIHIT-31DEC272359-76V83-YES:Y @ 0.06 fee 0.08 tag 'exit edge gone/stop'
+  live ledger (all bot P5-02 buys/sells):
+  live   2026-12-24 06:33:47Z buy  10 K:KXGOLDHIT-30DEC272359-3500V3850-YES:N @ 0.38 fee 0.17 tag 'touch N edge 0.062'   (before the replay's first fill)
+  live   2026-12-28 15:29:08Z sell 10 K:KXGOLDHIT-30DEC272359-3500V3850-YES:N @ 0.28 fee 0.15 tag 'exit edge gone/stop'   (before the replay's first fill)
+  live   2026-12-29 15:37:04Z buy  20 K:KXSILVERHIT-30DEC272359-40V45-YES:Y @ 0.53 fee 0.35 tag 'touch Y edge 0.085'
+  live   2026-12-29 17:41:00Z buy  5 K:KXGOLDHIT-30DEC272359-3500V3850-YES:Y @ 0.75 fee 0.07 tag 'touch Y edge 0.078'
+  live   2026-12-30 10:03:07Z buy  41 K:KXWTIHIT-31DEC272359-76V83-YES:Y @ 0.71 fee 0.6 tag 'touch Y edge 0.121'
+  live   2026-12-31 04:00:01Z sell 41 K:KXWTIHIT-31DEC272359-76V83-YES:Y @ 0.52 fee 0.72 tag 'exit edge gone/stop'
+[exit code 0]
+=================================================================
+RUN: --mode snaps --series KXWTIHIT,KXGOLDHIT,KXSILVERHIT --params {"stop_gap": 1.0}
+$ python3 scripts/backtest.py strategies/p5_path/p5_touch_race.py --mode snaps --series KXWTIHIT,KXGOLDHIT,KXSILVERHIT --params {"stop_gap": 1.0}
+Touch and first-passage race (P5)  params={'min_edge': 0.075, 'stop_gap': 1.0}
+  params source: seated P5-02: overrides.json (the live bot's params; --no-overrides for the file's defaults); --params applied on top
+  snaps: 540 steps, pnl -27.92 (-0.00279), dd 0.004, sharpe -6.16, fills 3 (perp 0), fees 1.02, edge@fill 0.12237, errors 0
+      out-of-sample half: pnl -27.92, sharpe -8.72, fills 3
+      seed: candles 3453 (dropped 2174 after the first snapshot), 30-min bars 0, rules.json 1949 entries
+      snapshots inside the weekend closure (Fri 22:00 to Sun 23:00 UTC): 142 of 540
+      perp quotes with a depth ladder (lv): 0 of 5940  (a bot that reads q.lv sees none)
+      idle rule: off in this replay; longest stretch without a fill 9.67 days  (>= 5: the live Referee would retire this bot as idle)
+      ranking rules off in this replay (the weekly cull of a desk's worst bot and the death of the bottom desk: a one-bot sandbox is always last, so they would just stop it at its first losing weeks); neither would ever have fired
+  (sim P&L is plumbing only; judge on snaps/candles/history out-of-sample)
+
+EXITS BY CLAUSE (hook on Context.sell; this run):
+  2026-12-31 08:39:24Z sell 41.0 K:KXWTIHIT-31DEC272359-76V83-YES:Y: clause TAKE, fair 0.4122, bid 0.44, avg 0.7100; fair < bid - 0.01 is True, fair < avg - 1.0 is False; not filled in the replay
+  2026-12-31 09:10:58Z sell 41.0 K:KXWTIHIT-31DEC272359-76V83-YES:Y: clause TAKE, fair 0.3485, bid 0.44, avg 0.7100; fair < bid - 0.01 is True, fair < avg - 1.0 is False; not filled in the replay
+  2026-12-31 09:41:42Z sell 41.0 K:KXWTIHIT-31DEC272359-76V83-YES:Y: clause TAKE, fair 0.3768, bid 0.44, avg 0.7100; fair < bid - 0.01 is True, fair < avg - 1.0 is False; not filled in the replay
+  filled exits: take_gap clause only 0, stop_gap clause only 0, both true 0; sell orders raised 3, replay sell fills 0
+
+IF HELD (recorded frames to the last one in data/; hold-out excluded):
+  2026-12-31 08:39:24Z K:KXWTIHIT-31DEC272359-76V83-YES:Y qty 41.0 clause TAKE: fair 0.4122 bid 0.44 avg 0.7100 (take_gap 0.01, stop_gap 1.0)
+      held-side bid after the exit: first 0.44 (2026-12-31 09:10:58Z), last 0.06 (2026-12-31 11:45:19Z), low 0.06 (2026-12-31 10:12:38Z), high 0.44 (2026-12-31 09:10:58Z); 6 frames
+      value of 41.0 held at the last bid 2.46 against 18.04 at the exit bid and cost basis 29.11 (before fees)
+      market close 2028-01-01 04:59:00Z; result: NOT SETTLED (no result in the ledger yet)
+  2026-12-31 09:10:58Z K:KXWTIHIT-31DEC272359-76V83-YES:Y qty 41.0 clause TAKE: fair 0.3485 bid 0.44 avg 0.7100 (take_gap 0.01, stop_gap 1.0)
+      held-side bid after the exit: first 0.44 (2026-12-31 09:41:42Z), last 0.06 (2026-12-31 11:45:19Z), low 0.06 (2026-12-31 10:12:38Z), high 0.44 (2026-12-31 09:41:42Z); 5 frames
+      value of 41.0 held at the last bid 2.46 against 18.04 at the exit bid and cost basis 29.11 (before fees)
+      market close 2028-01-01 04:59:00Z; result: NOT SETTLED (no result in the ledger yet)
+  2026-12-31 09:41:42Z K:KXWTIHIT-31DEC272359-76V83-YES:Y qty 41.0 clause TAKE: fair 0.3768 bid 0.44 avg 0.7100 (take_gap 0.01, stop_gap 1.0)
+      held-side bid after the exit: first 0.06 (2026-12-31 10:12:38Z), last 0.06 (2026-12-31 11:45:19Z), low 0.06 (2026-12-31 10:12:38Z), high 0.06 (2026-12-31 10:12:38Z); 4 frames
+      value of 41.0 held at the last bid 2.46 against 18.04 at the exit bid and cost basis 29.11 (before fees)
+      market close 2028-01-01 04:59:00Z; result: NOT SETTLED (no result in the ledger yet)
+
+REPLAY FILLS vs LIVE LEDGER (P5-02), this run:
+  replay 2026-12-29 15:37:04Z buy  20 K:KXSILVERHIT-30DEC272359-40V45-YES:Y @ 0.53 fee 0.35 tag 'touch Y edge 0.085'
+  replay 2026-12-29 17:41:00Z buy  5 K:KXGOLDHIT-30DEC272359-3500V3850-YES:Y @ 0.75 fee 0.07 tag 'touch Y edge 0.078'
+  replay 2026-12-30 10:03:07Z buy  41 K:KXWTIHIT-31DEC272359-76V83-YES:Y @ 0.71 fee 0.6 tag 'touch Y edge 0.121'
+  live ledger (all bot P5-02 buys/sells):
+  live   2026-12-24 06:33:47Z buy  10 K:KXGOLDHIT-30DEC272359-3500V3850-YES:N @ 0.38 fee 0.17 tag 'touch N edge 0.062'   (before the replay's first fill)
+  live   2026-12-28 15:29:08Z sell 10 K:KXGOLDHIT-30DEC272359-3500V3850-YES:N @ 0.28 fee 0.15 tag 'exit edge gone/stop'   (before the replay's first fill)
+  live   2026-12-29 15:37:04Z buy  20 K:KXSILVERHIT-30DEC272359-40V45-YES:Y @ 0.53 fee 0.35 tag 'touch Y edge 0.085'
+  live   2026-12-29 17:41:00Z buy  5 K:KXGOLDHIT-30DEC272359-3500V3850-YES:Y @ 0.75 fee 0.07 tag 'touch Y edge 0.078'
+  live   2026-12-30 10:03:07Z buy  41 K:KXWTIHIT-31DEC272359-76V83-YES:Y @ 0.71 fee 0.6 tag 'touch Y edge 0.121'
+  live   2026-12-31 04:00:01Z sell 41 K:KXWTIHIT-31DEC272359-76V83-YES:Y @ 0.52 fee 0.72 tag 'exit edge gone/stop'
+[exit code 0]
+=================================================================
+RUN (probe, baseline only; no variants because it cannot see the markets): --mode history --series KXWTIHIT,KXGOLDHIT,KXSILVERHIT
+$ python3 scripts/backtest.py strategies/p5_path/p5_touch_race.py --mode history --series KXWTIHIT,KXGOLDHIT,KXSILVERHIT
+Touch and first-passage race (P5)  params={'min_edge': 0.075}
+  params source: seated P5-02: overrides.json (the live bot's params; --no-overrides for the file's defaults)
+  history: 0 steps, pnl None (None), dd None, sharpe None, fills None (perp None), fees None, edge@fill None, errors 0
+      Kalshi history ? to ?: 0 hourly frames, 0 rungs on 0 events (series KXGOLDHIT,KXSILVERHIT,KXWTIHIT)
+      ASSUMED: 20 contracts displayed on each quoted side of every hourly CLOSING quote (candles carry no size); taker fills only (no prints: a resting order never fills); no ext feeds; 0 crossed quotes given no size; 0 rungs without a result
+      perps: no hourly perp candle inside the replayed hours (candles held 2026-09-10 15:00Z to 2026-12-31 01:00Z): a bot that prices from a perp or a ref cannot trade here
+      bets by event (nested rungs of one close are one bet): none
+      bets by close day (ladders closing the same day move together): none
+      fills on a quote of an hour in which the rung did not trade: 0 of 0
+      verdict: no closed bet: nothing shown
+      this strategy's source reads perps, a ref or ext feeds: these history frames carry none, so 0 fills here says nothing about it (judge it on snaps and candles)
+  (sim P&L is plumbing only; judge on snaps/candles/history out-of-sample)
+
+EXITS BY CLAUSE (hook on Context.sell; this run):
+  filled exits: take_gap clause only 0, stop_gap clause only 0, both true 0; sell orders raised 0, replay sell fills 0
+
+REPLAY FILLS vs LIVE LEDGER (P5-02), this run:
+  live ledger (all bot P5-02 buys/sells):
+  live   2026-12-24 06:33:47Z buy  10 K:KXGOLDHIT-30DEC272359-3500V3850-YES:N @ 0.38 fee 0.17 tag 'touch N edge 0.062'
+  live   2026-12-28 15:29:08Z sell 10 K:KXGOLDHIT-30DEC272359-3500V3850-YES:N @ 0.28 fee 0.15 tag 'exit edge gone/stop'
+  live   2026-12-29 15:37:04Z buy  20 K:KXSILVERHIT-30DEC272359-40V45-YES:Y @ 0.53 fee 0.35 tag 'touch Y edge 0.085'
+  live   2026-12-29 17:41:00Z buy  5 K:KXGOLDHIT-30DEC272359-3500V3850-YES:Y @ 0.75 fee 0.07 tag 'touch Y edge 0.078'
+  live   2026-12-30 10:03:07Z buy  41 K:KXWTIHIT-31DEC272359-76V83-YES:Y @ 0.71 fee 0.6 tag 'touch Y edge 0.121'
+  live   2026-12-31 04:00:01Z sell 41 K:KXWTIHIT-31DEC272359-76V83-YES:Y @ 0.52 fee 0.72 tag 'exit edge gone/stop'
+[exit 0]
