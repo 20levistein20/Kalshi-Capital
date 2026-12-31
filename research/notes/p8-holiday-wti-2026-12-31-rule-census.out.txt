@@ -1,0 +1,355 @@
+census window 2026-12-25T00:00Z to 2026-12-31 04:46:34Z; 290 full 30-minute frames, 2416 fine frames
+m4 rule constants: {'lots': 10, 'rungs': 2, 'min_spread_ticks': 4, 'p_lo': 0.05, 'p_hi': 0.95, 'min_hours': 12.0, 'ladder_cap': 50.0, 'flat_rows': 5, 'flat_q': 0.667, 'min_tape': 120, 'reopen_h': 3.0, 'reopen_after': 0.5, 'max_orders': 24, 'flat_hold': 5, 'reopen_utc': 23.0}
+
+=== (A) PERP GATE at every 2-minute tape tick: share of ticks at which the perp part of the rule lets the bot quote (shut or flat for 5 ticks, outside 20:00-23:30Z), and the state mix. ticks = tape rows.
+
+-- KXWTI / KXWTIFUTURE
+day   kind                    ticks  gate%  shut% flat% moving% unknown% reopen-window%
+12-25  HOLIDAY Fri              750   85.3  100.0   0.0     0.0      0.0       14.7
+12-26  holiday wkend Sat        744   85.6  100.0   0.0     0.0      0.0       14.4
+12-27  holiday wkend Sun        741   84.9   95.8   3.0     1.2      0.0       14.6
+12-28  normal Mon               737   33.4    4.2  69.1    26.7      0.0       14.5
+12-29  normal Tue               744   30.0    4.3  64.2    31.5      0.0       14.5
+12-30  normal Wed               741   26.5    4.0  63.8    32.1      0.0       14.6
+12-31  normal Thu (to 04:46Z)   148   39.9    0.0  64.9    35.1      0.0        0.0
+  by 4-hour bucket (UTC), gate% per day:  buckets 00-04 04-08 08-12 12-16 16-20 20-24
+   12-25   100   100   100   100   100    12
+   12-26   100   100   100   100   100    13
+   12-27   100   100   100   100   100     9
+   12-28    22    70    34    22    40    13
+   12-29    65    41    15    22    28     9
+   12-30    45    30    11    27    33    12
+   12-31    37    56     -     -     -     -
+
+-- KXBRENTD / KXBRENTFUTURE
+day   kind                    ticks  gate%  shut% flat% moving% unknown% reopen-window%
+12-25  HOLIDAY Fri              750   85.3  100.0   0.0     0.0      0.0       14.7
+12-26  holiday wkend Sat        744   85.6  100.0   0.0     0.0      0.0       14.4
+12-27  holiday wkend Sun        741   85.4   95.8   3.5     0.7      0.0       14.6
+12-28  normal Mon               737   33.9    4.2  69.6    26.2      0.0       14.5
+12-29  normal Tue               744   27.7    4.3  63.7    32.0      0.0       14.5
+12-30  normal Wed               741   27.0    4.0  62.5    33.5      0.0       14.6
+12-31  normal Thu (to 04:46Z)   148   29.7    0.0  61.5    38.5      0.0        0.0
+  by 4-hour bucket (UTC), gate% per day:  buckets 00-04 04-08 08-12 12-16 16-20 20-24
+   12-25   100   100   100   100   100    12
+   12-26   100   100   100   100   100    13
+   12-27   100   100   100   100   100    12
+   12-28    27    67    34    22    41    13
+   12-29    60    37    21    14    28     6
+   12-30    50    28    11    31    29    12
+   12-31    24    56     -     -     -     -
+
+-- KXGOLDD / KXGOLDPERP
+day   kind                    ticks  gate%  shut% flat% moving% unknown% reopen-window%
+12-25  HOLIDAY Fri              750   69.5    0.0  90.9     9.1      0.0       14.7
+12-26  holiday wkend Sat        744   50.4    0.0  80.5    19.5      0.0       14.4
+12-27  holiday wkend Sun        741   37.5    0.0  58.7    41.3      0.0       14.6
+12-28  normal Mon               737   12.3    0.0  49.9    50.1      0.0       14.5
+12-29  normal Tue               744   20.4    0.0  69.5    30.5      0.0       14.5
+12-30  normal Wed               741   25.0    0.0  62.8    37.2      0.0       14.6
+12-31  normal Thu (to 04:46Z)   148   15.5    0.0  51.4    48.6      0.0        0.0
+  by 4-hour bucket (UTC), gate% per day:  buckets 00-04 04-08 08-12 12-16 16-20 20-24
+   12-25   100    93    96    56    65     7
+   12-26    63    73    50    52    63     1
+   12-27    57    51    57    30    29     0
+   12-28     0     0    21     4    48     0
+   12-29    13    27    21    39    23     0
+   12-30    27    40    49     4    24     6
+   12-31    16    12     -     -     -     -
+
+=== (B) RUNG RULE at the 30-minute full frames (the only recorded view of a far market). 'wide' = at least one rung passes the spread/price/12 h rule whatever the perp does; 'select' = wide AND the perp gate passes at that tick (the tape tick at or before the frame); 'spread' = quoted YES spread in ticks of the rungs picked; sizes = displayed YES-bid size (ybs) and YES-ask size (yas = the NO-bid size) of the picked rungs, contracts.
+
+-- KXWTI  (per day: full frames n, wide%, select% [= wide and perp gate], select% after the 24-order budget, median quoted spread of picked rungs (ticks), median displayed ybs / yas, median candidate rungs (mid .05-.95, >12 h))
+day   kind                    frames wide%  select% sel+bud% spr_med ybs_med yas_med  n_cand_med
+12-25  HOLIDAY Fri               47  100.0    85.1    85.1      4.0   500.0   500.0        16
+12-26  holiday wkend Sat         47  100.0    85.1    85.1        4   503.0   503.0        18
+12-27  holiday wkend Sun         46  100.0    87.0    87.0        4   500.0   500.0      18.0
+12-28  normal Mon                47   74.5    25.5    25.5        4   500.0   505.0        13
+12-29  normal Tue                47   78.7    23.4    23.4      4.0   515.0   515.0        13
+12-30  normal Wed                47   76.6    23.4    23.4      4.0   500.0   506.0        15
+12-31  normal Thu (to 04:46Z)     9   88.9    33.3    33.3      4.0   510.0   507.5        27
+  by 4-hour bucket (UTC): select% | median picked spread (ticks), frames per cell in ()
+   day   00-04         04-08         08-12         12-16         16-20         20-24       
+   12-25 100| 4.0( 7)  100| 4.0( 8)  100| 4.0( 8)  100| 4.0( 8)  100| 4.0( 8)   12| 4.0( 8) 
+   12-26 100|   4( 8)  100| 4.0( 7)  100| 4.0( 8)  100| 4.0( 8)  100| 4.0( 8)   12| 4.0( 8) 
+   12-27 100| 4.0( 7)  100| 4.0( 8)  100| 4.0( 8)  100| 4.0( 8)  100|   4( 8)   14| 4.0( 7) 
+   12-28  12| 4.0( 8)   62|   4( 8)   50| 4.0( 8)   29| 4.0( 7)    0|   -( 8)    0|   -( 8) 
+   12-29  50| 4.0( 8)   38| 4.0( 8)   14| 4.0( 7)   25| 4.0( 8)   12| 4.0( 8)    0|   -( 8) 
+   12-30  50| 4.0( 8)   38| 4.0( 8)    0|   -( 7)   38| 4.0( 8)   12| 4.0( 8)    0|   -( 8) 
+   12-31  29| 4.0( 7)   50| 4.0( 2)       -            -            -            -      
+
+-- KXBRENTD  (per day: full frames n, wide%, select% [= wide and perp gate], select% after the 24-order budget, median quoted spread of picked rungs (ticks), median displayed ybs / yas, median candidate rungs (mid .05-.95, >12 h))
+day   kind                    frames wide%  select% sel+bud% spr_med ybs_med yas_med  n_cand_med
+12-25  HOLIDAY Fri               47   31.9    23.4    23.4        4   505.0  505.08         8
+12-26  holiday wkend Sat         47   48.9    40.4    40.4        4   505.0  505.08        12
+12-27  holiday wkend Sun         46   45.7    39.1    39.1        4  500.08   500.0      10.0
+12-28  normal Mon                47   48.9    19.1    19.1        4  500.08  502.08        10
+12-29  normal Tue                47   59.6    19.1    19.1      4.0   500.0  500.08         9
+12-30  normal Wed                47   57.4    17.0    17.0      4.0  500.04   500.0        10
+12-31  normal Thu (to 04:46Z)     9   55.6     0.0     0.0     None    None    None        14
+  by 4-hour bucket (UTC): select% | median picked spread (ticks), frames per cell in ()
+   day   00-04         04-08         08-12         12-16         16-20         20-24       
+   12-25   0|   -( 7)    0|   -( 8)   12|   4( 8)   62|   4( 8)   62|   4( 8)    0|   -( 8) 
+   12-26  62| 4.0( 8)   71|   4( 7)   62|   4( 8)   38|   4( 8)    0|   -( 8)   12| 4.0( 8) 
+   12-27 100|   4( 7)   38|   4( 8)   12|   4( 8)   62| 4.0( 8)   12|   4( 8)   14|   4( 7) 
+   12-28   0|   -( 8)   25| 4.0( 8)   38|   4( 8)   29|   4( 7)   12| 4.0( 8)   12|   4( 8) 
+   12-29  25| 4.0( 8)   25|   4( 8)   29|   4( 7)   12| 4.0( 8)   25| 4.0( 8)    0|   -( 8) 
+   12-30  38| 5.0( 8)   12|   4( 8)    0|   -( 7)   38| 4.0( 8)   12|   4( 8)    0|   -( 8) 
+   12-31   0|   -( 7)    0|   -( 2)       -            -            -            -      
+
+-- KXGOLDD  (per day: full frames n, wide%, select% [= wide and perp gate], select% after the 24-order budget, median quoted spread of picked rungs (ticks), median displayed ybs / yas, median candidate rungs (mid .05-.95, >12 h))
+day   kind                    frames wide%  select% sel+bud% spr_med ybs_med yas_med  n_cand_med
+12-25  HOLIDAY Fri               47   14.9     2.1     2.1        4  524.51   500.5         2
+12-26  holiday wkend Sat         47   10.6     8.5     8.5      4.0  521.75  507.29        11
+12-27  holiday wkend Sun         46   15.2     6.5     6.5        4  538.47  520.78      14.0
+12-28  normal Mon                47   27.7     6.4     6.4        4   500.0  500.08         8
+12-29  normal Tue                47   34.0     8.5     8.5      4.0  502.54  503.04        13
+12-30  normal Wed                47   42.6     2.1     2.1      4.0   500.0   504.5        11
+12-31  normal Thu (to 04:46Z)     9    0.0     0.0     0.0     None    None    None        20
+  by 4-hour bucket (UTC): select% | median picked spread (ticks), frames per cell in ()
+   day   00-04         04-08         08-12         12-16         16-20         20-24       
+   12-25   0|   -( 7)    0|   -( 8)    0|   -( 8)    0|   -( 8)   12|   4( 8)    0|   -( 8) 
+   12-26  12|   5( 8)    0|   -( 7)   12|   4( 8)   12|   4( 8)   12|   4( 8)    0|   -( 8) 
+   12-27   0|   -( 7)   25| 4.0( 8)    0|   -( 8)    0|   -( 8)   12|   4( 8)    0|   -( 7) 
+   12-28   0|   -( 8)    0|   -( 8)   25|   4( 8)    0|   -( 7)   12| 6.0( 8)    0|   -( 8) 
+   12-29   0|   -( 8)    0|   -( 8)   14|   4( 7)   25| 4.0( 8)   12|   7( 8)    0|   -( 8) 
+   12-30   0|   -( 8)    0|   -( 8)   14| 4.0( 7)    0|   -( 8)    0|   -( 8)    0|   -( 8) 
+   12-31   0|   -( 7)    0|   -( 2)       -            -            -            -      
+
+=== (C) IS THE SPREAD REAL? per series and day, from the 30-minute full frames of ALL listed rungs of the series (candidates = quoted, mid .05-.95, >12 h to close)
+ser        day  kind                    spread_med(all cand rungs)  spread>=4 share  rows unchanged vs 30 min before  contracts traded (sum of vol steps, full-frame view)
+KXWTI     12-25  HOLIDAY Fri                  4.0         77.7%           44.3% (774 rows)         3326.4
+KXWTI     12-26  holiday wkend Sat            4.0         71.9%           44.8% (849 rows)         4094.5
+KXWTI     12-27  holiday wkend Sun              4         52.4%           43.4% (860 rows)        15333.1
+KXWTI     12-28  normal Mon                     1         18.6%           11.1% (1147 rows)       112939.9
+KXWTI     12-29  normal Tue                     2         27.3%            9.8% (921 rows)       102084.2
+KXWTI     12-30  normal Wed                     2         21.3%           11.4% (1056 rows)       198434.6
+KXWTI     12-31  normal Thu (to 04:46Z)         1         15.9%            8.0% (224 rows)        12709.7
+KXBRENTD  12-25  HOLIDAY Fri                    3         11.7%           29.9% (204 rows)         1076.6
+KXBRENTD  12-26  holiday wkend Sat              2          6.3%           53.6% (535 rows)         1662.0
+KXBRENTD  12-27  holiday wkend Sun              2         11.1%           46.0% (509 rows)         3891.4
+KXBRENTD  12-28  normal Mon                     2          7.0%            4.1% (677 rows)        28411.6
+KXBRENTD  12-29  normal Tue                   2.0         12.4%            6.7% (614 rows)        39476.2
+KXBRENTD  12-30  normal Wed                   2.0         20.2%            5.0% (626 rows)        29904.2
+KXBRENTD  12-31  normal Thu (to 04:46Z)         1          4.1%            2.5% (122 rows)         2249.2
+KXGOLDD   12-25  HOLIDAY Fri                  1.0          6.2%           32.2% (143 rows)         5518.7
+KXGOLDD   12-26  holiday wkend Sat            1.0          0.9%           65.3% (616 rows)        10513.3
+KXGOLDD   12-27  holiday wkend Sun            1.0          1.3%           57.8% (727 rows)        15672.1
+KXGOLDD   12-28  normal Mon                     1          3.2%           12.4% (889 rows)        96804.1
+KXGOLDD   12-29  normal Tue                   1.0          5.1%           10.5% (914 rows)       121516.6
+KXGOLDD   12-30  normal Wed                   1.0          6.4%            9.7% (1044 rows)       170932.0
+KXGOLDD   12-31  normal Thu (to 04:46Z)         1          0.0%           11.6% (198 rows)        10734.8
+
+=== (G) THE PICKED RUNGS (those the rule selects at a gate-passing full frame): per series and day, rung-frames, mean |mid - 0.5|, mean quoted spread (ticks), and TRADE RATE = share of those rung-frames whose market's cumulative `vol` is higher at the NEXT full frame (any trade in the following 30 min; `vol` is recorded for every market, so this one is not undercounted before 12-29 19Z), and the mean contracts traded in that 30 min (the step in vol, all prices and sides).
+ser        day  kind                    rung-frames  mean|mid-.5|  mean spread  trade rate  mean contracts/30min  median contracts/30min
+KXWTI     12-25  HOLIDAY Fri                  158       0.118        4.00      12.7% (158)            1.5            0.0
+KXWTI     12-26  holiday wkend Sat            159       0.077        4.00      17.8% (157)            4.5            0.0
+KXWTI     12-27  holiday wkend Sun            151       0.180        4.00       6.8% (147)           15.1            0.0
+KXWTI     12-28  normal Mon                    23       0.104        4.00       0.0% (23)            0.0            0.0
+KXWTI     12-29  normal Tue                    22       0.091        4.00       4.8% (21)            0.1            0.0
+KXWTI     12-30  normal Wed                    22       0.129        4.00      20.0% (20)           16.0            0.0
+KXWTI     12-31  normal Thu (to 04:46Z)         6       0.102        4.00      25.0% (4)            1.8            0.0
+KXBRENTD  12-25  HOLIDAY Fri                   17       0.105        4.00      17.6% (17)           36.9            0.0
+KXBRENTD  12-26  holiday wkend Sat             23       0.089        4.22      13.0% (23)            2.1            0.0
+KXBRENTD  12-27  holiday wkend Sun             27       0.126        4.15      14.8% (27)            4.7            0.0
+KXBRENTD  12-28  normal Mon                    11       0.146        4.00       0.0% (10)            0.0            0.0
+KXBRENTD  12-29  normal Tue                    14       0.179        4.07      16.7% (12)            0.6            0.0
+KXBRENTD  12-30  normal Wed                    14       0.161        4.43       0.0% (12)            0.0            0.0
+KXBRENTD  12-31  normal Thu (to 04:46Z) none
+KXGOLDD   12-25  HOLIDAY Fri                    1       0.000        4.00     100.0% (1)            0.9            0.9
+KXGOLDD   12-26  holiday wkend Sat              4       0.186        4.25      50.0% (4)          188.0           17.5
+KXGOLDD   12-27  holiday wkend Sun              3       0.057        4.00      66.7% (3)           14.2            0.7
+KXGOLDD   12-28  normal Mon                     5       0.120        5.20       0.0% (3)            0.0            0.0
+KXGOLDD   12-29  normal Tue                     6       0.154        4.50       0.0% (5)            0.0            0.0
+KXGOLDD   12-30  normal Wed                     2       0.040        4.00       0.0% (0)            0.0            0.0
+KXGOLDD   12-31  normal Thu (to 04:46Z) none
+
+=== (H) PERP REOPEN GAP from the 30-minute perp bars (meta/perp_bars.json: [slot start, mid, ref, spread, open]). Holiday: last bar before the shut stretch vs the first OPEN bar after it, % move of mid and of ref. Scale: the median and 90th percentile of the absolute 2.5-hour (5-bar) % move of mid over bars that are open on 12-28..12-30.
+KXWTIFUTURE: longest closed run 12-24 18:30Z to 12-27 22:30Z (76.5 h); last bar before it 12-24 18:00Z mid 0.8083 ref 0.808; first open bar after it 12-27 23:00Z mid 0.8034 ref 0.8031: mid -0.61%, ref -0.61%
+   ordinary 2.5 h |move| on open bars 12-28..12-30: n 123, median 0.38%, p90 1.11%
+KXBRENTFUTURE: longest closed run 12-24 18:30Z to 12-27 22:30Z (76.5 h); last bar before it 12-24 18:00Z mid 0.8861 ref 0.8868; first open bar after it 12-27 23:00Z mid 0.87755 ref 0.8786: mid -0.96%, ref -0.92%
+   ordinary 2.5 h |move| on open bars 12-28..12-30: n 123, median 0.41%, p90 0.99%
+
+=== (D) PERP REFERENCE at the full frames (ts - ref_ts; negative = index newer than the frame, as in frames before the 12-29 perps-first fix); open = share of frames with the perp open; stale_ref = share flagged by the adapter; m4 does NOT read ref: its flat test is the perp's own bid/ask mid.
+ser        day  frames  open%  median ref age (min)  share age>5min  share age<0  stale_ref%
+KXWTI     12-25     47    0.0          1088.8         100.0%        0.0%       0.0
+KXWTI     12-26     47    0.0          2485.6         100.0%        0.0%       0.0
+KXWTI     12-27     46    4.3          3853.7          95.7%        4.3%       0.0
+KXWTI     12-28     47   95.7            -1.1           4.3%       95.7%       0.0
+KXWTI     12-29     47   95.7             0.0           4.3%       31.9%       0.0
+KXWTI     12-30     47   95.7             0.0           4.3%        0.0%       0.0
+KXWTI     12-31      9  100.0             0.0           0.0%        0.0%       0.0
+KXBRENTD  12-25     47    0.0          1073.8         100.0%        0.0%       0.0
+KXBRENTD  12-26     47    0.0          2470.6         100.0%        0.0%       0.0
+KXBRENTD  12-27     46    4.3          3838.7          95.7%        4.3%       0.0
+KXBRENTD  12-28     47   95.7            -1.1           4.3%       95.7%       0.0
+KXBRENTD  12-29     47   95.7             0.0           8.5%       27.7%       4.3
+KXBRENTD  12-30     47   95.7             0.0           8.5%        0.0%       8.5
+KXBRENTD  12-31      9  100.0             0.0          22.2%        0.0%      22.2
+KXGOLDD   12-25     47  100.0            -1.4           0.0%      100.0%       0.0
+KXGOLDD   12-26     47  100.0            -1.1           6.4%       91.5%       0.0
+KXGOLDD   12-27     46  100.0            -1.1           0.0%      100.0%       0.0
+KXGOLDD   12-28     47  100.0            -1.1           0.0%      100.0%       0.0
+KXGOLDD   12-29     47  100.0             0.0           0.0%       31.9%       0.0
+KXGOLDD   12-30     47  100.0             0.0           0.0%        0.0%       0.0
+KXGOLDD   12-31      9  100.0             0.0           0.0%        0.0%       0.0
+
+=== (E) KXWTI by UTC hour: day,hour,frames,select_frames,wide_frames  (CSV; 'select' = wide AND perp gate)
+12-25,00,2,2,2
+12-25,01,2,2,2
+12-25,02,2,2,2
+12-25,03,1,1,1
+12-25,04,2,2,2
+12-25,05,2,2,2
+12-25,06,2,2,2
+12-25,07,2,2,2
+12-25,08,2,2,2
+12-25,09,2,2,2
+12-25,10,2,2,2
+12-25,11,2,2,2
+12-25,12,2,2,2
+12-25,13,2,2,2
+12-25,14,2,2,2
+12-25,15,2,2,2
+12-25,16,2,2,2
+12-25,17,2,2,2
+12-25,18,2,2,2
+12-25,19,2,2,2
+12-25,20,2,0,2
+12-25,21,2,0,2
+12-25,22,2,0,2
+12-25,23,2,1,2
+12-26,00,2,2,2
+12-26,01,2,2,2
+12-26,02,2,2,2
+12-26,03,2,2,2
+12-26,04,1,1,1
+12-26,05,2,2,2
+12-26,06,2,2,2
+12-26,07,2,2,2
+12-26,08,2,2,2
+12-26,09,2,2,2
+12-26,10,2,2,2
+12-26,11,2,2,2
+12-26,12,2,2,2
+12-26,13,2,2,2
+12-26,14,2,2,2
+12-26,15,2,2,2
+12-26,16,2,2,2
+12-26,17,2,2,2
+12-26,18,2,2,2
+12-26,19,2,2,2
+12-26,20,2,0,2
+12-26,21,2,0,2
+12-26,22,2,0,2
+12-26,23,2,1,2
+12-27,00,1,1,1
+12-27,01,2,2,2
+12-27,02,2,2,2
+12-27,03,2,2,2
+12-27,04,2,2,2
+12-27,05,2,2,2
+12-27,06,2,2,2
+12-27,07,2,2,2
+12-27,08,2,2,2
+12-27,09,2,2,2
+12-27,10,2,2,2
+12-27,11,2,2,2
+12-27,12,2,2,2
+12-27,13,2,2,2
+12-27,14,2,2,2
+12-27,15,2,2,2
+12-27,16,2,2,2
+12-27,17,2,2,2
+12-27,18,2,2,2
+12-27,19,2,2,2
+12-27,20,1,0,1
+12-27,21,2,0,2
+12-27,22,2,0,2
+12-27,23,2,1,2
+12-28,00,2,1,2
+12-28,01,2,0,2
+12-28,02,2,0,2
+12-28,03,2,0,2
+12-28,04,2,2,2
+12-28,05,2,1,2
+12-28,06,2,2,2
+12-28,07,2,0,2
+12-28,08,2,0,2
+12-28,09,2,1,2
+12-28,10,2,2,2
+12-28,11,2,1,2
+12-28,12,2,1,2
+12-28,13,2,1,2
+12-28,14,2,0,2
+12-28,15,1,0,1
+12-28,16,2,0,1
+12-28,17,2,0,1
+12-28,18,2,0,0
+12-28,19,2,0,0
+12-28,20,2,0,0
+12-28,21,2,0,0
+12-28,22,2,0,2
+12-28,23,2,0,0
+12-29,00,2,0,0
+12-29,01,2,0,2
+12-29,02,2,2,2
+12-29,03,2,2,2
+12-29,04,2,1,2
+12-29,05,2,2,2
+12-29,06,2,0,2
+12-29,07,2,0,2
+12-29,08,2,0,2
+12-29,09,2,1,2
+12-29,10,1,0,1
+12-29,11,2,0,2
+12-29,12,2,0,2
+12-29,13,2,2,2
+12-29,14,2,0,1
+12-29,15,2,0,2
+12-29,16,2,0,2
+12-29,17,2,0,2
+12-29,18,2,1,2
+12-29,19,2,0,1
+12-29,20,2,0,0
+12-29,21,2,0,0
+12-29,22,2,0,2
+12-29,23,2,0,0
+12-30,00,2,1,1
+12-30,01,2,1,2
+12-30,02,2,1,2
+12-30,03,2,1,2
+12-30,04,2,0,2
+12-30,05,2,1,2
+12-30,06,2,0,2
+12-30,07,2,2,2
+12-30,08,1,0,1
+12-30,09,2,0,2
+12-30,10,2,0,1
+12-30,11,2,0,1
+12-30,12,2,2,2
+12-30,13,2,0,2
+12-30,14,2,1,2
+12-30,15,2,0,2
+12-30,16,2,0,2
+12-30,17,2,0,2
+12-30,18,2,1,2
+12-30,19,2,0,0
+12-30,20,2,0,0
+12-30,21,2,0,0
+12-30,22,2,0,2
+12-30,23,2,0,0
+12-31,00,2,1,1
+12-31,01,2,0,2
+12-31,02,2,1,2
+12-31,03,1,0,1
+12-31,04,2,1,2
+
+=== (F) KXWTI wide rungs seen (any gate): count, distinct events, distinct rungs, median spread, median ybs/yas, per day
+12-25: 186 rung-frames, events ['26DEC2818', '26DEC2918'], rungs 14, spread med 4.0, ybs med 500.0, yas med 500.0, ybs<10 share 0%, yas<10 share 0%
+12-26: 187 rung-frames, events ['26DEC2818', '26DEC2918'], rungs 12, spread med 4, ybs med 502.0, yas med 503.0, ybs<10 share 0%, yas<10 share 0%
+12-27: 173 rung-frames, events ['26DEC2818', '26DEC2918'], rungs 14, spread med 4, ybs med 500.0, yas med 500.0, ybs<10 share 0%, yas<10 share 0%
+12-28: 67 rung-frames, events ['26DEC2918'], rungs 9, spread med 4, ybs med 500.0, yas med 505.0, ybs<10 share 0%, yas<10 share 0%
+12-29: 71 rung-frames, events ['26DEC3018'], rungs 8, spread med 4, ybs med 505.0, yas med 506.0, ybs<10 share 0%, yas<10 share 0%
+12-30: 70 rung-frames, events ['26DEC3118'], rungs 9, spread med 4.0, ybs med 505.0, yas med 506.0, ybs<10 share 0%, yas<10 share 0%
+12-31: 16 rung-frames, events ['27JAN0418'], rungs 9, spread med 4.0, ybs med 509.0, yas med 510.0, ybs<10 share 0%, yas<10 share 0%

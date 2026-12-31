@@ -1,0 +1,509 @@
+# p8-natgas-fair-2026-12-31 output (asof 12-31 05:30Z; 727 frames with KXNATGASD rungs; 2942 HHGAS perp rows; 728 HHGAS hourly candles 11-16 17:00Z..12-31 01:00Z)
+
+== 1. SETTLEMENT PRINT (Pyth NATGAS 1-min close at the close) vs HHGAS PERP: index `ref` of the last recorded frame at or before the close, hourly candle close ending 22:00Z
+event                    print   ref@close candle22Z  book@close | ln(print/ref)  ln(print/candle)   [ref = last OPEN perp row within 30 min before the close]
+26NOV1617                 3.499       n/a    3.3540       n/a |         n/a           4.23%
+26NOV1717                 3.580       n/a    3.4490       n/a |         n/a           3.73%
+26NOV1817                 3.777       n/a    3.6490       n/a |         n/a           3.45%
+26NOV1917                 3.665       n/a    3.5530       n/a |         n/a           3.10%
+26NOV2317                 3.536       n/a    3.4960       n/a |         n/a           1.14%
+26NOV2417                 3.671       n/a    3.6310       n/a |         n/a           1.10%
+26NOV2517                 3.675       n/a    3.7140       n/a |         n/a          -1.06%
+26NOV3017                 3.408       n/a    3.3860       n/a |         n/a           0.65%
+26DEC0117                 3.512       n/a    3.4690       n/a |         n/a           1.23%
+26DEC0217                 3.511       n/a    3.4650       n/a |         n/a           1.32%
+26DEC0317                 3.682       n/a    3.5940       n/a |         n/a           2.42%
+26DEC0717                 3.483       n/a    3.3810       n/a |         n/a           2.97%
+26DEC0817                 3.488       n/a    3.4410       n/a |         n/a           1.36%
+26DEC0917                 3.467       n/a    3.4930       n/a |         n/a          -0.75%
+26DEC1017                 3.638       n/a    3.7780       n/a |         n/a          -3.78%
+26DEC1417                 3.339       n/a    3.5800       n/a |         n/a          -6.97%
+26DEC1517                 3.355       n/a    3.5730       n/a |         n/a          -6.30%
+26DEC1617                 3.326       n/a    3.5620       n/a |         n/a          -6.86%
+26DEC1717                 3.157       n/a    3.3130       n/a |         n/a          -4.82%
+26DEC2117                 3.134    3.2180    3.2070    3.2090 |      -2.64%          -2.30%
+26DEC2217                 3.163    3.2410    3.2150    3.2170 |      -2.44%          -1.63%
+26DEC2317                 3.180    3.2420    3.2210    3.2235 |      -1.93%          -1.28%
+26DEC2817                 2.750    2.7470    2.7290    2.7285 |       0.11%           0.77%
+26DEC2917                 2.793    2.7700    2.7530    2.7535 |       0.83%           1.44%
+26DEC3017                 2.762    2.7160    2.7020    2.7010 |       1.68%           2.20%
+   one-step change of that basis (next listed day minus this one): n=5, sd 0.70%, mean abs 0.86%, last 5: 0.21% 0.51% 2.04% 0.72% 0.85%
+basis ln(print/ref (recorded days)): n=6 mean -0.73% sd 1.84% min -2.64% max 1.68% lag-1 corr 0.92 (consecutive entries, not all consecutive trading days)
+   one-step change of that basis (next listed day minus this one): n=24, sd 1.57%, mean abs 1.23%, last 5: 0.67% 0.35% 2.05% 0.68% 0.75%
+basis ln(print/candle close (all days with one)): n=25 mean -0.19% sd 3.33% min -6.97% max 4.23% lag-1 corr 0.89 (consecutive entries, not all consecutive trading days)
+last frame: HHGAS ref 2.7110, book mid 2.6730 at 12-31 04:46Z. The desk book's 'basis -0.0029' is book mid minus ref (the perp's own book vs its index), not print vs perp.
+
+== 2. ONE-DAY-HORIZON SIGMA OF THE HHGAS PERP (log return to S = 12-31 22:00Z; windows end at the last candle/frame)
+  now (12-31 04:46Z, 17.2 open h to close)                                       sigma_7d 3.95%  sigma_30d 2.99%  sigma_aligned 3.03%  (hourly obs 7d 87, 30d 486; aligned buckets on fallback 0)
+  12 h before the close (hypothetical clock: today's windows, the hours from 12-31 10:00Z) sigma_7d 3.26%  sigma_30d 2.49%  sigma_aligned 2.73%  (hourly obs 7d 90, 30d 489; aligned buckets on fallback 0)
+   3 h before the close (hypothetical clock: today's windows, the hours from 12-31 19:00Z) sigma_7d 1.63%  sigma_30d 1.24%  sigma_aligned 0.82%  (hourly obs 7d 90, 30d 489; aligned buckets on fallback 0)
+   1 h before the close (hypothetical clock: today's windows, the hours from 12-31 21:00Z) sigma_7d 0.94%  sigma_30d 0.72%  sigma_aligned 0.34%  (hourly obs 7d 90, 30d 489; aligned buckets on fallback 0)
+  22:00Z close-to-close, candle closes: 1-day-apart pairs n=22 sd 3.29% (last 10: 3.51%); all pairs up to a weekend n=26 sd 3.48%
+  hourly returns trailing 30d: n 489, sd 0.72%, excess kurtosis 14.30, share beyond 3 sd 1.23% (Gaussian 0.27%), max |r| 6.44%
+   1-h rolling log returns, trailing 30d: n 481 (~481 independent), sd 0.65%; empirical q1/q5/q50/q95/q99 = -1.74% -1.02% -0.00% 1.02% 2.03%; Gaussian(sd) q1/q99 = -1.51% 1.51%; excess kurtosis 3.32
+   3-h rolling log returns, trailing 30d: n 465 (~155 independent), sd 1.09%; empirical q1/q5/q50/q95/q99 = -4.32% -1.53% -0.00% 1.86% 3.21%; Gaussian(sd) q1/q99 = -2.54% 2.54%; excess kurtosis 4.70
+  12-h rolling log returns, trailing 30d: n 396 (~33 independent), sd 1.98%; empirical q1/q5/q50/q95/q99 = -5.89% -3.11% 0.01% 2.93% 5.38%; Gaussian(sd) q1/q99 = -4.60% 4.60%; excess kurtosis 2.60
+
+== 3a. LIVE LADDER at the last recorded frame, fair from the PREVIOUS frame's ref
+quote frame 12-31 04:30Z (fine=0); previous-frame perp row 12-31 04:28Z: ref 2.7120; H 17.52 h; sigma_7d 3.98% sigma_30d 3.01% sigma_aligned 3.03%; empirical windows 351; basisAdj b = 1.68% (last settled day)
+ladder lognormal fit, 27 two-sided rungs spread <= 6c, rmse 1.4c: centre offset vs ref 1.77% (ladder centre 2.7605 vs ref 2.7120), implied sigma 3.30%
+strike  yb    ya    mid  | z_al  | G_7d  G_30d G_al  Emp   basisAdj | mid-G_al mid-G_30d mid-Emp (cents)
+2.715  0.68  0.70  0.690 | +0.04 | 0.481 0.479 0.479 0.501 0.692    |  +21.1   +21.1   +18.9
+2.720  0.66  0.68  0.670 | +0.10 | 0.463 0.455 0.455 0.462 0.670    |  +21.5   +21.5   +20.8
+2.725  0.64  0.65  0.645 | +0.16 | 0.444 0.431 0.431 0.405 0.648    |  +21.4   +21.4   +24.0
+2.730  0.62  0.63  0.625 | +0.22 | 0.426 0.407 0.408 0.376 0.626    |  +21.7   +21.8   +24.9
+2.735  0.59  0.60  0.595 | +0.28 | 0.408 0.384 0.385 0.345 0.603    |  +21.0   +21.1   +25.0
+2.740  0.58  0.59  0.585 | +0.34 | 0.391 0.361 0.362 0.308 0.579    |  +22.3   +22.4   +27.7
+2.745  0.57  0.61  0.590 | +0.40 | 0.373 0.339 0.340 0.296 0.556    |  +25.0   +25.1   +29.4
+2.750  0.55  0.59  0.570 | +0.46 | 0.356 0.317 0.318 0.268 0.532    |  +25.2   +25.3   +30.2
+2.755  0.52  0.53  0.525 | +0.52 | 0.339 0.296 0.297 0.242 0.508    |  +22.8   +22.9   +28.3
+2.760  0.50  0.51  0.505 | +0.58 | 0.323 0.275 0.276 0.202 0.484    |  +22.9   +23.0   +30.3
+2.765  0.48  0.53  0.505 | +0.64 | 0.307 0.255 0.257 0.179 0.460    |  +24.8   +25.0   +32.6
+2.770  0.46  0.51  0.485 | +0.70 | 0.291 0.237 0.238 0.157 0.437    |  +24.7   +24.8   +32.8
+2.775  0.42  0.43  0.425 | +0.76 | 0.276 0.218 0.220 0.128 0.414    |  +20.5   +20.7   +29.7
+2.800  0.30  0.33  0.315 | +1.05 | 0.206 0.141 0.143 0.034 0.304    |  +17.2   +17.4   +28.1
+2.805  0.29  0.30  0.295 | +1.11 | 0.193 0.128 0.130 0.034 0.283    |  +16.5   +16.7   +26.1
+2.810  0.27  0.29  0.280 | +1.17 | 0.181 0.116 0.118 0.034 0.264    |  +16.2   +16.4   +24.6
+2.815  0.25  0.27  0.260 | +1.23 | 0.170 0.105 0.107 0.031 0.245    |  +15.3   +15.5   +22.9
+2.820  0.24  0.26  0.250 | +1.29 | 0.159 0.095 0.096 0.028 0.227    |  +15.4   +15.5   +22.2
+2.830  0.21  0.23  0.220 | +1.40 | 0.138 0.077 0.078 0.020 0.193    |  +14.2   +14.3   +20.0
+2.835  0.19  0.22  0.205 | +1.46 | 0.129 0.068 0.070 0.014 0.178    |  +13.5   +13.7   +19.1   <== P8-07 rung
+2.840  0.19  0.21  0.200 | +1.52 | 0.120 0.061 0.062 0.011 0.163    |  +13.8   +13.9   +18.9   <== P8-07 rung
+2.845  0.17  0.20  0.185 | +1.58 | 0.111 0.054 0.056 0.009 0.149    |  +12.9   +13.1   +17.6
+2.850  0.15  0.19  0.170 | +1.64 | 0.103 0.048 0.049 0.009 0.136    |  +12.1   +12.2   +16.1
+2.855  0.14  0.18  0.160 | +1.69 | 0.095 0.043 0.044 0.006 0.124    |  +11.6   +11.7   +15.4
+2.860  0.13  0.17  0.150 | +1.75 | 0.088 0.038 0.039 0.006 0.113    |  +11.1   +11.2   +14.4
+2.900  0.07  0.11  0.090 | +2.21 | 0.044 0.013 0.013 0.006 0.047    |   +7.7    +7.7    +8.4
+2.925  0.04  0.08  0.060 | +2.49 | 0.028 0.006 0.006 0.003 0.025    |   +5.4    +5.4    +5.7
+live P8-07 rungs, bot quotes one tick inside the best bid on each side:
+  T2.835 YES 0.19/0.22 NO bid 0.78 mid 0.205 | fair G_7d 0.129 G_30d 0.068 G_al 0.070 Emp 0.014 basisAdj 0.178 | mid-G_al +13.5c | YES bid 0.20 EV -13.0c, NO bid 0.79 EV +14.0c (fair G_al, before fee)
+  T2.840 YES 0.19/0.21 NO bid 0.79 mid 0.200 | fair G_7d 0.120 G_30d 0.061 G_al 0.062 Emp 0.011 basisAdj 0.163 | mid-G_al +13.8c | YES bid 0.20 EV -13.8c, NO bid 0.80 EV +13.8c (fair G_al, before fee)
+sensitivity: change in a rung's Gaussian P(YES) (cents) per +1% shift of the centre F, sigma_aligned 3.03%:
+  T2.835: +5.5c per +1% centre, +0.9c per +0.2% (one tick of the print is about 0.18%)
+  T2.840: +5.1c per +1% centre, +0.9c per +0.2% (one tick of the print is about 0.18%)
+
+== 3b. RECORDED CLOSES at 1h, 3h, 12h before the close (the frame nearest the target within tolerance; previous frame's ref)
+  skip KXNATGASD-26DEC2417 1h: no fresh open previous-frame ref
+event      h  frame        F_prev  sig_7d sig_30d sig_al | ladder centre vs ref, ladder sigma | print  ln(print/F_prev) | fit rungs
+26DEC2117  3  12-21 19:12Z  3.2350  1.26% 1.36% 0.97% |   -2.84%    0.87% | 3.134  -3.17% | 22
+26DEC2117 12  12-21 10:00Z  3.1930  2.48% 2.66% 2.99% |   -3.40%    2.54% | 3.134  -1.87% | 32
+26DEC2217  1  12-22 20:51Z  3.2630  0.85% 0.95% 0.45% |   -2.43%    0.46% | 3.163  -3.11% | 11
+26DEC2217  3  12-22 18:48Z  3.2630  1.28% 1.43% 1.11% |   -2.35%    1.24% | 3.163  -3.11% | 28
+26DEC2217 12  12-22 10:04Z  3.3140  2.42% 2.63% 2.95% |   -2.99%    2.85% | 3.163  -4.66% | 26
+26DEC2317  1  12-23 20:50Z  3.2460  0.78% 0.91% 0.48% |   -1.86%    0.41% | 3.180  -2.05% | 11
+26DEC2317  3  12-23 18:48Z  3.2240  1.17% 1.36% 1.11% |   -2.49%    1.14% | 3.180  -1.37% | 22
+26DEC2317 12  12-23 10:07Z  3.2370  2.31% 2.52% 2.90% |   -2.02%    3.14% | 3.180  -1.78% | 24
+26DEC2417  3  12-24 18:48Z  3.1560  0.45% 0.59% 0.73% |   -0.96%    1.52% | 3.103  -1.69% | 33
+26DEC2417 12  12-24 10:07Z  3.1360  1.85% 2.12% 2.71% |   -1.27%    3.03% | 3.103  -1.06% | 25
+26DEC2817  1  12-28 21:00Z  2.7580  0.92% 0.74% 0.35% |   -0.14%    0.22% | 2.750  -0.29% | 4
+26DEC2817  3  12-28 19:01Z  2.7630  1.58% 1.27% 0.83% |   -0.04%    2.19% | 2.750  -0.47% | 20
+26DEC2817 12  12-28 09:50Z  2.9130  2.98% 2.51% 2.73% |   -0.02%    3.16% | 2.750  -5.76% | 51
+26DEC2917  1  12-29 21:00Z  2.7630  0.90% 0.72% 0.36% |    0.83%    0.42% | 2.793  1.08% | 4
+26DEC2917  3  12-29 19:00Z  2.7370  1.55% 1.25% 0.84% |    1.15%    1.01% | 2.793  2.03% | 25
+26DEC2917 12  12-29 09:59Z  2.7530  3.11% 2.51% 2.79% |    0.22%    2.98% | 2.793  1.44% | 27
+26DEC3017  1  12-30 20:59Z  2.7200  0.96% 0.73% 0.36% |    1.61%    0.40% | 2.762  1.53% | 10
+26DEC3017  3  12-30 19:00Z  2.7000  1.65% 1.25% 0.83% |    1.53%    0.86% | 2.762  2.27% | 23
+26DEC3017 12  12-30 10:03Z  2.6980  3.18% 2.48% 2.73% |    1.00%    2.74% | 2.762  2.34% | 29
+
+   centre error vs the PRINT (settled closes only; per close day, % of price) and ladder sigma / perp sigma_aligned:
+    1h: 5 close days: mean |ladder centre - print| 0.27% vs mean |perp ref - print| 1.61%; ladder implied sigma / perp sigma_aligned: mean 0.95 (days: 1.02 0.84 0.62 1.16 1.12)
+    3h: 7 close days: mean |ladder centre - print| 0.71% vs mean |perp ref - print| 2.02%; ladder implied sigma / perp sigma_aligned: mean 1.42 (days: 0.89 1.11 1.03 2.07 2.62 1.21 1.03)
+   12h: 7 close days: mean |ladder centre - print| 1.71% vs mean |perp ref - print| 2.70%; ladder implied sigma / perp sigma_aligned: mean 1.04 (days: 0.85 0.97 1.08 1.12 1.16 1.07 1.00)
+
+== 3c. MID minus PERP-VOL FAIR in cents, by wing and distance z = ln(K/F)/sigma_aligned. Rungs: two-sided, spread <= 10c, mid in [0.02,0.98].
+   upper wing = strike above F (YES cheap/unlikely), lower = strike below F. cells: mean over close days of the day's mean over rungs (days d / rungs r). Positive = ladder RICHER than the fair.
+
+-- LAST 3 DAYS (frames after 12-28 05:30Z)
+  fair = Gaussian sigma_aligned
+     1h upper  0.0-0.5: +13.9 (2d/2r)  0.5-1.0: +29.9 (2d/2r)  1.0-1.5: -6.4 (1d/1r)  1.5-2.0: +44.5 (2d/2r)  2.0-3.0: +49.3 (3d/4r)  3.0-inf: +18.8 (2d/14r)
+     1h lower  0.0-0.5: +9.6 (2d/2r)  0.5-1.0: +2.1 (2d/2r)  1.0-1.5: +2.6 (1d/1r)  1.5-2.0: -0.3 (1d/1r)  2.0-3.0: -1.6 (1d/1r)  3.0-inf:   -- (0d/0r)
+     3h upper  0.0-0.5: +32.3 (3d/7r)  0.5-1.0: +41.8 (3d/7r)  1.0-1.5: +41.9 (3d/7r)  1.5-2.0: +34.0 (3d/7r)  2.0-3.0: +19.0 (3d/14r)  3.0-inf: +4.8 (3d/44r)
+     3h lower  0.0-0.5: +15.2 (2d/4r)  0.5-1.0: +1.6 (2d/5r)  1.0-1.5: -6.8 (2d/5r)  1.5-2.0: -10.4 (2d/3r)  2.0-3.0: -18.8 (1d/4r)  3.0-inf:   -- (0d/0r)
+    12h upper  0.0-0.5: +7.3 (3d/20r)  0.5-1.0: +6.0 (3d/20r)  1.0-1.5: +5.0 (3d/17r)  1.5-2.0: +3.9 (3d/17r)  2.0-3.0: +2.9 (3d/15r)  3.0-inf: +2.4 (1d/1r)
+    12h lower  0.0-0.5: +0.6 (2d/13r)  0.5-1.0: -0.0 (2d/6r)  1.0-1.5:   -- (0d/0r)  1.5-2.0:   -- (0d/0r)  2.0-3.0:   -- (0d/0r)  3.0-inf:   -- (0d/0r)
+  fair = Gaussian sigma_7d
+     1h upper  0.0-0.5: +9.1 (2d/2r)  0.5-1.0: +14.9 (2d/2r)  1.0-1.5: -27.2 (1d/1r)  1.5-2.0: +23.1 (2d/2r)  2.0-3.0: +31.4 (3d/4r)  3.0-inf: +15.5 (2d/14r)
+     1h lower  0.0-0.5: +16.9 (2d/2r)  0.5-1.0: +18.9 (2d/2r)  1.0-1.5: +24.1 (1d/1r)  1.5-2.0: +20.5 (1d/1r)  2.0-3.0: +15.8 (1d/1r)  3.0-inf:   -- (0d/0r)
+     3h upper  0.0-0.5: +28.4 (3d/7r)  0.5-1.0: +30.3 (3d/7r)  1.0-1.5: +27.2 (3d/7r)  1.5-2.0: +20.3 (3d/7r)  2.0-3.0: +10.2 (3d/14r)  3.0-inf: +3.3 (3d/44r)
+     3h lower  0.0-0.5: +19.3 (2d/4r)  0.5-1.0: +12.9 (2d/5r)  1.0-1.5: +7.8 (2d/5r)  1.5-2.0: +3.5 (2d/3r)  2.0-3.0: -9.4 (1d/4r)  3.0-inf:   -- (0d/0r)
+    12h upper  0.0-0.5: +6.3 (3d/20r)  0.5-1.0: +3.6 (3d/20r)  1.0-1.5: +2.4 (3d/17r)  1.5-2.0: +1.9 (3d/17r)  2.0-3.0: +2.2 (3d/15r)  3.0-inf: +2.2 (1d/1r)
+    12h lower  0.0-0.5: +1.6 (2d/13r)  0.5-1.0: +2.0 (2d/6r)  1.0-1.5:   -- (0d/0r)  1.5-2.0:   -- (0d/0r)  2.0-3.0:   -- (0d/0r)  3.0-inf:   -- (0d/0r)
+  fair = Gaussian sigma_30d
+     1h upper  0.0-0.5: +9.8 (2d/2r)  0.5-1.0: +17.4 (2d/2r)  1.0-1.5: -23.2 (1d/1r)  1.5-2.0: +28.4 (2d/2r)  2.0-3.0: +37.0 (3d/4r)  3.0-inf: +17.6 (2d/14r)
+     1h lower  0.0-0.5: +15.7 (2d/2r)  0.5-1.0: +16.0 (2d/2r)  1.0-1.5: +19.8 (1d/1r)  1.5-2.0: +15.4 (1d/1r)  2.0-3.0: +10.5 (1d/1r)  3.0-inf:   -- (0d/0r)
+     3h upper  0.0-0.5: +29.5 (3d/7r)  0.5-1.0: +33.9 (3d/7r)  1.0-1.5: +32.4 (3d/7r)  1.5-2.0: +25.9 (3d/7r)  2.0-3.0: +14.7 (3d/14r)  3.0-inf: +4.4 (3d/44r)
+     3h lower  0.0-0.5: +18.1 (2d/4r)  0.5-1.0: +9.5 (2d/5r)  1.0-1.5: +2.9 (2d/5r)  1.5-2.0: -1.8 (2d/3r)  2.0-3.0: -13.9 (1d/4r)  3.0-inf:   -- (0d/0r)
+    12h upper  0.0-0.5: +8.3 (3d/20r)  0.5-1.0: +8.1 (3d/20r)  1.0-1.5: +7.0 (3d/17r)  1.5-2.0: +5.2 (3d/17r)  2.0-3.0: +3.3 (3d/15r)  3.0-inf: +2.5 (1d/1r)
+    12h lower  0.0-0.5: -0.5 (2d/13r)  0.5-1.0: -2.1 (2d/6r)  1.0-1.5:   -- (0d/0r)  1.5-2.0:   -- (0d/0r)  2.0-3.0:   -- (0d/0r)  3.0-inf:   -- (0d/0r)
+  fair = empirical 30d
+     1h upper  0.0-0.5: +12.1 (2d/2r)  0.5-1.0: +25.5 (2d/2r)  1.0-1.5: -12.9 (1d/1r)  1.5-2.0: +37.0 (2d/2r)  2.0-3.0: +43.4 (3d/4r)  3.0-inf: +17.0 (2d/14r)
+     1h lower  0.0-0.5: +12.3 (2d/2r)  0.5-1.0: +8.3 (2d/2r)  1.0-1.5: +9.8 (1d/1r)  1.5-2.0: +6.9 (1d/1r)  2.0-3.0: +5.4 (1d/1r)  3.0-inf:   -- (0d/0r)
+     3h upper  0.0-0.5: +34.8 (3d/7r)  0.5-1.0: +44.3 (3d/7r)  1.0-1.5: +41.6 (3d/7r)  1.5-2.0: +31.2 (3d/7r)  2.0-3.0: +16.1 (3d/14r)  3.0-inf: +4.1 (3d/44r)
+     3h lower  0.0-0.5: +13.5 (2d/4r)  0.5-1.0: -1.0 (2d/5r)  1.0-1.5: -6.5 (2d/5r)  1.5-2.0: -9.5 (2d/3r)  2.0-3.0: -16.6 (1d/4r)  3.0-inf:   -- (0d/0r)
+    12h upper  0.0-0.5: +15.9 (3d/20r)  0.5-1.0: +16.7 (3d/20r)  1.0-1.5: +11.4 (3d/17r)  1.5-2.0: +6.3 (3d/17r)  2.0-3.0: +3.3 (3d/15r)  3.0-inf: +2.2 (1d/1r)
+    12h lower  0.0-0.5: -5.4 (2d/13r)  0.5-1.0: -15.7 (2d/6r)  1.0-1.5:   -- (0d/0r)  1.5-2.0:   -- (0d/0r)  2.0-3.0:   -- (0d/0r)  3.0-inf:   -- (0d/0r)
+
+-- ALL RECORDED DAYS
+  fair = Gaussian sigma_aligned
+     1h upper  0.0-0.5: +13.9 (2d/2r)  0.5-1.0: +29.9 (2d/2r)  1.0-1.5: -6.4 (1d/1r)  1.5-2.0: +44.5 (2d/2r)  2.0-3.0: +49.3 (3d/4r)  3.0-inf: +18.8 (2d/14r)
+     1h lower  0.0-0.5: +9.6 (2d/2r)  0.5-1.0: +2.1 (2d/2r)  1.0-1.5: +2.6 (1d/1r)  1.5-2.0: -47.7 (2d/2r)  2.0-3.0: -63.5 (3d/5r)  3.0-inf: -31.4 (2d/28r)
+     3h upper  0.0-0.5: +8.5 (5d/13r)  0.5-1.0: +18.8 (5d/10r)  1.0-1.5: +31.7 (4d/10r)  1.5-2.0: +26.3 (4d/8r)  2.0-3.0: +19.0 (3d/14r)  3.0-inf: +4.8 (3d/44r)
+     3h lower  0.0-0.5: -23.3 (5d/11r)  0.5-1.0: -34.5 (5d/14r)  1.0-1.5: -46.8 (6d/16r)  1.5-2.0: -45.1 (6d/16r)  2.0-3.0: -37.8 (5d/28r)  3.0-inf: -8.8 (4d/59r)
+    12h upper  0.0-0.5: +2.0 (4d/24r)  0.5-1.0: +2.4 (4d/23r)  1.0-1.5: +5.0 (3d/17r)  1.5-2.0: +3.9 (3d/17r)  2.0-3.0: +2.9 (3d/15r)  3.0-inf: +2.4 (1d/1r)
+    12h lower  0.0-0.5: -5.5 (3d/21r)  0.5-1.0: -20.0 (6d/30r)  1.0-1.5: -23.3 (4d/21r)  1.5-2.0: -17.3 (3d/20r)  2.0-3.0: -6.7 (3d/26r)  3.0-inf: -3.2 (3d/7r)
+  fair = Gaussian sigma_7d
+     1h upper  0.0-0.5: +9.1 (2d/2r)  0.5-1.0: +14.9 (2d/2r)  1.0-1.5: -27.2 (1d/1r)  1.5-2.0: +23.1 (2d/2r)  2.0-3.0: +31.4 (3d/4r)  3.0-inf: +15.5 (2d/14r)
+     1h lower  0.0-0.5: +16.9 (2d/2r)  0.5-1.0: +18.9 (2d/2r)  1.0-1.5: +24.1 (1d/1r)  1.5-2.0: -32.9 (2d/2r)  2.0-3.0: -53.3 (3d/5r)  3.0-inf: -30.8 (2d/28r)
+     3h upper  0.0-0.5: +7.4 (5d/13r)  0.5-1.0: +13.9 (5d/10r)  1.0-1.5: +22.8 (4d/10r)  1.5-2.0: +17.1 (4d/8r)  2.0-3.0: +10.2 (3d/14r)  3.0-inf: +3.3 (3d/44r)
+     3h lower  0.0-0.5: -22.3 (5d/11r)  0.5-1.0: -31.4 (5d/14r)  1.0-1.5: -41.5 (6d/16r)  1.5-2.0: -39.8 (6d/16r)  2.0-3.0: -35.3 (5d/28r)  3.0-inf: -8.7 (4d/59r)
+    12h upper  0.0-0.5: +2.1 (4d/24r)  0.5-1.0: +2.7 (4d/23r)  1.0-1.5: +2.4 (3d/17r)  1.5-2.0: +1.9 (3d/17r)  2.0-3.0: +2.2 (3d/15r)  3.0-inf: +2.2 (1d/1r)
+    12h lower  0.0-0.5: -6.4 (3d/21r)  0.5-1.0: -23.3 (6d/30r)  1.0-1.5: -28.4 (4d/21r)  1.5-2.0: -20.0 (3d/20r)  2.0-3.0: -7.5 (3d/26r)  3.0-inf: -3.2 (3d/7r)
+  fair = Gaussian sigma_30d
+     1h upper  0.0-0.5: +9.8 (2d/2r)  0.5-1.0: +17.4 (2d/2r)  1.0-1.5: -23.2 (1d/1r)  1.5-2.0: +28.4 (2d/2r)  2.0-3.0: +37.0 (3d/4r)  3.0-inf: +17.6 (2d/14r)
+     1h lower  0.0-0.5: +15.7 (2d/2r)  0.5-1.0: +16.0 (2d/2r)  1.0-1.5: +19.8 (1d/1r)  1.5-2.0: -33.7 (2d/2r)  2.0-3.0: -53.3 (3d/5r)  3.0-inf: -30.3 (2d/28r)
+     3h upper  0.0-0.5: +7.1 (5d/13r)  0.5-1.0: +14.3 (5d/10r)  1.0-1.5: +25.7 (4d/10r)  1.5-2.0: +20.9 (4d/8r)  2.0-3.0: +14.7 (3d/14r)  3.0-inf: +4.4 (3d/44r)
+     3h lower  0.0-0.5: -21.4 (5d/11r)  0.5-1.0: -30.5 (5d/14r)  1.0-1.5: -41.1 (6d/16r)  1.5-2.0: -40.1 (6d/16r)  2.0-3.0: -35.5 (5d/28r)  3.0-inf: -8.6 (4d/59r)
+    12h upper  0.0-0.5: +3.3 (4d/24r)  0.5-1.0: +5.2 (4d/23r)  1.0-1.5: +7.0 (3d/17r)  1.5-2.0: +5.2 (3d/17r)  2.0-3.0: +3.3 (3d/15r)  3.0-inf: +2.5 (1d/1r)
+    12h lower  0.0-0.5: -7.2 (3d/21r)  0.5-1.0: -23.1 (6d/30r)  1.0-1.5: -26.7 (4d/21r)  1.5-2.0: -19.1 (3d/20r)  2.0-3.0: -7.3 (3d/26r)  3.0-inf: -3.2 (3d/7r)
+  fair = empirical 30d
+     1h upper  0.0-0.5: +12.1 (2d/2r)  0.5-1.0: +25.5 (2d/2r)  1.0-1.5: -12.9 (1d/1r)  1.5-2.0: +37.0 (2d/2r)  2.0-3.0: +43.4 (3d/4r)  3.0-inf: +17.0 (2d/14r)
+     1h lower  0.0-0.5: +12.3 (2d/2r)  0.5-1.0: +8.3 (2d/2r)  1.0-1.5: +9.8 (1d/1r)  1.5-2.0: -41.0 (2d/2r)  2.0-3.0: -57.8 (3d/5r)  3.0-inf: -30.2 (2d/28r)
+     3h upper  0.0-0.5: +13.5 (5d/13r)  0.5-1.0: +24.4 (5d/10r)  1.0-1.5: +32.9 (4d/10r)  1.5-2.0: +24.5 (4d/8r)  2.0-3.0: +16.1 (3d/14r)  3.0-inf: +4.1 (3d/44r)
+     3h lower  0.0-0.5: -26.8 (5d/11r)  0.5-1.0: -39.6 (5d/14r)  1.0-1.5: -48.6 (6d/16r)  1.5-2.0: -45.1 (6d/16r)  2.0-3.0: -36.9 (5d/28r)  3.0-inf: -8.4 (4d/59r)
+    12h upper  0.0-0.5: +11.0 (4d/24r)  0.5-1.0: +13.6 (4d/23r)  1.0-1.5: +11.4 (3d/17r)  1.5-2.0: +6.3 (3d/17r)  2.0-3.0: +3.3 (3d/15r)  3.0-inf: +2.2 (1d/1r)
+    12h lower  0.0-0.5: -12.3 (3d/21r)  0.5-1.0: -34.1 (6d/30r)  1.0-1.5: -32.4 (4d/21r)  1.5-2.0: -21.5 (3d/20r)  2.0-3.0: -7.7 (3d/26r)  3.0-inf: -3.3 (3d/7r)
+
+-- far rungs |z| >= 1 pooled by wing: per-close-day means (cents) in the order of the days, then their mean
+  last 3 days       G_aligned  1h upp +19.5 (3d: -2.6 +12.8 +48.2) |  1h low +0.2 (1d: +0.2) |  3h upp +14.7 (3d: +9.6 +14.8 +19.6) |  3h low -7.5 (2d: -20.2 +5.2) | 12h upp +3.9 (3d: +2.5 +3.2 +6.0) | 12h low -- (0d: )
+  last 3 days       G_7d       1h upp +8.4 (3d: -22.5 +7.2 +40.7) |  1h low +20.1 (1d: +20.1) |  3h upp +9.2 (3d: +5.1 +9.1 +13.4) |  3h low +5.7 (2d: -8.1 +19.5) | 12h upp +2.2 (3d: +1.1 +1.9 +3.5) | 12h low -- (0d: )
+  last 3 days       G_30d      1h upp +11.9 (3d: -17.8 +9.7 +44.0) |  1h low +15.2 (1d: +15.2) |  3h upp +11.9 (3d: +7.2 +11.7 +16.7) |  3h low +0.8 (2d: -12.9 +14.4) | 12h upp +5.1 (3d: +3.7 +4.2 +7.3) | 12h low -- (0d: )
+  last 3 days       Emp30      1h upp +15.4 (3d: -9.4 +10.2 +45.3) |  1h low +7.4 (1d: +7.4) |  3h upp +13.4 (3d: +8.4 +13.6 +18.2) |  3h low -6.6 (2d: -18.9 +5.6) | 12h upp +7.0 (3d: +6.0 +5.5 +9.4) | 12h low -- (0d: )
+  last 3 days       basisAdj   1h upp +15.9 (3d: +2.8 +12.5 +32.2) |  1h low +95.8 (1d: +95.8) |  3h upp +12.8 (3d: +10.8 +14.3 +13.2) |  3h low +21.3 (2d: +39.3 +3.4) | 12h upp +4.0 (3d: +7.0 +2.9 +2.1) | 12h low -- (0d: )
+  all recorded days G_aligned  1h upp +19.5 (3d: -2.6 +12.8 +48.2) |  1h low -28.0 (3d: -42.4 -41.9 +0.2) |  3h upp +11.5 (4d: +1.8 +9.6 +14.8 +19.6) |  3h low -21.8 (6d: -37.1 -26.3 -34.3 -17.8 -20.2 +5.2) | 12h upp +3.9 (3d: +2.5 +3.2 +6.0) | 12h low -13.4 (4d: -17.6 -14.5 -11.5 -9.8)
+  all recorded days G_7d       1h upp +8.4 (3d: -22.5 +7.2 +40.7) |  1h low -20.4 (3d: -41.4 -39.9 +20.1) |  3h upp +9.2 (4d: +9.1 +5.1 +9.1 +13.4) |  3h low -17.1 (6d: -35.6 -25.4 -33.9 -19.1 -8.1 +19.5) | 12h upp +2.2 (3d: +1.1 +1.9 +3.5) | 12h low -16.3 (4d: -19.7 -16.4 -14.1 -14.9)
+  all recorded days G_30d      1h upp +11.9 (3d: -17.8 +9.7 +44.0) |  1h low -21.4 (3d: -40.8 -38.7 +15.2) |  3h upp +10.3 (4d: +5.8 +7.2 +11.7 +16.7) |  3h low -18.2 (6d: -35.0 -24.5 -32.6 -18.6 -12.9 +14.4) | 12h upp +5.1 (3d: +3.7 +4.2 +7.3) | 12h low -15.3 (4d: -19.0 -15.8 -13.2 -13.4)
+  all recorded days Emp30      1h upp +15.4 (3d: -9.4 +10.2 +45.3) |  1h low -24.5 (3d: -41.2 -39.7 +7.4) |  3h upp +11.5 (4d: +6.1 +8.4 +13.6 +18.2) |  3h low -21.5 (6d: -36.4 -26.3 -34.6 -18.6 -18.9 +5.6) | 12h upp +7.0 (3d: +6.0 +5.5 +9.4) | 12h low -18.0 (4d: -21.4 -17.8 -15.9 -16.9)
+  all recorded days basisAdj   1h upp +15.9 (3d: +2.8 +12.5 +32.2) |  1h low +42.2 (3d: +7.2 +23.6 +95.8) |  3h upp +12.3 (4d: +11.1 +10.8 +14.3 +13.2) |  3h low +16.6 (6d: +41.3 +4.6 -2.1 +13.1 +39.3 +3.4) | 12h upp +4.0 (3d: +7.0 +2.9 +2.1) | 12h low +5.4 (4d: +18.1 -2.1 +1.8 +3.7)
+
+== 4. SCORING ON SETTLED CLOSES: per close day mean over rungs of Brier and log loss, probabilities clipped to [0.005,0.995]
+rungs: two-sided, spread <= 10c, mid in [0.02,0.98], with a result. Every model scores the same rungs. The unit is the close day; nested rungs are averaged inside the day.
+
+-- [RECORDED frames 12-21..12-30] 1h before the close, all usable rungs: per-day Brier x1000 / log loss
+day         rungs  mid              G_al             G_7d             G_30d            Emp30            G_al+basis       
+2026-12-22    18    163.3 / 0.470   660.0 / 3.534   642.7 / 3.030   633.0 / 2.831   641.8 / 2.872   103.2 / 0.300  
+2026-12-23    15     69.9 / 0.231   524.9 / 2.678   491.5 / 1.956   469.5 / 1.637   491.2 / 1.791    78.3 / 0.255  
+2026-12-28    10     67.4 / 0.216   126.9 / 0.367   143.9 / 0.461   133.8 / 0.429   124.5 / 0.387   297.0 / 1.593  
+2026-12-29     9     24.5 / 0.097   230.7 / 0.812   185.6 / 0.508   195.8 / 0.538   215.4 / 0.631   186.4 / 0.635  
+2026-12-30    13     39.1 / 0.170   445.8 / 2.135   328.8 / 0.912   373.3 / 1.176   402.6 / 1.317   222.1 / 0.668  
+MEAN of 5 close days:    72.8 / 0.237   397.7 / 1.905   358.5 / 1.373   361.1 / 1.322   375.1 / 1.400   177.4 / 0.690  
+   G_al        minus mid: Brier x1000 +324.8 (se 83.0; model better on 0 of 5 days), log loss +1.668 (se 0.541)   [negative = model better than the ladder]
+   G_7d        minus mid: Brier x1000 +285.7 (se 75.9; model better on 0 of 5 days), log loss +1.137 (se 0.439)   [negative = model better than the ladder]
+   G_30d       minus mid: Brier x1000 +288.2 (se 74.3; model better on 0 of 5 days), log loss +1.085 (se 0.382)   [negative = model better than the ladder]
+   Emp30       minus mid: Brier x1000 +302.3 (se 77.9; model better on 0 of 5 days), log loss +1.163 (se 0.392)   [negative = model better than the ladder]
+   G_al+basis  minus mid: Brier x1000 +104.6 (se 55.4; model better on 1 of 5 days), log loss +0.453 (se 0.268)   [negative = model better than the ladder]
+
+-- [RECORDED frames 12-21..12-30] 3h before the close, all usable rungs: per-day Brier x1000 / log loss
+day         rungs  mid              G_al             G_7d             G_30d            Emp30            G_al+basis       
+2026-12-21    28     58.4 / 0.217   439.4 / 1.945   413.1 / 1.529   401.6 / 1.386   430.5 / 1.681   241.6 / 0.683  
+2026-12-22    35     86.3 / 0.283   403.3 / 1.506   384.6 / 1.299   367.7 / 1.152   414.9 / 1.483    61.6 / 0.220  
+2026-12-23    37    111.2 / 0.334   155.1 / 0.423   152.0 / 0.414   144.5 / 0.394   161.3 / 0.452   100.6 / 0.302  
+2026-12-24    36     84.8 / 0.293   225.4 / 0.737   251.7 / 1.052   238.7 / 0.892   246.9 / 0.908    34.0 / 0.131  
+2026-12-28    46     66.8 / 0.252    40.6 / 0.134    53.2 / 0.195    46.9 / 0.168    41.2 / 0.143   108.2 / 0.305  
+2026-12-29    34     86.1 / 0.269   251.3 / 0.839   206.7 / 0.570   221.6 / 0.629   247.8 / 0.747   234.0 / 0.758  
+2026-12-30    27     95.6 / 0.296   353.9 / 1.277   267.9 / 0.714   303.7 / 0.869   345.8 / 1.045   206.6 / 0.597  
+MEAN of 7 close days:    84.2 / 0.278   267.0 / 0.980   247.0 / 0.825   246.4 / 0.784   269.8 / 0.923   140.9 / 0.428  
+   G_al        minus mid: Brier x1000 +182.8 (se 55.2; model better on 1 of 7 days), log loss +0.703 (se 0.246)   [negative = model better than the ladder]
+   G_7d        minus mid: Brier x1000 +162.8 (se 49.5; model better on 1 of 7 days), log loss +0.547 (se 0.190)   [negative = model better than the ladder]
+   G_30d       minus mid: Brier x1000 +162.2 (se 48.7; model better on 1 of 7 days), log loss +0.507 (se 0.166)   [negative = model better than the ladder]
+   Emp30       minus mid: Brier x1000 +185.6 (se 54.2; model better on 1 of 7 days), log loss +0.645 (se 0.211)   [negative = model better than the ladder]
+   G_al+basis  minus mid: Brier x1000 +56.8 (se 34.6; model better on 3 of 7 days), log loss +0.150 (se 0.100)   [negative = model better than the ladder]
+
+-- [RECORDED frames 12-21..12-30] 12h before the close, all usable rungs: per-day Brier x1000 / log loss
+day         rungs  mid              G_al             G_7d             G_30d            Emp30            G_al+basis       
+2026-12-21    32    142.7 / 0.435    58.9 / 0.198    59.0 / 0.185    58.6 / 0.188    68.0 / 0.197   269.3 / 0.738  
+2026-12-22    30    131.0 / 0.390   260.6 / 0.758   284.8 / 0.921   275.0 / 0.845   315.1 / 1.363   145.3 / 0.417  
+2026-12-23    24     73.1 / 0.273    12.4 / 0.089     5.7 / 0.055     7.8 / 0.066     1.3 / 0.024    93.4 / 0.317  
+2026-12-24    27    117.9 / 0.401   131.9 / 0.418   122.3 / 0.376   124.6 / 0.390   116.5 / 0.350   126.1 / 0.404  
+2026-12-28    51    142.1 / 0.422   142.2 / 0.413   141.0 / 0.415   143.9 / 0.414   157.8 / 0.470    44.4 / 0.169  
+2026-12-29    29    117.3 / 0.371   128.3 / 0.384   130.2 / 0.392   127.2 / 0.377   133.3 / 0.379   123.1 / 0.374  
+2026-12-30    29    130.9 / 0.399   185.4 / 0.497   176.9 / 0.485   192.1 / 0.510   234.9 / 0.633   140.5 / 0.411  
+MEAN of 7 close days:   122.1 / 0.384   131.4 / 0.394   131.4 / 0.404   132.8 / 0.399   146.7 / 0.488   134.6 / 0.404  
+   G_al        minus mid: Brier x1000 +9.2 (se 26.8; model better on 2 of 7 days), log loss +0.009 (se 0.075)   [negative = model better than the ladder]
+   G_7d        minus mid: Brier x1000 +9.3 (se 29.7; model better on 3 of 7 days), log loss +0.020 (se 0.097)   [negative = model better than the ladder]
+   G_30d       minus mid: Brier x1000 +10.6 (se 29.0; model better on 2 of 7 days), log loss +0.014 (se 0.088)   [negative = model better than the ladder]
+   Emp30       minus mid: Brier x1000 +24.6 (se 35.1; model better on 3 of 7 days), log loss +0.104 (se 0.158)   [negative = model better than the ladder]
+   G_al+basis  minus mid: Brier x1000 +12.4 (se 24.5; model better on 1 of 7 days), log loss +0.020 (se 0.061)   [negative = model better than the ladder]
+
+-- [RECORDED frames 12-21..12-30] 1h before the close, far rungs only, |z| >= 1: per-day Brier x1000 / log loss
+day         rungs  mid              G_al             G_7d             G_30d            Emp30            G_al+basis       
+2026-12-22    18    163.3 / 0.470   660.0 / 3.534   642.7 / 3.030   633.0 / 2.831   641.8 / 2.872   103.2 / 0.300  
+2026-12-23    15     69.9 / 0.231   524.9 / 2.678   491.5 / 1.956   469.5 / 1.637   491.2 / 1.791    78.3 / 0.255  
+2026-12-28     6      1.5 / 0.036     3.9 / 0.051    64.2 / 0.288    43.2 / 0.226    15.6 / 0.127   495.0 / 2.652  
+2026-12-29     5     43.0 / 0.147   194.5 / 0.860   132.7 / 0.356   149.5 / 0.407   173.6 / 0.549   188.7 / 0.713  
+2026-12-30    13     39.1 / 0.170   445.8 / 2.135   328.8 / 0.912   373.3 / 1.176   402.6 / 1.317   222.1 / 0.668  
+MEAN of 5 close days:    63.4 / 0.211   365.8 / 1.851   332.0 / 1.308   333.7 / 1.256   345.0 / 1.331   217.4 / 0.917  
+   G_al        minus mid: Brier x1000 +302.5 (se 96.1; model better on 0 of 5 days), log loss +1.641 (se 0.560)   [negative = model better than the ladder]
+   G_7d        minus mid: Brier x1000 +268.6 (se 84.5; model better on 0 of 5 days), log loss +1.098 (se 0.456)   [negative = model better than the ladder]
+   G_30d       minus mid: Brier x1000 +270.3 (se 83.6; model better on 0 of 5 days), log loss +1.045 (se 0.401)   [negative = model better than the ladder]
+   Emp30       minus mid: Brier x1000 +281.6 (se 89.3; model better on 0 of 5 days), log loss +1.121 (se 0.413)   [negative = model better than the ladder]
+   G_al+basis  minus mid: Brier x1000 +154.1 (se 95.7; model better on 1 of 5 days), log loss +0.707 (se 0.497)   [negative = model better than the ladder]
+
+-- [RECORDED frames 12-21..12-30] 3h before the close, far rungs only, |z| >= 1: per-day Brier x1000 / log loss
+day         rungs  mid              G_al             G_7d             G_30d            Emp30            G_al+basis       
+2026-12-21    28     58.4 / 0.217   439.4 / 1.945   413.1 / 1.529   401.6 / 1.386   430.5 / 1.681   241.6 / 0.683  
+2026-12-22    31     95.9 / 0.305   381.4 / 1.516   365.8 / 1.298   350.8 / 1.142   385.5 / 1.463    69.2 / 0.242  
+2026-12-23    25    163.4 / 0.473    62.2 / 0.183    60.5 / 0.178    56.8 / 0.169    66.2 / 0.204   147.8 / 0.430  
+2026-12-24    27     86.0 / 0.282   198.7 / 0.708   217.2 / 1.067   209.8 / 0.893   210.7 / 0.876    45.2 / 0.170  
+2026-12-28    37     30.8 / 0.162     2.0 / 0.026    15.5 / 0.095     8.8 / 0.065     2.7 / 0.037   110.7 / 0.301  
+2026-12-29    25    108.1 / 0.312   246.7 / 0.880   191.6 / 0.527   210.8 / 0.605   237.9 / 0.744   238.0 / 0.804  
+2026-12-30    22    114.6 / 0.338   331.0 / 1.306   248.5 / 0.671   285.1 / 0.844   314.6 / 1.005   230.3 / 0.648  
+MEAN of 7 close days:    93.9 / 0.298   237.3 / 0.938   216.0 / 0.766   217.7 / 0.729   235.5 / 0.859   154.7 / 0.468  
+   G_al        minus mid: Brier x1000 +143.4 (se 64.1; model better on 2 of 7 days), log loss +0.639 (se 0.273)   [negative = model better than the ladder]
+   G_7d        minus mid: Brier x1000 +122.1 (se 59.2; model better on 2 of 7 days), log loss +0.468 (se 0.220)   [negative = model better than the ladder]
+   G_30d       minus mid: Brier x1000 +123.8 (se 58.2; model better on 2 of 7 days), log loss +0.431 (se 0.194)   [negative = model better than the ladder]
+   Emp30       minus mid: Brier x1000 +141.6 (se 62.6; model better on 2 of 7 days), log loss +0.560 (se 0.237)   [negative = model better than the ladder]
+   G_al+basis  minus mid: Brier x1000 +60.8 (se 33.4; model better on 3 of 7 days), log loss +0.170 (se 0.096)   [negative = model better than the ladder]
+
+-- [RECORDED frames 12-21..12-30] 12h before the close, far rungs only, |z| >= 1: per-day Brier x1000 / log loss
+day         rungs  mid              G_al             G_7d             G_30d            Emp30            G_al+basis       
+2026-12-21    22     67.4 / 0.264     3.2 / 0.045     1.0 / 0.024     1.6 / 0.031     0.1 / 0.007   191.5 / 0.557  
+2026-12-22    27    122.6 / 0.366   217.8 / 0.661   235.7 / 0.811   228.7 / 0.741   254.2 / 1.220   135.5 / 0.390  
+2026-12-23    19     42.8 / 0.195     5.3 / 0.055     1.7 / 0.029     2.7 / 0.037     0.2 / 0.011    53.8 / 0.221  
+2026-12-24     6     43.4 / 0.206    10.4 / 0.088     1.6 / 0.032     3.5 / 0.049     0.2 / 0.012    70.9 / 0.263  
+2026-12-28    23      9.0 / 0.088     5.1 / 0.060     7.4 / 0.076     3.5 / 0.047     0.8 / 0.023     0.3 / 0.014  
+2026-12-29    11      8.1 / 0.078     3.9 / 0.045     6.1 / 0.058     2.4 / 0.035     0.6 / 0.020     4.5 / 0.049  
+2026-12-30    16     17.6 / 0.127     5.2 / 0.060     9.5 / 0.087     3.3 / 0.046     0.8 / 0.024    13.8 / 0.104  
+MEAN of 7 close days:    44.4 / 0.189    35.8 / 0.145    37.6 / 0.160    35.1 / 0.141    36.7 / 0.188    67.2 / 0.228  
+   G_al        minus mid: Brier x1000 -8.6 (se 19.1; model better on 6 of 7 days), log loss -0.044 (se 0.062)   [negative = model better than the ladder]
+   G_7d        minus mid: Brier x1000 -6.8 (se 22.0; model better on 6 of 7 days), log loss -0.029 (se 0.086)   [negative = model better than the ladder]
+   G_30d       minus mid: Brier x1000 -9.3 (se 21.0; model better on 6 of 7 days), log loss -0.048 (se 0.075)   [negative = model better than the ladder]
+   Emp30       minus mid: Brier x1000 -7.7 (se 24.6; model better on 6 of 7 days), log loss -0.001 (se 0.145)   [negative = model better than the ladder]
+   G_al+basis  minus mid: Brier x1000 +22.8 (se 17.5; model better on 3 of 7 days), log loss +0.039 (se 0.045)   [negative = model better than the ladder]
+
+== 4b. HISTORY hourly quotes, perp = candle close one hour BEFORE the quote (honest lag): 578 rung observations
+   Kalshi's own hourly candles: yb/ya are the CLOSING best bid/ask of the hour, sizes unknown, only rungs that traded in the last 8 days of the market are there;
+   the perp is the hourly trade close (not the index `ref`) so the print-vs-perp basis here is candle-based; events closing 11-30..12-17 (>= 14 days of candles before each).
+
+-- [HIST lag 1h] 1h before the close, all usable rungs: per-day Brier x1000 / log loss
+day         rungs  mid              G_al             G_7d             G_30d            Emp30            G_al+basis       
+2026-12-03    21     42.3 / 0.173   560.2 / 2.849   533.2 / 2.271   505.4 / 1.816   517.0 / 1.861   395.8 / 1.342  
+2026-12-07    15     43.9 / 0.186   462.0 / 2.475   461.1 / 2.409   452.4 / 2.036   448.2 / 1.904   178.1 / 0.485  
+2026-12-10    13     46.8 / 0.189   152.3 / 0.819   152.3 / 0.819   152.3 / 0.819   152.3 / 0.819   152.3 / 0.819  
+2026-12-14    20     64.2 / 0.213   594.0 / 3.181   594.0 / 3.181   594.0 / 3.181   594.0 / 3.181   594.0 / 3.181  
+2026-12-15    18     65.2 / 0.219   330.0 / 1.769   330.0 / 1.769   330.0 / 1.769   330.0 / 1.769   366.0 / 1.192  
+2026-12-16    15     23.9 / 0.112   462.0 / 2.475   462.0 / 2.475   462.0 / 2.475   462.0 / 2.475    32.7 / 0.146  
+2026-12-17    14     41.5 / 0.174   495.0 / 2.652   495.0 / 2.652   495.0 / 2.652   495.0 / 2.652   466.2 / 1.978  
+MEAN of 7 close days:    46.8 / 0.181   436.5 / 2.317   432.5 / 2.225   427.3 / 2.107   428.4 / 2.095   312.2 / 1.306  
+   G_al        minus mid: Brier x1000 +389.7 (se 57.7; model better on 0 of 7 days), log loss +2.137 (se 0.300)   [negative = model better than the ladder]
+   G_7d        minus mid: Brier x1000 +385.7 (se 56.3; model better on 0 of 7 days), log loss +2.045 (se 0.285)   [negative = model better than the ladder]
+   G_30d       minus mid: Brier x1000 +380.5 (se 55.1; model better on 0 of 7 days), log loss +1.926 (se 0.288)   [negative = model better than the ladder]
+   Emp30       minus mid: Brier x1000 +381.5 (se 55.5; model better on 0 of 7 days), log loss +1.914 (se 0.289)   [negative = model better than the ladder]
+   G_al+basis  minus mid: Brier x1000 +265.3 (se 71.2; model better on 0 of 7 days), log loss +1.126 (se 0.378)   [negative = model better than the ladder]
+
+-- [HIST lag 1h] 3h before the close, all usable rungs: per-day Brier x1000 / log loss
+day         rungs  mid              G_al             G_7d             G_30d            Emp30            G_al+basis       
+2026-12-03    33     50.2 / 0.210   569.4 / 2.124   577.2 / 2.219   533.0 / 1.729   562.1 / 1.872   379.0 / 1.078  
+2026-12-07    27     51.1 / 0.210   247.0 / 0.998   251.7 / 1.138   238.8 / 0.855   236.3 / 0.825   111.9 / 0.322  
+2026-12-10    28     54.4 / 0.205     0.0 / 0.005     0.0 / 0.005     0.0 / 0.006     0.0 / 0.005     0.0 / 0.006  
+2026-12-14    52     95.6 / 0.291   629.2 / 3.063   625.5 / 3.004   615.3 / 2.851   634.5 / 3.106   284.6 / 0.909  
+2026-12-15    37    103.0 / 0.314   240.8 / 1.293   240.8 / 1.293   240.8 / 1.293   240.8 / 1.293   154.9 / 0.445  
+2026-12-16    44     41.7 / 0.175   517.5 / 2.772   517.5 / 2.772   517.5 / 2.770   517.5 / 2.772    91.7 / 0.285  
+2026-12-17    34     99.7 / 0.304   374.2 / 1.827   371.1 / 1.731   365.9 / 1.592   373.5 / 1.752   307.1 / 0.885  
+MEAN of 7 close days:    70.8 / 0.244   368.3 / 1.726   369.1 / 1.738   358.8 / 1.585   366.4 / 1.660   189.9 / 0.561  
+   G_al        minus mid: Brier x1000 +297.5 (se 84.1; model better on 1 of 7 days), log loss +1.482 (se 0.398)   [negative = model better than the ladder]
+   G_7d        minus mid: Brier x1000 +298.3 (se 84.2; model better on 1 of 7 days), log loss +1.493 (se 0.391)   [negative = model better than the ladder]
+   G_30d       minus mid: Brier x1000 +287.9 (se 81.2; model better on 1 of 7 days), log loss +1.341 (se 0.381)   [negative = model better than the ladder]
+   Emp30       minus mid: Brier x1000 +295.6 (se 84.3; model better on 1 of 7 days), log loss +1.416 (se 0.404)   [negative = model better than the ladder]
+   G_al+basis  minus mid: Brier x1000 +119.0 (se 48.7; model better on 1 of 7 days), log loss +0.317 (se 0.142)   [negative = model better than the ladder]
+
+-- [HIST lag 1h] 12h before the close, all usable rungs: per-day Brier x1000 / log loss
+day         rungs  mid              G_al             G_7d             G_30d            Emp30            G_al+basis       
+2026-12-07    39     83.4 / 0.302   122.1 / 0.346   141.1 / 0.408   128.4 / 0.362   137.1 / 0.391    90.1 / 0.303  
+2026-12-09     3      0.6 / 0.025     0.2 / 0.014     0.0 / 0.005     0.1 / 0.007     0.0 / 0.005     0.0 / 0.005  
+2026-12-14    71     72.4 / 0.271   581.9 / 1.970   636.7 / 2.569   606.2 / 2.234   647.7 / 2.805   267.4 / 0.744  
+2026-12-15    43    136.1 / 0.422     0.2 / 0.010     0.0 / 0.005     0.1 / 0.006     0.0 / 0.005   114.2 / 0.366  
+2026-12-16    42    134.5 / 0.412   319.2 / 1.316   328.5 / 1.668   326.1 / 1.552   330.0 / 1.769   118.1 / 0.373  
+MEAN of 5 close days:    85.4 / 0.286   204.7 / 0.731   221.3 / 0.931   212.2 / 0.832   223.0 / 0.995   118.0 / 0.358  
+   G_al        minus mid: Brier x1000 +119.3 (se 110.1; model better on 2 of 5 days), log loss +0.445 (se 0.380)   [negative = model better than the ladder]
+   G_7d        minus mid: Brier x1000 +135.8 (se 119.5; model better on 2 of 5 days), log loss +0.645 (se 0.498)   [negative = model better than the ladder]
+   G_30d       minus mid: Brier x1000 +126.7 (se 114.4; model better on 2 of 5 days), log loss +0.546 (se 0.438)   [negative = model better than the ladder]
+   Emp30       minus mid: Brier x1000 +137.6 (se 121.6; model better on 2 of 5 days), log loss +0.709 (se 0.545)   [negative = model better than the ladder]
+   G_al+basis  minus mid: Brier x1000 +32.5 (se 40.9; model better on 3 of 5 days), log loss +0.072 (se 0.101)   [negative = model better than the ladder]
+
+-- [HIST lag 1h] 1h before the close, far rungs only, |z| >= 1: per-day Brier x1000 / log loss
+day         rungs  mid              G_al             G_7d             G_30d            Emp30            G_al+basis       
+2026-12-03    21     42.3 / 0.173   560.2 / 2.849   533.2 / 2.271   505.4 / 1.816   517.0 / 1.861   395.8 / 1.342  
+2026-12-07    15     43.9 / 0.186   462.0 / 2.475   461.1 / 2.409   452.4 / 2.036   448.2 / 1.904   178.1 / 0.485  
+2026-12-10    13     46.8 / 0.189   152.3 / 0.819   152.3 / 0.819   152.3 / 0.819   152.3 / 0.819   152.3 / 0.819  
+2026-12-14    20     64.2 / 0.213   594.0 / 3.181   594.0 / 3.181   594.0 / 3.181   594.0 / 3.181   594.0 / 3.181  
+2026-12-15    18     65.2 / 0.219   330.0 / 1.769   330.0 / 1.769   330.0 / 1.769   330.0 / 1.769   366.0 / 1.192  
+2026-12-16    15     23.9 / 0.112   462.0 / 2.475   462.0 / 2.475   462.0 / 2.475   462.0 / 2.475    32.7 / 0.146  
+2026-12-17    14     41.5 / 0.174   495.0 / 2.652   495.0 / 2.652   495.0 / 2.652   495.0 / 2.652   466.2 / 1.978  
+MEAN of 7 close days:    46.8 / 0.181   436.5 / 2.317   432.5 / 2.225   427.3 / 2.107   428.4 / 2.095   312.2 / 1.306  
+   G_al        minus mid: Brier x1000 +389.7 (se 57.7; model better on 0 of 7 days), log loss +2.137 (se 0.300)   [negative = model better than the ladder]
+   G_7d        minus mid: Brier x1000 +385.7 (se 56.3; model better on 0 of 7 days), log loss +2.045 (se 0.285)   [negative = model better than the ladder]
+   G_30d       minus mid: Brier x1000 +380.5 (se 55.1; model better on 0 of 7 days), log loss +1.926 (se 0.288)   [negative = model better than the ladder]
+   Emp30       minus mid: Brier x1000 +381.5 (se 55.5; model better on 0 of 7 days), log loss +1.914 (se 0.289)   [negative = model better than the ladder]
+   G_al+basis  minus mid: Brier x1000 +265.3 (se 71.2; model better on 0 of 7 days), log loss +1.126 (se 0.378)   [negative = model better than the ladder]
+
+-- [HIST lag 1h] 3h before the close, far rungs only, |z| >= 1: per-day Brier x1000 / log loss
+day         rungs  mid              G_al             G_7d             G_30d            Emp30            G_al+basis       
+2026-12-03    29     56.9 / 0.233   563.2 / 2.205   569.8 / 2.306   530.3 / 1.779   544.1 / 1.883   403.8 / 1.145  
+2026-12-07    27     51.1 / 0.210   247.0 / 0.998   251.7 / 1.138   238.8 / 0.855   236.3 / 0.825   111.9 / 0.322  
+2026-12-10    28     54.4 / 0.205     0.0 / 0.005     0.0 / 0.005     0.0 / 0.006     0.0 / 0.005     0.0 / 0.006  
+2026-12-14    52     95.6 / 0.291   629.2 / 3.063   625.5 / 3.004   615.3 / 2.851   634.5 / 3.106   284.6 / 0.909  
+2026-12-15    37    103.0 / 0.314   240.8 / 1.293   240.8 / 1.293   240.8 / 1.293   240.8 / 1.293   154.9 / 0.445  
+2026-12-16    44     41.7 / 0.175   517.5 / 2.772   517.5 / 2.772   517.5 / 2.770   517.5 / 2.772    91.7 / 0.285  
+2026-12-17    34     99.7 / 0.304   374.2 / 1.827   371.1 / 1.731   365.9 / 1.592   373.5 / 1.752   307.1 / 0.885  
+MEAN of 7 close days:    71.8 / 0.247   367.4 / 1.738   368.1 / 1.750   358.4 / 1.592   363.8 / 1.662   193.4 / 0.571  
+   G_al        minus mid: Brier x1000 +295.6 (se 83.3; model better on 1 of 7 days), log loss +1.490 (se 0.400)   [negative = model better than the ladder]
+   G_7d        minus mid: Brier x1000 +296.3 (se 83.3; model better on 1 of 7 days), log loss +1.503 (se 0.393)   [negative = model better than the ladder]
+   G_30d       minus mid: Brier x1000 +286.6 (se 80.7; model better on 1 of 7 days), log loss +1.345 (se 0.381)   [negative = model better than the ladder]
+   Emp30       minus mid: Brier x1000 +292.0 (se 82.9; model better on 1 of 7 days), log loss +1.415 (se 0.404)   [negative = model better than the ladder]
+   G_al+basis  minus mid: Brier x1000 +121.6 (se 50.6; model better on 1 of 7 days), log loss +0.323 (se 0.146)   [negative = model better than the ladder]
+
+-- [HIST lag 1h] 12h before the close, far rungs only, |z| >= 1: per-day Brier x1000 / log loss
+day         rungs  mid              G_al             G_7d             G_30d            Emp30            G_al+basis       
+2026-12-07    32     56.5 / 0.235     4.6 / 0.055     0.8 / 0.021     2.7 / 0.040     1.4 / 0.029    39.3 / 0.186  
+2026-12-09     3      0.6 / 0.025     0.2 / 0.014     0.0 / 0.005     0.1 / 0.007     0.0 / 0.005     0.0 / 0.005  
+2026-12-14    44    113.1 / 0.390   690.9 / 2.540   740.9 / 3.386   715.6 / 2.924   753.6 / 3.729   393.9 / 1.041  
+2026-12-15    43    136.1 / 0.422     0.2 / 0.010     0.0 / 0.005     0.1 / 0.006     0.0 / 0.005   114.2 / 0.366  
+2026-12-16    42    134.5 / 0.412   319.2 / 1.316   328.5 / 1.668   326.1 / 1.552   330.0 / 1.769   118.1 / 0.373  
+MEAN of 5 close days:    88.2 / 0.297   203.0 / 0.787   214.1 / 1.017   208.9 / 0.906   217.0 / 1.108   133.1 / 0.394  
+   G_al        minus mid: Brier x1000 +114.8 (se 127.1; model better on 3 of 5 days), log loss +0.490 (se 0.471)   [negative = model better than the ladder]
+   G_7d        minus mid: Brier x1000 +125.9 (se 136.8; model better on 3 of 5 days), log loss +0.720 (se 0.640)   [negative = model better than the ladder]
+   G_30d       minus mid: Brier x1000 +120.7 (se 131.9; model better on 3 of 5 days), log loss +0.609 (se 0.551)   [negative = model better than the ladder]
+   Emp30       minus mid: Brier x1000 +128.9 (se 139.1; model better on 3 of 5 days), log loss +0.811 (se 0.704)   [negative = model better than the ladder]
+   G_al+basis  minus mid: Brier x1000 +44.9 (se 59.1; model better on 4 of 5 days), log loss +0.097 (se 0.139)   [negative = model better than the ladder]
+
+== 4b. HISTORY hourly quotes, perp = candle close of the SAME hour (upper bound for the fair): 578 rung observations
+   Kalshi's own hourly candles: yb/ya are the CLOSING best bid/ask of the hour, sizes unknown, only rungs that traded in the last 8 days of the market are there;
+   the perp is the hourly trade close (not the index `ref`) so the print-vs-perp basis here is candle-based; events closing 11-30..12-17 (>= 14 days of candles before each).
+
+-- [HIST lag 0h] 1h before the close, all usable rungs: per-day Brier x1000 / log loss
+day         rungs  mid              G_al             G_7d             G_30d            Emp30            G_al+basis       
+2026-12-03    21     42.3 / 0.173   557.4 / 2.828   534.7 / 2.421   513.6 / 2.084   519.5 / 1.855   315.2 / 1.093  
+2026-12-07    15     43.9 / 0.186   462.0 / 2.475   462.0 / 2.475   461.9 / 2.462   454.8 / 2.075   168.4 / 0.467  
+2026-12-10    13     46.8 / 0.189   152.3 / 0.819   152.3 / 0.819   152.3 / 0.819   152.3 / 0.819   152.3 / 0.819  
+2026-12-14    20     64.2 / 0.213   594.0 / 3.181   594.0 / 3.181   594.0 / 3.181   594.0 / 3.181   594.0 / 3.181  
+2026-12-15    18     65.2 / 0.219   330.0 / 1.769   330.0 / 1.769   330.0 / 1.769   330.0 / 1.769   260.5 / 0.883  
+2026-12-16    15     23.9 / 0.112   462.0 / 2.475   462.0 / 2.475   462.0 / 2.475   462.0 / 2.475    12.8 / 0.070  
+2026-12-17    14     41.5 / 0.174   495.0 / 2.652   495.0 / 2.652   495.0 / 2.652   495.0 / 2.652   487.3 / 2.393  
+MEAN of 7 close days:    46.8 / 0.181   436.1 / 2.314   432.9 / 2.256   429.8 / 2.206   429.7 / 2.118   284.4 / 1.272  
+   G_al        minus mid: Brier x1000 +389.3 (se 57.5; model better on 0 of 7 days), log loss +2.134 (se 0.299)   [negative = model better than the ladder]
+   G_7d        minus mid: Brier x1000 +386.0 (se 56.4; model better on 0 of 7 days), log loss +2.075 (se 0.288)   [negative = model better than the ladder]
+   G_30d       minus mid: Brier x1000 +383.0 (se 55.5; model better on 0 of 7 days), log loss +2.026 (se 0.287)   [negative = model better than the ladder]
+   Emp30       minus mid: Brier x1000 +382.8 (se 55.7; model better on 0 of 7 days), log loss +1.937 (se 0.287)   [negative = model better than the ladder]
+   G_al+basis  minus mid: Brier x1000 +237.5 (se 73.0; model better on 1 of 7 days), log loss +1.092 (se 0.413)   [negative = model better than the ladder]
+
+-- [HIST lag 0h] 3h before the close, all usable rungs: per-day Brier x1000 / log loss
+day         rungs  mid              G_al             G_7d             G_30d            Emp30            G_al+basis       
+2026-12-03    33     50.2 / 0.210   345.6 / 1.083   319.3 / 0.910   295.5 / 0.805   337.6 / 0.933   103.6 / 0.317  
+2026-12-07    27     51.1 / 0.210   254.9 / 1.273   249.7 / 1.086   235.7 / 0.823   233.7 / 0.796    77.0 / 0.241  
+2026-12-10    28     54.4 / 0.205     0.0 / 0.005     0.0 / 0.005     0.0 / 0.005     0.0 / 0.005     0.0 / 0.005  
+2026-12-14    52     95.6 / 0.291   647.3 / 3.466   647.3 / 3.466   647.2 / 3.452   647.3 / 3.466   525.3 / 2.432  
+2026-12-15    37    103.0 / 0.314   240.8 / 1.293   240.8 / 1.293   240.8 / 1.293   240.8 / 1.293   196.0 / 0.575  
+2026-12-16    44     41.7 / 0.175   517.5 / 2.772   517.5 / 2.772   517.5 / 2.772   517.5 / 2.772   112.5 / 0.321  
+2026-12-17    34     99.7 / 0.304   378.6 / 2.029   377.6 / 1.967   376.0 / 1.893   377.7 / 1.962   302.3 / 1.006  
+MEAN of 7 close days:    70.8 / 0.244   340.7 / 1.703   336.1 / 1.643   330.4 / 1.577   336.4 / 1.604   188.1 / 0.700  
+   G_al        minus mid: Brier x1000 +269.8 (se 77.1; model better on 1 of 7 days), log loss +1.459 (se 0.431)   [negative = model better than the ladder]
+   G_7d        minus mid: Brier x1000 +265.2 (se 77.1; model better on 1 of 7 days), log loss +1.398 (se 0.441)   [negative = model better than the ladder]
+   G_30d       minus mid: Brier x1000 +259.6 (se 77.4; model better on 1 of 7 days), log loss +1.333 (se 0.451)   [negative = model better than the ladder]
+   Emp30       minus mid: Brier x1000 +265.5 (se 77.5; model better on 1 of 7 days), log loss +1.360 (se 0.450)   [negative = model better than the ladder]
+   G_al+basis  minus mid: Brier x1000 +117.2 (se 59.7; model better on 1 of 7 days), log loss +0.455 (se 0.300)   [negative = model better than the ladder]
+
+-- [HIST lag 0h] 12h before the close, all usable rungs: per-day Brier x1000 / log loss
+day         rungs  mid              G_al             G_7d             G_30d            Emp30            G_al+basis       
+2026-12-07    39     83.4 / 0.302   124.6 / 0.352   145.2 / 0.427   132.2 / 0.374   141.3 / 0.410    89.2 / 0.298  
+2026-12-09     3      0.6 / 0.025     0.2 / 0.012     0.0 / 0.005     0.0 / 0.006     0.0 / 0.005     0.0 / 0.005  
+2026-12-14    71     72.4 / 0.271   582.0 / 1.992   638.3 / 2.608   609.2 / 2.288   648.6 / 2.840   264.9 / 0.738  
+2026-12-15    43    136.1 / 0.422     0.1 / 0.009     0.0 / 0.005     0.0 / 0.006     0.0 / 0.005   118.6 / 0.375  
+2026-12-16    42    134.5 / 0.412   325.3 / 1.513   330.0 / 1.765   329.4 / 1.719   330.0 / 1.769   137.8 / 0.400  
+MEAN of 5 close days:    85.4 / 0.286   206.5 / 0.776   222.7 / 0.962   214.2 / 0.879   224.0 / 1.006   122.1 / 0.363  
+   G_al        minus mid: Brier x1000 +121.0 (se 110.2; model better on 2 of 5 days), log loss +0.489 (se 0.397)   [negative = model better than the ladder]
+   G_7d        minus mid: Brier x1000 +137.3 (se 119.7; model better on 2 of 5 days), log loss +0.676 (se 0.510)   [negative = model better than the ladder]
+   G_30d       minus mid: Brier x1000 +128.7 (se 114.9; model better on 2 of 5 days), log loss +0.592 (se 0.458)   [negative = model better than the ladder]
+   Emp30       minus mid: Brier x1000 +138.6 (se 121.7; model better on 2 of 5 days), log loss +0.719 (se 0.550)   [negative = model better than the ladder]
+   G_al+basis  minus mid: Brier x1000 +36.7 (se 39.2; model better on 2 of 5 days), log loss +0.077 (se 0.098)   [negative = model better than the ladder]
+
+-- [HIST lag 0h] 1h before the close, far rungs only, |z| >= 1: per-day Brier x1000 / log loss
+day         rungs  mid              G_al             G_7d             G_30d            Emp30            G_al+basis       
+2026-12-03    21     42.3 / 0.173   557.4 / 2.828   534.7 / 2.421   513.6 / 2.084   519.5 / 1.855   315.2 / 1.093  
+2026-12-07    15     43.9 / 0.186   462.0 / 2.475   462.0 / 2.475   461.9 / 2.462   454.8 / 2.075   168.4 / 0.467  
+2026-12-10    13     46.8 / 0.189   152.3 / 0.819   152.3 / 0.819   152.3 / 0.819   152.3 / 0.819   152.3 / 0.819  
+2026-12-14    20     64.2 / 0.213   594.0 / 3.181   594.0 / 3.181   594.0 / 3.181   594.0 / 3.181   594.0 / 3.181  
+2026-12-15    18     65.2 / 0.219   330.0 / 1.769   330.0 / 1.769   330.0 / 1.769   330.0 / 1.769   260.5 / 0.883  
+2026-12-16    15     23.9 / 0.112   462.0 / 2.475   462.0 / 2.475   462.0 / 2.475   462.0 / 2.475    12.8 / 0.070  
+2026-12-17    14     41.5 / 0.174   495.0 / 2.652   495.0 / 2.652   495.0 / 2.652   495.0 / 2.652   487.3 / 2.393  
+MEAN of 7 close days:    46.8 / 0.181   436.1 / 2.314   432.9 / 2.256   429.8 / 2.206   429.7 / 2.118   284.4 / 1.272  
+   G_al        minus mid: Brier x1000 +389.3 (se 57.5; model better on 0 of 7 days), log loss +2.134 (se 0.299)   [negative = model better than the ladder]
+   G_7d        minus mid: Brier x1000 +386.0 (se 56.4; model better on 0 of 7 days), log loss +2.075 (se 0.288)   [negative = model better than the ladder]
+   G_30d       minus mid: Brier x1000 +383.0 (se 55.5; model better on 0 of 7 days), log loss +2.026 (se 0.287)   [negative = model better than the ladder]
+   Emp30       minus mid: Brier x1000 +382.8 (se 55.7; model better on 0 of 7 days), log loss +1.937 (se 0.287)   [negative = model better than the ladder]
+   G_al+basis  minus mid: Brier x1000 +237.5 (se 73.0; model better on 1 of 7 days), log loss +1.092 (se 0.413)   [negative = model better than the ladder]
+
+-- [HIST lag 0h] 3h before the close, far rungs only, |z| >= 1: per-day Brier x1000 / log loss
+day         rungs  mid              G_al             G_7d             G_30d            Emp30            G_al+basis       
+2026-12-03    19     84.9 / 0.324   371.3 / 1.263   337.7 / 0.996   304.4 / 0.834   332.0 / 0.942   159.6 / 0.445  
+2026-12-07    27     51.1 / 0.210   254.9 / 1.273   249.7 / 1.086   235.7 / 0.823   233.7 / 0.796    77.0 / 0.241  
+2026-12-10    28     54.4 / 0.205     0.0 / 0.005     0.0 / 0.005     0.0 / 0.005     0.0 / 0.005     0.0 / 0.005  
+2026-12-14    52     95.6 / 0.291   647.3 / 3.466   647.3 / 3.466   647.2 / 3.452   647.3 / 3.466   525.3 / 2.432  
+2026-12-15    37    103.0 / 0.314   240.8 / 1.293   240.8 / 1.293   240.8 / 1.293   240.8 / 1.293   196.0 / 0.575  
+2026-12-16    44     41.7 / 0.175   517.5 / 2.772   517.5 / 2.772   517.5 / 2.772   517.5 / 2.772   112.5 / 0.321  
+2026-12-17    34     99.7 / 0.304   378.6 / 2.029   377.6 / 1.967   376.0 / 1.893   377.7 / 1.962   302.3 / 1.006  
+MEAN of 7 close days:    75.8 / 0.260   344.4 / 1.729   338.7 / 1.655   331.7 / 1.581   335.6 / 1.605   196.1 / 0.718  
+   G_al        minus mid: Brier x1000 +268.6 (se 77.0; model better on 1 of 7 days), log loss +1.468 (se 0.429)   [negative = model better than the ladder]
+   G_7d        minus mid: Brier x1000 +262.9 (se 77.1; model better on 1 of 7 days), log loss +1.394 (se 0.442)   [negative = model better than the ladder]
+   G_30d       minus mid: Brier x1000 +255.9 (se 77.6; model better on 1 of 7 days), log loss +1.321 (se 0.455)   [negative = model better than the ladder]
+   Emp30       minus mid: Brier x1000 +259.8 (se 77.4; model better on 1 of 7 days), log loss +1.345 (se 0.454)   [negative = model better than the ladder]
+   G_al+basis  minus mid: Brier x1000 +120.3 (se 59.2; model better on 1 of 7 days), log loss +0.457 (se 0.299)   [negative = model better than the ladder]
+
+-- [HIST lag 0h] 12h before the close, far rungs only, |z| >= 1: per-day Brier x1000 / log loss
+day         rungs  mid              G_al             G_7d             G_30d            Emp30            G_al+basis       
+2026-12-07    33     63.1 / 0.251    25.9 / 0.107    26.7 / 0.096    25.7 / 0.099    26.1 / 0.097    46.9 / 0.200  
+2026-12-09     3      0.6 / 0.025     0.2 / 0.012     0.0 / 0.005     0.0 / 0.006     0.0 / 0.005     0.0 / 0.005  
+2026-12-14    44    113.1 / 0.390   693.1 / 2.579   743.6 / 3.446   720.2 / 3.009   755.8 / 3.781   392.4 / 1.040  
+2026-12-15    43    136.1 / 0.422     0.1 / 0.009     0.0 / 0.005     0.0 / 0.006     0.0 / 0.005   118.6 / 0.375  
+2026-12-16    42    134.5 / 0.412   325.3 / 1.513   330.0 / 1.765   329.4 / 1.719   330.0 / 1.769   137.8 / 0.400  
+MEAN of 5 close days:    89.5 / 0.300   208.9 / 0.844   220.0 / 1.063   215.1 / 0.968   222.4 / 1.132   139.1 / 0.404  
+   G_al        minus mid: Brier x1000 +119.4 (se 126.8; model better on 3 of 5 days), log loss +0.544 (se 0.486)   [negative = model better than the ladder]
+   G_7d        minus mid: Brier x1000 +130.5 (se 136.1; model better on 3 of 5 days), log loss +0.763 (se 0.650)   [negative = model better than the ladder]
+   G_30d       minus mid: Brier x1000 +125.6 (se 131.8; model better on 3 of 5 days), log loss +0.668 (se 0.572)   [negative = model better than the ladder]
+   Emp30       minus mid: Brier x1000 +132.9 (se 138.4; model better on 3 of 5 days), log loss +0.831 (se 0.710)   [negative = model better than the ladder]
+   G_al+basis  minus mid: Brier x1000 +49.6 (se 57.6; model better on 3 of 5 days), log loss +0.104 (se 0.137)   [negative = model better than the ladder]
+
+== 5. THE P8-07 QUOTE AGAINST THE PERP-VOL FAIR (rule as coded: spread >= 4 ticks, mid in [0.05,0.95], the 2 rungs per event nearest 0.50, > 12 h to the close)
+   bids at yb+tick (YES) and nb+tick (NO). EV per contract before fees if the fair is right: YES bid = fair-(yb+tick); NO bid = (1-fair)-(nb+tick). With fair = mid each is +(half spread - tick).
+maker-eligible (frame, rung) pairs: 252 over 8 close days (2026-12-21 2026-12-22 2026-12-23 2026-12-24 2026-12-28 2026-12-29 2026-12-30 2026-12-31)
+close day  pairs  mean z  mid    fair(G_al)  Delta=mid-fair  Delta[G_30d]  Delta[Emp] | EV YESbid  EV NObid  cushion(half spread - tick) | share of these rungs that settled YES
+2026-12-21   32  -1.47  0.617  0.902      -28.5 c         -29.4 c       -35.2 c   | +29.8  -27.2  +1.3 | 0.94 of 32
+2026-12-22   24  -1.72  0.794  0.939      -14.5 c         -15.3 c       -18.6 c   | +15.5  -13.5  +1.0 | 0.75 of 24
+2026-12-23   32  -1.48  0.716  0.889      -17.4 c         -18.8 c       -23.8 c   | +18.6  -16.1  +1.3 | 1.00 of 32
+2026-12-24   20  -1.21  0.668  0.828      -16.0 c         -19.0 c       -23.9 c   | +24.8  -7.2  +8.8 | 0.55 of 20
+2026-12-28   42  -0.08  0.503  0.523      -2.0 c         -2.1 c       -0.4 c   | +3.0  -1.0  +1.0 | 0.00 of 42
+2026-12-29   44  +0.85  0.261  0.231      +3.0 c         +2.6 c       +8.6 c   | -1.9  +4.0  +1.1 | 0.32 of 44
+2026-12-30   36  +1.28  0.180  0.106      +7.3 c         +7.2 c       +14.1 c   | -6.2  +8.4  +1.1 | 0.06 of 36
+2026-12-31   22  +0.96  0.368  0.204      +16.4 c         +15.9 c       +20.9 c   | -15.2  +17.7  +1.3 | open
+mean over 8 close days: Delta(G_al) -6.47 c (se +5.32); EV YESbid +8.56 c, EV NObid -4.37 c, cushion +2.09 c
+
+== 5b. WHICH SIDE OF A NATGAS RUNG TAKERS HIT (scripts/markout.collect steps on KXNATGASD from 12-27 00:00Z; one step = one volume step with a book <= 200 s older)
+   s=+1: a taker BOUGHT YES at the ask (fills a maker's NO bid). s=-1: a taker SOLD YES at the bid (fills a maker's YES bid). wing vs the perp ref two rows before the step.
+steps 1078; drops {'old_book': 634, 'no_last': 0, 'inside': 199, 'one_sided': 11, 'duplicate': 9}
+  lower  mid .35-.65        near-close taker bought YES 6562.0 contracts (24 steps), sold YES  516.0 (3 steps); close days 1 [per day: bought/sold]: 12-28 6562/516 ct, 24/3 steps
+  lower  mid<=.35 or >=.65  far(>3h)   taker bought YES 1454.0 contracts (22 steps), sold YES   31.3 (6 steps); close days 2 [per day: bought/sold]: 12-29 1370/14 ct, 9/4 steps; 12-30 84/17 ct, 13/2 steps
+  lower  mid<=.35 or >=.65  near-close taker bought YES 7781.6 contracts (90 steps), sold YES 2065.9 (37 steps); close days 2 [per day: bought/sold]: 12-28 6144/1931 ct, 64/33 steps; 12-29 1638/135 ct, 26/4 steps
+  upper  mid .35-.65        far(>3h)   taker bought YES  835.8 contracts (32 steps), sold YES  112.0 (17 steps); close days 3 [per day: bought/sold]: 12-29 32/75 ct, 3/2 steps; 12-30 604/35 ct, 22/14 steps; 12-31 199/2 ct, 7/1 steps
+  upper  mid .35-.65        near-close taker bought YES 11301.3 contracts (58 steps), sold YES 15960.5 (34 steps); close days 3 [per day: bought/sold]: 12-28 7405/9006 ct, 22/18 steps; 12-29 1671/640 ct, 21/7 steps; 12-30 2224/6314 ct, 15/9 steps
+  upper  mid<=.35 or >=.65  far(>3h)   taker bought YES 3707.9 contracts (88 steps), sold YES 4941.9 (194 steps); close days 3 [per day: bought/sold]: 12-29 115/1297 ct, 9/32 steps; 12-30 3573/3613 ct, 74/150 steps; 12-31 20/32 ct, 5/12 steps
+  upper  mid<=.35 or >=.65  near-close taker bought YES 25577.6 contracts (246 steps), sold YES 24782.0 (219 steps); close days 4 [per day: bought/sold]: 12-28 1380/5971 ct, 28/75 steps; 12-29 15737/8874 ct, 118/61 steps; 12-30 8460/9938 ct, 99/83 steps; 12-31 1/0 ct, 1/0 steps
+
+   Post-only quote one tick inside the touch (markout.py `mk+1`: YES bid when a taker sold YES, NO bid when a taker bought YES), cents a contract, maker fee 0 (fee field ['k',1.0,0]),
+   weight min(contracts, 10) (the bot's lot), steps with an old spread >= 2 ticks only, mean per close day then over days; `+600` = marked at the mid 10 min later, `settle` = held to the result (settled days only).
+  lower  far(>3h)   YESbid hit (taker sold)  settle: +12.7 over 2 settled days [12-29 +10.4 12-30 +15.0]; +600: +6.5 over 2 days [12-29 +3.5 12-30 +9.5]; steps with a mk+1 entry 5
+  lower  far(>3h)   NObid hit (taker bought) settle: -6.6 over 2 settled days [12-29 -3.3 12-30 -9.9]; +600: +3.0 over 2 days [12-29 -1.6 12-30 +7.6]; steps with a mk+1 entry 21
+  lower  near-close YESbid hit (taker sold)  settle: -0.6 over 2 settled days [12-28 -5.9 12-29 +4.8]; +600: -3.5 over 2 days [12-28 -9.3 12-29 +2.2]; steps with a mk+1 entry 17
+  lower  near-close NObid hit (taker bought) settle: +6.4 over 2 settled days [12-28 +15.9 12-29 -3.0]; +600: +0.2 over 2 days [12-28 +1.4 12-29 -1.0]; steps with a mk+1 entry 86
+  upper  far(>3h)   YESbid hit (taker sold)  settle: +13.5 over 2 settled days [12-29 +28.4 12-30 -1.5]; +600: +1.5 over 3 days [12-29 +2.7 12-30 +1.0 12-31 +0.8]; steps with a mk+1 entry 188
+  upper  far(>3h)   NObid hit (taker bought) settle: -47.1 over 2 settled days [12-29 -72.5 12-30 -21.7]; +600: -5.9 over 3 days [12-29 -9.6 12-30 -6.8 12-31 -1.3]; steps with a mk+1 entry 75
+  upper  near-close YESbid hit (taker sold)  settle: -1.7 over 3 settled days [12-28 -12.1 12-29 +15.2 12-30 -8.3]; +600: -0.8 over 3 days [12-28 -9.1 12-29 +5.8 12-30 +0.9]; steps with a mk+1 entry 184
+  upper  near-close NObid hit (taker bought) settle: -1.4 over 3 settled days [12-28 +16.4 12-29 -27.9 12-30 +7.3]; +600: -3.6 over 3 days [12-28 -1.3 12-29 -8.9 12-30 -0.7]; steps with a mk+1 entry 207

@@ -1,0 +1,14 @@
+Equivalence check (run in a copy of the repo; the CLI writes research/backtests/, which this task may not touch):
+CLI: python3 scripts/backtest.py strategies/p8_flow/p8_fastclock_flat_maker_m4.py --mode fine --series KXWTI --prints volume --days 5
+  fine: 999 steps, pnl -4.53 (-0.00045), dd 0.00055, sharpe -11.84, fills 4 (perp 0), fees 0.0, edge@fill 0.01, errors 0
+      recorded books 2026-12-27 00:29Z to 2026-12-31 04:44Z: 196 full 30-minute frames and 803 near-close frames (about two minutes apart), 194 markets on 15 events (series KXWTI); 1525 near-close frames held no such market and were skipped
+      prints: --prints volume: resting orders were filled from the VOLUME STEPS between frames, not from recorded prints (the whole step as one print at the last trade's price, behind the displayed queue at that price). 2929 steps became prints (583860 contrac
+      bets by close day: 1 (0 won, 1 lost), net -4.53, mean -4.53, worst -4.53, best -4.53, t None
+      verdict (unit: close day): LOSES on the recorded books: -4.53 over 1 close day (mean -4.53 each)  [4 maker fills made from volume steps (--prints volume), not from recorded prints]
+WRAPPER: --series KXWTI --prints volume --from 2026-12-27T00:00 --to 2026-12-31T04:47
+  fine: 999 steps, pnl -4.53 (-0.00045), fills 4, fees 0.0, errors 0
+      recorded books 2026-12-27 00:29Z to 2026-12-31 04:44Z: 196 full 30-minute frames and 803 near-close frames (about two minutes apart), 194 markets on 15 events (series KXWTI); 1525 near-close frames held no such market and were skipped
+      prints: --prints volume: resting orders were filled from the VOLUME STEPS between frames, not from recorded prints (the whole step as one print at the last trade's price, behind the displayed queue at that price). 2929 steps became prints (583860 contrac
+      bets by close day: 1 (0 won, 1 lost), net -4.53, mean -4.53, worst -4.53, best -4.53, t None
+      verdict (unit: close day): LOSES on the recorded books: -4.53 over 1 close day (mean -4.53 each)  [4 maker fills made from volume steps (--prints volume), not from recorded prints]
+Differences: only the header line of 'fine:' (the wrapper prints fewer fields). Same 999 steps, 4 fills, -4.53, same recorded-books line, same bets, same verdict.
