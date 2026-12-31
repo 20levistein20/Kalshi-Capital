@@ -1,0 +1,168 @@
+PART 3  taker test after perp jumps (pre-registered)
+prereg file p7-perp-jump-ladder-lag-2026-12-31.prereg.txt sha256 80c8c33baa5443c4b6040544d4f4afe969c8c32f8f0ba572f488ae2934371638
+outcomes read: 60827 binary results; ladder events 459
+
+CELLS: pooled over the six underlyings.  'entries' = independent jumps >= J with a next daily ladder (<= 24 h), a fitted basis at T0, a vol and a quote at H = T + k h
+| cell | entries (jump x ladder, model built) | bets (>= 1 rung taken) | rungs taken | ladder events | close days | net c/contract (mean of days) | t of the daily mean | losing days | worst day (c) | first half / second half |
+|---|---|---|---|---|---|---|---|---|---|---|
+| J 1.5% k=1h variant A | 99 | 95 | 1073 | 86 | 45 | -0.29 | -0.08 | 24 | -48.5 | +0.22 / -0.78 |
+| J 1.5% k=1h variant B | 99 | 96 | 1051 | 88 | 45 | -4.86 | -1.46 | 28 | -49.0 | -6.78 / -3.03 |
+| J 1.5% k=2h variant A | 94 | 91 | 988 | 84 | 44 | +4.00 | +1.04 | 21 | -33.0 | +0.16 / +7.84 |
+| J 1.5% k=2h variant B | 94 | 92 | 939 | 84 | 43 | +3.39 | +0.90 | 22 | -34.9 | +2.82 / +3.93 |
+| J 1.5% k=3h variant A | 89 | 87 | 922 | 79 | 41 | -3.29 | -1.27 | 27 | -46.6 | -1.00 / -5.48 |
+| J 1.5% k=3h variant B | 89 | 89 | 911 | 81 | 43 | -1.62 | -0.55 | 24 | -46.6 | +1.00 / -4.12 |
+| J 2.0% k=1h variant A | 53 | 51 | 664 | 49 | 29 | +0.59 | +0.15 | 16 | -30.5 | +8.26 / -6.57 |
+| J 2.0% k=1h variant B | 53 | 53 | 591 | 51 | 29 | -0.40 | -0.11 | 17 | -31.5 | -4.97 / +3.86 |
+| J 2.0% k=2h variant A | 48 | 48 | 557 | 46 | 27 | -1.65 | -0.46 | 14 | -32.0 | -6.65 / +3.00 |
+| J 2.0% k=2h variant B | 48 | 48 | 523 | 46 | 27 | -0.10 | -0.03 | 12 | -30.2 | -3.26 / +2.84 |
+| J 2.0% k=3h variant A | 48 | 48 | 524 | 46 | 27 | +3.43 | +1.05 | 12 | -19.6 | +1.22 / +5.48 |
+| J 2.0% k=3h variant B | 48 | 47 | 487 | 45 | 27 | +1.51 | +0.48 | 10 | -30.1 | -0.97 / +3.80 |
+| J 3.0% k=1h variant A | 16 | 16 | 180 | 16 | 13 | -6.32 | -0.99 | 9 | -38.1 | -7.05 / -5.69 |
+| J 3.0% k=1h variant B | 16 | 16 | 196 | 16 | 13 | -9.73 | -1.73 | 11 | -37.2 | -7.88 / -11.32 |
+| J 3.0% k=2h variant A | 15 | 15 | 139 | 15 | 13 | +2.19 | +0.45 | 7 | -24.9 | -3.28 / +6.88 |
+| J 3.0% k=2h variant B | 15 | 15 | 156 | 15 | 13 | +5.87 | +0.77 | 6 | -38.6 | -4.64 / +14.87 |
+| J 3.0% k=3h variant A | 15 | 15 | 173 | 15 | 13 | -1.71 | -0.24 | 9 | -21.8 | -16.00 / +10.53 |
+| J 3.0% k=3h variant B | 15 | 15 | 178 | 15 | 13 | -2.46 | -0.42 | 8 | -20.2 | -10.22 / +4.20 |
+| CONTROL (no jump, 24 h before settle) variant A | 3969 | 3751 | 32077 | 264 | 74 | -1.75 | -1.37 | 41 | -27.9 | -1.68 / -1.83 |
+| CONTROL (no jump, 24 h before settle) variant B | 3969 | 3773 | 32455 | 264 | 74 | -1.78 | -1.88 | 43 | -32.2 | -1.77 / -1.79 |
+
+independent jumps >= J (all six underlyings with a ladder, before any other filter): J 1.5%: 146, J 2.0%: 82, J 3.0%: 25
+
+VERDICTS (rule in the prereg): cell -> reading, using the variant's own row and the other variant's sign
+- J 1.5% k=1h: A LOSES -0.29c; B LOSES -4.86c
+- J 1.5% k=2h: A positive but not told apart from luck (t +1.04); B positive but not told apart from luck (t +0.90)
+- J 1.5% k=3h: A LOSES -3.29c; B LOSES -1.62c
+- J 2.0% k=1h: A positive but not told apart from luck (t +0.15); B LOSES -0.40c
+- J 2.0% k=2h: A LOSES -1.65c; B LOSES -0.10c
+- J 2.0% k=3h: A positive but not told apart from luck (t +1.05); B positive but not told apart from luck (t +0.48)
+- J 3.0% k=1h: A too few days (13 < 20): a lead at best; B too few days (13 < 20): a lead at best
+- J 3.0% k=2h: A too few days (13 < 20): a lead at best; B too few days (13 < 20): a lead at best
+- J 3.0% k=3h: A too few days (13 < 20): a lead at best; B too few days (13 < 20): a lead at best
+
+PRIMARY CELL J 1.5% k=1h variant A: descriptive rows (NOT cells; no verdict is taken from them)
+| cell | entries (jump x ladder, model built) | bets (>= 1 rung taken) | rungs taken | ladder events | close days | net c/contract (mean of days) | t of the daily mean | losing days | worst day (c) | first half / second half |
+|---|---|---|---|---|---|---|---|---|---|---|
+| copper | 8 | 8 | 95 | 7 | 7 | +6.23 | +0.81 | 3 | -18.9 | +11.46 / +2.31 |
+| gold | 7 | 7 | 52 | 7 | 7 | -12.34 | -2.23 | 5 | -28.4 | -12.44 / -12.26 |
+| silver | 39 | 36 | 380 | 31 | 31 | -8.09 | -1.71 | 22 | -48.5 | -7.26 / -8.87 |
+| WTI | 25 | 25 | 189 | 23 | 23 | +0.71 | +0.12 | 11 | -52.7 | +9.83 / -7.65 |
+| Brent | 10 | 10 | 60 | 9 | 9 | +15.34 | +1.09 | 3 | -54.7 | -0.82 / +28.27 |
+| natgas HHGAS | 10 | 9 | 297 | 9 | 9 | -14.06 | -1.91 | 6 | -48.5 | -25.59 / -4.84 |
+| up jumps | 52 | 50 | 569 | 47 | 29 | -4.36 | -0.95 | 18 | -48.5 | +1.99 / -10.29 |
+| down jumps | 47 | 45 | 504 | 42 | 26 | +1.11 | +0.21 | 13 | -48.5 | +4.73 / -2.51 |
+| settles in < 6 h | 39 | 39 | 266 | 39 | 27 | +4.53 | +0.86 | 12 | -47.0 | +7.86 / +1.44 |
+| settles in >= 6 h | 60 | 56 | 807 | 53 | 36 | -5.66 | -1.35 | 24 | -48.5 | -5.51 / -5.81 |
+rungs taken: 584 YES, 489 NO; mean claimed edge before fee +14.16c vs realised net -6.35c a rung (rung-weighted, not the headline); share of rungs that paid: 455/1073
+
+PRIMARY CELL J 1.5% k=1h variant B: descriptive rows (NOT cells; no verdict is taken from them)
+| cell | entries (jump x ladder, model built) | bets (>= 1 rung taken) | rungs taken | ladder events | close days | net c/contract (mean of days) | t of the daily mean | losing days | worst day (c) | first half / second half |
+|---|---|---|---|---|---|---|---|---|---|---|
+| copper | 8 | 8 | 104 | 7 | 7 | -4.74 | -0.53 | 5 | -28.6 | -5.54 / -4.14 |
+| gold | 7 | 7 | 51 | 7 | 7 | -19.85 | -3.23 | 6 | -42.8 | -23.35 / -17.23 |
+| silver | 39 | 38 | 415 | 33 | 33 | -8.26 | -1.96 | 25 | -49.0 | -7.99 / -8.51 |
+| WTI | 25 | 25 | 173 | 23 | 23 | -0.27 | -0.04 | 12 | -52.7 | -5.16 / +4.22 |
+| Brent | 10 | 9 | 66 | 9 | 9 | +14.71 | +1.23 | 2 | -66.6 | +21.51 / +9.26 |
+| natgas HHGAS | 10 | 9 | 242 | 9 | 9 | -2.07 | -0.18 | 5 | -41.9 | +2.15 / -5.44 |
+| up jumps | 52 | 50 | 563 | 48 | 29 | -8.59 | -2.18 | 19 | -42.4 | -5.20 / -11.75 |
+| down jumps | 47 | 46 | 488 | 43 | 26 | -5.28 | -1.15 | 16 | -49.0 | -6.44 / -4.12 |
+| settles in < 6 h | 39 | 39 | 248 | 39 | 27 | -5.11 | -1.05 | 17 | -42.8 | -12.38 / +1.65 |
+| settles in >= 6 h | 60 | 57 | 803 | 55 | 36 | -6.52 | -1.71 | 24 | -49.0 | -4.43 / -8.61 |
+rungs taken: 487 YES, 564 NO; mean claimed edge before fee +13.28c vs realised net -5.95c a rung (rung-weighted, not the headline); share of rungs that paid: 441/1051
+
+HAND-CHECK LIST: the bets of the primary cell (variant B): perp, jump time, ladder, hours to settle, rungs taken, net per rung mean (c), per-event close day
+  silver        T 09-16 03:00Z +1.97%  KXSILVERD-26SEP1617    17.0 h to settle  rungs 22 (Y 10/N 12)  claimed +15.3c  net -10.3c  day 2026-09-16
+  gold          T 09-16 19:00Z -2.21%  KXGOLDD-26SEP1617      1.0 h to settle  rungs  3 (Y 3/N 0)  claimed +9.7c  net -12.9c  day 2026-09-16
+  silver        T 09-16 19:00Z -2.76%  KXSILVERD-26SEP1617    1.0 h to settle  rungs  6 (Y 5/N 1)  claimed +17.3c  net -21.0c  day 2026-09-16
+  silver        T 09-17 13:00Z +2.12%  KXSILVERD-26SEP1717    7.0 h to settle  rungs 13 (Y 5/N 8)  claimed +6.9c  net -2.0c  day 2026-09-17
+  silver        T 09-28 02:00Z -1.85%  KXSILVERD-26SEP2817    18.0 h to settle  rungs 13 (Y 13/N 0)  claimed +18.4c  net -42.0c  day 2026-09-28
+  silver        T 10-14 13:00Z -1.79%  KXSILVERD-26OCT1417    7.0 h to settle  rungs 14 (Y 14/N 0)  claimed +27.8c  net -24.6c  day 2026-10-14
+  WTI           T 10-15 15:00Z +1.52%  KXWTI-26OCT1514        2.5 h to settle  rungs  6 (Y 0/N 6)  claimed +34.0c  net -18.9c  day 2026-10-15
+  WTI           T 10-16 17:00Z +2.94%  KXWTI-26OCT1614        0.5 h to settle  rungs  4 (Y 2/N 2)  claimed +3.8c  net -8.4c  day 2026-10-16
+  WTI           T 10-20 09:00Z +1.94%  KXWTI-26OCT2014        8.5 h to settle  rungs 16 (Y 3/N 13)  claimed +17.8c  net +7.3c  day 2026-10-20
+  silver        T 10-20 15:00Z +1.84%  KXSILVERD-26OCT2017    5.0 h to settle  rungs  6 (Y 6/N 0)  claimed +14.5c  net -1.2c  day 2026-10-20
+  WTI           T 10-21 13:00Z -2.43%  KXWTI-26OCT2114        4.5 h to settle  rungs  8 (Y 4/N 4)  claimed +5.8c  net -20.7c  day 2026-10-21
+  WTI           T 10-23 14:00Z +1.52%  KXWTI-26OCT2314        3.5 h to settle  rungs  7 (Y 0/N 7)  claimed +13.2c  net -29.0c  day 2026-10-23
+  silver        T 10-26 15:00Z +1.59%  KXSILVERD-26OCT2617    5.0 h to settle  rungs  8 (Y 0/N 8)  claimed +28.0c  net +9.4c  day 2026-10-26
+  WTI           T 10-26 16:00Z +1.54%  KXWTI-26OCT2614        1.5 h to settle  rungs  6 (Y 0/N 6)  claimed +22.7c  net +27.0c  day 2026-10-26
+  WTI           T 10-27 16:00Z -1.64%  KXWTI-26OCT2714        1.5 h to settle  rungs  5 (Y 5/N 0)  claimed +15.8c  net -14.0c  day 2026-10-27
+  WTI           T 10-30 02:00Z +1.74%  KXWTI-26OCT3014        15.5 h to settle  rungs 12 (Y 12/N 0)  claimed +7.8c  net +15.3c  day 2026-10-30
+  WTI           T 11-02 14:00Z -2.03%  KXWTI-26NOV0214        4.5 h to settle  rungs 10 (Y 10/N 0)  claimed +9.4c  net -20.2c  day 2026-11-02
+  gold          T 11-02 15:00Z +1.57%  KXGOLDD-26NOV0217      6.0 h to settle  rungs  5 (Y 5/N 0)  claimed +10.3c  net -28.7c  day 2026-11-02
+  silver        T 11-02 15:00Z +1.93%  KXSILVERD-26NOV0217    6.0 h to settle  rungs  8 (Y 8/N 0)  claimed +5.6c  net -16.2c  day 2026-11-02
+  silver        T 11-03 14:00Z +2.87%  KXSILVERD-26NOV0317    7.0 h to settle  rungs 11 (Y 11/N 0)  claimed +12.8c  net -8.8c  day 2026-11-03
+  WTI           T 11-03 14:00Z -4.15%  KXWTI-26NOV03          4.5 h to settle  rungs  6 (Y 0/N 6)  claimed +6.3c  net -9.8c  day 2026-11-03
+  WTI           T 11-04 03:00Z -1.55%  KXWTI-26NOV0414        15.5 h to settle  rungs 12 (Y 0/N 12)  claimed +5.7c  net +70.0c  day 2026-11-04
+  copper        T 11-04 06:00Z +1.54%  KXCOPPERD-26NOV0417    15.0 h to settle  rungs 16 (Y 0/N 16)  claimed +15.1c  net -20.0c  day 2026-11-04
+  gold          T 11-04 06:00Z +1.58%  KXGOLDD-26NOV0417      15.0 h to settle  rungs 15 (Y 0/N 15)  claimed +15.4c  net -28.4c  day 2026-11-04
+  silver        T 11-04 06:00Z +3.80%  KXSILVERD-26NOV0417    15.0 h to settle  rungs 13 (Y 0/N 13)  claimed +13.9c  net -22.3c  day 2026-11-04
+  WTI           T 11-04 14:00Z -2.11%  KXWTI-26NOV0414        4.5 h to settle  rungs  6 (Y 3/N 3)  claimed +3.9c  net -40.8c  day 2026-11-04
+  copper        T 11-05 16:00Z -2.64%  KXCOPPERD-26NOV0517    5.0 h to settle  rungs  9 (Y 5/N 4)  claimed +13.4c  net +32.0c  day 2026-11-05
+  silver        T 11-05 16:00Z -2.15%  KXSILVERD-26NOV0517    5.0 h to settle  rungs 11 (Y 0/N 11)  claimed +29.0c  net +35.5c  day 2026-11-05
+  WTI           T 11-06 09:00Z -1.64%  KXWTI-26NOV0614        9.5 h to settle  rungs 19 (Y 12/N 7)  claimed +10.8c  net +20.2c  day 2026-11-06
+  silver        T 11-09 01:00Z +2.48%  KXSILVERD-26NOV0917    20.0 h to settle  rungs 13 (Y 0/N 13)  claimed +8.0c  net -7.0c  day 2026-11-09
+  gold          T 11-09 02:00Z +1.67%  KXGOLDD-26NOV0917      19.0 h to settle  rungs  7 (Y 7/N 0)  claimed +4.7c  net +8.8c  day 2026-11-09
+  silver        T 11-11 03:00Z +1.63%  KXSILVERD-26NOV1117    18.0 h to settle  rungs  5 (Y 0/N 5)  claimed +5.7c  net +46.2c  day 2026-11-11
+  silver        T 11-12 14:00Z -1.52%  KXSILVERD-26NOV1217    7.0 h to settle  rungs  6 (Y 6/N 0)  claimed +5.6c  net -1.1c  day 2026-11-12
+  gold          T 11-12 15:00Z -1.72%  KXGOLDD-26NOV1217      6.0 h to settle  rungs  4 (Y 0/N 4)  claimed +11.1c  net -21.2c  day 2026-11-12
+  WTI           T 11-12 18:00Z +1.55%  KXWTI-26NOV1214        0.5 h to settle  rungs  3 (Y 0/N 3)  claimed +14.1c  net -33.0c  day 2026-11-12
+  silver        T 11-16 00:00Z +1.95%  KXSILVERD-26NOV1617    21.0 h to settle  rungs 10 (Y 10/N 0)  claimed +7.1c  net -42.4c  day 2026-11-16
+  silver        T 11-18 01:00Z -1.54%  KXSILVERD-26NOV1817    20.0 h to settle  rungs 14 (Y 14/N 0)  claimed +9.5c  net -41.8c  day 2026-11-18
+  natgas HHGAS  T 11-18 13:00Z +1.78%  KXNATGASD-26NOV1817    8.0 h to settle  rungs 38 (Y 6/N 32)  claimed +28.4c  net -41.9c  day 2026-11-18
+  copper        T 11-18 16:00Z -1.63%  KXCOPPERD-26NOV1817    5.0 h to settle  rungs  7 (Y 0/N 7)  claimed +21.2c  net -28.6c  day 2026-11-18
+  silver        T 11-18 16:00Z -1.59%  KXSILVERD-26NOV1817    5.0 h to settle  rungs 10 (Y 10/N 0)  claimed +24.6c  net +1.5c  day 2026-11-18
+  WTI           T 11-18 17:00Z -1.95%  KXWTI-26NOV1814        1.5 h to settle  rungs  2 (Y 2/N 0)  claimed +4.0c  net +63.1c  day 2026-11-18
+  silver        T 11-19 01:00Z +1.54%  KXSILVERD-26NOV1917    20.0 h to settle  rungs 11 (Y 11/N 0)  claimed +6.2c  net -33.6c  day 2026-11-19
+  Brent         T 11-19 02:00Z +1.66%  KXBRENTD-26NOV1917     19.0 h to settle  rungs 13 (Y 8/N 5)  claimed +19.4c  net +19.3c  day 2026-11-19
+  silver        T 11-19 16:00Z -1.81%  KXSILVERD-26NOV1917    5.0 h to settle  rungs  6 (Y 5/N 1)  claimed +8.9c  net +2.4c  day 2026-11-19
+  WTI           T 11-20 09:00Z -1.71%  KXWTI-26NOV2014        9.5 h to settle  rungs 10 (Y 10/N 0)  claimed +17.4c  net +43.2c  day 2026-11-20
+  silver        T 11-23 00:00Z +2.13%  KXSILVERD-26NOV2317    21.0 h to settle  rungs 20 (Y 13/N 7)  claimed +10.0c  net +18.5c  day 2026-11-23
+  silver        T 11-23 14:00Z +2.17%  KXSILVERD-26NOV2317    7.0 h to settle  rungs 13 (Y 0/N 13)  claimed +20.1c  net +15.1c  day 2026-11-23
+  copper        T 11-23 15:00Z +4.05%  KXCOPPERD-26NOV2317    6.0 h to settle  rungs 17 (Y 13/N 4)  claimed +16.7c  net -16.7c  day 2026-11-23
+  WTI           T 11-23 16:00Z -2.03%  KXWTI-26NOV2314        2.5 h to settle  rungs  2 (Y 0/N 2)  claimed +4.3c  net -23.2c  day 2026-11-23
+  Brent         T 11-23 16:00Z -1.67%  KXBRENTD-26NOV2317     5.0 h to settle  rungs  9 (Y 0/N 9)  claimed +17.3c  net -1.6c  day 2026-11-23
+  silver        T 11-24 01:00Z +1.76%  KXSILVERD-26NOV2417    20.0 h to settle  rungs 14 (Y 14/N 0)  claimed +14.2c  net -30.8c  day 2026-11-24
+  copper        T 11-24 03:00Z -1.57%  KXCOPPERD-26NOV2417    18.0 h to settle  rungs 18 (Y 12/N 6)  claimed +18.5c  net -7.8c  day 2026-11-24
+  copper        T 11-24 10:00Z -1.57%  KXCOPPERD-26NOV2417    11.0 h to settle  rungs 16 (Y 11/N 5)  claimed +12.3c  net -10.3c  day 2026-11-24
+  silver        T 11-24 16:00Z -2.91%  KXSILVERD-26NOV2417    5.0 h to settle  rungs  6 (Y 6/N 0)  claimed +15.9c  net -8.7c  day 2026-11-24
+  WTI           T 11-24 16:00Z -2.23%  KXWTI-26NOV2414        2.5 h to settle  rungs  4 (Y 3/N 1)  claimed +6.4c  net +52.3c  day 2026-11-24
+  Brent         T 11-24 16:00Z -1.99%  KXBRENTD-26NOV2417     5.0 h to settle  rungs  4 (Y 4/N 0)  claimed +9.9c  net +56.1c  day 2026-11-24
+  gold          T 11-24 17:00Z -1.61%  KXGOLDD-26NOV2417      4.0 h to settle  rungs  9 (Y 5/N 4)  claimed +9.1c  net -13.6c  day 2026-11-24
+  WTI           T 11-25 09:00Z +1.67%  KXWTI-26NOV2514        9.5 h to settle  rungs  5 (Y 0/N 5)  claimed +5.2c  net -29.5c  day 2026-11-25
+  Brent         T 11-25 10:00Z +1.51%  KXBRENTD-26NOV2517     11.0 h to settle  rungs 16 (Y 7/N 9)  claimed +20.8c  net +12.3c  day 2026-11-25
+  silver        T 11-25 12:00Z -2.27%  KXSILVERD-26NOV2517    9.0 h to settle  rungs 16 (Y 0/N 16)  claimed +13.5c  net -36.0c  day 2026-11-25
+  gold          T 11-25 18:00Z +1.99%  KXGOLDD-26NOV2517      3.0 h to settle  rungs  8 (Y 0/N 8)  claimed +40.8c  net -42.8c  day 2026-11-25
+  silver        T 11-30 01:00Z +1.62%  KXSILVERD-26NOV3017    20.0 h to settle  rungs 17 (Y 13/N 4)  claimed +15.7c  net -23.2c  day 2026-11-30
+  silver        T 12-01 04:00Z +2.21%  KXSILVERD-26DEC0117    17.0 h to settle  rungs 12 (Y 0/N 12)  claimed +10.3c  net +15.3c  day 2026-12-01
+  WTI           T 12-01 04:00Z +1.63%  KXWTI-26DEC0114        14.5 h to settle  rungs  1 (Y 1/N 0)  claimed +4.4c  net +14.1c  day 2026-12-01
+  WTI           T 12-01 14:00Z +1.87%  KXWTI-26DEC0114        4.5 h to settle  rungs  9 (Y 0/N 9)  claimed +23.4c  net +1.8c  day 2026-12-01
+  Brent         T 12-01 15:00Z +2.14%  KXBRENTD-26DEC0117     6.0 h to settle  rungs  7 (Y 7/N 0)  claimed +4.4c  net +6.7c  day 2026-12-01
+  silver        T 12-02 15:00Z +1.84%  KXSILVERD-26DEC0217    6.0 h to settle  rungs  9 (Y 9/N 0)  claimed +14.3c  net +12.5c  day 2026-12-02
+  silver        T 12-03 02:00Z +2.64%  KXSILVERD-26DEC0317    19.0 h to settle  rungs 13 (Y 0/N 13)  claimed +9.4c  net -14.2c  day 2026-12-03
+  WTI           T 12-03 17:00Z +1.66%  KXWTI-26DEC0314        1.5 h to settle  rungs  4 (Y 4/N 0)  claimed +13.4c  net -52.7c  day 2026-12-03
+  Brent         T 12-03 17:00Z +1.52%  KXBRENTD-26DEC0317     4.0 h to settle  rungs  3 (Y 3/N 0)  claimed +8.2c  net -66.6c  day 2026-12-03
+  natgas HHGAS  T 12-03 17:00Z +2.08%  KXNATGASD-26DEC0317    4.0 h to settle  rungs 18 (Y 18/N 0)  claimed +6.8c  net +47.1c  day 2026-12-03
+  silver        T 12-07 02:00Z -1.62%  KXSILVERD-26DEC0717    19.0 h to settle  rungs 14 (Y 14/N 0)  claimed +16.6c  net -21.1c  day 2026-12-07
+  Brent         T 12-07 17:00Z -1.62%  KXBRENTD-26DEC0717     4.0 h to settle  rungs  3 (Y 1/N 2)  claimed +5.1c  net +47.0c  day 2026-12-07
+  silver        T 12-08 03:00Z +1.50%  KXSILVERD-26DEC0817    18.0 h to settle  rungs 13 (Y 0/N 13)  claimed +9.0c  net +24.1c  day 2026-12-08
+  silver        T 12-09 04:00Z +1.54%  KXSILVERD-26DEC0917    17.0 h to settle  rungs 18 (Y 5/N 13)  claimed +11.5c  net -26.1c  day 2026-12-09
+  copper        T 12-10 02:00Z -2.25%  KXCOPPERD-26DEC1017    19.0 h to settle  rungs 15 (Y 0/N 15)  claimed +16.5c  net +25.6c  day 2026-12-10
+  silver        T 12-10 16:00Z -2.66%  KXSILVERD-26DEC1017    5.0 h to settle  rungs 10 (Y 2/N 8)  claimed +12.9c  net +47.4c  day 2026-12-10
+  WTI           T 12-11 15:00Z -2.46%  KXWTI-26DEC1114        3.5 h to settle  rungs  5 (Y 0/N 5)  claimed +10.7c  net -16.9c  day 2026-12-11
+  natgas HHGAS  T 12-14 14:00Z -2.24%  KXNATGASD-26DEC1417    7.0 h to settle  rungs 51 (Y 0/N 51)  claimed +19.7c  net +2.1c  day 2026-12-14
+  silver        T 12-14 15:00Z -1.57%  KXSILVERD-26DEC1417    6.0 h to settle  rungs 10 (Y 10/N 0)  claimed +25.6c  net -15.5c  day 2026-12-14
+  natgas HHGAS  T 12-15 14:00Z +1.52%  KXNATGASD-26DEC1517    7.0 h to settle  rungs 30 (Y 0/N 30)  claimed +19.1c  net +1.4c  day 2026-12-15
+  copper        T 12-15 15:00Z +1.60%  KXCOPPERD-26DEC1517    6.0 h to settle  rungs  6 (Y 4/N 2)  claimed +5.4c  net -16.4c  day 2026-12-15
+  natgas HHGAS  T 12-16 15:00Z -1.94%  KXNATGASD-26DEC1617    6.0 h to settle  rungs 41 (Y 41/N 0)  claimed +13.4c  net -13.7c  day 2026-12-16
+  silver        T 12-16 16:00Z -1.62%  KXSILVERD-26DEC1617    5.0 h to settle  rungs  7 (Y 0/N 7)  claimed +14.4c  net -42.6c  day 2026-12-16
+  natgas HHGAS  T 12-21 14:00Z +1.59%  KXNATGASD-26DEC2117    7.0 h to settle  rungs 19 (Y 0/N 19)  claimed +14.7c  net -22.1c  day 2026-12-21
+  natgas HHGAS  T 12-22 07:00Z +2.46%  KXNATGASD-26DEC2217    14.0 h to settle  rungs  3 (Y 0/N 3)  claimed +4.1c  net +57.6c  day 2026-12-22
+  WTI           T 12-22 14:00Z +2.40%  KXWTI-26DEC2218        4.5 h to settle  rungs  7 (Y 7/N 0)  claimed +21.7c  net +8.3c  day 2026-12-22
+  Brent         T 12-22 14:00Z +2.20%  KXBRENTD-26DEC2217     7.0 h to settle  rungs  8 (Y 8/N 0)  claimed +18.1c  net +21.9c  day 2026-12-22
+  silver        T 12-22 15:00Z +1.55%  KXSILVERD-26DEC2217    6.0 h to settle  rungs  5 (Y 0/N 5)  claimed +8.7c  net -8.4c  day 2026-12-22
+  silver        T 12-23 14:00Z -1.51%  KXSILVERD-26DEC2317    7.0 h to settle  rungs  9 (Y 0/N 9)  claimed +12.4c  net -49.0c  day 2026-12-23
+  natgas HHGAS  T 12-24 15:00Z -1.71%  KXNATGASD-26DEC2417    6.0 h to settle  rungs 30 (Y 0/N 30)  claimed +18.7c  net -11.9c  day 2026-12-24
+  silver        T 12-28 03:00Z -2.30%  KXSILVERD-26DEC2817    18.0 h to settle  rungs  5 (Y 5/N 0)  claimed +3.9c  net -2.4c  day 2026-12-28
+  natgas HHGAS  T 12-28 15:00Z -3.44%  KXNATGASD-26DEC2817    6.0 h to settle  rungs 12 (Y 11/N 1)  claimed +8.3c  net -37.1c  day 2026-12-28
+  WTI           T 12-28 16:00Z -2.03%  KXWTI-26DEC2818        2.5 h to settle  rungs  4 (Y 4/N 0)  claimed +11.9c  net +10.9c  day 2026-12-28
+  Brent         T 12-28 16:00Z -1.55%  KXBRENTD-26DEC2817     5.0 h to settle  rungs  3 (Y 3/N 0)  claimed +9.3c  net +37.5c  day 2026-12-28
+  silver        T 12-30 17:00Z -2.33%  KXSILVERD-26DEC3017    4.0 h to settle  rungs  4 (Y 4/N 0)  claimed +11.7c  net -2.8c  day 2026-12-30

@@ -1,0 +1,43 @@
+P7 perp-jump / ladder-lag study: PRE-REGISTRATION of the taker test (part 3). Written 2026-12-31 BEFORE any settlement outcome or P&L was
+read by any p7_pjump_* script (parts 1 and 2 never call panel.outcomes; what they printed is in research/notes/p7-perp-jump-census.out.txt and
+p7-perp-jump-lag.out.txt: counts of jumps, ladder centre minus perp; no P&L).  Code: research/notes/code/p7_pjump_lib.py (shared) and
+p7_pjump_taker.py (this test; it prints the sha256 of this file).
+
+SAMPLE: the six daily ladders KXCOPPERD, KXGOLDD, KXSILVERD, KXWTI, KXBRENTD, KXNATGASD (closes on or after 2026-08-22, default readers only, no hold-out
+argument anywhere), against their perps KXCOPPERPERP, KXGOLDPERP, KXSILVERPERP, KXWTIFUTURE, KXBRENTFUTURE, KXHHGASFUTURE (hourly candles).  Aluminium,
+platinum and palladium have no daily ladder on file: they are counted, not tested.
+
+EVENT: an independent jump = the first member of a single-linkage cluster (members <= 6 h apart) of candle ends whose 1 h or 2 h close-to-close log move
+is >= J in size, using consecutive hourly candles only (no move crosses a closure; flat untraded hours are dropped).  Event time T = that candle end,
+sign = sign of the move, w = 1 or 2 h (the window that qualified), T0 = T - w.  Ladder = the daily ladder of that underlying that settles next AND within
+24 h of T (KXWTI settles at close - 4 h from 2026-12-18).  Entry frame H = T + k h with k in {1, 2, 3}, H before the settle, quotes = the hour's closing
+bid/ask (history frames) or the last recorded frame at or before H + 120 s and after H - 30 min.  The perp paired with the quote at H is the candle that
+ENDED at H - 1 h (the previous frame's perp), never the candle at H.
+
+MODEL: p(YES, K) = N((ln L - ln K' - s^2/2) / s), K' = K + 0.005 for KXCOPPERD and K otherwise.  s = sigma_h * sqrt(h_open): sigma_h = sqrt(mean r^2) of the
+hourly log returns of the candles ending in (H - 1 h - 24 h, H - 1 h] (>= 12 consecutive returns, the jump hour INCLUDED), h_open = trading hours from H to
+the settle (calendar hours minus whole hour-slots the perp's own past schedule template leaves closed; floor 0.25 h).  Level L:
+  variant A (literal): L = candle close at H - 1 h divided by the contract size (price / cs).
+  variant B (basis-corrected): L = A's level * exp(base), base = ln(ladder centre / perp level) at the frame T0 (centre fit as in p7_pjump_lib.centre,
+  perp = candle ending T0 - 1 h).  Both variants are run on the SAME population: jumps whose ladder has a fitted centre at T0, so the model's only job is
+  "the ladder should have moved by the perp's move".
+
+RUNGS / RULE: a rung is eligible at H when both sides are quoted, spread <= 0.10 and the ask of the side to buy lies in [0.03, 0.97].  Buy YES if p - ya > 0.03;
+buy NO if (1 - p) - (1 - yb) > 0.03 (the 3c is BEFORE the fee).  Net P&L per contract = payoff - ask - taker fee per contract (engine.fees.kalshi_fee, 100 lots,
+the market's fee multiplier).  Size is not modelled (history frames have sizes 0): every quote is assumed fillable at its bid/ask for one lot.
+BETS: nested rungs of one ladder event are ONE bet (the equal-weighted mean over the rungs taken); several jump entries on one ladder event are averaged
+into that event; events settling on one UTC day are ONE close day (mean of the events).  Statistics are over close days: n days, mean cents a contract,
+t = mean / (sd / sqrt(n)), losing days, worst day, first/second half by date.  The repo's bar for a claim is 20 close days; under it the result is a lead
+or a null, whatever the t.
+
+CELLS (pooled over the six underlyings; 20 cells in all; this is the whole list, nothing else is a cell):
+  J in {1.5%, 2.0%, 3.0%}  x  k in {1, 2, 3} h  x  variant in {A, B}                                   = 18 cells
+  CONTROL C-A, C-B (variant A / B, no jump): every eligible hourly frame H of the same ladders with H between settle - 24 h and settle - 1 h, with no candle
+  move >= 1% (1 h) or >= 1.5% (2 h) among the candles ending in [H - 7 h, H - 1 h], is an entry; for C-B base = the ladder basis at the frame H - 3 h paired
+  with the candle ending H - 4 h.  Same rule, same aggregation.                                          = 2 cells
+PRIMARY cell (named now): J = 1.5%, k = 1, variants A and B.  Rows shown besides the cells (descriptive, not cells, no verdict taken from them): the
+primary cell by underlying, by direction of the jump, first/second half, and by hours to the settle (< 6 h, >= 6 h).
+
+VERDICT RULE (fixed now): LEAD = >= 20 close days AND mean > 0 AND t >= 3.02 (the vault's bar, one-sided 0.05 over the fund's looks; here 20 cells are tried)
+AND >= 1 losing day AND variants A and B both positive in the cell.  Fewer than 20 close days: "too few days, a lead at best".  Mean <= 0: "LOSES".
+Anything else: "positive but not told apart from luck".  The note reports 20 cells tried.
