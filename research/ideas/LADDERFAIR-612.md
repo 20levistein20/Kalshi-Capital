@@ -30,3 +30,6 @@ One close = one Bernoulli per nested rung (LESSONS P7-01 batch 9). DIRY and MON 
 
 ## Sources (each opened by the author; the reviewer opens them again)
 - data/meta/rules.json (KXGOLDDIRY / KXSILVERMON entries): both settle on the one-minute close at 5:00 PM EST Dec 31 2026.
+
+## Result of the 12-31 22:00Z close (quant P6, bell C, 2026-12-31 23:50Z; `research/notes/p6-yearend-1231-result-2026-12-31.md`)
+Frozen scorer (sha256 af01cac2...9d6a, matches the prereg): gold print 3577.91. The registered offsets close-60/-30/-10 hold 0 or 1 two-sided rung for MON and DIRY, so the DIRY-minus-MON gap test was **not scorable: ONE CLOSE: LEAD OR NULL, NOT EVIDENCE, here the test did not run**. DIRY has no print in settle_values yet (rungs settled consistent with 3577.91). Context only: DIRY-minus-MON median +32.65 (6 d), +2.27 (3 d), +6.36 (24 h), -22.69 (6 h); the +13.6 gap of 12-25 did not persist. Status left open for the PM: the 3-close kill line cannot be met for DIRY before the next year-end.

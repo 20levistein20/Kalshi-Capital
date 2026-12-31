@@ -1,0 +1,368 @@
+# P6 year-end 12-31 close scorer (frozen)
+
+script sha256 is frozen in research/notes/p6-yearend-1231-prereg-2026-12-31.md
+- this script's sha256 now : af01cac283efe0555f5c3a9ca1fcb088ae586110afee6b43b4f89dbe13a49d6a
+- sha256 recorded in the prereg: af01cac283efe0555f5c3a9ca1fcb088ae586110afee6b43b4f89dbe13a49d6a -> MATCH
+- prereg file sha256       : 36820ba37fcdfbb97ade5d062307a4b7fe7ed0f928f89ea69f402ab170264c3b
+
+close = 12-31 22:00:00Z; frames read: snaps 284, fine 109; last recorded frame at or before the close: 12-31 21:58:53Z; files not opened because their name time is after the close: 60; frames dropped (ts after close / not ok): 0; unreadable: 0
+gold / silver perp records flagged stale_ref in all the frames read (older days included; a flagged record matters only if its frame is chosen below): 4
+offsets [8700, 4320, 1440, 360, 180, 120, 60, 30, 10] min before the close (registered: [60, 30, 10]; the others are CONTEXT and never vote), frame = latest at-or-before the offset instant within 15 min (context offsets 35 min); fine-frame row cap 600: engine/fine.py keeps the 600 nearest-to-close quoted rows ordered by (time left, market id), so if the rows closing at this close alone reach the cap (GROUP-CUT?) the highest market ids (KXSILVER* before KXGOLD*) can be missing.
+
+## 0. Print status
+- GOLDD      K:KXGOLDD-26DEC3117: PRINT PRESENT S = 3577.91  (settle_values ts 12-31 22:01:36Z, 1.6 min after the close)
+- GOLDW      K:KXGOLDW-26DEC3117: PRINT PRESENT S = 3577.91  (settle_values ts 12-31 22:19:44Z, 19.7 min after the close)
+- GOLDMON    K:KXGOLDMON-26DEC3117: PRINT PRESENT S = 3577.91  (settle_values ts 12-31 22:11:21Z, 11.4 min after the close)
+- GOLDDIRY   K:KXGOLDDIRY-26DEC31H1700: NO PRINT YET: nothing scored
+- SILVERD    K:KXSILVERD-26DEC3117: PRINT PRESENT S = 42.27  (settle_values ts 12-31 22:01:37Z, 1.6 min after the close)
+- SILVERW    K:KXSILVERW-26DEC3117: PRINT PRESENT S = 42.27  (settle_values ts 12-31 22:00:41Z, 0.7 min after the close)
+- SILVERMON  K:KXSILVERMON-26DEC3117: PRINT PRESENT S = 42.27  (settle_values ts 12-31 22:11:22Z, 11.4 min after the close)
+- gold: all printed ladders carry the same print 3577.91
+- silver: all printed ladders carry the same print 42.27
+
+## 1. Pre-print part: frames, ladders, medians (no outcome used)
+
+### GOLDD  K:KXGOLDD-26DEC3117  (gold)
+- rung types in the frames read (rows summed over frames / max rows in one frame): greater: 2535 / 40; only `greater` rungs: CDF point = (floor, mid)
+- coverage: frames holding the event in the last 3 h before the close: 35; in the last 60 min: 32 (of which with >= 3 ladder rungs: 0; last such frame none)
+
+| offset | target (UTC) | frame (UTC) | src | lag min (to target; LATEST: to close) | frame rows (cap) / rows closing at this close | event rows | two-sided | ladder rungs | non-mono | median | bracket | Q25 | Q75 | width | spot (perp ref/cs) | median - spot |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| close-8700 (context) | 12-25 21:00:00Z | NO FRAME WITHIN TOLERANCE (35 min; 1 frame(s) in the window held no row of this event) | | | | | | | | | | | | | | |
+| close-4320 (context) | 12-28 22:00:00Z | NO FRAME WITHIN TOLERANCE (35 min; 1 frame(s) in the window held no row of this event) | | | | | | | | | | | | | | |
+| close-1440 (context) | 12-30 22:00:00Z | 12-30 21:53:31Z | snaps | 6.5 | 974  / 221 | 10 | 10 | 10 | 0 | 3524.50 | 3508.00-3528.00 | 3497.17 | 3558.77 | 61.60 | 3525.90  | -1.40 |
+| close-360 (context) | 12-31 16:00:00Z | 12-31 15:52:03Z | snaps | 7.9 | 958  / 425 | 26 | 12 | 11 | 0 | 3578.83 | 3578.00-3588.00 | 3563.36 | 3593.48 | 30.13 | 3578.10  | +0.73 |
+| close-180 (context) | 12-31 19:00:00Z | 12-31 18:56:58Z | snaps | 3.0 | 996  / 426 | 26 | 7 | 6 | 0 | 3579.09 | 3578.00-3588.00 | 3570.59 | 3586.91 | 16.32 | 3579.10  | -0.01 |
+| close-120 (context) | 12-31 20:00:00Z | 12-31 19:59:37Z | snaps | 0.4 | 953  / 427 | 26 | 5 | 5 | 0 | 3576.78 | 3568.00-3578.00 | 3570.03 | 3584.21 | 14.19 | 3576.50  | +0.28 |
+| close-60 | 12-31 21:00:00Z | NO FRAME WITHIN TOLERANCE (15 min; 8 frame(s) in the window held no row of this event) | | | | | | | | | | | | | | |
+| close-30 | 12-31 21:30:00Z | 12-31 21:29:19Z | fine | 0.7 | 600 CAP / 558 | 40 | 2 | 1 THIN | 0 | n/a (only 1 ladder rung(s)) | n/a | n/a | n/a | n/a | 3575.30  | n/a |
+| close-10 | 12-31 21:50:00Z | 12-31 21:48:53Z | fine | 1.1 | 600 CAP / 560 | 40 | 1 | 1 THIN | 0 | n/a (only 1 ladder rung(s)) | n/a | n/a | n/a | n/a | 3580.20  | n/a |
+| LATEST (info) | - | 12-31 21:58:53Z | fine | 1.1 | 600 CAP / 560 | 40 | 1 | 1 THIN | 0 | n/a (see ladder rungs) | n/a | n/a | n/a | n/a | 3577.30  | n/a |
+
+frame files: close-1440 (context): data/snaps/2026-12-30/2153.json.gz; close-360 (context): data/snaps/2026-12-31/1552.json.gz; close-180 (context): data/snaps/2026-12-31/1856.json.gz; close-120 (context): data/snaps/2026-12-31/1959.json.gz; close-30: data/fine/2026-12-31/212919.json.gz; close-10: data/fine/2026-12-31/214853.json.gz
+
+### GOLDW  K:KXGOLDW-26DEC3117  (gold)
+- rung types in the frames read (rows summed over frames / max rows in one frame): greater: 6093 / 40; only `greater` rungs: CDF point = (floor, mid)
+- coverage: frames holding the event in the last 3 h before the close: 35; in the last 60 min: 32 (of which with >= 3 ladder rungs: 0; last such frame none)
+
+| offset | target (UTC) | frame (UTC) | src | lag min (to target; LATEST: to close) | frame rows (cap) / rows closing at this close | event rows | two-sided | ladder rungs | non-mono | median | bracket | Q25 | Q75 | width | spot (perp ref/cs) | median - spot |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| close-8700 (context) | 12-25 21:00:00Z | NO FRAME WITHIN TOLERANCE (35 min; 1 frame(s) in the window held no row of this event) | | | | | | | | | | | | | | |
+| close-4320 (context) | 12-28 22:00:00Z | 12-28 21:40:25Z | snaps | 19.6 | 1076  / 189 | 21 | 20 | 20 | 0 | 3595.99 | 3578.99-3598.99 | 3540.17 | 3650.66 | 110.49 | 3593.10  | +2.89 |
+| close-1440 (context) | 12-30 22:00:00Z | 12-30 21:53:31Z | snaps | 6.5 | 974  / 221 | 18 | 12 | 12 | 0 | 3526.64 | 3518.99-3538.99 | 3494.64 | 3558.32 | 63.68 | 3525.90  | +0.74 |
+| close-360 (context) | 12-31 16:00:00Z | 12-31 15:52:03Z | snaps | 7.9 | 958  / 425 | 19 | 7 | 6 | 0 | 3578.99 | 3578.99-3598.99 | 3563.12 | 3594.61 | 31.50 | 3578.10  | +0.89 |
+| close-180 (context) | 12-31 19:00:00Z | 12-31 18:56:58Z | snaps | 3.0 | 996  / 426 | 19 | 3 | 3 THIN | 0 | 3579.22 | 3578.99-3598.99 | 3567.32 | 3590.85 | 23.53 | 3579.10  | +0.12 |
+| close-120 (context) | 12-31 20:00:00Z | 12-31 19:59:37Z | snaps | 0.4 | 953  / 427 | 19 | 3 | 3 THIN | 0 | 3575.24 | 3558.99-3578.99 | 3566.31 | 3586.83 | 20.52 | 3576.50  | -1.26 |
+| close-60 | 12-31 21:00:00Z | NO FRAME WITHIN TOLERANCE (15 min; 8 frame(s) in the window held no row of this event) | | | | | | | | | | | | | | |
+| close-30 | 12-31 21:30:00Z | 12-31 21:29:19Z | fine | 0.7 | 600 CAP / 558 | 40 | 1 | 1 THIN | 0 | n/a (only 1 ladder rung(s)) | n/a | n/a | n/a | n/a | 3575.30  | n/a |
+| close-10 | 12-31 21:50:00Z | 12-31 21:48:53Z | fine | 1.1 | 600 CAP / 560 | 40 | 1 | 1 THIN | 0 | n/a (only 1 ladder rung(s)) | n/a | n/a | n/a | n/a | 3580.20  | n/a |
+| LATEST (info) | - | 12-31 21:58:53Z | fine | 1.1 | 600 CAP / 560 | 40 | 1 | 0 THIN | 0 | n/a (see ladder rungs) | n/a | n/a | n/a | n/a | 3577.30  | n/a |
+
+frame files: close-4320 (context): data/snaps/2026-12-28/2140.json.gz; close-1440 (context): data/snaps/2026-12-30/2153.json.gz; close-360 (context): data/snaps/2026-12-31/1552.json.gz; close-180 (context): data/snaps/2026-12-31/1856.json.gz; close-120 (context): data/snaps/2026-12-31/1959.json.gz; close-30: data/fine/2026-12-31/212919.json.gz; close-10: data/fine/2026-12-31/214853.json.gz
+
+### GOLDMON  K:KXGOLDMON-26DEC3117  (gold)
+- rung types in the frames read (rows summed over frames / max rows in one frame): greater: 5714 / 40; only `greater` rungs: CDF point = (floor, mid)
+- coverage: frames holding the event in the last 3 h before the close: 35; in the last 60 min: 32 (of which with >= 3 ladder rungs: 0; last such frame none)
+
+| offset | target (UTC) | frame (UTC) | src | lag min (to target; LATEST: to close) | frame rows (cap) / rows closing at this close | event rows | two-sided | ladder rungs | non-mono | median | bracket | Q25 | Q75 | width | spot (perp ref/cs) | median - spot |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| close-8700 (context) | 12-25 21:00:00Z | 12-25 20:48:24Z | snaps | 11.6 | 616  / 72 | 19 | 12 | 12 | 0 | 3645.51 | 3606.99-3646.99 | 3574.99 | 3722.73 | 147.74 | 3640.90  | +4.61 |
+| close-4320 (context) | 12-28 22:00:00Z | 12-28 21:40:25Z | snaps | 19.6 | 1076  / 189 | 14 | 10 | 10 | 0 | 3595.23 | 3566.99-3606.99 | 3536.40 | 3658.75 | 122.35 | 3593.10  | +2.13 |
+| close-1440 (context) | 12-30 22:00:00Z | 12-30 21:53:31Z | snaps | 6.5 | 974  / 221 | 17 | 6 | 6 | 0 | 3528.26 | 3526.99-3566.99 | 3494.45 | 3560.01 | 65.56 | 3525.90  | +2.36 |
+| close-360 (context) | 12-31 16:00:00Z | 12-31 15:52:03Z | snaps | 7.9 | 958  / 425 | 15 | 4 | 3 THIN | 0 | 3581.44 | 3566.99-3606.99 | 3561.39 | 3598.25 | 36.86 | 3578.10  | +3.34 |
+| close-180 (context) | 12-31 19:00:00Z | 12-31 18:56:58Z | snaps | 3.0 | 996  / 426 | 15 | 2 | 2 THIN | 0 | 3584.79 | 3566.99-3606.99 | 3572.60 | 3596.99 | 24.39 | 3579.10  | +5.69 |
+| close-120 (context) | 12-31 20:00:00Z | 12-31 19:59:37Z | snaps | 0.4 | 953  / 427 | 15 | 1 | 1 THIN | 0 | n/a (only 1 ladder rung(s)) | n/a | n/a | n/a | n/a | 3576.50  | n/a |
+| close-60 | 12-31 21:00:00Z | NO FRAME WITHIN TOLERANCE (15 min; 8 frame(s) in the window held no row of this event) | | | | | | | | | | | | | | |
+| close-30 | 12-31 21:30:00Z | 12-31 21:29:19Z | fine | 0.7 | 600 CAP / 558 | 40 | 0 | 0 THIN | 0 | n/a (only 0 ladder rung(s)) | n/a | n/a | n/a | n/a | 3575.30  | n/a |
+| close-10 | 12-31 21:50:00Z | 12-31 21:48:53Z | fine | 1.1 | 600 CAP / 560 | 40 | 0 | 0 THIN | 0 | n/a (only 0 ladder rung(s)) | n/a | n/a | n/a | n/a | 3580.20  | n/a |
+| LATEST (info) | - | 12-31 21:58:53Z | fine | 1.1 | 600 CAP / 560 | 40 | 0 | 0 THIN | 0 | n/a (see ladder rungs) | n/a | n/a | n/a | n/a | 3577.30  | n/a |
+
+frame files: close-8700 (context): data/snaps/2026-12-25/2048.json.gz; close-4320 (context): data/snaps/2026-12-28/2140.json.gz; close-1440 (context): data/snaps/2026-12-30/2153.json.gz; close-360 (context): data/snaps/2026-12-31/1552.json.gz; close-180 (context): data/snaps/2026-12-31/1856.json.gz; close-120 (context): data/snaps/2026-12-31/1959.json.gz; close-30: data/fine/2026-12-31/212919.json.gz; close-10: data/fine/2026-12-31/214853.json.gz
+
+### GOLDDIRY  K:KXGOLDDIRY-26DEC31H1700  (gold)
+- rung types in the frames read (rows summed over frames / max rows in one frame): greater: 7536 / 24; only `greater` rungs: CDF point = (floor, mid)
+- coverage: frames holding the event in the last 3 h before the close: 35; in the last 60 min: 32 (of which with >= 3 ladder rungs: 0; last such frame none)
+
+| offset | target (UTC) | frame (UTC) | src | lag min (to target; LATEST: to close) | frame rows (cap) / rows closing at this close | event rows | two-sided | ladder rungs | non-mono | median | bracket | Q25 | Q75 | width | spot (perp ref/cs) | median - spot |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| close-8700 (context) | 12-25 21:00:00Z | 12-25 20:48:24Z | snaps | 11.6 | 616  / 72 | 24 | 8 | 8 | 0 | 3678.16 | 3600.00-3700.00 | 3620.69 | 3743.66 | 122.97 | 3640.90  | +37.26 |
+| close-4320 (context) | 12-28 22:00:00Z | 12-28 21:40:25Z | snaps | 19.6 | 1076  / 189 | 24 | 5 | 5 | 0 | 3597.50 | 3500.00-3600.00 | 3535.00 | 3664.86 | 129.86 | 3593.10  | +4.40 |
+| close-1440 (context) | 12-30 22:00:00Z | 12-30 21:53:31Z | snaps | 6.5 | 974  / 221 | 24 | 3 | 3 THIN | 0 | 3534.62 | 3500.00-3600.00 | 3489.58 | 3573.08 | 83.49 | 3525.90  | +8.72 |
+| close-360 (context) | 12-31 16:00:00Z | 12-31 15:52:03Z | snaps | 7.9 | 958  / 425 | 24 | 2 | 2 THIN | 0 | 3558.75 | 3500.00-3600.00 | 3527.50 | 3590.00 | 62.50 | 3578.10  | -19.35 |
+| close-180 (context) | 12-31 19:00:00Z | 12-31 18:56:58Z | snaps | 3.0 | 996  / 426 | 24 | 1 | 1 THIN | 0 | n/a (only 1 ladder rung(s)) | n/a | n/a | n/a | n/a | 3579.10  | n/a |
+| close-120 (context) | 12-31 20:00:00Z | 12-31 19:59:37Z | snaps | 0.4 | 953  / 427 | 24 | 1 | 1 THIN | 0 | n/a (only 1 ladder rung(s)) | n/a | n/a | n/a | n/a | 3576.50  | n/a |
+| close-60 | 12-31 21:00:00Z | NO FRAME WITHIN TOLERANCE (15 min; 8 frame(s) in the window held no row of this event) | | | | | | | | | | | | | | |
+| close-30 | 12-31 21:30:00Z | 12-31 21:29:19Z | fine | 0.7 | 600 CAP / 558 | 24 | 0 | 0 THIN | 0 | n/a (only 0 ladder rung(s)) | n/a | n/a | n/a | n/a | 3575.30  | n/a |
+| close-10 | 12-31 21:50:00Z | 12-31 21:48:53Z | fine | 1.1 | 600 CAP / 560 | 24 | 0 | 0 THIN | 0 | n/a (only 0 ladder rung(s)) | n/a | n/a | n/a | n/a | 3580.20  | n/a |
+| LATEST (info) | - | 12-31 21:58:53Z | fine | 1.1 | 600 CAP / 560 | 24 | 0 | 0 THIN | 0 | n/a (see ladder rungs) | n/a | n/a | n/a | n/a | 3577.30  | n/a |
+
+frame files: close-8700 (context): data/snaps/2026-12-25/2048.json.gz; close-4320 (context): data/snaps/2026-12-28/2140.json.gz; close-1440 (context): data/snaps/2026-12-30/2153.json.gz; close-360 (context): data/snaps/2026-12-31/1552.json.gz; close-180 (context): data/snaps/2026-12-31/1856.json.gz; close-120 (context): data/snaps/2026-12-31/1959.json.gz; close-30: data/fine/2026-12-31/212919.json.gz; close-10: data/fine/2026-12-31/214853.json.gz
+
+### SILVERD  K:KXSILVERD-26DEC3117  (silver)
+- rung types in the frames read (rows summed over frames / max rows in one frame): greater: 1075 / 26; only `greater` rungs: CDF point = (floor, mid)
+- coverage: frames holding the event in the last 3 h before the close: 5; in the last 60 min: 2 (of which with >= 3 ladder rungs: 0; last such frame none)
+
+| offset | target (UTC) | frame (UTC) | src | lag min (to target; LATEST: to close) | frame rows (cap) / rows closing at this close | event rows | two-sided | ladder rungs | non-mono | median | bracket | Q25 | Q75 | width | spot (perp ref/cs) | median - spot |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| close-8700 (context) | 12-25 21:00:00Z | NO FRAME WITHIN TOLERANCE (35 min; 1 frame(s) in the window held no row of this event) | | | | | | | | | | | | | | |
+| close-4320 (context) | 12-28 22:00:00Z | NO FRAME WITHIN TOLERANCE (35 min; 1 frame(s) in the window held no row of this event) | | | | | | | | | | | | | | |
+| close-1440 (context) | 12-30 22:00:00Z | 12-30 21:53:31Z | snaps | 6.5 | 974  / 221 | 11 | 11 | 11 | 0 | 40.478 | 40.250-40.500 | 39.889 | 41.069 | 1.181 | 40.487  | -0.009 |
+| close-360 (context) | 12-31 16:00:00Z | 12-31 15:52:03Z | snaps | 7.9 | 958  / 425 | 25 | 10 | 9 | 0 | 42.568 | 42.500-42.750 | 42.221 | 42.901 | 0.680 | 42.573  | -0.005 |
+| close-180 (context) | 12-31 19:00:00Z | 12-31 18:56:58Z | snaps | 3.0 | 996  / 426 | 26 | 6 | 4 THIN | 0 | 42.396 | 42.250-42.500 | 42.220 | 42.596 | 0.376 | 42.403  | -0.007 |
+| close-120 (context) | 12-31 20:00:00Z | 12-31 19:59:37Z | snaps | 0.4 | 953  / 427 | 26 | 4 | 4 THIN | 0 | 42.419 | 42.250-42.500 | 42.297 | 42.576 | 0.279 | 42.432  | -0.013 |
+| close-60 | 12-31 21:00:00Z | NO FRAME WITHIN TOLERANCE (15 min; 8 frame(s) in the window held no row of this event) | | | | | | | | | | | | | | |
+| close-30 | 12-31 21:30:00Z | NO FRAME WITHIN TOLERANCE (15 min; 8 frame(s) in the window held no row of this event) | | | | | | | | | | | | | | |
+| close-10 | 12-31 21:50:00Z | NO FRAME WITHIN TOLERANCE (15 min; 7 frame(s) in the window held no row of this event) | | | | | | | | | | | | | | |
+| LATEST (info) | - | 12-31 21:33:19Z | snaps | 26.7 | 977  / 445 | 26 | 1 | 1 THIN | 0 | n/a (see ladder rungs) | n/a | n/a | n/a | n/a | 42.262  | n/a |
+
+frame files: close-1440 (context): data/snaps/2026-12-30/2153.json.gz; close-360 (context): data/snaps/2026-12-31/1552.json.gz; close-180 (context): data/snaps/2026-12-31/1856.json.gz; close-120 (context): data/snaps/2026-12-31/1959.json.gz
+
+### SILVERW  K:KXSILVERW-26DEC3117  (silver)
+- rung types in the frames read (rows summed over frames / max rows in one frame): greater: 1674 / 10; only `greater` rungs: CDF point = (floor, mid)
+- coverage: frames holding the event in the last 3 h before the close: 5; in the last 60 min: 2 (of which with >= 3 ladder rungs: 0; last such frame none)
+
+| offset | target (UTC) | frame (UTC) | src | lag min (to target; LATEST: to close) | frame rows (cap) / rows closing at this close | event rows | two-sided | ladder rungs | non-mono | median | bracket | Q25 | Q75 | width | spot (perp ref/cs) | median - spot |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| close-8700 (context) | 12-25 21:00:00Z | NO FRAME WITHIN TOLERANCE (35 min; 1 frame(s) in the window held no row of this event) | | | | | | | | | | | | | | |
+| close-4320 (context) | 12-28 22:00:00Z | 12-28 21:40:25Z | snaps | 19.6 | 1076  / 189 | 9 | 8 | 8 | 0 | 41.776 | 39.990-41.990 | 40.585 | 42.922 | 2.337 | 41.842  | -0.066 |
+| close-1440 (context) | 12-30 22:00:00Z | 12-30 21:53:31Z | snaps | 6.5 | 974  / 221 | 6 | 5 | 4 THIN | 0 | 40.478 | 39.990-40.990 | 39.799 | 41.149 | 1.351 | 40.487  | -0.009 |
+| close-360 (context) | 12-31 16:00:00Z | 12-31 15:52:03Z | snaps | 7.9 | 958  / 425 | 8 | 2 | 2 THIN | 0 | 42.539 | 41.990-42.990 | 42.191 | 42.886 | 0.694 | 42.573  | -0.034 |
+| close-180 (context) | 12-31 19:00:00Z | 12-31 18:56:58Z | snaps | 3.0 | 996  / 426 | 8 | 2 | 2 THIN | 0 | 42.468 | 41.990-42.990 | 42.193 | 42.743 | 0.549 | 42.403  | +0.065 |
+| close-120 (context) | 12-31 20:00:00Z | 12-31 19:59:37Z | snaps | 0.4 | 953  / 427 | 8 | 1 | 1 THIN | 0 | n/a (only 1 ladder rung(s)) | n/a | n/a | n/a | n/a | 42.432  | n/a |
+| close-60 | 12-31 21:00:00Z | NO FRAME WITHIN TOLERANCE (15 min; 8 frame(s) in the window held no row of this event) | | | | | | | | | | | | | | |
+| close-30 | 12-31 21:30:00Z | NO FRAME WITHIN TOLERANCE (15 min; 8 frame(s) in the window held no row of this event) | | | | | | | | | | | | | | |
+| close-10 | 12-31 21:50:00Z | NO FRAME WITHIN TOLERANCE (15 min; 7 frame(s) in the window held no row of this event) | | | | | | | | | | | | | | |
+| LATEST (info) | - | 12-31 21:33:19Z | snaps | 26.7 | 977  / 445 | 8 | 0 | 0 THIN | 0 | n/a (see ladder rungs) | n/a | n/a | n/a | n/a | 42.262  | n/a |
+
+frame files: close-4320 (context): data/snaps/2026-12-28/2140.json.gz; close-1440 (context): data/snaps/2026-12-30/2153.json.gz; close-360 (context): data/snaps/2026-12-31/1552.json.gz; close-180 (context): data/snaps/2026-12-31/1856.json.gz; close-120 (context): data/snaps/2026-12-31/1959.json.gz
+
+### SILVERMON  K:KXSILVERMON-26DEC3117  (silver)
+- rung types in the frames read (rows summed over frames / max rows in one frame): greater: 3352 / 32; only `greater` rungs: CDF point = (floor, mid)
+- coverage: frames holding the event in the last 3 h before the close: 5; in the last 60 min: 2 (of which with >= 3 ladder rungs: 0; last such frame none)
+
+| offset | target (UTC) | frame (UTC) | src | lag min (to target; LATEST: to close) | frame rows (cap) / rows closing at this close | event rows | two-sided | ladder rungs | non-mono | median | bracket | Q25 | Q75 | width | spot (perp ref/cs) | median - spot |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| close-8700 (context) | 12-25 21:00:00Z | 12-25 20:48:24Z | snaps | 11.6 | 616  / 72 | 13 | 8 | 8 | 0 | 42.865 | 41.990-42.990 | 41.473 | 44.300 | 2.828 | 42.621 STALE(ref_ts 93804s old) | +0.244 |
+| close-4320 (context) | 12-28 22:00:00Z | 12-28 21:40:25Z | snaps | 19.6 | 1076  / 189 | 9 | 9 | 8 | 0 | 41.823 | 40.990-41.990 | 40.740 | 42.830 | 2.090 | 41.842  | -0.019 |
+| close-1440 (context) | 12-30 22:00:00Z | 12-30 21:53:31Z | snaps | 6.5 | 974  / 221 | 7 | 4 | 4 THIN | 0 | 40.502 | 39.990-40.990 | 39.857 | 41.172 | 1.315 | 40.487  | +0.015 |
+| close-360 (context) | 12-31 16:00:00Z | 12-31 15:52:03Z | snaps | 7.9 | 958  / 425 | 9 | 2 | 2 THIN | 0 | 42.536 | 41.990-42.990 | 42.181 | 42.891 | 0.709 | 42.573  | -0.037 |
+| close-180 (context) | 12-31 19:00:00Z | 12-31 18:56:58Z | snaps | 3.0 | 996  / 426 | 9 | 2 | 2 THIN | 0 | 42.479 | 41.990-42.990 | 42.198 | 42.760 | 0.562 | 42.403  | +0.076 |
+| close-120 (context) | 12-31 20:00:00Z | 12-31 19:59:37Z | snaps | 0.4 | 953  / 427 | 10 | 1 | 1 THIN | 0 | n/a (only 1 ladder rung(s)) | n/a | n/a | n/a | n/a | 42.432  | n/a |
+| close-60 | 12-31 21:00:00Z | NO FRAME WITHIN TOLERANCE (15 min; 8 frame(s) in the window held no row of this event) | | | | | | | | | | | | | | |
+| close-30 | 12-31 21:30:00Z | NO FRAME WITHIN TOLERANCE (15 min; 8 frame(s) in the window held no row of this event) | | | | | | | | | | | | | | |
+| close-10 | 12-31 21:50:00Z | NO FRAME WITHIN TOLERANCE (15 min; 7 frame(s) in the window held no row of this event) | | | | | | | | | | | | | | |
+| LATEST (info) | - | 12-31 21:33:19Z | snaps | 26.7 | 977  / 445 | 10 | 1 | 1 THIN | 0 | n/a (see ladder rungs) | n/a | n/a | n/a | n/a | 42.262  | n/a |
+
+frame files: close-8700 (context): data/snaps/2026-12-25/2048.json.gz; close-4320 (context): data/snaps/2026-12-28/2140.json.gz; close-1440 (context): data/snaps/2026-12-30/2153.json.gz; close-360 (context): data/snaps/2026-12-31/1552.json.gz; close-180 (context): data/snaps/2026-12-31/1856.json.gz; close-120 (context): data/snaps/2026-12-31/1959.json.gz
+
+## 2. Scored against the print (only events with a print; nothing here exists before the print)
+
+### GOLDD  K:KXGOLDD-26DEC3117
+S = 3577.91; rung results in settled.json for the rungs seen at the offsets: 40 of 40
+
+| offset | median | S | median - S $ | bp | perp - S $ | bp | ladder closer than perp? | PIT(S) | censored | calibration c (outcome - mid) | rungs | pending | result != (S>floor) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| close-8700 (context) | no frame within tolerance | | | | | | | | | | | |
+| close-4320 (context) | no frame within tolerance | | | | | | | | | | | |
+| close-1440 (context) | 3524.50 | 3577.91 | -53.41 | -149.3 | -52.01 | -145.4 | PERP | 0.874 | - | +17.45 | 10 | 0 | 0 |
+| close-360 (context) | 3578.83 | 3577.91 | +0.92 | +2.6 | +0.19 | +0.5 | PERP | 0.483 | - | -4.73 | 11 | 0 | 0 |
+| close-180 (context) | 3579.09 | 3577.91 | +1.18 | +3.3 | +1.19 | +3.3 | LADDER | 0.462 | - | -10.25 | 6 | 0 | 0 |
+| close-120 (context) | 3576.78 | 3577.91 | -1.13 | -3.1 | -1.41 | -3.9 | LADDER | 0.542 | - | -7.90 | 5 | 0 | 0 |
+| close-60 | no frame within tolerance | | | | | | | | | | | |
+| close-30 | n/a | 3577.91 | n/a | n/a | -2.61 | -7.3 | n/a | n/a | n/a | -21.00 | 1 | 0 | 0 |
+| close-10 | n/a | 3577.91 | n/a | n/a | +2.29 | +6.4 | n/a | n/a | n/a | -82.50 | 1 | 0 | 0 |
+
+CELLS (information only, taker, entry = the close-60 frame n/a; n=1, not evidence):
+- no close-60 frame: no entry, cells not scored
+
+### GOLDW  K:KXGOLDW-26DEC3117
+S = 3577.91; rung results in settled.json for the rungs seen at the offsets: 40 of 40
+
+| offset | median | S | median - S $ | bp | perp - S $ | bp | ladder closer than perp? | PIT(S) | censored | calibration c (outcome - mid) | rungs | pending | result != (S>floor) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| close-8700 (context) | no frame within tolerance | | | | | | | | | | | |
+| close-4320 (context) | 3595.99 | 3577.91 | +18.08 | +50.5 | +15.19 | +42.5 | PERP | 0.410 | - | -7.20 | 20 | 0 | 0 |
+| close-1440 (context) | 3526.64 | 3577.91 | -51.27 | -143.3 | -52.01 | -145.4 | LADDER | 0.859 | - | +17.58 | 12 | 0 | 0 |
+| close-360 (context) | 3578.99 | 3577.91 | +1.08 | +3.0 | +0.19 | +0.5 | PERP | 0.483 | - | -7.92 | 6 | 0 | 0 |
+| close-180 (context) | 3579.22 | 3577.91 | +1.31 | +3.7 | +1.19 | +3.3 | PERP | 0.472 | - | -16.83 | 3 | 0 | 0 |
+| close-120 (context) | 3575.24 | 3577.91 | -2.67 | -7.5 | -1.41 | -3.9 | PERP | 0.575 | - | -12.50 | 3 | 0 | 0 |
+| close-60 | no frame within tolerance | | | | | | | | | | | |
+| close-30 | n/a | 3577.91 | n/a | n/a | -2.61 | -7.3 | n/a | n/a | n/a | -16.50 | 1 | 0 | 0 |
+| close-10 | n/a | 3577.91 | n/a | n/a | +2.29 | +6.4 | n/a | n/a | n/a | -71.50 | 1 | 0 | 0 |
+
+CELLS (information only, taker, entry = the close-60 frame n/a; n=1, not evidence):
+- no close-60 frame: no entry, cells not scored
+
+### GOLDMON  K:KXGOLDMON-26DEC3117
+S = 3577.91; rung results in settled.json for the rungs seen at the offsets: 40 of 40
+
+| offset | median | S | median - S $ | bp | perp - S $ | bp | ladder closer than perp? | PIT(S) | censored | calibration c (outcome - mid) | rungs | pending | result != (S>floor) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| close-8700 (context) | 3645.51 | 3577.91 | +67.60 | +188.9 | +62.99 | +176.1 | PERP | 0.261 | - | -10.33 | 12 | 0 | 0 |
+| close-4320 (context) | 3595.23 | 3577.91 | +17.32 | +48.4 | +15.19 | +42.5 | PERP | 0.426 | - | -1.95 | 10 | 0 | 0 |
+| close-1440 (context) | 3528.26 | 3577.91 | -49.65 | -138.8 | -52.01 | -145.4 | LADDER | 0.846 | - | +24.83 | 6 | 0 | 0 |
+| close-360 (context) | 3581.44 | 3577.91 | +3.53 | +9.9 | +0.19 | +0.5 | PERP | 0.447 | - | +6.67 | 3 | 0 | 0 |
+| close-180 (context) | 3584.79 | 3577.91 | +6.88 | +19.2 | +1.19 | +3.3 | PERP | 0.359 | - | +4.50 | 2 | 0 | 0 |
+| close-120 (context) | n/a | 3577.91 | n/a | n/a | -1.41 | -3.9 | n/a | n/a | n/a | +9.50 | 1 | 0 | 0 |
+| close-60 | no frame within tolerance | | | | | | | | | | | |
+| close-30 | n/a | 3577.91 | n/a | n/a | -2.61 | -7.3 | n/a | n/a | n/a | n/a | 0 | 0 | 0 |
+| close-10 | n/a | 3577.91 | n/a | n/a | +2.29 | +6.4 | n/a | n/a | n/a | n/a | 0 | 0 | 0 |
+
+CELLS (information only, taker, entry = the close-60 frame n/a; n=1, not evidence):
+- no close-60 frame: no entry, cells not scored
+
+### GOLDDIRY  K:KXGOLDDIRY-26DEC31H1700
+NO PRINT YET: nothing scored
+
+### SILVERD  K:KXSILVERD-26DEC3117
+S = 42.27; rung results in settled.json for the rungs seen at the offsets: 26 of 26
+
+| offset | median | S | median - S $ | bp | perp - S $ | bp | ladder closer than perp? | PIT(S) | censored | calibration c (outcome - mid) | rungs | pending | result != (S>floor) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| close-8700 (context) | no frame within tolerance | | | | | | | | | | | |
+| close-4320 (context) | no frame within tolerance | | | | | | | | | | | |
+| close-1440 (context) | 40.478 | 42.27 | -1.792 | -423.9 | -1.783 | -421.8 | PERP | 0.922 | - | +42.18 | 11 | 0 | 0 |
+| close-360 (context) | 42.568 | 42.27 | +0.298 | +70.4 | +0.303 | +71.7 | LADDER | 0.280 | - | -8.11 | 9 | 0 | 0 |
+| close-180 (context) | 42.396 | 42.27 | +0.126 | +29.8 | +0.133 | +31.5 | LADDER | 0.306 | - | -2.63 | 4 | 0 | 0 |
+| close-120 (context) | 42.419 | 42.27 | +0.149 | +35.3 | +0.162 | +38.3 | LADDER | 0.196 | - | -5.37 | 4 | 0 | 0 |
+| close-60 | no frame within tolerance | | | | | | | | | | | |
+| close-30 | no frame within tolerance | | | | | | | | | | | |
+| close-10 | no frame within tolerance | | | | | | | | | | | |
+
+CELLS (information only, taker, entry = the close-60 frame n/a; n=1, not evidence):
+- no close-60 frame: no entry, cells not scored
+
+### SILVERW  K:KXSILVERW-26DEC3117
+S = 42.27; rung results in settled.json for the rungs seen at the offsets: 10 of 10
+
+| offset | median | S | median - S $ | bp | perp - S $ | bp | ladder closer than perp? | PIT(S) | censored | calibration c (outcome - mid) | rungs | pending | result != (S>floor) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| close-8700 (context) | no frame within tolerance | | | | | | | | | | | |
+| close-4320 (context) | 41.776 | 42.27 | -0.494 | -116.9 | -0.428 | -101.3 | PERP | 0.607 | - | +4.25 | 8 | 0 | 0 |
+| close-1440 (context) | 40.478 | 42.27 | -1.792 | -423.9 | -1.783 | -421.8 | PERP | >= 0.935 | high | +50.12 | 4 | 0 | 0 |
+| close-360 (context) | 42.539 | 42.27 | +0.269 | +63.5 | +0.303 | +71.7 | LADDER | 0.307 | - | -3.50 | 2 | 0 | 0 |
+| close-180 (context) | 42.468 | 42.27 | +0.198 | +46.8 | +0.133 | +31.5 | PERP | 0.320 | - | +2.00 | 2 | 0 | 0 |
+| close-120 (context) | n/a | 42.27 | n/a | n/a | +0.162 | +38.3 | n/a | n/a | n/a | +2.50 | 1 | 0 | 0 |
+| close-60 | no frame within tolerance | | | | | | | | | | | |
+| close-30 | no frame within tolerance | | | | | | | | | | | |
+| close-10 | no frame within tolerance | | | | | | | | | | | |
+
+CELLS (information only, taker, entry = the close-60 frame n/a; n=1, not evidence):
+- no close-60 frame: no entry, cells not scored
+
+### SILVERMON  K:KXSILVERMON-26DEC3117
+S = 42.27; rung results in settled.json for the rungs seen at the offsets: 17 of 17
+
+| offset | median | S | median - S $ | bp | perp - S $ | bp | ladder closer than perp? | PIT(S) | censored | calibration c (outcome - mid) | rungs | pending | result != (S>floor) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| close-8700 (context) | 42.865 | 42.27 | +0.595 | +140.8 | n/a STALE(ref_ts 93804s old) | n/a | n/a | 0.381 | - | -5.56 | 8 | 0 | 0 |
+| close-4320 (context) | 41.823 | 42.27 | -0.447 | -105.7 | -0.428 | -101.3 | PERP | 0.610 | - | +7.63 | 8 | 0 | 0 |
+| close-1440 (context) | 40.502 | 42.27 | -1.768 | -418.4 | -1.783 | -421.8 | LADDER | >= 0.930 | high | +49.38 | 4 | 0 | 0 |
+| close-360 (context) | 42.536 | 42.27 | +0.266 | +63.0 | +0.303 | +71.7 | LADDER | 0.312 | - | -3.25 | 2 | 0 | 0 |
+| close-180 (context) | 42.479 | 42.27 | +0.209 | +49.4 | +0.133 | +31.5 | PERP | 0.314 | - | +1.00 | 2 | 0 | 0 |
+| close-120 (context) | n/a | 42.27 | n/a | n/a | +0.162 | +38.3 | n/a | n/a | n/a | +4.00 | 1 | 0 | 0 |
+| close-60 | no frame within tolerance | | | | | | | | | | | |
+| close-30 | no frame within tolerance | | | | | | | | | | | |
+| close-10 | no frame within tolerance | | | | | | | | | | | |
+
+CELLS (information only, taker, entry = the close-60 frame n/a; n=1, not evidence):
+- no close-60 frame: no entry, cells not scored
+
+## 3. Cross-ladder comparisons (the point of the day)
+
+### 3(i) gold: LADDERFAIR-612, DIRY median minus MON median (benchmark: 'MON closer than DIRY' is a coin flip)
+NO PRINT YET: nothing scored
+
+### 3(ii) per metal: which ladder had the smallest absolute median error and the smallest width (same CDF, Q75 - Q25)
+
+gold:
+| offset | ladder | median | abs(median - S) | width | abs err / width | abs(perp - S) |
+|---|---|---|---|---|---|---|
+| close-8700 (context) | GOLDD | n/a (no frame or no median) | | | | |
+| close-8700 (context) | GOLDW | n/a (no frame or no median) | | | | |
+| close-8700 (context) | GOLDMON | 3645.51 | 67.60 | 147.74 | 0.46 | 62.99 |
+| close-8700 (context) | **smallest abs error: GOLDMON (67.60)** | | | **smallest width: GOLDMON (147.74)** | | |
+| close-4320 (context) | GOLDD | n/a (no frame or no median) | | | | |
+| close-4320 (context) | GOLDW | 3595.99 | 18.08 | 110.49 | 0.16 | 15.19 |
+| close-4320 (context) | GOLDMON | 3595.23 | 17.32 | 122.35 | 0.14 | 15.19 |
+| close-4320 (context) | **smallest abs error: GOLDMON (17.32)** | | | **smallest width: GOLDW (110.49)** | | |
+| close-1440 (context) | GOLDD | 3524.50 | 53.41 | 61.60 | 0.87 | 52.01 |
+| close-1440 (context) | GOLDW | 3526.64 | 51.27 | 63.68 | 0.81 | 52.01 |
+| close-1440 (context) | GOLDMON | 3528.26 | 49.65 | 65.56 | 0.76 | 52.01 |
+| close-1440 (context) | **smallest abs error: GOLDMON (49.65)** | | | **smallest width: GOLDD (61.60)** | | |
+| close-360 (context) | GOLDD | 3578.83 | 0.92 | 30.13 | 0.03 | 0.19 |
+| close-360 (context) | GOLDW | 3578.99 | 1.08 | 31.50 | 0.03 | 0.19 |
+| close-360 (context) | GOLDMON | 3581.44 | 3.53 | 36.86 | 0.10 | 0.19 |
+| close-360 (context) | **smallest abs error: GOLDD (0.92)** | | | **smallest width: GOLDD (30.13)** | | |
+| close-180 (context) | GOLDD | 3579.09 | 1.18 | 16.32 | 0.07 | 1.19 |
+| close-180 (context) | GOLDW | 3579.22 | 1.31 | 23.53 | 0.06 | 1.19 |
+| close-180 (context) | GOLDMON | 3584.79 | 6.88 | 24.39 | 0.28 | 1.19 |
+| close-180 (context) | **smallest abs error: GOLDD (1.18)** | | | **smallest width: GOLDD (16.32)** | | |
+| close-120 (context) | GOLDD | 3576.78 | 1.13 | 14.19 | 0.08 | 1.41 |
+| close-120 (context) | GOLDW | 3575.24 | 2.67 | 20.52 | 0.13 | 1.41 |
+| close-120 (context) | GOLDMON | n/a (no frame or no median) | | | | |
+| close-120 (context) | **smallest abs error: GOLDD (1.13)** | | | **smallest width: GOLDD (14.19)** | | |
+| close-60 | GOLDD | n/a (no frame or no median) | | | | |
+| close-60 | GOLDW | n/a (no frame or no median) | | | | |
+| close-60 | GOLDMON | n/a (no frame or no median) | | | | |
+| close-30 | GOLDD | n/a (no frame or no median) | | | | |
+| close-30 | GOLDW | n/a (no frame or no median) | | | | |
+| close-30 | GOLDMON | n/a (no frame or no median) | | | | |
+| close-10 | GOLDD | n/a (no frame or no median) | | | | |
+| close-10 | GOLDW | n/a (no frame or no median) | | | | |
+| close-10 | GOLDMON | n/a (no frame or no median) | | | | |
+(narrow is not right: one print, n=1, not evidence)
+
+silver:
+| offset | ladder | median | abs(median - S) | width | abs err / width | abs(perp - S) |
+|---|---|---|---|---|---|---|
+| close-8700 (context) | SILVERD | n/a (no frame or no median) | | | | |
+| close-8700 (context) | SILVERW | n/a (no frame or no median) | | | | |
+| close-8700 (context) | SILVERMON | 42.865 | 0.595 | 2.828 | 0.21 | n/a |
+| close-8700 (context) | **smallest abs error: SILVERMON (0.595)** | | | **smallest width: SILVERMON (2.828)** | | |
+| close-4320 (context) | SILVERD | n/a (no frame or no median) | | | | |
+| close-4320 (context) | SILVERW | 41.776 | 0.494 | 2.337 | 0.21 | 0.428 |
+| close-4320 (context) | SILVERMON | 41.823 | 0.447 | 2.090 | 0.21 | 0.428 |
+| close-4320 (context) | **smallest abs error: SILVERMON (0.447)** | | | **smallest width: SILVERMON (2.090)** | | |
+| close-1440 (context) | SILVERD | 40.478 | 1.792 | 1.181 | 1.52 | 1.783 |
+| close-1440 (context) | SILVERW | 40.478 | 1.792 | 1.351 | 1.33 | 1.783 |
+| close-1440 (context) | SILVERMON | 40.502 | 1.768 | 1.315 | 1.34 | 1.783 |
+| close-1440 (context) | **smallest abs error: SILVERMON (1.768)** | | | **smallest width: SILVERD (1.181)** | | |
+| close-360 (context) | SILVERD | 42.568 | 0.298 | 0.680 | 0.44 | 0.303 |
+| close-360 (context) | SILVERW | 42.539 | 0.269 | 0.694 | 0.39 | 0.303 |
+| close-360 (context) | SILVERMON | 42.536 | 0.266 | 0.709 | 0.38 | 0.303 |
+| close-360 (context) | **smallest abs error: SILVERMON (0.266)** | | | **smallest width: SILVERD (0.680)** | | |
+| close-180 (context) | SILVERD | 42.396 | 0.126 | 0.376 | 0.34 | 0.133 |
+| close-180 (context) | SILVERW | 42.468 | 0.198 | 0.549 | 0.36 | 0.133 |
+| close-180 (context) | SILVERMON | 42.479 | 0.209 | 0.562 | 0.37 | 0.133 |
+| close-180 (context) | **smallest abs error: SILVERD (0.126)** | | | **smallest width: SILVERD (0.376)** | | |
+| close-120 (context) | SILVERD | 42.419 | 0.149 | 0.279 | 0.53 | 0.162 |
+| close-120 (context) | SILVERW | n/a (no frame or no median) | | | | |
+| close-120 (context) | SILVERMON | n/a (no frame or no median) | | | | |
+| close-120 (context) | **smallest abs error: SILVERD (0.149)** | | | **smallest width: SILVERD (0.279)** | | |
+| close-60 | SILVERD | n/a (no frame or no median) | | | | |
+| close-60 | SILVERW | n/a (no frame or no median) | | | | |
+| close-60 | SILVERMON | n/a (no frame or no median) | | | | |
+| close-30 | SILVERD | n/a (no frame or no median) | | | | |
+| close-30 | SILVERW | n/a (no frame or no median) | | | | |
+| close-30 | SILVERMON | n/a (no frame or no median) | | | | |
+| close-10 | SILVERD | n/a (no frame or no median) | | | | |
+| close-10 | SILVERW | n/a (no frame or no median) | | | | |
+| close-10 | SILVERMON | n/a (no frame or no median) | | | | |
+(narrow is not right: one print, n=1, not evidence)
+
+## 4. Calibration by event (each event counted ONCE; benchmark = zero bias) and the cells, one line per event
+| event | calib c @-8700 ctx | calib c @-4320 ctx | calib c @-1440 ctx | calib c @-360 ctx | calib c @-180 ctx | calib c @-120 ctx | calib c @-60 | calib c @-30 | calib c @-10 | NO 10-25c net c (n rungs) | YES 75-90c net c (n rungs) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| GOLDD | n/a | n/a | +17.45 (10) | -4.73 (11) | -10.25 (6) | -7.90 (5) | n/a | -21.00 (1) | -82.50 (1) | no frame | no frame |
+| GOLDW | n/a | -7.20 (20) | +17.58 (12) | -7.92 (6) | -16.83 (3) | -12.50 (3) | n/a | -16.50 (1) | -71.50 (1) | no frame | no frame |
+| GOLDMON | -10.33 (12) | -1.95 (10) | +24.83 (6) | +6.67 (3) | +4.50 (2) | +9.50 (1) | n/a | n/a | n/a | no frame | no frame |
+| GOLDDIRY | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET |
+| SILVERD | n/a | n/a | +42.18 (11) | -8.11 (9) | -2.63 (4) | -5.37 (4) | n/a | n/a | n/a | no frame | no frame |
+| SILVERW | n/a | +4.25 (8) | +50.12 (4) | -3.50 (2) | +2.00 (2) | +2.50 (1) | n/a | n/a | n/a | no frame | no frame |
+| SILVERMON | -5.56 (8) | +7.63 (8) | +49.38 (4) | -3.25 (2) | +1.00 (2) | +4.00 (1) | n/a | n/a | n/a | no frame | no frame |
+
+Ladders on one print are one bet each in the sense of one outcome per metal: n=1, not evidence. No t-statistic is computed.
+
+## 5. End
+612 gap test verdict language, fixed in advance: 'ONE CLOSE: LEAD OR NULL, NOT EVIDENCE' (never a seat, never a kill on one close).
