@@ -1,0 +1,78 @@
+---
+id: LADDERFAIR-722
+title: Lead-lag of the six perp-linked daily ladders after a large perp move (print tape, two-minute frames) - the ladder has repriced by the first quote after the move (0.8c of an 8.3c shift still open, se 0.6c; model-free drift afterwards -0.9c, se 0.8c) against a 2.2c cost wall; measured null on 3 close days, REJECTED, with a dated re-open rule
+family: ladderfair
+desk: P1, P6, P3
+mandate: P1 (WTI, Brent), P6 (gold, silver), P3 (Henry Hub); copper is P7's and is in the sample only as a sixth ladder
+author: "Head of Research subagent (latency / lead-lag angle)"
+status: rejected
+claimed_by: null
+created: 2026-12-30
+---
+
+## Hypothesis
+When a perp moves by enough to shift some rung of its own-underlying daily ladder by 6c or more between two ~2-minute ticks, the ladder's centre (the 0.5 crossing of its rung mids) takes one or more ticks to follow, and a taker who buys the right-side rung one tick after the move clears the taker fee and the spread (about 2.2c to the mid, median). Pre-declared before any ladder response was scored (`research/notes/ladderfair_722_prereg.txt`, sha256 `f87c0728...ef`, in `ladderfair_722_prereg.sha256`): trigger X >= 6c, entry at frame k+1, horizon 5 ticks, one bet per episode, kill = "repriced at j <= 0" or the held / bid-exit books not positive.
+
+**Result: the lag is not there at this resolution. Kill fires on its first run (3 close days). The one-tick-later taker is not told apart from zero and its point estimates are negative.**
+
+## Mechanism (why the edge would exist, who is on the other side, and what the data say)
+The would-be counterparty is the ladder's quoting firm: a maker that re-quotes 20-90 rungs from a feed while the perp (a separate order book, 3-100 prints a minute) moves first. If that maker re-quoted every minute or two, a taker would pick off the rungs it had not moved yet. The data say that maker is not slow at this clock: at the first quote after a trigger the ladder mids are within 0.76c (se 0.62, n 62) of the base ladder translated by the perp, out of 8.27c the full translation is worth (9%); from frame k+1 on the ladder keeps no drift in the direction of the move (-0.87c, se 0.77, n 55); the perp itself keeps 88% of the move at k+1, so the ladder is not waiting for a reversal. The placebo (the same ladder pairs with the perp signal of 30 minutes earlier or later) leaves 6.4-8.4c "stale" of 7.6-8.1c (the ladder rightly does not follow a move that did not happen), so the measure can see a lag if there is one. Nobody is observed paying; the only series with a persistent gap is Henry Hub (below), and it is a partial pass-through of a thin perp, not a delay. What this does NOT test: a lag of seconds (the books are sampled every 120 s and each quote is fetched 2-12 s after the tick starts); anything faster than the bots' own tick is not takeable by the fund's engine either.
+
+## Markets and data
+- Series (all `fee = ['k', 1.0, 0]`): KXWTI (settle instant 19:30Z = close - 14400 s), KXBRENTD, KXGOLDD, KXSILVERD, KXCOPPERD, KXNATGASD against KXWTIFUTURE, KXBRENTFUTURE, KXGOLDPERP, KXSILVERPERP, KXCOPPERPERP, KXHHGASFUTURE. Extension cell (pre-declared, same rule): KXPLATINUMH / KXPALLADIUMH hourly.
+- Data: `engine.panel.frames(fine=True)` 2026-12-27 00:29Z to 12-31 00:09Z (166 events; two-minute frames exist only in the last 3 h before a close, so the sample is the last 3 h of the 12-28, 12-29 and 12-30 closes; KXWTI 12-28 is excluded by construction: its recorder window ran to 23:30Z, after the 19:30Z settle, and the ladder was decided); `engine.panel.perp_prints` (public trade tape, from 12-27 09:13Z, sub-second timestamps); `engine.panel.outcomes`.
+- Clock (the perp-clock rule): the signal is the perp print tape up to the frame's own `ts` T_k (size-weighted mean of the last 20 s); the quotes of frame k are fetched at or after T_k (`ticks.jsonl at`: scan complete 12 s after the tick starts since 12-29, perps last on older ticks), so no quote is older than the signal paired with it and the signal holds no print a quote could contain. The ladder base is frame k-1; the entry is frame k+1 (the "one tick later" line is the headline; frame k is reported only as an upper bound). The frames' own `ref` is run as a variant at its own `ref_ts`. Slow/fast: fast (2 min); there is nothing slower to test.
+- Fair value = no model: the base ladder's own shape moved by the perp move d (in underlying units, price / cs) and narrowed by sqrt(time left now / time left at base): `P(K) = P_base(c_b + (K - c_b - d)/w)`. No vol, no basis, no calibration, no outcome.
+
+## Evidence (every number is in an `.out.txt` beside its script; reproducing command below)
+Counts: 62 primary episodes on 3 close days (30, 17, 15); by series: Brent 6, copper 12, gold 15, natgas 21, silver 5, WTI 3. Episodes of one day share news (crude pair, metals, gas): treat the independent units as about 12 group-days.
+
+**1. Lag by tick (primary, `ladderfair_722_score.out.txt`).** Cents the rung mids are still short of the translated base, signed with the move; "pre" = what the full translation is worth:
+
+| j (ticks after the trigger tick) | n | pre | still stale | se | stale/pre |
+|---|---|---|---|---|---|
+| 0 (the first quote after the move) | 62 | +8.27c | +0.76c | 0.62 | 0.09 |
+| 1 | 45 | +8.90c | +0.64c | 0.82 | 0.07 |
+| 2 | 36 | +8.97c | -0.74c | 0.78 | -0.08 |
+| 3 | 31 | +9.02c | +1.19c | 1.04 | 0.13 |
+
+Repriced (stale/pre <= 0.25) at j = 0. Variants (X 4c / 8c): 0.13 / 0.07 at j0, 0.11 / 0.12 at j1. Frames' own ref clock on all frames: 0.24 / 0.30 (j0 / j1; biased towards a lag, because before 12-29 07:25Z the ref is newer than its frame and the base already holds part of it); the same clock on the frames after the clock fix (post-hoc, 39 episodes, 2 days): -0.21c, -0.03 at j0. By series at j0 (stale of pre): Brent +0.8 of 6.4c (n 6), copper +1.0 of 8.1 (12), gold -2.0 of 7.9 (15, the ladder moves MORE than the translation), silver -0.7 of 9.0 (5), WTI -1.0 of 6.2 (3), natgas +3.2 of 9.3 (21; +5.3 of 10.6 at j1, n 13).
+
+**2. Model-free drift (post-hoc, `ladderfair_722_drift.out.txt`).** Sign-adjusted change of the ladder's own mids (rungs with base mid 15-85%) after frame k: j=1 -0.87c (se 0.77, n 55; per day -0.1, -3.6, -0.1), j=2 -0.57c (1.12, 43), j=3 -1.44c (1.32, 38), j=5 -1.36c (2.01, 26). Placebo signals: +0.33c and -1.20c at j=1. A lagging ladder would drift positively; the 95% upper end at j=1 is +0.6c, against the 2.2c wall.
+
+**3. The taker, one tick later (primary, `ladderfair_722_score.out.txt`).** One rung-side per episode at frame k+1 with the largest model edge net of entry fee, taken if >= +2.0c: 27 trades of 62 episodes (18 no edge, 10 no print for the signal, 7 no frame). Model edge averaged +6.60c; realised: (a) held to the venue result **-9.35c** (se 7.25, n 27; days -14.1, -4.8, -2.7); (b) sold at the bid 5 ticks later, both fees **-1.64c** (se 2.32, n 11); (c) mid mark 5 ticks later, entry fee only +1.06c (se 2.52, n 11). The exit books lose 16 of 27 trades to broken frame chains (the pre-declared strict rule). Cost wall to the mid at entry (taker fee + half the spread): median 2.20c, p10 1.20c, p90 3.60c. **Displayed size at the quote taken: median 500 contracts, p10 1, p90 546** (the largest net edge sits on cheap wing rungs, ask median 0.22, with deep maker size; the median is not the size at the money). Variants: entry at frame k itself (UPPER bound, quote up to 12 s old and the bot later): (a) +0.17c, (b) -2.31c, (c) +0.54c; entry at k+2: -8.03c, -2.89c, -0.37c; X 4c: -2.12c, -5.09c, -2.79c; X 8c: -11.94c, -1.65c, +0.86c. Placebo signals at +/-1800 s: (a) -7.72c and +1.66c, (b) -3.19c and -5.63c: the same pipeline on irrelevant moves pays the same as on real ones. Pt/Pd hourly extension (134 episodes, 4 days): 4 trades only (spread median 10c, size 5): the cell is untradable at these spreads (cost wall 6.4c).
+
+**4. Against the `follow` book of `scripts/markout.py --brief`** (taker at the row's own touch, with the last print, +600 s / to settlement, UTC-day means, all TOO FEW DAYS): KXGOLDD -2.66 (0/3) / -3.31 (0/3); KXWTI -1.30 (0/2) / -1.18 (1/3); KXNATGASD -3.43 (0/3) / -4.03 (2/3); KXSILVERD -1.39 (0/3) / -1.99 (0/3); KXBRENTD -1.51 (0/3) / -0.77 (2/3); KXCOPPERD -1.75 (0/3) / -1.48 (1/3) (`ladderfair_722_markout_brief.out.txt`). Conditioning on a perp-implied move does not rescue a taker: (b) -1.64c and (c) +1.06c sit inside that range, with n = 11.
+
+**5. Natgas is the one series with a persistent gap, and it is not a delay** (post-hoc): the share of the HH perp's 2-minute move found in the ladder centre is beta 0.50 at j=0 and 0.53 / 0.60 / 0.58 at j=1..3 (`ladderfair_722_beta.out.txt`; gold 0.92-1.03, silver 0.80-0.93, copper 0.66-0.85, Brent 0.37-1.27 on 8-11 blocks), also for moves of 5 bp or more (0.50, n 65, `ladderfair_722_clock.out.txt`). A ladder that kept 50% of a move for three ticks is not catching up; the worked episode (`ladderfair_722_example.out.txt`) shows a base ladder whose mids jump 35c between adjacent 0.5c rungs, so part of the trigger there is base-quote noise. Replacing the raw base by a normal fit (`ladderfair_722_smooth.out.txt`, 35 episodes, 17 natgas) widens the gap (+4.1 of 10.6c at j0, +2.8 of 12.2c at j1, +1.1 of 12.3c at j2; natgas +5.6 / +4.4 / +1.1), but the 12 trades it selects realise (a) -0.43c, (b) -1.58c (n 4), (c) +2.06c (n 4): the model edge of +11.3c is not realised, and the model-free drift of item 2 does not move. I read the smooth-fit gap as a normal-curve misfit plus a noisy perp, not as a lag; it is the one thing a forward sample could still overturn.
+
+## Expected edge net of fees and spread, and capacity
+Taker fee `ceil(0.07*C*P*(1-P))` (`engine/fees.py`; the Kalshi fee-schedule PDF was NOT opened, see Sources): 20 contracts at P = 0.22 -> 0.07*20*0.1716 = 0.24 -> $0.25 = 1.25c a contract (the median fee in the sample); 100 at 0.50 -> $1.75 = 1.75c. Half the median 1c spread: 0.5c; cost to the mid 2.2c median. Gross to capture: stale at the next quote 0.64c (95% upper 2.2c at best, treating the 45 episodes as independent, which they are not) and drift -0.87c. Net: about 0.64 - 2.2 = -1.6c per contract before the exit, which costs another half-spread and a second fee. Capacity: none to size; with a 2.2c wall the lag would have to exceed 3c a contract after a 6c shift to be worth 10 contracts.
+
+## Kill condition (pre-declared)
+Pre-registration (`ladderfair_722_prereg.txt`): killed if (a) or (b) is not positive, or the pooled lag shows "repriced" at j <= 0, re-run unchanged on frames to 2027-01-26 or 20 close days with >= 100 primary episodes, whichever is later. **The lag criterion is met on the first run (stale/pre 0.09 at j = 0, 62 episodes), (a) and (b) are negative: the idea is killed as `rejected`, not seated, not gated.** The prereg's verdict function says "NOT EVIDENCE YET (3 close days, 20 needed)": that is the right label for the P&L books; the lag measurement is the rejection.
+**Re-open rule (the only way back):** rerun `python3 -I research/notes/code/ladderfair_722_score.py` and `ladderfair_722_drift.py` unchanged after 2027-01-26; re-open only if, on >= 20 close days and >= 100 primary episodes, the pooled stale at j = 1 is >= 2.2c AND the model-free drift at j = 1 is >= +2.2c with the lower end of a close-day 90% interval above 0, AND the primary held book (a) and bid-exit book (b) are both positive with t >= 2.39 (alpha 0.05 over the 6 pre-declared cells). Natgas alone (item 5) is a hypothesis born in this sample, not a cell: it needs >= 20 natgas episodes on >= 10 close days with drift at j = 1 >= 3c before anyone files it.
+
+## Risks and failure modes
+- **n.** Three close days, 62 episodes, about 12 group-days; the day-cluster t has 2 degrees of freedom. The null is on the size of the lag (95% upper end of stale at j = 0 is 2.0c if episodes were independent), not on the P&L books, which say nothing either way (se 2.3c to 7.3c).
+- **Resolution.** A 2-minute book cannot see a lag of seconds; a quote is 2-12 s older than its tick start plus bot latency. Variant d (entry at frame k) is the upper bound and it too is flat.
+- **Pipeline choices that favour a lag, kept on purpose:** base quotes already contain 2-12 s of the move, noisy S inflates triggers, selecting the max rung picks base-quote noise; every one pushes "stale" up, and it is 0.09 of the shift. **Choices that could hide one:** rungs with spread > 6c are dropped from the base curve (the wings, where a slow quote would live); the 40-minute floor to the settle; strict 5-tick exit chains (16 of 27 exits lost).
+- **Smooth versus raw translation** disagree on size (9% against 39% stale at j0); the pre-declared one is raw; the model-free drift is the tie-break and it is flat or negative.
+- **Placebo and exits** are descriptive; every post-hoc cell here (c2, c3, the two placebos, smooth, drift, beta, clock) is labelled as such, on top of the 6 pre-declared cells (bar t >= 2.39); none was used to pass anything.
+- Lessons in LESSONS.md this could repeat if re-opened on a lucky 3 days: "fair is a function of the price you pay" (the translated fair is the ladder's own earlier shape), "count closes, not rungs".
+- Not verified: the cause of the natgas pass-through (noisy perp versus a different settlement contract month); the quote-fetch instant of any single market (only the tick-level `at`).
+
+## Sources (each opened by the author; the reviewer opens them again)
+No external page was opened. One WebFetch, `https://kalshi.com/docs/kalshi-fee-schedule.pdf`, was refused by the permission layer (PROVENANCE_REQUIRED) and was not retried, so nothing here relies on it; the fee formula is taken from the repo's `engine/fees.py` (taker `round_up_to_cent(M*0.07*C*P*(1-P))`) and has not been re-checked against a Kalshi page. Repo files read: `FUND.md` section 1, `roles/_COMMON.md` (perp clock, fine frames, markouts, one-tick-later paragraphs), `roles/RESEARCH.md`, `research/IDEA_TEMPLATE.md`, `research/ideas/LADDERFAIR-*` (titles, status), `research/ideas/OVERREACT-834.md` (30-minute gap reversion and wall, which this extends to 2-minute frames and the print tape), `research/notes/perp-clock-first-output-2026-12-29.md`, `engine/panel.py`, `engine/perptape.py`, `engine/fees.py`, `data/ticks.jsonl` (stage times), `scripts/markout.py --brief` output.
+
+## Reproduce
+```
+python3 -I research/notes/code/ladderfair_722_triggers.py   # counts only, run before the prereg (looser rule: 900 s floor, no width scaling)
+python3 -I research/notes/code/ladderfair_722_score.py      # the pre-registered cells + placebos + post-hoc c2/c3, ~40 s
+python3 -I research/notes/code/ladderfair_722_drift.py      # model-free drift (post-hoc)
+python3 -I research/notes/code/ladderfair_722_beta.py       # beta of the centre on the perp move (post-hoc)
+python3 -I research/notes/code/ladderfair_722_clock.py ; python3 -I research/notes/code/ladderfair_722_smooth.py ; python3 -I research/notes/code/ladderfair_722_example.py
+```
+
+## Review (source check, 2026-12-31, Head of Research)
+VERIFIED WITH CORRECTIONS. No external source is cited, so there is nothing to open; the fee formula was checked against `engine/fees.py` by the author, and I confirmed the scorer's printed verdicts (`NOT EVIDENCE YET (3 close days, 20 needed)`) in `research/notes/code/ladderfair_722_score.out.txt`. Correction: the rejection is on the SIZE of the lag (repriced by the first quote, 0.8c of 8.3c stale), not on P&L, which carries no weight on 3 close days. Re-open rule (after 2027-01-26, 20 close days and 100 episodes) stands. Natgas beta 0.5-0.6 is post-hoc: a hypothesis only.

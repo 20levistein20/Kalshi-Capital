@@ -1,0 +1,42 @@
+LADDERFAIR-722 PRE-REGISTRATION (written 2026-12-30 before any ladder response or outcome was scored)
+What had been looked at when this was written: the perp print tape (counts, 2-minute move sizes), the series/event/frame inventory,
+and research/notes/code/ladderfair_722_triggers.out.txt (trigger COUNTS, which use the base frame and the perp prints only).
+Nothing of frame k or later (the response), no outcome, no markout had been computed.
+
+DATA     frames 2026-12-27 09:14Z (first perp print) to the newest recorded frame, via engine.panel.frames(fine=True); perp prints via
+         engine.panel.perp_prints. Two-minute frames exist only in the last 3 h before a close (before the settle instant st for KXWTI).
+UNIVERSE six daily ladders KXWTI, KXBRENTD, KXGOLDD, KXSILVERD, KXCOPPERD, KXNATGASD against KXWTIFUTURE, KXBRENTFUTURE, KXGOLDPERP,
+         KXSILVERPERP, KXCOPPERPERP, KXHHGASFUTURE. EXTENSION (separate cell, same rules, MIN_LEFT 600 s): KXPLATINUMH, KXPALLADIUMH hourly.
+PAIR     frame k-1 (base) and frame k of one event, 90 to 150 s apart; T_k = frame k's ts; k's quotes are fetched at or after T_k.
+SIGNAL   dS = S(T_k) - S(T_{k-1}), S = size-weighted mean of the perp prints in the 20 s up to the instant (last print within 60 s if none),
+         underlying units = price / cs. Alternative clock (variant): the frames' own `ref` stamped at its `ref_ts`, last one at or before T.
+         Never a quote or a ref newer than T_k.
+CURVE    rungs with both sides quoted and spread <= 6c, mids made non-increasing in K (pool adjacent violators), >= 3 rungs.
+FAIR     d = S(T) - S(T_{k-1}) in underlying units (price / cs); c_b = the base curve's 0.5 crossing; c' = c_b + d;
+         w = sqrt(time left at T / time left at T_{k-1}) (time to the settle instant; KXWTI: close - 14400 s);
+         P_trans(K | base, T) = P_base( c_b + (K - c') / w ), P_base read off the base curve by linear interpolation (no extrapolation: a rung
+         outside the base's quoted strikes has no fair). So: the ladder's own pre-move shape, moved by the perp and narrowed by the clock;
+         no vol, no basis, no calibration, no outcome.
+TRIGGER  X_k = max over base rungs with base mid in [0.05, 0.95] of |P_trans(K) - mid_base(K)|  >=  0.06 (6c, about twice the wall of the
+         favourite taker: fee 1.75c + half spread 1c). T_k at least 2400 s (hourly: 600 s) before the settle instant.
+EPISODE  the first trigger of an underlying, then 10 minutes of silence for that underlying; later triggers inside are dropped.
+LAG      for j = 0..5 ticks after the trigger tick k, using the frames j ticks later (a tick = the next recorded frame, 90-150 s):
+         stale_j (cents) = sign(dS) * mean over base rungs with base mid in [0.15, 0.85] and two-sided at k+j of
+         [P_trans(K | base, T_{k+j}) - mid_{k+j}(K)], translation by the perp move up to T_{k+j}; stale_pre = the same with the move
+         up to T_k against the base mids (what the full translation is worth). "Repriced" = first j at which pooled mean stale_j <= 0.25 * pooled
+         mean stale_pre. Reported pooled and by underlying, by day; episodes are the unit, close days the cluster.
+TRADE    ONE bet per episode: at frame k+1 (ONE TICK LATER; the quote is >= T_{k+1} = T_k + 120 s, strictly after the signal) over rungs two-sided
+         at k+1 with base mid in [0.10, 0.90]: edge_YES = P_trans(K | base, T_{k+1}) - ask - fee, edge_NO = (1 - P_trans) - (1 - yes bid) - fee,
+         fee = the Kalshi taker fee per contract on min(displayed size, 20) contracts (engine.fees, rounded up on the lot). Take the single
+         rung-side with the largest edge IF it is >= +2.0c; otherwise no trade (counted). Displayed size at the quote is reported.
+BOOKS    (a) held to the venue result (engine.panel.outcomes), (b) sold at the bid 5 ticks later (taker fee again on the exit, bid of that
+         frame, none left = excluded and counted), (c) mark: mid of that frame minus ask minus entry fee (a markout, not a trade).
+         All in cents per contract, entry fee included. Headline = (c) for the lag, (a) and (b) for the verdict.
+VARIANTS counted for Bonferroni: X in {0.04 (a), 0.06 (primary), 0.08 (b)}; signal clock ref (c); entry at frame k itself (d, an UPPER bound: the quote
+         is up to 12 s old and the bot is later still) and at k+2 (e); extension cell Pt/Pd hourly (f). m = 6 cells shown (primary + 5), so the
+         bar for a trade LEAD is one-sided t >= 2.39 (alpha 0.05 / 6 on the day mean), not the single-cell 1.65.
+VERDICT  (code) fewer than 20 close days: "NOT EVIDENCE YET (n days, 20 needed)" whatever the sign. 20 days and >= 100 episodes: "TRADABLE LEAD"
+         iff day-mean of (a) > 0 with t >= 2.39, >= 60% of days positive, and (b) > 0; else "NOT TOLD APART FROM ZERO" / "NEGATIVE".
+KILL     the idea is killed (status killed, no seat) if, re-run unchanged on the frames to 2027-01-26 or 20 close days with >= 100 primary
+         episodes (whichever is later), (a) or (b) is not positive, or the pooled lag shows "repriced" at j <= 0 (the ladder is already at the
+         perp-implied fair when the next quote is read, so there is nothing to take).
