@@ -5,7 +5,7 @@ family: crosstenor
 desk: P1, P8
 mandate: P1, P8
 author: "researcher subagent for the Head of Research (direction: crosstenor, weekly/daily same-close coincidence), 2026-12-22"
-status: open
+status: killed                 # 2026-12-31 Quant P1: K5 fired (1 of 7 dates) and K1 failed on timing; see Results K5 2026-12-31
 claimed_by: null
 created: 2026-12-22
 ---
@@ -80,3 +80,14 @@ Status stays `open`: no kill condition has formally completed, but the mechanism
 - **K3 identity: holds.** Weekly and same-date daily print the same settle on 18 of 18 dates (12-24: both 80.93; weekly B80.50 YES, daily T80.49 YES, T80.99 NO). **K4** not fired (weekly 19:30Z, daily 23:30Z).
 - **K5 (daily-only version, a measurement).** Decided side = what the result paid; offer = displayed ask size > 0; executable = 100+ contracts and net >= +1c at C = 100, in a frame 30+ min after print = daily close - 4 h. 12-21 (base day): yes (81.49 YES ask 0.98 x 264, +1.86c, 20:14Z). **12-22: no** (2 offers in 8 frames, none at size; the decided YES rungs show only yes bids at 0.97-0.99, no ask), **12-23: no** (0 offers), **12-24: no** (0 offers), **12-28: no** (0 offers in 100 frames incl. the two-minute near-close frames). 0 of 4 dates since the idea was written; the "fewer than 40% of the first 10" test needs 7 failures to be decided, so it is not complete; the 30-minute frames of 12-22 to 12-24 could miss a short-lived quote.
 - **What is still missing:** a second post-creation co-listing (Fri 2027-01-08 or 01-15; no `KXWTI` daily is listed for 12-30 or 12-31, only `KXWTIW-26DEC3114` and `KXWTIDIRY-26DEC31H1430`, both closing 19:30Z), and 6 more daily dates for K5. The ICE print time 19:30Z remains the idea's assumption.
+
+
+## Results: K5 on all seven settled KXWTI dailies (Quant P1, 2026-12-31) - KILLED
+Script `research/notes/code/p1_k5_wti_decided_quotes_2026-12-31.py` (output `.out.txt`, deterministic, recorded frames only, no hold-out): decided-side quote lifted 30+ min after the print (`close - 14400 s`), displayed size >= 100, net >= +1c a contract after the taker fee.
+
+| dates 12-21, 12-22, 12-23, 12-24, 12-28, 12-29, 12-30 | qualifying |
+|---|---|
+| 12-21 | 1 (YES 81.49 ask 0.98 x 264, +1.86c, 20:14Z): the base day |
+| the six later dates | 0 |
+
+**1 of 7 dates (14%) against the pre-declared 40% bar: K5 fires, the 12-21 pattern was a one-off.** A blind subagent (told only the question and the quote convention, not the answer) re-derived the table and got the same 1 of 7 and the same best quote. Limits: after the print only the 30-minute frames carry a rung, so a quote that lived minutes between two frames is invisible (the 12-28 two-minute frames, checked earlier, show none either); 12-25 to 12-27 had no daily. With K1 already failed on timing (the weekly's result arrives 346 to 451 min after its close, 0 of 18 inside 120 min, so no certificate) and K3 only an identity, no premise of the idea is left: status killed. Re-open only if a keyless ICE settle source appears (DATA_SOURCES.md has none).
