@@ -1,0 +1,18 @@
+PRE-REGISTRATION (Quant P4, 2026-12-31 ~07:05Z, written BEFORE any D-vs-W price was compared).
+Question: on a date where a KXAAAGASD (or KXDIESELD) event and the KXAAAGASW (KXDIESELW) event carry the SAME date token
+(Mondays: 12-21, 12-28, next 01-04 is not yet listed as D), both settle on the same AAA print and the same close
+(settle_values.json: 12-21 gas 3.3403 / diesel 5.0203 on both; 12-28 gas 3.3348 / diesel 4.9074 on both). A rung with the
+same strike K on both is the SAME contract on two books. Strikes of W are a subset of D's (W step 0.02, D step 0.005).
+Test 1 (identity lock): for every frame where both events are listed and active and both have a two-sided quote at the same K,
+  lock_net = 1 - (ya_A + na_B) - fee(ya_A) - fee(na_B) over both directions A,B in {D,W}; fee(p) = ceil_cent(0.07*p*(1-p)) per
+  contract on a 100 lot (as the engine's taker fee). Needs >= 1 displayed contract on each leg. Report: frames with a quote pair,
+  count of locks > 0, best net, the gross gap (ya_A - yb_B) distribution (mean, median, 90th pct) by price band and by hours to close.
+Test 2 (stale book): per (event pair, strike), at the last frame >= 3 h before close, fair = the OTHER book's mid, take the book whose
+  ask is lower than the other's mid by more than fee; payoff at the settle result; one bet per event pair per strike band, class by close day.
+  Report n close days, mean cents net, t. No band is chosen after looking: bands 5-25, 25-75, 75-95 c fixed now.
+Data: recorded frames (panel.frames(data, fine=True) with fine rows) for 2026-12-21 and 12-28 (and 12-29..12-31 if a D/W date pair exists),
+  and history hourly frames (panel.history_frames, hold-out stays closed: only markets closing on/after 2026-08-22) for every Monday D/W
+  pair, stated as hourly closing quotes with sizes 0 (no displayed size).
+Decision rule: any lock net >0 with displayed size => a bot candidate (identity arb, not a model bet). Else the D and W books are
+  coherent to the tick on same-date pairs: measured null, say so.
+One run each, no variants. Hold-out untouched.
