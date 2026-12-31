@@ -1,0 +1,180 @@
+P8-07 (m4) QUOTE CENSUS   (paper only; reads data/ only; measurement, no edge claim)
+window start: 2026-12-27 00:00Z   data dir: /home/claude/kalshi-capital/data
+LEDGER END PINNED at the latest frame read: ts 1798746396 = 2026-12-31 19:46Z (3113 frames, full + fine, from the start)
+params: file defaults  [defaults (seated as P8-07; no roster params, no overrides)]   file strategies/p8_flow/p8_fastclock_flat_maker_m4.py   replay: run_fine, --mode fine equivalent, prints off, perp-lag 0
+Rules (fixed in advance): R1 spread > 10c; R2 |mid - LOO fair| > spread/4 (neighbours: two-sided, spread <= 6 ticks); R3 market `new` flag; R4 perp ref age > 4 h.
+
+m4: frames 2931 (full 225, fine-only 2706), bot ticks 2931, first bot tick 2026-12-27 00:29Z, LAST FRAME READ 2026-12-31 19:46Z (pin 2026-12-31 19:46Z), errors 0, engine fills 0, replay 327s
+
+ORDERS = NEW/CHANGED wanted quotes: 872 (8720 contracts); all submissions 891; quote-ticks (token,limit wanted at a tick) 956
+  consistency with the order-differ run (its pin 2026-12-31 05:47Z): quotes with ts <= pin 822 (order-differ: 822), contracts 8220 (8220); by day 2026-12-27 298, 2026-12-28 128, 2026-12-29 172, 2026-12-30 172, 2026-12-31 52  (order-differ: 12-27 298, 12-28 128, 12-29 172, 12-30 172, 12-31 52)
+  by day (whole window): 2026-12-27 298, 2026-12-28 128, 2026-12-29 172, 2026-12-30 172, 2026-12-31 102
+  ticks by kind: slow submissions 872, fine-only submissions 0
+  quotes whose market was not found in ctx at buy time: 0
+  market-record fields seen on the quoted markets (count of quotes carrying each): cat 891, cce 891, close 891, event 891, exp 891, fee 891, id 891, last 493, mx 871, na 891, nas 891, nb 891, nbs 891, new 478, oi 891, open 891, pv 10, series 891, st 321, status 891, strike 891, tick 891, title 891, und 891, vol 891, vol24 891, ya 891, yas 891, yb 891, ybs 891
+  `new` key present on 478 of 872 quotes; value 1 on 478; `open` present on 872
+  hours to close at the quote: min 12.0, median 33.4, max 118.6
+
+========================================================================================================================
+HEADLINE: quotes (and contracts) removed by each pre-declared rule alone and in union; whole window
+  rule                                            quotes   share    lots   share  remain q remain lots
+  all m4 quotes (new/changed)                        872  100.0%    8720  100.0%         0           0
+  R1 spread > 10c                                     16    1.8%     160    1.8%       856        8560
+  R2 |mid - LOO fair| > spread/4                     210   24.1%    2100   24.1%       662        6620
+  R3 market `new` flag == 1 (listed < 24 h)          478   54.8%    4780   54.8%       394        3940
+  R4 perp ref age > 4 h                              288   33.0%    2880   33.0%       584        5840
+  UNION R1|R2|R3|R4                                  790   90.6%    7900   90.6%        82         820
+  supplementary (not among the four, declared before the run):
+  R3b market opened <= 60 min before the tick         42    4.8%     420    4.8%       830        8300
+  UNION R1|R2|R4 (the union without the 24h flag)     410   47.0%    4100   47.0%       462        4620
+  UNION R1|R2|R3b|R4                                 444   50.9%    4440   50.9%       428        4280
+  R2 NOT COMPUTABLE: 112 quotes (12.8%), 1120 contracts: no rung above 34, no rung below 66, no rung either side 12; they are NOT removed by R2 (kept)
+  R4: ref age None on 0 quotes (not counted as > 4 h)
+
+Overlap of the four rules (quotes by which rules fire; 1 = fires):  R1 R2 R3 R4
+    0 0 0 0      82 (9.4%)
+    0 0 0 1     184 (21.1%)
+    0 0 1 0     380 (43.6%)
+    0 1 0 0      20 (2.3%)
+    0 1 0 1     104 (11.9%)
+    0 1 1 0      86 (9.9%)
+    1 0 0 0       4 (0.5%)
+    1 0 1 0      12 (1.4%)
+
+========================================================================================================================
+BY UTC DAY (each cell: quotes removed and share of that day's quotes; union and remain; last two columns = union R1|R2|R4)
+  by UTC day
+    group                  quotes   lots |           R1           R2           R3           R4  R1|R2|R3|R4       remain  |     R1|R2|R4  remain
+    2026-12-27                298   2980 |     0   0.0%   106  35.6%     0   0.0%   288  96.6%   290  97.3%     8         |   290  97.3%       8
+    2026-12-28                128   1280 |     0   0.0%    20  15.6%    42  32.8%     0   0.0%    58  45.3%    70         |    20  15.6%     108
+    2026-12-29                172   1720 |     2   1.2%    26  15.1%   172 100.0%     0   0.0%   172 100.0%     0         |    28  16.3%     144
+    2026-12-30                172   1720 |     0   0.0%    40  23.3%   172 100.0%     0   0.0%   172 100.0%     0         |    40  23.3%     132
+    2026-12-31                102   1020 |    14  13.7%    18  17.6%    92  90.2%     0   0.0%    98  96.1%     4         |    32  31.4%      70
+
+BY SERIES
+  by series
+    group                  quotes   lots |           R1           R2           R3           R4  R1|R2|R3|R4       remain  |     R1|R2|R4  remain
+    KXBRENTD                  132   1320 |     0   0.0%    44  33.3%    76  57.6%    50  37.9%   128  97.0%     4         |    80  60.6%      52
+    KXGOLDD                    42    420 |     8  19.0%     8  19.0%    42 100.0%     0   0.0%    42 100.0%     0         |    16  38.1%      26
+    KXNATGASD                 324   3240 |     2   0.6%    20   6.2%   168  51.9%   116  35.8%   290  89.5%    34         |   138  42.6%     186
+    KXSILVERD                  64    640 |     0   0.0%     8  12.5%    64 100.0%     0   0.0%    64 100.0%     0         |     8  12.5%      56
+    KXWTI                     310   3100 |     6   1.9%   130  41.9%   128  41.3%   122  39.4%   266  85.8%    44         |   168  54.2%     142
+
+BY SERIES x UTC DAY
+  by series x day
+    group                  quotes   lots |           R1           R2           R3           R4  R1|R2|R3|R4       remain  |     R1|R2|R4  remain
+    KXBRENTD 2026-12-27        52    520 |     0   0.0%    14  26.9%     0   0.0%    50  96.2%    50  96.2%     2         |    50  96.2%       2
+    KXBRENTD 2026-12-28        20    200 |     0   0.0%     6  30.0%    16  80.0%     0   0.0%    18  90.0%     2         |     6  30.0%      14
+    KXBRENTD 2026-12-29        28    280 |     0   0.0%     8  28.6%    28 100.0%     0   0.0%    28 100.0%     0         |     8  28.6%      20
+    KXBRENTD 2026-12-30        28    280 |     0   0.0%    16  57.1%    28 100.0%     0   0.0%    28 100.0%     0         |    16  57.1%      12
+    KXBRENTD 2026-12-31         4     40 |     0   0.0%     0   0.0%     4 100.0%     0   0.0%     4 100.0%     0         |     0   0.0%       4
+    KXGOLDD 2026-12-28         14    140 |     0   0.0%     0   0.0%    14 100.0%     0   0.0%    14 100.0%     0         |     0   0.0%      14
+    KXGOLDD 2026-12-29         12    120 |     0   0.0%     2  16.7%    12 100.0%     0   0.0%    12 100.0%     0         |     2  16.7%      10
+    KXGOLDD 2026-12-30          4     40 |     0   0.0%     4 100.0%     4 100.0%     0   0.0%     4 100.0%     0         |     4 100.0%       0
+    KXGOLDD 2026-12-31         12    120 |     8  66.7%     2  16.7%    12 100.0%     0   0.0%    12 100.0%     0         |    10  83.3%       2
+    KXNATGASD 2026-12-27      120   1200 |     0   0.0%     0   0.0%     0   0.0%   116  96.7%   116  96.7%     4         |   116  96.7%       4
+    KXNATGASD 2026-12-28       36    360 |     0   0.0%     6  16.7%     0   0.0%     0   0.0%     6  16.7%    30         |     6  16.7%      30
+    KXNATGASD 2026-12-29       68    680 |     2   2.9%     4   5.9%    68 100.0%     0   0.0%    68 100.0%     0         |     6   8.8%      62
+    KXNATGASD 2026-12-30       64    640 |     0   0.0%     0   0.0%    64 100.0%     0   0.0%    64 100.0%     0         |     0   0.0%      64
+    KXNATGASD 2026-12-31       36    360 |     0   0.0%    10  27.8%    36 100.0%     0   0.0%    36 100.0%     0         |    10  27.8%      26
+    KXSILVERD 2026-12-28       12    120 |     0   0.0%     0   0.0%    12 100.0%     0   0.0%    12 100.0%     0         |     0   0.0%      12
+    KXSILVERD 2026-12-29       20    200 |     0   0.0%     2  10.0%    20 100.0%     0   0.0%    20 100.0%     0         |     2  10.0%      18
+    KXSILVERD 2026-12-30       32    320 |     0   0.0%     6  18.8%    32 100.0%     0   0.0%    32 100.0%     0         |     6  18.8%      26
+    KXWTI 2026-12-27          126   1260 |     0   0.0%    92  73.0%     0   0.0%   122  96.8%   124  98.4%     2         |   124  98.4%       2
+    KXWTI 2026-12-28           46    460 |     0   0.0%     8  17.4%     0   0.0%     0   0.0%     8  17.4%    38         |     8  17.4%      38
+    KXWTI 2026-12-29           44    440 |     0   0.0%    10  22.7%    44 100.0%     0   0.0%    44 100.0%     0         |    10  22.7%      34
+    KXWTI 2026-12-30           44    440 |     0   0.0%    14  31.8%    44 100.0%     0   0.0%    44 100.0%     0         |    14  31.8%      30
+    KXWTI 2026-12-31           50    500 |     6  12.0%     6  12.0%    40  80.0%     0   0.0%    46  92.0%     4         |    12  24.0%      38
+
+NOT COMPUTABLE by series: KXBRENTD 16/132, KXGOLDD 20/42, KXNATGASD 28/324, KXSILVERD 26/64, KXWTI 22/310
+NOT COMPUTABLE by UTC day: 2026-12-27 4/298, 2026-12-28 22/128, 2026-12-29 32/172, 2026-12-30 28/172, 2026-12-31 26/102
+
+========================================================================================================================
+REQUEST 8: quotes on rungs WIDER than 10 cents (R1) by series (quote counts are per side; contracts = 10 per quote)
+    KXBRENTD   quotes  132  wider than 10c    0 (0.0%)  contracts     0 of  1320   spread cents: median 4, max 8; distinct rungs wider than 10c 0
+    KXGOLDD    quotes   42  wider than 10c    8 (19.0%)  contracts    80 of   420   spread cents: median 4, max 96; distinct rungs wider than 10c 3
+    KXNATGASD  quotes  324  wider than 10c    2 (0.6%)  contracts    20 of  3240   spread cents: median 4, max 77; distinct rungs wider than 10c 1
+    KXSILVERD  quotes   64  wider than 10c    0 (0.0%)  contracts     0 of   640   spread cents: median 4, max 4; distinct rungs wider than 10c 0
+    KXWTI      quotes  310  wider than 10c    6 (1.9%)  contracts    60 of  3100   spread cents: median 4, max 50; distinct rungs wider than 10c 3
+    spread histogram of all quotes (cents): 4 808, 5 24, 6 8, 7 4, 8 10, 9 2, 13 1, 21 4, 22 2, 37 2, 50 1, 72 2, 77 2, 96 2
+
+========================================================================================================================
+R4 BY SERIES (perp ref age > 4 h whatever the open flag says; the silver-perp gap)
+    series     quotes R4 quotes   share   of which perp shut  perp open  age None   ref-age buckets (all quotes)
+    KXBRENTD      132        50   37.9%                   50          0         0   1-4h 6, 5m-1h 2, <5m 74, >=24h 50
+    KXGOLDD        42         0    0.0%                    0          0         0   <5m 42
+    KXNATGASD     324       116   35.8%                  116          0         0   <5m 208, >=24h 116
+    KXSILVERD      64         0    0.0%                    0          0         0   <5m 64
+    KXWTI         310       122   39.4%                  122          0         0   <5m 188, >=24h 122
+    perp state at the quote (state m4 saw / ref-age bucket): flat(open)/1-4h 6, flat(open)/5m-1h 2, flat(open)/<5m 576, shut/>=24h 288
+    R4 rows with the perp OPEN (open flag 1 but ref age > 4 h) by series x day: none
+
+========================================================================================================================
+MARKET AGE AT THE QUOTE (hours since the record's `open` time) and the `new` flag; supplementary, no rule
+    listed <1h      quotes    42 (4.8%)   with new flag 1: 42   R1 0  R2 8  R4 0
+    listed 1-6h     quotes   152 (17.4%)   with new flag 1: 152   R1 0  R2 34  R4 0
+    listed 6-24h    quotes   284 (32.6%)   with new flag 1: 284   R1 12  R2 44  R4 0
+    listed >=24h    quotes   394 (45.2%)   with new flag 1: 0   R1 4  R2 124  R4 288
+    listed no open  quotes     0 (0.0%)   with new flag 1: 0   R1 0  R2 0  R4 0
+    market `open` time of the quoted rungs (UTC hour of day: distinct rungs): 00Z 42, 02Z 4, 07Z 4, 10Z 106, 11Z 4, 18Z 3, 22Z 5, 23Z 2
+
+========================================================================================================================
+R2 DETAIL: computable 760 of 872; fires on 210 (27.6% of computable)
+    |dev| cents quantiles over computable quotes (10/50/90/max): 0.00/0.50/2.25/5.67; spread/4 cents (same): 1.00/1.00/1.00/2.25
+    R2 fires by spread (ticks): 4t 192/724, 5t 8/22, 6t 4/6, 8t 4/6, 9t 2/2
+
+  THREE R2-REMOVED quotes (10th / 50th / 90th percentile of r = |dev|/(spread/4) among removed):
+    [removed, r-pct 10] 2026-12-28 00:37Z K:KXNATGASD-26DEC2817-T2.980:N @ 0.45 x10  rung yes 0.52/0.56 spread 4c = 4t, mid 0.540; booked fair 0.540
+        below T2.975 mid 0.560 (4t); above T2.985 mid 0.495 (1t); LOO fair 0.528; dev mid-LOO +1.2c vs spread/4 1.00c (r=1.25)
+        hrs to close 21.4; perp open ref age 0.00h; new flag None, listed 62.6h before; R1 0 R2 1 R3 0 R4 0
+    [removed, r-pct 50] 2026-12-27 01:31Z K:KXBRENTD-26DEC2817-T87.50:N @ 0.27 x10  rung yes 0.70/0.74 spread 4c = 4t, mid 0.720; booked fair 0.720
+        below T87 mid 0.820 (2t); above T88 mid 0.580 (4t); LOO fair 0.700; dev mid-LOO +2.0c vs spread/4 1.00c (r=2.00)
+        hrs to close 44.5; perp shut ref age 54.52h; new flag None, listed 39.5h before; R1 0 R2 1 R3 0 R4 1
+    [removed, r-pct 90] 2026-12-28 10:52Z K:KXBRENTD-26DEC2917-T86.50:N @ 0.11 x10  rung yes 0.86/0.90 spread 4c = 4t, mid 0.880; booked fair 0.880
+        below T86 mid 0.910 (2t); above T88 mid 0.655 (3t); LOO fair 0.846; dev mid-LOO +3.4c vs spread/4 1.00c (r=3.37)
+        hrs to close 35.1; perp open ref age 0.00h; new flag 1, listed 0.9h before; R1 0 R2 1 R3 1 R4 0
+
+  THREE R2-KEPT quotes (computable; 10th / 50th / 90th percentile of r among kept):
+    [kept, r-pct 10] 2026-12-31 16:22Z K:KXWTI-27JAN0418-T80.49:N @ 0.44 x10  rung yes 0.53/0.57 spread 4c = 4t, mid 0.550; booked fair 0.550
+        below T79.99 mid 0.620 (4t); above T80.99 mid 0.480 (4t); LOO fair 0.550; dev mid-LOO +0.0c vs spread/4 1.00c (r=0.00)
+        hrs to close 103.1; perp open ref age 0.00h; new flag 1, listed 15.9h before; R1 0 R2 0 R3 1 R4 0
+    [kept, r-pct 50] 2026-12-30 23:55Z K:KXNATGASD-26DEC3117-T2.845:N @ 0.80 x10  rung yes 0.17/0.21 spread 4c = 4t, mid 0.190; booked fair 0.190
+        below T2.84 mid 0.195 (3t); above T2.85 mid 0.180 (4t); LOO fair 0.187; dev mid-LOO +0.3c vs spread/4 1.00c (r=0.25)
+        hrs to close 22.1; perp open ref age 0.00h; new flag 1, listed 13.6h before; R1 0 R2 0 R3 1 R4 0
+    [kept, r-pct 90] 2026-12-27 19:28Z K:KXBRENTD-26DEC2817-T88.50:N @ 0.52 x10  rung yes 0.45/0.49 spread 4c = 4t, mid 0.470; booked fair 0.470
+        below T88 mid 0.640 (2t); above T89 mid 0.315 (1t); LOO fair 0.478; dev mid-LOO -0.8c vs spread/4 1.00c (r=0.75)
+        hrs to close 26.5; perp shut ref age 72.48h; new flag None, listed 57.5h before; R1 0 R2 0 R3 0 R4 1
+
+  NAMED CHECK: every m4 NEW/CHANGED quote on KXBRENTD-26DEC3117-T86 (the 12-31 10:00:38Z live fill was NO @0.10):
+    [T86] 2026-12-30 13:07Z K:KXBRENTD-26DEC3117-T86:Y @ 0.33 x10  rung yes 0.32/0.36 spread 4c = 4t, mid 0.340; booked fair 0.340
+        below T85.5 mid 0.445 (3t); above T86.5 mid 0.260 (2t); LOO fair 0.353; dev mid-LOO -1.3c vs spread/4 1.00c (r=1.25)
+        hrs to close 32.9; perp open ref age 0.00h; new flag 1, listed 3.1h before; R1 0 R2 1 R3 1 R4 0
+    [T86] 2026-12-30 13:07Z K:KXBRENTD-26DEC3117-T86:N @ 0.65 x10  rung yes 0.32/0.36 spread 4c = 4t, mid 0.340; booked fair 0.340
+        below T85.5 mid 0.445 (3t); above T86.5 mid 0.260 (2t); LOO fair 0.353; dev mid-LOO -1.3c vs spread/4 1.00c (r=1.25)
+        hrs to close 32.9; perp open ref age 0.00h; new flag 1, listed 3.1h before; R1 0 R2 1 R3 1 R4 0
+
+========================================================================================================================
+R2 SIGN (descriptive; no threshold changed): fired quotes with mid ABOVE the LOO fair vs BELOW, by rung mid
+    rung mid 0.0-0.2: computable  116, R2 fires   32  (mid above LOO   0, below  32); mean signed dev over ALL computable in the bucket -0.68c
+    rung mid 0.2-0.8: computable  618, R2 fires  158  (mid above LOO  66, below  92); mean signed dev over ALL computable in the bucket -0.13c
+    rung mid 0.8-1.0: computable   26, R2 fires   20  (mid above LOO  20, below   0); mean signed dev over ALL computable in the bucket +1.81c
+
+========================================================================================================================
+COVERAGE DIAGNOSTIC: what the replay sees of K:KXBRENTD-26DEC3117-T86 between 2026-12-31 07:00Z and 10:30Z (bot ticks, slow = a full 30-min frame)
+    ticks in the window: 52 (7 slow); T86 present on 9 of them
+      2026-12-31 07:06Z slow  T86 yes bid/ask/new/open = (0.89, 0.9, 1, 1798624800.0)  brent perp ('open', 0.37107205390930176)  submissions 0
+      2026-12-31 07:37Z slow  T86 yes bid/ask/new/open = (0.88, 0.89, 1, 1798624800.0)  brent perp ('open', 0.48859167098999023)  submissions 4
+      2026-12-31 08:08Z slow  T86 yes bid/ask/new/open = (0.82, 0.9, 1, 1798624800.0)  brent perp ('open', 0.6033132076263428)  submissions 12
+      2026-12-31 08:39Z slow  T86 yes bid/ask/new/open = (0.82, 0.9, 1, 1798624800.0)  brent perp ('open', 0.6058080196380615)  submissions 7
+      2026-12-31 09:10Z slow  T86 yes bid/ask/new/open = (0.55, 0.9, 1, 1798624800.0)  brent perp ('open', 0.5408716201782227)  submissions 5
+      2026-12-31 09:41Z slow  T86 yes bid/ask/new/open = (0.55, 0.9, 1, 1798624800.0)  brent perp ('open', 0.8162834644317627)  submissions 5
+      2026-12-31 10:12Z slow  T86 yes bid/ask/new/open = (0.96, 0.99, None, 1798624800.0)  brent perp ('open', 0.8325815200805664)  submissions 0
+    m4's ranking of the Brent 12-31 event's rungs on the 09:10Z and 09:41Z frames (m4: spread >= 4 ticks and mid in [0.05,0.95], sorted by |mid-0.5|, the first 2 are quoted):
+      2026-12-31 09:10Z: rungs with a two-sided book 6 of 12; eligible (>=4 ticks) ranked: T88 0.42/0.47 (5t); T87 0.52/0.72 (20t); T86 0.55/0.90 (35t); T89 0.22/0.28 (6t); T89.5 0.15/0.19 (4t)
+      2026-12-31 09:41Z: rungs with a two-sided book 3 of 8; eligible (>=4 ticks) ranked: T86 0.55/0.90 (35t); T89 0.22/0.28 (6t); T85.5 0.87/0.99 (12t)
+      2026-12-31 09:10Z m4's own ctx.log line (perp state per series [first 2 letters of the state] and q = wanted quotes): ['perp GOL:fl,WTI:fl,BRE:mo,SIL:mo,NAT:mo q8']; submitted tokens: [('KXGOLDD-26DEC3117-T3528', 'N', 0.02), ('KXGOLDD-26DEC3117-T3528', 'Y', 0.04), ('KXWTI-26DEC3118-T79.99', 'Y', 0.26), ('KXWTI-26DEC3118-T80.49', 'N', 0.71), ('KXWTI-26DEC3118-T80.49', 'Y', 0.24)]
+      2026-12-31 09:41Z m4's own ctx.log line (perp state per series [first 2 letters of the state] and q = wanted quotes): ['perp GOL:fl,WTI:fl,BRE:mo,SIL:mo,NAT:mo q8']; submitted tokens: [('KXGOLDD-26DEC3117-T3568', 'N', 0.26), ('KXGOLDD-26DEC3117-T3568', 'Y', 0.04), ('KXWTI-26DEC3118-T79.99', 'N', 0.26), ('KXWTI-27JAN0418-T73.49', 'N', 0.05), ('KXWTI-27JAN0418-T73.49', 'Y', 0.76)]
+    fine-only ticks in the window 45; of them with T86 present 2; with a submission 0
+
+last frame read 2026-12-31 19:46Z; total 342s
+No edge is claimed: this counts quotes, not P&L; nothing is filled (prints off).
