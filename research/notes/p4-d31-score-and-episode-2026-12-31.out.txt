@@ -1,0 +1,30 @@
+PART 1  D-31 readings scored (record, not a gate; n of 2 series x 1 day)
+  gas print 3.338 | frozen 04:40Z bracket (3.335, 3.340]: HELD | bracket mid 3.3375 error +0.05c | 20:20Z centre 3.340 error -0.20c
+  diesel print 4.877 | frozen 04:40Z bracket (4.875, 4.880]: HELD | bracket mid 4.8775 error -0.05c | 20:20Z median 4.879 error -0.20c
+  kill reading (gas <= 3.335 or > 3.345, diesel > 4.890 or <= 4.865): not triggered
+
+PART 2  retail prints vs perp hourly close (12:00Z candle), cents; descriptive
+  date    gas    dgas   RBOB   dRBOB(1d)  | diesel  ddsl   DSL-perp dDSL(1d)
+  DEC19  3.3491    n/a     n/a    n/a | 5.0785    n/a     n/a    n/a
+  DEC20  3.3424  -0.67     n/a    n/a | 5.0557  -2.28     n/a    n/a
+  DEC21  3.3403  -0.21  2.4559    n/a | 5.0203  -3.54  3.3441    n/a
+  DEC22  3.3506  +1.03  2.4928  +3.69 | 5.0186  -0.17  3.3955  +5.14
+  DEC23  3.3592  +0.86  2.4466  -4.62 | 5.0046  -1.40  3.3278  -6.77
+  DEC24  3.3541  -0.51  2.4682  +2.16 | 4.9881  -1.65  3.2898  -3.80
+  DEC25  3.3492  -0.49     n/a    n/a | 4.9726  -1.55     n/a    n/a
+  DEC26  3.3508  +0.16     n/a    n/a | 4.9497  -2.29     n/a    n/a
+  DEC27  3.3413  -0.95     n/a    n/a | 4.9121  -3.76     n/a    n/a
+  DEC28  3.3348  -0.65  2.4334    n/a | 4.9074  -0.47  3.2160    n/a
+  DEC29  3.3290  -0.58  2.4381  +0.47 | 4.9125  +0.51  3.1720  -4.40
+  DEC30  3.3370  +0.80  2.4017  -3.64 | 4.9038  -0.87  3.0620 -11.00
+  DEC31  3.3380  +0.10     n/a    n/a | 4.8770  -2.68     n/a    n/a
+  12-26..12-31 (changes dated 26..31): retail diesel -9.56c (n 6) vs DIESEL perp -15.40c (n 2); retail gas -1.12c (n 6) vs RBOB perp -3.17c (n 2)
+  NOTE: one drop episode; no lag is fitted, no claim.
+
+PART 3  KXDIESELMINY-26DEC31-T4.90 (YES iff a diesel print < 4.90 on 12-30 or 12-31)
+  D30 4.9038 D31 4.877 -> resolves YES (12-30 alone would have been NO: True; the touch came on the 12-31 print, -2.68c on D30)
+  A ladder-implied (-0.77c)                P(YES) 0.601  Brier 0.159  (NO bought at 0.24 returned -0.24 per contract)
+  B zero drift                             P(YES) 0.396  Brier 0.365  (NO bought at 0.24 returned -0.24 per contract)
+  C last-10 mean (-1.66c)                  P(YES) 0.814  Brier 0.035  (NO bought at 0.24 returned -0.24 per contract)
+  market bid/ask mid 12-29 (0.76/0.84)     P(YES) 0.800  Brier 0.040  (NO bought at 0.24 returned -0.24 per contract)
+  n_eff 1: the touch rule that was frozen (a 12-30 print under 4.90 against 7.5% would kill drift A) did NOT fire; drifts A and B were too small for the realised -2.68c on 12-31 (the perp had fallen); C was right.
