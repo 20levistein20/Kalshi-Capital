@@ -1,0 +1,96 @@
+P8 m5-vs-m4 order replay   (paper only; reads data/ only)
+window start: 2026-12-27 00:00Z (fine frames exist from 2026-12-27)   data dir: /home/claude/kalshi-capital/data
+LEDGER END PINNED at the latest frame read: ts 1798696020 = 2026-12-31 05:47Z (2714 frames, full + fine, from the start); every replay below is cut at that ts
+params for BOTH bots: file defaults (identical PARAMS in m4 and m5)  [defaults (seated as P8-07; no roster params, no overrides)]
+m4 strategies/p8_flow/p8_fastclock_flat_maker_m4.py   m5 strategies/p8_flow/p8_fastclock_flat_maker_m5.py   SHUT_MAX_H m5 = 4.0
+======================================================================================================================
+RUN lag0: --perp-lag 0, --prints volume
+  m4: frames 2555 (full 198, fine-only 2357), bot ticks 2555, first bot tick 2026-12-27 00:29Z, last frame read 2026-12-31 05:47Z, errors 0, engine fills 4, replay 202s
+      perp clock: in 1089 of 2555 replayed ticks with perps the perp index is NEWER than the tick's quotes (median -0 s against the tick's start; the quotes were fetched before it). Those ticks were recorded before the engine fetched the perps first (2026-12-29). A bot that prices an event quote from a perp saw the index AFTER the quote it was filled at: for such a bot this run is an UPPER BOUND, `--perp-lag 1` is the lower bound, and only a result both runs agree on counts. A bot that never reads the perps is not affected
+  m5: frames 2555 (full 198, fine-only 2357), bot ticks 2555, first bot tick 2026-12-27 00:29Z, last frame read 2026-12-31 05:47Z, errors 0, engine fills 0, replay 214s
+      perp clock: in 1089 of 2555 replayed ticks with perps the perp index is NEWER than the tick's quotes (median -0 s against the tick's start; the quotes were fetched before it). Those ticks were recorded before the engine fetched the perps first (2026-12-29). A bot that prices an event quote from a perp saw the index AFTER the quote it was filled at: for such a bot this run is an UPPER BOUND, `--perp-lag 1` is the lower bound, and only a result both runs agree on counts. A bot that never reads the perps is not affected
+
+  TICKS replayed (both bots): 2555
+  ticks where either bot made a submission: 130   ticks where either held a wanted quote: 130   ticks where the wanted sets differ: 51
+  ORDERS = NEW/CHANGED wanted quotes:  m4 782   m5 534   m4 orders m5 does NOT place 272 =  34.8%   m5-only 24
+  contracts: m4 new/changed 7820, m4 not placed by m5 2720
+  ALL SUBMISSIONS (new/changed + re-asked unchanged): m4 798 (accepted 798)   m5 534 (accepted 534)   m4 submissions with no identical m5 submission that tick 288 =  36.1%   m5 submissions with no identical m4 one 24
+  cancels: m4 747  m5 534
+  TICK KINDS (a slow tick is a 30-minute full frame; a fine-only frame holds only markets within 3 h of their close, so these bots, which quote rungs > 12 h from the close, see NO rung on it and pull what rests): slow ticks 198, fine-only ticks 2357
+      submissions: m4 798 on slow / 0 on fine-only;  m5 534 on slow / 0 on fine-only
+      wanted quotes held after the tick: m4 854 on slow / 0 on fine-only;  m5 534 on slow / 0 on fine-only
+  QUOTE-TICKS (token,limit wanted at a tick): m4 854  m5 534  m4 held but m5 not 344 =  40.3%   m5 held but m4 not 24
+
+  WINDOWS (share of m4's NEW/CHANGED orders that m5 does not place)
+    whole window 12-27..pin            m4 orders   782   m5 does not place   272   share  34.8%   m5-only  24  (m5 orders 534)
+    2026-12-27 alone (holiday weekend) m4 orders   280   m5 does not place   272   share  97.1%   m5-only   2  (m5 orders 10)
+    12-28 .. pin                       m4 orders   502   m5 does not place     0   share   0.0%   m5-only  22  (m5 orders 524)
+
+  SNAPSHOT SHARE (does not depend on how often a bot re-quotes): every (token, limit) m4 wants at a tick; 'm5 lacks' = m5 does not want it that tick
+    whole window                       m4 wanted quote-ticks   854   m5 lacks   344   share  40.3%
+    2026-12-27 alone                   m4 wanted quote-ticks   352   m5 lacks   344   share  97.7%
+    12-28 .. pin                       m4 wanted quote-ticks   502   m5 lacks     0   share   0.0%
+      snapshot by series: KXBRENTD 52/130 (40.0%); KXGOLDD 0/30 (0.0%); KXNATGASD 156/364 (42.9%); KXSILVERD 0/64 (0.0%); KXWTI 136/266 (51.1%)
+      snapshot by UTC day: 2026-12-27 344/352 (97.7%); 2026-12-28 0/106 (0.0%); 2026-12-29 0/172 (0.0%); 2026-12-30 0/172 (0.0%); 2026-12-31 0/52 (0.0%)
+      snapshot by perp state: open/<4h 0/510 (0.0%); shut/>=4h 344/344 (100.0%)
+
+  BREAKDOWNS (m4 NEW/CHANGED orders; 'm5 skips' = m5 does not place it; 'm5-only' = m5 orders m4 lacks)
+    by series
+      group                              m4 orders  m5 skips   share  m5-only
+      KXBRENTD                                 128        50   39.1%        0
+      KXGOLDD                                   30         0    0.0%        0
+      KXNATGASD                                324       116   35.8%        0
+      KXSILVERD                                 64         0    0.0%        0
+      KXWTI                                    236       106   44.9%       24
+    by UTC day
+      group                              m4 orders  m5 skips   share  m5-only
+      2026-12-27                               280       272   97.1%        2
+      2026-12-28                               106         0    0.0%       22
+      2026-12-29                               172         0    0.0%        0
+      2026-12-30                               172         0    0.0%        0
+      2026-12-31                                52         0    0.0%        0
+    by perp state at the order (open flag / ref-age bucket)
+      group                              m4 orders  m5 skips   share  m5-only
+      shut/>=4h                                272       272  100.0%        0
+      open/<4h                                 510         0    0.0%       24
+    by series x perp state
+      group                              m4 orders  m5 skips   share  m5-only
+      KXBRENTD open/<4h                         78         0    0.0%        0
+      KXBRENTD shut/>=4h                        50        50  100.0%        0
+      KXGOLDD open/<4h                          30         0    0.0%        0
+      KXNATGASD open/<4h                       208         0    0.0%        0
+      KXNATGASD shut/>=4h                      116       116  100.0%        0
+      KXSILVERD open/<4h                        64         0    0.0%        0
+      KXWTI open/<4h                           130         0    0.0%       24
+      KXWTI shut/>=4h                          106       106  100.0%        0
+    by UTC day x perp state
+      group                              m4 orders  m5 skips   share  m5-only
+      2026-12-27 open/<4h                        8         0    0.0%        2
+      2026-12-27 shut/>=4h                     272       272  100.0%        0
+      2026-12-28 open/<4h                      106         0    0.0%       22
+      2026-12-29 open/<4h                      172         0    0.0%        0
+      2026-12-30 open/<4h                      172         0    0.0%        0
+      2026-12-31 open/<4h                       52         0    0.0%        0
+
+  consistency: m4 orders m5 skips that are NOT (shut and age None/>4h): 0; m4 orders placed by m5 although shut and age None/>4h: 0
+  m5-ONLY ORDERS (first 15):
+       2026-12-27 23:35Z K:KXWTI-26DEC2918-T80.99:Y 0.38 10 open <4h
+       2026-12-27 23:35Z K:KXWTI-26DEC2918-T80.99:N 0.6 10 open <4h
+       2026-12-28 00:06Z K:KXWTI-26DEC2918-T81.49:Y 0.23 10 open <4h
+       2026-12-28 00:06Z K:KXWTI-26DEC2918-T81.49:N 0.75 10 open <4h
+       2026-12-28 04:12Z K:KXWTI-26DEC2918-T81.99:Y 0.3 10 open <4h
+       2026-12-28 04:12Z K:KXWTI-26DEC2918-T81.99:N 0.68 10 open <4h
+       2026-12-28 04:43Z K:KXWTI-26DEC2918-T82.49:Y 0.2 10 open <4h
+       2026-12-28 04:43Z K:KXWTI-26DEC2918-T82.49:N 0.78 10 open <4h
+       2026-12-28 05:15Z K:KXWTI-26DEC2918-T81.99:Y 0.29 10 open <4h
+       2026-12-28 05:15Z K:KXWTI-26DEC2918-T81.99:N 0.69 10 open <4h
+       2026-12-28 06:47Z K:KXWTI-26DEC2918-T81.99:Y 0.3 10 open <4h
+       2026-12-28 06:47Z K:KXWTI-26DEC2918-T81.99:N 0.68 10 open <4h
+       2026-12-28 09:20Z K:KXWTI-26DEC2918-T81.49:Y 0.41 10 open <4h
+       2026-12-28 09:20Z K:KXWTI-26DEC2918-T81.49:N 0.57 10 open <4h
+       2026-12-28 10:21Z K:KXWTI-26DEC2918-T81.99:Y 0.34 10 open <4h
+======================================================================================================================
+SUMMARY (share of m4's NEW/CHANGED orders that m5 does not place)
+  --perp-lag 0 --prints volume: ticks 2555, m4 782, m5 534, m5 skips 272 =  34.8%, m5-only 24
+ledger end pinned at 2026-12-31 05:47Z; total 426s
+No edge is claimed: this counts orders, not P&L. The replay fills nothing unless --prints is given.
