@@ -125,6 +125,10 @@ def main():
         fc = rj(p)
         if fc is None or not isinstance(fc.get("forecasts", []), list):
             errs.append(f"forecasts/{p.name}: invalid")
+    import holdout as _holdout                            # the hold-out vault: looks, registrations, bypasses
+    he, hw = _holdout.repo_checks(ROOT, cfg)
+    errs += he
+    warns += hw
     bad = [e for e in errs]
     if a.strict:
         bad += warns

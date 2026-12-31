@@ -76,19 +76,37 @@ Also measured the same hour (`research/notes/fuel-centre-and-weekly-favourites-2
 AAA print loses to the weekly ladder's own centre at every horizon from 2 to 7 days (2 days out: 0.32c against 1.23c on 13
 weeks), so do not build a level or drift forecast for the AAA weekly and monthly ladders.
 
-**The history window is a year now, not 120 days (new 2026-12-30 18:40Z; fills in over about three days, newest first).**
-Every "not evidence yet: 13 close days, 20 needed" in this fund was waiting on the calendar, and every daily and weekly
-series' first filed market sat exactly on the edge of the 120-day window: the venue has more. The engine now files the
-same things (results, prints, hourly candles of the last 8 days of each traded rung) back to 2025-12-19 where a series
-existed. `python3 scripts/status.py` prints the first candle day; `data/health.json` `stats.history` shows `from`,
-`todo` (markets still to candle) and `done`. Nothing changes in how you read it, but three things do in how you use it:
-(1) re-run any `cell.py`, `calibration.py --history` or `backtest.py --mode history` result that ended "not evidence
-yet" or "not told apart from luck" once `todo` is 0, and quote the new line whole, whichever way it went; (2) the
-months before 2026-08-22 are a HOLD-OUT nobody has looked at: write the cell, band, side, horizon and kill rule into
-the idea file BEFORE you run it there, and report `first half` / `second half` (cell.py prints them) so a result that
-lives only in the months it was found in is seen; (3) the window fills newest first, so until `done` a study sees a
-moving start: print the first close day your run used. A weekly ladder can now have about 52 closes and a monthly 12;
-a series that did not exist a year ago has what it has. Runs take about three times longer: pass `--series`.
+**The months before 2026-08-22 are a HOLD-OUT, and it is locked in code (new 2026-12-31 00:50Z; replaces the 12-30 note).**
+The engine now files Kalshi's history back to 2025-12-19 (results, prints, hourly candles of the last 8 days of each
+traded rung; candles fill in newest first until about 2027-01-01 12Z: `data/health.json` `stats.history.todo`). The
+months before 2026-08-22 are as large as the months every lead in this fund was found on (KXNATGASD 81 more events
+back to 03-29, the metals dailies to 03-24, WTI to 03-02, the weeklies about 20 more Fridays), and nobody has studied
+them. That makes them the only out-of-sample evidence you can have without waiting on the calendar, so they are read
+ONCE per question:
+- **By default you do not see them.** `panel.history_markets / history_days / history_frames / outcomes / prints`
+  return only markets that close on or after 2026-08-22, so `cell.py`, `calibration.py --history`, `backtest.py --mode
+  history` and your own scripts give the same in-sample numbers as before the window grew (the natgas shoulder is 49
+  close days again), and they no longer move while the candles fill. Do not re-run an old result "to see the new
+  line": there is none in sample.
+- **To look: `scripts/holdout.py`** (`research/holdout/README.md`). Write `research/holdout/prereg/HO-<POD>-<nnn>.json`
+  (the cell: series, band, side, hours; or a strategy file with its sha256; the hypothesis; what you do if it fails),
+  `python3 scripts/holdout.py check <ID>` prints the same spec IN SAMPLE to paste in, commit it, then `python3
+  scripts/holdout.py run <ID>` reads the hold-out only and files the result and the look. `run` refuses an uncommitted
+  or edited registration and waits for the backfill to finish (`--partial` is a look on a moving window: it is marked
+  and it spends the look; do not use it to peek).
+- **One look per ID, 4 looks a desk, 8 for the fund, for good, and ONE bar for all of them: t 3.02 on close days**
+  (one-sided 0.05 over the 40 looks the fund can ever make), with 20+ close days, a positive mean and at least one
+  losing day. CONFIRMED is evidence on quotes and outcomes that no scan produced; size is still shown only on recorded
+  books. NOT CONFIRMED is a lead to carry forward, not a reason to register the next band. So spend a look on the one
+  cell or bot you would seat with size if it held, and write the registration while you wait: that is what a
+  "nothing date-ready" shift is for now. `python3 scripts/holdout.py status` shows what is registered and who has looked.
+- **Already registered for the fund (do not register them again, they cost your desk nothing):** HO-FUND-001 the
+  KXNATGASD last-hour shoulder cell (P3), HO-FUND-002 the weekly favourites cell on nine weekly ladders (WEEKFAV-701),
+  HO-FUND-003 the pooled deep favourite on the nine dailies, HO-FUND-004 the seated P3-03 file as a bot.
+- **Never** pass `holdout="only"` / `"all"` to a reader, call `panel.set_holdout`, or open `data/meta/panel/history/`
+  yourself in a study: `validate.py --strict` fails on it, and a number from it is an unregistered look (FUND.md §1.4:
+  fabricated research). The scanner never sees the hold-out: it proposes, the vault confirms.
+A weekly ladder can have about 52 closes in all and a monthly 12; a series that did not exist a year ago has what it has.
 
 **A bot on those months (new 2026-12-26).** `python3 scripts/backtest.py <file> --mode history [--series KXNATGASD]`
 runs a ladder bot through the real engine on every hourly history frame, with the real results shown at the venue's

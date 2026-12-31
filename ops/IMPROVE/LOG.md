@@ -5,48 +5,47 @@ ledger, desks, bots, research, schedules' output — picks the ONE improvement w
 contribution to net paper P&L or to the speed of finding real edges, writes a detailed prompt to
 `ops/IMPROVE/prompts/<UTC>-<slug>.md`, carries it out with tests, and records it here with a ranked backlog.
 
-## Backlog (ranked; updated 2026-12-30 18:55Z)
-1. **Read the year when it lands, on a hold-out.** Check `stats.history.from` is 2025-12-19, `markets` well above
-   31,055, no `halt`, no `full`, and how far back each series really goes (the first filed day per series; a series
-   that stops at 08-22 again means the archive is ordered or capped in a way the pass does not handle: read
-   `api_probe.json`). When `todo` is 0: regenerate `calibration.py --history` (the table on file is of 12-26, 16
-   series; this run's scan of 55 series had 3 candidates and 61 unproven cells and was not filed because the window is
-   moving) and put it in the research daily job. Then the four cells with a frozen definition, on the months before
-   08-22 only, each quoted whole with its losing days: WEEKFAV (YES 75-90c, weekly ladders, 0.5-2.5 h: 13 days, +14.15c,
-   no loss today), the natgas shoulder (NO 10-25c, last hour), EIA crude weekly favourites (5 days, no loss), the
-   pooled deep favourite (NO 0-10c dailies: t 1.48, 4 losing days). A cell that holds there with losses seen gets its
-   bot through `admit.py` and `backtest.py --mode history` in that run; one that does not is closed in LESSONS.
-2. **Read the markout tool when its days exist, and check its side rule against the real tape.** `markout.py --brief`:
-   every cell TOO FEW DAYS until 2027-01-01 (near a close) and 01-04 (far). Watch, without counting: KXCOPPERD, KXDIESELD
-   at the touch, KXGOLDD behind the queue. Then the `--brief` table into the research daily job, and score the side rule
-   and the one-print-a-step price against the 22 markets a tick fetches real prints for.
-3. **The 12-31 closes on two-minute books: WEEKFAV-701 and the month-end ladders.** The cell (YES 75-90c on the weekly
-   ladders) is 13 close days, no loss, and lives 1 to 2 h before the 5 PM ET close, one-sided, not on the dailies
-   (`research/notes/fuel-centre-and-weekly-favourites-2026-12-30.md`). 12-31 22:00Z closes five weeklies and seven
-   month-end ladders on the same clock: check the desk scored it at 2 h and 1 h on recorded books with displayed size,
-   close days as the unit, and seated nothing off it.
-4. **Finish the live check, then keep the tick's REAL prints.** The FIRST tick of a new loop process has step rows;
-   re-run P8-07's file with `--prints volume` against its live fills. Then the real prints of the 22 markets in a sidecar.
-5. **The gate asks for real-data evidence, and the CRO's Batch 12 rules become code.** `admit.py` and the PM seat check:
-   print the history, `cell.py`, fine and `markout.py` verdicts; refuse READY TO SEAT on "LOSES" or "TRUNCATED"; assert a
-   strategy's series against `series_by_pod[POD]` at the seat; refuse a mutant beside its parent under 10% differing orders.
-6. **Where the quant shifts go.** The AAA weekly and monthly ladders (45.5% of the contracts) cannot be out-forecast on
-   their centre (this run); the open question there is the WIDTH 3 to 6 days out (centre rmse 0.9 to 2.9c against what
-   the rungs imply). The dispatcher should send shifts to that, to the count and data-release ladders that now have
-   history (Hormuz 15.6% of the flow), and stop paying for the ninth null on a 3,000-contract ladder. The CIO should say
-   whose KXHORMUZMAX, NORM and ZERO are (2.8% of the flow, in no desk's list, so not filed and not tradable).
-7. **The 15-minute platinum and palladium markets, taker side, on honest clocks.** Re-run `fine15m_perp_ref_probe.py`
-   and P6's Brier script at 6+ minutes left on 500+ events with `--perp-lag 1` and the one-tick-later line; `markout.py`
-   shows `aggr` +9.48c on palladium and -21.68c on platinum at +10 min: one is a clock artefact.
-8. **Make the quote younger, and measure its age.** Fetch the markets inside their last 3 h LAST, stamp each row with
-   its fetch time, give `ctx` the decision instant (a tick scans for 15 to 90 s, the bots run after it).
-9. **Check the tools against the ledger at the next closes** (P3-04 with the seated params, fill by fill; the first WTI
-   close with `st`), and carry the last full frame forward with its age if a desk wants a fast bot far from a close.
-10. Smaller: stated-vs-delivered per bot in the weekly report; the broker drops a resting order at its expiry tick
-    before reading that tick's prints; `cell.py` p-value that fits the payoff; bandit second step; perp funding rule
-    (waits for the CRO; at 12:43Z the HH perp was 1.1% under its index, so the rule decides that desk's P&L); keyless EIA files;
-    KXNATGASW reopens 2027-01-28; `und` missing on the 15-minute, hourly and Hormuz rows; the yearly ladders (KXGOLDDIRY
-    2.8% of the flow) have no settled event to file before 2027-01-01.
+## Backlog (ranked; updated 2026-12-31 01:10Z)
+1. **Make the four registered looks the hour the backfill ends** (`data/health.json` `stats.history.todo` 0, about
+   2027-01-01 10Z at 24 calls a fast tick; `python3 scripts/holdout.py status`). First check how far back each series
+   really goes (status prints the first close per series; a series that stops at 08-22 has no hold-out and its look
+   would be TOO FEW DAYS: do not spend it). Then `holdout.py run HO-FUND-001` (natgas shoulder cell), `-004` (the
+   seated P3-03 file), `-002` (weekly favourites), `-003` (pooled deep favourite), commit each result with its look,
+   and do what each registration's `kill` line says, whichever way it went: a CONFIRMED natgas look is the first
+   out-of-sample evidence in this fund and the PM's reason to size P3-03 to the displayed book; a REJECTED one closes
+   the fund's best lead and is worth as much. Never `--partial`.
+2. **The desks' own looks, and a dispatcher job for them.** In sample the scanner now names three candidates on the
+   fixed window (`research/calibration/history.md`, 55 series, m 1,140, bar 4.09): NO KXNATGASD 0-2 h 10-25c
+   (registered), YES KXAAAGASD 2-6 h 90-100c (118 events, +1.85c, t 4.16; the hold-out has 149 events: P4's to
+   register) and NO KXBRENTD 72 h+ 25-50c (15 events: thin; P1's call). Add a `holdout` job kind to `ops/dispatch.py`:
+   a quant shift with nothing date-ready is offered "register one question", and a registered, unlooked ID becomes a
+   due job when the backfill is complete. Put `calibration.py --history` in the research daily job (safe now).
+3. **Read the markout tool when its days exist, and check its side rule against the real tape.** `markout.py --brief`:
+   every cell TOO FEW DAYS until 2027-01-01 (near a close) and 01-04 (far). Then the `--brief` table into the research
+   daily job, and score the side rule and the one-print-a-step price against the 22 markets with real prints.
+4. **The gate asks for real-data evidence, and the CRO's Batch 12 rules become code.** `admit.py` and the PM seat check:
+   print the history, `cell.py`, fine, `markout.py` and now the hold-out verdict for the file or its cell; refuse READY
+   TO SEAT on "LOSES", "TRUNCATED" or a REJECTED look; assert a strategy's series against `series_by_pod[POD]` at the
+   seat; refuse a mutant beside its parent under 10% differing orders.
+5. **The 12-31 closes on two-minute books: WEEKFAV-701 and the month-end ladders** (five weeklies and seven month-end
+   ladders at 22:00Z): check the desk scored them at 2 h and 1 h on recorded books with displayed size, close days as
+   the unit, and seated nothing off it. HO-FUND-002 is the out-of-sample half of the same question.
+6. **Move the eleven grandfathered study scripts to `engine.panel`** (`research/holdout/legacy_direct_readers.txt`):
+   each opens `data/meta/panel/history/` itself and would read the hold-out on a re-run. Engineering job, one commit
+   a desk, outputs must be byte-identical in sample.
+7. **Finish the live check, then keep the tick's REAL prints** (the first tick of a new loop process has step rows;
+   re-run P8-07's file with `--prints volume` against its live fills; then the 22 markets' real prints in a sidecar).
+8. **Where the quant shifts go.** The AAA weekly and monthly centre cannot be out-forecast; the open question is the
+   WIDTH 3 to 6 days out. Send shifts there and to the count and release ladders with history; the CIO should say whose
+   KXHORMUZMAX, NORM and ZERO are (2.8% of the flow, in no desk's list).
+9. **The 15-minute platinum and palladium markets, taker side, on honest clocks** (`--perp-lag 1`, one tick later,
+   500+ events), and **make the quote younger** (fetch the markets inside their last 3 h LAST, stamp each row with its
+   fetch time, give `ctx` the decision instant).
+10. Smaller: `backtest.py --mode history` and `cell.py` should print "in sample: closes from 2026-08-22" in their
+    header; stated-vs-delivered per bot in the weekly report; the broker drops a resting order at its expiry tick before
+    reading that tick's prints; `cell.py` p-value that fits the payoff; perp funding rule (waits for the CRO; the HH
+    legacy rule overstates the charge about 5x); keyless EIA files; `und` missing on the 15-minute, hourly and Hormuz
+    rows; the yearly ladders have no settled event before 2027-01-01.
 
 For the owner (not changeable by this loop):
 - **The Hormuz ladders (15.6% of the venue's commodity contracts) settle on the IMF PortWatch daily counts, and the fund
@@ -63,6 +62,9 @@ For the owner (not changeable by this loop):
   be measured from the old ticks, and the ledger is not restated (only the engine writes it). The W51 and W52
   rankings and both crowns stand on fills made that way. If you want the competition restarted from the fix, that is
   yours to say.
+- **The hold-out's rules are config, and yours to change** (`history.holdout_before` 2026-08-22, 4 looks a desk, 8
+  for the fund, one bar t 3.02 for all 40). Fewer looks lower the bar (16 looks: 2.73), more raise it. The loop will
+  not move the boundary or the budgets once a look has been made.
 - The session network allowlist blocks `api.elections.kalshi.com` and `external-api.kalshi.com`, so no session can run
   a public read against the venue. Allowing those two hosts (Settings > Capabilities) would let a run check an API
   shape in seconds.
@@ -76,6 +78,45 @@ For the owner (not changeable by this loop):
   closed, unresolved leg at last x 0.9, or at last: `execution.closed_haircut`).
 
 ## Runs
+- **2026-12-31 01:10Z — the hold-out vault: the months before 2026-08-22 are read once, by registration** (Fable).
+  Prompt: `ops/IMPROVE/prompts/20261231T0050Z-the-hold-out-vault.md`. Commit: the one that adds this entry.
+  - Audit scores (1-10): engine correctness 8 · data coverage 9 · realism of fills/fees/funding 7 · live models 3 ·
+    research velocity 7 · honesty of measurement 9 · competitiveness of the desks 3 · on track to a real edge 4.
+  - Since the last run (5.8 h): engine clean (tick 518, 0 errors, 11 perps). The year's listing is done: 63,650 settled
+    markets on 1,901 events (was 31,055 / 936), no halt, 0 dropped; candles `todo` 24,191 (about 34 h), candle days back
+    to 08-04. 8 bell jobs, none failed, and five of them ended "nothing date-ready" (velocity 8 -> 7: the desks are
+    waiting, not testing). Live: P3-03 +33.57 after the 12-30 natgas close (2 fills, both won), P3-04 -12.88 on 2
+    events, P4-07 +10.30, P8-07 -0.19; AUM $1,000,233. Five Rookie bots; nothing has size.
+  - What the audit found: the months before 08-22 hold as many settled rungs as the months every lead was found on
+    (KXNATGASD 7,012 on 81 events against 5,680; gold 3,423 / 2,700; copper 3,820 / 3,178; WTI 2,601 / 2,615), they
+    are the fund's only out-of-sample evidence, and the only thing protecting them was one sentence in
+    `roles/_COMMON.md`. Every reader returned the whole window, so the first `cell.py` re-run or the backlog's own
+    "regenerate `calibration.py --history`" would have pooled or scanned them (1,140 tests) and left nothing unseen;
+    and every in-sample number was moving as the candles filled.
+  - Changed (no strategy, no data, no locked value; the engine's filing is unchanged: `engine/history.py` reads
+    `holdout="all"`): `config` `history.holdout_before` "2026-08-22". `engine/panel.py`: `history_markets`,
+    `history_days`, `history_frames`, `outcomes`, `prints` leave markets that close before it out by default
+    (`holdout=None|"exclude"|"only"|"all"`, `panel.set_holdout`). New `scripts/holdout.py` (`status`, `check`, `run`):
+    a look needs a registration committed first (`research/holdout/prereg/<ID>.json`, tool `cell` or `backtest`, the
+    strategy file's sha256 frozen), is made once per ID, 4 a desk and 8 for the fund, waits for the backfill, files
+    `results/<ID>.md` and a line in `LOOKS.jsonl`, and is judged in code against one bar for all 40 looks (t 3.02,
+    20+ close days, a positive mean, a losing day). `validate.py --strict` fails on an edited registration, a look
+    without one, a study that asks a reader for the hold-out, and a new script that opens the history files itself
+    (eleven old ones grandfathered by name). `status.py` prints the vault's three lines; `_COMMON.md` rewritten.
+    604 tests pass (31 new); validate --strict and drill green.
+  - Checked on the real ledger: in sample is exactly the 31,055 markets of the finished 120-day backfill (120 candle
+    days from 08-22), the hold-out 32,595 on 967 events (18 candle days so far), `all` 63,650. `check` reproduces the
+    desks' lines to the cent: natgas cell 49 close days, +10.85c, t 4.98, 2 losing (P3's 12-29 line); the P3-03 file
+    41 close days, t 3.98; the nine-weekly favourites 13 days, +14.15c, no loss. `run` refuses (backfill).
+  - Registered, not run: HO-FUND-001 natgas shoulder cell, 002 weekly favourites, 003 pooled deep favourite (the cell
+    tool reads it +1.68c, t 3.64, 5 losing of 120 days, worst -47.2c; the last run's own pooling +1.27c, t 1.48:
+    two rules, one look), 004 the seated P3-03 file. EIA crude has no hold-out rung. Also filed: the in-sample
+    `research/calibration/history.md` on the fixed window (55 series, 1,707 events, 3 candidates, 60 unproven).
+  - A decision made while building: the first draft's bar rose with the number of looks made (1.64 at the first).
+    That pays whoever looks first and its error rates sum without bound; the bar is now set by the budget alone.
+  - Not done, and not checked: 18 hold-out candle days (08-04 to 08-21) were readable by every tool for the 6 h before
+    this commit and 8 bell jobs ran; I did not audit their scripts for it. A study script can still open the files
+    itself; validate catches it only at the next commit. The dispatcher does not yet offer registration as a job.
 - **2026-12-30 18:55Z — a year of Kalshi's own history, not 120 days** (Fable). Prompt:
   `ops/IMPROVE/prompts/20261230T1840Z-a-year-of-history-not-120-days.md`. Commit: the one that adds this entry.
   - Audit scores (1-10): engine correctness 8 · data coverage 9 · realism of fills/fees/funding 7 · live models 3 ·
@@ -171,80 +212,21 @@ For the owner (not changeable by this loop):
   time for markets that close many times a day. First output (`research/notes/fine-mode-first-output-2026-12-29.md`):
   natgas 12-28 slow file 0 fills (as live), fast file 3 fills +$23.68; the 15-minute favourite probe 65 of 69 at 94c,
   -$13.53: calibrated. Not there: prints (takers only), latency. 913 whole-universe ticks in 27.8 s.
-- **2026-12-27 07:35Z — the research bandit counts close days, not bots or rungs, and reads the history** (Fable).
-  Prompt: `ops/IMPROVE/prompts/20261227T0700Z-bandit-unit-is-the-close-day.md`. Commit `799cd07`. Scores then: engine 8
-  · data 8 · realism 6 · models 3 · velocity 6 · honesty 8 · competitiveness 3 · on track 4. `ladderfair` stood at
-  Beta(6, 1) and took 35.7% of all Thompson picks on what was really four close days (booked -$211) while its history
-  replays (WTI t 0.41, gold t -2.14) never reached the bandit. Every counted position is now filed under its settle
-  day, a family's bots pooled per day as ONE observation, an arm moves only with 3 close days, and each post-fix
-  history record with 20+ close days adds 2 observations at 0.5 + t/8. Result: `ladderfair` Beta(7.34, 4.66), share
-  35.7% -> 2.6%; the ten families with no evidence 9 to 10% each.
-- **2026-12-27 01:40Z — replays stopped for good at their first losing weeks, and said nothing** (Fable). Prompt:
-  `ops/IMPROVE/prompts/20261227T0125Z-replays-stopped-at-first-losing-week.md`. Commit `5c019d5`. Scores then: engine 8
-  · data 8 · realism 6 · models 3 · velocity 6 · honesty 8 · competitiveness 3 · on track 4. In a one-bot sandbox the
-  weekly cull and death by ranking always pick the bot, so every replay over 7 days was "P&L to the first losing
-  Sundays". Both ranking rules are now off inside a replay (`--keep-cull`), a retirement prints "RETIRED IN THIS
-  REPLAY" and "[TRUNCATED]". Re-run on the full window: the WTI lead closed (46 close days, t 0.49), gold loses (69
-  days, -$1,093, t -2.14), six of nine ladder-fair files lose; the natgas shoulder unchanged (41 days, t 3.98).
-- **2026-12-26 19:00Z — perp candles kept for good, and perps in `backtest.py --mode history`** (Fable). Prompt:
-  `ops/IMPROVE/prompts/20261226T1850Z-perp-candles-for-good-and-perps-in-history.md`. Commit `870ff6bd`. Scores then:
-  engine 8 · data 7 · realism 6 · models 3 · velocity 7 · honesty 9 · competitiveness 3 · on track 5. The daily
-  refresh REPLACED the candle cache with the last 30 days; every candle is now filed in
-  `data/meta/panel/perp_candles/` and each perp was walked back as far as the venue serves (gold and silver to 09-10,
-  WTI 10-14). History frames carry each traded perp's hourly candle, so perp-priced ladder bots trade there.
-  `store.write_json` 5 to 10 times faster. First output: 8 of 12 perp-priced files lose on 16 close days.
-- **2026-12-26 13:30Z — near-close frames: the last three hours of every ladder, every two minutes** (Fable). Prompt:
-  `ops/IMPROVE/prompts/20261226T1300Z-near-close-frames.md`. Commit `5e06d65a`. Scores then: engine 8 · data 7 ·
-  realism 6 · models 3 · velocity 7 · honesty 9 · competitiveness 3 · on track 5. `engine/fine.py` writes the top of
-  book with displayed size of every quoted market within 3 h of its close on every live tick (no venue call), files
-  finished days lossless, and `panel.frames(fine=True)` reads them; `cell.py` gained the entry-time table. Also
-  measured: against a calibrated-price null the natgas cell has p 0.002 (0.02 after 12 looks), Brent 0.08, WTI 0.41,
-  so the Brent "lead" was overstated. Seen live from 12-27 (874 frames by 12-29).
-- **2026-12-26 07:00Z — one cell, checked properly: `scripts/cell.py`** (Fable). Prompt:
-  `ops/IMPROVE/prompts/20261226T0650Z-cell-drilldown-and-last-hour-shoulder.md`. Commit `7ff73748`. Scores then: engine
-  8 · data 7 · realism 6 · models 2 · velocity 7 · honesty 9 · competitiveness 3 · on track 5. One command scores a
-  cell (series, band, side, horizon) net of the taker fee with nested rungs as one bet and close days as the unit, by
-  series and half, with the mirror cell, other horizons, placebo series, recorded books and a verdict fixed in code.
-  First output (`research/notes/last-hour-shoulder-2026-12-26.md`): natgas NO on 10-25c at the last hourly quote
-  +12.39c, t 12.2, 35 events, 1 loss, one-sided, last quote only; Brent +9.96c (later p 0.08: not a lead); gold,
-  silver, copper not told apart from luck; WTI calibrated. The bot `p3_natgas_shoulder_sell_m1` (SHIP; seated by P3's
-  PM as P3-03 the same day).
-- **2026-12-26 01:00Z — a bot on Kalshi's own four months: `backtest.py --mode history`** (Fable). Prompt:
-  `ops/IMPROVE/prompts/20261226T0055Z-backtest-on-kalshi-history.md`. Commit `3e2f8739`. Scores then: engine 8 · data 7
-  · realism 6 · models 2 · velocity 6 · honesty 9 · competitiveness 3 · on track 4. Streams `panel.history_frames`
-  through the real engine with ONE stated assumption (20 contracts displayed a side), results shown at the venue's
-  settle time, taker fills only; reports P&L per event and close day, the t of the daily mean and a verdict line.
-  `calibration.py --history`: two cells pass Bonferroni with losing events, both natgas NO at 10-25c (0-2 h +12.73c,
-  t 11.1; 2-6 h +9.29c, t 5.1). P3's gated file: 27 close days, t 1.83, "not told apart from luck".
-- **2026-12-25 19:10Z — history from Kalshi itself** (Fable). Prompt: `ops/IMPROVE/prompts/20261225T1850Z-history-from-kalshi.md`.
-  Commits `fab3e181`, `32ae21a1`. Scores then: engine 8 · data 5 · realism 6 · models 2 · velocity 5 · honesty 9 ·
-  competitiveness 3 · on track 3. Every note ended "n = 3 closes". `engine/history.py` (live fast ticks, at most 24
-  public GETs and 15 s a tick, halts on a candle it cannot parse) files every settled rung of 16 daily and weekly
-  series for the 120 days before the first frame, with result, settle time and print, and the hourly closing
-  bid/ask of each traded rung; readers `panel.history_frames` / `history_markets` / `prints`; `calibration.py
-  --history`. Verified live: 27,713 settled markets on 787 events back to 2026-08-22. A bug the tests caught: a
-  local named `history` in `run_tick` shadowed the module (now `venue_history`).
-- **2026-12-25 13:00Z — the permanent panel** (Fable). Prompt: `ops/IMPROVE/prompts/20261225T1249Z-permanent-panel.md`.
-  Commit `3b1383bb`. Scores then: engine 8 · data 5 · realism 6 · models 2 · velocity 5 · honesty 9 ·
-  competitiveness 4 · on track 3. Raw frames were deleted after 7 days and results after 30, so the sample could
-  never grow. `engine/panel.py` files each finished UTC day of frames lossless (`data/meta/panel/quotes/`) and every
-  result (`outcomes/`), prunes raw frames only once the day file reads back, and `panel.frames()` / `outcomes()`
-  serve raw and panel as one history (about 110 MB a year). Raw retention 7 -> 14 days.
-- **2026-12-25 07:05Z — outcomes for every recorded market, the settlement print, a calibration scanner** (Fable).
-  Prompt: `ops/IMPROVE/prompts/20261225T0650Z-outcomes-for-every-recorded-market.md`. Commit `f0c2a3ea` and a
-  follow-up. Scores then: engine 7 · data 4 · realism 6 · models 2 · velocity 4 · honesty 8 · competitiveness 4 · on
-  track 3. The ledger held results for 78 of 948 closed recorded markets (only held or watched ones), so no backtest
-  could settle a market nobody held and quants calibrated on 3 closes. `engine/outcomes.py` asks the public API for
-  every market seen (300 ids a tick, early resolutions 30 minutes after they leave the universe) and keeps the
-  settlement print per event; `scripts/calibration.py` scores every quote against its result, net of the taker fee,
-  clustered by event, Bonferroni, never a `candidate` without a losing event. Verified live: 78 -> 1,253 results,
-  97% coverage. First scan: buying everything loses about 15c a side; one cell passed (YES at 90-100c, 0-2 h).
-- **2026-12-25 01:25Z — dispatcher v2: fresh inputs, one fair queue, no loops** (Fable). Prompt:
-  `ops/IMPROVE/prompts/20261225T0100Z-dispatcher-v2-fresh-fair-no-loops.md`. Commit `8f2c1323`. Scores then: engine 6 ·
-  data 4 · realism 5 · models 3 · velocity 3 · honesty 7 · competitiveness 3 · on track 3. Two thirds of 346 sessions
-  were duplicates or empty repeats (quant:P8 took 91 of 129 quant shifts, PM `shift` and `eng_requests` had never run,
-  stale checkouts repeated daily jobs 33 to 39 times). `ops/dispatch.py` now fetches and rebases first, never
-  re-offers a done id, serves trader, quant, PM, engineering and research from one stride queue with a 1 h gap per
-  desk job, and no longer resets uncommitted shift work on a refused push. Measured 5.3 h later: it holds (item 10).
+- Earlier runs, one line each (prompts under `ops/IMPROVE/prompts/`, same date stamps):
+  - 12-27 07:35Z `799cd07` the research bandit counts close days, a family's bots pooled per day, and reads the history
+    replays (`ladderfair` share of picks 35.7% -> 2.6%).
+  - 12-27 01:40Z `5c019d5` replays no longer stop for good at their first losing week (`--keep-cull`, "[TRUNCATED]"):
+    WTI lead closed (46 days, t 0.49), gold loses (t -2.14), the natgas shoulder unchanged (41 days, t 3.98).
+  - 12-26 19:00Z `870ff6bd` perp candles kept for good and perps in `--mode history` (8 of 12 perp-priced files lose).
+  - 12-26 13:30Z `5e06d65a` near-close frames: the last 3 h of every ladder every two minutes (`engine/fine.py`); the
+    Brent "lead" was overstated (p 0.08 against a calibrated null, natgas 0.002).
+  - 12-26 07:00Z `7ff73748` `scripts/cell.py`: one cell, by close day, with its mirror, horizons, placebo and a verdict
+    in code; first output the natgas last-hour shoulder (+12.39c, t 12.2 on 35 events), seated as P3-03.
+  - 12-26 01:00Z `3e2f8739` `backtest.py --mode history` (20 contracts assumed displayed) and `calibration.py --history`.
+  - 12-25 19:10Z `fab3e181` history from Kalshi itself (`engine/history.py`): 27,713 settled markets back to 08-22.
+  - 12-25 13:00Z `3b1383bb` the permanent panel: frames and results filed for good (`engine/panel.py`).
+  - 12-25 07:05Z `f0c2a3ea` outcomes for every recorded market (78 -> 1,253 results) and `scripts/calibration.py`.
+  - 12-25 01:25Z `8f2c1323` dispatcher v2: fresh inputs, one fair queue, no repeats (two thirds of 346 sessions had
+    been duplicates or empty).
 - 2026-12-19 relaunch (Opus, owner session): commodities-only v2, perps desk, quant/trader/PM roles, six Sonnet
   bells, weekly PDF report, this loop.

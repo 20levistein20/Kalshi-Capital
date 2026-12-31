@@ -317,13 +317,14 @@ def frames(data, start=None, end=None, with_source=False, fine=False, steps=Fals
             yield (fr, src) if with_source else fr
 
 
-def outcomes(data):
+def outcomes(data, holdout=None):
     """{market id: [yes payout, settle ts]}: the history's results (engine/history.py), then the panel's, with
-    meta/settled.json on top."""
+    meta/settled.json on top. `holdout` picks which history markets are included (see history_markets); the
+    engine's own results are never hold-out."""
     data = Path(data)
     out = {}
     base = _root(data) / "outcomes"
-    for mid, ln in history_markets(data).items():       # results from before the engine existed (lowest priority)
+    for mid, ln in history_markets(data, holdout=holdout).items():   # results from before the engine existed (lowest priority)
         if ln.get("res") is not None and ln.get("ts") is not None:
             out[mid] = [ln["res"], ln["ts"]]
     own = set()
@@ -349,16 +350,73 @@ def coverage(data):
     """A one-look summary for status scripts and notes."""
     raw, pan = raw_days(data), panel_days(data)
     days = sorted(set(raw) | set(pan))
-    hist, hdays = history_markets(data), history_days(data)
+    hist, hdays = history_markets(data, holdout="all"), history_days(data, holdout="all")
     return {"first_day": days[0] if days else None, "last_day": days[-1] if days else None, "days": len(days),
             "raw_days": len(raw), "panel_days": len(pan), "panel_only_days": len(set(pan) - set(raw)),
-            "outcomes": len(outcomes(data)), "history_markets": len(hist),
+            "outcomes": len(outcomes(data, holdout="all")), "history_markets": len(hist),
             "history_events": len({(ln.get("m") or {}).get("event") for ln in hist.values()}),
             "history_candle_days": len(hdays), "history_first_day": hdays[0] if hdays else None,
             "history_last_day": hdays[-1] if hdays else None}
 
 
 # ------------------------------------------------------------------------- history (engine/history.py)
+# The hold-out (scripts/holdout.py): history markets that CLOSE before config history.holdout_before are the months
+# nobody has looked at. Every reader below leaves them out unless told otherwise, so a study, a scan or a replay
+# keeps the fixed in-sample window it was written on, and the hold-out is read once, through a registration.
+HOLDOUT_MODES = ("exclude", "only", "all")
+_HOLD = {"before": "config", "mode": "exclude"}
+
+
+def _config_boundary():
+    try:
+        cfg = json.loads((Path(__file__).resolve().parent.parent / "config" / "fund.json").read_text(encoding="utf-8"))
+        day = (cfg.get("history") or {}).get("holdout_before")
+        return _day_ts(day) if day else None
+    except (OSError, ValueError, TypeError, AttributeError):
+        return None
+
+
+def holdout_before():
+    """UTC epoch seconds of the hold-out boundary (markets closing before it are hold-out), or None for no hold-out."""
+    if _HOLD["before"] == "config":
+        _HOLD["before"] = _config_boundary()
+    return _HOLD["before"]
+
+
+def set_holdout(before="keep", mode="keep"):
+    """Set the process-wide boundary (epoch seconds, a 'YYYY-MM-DD' day, None for no hold-out, "config" to re-read
+    config/fund.json) and/or the default mode of the readers. Returns the previous (before, mode). Only
+    scripts/holdout.py and tests call this; a study that does spends the hold-out (scripts/validate.py looks for it)."""
+    old = (_HOLD["before"], _HOLD["mode"])
+    if before != "keep":
+        _HOLD["before"] = _day_ts(before) if isinstance(before, str) and before != "config" else before
+    if mode != "keep":
+        if mode not in HOLDOUT_MODES:
+            raise ValueError(f"holdout mode must be one of {HOLDOUT_MODES}")
+        _HOLD["mode"] = mode
+    return old
+
+
+def holdout_mode(holdout=None):
+    mode = _HOLD["mode"] if holdout is None else holdout
+    if mode not in HOLDOUT_MODES:
+        raise ValueError(f"holdout must be one of {HOLDOUT_MODES}")
+    return mode
+
+
+def _kept(close, mode, before):
+    """Is a market closing at `close` in the partition `mode` asks for? No close time: in sample, never hold-out."""
+    if mode == "all" or before is None:
+        return True
+    held = close is not None and close < before
+    return held if mode == "only" else not held
+
+
+def _close_of(ln):
+    c = (ln.get("m") or {}).get("close")
+    return c if c is not None else ln.get("ts")
+
+
 def _jsonl(path):
     try:
         with open(path, "r", encoding="utf-8") as f:
@@ -373,21 +431,34 @@ def _jsonl(path):
         return
 
 
-def history_markets(data):
+def history_markets(data, holdout=None):
     """{market id: {"id", "m": static market fields, "res": yes payout, "ts": settle time, "v": settlement print,
     "vol": lifetime volume}} for the settled markets filed from Kalshi's own history (closed before the engine's
-    first frame). The first line of an id wins."""
-    out = {}
+    first frame). The first line of an id wins. `holdout`: None = the process mode ("exclude": only markets closing
+    on or after the hold-out boundary), "only" = the hold-out, "all" = everything (the engine's filing reads this)."""
+    mode, before = holdout_mode(holdout), holdout_before()
+    out, skip = {}, set()
     for r in _jsonl(_root(data) / "history" / "markets.jsonl"):
-        if isinstance(r.get("id"), str) and isinstance(r.get("m"), dict):
-            out.setdefault(r["id"], r)
+        if isinstance(r.get("id"), str) and isinstance(r.get("m"), dict) and r["id"] not in out and r["id"] not in skip:
+            if _kept(_close_of(r), mode, before):
+                out[r["id"]] = r
+            else:
+                skip.add(r["id"])
     return out
 
 
-def history_days(data):
-    """UTC close days that have a candle file."""
+def history_days(data, holdout=None):
+    """UTC close days that have a candle file (in the partition `holdout` asks for: see history_markets)."""
     q = _root(data) / "history" / "candles"
-    return sorted(p.name[:-len(".jsonl")] for p in q.glob("*.jsonl")) if q.exists() else []
+    days = sorted(p.name[:-len(".jsonl")] for p in q.glob("*.jsonl")) if q.exists() else []
+    mode, before = holdout_mode(holdout), holdout_before()
+    if mode == "all" or before is None:
+        return days
+    # a file holds the markets of ONE UTC close day: wholly hold-out if the day ends at or before the boundary,
+    # wholly in sample if it starts at or after it; a day the boundary cuts is kept and filtered market by market
+    if mode == "only":
+        return [d for d in days if _day_ts(d) < before]
+    return [d for d in days if _day_ts(d) + 86400.0 > before]
 
 
 def _day_ts(day):
@@ -414,15 +485,17 @@ def _hist_rec(static, row, cum):
     return rec
 
 
-def history_frames(data, start=None, end=None):
+def history_frames(data, start=None, end=None, holdout=None):
     """Hourly frames rebuilt from Kalshi's candles for the weeks before the engine's first frame, in time order:
     {"ts": end of the hour, "ok": True, "src": "candles", "markets": [...]}. Each market record has the fields a
     recorded frame has, with `yb`/`ya` the CLOSING best bid and ask of that hour, sizes 0, `hist` 1, `vol` the
     volume traded so far inside the candle window and `volh` the hour's. No perps, no trade prints, no depth.
-    Nothing in a frame is later than its `ts`."""
+    Nothing in a frame is later than its `ts`. `holdout` as in history_markets: by default a frame holds only
+    markets that close on or after the hold-out boundary."""
     data = Path(data)
     meta = None
-    days = history_days(data)
+    mode = holdout_mode(holdout)
+    days = history_days(data, holdout=mode)
     pending, seen = {}, set()
 
     def flush(limit):
@@ -438,7 +511,7 @@ def history_frames(data, start=None, end=None):
             break
         if start is None or d0 + 86400 >= start:            # every candle of this file is before its close
             if meta is None:
-                meta = history_markets(data)
+                meta = history_markets(data, holdout=mode)
             for ln in _jsonl(_root(data) / "history" / "candles" / f"{day}.jsonl"):
                 mid = ln.get("id")
                 m = meta.get(mid)
@@ -457,11 +530,11 @@ def history_frames(data, start=None, end=None):
     yield from flush(None)
 
 
-def prints(data):
+def prints(data, holdout=None):
     """{event id: {"v": settlement print, "ts": settle time, "close", "series", "n": rungs}}: the history's prints
-    with meta/settle_values.json (the engine's own, newer) on top."""
+    with meta/settle_values.json (the engine's own, newer) on top. `holdout` as in history_markets."""
     out = {}
-    for mid, ln in history_markets(data).items():
+    for mid, ln in history_markets(data, holdout=holdout).items():
         m = ln["m"]
         ev = m.get("event")
         if ln.get("v") is None or not ev:

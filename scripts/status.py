@@ -54,6 +54,9 @@ try:
           f"history from Kalshi: {cv['history_markets']} settled markets, {cv['history_events']} events, candle days "
           f"{cv['history_candle_days']} ({cv['history_first_day']} to {cv['history_last_day']})"
           + (f" | HISTORY HALTED: {hs['halt']}" if hs.get("halt") else ""))
+    if _panel.holdout_before() is not None:
+        import holdout as _holdout
+        print("\n".join(_holdout.status_lines(data=DATA, cfg=rj(ROOT / "config" / "fund.json"))[:3]))
 except Exception as e:      # a briefing must print whatever the ledger looks like
     print(f"panel: coverage unavailable ({type(e).__name__})")
 try:

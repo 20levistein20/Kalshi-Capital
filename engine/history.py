@@ -252,7 +252,7 @@ def discover(c, u, st, data, root, series_meta, now, http, bud, probe, stats):
                     e["var"] = None
                     continue
                 if seen is None:
-                    seen = set(panel.history_markets(data))
+                    seen = set(panel.history_markets(data, holdout="all"))    # the filing sees every market, hold-out included
                 lines = file_markets(rows, s, st, seen, series_meta, now, c, "h" if which == "hist" else "")
                 _append(root / "markets.jsonl", lines)
                 e["var"], e["pages"], e["n"], e["fails"] = var, e["pages"] + 1, e["n"] + len(lines), 0
