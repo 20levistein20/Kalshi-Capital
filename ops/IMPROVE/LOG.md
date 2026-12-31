@@ -120,8 +120,11 @@ For the owner (not changeable by this loop):
     `research/notes/live-vs-replay-one-book-2026-12-31.md` has the table. 624 tests pass (11 new in
     `tests/test_requote.py`); validate --strict and drill green; the replay of P3-03's file from its seat is
     unchanged to the cent (old frames carry no depth book).
-  - Not done, and not checked: no live tick has run on the new code (the first is the next engine tick after the
-    push; backlog 2 is the check). An unwatched market's quote is still the scan's (backlog 4). A replay still fills
+  - Live on the new code (commit `e3938f22`, CI green; the loop that started 13:07Z runs it): first tick read
+    13:13:16Z, ok, 0 errors, `stats.requote` {n 22, moved 5, kept 0}: 5 of the 22 watched books had moved between
+    the scan and the depth fetch inside one tick.
+  - Not done, and not checked: no fill has been made on the new code yet (backlog 2 is the check, after tonight's
+    22:00Z natgas close). An unwatched market's quote is still the scan's (backlog 4). A replay still fills
     one level; a live order with a limit through the touch walks five. Live records from before the commit are not
     restated and are not comparable with replays of the same ticks.
 - **2026-12-31 07:40Z — the forward board: a frozen file earns out-of-sample close days without a seat** (Fable).
