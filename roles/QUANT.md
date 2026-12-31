@@ -44,6 +44,8 @@ Pick the highest expected-value item:
    - Hand it to your PM: append to `pods/<POD>/NOTES.md` "READY TO SEAT: <file> — <one line>, backtest <numbers>".
      If the PM's shift is not coming soon and your desk has empty seats, you may seat it yourself with
      `python3 scripts/new_bot.py <file> --pod <POD> --name "..." --idea <ID> --decision "seat: quant, <why>"`.
+   - Put it on the forward board whether or not you ask for a seat: `python3 scripts/forward.py register <file> --id
+     FW-<POD>-<nnn> ...` (`roles/_COMMON.md`), commit `research/forward/`, and quote its board row in later notes.
 2. **Improve a live model**: a bot whose realised edge at settlement is below its edge at fill has a model
    problem. Find it in the fills (`data/fills/*.jsonl`), fix it in a mutant `<orig>_m<N>.py` (one change
    inside the EVOLVE-BLOCK), gate with `--parent <BOT>`, backtest, seat with `--parent <BOT>`.

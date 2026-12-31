@@ -129,6 +129,10 @@ def main():
     he, hw = _holdout.repo_checks(ROOT, cfg)
     errs += he
     warns += hw
+    import forward as _forward                            # the forward board: registrations against the register
+    fe, fw = _forward.repo_checks(ROOT, cfg)
+    errs += fe
+    warns += fw
     bad = [e for e in errs]
     if a.strict:
         bad += warns

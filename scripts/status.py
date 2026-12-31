@@ -60,6 +60,11 @@ try:
 except Exception as e:      # a briefing must print whatever the ledger looks like
     print(f"panel: coverage unavailable ({type(e).__name__})")
 try:
+    import forward as _forward
+    print("\n".join(_forward.status_lines()))
+except Exception as e:
+    print(f"forward board: unavailable ({type(e).__name__})")
+try:
     from engine import fine as _fine
     fc = _fine.coverage(DATA)
     fs_ = (h.get("stats") or {}).get("fine") or {}

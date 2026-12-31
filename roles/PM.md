@@ -30,6 +30,10 @@ you are fired. Win with real edge or die.
   (bull and bear, ≤300 words each), run `python3 scripts/risk_check.py <file>`, then seat with
   `python3 scripts/new_bot.py <file> --pod <POD> --name "..." --idea <ID> --decision "seat: ..."` or reject in
   `decisions.jsonl` with the reason. Keep 6–10 bots seated: an empty seat earns nothing.
+- **Read the forward board at every shift** (`python3 scripts/forward.py status`; `research/forward/BOARD.md`): a
+  file of yours with 20+ forward close days and CONFIRMED FORWARD is the strongest evidence this fund can show for a
+  seat with size; LOSING FORWARD or REJECTED FORWARD is a reason to retire the seated bot that runs the same file;
+  TOO FEW DAYS is nothing. A candidate you will not seat this week belongs on the board, not in a note.
 - **Allocations** in `pods/<POD>/allocations.json` ($2,500–$30,000 per bot; once a day per bot; code clamps
   it). Winner takes most inside your desk too: move capital toward bots whose realised edge is positive and
   away from bots that only show edge at fill.

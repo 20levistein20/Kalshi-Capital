@@ -106,6 +106,17 @@ ONCE per question:
 - **Never** pass `holdout="only"` / `"all"` to a reader, call `panel.set_holdout`, or open `data/meta/panel/history/`
   yourself in a study: `validate.py --strict` fails on it, and a number from it is an unregistered look (FUND.md §1.4:
   fabricated research). The scanner never sees the hold-out: it proposes, the vault confirms.
+- **The forward board: a gated file you do not seat goes on it the same shift** (`scripts/forward.py`,
+  `research/forward/BOARD.md`). `python3 scripts/forward.py register <file> --id FW-<POD>-<nnn> --pod <POD> --author ..
+  --why .. --kill .. [--series A,B] [--clock fast] [--prints volume]` freezes the file's sha256 and the instant, and
+  from then on `forward.py run` (the research daily job runs it; anyone may) replays it only on books recorded AFTER
+  that instant: real quotes, displayed size, the one-tick-later line, no seat, no idle clock, no rank. Those close
+  days are out of sample and accrue for every registered file at once, so a "nothing date-ready" shift ends with
+  your best unseated file on the board, not with a note. 6 open a desk; `close` frees one (seated, LOSING FORWARD, or
+  the null written). Never edit a registered file (the record turns VOID: write a mutant and register it), never
+  write a registration by hand (`validate.py --strict` fails). The board's verdict is the only reading: TOO FEW DAYS
+  under 20 close days counts nothing, whatever the dollars say; a board row is default params on a $10,000 sandbox,
+  so compare cents and close days, not dollars, with a live Rookie.
 A weekly ladder can have about 52 closes in all and a monthly 12; a series that did not exist a year ago has what it has.
 
 **A bot on those months (new 2026-12-26).** `python3 scripts/backtest.py <file> --mode history [--series KXNATGASD]`

@@ -15,6 +15,8 @@
    are re-marked at the settled side: when the two disagree in sign, say so in the Bazaar and trust neither), and
    each replay that did not count with the reason ("re-run it" is a job for that desk's quant). `pnl_per_10k` is
    information only. An arm near Beta(1, 1) is "nobody knows", not "bad".
+1a. `python3 scripts/forward.py run` and commit `research/forward/` (the forward board: every registered file replayed on
+    the books recorded since its registration; about 40 s a file). Name in the bazaar note any row that left TOO FEW DAYS.
 1b. `python3 scripts/calibration.py` and commit `research/calibration/latest.{json,md}`: the fund-wide table of
    recorded quotes against settled results (taker YES and NO held to settlement, net of fees, clustered by event).
    Point researchers at `candidate` cells first and name the measured nulls in the Bazaar so no desk rebuilds them.
