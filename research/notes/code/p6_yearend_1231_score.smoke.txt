@@ -1,0 +1,596 @@
+SMOKE OUTPUT of research/notes/code/p6_yearend_1231_score.py, written 2026-12-31 on the ledger whose last frame is 2026-12-31 08:39:24Z.
+No 12-31 print or result exists. EVERYTHING BELOW THE FIRST SECTION IS A DRY RUN ON THE ALREADY-SETTLED 2026-12-30 EVENTS OR A SYNTHETIC REHEARSAL: NOT A RESULT,
+NOT A FINDING ABOUT 12-31 OR ABOUT LADDERFAIR-612. They exist only to show that the whole scoring path (median, PIT, error, calibration, the two cells with fees,
+the 612 table) runs, and that it degrades to 'NO PRINT YET: nothing scored' (exit 0) when the print is absent.
+script sha256 at the time of this run: af01cac283efe0555f5c3a9ca1fcb088ae586110afee6b43b4f89dbe13a49d6a
+
+================ 1. THE REGISTERED RUN, NOW (no print, no offset frame exists yet) ================
+
+$ python3 -I research/notes/code/p6_yearend_1231_score.py
+# P6 year-end 12-31 close scorer (frozen)
+
+script sha256 is frozen in research/notes/p6-yearend-1231-prereg-2026-12-31.md
+- this script's sha256 now : af01cac283efe0555f5c3a9ca1fcb088ae586110afee6b43b4f89dbe13a49d6a
+- sha256 recorded in the prereg: NONE YET (placeholder; the PM freezes the hash when the files are committed)
+- prereg file sha256       : 3ba33e2bdb13638631a633b7e01350dc6016987ab8d570002652bda37601aef5
+
+close = 12-31 22:00:00Z; frames read: snaps 259, fine 0; last recorded frame at or before the close: 12-31 08:39:24Z; files not opened because their name time is after the close: 0; frames dropped (ts after close / not ok): 0; unreadable: 0
+gold / silver perp records flagged stale_ref in all the frames read (older days included; a flagged record matters only if its frame is chosen below): 4
+offsets [8700, 4320, 1440, 360, 180, 120, 60, 30, 10] min before the close (registered: [60, 30, 10]; the others are CONTEXT and never vote), frame = latest at-or-before the offset instant within 15 min (context offsets 35 min); fine-frame row cap 600: engine/fine.py keeps the 600 nearest-to-close quoted rows ordered by (time left, market id), so if the rows closing at this close alone reach the cap (GROUP-CUT?) the highest market ids (KXSILVER* before KXGOLD*) can be missing.
+
+## 0. Print status
+- GOLDD      K:KXGOLDD-26DEC3117: NO PRINT YET: nothing scored
+- GOLDW      K:KXGOLDW-26DEC3117: NO PRINT YET: nothing scored
+- GOLDMON    K:KXGOLDMON-26DEC3117: NO PRINT YET: nothing scored
+- GOLDDIRY   K:KXGOLDDIRY-26DEC31H1700: NO PRINT YET: nothing scored
+- SILVERD    K:KXSILVERD-26DEC3117: NO PRINT YET: nothing scored
+- SILVERW    K:KXSILVERW-26DEC3117: NO PRINT YET: nothing scored
+- SILVERMON  K:KXSILVERMON-26DEC3117: NO PRINT YET: nothing scored
+
+## 1. Pre-print part: frames, ladders, medians (no outcome used)
+
+### GOLDD  K:KXGOLDD-26DEC3117  (gold)
+- rung types in the frames read (rows summed over frames / max rows in one frame): greater: 691 / 26; only `greater` rungs: CDF point = (floor, mid)
+- coverage: frames holding the event in the last 3 h before the close: 0; in the last 60 min: 0 (of which with >= 3 ladder rungs: 0; last such frame none)
+
+| offset | target (UTC) | frame (UTC) | src | lag min (to target; LATEST: to close) | frame rows (cap) / rows closing at this close | event rows | two-sided | ladder rungs | non-mono | median | bracket | Q25 | Q75 | width | spot (perp ref/cs) | median - spot |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| close-8700 (context) | 12-25 21:00:00Z | NO FRAME WITHIN TOLERANCE (35 min; 1 frame(s) in the window held no row of this event) | | | | | | | | | | | | | | |
+| close-4320 (context) | 12-28 22:00:00Z | NO FRAME WITHIN TOLERANCE (35 min; 1 frame(s) in the window held no row of this event) | | | | | | | | | | | | | | |
+| close-1440 (context) | 12-30 22:00:00Z | 12-30 21:53:31Z | snaps | 6.5 | 974  / 221 | 10 | 10 | 10 | 0 | 3524.50 | 3508.00-3528.00 | 3497.17 | 3558.77 | 61.60 | 3525.90  | -1.40 |
+| close-360 (context) | 12-31 16:00:00Z | NOT RECORDED YET (the ledger ends 12-31 08:39:24Z, before the window opens at 12-31 15:25:00Z) | | | | | | | | | | | | | | |
+| close-180 (context) | 12-31 19:00:00Z | NOT RECORDED YET (the ledger ends 12-31 08:39:24Z, before the window opens at 12-31 18:25:00Z) | | | | | | | | | | | | | | |
+| close-120 (context) | 12-31 20:00:00Z | NOT RECORDED YET (the ledger ends 12-31 08:39:24Z, before the window opens at 12-31 19:25:00Z) | | | | | | | | | | | | | | |
+| close-60 | 12-31 21:00:00Z | NOT RECORDED YET (the ledger ends 12-31 08:39:24Z, before the window opens at 12-31 20:45:00Z) | | | | | | | | | | | | | | |
+| close-30 | 12-31 21:30:00Z | NOT RECORDED YET (the ledger ends 12-31 08:39:24Z, before the window opens at 12-31 21:15:00Z) | | | | | | | | | | | | | | |
+| close-10 | 12-31 21:50:00Z | NOT RECORDED YET (the ledger ends 12-31 08:39:24Z, before the window opens at 12-31 21:35:00Z) | | | | | | | | | | | | | | |
+| LATEST (info) | - | 12-31 08:39:24Z | snaps | 800.6 | 779  / 350 | 26 | 17 | 3 THIN | 0 | 3547.28 | 3478.00-3608.00 | 3508.36 | 3586.20 | 77.84 | 3560.30  | -13.02 |
+
+frame files: close-1440 (context): data/snaps/2026-12-30/2153.json.gz
+
+### GOLDW  K:KXGOLDW-26DEC3117  (gold)
+- rung types in the frames read (rows summed over frames / max rows in one frame): greater: 4422 / 24; only `greater` rungs: CDF point = (floor, mid)
+- coverage: frames holding the event in the last 3 h before the close: 0; in the last 60 min: 0 (of which with >= 3 ladder rungs: 0; last such frame none)
+
+| offset | target (UTC) | frame (UTC) | src | lag min (to target; LATEST: to close) | frame rows (cap) / rows closing at this close | event rows | two-sided | ladder rungs | non-mono | median | bracket | Q25 | Q75 | width | spot (perp ref/cs) | median - spot |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| close-8700 (context) | 12-25 21:00:00Z | NO FRAME WITHIN TOLERANCE (35 min; 1 frame(s) in the window held no row of this event) | | | | | | | | | | | | | | |
+| close-4320 (context) | 12-28 22:00:00Z | 12-28 21:40:25Z | snaps | 19.6 | 1076  / 189 | 21 | 20 | 20 | 0 | 3595.99 | 3578.99-3598.99 | 3540.17 | 3650.66 | 110.49 | 3593.10  | +2.89 |
+| close-1440 (context) | 12-30 22:00:00Z | 12-30 21:53:31Z | snaps | 6.5 | 974  / 221 | 18 | 12 | 12 | 0 | 3526.64 | 3518.99-3538.99 | 3494.64 | 3558.32 | 63.68 | 3525.90  | +0.74 |
+| close-360 (context) | 12-31 16:00:00Z | NOT RECORDED YET (the ledger ends 12-31 08:39:24Z, before the window opens at 12-31 15:25:00Z) | | | | | | | | | | | | | | |
+| close-180 (context) | 12-31 19:00:00Z | NOT RECORDED YET (the ledger ends 12-31 08:39:24Z, before the window opens at 12-31 18:25:00Z) | | | | | | | | | | | | | | |
+| close-120 (context) | 12-31 20:00:00Z | NOT RECORDED YET (the ledger ends 12-31 08:39:24Z, before the window opens at 12-31 19:25:00Z) | | | | | | | | | | | | | | |
+| close-60 | 12-31 21:00:00Z | NOT RECORDED YET (the ledger ends 12-31 08:39:24Z, before the window opens at 12-31 20:45:00Z) | | | | | | | | | | | | | | |
+| close-30 | 12-31 21:30:00Z | NOT RECORDED YET (the ledger ends 12-31 08:39:24Z, before the window opens at 12-31 21:15:00Z) | | | | | | | | | | | | | | |
+| close-10 | 12-31 21:50:00Z | NOT RECORDED YET (the ledger ends 12-31 08:39:24Z, before the window opens at 12-31 21:35:00Z) | | | | | | | | | | | | | | |
+| LATEST (info) | - | 12-31 08:39:24Z | snaps | 800.6 | 779  / 350 | 19 | 8 | 2 THIN | 0 | n/a (see ladder rungs) | n/a | n/a | n/a | n/a | 3560.30  | n/a |
+
+frame files: close-4320 (context): data/snaps/2026-12-28/2140.json.gz; close-1440 (context): data/snaps/2026-12-30/2153.json.gz
+
+### GOLDMON  K:KXGOLDMON-26DEC3117  (gold)
+- rung types in the frames read (rows summed over frames / max rows in one frame): greater: 4138 / 20; only `greater` rungs: CDF point = (floor, mid)
+- coverage: frames holding the event in the last 3 h before the close: 0; in the last 60 min: 0 (of which with >= 3 ladder rungs: 0; last such frame none)
+
+| offset | target (UTC) | frame (UTC) | src | lag min (to target; LATEST: to close) | frame rows (cap) / rows closing at this close | event rows | two-sided | ladder rungs | non-mono | median | bracket | Q25 | Q75 | width | spot (perp ref/cs) | median - spot |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| close-8700 (context) | 12-25 21:00:00Z | 12-25 20:48:24Z | snaps | 11.6 | 616  / 72 | 19 | 12 | 12 | 0 | 3645.51 | 3606.99-3646.99 | 3574.99 | 3722.73 | 147.74 | 3640.90  | +4.61 |
+| close-4320 (context) | 12-28 22:00:00Z | 12-28 21:40:25Z | snaps | 19.6 | 1076  / 189 | 14 | 10 | 10 | 0 | 3595.23 | 3566.99-3606.99 | 3536.40 | 3658.75 | 122.35 | 3593.10  | +2.13 |
+| close-1440 (context) | 12-30 22:00:00Z | 12-30 21:53:31Z | snaps | 6.5 | 974  / 221 | 17 | 6 | 6 | 0 | 3528.26 | 3526.99-3566.99 | 3494.45 | 3560.01 | 65.56 | 3525.90  | +2.36 |
+| close-360 (context) | 12-31 16:00:00Z | NOT RECORDED YET (the ledger ends 12-31 08:39:24Z, before the window opens at 12-31 15:25:00Z) | | | | | | | | | | | | | | |
+| close-180 (context) | 12-31 19:00:00Z | NOT RECORDED YET (the ledger ends 12-31 08:39:24Z, before the window opens at 12-31 18:25:00Z) | | | | | | | | | | | | | | |
+| close-120 (context) | 12-31 20:00:00Z | NOT RECORDED YET (the ledger ends 12-31 08:39:24Z, before the window opens at 12-31 19:25:00Z) | | | | | | | | | | | | | | |
+| close-60 | 12-31 21:00:00Z | NOT RECORDED YET (the ledger ends 12-31 08:39:24Z, before the window opens at 12-31 20:45:00Z) | | | | | | | | | | | | | | |
+| close-30 | 12-31 21:30:00Z | NOT RECORDED YET (the ledger ends 12-31 08:39:24Z, before the window opens at 12-31 21:15:00Z) | | | | | | | | | | | | | | |
+| close-10 | 12-31 21:50:00Z | NOT RECORDED YET (the ledger ends 12-31 08:39:24Z, before the window opens at 12-31 21:35:00Z) | | | | | | | | | | | | | | |
+| LATEST (info) | - | 12-31 08:39:24Z | snaps | 800.6 | 779  / 350 | 15 | 3 | 3 THIN | 0 | n/a (see ladder rungs) | n/a | 3538.60 | n/a | n/a | 3560.30  | n/a |
+
+frame files: close-8700 (context): data/snaps/2026-12-25/2048.json.gz; close-4320 (context): data/snaps/2026-12-28/2140.json.gz; close-1440 (context): data/snaps/2026-12-30/2153.json.gz
+
+### GOLDDIRY  K:KXGOLDDIRY-26DEC31H1700  (gold)
+- rung types in the frames read (rows summed over frames / max rows in one frame): greater: 6216 / 24; only `greater` rungs: CDF point = (floor, mid)
+- coverage: frames holding the event in the last 3 h before the close: 0; in the last 60 min: 0 (of which with >= 3 ladder rungs: 0; last such frame none)
+
+| offset | target (UTC) | frame (UTC) | src | lag min (to target; LATEST: to close) | frame rows (cap) / rows closing at this close | event rows | two-sided | ladder rungs | non-mono | median | bracket | Q25 | Q75 | width | spot (perp ref/cs) | median - spot |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| close-8700 (context) | 12-25 21:00:00Z | 12-25 20:48:24Z | snaps | 11.6 | 616  / 72 | 24 | 8 | 8 | 0 | 3678.16 | 3600.00-3700.00 | 3620.69 | 3743.66 | 122.97 | 3640.90  | +37.26 |
+| close-4320 (context) | 12-28 22:00:00Z | 12-28 21:40:25Z | snaps | 19.6 | 1076  / 189 | 24 | 5 | 5 | 0 | 3597.50 | 3500.00-3600.00 | 3535.00 | 3664.86 | 129.86 | 3593.10  | +4.40 |
+| close-1440 (context) | 12-30 22:00:00Z | 12-30 21:53:31Z | snaps | 6.5 | 974  / 221 | 24 | 3 | 3 THIN | 0 | 3534.62 | 3500.00-3600.00 | 3489.58 | 3573.08 | 83.49 | 3525.90  | +8.72 |
+| close-360 (context) | 12-31 16:00:00Z | NOT RECORDED YET (the ledger ends 12-31 08:39:24Z, before the window opens at 12-31 15:25:00Z) | | | | | | | | | | | | | | |
+| close-180 (context) | 12-31 19:00:00Z | NOT RECORDED YET (the ledger ends 12-31 08:39:24Z, before the window opens at 12-31 18:25:00Z) | | | | | | | | | | | | | | |
+| close-120 (context) | 12-31 20:00:00Z | NOT RECORDED YET (the ledger ends 12-31 08:39:24Z, before the window opens at 12-31 19:25:00Z) | | | | | | | | | | | | | | |
+| close-60 | 12-31 21:00:00Z | NOT RECORDED YET (the ledger ends 12-31 08:39:24Z, before the window opens at 12-31 20:45:00Z) | | | | | | | | | | | | | | |
+| close-30 | 12-31 21:30:00Z | NOT RECORDED YET (the ledger ends 12-31 08:39:24Z, before the window opens at 12-31 21:15:00Z) | | | | | | | | | | | | | | |
+| close-10 | 12-31 21:50:00Z | NOT RECORDED YET (the ledger ends 12-31 08:39:24Z, before the window opens at 12-31 21:35:00Z) | | | | | | | | | | | | | | |
+| LATEST (info) | - | 12-31 08:39:24Z | snaps | 800.6 | 779  / 350 | 24 | 3 | 2 THIN | 0 | 3597.83 | 3500.00-3700.00 | 3543.48 | 3652.17 | 108.70 | 3560.30  | +37.53 |
+
+frame files: close-8700 (context): data/snaps/2026-12-25/2048.json.gz; close-4320 (context): data/snaps/2026-12-28/2140.json.gz; close-1440 (context): data/snaps/2026-12-30/2153.json.gz
+
+### SILVERD  K:KXSILVERD-26DEC3117  (silver)
+- rung types in the frames read (rows summed over frames / max rows in one frame): greater: 498 / 22; only `greater` rungs: CDF point = (floor, mid)
+- coverage: frames holding the event in the last 3 h before the close: 0; in the last 60 min: 0 (of which with >= 3 ladder rungs: 0; last such frame none)
+
+| offset | target (UTC) | frame (UTC) | src | lag min (to target; LATEST: to close) | frame rows (cap) / rows closing at this close | event rows | two-sided | ladder rungs | non-mono | median | bracket | Q25 | Q75 | width | spot (perp ref/cs) | median - spot |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| close-8700 (context) | 12-25 21:00:00Z | NO FRAME WITHIN TOLERANCE (35 min; 1 frame(s) in the window held no row of this event) | | | | | | | | | | | | | | |
+| close-4320 (context) | 12-28 22:00:00Z | NO FRAME WITHIN TOLERANCE (35 min; 1 frame(s) in the window held no row of this event) | | | | | | | | | | | | | | |
+| close-1440 (context) | 12-30 22:00:00Z | 12-30 21:53:31Z | snaps | 6.5 | 974  / 221 | 11 | 11 | 11 | 0 | 40.478 | 40.250-40.500 | 39.889 | 41.069 | 1.181 | 40.487  | -0.009 |
+| close-360 (context) | 12-31 16:00:00Z | NOT RECORDED YET (the ledger ends 12-31 08:39:24Z, before the window opens at 12-31 15:25:00Z) | | | | | | | | | | | | | | |
+| close-180 (context) | 12-31 19:00:00Z | NOT RECORDED YET (the ledger ends 12-31 08:39:24Z, before the window opens at 12-31 18:25:00Z) | | | | | | | | | | | | | | |
+| close-120 (context) | 12-31 20:00:00Z | NOT RECORDED YET (the ledger ends 12-31 08:39:24Z, before the window opens at 12-31 19:25:00Z) | | | | | | | | | | | | | | |
+| close-60 | 12-31 21:00:00Z | NOT RECORDED YET (the ledger ends 12-31 08:39:24Z, before the window opens at 12-31 20:45:00Z) | | | | | | | | | | | | | | |
+| close-30 | 12-31 21:30:00Z | NOT RECORDED YET (the ledger ends 12-31 08:39:24Z, before the window opens at 12-31 21:15:00Z) | | | | | | | | | | | | | | |
+| close-10 | 12-31 21:50:00Z | NOT RECORDED YET (the ledger ends 12-31 08:39:24Z, before the window opens at 12-31 21:35:00Z) | | | | | | | | | | | | | | |
+| LATEST (info) | - | 12-31 08:39:24Z | snaps | 800.6 | 779  / 350 | 21 | 9 | 1 THIN | 0 | n/a (see ladder rungs) | n/a | n/a | n/a | n/a | 42.182  | n/a |
+
+frame files: close-1440 (context): data/snaps/2026-12-30/2153.json.gz
+
+### SILVERW  K:KXSILVERW-26DEC3117  (silver)
+- rung types in the frames read (rows summed over frames / max rows in one frame): greater: 1475 / 10; only `greater` rungs: CDF point = (floor, mid)
+- coverage: frames holding the event in the last 3 h before the close: 0; in the last 60 min: 0 (of which with >= 3 ladder rungs: 0; last such frame none)
+
+| offset | target (UTC) | frame (UTC) | src | lag min (to target; LATEST: to close) | frame rows (cap) / rows closing at this close | event rows | two-sided | ladder rungs | non-mono | median | bracket | Q25 | Q75 | width | spot (perp ref/cs) | median - spot |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| close-8700 (context) | 12-25 21:00:00Z | NO FRAME WITHIN TOLERANCE (35 min; 1 frame(s) in the window held no row of this event) | | | | | | | | | | | | | | |
+| close-4320 (context) | 12-28 22:00:00Z | 12-28 21:40:25Z | snaps | 19.6 | 1076  / 189 | 9 | 8 | 8 | 0 | 41.776 | 39.990-41.990 | 40.585 | 42.922 | 2.337 | 41.842  | -0.066 |
+| close-1440 (context) | 12-30 22:00:00Z | 12-30 21:53:31Z | snaps | 6.5 | 974  / 221 | 6 | 5 | 4 THIN | 0 | 40.478 | 39.990-40.990 | 39.799 | 41.149 | 1.351 | 40.487  | -0.009 |
+| close-360 (context) | 12-31 16:00:00Z | NOT RECORDED YET (the ledger ends 12-31 08:39:24Z, before the window opens at 12-31 15:25:00Z) | | | | | | | | | | | | | | |
+| close-180 (context) | 12-31 19:00:00Z | NOT RECORDED YET (the ledger ends 12-31 08:39:24Z, before the window opens at 12-31 18:25:00Z) | | | | | | | | | | | | | | |
+| close-120 (context) | 12-31 20:00:00Z | NOT RECORDED YET (the ledger ends 12-31 08:39:24Z, before the window opens at 12-31 19:25:00Z) | | | | | | | | | | | | | | |
+| close-60 | 12-31 21:00:00Z | NOT RECORDED YET (the ledger ends 12-31 08:39:24Z, before the window opens at 12-31 20:45:00Z) | | | | | | | | | | | | | | |
+| close-30 | 12-31 21:30:00Z | NOT RECORDED YET (the ledger ends 12-31 08:39:24Z, before the window opens at 12-31 21:15:00Z) | | | | | | | | | | | | | | |
+| close-10 | 12-31 21:50:00Z | NOT RECORDED YET (the ledger ends 12-31 08:39:24Z, before the window opens at 12-31 21:35:00Z) | | | | | | | | | | | | | | |
+| LATEST (info) | - | 12-31 08:39:24Z | snaps | 800.6 | 779  / 350 | 8 | 3 | 1 THIN | 0 | n/a (see ladder rungs) | n/a | n/a | n/a | n/a | 42.182  | n/a |
+
+frame files: close-4320 (context): data/snaps/2026-12-28/2140.json.gz; close-1440 (context): data/snaps/2026-12-30/2153.json.gz
+
+### SILVERMON  K:KXSILVERMON-26DEC3117  (silver)
+- rung types in the frames read (rows summed over frames / max rows in one frame): greater: 3130 / 32; only `greater` rungs: CDF point = (floor, mid)
+- coverage: frames holding the event in the last 3 h before the close: 0; in the last 60 min: 0 (of which with >= 3 ladder rungs: 0; last such frame none)
+
+| offset | target (UTC) | frame (UTC) | src | lag min (to target; LATEST: to close) | frame rows (cap) / rows closing at this close | event rows | two-sided | ladder rungs | non-mono | median | bracket | Q25 | Q75 | width | spot (perp ref/cs) | median - spot |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| close-8700 (context) | 12-25 21:00:00Z | 12-25 20:48:24Z | snaps | 11.6 | 616  / 72 | 13 | 8 | 8 | 0 | 42.865 | 41.990-42.990 | 41.473 | 44.300 | 2.828 | 42.621 STALE(ref_ts 93804s old) | +0.244 |
+| close-4320 (context) | 12-28 22:00:00Z | 12-28 21:40:25Z | snaps | 19.6 | 1076  / 189 | 9 | 9 | 8 | 0 | 41.823 | 40.990-41.990 | 40.740 | 42.830 | 2.090 | 41.842  | -0.019 |
+| close-1440 (context) | 12-30 22:00:00Z | 12-30 21:53:31Z | snaps | 6.5 | 974  / 221 | 7 | 4 | 4 THIN | 0 | 40.502 | 39.990-40.990 | 39.857 | 41.172 | 1.315 | 40.487  | +0.015 |
+| close-360 (context) | 12-31 16:00:00Z | NOT RECORDED YET (the ledger ends 12-31 08:39:24Z, before the window opens at 12-31 15:25:00Z) | | | | | | | | | | | | | | |
+| close-180 (context) | 12-31 19:00:00Z | NOT RECORDED YET (the ledger ends 12-31 08:39:24Z, before the window opens at 12-31 18:25:00Z) | | | | | | | | | | | | | | |
+| close-120 (context) | 12-31 20:00:00Z | NOT RECORDED YET (the ledger ends 12-31 08:39:24Z, before the window opens at 12-31 19:25:00Z) | | | | | | | | | | | | | | |
+| close-60 | 12-31 21:00:00Z | NOT RECORDED YET (the ledger ends 12-31 08:39:24Z, before the window opens at 12-31 20:45:00Z) | | | | | | | | | | | | | | |
+| close-30 | 12-31 21:30:00Z | NOT RECORDED YET (the ledger ends 12-31 08:39:24Z, before the window opens at 12-31 21:15:00Z) | | | | | | | | | | | | | | |
+| close-10 | 12-31 21:50:00Z | NOT RECORDED YET (the ledger ends 12-31 08:39:24Z, before the window opens at 12-31 21:35:00Z) | | | | | | | | | | | | | | |
+| LATEST (info) | - | 12-31 08:39:24Z | snaps | 800.6 | 779  / 350 | 8 | 1 | 0 THIN | 0 | n/a (see ladder rungs) | n/a | n/a | n/a | n/a | 42.182  | n/a |
+
+frame files: close-8700 (context): data/snaps/2026-12-25/2048.json.gz; close-4320 (context): data/snaps/2026-12-28/2140.json.gz; close-1440 (context): data/snaps/2026-12-30/2153.json.gz
+
+## 2. Scored against the print (only events with a print; nothing here exists before the print)
+
+### GOLDD  K:KXGOLDD-26DEC3117
+NO PRINT YET: nothing scored
+
+### GOLDW  K:KXGOLDW-26DEC3117
+NO PRINT YET: nothing scored
+
+### GOLDMON  K:KXGOLDMON-26DEC3117
+NO PRINT YET: nothing scored
+
+### GOLDDIRY  K:KXGOLDDIRY-26DEC31H1700
+NO PRINT YET: nothing scored
+
+### SILVERD  K:KXSILVERD-26DEC3117
+NO PRINT YET: nothing scored
+
+### SILVERW  K:KXSILVERW-26DEC3117
+NO PRINT YET: nothing scored
+
+### SILVERMON  K:KXSILVERMON-26DEC3117
+NO PRINT YET: nothing scored
+
+## 3. Cross-ladder comparisons (the point of the day)
+
+### 3(i) gold: LADDERFAIR-612, DIRY median minus MON median (benchmark: 'MON closer than DIRY' is a coin flip)
+NO PRINT YET: nothing scored
+
+### 3(ii) per metal: which ladder had the smallest absolute median error and the smallest width (same CDF, Q75 - Q25)
+
+gold:
+NO PRINT YET: nothing scored
+
+silver:
+NO PRINT YET: nothing scored
+
+## 4. Calibration by event (each event counted ONCE; benchmark = zero bias) and the cells, one line per event
+| event | calib c @-8700 ctx | calib c @-4320 ctx | calib c @-1440 ctx | calib c @-360 ctx | calib c @-180 ctx | calib c @-120 ctx | calib c @-60 | calib c @-30 | calib c @-10 | NO 10-25c net c (n rungs) | YES 75-90c net c (n rungs) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| GOLDD | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET |
+| GOLDW | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET |
+| GOLDMON | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET |
+| GOLDDIRY | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET |
+| SILVERD | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET |
+| SILVERW | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET |
+| SILVERMON | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET | NO PRINT YET |
+
+Ladders on one print are one bet each in the sense of one outcome per metal: n=1, not evidence. No t-statistic is computed.
+
+## 5. End
+612 gap test verdict language, fixed in advance: 'ONE CLOSE: LEAD OR NULL, NOT EVIDENCE' (never a seat, never a kill on one close).
+[exit 0]
+
+================ 2. --dry-run: SMOKE, NOT A RESULT (identical code path on KXGOLDD-26DEC3017 and KXSILVERD-26DEC3017, print in settle_values.json) ================
+
+$ python3 -I research/notes/code/p6_yearend_1231_score.py --dry-run
+# P6 year-end 12-31 close scorer (frozen)
+
+> **DRY-RUN SMOKE MODE: the identical code path on the already-settled 2026-12-30 events KXGOLDD-26DEC3017 and KXSILVERD-26DEC3017. NOT A RESULT. Nothing below is a finding about 12-31 or about LADDERFAIR-612.**
+
+script sha256 is frozen in research/notes/p6-yearend-1231-prereg-2026-12-31.md
+- this script's sha256 now : af01cac283efe0555f5c3a9ca1fcb088ae586110afee6b43b4f89dbe13a49d6a
+- sha256 recorded in the prereg: NONE YET (placeholder; the PM freezes the hash when the files are committed)
+- prereg file sha256       : 3ba33e2bdb13638631a633b7e01350dc6016987ab8d570002652bda37601aef5
+
+close = 12-30 22:00:00Z; frames read: snaps 285, fine 109; last recorded frame at or before the close: 12-30 21:59:46Z; files not opened because their name time is after the close: 65; frames dropped (ts after close / not ok): 0; unreadable: 0
+gold / silver perp records flagged stale_ref in all the frames read (older days included; a flagged record matters only if its frame is chosen below): 2
+offsets [8700, 4320, 1440, 360, 180, 120, 60, 30, 10] min before the close (registered: [60, 30, 10]; the others are CONTEXT and never vote), frame = latest at-or-before the offset instant within 15 min (context offsets 35 min); fine-frame row cap 600: engine/fine.py keeps the 600 nearest-to-close quoted rows ordered by (time left, market id), so if the rows closing at this close alone reach the cap (GROUP-CUT?) the highest market ids (KXSILVER* before KXGOLD*) can be missing.
+
+## 0. Print status
+- GOLDD      K:KXGOLDD-26DEC3017: PRINT PRESENT S = 3526.31  (settle_values ts 12-30 22:00:52Z, 0.9 min after the close)
+- SILVERD    K:KXSILVERD-26DEC3017: PRINT PRESENT S = 40.49  (settle_values ts 12-30 22:00:53Z, 0.9 min after the close)
+- gold: all printed ladders carry the same print 3526.31
+- silver: all printed ladders carry the same print 40.49
+
+## 1. Pre-print part: frames, ladders, medians (no outcome used)
+
+### GOLDD  K:KXGOLDD-26DEC3017  (gold)
+- rung types in the frames read (rows summed over frames / max rows in one frame): greater: 3968 / 40; only `greater` rungs: CDF point = (floor, mid)
+- coverage: frames holding the event in the last 3 h before the close: 74; in the last 60 min: 33 (of which with >= 3 ladder rungs: 0; last such frame none)
+
+| offset | target (UTC) | frame (UTC) | src | lag min (to target; LATEST: to close) | frame rows (cap) / rows closing at this close | event rows | two-sided | ladder rungs | non-mono | median | bracket | Q25 | Q75 | width | spot (perp ref/cs) | median - spot |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| close-8700 (context) | 12-24 21:00:00Z | NO FRAME WITHIN TOLERANCE (35 min; 1 frame(s) in the window held no row of this event) | | | | | | | | | | | | | | |
+| close-4320 (context) | 12-27 22:00:00Z | NO FRAME WITHIN TOLERANCE (35 min; 1 frame(s) in the window held no row of this event) | | | | | | | | | | | | | | |
+| close-1440 (context) | 12-29 22:00:00Z | 12-29 21:48:00Z | snaps | 12.0 | 983  / 38 | 11 | 11 | 11 | 0 | 3544.64 | 3536.00-3546.00 | 3507.43 | 3573.61 | 66.18 | 3542.90  | +1.74 |
+| close-360 (context) | 12-30 16:00:00Z | 12-30 15:41:00Z | snaps | 19.0 | 885  / 111 | 24 | 14 | 12 | 0 | 3544.29 | 3536.00-3546.00 | 3529.00 | 3558.92 | 29.92 | 3544.00  | +0.29 |
+| close-180 (context) | 12-30 19:00:00Z | 12-30 18:46:39Z | snaps | 13.3 | 914  / 117 | 24 | 10 | 9 | 0 | 3527.67 | 3526.00-3536.00 | 3517.46 | 3537.56 | 20.10 | 3527.00  | +0.67 |
+| close-120 (context) | 12-30 20:00:00Z | 12-30 19:49:07Z | snaps | 10.9 | 953  / 118 | 24 | 7 | 5 | 0 | 3527.22 | 3526.00-3536.00 | 3519.79 | 3533.97 | 14.19 | 3526.80  | +0.42 |
+| close-60 | 12-30 21:00:00Z | 12-30 20:59:09Z | fine | 0.8 | 600 CAP / 183 | 40 | 4 | 3 THIN | 0 | 3520.47 | 3516.00-3526.00 | 3516.68 | 3524.26 | 7.58 | 3520.30  | +0.17 |
+| close-30 | 12-30 21:30:00Z | 12-30 21:29:31Z | fine | 0.5 | 600 CAP / 558 | 40 | 2 | 2 THIN | 0 | 3522.29 | 3516.00-3526.00 | 3518.98 | 3525.60 | 6.62 | 3523.10  | -0.81 |
+| close-10 | 12-30 21:50:00Z | 12-30 21:49:31Z | fine | 0.5 | 600 CAP / 577 | 40 | 1 | 1 THIN | 0 | n/a (only 1 ladder rung(s)) | n/a | n/a | n/a | n/a | 3525.40  | n/a |
+| LATEST (info) | - | 12-30 21:59:46Z | fine | 0.2 | 600 CAP / 599 | 40 | 1 | 0 THIN | 0 | n/a (see ladder rungs) | n/a | n/a | n/a | n/a | 3526.20  | n/a |
+
+frame files: close-1440 (context): data/snaps/2026-12-29/2148.json.gz; close-360 (context): data/snaps/2026-12-30/1541.json.gz; close-180 (context): data/snaps/2026-12-30/1846.json.gz; close-120 (context): data/snaps/2026-12-30/1949.json.gz; close-60: data/fine/2026-12-30/205909.json.gz; close-30: data/fine/2026-12-30/212931.json.gz; close-10: data/fine/2026-12-30/214931.json.gz
+
+### SILVERD  K:KXSILVERD-26DEC3017  (silver)
+- rung types in the frames read (rows summed over frames / max rows in one frame): greater: 1323 / 40; only `greater` rungs: CDF point = (floor, mid)
+- coverage: frames holding the event in the last 3 h before the close: 18; in the last 60 min: 8 (of which with >= 3 ladder rungs: 0; last such frame none)
+
+| offset | target (UTC) | frame (UTC) | src | lag min (to target; LATEST: to close) | frame rows (cap) / rows closing at this close | event rows | two-sided | ladder rungs | non-mono | median | bracket | Q25 | Q75 | width | spot (perp ref/cs) | median - spot |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| close-8700 (context) | 12-24 21:00:00Z | NO FRAME WITHIN TOLERANCE (35 min; 1 frame(s) in the window held no row of this event) | | | | | | | | | | | | | | |
+| close-4320 (context) | 12-27 22:00:00Z | NO FRAME WITHIN TOLERANCE (35 min; 1 frame(s) in the window held no row of this event) | | | | | | | | | | | | | | |
+| close-1440 (context) | 12-29 22:00:00Z | 12-29 21:48:00Z | snaps | 12.0 | 983  / 38 | 4 | 4 | 4 THIN | 0 | n/a (every ladder mid >= 0.5 (S priced above the highest ladder strike)) | n/a | 40.545 | n/a | n/a | 41.183  | n/a |
+| close-360 (context) | 12-30 16:00:00Z | 12-30 15:41:00Z | snaps | 19.0 | 885  / 111 | 21 | 8 | 8 | 0 | 40.910 | 40.750-41.000 | 40.614 | 41.195 | 0.581 | 40.910  | +0.000 |
+| close-180 (context) | 12-30 19:00:00Z | 12-30 18:46:39Z | snaps | 13.3 | 914  / 117 | 21 | 5 | 5 | 0 | 40.507 | 40.500-40.750 | 40.326 | 40.688 | 0.362 | 40.515  | -0.008 |
+| close-120 (context) | 12-30 20:00:00Z | 12-30 19:49:07Z | snaps | 10.9 | 953  / 118 | 21 | 3 | 3 THIN | 0 | 40.512 | 40.500-40.750 | 40.358 | 40.657 | 0.299 | 40.511  | +0.001 |
+| close-60 | 12-30 21:00:00Z | 12-30 20:51:09Z | snaps | 8.8 | 953  / 118 | 21 | 3 | 2 THIN | 0 | 40.422 | 40.250-40.500 | 40.322 | n/a | n/a | 40.438  | -0.016 |
+| close-30 | 12-30 21:30:00Z | 12-30 21:22:36Z | snaps | 7.4 | 966  / 136 | 21 | 2 | 2 THIN | 0 | 40.385 | 40.250-40.500 | 40.314 | 40.456 | 0.142 | 40.412  | -0.027 |
+| close-10 | 12-30 21:50:00Z | 12-30 21:47:31Z | fine | 2.5 | 600 CAP / 579 | 3 | 0 | 0 THIN | 0 | n/a (only 0 ladder rung(s)) | n/a | n/a | n/a | n/a | 40.451  | n/a |
+| LATEST (info) | - | 12-30 21:59:46Z | fine | 0.2 | 600 CAP / 599 | 22 | 1 | 1 THIN | 0 | n/a (see ladder rungs) | n/a | n/a | n/a | n/a | 40.490  | n/a |
+
+frame files: close-1440 (context): data/snaps/2026-12-29/2148.json.gz; close-360 (context): data/snaps/2026-12-30/1541.json.gz; close-180 (context): data/snaps/2026-12-30/1846.json.gz; close-120 (context): data/snaps/2026-12-30/1949.json.gz; close-60: data/snaps/2026-12-30/2051.json.gz; close-30: data/snaps/2026-12-30/2122.json.gz; close-10: data/fine/2026-12-30/214731.json.gz
+
+## 2. Scored against the print (only events with a print; nothing here exists before the print)
+
+### GOLDD  K:KXGOLDD-26DEC3017
+S = 3526.31; rung results in settled.json for the rungs seen at the offsets: 40 of 40
+
+| offset | median | S | median - S $ | bp | perp - S $ | bp | ladder closer than perp? | PIT(S) | censored | calibration c (outcome - mid) | rungs | pending | result != (S>floor) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| close-8700 (context) | no frame within tolerance | | | | | | | | | | | |
+| close-4320 (context) | no frame within tolerance | | | | | | | | | | | |
+| close-1440 (context) | 3544.64 | 3526.31 | +18.33 | +52.0 | +16.59 | +47.0 | PERP | 0.344 | - | -12.86 | 11 | 0 | 0 |
+| close-360 (context) | 3544.29 | 3526.31 | +17.98 | +51.0 | +17.69 | +50.2 | PERP | 0.210 | - | -10.50 | 12 | 0 | 0 |
+| close-180 (context) | 3527.67 | 3526.31 | +1.36 | +3.8 | +0.69 | +2.0 | PERP | 0.463 | - | +3.94 | 9 | 0 | 0 |
+| close-120 (context) | 3527.22 | 3526.31 | +0.91 | +2.6 | +0.49 | +1.4 | PERP | 0.466 | - | +7.90 | 5 | 0 | 0 |
+| close-60 | 3520.47 | 3526.31 | -5.84 | -16.6 | -6.01 | -17.0 | LADDER | >= 0.865 | high | +36.33 | 3 | 0 | 0 |
+| close-30 | 3522.29 | 3526.31 | -4.02 | -11.4 | -3.21 | -9.1 | PERP | >= 0.780 | high | +40.25 | 2 | 0 | 0 |
+| close-10 | n/a | 3526.31 | n/a | n/a | -0.91 | -2.6 | n/a | n/a | n/a | +64.50 | 1 | 0 | 0 |
+
+CELLS (information only, taker, entry = the close-60 frame 12-30 20:59:09Z; n=1, not evidence):
+- NO on YES mid 10-25c: 1 rungs (1 with a result), mean entry price 0.870, win rate 0.00, NET -87.80 cents/contract after the 100-lot fee, mean fee 0.80c (n=1, not evidence)
+- YES on YES mid 75-90c: 1 rungs (1 with a result), mean entry price 0.800, win rate 1.00, NET +18.88 cents/contract after the 100-lot fee, mean fee 1.12c (n=1, not evidence)
+
+### SILVERD  K:KXSILVERD-26DEC3017
+S = 40.49; rung results in settled.json for the rungs seen at the offsets: 24 of 24
+
+| offset | median | S | median - S $ | bp | perp - S $ | bp | ladder closer than perp? | PIT(S) | censored | calibration c (outcome - mid) | rungs | pending | result != (S>floor) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| close-8700 (context) | no frame within tolerance | | | | | | | | | | | |
+| close-4320 (context) | no frame within tolerance | | | | | | | | | | | |
+| close-1440 (context) | n/a | 40.49 | n/a | n/a | +0.693 | +171.2 | n/a | 0.234 | - | -28.62 | 4 | 0 | 0 |
+| close-360 (context) | 40.910 | 40.49 | +0.420 | +103.7 | +0.420 | +103.7 | tie | 0.171 | - | -26.38 | 8 | 0 | 0 |
+| close-180 (context) | 40.507 | 40.49 | +0.017 | +4.3 | +0.025 | +6.2 | LADDER | 0.476 | - | -10.80 | 5 | 0 | 0 |
+| close-120 (context) | 40.512 | 40.49 | +0.022 | +5.3 | +0.021 | +5.2 | PERP | 0.464 | - | -17.83 | 3 | 0 | 0 |
+| close-60 | 40.422 | 40.49 | -0.068 | -16.8 | -0.052 | -12.8 | PERP | 0.670 | - | -11.75 | 2 | 0 | 0 |
+| close-30 | 40.385 | 40.49 | -0.105 | -25.9 | -0.078 | -19.3 | PERP | 0.870 | - | -3.50 | 2 | 0 | 0 |
+| close-10 | n/a | 40.49 | n/a | n/a | -0.039 | -9.6 | n/a | n/a | n/a | n/a | 0 | 0 | 0 |
+
+CELLS (information only, taker, entry = the close-60 frame 12-30 20:51:09Z; n=1, not evidence):
+- NO on YES mid 10-25c: 0 rungs in the cell at the entry frame (n=1, not evidence)
+- YES on YES mid 75-90c: 0 rungs in the cell at the entry frame (n=1, not evidence)
+
+## 3. Cross-ladder comparisons (the point of the day)
+DRY-RUN: no MON / DIRY pair exists for 12-30, so the LADDERFAIR-612 test is not run. The per-metal comparison below runs on one ladder each (trivial).
+
+### 3(ii) per metal: which ladder had the smallest absolute median error and the smallest width (same CDF, Q75 - Q25)
+
+gold:
+| offset | ladder | median | abs(median - S) | width | abs err / width | abs(perp - S) |
+|---|---|---|---|---|---|---|
+| close-8700 (context) | GOLDD | n/a (no frame or no median) | | | | |
+| close-4320 (context) | GOLDD | n/a (no frame or no median) | | | | |
+| close-1440 (context) | GOLDD | 3544.64 | 18.33 | 66.18 | 0.28 | 16.59 |
+| close-1440 (context) | **smallest abs error: GOLDD (18.33)** | | | **smallest width: GOLDD (66.18)** | | |
+| close-360 (context) | GOLDD | 3544.29 | 17.98 | 29.92 | 0.60 | 17.69 |
+| close-360 (context) | **smallest abs error: GOLDD (17.98)** | | | **smallest width: GOLDD (29.92)** | | |
+| close-180 (context) | GOLDD | 3527.67 | 1.36 | 20.10 | 0.07 | 0.69 |
+| close-180 (context) | **smallest abs error: GOLDD (1.36)** | | | **smallest width: GOLDD (20.10)** | | |
+| close-120 (context) | GOLDD | 3527.22 | 0.91 | 14.19 | 0.06 | 0.49 |
+| close-120 (context) | **smallest abs error: GOLDD (0.91)** | | | **smallest width: GOLDD (14.19)** | | |
+| close-60 | GOLDD | 3520.47 | 5.84 | 7.58 | 0.77 | 6.01 |
+| close-60 | **smallest abs error: GOLDD (5.84)** | | | **smallest width: GOLDD (7.58)** | | |
+| close-30 | GOLDD | 3522.29 | 4.02 | 6.62 | 0.61 | 3.21 |
+| close-30 | **smallest abs error: GOLDD (4.02)** | | | **smallest width: GOLDD (6.62)** | | |
+| close-10 | GOLDD | n/a (no frame or no median) | | | | |
+(narrow is not right: one print, n=1, not evidence)
+
+silver:
+| offset | ladder | median | abs(median - S) | width | abs err / width | abs(perp - S) |
+|---|---|---|---|---|---|---|
+| close-8700 (context) | SILVERD | n/a (no frame or no median) | | | | |
+| close-4320 (context) | SILVERD | n/a (no frame or no median) | | | | |
+| close-1440 (context) | SILVERD | n/a (no frame or no median) | | | | |
+| close-360 (context) | SILVERD | 40.910 | 0.420 | 0.581 | 0.72 | 0.420 |
+| close-360 (context) | **smallest abs error: SILVERD (0.420)** | | | **smallest width: SILVERD (0.581)** | | |
+| close-180 (context) | SILVERD | 40.507 | 0.017 | 0.362 | 0.05 | 0.025 |
+| close-180 (context) | **smallest abs error: SILVERD (0.017)** | | | **smallest width: SILVERD (0.362)** | | |
+| close-120 (context) | SILVERD | 40.512 | 0.022 | 0.299 | 0.07 | 0.021 |
+| close-120 (context) | **smallest abs error: SILVERD (0.022)** | | | **smallest width: SILVERD (0.299)** | | |
+| close-60 | SILVERD | 40.422 | 0.068 | n/a | n/a | 0.052 |
+| close-60 | **smallest abs error: SILVERD (0.068)** | | | **smallest width: n/a** | | |
+| close-30 | SILVERD | 40.385 | 0.105 | 0.142 | 0.74 | 0.078 |
+| close-30 | **smallest abs error: SILVERD (0.105)** | | | **smallest width: SILVERD (0.142)** | | |
+| close-10 | SILVERD | n/a (no frame or no median) | | | | |
+(narrow is not right: one print, n=1, not evidence)
+
+## 4. Calibration by event (each event counted ONCE; benchmark = zero bias) and the cells, one line per event
+| event | calib c @-8700 ctx | calib c @-4320 ctx | calib c @-1440 ctx | calib c @-360 ctx | calib c @-180 ctx | calib c @-120 ctx | calib c @-60 | calib c @-30 | calib c @-10 | NO 10-25c net c (n rungs) | YES 75-90c net c (n rungs) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| GOLDD | n/a | n/a | -12.86 (11) | -10.50 (12) | +3.94 (9) | +7.90 (5) | +36.33 (3) | +40.25 (2) | +64.50 (1) | -87.80 (1) | +18.88 (1) |
+| SILVERD | n/a | n/a | -28.62 (4) | -26.38 (8) | -10.80 (5) | -17.83 (3) | -11.75 (2) | -3.50 (2) | n/a | 0 rungs | 0 rungs |
+
+Ladders on one print are one bet each in the sense of one outcome per metal: n=1, not evidence. No t-statistic is computed.
+
+## 5. End
+DRY-RUN SMOKE: NOT A RESULT. The 12-30 events were scored with the same code to exercise it; the 612 verdict is not applicable.
+[exit 0]
+
+================ 3. --dry-run --entry-offset 180: SMOKE, NOT A RESULT (only the lines that differ: cells entered earlier, where more rungs sit in the bands) ================
+$ python3 -I research/notes/code/p6_yearend_1231_score.py --dry-run --entry-offset 180 | grep -E '^(CELLS|- NO on|- YES on|### |\| (GOLDD|SILVERD) )'
+### GOLDD  K:KXGOLDD-26DEC3017  (gold)
+### SILVERD  K:KXSILVERD-26DEC3017  (silver)
+### GOLDD  K:KXGOLDD-26DEC3017
+CELLS (information only, taker, entry = the close-180 frame 12-30 18:46:39Z; n=1, not evidence):
+- NO on YES mid 10-25c: 1 rungs (1 with a result), mean entry price 0.890, win rate 1.00, NET +10.31 cents/contract after the 100-lot fee, mean fee 0.69c (n=1, not evidence)
+- YES on YES mid 75-90c: 1 rungs (1 with a result), mean entry price 0.790, win rate 1.00, NET +19.83 cents/contract after the 100-lot fee, mean fee 1.17c (n=1, not evidence)
+### SILVERD  K:KXSILVERD-26DEC3017
+CELLS (information only, taker, entry = the close-180 frame 12-30 18:46:39Z; n=1, not evidence):
+- NO on YES mid 10-25c: 1 rungs (1 with a result), mean entry price 0.840, win rate 1.00, NET +15.05 cents/contract after the 100-lot fee, mean fee 0.95c (n=1, not evidence)
+- YES on YES mid 75-90c: 1 rungs (1 with a result), mean entry price 0.860, win rate 1.00, NET +13.15 cents/contract after the 100-lot fee, mean fee 0.85c (n=1, not evidence)
+### 3(ii) per metal: which ladder had the smallest absolute median error and the smallest width (same CDF, Q75 - Q25)
+| GOLDD | n/a | n/a | -12.86 (11) | -10.50 (12) | +3.94 (9) | +7.90 (5) | +36.33 (3) | +40.25 (2) | +64.50 (1) | +10.31 (1) | +19.83 (1) |
+| SILVERD | n/a | n/a | -28.62 (4) | -26.38 (8) | -10.80 (5) | -17.83 (3) | -11.75 (2) | -3.50 (2) | n/a | +15.05 (1) | +13.15 (1) |
+[exit 0]
+
+================ 4. --rehearse: SYNTHETIC (relabelled 12-30 rows, DIRY shifted +10 by construction): exercises the live-mode 612 and per-metal paths. NOT DATA. Excerpt: banner + section 3(i) ================
+$ python3 -I research/notes/code/p6_yearend_1231_score.py --rehearse | sed -n '3,3p;/^### 3(i)/,/^### 3(ii)/p'
+> **SYNTHETIC REHEARSAL: the seven 12-31 events are CLONES of the settled 12-30 daily rows (DIRY shifted +10 dollars by construction), with the 12-30 prints and results re-keyed, in memory only. It exercises the live-mode print paths (612 table, per-metal table, calibration). NOT DATA, NOT A RESULT, says nothing about any ladder.**
+### 3(i) gold: LADDERFAIR-612, DIRY median minus MON median (benchmark: 'MON closer than DIRY' is a coin flip)
+
+| offset | M_MON | M_DIRY | gap DIRY-MON | sign (registered: +) | S | S - M_MON | S - M_DIRY | S nearer |
+|---|---|---|---|---|---|---|---|---|
+| close-8700 (context) | n/a | n/a | n/a | n/a | 3526.31 | n/a | n/a | not computable |
+| close-4320 (context) | n/a | n/a | n/a | n/a | 3526.31 | n/a | n/a | not computable |
+| close-1440 (context) | 3544.64 | 3554.64 | +10.00 | + | 3526.31 | -18.33 | -28.33 | MON |
+| close-360 (context) | 3544.29 | 3554.29 | +10.00 | + | 3526.31 | -17.98 | -27.98 | MON |
+| close-180 (context) | 3527.67 | 3537.67 | +10.00 | + | 3526.31 | -1.36 | -11.36 | MON |
+| close-120 (context) | 3527.22 | 3537.22 | +10.00 | + | 3526.31 | -0.91 | -10.91 | MON |
+| close-60 | 3520.47 | 3530.47 | +10.00 | + | 3526.31 | +5.84 | -4.16 | DIRY |
+| close-30 | 3522.29 | 3532.29 | +10.00 | + | 3526.31 | +4.02 | -5.98 | MON |
+| close-10 | n/a | n/a | n/a | n/a | 3526.31 | n/a | n/a | not computable |
+
+PRIMARY OFFSET = close-60 (the first of 60, 30, 10 at which both medians exist; chosen on quote availability, not on the print).
+- gap sign at close-60: + (+10.00 dollars): the same sign as the registered + ($13.6 on 178 frames, 12-25 note).
+- the print S fell nearer DIRY's median: DIRY (outcome favours DIRY: the kill side).
+- tally after this close, for the pre-declared rule (kill if the gap sign flips in 2 of the first 3 closes, or the outcome favours DIRY in 2 of 3): sign flips 0 of 1, DIRY-favoured outcomes 1 of 1. Either kill clause needs 2 of the first 3 closes, so neither can have been met by this close; a seat needs 3 independent closes, so none is possible.
+- CAUTION: THIN ladder at the primary offset (MON 3 ladder rungs, DIRY 3; THIN = fewer than 5): a median interpolated across a wide bracket (MON (3516.0, 3526.0), DIRY (3526.0, 3536.0)) is weak evidence of where the ladder's centre was.
+- benchmark: a coin flip for 'MON closer than DIRY'; one close cannot reject it.
+
+VERDICT (612 gap test): ONE CLOSE: LEAD OR NULL, NOT EVIDENCE
+
+### 3(ii) per metal: which ladder had the smallest absolute median error and the smallest width (same CDF, Q75 - Q25)
+[exit 0]
+
+================ 5. --selftest ================
+
+$ python3 -I research/notes/code/p6_yearend_1231_score.py --selftest
+ok   fee_pc(0.5): got 0.0175 want 0.0175
+ok   fee_pc(0.1): got 0.0063 want 0.0063
+ok   fee_pc(0.8): got 0.011200000000000002 want 0.0112
+ok   fee_pc(0.23): got 0.0124 want 0.0124
+ok   fee_pc(0.99): got 0.0007000000000000001 want 0.0007
+ok   median 110->120 at 0.7->0.4: got 116.66666666666667 want 116.66666666666667
+ok   Q25 (mid 0.75): got 107.5 want 107.5
+ok   Q75 (mid 0.25): got 125.0 want 125.0
+ok   PIT at 115 = 1 - 0.55: got 0.44999999999999996 want 0.45
+ok   PIT below range is censored low: got 0.09999999999999998 want 0.1
+ok   censored flag low
+ok   less rung -> (cap, 1 - mid): got 0.65 want 0.65
+ok   between rung has no CDF point
+SELFTEST PASSED
+[exit 0]
+
+================ 6. CHECKS (scratch scripts, sources in section 9; paste to run) ================
+--- 6a. by-hand re-derivation of one median and one PIT (independent of the script's functions), 12-30 close-180 frame of KXGOLDD-26DEC3017, S = 3526.31
+$ python3 -I -c "import gzip,json; d=json.load(gzip.open('data/snaps/2026-12-30/1846.json.gz')); R=sorted((m['strike']['floor'],(m['yb']+m['ya'])/2) for m in d['markets'] if m['event']=='K:KXGOLDD-26DEC3017' and m.get('yb') is not None and m.get('ya') is not None and m['ya']>=m['yb'] and round(m['ya']-m['yb'],6)<=0.10 and 0.02<=(m['yb']+m['ya'])/2<=0.98); S=3526.31; med=[k0+(m0-.5)/(m0-m1)*(k1-k0) for (k0,m0),(k1,m1) in zip(R,R[1:]) if m0>=.5>m1][0]; (ka,ma),(kb,mb)=[(a,b) for a,b in zip(R,R[1:]) if a[0]<=S<=b[0]][0]; print(R); print('median',med,'PIT',1-(ma+(mb-ma)*(S-ka)/(kb-ka)))"
+[(3486.0, 0.98), (3496.0, 0.965), (3506.0, 0.915), (3516.0, 0.785), (3526.0, 0.545), (3536.0, 0.275), (3546.0, 0.11499999999999999), (3556.0, 0.045), (3566.0, 0.02)]
+median 3527.6666666666665 PIT 0.4633699999999985
+script (section 2 above, close-180 row, GOLDD 12-30): median 3527.67, PIT(S) 0.463  ->  close-180 (context) | 3527.67 | 3526.31 | +1.36 | +3.8 | +0.69 | +2.0 | PERP | 0.463 
+
+--- 6b-d. fee vs engine/fees.py, median vs the original p6_yearend_median_gap.py, no look-ahead (checks.py)
+fee 0.17 script 0.009899999999999999 engine kalshi_fee/100 0.009899999999999999 engine fee_per_contract 0.009899999999999999
+fee 0.5 script 0.0175 engine kalshi_fee/100 0.0175 engine fee_per_contract 0.0175
+fee 0.87 script 0.008 engine kalshi_fee/100 0.008 engine fee_per_contract 0.008
+fee sweep 1..99c (plus 1-yb float artefacts): mismatches 0
+median vs original p6_yearend_median_gap on 1068 ladder-frames: differ in 0
+[]
+live max frame ts -48035.39419198036 s vs close; selected frames 15 all ts <= offset instant (max excess 0 ) {'snaps': 259}
+dry max frame ts -13.136195659637451 s vs close; selected frames 14 all ts <= offset instant (max excess 0 ) {'snaps': 285, 'files_not_opened_after_close': 65, 'fine': 109}
+
+--- 6e. files opened by each mode (audit hook on open(); audit.py): nothing outside data/snaps, data/fine, data/meta/settle_values.json, data/meta/settled.json
+$ python3 -I audit.py   (live)
+1 data/meta/settle_values.json
+1 data/meta/settled.json
+8 data/snaps/2026-12-25/<frame>.json.gz
+47 data/snaps/2026-12-26/<frame>.json.gz
+46 data/snaps/2026-12-27/<frame>.json.gz
+47 data/snaps/2026-12-28/<frame>.json.gz
+47 data/snaps/2026-12-29/<frame>.json.gz
+47 data/snaps/2026-12-30/<frame>.json.gz
+17 data/snaps/2026-12-31/<frame>.json.gz
+1 research/notes/code/p6_yearend_1231_score.py
+1 research/notes/p6-yearend-1231-prereg-2026-12-31.md
+$ python3 -I audit.py --dry-run
+109 data/fine/2026-12-30/<frame>.json.gz
+1 data/meta/settle_values.json
+1 data/meta/settled.json
+8 data/snaps/2026-12-24/<frame>.json.gz
+47 data/snaps/2026-12-25/<frame>.json.gz
+47 data/snaps/2026-12-26/<frame>.json.gz
+46 data/snaps/2026-12-27/<frame>.json.gz
+47 data/snaps/2026-12-28/<frame>.json.gz
+47 data/snaps/2026-12-29/<frame>.json.gz
+43 data/snaps/2026-12-30/<frame>.json.gz
+1 research/notes/code/p6_yearend_1231_score.py
+1 research/notes/p6-yearend-1231-prereg-2026-12-31.md
+
+--- 6f. determinism: sha256 of the output under two PYTHONHASHSEED values
+mode '': af2b00cfff610af5 / af2b00cfff610af5
+mode '--dry-run': a376a85218a60eee / a376a85218a60eee
+mode '--rehearse': 026ed449099a9fe1 / 026ed449099a9fe1
+
+================ 7. PROBE: ladder rungs and median of the recorded daily metals ladders at close-60 / -30 / -10 (probe.py, section 9) ================
+Only frames the script itself can read: 12-21 to 12-23 have 30-minute frames only, 12-28 near-close frames are no longer raw files, 12-29 and 12-30 have both.
+12-21 KXGOLDD   | -60: no frame                           | -30: s two=3 lad=2 med=yes              | -10: s two=1 lad=1 med=NO
+12-21 KXSILVERD | -60: no frame                           | -30: s two=2 lad=1 med=NO               | -10: s two=1 lad=1 med=NO
+12-22 KXGOLDD   | -60: s two=4 lad=3 med=yes              | -30: s two=3 lad=2 med=NO               | -10: no frame
+12-22 KXSILVERD | -60: s two=3 lad=2 med=yes              | -30: s two=3 lad=1 med=NO               | -10: no frame
+12-23 KXGOLDD   | -60: s two=4 lad=4 med=yes              | -30: s two=3 lad=2 med=yes              | -10: no frame
+12-23 KXSILVERD | -60: s two=3 lad=3 med=yes              | -30: s two=2 lad=1 med=NO               | -10: no frame
+12-28 KXGOLDD   | -60: no frame                           | -30: no frame                           | -10: s two=2 lad=2 med=yes
+12-28 KXSILVERD | -60: no frame                           | -30: no frame                           | -10: s two=2 lad=1 med=NO
+12-29 KXGOLDD   | -60: f two=3 lad=2 med=yes              | -30: f two=2 lad=2 med=yes              | -10: f two=1 lad=1 med=NO
+12-29 KXSILVERD | -60: s two=3 lad=2 med=yes              | -30: f two=2 lad=2 med=yes              | -10: f two=1 lad=1 med=NO
+12-30 KXGOLDD   | -60: f two=4 lad=3 med=yes              | -30: f two=2 lad=2 med=yes              | -10: f two=1 lad=1 med=NO
+12-30 KXSILVERD | -60: s two=3 lad=2 med=yes              | -30: s two=2 lad=2 med=yes              | -10: f two=0 lad=0 med=NO
+
+================ 8. python3 scripts/validate.py --strict ================
+valid: 35 roster entries, 35 active bots, 8 pods
+[exit 0]
+
+================ 9. sources of the scratch scripts used in sections 6 and 7 (they live outside the repo tree) ================
+
+----- checks.py -----
+import sys, ast, glob, gzip, json, math, importlib.util
+sys.path.insert(0,'/home/claude/kalshi-capital')
+spec=importlib.util.spec_from_file_location('sc','/home/claude/kalshi-capital/research/notes/code/p6_yearend_1231_score.py'); sc=importlib.util.module_from_spec(spec); spec.loader.exec_module(sc)
+from engine.fees import kalshi_fee, fee_per_contract
+# 1. fee: three named prices + full sweep, both engine entry points
+for p in (0.17, 0.50, 0.87):
+    print('fee', p, 'script', sc.fee_pc(p), 'engine kalshi_fee/100', kalshi_fee(p,100)/100, 'engine fee_per_contract', fee_per_contract({}, {'fee':['k',1.0,0]}, p))
+bad=0
+for c in range(1,100):
+    p=c/100
+    for q in (p, 1.0-(1.0-p)):   # also the float artefacts of 1-yb
+        if sc.fee_pc(q)!=kalshi_fee(q,100)/100 or sc.fee_pc(q)!=fee_per_contract({}, {'fee':['k',1.0,0]}, q): bad+=1
+for yb in [i/100 for i in range(1,100)]:
+    q=1.0-yb
+    if sc.fee_pc(q)!=kalshi_fee(q,100)/100: bad+=1
+print('fee sweep 1..99c (plus 1-yb float artefacts): mismatches', bad)
+# 2. compare ladder/median with the original p6_yearend_median_gap definitions on every recorded frame
+src=open('/home/claude/kalshi-capital/research/notes/code/p6_yearend_median_gap.py').read()
+tree=ast.parse(src); ns={}
+for n in tree.body:
+    if isinstance(n, ast.FunctionDef) and n.name in ('median_of','rungs'): exec(compile(ast.Module([n],[]),'orig','exec'), ns)
+neq=n=0; diffs=[]
+for f in sorted(glob.glob('/home/claude/kalshi-capital/data/snaps/*/*.json.gz')):
+    d=json.load(gzip.open(f))
+    for tag in ('KXGOLDMON-26DEC3117','KXGOLDDIRY-26DEC31H1700'):
+        a=ns['median_of'](ns['rungs'](d['markets'],tag))
+        rows=[sc.rung_of(m) for m in d['markets'] if m['event']=='K:'+tag]
+        b=sc.crossing(sc.ladder_of(rows),0.5)[0]
+        n+=1
+        if (a is None)!=(b is None) or (a is not None and abs(a-b)>1e-9): neq+=1; diffs.append((f[-20:],tag,a,b))
+print('median vs original p6_yearend_median_gap on', n, 'ladder-frames: differ in', neq); print(diffs[:5])
+# 3. no look-ahead / no read after close, both modes
+for dry in (False, True):
+    events, close = (sc.DRY, sc.CLOSE_DRY) if dry else (sc.LIVE, sc.CLOSE_LIVE)
+    frames, info = sc.load_frames(close, [e[0] for e in events], set(sc.PERP.values()))
+    assert all(f['ts']<=close for f in frames); worst=0; k=0
+    for ev in events:
+        for off in sc.OFFSETS:
+            s=sc.snapshot(frames, ev, off, close)
+            if s['frame'] is not None:
+                k+=1; assert s['frame']['ts']<=close-60*off, 'LOOK-AHEAD'; assert s['frame']['ts']>=close-60*off-sc.tol_of(off)
+                worst=max(worst, s['frame']['ts']-(close-60*off))
+    print('dry' if dry else 'live','max frame ts', frames[-1]['ts']-close, 's vs close; selected frames', k, 'all ts <= offset instant (max excess', worst, ')', dict(info))
+
+----- audit.py -----
+import sys, runpy, collections, os, io, contextlib
+mode = sys.argv[1:]
+seen = collections.Counter()
+def hook(ev, args):
+    if ev == 'open' and isinstance(args[0], (str, bytes, os.PathLike)):
+        p = os.fspath(args[0]); p = p.decode() if isinstance(p, bytes) else p
+        if p.startswith('/home/claude/kalshi-capital') or p.startswith('data') :
+            seen[p] += 1
+sys.addaudithook(hook)
+sys.argv = ['x'] + mode
+buf = io.StringIO()
+with contextlib.redirect_stdout(buf):
+    try: runpy.run_path('/home/claude/kalshi-capital/research/notes/code/p6_yearend_1231_score.py', run_name='__main__')
+    except SystemExit: pass
+import re
+groups = collections.Counter()
+for p in seen:
+    q = p.replace('/home/claude/kalshi-capital/', '')
+    q = re.sub(r'(\d{4}-\d{2}-\d{2})/\d{4,6}\.json\.gz', r'\1/<frame>.json.gz', q)
+    groups[q] += 1
+for q, n in sorted(groups.items()): print(n, q)
+
+----- probe.py -----
+# PROBE (scratch, read-only): ladder rungs / median of the recorded daily metals ladders at close-60, -30, -10, with the scorer's own functions.
+import sys, importlib.util, datetime as dt
+spec=importlib.util.spec_from_file_location('sc','/home/claude/kalshi-capital/research/notes/code/p6_yearend_1231_score.py'); sc=importlib.util.module_from_spec(spec); spec.loader.exec_module(sc)
+rows=[]
+for day in (21,22,23,28,29,30):
+    close=dt.datetime(2026,12,day,22,0,tzinfo=dt.timezone.utc).timestamp()
+    for series,metal in (('KXGOLDD','gold'),('KXSILVERD','silver')):
+        eid=f'K:{series}-26DEC{day}17'
+        frames,info=sc.load_frames(close,[eid],set(sc.PERP.values()))
+        out=[]
+        for off in (60,30,10):
+            s=sc.snapshot(frames,(eid,metal,series),off,close)
+            if s['frame'] is None: out.append('no frame')
+            else: out.append(f"{s['frame']['src'][0]} two={s['n_two']} lad={len(s['ladder'])} med={'yes' if s['median'] is not None else 'NO'}")
+        print(f"12-{day} {series:9s} | -60: {out[0]:34s} | -30: {out[1]:34s} | -10: {out[2]}")
+
+THE DRY RUN AND THE REHEARSAL ARE NOT A RESULT. They say nothing about 12-31, nothing about LADDERFAIR-612, and the 12-30 numbers (3 ladder rungs, n=1 close each) are not evidence of anything.
