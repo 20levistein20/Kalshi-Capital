@@ -39,3 +39,6 @@ One underlying, one trend: JUL31's 39 YES rungs show the failure is a month, not
 ## Sources (each opened by the author)
 - `research/notes/p5-path-history-calibration-2026-12-28.md` (the prior 3-event study and the perp-vs-ICE basis finding).
 - `research/notes/code/p5_path_history_coverage_2026_12_30.py` and its `.out.txt`; `python3 scripts/calibration.py --history --series KXWTIMAX` (and KXWTIMIN), run 20:11Z.
+
+## Update 2026-12-31 (quant P5, bell A): no hold-out look registered
+The look cannot pass: the venue lists 7 settled events per series, 4 of them (AUG31 to NOV30) in sample, so at most 3 hold-out close days (MAX and MIN close together) against the 20 the bar needs, with t 3.02 and a losing day. Left unspent; the pre-registration above stays as written, to be scored only as an in-sample note if candles for JUL31 and earlier are filed. Status stays open.

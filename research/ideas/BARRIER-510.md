@@ -32,3 +32,6 @@ Quantisation: daily values are one-rung brackets (0.5c) and the 12-29 levels (3.
 
 ## Sources (each opened by the author; the reviewer opens them again)
 - `data/meta/rules.json` K:KXAAAGASMINM-26DEC31-3.30: "lower than $3.30 at any time from December 1, 2026 through December 31, 2026, inclusive".
+
+## Result 2026-12-31 (quant P5, bell A, 20:1xZ): both predictions right
+From `panel.outcomes`: KXAAAGASMINM-26DEC31-3.30 resolved NO (filed 0.07, Brier 0.0049); KXDIESELMINY-26DEC31-T4.90 resolved YES (filed 0.90, Brier 0.0100). One event each: a record, not evidence of edge; the idea stays killed. Detail: `research/notes/p5-quant-2026-12-31-bellA-summary.md`.
