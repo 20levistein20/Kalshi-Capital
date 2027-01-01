@@ -643,6 +643,11 @@ def run_tick(root, data, now=None, snapshot=None, http=None, build_site=True, re
             pp_stats = {"err": f"{type(e).__name__}: {e}"[:160]}
         if isinstance(snap.get("stats"), dict):
             snap["stats"]["perp_prints"] = pp_stats
+        try:                                  # venue candle glitches the readers now clean (health.json, stats.perp_candle_glitches)
+            if isinstance(snap.get("stats"), dict) and is_slow:
+                snap["stats"]["perp_candle_glitches"] = perptape.candle_glitches(p_candles)
+        except Exception:
+            pass
     ts.update({"n": tick_no, "last_ts": now, "first_ts": ts.get("first_ts") or now})
     if is_slow:
         ts["slow_ts"] = now

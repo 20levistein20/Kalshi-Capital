@@ -271,22 +271,22 @@ def test_compact_snapshot_keeps_the_new_fields_and_old_snapshots_read_none():
 # ---- 4. hourly high / low / open ---------------------------------------------------------------------------------
 def test_hourly_high_low_open_and_default():
     t = 1797800400.0
-    c = {T: [[t, 1, 3, 0.5, 2, 10]]}
+    c = {T: [[t, 1, 1.2, 0.9, 1.1, 10]]}        # wicks inside the 30% glitch tolerance (clean_candles)
     h = PerpHistory({}, {}, {"candles": c})
-    assert h.series(T, "high", "hourly") == [(t, 3)]
-    assert h.series(T, "low", "hourly") == [(t, 0.5)]
+    assert h.series(T, "high", "hourly") == [(t, 1.2)]
+    assert h.series(T, "low", "hourly") == [(t, 0.9)]
     assert h.series(T, "open", "hourly") == [(t, 1)]
-    assert h.series(T, "mid", "hourly") == [(t, 2)] and h.series(T, res="hourly") == [(t, 2)]
+    assert h.series(T, "mid", "hourly") == [(t, 1.1)] and h.series(T, res="hourly") == [(t, 1.1)]
     ctx = _ctx(candles=c, quotes={T: {"cs": 0.1}})
-    assert ctx.perp_hist(T, "high", "hourly", und=True) == [(t, 30.0)]
-    assert ctx.perp_hist(T, "low", "hourly", und=True) == [(t, 5.0)]
+    assert ctx.perp_hist(T, "high", "hourly", und=True) == [(t, pytest.approx(12.0))]
+    assert ctx.perp_hist(T, "low", "hourly", und=True) == [(t, pytest.approx(9.0))]
     assert ctx.perp_hist(T, "open", "hourly", und=True) == [(t, 10.0)]            # the candle open is a price
     assert ctx.perp_hist(T, "open", "hourly") == [(t, 1)]
 
 
 def test_hourly_stitched_bars_use_max_min_of_mid_and_ref_and_mid_for_open():
     t = 1797800400.0
-    c = {T: [[t, 1, 3, 0.5, 2, 10]]}
+    c = {T: [[t, 1, 1.2, 0.9, 1.1, 10]]}
     bars = [[t + 1800, 2.0, 2.0, 0.01, 1],                  # not on the hour: never stitched
             [t + 3600, 2.1, 2.3, 0.01, 1],                  # on the hour, ref above mid
             [t + 7200, 2.4, 2.2, 0.01, 1],                  # ref below mid
@@ -294,19 +294,19 @@ def test_hourly_stitched_bars_use_max_min_of_mid_and_ref_and_mid_for_open():
             [t + 14400, 2.5, 2.5, 0.01, 0],                 # closed
             [t + 18000, 2.5, 2.5, 0.01, 1]]                 # open but the quote is identical to the closed bar: stale
     h = PerpHistory({}, {T: bars}, {"candles": c})
-    assert h.series(T, "high", "hourly") == [(t, 3), (t + 3600, 2.3), (t + 7200, 2.4), (t + 10800, 2.5), (t + 14400, 2.5), (t + 18000, 2.5)]
+    assert h.series(T, "high", "hourly") == [(t, 1.2), (t + 3600, 2.3), (t + 7200, 2.4), (t + 10800, 2.5), (t + 14400, 2.5), (t + 18000, 2.5)]
     assert h.series(T, "low", "hourly")[1:3] == [(t + 3600, 2.1), (t + 7200, 2.2)]
     assert h.series(T, "open", "hourly")[1:] == h.series(T, "mid", "hourly")[1:]
     assert [x for x, _ in h.series(T, "mid", "hourly", open_only=True)] == [t, t + 3600, t + 7200, t + 10800]
     assert h.series(T, "low", "hourly", n=2) == h.series(T, "low", "hourly")[-2:]
-    cand = [(t, 3)]                                       # candles themselves are never dropped by open_only
+    cand = [(t, 1.2)]                                       # candles themselves are never dropped by open_only
     assert h.series(T, "high", "hourly", open_only=True)[0] in cand
 
 
 # ---- 5. no look-ahead ------------------------------------------------------------------------------------------
 def test_history_never_shows_rows_after_now():
     t = 1797800400.0
-    candles = {T: [[t, 1, 3, 0.5, 2, 1], [t + 3600, 2, 4, 1, 3, 1], [t + 7200, 3, 5, 2, 4, 1]]}
+    candles = {T: [[t, 1, 1.3, 0.9, 1.2, 1], [t + 3600, 1.2, 1.4, 1.1, 1.3, 1], [t + 7200, 1.3, 1.5, 1.2, 1.4, 1]]}
     bars = {T: [[t + 1800 * i, 1.0 + i, 1.0, 0.01, 1] for i in range(8)]}
     tape = {T: [[t + 120 * i, 1.0, 1.1, 1.05, 1.0] for i in range(60)]}
     now = t + 3600

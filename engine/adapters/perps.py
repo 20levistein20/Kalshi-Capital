@@ -196,6 +196,59 @@ def fetch_books(cfg, ids, http=http_json, levels=5):
     return out, errs
 
 
+CANDLE_SPIKE = 0.30     # a close, high or low further than this (fraction) from its neighbours is a venue glitch
+
+
+def clean_candles(rows, tol=CANDLE_SPIKE):
+    """(rows, n_clamped, n_dropped): hourly candles [[ts, o, h, l, c, v], ..] (oldest first) with venue glitches removed.
+    Seen 2026-12-31: KXWTIFUTURE high 1.9999 on a 0.79-0.81 hour, KXTTFFUTURE low and close 0.1 on a 0.70 hour.
+    - a row whose CLOSE is more than `tol` away from the close of EVERY neighbour it has (previous, next) is dropped
+      (a real move shows in the neighbour; a single-hour print that nobody else confirms does not);
+    - a high more than `tol` above max(open, close, neighbours' closes), or a low more than `tol` below the min of them,
+      is clamped to max/min(open, close) (the wick is the glitch, the body is the price).
+    Pure and idempotent; a row that is not a well-formed list is passed through untouched. Neighbours are the adjacent
+    rows of the input, so the first and last row are judged on the one neighbour they have (a lone row is never touched)."""
+    rows = list(rows or [])
+
+    def _c(r):
+        try:
+            return float(r[4]) if isinstance(r, (list, tuple)) and len(r) >= 5 and r[4] is not None and float(r[4]) > 0 else None
+        except (TypeError, ValueError):
+            return None
+
+    def _nb(seq, i):
+        return [x for x in (_c(seq[i - 1]) if i > 0 else None, _c(seq[i + 1]) if i + 1 < len(seq) else None) if x is not None]
+
+    keep, dropped = [], 0
+    for i, r in enumerate(rows):                     # pass 1: single-hour closes nobody confirms
+        c, nb = _c(r), _nb(rows, i)
+        if c is not None and nb and all(abs(c - x) / x > tol for x in nb):
+            dropped += 1
+        else:
+            keep.append(r)
+    out, clamped = [], 0
+    for i, r in enumerate(keep):                     # pass 2: wicks, judged against the surviving neighbours
+        c = _c(r)
+        if c is None:
+            out.append(r)
+            continue
+        r = list(r)
+        nb = _nb(keep, i)
+        try:
+            o = float(r[1]) if r[1] is not None else c
+            top, bot = max([o, c] + nb), min([o, c] + nb)
+            if r[2] is not None and float(r[2]) > top * (1 + tol):
+                r[2] = max(o, c)
+                clamped += 1
+            if r[3] is not None and float(r[3]) < bot * (1 - tol):
+                r[3] = min(o, c)
+                clamped += 1
+        except (TypeError, ValueError):
+            pass
+        out.append(r)
+    return out, clamped, dropped
+
+
 def fetch_candles(cfg, ticker, start_ts, end_ts, period_min=60, http=http_json):
     """[[ts, open, high, low, close, volume]] (dollars per contract), oldest first. Tolerant parser."""
     pc = cfg.get("perps") or {}
@@ -213,7 +266,7 @@ def fetch_candles(cfg, ticker, start_ts, end_ts, period_min=60, http=http_json):
             ts /= 1000.0
         out.append([ts] + vals + [fnum(c.get("volume") or c.get("volume_fp"), 0.0)])
     out.sort(key=lambda r: r[0])
-    return out
+    return clean_candles(out)[0]
 
 
 _BUY = ("buy", "bid", "long", "yes", "b")

@@ -249,6 +249,18 @@ def coverage(rows, max_gap=600.0):
     return ts[0], ts[-1], len(ts), [(a, b) for a, b in zip(ts, ts[1:]) if b - a > max_gap]
 
 
+def candle_glitches(candles):
+    """{ticker: [n_clamped, n_dropped]} over a cache's {"candles": {ticker: rows}} for health.json (only tickers with any):
+    what engine.adapters.perps.clean_candles removes or clamps before a bot or a study reads the rows."""
+    from .adapters.perps import clean_candles
+    out = {}
+    for t, rows in ((candles or {}).get("candles") or {}).items():
+        _, k, d = clean_candles(rows)
+        if k or d:
+            out[t] = [k, d]
+    return out
+
+
 def candle_tickers(pc):
     """Every ticker whose hourly candles the engine files: the traded `tickers` plus `candles_only` (record-only: candles
     and nothing else, so no desk is offered the perp, no stress limit moves, no live GET is added)."""
@@ -498,7 +510,8 @@ class PerpHistory:
         self.bar_s = float(bar_s or 1800.0)             # perps.bar_minutes * 60: the slot width of the bars
         self.tape = tape or {}
         self.bars = bars or {}
-        self.candles = (candles or {}).get("candles") or {}
+        from .adapters.perps import clean_candles       # the cache may still hold a venue glitch filed before intake cleaned them
+        self.candles = {t: clean_candles(r)[0] for t, r in ((candles or {}).get("candles") or {}).items()}
         self.now = now
 
     def _bar_rows(self, ticker):

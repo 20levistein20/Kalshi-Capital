@@ -573,7 +573,9 @@ def perp_candles(data):
         for r in rows or []:
             if isinstance(r, list) and r and r[0] is not None:
                 cur[r[0]] = r
-    return {t: [v[k] for k in sorted(v)] for t, v in out.items() if v}
+    from .adapters.perps import clean_candles      # rows filed before the intake cleaner existed still hold venue glitches
+    res = {t: clean_candles([v[k] for k in sorted(v)])[0] for t, v in out.items() if v}
+    return {t: r for t, r in res.items() if r}
 
 
 def perp_candle_coverage(data):

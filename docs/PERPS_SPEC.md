@@ -248,3 +248,13 @@ it when "sell" (the rest is the tape's up-to-2-minute-old quote). So the `/margi
 `taker_side`, `trade_id`) is confirmed for the two metals perps. The energy perps and the other metals were closed (weekend), so their rows stay unchecked
 until a weekday: re-run this check then (`python3 scripts/perp_markout.py` prints a ticker's prints and the units line). `perp_markout` verdicts are still
 all "NOT TOLD APART FROM ZERO": 2.2 hours of prints is 4 thirty-minute slots, the verdict wants 30.
+
+## Hourly candle glitches (Engineering 2027-01-01 bell A)
+The venue served two impossible hourly candles on 2026-12-31 (KXWTIFUTURE high 1.9999 on a 0.79-0.81 hour; KXTTFFUTURE low and close 0.1 on a 0.70 hour).
+`engine.adapters.perps.clean_candles(rows, tol=0.30)` (pure, idempotent, tests/test_candle_glitches.py): a row whose CLOSE is more than 30% from
+the close of every neighbour it has is DROPPED; a high more than 30% above max(open, close, neighbours' closes), or a low more than 30% below the
+min, is CLAMPED to max/min(open, close). It runs at intake (`fetch_candles`, so the cache, the archive and the deep walk are clean from now on) AND
+on every read (`panel.perp_candles`, `PerpHistory.candles`), because rows already filed keep the glitch: the archive is never rewritten by it.
+`health.json` stats `perp_candle_glitches` ({ticker: [clamped, dropped]}, slow ticks) counts what the readers still clean. Measured on the ledger
+today: exactly those two rows, none on the other 10 perps' 17,000+ candles. A real gap that the next hour confirms is kept. Limit: two or more
+consecutive glitch hours confirm each other and pass.
