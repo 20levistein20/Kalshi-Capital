@@ -1,0 +1,195 @@
+
+==============================================================================================================
+1. THE IN-SAMPLE LINE, REPRODUCED WITH cell.py's OWN FUNCTIONS (same series, band, side, window, spread)
+==============================================================================================================
+cell.verdict(pool): holds on candle quotes: +8.45c a contract, t 2.79, 3 losing of 55 close days, worst -86.8c, halves +10.15c / +6.80c. A lead to confirm on recorded books, not a seat on its own
+registration's in_sample text contains: +8.45c a contract, t 2.79, 3 losing of 55 close days, worst -86.8c, halves +10.15c / +6.80c
+match: True
+close days 55  events 66  mean +8.4460c  t 2.7907  losing 3  worst -86.85c
+first close day 2026-08-24  last close day 2026-12-03
+  KXAAAGASD: 39 events, mean +9.10c, t 2.56, losing 2
+  KXDIESELD: 27 events, mean +9.16c, t 2.57, losing 1
+
+==============================================================================================================
+2. PER-CLOSE-DAY DISTRIBUTION OF THE CELL (55 close days; unit = close day)
+==============================================================================================================
+n 55  mean +8.446c  sd 22.445c  se 3.026c  t 2.791  median +12.20c  min -86.85c  max +21.76c
+skew: moment g1 -3.73, sample-adjusted G1 -3.84  (negative = a long left tail: rare big losses)
+quantiles of the day value: p10 +8.42  p25 +10.31  p50 +12.20  p75 +16.96  p90 +18.88
+winning days 52: mean +13.71c sd 3.98c (min +7.48, max +21.76);  losing days 3: mean -82.71c sd 3.61c
+losing days:
+   2026-10-05  day value -80.2c   event K:KXAAAGASD-26OCT05  net -80.2c  mid 22.0c  rungs 1
+   2026-10-24  day value -81.1c   event K:KXDIESELD-26OCT24  net -81.1c  mid 20.5c  rungs 1
+   2026-11-05  day value -86.8c   event K:KXAAAGASD-26NOV05  net -86.8c  mid 14.5c  rungs 1
+break-even loss rate q* = mw/(mw-ml) = 13.71/(13.71+82.71) = 0.1421; observed 3/55 = 0.0545; each extra loss in place of a win costs 1.75c of the mean
+
+How much of the t comes from the best days (days in date order are unchanged; t recomputed on the rest):
+   drop best  1 days (+21.8): share of total net 4.7%  rest n 54 mean +8.20c t 2.67
+   drop best  3 days (+21.8, +21.8, +20.8): share of total net 13.8%  rest n 52 mean +7.70c t 2.43
+   drop best  5 days (+21.8, +21.8, +20.8, +19.8, +19.8): share of total net 22.4%  rest n 50 mean +7.21c t 2.20
+   drop best 10 days (best ten): share of total net 42.5%  rest n 45 mean +5.94c t 1.65
+   the best 5 days are 2026-09-05, 2026-10-20, 2026-11-01, 2026-11-17, 2026-11-24
+   ONE MORE LOSS (the median winning day 2026-09-30 +13.4c replaced by the mean loss -82.7c): 4 losing of 55, mean +6.70c t 1.94
+   TWO MORE LOSSES: 5 losing of 55, mean +4.96c t 1.30
+
+leave-one-day-out t (54 days each):
+   lowest  2.67  (drop 2026-10-20 +21.8c)   2nd 2.67 (drop 2026-11-24 +21.8c)   median 2.72   highest 4.08 (drop 2026-11-05 -86.8c)
+   each losing day dropped: 2026-10-05 -> t 3.89; 2026-10-24 -> t 3.92; 2026-11-05 -> t 4.08
+   leave-one-out t stays >= 2.0 on 55/55 drops, >= 3.02 on 3/55
+
+Splits (first/second by index as cell.py does, 27/28 days), last 20 close days, by calendar month:
+   first half         2026-08-24..2026-10-06  n 27  mean +10.15c  t 2.87  losing 1  worst -80.2c
+   second half        2026-10-07..2026-12-03  n 28  mean +6.80c  t 1.38  losing 2  worst -86.8c
+   first third        2026-08-24..2026-09-25  n 18  mean +14.25c  t 14.95  losing 0  worst +7.5c
+   middle third       2026-09-26..2026-10-22  n 18  mean +8.29c  t 1.58  losing 1  worst -80.2c
+   last third         2026-10-23..2026-12-03  n 19  mean +3.09c  t 0.43  losing 2  worst -86.8c
+   last 20 close days 2026-10-22..2026-12-03  n 20  mean +3.69c  t 0.54  losing 2  worst -86.8c
+   by month of the close day:
+      2026-08: n  3  mean +14.11c  t 8.57  losing 0  worst +11.3c
+      2026-09: n 19  mean +13.92c  t 15.47  losing 0  worst +7.5c
+      2026-10: n 19  mean +3.46c  t 0.51  losing 2  worst -81.1c
+      2026-11: n 12  mean +5.94c  t 0.69  losing 1  worst -86.8c
+      2026-12: n  2  mean +10.31c  t n/a  losing 0  worst +9.4c
+   Aug-Sep n 22 mean +13.94c t 17.51 losing 0  |  Oct-Dec n 33 mean +4.78c t 0.97 losing 3
+
+==============================================================================================================
+2b. ON HOW MANY CLOSE DAYS DOES THE CELL EXIST? (in sample, by calendar month of the close day)
+==============================================================================================================
+ladder day = a close day on which at least one KXAAAGASD/KXDIESELD event has a two-sided rung with a result at the
+last frame 0.5-1.5 h before the close (the candle ending ~04:00Z). cell day = a ladder day on which the cell has >= 1 rung.
+ladder days 120 (2026-08-22..2026-12-19); cell days 55; fraction 0.4583 (= 55/120)
+events in window: KXAAAGASD 117, KXDIESELD 116
+
+| month | ladder days | cell days | share | gas events | gas w/ cell | diesel events | diesel w/ cell | two-sided rungs/event | in-band rungs/event (any spread) | in-band <=5c rungs/event |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 2026-08 | 10 | 3 | 0.30 | 10 | 2 | 10 | 1 | 5.2 | 0.40 | 0.15 |
+| 2026-09 | 30 | 19 | 0.63 | 30 | 16 | 29 | 11 | 6.5 | 0.80 | 0.49 |
+| 2026-10 | 31 | 19 | 0.61 | 31 | 13 | 29 | 9 | 4.0 | 0.52 | 0.37 |
+| 2026-11 | 30 | 12 | 0.40 | 28 | 7 | 30 | 5 | 2.3 | 0.24 | 0.21 |
+| 2026-12 | 19 | 2 | 0.11 | 18 | 1 | 18 | 1 | 1.8 | 0.06 | 0.06 |
+
+rate of the cell per event: KXAAAGASD 39/117 = 0.3333; KXDIESELD 27/116 = 0.2328; either (by close day) 0.4583
+Aug-Sep: gas 0.4500, any 0.5500   |   Oct-Dec: gas 0.2727, any 0.4125
+two-sided rungs per event at the last hourly frame: Sep 6.5 -> Dec 1.8  (this is the '6 -> 1-2' of the registration: it is the whole ladder's live rungs, not the 10-25c rungs; the in-band <=5c count per event is the last column: Sep 0.49 -> Dec 0.06)
+
+in-sample settled rungs per event, KXAAAGASD: 2138 rungs / 120 events = 17.8
+in-sample settled rungs per event, KXDIESELD: 2694 rungs / 120 events = 22.4
+hold-out rungs per event from the printed counts: KXAAAGASD 2643/149 = 17.7; KXDIESELD 409/19 = 21.5
+calendar days from 2026-03-26 to 2026-08-21 inclusive: 149  (hold-out gas events 149: one a day if the two agree; this is calendar arithmetic on printed numbers, not a count of the vault)
+
+==============================================================================================================
+3. POWER: days needed for the bar (p7 favourite-power template: N_needed = N x (3.02 / t)^2)
+==============================================================================================================
+in sample: N 55 close days, mean +8.446c, sd 22.445c, t 2.791; bar 3.02; days needed scale as (bar/t)^2 at a fixed sd.
+
+3a. Winner's-curse / Bonferroni shrink of the in-sample effect (arithmetic)
+   one-sided p of t 2.791 on 54 df: 0.00363
+   effective independent cells implied by the desk's simulation: ln(1 - 0.21) / ln(1 - 0.0074) = 31.7
+   (family-wise P 0.21 that noise alone gives some cell t >= 2.79, against 0.0074 for one cell: the 262 correlated cells act like ~32 independent)
+
+   | cells N | Bonferroni p = min(1, N x p) | E[max null t over N] | shrink factor (t - E[max]) / t | shrunk mean | shrunk t | days for t 3.02 | days for 80% power |
+   |---|---|---|---|---|---|---|---|
+   | 13 | 0.047 | 1.67 | 0.402 | +3.40c | 1.12 | 398 | 650 |
+   | 32 (effective) | 0.116 | 2.07 | 0.258 | +2.18c | 0.72 | 965 | 1,576 |
+   | 160 | 0.580 | 2.67 | 0.043 | +0.36c | 0.12 | 35,131 | 57,393 |
+   | 170 | 0.617 | 2.69 | 0.035 | +0.30c | 0.10 | 51,190 | 83,627 |
+   | 262 | 0.950 | 2.83 | 0.000 | +0.00c | 0.00 | never | never |
+   | 500 | 1.000 | 3.04 | 0.000 | +0.00c | 0.00 | never | never |
+   desk's own simulated null (family B, cells with >= 3 losing days, median null max-t 2.13): factor (2.79 - 2.13) / 2.79 = 0.237, shrunk mean +2.00c, shrunk t 0.66
+   (with the >= 0 losing days version, median 2.17: factor 0.222)
+
+   Bonferroni lower bound on the mean: mean - z(1 - 0.05 / N) x se (one-sided 5% family-wise), se 3.026c
+      N   1: z 1.64  lower bound +3.47c
+      N  13: z 2.67  lower bound +0.38c
+      N  32: z 2.96  lower bound -0.50c
+      N 170: z 3.44  lower bound -1.96c
+      N 262: z 3.55  lower bound -2.31c
+
+3b. Days needed (fixed sd, t scales with the mean):  N_needed = N x (3.02 / t)^2,  N_80 = N x ((3.02 + 0.84) / t)^2
+| true effect | mean | t at N=55 | cell days for t 3.02 (50%) | cell days for 80% power | close days needed at f_gas | at f_any |
+|---|---|---|---|---|---|---|
+| in-sample effect | +8.45c | 2.79 | 64 | 105 | 193 | 141 |
+| half the in-sample mean | +4.22c | 1.40 | 258 | 421 | 773 | 562 |
+| honest shrink (sim null max-t) | +2.00c | 0.66 | 1,149 | 1,877 | 3,447 | 2,507 |
+hold-out close days available (printed counts): KXAAAGASD 149 events; plus KXDIESELD 19 (overlap with the gas days unknown) -> at most 168 close days, 149 if every diesel day is also a gas day.
+
+==============================================================================================================
+4. P(the look passes) under a day model built from the in-sample days
+==============================================================================================================
+Model: each close day has the cell with probability f (ASSUMPTION: the in-sample rate; the vault's rate is not counted);
+a cell day loses with probability q, else wins; win days are ~N(mw, sw) and loss days ~N(ml, sl) with the in-sample values;
+mw +13.71 sw 3.98 ml -82.71 sl 3.61. A win cannot pay more than 1 - price - fee, so the effect can only shrink through q.
+Pass = cell days >= 20, mean > 0, >= 1 losing day, t >= 3.02. Exact binomial sums over (n cell days, k losses), no sampling.
+check t_nk(55, 3) = 2.791 vs the real day line t 2.791
+
+4a. Largest number of losing days that still passes (t >= 3.02 with >= 1 loss), by number of cell days n
+| cell days n | max losses allowed | loss rate allowed | t at max losses | t at max+1 |
+|---|---|---|---|---|
+| 20 | 0 | 0.000 | n/a | 1.81 |
+| 25 | 0 | 0.000 | n/a | 2.50 |
+| 30 | 1 | 0.033 | 3.19 | 1.61 |
+| 40 | 1 | 0.025 | 4.54 | 2.60 |
+| 50 | 2 | 0.040 | 3.57 | 2.39 |
+| 55 | 2 | 0.036 | 4.06 | 2.79 |
+| 60 | 3 | 0.050 | 3.19 | 2.29 |
+| 68 | 3 | 0.044 | 3.83 | 2.86 |
+| 80 | 4 | 0.050 | 3.69 | 2.88 |
+| 100 | 6 | 0.060 | 3.39 | 2.78 |
+| 120 | 8 | 0.067 | 3.26 | 2.75 |
+| 150 | 11 | 0.073 | 3.18 | 2.77 |
+(in-sample: 3 of 55 = 0.055; break-even q* 0.142)
+
+4b. Expected cell days in the vault and P(pass), by true effect. n_close and f are ASSUMPTIONS (labelled).
+| assumption | close days | f | E[cell days] | P(pass) in-sample effect | P(pass) half the in-sample mean | P(pass) honest shrink (sim null max-t) | P(pass) zero (the cell is pure selection) |
+|---|---|---|---|---|---|---|---|
+| f_gas in-sample (base assumption) | 149 | 0.333 | 49.7 | 0.394 | 0.106 | 0.044 | 0.019 |
+| f_gas Aug-Sep only (front-loaded, generous) | 149 | 0.450 | 67.0 | 0.521 | 0.115 | 0.040 | 0.014 |
+| f_gas Oct-Dec only (the later ladders) | 149 | 0.273 | 40.6 | 0.298 | 0.092 | 0.043 | 0.021 |
+| f_any-day in-sample on 168 days (most generous: no gas/diesel overlap) | 168 | 0.458 | 77.0 | 0.580 | 0.119 | 0.038 | 0.012 |
+loss rate q used: in-sample effect 0.0545, half the in-sample mean 0.0983, honest shrink (sim null max-t) 0.1214, zero (the cell is pure selection) 0.1421
+
+4c. P(pass) at the in-sample effect if the cell exists on n cell days exactly (no randomness in n):
+| cell days n | P(pass | q=0.0545, in-sample) | P(pass | half effect q=0.098) | P(pass | honest q=0.121) | P(pass | zero effect q=0.142) |
+|---|---|---|---|---|
+| 30 | 0.322 | 0.147 | 0.085 | 0.0500 |
+| 40 | 0.245 | 0.069 | 0.031 | 0.0144 |
+| 49 | 0.432 | 0.121 | 0.051 | 0.0221 |
+| 55 | 0.371 | 0.080 | 0.029 | 0.0109 |
+| 64 | 0.508 | 0.113 | 0.040 | 0.0140 |
+| 70 | 0.445 | 0.077 | 0.023 | 0.0071 |
+| 80 | 0.545 | 0.095 | 0.028 | 0.0078 |
+| 100 | 0.692 | 0.128 | 0.034 | 0.0083 |
+| 130 | 0.826 | 0.167 | 0.039 | 0.0078 |
+| 168 | 0.923 | 0.221 | 0.046 | 0.0074 |
+
+4d. Sensitivity of P(pass at the in-sample effect) to f, 149 close days:
+| f | E[cell days] | P(pass) in-sample | P(pass) half | P(pass) honest |
+|---|---|---|---|---|
+| 0.200 | 30 | 0.179 | 0.073 | 0.040 |
+| 0.300 | 45 | 0.342 | 0.098 | 0.043 |
+| 0.333 | 50 | 0.394 | 0.106 | 0.044 |
+| 0.400 | 60 | 0.475 | 0.113 | 0.042 |
+| 0.458 | 68 | 0.529 | 0.115 | 0.039 |
+| 0.600 | 89 | 0.649 | 0.128 | 0.037 |
+| 0.800 | 119 | 0.779 | 0.151 | 0.037 |
+| 1.000 | 149 | 0.885 | 0.195 | 0.043 |
+
+4e. Seeded Monte Carlo cross-check of 4b (sampled days, 20,000 draws, base assumption, in-sample effect and zero effect):
+   in-sample effect: MC P(pass) 0.396 (mean cell days 49.7) vs exact 0.394
+   zero (the cell is pure selection): MC P(pass) 0.019 (mean cell days 49.7) vs exact 0.019
+
+==============================================================================================================
+5. THE NUMBERS THE RECOMMENDATION RESTS ON
+==============================================================================================================
+in sample: 55 close days of 120 ladder days (f_any 0.458); gas events 39/117 (f_gas 0.333)
+expected cell days in the vault, base assumption: 149 x 0.333 = 49.7; most generous 77.0
+cell days needed for t 3.02 at the in-sample effect: 64.4; at half: 258; at the honest shrink: 1,149
+P(pass) in-sample effect                     base 0.394   most generous 0.580
+P(pass) half the in-sample mean              base 0.106   most generous 0.119
+P(pass) honest shrink (sim null max-t)       base 0.044   most generous 0.038
+P(pass) zero (the cell is pure selection)    base 0.019   most generous 0.012
+P(CONFIRMED) is at most the in-sample-effect row: base 0.394, generous 0.580
+P(fewer than 20 cell days in the vault | base assumption, 149 days at f_gas 0.333) = 7.46e-09
+what a result is worth (base assumption): likelihood ratio of CONFIRMED, in-sample effect vs zero effect = 21.0; half effect vs zero = 5.6; honest shrink vs zero = 2.4; of NOT CONFIRMED, in-sample effect vs zero effect = 0.62 (a fail moves the odds toward zero by only 1.62x)
+ILLUSTRATION ONLY (weights are my arbitrary assumption, not a measurement): weights full/half/honest/zero = (0.2, 0.3, 0.3, 0.2) -> P(pass) = 0.128
+effect that Oct-Dec alone shows: +4.78c over 33 days, so the 'half' row is close to the recent ladders
