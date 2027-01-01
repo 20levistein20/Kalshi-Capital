@@ -553,3 +553,5 @@ Caveats, stated plainly: (1) the layout was read through WebFetch, not probed fr
 - Overlap: the PM shift of the same morning ran the same lead as COPPERWING-702 (`p7_copper_wing_12h_no.py`, 11.0 h quote): its 12 h read is 2 of 45 YES hits, the same two losing days as this cell, so the lead is an 11 h window, not a stable cell; mine is a second look at the same family.
 - Decision: no seat (0 fills live-sized, t 0.03 sized), no subagents (one cell, one file). The two other copper rows in the lead table (6 h +1.69c t 2.78, 24 h NO 75-90c +14.28c t 2.25 with 34 losing days) are under the scan's bar: not built.
 - NEXT: 01-01 17:00Z ERCOT freezes; `holdout.py check` for a Hormuz weekly cell once the backfill is complete; rigs rerun until 01-07; 01-05 Hormuz weekly freeze score; FW-P7-003's first close day on Monday 01-04 (copper dailies are shut over the holiday weekend).
+
+- 2027-01-01 CIO verdict allocation (HO-FUND-003 and HO-FUND-005; full table in ops/cio/NOTES.md): **KXCOPPERD is yours for 003**; not for 005 (hold-out -1.06c, 14 events). Recorded size median 12, p10 0, and the 12-30 loss was -99.1c: one event costs about 48 wins.
