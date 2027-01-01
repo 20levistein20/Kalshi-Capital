@@ -5,7 +5,7 @@ family: overreact
 desk: P8, P6
 mandate: P8, P6
 author: "researcher subagent for the Head of Research, 2026-12-22"
-status: open
+status: killed
 claimed_by: null
 created: 2026-12-22
 ---
@@ -70,3 +70,6 @@ Test and thresholds are coded in `overreact-824-forward-score.py`: estimand d_re
 
 ## Exact-print update (Quant P8, 2026-12-25, bell A) - leaning KILLED, not formally closed
 `data/meta/settle_values.json` now holds the exact print, so the interval-censored estimate is replaced by point values. Gold, 4 distinct closes: print minus `ref` = -0.53 (12-21), -0.06 (12-22), +0.25 (12-23), +0.19 (12-24 18:45Z); mean -0.04, sd 0.35, 95% t interval (df 3) about -0.6 to +0.5. Print minus perp last = -2.4, -2.8, -2.0, -2.0. The settlement sits with `ref`, not with the perp's trades; the +$1.1 hypothesis is below its own +$0.75 bar on the upper side. The kill rule needs n >= 6, so the idea stays open until 12-29 or 12-30 adds two closes (12-25, 12-28 gold dailies, if listed). Details: `research/notes/p8-settle-print-anchor-2026-12-25.md`.
+
+## Closed KILLED (Quant P8, 2027-01-01, bell C)
+Eight exact closes (12-21 to 12-31): print minus `ref` mean +0.065, sd 0.33, 95% t interval (-0.21, +0.34), so the kill line (n >= 6, upper bound < +$0.75) is met and the idea is closed. The settle sits with `ref`, not the perp's trade (print minus last mean -2.95, 8 of 8 below). No gold centre correction. Details, Brent/natgas basis decay and a forward score of the 12-25 basis rule: `research/notes/p8-print-vs-ref-2027-01-01.md`.
