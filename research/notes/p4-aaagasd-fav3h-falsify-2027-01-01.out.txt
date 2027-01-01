@@ -1,0 +1,942 @@
+
+====================================================================================================
+PART 1  cell.py runs
+====================================================================================================
+
+####################################################################################################
+### cell run 1: LEAD reproduced: YES 90-98, 2.5-3.5 h; placebos diesel daily + both weeklies (never pooled)   [equivalent CLI: --series KXAAAGASD --band 90-98 --side yes --h 2.5-3.5 --tried 798 --placebo KXDIESELD,KXAAAGASW,KXDIESELW]
+####################################################################################################
+# Cell drill-down: buy YES on rungs with a YES mid of 90-98c, 2.5-3.5 h before the close
+
+Generated 2027-01-01 09:06Z by `scripts/cell.py`. Series: KXAAAGASD; placebo (never pooled): KXDIESELD, KXAAAGASW, KXDIESELW. Spread at most 5c. Cells the caller says were tried before this one: 798.
+
+Money is cents per contract, net of the taker entry fee on a 100 lot, held to settlement. One observation per rung at the newest frame inside the window; nested rungs of an event are one bet; events closing on one UTC day are one day. The first tables are HOURLY CANDLE CLOSES from Kalshi's history (the quote was there, the size behind it is unknown).
+
+**Verdict (pool by close day): holds on candle quotes: +3.01c a contract, t 3.65, 1 losing of 64 close days, worst -46.7c, halves +2.01c / +4.02c. A lead to confirm on recorded books, not a seat on its own.**
+
+## Per series, by event (candle closes)
+
+| series | events | rungs | mean mid | YES hit | net / event | t | losing events | worst event | first half | second half |
+|---|---|---|---|---|---|---|---|---|---|---|
+| KXAAAGASD | 64 | 71 | 95.1c | 0.99 | +3.01c | 3.65 | 1 | -46.7c | +2.01c | +4.02c |
+| KXDIESELD (placebo) | 66 | 83 | 95.0c | 0.99 | +2.26c | 1.44 | 1 | -98.1c | +3.45c | +1.07c |
+| KXAAAGASW (placebo) | 8 | 10 | 95.3c | 1.00 | +3.61c | 6.04 | 0 | +1.9c | +2.79c | +4.43c |
+| KXDIESELW (placebo) | 2 | 2 | 96.0c | 1.00 | +1.86c | n/a | 0 | +0.9c | +0.93c | +2.79c |
+
+## The pool by close day, and the other side of the ladder
+
+| pool | close days | events | net / day | t | losing days | worst day | first half | second half |
+|---|---|---|---|---|---|---|---|---|
+| this cell (YES 90-98c) | 64 | 64 | +3.01c | 3.65 | 1 | -46.7c | +2.01c | +4.02c |
+| mirror (NO 2-10c) | 72 | 72 | +1.11c | 0.59 | 2 | -92.5c | +0.63c | +1.59c |
+
+A width error (the ladder too wide for the move that is left) pays on both rows. A one-sided result is a centre bias or a longshot premium on one side, and a different claim.
+
+## The same pool at other horizons (window = centre +/- 0.5 h)
+
+| hours to close | cell days | cell net / day | cell t | mirror days | mirror net / day | mirror t |
+|---|---|---|---|---|---|---|
+| 1 | 53 | +0.88c | 0.42 | 71 | +3.73c | 17.67 |
+| 2 | 59 | +1.91c | 1.09 | 71 | +2.32c | 1.71 |
+| 3 | 64 | +3.01c | 3.65 | 72 | +1.11c | 0.59 |
+| 4 | 66 | +2.60c | 1.70 | 79 | +0.31c | 0.15 |
+| 5 | 60 | +2.60c | 1.57 | 69 | +1.12c | 0.56 |
+| 6 | 68 | +1.26c | 0.61 | 74 | +1.11c | 0.57 |
+| 8 | 76 | -0.00c | -0.00 | 81 | -0.99c | -0.41 |
+
+## Recorded books (the engine's own frames: real quotes with displayed size)
+
+4 events on 4 close days, 4 rungs: net +4.43c a day, 0 losing days, worst +3.7c. Displayed size at the quote taken: median 2040, 10th percentile 773 contracts (the paper engine fills half of what is displayed; history mode assumes 20).
+This sample is days, not months: it says whether the quote and its size exist, never whether the cell pays.
+
+Events: K:KXAAAGASD-26DEC23 +3.7c x1; K:KXAAAGASD-26DEC26 +4.7c x1; K:KXAAAGASD-26DEC27 +4.7c x1; K:KXAAAGASD-26DEC30 +4.7c x1.
+
+## Entry time on recorded books (full frames plus the near-close frames, one every two minutes)
+
+The same cell at fixed minutes before the close (the newest frame within 5 minutes of each mark). A row with no days means no frame fell there: near-close frames exist only from 2026-12-26 on.
+It shows when the quote is in the band, what it costs and how much is displayed, not whether it pays.
+
+| min to close | days | net/day | lost | rungs | mean YES mid | size median | size p10 |
+|---|---|---|---|---|---|---|---|
+| 120 | 3 | +2.79c | 0 | 3 | 96.5c | 2941 | 1017 |
+| 90 | 4 | +4.43c | 0 | 5 | 94.8c | 2058 | 1066 |
+| 75 | 1 | +1.86c | 0 | 1 | 97.5c | 3668 | 3668 |
+| 60 | 3 | +4.67c | 0 | 3 | 94.5c | 3133 | 1013 |
+| 45 | 2 | +2.33c | 0 | 2 | 97.0c | 2030 | 1513 |
+| 30 | 4 | +2.33c | 0 | 5 | 97.0c | 1810 | 261 |
+| 20 | 2 | +2.33c | 0 | 2 | 97.0c | 1308 | 1024 |
+| 10 | 0 | n/a | 0 | 0 | n/a | n/a | n/a |
+
+
+####################################################################################################
+### cell run 2: neighbouring window YES 90-98, 2-3 h   [equivalent CLI: --series KXAAAGASD --band 90-98 --side yes --h 2-3 --tried 799]
+####################################################################################################
+# Cell drill-down: buy YES on rungs with a YES mid of 90-98c, 2-3 h before the close
+
+Generated 2027-01-01 09:06Z by `scripts/cell.py`. Series: KXAAAGASD. Spread at most 5c. Cells the caller says were tried before this one: 799.
+
+Money is cents per contract, net of the taker entry fee on a 100 lot, held to settlement. One observation per rung at the newest frame inside the window; nested rungs of an event are one bet; events closing on one UTC day are one day. The first tables are HOURLY CANDLE CLOSES from Kalshi's history (the quote was there, the size behind it is unknown).
+
+**Verdict (pool by close day): holds on candle quotes: +3.01c a contract, t 3.65, 1 losing of 64 close days, worst -46.7c, halves +2.01c / +4.02c. A lead to confirm on recorded books, not a seat on its own.**
+
+## Per series, by event (candle closes)
+
+| series | events | rungs | mean mid | YES hit | net / event | t | losing events | worst event | first half | second half |
+|---|---|---|---|---|---|---|---|---|---|---|
+| KXAAAGASD | 64 | 71 | 95.1c | 0.99 | +3.01c | 3.65 | 1 | -46.7c | +2.01c | +4.02c |
+
+## The pool by close day, and the other side of the ladder
+
+| pool | close days | events | net / day | t | losing days | worst day | first half | second half |
+|---|---|---|---|---|---|---|---|---|
+| this cell (YES 90-98c) | 64 | 64 | +3.01c | 3.65 | 1 | -46.7c | +2.01c | +4.02c |
+| mirror (NO 2-10c) | 72 | 72 | +1.11c | 0.59 | 2 | -92.5c | +0.63c | +1.59c |
+
+A width error (the ladder too wide for the move that is left) pays on both rows. A one-sided result is a centre bias or a longshot premium on one side, and a different claim.
+
+## The same pool at other horizons (window = centre +/- 0.5 h)
+
+| hours to close | cell days | cell net / day | cell t | mirror days | mirror net / day | mirror t |
+|---|---|---|---|---|---|---|
+| 1 | 53 | +0.88c | 0.42 | 71 | +3.73c | 17.67 |
+| 2 | 59 | +1.91c | 1.09 | 71 | +2.32c | 1.71 |
+| 3 | 64 | +3.01c | 3.65 | 72 | +1.11c | 0.59 |
+| 6 | 68 | +1.26c | 0.61 | 74 | +1.11c | 0.57 |
+
+## Recorded books (the engine's own frames: real quotes with displayed size)
+
+5 events on 5 close days, 5 rungs: net +2.61c a day, 0 losing days, worst +1.9c. Displayed size at the quote taken: median 1017, 10th percentile 217 contracts (the paper engine fills half of what is displayed; history mode assumes 20).
+This sample is days, not months: it says whether the quote and its size exist, never whether the cell pays.
+
+Events: K:KXAAAGASD-26DEC22 +2.8c x1; K:KXAAAGASD-26DEC23 +3.7c x1; K:KXAAAGASD-26DEC26 +1.9c x1; K:KXAAAGASD-26DEC27 +2.8c x1; K:KXAAAGASD-26DEC30 +1.9c x1.
+
+## Entry time on recorded books (full frames plus the near-close frames, one every two minutes)
+
+The same cell at fixed minutes before the close (the newest frame within 5 minutes of each mark). A row with no days means no frame fell there: near-close frames exist only from 2026-12-26 on.
+It shows when the quote is in the band, what it costs and how much is displayed, not whether it pays.
+
+| min to close | days | net/day | lost | rungs | mean YES mid | size median | size p10 |
+|---|---|---|---|---|---|---|---|
+| 120 | 3 | +2.79c | 0 | 3 | 96.5c | 2941 | 1017 |
+| 90 | 4 | +4.43c | 0 | 5 | 94.8c | 2058 | 1066 |
+| 75 | 1 | +1.86c | 0 | 1 | 97.5c | 3668 | 3668 |
+| 60 | 3 | +4.67c | 0 | 3 | 94.5c | 3133 | 1013 |
+| 45 | 2 | +2.33c | 0 | 2 | 97.0c | 2030 | 1513 |
+| 30 | 4 | +2.33c | 0 | 5 | 97.0c | 1810 | 261 |
+| 20 | 2 | +2.33c | 0 | 2 | 97.0c | 1308 | 1024 |
+| 10 | 0 | n/a | 0 | 0 | n/a | n/a | n/a |
+
+
+####################################################################################################
+### cell run 3: neighbouring window YES 90-98, 3-4 h   [equivalent CLI: --series KXAAAGASD --band 90-98 --side yes --h 3-4 --tried 800]
+####################################################################################################
+# Cell drill-down: buy YES on rungs with a YES mid of 90-98c, 3-4 h before the close
+
+Generated 2027-01-01 09:07Z by `scripts/cell.py`. Series: KXAAAGASD. Spread at most 5c. Cells the caller says were tried before this one: 800.
+
+Money is cents per contract, net of the taker entry fee on a 100 lot, held to settlement. One observation per rung at the newest frame inside the window; nested rungs of an event are one bet; events closing on one UTC day are one day. The first tables are HOURLY CANDLE CLOSES from Kalshi's history (the quote was there, the size behind it is unknown).
+
+**Verdict (pool by close day): positive but not told apart from luck: +2.60c over 66 close days, t 1.7 (bar 2.0).**
+
+## Per series, by event (candle closes)
+
+| series | events | rungs | mean mid | YES hit | net / event | t | losing events | worst event | first half | second half |
+|---|---|---|---|---|---|---|---|---|---|---|
+| KXAAAGASD | 66 | 72 | 94.8c | 0.99 | +2.60c | 1.70 | 1 | -96.3c | +0.78c | +4.42c |
+
+## The pool by close day, and the other side of the ladder
+
+| pool | close days | events | net / day | t | losing days | worst day | first half | second half |
+|---|---|---|---|---|---|---|---|---|
+| this cell (YES 90-98c) | 66 | 66 | +2.60c | 1.70 | 1 | -96.3c | +0.78c | +4.42c |
+| mirror (NO 2-10c) | 79 | 79 | +0.31c | 0.15 | 3 | -95.3c | +1.26c | -0.62c |
+
+A width error (the ladder too wide for the move that is left) pays on both rows. A one-sided result is a centre bias or a longshot premium on one side, and a different claim.
+
+## The same pool at other horizons (window = centre +/- 0.5 h)
+
+| hours to close | cell days | cell net / day | cell t | mirror days | mirror net / day | mirror t |
+|---|---|---|---|---|---|---|
+| 1 | 53 | +0.88c | 0.42 | 71 | +3.73c | 17.67 |
+| 2 | 59 | +1.91c | 1.09 | 71 | +2.32c | 1.71 |
+| 3 | 64 | +3.01c | 3.65 | 72 | +1.11c | 0.59 |
+| 6 | 68 | +1.26c | 0.61 | 74 | +1.11c | 0.57 |
+
+## Recorded books (the engine's own frames: real quotes with displayed size)
+
+5 events on 5 close days, 5 rungs: net +3.92c a day, 0 losing days, worst +1.9c. Displayed size at the quote taken: median 2100, 10th percentile 1012 contracts (the paper engine fills half of what is displayed; history mode assumes 20).
+This sample is days, not months: it says whether the quote and its size exist, never whether the cell pays.
+
+Events: K:KXAAAGASD-26DEC23 +4.7c x1; K:KXAAAGASD-26DEC24 +1.9c x1; K:KXAAAGASD-26DEC26 +1.9c x1; K:KXAAAGASD-26DEC27 +5.6c x1; K:KXAAAGASD-26DEC30 +5.6c x1.
+
+## Entry time on recorded books (full frames plus the near-close frames, one every two minutes)
+
+The same cell at fixed minutes before the close (the newest frame within 5 minutes of each mark). A row with no days means no frame fell there: near-close frames exist only from 2026-12-26 on.
+It shows when the quote is in the band, what it costs and how much is displayed, not whether it pays.
+
+| min to close | days | net/day | lost | rungs | mean YES mid | size median | size p10 |
+|---|---|---|---|---|---|---|---|
+| 120 | 3 | +2.79c | 0 | 3 | 96.5c | 2941 | 1017 |
+| 90 | 4 | +4.43c | 0 | 5 | 94.8c | 2058 | 1066 |
+| 75 | 1 | +1.86c | 0 | 1 | 97.5c | 3668 | 3668 |
+| 60 | 3 | +4.67c | 0 | 3 | 94.5c | 3133 | 1013 |
+| 45 | 2 | +2.33c | 0 | 2 | 97.0c | 2030 | 1513 |
+| 30 | 4 | +2.33c | 0 | 5 | 97.0c | 1810 | 261 |
+| 20 | 2 | +2.33c | 0 | 2 | 97.0c | 1308 | 1024 |
+| 10 | 0 | n/a | 0 | 0 | n/a | n/a | n/a |
+
+
+####################################################################################################
+### cell run 4: neighbouring window YES 90-98, 3.5-4.5 h   [equivalent CLI: --series KXAAAGASD --band 90-98 --side yes --h 3.5-4.5 --tried 801]
+####################################################################################################
+# Cell drill-down: buy YES on rungs with a YES mid of 90-98c, 3.5-4.5 h before the close
+
+Generated 2027-01-01 09:07Z by `scripts/cell.py`. Series: KXAAAGASD. Spread at most 5c. Cells the caller says were tried before this one: 801.
+
+Money is cents per contract, net of the taker entry fee on a 100 lot, held to settlement. One observation per rung at the newest frame inside the window; nested rungs of an event are one bet; events closing on one UTC day are one day. The first tables are HOURLY CANDLE CLOSES from Kalshi's history (the quote was there, the size behind it is unknown).
+
+**Verdict (pool by close day): positive but not told apart from luck: +2.60c over 66 close days, t 1.7 (bar 2.0).**
+
+## Per series, by event (candle closes)
+
+| series | events | rungs | mean mid | YES hit | net / event | t | losing events | worst event | first half | second half |
+|---|---|---|---|---|---|---|---|---|---|---|
+| KXAAAGASD | 66 | 72 | 94.8c | 0.99 | +2.60c | 1.70 | 1 | -96.3c | +0.78c | +4.42c |
+
+## The pool by close day, and the other side of the ladder
+
+| pool | close days | events | net / day | t | losing days | worst day | first half | second half |
+|---|---|---|---|---|---|---|---|---|
+| this cell (YES 90-98c) | 66 | 66 | +2.60c | 1.70 | 1 | -96.3c | +0.78c | +4.42c |
+| mirror (NO 2-10c) | 79 | 79 | +0.31c | 0.15 | 3 | -95.3c | +1.26c | -0.62c |
+
+A width error (the ladder too wide for the move that is left) pays on both rows. A one-sided result is a centre bias or a longshot premium on one side, and a different claim.
+
+## The same pool at other horizons (window = centre +/- 0.5 h)
+
+| hours to close | cell days | cell net / day | cell t | mirror days | mirror net / day | mirror t |
+|---|---|---|---|---|---|---|
+| 1 | 53 | +0.88c | 0.42 | 71 | +3.73c | 17.67 |
+| 2 | 59 | +1.91c | 1.09 | 71 | +2.32c | 1.71 |
+| 3 | 64 | +3.01c | 3.65 | 72 | +1.11c | 0.59 |
+| 6 | 68 | +1.26c | 0.61 | 74 | +1.11c | 0.57 |
+
+## Recorded books (the engine's own frames: real quotes with displayed size)
+
+5 events on 5 close days, 5 rungs: net +2.79c a day, 0 losing days, worst +1.9c. Displayed size at the quote taken: median 1061, 10th percentile 74 contracts (the paper engine fills half of what is displayed; history mode assumes 20).
+This sample is days, not months: it says whether the quote and its size exist, never whether the cell pays.
+
+Events: K:KXAAAGASD-26DEC23 +2.8c x1; K:KXAAAGASD-26DEC24 +1.9c x1; K:KXAAAGASD-26DEC26 +3.7c x1; K:KXAAAGASD-26DEC27 +3.7c x1; K:KXAAAGASD-26DEC31 +1.9c x1.
+
+## Entry time on recorded books (full frames plus the near-close frames, one every two minutes)
+
+The same cell at fixed minutes before the close (the newest frame within 5 minutes of each mark). A row with no days means no frame fell there: near-close frames exist only from 2026-12-26 on.
+It shows when the quote is in the band, what it costs and how much is displayed, not whether it pays.
+
+| min to close | days | net/day | lost | rungs | mean YES mid | size median | size p10 |
+|---|---|---|---|---|---|---|---|
+| 120 | 3 | +2.79c | 0 | 3 | 96.5c | 2941 | 1017 |
+| 90 | 4 | +4.43c | 0 | 5 | 94.8c | 2058 | 1066 |
+| 75 | 1 | +1.86c | 0 | 1 | 97.5c | 3668 | 3668 |
+| 60 | 3 | +4.67c | 0 | 3 | 94.5c | 3133 | 1013 |
+| 45 | 2 | +2.33c | 0 | 2 | 97.0c | 2030 | 1513 |
+| 30 | 4 | +2.33c | 0 | 5 | 97.0c | 1810 | 261 |
+| 20 | 2 | +2.33c | 0 | 2 | 97.0c | 1308 | 1024 |
+| 10 | 0 | n/a | 0 | 0 | n/a | n/a | n/a |
+
+
+####################################################################################################
+### cell run 5: neighbouring window YES 90-98, 4-5 h   [equivalent CLI: --series KXAAAGASD --band 90-98 --side yes --h 4-5 --tried 802]
+####################################################################################################
+# Cell drill-down: buy YES on rungs with a YES mid of 90-98c, 4-5 h before the close
+
+Generated 2027-01-01 09:08Z by `scripts/cell.py`. Series: KXAAAGASD. Spread at most 5c. Cells the caller says were tried before this one: 802.
+
+Money is cents per contract, net of the taker entry fee on a 100 lot, held to settlement. One observation per rung at the newest frame inside the window; nested rungs of an event are one bet; events closing on one UTC day are one day. The first tables are HOURLY CANDLE CLOSES from Kalshi's history (the quote was there, the size behind it is unknown).
+
+**Verdict (pool by close day): positive but not told apart from luck: +2.60c over 60 close days, t 1.57 (bar 2.0).**
+
+## Per series, by event (candle closes)
+
+| series | events | rungs | mean mid | YES hit | net / event | t | losing events | worst event | first half | second half |
+|---|---|---|---|---|---|---|---|---|---|---|
+| KXAAAGASD | 60 | 69 | 94.6c | 0.99 | +2.60c | 1.57 | 1 | -94.4c | +0.45c | +4.76c |
+
+## The pool by close day, and the other side of the ladder
+
+| pool | close days | events | net / day | t | losing days | worst day | first half | second half |
+|---|---|---|---|---|---|---|---|---|
+| this cell (YES 90-98c) | 60 | 60 | +2.60c | 1.57 | 1 | -94.4c | +0.45c | +4.76c |
+| mirror (NO 2-10c) | 69 | 69 | +1.12c | 0.56 | 2 | -95.3c | +0.42c | +1.81c |
+
+A width error (the ladder too wide for the move that is left) pays on both rows. A one-sided result is a centre bias or a longshot premium on one side, and a different claim.
+
+## The same pool at other horizons (window = centre +/- 0.5 h)
+
+| hours to close | cell days | cell net / day | cell t | mirror days | mirror net / day | mirror t |
+|---|---|---|---|---|---|---|
+| 1 | 53 | +0.88c | 0.42 | 71 | +3.73c | 17.67 |
+| 2 | 59 | +1.91c | 1.09 | 71 | +2.32c | 1.71 |
+| 3 | 64 | +3.01c | 3.65 | 72 | +1.11c | 0.59 |
+| 6 | 68 | +1.26c | 0.61 | 74 | +1.11c | 0.57 |
+
+## Recorded books (the engine's own frames: real quotes with displayed size)
+
+4 events on 4 close days, 4 rungs: net +2.56c a day, 0 losing days, worst +1.9c. Displayed size at the quote taken: median 2989, 10th percentile 1238 contracts (the paper engine fills half of what is displayed; history mode assumes 20).
+This sample is days, not months: it says whether the quote and its size exist, never whether the cell pays.
+
+Events: K:KXAAAGASD-26DEC22 +1.9c x1; K:KXAAAGASD-26DEC23 +1.9c x1; K:KXAAAGASD-26DEC24 +1.9c x1; K:KXAAAGASD-26DEC26 +4.7c x1.
+
+## Entry time on recorded books (full frames plus the near-close frames, one every two minutes)
+
+The same cell at fixed minutes before the close (the newest frame within 5 minutes of each mark). A row with no days means no frame fell there: near-close frames exist only from 2026-12-26 on.
+It shows when the quote is in the band, what it costs and how much is displayed, not whether it pays.
+
+| min to close | days | net/day | lost | rungs | mean YES mid | size median | size p10 |
+|---|---|---|---|---|---|---|---|
+| 120 | 3 | +2.79c | 0 | 3 | 96.5c | 2941 | 1017 |
+| 90 | 4 | +4.43c | 0 | 5 | 94.8c | 2058 | 1066 |
+| 75 | 1 | +1.86c | 0 | 1 | 97.5c | 3668 | 3668 |
+| 60 | 3 | +4.67c | 0 | 3 | 94.5c | 3133 | 1013 |
+| 45 | 2 | +2.33c | 0 | 2 | 97.0c | 2030 | 1513 |
+| 30 | 4 | +2.33c | 0 | 5 | 97.0c | 1810 | 261 |
+| 20 | 2 | +2.33c | 0 | 2 | 97.0c | 1308 | 1024 |
+| 10 | 0 | n/a | 0 | 0 | n/a | n/a | n/a |
+
+
+####################################################################################################
+### cell run 6: neighbouring window YES 90-98, 5-6 h   [equivalent CLI: --series KXAAAGASD --band 90-98 --side yes --h 5-6 --tried 803]
+####################################################################################################
+# Cell drill-down: buy YES on rungs with a YES mid of 90-98c, 5-6 h before the close
+
+Generated 2027-01-01 09:08Z by `scripts/cell.py`. Series: KXAAAGASD. Spread at most 5c. Cells the caller says were tried before this one: 803.
+
+Money is cents per contract, net of the taker entry fee on a 100 lot, held to settlement. One observation per rung at the newest frame inside the window; nested rungs of an event are one bet; events closing on one UTC day are one day. The first tables are HOURLY CANDLE CLOSES from Kalshi's history (the quote was there, the size behind it is unknown).
+
+**Verdict (pool by close day): positive but not told apart from luck: +1.26c over 68 close days, t 0.61 (bar 2.0).**
+
+## Per series, by event (candle closes)
+
+| series | events | rungs | mean mid | YES hit | net / event | t | losing events | worst event | first half | second half |
+|---|---|---|---|---|---|---|---|---|---|---|
+| KXAAAGASD | 68 | 79 | 94.7c | 0.97 | +1.26c | 0.61 | 2 | -97.2c | -2.04c | +4.57c |
+
+## The pool by close day, and the other side of the ladder
+
+| pool | close days | events | net / day | t | losing days | worst day | first half | second half |
+|---|---|---|---|---|---|---|---|---|
+| this cell (YES 90-98c) | 68 | 68 | +1.26c | 0.61 | 2 | -97.2c | -2.04c | +4.57c |
+| mirror (NO 2-10c) | 74 | 74 | +1.11c | 0.57 | 2 | -98.1c | +0.94c | +1.28c |
+
+A width error (the ladder too wide for the move that is left) pays on both rows. A one-sided result is a centre bias or a longshot premium on one side, and a different claim.
+
+## The same pool at other horizons (window = centre +/- 0.5 h)
+
+| hours to close | cell days | cell net / day | cell t | mirror days | mirror net / day | mirror t |
+|---|---|---|---|---|---|---|
+| 1 | 53 | +0.88c | 0.42 | 71 | +3.73c | 17.67 |
+| 2 | 59 | +1.91c | 1.09 | 71 | +2.32c | 1.71 |
+| 3 | 64 | +3.01c | 3.65 | 72 | +1.11c | 0.59 |
+| 6 | 68 | +1.26c | 0.61 | 74 | +1.11c | 0.57 |
+
+## Recorded books (the engine's own frames: real quotes with displayed size)
+
+4 events on 4 close days, 4 rungs: net +3.27c a day, 0 losing days, worst +1.9c. Displayed size at the quote taken: median 2316, 10th percentile 1030 contracts (the paper engine fills half of what is displayed; history mode assumes 20).
+This sample is days, not months: it says whether the quote and its size exist, never whether the cell pays.
+
+Events: K:KXAAAGASD-26DEC20 +1.9c x1; K:KXAAAGASD-26DEC22 +1.9c x1; K:KXAAAGASD-26DEC24 +1.9c x1; K:KXAAAGASD-26DEC26 +7.5c x1.
+
+## Entry time on recorded books (full frames plus the near-close frames, one every two minutes)
+
+The same cell at fixed minutes before the close (the newest frame within 5 minutes of each mark). A row with no days means no frame fell there: near-close frames exist only from 2026-12-26 on.
+It shows when the quote is in the band, what it costs and how much is displayed, not whether it pays.
+
+| min to close | days | net/day | lost | rungs | mean YES mid | size median | size p10 |
+|---|---|---|---|---|---|---|---|
+| 120 | 3 | +2.79c | 0 | 3 | 96.5c | 2941 | 1017 |
+| 90 | 4 | +4.43c | 0 | 5 | 94.8c | 2058 | 1066 |
+| 75 | 1 | +1.86c | 0 | 1 | 97.5c | 3668 | 3668 |
+| 60 | 3 | +4.67c | 0 | 3 | 94.5c | 3133 | 1013 |
+| 45 | 2 | +2.33c | 0 | 2 | 97.0c | 2030 | 1513 |
+| 30 | 4 | +2.33c | 0 | 5 | 97.0c | 1810 | 261 |
+| 20 | 2 | +2.33c | 0 | 2 | 97.0c | 1308 | 1024 |
+| 10 | 0 | n/a | 0 | 0 | n/a | n/a | n/a |
+
+
+####################################################################################################
+### cell run 7: neighbouring band YES 85-90, 2.5-3.5 h   [equivalent CLI: --series KXAAAGASD --band 85-90 --side yes --h 2.5-3.5 --tried 804]
+####################################################################################################
+# Cell drill-down: buy YES on rungs with a YES mid of 85-90c, 2.5-3.5 h before the close
+
+Generated 2027-01-01 09:08Z by `scripts/cell.py`. Series: KXAAAGASD. Spread at most 5c. Cells the caller says were tried before this one: 804.
+
+Money is cents per contract, net of the taker entry fee on a 100 lot, held to settlement. One observation per rung at the newest frame inside the window; nested rungs of an event are one bet; events closing on one UTC day are one day. The first tables are HOURLY CANDLE CLOSES from Kalshi's history (the quote was there, the size behind it is unknown).
+
+**Verdict (pool by close day): not evidence yet: 19 close days, 20 needed.**
+
+## Per series, by event (candle closes)
+
+| series | events | rungs | mean mid | YES hit | net / event | t | losing events | worst event | first half | second half |
+|---|---|---|---|---|---|---|---|---|---|---|
+| KXAAAGASD | 19 | 19 | 87.5c | 0.95 | +5.40c | 1.03 | 1 | -88.7c | +0.15c | +10.12c |
+
+## The pool by close day, and the other side of the ladder
+
+| pool | close days | events | net / day | t | losing days | worst day | first half | second half |
+|---|---|---|---|---|---|---|---|---|
+| this cell (YES 85-90c) | 19 | 19 | +5.40c | 1.03 | 1 | -88.7c | +0.15c | +10.12c |
+| mirror (NO 10-15c) | 22 | 22 | +5.81c | 1.31 | 1 | -86.8c | +10.40c | +1.22c |
+
+A width error (the ladder too wide for the move that is left) pays on both rows. A one-sided result is a centre bias or a longshot premium on one side, and a different claim.
+
+## The same pool at other horizons (window = centre +/- 0.5 h)
+
+| hours to close | cell days | cell net / day | cell t | mirror days | mirror net / day | mirror t |
+|---|---|---|---|---|---|---|
+| 1 | 15 | -9.18c | -0.86 | 18 | +5.33c | 0.98 |
+| 2 | 19 | +0.23c | 0.03 | 15 | -2.14c | -0.24 |
+| 3 | 19 | +5.40c | 1.03 | 22 | +5.81c | 1.31 |
+| 6 | 19 | -0.11c | -0.02 | 28 | +0.31c | 0.05 |
+
+## Recorded books (the engine's own frames: real quotes with displayed size)
+
+0 events on 0 close days, 0 rungs: net n/a a day, 0 losing days, worst n/a. Displayed size at the quote taken: median n/a, 10th percentile n/a contracts (the paper engine fills half of what is displayed; history mode assumes 20).
+This sample is days, not months: it says whether the quote and its size exist, never whether the cell pays.
+
+## Entry time on recorded books (full frames plus the near-close frames, one every two minutes)
+
+The same cell at fixed minutes before the close (the newest frame within 5 minutes of each mark). A row with no days means no frame fell there: near-close frames exist only from 2026-12-26 on.
+It shows when the quote is in the band, what it costs and how much is displayed, not whether it pays.
+
+| min to close | days | net/day | lost | rungs | mean YES mid | size median | size p10 |
+|---|---|---|---|---|---|---|---|
+| 120 | 0 | n/a | 0 | 0 | n/a | n/a | n/a |
+| 90 | 0 | n/a | 0 | 0 | n/a | n/a | n/a |
+| 75 | 0 | n/a | 0 | 0 | n/a | n/a | n/a |
+| 60 | 1 | +13.15c | 0 | 1 | 85.5c | 1026 | 1026 |
+| 45 | 0 | n/a | 0 | 0 | n/a | n/a | n/a |
+| 30 | 1 | +9.37c | 0 | 1 | 89.5c | 2990 | 2990 |
+| 20 | 0 | n/a | 0 | 0 | n/a | n/a | n/a |
+| 10 | 0 | n/a | 0 | 0 | n/a | n/a | n/a |
+
+
+####################################################################################################
+### cell run 8: neighbouring band YES 95-98, 2.5-3.5 h   [equivalent CLI: --series KXAAAGASD --band 95-98 --side yes --h 2.5-3.5 --tried 805]
+####################################################################################################
+# Cell drill-down: buy YES on rungs with a YES mid of 95-98c, 2.5-3.5 h before the close
+
+Generated 2027-01-01 09:09Z by `scripts/cell.py`. Series: KXAAAGASD. Spread at most 5c. Cells the caller says were tried before this one: 805.
+
+Money is cents per contract, net of the taker entry fee on a 100 lot, held to settlement. One observation per rung at the newest frame inside the window; nested rungs of an event are one bet; events closing on one UTC day are one day. The first tables are HOURLY CANDLE CLOSES from Kalshi's history (the quote was there, the size behind it is unknown).
+
+**Verdict (pool by close day): unproven: no losing day in 43 (a short-tail book has shown nothing until it has lost).**
+
+## Per series, by event (candle closes)
+
+| series | events | rungs | mean mid | YES hit | net / event | t | losing events | worst event | first half | second half |
+|---|---|---|---|---|---|---|---|---|---|---|
+| KXAAAGASD | 43 | 45 | 96.6c | 1.00 | +2.40c | 18.11 | 0 | +0.9c | +2.04c | +2.75c |
+
+## The pool by close day, and the other side of the ladder
+
+| pool | close days | events | net / day | t | losing days | worst day | first half | second half |
+|---|---|---|---|---|---|---|---|---|
+| this cell (YES 95-98c) | 43 | 43 | +2.40c | 18.11 | 0 | +0.9c | +2.04c | +2.75c |
+| mirror (NO 2-5c) | 46 | 46 | +2.36c | 18.60 | 0 | +0.9c | +2.04c | +2.67c |
+
+A width error (the ladder too wide for the move that is left) pays on both rows. A one-sided result is a centre bias or a longshot premium on one side, and a different claim.
+
+## The same pool at other horizons (window = centre +/- 0.5 h)
+
+| hours to close | cell days | cell net / day | cell t | mirror days | mirror net / day | mirror t |
+|---|---|---|---|---|---|---|
+| 1 | 36 | +2.34c | 17.54 | 48 | +2.50c | 23.70 |
+| 2 | 40 | -0.16c | -0.06 | 49 | +2.48c | 21.41 |
+| 3 | 43 | +2.40c | 18.11 | 46 | +2.36c | 18.60 |
+| 6 | 38 | +0.15c | 0.06 | 46 | -1.95c | -0.64 |
+
+## Recorded books (the engine's own frames: real quotes with displayed size)
+
+1 events on 1 close days, 1 rungs: net +3.73c a day, 0 losing days, worst +3.7c. Displayed size at the quote taken: median 4098, 10th percentile 4098 contracts (the paper engine fills half of what is displayed; history mode assumes 20).
+This sample is days, not months: it says whether the quote and its size exist, never whether the cell pays.
+
+Events: K:KXAAAGASD-26DEC23 +3.7c x1.
+
+## Entry time on recorded books (full frames plus the near-close frames, one every two minutes)
+
+The same cell at fixed minutes before the close (the newest frame within 5 minutes of each mark). A row with no days means no frame fell there: near-close frames exist only from 2026-12-26 on.
+It shows when the quote is in the band, what it costs and how much is displayed, not whether it pays.
+
+| min to close | days | net/day | lost | rungs | mean YES mid | size median | size p10 |
+|---|---|---|---|---|---|---|---|
+| 120 | 3 | +2.79c | 0 | 3 | 96.5c | 2941 | 1017 |
+| 90 | 3 | +3.42c | 0 | 3 | 95.8c | 3021 | 1066 |
+| 75 | 1 | +1.86c | 0 | 1 | 97.5c | 3668 | 3668 |
+| 60 | 2 | +2.80c | 0 | 2 | 96.5c | 3580 | 3133 |
+| 45 | 2 | +2.33c | 0 | 2 | 97.0c | 2030 | 1513 |
+| 30 | 4 | +2.33c | 0 | 5 | 97.0c | 1810 | 261 |
+| 20 | 2 | +2.33c | 0 | 2 | 97.0c | 1308 | 1024 |
+| 10 | 0 | n/a | 0 | 0 | n/a | n/a | n/a |
+
+
+####################################################################################################
+### cell run 9: neighbouring band YES 90-95, 2.5-3.5 h   [equivalent CLI: --series KXAAAGASD --band 90-95 --side yes --h 2.5-3.5 --tried 806]
+####################################################################################################
+# Cell drill-down: buy YES on rungs with a YES mid of 90-95c, 2.5-3.5 h before the close
+
+Generated 2027-01-01 09:09Z by `scripts/cell.py`. Series: KXAAAGASD. Spread at most 5c. Cells the caller says were tried before this one: 806.
+
+Money is cents per contract, net of the taker entry fee on a 100 lot, held to settlement. One observation per rung at the newest frame inside the window; nested rungs of an event are one bet; events closing on one UTC day are one day. The first tables are HOURLY CANDLE CLOSES from Kalshi's history (the quote was there, the size behind it is unknown).
+
+**Verdict (pool by close day): positive but not told apart from luck: +2.26c over 26 close days, t 0.58 (bar 2.0).**
+
+## Per series, by event (candle closes)
+
+| series | events | rungs | mean mid | YES hit | net / event | t | losing events | worst event | first half | second half |
+|---|---|---|---|---|---|---|---|---|---|---|
+| KXAAAGASD | 26 | 26 | 92.6c | 0.96 | +2.26c | 0.58 | 1 | -94.4c | -1.44c | +5.96c |
+
+## The pool by close day, and the other side of the ladder
+
+| pool | close days | events | net / day | t | losing days | worst day | first half | second half |
+|---|---|---|---|---|---|---|---|---|
+| this cell (YES 90-95c) | 26 | 26 | +2.26c | 0.58 | 1 | -94.4c | -1.44c | +5.96c |
+| mirror (NO 5-10c) | 34 | 34 | +0.08c | 0.02 | 2 | -92.5c | -0.17c | +0.33c |
+
+A width error (the ladder too wide for the move that is left) pays on both rows. A one-sided result is a centre bias or a longshot premium on one side, and a different claim.
+
+## The same pool at other horizons (window = centre +/- 0.5 h)
+
+| hours to close | cell days | cell net / day | cell t | mirror days | mirror net / day | mirror t |
+|---|---|---|---|---|---|---|
+| 1 | 23 | -2.71c | -0.45 | 28 | +5.90c | 23.08 |
+| 2 | 21 | +6.07c | 20.20 | 29 | +2.65c | 0.79 |
+| 3 | 26 | +2.26c | 0.58 | 34 | +0.08c | 0.02 |
+| 6 | 35 | +2.93c | 1.03 | 36 | +5.65c | 24.22 |
+
+## Recorded books (the engine's own frames: real quotes with displayed size)
+
+3 events on 3 close days, 3 rungs: net +4.66c a day, 0 losing days, worst +4.7c. Displayed size at the quote taken: median 1030, 10th percentile 773 contracts (the paper engine fills half of what is displayed; history mode assumes 20).
+This sample is days, not months: it says whether the quote and its size exist, never whether the cell pays.
+
+Events: K:KXAAAGASD-26DEC26 +4.7c x1; K:KXAAAGASD-26DEC27 +4.7c x1; K:KXAAAGASD-26DEC30 +4.7c x1.
+
+## Entry time on recorded books (full frames plus the near-close frames, one every two minutes)
+
+The same cell at fixed minutes before the close (the newest frame within 5 minutes of each mark). A row with no days means no frame fell there: near-close frames exist only from 2026-12-26 on.
+It shows when the quote is in the band, what it costs and how much is displayed, not whether it pays.
+
+| min to close | days | net/day | lost | rungs | mean YES mid | size median | size p10 |
+|---|---|---|---|---|---|---|---|
+| 120 | 0 | n/a | 0 | 0 | n/a | n/a | n/a |
+| 90 | 2 | +6.54c | 0 | 2 | 92.5c | 1817 | 1576 |
+| 75 | 0 | n/a | 0 | 0 | n/a | n/a | n/a |
+| 60 | 1 | +8.42c | 0 | 1 | 90.5c | 1013 | 1013 |
+| 45 | 0 | n/a | 0 | 0 | n/a | n/a | n/a |
+| 30 | 0 | n/a | 0 | 0 | n/a | n/a | n/a |
+| 20 | 0 | n/a | 0 | 0 | n/a | n/a | n/a |
+| 10 | 0 | n/a | 0 | 0 | n/a | n/a | n/a |
+
+
+####################################################################################################
+### cell run 10: placebo alone: KXDIESELD YES 90-98, 2.5-3.5 h   [equivalent CLI: --series KXDIESELD --band 90-98 --side yes --h 2.5-3.5 --tried 807]
+####################################################################################################
+# Cell drill-down: buy YES on rungs with a YES mid of 90-98c, 2.5-3.5 h before the close
+
+Generated 2027-01-01 09:09Z by `scripts/cell.py`. Series: KXDIESELD. Spread at most 5c. Cells the caller says were tried before this one: 807.
+
+Money is cents per contract, net of the taker entry fee on a 100 lot, held to settlement. One observation per rung at the newest frame inside the window; nested rungs of an event are one bet; events closing on one UTC day are one day. The first tables are HOURLY CANDLE CLOSES from Kalshi's history (the quote was there, the size behind it is unknown).
+
+**Verdict (pool by close day): positive but not told apart from luck: +2.26c over 66 close days, t 1.44 (bar 2.0).**
+
+## Per series, by event (candle closes)
+
+| series | events | rungs | mean mid | YES hit | net / event | t | losing events | worst event | first half | second half |
+|---|---|---|---|---|---|---|---|---|---|---|
+| KXDIESELD | 66 | 83 | 95.0c | 0.99 | +2.26c | 1.44 | 1 | -98.1c | +3.45c | +1.07c |
+
+## The pool by close day, and the other side of the ladder
+
+| pool | close days | events | net / day | t | losing days | worst day | first half | second half |
+|---|---|---|---|---|---|---|---|---|
+| this cell (YES 90-98c) | 66 | 66 | +2.26c | 1.44 | 1 | -98.1c | +3.45c | +1.07c |
+| mirror (NO 2-10c) | 62 | 62 | +0.29c | 0.13 | 2 | -99.1c | -0.20c | +0.78c |
+
+A width error (the ladder too wide for the move that is left) pays on both rows. A one-sided result is a centre bias or a longshot premium on one side, and a different claim.
+
+## The same pool at other horizons (window = centre +/- 0.5 h)
+
+| hours to close | cell days | cell net / day | cell t | mirror days | mirror net / day | mirror t |
+|---|---|---|---|---|---|---|
+| 1 | 55 | +3.15c | 13.19 | 64 | +2.18c | 1.37 |
+| 2 | 65 | +2.02c | 1.29 | 60 | +1.84c | 1.08 |
+| 3 | 66 | +2.26c | 1.44 | 62 | +0.29c | 0.13 |
+| 6 | 68 | +2.54c | 1.71 | 74 | +2.19c | 1.64 |
+
+## Recorded books (the engine's own frames: real quotes with displayed size)
+
+7 events on 7 close days, 7 rungs: net +2.93c a day, 0 losing days, worst +1.9c. Displayed size at the quote taken: median 2000, 10th percentile 1139 contracts (the paper engine fills half of what is displayed; history mode assumes 20).
+This sample is days, not months: it says whether the quote and its size exist, never whether the cell pays.
+
+Events: K:KXDIESELD-26DEC21 +2.8c x1; K:KXDIESELD-26DEC23 +1.9c x1; K:KXDIESELD-26DEC24 +4.7c x1; K:KXDIESELD-26DEC26 +5.6c x1; K:KXDIESELD-26DEC27 +1.9c x1; K:KXDIESELD-26DEC28 +1.9c x1; K:KXDIESELD-26DEC30 +1.9c x1.
+
+## Entry time on recorded books (full frames plus the near-close frames, one every two minutes)
+
+The same cell at fixed minutes before the close (the newest frame within 5 minutes of each mark). A row with no days means no frame fell there: near-close frames exist only from 2026-12-26 on.
+It shows when the quote is in the band, what it costs and how much is displayed, not whether it pays.
+
+| min to close | days | net/day | lost | rungs | mean YES mid | size median | size p10 |
+|---|---|---|---|---|---|---|---|
+| 120 | 5 | +3.73c | 0 | 5 | 95.4c | 1123 | 1000 |
+| 90 | 5 | +3.73c | 0 | 5 | 95.5c | 1109 | 1000 |
+| 75 | 4 | +4.20c | 0 | 4 | 95.0c | 1025 | 1000 |
+| 60 | 4 | +4.20c | 0 | 4 | 95.0c | 1019 | 1000 |
+| 45 | 5 | +3.55c | 0 | 5 | 95.7c | 1017 | 1000 |
+| 30 | 6 | +3.27c | 0 | 6 | 95.9c | 1000 | 923 |
+| 20 | 4 | +3.97c | 0 | 4 | 95.2c | 1150 | 1000 |
+| 10 | 3 | +2.48c | 0 | 3 | 96.8c | 1300 | 1000 |
+
+
+####################################################################################################
+### cell run 11: placebo alone: KXAAAGASW YES 90-98, 2.5-3.5 h   [equivalent CLI: --series KXAAAGASW --band 90-98 --side yes --h 2.5-3.5 --tried 808]
+####################################################################################################
+# Cell drill-down: buy YES on rungs with a YES mid of 90-98c, 2.5-3.5 h before the close
+
+Generated 2027-01-01 09:10Z by `scripts/cell.py`. Series: KXAAAGASW. Spread at most 5c. Cells the caller says were tried before this one: 808.
+
+Money is cents per contract, net of the taker entry fee on a 100 lot, held to settlement. One observation per rung at the newest frame inside the window; nested rungs of an event are one bet; events closing on one UTC day are one day. The first tables are HOURLY CANDLE CLOSES from Kalshi's history (the quote was there, the size behind it is unknown).
+
+**Verdict (pool by close day): not evidence yet: 8 close days, 20 needed.**
+
+## Per series, by event (candle closes)
+
+| series | events | rungs | mean mid | YES hit | net / event | t | losing events | worst event | first half | second half |
+|---|---|---|---|---|---|---|---|---|---|---|
+| KXAAAGASW | 8 | 10 | 95.3c | 1.00 | +3.61c | 6.04 | 0 | +1.9c | +2.79c | +4.43c |
+
+## The pool by close day, and the other side of the ladder
+
+| pool | close days | events | net / day | t | losing days | worst day | first half | second half |
+|---|---|---|---|---|---|---|---|---|
+| this cell (YES 90-98c) | 8 | 8 | +3.61c | 6.04 | 0 | +1.9c | +2.79c | +4.43c |
+| mirror (NO 2-10c) | 9 | 9 | +3.57c | 10.51 | 0 | +1.9c | +3.73c | +3.45c |
+
+A width error (the ladder too wide for the move that is left) pays on both rows. A one-sided result is a centre bias or a longshot premium on one side, and a different claim.
+
+## The same pool at other horizons (window = centre +/- 0.5 h)
+
+| hours to close | cell days | cell net / day | cell t | mirror days | mirror net / day | mirror t |
+|---|---|---|---|---|---|---|
+| 1 | 7 | +4.00c | 7.03 | 10 | +3.18c | 6.55 |
+| 2 | 7 | +3.91c | 7.97 | 10 | +3.50c | 11.41 |
+| 3 | 8 | +3.61c | 6.04 | 9 | +3.57c | 10.51 |
+| 6 | 9 | +3.83c | 6.97 | 7 | -10.11c | -0.74 |
+
+## Recorded books (the engine's own frames: real quotes with displayed size)
+
+0 events on 0 close days, 0 rungs: net n/a a day, 0 losing days, worst n/a. Displayed size at the quote taken: median n/a, 10th percentile n/a contracts (the paper engine fills half of what is displayed; history mode assumes 20).
+This sample is days, not months: it says whether the quote and its size exist, never whether the cell pays.
+
+## Entry time on recorded books (full frames plus the near-close frames, one every two minutes)
+
+The same cell at fixed minutes before the close (the newest frame within 5 minutes of each mark). A row with no days means no frame fell there: near-close frames exist only from 2026-12-26 on.
+It shows when the quote is in the band, what it costs and how much is displayed, not whether it pays.
+
+| min to close | days | net/day | lost | rungs | mean YES mid | size median | size p10 |
+|---|---|---|---|---|---|---|---|
+| 120 | 0 | n/a | 0 | 0 | n/a | n/a | n/a |
+| 90 | 0 | n/a | 0 | 0 | n/a | n/a | n/a |
+| 75 | 0 | n/a | 0 | 0 | n/a | n/a | n/a |
+| 60 | 0 | n/a | 0 | 0 | n/a | n/a | n/a |
+| 45 | 0 | n/a | 0 | 0 | n/a | n/a | n/a |
+| 30 | 0 | n/a | 0 | 0 | n/a | n/a | n/a |
+| 20 | 0 | n/a | 0 | 0 | n/a | n/a | n/a |
+| 10 | 0 | n/a | 0 | 0 | n/a | n/a | n/a |
+
+
+####################################################################################################
+### cell run 12: placebo alone: KXDIESELW YES 90-98, 2.5-3.5 h   [equivalent CLI: --series KXDIESELW --band 90-98 --side yes --h 2.5-3.5 --tried 809]
+####################################################################################################
+# Cell drill-down: buy YES on rungs with a YES mid of 90-98c, 2.5-3.5 h before the close
+
+Generated 2027-01-01 09:10Z by `scripts/cell.py`. Series: KXDIESELW. Spread at most 5c. Cells the caller says were tried before this one: 809.
+
+Money is cents per contract, net of the taker entry fee on a 100 lot, held to settlement. One observation per rung at the newest frame inside the window; nested rungs of an event are one bet; events closing on one UTC day are one day. The first tables are HOURLY CANDLE CLOSES from Kalshi's history (the quote was there, the size behind it is unknown).
+
+**Verdict (pool by close day): not evidence yet: 2 close days, 20 needed.**
+
+## Per series, by event (candle closes)
+
+| series | events | rungs | mean mid | YES hit | net / event | t | losing events | worst event | first half | second half |
+|---|---|---|---|---|---|---|---|---|---|---|
+| KXDIESELW | 2 | 2 | 96.0c | 1.00 | +1.86c | n/a | 0 | +0.9c | +0.93c | +2.79c |
+
+## The pool by close day, and the other side of the ladder
+
+| pool | close days | events | net / day | t | losing days | worst day | first half | second half |
+|---|---|---|---|---|---|---|---|---|
+| this cell (YES 90-98c) | 2 | 2 | +1.86c | n/a | 0 | +0.9c | +0.93c | +2.79c |
+| mirror (NO 2-10c) | 5 | 5 | +3.73c | 4.46 | 0 | +1.9c | +1.86c | +4.98c |
+
+A width error (the ladder too wide for the move that is left) pays on both rows. A one-sided result is a centre bias or a longshot premium on one side, and a different claim.
+
+## The same pool at other horizons (window = centre +/- 0.5 h)
+
+| hours to close | cell days | cell net / day | cell t | mirror days | mirror net / day | mirror t |
+|---|---|---|---|---|---|---|
+| 1 | 4 | +3.73c | 2.71 | 4 | +5.60c | 5.53 |
+| 2 | 4 | +2.10c | 2.37 | 4 | +4.90c | 10.94 |
+| 3 | 2 | +1.86c | n/a | 5 | +3.73c | 4.46 |
+| 6 | 5 | +2.70c | 4.06 | 3 | +1.86c | 3.46 |
+
+## Recorded books (the engine's own frames: real quotes with displayed size)
+
+2 events on 2 close days, 2 rungs: net +2.33c a day, 0 losing days, worst +1.9c. Displayed size at the quote taken: median 1566, 10th percentile 41 contracts (the paper engine fills half of what is displayed; history mode assumes 20).
+This sample is days, not months: it says whether the quote and its size exist, never whether the cell pays.
+
+Events: K:KXDIESELW-26DEC21 +2.8c x1; K:KXDIESELW-26DEC28 +1.9c x1.
+
+## Entry time on recorded books (full frames plus the near-close frames, one every two minutes)
+
+The same cell at fixed minutes before the close (the newest frame within 5 minutes of each mark). A row with no days means no frame fell there: near-close frames exist only from 2026-12-26 on.
+It shows when the quote is in the band, what it costs and how much is displayed, not whether it pays.
+
+| min to close | days | net/day | lost | rungs | mean YES mid | size median | size p10 |
+|---|---|---|---|---|---|---|---|
+| 120 | 1 | +1.86c | 0 | 1 | 97.5c | 1086 | 1086 |
+| 90 | 1 | +1.86c | 0 | 1 | 97.5c | 1035 | 1035 |
+| 75 | 1 | +1.86c | 0 | 1 | 97.5c | 1035 | 1035 |
+| 60 | 1 | +1.86c | 0 | 1 | 97.5c | 1030 | 1030 |
+| 45 | 1 | +1.86c | 0 | 1 | 97.5c | 1020 | 1020 |
+| 30 | 1 | +1.86c | 0 | 1 | 97.5c | 1035 | 1035 |
+| 20 | 1 | +1.86c | 0 | 1 | 97.5c | 1009 | 1009 |
+| 10 | 1 | +1.86c | 0 | 1 | 97.5c | 1035 | 1035 |
+
+
+====================================================================================================
+PART 2  decomposition of the lead's candle close days (AAAGASD YES 90-98c, 2.5-3.5 h)
+====================================================================================================
+
+reproduction: 64 close days, 71 rungs, mean +3.01c, t 3.65, losing days 1, worst -46.7c   (cell.py says +3.01c, t 3.65, 1 of 64, -46.7c)
+dates 2026-08-23 .. 2026-12-14
+
+--- Calibration-null z (mine, not cell.py's): total net / sqrt(sum p(1-p)) over close days. cell.py's t uses the
+--- sample sd, which with one loss in 64 is far under the sd a 95c bet has. The mean-net and day counts are cell.py's.
+| window h | band YES | days | net/day | cell-style t | losing days | rungs hit | null z | P(<= losses by luck @ break-even) |
+|---|---|---|---|---|---|---|---|---|
+| 2.5-3.5 | 90-98 | 64 | +3.01c | 3.65 | 1 | 70/71 | 1.23 | 0.296 |
+| 2.5-3.5 | 85-90 | 19 | +5.40c | 1.03 | 1 | 18/19 | 0.74 | 0.384 |
+| 2.5-3.5 | 95-98 | 43 | +2.40c | 18.11 | 0 | 45/45 | 1.00 | 0.351 |
+| 2.5-3.5 | 90-95 | 26 | +2.26c | 0.58 | 1 | 25/26 | 0.47 | 0.523 |
+| 2.0-3.0 | 90-98 | 64 | +3.01c | 3.65 | 1 | 70/71 | 1.23 | 0.296 |
+| 3.0-4.0 | 90-98 | 66 | +2.60c | 1.70 | 1 | 71/72 | 1.03 | 0.239 |
+| 3.5-4.5 | 90-98 | 66 | +2.60c | 1.70 | 1 | 71/72 | 1.03 | 0.239 |
+| 4-5 | 90-98 | 60 | +2.60c | 1.57 | 1 | 68/69 | 0.97 | 0.267 |
+| 5-6 | 90-98 | 68 | +1.26c | 0.61 | 2 | 77/79 | 0.50 | 0.450 |
+
+my own pool YES 85-98 at the same frame (union of runs 1 and 7; NOT a cell.py run): 72 days, +3.70c, cell-style t 3.61, losing days 2, null z 1.39
+
+rung-level (every in-band rung its own bet, no averaging of nested rungs): 71 rungs, mean +2.34c, t 1.66, losing 1, worst -94.4c
+lead day-level with the event's WORST rung instead of the mean of its rungs: +2.11c, t 1.36
+(on the losing day the nested 4.4650 rung, ask 0.99, won +0.9c and averaged the -94.4c of the 4.4700 rung down to -46.7c)
+
+--- by month (close day's month)
+| month | days | net/day | losing | min day | max day |
+|---|---|---|---|---|---|
+| 2026-08 | 7 | +4.80c | 0 | +0.9c | +8.4c |
+| 2026-09 | 24 | +1.16c | 1 | -46.7c | +7.5c |
+| 2026-10 | 21 | +4.04c | 0 | +1.9c | +8.4c |
+| 2026-11 | 10 | +4.01c | 0 | +1.9c | +6.5c |
+| 2026-12 | 2 | +3.26c | 0 | +1.9c | +4.7c |
+
+--- by weekday of the close day (UTC date of the close = the date in the event name)
+| weekday | days | net/day | losing |
+|---|---|---|---|
+| Mon | 12 | +3.85c | 0 |
+| Tue | 10 | +3.26c | 0 |
+| Wed | 11 | +4.67c | 0 |
+| Thu | 13 | +3.95c | 0 |
+| Fri | 6 | -4.68c | 1 |
+| Sat | 7 | +3.93c | 0 |
+| Sun | 5 | +2.42c | 0 |
+
+--- by the AAA national average's move on the print day (print minus the previous day's print; ex post)
+flat = |move| <= 0.10c (prints carry 4 decimals; AAA itself shows 3); the event must have a previous-day print
+| move | days | net/day | losing | mean |move| |
+|---|---|---|---|---|
+| rose | 22 | +1.44c | 1 | 1.95c |
+| flat | 4 | +4.44c | 0 | 0.05c |
+| fell | 38 | +3.78c | 0 | 1.22c |
+
+by size of the move (terciles of |move|, cents):
+cuts 0.44c / 1.67c
+| |move| | days | net/day | losing |
+|---|---|---|---|
+| small | 23 | +3.59c | 0 |
+| mid | 20 | +4.08c | 0 |
+| big | 21 | +1.37c | 1 |
+
+--- per rung: distance to the centre of the ladder at the quote (strike where the YES mid crosses 50c, ex ante),
+--- distance to the previous day's print (ex ante, public), and margin to the final print (ex post); cents, YES rungs
+71 rungs on 64 days; 1 with no centre crossing
+
+by distance of the rung below the ladder centre at the quote, cents (ex ante):
+| bucket | rungs | net/rung | hit | mean ask |
+|---|---|---|---|---|
+|  -inf to 1.0 | 56 | +2.33c | 0.98 | 95.6c |
+|   1.0 to 2.0 | 11 | +2.37c | 1.00 | 97.5c |
+|   2.0 to 3.0 | 3 | +2.48c | 1.00 | 97.3c |
+
+by distance of the rung below the previous day's print, cents (ex ante):
+| bucket | rungs | net/rung | hit | mean ask |
+|---|---|---|---|---|
+|  -inf to -1.0 | 10 | -5.89c | 0.90 | 95.6c |
+|  -1.0 to 0.0 | 8 | +3.26c | 1.00 | 96.5c |
+|   0.0 to 1.0 | 27 | +3.97c | 1.00 | 95.7c |
+|   1.0 to 2.0 | 11 | +3.47c | 1.00 | 96.3c |
+|   2.0 to 4.0 | 15 | +3.54c | 1.00 | 96.2c |
+
+by margin of the final print above the rung, cents (ex post):
+| bucket | rungs | net/rung | hit | mean ask |
+|---|---|---|---|---|
+|  -inf to 0.0 | 1 | -94.40c | 0.00 | 94.0c |
+|   0.0 to 0.5 | 31 | +4.03c | 1.00 | 95.7c |
+|   0.5 to 1.0 | 26 | +3.80c | 1.00 | 95.9c |
+|   1.0 to 2.0 | 11 | +2.80c | 1.00 | 97.0c |
+|   2.0 to 4.0 | 2 | +2.80c | 1.00 | 97.0c |
+
+by rung price (ask):
+| ask band | rungs | net/rung | hit |
+|---|---|---|---|
+| 90-93c | 6 | +8.11c | 1.00 |
+| 93-95c | 12 | -2.26c | 0.92 |
+| 95-97c | 17 | +4.17c | 1.00 |
+| 97-99c | 31 | +2.22c | 1.00 |
+
+by number of in-band rungs in the event (nested rungs):
+  1 in-band rung(s): 57 rungs, net/rung +3.86c
+  2 in-band rung(s): 14 rungs, net/rung -3.88c
+
+--- losing day(s): every in-band rung, and the whole ladder at the quote
+
+K:KXAAAGASD-26SEP18 close day 2026-09-18, quote frame 2026-09-18 01:00:00Z, 2.98 h before close; day net -46.7c
+final print 4.4687; previous day's print 4.4386; move +3.01c
+  in-band rung K:KXAAAGASD-26SEP18-4.4650: yb 0.96 ya 0.99 pay 1 net +0.9c (floor - print = -0.37c)
+  in-band rung K:KXAAAGASD-26SEP18-4.4700: yb 0.91 ya 0.94 pay 0 net -94.4c (floor - print = +0.13c)
+  ladder at the quote (floor: yb/ya, result):
+    4.4650: 0.96/0.99  result 1
+    4.4700: 0.91/0.94  result 0
+    4.4750: 0.64/0.71  result 0
+    4.4800: 0.36/0.41  result 0
+
+--- does the mean rest on a few days? (cell.py's t on the days after removing the k best days, and the loss day kept)
+  drop  0 best days: n 64, mean +3.01c, t 3.65
+  drop  5 best days: n 59, mean +2.59c, t 2.96
+  drop 10 best days: n 54, mean +2.22c, t 2.36
+  (every winning day pays about the same 3-5c because the price is ~95c; there is no 'few big days': the result
+   is the win frequency, 63 of 64, against a 95.5c break-even price, so it rests on ONE loss not happening more often)
+  winning days: n 63, mean +3.80c, min +0.93c, max +8.42c
+
+--- was there an ask?  same frame rule as cell.py, but keep rungs with no ask (the lead scores only two-sided rungs)
+days with a frame 2.5-3.5 h out: 120; lead cell days (>=1 tradable in-band rung): 64
+rungs with a YES bid 89-99c at that frame: tradable in band 71; with NO ask at all 469; two-sided but spread >5c 2
+no-ask rungs with a bid under 98c (i.e. a rung that could have sat in the band if it had an ask): 5; bid distribution of all no-ask rungs: 95c: 1, 97c: 4, 98c: 60, 99c: 404
+days with a YES-bid 89-99c rung but no tradable in-band rung: 55; days with no such rung at all: 1
+tradable in-band rungs per day (0,1,2,...): 0: 56 days, 1: 57 days, 2: 7 days
+no-ask rungs: 469, of which resolved YES 469, NO 0; mean bid 98.8c. A no-ask rung cannot be bought at all; the lead never scored it.
+mean ask of the scored rungs: 95.99c, mean bid 94.27c, mean spread 1.72c
+history frames are hourly candle CLOSES: one quote an hour, size 0 (unknown).
+
+====================================================================================================
+PART 3  recorded books: KXAAAGASD, rungs with YES mid 90-98c (spread <= 5c), newest frame 2.5-3.5 h before the close
+====================================================================================================
+engine.panel.frames(fine=True): 30-minute frames plus near-close frames (fine frames exist from 2026-12-26 on).
+THIS IS DAYS, NOT MONTHS. Fee per contract = 0.07 x p x (1-p) rounded UP to the cent, ONE contract (the conservative
+book); the 100-lot figure cell.py uses (fee of 100 contracts / 100) is shown beside it.
+
+recorded events that have a settled result and a frame in the window: 12
+
+--- newest frame 2.5-3.5 h before the close (cell.py's rule)
+| event | frame (UTC) | h to close | rung | bid | ask | ask size | result | net 1-lot fee | net 100-lot fee |
+|---|---|---|---|---|---|---|---|---|---|
+| K:KXAAAGASD-26DEC20 | 12-20 02:08 | 2.84 | (no rung in the band) | | | | | | |
+| K:KXAAAGASD-26DEC21 | 12-21 01:50 | 3.15 | (no rung in the band) | | | | | | |
+| K:KXAAAGASD-26DEC22 | 12-22 02:24 | 2.57 | (no rung in the band) | | | | | | |
+| K:KXAAAGASD-26DEC23 | 12-23 02:28 | 2.51 | 3.3550 | 0.95 | 0.96 | 4098 | YES | +3.0c | +3.7c |
+| K:KXAAAGASD-26DEC24 | 12-24 02:26 | 2.53 | (no rung in the band) | | | | | | |
+| K:KXAAAGASD-26DEC25 | 12-25 02:28 | 2.51 | (no rung in the band) | | | | | | |
+| K:KXAAAGASD-26DEC26 | 12-26 02:26 | 2.54 | 3.3500 | 0.94 | 0.95 | 1030 | YES | +4.0c | +4.7c |
+| K:KXAAAGASD-26DEC27 | 12-27 02:27 | 2.53 | 3.3400 | 0.96 | 0.97 | 747 | YES | +2.0c | +2.8c |
+| K:KXAAAGASD-26DEC28 | 12-28 02:28 | 2.50 | (no rung in the band) | | | | | | |
+| K:KXAAAGASD-26DEC29 | 12-29 02:27 | 2.52 | (no rung in the band) | | | | | | |
+| K:KXAAAGASD-26DEC30 | 12-30 02:25 | 2.56 | 3.3350 | 0.94 | 0.95 | 767 | YES | +4.0c | +4.7c |
+| K:KXAAAGASD-26DEC31 | 12-31 02:27 | 2.53 | (no rung in the band) | | | | | | |
+
+4 close days with a rung, 4 rungs; wins 4, losses 0; net per close day, 1-lot fee: +3.25c (min +2.0c); 100-lot fee: +3.96c
+
+--- frame nearest 3.0 h (+-5 min) before the close
+| event | frame (UTC) | h to close | rung | bid | ask | ask size | result | net 1-lot fee | net 100-lot fee |
+|---|---|---|---|---|---|---|---|---|---|
+| K:KXAAAGASD-26DEC22 | 12-22 01:54 | 3.08 | (no rung in the band) | | | | | | |
+| K:KXAAAGASD-26DEC23 | 12-23 01:57 | 3.02 | 3.3550 | 0.94 | 0.95 | 1028 | YES | +4.0c | +4.7c |
+| K:KXAAAGASD-26DEC24 | 12-24 01:57 | 3.03 | 3.3500 | 0.97 | 0.98 | 3015 | YES | +1.0c | +1.9c |
+| K:KXAAAGASD-26DEC25 | 12-25 01:58 | 3.02 | (no rung in the band) | | | | | | |
+| K:KXAAAGASD-26DEC26 | 12-26 01:56 | 3.04 | 3.3500 | 0.97 | 0.98 | 2752 | YES | +1.0c | +1.9c |
+| K:KXAAAGASD-26DEC27 | 12-27 02:03 | 2.92 | 3.3400 | 0.94 | 0.95 | 3049 | YES | +4.0c | +4.7c |
+| K:KXAAAGASD-26DEC28 | 12-28 02:03 | 2.93 | (no rung in the band) | | | | | | |
+| K:KXAAAGASD-26DEC29 | 12-29 02:03 | 2.93 | (no rung in the band) | | | | | | |
+| K:KXAAAGASD-26DEC30 | 12-30 02:02 | 2.94 | 3.3350 | 0.94 | 0.95 | 3051 | YES | +4.0c | +4.7c |
+| K:KXAAAGASD-26DEC31 | 12-31 02:03 | 2.92 | (no rung in the band) | | | | | | |
+
+5 close days with a rung, 5 rungs; wins 5, losses 0; net per close day, 1-lot fee: +2.80c (min +1.0c); 100-lot fee: +3.54c
+
+--- every recorded KXAAAGASD event (12-19 to now): settled?  any frame 2.5-3.5 h out?  in-band rungs at the newest one?
+recorded events seen: 13
+  K:KXAAAGASD-26DEC20  close 2026-12-20 04:59Z  scored-frame-in-window True  in-band rungs 0
+  K:KXAAAGASD-26DEC21  close 2026-12-21 04:59Z  scored-frame-in-window True  in-band rungs 0
+  K:KXAAAGASD-26DEC22  close 2026-12-22 04:59Z  scored-frame-in-window True  in-band rungs 0
+  K:KXAAAGASD-26DEC23  close 2026-12-23 04:59Z  scored-frame-in-window True  in-band rungs 1
+  K:KXAAAGASD-26DEC24  close 2026-12-24 04:59Z  scored-frame-in-window True  in-band rungs 0
+  K:KXAAAGASD-26DEC25  close 2026-12-25 04:59Z  scored-frame-in-window True  in-band rungs 0
+  K:KXAAAGASD-26DEC26  close 2026-12-26 04:59Z  scored-frame-in-window True  in-band rungs 1
+  K:KXAAAGASD-26DEC27  close 2026-12-27 04:59Z  scored-frame-in-window True  in-band rungs 1
+  K:KXAAAGASD-26DEC28  close 2026-12-28 04:59Z  scored-frame-in-window True  in-band rungs 0
+  K:KXAAAGASD-26DEC29  close 2026-12-29 04:59Z  scored-frame-in-window True  in-band rungs 0
+  K:KXAAAGASD-26DEC30  close 2026-12-30 04:59Z  scored-frame-in-window True  in-band rungs 1
+  K:KXAAAGASD-26DEC31  close 2026-12-31 04:59Z  scored-frame-in-window True  in-band rungs 0
+  K:KXAAAGASD-27JAN01  close 2027-01-01 04:59Z  scored-frame-in-window False  in-band rungs 0  (closes 2027-01-01 04:59Z, print not yet in panel.outcomes when this ran: unsettled)
+
+--- raw ladder at the same newest-in-window frame, every recorded settled day: rungs with a YES bid of 80c or more
+    (bid/ask, ask size, result; 'no ask' = nothing to buy; '*' = the rung is in the 90-98c mid band with spread <= 5c)
+  K:KXAAAGASD-26DEC20 @12-20 02:08Z: 3.3100 0.99/no ask; 3.3150 0.99/no ask; 3.3200 0.99/no ask; 3.3250 0.99/no ask; 3.3300 0.99/no ask; 3.3350 0.99/no ask; 3.3400 0.98/no ask
+  K:KXAAAGASD-26DEC21 @12-21 02:20Z: 3.3000 0.99/no ask; 3.3050 0.99/no ask; 3.3100 0.99/no ask; 3.3150 0.99/no ask; 3.3200 0.99/no ask; 3.3250 0.99/no ask; 3.3300 0.99/no ask; 3.3350 0.98/no ask
+  K:KXAAAGASD-26DEC22 @12-22 02:24Z: 3.3000 0.99/no ask; 3.3050 0.99/no ask; 3.3100 0.99/no ask; 3.3150 0.99/no ask; 3.3200 0.99/no ask; 3.3250 0.99/no ask; 3.3300 0.99/no ask; 3.3350 0.99/no ask; 3.3400 0.98/no ask; 3.3450 0.98/0.99 x3655 Y
+  K:KXAAAGASD-26DEC23 @12-23 02:28Z: 3.3100 0.99/no ask; 3.3150 0.99/no ask; 3.3200 0.99/no ask; 3.3250 0.99/no ask; 3.3300 0.99/no ask; 3.3350 0.99/no ask; 3.3400 0.99/no ask; 3.3450 0.99/no ask; 3.3500 0.99/no ask; 3.3550 0.95/0.96 x4098 Y*
+  K:KXAAAGASD-26DEC24 @12-24 02:26Z: 3.3200 0.99/no ask; 3.3250 0.99/no ask; 3.3300 0.99/no ask; 3.3350 0.99/no ask; 3.3400 0.99/no ask; 3.3450 0.99/no ask; 3.3500 0.98/0.99 x8653 Y
+  K:KXAAAGASD-26DEC25 @12-25 02:28Z: 3.3150 0.99/no ask; 3.3200 0.99/no ask; 3.3250 0.99/no ask; 3.3300 0.99/no ask; 3.3350 0.99/no ask; 3.3400 0.99/no ask; 3.3450 0.98/0.99 x4619 Y
+  K:KXAAAGASD-26DEC26 @12-26 02:26Z: 3.3100 0.99/no ask; 3.3150 0.99/no ask; 3.3200 0.99/no ask; 3.3250 0.99/no ask; 3.3300 0.99/no ask; 3.3350 0.99/no ask; 3.3400 0.99/no ask; 3.3450 0.99/no ask; 3.3500 0.94/0.95 x1030 Y*
+  K:KXAAAGASD-26DEC27 @12-27 02:27Z: 3.3100 0.99/no ask; 3.3150 0.99/no ask; 3.3200 0.99/no ask; 3.3250 0.99/no ask; 3.3300 0.99/no ask; 3.3350 0.99/no ask; 3.3400 0.96/0.97 x747 Y*
+  K:KXAAAGASD-26DEC28 @12-28 02:28Z: 3.3000 0.99/no ask; 3.3050 0.99/no ask; 3.3100 0.99/no ask; 3.3150 0.99/no ask; 3.3200 0.99/no ask; 3.3250 0.99/no ask; 3.3300 0.98/no ask
+  K:KXAAAGASD-26DEC29 @12-29 02:27Z: 3.2950 0.99/no ask; 3.3000 0.99/no ask; 3.3050 0.99/no ask; 3.3100 0.99/no ask; 3.3150 0.99/no ask; 3.3200 0.98/0.99 x10793 Y
+  K:KXAAAGASD-26DEC30 @12-30 02:27Z: 3.2900 0.99/no ask; 3.2950 0.99/no ask; 3.3000 0.99/no ask; 3.3050 0.99/no ask; 3.3100 0.99/no ask; 3.3150 0.99/no ask; 3.3200 0.99/no ask; 3.3250 0.99/no ask; 3.3300 0.98/no ask
+  K:KXAAAGASD-26DEC31 @12-31 02:27Z: 3.2950 0.99/no ask; 3.3000 0.99/no ask; 3.3050 0.99/no ask; 3.3100 0.99/no ask; 3.3150 0.99/no ask; 3.3200 0.99/no ask; 3.3250 0.99/no ask; 3.3300 0.99/no ask; 3.3350 0.98/0.99 x3571 Y
+  K:KXAAAGASD-27JAN01: not settled yet (no result in panel.outcomes)
+
+====================================================================================================
+RUN LOG
+====================================================================================================
+run  1: --tried  798  LEAD reproduced: YES 90-98, 2.5-3.5 h; placebos diesel daily + both weeklies (never pooled)
+run  2: --tried  799  neighbouring window YES 90-98, 2-3 h
+run  3: --tried  800  neighbouring window YES 90-98, 3-4 h
+run  4: --tried  801  neighbouring window YES 90-98, 3.5-4.5 h
+run  5: --tried  802  neighbouring window YES 90-98, 4-5 h
+run  6: --tried  803  neighbouring window YES 90-98, 5-6 h
+run  7: --tried  804  neighbouring band YES 85-90, 2.5-3.5 h
+run  8: --tried  805  neighbouring band YES 95-98, 2.5-3.5 h
+run  9: --tried  806  neighbouring band YES 90-95, 2.5-3.5 h
+run 10: --tried  807  placebo alone: KXDIESELD YES 90-98, 2.5-3.5 h
+run 11: --tried  808  placebo alone: KXAAAGASW YES 90-98, 2.5-3.5 h
+run 12: --tried  809  placebo alone: KXDIESELW YES 90-98, 2.5-3.5 h
+
+TOTAL cell.py runs in this task: 12  (798 + 12 = 810 looks counted fund-wide for this lead)
+each run also prints 4-7 horizon rows and a mirror row; those are not separately counted in --tried.
