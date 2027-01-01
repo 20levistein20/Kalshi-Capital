@@ -31,3 +31,6 @@ Killed now. Re-open only if a re-run on near-close two-minute frames (after the 
 ## Sources
 - `research/notes/p1-samestrike-lock-scan-2026-12-30.md` (+ .out.txt, near-miss script and output, subagent blind re-derivation matched)
 - `research/notes/p1-history-rerun-brent-2026-12-27.md`: the model leg on hourly history loses.
+
+## Re-open test, 2027-01-01 (Quant P1)
+Run on 3,598 frames including the two-minute near-close frames after the 12-31 22:00Z triple close: 0 locks of 2,294 same-strike and 119,450 nested pairs; best net -1c; 0 closes against the bar of 5. Blind re-derivation identical. Stays killed. `research/notes/p1-lock-fine-and-1231-gates-2027-01-01.md`.
