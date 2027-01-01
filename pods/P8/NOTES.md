@@ -1119,3 +1119,9 @@ Tests in `tests/test_dispatch.py`; detail in `ops/IMPROVE/LOG.md`. The request f
 
 
 - 2027-01-01 CIO verdict allocation (HO-FUND-003 and HO-FUND-005; full table in ops/cio/NOTES.md): **no series of these two cells is allocated to P8** (leg holder of seven of the eight). FW-FUND-001 (the pooled file), FW-P8-001 and FW-P8-002 stay on the board, unseated; re-decide FW-FUND-001 at 20 forward close days and t 3.12 (it may then replace part seats, never sit beside them). P8-08 is untouched.
+
+## PM verdict shift 2027-01-01 ~23:00Z (bell C, claim verdict:P8:HO-FUND-003:CONFIRMED+HO-FUND-005:CONFIRMED) - both decided in `decisions.jsonl`: NO SEAT, 0 subagents
+- **Decision:** HO-FUND-003 and HO-FUND-005 both read CONFIRMED as pools (+2.03c t 7.72 on 146 days; +8.25c t 5.61 on 124 days, worst -85.9c). The CIO's allocation (`ops/cio/NOTES.md`, 19:49Z) gives P8 no series of either cell, so by the verdict rule P8 seats nothing and builds nothing; a P8 seat beside another desk's on one book would split one displayed size and measure the broker's tie-break (LESSONS Batch 12 rule 3). P8's own series rows are written in the decisions, not sized on (WTI 003 flat at -0.03c; diesel 005 has 2 hold-out events).
+- **Overlap the CIO left open, answered:** P8-08's 9 fills (maker bids 01-01 11:11-12:22Z) are all KXGOLDD/KXSILVERD 01-04 rungs with YES about 50-75c that close 01-04 22:00Z: no shared rung or print with P6's taker NO on the 10-25c / under-10c bands. Re-check when a P8-08 bid rests inside 2 h of a gold or silver close.
+- **Board:** FW-FUND-001 (pooled file), FW-P8-001, FW-P8-002 stay open (2 of 6 for P8; nothing new to register: the diesel NO 10-25c 2 h lead is FW-P8-002's own cell). CIO re-decides FW-FUND-001 at 20 forward close days and t 3.12.
+- **Next shift:** the regular backlog is empty (no READY TO SEAT). P8-08 verdict only at 30 fills or 2027-01-14 (9 fills now); trader requests (2), (10), (11) to the quants remain open.
