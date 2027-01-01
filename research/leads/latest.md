@@ -1,6 +1,6 @@
 # The lead table: one declared grid, by close day, ranked by when the board could read it
 
-Generated 2027-01-01 06:55Z by `scripts/leads.py`. In-sample history only (close days 2026-08-22 to 2026-12-19; the hold-out is not opened). Grid: 7 windows x 6 bands x 2 sides x every pool = 3360 cells looked at, **798 with 20+ close days counted**. The scan's own bar: t 3.84 (one-sided 0.05 over 798). The forward board's bar: t 3.12, 20 close days at least.
+Generated 2027-01-01 15:57Z by `scripts/leads.py`. In-sample history only (close days 2026-08-22 to 2026-12-19; the hold-out is not opened). Grid: 7 windows x 6 bands x 2 sides x every pool = 3360 cells looked at, **798 with 20+ close days counted**. The scan's own bar: t 3.84 (one-sided 0.05 over 798). The forward board's bar: t 3.12, 20 close days at least.
 
 **This is a list of proposals, not evidence.** Hourly closing quotes, no size, the ask assumed takeable, 798 cells looked at. A row's next step is `cell.py` with `--tried 798` (mirror, horizons, recorded size), then `forward.py register` for a gated file and a hold-out registration only for a cell you would seat with size. A short-tail book (wins a few cents, loses 90) flatters t: read `losing days` first. `readable by` assumes the in-sample mean and spread hold forward; the figure in brackets assumes half the mean.
 
@@ -10,10 +10,10 @@ Counts: SURVIVES THE SCAN 6, LEAD UNDER THE SCAN'S BAR 24, UNPROVEN (no losing d
 
 | # | pool | desk | side, YES mid | h to settle | close days (a week) | net / day | t | losing days | worst | halves | days to the board's bar (at half the mean) | readable by (at half) | a group without its strongest series |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | KXNATGASD | P3,P8 | NO 10-25c | 1h | 49 (3.0) | +10.85c | +4.98 | 2 | -86.8c | +9.42 / +12.21 | 20 (78) | 2027-02-17 (2027-07-05) | - |
-| 2 | DAILY | - | NO 10-25c | 1h | 90 (5.2) | +7.85c | +4.54 | 12 | -81.1c | +8.26 / +7.43 | 43 (171) | 2027-02-27 (2027-08-17) | +5.92c, t +2.52 on 81 days (no KXAAAGASD) |
+| 1 | KXNATGASD | P3,P8 | NO 10-25c | 1h | 49 (3.0) | +10.85c | +4.98 | 2 | -86.8c | +9.42 / +12.21 | 20 (78) | 2027-02-18 (2027-07-05) | - |
+| 2 | DAILY | - | NO 10-25c | 1h | 90 (5.2) | +7.85c | +4.54 | 12 | -81.1c | +8.26 / +7.43 | 43 (171) | 2027-02-28 (2027-08-17) | +5.92c, t +2.52 on 81 days (no KXAAAGASD) |
 | 3 | KXDIESELD | P2,P4,P8 | NO 10-25c | 2h | 40 (2.3) | +10.38c | +4.08 | 1 | -85.9c | +12.79 / +7.97 | 24 (94) | 2027-03-14 (2027-10-10) | - |
-| 4 | ALL | - | NO 2-10c | 1h | 114 (6.6) | +1.90c | +4.01 | 8 | -36.8c | +2.20 / +1.60 | 70 (277) | 2027-03-15 (2027-10-19) | +1.54c, t +2.84 on 101 days (no KXAAAGASD) |
+| 4 | ALL | - | NO 2-10c | 1h | 114 (6.6) | +1.90c | +4.01 | 8 | -36.8c | +2.20 / +1.60 | 70 (277) | 2027-03-16 (2027-10-20) | +1.54c, t +2.84 on 101 days (no KXAAAGASD) |
 | 5 | KXCOPPERD | P7 | NO 2-10c | 12h | 45 (2.7) | +2.11c | +3.93 | 2 | -17.8c | +1.41 / +2.77 | 29 (114) | 2027-03-17 (2027-10-22) | - |
 | 6 | DAILY | - | NO 2-10c | 1h | 114 (6.6) | +2.09c | +3.95 | 6 | -46.7c | +2.11 / +2.07 | 72 (286) | 2027-03-18 (2027-10-29) | +1.53c, t +1.54 on 109 days (no KXWTI) |
 
@@ -30,26 +30,26 @@ Next command for each row (paste, add `--out research/notes/<name>.md`):
 
 | # | pool | desk | side, YES mid | h to settle | close days (a week) | net / day | t | losing days | worst | halves | days to the board's bar (at half the mean) | readable by (at half) | a group without its strongest series |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | KXAAAGASD | P2,P4,P8 | YES 90-98c | 3h | 64 (3.7) | +3.01c | +3.65 | 1 | -46.7c | +2.01 / +4.02 | 47 (188) | 2027-03-30 (2027-12-19) | - |
+| 1 | KXAAAGASD | P2,P4,P8 | YES 90-98c | 3h | 64 (3.7) | +3.01c | +3.65 | 1 | -46.7c | +2.01 / +4.02 | 47 (188) | 2027-03-30 (2027-12-20) | - |
 | 2 | KXSILVERD | P6,P8 | NO 2-10c | 12h | 51 (3.1) | +2.28c | +3.53 | 2 | -22.8c | +1.83 / +2.70 | 40 (160) | 2027-04-02 (2027-12-31) | - |
 | 3 | ALL | - | NO 2-10c | 2h | 114 (6.6) | +1.56c | +3.37 | 12 | -30.7c | +2.20 / +0.91 | 98 (391) | 2027-04-14 (2028-02-17) | +1.33c, t +2.60 on 102 days (no KXAAAGASD) |
 | 4 | ALL | - | NO 10-25c | 1h | 95 (5.5) | +6.24c | +3.19 | 16 | -84.9c | +7.77 / +4.75 | 91 (364) | 2027-04-26 (2028-04-05) | +4.37c, t +1.77 on 86 days (no KXAAAGASD) |
 | 5 | KXGOLDD | P6,P8 | NO 10-25c | 6h | 66 (4.0) | +8.24c | +2.88 | 6 | -85.9c | +10.55 / +5.93 | 78 (311) | 2027-05-18 (2028-07-01) | - |
 | 6 | WEEKLY | - | YES 75-90c | 3h | 33 (2.0) | +9.46c | +2.89 | 2 | -83.0c | +7.14 / +11.65 | 39 (154) | 2027-05-19 (2028-06-30) | +8.55c, t +2.32 on 29 days (no KXEIACRUDEW) |
-| 7 | KXCOPPERD | P7 | NO 2-10c | 6h | 65 (3.9) | +1.69c | +2.78 | 2 | -30.5c | +1.57 / +1.81 | 82 (328) | 2027-05-27 (2028-08-08) | - |
-| 8 | KXNATGASD | P3,P8 | YES 90-98c | 12h | 23 (1.4) | +3.23c | +2.70 | 1 | -21.1c | +2.88 / +3.56 | 31 (123) | 2027-06-06 (2028-09-12) | - |
-| 9 | KXDIESELD | P2,P4,P8 | YES 50-75c | 3h | 23 (1.3) | +18.62c | +2.75 | 3 | -69.5c | +12.54 / +24.21 | 30 (119) | 2027-06-06 (2028-09-13) | - |
-| 10 | WEEKLY | - | YES 50-75c | 2h | 21 (1.3) | +16.90c | +2.68 | 4 | -64.5c | +18.69 / +15.27 | 29 (114) | 2027-06-11 (2028-09-27) | +13.65c, t +1.78 on 21 days (no KXNATGASW) |
-| 11 | WEEKLY | - | YES 75-90c | 2h | 31 (1.9) | +10.09c | +2.67 | 2 | -91.6c | +3.72 / +16.06 | 43 (171) | 2027-06-12 (2028-10-07) | +9.09c, t +2.02 on 26 days (no KXEIACRUDEW) |
+| 7 | KXCOPPERD | P7 | NO 2-10c | 6h | 65 (3.9) | +1.69c | +2.78 | 2 | -30.5c | +1.57 / +1.81 | 82 (328) | 2027-05-28 (2028-08-09) | - |
+| 8 | KXNATGASD | P3,P8 | YES 90-98c | 12h | 23 (1.4) | +3.23c | +2.70 | 1 | -21.1c | +2.88 / +3.56 | 31 (123) | 2027-06-07 (2028-09-13) | - |
+| 9 | KXDIESELD | P2,P4,P8 | YES 50-75c | 3h | 23 (1.3) | +18.62c | +2.75 | 3 | -69.5c | +12.54 / +24.21 | 30 (119) | 2027-06-07 (2028-09-13) | - |
+| 10 | WEEKLY | - | YES 50-75c | 2h | 21 (1.3) | +16.90c | +2.68 | 4 | -64.5c | +18.69 / +15.27 | 29 (114) | 2027-06-12 (2028-09-28) | +13.65c, t +1.78 on 21 days (no KXNATGASW) |
+| 11 | WEEKLY | - | YES 75-90c | 2h | 31 (1.9) | +10.09c | +2.67 | 2 | -91.6c | +3.72 / +16.06 | 43 (171) | 2027-06-13 (2028-10-08) | +9.09c, t +2.02 on 26 days (no KXEIACRUDEW) |
 | 12 | KXNATGASD | P3,P8 | YES 90-98c | 1h | 54 (3.3) | +1.73c | +2.59 | 2 | -23.0c | +1.76 / +1.71 | 79 (314) | 2027-06-20 (2028-11-06) | - |
-| 13 | KXDIESELD | P2,P4,P8 | NO 10-25c | 1h | 27 (1.6) | +9.16c | +2.57 | 1 | -81.1c | +13.13 / +5.48 | 40 (160) | 2027-06-28 (2028-12-12) | - |
-| 14 | KXAAAGASD | P2,P4,P8 | NO 10-25c | 1h | 39 (2.3) | +9.10c | +2.56 | 2 | -86.8c | +13.99 / +4.45 | 58 (232) | 2027-06-28 (2028-12-15) | - |
+| 13 | KXDIESELD | P2,P4,P8 | NO 10-25c | 1h | 27 (1.6) | +9.16c | +2.57 | 1 | -81.1c | +13.13 / +5.48 | 40 (160) | 2027-06-28 (2028-12-13) | - |
+| 14 | KXAAAGASD | P2,P4,P8 | NO 10-25c | 1h | 39 (2.3) | +9.10c | +2.56 | 2 | -86.8c | +13.99 / +4.45 | 58 (232) | 2027-06-29 (2028-12-15) | - |
 | 15 | DAILY | - | NO 2-10c | 2h | 114 (6.6) | +1.58c | +2.53 | 9 | -47.0c | +2.22 / +0.95 | 174 (695) | 2027-07-03 (2029-01-02) | +0.97c, t +0.91 on 109 days (no KXWTI) |
 | 16 | WEEKLY | - | YES 50-75c | 6h | 28 (1.7) | +14.57c | +2.51 | 5 | -69.5c | +21.92 / +7.22 | 44 (174) | 2027-07-04 (2028-12-28) | +10.05c, t +1.50 on 23 days (no KXAAAGASW) |
 | 17 | KXBRENTD | P1,P2,P8 | NO 10-25c | 2h | 50 (3.0) | +8.22c | +2.44 | 3 | -86.8c | +10.71 / +5.73 | 82 (327) | 2027-07-10 (2029-01-29) | - |
-| 18 | KXCOPPERD | P7 | NO 75-90c | 24h | 53 (3.2) | +14.28c | +2.25 | 34 | -27.4c | +13.73 / +14.81 | 103 (410) | 2027-08-14 (2029-06-16) | - |
+| 18 | KXCOPPERD | P7 | NO 75-90c | 24h | 53 (3.2) | +14.28c | +2.25 | 34 | -27.4c | +13.73 / +14.81 | 103 (410) | 2027-08-15 (2029-06-17) | - |
 | 19 | KXWTI | P1,P2,P8 | NO 50-75c | 48h | 37 (2.3) | +17.30c | +2.22 | 15 | -48.7c | +2.49 / +31.34 | 74 (293) | 2027-08-17 (2029-06-22) | - |
-| 20 | ALL | - | YES 90-98c | 1h | 102 (5.9) | +1.30c | +2.24 | 14 | -28.4c | +2.29 / +0.31 | 199 (794) | 2027-08-23 (2029-07-23) | +0.92c, t +1.38 on 95 days (no KXDIESELD) |
+| 20 | ALL | - | YES 90-98c | 1h | 102 (5.9) | +1.30c | +2.24 | 14 | -28.4c | +2.29 / +0.31 | 199 (794) | 2027-08-23 (2029-07-24) | +0.92c, t +1.38 on 95 days (no KXDIESELD) |
 
 4 more in `latest.json`.
 
