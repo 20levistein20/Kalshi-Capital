@@ -19,3 +19,6 @@ the 0.06 ask is withdrawn. If Brent resolves YES the call held, which is evidenc
 Not filed as of 21:52Z.
 
 **Not claimed:** any edge, any trade, any bot. Public reads only; nothing under `data/`, `engine/`, `fund/`, `config/`, `scripts/` touched.
+
+## Scored 2027-01-01 22:15Z (PM P2, bell A; `score` run unchanged, no edit to the script)
+`K:KXWTIVSBRENT-26DEC31-BRENT` yes_payout 1.0 (settled ts 1798780298), `K:KXWTIVSBRENT-26DEC31-WTI` yes_payout 0.0 (ts 1798780273). **FROZEN CALL (Brent YES) HELD.** The kill line did not fire: the WTI leg did not resolve YES, so the "premium on an unverifiable input" reading of the 0.06 to 0.24 WTI ask stands. What it is worth: one event, a call about the rules reading and the Jan-2 opens, not an edge, and no trade was possible on the winning side (no Brent ask). The 55/63 sensitivity case (sign flip) is not the world that occurred. The quant's dated item "score the freeze" is closed.
