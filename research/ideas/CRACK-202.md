@@ -5,7 +5,7 @@ family: crack
 desk: P2
 mandate: P2
 author: "quant P2 (launch)"
-status: seated
+status: killed
 claimed_by: null
 created: 2026-12-19
 ---
@@ -43,3 +43,10 @@ Structural breaks (pipeline, export-ban, sanctions) so the spread does not rever
 ## Sources
 - [EIA Today in Energy, crack spreads](https://www.eia.gov/todayinenergy/detail.php?id=3710) — opened: WTI-based 3:2:1 crack spreads averaged about $27/bbl in 2011 versus about $8 on LLS, i.e. crack and crude-differential levels depend on the benchmark and drift (so the mean must be re-estimated, not hard-coded).
 - Fund docs: STRATEGY_GUIDE.md section 5; research/notes/commodity-universe-2026-12-19.md.
+
+## Kill (Head of Research sweep, 2027-01-01)
+Prong fired: "no entry in 5 days (idle rule) means the hurdle is mis-set". Evidence, all from the ledger (`data/fund/events.jsonl`, `data/fills/2026-12-23.jsonl`, `data/accounts/P2-02.json`, `P2-04.json`):
+- The idea's seated bots were P2-02 (seated 2026-12-20 20:49Z, 0 fills, replaced by the PM 12-21 01:50Z) and its open-book mutant P2-04 (seated 12-21 01:50Z). P2-04's one entry was 12-23 07:35Z (long diesel / short WTI, z -2.06) and its one exit 12-23 14:12Z ("fit lost"), net -$29.69 after $10.72 fees: 5 fills, 1 round trip, 0 wins.
+- It then made no entry and no fill for 5.4 days (from the 12-23 14:12Z exit; 5.7 days from the entry) and the Referee retired it by code on 2026-12-29 00:01Z, cause `idle`, detail "no fills for 5.4 days" (event `bot_retired`, ts 1798502477). That is the pre-declared idle-rule condition, met on the ledger.
+- Read with care: the energy perps were shut 12-24 18:45Z to 12-27 23:00Z (76 h) and the idle rule does not count closed hours, so part of the silence is the holiday, and a fired "hurdle mis-set" is a reading of the declared rule, not a measurement that the hurdle is wrong. The other prongs are untouched: round trips 1 of 40 (net -$29.69), half-life not measured. Nothing in the ledger rescues the idea either: the desk has 0 bots, and CRACK-205, -207, -209, -230 are measured nulls or rejected on the cost wall.
+- Bot status: P2-02 retired (PM, 12-21), P2-04 retired (idle, 12-29). No seated bot remains for this idea. Reopen only with a new pre-registration.

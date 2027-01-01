@@ -1,0 +1,171 @@
+## 0. Inputs
+  AAA prints: panel.prints series KXAAAGASD (Kalshi expiration_value, 4 dp), 22 days 2026-12-10 to 2026-12-31; source tags: ['history', 'settle_values']
+  RBOB perp candles: cache 312 rows 2026-12-10 16:00:00+00:00 -> 2026-12-31 01:00:00+00:00; panel.perp_candles (archive+cache) 312 rows, identical ts/close: True
+  days with fewer than 20 hourly RBOB candles in the 24 h to 22Z (weekend / holiday / last partial day): [('2026-12-10', 7), ('2026-12-12', 0), ('2026-12-13', 0), ('2026-12-19', 0), ('2026-12-20', 0), ('2026-12-24', 19), ('2026-12-25', 0), ('2026-12-26', 0), ('2026-12-27', 0), ('2026-12-31', 3)]
+
+## 1. AAA print path (KXAAAGASD settlement print, dollars) and RBOB 22Z close, lag-6 RBOB, margin
+  date        print    chg(c)   RBOB22   RBOB22(d-6)  margin(print-RBOB22(d-6))
+  2026-12-10  3.4631    +nan   2.4694   None       
+  2026-12-11  3.4514   -1.17   2.3434   None       
+  2026-12-12  3.4339   -1.75   2.3434   None       
+  2026-12-13  3.4228   -1.11   2.3434   None       
+  2026-12-14  3.4171   -0.57   2.3384   None       
+  2026-12-15  3.3967   -2.04   2.3276   None       
+  2026-12-16  3.3793   -1.74   2.4156   2.4694       0.9099
+  2026-12-17  3.3662   -1.31   2.4581   2.3434       1.0228
+  2026-12-18  3.3662   +0.00   2.4647   2.3434       1.0228
+  2026-12-19  3.3491   -1.71   2.4647   2.3434       1.0057
+  2026-12-20  3.3424   -0.67   2.4647   2.3384       1.0040
+  2026-12-21  3.3403   -0.21   2.4832   2.3276       1.0127
+  2026-12-22  3.3506   +1.03   2.5074   2.4156       0.9350
+  2026-12-23  3.3592   +0.86   2.4712   2.4581       0.9011
+  2026-12-24  3.3541   -0.51   2.4255   2.4647       0.8894
+  2026-12-25  3.3492   -0.49   2.4255   2.4647       0.8845
+  2026-12-26  3.3508   +0.16   2.4255   2.4647       0.8861
+  2026-12-27  3.3413   -0.95   2.4255   2.4832       0.8581
+  2026-12-28  3.3348   -0.65   2.4214   2.5074       0.8274
+  2026-12-29  3.3290   -0.58   2.4317   2.4712       0.8578
+  2026-12-30  3.3370   +0.80   2.4420   2.4255       0.9115
+  2026-12-31  3.3380   +0.10   2.4489   2.4255       0.9125
+  new days 12-22..12-31 (n=10): print 3.3403 -> 3.3380, net -0.23c, up-days ['12-22', '12-23', '12-26', '12-30', '12-31'] (+2.95c), down-days 5, peak 3.3592 on 2026-12-23
+  registration-window check: 12-21 print 3.3403 (the idea started its paths from 3.3424, which is the 12-20 print 3.3424; the idea's 12-21 +0.01c was a bracket-mid artefact, exact change -0.21c); 12-17 -> 12-18 exact change +0.00c (the idea had -1.00c)
+  RBOB22 moves after 12-21 (c): 12-22 +2.4, 12-23 -3.6, 12-24 -4.6, 12-25 +0.0, 12-26 +0.0, 12-27 +0.0, 12-28 -0.4, 12-29 +1.0, 12-30 +1.0, 12-31 +0.7
+  RBOB22 12-21 2.4832 -> 12-30 2.4420 (-4.12c); peak 2.5074 on 2026-12-22
+
+## 2. The registered paths and the same rules with the RBOB that actually printed (start 3.3424, as declared)
+  (a) as registered (RBOB held flat after 12-22 00Z): reproduces the idea's section-5 table
+  rule                            12-22    12-23    12-24    12-25    12-26    12-27    12-28    12-29    12-30    12-31
+  random walk                    3.3424   3.3424   3.3424   3.3424   3.3424   3.3424   3.3424   3.3424   3.3424   3.3424
+  E exp margin 0.75              3.3385   3.3356   3.3330   3.3304   3.3278   3.3258   3.3237   3.3217   3.3198   3.3179
+  E exp margin 0.93              3.3426   3.3448   3.3473   3.3497   3.3519   3.3550   3.3579   3.3607   3.3633   3.3658
+  E exp margin 1.014             3.3468   3.3530   3.3593   3.3653   3.3710   3.3773   3.3833   3.3890   3.3944   3.3995
+  S slew 1.15c/day               3.3539   3.3654   3.3769   3.3884   3.3999   3.4114   3.4229   3.4344   3.4459   3.4574
+  slew 2.3c/day                  3.3654   3.3884   3.4114   3.4344   3.4574   3.4804   3.4974   3.4974   3.4974   3.4974
+  full lag-6 pass-through        3.4296   3.4721   3.4787   3.4787   3.4787   3.4972   3.4974   3.4974   3.4974   3.4974
+  (b) with realised RBOB (RBOB22(d-6) as it printed)
+  rule                            12-22    12-23    12-24    12-25    12-26    12-27    12-28    12-29    12-30    12-31
+  random walk                    3.3424   3.3424   3.3424   3.3424   3.3424   3.3424   3.3424   3.3424   3.3424   3.3424
+  E exp margin 0.75              3.3385   3.3356   3.3330   3.3304   3.3278   3.3258   3.3242   3.3220   3.3188   3.3156
+  E exp margin 0.93              3.3426   3.3448   3.3473   3.3497   3.3519   3.3550   3.3591   3.3612   3.3611   3.3610
+  E exp margin 1.014             3.3468   3.3530   3.3593   3.3653   3.3710   3.3773   3.3845   3.3895   3.3920   3.3944
+  S slew 1.15c/day               3.3539   3.3654   3.3769   3.3884   3.3999   3.4114   3.4229   3.4344   3.4395   3.4395
+  slew 2.3c/day                  3.3654   3.3884   3.4114   3.4344   3.4574   3.4804   3.5034   3.4919   3.4804   3.4689
+  full lag-6 pass-through        3.4296   3.4721   3.4787   3.4787   3.4787   3.4972   3.5214   3.4852   3.4395   3.4395
+  ACTUAL print                   3.3506   3.3592   3.3541   3.3492   3.3508   3.3413   3.3348   3.3290   3.3370   3.3380
+  realised lagged target T(d)=RBOB22(d-6)+1.014: 12-22 3.4296, 12-23 3.4721, 12-24 3.4787, 12-25 3.4787, 12-26 3.4787, 12-27 3.4972, 12-28 3.5214, 12-29 3.4852, 12-30 3.4395, 12-31 3.4395
+
+  path errors (print - rule, cents) over the 10 new days, start 3.3424 as declared; paths accumulate, so the 10 days are ONE episode, not 10 observations
+  rule                           regMAE  regRMSE  regBias     relMAE  relRMSE  relBias
+  random walk                      0.84     0.94    +0.20       0.84     0.94    +0.20
+  E exp margin 0.75                1.70     1.77    +1.70       1.72     1.81    +1.72
+  E exp margin 0.93                1.54     1.87    -0.95       1.48     1.80    -0.90
+  E exp margin 1.014               3.15     3.88    -2.95       3.09     3.79    -2.89
+  S slew 1.15c/day                 6.12     7.38    -6.12       5.88     7.01    -5.88
+  slew 2.3c/day                   10.83    12.18   -10.83      10.38    11.62   -10.38
+  full lag-6 pass-through         13.81    14.07   -13.81      12.77    13.11   -12.77
+
+## 3. The pre-declared kill condition, scored as written
+  KXAAAGASD-26DEC28 rung results held by the panel: 17 rungs, strikes 3.3..3.38; highest YES 3.33, lowest NO 3.335
+  settle in (3.33, 3.335]  bracket midpoint x = 3.3325; settlement print 3.3348; W-28 print 3.3348 (same number, as the idea says: Monday)
+  L as in the idea: frame 12-22 05:58Z probit crossing 3.3633  (idea: 3.3633)
+  L strict (last W-28 frame at least 6 days before the 04:59Z close, 12-22 04:57Z): 3.3633
+  frames used: 12-21 15:37Z=3.3251, 12-21 16:08Z=3.3332, 12-21 16:39Z=3.335, 12-21 17:10Z=3.3395, 12-21 17:40Z=3.3424, 12-21 18:11Z=3.3458, 12-21 18:42Z=3.3542, 12-21 19:12Z=3.3566, 12-21 19:43Z=3.3571, 12-21 20:14Z=3.3596, 12-21 20:44Z=3.3596, 12-21 21:16Z=3.3637, 12-21 21:47Z=3.3667, 12-21 22:17Z=3.3659, 12-21 22:49Z=3.3661, 12-21 23:20Z=3.3683, 12-21 23:50Z=3.3683, 12-22 00:21Z=3.3677, 12-22 00:52Z=3.3667, 12-22 01:23Z=3.367, 12-22 01:54Z=3.3666, 12-22 02:24Z=3.3683, 12-22 02:55Z=3.3667, 12-22 03:26Z=3.3649, 12-22 03:56Z=3.3631, 12-22 04:26Z=3.3627, 12-22 04:57Z=3.3633, 12-22 05:27Z=3.3627, 12-22 05:58Z=3.3633, 12-22 06:29Z=3.3633, 12-22 06:59Z=3.3639, 12-22 07:30Z=3.3649, 12-22 08:02Z=3.365, 12-22 08:32Z=3.3682, 12-22 09:02Z=3.3664, 12-22 09:32Z=3.3746, 12-22 10:04Z=3.3692, 12-22 10:35Z=3.3689, 12-22 11:05Z=3.3712, 12-22 11:36Z=3.3708
+
+  x = 3.3325   (S registered 3.4229; S with realised RBOB 3.4229; L 3.3633)
+  (1) S beats L iff x > 3.393: x = 3.3325 -> NO.  S supported iff x >= 3.405: NO.  S falsified iff x <= 3.380: YES.
+      absolute errors at the print 3.3348: S 8.81c (registered path) / 8.81c (realised RBOB), L 2.85c, random walk from 12-21 print 0.55c, E(1.014) 4.85c; S closer than L: False
+  (2) rockets: p22 = 3.3506; x - p22 = -1.81c; NOT DEFINED (x - p22 < 0: AAA fell again, the idea says the lag-6 premise is dead)
+      descriptive only (not the registered r): the 2 rising days 12-22, 12-23 averaged +0.94c/day = 0.85 x the 1.11c/day fall speed, against S's 1.15c/day for 6+ days; then 5 down-days of 8 (12-24..12-31)
+  exclusion test for the 12-28 event: |S - L| = 5.96c (>= 1c: scorable); RBOB22 over the 6-day lag window at registration 12-15 -> 12-21 +15.56c (>= 5c: scorable); lagged RBOB22(12-22) - RBOB22(12-15) +17.98c
+  VERDICT on (1): S falsified (x <= 3.380) and S did not beat L. (2): undefined. The realised-RBOB path is further from the print, not closer.
+
+## 4. Which lag the new days imply: margin = print(d) - RBOB22(d - L); lower sd = steadier margin (descriptive, ONE episode)
+  L | 12-17..21 (n=5) mean sd(c) | 12-22..31 (n=10) mean sd(c) | 12-17..31 (n=15) mean sd(c)
+   0|  0.886   1.81       | 0.902   2.44       | 0.897   2.37      
+   1|  0.899   2.81       | 0.899   2.30       | 0.899   2.48      
+   2|  0.927   6.23       | 0.896   2.29       | 0.906   4.30      
+   3|  0.952   6.93       | 0.893   2.27       | 0.913   5.21      
+   4|  0.976   6.03       | 0.889   2.16       | 0.918   5.68      
+   5|  0.999   3.75       | 0.885   2.31       | 0.923   6.09      
+   6|  1.014   0.81       | 0.886   3.00       | 0.929   6.50      
+   7|  0.985   4.50       | 0.896   5.26       | 0.926   6.55      
+   8|  0.975   4.50       | 0.905   6.47       | 0.925   6.76      
+   9|  0.959   5.58       | 0.918   7.06       | 0.927   6.96      
+  10|     n/a           | 0.934   6.93       | 0.934   6.81      
+  lag with the smallest margin sd, window reg: 6 (sd 0.81c); lag 6 sd 0.81c
+  lag with the smallest margin sd, window new: 4 (sd 2.16c); lag 6 sd 3.00c
+  lag with the smallest margin sd, window all: 0 (sd 2.37c); lag 6 sd 6.50c
+
+  Daily changes: corr(dPrint(d), dRBOB22(d-L)) over d = 12-11..12-31 (n=21; the RBOB22 change is 0 on weekend and holiday days)
+  L: 0:-0.04(n21)  1:+0.30(n20)  2:+0.12(n19)  3:-0.17(n18)  4:+0.40(n17)  5:+0.50(n16)  6:+0.46(n15)  7:-0.06(n14)  8:+0.31(n13)  9:+0.17(n12)  10:+0.02(n11)    (1/sqrt(n) = 0.22)
+  new days only (n=10): 0:+0.16  1:+0.64  2:+0.08  3:+0.11  4:+0.46  5:+0.47  6:+0.32    (1/sqrt(n) = 0.32)
+  the two rise days 12-22/12-23 sit exactly 6 days after the two rebound sessions 12-16 (+8.8c) and 12-17 (+4.2c): lag 6 at one episode; the retail margin then fell from 1.014 to 0.827 (lag-6 margin, minimum over the new days)
+
+## 5. The benchmark that beat every level/momentum model: the ladder's own centre (fuel-centre note protocol: 17:00Z of the decision day,
+##    first frame in [T, T+3h], linear 0.5 crossing of YES mids, rungs with spread <= 30c)
+  K:KXAAAGASW-26DEC28 (print 3.3348); errors = print - forecast, cents
+   h  decision      ladder centre   RW      AR      S(reanchored)  E1.014(reanchored)   | errors: ladder    RW      AR      S       E
+   1  2026-12-27 17Z     3.3351      3.3413  3.3341  3.3528        3.3503            |   -0.03   -0.65   +0.07   -1.80   -1.55 
+   2  2026-12-26 17Z     3.3326      3.3508  3.3529  3.3738        3.3663            |   +0.22   -1.60   -1.81   -3.90   -3.15 
+   3  2026-12-25 17Z     3.3457      3.3492  3.3405  3.3837        3.3707            |   -1.09   -1.44   -0.57   -4.89   -3.59 
+   4  2026-12-24 17Z     3.3312      3.3541  3.3434  3.4001        3.3802            |   +0.36   -1.93   -0.86   -6.53   -4.54 
+   5  2026-12-23 17Z     3.3404      3.3592  3.3796  3.4167        3.3892            |   -0.56   -2.44   -4.48   -8.19   -5.44 
+   6  2026-12-22 17Z     3.3699      3.3506  3.3770  3.4196        3.3875            |   -3.51   -1.58   -4.22   -8.48   -5.27 
+   7  2026-12-21 17Z     3.3395      3.3403  3.3346  3.4208        3.3798            |   -0.47   -0.55   +0.02   -8.60   -4.50 
+   ladder  mean abs error  0.89c  rmse  1.42c  bias -0.73c  (n horizons 7; horizons of one event are NOT independent)
+   RW      mean abs error  1.46c  rmse  1.58c  bias -1.46c  (n horizons 7; horizons of one event are NOT independent)
+   AR      mean abs error  1.72c  rmse  2.46c  bias -1.69c  (n horizons 7; horizons of one event are NOT independent)
+   S       mean abs error  6.06c  rmse  6.52c  bias -6.06c  (n horizons 7; horizons of one event are NOT independent)
+   E       mean abs error  4.01c  rmse  4.20c  bias -4.01c  (n horizons 7; horizons of one event are NOT independent)
+
+  K:KXAAAGASM-26DEC31 (print 3.3380); errors = print - forecast, cents
+   h  decision      ladder centre   RW      AR      S(reanchored)  E1.014(reanchored)   | errors: ladder    RW      AR      S       E
+   1  2026-12-30 17Z     3.3424      3.3370  3.3431  3.3485        3.3421            |   -0.44   +0.10   -0.51   -1.05   -0.41 
+   2  2026-12-29 17Z     3.3393      3.3290  3.3213  3.3520        3.3398            |   -0.13   +0.90   +1.67   -1.40   -0.18 
+   3  2026-12-28 17Z     3.3219      3.3348  3.3233  3.3693        3.3518            |   +1.61   +0.32   +1.47   -3.13   -1.38 
+   4  2026-12-27 17Z     3.3144      3.3413  3.3214  3.3873        3.3651            |   +2.36   -0.33   +1.66   -4.93   -2.71 
+   5  2026-12-26 17Z     3.3102      3.3508  3.3546  3.4083        3.3788            |   +2.78   -1.28   -1.66   -7.03   -4.08 
+   6  2026-12-25 17Z     3.3347      3.3492  3.3367  3.4182        3.3826            |   +0.33   -1.12   +0.13   -8.02   -4.46 
+   7  2026-12-24 17Z     3.3239      3.3541  3.3404  3.4346        3.3914            |   +1.41   -1.61   -0.24   -9.66   -5.34 
+   8  2026-12-23 17Z     3.3414      3.3592  3.3835  3.4512        3.4043            |   -0.34   -2.12   -4.55  -11.32   -6.63 
+   9  2026-12-22 17Z     3.3744      3.3506  3.3806  3.4541        3.4070            |   -3.64   -1.26   -4.26  -11.61   -6.90 
+  10  2026-12-21 17Z     3.3471      3.3403  3.3340  3.4553        3.3936            |   -0.91   -0.23   +0.40  -11.73   -5.56 
+   ladder  mean abs error  1.39c  rmse  1.80c  bias +0.30c  (n horizons 10; horizons of one event are NOT independent)
+   RW      mean abs error  0.93c  rmse  1.12c  bias -0.66c  (n horizons 10; horizons of one event are NOT independent)
+   AR      mean abs error  1.65c  rmse  2.23c  bias -0.59c  (n horizons 10; horizons of one event are NOT independent)
+   S       mean abs error  6.99c  rmse  8.03c  bias -6.99c  (n horizons 10; horizons of one event are NOT independent)
+   E       mean abs error  3.77c  rmse  4.44c  bias -3.77c  (n horizons 10; horizons of one event are NOT independent)
+
+  One-day-ahead on the 10 new daily prints: daily ladder (KXAAAGASD) centre at 17:00Z the day before vs re-anchored rules
+   date     print   ladder-centre  RW(prev print)  S1(prev print)  E1(prev print) | errors: ladder    RW      S1      E1
+   2026-12-22  3.3506     3.3428      3.3403          3.3518          3.3448   |    +0.78   +1.03   -0.12   +0.58
+   2026-12-23  3.3592     3.3627      3.3506          3.3621          3.3567   |    -0.35   +0.86   -0.29   +0.25
+   2026-12-24  3.3541     3.3552      3.3592          3.3707          3.3652   |    -0.11   -0.51   -1.66   -1.11
+   2026-12-25  3.3492     3.3472      3.3541          3.3656          3.3603   |    +0.20   -0.49   -1.64   -1.11
+   2026-12-26  3.3508     3.3518      3.3492          3.3607          3.3557   |    -0.10   +0.16   -0.99   -0.49
+   2026-12-27  3.3413     3.3343      3.3508          3.3623          3.3581   |    +0.70   -0.95   -2.10   -1.68
+   2026-12-28  3.3348     3.3340      3.3413          3.3528          3.3503   |    +0.08   -0.65   -1.80   -1.55
+   2026-12-29  3.3290     3.3278      3.3348          3.3463          3.3423   |    +0.12   -0.58   -1.73   -1.33
+   2026-12-30  3.3370     3.3382      3.3290          3.3405          3.3345   |    -0.12   +0.80   -0.35   +0.25
+   2026-12-31  3.3380     3.3419      3.3370          3.3485          3.3421   |    -0.39   +0.10   -1.05   -0.41
+   ladder closer than: RW 9 of 10 days, S1 8 of 10, E1 8 of 10 (same 10 days; one episode)
+   ladder n 10  mean abs 0.29c  rmse 0.38c  bias +0.08c
+   RW     n 10  mean abs 0.61c  rmse 0.68c  bias -0.02c
+   S1     n 10  mean abs 1.17c  rmse 1.36c  bias -1.17c
+   E1     n 10  mean abs 0.88c  rmse 1.02c  bias -0.66c
+
+## 5b. PASSTHROUGH-407's model-free date-1 score for the 12-28 W (gas only; 407 averages KXAAAGASW with KXDIESELW)
+  first frame at least 96 h before the close with a probit centre: 12-24 05:01Z centre 3.3320 (7 rungs); e = print - centre = +0.28c (407 rejects the family on 11 dates if |mean e| < 1.0c; this is date 1 of 11)
+
+## 6. Continuation (condition 3 and 4): what is scorable today (2026-12-31)
+  Monday events Jan 4, 11, 18 settle on prints dated 2027-01-04, 01-11, 01-18 (none exists yet). Scorable Mondays so far: 12-28 only.
+  Condition 4 arithmetic: S beat L on 0 of 1. 'Fewer than 3 of the scorable Mondays (Dec 28 included)' can still be avoided only by
+  winning all three of Jan 4, 11, 18 (3 of 4); one loss makes 2 of 4 at most. MAE condition: S's 12-28 error is 8.81c against L's 2.85c.
+  Jan 4 forecasts, origin = the 12-28 print 3.3348, RBOB22(d-6) realised to 12-31 01Z (lags for 12-29..01-04 are 12-23..12-29, all known):
+    S 3.4153   E(1.014) 3.3682   R 3.3348     (with RBOB known only to the 12-28 17Z decision instant held flat after: S 3.4153, E 3.3685)
+    CAUTION: computed on 12-31 with the 12-29..12-31 prints (3.3290, 3.3370, 3.3380) already public to me, so this is a log of the rules' numbers, not a clean pre-registration; re-anchored S on 12-31 is 3.3693 against the print 3.3380
+    W-04JAN frames 154 from 12-28 16:00Z; first crossing 3.341017473664918 at 12-28 16:00Z
+    L = last W-04JAN crossing at least 6 days before the 04:59Z close (cutoff 12-29 04:59Z): 3.330827460389857
+    for reference, the latest W-04JAN crossing 3.3419 at 12-31 22:33Z (NOT the registered L, a 7-day-old ladder is what the rule asks)
+    RBOB22 change over the 6-day lag window for Jan 4: RBOB22(12-29) - RBOB22(12-22) = -7.57c (>= 5c needed to be scorable; the text is in cents)
+  Jan 4 becomes scoreable when the 2027-01-04 print exists (about 2027-01-04 05:00Z, engine file meta/settle_values.json); Jan 18 is the last registered date; Jan 25 the fifth.
