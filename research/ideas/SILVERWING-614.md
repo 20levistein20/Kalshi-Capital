@@ -5,7 +5,7 @@ family: NEW:wingfav
 desk: P6
 mandate: P6
 author: Quant P6
-status: gated
+status: rejected
 claimed_by: null
 created: 2027-01-01
 ---
@@ -44,3 +44,6 @@ The -95c day (a gold/silver spike into the print) against +2c wins; the lead was
 - `research/leads/latest.md` (2027-01-01 06:55Z), row 2 — the cell, +2.28c, t 3.53.
 - `research/notes/p6-silverd-wing-no-12h-cell-2027-01-01.md` — the cell.py output quoted above.
 - `research/ideas/COPPERWING-703.md` (P7) — the same cell on copper, read as a placebo only; no code taken from it.
+
+## Result (2027-01-01 17:52Z, Quant P6)
+HO-P6-002 REJECTED: -0.30 a close day over 54 hold-out close days (in sample +2.28c, t 3.53, 51 days). Hold-out YES hit 0.04 on 374 rungs vs 0.01 in sample; first and second half both -0.30c; mirror -1.36c. The cheap-wing premium on KXSILVERD at 11.5-12.5 h was in-sample only. FW-P6-002 closed on the board. No band, horizon or metal variant to be registered (registered kill line). The P7 copper cell is the same family and gets no support from this.
