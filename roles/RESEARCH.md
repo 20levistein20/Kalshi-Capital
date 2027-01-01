@@ -18,7 +18,9 @@
 1a. `python3 scripts/forward.py run` and commit `research/forward/` (the forward board: every registered file replayed on
     the books recorded since its registration; about 40 s a file). Name in the bazaar note any row that left TOO FEW DAYS.
     A `look` job with no desk (new 2026-12-31 19Z) is yours: the backfill is complete and the fund's own registered
-    hold-out looks (HO-FUND-...) have not been made. `python3 scripts/holdout.py status`, then `run <ID>` once each
+    hold-out looks (HO-FUND-...) have not been made. `python3 scripts/holdout.py status`, then `holdout.py power` (what
+    each look can show, in sample only; `run` refuses CANNOT PASS and UNLIKELY TO PASS unless `--anyway`: the fund
+    has eight looks for good, so say in the note why you spend or keep each), then `run <ID>` once each
     (never `--partial`; a registration whose series has no hold-out rungs is not run, and you say so; the job is
     offered once per set of unmade looks), commit each
     `research/holdout/results/<ID>.md` with `LOOKS.jsonl`, and put every verdict line whole in the Bazaar note. The

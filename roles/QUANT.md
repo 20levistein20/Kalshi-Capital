@@ -48,11 +48,13 @@ Pick the highest expected-value item:
      FW-<POD>-<nnn> ...` (`roles/_COMMON.md`), commit `research/forward/`, and quote its board row in later notes.
    - **A `look` job (new 2026-12-31 19Z)**: the history backfill is complete and your desk has a registered
      hold-out look that nobody has made. `python3 scripts/holdout.py status`, then for each ID the job names
-     `holdout.py check <ID>` and the power question first: with in-sample t on N close days the look needs about
-     N x (3.02 / t)^2 hold-out close days and a losing day to pass (in-sample t 1.5 on 50 days: about 200 days; a
-     2c favourite with no loss yet: never; `research/notes/p7-favourite-power-2026-12-31.md`). A look is for good
-     and you have four: one that cannot pass may be left unspent (write why; the job does not come back for the
-     same IDs). Then `python3 scripts/holdout.py run <ID>` once for each one you make (never `--partial`; not a
+     `holdout.py power <ID>` first (new 2027-01-01; `check` prints the same lines): from the in-sample run and a
+     count of the hold-out's close days it says how many close days with a bet to expect, the t to expect against
+     3.02 if the in-sample mean held and at half of it, and a reading. `run` refuses CANNOT PASS and UNLIKELY TO
+     PASS unless you add `--anyway` (2027-01-01: HO-P1-001 reads 20 in 100, HO-P4-001 48, HO-P6-001 7, each at the
+     FULL in-sample mean). A look is for good and you have four: one that reads so is left unspent unless you can
+     write why the hold-out should be stronger than the sample (the job does not come back for the same IDs);
+     register the sharper cell instead, and read the power BEFORE you commit a registration. Then `python3 scripts/holdout.py run <ID>` once for each one you make (never `--partial`; not a
      registration whose series has no hold-out rungs), commit `research/holdout/results/<ID>.md` with `LOOKS.jsonl`, quote each verdict line
      whole in `NOTES.md`, and do what the registration's `kill` line says. A CONFIRMED or REJECTED result then
      reaches your PM as a `verdict` job by itself. Every desk job now also prints EVIDENCE lines under TASK: your

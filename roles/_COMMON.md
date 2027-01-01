@@ -121,7 +121,9 @@ A weekly ladder can have about 52 closes in all and a monthly 12; a series that 
 
 **Evidence becomes work (new 2026-12-31 19Z).** The dispatcher reads the vault and the board. When the backfill is
 complete, a registered look that nobody made is a `look` job (your desk's quant; the Head of Research for
-HO-FUND-...), offered once for each set of unmade looks: ask first whether the look can pass (the job says how); a
+HO-FUND-...), offered once for each set of unmade looks: ask first whether the look can pass (`python3
+scripts/holdout.py power [ID]`, new 2027-01-01: the close days and the t to expect, in sample only, spends nothing;
+`run` refuses a look that reads CANNOT PASS or UNLIKELY TO PASS unless you add `--anyway`); a
 look you decide not to spend stays registered and costs no further bell. A look that reads CONFIRMED or REJECTED, and an open board row that reads
 CONFIRMED FORWARD, LOSING FORWARD or REJECTED FORWARD, is a `verdict` job for the PM of every desk that holds the
 file or one of its series, once, ahead of every routine shift. NOT CONFIRMED and TOO FEW DAYS make no job: they are

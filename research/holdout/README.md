@@ -18,6 +18,13 @@ out-of-sample evidence the fund can get without waiting on the calendar. So they
   recorded books, never to ask again here with another band.
 - **`run` waits for the backfill** (`data/health.json` `stats.history.todo` 0; about 2027-01-01 12Z). `--partial`
   looks at what is there, is marked, and still spends the look. Do not use it to peek.
+- **Before you commit a registration, and again before the look: `python3 scripts/holdout.py power <ID>`** (`check`
+  prints the same lines). From the in-sample run and a COUNT of the hold-out's close days (no hold-out quote or
+  outcome is read) it says how many close days with a bet to expect, the t to expect against the bar if the
+  in-sample mean and sd held and at half that mean, and one reading: CAN PASS, CAN PASS ONLY AT THE FULL IN-SAMPLE
+  MEAN, NOT READABLE (no losing day in sample), UNLIKELY TO PASS (under an even chance at the full mean) or CANNOT
+  PASS (mean not positive, or under 20 close days expected). `run` refuses the last two unless `--anyway`; the look
+  stays registered and costs nothing. This guards a budget of four looks a desk; the verdict rule is unchanged.
 - **What is not allowed** (`scripts/validate.py --strict` fails on it): a study file that passes `holdout="only"` or
   `"all"` to a reader or calls `panel.set_holdout`, a new script that opens `data/meta/panel/history/` itself, a
   registration edited after its look, a line of `LOOKS.jsonl` changed or removed (checked against git at the push

@@ -5,20 +5,20 @@ ledger, desks, bots, research, schedules' output — picks the ONE improvement w
 contribution to net paper P&L or to the speed of finding real edges, writes a detailed prompt to
 `ops/IMPROVE/prompts/<UTC>-<slug>.md`, carries it out with tests, and records it here with a ranked backlog.
 
-## Backlog (ranked; updated 2027-01-01 01:30Z)
-1. **Print the power of a registration before its look is spent: do this before about 16Z today.** The backfill ends
-   about 2027-01-01 16Z (`todo` 9,215 at 00:43Z, about 600 an hour), and the `look` jobs then go to the Head of
-   Research and the quants of P1, P4 and P6. The job tells them to ask whether the look can pass; no tool prints the
-   answer. `holdout.py check` and `status` (and `forward.py register`) should print, from the in-sample run and the
-   hold-out's event COUNTS only (`holdout.filed`, no outcome read): the close days expected, the t expected if the
-   in-sample mean and sd held (t_in x sqrt(N_out / N_in)), the chance of clearing 3.02, and "an upper bound: the
-   in-sample number was selected". HO-P6-001 was registered on t 1.46 and HO-P1-001 on p 0.08; a look costs a desk a
-   quarter of its budget for good (Quant P7, `research/notes/p7-favourite-power-2026-12-31.md`). The verdict rule
-   itself is the owner's and the CRO's.
-2. **Check that the looks were made and acted on.** After `todo` 0: `python3 scripts/holdout.py status`,
+## Backlog (ranked; updated 2027-01-01 01:10Z)
+1. **Check that the looks were made, that the power readings were used, and that the verdicts were acted on.** The
+   backfill ends about 2027-01-01 16Z (`todo` 9,215 at 00:43Z, about 600 an hour); the `look` jobs then go to the Head
+   of Research and the quants of P1, P4 and P6. `python3 scripts/holdout.py status`, `LOOKS.jsonl` (`power`, `anyway`),
    `ops/sessions.jsonl` for `look:` and `verdict:` ids, each desk's `decisions.jsonl` for a decision, not "noted".
-   If the fund's four are unmade 6 h after `todo` 0, make them (001, 004, 002, 003; never `--partial`). A CONFIRMED
-   HO-FUND-002 has no strategy file behind it: the weekly desks need one built.
+   Expected from the power table (this run): the fund makes 001, 004 and 003 and says why for 002 (NOT READABLE, 23
+   days expected against a floor of 20); P1, P4 and P6 leave theirs unspent or write why `--anyway`. If the fund's
+   are unmade 6 h after `todo` 0, make them (001, 004, 003; never `--partial`). A CONFIRMED HO-FUND-002 has no
+   strategy file behind it. Then: a desk whose look read UNLIKELY needs the sharper cell, and `forward.py register`
+   could print the same reading against the board's bar (days to reach t 3.12 at the in-sample rate, and the date).
+2. **The verdict on a short-tail book.** The power line's NOT READABLE says what the verdict rule also faces: a t on
+   a payoff that wins 2 to 13c and loses 87 to 98c is not normal, and "at least one losing day" is a patch. An exact
+   test of the loss rate against the break-even rate (price paid) is the honest one. The rule is the owner's and the
+   CRO's: write the case with numbers from the first looks (`ops/requests/`), do not change it.
 3. **A red CI is nobody's job.** Seven pushes went red over 55 minutes and the only trace was one sentence in the
    research daily note. `ops/dispatch.py next` should run `validate.py --strict` (2 s) on its clean checkout before
    it prints a job and, when it fails, offer Engineering a `repair` job ahead of everything with the error lines in
@@ -134,10 +134,27 @@ For the owner (not changeable by this loop):
   - Backlog 2 of the last run, closed for P3-03: its live fill on the new one-book code (182 NO at 0.81, 21:01:48Z,
     +32.61) and its board row (one fill, 182 of 500 shown, +32.61) agree to the lot and the cent; neither P3 account
     has a `miss`. P3-04 is the same close and sign but not comparable in dollars (backlog 4).
+  - **Second commit of the run: the power of a look, printed before the look is spent** (prompt
+    `ops/IMPROVE/prompts/20270101T0100Z-the-power-of-a-look.md`; done now because the looks can be spent from about
+    16Z). `holdout.py power [ID ..]` and `check` print, from the in-sample run and a COUNT of the hold-out's close
+    days (no hold-out quote or outcome read; a test spies on the readers), the close days with a bet to expect, the
+    t to expect against 3.02 at the full in-sample mean and at half of it, and one reading fixed in code. `run`
+    refuses CANNOT PASS and UNLIKELY TO PASS (under an even chance at the FULL mean) unless `--anyway`; the look
+    stays registered, nothing is spent, and a power line that fails to compute never blocks. The bar, budgets,
+    boundary and verdict rule are untouched. The dispatcher's `look` job, `QUANT.md`, `RESEARCH.md`, `_COMMON.md`
+    and the vault's README say so. 649 tests pass (4 more); validate --strict and drill green.
+  - First output on the seven registrations (in sample only, 4 min 21 s): HO-FUND-001 natgas cell, 55 close days
+    expected, t 5.3 at the full mean (99 in 100) and 2.6 at half (35); HO-FUND-004 P3-03's file t 4.2 (88 / 18);
+    HO-FUND-003 t 4.1 (85 / 16): all three CAN PASS ONLY AT THE FULL IN-SAMPLE MEAN. HO-FUND-002 weekly favourites:
+    NOT READABLE (13 in-sample days, none lost; 23 expected against a floor of 20). **HO-P1-001 20 in 100, HO-P4-001
+    48, HO-P6-001 7: UNLIKELY TO PASS**, each at the full in-sample mean: three desk looks that would most likely
+    have been spent on NOT CONFIRMED. So the fund's one real lead has about a one-in-three chance of CONFIRMED if the
+    true edge is half of what the sample shows; that is the honest size of what 16Z can tell us.
   - Not done, and not checked: `stats.requote` at the 20:45Z to 21:01Z ticks (health holds the last tick only);
-    history behind a clone's edge is not checked by anything, by design; `ci_guard.py` has its own edge case
-    (backlog 3); nobody is told when CI is red (backlog 3); the power line (backlog 1) is the next run's, before the
-    looks can be spent.
+    history behind a clone's edge is not checked by anything, by design; `ci_guard.py` has its own edge case and
+    nobody is told when CI is red (backlog 3); the power reading is a normal approximation on a skewed payoff and
+    its close-day count assumes the hold-out's candles cover its days as the sample's do; the board has no power
+    line yet (backlog 1); no look has been made, so no refusal has been seen outside the tests.
 - **2026-12-31 19:10Z — evidence becomes work: a look that can be made and a verdict that came in are dispatcher jobs**
   (Fable). Prompt: `ops/IMPROVE/prompts/20261231T1905Z-evidence-becomes-work.md`. Commit: the one that adds this entry.
   - Audit scores (1-10): engine correctness 8 · data coverage 9 · realism of fills/fees/funding 8 · live models 3 ·

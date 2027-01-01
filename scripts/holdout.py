@@ -8,6 +8,7 @@ hold-out is read ONCE per question, by a registration that was committed before 
 
   python3 scripts/holdout.py status            # what is filed, who has looked, the bar the next look faces
   python3 scripts/holdout.py check HO-P3-001   # validate a registration and print its IN-SAMPLE line (no hold-out read)
+  python3 scripts/holdout.py power [ID ..]     # can each registered, unmade look pass? (in sample only; spends nothing)
   python3 scripts/holdout.py run   HO-P3-001   # the one look: hold-out only, result and look filed
 
 A registration is `research/holdout/prereg/<ID>.json`:
@@ -27,6 +28,11 @@ Rules, all in code:
   backfill is complete (data/health.json stats.history: todo 0, every series done, no halt). `--partial` overrides the
   last one, is written into the look, and still spends it.
 - One look per ID, for good. A second `run` prints the filed result and counts nothing.
+- Before a look is spent, `check`, `power` and `run` read its POWER from the in-sample run and a COUNT of the
+  hold-out's close days (no hold-out quote or outcome): the close days with a bet to expect, the t to expect if the
+  in-sample mean and sd held, and at half that mean. `run` refuses a look that reads CANNOT PASS or UNLIKELY TO PASS
+  (under an even chance at the FULL in-sample mean) unless `--anyway`: the look stays registered and costs nothing.
+  This protects a budget; it is not a bar. The verdict rule is unchanged and a look that is made is read the same.
 - The verdict's unit is the close day. CONFIRMED needs 20+ close days, a positive mean, at least one losing day and
   t at or above ONE bar, the same for every look whoever looks first: the one-sided Bonferroni value for alpha 0.05
   over every look the fund can ever make (8 desks x 4 + 8 for FUND = 40 looks: t 3.02). Under the bar with a
@@ -257,6 +263,109 @@ def verdict(st, b):
             f"outcomes; size is shown only by a seat on recorded books")
 
 
+# ------------------------------------------------------------------------------------------ the power of a look
+POWER_MIN = 0.5   # under this chance of clearing the bar, at the FULL in-sample mean, a look reads UNLIKELY TO PASS
+
+
+def close_days(data, names):
+    """(in-sample, hold-out) numbers of distinct UTC close days on which a named series has a settled event. Static
+    fields only (series, close time): no hold-out quote and no hold-out outcome is read, so this is not a look."""
+    names = set(names or [])
+
+    def days(lines):
+        out = set()
+        for ln in lines:
+            c = panel._close_of(ln)
+            if (ln.get("m") or {}).get("series") in names and c is not None:
+                out.add(time.strftime("%Y-%m-%d", time.gmtime(c)))
+        return out
+
+    inside = panel.history_markets(data, holdout="exclude")
+    d_in, d_out = days(inside.values()), days(panel.history_markets(data, holdout="only").values())
+    for mid, v in panel.outcomes(data, holdout="exclude").items():      # the engine's own recorded closes: in sample
+        if mid in inside or not isinstance(v, (list, tuple)) or len(v) < 2 or not v[1]:
+            continue
+        if mid.split(":", 1)[-1].split("-", 1)[0] in names:
+            d_in.add(time.strftime("%Y-%m-%d", time.gmtime(v[1])))
+    return len(d_in), len(d_out)
+
+
+def power(st, d_in, d_out, b):
+    """What the in-sample run says about the look BEFORE it is spent. st: the in-sample stats (n close days with a
+    bet, t, mean, lost); d_in / d_out: close days of the spec's series in sample and in the hold-out (counts only).
+    Returns {"reading", "n_out", "t_full", "p_full", "t_half", "p_half", "need", "p_loss"}; the reading is fixed:
+      CANNOT PASS    the in-sample mean is not positive, or fewer than MIN_DAYS hold-out close days are expected
+      NOT READABLE   no losing day in sample: the t of a book that has never lost says nothing about the bar
+      UNLIKELY TO PASS   under POWER_MIN chance of clearing the bar even if the in-sample mean and sd held in full
+      CAN PASS ONLY AT THE FULL IN-SAMPLE MEAN   passes at the full mean, not at half of it (an in-sample number was
+                     selected, so the true one is smaller more often than not)
+      CAN PASS       at half the in-sample mean too
+    None when it cannot be read (no in-sample close day, no t, or no close-day count)."""
+    n, t, mean = st.get("n") or 0, st.get("t"), st.get("mean")
+    if n < 1 or mean is None or not d_in or d_out is None:
+        return None
+    n_out = min(1.0, n / float(d_in)) * d_out
+    out = {"n_out": n_out, "d_in": d_in, "d_out": d_out, "t_full": None, "p_full": None, "t_half": None, "p_half": None,
+           "need": None, "p_loss": None}
+    if mean <= 0:
+        return dict(out, reading="CANNOT PASS: the in-sample mean is not positive")
+    if n < 2 or t is None or t <= 0:
+        return None
+    phi = statistics.NormalDist().cdf
+    t_full = t * (n_out / n) ** 0.5
+    q = (st.get("lost") or 0) / float(n)
+    out.update(t_full=t_full, p_full=phi(t_full - b), t_half=t_full / 2.0, p_half=phi(t_full / 2.0 - b),
+               need=n * (b / t) ** 2, p_loss=1.0 - (1.0 - q) ** n_out)
+    if n_out < MIN_DAYS:
+        return dict(out, reading=f"CANNOT PASS: about {n_out:.0f} hold-out close days with a bet are expected and "
+                                 f"{MIN_DAYS} are needed (TOO FEW DAYS still spends the look)")
+    if not st.get("lost"):
+        return dict(out, reading="NOT READABLE: no losing day in sample, so the in-sample t is the t of wins only and "
+                                 "falls when the first loss arrives")
+    if out["p_full"] < POWER_MIN:
+        return dict(out, reading="UNLIKELY TO PASS")
+    if out["p_half"] < POWER_MIN:
+        return dict(out, reading="CAN PASS ONLY AT THE FULL IN-SAMPLE MEAN")
+    return dict(out, reading="CAN PASS")
+
+
+def power_lines(pw, st, b):
+    """The fixed sentences for `check`, `power` and a refused `run`."""
+    if pw is None:
+        return ["power: cannot be read (no in-sample close day with a bet, no t, or the spec names no series): "
+                "the look is yours to judge."]
+    L = [f"power: {pw['reading']}. In sample the spec bet on {st['n']} of {pw['d_in']} close days of its series; the "
+         f"hold-out holds {pw['d_out']} such days, so about {pw['n_out']:.0f} with a bet (a count of close days: no "
+         f"hold-out quote or outcome was read)."]
+    if pw["t_full"] is not None:
+        L.append(f"  if the in-sample mean and sd held there: t about {pw['t_full']:.1f}, clears {b:.2f} about "
+                 f"{100 * pw['p_full']:.0f} times in 100; at HALF the in-sample mean (the number was selected, so expect "
+                 f"less): t about {pw['t_half']:.1f}, about {100 * pw['p_half']:.0f} in 100. At the in-sample rate the bar "
+                 f"needs about {pw['need']:.0f} close days with a bet.")
+        if not st.get("lost"):
+            L.append("  the look reads NOT CONFIRMED unless the hold-out shows a losing day, and the t above is not "
+                     "to be believed: judge it by the size of one loss against the win (price paid against 100c).")
+        elif pw["p_loss"] < 0.9:
+            L.append(f"  a losing day is needed too: at the in-sample rate the hold-out shows one about "
+                     f"{100 * pw['p_loss']:.0f} times in 100.")
+    if MIN_DAYS <= pw["n_out"] < 1.5 * MIN_DAYS:
+        L.append(f"  about {pw['n_out']:.0f} close days is near the floor of {MIN_DAYS}: fewer spends the look on TOO FEW DAYS.")
+    if pw["reading"].startswith(("CANNOT", "UNLIKELY")):
+        L.append("  a look is one of the desk's few, for good. Left unspent it costs nothing: carry the file on the "
+                 "forward board, or register the sharper cell you would seat with size. `run --anyway` spends it.")
+    return L
+
+
+def do_power(reg, data=DATA, cfg=None, root=ROOT):
+    """(power dict or None, in-sample stats, the tool's in-sample line, lines) for one valid registration. The hold-out is not read."""
+    st, _, own = run_tool(reg, data, "exclude", root)
+    b = bar(total_looks(cfg, root))
+    names = reg["args"].get("series") or []
+    d_in, d_out = close_days(data, names) if names else (0, None)
+    pw = power(st, d_in, d_out, b)
+    return pw, st, own, power_lines(pw, st, b)
+
+
 # ------------------------------------------------------------------------------------------ the tools
 def _cell(reg, data):
     import cell
@@ -342,9 +451,16 @@ def gate(pid, root=ROOT, data=DATA, cfg=None, partial=False):
     return reg, all_looks, (ok, msg)
 
 
-def do_run(pid, root=ROOT, data=DATA, cfg=None, partial=False, now=None):
+def do_run(pid, root=ROOT, data=DATA, cfg=None, partial=False, now=None, anyway=False):
     reg, all_looks, (complete, msg) = gate(pid, root, data, cfg, partial)
     m, b = len(all_looks) + 1, bar(total_looks(cfg, root))
+    pw = None
+    try:
+        pw, st_in, _, plines = do_power(reg, data, cfg, root)      # in sample only: nothing is spent yet
+    except Exception as e:                                         # the power line never blocks a look by failing
+        plines = [f"power: not computed ({type(e).__name__}: {e})"]
+    if pw is not None and pw["reading"].startswith(("CANNOT", "UNLIKELY")) and not anyway:
+        raise Refused(f"{pid} is not spent. " + "\n".join(plines))
     st, report, own = run_tool(reg, data, "only", root)
     v = verdict(st, b)
     now = time.time() if now is None else now
@@ -354,7 +470,8 @@ def do_run(pid, root=ROOT, data=DATA, cfg=None, partial=False, now=None):
             "iso": iso, "partial": not complete, "look": m, "bar": round(b, 3), "n": st["n"],
             "mean": None if st["mean"] is None else round(st["mean"], 4), "t": None if st["t"] is None else round(st["t"], 3),
             "lost": st["lost"], "worst": None if st["worst"] is None else round(st["worst"], 2), "events": st.get("events"),
-            "unit": st["unit"], "first_day": days[0] if days else None, "last_day": days[-1] if days else None, "verdict": v}
+            "unit": st["unit"], "first_day": days[0] if days else None, "last_day": days[-1] if days else None, "verdict": v,
+            "power": None if pw is None else pw["reading"].split(":")[0], "anyway": bool(anyway)}
     boundary = time.strftime("%Y-%m-%d", time.gmtime(panel.holdout_before()))
     head = [f"# Hold-out look {pid} ({reg['pod']}, {reg['tool']})", "",
             f"Run {iso} at commit {look['sha']}; registration spec {look['spec']}; look {m} fund-wide, bar t {b:.2f}. "
@@ -364,6 +481,7 @@ def do_run(pid, root=ROOT, data=DATA, cfg=None, partial=False, now=None):
             f"The tool's own line on this partition: {own}.", "",
             f"Hypothesis as registered: {reg['hypothesis']}", "",
             f"In sample, as registered: {reg.get('in_sample') or 'not given'}", "",
+            "Before the look (in sample and close-day counts only): " + " ".join(x.strip() for x in plines), "",
             f"If it fails, as registered: {reg['kill']}", "", "---", ""]
     out = hdir(root) / "results" / f"{pid}.md"
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -385,7 +503,7 @@ def do_check(pid, root=ROOT, data=DATA, cfg=None):
     errs = problems(reg, pid, root)
     if errs:
         raise Refused(f"{p.name}: " + "; ".join(errs))
-    st, _, own = run_tool(reg, data, "exclude", root)
+    pw, st, own, plines = do_power(reg, data, cfg, root)
     all_looks = looks(root)
     per_pod, fund = limits(cfg)
     cap = fund if reg["pod"] == FUND else per_pod
@@ -398,7 +516,7 @@ def do_check(pid, root=ROOT, data=DATA, cfg=None):
              f"hold-out filed for it (counts only): {have}",
              f"{reg['pod']} has used {used(all_looks, reg['pod'])} of {cap} looks; this would be look {len(all_looks) + 1} "
              f"fund-wide; the bar for every look is t {bar(total_looks(cfg, root)):.2f}.",
-             backfill(data)[1] + "."]
+             backfill(data)[1] + "."] + plines
     if reg.get("in_sample") in (None, ""):
         lines.append("paste the in-sample line above into `in_sample` before you commit the registration.")
     return reg, lines
@@ -497,6 +615,9 @@ def main(argv=None):
         sp.add_argument("id")
         if name == "run":
             sp.add_argument("--partial", action="store_true", help="look although the backfill is not complete (marked; spends the look)")
+            sp.add_argument("--anyway", action="store_true", help="spend a look whose power reads CANNOT PASS or UNLIKELY TO PASS")
+    pp = sub.add_parser("power", help="the power of every registered look not yet made (in sample only; spends nothing)")
+    pp.add_argument("ids", nargs="*")
     ap.add_argument("--data", default=str(DATA))
     a = ap.parse_args(argv)
     cfg = json.loads((ROOT / "config" / "fund.json").read_text(encoding="utf-8"))
@@ -505,12 +626,20 @@ def main(argv=None):
             print("\n".join(status_lines(ROOT, a.data, cfg)))
         elif a.cmd == "check":
             print("\n".join(do_check(a.id, ROOT, a.data, cfg)[1]))
+        elif a.cmd == "power":
+            made = {x["id"] for x in looks(ROOT)}
+            for pid, reg in sorted(registrations(ROOT).items()):
+                if (a.ids and pid not in a.ids) or pid in made or reg is None or problems(reg, pid, ROOT):
+                    continue
+                pw, st, own, lines = do_power(reg, a.data, cfg, ROOT)
+                print(f"{pid} ({reg['pod']}): in sample {st['n']} close days, {st['lost']} losing: {own}")
+                print("\n".join("  " + ln for ln in lines))
         else:
             done = next((x for x in looks(ROOT) if x["id"] == a.id), None)
             if done:
                 print(f"{a.id} had its look {done['iso']} (nothing is counted again): {done['verdict']}")
                 return 0
-            look = do_run(a.id, ROOT, a.data, cfg, a.partial)
+            look = do_run(a.id, ROOT, a.data, cfg, a.partial, anyway=a.anyway)
             print(f"{a.id}: {look['verdict']}")
             print(f"filed research/holdout/results/{a.id}.md and a line in research/holdout/LOOKS.jsonl: commit both.")
     except Refused as e:

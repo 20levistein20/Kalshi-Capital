@@ -254,7 +254,11 @@ def test_one_look_reads_the_hold_out_only_files_it_and_cannot_be_repeated(repo):
     reg, lines = holdout.do_check("HO-P3-001", root, data, CFG)
     assert "25 close days" in lines[1] and "LOSES" in lines[1]              # check is the in-sample line
     assert holdout.looks(root) == [] and panel.holdout_mode() == "exclude"
-    look = holdout.do_run("HO-P3-001", root, data, CFG, now=1.8e9)
+    with pytest.raises(holdout.Refused, match="is not spent.*CANNOT PASS: the in-sample mean is not positive"):
+        holdout.do_run("HO-P3-001", root, data, CFG, now=1.8e9)           # a cell that loses in sample: not by default
+    assert holdout.looks(root) == []
+    look = holdout.do_run("HO-P3-001", root, data, CFG, now=1.8e9, anyway=True)
+    assert look["power"] == "CANNOT PASS" and look["anyway"] is True
     assert look["n"] == 60 and look["lost"] == 1 and look["look"] == 1 and look["partial"] is False
     win, lose = (1 - 0.86 - 0.0085) * 100, (0 - 0.86 - 0.0085) * 100
     assert look["mean"] == pytest.approx((59 * win + lose) / 60, abs=1e-3)
@@ -332,3 +336,84 @@ def test_the_real_tree_is_clean_and_its_registrations_are_valid():
     done = {x["id"] for x in holdout.looks(root)}
     for pid, reg in regs.items():
         assert pid in done or reg.get("in_sample"), f"{pid}: paste the in-sample line before committing"
+
+
+# ---------------------------------------------------------------------------------------------- the power of a look
+def test_power_reads_the_look_before_it_is_spent_and_every_reading_is_fixed():
+    b = 3.02
+    nat = holdout.power({"n": 49, "t": 4.98, "mean": 10.85, "lost": 2}, 72, 81, b)       # the natgas shoulder, 2027-01-01
+    assert nat["reading"] == "CAN PASS ONLY AT THE FULL IN-SAMPLE MEAN"
+    assert nat["n_out"] == pytest.approx(49 / 72 * 81) and nat["t_full"] == pytest.approx(4.98 * (nat["n_out"] / 49) ** 0.5)
+    assert nat["p_full"] > 0.98 and 0.3 < nat["p_half"] < 0.4 and nat["need"] == pytest.approx(49 * (b / 4.98) ** 2)
+    assert 0.85 < nat["p_loss"] < 0.95
+    gold = holdout.power({"n": 41, "t": 1.46, "mean": 6.17, "lost": 4}, 75, 84, b)       # HO-P6-001 as registered
+    assert gold["reading"] == "UNLIKELY TO PASS" and gold["p_full"] < 0.1 and gold["need"] == pytest.approx(175.4, abs=0.5)
+    strong = holdout.power({"n": 50, "t": 8.0, "mean": 9.0, "lost": 5}, 60, 120, b)
+    assert strong["reading"] == "CAN PASS" and strong["n_out"] == pytest.approx(100.0) and strong["p_half"] > 0.99
+    few = holdout.power({"n": 50, "t": 8.0, "mean": 9.0, "lost": 5}, 60, 12, b)
+    assert few["reading"].startswith("CANNOT PASS: about 10 hold-out close days") and "20 are needed" in few["reading"]
+    assert holdout.power({"n": 25, "t": None, "mean": -86.0, "lost": 25}, 25, 60, b)["reading"].startswith("CANNOT PASS: the in-sample mean")
+    assert holdout.power({"n": 13, "t": 15.0, "mean": 12.0, "lost": 0}, 40, 71, b)["reading"].startswith("NOT READABLE: no losing day")
+    assert holdout.power({"n": 200, "t": 4.0, "mean": 1.0, "lost": 9}, 100, 100, b)["n_out"] == 100.0   # never more bets than days
+    for st, d_in, d_out in (({"n": 0, "t": None, "mean": None, "lost": 0}, 50, 50), ({"n": 30, "t": 2.0, "mean": 1.0, "lost": 2}, 0, 50),
+                            ({"n": 30, "t": 2.0, "mean": 1.0, "lost": 2}, 50, None), ({"n": 30, "t": None, "mean": 1.0, "lost": 0}, 50, 50)):
+        assert holdout.power(st, d_in, d_out, b) is None
+        assert holdout.power_lines(None, st, b)[0].startswith("power: cannot be read")
+    lines = holdout.power_lines(gold, {"n": 41, "lost": 4}, b)
+    assert lines[0].startswith("power: UNLIKELY TO PASS. In sample the spec bet on 41 of 75 close days")
+    assert "no hold-out quote or outcome was read" in lines[0] and "`run --anyway` spends it" in lines[-1]
+    assert not any("--anyway" in ln for ln in holdout.power_lines(strong, {"n": 50, "lost": 5}, b))
+
+
+def low_power(data):
+    """In sample: 40 close days, NO loses on 4 (+3.15c a day, t under 1). Hold-out: 60 close days, NO loses once."""
+    write_history(data, cell_events(60, {7}, 40, {3, 11, 22, 31}))
+    health(data)
+
+
+def test_check_prints_the_power_from_counts_and_never_reads_a_hold_out_quote_or_outcome(repo, monkeypatch):
+    root, data = repo
+    low_power(data)
+    register(root)
+    assert holdout.close_days(data, ["KXA"]) == (40, 60) and holdout.close_days(data, ["KXB"]) == (0, 0)
+    seen = []
+    for name in ("outcomes", "history_frames", "prints"):
+        real = getattr(panel, name)
+
+        def spy(d, *a, _real=real, _name=name, **kw):
+            seen.append((_name, panel.holdout_mode(kw.get("holdout"))))
+            return _real(d, *a, **kw)
+        monkeypatch.setattr(panel, name, spy)
+    reg, lines = holdout.do_check("HO-P3-001", root, data, CFG)
+    text = "\n".join(lines)
+    assert "power: UNLIKELY TO PASS. In sample the spec bet on 40 of 40 close days of its series; the hold-out holds 60" in text
+    assert "`run --anyway` spends it" in text
+    assert seen and {mode for _, mode in seen} == {"exclude"}              # quotes and outcomes: in sample only
+    assert holdout.looks(root) == [] and panel.holdout_mode() == "exclude"
+
+
+def test_run_keeps_an_unlikely_look_unspent_unless_told_anyway(repo):
+    root, data = repo
+    low_power(data)
+    register(root)
+    with pytest.raises(holdout.Refused) as e:
+        holdout.do_run("HO-P3-001", root, data, CFG, now=1.8e9)
+    assert "HO-P3-001 is not spent" in str(e.value) and "UNLIKELY TO PASS" in str(e.value)
+    assert holdout.looks(root) == [] and not (root / "research" / "holdout" / "results" / "HO-P3-001.md").exists()
+    look = holdout.do_run("HO-P3-001", root, data, CFG, now=1.8e9, anyway=True)
+    assert look["power"] == "UNLIKELY TO PASS" and look["anyway"] is True and look["n"] == 60
+    assert look["verdict"].startswith("CONFIRMED out of sample")           # the verdict rule reads the look as before
+    md = (root / "research" / "holdout" / "results" / "HO-P3-001.md").read_text()
+    assert "Before the look (in sample and close-day counts only): power: UNLIKELY TO PASS" in md
+
+
+def test_a_power_line_that_cannot_be_computed_never_blocks_a_look(repo, monkeypatch):
+    root, data = repo
+    low_power(data)
+    register(root)
+
+    def boom(*a, **kw):
+        raise RuntimeError("in-sample tool failed")
+    monkeypatch.setattr(holdout, "do_power", boom)
+    look = holdout.do_run("HO-P3-001", root, data, CFG, now=1.8e9)
+    assert look["power"] is None and look["anyway"] is False and look["n"] == 60
