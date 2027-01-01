@@ -1,9 +1,10 @@
 # The forward board
 
-Run 2027-01-01T12:18:06Z. 13 open registrations of 13 ever made. Every file below was frozen (sha256) and is replayed only on books recorded after its registration: `python3 scripts/forward.py run`. One bar for all: t 3.12. Dollars are per unit (close day, or close time for markets that close many times a day) at the file's default params; 'late' is the same orders one recorded row later.
+Run 2027-01-01T12:59:57Z. 14 open registrations of 14 ever made. Every file below was frozen (sha256) and is replayed only on books recorded after its registration: `python3 scripts/forward.py run`. One bar for all: t 3.12. Dollars are per unit (close day, or close time for markets that close many times a day) at the file's default params; 'late' is the same orders one recorded row later.
 
 | ID | file | since | units | net $ | mean | t | lost | worst | late net | got / shown | verdict |
 |---|---|---|---|---|---|---|---|---|---|---|---|
+| FW-FUND-001 | `p8_daily_shoulder_pool.py` | 2027-01-01T12:59 | 0 | - | - | - | - | - | - | - | nothing yet: no full 30-minute frame recorded since registration yet |
 | FW-P1-001 | `p1_brent_last_hour_shoulder.py` | 2026-12-31T06:53 | 0 | - | - | - | - | - | - | - | NO CLOSED BET since registration |
 | FW-P1-002 | `p1_brent_width_2h.py` | 2026-12-31T20:55 | 0 | - | - | - | - | - | - | - | NO CLOSED BET since registration |
 | FW-P2-001 | `p2_dieseld_mid3h_yes.py` | 2027-01-01T11:03 | 0 | - | - | - | - | - | - | - | NO CLOSED BET since registration |
@@ -14,11 +15,12 @@ Run 2027-01-01T12:18:06Z. 13 open registrations of 13 ever made. Every file belo
 | FW-P6-001 | `p6_gold_silver_shoulder_no.py` | 2026-12-31T06:53 | 1 | +0.73 | +0.73 | - | 0 | +0.73 | +0.79 | 6 / 501.1 | TOO FEW DAYS: 1 of 20 forward close days (+0.73 each so far, 0 losing): count nothing |
 | FW-P7-001 | `p7_hormuz_week_fav.py` | 2026-12-31T06:53 | 0 | - | - | - | - | - | - | - | NO CLOSED BET since registration |
 | FW-P7-002 | `p7_copper_lasthour_fav.py` | 2026-12-31T10:05 | 0 | - | - | - | - | - | - | - | NO CLOSED BET since registration |
-| FW-P7-003 | `p7_copper_wing_no_12h.py` | 2027-01-01T12:18 | 0 | - | - | - | - | - | - | - | nothing yet: no full 30-minute frame recorded since registration yet |
+| FW-P7-003 | `p7_copper_wing_no_12h.py` | 2027-01-01T12:18 | 0 | - | - | - | - | - | - | - | NO CLOSED BET since registration |
 | FW-P8-001 | `p8_brent_lasthour_maker.py` | 2026-12-31T06:53 | 1 | +1.20 | +1.20 | - | 0 | +1.20 | - | - | TOO FEW DAYS: 1 of 20 forward close days (+1.20 each so far, 0 losing): count nothing |
 | FW-P8-002 | `p8_dieseld_shoulder_no.py` | 2027-01-01T10:13 | 0 | - | - | - | - | - | - | - | NO CLOSED BET since registration |
 
 What each file claims:
+- **FW-FUND-001** (FUND; {"series": ["KXAAAGASD", "KXBRENTD", "KXDIESELD", "KXGOLDD", "KXSILVERD", "KXWTI"], "clock": "slow", "prints": "off", "perp_lag": 0}): The pooled daily last-hour shoulder as ONE file: NO on YES 10-25c rungs, spread <= 5c, 0.5-1.25 h before the settle, on six daily ladders without natgas (the file HO-FUND-005's cell would be seated as). In sample, candle closes: +6.99c a contract, t 3.21, 11 losing of 86 close days, under the scan's bar (3.84 of 798); history replay 189 events on 86 close days, t 3.02 with 20 lots ASSUMED; recorded books 12-27 to 01-01: 12 fills on 4 close days, 28% of displayed taken, 0 lost (not evidence; the cell's one recorded losing event, gold 12-30, was not in the band at the bot's tick). A lead: the board pools its close days at about 4 a week where each desk's part-file gets 0.7 to 2.3
 - **FW-P1-001** (P1; {"series": ["KXBRENTD"], "clock": null, "prints": "off", "perp_lag": 0}): Unseated: the Brent daily last-hour shoulder NO (in sample p 0.08 against a calibrated null; HO-P1-001 registered). 4 of 18 recent events had a rung in the cell, so expect few bets.
 - **FW-P1-002** (P1; {"series": ["KXBRENTD"], "clock": "slow", "prints": "off", "perp_lag": 0}): Unseated: KXBRENTD two-sided width lead at 1.5-2.5 h (YES 75-90c favourite and NO on 10-25c shoulder). cell.py at 2 h: shoulder +8.53c t 2.47 on 49 days, favourite +6.36c t 1.66 on 50 days, 70 cells tried so a lead not a result; history replay t 2.76 on 50 close days with 20 lots ASSUMED; placebos share the sign. Gone at 3-4 h.
 - **FW-P2-001** (P2; {"series": ["KXDIESELD"], "clock": "slow", "prints": "off", "perp_lag": 0}): Unseated: KXDIESELD YES 50-75c rung nearest 62.5c at 2.5-3.5 h, one per event. cell.py 2027-01-01 (--tried 798): +18.62c t 2.75, 23 close days, 3 lost, worst -69.5c, halves +12.5/+24.2; mirror NO 25-50c -4.99c; placebo KXAAAGASD -2.6c; only the 3 h horizon is positive (1 h, 2 h, 6 h t <1.3); blind replication +18.4c t 2.73; history replay t 2.72 with 20 lots ASSUMED; 0 recorded two-sided rungs in the cell yet; hold-out CANNOT PASS (19 diesel days, about 3 with a bet) so no look was spent. A lead under the scan's bar, carried on the board only.
