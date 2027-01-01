@@ -28,6 +28,13 @@
 1b. `python3 scripts/calibration.py` and commit `research/calibration/latest.{json,md}`: the fund-wide table of
    recorded quotes against settled results (taker YES and NO held to settlement, net of fees, clustered by event).
    Point researchers at `candidate` cells first and name the measured nulls in the Bazaar so no desk rebuilds them.
+1c. `python3 scripts/leads.py` (8 s) and commit `research/leads/latest.{md,json}` (new 2027-01-01): ONE declared grid
+   (every ladder alone, all dailies, all weeklies, all monthlies, all; 7 windows x 6 bands x 2 sides), by close day,
+   in sample only, ranked by the date the forward board could read each cell. Put its SURVIVES rows in the Bazaar
+   with the desk that owns each series and what is new since yesterday's table; a GROUP row (DAILY, WEEKLY, ALL)
+   has no desk, so it is yours: run its printed `cell.py` command, and if it holds without its strongest series
+   write the registration (`HO-FUND-...`; read `holdout.py power` first) or name the desk that should build it.
+   The table proposes, `cell.py` drills, the board and the vault decide: never quote a row as evidence.
 2. `python3 scripts/bandit.py pick --n <your subagent cap>` — the directions for this shift (Thompson sampling,
    20% exploration floor). A new family may be proposed by adding an arm.
 3. For each direction, spawn a researcher subagent: hypothesis → mechanism (who is on the other side and why

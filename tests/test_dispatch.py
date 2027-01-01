@@ -451,7 +451,7 @@ def test_desk_evidence_lines_say_what_the_vault_and_the_board_hold():
 
 def test_read_evidence_tolerates_missing_and_broken_files(tmp_path):
     ev = dispatch.read_evidence(tmp_path, None)                                      # nothing there at all
-    assert ev == {"complete": False, "regs": [], "looks": [], "board": [], "series_by_pod": {}}
+    assert ev == {"complete": False, "regs": [], "looks": [], "board": [], "series_by_pod": {}, "leads": {}}
     assert dispatch.evidence_jobs(NOW, ev, LIVE) == []
     pre = tmp_path / "research" / "holdout" / "prereg"
     pre.mkdir(parents=True)
@@ -497,3 +497,39 @@ def test_a_fund_look_on_a_desks_own_file_is_that_desks_job_alone():
     row = {"id": "FW-FUND-002", "pod": "FUND", "file": "strategies/p1_crude/a.py", "state": "open", "verdict": "LOSING FORWARD: x",
            "settings": {"series": ["KXNATGASD"]}}
     assert [j["pod"] for j in dispatch.evidence_jobs(NOW, _ev(board=[row]), LIVE)] == ["P1"]
+
+
+def _lead(pool, reading="SURVIVES THE SCAN", kind="series", **kw):
+    base = {"pool": pool, "kind": kind, "window": "1h", "band": [10, 25], "side": "no", "n": 49, "events": 49, "mean": 10.85,
+            "t": 4.98, "lost": 2, "reading": reading, "by": "2027-02-17", "by_half": "2027-07-05"}
+    base.update(kw)
+    return base
+
+
+def test_desk_lead_lines_are_the_desks_own_series_in_table_order_with_what_is_on_file():
+    tab = {"m": 798, "cells": [_lead("KXNATGASD"), _lead("DAILY", kind="group"), _lead("KXBRENTD", "LEAD UNDER THE SCAN'S BAR", t=2.5),
+                               _lead("KXNATGASW", "UNPROVEN (no losing day)"), _lead("KXX"), {"pool": "KXNATGASD", "kind": "series"}]}
+    board = [{"id": "FW-P3-001", "pod": "P3", "state": "open", "settings": {"series": ["KXNATGASD"]}},
+             {"id": "FW-P3-009", "pod": "P3", "state": "closed", "settings": {"series": ["KXNATGASD"]}}]
+    ev = _ev(leads=tab, board=board)
+    p3 = dispatch.desk_lead_lines("P3", ev)
+    assert len(p3) == 1 and p3[0].startswith("  lead KXNATGASD NO at YES 10-25c, 1h before the settle: +10.85c a close day, t 4.98, "
+                                             "2 losing of 49 days in sample (SURVIVES THE SCAN); the board could read it by 2027-02-17 "
+                                             "(at half the mean 2027-07-05)")
+    assert p3[0].endswith("[records already on this series, check none is this cell: FW-P3-001, HO-FUND-001]")      # the closed row is not named
+    p1 = dispatch.desk_lead_lines("P1", ev)
+    assert len(p1) == 1 and "KXBRENTD" in p1[0] and "t 2.50" in p1[0] and p1[0].endswith("[records already on this series, check none is this cell: HO-P1-001]")
+    assert dispatch.desk_lead_lines("P2", ev) == []                      # no row on its series: no line
+    assert dispatch.desk_lead_lines("P3", _ev()) == [] and dispatch.desk_lead_lines("P3", None) == []
+    assert dispatch.desk_lead_lines("P3", _ev(leads="broken")) == [] and dispatch.desk_lead_lines("P3", _ev(leads={"cells": "x"})) == []
+    many = {"cells": [_lead("KXNATGASD", window=f"{h}h") for h in (1, 2, 3, 6, 12)]}
+    assert len(dispatch.desk_lead_lines("P3", _ev(leads=many))) == 3     # at most three a job
+
+
+def test_read_evidence_carries_the_lead_table_and_survives_its_absence(tmp_path):
+    assert dispatch.read_evidence(tmp_path)["leads"] == {}
+    (tmp_path / "research" / "leads").mkdir(parents=True)
+    (tmp_path / "research" / "leads" / "latest.json").write_text('{"m": 3, "cells": []}')
+    assert dispatch.read_evidence(tmp_path)["leads"] == {"m": 3, "cells": []}
+    (tmp_path / "research" / "leads" / "latest.json").write_text("[1, 2]")
+    assert dispatch.read_evidence(tmp_path)["leads"] == {}

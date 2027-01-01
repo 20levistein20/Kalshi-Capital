@@ -1,0 +1,32 @@
+{
+ "id": "HO-FUND-005",
+ "pod": "FUND",
+ "author": "Fable improvement run 2027-01-01 06:45Z (Head of Engineering), from the first lead table (scripts/leads.py)",
+ "created": "2027-01-01",
+ "tool": "cell",
+ "args": {
+  "series": [
+   "KXAAAGASD",
+   "KXBRENTD",
+   "KXCOPPERD",
+   "KXDIESELD",
+   "KXGOLDD",
+   "KXSILVERD",
+   "KXTTFD",
+   "KXWTI"
+  ],
+  "band": [
+   10,
+   25
+  ],
+  "side": "no",
+  "h": [
+   0.5,
+   1.5
+  ],
+  "max_spread": 5.0
+ },
+ "hypothesis": "The natgas last-hour shoulder (HO-FUND-001) is not a natgas fact but a daily-ladder fact: on the EIGHT OTHER daily ladders pooled by close day, a rung whose YES mid is 10-25c at the last hourly quote 0.5-1.5 h before the close is overpriced, and buying NO there, held to settlement, earns more than the taker fee. KXNATGASD is left out on purpose, so this look shares no market with HO-FUND-001 and is a replication of that cell on other series, not a second reading of it. It is the pooled form of three desk registrations that each cover a part of it and each read UNLIKELY TO PASS alone (HO-P1-001 Brent 20 in 100, HO-P4-001 AAA and diesel 48, HO-P6-001 gold and silver 7): one look with power instead of three without. How it was found: the 2027-01-01 lead table ran one declared grid of 3,360 cells (798 counted, scan bar t 3.84); its row 'DAILY NO 10-25c 1h' is +7.85c, t 4.54 on 90 close days WITH natgas, and the weakest leave-one-out reading is +5.92c, t 2.52 (without KXAAAGASD). The spec below is that row without natgas, run once with scripts/cell.py (research/notes/leads-daily-shoulder-without-natgas-2027-01-01.md): every one of the seven quoted series is positive alone (+2.09c WTI to +9.16c diesel; KXTTFD has no rung in the band), the mirror cell (YES 75-90c) is not (+1.80c, t 0.62), and the effect fades with the horizon (2 h +3.84c t 1.80, 3 h +2.74c, 6 h +2.61c).",
+ "in_sample": "scripts/cell.py, hold-out excluded, 2027-01-01: holds on candle quotes: +6.93c a contract, t 3.44, 12 losing of 88 close days, worst -81.1c, halves +7.96c / +5.90c (212 events; after a declared grid of 798 counted cells, whose own bar of t 3.84 this pool does NOT clear without natgas; recorded books since 12-19: 15 events on 8 close days, +6.29c a day, 1 losing day, displayed size median 431 contracts, 10th percentile 42).",
+ "kill": "REJECTED or NOT CONFIRMED: the shoulder stays a natgas cell; no pooled daily shoulder bot is built or seated, HO-P1-001, HO-P4-001 and HO-P6-001 are not then made 'to see' (each is a part of this pool with less power), and the lead table's DAILY 10-25c 1h row is marked carried forward on recorded books only. CONFIRMED: the three desk looks on its parts are left unspent for good (the pooled answer covers them); each desk may trade the cell on ITS OWN series with one file through admit.py, backtest.py --mode history and --mode fine, on the forward board the same shift, then a Rookie seat sized on the displayed size of recorded books (not on the 20 lots history mode assumes); the CIO says which desk runs the pooled file if one is wanted."
+}

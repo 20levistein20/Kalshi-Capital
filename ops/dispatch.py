@@ -460,9 +460,11 @@ def read_evidence(root=ROOT, health=None):
     rows = [r for r in (board.get("rows") if isinstance(board, dict) else None) or [] if isinstance(r, dict)]
     cfg = rj(root / "config" / "fund.json", {})
     sbp = ((cfg.get("universe") if isinstance(cfg, dict) else None) or {}).get("series_by_pod")
+    leads = rj(root / "research" / "leads" / "latest.json", {})
     return {"complete": backfill_complete(health), "regs": regs,
             "looks": _jsonl(root / "research" / "holdout" / "LOOKS.jsonl"), "board": rows,
-            "series_by_pod": sbp if isinstance(sbp, dict) else {}}
+            "series_by_pod": sbp if isinstance(sbp, dict) else {},
+            "leads": leads if isinstance(leads, dict) else {}}
 
 
 def _class_of(text, classes):
@@ -576,6 +578,36 @@ def desk_evidence_lines(pod, ev, limit=8):
     out = out[:limit]
     out.append(f"  board: {len(rows)} of {BOARD_SLOTS} open for {pod}"
                + ("" if len(rows) >= BOARD_SLOTS else ": a gated file you do not seat goes on it this shift (scripts/forward.py register)"))
+    return out
+
+
+LEAD_READINGS = ("SURVIVES THE SCAN", "LEAD UNDER THE SCAN'S BAR")       # scripts/leads.py
+
+
+def desk_lead_lines(pod, ev, limit=3):
+    """The rows of the lead table (scripts/leads.py, research/leads/latest.json) on this desk's own series, in the
+    table's order (what survives the scan first, then by the date the board could read it), printed under a desk
+    job. Each names the vault and board records already on that series, so nobody registers a cell twice. Never
+    raises; no file or no row is no line."""
+    ev = ev or {}
+    mine = set((ev.get("series_by_pod") or {}).get(pod) or [])
+    tab = ev.get("leads") if isinstance(ev.get("leads"), dict) else {}
+    out = []
+    rows = tab.get("cells")
+    for c in rows if isinstance(rows, list) else []:
+        try:
+            if not isinstance(c, dict) or c.get("kind") != "series" or c.get("pool") not in mine or c.get("reading") not in LEAD_READINGS:
+                continue
+            on = sorted({str(r.get("id")) for r in (ev.get("regs") or []) + [b for b in ev.get("board") or [] if b.get("state") == "open"]
+                         if c["pool"] in _series_of(r)})
+            out.append(f"  lead {c['pool']} {str(c['side']).upper()} at YES {c['band'][0]}-{c['band'][1]}c, {c['window']} before the settle: "
+                       f"{c['mean']:+.2f}c a close day, t {c['t']:.2f}, {c['lost']} losing of {c['n']} days in sample ({c['reading']}); "
+                       f"the board could read it by {c.get('by') or 'n/a'} (at half the mean {c.get('by_half') or 'n/a'})"
+                       + (f" [records already on this series, check none is this cell: {', '.join(on)}]" if on else " [nothing on the board or in the vault for this series]"))
+        except (KeyError, TypeError, ValueError, IndexError):
+            continue
+        if len(out) >= limit:
+            break
     return out
 
 
@@ -724,6 +756,11 @@ def main():
     if it["role"] in DEFER_CAP_H and it.get("pod"):
         print("EVIDENCE (the vault and the forward board, for this desk):")
         print("\n".join(desk_evidence_lines(it["pod"], ev)))
+        leads = desk_lead_lines(it["pod"], ev)
+        if leads:
+            print(f"LEADS (research/leads/latest.md: {(ev.get('leads') or {}).get('m', '?')} cells of one grid were looked at, in sample, hourly "
+                  "closing quotes, no size; a proposal for scripts/cell.py and a gated file on the board, never a reason to seat):")
+            print("\n".join(leads))
     print(f"MAX SUBAGENTS THIS SHIFT: {it['subagents']}  (model: sonnet)")
     if sync.get("note"):
         print(f"NOTE: {sync['note']}")

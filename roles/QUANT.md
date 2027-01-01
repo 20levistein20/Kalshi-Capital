@@ -32,6 +32,17 @@ Pick the highest expected-value item:
      A cell that looks like a lead goes through `python3 scripts/cell.py --series ... --band lo-hi --side yes|no`
      BEFORE any build (see _COMMON): if its verdict is not "holds on candle quotes", or it holds at one horizon on
      one series only, say so in the idea file and size the claim to that.
+   - **No idea of your own? The lead table has one with a date on it (new 2027-01-01).** `research/leads/latest.md`
+     (`python3 scripts/leads.py`, 8 s, the Head of Research refreshes it daily) runs ONE declared grid over every
+     ladder by close day and ranks what holds by the day the forward board could read it; your job prints the
+     rows on your desk's series under LEADS. Take the first row that no file of yours already trades: paste its
+     `cell.py` command (it carries `--tried <cells counted>`; add `--placebo` and `--out`), and if the verdict
+     holds with a one-sided mirror and a quote on recorded books, write the file for exactly that cell, gate it,
+     run `--mode history` and `--mode fine`, and put it on the board the same shift. A row is a proposal from
+     hundreds of looks on hourly closing quotes with no size, never a reason to seat. Read the two columns
+     `readable by`: a 2c favourite that needs 300 close days is not a job, a 10c shoulder that needs 25 is. Do not
+     build a taker where the table prints MEASURED NULL on both sides. "Nothing date-ready" is not a shift while
+     a row on your series has no file on the board.
    - Backtest: `python3 scripts/backtest.py <file>` (sim proves plumbing only; judge the **snaps** and
      **candles** modes, and the out-of-sample half). A ladder bot also runs on Kalshi's own months of hourly
      quotes: `python3 scripts/backtest.py <file> --mode history --series <KX...>` (about 15 s a series; dozens

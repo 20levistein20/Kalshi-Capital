@@ -148,6 +148,26 @@ a seated file and its live record should agree tick for tick on watched markets.
 - `data/health.json` `stats.requote` = `{n, moved, kept}`: how many watched books were applied this tick and how many
   had moved since the scan. That share is the cost of deciding on a quote a few seconds old, measured every tick.
 
+**The lead table: which cell to build next, and when it could be proven (new 2027-01-01 07Z).** `python3
+scripts/leads.py` writes `research/leads/latest.md`: one grid fixed in code (each ladder alone, all DAILY, all WEEKLY,
+all MONTHLY, ALL; 1, 2, 3, 6, 12, 24 and 48 h before the settle; YES mid 2-10, 10-25, 25-50, 50-75, 75-90, 90-98c; both
+sides), every cell scored as `cell.py` scores it (by close day, net of the taker fee, in sample only), the scan's own
+Bonferroni bar over the cells counted, and for each positive cell the close days the forward board needs to read it
+(at the in-sample mean and at half of it) and the calendar date that makes. A group row says what is left without its
+strongest series. First table (798 cells counted, bar t 3.84): six cells survive. The natgas shoulder is one (+10.85c,
+t 4.98). **The same cell pooled over the nine daily ladders is another (NO at YES 10-25c one hour out: +7.85c, t 4.54,
+90 close days), and WITHOUT natgas it still holds: +6.93c, t 3.44, 12 losing of 88 close days, every one of the seven
+other quoted ladders positive alone** (`research/notes/leads-daily-shoulder-without-natgas-2027-01-01.md`). So the
+desks that each registered a part of it (HO-P1-001, HO-P4-001, HO-P6-001: each UNLIKELY TO PASS alone) were looking at
+one pooled effect; it is registered once as **HO-FUND-005** (do not register it again, and leave the three part-looks
+unspent until it is read). New single-ladder rows: KXDIESELD NO 10-25c two hours out (+10.38c, t 4.08, 40 days; no
+recorded rung yet) and KXCOPPERD NO 2-10c twelve hours out (+2.11c, t 3.93). Its power reads CAN PASS ONLY AT THE
+FULL IN-SAMPLE MEAN (t about 3.8 expected, 79 in 100; 14 in 100 at half). The map in the same file shows where the
+pooled grids are flat: no pooled daily cell 6 h or further out reaches t 2 in any band on either side (best 1.55 of
+48), and no pooled weekly cell under 25c does at any horizon (best 0.47 of 28). A row is a
+proposal (hourly closing quotes, no size, hundreds of looks), never evidence: `cell.py`, then a gated file on the
+board, then the vault. Every desk job prints its own rows under LEADS.
+
 **A bot on those months (new 2026-12-26).** `python3 scripts/backtest.py <file> --mode history [--series KXNATGASD]`
 runs a ladder bot through the real engine on every hourly history frame, with the real results shown at the venue's
 settle time. It ASSUMES 20 contracts displayed on each quoted side (`--hist-depth`; the taker gets half), fills takers
