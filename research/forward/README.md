@@ -5,7 +5,10 @@
 - `reg/<ID>.json`: one registration, written by `register` only: the strategy file, its sha256, the instant, the
   replay settings (series, clock, prints, perp lag), the claim and the kill rule.
 - `REGISTER.jsonl`: one line a registration and one a close, append-only. `validate.py --strict` checks every
-  registration against its line.
+  registration against its line, and against git as far back as the clone's history goes (50 commits in a session
+  and in CI, so at the push that makes the change): a line of the register changed or removed, or a `reg/` file that
+  differs in any byte from the version first committed (its settings too), fails. To change a registration, `close`
+  it and register again under a new ID.
 - `board.json`, `BOARD.md`: the last `run`. A row is the file replayed through the real engine
   (`backtest.py` fine mode) on the frames recorded after its registration and nothing earlier.
 

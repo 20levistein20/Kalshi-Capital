@@ -31,6 +31,12 @@ perps from the public perp trade tape (ops/requests/ENG-perp-maker.md), keep `sc
 Then improve the measurement of edge: the gate's replay set (the recorder writes `data/episodes/<day>/`; compact
 weekly), the maker queue's realism, tracker clarity (screenshot-check light and dark before publishing),
 dispatcher fairness. Keep `python3 -m pytest -q tests` and `python3 scripts/validate.py --strict` green.
+**A check that reads git history must go through `scripts/gitfacts.py`.** Every session and the CI job work in a
+clone of 50 commits; at its edge git shows a parentless commit that "adds" every file, so `git log --diff-filter=A`
+lies there (on 2026-12-31 23:49Z that turned CI red on every push: seven forward registrations "7.0 h before the
+commit that added it"). `gitfacts` answers a fact or None ("git cannot say"); build the check so that None passes and
+the push that makes a bad change fails. If `validate.py --strict` prints an error on a file your shift did not
+touch, that is a broken check or a broken file: say so in your clock-out notes and file `ops/requests/ENG-*.md`.
 
 ## Clock out
 `python3 ops/dispatch.py done --notes "..."`; commit (`Role: Head of Engineering`) and push.

@@ -20,7 +20,8 @@ out-of-sample evidence the fund can get without waiting on the calendar. So they
   looks at what is there, is marked, and still spends the look. Do not use it to peek.
 - **What is not allowed** (`scripts/validate.py --strict` fails on it): a study file that passes `holdout="only"` or
   `"all"` to a reader or calls `panel.set_holdout`, a new script that opens `data/meta/panel/history/` itself, a
-  registration edited after its look. The eleven older scripts in `legacy_direct_readers.txt` open those files
+  registration edited after its look, a line of `LOOKS.jsonl` changed or removed (checked against git at the push
+  that makes the change: a look is spent for good and nobody gets one back). The eleven older scripts in `legacy_direct_readers.txt` open those files
   directly: move them to `engine.panel` before you re-run them.
 - **What to register**: the one cell or the one bot you would seat with size if it held. Not a scan, not a family,
   not the mirror "to see". Spend a look on a question whose answer changes what you do.

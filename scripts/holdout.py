@@ -47,6 +47,7 @@ import subprocess
 import sys
 import time
 
+import gitfacts
 from _common import DATA, ROOT
 from engine import panel
 
@@ -446,6 +447,9 @@ def repo_checks(root=ROOT, cfg=None):
     root = pathlib.Path(root)
     errs, warns = [], []
     all_looks, regs = looks(root), registrations(root)
+    why = gitfacts.append_only(root, "research/holdout/LOOKS.jsonl")
+    if why:
+        errs.append(f"research/holdout/LOOKS.jsonl: {why} (a look is spent for good; nobody gets one back)")
     seen = set()
     for x in all_looks:
         pid = x["id"]

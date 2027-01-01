@@ -38,10 +38,10 @@ import json
 import pathlib
 import re
 import statistics
-import subprocess
 import sys
 import time
 
+import gitfacts
 from _common import DATA, ROOT
 
 MIN_UNITS = 20                 # units (close days or close times) before any positive verdict
@@ -383,22 +383,23 @@ def status_lines(root=ROOT):
 
 # ------------------------------------------------------------------------------------------------- validate
 def _git_added(root, rel):
-    """Commit time of the commit that added `rel`, or None if git cannot say (untracked, shallow clone)."""
-    try:
-        out = subprocess.run(["git", "-C", str(root), "log", "--diff-filter=A", "--format=%ct", "--", rel],
-                             capture_output=True, text=True, timeout=20).stdout.split()
-        return float(out[-1]) if out else None
-    except (OSError, subprocess.SubprocessError, ValueError):
-        return None
+    """Commit time of the commit that added `rel`, or None if git cannot say: untracked, no git, or the history
+    this clone holds was cut after that commit (scripts/gitfacts.py: the edge of a shallow clone adds nothing)."""
+    return gitfacts.added(root, rel)
 
 
 def repo_checks(root=ROOT, cfg=None, now=None):
     """(errors, warnings) for scripts/validate.py: every registration against the register, never the future, never
-    earlier than the commit that added it."""
+    earlier than the commit that added it, never edited after it was filed, and the register itself append-only.
+    The three git checks reach as far back as the clone's history does (50 commits in a bell session and in CI):
+    they catch an edit at the push that makes it and say nothing about what lies behind the clone's edge."""
     root = pathlib.Path(root)
     now = time.time() if now is None else float(now)
     errs, warns = [], []
     regs, lines = registrations(root), register_lines(root)
+    why = gitfacts.append_only(root, "research/forward/REGISTER.jsonl")
+    if why:
+        errs.append(f"research/forward/REGISTER.jsonl: {why} (a registration and a close are for good)")
     first = {}
     for x in lines:
         if x.get("bad"):
@@ -428,6 +429,10 @@ def repo_checks(root=ROOT, cfg=None, now=None):
         if added is not None and ts < added - BACKDATE_SLACK_S:
             errs.append(f"{where}: `registered` is {(added - ts) / 3600.0:.1f} h before the commit that added it "
                         f"(a forward record cannot start before it was filed)")
+        why = gitfacts.unchanged(root, where)
+        if why:
+            errs.append(f"{where}: {why} (a registration is never edited, its settings included: close it and "
+                        f"register again)")
     for pid in first:
         if pid not in regs:
             errs.append(f"research/forward/REGISTER.jsonl: {pid} has no registration file (never delete one; close it)")
