@@ -555,3 +555,8 @@ Caveats, stated plainly: (1) the layout was read through WebFetch, not probed fr
 - NEXT: 01-01 17:00Z ERCOT freezes; `holdout.py check` for a Hormuz weekly cell once the backfill is complete; rigs rerun until 01-07; 01-05 Hormuz weekly freeze score; FW-P7-003's first close day on Monday 01-04 (copper dailies are shut over the holiday weekend).
 
 - 2027-01-01 CIO verdict allocation (HO-FUND-003 and HO-FUND-005; full table in ops/cio/NOTES.md): **KXCOPPERD is yours for 003**; not for 005 (hold-out -1.06c, 14 events). Recorded size median 12, p10 0, and the 12-30 loss was -99.1c: one event costs about 48 wins.
+
+## PM 2027-01-01 (bell C, claim `verdict:P7:HO-FUND-003:CONFIRMED+HO-FUND-005:CONFIRMED`): both verdicts decided in decisions.jsonl, no seat; 1 subagent
+- **003 (copper NO under 10c, allocated to P7): no seat.** The pool held, but copper's weaker sample is negative: in sample -0.32c, t -0.17, 2 lost of 55 days (worst -98c); recorded books 6 events with a -99.1c loss (12-30) and displayed NO size median 12, p10 0. Hold-out copper +2.30c, 0 of 41 is a row that has not lost. Subagent gated `p7_copper_deep_no_2h.py` (COPPERDEEPNO-704, SHIP): history 66 days 65 won 1 lost net -0.04 LOSES; fine 3 bets 1 lost -28.29, its Wrong-if already fired. Idea rejected, file unseated and NOT on the board (I did not re-run its replays; the rerun timed out).
+- **005: no seat** (copper hold-out -1.06c t -0.11; not allocated to me). Nothing built.
+- NEXT: copper is counted in the CIO's requested pooled board file (FW-FUND-002); ERCOT December freezes (01-01 17Z) if not yet scored; `holdout.py check` for a Hormuz weekly cell (backfill complete); rigs rerun until 01-07; 01-05 Hormuz weekly freeze.
