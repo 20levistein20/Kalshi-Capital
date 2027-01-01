@@ -5,62 +5,64 @@ ledger, desks, bots, research, schedules' output — picks the ONE improvement w
 contribution to net paper P&L or to the speed of finding real edges, writes a detailed prompt to
 `ops/IMPROVE/prompts/<UTC>-<slug>.md`, carries it out with tests, and records it here with a ranked backlog.
 
-## Backlog (ranked; updated 2027-01-01 13:15Z)
-1. **Check that the looks were made and acted on, and that a CONFIRMED HO-FUND-005 became a seat.** The backfill ends
-   about 15Z (`todo` 1,415 at 12:42Z). `holdout.py status`, `LOOKS.jsonl`, `ops/sessions.jsonl` for `look:` and
-   `verdict:` ids, each desk's `decisions.jsonl`. On CONFIRMED the P8 PM has a gated file to seat the same shift
-   (`p8_daily_shoulder_pool.py`, FW-FUND-001, MAKER-828): if 12 h pass with no seat and no written refusal, the
-   `verdict` job must name the file and the `new_bot.py` line. If the fund's looks are unmade 6 h after `todo` 0, make
-   them (never `--partial`). Power, in sample: 001 99 in 100 at the full mean and 35 at half, 005 79 and 14, 004 88
-   and 18, 003 85 and 16. The three desk part-looks read UNLIKELY TO PASS: expected is that they stay unspent.
+## Backlog (ranked; updated 2027-01-01 19:10Z)
+1. **Check that the eight verdict shifts were worked and that HO-FUND-005 became a seat before Monday's closes** (gold
+   and silver 22:00Z on 01-04). `ops/sessions.jsonl` for `verdict:` ids, `ops/cio/NOTES.md` for the allocation (one
+   desk a series), each desk's `decisions.jsonl`. Gated and on the board: `p8_daily_shoulder_pool.py` (FW-FUND-001, six
+   ladders), `p6_gold_silver_shoulder_no.py` (FW-P6-001), P4-07 seated on AAA. If Monday 12Z has no seat on the cell
+   and no written refusal, the `verdict` text must name the file and the `new_bot.py` line. If two desks seated the
+   same series, that is backlog 8's check made urgent. Then read the first forward close days against the pool's
+   +7 to +8c, not against gold's +14c.
 2. **A replay cannot lose on a book that is not there, and a short-tail seller's losers may be exactly those.** The
    pooled file's recorded replay is 9 of 9 because the one losing event (gold 12-30) showed 0.26 contracts at its
    tick. `backtest.py --mode fine` and the board should print, per file, the orders WANTED and cut to zero by size,
-   with what each would have paid at one lot (a "wanted, unfilled" line beside "one tick later"), and `cell.py`'s
-   recorded table the same split (rungs with under 5 displayed: their mean against the rest). If thin books lose more,
-   every NO-shoulder record in the fund is flattered, P3-03's included.
-3. **The verdict on a short-tail book.** A t on a payoff that wins 2 to 13c and loses 87 to 98c is not normal, and
-   "at least one losing day" is a patch. An exact test of the loss rate against the break-even rate (price paid) is
-   the honest one, for the vault, the board and the lead table alike. The rule is the owner's and the CRO's: write
-   the case with numbers from the first looks (`ops/requests/`), do not change it.
-4. **The rest of the pooled cell and the new single-ladder rows.** KXCOPPERD at 1 h (P7's series: +4.59c, t 0.74 alone;
-   in HO-FUND-005's pool, in no file). A natgas-included seat is P3's, not P8's. KXDIESELD NO 10-25c at 2 h: on the
-   board (FW-P8-002), the cell absent 35 days. The lead table's size column: recorded books per row (size at the
-   quote), a maker column (NO bid + 1 tick filled from the volume steps), `forward.py register` printing `need`.
-5. **A red CI is nobody's job.** `ops/dispatch.py next` should run `validate.py --strict` (2 s) on its clean checkout
-   before it prints a job and, when it fails, offer Engineering a `repair` job ahead of everything with the error
-   lines in it; `status.py` should print the state of the last CI run where `gh` is there. Also `scripts/ci_guard.py`:
-   a push whose `before` lies behind the clone's edge gives an empty `rev-list` and prints "clean over 0 commit(s)".
-6. **Let the board replay a seated file at its seat's allocation and params beside the default row** (P3-04's live
-   record, 92 lots at $1,250, and its row, 185 lots at $10,000, cannot be compared in dollars), and read the board's
-   first rows after Monday's closes. `forward.py run` takes 5 minutes for 14 files: cache a file's finished close
-   days by sha. Not on the board: BARRIER-512, LADDERFAIR-722, PASSTHROUGH-434/435, MAKER-824.
-7. **The quote of a market nobody watches is still the scan's.** Fetch the markets inside their last 3 h LAST in the
-   scan and stamp each row with its fetch time; raise the depth list for rungs inside their last 90 minutes if the
-   request budget allows; keep `lv` in the fine frames so a replay can walk the levels a live order walks.
-8. **The gate asks for real-data evidence, and the CRO's Batch 12 and 13 rules become code.** `admit.py` and the PM
-   seat check: print the history, `cell.py`, fine, `markout.py`, the hold-out verdict and the board row for the file;
+   with what each would have paid at one lot, and `cell.py`'s recorded table the same split (rungs with under 5
+   displayed against the rest). If thin books lose more, every NO-shoulder record in the fund is flattered.
+3. **The hour that is left, not the day** (`research/notes/holdout-005-samples-disagree-and-the-last-hour-2027-01-01.md`):
+   the 16:00 New York hour moves 0.64x the average hour on gold, 0.71x silver, 0.40x copper (perp candles). Measure
+   what the ladder IMPLIES an hour out (from the rung mids and the perp) against the hour's realised move, per
+   series; if the ladder is priced at the day's volatility, one mutant of P6's perp-fair file with an hour-of-day
+   volatility, gated, replayed, on the board. It would pay on both sides; in sample the mirror does not (-1.54c).
+4. **The verdict on a short-tail book.** A t on a payoff that wins 2 to 13c and loses 87 to 98c is not normal. An
+   exact test of the YES rate against the price paid is the honest one, for the vault, the board and the lead table
+   (the pool: gold and silver 5 YES in 146 rungs over both samples against 16c paid). The rule is the owner's and
+   the CRO's: write the case with the first looks' numbers (`ops/requests/`), do not change it.
+5. **The rest of the pooled cell and the new single-ladder rows.** KXCOPPERD at 1 h is in HO-FUND-005's pool and in no
+   file (hold-out -1.06c on 14 events: leave it out and say so). KXDIESELD NO 10-25c at 2 h: on the board
+   (FW-P8-002), absent 35 days. The lead table's size column (recorded books per row), a maker column, `forward.py
+   register` printing `need`. Looks left: FUND 3 of 8; 002's mirror and the diesel row are the candidates.
+6. **A red CI is nobody's job.** `ops/dispatch.py next` should run `validate.py --strict` on its clean checkout before
+   it prints a job and offer Engineering a `repair` job with the error lines; `status.py` the last CI state.
+   `scripts/ci_guard.py`: a push whose `before` lies behind the clone's edge prints "clean over 0 commit(s)".
+7. **Let the board replay a seated file at its seat's allocation and params beside the default row**, and cache a
+   file's finished close days by sha (`forward.py run` takes 5 minutes for 15 files). Not on the board:
+   BARRIER-512, LADDERFAIR-722, PASSTHROUGH-434/435, MAKER-824.
+8. **The gate asks for real-data evidence, and the CRO's Batch 12 and 13 rules become code.** `admit.py` and the seat
+   check: print the history, `cell.py`, fine, `markout.py`, the hold-out verdict and the board row for the file;
    refuse READY TO SEAT on "LOSES", "TRUNCATED", a REJECTED look or LOSING FORWARD; assert a strategy's series against
-   `series_by_pod[POD]` at the seat; refuse a mutant beside its parent under 10% differing orders; flag a maker's
-   booked edge over two ticks as a stale-book fill (P8-07, Batch 13).
-9. **Read the markout tool when its days exist** (`markout.py --brief`: near-close cells from 2027-01-01, far ones from
-   01-04), the `--brief` table into the research daily job. First reading, not evidence: the taker who prints loses
-   1 to 3c at +600 s on every ladder with volume; only the order first at the touch is paid.
-10. **Perps: the maker lane is measured shut; say so to the desks and stop offering it** (`perp_markout.py`: MAKER EDGE
-    NEGATIVE on all 11; a taker round trip is 24 bps of fees, so a perp trade needs a signal worth 25+ bps). One line
-    in `_COMMON.md` and the perp desks' charters; perps reopen 01-03 22Z. A closed perp's book is stale (copper: mid
-    6.455 against ref 6.023 at 12:43Z): check that no mark or signal reads a closed perp's mid. P8-08's first fills
-    (9, 11:11Z to 12:22Z, Monday's gold ladder and one silver rung): 32 of 38 lots are completed pairs at 94 to 98c
-    (+$0.44 locked), 6 lots naked: read it as pairs and remainder (Batch 12 rule 1), silver's ref is stale (PM note).
-11. Smaller: an early-session day (12-24) settles before close minus the configured lag and no strategy can see it
-    (stamp `st` from the venue's calendar); move the eleven grandfathered study scripts to `engine.panel`; the live
-    check of the print rule; the `verdict` burst (group per desk); `backtest.py --mode history` and `cell.py` header
-    "in sample: closes from 2026-08-22"; stated-vs-delivered per bot in the weekly report; the broker drops a resting
-    order at its expiry tick before reading that tick's prints; perp funding rule (waits for the CRO); keyless EIA
-    files; `und` missing on the 15-minute and Hormuz rows; P5-02 holds 2027-dated races on a $10,000 seat; the CIO
-    should say whose KXHORMUZMAX, NORM and ZERO are; KXTTFD has no rung in the shoulder band in sample.
+   `series_by_pod[POD]`; refuse a second seat that takes the same series, side and window as a seated bot of another
+   desk (the CIO's allocation, in code); refuse a mutant beside its parent under 10% differing orders.
+9. **The quote of a market nobody watches is still the scan's.** Fetch the markets inside their last 3 h LAST in the
+   scan and stamp each row with its fetch time; keep `lv` in the fine frames so a replay can walk the levels.
+10. **Read the markout tool when its days exist** (`markout.py --brief`: near-close cells from 01-01, far ones from
+    01-04). **Perps: the maker lane is measured shut** (`perp_markout.py`: negative on all 11; a taker round trip is
+    24 bps): one line in `_COMMON.md` and the perp desks' charters; a closed perp's book is stale (copper mid 6.455
+    against ref 6.023): check that no mark or signal reads a closed perp's mid.
+11. Smaller: the verdict job's text repeats the "do what" sentence per unit (print it once per class); P2 holds the
+    crude and fuel ladders as legs and is asked about every pooled look on them (a `legs_by_pod` list would spare
+    it); an early-session day (12-24) settles before close minus the configured lag (stamp `st` from the venue's
+    calendar); the eleven grandfathered study scripts to `engine.panel`; `backtest.py --mode history` and `cell.py`
+    header "in sample: closes from 2026-08-22"; stated-vs-delivered per bot in the weekly report; the broker drops a
+    resting order at its expiry tick before reading that tick's prints; perp funding rule (waits for the CRO);
+    keyless EIA files; `und` missing on the 15-minute and Hormuz rows; P5-02 holds 2027-dated races on a $10,000
+    seat; KXTTFD has no rung in the shoulder band in either sample.
 
 For the owner (not changeable by this loop):
+- **The fund has its first result that held on data nobody had read: HO-FUND-005** (NO on rungs priced 10-25c in the
+  last hour of the daily ladders, natgas left out): +8.25c a contract, t 5.61 on 124 hold-out close days, after +6.93c,
+  t 3.44 in sample. It is a tail bet (18 losing days, about 85c each) and its size is unproven: candle quotes carry
+  none. Nothing is seated yet; the CIO and seven PMs have one job each to decide it. The natgas cell that started it
+  (HO-FUND-001, P3-03) did NOT hold (t 0.56) and P3-03's file was REJECTED as a bot.
 - **5 of 80 seats are filled and 0.07% of AUM is at work, 13 days in.** `roles/PM.md` says keep 6 to 10 bots seated;
   the desks keep one, because a seat costs rank, an idle clock and a cull, and every earlier seat on thin evidence
   died. The forward board (12-31) lets a file earn evidence without a seat, and a CONFIRMED look or board row is
@@ -100,6 +102,50 @@ For the owner (not changeable by this loop):
   closed, unresolved leg at last x 0.9, or at last: `execution.closed_haircut`).
 
 ## Runs
+- **2027-01-01 18:45Z — one verdict shift a desk: the first out-of-sample result reaches the desks that can seat it,
+  once, with both samples** (Fable). Prompt: `ops/IMPROVE/prompts/20270101T1850Z-one-verdict-shift-a-desk.md`.
+  Commit: the one that adds this entry. Kind: the dispatcher.
+  - Audit scores (1-10): engine correctness 8 · data coverage 9 · realism of fills/fees/funding 8 · live models 3 ·
+    research velocity 7 · honesty of measurement 9 · competitiveness of the desks 3 · on track to a real edge 5 (was 4).
+  - Since the last run (6 h): engine clean (tick 600, 0 errors, AUM $1,000,267), the backfill finished, and the looks
+    were made at 15:53Z to 15:57Z by the Head of Research: **HO-FUND-005 CONFIRMED (+8.25c a close day, t 5.61, 124
+    days, 18 losing, worst -85.9c) and HO-FUND-003 CONFIRMED (+2.03c, t 7.72, 146 days)**; HO-FUND-001 (the natgas
+    shoulder) NOT CONFIRMED (t 0.56), 002 NOT CONFIRMED, 004 (P3-03's file) and HO-P6-002 REJECTED. The three desk
+    part-looks were left unspent, as the power readings said. 6 of 40 looks used. 11 bell jobs done, none failed;
+    P4 put a fast-clock mutant on the board (FW-P4-003), P6 gated a perp-fair mutant that makes almost no bets.
+    Nothing was seated: backlog 1 of the last run.
+  - What the audit found: the two CONFIRMED and the REJECTED looks had become **15 priority-1 PM jobs, one per desk
+    per look in ID order** (15 bell hours with no quant or trader shift), the desks that can seat the cell 13th (P6)
+    and 15th (P8), P3 asked about KXTTFD (no rung in the look), and no job for the CIO, to whom the registration
+    leaves "which desk runs the pooled file". And the note the PMs would read sizes on a row nobody registered:
+    "gold and silver are where the hold-out edge is; P4 and P1 should expect a third of it". In sample the order
+    is the reverse (gold +4.26c, t 0.76, 3 YES in 29; silver +7.34c, t 1.48; AAA, diesel and Brent t 2.0 to 2.6).
+  - Changed (`ops/dispatch.py`, `tests/test_dispatch.py`, three role files; no engine, fund, scripts, strategy, data
+    or locked value): `read_evidence` reads each look's per-series table (`parse_series_table`); `evidence_jobs`
+    sends a pooled fund look only to a desk whose own series have an event in it, with that desk's rows out of
+    sample AND in sample (the lead table's same cell) and one fixed sentence (the pool is what held; size on the
+    weaker sample, never on a row that has not lost), and adds ONE unit for the CIO when two or more desks share a
+    CONFIRMED pool (one desk a series; holders, open board rows and rows printed); `plan` groups the units
+    (`group_verdicts`, `verdict_units`): one job a desk, the CIO first, then by the desk's evidence; a finished or
+    live-claimed id covers each of its units, and a one-unit job keeps its old id. `roles/PM.md`, `roles/CIO.md`,
+    `roles/_COMMON.md`. 6 new tests, 2 changed for the CIO unit: 682 pass; validate --strict valid; drill passed.
+  - Measured on the live repo: **15 verdict jobs became 8** (the CIO, P3 with its REJECTED file, P6, P8, P7, P2, P4,
+    P1); every (desk, ID, class) of the old queue is in exactly one job except P3 x HO-FUND-005; P6's job prints
+    "KXGOLDD out of sample +13.97c, t 22.28, 0 losing of 36 / in sample +4.26c, t 0.76 on 29 days".
+  - Checked, because a row that never loses is usually a bug: the look's 37 gold rungs are hourly candles with volume
+    in that hour (median lifetime volume 14,122), quoted 1.0 h before a 21:00Z close, strikes 0.07% to 0.87% above
+    the print (silver's 52 rungs: 96% with volume in the hour). Real quotes, no artefact. This re-read the rungs of a look already made (their outcomes were
+    published: 0 YES) with a scratch script that is not in the repo; no other hold-out cell was opened. Note:
+    `research/notes/holdout-005-samples-disagree-and-the-last-hour-2027-01-01.md`, with gold and silver alone in
+    sample (`cell.py`: +6.17c, t 1.46, 41 days; mirror -1.54c; 2 h and 3 h negative) and the perps' hour-of-day
+    move (`research/notes/code/fable_last_hour_vol.py`: the last hour before 17:00 New York is 0.64x the average
+    hour on gold, 0.71x silver, 0.40x copper): a hypothesis for a sharper file (backlog 3), not evidence.
+  - Not done, and not checked: nothing is seated and no job was claimed by this run (the bells do that); the order
+    puts P3 ahead of P6 because a REJECTED look on a desk's own seated file ranks first, which costs P6 one hour;
+    P2 is asked as a holder of legs; the `why` of a grouped job is 1,600 to 4,700 characters and repeats the "do
+    what" sentence per unit; the in-sample rows come from the lead table's file, so they are as old as its last
+    run (15:57Z); whether the CIO's allocation is then obeyed is a role text, not code (backlog 8); the claim that
+    the ladder is priced at the day's volatility is not measured.
 - **2027-01-01 12:45Z — one file for the pooled daily shoulder: the fund's one lead becomes something a PM can seat**
   (Fable). Prompt: `ops/IMPROVE/prompts/20270101T1250Z-one-file-for-the-pooled-daily-shoulder.md`. Commit: the one
   that adds this entry. Kind: a strategy (the first of this loop since 12-26).
@@ -146,23 +192,11 @@ For the owner (not changeable by this loop):
     day (12-24) settles before close minus 4 h and the bot would trade a decided WTI ladder if its quote stayed in
     the band (backlog 11); the six ladders' close-day correlation inside a group is assumed, not measured; the test
     file drives the bot with a fake context, the engine path is the gate's and the replays'.
-- **2027-01-01 06:45Z — the lead table: one declared grid by close day, ranked by the date a cell could be proven**
-  (Fable, `f811a1ca`). Prompt: `ops/IMPROVE/prompts/20270101T0650Z-the-lead-table.md`.
-  - Scores: engine 8 · data 9 · realism 8 · live models 3 · research velocity 6 -> 7 · honesty 9 · desks 3 · edge 4.
-  - Found: the fund read its history one cell at a time; three desks each registered a PART of one effect (HO-P1-001,
-    HO-P4-001, HO-P6-001, each UNLIKELY TO PASS) and seven quant shifts in a row built nothing.
-  - Changed: `scripts/leads.py` (8 s; 3,360 cells, 798 counted, the scan's own bar t 3.84, a reading fixed in code,
-    the close days and date the board needs per cell, leave-one-out for group rows, the exact next `cell.py` command);
-    `research/leads/latest.{md,json}`; every desk job prints up to three LEADS rows on its own series. 664 tests.
-  - First table: 6 cells survive the scan, 24 leads under its bar, 417 measured nulls. KXNATGASD NO 10-25c 1 h
-    +10.85c, t 4.98; **the same cell on all nine dailies +7.85c, t 4.54, 12 losing of 90 close days; WITHOUT natgas
-    (by `cell.py`) +6.93c, t 3.44, 88 days, all seven quoted ladders positive alone, mirror flat, fading by 2 h.**
-    KXDIESELD NO 10-25c 2 h +10.38c, t 4.08; NO 2-10c 1 h pooled +1.9 to +2.1c, t 4.0; KXCOPPERD NO 2-10c 12 h
-    +2.11c, t 3.93. No pooled daily cell 6 h or further out reaches t 2; no pooled weekly cell under 25c.
-  - **Registered, not run: HO-FUND-005** (the cell on the eight dailies other than natgas; 79 in 100 at the full
-    in-sample mean, 14 at half). Caveats: hourly closing quotes, no size, a normal t on a short-tail payoff, natgas
-    dropped after seeing the pooled row (stated in the registration), 798 correlated tests.
 - Earlier runs, one line each (prompts under `ops/IMPROVE/prompts/`, same date stamps):
+  - 01-01 06:45Z `f811a1ca` the lead table (`scripts/leads.py`): one declared grid of 3,360 cells (798 counted, bar t
+    3.84) by close day, ranked by the date the board could prove a cell; every desk job prints its LEADS rows. First
+    table: the daily NO 10-25c 1 h cell on all nine ladders +7.85c, t 4.54; without natgas +6.93c, t 3.44, which
+    became HO-FUND-005 (registered that run, CONFIRMED 15:56Z).
   - 01-01 00:50Z validation true in a shallow clone (`scripts/gitfacts.py`): CI had failed on 7 of 7 pushes since
     12-31 23:49Z because git names the clone's edge as the commit that "added" every file; the backdate check now
     skips behind the edge, and `REGISTER.jsonl`, `LOOKS.jsonl` and every `reg/` file are append-only or frozen.

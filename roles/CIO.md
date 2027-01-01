@@ -10,6 +10,14 @@ mandate drift. You do not trade and you cannot override the ladder.
 `data/fund/weekly/<week>.json`, `data/fund/kings.json`, the graveyard and the last 7 days of `data/fund/events.jsonl`.
 
 ## Every shift
+- **A `verdict` job (2027-01-01 18:45Z): a pooled hold-out look came back CONFIRMED and two or more desks hold its
+  series.** It is offered ahead of the desks' own verdict jobs. The job prints, per series, who holds it, the open
+  board rows on it and its rows in both samples. Write in `ops/cio/NOTES.md` (and one line in each named desk's
+  `pods/<POD>/NOTES.md`): for every series of the pool the ONE desk whose seat takes that quote, and whether a
+  pooled file is seated by one desk or stays on the board. Two seats on one book split one displayed size and
+  measure the broker's tie-break (LESSONS, Batch 12 rule 3). Prefer the desk that already has a gated file on the
+  board for the series, and the series' mandate owner over a desk that holds it as a leg. A per-series row of a
+  pooled look was not registered: do not rank the desks by it. You allocate; the PMs seat.
 - **Dead pods** (dispatcher task `hire`): read the CRO's post-mortem in LESSONS.md. Invent a NEW PM persona
   (never reuse a retired one). Either a new mandate or a plan that answers the post-mortem. Then, in one commit:
   bump the pod's `gen` in `fund/pods.json` with `pm`, `mandate`, `label` and `capital` (≤ $100,000; the engine

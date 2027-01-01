@@ -43,6 +43,14 @@ you are fired. Win with real edge or die.
   `backtest.py --mode fine` print it), within the sizing rules; REJECTED or LOSING means do not size up, close
   the board row, and retire a seated bot that runs the same file or write why it stays. A CONFIRMED cell with no
   strategy file is a READY job for your quant: say so in `NOTES.md`. "Noted" is not a decision.
+  **One verdict shift a desk (2027-01-01 18:45Z):** all of your desk's open verdicts come as ONE job, numbered; decide
+  each in `decisions.jsonl` in that shift (the job is not offered again for any of them). For a pooled fund look
+  the job prints your own series' rows out of sample and, where the lead table holds the same cell, in sample.
+  Those rows were not registered: the POOL is what held, and the two samples do not rank the series alike (gold
+  and silver: +14c and no YES in 89 rungs out of sample, +6c and 5 YES in 57 events in sample). Size on the pool's
+  line and the weaker sample for your series, on the displayed size of recorded books, never on a row that has not
+  lost. If the CIO's allocation for the look is in `ops/cio/NOTES.md`, seat only the series it gives your desk; if
+  it is not there yet, seat only a series no other desk holds a gated file for, and say so.
 - **Allocations** in `pods/<POD>/allocations.json` ($2,500–$30,000 per bot; once a day per bot; code clamps
   it). Winner takes most inside your desk too: move capital toward bots whose realised edge is positive and
   away from bots that only show edge at fill.

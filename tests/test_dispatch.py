@@ -378,12 +378,16 @@ def test_a_look_job_sits_ahead_of_the_streams_and_is_offered_once_per_set_of_unm
 def test_a_confirmed_fund_look_is_work_for_every_desk_that_holds_a_series():
     ev = _ev(complete=True, looks=[_look("HO-FUND-002", "FUND", "CONFIRMED out of sample: +14.00 a close day, t 3.40 on 30 hold-out close days")])
     v = [j for j in dispatch.evidence_jobs(NOW, ev, LIVE) if j["kind"] == "verdict"]
-    assert [(j["role"], j["pod"], j["key"]) for j in v] == [("PM", "P1", "HO-FUND-002:CONFIRMED"), ("PM", "P3", "HO-FUND-002:CONFIRMED")]
+    # (2027-01-01 18:45Z: a pooled CONFIRMED look that is work for two or more desks is also ONE unit for the CIO, who
+    # says which desk takes which series; the plan offers it ahead of the desks')
+    assert [(j["role"], j["pod"], j["key"]) for j in v] == [("PM", "P1", "HO-FUND-002:CONFIRMED"), ("PM", "P3", "HO-FUND-002:CONFIRMED"),
+                                                            ("CIO", None, "HO-FUND-002:CONFIRMED")]
     assert "seat" in v[0]["why"] and "results/HO-FUND-002.md" in v[0]["why"]
     items = _plan(evidence=v)
-    assert [i["id"] for i in items if i["kind"] == "verdict"] == ["verdict:P1:HO-FUND-002:CONFIRMED", "verdict:P3:HO-FUND-002:CONFIRMED"]
+    assert [i["id"] for i in items if i["kind"] == "verdict"] == ["verdict:-:HO-FUND-002:CONFIRMED", "verdict:P1:HO-FUND-002:CONFIRMED",
+                                                                  "verdict:P3:HO-FUND-002:CONFIRMED"]
     done = [{"ts": NOW, "status": "done", "id": "verdict:P1:HO-FUND-002:CONFIRMED", "kind": "verdict", "role": "PM", "pod": "P1"}]
-    assert [i["pod"] for i in _plan(evidence=v, sessions=done) if i["kind"] == "verdict"] == ["P3"]      # once, for good
+    assert [i["pod"] for i in _plan(evidence=v, sessions=done) if i["kind"] == "verdict"] == [None, "P3"]      # once, for good
     # a fund look whose series no live desk holds goes to the CIO
     ev = _ev(regs=[_reg("HO-FUND-009", "FUND", ["KXNOBODY"])], looks=[_look("HO-FUND-009", "FUND", "CONFIRMED out of sample: x")])
     v = dispatch.evidence_jobs(NOW, ev, LIVE)
@@ -451,7 +455,7 @@ def test_desk_evidence_lines_say_what_the_vault_and_the_board_hold():
 
 def test_read_evidence_tolerates_missing_and_broken_files(tmp_path):
     ev = dispatch.read_evidence(tmp_path, None)                                      # nothing there at all
-    assert ev == {"complete": False, "regs": [], "looks": [], "board": [], "series_by_pod": {}, "leads": {}}
+    assert ev == {"complete": False, "regs": [], "looks": [], "board": [], "series_by_pod": {}, "leads": {}, "results": {}}
     assert dispatch.evidence_jobs(NOW, ev, LIVE) == []
     pre = tmp_path / "research" / "holdout" / "prereg"
     pre.mkdir(parents=True)
@@ -533,3 +537,159 @@ def test_read_evidence_carries_the_lead_table_and_survives_its_absence(tmp_path)
     assert dispatch.read_evidence(tmp_path)["leads"] == {"m": 3, "cells": []}
     (tmp_path / "research" / "leads" / "latest.json").write_text("[1, 2]")
     assert dispatch.read_evidence(tmp_path)["leads"] == {}
+
+
+# ------------------------------------------------------------------ one verdict shift a desk (Fable run 2027-01-01 18:45Z)
+TABLE = """# Hold-out look HO-FUND-005 (FUND, cell)
+
+## Per series, by event (candle closes)
+
+| series | events | rungs | mean mid | YES hit | net / event | t | losing events | worst event | first half | second half |
+|---|---|---|---|---|---|---|---|---|---|---|
+| KXAAAGASD | 69 | 78 | 15.7c | 0.06 | +6.42c | 2.04 | 5 | -91.6c | +3.78c | +8.99c |
+| KXBRENTD | 48 | 54 | 16.4c | 0.09 | +3.90c | 0.89 | 5 | -87.8c | +6.86c | +0.94c |
+| KXDIESELD | 2 | 2 | 13.0c | 0.50 | -38.27c | n/a | 1 | -85.9c | +9.37c | -85.90c |
+| KXGOLDD | 36 | 37 | 16.0c | 0.00 | +13.97c | 22.28 | 0 | +8.4c | +13.45c | +14.48c |
+| KXTTFD | 0 | 0 | n/a | n/a | n/a | n/a | 0 | n/a | n/a | n/a |
+
+## The pool by close day, and the other side of the ladder
+
+| pool | close days | events | net / day | t | losing days | worst day | first half | second half |
+|---|---|---|---|---|---|---|---|---|
+| this cell (NO 10-25c) | 124 | 267 | +8.25c | 5.61 | 18 | -85.9c | +9.76c | +6.74c |
+"""
+POOL_SBP = {"P1": ["KXBRENTD"], "P2": ["KXAAAGASD", "KXBRENTD"], "P3": ["KXTTFD", "KXNATGASD"], "P6": ["KXGOLDD"]}
+POOL_LIVE = {"P1", "P2", "P3", "P6"}
+
+
+def _pool_ev(**kw):
+    reg = {"id": "HO-FUND-005", "pod": "FUND", "tool": "cell",
+           "args": {"series": ["KXAAAGASD", "KXBRENTD", "KXDIESELD", "KXGOLDD", "KXTTFD"], "band": [10, 25], "side": "no", "h": [0.5, 1.5]}}
+    leads = {"cells": [{"pool": "KXAAAGASD", "kind": "series", "window": "1h", "band": [10, 25], "side": "no", "n": 39, "mean": 9.096, "t": 2.564},
+                       {"pool": "KXGOLDD", "kind": "series", "window": "6h", "band": [10, 25], "side": "no", "n": 66, "mean": 8.2, "t": 2.88}],
+             "rest": [["KXGOLDD", "1h", 10, 25, "no", 29, 4.26, 0.76, "NOT TOLD APART FROM LUCK"],
+                      ["KXGOLDD", "1h", 75, 90, "yes", 29, -1.0, -0.2, "x"], "junk", ["short"]]}
+    base = {"complete": True, "regs": [reg, _reg("HO-P6-002", "P6", ["KXSILVERD"])],
+            "looks": [_look("HO-FUND-005", "FUND", "CONFIRMED out of sample: +8.25 a close day, t 5.61 on 124 hold-out close days")],
+            "board": [{"id": "FW-P6-001", "pod": "P6", "file": "strategies/p6_metals/p6_gold_shoulder.py", "state": "open",
+                       "settings": {"series": ["KXGOLDD"]}, "verdict": "TOO FEW DAYS: 1 of 20"},
+                      {"id": "FW-P3-001", "pod": "P3", "file": "strategies/p3_natgas/x.py", "state": "open",
+                       "settings": {"series": ["KXNATGASD"]}, "verdict": "TOO FEW DAYS"}],
+            "series_by_pod": POOL_SBP, "leads": leads, "results": {"HO-FUND-005": dispatch.parse_series_table(TABLE)}}
+    base.update(kw)
+    return base
+
+
+def _pool_plan(ev, sessions=()):
+    return [i for i in _plan(state=_state(P1="green", P2="green", P3="green", P6="green"), sessions=list(sessions),
+                             evidence=dispatch.evidence_jobs(NOW, ev, POOL_LIVE)) if i["kind"] == "verdict"]
+
+
+def test_the_per_series_table_of_a_look_is_read_by_header_and_never_raises():
+    t = dispatch.parse_series_table(TABLE)
+    assert t["KXGOLDD"] == {"events": 36, "net": 13.97, "t": 22.28, "lost": 0}
+    assert t["KXDIESELD"] == {"events": 2, "net": -38.27, "t": None, "lost": 1}          # "n/a" is None, not 0
+    assert t["KXTTFD"]["events"] == 0 and "this cell (NO 10-25c)" not in t             # the pool table is another section
+    for bad in ("", None, "## Per series\n| a | b |\n|---|---|\n| x | y |", "## Per series\n| series | events |\n| KXA | many |", 7):
+        assert dispatch.parse_series_table(bad) in ({}, {"KXA": {"events": 0, "net": None, "t": None, "lost": None}})
+    # the repo's own results files: every cell look has a table, and its rows are the rows of the file
+    root = dispatch.ROOT / "research" / "holdout" / "results"
+    for f in sorted(root.glob("HO-*.md")):
+        text = f.read_text(encoding="utf-8")
+        rows = dispatch.parse_series_table(text)
+        if "## Per series" in text:
+            assert rows and all(r["events"] >= 0 for r in rows.values()), f.name
+            assert len(rows) == sum(1 for ln in text.split("## Per series", 1)[1].split("\n## ", 1)[0].splitlines() if ln.startswith("| KX")), f.name
+
+
+def test_a_pooled_look_goes_only_to_desks_whose_series_are_in_it_with_their_rows_from_both_samples():
+    units = [j for j in dispatch.evidence_jobs(NOW, _pool_ev(), POOL_LIVE) if j["kind"] == "verdict"]
+    assert [(j["role"], j["pod"]) for j in units] == [("PM", "P1"), ("PM", "P2"), ("PM", "P6"), ("CIO", None)]   # P3: KXTTFD has no event
+    by = {j["pod"]: j for j in units}
+    assert by["P6"]["rank"] == 22.28 and by["P1"]["rank"] == 0.89 and by["P2"]["rank"] == 2.04
+    assert "KXGOLDD out of sample +13.97c an event, t 22.28, 0 losing of 36 / in sample +4.26c a close day, t 0.76 on 29 days" in by["P6"]["why"]
+    assert "KXAAAGASD out of sample +6.42c an event, t 2.04, 5 losing of 69 / in sample +9.10c a close day, t 2.56 on 39 days" in by["P2"]["why"]
+    assert "KXBRENTD out of sample +3.90c an event, t 0.89, 5 losing of 48. A per-series row" in by["P1"]["why"]      # no sample row on file: none invented
+    assert all("was not registered" in by[p]["why"] and "weaker" in by[p]["why"] for p in ("P1", "P2", "P6"))
+    assert "KXGOLDD" not in by["P1"]["why"]                                            # a desk reads its own series only
+    cio = by[None]
+    assert "KXGOLDD: P6" in cio["why"] and "KXBRENTD: P1, P2" in cio["why"] and "FW-P6-001 p6_gold_shoulder.py (P6)" in cio["why"]
+    assert "FW-P3-001" not in cio["why"] and "You allocate, you do not seat" in cio["why"]
+    # no table (a backtest look, an unreadable file): the old rule, every holder, rank 0, no CIO row text to invent
+    old = [j for j in dispatch.evidence_jobs(NOW, _pool_ev(results={}), POOL_LIVE) if j["kind"] == "verdict"]
+    assert [j["pod"] for j in old] == ["P1", "P2", "P3", "P6", None] and all(j["rank"] == 0.0 for j in old[:4])
+    # a cell that is not one of the lead grid's says so instead of printing a sample row
+    ev = _pool_ev()
+    ev["regs"][0]["args"]["h"] = [0.0, 2.0]
+    assert "no in-sample row" in [j for j in dispatch.evidence_jobs(NOW, ev, POOL_LIVE) if j["pod"] == "P6" and j["kind"] == "verdict"][0]["why"]
+    # one desk only: nothing for the CIO to allocate
+    solo = [j for j in dispatch.evidence_jobs(NOW, _pool_ev(series_by_pod={"P6": ["KXGOLDD"]}), POOL_LIVE) if j["kind"] == "verdict"]
+    assert [(j["role"], j["pod"]) for j in solo] == [("PM", "P6")]
+    # REJECTED: no allocation to make
+    rej = _pool_ev(looks=[_look("HO-FUND-005", "FUND", "REJECTED: -0.02 a close day over 41 hold-out close days")])
+    assert [j["pod"] for j in dispatch.evidence_jobs(NOW, rej, POOL_LIVE) if j["kind"] == "verdict"] == ["P1", "P2", "P6"]
+
+
+def test_a_desks_verdicts_are_one_job_the_cio_first_then_the_desk_with_the_evidence():
+    ev = _pool_ev()
+    ev["looks"].append(_look("HO-P6-002", "P6", "REJECTED: -0.30 a close day over 54 hold-out close days"))
+    items = _pool_plan(ev)
+    assert [i["id"] for i in items] == ["verdict:-:HO-FUND-005:CONFIRMED", "verdict:P6:HO-FUND-005:CONFIRMED+HO-P6-002:REJECTED",
+                                        "verdict:P2:HO-FUND-005:CONFIRMED", "verdict:P1:HO-FUND-005:CONFIRMED"]
+    assert all(i["prio"] == 1 for i in items)
+    p6 = items[1]["why"]
+    assert p6.startswith("2 verdicts came in for P6: ONE shift") and "(1) hold-out look HO-FUND-005 is CONFIRMED" in p6 and "(2) hold-out look HO-P6-002 is REJECTED" in p6
+    assert not items[2]["why"].startswith("1 verdicts")                               # one unit keeps its old text and its old id
+
+
+def test_a_finished_or_claimed_verdict_job_covers_each_of_its_units_for_good():
+    ev = _pool_ev()
+    ev["looks"].append(_look("HO-P6-002", "P6", "REJECTED: -0.30 a close day over 54 hold-out close days"))
+    grouped = "verdict:P6:HO-FUND-005:CONFIRMED+HO-P6-002:REJECTED"
+    done = [{"ts": NOW, "status": "done", "id": grouped, "kind": "verdict", "role": "PM", "pod": "P6"}]
+    assert [i["pod"] for i in _pool_plan(ev, done)] == [None, "P2", "P1"]
+    # an id written before the grouping (one unit) still covers its unit: the desk is asked only what is new
+    old = [{"ts": NOW, "status": "done", "id": "verdict:P6:HO-P6-002:REJECTED", "kind": "verdict", "role": "PM", "pod": "P6"}]
+    assert "verdict:P6:HO-FUND-005:CONFIRMED" in [i["id"] for i in _pool_plan(ev, old)]
+    # a verdict that arrives after the desk's job was finished is a new job holding only that verdict
+    ev["regs"].append(_reg("HO-P6-003", "P6", ["KXGOLDD"]))
+    ev["looks"].append(_look("HO-P6-003", "P6", "CONFIRMED out of sample: +3.00 a close day, t 3.50"))
+    assert [i["id"] for i in _pool_plan(ev, done) if i["pod"] == "P6"] == ["verdict:P6:HO-P6-003:CONFIRMED"]
+    # a live claim holds its units (no second job for the same verdicts); an expired one gives them back
+    live = [{"ts": NOW, "status": "claimed", "expires": NOW + 600, "id": grouped, "kind": "verdict", "role": "PM", "pod": "P6"}]
+    assert [i["id"] for i in _pool_plan(ev, live) if i["pod"] == "P6"] == ["verdict:P6:HO-P6-003:CONFIRMED"]
+    dead = [dict(live[0], expires=NOW - 1)]
+    assert [i["id"] for i in _pool_plan(ev, dead) if i["pod"] == "P6"] == ["verdict:P6:HO-FUND-005:CONFIRMED+HO-P6-002:REJECTED+HO-P6-003:CONFIRMED"]
+    # another desk's finished job covers nothing of this desk's
+    other = [{"ts": NOW, "status": "done", "id": "verdict:P2:HO-FUND-005:CONFIRMED", "kind": "verdict", "role": "PM", "pod": "P2"}]
+    assert [i["pod"] for i in _pool_plan(ev, other)] == [None, "P6", "P1"]
+    assert dispatch.verdict_units(["verdict:P6:A:X+B:Y", "verdict:-:C:Z", "look:P6:A+B", "quant:P6:2027010118", None]) == {
+        ("P6", "A:X"), ("P6", "B:Y"), ("-", "C:Z")}
+
+
+def test_no_verdict_is_lost_by_the_grouping_and_looks_stay_ahead():
+    ev = _pool_ev(complete=True)
+    ev["regs"].append(_reg("HO-P1-009", "P1", ["KXBRENTD"]))                              # an unmade look
+    units = dispatch.evidence_jobs(NOW, ev, POOL_LIVE)
+    grouped = dispatch.group_verdicts(units)
+    assert [j["kind"] for j in grouped][:2] == ["look", "look"] and {j["kind"] for j in grouped[2:]} == {"verdict"}
+    want = {(j["pod"] or "-", j["key"]) for j in units if j["kind"] == "verdict"}
+    assert dispatch.verdict_units(f"verdict:{j['pod'] or '-'}:{j['key']}" for j in grouped if j["kind"] == "verdict") == want
+    assert dispatch.group_verdicts(units, want) == [j for j in units if j["kind"] == "look"]
+    assert dispatch.group_verdicts([]) == [] and dispatch.group_verdicts(None) == []
+
+
+def test_the_repos_own_verdicts_are_one_job_a_desk():
+    """The live repo: every (desk, ID, class) the vault makes is in exactly one job, and no desk has two."""
+    ev = dispatch.read_evidence(dispatch.ROOT, None)
+    live = {f"P{n}" for n in range(1, 9)}
+    units = [j for j in dispatch.evidence_jobs(NOW, ev, live) if j["kind"] == "verdict"]
+    jobs = [j for j in dispatch.group_verdicts(units) if j["kind"] == "verdict"]
+    pods = [j["pod"] for j in jobs]
+    assert len(pods) == len(set(pods))
+    assert sorted(u for j in jobs for u in j["key"].split("+")) == sorted(j["key"] for j in units)
+    if any(j["key"] == "HO-FUND-005:CONFIRMED" for j in units):
+        assert pods[0] is None                                                          # the CIO's allocation first
+        assert "P3" not in [j["pod"] for j in units if j["key"] == "HO-FUND-005:CONFIRMED"]       # KXTTFD: no rung in the look
+        p6 = next(j for j in units if j["pod"] == "P6" and j["key"] == "HO-FUND-005:CONFIRMED")["why"]
+        assert "KXGOLDD out of sample" in p6 and "/ in sample" in p6

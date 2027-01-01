@@ -126,7 +126,9 @@ scripts/holdout.py power [ID]`, new 2027-01-01: the close days and the t to expe
 `run` refuses a look that reads CANNOT PASS or UNLIKELY TO PASS unless you add `--anyway`); a
 look you decide not to spend stays registered and costs no further bell. A look that reads CONFIRMED or REJECTED, and an open board row that reads
 CONFIRMED FORWARD, LOSING FORWARD or REJECTED FORWARD, is a `verdict` job for the PM of every desk that holds the
-file or one of its series, once, ahead of every routine shift. NOT CONFIRMED and TOO FEW DAYS make no job: they are
+file or one of its series, once, ahead of every routine shift (since 2027-01-01 18:45Z: ONE job a desk for all its
+open verdicts; a pooled fund look only for a desk whose own series have an event in it, with that desk's rows
+from both samples; the CIO first when two or more desks share a CONFIRMED pool). NOT CONFIRMED and TOO FEW DAYS make no job: they are
 leads and nulls. Every desk job prints the desk's EVIDENCE lines under TASK. So you do not need to poll `holdout.py
 status` at each shift to know whether to act; you need to act when the job arrives.
 

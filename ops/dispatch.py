@@ -17,7 +17,9 @@ Priorities (tested in tests/test_dispatch.py):
                   has not been made: the desk's QUANT, or the Head of Research for FUND's; one job an owner,
                   once per set of unmade IDs) and `verdict` (a look came back CONFIRMED or REJECTED, or an open forward-board row reads
                   CONFIRMED FORWARD, LOSING FORWARD or REJECTED FORWARD: the PM of every desk that holds the
-                  file or one of its series, once per ID and class)
+                  file or one of its series, once per ID and class; since 2027-01-01 18:45Z ONE job a desk
+                  holding all its open verdicts, a pooled fund look only for desks whose series have an event in
+                  it, the CIO first when two or more desks share a CONFIRMED pool, then the desk with the evidence)
   2 streams       ONE stride queue: urgency = hours since the last shift / period x standing weight (King 4x,
                   ranks 2-3 2x, others 1x, probation 0.5x); overdue (hours >= period) first, then by urgency.
                   Per desk: TRADER (runs the seated bots; period 3 h while the desk has bots), QUANT (builds
@@ -293,9 +295,11 @@ def plan(now, *, state, health, events, sessions, kings, registry, ideas_open=0,
     monday = d0 - _utc(now).weekday() * 86400
     if now >= monday + 1800 and (kings or {}).get("ranking") and not _done_since(sessions, "cio_weekly", monday):
         add("cio_weekly", "CIO", 1, "weekly allocation review: ±10% adjustments with reasons, mandate drift, hires", None, _utc(monday).strftime("%G-W%V"))
-    for j in evidence or []:                                   # evidence becomes work (evidence_jobs below)
-        if j.get("pod") is None or j["pod"] in live:
-            add(j["kind"], j["role"], 1, j["why"], j.get("pod"), j["key"])
+    # evidence becomes work (evidence_jobs below); a desk's verdicts are ONE job, and a unit a finished or live-claimed
+    # job already names is never offered again (group_verdicts)
+    for j in group_verdicts([j for j in evidence or [] if j.get("pod") is None or j["pod"] in live],
+                            verdict_units(done_ids | active_claims)):
+        add(j["kind"], j["role"], 1, j["why"], j.get("pod"), j["key"])
     if not _done_since(sessions, "research_daily", d0):
         add("research_daily", "RESEARCH", 1, "bandit update, Bazaar review, new directions", None, _utc(now).strftime("%Y%m%d"))
     for pid in sorted(live):
@@ -444,6 +448,136 @@ def backfill_complete(health):
     return not (st.get("todo") or 0) and st.get("series_done") == st.get("series")
 
 
+# ------------------------------------------------------------------------------------ one verdict shift a desk
+# Fable improvement 2027-01-01 18:45Z (ops/IMPROVE/prompts/20270101T1850Z-one-verdict-shift-a-desk.md). The first looks
+# came back and made 15 priority-1 PM jobs, one per desk per look in ID order: 15 bell hours, the two desks that
+# could seat the confirmed cell 13th and 15th, a desk asked about a series with no rung in the look, and nobody asked
+# the question the registration leaves to the CIO. Now: a FUND look goes to the desks whose own series are in its
+# per-series table, each unit carries that desk's own rows from BOTH samples, the CIO gets one unit for a pooled
+# CONFIRMED look, and plan() groups the units into one job a desk, the desk with the evidence first.
+RANK_OWN, RANK_BOARD = 1000.0, 500.0
+
+
+def _num(cell):
+    """'+6.42c' -> 6.42, '22.28' -> 22.28, 'n/a' -> None."""
+    m = re.search(r"[-+]?\d+(?:\.\d+)?", str(cell).replace("\u2212", "-"))
+    return float(m.group(0)) if m else None
+
+
+def parse_series_table(text):
+    """{series: {"events", "net", "t", "lost"}} from the "## Per series" table scripts/cell.py writes (columns:
+    series, events, rungs, mean mid, YES hit, net / event, t, losing events, ...). Read by header name, so a column
+    added later does not shift it; anything it cannot read is left out. Never raises; no table is {}."""
+    out, cols, inside = {}, None, False
+    for ln in str(text or "").splitlines():
+        if ln.startswith("## "):
+            inside, cols = ln.lower().startswith("## per series"), None
+            continue
+        if not inside or not ln.startswith("|"):
+            continue
+        cells = [c.strip() for c in ln.strip().strip("|").split("|")]
+        if cols is None:
+            low = [c.lower() for c in cells]
+            if "series" in low and "events" in low:
+                cols = {name: low.index(name) for name in ("series", "events", "net / event", "t", "losing events") if name in low}
+            continue
+        if set(cells[0]) <= set("-: "):
+            continue
+        try:
+            n = _num(cells[cols["events"]])
+            row = {"events": int(n) if n is not None else 0,
+                   "net": _num(cells[cols["net / event"]]) if "net / event" in cols else None,
+                   "t": _num(cells[cols["t"]]) if "t" in cols else None,
+                   "lost": int(_num(cells[cols["losing events"]]) or 0) if "losing events" in cols else None}
+        except (IndexError, KeyError, TypeError, ValueError):
+            continue
+        if cells[cols["series"]]:
+            out[cells[cols["series"]]] = row
+    return out
+
+
+def _sample_rows(reg, leads):
+    """{series: (close days, mean, t)} of the lead table (in sample) for exactly the cell a `cell` registration asks:
+    same side, band and a window of centre +/- 0.5 h. {} when the cell is not one of the grid's."""
+    a = reg.get("args") if isinstance(reg.get("args"), dict) else {}
+    try:
+        lo, hi = (float(x) for x in a["band"])
+        h0, h1 = (float(x) for x in a["h"])
+        side = str(a["side"]).lower()
+    except (KeyError, TypeError, ValueError):
+        return {}
+    if abs((h1 - h0) - 1.0) > 1e-9:
+        return {}
+    win, out = f"{(h0 + h1) / 2.0:g}h", {}
+    tab = leads if isinstance(leads, dict) else {}
+    for c in tab.get("cells") if isinstance(tab.get("cells"), list) else []:
+        try:
+            if c.get("kind") == "series" and c["window"] == win and str(c["side"]).lower() == side and \
+                    float(c["band"][0]) == lo and float(c["band"][1]) == hi:
+                out[str(c["pool"])] = (int(c["n"]), float(c["mean"]), float(c["t"]))
+        except (AttributeError, KeyError, TypeError, ValueError, IndexError):
+            continue
+    for r in tab.get("rest") if isinstance(tab.get("rest"), list) else []:
+        try:
+            if isinstance(r, list) and r[1] == win and float(r[2]) == lo and float(r[3]) == hi and str(r[4]).lower() == side:
+                out.setdefault(str(r[0]), (int(r[5]), float(r[6]), float(r[7])))
+        except (TypeError, ValueError, IndexError):
+            continue
+    return out
+
+
+def _row_text(series, row, sample):
+    t = "n/a" if row.get("t") is None else f"{row['t']:.2f}"
+    net = "n/a" if row.get("net") is None else f"{row['net']:+.2f}c"
+    txt = f"{series} out of sample {net} an event, t {t}, {row.get('lost') if row.get('lost') is not None else '?'} losing of {row['events']}"
+    if series in sample:
+        n, mean, ts = sample[series]
+        txt += f" / in sample {mean:+.2f}c a close day, t {ts:.2f} on {n} days"
+    return txt
+
+
+ROWS_RULE = ("A per-series row of a pooled look was not registered: it is one of several rows, not a verdict, and the two "
+             "samples need not rank the series alike. The POOL is what held. Size on the pool's line and on the weaker "
+             "of the two samples for your series, on the displayed size of recorded books, never on a row that has not lost")
+
+
+def verdict_units(ids):
+    """{(pod or '-', 'ID:CLASS')} named by verdict job ids. A grouped id joins its units with '+':
+    'verdict:P6:HO-FUND-003:CONFIRMED+HO-FUND-005:CONFIRMED' names two; the old single ids name one."""
+    out = set()
+    for iid in ids or ():
+        parts = str(iid).split(":", 2)
+        if len(parts) == 3 and parts[0] == "verdict":
+            out.update((parts[1], u) for u in parts[2].split("+") if u)
+    return out
+
+
+def group_verdicts(jobs, handled=()):
+    """One `verdict` job a desk (and one for the CIO) from the units of evidence_jobs, leaving out every unit in
+    `handled` (verdict_units of the finished and the live-claimed ids). Key = the unit keys joined with '+', so a job
+    of one unit keeps its old id. Order: every other job first, as given; then the CIO's verdicts, then desks by the
+    largest `rank` of their units, then by pod id. Pure."""
+    handled, rest, groups = set(handled or ()), [], {}
+    for j in jobs or []:
+        if j.get("kind") != "verdict":
+            rest.append(j)
+        elif (j.get("pod") or "-", j.get("key")) not in handled:
+            g = groups.setdefault(j.get("pod"), [])
+            if j.get("key") not in [u["key"] for u in g]:
+                g.append(j)
+    out = []
+    for pod, units in sorted(groups.items(), key=lambda kv: (kv[0] is not None, -max(u.get("rank") or 0.0 for u in kv[1]), kv[0] or "")):
+        if len(units) == 1:
+            why = units[0]["why"]
+        else:
+            why = (f"{len(units)} verdicts came in for {pod or 'the CIO'}: ONE shift for all of them, each decided in writing "
+                   f"(this job is not offered again for any of them). "
+                   + " ".join(f"({i}) {u['why']}" for i, u in enumerate(units, 1)))
+        out.append({"kind": "verdict", "role": units[0]["role"], "pod": pod, "key": "+".join(u["key"] for u in units),
+                    "why": why, "rank": max(u.get("rank") or 0.0 for u in units)})
+    return rest + out
+
+
 def read_evidence(root=ROOT, health=None):
     """What the vault and the board hold, for evidence_jobs. Never raises: a missing or broken file is empty."""
     root = pathlib.Path(root)
@@ -461,10 +595,20 @@ def read_evidence(root=ROOT, health=None):
     cfg = rj(root / "config" / "fund.json", {})
     sbp = ((cfg.get("universe") if isinstance(cfg, dict) else None) or {}).get("series_by_pod")
     leads = rj(root / "research" / "leads" / "latest.json", {})
+    looks = _jsonl(root / "research" / "holdout" / "LOOKS.jsonl")
+    results = {}
+    for lk in looks:
+        rid = str(lk.get("id") or "")
+        if rid and rid not in results and re.fullmatch(r"HO-[A-Z0-9]+-\d+", rid):
+            try:
+                text = (root / "research" / "holdout" / "results" / f"{rid}.md").read_text(encoding="utf-8")
+            except (OSError, ValueError):
+                text = ""
+            results[rid] = parse_series_table(text)
     return {"complete": backfill_complete(health), "regs": regs,
-            "looks": _jsonl(root / "research" / "holdout" / "LOOKS.jsonl"), "board": rows,
+            "looks": looks, "board": rows,
             "series_by_pod": sbp if isinstance(sbp, dict) else {},
-            "leads": leads if isinstance(leads, dict) else {}}
+            "leads": leads if isinstance(leads, dict) else {}, "results": results}
 
 
 def _class_of(text, classes):
@@ -541,17 +685,47 @@ def evidence_jobs(now, ev, live):
         reg = regs.get(rid) or {}
         if not cls:
             continue
-        for pod in _owners(lk.get("pod") or reg.get("pod"), _series_of(reg), ev.get("series_by_pod"), live, _file_of(reg)):
-            jobs.append({"kind": "verdict", "role": "PM" if pod else "CIO", "pod": pod, "key": f"{rid}:{cls}",
-                         "why": f"hold-out look {rid} is {cls} ({str(lk.get('verdict'))[:160]}): {VERDICT_DO[cls]}. "
-                                f"Read research/holdout/results/{rid}.md and research/holdout/prereg/{rid}.json"
-                                + ("" if pod else "; no desk holds its series: name the desk")})
+        owner, sbp = lk.get("pod") or reg.get("pod"), ev.get("series_by_pod") or {}
+        pods = _owners(owner, _series_of(reg), sbp, live, _file_of(reg))
+        table = (ev.get("results") or {}).get(rid) if isinstance(ev.get("results"), dict) else None
+        table = {s: r for s, r in (table or {}).items() if isinstance(r, dict) and (r.get("events") or 0) > 0}
+        by_series = owner == "FUND" and not FILE_POD_RE.search(_file_of(reg)) and pods != [None]
+        if by_series and table:                                  # a desk whose series have no event in the look has no work
+            pods = [p for p in pods if set(sbp.get(p) or []) & set(table)] or [None]
+        sample = _sample_rows(reg, ev.get("leads")) if by_series else {}
+        head = (f"hold-out look {rid} is {cls} ({str(lk.get('verdict'))[:160]}): {VERDICT_DO[cls]}. "
+                f"Read research/holdout/results/{rid}.md and research/holdout/prereg/{rid}.json")
+        for pod in pods:
+            why, rank = head + ("" if pod else "; no desk holds its series: name the desk"), RANK_OWN
+            if by_series and pod:
+                mine = sorted(set(sbp.get(pod) or []) & set(table))
+                rank = max([table[s].get("t") or 0.0 for s in mine] or [0.0])
+                if mine:
+                    why += (f". {pod}'s own series in this look: " + "; ".join(_row_text(s, table[s], sample) for s in mine)
+                            + ("" if sample else " (the cell is not one of the lead grid's: no in-sample row to set beside it)")
+                            + f". {ROWS_RULE}")
+            jobs.append({"kind": "verdict", "role": "PM" if pod else "CIO", "pod": pod, "key": f"{rid}:{cls}", "why": why, "rank": rank})
+        desks = [p for p in pods if p]
+        if by_series and cls == "CONFIRMED" and len(desks) >= 2:
+            pool = sorted(table) if table else _series_of(reg)
+            who = "; ".join(f"{s}: {', '.join(p for p in desks if s in (sbp.get(p) or [])) or 'no live desk'}" for s in pool)
+            files = [f"{b.get('id')} {pathlib.PurePath(str(b.get('file') or '?')).name} ({b.get('pod')})" for b in ev.get("board") or []
+                     if b.get("state") == "open" and set(_series_of(b)) & set(pool)]
+            jobs.append({"kind": "verdict", "role": "CIO", "pod": None, "key": f"{rid}:{cls}", "rank": RANK_OWN,
+                         "why": f"hold-out look {rid} is CONFIRMED for a POOL whose series {len(desks)} desks hold ({', '.join(desks)}); each "
+                                f"has its own verdict job after this one. Decide before they do, in ops/cio/NOTES.md and in each named "
+                                f"desk's NOTES.md: for every series of the pool the ONE desk whose seat takes that quote (two seats on "
+                                f"one book split one displayed size and measure the broker's tie-break: LESSONS Batch 12 rule 3), and "
+                                f"whether a pooled file is seated by one desk or stays on the board. You allocate, you do not seat. "
+                                f"Holders: {who}. Open board rows on these series: {'; '.join(files) or 'none'}. "
+                                f"Rows: " + "; ".join(_row_text(s, table[s], sample) for s in sorted(table)) + (". " if table else "no per-series table. ")
+                                + f"{ROWS_RULE}. Read research/holdout/results/{rid}.md and the registration's CONFIRMED line"})
     for row in ev.get("board") or []:
         cls = _class_of(row.get("verdict"), BOARD_JOB_CLASSES) if row.get("state") == "open" else None
         if not cls or not row.get("id"):
             continue
         for pod in _owners(row.get("pod"), _series_of(row), ev.get("series_by_pod"), live, _file_of(row)):
-            jobs.append({"kind": "verdict", "role": "PM" if pod else "CIO", "pod": pod, "key": f"{row['id']}:{cls}",
+            jobs.append({"kind": "verdict", "role": "PM" if pod else "CIO", "pod": pod, "key": f"{row['id']}:{cls}", "rank": RANK_BOARD,
                          "why": f"forward board row {row['id']} ({row.get('file')}) is {cls} "
                                 f"({str(row.get('verdict'))[:160]}): {VERDICT_DO[cls]}. Read research/forward/BOARD.md"})
     return jobs
