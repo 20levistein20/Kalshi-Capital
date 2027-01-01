@@ -1,0 +1,346 @@
+P7 KXCOPPERD wing-12 likelihood test (own code; default readers: in-sample only; candle quotes unless stated)
+settle offsets read from config: {'KXWTI': (14400.0, 1797636600.0)}
+binary outcomes available: 61293; band YES mid 2-10c; max spread 5c; bootstrap reps 200000; shrink 0.8
+
+## 0. Reproduction of the cell (candle closes, window 11-13 h, newest frame), my own arithmetic
+NO on YES mid 2-10c : close days 61, rungs 368, YES hit per rung 0.0000, mean mid 4.67c, net +2.99c, losing days 0
+  scripts/cell.py said: 61 close days, 368 rungs, YES hit 0.00, mean mid 4.7c, net +2.99c, 0 losing days
+YES on YES mid 90-98c (mirror): close days 54, rungs 236, net -2.34c, losing days 4
+  scripts/cell.py said: 54 close days, net -2.34c, 4 losing days
+
+## 1. Event level: KXCOPPERD, last candle frame 11-13 h before the close, upper wing
+events with a traded band rung: 61; events whose newest frame in the window exists at all: 67; nestedness violations (lowest-strike outcome != any band rung paying): 0
+hours to the close of the frame used: min 11.00, median 11.00, max 11.00; events per h value: 11: 61
+band rungs per event: min 1, median 5, max 14; spread of the lowest-strike band rung: mean 3.26c, max 4.0c
+span: 2026-08-24 to 2026-12-17; hit events 0
+
+| close day | strike | rungs in band | YES bid | YES ask | p mid | p ask | hit |
+|---|---|---|---|---|---|---|---|
+| 2026-08-24 | 6.66 | 9 | 7 | 11 | 9.0 | 11 | 0 |
+| 2026-08-25 | 6.72 | 9 | 6 | 10 | 8.0 | 10 | 0 |
+| 2026-08-26 | 6.78 | 7 | 8 | 10 | 9.0 | 10 | 0 |
+| 2026-08-27 | 6.64 | 11 | 3 | 5 | 4.0 | 5 | 0 |
+| 2026-08-31 | 6.7 | 3 | 6 | 9 | 7.5 | 9 | 0 |
+| 2026-09-01 | 6.66 | 7 | 7 | 11 | 9.0 | 11 | 0 |
+| 2026-09-02 | 6.64 | 8 | 5 | 9 | 7.0 | 9 | 0 |
+| 2026-09-03 | 6.76 | 14 | 7 | 11 | 9.0 | 11 | 0 |
+| 2026-09-08 | 6.86 | 10 | 7 | 10 | 8.5 | 10 | 0 |
+| 2026-09-09 | 6.86 | 6 | 7 | 11 | 9.0 | 11 | 0 |
+| 2026-09-10 | 6.9 | 7 | 7 | 11 | 9.0 | 11 | 0 |
+| 2026-09-14 | 6.54 | 10 | 7 | 10 | 8.5 | 10 | 0 |
+| 2026-09-15 | 6.5 | 5 | 8 | 9 | 8.5 | 9 | 0 |
+| 2026-09-21 | 6.86 | 7 | 5 | 9 | 7.0 | 9 | 0 |
+| 2026-09-22 | 6.94 | 10 | 7 | 10 | 8.5 | 10 | 0 |
+| 2026-09-23 | 6.88 | 6 | 6 | 9 | 7.5 | 9 | 0 |
+| 2026-09-24 | 6.84 | 7 | 6 | 10 | 8.0 | 10 | 0 |
+| 2026-09-28 | 6.76 | 13 | 7 | 8 | 7.5 | 8 | 0 |
+| 2026-09-29 | 6.68 | 7 | 6 | 7 | 6.5 | 7 | 0 |
+| 2026-09-30 | 6.7 | 10 | 7 | 11 | 9.0 | 11 | 0 |
+| 2026-10-01 | 6.64 | 9 | 4 | 7 | 5.5 | 7 | 0 |
+| 2026-10-05 | 6.66 | 8 | 4 | 8 | 6.0 | 8 | 0 |
+| 2026-10-06 | 6.72 | 10 | 6 | 10 | 8.0 | 10 | 0 |
+| 2026-10-07 | 6.72 | 6 | 6 | 10 | 8.0 | 10 | 0 |
+| 2026-10-08 | 6.78 | 5 | 4 | 8 | 6.0 | 8 | 0 |
+| 2026-10-12 | 6.88 | 4 | 7 | 11 | 9.0 | 11 | 0 |
+| 2026-10-13 | 6.88 | 5 | 7 | 11 | 9.0 | 11 | 0 |
+| 2026-10-14 | 6.9 | 7 | 8 | 10 | 9.0 | 10 | 0 |
+| 2026-10-15 | 6.74 | 4 | 6 | 10 | 8.0 | 10 | 0 |
+| 2026-10-19 | 6.72 | 1 | 5 | 8 | 6.5 | 8 | 0 |
+| 2026-10-20 | 6.76 | 2 | 5 | 9 | 7.0 | 9 | 0 |
+| 2026-10-21 | 6.72 | 4 | 4 | 7 | 5.5 | 7 | 0 |
+| 2026-10-22 | 6.6 | 5 | 4 | 7 | 5.5 | 7 | 0 |
+| 2026-10-26 | 6.72 | 4 | 4 | 8 | 6.0 | 8 | 0 |
+| 2026-10-27 | 6.78 | 3 | 5 | 9 | 7.0 | 9 | 0 |
+| 2026-10-28 | 6.82 | 5 | 4 | 8 | 6.0 | 8 | 0 |
+| 2026-10-29 | 6.76 | 6 | 5 | 9 | 7.0 | 9 | 0 |
+| 2026-11-02 | 6.68 | 4 | 7 | 11 | 9.0 | 11 | 0 |
+| 2026-11-03 | 6.54 | 4 | 4 | 8 | 6.0 | 8 | 0 |
+| 2026-11-05 | 6.58 | 4 | 6 | 10 | 8.0 | 10 | 0 |
+| 2026-11-09 | 6.5 | 5 | 5 | 7 | 6.0 | 7 | 0 |
+| 2026-11-10 | 6.5 | 1 | 5 | 9 | 7.0 | 9 | 0 |
+| 2026-11-11 | 6.48 | 4 | 6 | 10 | 8.0 | 10 | 0 |
+| 2026-11-12 | 6.38 | 1 | 8 | 10 | 9.0 | 10 | 0 |
+| 2026-11-16 | 6.2 | 4 | 7 | 11 | 9.0 | 11 | 0 |
+| 2026-11-17 | 6.16 | 2 | 7 | 11 | 9.0 | 11 | 0 |
+| 2026-11-18 | 5.94 | 5 | 6 | 10 | 8.0 | 10 | 0 |
+| 2026-11-19 | 5.86 | 5 | 6 | 10 | 8.0 | 10 | 0 |
+| 2026-11-23 | 5.7 | 5 | 7 | 9 | 8.0 | 9 | 0 |
+| 2026-11-24 | 5.6 | 8 | 7 | 10 | 8.5 | 10 | 0 |
+| 2026-11-25 | 5.5 | 7 | 7 | 11 | 9.0 | 11 | 0 |
+| 2026-11-30 | 5.72 | 7 | 6 | 9 | 7.5 | 9 | 0 |
+| 2026-12-01 | 5.7 | 6 | 8 | 9 | 8.5 | 9 | 0 |
+| 2026-12-02 | 5.72 | 5 | 8 | 9 | 8.5 | 9 | 0 |
+| 2026-12-03 | 5.76 | 5 | 7 | 9 | 8.0 | 9 | 0 |
+| 2026-12-07 | 5.68 | 4 | 5 | 9 | 7.0 | 9 | 0 |
+| 2026-12-08 | 5.68 | 5 | 7 | 11 | 9.0 | 11 | 0 |
+| 2026-12-09 | 5.72 | 5 | 7 | 11 | 9.0 | 11 | 0 |
+| 2026-12-10 | 5.7 | 7 | 9 | 10 | 9.5 | 10 | 0 |
+| 2026-12-14 | 5.46 | 8 | 8 | 11 | 9.5 | 11 | 0 |
+| 2026-12-17 | 5.54 | 3 | 7 | 10 | 8.5 | 10 | 0 |
+
+Step 1 result (exact Poisson-binomial on the ladder's own prices; boot = parametric bootstrap)
+| cell | events | hits | E mid | P(<=obs) mid | boot mid | E ask | P(<=obs) ask | boot ask | E 0.8*mid | P(<=obs) 0.8*mid | E bid | P(<=obs) bid | P(>=obs) mid | median h (range) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXCOPPERD upper 11-13h newest frame (the scanned cell) | 61 | 0 | 4.7650 | 0.00696531 | 0.00699 | 5.7600 | 0.00234147 | 0.00219 | 3.8120 | 0.0194547 | 3.7700 | 0.0202907 | 1 | 11.00 (11.0-11.0) |
+
+mid variant: sum p = 4.7650, variance 4.3835, sd 2.094; P(0 hits) = 0.00696531; probability of observing 0 if every p were the sample mean 0.0781: 0.00700307
+post-selection (mid): nominal P 0.00696531; x798 (Bonferroni, capped at 1) 1; 1-(1-P)^798 (Sidak) 0.996219; the scan's bar 0.05/798 = 6.26566e-05
+post-selection (ask): nominal P 0.00234147; x798 (Bonferroni, capped at 1) 1; 1-(1-P)^798 (Sidak) 0.845982; the scan's bar 0.05/798 = 6.26566e-05
+post-selection (x0.8): nominal P 0.0194547; x798 (Bonferroni, capped at 1) 1; 1-(1-P)^798 (Sidak) 1; the scan's bar 0.05/798 = 6.26566e-05
+post-selection (bid): nominal P 0.0202907; x798 (Bonferroni, capped at 1) 1; 1-(1-P)^798 (Sidak) 1; the scan's bar 0.05/798 = 6.26566e-05
+
+Supplementary (not part of the 61): the same event-level rule on RECORDED frames (full frames, every 30 min)
+| close day | h of frame | rungs in band | lowest strike | YES bid | YES ask | p mid | hit |
+|---|---|---|---|---|---|---|---|
+| 2026-12-22 | 11.42 | 4 | 5.52 | 6 | 7 | 6.5 | 0 |
+| 2026-12-23 | 11.36 | 2 | 5.54 | 5 | 7 | 6.0 | 0 |
+| 2026-12-28 | 11.12 | 4 | 5.54 | 5 | 8 | 6.5 | 0 |
+| 2026-12-29 | 11.49 | 1 | 5.56 | 6 | 9 | 7.5 | 0 |
+| 2026-12-31 | 11.28 | 1 | 6.42 | 2 | 5 | 3.5 | 0 |
+recorded events with a frame in the window: 8; with a band rung: 5; overlap with the candle events: 0
+
+Supplementary rows
+| cell | events | hits | E mid | P(<=obs) mid | boot mid | E ask | P(<=obs) ask | boot ask | E 0.8*mid | P(<=obs) 0.8*mid | E bid | P(<=obs) bid | P(>=obs) mid | median h (range) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXCOPPERD upper 12h recorded frames only | 5 | 0 | 0.3000 | 0.733534 | 0.73373 | 0.3600 | 0.68789 | 0.68858 | 0.2400 | 0.781714 | 0.2400 | 0.7815 | 1 | 11.36 (11.1-11.5) |
+| KXCOPPERD upper 12h candles + recorded | 66 | 0 | 5.0650 | 0.00510929 | 0.005065 | 6.1200 | 0.00161068 | 0.00162 | 4.0520 | 0.015208 | 4.0100 | 0.0158572 | 1 | 11.00 (11.0-11.5) |
+
+## 1b. The same event-level test at each exact candle hour around the cell (window h +- 0.5: the hourly candle at h)
+scripts/leads.py scores the '12h' cell in the window 11.5-12.5, i.e. the candle at h = 12.0; the 11-13 window of the command under test takes the NEWEST frame, which is the candle at h = 11.0 (section 1).
+
+Exact-hour table, upper wing (NO on YES 2-10c)
+| cell | events | hits | E mid | P(<=obs) mid | boot mid | E ask | P(<=obs) ask | boot ask | E 0.8*mid | P(<=obs) 0.8*mid | E bid | P(<=obs) bid | P(>=obs) mid | median h (range) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXCOPPERD upper h = 9.0 (window 8.5-9.5) | 64 | 2 | 4.8900 | 0.123846 | 0.12353 | 5.9400 | 0.0560305 | 0.057215 | 3.9120 | 0.24186 | 3.8400 | 0.25304 | 0.961256 | 9.00 (8.5-9.0) |
+| KXCOPPERD upper h = 10.0 (window 9.5-10.5) | 62 | 3 | 4.6800 | 0.302021 | 0.301365 | 5.6800 | 0.168525 | 0.16911 | 3.7440 | 0.480045 | 3.6800 | 0.493699 | 0.856559 | 10.00 (10.0-10.0) |
+| KXCOPPERD upper h = 11.0 (window 10.5-11.5; same events as the scanned cell) | 61 | 0 | 4.7650 | 0.00696531 | 0.00699 | 5.7600 | 0.00234147 | 0.00219 | 3.8120 | 0.0194547 | 3.7700 | 0.0202907 | 1 | 11.00 (11.0-11.0) |
+| KXCOPPERD upper h = 12.0 (window 11.5-12.5) | 45 | 2 | 3.5350 | 0.30268 | 0.30352 | 4.2600 | 0.187944 | 0.18784 | 2.8280 | 0.456271 | 2.8100 | 0.460483 | 0.878495 | 12.00 (12.0-12.0) |
+| KXCOPPERD upper h = 13.0 (window 12.5-13.5) | 46 | 4 | 3.7250 | 0.684872 | 0.68508 | 4.4400 | 0.539251 | 0.53817 | 2.9800 | 0.824604 | 3.0100 | 0.819668 | 0.517551 | 13.00 (13.0-13.0) |
+| KXCOPPERD upper h = 14.0 (window 13.5-14.5) | 54 | 2 | 3.9300 | 0.237109 | 0.236925 | 4.7800 | 0.132071 | 0.13232 | 3.1440 | 0.384109 | 3.0800 | 0.39794 | 0.911787 | 14.00 (14.0-14.0) |
+| KXCOPPERD upper h = 15.0 (window 14.5-15.5) | 59 | 1 | 4.5850 | 0.0503435 | 0.05037 | 5.5500 | 0.0208848 | 0.0206 | 3.6680 | 0.111129 | 3.6200 | 0.115499 | 0.991583 | 15.00 (15.0-15.0) |
+h = 9.0: cell-style NO net +2.20c over 64 close days, 2 losing, YES hit per rung 0.008, 379 rungs
+h = 10.0: cell-style NO net +2.35c over 62 close days, 3 losing, YES hit per rung 0.009, 348 rungs
+h = 11.0: cell-style NO net +2.99c over 61 close days, 0 losing, YES hit per rung 0.000, 368 rungs
+h = 12.0: cell-style NO net +2.11c over 45 close days, 2 losing, YES hit per rung 0.014, 287 rungs
+h = 13.0: cell-style NO net +0.73c over 46 close days, 4 losing, YES hit per rung 0.024, 289 rungs
+h = 14.0: cell-style NO net +2.03c over 54 close days, 2 losing, YES hit per rung 0.009, 318 rungs
+h = 15.0: cell-style NO net +2.41c over 59 close days, 1 losing, YES hit per rung 0.008, 382 rungs
+
+The events that hit at the neighbouring hours, and what the same rung looked like at h = 11.0 (why 11.0 shows none):
+| hour | close day | band rung strike | YES bid/ask then | in the h=11.0 cell? | the same rung at h = 11.0 |
+|---|---|---|---|---|---|
+| 9.0 | 2026-08-25 | 6.7 | 7/11 | no | bid 10 / ask 14 (mid 12.0c) |
+| 9.0 | 2026-11-23 | 5.66 | 5/9 | no | bid 19 / ask 23 (mid 21.0c) |
+| 10.0 | 2026-08-25 | 6.7 | 6/10 | no | bid 10 / ask 14 (mid 12.0c) |
+| 10.0 | 2026-09-09 | 6.84 | 6/10 | no | bid 9 / ask 13 (mid 11.0c) |
+| 10.0 | 2026-11-23 | 5.68 | 7/11 | no | bid 11 / ask 15 (mid 13.0c) |
+| 12.0 | 2026-08-25 | 6.66 | 7/11 | no | bid 36 / ask 37 (mid 36.5c) |
+| 12.0 | 2026-09-09 | 6.84 | 7/11 | no | bid 9 / ask 13 (mid 11.0c) |
+| 13.0 | 2026-08-25 | 6.66 | 7/11 | no | bid 36 / ask 37 (mid 36.5c) |
+| 13.0 | 2026-09-15 | 6.44 | 9/10 | no | bid 15 / ask 19 (mid 17.0c) |
+| 13.0 | 2026-10-27 | 6.7 | 7/11 | no | bid 38 / ask 39 (mid 38.5c) |
+| 13.0 | 2026-11-03 | 6.48 | 7/10 | no | bid 24 / ask 28 (mid 26.0c) |
+| 14.0 | 2026-08-25 | 6.68 | 6/10 | no | bid 25 / ask 26 (mid 25.5c) |
+| 14.0 | 2026-11-09 | 6.46 | 7/9 | no | bid 14 / ask 18 (mid 16.0c) |
+| 15.0 | 2026-08-25 | 6.66 | 7/11 | no | bid 36 / ask 37 (mid 36.5c) |
+scripts/leads.py row 5 said for the 11.5-12.5 window: 45 close days, +2.11c, t +3.93, 2 losing days, worst -17.8c
+
+## 2. Calibration of the same wing by horizon (window centre +-1 h)
+
+Rule A: the cell's own rule, the NEWEST frame inside the window (for hourly candles the window's low edge: the real horizon is about centre - 1 h); upper wing: YES rungs 2-10c, hit = lowest-strike band rung pays YES
+| cell | events | hits | E mid | P(<=obs) mid | boot mid | E ask | P(<=obs) ask | boot ask | E 0.8*mid | P(<=obs) 0.8*mid | E bid | P(<=obs) bid | P(>=obs) mid | median h (range) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXCOPPERD upper centre 3h rule A | 65 | 2 | 3.4450 | 0.322787 | 0.321395 | 4.3500 | 0.180539 | 0.182045 | 2.7560 | 0.475585 | 2.5400 | 0.530179 | 0.86628 | 2.00 (2.0-2.5) |
+| KXCOPPERD upper centre 6h rule A | 67 | 2 | 4.0050 | 0.227555 | 0.227285 | 5.0600 | 0.109549 | 0.10878 | 3.2040 | 0.372354 | 2.9500 | 0.428706 | 0.915994 | 5.00 (5.0-5.5) |
+| KXCOPPERD upper centre 9h rule A | 65 | 1 | 4.6050 | 0.0499527 | 0.050575 | 5.5900 | 0.0204752 | 0.020945 | 3.6840 | 0.110265 | 3.6200 | 0.115968 | 0.991636 | 8.00 (8.0-8.5) |
+| KXCOPPERD upper 11-13h newest frame (the scanned cell) | 61 | 0 | 4.7650 | 0.00696531 | 0.00699 | 5.7600 | 0.00234147 | 0.00219 | 3.8120 | 0.0194547 | 3.7700 | 0.0202907 | 1 | 11.00 (11.0-11.0) |
+| KXCOPPERD upper centre 15h rule A | 54 | 2 | 3.9300 | 0.237109 | 0.23765 | 4.7800 | 0.132071 | 0.13254 | 3.1440 | 0.384109 | 3.0800 | 0.39794 | 0.911787 | 14.00 (14.0-14.0) |
+| KXCOPPERD upper centre 18h rule A | 60 | 3 | 4.7700 | 0.287313 | 0.288395 | 5.7500 | 0.160952 | 0.161555 | 3.8160 | 0.46462 | 3.7900 | 0.47001 | 0.865694 | 17.00 (17.0-17.0) |
+| KXCOPPERD upper centre 24h rule A | 40 | 2 | 3.0350 | 0.405973 | 0.406945 | 3.6800 | 0.274605 | 0.273465 | 2.4280 | 0.558819 | 2.3900 | 0.568995 | 0.818034 | 23.00 (23.0-23.0) |
+
+Rule A: the cell's own rule, the NEWEST frame inside the window (for hourly candles the window's low edge: the real horizon is about centre - 1 h); downside wing (mirror): YES rungs 90-98c, hit = highest-strike band rung pays NO
+| cell | events | hits | E mid | P(<=obs) mid | boot mid | E ask | P(<=obs) ask | boot ask | E 0.8*mid | P(<=obs) 0.8*mid | E bid | P(<=obs) bid | P(>=obs) mid | median h (range) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXCOPPERD mirror centre 3h rule A | 65 | 3 | 3.5550 | 0.520879 | 0.521265 | 4.2500 | 0.377636 | 0.37728 | 2.8440 | 0.683156 | 2.8600 | 0.679672 | 0.698596 | 2.00 (2.0-2.5) |
+| KXCOPPERD mirror centre 6h rule A | 63 | 3 | 4.2200 | 0.383432 | 0.383245 | 4.9500 | 0.260057 | 0.259545 | 3.3760 | 0.561238 | 3.4900 | 0.535547 | 0.802989 | 5.00 (5.0-5.5) |
+| KXCOPPERD mirror centre 9h rule A | 60 | 5 | 4.3000 | 0.741422 | 0.74198 | 5.1500 | 0.588539 | 0.587335 | 3.4400 | 0.871793 | 3.4500 | 0.870654 | 0.43177 | 8.00 (8.0-8.5) |
+| KXCOPPERD mirror centre 12h rule A (the scanned cell's mirror) | 54 | 4 | 3.9550 | 0.638093 | 0.638585 | 4.6900 | 0.490441 | 0.491635 | 3.1640 | 0.791731 | 3.2200 | 0.781648 | 0.565111 | 11.00 (11.0-11.0) |
+| KXCOPPERD mirror centre 15h rule A | 49 | 7 | 3.3600 | 0.982594 | 0.982595 | 4.0600 | 0.953376 | 0.95342 | 2.6880 | 0.995153 | 2.6600 | 0.995471 | 0.0482864 | 14.00 (14.0-14.5) |
+| KXCOPPERD mirror centre 18h rule A | 54 | 7 | 4.0850 | 0.951055 | 0.951605 | 4.9300 | 0.884403 | 0.88477 | 3.2680 | 0.984665 | 3.2400 | 0.985405 | 0.111151 | 17.00 (17.0-17.5) |
+| KXCOPPERD mirror centre 24h rule A | 30 | 4 | 2.4100 | 0.911638 | 0.911445 | 2.9100 | 0.839755 | 0.839185 | 1.9280 | 0.959481 | 1.9100 | 0.960975 | 0.217788 | 23.00 (23.0-23.5) |
+
+Rule B: the frame NEAREST the centre (hourly candles: the centre itself); upper wing: YES rungs 2-10c, hit = lowest-strike band rung pays YES
+| cell | events | hits | E mid | P(<=obs) mid | boot mid | E ask | P(<=obs) ask | boot ask | E 0.8*mid | P(<=obs) 0.8*mid | E bid | P(<=obs) bid | P(>=obs) mid | median h (range) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXCOPPERD upper centre 3h rule B | 66 | 4 | 3.5750 | 0.71392 | 0.71247 | 4.4700 | 0.534383 | 0.534305 | 2.8600 | 0.842891 | 2.6800 | 0.870859 | 0.48331 | 3.00 (2.5-3.0) |
+| KXCOPPERD upper centre 6h rule B | 65 | 2 | 4.4400 | 0.169869 | 0.16852 | 5.4700 | 0.0804724 | 0.07971 | 3.5520 | 0.302944 | 3.4100 | 0.329735 | 0.942384 | 6.00 (5.5-6.0) |
+| KXCOPPERD upper centre 9h rule B | 64 | 2 | 4.8900 | 0.123846 | 0.125 | 5.9400 | 0.0560305 | 0.056275 | 3.9120 | 0.24186 | 3.8400 | 0.25304 | 0.961256 | 9.00 (8.5-9.0) |
+| KXCOPPERD upper centre 12h rule B | 47 | 2 | 3.7150 | 0.270755 | 0.270255 | 4.4800 | 0.161693 | 0.16229 | 2.9720 | 0.422109 | 2.9500 | 0.427052 | 0.895275 | 12.00 (11.0-12.0) |
+| KXCOPPERD upper centre 15h rule B | 59 | 1 | 4.5850 | 0.0503435 | 0.05079 | 5.5500 | 0.0208848 | 0.020975 | 3.6680 | 0.111129 | 3.6200 | 0.115499 | 0.991583 | 15.00 (15.0-15.0) |
+| KXCOPPERD upper centre 18h rule B | 59 | 3 | 4.7700 | 0.28712 | 0.28785 | 5.7400 | 0.161714 | 0.16055 | 3.8160 | 0.464526 | 3.8000 | 0.467818 | 0.865877 | 18.00 (18.0-18.0) |
+| KXCOPPERD upper centre 24h rule B | 51 | 3 | 3.8400 | 0.458216 | 0.457675 | 4.7800 | 0.283328 | 0.281555 | 3.0720 | 0.630653 | 2.9000 | 0.670467 | 0.749613 | 24.00 (24.0-24.0) |
+
+Rule B: the frame NEAREST the centre (hourly candles: the centre itself); downside wing (mirror): YES rungs 90-98c, hit = highest-strike band rung pays NO
+| cell | events | hits | E mid | P(<=obs) mid | boot mid | E ask | P(<=obs) ask | boot ask | E 0.8*mid | P(<=obs) 0.8*mid | E bid | P(<=obs) bid | P(>=obs) mid | median h (range) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXCOPPERD mirror centre 3h rule B | 65 | 6 | 3.9750 | 0.899356 | 0.899645 | 4.5200 | 0.836178 | 0.835175 | 3.1800 | 0.961252 | 3.4300 | 0.945952 | 0.205168 | 3.00 (2.5-3.0) |
+| KXCOPPERD mirror centre 6h rule B | 59 | 3 | 3.8000 | 0.467686 | 0.467545 | 4.5500 | 0.323015 | 0.32452 | 3.0400 | 0.638086 | 3.0500 | 0.635779 | 0.741367 | 6.00 (5.5-6.0) |
+| KXCOPPERD mirror centre 9h rule B | 59 | 4 | 4.2250 | 0.583321 | 0.58222 | 5.1100 | 0.41226 | 0.41159 | 3.3800 | 0.751628 | 3.3400 | 0.759281 | 0.618131 | 9.00 (8.5-9.0) |
+| KXCOPPERD mirror centre 12h rule B | 44 | 3 | 3.1050 | 0.622923 | 0.624485 | 3.7300 | 0.480864 | 0.48107 | 2.4840 | 0.764494 | 2.4800 | 0.76544 | 0.609131 | 12.00 (11.0-12.0) |
+| KXCOPPERD mirror centre 15h rule B | 55 | 7 | 4.1700 | 0.945787 | 0.9457 | 5.0100 | 0.876155 | 0.876495 | 3.3360 | 0.982774 | 3.3300 | 0.982951 | 0.120564 | 15.00 (14.5-15.0) |
+| KXCOPPERD mirror centre 18h rule B | 53 | 6 | 3.9100 | 0.906914 | 0.90738 | 4.7800 | 0.802199 | 0.801695 | 3.1280 | 0.964747 | 3.0400 | 0.969307 | 0.194075 | 18.00 (17.5-18.0) |
+| KXCOPPERD mirror centre 24h rule B | 39 | 5 | 3.1550 | 0.908672 | 0.908665 | 3.8900 | 0.811482 | 0.81101 | 2.5240 | 0.962116 | 2.4200 | 0.968359 | 0.204697 | 24.00 (23.5-24.0) |
+
+Wing totals over the seven horizons (the horizons share the same price paths: these are descriptions, not seven independent tests, and no pooled P is claimed)
+| wing | rule | hits | E mid | hits / E | horizons with hits < E | horizons with hits > E |
+|---|---|---|---|---|---|---|
+| upper | A | 12 | 28.555 | 0.420 | 7 | 0 |
+| mirror | A | 33 | 25.885 | 1.275 | 2 | 5 |
+| upper | B | 17 | 29.815 | 0.570 | 6 | 1 |
+| mirror | B | 34 | 26.340 | 1.291 | 3 | 4 |
+
+## 3. Placebo: identical event-level test, 12 h window (11-13 h before the SETTLE), upper wing, candle closes
+
+Placebo table
+| cell | events | hits | E mid | P(<=obs) mid | boot mid | E ask | P(<=obs) ask | boot ask | E 0.8*mid | P(<=obs) 0.8*mid | E bid | P(<=obs) bid | P(>=obs) mid | median h (range) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| KXCOPPERD upper 11-13h newest frame (the scanned cell) | 61 | 0 | 4.7650 | 0.00696531 | 0.00699 | 5.7600 | 0.00234147 | 0.00219 | 3.8120 | 0.0194547 | 3.7700 | 0.0202907 | 1 | 11.00 (11.0-11.0) |
+| KXBRENTD upper 11-13h newest frame | 54 | 6 | 4.1100 | 0.886187 | 0.885955 | 4.6200 | 0.824074 | 0.824375 | 3.2880 | 0.955537 | 3.6000 | 0.933959 | 0.226223 | 11.00 (11.0-11.0) |
+| KXGOLDD upper 11-13h newest frame | 63 | 2 | 4.9850 | 0.115388 | 0.114585 | 5.6200 | 0.071657 | 0.07105 | 3.9880 | 0.230048 | 4.3500 | 0.180525 | 0.964542 | 11.00 (11.0-11.0) |
+| KXSILVERD upper 11-13h newest frame | 67 | 3 | 5.0100 | 0.252399 | 0.25125 | 5.6900 | 0.168546 | 0.16767 | 4.0080 | 0.425648 | 4.3300 | 0.363434 | 0.886066 | 11.00 (11.0-11.5) |
+| KXWTI upper 11-13h newest frame (settle keyed; 1 of 82 events carry the 4 h offset) | 79 | 7 | 6.1800 | 0.723972 | 0.7221 | 6.8900 | 0.616012 | 0.6159 | 4.9440 | 0.87956 | 5.4700 | 0.82054 | 0.423729 | 11.50 (11.5-11.5) |
+| four placebos pooled (same-day events of different series treated as independent) | 263 | 18 | 20.2850 | 0.349881 | 0.34993 | 22.8200 | 0.172212 | 0.171145 | 16.2280 | 0.728249 | 17.7500 | 0.586561 | 0.734113 | 11.00 (11.0-11.5) |
+Copper against four placebos: chance that the smallest P of five independent calibrated series is <= copper's 0.00696531 is 1-(1-P)^5 = 0.0343447 (five series, not the 798 cells the scan chose from)
+KXBRENTD: cell-style NO net -2.67c over 54 close days (6 losing), YES hit per rung 0.044, events 54
+KXGOLDD: cell-style NO net +1.59c over 63 close days (2 losing), YES hit per rung 0.014, events 63
+KXSILVERD: cell-style NO net +2.27c over 67 close days (3 losing), YES hit per rung 0.009, events 67
+KXWTI: cell-style NO net -3.12c over 78 close days (7 losing), YES hit per rung 0.057, events 79
+
+## 4. Size on RECORDED frames (panel.frames full frames, newest frame 10-14 h before the close; no candle)
+Displayed contracts at the NO ask = the YES bid size (ybs) of each band rung (YES mid 2-10c, spread <= 5c).
+| close day | h | rungs quoted | band rungs | NO ask (c) per band rung | displayed at the NO ask | settled |
+|---|---|---|---|---|---|---|
+| 2026-12-21 | 10.45 | 9 | 0 | - | - | None |
+| 2026-12-22 | 10.39 | 13 | 5 | 92, 95, 95, 97, 98 | 0.01, 501.01, 0.9, 1, 1 | True |
+| 2026-12-23 | 10.35 | 11 | 2 | 95, 97 | 1, 17.51 | True |
+| 2026-12-24 | 10.15 | 12 | 0 | - | - | None |
+| 2026-12-28 | 10.09 | 9 | 3 | 94, 96, 98 | 0.09, 0.08, 1 | True |
+| 2026-12-29 | 10.48 | 7 | 1 | 94 | 500.08 | True |
+| 2026-12-30 | 10.41 | 9 | 1 | 95 | 0.08 | True |
+| 2026-12-31 | 10.24 | 47 | 1 | 98 | 0.08 | True |
+recorded events with a frame 10-14 h out: 8; with at least one band rung: 6; band rungs: 13
+displayed at the NO ask, per rung: median 1, p10 0.08 (cell.py's definition), min 0.01, max 501.01; rungs showing under 10: 10 of 13; zero: 0
+per event: best single rung median 9.255 (min 0.08, max 501.01); whole band summed median 9.84 (min 0.08, max 503.92); the paper engine fills half of what is displayed
+
+## 5. What the test can show: exact forward power (one-sided exact binomial, size <= 5%, true rate = half the implied)
+sample mean implied p (lowest-strike band rung, mid) = 0.0781; events per calendar week in the candle sample = 3.68 (61 events over 16.6 weeks)
+break-even: the cell's net at zero hits is +2.99c a contract on a mean mid of 4.67c, so NO breaks even at a true YES-hit rate of about 0.64 of the implied mid (half-spread and fee are the rest): 'half the implied rate' is about the break-even, not a big edge
+post-selection bar 6.26566e-05: zero hits clears it only from N = 189 events at p = 0.05 (the sample has 61)
+post-selection bar 6.26566e-05: zero hits clears it only from N = 134 events at p = 0.07 (the sample has 61)
+post-selection bar 6.26566e-05: zero hits clears it only from N = 119 events at p = 0.0781 (the sample has 61)
+post-selection bar 6.26566e-05: zero hits clears it only from N = 103 events at p = 0.09 (the sample has 61)
+
+p = 0.05: zero hits first rejects calibration at N = 59 events; power 50%: first at N = 181, always from N = 234; power 80%: first 361, always from 434; power 90%: first 506, always from 554 (calendar weeks at 3.68 events a week: 80% first 98.1, always 117.9)
+| N events | reject if hits <= | exact size | power at half the implied rate | expected hits under implied | under half |
+|---|---|---|---|---|---|
+| 61 | 0 | 0.0437663 | 0.213443 | 3.05 | 1.52 |
+| 100 | 1 | 0.0370812 | 0.283408 | 5.00 | 2.50 |
+| 150 | 2 | 0.0181541 | 0.273409 | 7.50 | 3.75 |
+| 200 | 4 | 0.0264468 | 0.438269 | 10.00 | 5.00 |
+| 250 | 6 | 0.0313849 | 0.565714 | 12.50 | 6.25 |
+| 300 | 8 | 0.0340658 | 0.66285 | 15.00 | 7.50 |
+| 400 | 12 | 0.0355059 | 0.793972 | 20.00 | 10.00 |
+| 500 | 16 | 0.0342902 | 0.872118 | 25.00 | 12.50 |
+| 600 | 20 | 0.0319545 | 0.919669 | 30.00 | 15.00 |
+| 800 | 29 | 0.03943 | 0.979582 | 40.00 | 20.00 |
+
+p = 0.07: zero hits first rejects calibration at N = 42 events; power 50%: first at N = 129, always from N = 167; power 80%: first 257, always from 292; power 90%: first 343, always from 394 (calendar weeks at 3.68 events a week: 80% first 69.8, always 79.4)
+| N events | reject if hits <= | exact size | power at half the implied rate | expected hits under implied | under half |
+|---|---|---|---|---|---|
+| 61 | 0 | 0.0119525 | 0.113806 | 4.27 | 2.13 |
+| 100 | 2 | 0.0257885 | 0.315907 | 7.00 | 3.50 |
+| 150 | 5 | 0.0447589 | 0.571417 | 10.50 | 5.25 |
+| 200 | 7 | 0.0274171 | 0.59873 | 14.00 | 7.00 |
+| 250 | 10 | 0.0338924 | 0.737779 | 17.50 | 8.75 |
+| 300 | 13 | 0.0381187 | 0.829089 | 21.00 | 10.50 |
+| 400 | 19 | 0.0422076 | 0.927117 | 28.00 | 14.00 |
+| 500 | 25 | 0.0429399 | 0.968637 | 35.00 | 17.50 |
+| 600 | 31 | 0.0419464 | 0.986384 | 42.00 | 21.00 |
+| 800 | 43 | 0.0377595 | 0.99738 | 56.00 | 28.00 |
+
+p = sample mean 0.078: zero hits first rejects calibration at N = 37 events; power 50%: first at N = 115, always from N = 149; power 80%: first 230, always from 262; power 90%: first 308, always from 338 (calendar weeks at 3.68 events a week: 80% first 62.5, always 71.2)
+| N events | reject if hits <= | exact size | power at half the implied rate | expected hits under implied | under half |
+|---|---|---|---|---|---|
+| 61 | 1 | 0.0434714 | 0.307008 | 4.76 | 2.38 |
+| 100 | 3 | 0.0424417 | 0.449659 | 7.80 | 3.90 |
+| 150 | 6 | 0.0475025 | 0.630886 | 11.70 | 5.85 |
+| 200 | 9 | 0.0460951 | 0.744032 | 15.60 | 7.80 |
+| 250 | 12 | 0.0424978 | 0.818696 | 19.50 | 9.75 |
+| 300 | 15 | 0.0382691 | 0.869711 | 23.40 | 11.70 |
+| 400 | 22 | 0.0471795 | 0.956568 | 31.20 | 15.60 |
+| 500 | 28 | 0.0353245 | 0.976296 | 39.00 | 19.50 |
+| 600 | 35 | 0.0384846 | 0.991949 | 46.80 | 23.40 |
+| 800 | 49 | 0.0409038 | 0.999075 | 62.40 | 31.20 |
+
+p = 0.09: zero hits first rejects calibration at N = 32 events; power 50%: first at N = 100, always from N = 129; power 80%: first 199, always from 226; power 90%: first 266, always from 293 (calendar weeks at 3.68 events a week: 80% first 54.1, always 61.4)
+| N events | reject if hits <= | exact size | power at half the implied rate | expected hits under implied | under half |
+|---|---|---|---|---|---|
+| 61 | 1 | 0.0223184 | 0.233563 | 5.49 | 2.75 |
+| 100 | 4 | 0.0473867 | 0.529925 | 9.00 | 4.50 |
+| 150 | 7 | 0.0350428 | 0.636799 | 13.50 | 6.75 |
+| 200 | 11 | 0.0471587 | 0.807529 | 18.00 | 9.00 |
+| 250 | 14 | 0.0323429 | 0.840197 | 22.50 | 11.25 |
+| 300 | 18 | 0.0375846 | 0.913287 | 27.00 | 13.50 |
+| 400 | 26 | 0.0437359 | 0.974702 | 36.00 | 18.00 |
+| 500 | 34 | 0.0462459 | 0.992616 | 45.00 | 22.50 |
+| 600 | 42 | 0.046678 | 0.997835 | 54.00 | 27.00 |
+| 800 | 58 | 0.0444355 | 0.999811 | 72.00 | 36.00 |
+
+For the record, the power of the event test on THIS sample's n = 61 at the mid p_e, true rate half the implied: 
+reject at <= 1 hits (exact size 0.0430487); power at half the implied rate 0.306071
+
+## 6. The honest count: every cell this script computed (each with 4 price variants: mid, ask, 0.8 x mid, bid, bid)
+cells: 41; likelihood tests: 164 (each cell in 4 price variants, exact P and bootstrap)
+  1. KXCOPPERD upper 11-13h newest frame (the scanned cell)
+  2. KXCOPPERD upper 12h recorded frames only
+  3. KXCOPPERD upper 12h candles + recorded
+  4. KXCOPPERD upper h = 9.0 (window 8.5-9.5)
+  5. KXCOPPERD upper h = 10.0 (window 9.5-10.5)
+  6. KXCOPPERD upper h = 12.0 (window 11.5-12.5)
+  7. KXCOPPERD upper h = 13.0 (window 12.5-13.5)
+  8. KXCOPPERD upper h = 14.0 (window 13.5-14.5)
+  9. KXCOPPERD upper h = 15.0 (window 14.5-15.5)
+ 10. KXCOPPERD upper centre 3h rule A
+ 11. KXCOPPERD upper centre 6h rule A
+ 12. KXCOPPERD upper centre 9h rule A
+ 13. KXCOPPERD upper centre 15h rule A
+ 14. KXCOPPERD upper centre 18h rule A
+ 15. KXCOPPERD upper centre 24h rule A
+ 16. KXCOPPERD mirror centre 3h rule A
+ 17. KXCOPPERD mirror centre 6h rule A
+ 18. KXCOPPERD mirror centre 9h rule A
+ 19. KXCOPPERD mirror centre 12h rule A (the scanned cell's mirror)
+ 20. KXCOPPERD mirror centre 15h rule A
+ 21. KXCOPPERD mirror centre 18h rule A
+ 22. KXCOPPERD mirror centre 24h rule A
+ 23. KXCOPPERD upper centre 3h rule B
+ 24. KXCOPPERD upper centre 6h rule B
+ 25. KXCOPPERD upper centre 9h rule B
+ 26. KXCOPPERD upper centre 12h rule B
+ 27. KXCOPPERD upper centre 15h rule B
+ 28. KXCOPPERD upper centre 18h rule B
+ 29. KXCOPPERD upper centre 24h rule B
+ 30. KXCOPPERD mirror centre 3h rule B
+ 31. KXCOPPERD mirror centre 6h rule B
+ 32. KXCOPPERD mirror centre 9h rule B
+ 33. KXCOPPERD mirror centre 12h rule B
+ 34. KXCOPPERD mirror centre 15h rule B
+ 35. KXCOPPERD mirror centre 18h rule B
+ 36. KXCOPPERD mirror centre 24h rule B
+ 37. KXBRENTD upper 11-13h newest frame
+ 38. KXGOLDD upper 11-13h newest frame
+ 39. KXSILVERD upper 11-13h newest frame
+ 40. KXWTI upper 11-13h newest frame
+ 41. four placebos pooled (same-day events of different series treated as independent)
+also computed, not extra cells: the reproduction of the scanned cell and of its mirror (they are cells 1 and the mirror 12h rule A), the recorded-frame size table (window 10-14 h, 1 cell), 4 forward-power grids (arithmetic on p, no data).
+data cells in all: 41 + 1 (size table) = 42, on top of the 798 cells the scan counted and the cell.py runs before this task (the 1 h and 6 h rows of the horizon table, the mirror, the KXWTI placebo).
