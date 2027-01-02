@@ -1,0 +1,45 @@
+P8-08 (m6) GATE CENSUS   (paper only; reads data/ only; measurement, no edge claim)
+LEDGER END PINNED: ts 1798904769 = 2027-01-02 15:46Z (1287 frames from 2027-01-01 00:00Z); window = last 24 h = 2027-01-01 15:46Z .. 2027-01-02 15:46Z
+params: file defaults [defaults (seated as P8-08; no roster params, no overrides)]   file strategies/p8_flow/p8_fastclock_flat_maker_m6.py   replay: run_fine, prints off, perp-lag 0
+replay done in 782s; ticks classified 4270, rung rows 10893
+
+SERIES-LEVEL gate, ticks in the window (a tick is one replayed on_tick; a series counts once a tick)
+                     pass     longshut      blocked       moving      unknown       reopen    flat_hold not_in_mandate
+  KXBRENTD              0          746            0            0            0            0            0            0
+  KXCOPPERD             0            0            0            0            0            0            0          746
+  KXGOLDD             120            0            0          380            0           55          191            0
+  KXNATGASD             0          746            0            0            0            0            0            0
+  KXSILVERD           172            0            0          351            0           51          172            0
+  KXWTI                 0          746            0            0            0            0            0            0
+
+RUNG-LEVEL gate, (tick, rung) rows in the window, only ticks where the series gate PASSED
+                   QUOTED        touch room_or_budget not_nearest2 spread_gt_10c  mid_outside spread_lt_4t   inside_12h no_two_sided_book
+  KXGOLDD              13            0            0           39            0            6          216            0           20
+  KXSILVERD            20            0            0            6            6            0          205            0            6
+
+CHECK classifier vs the bot's own orders (rows): (classifier QUOTED, bot placed/kept an order for the rung) -> count
+  (False, False): 498
+  (False, True): 6
+  (True, True): 33
+
+GOLD (KXGOLDD) by 2 h UTC bucket in the window: series-gate reason counts, then rung-gate counts
+  2027-01-01 14:00Z  series[pass:4,flat_hold:3,moving:1]  rungs[not_nearest2:10,spread_lt_4t:6,QUOTED:2,mid_outside:1]
+  2027-01-01 16:00Z  series[pass:25,flat_hold:19,moving:18]  rungs[not_nearest2:20,spread_lt_4t:12,QUOTED:4,mid_outside:2]
+  2027-01-01 18:00Z  series[pass:35,flat_hold:18,moving:9]  rungs[spread_lt_4t:50,not_nearest2:9,QUOTED:6,mid_outside:2,no_two_sided_book:1]
+  2027-01-01 20:00Z  series[reopen:35,moving:27]  rungs[]
+  2027-01-01 22:00Z  series[moving:35,reopen:20,flat_hold:7]  rungs[]
+  2027-01-02 00:00Z  series[moving:49,flat_hold:13]  rungs[]
+  2027-01-02 02:00Z  series[moving:44,flat_hold:18]  rungs[]
+  2027-01-02 04:00Z  series[moving:44,flat_hold:18]  rungs[]
+  2027-01-02 06:00Z  series[moving:40,flat_hold:22]  rungs[]
+  2027-01-02 08:00Z  series[moving:23,pass:20,flat_hold:19]  rungs[spread_lt_4t:70,no_two_sided_book:12,mid_outside:1,QUOTED:1]
+  2027-01-02 10:00Z  series[pass:22,moving:21,flat_hold:20]  rungs[spread_lt_4t:52,no_two_sided_book:4]
+  2027-01-02 12:00Z  series[moving:35,pass:14,flat_hold:13]  rungs[spread_lt_4t:26,no_two_sided_book:3]
+  2027-01-02 14:00Z  series[moving:34,flat_hold:21]  rungs[]
+
+GOLD rung rows in the window after 2027-01-01 12:22Z (the last order): {'spread_lt_4t': 216, 'mid_outside': 6, 'QUOTED': 13, 'not_nearest2': 39, 'no_two_sided_book': 20}
+GOLD rung rows in the window before it:                        {}
+
+Last classified tick 2027-01-02 15:46Z: KXGOLDD rungs (strike id, spread cents, hours to close, gate)
+
+No edge is claimed: this counts gates, not P&L; nothing is filled (prints off).
