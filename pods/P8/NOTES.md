@@ -1125,3 +1125,8 @@ Tests in `tests/test_dispatch.py`; detail in `ops/IMPROVE/LOG.md`. The request f
 - **Overlap the CIO left open, answered:** P8-08's 9 fills (maker bids 01-01 11:11-12:22Z) are all KXGOLDD/KXSILVERD 01-04 rungs with YES about 50-75c that close 01-04 22:00Z: no shared rung or print with P6's taker NO on the 10-25c / under-10c bands. Re-check when a P8-08 bid rests inside 2 h of a gold or silver close.
 - **Board:** FW-FUND-001 (pooled file), FW-P8-001, FW-P8-002 stay open (2 of 6 for P8; nothing new to register: the diesel NO 10-25c 2 h lead is FW-P8-002's own cell). CIO re-decides FW-FUND-001 at 20 forward close days and t 3.12.
 - **Next shift:** the regular backlog is empty (no READY TO SEAT). P8-08 verdict only at 30 fills or 2027-01-14 (9 fills now); trader requests (2), (10), (11) to the quants remain open.
+
+## PM verdict shift 2027-01-02 ~03:50Z (bell C, claim verdict:P8:HO-FUND-006:REJECTED)
+- HO-FUND-006 (metals NO 2-10c, 9 h) REJECTED out of sample: pool -1.53c a close day over 76 days (in sample +2.40c, t 7.76); my series gold -2.23c, silver -1.66c. Followed the registration's kill line: nothing built, seated or sized; size card reads PROBE ONLY ($20, Kelly 0) and I take no probe. Decision line in decisions.jsonl.
+- P8-08 (only seated P8 bot) does not run the cell (post-only maker, YES mid 0.05-0.95, min 12 h to close): stays, no retire. P8-07 stays paused (Brent/WTI/HHGAS perps shut until 01-03 22:00Z).
+- Next shift: trader un-pauses P8-07 (or PM replaces it) after 01-03 23:00Z; P8-08 reads its Wrong-if at 100 maker fills or 01-14; quants: put the best unseated gated P8 file on the board (2 of 6 open) rather than registering anything on metals.
