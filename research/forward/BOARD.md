@@ -1,23 +1,25 @@
 # The forward board
 
-Run 2027-01-01T12:59:57Z. 14 open registrations of 14 ever made. Every file below was frozen (sha256) and is replayed only on books recorded after its registration: `python3 scripts/forward.py run`. One bar for all: t 3.12. Dollars are per unit (close day, or close time for markets that close many times a day) at the file's default params; 'late' is the same orders one recorded row later.
+Run 2027-01-02T00:50:07Z. 15 open registrations of 16 ever made. Every file below was frozen (sha256) and is replayed only on books recorded after its registration: `python3 scripts/forward.py run`. One bar for all: t 3.12. Dollars are per unit (close day, or close time for markets that close many times a day) at the file's default params; 'late' is the same orders one recorded row later.
 
 | ID | file | since | units | net $ | mean | t | lost | worst | late net | got / shown | verdict |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| FW-FUND-001 | `p8_daily_shoulder_pool.py` | 2027-01-01T12:59 | 0 | - | - | - | - | - | - | - | nothing yet: no full 30-minute frame recorded since registration yet |
+| FW-FUND-001 | `p8_daily_shoulder_pool.py` | 2027-01-01T12:59 | 0 | - | - | - | - | - | - | - | NO CLOSED BET since registration |
 | FW-P1-001 | `p1_brent_last_hour_shoulder.py` | 2026-12-31T06:53 | 0 | - | - | - | - | - | - | - | NO CLOSED BET since registration |
 | FW-P1-002 | `p1_brent_width_2h.py` | 2026-12-31T20:55 | 0 | - | - | - | - | - | - | - | NO CLOSED BET since registration |
 | FW-P2-001 | `p2_dieseld_mid3h_yes.py` | 2027-01-01T11:03 | 0 | - | - | - | - | - | - | - | NO CLOSED BET since registration |
 | FW-P3-001 | `p3_natgas_shoulder_sell_m1.py` | 2026-12-31T06:53 | 1 | +32.61 | +32.61 | - | 0 | +32.61 | +38.07 | 182 / 500 | TOO FEW DAYS: 1 of 20 forward close days (+32.61 each so far, 0 losing): count nothing |
 | FW-P3-002 | `p3_natgas_shoulder_sell_m2.py` | 2026-12-31T06:53 | 1 | +33.29 | +33.29 | - | 0 | +33.29 | +38.75 | 185 / 1000 | TOO FEW DAYS: 1 of 20 forward close days (+33.29 each so far, 0 losing): count nothing |
-| FW-P4-001 | `p4_aaa_lasthour_shoulder.py` | 2026-12-31T06:53 | 0 | - | - | - | - | - | - | 20 / 50 | NO CLOSED BET since registration |
+| FW-P4-001 | `p4_aaa_lasthour_shoulder.py` | 2026-12-31T06:53 | 1 | +2.44 | +2.44 | - | 0 | +2.44 | +2.04 | 20 / 50 | TOO FEW DAYS: 1 of 20 forward close days (+2.44 each so far, 0 losing): count nothing |
 | FW-P4-002 | `p4_aaagasd_fav3h.py` | 2027-01-01T09:17 | 0 | - | - | - | - | - | - | - | NO CLOSED BET since registration |
+| FW-P4-003 | `p4_aaa_lasthour_shoulder_m1.py` | 2027-01-01T16:31 | 0 | - | - | - | - | - | - | - | NO CLOSED BET since registration |
 | FW-P6-001 | `p6_gold_silver_shoulder_no.py` | 2026-12-31T06:53 | 1 | +0.73 | +0.73 | - | 0 | +0.73 | +0.79 | 6 / 501.1 | TOO FEW DAYS: 1 of 20 forward close days (+0.73 each so far, 0 losing): count nothing |
 | FW-P7-001 | `p7_hormuz_week_fav.py` | 2026-12-31T06:53 | 0 | - | - | - | - | - | - | - | NO CLOSED BET since registration |
 | FW-P7-002 | `p7_copper_lasthour_fav.py` | 2026-12-31T10:05 | 0 | - | - | - | - | - | - | - | NO CLOSED BET since registration |
 | FW-P7-003 | `p7_copper_wing_no_12h.py` | 2027-01-01T12:18 | 0 | - | - | - | - | - | - | - | NO CLOSED BET since registration |
 | FW-P8-001 | `p8_brent_lasthour_maker.py` | 2026-12-31T06:53 | 1 | +1.20 | +1.20 | - | 0 | +1.20 | - | - | TOO FEW DAYS: 1 of 20 forward close days (+1.20 each so far, 0 losing): count nothing |
 | FW-P8-002 | `p8_dieseld_shoulder_no.py` | 2027-01-01T10:13 | 0 | - | - | - | - | - | - | - | NO CLOSED BET since registration |
+| FW-P6-002 | `p6_silver_wing_no_12h.py` | 2027-01-01T14:59 | 0 | - | - | - | - | - | - | - | CLOSED: HO-P6-002 REJECTED out of sample: -0.30c a close day over 54 hold-out close days (in sample +2.28c, t 3.53); the cheap-wing premium on KXSILVERD 11.5-12.5 h was in-sample only. Registered kill line: closed, no band, horizon or metal variant registered. |
 
 What each file claims:
 - **FW-FUND-001** (FUND; {"series": ["KXAAAGASD", "KXBRENTD", "KXDIESELD", "KXGOLDD", "KXSILVERD", "KXWTI"], "clock": "slow", "prints": "off", "perp_lag": 0}): The pooled daily last-hour shoulder as ONE file: NO on YES 10-25c rungs, spread <= 5c, 0.5-1.25 h before the settle, on six daily ladders without natgas (the file HO-FUND-005's cell would be seated as). In sample, candle closes: +6.99c a contract, t 3.21, 11 losing of 86 close days, under the scan's bar (3.84 of 798); history replay 189 events on 86 close days, t 3.02 with 20 lots ASSUMED; recorded books 12-27 to 01-01: 12 fills on 4 close days, 28% of displayed taken, 0 lost (not evidence; the cell's one recorded losing event, gold 12-30, was not in the band at the bot's tick). A lead: the board pools its close days at about 4 a week where each desk's part-file gets 0.7 to 2.3
@@ -28,7 +30,9 @@ What each file claims:
 - **FW-P3-002** (P3; {"series": ["KXNATGASD"], "clock": null, "prints": "off", "perp_lag": 0}): The seated P3-04 file: the same shoulder cell on the fast clock (every two-minute book in the window).
 - **FW-P4-001** (P4; {"series": ["KXAAAGASD"], "clock": null, "prints": "off", "perp_lag": 0}): The seated P4-07 file: NO on the AAA daily shoulder rungs in the last hour (HO-P4-001 asks the same of the hold-out).
 - **FW-P4-002** (P4; {"series": ["KXAAAGASD"], "clock": "slow", "prints": "off", "perp_lag": 0}): KXAAAGASD YES 90-98c 2.5-3.5h before close, taker held to print: +3.01c t 3.65 on 64 candle close days (lead under the scan bar 3.84 of 798 cells); falsify note reads it as a t spike (neighbours t 1.09-1.70, rung-by-rung t 1.66, history replay t 1.39); forward board only, not a seat
+- **FW-P4-003** (P4; {"series": ["KXAAAGASD", "KXDIESELD"], "clock": "fast", "prints": "off", "perp_lag": 0}): P4-07 on the fast clock (the one change). HO-FUND-005 CONFIRMED the pooled daily shoulder out of sample (+8.25c a close day, t 5.61, 124 days), so the cell is a property of daily ladders; what P4-07 lacks is capture: on 12-27..01-01 recorded books the slow clock makes 2 fills, +12.74, t 1.62, the fast clock the same 2 events +14.84, t 2.58, edge@fill 0.058 vs 0.048 (2 close days: a lead, nothing more).
 - **FW-P6-001** (P6; {"series": ["KXGOLDD", "KXSILVERD"], "clock": null, "prints": "off", "perp_lag": 0}): Unseated: gold and silver daily last-hour shoulder NO (in sample t 1.46; HO-P6-001 registered).
+- **FW-P6-002** (P6; {"series": ["KXSILVERD"], "clock": null, "prints": "off", "perp_lag": 0}): Lead table row 2 (KXSILVERD NO 2-10c 11.5-12.5 h): +2.28c, t 3.53, 51 close days in sample, recorded displayed size median 44; history replay +22.18 t 1.0; forward days are the only out-of-sample test that also shows size
 - **FW-P7-001** (P7; {"series": ["KXHORMUZ"], "clock": null, "prints": "off", "perp_lag": 0}): Unseated HORMUZ-701: the Hormuz weekly favourite (in sample +6.1c, 0 lost, UNPROVEN; hold-out too small at 16 events). One close a week: this record is slow by nature.
 - **FW-P7-002** (P7; {"series": ["KXCOPPERD"], "clock": "slow", "prints": "off", "perp_lag": 0}): Unseated COPPERFAV-701: KXCOPPERD last-hour (0.5-1.5 h) cleared favourite, YES mid 90-100c, one rung a close. Candle cell +1.76c on 55 close days, 0 lost = UNPROVEN; this file's history replay 54 of 54 won (+0.23 a close, assumed size). The board gives it close days on recorded books and displayed size. Hold-out cannot test it: pooled in HO-FUND-003.
 - **FW-P7-003** (P7; {"series": ["KXCOPPERD"], "clock": "slow", "prints": "off", "perp_lag": 0}): Lead-table row 5: KXCOPPERD NO at YES 2-10c 12h before the close, +2.11c a contract, t 3.93 on 45 close days in sample; history replay sized: t 0.03, 2 lost of 41; recorded books show median displayed size 1

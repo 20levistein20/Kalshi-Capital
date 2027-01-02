@@ -1,8 +1,8 @@
 # Calibration and hold-to-settlement edge scan
 
-Generated 2027-01-01 15:57Z. Frames 594 [0 from the permanent panel] (2026-12-19 23:36Z to 2027-01-01 15:22Z). Settled markets 30278 (5576 observed). Observations 8286, events 998.
-Dropped: one_sided_or_missing_quote 5867, non_binary_outcomes 0, markets_without_pre_close_frame 0, frames_not_ok_or_unreadable 0.
-Outcome coverage: 99% of 6170 closed recorded markets have a result.
+Generated 2027-01-02 00:50Z. Frames 612 [0 from the permanent panel] (2026-12-19 23:36Z to 2027-01-02 00:35Z). Settled markets 30318 (5596 observed). Observations 8337, events 1004.
+Dropped: one_sided_or_missing_quote 5967, non_binary_outcomes 0, markets_without_pre_close_frame 0, frames_not_ok_or_unreadable 0.
+Outcome coverage: 100% of 6155 closed recorded markets have a result.
 Multiple comparisons: m = 294 tests (cells with >= 10 events, totals and ALL rows included, x 2 sides), t threshold 3.76 (Bonferroni, alpha 0.05).
 Money is in cents per contract, net of the taker entry fee on a 100 lot; no exit fee.
 
@@ -17,7 +17,7 @@ Money is in cents per contract, net of the taker entry fee on a 100 lot; no exit
 - Fills are assumed at the recorded best ask for 100 contracts: no depth, latency or slippage.
 - A candidate is a lead to test out of sample, not a proven edge.
 
-## Top 40 of 1136 cells (by the larger YES/NO event-mean net t)
+## Top 40 of 1146 cells (by the larger YES/NO event-mean net t)
 
 | series | horizon | price | obs | events | mid | hit | cal (t) | spread | YES net obs / event (t) | NO net obs / event (t) | YES | NO |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -66,7 +66,7 @@ Money is in cents per contract, net of the taker entry fee on a 100 lot; no exit
 
 | series | horizon | price | obs | events | mid | hit | cal (t) | spread | YES net obs / event (t) | NO net obs / event (t) | YES | NO |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| ALL | ALL | ALL | 8286 | 998 | 42.8 | 0.41 | -1.87 (-4.40) | 13.2 | -9.23 / -15.11 (-22.45) | -5.41 / -10.01 (-15.66) | no edge | no edge |
+| ALL | ALL | ALL | 8337 | 1004 | 42.6 | 0.41 | -1.86 (-4.42) | 13.2 | -9.18 / -15.05 (-22.47) | -5.38 / -9.94 (-15.65) | no edge | no edge |
 | KXAAAGASCDAK | ALL | ALL | 60 | 13 | 26.1 | 0.22 | -4.41 (-2.68) | 36.7 | -23.79 / -24.67 (-5.85) | -14.33 / -14.82 (-7.59) | no edge | no edge |
 | KXAAAGASCDAL | ALL | ALL | 46 | 13 | 31.3 | 0.28 | -3.01 (-2.46) | 29.6 | -18.52 / -18.63 (-6.19) | -12.34 / -13.00 (-8.58) | no edge | no edge |
 | KXAAAGASCDAR | ALL | ALL | 52 | 13 | 27.3 | 0.25 | -2.31 (-0.23) | 26.5 | -16.27 / -15.25 (-5.62) | -11.52 / -14.17 (-4.09) | no edge | no edge |
@@ -140,6 +140,7 @@ Money is in cents per contract, net of the taker entry fee on a 100 lot; no exit
 | KXBRENTW | ALL | ALL | 48 | 2 | 48.8 | 0.56 | +7.50 (+0.49) | 2.6 | +5.50 / +4.91 (+0.34) | -9.51 / -8.94 (-0.64) | insufficient | insufficient |
 | KXCOPPERD | ALL | ALL | 352 | 8 | 54.7 | 0.57 | +2.43 (+0.88) | 6.5 | -1.55 / +1.00 (+0.21) | -6.43 / -6.79 (-1.61) | insufficient | insufficient |
 | KXCOPPERHIGHM | ALL | ALL | 9 | 1 | 40.8 | 1.00 | +59.17 (-) | 23.2 | +46.95 / +46.95 (-) | -71.54 / -71.54 (-) | insufficient ! | insufficient |
+| KXCOPPERLOWM | ALL | ALL | 4 | 1 | 6.5 | 0.00 | -6.50 (-) | 9.5 | -11.95 / -11.95 (-) | +1.63 / +1.63 (-) | insufficient | insufficient ! |
 | KXCOPPERMON | ALL | ALL | 53 | 1 | 51.6 | 0.66 | +14.45 (-) | 9.0 | +9.20 / +9.20 (-) | -19.66 / -19.66 (-) | insufficient ! | insufficient |
 | KXCOPPERW | ALL | ALL | 108 | 2 | 56.9 | 0.64 | +7.04 (+2.31) | 7.7 | +2.33 / +3.82 (+0.85) | -11.71 / -12.62 (-4.63) | insufficient | insufficient |
 | KXDIESELD | ALL | ALL | 180 | 13 | 46.4 | 0.47 | +0.27 (+0.31) | 2.9 | -1.62 / -0.92 (-0.32) | -2.18 / -2.77 (-0.89) | no edge | no edge |
@@ -155,7 +156,7 @@ Money is in cents per contract, net of the taker entry fee on a 100 lot; no exit
 | KXGOLDD | ALL | ALL | 457 | 8 | 50.7 | 0.46 | -4.57 (-0.96) | 1.7 | -6.11 / -5.92 (-1.30) | +3.03 / +2.84 (+0.62) | insufficient | insufficient |
 | KXGOLDDIRY | ALL | ALL | 31 | 1 | 33.7 | 0.29 | -4.65 (-) | 2.6 | -6.34 / -6.34 (-) | +2.98 / +2.98 (-) | insufficient | insufficient ! |
 | KXGOLDHIGHM | ALL | ALL | 4 | 1 | 8.1 | 0.00 | -8.12 (-) | 7.8 | -12.73 / -12.73 (-) | +3.97 / +3.97 (-) | insufficient | insufficient ! |
-| KXGOLDHIT | ALL | ALL | 1 | 1 | 98.0 | 1.00 | +2.00 (-) | 2.0 | +0.93 / +0.93 (-) | -3.21 / -3.21 (-) | insufficient ! | insufficient |
+| KXGOLDHIT | ALL | ALL | 2 | 2 | 97.8 | 1.00 | +2.25 (+9.00) | 1.5 | +1.40 / +1.40 (+3.00) | -3.21 / -3.21 (-) | insufficient ! | insufficient |
 | KXGOLDLOWM | ALL | ALL | 10 | 1 | 17.6 | 0.10 | -7.65 (-) | 10.1 | -13.41 / -13.41 (-) | +2.15 / +2.15 (-) | insufficient | insufficient ! |
 | KXGOLDMON | ALL | ALL | 45 | 1 | 47.8 | 0.49 | +1.04 (-) | 2.8 | -0.96 / -0.96 (-) | -3.05 / -3.05 (-) | insufficient | insufficient |
 | KXGOLDVSSILVER | ALL | ALL | 2 | 1 | 50.5 | 0.50 | -0.50 (-) | 1.0 | -1.14 / -1.14 (-) | -0.14 / -0.14 (-) | insufficient | insufficient |
@@ -176,6 +177,7 @@ Money is in cents per contract, net of the taker entry fee on a 100 lot; no exit
 | KXPALLADIUMLOWM | ALL | ALL | 5 | 1 | 8.8 | 0.00 | -8.80 (-) | 10.0 | -14.64 / -14.64 (-) | +3.54 / +3.54 (-) | insufficient | insufficient ! |
 | KXPLATINUM15M | ALL | ALL | 57 | 57 | 54.3 | 0.51 | -3.45 (-0.77) | 1.5 | -5.06 / -5.06 (-1.12) | +1.82 / +1.82 (+0.41) | no edge | no edge |
 | KXPLATINUMH | ALL | ALL | 578 | 69 | 51.6 | 0.52 | +0.33 (+0.42) | 11.9 | -6.37 / -6.09 (-1.86) | -7.05 / -8.82 (-2.60) | no edge | no edge |
+| KXPLATINUMLOWM | ALL | ALL | 1 | 1 | 6.0 | 0.00 | -6.00 (-) | 10.0 | -11.69 / -11.69 (-) | +0.93 / +0.93 (-) | insufficient | insufficient ! |
 | KXSILVERD | ALL | ALL | 369 | 8 | 50.7 | 0.50 | -1.12 (-0.33) | 1.9 | -2.78 / -3.59 (-0.62) | -0.54 / +0.27 (+0.05) | insufficient | insufficient |
 | KXSILVEREVENT | ALL | ALL | 1 | 1 | 22.0 | 0.00 | -22.00 (-) | 38.0 | -42.70 / -42.70 (-) | +2.79 / +2.79 (-) | insufficient | insufficient ! |
 | KXSILVERHIGHM | ALL | ALL | 6 | 1 | 7.2 | 0.00 | -7.17 (-) | 10.0 | -12.92 / -12.92 (-) | +2.02 / +2.02 (-) | insufficient | insufficient ! |
@@ -190,7 +192,9 @@ Money is in cents per contract, net of the taker entry fee on a 100 lot; no exit
 | KXWTI | ALL | ALL | 355 | 8 | 48.6 | 0.43 | -5.21 (-1.03) | 2.3 | -7.07 / -7.50 (-1.37) | +3.36 / +3.79 (+0.70) | insufficient | insufficient |
 | KXWTIDIRY | ALL | ALL | 19 | 1 | 38.9 | 0.47 | +8.50 (-) | 5.7 | +5.08 / +5.08 (-) | -11.89 / -11.89 (-) | insufficient ! | insufficient |
 | KXWTIHIGHM | ALL | ALL | 16 | 1 | 11.7 | 0.06 | -5.44 (-) | 5.9 | -8.93 / -8.93 (-) | +2.30 / +2.30 (-) | insufficient | insufficient ! |
-| KXWTIHIT | ALL | ALL | 2 | 2 | 50.5 | 0.50 | -0.50 (-0.20) | 3.0 | -2.20 / -2.20 (-0.70) | -1.14 / -1.14 (-0.55) | insufficient | insufficient |
+| KXWTIHIT | ALL | ALL | 3 | 3 | 34.5 | 0.33 | -1.17 (-0.73) | 2.3 | -2.54 / -2.54 (-1.38) | -0.14 / -0.14 (-0.09) | insufficient | insufficient |
 | KXWTILOWM | ALL | ALL | 7 | 1 | 17.0 | 0.14 | -2.71 (-) | 4.6 | -5.35 / -5.35 (-) | +0.30 / +0.30 (-) | insufficient | insufficient ! |
+| KXWTIMAX | ALL | ALL | 38 | 1 | 0.2 | 0.00 | -0.24 (-) | 0.2 | -0.37 / -0.37 (-) | +0.12 / +0.12 (-) | insufficient | insufficient ! |
+| KXWTIMIN | ALL | ALL | 6 | 1 | 1.7 | 0.00 | -1.67 (-) | 1.3 | -2.50 / -2.50 (-) | +0.93 / +0.93 (-) | insufficient | insufficient ! |
 | KXWTIVSBRENT | ALL | ALL | 5 | 1 | 59.2 | 0.60 | +0.80 (-) | 3.2 | -1.05 / -1.05 (-) | -2.67 / -2.67 (-) | insufficient | insufficient |
 | KXWTIW | ALL | ALL | 74 | 2 | 13.0 | 0.14 | +0.55 (+0.74) | 2.9 | -1.59 / -1.42 (-1.14) | -2.55 / -2.63 (-4.30) | insufficient | insufficient |
