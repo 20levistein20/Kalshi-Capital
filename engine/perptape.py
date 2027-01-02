@@ -12,11 +12,14 @@ Strategies read it through ctx.perp_hist(ticker, ...). Only the engine writes th
 """
 from __future__ import annotations
 
+import collections
 import glob
 import gzip
 import json
+import marshal
 import os
 import time
+from collections.abc import Mapping
 
 from .store import read_json, write_json
 
@@ -496,6 +499,70 @@ def bar_flags(rows):
     return out
 
 
+# ---------------------------------------------------------------------------------------------------------------
+# Cleaned candles, once per content. PerpHistory is rebuilt on every tick, and until 2027-01-02 its __init__ ran
+# clean_candles over the whole hourly history of every perp each time: 79% of a fine replay (208.5 s of 262.6 s in
+# run_tick on 1,300 ticks, 12 calls a tick), paid also by a bot that reads no candle. The clean is pure, so it is
+# now done on a ticker's first read and remembered by CONTENT:
+#   key    marshal.dumps(rows, 2): type-exact (1, 1.0 and True differ) and, at version 2, without reference flags,
+#          so equal bytes mean equal rows and nothing else. No file time, no object identity.
+#   value  the cleaned rows as marshal bytes. Every hit is decoded into a FRESH copy: nothing is shared between
+#          ticks, sandboxes or with the caller's input, so a reader that mutates its rows cannot poison a later one.
+# Rows marshal cannot encode are cleaned directly and not remembered. Bounded: the live loop is one process for about
+# 13 ticks and the candle cache is replaced once a day, so a handful of keys per ticker is all it ever holds.
+_CLEAN_MEMO = collections.OrderedDict()     # bytes -> bytes, least recently used first
+CLEAN_MEMO_MAX = 64
+
+
+def cleaned_candles(rows):
+    """Exactly engine.adapters.perps.clean_candles(rows)[0] (same values, same types), computed once per content."""
+    from .adapters.perps import clean_candles       # the cache may still hold a venue glitch filed before intake cleaned them
+    try:
+        key = marshal.dumps(rows, 2)
+    except (ValueError, TypeError):                  # a row marshal cannot encode: no key, so no memo
+        return clean_candles(rows)[0]
+    hit = _CLEAN_MEMO.get(key)
+    if hit is not None:
+        _CLEAN_MEMO.move_to_end(key)
+        return marshal.loads(hit)
+    out = clean_candles(rows)[0]
+    try:
+        _CLEAN_MEMO[key] = marshal.dumps(out, 2)
+    except (ValueError, TypeError):
+        return out
+    while len(_CLEAN_MEMO) > CLEAN_MEMO_MAX:
+        _CLEAN_MEMO.popitem(last=False)
+    return out
+
+
+class _CleanedCandles(Mapping):
+    """{ticker: cleaned hourly rows}, read-only; a ticker is cleaned on its first read (cleaned_candles) and kept for
+    the life of this mapping, which is one tick. Iteration, len, `in`, .get and .items() are a dict's."""
+
+    def __init__(self, raw):
+        self._raw = dict(raw.items())
+        self._done = {}
+
+    def __getitem__(self, ticker):
+        try:
+            return self._done[ticker]
+        except KeyError:
+            rows = self._done[ticker] = cleaned_candles(self._raw[ticker])      # KeyError for an unknown ticker
+            return rows
+
+    def __iter__(self):
+        return iter(self._raw)
+
+    def __len__(self):
+        return len(self._raw)
+
+    def __contains__(self, ticker):
+        return ticker in self._raw
+
+    def __repr__(self):
+        return f"_CleanedCandles({list(self._raw)!r}, cleaned={list(self._done)!r})"
+
+
 class PerpHistory:
     """History accessor behind ctx.perp_hist.
 
@@ -510,8 +577,8 @@ class PerpHistory:
         self.bar_s = float(bar_s or 1800.0)             # perps.bar_minutes * 60: the slot width of the bars
         self.tape = tape or {}
         self.bars = bars or {}
-        from .adapters.perps import clean_candles       # the cache may still hold a venue glitch filed before intake cleaned them
-        self.candles = {t: clean_candles(r)[0] for t, r in ((candles or {}).get("candles") or {}).items()}
+        # {ticker: clean_candles(rows)[0]}, as it always was, but cleaned on first read and once per content (above)
+        self.candles = _CleanedCandles((candles or {}).get("candles") or {})
         self.now = now
 
     def _bar_rows(self, ticker):

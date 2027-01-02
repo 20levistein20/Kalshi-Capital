@@ -5,15 +5,16 @@ ledger, desks, bots, research, schedules' output — picks the ONE improvement w
 contribution to net paper P&L or to the speed of finding real edges, writes a detailed prompt to
 `ops/IMPROVE/prompts/<UTC>-<slug>.md`, carries it out with tests, and records it here with a ranked backlog.
 
-## Backlog (ranked; updated 2027-01-02 13:20Z)
-1. **A fine replay spends about nine tenths of its time re-reading and re-cleaning the perp history, every tick.**
-   Sampled on this run's replays (py-spy, 12 samples): 7 in `clean_candles` under `PerpHistory.__init__`
-   (`engine/runner.py` 283), 3 in `json.load` of `perp_tape` / `perp_bars` / `perp_candles`, 1 in `perptape.update`
-   writing. One replay of 3,130 frames takes 8 to 10 CPU minutes (four at once on a 2-core session all died at a
-   500 s timeout); a bot that reads no perp pays the same. Build the history once per replay and cut it by `now`,
-   or memoise the clean by the candle file's identity; the test is a perp-priced file's replay identical to the
-   cent before and after. A quant shift is 25 minutes and `forward.py run` takes 5 for 15 files.
-2. **Read FW-FUND-003 beside FW-FUND-001 after the closes of 01-04 to 01-08** (this run's note): the events only
+## Backlog (ranked; updated 2027-01-02 19:35Z)
+1. **A replay tick now spends more than half its time re-reading and re-writing the perp tape and bars.** After this
+   run's fix (profile, 1,300 ticks, 55.4 s in `run_tick`): `perptape.update` 31.8 s (it loads `perp_tape.json` and
+   `perp_bars.json`, appends one row and writes both back, every tick), all `read_json` 28.6 s, all `write_json`
+   23.9 s; the candle seed (about 15,000 rows) is also re-read every tick. These files are live ledger state, so the
+   fix must be exact: either a sandbox-only in-memory store behind `engine.store` for replays, or a write-through
+   cache keyed by the file's inode, mtime_ns and size, with a test that an outside rewrite between two ticks is
+   seen. Perhaps another 1.5 to 2x on every replay (an estimate from the profile, not a measurement); the acceptance
+   is the same three replays identical to the cent.
+2. **Read FW-FUND-003 beside FW-FUND-001 after the closes of 01-04 to 01-08** (the 12:42Z run's note): the events only
    the maker filled and how they settled are the whole question. `forward.py` could print, for a `--prints` file,
    a "beside" line against a named taker file on the same close days (shared events, maker-only events, lost of
    each), so the kill line's 5-point rule is read from the board and not by hand.
@@ -32,7 +33,7 @@ contribution to net paper P&L or to the speed of finding real edges, writes a de
 7. **A red CI is nobody's job.** `ops/dispatch.py next` runs `validate.py --strict` on its clean checkout before it
    prints a job and offers Engineering a `repair` job; `status.py` the last CI state. (CI green on every finished run of the last 12.)
 8. **The board replays a seated file at its seat's allocation and params beside the default row**, caches finished
-   close days by sha (with 1, the board's run drops from minutes to seconds).
+   close days by sha (the board's run drops from minutes to seconds; it has 19 files and last ran 01-02 00:50Z).
 9. **The gate asks for real-data evidence, and the CRO's Batch 12 and 13 rules become code** (`admit.py` prints the
    history, cell, fine, markout, hold-out and board lines AND the size card for the file; refuses READY TO SEAT
    on LOSES / TRUNCATED / REJECTED / LOSING FORWARD; series against `series_by_pod`; no second seat on one book).
@@ -96,6 +97,38 @@ For the owner (not changeable by this loop):
   closed, unresolved leg at last x 0.9, or at last: `execution.closed_haircut`).
 
 ## Runs
+- **2027-01-02 18:42Z — the perp candles are cleaned once, not on every tick: a fine replay takes half the time**
+  (Fable). Prompt: `ops/IMPROVE/prompts/20270102T1900Z-the-perp-candles-are-cleaned-once.md`. Commit: the one that
+  adds this entry. Kind: engine speed for research (backlog 1 of the run before).
+  - Audit scores (1-10): engine correctness 8 · data coverage 9 · realism of fills/fees/funding 8 · live models 4 ·
+    research velocity 7 (was 6) · honesty of measurement 9 · competitiveness of the desks 5 · on track to a real edge 5.
+  - Since the last run (6 h): engine clean (tick 647, 0 errors, AUM $1,000,274; 7 429s in one scan phase); CI green
+    on the last 12 finished runs; 10 bell jobs done (6 quant, 2 trader, 1 PM, the CRO daily), none failed. P4-07 and
+    P4-08 both won on the 01-02 AAA print (3.334; P4 week +18.76). Two more gated files went on the board unseated
+    (FW-P3-003 natgas deep NO m1, FW-P6-003 gold/silver deep favourite); P4's wider shoulder windows (2, 3, 6 h) and
+    P5's weekend reopen gap are measured nulls on file. The board has 19 open files and has not run since 00:50Z
+    (five read "not run yet"). Markets are shut to 01-03 04:59Z.
+  - What the audit found: `PerpHistory.__init__` ran `clean_candles` over the whole hourly history of all 12 perps
+    on EVERY tick (15,612 calls in a 1,300-tick replay), for bots that read no candle too. Under cProfile that was
+    208.5 s of 262.6 s in `run_tick` (79%); **the profiler overstated it**, and so did the last entry's "nine
+    tenths": timed with no profiler it was about half of the wall time.
+  - Changed (`engine/perptape.py`, `tests/test_perp_history_memo.py`; no strategy, script, data, roster, allocation
+    or locked value): `PerpHistory.candles` is a read-only mapping that cleans a ticker on its first read
+    (`_CleanedCandles`) through `cleaned_candles`, a per-process memo keyed by the rows' CONTENT (`marshal.dumps(rows,
+    2)`: type-exact, no file time, no object identity) whose value is stored as bytes and decoded fresh on every
+    hit, so nothing is shared between ticks, sandboxes or with the caller (LRU, 64 entries). The `ts <= now` cut is
+    untouched. 7 new tests: 716 pass; validate --strict valid; drill passed.
+  - Measured (`--mode fine --days 2 --no-overrides`, 1,300 ticks, no profiler, same machine): **the pool file 118.5 s
+    before, 58.2 s after (91 to 45 ms a tick)**; under the profiler 273.6 s to 63.7 s. Three replays made on an
+    untouched worktree of HEAD and again on the changed code are identical in every field but the run time: the
+    pool file fine (2 fills, 8 event rows, +9.93), `p5_reflect_extremum_m1` fine (1 fill, -4.24), and
+    `p3_hh_ladder_fair --mode all` (sim twice, snaps 132 fills, candles, history 594 fills).
+  - Not done, and not checked: the tape and bars are still read and written every tick (backlog 1: now the largest
+    cost); a full-window replay (3,130 frames) and `forward.py run` were not timed or run, so "about 2.3 minutes a
+    file" is an extrapolation; the live loop keeps the memo for its 13 ticks and was exercised only by the tests
+    and the drill, not on the ledger; one stated difference: a candle entry that is not a list of rows now raises
+    in the bot that reads it, not in `run_tick` (no such entry exists); the saved backtests were not re-run (this
+    run's 2-day files were discarded).
 - **2027-01-02 12:42Z — a maker for the pooled shoulder: one file, gated, replayed both ways, on the board; the
   first replay is against it** (Fable). Prompt: `ops/IMPROVE/prompts/20270102T1250Z-a-maker-for-the-pooled-shoulder.md`.
   Commit: the one that adds this entry. Kind: a strategy mutant for the forward board (backlog 2 of the run before).
@@ -129,40 +162,12 @@ For the owner (not changeable by this loop):
     things it suggests (no top-up under the first fill's price, no new quote in the window's last minutes) are
     untested; the board has not run since the registration (FW-FUND-003 and FW-FUND-002 read "not run yet"); the
     parent's saved backtest was re-run and left as committed (one more close day, same reading).
-- **2027-01-02 06:45Z — a seat far from its size card is one PM job, and every desk job prints the card** (Fable).
-  Prompt: `ops/IMPROVE/prompts/20270102T0650Z-a-seat-far-from-its-card-is-a-job.md`. Commit: the one that adds this
-  entry. Kind: the dispatcher (backlog 1 of the run before, on its own condition "if not by the next run").
-  - Audit scores (1-10): engine correctness 8 · data coverage 9 · realism of fills/fees/funding 8 · live models 4 ·
-    research velocity 7 · honesty of measurement 9 · competitiveness of the desks 4 · on track to a real edge 5.
-  - Since the last run (6 h): engine clean (tick 623, 0 errors, AUM $1,000,259; 56 429s in one scan phase, was 8);
-    CI green on the last 8 runs; 10 bell jobs done, none failed. The Head of Research registered and looked at
-    HO-FUND-006 (the metals overnight plateau): **REJECTED, -1.53c a close day on 76 hold-out days**; three PMs
-    closed it with no seat, each quoting its PROBE ONLY card. 7 of 40 looks used. Markets are shut to Mon 01-04.
-  - What the audit found: the cards are read when a job puts one in front of a PM, and nothing put the three that
-    matter in front of one. No allocation has moved. P4-07 stakes $100 against a card of $37 (270%; 54% of paths
-    halve the bot in 20 bet days though the cell pays), P4-08 $75 on a PROBE ONLY card of $20, P6-06 $10 against
-    $33 with BANDS that stop at $12.
-  - Changed (`ops/dispatch.py`, `tests/test_dispatch.py`, `roles/PM.md`; no engine, fund, scripts, strategy, data,
-    roster, allocation or locked value; nothing seated, no size written): the dispatcher reads the TEXT of
-    `research/size/*.md` (`parse_size_card`) and the seat as it stands (`read_size_cards`: roster params, the
-    trader's overrides, the account's capital; a card printed for another cap or capital is OLD, and a CONFIRMED
-    card's stake is then scaled by the capital and marked "about"); `size_jobs`: ONE `size` job a desk (PM,
-    priority 1, after the verdicts) for seats over 150% of any card or under 50% of a CONFIRMED one, keyed by the
-    seat's state so a PM who holds in writing is asked again only when the cap or the capital moves;
-    `desk_size_lines`: a SIZE line per card under every PM, quant and trader job. 5 new tests: 702 pass; validate
-    --strict valid; drill passed.
-  - Measured on the live repo (`dispatch.py status --no-push`): the queue now starts with two size jobs, P4 (two
-    seats) and P6 (one); P1-04 and P3-05 (100% of their probe cards) are lines, not jobs.
-  - Also measured, in sample, and recorded as a null (old backlog 6; `research/notes/ladder-width-in-sample-2027-01-
-    02.md`): one hour out the AAA, Brent, diesel and natgas ladders are 1.5 to 1.9 times too wide against the
-    published settlement value (rms z 0.53 to 0.66 on 30 to 54 events); **gold and silver are not** (1.08, 1.02):
-    their shoulder is an off-centre ladder (mean z -0.4), not a quiet hour. A walk-forward rule that shrinks the
-    width and buys any rung with 3c of edge makes nothing at quoted prices (1 h pool -2.22c, t -0.82, 50 days).
-  - Not done, and not checked: whether a PM acts on the job (backlog 1); the job does not check that a done size
-    job left a line in `decisions.jsonl`; the share after a capital change is an approximation (exact only while
-    the ladder binds); a seat whose file has no `event_cap_usd` has no seat sentence on its card and gets no job;
-    the width table was one grid of 48 rows read once, with a probit fit that ignores the tick floor.
 - Earlier runs, one line each (prompts under `ops/IMPROVE/prompts/`, same date stamps):
+  - 01-02 06:45Z a seat far from its size card is one PM job (`ops/dispatch.py`: `parse_size_card`, `size_jobs`,
+    `desk_size_lines`; a seat over 150% of any card or under 50% of a CONFIRMED one; both jobs were worked within
+    6 h: P4-07 $100 -> $37, P4-08 $75 -> $20, P6-06 held at $10 in writing). Also a measured null in sample: the
+    AAA, Brent, diesel and natgas ladders are 1.5 to 1.9 times too wide one hour out, gold and silver off-centre; a
+    walk-forward width rule makes nothing at quoted prices (-2.22c, t -0.82, 50 days).
   - 01-02 00:45Z the size card (`scripts/size.py`, `research/size/`): a look of tool `cell` becomes dollars by rules in
     code (plan rate = the pool's 90% Wilson bound in its weaker sample; a quarter of Kelly, the bot ladder over 4,000
     paths, the locked limits). The bot ladder binds every seat ($33 to $37 on a $1,250 Rookie, $301 on $10,000); the
