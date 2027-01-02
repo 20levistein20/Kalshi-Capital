@@ -693,3 +693,130 @@ def test_the_repos_own_verdicts_are_one_job_a_desk():
         assert "P3" not in [j["pod"] for j in units if j["key"] == "HO-FUND-005:CONFIRMED"]       # KXTTFD: no rung in the look
         p6 = next(j for j in units if j["pod"] == "P6" and j["key"] == "HO-FUND-005:CONFIRMED")["why"]
         assert "KXGOLDD out of sample" in p6 and "/ in sample" in p6
+
+
+# ---- the size card is read by the dispatcher (2027-01-02 06:45Z) -------------------------------------------------
+import json as _json  # noqa: E402
+
+CARD = """# Size card: {look} on KXAAAGASD, KXDIESELD for {pod}
+
+Cell: buy NO on rungs. Look: CONFIRMED.
+
+{line}
+
+Contracts an event at the card's stake: 36.
+
+{seat}
+
+## What an allocation buys
+"""
+CARD_OK = "**The card: $37.00 an event on a bot holding $1,250; the bot ladder binds.** Expected $5.39 a week."
+CARD_PROBE = "**PROBE ONLY: $20.00 an event, because at the plan rate the cell makes -0.22c a contract.**"
+
+
+def _seat_line(bot, cap, capital, pct, halve=54, rookie=True):
+    return (f"**{bot} is seated at ${cap} an event on ${capital}{' (Rookie: half of $2,500)' if rookie else ''}: {pct}% of the card; "
+            f"at that stake {halve}% of paths halve it in 20 bet days.** The trader can go to $200 inside the file's BANDS.")
+
+
+def _size_repo(tmp_path, cards, bots, accounts=None, overrides=None):
+    (tmp_path / "research" / "size").mkdir(parents=True)
+    (tmp_path / "fund").mkdir()
+    (tmp_path / "data" / "accounts").mkdir(parents=True)
+    for name, text in cards.items():
+        (tmp_path / "research" / "size" / name).write_text(text, encoding="utf-8")
+    (tmp_path / "fund" / "roster.json").write_text(_json.dumps({"bots": bots}))
+    for bot, a in (accounts or {}).items():
+        (tmp_path / "data" / "accounts" / f"{bot}.json").write_text(_json.dumps(a))
+    for pod, o in (overrides or {}).items():
+        (tmp_path / "pods" / pod).mkdir(parents=True)
+        (tmp_path / "pods" / pod / "overrides.json").write_text(_json.dumps(o))
+    return dispatch.read_size_cards(tmp_path)
+
+
+def test_a_size_card_is_parsed_from_its_text_and_anything_else_is_no_card():
+    c = dispatch.parse_size_card(CARD.format(look="HO-FUND-005", pod="P4", line=CARD_OK, seat=_seat_line("P4-07", "100", "1,250", 270)))
+    assert (c["look"], c["pod"], c["series"], c["probe"], c["stake"], c["capital"]) == ("HO-FUND-005", "P4", ["KXAAAGASD", "KXDIESELD"], False, 37.0, 1250.0)
+    assert (c["seat"]["bot"], c["seat"]["cap"], c["seat"]["capital"], c["seat"]["pct"], c["seat"]["halve"]) == ("P4-07", 100.0, 1250.0, 270, 54)
+    assert c["seat"]["note"].startswith("The trader can go to $200")
+    p = dispatch.parse_size_card(CARD.format(look="HO-FUND-003", pod="P4", line=CARD_PROBE, seat=""))
+    assert p["probe"] and p["stake"] == 20.0 and p["capital"] is None and p["seat"] is None
+    for bad in (None, "", "# Size card: X on Y for P4\n\nno card line", "**The card: $37.00 an event**", 7):
+        assert dispatch.parse_size_card(bad) is None
+
+
+def test_a_seat_over_its_card_or_under_half_a_confirmed_one_is_a_unit_and_a_small_probe_is_not(tmp_path):
+    cards = _size_repo(tmp_path, {
+        "a.md": CARD.format(look="HO-FUND-005", pod="P4", line=CARD_OK, seat=_seat_line("P4-07", "100", "1,250", 270)),
+        "b.md": CARD.format(look="HO-FUND-003", pod="P4", line=CARD_PROBE, seat=_seat_line("P4-08", "75.00", "1,250", 375, 10)),
+        "c.md": CARD.format(look="HO-FUND-005", pod="P6", line=CARD_OK, seat=_seat_line("P6-06", "10.00", "1,250", 27, 0)),
+        "d.md": CARD.format(look="HO-FUND-003", pod="P3", line=CARD_PROBE, seat=_seat_line("P3-05", "5.00", "1,250", 25, 0)),
+        "e.md": CARD.format(look="HO-FUND-005", pod="P1", line=CARD_OK, seat=_seat_line("P1-09", "40.00", "1,250", 108, 12)),
+        "f.md": CARD.format(look="HO-FUND-005", pod="P2", line=CARD_OK, seat=_seat_line("P2-01", "100", "1,250", 270)),
+        "g.md": "not a card"},
+        bots=[{"id": b, "pod": b[:2]} for b in ("P4-07", "P4-08", "P6-06", "P3-05", "P1-09")] + [{"id": "P2-01", "pod": "P2", "retired": 1}])
+    units = {u["key"]: u for u in dispatch.size_units(cards)}
+    assert sorted(units) == ["P4-07~HO-FUND-005~100on1250", "P4-08~HO-FUND-003~75on1250", "P6-06~HO-FUND-005~10on1250"]
+    assert "270% of its size card" in units["P4-07~HO-FUND-005~100on1250"]["why"] and "54% of paths" in units["P4-07~HO-FUND-005~100on1250"]["why"]
+    assert "pods/P4/allocations.json" in units["P4-07~HO-FUND-005~100on1250"]["why"]
+    assert "Over a PROBE card" in units["P4-08~HO-FUND-003~75on1250"]["why"] and "allocations.json" not in units["P4-08~HO-FUND-003~75on1250"]["why"]
+    assert "Under half the card" in units["P6-06~HO-FUND-005~10on1250"]["why"]
+    jobs = dispatch.size_jobs(cards)
+    assert [(j["pod"], j["kind"], j["role"]) for j in jobs] == [("P4", "size", "PM"), ("P6", "size", "PM")]
+    assert jobs[0]["key"] == "P4-07~HO-FUND-005~100on1250+P4-08~HO-FUND-003~75on1250" and jobs[0]["why"].startswith("2 seats")
+
+
+def test_the_seat_is_read_as_it_stands_and_an_old_card_is_named_old(tmp_path):
+    text = CARD.format(look="HO-FUND-005", pod="P4", line=CARD_OK, seat=_seat_line("P4-07", "100", "1,250", 270))
+    # the Rookie week ended: the bot holds $2,500, the card's stake scales with the ladder: 100 / 74 = 135%, no job
+    cards = _size_repo(tmp_path / "a", {"a.md": text}, [{"id": "P4-07", "pod": "P4"}], {"P4-07": {"alloc": 2500.0, "status": "active"}})
+    s = cards[0]["seat"]
+    assert s["old"] and s["capital_now"] == 2500.0 and dispatch.size_units(cards) == []
+    share, approx = dispatch.seat_share(cards[0])
+    assert approx and abs(share - 100 / 74) < 1e-9
+    line = dispatch.desk_size_lines("P4", cards)[0]
+    assert "about 135% of its card" in line and "the card is old" in line and "OVER" not in line
+    # the trader's override is the cap in force, over the roster's params; the unit's key is the seat's state
+    cards = _size_repo(tmp_path / "b", {"a.md": text}, [{"id": "P4-07", "pod": "P4", "params": {"event_cap_usd": 150}}],
+                       {"P4-07": {"alloc": 1250.0}}, {"P4": {"P4-07": {"params": {"event_cap_usd": 200}}}})
+    u = dispatch.size_units(cards)
+    assert [x["key"] for x in u] == ["P4-07~HO-FUND-005~200on1250"] and "The card is OLD (printed for $100 on $1,250)" in u[0]["why"]
+    # a cap cut to the card: nothing to decide; a paused or halted account is not a seat
+    cards = _size_repo(tmp_path / "c", {"a.md": text}, [{"id": "P4-07", "pod": "P4", "params": {"event_cap_usd": 37}}], {"P4-07": {"alloc": 1250.0}})
+    assert dispatch.size_units(cards) == [] and "100% of its card" in dispatch.desk_size_lines("P4", cards)[0]
+    cards = _size_repo(tmp_path / "d", {"a.md": text}, [{"id": "P4-07", "pod": "P4"}], {"P4-07": {"alloc": 1250.0, "status": "retired"}})
+    assert dispatch.size_units(cards) == [] and dispatch.desk_size_lines("P4", cards) == []
+    assert dispatch.read_size_cards(tmp_path / "nowhere") == []
+
+
+def test_a_size_job_is_offered_once_per_state_of_the_seat_after_the_verdicts_and_before_the_desk_streams(tmp_path):
+    cards = _size_repo(tmp_path, {
+        "a.md": CARD.format(look="HO-FUND-005", pod="P1", line=CARD_OK, seat=_seat_line("P1-07", "100", "1,250", 270)),
+        "b.md": CARD.format(look="HO-FUND-003", pod="P1", line=CARD_PROBE, seat=_seat_line("P1-08", "75.00", "1,250", 375, 10)),
+        "c.md": CARD.format(look="HO-FUND-005", pod="P9", line=CARD_OK, seat=_seat_line("P9-01", "100", "1,250", 270))},
+        bots=[{"id": "P1-07", "pod": "P1"}, {"id": "P1-08", "pod": "P1"}, {"id": "P9-01", "pod": "P9"}])
+    items = _plan(size_cards=cards)
+    sz = [i for i in items if i["kind"] == "size"]
+    assert len(sz) == 1 and sz[0]["pod"] == "P1" and sz[0]["role"] == "PM" and sz[0]["prio"] == 1      # P9 is not a live desk
+    first_stream = next(n for n, i in enumerate(items) if i["prio"] >= 2)
+    assert items.index(sz[0]) < first_stream
+    assert dispatch.role_file(sz[0]).endswith("roles/PM.md --pod P1")
+    done = {"ts": NOW, "status": "done", "id": sz[0]["id"], "kind": "size", "role": "PM", "pod": "P1"}
+    assert not [i for i in _plan(size_cards=cards, sessions=[done]) if i["kind"] == "size"]
+    # one seat's cap moves (still over): only that unit comes back, the decided one stays decided
+    cards[0]["seat"]["cap_now"] = 80.0
+    again = [i for i in _plan(size_cards=cards, sessions=[done]) if i["kind"] == "size"]
+    assert [i["id"] for i in again] == ["size:P1:P1-07~HO-FUND-005~80on1250"]
+    claim = {"ts": NOW, "status": "claimed", "expires": NOW + 600, "id": again[0]["id"], "kind": "size", "role": "PM", "pod": "P1"}
+    assert not [i for i in _plan(size_cards=cards, sessions=[done, claim]) if i["kind"] == "size"]
+    assert dispatch.size_done_units(["size:P1:a+b", "verdict:P1:x", "size:P2:c", None]) == {"a", "b", "c"}
+
+
+def test_the_repos_own_size_cards_are_read_and_every_desk_line_names_its_file():
+    cards = dispatch.read_size_cards()
+    assert all(c["stake"] > 0 and c["file"].startswith("research/size/") for c in cards)
+    for pod in {c["pod"] for c in cards}:
+        for ln in dispatch.desk_size_lines(pod, cards):
+            assert ln.startswith("  size ") and "[research/size/" in ln
+    for j in dispatch.size_jobs(cards):
+        assert j["kind"] == "size" and j["role"] == "PM" and j["pod"] and len(j["why"]) < 4000

@@ -66,6 +66,18 @@ you are fired. Win with real edge or die.
   past the 2.5% a 97c NO can bear. Write the card's first line in `decisions.jsonl` beside your size; if you size
   above it, say which of its rules you reject and why. A stake above the file's BANDS takes a mutant with wider
   caps, gated, seated with `--parent`; a larger allocation takes one line in `allocations.json`.
+- **A `size` job (new 2027-01-02 06:45Z) is the dispatcher telling you that a seat of yours is far from its size
+  card**: over 150% of any card, or under 50% of the card of a CONFIRMED look. The dispatcher reads the card's text
+  and the seat as it stands (roster params, the trader's overrides, the account's capital), so a card printed for
+  another cap or capital is named OLD. One job a desk, each seat numbered. For each: (1) run the card again with the
+  command the job prints; (2) decide and write ONE line in `decisions.jsonl` with the card's first line beside it:
+  cut the cap to the card (the trader's control, inside BANDS), or raise the allocation to the row of the card that
+  carries the stake (`allocations.json`, once a day per bot), or raise the cap toward the card (past BANDS: ONE
+  mutant with wider caps, gated, seated with `--parent`), or hold the stake and say which of the card's rules you
+  reject and why. Holding is a decision; silence is not. On a PROBE ONLY card an allocation changes nothing: the
+  choice is the probe's stake or a written reason for a larger probe. You are asked once per state of the seat: the
+  job comes back only when the cap or the bot's capital moves and the seat is still far from its card. Every desk
+  job (yours, your quant's, your trader's) now prints a SIZE line per card of the desk.
 - **Allocations** in `pods/<POD>/allocations.json` ($2,500–$30,000 per bot; once a day per bot; code clamps
   it). Winner takes most inside your desk too: move capital toward bots whose realised edge is positive and
   away from bots that only show edge at fill.

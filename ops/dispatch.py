@@ -251,7 +251,7 @@ def _deferred_until(sessions, role, pod):
 
 
 def plan(now, *, state, health, events, sessions, kings, registry, ideas_open=0, requests=0, rework=None, stale_forecasts=None,
-         seated=None, rework_keys=None, evidence=None):
+         seated=None, rework_keys=None, evidence=None, size_cards=None):
     """Ordered list of items [{id, kind, role, pod, prio, why, subagents}]. Pure function."""
     items = []
     pods = (state or {}).get("pods", {})
@@ -300,6 +300,9 @@ def plan(now, *, state, health, events, sessions, kings, registry, ideas_open=0,
     for j in group_verdicts([j for j in evidence or [] if j.get("pod") is None or j["pod"] in live],
                             verdict_units(done_ids | active_claims)):
         add(j["kind"], j["role"], 1, j["why"], j.get("pod"), j["key"])
+    # a seat far from its size card is one PM job a desk, after the verdicts (size_jobs above)
+    for j in size_jobs([c for c in size_cards or [] if c.get("pod") in live], size_done_units(done_ids | active_claims)):
+        add(j["kind"], j["role"], 1, j["why"], j["pod"], j["key"])
     if not _done_since(sessions, "research_daily", d0):
         add("research_daily", "RESEARCH", 1, "bandit update, Bazaar review, new directions", None, _utc(now).strftime("%Y%m%d"))
     for pid in sorted(live):
@@ -785,6 +788,174 @@ def desk_lead_lines(pod, ev, limit=3):
     return out
 
 
+# ---- the size card is read by the dispatcher (2027-01-02 06:45Z): a seat far from its card is one PM job ----------
+# scripts/size.py writes research/size/<LOOK>-<POD or BOT>.md. The dispatcher reads the TEXT of a card (never a
+# strategy file, never a hold-out rung) and the seat as it stands (roster params, the trader's overrides, the
+# ledger's account), so a card written for another cap or another capital is named as old instead of believed.
+SIZE_OVER, SIZE_UNDER = 1.5, 0.5          # a seat above 150% or under 50% of its card is a decision to write down
+CARD_HEAD_RE = re.compile(r"^# Size card: (\S+) on (.+?) for (P\d+)\s*$", re.M)
+CARD_LINE_RE = re.compile(r"^\*\*(The card|PROBE ONLY): \$([\d,]+(?:\.\d+)?) an event(?: on a bot holding \$([\d,]+(?:\.\d+)?))?", re.M)
+CARD_SEAT_RE = re.compile(r"^\*\*(P\d+-\d+) is seated at \$([\d,]+(?:\.\d+)?) an event on \$([\d,]+(?:\.\d+)?)(?: \([^)\n]*\))?: "
+                          r"(\d+)% of the card(?:; at that stake (\d+)% of paths halve it[^.*\n]*)?\.\*\*[ \t]*(.*)$", re.M)
+
+
+def _usd_f(x):
+    return float(str(x).replace(",", ""))
+
+
+def _money(x):
+    return f"${x:,.0f}" if abs(x - round(x)) < 0.005 else f"${x:,.2f}"
+
+
+def parse_size_card(text):
+    """One size card's text -> {look, series, pod, probe, stake, capital, seat or None}; None when it is not a card.
+    `seat` is {bot, cap, capital, pct, halve, note}: what the card says of the bot it was printed beside."""
+    text = text if isinstance(text, str) else ""
+    h, c = CARD_HEAD_RE.search(text), CARD_LINE_RE.search(text)
+    if not h or not c:
+        return None
+    try:
+        out = {"look": h.group(1), "series": [x.strip() for x in h.group(2).split(",") if x.strip()], "pod": h.group(3),
+               "probe": c.group(1) == "PROBE ONLY", "stake": _usd_f(c.group(2)),
+               "capital": _usd_f(c.group(3)) if c.group(3) else None, "seat": None}
+        m = CARD_SEAT_RE.search(text)
+        if m:
+            out["seat"] = {"bot": m.group(1), "cap": _usd_f(m.group(2)), "capital": _usd_f(m.group(3)), "pct": int(m.group(4)),
+                           "halve": int(m.group(5)) if m.group(5) else None, "note": m.group(6).strip()}
+    except ValueError:
+        return None
+    return out if out["stake"] > 0 else None
+
+
+def read_size_cards(root=ROOT, data=None):
+    """Every card under research/size/ with the seat as it stands now. Adds to a card with a seat: `live` (the bot is
+    on the roster, not retired, its account active), `cap_now` (roster params, then the trader's overrides, else the
+    card's own figure), `capital_now` (the account's alloc) and `old` (the card was printed for another cap or
+    another capital). Never raises; a missing folder is no card."""
+    root = pathlib.Path(root)
+    data = pathlib.Path(data) if data is not None else root / "data"
+    bots = {b.get("id"): b for b in (rj(root / "fund" / "roster.json", {}) or {}).get("bots", []) if isinstance(b, dict)}
+    cards = []
+    for p in sorted((root / "research" / "size").glob("*.md")):
+        try:
+            c = parse_size_card(p.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError):
+            c = None
+        if not c:
+            continue
+        c["file"] = f"research/size/{p.name}"
+        s = c["seat"]
+        if s:
+            b = bots.get(s["bot"])
+            acct = rj(data / "accounts" / f"{s['bot']}.json", {}) or {}
+            s["live"] = bool(b) and not b.get("retired") and acct.get("status", "active") == "active"
+            cap = ((b or {}).get("params") or {}).get("event_cap_usd")
+            ov = (rj(root / "pods" / c["pod"] / "overrides.json", {}) or {}).get(s["bot"]) or {}
+            cap = ((ov.get("params") or {}).get("event_cap_usd") if isinstance(ov, dict) else None) or cap
+            try:
+                s["cap_now"] = float(cap) if cap is not None else s["cap"]
+                s["capital_now"] = float(acct.get("alloc") or acct.get("start") or s["capital"])
+            except (TypeError, ValueError):
+                s["cap_now"], s["capital_now"] = s["cap"], s["capital"]
+            s["old"] = abs(s["cap_now"] - s["cap"]) > 0.005 or abs(s["capital_now"] - s["capital"]) > 0.5
+        cards.append(c)
+    return cards
+
+
+def seat_share(c):
+    """(share of the card the seat stakes now, approximate?) for a card with a seat. While the card is current the
+    share is cap / stake. When the bot's capital has changed since the card (a Rookie's first week ended, the PM
+    moved the allocation) a CONFIRMED card's stake is scaled by the capital, which is exact only while the bot
+    ladder binds, so the figure is marked approximate and the job says to run the card again. A probe's stake
+    does not depend on the capital."""
+    s = c["seat"]
+    stake = c["stake"]
+    approx = False
+    if not c["probe"] and s.get("capital") and abs(s["capital_now"] - s["capital"]) > 0.5:
+        stake, approx = stake * s["capital_now"] / s["capital"], True
+    return (s["cap_now"] / stake if stake > 0 else 0.0), approx
+
+
+def size_units(cards):
+    """The seats that are far from their card, as units {pod, key, why}. Over SIZE_OVER of any card, or under
+    SIZE_UNDER of a CONFIRMED one (a probe smaller than its card is nobody's problem). The key is the seat's state
+    (bot, look, cap, capital): a PM who decides in writing is not asked again until the cap or the capital moves."""
+    out = []
+    for c in cards or []:
+        s = c.get("seat")
+        if not s or not s.get("live"):
+            continue
+        share, approx = seat_share(c)
+        over, under = share > SIZE_OVER + 1e-9, (not c["probe"]) and share < SIZE_UNDER - 1e-9
+        if not (over or under):
+            continue
+        run = (f"python3 scripts/size.py --look {c['look']} --series {','.join(c['series'])} --pod {c['pod']} --bot {s['bot']} "
+               f"--out {c['file']}")
+        card = (f"PROBE ONLY at {_money(c['stake'])} an event" if c["probe"] else
+                f"{_money(c['stake'])} an event on {_money(c['capital'] or s['capital'])}")
+        why = (f"{s['bot']} stakes {_money(s['cap_now'])} an event on {_money(s['capital_now'])}: {'about ' if approx else ''}"
+               f"{share:.0%} of its size card ({c['file']}: {card}, {c['look']})"
+               + (f"; the card put {s['halve']}% of paths at a halved bot in 20 bet days at the seat's stake" if s.get("halve") and over and not s["old"] else "")
+               + (f". The card is OLD (printed for {_money(s['cap'])} on {_money(s['capital'])}): run it again first (`{run}`)" if s["old"] else f". Re-run: `{run}`")
+               + (". Over a PROBE card: cut the cap to the probe's stake, or write the reason a larger probe stands (an allocation does "
+                  "not change a probe: at the plan rate the cell does not pay)" if over and c["probe"] else
+                  ". Over the card: cut the cap to the card (the trader's control, inside BANDS) or raise the allocation to the row of the card "
+                  f"that carries this stake (`pods/{c['pod']}/allocations.json`), and say which in `decisions.jsonl`" if over else
+                  ". Under half the card on a CONFIRMED look: raise the cap toward the card (inside BANDS it is the trader's control; past "
+                  "them ONE mutant with wider caps, gated, seated with `--parent`), or write why the smaller stake stands")
+               + (f". The card said: {s['note']}" if s.get("note") and not s["old"] else "")
+               + " Quote the card's first line beside the size you write; holding the stake is a decision too, with its reason.")
+        out.append({"pod": c["pod"], "key": f"{s['bot']}~{c['look']}~{s['cap_now']:g}on{s['capital_now']:g}", "why": why})
+    return out
+
+
+def size_jobs(cards, handled=()):
+    """ONE `size` job a desk for its seats far from their cards; a unit a finished or live-claimed size job names is
+    never offered again (handled = size_done_units(ids))."""
+    by = {}
+    for u in size_units(cards):
+        if u["key"] not in handled:
+            by.setdefault(u["pod"], []).append(u)
+    jobs = []
+    for pod, us in sorted(by.items()):
+        us.sort(key=lambda u: u["key"])
+        why = us[0]["why"] if len(us) == 1 else f"{len(us)} seats far from their size cards, ONE shift: " + " ".join(
+            f"({i}) {u['why']}" for i, u in enumerate(us, 1))
+        jobs.append({"kind": "size", "role": "PM", "pod": pod, "key": "+".join(u["key"] for u in us), "why": why})
+    return jobs
+
+
+def size_done_units(ids):
+    """The unit keys named by ids of kind `size` (`size:<POD>:<unit>+<unit>`)."""
+    out = set()
+    for i in ids or ():
+        parts = str(i).split(":", 2)
+        if len(parts) == 3 and parts[0] == "size":
+            out.update(k for k in parts[2].split("+") if k)
+    return out
+
+
+def desk_size_lines(pod, cards, limit=6):
+    """The desk's size cards, one line each, printed under every desk job: the seat beside its card first."""
+    rows = []
+    for c in cards or []:
+        if c.get("pod") != pod:
+            continue
+        s = c.get("seat")
+        card = f"PROBE ONLY {_money(c['stake'])} an event" if c["probe"] else f"{_money(c['stake'])} an event" + (
+            f" on {_money(c['capital'])}" if c.get("capital") else "")
+        if s and s.get("live"):
+            share, approx = seat_share(c)
+            flag = " OVER THE CARD" if share > SIZE_OVER + 1e-9 else " UNDER HALF THE CARD" if (not c["probe"] and share < SIZE_UNDER - 1e-9) else ""
+            rows.append((0, f"  size {s['bot']} on {c['look']}: stakes {_money(s['cap_now'])} an event on {_money(s['capital_now'])}, "
+                            f"{'about ' if approx else ''}{share:.0%} of its card ({card}){flag}"
+                            + ("; the card is old, run it again" if s["old"] else "") + f" [{c['file']}]"))
+        elif not s:
+            rows.append((1, f"  size card {c['look']} on {','.join(c['series'][:3])}{' and ' + str(len(c['series']) - 3) + ' more' if len(c['series']) > 3 else ''}: {card}, no seat named on it [{c['file']}]"))
+    rows.sort(key=lambda r: r[0])
+    return [r[1] for r in rows[:limit]]
+
+
 def _context():
     data = ROOT / "data"
     if (ROOT / "scripts" / "sync_data.sh").exists():
@@ -825,7 +996,7 @@ def _context():
     return {"stale_forecasts": stale, "seated": seated, "state": state, "health": health, "events": events[-3000:],
             "kings": rj(data / "fund" / "kings.json"), "registry": rj(ROOT / "fund" / "pods.json"),
             "ideas_open": ideas, "requests": reqs, "rework": rework, "rework_keys": rework_keys,
-            "evidence": evidence_jobs(now, ev, live), "_ev": ev}
+            "evidence": evidence_jobs(now, ev, live), "_ev": ev, "size_cards": read_size_cards(ROOT, data)}
 
 
 def _git(*args):
@@ -930,6 +1101,10 @@ def main():
     if it["role"] in DEFER_CAP_H and it.get("pod"):
         print("EVIDENCE (the vault and the forward board, for this desk):")
         print("\n".join(desk_evidence_lines(it["pod"], ev)))
+        sizes = desk_size_lines(it["pod"], ctx.get("size_cards"))
+        if sizes:
+            print("SIZE (research/size/, scripts/size.py: a look in dollars by rules in code; a bound, not a forecast):")
+            print("\n".join(sizes))
         leads = desk_lead_lines(it["pod"], ev)
         if leads:
             print(f"LEADS (research/leads/latest.md: {(ev.get('leads') or {}).get('m', '?')} cells of one grid were looked at, in sample, hourly "
