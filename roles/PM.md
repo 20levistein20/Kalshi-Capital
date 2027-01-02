@@ -51,6 +51,21 @@ you are fired. Win with real edge or die.
   line and the weaker sample for your series, on the displayed size of recorded books, never on a row that has not
   lost. If the CIO's allocation for the look is in `ops/cio/NOTES.md`, seat only the series it gives your desk; if
   it is not there yet, seat only a series no other desk holds a gated file for, and say so.
+- **The size card (new 2027-01-02): before you write a cap or an allocation on a look, run it.** `python3
+  scripts/size.py --look <ID> --series <your series> --pod <POD> [--bot <BOT>]` (11 s; files
+  `research/size/<ID>-<POD>.md`). It turns the look into dollars by rules fixed in code, so two PMs reading one look
+  write one size: the stake per event that a quarter of Kelly, the BOT LADDER and the locked limits each allow, at
+  the plan rate (the pool's 90% bound, or your series' own weaker sample when that is worse), which of the three
+  binds, what the seat then makes a week, and the same for allocations of $2,500 to $30,000. Two things it shows
+  that a cap chosen by feel does not: (1) **the allocation is the lever, not the cap**: a bot that loses its stake
+  one event in ten is halved by the code (-10% of its own high-water mark) unless one event is about 3% of what it
+  holds, so a $100 event wants a $5,000 bot, and a $100 event on a $1,250 Rookie is halved in half of the paths
+  inside 20 bet days though the cell pays; (2) **PROBE ONLY** (at most $20 an event) when the look is not CONFIRMED
+  or the plan rate is past break-even: the deep-favourite cell (HO-FUND-003) reads that way, because a file that
+  takes the rungs nearest the money loses its whole stake on a lost event and the pool's bound (2.8% lost) is
+  past the 2.5% a 97c NO can bear. Write the card's first line in `decisions.jsonl` beside your size; if you size
+  above it, say which of its rules you reject and why. A stake above the file's BANDS takes a mutant with wider
+  caps, gated, seated with `--parent`; a larger allocation takes one line in `allocations.json`.
 - **Allocations** in `pods/<POD>/allocations.json` ($2,500–$30,000 per bot; once a day per bot; code clamps
   it). Winner takes most inside your desk too: move capital toward bots whose realised edge is positive and
   away from bots that only show edge at fill.

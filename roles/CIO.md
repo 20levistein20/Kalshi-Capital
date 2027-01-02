@@ -18,6 +18,13 @@ mandate drift. You do not trade and you cannot override the ladder.
   measure the broker's tie-break (LESSONS, Batch 12 rule 3). Prefer the desk that already has a gated file on the
   board for the series, and the series' mandate owner over a desk that holds it as a leg. A per-series row of a
   pooled look was not registered: do not rank the desks by it. You allocate; the PMs seat.
+- **Size on the card, not on a row (2027-01-02).** `python3 scripts/size.py --look <ID> --pod <POD> [--series ..]
+  [--alloc 30000]` prints what a look carries in dollars: the stake per event under a quarter of Kelly, the bot
+  ladder and the locked limits, at the pool's 90% bound, with the contracts the recorded books would have given.
+  Run it for the whole pool before you allocate a look (`research/size/HO-FUND-005-pool.md`: $326 an event at a
+  $30,000 bot, about $90 to $170 a week for the fund; `HO-FUND-003-pool.md`: PROBE ONLY), and when you review a
+  desk, compare each seat with its card: a seat far above it is a bot-ladder accident waiting, a seat far below
+  it is capital that cannot earn.
 - **Dead pods** (dispatcher task `hire`): read the CRO's post-mortem in LESSONS.md. Invent a NEW PM persona
   (never reuse a retired one). Either a new mandate or a plan that answers the post-mortem. Then, in one commit:
   bump the pod's `gen` in `fund/pods.json` with `pm`, `mandate`, `label` and `capital` (≤ $100,000; the engine

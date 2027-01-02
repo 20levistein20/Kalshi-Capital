@@ -262,6 +262,18 @@ of flow (who trades, at which side of the book, how the quote moves after a trad
 thousands of trade intervals a day (4,460 at half-hour resolution on 12-28) that no desk has looked at; the default `panel.frames(fine=True)` hides these rows, so no
 script you have changes. Up to 400 rows a tick, biggest step first (`health.json` `stats.fine.steps`, `steps_cut`).
 
+**From a look to dollars: the size card (new 2027-01-02).** `python3 scripts/size.py --look HO-FUND-005 --series
+KXGOLDD,KXSILVERD --pod P6 [--bot P6-06]` prints, for a desk's series of a hold-out look, the stake per event that a
+quarter of Kelly, the bot ladder (-10% halves a bot) and the locked limits each allow, at the PLAN rate (the pool's
+one-sided 90% bound in its weaker sample, or the series' own weaker sample when worse), which binds, the dollars a
+week on the contracts recorded books displayed, and what each allocation from $2,500 to $30,000 would carry. PROBE
+ONLY ($20) when the look is not CONFIRMED or the plan rate is past break-even. A lost event is counted at the whole
+stake (`--even-spread` only for a file that buys every rung of the band equally). First cards, `research/size/`
+(`research/notes/size-cards-2027-01-02.md`): the shoulder cell HO-FUND-005 carries $33 an event on a $1,250 Rookie
+and $300 on a $10,000 bot; P4-07 stakes $100 on $1,250 (54% of paths halved in 20 bet days: it wants a larger
+allocation, not a smaller idea); P6-06 stakes $10 where the card says $33; the deep-favourite cell HO-FUND-003 is
+PROBE ONLY for every desk. It is read-only, opens no hold-out market, and is not evidence that a cell pays.
+
 **Markouts: one tool, not a script a desk (new 2026-12-30).** Five desks wrote about 3,300 lines of markout scripts in
 36 hours, each with its own side rule, fill price, mark and unit, so no two numbers could be compared. Run
 `python3 scripts/markout.py --brief` (7 s, every series, one line each), then `--series X[,Y] [--by und|all] [--split
