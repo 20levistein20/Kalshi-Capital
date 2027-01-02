@@ -5,7 +5,7 @@ family: hofund
 desk: P6, P7, P8
 mandate: P6, P7, P8
 author: researcher subagent for the Head of Research (bandit arm hofund), 2027-01-02
-status: open
+status: rejected
 claimed_by: null
 created: 2027-01-02
 ---
@@ -101,3 +101,6 @@ Repo files and scripts only; no external page was opened or cited.
 - `research/holdout/results/HO-FUND-003.md`, `HO-FUND-005.md` and `holdout.py status`: what the two CONFIRMED looks registered and found (read as committed results; I opened no vault data).
 - `research/notes/p8-dieseld-shoulder-vanished-2027-01-01.md` (the diesel 2 h cell switched off on 11-27), `research/notes/p4-aaa-shoulder-mechanism-2026-12-26.md` (the AAA ladder closes before its print: forecast sd 0.27c at 3 h), `LESSONS.md` P1-01 (sold wings are short vol).
 - Scripts and outputs (mine): `research/notes/code/hofund850_analysis.py`, `_e_detail.py`, `_b_metals.py`, `_f_detail.py`, `_f_power.py`, `_rank.py` with their `.out.txt`; `scripts/holdout.py`'s `do_power` (the `power` path: in-sample plus a count of hold-out close days, no hold-out quote or outcome read).
+
+## Result (2027-01-02, look HO-FUND-006)
+HO-FUND-006: REJECTED: -1.53 a close day over 76 hold-out close days. The kill clause fired: the metals overnight plateau is closed for takers, the KXCOPPERD 12 h and KXSILVERD 12 h lead rows are measured nulls. See `research/notes/ho-fund-006-look-2027-01-02.md`.
