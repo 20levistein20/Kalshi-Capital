@@ -21,7 +21,7 @@ Stake 86.3c a contract (price and fee). A winning event makes 13.5c; a losing on
 |---|---|---|
 | quarter Kelly | $63.72 | 0.25 x 24.5% x $1,250 / 1.20 events a day |
 | bot ladder | $37.75 | 3.02% of the bot's capital: above it more than 10% of 4000 paths reach -10% in 20 bet days |
-| locked | $500 | market $500; subject $1,473 over the 2 events of the fullest day (desk capital $100,052, room $4,910) |
+| locked | $500 | market $500; subject $1,470 over the 2 events of the fullest day (desk capital $100,043, room $4,901) |
 
 Contracts an event at the card's stake: 36 (mean over 3 recorded events, the paper taker gets 0.5 of what is displayed; under 10 events: days, not months).
 
