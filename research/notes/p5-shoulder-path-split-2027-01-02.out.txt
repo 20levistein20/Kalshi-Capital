@@ -1,0 +1,75 @@
+# P5 path split of the pooled daily shoulder cell, in sample (window: markets closing on or after 1787356800.0 by the readers' default)
+cell: NO, YES mid 10-25c, 0.5-1.5 h before the settle, spread <= 5c, series KXAAAGASD,KXBRENTD,KXCOPPERD,KXDIESELD,KXGOLDD,KXNATGASD,KXSILVERD,KXTTFD,KXWTI
+observations: 651 (series, event) frames, 306 in-band rungs, 306 distinct markets
+
+## Baseline (look 1)
+| row | close days | events | rungs | mean / close day | t | losing days | worst day | first half | second half |
+|---|---|---|---|---|---|---|---|---|---|
+| baseline (this script's builder) | 90 | 261 | 306 | +7.85c | 4.54 | 12 | -81.12c | +8.26c (45 d) | +7.43c (45 d) |
+cell.py pooled row (cell.study): 90 close days, 261 events, mean +7.85c, t 4.54, 12 losing, worst -81.12c, halves +8.26c / +7.43c
+baseline matches cell.py: YES
+cell.py verdict line: holds on candle quotes: +7.85c a contract, t 4.54, 12 losing of 90 close days, worst -81.1c, halves +8.26c / +7.43c. A lead to confirm on recorded books, not a seat on its own
+
+## Leak check (every feature timestamp minus its observation's ts, seconds; must be <= 0)
+A: max over all rungs of (latest earlier-frame ts - observation ts) = -3600.0
+B: max over all classified rungs of (latest candle ts_end - observation ts) = -3600.0
+leak check passed
+
+## Counts (descriptive)
+A: 306 rungs: Retraced 285, Flat 21 (of Flat, 3 have fewer than 2 earlier frames, 18 have 2+ and a peak under 1.5x)
+A by series (rungs: retraced / flat):
+  KXAAAGASD: 36 / 4
+  KXBRENTD: 33 / 2
+  KXCOPPERD: 22 / 1
+  KXDIESELD: 25 / 3
+  KXGOLDD: 27 / 2
+  KXNATGASD: 86 / 5
+  KXSILVERD: 27 / 1
+  KXTTFD: 0 / 0
+  KXWTI: 29 / 3
+B: 102 of 306 rungs classified: Touched 93, Untouched 9
+B by series (rungs: touched / untouched):
+  KXAAAGASD: 0 / 0
+  KXBRENTD: 7 / 0
+  KXCOPPERD: 14 / 0
+  KXDIESELD: 0 / 0
+  KXGOLDD: 23 / 2
+  KXNATGASD: 15 / 4
+  KXSILVERD: 23 / 1
+  KXTTFD: 0 / 0
+  KXWTI: 11 / 2
+B left out, by series and reason (rungs):
+  KXAAAGASD: no usable unit mapping (AAA retail): 40
+  KXBRENTD: perp history starts inside the 24 h window: 28
+  KXCOPPERD: perp history starts inside the 24 h window: 9
+  KXDIESELD: no usable unit mapping (AAA retail): 28
+  KXGOLDD: perp history starts inside the 24 h window: 4
+  KXNATGASD: perp history starts inside the 24 h window: 72
+  KXSILVERD: perp history starts inside the 24 h window: 4
+  KXWTI: perp history starts inside the 24 h window: 19
+
+## Looks 2-5 (mean per close day, net cents a contract after the taker fee)
+| row | close days | events | rungs | mean / close day | t | losing days | worst day | first half | second half |
+|---|---|---|---|---|---|---|---|---|---|
+| baseline (all rungs) | 90 | 261 | 306 | +7.85c | 4.54 | 12 | -81.12c | +8.26c (45 d) | +7.43c (45 d) |
+| A Retraced (peak mid >= 1.5x, 2+ earlier frames) | 85 | 242 | 285 | +9.19c | 6.74 | 11 | -44.75c | +8.64c (42 d) | +9.73c (43 d) |
+| A Flat | 20 | 21 | 21 | +1.11c | 0.14 | 3 | -81.12c | +16.40c (10 d) | -14.17c (10 d) |
+| B Touched (perp high reached K) | 45 | 85 | 93 | +4.08c | 1.11 | 8 | -86.85c | -3.61c (22 d) | +11.44c (23 d) |
+| B Untouched | 6 | 7 | 9 | -0.70c | -0.04 | 1 | -78.24c | -15.40c (3 d) | +14.00c (3 d) |
+
+Denominator for B (descriptive, not a look, no bar): the cell restricted to the B-classified rungs
+| row | close days | events | rungs | mean / close day | t | losing days | worst day | first half | second half |
+|---|---|---|---|---|---|---|---|---|---|
+| B-classified rungs, both classes | 49 | 92 | 102 | +4.67c | 1.35 | 8 | -86.85c | -2.34c (24 d) | +11.40c (25 d) |
+
+## Bootstrap of the difference in means per close day (2000 resamples of close days, seed 20270102, 95% percentile interval)
+A: Retraced - Flat: point +8.07c, interval [-5.56c, +24.95c], 2000 resamples used (0 skipped for an empty class), 90 close days in the union; interval excludes 0: NO
+B: Touched - Untouched: point +4.78c, interval [-16.39c, +40.00c], 1999 resamples used (1 skipped for an empty class), 49 close days in the union; interval excludes 0: NO
+
+## Reading against the fixed bar (t >= 3.12 on >= 20 close days, positive mean, difference interval excludes 0 in favour)
+A Retraced: no: the difference between the two halves of the feature includes 0
+A Flat: no: t 0.14 below the bar 3.12 (or mean not positive)
+B Touched: no: t 1.11 below the bar 3.12 (or mean not positive)
+B Untouched: no: 6 close days, 20 needed
+
+VERDICT: not told apart from the pooled cell (no half clears t 3.12 with a difference interval that excludes 0).
