@@ -1,0 +1,294 @@
+P4 deep-favourite book depth, overlap and band swings on RECORDED frames  (script run 2027-01-02 09:02Z)
+data: panel.frames(data, start=2026-12-26 13:00Z, fine=True); recorded-frame sample, NOT the hold-out
+frames used: 613 near-close (two-minute) frames + 41 full 30-minute frames carrying a market of the two series within 3 h of its close
+  KXAAAGASD  events 7, close days 7 (01-01, 01-02, 12-27, 12-28, 12-29, 12-30, 12-31): 26DEC27, 26DEC28, 26DEC29, 26DEC30, 26DEC31, 27JAN01, 27JAN02
+  KXDIESELD  events 7, close days 7 (01-01, 01-02, 12-27, 12-28, 12-29, 12-30, 12-31): 26DEC27, 26DEC28, 26DEC29, 26DEC30, 26DEC31, 27JAN01, 27JAN02
+P4-07 params used (file PARAMS + pods/P4/overrides.json): {"h_lo": 0.5, "h_hi": 1.25, "max_spread": 0.05, "mid_lo": 0.1, "mid_hi": 0.25, "shrink": 0.5, "edge_min": 0.03, "event_cap_usd": 37.0, "px_cap": 0.92, "fill_frac": 0.4}
+P4-08 params used: {"h_lo": 0.25, "h_hi": 1.9, "max_spread": 0.05, "mid_lo": 0.01, "mid_hi": 0.1, "shrink": 0.3, "floor": 0.01, "edge_min": 0.004, "event_cap_usd": 20.0, "px_cap": 0.99, "fill_frac": 0.3}
+paper broker: a taker fills at most 50% of a level's displayed size (config/fund.json execution.fill_fraction)
+
+== 0. Field semantics check: the recorded book at P4-08's one fill (77 NO on >3.340 at 0.97, 03:09:11Z)
+  01-02 03:07:11Z fine  yb 0.03 ya 0.04  ybs   1052.00  yas   3271.30   -> NO ask 0.97 with 1052 displayed (broker takes at most 526)
+  01-02 03:09:11Z full  yb 0.03 ya 0.04  ybs   2032.00  yas   2049.91   -> NO ask 0.97 with 2032 displayed (broker takes at most 1016)
+  01-02 03:11:11Z fine  yb 0.03 ya 0.04  ybs   2032.00  yas   3505.00   -> NO ask 0.97 with 2032 displayed (broker takes at most 1016)
+  -> the bot's 77 lots at 0.97 = a NO ask of 1 - 0.03 = 0.97, so the fill is against `ybs` (the YES bid size), not `yas`.
+     77 lots under the file's own $75 cap needs floor(75/0.9716)=77 and 0.3 x ybs >= 77, i.e. ybs >= 257; the cap, not the
+     displayed size, set that quantity. The NO ask the bot lifted had about 14x the lots it took on show.
+
+== A. Displayed size at the NO-taker side (ybs = size of the best YES bid = size of the NO ask 1 - yb)
+   unit of n: rung-frames (strongly autocorrelated: one rung sits in the same book for many frames); `rungs`, `ev` and
+   `days` say how many distinct rungs, events and close days (UTC) stand behind the row. Nested rungs of an event are
+   ONE bet; events closing on one UTC day are ONE day. Horizons are hours to the 04:59Z close, lower bound included.
+   >=67 is the displayed size at which 0.3 x displayed reaches the 20 lots a $20 cap buys at 0.97; >=257 is what the
+   77-lot fill needed under the old $75 cap; >=77 is the trader's question; >=20 the bot's kill threshold.
+
+-- KXAAAGASD, every two-minute frame, raw cell (two-sided quote, spread <= 5c)
+YES mid       horizon            n rungs   ev days |   median     p10     p25     p75 |   >=20   >=67   >=77  >=257 | NO ask min/med/max
+YES mid 1-10c 0.25-0.75 h      124    12    7    7 |     3063     639    1956    3658 |  95.2%  94.4%  94.4%  92.7% |  0.91 / 0.97 / 0.99
+YES mid 1-10c 0.75-1.25 h      124     9    7    7 |     3023    1047    1109    3297 | 100.0% 100.0% 100.0%  98.4% |  0.93 / 0.97 / 0.99
+YES mid 1-10c 1.25-1.9 h       158    10    7    7 |     3011     224    1001    4065 |  98.7%  98.7%  94.3%  88.0% |  0.93 / 0.96 / 0.99
+YES mid 1-10c 0.25-1.9 h       406    13    7    7 |     3028     500    1104    3919 |  98.0%  97.8%  96.1%  92.6% |  0.91 / 0.97 / 0.99
+YES mid 1-4c  0.25-0.75 h       79     9    6    6 |     3107    1645    2530    4059 | 100.0% 100.0% 100.0%  98.7% |  0.97 / 0.97 / 0.99
+YES mid 1-4c  0.75-1.25 h       83     7    6    6 |     3082    1078    1108    3859 | 100.0% 100.0% 100.0% 100.0% |  0.97 / 0.97 / 0.99
+YES mid 1-4c  1.25-1.9 h        77     9    7    7 |     2032     279     602    5424 | 100.0% 100.0%  96.1%  92.2% |  0.97 / 0.98 / 0.99
+YES mid 1-4c  0.25-1.9 h       239    11    7    7 |     3082     602    1106    4286 | 100.0% 100.0%  98.7%  97.1% |  0.97 / 0.97 / 0.99
+
+-- KXAAAGASD, slow ticks only (the bot's 30-min cadence), raw cell (two-sided quote, spread <= 5c)
+YES mid       horizon            n rungs   ev days |   median     p10     p25     p75 |   >=20   >=67   >=77  >=257 | NO ask min/med/max
+YES mid 1-10c 0.25-0.75 h        7     7    5    5 |     3074    1239    2529    3323 |  85.7%  85.7%  85.7%  85.7% |  0.92 / 0.97 / 0.99
+YES mid 1-10c 0.75-1.25 h        8     8    6    6 |     2083     785    1797    3344 | 100.0% 100.0% 100.0%  87.5% |  0.94 / 0.97 / 0.99
+YES mid 1-10c 1.25-1.9 h        11     9    7    7 |     2108     289     805    3641 | 100.0% 100.0% 100.0%  90.9% |  0.93 / 0.97 / 0.99
+YES mid 1-10c 0.25-1.9 h        26    11    7    7 |     2554     196    1339    3446 |  96.2%  96.2%  96.2%  88.5% |  0.92 / 0.97 / 0.99
+YES mid 1-4c  0.25-0.75 h        5     5    4    4 |     3074    2435    3001    3569 | 100.0% 100.0% 100.0% 100.0% |  0.97 / 0.97 / 0.99
+YES mid 1-4c  0.75-1.25 h        5     5    4    4 |     2066    1462    2037    4254 | 100.0% 100.0% 100.0% 100.0% |  0.97 / 0.97 / 0.99
+YES mid 1-4c  1.25-1.9 h         7     6    5    5 |     2032     417     805    4340 | 100.0% 100.0% 100.0% 100.0% |  0.97 / 0.97 / 0.99
+YES mid 1-4c  0.25-1.9 h        17     8    5    5 |     3001     848    2032    4245 | 100.0% 100.0% 100.0% 100.0% |  0.97 / 0.97 / 0.99
+
+-- KXDIESELD, every two-minute frame, raw cell (two-sided quote, spread <= 5c)
+YES mid       horizon            n rungs   ev days |   median     p10     p25     p75 |   >=20   >=67   >=77  >=257 | NO ask min/med/max
+YES mid 1-10c 0.25-0.75 h      194    14    7    7 |     1484    1000    1001    3056 | 100.0% 100.0% 100.0% 100.0% |  0.95 / 0.99 / 0.99
+YES mid 1-10c 0.75-1.25 h      152    10    7    7 |     1045    1000    1000    3001 | 100.0% 100.0% 100.0% 100.0% |  0.96 / 0.98 / 0.99
+YES mid 1-10c 1.25-1.9 h       207    11    7    7 |     1300    1000    1000    3000 | 100.0% 100.0% 100.0% 100.0% |  0.95 / 0.98 / 0.99
+YES mid 1-10c 0.25-1.9 h       553    15    7    7 |     1285    1000    1000    3001 | 100.0% 100.0% 100.0% 100.0% |  0.95 / 0.98 / 0.99
+YES mid 1-4c  0.25-0.75 h      162    12    7    7 |     2000    1000    1001    3056 | 100.0% 100.0% 100.0% 100.0% |  0.97 / 0.99 / 0.99
+YES mid 1-4c  0.75-1.25 h      126     9    7    7 |     1044    1000    1000    3001 | 100.0% 100.0% 100.0% 100.0% |  0.97 / 0.99 / 0.99
+YES mid 1-4c  1.25-1.9 h       164     9    6    6 |     1522    1000    1000    3000 | 100.0% 100.0% 100.0% 100.0% |  0.97 / 0.99 / 0.99
+YES mid 1-4c  0.25-1.9 h       452    14    7    7 |     1800    1000    1000    3005 | 100.0% 100.0% 100.0% 100.0% |  0.97 / 0.99 / 0.99
+
+-- KXDIESELD, slow ticks only (the bot's 30-min cadence), raw cell (two-sided quote, spread <= 5c)
+YES mid       horizon            n rungs   ev days |   median     p10     p25     p75 |   >=20   >=67   >=77  >=257 | NO ask min/med/max
+YES mid 1-10c 0.25-0.75 h       13    13    7    7 |     1044    1000    1001    3056 | 100.0% 100.0% 100.0% 100.0% |  0.95 / 0.99 / 0.99
+YES mid 1-10c 0.75-1.25 h       10    10    7    7 |     2095    1000    1012    3004 | 100.0% 100.0% 100.0% 100.0% |  0.96 / 0.98 / 0.99
+YES mid 1-10c 1.25-1.9 h        14    11    7    7 |     1648    1000    1015    3000 | 100.0% 100.0% 100.0% 100.0% |  0.95 / 0.98 / 0.99
+YES mid 1-10c 0.25-1.9 h        37    14    7    7 |     1295    1000    1001    3001 | 100.0% 100.0% 100.0% 100.0% |  0.95 / 0.99 / 0.99
+YES mid 1-4c  0.25-0.75 h       11    11    6    6 |     2000    1000    1020    3228 | 100.0% 100.0% 100.0% 100.0% |  0.97 / 0.99 / 0.99
+YES mid 1-4c  0.75-1.25 h        8     8    6    6 |     3001    1000    1034    3013 | 100.0% 100.0% 100.0% 100.0% |  0.97 / 0.99 / 0.99
+YES mid 1-4c  1.25-1.9 h        12     9    6    6 |     1522    1000    1005    3000 | 100.0% 100.0% 100.0% 100.0% |  0.97 / 0.99 / 0.99
+YES mid 1-4c  0.25-1.9 h        31    13    7    7 |     2000    1000    1004    3005 | 100.0% 100.0% 100.0% 100.0% |  0.97 / 0.99 / 0.99
+
+-- KXAAAGASD, every two-minute frame, rungs the P4-08 file would pass (edge >= 0.004, NO ask <= 0.99)
+YES mid       horizon            n rungs   ev days |   median     p10     p25     p75 |   >=20   >=67   >=77  >=257 | NO ask min/med/max
+YES mid 1-10c 0.25-0.75 h       96     8    6    6 |     3035     876    1818    3287 |  93.8%  92.7%  92.7%  91.7% |  0.91 / 0.97 / 0.98
+YES mid 1-10c 0.75-1.25 h       92     6    6    6 |     3031    1051    2037    3240 | 100.0% 100.0% 100.0%  97.8% |  0.93 / 0.97 / 0.98
+YES mid 1-10c 1.25-1.9 h       121     6    6    6 |     3028     162    1108    4023 |  98.3%  98.3%  92.6%  86.0% |  0.93 / 0.96 / 0.98
+YES mid 1-10c 0.25-1.9 h       309     8    6    6 |     3028    1001    2019    3298 |  97.4%  97.1%  94.8%  91.3% |  0.91 / 0.96 / 0.98
+YES mid 1-4c  0.25-0.75 h       51     5    5    5 |     3107    2055    2531    3585 | 100.0% 100.0% 100.0% 100.0% |  0.97 / 0.97 / 0.98
+YES mid 1-4c  0.75-1.25 h       51     4    4    4 |     3082    1109    2065    3292 | 100.0% 100.0% 100.0% 100.0% |  0.97 / 0.97 / 0.98
+YES mid 1-4c  1.25-1.9 h        40     5    5    5 |     2228     920    1094    4293 | 100.0% 100.0%  92.5%  90.0% |  0.97 / 0.97 / 0.98
+YES mid 1-4c  0.25-1.9 h       142     6    6    6 |     3082    1082    2056    3455 | 100.0% 100.0%  97.9%  97.2% |  0.97 / 0.97 / 0.98
+
+-- KXAAAGASD, slow ticks only (the bot's 30-min cadence), rungs the P4-08 file would pass (edge >= 0.004, NO ask <= 0.99)
+YES mid       horizon            n rungs   ev days |   median     p10     p25     p75 |   >=20   >=67   >=77  >=257 | NO ask min/med/max
+YES mid 1-10c 0.25-0.75 h        6     6    5    5 |     3037    1035    2293    3076 |  83.3%  83.3%  83.3%  83.3% |  0.92 / 0.97 / 0.97
+YES mid 1-10c 0.75-1.25 h        6     6    6    6 |     2083    1070    2044    2806 | 100.0% 100.0% 100.0%  83.3% |  0.94 / 0.96 / 0.97
+YES mid 1-10c 1.25-1.9 h         8     6    6    6 |     2560     801    1801    3339 | 100.0% 100.0% 100.0%  87.5% |  0.93 / 0.96 / 0.97
+YES mid 1-10c 0.25-1.9 h        20     7    6    6 |     2554     101    2036    3075 |  95.0%  95.0%  95.0%  85.0% |  0.92 / 0.97 / 0.97
+YES mid 1-4c  0.25-0.75 h        4     4    4    4 |     3037    2340    2765    3198 | 100.0% 100.0% 100.0% 100.0% |  0.97 / 0.97 / 0.97
+YES mid 1-4c  0.75-1.25 h        3     3    3    3 |     2066    2043    2051    3160 | 100.0% 100.0% 100.0% 100.0% |  0.97 / 0.97 / 0.97
+YES mid 1-4c  1.25-1.9 h         4     3    3    3 |     3138    1385    1801    4293 | 100.0% 100.0% 100.0% 100.0% |  0.97 / 0.97 / 0.97
+YES mid 1-4c  0.25-1.9 h        11     4    4    4 |     3001    2032    2047    3907 | 100.0% 100.0% 100.0% 100.0% |  0.97 / 0.97 / 0.97
+
+-- KXDIESELD, every two-minute frame, rungs the P4-08 file would pass (edge >= 0.004, NO ask <= 0.99)
+YES mid       horizon            n rungs   ev days |   median     p10     p25     p75 |   >=20   >=67   >=77  >=257 | NO ask min/med/max
+YES mid 1-10c 0.25-0.75 h       91     6    6    6 |     1001    1000    1000    1045 | 100.0% 100.0% 100.0% 100.0% |  0.95 / 0.97 / 0.98
+YES mid 1-10c 0.75-1.25 h       76     5    5    5 |     1000    1000    1000    1201 | 100.0% 100.0% 100.0% 100.0% |  0.96 / 0.97 / 0.98
+YES mid 1-10c 1.25-1.9 h       110     6    6    6 |     1000    1000    1000    2000 | 100.0% 100.0% 100.0% 100.0% |  0.95 / 0.97 / 0.98
+YES mid 1-10c 0.25-1.9 h       277     6    6    6 |     1000    1000    1000    1293 | 100.0% 100.0% 100.0% 100.0% |  0.95 / 0.97 / 0.98
+YES mid 1-4c  0.25-0.75 h       59     4    4    4 |     1000    1000    1000    1001 | 100.0% 100.0% 100.0% 100.0% |  0.97 / 0.97 / 0.98
+YES mid 1-4c  0.75-1.25 h       50     4    4    4 |     1000    1000    1000    1001 | 100.0% 100.0% 100.0% 100.0% |  0.97 / 0.97 / 0.98
+YES mid 1-4c  1.25-1.9 h        67     4    4    4 |     1000    1000    1000    1000 | 100.0% 100.0% 100.0% 100.0% |  0.97 / 0.97 / 0.98
+YES mid 1-4c  0.25-1.9 h       176     5    5    5 |     1000    1000    1000    1001 | 100.0% 100.0% 100.0% 100.0% |  0.97 / 0.97 / 0.98
+
+-- KXDIESELD, slow ticks only (the bot's 30-min cadence), rungs the P4-08 file would pass (edge >= 0.004, NO ask <= 0.99)
+YES mid       horizon            n rungs   ev days |   median     p10     p25     p75 |   >=20   >=67   >=77  >=257 | NO ask min/med/max
+YES mid 1-10c 0.25-0.75 h        6     6    6    6 |     1000    1000    1000    1030 | 100.0% 100.0% 100.0% 100.0% |  0.95 / 0.97 / 0.98
+YES mid 1-10c 0.75-1.25 h        5     5    5    5 |     1000    1000    1000    1189 | 100.0% 100.0% 100.0% 100.0% |  0.96 / 0.97 / 0.97
+YES mid 1-10c 1.25-1.9 h         7     6    6    6 |     1295    1000    1000    2500 | 100.0% 100.0% 100.0% 100.0% |  0.95 / 0.97 / 0.98
+YES mid 1-10c 0.25-1.9 h        18     6    6    6 |     1000    1000    1000    1268 | 100.0% 100.0% 100.0% 100.0% |  0.95 / 0.97 / 0.98
+YES mid 1-4c  0.25-0.75 h        4     4    4    4 |     1000    1000    1000    1011 | 100.0% 100.0% 100.0% 100.0% |  0.97 / 0.97 / 0.98
+YES mid 1-4c  0.75-1.25 h        3     3    3    3 |     1000    1000    1000    2000 | 100.0% 100.0% 100.0% 100.0% |  0.97 / 0.97 / 0.97
+YES mid 1-4c  1.25-1.9 h         5     4    4    4 |     1000    1000    1000    3000 | 100.0% 100.0% 100.0% 100.0% |  0.97 / 0.97 / 0.98
+YES mid 1-4c  0.25-1.9 h        12     5    5    5 |     1000    1000    1000    1530 | 100.0% 100.0% 100.0% 100.0% |  0.97 / 0.97 / 0.98
+
+-- A2. Per EVENT (the bet): share of events with at least one qualifying rung-frame in the horizon whose displayed size
+   reaches N (raw cell YES mid 1-10c / 1-4c, spread <= 5c; every two-minute frame).
+series     YES mid       horizon        ev | with any     >=20     >=67     >=77    >=257
+KXAAAGASD  YES mid 1-10c 0.25-0.75 h     7 |     7/7      7/7      7/7      7/7      7/7 
+KXAAAGASD  YES mid 1-10c 0.75-1.25 h     7 |     7/7      7/7      7/7      7/7      7/7 
+KXAAAGASD  YES mid 1-10c 1.25-1.9 h      7 |     7/7      7/7      7/7      7/7      7/7 
+KXAAAGASD  YES mid 1-10c 0.25-1.9 h      7 |     7/7      7/7      7/7      7/7      7/7 
+KXAAAGASD  YES mid 1-4c  0.25-0.75 h     7 |     6/7      6/7      6/7      6/7      6/7 
+KXAAAGASD  YES mid 1-4c  0.75-1.25 h     7 |     6/7      6/7      6/7      6/7      6/7 
+KXAAAGASD  YES mid 1-4c  1.25-1.9 h      7 |     7/7      7/7      7/7      7/7      7/7 
+KXAAAGASD  YES mid 1-4c  0.25-1.9 h      7 |     7/7      7/7      7/7      7/7      7/7 
+KXDIESELD  YES mid 1-10c 0.25-0.75 h     7 |     7/7      7/7      7/7      7/7      7/7 
+KXDIESELD  YES mid 1-10c 0.75-1.25 h     7 |     7/7      7/7      7/7      7/7      7/7 
+KXDIESELD  YES mid 1-10c 1.25-1.9 h      7 |     7/7      7/7      7/7      7/7      7/7 
+KXDIESELD  YES mid 1-10c 0.25-1.9 h      7 |     7/7      7/7      7/7      7/7      7/7 
+KXDIESELD  YES mid 1-4c  0.25-0.75 h     7 |     7/7      7/7      7/7      7/7      7/7 
+KXDIESELD  YES mid 1-4c  0.75-1.25 h     7 |     7/7      7/7      7/7      7/7      7/7 
+KXDIESELD  YES mid 1-4c  1.25-1.9 h      7 |     6/7      6/7      6/7      6/7      6/7 
+KXDIESELD  YES mid 1-4c  0.25-1.9 h      7 |     7/7      7/7      7/7      7/7      7/7 
+
+== A3. What the caps allow (P4-08 sizing: qty = min(floor(cap / (NO ask + fee)), floor(0.3 x ybs)); the paper broker's own
+   limit is floor(0.5 x ybs) and the bot asks for less, so the 0.3 rule binds, not the broker)
+   NO ask 0.90: unit 0.9063 (fee 0.0063), $20 cap = 22 lots (needs ybs >= 74), $75 cap = 82 lots (needs ybs >= 274), $37 cap = 40 lots
+   NO ask 0.95: unit 0.9534 (fee 0.0034), $20 cap = 20 lots (needs ybs >= 67), $75 cap = 78 lots (needs ybs >= 260), $37 cap = 38 lots
+   NO ask 0.97: unit 0.9721 (fee 0.0021), $20 cap = 20 lots (needs ybs >= 67), $75 cap = 77 lots (needs ybs >= 257), $37 cap = 38 lots
+   NO ask 0.98: unit 0.9814 (fee 0.0014), $20 cap = 20 lots (needs ybs >= 67), $75 cap = 76 lots (needs ybs >= 254), $37 cap = 37 lots
+   NO ask 0.99: unit 0.9907 (fee 0.0007), $20 cap = 20 lots (needs ybs >= 67), $75 cap = 75 lots (needs ybs >= 250), $37 cap = 37 lots
+   qty the P4-08 file would send on the rungs it passes, at $20 and $75 (bot-passing rungs, 1-10c band, every frame,
+   all 0.25-1.9 h; AAA only because the file trades KXAAAGASD only; KXDIESELD shown for reference):
+   KXAAAGASD  cap $20  n   309 rung-frames: qty median  20  p10  20  p25  20  share at the cap-lots (cap binds)  97.1%  share qty < 20   2.9%  share 0 lots   0.3%
+   KXAAAGASD  cap $75  n   309 rung-frames: qty median  77  p10  76  p25  77  share at the cap-lots (cap binds)  91.3%  share qty < 20   2.9%  share 0 lots   0.3%
+   KXDIESELD  cap $20  n   277 rung-frames: qty median  20  p10  20  p25  20  share at the cap-lots (cap binds) 100.0%  share qty < 20   0.0%  share 0 lots   0.0%
+   KXDIESELD  cap $75  n   277 rung-frames: qty median  77  p10  76  p25  77  share at the cap-lots (cap binds) 100.0%  share qty < 20   0.0%  share 0 lots   0.0%
+
+== A4. For contrast, P4-07's cell (YES mid 10-25c, spread <= 5c, 0.5-1.25 h, file passes edge >= 0.03 and NO ask <= 0.92), displayed
+   size at the NO-taker side and the lots the file would send at its $37 cap and 0.4 x displayed
+   KXAAAGASD  n 44 rung-frames, 3 rungs, 3 events, 3 days: displayed median 106 p10 50 p25 51 p75 1088; >=20 95% >=77 68%; NO ask 0.76-0.91; lots at $37: median 40 p10 20, at the cap-lots (37-40) 48%
+   KXDIESELD  no rung-frame in the cell
+
+== B. Do P4-07's cell (YES mid 10-25c, spread <= 5c, 0.5-1.25 h, edge >= 0.03, NO ask <= 0.92; KXAAAGASD and KXDIESELD)
+      and P4-08's cell (YES mid 1-10c, spread <= 5c, 0.25-1.9 h, edge >= 0.004, NO ask <= 0.99; KXAAAGASD only) both have a
+      rung on the SAME event?  (a rung 'in the cell' = the bot's own rung_row + edge/price tests pass at that frame)
+
+-- B1. per EVENT, cell seen at any two-minute frame in its window
+   KXAAAGASD  events  7: 07 only 0 | 08 only 3 | both 3 | neither 1
+      KXAAAGASD-26DEC27      close 12-27  07 no   08 yes  -> 08 only
+      KXAAAGASD-26DEC28      close 12-28  07 no   08 no   -> neither
+      KXAAAGASD-26DEC29      close 12-29  07 yes  08 yes  -> both
+      KXAAAGASD-26DEC30      close 12-30  07 no   08 yes  -> 08 only
+      KXAAAGASD-26DEC31      close 12-31  07 no   08 yes  -> 08 only
+      KXAAAGASD-27JAN01      close 01-01  07 yes  08 yes  -> both
+      KXAAAGASD-27JAN02      close 01-02  07 yes  08 yes  -> both
+   KXDIESELD  events  7: 07 only 0 | 08 only 6 | both 0 | neither 1   (P4-08 does not trade diesel; its cell shown as if it did)
+      KXDIESELD-26DEC27      close 12-27  07 no   08 yes  -> 08 only
+      KXDIESELD-26DEC28      close 12-28  07 no   08 yes  -> 08 only
+      KXDIESELD-26DEC29      close 12-29  07 no   08 yes  -> 08 only
+      KXDIESELD-26DEC30      close 12-30  07 no   08 yes  -> 08 only
+      KXDIESELD-26DEC31      close 12-31  07 no   08 yes  -> 08 only
+      KXDIESELD-27JAN01      close 01-01  07 no   08 no   -> neither
+      KXDIESELD-27JAN02      close 01-02  07 no   08 yes  -> 08 only
+
+-- B1. per EVENT, cell seen at a slow tick (the bots' 30-minute live cadence)
+   KXAAAGASD  events  7: 07 only 0 | 08 only 3 | both 3 | neither 1
+      KXAAAGASD-26DEC27      close 12-27  07 no   08 yes  -> 08 only
+      KXAAAGASD-26DEC28      close 12-28  07 no   08 no   -> neither
+      KXAAAGASD-26DEC29      close 12-29  07 yes  08 yes  -> both
+      KXAAAGASD-26DEC30      close 12-30  07 no   08 yes  -> 08 only
+      KXAAAGASD-26DEC31      close 12-31  07 no   08 yes  -> 08 only
+      KXAAAGASD-27JAN01      close 01-01  07 yes  08 yes  -> both
+      KXAAAGASD-27JAN02      close 01-02  07 yes  08 yes  -> both
+   KXDIESELD  events  7: 07 only 0 | 08 only 6 | both 0 | neither 1   (P4-08 does not trade diesel; its cell shown as if it did)
+      KXDIESELD-26DEC27      close 12-27  07 no   08 yes  -> 08 only
+      KXDIESELD-26DEC28      close 12-28  07 no   08 yes  -> 08 only
+      KXDIESELD-26DEC29      close 12-29  07 no   08 yes  -> 08 only
+      KXDIESELD-26DEC30      close 12-30  07 no   08 yes  -> 08 only
+      KXDIESELD-26DEC31      close 12-31  07 no   08 yes  -> 08 only
+      KXDIESELD-27JAN01      close 01-01  07 no   08 no   -> neither
+      KXDIESELD-27JAN02      close 01-02  07 no   08 yes  -> 08 only
+
+-- B2. per CLOSE DAY (events of one UTC close day are one day). 07 = its cell on AAA or diesel that day; 08 = its cell on AAA.
+   every frame: 7 close days: 07 only 0 | 08 only 3 | both 3 | neither 1
+      01-01  07 yes 08 yes -> both
+      01-02  07 yes 08 yes -> both
+      12-27  07 no  08 yes -> 08 only
+      12-28  07 no  08 no  -> neither
+      12-29  07 yes 08 yes -> both
+      12-30  07 no  08 yes -> 08 only
+      12-31  07 no  08 yes -> 08 only
+   slow ticks : 7 close days: 07 only 0 | 08 only 3 | both 3 | neither 1
+      01-01  07 yes 08 yes -> both
+      01-02  07 yes 08 yes -> both
+      12-27  07 no  08 yes -> 08 only
+      12-28  07 no  08 no  -> neither
+      12-29  07 yes 08 yes -> both
+      12-30  07 no  08 yes -> 08 only
+      12-31  07 no  08 yes -> 08 only
+
+-- B3. on KXAAAGASD events where both cells are met at some slow tick: the rungs each bot would take FIRST (slow ticks,
+   first tick in its own window where its cell passes, best-edge rung, sizing at the real caps and at the recorded size)
+   07 acts 0.50-1.25 h before the close, 08 0.25-1.90 h. Both rungs are 'greater' (YES = print above the strike), so any two
+   are nested: a print above the HIGHER strike loses both NOs, a print between the two strikes loses the lower strike's NO only.
+   worst case at the caps: $37 (07) + $20 (08) = $57 an event; with the recorded sizes:
+   event     print   | 07 rung: hours, yb/ya, ybs, qty, $ (strike) | 08 rung: hours, yb/ya, ybs, qty, $ (strike) | K08 vs K07 | print > max K | between the two K  | outcome at the print
+   26DEC29   3.329   | 0.66h 0.10/0.11  1154 q 40 $36.26 (K 3.330) | 1.69h 0.05/0.06  2108 q 20 $19.07 (K 3.330) | SAME K    | -$55.33      | none (one strike)  | 07 wins, 08 wins
+   27JAN01   3.334   | 0.78h 0.13/0.18    50 q 20 $17.56 (K 3.335) | 1.82h 0.04/0.05  3037 q 20 $19.26 (K 3.340) | K08 > K07 | -$36.82      | -$17.56 (07 only)  | 07 wins, 08 wins
+   27JAN02   n/a     | 0.79h 0.17/0.18    86 q 34 $28.56 (K 3.335) | 1.83h 0.03/0.04  2032 q 20 $19.45 (K 3.340) | K08 > K07 | -$48.01      | -$28.56 (07 only)  | not settled yet
+   pairs: 3 of 7 AAA events. Bots' own caps: $37 + $20 = $57 worst case if a print lands above the higher strike.
+
+-- B4. same frame: how many two-minute frames of AAA events have a rung in 07's cell AND a rung in 08's cell at the
+   same instant (inside the hours where the two windows overlap, 0.5-1.25 h)?
+   frames in 0.5-1.25 h: 163; 07's cell met in 44 (27%), 08's in 135 (83%), both in 39 (24%); events with a both-frame: 2 of 7
+
+== C. Swings: how often does a rung leave the band between two CONSECUTIVE recorded frames inside the window?
+   start state: rung in the band (mid 1-10c, two-sided, spread <= 5c) at a frame inside 0.25-1.9 h; next frame = the next
+   recorded frame of the same market (consecutive two-minute frames, gap <= 240 s, also inside the window).
+   'leaves' = at the next frame the rung is not in that band (mid > 10c, or mid < 1c, or a side of the book gone, or
+   spread > 5c). The same is shown for the 10-25c band of P4-07 (0.5-1.25 h).
+-- KXAAAGASD, P4-08 band YES mid 1-10c, 0.25-1.9 h
+   rung-steps starting in the band: 397 (on 7 events, 7 close days); leave at the next frame: 10 (2.52%)
+      leaves: mid above band           2
+      leaves: side of the book gone    8
+   events with at least one such exit: 5 of 7; per event exits/steps: 26DEC27 2/113, 26DEC28 4/22, 26DEC29 1/44, 26DEC30 0/50, 26DEC31 0/50, 27JAN01 1/55, 27JAN02 2/63
+   exits where the mid moved >= 10c in one step: 0
+-- KXAAAGASD, P4-08 band, starts restricted to rungs the file passes (edge >= 0.004)
+   rung-steps starting in the band: 301 (on 6 events, 6 close days); leave at the next frame: 2 (0.66%)
+      leaves: mid above band           2
+   events with at least one such exit: 2 of 7; per event exits/steps: 26DEC27 0/50, 26DEC29 1/44, 26DEC30 0/50, 26DEC31 0/50, 27JAN01 0/54, 27JAN02 1/53
+   exits where the mid moved >= 10c in one step: 0
+-- KXAAAGASD, P4-07 band YES mid 10-25c, 0.5-1.25 h
+   rung-steps starting in the band: 42 (on 3 events, 3 close days); leave at the next frame: 2 (4.76%)
+      leaves: mid above band           1
+      leaves: spread > 5c              1
+   events with at least one such exit: 1 of 7; per event exits/steps: 26DEC29 0/4, 27JAN01 2/15, 27JAN02 0/23
+   exits where the mid moved >= 10c in one step: 1
+      27JAN01 3.3350  01-01 03:51:57Z -> 01-01 03:53:56Z  mid 0.205 -> 0.325 (12c in 120 s, 1.12 h before the close)
+-- KXDIESELD, P4-08 band YES mid 1-10c, 0.25-1.9 h
+   rung-steps starting in the band: 541 (on 7 events, 7 close days); leave at the next frame: 5 (0.92%)
+      leaves: side of the book gone    5
+   events with at least one such exit: 4 of 7; per event exits/steps: 26DEC27 0/100, 26DEC28 1/59, 26DEC29 0/49, 26DEC30 1/98, 26DEC31 2/133, 27JAN01 0/50, 27JAN02 1/52
+   exits where the mid moved >= 10c in one step: 0
+-- KXDIESELD, P4-08 band, starts restricted to rungs the file passes (edge >= 0.004)
+   rung-steps starting in the band: 271 (on 6 events, 6 close days); leave at the next frame: 0 (0.00%)
+   events with at least one such exit: 0 of 7; per event exits/steps: 26DEC27 0/50, 26DEC28 0/21, 26DEC29 0/49, 26DEC30 0/50, 26DEC31 0/50, 27JAN02 0/51
+   exits where the mid moved >= 10c in one step: 0
+-- KXDIESELD, P4-07 band YES mid 10-25c, 0.5-1.25 h
+   rung-steps starting in the band: 0 (on 0 events, 0 close days); leave at the next frame: 0 (0.00%)
+   events with at least one such exit: 0 of 7; per event exits/steps: 
+   exits where the mid moved >= 10c in one step: 0
+
+-- C2. Swings to look for by name: a rung that starts with a mid <= 10c (two-sided, spread <= 5c) and whose mid is >= 20c at
+   any frame within the next 10 minutes, both frames inside 0.25-1.9 h (the '5c -> 27c within minutes' shape).
+   KXAAAGASD  episodes (distinct rungs): 0 on 0 events
+   KXDIESELD  episodes (distinct rungs): 0 on 0 events
+
+-- C3. How far does the mid of a rung that STARTS in the 1-10c band (two-sided, spread <= 5c, inside 0.25-1.9 h) go in the next
+   1 frame (2 min) and in the next 5 frames (10 min)? Up-moves of the mid, in cents; n = rung-frames that start in the band.
+   KXAAAGASD  inside the window (next frames also >= 0.25 h): n 406; next frame up >= 3c/5c/10c/15c: 3/0/0/0; within 10 min up >= 3c/5c/10c/15c: 15/3/0/0
+   KXAAAGASD  to the close (next frames down to h > 0): n 406; next frame up >= 3c/5c/10c/15c: 4/1/0/0; within 10 min up >= 3c/5c/10c/15c: 18/8/1/0
+        largest: 27JAN01 3.3350 from 01-01 04:36:50Z mid 0.055, up 10c within 10 min
+        largest: 26DEC29 3.3300 from 12-29 04:12:32Z mid 0.045, up 6c within 10 min
+   KXDIESELD  inside the window (next frames also >= 0.25 h): n 553; next frame up >= 3c/5c/10c/15c: 0/0/0/0; within 10 min up >= 3c/5c/10c/15c: 0/0/0/0
+   KXDIESELD  to the close (next frames down to h > 0): n 553; next frame up >= 3c/5c/10c/15c: 0/0/0/0; within 10 min up >= 3c/5c/10c/15c: 0/0/0/0
+
+-- B5. Diagnostic: KXDIESELD rung-frames in P4-07's window (0.5-1.25 h) with a two-sided quote, by mid bucket (why the diesel
+   10-25c cell is empty); same for KXAAAGASD.
+   KXAAAGASD  two-sided rung-frames by mid: <1c 0, 1-10c 180, 10-25c 46, 25-75c 30, 75c+ 116; 10-25c spreads: {0.01: 33, 0.02: 3, 0.03: 2, 0.04: 4, 0.05: 3, 0.06: 1}
+   KXDIESELD  two-sided rung-frames by mid: <1c 0, 1-10c 252, 10-25c 0, 25-75c 28, 75c+ 190; 10-25c spreads: none
+
+-- C1b. 'Side gone' exits of the AAA 1-10c band by the YES bid the rung had at the start (a 1c bid is a NO ask of 0.99 that fails
+   the P4-08 file's edge test), and slow ticks (live looks) per event inside each bot's window:
+   exits by (start YES bid, what disappeared): {(0.01, 'YES bid gone'): 8}
+   P4-07 window 0.5-1.25 h: slow ticks per AAA event [1, 1, 2, 2, 1, 1, 1]
+   P4-08 window 0.25-1.9 h: slow ticks per AAA event [3, 4, 3, 3, 3, 4, 4]
+
+-- C4. Same question on the 30-minute FULL frames only (every hour to the close, 2026-12-26 on): a rung with a two-sided
+   quote, mid <= 10c, whose mid at the NEXT full frame (25-35 min later) is >= 20c. Frames between are not recorded there.
+   consecutive full-frame pairs starting at mid <= 10c: 550; ending >= 20c: 1
+      KXAAAGASD-26DEC30-3.3400 12-29 14:05:46Z mid 0.045 (14.9 h out) -> 12-29 14:36:04Z mid 0.200
+
+LIMITS: 7 close days (2026-12-27 to 2027-01-02) of two-minute near-close frames; recorded since 2026-12-19, near-close only from
+2026-12-26 13:30Z. Rung-frames are not independent draws: a size is a fact about an event's book on a day, not a sample of
+thousands. No claim of an edge is made here. Other bots' takes in the same tick reduce what the broker leaves (`taken` is shared).
